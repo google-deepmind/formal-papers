@@ -4,7 +4,7 @@ public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import PaperLib.Analysis.Matrix.SingularSubspacePerturbation
 public import PaperLib.Analysis.Matrix.SparsityNorm
 public import PaperLib.Probability.Concentration.Quadratic.HansonWrightBound
-public import PaperLib.Probability.Concentration.SubgaussianInterop.ScalarSubgaussianEquiv
+public import PaperLib.Probability.Concentration.SubGaussianInterop.ScalarSubgaussianEquiv
 public import PaperLib.Probability.Moments.OrliczPsiNorm
 public import PaperLib.Statistics.HighDimensional.SubgaussianProcess
 

@@ -1,6 +1,6 @@
 module
 
-public import PaperLib.Topology.Baire.Pseudocomplete
+public import PaperLib.Topology.Baire.PseudocompleteProducts
 public import PaperLib.Topology.Compactification.Basic
 
 import PaperLib.Topology.Baire.BanachCategory

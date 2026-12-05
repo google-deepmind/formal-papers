@@ -3,7 +3,7 @@ module
 public import PaperLib.Analysis.LocallyConvex.NuclearLF.SecC_3_2.BanachDiskPermanence
 public import PaperLib.Analysis.LocallyConvex.QuasiLB
 
-import PaperLib.Topology.Baire.Pseudocomplete
+import PaperLib.Topology.Baire.PseudocompleteProducts
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import Mathlib.Topology.Maps.OpenQuotient
 

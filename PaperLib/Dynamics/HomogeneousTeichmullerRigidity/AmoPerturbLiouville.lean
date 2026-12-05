@@ -4,7 +4,7 @@ public import PaperLib.Dynamics.HomogeneousTeichmullerRigidity.AmoLowerChambers
 public import PaperLib.Dynamics.HomogeneousTeichmullerRigidity.AvalancheScaleJump
 import PaperLib.Dynamics.HomogeneousTeichmullerRigidity.AmoPeriodicSpectrum
 import PaperLib.Dynamics.HomogeneousTeichmullerRigidity.AmoSpectralContinuity
-import PaperLib.Dynamics.HomogeneousTeichmullerRigidity.SubharmonicLdt
+import PaperLib.Dynamics.HomogeneousTeichmullerRigidity.AnalyticCocycleLdt
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.NumberTheory.DiophantineApproximation.Basic
 

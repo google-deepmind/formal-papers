@@ -7,7 +7,7 @@ module
 
 public import PaperLib.Analysis.Matrix.SingularSubspacePerturbation
 public import PaperLib.LinearAlgebra.TensorProduct.Rank
-public import PaperLib.Probability.Concentration.SubgaussianInterop.ScalarSubgaussianEquiv
+public import PaperLib.Probability.Concentration.SubGaussianInterop.ScalarSubgaussianEquiv
 public import PaperLib.Probability.Moments.OrliczPsiNorm
 public import PaperLib.Statistics.HighDimensional.SubgaussianProcess
 public import Mathlib.Probability.Independence.Basic
