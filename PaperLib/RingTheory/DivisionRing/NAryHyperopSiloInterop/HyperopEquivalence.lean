@@ -2,7 +2,7 @@ module
 
 public import PaperLib.Algebra.Hyperstructure.CosetQuotient
 public import PaperLib.Algebra.Hyperstructure.NAry.Operation
-public import PaperLib.Algebra.Hyperstructure.Nary.Basic
+public import PaperLib.Algebra.Hyperstructure.NAry.Basic
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 
 import Mathlib.Algebra.BigOperators.Fin
@@ -31,7 +31,7 @@ import TauCeti.Algebra.Group.Subgroup.ZPowers
 
 This module establishes a complete bidirectional interoperability bridge between the two parallel
 $n$-ary hyperoperation and $n$-ary operation formalizations in `PaperLib`:
-- **`Hyperstructure.Nary` (`PaperLib.Algebra.Hyperstructure.Nary.Defs` and `.Basic`)**:
+- **`Hyperstructure.Nary` (`PaperLib.Algebra.Hyperstructure.NAry.Defs` and `.Basic`)**:
   `constWith`, `pairConst`, `NaryHyperop.*`, `NaryMulop.*`, `NaryMulop.iterNmul`,
   `NaryHyperAdd`, and `NaryMul`.
 - **`NAry` (`PaperLib.Algebra.Hyperstructure.NAry.Tuple` and `.Operation`)**:

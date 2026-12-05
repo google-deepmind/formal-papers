@@ -1,6 +1,6 @@
 module
 
-public import PaperLib.AlgebraicTopology.SimplicialComplex.NonpureShellability
+public import PaperLib.AlgebraicTopology.SimplicialComplex.NonpureShellabilityCone
 public import TauCeti.AlgebraicTopology.SimplicialComplex.OrderComplex
 
 /-!

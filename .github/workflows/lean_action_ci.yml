@@ -43,6 +43,9 @@ jobs:
         with:
           fetch-depth: 2
 
+      - name: Check paths for case-insensitive checkouts
+        run: python3 scripts/check_portable_paths.py
+
       - name: Validate root formalization.yaml
         run: python3 scripts/formalization_yaml.py validate formalization.yaml
 

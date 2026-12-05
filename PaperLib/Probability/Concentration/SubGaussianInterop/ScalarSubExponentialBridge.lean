@@ -3,7 +3,7 @@ module
 public import PaperLib.Probability.Concentration.OrliczHoeffding
 public import PaperLib.Probability.Concentration.SubGamma
 public import PaperLib.Probability.Concentration.SubexponentialParam
-public import PaperLib.Probability.Concentration.SubgaussianInterop.ScalarSubgaussianEquiv
+public import PaperLib.Probability.Concentration.SubGaussianInterop.ScalarSubgaussianEquiv
 public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.Moments.SubGaussian.Basic
