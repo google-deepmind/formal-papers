@@ -169,12 +169,13 @@ def git_read_blobs(repo_root: Path, rel_paths: list[str]) -> dict[str, str]:
   """Reads `HEAD:<rel_path>` blobs via batched `git cat-file --batch` for sparse checkouts."""
   if not rel_paths:
     return {}
+  # `GIT_NO_LAZY_FETCH` (git >= 2.44) is ignored by older git, unlike `--no-lazy-fetch`.
   git_env = {**os.environ, "GIT_NO_LAZY_FETCH": "1"}
   sha_of: dict[str, str] = {}
   uniq = sorted(set(rel_paths))
   for i in range(0, len(uniq), 400):
     proc = subprocess.run(
-        ["git", "--no-lazy-fetch", "ls-tree", "-z", "HEAD", "--", *uniq[i : i + 400]],
+        ["git", "ls-tree", "-z", "HEAD", "--", *uniq[i : i + 400]],
         cwd=repo_root, capture_output=True, env=git_env, check=False,
     )
     if proc.returncode == 0:
@@ -186,7 +187,7 @@ def git_read_blobs(repo_root: Path, rel_paths: list[str]) -> dict[str, str]:
     return {}
   shas = sorted(set(sha_of.values()))
   proc = subprocess.run(
-      ["git", "--no-lazy-fetch", "cat-file", "--batch"],
+      ["git", "cat-file", "--batch"],
       cwd=repo_root, input=("\n".join(shas) + "\n").encode(),
       capture_output=True, env=git_env, check=False,
   )
