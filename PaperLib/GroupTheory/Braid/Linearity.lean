@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.AlgebraicTopology.FundamentalGroup.HomotopyEquiv
 
+import PaperLib.GroupTheory.Braid.DehornoyOrder
 import PaperLib.GroupTheory.Braid.LawrenceKrammer
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -19,8 +20,8 @@ import Mathlib.Tactic.Ring
 # Free Subgroups, Planar Configuration Spaces, Left-Orderability, and Complex Linearity of Braids
 
 This module develops four structural pillars for Emil Artin's finite-strand braid groups
-`TauCeti.BraidGroup n`, three proved under standard Lean axioms together with one canonical
-published external pillar:
+`TauCeti.BraidGroup n`, with the free-subgroup, Dehornoy left-orderability, and Bigelow--Krammer
+linearity pillars proved unconditionally under standard Lean axioms:
 
 1. **Free subgroups, non-freeness for $n \ge 3$, and low-strand base cases** under standard Lean
    axioms:
@@ -48,7 +49,8 @@ published external pillar:
      $\pi_1(C_n(\mathbb{R}^2), [p_0]) \simeq^* B_n$,
      $\pi_1(C_n(\mathbb{C}), [z_0]) \simeq^* B_n$, and pure counterparts deduced from
      `PaperLib.Topology.SurfaceBraidGroup.diskBraidMulEquiv`.
-3. **Dehornoy left-orderability and torsion-freeness**:
+3. **Dehornoy left-orderability and torsion-freeness** (proved unconditionally under standard Lean
+   axioms via `PaperLib.GroupTheory.Braid.DehornoyOrder`):
    - `PaperLib.BraidGroup.isLeftOrderable` (Dehornoy 1994),
      `PaperLib.BraidGroup.isMulTorsionFree`,
      `PaperLib.BraidGroup.orderOf_eq_zero_of_ne_one`, and
@@ -756,28 +758,22 @@ open TauCeti.BraidGroup
 /-- **Dehornoy's left-orderability theorem** (Dehornoy 1994): for every `n : ℕ`, Artin's braid
 group `BraidGroup n` admits a left-invariant linear order (`Group.IsLeftOrderable`).
 
+Proved unconditionally under standard Lean axioms via Dehornoy handle reduction and Larue
+acyclicity (`PaperLib.GroupTheory.Braid.DehornoyOrder`).
+
 Citations:
 - P. Dehornoy, "Braid groups and left distributive operations", *Trans. Amer. Math. Soc.* **345**
   (1994), no. 1, 115–150, Theorem A (DOI: `10.1090/s0002-9947-1994-1214782-4`).
-
-Justification: A complete Lean 4 proof requires >5,000 LOC of missing braid-word and
-self-distributive algebra infrastructure, including Dehornoy handle reduction (or curve-diagram /
-Nielsen–Thurston normal form), termination and confluence of handle reduction yielding the
-trichotomy between $\sigma$-positive, $\sigma$-negative, and trivial braids, and closure of the
-$\sigma$-positive cone under multiplication. Unconditional standard-Lean-axioms results are proved
-for `n ≤ 2` (`PaperLib.BraidGroup.isLeftOrderable_of_le_two`,
-`PaperLib.BraidGroup.isMulTorsionFree_of_le_two`) and for all finite pure braid subgroups
-`TauCeti.BraidGroup.pureSubgroup n` (`TauCeti.BraidGroup.isBiOrderable_pureSubgroup`,
-`TauCeti.BraidGroup.isLeftOrderable_pureSubgroup`). -/
-megatheorem isLeftOrderable (n : ℕ) : Group.IsLeftOrderable (BraidGroup n)
+- P. Dehornoy, "A fast method for comparing braids", *Adv. Math.* **125** (1997), no. 2, 200--235
+  (DOI: `10.1006/aima.1997.1605`). -/
+theorem isLeftOrderable (n : ℕ) : Group.IsLeftOrderable (BraidGroup n) :=
+  isLeftOrderable_of_handleReduction n
 
 /-- Every finite-strand Artin braid group `BraidGroup n` is torsion-free (`IsMulTorsionFree`). -/
-@[megatheorem_corollary]
 theorem isMulTorsionFree (n : ℕ) : IsMulTorsionFree (BraidGroup n) :=
   (isLeftOrderable n).isMulTorsionFree
 
 /-- Every nontrivial braid `b ≠ 1` in `BraidGroup n` has infinite order (`orderOf b = 0`). -/
-@[megatheorem_corollary]
 theorem orderOf_eq_zero_of_ne_one {n : ℕ} {b : BraidGroup n} (hb : b ≠ 1) :
     orderOf b = 0 := by
   have : IsMulTorsionFree (BraidGroup n) := isMulTorsionFree n
@@ -786,7 +782,6 @@ theorem orderOf_eq_zero_of_ne_one {n : ℕ} {b : BraidGroup n} (hb : b ≠ 1) :
   exact hb (eq_of_pow_eq_pow_of_commute hord (Commute.one_right b) hpow)
 
 /-- For any `m ≠ 0`, `b ^ m = 1` in `BraidGroup n` if and only if `b = 1`. -/
-@[megatheorem_corollary]
 theorem pow_eq_one_iff {n : ℕ} {b : BraidGroup n} {m : ℕ} (hm : m ≠ 0) :
     b ^ m = 1 ↔ b = 1 := by
   have : IsMulTorsionFree (BraidGroup n) := isMulTorsionFree n
