@@ -224,6 +224,18 @@ class FormalizationYamlManifestTest(unittest.TestCase):
       self.assertTrue(any("disallowed" in e for e in nc_errs), nc_errs)
 
 
+  def test_doi_fallback_url_keeps_full_doi(self) -> None:
+    rec = fy.build_formalization_record(
+        slug="dusart-2018",
+        title="Explicit estimates of some functions over primes",
+        authors=["Pierre Dusart"],
+        raw_license="CC-BY-4.0",
+        source_category="journals",
+        year=2018,
+        doi="https://doi.org/10.1007/s11139-016-9839-4",
+    )
+    self.assertEqual(rec["sources"][0]["url"], "https://doi.org/10.1007/s11139-016-9839-4")
+
   def test_historical_bce_and_pre1500_years(self) -> None:
     rec = fy.build_formalization_record(
         slug="euclid-elements-ix-20",
