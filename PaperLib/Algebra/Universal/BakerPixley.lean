@@ -34,7 +34,7 @@ the Baker–Pixley theorem under standard Lean axioms.
 
 ## Main results
 
-* `PaperLib.UniversalAlgebra.vecClosure_cloneGenerated`: `Cl_{<F>}(S) = Cl_F(S)`.
+* `PaperLib.UniversalAlgebra.vecClosure_cloneOf`: `Cl_{<F>}(S) = Cl_F(S)`.
 * `PaperLib.UniversalAlgebra.image_projVec_vecClosure`: coordinate projection commutes with
   polymorphism closure (`(Cl_F(S))_I = Cl_F(S_I)`).
 * `PaperLib.UniversalAlgebra.mem_vecClosure_iff_forall_card_le`: **Baker–Pixley theorem** for all
