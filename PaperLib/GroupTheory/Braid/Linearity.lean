@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.AlgebraicTopology.FundamentalGroup.HomotopyEquiv
 
-import PaperLib.GroupTheory.Braid.DehornoyOrder
+import PaperLib.GroupTheory.Braid.DehornoyOrder.Termination
 import PaperLib.GroupTheory.Braid.LawrenceKrammer
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -50,7 +50,7 @@ linearity pillars proved unconditionally under standard Lean axioms:
      $\pi_1(C_n(\mathbb{C}), [z_0]) \simeq^* B_n$, and pure counterparts deduced from
      `PaperLib.Topology.SurfaceBraidGroup.diskBraidMulEquiv`.
 3. **Dehornoy left-orderability and torsion-freeness** (proved unconditionally under standard Lean
-   axioms via `PaperLib.GroupTheory.Braid.DehornoyOrder`):
+   axioms via `PaperLib.GroupTheory.Braid.DehornoyOrder.Termination`):
    - `PaperLib.BraidGroup.isLeftOrderable` (Dehornoy 1994),
      `PaperLib.BraidGroup.isMulTorsionFree`,
      `PaperLib.BraidGroup.orderOf_eq_zero_of_ne_one`, and
@@ -759,7 +759,7 @@ open TauCeti.BraidGroup
 group `BraidGroup n` admits a left-invariant linear order (`Group.IsLeftOrderable`).
 
 Proved unconditionally under standard Lean axioms via Dehornoy handle reduction and Larue
-acyclicity (`PaperLib.GroupTheory.Braid.DehornoyOrder`).
+acyclicity (`PaperLib.GroupTheory.Braid.DehornoyOrder.Termination`).
 
 Citations:
 - P. Dehornoy, "Braid groups and left distributive operations", *Trans. Amer. Math. Soc.* **345**
@@ -767,7 +767,9 @@ Citations:
 - P. Dehornoy, "A fast method for comparing braids", *Adv. Math.* **125** (1997), no. 2, 200--235
   (DOI: `10.1006/aima.1997.1605`). -/
 theorem isLeftOrderable (n : ℕ) : Group.IsLeftOrderable (BraidGroup n) :=
-  isLeftOrderable_of_handleReduction n
+  Group.isLeftOrderable_iff_exists_leftPositiveCone.mpr
+    ⟨KnotTheory.BraidGenusTorusKnot.dehornoyPositiveCone n,
+      isLeftPositiveCone_dehornoyPositiveCone n⟩
 
 /-- Every finite-strand Artin braid group `BraidGroup n` is torsion-free (`IsMulTorsionFree`). -/
 theorem isMulTorsionFree (n : ℕ) : IsMulTorsionFree (BraidGroup n) :=
