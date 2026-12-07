@@ -1,26 +1,27 @@
 module
 
 public import PaperLib.Analysis.Approximation.UniversalDiscretization.Defs
-public import PaperLib.Meta.Megatheorem
 
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import PaperLib.Analysis.Approximation.UniversalDiscretization.BesselRandom
+import PaperLib.Analysis.Approximation.UniversalDiscretization.HavivRegev
 import PaperLib.Analysis.Approximation.UniversalDiscretization.RieszLpDiscretization
 
 /-!
-# Canonical Megatheorems for Universal Sampling Discretization
+# Canonical Published Theorems for Universal Sampling Discretization
 
-This module declares the remaining canonical published megatheorem governing universal
-$L_2$-sampling discretization for uniformly bounded orthonormal systems on probability spaces,
-proves both the Dai–Temlyakov random $L_p$-universal discretization theorem ($1 \le p \le 2$) for
-uniformly bounded Bessel systems (via
-`PaperLib.Analysis.Approximation.UniversalDiscretization.BesselRandom`) and the Dai–Temlyakov
-$\varepsilon$-precision $L_p$-universal discretization theorem ($2 < p < \infty$) for uniformly
-bounded Riesz systems (via
-`PaperLib.Analysis.Approximation.UniversalDiscretization.RieszLpDiscretization`) directly under
-standard Lean axioms, and derives measurability-free consequences together with unmarked base-case,
-sharpness, and non-vacuity results under standard Lean axioms.
+This module proves all three canonical published theorems governing universal sampling
+discretization directly under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
+the Dai–Temlyakov random $L_p$-universal discretization theorem ($1 \le p \le 2$) for uniformly
+bounded Bessel systems (via `PaperLib.Analysis.Approximation.UniversalDiscretization.BesselRandom`),
+the Dai–Temlyakov $\varepsilon$-precision $L_p$-universal discretization theorem ($2 < p < \infty$)
+for uniformly bounded Riesz systems (via
+`PaperLib.Analysis.Approximation.UniversalDiscretization.RieszLpDiscretization`), and the Bourgain
+and Haviv–Regev $L_2$-universal discretization theorem for uniformly bounded orthonormal systems
+(via `PaperLib.Analysis.Approximation.UniversalDiscretization.HavivRegev`), together with
+measurability-free consequences, base-case, sharpness, and non-vacuity results under standard Lean
+axioms.
 
 ## Main results
 
@@ -32,7 +33,8 @@ sharpness, and non-vacuity results under standard Lean axioms.
   Riesz systems (proved directly under standard Lean axioms via
   `PaperLib.Analysis.Approximation.UniversalDiscretization.RieszLpDiscretization`).
 * `PaperLib.MeasureTheory.haviv_regev_orthonormal_l2_discretization`: Bourgain and Haviv–Regev
-  $L_2$-universal discretization for uniformly bounded orthonormal systems.
+  $L_2$-universal discretization for uniformly bounded orthonormal systems (proved directly under
+  standard Lean axioms via `PaperLib.Analysis.Approximation.UniversalDiscretization.HavivRegev`).
 * `PaperLib.MeasureTheory.bessel_lp_random_discretization`,
   `PaperLib.MeasureTheory.bessel_lp_random_discretization_log`,
   `PaperLib.MeasureTheory.exists_bessel_l2_discretization_consts`,
@@ -46,7 +48,7 @@ sharpness, and non-vacuity results under standard Lean axioms.
 * `PaperLib.MeasureTheory.orthonormal_l2_discretization`,
   `PaperLib.MeasureTheory.orthonormal_l2_discretization_log_cube`,
   `PaperLib.MeasureTheory.orthonormal_l2_discretization_log_cube_any_sparsity`: measurability-free
-  orthonormal-system corollaries.
+  orthonormal-system theorems under standard Lean axioms.
 * `PaperLib.MeasureTheory.isSparseEpsLpUniversalDiscretization_uniformCount_equiv`,
   `PaperLib.MeasureTheory.isSparseLpUniversalDiscretization_uniformCount_equiv`: exact
   discretization on finite uniform discrete probability spaces under standard Lean axioms.
@@ -56,16 +58,13 @@ sharpness, and non-vacuity results under standard Lean axioms.
 
 ## Implementation notes
 
-* The published megatheorem, the proved Dai–Temlyakov Bessel and Riesz theorems, and all
-  consequences are universe-polymorphic in the sample space `Ω : Type w₁` and dictionary index set
-  `I : Type w₂`.
+* All three canonical published theorems and all consequences are universe-polymorphic in the
+  sample space `Ω : Type w₁` and dictionary index set `I : Type w₂`.
 * Measurability-free results transfer the measurable statements via
   `exists_measurable_null_modification` and `exists_measurable_subtype_transfer` from
   `PaperLib.Analysis.Approximation.UniversalDiscretization.Defs`.
-* `dai_temlyakov_bessel_lp_random_discretization`, its five Bessel theorems in Section 2,
-  `dai_temlyakov_riesz_eps_lp_discretization`, its three Riesz theorems in Section 3, and the
-  base-case, sharpness, and non-vacuity results in Section 5 are all proved strictly under standard
-  Lean axioms.
+* Every theorem in this module is proved strictly under standard Lean axioms (`propext`,
+  `Classical.choice`, `Quot.sound`).
 
 ## References
 
@@ -165,7 +164,7 @@ Lecture Notes in Math. **2116** (2014), 65–70 (DOI: `10.1007/978-3-319-09477-9
 I. Haviv and O. Regev, *The restricted isometry property of subsampled Fourier matrices*,
 Lecture Notes in Math. **2169** (2017), 163–179, Theorem 4.5 and Remark 4.6
 (DOI: `10.1007/978-3-319-45282-1_11`). -/
-megatheorem haviv_regev_orthonormal_l2_discretization.{w₁, w₂} :
+theorem haviv_regev_orthonormal_l2_discretization.{w₁, w₂} :
     ∃ C : ℝ, 0 < C ∧
       ∀ {Ω : Type w₁} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ]
         {I : Type w₂} [Fintype I] (D : I → Ω → ℂ),
@@ -175,7 +174,9 @@ megatheorem haviv_regev_orthonormal_l2_discretization.{w₁, w₂} :
         ∀ {u m : ℕ}, 1 ≤ u → u ≤ Fintype.card I → 1 ≤ m →
           C * (u : ℝ) * (Real.log (2 * (u : ℝ))) ^ 2 * Real.log (max 2 (Fintype.card I)) ≤
             (m : ℝ) →
-          ∃ ξ : Fin m → Ω, IsSparseLpUniversalDiscretization μ 2 D u ξ
+          ∃ ξ : Fin m → Ω, IsSparseLpUniversalDiscretization μ 2 D u ξ :=
+  open PaperLib.Analysis.Approximation.UniversalDiscretization in
+  haviv_regev_orthonormal_l2_discretization_proved.{w₁, w₂}
 
 /-! ### 2. Measurability-free Bessel system theorems -/
 
@@ -420,7 +421,6 @@ theorem exists_riesz_lp_discretization_any_sparsity.{w₁, w₂} {p R₁ R₂ : 
 
 /-- Measurability-free Bourgain and Haviv–Regev $L_2$-universal discretization for uniformly
 bounded orthonormal systems (`C * u * (log (2 * u))^2 * log (max 2 |I|) ≤ m`). -/
-@[megatheorem_corollary]
 theorem orthonormal_l2_discretization.{w₁, w₂} :
     ∃ C : ℝ, 0 < C ∧
       ∀ {Ω : Type w₁} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ]
@@ -450,7 +450,6 @@ theorem orthonormal_l2_discretization.{w₁, w₂} :
 
 /-- Measurability-free cubic-logarithmic $L_2$-universal discretization bound for uniformly bounded
 orthonormal systems (`C * u * (log (max 2 |I|))^3 ≤ m`, $1 \le u \le |I|$). -/
-@[megatheorem_corollary]
 theorem orthonormal_l2_discretization_log_cube.{w₁, w₂} :
     ∃ C : ℝ, 0 < C ∧
       ∀ {Ω : Type w₁} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ]
@@ -470,7 +469,6 @@ theorem orthonormal_l2_discretization_log_cube.{w₁, w₂} :
 
 /-- Any-sparsity cubic-logarithmic $L_2$-universal discretization bound for nonempty finite
 uniformly bounded orthonormal systems (`C * u * (log (max 2 |I|))^3 ≤ m`, arbitrary $u \ge 1$). -/
-@[megatheorem_corollary]
 theorem orthonormal_l2_discretization_log_cube_any_sparsity.{w₁, w₂} :
     ∃ C : ℝ, 0 < C ∧
       ∀ {Ω : Type w₁} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ]
@@ -706,7 +704,7 @@ section
 universe w₁ w₂
 
 /-- Non-degenerate universe-polymorphic joint-hypothesis non-vacuity check for all three
-published megatheorems in this module, realized by the two-point Walsh–Hadamard system on
+canonical published theorems in this module, realized by the two-point Walsh–Hadamard system on
 `ULift.{w₁} (Fin 2)` indexed by `ULift.{w₂} (Fin 2)` (proved under standard Lean axioms). -/
 example :
     ∃ (Ω : Type w₁) (_ : MeasurableSpace Ω) (μ : Measure Ω) (_ : IsProbabilityMeasure μ)

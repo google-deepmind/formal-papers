@@ -34,11 +34,10 @@ It proves unconditionally under standard Lean axioms
 (`eSamplingWidthLp_le_of_isSparseLpUniversalDiscretization`) that any `4m`-sparse $L_2$-universal
 discretization tuple on `[-2M, 2M]^d` yields a nonlinear $L_q$ sampling bound (`2 ≤ q ≤ ∞`) via
 tensor de la Vallée Poussin approximation, Stechkin shelling, and $L_2$/$L_\infty$ interpolation.
-Combining this reduction with the registered Bourgain / Haviv–Regev $L_2$-universal discretization
-pillar (`MeasureTheory.orthonormal_l2_discretization`), it proves the Moeller–Stasyuk–Ullrich
+Combining this reduction with the proved Bourgain / Haviv–Regev $L_2$-universal discretization
+theorem (`MeasureTheory.orthonormal_l2_discretization`), it proves the Moeller–Stasyuk–Ullrich
 (2026, Theorem 3.7) sampling recovery bound (`msu_eSamplingWidthLp_le` and `msu_samplingWidthLp_le`)
-as `@[megatheorem_corollary]` theorems, together with unmarked base-case and sharpness witnesses
-under standard Lean axioms.
+directly under standard Lean axioms, together with base-case and sharpness witnesses.
 
 ## Main definitions
 
@@ -54,7 +53,7 @@ under standard Lean axioms.
 * `PaperLib.UnitAddTorus.eSamplingWidthLp_le_of_isSparseLpUniversalDiscretization`: unconditional
   standard-Lean-axioms nonlinear $L_q$ sampling recovery from sparse $L_2$-universal discretization.
 * `PaperLib.UnitAddTorus.msu_eSamplingWidthLp_le`, `PaperLib.UnitAddTorus.msu_samplingWidthLp_le`:
-  proved `@[megatheorem_corollary]` forms of the Moeller–Stasyuk–Ullrich (2026, Thm. 3.7) bound via
+  proved forms of the Moeller–Stasyuk–Ullrich (2026, Thm. 3.7) bound under standard Lean axioms via
   `MeasureTheory.haviv_regev_orthonormal_l2_discretization`.
 * `PaperLib.UnitAddTorus.eSamplingWidthLp_dimZero_const`,
   `PaperLib.UnitAddTorus.not_msu_samplingWidth_without_oversampling`: unmarked base-case and
@@ -648,8 +647,8 @@ private lemma card_cubeFinset (d M : ℕ) : (cubeFinset d M).card = (2 * M + 1) 
   congr 1; omega
 
 /-- **Moeller–Stasyuk–Ullrich sparse Fourier sampling bound** (M. Moeller, S. Stasyuk, and
-T. Ullrich, *Adv. Oper. Theory* **11** (2026), Theorem 3.7), proved as a
-`@[megatheorem_corollary]` of the Bourgain / Haviv–Regev $L_2$-universal discretization pillar
+T. Ullrich, *Adv. Oper. Theory* **11** (2026), Theorem 3.7), proved under standard Lean axioms from
+the Bourgain / Haviv–Regev $L_2$-universal discretization theorem
 (`MeasureTheory.orthonormal_l2_discretization`) via
 `eSamplingWidthLp_le_of_isSparseLpUniversalDiscretization`:
 for every dimension `d ≥ 1` and quasi-norm modulus `K : ℝ`, there exist constants `C₀ : ℕ`
@@ -657,7 +656,6 @@ for every dimension `d ≥ 1` and quasi-norm modulus `K : ℝ`, there exist cons
 complex vector space `X` linearly mapped into `C(𝕋^d, ℂ)` with bounded unit ball, every
 `2 ≤ q ≤ ∞`, and all `m, M ≥ 3`, with `n = C₀ * ⌈ m * d * (log m)^2 * (log M) ⌉`,
 `ϱ_n(X)_{L_q} ≤ C * m^(1/2 - 1/q) * (m^(-1/2) * σ_m(X)_A + E_{[-M, M]^d}(X)_{L_∞})`. -/
-@[megatheorem_corollary]
 theorem msu_eSamplingWidthLp_le.{u} :
     ∀ {d : ℕ} {K : ℝ}, 1 ≤ d →
       ∃ C₀ : ℕ, 1 ≤ C₀ ∧ ∃ C : ℝ, 0 < C ∧
@@ -748,9 +746,8 @@ theorem msu_eSamplingWidthLp_le.{u} :
   exact eSamplingWidthLp_le_of_isSparseLpUniversalDiscretization toCont hq
     (by omega : 1 ≤ m) (by omega : 1 ≤ M) hpts
 
-/-- `@[megatheorem_corollary]` real-valued Moeller–Stasyuk–Ullrich sampling bound when both the
-best `m`-term Wiener width and cubic `L_∞`-approximation error are finite. -/
-@[megatheorem_corollary]
+/-- Real-valued Moeller–Stasyuk–Ullrich sampling bound (proved under standard Lean axioms) when
+both the best `m`-term Wiener width and cubic `L_∞`-approximation error are finite. -/
 theorem msu_samplingWidthLp_le.{u} :
     ∀ {d : ℕ} {K : ℝ}, 1 ≤ d →
       ∃ C₀ : ℕ, 1 ≤ C₀ ∧ ∃ C : ℝ, 0 < C ∧
@@ -916,5 +913,54 @@ theorem not_msu_samplingWidth_without_oversampling (M : ℕ) (C : ℝ) :
     exact (h2.trans_lt hlt2).false
   rw [hle] at hge
   exact one_ne_zero (le_antisymm hge bot_le)
+
+/-- Joint-hypothesis non-vacuity witness for `msu_eSamplingWidthLp_le` and
+`msu_samplingWidthLp_le`, realized by the constant functions `ℂ ↪ C(𝕋^1, ℂ)` with `d = 1`,
+`K = 1`, `q = 2`, `m = M = 3`. -/
+private example :
+    ∃ (toCont : ℂ →ₗ[ℂ] C(UnitAddTorus (Fin 1), ℂ)),
+      NormedSpace.IsQuasiNorm ℂ ℂ 1 ∧
+      (∃ B : ℝ, ∀ f : ℂ, ‖f‖ ≤ 1 → ‖toCont f‖ ≤ B) ∧
+      eBestMTermWiener toCont 3 ≠ ⊤ ∧
+      eBestTrigCubeApproxLinfty toCont 3 ≠ ⊤ := by
+  let toCont : ℂ →ₗ[ℂ] C(UnitAddTorus (Fin 1), ℂ) :=
+    { toFun := fun c ↦ ContinuousMap.const _ c
+      map_add' := fun a b ↦ by ext; simp
+      map_smul' := fun r a ↦ by ext; simp }
+  refine ⟨toCont, NormedSpace.IsQuasiNorm.ofNormedSpace ℂ ℂ, ⟨1, fun f hf ↦ ?_⟩, ?_, ?_⟩
+  · exact (ContinuousMap.norm_le (toCont f) (by norm_num)).mpr fun _ ↦ hf
+  · have hbest : eBestMTermWiener toCont 3 = 0 := by
+      rw [eBestMTermWiener_def]
+      refine le_antisymm (iSup_le fun f ↦ ?_) bot_le
+      let c : {c : (Fin 1 → ℤ) →₀ ℂ // c.support.card ≤ 3} :=
+        ⟨Finsupp.single (0 : Fin 1 → ℤ) f.1,
+          (Finset.card_le_card Finsupp.support_single_subset).trans (by simp)⟩
+      refine iInf_le_of_le c ?_
+      have hfun : (fun x : UnitAddTorus (Fin 1) ↦
+          toCont f.1 x - ∑ k ∈ c.1.support, c.1 k * mFourier k x) = 0 := by
+        ext x
+        have hc_eq : ∑ k ∈ c.1.support, c.1 k * mFourier k x = f.1 := by
+          change c.1.sum (fun k a ↦ a * mFourier k x) = f.1
+          rw [show c.1 = Finsupp.single (0 : Fin 1 → ℤ) f.1 from rfl,
+            Finsupp.sum_single_index (zero_mul _), mFourier_zero, ContinuousMap.one_apply, mul_one]
+        simp [toCont, hc_eq]
+      rw [hfun, wienerENorm_zero]
+    rw [hbest]; exact ENNReal.zero_ne_top
+  · have hcube : eBestTrigCubeApproxLinfty toCont 3 = 0 := by
+      rw [eBestTrigCubeApproxLinfty_def]
+      refine le_antisymm (iSup_le fun f ↦ ?_) bot_le
+      let c : (Fin 1 → ℤ) → ℂ := fun k ↦ if k = 0 then f.1 else 0
+      refine iInf_le_of_le c ?_
+      have h0 : (0 : Fin 1 → ℤ) ∈ cubeFinset 1 3 := by
+        rw [mem_cubeFinset]; intro _; simp
+      have hsum : ∑ k ∈ cubeFinset 1 3, c k • mFourier k = ContinuousMap.const _ f.1 := by
+        rw [Finset.sum_eq_single 0]
+        · ext x; simp [c, mFourier_zero]
+        · intro k _ hk; ext x; simp [c, hk]
+        · intro hnot; exact absurd h0 hnot
+      have hzero : toCont f.1 - ∑ k ∈ cubeFinset 1 3, c k • mFourier k = 0 := by
+        rw [hsum]; ext x; simp [toCont]
+      simp [hzero]
+    rw [hcube]; exact ENNReal.zero_ne_top
 
 end PaperLib.UnitAddTorus
