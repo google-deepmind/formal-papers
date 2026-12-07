@@ -33,6 +33,8 @@ hyperbolicity.
   `PaperLib.Dynamics.HasWeakPositiveToralExpansion`: the `n`-step fiber-averaged logarithmic
   backward expansion `∑_{y ∈ f⁻ⁿ(x)} |det D_y fⁿ|⁻¹ log ‖(D_y fⁿ)⁻¹ v‖` and asymptotic rates
   `C_X(f)` and `C_det(f)` with respect to the Riemannian tangent norm on `UnitAddTorus (Fin 2)`.
+  These are the quantities `I(x, v; fⁿ)`, `C_χ(f)`, and `C_det(f)` of Andersson, Carrasco, and
+  Saghin (2025), and the two conditions define their sets `𝒰` and `𝒰₁`.
 
 ## Main results
 
@@ -49,6 +51,9 @@ hyperbolicity.
 
 ## References
 
+- M. Andersson, P. D. Carrasco, and R. Saghin (2025), *Non-uniformly hyperbolic endomorphisms*,
+  Compositio Mathematica **161**, 1313–1356
+  (DOI: `10.1112/s0010437x2500702x`, arXiv: `2206.08295`).
 - L. Barreira and Ya. B. Pesin (2007), *Nonuniform Hyperbolicity*, Encyclopedia of Mathematics and
   its Applications **115**, Cambridge University Press, Cambridge
   (DOI: `10.1017/cbo9781107326026`, ISBN `978-0-521-83258-8`).

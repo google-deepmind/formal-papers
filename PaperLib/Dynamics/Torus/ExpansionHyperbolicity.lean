@@ -19,7 +19,8 @@ This module proves unconditionally under standard Lean axioms that every conserv
 covering endomorphism `f` of `UnitAddTorus (Fin 2)` satisfying
 `PaperLib.Dynamics.HasPositiveToralExpansion` is non-bijective, has homotopy degree
 `2 ≤ Int.natAbs E.det`, and is non-uniformly hyperbolic with respect to normalized Haar `volume`
-(`PaperLib.Dynamics.IsManifoldNonUniformlyHyperbolic`).
+(`PaperLib.Dynamics.IsManifoldNonUniformlyHyperbolic`). The last statement is the first part of
+Theorem A of Andersson, Carrasco, and Saghin (2025).
 
 ## Main declarations
 
@@ -28,6 +29,12 @@ covering endomorphism `f` of `UnitAddTorus (Fin 2)` satisfying
 - `Dynamics.isManifoldNonUniformlyHyperbolic_of_hasPositiveToralExpansion`: unconditional proof
   that `HasPositiveToralExpansion f` implies `IsManifoldNonUniformlyHyperbolic` with respect to
   normalized Haar `volume`.
+
+## References
+
+- M. Andersson, P. D. Carrasco, and R. Saghin (2025), *Non-uniformly hyperbolic endomorphisms*,
+  Compositio Mathematica **161**, 1313–1356
+  (DOI: `10.1112/s0010437x2500702x`, arXiv: `2206.08295`).
 -/
 
 public section
@@ -937,7 +944,8 @@ private lemma norm_cocycle_log_div_bounds {f : T2 → T2}
 
 /-- Every conservative `C^1` covering endomorphism of `UnitAddTorus (Fin 2)` with positive toral
 fiber expansion is non-uniformly hyperbolic (`Dynamics.IsManifoldNonUniformlyHyperbolic`) with
-respect to normalized Haar `volume`. -/
+respect to normalized Haar `volume` (Andersson, Carrasco, and Saghin 2025, first part of
+Theorem A). -/
 theorem isManifoldNonUniformlyHyperbolic_of_hasPositiveToralExpansion
     {E : Matrix (Fin 2) (Fin 2) ℤ} {f : UnitAddTorus (Fin 2) → UnitAddTorus (Fin 2)}
     (hf : PaperLib.UnitAddTorus.IsConservativeCoveringEndo 1 E f)
