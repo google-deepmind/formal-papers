@@ -75,7 +75,6 @@ theorem hasTightGeodesics_conedOffCayleyGraph.{u, v}
 tree-product embedding theorem: every Rips-hyperbolic fine coned-off Cayley graph over a finite
 generating set and a finite family of finitely generated peripheral subgroups quasi-isometrically
 embeds into a positive-rank product of metric trees. -/
-@[megatheorem_corollary]
 theorem exists_admitsTreeProductEmbedding_conedOffCayleyGraph.{u, v}
     {G : Type u} [Group G] {κ : Type v} [Finite κ] {H : κ → Subgroup G} [∀ k, Group.FG (H k)]
     {S : Set G} (hS_fin : S.Finite) (hS : Subgroup.closure S = ⊤)
@@ -107,7 +106,6 @@ theorem IsRelativelyHyperbolic.exists_conedOff_hasTightGeodesics.{u, v}
 /-- Every relatively hyperbolic pair `(G, H)` admits a finite generating subset `S ⊆ G` whose
 coned-off Cayley graph is Rips hyperbolic and fine and whose vertex metric quasi-isometrically
 embeds into a positive-rank product of metric trees. -/
-@[megatheorem_corollary]
 theorem IsRelativelyHyperbolic.exists_conedOff_treeProduct.{u, v}
     {G : Type u} [Group G] {κ : Type v} {H : κ → Subgroup G}
     (hRH : IsRelativelyHyperbolic G H) :
@@ -125,7 +123,6 @@ theorem IsRelativelyHyperbolic.exists_conedOff_treeProduct.{u, v}
 /-- For every relatively hyperbolic pair `(G, H)` and every finite generating subset `S' ⊆ G`, the
 coned-off vertex metric associated to `S'` quasi-isometrically embeds into a positive-rank product
 of metric trees. -/
-@[megatheorem_corollary]
 theorem IsRelativelyHyperbolic.exists_conedOff_treeProduct_of_finite_gen.{u, v}
     {G : Type u} [Group G] {κ : Type v} {H : κ → Subgroup G}
     (hRH : IsRelativelyHyperbolic G H) {S' : Set G}

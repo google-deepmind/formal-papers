@@ -19,10 +19,9 @@ transfer and uniform peripheral-piece tree-product stabilization for
 `Group.AdmitsMackaySistoHierarchy`, and `MulEquiv` invariance of Mackay–Sisto hierarchies.
 
 Building on Bowditch's coned-off tight-geodesic theorem, we derive (under standard Lean axioms)
-tight-geodesic
-existence for hyperbolic Cayley graphs; combining this with the Bell–Fujiwara–Buyalo tree-product
-embedding and Mackay–Sisto blowup `megatheorem`s, we then derive `@[megatheorem_corollary]`
-results for empty-peripheral relatively hyperbolic groups, quantitative and `dist`-transferred
+tight-geodesic existence for hyperbolic Cayley graphs; combining this with the
+Bell–Fujiwara–Buyalo tree-product embedding and Mackay–Sisto blowup theorems, we then derive
+corollaries for empty-peripheral relatively hyperbolic groups, quantitative and `dist`-transferred
 coned-off tree-product embeddings, quantitative peripheral undistortion and its contrapositive,
 `dist`-transferred Mackay–Sisto blowups, and simultaneous uniform metric-tree-product embeddings
 of peripheral subgroups, blowup pieces, and the coned-off graph.
@@ -693,7 +692,7 @@ theorem _root_.MulEquiv.admitsMackaySistoHierarchy_iff.{u}
 
 end MackaySistoAPI
 
-/-! ### 3. Bowditch, Buyalo & Mackay–Sisto `@[megatheorem_corollary]`s -/
+/-! ### 3. Bowditch, Buyalo & Mackay–Sisto Corollaries -/
 
 section BowditchBuyaloMackaySistoCorollaries
 
@@ -723,7 +722,6 @@ theorem hasTightGeodesics_mulCayley_of_isGromovHyperbolic.{u} {G : Type u} [Grou
 /-- Every finitely generated group `G` whose Cayley graph `SimpleGraph.mulCayley S` is Rips
 hyperbolic quasi-isometrically embeds into a positive-rank finite product of metric trees with
 respect to `wordMetricSpace hS`. -/
-@[megatheorem_corollary]
 theorem exists_admitsTreeProductEmbedding_of_isRipsHyperbolic_mulCayley.{u}
     {G : Type u} [Group G] {S : Set G} (hS_fin : S.Finite) (hS : Subgroup.closure S = ⊤)
     (hrips : (SimpleGraph.mulCayley S).IsRipsHyperbolic) :
@@ -739,7 +737,6 @@ theorem exists_admitsTreeProductEmbedding_of_isRipsHyperbolic_mulCayley.{u}
 /-- Every finitely generated group `G` whose Cayley graph `SimpleGraph.mulCayley S` is Gromov
 hyperbolic quasi-isometrically embeds into a positive-rank finite product of metric trees with
 respect to `wordMetricSpace hS`. -/
-@[megatheorem_corollary]
 theorem exists_admitsTreeProductEmbedding_of_isGromovHyperbolic_mulCayley.{u}
     {G : Type u} [Group G] {S : Set G} (hS_fin : S.Finite) (hS : Subgroup.closure S = ⊤)
     (hGrom : @Metric.IsGromovHyperbolic G
@@ -752,7 +749,6 @@ theorem exists_admitsTreeProductEmbedding_of_isGromovHyperbolic_mulCayley.{u}
 /-- Every group `G` that is relatively hyperbolic relative to an empty peripheral family
 quasi-isometrically embeds into a positive-rank finite product of metric trees with respect to any
 finite generating set `S`. -/
-@[megatheorem_corollary]
 theorem IsRelativelyHyperbolic.exists_admitsTreeProductEmbedding_of_isEmpty.{u, v}
     {G : Type u} [Group G] {κ : Type v} [IsEmpty κ] {H : κ → Subgroup G}
     (hRH : IsRelativelyHyperbolic G H) {S : Set G}
@@ -770,7 +766,6 @@ theorem IsRelativelyHyperbolic.exists_admitsTreeProductEmbedding_of_isEmpty.{u, 
 
 /-- Quantitative coned-off metric-tree-product embedding for any finite generating subset `S'` of a
 relatively hyperbolic pair `(G, H)`, witnessing `0 < m`, `1 ≤ L`, and `0 ≤ C`. -/
-@[megatheorem_corollary]
 theorem IsRelativelyHyperbolic.exists_conedOff_treeProductWith_of_finite_gen.{u, v}
     {G : Type u} [Group G] {κ : Type v} {H : κ → Subgroup G}
     (hRH : IsRelativelyHyperbolic G H) {S' : Set G}
@@ -785,7 +780,6 @@ theorem IsRelativelyHyperbolic.exists_conedOff_treeProductWith_of_finite_gen.{u,
 
 /-- Coned-off metric-tree-product embedding transferred to any `PseudoMetricSpace` on
 `G ⊕ Σ k : κ, G ⧸ H k` whose distance function agrees with `(conedOffCayleyGraph S H).dist`. -/
-@[megatheorem_corollary]
 theorem IsRelativelyHyperbolic.exists_conedOff_treeProduct_of_dist_eq.{u, v}
     {G : Type u} [Group G] {κ : Type v} {H : κ → Subgroup G}
     (hRH : IsRelativelyHyperbolic G H) {S : Set G} (hS_fin : S.Finite)
@@ -909,7 +903,6 @@ theorem IsRelativelyHyperbolic.exists_mackaySistoHierarchy_conedOff_of_dist_eq.{
 exist a Mackay–Sisto blowup hierarchy, a single positive rank `l`, and uniform constants `(L', C')`
 (`1 ≤ L'`, `0 ≤ C'`) simultaneously embedding every peripheral subgroup `(H k, d_{S_H k})`, every
 blowup piece space `X a i`, and the coned-off Cayley graph `conedOffCayleyGraph S H`. -/
-@[megatheorem_corollary]
 theorem IsRelativelyHyperbolic.exists_simultaneous_piece_and_conedOff_treeProduct.{u}
     {G : Type u} [Group G] {κ : Type u} {H : κ → Subgroup G}
     (hRH : IsRelativelyHyperbolic G H) {S : Set G} (hS_fin : S.Finite)
