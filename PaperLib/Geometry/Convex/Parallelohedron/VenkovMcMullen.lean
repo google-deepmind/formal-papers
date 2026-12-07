@@ -19,8 +19,8 @@ together with its standard corollaries and base-case and sharpness witnesses:
    an additive Haar measure $\mu$:
    - if $P$ tiles $E$ by a countable family of translates up to $\mu$-null sets, then $P$ is a
      parallelohedron (`Convex.IsParallelohedron P`) (McMullen 1980 necessity, proved via
-     `TilingPolytope.lean`, `CentralSymmetry.lean`, `FacetSymmetry.lean`, `BeltGeometry.lean`, and
-     `BeltBound.lean`); and
+     `TilingPolytope.lean`, `CentralSymmetry.lean`, `FacetSymmetry.lean`,
+     `CircleAngleMeasure.lean`, `BeltGeometry.lean`, and `BeltBound.lean`); and
    - if $P$ is a parallelohedron, then $P$ tiles $E$ face-to-face along a full-rank discrete
      lattice $L \le E$ (`Convex.IsFaceToFaceLatticeTiling P L`) (Venkov 1954 / McMullen 1980
      sufficiency, proved via `LatticeTiling.lean`).
@@ -73,6 +73,7 @@ product space `E` equipped with an additive Haar measure `μ`:
    four parallelohedron conditions (`Convex.IsParallelohedron P`).
 2. Conversely, every parallelohedron `P` tiles `E` face-to-face along a full-rank discrete
    lattice `L ≤ E` (`Convex.IsFaceToFaceLatticeTiling P L`). -/
+@[nolint unusedArguments]
 theorem venkov_mcmullen_parallelohedron {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [Measure.IsAddHaarMeasure μ]
@@ -81,14 +82,9 @@ theorem venkov_mcmullen_parallelohedron {E : Type*}
         (∀ t₁ ∈ T, ∀ t₂ ∈ T, t₁ ≠ t₂ → μ ((t₁ +ᵥ P) ∩ (t₂ +ᵥ P)) = 0) ∧
         μ (Set.univ \ ⋃ t ∈ T, t +ᵥ P) = 0) → IsParallelohedron P) ∧
     (IsParallelohedron P → ∃ L : Submodule ℤ E, IsFaceToFaceLatticeTiling P L) :=
-  ⟨fun ⟨T, hTc, hdisj, hcov⟩ ↦ by
-      have hcov' : μ (Set.univ \ ⋃ t ∈ T, t +ᵥ P) = 0 := by
-        have hmeas : MeasurableSet (Set.univ \ ⋃ t ∈ T, t +ᵥ P) :=
-          MeasurableSet.univ.diff (MeasurableSet.biUnion hTc fun t _ ↦
-            (hcomp.vadd t).isClosed.measurableSet)
-        rwa [← Measure.restrict_univ (μ := μ), Measure.restrict_apply hmeas, Set.inter_univ] at hcov
-      exact (PaperLib.Geometry.Convex.Parallelohedron.isTranslationalTilingData_of_addHaar μ
-        hconv hcomp hint hTc hdisj hcov').isParallelohedron,
+  ⟨fun ⟨_, hTc, hdisj, hcov⟩ ↦
+      (PaperLib.Geometry.Convex.Parallelohedron.isTranslationalTilingData_of_addHaar μ
+        hconv hcomp hint hTc hdisj hcov).isParallelohedron,
     fun hP ↦
       PaperLib.Geometry.Convex.Parallelohedron.exists_isFaceToFaceLatticeTiling_of_isParallelohedron
         hP⟩
