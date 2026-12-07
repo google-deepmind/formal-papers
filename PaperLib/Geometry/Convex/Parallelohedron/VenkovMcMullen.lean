@@ -1,31 +1,34 @@
 module
 
 public import PaperLib.Geometry.Convex.Parallelohedron.Belts
-public import PaperLib.Meta.Megatheorem
 
+import PaperLib.Geometry.Convex.Parallelohedron.BeltBound
+import PaperLib.Geometry.Convex.Parallelohedron.LatticeTiling
 import Mathlib.Analysis.Convex.Segment
 import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 
 /-!
 # The Venkov--McMullen Characterization of Parallelohedra
 
-Canonical missing-pillar formalization of the Venkov (1954) and McMullen (1980) characterization
-of convex translational tiles and face-to-face lattice tilings (parallelohedra), together with its
-standard corollaries and unconditional base-case and sharpness witnesses under standard Lean
-axioms:
+Unconditional formalization of the Venkov (1954) and McMullen (1980) characterization of convex
+translational tiles and face-to-face lattice tilings (parallelohedra) under standard Lean axioms,
+together with its standard corollaries and base-case and sharpness witnesses:
 
 1. **Venkov--McMullen Theorem (`PaperLib.Convex.venkov_mcmullen_parallelohedron`)**: for every
    convex body $P \subseteq E$ in a finite-dimensional real inner product space $E$ equipped with
    an additive Haar measure $\mu$:
    - if $P$ tiles $E$ by a countable family of translates up to $\mu$-null sets, then $P$ is a
-     parallelohedron (`Convex.IsParallelohedron P`); and
+     parallelohedron (`Convex.IsParallelohedron P`) (McMullen 1980 necessity, proved via
+     `TilingPolytope.lean`, `CentralSymmetry.lean`, `FacetSymmetry.lean`, `BeltGeometry.lean`, and
+     `BeltBound.lean`); and
    - if $P$ is a parallelohedron, then $P$ tiles $E$ face-to-face along a full-rank discrete
-     lattice $L \le E$ (`Convex.IsFaceToFaceLatticeTiling P L`).
-2. **Megatheorem corollaries (`@[megatheorem_corollary]`)**:
+     lattice $L \le E$ (`Convex.IsFaceToFaceLatticeTiling P L`) (Venkov 1954 / McMullen 1980
+     sufficiency, proved via `LatticeTiling.lean`).
+2. **Corollaries**:
    - `PaperLib.Convex.IsParallelohedron.exists_isFaceToFaceLatticeTiling`
    - `PaperLib.Convex.isTranslationalTile_iff_isParallelohedron`
    - `PaperLib.Convex.exists_isFaceToFaceLatticeTiling_of_isTranslationalTile`
-3. **Unmarked base-case and sharpness witnesses under standard Lean axioms**:
+3. **Base-case and sharpness witnesses**:
    - **Dimension $\le 1$ base case**: `PaperLib.Convex.isParallelohedron_of_finrank_le_one` and
      `PaperLib.Convex.exists_isFaceToFaceLatticeTiling_of_finrank_le_one`.
    - **Belt-cardinality sharpness**: `PaperLib.Convex.planarOctagon` in $\mathbb{R}^2$ is a
@@ -39,11 +42,10 @@ axioms:
 
 ## Main declarations
 
-- `PaperLib.Convex.venkov_mcmullen_parallelohedron` (`megatheorem`)
-- `PaperLib.Convex.IsParallelohedron.exists_isFaceToFaceLatticeTiling` (`@[megatheorem_corollary]`)
-- `PaperLib.Convex.isTranslationalTile_iff_isParallelohedron` (`@[megatheorem_corollary]`)
+- `PaperLib.Convex.venkov_mcmullen_parallelohedron`
+- `PaperLib.Convex.IsParallelohedron.exists_isFaceToFaceLatticeTiling`
+- `PaperLib.Convex.isTranslationalTile_iff_isParallelohedron`
 - `PaperLib.Convex.exists_isFaceToFaceLatticeTiling_of_isTranslationalTile`
-  (`@[megatheorem_corollary]`)
 - `PaperLib.Convex.isParallelohedron_of_finrank_le_one`,
   `PaperLib.Convex.exists_isFaceToFaceLatticeTiling_of_finrank_le_one`
 - `PaperLib.Convex.planarOctagon`, `PaperLib.Convex.not_isParallelohedron_planarOctagon`
@@ -60,7 +62,7 @@ namespace PaperLib.Convex
 
 open _root_.Convex
 
-/-! ### 1. The Venkov--McMullen Megatheorem and Corollaries -/
+/-! ### 1. The Venkov--McMullen Theorem and Corollaries -/
 
 section VenkovMcMullenPillar
 
@@ -71,18 +73,28 @@ product space `E` equipped with an additive Haar measure `μ`:
    four parallelohedron conditions (`Convex.IsParallelohedron P`).
 2. Conversely, every parallelohedron `P` tiles `E` face-to-face along a full-rank discrete
    lattice `L ≤ E` (`Convex.IsFaceToFaceLatticeTiling P L`). -/
-megatheorem venkov_mcmullen_parallelohedron {E : Type*}
+theorem venkov_mcmullen_parallelohedron {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [Measure.IsAddHaarMeasure μ]
     {P : Set E} (hconv : Convex ℝ P) (hcomp : IsCompact P) (hint : (interior P).Nonempty) :
     ((∃ T : Set E, T.Countable ∧
         (∀ t₁ ∈ T, ∀ t₂ ∈ T, t₁ ≠ t₂ → μ ((t₁ +ᵥ P) ∩ (t₂ +ᵥ P)) = 0) ∧
         μ (Set.univ \ ⋃ t ∈ T, t +ᵥ P) = 0) → IsParallelohedron P) ∧
-    (IsParallelohedron P → ∃ L : Submodule ℤ E, IsFaceToFaceLatticeTiling P L)
+    (IsParallelohedron P → ∃ L : Submodule ℤ E, IsFaceToFaceLatticeTiling P L) :=
+  ⟨fun ⟨T, hTc, hdisj, hcov⟩ ↦ by
+      have hcov' : μ (Set.univ \ ⋃ t ∈ T, t +ᵥ P) = 0 := by
+        have hmeas : MeasurableSet (Set.univ \ ⋃ t ∈ T, t +ᵥ P) :=
+          MeasurableSet.univ.diff (MeasurableSet.biUnion hTc fun t _ ↦
+            (hcomp.vadd t).isClosed.measurableSet)
+        rwa [← Measure.restrict_univ (μ := μ), Measure.restrict_apply hmeas, Set.inter_univ] at hcov
+      exact (PaperLib.Geometry.Convex.Parallelohedron.isTranslationalTilingData_of_addHaar μ
+        hconv hcomp hint hTc hdisj hcov').isParallelohedron,
+    fun hP ↦
+      PaperLib.Geometry.Convex.Parallelohedron.exists_isFaceToFaceLatticeTiling_of_isParallelohedron
+        hP⟩
 
 /-- Every parallelohedron in a finite-dimensional real inner product space tiles the space
 face-to-face along a full-rank discrete `ℤ`-lattice. -/
-@[megatheorem_corollary]
 theorem IsParallelohedron.exists_isFaceToFaceLatticeTiling {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     {P : Set E} (hP : IsParallelohedron P) :
@@ -94,7 +106,6 @@ theorem IsParallelohedron.exists_isFaceToFaceLatticeTiling {E : Type*}
 
 /-- On `EuclideanSpace ℝ (Fin d)`, a convex compact body with nonempty interior is a translational
 tile (`MeasureTheory.IsTranslationalTile`) if and only if it is a parallelohedron. -/
-@[megatheorem_corollary]
 theorem isTranslationalTile_iff_isParallelohedron {d : ℕ}
     {Ω : Set (EuclideanSpace ℝ (Fin d))}
     (hconv : Convex ℝ Ω) (hcomp : IsCompact Ω) (hint : (interior Ω).Nonempty) :
@@ -108,7 +119,6 @@ theorem isTranslationalTile_iff_isParallelohedron {d : ℕ}
 
 /-- Every convex compact translational tile with nonempty interior in `EuclideanSpace ℝ (Fin d)`
 tiles space face-to-face along a full-rank discrete lattice. -/
-@[megatheorem_corollary]
 theorem exists_isFaceToFaceLatticeTiling_of_isTranslationalTile {d : ℕ}
     {Ω : Set (EuclideanSpace ℝ (Fin d))}
     (hconv : Convex ℝ Ω) (hcomp : IsCompact Ω) (hint : (interior Ω).Nonempty)
