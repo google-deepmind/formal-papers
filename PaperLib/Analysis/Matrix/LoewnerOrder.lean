@@ -19,6 +19,8 @@ corresponding sorted eigenvalue of `B`: `hA.eigenvalues₀ k ≤ hB.eigenvalues�
   eigenvalues for Hermitian matrices `A` and `B` with `(B - A).PosSemidef`.
 - `Matrix.PosSemidef.eigenvalues₀_mono_of_sub_posSemidef`: specialization to positive-semidefinite
   matrices `A` and `B` with `(B - A).PosSemidef`.
+- `Matrix.IsHermitian.eigenvalues₀_le_add_of_posSemidef`: additive form stating that adding a
+  positive-semidefinite matrix `C` cannot decrease any sorted eigenvalue of a Hermitian matrix `A`.
 -/
 
 public section
@@ -56,6 +58,15 @@ theorem PosSemidef.eigenvalues₀_mono_of_sub_posSemidef
     (hsub : (B - A).PosSemidef) (k : Fin (Fintype.card ι)) :
     hA.isHermitian.eigenvalues₀ k ≤ hB.isHermitian.eigenvalues₀ k :=
   hA.isHermitian.eigenvalues₀_mono_of_sub_posSemidef hB.isHermitian hsub k
+
+/-- Adding a positive-semidefinite matrix `C` to a Hermitian matrix `A` cannot decrease any
+nonincreasingly sorted eigenvalue: `hA.eigenvalues₀ k ≤ (hA.add hC.isHermitian).eigenvalues₀ k`. -/
+theorem IsHermitian.eigenvalues₀_le_add_of_posSemidef
+    {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι]
+    {A C : Matrix ι ι 𝕜} (hA : A.IsHermitian) (hC : C.PosSemidef)
+    (k : Fin (Fintype.card ι)) :
+    hA.eigenvalues₀ k ≤ (hA.add hC.isHermitian).eigenvalues₀ k :=
+  hA.eigenvalues₀_mono_of_sub_posSemidef (hA.add hC.isHermitian) (by simpa using hC) k
 
 end Matrix
 
