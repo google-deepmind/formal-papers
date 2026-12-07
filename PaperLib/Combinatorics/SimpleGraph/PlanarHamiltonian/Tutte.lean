@@ -1,18 +1,21 @@
 module
 
 public import PaperLib.Combinatorics.SimpleGraph.PlanarHamiltonian.Basic
-public import PaperLib.Meta.Megatheorem
+
+import PaperLib.Combinatorics.SimpleGraph.PlanarHamiltonian.CircuitTuttePath
+import PaperLib.Combinatorics.StructuralDecomposition.ThomassenPlanarity
 
 /-!
 # Tutte's 1956 Planar Hamiltonian Theorem and Planarity Transfers
 
-This module declares **Tutte's Planar Hamiltonian Theorem** (Tutte, *Trans. Amer. Math. Soc.* 82
-(1956), 99--116) on canonical finite `SimpleGraph` carriers (`namespace PaperLib.SimpleGraph`) and
-derives its `@[megatheorem_corollary]` consequences across Kuratowski, topological, and
-straight-line planarity as well as Hamiltonian walk (spanning path) existence:
+This module proves **Tutte's Planar Hamiltonian Theorem** (Tutte, *Trans. Amer. Math. Soc.* 82
+(1956), 99--116) on canonical finite `SimpleGraph` carriers (`namespace PaperLib.SimpleGraph`) via
+Thomassen's 1983 circuit-graph Tutte-path theorem (`CircuitTuttePath`) and Thomassen's 1980 convex
+drawing theorem (`ThomassenPlanarity`), and derives its consequences across Kuratowski,
+topological, and straight-line planarity as well as Hamiltonian walk (spanning path) existence:
 
 1. **Tutte's Planar Hamiltonian Theorem (`thm:pht_tutte_four_connected_planar`)**:
-   `PaperLib.SimpleGraph.IsWagnerPlanar.tutte_isHamiltonian_of_isVertexConnected_four` states that
+   `PaperLib.SimpleGraph.IsWagnerPlanar.tutte_isHamiltonian_of_isVertexConnected_four` proves that
    every finite `4`-vertex-connected Wagner-planar simple graph is Hamiltonian.
 2. **Planarity transfers (`cor:pht_tutte_consequences`)**:
    - `PaperLib.SimpleGraph.IsKuratowskiPlanar.tutte_isHamiltonian_of_isVertexConnected_four`
@@ -57,14 +60,17 @@ section TuttePlanarHamiltonian
 /-- **Tutte's Planar Hamiltonian Theorem** (W. T. Tutte, *A theorem on planar graphs*, Trans.
 Amer. Math. Soc. 82 (1956), 99--116): every finite `4`-vertex-connected Wagner-planar simple graph
 is Hamiltonian. -/
-megatheorem IsWagnerPlanar.tutte_isHamiltonian_of_isVertexConnected_four
+theorem IsWagnerPlanar.tutte_isHamiltonian_of_isVertexConnected_four
     {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
     (hpl : G.IsWagnerPlanar) (h4 : G.IsVertexConnected 4) :
-    G.IsHamiltonian
+    G.IsHamiltonian := by
+  obtain ⟨D⟩ := _root_.SimpleGraph.exists_convexDrawing_of_isVertexConnected_three
+    (h4.anti (by norm_num)) hpl
+  exact PaperLib.PlanarHamiltonian.isHamiltonian_of_isVertexConnected_four_of_circuitTuttePath
+    D.planar.isTopologicallyPlanar h4 PaperLib.PlanarHamiltonian.exists_circuit_tuttePath
 
 /-- **Tutte's Planar Hamiltonian Theorem (Kuratowski planarity)**: every finite
 `4`-vertex-connected Kuratowski-planar simple graph is Hamiltonian. -/
-@[megatheorem_corollary]
 theorem IsKuratowskiPlanar.tutte_isHamiltonian_of_isVertexConnected_four
     {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
     (hpl : G.IsKuratowskiPlanar) (h4 : G.IsVertexConnected 4) :
@@ -73,7 +79,6 @@ theorem IsKuratowskiPlanar.tutte_isHamiltonian_of_isVertexConnected_four
 
 /-- **Tutte's Planar Hamiltonian Theorem (topological planarity)**: every finite
 `4`-vertex-connected topologically planar simple graph is Hamiltonian. -/
-@[megatheorem_corollary]
 theorem IsTopologicallyPlanar.tutte_isHamiltonian_of_isVertexConnected_four
     {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
     (hpl : G.IsTopologicallyPlanar) (h4 : G.IsVertexConnected 4) :
@@ -82,7 +87,6 @@ theorem IsTopologicallyPlanar.tutte_isHamiltonian_of_isVertexConnected_four
 
 /-- **Tutte's Planar Hamiltonian Theorem (straight-line planarity)**: every finite
 `4`-vertex-connected straight-line planar simple graph is Hamiltonian. -/
-@[megatheorem_corollary]
 theorem IsStraightLinePlanar.tutte_isHamiltonian_of_isVertexConnected_four
     {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
     (hpl : G.IsStraightLinePlanar) (h4 : G.IsVertexConnected 4) :
@@ -91,7 +95,6 @@ theorem IsStraightLinePlanar.tutte_isHamiltonian_of_isVertexConnected_four
 
 /-- Every finite `4`-vertex-connected Wagner-planar simple graph admits a Hamiltonian walk
 (spanning path) between some pair of vertices. -/
-@[megatheorem_corollary]
 theorem IsWagnerPlanar.tutte_exists_isHamiltonian_walk_of_isVertexConnected_four
     {V : Type*} [Finite V] [DecidableEq V] {G : SimpleGraph V}
     (hpl : G.IsWagnerPlanar) (h4 : G.IsVertexConnected 4) :
@@ -102,7 +105,6 @@ theorem IsWagnerPlanar.tutte_exists_isHamiltonian_walk_of_isVertexConnected_four
 
 /-- Every finite `4`-vertex-connected Kuratowski-planar simple graph admits a Hamiltonian walk
 (spanning path) between some pair of vertices. -/
-@[megatheorem_corollary]
 theorem IsKuratowskiPlanar.tutte_exists_isHamiltonian_walk_of_isVertexConnected_four
     {V : Type*} [Finite V] [DecidableEq V] {G : SimpleGraph V}
     (hpl : G.IsKuratowskiPlanar) (h4 : G.IsVertexConnected 4) :
@@ -111,7 +113,6 @@ theorem IsKuratowskiPlanar.tutte_exists_isHamiltonian_walk_of_isVertexConnected_
 
 /-- Every finite `4`-vertex-connected topologically planar simple graph admits a Hamiltonian walk
 (spanning path) between some pair of vertices. -/
-@[megatheorem_corollary]
 theorem IsTopologicallyPlanar.tutte_exists_isHamiltonian_walk_of_isVertexConnected_four
     {V : Type*} [Finite V] [DecidableEq V] {G : SimpleGraph V}
     (hpl : G.IsTopologicallyPlanar) (h4 : G.IsVertexConnected 4) :
@@ -121,7 +122,6 @@ theorem IsTopologicallyPlanar.tutte_exists_isHamiltonian_walk_of_isVertexConnect
 
 /-- Every finite `4`-vertex-connected straight-line planar simple graph admits a Hamiltonian walk
 (spanning path) between some pair of vertices. -/
-@[megatheorem_corollary]
 theorem IsStraightLinePlanar.tutte_exists_isHamiltonian_walk_of_isVertexConnected_four
     {V : Type*} [Finite V] [DecidableEq V] {G : SimpleGraph V}
     (hpl : G.IsStraightLinePlanar) (h4 : G.IsVertexConnected 4) :
