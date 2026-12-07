@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Combinatorics.SimpleGraph.TotalListWeighting
 public import PaperLib.Meta.Megatheorem
+import PaperLib.Combinatorics.SimpleGraph.KeuschOneTwoThree.Main
 import Mathlib.Algebra.MvPolynomial.PDeriv
 import Mathlib.Combinatorics.Nullstellensatz
 import Mathlib.Tactic.FinCases
@@ -9,9 +10,10 @@ import Mathlib.Tactic.FinCases
 /-!
 # Edge-Weighting Pillars: Base Cases, Sharpness, and Finite Choosability Pillars
 
-This module pairs the finite external pillars of Keusch (2024) and Zhu (2022) with Wong and
-Zhu's `(2, 3)`-choosability theorem (2016), base cases, and sharpness counterexamples on $K_2$
-and $K_3$ proved in Lean under standard Lean axioms, plus natural-number specializations.
+This module pairs Keusch's 1–2–3 theorem (2024) and Wong and Zhu's `(2, 3)`-choosability theorem
+(2016) — both proved in Lean under standard Lean axioms — with the finite external pillar of
+Zhu (2022), base cases, and sharpness counterexamples on $K_2$ and $K_3$, plus natural-number
+specializations.
 
 ## Main declarations
 
@@ -29,13 +31,15 @@ and $K_3$ proved in Lean under standard Lean axioms, plus natural-number special
   `PaperLib.SimpleGraph.not_forall_isTotalListChoosable_one_five_real`,
   `PaperLib.SimpleGraph.not_isTotalListChoosable_top_fin_three_two_one_nat`,
   `PaperLib.SimpleGraph.not_isTotalListChoosable_top_fin_three_two_one_real`.
+- **Keusch's 1–2–3 theorem (proved under standard Lean axioms)**:
+  `PaperLib.SimpleGraph.keusch_one_two_three`,
+  `PaperLib.SimpleGraph.HasNoIsolatedEdge.hasVertexColoringWeighting_three`.
 - **Wong–Zhu `(2, 3)`-choosability (proved under standard Lean axioms)**:
   `PaperLib.SimpleGraph.wong_zhu_two_three_choosable`,
   `PaperLib.SimpleGraph.isTotalListChoosable_two_three_nat`.
-- **Universe-polymorphic finite external `megatheorem` pillars**:
-  `PaperLib.SimpleGraph.keusch_one_two_three`, `PaperLib.SimpleGraph.zhu_one_five_choosable`.
+- **Universe-polymorphic finite external `megatheorem` pillar**:
+  `PaperLib.SimpleGraph.zhu_one_five_choosable`.
 - **Finite `@[megatheorem_corollary]` consequences**:
-  `PaperLib.SimpleGraph.HasNoIsolatedEdge.hasVertexColoringWeighting_three`,
   `PaperLib.SimpleGraph.HasNoIsolatedEdge.isTotalListChoosable_one_five_real`,
   `PaperLib.SimpleGraph.HasNoIsolatedEdge.isTotalListChoosable_one_five_nat`.
 -/
@@ -342,9 +346,10 @@ universe u
 /-- **Keusch's 1–2–3 Theorem** (R. Keusch, *A solution to the 1–2–3 conjecture*,
 *J. Combin. Theory Ser. B* **166** (2024), 183–202): every finite simple graph without isolated
 edges admits a vertex-coloring `3`-edge-weighting. -/
-megatheorem keusch_one_two_three {V : Type u} [Finite V] (G : SimpleGraph V)
+theorem keusch_one_two_three {V : Type u} [Finite V] (G : SimpleGraph V)
     (hno : G.HasNoIsolatedEdge) :
-    G.HasVertexColoringWeighting 3
+    G.HasVertexColoringWeighting 3 :=
+  KeuschOneTwoThree.one_two_three_conjecture hno
 
 /-- **Zhu's `(1, 5)`-Choosability Theorem** (X. Zhu, *Every nice graph is `(1, 5)`-choosable*,
 *J. Combin. Theory Ser. B* **157** (2022), 524–551): every finite simple graph without isolated
@@ -1306,7 +1311,6 @@ theorem wong_zhu_two_three_choosable {V : Type u} [Finite V] (G : SimpleGraph V)
 
 /-- Dot-notation wrapper for Keusch's 1–2–3 theorem: every finite simple graph without isolated
 edges admits a vertex-coloring `3`-edge-weighting. -/
-@[megatheorem_corollary]
 theorem HasNoIsolatedEdge.hasVertexColoringWeighting_three {V : Type u} [Finite V]
     {G : SimpleGraph V} (hno : G.HasNoIsolatedEdge) :
     G.HasVertexColoringWeighting 3 :=
