@@ -4,32 +4,35 @@ public import PaperLib.Order.BooleanAlgebra.Quotient
 public import PaperLib.Order.BooleanAlgebra.SigmaLinked
 public import PaperLib.SetTheory.Cardinal.IdealSaturation
 
-import PaperLib.Meta.Megatheorem
+import PaperLib.SetTheory.BanachBiorthogonalConsistency.DeltaSystem
 import Mathlib.Data.Nat.Pairing
 
 /-!
 # Bell's $\sigma$-$n$-Linked Boolean Subalgebras of $\mathcal{P}(\mathbb{N})/\mathrm{fin}$
 
 This module establishes Murray Bell's (1983) separating hierarchy of Boolean subalgebras of
-$\mathcal{P}(\mathbb{N})/\mathrm{fin}$ (`(Order.Ideal.finiteIdeal ℕ).BooleanQuotient`): for
-every `n ≥ 2`, we prove under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`)
-that `(finiteIdeal ℕ).BooleanQuotient` contains a Boolean subalgebra that is $\sigma$-$n$-linked
-(`BooleanAlgebra.IsSigmaLinked n`) yet fails to be $\sigma$-$(n + 1)$-linked, using an explicit
-finite-layer tree-avoidance construction and direct prefix diagonalization on `ℕ → Fin (n + 1)`.
-The module also records Bell's companion `megatheorem` separating the countable chain condition
-(`Order.PataraiaAntimatroidSikorski.IsBooleanCCC`) from $\sigma$-$2$-linkedness, derives the
-combined sequence and nontriviality corollaries, and establishes positive, negative, and
-finiteness-sharpness witnesses under standard Lean axioms.
+$\mathcal{P}(\mathbb{N})/\mathrm{fin}$ (`(Order.Ideal.finiteIdeal ℕ).BooleanQuotient`) completely
+under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
+- a Boolean subalgebra satisfying the countable chain condition
+  (`Order.PataraiaAntimatroidSikorski.IsBooleanCCC`) that fails to be $\sigma$-$2$-linked
+  (`¬ BooleanAlgebra.IsSigmaLinked 2`), constructed via marked convergent binary sequences on
+  finite layers and verified using the indexed uncountable `Δ`-system lemma and direct diagonal
+  recursion;
+- for every `n ≥ 2`, a Boolean subalgebra that is $\sigma$-$n$-linked
+  (`BooleanAlgebra.IsSigmaLinked n`) yet fails to be $\sigma$-$(n + 1)$-linked, using an explicit
+  finite-layer tree-avoidance construction and direct prefix diagonalization on `ℕ → Fin (n + 1)`;
+- the combined sequence and nontriviality corollaries, together with positive, negative, and
+  finiteness-sharpness witnesses under standard Lean axioms.
 
 ## Main declarations
 
-* `Order.Ideal.bell_1983_exists_ccc_not_isSigmaLinked_two`: Bell's (1983) `megatheorem` constructing
-  a `ccc` Boolean subalgebra of `(finiteIdeal ℕ).BooleanQuotient` that is not $\sigma$-$2$-linked.
+* `Order.Ideal.bell_1983_exists_ccc_not_isSigmaLinked_two`: standard Lean axioms proof of Bell's
+  (1983) theorem constructing a `ccc` Boolean subalgebra of `(finiteIdeal ℕ).BooleanQuotient` that
+  is not $\sigma$-$2$-linked.
 * `Order.Ideal.bell_1983_exists_isSigmaLinked_not_succ`: standard Lean axioms proof of Bell's
   (1983) hierarchy theorem constructing, for every `n ≥ 2`, a $\sigma$-$n$-linked Boolean
   subalgebra of `(finiteIdeal ℕ).BooleanQuotient` that is not $\sigma$-$(n + 1)$-linked.
-* `Order.Ideal.bell_1983_subalgebra_sequence`: `@[megatheorem_corollary]` packaging the full
-  sequence of separating subalgebras.
+* `Order.Ideal.bell_1983_subalgebra_sequence`: combined sequence packaging of the full hierarchy.
 * `Order.Ideal.bell_1983_exists_ccc_and_isSigmaLinked_not_succ`: standard Lean axioms corollary
   showing the `n ≥ 2` separating subalgebras are nontrivial, infinite, and satisfy `IsBooleanCCC`.
 * `Order.Ideal.exists_nontrivial_isSigmaLinked_booleanSubalgebra_finiteIdeal_nat`: unmarked standard
@@ -55,21 +58,7 @@ public section
 
 namespace Order.Ideal
 
-/-! ### 1. Murray Bell's (1983) CCC Non-$\sigma$-$2$-Linked Subalgebra (`megatheorem`) -/
-
-/-- **Bell's (1983) CCC Non-$\sigma$-$2$-Linked Subalgebra Theorem**: there exists a Boolean
-subalgebra `B` of `(finiteIdeal ℕ).BooleanQuotient` satisfying the countable chain condition
-(`Order.PataraiaAntimatroidSikorski.IsBooleanCCC B`) that is not $\sigma$-$2$-linked
-(`¬ BooleanAlgebra.IsSigmaLinked 2 B`).
-
-Citation: Murray Bell (1983), *Two Boolean algebras with extreme cellular and compactness
-properties*, Canad. J. Math. 35 (1983), no. 5, 824–838 (`MR0735899`,
-`doi:10.4153/CJM-1983-047-7`). -/
-megatheorem bell_1983_exists_ccc_not_isSigmaLinked_two :
-    ∃ B : BooleanSubalgebra (finiteIdeal ℕ).BooleanQuotient,
-      Order.PataraiaAntimatroidSikorski.IsBooleanCCC B ∧ ¬ BooleanAlgebra.IsSigmaLinked 2 B
-
-/-! ### 2. Bell's (1983) $\sigma$-$n$-Linked Hierarchy Theorem (Standard Lean Axioms) -/
+/-! ### 1. Bell's (1983) $\sigma$-$n$-Linked Hierarchy Theorem (Standard Lean Axioms) -/
 
 private abbrev TreeBranch (n : ℕ) : Type := ℕ → Fin (n + 1)
 
@@ -690,12 +679,612 @@ theorem bell_1983_exists_isSigmaLinked_not_succ :
   exact not_isSigmaLinked_succ_bellSubalgebra (by omega)
     ((OrderIso.isSigmaLinked_iff iso).mpr hsucc)
 
+/-! ### 2. Murray Bell's (1983) CCC Non-$\sigma$-$2$-Linked Subalgebra (Standard Lean Axioms) -/
+
+section BellCCCNotSigmaLinked
+
+private abbrev BoolSeq : Type := ℕ → Bool
+
+private def boolRestrict (k : ℕ) (f : BoolSeq) : Fin k → Bool := fun j ↦ f j.1
+
+private def consBit (b : Bool) (f : BoolSeq) : BoolSeq
+  | 0 => b
+  | k + 1 => f k
+
+private lemma consBit_injective {b₁ b₂ : Bool} {f₁ f₂ : BoolSeq}
+    (h : consBit b₁ f₁ = consBit b₂ f₂) : b₁ = b₂ ∧ f₁ = f₂ :=
+  ⟨congrFun h 0, funext fun k ↦ congrFun h (k + 1)⟩
+
+private structure MarkedSeq where
+  lim : BoolSeq
+  seq : ℕ → BoolSeq
+  agree : ∀ n m, m < n → seq n m = lim m
+  diff : ∀ n, seq n n ≠ lim n
+
+private def markedCode (i : MarkedSeq) : BoolSeq := fun k ↦
+  match (Nat.unpair k).1 with
+  | 0 => i.lim (Nat.unpair k).2
+  | n + 1 => i.seq n (Nat.unpair k).2
+
+private lemma markedCode_injective : Function.Injective markedCode := fun i j h ↦ by
+  cases i with | mk l₁ s₁ _ _ =>
+  cases j with | mk l₂ s₂ _ _ =>
+  congr 1
+  · funext m
+    simpa [markedCode, Nat.unpair_pair] using congrFun h (Nat.pair 0 m)
+  · funext n m
+    simpa [markedCode, Nat.unpair_pair] using congrFun h (Nat.pair (n + 1) m)
+
+private def markedMarker (i : MarkedSeq) : BoolSeq := consBit false (markedCode i)
+
+private def markedTarget (i : MarkedSeq) : BoolSeq := consBit true i.lim
+
+private def markedSeqPt (i : MarkedSeq) (n : ℕ) : BoolSeq := consBit true (i.seq n)
+
+private def markedAvoid (i : MarkedSeq) : Set BoolSeq :=
+  insert (markedMarker i) (Set.range (markedSeqPt i))
+
+private def markedClosed (i : MarkedSeq) : Set BoolSeq :=
+  insert (markedTarget i) (markedAvoid i)
+
+private lemma markedMarker_injective : Function.Injective markedMarker := fun _ _ h ↦
+  markedCode_injective (consBit_injective h).2
+
+private lemma markedTarget_notMem_markedAvoid (i : MarkedSeq) :
+    markedTarget i ∉ markedAvoid i := by
+  rintro (hm | ⟨n, hn⟩)
+  · exact Bool.noConfusion (congrFun hm 0)
+  · exact i.diff n (congrFun hn (n + 1))
+
+private lemma markedClosed_countable (i : MarkedSeq) : (markedClosed i).Countable :=
+  ((Set.countable_range (markedSeqPt i)).insert _).insert _
+
+private lemma exists_restrict_notMem_markedClosed (i : MarkedSeq) {y : BoolSeq}
+    (hy : y ∉ markedClosed i) :
+    ∃ k₀ : ℕ, ∀ k ≥ k₀, boolRestrict k y ∉ boolRestrict k '' markedClosed i := by
+  classical
+  have hy_ne_t : y ≠ markedTarget i := fun h ↦ hy (Set.mem_insert_iff.mpr (Or.inl h))
+  obtain ⟨r, hr⟩ := Function.ne_iff.mp hy_ne_t
+  have hge_ne : ∀ n ≥ r, y r ≠ markedSeqPt i n r := by
+    intro n hn
+    cases r with
+    | zero => exact hr
+    | succ r' =>
+      have hagree : markedSeqPt i n (r' + 1) = markedTarget i (r' + 1) :=
+        i.agree n r' (Nat.lt_of_succ_le hn)
+      rw [hagree]
+      exact hr
+  let F : Finset BoolSeq :=
+    insert (markedTarget i) (insert (markedMarker i) ((Finset.range r).image (markedSeqPt i)))
+  have hyF : ∀ z ∈ F, y ≠ z := fun z hz heq ↦ by
+    subst heq
+    simp only [F, Finset.mem_insert, Finset.mem_image, Finset.mem_range] at hz
+    rcases hz with rfl | rfl | ⟨n, _, rfl⟩
+    · exact hy (Set.mem_insert_iff.mpr (Or.inl rfl))
+    · exact hy (Set.mem_insert_of_mem _ (Set.mem_insert_iff.mpr (Or.inl rfl)))
+    · exact hy (Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ ⟨n, rfl⟩))
+  let diffCoord : BoolSeq → ℕ := fun z ↦
+    if h : y ≠ z then Classical.choose (Function.ne_iff.mp h) else 0
+  refine ⟨max (r + 1) (F.sup diffCoord + 1), fun k hk ↦ ?_⟩
+  rintro ⟨z, hz, hzk⟩
+  have hlt_r : r < k := lt_of_lt_of_le (Nat.lt_succ_self r) ((le_max_left _ _).trans hk)
+  have hsub : z ∈ F ∨ ∃ n ≥ r, z = markedSeqPt i n := by
+    rcases hz with rfl | rfl | ⟨n, rfl⟩
+    · exact Or.inl (Finset.mem_insert_self _ _)
+    · exact Or.inl (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))
+    · by_cases hnr : n < r
+      · exact Or.inl (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
+          (Finset.mem_image.mpr ⟨n, Finset.mem_range.mpr hnr, rfl⟩)))
+      · exact Or.inr ⟨n, Nat.le_of_not_lt hnr, rfl⟩
+  rcases hsub with hzF | ⟨n, hnr, rfl⟩
+  · have hne : y ≠ z := hyF z hzF
+    have hc_lt : diffCoord z < k :=
+      lt_of_le_of_lt (Finset.le_sup (f := diffCoord) hzF)
+        (Nat.lt_of_succ_le ((le_max_right _ _).trans hk))
+    have hspec : y (diffCoord z) ≠ z (diffCoord z) := by
+      simpa [diffCoord, hne] using Classical.choose_spec (Function.ne_iff.mp hne)
+    exact hspec (congrFun hzk ⟨diffCoord z, hc_lt⟩).symm
+  · exact hge_ne n hnr (congrFun hzk ⟨r, hlt_r⟩).symm
+
+private abbrev MarkedBase : Type := Σ k : ℕ, Finset (Fin k → Bool)
+
+private instance instCountableMarkedBase : Countable MarkedBase := inferInstance
+
+private instance instInfiniteMarkedBase : Infinite MarkedBase :=
+  Infinite.of_injective (fun k : ℕ ↦ (⟨k, ∅⟩ : MarkedBase)) fun _ _ h ↦ congrArg Sigma.fst h
+
+private def cccGenSet (i : MarkedSeq) : Set MarkedBase :=
+  { x : MarkedBase |
+    boolRestrict x.1 (markedTarget i) ∈ x.2 ∧
+    ∀ u ∈ x.2, u ∈ boolRestrict x.1 '' markedAvoid i → u = boolRestrict x.1 (markedTarget i) }
+
+private def cccGen (i : MarkedSeq) : (finiteIdeal MarkedBase).BooleanQuotient :=
+  (finiteIdeal MarkedBase).mkBooleanQuotient (cccGenSet i)
+
+private def cccSubalgebra : BooleanSubalgebra (finiteIdeal MarkedBase).BooleanQuotient :=
+  BooleanSubalgebra.closure (Set.range cccGen)
+
+private def cccElemSet (P Q : Finset MarkedSeq) : Set MarkedBase :=
+  (⋂ i ∈ P, cccGenSet i) ∩ (⋂ j ∈ Q, (cccGenSet j)ᶜ)
+
+private lemma mkBooleanQuotient_cccElemSet (P Q : Finset MarkedSeq) :
+    (finiteIdeal MarkedBase).mkBooleanQuotient (cccElemSet P Q) = elemConj cccGen P Q := by
+  classical
+  let q := (finiteIdeal MarkedBase).mkBooleanQuotient
+  have hP : q (⋂ i ∈ P, cccGenSet i) = P.inf cccGen := by
+    induction P using Finset.induction_on with
+    | empty =>
+      simp only [Finset.notMem_empty, Set.iInter_of_empty, Set.iInter_univ, Finset.inf_empty]
+      exact map_top q
+    | insert f s _ ih =>
+      rw [Finset.inf_insert, ← ih]
+      have hset : (⋂ h ∈ insert f s, cccGenSet h) = cccGenSet f ∩ ⋂ h ∈ s, cccGenSet h := by
+        ext x; simp
+      rw [hset]
+      exact map_inf q _ _
+  have hQ : q (⋂ j ∈ Q, (cccGenSet j)ᶜ) = Q.inf fun j ↦ (cccGen j)ᶜ := by
+    induction Q using Finset.induction_on with
+    | empty =>
+      simp only [Finset.notMem_empty, Set.iInter_of_empty, Set.iInter_univ, Finset.inf_empty]
+      exact map_top q
+    | insert g s _ ih =>
+      rw [Finset.inf_insert, ← ih]
+      have hset : (⋂ h ∈ insert g s, (cccGenSet h)ᶜ) =
+          (cccGenSet g)ᶜ ∩ ⋂ h ∈ s, (cccGenSet h)ᶜ := by
+        ext x; simp
+      rw [hset]
+      have hcompl : q (cccGenSet g)ᶜ = (cccGen g)ᶜ := map_compl' q (cccGenSet g)
+      rw [← hcompl]
+      exact map_inf q _ _
+  rw [cccElemSet, map_inf q, hP, hQ, elemConj]
+
+private lemma elemConj_cccGen_ne_bot_iff (P Q : Finset MarkedSeq) :
+    elemConj cccGen P Q ≠ ⊥ ↔
+      Disjoint P Q ∧ ∀ i ∈ P, ∀ j ∈ P, markedTarget i ∉ markedAvoid j := by
+  classical
+  rw [← mkBooleanQuotient_cccElemSet, ne_eq, mkBooleanQuotient_eq_bot_iff, mem_finiteIdeal_iff]
+  constructor
+  · intro hinf
+    refine ⟨?_, ?_⟩
+    · rw [Finset.disjoint_left]
+      intro i hiP hiQ
+      apply hinf
+      have hempty : cccElemSet P Q = ∅ := by
+        ext x
+        simp only [cccElemSet, Set.mem_inter_iff, Set.mem_iInter, Set.mem_compl_iff,
+          Set.mem_empty_iff_false, iff_false]
+        rintro ⟨h1, h2⟩
+        exact h2 i hiQ (h1 i hiP)
+      rw [hempty]
+      exact Set.finite_empty
+    · intro i hiP j hjP hmem
+      have hne : markedTarget i ≠ markedTarget j := fun h ↦
+        markedTarget_notMem_markedAvoid j (h ▸ hmem)
+      obtain ⟨r, hr⟩ := Function.ne_iff.mp hne
+      have hsub : cccElemSet P Q ⊆ ⋃ k ∈ Finset.range (r + 1),
+          Set.range (fun S : Finset (Fin k → Bool) ↦ (⟨k, S⟩ : MarkedBase)) := by
+        rintro ⟨k, S⟩ hx
+        have hkr : k ≤ r := by
+          by_contra hlt
+          have hrk : r < k := Nat.lt_of_not_le hlt
+          have hxi := Set.mem_iInter₂.mp hx.1 i hiP
+          have hxj := Set.mem_iInter₂.mp hx.1 j hjP
+          have heq := hxj.2 (boolRestrict k (markedTarget i)) hxi.1 ⟨markedTarget i, hmem, rfl⟩
+          exact hr (congrFun heq ⟨r, hrk⟩)
+        exact Set.mem_biUnion (Finset.mem_range.mpr (Nat.lt_succ_of_le hkr)) ⟨S, rfl⟩
+      have hfin : (⋃ k ∈ Finset.range (r + 1),
+          Set.range (fun S : Finset (Fin k → Bool) ↦ (⟨k, S⟩ : MarkedBase))).Finite :=
+        (Finset.finite_toSet _).biUnion fun k _ ↦ Set.finite_range _
+      exact hinf (hfin.subset hsub)
+  · rintro ⟨hdisj, hcompat⟩
+    let badPts : Finset (BoolSeq × MarkedSeq) :=
+      ((P ×ˢ P).filter fun p ↦ markedTarget p.1 ≠ markedTarget p.2).image
+        (fun p ↦ (markedTarget p.1, p.2)) ∪
+      (Q ×ˢ P).image (fun p ↦ (markedMarker p.1, p.2))
+    have hbad : ∀ q ∈ badPts, q.1 ∉ markedClosed q.2 := by
+      intro q hq
+      rcases Finset.mem_union.mp hq with h1 | h2
+      · obtain ⟨⟨h, i⟩, hhi, rfl⟩ := Finset.mem_image.mp h1
+        obtain ⟨hmem, hne⟩ := Finset.mem_filter.mp hhi
+        obtain ⟨hhP, hiP⟩ := Finset.mem_product.mp hmem
+        rintro (ht | hav)
+        · exact hne ht
+        · exact hcompat h hhP i hiP hav
+      · obtain ⟨⟨j, i⟩, hji, rfl⟩ := Finset.mem_image.mp h2
+        obtain ⟨hjQ, hiP⟩ := Finset.mem_product.mp hji
+        rintro (ht | hm | ⟨n, hn⟩)
+        · exact Bool.noConfusion (congrFun ht 0)
+        · exact Finset.disjoint_left.mp hdisj hiP (markedMarker_injective hm ▸ hjQ)
+        · exact Bool.noConfusion (congrFun hn 0)
+    let lvl : BoolSeq × MarkedSeq → ℕ := fun q ↦
+      if h : q.1 ∉ markedClosed q.2 then
+        Classical.choose (exists_restrict_notMem_markedClosed q.2 h)
+      else 0
+    let k₀ : ℕ := max 1 (badPts.sup lvl)
+    let layer (k : ℕ) : Finset (Fin k → Bool) :=
+      P.image (fun i ↦ boolRestrict k (markedTarget i)) ∪
+      Q.image (fun j ↦ boolRestrict k (markedMarker j))
+    let wit : ℕ → MarkedBase := fun t ↦ ⟨k₀ + t, layer (k₀ + t)⟩
+    have hinj : Function.Injective wit := fun _ _ h ↦ by
+      have hf : k₀ + _ = k₀ + _ := congrArg Sigma.fst h
+      omega
+    have hsub : Set.range wit ⊆ cccElemSet P Q := by
+      rintro _ ⟨t, rfl⟩
+      have hk_ge : k₀ ≤ k₀ + t := Nat.le_add_right k₀ t
+      have hk_pos : 0 < k₀ + t := lt_of_lt_of_le (by omega : 0 < 1) ((le_max_left _ _).trans hk_ge)
+      refine ⟨Set.mem_iInter₂.mpr fun i hiP ↦ ⟨?_, ?_⟩, Set.mem_iInter₂.mpr fun j hjQ hmem ↦ ?_⟩
+      · exact Finset.mem_union_left _ (Finset.mem_image.mpr ⟨i, hiP, rfl⟩)
+      · intro u hu huv
+        rcases Finset.mem_union.mp hu with huP | huQ
+        · obtain ⟨h, hhP, rfl⟩ := Finset.mem_image.mp huP
+          by_cases hti : markedTarget h = markedTarget i
+          · rw [hti]
+          · exfalso
+            have hq : (markedTarget h, i) ∈ badPts := Finset.mem_union_left _
+              (Finset.mem_image.mpr ⟨(h, i), Finset.mem_filter.mpr
+                ⟨Finset.mem_product.mpr ⟨hhP, hiP⟩, hti⟩, rfl⟩)
+            have hnot := hbad _ hq
+            have hspec := Classical.choose_spec (exists_restrict_notMem_markedClosed i hnot)
+            have hge : lvl (markedTarget h, i) ≤ k₀ + t :=
+              (Finset.le_sup (f := lvl) hq).trans ((le_max_right _ _).trans hk_ge)
+            have hge' : Classical.choose (exists_restrict_notMem_markedClosed i hnot) ≤ k₀ + t := by
+              simpa [lvl, hnot] using hge
+            obtain ⟨z, hz, hzeq⟩ := huv
+            exact hspec (k₀ + t) hge' ⟨z, Set.mem_insert_of_mem _ hz, hzeq⟩
+        · obtain ⟨j, hjQ, rfl⟩ := Finset.mem_image.mp huQ
+          exfalso
+          have hq : (markedMarker j, i) ∈ badPts := Finset.mem_union_right _
+            (Finset.mem_image.mpr ⟨(j, i), Finset.mem_product.mpr ⟨hjQ, hiP⟩, rfl⟩)
+          have hnot := hbad _ hq
+          have hspec := Classical.choose_spec (exists_restrict_notMem_markedClosed i hnot)
+          have hge : lvl (markedMarker j, i) ≤ k₀ + t :=
+            (Finset.le_sup (f := lvl) hq).trans ((le_max_right _ _).trans hk_ge)
+          have hge' : Classical.choose (exists_restrict_notMem_markedClosed i hnot) ≤ k₀ + t := by
+            simpa [lvl, hnot] using hge
+          obtain ⟨z, hz, hzeq⟩ := huv
+          exact hspec (k₀ + t) hge' ⟨z, Set.mem_insert_of_mem _ hz, hzeq⟩
+      · have hmu : boolRestrict (k₀ + t) (markedMarker j) ∈ layer (k₀ + t) :=
+          Finset.mem_union_right _ (Finset.mem_image.mpr ⟨j, hjQ, rfl⟩)
+        have hmk : boolRestrict (k₀ + t) (markedMarker j) ∈
+            boolRestrict (k₀ + t) '' markedAvoid j :=
+          ⟨markedMarker j, Set.mem_insert_iff.mpr (Or.inl rfl), rfl⟩
+        have heq := hmem.2 _ hmu hmk
+        exact Bool.noConfusion (congrFun heq ⟨0, hk_pos⟩)
+    intro hfin
+    exact Set.infinite_range_of_injective hinj (hfin.subset hsub)
+
+private lemma isBooleanCCC_cccSubalgebra :
+    Order.PataraiaAntimatroidSikorski.IsBooleanCCC cccSubalgebra := by
+  classical
+  intro D hD
+  by_contra hDunc
+  have hwit : ∀ b : cccSubalgebra, b ∈ D →
+      ∃ P Q : Finset MarkedSeq, elemConj cccGen P Q ≠ ⊥ ∧ elemConj cccGen P Q ≤ b.1 :=
+    fun b hb ↦ exists_elemConj_le_of_mem_closure cccGen b.2 fun h ↦
+      hD.1 (Subtype.ext (show b.1 = (⊥ : cccSubalgebra).1 from h) ▸ hb)
+  let Pof (b : cccSubalgebra) : Finset MarkedSeq :=
+    if h : b ∈ D then Classical.choose (hwit b h) else ∅
+  let Qof (b : cccSubalgebra) : Finset MarkedSeq :=
+    if h : b ∈ D then Classical.choose (Classical.choose_spec (hwit b h)) else ∅
+  have hspec : ∀ b ∈ D, elemConj cccGen (Pof b) (Qof b) ≠ ⊥ ∧
+      elemConj cccGen (Pof b) (Qof b) ≤ b.1 := fun b hb ↦ by
+    simp only [Pof, Qof, hb, ↓reduceDIte]
+    exact Classical.choose_spec (Classical.choose_spec (hwit b hb))
+  obtain ⟨R₀, D₁, hD₁_sub, hD₁_unc, hD₁_pw⟩ :=
+    Finset.exists_uncountable_pairwise_inter_eq hDunc (fun b ↦ Pof b ∪ Qof b)
+  let signPart (b : cccSubalgebra) : Finset MarkedSeq × Finset MarkedSeq :=
+    (Pof b ∩ R₀, Qof b ∩ R₀)
+  have hrange_fin : (signPart '' D₁).Finite := by
+    refine ((R₀.powerset ×ˢ R₀.powerset).finite_toSet).subset ?_
+    rintro _ ⟨b, _, rfl⟩
+    exact Finset.mem_coe.mpr (Finset.mem_product.mpr
+      ⟨Finset.mem_powerset.mpr Finset.inter_subset_right,
+       Finset.mem_powerset.mpr Finset.inter_subset_right⟩)
+  have hsign_ex : ∃ sp ∈ signPart '' D₁, ¬ {b ∈ D₁ | signPart b = sp}.Countable := by
+    by_contra hAll
+    push Not at hAll
+    have hcov : D₁ ⊆ ⋃ sp ∈ signPart '' D₁, {b ∈ D₁ | signPart b = sp} :=
+      fun b hb ↦ Set.mem_biUnion ⟨b, hb, rfl⟩ ⟨hb, rfl⟩
+    exact hD₁_unc ((hrange_fin.countable.biUnion hAll).mono hcov)
+  obtain ⟨sp, _, hD₂_unc⟩ := hsign_ex
+  let D₂ : Set cccSubalgebra := {b ∈ D₁ | signPart b = sp}
+  have hD₂_sub : D₂ ⊆ D₁ := fun _ h ↦ h.1
+  have hPQ_disj : ∀ b₁ ∈ D₂, ∀ b₂ ∈ D₂, Disjoint (Pof b₁) (Qof b₂) := by
+    intro b₁ hb₁ b₂ hb₂
+    by_cases heq : b₁ = b₂
+    · subst heq
+      exact ((elemConj_cccGen_ne_bot_iff _ _).mp (hspec b₁ (hD₁_sub hb₁.1)).1).1
+    · rw [Finset.disjoint_left]
+      intro i hiP hiQ
+      have hiR : i ∈ R₀ := by
+        rw [← hD₁_pw hb₁.1 hb₂.1 heq]
+        exact Finset.mem_inter.mpr ⟨Finset.mem_union_left _ hiP, Finset.mem_union_right _ hiQ⟩
+      have hiQ1 : i ∈ Qof b₁ ∩ R₀ := by
+        have hqeq : Qof b₁ ∩ R₀ = Qof b₂ ∩ R₀ := by
+          have h1 := congrArg Prod.snd hb₁.2
+          have h2 := congrArg Prod.snd hb₂.2
+          exact h1.trans h2.symm
+        rw [hqeq]
+        exact Finset.mem_inter.mpr ⟨hiQ, hiR⟩
+      exact Finset.disjoint_left.mp
+        ((elemConj_cccGen_ne_bot_iff _ _).mp (hspec b₁ (hD₁_sub hb₁.1)).1).1
+        hiP (Finset.mem_inter.mp hiQ1).1
+  let Tof (b : cccSubalgebra) : Finset BoolSeq := (Pof b).image markedTarget
+  obtain ⟨R, D₃, hD₃_sub, hD₃_unc, hD₃_pw⟩ :=
+    Finset.exists_uncountable_pairwise_inter_eq hD₂_unc Tof
+  let Eof (b : cccSubalgebra) : Finset BoolSeq := Tof b \ R
+  let Fof (b : cccSubalgebra) : Set BoolSeq := ⋃ i ∈ Pof b, markedAvoid i
+  let Hof (b : cccSubalgebra) : Set BoolSeq := ⋃ i ∈ Pof b, markedClosed i
+  have hF_sub_H : ∀ b, Fof b ⊆ Hof b := fun b _ hx ↦ by
+    obtain ⟨i, hi, hxi⟩ := Set.mem_iUnion₂.mp hx
+    exact Set.mem_iUnion₂.mpr ⟨i, hi, Set.mem_insert_of_mem _ hxi⟩
+  have hH_count : ∀ b, (Hof b).Countable := fun b ↦
+    (Pof b).countable_toSet.biUnion fun i _ ↦ markedClosed_countable i
+  have hE_disj : D₃.Pairwise fun b₁ b₂ ↦ Disjoint (Eof b₁) (Eof b₂) := fun b₁ hb₁ b₂ hb₂ hne ↦ by
+    dsimp only
+    rw [Finset.disjoint_left]
+    intro x hx₁ hx₂
+    have hxT₁ := (Finset.mem_sdiff.mp hx₁).1
+    have hxT₂ := (Finset.mem_sdiff.mp hx₂).1
+    have hxR : x ∈ R := by
+      rw [← hD₃_pw hb₁ hb₂ hne]
+      exact Finset.mem_inter.mpr ⟨hxT₁, hxT₂⟩
+    exact (Finset.mem_sdiff.mp hx₁).2 hxR
+  have hTF_disj : ∀ b ∈ D₃, ∀ x ∈ Tof b, x ∉ Fof b := by
+    intro b hb x hxT hxF
+    obtain ⟨i, hiP, rfl⟩ := Finset.mem_image.mp hxT
+    obtain ⟨j, hjP, hmem⟩ := Set.mem_iUnion₂.mp hxF
+    exact ((elemConj_cccGen_ne_bot_iff _ _).mp
+      (hspec b (hD₁_sub (hD₂_sub (hD₃_sub hb)))).1).2 i hiP j hjP hmem
+  have hR_sub_T : ∀ b ∈ D₃, R ⊆ Tof b := by
+    intro b hb
+    have hne : ∃ b' ∈ D₃, b' ≠ b := by
+      by_contra hno
+      push Not at hno
+      exact hD₃_unc ((Set.countable_singleton b).mono fun x hx ↦ hno x hx)
+    obtain ⟨b', hb', hne'⟩ := hne
+    rw [← hD₃_pw hb hb' hne'.symm]
+    exact Finset.inter_subset_left
+  have hcross : ∀ b₁ ∈ D₃, ∀ b₂ ∈ D₃, b₁ ≠ b₂ →
+      (∃ x ∈ Eof b₁, x ∈ Fof b₂) ∨ (∃ x ∈ Eof b₂, x ∈ Fof b₁) := by
+    intro b₁ hb₁ b₂ hb₂ hne
+    have hbot : elemConj cccGen (Pof b₁ ∪ Pof b₂) (Qof b₁ ∪ Qof b₂) = ⊥ := by
+      rw [← elemConj_inf]
+      have hle : elemConj cccGen (Pof b₁) (Qof b₁) ⊓ elemConj cccGen (Pof b₂) (Qof b₂) ≤
+          b₁.1 ⊓ b₂.1 :=
+        inf_le_inf (hspec b₁ (hD₁_sub (hD₂_sub (hD₃_sub hb₁)))).2
+          (hspec b₂ (hD₁_sub (hD₂_sub (hD₃_sub hb₂)))).2
+      have hdisj12 : b₁.1 ⊓ b₂.1 = ⊥ :=
+        congrArg Subtype.val (disjoint_iff.mp
+          (hD.2 (hD₁_sub (hD₂_sub (hD₃_sub hb₁))) (hD₁_sub (hD₂_sub (hD₃_sub hb₂))) hne))
+      rw [hdisj12] at hle
+      exact le_bot_iff.mp hle
+    have hdisjPQ : Disjoint (Pof b₁ ∪ Pof b₂) (Qof b₁ ∪ Qof b₂) :=
+      Finset.disjoint_union_left.mpr
+        ⟨Finset.disjoint_union_right.mpr
+          ⟨hPQ_disj b₁ (hD₃_sub hb₁) b₁ (hD₃_sub hb₁),
+           hPQ_disj b₁ (hD₃_sub hb₁) b₂ (hD₃_sub hb₂)⟩,
+         Finset.disjoint_union_right.mpr
+          ⟨hPQ_disj b₂ (hD₃_sub hb₂) b₁ (hD₃_sub hb₁),
+           hPQ_disj b₂ (hD₃_sub hb₂) b₂ (hD₃_sub hb₂)⟩⟩
+    have hnot : ¬ ∀ i ∈ Pof b₁ ∪ Pof b₂, ∀ j ∈ Pof b₁ ∪ Pof b₂,
+        markedTarget i ∉ markedAvoid j := fun h ↦
+      ((elemConj_cccGen_ne_bot_iff _ _).mpr ⟨hdisjPQ, h⟩) hbot
+    push Not at hnot
+    obtain ⟨i, hi, j, hj, hij⟩ := hnot
+    rcases Finset.mem_union.mp hi with hi₁ | hi₂ <;> rcases Finset.mem_union.mp hj with hj₁ | hj₂
+    · exact False.elim (((elemConj_cccGen_ne_bot_iff _ _).mp
+        (hspec b₁ (hD₁_sub (hD₂_sub (hD₃_sub hb₁)))).1).2 i hi₁ j hj₁ hij)
+    · refine Or.inl ⟨markedTarget i, Finset.mem_sdiff.mpr
+        ⟨Finset.mem_image_of_mem _ hi₁, fun hR ↦
+          hTF_disj b₂ hb₂ _ (hR_sub_T b₂ hb₂ hR) (Set.mem_iUnion₂.mpr ⟨j, hj₂, hij⟩)⟩,
+        Set.mem_iUnion₂.mpr ⟨j, hj₂, hij⟩⟩
+    · refine Or.inr ⟨markedTarget i, Finset.mem_sdiff.mpr
+        ⟨Finset.mem_image_of_mem _ hi₂, fun hR ↦
+          hTF_disj b₁ hb₁ _ (hR_sub_T b₁ hb₁ hR) (Set.mem_iUnion₂.mpr ⟨j, hj₁, hij⟩)⟩,
+        Set.mem_iUnion₂.mpr ⟨j, hj₁, hij⟩⟩
+    · exact False.elim (((elemConj_cccGen_ne_bot_iff _ _).mp
+        (hspec b₂ (hD₁_sub (hD₂_sub (hD₃_sub hb₂)))).1).2 i hi₂ j hj₂ hij)
+  let realized : Set MarkedBase :=
+    { x : MarkedBase | ∃ b ∈ D₃, (Eof b).image (boolRestrict x.1) = x.2 }
+  let rep : realized → cccSubalgebra := fun x ↦ Classical.choose x.2
+  have hrep_spec : ∀ x : realized,
+      rep x ∈ D₃ ∧ (Eof (rep x)).image (boolRestrict x.1.1) = x.1.2 :=
+    fun x ↦ Classical.choose_spec x.2
+  let Drep : Set cccSubalgebra := Set.range rep
+  have hDrep_count : Drep.Countable := Set.countable_range rep
+  let C₀ : Set BoolSeq := ⋃ d ∈ Drep, Hof d
+  have hC₀_count : C₀.Countable := hDrep_count.biUnion fun d _ ↦ hH_count d
+  have hmeet_C₀_count : {b ∈ D₃ | ((Eof b : Set BoolSeq) ∩ C₀).Nonempty}.Countable := by
+    let S := {b ∈ D₃ | ((Eof b : Set BoolSeq) ∩ C₀).Nonempty}
+    let pick : S → C₀ := fun b ↦ ⟨Classical.choose b.2.2, (Classical.choose_spec b.2.2).2⟩
+    have hpick_inj : Function.Injective pick := fun b₁ b₂ h ↦ by
+      by_contra hne
+      have hne_val : b₁.1 ≠ b₂.1 := fun hv ↦ hne (Subtype.ext hv)
+      have hx₁ : Classical.choose b₁.2.2 ∈ Eof b₁.1 := (Classical.choose_spec b₁.2.2).1
+      have hx₂ : Classical.choose b₂.2.2 ∈ Eof b₂.1 := (Classical.choose_spec b₂.2.2).1
+      have heq : Classical.choose b₁.2.2 = Classical.choose b₂.2.2 := congrArg Subtype.val h
+      exact Finset.disjoint_left.mp (hE_disj b₁.2.1 b₂.2.1 hne_val) hx₁ (heq ▸ hx₂)
+    have : Countable C₀ := hC₀_count.to_subtype
+    exact Set.countable_coe_iff.mp (hpick_inj.countable)
+  have hβ_ex : ∃ β ∈ D₃, β ∉ Drep ∧ ¬ ((Eof β : Set BoolSeq) ∩ C₀).Nonempty := by
+    by_contra hno
+    push Not at hno
+    have hsub : D₃ ⊆ Drep ∪ {b ∈ D₃ | ((Eof b : Set BoolSeq) ∩ C₀).Nonempty} := by
+      intro b hb
+      by_cases hr : b ∈ Drep
+      · exact Or.inl hr
+      · exact Or.inr ⟨hb, hno b hb hr⟩
+    exact hD₃_unc ((hDrep_count.union hmeet_C₀_count).mono hsub)
+  obtain ⟨β, hβD₃, hβ_not_rep, hβ_disj_C₀⟩ := hβ_ex
+  have hd_meet_Fβ : ∀ d ∈ Drep, ∃ x ∈ Eof d, x ∈ Fof β := by
+    rintro d ⟨x, rfl⟩
+    have hdD₃ : rep x ∈ D₃ := (hrep_spec x).1
+    have hne : rep x ≠ β := fun h ↦ hβ_not_rep (h ▸ ⟨x, rfl⟩)
+    rcases hcross (rep x) hdD₃ β hβD₃ hne with h1 | ⟨y, hyE, hyF⟩
+    · exact h1
+    · exfalso
+      exact hβ_disj_C₀ ⟨y, hyE, Set.mem_biUnion ⟨x, rfl⟩ (hF_sub_H (rep x) hyF)⟩
+  have hall_meet_Hβ : ∀ α ∈ D₃, ((Eof α : Set BoolSeq) ∩ Hof β).Nonempty := by
+    intro α hαD₃
+    by_contra hno
+    have hnotH : ∀ y ∈ Eof α, ∀ j ∈ Pof β, y ∉ markedClosed j := fun y hy j hj hmem ↦
+      hno ⟨y, hy, Set.mem_iUnion₂.mpr ⟨j, hj, hmem⟩⟩
+    let lvl : BoolSeq × MarkedSeq → ℕ := fun q ↦
+      if h : q.1 ∉ markedClosed q.2 then
+        Classical.choose (exists_restrict_notMem_markedClosed q.2 h)
+      else 0
+    let k : ℕ := (Eof α ×ˢ Pof β).sup lvl
+    let code : MarkedBase := ⟨k, (Eof α).image (boolRestrict k)⟩
+    have hcode_real : code ∈ realized := ⟨α, hαD₃, rfl⟩
+    let d := rep ⟨code, hcode_real⟩
+    have hd_img : (Eof d).image (boolRestrict k) = (Eof α).image (boolRestrict k) :=
+      (hrep_spec ⟨code, hcode_real⟩).2
+    obtain ⟨x, hxEd, hxFβ⟩ := hd_meet_Fβ d ⟨⟨code, hcode_real⟩, rfl⟩
+    have hrx : boolRestrict k x ∈ (Eof α).image (boolRestrict k) := by
+      rw [← hd_img]
+      exact Finset.mem_image_of_mem _ hxEd
+    obtain ⟨y, hyEα, hyx⟩ := Finset.mem_image.mp hrx
+    obtain ⟨j, hjPβ, hxj⟩ := Set.mem_iUnion₂.mp hxFβ
+    have hynot : y ∉ markedClosed j := hnotH y hyEα j hjPβ
+    have hspec_y := Classical.choose_spec (exists_restrict_notMem_markedClosed j hynot)
+    have hle_k : Classical.choose (exists_restrict_notMem_markedClosed j hynot) ≤ k := by
+      have hmem_prod : (y, j) ∈ Eof α ×ˢ Pof β := Finset.mem_product.mpr ⟨hyEα, hjPβ⟩
+      have hsup : lvl (y, j) ≤ k := Finset.le_sup (f := lvl) hmem_prod
+      have hlvl : lvl (y, j) = Classical.choose (exists_restrict_notMem_markedClosed j hynot) :=
+        dite_eq_left hynot
+      exact hlvl ▸ hsup
+    exact hspec_y k hle_k ⟨x, Set.mem_insert_of_mem _ hxj, hyx.symm⟩
+  let pickH : D₃ → Hof β := fun α ↦
+    ⟨Classical.choose (hall_meet_Hβ α.1 α.2), (Classical.choose_spec (hall_meet_Hβ α.1 α.2)).2⟩
+  have hpickH_inj : Function.Injective pickH := fun α₁ α₂ h ↦ by
+    by_contra hne
+    have hne_val : α₁.1 ≠ α₂.1 := fun hv ↦ hne (Subtype.ext hv)
+    have hx₁ : Classical.choose (hall_meet_Hβ α₁.1 α₁.2) ∈ Eof α₁.1 :=
+      (Classical.choose_spec (hall_meet_Hβ α₁.1 α₁.2)).1
+    have hx₂ : Classical.choose (hall_meet_Hβ α₂.1 α₂.2) ∈ Eof α₂.1 :=
+      (Classical.choose_spec (hall_meet_Hβ α₂.1 α₂.2)).1
+    have heq : Classical.choose (hall_meet_Hβ α₁.1 α₁.2) =
+        Classical.choose (hall_meet_Hβ α₂.1 α₂.2) := congrArg Subtype.val h
+    exact Finset.disjoint_left.mp (hE_disj α₁.2 α₂.2 hne_val) hx₁ (heq ▸ hx₂)
+  have : Countable (Hof β) := (hH_count β).to_subtype
+  exact hD₃_unc (Set.countable_coe_iff.mp (hpickH_inj.countable))
+
+private lemma not_isSigmaLinked_two_cccSubalgebra :
+    ¬ BooleanAlgebra.IsSigmaLinked 2 cccSubalgebra := by
+  classical
+  rintro ⟨L, hcov, hlinked⟩
+  let genElem (i : MarkedSeq) : cccSubalgebra :=
+    ⟨cccGen i, BooleanSubalgebra.subset_closure ⟨i, rfl⟩⟩
+  let stepBranch (n : ℕ) (s : Fin n → Bool) : BoolSeq :=
+    if h : ∃ i : MarkedSeq, genElem i ∈ L n ∧ boolRestrict n i.lim = s then
+      (Classical.choose h).lim
+    else fun m ↦ if hm : m < n then s ⟨m, hm⟩ else false
+  let pref : ∀ n : ℕ, Fin n → Bool :=
+    Nat.rec Fin.elim0 fun n s j ↦
+      if h : j.1 < n then s ⟨j.1, h⟩ else !(stepBranch n s n)
+  let yseq : ℕ → BoolSeq := fun n ↦ stepBranch n (pref n)
+  let lim : BoolSeq := fun n ↦ !(yseq n n)
+  have hpref : ∀ n : ℕ, boolRestrict n lim = pref n := by
+    intro n
+    induction n with
+    | zero =>
+      funext j
+      exact Fin.elim0 j
+    | succ n ih =>
+      funext j
+      change lim j.1 = if h : j.1 < n then pref n ⟨j.1, h⟩ else !(stepBranch n (pref n) n)
+      split_ifs with h
+      · exact congrFun ih ⟨j.1, h⟩
+      · have heq : j.1 = n := by omega
+        rw [heq]
+  have hy_agree : ∀ n : ℕ, boolRestrict n (yseq n) = pref n := by
+    intro n
+    dsimp only [yseq, stepBranch]
+    split
+    · next h => exact (Classical.choose_spec h).2
+    · funext j
+      simp [boolRestrict]
+  let istar : MarkedSeq :=
+    ⟨lim, yseq,
+      fun n m hm ↦ (congrFun (hy_agree n) ⟨m, hm⟩).trans (congrFun (hpref n) ⟨m, hm⟩).symm,
+      fun n ↦ by simp [lim]⟩
+  have histar_ne : genElem istar ≠ ⊥ := by
+    have hne : elemConj cccGen {istar} ∅ ≠ ⊥ :=
+      (elemConj_cccGen_ne_bot_iff {istar} ∅).mpr
+        ⟨Finset.disjoint_empty_right _, fun i hi j hj ↦ by
+          rw [Finset.mem_singleton.mp hi, Finset.mem_singleton.mp hj]
+          exact markedTarget_notMem_markedAvoid istar⟩
+    intro hbot
+    apply hne
+    simpa [elemConj, genElem] using congrArg Subtype.val hbot
+  obtain ⟨r, hr⟩ := Set.mem_iUnion.mp (hcov histar_ne)
+  have hex : ∃ i : MarkedSeq, genElem i ∈ L r ∧ boolRestrict r i.lim = pref r :=
+    ⟨istar, hr, hpref r⟩
+  let j : MarkedSeq := Classical.choose hex
+  have hjL : genElem j ∈ L r := (Classical.choose_spec hex).1
+  have hj_eq : j.lim = yseq r := by
+    simp only [yseq, stepBranch, hex, ↓reduceDIte, j]
+  have hinf_ne : genElem j ⊓ genElem istar ≠ ⊥ :=
+    (BooleanAlgebra.isNLinked_two_iff (L r)).mp (hlinked r) (genElem j) hjL (genElem istar) hr
+  have hbot : elemConj cccGen {j, istar} ∅ = ⊥ := by
+    by_contra hne
+    have hcompat := ((elemConj_cccGen_ne_bot_iff {j, istar} ∅).mp hne).2
+      j (Finset.mem_insert_self _ _) istar (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))
+    apply hcompat
+    refine Set.mem_insert_of_mem _ ⟨r, ?_⟩
+    show markedSeqPt istar r = markedTarget j
+    simp [markedSeqPt, markedTarget, istar, hj_eq]
+  have hval_eq : (genElem j ⊓ genElem istar).1 = elemConj cccGen {j, istar} ∅ := by
+    simp [elemConj, genElem]
+  exact hinf_ne (Subtype.ext (hval_eq.trans hbot))
+
+end BellCCCNotSigmaLinked
+
+/-- **Bell's (1983) CCC Non-$\sigma$-$2$-Linked Subalgebra Theorem**: there exists a Boolean
+subalgebra `B` of `(finiteIdeal ℕ).BooleanQuotient` satisfying the countable chain condition
+(`Order.PataraiaAntimatroidSikorski.IsBooleanCCC B`) that is not $\sigma$-$2$-linked
+(`¬ BooleanAlgebra.IsSigmaLinked 2 B`).
+
+Proved unconditionally under standard Lean axioms via marked convergent binary sequences on
+finite layers, the indexed uncountable `Δ`-system lemma, and direct diagonal recursion.
+
+Citation: Murray Bell (1983), *Two Boolean algebras with extreme cellular and compactness
+properties*, Canad. J. Math. 35 (1983), no. 5, 824–838 (`MR0735899`,
+`doi:10.4153/CJM-1983-047-7`). -/
+theorem bell_1983_exists_ccc_not_isSigmaLinked_two :
+    ∃ B : BooleanSubalgebra (finiteIdeal ℕ).BooleanQuotient,
+      Order.PataraiaAntimatroidSikorski.IsBooleanCCC B ∧ ¬ BooleanAlgebra.IsSigmaLinked 2 B := by
+  have hcard : Cardinal.mk MarkedBase = Cardinal.mk ℕ := by
+    rw [Cardinal.mk_eq_aleph0, Cardinal.mk_nat]
+  obtain ⟨e⟩ := Cardinal.eq.mp hcard
+  let Φ := finiteIdealBooleanQuotientOrderIso e
+  let f : BoundedLatticeHom cccSubalgebra (finiteIdeal ℕ).BooleanQuotient :=
+    { toFun := fun b ↦ Φ b.1
+      map_sup' := fun a b ↦ map_sup Φ a.1 b.1
+      map_inf' := fun a b ↦ map_inf Φ a.1 b.1
+      map_top' := map_top Φ
+      map_bot' := map_bot Φ }
+  let S : BooleanSubalgebra (finiteIdeal ℕ).BooleanQuotient := f.rangeSubalgebra
+  have hbij : Function.Bijective f.rangeRestrict := by
+    refine ⟨fun a b h ↦ Subtype.ext (Φ.injective (congrArg Subtype.val h)), ?_⟩
+    rintro ⟨y, hy⟩
+    obtain ⟨a, rfl⟩ := BoundedLatticeHom.mem_rangeSubalgebra.mp hy
+    exact ⟨a, rfl⟩
+  let iso : cccSubalgebra ≃o S :=
+    { toEquiv := Equiv.ofBijective f.rangeRestrict hbij
+      map_rel_iff' := fun {a b} ↦ Φ.map_rel_iff }
+  refine ⟨S,
+    (Order.PataraiaAntimatroidSikorski.isBooleanCCC_iff_of_orderIso iso).mp
+      isBooleanCCC_cccSubalgebra, ?_⟩
+  intro hlinked
+  exact not_isSigmaLinked_two_cccSubalgebra ((OrderIso.isSigmaLinked_iff iso).mpr hlinked)
+
 /-! ### 3. Derived Sequence and Hierarchy Corollaries -/
 
 /-- Combined Bell (1983) sequence of Boolean subalgebras of `(finiteIdeal ℕ).BooleanQuotient`:
 `B 1` satisfies `IsBooleanCCC` while failing `IsSigmaLinked 2`, and for every `n ≥ 2`, `B n`
 satisfies `IsSigmaLinked n` while failing `IsSigmaLinked (n + 1)`. -/
-@[megatheorem_corollary]
 theorem bell_1983_subalgebra_sequence :
     ∃ B : ℕ → BooleanSubalgebra (finiteIdeal ℕ).BooleanQuotient,
       Order.PataraiaAntimatroidSikorski.IsBooleanCCC (B 1) ∧
