@@ -1,13 +1,14 @@
 module
 
 public import PaperLib.Combinatorics.SimpleGraph.ConnectivityDensity
-public import PaperLib.Meta.Megatheorem
 public import Mathlib.Combinatorics.SimpleGraph.Star
 
+import PaperLib.Combinatorics.SimpleGraph.GraphFactor.ModuloOrientation
 import Mathlib.Combinatorics.SimpleGraph.Bipartite
 import Mathlib.Data.Nat.ModEq
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.EdgeSide
 
 /-!
@@ -37,12 +38,14 @@ trees, hypothesis-sharpness counterexamples, and Thomassen's modulo-$2k$ graph f
      connected) admits no `k mod 2k` spanning subgraph for `k ≥ 2`;
      `completeBipartiteGraph (Fin k) (Fin k)` has a nonempty `k`-divisible subgraph for `k ≥ 1`;
      `starGraph ⟨0, _⟩ : SimpleGraph (Fin k)` has none for `k ≥ 2`.
-3. **Thomassen's modulo-factor pillar and Botler–Colucci–Kohayakawa edge bound**:
-   - `PaperLib.SimpleGraph.exists_subgraph_degree_modEq_of_isEdgeConnected` (`megatheorem`):
-     Thomassen (2014), Theorem 1 — for `k ≥ 1`, every `(12k - 7)`-edge-connected finite graph of
-     even order has a spanning subgraph in which every vertex has degree congruent to `k (mod 2k)`.
-   - `@[megatheorem_corollary]`
-     `PaperLib.SimpleGraph.card_edgeFinset_lt_of_not_hasNonemptyKDivisibleSubgraph`:
+3. **Thomassen's modulo-factor theorem and Botler–Colucci–Kohayakawa edge bound (proved
+   unconditionally under standard Lean axioms)**:
+   - `PaperLib.SimpleGraph.exists_subgraph_degree_modEq_of_isEdgeConnected`:
+     Thomassen (2014), Theorem 3 — for `k ≥ 1`, every `(12k - 7)`-edge-connected finite graph of
+     even order has a spanning subgraph in which every vertex has degree congruent to `k (mod 2k)`,
+     proved via max-cut bipartite halving (`ConnectivityDensity`) and the all-parity
+     `(3m - 3)`-edge-connected modulo-`m` orientation theorem (`ModuloOrientation`).
+   - `PaperLib.SimpleGraph.card_edgeFinset_lt_of_not_hasNonemptyKDivisibleSubgraph`:
      combining Mader's density theorem (`ConnectivityDensity`) with Thomassen's theorem proves that
      any nonempty finite graph with no nonempty `k`-divisible subgraph has strictly fewer than
      `2 * (12 * k - 6) * Fintype.card V` edges.
@@ -58,13 +61,10 @@ trees, hypothesis-sharpness counterexamples, and Thomassen's modulo-$2k$ graph f
 - `PaperLib.SimpleGraph.not_exists_subgraph_degree_modEq_starGraph_two_mul`
 - `PaperLib.SimpleGraph.hasNonemptyKDivisibleSubgraph_completeBipartiteGraph_self`
 - `PaperLib.SimpleGraph.not_hasNonemptyKDivisibleSubgraph_starGraph`
-- `PaperLib.SimpleGraph.exists_subgraph_degree_modEq_of_isEdgeConnected` (`megatheorem`)
+- `PaperLib.SimpleGraph.exists_subgraph_degree_modEq_of_isEdgeConnected`
 - `PaperLib.SimpleGraph.exists_subgraph_degree_modEq_of_isEdgeConnected_fintype`
-  (`@[megatheorem_corollary]`)
 - `PaperLib.SimpleGraph.exists_nonempty_kDivisible_subgraph_of_two_mul_le`
-  (`@[megatheorem_corollary]`)
 - `PaperLib.SimpleGraph.card_edgeFinset_lt_of_not_hasNonemptyKDivisibleSubgraph`
-  (`@[megatheorem_corollary]`)
 -/
 
 public section
@@ -534,18 +534,251 @@ end ParityBaseAndSharpness
 
 section ThomassenModuloFactor
 
+private lemma sum_adj_cut_eq_card_edgeBoundaryFinset {V : Type u} [Fintype V] [DecidableEq V]
+    (B : SimpleGraph V) [DecidableRel B.Adj] (S : Finset V) :
+    (∑ u ∈ S, ∑ v ∈ Sᶜ, if B.Adj u v then 1 else 0) = (B.edgeBoundaryFinset S).card := by
+  classical
+  have h1 : (∑ u ∈ S, ∑ v ∈ Sᶜ, if B.Adj u v then 1 else 0) =
+      ((S ×ˢ Sᶜ).filter fun p : V × V ↦ B.Adj p.1 p.2).card := by
+    rw [Finset.card_filter, Finset.sum_product]
+  rw [h1]
+  refine Finset.card_bij (fun p _ ↦ s(p.1, p.2)) ?_ ?_ ?_
+  · intro p hp
+    rcases Finset.mem_filter.mp hp with ⟨hprod, hadj⟩
+    rcases Finset.mem_product.mp hprod with ⟨hp1, hp2⟩
+    exact (B.sym2_mem_edgeBoundaryFinset_iff).mpr ⟨hadj, Or.inl ⟨hp1, Finset.mem_compl.mp hp2⟩⟩
+  · intro p₁ hp₁ p₂ hp₂ heq
+    rcases Finset.mem_product.mp (Finset.mem_filter.mp hp₁).1 with ⟨h1a, h1b⟩
+    rcases Finset.mem_product.mp (Finset.mem_filter.mp hp₂).1 with ⟨h2a, h2b⟩
+    rcases Sym2.eq_iff.mp heq with ⟨h1, h2⟩ | ⟨h1, h2⟩
+    · exact Prod.ext h1 h2
+    · exact ((Finset.mem_compl.mp h1b) (h2 ▸ h2a)).elim
+  · intro e he
+    induction e using Sym2.inductionOn with
+    | _ x y =>
+      rcases (B.sym2_mem_edgeBoundaryFinset_iff).mp he with ⟨hadj, ⟨hx, hy⟩ | ⟨hy, hx⟩⟩
+      · exact ⟨(x, y), Finset.mem_filter.mpr
+          ⟨Finset.mem_product.mpr ⟨hx, Finset.mem_compl.mpr hy⟩, hadj⟩, rfl⟩
+      · exact ⟨(y, x), Finset.mem_filter.mpr
+          ⟨Finset.mem_product.mpr ⟨hy, Finset.mem_compl.mpr hx⟩, hadj.symm⟩, Sym2.eq_swap⟩
+
 /-- **Thomassen's Modulo-`2k` Factor Theorem** (Thomassen 2014, *J. Combin. Theory Ser. B* 106,
-174–177, Theorem 1): if `k ≥ 1` and `G` is a `(12 * k - 7)`-edge-connected finite simple graph on
+174–177, Theorem 3): if `k ≥ 1` and `G` is a `(12 * k - 7)`-edge-connected finite simple graph on
 an even number of vertices, then `G` has a spanning subgraph `H ≤ G` in which every vertex has
 degree congruent to `k` modulo `2 * k`. -/
-megatheorem exists_subgraph_degree_modEq_of_isEdgeConnected
+theorem exists_subgraph_degree_modEq_of_isEdgeConnected
     {V : Type u} [Finite V] (G : SimpleGraph V) {k : ℕ} (hk : 1 ≤ k)
     (heven : Even (Nat.card V))
     (hconn : G.IsEdgeConnected ((12 * k - 7 : ℕ) : ℕ∞)) :
-    ∃ H : SimpleGraph V, H ≤ G ∧ ∀ v : V, (H.neighborSet v).ncard ≡ k [MOD 2 * k]
+    ∃ H : SimpleGraph V, H ≤ G ∧ ∀ v : V, (H.neighborSet v).ncard ≡ k [MOD 2 * k] := by
+  classical
+  by_cases hk1 : k = 1
+  · subst hk1
+    exact exists_subgraph_degree_modEq_one_of_isEdgeConnected G heven (by simpa using hconn)
+  have hk2 : 2 ≤ k := by omega
+  have hm3 : 3 ≤ 2 * k := by omega
+  obtain ⟨B, hBG, hBip, hBconn⟩ := hconn.exists_isBipartite_subgraph_isEdgeConnected
+  have hBconn' : B.IsEdgeConnected ((3 * (2 * k) - 3 : ℕ) : ℕ∞) := by
+    have hdiv : (12 * k - 7 + 1) / 2 = 3 * (2 * k) - 3 := by omega
+    rwa [hdiv] at hBconn
+  let _ : Fintype V := Fintype.ofFinite V
+  let e : V ≃ Fin (Fintype.card V) := Fintype.equivFin V
+  rcases hBip with ⟨c⟩
+  let a : Fin (Fintype.card V) → Fin (Fintype.card V) → ℕ :=
+    fun i j ↦ if B.Adj (e.symm i) (e.symm j) then 1 else 0
+  let p : Fin (Fintype.card V) → ℤ :=
+    fun i ↦ if c (e.symm i) = 0 then (k : ℤ) else (B.degree (e.symm i) : ℤ) - (k : ℤ)
+  have ha_symm : ∀ i j, a i j = a j i := fun i j ↦ by simp [a, B.adj_comm]
+  have ha_diag : ∀ i, a i i = 0 := fun i ↦ by simp [a]
+  let A : Finset (Fin (Fintype.card V)) := Finset.univ.filter fun i ↦ c (e.symm i) = 0
+  have hC_color : ∀ i ∈ Aᶜ, c (e.symm i) = 1 := by
+    intro i hi
+    have hne : c (e.symm i) ≠ 0 := by simpa [A] using hi
+    have := (c (e.symm i)).isLt
+    omega
+  have hdeg_eq : ∀ i : Fin (Fintype.card V), ∑ j, a i j = B.degree (e.symm i) := by
+    intro i
+    have h1 : ∑ j, a i j = ∑ v : V, if B.Adj (e.symm i) v then 1 else 0 :=
+      Fintype.sum_equiv e.symm _ _ fun _ ↦ rfl
+    rw [h1, ← B.card_neighborFinset_eq_degree, ← Finset.card_filter]
+    congr 1
+    ext v
+    simp [mem_neighborFinset]
+  have hbip_sum : ∑ i ∈ A, B.degree (e.symm i) = ∑ i ∈ Aᶜ, B.degree (e.symm i) := by
+    have hL : ∑ i ∈ A, B.degree (e.symm i) = ∑ i ∈ A, ∑ j ∈ Aᶜ, a i j := by
+      refine Finset.sum_congr rfl fun i hi ↦ ?_
+      rw [← hdeg_eq i, ← Finset.sum_add_sum_compl A (a i)]
+      have h0 : ∑ j ∈ A, a i j = 0 := by
+        refine Finset.sum_eq_zero fun j hj ↦ ?_
+        have hci : c (e.symm i) = 0 := (Finset.mem_filter.mp hi).2
+        have hcj : c (e.symm j) = 0 := (Finset.mem_filter.mp hj).2
+        have hna : ¬ B.Adj (e.symm i) (e.symm j) := fun hadj ↦ c.valid hadj (hci.trans hcj.symm)
+        simp [a, hna]
+      omega
+    have hR : ∑ i ∈ Aᶜ, B.degree (e.symm i) = ∑ i ∈ Aᶜ, ∑ j ∈ A, a i j := by
+      refine Finset.sum_congr rfl fun i hi ↦ ?_
+      rw [← hdeg_eq i, ← Finset.sum_add_sum_compl A (a i)]
+      have h0 : ∑ j ∈ Aᶜ, a i j = 0 := by
+        refine Finset.sum_eq_zero fun j hj ↦ ?_
+        have hci : c (e.symm i) = 1 := hC_color i hi
+        have hcj : c (e.symm j) = 1 := hC_color j hj
+        have hna : ¬ B.Adj (e.symm i) (e.symm j) := fun hadj ↦ c.valid hadj (hci.trans hcj.symm)
+        simp [a, hna]
+      omega
+    rw [hL, hR, Finset.sum_comm]
+    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ha_symm j i
+  have hsum_mod : 2 * (∑ i, p i) ≡ ∑ i, ∑ j, (a i j : ℤ) [ZMOD (2 * ((2 * k : ℕ) : ℤ))] := by
+    have hsp : ∑ i, p i = (A.card : ℤ) * (k : ℤ) +
+        (∑ i ∈ Aᶜ, (B.degree (e.symm i) : ℤ)) - (Aᶜ.card : ℤ) * (k : ℤ) := by
+      rw [← Finset.sum_add_sum_compl A p]
+      have hA : ∑ i ∈ A, p i = (A.card : ℤ) * (k : ℤ) := by
+        have : ∑ i ∈ A, p i = ∑ _ ∈ A, (k : ℤ) :=
+          Finset.sum_congr rfl fun i hi ↦ by simp [p, (Finset.mem_filter.mp hi).2]
+        rw [this, Finset.sum_const, nsmul_eq_mul]
+      have hC : ∑ i ∈ Aᶜ, p i =
+          (∑ i ∈ Aᶜ, (B.degree (e.symm i) : ℤ)) - (Aᶜ.card : ℤ) * (k : ℤ) := by
+        have : ∑ i ∈ Aᶜ, p i = ∑ i ∈ Aᶜ, ((B.degree (e.symm i) : ℤ) - (k : ℤ)) :=
+          Finset.sum_congr rfl fun i hi ↦ by
+            have hne : c (e.symm i) ≠ 0 := by simpa [A] using hi
+            simp [p, hne]
+        rw [this, Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul]
+      rw [hA, hC]; ring
+    have htot : ∑ i, ∑ j, (a i j : ℤ) = 2 * ∑ i ∈ Aᶜ, (B.degree (e.symm i) : ℤ) := by
+      have hnat : ∑ i, ∑ j, a i j = 2 * ∑ i ∈ Aᶜ, B.degree (e.symm i) := by
+        calc ∑ i, ∑ j, a i j = ∑ i, B.degree (e.symm i) :=
+              Finset.sum_congr rfl fun i _ ↦ hdeg_eq i
+          _ = (∑ i ∈ A, B.degree (e.symm i)) + ∑ i ∈ Aᶜ, B.degree (e.symm i) :=
+              (Finset.sum_add_sum_compl A _).symm
+          _ = 2 * ∑ i ∈ Aᶜ, B.degree (e.symm i) := by rw [hbip_sum]; ring
+      have := congrArg (fun n : ℕ ↦ (n : ℤ)) hnat
+      simpa [Nat.cast_sum] using this
+    rw [hsp, htot, Int.modEq_iff_dvd]
+    have hcard_sum : A.card + Aᶜ.card = Nat.card V := by
+      rw [Finset.card_add_card_compl, Fintype.card_fin, Nat.card_eq_fintype_card]
+    rcases heven with ⟨t, ht⟩
+    refine ⟨(t : ℤ) - (A.card : ℤ), ?_⟩
+    have hAc : (Aᶜ.card : ℤ) = 2 * (t : ℤ) - (A.card : ℤ) := by omega
+    rw [hAc]
+    push_cast
+    ring
+  have hcut : ∀ S : Finset (Fin (Fintype.card V)), S.Nonempty → Sᶜ.Nonempty →
+      3 * (2 * k) - 3 ≤ ∑ i ∈ S, ∑ j ∈ Sᶜ, a i j := by
+    intro S hSne hScne
+    let S' : Finset V := S.map e.symm.toEmbedding
+    have hS'ne : S'.Nonempty := hSne.map
+    have hS'c_eq : S'ᶜ = Sᶜ.map e.symm.toEmbedding := by
+      ext v; simp [S']
+    have hS'cne : S'ᶜ.Nonempty := hS'c_eq ▸ hScne.map
+    have hcut_eq : ∑ i ∈ S, ∑ j ∈ Sᶜ, a i j = (B.edgeBoundaryFinset S').card := by
+      rw [← sum_adj_cut_eq_card_edgeBoundaryFinset B S', hS'c_eq, Finset.sum_map]
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      rw [Finset.sum_map]
+      rfl
+    rw [hcut_eq]
+    exact hBconn'.le_card_edgeBoundaryFinset hS'ne hS'cne
+  obtain ⟨d, _, hd_sum, hd_mod⟩ :=
+    ModuloOrientation.exists_orientation_modEq_of_cut_ge hm3 a ha_symm ha_diag p hsum_mod hcut
+  let H : SimpleGraph V :=
+    { Adj := fun u v ↦
+        (c u = 0 ∧ c v = 1 ∧ d (e u) (e v) = 1) ∨ (c u = 1 ∧ c v = 0 ∧ d (e v) (e u) = 1)
+      symm := ⟨fun _ _ h ↦
+        h.elim (fun ⟨h0, h1, hd⟩ ↦ Or.inr ⟨h1, h0, hd⟩)
+          (fun ⟨h1, h0, hd⟩ ↦ Or.inl ⟨h0, h1, hd⟩)⟩
+      loopless := ⟨fun u h ↦ by rcases h with ⟨h0, h1, _⟩ | ⟨h1, h0, _⟩ <;> simp_all⟩ }
+  have hHB : H ≤ B := by
+    intro u v huv
+    rcases huv with ⟨_, _, hd1⟩ | ⟨_, _, hd1⟩
+    · have ha1 : 1 ≤ a (e u) (e v) := by have := hd_sum (e u) (e v); omega
+      by_contra hna
+      simp [a, hna] at ha1
+    · have ha1 : 1 ≤ a (e v) (e u) := by have := hd_sum (e v) (e u); omega
+      by_contra hna
+      have hna' : ¬ B.Adj v u := fun h ↦ hna h.symm
+      simp [a, hna'] at ha1
+  refine ⟨H, hHB.trans hBG, fun u ↦ ?_⟩
+  have hncard : (H.neighborSet u).ncard = H.degree u := by
+    rw [← Nat.card_coe_set_eq, Nat.card_eq_fintype_card, card_neighborSet_eq_degree]
+  rw [hncard]
+  have hd_le1 : ∀ i j, d i j ≤ 1 := fun i j ↦ by
+    have := hd_sum i j
+    have ha_le : a i j ≤ 1 := by unfold a; split_ifs <;> omega
+    omega
+  by_cases hcu : c u = 0
+  · have hdegH : H.degree u = ∑ j, d (e u) j := by
+      rw [← H.card_neighborFinset_eq_degree]
+      have h1 : (H.neighborFinset u).card = ∑ v : V, if H.Adj u v then 1 else 0 := by
+        rw [← Finset.card_filter]
+        congr 1; ext v; simp [mem_neighborFinset]
+      rw [h1, ← Fintype.sum_equiv e _ _ (fun _ ↦ rfl)]
+      refine Finset.sum_congr rfl fun v _ ↦ ?_
+      have hle := hd_le1 (e u) (e v)
+      by_cases hd1 : d (e u) (e v) = 1
+      · have hadjB : B.Adj u v := by
+          have ha1 : 1 ≤ a (e u) (e v) := by have := hd_sum (e u) (e v); omega
+          by_contra hna; simp [a, hna] at ha1
+        have hcv : c v = 1 := by
+          have hne : c v ≠ 0 := fun h0 ↦ c.valid hadjB (hcu.trans h0.symm)
+          have := (c v).isLt; omega
+        have hadjH : H.Adj u v := Or.inl ⟨hcu, hcv, hd1⟩
+        simp [hadjH, hd1]
+      · have hd0 : d (e u) (e v) = 0 := by omega
+        have hnaH : ¬ H.Adj u v := by
+          rintro (⟨_, _, h⟩ | ⟨h1, _, _⟩)
+          · exact hd1 h
+          · rw [hcu] at h1; simp at h1
+        simp [hnaH, hd0]
+    have hmod := hd_mod (e u)
+    dsimp only [p] at hmod
+    simp only [Equiv.symm_apply_apply, hcu, ↓reduceIte] at hmod
+    rw [← Nat.cast_sum, ← hdegH] at hmod
+    exact Int.natCast_modEq_iff.mp hmod
+  · have hcu1 : c u = 1 := by have := (c u).isLt; omega
+    have hdegH : H.degree u = ∑ j, d j (e u) := by
+      rw [← H.card_neighborFinset_eq_degree]
+      have h1 : (H.neighborFinset u).card = ∑ v : V, if H.Adj u v then 1 else 0 := by
+        rw [← Finset.card_filter]
+        congr 1; ext v; simp [mem_neighborFinset]
+      rw [h1, ← Fintype.sum_equiv e _ _ (fun _ ↦ rfl)]
+      refine Finset.sum_congr rfl fun v _ ↦ ?_
+      have hle := hd_le1 (e v) (e u)
+      by_cases hd1 : d (e v) (e u) = 1
+      · have hadjB : B.Adj u v := by
+          have ha1 : 1 ≤ a (e v) (e u) := by have := hd_sum (e v) (e u); omega
+          by_contra hna
+          have hna' : ¬ B.Adj v u := fun h ↦ hna h.symm
+          simp [a, hna'] at ha1
+        have hcv : c v = 0 := by
+          have hne : c v ≠ 1 := fun h1 ↦ c.valid hadjB (hcu1.trans h1.symm)
+          have := (c v).isLt; omega
+        have hadjH : H.Adj u v := Or.inr ⟨hcu1, hcv, hd1⟩
+        simp [hadjH, hd1]
+      · have hd0 : d (e v) (e u) = 0 := by omega
+        have hnaH : ¬ H.Adj u v := by
+          rintro (⟨h0, _, _⟩ | ⟨_, _, h⟩)
+          · rw [hcu1] at h0; simp at h0
+          · exact hd1 h
+        simp [hnaH, hd0]
+    have hsum_deg : (∑ j, d (e u) j) + H.degree u = B.degree u := by
+      rw [hdegH, ← Finset.sum_add_distrib]
+      have h1 : ∑ j, (d (e u) j + d j (e u)) = ∑ j, a (e u) j :=
+        Finset.sum_congr rfl fun j _ ↦ hd_sum (e u) j
+      rw [h1, hdeg_eq (e u), Equiv.symm_apply_apply]
+    have hmod := hd_mod (e u)
+    dsimp only [p] at hmod
+    simp only [Equiv.symm_apply_apply, hcu, ↓reduceIte] at hmod
+    rw [Equiv.symm_apply_apply] at hmod
+    have hcast : (H.degree u : ℤ) = (B.degree u : ℤ) - (∑ j, (d (e u) j : ℤ)) := by
+      have := congrArg (fun n : ℕ ↦ (n : ℤ)) hsum_deg
+      simp only [Nat.cast_add, Nat.cast_sum] at this
+      linarith
+    have hmodH : (H.degree u : ℤ) ≡ (k : ℤ) [ZMOD ((2 * k : ℕ) : ℤ)] := by
+      rw [hcast]
+      have hsub := (Int.ModEq.refl (B.degree u : ℤ)).sub hmod
+      have hr : (B.degree u : ℤ) - ((B.degree u : ℤ) - (k : ℤ)) = (k : ℤ) := by ring
+      rwa [hr] at hsub
+    exact Int.natCast_modEq_iff.mp hmodH
 
 /-- `[Fintype V]` / `SimpleGraph.degree` interface for Thomassen's modulo-`2k` factor theorem. -/
-@[megatheorem_corollary]
 theorem exists_subgraph_degree_modEq_of_isEdgeConnected_fintype
     {V : Type u} [Fintype V] (G : SimpleGraph V) {k : ℕ} (hk : 1 ≤ k)
     (heven : Even (Fintype.card V))
@@ -562,7 +795,6 @@ theorem exists_subgraph_degree_modEq_of_isEdgeConnected_fintype
 /-- **Dense graphs contain nonempty `k`-divisible subgraphs**: for `k ≥ 1`, any finite simple
 graph on a nonempty vertex type satisfying `#G.edgeFinset ≥ 2 * (12 * k - 6) * Fintype.card V`
 contains a nonempty `k`-divisible subgraph. -/
-@[megatheorem_corollary]
 theorem exists_nonempty_kDivisible_subgraph_of_two_mul_le {V : Type u} [Fintype V] [Nonempty V]
     (G : SimpleGraph V) [DecidableRel G.Adj] {k : ℕ} (hk : 1 ≤ k)
     (he : 2 * (12 * k - 6) * Fintype.card V ≤ #G.edgeFinset) :
@@ -620,7 +852,6 @@ theorem exists_nonempty_kDivisible_subgraph_of_two_mul_le {V : Type u} [Fintype 
 /-- **Botler–Colucci–Kohayakawa edge-density bound**: if `k ≥ 1` and a finite simple graph `G`
 on a nonempty vertex type contains no nonempty `k`-divisible subgraph, then
 `#G.edgeFinset < 2 * (12 * k - 6) * Fintype.card V`. -/
-@[megatheorem_corollary]
 theorem card_edgeFinset_lt_of_not_hasNonemptyKDivisibleSubgraph {V : Type u} [Fintype V]
     [Nonempty V] (G : SimpleGraph V) [DecidableRel G.Adj] {k : ℕ} (hk : 1 ≤ k)
     (hno : ¬ HasNonemptyKDivisibleSubgraph G k) :
