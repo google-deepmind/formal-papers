@@ -1,6 +1,5 @@
 module
 
-public import PaperLib.Meta.Megatheorem
 public import PaperLib.NumberTheory.ExplicitPrimeAbundancy.RosserSchoenfeld
 
 import PaperLib.NumberTheory.ExplicitPrimeAbundancy.PrimeCountingProof
@@ -9,42 +8,40 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Data.Nat.Prime.Nth
 
 /-!
-# Rosser–Schoenfeld Prime-Counting and $n$-th Prime Lower-Bound Megatheorems
+# Rosser–Schoenfeld Prime-Counting and $n$-th Prime Lower Bounds
 
-This module registers the canonical explicit prime-counting lower bound of Rosser and Schoenfeld
-(1962) and the explicit $n$-th prime lower bound of Rosser (1939) as `PaperLib` missing-pillar
-`megatheorem`s built directly on the predicates `Nat.RosserSchoenfeldPrimeCountingBound` and
+This module proves the explicit prime-counting lower bound of Rosser and Schoenfeld (1962) and the
+explicit $n$-th prime lower bound of Rosser (1939) unconditionally under standard Lean axioms on
+top of the predicates `Nat.RosserSchoenfeldPrimeCountingBound` and
 `Nat.RosserSchoenfeldNthPrimeBound` from
 `PaperLib.NumberTheory.ExplicitPrimeAbundancy.RosserSchoenfeld`, together with:
 
-1. **Base-case (under standard Lean axioms) witnesses and hypothesis-sharpness counterexamples**
-   (unmarked, zero
-   `.megatheoremAx` dependencies): verified prime-counting lower bounds at $x = 59$ and $x = 100$,
-   failure of the threshold $x = 59$ at $x = 58$, failure of the secondary constant $c = 2$ for
+1. **Base-case witnesses and hypothesis-sharpness counterexamples** (under standard Lean axioms):
+   verified prime-counting lower bounds at $x = 59$ and $x = 100$, failure of the threshold
+   $x = 59$ at $x = 58$, failure of the secondary constant $c = 2$ for
    `Nat.HasRosserSchoenfeldPrimeLowerBound`, verified $n$-th prime lower bounds at $n = 0, 1, 2$,
    and failure of the leading constant $c = 3 / 2$ for `Nat.HasRosserSchoenfeldNthPrimeLowerBound`
    at $n = 3$.
-2. **Canonical megatheorem pillars**: `Nat.rosserSchoenfeldPrimeCountingBound`
+2. **Main bounds** (under standard Lean axioms): `Nat.rosserSchoenfeldPrimeCountingBound`
    ($\frac{x}{\log x}(1 + \frac{1}{2 \log x}) \le \pi(\lfloor x \rfloor_+)$ for all $x \ge 59$)
    and `Nat.rosserSchoenfeldNthPrimeBound` ($(n + 1)\log(n + 1) \le p_n$ for all
    $n \in \mathbb{N}$).
-3. **Unconditional standard corollaries** (tagged `@[megatheorem_corollary]`): pointwise,
-   parameterized, integer, prime-indexed, strict-counting, one-indexed, reciprocal, prime-square
-   reciprocal tail, and Euler-product tail consequences discharging the conditional theorems of
-   `RosserSchoenfeld.lean`.
+3. **Unconditional standard corollaries**: pointwise, parameterized, integer, prime-indexed,
+   strict-counting, one-indexed, reciprocal, prime-square reciprocal tail, and Euler-product tail
+   consequences discharging the conditional theorems of `RosserSchoenfeld.lean`.
 
 ## Main declarations
 
-- Witnesses and sharpness (under standard Lean axioms) counterexamples:
+- Witnesses and sharpness counterexamples (under standard Lean axioms):
   `Nat.div_log_mul_le_primeCounting_fifty_nine`, `Nat.div_log_mul_le_primeCounting_hundred`,
   `Nat.primeCounting_fifty_eight_lt_div_log_mul`,
   `Nat.not_forall_fifty_eight_le_div_log_mul_le_primeCounting`,
   `Nat.not_hasRosserSchoenfeldPrimeLowerBound_two`, `Nat.mul_log_le_nth_prime_zero`,
   `Nat.mul_log_le_nth_prime_one`, `Nat.mul_log_le_nth_prime_two`,
   `Nat.not_hasRosserSchoenfeldNthPrimeLowerBound_three_halves`
-- Canonical megatheorem pillars:
+- Main bounds:
   `Nat.rosserSchoenfeldPrimeCountingBound`, `Nat.rosserSchoenfeldNthPrimeBound`
-- Unconditional corollaries (`@[megatheorem_corollary]`):
+- Unconditional corollaries:
   `Nat.div_log_mul_le_primeCounting_floor`, `Nat.hasRosserSchoenfeldPrimeLowerBound_of_le_one`,
   `Nat.div_log_mul_le_primeCounting`, `Nat.div_log_add_one_le_primeCounting`,
   `Nat.div_log_le_primeCounting'`, `Nat.mul_log_le_nth_prime`,
@@ -187,7 +184,7 @@ theorem not_hasRosserSchoenfeldNthPrimeLowerBound_three_halves :
 
 end StandardAxiomsWitnesses
 
-/-! ### 2. Canonical megatheorem pillars (Rosser 1939; Rosser–Schoenfeld 1962) -/
+/-! ### 2. Main bounds (Rosser 1939; Rosser–Schoenfeld 1962) -/
 
 section Pillars
 
@@ -270,7 +267,6 @@ theorem primeSqTailSum_lt_primeSqLogAux {q : ℕ} (hq : 7 ≤ q) :
 
 /-- Unconditional explicit prime-square reciprocal tail upper bound for every prime $q \ge 3$:
 $M(q) < \frac{1}{q \log q}\bigl(1 + \frac{2 \log\log q}{\log q}\bigr)$. -/
-@[megatheorem_corollary]
 theorem primeSqTailSum_lt {q : ℕ} (hq : q.Prime) (hq3 : 3 ≤ q) :
     primeSqTailSum q < 1 / ((q : ℝ) * Real.log (q : ℝ)) *
       (1 + 2 * Real.log (Real.log (q : ℝ)) / Real.log (q : ℝ)) :=
@@ -278,7 +274,6 @@ theorem primeSqTailSum_lt {q : ℕ} (hq : q.Prime) (hq3 : 3 ≤ q) :
     rosserSchoenfeldPrimeCountingBound rosserSchoenfeldNthPrimeBound hq hq3
 
 /-- Unconditional strict upper bound on $\log E(q)$ for every prime $q \ge 3$. -/
-@[megatheorem_corollary]
 theorem log_primeEulerSqTailProd_lt {q : ℕ} (hq : q.Prime) (hq3 : 3 ≤ q) :
     Real.log (primeEulerSqTailProd q) < 1 / ((q : ℝ) * Real.log (q : ℝ)) *
       (1 + 2 * Real.log (Real.log (q : ℝ)) / Real.log (q : ℝ)) + 4 / (q : ℝ) ^ 3 :=
@@ -286,7 +281,6 @@ theorem log_primeEulerSqTailProd_lt {q : ℕ} (hq : q.Prime) (hq3 : 3 ≤ q) :
     rosserSchoenfeldPrimeCountingBound rosserSchoenfeldNthPrimeBound hq hq3
 
 /-- Unconditional non-strict upper bound on $\log E(q)$ for every prime $q \ge 3$. -/
-@[megatheorem_corollary]
 theorem log_primeEulerSqTailProd_le {q : ℕ} (hq : q.Prime) (hq3 : 3 ≤ q) :
     Real.log (primeEulerSqTailProd q) ≤ 1 / ((q : ℝ) * Real.log (q : ℝ)) *
       (1 + 2 * Real.log (Real.log (q : ℝ)) / Real.log (q : ℝ)) + 4 / (q : ℝ) ^ 3 :=
@@ -295,7 +289,6 @@ theorem log_primeEulerSqTailProd_le {q : ℕ} (hq : q.Prime) (hq3 : 3 ≤ q) :
 
 /-- Unconditional exponential upper bound on the prime-square Euler product tail $E(q)$ for every
 prime $q \ge 3$. -/
-@[megatheorem_corollary]
 theorem primeEulerSqTailProd_lt_exp {q : ℕ} (hq : q.Prime) (hq3 : 3 ≤ q) :
     primeEulerSqTailProd q < Real.exp (1 / ((q : ℝ) * Real.log (q : ℝ)) *
       (1 + 2 * Real.log (Real.log (q : ℝ)) / Real.log (q : ℝ)) + 4 / (q : ℝ) ^ 3) :=

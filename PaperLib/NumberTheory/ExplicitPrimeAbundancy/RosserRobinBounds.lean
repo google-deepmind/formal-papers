@@ -1,6 +1,5 @@
 module
 
-public import PaperLib.Meta.Megatheorem
 public import PaperLib.NumberTheory.ExplicitPrimeAbundancy.RosserRobin
 
 import PaperLib.NumberTheory.ExplicitPrimeAbundancy.FinitePrimeCert
@@ -11,13 +10,12 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 /-!
 # Rosser–Schoenfeld $n$-th Prime Upper Bound and Robin's Distinct Prime Factor Bound
 
-This module registers the explicit $n$-th prime upper bound of Rosser–Schoenfeld (1962, 1975),
-Robin (1983), and Dusart (1999) as a canonical `PaperLib` missing-pillar `megatheorem`, and
-proves Robin's (1983) five-decimal upper bound on the distinct prime factor counting function
-$\omega(n)$ unconditionally under standard Lean axioms on top of
+This module proves the explicit $n$-th prime upper bound of Rosser–Schoenfeld (1962, 1975),
+Robin (1983), and Dusart (1999) and Robin's (1983) five-decimal upper bound on the distinct prime
+factor counting function $\omega(n)$ unconditionally under standard Lean axioms on top of
 `PaperLib.NumberTheory.ExplicitPrimeAbundancy.RosserRobin`:
 
-1. **Base-case (under standard Lean axioms) witnesses and hypothesis-sharpness counterexamples**
+1. **Base-case witnesses and hypothesis-sharpness counterexamples** (under standard Lean axioms)
    (`Nat.nth_prime_six_lt_seven_mul_log_add_log_log`,
    `Nat.nth_prime_seven_lt_eight_mul_log_add_log_log`,
    `Nat.exists_lt_six_not_nth_prime_upper_bound`, `Nat.cardDistinctFactors_le_robin_of_eq_one`,
@@ -25,14 +23,12 @@ $\omega(n)$ unconditionally under standard Lean axioms on top of
    `Nat.not_forall_two_le_robin_bound`): unconditional checks at $n = 7, 8$, prime powers $n \ge 3$
    with $\omega(n) = 1$, and $n = 30$, together with threshold failures at $n = 5$ (below $n \ge 6$)
    and $n = 2$ (below $n \ge 3$).
-2. **Main bounds**: the canonical megatheorem pillar `Nat.rosserSchoenfeldNthPrimeUpperBound` and
-   the elementary theorem under standard Lean axioms `Nat.robinPrimeFactorUpperBound`.
+2. **Main bounds** (under standard Lean axioms): `Nat.rosserSchoenfeldNthPrimeUpperBound` and
+   `Nat.robinPrimeFactorUpperBound`.
 3. **Unconditional standard corollaries**: direct one-indexed and zero-indexed prime and
-   prime-logarithm upper bounds (tagged `@[megatheorem_corollary]`), (under standard Lean axioms)
-   parameterized Robin
-   monotonicity from $\frac{138402}{100000}$ and the logarithmic bound $\omega(b) < \log b$ for
-   $6 \le \omega(b)$, and the combined $p_{\omega(b) - 1} \le \frac{157681}{100000} \log b$ bound
-   (tagged `@[megatheorem_corollary]`).
+   prime-logarithm upper bounds, parameterized Robin monotonicity from $\frac{138402}{100000}$,
+   the logarithmic bound $\omega(b) < \log b$ for $6 \le \omega(b)$, and the combined
+   $p_{\omega(b) - 1} \le \frac{157681}{100000} \log b$ bound.
 
 ## Main declarations
 
@@ -196,7 +192,7 @@ theorem not_forall_two_le_robin_bound :
 
 end BaseCasesAndSharpness
 
-section Megatheorems
+section MainBounds
 
 /-- **Rosser–Schoenfeld $n$-th prime upper bound** (Rosser–Schoenfeld 1962, 1975; Robin 1983;
 Dusart 1999): for every natural number $n \ge 6$, the one-indexed $n$-th prime satisfies
@@ -213,7 +209,7 @@ $\omega(n) \le \frac{138402}{100000}\frac{\log n}{\log \log n}$. -/
 theorem robinPrimeFactorUpperBound : RobinPrimeFactorUpperBound :=
   robinPrimeFactorUpperBound_elementary
 
-end Megatheorems
+end MainBounds
 
 section Corollaries
 
@@ -274,7 +270,6 @@ theorem cardDistinctFactors_le_log_of_six_le {b : ℕ}
 
 /-- Unconditional combined Rosser–Schoenfeld and Robin logarithmic upper bound on
 $p_{\omega(b) - 1}$ for every $b \in \mathbb{N}$ with $6 \le \omega(b)$. -/
-@[megatheorem_corollary]
 theorem nth_prime_cardDistinctFactors_sub_one_le {b : ℕ}
     (hb : 6 ≤ ArithmeticFunction.cardDistinctFactors b) :
     (Nat.nth Nat.Prime (ArithmeticFunction.cardDistinctFactors b - 1) : ℝ) ≤
@@ -286,7 +281,6 @@ theorem nth_prime_cardDistinctFactors_sub_one_le {b : ℕ}
 
 /-- Unconditional explicit rational-constant bound on $p_{\omega(b) - 1}$: for every
 $b \in \mathbb{N}$ with $6 \le \omega(b)$, $p_{\omega(b) - 1} \le \frac{157681}{100000}\log b$. -/
-@[megatheorem_corollary]
 theorem nth_prime_cardDistinctFactors_sub_one_le_mul_log {b : ℕ}
     (hb : 6 ≤ ArithmeticFunction.cardDistinctFactors b) :
     (Nat.nth Nat.Prime (ArithmeticFunction.cardDistinctFactors b - 1) : ℝ) ≤
