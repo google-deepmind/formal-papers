@@ -55,9 +55,8 @@ All results are proved under standard Lean axioms.
   multiplicative value group is equivalent to `m`-divisibility of `Γ`.
 * `PaperLib.PerfectoidField.exists_prime_ne_not_nsmul_zInvP`: every nonzero element of `ℤ[1/p]`
   fails to be divisible by some prime `q ≠ p`.
-* `PaperLib.PerfectoidField.not_isPerfectoidField_of_not_divisible`,
-  `PaperLib.PerfectoidField.not_isPerfectoidField_rankOneHahn_int`: `RankOneHahn Γ k` is not
-  perfectoid when `Γ` is not `p`-divisible (in particular for `RankOneHahn ℤ (ZMod p)`).
+* `PaperLib.PerfectoidField.not_isPerfectoidField_rankOneHahn_int`: `RankOneHahn ℤ (ZMod p)` is
+  not perfectoid.
 
 ## References
 

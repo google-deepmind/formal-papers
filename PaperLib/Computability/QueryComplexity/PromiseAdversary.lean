@@ -33,9 +33,8 @@ bound for promise functions under standard Lean axioms.
   `PaperLib.QueryComplexity.NonadaptiveAlg.queryCount`, and faithful decision-tree compilation
   `PaperLib.QueryComplexity.NonadaptiveAlg.toDTree`.
 - `PaperLib.QueryComplexity.relRowWeight`, `PaperLib.QueryComplexity.relTotalWeight`,
-  `PaperLib.QueryComplexity.relDisagreeWeight`, `PaperLib.QueryComplexity.relRatio`,
-  `PaperLib.QueryComplexity.relErrorWeight`: row weights, total matrix weight, coordinate
-  disagreement weights, relational adversary ratios, and deterministic error weights for an
+  `PaperLib.QueryComplexity.relDisagreeWeight`, `PaperLib.QueryComplexity.relRatio`: row weights,
+  total matrix weight, coordinate disagreement weights, and relational adversary ratios for an
   adversary weight matrix on a finite promise index set.
 
 ## Main results

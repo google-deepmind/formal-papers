@@ -25,16 +25,13 @@ gradient-aligned orthogonal complement construction.
   `PaperLib.Optimization.frobeniusNorm_vecMulVec_self`,
   `PaperLib.Optimization.frobeniusNorm_sr1Update_sub_eq`,
   `PaperLib.Optimization.frobeniusNorm_sr1Update_sub_le_div`,
-  `PaperLib.Optimization.frobeniusNorm_sr1Update_sub_le_of_accept`,
   `PaperLib.Optimization.frobeniusNorm_sub_sr1Update_le`.
 - **Iterated SR1 and limited-memory windows**: `PaperLib.Optimization.sr1Seq`,
   `PaperLib.Optimization.sr1Window`, `PaperLib.Optimization.sr1WindowAccepted`,
   `PaperLib.Optimization.isSymm_sr1Seq`, `PaperLib.Optimization.isSymm_sr1Window`,
   `PaperLib.Optimization.frobeniusNorm_sr1Seq_le`,
   `PaperLib.Optimization.frobeniusNorm_sr1Window_le`,
-  `PaperLib.Optimization.frobeniusNorm_smul_one_eq`,
   `PaperLib.Optimization.frobeniusNorm_smul_one`,
-  `PaperLib.Optimization.frobeniusNorm_sr1Window_smul_one_le`,
   `PaperLib.Optimization.frobeniusNorm_sr1Window_scaled_le`,
   `PaperLib.Optimization.frobeniusNorm_sr1Window_scaled_le_of_abs_le`,
   `PaperLib.Optimization.opNorm_toEuclideanLin_sr1Window_le`.

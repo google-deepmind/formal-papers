@@ -25,8 +25,8 @@ equivalent theories.
   `L₂[[M]]`-formulas to `L₁[[M]]`-formulas along a common definitional extension.
 - `PaperLib.FirstOrder.Language.Theory.realize_translateFormulaWithParams_iff`,
   `PaperLib.FirstOrder.Language.Theory.isMutuallyAlgebraic_translateFormulaWithParams_iff`,
-  `PaperLib.FirstOrder.Language.Theory.isBC_translateFormulaWithParams`: satisfaction and mutual
-  algebraicity preservation for `translateFormulaWithParams`.
+  `PaperLib.FirstOrder.Language.Theory.exists_isBC_translateFormulaWithParams`: satisfaction and
+  mutual algebraicity preservation for `translateFormulaWithParams`.
 - `PaperLib.FirstOrder.Language.Structure.isMutuallyAlgebraic_translatedStructure_iff`: invariance
   of
   `Structure.IsMutuallyAlgebraic` under `Theory.translatedStructure` across definitionally

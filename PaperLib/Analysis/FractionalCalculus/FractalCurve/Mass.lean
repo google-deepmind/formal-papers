@@ -24,7 +24,7 @@ an abstract non-threshold mass-profile separation counterexample.
   `PaperLib.FractalCurveCalculus.selfSimilarStep2D`,
   `PaperLib.FractalCurveCalculus.selfSimilarParamRHS2D`,
   `PaperLib.FractalCurveCalculus.IsSelfSimilarParam2D`,
-  `PaperLib.FractalCurveCalculus.isSelfSimilarParam2D_linear_uniform`:
+  `PaperLib.FractalCurveCalculus.isSelfSimilarParam2D_linear`:
   planar scaling-rotation maps, self-similar generator families, iterative affine step maps,
   and self-similar curve parameterizations on $[0, 1]$ with norm identities and positive/negative
   witnesses.

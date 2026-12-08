@@ -30,9 +30,7 @@ Takeuchi (*SIAM J. Sci. Comput.* **33**(3), 2011, 1415–1438):
    `PaperLib.Optimization.IsBalancingIterSeq`, trapping interval forward invariance and
    monotone/antitone convergence, compact-sublevel cluster-point optimality
    (`PaperLib.Optimization.exists_isBalancingSol_of_tendsto_isBalancingIterSeq`), Weierstrass
-   Tikhonov subproblem attainment (`PaperLib.Optimization.exists_isMinOn_tikhonovObj`,
-   `PaperLib.Optimization.exists_isMinOn_tikhonovObj_of_isCompact_sublevel`,
-   `PaperLib.Optimization.exists_isMinOn_tikhonovObj_of_isCompact_penalty_sublevel`), and the
+   Tikhonov subproblem attainment (`PaperLib.Optimization.exists_isMinOn_tikhonovObj`), and the
    Ito–Jin–Takeuchi existence and unique-parameter global monotone convergence theorems
    (`PaperLib.Optimization.exists_isBalancingSol_on_Icc`,
    `PaperLib.Optimization.existsUnique_isBalancingSol_param_and_tendsto`).
@@ -69,8 +67,7 @@ Takeuchi (*SIAM J. Sci. Comput.* **33**(3), 2011, 1415–1438):
   `PaperLib.Optimization.IsBalancingSol.param_nonneg`,
   `PaperLib.Optimization.IsBalancingSol.param_pos`,
   `PaperLib.Optimization.balancingRatio_le_of_isMinOn_lt`.
-- `PaperLib.Optimization.balancingStepSeq_eq_iterate`,
-  `PaperLib.Optimization.monotoneOn_balancingStepMap`,
+- `PaperLib.Optimization.monotoneOn_balancingStepMap`,
   `PaperLib.Optimization.balancingStepSeq_mem_Icc`,
   `PaperLib.Optimization.isBalancingIterSeq_balancingStepSeq`,
   `PaperLib.Optimization.monotone_balancingStepSeq_of_le`,
@@ -80,8 +77,6 @@ Takeuchi (*SIAM J. Sci. Comput.* **33**(3), 2011, 1415–1438):
 - `PaperLib.Optimization.isBalancingSol_of_mapClusterPt`,
   `PaperLib.Optimization.exists_isBalancingSol_of_tendsto_isBalancingIterSeq`,
   `PaperLib.Optimization.exists_isMinOn_tikhonovObj`,
-  `PaperLib.Optimization.exists_isMinOn_tikhonovObj_of_isCompact_sublevel`,
-  `PaperLib.Optimization.exists_isMinOn_tikhonovObj_of_isCompact_penalty_sublevel`,
   `PaperLib.Optimization.exists_isBalancingSol_on_Icc`,
   `PaperLib.Optimization.existsUnique_isBalancingSol_param_and_tendsto`.
 - `PaperLib.Optimization.quadLasso_closed_form_characterization`,

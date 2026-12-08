@@ -49,7 +49,7 @@ axioms:
 * `PaperLib.ProbabilityTheory.measureReal_norm_sub_mean_ge_le_of_bounded_differences`,
   `PaperLib.ProbabilityTheory.integral_norm_sub_mean_sq_le_of_bounded_differences`,
   `PaperLib.ProbabilityTheory.ae_tendsto_complex_sub_mean_of_bounded_differences`.
-* `PaperLib.ProbabilityTheory.integrable_quadForm_indep_properComplexGaussian`,
+* `PaperLib.ProbabilityTheory.integrable_quadForm_of_opNorm_le_properComplexGaussian`,
   `PaperLib.ProbabilityTheory.integral_quadForm_indep_properComplexGaussian`,
   `PaperLib.ProbabilityTheory.integral_norm_quadForm_sub_trace_sq_le_indep_properComplexGaussian`,
   `PaperLib.ProbabilityTheory.integral_norm_quadForm_sq_le_indep_properComplexGaussian`.

@@ -19,8 +19,8 @@ proved under standard Lean axioms.
 * `PaperLib.AddCircle.realCosCoeff`, `PaperLib.AddCircle.realSinCoeff`: real Euler–Fourier
   coefficients on `AddCircle (2 * Real.pi)`.
 * `PaperLib.AddCircle.realFourierPartialSum`: the `N`-th real trigonometric Fourier partial sum.
-* `PaperLib.AddCircle.realTrigModeContinuousSet`, `PaperLib.AddCircle.realTrigModeLpSet`:
-  continuous and `L²` sets of real trigonometric harmonics.
+* `PaperLib.AddCircle.realTrigModeContinuousSet`: the set of real trigonometric harmonics as
+  continuous functions.
 
 ## Main results
 

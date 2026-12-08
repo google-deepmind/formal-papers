@@ -26,7 +26,6 @@ under strict feasibility (Slater's condition):
 2. **Restricted-SIP convergence rate
    (`PaperLib.Optimization.sInf_sipFeasibleSet_le_add_sipModulus`,
    `PaperLib.Optimization.sInf_sipFeasibleSet_le_add_sipModulus_diam_feasible`,
-   `PaperLib.Optimization.exists_pos_sInf_sipFeasibleSet_le_add_sipModulus_diam_feasible`,
    `PaperLib.Optimization.exists_pos_sInf_sipFeasibleSet_le_add_sipModulus`)**: under compact
    convex $X$ in a normed space, continuous objective $f$, and continuous convex constraints
    $g_i(\cdot, y)$, interpolating an optimal $0$-feasible point with an $\varepsilon^*$-strictly
@@ -45,7 +44,7 @@ under strict feasibility (Slater's condition):
    $\varepsilon \to 0^+$ under Slater and compact $Y^*$, and $O(\varepsilon)$ convergence for
    Lipschitz objectives.
 4. **Sharpness of constraint convexity
-   (`PaperLib.Optimization.exists_quasiconvex_sip_not_tendsto_sInf`)**: a quasiconvex constraint
+   (`PaperLib.Optimization.quasiconvex_sip_nonconvergence_witness_Icc`)**: a quasiconvex constraint
    counterexample satisfying all other hypotheses of
    `PaperLib.Optimization.tendsto_sInf_sipFeasibleSet_nhdsWithin_zero` yet failing
    $v(\varepsilon) \to v(0)$ as $\varepsilon \to 0^+$.
@@ -63,11 +62,10 @@ under strict feasibility (Slater's condition):
 - `PaperLib.Optimization.monotoneOn_sInf_sipFeasibleSet`,
   `PaperLib.Optimization.sInf_sipFeasibleSet_le_add_sipModulus_diam_feasible`,
   `PaperLib.Optimization.sInf_sipFeasibleSet_le_add_sipModulus`,
-  `PaperLib.Optimization.exists_pos_sInf_sipFeasibleSet_le_add_sipModulus_diam_feasible`,
   `PaperLib.Optimization.exists_pos_sInf_sipFeasibleSet_le_add_sipModulus`,
   `PaperLib.Optimization.tendsto_sInf_sipFeasibleSet_nhdsWithin_zero`,
   `PaperLib.Optimization.sInf_sipFeasibleSet_le_add_mul_of_lipschitzOnWith`.
-- `PaperLib.Optimization.exists_quasiconvex_sip_not_tendsto_sInf`.
+- `PaperLib.Optimization.quasiconvex_sip_nonconvergence_witness_Icc`.
 -/
 
 public section

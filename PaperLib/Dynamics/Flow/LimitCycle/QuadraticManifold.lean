@@ -43,8 +43,7 @@ solvability, all proved under standard Lean axioms.
   `PaperLib.Dynamics.invarianceDefect_sub_quadraticForm2D_isBigO_cube`,
   `PaperLib.Dynamics.invarianceDefect_isBigO_cube_iff`: cubic-order tangency characterization of
   `Dynamics.invarianceDefect` along quadratic graphs, together with center-nonlinearity Big-O
-  helpers `PaperLib.Dynamics.isBigO_cubicRadial_smul_cube`,
-  `PaperLib.Dynamics.isBigO_cubicRadial_smul_sq`, `PaperLib.Dynamics.isBigO_cubicRadial_sq`,
+  helpers `PaperLib.Dynamics.isBigO_cubicRadial_smul_sq`, `PaperLib.Dynamics.isBigO_cubicRadial_sq`,
   `PaperLib.Dynamics.isBigO_norm_of_differentiableAt_zero`, and
   `PaperLib.Dynamics.isBigO_lienardNonlinearDamping_sq`.
 - `PaperLib.Dynamics.det_quadSylvesterMatrix`, `PaperLib.Dynamics.quadSylvesterDet_eq_det`,

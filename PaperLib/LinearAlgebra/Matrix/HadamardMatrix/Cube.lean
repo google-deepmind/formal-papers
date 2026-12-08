@@ -43,8 +43,8 @@ extending `Matrix.IsHadamard` and `PaperLib.Matrix.ExistsHadamard`.
   `PaperLib.Matrix.cubeLine₁`, `PaperLib.Matrix.cubeLine₁_def`, `PaperLib.Matrix.cubeLine₂`,
   `PaperLib.Matrix.cubeLine₂_def`, `PaperLib.Matrix.cubeLine₃`, `PaperLib.Matrix.cubeLine₃_def`:
   `2`-layer and `1`-layer extractors for `3`-arrays and their definitional unfoldings.
-- `PaperLib.Matrix.IsHadamardCube`, `PaperLib.Matrix.isHadamardCube_iff`,
-  `PaperLib.Matrix.IsHadamardCube.of_offDiag`, `PaperLib.Matrix.isHadamardCube_iff_trivialStar`:
+- `PaperLib.Matrix.IsHadamardCube`, `PaperLib.Matrix.IsHadamardCube.of_offDiag`,
+  `PaperLib.Matrix.isHadamardCube_iff_trivialStar`:
   Hadamard cube predicate and specializations.
 - `PaperLib.Matrix.IsHadamardCube.rotateLeft`, `PaperLib.Matrix.IsHadamardCube.rotateRight`,
   `PaperLib.Matrix.IsHadamardCube.swap₁₂`, `PaperLib.Matrix.IsHadamardCube.swap₂₃`,

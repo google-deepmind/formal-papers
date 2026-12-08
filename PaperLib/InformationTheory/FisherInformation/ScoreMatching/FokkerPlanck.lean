@@ -21,7 +21,7 @@ finite-dimensional real inner product spaces `E`, together with matrix specializ
 ## Main declarations
 
 - `PaperLib.InformationTheory.opDiv`, `PaperLib.InformationTheory.opDiv_def`,
-  `PaperLib.InformationTheory.opDivEvalMap_apply`,
+  `PaperLib.InformationTheory.opDivEvalMap`,
   `PaperLib.InformationTheory.inner_opDiv_right`,
   `PaperLib.InformationTheory.opDiv_eq_sum_orthonormalBasis`,
   `PaperLib.InformationTheory.opDiv_smul`.

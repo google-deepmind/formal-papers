@@ -54,8 +54,8 @@ admits a constant-degree (`d = 4`) Sum-of-Squares refutation.
 
 ## Main results
 
-* `PaperLib.ProofComplexity.two_mul_sub_le_card_oddNeighborSet`: unique-neighbor lower bound
-  `2 * |N(W)| - k * |W| ≤ |oddNeighborSet W|` for left-`k`-regular bipartite graphs.
+* `PaperLib.ProofComplexity.two_mul_card_neighborSet_le`: unique-neighbor double-counting bound
+  `2 * |N(W)| ≤ k * |W| + |oddNeighborSet W|` when every vertex of `W` has at most `k` neighbors.
 * `PaperLib.ProofComplexity.not_derives_empty_true_of_isBipartiteExpander`: no parity derivation
   of `0 = 1` in width strictly less than `δ * k * r` on an `(r, k, (1 / 2 + δ) * k)`-expander.
 * `PaperLib.ProofComplexity.grigoriev_xor_sos_degree`: Grigoriev's SoS degree lower bound

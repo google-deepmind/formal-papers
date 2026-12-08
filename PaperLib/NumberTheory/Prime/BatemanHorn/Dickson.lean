@@ -44,8 +44,7 @@ congruence-obstruction witnesses, Euler-product convergence, and conditional con
   `PaperLib.Nat.hasNoLinearCongruenceObstruction_iff`,
   `PaperLib.Nat.hasNoLinearCongruenceObstruction_iff_zmod`,
   `PaperLib.Nat.exists_zmod_forall_add_mul_ne_zero_of_card_lt`,
-  `PaperLib.Nat.hasNoLinearCongruenceObstruction_of_forall_prime_le`,
-  `PaperLib.Nat.hasNoLinearCongruenceObstruction_iff_forall_prime_le`.
+  `PaperLib.Nat.hasNoLinearCongruenceObstruction_of_forall_prime_le`.
 - `PaperLib.Nat.DicksonConjecture`, `PaperLib.Nat.dicksonConjecture_def`,
   `PaperLib.Nat.dicksonConjecture_iff`, `PaperLib.Nat.DicksonConjecture.to_type0`,
   `PaperLib.Nat.dicksonConjecture_empty`, `PaperLib.Nat.dicksonConjecture_unit`.

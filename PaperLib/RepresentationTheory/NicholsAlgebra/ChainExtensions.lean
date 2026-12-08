@@ -20,7 +20,6 @@ Classical Types 1–7 (`IsClassicalType1To7`) embeds as a connected induced sub-
   `PaperLib.NicholsAlgebra.GeneralizedDynkinDiagram.chainAttachRight_edgeLabel_of_not_adj`
 * `PaperLib.NicholsAlgebra.GeneralizedDynkinDiagram.chainAttachFork_edgeLabel_def`,
   `PaperLib.NicholsAlgebra.GeneralizedDynkinDiagram.chainAttachFork_edgeLabel_lt`,
-  `PaperLib.NicholsAlgebra.GeneralizedDynkinDiagram.chainAttachFork_edgeLabel_attach_first`,
   `PaperLib.NicholsAlgebra.GeneralizedDynkinDiagram.chainAttachFork_edgeLabel_attach_second`,
   `PaperLib.NicholsAlgebra.GeneralizedDynkinDiagram.chainAttachFork_edgeLabel_leaves`,
   `PaperLib.NicholsAlgebra.GeneralizedDynkinDiagram.chainAttachFork_edgeLabel_eq_one_of_lt_stem`

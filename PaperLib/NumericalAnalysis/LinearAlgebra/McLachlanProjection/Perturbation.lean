@@ -41,7 +41,6 @@ matrices.
   `PaperLib.Matrix.isUnit_add_and_l2_opNorm_inv_le_of_mul_lt_one`,
   `PaperLib.Matrix.l2_opNorm_pencilGenerator_sub_le`,
   `PaperLib.Matrix.PosDef.posDef_add_of_isHermitian_of_l2_opNorm_inv_mul_lt_one`,
-  `PaperLib.Matrix.PosDef.l2_opNorm_pencilExp_sub_le_abs`,
   `PaperLib.Matrix.PosDef.l2_opNorm_pencilExp_sub_le`,
   `PaperLib.Matrix.PosDef.norm_pencilExp_sub_le`,
   `PaperLib.Matrix.PosDef.norm_pencilODE_sub_le`,
