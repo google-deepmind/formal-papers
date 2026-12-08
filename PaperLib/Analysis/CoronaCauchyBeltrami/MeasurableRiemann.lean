@@ -4,7 +4,6 @@ public import PaperLib.Analysis.CoronaCauchyBeltrami.MeasurableRiemann.Basic
 
 import PaperLib.Analysis.CoronaCauchyBeltrami.BeltramiExists
 import PaperLib.Analysis.CoronaCauchyBeltrami.BeltramiRigidityProof
-import PaperLib.Meta.Megatheorem
 import PaperLib.Analysis.CoronaCauchyBeltrami.AhlforsBersCont
 
 /-!
