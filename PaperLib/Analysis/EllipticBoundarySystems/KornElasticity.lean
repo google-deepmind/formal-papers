@@ -6,7 +6,6 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.EllipticBoundarySystems.BoundaryTrace
-public import PaperLib.Meta.Megatheorem
 public import TauCeti.Analysis.InnerProductSpace.LaxMilgram
 
 import PaperLib.Analysis.EllipticBoundarySystems.KornClampedProof
@@ -60,7 +59,7 @@ megatheorem pillars:
    `clampedElasticBilin`,
    homogeneous and lifted inhomogeneous mixed-boundary Navier--Lamé Lax--Milgram solvability with
    uniform stability bounds, and Euclidean ball specializations, together with
-   `@[megatheorem_corollary]` consequences (the Hooke--Lamé Gårding inequality, pure-data global
+   consequences (the Hooke--Lamé Gårding inequality, pure-data global
    `H^{k+2}` mixed-boundary Lamé well-posedness, and separated fluid--structure solid Lamé
    regularity).
 
@@ -1138,7 +1137,6 @@ combining `existsUnique_weakMixedLame_inhomogeneous` (clamped Korn + Lax--Milgra
 `lame_mixed_boundary_regularity` yields unique weak solutions lifting to `H^{k+2}(Ω; ℝ^d)` with
 a pure-data estimate `‖U‖ ≤ C (‖f‖ + ‖U_D‖ + ‖G_N_lift‖)` eliminating the lower-order `‖u‖`
 term. -/
-@[megatheorem_corollary]
 theorem existsUnique_weakMixedLame_higherRegularity {k : ℕ} {γ μ lam : ℝ}
     {ΓD ΓN : Set (EuclideanSpace ℝ (Fin d))}
     (hP : IsSeparatedBoundaryPartition (k + 2) γ (Ω : Set (EuclideanSpace ℝ (Fin d))) ΓD ΓN)

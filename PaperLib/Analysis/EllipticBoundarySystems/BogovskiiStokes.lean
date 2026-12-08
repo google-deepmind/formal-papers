@@ -6,7 +6,6 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.EllipticBoundarySystems.BoundaryTrace
-public import PaperLib.Meta.Megatheorem
 public import PaperLib.NumericalAnalysis.FiniteElement.SaddlePoint.Brezzi
 
 import PaperLib.Analysis.EllipticBoundarySystems.BogovskiiGluing
@@ -46,7 +45,7 @@ $\mathbb{R}^d$.
   `TauCeti.PDE.not_stokes_regularity_zero_viscosity`.
 * Megatheorems: `TauCeti.PDE.bogovskii_divergence_right_inverse`,
   `TauCeti.PDE.stokes_mixed_boundary_regularity`.
-* Corollaries (`@[megatheorem_corollary]`): `TauCeti.PDE.satisfiesInfSupWith_dirichletStokes`,
+* Corollaries: `TauCeti.PDE.satisfiesInfSupWith_dirichletStokes`,
   `TauCeti.PDE.necas_negative_norm_gradient_inequality`,
   `TauCeti.PDE.existsUnique_weakDirichletStokes`,
   `TauCeti.PDE.satisfiesInfSupWith_coupledFluidStructure`,
@@ -1237,7 +1236,7 @@ theorem stokes_mixed_boundary_regularity {d k : ℕ} {γ ν : ℝ}
 
 end Megatheorems
 
-/-! ### Section 5: Standard `@[megatheorem_corollary]` Consequences -/
+/-! ### Section 5: Standard Consequences -/
 
 section Corollaries
 
@@ -1397,7 +1396,6 @@ private lemma isWeakMixedStokesSolution_of_dirichlet_aux (hd : 0 < d)
 /-- **Global Dirichlet Stokes `H^{k+2} × H^{k+1}` well-posedness with pure-data shift estimate**:
 combining `existsUnique_weakDirichletStokes` and `stokes_mixed_boundary_regularity` yields unique
 higher-regularity solutions with `‖U‖ + ‖P‖ ≤ C * (‖f‖ + ‖g‖)`. -/
-@[megatheorem_corollary]
 theorem existsUnique_dirichletStokes_higherRegularity {k : ℕ} {γ ν : ℝ}
     (hΩ : IsBoundedCkHolderDomain (k + 2) γ (Ω : Set (EuclideanSpace ℝ (Fin d))))
     (hconn : IsConnected (Ω : Set (EuclideanSpace ℝ (Fin d))))

@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import PaperLib.Meta.Megatheorem
 public import PaperLib.Analysis.AnalyticOMinimality.GabrielovSubanalytic
 import PaperLib.Analysis.AnalyticOMinimality.WilkieExpProof
 import PaperLib.Analysis.AnalyticOMinimality.ExponentialElimination
@@ -18,7 +17,7 @@ Declares the canonical missing-pillar `megatheorem`s for:
 2. **Van den Dries–Macintyre–Marker's O-Minimality, Model Completeness, and
    $(\mathcal{F}_{\mathrm{an},\exp}, \log)$-Quantifier Elimination Theorem**
    (`Real.vanDenDriesMacintyreMarker_anExp`);
-derives their standard `@[megatheorem_corollary]` consequences (existential definable-set
+derives their standard consequences (existential definable-set
 elimination, definability of `Real.log` on `{x : Fin 1 → ℝ | 0 < x 0}`, compact-box analytic
 definability in $\mathbb{R}_{\mathrm{an},\exp}$, failure of polynomial boundedness, full real
 exponent field `Set.univ`, expansion of `Real.powerFunctionFamily K` for every subfield
@@ -43,7 +42,7 @@ unmarked (under standard Lean axioms) base-case and hypothesis-sharpness witness
   `Real.isExpansion_powerFunctionFamily_expOMinimalStructure`,
   `Real.expOMinimalStructure_ne_of_isPolynomiallyBounded`,
   `Real.expOMinimalStructure_ne_restrictedAnalytic`,
-  `Real.expOMinimalStructure_ne_anPower`: standard `@[megatheorem_corollary]` consequences of
+  `Real.expOMinimalStructure_ne_anPower`: standard consequences of
   Wilkie's theorem for $\mathbb{R}_{\exp}$.
 * `Real.isModelComplete_anExp`, `Real.isOMinimal_anExp`, `Real.isOMinimal_anExpLog`,
   `Real.anExpOMinimalStructure`, `Real.anExpOMinimalStructure_def`,
@@ -66,7 +65,7 @@ unmarked (under standard Lean axioms) base-case and hypothesis-sharpness witness
   `Real.anExpOMinimalStructure_ne_anPower`, `Real.restrictedAnalyticOMinimalStructure_lt_anExp`,
   `Real.powerFieldOMinimalStructure_lt_anExp`, `Real.anPowerOMinimalStructure_lt_anExp`,
   `Real.anExpOMinimalStructure_isDefinable_iff_isQFDefinableIn_anExpLog`: standard
-  `@[megatheorem_corollary]` consequences of the van den Dries–Macintyre–Marker theorem.
+  consequences of the van den Dries–Macintyre–Marker theorem.
 * `Real.wilkie_baseCase_exp_level_and_sublevel`, `Real.wilkie_baseCase_exp_affine_intersection`,
   `Real.wilkie_sharpness_imaginary_exponential_sin`: unmarked (under standard Lean axioms) base-case
   and
@@ -194,13 +193,13 @@ theorem expOMinimalStructure_ne_of_isPolynomiallyBounded
   fun heq ↦ not_isPolynomiallyBounded_expOMinimalStructure (heq ▸ hpoly)
 
 /-- $\mathbb{R}_{\exp} \ne \mathbb{R}_{\mathrm{an}}$. -/
-@[megatheorem_corollary] theorem expOMinimalStructure_ne_restrictedAnalytic :
+theorem expOMinimalStructure_ne_restrictedAnalytic :
     expOMinimalStructure ≠ restrictedAnalyticOMinimalStructure :=
   expOMinimalStructure_ne_of_isPolynomiallyBounded
     isPolynomiallyBounded_restrictedAnalyticOMinimalStructure
 
 /-- $\mathbb{R}_{\exp} \ne \mathbb{R}_{\mathrm{an}}^K$ for every subfield `K : Subfield ℝ`. -/
-@[megatheorem_corollary] theorem expOMinimalStructure_ne_anPower (K : Subfield ℝ) :
+theorem expOMinimalStructure_ne_anPower (K : Subfield ℝ) :
     expOMinimalStructure ≠ anPowerOMinimalStructure K :=
   expOMinimalStructure_ne_of_isPolynomiallyBounded
     (isPolynomiallyBounded_anPowerOMinimalStructure K)
@@ -392,7 +391,7 @@ theorem expOMinimalStructure_definableSets_subset_anExp (n : ℕ) :
 
 /-- Reduct inclusion $\mathbb{R}_{\mathrm{an}} \le \mathbb{R}_{\mathrm{an},\exp}$: every
 restricted subanalytic set is definable in $\mathbb{R}_{\mathrm{an},\exp}$. -/
-@[megatheorem_corollary] theorem restrictedAnalyticOMinimalStructure_le_anExp :
+theorem restrictedAnalyticOMinimalStructure_le_anExp :
     restrictedAnalyticOMinimalStructure ≤ anExpOMinimalStructure := by
   rw [OMinimalStructure.le_def]
   intro n S hS
@@ -402,7 +401,7 @@ restricted subanalytic set is definable in $\mathbb{R}_{\mathrm{an},\exp}$. -/
 
 /-- Reduct inclusion $\mathbb{R}_{\mathrm{an}}^K \le \mathbb{R}_{\mathrm{an},\exp}$ for every
 subfield `K : Subfield ℝ`. -/
-@[megatheorem_corollary] theorem anPowerOMinimalStructure_le_anExp (K : Subfield ℝ) :
+theorem anPowerOMinimalStructure_le_anExp (K : Subfield ℝ) :
     anPowerOMinimalStructure K ≤ anExpOMinimalStructure := by
   rw [OMinimalStructure.le_def]
   intro n S hS
@@ -418,7 +417,7 @@ subfield `K : Subfield ℝ`. -/
       (hasExistentialDefinableElimination_anPower K) hExp hS)
 
 /-- Arity-wise subset form of `Real.anPowerOMinimalStructure_le_anExp`. -/
-@[megatheorem_corollary] theorem anPowerOMinimalStructure_definableSets_subset_anExp
+theorem anPowerOMinimalStructure_definableSets_subset_anExp
     (K : Subfield ℝ) (n : ℕ) :
     (anPowerOMinimalStructure K).definableSets n ⊆ anExpOMinimalStructure.definableSets n :=
   (OMinimalStructure.le_def _ _ ▸ anPowerOMinimalStructure_le_anExp K) n
@@ -432,13 +431,13 @@ theorem anExpOMinimalStructure_ne_of_isPolynomiallyBounded
 
 /-- $\mathbb{R}_{\mathrm{an},\exp} \ne \mathbb{R}_{\mathrm{an}}^K$ for every subfield
 `K : Subfield ℝ`. -/
-@[megatheorem_corollary] theorem anExpOMinimalStructure_ne_anPower (K : Subfield ℝ) :
+theorem anExpOMinimalStructure_ne_anPower (K : Subfield ℝ) :
     anExpOMinimalStructure ≠ anPowerOMinimalStructure K :=
   anExpOMinimalStructure_ne_of_isPolynomiallyBounded
     (isPolynomiallyBounded_anPowerOMinimalStructure K)
 
 /-- Strict inclusion $\mathbb{R}_{\mathrm{an}} < \mathbb{R}_{\mathrm{an},\exp}$. -/
-@[megatheorem_corollary] theorem restrictedAnalyticOMinimalStructure_lt_anExp :
+theorem restrictedAnalyticOMinimalStructure_lt_anExp :
     restrictedAnalyticOMinimalStructure < anExpOMinimalStructure :=
   lt_of_le_of_ne restrictedAnalyticOMinimalStructure_le_anExp
     (anExpOMinimalStructure_ne_of_isPolynomiallyBounded
@@ -446,13 +445,13 @@ theorem anExpOMinimalStructure_ne_of_isPolynomiallyBounded
 
 /-- Strict inclusion $\mathbb{R}_{\mathrm{an}}^K < \mathbb{R}_{\mathrm{an},\exp}$ for every
 subfield `K : Subfield ℝ`. -/
-@[megatheorem_corollary] theorem anPowerOMinimalStructure_lt_anExp (K : Subfield ℝ) :
+theorem anPowerOMinimalStructure_lt_anExp (K : Subfield ℝ) :
     anPowerOMinimalStructure K < anExpOMinimalStructure :=
   lt_of_le_of_ne (anPowerOMinimalStructure_le_anExp K) (anExpOMinimalStructure_ne_anPower K).symm
 
 /-- Strict inclusion $\mathbb{R}^K < \mathbb{R}_{\mathrm{an},\exp}$ for every subfield
 `K : Subfield ℝ`. -/
-@[megatheorem_corollary] theorem powerFieldOMinimalStructure_lt_anExp (K : Subfield ℝ) :
+theorem powerFieldOMinimalStructure_lt_anExp (K : Subfield ℝ) :
     powerFieldOMinimalStructure K < anExpOMinimalStructure :=
   lt_of_le_of_lt (powerFieldOMinimalStructure_le_anPower K) (anPowerOMinimalStructure_lt_anExp K)
 

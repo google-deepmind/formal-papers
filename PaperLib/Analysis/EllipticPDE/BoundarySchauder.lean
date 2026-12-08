@@ -2,7 +2,6 @@ module
 
 public import PaperLib.Analysis.EllipticPDE.NonDivergence
 public import PaperLib.Analysis.EllipticPDE.RegularDomains
-public import PaperLib.Meta.Megatheorem
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
 
 import PaperLib.Analysis.EllipticPDE.BoundaryFlattening
@@ -38,7 +37,7 @@ standard Lean axioms) base-case witnesses and a sharpness counterexample for `c 
   `TauCeti.PDE.schauder_boundary_dirichlet_exists_and_unique`,
   `TauCeti.PDE.schauder_boundary_dirichlet_harmonic`,
   `TauCeti.PDE.schauder_boundary_dirichlet_ball`,
-  `TauCeti.PDE.schauder_boundary_c2alpha_stability`: `@[megatheorem_corollary]` consequences.
+  `TauCeti.PDE.schauder_boundary_c2alpha_stability`: consequences.
 -/
 
 public section
@@ -888,7 +887,7 @@ theorem schauder_boundary_dirichlet_exists
 
 end Megatheorems
 
-/-! ### Part 3: Standard `@[megatheorem_corollary]` consequences -/
+/-! ### Part 3: Standard consequences -/
 
 section Corollaries
 
@@ -1021,7 +1020,6 @@ theorem schauder_boundary_dirichlet_exists_and_unique
 /-- Harmonic Dirichlet problem on a bounded `C^{2,α}` domain: yields a unique classical `C^{2,α}`
 harmonic function (`Δ u = 0` on `Ω`) agreeing with `φ` on `frontier Ω`, together with a uniform
 `C * Mφ` bound on `u`, `Du`, `D²u`, and `[D²u]_α` depending only on `n`, `α`, and `Ω`. -/
-@[megatheorem_corollary]
 theorem schauder_boundary_dirichlet_harmonic
     {Ω : Set (EuclideanSpace ℝ (Fin n))} (hΩ : IsC2AlphaDomain hn Ω α) :
     ∃ C : ℝ, 0 < C ∧

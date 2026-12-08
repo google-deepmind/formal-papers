@@ -63,10 +63,10 @@ Steiner-type Lipschitz selector):
   for Lipschitz selections into `compactConvexDimLe m X` (`1 ≤ m`).
 * `Metric.shvartsman_steiner_selector`, `Metric.exists_lipschitzSelection_of_isGammaCore`,
   `Metric.BalancedRefinementCoreConjectureFor.exists_hasFinitenessPrinciple_of_complete`,
-  `Metric.exists_hasFinitenessPrinciple_of_one_le`,
-  `Metric.lipschitzExtConst_le_four_thirds_of_finrank_le_two`,
-  `Metric.exists_lipschitzWith_extension_four_thirds_of_finrank_le_two`: `@[megatheorem_corollary]`
-  consequences.
+  `Metric.exists_hasFinitenessPrinciple_of_one_le`: `@[megatheorem_corollary]` consequences.
+* `Metric.lipschitzExtConst_le_four_thirds_of_finrank_le_two`,
+  `Metric.exists_lipschitzWith_extension_four_thirds_of_finrank_le_two`: the
+  Chalmers–Lewicki–Rieffel `4 / 3` extension bound (under standard Lean axioms).
 
 ## References
 
@@ -338,7 +338,6 @@ theorem exists_hasFinitenessPrinciple_of_one_le.{u, v} (m : ℕ) (hm : 1 ≤ m) 
 /-- **Chalmers–Lewicki–Rieffel two-dimensional Lipschitz extension bound.** For every extended
 pseudometric space `M` and every finite-dimensional real normed space `X` of dimension at most `2`,
 `Metric.lipschitzExtConst M X ≤ ENNReal.ofReal (4 / 3)`. -/
-@[megatheorem_corollary]
 theorem lipschitzExtConst_le_four_thirds_of_finrank_le_two (M X : Type*)
     [PseudoEMetricSpace M] [NormedAddCommGroup X] [NormedSpace ℝ X] [FiniteDimensional ℝ X]
     (hdim : Module.finrank ℝ X ≤ 2) :
@@ -350,7 +349,6 @@ theorem lipschitzExtConst_le_four_thirds_of_finrank_le_two (M X : Type*)
 extended pseudometric space `M`, every real normed space `X` with `Module.finrank ℝ X ≤ 2`, every
 subset `S : Set M`, and every `c`-Lipschitz map `f : S → X`, there exists a global extension
 `g : M → X` agreeing with `f` on `S` and satisfying `LipschitzWith ((4 / 3 : ℝ≥0) * c) g`. -/
-@[megatheorem_corollary]
 theorem exists_lipschitzWith_extension_four_thirds_of_finrank_le_two {M X : Type*}
     [PseudoEMetricSpace M] [NormedAddCommGroup X] [NormedSpace ℝ X] [FiniteDimensional ℝ X]
     (hdim : Module.finrank ℝ X ≤ 2) {S : Set M} {c : ℝ≥0} {f : S → X} (hf : LipschitzWith c f) :

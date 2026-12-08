@@ -843,7 +843,6 @@ theorem exists_pos_le_circumference_of_isTopologicallyPlanar.{u} :
   exact hm.trans (Nat.cast_le.mpr hcyc.le_circumference)
 
 /-- Circumference formulation of the Chen--Yu theorem transferred to Wagner-planar graphs. -/
-@[megatheorem_corollary]
 theorem exists_pos_le_circumference_of_isWagnerPlanar.{u} :
     ∃ D : ℝ, 0 < D ∧ D ≤ (4 : ℝ) ^ (1 - Real.logb 3 2) ∧
       ∀ {V : Type u} [Finite V] (G : SimpleGraph V),
@@ -854,7 +853,6 @@ theorem exists_pos_le_circumference_of_isWagnerPlanar.{u} :
     hbound G h3 ((isTopologicallyPlanar_iff_isWagnerPlanar G).mpr hw)⟩
 
 /-- Circumference formulation of the Chen--Yu theorem transferred to Kuratowski-planar graphs. -/
-@[megatheorem_corollary]
 theorem exists_pos_le_circumference_of_isKuratowskiPlanar.{u} :
     ∃ D : ℝ, 0 < D ∧ D ≤ (4 : ℝ) ^ (1 - Real.logb 3 2) ∧
       ∀ {V : Type u} [Finite V] (G : SimpleGraph V),
@@ -932,7 +930,6 @@ theorem exists_natCard_lt_of_cycleFree_of_isTopologicallyPlanar.{u} :
 /-- Strict inverse order bound transferred to Wagner-planar graphs: there exists $C > 0$ such that
 every finite $3$-vertex-connected Wagner-planar simple graph with $c(G) < \ell$ satisfies
 $|V| < C \ell^{\log_2 3}$. -/
-@[megatheorem_corollary]
 theorem exists_natCard_lt_of_circumference_lt_of_isWagnerPlanar.{u} :
     ∃ C : ℝ, 0 < C ∧
       ∀ {V : Type u} [Finite V] (G : SimpleGraph V) (ℓ : ℕ),
@@ -944,7 +941,6 @@ theorem exists_natCard_lt_of_circumference_lt_of_isWagnerPlanar.{u} :
 
 /-- Chen--Yu circumference lower bound transferred to $1$-skeletons of convex $3$-polytopes via
 Steinitz's polyhedral realization theorem. -/
-@[megatheorem_corollary]
 theorem exists_pos_le_circumference_of_isPolyhedralRealizable.{u} :
     ∃ D : ℝ, 0 < D ∧ D ≤ (4 : ℝ) ^ (1 - Real.logb 3 2) ∧
       ∀ {V : Type u} [Finite V] (G : SimpleGraph V),

@@ -1,7 +1,6 @@
 module
 
 public import PaperLib.Analysis.HarmonicMapping.StableMapping
-public import PaperLib.Meta.Megatheorem
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 
 import PaperLib.Analysis.Complex.UnivalentDistortion.DeBranges
@@ -20,7 +19,7 @@ radial Koebe sharpness, and hypothesis-sharpness counterexamples under standard 
 ## Main declarations
 
 * `Complex.IsStableHarmonicUnivalent.taylorCoeff_norm_add_norm_le`,
-  `Complex.IsStableHarmonicUnivalent.coeff_bounds`: `@[megatheorem_corollary]` forms of
+  `Complex.IsStableHarmonicUnivalent.coeff_bounds`: corollary forms of
   Hernández–Martín Theorem 8.1, proving
   $\big||a_n| - |b_n|\big| \le \max\{|a_n|, |b_n|\} \le |a_n| + |b_n| \le n$ for every
   $n \in \mathbb{N}$ via Theorem 3.1 (`Complex.IsStableHarmonicUnivalent.isSchlicht_add_smul`) and
@@ -88,7 +87,6 @@ section DeBrangesCorollaries
 /-- **Hernández–Martín Theorem 8.1 (coefficient sum bound):** for any stable harmonic univalent
 map `f = h + \overline{g}` (`g 0 = 0`), the Taylor coefficients satisfy
 `‖h^{(n)}(0) / n!‖ + ‖g^{(n)}(0) / n!‖ ≤ n` for all `n : ℕ`. -/
-@[megatheorem_corollary]
 theorem IsStableHarmonicUnivalent.taylorCoeff_norm_add_norm_le {f h g : ℂ → ℂ}
     (hf : IsStableHarmonicUnivalent f) (hh : AnalyticOnNhd ℂ h (ball (0 : ℂ) 1))
     (hg : AnalyticOnNhd ℂ g (ball (0 : ℂ) 1)) (hg0 : g 0 = 0)
@@ -107,7 +105,6 @@ theorem IsStableHarmonicUnivalent.taylorCoeff_norm_add_norm_le {f h g : ℂ → 
 map `f = h + \overline{g}` (`g 0 = 0`), setting `a_n = h^{(n)}(0) / n!` and
 `b_n = g^{(n)}(0) / n!`, we have
 `|‖a_n‖ - ‖b_n‖| ≤ max ‖a_n‖ ‖b_n‖ ≤ ‖a_n‖ + ‖b_n‖ ≤ n`. -/
-@[megatheorem_corollary]
 theorem IsStableHarmonicUnivalent.coeff_bounds {f h g : ℂ → ℂ}
     (hf : IsStableHarmonicUnivalent f) (hh : AnalyticOnNhd ℂ h (ball (0 : ℂ) 1))
     (hg : AnalyticOnNhd ℂ g (ball (0 : ℂ) 1)) (hg0 : g 0 = 0)

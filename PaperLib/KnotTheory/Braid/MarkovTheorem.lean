@@ -94,7 +94,6 @@ theorem markovEquiv_of_reidemeisterEquiv_closure {n₁ n₂ : ℕ}
 
 /-- Canonical descent of a braid-group function to nonempty planar oriented PD-codes via
 Alexander's theorem. -/
-@[megatheorem_corollary]
 noncomputable def markovInvariantDescent {α : Sort*} (f : MarkovBraid → α) {m : ℕ}
     (D : OrientedPDCode m) (hPlan : D.toPDCode.IsPlanar)
     (hPos : 0 < D.toPDCode.componentCount) : α :=

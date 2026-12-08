@@ -5,7 +5,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.KnotTheory.Braid.AlexanderMarkov
-public import PaperLib.Meta.Megatheorem
 public import TauCeti.KnotTheory.BraidWord.PDCode
 public import TauCeti.KnotTheory.Markov.Closure
 public import TauCeti.KnotTheory.PDCode.Planar
@@ -51,11 +50,9 @@ Lean axioms:
 
 ## Main declarations
 
-* `TauCeti.OrientedPDCode.exists_reidemeisterEquiv_braidWord_closure`
-  (`@[megatheorem_corollary]`).
+* `TauCeti.OrientedPDCode.exists_reidemeisterEquiv_braidWord_closure`.
 * `TauCeti.OrientedPDCode.exists_reidemeisterEquiv_braidWord_closure_pos`,
-  `TauCeti.OrientedPDCode.exists_reidemeisterEquiv_markovBraid_closure`
-  (`@[megatheorem_corollary]`).
+  `TauCeti.OrientedPDCode.exists_reidemeisterEquiv_markovBraid_closure`.
 * `TauCeti.OrientedPDCode.exists_reidemeisterEquiv_braidWord_closure_of_zero`,
   `TauCeti.OrientedPDCode.reidemeisterEquiv_positiveKink_braidWord_closure`,
   `KnotTheory.isPlanar_braidWord_closure`,
@@ -78,7 +75,6 @@ oriented PD-code `D` is Reidemeister equivalent to the closure `w.closure` of so
 `PaperLib.OrientedPDCode.exists_braidWord_reidemeisterEquiv_closure` when
 `0 < D.toPDCode.componentCount`, and from `PaperLib.OrientedPDCode.reidemeisterEquiv_closure_nil`
 when `D.toPDCode.componentCount = 0` (which forces `m = 0`). -/
-@[megatheorem_corollary]
 theorem exists_reidemeisterEquiv_braidWord_closure {m : ℕ} (D : OrientedPDCode m)
     (hPlan : D.toPDCode.IsPlanar) :
     ∃ (n : ℕ) (w : BraidWord n), D.ReidemeisterEquiv w.closure := by
@@ -95,7 +91,6 @@ theorem exists_reidemeisterEquiv_braidWord_closure {m : ℕ} (D : OrientedPDCode
 
 /-- Positive-component refinement of Alexander's theorem: every nonempty planar oriented PD-code is
 Reidemeister equivalent to the closure of a braid word on at least one strand (`n + 1`). -/
-@[megatheorem_corollary]
 theorem exists_reidemeisterEquiv_braidWord_closure_pos {m : ℕ} (D : OrientedPDCode m)
     (hPlan : D.toPDCode.IsPlanar) (hPos : 0 < D.toPDCode.componentCount) :
     ∃ (n : ℕ) (w : BraidWord (n + 1)), D.ReidemeisterEquiv w.closure :=
@@ -103,7 +98,6 @@ theorem exists_reidemeisterEquiv_braidWord_closure_pos {m : ℕ} (D : OrientedPD
 
 /-- Every nonempty planar oriented PD-code is Reidemeister equivalent to the closure of some
 `MarkovBraid`. -/
-@[megatheorem_corollary]
 theorem exists_reidemeisterEquiv_markovBraid_closure {m : ℕ} (D : OrientedPDCode m)
     (hPlan : D.toPDCode.IsPlanar) (hPos : 0 < D.toPDCode.componentCount) :
     ∃ (β : MarkovBraid) (w : BraidWord (β.predStrands + 1)),

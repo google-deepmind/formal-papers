@@ -16,7 +16,7 @@ This module establishes (under standard Lean axioms) base-case witnesses and hyp
 counterexamples for
 generic Euclidean framework global rigidity, declares the canonical `megatheorem` pillars of
 Gortler--Healy--Thurston (2010), Connelly (2005), and Jackson--Jordán (2005), and derives their
-standard `@[megatheorem_corollary]` consequences on canonical `SimpleGraph` and `EuclideanSpace`
+standard consequences on canonical `SimpleGraph` and `EuclideanSpace`
 carriers:
 
 1. **Base-case (under standard Lean axioms) witnesses and non-vacuity
@@ -804,7 +804,6 @@ theorem gortlerHealyThurston_exists_stressMatrix_rank_eq_sub {V : Type*} [Fintyp
 /-- Full Connelly--Gortler--Healy--Thurston characterization (additive rank form): for $d \ge 1$,
 $|V| \ge d + 2$, and generic $p \colon V \to \mathbb{R}^d$, $(G, p)$ is globally rigid iff there
 exists an equilibrium stress $\omega$ with $\mathrm{rank}(\Omega(\omega)) + d + 1 = |V|$. -/
-@[megatheorem_corollary]
 theorem isGloballyRigid_iff_exists_stressMatrix_rank {V : Type*} [Fintype V]
     [DecidableEq V] {d : ℕ} {G : SimpleGraph V} {p : V → EuclideanSpace ℝ (Fin d)}
     (hd : 1 ≤ d) (hV : d + 2 ≤ Fintype.card V) (hp : IsGenericConfig p) :
@@ -815,7 +814,6 @@ theorem isGloballyRigid_iff_exists_stressMatrix_rank {V : Type*} [Fintype V]
     fun ⟨_, hω, hrank⟩ ↦ connelly_isGloballyRigid_of_stressMatrix_rank hd hV hp hω hrank⟩
 
 /-- Full Connelly--Gortler--Healy--Thurston characterization (subtraction rank form). -/
-@[megatheorem_corollary]
 theorem isGloballyRigid_iff_exists_stressMatrix_rank_eq_sub {V : Type*} [Fintype V]
     [DecidableEq V] {d : ℕ} {G : SimpleGraph V} {p : V → EuclideanSpace ℝ (Fin d)}
     (hd : 1 ≤ d) (hV : d + 2 ≤ Fintype.card V) (hp : IsGenericConfig p) :
@@ -828,7 +826,6 @@ theorem isGloballyRigid_iff_exists_stressMatrix_rank_eq_sub {V : Type*} [Fintype
 /-- Full Connelly--Gortler--Healy--Thurston kernel characterization: for $d \ge 1$,
 $|V| \ge d + 2$, and generic $p \colon V \to \mathbb{R}^d$, $(G, p)$ is globally rigid iff there
 exists an equilibrium stress $\omega$ with $\ker(\Omega(\omega)) = \mathrm{im}(A_p)$. -/
-@[megatheorem_corollary]
 theorem isGloballyRigid_iff_exists_ker_stressMatrix_eq_range_stressAffineEvalMap {V : Type*}
     [Fintype V] [DecidableEq V] {d : ℕ} {G : SimpleGraph V} {p : V → EuclideanSpace ℝ (Fin d)}
     (hd : 1 ≤ d) (hV : d + 2 ≤ Fintype.card V) (hp : IsGenericConfig p) :

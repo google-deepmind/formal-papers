@@ -7,7 +7,7 @@ import PaperLib.SetTheory.Descriptive.ArseninKunugui.ProperSelection
 /-!
 # Standard Borel Selection Corollaries of the Arsenin–Kunugui Theorem
 
-Standard `@[megatheorem_corollary]` consequences of `Descriptive.arsenin_kunugui_uniformization` on
+Standard consequences of `Descriptive.arsenin_kunugui_uniformization` on
 Polish Borel spaces $U$ and $V$:
 
 1. **Borel measurability of first-coordinate projections**:
@@ -50,7 +50,6 @@ variable {U V : Type*} [TopologicalSpace U] [PolishSpace U] [MeasurableSpace U] 
 /-- **Arsenin–Kunugui Borel Projection Corollary**: if `E ⊆ U × V` is Borel measurable in a product
 of Polish Borel spaces and every vertical section `{v : V | (u, v) ∈ E}` is $\sigma$-compact, then
 `Prod.fst '' E` is Borel measurable in `U`. -/
-@[megatheorem_corollary]
 theorem measurableSet_fst_image_of_isSigmaCompact_sections
     {E : Set (U × V)} (hE : MeasurableSet E)
     (hsec : ∀ u : U, IsSigmaCompact {v : V | (u, v) ∈ E}) :
@@ -61,7 +60,6 @@ theorem measurableSet_fst_image_of_isSigmaCompact_sections
 Polish Borel spaces and every vertical section `{v : V | (u, v) ∈ E}` is $\sigma$-compact, then
 there exist a Borel measurable uniformization `S ⊆ E` and a unique Borel measurable selector
 `ρ : ↥(Prod.fst '' E) → V` whose graph in `U × V` is `S`. -/
-@[megatheorem_corollary]
 theorem exists_borel_selector_of_isSigmaCompact_sections
     {E : Set (U × V)} (hE : MeasurableSet E)
     (hsec : ∀ u : U, IsSigmaCompact {v : V | (u, v) ∈ E}) :
@@ -81,7 +79,6 @@ theorem exists_borel_selector_of_isSigmaCompact_sections
 with `[Nonempty V]` and `E ⊆ U × V` is Borel measurable with $\sigma$-compact vertical sections,
 then there exists a globally defined Borel measurable map `ρ : U → V` such that `(u, ρ u) ∈ E` for
 every `u ∈ Prod.fst '' E`. -/
-@[megatheorem_corollary]
 theorem exists_global_borel_selector_of_isSigmaCompact_sections [Nonempty V]
     {E : Set (U × V)} (hE : MeasurableSet E)
     (hsec : ∀ u : U, IsSigmaCompact {v : V | (u, v) ∈ E}) :
@@ -112,7 +109,6 @@ theorem exists_global_borel_selector_of_isSigmaCompact_sections [Nonempty V]
 /-- **Compact-Section Specialization of Arsenin–Kunugui**: if `E ⊆ U × V` is Borel measurable in a
 product of Polish Borel spaces and every vertical section `{v : V | (u, v) ∈ E}` is compact, then
 `Prod.fst '' E` is Borel measurable and `E` admits a Borel measurable uniformization `S ⊆ E`. -/
-@[megatheorem_corollary]
 theorem arsenin_kunugui_of_isCompact_sections
     {E : Set (U × V)} (hE : MeasurableSet E)
     (hsec : ∀ u : U, IsCompact {v : V | (u, v) ∈ E}) :
@@ -124,7 +120,6 @@ theorem arsenin_kunugui_of_isCompact_sections
 product of Polish Borel spaces and every vertical section `{v : V | (u, v) ∈ E}` is compact, then
 there exist a Borel uniformization `S ⊆ E` and a unique Borel measurable selector
 `ρ : ↥(Prod.fst '' E) → V` with graph `S`. -/
-@[megatheorem_corollary]
 theorem exists_borel_selector_of_isCompact_sections
     {E : Set (U × V)} (hE : MeasurableSet E)
     (hsec : ∀ u : U, IsCompact {v : V | (u, v) ∈ E}) :
@@ -141,7 +136,6 @@ theorem exists_borel_selector_of_isCompact_sections
 /-- **Closed-Section Specialization on $\sigma$-Compact Polish Codomains**: when `V` is a
 $\sigma$-compact Polish Borel space, every Borel subset `E ⊆ U × V` with closed vertical sections
 has Borel measurable projection `Prod.fst '' E` and admits a Borel measurable uniformization. -/
-@[megatheorem_corollary]
 theorem arsenin_kunugui_of_sigmaCompactSpace [SigmaCompactSpace V]
     {E : Set (U × V)} (hE : MeasurableSet E)
     (hsec : ∀ u : U, IsClosed {v : V | (u, v) ∈ E}) :
@@ -153,7 +147,6 @@ theorem arsenin_kunugui_of_sigmaCompactSpace [SigmaCompactSpace V]
 /-- **Contrapositive Fiberwise Non-$\sigma$-Compactness**: if `E ⊆ U × V` is Borel measurable in a
 product of Polish Borel spaces and `Prod.fst '' E` is not Borel measurable, then at least one
 vertical section `{v : V | (u, v) ∈ E}` fails to be $\sigma$-compact. -/
-@[megatheorem_corollary]
 theorem exists_not_isSigmaCompact_section_of_not_measurableSet_fst_image
     {E : Set (U × V)} (hE : MeasurableSet E) (hnot : ¬ MeasurableSet (Prod.fst '' E)) :
     ∃ u : U, ¬ IsSigmaCompact {v : V | (u, v) ∈ E} := by

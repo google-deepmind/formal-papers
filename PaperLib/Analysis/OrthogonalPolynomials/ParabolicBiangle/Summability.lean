@@ -4,7 +4,6 @@ public import PaperLib.Analysis.OrthogonalPolynomials.GasperJacobiPositivity
 public import PaperLib.Analysis.OrthogonalPolynomials.ParabolicBiangle.Basic
 public import PaperLib.Analysis.OrthogonalPolynomials.ParabolicBiangle.CornerKernel
 public import PaperLib.Analysis.OrthogonalPolynomials.ParabolicBiangle.ProductTranslate
-public import PaperLib.Meta.Megatheorem
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 
 import PaperLib.Analysis.OrthogonalPolynomials.ParabolicBiangle.CornerL1Bound
@@ -35,7 +34,7 @@ polynomial expansions on $\Pi = \{(x_1, x_2) \in \mathbb{R}^2 : x_1^2 \le x_2 \l
    (`ParabolicBiangle.castell_filbir_xu_parabolicCesaroKernel_corner_l1_bdd`), proved under
    standard Lean axioms via `PaperLib.ParabolicBiangle.castell_filbir_xu_corner_l1_bdd`, together
    with corner convergence, uniform $C(\Pi)$ convergence, and $L^p(\mu_{a,b})$ convergence
-   ($1 \le p < \infty$), plus `@[megatheorem_corollary]` kernel and mean positivity for
+   ($1 \le p < \infty$), plus kernel and mean positivity for
    $\delta \ge a + 2b + 4$ via Gasper's theorem in `GasperJacobiPositivity`.
 
 ## Main declarations
@@ -52,7 +51,7 @@ polynomial expansions on $\Pi = \{(x_1, x_2) \in \mathbb{R}^2 : x_1^2 \le x_2 \l
   `ParabolicBiangle.parabolicCesaroMean_tendsto_corner`,
   `ParabolicBiangle.parabolicCesaroMean_tendsto_uniform`,
   `ParabolicBiangle.parabolicCesaroMean_tendsto_eLpNorm`.
-* `@[megatheorem_corollary]` (via Gasper's Jacobi kernel positivity):
+* Corollaries (via Gasper's Jacobi kernel positivity):
   `ParabolicBiangle.parabolicCesaroKernel_corner_nonneg`,
   `ParabolicBiangle.parabolicCesaroKernel_nonneg`,
   `ParabolicBiangle.parabolicCesaroMean_nonneg`.
@@ -1149,7 +1148,6 @@ theorem parabolicCesaroMean_tendsto_corner {a b δ : ℝ} (ha : -1 < a) (hb : -1
   exact ⟨N, fun n hn ↦ by simpa [Real.dist_eq] using hN n hn _ rfl⟩
 
 /-- Corner Cesàro `(C, δ)` kernel positivity for `a + 2 * b + 4 ≤ δ`, via Gasper's theorem. -/
-@[megatheorem_corollary]
 theorem parabolicCesaroKernel_corner_nonneg {a b δ : ℝ} (ha : -1 < a)
     (hb : -1 / 2 < b) (hδ : a + 2 * b + 4 ≤ δ) (n : ℕ)
     {x : ℝ × ℝ} (hx : x ∈ parabolicBiangle) :
@@ -1165,7 +1163,6 @@ theorem parabolicCesaroKernel_corner_nonneg {a b δ : ℝ} (ha : -1 < a)
 
 /-- Nonnegativity of `parabolicCesaroKernel a b δ n x y` on `parabolicBiangle × parabolicBiangle`
 for `0 ≤ b ≤ a` and `a + 2 * b + 4 ≤ δ`. -/
-@[megatheorem_corollary]
 theorem parabolicCesaroKernel_nonneg {a b δ : ℝ} (hb : 0 ≤ b) (hba : b ≤ a)
     (hδ : a + 2 * b + 4 ≤ δ) (n : ℕ) {x y : ℝ × ℝ} (hx : x ∈ parabolicBiangle)
     (hy : y ∈ parabolicBiangle) :
@@ -1178,7 +1175,6 @@ theorem parabolicCesaroKernel_nonneg {a b δ : ℝ} (hb : 0 ≤ b) (hba : b ≤ 
         (parabolicProductMap_mem_parabolicBiangle hx hy hω)
 
 /-- Positivity of `parabolicCesaroMean a b δ n f` on `parabolicBiangle`. -/
-@[megatheorem_corollary]
 theorem parabolicCesaroMean_nonneg {a b δ : ℝ} (hb : 0 ≤ b) (hba : b ≤ a)
     (hδ : a + 2 * b + 4 ≤ δ) (n : ℕ) {f : ℝ × ℝ → ℝ}
     (hf : 0 ≤ᵐ[parabolicMeasure a b] f) {x : ℝ × ℝ} (hx : x ∈ parabolicBiangle) :

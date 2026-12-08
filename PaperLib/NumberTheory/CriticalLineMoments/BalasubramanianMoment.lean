@@ -5,7 +5,6 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Meta.Megatheorem
 public import PaperLib.NumberTheory.CriticalLineMoments.Balasubramanian
 
 import Mathlib.Analysis.Calculus.MeanValue
@@ -21,7 +20,7 @@ This module extends `PaperLib.NumberTheory.CriticalLineMoments.Balasubramanian`
 (`RiemannZeta.riemannZeta_balasubramanian_secondMoment` and
 `RiemannZeta.atkinsonMain_sub_hardyLittlewoodMain`) with unconditional vertical-line bounds and
 sharpness counterexamples for arbitrary $\sigma > 1$ and $\theta < 1$ under standard Lean axioms,
-together with `@[megatheorem_corollary]` extensions for exponents $a \ge 1/3$, $o(T^{1/2})$, and
+together with extensions for exponents $a \ge 1/3$, $o(T^{1/2})$, and
 short-shift increments.
 
 ## Main declarations
@@ -37,7 +36,7 @@ short-shift increments.
   $\theta < 1$.
 - `RiemannZeta.zetaMeanSq_sub_hardyLittlewoodMain_isBigO_of_ge`,
   `RiemannZeta.zetaMeanSq_sub_hardyLittlewoodMain_isLittleO_sqrt`,
-  `RiemannZeta.zetaMeanSq_add_sub_zetaMeanSq_isBigO`: `@[megatheorem_corollary]` analytic
+  `RiemannZeta.zetaMeanSq_add_sub_zetaMeanSq_isBigO`: analytic
   consequences.
 -/
 
@@ -180,11 +179,10 @@ theorem not_atkinsonMain_sub_hardyLittlewoodMain_isBigO_rpow_lt_one {θ : ℝ} (
   rw [atkinsonMain_sub_hardyLittlewoodMain, abs_of_pos (mul_pos h1γ hT_pos)] at hT_bnd
   nlinarith
 
-/-! ### 2. `@[megatheorem_corollary]` Consequences -/
+/-! ### 2. Consequences -/
 
 /-- Balasubramanian's remainder bound extended to every exponent $a \ge 1/3$ and $\delta > 0$:
 `zetaMeanSq T - hardyLittlewoodMain T = O(T ^ (a + δ))`. -/
-@[megatheorem_corollary]
 theorem zetaMeanSq_sub_hardyLittlewoodMain_isBigO_of_ge {a : ℝ} (ha : 1 / 3 ≤ a)
     {δ : ℝ} (hδ : 0 < δ) :
     (fun T : ℝ ↦ zetaMeanSq T - hardyLittlewoodMain T) =O[atTop]
@@ -202,7 +200,6 @@ theorem zetaMeanSq_sub_hardyLittlewoodMain_isBigO_of_ge {a : ℝ} (ha : 1 / 3 �
 
 /-- Strong square-root little-$o$ bound on the critical line:
 `zetaMeanSq T - hardyLittlewoodMain T = o(T ^ (1 / 2))` as $T \to \infty$. -/
-@[megatheorem_corollary]
 theorem zetaMeanSq_sub_hardyLittlewoodMain_isLittleO_sqrt :
     (fun T : ℝ ↦ zetaMeanSq T - hardyLittlewoodMain T) =o[atTop] fun T : ℝ ↦ T ^ (1 / 2 : ℝ) := by
   have hbase := riemannZeta_balasubramanian_secondMoment (by norm_num : (0 : ℝ) < 1 / 12)
@@ -218,7 +215,6 @@ theorem zetaMeanSq_sub_hardyLittlewoodMain_isLittleO_sqrt :
 
 /-- Short-shift increment bound along the critical line: for any fixed $h \in \mathbb{R}$ and
 $\delta > 0$, `zetaMeanSq (T + h) - zetaMeanSq T = O(T ^ (1 / 3 + δ))` as $T \to \infty$. -/
-@[megatheorem_corollary]
 theorem zetaMeanSq_add_sub_zetaMeanSq_isBigO (h : ℝ) {δ : ℝ} (hδ : 0 < δ) :
     (fun T : ℝ ↦ zetaMeanSq (T + h) - zetaMeanSq T) =O[atTop]
       fun T : ℝ ↦ T ^ ((1 / 3 : ℝ) + δ) := by

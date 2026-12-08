@@ -7,7 +7,6 @@ module
 
 public import PaperLib.Analysis.EllipticBoundaryContinuity.ExteriorCone
 public import PaperLib.Analysis.EllipticBoundaryContinuity.WienerCriterion.DivRegular
-public import PaperLib.Meta.Megatheorem
 
 import PaperLib.Analysis.EllipticBoundaryContinuity.Modulus.BoundaryRegularity
 import PaperLib.Analysis.EllipticBoundaryContinuity.Modulus.Comparison
@@ -56,7 +55,7 @@ standard axioms) divergence-form boundary regularity theory in
   `TauCeti.PDE.isDivRegularBoundaryPoint_of_hasExteriorMeasureDensityAt`,
   `TauCeti.PDE.isDivRegularBoundaryPoint_of_hasExteriorConeAt`,
   `TauCeti.PDE.forall_mem_frontier_isDivRegularBoundaryPoint_of_isBoundedLipschitzDomain`:
-  standard `@[megatheorem_corollary]` consequences of `littman_stampacchia_weinberger_iff`.
+  standard consequences of `littman_stampacchia_weinberger_iff`.
 
 ## References
 
@@ -129,13 +128,12 @@ theorem littman_stampacchia_weinberger_iff
       ∃ w : EuclideanSpace ℝ ι → ℝ, TauCeti.IsBarrier (Omega : Set (EuclideanSpace ℝ ι)) x₀ w :=
   littman_stampacchia_weinberger_iff_proof mu hcard hb hell ha hsym hx₀
 
-/-! ### 2. Consequences and `@[megatheorem_corollary]` Results -/
+/-! ### 2. Consequences and Results -/
 
 /-- **Combined LSW--Wiener capacity characterization**: for every symmetric measurable uniformly
 elliptic operator $-\mathrm{div}(a \nabla \cdot)$ on a bounded open set
 $\Omega \subseteq \mathbb{R}^\iota$ ($|\iota| \ge 3$), $x_0 \in \partial\Omega$ is a regular
 boundary point if and only if Wiener's dyadic $2$-capacity series diverges at $x_0$. -/
-@[megatheorem_corollary]
 theorem isDivRegularBoundaryPoint_iff_hasWienerConditionAt
     {ι : Type*} [Fintype ι] [DecidableEq ι]
     (mu : Measure (EuclideanSpace ℝ ι)) [mu.IsAddHaarMeasure]
@@ -205,7 +203,6 @@ theorem isDivRegularBoundaryPoint_iff_of_inter_eq
 /-- **Exterior measure density implies divergence-form regularity** in dimensions $|\iota| \ge 3$:
 every boundary point satisfying pointwise exterior measure density is regular for every symmetric
 measurable uniformly elliptic divergence-form operator. -/
-@[megatheorem_corollary]
 theorem isDivRegularBoundaryPoint_of_hasExteriorMeasureDensityAt
     {ι : Type*} [Fintype ι] [DecidableEq ι]
     (mu : Measure (EuclideanSpace ℝ ι)) [mu.IsAddHaarMeasure]
@@ -247,7 +244,6 @@ theorem isDivRegularBoundaryPoint_of_hasExteriorConeAt
 /-- **Global divergence-form boundary regularity on bounded Lipschitz domains** in dimensions
 $n \ge 3$: every boundary point of a bounded Lipschitz domain is regular for every symmetric
 measurable uniformly elliptic operator $-\mathrm{div}(a \nabla \cdot)$. -/
-@[megatheorem_corollary]
 theorem forall_mem_frontier_isDivRegularBoundaryPoint_of_isBoundedLipschitzDomain
     {n : ℕ} (hn : 3 ≤ n)
     (mu : Measure (EuclideanSpace ℝ (Fin n))) [mu.IsAddHaarMeasure]

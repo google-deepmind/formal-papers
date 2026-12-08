@@ -1,6 +1,5 @@
 module
 
-public import PaperLib.Meta.Megatheorem
 public import PaperLib.RingTheory.DerivedMorita.BoundedFgDerived.Center
 public import PaperLib.RingTheory.DerivedMorita.BoundedFgDerived.Witness
 public import PaperLib.RingTheory.DerivedMorita.TiltingComplex.Invariants
@@ -19,7 +18,7 @@ axioms
 `TauCeti.rickardKeller_derivedEquivalence_of_tilting` (Pillar 1) and
 `TauCeti.rickard_isDerivedMoritaEquivalent_of_derivedEquivalence` (Pillar 3) together with the
 single `megatheorem` pillar `TauCeti.rickardKeller_derivedCategoryEquivalences_of_tilting`
-(Pillar 2)—and their `@[megatheorem_corollary]` consequences uniting `K^b(proj)`, `Perf`,
+(Pillar 2)—and their consequences uniting `K^b(proj)`, `Perf`,
 `D^b(Mod)`, `D(Mod)`, and (in the left Noetherian case) `D^b_{fg}(Mod)`, transfers of projective
 `K₀` and central-idempotent connectedness invariants, eight-way division-ring derived rigidity,
 Rickard's center invariance theorem (`Z(A) ≃ₐ[R] Z(End T)` and `Z(A) ≃ₐ[R] Z(B)`), commutative
@@ -242,7 +241,7 @@ theorem isDerivedMoritaEquivalent_of_isBoundedFgDerivedEquivalent
   (rickard_isDerivedMoritaEquivalent_of_derivedEquivalence R).2.2 h
 
 /-- Unbounded derived equivalence yields a tilting complex `T` with `A ≃ₐ[R] (End T)ᵐᵒᵖ`. -/
-@[megatheorem_corollary] theorem exists_tilting_of_isUnboundedDerivedEquivalent
+theorem exists_tilting_of_isUnboundedDerivedEquivalent
     (h : IsUnboundedDerivedEquivalent R A B) :
     ∃ T : HomotopyCategory.Bounded (finiteProjectiveModules B).FullSubcategory,
       IsTilting T ∧ Nonempty (A ≃ₐ[R] (End T)ᵐᵒᵖ) :=
@@ -250,7 +249,7 @@ theorem isDerivedMoritaEquivalent_of_isBoundedFgDerivedEquivalent
     (isDerivedMoritaEquivalent_of_isUnboundedDerivedEquivalent h)
 
 /-- Bounded derived equivalence yields a tilting complex `T` with `A ≃ₐ[R] (End T)ᵐᵒᵖ`. -/
-@[megatheorem_corollary] theorem exists_tilting_of_isBoundedDerivedEquivalent
+theorem exists_tilting_of_isBoundedDerivedEquivalent
     (h : IsBoundedDerivedEquivalent R A B) :
     ∃ T : HomotopyCategory.Bounded (finiteProjectiveModules B).FullSubcategory,
       IsTilting T ∧ Nonempty (A ≃ₐ[R] (End T)ᵐᵒᵖ) :=
@@ -258,7 +257,7 @@ theorem isDerivedMoritaEquivalent_of_isBoundedFgDerivedEquivalent
     (isDerivedMoritaEquivalent_of_isBoundedDerivedEquivalent h)
 
 /-- Bounded fg derived equivalence yields a tilting complex `T` with `A ≃ₐ[R] (End T)ᵐᵒᵖ`. -/
-@[megatheorem_corollary] theorem exists_tilting_of_isBoundedFgDerivedEquivalent
+theorem exists_tilting_of_isBoundedFgDerivedEquivalent
     [IsNoetherianRing A] [IsNoetherianRing B] (h : IsBoundedFgDerivedEquivalent R A B) :
     ∃ T : HomotopyCategory.Bounded (finiteProjectiveModules B).FullSubcategory,
       IsTilting T ∧ Nonempty (A ≃ₐ[R] (End T)ᵐᵒᵖ) :=
@@ -266,21 +265,21 @@ theorem isDerivedMoritaEquivalent_of_isBoundedFgDerivedEquivalent
     (isDerivedMoritaEquivalent_of_isBoundedFgDerivedEquivalent h)
 
 /-- Unbounded derived equivalence is equivalent to `IsDerivedMoritaEquivalent R A B`. -/
-@[megatheorem_corollary] theorem isUnboundedDerivedEquivalent_iff_isDerivedMoritaEquivalent :
+theorem isUnboundedDerivedEquivalent_iff_isDerivedMoritaEquivalent :
     IsUnboundedDerivedEquivalent R A B ↔ IsDerivedMoritaEquivalent R A B :=
   ⟨isDerivedMoritaEquivalent_of_isUnboundedDerivedEquivalent, fun h ↦ by
     obtain ⟨T, hT, ⟨φ⟩⟩ := isDerivedMoritaEquivalent_iff_exists_tilting.mp h
     exact isUnboundedDerivedEquivalent_of_tilting T hT φ⟩
 
 /-- Bounded derived equivalence is equivalent to `IsDerivedMoritaEquivalent R A B`. -/
-@[megatheorem_corollary] theorem isBoundedDerivedEquivalent_iff_isDerivedMoritaEquivalent :
+theorem isBoundedDerivedEquivalent_iff_isDerivedMoritaEquivalent :
     IsBoundedDerivedEquivalent R A B ↔ IsDerivedMoritaEquivalent R A B :=
   ⟨isDerivedMoritaEquivalent_of_isBoundedDerivedEquivalent, fun h ↦ by
     obtain ⟨T, hT, ⟨φ⟩⟩ := isDerivedMoritaEquivalent_iff_exists_tilting.mp h
     exact isBoundedDerivedEquivalent_of_tilting T hT φ⟩
 
 /-- Over left Noetherian `A, B`, `IsBoundedFgDerivedEquivalent` iff `IsDerivedMoritaEquivalent`. -/
-@[megatheorem_corollary] theorem isBoundedFgDerivedEquivalent_iff_isDerivedMoritaEquivalent
+theorem isBoundedFgDerivedEquivalent_iff_isDerivedMoritaEquivalent
     [IsNoetherianRing A] [IsNoetherianRing B] :
     IsBoundedFgDerivedEquivalent R A B ↔ IsDerivedMoritaEquivalent R A B :=
   ⟨isDerivedMoritaEquivalent_of_isBoundedFgDerivedEquivalent, fun h ↦ by
@@ -288,7 +287,7 @@ theorem isDerivedMoritaEquivalent_of_isBoundedFgDerivedEquivalent
     exact isBoundedFgDerivedEquivalent_of_tilting T hT φ⟩
 
 /-- Unbounded derived equivalence iff tilting `T ∈ K^b(proj-B)` with `A ≃ₐ[R] (End T)ᵐᵒᵖ`. -/
-@[megatheorem_corollary] theorem isUnboundedDerivedEquivalent_iff_exists_tilting :
+theorem isUnboundedDerivedEquivalent_iff_exists_tilting :
     IsUnboundedDerivedEquivalent R A B ↔
       ∃ T : HomotopyCategory.Bounded (finiteProjectiveModules B).FullSubcategory,
         IsTilting T ∧ Nonempty (A ≃ₐ[R] (End T)ᵐᵒᵖ) :=
@@ -296,7 +295,7 @@ theorem isDerivedMoritaEquivalent_of_isBoundedFgDerivedEquivalent
     isDerivedMoritaEquivalent_iff_exists_tilting
 
 /-- Bounded derived equivalence iff tilting `T ∈ K^b(proj-B)` with `A ≃ₐ[R] (End T)ᵐᵒᵖ`. -/
-@[megatheorem_corollary] theorem isBoundedDerivedEquivalent_iff_exists_tilting :
+theorem isBoundedDerivedEquivalent_iff_exists_tilting :
     IsBoundedDerivedEquivalent R A B ↔
       ∃ T : HomotopyCategory.Bounded (finiteProjectiveModules B).FullSubcategory,
         IsTilting T ∧ Nonempty (A ≃ₐ[R] (End T)ᵐᵒᵖ) :=
@@ -304,7 +303,7 @@ theorem isDerivedMoritaEquivalent_of_isBoundedFgDerivedEquivalent
     isDerivedMoritaEquivalent_iff_exists_tilting
 
 /-- Over left Noetherian `A, B`, `D^b_{fg}` equiv iff tilting `T` with `A ≃ₐ[R] (End T)ᵐᵒᵖ`. -/
-@[megatheorem_corollary] theorem isBoundedFgDerivedEquivalent_iff_exists_tilting
+theorem isBoundedFgDerivedEquivalent_iff_exists_tilting
     [IsNoetherianRing A] [IsNoetherianRing B] :
     IsBoundedFgDerivedEquivalent R A B ↔
       ∃ T : HomotopyCategory.Bounded (finiteProjectiveModules B).FullSubcategory,
@@ -316,7 +315,7 @@ end MultiLevelEquiv
 /-- **Five-Way Rickard–Keller Derived Morita Characterization (`List.TFAE`)**:
 unites `K^b(proj)`, `Perf`, `D^b(Mod)`, `D(Mod)`, and tilting existence for arbitrary `R`-algebras
 over a commutative ring `R`. -/
-@[megatheorem_corollary] theorem tfae_rickard_derivedMorita (R : Type w) [CommRing R]
+theorem tfae_rickard_derivedMorita (R : Type w) [CommRing R]
     (A B : Type u) [Ring A] [Ring B] [Algebra R A] [Algebra R B]
     [HasDerivedCategory.{w₁} (ModuleCat.{u} A)] [HasDerivedCategory.{w₂} (ModuleCat.{u} B)] :
     List.TFAE
@@ -337,7 +336,7 @@ over a commutative ring `R`. -/
 
 /-- **Six-Way Rickard–Keller Derived Morita Characterization for Left Noetherian Algebras
 (`List.TFAE`)**: adds `IsBoundedFgDerivedEquivalent R A B` to the five-way equivalence. -/
-@[megatheorem_corollary] theorem tfae_rickard_derivedMorita_noetherian (R : Type w) [CommRing R]
+theorem tfae_rickard_derivedMorita_noetherian (R : Type w) [CommRing R]
     (A B : Type u) [Ring A] [Ring B] [Algebra R A] [Algebra R B]
     [IsNoetherianRing A] [IsNoetherianRing B]
     [HasDerivedCategory.{w₁} (ModuleCat.{u} A)] [HasDerivedCategory.{w₂} (ModuleCat.{u} B)] :
@@ -363,7 +362,7 @@ over a commutative ring `R`. -/
 and `B` (`[IsNoetherianRing Aᵐᵒᵖ] [IsNoetherianRing Bᵐᵒᵖ]`),
 `D^b_{fg}(Mod-Aᵐᵒᵖ) ≌ D^b_{fg}(Mod-Bᵐᵒᵖ)` holds if and only if there exists a tilting complex
 `T ∈ K^b(proj-Aᵐᵒᵖ)` of finitely generated projective right `A`-modules with `End T ≃ₐ[R] B`. -/
-@[megatheorem_corollary] theorem isBoundedFgDerivedEquivalent_mop_iff_exists_tilting_end
+theorem isBoundedFgDerivedEquivalent_mop_iff_exists_tilting_end
     {R : Type w} [CommRing R] {A B : Type u} [Ring A] [Ring B] [Algebra R A] [Algebra R B]
     [IsNoetherianRing Aᵐᵒᵖ] [IsNoetherianRing Bᵐᵒᵖ]
     [HasDerivedCategory.{w₁} (ModuleCat.{u} Aᵐᵒᵖ)]
@@ -498,7 +497,7 @@ theorem not_isBoundedFgDerivedEquivalent_int_prod_int
 over any commutative ring `R`, `K^b(proj)`, `Perf`, `D^b(Mod)`, `D(Mod)`, `D^b_{fg}(Mod)`,
 classical Morita equivalence, `R`-algebra isomorphism, and tilting existence are equivalent for
 division rings `D` and `E`. -/
-@[megatheorem_corollary] theorem tfae_divisionRing_allDerivedEquivalences
+theorem tfae_divisionRing_allDerivedEquivalences
     (R : Type w) [CommRing R] (D E : Type u) [DivisionRing D] [Algebra R D]
     [DivisionRing E] [Algebra R E]
     [HasDerivedCategory.{w₁} (ModuleCat.{u} D)] [HasDerivedCategory.{w₂} (ModuleCat.{u} E)] :
@@ -732,19 +731,19 @@ variable {R : Type w} [CommRing R] {A B : Type u} [Ring A] [Ring B] [Algebra R A
   [HasDerivedCategory.{w₁} (ModuleCat.{u} A)] [HasDerivedCategory.{w₂} (ModuleCat.{u} B)]
 
 /-- Unbounded derived equivalent `R`-algebras have `R`-isomorphic centers. -/
-@[megatheorem_corollary] theorem IsUnboundedDerivedEquivalent.nonempty_centerAlgEquiv
+theorem IsUnboundedDerivedEquivalent.nonempty_centerAlgEquiv
     (h : IsUnboundedDerivedEquivalent R A B) :
     Nonempty (Subalgebra.center R A ≃ₐ[R] Subalgebra.center R B) :=
   (isDerivedMoritaEquivalent_of_isUnboundedDerivedEquivalent h).nonempty_centerAlgEquiv
 
 /-- Bounded derived equivalent `R`-algebras have `R`-isomorphic centers. -/
-@[megatheorem_corollary] theorem IsBoundedDerivedEquivalent.nonempty_centerAlgEquiv
+theorem IsBoundedDerivedEquivalent.nonempty_centerAlgEquiv
     (h : IsBoundedDerivedEquivalent R A B) :
     Nonempty (Subalgebra.center R A ≃ₐ[R] Subalgebra.center R B) :=
   (isDerivedMoritaEquivalent_of_isBoundedDerivedEquivalent h).nonempty_centerAlgEquiv
 
 /-- Bounded fg derived equivalent left Noetherian `R`-algebras have `R`-isomorphic centers. -/
-@[megatheorem_corollary] theorem IsBoundedFgDerivedEquivalent.nonempty_centerAlgEquiv
+theorem IsBoundedFgDerivedEquivalent.nonempty_centerAlgEquiv
     [IsNoetherianRing A] [IsNoetherianRing B] (h : IsBoundedFgDerivedEquivalent R A B) :
     Nonempty (Subalgebra.center R A ≃ₐ[R] Subalgebra.center R B) :=
   (isDerivedMoritaEquivalent_of_isBoundedFgDerivedEquivalent h).nonempty_centerAlgEquiv
@@ -777,7 +776,7 @@ theorem isDerivedMoritaEquivalent_iff_nonempty_algEquiv_of_commRing
 /-- **Six-Way Commutative Derived Morita Rigidity (`List.TFAE`)**:
 unites `K^b(proj)`, `D^b(Mod)`, `D(Mod)`, classical Morita equivalence, `R`-algebra isomorphism,
 and tilting existence for commutative `R`-algebras. -/
-@[megatheorem_corollary] theorem tfae_commRing_derivedMorita (R : Type w) [CommRing R]
+theorem tfae_commRing_derivedMorita (R : Type w) [CommRing R]
     (A B : Type u) [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
     [HasDerivedCategory.{w₁} (ModuleCat.{u} A)] [HasDerivedCategory.{w₂} (ModuleCat.{u} B)] :
     List.TFAE
@@ -798,7 +797,7 @@ and tilting existence for commutative `R`-algebras. -/
 
 /-- **Seven-Way Commutative Noetherian Derived Morita Rigidity (`List.TFAE`)**:
 adds `IsBoundedFgDerivedEquivalent R A B` for commutative Noetherian `R`-algebras. -/
-@[megatheorem_corollary] theorem tfae_commRing_derivedMorita_noetherian (R : Type w) [CommRing R]
+theorem tfae_commRing_derivedMorita_noetherian (R : Type w) [CommRing R]
     (A B : Type u) [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
     [IsNoetherianRing A] [IsNoetherianRing B]
     [HasDerivedCategory.{w₁} (ModuleCat.{u} A)] [HasDerivedCategory.{w₂} (ModuleCat.{u} B)] :

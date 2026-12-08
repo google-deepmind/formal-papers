@@ -28,7 +28,7 @@ This module complements `PaperLib.Analysis.HarmonicAnalysis.DavidJourne` by esta
 3. **Characterizations (under standard Lean axioms), uniqueness, transpose transfer, and atomic
    Hardy
    $H^1 \to L^1$
-   corollaries**, together with **Hytönen-$A_2$-dependent `@[megatheorem_corollary]` consequences**:
+   corollaries**, together with **Hytönen-$A_2$-dependent consequences**:
    * `MeasureTheory.david_journe_T1_iff`: full equivalence of $L^2$ extendability with
      `HasWeakBoundednessProperty T ∧ HasT1InBMO T K ∧ HasTransposeT1InBMO T K`.
    * `MeasureTheory.david_journe_T1_existsUnique_L2_extension`: existence and uniqueness (`∃!`).
@@ -37,9 +37,9 @@ This module complements `PaperLib.Analysis.HarmonicAnalysis.DavidJourne` by esta
    * `MeasureTheory.david_journe_T1_transpose`: transfer to `distOpTranspose T`.
    * `MeasureTheory.david_journe_T1_hardyAtom_L1`: uniform $H^1_{\mathrm{at}}(V) \to L^1(V)$
      boundedness on `(1, q)`-atoms (`2 ≤ q ≤ ∞`).
-   * `MeasureTheory.david_journe_T1_weighted_A2` (`@[megatheorem_corollary]`): linear-$[w]_{A_2}$
+   * `MeasureTheory.david_journe_T1_weighted_A2`: linear-$[w]_{A_2}$
      weighted $L^2(w)$ bound combining David–Journé with Hytönen's sharp $A_2$ theorem.
-   * `MeasureTheory.david_journe_T1_commutator_Lp` (`@[megatheorem_corollary]`):
+   * `MeasureTheory.david_journe_T1_commutator_Lp`:
      Coifman–Rochberg–Weiss $L^p$ commutator boundedness `[b, T₂]` for `b ∈ BMO(V; ℂ)` and
      `1 < p < ∞`.
 4. **standard Lean axioms Hilbert base-case witnesses**:
@@ -58,7 +58,7 @@ This module complements `PaperLib.Analysis.HarmonicAnalysis.DavidJourne` by esta
   `MeasureTheory.david_journe_T1_iff`, `MeasureTheory.david_journe_T1_existsUnique_L2_extension`,
   `MeasureTheory.david_journe_T1_antisymmetric_iff`, `MeasureTheory.david_journe_T1_transpose`,
   `MeasureTheory.david_journe_T1_hardyAtom_L1`.
-* `@[megatheorem_corollary]` Hytönen-$A_2$-dependent weighted and commutator consequences:
+* Hytönen-$A_2$-dependent weighted and commutator consequences:
   `MeasureTheory.david_journe_T1_weighted_A2`, `MeasureTheory.david_journe_T1_commutator_Lp`.
 * standard Lean axioms Hilbert base-case witnesses: `MeasureTheory.hasT1InBMO_hilbertDistOp`,
   `MeasureTheory.hasTransposeT1InBMO_hilbertDistOp`,
@@ -1017,7 +1017,6 @@ theorem david_journe_T1_antisymmetric_iff
 /-- **Sharp Weighted $A_2$ Bound from David–Journé + Hytönen**: the unique $L^2$ extension of a
 David–Journé $T(1)$ operator satisfies the linear-$[w]_{A_2}$ weighted $L^2(w)$ estimate for every
 Muckenhoupt $A_2$ weight `w`. -/
-@[megatheorem_corollary]
 theorem david_journe_T1_weighted_A2
     (hwbp : HasWeakBoundednessProperty T) (hT1 : HasT1InBMO T K) (hT1t : HasTransposeT1InBMO T K) :
     ∃ (T₂ : Lp ℂ 2 (volume : Measure V) →L[ℂ] Lp ℂ 2 (volume : Measure V)) (A : ℝ≥0),
@@ -1066,7 +1065,6 @@ theorem david_journe_T1_hardyAtom_L1
 /-- **David–Journé $T(1)$ BMO Commutator Boundedness**: for every `1 < p < ∞`, the unique $L^2$
 extension `T₂` of a David–Journé $T(1)$ operator satisfies the Coifman–Rochberg–Weiss $L^p$
 commutator estimate `‖[b, T₂] f‖_p ≤ C * ‖b‖_{BMO} * ‖f‖_p` for all `b ∈ BMO(V; ℂ)`. -/
-@[megatheorem_corollary]
 theorem david_journe_T1_commutator_Lp
     (hwbp : HasWeakBoundednessProperty T) (hT1 : HasT1InBMO T K) (hT1t : HasTransposeT1InBMO T K)
     {p : ℝ} (hp : 1 < p) :

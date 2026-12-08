@@ -35,7 +35,7 @@ TauCeti distributions (`𝓓(⊤, ℝ)`, `𝓓'(⊤, ℂ)`), $L^2$ embeddings, a
   $T(1)$ theorem, with
   consequences under standard Lean axioms (`exists_calderonZygmundOperator`, `weakType_one_one`,
   `strongType_Lp`,
-  `bmo`, `antisymmetric`, `reduced`) and the Hytönen-$A_2$-dependent `@[megatheorem_corollary]`
+  `bmo`, `antisymmetric`, `reduced`) and the Hytönen-$A_2$-dependent
   `david_journe_T1_weighted_Ap`.
 * `hasWeakBoundednessProperty_of_L2_bounded`, `david_journe_zero_witness`, `mulConstDistOp`,
   `hilbertDistOp`, `derivDistOp`, `mulCoordDistOp`: witnesses under standard Lean axioms &
@@ -590,7 +590,6 @@ theorem david_journe_T1_bmo :
   let ⟨M, hM⟩ := hCZ.exists_bmoSeminorm_le; ⟨T₂, M, hpair, hM⟩
 
 /-- Weighted $A_p$ boundedness (`1 < p < ∞`) combining David–Journé with Hytönen's $A_2$ theorem. -/
-@[megatheorem_corollary]
 theorem david_journe_T1_weighted_Ap {p : ℝ} (hp : 1 < p) :
     ∃ (T₂ : Lp ℂ 2 (volume : Measure V) →L[ℂ] Lp ℂ 2 (volume : Measure V)) (N : ℝ≥0 → ℝ≥0),
       (∀ φ ψ : 𝓓((⊤ : Opens V), ℝ),

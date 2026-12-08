@@ -59,11 +59,12 @@ planar coloring.
   `SimpleGraph.isPolyhedralRealizable_iff_isVertexConnected_three_and_isTopologicallyPlanar`,
   (under standard Lean axioms) connectivity/planarity consequences (`isVertexConnected_three`,
   `isTopologicallyPlanar`,
-  `not_isPolyhedralRealizable_cycleGraph_four`, `isTopologicallyPlanar_cubeThreeGraph`), and
-  `@[megatheorem_corollary]` consequences bridging planarity transfers (`isWagnerPlanar`,
-  `isKuratowskiPlanar`, `isStraightLinePlanar`), Euler edge bounds, $4$-colorability,
-  $5$-choosability, Grötzsch $3$-colorability, independence-number lower bound, and
-  non-realizability of $K_5$.
+  `not_isPolyhedralRealizable_cycleGraph_four`, `isTopologicallyPlanar_cubeThreeGraph`),
+  planarity transfers (`isWagnerPlanar`,
+  `isKuratowskiPlanar`, `isStraightLinePlanar`), Euler edge bounds,
+  $5$-choosability, Grötzsch $3$-colorability, and
+  non-realizability of $K_5$; and `@[megatheorem_corollary]` consequences: $4$-colorability and the
+  independence-number lower bound.
 -/
 
 @[expose] public section
@@ -977,7 +978,6 @@ theorem IsPolyhedralRealizable.isTopologicallyPlanar {G : SimpleGraph V}
 
 /-- Steinitz characterization in terms of Wagner planarity: a finite simple graph is polyhedrally
 realizable iff it is $3$-vertex-connected and Wagner-planar. -/
-@[megatheorem_corollary]
 theorem isPolyhedralRealizable_iff_isVertexConnected_three_and_isWagnerPlanar
     [Finite V] (G : SimpleGraph V) :
     G.IsPolyhedralRealizable ↔ G.IsVertexConnected 3 ∧ G.IsWagnerPlanar := by
@@ -986,7 +986,6 @@ theorem isPolyhedralRealizable_iff_isVertexConnected_three_and_isWagnerPlanar
 
 /-- Steinitz characterization in terms of Kuratowski planarity: a finite simple graph is
 polyhedrally realizable iff it is $3$-vertex-connected and Kuratowski-planar. -/
-@[megatheorem_corollary]
 theorem isPolyhedralRealizable_iff_isVertexConnected_three_and_isKuratowskiPlanar
     [Finite V] (G : SimpleGraph V) :
     G.IsPolyhedralRealizable ↔ G.IsVertexConnected 3 ∧ G.IsKuratowskiPlanar := by
@@ -995,7 +994,6 @@ theorem isPolyhedralRealizable_iff_isVertexConnected_three_and_isKuratowskiPlana
 
 /-- Steinitz characterization in terms of straight-line planarity: a finite simple graph is
 polyhedrally realizable iff it is $3$-vertex-connected and straight-line planar. -/
-@[megatheorem_corollary]
 theorem isPolyhedralRealizable_iff_isVertexConnected_three_and_isStraightLinePlanar
     [Finite V] (G : SimpleGraph V) :
     G.IsPolyhedralRealizable ↔ G.IsVertexConnected 3 ∧ G.IsStraightLinePlanar := by
@@ -1003,28 +1001,24 @@ theorem isPolyhedralRealizable_iff_isVertexConnected_three_and_isStraightLinePla
     isTopologicallyPlanar_iff_isStraightLinePlanar]
 
 /-- Every polyhedrally realizable simple graph is Wagner-planar. -/
-@[megatheorem_corollary]
 theorem IsPolyhedralRealizable.isWagnerPlanar {G : SimpleGraph V}
     (hG : G.IsPolyhedralRealizable) : G.IsWagnerPlanar := by
   have := hG.finite
   exact (isTopologicallyPlanar_iff_isWagnerPlanar G).mp hG.isTopologicallyPlanar
 
 /-- Every polyhedrally realizable simple graph is Kuratowski-planar. -/
-@[megatheorem_corollary]
 theorem IsPolyhedralRealizable.isKuratowskiPlanar {G : SimpleGraph V}
     (hG : G.IsPolyhedralRealizable) : G.IsKuratowskiPlanar := by
   have := hG.finite
   exact (isTopologicallyPlanar_iff_isKuratowskiPlanar G).mp hG.isTopologicallyPlanar
 
 /-- Every polyhedrally realizable simple graph is straight-line planar. -/
-@[megatheorem_corollary]
 theorem IsPolyhedralRealizable.isStraightLinePlanar {G : SimpleGraph V}
     (hG : G.IsPolyhedralRealizable) : G.IsStraightLinePlanar := by
   have := hG.finite
   exact (isTopologicallyPlanar_iff_isStraightLinePlanar G).mp hG.isTopologicallyPlanar
 
 /-- Every polyhedrally realizable simple graph satisfies `SimpleGraph.SatisfiesEulerPlanarBound`. -/
-@[megatheorem_corollary]
 theorem IsPolyhedralRealizable.satisfiesEulerPlanarBound {G : SimpleGraph V}
     (hG : G.IsPolyhedralRealizable) : G.SatisfiesEulerPlanarBound := by
   have := hG.finite
@@ -1032,7 +1026,6 @@ theorem IsPolyhedralRealizable.satisfiesEulerPlanarBound {G : SimpleGraph V}
 
 /-- Every polyhedrally realizable simple graph satisfies Euler's edge bound
 $|E(G)| + 6 \le 3 |V|$. -/
-@[megatheorem_corollary]
 theorem IsPolyhedralRealizable.ncard_edgeSet_add_six_le {G : SimpleGraph V}
     (hG : G.IsPolyhedralRealizable) : G.edgeSet.ncard + 6 ≤ 3 * Nat.card V :=
   hG.satisfiesEulerPlanarBound.1 (by have := hG.four_le_natCard; omega)
@@ -1044,14 +1037,12 @@ theorem IsPolyhedralRealizable.colorable_four {G : SimpleGraph V}
   hG.isTopologicallyPlanar.colorable_four
 
 /-- Every polyhedrally realizable simple graph is `5`-choosable. -/
-@[megatheorem_corollary]
 theorem IsPolyhedralRealizable.isChoosable_five {G : SimpleGraph V}
     (hG : G.IsPolyhedralRealizable) : G.IsChoosable 5 := by
   have := hG.finite
   exact hG.isTopologicallyPlanar.isChoosable_five
 
 /-- Every triangle-free polyhedrally realizable simple graph is `3`-colorable. -/
-@[megatheorem_corollary]
 theorem IsPolyhedralRealizable.colorable_three_of_cliqueFree {G : SimpleGraph V}
     (hG : G.IsPolyhedralRealizable) (hcf : G.CliqueFree 3) : G.Colorable 3 :=
   hG.isTopologicallyPlanar.colorable_three_of_cliqueFree hcf
@@ -1065,7 +1056,6 @@ theorem IsPolyhedralRealizable.ceil_div_four_le_indepNum {G : SimpleGraph V}
 
 /-- The complete graph $K_5$ (`completeGraph (Fin 5)`) is not polyhedrally realizable (via
 Steinitz's theorem and Euler's planar edge bound on $K_5$). -/
-@[megatheorem_corollary]
 theorem not_isPolyhedralRealizable_completeGraph_fin5 :
     ¬ (completeGraph (Fin 5)).IsPolyhedralRealizable := fun h ↦
   not_satisfiesEulerPlanarBound_completeGraph_fin5 h.satisfiesEulerPlanarBound

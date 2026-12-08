@@ -21,7 +21,7 @@ and spherical/planar solution API in
    continuity as `‖c‖ → 1`), shared Beltrami coefficients in Möbius rigidity, and
    `(0, 1, ∞)`-normalization cannot be dropped.
 2. **Canonical Ahlfors–Bers–Morrey measurable Riemann mapping and `L^∞` continuity megatheorems
-   and `@[megatheorem_corollary]` consequences**:
+   and consequences**:
    `Complex.ahlforsBersMorrey_measurableRiemann_exists`,
    `Complex.ahlforsBersMorrey_measurableRiemann_mobius_rigidity`, and
    `Complex.ahlforsBers_beltrami_continuity`, together with normalized uniqueness, general Weyl
@@ -48,7 +48,7 @@ and spherical/planar solution API in
   `Complex.ahlforsBersMorrey_measurableRiemann_exists`,
   `Complex.ahlforsBersMorrey_measurableRiemann_mobius_rigidity`,
   `Complex.ahlforsBers_beltrami_continuity`.
-- `@[megatheorem_corollary]` consequences:
+- Consequences:
   `Complex.ahlforsBersMorrey_measurableRiemann_unique`,
   `Complex.existsUnique_isNormalizedSphericalBeltramiSolution`,
   `Complex.differentiableOn_planarRestriction_of_ae_eq_zero`,
@@ -447,7 +447,6 @@ theorem ahlforsBersMorrey_measurableRiemann_unique {k₁ k₂ : ℝ} {μ : ℂ �
 
 /-- Existence and uniqueness of a `(0, 1, ∞)`-normalized spherical `k`-Beltrami solution for every
 global `k`-Beltrami coefficient `μ`. -/
-@[megatheorem_corollary]
 theorem existsUnique_isNormalizedSphericalBeltramiSolution {k : ℝ} {μ : ℂ → ℂ}
     (hμ : IsGlobalBeltramiCoeff k μ) :
     ∃! Φ : OnePoint ℂ ≃ₜ OnePoint ℂ, IsNormalizedSphericalBeltramiSolution k μ Φ := by
@@ -458,7 +457,6 @@ theorem existsUnique_isNormalizedSphericalBeltramiSolution {k : ℝ} {μ : ℂ �
 is a global `k`-Beltrami coefficient vanishing almost everywhere on an open set `U ⊆ ℂ`, then the
 planar restriction of any `(0, 1, ∞)`-normalized spherical Beltrami solution `Φ` for `μ` is
 holomorphic on `U`. -/
-@[megatheorem_corollary]
 theorem differentiableOn_planarRestriction_of_ae_eq_zero {k k' : ℝ} {μ : ℂ → ℂ}
     {Φ : OnePoint ℂ ≃ₜ OnePoint ℂ} {U : Set ℂ} (hμ : IsGlobalBeltramiCoeff k μ)
     (hΦ : IsNormalizedSphericalBeltramiSolution k' μ Φ) (hU : IsOpen U)
@@ -489,7 +487,6 @@ theorem planarRestriction_eq_affineBeltramiMap {k : ℝ} {c : ℂ} (hc : ‖c‖
 
 /-- Every global `k`-Beltrami coefficient `μ` admits a unique `(0, 1)`-normalized planar
 `k`-Beltrami solution `w : ℂ ≃ₜ ℂ`. -/
-@[megatheorem_corollary]
 theorem existsUnique_isNormalizedPlanarBeltramiSolution {k : ℝ} {μ : ℂ → ℂ}
     (hμ : IsGlobalBeltramiCoeff k μ) :
     ∃! w : ℂ ≃ₜ ℂ, IsNormalizedPlanarBeltramiSolution k μ w := by

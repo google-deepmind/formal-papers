@@ -50,7 +50,7 @@ theorems proved under standard Lean axioms.
     `wiredThresholdDensity_eq_arwCriticalDensity_of_limsup_le`,
     `limsup_wiredDensityRatio_eq_of_lt_criticalDensity`: critical-density upper bounds, equality
     criteria, and subcritical wired retention (`limsup = t` for `0 ≤ t < arwCriticalDensity d lam`).
-- **`@[megatheorem_corollary]` positivity & sustained-activity corollaries (`d ≥ 1`)**:
+- **Positivity (`@[megatheorem_corollary]`) & sustained-activity corollaries (`d ≥ 1`)**:
   - `wiredThresholdDensity_pos`, `wiredThresholdDensity_pos_le_one`: strict positivity and `[0, 1]`
     bounds on `wiredThresholdDensity` via `rolla_sidoravicius_zindy_criticalDensity_bounds`.
   - `staysActive_ae_of_wiredThresholdDensity_lt`,
@@ -352,7 +352,6 @@ theorem limsup_wiredDensityRatio_eq_of_lt_criticalDensity (d : ℕ) [NeZero d] {
 
 /-- Every `ℤ^d`-ergodic initial law `ν` of density `ζ > wiredThresholdDensity d lam` (`d ≥ 1`,
 `lam > 0`) stays active almost surely under `ν.prod (arwStackMeasure (latticeNeighbors d) lam)`. -/
-@[megatheorem_corollary]
 theorem staysActive_ae_of_wiredThresholdDensity_lt (d : ℕ) [NeZero d] {lam : ℝ} (hlam : 0 < lam)
     {ν : Measure ((Fin d → ℤ) → ℕ)} {ζ : ℝ}
     (hν : IsErgodicInitialLawOfDensity d ν ζ) (hζ : wiredThresholdDensity d lam < ζ) :
@@ -363,7 +362,6 @@ theorem staysActive_ae_of_wiredThresholdDensity_lt (d : ℕ) [NeZero d] {lam : �
 /-- Every `ℤ^d`-ergodic initial law `ν` of density `ζ > wiredThresholdDensity d lam` (`d ≥ 1`,
 `lam > 0`) fails to fixate locally almost surely under
 `ν.prod (arwStackMeasure (latticeNeighbors d) lam)`. -/
-@[megatheorem_corollary]
 theorem not_fixatesLocally_ae_of_wiredThresholdDensity_lt (d : ℕ) [NeZero d] {lam : ℝ}
     (hlam : 0 < lam) {ν : Measure ((Fin d → ℤ) → ℕ)} {ζ : ℝ}
     (hν : IsErgodicInitialLawOfDensity d ν ζ) (hζ : wiredThresholdDensity d lam < ζ) :
@@ -374,7 +372,6 @@ theorem not_fixatesLocally_ae_of_wiredThresholdDensity_lt (d : ℕ) [NeZero d] {
 /-- **Infinite-volume non-fixation from wired boundary particle loss** (`d ≥ 1`, `lam > 0`): if at
 driving parameter `t > 0` one has `Filter.limsup (wiredDensityRatio d lam t) Filter.atTop < t`,
 then every `ℤ^d`-ergodic initial law `ν` of density `ζ > t` stays active almost surely. -/
-@[megatheorem_corollary]
 theorem staysActive_ae_of_limsup_wiredDensityRatio_lt (d : ℕ) [NeZero d] {lam t : ℝ}
     (hlam : 0 < lam) (ht0 : 0 < t)
     (hlt : Filter.limsup (wiredDensityRatio d lam t) Filter.atTop < t)
