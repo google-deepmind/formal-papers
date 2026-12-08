@@ -1,17 +1,18 @@
 module
 
 public import PaperLib.Combinatorics.GraphMinor.ObstructionSet
-public import PaperLib.Meta.Megatheorem
 
+import PaperLib.Combinatorics.GraphMinor.RobertsonSeymour.SimpleGraphMinor
 import TauCeti.Combinatorics.SimpleGraph.PathGraph
 
 /-!
 # The Robertson–Seymour Graph Minor Well-Quasi-Ordering Theorem
 
-This module formalizes the **Robertson–Seymour Graph Minor Theorem** (`megatheorem`) on the
-canonical skeleton space `Σ n : ℕ, SimpleGraph (Fin n)` together with unconditional base cases and
-sharpness witnesses under standard Lean axioms and its principal `@[megatheorem_corollary]`
-consequences:
+This module formalizes the **Robertson–Seymour Graph Minor Theorem** on the canonical skeleton
+space `Σ n : ℕ, SimpleGraph (Fin n)` together with base cases, sharpness witnesses, and its
+principal consequences, all under standard Lean axioms. The theorem is proved in
+`PaperLib.Combinatorics.GraphMinor.RobertsonSeymour.SimpleGraphMinor` from the formalization of the
+Graph Minors series in the directory `PaperLib/Combinatorics/GraphMinor/RobertsonSeymour/`.
 
 1. **Base cases, concrete obstruction finiteness, and sharpness (under standard Lean axioms)**:
    `PaperLib.SimpleGraph.partiallyWellOrderedOn_pathGraph` (well-quasi-ordering of finite path
@@ -19,10 +20,10 @@ consequences:
    `PaperLib.SimpleGraph.finite_minorObstructionSet_isAcyclic`, and
    `PaperLib.SimpleGraph.not_exists_forbidden_minors_of_not_isMinorClosedPred` (demonstrating that
    minor-closedness is indispensable for forbidden-minor characterizations).
-2. **Robertson–Seymour Graph Minor Theorem (`megatheorem`) and corollaries**:
-   `PaperLib.SimpleGraph.wellQuasiOrdered_finMinorRel` together with `@[megatheorem_corollary]`
-   consequences: `PaperLib.SimpleGraph.wellQuasiOrderedLE_finGraphIso` (exposed strictly as a
-   `theorem`, never a global `instance`), universe-polymorphic sequence WQO
+2. **Robertson–Seymour Graph Minor Theorem and corollaries**:
+   `PaperLib.SimpleGraph.wellQuasiOrdered_finMinorRel` together with its consequences:
+   `PaperLib.SimpleGraph.wellQuasiOrderedLE_finGraphIso` (a `theorem`, not a global `instance`),
+   universe-polymorphic sequence WQO
    (`PaperLib.SimpleGraph.exists_isMinor_of_seq`), infinite monotone subsequences
    (`PaperLib.SimpleGraph.exists_monotone_subseq_finMinorRel`), antichain finiteness
    (`PaperLib.SimpleGraph.finite_of_isAntichain_finMinorRel`,
@@ -43,7 +44,7 @@ consequences:
 * `PaperLib.SimpleGraph.partiallyWellOrderedOn_pathGraph`
 * `PaperLib.SimpleGraph.finite_minorObstructionSet_isAcyclic`
 * `PaperLib.SimpleGraph.not_exists_forbidden_minors_of_not_isMinorClosedPred`
-* `PaperLib.SimpleGraph.wellQuasiOrdered_finMinorRel` (`megatheorem`)
+* `PaperLib.SimpleGraph.wellQuasiOrdered_finMinorRel`
 * `PaperLib.SimpleGraph.wellQuasiOrderedLE_finGraphIso`
 * `PaperLib.SimpleGraph.exists_isMinor_of_seq`
 * `PaperLib.SimpleGraph.exists_monotone_subseq_finMinorRel`
@@ -160,21 +161,22 @@ universe u
 
 Neil Robertson and Paul D. Seymour, *Graph Minors. XX. Wagner's conjecture*,
 *J. Combin. Theory Ser. B* **92** (2004), no. 2, 325–357, Theorem 1.2,
-doi:10.1016/j.jctb.2004.08.001. -/
-megatheorem wellQuasiOrdered_finMinorRel : WellQuasiOrdered finMinorRel
+doi:10.1016/j.jctb.2004.08.001.
+
+The proof is `PaperLib.GraphMinor.exists_isMinor_of_seq_fin`, which follows the Graph Minors
+series. -/
+theorem wellQuasiOrdered_finMinorRel : WellQuasiOrdered finMinorRel :=
+  PaperLib.GraphMinor.exists_isMinor_of_seq_fin
 
 /-- **Robertson–Seymour WQO on `SimpleGraph.FinGraphIso`**: the poset of isomorphism classes of
-finite simple graphs is well-quasi-ordered under `≤`. Exposed strictly as a `theorem` (never a
-global `instance`) to prevent silent megatheorem dependency propagation into modules proved under
-standard Lean axioms. -/
-@[megatheorem_corollary]
+finite simple graphs is well-quasi-ordered under `≤`. Stated as a `theorem`, not a global
+`instance`. -/
 theorem wellQuasiOrderedLE_finGraphIso : WellQuasiOrderedLE FinGraphIso :=
   wellQuasiOrdered_finMinorRel_iff_wellQuasiOrderedLE_finGraphIso.mp
     wellQuasiOrdered_finMinorRel
 
 /-- Every infinite sequence of finite simple graphs on arbitrary finite vertex types in
 universe `u` contains indices `i < j` with `IsMinor (G i) (G j)`. -/
-@[megatheorem_corollary]
 theorem exists_isMinor_of_seq {V : ℕ → Type u} [∀ i, Finite (V i)]
     (G : ∀ i, SimpleGraph (V i)) :
     ∃ i j : ℕ, i < j ∧ IsMinor (G i) (G j) :=
@@ -182,19 +184,16 @@ theorem exists_isMinor_of_seq {V : ℕ → Type u} [∀ i, Finite (V i)]
 
 /-- Every infinite sequence of finite simple graphs on `Σ n : ℕ, SimpleGraph (Fin n)` contains an
 infinite monotone minor subsequence. -/
-@[megatheorem_corollary]
 theorem exists_monotone_subseq_finMinorRel (f : ℕ → Σ n : ℕ, SimpleGraph (Fin n)) :
     ∃ g : ℕ ↪o ℕ, ∀ m n : ℕ, m ≤ n → IsMinor (f (g m)).2 (f (g n)).2 :=
   wellQuasiOrdered_finMinorRel.exists_monotone_subseq f
 
 /-- Every antichain of finite simple graphs under `SimpleGraph.finMinorRel` is finite. -/
-@[megatheorem_corollary]
 theorem finite_of_isAntichain_finMinorRel {s : Set (Σ n : ℕ, SimpleGraph (Fin n))}
     (hs : IsAntichain finMinorRel s) : s.Finite :=
   hs.finite_of_wellQuasiOrdered wellQuasiOrdered_finMinorRel
 
 /-- For every subset `C : Set FinGraphIso`, `Order.minimalObstructions C` is finite. -/
-@[megatheorem_corollary]
 theorem finite_minimalObstructions_finGraphIso (C : Set FinGraphIso) :
     (Order.minimalObstructions C).Finite := by
   have : WellQuasiOrderedLE FinGraphIso := wellQuasiOrderedLE_finGraphIso
@@ -202,7 +201,6 @@ theorem finite_minimalObstructions_finGraphIso (C : Set FinGraphIso) :
 
 /-- For every minor-closed predicate `P`, the canonical skeletal obstruction set
 `SimpleGraph.minorObstructionSet P` is finite. -/
-@[megatheorem_corollary]
 theorem finite_minorObstructionSet (P : ∀ {X : Type u}, SimpleGraph X → Prop)
     (hP : IsMinorClosedPred P) : (minorObstructionSet P).Finite := by
   rw [← image_out_minimalObstructions_eq_minorObstructionSet hP]
@@ -211,7 +209,6 @@ theorem finite_minorObstructionSet (P : ∀ {X : Type u}, SimpleGraph X → Prop
 /-- Every minor-closed predicate `P` admits a `Finset` realization of its canonical skeletal
 obstruction set `minorObstructionSet P`, forming an antichain characterizing `P` on finite simple
 graphs by excluded minors. -/
-@[megatheorem_corollary]
 theorem exists_finset_minorObstructionSet (P : ∀ {X : Type u}, SimpleGraph X → Prop)
     (hP : IsMinorClosedPred P) :
     ∃ 𝒪 : Finset (Σ n : ℕ, SimpleGraph (Fin n)),
@@ -229,7 +226,6 @@ theorem exists_finset_minorObstructionSet (P : ∀ {X : Type u}, SimpleGraph X �
 /-- **Finite minimal forbidden-minor basis for minor-closed predicates**: every minor-closed
 predicate `P` is characterized on finite simple graphs by excluding a finite antichain `𝒪` of
 minor-minimal obstructions to `P`. -/
-@[megatheorem_corollary]
 theorem exists_finset_minimal_forbidden_minors {P : ∀ {X : Type u}, SimpleGraph X → Prop}
     (hP : IsMinorClosedPred P) :
     ∃ 𝒪 : Finset (Σ n : ℕ, SimpleGraph (Fin n)),
@@ -244,7 +240,6 @@ theorem exists_finset_minimal_forbidden_minors {P : ∀ {X : Type u}, SimpleGrap
 /-- **Finite minimal forbidden-minor basis for minor-closed classes**: every minor-closed set
 `ℱ : Set (Σ n : ℕ, SimpleGraph (Fin n))` is characterized by a finite antichain `𝒪` of
 strict-minor-minimal forbidden graphs outside `ℱ`. -/
-@[megatheorem_corollary]
 theorem exists_finset_forbidden_minors_of_isMinorClosed
     {ℱ : Set (Σ n : ℕ, SimpleGraph (Fin n))} (hℱ : IsMinorClosed ℱ) :
     ∃ 𝒪 : Finset (Σ n : ℕ, SimpleGraph (Fin n)),
@@ -296,7 +291,6 @@ theorem exists_finset_forbidden_minors_of_isMinorClosed
       exact hforb (rep q₀) hmem (e.toCopy.isMinor.trans hH₀_G)
 
 /-- Concrete finite forbidden-minor basis for bounded treewidth (`HasTreewidthLe k`). -/
-@[megatheorem_corollary]
 theorem exists_finset_minimal_forbidden_minors_hasTreewidthLe (k : ℕ) :
     ∃ 𝒪 : Finset (Σ n : ℕ, SimpleGraph (Fin n)),
       (∀ H ∈ 𝒪, ¬ H.2.HasTreewidthLe k) ∧
@@ -309,7 +303,6 @@ theorem exists_finset_minimal_forbidden_minors_hasTreewidthLe (k : ℕ) :
   exact (liftFinGraphIso.{u} H.2).hasTreewidthLe_iff.mpr htw
 
 /-- Concrete finite forbidden-minor basis for bounded pathwidth (`HasPathwidthLe k`). -/
-@[megatheorem_corollary]
 theorem exists_finset_minimal_forbidden_minors_hasPathwidthLe (k : ℕ) :
     ∃ 𝒪 : Finset (Σ n : ℕ, SimpleGraph (Fin n)),
       (∀ H ∈ 𝒪, ¬ H.2.HasPathwidthLe k) ∧
@@ -323,7 +316,6 @@ theorem exists_finset_minimal_forbidden_minors_hasPathwidthLe (k : ℕ) :
 
 /-- **Descending Chain Condition on `SimpleGraph.FinGraphIso`**: every antitone sequence
 `C 0 ⊇ C 1 ⊇ ⋯` of lower sets in `FinGraphIso` stabilizes. -/
-@[megatheorem_corollary]
 theorem exists_eq_of_antitone_isLowerSet_finGraphIso {C : ℕ → Set FinGraphIso}
     (hlow : ∀ n, IsLowerSet (C n)) (hanti : Antitone C) :
     ∃ N : ℕ, ∀ n : ℕ, N ≤ n → C n = C N := by
@@ -345,7 +337,6 @@ theorem exists_eq_of_antitone_isLowerSet_finGraphIso {C : ℕ → Set FinGraphIs
 
 /-- **Descending Chain Condition for `SimpleGraph.IsMinorClosed`**: every antitone sequence
 `ℱ 0 ⊇ ℱ 1 ⊇ ⋯` of minor-closed subsets of `Σ n : ℕ, SimpleGraph (Fin n)` stabilizes. -/
-@[megatheorem_corollary]
 theorem exists_eq_of_antitone_isMinorClosed
     {ℱ : ℕ → Set (Σ n : ℕ, SimpleGraph (Fin n))}
     (hclosed : ∀ n, IsMinorClosed (ℱ n)) (hanti : Antitone ℱ) :
@@ -368,7 +359,6 @@ theorem exists_eq_of_antitone_isMinorClosed
 /-- **Descending Chain Condition for `SimpleGraph.IsMinorClosedPred`**: every pointwise-antitone
 sequence `P 0, P 1, …` of minor-closed graph predicates stabilizes on all finite simple graphs in
 universe `u`. -/
-@[megatheorem_corollary]
 theorem exists_forall_ge_iff_of_antitone_isMinorClosedPred
     {P : ℕ → ∀ {X : Type u}, SimpleGraph X → Prop}
     (hclosed : ∀ n, IsMinorClosedPred (P n))
@@ -386,7 +376,6 @@ theorem exists_forall_ge_iff_of_antitone_isMinorClosedPred
 
 /-- There are only countably many minor-closed classes of finite simple graphs on
 `Σ n : ℕ, SimpleGraph (Fin n)`. -/
-@[megatheorem_corollary]
 theorem countable_isMinorClosed :
     {ℱ : Set (Σ n : ℕ, SimpleGraph (Fin n)) | IsMinorClosed ℱ}.Countable := by
   let Φ : Finset (Σ n : ℕ, SimpleGraph (Fin n)) → Set (Σ n : ℕ, SimpleGraph (Fin n)) :=

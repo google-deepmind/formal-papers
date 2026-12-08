@@ -36,10 +36,8 @@ This module develops the order-theoretic obstruction API for finite simple graph
    `Order.minimalObstructions` and `minorObstructionSet`, finite `Finset` forbidden-minor bases
    (including conditional characterizations for `HasTreewidthLe` and `HasPathwidthLe`), and
    descending chain stabilization (DCC) for lower sets in `FinGraphIso`, `IsMinorClosed` classes,
-   and `IsMinorClosedPred` predicates. (Unconditional `@[megatheorem_corollary]` instantiations
-   via the Robertson–Seymour megatheorem live downstream in
-   `PaperLib.Combinatorics.GraphMinor.RobertsonSeymour` and
-   `PaperLib.Combinatorics.GraphMinor.TanglesGridMinor`.)
+   and `IsMinorClosedPred` predicates. (The unconditional versions follow from the graph minor
+   theorem, proved downstream in `PaperLib.Combinatorics.GraphMinor.RobertsonSeymour`.)
 
 ## Main declarations
 

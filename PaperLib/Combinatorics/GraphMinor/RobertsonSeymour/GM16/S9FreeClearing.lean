@@ -1,0 +1,47 @@
+/-
+Copyright (c) 2026 The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The PaperLib contributors
+-/
+module
+
+public import PaperLib.Combinatorics.GraphMinor.RobertsonSeymour.GM15.S4
+import PaperLib.Combinatorics.GraphMinor.RobertsonSeymour.GM16.S9Compressions
+import PaperLib.Combinatorics.GraphMinor.RobertsonSeymour.GM16.S9ZonePreservation
+import PaperLib.Combinatorics.GraphMinor.RobertsonSeymour.GM14.S3
+
+/-!
+# Free sets under a battlefield clearing
+
+Claim (3) of XVI (8.1) uses XV (4.7). The atom condition in that
+theorem follows from the zone bound: atoms farther than the radius
+survive the clearing. This file supplies that application with all
+its side conditions.
+-/
+
+public section
+namespace PaperLib.GraphMinor.GM16
+open Set PaperLib.GraphMinor.Surface PaperLib.GraphMinor.GM10 PaperLib.GraphMinor.GM11
+    PaperLib.GraphMinor.GM14 PaperLib.GraphMinor.GM15
+universe w
+variable {S : Type w} [TopologicalSpace S] [T2Space S] [ConnectedSpace S]
+
+/-- The application of XV (4.7) in XVI (8.1), Claim (3), page 72.
+A free set sufficiently far from the centre remains free after clearing. -/
+theorem freeSet_after_clearing
+    (hS : IsClosedSurface S) {H : Drawing S} {θ γ : ℕ} {z Λ X : Set S}
+    {T T' : Set (Hypergraph S (Set S) × Hypergraph S (Set S))}
+    {d d' : Set S → Set S → ℕ} (hMet : HasTangleMetric H θ T d)
+    (hγ : 2 ≤ γ) (hθ : 4 * γ + 2 < θ)
+    (hZone : IsLambdaZoneAround H d γ z Λ)
+    (hClear : IsClearedTangle H T d θ γ Λ T' d')
+    (hFree : IsFreeSet H.toHypergraph T θ X)
+    (hFar : ∀ v ∈ X, 2 * X.ncard + 5 * γ + 2 < d z {v}) :
+    IsFreeSet (clearedSubdrawing H Λ).toHypergraph T' (θ - (4 * γ + 2)) X := by
+  exact PaperLib.GraphMinor.GM15.theorem_4_7_proof.{w} H (clearedSubdrawing H Λ) θ γ T T' d d' z X
+      hS inferInstance
+    hMet hZone.z_mem hγ hFree hFar (clearedSubdrawing_isTwoCell hMet.1.1 hZone)
+    (fun a ha hfar => far_atom_mem_cleared hZone ha hfar)
+    (compression_of_clearing hMet hθ hClear)
+
+end PaperLib.GraphMinor.GM16
