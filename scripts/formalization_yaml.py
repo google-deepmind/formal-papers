@@ -2234,9 +2234,10 @@ def build_formalization_record(
       else f"doi:{clean_doi}" if clean_doi
       else slug.strip()
   )
+  doi_head = re.split(r"[\s,;]+", clean_doi)[0]
   eff_url = (url or "").strip() or (
       f"https://arxiv.org/abs/{clean_arxiv}" if clean_arxiv
-      else f"https://doi.org/{re.split(r'[\\s,;]+', clean_doi)[0]}" if clean_doi
+      else f"https://doi.org/{doi_head}" if clean_doi
       else ""
   )
 
