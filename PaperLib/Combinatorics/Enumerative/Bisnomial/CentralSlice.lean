@@ -42,7 +42,6 @@ application to the shifted central antichain slice in the discrete hypergrid `{1
   `PaperLib.Combinatorics.three_mul_sum_bisnomial_sq_eq`.
 - `PaperLib.Combinatorics.card_le_two_mul_add_one_of_abs_sub_lt`,
   `PaperLib.Combinatorics.card_le_three_mul_of_abs_sub_lt`,
-  `PaperLib.Combinatorics.sum_boundedCompCount_window_ge`,
   `PaperLib.Combinatorics.sum_boundedCompCount_centralWindow_ge`,
   `PaperLib.Combinatorics.sum_bisnomial_centralWindow_ge`,
   `PaperLib.Combinatorics.boundedCompCount_central_lower_bound`,

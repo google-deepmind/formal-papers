@@ -43,9 +43,8 @@ Any vector in `LinearMap.ker (A - μ • 1).mulVecLin` with `μ ≠ 0` lies in
   real–imaginary decomposition, coupled idempotence equations, and Hermitian symmetry/skew-symmetry.
 * `PaperLib.Matrix.mulVec_map_im_mem_ker_sub_one_sub_smul`,
   `PaperLib.Matrix.mulVec_map_im_mulVec_map_im_of_mem_ker_sub`,
-  `PaperLib.Matrix.injective_imPartKerMap`, `PaperLib.Matrix.bijective_imPartKerMap`,
+  `PaperLib.Matrix.injective_imPartKerMap`, `PaperLib.Matrix.imPartKerEquiv`,
   `PaperLib.Matrix.bijective_mulVec_ker_sub_smul_of_isIdempotentElem`,
-  `PaperLib.Matrix.finrank_ker_map_re_sub_smul_eq_of_ne`,
   `PaperLib.Matrix.finrank_ker_map_re_sub_smul_eq`,
   `PaperLib.Matrix.mem_range_mulVecLin_of_mem_ker_sub_smul`,
   `PaperLib.Matrix.IsHermitian.dotProduct_eq_zero_of_mem_ker_sub_smul`:

@@ -40,8 +40,8 @@ and Sherali's (1982) exact Big-M scalarization over linearly strict ordered ring
   over `[Preorder β] [Preorder γ]`, sequential `IsMinOn` equivalence over `[PartialOrder β]`,
   value uniqueness, finite attainment, bridge `isTwoLevelLexMinOn_iff_isLexMinOn` to `Fin 2`,
   `sheraliObj M f g`, integer-primary `sheraliIntObj M f g`, exact Big-M equivalences
-  `isMinOn_sheraliObj_iff_isLexMinOn` and `isMinOn_sheraliIntObj_iff_isLexMinOn`, `[0, U]`
-  box-bound specialization, and finite Big-M existence.
+  `isMinOn_sheraliObj_iff_isLexMinOn` and `isMinOn_sheraliIntObj_iff_isTwoLevelLexMinOn`,
+  `[0, U]` box-bound specialization, and finite Big-M existence.
 
 ## Main definitions
 
@@ -77,9 +77,9 @@ and Sherali's (1982) exact Big-M scalarization over linearly strict ordered ring
   `PaperLib.Optimization.Multiobjective.isTwoLevelLexMinOn_iff_isLexMinOn`,
   `PaperLib.Optimization.Multiobjective.exists_isTwoLevelLexMinOn_of_finite`,
   `PaperLib.Optimization.Multiobjective.isMinOn_sheraliObj_iff_isLexMinOn`,
-  `PaperLib.Optimization.Multiobjective.isMinOn_sheraliIntObj_iff_isLexMinOn`,
-  `PaperLib.Optimization.Multiobjective.isMinOn_sheraliIntObj_iff_isLexMinOn_of_nonneg_le`,
-  `PaperLib.Optimization.Multiobjective.exists_sheraliIntObj_iff_isLexMinOn_of_finite`.
+  `PaperLib.Optimization.Multiobjective.isMinOn_sheraliIntObj_iff_isTwoLevelLexMinOn`,
+  `PaperLib.Optimization.Multiobjective.isMinOn_sheraliIntObj_iff_isTwoLevelLexMinOn_of_nonneg_le`,
+  `PaperLib.Optimization.Multiobjective.exists_sheraliIntObj_iff_isTwoLevelLexMinOn_of_finite`.
 
 ## References
 

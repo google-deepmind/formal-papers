@@ -46,7 +46,7 @@ ground-state principle under standard Lean axioms.
   `PaperLib.Optimization.QUBO.couplingGraph_toIsing`: pointwise objective equality and
   interaction-graph preservation under the QUBO–Ising correspondence.
 * `PaperLib.Optimization.penalty_minimizer_feasible`,
-  `PaperLib.Optimization.penalty_minimizer_optimal`: exact penalty theorem guaranteeing that global
+  `PaperLib.Optimization.penalty_minimizer_iff`: exact penalty theorem guaranteeing that global
   minimizers of `f + λ g` coincide with constrained minimizers of `f` on `{x | g x = 0}` above the
   sharp gap threshold `(f x₀ - m) < λ * δ`.
 * `PaperLib.Optimization.isAssignmentMatrix_iff_existsUnique_perm`,

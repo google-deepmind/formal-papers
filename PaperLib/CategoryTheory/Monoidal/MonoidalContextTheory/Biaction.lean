@@ -40,10 +40,10 @@ All public declarations live in `PaperLib.CategoryTheory.MonoidalCategory`:
 - `PaperLib.CategoryTheory.MonoidalCategory.invLeftMulRightAction`,
   `PaperLib.CategoryTheory.MonoidalCategory.invLeftMulRightAction_actionUnitIso_def`,
   `PaperLib.CategoryTheory.MonoidalCategory.invLeftMulRightAction_actionAssocIso_def`,
-  `PaperLib.CategoryTheory.MonoidalCategory.not_nonempty_monoidalBiaction_discrete_mop`,
-  `PaperLib.CategoryTheory.MonoidalCategory.not_nonempty_monoidalBiaction_discrete_invLeftMul`:
+  `MonoidalCategory.not_nonempty_monoidalBiaction_discrete_perm_fin_three_mop`,
+  `MonoidalCategory.not_nonempty_monoidalBiaction_discrete_perm_fin_three_invLeftMul`:
   inverse-left-multiplication right action on `Discrete G` and obstructions to monoidal biactions
-  for non-abelian groups (with specializations to `Equiv.Perm (Fin 3)`).
+  on `Discrete (Equiv.Perm (Fin 3))`.
 - `PaperLib.CategoryTheory.MonoidalCategory.actionRightLeftLinear`,
   `PaperLib.CategoryTheory.MonoidalCategory.actionLeftRightLinear`: strong `M`-left-linearity of
   `- ⊙ᵣ n` and strong `N`-right-linearity of `m ⊙ₗ -`.
