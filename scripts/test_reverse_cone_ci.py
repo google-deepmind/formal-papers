@@ -204,6 +204,31 @@ class ReverseConeCiTests(unittest.TestCase):
           reverse_cone_ci.sparse_importers_of_deleted(repo, ["PaperLib/Algebra/Unused.lean"]), []
       )
 
+  def test_released_works_report_lists_importer_of_deleted_module(self) -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+      repo = _init_hub_repo(Path(tmp))
+      _git(repo, "rm", "-q", "PaperLib/Algebra/Unused.lean")
+      _git(repo, "commit", "-q", "-m", "delete module no hub file imports")
+      work = Path(tmp) / "formal-papers-2099" / "arxiv" / "w"
+      _write(work / "formalization.yaml", 'status:\n  axioms:\n    - "propext"\n')
+      _write(work / "lakefile.toml", '[[require]]\nname = "PaperLib"\nrev = "v4.36.0"\n')
+      _write(work / "Papers" / "Main.lean", "import PaperLib.Algebra.Unused\n")
+      summary = Path(tmp) / "summary.md"
+
+      res = self._run_cli(repo, "--diff-base", "HEAD~1", "--dry-run",
+                          "--released-works", str(work.parent.parent), "--released-works-summary", str(summary))
+      self.assertEqual(res.returncode, 0, res.stderr)
+      self.assertIn("would break on bump: 1", res.stdout)
+      self.assertIn("1 released work(s) would break", res.stderr)
+      self.assertIn("| `2099/arxiv/w` | `v4.36.0` | imports `PaperLib.Algebra.Unused`", summary.read_text())
+
+  def test_released_works_needs_diff_base(self) -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+      repo = _init_hub_repo(Path(tmp))
+      res = self._run_cli(repo, "--dry-run", "--released-works", tmp)
+      self.assertEqual(res.returncode, 2)
+      self.assertIn("need --diff-base", res.stderr)
+
   def test_compute_targets_includes_reverse_cone_of_deleted_module_when_in_graph(self) -> None:
     with tempfile.TemporaryDirectory() as tmp:
       repo = _init_hub_repo(Path(tmp))
