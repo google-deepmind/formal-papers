@@ -23,8 +23,7 @@ Todd denominators $d_{N, n}$.
 
 ## Main declarations
 
-- `Ring.succ_mul_choose_succ`, `Ring.choose_neg_eq`, `Ring.choose_neg_one`,
-  `Ring.choose_neg_natCast_sub_one`, `Ring.choose_natCast_eq_zero_of_lt`,
+- `Ring.succ_mul_choose_succ`, `Ring.choose_neg_eq`, `Ring.choose_natCast_eq_zero_of_lt`,
   `Ring.choose_eq_prod_fin_div_factorial`, `Int.cast_ringChoose_eq_prod_div_factorial`,
   `Int.ringChoose_neg_three_two`, `Int.ringChoose_two_three`: algebraic and rational product
   identities for generalized binomial coefficients built on Mathlib's `Ring.choose` and
@@ -99,18 +98,6 @@ theorem choose_neg_eq (r : R) (k : ℕ) :
     choose (-r) k = (-1 : R) ^ k * choose (r + (k : R) - 1) k := by
   rw [choose_neg r k, Units.smul_def, zsmul_eq_mul, Int.cast_negOnePow_natCast]
 
-/-- Evaluating `Ring.choose` at $-1$ yields $(-1)^k$ in every binomial ring. -/
-@[simp] theorem choose_neg_one (k : ℕ) : choose (-1 : R) k = (-1 : R) ^ k := by
-  rw [choose_neg_eq, show (1 : R) + (k : R) - 1 = (k : R) by abel, choose_natCast,
-    Nat.choose_self, Nat.cast_one, mul_one]
-
-/-- Evaluating `Ring.choose` at $-m - 1$ for $m \in \mathbb{N}$ yields
-$(-1)^k \binom{m + k}{k}$. -/
-theorem choose_neg_natCast_sub_one (m k : ℕ) :
-    choose (-(m : R) - 1) k = (-1 : R) ^ k * ((m + k).choose k : R) := by
-  rw [show -(m : R) - 1 = -((m + 1 : ℕ) : R) by push_cast; abel, choose_neg_eq,
-    show ((m + 1 : ℕ) : R) + (k : R) - 1 = ((m + k : ℕ) : R) by push_cast; abel, choose_natCast]
-
 /-- Vanishing of `Ring.choose (n : R) k` when $n < k$ in $\mathbb{N}$. -/
 theorem choose_natCast_eq_zero_of_lt {n k : ℕ} (h : n < k) : choose (n : R) k = 0 := by
   rw [choose_natCast, Nat.choose_eq_zero_of_lt h, Nat.cast_zero]
@@ -147,7 +134,7 @@ theorem cast_ringChoose_eq_prod_div_factorial (m : ℤ) (k : ℕ) :
 
 /-- Concrete negative-argument evaluation witness: $\binom{-3}{2} = 6$. -/
 theorem ringChoose_neg_three_two : Ring.choose (-3 : ℤ) 2 = 6 := by
-  have h := Ring.choose_neg_natCast_sub_one (R := ℤ) 2 2
+  have h := TauCeti.Ring.choose_neg_natCast_sub_one (R := ℤ) 2 2
   norm_num at h
   exact h
 
