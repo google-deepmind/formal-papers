@@ -44,7 +44,7 @@ maps on `W ⊔ Submodule.span R s`, indexed suprema `⨆ i, W i`, and `Submodule
   modules equipped with endomorphisms and their bundled `R`-submodule.
 * `LinearMap.llcomp_comp_llcomp_eq_id`: postcomposition with a retraction of a section is a
   retraction of postcomposition with the section.
-* `LinearMap.eqOn_sup_span_iff`, `LinearMap.eqOn_iSup_iff_commuting_square`,
+* `LinearMap.eqOn_sup_span_iff`, `LinearMap.eqOn_iSup_iff`,
   `LinearMap.eqOn_span_insert_iff`,
   `LinearMap.eq_iff_eqOn_of_sup_span_eq_top`, `LinearMap.ext_of_eqOn_of_sup_span_eq_top`: agreement
   of semilinear maps on generated submodules.
@@ -840,13 +840,6 @@ theorem eqOn_sup_span_iff {f g : F} {W : Submodule R M} {s : Set M} :
   rfl
 
 include σ in
-/-- Two semilinear maps agree on `⨆ i, W i` if and only if they agree on every `W i`. -/
-theorem eqOn_iSup_iff_commuting_square {ι : Sort*} {f g : F} {W : ι → Submodule R M} :
-    Set.EqOn f g ↑(⨆ i, W i) ↔ ∀ i, Set.EqOn f g (W i) := by
-  rw [← LinearMap.coe_ofClass (f := f), ← LinearMap.coe_ofClass (f := g),
-    ← LinearMap.le_eqLocus, iSup_le_iff]
-  simp_rw [LinearMap.le_eqLocus]
-
 include σ in
 /-- Two semilinear maps agree on `Submodule.span R (insert x s)` if and only if they agree at `x`
 and on `Submodule.span R s`. -/

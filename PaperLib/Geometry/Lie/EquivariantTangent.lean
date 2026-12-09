@@ -16,7 +16,7 @@ and of the vertical tangent map along orbits of a smooth Lie group action:
    `TauCeti.leftTrivializationInvMap I G`, bundled equivalence `TauCeti.leftTrivializationEquiv`,
    fiberwise linear isomorphism `TauCeti.leftTrivializationFiberLinearEquiv`, left-translation
    equivariance `TauCeti.tangentMap_mul_left_leftTrivializationMap`, and joint `C^m` regularity
-   (`TauCeti.contMDiff_leftTrivializationMap_modelSpace`,
+   (`contMDiff_mulInvariantVectorField_modelSpace`,
    `TauCeti.contMDiff_leftTrivializationInvMap_modelSpace`).
 2. **Equivariant vertical tangent map via fundamental vector fields**:
    `TauCeti.orbitInfinitesimalMap I I' : M × GroupLieAlgebra I G → TangentBundle I' M` sends
@@ -38,7 +38,7 @@ and of the vertical tangent map along orbits of a smooth Lie group action:
 * `TauCeti.leftTrivializationMap`, `TauCeti.leftTrivializationInvMap`,
   `TauCeti.leftTrivializationEquiv`, `TauCeti.leftTrivializationFiberLinearEquiv`
 * `TauCeti.tangentMap_mul_left_leftTrivializationMap`,
-  `TauCeti.contMDiff_leftTrivializationMap_modelSpace`,
+  `contMDiff_mulInvariantVectorField_modelSpace`,
   `TauCeti.contMDiff_leftTrivializationInvMap_modelSpace`
 * `TauCeti.orbitInfinitesimalMap`, `TauCeti.orbitInfinitesimalLinearMap`,
   `TauCeti.contMDiff_orbitInfinitesimalMap_modelSpace`
@@ -208,18 +208,6 @@ end LeftTrivializationContMDiffMul
 section LeftTrivializationSmoothness
 
 variable {I G}
-
-/-- The left trivialization map `G × E → TG` (identifying `GroupLieAlgebra I G` with the model
-space `E`) is `C^m` whenever multiplication is `C^n` and `m + 1 ≤ n`. -/
-theorem contMDiff_leftTrivializationMap_modelSpace {m n : ℕ∞ω} [ContMDiffMul I n G]
-    (hmn : m + 1 ≤ n) :
-    let _ : IsManifold I 1 G := IsManifold.of_le (le_add_self.trans hmn)
-    ContMDiff (I.prod 𝓘(𝕜, E)) I.tangent m
-      (fun p : G × E ↦
-        leftTrivializationMap I G (p.1, (tangentSpaceCastModel I (1 : G)).symm p.2)) := by
-  let _ : IsManifold I 1 G := IsManifold.of_le (le_add_self.trans hmn)
-  exact (contMDiff_mulInvariantVectorField_modelSpace (I := I) (G := G) hmn).comp
-    (contMDiff_snd.prodMk contMDiff_fst)
 
 /-- The inverse left trivialization map `TG → G × E` (identifying `GroupLieAlgebra I G` with `E`)
 is `C^m` whenever `G` is a `C^n` Lie group with `m + 1 ≤ n`. -/

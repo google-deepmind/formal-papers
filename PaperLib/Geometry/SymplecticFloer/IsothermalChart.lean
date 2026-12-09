@@ -78,14 +78,6 @@ theorem orientationAt_complexManifoldOrientation_isothermal_chart (z : ℂ) :
     complexManifoldOrientationIsothermalChart.orientationAt z = Complex.orientation :=
   Manifold.Orientation.orientationAt_model Complex.orientation _ z
 
-/-- The Haar measure of `Complex.basisOneI` is Lebesgue volume on `ℂ`. -/
-theorem basisOneI_addHaar_eq_volume : Complex.basisOneI.addHaar = (volume : Measure ℂ) := by
-  have h : Complex.orthonormalBasisOneI.toBasis = Complex.basisOneI := by
-    ext i
-    fin_cases i <;> simp [Complex.orthonormalBasisOneI, Complex.basisOneI]
-  rw [← h]
-  exact Complex.orthonormalBasisOneI.addHaar_eq_volume
-
 /-- The canonical top-form integral on `ℂ` of a compactly supported `C⁰` 2-form is the Lebesgue
 integral of its value on `![1, I]`. -/
 theorem integralTopForm_complexManifoldOrientation {φ : RoughForm 𝓘(ℝ, ℂ) ℂ ℝ 2}
@@ -95,7 +87,7 @@ theorem integralTopForm_complexManifoldOrientation {φ : RoughForm 𝓘(ℝ, ℂ
       ∫ z : ℂ, φ z ![(1 : ℂ), Complex.I] := by
   rw [complexManifoldOrientationIsothermalChart,
     integralTopForm_model_eq_integral Complex.orientation _ hφ hc Complex.basisOneI rfl,
-    basisOneI_addHaar_eq_volume]
+    Complex.addHaar_basisOneI]
   congr 1
   ext z
   congr 1

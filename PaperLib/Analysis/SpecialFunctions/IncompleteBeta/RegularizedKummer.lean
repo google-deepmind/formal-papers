@@ -197,15 +197,6 @@ private lemma inv_Gamma_eq_self_mul_inv_Gamma_add_one (u : ℝ) :
     ← Complex.ofReal_inv, ← Complex.ofReal_inv, ← Complex.ofReal_mul] at h
   exact Complex.ofReal_injective h
 
-private lemma inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add_real (s : ℝ) (m : ℕ) :
-    (Gamma s)⁻¹ = (ascPochhammer ℝ m).eval s * (Gamma (s + m))⁻¹ := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [ih, inv_Gamma_eq_self_mul_inv_Gamma_add_one (s + m), ascPochhammer_succ_eval,
-      Nat.cast_succ, add_assoc]
-    ring
-
 /-- Derivative of `Real.regularizedKummerM a b` in `HasDerivAt` form for all `a, b, x : ℝ`. -/
 theorem hasDerivAt_regularizedKummerM (a b x : ℝ) :
     HasDerivAt (regularizedKummerM a b) (a * regularizedKummerM (a + 1) (b + 1) x) x := by
@@ -333,7 +324,7 @@ private lemma ascPochhammer_eval_one_sub_sub_natCast {a : ℝ} (ha : 0 < a) (k n
   have han : 0 < a + n := by linarith [Nat.cast_nonneg (α := ℝ) n]
   have hGan_ne : Gamma (a + n) ≠ 0 := (Gamma_pos_of_pos han).ne'
   have hGa_ne : Gamma a ≠ 0 := (Gamma_pos_of_pos ha).ne'
-  have h1 := inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add_real (a - k + n) k
+  have h1 := Real.inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add (a - k + n) k
   rw [show a - (k : ℝ) + n + k = a + n by ring] at h1
   have h2 : (ascPochhammer ℝ k).eval (a - k + n) = Gamma (a + n) * (Gamma (a - k + n))⁻¹ := by
     calc (ascPochhammer ℝ k).eval (a - k + n)

@@ -262,17 +262,6 @@ theorem isGeodesicCurveOn_iff_comp_of_mem_orthogonal_ker
     rw [h.accelerationWithin_eq_horizontalLift_of_mem_orthogonal_ker hs hγ hhor hr,
       hgeo.accelerationWithin_eq_zero r hr, map_zero]
 
-/-- All-time horizontal geodesic equivalence: a $C^2$ curve $\gamma : \mathbb{R} \to M$ with
-everywhere horizontal velocity is a geodesic in $M$ if and only if $f \circ \gamma$ is a geodesic
-in $N$. -/
-theorem isGeodesicCurve_iff_comp_of_mem_orthogonal_ker
-    {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 2 γ)
-    (hhor : ∀ r, curveVelocity I γ r ∈ (mfderiv I J f (γ r)).kerᗮ) :
-    IsGeodesicCurve I γ ↔ IsGeodesicCurve J (f ∘ γ) := by
-  rw [← isGeodesicCurveOn_univ, ← isGeodesicCurveOn_univ]
-  exact h.isGeodesicCurveOn_iff_comp_of_mem_orthogonal_ker uniqueDiffOn_univ hγ.contMDiffOn
-    fun r _ ↦ by simpa only [curveVelocityWithin_univ] using hhor r
-
 private theorem ker_starProjection_hom_leviCivita_starProjection_orthogonal_ker
     (x : M) (u w : TangentSpace I x) :
     (mfderiv I J f x).ker.starProjection

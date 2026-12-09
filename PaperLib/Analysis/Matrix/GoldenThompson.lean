@@ -516,9 +516,6 @@ end KroneckerPow
 
 section GoldenThompson
 
-private lemma exp_ofReal {𝕜 : Type*} [RCLike 𝕜] (r : ℝ) : exp (r : 𝕜) = (Real.exp r : 𝕜) := by
-  rw [Real.exp_eq_exp_ℝ, ← RCLike.algebraMap_eq_ofReal, NormedSpace.algebraMap_exp_comm r]
-
 private lemma exp_pi_apply {𝕜 m : Type*} [RCLike 𝕜] [Finite m] (v : m → 𝕜) (i : m) :
     exp v i = exp (v i) := by
   let _ : Fintype m := Fintype.ofFinite m
@@ -529,7 +526,7 @@ private lemma exp_real_smul_one {𝕜 m : Type*} [RCLike 𝕜] [Fintype m] [Deci
   have hd (s : ℝ) : s • (1 : Matrix m m 𝕜) = diagonal fun _ : m ↦ (s : 𝕜) := by
     ext i j; by_cases h : i = j <;> simp [h, RCLike.real_smul_eq_coe_mul]
   rw [hd r, hd (Real.exp r), Matrix.exp_diagonal]
-  congr 1; ext i; rw [exp_pi_apply, exp_ofReal]
+  congr 1; ext i; rw [exp_pi_apply, RCLike.exp_ofReal]
 
 private lemma cfc_log_smul_posDef {𝕜 m : Type*} [RCLike 𝕜] [Fintype m] [DecidableEq m]
     {P : Matrix m m 𝕜} (hP : P.PosDef) {c : ℝ} (hc : 0 < c) :
@@ -622,7 +619,7 @@ private lemma re_trace_exp_add_diagonal_le {𝕜 n : Type*} [RCLike 𝕜] [Finty
   have hQ : Q.PosDef := hD.posDef_exp
   have hQ_diag : Q = diagonal fun i ↦ (Real.exp (μ i) : 𝕜) := by
     rw [show Q = exp (diagonal fun i ↦ (μ i : 𝕜)) from rfl, Matrix.exp_diagonal]
-    congr 1; ext i; rw [exp_pi_apply, exp_ofReal]
+    congr 1; ext i; rw [exp_pi_apply, RCLike.exp_ofReal]
   let x : ℝ := RCLike.re (exp (A + D)).trace
   let y : ℝ := RCLike.re (P * Q).trace
   have hx_pos : 0 < x := by
@@ -656,7 +653,7 @@ private lemma re_trace_exp_add_diagonal_le {𝕜 n : Type*} [RCLike 𝕜] [Finty
       ext α β; by_cases h : α = β <;> simp [dN, h, Ne.symm]
     have hexp_dN : exp (diagonal dN) = QN := by
       rw [Matrix.exp_diagonal, hQN_diag]; congr 1; ext α
-      rw [exp_pi_apply, show dN α = ((∑ r : Fin N, μ (α r) : ℝ) : 𝕜) from rfl, exp_ofReal,
+      rw [exp_pi_apply, show dN α = ((∑ r : Fin N, μ (α r) : ℝ) : 𝕜) from rfl, RCLike.exp_ofReal,
         Real.exp_sum, RCLike.ofReal_prod]
     have hlog_QN : cfc Real.log QN = diagonal dN := by rw [← hexp_dN, hdN_H.cfc_log_exp]
     have hcomm_BN : Commute BN (cfc Real.log QN) := by

@@ -67,12 +67,6 @@ open scoped ENNReal NNReal Topology
 
 namespace ProbabilityTheory
 
-private lemma gaussianPDFReal_le_inv_sqrt (m : ℝ) (v : ℝ≥0) (x : ℝ) :
-    gaussianPDFReal m v x ≤ (√(2 * π * (v : ℝ)))⁻¹ := by
-  rw [gaussianPDFReal_def]
-  exact mul_le_of_le_one_right (inv_nonneg.mpr (Real.sqrt_nonneg _)) <| Real.exp_le_one_iff.mpr <|
-    div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (sq_nonneg (x - m))) (by positivity)
-
 /-- For any mean `m : ℝ` and nonzero variance `v : ℝ≥0` (`v ≠ 0`), the Gaussian cumulative
 distribution function `cdf (gaussianReal m v)` is globally `(√(2 * π * v))⁻¹`-Lipschitz on `ℝ`. -/
 theorem lipschitzWith_cdf_gaussianReal (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
@@ -83,7 +77,7 @@ theorem lipschitzWith_cdf_gaussianReal (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
   rw [← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_mk,
     (TauCeti.Probability.hasDerivAt_cdf_gaussianReal m hv x).deriv,
     Real.norm_of_nonneg (gaussianPDFReal_nonneg m v x)]
-  exact gaussianPDFReal_le_inv_sqrt m v x
+  exact TauCeti.Probability.gaussianPDFReal_le m v x
 
 /-- For any mean `m : ℝ`, nonzero variance `v : ℝ≥0` (`v ≠ 0`), and `x, y : ℝ`,
 `|cdf (gaussianReal m v) x - cdf (gaussianReal m v) y| ≤ (√(2 * π * v))⁻¹ * |x - y|`. -/

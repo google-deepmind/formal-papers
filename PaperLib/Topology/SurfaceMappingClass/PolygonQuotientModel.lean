@@ -94,12 +94,6 @@ theorem regularSurfaceSideLen_pos {g : ℕ} [NeZero g] (hg : 2 ≤ g) :
   simpa only [regularSurfaceSideLen_def, zero_add] using
     dist_pos.2 ((regularSurfacePolygon hg).vertex_ne_vertex_add_one 0)
 
-private theorem geodesicSegment_eq_image_geodesicBetween (A B : ℍ) :
-    geodesicSegment A B = geodesicLine (geodesicBetween A B) '' Icc 0 (dist A B) := by
-  have h := geodesicSegment_geodesicLine (g := geodesicBetween A B) (s := 0) (t := dist A B)
-  rwa [geodesicLine_geodesicBetween_zero, geodesicLine_geodesicBetween_dist,
-    Set.uIcc_of_le dist_nonneg] at h
-
 /-- Constant-speed geodesic parametrization of side `k` of `regularSurfacePolygon hg` on `[0, 1]`,
 running from `vertex k` (`t = 0`) to `vertex (k + 1)` (`t = 1`). -/
 def regularSurfaceSideParam {g : ℕ} [NeZero g] (hg : 2 ≤ g) (k : Fin (4 * g))
@@ -113,7 +107,7 @@ def regularSurfaceSideParam {g : ℕ} [NeZero g] (hg : 2 ≤ g) (k : Fin (4 * g)
         ((t : ℝ) * regularSurfaceSideLen hg) ∈ P.side k := by
       rw [← CompactConvexPolygon.side_toConvexPolygon, ConvexPolygon.side_def,
         CompactConvexPolygon.vertex_toConvexPolygon, CompactConvexPolygon.vertex_toConvexPolygon,
-        extGeodesicSegment_inl_inl, geodesicSegment_eq_image_geodesicBetween,
+        extGeodesicSegment_inl_inl, UpperHalfPlane.geodesicSegment_def,
         regularSurfacePolygon_dist_side hg k]
       exact ⟨(t : ℝ) * regularSurfaceSideLen hg,
         ⟨mul_nonneg t.2.1 (regularSurfaceSideLen_pos hg).le,
@@ -138,7 +132,7 @@ theorem regularSurfaceSideParam_mem_side {g : ℕ} [NeZero g] (hg : 2 ≤ g) (k 
   rw [coe_regularSurfaceSideParam, ← CompactConvexPolygon.side_toConvexPolygon,
     ConvexPolygon.side_def, CompactConvexPolygon.vertex_toConvexPolygon,
     CompactConvexPolygon.vertex_toConvexPolygon, extGeodesicSegment_inl_inl,
-    geodesicSegment_eq_image_geodesicBetween, regularSurfacePolygon_dist_side hg k]
+    UpperHalfPlane.geodesicSegment_def, regularSurfacePolygon_dist_side hg k]
   exact ⟨(t : ℝ) * regularSurfaceSideLen hg,
     ⟨mul_nonneg t.2.1 (regularSurfaceSideLen_pos hg).le,
       mul_le_of_le_one_left (regularSurfaceSideLen_pos hg).le t.2.2⟩, rfl⟩
@@ -472,7 +466,7 @@ private def regularSurfaceBoundaryCircleHomeo {g : ℕ} [NeZero g] (hg : 2 ≤ g
     obtain ⟨k, hk⟩ := hz_bdy
     rw [← CompactConvexPolygon.side_toConvexPolygon, ConvexPolygon.side_def,
       CompactConvexPolygon.vertex_toConvexPolygon, CompactConvexPolygon.vertex_toConvexPolygon,
-      extGeodesicSegment_inl_inl, geodesicSegment_eq_image_geodesicBetween,
+      extGeodesicSegment_inl_inl, UpperHalfPlane.geodesicSegment_def,
       regularSurfacePolygon_dist_side hg k] at hk
     obtain ⟨s, hs, hsz⟩ := hk
     set t : Icc (0 : ℝ) 1 := ⟨s / regularSurfaceSideLen hg,
@@ -754,7 +748,7 @@ def polygonQuotientOrientableHomeomorphHyperbolicSurface {g : ℕ} [NeZero g] (h
       rw [CompactConvexPolygon.side_toConvexPolygon, ← CompactConvexPolygon.side_toConvexPolygon,
         ConvexPolygon.side_def, CompactConvexPolygon.vertex_toConvexPolygon,
         CompactConvexPolygon.vertex_toConvexPolygon, extGeodesicSegment_inl_inl,
-        geodesicSegment_eq_image_geodesicBetween, regularSurfacePolygon_dist_side hg i] at hmem
+        UpperHalfPlane.geodesicSegment_def, regularSurfacePolygon_dist_side hg i] at hmem
       obtain ⟨s, hs, hse⟩ := hmem
       set t : Icc (0 : ℝ) 1 := ⟨s / regularSurfaceSideLen hg,
         div_nonneg hs.1 (regularSurfaceSideLen_pos hg).le,

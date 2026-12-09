@@ -39,7 +39,7 @@ lines on a quintic threefold in `ℙ^4`.
   `TauCeti.standardCount_boxTop_mul_prod_factorial`, `TauCeti.standardCount_boxTop_two_eq_catalan`,
   `MvPolynomial.schubertPluckerDegree_two_eq_catalan`, `MvPolynomial.schubertPluckerDegree_two_two`.
 - `MvPolynomial.isHomogeneous_coe_fanoSymPowerPoly`,
-  `MvPolynomial.finrank_homogeneousSubmodule_fin_two_eq_deg_fanoSymPowerPoly`,
+  `TauCeti.finrank_homogeneousSubmodule_fin_two`,
   `MvPolynomial.fanoLineCount_eq_zero_of_ne`, `MvPolynomial.fanoLineClass_one_one`,
   `MvPolynomial.fanoLineCount_one_one`, `MvPolynomial.fanoLineClass_two_three`,
   `MvPolynomial.fanoLineCount_two_three`, `MvPolynomial.fanoLineClass_three_five`,
@@ -366,15 +366,6 @@ theorem isHomogeneous_coe_fanoSymPowerPoly (R : Type*) [CommRing R] (d : ℕ) :
         (isHomogeneous_X R (0 : Fin 2)))
       (Submodule.smul_mem (homogeneousSubmodule (Fin 2) R 1) (j.val : R)
         (isHomogeneous_X R (1 : Fin 2)))
-
-/-- Bridge to Fano line-incidence codimension (`r = 1`): the space of degree-`d` homogeneous forms
-in `2` variables has rank `d + 1`, matching the homogeneous degree of `fanoSymPowerPoly` and the
-codimension of `LinearMap.ker (Module.Grassmannian.fanoFrameRestrict d u)` for linearly independent
-`2`-frames over a field. -/
-theorem finrank_homogeneousSubmodule_fin_two_eq_deg_fanoSymPowerPoly (K : Type*) [CommSemiring K]
-    [StrongRankCondition K] (d : ℕ) :
-    Module.finrank K (homogeneousSubmodule (Fin 2) K d) = d + 1 := by
-  simpa using Module.Grassmannian.finrank_homogeneousSubmodule_fin_succ K 1 d
 
 /-- Over a field `K`, for any linearly independent `2`-frame `u : Fin 2 → Fin (m + 2) → K`, the
 Fano line-incidence kernel `LinearMap.ker (Module.Grassmannian.fanoFrameRestrict d u)` has

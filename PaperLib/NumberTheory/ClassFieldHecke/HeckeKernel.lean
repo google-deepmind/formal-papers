@@ -71,12 +71,6 @@ private theorem unitSurfacePoint_mul (u : (𝓞 K)ˣ) (x : normOneSurface K) :
   ext w
   simp [unitSurfacePoint, unitScale_apply]
 
-private theorem surfaceScale_unitScale (u : (𝓞 K)ˣ) (x : realSpace K) (t : ℝ) :
-    surfaceScale (unitScale u x) t = unitScale u (surfaceScale x t) := by
-  ext w
-  simp only [surfaceScale_apply, unitScale_apply]
-  ring
-
 /-- A number field `K` is countable, being finite-dimensional over `ℚ`. -/
 private theorem countable_numberField : Countable K :=
   (Module.finBasis ℚ K).equivFun.toEquiv.countable_iff.mpr inferInstance
@@ -179,7 +173,8 @@ theorem mellinKernel_eq_of_isUnitFundamentalDomain
     latticeTheta (idealLattice K I) (surfaceScale (x : realSpace K) (u / V ^ 2))
   have hg_inv (v : (𝓞 K)ˣ) (x : normOneSurface K) :
       g (surfaceMul (unitSurfacePoint v) x) = g x := by
-    simp only [g, unitSurfacePoint_mul, surfaceScale_unitScale, latticeTheta_unitScale]
+    simp only [g, unitSurfacePoint_mul, TauCeti.LFunctions.surfaceScale_unitScale,
+      latticeTheta_unitScale]
   have hint₁ : IntegrableOn g (Subtype.val ⁻¹' D₁) (surfaceHaar K) :=
     integrableOn_latticeTheta_surfaceScale _ hD₁.measurableSet hD₁.isBounded ht
   have hint₂ : IntegrableOn g (Subtype.val ⁻¹' D₂) (surfaceHaar K) :=
@@ -810,7 +805,7 @@ theorem mellin_mellinKernel_sub_kernelConst
             (unitSec q • (b : mixedSpace K)) * (t : ℂ) ^ (s / 2)‖ₑ =
           ‖archGaussian (surfaceScale (surfaceMul (unitSurfacePoint (unitSec q)) x : realSpace K) t)
             (b : mixedSpace K) * (t : ℂ) ^ (s / 2)‖ₑ
-      rw [unitSurfacePoint_mul, archGaussian_unit_smul, surfaceScale_unitScale]
+      rw [unitSurfacePoint_mul, archGaussian_unit_smul, TauCeti.LFunctions.surfaceScale_unitScale]
     simp_rw [hq_eq]
     rw [← lintegral_iUnion hq_meas hq_disj, hq_union, Measure.restrict_univ]
     have hmap : ∫⁻ p, g_b p ∂((surfaceHaar K).prod multHaar) =
@@ -981,7 +976,7 @@ theorem mellin_mellinKernel_sub_kernelConst
             (unitSec q • (b : mixedSpace K)) * (t : ℂ) ^ (s / 2) =
           archGaussian (surfaceScale (surfaceMul (unitSurfacePoint (unitSec q)) x : realSpace K) t)
             (b : mixedSpace K) * (t : ℂ) ^ (s / 2)
-      rw [unitSurfacePoint_mul, archGaussian_unit_smul, surfaceScale_unitScale]
+      rw [unitSurfacePoint_mul, archGaussian_unit_smul, TauCeti.LFunctions.surfaceScale_unitScale]
     simp_rw [hq_eq]
     rw [← integral_iUnion hq_meas hq_disj (by rw [hq_union]; exact hg_b_int.integrableOn),
       hq_union, setIntegral_univ]

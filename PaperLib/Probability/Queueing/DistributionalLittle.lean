@@ -339,13 +339,6 @@ end PoissonFIFOQueue
 /-! ### 3. Concrete M/M/1 Instantiation and Independence Sharpness -/
 section MM1AndSharpness
 
-private lemma map_coe_nnrealExpMeasure (r : ℝ) :
-    (nnrealExpMeasure r).map ((↑) : ℝ≥0 → ℝ) = expMeasure r := by
-  rw [nnrealExpMeasure_def, Measure.map_map measurable_coe_nnreal_real measurable_real_toNNReal]
-  have hae : (((↑) : ℝ≥0 → ℝ) ∘ Real.toNNReal) =ᵐ[expMeasure r] id := by
-    filter_upwards [ae_pos_expMeasure r] with x hx; exact Real.coe_toNNReal x hx.le
-  rw [Measure.map_congr hae, Measure.map_id]
-
 private lemma hasLaw_eval_infinitePi_nnrealExp {lam : ℝ≥0} (hlam : 0 < lam) (n : ℕ) :
     HasLaw (fun ω : ℕ → ℝ≥0 ↦ (ω n : ℝ)) (expMeasure (lam : ℝ))
       (Measure.infinitePi fun _ : ℕ ↦ nnrealExpMeasure (lam : ℝ)) := by
@@ -354,7 +347,7 @@ private lemma hasLaw_eval_infinitePi_nnrealExp {lam : ℝ≥0} (hlam : 0 < lam) 
   refine ⟨(measurable_coe_nnreal_real.comp (measurable_pi_apply n)).aemeasurable, ?_⟩
   have hcomp : (fun ω : ℕ → ℝ≥0 ↦ (ω n : ℝ)) = ((↑) : ℝ≥0 → ℝ) ∘ (fun ω ↦ ω n) := rfl
   rw [hcomp, ← Measure.map_map measurable_coe_nnreal_real (measurable_pi_apply n),
-    Measure.infinitePi_map_eval, map_coe_nnrealExpMeasure]
+    Measure.infinitePi_map_eval, TauCeti.Probability.nnrealExpMeasure_map_coe]
 
 /-- Idle probability `1 - lam / mu ∈ [0, 1]` of a stable M/M/1 queue (`lam ≤ mu`). -/
 def mm1IdleProb (lam mu : ℝ≥0) (h : lam ≤ mu) : unitInterval :=
@@ -467,7 +460,7 @@ theorem isPoissonFIFOQueue_mm1 {lam mu : ℝ≥0} (hlam : 0 < lam) (hlam_mu : la
     fun n ↦ ⟨(measurable_coe_nnreal_real.comp (hE_meas n)).aemeasurable, by
       have hcomp : (fun ω : ℝ≥0 × (ℕ → ℝ≥0) ↦ (E n ω : ℝ)) = ((↑) : ℝ≥0 → ℝ) ∘ E n := rfl
       rw [hcomp, ← Measure.map_map measurable_coe_nnreal_real (hE_meas n), hmap_En,
-        map_coe_nnrealExpMeasure]⟩
+        TauCeti.Probability.nnrealExpMeasure_map_coe]⟩
   have hindep_TE : IndepFun Prod.fst (fun ω : ℝ≥0 × (ℕ → ℝ≥0) ↦ fun n ↦ E n ω) (μ₁.prod μ₂) := by
     rw [indepFun_iff_map_prod_eq_prod_map_map measurable_fst.aemeasurable
       measurable_snd.aemeasurable]
@@ -532,7 +525,7 @@ theorem mm1_integral_stationary_eq {lam mu : ℝ≥0} (hlam : 0 < lam) (hlam_mu 
     ⟨(measurable_coe_nnreal_real.comp measurable_fst).aemeasurable, by
       have hcomp : (fun ω : ℝ≥0 × (ℕ → ℝ≥0) ↦ (ω.1 : ℝ)) = ((↑) : ℝ≥0 → ℝ) ∘ Prod.fst := rfl
       rw [hcomp, ← Measure.map_map measurable_coe_nnreal_real measurable_fst,
-        map_fst_mm1 hlam hlam_mu, map_coe_nnrealExpMeasure]⟩
+        map_fst_mm1 hlam hlam_mu, TauCeti.Probability.nnrealExpMeasure_map_coe]⟩
   rw [hlaw_fst.integral_eq, integral_id_expMeasure hsub, ← div_eq_mul_inv]
 
 private lemma ae_renewalCountNat_coupledFirstArrival {lam : ℝ≥0} (hlam : 0 < lam) :

@@ -479,11 +479,6 @@ theorem IsBoundedCkHolderDomain.isFiniteMeasure_euclideanSurfaceMeasure
         hlip.euclideanHausdorffMeasure_normalGraphEmbedding_image_le _
     _ < ⊤ := ENNReal.mul_lt_top (ENNReal.pow_lt_top ENNReal.coe_lt_top) measure_ball_lt_top
 
-private lemma normalGraphEmbedding_eq {E : Type*} (φ : E → ℝ) (y : E) :
-    TauCeti.normalGraphEmbedding φ y = WithLp.toLp 2 (φ y, y) :=
-  (WithLp.ext_iff 2).mpr (Prod.ext (TauCeti.normalGraphEmbedding_fst φ y)
-    (TauCeti.normalGraphEmbedding_snd φ y))
-
 private lemma chart_gauss_green_c1 (hd : 2 ≤ d) (hΩ_open : IsOpen Ω)
     {r₀ M : ℝ}
     {C : BoundaryGraphChart d} (hcd : ContDiff ℝ 1 C.profile)
@@ -602,7 +597,8 @@ private lemma chart_gauss_green_c1 (hd : 2 ≤ d) (hΩ_open : IsOpen Ω)
     rcases mem_ofPred_eq.mp hy with ⟨hy_ball, hy_vert⟩
     have hsymm_y : e.symm (TauCeti.normalGraphEmbedding C.profile y) =
         C.center + C.rotation.symm (@euclideanSplitJoin d y (C.profile y)) := by
-      rw [chartSplitIso_symm_apply, BoundaryGraphChart.fromCoord_apply, normalGraphEmbedding_eq]
+      rw [chartSplitIso_symm_apply, BoundaryGraphChart.fromCoord_apply,
+        TauCeti.normalGraphEmbedding_apply]
       rfl
     have hout := domainOutwardUnitNormal_boundaryGraphChart hd hmatch hcd.contDiffOn
       hy_ball hy_vert
@@ -621,7 +617,7 @@ private lemma chart_gauss_green_c1 (hd : 2 ≤ d) (hΩ_open : IsOpen Ω)
       (Real.sqrt_pos.mpr (by positivity)).ne'
     have hΨ_emb : e.linearIsometryEquiv (F (e.symm (TauCeti.normalGraphEmbedding C.profile y))) =
         Ψ (WithLp.toLp 2 (C.profile y, y)) := by
-      rw [normalGraphEmbedding_eq]
+      rw [TauCeti.normalGraphEmbedding_apply]
     rw [hΨ_emb, ← mul_assoc, mul_inv_cancel₀ hpos, one_mul]
   rw [setIntegral_congr_fun hS₀_open.measurableSet hmatch_on_S₀,
     ← TauCeti.integral_normalGraphEmbedding_image_eq_integral_sqrt_one_add_norm_fderiv_sq_smul
@@ -641,7 +637,7 @@ private lemma chart_gauss_green_c1 (hd : 2 ≤ d) (hΩ_open : IsOpen Ω)
       rcases mem_ofPred_eq.mp hy with ⟨hy_ball, hy_vert⟩
       have hto_eq : C.toCoord (e.symm (TauCeti.normalGraphEmbedding C.profile y)) =
           @euclideanSplitJoin d y (C.profile y) := by
-        rw [chartSplitIso_symm_apply, C.toCoord_fromCoord, normalGraphEmbedding_eq]; rfl
+        rw [chartSplitIso_symm_apply, C.toCoord_fromCoord, TauCeti.normalGraphEmbedding_apply]; rfl
       have hcyl : @euclideanSplitJoin d y (C.profile y) ∈ boundaryCylinder d r₀ M := by
         rw [mem_boundaryCylinder, tangentialCoord_euclideanSplitJoin,
           verticalCoord_euclideanSplitJoin hd0]
@@ -651,7 +647,7 @@ private lemma chart_gauss_green_c1 (hd : 2 ≤ d) (hΩ_open : IsOpen Ω)
           {v | v ∈ boundaryCylinder d r₀ M ∧ verticalCoord v = C.profile (tangentialCoord v)} :=
         ⟨hcyl, by rw [verticalCoord_euclideanSplitJoin hd0, tangentialCoord_euclideanSplitJoin]⟩
       rw [← hm_fr, mem_inter_iff, C.mem_image_toCoord] at hm
-      rw [chartSplitIso_symm_apply, normalGraphEmbedding_eq]; exact hm.1
+      rw [chartSplitIso_symm_apply, TauCeti.normalGraphEmbedding_apply]; exact hm.1
     · rintro ⟨hxcyl, hxfr⟩
       rw [mem_preimage] at hxcyl
       have hm : C.toCoord x ∈ C.toCoord '' frontier Ω ∩ boundaryCylinder d r₀ M :=
@@ -663,7 +659,7 @@ private lemma chart_gauss_green_c1 (hd : 2 ≤ d) (hΩ_open : IsOpen Ω)
         rw [hm.2] at hv
         exact ⟨mem_ball_zero_iff.mpr ht, hv⟩
       refine ⟨e x, ⟨y, hy_S₀, ?_⟩, e.symm_apply_apply x⟩
-      rw [chartSplitIso_apply, hm.2, normalGraphEmbedding_eq]
+      rw [chartSplitIso_apply, hm.2, TauCeti.normalGraphEmbedding_apply]
   have hmeas_cyl : MeasurableSet (C.toCoord ⁻¹' boundaryCylinder d r₀ M) :=
     ((isOpen_boundaryCylinder hd0 r₀ M).preimage
       (continuous_boundaryGraphChart_toCoord C)).measurableSet
