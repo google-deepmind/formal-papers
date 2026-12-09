@@ -28,7 +28,7 @@ circle to have radius `0` and the line to be isotropic
 - `PlanarDistance.exists_subset_isoscelesTriples_mul_le`: Lemma 14.
 -/
 
-@[expose] public section
+public section
 
 namespace PlanarDistance
 
@@ -40,7 +40,7 @@ variable {F : Type*} [Field F]
 
 /-- `C` lies on one affine line, or on one circle `planarNormSq (x - g) = t` for some centre `g`
 and some `t` (possibly `0`). -/
-def OnLineOrCircle (C : Finset (F × F)) : Prop :=
+@[expose] def OnLineOrCircle (C : Finset (F × F)) : Prop :=
   (∃ ℓ : AffineLine F, ∀ x ∈ C, ℓ.mem x) ∨
     ∃ g : F × F, ∃ t : F, ∀ x ∈ C, planarNormSq (x - g) = t
 

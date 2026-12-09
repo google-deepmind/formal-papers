@@ -25,7 +25,7 @@ characteristic*, J. Lond. Math. Soc. **105** (2022), 469–499.
 - `PlanarDistance.planarDistCount_self_le_two_mul_rpow`: `S ≤ 2 * |E| ^ (3 / 2)`.
 -/
 
-@[expose] public section
+public section
 
 namespace PlanarDistance
 

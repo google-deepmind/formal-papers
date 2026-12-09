@@ -29,7 +29,7 @@ characteristic*, J. Lond. Math. Soc. **105** (2022), 469–499. The finite-field
 - `PlanarDistance.isoscelesTriples_sq_le_bisectorEnergy_mul`: the Cauchy–Schwarz bound.
 -/
 
-@[expose] public section
+public section
 
 namespace PlanarDistance
 

@@ -22,7 +22,7 @@ The statements are kept free of real powers until the last lemma.
   `T ≤ K ^ (1 / 3) n ^ (7 / 3)`.
 -/
 
-@[expose] public section
+public section
 
 namespace PlanarDistance
 

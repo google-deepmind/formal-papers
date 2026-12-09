@@ -31,7 +31,7 @@ of `-1` is needed, and isotropic directions cause no trouble).
 - `PlanarDistance.card_le_of_isCollinear_kinPointP`: the collinearity bound.
 -/
 
-@[expose] public section
+public section
 
 namespace PlanarDistance
 
@@ -488,12 +488,12 @@ theorem exists_smul_add_smul_of_isCollinear {K V : Type*} [Field K] [AddCommGrou
 variable {F : Type*} [Field F] [DecidableEq F]
 
 /-- The kinematic point of a segment, as a point of `ℙ F (Fin 4 → F)`. -/
-def kinPointP (h2 : (2 : F) ≠ 0) {u₀ : F × F} (hr : planarNormSq u₀ ≠ 0)
+@[expose] def kinPointP (h2 : (2 : F) ≠ 0) {u₀ : F × F} (hr : planarNormSq u₀ ≠ 0)
     (s : (F × F) × (F × F)) : ℙ F (Fin 4 → F) :=
   Projectivization.mk F (kinPoint u₀ s) (kinPoint_ne_zero h2 hr s)
 
 /-- The kinematic plane of a segment, as a point of `ℙ F (Fin 4 → F)`. -/
-def kinPlaneP (h2 : (2 : F) ≠ 0) {u₀ : F × F} (hr : planarNormSq u₀ ≠ 0)
+@[expose] def kinPlaneP (h2 : (2 : F) ≠ 0) {u₀ : F × F} (hr : planarNormSq u₀ ≠ 0)
     (s : (F × F) × (F × F)) : ℙ F (Fin 4 → F) :=
   Projectivization.mk F (kinPlane u₀ s) (kinPlane_ne_zero h2 hr s)
 

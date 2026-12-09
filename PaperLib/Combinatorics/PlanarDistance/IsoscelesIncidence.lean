@@ -35,7 +35,7 @@ three pieces of fewer than `p ^ 2` points. Cauchy–Schwarz and the second momen
   of `IsoscelesExponent`.
 -/
 
-@[expose] public section
+public section
 
 namespace PlanarDistance
 
