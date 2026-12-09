@@ -288,6 +288,52 @@ def _git_grep_importers(repo_root: Path, modules: list[str]) -> list[str] | None
   ]
 
 
+def sparse_importers_of_deleted(repo_root: Path, deleted_lean: list[str]) -> list[str]:
+  """Returns DAG errors for sparse-excluded hub files that still import a deleted module.
+
+  In a sparse checkout the importers of a deleted or renamed module may sit outside the cone,
+  where the working-tree scans cannot see them. This reads those importers from the index
+  instead, so "who still imports this?" has the same answer as in a full checkout.
+  """
+  deleted_only = {p for p in deleted_lean if not (repo_root / p).is_file()}
+  if not deleted_only or is_standalone_paper(repo_root):
+    return []
+  skipped = _sparse_skipped_lean(repo_root) - deleted_only
+  if not skipped:
+    return []
+  git = ["git", "--no-optional-locks", "-C", str(repo_root)]
+  hub_pathspecs = ("PaperLib", "PaperLib.lean")
+  # Never lazily fetch blobs here: in a blobless clone that would download the whole hub.
+  env = {**os.environ, "GIT_NO_LAZY_FETCH": "1"}
+  patterns = "".join(f"{module_name_from_rel(p)}\n" for p in sorted(deleted_only))
+  res = subprocess.run(
+      [*git, "grep", "--cached", "-l", "-I", "-F", "-z", "-f", "-", "--", *hub_pathspecs],
+      input=patterns, capture_output=True, text=True, check=False, env=env,
+  )
+  if res.returncode not in (0, 1) or res.stderr.strip():
+    print(
+        "reverse_cone_ci: warning: could not read every sparse-excluded file from the index"
+        " (blobless clone?); importers outside the sparse cone were not fully checked.",
+        file=sys.stderr,
+    )
+  errors: list[str] = []
+  for rel in sorted(c for c in res.stdout.split("\0") if c in skipped):
+    blob = subprocess.run(
+        [*git, "show", f":{rel}"], capture_output=True, check=False, env=env,
+    )
+    if blob.returncode != 0:
+      continue
+    for mod in extract_header_imports(blob.stdout.decode("utf-8", errors="replace")):
+      segs = module_segments(mod)
+      imp_rel = "/".join(segs) + ".lean"
+      if segs and segs[0] == "PaperLib" and imp_rel in deleted_only:
+        errors.append(
+            f"{rel}: missing imported module `{mod}` (`{imp_rel}` not found;"
+            " importer is outside the sparse-checkout cone)"
+        )
+  return errors
+
+
 def incremental_hub_dag_and_cone(
     repo_root: Path,
     *,
@@ -344,6 +390,7 @@ def incremental_hub_dag_and_cone(
     errors.extend(file_errs)
     fwd[rel] = [d for d in deps if d in cone]
   errors.extend(_detect_cycles(fwd))
+  errors.extend(sparse_importers_of_deleted(repo_root, sorted(deleted_only)))
   if errors:
     return errors, []
   return [], sorted(cone)
@@ -586,6 +633,9 @@ def main() -> None:
   if args.diff_base:
     diff_files, config_touched, deleted_lean = changed_files_since(repo_root, args.diff_base)
     seeds.extend(diff_files)
+    if sparse_errors := sparse_importers_of_deleted(repo_root, deleted_lean):
+      print("\n".join(sparse_errors), file=sys.stderr)
+      sys.exit(1)
 
   targets, seed_mods = compute_targets(
       repo_root,

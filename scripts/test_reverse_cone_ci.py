@@ -134,6 +134,76 @@ class ReverseConeCiTests(unittest.TestCase):
       self.assertNotEqual(res.returncode, 0)
       self.assertIn("PaperLib.lean: missing imported module `PaperLib.Algebra.Unused`", res.stderr)
 
+  def _init_sparse_hub_repo(self, tmp: Path) -> Path:
+    """Hub repo whose only importer of `Algebra.Unused` sits outside the sparse cone."""
+    repo = _init_hub_repo(tmp)
+    (repo / "PaperLib" / "Other").mkdir()
+    (repo / "PaperLib" / "Other" / "Delta.lean").write_text(
+        "module\npublic import PaperLib.Algebra.Unused\n", encoding="utf-8"
+    )
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "add out-of-cone importer")
+    _git(repo, "sparse-checkout", "init", "--cone")
+    _git(repo, "sparse-checkout", "set", "PaperLib/Algebra", "scripts")
+    self.assertFalse((repo / "PaperLib" / "Other" / "Delta.lean").exists())
+    return repo
+
+  def test_sparse_delete_of_module_imported_outside_cone_fails_dag(self) -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+      repo = self._init_sparse_hub_repo(Path(tmp))
+      _git(repo, "rm", "-q", "PaperLib/Algebra/Unused.lean")
+      _git(repo, "commit", "-q", "-m", "delete module still imported outside the cone")
+
+      res = self._run_cli(repo, "--diff-base", "HEAD~1", "--dry-run")
+      self.assertNotEqual(res.returncode, 0)
+      self.assertIn(
+          "PaperLib/Other/Delta.lean: missing imported module `PaperLib.Algebra.Unused`",
+          res.stderr,
+      )
+      self.assertIn("outside the sparse-checkout cone", res.stderr)
+
+      fast = reverse_cone_ci.incremental_hub_dag_and_cone(
+          repo, present_lean=[], added_lean=set(), deleted_lean=["PaperLib/Algebra/Unused.lean"]
+      )
+      self.assertIsNotNone(fast)
+      self.assertTrue(any("PaperLib/Other/Delta.lean" in e for e in fast[0]), fast)
+
+  def test_sparse_rename_of_module_imported_outside_cone_fails_dag(self) -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+      repo = self._init_sparse_hub_repo(Path(tmp))
+      _git(repo, "mv", "PaperLib/Algebra/Unused.lean", "PaperLib/Algebra/Renamed.lean")
+      _git(repo, "commit", "-q", "-m", "rename module still imported outside the cone")
+
+      res = self._run_cli(repo, "--diff-base", "HEAD~1", "--dry-run")
+      self.assertNotEqual(res.returncode, 0)
+      self.assertIn(
+          "PaperLib/Other/Delta.lean: missing imported module `PaperLib.Algebra.Unused`",
+          res.stderr,
+      )
+
+  def test_sparse_delete_passes_when_out_of_cone_importer_does_not_import_it(self) -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+      repo = self._init_sparse_hub_repo(Path(tmp))
+      # A comment mention and a longer module name sharing the prefix are not imports.
+      _git(repo, "sparse-checkout", "disable")
+      (repo / "PaperLib" / "Other" / "Delta.lean").write_text(
+          "module\npublic import PaperLib.Algebra.UnusedMore\n-- see PaperLib.Algebra.Unused\n",
+          encoding="utf-8",
+      )
+      (repo / "PaperLib" / "Algebra" / "UnusedMore.lean").write_text("module\n", encoding="utf-8")
+      _git(repo, "add", "-A")
+      _git(repo, "commit", "-q", "-m", "importer no longer imports Unused")
+      _git(repo, "sparse-checkout", "init", "--cone")
+      _git(repo, "sparse-checkout", "set", "PaperLib/Algebra", "scripts")
+      _git(repo, "rm", "-q", "PaperLib/Algebra/Unused.lean")
+      _git(repo, "commit", "-q", "-m", "delete unimported module")
+
+      res = self._run_cli(repo, "--diff-base", "HEAD~1", "--dry-run")
+      self.assertEqual(res.returncode, 0, res.stderr)
+      self.assertEqual(
+          reverse_cone_ci.sparse_importers_of_deleted(repo, ["PaperLib/Algebra/Unused.lean"]), []
+      )
+
   def test_compute_targets_includes_reverse_cone_of_deleted_module_when_in_graph(self) -> None:
     with tempfile.TemporaryDirectory() as tmp:
       repo = _init_hub_repo(Path(tmp))
