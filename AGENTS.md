@@ -19,6 +19,7 @@ Use `python3 scripts/search_paper_lib.py` (never `find` or `grep -rn` over `.lak
 - `--topics <Area>` / `--module <Mod>` — list subareas or inspect a module's public API and transitive `megatheorem`s.
 - `--doi <ref>` / `--bib <file>` / `--conjectures` — search bibliographic annotations and open-conjecture `Prop` predicates.
 - `--check-file <Mod.lean>` / `--check-l2 <Mod.lean>` / `--revdeps <Mod>` — check FQN collisions, L2 placement, and reverse dependencies.
+- `--claims <Mod|Decl>` — list open PRs/issues already changing or naming it (refresh the offline snapshot with `python3 scripts/open_claims.py fetch`).
 
 When reading upstream `Mathlib`/`TauCeti`/`cslib`/`cslib-frontier`/`PaperLib` files or read-only `Papers/` modules, **prefer `python3 scripts/read_lean.py <FileOrMod[:START-END[,...]]>... [--decl <Pat>]`** over `view_file` (batch multiple files, directories, or comma-separated line windows in one call, e.g. `read_lean.py A.lean:1-120 B.lean:1-80,400-520`): it omits multi-line `theorem`/`lemma` proof bodies while preserving all `def`/`structure`/`class`/`instance`/`megatheorem` bodies, docstrings, active `namespace`/`open`/`variable` scope headers, and exact 1-indexed line numbers (clamped by compiled `.ilean` ranges when fresh, auto-capped to fit shell output cleanly). Pass `--with-proofs -L START-END` (or use `view_file`) only on files you are editing or when inspecting a specific proof.
 

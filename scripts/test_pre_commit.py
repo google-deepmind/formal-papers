@@ -50,7 +50,7 @@ def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
 PUBLIC_EXPORT_SCRIPTS = (
     "pre_commit.py", "reverse_cone_ci.py", "fix_lean_lint.py", "check_source_options.py",
     "formalization_yaml.py",
-    "check_annotations.py", "search_paper_lib.py", "read_lean.py", "lean_source.py",
+    "check_annotations.py", "search_paper_lib.py", "open_claims.py", "read_lean.py", "lean_source.py",
     "canonical_l2_taxonomy.json", "KernelCheck.lean",
 )
 INTERNAL_FIXTURE_SCRIPTS: tuple[str, ...] = ()
@@ -326,6 +326,31 @@ class PreCommitTests(unittest.TestCase):
           ]),
           0,
       )
+
+  def test_open_pr_overlap_note_is_advisory(self) -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+      repo = _init_fixture_repo(Path(tmp))
+      lean_rel, _, _ = _write_paperlib_module(
+          repo, "PaperLib/Algebra/GroupWithZero/MonoidRightZero", decl_name="add_zero_right_eq",
+      )
+      _git(repo, "add", "PaperLib", "source", "annotations")
+      snap = {
+          "schema": 1, "repo": "o/r", "fetched_at": "2026-12-09T03:00:00Z",
+          "items": [{
+              "kind": "pr", "number": 43, "title": "Tidy monoid helpers", "author": "bob",
+              "url": "https://github.com/o/r/pull/43", "draft": False, "files": [lean_rel],
+          }],
+      }
+      (repo / ".lake").mkdir()
+      (repo / ".lake/open_claims.json").write_text(json.dumps(snap), encoding="utf-8")
+      for env, expect_note in (({}, True), ({"FORMAL_PAPERS_GITHUB_USER": "bob"}, False)):
+        err = io.StringIO()
+        with unittest.mock.patch.dict(os.environ, env), contextlib.redirect_stderr(err):
+          rc = pre_commit.main(["--repo-root", str(repo), "--staged", "--fast"])
+        self.assertEqual(rc, 0, err.getvalue())
+        self.assertEqual(f"`{lean_rel}` is also changed by:" in err.getvalue(), expect_note, err.getvalue())
+        if expect_note:
+          self.assertIn("#43 [PR] Tidy monoid helpers (@bob)", err.getvalue())
 
   def test_auto_mode_checks_commits_ahead_of_origin_main(self) -> None:
     with tempfile.TemporaryDirectory() as tmp:

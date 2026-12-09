@@ -28,6 +28,7 @@ Usage:
   python3 scripts/search_paper_lib.py --check-l2 [--strict-l2] [--diff-base REF] <Path>...
   python3 scripts/search_paper_lib.py --check-file [--strict-l2] [--diff-base REF] <File>...
   python3 scripts/search_paper_lib.py --check-name <Full.Decl>... | --revdeps <ModOrDecl>...
+  python3 scripts/search_paper_lib.py --claims <ModOrPathOrDecl>...  (open PRs/issues; see open_claims.py)
   python3 scripts/search_paper_lib.py --doi <Ref>... | --bib <file.bib|file.bbl|file.tex>...
   python3 scripts/search_paper_lib.py --build-index [PATH]
 """
@@ -4418,6 +4419,26 @@ def _print_revdeps(reports: Sequence[dict[str, object]], *, limit: int, as_json:
   return 0
 
 
+def _print_claims(
+    repo_root: Path, specs: Sequence[str], *, index_path: Path | None, layers: set[str], limit: int, as_json: bool,
+) -> int:
+  """`--claims`: open PRs/issues touching each module, path, or declaration (offline snapshot)."""
+  import open_claims  # noqa: PLC0415
+
+  data = open_claims.load_cache(open_claims.default_cache_path(repo_root))
+  results: list[tuple[str, list[dict[str, object]]]] = []
+  for spec in (s for s in specs if s.strip()):
+    paths, names = open_claims.target_keys(repo_root, spec)
+    if not paths and data is not None and "/" not in spec and not spec.endswith(".lean"):
+      # A declaration: also match PRs that change its defining PaperLib module.
+      for hits in check_names(repo_root, [spec], index_path=index_path, layers=layers).values():
+        for h in hits:
+          if h.get("layer") == "PaperLib" and (mod := str(h.get("module") or "")):
+            paths.add(mod.replace(".", "/") + ".lean")
+    results.append((spec, open_claims.find_claims(data, paths=paths, names=names) if data else []))
+  return open_claims.print_claims_report(data, results, as_json=as_json, limit=limit)
+
+
 def _normalize_topic_term(raw: str, all_areas_lower: dict[str, str]) -> tuple[str, str, str]:
   """Parses a `--topics` arg into `(upstream_layer_mod, area_or_redirect, sub_filter)`."""
   cleaned = raw.strip().strip("/").removesuffix(".lean")
@@ -7139,6 +7160,9 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
                   help="Check whether one or more public fully qualified Lean declaration names already exist.")
   ap.add_argument("--revdeps", action="extend", nargs="+", default=[], metavar="MOD_OR_DECL",
                   help="List PaperLib/ and Papers/ modules importing <Module> or referencing <Decl>.")
+  ap.add_argument("--claims", action="extend", nargs="+", default=[], metavar="MOD_PATH_OR_DECL",
+                  help="List open PRs/issues that change or mention <Module|Path|Decl> (offline snapshot from "
+                       "`scripts/open_claims.py fetch`; exit 1 if claimed, 2 if no snapshot).")
   ap.add_argument("--build-index", nargs="?", const="__DEFAULT__", default="", metavar="PATH",
                   help=f"Build precomputed TSV declaration index (default: {DEFAULT_INDEX_REL}).")
   ap.add_argument("--doi", action="extend", nargs="+", default=[], metavar="ID_OR_AUTHOR_YEAR",
@@ -7271,6 +7295,12 @@ def _main_impl(args: argparse.Namespace) -> int:
     return _print_revdeps(
         find_revdeps(repo_root, [*args.revdeps, *pos_q], index_path=active_index, layers=layer_set),
         limit=60 if args.limit is None else max(0, args.limit), as_json=args.json,
+    )
+
+  if args.claims:
+    return _print_claims(
+        repo_root, [*args.claims, *pos_q], index_path=active_index, layers=layer_set,
+        limit=20 if args.limit is None else max(1, args.limit), as_json=args.json,
     )
 
   if args.fuzzy:

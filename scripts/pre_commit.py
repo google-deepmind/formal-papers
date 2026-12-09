@@ -19,7 +19,9 @@ Discovers touched files automatically and runs only the applicable checks:
 forbidden/retired paths, syntactic Lean lint, source options, static LQI & hygiene,
 statement anti-cheat (when present), root `formalization.yaml` v0.4, `PaperLib` 1-to-1
 TeX/`annotations/`/taxonomy, import DAG + scoped reverse-cone Lake checks (skipped with
-`--fast`), and paired `scripts/test_*.py` suites.
+`--fast`), and paired `scripts/test_*.py` suites. When an offline snapshot from
+`scripts/open_claims.py fetch` exists, it also notes (never fails on) open upstream PRs
+that change the same files.
 """
 
 from __future__ import annotations
@@ -1471,6 +1473,32 @@ def install_hook(repo_root: Path) -> int:
   return 0
 
 
+def report_open_pr_overlap(repo_root: Path, touched: Sequence[str]) -> int:
+  """Advisory only: notes open upstream PRs that already change `touched` paths.
+
+  Reads the offline snapshot written by `scripts/open_claims.py fetch`; silent when it
+  is absent. Never fails the run. Returns the number of overlapping paths.
+  """
+  try:
+    import open_claims  # noqa: PLC0415
+  except ImportError:  # e.g. a vendored `scripts/` copy without `open_claims.py`
+    return 0
+  if (data := open_claims.load_cache(open_claims.default_cache_path(repo_root))) is None:
+    return 0
+  if not (overlaps := open_claims.overlap_for_paths(data, touched)):
+    return 0
+  print(f"\n==> Open-PR overlap (advisory; {open_claims.describe_snapshot(data)})", flush=True)
+  for rel, items in overlaps.items():
+    print(f"  NOTE: `{rel}` is also changed by:", file=sys.stderr)
+    for item in items:
+      print(f"    {open_claims.format_item(item)}", file=sys.stderr)
+  print(
+      f"  Coordinate on those PRs before pushing; set `${open_claims.IGNORE_AUTHORS_ENV}` to skip your own.",
+      file=sys.stderr,
+  )
+  return len(overlaps)
+
+
 def run_checks(
     repo_root: Path,
     changes: ChangeSet,
@@ -1497,6 +1525,8 @@ def run_checks(
     )
 
   standalone = reverse_cone_ci.is_standalone_paper(repo_root)
+  if not standalone:
+    report_open_pr_overlap(repo_root, touched)
   scripts_dir = SCRIPTS_DIR if standalone else repo_root / "scripts"
   results: list[tuple[str, bool]] = []
   present = changes.present

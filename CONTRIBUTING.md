@@ -206,6 +206,8 @@ git clone --filter=blob:none https://github.com/google-deepmind/formal-papers
 cd formal-papers && bash scripts/bootstrap.sh
 # Optional: `lake exe cache get` also downloads the prebuilt PaperLib cache
 # Search first: python3 scripts/search_paper_lib.py --carriers <Concept>
+# Check nobody is already on it: python3 scripts/open_claims.py fetch, then
+#   python3 scripts/search_paper_lib.py --claims <Module|Decl>   (open PRs/issues touching it)
 # Edit PaperLib/<Area>/<Subarea>/<Mod>.lean (+ companion annotations/PaperLib/ JSONL)
 python3 scripts/check_annotations.py
 python3 scripts/reverse_cone_ci.py --diff-base origin/main --execute
