@@ -12,8 +12,8 @@ import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 This module develops the polyhedral, combinatorial, and optimization characterizations of perfect
 and Berge graphs on top of the Strong Perfect Graph Theorem in
-`PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph`, introducing zero new
-`megatheorem` axioms: every deep polyhedral and size-product equivalence is derived directly from
+`PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph`, all under standard Lean axioms:
+every deep polyhedral and size-product equivalence is derived directly from
 `PaperLib.SimpleGraph.IsBerge.isPerfect_of_finite`.
 
 1. **Stable-set and fractional clique-constrained polytopes (`def:sd_stab_qstab`,
@@ -1058,7 +1058,6 @@ variable {V : Type*}
 /-- Weighted clique-cover bound on finite Berge graphs: for every nonnegative integer weight
 vector `w : V → ℕ`, if every independent set `I` of `G` satisfies `∑ v ∈ I, w v ≤ M`, then every
 `x ∈ QSTAB(G)` satisfies `∑ v : V, (w v : ℝ) * x v ≤ M`. -/
-@[megatheorem_corollary]
 private lemma sum_natWeight_mul_le_of_isBerge [Fintype V] {G : SimpleGraph V} (hG : IsBerge G)
     (w : V → ℕ) {M : ℕ} (hM : ∀ I : Finset V, G.IsIndepSet (I : Set V) → ∑ v ∈ I, w v ≤ M)
     {x : V → ℝ} (hx : x ∈ fractionalStableSetPolytope G) :
@@ -1125,7 +1124,6 @@ private lemma sum_natWeight_mul_le_of_isBerge [Fintype V] {G : SimpleGraph V} (h
 /-- **Chvátal–Fulkerson Polyhedral Theorem (forward direction from SPGT)**: for every finite Berge
 simple graph $G$, its stable-set polytope equals its fractional clique-constrained polytope,
 $\mathrm{STAB}(G) = \mathrm{QSTAB}(G)$. -/
-@[megatheorem_corollary]
 theorem IsBerge.stableSetPolytope_eq_fractionalStableSetPolytope [Finite V] {G : SimpleGraph V}
     (hG : IsBerge G) : stableSetPolytope G = fractionalStableSetPolytope G := by
   classical
@@ -1212,14 +1210,12 @@ theorem IsBerge.stableSetPolytope_eq_fractionalStableSetPolytope [Finite V] {G :
 /-- **Lovász Size-Product Perfect Graph Theorem**: a simple graph $G$ on an arbitrary vertex type
 $V$ is Berge-perfect if and only if every finite induced subgraph $G[U]$ satisfies
 $|U| \le \alpha(G[U])\,\omega(G[U])$. -/
-@[megatheorem_corollary]
 theorem isPerfect_iff_satisfiesLovaszSizeProduct {G : SimpleGraph V} :
     G.IsPerfect ↔ SatisfiesLovaszSizeProduct G :=
   ⟨IsPerfect.satisfiesLovaszSizeProduct, fun h ↦ h.isBerge.isPerfect⟩
 
 /-- **Chvátal–Fulkerson Polyhedral Perfect Graph Theorem**: a finite simple graph $G$ is
 Berge-perfect if and only if $\mathrm{STAB}(G) = \mathrm{QSTAB}(G)$. -/
-@[megatheorem_corollary]
 theorem isPerfect_iff_stableSetPolytope_eq_fractionalStableSetPolytope [Finite V]
     {G : SimpleGraph V} :
     G.IsPerfect ↔ stableSetPolytope G = fractionalStableSetPolytope G :=
@@ -1229,7 +1225,6 @@ theorem isPerfect_iff_stableSetPolytope_eq_fractionalStableSetPolytope [Finite V
 /-- **Extreme-Point Characterization of Finite Perfect Graphs**: a finite simple graph $G$ is
 Berge-perfect if and only if the extreme points of $\mathrm{QSTAB}(G)$ are precisely the
 characteristic vectors of independent sets of $G$. -/
-@[megatheorem_corollary]
 theorem isPerfect_iff_extremePoints_fractionalStableSetPolytope [Finite V] {G : SimpleGraph V} :
     G.IsPerfect ↔
       (fractionalStableSetPolytope G).extremePoints ℝ =
@@ -1240,7 +1235,6 @@ theorem isPerfect_iff_extremePoints_fractionalStableSetPolytope [Finite V] {G : 
 /-- **Integral Extreme-Point Characterization of Finite Perfect Graphs**: a finite simple graph
 $G$ is Berge-perfect if and only if every extreme point of $\mathrm{QSTAB}(G)$ lies in
 $\{0, 1\}^V$. -/
-@[megatheorem_corollary]
 theorem isPerfect_iff_integral_extremePoints_fractionalStableSetPolytope [Finite V]
     {G : SimpleGraph V} :
     G.IsPerfect ↔
@@ -1255,7 +1249,6 @@ following are equivalent:
 (3) the complement $G^{\mathrm{c}}$ is Berge-perfect;
 (4) $G$ satisfies Lovász's size-product criterion; and
 (5) $\mathrm{STAB}(G) = \mathrm{QSTAB}(G)$. -/
-@[megatheorem_corollary]
 theorem tfae_isPerfect [Finite V] (G : SimpleGraph V) :
     List.TFAE
       [G.IsPerfect, (IsBerge G), Gᶜ.IsPerfect, (SatisfiesLovaszSizeProduct G),
@@ -1268,7 +1261,6 @@ theorem tfae_isPerfect [Finite V] (G : SimpleGraph V) :
 
 /-- **König Clique-Cover Duality**: for every finite `2`-colorable (bipartite) simple graph $G$,
 the chromatic number of $G^{\mathrm{c}}$ equals the independence number $\alpha(G)$. -/
-@[megatheorem_corollary]
 theorem Colorable.chromaticNumber_compl_eq_indepNum_of_two [Finite V] {G : SimpleGraph V}
     (hG : G.Colorable 2) : Gᶜ.chromaticNumber = G.indepNum := by
   have hperf := Colorable.isPerfect_compl_of_two hG (Set.toFinite Set.univ)
@@ -1277,14 +1269,12 @@ theorem Colorable.chromaticNumber_compl_eq_indepNum_of_two [Finite V] {G : Simpl
 
 /-- Natural-number form of König clique-cover duality: for every finite `2`-colorable simple graph
 $G$, $\chi(G^{\mathrm{c}}).\mathrm{toNat} = \alpha(G)$. -/
-@[megatheorem_corollary]
 theorem Colorable.toNat_chromaticNumber_compl_eq_indepNum_of_two [Finite V] {G : SimpleGraph V}
     (hG : G.Colorable 2) : Gᶜ.chromaticNumber.toNat = G.indepNum := by
   rw [Colorable.chromaticNumber_compl_eq_indepNum_of_two hG, ENat.toNat_natCast]
 
 /-- Explicit clique-partition existence in König's clique-cover duality: every finite `2`-colorable
 simple graph $G$ admits a partition of $V$ into $\alpha(G)$ cliques of $G$. -/
-@[megatheorem_corollary]
 theorem Colorable.exists_isCliquePartition_indepNum_of_two [Finite V] {G : SimpleGraph V}
     (hG : G.Colorable 2) : ∃ P : Fin G.indepNum → Set V, (IsCliquePartition G) P := by
   rw [← colorable_compl_iff_exists_isCliquePartition]
@@ -1293,21 +1283,18 @@ theorem Colorable.exists_isCliquePartition_indepNum_of_two [Finite V] {G : Simpl
 
 /-- Every finite Berge graph $G = (V, E)$ satisfies $|V| \le \alpha(G)\,\omega(G)$ (`Nat.card`
 form). -/
-@[megatheorem_corollary]
 theorem IsBerge.natCard_le_indepNum_mul_cliqueNum [Finite V] {G : SimpleGraph V}
     (hG : IsBerge G) : Nat.card V ≤ G.indepNum * G.cliqueNum :=
   IsPerfect.natCard_le_indepNum_mul_cliqueNum hG.isPerfect
 
 /-- Every finite Berge graph $G = (V, E)$ satisfies $|V| \le \alpha(G)\,\omega(G)$ (`Fintype.card`
 form). -/
-@[megatheorem_corollary]
 theorem IsBerge.card_le_indepNum_mul_cliqueNum [Fintype V] {G : SimpleGraph V}
     (hG : IsBerge G) : Fintype.card V ≤ G.indepNum * G.cliqueNum :=
   IsPerfect.card_le_indepNum_mul_cliqueNum hG.isPerfect
 
 /-- Real-valued polynomial Ramsey bound on finite Berge graphs:
 $\sqrt{|V|} \le \max\{\alpha(G), \omega(G)\}$. -/
-@[megatheorem_corollary]
 theorem IsBerge.sqrt_card_le_max_indepNum_cliqueNum [Fintype V] {G : SimpleGraph V}
     (hG : IsBerge G) :
     Real.sqrt (Fintype.card V) ≤ max (G.indepNum : ℝ) (G.cliqueNum : ℝ) :=
@@ -1315,7 +1302,6 @@ theorem IsBerge.sqrt_card_le_max_indepNum_cliqueNum [Fintype V] {G : SimpleGraph
 
 /-- Integer-ceiling polynomial Ramsey bound on finite Berge graphs:
 $\lceil \sqrt{|V|} \rceil \le \max\{\alpha(G), \omega(G)\}$ (`Fintype.card` form). -/
-@[megatheorem_corollary]
 theorem IsBerge.ceil_sqrt_card_le_max_indepNum_cliqueNum [Fintype V] {G : SimpleGraph V}
     (hG : IsBerge G) :
     ⌈Real.sqrt (Fintype.card V)⌉₊ ≤ max G.indepNum G.cliqueNum :=
@@ -1323,7 +1309,6 @@ theorem IsBerge.ceil_sqrt_card_le_max_indepNum_cliqueNum [Fintype V] {G : Simple
 
 /-- Integer-ceiling polynomial Ramsey bound on finite Berge graphs:
 $\lceil \sqrt{|V|} \rceil \le \max\{\alpha(G), \omega(G)\}$ (`Nat.card` form). -/
-@[megatheorem_corollary]
 theorem IsBerge.ceil_sqrt_natCard_le_max_indepNum_cliqueNum [Finite V] {G : SimpleGraph V}
     (hG : IsBerge G) :
     ⌈Real.sqrt (Nat.card V)⌉₊ ≤ max G.indepNum G.cliqueNum :=
@@ -1334,7 +1319,6 @@ for every finite Berge graph $G = (V, E)$ and every weight vector $w \in \mathbb
 exists an independent set $I_0 \subseteq V$ whose weight $\sum_{v \in I_0} w_v$ simultaneously
 attains both the maximum over all independent sets of $G$ and the linear-programming maximum of
 $\sum_{v \in V} w_v x_v$ over $\mathrm{QSTAB}(G)$. -/
-@[megatheorem_corollary]
 theorem IsBerge.exists_isGreatest_fractionalStableSetPolytope [Fintype V] {G : SimpleGraph V}
     (hG : IsBerge G) (w : V → ℝ) :
     ∃ I₀ : Finset V, G.IsIndepSet ↑I₀ ∧
@@ -1349,7 +1333,6 @@ theorem IsBerge.exists_isGreatest_fractionalStableSetPolytope [Fintype V] {G : S
 form): for every finite Berge graph $G = (V, E)$ and every weight vector $w \in \mathbb{R}^V$,
 $\sup_{I \text{ indep.}} \sum_{v \in I} w_v =
 \sup_{x \in \mathrm{QSTAB}(G)} \sum_{v \in V} w_v x_v$. -/
-@[megatheorem_corollary]
 theorem IsBerge.sSup_weight_eq_sSup_fractionalStableSetPolytope [Fintype V] {G : SimpleGraph V}
     (hG : IsBerge G) (w : V → ℝ) :
     sSup ((fun I : Finset V ↦ ∑ v ∈ I, w v) '' {I : Finset V | G.IsIndepSet ↑I}) =
@@ -1374,7 +1357,6 @@ private lemma isIndepSet_iff_induce_eq_bot {G : SimpleGraph V} {I : Set V} :
 Berge graph $G = (V, E)$ and weight vector $w \in \mathbb{R}^V$,
 $\sup\{\sum_{v \in V} (\mathbf{1}_I w)_v : I \subseteq V,\, G[I] = \bot\} =
 \sup\{\sum_{v \in V} w_v x_v : x \in \mathrm{QSTAB}(G)\}$. -/
-@[megatheorem_corollary]
 theorem IsBerge.sSup_induce_bot_eq_sSup_fractionalStableSetPolytope [Fintype V]
     {G : SimpleGraph V} (hG : IsBerge G) (w : V → ℝ) :
     sSup ((fun I : Set V ↦ ∑ v : V, Set.indicator I w v) '' {I : Set V | G.induce I = ⊥}) =

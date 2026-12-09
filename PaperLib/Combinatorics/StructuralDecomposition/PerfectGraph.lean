@@ -2,8 +2,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.Cograph
 public import PaperLib.Combinatorics.StructuralDecomposition.Split
-public import PaperLib.Meta.Megatheorem
-
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.MathlibForm
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 /-!
@@ -13,9 +12,12 @@ This module develops the theory of odd holes, Berge graphs, the (under standard 
 direction of the
 Strong Perfect Graph Theorem (`IsPerfect → IsBerge`), (under standard Lean axioms) base-case
 perfection witnesses and
-hypothesis-sharpness counterexamples on `C₅` and `C₇`, the canonical Strong Perfect Graph Theorem
-`megatheorem` (Chudnovsky–Robertson–Seymour–Thomas, 2006), and its `@[megatheorem_corollary]`
-consequences including Lovász's Weak Perfect Graph Theorem (`Gᶜ.IsPerfect ↔ G.IsPerfect`).
+hypothesis-sharpness counterexamples on `C₅` and `C₇`, the Strong Perfect Graph Theorem
+(Chudnovsky–Robertson–Seymour–Thomas, 2006), and its consequences including Lovász's Weak Perfect
+Graph Theorem (`Gᶜ.IsPerfect ↔ G.IsPerfect`), all under standard Lean axioms. The Strong Perfect
+Graph Theorem is proved in `PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.MathlibForm`
+from the formalization of the paper in the directory
+`PaperLib/Combinatorics/StructuralDecomposition/PerfectGraph/`.
 
 1. **Odd holes and Berge graphs (`def:sd_odd_hole_berge`)**:
    - `PaperLib.SimpleGraph.HasOddHole`: existence of an induced odd cycle `cycleGraph n ↪g G` with
@@ -76,7 +78,7 @@ consequences including Lovász's Weak Perfect Graph Theorem (`Gᶜ.IsPerfect ↔
   `PaperLib.SimpleGraph.not_hasOddHole_compl_cycleGraph_seven`,
   `PaperLib.SimpleGraph.not_isPerfect_cycleGraph_seven`,
   `PaperLib.SimpleGraph.not_isPerfect_compl_cycleGraph_seven`
-- `PaperLib.SimpleGraph.IsBerge.isPerfect_of_finite` (`megatheorem`)
+- `PaperLib.SimpleGraph.IsBerge.isPerfect_of_finite`
 - `PaperLib.SimpleGraph.IsBerge.isPerfect`, `PaperLib.SimpleGraph.isPerfect_iff_isBerge`,
   `PaperLib.SimpleGraph.IsPerfect.compl`, `PaperLib.SimpleGraph.isPerfect_compl_iff`,
   `PaperLib.SimpleGraph.IsBerge.chromaticNumber_eq_cliqueNum`,
@@ -576,18 +578,27 @@ theorem chromaticNumber_compl_cycleGraph_seven : (cycleGraph 7)ᶜ.chromaticNumb
 
 end SharpnessCounterexamples
 
-/-! ### Strong Perfect Graph Theorem (`megatheorem`) and corollaries -/
+/-! ### Strong Perfect Graph Theorem and corollaries -/
 
 section StrongPerfectGraphTheorem
 
 /-- **Strong Perfect Graph Theorem** (Chudnovsky–Robertson–Seymour–Thomas, 2006): every finite
-Berge simple graph (containing neither an odd hole nor an odd antihole) is Berge-perfect. -/
-megatheorem IsBerge.isPerfect_of_finite {V : Type*} [Finite V] {G : SimpleGraph V}
-    (hG : IsBerge G) : G.IsPerfect
+Berge simple graph (containing neither an odd hole nor an odd antihole) is Berge-perfect.
+
+The proof is `PaperLib.PerfectGraph.MathlibForm.strong_perfect_graph_theorem`, which follows the
+paper. It states odd holes with `SimpleGraph.IsIndContained`, which unfolds to the induced
+embeddings of `PaperLib.SimpleGraph.HasOddHole`. -/
+theorem IsBerge.isPerfect_of_finite {V : Type*} [Finite V] {G : SimpleGraph V}
+    (hG : IsBerge G) : G.IsPerfect := by
+  have hodd {H : SimpleGraph V} (hH : ¬ HasOddHole H) :
+      ¬ ∃ n : ℕ, 5 ≤ n ∧ Odd n ∧ (cycleGraph n).IsIndContained H :=
+    fun ⟨n, h5, hn, he⟩ ↦ hH ⟨n, hn, h5, he⟩
+  intro S _
+  exact (PaperLib.PerfectGraph.MathlibForm.strong_perfect_graph_theorem G).2
+    ⟨hodd hG.1, hodd hG.2⟩ S
 
 /-- **Strong Perfect Graph Theorem (arbitrary vertex type)**: every Berge simple graph on an
 arbitrary (possibly infinite) vertex type `V` is Berge-perfect. -/
-@[megatheorem_corollary]
 theorem IsBerge.isPerfect {V : Type*} {G : SimpleGraph V} (hG : IsBerge G) : G.IsPerfect := by
   intro S hS
   have : Finite S := hS.to_subtype
@@ -597,45 +608,38 @@ theorem IsBerge.isPerfect {V : Type*} {G : SimpleGraph V} (hG : IsBerge G) : G.I
 /-- **Strong Perfect Graph Theorem (biconditional)**: a simple graph `G` on an arbitrary vertex
 type `V` is Berge-perfect if and only if it is a Berge graph (contains neither an odd hole nor an
 odd antihole). -/
-@[megatheorem_corollary]
 theorem isPerfect_iff_isBerge {V : Type*} {G : SimpleGraph V} : G.IsPerfect ↔ IsBerge G :=
   ⟨IsPerfect.isBerge, IsBerge.isPerfect⟩
 
 /-- **Lovász's Weak Perfect Graph Theorem (forward direction)**: the complement `Gᶜ` of any
 Berge-perfect simple graph `G` on an arbitrary vertex type `V` is Berge-perfect. -/
-@[megatheorem_corollary]
 theorem IsPerfect.compl {V : Type*} {G : SimpleGraph V} (hG : G.IsPerfect) : Gᶜ.IsPerfect :=
   (IsPerfect.isBerge hG).compl.isPerfect
 
 /-- **Lovász's Weak Perfect Graph Theorem**: a simple graph's complement `Gᶜ` is Berge-perfect if
 and only if `G` is Berge-perfect. -/
-@[megatheorem_corollary]
 theorem isPerfect_compl_iff {V : Type*} {G : SimpleGraph V} : Gᶜ.IsPerfect ↔ G.IsPerfect :=
   ⟨fun h ↦ compl_compl G ▸ IsPerfect.compl h, IsPerfect.compl⟩
 
 /-- Every finite Berge simple graph has chromatic number equal to its clique number. -/
-@[megatheorem_corollary]
 theorem IsBerge.chromaticNumber_eq_cliqueNum {V : Type*} [Finite V] {G : SimpleGraph V}
     (hG : IsBerge G) : G.chromaticNumber = G.cliqueNum := by
   have huniv := hG.isPerfect_of_finite (Set.toFinite Set.univ)
   rwa [chromaticNumber_congr (induceUnivIso _), Iso.cliqueNum_eq (induceUnivIso _)] at huniv
 
 /-- Every finite Berge simple graph is colorable with `G.cliqueNum` colors. -/
-@[megatheorem_corollary]
 theorem IsBerge.colorable_cliqueNum {V : Type*} [Finite V] {G : SimpleGraph V} (hG : IsBerge G) :
     G.Colorable G.cliqueNum :=
   chromaticNumber_le_iff_colorable.mp hG.chromaticNumber_eq_cliqueNum.le
 
 /-- The complement `Gᶜ` of any chordal simple graph `G` on an arbitrary vertex type `V` is
 Berge-perfect. -/
-@[megatheorem_corollary]
 theorem IsChordal.isPerfect_compl {V : Type*} {G : SimpleGraph V} (hG : G.IsChordal) :
     Gᶜ.IsPerfect :=
   IsPerfect.compl hG.isPerfect
 
 /-- The complement `Gᶜ` of any `2`-colorable (bipartite) simple graph `G` on an arbitrary vertex
 type `V` is Berge-perfect. -/
-@[megatheorem_corollary]
 theorem Colorable.isPerfect_compl_of_two {V : Type*} {G : SimpleGraph V} (hG : G.Colorable 2) :
     Gᶜ.IsPerfect :=
   IsPerfect.compl (Colorable.isPerfect_of_two hG)
