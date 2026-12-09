@@ -17,6 +17,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 from pathlib import Path
 import sys
@@ -287,6 +289,21 @@ class NewWorkTest(unittest.TestCase):
       self.assertEqual(u2.count("Any remarks here refer only"), 1)
       self.assertEqual(formalization_yaml.upsert_readme_version_notice(u2, [{"arxiv": "2501.00001", "arxiv_version": "v2"}]), u2)
 
+  def test_cli_reports_invalid_input_as_usage_error(self) -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+      out = Path(tmp) / "out"
+      for argv, needle in (
+          (["--arxiv", "garbage"], "Unrecognized arXiv identifier"),
+          (["--slug", "foo"], "Provide --arxiv, --scope, or both --slug and --year."),
+          (["--arxiv", "2501.00102"], "arXiv work `arxiv:2501.00102` requires a verified version"),
+      ):
+        with self.subTest(argv=argv):
+          err = io.StringIO()
+          with contextlib.redirect_stderr(err), self.assertRaises(SystemExit) as cm:
+            new_work.main([*argv, "--no-fetch", "--out", str(out)])
+          self.assertEqual(cm.exception.code, 2)
+          self.assertIn(f"error: {needle}", err.getvalue())
+          self.assertFalse(out.exists())
 
 
 if __name__ == "__main__":

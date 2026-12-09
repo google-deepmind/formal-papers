@@ -1240,14 +1240,22 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _route_from_args(parser: argparse.ArgumentParser, args: argparse.Namespace) -> PaperRoute:
+    """Computes the route for the CLI args; invalid input becomes a usage error."""
+    try:
+        return compute_paper_route(
+            arxiv=args.arxiv, slug=args.slug, year=args.year, category=args.category, org=args.org
+        )
+    except ValueError as exc:
+        parser.error(str(exc))
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
 
     if args.command == "route":
-        route = compute_paper_route(
-            arxiv=args.arxiv, slug=args.slug, year=args.year, category=args.category, org=args.org
-        )
+        route = _route_from_args(parser, args)
         if args.json:
             print(json.dumps(asdict(route), indent=2, ensure_ascii=False))
         else:
@@ -1257,9 +1265,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "check":
         route = None
         if args.arxiv or args.slug:
-            route = compute_paper_route(
-                arxiv=args.arxiv, slug=args.slug, year=args.year, category=args.category, org=args.org
-            )
+            route = _route_from_args(parser, args)
         results, has_gh = check_host_environment(args.workspace)
         if route is not None and not args.offline:
             results.extend(
@@ -1273,21 +1279,22 @@ def main(argv: list[str] | None = None) -> int:
         return _print_results(results, route, as_json=args.json)
 
     if args.command == "scaffold":
-        route = compute_paper_route(
-            arxiv=args.arxiv, slug=args.slug, year=args.year, category=args.category, org=args.org
-        )
-        info = scaffold_paper_package(
-            route,
-            args.repo_dir,
-            toolchain=args.toolchain,
-            formal_papers_repo=args.formal_papers_repo,
-            formal_papers_rev=args.formal_papers_rev,
-            upstream_pkg_name=args.upstream_pkg_name,
-            paperlib_url=args.paperlib_url,
-            formal_papers_dir=args.formal_papers_dir,
-            source_url=args.url,
-            force=args.force,
-        )
+        route = _route_from_args(parser, args)
+        try:
+            info = scaffold_paper_package(
+                route,
+                args.repo_dir,
+                toolchain=args.toolchain,
+                formal_papers_repo=args.formal_papers_repo,
+                formal_papers_rev=args.formal_papers_rev,
+                upstream_pkg_name=args.upstream_pkg_name,
+                paperlib_url=args.paperlib_url,
+                formal_papers_dir=args.formal_papers_dir,
+                source_url=args.url,
+                force=args.force,
+            )
+        except (ValueError, FileExistsError) as exc:
+            parser.error(str(exc))
         if args.json:
             print(json.dumps({"route": asdict(route), **info}, indent=2, ensure_ascii=False))
         else:
@@ -1303,9 +1310,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "check-pr":
         route = None
         if args.arxiv or args.slug:
-            route = compute_paper_route(
-                arxiv=args.arxiv, slug=args.slug, year=args.year, category=args.category, org=args.org
-            )
+            route = _route_from_args(parser, args)
         expected_subdir = args.expected_subdir or (route.subdir if route is not None else "")
         mod_id = route.mod_id if route is not None else ""
         results = check_pr_hygiene(

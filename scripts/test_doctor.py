@@ -17,6 +17,7 @@
 
 from __future__ import annotations
 
+import io
 from pathlib import Path
 import subprocess
 import sys
@@ -256,6 +257,23 @@ class TestScaffoldAndPrHygiene(unittest.TestCase):
         self.assertEqual(statuses["target_repo"], "PASS")
         self.assertEqual(statuses["existing_paper"], "FAIL")
         self.assertEqual(statuses["open_prs"], "FAIL")
+
+    def test_cli_reports_invalid_input_as_usage_error(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            for argv, needle in (
+                (["route"], "Provide --arxiv <id> or --slug <slug> --year <YYYY>."),
+                (["route", "--arxiv", "garbage"], "Unrecognized arXiv identifier"),
+                (["route", "--slug", "foo"], "--year <YYYY> is required"),
+                (["scaffold", "--arxiv", "garbage", "--repo-dir", tmp], "Unrecognized arXiv identifier"),
+                (["scaffold", "--arxiv", "2501.00102", "--repo-dir", tmp], "Refusing to scaffold unversioned"),
+            ):
+                with self.subTest(argv=argv):
+                    err = io.StringIO()
+                    with mock.patch("sys.stderr", err), self.assertRaises(SystemExit) as cm:
+                        doctor.main(argv)
+                    self.assertEqual(cm.exception.code, 2)
+                    self.assertIn(f"error: {needle}", err.getvalue())
+            self.assertEqual(list(Path(tmp).iterdir()), [])
 
 
 if __name__ == "__main__":

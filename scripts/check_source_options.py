@@ -385,6 +385,8 @@ def main(argv: list[str] | None = None) -> int:
   args = parser.parse_args(argv)
 
   repo_root = args.repo_root.resolve()
+  if not args.paths and not repo_root.is_dir():
+    parser.error(f"--repo-root is not a directory: {repo_root}")
   if args.paths:
     roots = list(args.paths)
   elif args.all:

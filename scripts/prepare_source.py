@@ -1238,8 +1238,22 @@ def main(argv: list[str] | None = None) -> int:
 
   offline = bool(args.offline or os.environ.get("FORMAL_PAPERS_NO_PUSH", "").strip() == "1")
   fetch_id = derived_slug = ""
+  if args.year is not None and (
+      args.year == 0
+      or not (formalization_yaml.MIN_SOURCE_YEAR <= args.year <= formalization_yaml.MAX_SOURCE_YEAR)
+  ):
+    parser.error(
+        f"--year {args.year} out of valid range [{formalization_yaml.MIN_SOURCE_YEAR}, "
+        f"{formalization_yaml.MAX_SOURCE_YEAR}] (non-zero; negative for BCE)."
+    )
+  for raw_in in args.input:
+    if not Path(raw_in).expanduser().exists():
+      parser.error(f"--input path does not exist: {raw_in}")
   if args.arxiv:
-    fetch_id, derived_slug = parse_arxiv_spec(args.arxiv)
+    try:
+      fetch_id, derived_slug = parse_arxiv_spec(args.arxiv)
+    except ValueError as exc:
+      parser.error(str(exc))
   elif args.input:
     derived_slug = sanitize_slug(re.sub(r"\.(tar\.gz|tgz|tar|zip|gz|tex|pdf|md|txt)$", "", Path(args.input[0]).name, flags=re.I))
   elif args.stdin:
@@ -1394,7 +1408,8 @@ def main(argv: list[str] | None = None) -> int:
 
   if args.stdin:
     if not (stdin_text := sys.stdin.read()).strip():
-      raise ValueError("--stdin specified, but standard input was empty.")
+      print("ERROR: --stdin specified, but standard input was empty.", file=sys.stderr)
+      return 2
     if _is_full_tex(stdin_text):
       safe_write_bytes(dest_dir, "main.tex", stdin_text.encode("utf-8"))
     elif args.wrap_tex or "\\" in stdin_text:

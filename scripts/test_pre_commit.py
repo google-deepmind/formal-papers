@@ -34,6 +34,7 @@ REPO_ROOT = SCRIPTS_DIR.parent
 if str(SCRIPTS_DIR) not in sys.path:
   sys.path.insert(0, str(SCRIPTS_DIR))
 
+import check_source_options  # noqa: E402
 import new_work  # noqa: E402
 import pre_commit  # noqa: E402
 
@@ -1441,6 +1442,21 @@ class PreCommitTests(unittest.TestCase):
           1,
       )
 
+  def test_missing_repo_root_is_an_error(self) -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+      missing = str(Path(tmp) / "missing")
+      err = io.StringIO()
+      with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+        rc = pre_commit.main(["--repo-root", missing])
+      self.assertEqual(rc, 2)
+      self.assertIn("ERROR: --repo-root is not a directory", err.getvalue())
+      for extra in ([], ["--all"]):
+        with self.subTest(extra=extra):
+          err = io.StringIO()
+          with contextlib.redirect_stderr(err), self.assertRaises(SystemExit) as cm:
+            check_source_options.main(["--repo-root", missing, *extra])
+          self.assertEqual(cm.exception.code, 2)
+          self.assertIn("error: --repo-root is not a directory", err.getvalue())
 
 
 if __name__ == "__main__":

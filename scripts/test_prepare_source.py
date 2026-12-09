@@ -694,5 +694,38 @@ class FormalizationYamlV04Test(unittest.TestCase):
     )
 
 
+class PrepareSourceCliInputErrorTest(unittest.TestCase):
+
+  def test_invalid_input_is_usage_error_and_stages_nothing(self) -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      tex = root / "a.tex"
+      tex.write_text("\\documentclass{article}\\begin{document}x\\end{document}\n", encoding="utf-8")
+      out_dir = root / "staged"
+      for argv, needle in (
+          (["--arxiv", "garbage"], "Unrecognized arXiv identifier/URL"),
+          (["--input", str(root / "missing.tex")], "--input path does not exist"),
+          (["--input", str(tex), "--slug", "x", "--year", "0"], "--year 0 out of valid range"),
+          (["--input", str(tex), "--slug", "x", "--year", "99999"], "--year 99999 out of valid range"),
+      ):
+        with self.subTest(argv=argv):
+          err = io.StringIO()
+          with mock.patch("sys.stderr", err), self.assertRaises(SystemExit) as cm:
+            prepare_source.main(["--offline", "--out-dir", str(out_dir), *argv])
+          self.assertEqual(cm.exception.code, 2)
+          self.assertIn(f"error: {needle}", err.getvalue())
+          self.assertFalse(out_dir.exists())
+
+  def test_empty_stdin_is_reported_without_traceback(self) -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+      err = io.StringIO()
+      with mock.patch("sys.stderr", err), mock.patch("sys.stdin", io.StringIO("")):
+        rc = prepare_source.main(
+            ["--offline", "--out-dir", str(Path(tmp) / "staged"), "--slug", "x", "--stdin"]
+        )
+      self.assertEqual(rc, 2)
+      self.assertIn("ERROR: --stdin specified, but standard input was empty.", err.getvalue())
+
+
 if __name__ == "__main__":
   unittest.main()

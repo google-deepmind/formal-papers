@@ -432,14 +432,19 @@ def main(argv: list[str] | None = None) -> int:
   parser.add_argument("--out", required=True, type=Path, help="Target repo or (--in-place) work dir")
   args = parser.parse_args(argv)
 
-  work_dir = scaffold_work(
-      out_repo=args.out, arxiv=args.arxiv, arxiv_version=args.arxiv_version,
-      scope=args.scope, slug=args.slug, year=args.year,
-      category=args.category, title=args.title, authors=args.author,
-      source_url=args.url, raw_license=args.license,
-      paperlib_rev=args.paperlib_rev, fetch_source=not args.no_fetch,
-      in_place=args.in_place,
-  )
+  try:
+    work_dir = scaffold_work(
+        out_repo=args.out, arxiv=args.arxiv, arxiv_version=args.arxiv_version,
+        scope=args.scope, slug=args.slug, year=args.year,
+        category=args.category, title=args.title, authors=args.author,
+        source_url=args.url, raw_license=args.license,
+        paperlib_rev=args.paperlib_rev, fetch_source=not args.no_fetch,
+        in_place=args.in_place,
+    )
+  except json.JSONDecodeError:
+    raise
+  except (ValueError, FileExistsError) as exc:
+    parser.error(str(exc))
   print(f"Scaffolded work package: {work_dir}\nNext: cd {work_dir} && lake exe cache get && lake build")
   return 0
 

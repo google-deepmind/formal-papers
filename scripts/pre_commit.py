@@ -1830,6 +1830,9 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
   args = build_parser().parse_args(argv)
   repo_root = args.repo_root.resolve()
+  if not repo_root.is_dir():
+    print(f"ERROR: --repo-root is not a directory: {repo_root}", file=sys.stderr)
+    return 2
   if args.install_hook:
     return install_hook(repo_root)
   if (args.staged or args.audit_package) and args.targets:
