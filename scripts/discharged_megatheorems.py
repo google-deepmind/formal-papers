@@ -29,6 +29,8 @@ bumps its pin. This script makes that visible, statically (no Lean build):
 - `--since REF` lists `megatheorem`s declared at git revision `REF` (for example the tag
   works pin) that are no longer `megatheorem`s in the checkout, with the same classification.
   It reads `REF`'s `PaperLib/` blobs, so run it in a clone that has them (not a blobless one).
+  Add `--only-since` to report just the `megatheorem`s gone since `REF` and the works that
+  list them, which is what CI prints for a pull request (`--since HEAD^1`).
 
 With `--papers`, the same scan is also read the other way: open `megatheorem`s ranked by how
 many works they would free (works whose only remaining open `megatheorem` it is, counting
@@ -371,7 +373,12 @@ def classify(name: str, live: Mapping[str, str], sites: Mapping[str, DeclSite]) 
 
 
 def build_report(
-    repo_root: Path, papers: Sequence[Paper] | None, since: str | None, *, all_open: bool = False
+    repo_root: Path,
+    papers: Sequence[Paper] | None,
+    since: str | None,
+    *,
+    all_open: bool = False,
+    only_since: bool = False,
 ) -> dict[str, object]:
   listed = {a for p in papers or () for a in p.axioms}
   at_rev = megatheorems_at_rev(repo_root, since) if since else {}
@@ -389,10 +396,14 @@ def build_report(
     return f"{sites[n].rel_path}:{sites[n].line}" if n in sites else ""
 
   changed = sorted((n for n, s in status.items() if s != "open"), key=lambda n: (status[n] != "proved", n))
+  if only_since:
+    # Keep only what changed between `since` and HEAD, for a per-PR summary.
+    changed = [n for n in changed if n in at_rev]
   head = _git(repo_root, "rev-parse", "HEAD").decode().strip() if (repo_root / ".git").exists() else ""
   report: dict[str, object] = {
       "head": head,
       "since": since or "",
+      "only_since": only_since,
       "live_megatheorems": len(live),
       "discharged": [
           {
@@ -407,9 +418,11 @@ def build_report(
       ],
   }
   if papers is not None:
+    gone = set(changed)
     by_verdict: dict[str, list[Paper]] = defaultdict(list)
     for p in papers:
-      by_verdict[p.verdict].append(p)
+      if not only_since or gone.intersection(p.axioms):
+        by_verdict[p.verdict].append(p)
     report["papers_scanned"] = len(papers)
     report["papers_with_megatheorems"] = sum(1 for p in papers if p.axioms)
     report["pins"] = dict(sorted(_count(p.pin for p in papers).items()))
@@ -418,6 +431,8 @@ def build_report(
           {"path": p.path, "pin": p.pin, "proved": p.proved, "open": p.still_open, "missing": p.missing}
           for p in sorted(by_verdict.get(verdict, ()), key=lambda q: q.path)
       ]
+    if only_since:
+      return report
     # Demand: the same join read the other way, for megatheorems that are still open.
     freed: dict[str, int] = defaultdict(int)
     for p in papers:
@@ -482,7 +497,9 @@ def format_text(report: Mapping[str, object]) -> str:
 def format_markdown(report: Mapping[str, object]) -> str:
   head = str(report["head"])[:12] or "worktree"
   out = [f"### Discharged megatheorems (PaperLib `{head}`)", ""]
-  if report.get("since"):
+  if report.get("only_since"):
+    out = [f"### Megatheorems discharged since `{report['since']}` (PaperLib `{head}`)", ""]
+  elif report.get("since"):
     out += [f"Compared with `{report['since']}`.", ""]
   disc = list(report["discharged"])  # type: ignore[arg-type]
   if disc:
@@ -492,6 +509,8 @@ def format_markdown(report: Mapping[str, object]) -> str:
     for d in disc:
       where = f"`{d['declared_at']}`" if d["declared_at"] else "-"
       out.append(f"| `{d['name']}` | {d['status']} | {where} |" + (f" {len(d['papers'])} |" if with_papers else ""))
+  elif report.get("only_since"):
+    out.append("No megatheorem was discharged or removed.")
   else:
     out.append("No listed megatheorem has been discharged.")
   if "papers_scanned" in report:
@@ -533,16 +552,22 @@ def main(argv: Sequence[str] | None = None) -> int:
                   help="rows of the most-needed list in text and markdown output (default 25)")
   ap.add_argument("--all-open", action="store_true",
                   help="include open megatheorems that no scanned work lists in the demand list")
+  ap.add_argument("--only-since", action="store_true",
+                  help="with --since: report only megatheorems gone since REF and the works that list them")
   ap.add_argument("--fail-on-clearable", action="store_true",
                   help="exit 1 when at least one scanned work clears on a pin bump")
   args = ap.parse_args(argv)
   if not args.papers and not args.since:
     ap.error("give --papers DIR..., --since REF, or both")
+  if args.only_since and not args.since:
+    ap.error("--only-since needs --since REF")
   for p in args.papers or ():
     if not p.exists():
       ap.error(f"--papers path does not exist: {p}")
   papers = read_papers(args.papers) if args.papers else None
-  report = build_report(args.repo_root.resolve(), papers, args.since, all_open=args.all_open)
+  report = build_report(
+      args.repo_root.resolve(), papers, args.since, all_open=args.all_open, only_since=args.only_since
+  )
   if args.format != "json":
     report["top"] = args.top
   if args.format == "json":

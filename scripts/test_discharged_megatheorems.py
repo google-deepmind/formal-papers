@@ -210,8 +210,8 @@ class EndToEndTest(unittest.TestCase):
     with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
       dm.main(["--repo-root", str(self.repo)])
 
-  @unittest.skipIf(shutil.which("git") is None, "git not installed")
-  def test_since_revision_in_git_repo(self) -> None:
+  def _discharge_in_git(self) -> None:
+    """Commits Proved.lean as a megatheorem (tag `before`), then as a theorem."""
     env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com",
            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.com"}
 
@@ -227,6 +227,10 @@ class EndToEndTest(unittest.TestCase):
     git("tag", "before")
     proved.write_text(PROVED_MOD, encoding="utf-8")
     git("commit", "-q", "-am", "discharge")
+
+  @unittest.skipIf(shutil.which("git") is None, "git not installed")
+  def test_since_revision_in_git_repo(self) -> None:
+    self._discharge_in_git()
     rc, out = _run(["--repo-root", str(self.repo), "--since", "before", "--format", "json"])
     self.assertEqual(rc, 0)
     rep = json.loads(out)
@@ -238,6 +242,30 @@ class EndToEndTest(unittest.TestCase):
     self.assertIn("proved   PaperLib.Foo.Baz.proved_result  [PaperLib/Foo/Proved.lean:7]\n", text)
     with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
       dm.main(["--repo-root", str(self.repo), "--since", "no-such-ref"])
+
+  @unittest.skipIf(shutil.which("git") is None, "git not installed")
+  def test_only_since(self) -> None:
+    self._discharge_in_git()
+    base = ["--repo-root", str(self.repo), "--papers", str(self.papers), "--since", "before", "--only-since"]
+    rc, out = _run([*base, "--format", "json"])
+    self.assertEqual(rc, 0)
+    rep = json.loads(out)
+    # gone_result was never a megatheorem at `before`, so it and its work stay out.
+    self.assertEqual([d["name"] for d in rep["discharged"]], ["PaperLib.Foo.Baz.proved_result"])
+    self.assertEqual([r["path"] for r in rep["clears"]], ["formal-papers-2099/arxiv/2099.00001"])
+    self.assertEqual([r["path"] for r in rep["partial"]], ["formal-papers-2099/arxiv/2099.00002"])
+    self.assertEqual(rep["stale"], [])
+    self.assertEqual(rep["papers_scanned"], 5)
+    self.assertNotIn("demand", rep)
+    rc, md = _run([*base, "--format", "markdown"])
+    self.assertIn("### Megatheorems discharged since `before`", md)
+    self.assertIn("**Works that clear on a pin bump (1)**", md)
+    self.assertNotIn("Most-needed", md)
+    rc, md = _run(["--repo-root", str(self.repo), "--since", "HEAD", "--only-since", "--format", "markdown"])
+    self.assertEqual(rc, 0)
+    self.assertIn("No megatheorem was discharged or removed.", md)
+    with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+      dm.main(["--repo-root", str(self.repo), "--papers", str(self.papers), "--only-since"])
 
 
 if __name__ == "__main__":
