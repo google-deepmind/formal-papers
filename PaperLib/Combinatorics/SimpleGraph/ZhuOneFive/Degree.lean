@@ -283,6 +283,14 @@ theorem jDegGE_X_add_X {a b : σ} (ha : a ∈ J) (hb : b ∈ J) (c : ℝ) :
 theorem jDegLE_X_add_X (a b : σ) (c : ℝ) : JDegLE J 1 (X a + c • X b : MvPolynomial σ ℝ) :=
   (jDegLE_X a).add ((jDegLE_X b).smul c)
 
+theorem jDegGE_X_sub_X {a b : σ} (ha : a ∈ J) (hb : b ∈ J) :
+    JDegGE J 1 (X a - X b : MvPolynomial σ ℝ) := by
+  simpa [sub_eq_add_neg] using jDegGE_X_add_X ha hb (-1)
+
+theorem jDegLE_edgeDiff (e : Sym2 σ) : JDegLE J 1 (edgeDiff e) := by
+  rw [edgeDiff, sub_eq_add_neg]
+  exact (jDegLE_X _).add (jDegLE_X _).neg
+
 /-- A polynomial in variables outside `J` has `J`-degree `0`. -/
 theorem jDegLE_zero_of_mem_supported {S : Set σ} (hS : ∀ v ∈ J, v ∉ S)
     (hp : p ∈ supported ℝ S) : JDegLE J 0 p := by
