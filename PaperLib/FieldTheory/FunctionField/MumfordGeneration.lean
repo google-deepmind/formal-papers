@@ -14,6 +14,7 @@ import TauCeti.FieldTheory.FunctionField.ConstantExtension.RiemannRoch
 import TauCeti.FieldTheory.FunctionField.Different.Separating
 import TauCeti.FieldTheory.FunctionField.Differential.LocalOrder
 import TauCeti.FieldTheory.FunctionField.Place.Approximation
+import TauCeti.FieldTheory.FunctionField.RiemannRoch.Basic
 import TauCeti.FieldTheory.FunctionField.SeparablyGenerated
 import TauCeti.FieldTheory.Separable.Regular
 
@@ -55,7 +56,7 @@ Riemann–Roch spaces, and componentwise star products of algebraic-geometry Gop
   `TauCeti.Divisor.exists_canonical_divisor_euclideanDual_goppaEvalCode`:
   normalized canonical Weil differentials and functional realization of `C_Ω(P, G)` and
   `C_L(P, G)^⊥`.
-- `TauCeti.Divisor.riemannRochSpace_mul_le`, `TauCeti.Divisor.riemannRochSpace_pow_le`,
+- `TauCeti.Divisor.riemannRochSpace_pow_le`,
   `TauCeti.Divisor.riemannRochSpace_mul_eq_of_encard_rational_places`,
   `TauCeti.Divisor.riemannRochSpace_mul_eq_of_two_mul_genus_le_degree`,
   `TauCeti.Divisor.riemannRochSpace_mul_eq_of_two_mul_genus_add_one_le_degree`,
@@ -304,11 +305,6 @@ private lemma finiteDimensional_of_le_sub {M : Type*} [AddCommGroup M] [Module k
     {S T : Submodule k M} (h : S ≤ T) [FiniteDimensional k T] : FiniteDimensional k S :=
   Module.Finite.of_injective (Submodule.inclusion h) (Submodule.inclusion_injective h)
 
-/-- Multiplying sections of `L(A)` and `L(B)` lands in `L(A + B)`. -/
-theorem riemannRochSpace_mul_le (A B : Divisor k F) :
-    riemannRochSpace A * riemannRochSpace B ≤ riemannRochSpace (A + B) :=
-  Submodule.mul_le.mpr fun _ hf _ hg ↦ mul_mem_riemannRochSpace_add hf hg
-
 /-- The `m`-th power of `L(A)` is contained in `L(m • A)` for every `m : ℕ`. -/
 theorem riemannRochSpace_pow_le (A : Divisor k F) :
     ∀ m : ℕ, riemannRochSpace A ^ m ≤ riemannRochSpace (m • A)
@@ -319,7 +315,7 @@ theorem riemannRochSpace_pow_le (A : Divisor k F) :
     rw [pow_succ, succ_nsmul]
     exact (Submodule.mul_le.mpr fun _ hx _ hy ↦
       Submodule.mul_mem_mul (riemannRochSpace_pow_le A m hx) hy).trans
-        (riemannRochSpace_mul_le (m • A) A)
+        (TauCeti.riemannRochSpace_mul_le_riemannRochSpace_add (m • A) A)
 
 /-- For any divisor `C` with `1 ≤ ℓ(C)`, at most `deg C` places fail to drop `ℓ(C)` when
 subtracted. -/
@@ -366,7 +362,7 @@ private lemma riemannRochSpace_mul_eq_step_left (hF : IsFunctionField k F)
       riemannRochSpace (A - WeilDivisor.ofPoint P + B)) :
     riemannRochSpace A * riemannRochSpace B = riemannRochSpace (A + B) := by
   have := finiteDimensional_riemannRochSpace hF (A + B)
-  have := finiteDimensional_of_le_sub (riemannRochSpace_mul_le A B)
+  have := finiteDimensional_of_le_sub (TauCeti.riemannRochSpace_mul_le_riemannRochSpace_add A B)
   obtain ⟨f, hfA, hf0, hford⟩ := (not_isBasepoint_iff_exists_ord_eq_neg_coeff).mp
     ((isBasepointFree_iff.mp (isBasepointFree_of_two_mul_genus_le_degree hF hex hA)) P)
   obtain ⟨b, hbB, hb0, hbord⟩ := (not_isBasepoint_iff_exists_ord_eq_neg_coeff).mp
@@ -390,14 +386,16 @@ private lemma riemannRochSpace_mul_eq_step_left (hF : IsFunctionField k F)
     Submodule.finrank_lt_finrank_of_lt (lt_of_le_of_ne hsub_le fun heq ↦ hfb_not (heq ▸ hfb_mem))
   have hle : Module.finrank k ↥(riemannRochSpace A * riemannRochSpace B) ≤
       Module.finrank k (riemannRochSpace (A + B)) :=
-    Submodule.finrank_mono (riemannRochSpace_mul_le A B)
+    Submodule.finrank_mono (TauCeti.riemannRochSpace_mul_le_riemannRochSpace_add A B)
   have hdim1 := dim_eq_degree_add_one_sub_genus_of_two_mul_genus_sub_one_le_degree hF hex hAB
   have hAB_deg : (A + B - WeilDivisor.ofPoint P).degree = (A + B).degree - 1 := by
     rw [degree_sub, degree_ofPoint, hP, Nat.cast_one]
   have hdim2 := dim_eq_degree_add_one_sub_genus_of_two_mul_genus_sub_one_le_degree hF hex
     (D := A + B) (by omega)
   rw [← dim_def] at hlt hle
-  exact Submodule.eq_of_le_of_finrank_eq (riemannRochSpace_mul_le A B) (by rw [← dim_def]; omega)
+  exact Submodule.eq_of_le_of_finrank_eq
+    (TauCeti.riemannRochSpace_mul_le_riemannRochSpace_add A B)
+    (by rw [← dim_def]; omega)
 
 /-- Base case `g = 0`, `deg A = 0`, `deg B = 1` of Mumford's normal-generation theorem. -/
 private lemma riemannRochSpace_mul_eq_genus_zero (hF : IsFunctionField k F)
@@ -406,7 +404,7 @@ private lemma riemannRochSpace_mul_eq_genus_zero (hF : IsFunctionField k F)
     riemannRochSpace A * riemannRochSpace B = riemannRochSpace (A + B) := by
   have := finiteDimensional_riemannRochSpace hF B
   have := finiteDimensional_riemannRochSpace hF (A + B)
-  have := finiteDimensional_of_le_sub (riemannRochSpace_mul_le A B)
+  have := finiteDimensional_of_le_sub (TauCeti.riemannRochSpace_mul_le_riemannRochSpace_add A B)
   have hdimA := dim_eq_degree_add_one_sub_genus_of_two_mul_genus_sub_one_le_degree hF hex
     (D := A) (by omega)
   have hdimB := dim_eq_degree_add_one_sub_genus_of_two_mul_genus_sub_one_le_degree hF hex
@@ -426,8 +424,11 @@ private lemma riemannRochSpace_mul_eq_genus_zero (hF : IsFunctionField k F)
   have hle1 : B.dim ≤ Module.finrank k ↥(riemannRochSpace A * riemannRochSpace B) := by
     rw [dim_def]; exact LinearMap.finrank_le_finrank_of_injective hφinj
   have hle2 : Module.finrank k ↥(riemannRochSpace A * riemannRochSpace B) ≤ (A + B).dim := by
-    rw [dim_def]; exact Submodule.finrank_mono (riemannRochSpace_mul_le A B)
-  exact Submodule.eq_of_le_of_finrank_eq (riemannRochSpace_mul_le A B) (by rw [← dim_def]; omega)
+    rw [dim_def]
+    exact Submodule.finrank_mono (TauCeti.riemannRochSpace_mul_le_riemannRochSpace_add A B)
+  exact Submodule.eq_of_le_of_finrank_eq
+    (TauCeti.riemannRochSpace_mul_le_riemannRochSpace_add A B)
+    (by rw [← dim_def]; omega)
 
 /-- General-position selection of `g` distinct rational places `Q_0, …, Q_{g-1}` for the base case
 `g ≥ 1`, `deg A = 2g`, `deg B = 2g + 1`. -/
@@ -570,7 +571,7 @@ private lemma riemannRochSpace_mul_eq_of_indexOfSpecialty_sub_eq_zero (hF : IsFu
     (hsub : riemannRochSpace (A + B - D) ≤ riemannRochSpace A * riemannRochSpace B) :
     riemannRochSpace A * riemannRochSpace B = riemannRochSpace (A + B) := by
   classical
-  refine le_antisymm (riemannRochSpace_mul_le A B) fun w hw ↦ ?_
+  refine le_antisymm (TauCeti.riemannRochSpace_mul_le_riemannRochSpace_add A B) fun w hw ↦ ?_
   have hsup : adeleFiltration (A - D) ⊔ diagonalRepartitions k F = repartitionSpace k F :=
     (weilDifferentialFiltration_eq_bot_iff hF (A - D)).mp
       ((weilDifferentialFiltration_eq_bot_iff_indexOfSpecialty_eq_zero hF hex (A - D)).mpr hiAD)
@@ -651,7 +652,7 @@ private lemma riemannRochSpace_mul_eq_of_indexOfSpecialty_sub_eq_zero (hF : IsFu
       exact (Q.valuation.map_sub _ _).trans (max_le hhead hsum_le)
     · have hDQ : D.coeff Q = 0 := by rwa [WeilDivisor.mem_support_iff, not_not] at hQ
       have hwv : w - v ∈ riemannRochSpace (A + B) :=
-        sub_mem hw (riemannRochSpace_mul_le A B hv_mem)
+        sub_mem hw (TauCeti.riemannRochSpace_mul_le_riemannRochSpace_add A B hv_mem)
       have hval := mem_riemannRochSpace_iff.mp hwv Q
       rwa [WeilDivisor.coeff_sub, hDQ, sub_zero]
   have hw_eq : w = (w - v) + v := (sub_add_cancel w v).symm
@@ -921,7 +922,7 @@ private lemma riemannRochSpace_mul_eq_of_conorm {k' F' : Type*} [Field k'] [Fiel
     riemannRochSpace A * riemannRochSpace B = riemannRochSpace (A + B) := by
   set V : Submodule k F := riemannRochSpace A * riemannRochSpace B
   have := finiteDimensional_riemannRochSpace hF (A + B)
-  have := finiteDimensional_of_le_sub (riemannRochSpace_mul_le A B)
+  have := finiteDimensional_of_le_sub (TauCeti.riemannRochSpace_mul_le_riemannRochSpace_add A B)
   have hle_span : riemannRochSpace (conorm k' F' (A + B)) ≤
       Submodule.span k' (algebraMap F F' '' (V : Set F)) := by
     rw [← hcon, riemannRochSpace_conorm_eq_span hex htop hF A,
@@ -957,8 +958,11 @@ private lemma riemannRochSpace_mul_eq_of_conorm {k' F' : Type*} [Field k'] [Fiel
     exact (finrank_span_le_card _).trans <| by
       rw [Set.toFinset_range]; exact Finset.card_image_le.trans (by simp)
   have hle3 : Module.finrank k V ≤ (A + B).dim := by
-    rw [dim_def]; exact Submodule.finrank_mono (riemannRochSpace_mul_le A B)
-  exact Submodule.eq_of_le_of_finrank_eq (riemannRochSpace_mul_le A B) (by rw [← dim_def]; omega)
+    rw [dim_def]
+    exact Submodule.finrank_mono (TauCeti.riemannRochSpace_mul_le_riemannRochSpace_add A B)
+  exact Submodule.eq_of_le_of_finrank_eq
+    (TauCeti.riemannRochSpace_mul_le_riemannRochSpace_add A B)
+    (by rw [← dim_def]; omega)
 
 /-- **Mumford's normal-generation theorem**: in any geometrically reduced algebraic function field
 `F / k` with exact constant field `k`, if `2 * g ≤ deg A` and `2 * g + 1 ≤ deg B`, then
