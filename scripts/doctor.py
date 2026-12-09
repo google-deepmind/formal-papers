@@ -36,6 +36,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import asdict, dataclass
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -1028,6 +1029,136 @@ def _collect_git_changed_paths(repo_dir: Path, base_ref: str) -> list[str]:
     return sorted(paths)
 
 
+_LEAN_IMPORT_RE = re.compile(r"^(?:public\s+)?(?:meta\s+)?import\s+(?:all\s+)?([^\s]+)")
+
+
+def _lean_header_imports(text: str) -> list[str]:
+    """Returns the modules imported by a Lean file header (imports end at the first other command)."""
+    mods: list[str] = []
+    depth = 0
+    for raw in text.splitlines():
+        line = raw.strip()
+        if depth:
+            depth = max(depth + line.count("/-") - line.count("-/"), 0)
+            continue
+        if not line or line.startswith("--"):
+            continue
+        if line.startswith("/-"):
+            depth = max(line.count("/-") - line.count("-/"), 0)
+            continue
+        if line in ("module", "prelude"):
+            continue
+        m = _LEAN_IMPORT_RE.match(line)
+        if not m:
+            break
+        mods.append(m.group(1))
+    return mods
+
+
+def check_sparse_import_cone(
+    workspace: Path | None = None, modules: list[str] | None = None, base_ref: str = ""
+) -> list[CheckResult]:
+    """Warns when the Lean files you are about to build import modules outside a sparse checkout.
+
+    `lake build` reports a tracked-but-not-checked-out import as "no such file or directory" /
+    "bad import", which reads like a broken tree rather than a checkout problem. The build
+    targets are `modules` plus the Lean files changed relative to `base_ref`; their imports are
+    followed transitively. Returns no result outside a git sparse checkout.
+    """
+    ws = (workspace or Path.cwd()).resolve()
+    while not ws.exists() and ws.parent != ws:
+        ws = ws.parent
+    rc, top, _ = _run_cmd(["git", "-C", str(ws), "rev-parse", "--show-toplevel"])
+    if rc != 0 or not top:
+        return []
+    root = Path(top)
+    rc, cfg, _ = _run_cmd(["git", "-C", str(root), "config", "--bool", "core.sparseCheckout"])
+    if rc != 0 or cfg.lower() != "true":
+        return []
+    rc, listing, _ = _run_cmd(["git", "-C", str(root), "ls-files", "-t", "--", "*.lean"], timeout=60)
+    if rc != 0:
+        return []
+    present: set[str] = set()
+    skipped: set[str] = set()
+    for entry in listing.splitlines():
+        tag, _, rel = entry.partition(" ")
+        if rel:
+            (skipped if tag == "S" else present).add(rel)
+    if not skipped:
+        return []
+
+    if not base_ref:
+        for cand in ("upstream/main", "origin/main"):
+            if _run_cmd(["git", "-C", str(root), "rev-parse", "--verify", "--quiet", cand])[0] == 0:
+                base_ref = cand
+                break
+    seeds = {mod.replace(".", "/") + ".lean" for mod in (modules or [])}
+    seeds.update(p for p in _collect_git_changed_paths(root, base_ref) if p.endswith(".lean"))
+    seeds = {rel for rel in seeds if rel in skipped or (root / rel).is_file()}
+    if not seeds:
+        return [
+            CheckResult(
+                "sparse_imports",
+                "INFO",
+                "Sparse checkout with no changed Lean files; pass --module <Lean.Module> to check a build target.",
+            )
+        ]
+
+    def _read(rel: str) -> str | None:
+        if rel not in skipped:
+            try:
+                return (root / rel).read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                return None
+        # Blobless clones do not hold skipped blobs; a preflight check must never fetch them.
+        proc = subprocess.run(
+            ["git", "-C", str(root), "cat-file", "blob", f":{rel}"],
+            capture_output=True,
+            check=False,
+            env={**os.environ, "GIT_NO_LAZY_FETCH": "1"},
+        )
+        return proc.stdout.decode("utf-8", errors="replace") if proc.returncode == 0 else None
+
+    missing = {rel for rel in seeds if rel in skipped}
+    unread = 0
+    seen = set(seeds)
+    queue = sorted(seeds)
+    while queue:
+        rel = queue.pop()
+        text = _read(rel)
+        if text is None:
+            unread += 1
+            continue
+        for mod in _lean_header_imports(text):
+            dep = mod.replace(".", "/") + ".lean"
+            if dep in seen or (dep not in skipped and dep not in present):
+                continue
+            seen.add(dep)
+            queue.append(dep)
+            if dep in skipped:
+                missing.add(dep)
+
+    if not missing:
+        return [
+            CheckResult(
+                "sparse_imports",
+                "PASS",
+                f"Sparse checkout holds every in-repo import of {len(seeds)} build target(s) ({len(seen)} modules).",
+            )
+        ]
+    dirs = sorted({str(Path(rel).parent) for rel in missing})
+    cone = [d for d in dirs if not any(d.startswith(other + "/") for other in dirs)]
+    names = sorted(rel[: -len(".lean")].replace("/", ".") for rel in missing)
+    shown = ", ".join(names[:3]) + (f", ... (+{len(names) - 3} more)" if len(names) > 3 else "")
+    detail = (
+        f"Sparse checkout is missing {len(names)} module(s) imported by {len(seeds)} build target(s) ({shown}). "
+        "`lake build` will report them as 'no such file or directory' / 'bad import'."
+    )
+    if unread:
+        detail += f" {unread} skipped file(s) are not available locally, so the list may be incomplete; re-run after adding."
+    return [CheckResult("sparse_imports", "WARN", detail, "git sparse-checkout add " + " ".join(cone))]
+
+
 def check_pr_hygiene(
     repo_dir: Path,
     *,
@@ -1208,6 +1339,12 @@ def build_parser() -> argparse.ArgumentParser:
     _add_paper_args(p_check)
     p_check.add_argument("--workspace", type=Path, default=None, help="Directory to check free disk space on.")
     p_check.add_argument("--offline", action="store_true", help="Skip GitHub and arXiv network checks.")
+    p_check.add_argument(
+        "--module",
+        action="append",
+        default=[],
+        help="Lean module you intend to build; in a sparse checkout, warn if its imports are not checked out (repeatable).",
+    )
     p_check.add_argument("--skip-license", action="store_true", help="Skip arXiv OAI-PMH license check.")
     p_check.add_argument(
         "--allow-existing",
@@ -1267,6 +1404,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.arxiv or args.slug:
             route = _route_from_args(parser, args)
         results, has_gh = check_host_environment(args.workspace)
+        results.extend(check_sparse_import_cone(args.workspace, args.module))
         if route is not None and not args.offline:
             results.extend(
                 check_remote_paper_status(
