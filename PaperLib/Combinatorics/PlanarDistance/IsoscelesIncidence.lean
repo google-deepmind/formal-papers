@@ -2,6 +2,8 @@ module
 
 public import PaperLib.Combinatorics.PlanarDistance.IsoscelesKinematic
 public import PaperLib.Combinatorics.PlanarDistance.DistancePairs
+public import PaperLib.Combinatorics.PlanarDistance.BisectorIncidence
+public import PaperLib.Combinatorics.PlanarDistance.IsoscelesExponent
 public import PaperLib.Combinatorics.PointPlaneIncidence.RudnevProof
 
 /-!
@@ -28,6 +30,9 @@ three pieces of fewer than `p ^ 2` points. Cauchy–Schwarz and the second momen
 - `PlanarDistance.sum_card_planarDistPairs_le`, `PlanarDistance.sum_card_planarDistPairs_sq_le`:
   first and second moments of the distance classes.
 - `PlanarDistance.bisectorEnergy_le_of_rich`: Proposition 12.
+- `PlanarDistance.exists_isoscelesTriples_le_rpow_seven_thirds`: Theorem 4 (the `7 / 3` bound)
+  for `(2 : F) ≠ 0`, from Proposition 12, the pruning of `IsoscelesPruning` and the exponent step
+  of `IsoscelesExponent`.
 -/
 
 @[expose] public section
@@ -543,5 +548,117 @@ theorem bisectorEnergy_le_of_rich : ∃ C : ℝ, 1 ≤ C ∧
   nlinarith [mul_nonneg hk0 (sq_nonneg n), sq_nonneg n]
 
 end Energy
+
+section SevenThirds
+
+/-- **The `7 / 3` isosceles bound over fields with `(2 : F) ≠ 0`** (Murphy–Petridis–Pham–Rudnev–
+Stevens, Theorem 4). Prune lines and circles with more than `⌊|E| ^ (2 / 3)⌋` points, bound the
+bisector energy of what is left by `bisectorEnergy_le_of_rich`, and combine with the
+Cauchy–Schwarz step `isoscelesTriples_sq_le_bisectorEnergy_mul`. -/
+theorem exists_isoscelesTriples_le_rpow_seven_thirds : ∃ K : ℝ, 4 ≤ K ∧
+    ∀ (F : Type u) [Field F] [DecidableEq F], (2 : F) ≠ 0 → ∀ E : Finset (F × F),
+      (ringChar F ≠ 0 → (E.card : ℝ) ≤ (ringChar F : ℝ) ^ (4 / 3 : ℝ)) →
+        (isoscelesTriples E E : ℝ) ≤ K * (E.card : ℝ) ^ (7 / 3 : ℝ) := by
+  obtain ⟨C, hC1, hP12⟩ := bisectorEnergy_le_of_rich.{u}
+  set K₁ : ℝ := (100 * (2 * C) ^ 2) ^ (1 / 3 : ℝ) with hK₁
+  have hK₁0 : 0 ≤ K₁ := by positivity
+  refine ⟨K₁ + 26, by linarith, ?_⟩
+  intro F _ _ h2 E hchar
+  rcases Nat.eq_zero_or_pos E.card with h0 | hpos
+  · rw [card_eq_zero.mp h0, isoscelesTriples_empty_left]
+    push_cast
+    positivity
+  set n : ℝ := (E.card : ℝ) with hn
+  have hn1 : 1 ≤ n := by rw [hn]; exact_mod_cast hpos
+  have hn0 : 0 ≤ n := by linarith
+  set x : ℝ := n ^ (2 / 3 : ℝ) with hx
+  have hx1 : 1 ≤ x := Real.one_le_rpow hn1 (by norm_num)
+  set k : ℕ := ⌊x⌋₊ with hk
+  have hk1 : 1 ≤ k := Nat.le_floor (by simpa using hx1)
+  have hkx : (k : ℝ) ≤ x := Nat.floor_le (by linarith)
+  have hk1' : (1 : ℝ) ≤ k := by exact_mod_cast hk1
+  have hx2k : x < 2 * k := by
+    have := Nat.lt_floor_add_one x
+    rw [← hk] at this
+    linarith
+  have hx3 : x ^ 3 = n ^ 2 := by
+    rw [hx, ← Real.rpow_natCast, ← Real.rpow_mul hn0]
+    norm_num
+  have hk3 : (k : ℝ) ^ 3 ≤ n ^ 2 := by
+    rw [← hx3]; exact pow_le_pow_left₀ (Nat.cast_nonneg _) hkx 3
+  obtain ⟨A', hA', hrich, hprune⟩ := exists_subset_isoscelesTriples_mul_le h2 k E
+  set n' : ℝ := (A'.card : ℝ) with hn'
+  set T' : ℝ := (isoscelesTriples A' A' : ℝ) with hT'
+  have hn'0 : 0 ≤ n' := Nat.cast_nonneg _
+  have hT'0 : 0 ≤ T' := Nat.cast_nonneg _
+  have hn'n : n' ≤ n := by rw [hn', hn]; exact_mod_cast card_le_card hA'
+  have hsq32 : ∀ y : ℝ, 0 ≤ y → y * Real.sqrt y = y ^ (3 / 2 : ℝ) := fun y hy ↦ by
+    rw [show (3 / 2 : ℝ) = 1 + 1 / 2 by norm_num, Real.rpow_add' hy (by norm_num),
+      Real.rpow_one, Real.sqrt_eq_rpow]
+  have hmono : n' * Real.sqrt n' ≤ n * Real.sqrt n :=
+    mul_le_mul hn'n (Real.sqrt_le_sqrt hn'n) (Real.sqrt_nonneg _) hn0
+  have hchar' : ringChar F ≠ 0 → n' * Real.sqrt n' ≤ (ringChar F : ℝ) ^ 2 := fun hp ↦ by
+    refine hmono.trans ?_
+    rw [hsq32 n hn0]
+    calc n ^ (3 / 2 : ℝ) ≤ ((ringChar F : ℝ) ^ (4 / 3 : ℝ)) ^ (3 / 2 : ℝ) :=
+          Real.rpow_le_rpow hn0 (hchar hp) (by norm_num)
+      _ = (ringChar F : ℝ) ^ 2 := by
+          rw [← Real.rpow_mul (Nat.cast_nonneg _)]
+          norm_num
+  have hB := hP12 F h2 A' k hchar' hrich
+  have hA : T' ^ 2 ≤ (bisectorEnergy A' : ℝ) * (3 * n' ^ 2) := by
+    have := isoscelesTriples_sq_le_bisectorEnergy_mul h2 A' A'
+    have hc : ((A'.card ^ 2 + 2 * A'.card ^ 2 : ℕ) : ℝ) = 3 * n' ^ 2 := by
+      rw [hn']; push_cast; ring
+    rw [← hc, hT']
+    exact_mod_cast this
+  have hinner : ((k : ℝ) + 1) * n' ^ 2 +
+      n' * Real.sqrt n' * Real.sqrt (T' + n' ^ 2) ≤
+      2 * (k * n ^ 2 + n * Real.sqrt n * Real.sqrt (T' + 3 * n ^ 2)) := by
+    have e1 : ((k : ℝ) + 1) * n' ^ 2 ≤ 2 * k * n ^ 2 := by
+      have : n' ^ 2 ≤ n ^ 2 := pow_le_pow_left₀ hn'0 hn'n 2
+      nlinarith
+    have e2 : Real.sqrt (T' + n' ^ 2) ≤ Real.sqrt (T' + 3 * n ^ 2) := by
+      refine Real.sqrt_le_sqrt ?_
+      have : n' ^ 2 ≤ n ^ 2 := pow_le_pow_left₀ hn'0 hn'n 2
+      nlinarith
+    have e3 : n' * Real.sqrt n' * Real.sqrt (T' + n' ^ 2) ≤
+        n * Real.sqrt n * Real.sqrt (T' + 3 * n ^ 2) :=
+      mul_le_mul hmono e2 (Real.sqrt_nonneg _) (by positivity)
+    have e4 : 0 ≤ n * Real.sqrt n * Real.sqrt (T' + 3 * n ^ 2) := by positivity
+    linarith
+  have hG : T' ^ 2 ≤ 3 * (2 * C) * n ^ 2 *
+      (k * n ^ 2 + n * Real.sqrt n * Real.sqrt (T' + 3 * n ^ 2)) := by
+    have hB0 : (0 : ℝ) ≤ bisectorEnergy A' := Nat.cast_nonneg _
+    have hn'n2 : 3 * n' ^ 2 ≤ 3 * n ^ 2 := by
+      have : n' ^ 2 ≤ n ^ 2 := pow_le_pow_left₀ hn'0 hn'n 2
+      linarith
+    calc T' ^ 2 ≤ (bisectorEnergy A' : ℝ) * (3 * n' ^ 2) := hA
+      _ ≤ (C * (((k : ℝ) + 1) * n' ^ 2 + n' * Real.sqrt n' * Real.sqrt (T' + n' ^ 2))) *
+            (3 * n ^ 2) := mul_le_mul hB hn'n2 (by positivity) (by positivity)
+      _ ≤ (C * (2 * (k * n ^ 2 + n * Real.sqrt n * Real.sqrt (T' + 3 * n ^ 2)))) *
+            (3 * n ^ 2) := by gcongr
+      _ = 3 * (2 * C) * n ^ 2 *
+            (k * n ^ 2 + n * Real.sqrt n * Real.sqrt (T' + 3 * n ^ 2)) := by ring
+  have hcube := isosceles_cube_le_of_energy_bound hn1 hT'0 hk3 (by linarith) hG
+  have hT'K := le_mul_rpow_seven_thirds_of_cube_le hT'0 hn0 (by positivity) hcube
+  -- the pruning cost `13 n ^ 3 / k` is at most `26 n ^ (7 / 3)`
+  have hn3 : n ^ 3 = n ^ (7 / 3 : ℝ) * x := by
+    rw [hx, ← Real.rpow_add (by linarith), ← Real.rpow_natCast]
+    norm_num
+  have hpr : (isoscelesTriples E E : ℝ) * k ≤ T' * k + 13 * n ^ 3 := by
+    rw [hT', hn]; exact_mod_cast hprune
+  have h73 : 0 ≤ n ^ (7 / 3 : ℝ) := by positivity
+  have hcost : 13 * n ^ 3 ≤ 26 * n ^ (7 / 3 : ℝ) * k := by
+    rw [hn3]; nlinarith
+  have hkpos : (0 : ℝ) < k := by linarith
+  have hfin : (isoscelesTriples E E : ℝ) ≤ T' + 26 * n ^ (7 / 3 : ℝ) := by
+    have : (isoscelesTriples E E : ℝ) * k ≤ (T' + 26 * n ^ (7 / 3 : ℝ)) * k := by nlinarith
+    exact le_of_mul_le_mul_right this hkpos
+  calc (isoscelesTriples E E : ℝ) ≤ T' + 26 * n ^ (7 / 3 : ℝ) := hfin
+    _ ≤ K₁ * n ^ (7 / 3 : ℝ) + 26 * n ^ (7 / 3 : ℝ) := by rw [hK₁]; linarith
+    _ = (K₁ + 26) * n ^ (7 / 3 : ℝ) := by ring
+
+end SevenThirds
 
 end PlanarDistance

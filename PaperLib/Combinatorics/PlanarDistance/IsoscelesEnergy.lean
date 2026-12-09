@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Combinatorics.FiniteFieldIncidence.IsoscelesTriples
 public import PaperLib.Combinatorics.PlanarDistance.BisectorEnergy
+public import PaperLib.Combinatorics.PlanarDistance.IsoscelesIncidence
 public import PaperLib.Meta.Megatheorem
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Data.ZMod.Basic
@@ -19,8 +20,9 @@ isosceles triples (`PlanarDistance.isoscelesTriples`) to nonzero-distance isosce
 (`FiniteFieldIncidence.nonzeroIsoscelesTriples`), the canonical Murphy–Petridis–Pham–Rudnev–Stevens
 asymptotic prime-field bound derived as a `@[megatheorem_corollary]` from
 `FiniteFieldIncidence.exists_const_card_nonzeroIsoscelesTriples_zmod_le`, the arbitrary-field
-`K * |E| ^ (7 / 3)` `megatheorem` pillar subject to the positive-characteristic cutoff
-`|E| ≤ (ringChar F) ^ (4 / 3)`, and medium-regime inhabitation and sharpness counterexamples.
+`K * |E| ^ (7 / 3)` bound subject to the positive-characteristic cutoff
+`|E| ≤ (ringChar F) ^ (4 / 3)` (proved in `IsoscelesIncidence`), and medium-regime inhabitation
+and sharpness counterexamples.
 
 ## Main declarations
 
@@ -44,7 +46,7 @@ asymptotic prime-field bound derived as a `@[megatheorem_corollary]` from
   - `PlanarDistance.isoscelesTriples_le_card_nonzeroIsoscelesTriples_add_two_mul_sq`:
     `isoscelesTriples E E ≤ (FiniteFieldIncidence.nonzeroIsoscelesTriples E).card + 2 * E.card ^ 2`
     over every field `F`.
-- **Murphy–Petridis–Pham–Rudnev–Stevens prime-field corollaries and arbitrary-field pillar**:
+- **Murphy–Petridis–Pham–Rudnev–Stevens prime-field corollaries and arbitrary-field bound**:
   - `PlanarDistance.murphy_isoscelesTriples_prime_le` (`@[megatheorem_corollary]`):
     asymptotic prime-field bound
     `∃ C > 0, isoscelesTriples E E ≤ C * (|E|^3 / p + p^(2/3) * |E|^(5/3) + p^(1/4) * |E|^2)`
@@ -52,8 +54,8 @@ asymptotic prime-field bound derived as a `@[megatheorem_corollary]` from
   - `PlanarDistance.murphy_isoscelesTriples_prime_le_cube_div` (`@[megatheorem_corollary]`):
     cubic main-term bound `isoscelesTriples E E ≤ K * (|E| ^ 3 / p)` above `C₀ * p ^ (5 / 4) ≤ |E|`
     for every `C₀ > 0`.
-  - `PlanarDistance.murphy_isoscelesTriples_arbitrary_field` (`megatheorem`),
-    `PlanarDistance.murphy_isoscelesTriples_charZero` (`@[megatheorem_corollary]`):
+  - `PlanarDistance.murphy_isoscelesTriples_arbitrary_field`,
+    `PlanarDistance.murphy_isoscelesTriples_charZero`:
     universe-polymorphic `K * |E| ^ (7 / 3)` bound (`4 ≤ K`) over arbitrary fields with
     `ringChar F ≠ 0 → |E| ≤ (ringChar F) ^ (4 / 3)`, and its unrestricted characteristic-zero
     specialization.
@@ -384,7 +386,7 @@ theorem isoscelesTriples_le_card_nonzeroIsoscelesTriples_add_two_mul_sq
 
 end ZeroLegBridge
 
-/-! ### 3. Murphy–Petridis–Pham–Rudnev–Stevens Corollaries and Arbitrary-Field Pillar -/
+/-! ### 3. Murphy–Petridis–Pham–Rudnev–Stevens Corollaries and the Arbitrary-Field Bound -/
 
 section Megatheorems
 
@@ -478,27 +480,29 @@ theorem murphy_isoscelesTriples_prime_le_cube_div {C₀ : ℝ} (hC₀ : 0 < C₀
       (1 + (C₀ ^ (4 / 3 : ℝ))⁻¹ + C₀⁻¹) * (n ^ 3 / q) := by linarith
   exact (hbound p E).trans ((mul_le_mul_of_nonneg_left hsum hC_pos.le).trans_eq (by ring))
 
--- Preserve Lean 4's `withInitQuotContext` slot (`3499573505`) formerly occupied by
--- `murphy_isoscelesTriples_prime_le` so `murphy_isoscelesTriples_arbitrary_field` retains
--- its locked kernel type (`3499573506`) in `scripts/megatheorems_allowlist.json`.
-private inductive MurphyPrimeSlot.megatheoremAx : Prop
-
 /-- **Murphy–Petridis–Pham–Rudnev–Stevens arbitrary-field isosceles triple bound**
 (Murphy–Petridis–Pham–Rudnev–Stevens, *J. Lond. Math. Soc.* **105** (2022), 469–499): there exists
 an absolute real constant `K ≥ 4` such that for every field `F` and every finite planar point set
 `E ⊆ F × F` satisfying `|E| ≤ (ringChar F) ^ (4 / 3)` whenever `ringChar F ≠ 0`, the number of
 ordered non-isotropic isosceles triples in `E` satisfies
-`isoscelesTriples E E ≤ K * |E| ^ (7 / 3)`. -/
-megatheorem murphy_isoscelesTriples_arbitrary_field :
+`isoscelesTriples E E ≤ K * |E| ^ (7 / 3)`. In characteristic `2` the count is `0`; otherwise
+this is `exists_isoscelesTriples_le_rpow_seven_thirds`. -/
+theorem murphy_isoscelesTriples_arbitrary_field :
     ∃ K : ℝ, 4 ≤ K ∧
       ∀ (F : Type u) [Field F] [DecidableEq F] (E : Finset (F × F)),
         (ringChar F ≠ 0 → (E.card : ℝ) ≤ (ringChar F : ℝ) ^ (4 / 3 : ℝ)) →
-          (isoscelesTriples E E : ℝ) ≤ K * (E.card : ℝ) ^ (7 / 3 : ℝ)
+          (isoscelesTriples E E : ℝ) ≤ K * (E.card : ℝ) ^ (7 / 3 : ℝ) := by
+  obtain ⟨K, hK4, hbound⟩ := exists_isoscelesTriples_le_rpow_seven_thirds.{u}
+  refine ⟨K, hK4, fun F _ _ E hE ↦ ?_⟩
+  by_cases h2 : (2 : F) = 0
+  · rw [isoscelesTriples_eq_zero_of_two_eq_zero h2, Nat.cast_zero]
+    have : (0 : ℝ) ≤ K := by linarith
+    positivity
+  · exact hbound F h2 E hE
 
 /-- Over any field `F` of characteristic zero, the `K * |E| ^ (7 / 3)` bound on
 `isoscelesTriples E E` holds uniformly for all finite subsets `E ⊆ F × F` with no cardinality
 restriction. -/
-@[megatheorem_corollary]
 theorem murphy_isoscelesTriples_charZero :
     ∃ K : ℝ, 4 ≤ K ∧
       ∀ (F : Type u) [Field F] [CharZero F] [DecidableEq F] (E : Finset (F × F)),
