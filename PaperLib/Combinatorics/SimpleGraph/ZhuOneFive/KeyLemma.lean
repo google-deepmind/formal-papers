@@ -279,6 +279,7 @@ theorem isSufficient_of_blocks [DecidableEq σ] {J : Finset σ} {A B : Set σ}
     prod_ne_zero_iff.mpr fun e _ ↦ by simp only [hs₃]; split_ifs <;> norm_num
   have hψM : (∏ e ∈ E₃, X (jt e)) * monomial m (1 : ℝ) = zhuPsi P u v tp tm := by
     rw [zhuPsi_eq_monomial, ← hΨ, ← hmψ,
+      -- split the monomial `ψe + m` into a product of two monomials
       show (monomial (ψe + m) (1 : ℝ)) = monomial ψe 1 * monomial m 1 by
         rw [monomial_mul_monomial, mul_one]]
     congr 1
@@ -324,7 +325,8 @@ theorem isSufficient_of_blocks [DecidableEq σ] {J : Finset σ} {A B : Set σ}
     factorialPair_mul_mul_of_supported (A := B) sX₂ sQ₂ (supported_mono hJB sJ₁)
       (supported_mono hJB sJ₂)]
   refine mul_ne_zero hF₁Q (mul_ne_zero ?_ ?_)
-  · change factorialPair (∏ e ∈ E₂, X (iE e)) (∏ e ∈ E₂, edgeDiff e) ≠ 0
+  · -- unfold the second factor of the product back to its two named products
+    change factorialPair (∏ e ∈ E₂, X (iE e)) (∏ e ∈ E₂, edgeDiff e) ≠ 0
     rw [factorialPair_prod_prod_of_supported (A := fun e ↦ {w | w ∈ e})]
     · exact prod_ne_zero_iff.mpr fun e he ↦ factorialPair_X_edgeDiff_ne_zero (hiE e he) (hE₂d e he)
     · intro e he f hf hef

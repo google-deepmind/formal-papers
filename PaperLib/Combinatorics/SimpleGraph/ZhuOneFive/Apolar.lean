@@ -238,7 +238,8 @@ noncomputable def factorialPair (f g : MvPolynomial σ ℝ) : ℝ :=
 theorem factorialPair_add_left (f₁ f₂ g : MvPolynomial σ ℝ) :
     factorialPair (f₁ + f₂) g = factorialPair f₁ g + factorialPair f₂ g := by
   rw [factorialPair, factorialPair, factorialPair, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun _ _ ↦ by simp; ring
+  exact Finset.sum_congr rfl fun _ _ ↦ by
+    simp only [AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply]; ring
 
 theorem factorialPair_smul_left (c : ℝ) (f g : MvPolynomial σ ℝ) :
     factorialPair (c • f) g = c * factorialPair f g := by

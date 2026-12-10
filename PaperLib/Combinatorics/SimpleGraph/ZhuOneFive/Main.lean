@@ -13,14 +13,14 @@ import Mathlib.Combinatorics.Nullstellensatz
 /-!
 # Zhu's `(1,5)`-Choosability Theorem
 
-From algebraic `(1,5)`-choosability (`algCh_four`) to list weightings.
+From algebraic $(1,5)$-choosability (`algCh_four`) to list weightings.
 
-Put `N_v = y_v + ∑_{e ∋ v} z_e` in variables `y_v` (vertices) and `z_e` (edges), and
-`P = ∏_{e = uv} (N_u - N_v)`, the substitution of `N` into `Q_E`. A single edge factor
-`(x_a + x_b)` of `H^K` acts on `Q_E` through `∂_a + ∂_b`, which the substitution turns into
-`∂/∂z_e` (`pderiv_inr_aeval`). Hence `⟨H^K, Q_E⟩ = ⟨z^K, P⟩` (`factorialPair_edgeH_eq`), so
-the coefficient of `z^K` in `P` is nonzero, and the Combinatorial Nullstellensatz gives weights
-from lists of sizes `1` (vertices) and `5` (edges), since `K ≤ 4`.
+Put $N_v = y_v + ∑_{e ∋ v} z_e$ in variables $y_v$ (vertices) and $z_e$ (edges), and
+$P = ∏_{e = uv} (N_u - N_v)$, the substitution of $N$ into $Q_E$. A single edge factor
+$(x_a + x_b)$ of $H^K$ acts on $Q_E$ through $∂_a + ∂_b$, which the substitution turns into
+$∂/∂z_e$ (`pderiv_inr_aeval`). Hence $⟨H^K, Q_E⟩ = ⟨z^K, P⟩$ (`factorialPair_edgeH_eq`), so
+the coefficient of $z^K$ in $P$ is nonzero, and the Combinatorial Nullstellensatz gives weights
+from lists of sizes $1$ (vertices) and $5$ (edges), since $K ≤ 4$.
 -/
 
 @[expose] public section

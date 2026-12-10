@@ -284,6 +284,7 @@ theorem algCh_five_of_isGood (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edge
     intro j
     simp only [Finsupp.finsetSum_apply, Finsupp.add_apply, Finsupp.single_apply,
       sum_add_distrib, sum_boole, Nat.cast_id]
+    -- `simp only` leaves the counts as `Finset.card` of filters; restate them by name.
     change ((edgesJ3 E J).filter fun e ↦ jEnd J e = j).card ≤
       (P.filter fun p ↦ p.snd = j).card + (P.filter fun p ↦ σ p.fst p.snd = j).card
     by_cases hjJ : j ∉ J

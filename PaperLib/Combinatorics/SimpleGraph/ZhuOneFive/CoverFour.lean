@@ -406,6 +406,7 @@ theorem algCh_four_of_data (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edgesJ
     simp only [Finsupp.finsetSum_apply, Finsupp.add_apply, Finsupp.single_apply,
       sum_add_distrib, sum_boole, Nat.cast_id, P, sum_disjSum, hend₁, hend₂, st,
       Sum.elim_inl, Sum.elim_inr]
+    -- `simp only` leaves the counts as `Finset.card` of filters; restate them by name.
     change ((edgesJ3 E J).filter fun e ↦ jEnd J e = j).card ≤
       (P₁.filter fun p ↦ p.snd = j).card + (P₂.filter fun e ↦ y (i₁ e) = j).card +
         ((P₁.filter fun p ↦ σ p.fst p.snd = j).card + (P₂.filter fun e ↦ y (i₂ e) = j).card)

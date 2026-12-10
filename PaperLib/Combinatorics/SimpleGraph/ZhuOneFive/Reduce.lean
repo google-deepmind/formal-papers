@@ -72,6 +72,7 @@ theorem derivation_pow_mul_of_eq_zero {h : MvPolynomial V ℝ} (hh : D h = 0) (n
   | succ n ih =>
     rw [pow_succ', mul_apply_eq_comp, ih, mul_apply_eq_comp]
     set y := ((D : Module.End ℝ (MvPolynomial V ℝ)) ^ n) g
+    -- the power applied to `h * g` is `D` applied to `h * y` by `pow_succ'`
     change D (h * y) = h * D y
     rw [Derivation.leibniz, hh, smul_zero, add_zero, smul_eq_mul]
 
@@ -95,6 +96,7 @@ theorem derivation_pow_succ_mul_of_eq_C {ℓ : MvPolynomial V ℝ} {c : ℝ} (h�
         = y := by
       rw [hy, pow_succ', mul_apply_eq_comp]
     rw [hz]
+    -- the endomorphism power unfolds to `D` applied to `ℓ * y` by `pow_succ'`
     change D (ℓ * y) + _ = ℓ * D y + _
     rw [derivation_mul_of_eq_C D hℓ, add_assoc, ← add_smul]
     congr 2
