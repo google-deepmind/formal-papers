@@ -1,0 +1,812 @@
+/-
+Copyright (c) 2026 Arshia Soltani Moakhar, Iman Gholami, Max Springer, Mahdi JafariRaviz,
+MohammadTaghi Hajiaghayi, The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Arshia Soltani Moakhar, Iman Gholami, Max Springer, Mahdi JafariRaviz,
+MohammadTaghi Hajiaghayi, The PaperLib contributors
+Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheorem (Apache-2.0).
+-/
+module
+
+public import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.LineGraph.MajorAttachment.CompleteExtraEdges
+public import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.LineGraph.Overshadowed
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.LineGraph.MajorAttachment.HangingTracks
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.LineGraph.SmallAttachment.AnyVertexType
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.LineGraph.StripSystem.RungBranch
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Prism.Theta.AddBranch
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Prism.Theta.AddBranchBipartite
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Prism.Theta.AddBranchK4
+import Mathlib.Tactic.TypeStar
+import Aesop.BuiltinRules
+import Aesop.Frontend.Tactic
+import Aesop.Main
+import Cslib.Tactic.Membership
+
+/-!
+# Building appearances from edge indexings
+
+This file builds a line graph isomorphism from matching indexings of host edges and graph vertices.
+It uses this to construct the overshadowed appearance of `K₄` in `Gᶜ` needed in the degree-two
+junction case of the major attachment theorem.
+
+## Main definitions
+
+* `lineGraphIsoInduceOfEdgeIndex`: a line graph isomorphism built from compatible indexings
+
+## Main results
+
+* `compl_adj_image_iff_disjoint`: adjacency in the complement is disjointness of edges
+* `exists_overshadowed_k4_appearance_compl`: the complement has an overshadowed appearance of `K₄`
+
+## References
+
+* M. Chudnovsky, N. Robertson, P. Seymour, R. Thomas, *The strong perfect graph theorem*, Ann. of
+  Math. 164 (2006) 51–229, doi:10.4007/annals.2006.164.51
+-/
+
+public section
+
+namespace PaperLib.PerfectGraph
+
+/-- The three tracks between `0` and `1` defining the six-vertex, seven-edge theta graph
+`shortTheta`. -/
+private def shortThetaTrack : Fin 3 → List (Fin 6)
+  | 0 => [0, 2, 3, 1]
+  | 1 => [0, 4, 5, 1]
+  | 2 => [0, 1]
+
+/-- The fixed seven-edge theta used in the short `K₄` complement construction. -/
+private def shortTheta : SimpleGraph (Fin 6) :=
+  SimpleGraph.fromEdgeSet (⋃ i : Fin 3, trackEdges (shortThetaTrack i))
+
+private theorem shortThetaDatum : IsThetaDatum shortTheta 0 1 shortThetaTrack := by
+  classical
+  unfold IsThetaDatum
+  refine ⟨by decide, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro i
+    have hnd : (shortThetaTrack i).Nodup := by fin_cases i <;> decide
+    have hedge : ∀ k : ℕ, (hk : k + 1 < (shortThetaTrack i).length) →
+        shortTheta.Adj (shortThetaTrack i)[k] (shortThetaTrack i)[k + 1] := by
+      intro k hk
+      apply (SimpleGraph.mem_edgeSet shortTheta).mp
+      rw [shortTheta, SimpleGraph.edgeSet_fromEdgeSet]
+      constructor
+      · exact Set.mem_iUnion.mpr ⟨i, ⟨k, hk, rfl⟩⟩
+      · rw [Sym2.mem_diagSet, Sym2.mk_isDiag_iff]
+        exact fun h => (by omega : k ≠ k + 1) (hnd.getElem_inj_iff.mp h)
+    refine ⟨⟨?_, hnd, hedge⟩, ?_, ?_⟩
+    · fin_cases i <;> decide
+    · fin_cases i <;> decide
+    · fin_cases i <;> decide
+  · intro i
+    fin_cases i <;> decide
+  · intro i j hij v hv
+    fin_cases i <;> fin_cases j <;>
+      simp_all [shortThetaTrack, trackInterior] <;> aesop
+  · intro i v hv
+    fin_cases i <;> simp_all [shortThetaTrack, trackInterior] <;> aesop
+  · intro v
+    fin_cases v
+    · exact Or.inl rfl
+    · exact Or.inr (Or.inl rfl)
+    · exact Or.inr (Or.inr ⟨0, by simp [shortThetaTrack, trackInterior]⟩)
+    · exact Or.inr (Or.inr ⟨0, by simp [shortThetaTrack, trackInterior]⟩)
+    · exact Or.inr (Or.inr ⟨1, by simp [shortThetaTrack, trackInterior]⟩)
+    · exact Or.inr (Or.inr ⟨1, by simp [shortThetaTrack, trackInterior]⟩)
+  · rw [shortTheta, SimpleGraph.edgeSet_fromEdgeSet]
+    apply sdiff_eq_left.mpr
+    rw [Set.disjoint_left]
+    intro e he hdiag
+    simp only [Set.mem_iUnion] at he
+    obtain ⟨i, hi⟩ := he
+    obtain ⟨k, hk, hke⟩ := hi
+    rw [hke, Sym2.mem_diagSet, Sym2.mk_isDiag_iff] at hdiag
+    have hnd : (shortThetaTrack i).Nodup := by
+      fin_cases i <;> decide
+    exact (by omega : k ≠ k + 1) (hnd.getElem_inj_iff.mp hdiag)
+
+/-- Build a line-graph isomorphism from compatible finite indexings of the host edges and the
+vertices of an induced subgraph. -/
+@[expose]
+noncomputable def lineGraphIsoInduceOfEdgeIndex {V W I : Type*}
+    (G : SimpleGraph V) (H : SimpleGraph W)
+    (edge : I ≃ H.edgeSet) (w : I → V) (hwinj : Function.Injective w)
+    (hrel : ∀ i j : I, H.lineGraph.Adj (edge i) (edge j) ↔ G.Adj (w i) (w j)) :
+    H.lineGraph ≃g G.induce (Set.range w) := by
+  classical
+  let w' : I → Set.range w := fun i => ⟨w i, ⟨i, rfl⟩⟩
+  have hw'bij : Function.Bijective w' := by
+    constructor
+    · intro i j hij
+      exact hwinj (congrArg Subtype.val hij)
+    · rintro ⟨x, i, rfl⟩
+      exact ⟨i, rfl⟩
+  let we : I ≃ Set.range w := Equiv.ofBijective w' hw'bij
+  exact
+    { toEquiv := edge.symm.trans we
+      map_rel_iff' := by
+        intro e f
+        have hr := hrel (edge.symm e) (edge.symm f)
+        simpa [we, w'] using hr.symm }
+
+/-- Enumeration of the seven edges of `shortTheta` as unordered pairs of vertices in `Fin 6`. -/
+private def shortThetaEdgeVal : Fin 7 → Sym2 (Fin 6)
+  | 0 => s(0, 2)
+  | 1 => s(2, 3)
+  | 2 => s(3, 1)
+  | 3 => s(0, 4)
+  | 4 => s(4, 5)
+  | 5 => s(5, 1)
+  | 6 => s(0, 1)
+
+private theorem shortThetaEdgeVal_mem (i : Fin 7) : shortThetaEdgeVal i ∈ shortTheta.edgeSet := by
+  fin_cases i
+  · simp only [shortThetaEdgeVal]
+    rw [shortTheta, SimpleGraph.edgeSet_fromEdgeSet]
+    exact ⟨Set.mem_iUnion.mpr ⟨0, ⟨0, by decide, by simp [shortThetaTrack]⟩⟩, by simp⟩
+  · simp only [shortThetaEdgeVal]
+    rw [shortTheta, SimpleGraph.edgeSet_fromEdgeSet]
+    exact ⟨Set.mem_iUnion.mpr ⟨0, ⟨1, by decide, by simp [shortThetaTrack]⟩⟩, by simp⟩
+  · simp only [shortThetaEdgeVal]
+    rw [shortTheta, SimpleGraph.edgeSet_fromEdgeSet]
+    exact ⟨Set.mem_iUnion.mpr ⟨0, ⟨2, by decide, by simp [shortThetaTrack]⟩⟩, by simp⟩
+  · simp only [shortThetaEdgeVal]
+    rw [shortTheta, SimpleGraph.edgeSet_fromEdgeSet]
+    exact ⟨Set.mem_iUnion.mpr ⟨1, ⟨0, by decide, by simp [shortThetaTrack]⟩⟩, by simp⟩
+  · simp only [shortThetaEdgeVal]
+    rw [shortTheta, SimpleGraph.edgeSet_fromEdgeSet]
+    exact ⟨Set.mem_iUnion.mpr ⟨1, ⟨1, by decide, by simp [shortThetaTrack]⟩⟩, by simp⟩
+  · simp only [shortThetaEdgeVal]
+    rw [shortTheta, SimpleGraph.edgeSet_fromEdgeSet]
+    exact ⟨Set.mem_iUnion.mpr ⟨1, ⟨2, by decide, by simp [shortThetaTrack]⟩⟩, by simp⟩
+  · simp only [shortThetaEdgeVal]
+    rw [shortTheta, SimpleGraph.edgeSet_fromEdgeSet]
+    exact ⟨Set.mem_iUnion.mpr ⟨2, ⟨0, by decide, by simp [shortThetaTrack]⟩⟩, by simp⟩
+
+/-- The `i`-th edge of `shortTheta`, packaged as an element of `shortTheta.edgeSet`. -/
+private def shortThetaEdge (i : Fin 7) : shortTheta.edgeSet :=
+  ⟨shortThetaEdgeVal i, shortThetaEdgeVal_mem i⟩
+
+private def shortK4EdgePattern {W : Type*} (b b₁ b₂ u v : W) (e₃ : Sym2 W) :
+    Fin 7 → Sym2 W
+  | 0 => s(b₂, v)
+  | 1 => s(b, b₁)
+  | 2 => s(b₂, u)
+  | 3 => s(b₁, u)
+  | 4 => s(b, b₂)
+  | 5 => s(b₁, v)
+  | 6 => e₃
+
+private theorem shortThetaEdge_bijective : Function.Bijective shortThetaEdge := by
+  classical
+  constructor
+  · intro i j hij
+    have hv : shortThetaEdgeVal i = shortThetaEdgeVal j := congrArg Subtype.val hij
+    fin_cases i <;> fin_cases j <;> simp_all [shortThetaEdgeVal]
+  · intro e
+    have he : (e : Sym2 (Fin 6)) ∈ ⋃ i : Fin 3, trackEdges (shortThetaTrack i) := by
+      have he' := e.property
+      simp only [shortTheta, SimpleGraph.edgeSet_fromEdgeSet] at he'
+      exact he'.1
+    simp only [Set.mem_iUnion] at he
+    obtain ⟨i, k, hk, hke⟩ := he
+    fin_cases i
+    · dsimp only [shortThetaTrack, List.length] at hk
+      rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2) with rfl | rfl | rfl
+      · refine ⟨0, Subtype.ext ?_⟩
+        simpa [shortThetaEdge, shortThetaEdgeVal, shortThetaTrack] using hke.symm
+      · refine ⟨1, Subtype.ext ?_⟩
+        simpa [shortThetaEdge, shortThetaEdgeVal, shortThetaTrack] using hke.symm
+      · refine ⟨2, Subtype.ext ?_⟩
+        simpa [shortThetaEdge, shortThetaEdgeVal, shortThetaTrack] using hke.symm
+    · dsimp only [shortThetaTrack, List.length] at hk
+      rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2) with rfl | rfl | rfl
+      · refine ⟨3, Subtype.ext ?_⟩
+        simpa [shortThetaEdge, shortThetaEdgeVal, shortThetaTrack] using hke.symm
+      · refine ⟨4, Subtype.ext ?_⟩
+        simpa [shortThetaEdge, shortThetaEdgeVal, shortThetaTrack] using hke.symm
+      · refine ⟨5, Subtype.ext ?_⟩
+        simpa [shortThetaEdge, shortThetaEdgeVal, shortThetaTrack] using hke.symm
+    · dsimp only [shortThetaTrack, List.length] at hk
+      have hk0 : k = 0 := by omega
+      subst k
+      refine ⟨6, Subtype.ext ?_⟩
+      simpa [shortThetaEdge, shortThetaEdgeVal, shortThetaTrack] using hke.symm
+
+/-- The equivalence `Fin 7 ≃ shortTheta.edgeSet` given by `shortThetaEdge`. -/
+private noncomputable def shortThetaEdgeEquiv : Fin 7 ≃ shortTheta.edgeSet :=
+  Equiv.ofBijective shortThetaEdge shortThetaEdge_bijective
+
+/-- Seven labelled vertices with the complementary theta-line adjacency pattern form the base
+appearance used before the antipath is attached. -/
+private noncomputable def shortThetaIsoInduce {V : Type*}
+    (G : SimpleGraph V) (w : Fin 7 → V) (hwinj : Function.Injective w)
+    (hrel : ∀ i j : Fin 7,
+      shortTheta.lineGraph.Adj (shortThetaEdge i) (shortThetaEdge j) ↔ G.Adj (w i) (w j)) :
+    shortTheta.lineGraph ≃g G.induce (Set.range w) :=
+  lineGraphIsoInduceOfEdgeIndex G shortTheta shortThetaEdgeEquiv w hwinj hrel
+
+private theorem shortThetaIsoInduce_apply {V : Type*}
+    (G : SimpleGraph V) (w : Fin 7 → V) (hwinj : Function.Injective w)
+    (hrel : ∀ i j : Fin 7,
+      shortTheta.lineGraph.Adj (shortThetaEdge i) (shortThetaEdge j) ↔ G.Adj (w i) (w j))
+    (i : Fin 7) :
+    (↑(shortThetaIsoInduce G w hwinj hrel (shortThetaEdge i)) : V) = w i := by
+  classical
+  dsimp only [shortThetaIsoInduce, lineGraphIsoInduceOfEdgeIndex]
+  exact congrArg w (shortThetaEdgeEquiv.symm_apply_apply i)
+
+private theorem shortThetaIsoInduce_eq_iff {V : Type*}
+    (G : SimpleGraph V) (w : Fin 7 → V) (hwinj : Function.Injective w)
+    (hrel : ∀ i j : Fin 7,
+      shortTheta.lineGraph.Adj (shortThetaEdge i) (shortThetaEdge j) ↔ G.Adj (w i) (w j))
+    (e : shortTheta.edgeSet) (i : Fin 7) :
+    (↑(shortThetaIsoInduce G w hwinj hrel e) : V) = w i ↔ e = shortThetaEdge i := by
+  constructor
+  · intro h
+    apply (EquivLike.injective (shortThetaIsoInduce G w hwinj hrel))
+    apply Subtype.ext
+    simpa [shortThetaIsoInduce_apply G w hwinj hrel i] using h
+  · rintro rfl
+    exact shortThetaIsoInduce_apply G w hwinj hrel i
+
+private theorem shortThetaEdge_incident_two (e : shortTheta.edgeSet)
+    (h : (2 : Fin 6) ∈ (e : Sym2 (Fin 6))) :
+    e = shortThetaEdge 0 ∨ e = shortThetaEdge 1 := by
+  obtain ⟨i, rfl⟩ := shortThetaEdge_bijective.2 e
+  fin_cases i <;> simp_all [shortThetaEdge, shortThetaEdgeVal]
+
+private theorem shortThetaEdge_incident_five (e : shortTheta.edgeSet)
+    (h : (5 : Fin 6) ∈ (e : Sym2 (Fin 6))) :
+    e = shortThetaEdge 4 ∨ e = shortThetaEdge 5 := by
+  obtain ⟨i, rfl⟩ := shortThetaEdge_bijective.2 e
+  fin_cases i <;> simp_all [shortThetaEdge, shortThetaEdgeVal]
+
+private theorem shortTheta_not_adj_two_five : ¬ shortTheta.Adj 2 5 := by
+  intro h
+  obtain ⟨i, hi⟩ := shortThetaEdge_bijective.2
+    (⟨s(2, 5), (SimpleGraph.mem_edgeSet shortTheta).mpr h⟩ : shortTheta.edgeSet)
+  fin_cases i <;> simp_all [shortThetaEdge, shortThetaEdgeVal]
+
+/-- Under a line-graph appearance, two represented host edges are adjacent in the complement
+exactly when the two edges are disjoint. -/
+theorem compl_adj_image_iff_disjoint {V W : Type*}
+    (G : SimpleGraph V) (H : SimpleGraph W) (K : Set V)
+    (φ : H.lineGraph ≃g G.induce K) (e f : H.edgeSet) :
+    Gᶜ.Adj (↑(φ e) : V) (↑(φ f) : V) ↔ DisjointEdges (e : Sym2 W) (f : Sym2 W) := by
+  classical
+  rw [SimpleGraph.compl_adj]
+  constructor
+  · rintro ⟨hvalne, hnadj⟩ v ⟨hve, hvf⟩
+    have hef : e ≠ f := by
+      intro hef
+      exact hvalne (congrArg (fun q : H.edgeSet => (↑(φ q) : V)) hef)
+    apply hnadj
+    exact φ.map_adj_iff.mpr
+      (SimpleGraph.lineGraph_adj_iff_exists.mpr ⟨hef, v, hve, hvf⟩)
+  · intro hdis
+    have hef : e ≠ f := by
+      intro hef
+      subst f
+      rcases e with ⟨e, he⟩
+      induction e using Sym2.ind with
+      | _ x y => exact hdis x ⟨Sym2.mem_mk_left x y, Sym2.mem_mk_left x y⟩
+    refine ⟨?_, ?_⟩
+    · intro hval
+      exact hef ((EquivLike.injective φ) (Subtype.ext hval))
+    · intro hadj
+      obtain ⟨-, v, hve, hvf⟩ :=
+        SimpleGraph.lineGraph_adj_iff_exists.mp (φ.map_adj_iff.mp hadj)
+      exact hdis v ⟨hve, hvf⟩
+
+/-- An `X_i` edge misses exactly the omitted vertex `y_i` among `Y`, expressed in the
+complement and through the line-graph labelling. -/
+theorem compl_adj_image_of_extraEdges_iff {V W : Type*}
+    (G : SimpleGraph V) (H : SimpleGraph W) (K Y : Set V)
+    (φ : H.lineGraph ≃g G.induce K) {e : Sym2 W} {y x : V}
+    (heE : e ∈ H.edgeSet) (he : e ∈ extraEdges G H K φ Y y) (hxY : x ∈ Y)
+    (hxK : x ∉ K) :
+    Gᶜ.Adj x (↑(φ ⟨e, heE⟩) : V) ↔ x = y := by
+  classical
+  rcases he with ⟨⟨heE', hc⟩, hn⟩
+  have hy_not : ¬ G.Adj (↑(φ ⟨e, heE⟩) : V) y := by
+    intro hy
+    apply hn
+    refine ⟨heE, ?_⟩
+    intro z hz
+    by_cases hzy : z = y
+    · simpa [hzy] using hy
+    · exact hc z ⟨hz, by simpa using hzy⟩
+  rw [SimpleGraph.compl_adj]
+  constructor
+  · rintro ⟨-, hnadj⟩
+    by_contra hxy
+    exact hnadj (hc x ⟨hxY, by simpa using hxy⟩).symm
+  · rintro rfl
+    refine ⟨?_, fun h => hy_not h.symm⟩
+    intro hyK
+    exact hxK (hyK ▸ (φ ⟨e, heE⟩).property)
+
+/-- A `Y`-complete edge has no complementary adjacency to a vertex of `Y`. -/
+theorem not_compl_adj_image_of_completeEdges {V W : Type*}
+    (G : SimpleGraph V) (H : SimpleGraph W) (K Y : Set V)
+    (φ : H.lineGraph ≃g G.induce K) {e : Sym2 W} {x : V}
+    (heE : e ∈ H.edgeSet) (he : e ∈ completeEdges G H K φ Y) (hxY : x ∈ Y) :
+    ¬ Gᶜ.Adj x (↑(φ ⟨e, heE⟩) : V) := by
+  classical
+  intro h
+  exact ((SimpleGraph.compl_adj G _ _).mp h).2 (he.2 x hxY).symm
+
+/-- The disjointness graph of the seven edges in the short `K₄` configuration is the line
+graph of `shortTheta`. -/
+private theorem shortK4EdgePattern_disjoint {W : Type*}
+    (b b₁ b₂ u v : W) (e₃ : Sym2 W)
+    (hnd : [b, b₁, b₂, u, v].Nodup)
+    (hd0 : DisjointEdges e₃ s(b₂, v))
+    (hd2 : DisjointEdges e₃ s(b₂, u))
+    (hd3 : DisjointEdges e₃ s(b₁, u))
+    (hd5 : DisjointEdges e₃ s(b₁, v))
+    (hm1 : MeetEdges e₃ s(b, b₁))
+    (hm4 : MeetEdges e₃ s(b, b₂)) :
+    ∀ i j : Fin 7,
+      shortTheta.lineGraph.Adj (shortThetaEdge i) (shortThetaEdge j) ↔
+        DisjointEdges (shortK4EdgePattern b b₁ b₂ u v e₃ i)
+          (shortK4EdgePattern b b₁ b₂ u v e₃ j) := by
+  rcases List.nodup_cons.mp hnd with ⟨hb, hnd₁⟩
+  rcases List.nodup_cons.mp hnd₁ with ⟨hb₁, hnd₂⟩
+  rcases List.nodup_cons.mp hnd₂ with ⟨hb₂, hndu⟩
+  rcases List.nodup_cons.mp hndu with ⟨hu, -⟩
+  simp only [List.mem_cons, not_or] at hb hb₁ hb₂ hu
+  rcases hb with ⟨hbb₁, hbb₂, hbu, hbv⟩
+  rcases hb₁ with ⟨hb₁b₂, hb₁u, hb₁v⟩
+  rcases hb₂ with ⟨hb₂u, hb₂v⟩
+  have hbv' : b ≠ v := hbv.1
+  have hb₁v' : b₁ ≠ v := hb₁v.1
+  have hb₂v' : b₂ ≠ v := hb₂v.1
+  have huv : u ≠ v := hu.1
+  have hsymm : ∀ {e f : Sym2 W}, DisjointEdges e f → DisjointEdges f e := by
+    intro e f h x hx
+    exact h x ⟨hx.2, hx.1⟩
+  have hd0' : DisjointEdges s(b₂, v) e₃ := hsymm hd0
+  have hd2' : DisjointEdges s(b₂, u) e₃ := hsymm hd2
+  have hd3' : DisjointEdges s(b₁, u) e₃ := hsymm hd3
+  have hd5' : DisjointEdges s(b₁, v) e₃ := hsymm hd5
+  have hm1' : ¬ DisjointEdges s(b, b₁) e₃ := by
+    intro h
+    exact hm1 (hsymm h)
+  have hm4' : ¬ DisjointEdges s(b, b₂) e₃ := by
+    intro h
+    exact hm4 (hsymm h)
+  have hnb₂ : b₂ ∉ e₃ := by
+    intro h
+    exact hd0 b₂ ⟨h, by simp⟩
+  have hnv : v ∉ e₃ := by
+    intro h
+    exact hd0 v ⟨h, by simp⟩
+  have hnu : u ∉ e₃ := by
+    intro h
+    exact hd2 u ⟨h, by simp⟩
+  have hnb₁ : b₁ ∉ e₃ := by
+    intro h
+    exact hd3 b₁ ⟨h, by simp⟩
+  have hbmem : b ∈ e₃ := by
+    by_contra hb
+    apply hm1'
+    intro x hx
+    have hxb : x = b ∨ x = b₁ := by simpa using hx.1
+    rcases hxb with rfl | rfl
+    · exact hb hx.2
+    · exact hnb₁ hx.2
+  have hself : ¬ DisjointEdges e₃ e₃ := by
+    intro h
+    induction e₃ using Sym2.ind with
+    | _ x y => exact h x ⟨Sym2.mem_mk_left x y, Sym2.mem_mk_left x y⟩
+  clear hsymm
+  intro i j
+  fin_cases i <;> fin_cases j <;>
+    simp [shortThetaEdge, shortThetaEdgeVal, shortK4EdgePattern,
+      SimpleGraph.lineGraph_adj_iff_exists, DisjointEdges,
+      hbb₁, hbb₂, hbu, hbv', hb₁b₂, hb₁u, hb₁v', hb₂u, hb₂v', huv,
+      hnb₁, hnb₂, hnu, hnv, hbmem] <;>
+    aesop
+
+private theorem shortK4EdgePattern_injective {W : Type*}
+    (b b₁ b₂ u v : W) (e₃ : Sym2 W)
+    (hnd : [b, b₁, b₂, u, v].Nodup)
+    (hd0 : DisjointEdges e₃ s(b₂, v))
+    (hd2 : DisjointEdges e₃ s(b₂, u))
+    (hd3 : DisjointEdges e₃ s(b₁, u))
+    (hd5 : DisjointEdges e₃ s(b₁, v))
+    (hne1 : e₃ ≠ s(b, b₁)) (hne4 : e₃ ≠ s(b, b₂)) :
+    Function.Injective (shortK4EdgePattern b b₁ b₂ u v e₃) := by
+  rcases List.nodup_cons.mp hnd with ⟨hb, hnd₁⟩
+  rcases List.nodup_cons.mp hnd₁ with ⟨hb₁, hnd₂⟩
+  rcases List.nodup_cons.mp hnd₂ with ⟨hb₂, hndu⟩
+  rcases List.nodup_cons.mp hndu with ⟨hu, -⟩
+  simp only [List.mem_cons, not_or] at hb hb₁ hb₂ hu
+  rcases hb with ⟨hbb₁, hbb₂, hbu, hbv⟩
+  rcases hb₁ with ⟨hb₁b₂, hb₁u, hb₁v⟩
+  rcases hb₂ with ⟨hb₂u, hb₂v⟩
+  have hbv' : b ≠ v := hbv.1
+  have hb₁v' : b₁ ≠ v := hb₁v.1
+  have hb₂v' : b₂ ≠ v := hb₂v.1
+  have huv : u ≠ v := hu.1
+  have hne_of_disjoint : ∀ {e f : Sym2 W}, DisjointEdges e f → e ≠ f := by
+    intro e f h hef
+    subst f
+    induction e using Sym2.ind with
+    | _ x y => exact h x ⟨Sym2.mem_mk_left x y, Sym2.mem_mk_left x y⟩
+  have hne0 : e₃ ≠ s(b₂, v) := hne_of_disjoint hd0
+  have hne2 : e₃ ≠ s(b₂, u) := hne_of_disjoint hd2
+  have hne3 : e₃ ≠ s(b₁, u) := hne_of_disjoint hd3
+  have hne5 : e₃ ≠ s(b₁, v) := hne_of_disjoint hd5
+  clear hne_of_disjoint
+  intro i j hij
+  fin_cases i <;> fin_cases j <;>
+    simp [shortK4EdgePattern, hbb₁, hbb₂, hbu, hbv',
+      hb₁b₂, hb₁u, hb₁v', hb₂u, hb₂v', huv,
+      hne0, hne2, hne3, hne5, hne1, hne4] at hij ⊢ <;>
+    aesop
+
+/-- Characterize edges of `shortTheta` incident to a degree-two vertex via their images under
+`shortThetaIsoInduce`. -/
+private theorem shortThetaIsoInduce_incident_iff {V : Type*}
+    (G : SimpleGraph V) (w : Fin 7 → V) (hwinj : Function.Injective w)
+    (hrel : ∀ i j : Fin 7,
+      shortTheta.lineGraph.Adj (shortThetaEdge i) (shortThetaEdge j) ↔ G.Adj (w i) (w j))
+    (v : Fin 6) (i₁ i₂ : Fin 7)
+    (hinc : ∀ e : shortTheta.edgeSet, v ∈ (e : Sym2 (Fin 6)) →
+      e = shortThetaEdge i₁ ∨ e = shortThetaEdge i₂)
+    (hv₁ : v ∈ (shortThetaEdge i₁ : Sym2 (Fin 6)))
+    (hv₂ : v ∈ (shortThetaEdge i₂ : Sym2 (Fin 6)))
+    (e : shortTheta.edgeSet) :
+    v ∈ (e : Sym2 (Fin 6)) ↔
+      ((↑(shortThetaIsoInduce G w hwinj hrel e) : V) = w i₁ ∨
+        (↑(shortThetaIsoInduce G w hwinj hrel e) : V) = w i₂) := by
+  constructor
+  · intro he
+    rcases hinc e he with rfl | rfl
+    · exact Or.inl (shortThetaIsoInduce_apply G w hwinj hrel i₁)
+    · exact Or.inr (shortThetaIsoInduce_apply G w hwinj hrel i₂)
+  · rintro (he | he)
+    · rw [(shortThetaIsoInduce_eq_iff G w hwinj hrel e i₁).mp he]
+      exact hv₁
+    · rw [(shortThetaIsoInduce_eq_iff G w hwinj hrel e i₂).mp he]
+      exact hv₂
+
+/-- An even-length path between distinct vertices has at least three vertices. -/
+private theorem three_le_length_of_even_pathFrom {V : Type*} {G : SimpleGraph V}
+    {Q : List V} {y₁ y₂ : V} (hQ : IsPathFrom G Q y₁ y₂) (hy : y₁ ≠ y₂)
+    (hQeven : Even (pathLength Q)) : 3 ≤ Q.length := by
+  have hQlen2 : 2 ≤ Q.length := by
+    have hpos : 0 < Q.length := List.length_pos_of_ne_nil hQ.ne_nil
+    by_contra hnot
+    have hlen : Q.length = 1 := by omega
+    obtain ⟨x, rfl⟩ := List.length_eq_one_iff.mp hlen
+    have hh := hQ.head?_eq
+    have hl := hQ.getLast?_eq
+    simp only [List.head?_cons, List.getLast?_singleton] at hh hl
+    exact hy ((Option.some.inj hh).symm.trans (Option.some.inj hl))
+  rw [Nat.even_iff] at hQeven
+  simp only [pathLength] at hQeven
+  omega
+
+/-- An edge of a `shortTheta` branch extension incident to an endpoint `ρ v` that is not adjacent
+to `a` in `G` must belong to the newly added track `p`. -/
+private theorem mem_trackEdges_of_not_adj_incident_shortTheta {V : Type*}
+    {n : ℕ} {G : SimpleGraph V} {H : SimpleGraph (Fin n)} {K : Set V}
+    (w : Fin 7 → V) (hwinj : Function.Injective w)
+    (hrel : ∀ i j : Fin 7,
+      shortTheta.lineGraph.Adj (shortThetaEdge i) (shortThetaEdge j) ↔ G.Adj (w i) (w j))
+    (ρ : Fin 6 → Fin n) (hρ : Function.Injective ρ) (p : List (Fin n))
+    (hpedges : H.edgeSet = Sym2.map ρ '' shortTheta.edgeSet ∪ trackEdges p)
+    (ψ : H.lineGraph ≃g G.induce K)
+    (hold : ∀ (e₀ : shortTheta.edgeSet) (he : Sym2.map ρ (e₀ : Sym2 (Fin 6)) ∈ H.edgeSet),
+      (↑(ψ ⟨Sym2.map ρ (e₀ : Sym2 (Fin 6)), he⟩) : V) =
+        (↑(shortThetaIsoInduce G w hwinj hrel e₀) : V))
+    (v : Fin 6) (i₁ i₂ : Fin 7)
+    (hinc : ∀ e : shortTheta.edgeSet, v ∈ (e : Sym2 (Fin 6)) →
+      e = shortThetaEdge i₁ ∨ e = shortThetaEdge i₂)
+    (a : V) (ha₁ : G.Adj a (w i₁)) (ha₂ : G.Adj a (w i₂))
+    {e : Sym2 (Fin n)}
+    (he : e ∈ incidentEdges H (ρ v) \
+        {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet, G.Adj a (↑(ψ ⟨e, he⟩) : V)}) :
+    e ∈ trackEdges p := by
+  rcases he with ⟨⟨heE, heInc⟩, heNot⟩
+  have heEdge := heE
+  rw [hpedges] at heEdge
+  rcases heEdge with ⟨e₀, he₀, hemapEq⟩ | hep
+  · have hmem : v ∈ e₀ := by
+      have hinc' : ρ v ∈ Sym2.map ρ e₀ := by rw [hemapEq]; exact heInc
+      obtain ⟨c, hc, hcρ⟩ := Sym2.mem_map.mp hinc'
+      simpa [hρ hcρ] using hc
+    let e₀' : shortTheta.edgeSet := ⟨e₀, he₀⟩
+    have heMap : Sym2.map ρ e₀ ∈ H.edgeSet := by rw [hemapEq]; exact heE
+    have hedgeEq : (⟨Sym2.map ρ (e₀' : Sym2 (Fin 6)), heMap⟩ : H.edgeSet) = ⟨e, heE⟩ :=
+      Subtype.ext hemapEq
+    have hlab : (↑(ψ ⟨e, heE⟩) : V) = (↑(shortThetaIsoInduce G w hwinj hrel e₀') : V) := by
+      rw [← hedgeEq]
+      exact hold e₀' heMap
+    exfalso
+    apply heNot
+    refine ⟨heE, ?_⟩
+    rw [hlab]
+    rcases hinc e₀' hmem with hidx | hidx
+    · rwa [(shortThetaIsoInduce_eq_iff G w hwinj hrel e₀' i₁).2 hidx]
+    · rwa [(shortThetaIsoInduce_eq_iff G w hwinj hrel e₀' i₂).2 hidx]
+  · exact hep
+
+/-- The added track in a branch extension of `shortTheta` between `2` and `5` is a branch of the
+extended graph. -/
+private theorem isBranch_of_shortThetaBranchExtension {n : ℕ} {H : SimpleGraph (Fin n)}
+    {ρ : Fin 6 → Fin n} {p : List (Fin n)}
+    (hext : IsBranchExtension shortTheta 2 5 H ρ p)
+    (hbranch : branchVertices H = {ρ 0, ρ 1, ρ 2, ρ 5}) :
+    IsBranch H p := by
+  rcases hext with ⟨hρ, _, hpfrom, _, hpint, _, _⟩
+  apply isBranch_of_ends_branch hpfrom (fun h => (by decide : (2 : Fin 6) ≠ 5) (hρ h))
+  · intro v hv hvB
+    rw [hbranch] at hvB
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hvB
+    rcases hvB with h | h | h | h
+    · exact hpint v hv ⟨0, h.symm⟩
+    · exact hpint v hv ⟨1, h.symm⟩
+    · exact hpint v hv ⟨2, h.symm⟩
+    · exact hpint v hv ⟨5, h.symm⟩
+  · rw [hbranch]; simp
+  · rw [hbranch]; simp
+
+/-- Attaching an even positive path to the two internal degree-two vertices of the fixed
+theta produces the odd long branch of an overshadowed `K₄` appearance.  The hypotheses are
+phrased entirely in terms of the seven labelled line-graph vertices, so applications need no
+finite-graph computation. -/
+private theorem shortK4OvershadowedAppearance {V : Type*} [Finite V]
+    (G : SimpleGraph V) (m : ℕ) (J : SimpleGraph (Fin m))
+    (hJiso : Nonempty (J ≃g (⊤ : SimpleGraph (Fin 4))))
+    (w : Fin 7 → V) (hwinj : Function.Injective w)
+    (hrel : ∀ i j : Fin 7,
+      shortTheta.lineGraph.Adj (shortThetaEdge i) (shortThetaEdge j) ↔ G.Adj (w i) (w j))
+    (Q : List V) (y₁ y₂ : V) (hQ : IsPathFrom G Q y₁ y₂) (hy : y₁ ≠ y₂)
+    (hQeven : Even (pathLength Q))
+    (hQK : ∀ x ∈ Q, x ∉ Set.range w)
+    (hy₁0 : G.Adj y₁ (w 0)) (hy₁1 : G.Adj y₁ (w 1))
+    (hy₂4 : G.Adj y₂ (w 4)) (hy₂5 : G.Adj y₂ (w 5))
+    (hother : ∀ x ∈ Q, ∀ i : Fin 7, G.Adj x (w i) →
+      (x = y₁ ∧ (i = 0 ∨ i = 1)) ∨ (x = y₂ ∧ (i = 4 ∨ i = 5)))
+    (a : V) (ha0 : G.Adj a (w 0)) (ha1 : G.Adj a (w 1))
+    (ha4 : G.Adj a (w 4)) (ha5 : G.Adj a (w 5)) :
+    ∃ (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
+        (ψ : H.lineGraph ≃g G.induce K),
+      IsAppearance G J H K ∧ IsOvershadowedAppearance G H K ψ := by
+  have := Fintype.ofFinite V
+  classical
+  let K₀ : Set V := Set.range w
+  let φ₀ : shortTheta.lineGraph ≃g G.induce K₀ :=
+    shortThetaIsoInduce G w hwinj hrel
+  have hzinc := shortThetaIsoInduce_incident_iff G w hwinj hrel 2 0 1
+    shortThetaEdge_incident_two (by simp [shortThetaEdge, shortThetaEdgeVal])
+    (by simp [shortThetaEdge, shortThetaEdgeVal])
+  have hz'inc := shortThetaIsoInduce_incident_iff G w hwinj hrel 5 4 5
+    shortThetaEdge_incident_five (by simp [shortThetaEdge, shortThetaEdgeVal])
+    (by simp [shortThetaEdge, shortThetaEdgeVal])
+  have hother' : ∀ x ∈ Q, ∀ k ∈ K₀, G.Adj x k →
+      (x = y₁ ∧ (k = w 0 ∨ k = w 1)) ∨ (x = y₂ ∧ (k = w 4 ∨ k = w 5)) := by
+    intro x hx k hk hxk
+    obtain ⟨i, rfl⟩ := hk
+    rcases hother x hx i hxk with ⟨hxy, rfl | rfl⟩ | ⟨hxy, rfl | rfl⟩
+    · exact Or.inl ⟨hxy, Or.inl rfl⟩
+    · exact Or.inl ⟨hxy, Or.inr rfl⟩
+    · exact Or.inr ⟨hxy, Or.inl rfl⟩
+    · exact Or.inr ⟨hxy, Or.inr rfl⟩
+  obtain ⟨H, ρ, p, _, hext, hplen⟩ :=
+    exists_thetaBranchExtension G K₀ 6 shortTheta φ₀ 2 5
+      (by decide) shortTheta_not_adj_two_five
+      Q y₁ y₂ (w 0) (w 1) (w 4) (w 5) hQ hQK
+      hy₁0 hy₁1 hy₂4 hy₂5 hother' hzinc hz'inc
+  obtain ⟨ψ, hold, _⟩ :=
+    exists_thetaBranchExtension_labelled_iso G K₀ 6 shortTheta φ₀ 2 5
+      shortTheta_not_adj_two_five
+      Q y₁ y₂ (w 0) (w 1) (w 4) (w 5) hQ hQK
+      hy₁0 hy₁1 hy₂4 hy₂5 hother' hzinc hz'inc
+      (6 + (Q.length - 1)) H ρ p hext hplen
+  have hbranchK4 :=
+    isSubdivision_k4_of_thetaBranchExtension
+      shortTheta 0 1 shortThetaTrack shortThetaDatum
+      2 5 (by simp [shortThetaTrack, trackInterior])
+      (by simp [shortThetaTrack, trackInterior]) H ρ p hext
+  have hQlen3 : 3 ≤ Q.length := three_le_length_of_even_pathFrom hQ hy hQeven
+  have hpLength : trackLength p = Q.length := by simp only [trackLength]; omega
+  have hpOdd : Odd (trackLength p) := by
+    rw [Nat.odd_iff, hpLength]
+    rw [Nat.even_iff] at hQeven
+    simp only [pathLength] at hQeven
+    omega
+  have hpLong : 3 ≤ trackLength p := by rw [hpLength]; exact hQlen3
+  have hpBranch : IsBranch H p := isBranch_of_shortThetaBranchExtension hext hbranchK4.1
+  have hpar : ∀ i : Fin 3,
+      trackLength (shortThetaTrack i) % 2 = trackLength (shortThetaTrack 0) % 2 := by
+    intro i; fin_cases i <;> decide
+  have hpmod : (1 + trackLength p) % 2 = 2 % 2 := by
+    rw [hpLength]
+    rw [Nat.even_iff] at hQeven
+    simp only [pathLength] at hQeven
+    omega
+  have hbip : H.IsBipartite :=
+    isBipartite_thetaBranchExtension_of_parity
+      shortTheta 0 1 shortThetaTrack shortThetaDatum
+      2 5 1 2 (by decide) (by decide) rfl rfl H ρ p hext hpar hpmod
+  obtain ⟨jiso⟩ := hJiso
+  have happ : IsAppearance G J H (K₀ ∪ {x : V | x ∈ Q}) :=
+    ⟨⟨isSubdivision_of_iso_base jiso.symm hbranchK4.2, hbip⟩, ⟨ψ⟩⟩
+  rcases hext with ⟨hρ, _, hpfrom, hp2, _, _, hpedges⟩
+  refine ⟨6 + (Q.length - 1), H, K₀ ∪ {x : V | x ∈ Q}, ψ, happ,
+    p, ρ 2, ρ 5, hpBranch, hpfrom, hpOdd, hpLong, a, ?_, ?_⟩
+  · intro e he f hf
+    have he' := trackEdge_at_head hpfrom hp2
+      (mem_trackEdges_of_not_adj_incident_shortTheta w hwinj hrel ρ hρ p hpedges ψ hold
+        2 0 1 shortThetaEdge_incident_two a ha0 ha1 he) he.1.2
+    have hf' := trackEdge_at_head hpfrom hp2
+      (mem_trackEdges_of_not_adj_incident_shortTheta w hwinj hrel ρ hρ p hpedges ψ hold
+        2 0 1 shortThetaEdge_incident_two a ha0 ha1 hf) hf.1.2
+    exact he'.trans hf'.symm
+  · intro e he f hf
+    have he' := trackEdge_at_last hpfrom hp2
+      (mem_trackEdges_of_not_adj_incident_shortTheta w hwinj hrel ρ hρ p hpedges ψ hold
+        5 4 5 shortThetaEdge_incident_five a ha4 ha5 he) he.1.2
+    have hf' := trackEdge_at_last hpfrom hp2
+      (mem_trackEdges_of_not_adj_incident_shortTheta w hwinj hrel ρ hρ p hpedges ψ hold
+        5 4 5 shortThetaEdge_incident_five a ha4 ha5 hf) hf.1.2
+    exact he'.trans hf'.symm
+
+/-- Edges `0` and `1` of `shortTheta` are adjacent in its line graph. -/
+private theorem shortTheta_lineGraph_adj_zero_one :
+    shortTheta.lineGraph.Adj (shortThetaEdge 0) (shortThetaEdge 1) := by
+  rw [SimpleGraph.lineGraph_adj_iff_exists]
+  refine ⟨?_, 2, by simp [shortThetaEdge, shortThetaEdgeVal],
+    by simp [shortThetaEdge, shortThetaEdgeVal]⟩
+  intro h
+  have := congrArg Subtype.val h
+  simp [shortThetaEdge, shortThetaEdgeVal] at this
+
+/-- Edges `4` and `5` of `shortTheta` are adjacent in its line graph. -/
+private theorem shortTheta_lineGraph_adj_four_five :
+    shortTheta.lineGraph.Adj (shortThetaEdge 4) (shortThetaEdge 5) := by
+  rw [SimpleGraph.lineGraph_adj_iff_exists]
+  refine ⟨?_, 5, by simp [shortThetaEdge, shortThetaEdgeVal],
+    by simp [shortThetaEdge, shortThetaEdgeVal]⟩
+  intro h
+  have := congrArg Subtype.val h
+  simp [shortThetaEdge, shortThetaEdgeVal] at this
+
+/-- Only the antipath endpoints `y₁` and `y₂` have complementary adjacencies to the seven
+pattern vertices, and only to indices `0, 1` and `4, 5` respectively. -/
+private theorem compl_adj_shortK4EdgePattern_endpoints {V : Type*} {n : ℕ}
+    {G : SimpleGraph V} {H : SimpleGraph (Fin n)} {K Y : Set V}
+    (φ : H.lineGraph ≃g G.induce K) {y₁ y₂ : V}
+    (hYout : ∀ x ∈ Y, x ∉ K)
+    {b b₁ b₂ u v : Fin n} {e₃ : Sym2 (Fin n)}
+    (hd₂E : s(b₂, v) ∈ H.edgeSet) (he₁E : s(b, b₁) ∈ H.edgeSet)
+    (hf₂E : s(b₂, u) ∈ H.edgeSet) (hf₁E : s(b₁, u) ∈ H.edgeSet)
+    (he₂E : s(b, b₂) ∈ H.edgeSet) (hd₁E : s(b₁, v) ∈ H.edgeSet)
+    (he₃E : e₃ ∈ H.edgeSet)
+    (hd₂X₁ : s(b₂, v) ∈ extraEdges G H K φ Y y₁)
+    (he₁X₁ : s(b, b₁) ∈ extraEdges G H K φ Y y₁)
+    (hf₂X : s(b₂, u) ∈ completeEdges G H K φ Y)
+    (hf₁X : s(b₁, u) ∈ completeEdges G H K φ Y)
+    (he₂X₂ : s(b, b₂) ∈ extraEdges G H K φ Y y₂)
+    (hd₁X₂ : s(b₁, v) ∈ extraEdges G H K φ Y y₂)
+    (he₃X : e₃ ∈ completeEdges G H K φ Y)
+    {edge : Fin 7 → H.edgeSet}
+    (hedge : ∀ i, (edge i : Sym2 (Fin n)) = shortK4EdgePattern b b₁ b₂ u v e₃ i)
+    {x : V} (hxY : x ∈ Y) (i : Fin 7) (hxi : Gᶜ.Adj x (↑(φ (edge i)) : V)) :
+    (x = y₁ ∧ (i = 0 ∨ i = 1)) ∨ (x = y₂ ∧ (i = 4 ∨ i = 5)) := by
+  have hxK := hYout x hxY
+  fin_cases i
+  · left
+    refine ⟨?_, Or.inl rfl⟩
+    have heq : edge 0 = ⟨s(b₂, v), hd₂E⟩ := Subtype.ext (hedge 0)
+    exact (compl_adj_image_of_extraEdges_iff G H K Y φ hd₂E hd₂X₁ hxY hxK).1 (heq ▸ hxi)
+  · left
+    refine ⟨?_, Or.inr rfl⟩
+    have heq : edge 1 = ⟨s(b, b₁), he₁E⟩ := Subtype.ext (hedge 1)
+    exact (compl_adj_image_of_extraEdges_iff G H K Y φ he₁E he₁X₁ hxY hxK).1 (heq ▸ hxi)
+  · have heq : edge 2 = ⟨s(b₂, u), hf₂E⟩ := Subtype.ext (hedge 2)
+    exact False.elim (not_compl_adj_image_of_completeEdges G H K Y φ hf₂E hf₂X hxY (heq ▸ hxi))
+  · have heq : edge 3 = ⟨s(b₁, u), hf₁E⟩ := Subtype.ext (hedge 3)
+    exact False.elim (not_compl_adj_image_of_completeEdges G H K Y φ hf₁E hf₁X hxY (heq ▸ hxi))
+  · right
+    refine ⟨?_, Or.inl rfl⟩
+    have heq : edge 4 = ⟨s(b, b₂), he₂E⟩ := Subtype.ext (hedge 4)
+    exact (compl_adj_image_of_extraEdges_iff G H K Y φ he₂E he₂X₂ hxY hxK).1 (heq ▸ hxi)
+  · right
+    refine ⟨?_, Or.inr rfl⟩
+    have heq : edge 5 = ⟨s(b₁, v), hd₁E⟩ := Subtype.ext (hedge 5)
+    exact (compl_adj_image_of_extraEdges_iff G H K Y φ hd₁E hd₁X₂ hxY hxK).1 (heq ▸ hxi)
+  · have heq : edge 6 = ⟨e₃, he₃E⟩ := Subtype.ext (hedge 6)
+    exact False.elim (not_compl_adj_image_of_completeEdges G H K Y φ he₃E he₃X hxY (heq ▸ hxi))
+
+/-- In the degree-two junction case, with the displayed edges and the even antipath `Q`, the
+complement `Gᶜ` has an overshadowed appearance of `K₄`. -/
+theorem exists_overshadowed_k4_appearance_compl {V : Type*} [Finite V]
+    (G : SimpleGraph V) (m : ℕ) (J : SimpleGraph (Fin m))
+    (hJiso : Nonempty (J ≃g (⊤ : SimpleGraph (Fin 4))))
+    (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
+    (φ : H.lineGraph ≃g G.induce K) (Y : Set V)
+    (Q : List V) (y₁ y₂ : V) (hQ : IsAntipathFrom G Q y₁ y₂)
+    (hQY : ∀ x : V, x ∈ Q ↔ x ∈ Y) (hy : y₁ ≠ y₂)
+    (hQeven : Even (pathLength Q)) (hYout : ∀ x ∈ Y, x ∉ K)
+    (b b₁ b₂ u v : Fin n) (e₁ e₂ e₃ f₁ f₂ d₁ d₂ g : Sym2 (Fin n))
+    (hnd : [b, b₁, b₂, u, v].Nodup)
+    (he₁E : e₁ ∈ H.edgeSet) (he₂E : e₂ ∈ H.edgeSet) (he₃E : e₃ ∈ H.edgeSet)
+    (hf₁E : f₁ ∈ H.edgeSet) (hf₂E : f₂ ∈ H.edgeSet)
+    (hd₁E : d₁ ∈ H.edgeSet) (hd₂E : d₂ ∈ H.edgeSet) (hgE : g ∈ H.edgeSet)
+    (he₁eq : e₁ = s(b, b₁)) (he₂eq : e₂ = s(b, b₂))
+    (hf₁eq : f₁ = s(b₁, u)) (hf₂eq : f₂ = s(b₂, u))
+    (hd₁eq : d₁ = s(b₁, v)) (hd₂eq : d₂ = s(b₂, v))
+    (he₃d₂ : DisjointEdges e₃ d₂) (he₃f₂ : DisjointEdges e₃ f₂)
+    (he₃f₁ : DisjointEdges e₃ f₁) (he₃d₁ : DisjointEdges e₃ d₁)
+    (he₃m₁ : MeetEdges e₃ e₁) (he₃m₂ : MeetEdges e₃ e₂)
+    (he₃ne₁ : e₃ ≠ e₁) (he₃ne₂ : e₃ ≠ e₂)
+    (hd₂X₁ : d₂ ∈ extraEdges G H K φ Y y₁)
+    (he₁X₁ : e₁ ∈ extraEdges G H K φ Y y₁)
+    (hf₂X : f₂ ∈ completeEdges G H K φ Y)
+    (hf₁X : f₁ ∈ completeEdges G H K φ Y)
+    (he₂X₂ : e₂ ∈ extraEdges G H K φ Y y₂)
+    (hd₁X₂ : d₁ ∈ extraEdges G H K φ Y y₂)
+    (he₃X : e₃ ∈ completeEdges G H K φ Y)
+    (hgd₂ : DisjointEdges g d₂) (hge₁ : DisjointEdges g e₁)
+    (hge₂ : DisjointEdges g e₂) (hgd₁ : DisjointEdges g d₁) :
+    ∃ (n' : ℕ) (H' : SimpleGraph (Fin n')) (K' : Set V)
+        (ψ : H'.lineGraph ≃g Gᶜ.induce K'),
+      IsAppearance Gᶜ J H' K' ∧ IsOvershadowedAppearance Gᶜ H' K' ψ := by
+  have := Fintype.ofFinite V
+  classical
+  subst e₁ e₂ f₁ f₂ d₁ d₂
+  let edge : Fin 7 → H.edgeSet := fun i =>
+    ⟨shortK4EdgePattern b b₁ b₂ u v e₃ i, by
+      fin_cases i <;> simp only [shortK4EdgePattern] <;> assumption⟩
+  let w : Fin 7 → V := fun i => (↑(φ (edge i)) : V)
+  have hedgeInj : Function.Injective edge := fun i j hij =>
+    shortK4EdgePattern_injective b b₁ b₂ u v e₃ hnd
+      he₃d₂ he₃f₂ he₃f₁ he₃d₁ he₃ne₁ he₃ne₂ (congrArg Subtype.val hij)
+  have hwinj : Function.Injective w := fun i j hij =>
+    hedgeInj ((EquivLike.injective φ) (Subtype.ext hij))
+  have hpattern := shortK4EdgePattern_disjoint b b₁ b₂ u v e₃ hnd
+    he₃d₂ he₃f₂ he₃f₁ he₃d₁ he₃m₁ he₃m₂
+  have hrel : ∀ i j : Fin 7,
+      shortTheta.lineGraph.Adj (shortThetaEdge i) (shortThetaEdge j) ↔
+        Gᶜ.Adj (w i) (w j) := by
+    intro i j
+    rw [compl_adj_image_iff_disjoint G H K φ (edge i) (edge j)]
+    simpa only [edge] using hpattern i j
+  have hQK : ∀ x ∈ Q, x ∉ Set.range w := by
+    intro x hx ⟨i, hi⟩
+    rw [← hi] at hx
+    exact hYout (w i) ((hQY (w i)).mp hx) (φ (edge i)).property
+  have hy₁Y : y₁ ∈ Y := (hQY y₁).mp (List.mem_of_mem_head? hQ.head?_eq)
+  have hy₂Y : y₂ ∈ Y := (hQY y₂).mp (List.mem_of_mem_getLast? hQ.getLast?_eq)
+  have hy₁0 : Gᶜ.Adj y₁ (w 0) :=
+    (compl_adj_image_of_extraEdges_iff G H K Y φ hd₂E hd₂X₁ hy₁Y (hYout y₁ hy₁Y)).2 rfl
+  have hy₁1 : Gᶜ.Adj y₁ (w 1) :=
+    (compl_adj_image_of_extraEdges_iff G H K Y φ he₁E he₁X₁ hy₁Y (hYout y₁ hy₁Y)).2 rfl
+  have hy₂4 : Gᶜ.Adj y₂ (w 4) :=
+    (compl_adj_image_of_extraEdges_iff G H K Y φ he₂E he₂X₂ hy₂Y (hYout y₂ hy₂Y)).2 rfl
+  have hy₂5 : Gᶜ.Adj y₂ (w 5) :=
+    (compl_adj_image_of_extraEdges_iff G H K Y φ hd₁E hd₁X₂ hy₂Y (hYout y₂ hy₂Y)).2 rfl
+  have hother : ∀ x ∈ Q, ∀ i : Fin 7, Gᶜ.Adj x (w i) →
+      (x = y₁ ∧ (i = 0 ∨ i = 1)) ∨ (x = y₂ ∧ (i = 4 ∨ i = 5)) := fun x hx i hxi =>
+    compl_adj_shortK4EdgePattern_endpoints φ hYout hd₂E he₁E hf₂E hf₁E he₂E hd₁E he₃E
+      hd₂X₁ he₁X₁ hf₂X hf₁X he₂X₂ hd₁X₂ he₃X (fun _ => rfl) ((hQY x).mp hx) i hxi
+  let a : V := (↑(φ ⟨g, hgE⟩) : V)
+  have ha0 : Gᶜ.Adj a (w 0) :=
+    (compl_adj_image_iff_disjoint G H K φ ⟨g, hgE⟩ (edge 0)).2 hgd₂
+  have ha1 : Gᶜ.Adj a (w 1) :=
+    (compl_adj_image_iff_disjoint G H K φ ⟨g, hgE⟩ (edge 1)).2 hge₁
+  have ha4 : Gᶜ.Adj a (w 4) :=
+    (compl_adj_image_iff_disjoint G H K φ ⟨g, hgE⟩ (edge 4)).2 hge₂
+  have ha5 : Gᶜ.Adj a (w 5) :=
+    (compl_adj_image_iff_disjoint G H K φ ⟨g, hgE⟩ (edge 5)).2 hgd₁
+  exact shortK4OvershadowedAppearance Gᶜ m J hJiso w hwinj hrel Q y₁ y₂ hQ hy
+    hQeven hQK hy₁0 hy₁1 hy₂4 hy₂5 hother a ha0 ha1 ha4 ha5
+
+end PaperLib.PerfectGraph

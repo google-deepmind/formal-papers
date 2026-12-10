@@ -9,7 +9,7 @@ import PaperLib.Combinatorics.SimpleGraph.SmallInducedCycle
 import PaperLib.Combinatorics.SimpleGraph.TwoK2Coloring.C5Base
 import PaperLib.Combinatorics.SimpleGraph.TwoK2Coloring.Cycle
 import PaperLib.Combinatorics.SimpleGraph.TwoK2Coloring.Wheel
-import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.StrongPerfectGraphTheorem
 
 /-!
 # Colorability of $(2K_2, K_4)$-Free Graphs (Gaspers–Huang Theorem)

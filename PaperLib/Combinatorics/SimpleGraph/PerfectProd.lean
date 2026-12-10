@@ -7,7 +7,7 @@ public import PaperLib.NumberTheory.PseudoCographsPolar.UnitaryCayley
 public import Mathlib.Combinatorics.SimpleGraph.Prod
 
 import PaperLib.Combinatorics.SimpleGraph.SmallInducedCycle
-import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Berge
 import Mathlib.Combinatorics.SimpleGraph.LineGraph
 import TauCeti.Combinatorics.Graph.Matching.EdgeColoring
 import TauCeti.Combinatorics.Graph.Matching.VertexCover

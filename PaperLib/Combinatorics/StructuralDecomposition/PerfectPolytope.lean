@@ -1,9 +1,10 @@
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph
+public import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Berge
 public import Mathlib.Analysis.Convex.Extreme
 public import Mathlib.Analysis.Real.Sqrt
 
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.StrongPerfectGraphTheorem
 import Mathlib.Analysis.Convex.KreinMilman
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
@@ -12,8 +13,8 @@ import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 This module develops the polyhedral, combinatorial, and optimization characterizations of perfect
 and Berge graphs on top of the Strong Perfect Graph Theorem in
-`PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph`, all under standard Lean axioms:
-every deep polyhedral and size-product equivalence is derived directly from
+`PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.StrongPerfectGraphTheorem`, all under
+standard Lean axioms: every deep polyhedral and size-product equivalence is derived directly from
 `PaperLib.SimpleGraph.IsBerge.isPerfect_of_finite`.
 
 1. **Stable-set and fractional clique-constrained polytopes (`def:sd_stab_qstab`,
