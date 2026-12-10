@@ -31,7 +31,7 @@ using the transpose for the $m \times 1$ grid, and discharges it with
   $m, n \ge 1$.
 -/
 
-@[expose] public section
+public section
 
 open Combinatorics.Grid
 

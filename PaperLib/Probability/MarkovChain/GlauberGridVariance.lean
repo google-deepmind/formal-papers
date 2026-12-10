@@ -15,7 +15,7 @@ exactly one higher neighbor in a height lift. This file shows that such a tower 
   `x` above `x` in a height lift, then the straight tower from `x` through `r` exists.
 -/
 
-@[expose] public section
+public section
 
 open scoped BigOperators
 open Finset Combinatorics.Grid
@@ -193,6 +193,7 @@ end UniqueHigher
 section Neg
 
 /-- The coloring $u \mapsto -c(u)$, which is proper since negation on `Fin 3` is injective. -/
+@[expose]
 def negColoring (c : (rectGridGraph m n).Coloring (Fin 3)) : (rectGridGraph m n).Coloring (Fin 3) :=
   SimpleGraph.Coloring.mk (fun u ↦ -c u) fun hadj heq ↦ c.valid hadj (neg_injective heq)
 

@@ -19,7 +19,7 @@ does not increase their expected distance in `ProbabilityTheory.glauberGraph`.
   two towers ends at a neighbor of $v$ and the other one continues to $v$.
 -/
 
-@[expose] public section
+public section
 
 open scoped BigOperators
 open Finset Combinatorics.Grid
@@ -36,7 +36,7 @@ section Threshold
 moves to $r_1$ and $r_2$ have acceptance thresholds $a_1$ and $a_2$; both are made below
 $\min(a_1, a_2)$, only one of them between $\min(a_1, a_2)$ and $\max(a_1, a_2)$. Here $d_{12}$ is
 the distance between the results and $d_i$ the length of move $i$. -/
-def coupledExcess (a₁ a₂ d₁₂ d₁ d₂ : ℕ) : ℤ :=
+@[expose] def coupledExcess (a₁ a₂ d₁₂ d₁ d₂ : ℕ) : ℤ :=
   (min a₁ a₂ : ℕ) * ((d₁₂ : ℤ) - 1) + ((a₁ : ℤ) - min a₁ a₂) * d₁ + ((a₂ : ℤ) - min a₁ a₂) * d₂
 
 /-- Definitional unfolding of `ProbabilityTheory.coupledExcess`. -/
@@ -390,6 +390,7 @@ variable {c : (rectGridGraph m n).Coloring (Fin 3)} {x : Fin m × Fin n} {col : 
 
 /-- Coupled excess of the proposal $(x, c)$ for the copies started at $\sigma_1$ and $\sigma_2$,
 measured in `ProbabilityTheory.glauberGraph`. -/
+@[expose]
 noncomputable def auxExcess (σ₁ σ₂ : (rectGridGraph m n).Coloring (Fin 3)) (x : Fin m × Fin n)
     (col : Fin 3) : ℤ :=
   coupledExcess (auxAccept σ₁ x col) (auxAccept σ₂ x col)

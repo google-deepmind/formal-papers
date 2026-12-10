@@ -34,7 +34,7 @@ $m n (m + n)$ (Lemma 4.6).
   Random Structures Algorithms **24** (2004), no. 3, 279–302, Section 4.B.
 -/
 
-@[expose] public section
+public section
 
 namespace ProbabilityTheory
 
@@ -49,7 +49,7 @@ section Graph
 /-- The *single-site recoloring graph* on proper $3$-colorings of
 `Combinatorics.Grid.rectGridGraph` $m$ $n$: two colorings are adjacent when they differ at exactly
 one cell. -/
-def glauberGraph (m n : ℕ) : SimpleGraph ((rectGridGraph m n).Coloring (Fin 3)) where
+@[expose] def glauberGraph (m n : ℕ) : SimpleGraph ((rectGridGraph m n).Coloring (Fin 3)) where
   Adj c c' := ∃ v, c v ≠ c' v ∧ ∀ u, u ≠ v → c u = c' u
   symm := ⟨fun _ _ ⟨v, hv, hu⟩ ↦ ⟨v, hv.symm, fun u huv ↦ (hu u huv).symm⟩⟩
   loopless := ⟨fun _ ⟨_, hv, _⟩ ↦ hv rfl⟩
@@ -95,7 +95,7 @@ section HeightDist
 
 /-- The $\ell^1$ distance $\sum_u |h(u) - h'(u)|$ between two integer functions on the
 $m \times n$ grid. -/
-def heightDist (h h' : Fin m × Fin n → ℤ) : ℕ := ∑ u, (h u - h' u).natAbs
+@[expose] def heightDist (h h' : Fin m × Fin n → ℤ) : ℕ := ∑ u, (h u - h' u).natAbs
 
 /-- Definitional unfolding of `ProbabilityTheory.heightDist`. -/
 lemma heightDist_def (h h' : Fin m × Fin n → ℤ) :

@@ -35,7 +35,7 @@ a move. This is the height picture of the dynamics used by Goldberg, Martin and 
   Random Structures Algorithms **24** (2004), no. 3, 279–302.
 -/
 
-@[expose] public section
+public section
 
 namespace ProbabilityTheory
 
@@ -49,7 +49,7 @@ section Moves
 
 /-- The height reached from $x$ by a move to color $k$: the one of $x - 2$ and $x + 2$ whose
 residue modulo $3$ is $k$. -/
-def flipHeight (x k : ℤ) : ℤ := x + if (x + 2) % 3 = k then 2 else -2
+@[expose] def flipHeight (x k : ℤ) : ℤ := x + if (x + 2) % 3 = k then 2 else -2
 
 /-- Definitional unfolding of `ProbabilityTheory.flipHeight`. -/
 lemma flipHeight_def (x k : ℤ) : flipHeight x k = x + if (x + 2) % 3 = k then 2 else -2 := rfl
@@ -67,6 +67,7 @@ lemma flipHeight_emod {x k : ℤ} (hk₀ : 0 ≤ k) (hk₃ : k < 3) (hk : k ≠ 
 
 /-- A Glauber proposal $(v, k)$ that changes the coloring $c$: color $k$ is absent from the
 neighbors of $v$ and differs from the current color of $v$. -/
+@[expose]
 def IsGlauberMove (c : (rectGridGraph m n).Coloring (Fin 3)) (v : Fin m × Fin n) (k : Fin 3) :
     Prop :=
   (∀ w, (rectGridGraph m n).Adj v w → k ≠ c w) ∧ k ≠ c v

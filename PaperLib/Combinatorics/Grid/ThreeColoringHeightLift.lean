@@ -38,7 +38,7 @@ height functions used by monotone couplings.
   Random Structures Algorithms **24** (2004), no. 3, 279–302.
 -/
 
-@[expose] public section
+public section
 
 namespace Combinatorics.Grid
 
@@ -50,6 +50,7 @@ section Defs
 
 /-- A height lift of a proper $3$-coloring $c$: a height function $h$ with
 $h(u) \equiv c(u) \pmod 3$ at every cell $u$. -/
+@[expose]
 def IsHeightLift (c : (rectGridGraph m n).Coloring (Fin 3)) (h : Fin m × Fin n → ℤ) : Prop :=
   IsHeightFn (rectGridGraph m n) h ∧ ∀ u, h u % 3 = ((c u : ℕ) : ℤ)
 
@@ -131,7 +132,7 @@ end Connectivity
 section Lift
 
 /-- The color of cell $(i, j)$ as an integer in $\{0, 1, 2\}$, and $0$ outside the grid. -/
-def colorAt (c : (rectGridGraph m n).Coloring (Fin 3)) (i j : ℕ) : ℤ :=
+@[expose] def colorAt (c : (rectGridGraph m n).Coloring (Fin 3)) (i j : ℕ) : ℤ :=
   if hij : i < m ∧ j < n then ((c (⟨i, hij.left⟩, ⟨j, hij.right⟩) : ℕ) : ℤ) else 0
 
 /-- Definitional unfolding of `Combinatorics.Grid.colorAt`. -/
@@ -176,7 +177,7 @@ lemma colorAt_ne_succ_left (c : (rectGridGraph m n).Coloring (Fin 3)) {i j : ℕ
 
 /-- The neighbor of height $x$ in $\{x - 1, x + 1\}$ whose residue modulo $3$ is $b$, when $b$ is
 a residue different from that of $x$. -/
-def heightStepTo (x b : ℤ) : ℤ := x + if (x + 1) % 3 = b then 1 else -1
+@[expose] def heightStepTo (x b : ℤ) : ℤ := x + if (x + 1) % 3 = b then 1 else -1
 
 /-- Definitional unfolding of `Combinatorics.Grid.heightStepTo`. -/
 lemma heightStepTo_def (x b : ℤ) : heightStepTo x b = x + if (x + 1) % 3 = b then 1 else -1 := rfl
@@ -205,7 +206,7 @@ def liftRow (c : (rectGridGraph m n).Coloring (Fin 3)) (i : ℕ) : ℕ → ℤ
 
 /-- The explicit height lift of a proper $3$-coloring: start at the corner with its color, walk
 down the first column, then along each row, stepping by $\pm 1$ to the next color. -/
-def heightLift (c : (rectGridGraph m n).Coloring (Fin 3)) (u : Fin m × Fin n) : ℤ :=
+@[expose] def heightLift (c : (rectGridGraph m n).Coloring (Fin 3)) (u : Fin m × Fin n) : ℤ :=
   liftRow c u.fst u.snd
 
 /-- Definitional unfolding of `Combinatorics.Grid.heightLift`. -/
@@ -320,7 +321,7 @@ lemma residueThree_coe (x : ℤ) : (((residueThree x : Fin 3) : ℕ) : ℤ) = x 
   omega
 
 /-- The proper $3$-coloring obtained by reducing a height function modulo $3$. -/
-def heightColoring (h : Fin m × Fin n → ℤ) (hh : IsHeightFn (rectGridGraph m n) h) :
+@[expose] def heightColoring (h : Fin m × Fin n → ℤ) (hh : IsHeightFn (rectGridGraph m n) h) :
     (rectGridGraph m n).Coloring (Fin 3) :=
   SimpleGraph.Coloring.mk (fun u ↦ residueThree (h u)) fun {u v} hadj heq ↦ by
     have hc := congrArg (fun k : Fin 3 ↦ ((k : ℕ) : ℤ)) heq
@@ -362,7 +363,7 @@ end Uniqueness
 section Normalized
 
 /-- The corner cell $(0, 0)$ of a nonempty grid. -/
-def gridCorner (hm : 0 < m) (hn : 0 < n) : Fin m × Fin n := (⟨0, hm⟩, ⟨0, hn⟩)
+@[expose] def gridCorner (hm : 0 < m) (hn : 0 < n) : Fin m × Fin n := (⟨0, hm⟩, ⟨0, hn⟩)
 
 /-- Definitional unfolding of `Combinatorics.Grid.gridCorner`. -/
 lemma gridCorner_def (hm : 0 < m) (hn : 0 < n) : gridCorner hm hn = (⟨0, hm⟩, ⟨0, hn⟩) := rfl
@@ -394,7 +395,7 @@ abbrev NormalizedGridHeight (hm : 0 < m) (hn : 0 < n) : Type :=
 /-- Proper $3$-colorings of a nonempty grid are in bijection with normalized height functions:
 lift with `Combinatorics.Grid.heightLift`, and reduce modulo $3$ with
 `Combinatorics.Grid.heightColoring`. -/
-def gridColoringEquivHeight (hm : 0 < m) (hn : 0 < n) :
+@[expose] def gridColoringEquivHeight (hm : 0 < m) (hn : 0 < n) :
     (rectGridGraph m n).Coloring (Fin 3) ≃ NormalizedGridHeight hm hn where
   toFun c := ⟨heightLift c, isHeightFn_heightLift c, by
     have hb := colorAt_bounds c 0 0

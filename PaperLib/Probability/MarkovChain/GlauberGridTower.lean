@@ -38,7 +38,7 @@ it is undone by the reversed tower.
   Random Structures Algorithms **24** (2004), no. 3, 279–302.
 -/
 
-@[expose] public section
+public section
 
 namespace ProbabilityTheory
 
@@ -197,7 +197,7 @@ theorem IsTower.height_adj_last (ht : IsTower c p k) {h : Fin m × Fin n → ℤ
   omega
 
 /-- The cells $p_j, \dots, p_k$ of a tower. -/
-def towerCells (p : ℕ → Fin m × Fin n) (j k : ℕ) : Finset (Fin m × Fin n) :=
+@[expose] def towerCells (p : ℕ → Fin m × Fin n) (j k : ℕ) : Finset (Fin m × Fin n) :=
   (Finset.Icc j k).image p
 
 /-- Membership in `ProbabilityTheory.towerCells`. -/
@@ -268,7 +268,7 @@ section Moves
 variable {c : (rectGridGraph m n).Coloring (Fin 3)} {p : ℕ → Fin m × Fin n} {k : ℕ}
 
 /-- The heights after shifting the cells $p_j, \dots, p_k$ of a tower by $-2 s$. -/
-def towerShiftHeight (h : Fin m × Fin n → ℤ) (p : ℕ → Fin m × Fin n) (j k : ℕ)
+@[expose] def towerShiftHeight (h : Fin m × Fin n → ℤ) (p : ℕ → Fin m × Fin n) (j k : ℕ)
     (u : Fin m × Fin n) : ℤ :=
   if u ∈ towerCells p j k then h u - 2 * (h (p 1) - h (p 0)) else h u
 
@@ -280,7 +280,7 @@ lemma towerShiftHeight_def (h : Fin m × Fin n → ℤ) (p : ℕ → Fin m × Fi
 
 /-- The colors after recoloring the cells $p_j, \dots, p_k$: each gains the start difference
 $c(p_1) - c(p_0)$. -/
-def towerShiftColor (c : (rectGridGraph m n).Coloring (Fin 3)) (p : ℕ → Fin m × Fin n)
+@[expose] def towerShiftColor (c : (rectGridGraph m n).Coloring (Fin 3)) (p : ℕ → Fin m × Fin n)
     (j k : ℕ) (u : Fin m × Fin n) : Fin 3 :=
   if u ∈ towerCells p j k then c u + (c (p 1) - c (p 0)) else c u
 
@@ -327,7 +327,7 @@ theorem IsTower.towerShiftHeight_emod_three (ht : IsTower c p k) {h : Fin m × F
 
 /-- The coloring after recoloring the cells $p_j, \dots, p_k$ of a tower, $j \le k + 1$:
 `ProbabilityTheory.towerShiftColor`, which is proper. -/
-def towerShift (ht : IsTower c p k) (j : ℕ) : (rectGridGraph m n).Coloring (Fin 3) :=
+@[expose] def towerShift (ht : IsTower c p k) (j : ℕ) : (rectGridGraph m n).Coloring (Fin 3) :=
   SimpleGraph.Coloring.mk (towerShiftColor c p j k) fun {u w} hadj heq ↦ by
     have hl := isHeightLift_heightLift c
     have hu := ht.towerShiftHeight_emod_three hl j u
@@ -348,6 +348,7 @@ theorem IsTower.isHeightLift_towerShift (ht : IsTower c p k) {h : Fin m × Fin n
   ⟨ht.isHeightFn_towerShiftHeight hl j, ht.towerShiftHeight_emod_three hl j⟩
 
 /-- The *tower move* of a tower: every tower cell gains the start difference $c(p_1) - c(p_0)$. -/
+@[expose]
 def towerMove (ht : IsTower c p k) : (rectGridGraph m n).Coloring (Fin 3) := towerShift ht 0
 
 /-- Definitional unfolding of `ProbabilityTheory.towerMove`. -/
@@ -389,7 +390,7 @@ theorem IsTower.glauberGraph_adj_towerShift (ht : IsTower c p k) {j : ℕ} (hj :
 
 /-- The walk of single-site recolorings from `ProbabilityTheory.towerShift` at $j$ to the tower
 move, recoloring $p_{j-1}, \dots, p_0$ in that order. -/
-def towerWalkAux (ht : IsTower c p k) :
+@[expose] def towerWalkAux (ht : IsTower c p k) :
     (j : ℕ) → j ≤ k + 1 → (glauberGraph m n).Walk (towerShift ht j) (towerMove ht)
   | 0, _ => SimpleGraph.Walk.nil
   | j + 1, hj => SimpleGraph.Walk.cons (ht.glauberGraph_adj_towerShift (by omega))
@@ -405,7 +406,7 @@ theorem length_towerWalkAux (ht : IsTower c p k) (j : ℕ) (hj : j ≤ k + 1) :
 
 /-- **A tower move is a walk of single-site recolorings**, recoloring $p_k, \dots, p_0$ in that
 order (Goldberg–Martin–Paterson, Remark after the definition of towers). -/
-def towerWalk (ht : IsTower c p k) : (glauberGraph m n).Walk c (towerMove ht) :=
+@[expose] def towerWalk (ht : IsTower c p k) : (glauberGraph m n).Walk c (towerMove ht) :=
   (towerWalkAux ht (k + 1) le_rfl).copy (towerShift_succ_self ht) rfl
 
 /-- The tower move walk has length $k + 1$, the number of tower cells. -/

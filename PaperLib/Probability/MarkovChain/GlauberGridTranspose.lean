@@ -24,7 +24,7 @@ moves, so single-site Glauber dynamics on $3$-colorings has the same mixing time
   $m \times n$ grid equals the one on the $n \times m$ grid.
 -/
 
-@[expose] public section
+public section
 
 open scoped BigOperators Matrix
 open Finset
@@ -96,7 +96,7 @@ lemma rectGridGraph_adj_swap {u w : Fin n × Fin m} :
   rw [add_comm]
 
 /-- The coloring of the $n \times m$ grid that gives cell $(j, i)$ the color of cell $(i, j)$. -/
-def transposeColoring (c : (rectGridGraph m n).Coloring (Fin q)) :
+@[expose] def transposeColoring (c : (rectGridGraph m n).Coloring (Fin q)) :
     (rectGridGraph n m).Coloring (Fin q) :=
   SimpleGraph.Coloring.mk (fun u ↦ c u.swap) fun hadj ↦ c.valid (rectGridGraph_adj_swap.mp hadj)
 
@@ -106,7 +106,7 @@ lemma transposeColoring_apply (c : (rectGridGraph m n).Coloring (Fin q)) (u : Fi
     transposeColoring c u = c u.swap := rfl
 
 /-- Transposing colorings is an equivalence. -/
-def transposeEquiv (m n q : ℕ) :
+@[expose] def transposeEquiv (m n q : ℕ) :
     (rectGridGraph m n).Coloring (Fin q) ≃ (rectGridGraph n m).Coloring (Fin q) where
   toFun := transposeColoring
   invFun := transposeColoring

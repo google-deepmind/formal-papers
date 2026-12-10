@@ -27,7 +27,7 @@ transfers its spectral gap to Glauber dynamics, which therefore mixes within $77
   $1 \times n$ grid mixes within $7776 n^9$ steps.
 -/
 
-@[expose] public section
+public section
 
 open scoped BigOperators Matrix
 open Finset Matrix Combinatorics.Grid
@@ -46,7 +46,7 @@ lemma rectGridGraph_one_adj {u v : Fin 1 × Fin n} :
   omega
 
 /-- The cell of the $1 \times n$ grid with index `i`. -/
-def pcell (i : Fin n) : Fin 1 × Fin n := (0, i)
+@[expose] def pcell (i : Fin n) : Fin 1 × Fin n := (0, i)
 
 lemma pcell_snd (i : Fin n) : (pcell i).snd = i := rfl
 
@@ -100,7 +100,7 @@ lemma seedVal_ne_zero {θ : PathSeed n} (h : θ.fst.val ≠ 0) : seedVal θ ≠ 
 
 /-- One move of the suffix-shift chain: the coordinate `θ.fst` is set to `seedVal θ`, which adds
 the same color to every cell from `θ.fst` on. -/
-def pathStep (x : (rectGridGraph 1 n).Coloring (Fin 3)) (θ : PathSeed n) :
+@[expose] def pathStep (x : (rectGridGraph 1 n).Coloring (Fin 3)) (θ : PathSeed n) :
     (rectGridGraph 1 n).Coloring (Fin 3) :=
   SimpleGraph.Coloring.mk
     (fun u ↦ if θ.fst ≤ u.snd then x u + (seedVal θ - pathCoord x θ.fst) else x u) <| by
@@ -188,7 +188,7 @@ theorem eq_of_pathCoord_eq {x y : (rectGridGraph 1 n).Coloring (Fin 3)}
   exact congrArg Fin.val (key u.snd.val u.snd.isLt)
 
 /-- The transition matrix of the suffix-shift chain. -/
-noncomputable def pathMatrix (n : ℕ) :
+@[expose] noncomputable def pathMatrix (n : ℕ) :
     Matrix ((rectGridGraph 1 n).Coloring (Fin 3)) ((rectGridGraph 1 n).Coloring (Fin 3)) ℝ :=
   seedMatrix (pathStep (n := n))
 
@@ -435,7 +435,7 @@ theorem isPrimitive_pathMatrix (hn : 1 ≤ n) : (pathMatrix n).IsPrimitive := by
   exact pathMatrix_pathStep_pos x θ
 
 /-- The mixing bound of the suffix-shift chain from `ProbabilityTheory.mixingTime_pathMatrix_le`. -/
-noncomputable def pathMixingBound (n : ℕ) : ℕ := ⌈4 * (n : ℝ) ^ 2 / (1 / n)⌉₊ + 1
+@[expose] noncomputable def pathMixingBound (n : ℕ) : ℕ := ⌈4 * (n : ℝ) ^ 2 / (1 / n)⌉₊ + 1
 
 lemma pathMixingBound_def (n : ℕ) :
     pathMixingBound n = ⌈4 * (n : ℝ) ^ 2 / (1 / n)⌉₊ + 1 := rfl

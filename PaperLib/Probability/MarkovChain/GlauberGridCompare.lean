@@ -44,7 +44,7 @@ spectral gap of the chain with tower moves to Glauber dynamics.
   Random Structures Algorithms 24 (2004), Section 7.
 -/
 
-@[expose] public section
+public section
 
 open Finset Matrix Combinatorics.Grid
 
@@ -998,7 +998,7 @@ variable {m n : ℕ}
 
 /-- The mixing-time bound of the chain with tower moves from
 `ProbabilityTheory.mixingTime_auxMatrix_le`. -/
-noncomputable def auxMixingBound (m n : ℕ) : ℕ :=
+@[expose] noncomputable def auxMixingBound (m n : ℕ) : ℕ :=
   ⌈4 * ((m * n * (m + n) : ℕ) : ℝ) ^ 2 / (1 / (48 * m * n * (m + n)))⌉₊ + 1
 
 /-- Definitional unfolding of `ProbabilityTheory.auxMixingBound`. -/

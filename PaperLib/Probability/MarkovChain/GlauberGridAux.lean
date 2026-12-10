@@ -28,7 +28,7 @@ Section 6 of the paper.
   row-stochasticity and symmetry, so the uniform distribution is reversible.
 -/
 
-@[expose] public section
+public section
 
 open scoped BigOperators Matrix
 open Finset Combinatorics.Grid
@@ -42,7 +42,7 @@ variable {m n : ℕ}
 section TowerAt
 
 /-- `p` and `k` form a tower of `c` with start cell `x` and start color `col`. -/
-def IsTowerAt (c : (rectGridGraph m n).Coloring (Fin 3)) (x : Fin m × Fin n) (col : Fin 3)
+@[expose] def IsTowerAt (c : (rectGridGraph m n).Coloring (Fin 3)) (x : Fin m × Fin n) (col : Fin 3)
     (p : ℕ → Fin m × Fin n) (k : ℕ) : Prop :=
   IsTower c p k ∧ p 0 = x ∧ c (p 1) = col
 
@@ -52,6 +52,7 @@ lemma isTowerAt_def (c : (rectGridGraph m n).Coloring (Fin 3)) (x : Fin m × Fin
     IsTowerAt c x col p k ↔ IsTower c p k ∧ p 0 = x ∧ c (p 1) = col := Iff.rfl
 
 /-- The coloring `c` has a tower with start cell `x` and start color `col`. -/
+@[expose]
 def HasTowerAt (c : (rectGridGraph m n).Coloring (Fin 3)) (x : Fin m × Fin n) (col : Fin 3) :
     Prop :=
   ∃ p k, IsTowerAt c x col p k
@@ -63,12 +64,12 @@ lemma hasTowerAt_def (c : (rectGridGraph m n).Coloring (Fin 3)) (x : Fin m × Fi
 variable {c : (rectGridGraph m n).Coloring (Fin 3)} {x : Fin m × Fin n} {col : Fin 3}
 
 /-- The cells of a chosen tower with the given start. -/
-noncomputable def HasTowerAt.path (h : HasTowerAt c x col) : ℕ → Fin m × Fin n :=
+@[expose] noncomputable def HasTowerAt.path (h : HasTowerAt c x col) : ℕ → Fin m × Fin n :=
   Classical.choose h
 
 /-- The index $k$ of the end cell of a chosen tower with the given start; the length is
 $k + 1$. -/
-noncomputable def HasTowerAt.len (h : HasTowerAt c x col) : ℕ :=
+@[expose] noncomputable def HasTowerAt.len (h : HasTowerAt c x col) : ℕ :=
   Classical.choose (Classical.choose_spec h)
 
 /-- The chosen tower is a tower with the given start. -/
@@ -198,6 +199,7 @@ lemma isGridCorner_def (x : Fin m × Fin n) :
       ((x.snd : ℕ) = 0 ∨ (x.snd : ℕ) + 1 = n) := Iff.rfl
 
 /-- Color `col` is absent from the neighbors of `x`, so recoloring `x` with `col` is proper. -/
+@[expose]
 def IsFreeColor (c : (rectGridGraph m n).Coloring (Fin 3)) (x : Fin m × Fin n) (col : Fin 3) :
     Prop :=
   ∀ w, (rectGridGraph m n).Adj x w → col ≠ c w
@@ -208,7 +210,7 @@ lemma isFreeColor_def (c : (rectGridGraph m n).Coloring (Fin 3)) (x : Fin m × F
   Iff.rfl
 
 /-- Common denominator $16 \, (m + n)!$ of all transition probabilities. -/
-def auxDen (m n : ℕ) : ℕ := 16 * (m + n).factorial
+@[expose] def auxDen (m n : ℕ) : ℕ := 16 * (m + n).factorial
 
 /-- Definitional unfolding of `ProbabilityTheory.auxDen`. -/
 lemma auxDen_def (m n : ℕ) : auxDen m n = 16 * (m + n).factorial := rfl
@@ -220,7 +222,7 @@ open Classical in
 /-- Acceptance threshold of the proposal $(x, c)$ out of `ProbabilityTheory.auxDen` $m$ $n$:
 $4 (m+n)!$ (probability $1/4$) or $3 (m+n)!$ at a corner for a recoloring, and $(m+n)!/t$ or
 $2 (m+n)!/t$ for a boundary or other tower of length $t$. -/
-noncomputable def auxAccept (c : (rectGridGraph m n).Coloring (Fin 3)) (x : Fin m × Fin n)
+@[expose] noncomputable def auxAccept (c : (rectGridGraph m n).Coloring (Fin 3)) (x : Fin m × Fin n)
     (col : Fin 3) : ℕ :=
   if IsFreeColor c x col then
     (if IsGridCorner x then 3 else 4) * (m + n).factorial
@@ -238,7 +240,7 @@ noncomputable def towerMoveAt (c : (rectGridGraph m n).Coloring (Fin 3)) (x : Fi
 open Classical in
 /-- The proposed new coloring for $(x, c)$: a recoloring if `col` is free at `x`, otherwise the
 tower move, if any. -/
-noncomputable def auxResult (c : (rectGridGraph m n).Coloring (Fin 3)) (x : Fin m × Fin n)
+@[expose] noncomputable def auxResult (c : (rectGridGraph m n).Coloring (Fin 3)) (x : Fin m × Fin n)
     (col : Fin 3) : (rectGridGraph m n).Coloring (Fin 3) :=
   if IsFreeColor c x col then glauberStep c x col else towerMoveAt c x col
 
@@ -247,7 +249,7 @@ abbrev AuxSeed (m n : ℕ) : Type := (Fin m × Fin n) × Fin 3 × Fin (auxDen m 
 
 /-- One step of the chain with seed $(x, c, u)$: perform the proposal if $u$ is below its
 acceptance threshold. -/
-noncomputable def auxStep (c : (rectGridGraph m n).Coloring (Fin 3)) (θ : AuxSeed m n) :
+@[expose] noncomputable def auxStep (c : (rectGridGraph m n).Coloring (Fin 3)) (θ : AuxSeed m n) :
     (rectGridGraph m n).Coloring (Fin 3) :=
   if (θ.snd.snd : ℕ) < auxAccept c θ.fst θ.snd.fst then auxResult c θ.fst θ.snd.fst else c
 
@@ -258,7 +260,7 @@ lemma auxStep_def (c : (rectGridGraph m n).Coloring (Fin 3)) (θ : AuxSeed m n) 
       else c := rfl
 
 /-- Transition matrix of the Goldberg–Martin–Paterson chain with tower moves. -/
-noncomputable def auxMatrix (m n : ℕ) :
+@[expose] noncomputable def auxMatrix (m n : ℕ) :
     Matrix ((rectGridGraph m n).Coloring (Fin 3)) ((rectGridGraph m n).Coloring (Fin 3)) ℝ :=
   seedMatrix (auxStep (m := m) (n := n))
 

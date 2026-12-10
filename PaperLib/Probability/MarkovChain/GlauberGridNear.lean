@@ -19,7 +19,7 @@ neighbors of $v$ together have no excess. With the far cells
 - `ProbabilityTheory.sum_auxExcess_nonpos`: the total excess over all proposals is nonpositive.
 -/
 
-@[expose] public section
+public section
 
 open scoped BigOperators
 open Finset Combinatorics.Grid

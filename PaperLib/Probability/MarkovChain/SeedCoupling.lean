@@ -27,7 +27,7 @@ expectation and moves with probability at least $\alpha$ off the diagonal.
   $t_{\mathrm{mix}}(1/4) \le \lceil 4 D^2 / \alpha \rceil + 1$.
 -/
 
-@[expose] public section
+public section
 
 open scoped BigOperators Matrix
 open Finset
@@ -42,7 +42,7 @@ variable {S Θ : Type*} [Fintype Θ]
 
 /-- Transition matrix of the chain that moves from $x$ to $F(x, \theta)$ with $\theta$ uniform on
 the finite type $\Theta$. -/
-noncomputable def seedMatrix [DecidableEq S] (F : S → Θ → S) : Matrix S S ℝ :=
+@[expose] noncomputable def seedMatrix [DecidableEq S] (F : S → Θ → S) : Matrix S S ℝ :=
   Matrix.of fun x y ↦ ((univ.filter fun θ ↦ F x θ = y).card : ℝ) / Fintype.card Θ
 
 /-- Entrywise evaluation of `ProbabilityTheory.seedMatrix`. -/
@@ -125,7 +125,7 @@ end SeedMatrix
 /-! ### 2. The grand coupling and its marginals -/
 
 /-- The grand coupling: both coordinates move with the same seed. -/
-def seedPair {S Θ : Type*} (F : S → Θ → S) (z : S × S) (θ : Θ) : S × S :=
+@[expose] def seedPair {S Θ : Type*} (F : S → Θ → S) (z : S × S) (θ : Θ) : S × S :=
   (F z.fst θ, F z.snd θ)
 
 /-- Definitional unfolding of `ProbabilityTheory.seedPair`. -/
@@ -176,7 +176,7 @@ theorem sum_pow_seedPair_mul_snd (F : S → Θ → S) (t : ℕ) (x y a : S) :
   sum_pow_seedMatrix_mul_indicator (g := Prod.snd) (fun _ _ ↦ rfl) t (x, y) a
 
 /-- Mass that a function $\mu$ on pairs puts off the diagonal. -/
-def offDiagMass (μ : S × S → ℝ) : ℝ := ∑ w, if w.fst = w.snd then 0 else μ w
+@[expose] def offDiagMass (μ : S × S → ℝ) : ℝ := ∑ w, if w.fst = w.snd then 0 else μ w
 
 /-- Definitional unfolding of `ProbabilityTheory.offDiagMass`. -/
 lemma offDiagMass_def (μ : S × S → ℝ) :
@@ -229,7 +229,7 @@ end GrandCoupling
 /-! ### 3. Mixing from a bounded drift-free distance with variance -/
 
 /-- The concave potential $W = \Phi (2D - \Phi)$ used for the drift argument. -/
-def driftPotential {S : Type*} (D : ℕ) (Φ : S → S → ℕ) (w : S × S) : ℝ :=
+@[expose] def driftPotential {S : Type*} (D : ℕ) (Φ : S → S → ℕ) (w : S × S) : ℝ :=
   (Φ w.fst w.snd : ℝ) * (2 * D - Φ w.fst w.snd)
 
 /-- Definitional unfolding of `ProbabilityTheory.driftPotential`. -/
