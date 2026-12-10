@@ -67,6 +67,72 @@ theorem one_le_card_bigOut (hJ : IsGood E J) {j : V} (hj : j ∈ J)
   rw [bigOut]
   omega
 
+/-- Hall's theorem for the needy vertices of `J`: one of two chosen neighbours `u p` in `J`
+of every `p` with two of them, such that each needy `j ∈ J` has some `p` with `u p ≠ j`. -/
+theorem exists_hall_choice (o1 o2 : V → V) (Pset : Finset V)
+    (ho : ∀ p, 2 ≤ (nJ E J p).card → o1 p ∈ nJ E J p ∧ o2 p ∈ nJ E J p ∧ o1 p ≠ o2 p)
+    (hN2' : ∀ j ∈ J, (privN E J j).Nonempty → bigOut E J j ⊆ Pset → 2 ≤ (bigOut E J j).card)
+    (hPs2 : ∀ p ∈ Pset, 2 ≤ (nJ E J p).card) :
+    ∃ u : V → V, (∀ p ∈ Pset, u p ∈ nJ E J p) ∧ ∀ j ∈ J, (privN E J j).Nonempty →
+      bigOut E J j ⊆ Pset → ∃ p ∈ bigOut E J j, u p ≠ j := by
+  obtain ⟨N, hNm⟩ : ∃ N : Finset V, ∀ j, j ∈ N ↔ j ∈ J ∧ (privN E J j).Nonempty ∧
+      bigOut E J j ⊆ Pset ∧ ∀ p ∈ bigOut E J j, j = o1 p ∨ j = o2 p :=
+    ⟨J.filter fun j ↦ (privN E J j).Nonempty ∧ bigOut E J j ⊆ Pset ∧
+      ∀ p ∈ bigOut E J j, j = o1 p ∨ j = o2 p, fun _ ↦ mem_filter⟩
+  have hN2 : ∀ j ∈ N, 2 ≤ (bigOut E J j).card := fun j hj ↦ by
+    obtain ⟨hjJ, hpr, hsub, -⟩ := (hNm j).mp hj
+    exact hN2' j hjJ hpr hsub
+  have hall : ∀ s : Finset N, s.card ≤ (s.biUnion fun j ↦ bigOut E J j.val).card := by
+    intro s
+    have key := card_mul_le_card_mul (fun (j : N) (p : V) ↦ p ∈ bigOut E J j.val)
+      (s := s) (t := s.biUnion fun j ↦ bigOut E J j.val) (m := 2) (n := 2) ?_ ?_
+    · omega
+    · intro j hj
+      refine (hN2 j.val j.property).trans (card_le_card fun p hp ↦ ?_)
+      simp only [mem_bipartiteAbove, mem_biUnion]
+      exact ⟨⟨j, hj, hp⟩, hp⟩
+    · intro p _
+      calc (s.bipartiteBelow (fun (j : N) (p : V) ↦ p ∈ bigOut E J j.val) p).card
+          ≤ ({o1 p, o2 p} : Finset V).card := by
+            refine card_le_card_of_injOn (fun j : N ↦ j.val) (fun j hj ↦ ?_)
+              (fun a _ b _ h ↦ Subtype.ext h)
+            have hj' := mem_coe.mp hj
+            simp only [mem_bipartiteBelow] at hj'
+            rw [mem_coe, mem_insert, mem_singleton]
+            exact ((hNm _).mp j.property).right.right.right p hj'.right
+        _ ≤ 2 := card_le_two
+  obtain ⟨w, hwinj, hw⟩ :=
+    (all_card_le_biUnion_card_iff_exists_injective fun j : N ↦ bigOut E J j.val).mp hall
+  have hu : ∀ p, ∃ v : V, (v = o1 p ∨ v = o2 p) ∧ ∀ j : N, w j = p → v ≠ j.val := by
+    intro p
+    by_cases h : ∃ j : N, w j = p
+    · obtain ⟨j, rfl⟩ := h
+      have h2 := (mem_bigOut.mp (hw j)).right
+      obtain ⟨-, -, hne⟩ := ho (w j) h2
+      by_cases h1 : j.val = o1 (w j)
+      · refine ⟨o2 (w j), Or.inr rfl, fun j' hj' ↦ ?_⟩
+        rw [hwinj hj', h1]; exact hne.symm
+      · refine ⟨o1 (w j), Or.inl rfl, fun j' hj' ↦ ?_⟩
+        rw [hwinj hj']; exact Ne.symm h1
+    · push Not at h
+      exact ⟨o1 p, Or.inl rfl, fun j hj ↦ absurd hj (h j)⟩
+  choose u hu using hu
+  refine ⟨u, fun p hp ↦ ?_, fun j hj hpr hsub ↦ ?_⟩
+  · have := ho p (hPs2 p hp)
+    rcases (hu p).left with h | h <;> rw [h]
+    · exact this.left
+    · exact this.right.left
+  · by_cases hjN : j ∈ N
+    · exact ⟨w ⟨j, hjN⟩, hw ⟨j, hjN⟩, (hu _).right ⟨j, hjN⟩ rfl⟩
+    · have h : ¬ ∀ p ∈ bigOut E J j, j = o1 p ∨ j = o2 p := fun h ↦
+        hjN ((hNm j).mpr ⟨hj, hpr, hsub, h⟩)
+      push Not at h
+      obtain ⟨p, hp, h1, h2⟩ := h
+      refine ⟨p, hp, ?_⟩
+      rcases (hu p).left with h | h <;> rw [h]
+      · exact Ne.symm h1
+      · exact Ne.symm h2
+
 /-- Lemma 9 (Zhu): if `J` is good, `E_{J,1}` is algebraically `(1,5)`-choosable and no vertex of
 `J` with a private neighbour has an end of an isolated edge of `G - J` as its only neighbour with
 two neighbours in `J`, then `E` is algebraically `(1,5)`-choosable. -/
@@ -130,72 +196,16 @@ theorem algCh_four_of_isGood (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edge
       exact ⟨a, b, fun _ ↦ ⟨ha, hb, hab⟩⟩
     · exact ⟨p, p, fun h' ↦ absurd h' h⟩
   choose o1 o2 ho using ho
-  -- Hall's theorem for the needy vertices of `J`
-  obtain ⟨N, hNm⟩ : ∃ N : Finset V, ∀ j, j ∈ N ↔ j ∈ J ∧ (privN E J j).Nonempty ∧
-      bigOut E J j ⊆ Pset ∧ ∀ p ∈ bigOut E J j, j = o1 p ∨ j = o2 p :=
-    ⟨J.filter fun j ↦ (privN E J j).Nonempty ∧ bigOut E J j ⊆ Pset ∧
-      ∀ p ∈ bigOut E J j, j = o1 p ∨ j = o2 p, fun _ ↦ mem_filter⟩
-  have hN2 : ∀ j ∈ N, 2 ≤ (bigOut E J j).card := by
-    intro j hj
-    obtain ⟨hjJ, hpr, hsub, -⟩ := (hNm j).mp hj
+  have hN2' : ∀ j ∈ J, (privN E J j).Nonempty → bigOut E J j ⊆ Pset →
+      2 ≤ (bigOut E J j).card := by
+    intro j hjJ hpr hsub
     have h1 := one_le_card_bigOut hJ hjJ hpr
     by_contra hlt
     obtain ⟨p, hp⟩ := card_eq_one.mp (by omega : (bigOut E J j).card = 1)
     obtain ⟨he, hpe, -⟩ := heOf p (hsub (hp ▸ mem_singleton_self p))
     exact hspec j hjJ hpr p hp _ he hpe
-  have hall : ∀ s : Finset N, s.card ≤ (s.biUnion fun j ↦ bigOut E J j.val).card := by
-    intro s
-    have key := card_mul_le_card_mul (fun (j : N) (p : V) ↦ p ∈ bigOut E J j.val)
-      (s := s) (t := s.biUnion fun j ↦ bigOut E J j.val) (m := 2) (n := 2) ?_ ?_
-    · omega
-    · intro j hj
-      refine (hN2 j.val j.property).trans (card_le_card fun p hp ↦ ?_)
-      simp only [mem_bipartiteAbove, mem_biUnion]
-      exact ⟨⟨j, hj, hp⟩, hp⟩
-    · intro p _
-      calc (s.bipartiteBelow (fun (j : N) (p : V) ↦ p ∈ bigOut E J j.val) p).card
-          ≤ ({o1 p, o2 p} : Finset V).card := by
-            refine card_le_card_of_injOn (fun j : N ↦ j.val) (fun j hj ↦ ?_)
-              (fun a _ b _ h ↦ Subtype.ext h)
-            have hj' := mem_coe.mp hj
-            simp only [mem_bipartiteBelow] at hj'
-            rw [mem_coe, mem_insert, mem_singleton]
-            exact ((hNm _).mp j.property).right.right.right p hj'.right
-        _ ≤ 2 := card_le_two
-  obtain ⟨w, hwinj, hw⟩ :=
-    (all_card_le_biUnion_card_iff_exists_injective fun j : N ↦ bigOut E J j.val).mp hall
-  have hu : ∀ p, ∃ v : V, (v = o1 p ∨ v = o2 p) ∧ ∀ j : N, w j = p → v ≠ j.val := by
-    intro p
-    by_cases h : ∃ j : N, w j = p
-    · obtain ⟨j, rfl⟩ := h
-      have h2 := (mem_bigOut.mp (hw j)).right
-      obtain ⟨-, -, hne⟩ := ho (w j) h2
-      by_cases h1 : j.val = o1 (w j)
-      · refine ⟨o2 (w j), Or.inr rfl, fun j' hj' ↦ ?_⟩
-        rw [hwinj hj', h1]; exact hne.symm
-      · refine ⟨o1 (w j), Or.inl rfl, fun j' hj' ↦ ?_⟩
-        rw [hwinj hj']; exact Ne.symm h1
-    · push Not at h
-      exact ⟨o1 p, Or.inl rfl, fun j hj ↦ absurd hj (h j)⟩
-  choose u hu using hu
-  have hu_nJ : ∀ p ∈ Pset, u p ∈ nJ E J p := fun p hp ↦ by
-    have := ho p (hPs p hp).right.right
-    rcases (hu p).left with h | h <;> rw [h]
-    · exact this.left
-    · exact this.right.left
-  have hu_ne : ∀ j ∈ J, (privN E J j).Nonempty → bigOut E J j ⊆ Pset →
-      ∃ p ∈ bigOut E J j, u p ≠ j := by
-    intro j hj hpr hsub
-    by_cases hjN : j ∈ N
-    · exact ⟨w ⟨j, hjN⟩, hw ⟨j, hjN⟩, (hu _).right ⟨j, hjN⟩ rfl⟩
-    · have h : ¬ ∀ p ∈ bigOut E J j, j = o1 p ∨ j = o2 p := fun h ↦
-        hjN ((hNm j).mpr ⟨hj, hpr, hsub, h⟩)
-      push Not at h
-      obtain ⟨p, hp, h1, h2⟩ := h
-      refine ⟨p, hp, ?_⟩
-      rcases (hu p).left with h | h <;> rw [h]
-      · exact Ne.symm h1
-      · exact Ne.symm h2
+  obtain ⟨u, hu_nJ, hu_ne⟩ := exists_hall_choice o1 o2 Pset ho hN2'
+    (fun p hp ↦ (hPs p hp).right.right)
   -- the two configurations of an isolated edge
   obtain ⟨cfg, hcfg⟩ : ∃ cfg : Sym2 V → Prop, ∀ e, cfg e ↔ ∃ a ∈ nJ E J (ga e),
       a ≠ u (ga e) ∧ ∃ b ∈ nJ E J (gb e), b ≠ u (gb e) ∧ a ≠ b := ⟨_, fun _ ↦ Iff.rfl⟩
