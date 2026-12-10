@@ -6,6 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Probability.MarkovChain.GlauberGridCompare
+public import PaperLib.Probability.MarkovChain.GlauberGridPath
 public import PaperLib.Probability.MarkovChain.GlauberGridTranspose
 
 /-!
@@ -15,7 +16,8 @@ For grids with both sides at least $2$,
 `ProbabilityTheory.mixingTime_glauberGridColoringMatrix_le_min_max` bounds the Glauber mixing
 time on proper $3$-colorings by $19200 \min(m, n)^4 \max(m, n)^9$.
 This file reduces the bound for all $m, n \ge 1$ to a bound $C_1 n^9$ on the $1 \times n$ grid,
-using the transpose for the $m \times 1$ grid.
+using the transpose for the $m \times 1$ grid, and discharges it with
+`ProbabilityTheory.mixingTime_glauberGridColoringMatrix_one_le`.
 
 ## Main declarations
 
@@ -23,6 +25,10 @@ using the transpose for the $m \times 1$ grid.
   $1 \times n$ grid gives $C \min(m, n)^4 \max(m, n)^9$ on every grid.
 - `ProbabilityTheory.glauber_grid_three_coloring_mixing_mul_of_one`: the same in the form
   $C (m n)^9$.
+- `ProbabilityTheory.glauber_grid_three_coloring_mixing_min_max`: the Goldberg–Martin–Paterson
+  bound $C \min(m, n)^4 \max(m, n)^9$ for all $m, n \ge 1$.
+- `ProbabilityTheory.glauber_grid_three_coloring_mixing_mul`: the bound $C (m n)^9$ for all
+  $m, n \ge 1$.
 -/
 
 @[expose] public section
@@ -81,5 +87,35 @@ theorem glauber_grid_three_coloring_mixing_mul_of_one
   rw [mul_assoc, ← hprod, mul_pow]
   gcongr
   norm_num
+
+/-- The bound on the $1 \times n$ grid from
+`ProbabilityTheory.mixingTime_glauberGridColoringMatrix_one_le`, in the form the reductions above
+take. -/
+theorem exists_mixingTime_glauberGridColoringMatrix_one_le :
+    ∃ C₁ > 0, ∀ n : ℕ, 1 ≤ n →
+      ((glauberGridColoringMatrix 1 n 3).mixingTime
+        (uniformDist ((rectGridGraph 1 n).Coloring (Fin 3))) (1 / 4) : ℝ) ≤ C₁ * (n : ℝ) ^ 9 :=
+  ⟨7776, by norm_num, fun _ hn ↦ mixingTime_glauberGridColoringMatrix_one_le hn⟩
+
+/-- **Goldberg–Martin–Paterson mixing bound** for all grids: there is $C > 0$ such that for all
+$m, n \ge 1$, Glauber dynamics on proper $3$-colorings of the $m \times n$ grid mixes to
+total-variation distance $1/4$ within $C \min(m, n)^4 \max(m, n)^9$ steps. -/
+theorem glauber_grid_three_coloring_mixing_min_max :
+    ∃ C > 0, ∀ (m n : ℕ), 1 ≤ m → 1 ≤ n →
+      ((glauberGridColoringMatrix m n 3).mixingTime
+        (uniformDist ((rectGridGraph m n).Coloring (Fin 3))) (1 / 4) : ℝ) ≤
+        C * ((min m n : ℕ) : ℝ) ^ 4 * ((max m n : ℕ) : ℝ) ^ 9 :=
+  glauber_grid_three_coloring_mixing_min_max_of_one
+    exists_mixingTime_glauberGridColoringMatrix_one_le
+
+/-- **Polynomial mixing of Glauber dynamics** on $3$-colorings of grids: there is $C > 0$ such
+that for all $m, n \ge 1$ the mixing time to total-variation distance $1/4$ is at most
+$C (m n)^9$. -/
+theorem glauber_grid_three_coloring_mixing_mul :
+    ∃ C > 0, ∀ (m n : ℕ), 1 ≤ m → 1 ≤ n →
+      ((glauberGridColoringMatrix m n 3).mixingTime
+        (uniformDist ((rectGridGraph m n).Coloring (Fin 3))) (1 / 4) : ℝ) ≤
+        C * ((m : ℝ) * n) ^ 9 :=
+  glauber_grid_three_coloring_mixing_mul_of_one exists_mixingTime_glauberGridColoringMatrix_one_le
 
 end ProbabilityTheory
