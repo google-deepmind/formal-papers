@@ -177,12 +177,27 @@ def _find_matching_bracket(source: str, start: int) -> int:
   return n
 
 
+def _private_import_all_statements(source: str) -> frozenset[str]:
+  """Return whitespace-normalized private `import all` lines in `source` (excluding comments/strings)."""
+  if "import" not in source or "all" not in source:
+    return frozenset()
+  b = strip_comments_and_strings(source)
+  stmts: set[str] = set()
+  for m in _IMPORT_ALL_RE.finditer(b):
+    nl = b.find("\n", m.start())
+    line = b[m.start() : (len(b) if nl < 0 else nl)]
+    if not _PUBLIC_IMPORT_ALL_RE.match(line):
+      stmts.add(" ".join(line.split()))
+  return frozenset(stmts)
+
+
 def forbidden_tokens(
     source: str,
     *,
     check_headers: bool = False,
     in_papers: bool = False,
     forbid_import_all: bool = True,
+    allowed_private_import_all: frozenset[str] = frozenset(),
 ) -> dict[int, set[str]]:
   positions: list[tuple[int, str]] = []
   blank: str | None = None
@@ -251,8 +266,17 @@ def forbidden_tokens(
   if any(k in source for k in _SOUNDNESS_KEYWORDS):
     positions.extend((m.start(), m.group(0)) for m in _SOUNDNESS_BYPASS_RE.finditer(_blank()))
   if "import" in source and "all" in source:
-    imp_re = _IMPORT_ALL_RE if (forbid_import_all or in_papers) else _PUBLIC_IMPORT_ALL_RE
-    positions.extend((m.start(), "import_all") for m in imp_re.finditer(_blank()))
+    b = _blank()
+    if forbid_import_all or in_papers:
+      for m in _IMPORT_ALL_RE.finditer(b):
+        if not in_papers and allowed_private_import_all:
+          nl = b.find("\n", m.start())
+          line = b[m.start() : (len(b) if nl < 0 else nl)]
+          if not _PUBLIC_IMPORT_ALL_RE.match(line) and " ".join(line.split()) in allowed_private_import_all:
+            continue
+        positions.append((m.start(), "import_all"))
+    else:
+      positions.extend((m.start(), "import_all") for m in _PUBLIC_IMPORT_ALL_RE.finditer(b))
   if any(k in source for k in ("notation", "infix", "prefix", "postfix")):
     positions.extend(
         (m.start(), f"{m.group(0).split()[0]}_logical_shadow")
@@ -362,6 +386,17 @@ def discover_changed_lean_paths(
   return [repo_root / r for r in ordered]
 
 
+def _baseline_private_import_all(repo_root: Path, path: Path, base_sha: str) -> frozenset[str]:
+  try:
+    rel = path.resolve().relative_to(repo_root).as_posix()
+  except ValueError:
+    return frozenset()
+  res = _git_run(repo_root, ["show", f"{base_sha}:{rel}"])
+  if res.returncode != 0:
+    return frozenset()
+  return _private_import_all_statements(res.stdout)
+
+
 def _collect_non_git_auto_paths(repo_root: Path) -> list[Path]:
   out: list[Path] = []
   for sub in ("PaperLib", "Papers"):
@@ -410,6 +445,16 @@ def main(argv: list[str] | None = None) -> int:
       )
       return 2
 
+  baseline_sha = ""
+  if not args.all and args.diff_base is not None and any((d / ".git").exists() for d in (repo_root, *repo_root.parents)):
+    try:
+      baseline_sha = _resolve_default_diff_base(repo_root, args.diff_base)
+    except ValueError as exc:
+      print(f"check_source_options.py: error: {exc}", file=sys.stderr)
+      return 2
+    except OSError:
+      baseline_sha = ""
+
   failed = False
   for root in roots:
     if not root.exists():
@@ -418,11 +463,19 @@ def main(argv: list[str] | None = None) -> int:
     for path in (sorted(root.rglob("*.lean")) if is_dir else [root]):
       if (is_dir and _is_meta_infra(path)) or not path.is_file():
         continue
+      text = path.read_text(encoding="utf-8")
+      in_papers = "Papers" in path.resolve().parts
+      allowed_import_all = (
+          _baseline_private_import_all(repo_root, path, baseline_sha)
+          if (baseline_sha and not args.all and not in_papers and "import" in text and "all" in text)
+          else frozenset()
+      )
       probs = forbidden_tokens(
-          path.read_text(encoding="utf-8"),
+          text,
           check_headers=True,
-          in_papers=("Papers" in path.resolve().parts),
+          in_papers=in_papers,
           forbid_import_all=not args.all,
+          allowed_private_import_all=allowed_import_all,
       )
       for line, tokens in probs.items():
         print(

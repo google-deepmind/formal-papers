@@ -121,7 +121,16 @@ class LayerSpec:
     rev: str | None = None
 
 
-def _http_get(url: str, *, accept_missing: bool = False) -> bytes | None:
+@dataclass(frozen=True)
+class _ManifestPkg:
+    dep_name: str
+    pkg_dir: Path
+    pkg_type: str | None
+    url: str | None
+    rev: str | None
+
+
+def _http_get_with_status(url: str, *, accept_missing: bool = False) -> tuple[bytes | None, int]:
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     last_err: Exception | None = None
     for attempt in range(1, HTTP_RETRIES + 1):
@@ -130,10 +139,10 @@ def _http_get(url: str, *, accept_missing: bool = False) -> bytes | None:
                 body = resp.read(MAX_JSON_BYTES + 1)
                 if len(body) > MAX_JSON_BYTES:
                     raise CacheError(f"Response from {url} exceeds {MAX_JSON_BYTES} bytes")
-                return body
+                return body, int(getattr(resp, "status", 200) or 200)
         except urllib.error.HTTPError as exc:
             if accept_missing and exc.code in (403, 404):
-                return None
+                return None, int(exc.code)
             last_err = exc
             if exc.code < 500 and exc.code != 429:
                 break
@@ -142,6 +151,11 @@ def _http_get(url: str, *, accept_missing: bool = False) -> bytes | None:
         if attempt < HTTP_RETRIES:
             time.sleep(attempt)
     raise CacheError(f"GET {url} failed: {last_err}")
+
+
+def _http_get(url: str, *, accept_missing: bool = False) -> bytes | None:
+    body, _ = _http_get_with_status(url, accept_missing=accept_missing)
+    return body
 
 
 def _candidate_revs(target_dir: Path, explicit_rev: str | None, max_revs: int) -> list[str]:
@@ -167,24 +181,30 @@ def _probe_revision(
 ) -> tuple[str, bytes, bytes | None]:
     base = base_url.rstrip("/")
 
-    def get_rev(rev: str) -> bytes | None:
-        return _http_get(f"{base}/{build_revision_object_path(repo=repo, rev=rev, scope=scope)}", accept_missing=True)
+    def get_rev(rev: str) -> tuple[bytes | None, int, str]:
+        rel = build_revision_object_path(repo=repo, rev=rev, scope=scope)
+        body, status = _http_get_with_status(f"{base}/{rel}", accept_missing=True)
+        return body, status, rel
 
-    matched_rev, matched_bytes = revs[0], get_rev(revs[0])
+    matched_rev = revs[0]
+    matched_bytes, first_status, first_rel = get_rev(revs[0])
     if matched_bytes is None:
         matched_rev = ""
         for i in range(1, len(revs), 8):
             chunk = revs[i : i + 8]
             with ThreadPoolExecutor(max_workers=len(chunk)) as pool:
-                bodies = list(pool.map(get_rev, chunk))
-            for rev, body in zip(chunk, bodies):
+                results = list(pool.map(get_rev, chunk))
+            for rev, (body, _, _) in zip(chunk, results):
                 if body is not None:
                     matched_rev, matched_bytes = rev, body
                     break
             if matched_bytes is not None:
                 break
     if not matched_rev or matched_bytes is None:
-        raise CacheError(f"No cached revision found for {repo} across {len(revs)} commit(s) at {base}")
+        raise CacheError(
+            f"No cached revision found for {repo} across {len(revs)} commit(s) at {base} "
+            f"(HTTP {first_status} for {first_rel})"
+        )
 
     mod_path = build_module_manifest_object_path(repo=repo, rev=matched_rev, scope=scope)
     mod_bytes = _http_get(f"{base}/{mod_path}", accept_missing=True)
@@ -379,61 +399,80 @@ def download_artifacts(
     return cached, downloaded
 
 
-def _resolve_manifest_dep_name(root_dir: Path, target_dir: Path) -> str | None:
-    """Resolve the consuming workspace's dependency name for ``target_dir`` from ``lake-manifest.json``."""
+def _strip_guillemets(name: str) -> str:
+    return name[1:-1] if len(name) >= 2 and name.startswith("«") and name.endswith("»") else name
+
+
+def _load_manifest(root_dir: Path) -> tuple[Path, list[_ManifestPkg]]:
+    """Parse ``packagesDir`` and package entries from ``root_dir/lake-manifest.json``."""
     resolved_root = root_dir.resolve()
-    resolved_target = target_dir.resolve()
-    if resolved_target == resolved_root:
-        return None
+    default_pkgs_dir = resolved_root / ".lake" / "packages"
     manifest_path = resolved_root / "lake-manifest.json"
     if not manifest_path.is_file():
-        return None
+        return default_pkgs_dir, []
     try:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
-        return None
+        return default_pkgs_dir, []
     if not isinstance(manifest, dict):
-        return None
-    pkgs_dir = resolved_root / str(manifest.get("packagesDir") or ".lake/packages")
+        return default_pkgs_dir, []
+
+    raw_pkgs_dir = manifest.get("packagesDir")
+    pkgs_dir = (
+        (resolved_root / raw_pkgs_dir).resolve()
+        if isinstance(raw_pkgs_dir, str) and raw_pkgs_dir.strip()
+        else default_pkgs_dir
+    )
+    entries: list[_ManifestPkg] = []
     for pkg in manifest.get("packages") or []:
         if not isinstance(pkg, dict) or not isinstance(pkg.get("name"), str):
             continue
-        raw_name = pkg["name"]
-        dep_name = raw_name[1:-1] if len(raw_name) >= 2 and raw_name.startswith("«") and raw_name.endswith("»") else raw_name
-        pkg_dir = (resolved_root / pkg["dir"]) if (isinstance(pkg.get("dir"), str) and pkg["dir"]) else (pkgs_dir / dep_name)
+        dep_name = _strip_guillemets(pkg["name"])
+        pkg_dir = (
+            (resolved_root / pkg["dir"])
+            if (isinstance(pkg.get("dir"), str) and pkg["dir"])
+            else (pkgs_dir / dep_name)
+        )
         if isinstance(pkg.get("subDir"), str) and pkg["subDir"]:
             pkg_dir = pkg_dir / pkg["subDir"]
-        if pkg_dir.resolve() == resolved_target:
-            return dep_name
+        raw_type = pkg.get("type")
+        pkg_type = raw_type.strip().lower() if isinstance(raw_type, str) and raw_type.strip() else None
+        raw_url = pkg.get("url")
+        url = raw_url.strip() if isinstance(raw_url, str) and raw_url.strip() else None
+        raw_rev = pkg.get("rev")
+        rev = (
+            raw_rev.strip().lower()
+            if isinstance(raw_rev, str) and REV_RE.fullmatch(raw_rev.strip().lower())
+            else None
+        )
+        entries.append(
+            _ManifestPkg(dep_name=dep_name, pkg_dir=pkg_dir, pkg_type=pkg_type, url=url, rev=rev)
+        )
+    return pkgs_dir, entries
+
+
+def _find_manifest_pkg(root_dir: Path, target_dir: Path) -> _ManifestPkg | None:
+    resolved_target = target_dir.resolve()
+    _, entries = _load_manifest(root_dir)
+    for entry in entries:
+        if entry.pkg_dir.resolve() == resolved_target:
+            return entry
     return None
+
+
+def _resolve_manifest_dep_name(root_dir: Path, target_dir: Path) -> str | None:
+    """Resolve the consuming workspace's dependency name for ``target_dir`` from ``lake-manifest.json``."""
+    resolved_root = root_dir.resolve()
+    if target_dir.resolve() == resolved_root:
+        return None
+    entry = _find_manifest_pkg(resolved_root, target_dir)
+    return entry.dep_name if entry is not None else None
 
 
 def _manifest_pkg_url(root_dir: Path, target_dir: Path) -> str | None:
     """Resolve a dependency's git URL from ``lake-manifest.json`` when present."""
-    resolved_root = root_dir.resolve()
-    resolved_target = target_dir.resolve()
-    manifest_path = resolved_root / "lake-manifest.json"
-    if not manifest_path.is_file():
-        return None
-    try:
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return None
-    if not isinstance(manifest, dict):
-        return None
-    pkgs_dir = resolved_root / str(manifest.get("packagesDir") or ".lake/packages")
-    for pkg in manifest.get("packages") or []:
-        if not isinstance(pkg, dict) or not isinstance(pkg.get("name"), str):
-            continue
-        raw_name = pkg["name"]
-        dep_name = raw_name[1:-1] if len(raw_name) >= 2 and raw_name.startswith("«") and raw_name.endswith("»") else raw_name
-        pkg_dir = (resolved_root / pkg["dir"]) if (isinstance(pkg.get("dir"), str) and pkg["dir"]) else (pkgs_dir / dep_name)
-        if isinstance(pkg.get("subDir"), str) and pkg["subDir"]:
-            pkg_dir = pkg_dir / pkg["subDir"]
-        if pkg_dir.resolve() == resolved_target:
-            url = pkg.get("url")
-            return url.strip() if isinstance(url, str) and url.strip() else None
-    return None
+    entry = _find_manifest_pkg(root_dir, target_dir)
+    return entry.url if entry is not None else None
 
 
 def _normalize_github_repo(url: str) -> str | None:
@@ -448,18 +487,37 @@ def _normalize_github_repo(url: str) -> str | None:
     return None
 
 
-def _is_public_github_repo(root_dir: Path, target_dir: Path, expected_repo: str) -> bool:
+def _git_toplevel(path: Path) -> Path | None:
+    proc = subprocess.run(
+        ["git", "-C", str(path), "rev-parse", "--show-toplevel"],
+        text=True, capture_output=True, check=False,
+    )
+    top = proc.stdout.strip()
+    return Path(top).resolve() if proc.returncode == 0 and top else None
+
+
+def _is_public_github_repo(
+    root_dir: Path,
+    target_dir: Path,
+    expected_repo: str,
+    *,
+    root_git_top: Path | None = None,
+) -> bool:
     """Ensure a dependency points to the expected public GitHub repo before reading public cache."""
-    url = _manifest_pkg_url(root_dir, target_dir)
-    if url is None and (target_dir / ".git").exists():
-        proc = subprocess.run(
-            ["git", "-C", str(target_dir), "remote", "get-url", "origin"],
-            text=True, capture_output=True, check=False,
-        )
-        if proc.returncode == 0 and proc.stdout.strip():
-            url = proc.stdout.strip()
+    entry = _find_manifest_pkg(root_dir, target_dir)
+    url = entry.url if entry is not None else None
     if url is None:
-        return True
+        dep_top = _git_toplevel(target_dir)
+        ws_top = root_git_top if root_git_top is not None else _git_toplevel(root_dir)
+        if dep_top is not None and dep_top != ws_top:
+            proc = subprocess.run(
+                ["git", "-C", str(target_dir), "remote", "get-url", "origin"],
+                text=True, capture_output=True, check=False,
+            )
+            if proc.returncode == 0 and proc.stdout.strip():
+                url = proc.stdout.strip()
+    if url is None:
+        return not (entry is not None and entry.pkg_type == "path")
     return _normalize_github_repo(url) == expected_repo.lower()
 
 
@@ -854,7 +912,11 @@ def fetch_layer(
     }
 
 
-def _git_head(path: Path) -> str | None:
+def _git_head(path: Path, *, exclude_toplevel: Path | None = None) -> str | None:
+    if exclude_toplevel is not None:
+        dep_top = _git_toplevel(path)
+        if dep_top is None or dep_top == exclude_toplevel:
+            return None
     proc = subprocess.run(["git", "-C", str(path), "rev-parse", "HEAD"], text=True, capture_output=True, check=False)
     rev = proc.stdout.strip().lower()
     return rev if proc.returncode == 0 and REV_RE.fullmatch(rev) else None
@@ -875,6 +937,28 @@ def _fetch_mathlib(root_dir: Path, *, force: bool) -> None:
         print(f"warning: Mathlib cache fetch failed in {root_dir}", file=sys.stderr)
 
 
+def _resolve_dep_pkg(
+    packages_dir: Path,
+    manifest_pkgs: Sequence[_ManifestPkg],
+    names: Sequence[str],
+    *,
+    exclude_dir: Path | None = None,
+) -> tuple[Path | None, str | None]:
+    """Find an installed dependency directory and manifest rev by package name."""
+    by_name = {entry.dep_name: entry for entry in manifest_pkgs}
+    excluded = exclude_dir.resolve() if exclude_dir is not None else None
+    for name in names:
+        entry = by_name.get(name)
+        if entry is not None:
+            if entry.pkg_dir.is_dir() and (excluded is None or entry.pkg_dir.resolve() != excluded):
+                return entry.pkg_dir, entry.rev
+            continue
+        cand = packages_dir / name
+        if cand.is_dir() and (excluded is None or cand.resolve() != excluded):
+            return cand, None
+    return None, None
+
+
 def discover_layers(
     root_dir: Path,
     *,
@@ -886,32 +970,56 @@ def discover_layers(
     skip_cslib_frontier: bool = False,
     skip_formal_papers: bool,
 ) -> list[LayerSpec]:
-    packages_dir = root_dir / ".lake" / "packages"
+    packages_dir, manifest_pkgs = _load_manifest(root_dir)
+    root_git_top = _git_toplevel(root_dir)
     layers: list[LayerSpec] = []
-    if not skip_tauceti and (tc := packages_dir / "TauCeti").is_dir():
-        layers.append(LayerSpec(target_dir=tc, repo=TAUCETI_REPO, base_url=TAUCETI_BASE, rev=_git_head(tc)))
-    if (
-        not skip_cslib
-        and (cslib := packages_dir / "cslib").is_dir()
-        and _is_public_github_repo(root_dir, cslib, CSLIB_REPO)
-    ):
-        layers.append(LayerSpec(target_dir=cslib, repo=CSLIB_REPO, base_url=gcs_base, rev=_git_head(cslib)))
-    if (
-        not skip_cslib_frontier
-        and (cf := packages_dir / "cslib-frontier").is_dir()
-        and _is_public_github_repo(root_dir, cf, CSLIB_FRONTIER_REPO)
-    ):
-        layers.append(
-            LayerSpec(target_dir=cf, repo=CSLIB_FRONTIER_REPO, base_url=gcs_base, rev=_git_head(cf))
-        )
+    if not skip_tauceti:
+        tc, tc_rev = _resolve_dep_pkg(packages_dir, manifest_pkgs, ("TauCeti",))
+        if tc is not None:
+            layers.append(
+                LayerSpec(
+                    target_dir=tc,
+                    repo=TAUCETI_REPO,
+                    base_url=TAUCETI_BASE,
+                    rev=_git_head(tc, exclude_toplevel=root_git_top) or tc_rev,
+                )
+            )
+    if not skip_cslib:
+        cslib, cslib_rev = _resolve_dep_pkg(packages_dir, manifest_pkgs, ("cslib",))
+        if cslib is not None and _is_public_github_repo(root_dir, cslib, CSLIB_REPO, root_git_top=root_git_top):
+            layers.append(
+                LayerSpec(
+                    target_dir=cslib,
+                    repo=CSLIB_REPO,
+                    base_url=gcs_base,
+                    rev=_git_head(cslib, exclude_toplevel=root_git_top) or cslib_rev,
+                )
+            )
+    if not skip_cslib_frontier:
+        cf, cf_rev = _resolve_dep_pkg(packages_dir, manifest_pkgs, ("cslib-frontier",))
+        if cf is not None and _is_public_github_repo(root_dir, cf, CSLIB_FRONTIER_REPO, root_git_top=root_git_top):
+            layers.append(
+                LayerSpec(
+                    target_dir=cf,
+                    repo=CSLIB_FRONTIER_REPO,
+                    base_url=gcs_base,
+                    rev=_git_head(cf, exclude_toplevel=root_git_top) or cf_rev,
+                )
+            )
     if not skip_formal_papers:
-        dep_found = False
-        for name in ("PaperLib", "FormalPapers", "formal-papers"):
-            cand = packages_dir / name
-            if cand.is_dir() and cand.resolve() != root_dir.resolve():
-                dep_found = True
-                layers.append(LayerSpec(target_dir=cand, repo=DEFAULT_REPO, base_url=gcs_base, rev=_git_head(cand)))
-                break
+        pl_dir, pl_rev = _resolve_dep_pkg(
+            packages_dir, manifest_pkgs, ("PaperLib", "FormalPapers", "formal-papers"), exclude_dir=root_dir
+        )
+        dep_found = pl_dir is not None
+        if pl_dir is not None:
+            layers.append(
+                LayerSpec(
+                    target_dir=pl_dir,
+                    repo=DEFAULT_REPO,
+                    base_url=gcs_base,
+                    rev=_git_head(pl_dir, exclude_toplevel=root_git_top) or pl_rev,
+                )
+            )
         if not dep_found or explicit_repo or read_package_name(root_dir) == "FormalPapers":
             layers.append(LayerSpec(target_dir=root_dir, repo=root_repo, base_url=gcs_base, rev=None))
     return layers
@@ -948,17 +1056,17 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     p.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent, help="Workspace root directory.")
     p.add_argument("--cache-dir", type=Path, default=None, help="Override LAKE_CACHE_DIR.")
     p.add_argument("--env-file", type=Path, default=None, help="Write `export LAKE_*=...` lines.")
-    p.add_argument("--bucket", default=os.environ.get("FORMAL_PAPERS_CACHE_BUCKET", DEFAULT_BUCKET))
+    p.add_argument("--bucket", default=(os.environ.get("FORMAL_PAPERS_CACHE_BUCKET") or "").strip() or DEFAULT_BUCKET)
     p.add_argument("--repo", default=None, help=f"Cache repo slug (default: {DEFAULT_REPO}).")
     p.add_argument("--force", action="store_true", help="Re-verify/re-download and force re-unpack.")
     p.add_argument("--skip-mathlib", action="store_true")
-    p.add_argument("--skip-tauceti", action="store_true")
-    p.add_argument("--skip-cslib", action="store_true")
-    p.add_argument("--skip-cslib-frontier", action="store_true")
-    p.add_argument("--skip-formal-papers", action="store_true")
+    p.add_argument("--skip-tauceti", action="store_true", default=os.environ.get("FORMAL_PAPERS_SKIP_TAUCETI_R2") == "1")
+    p.add_argument("--skip-cslib", action="store_true", default=os.environ.get("FORMAL_PAPERS_SKIP_CSLIB") == "1")
+    p.add_argument("--skip-cslib-frontier", action="store_true", default=os.environ.get("FORMAL_PAPERS_SKIP_CSLIB_FRONTIER") == "1")
+    p.add_argument("--skip-formal-papers", action="store_true", default=os.environ.get("FORMAL_PAPERS_SKIP_CACHE") == "1")
     p.add_argument("--parallel-downloads", type=int, default=int(os.environ.get("FORMAL_PAPERS_CACHE_PARALLEL_DOWNLOADS") or DEFAULT_PARALLEL_DOWNLOADS))
     p.add_argument("--add-shards", type=int, default=int(os.environ.get("FORMAL_PAPERS_CACHE_ADD_SHARDS") or DEFAULT_ADD_SHARDS))
-    p.add_argument("--unpack-jobs", type=int, default=min(64, max(4, os.cpu_count() or 8)))
+    p.add_argument("--unpack-jobs", type=int, default=int(os.environ.get("FORMAL_PAPERS_CACHE_UNPACK_JOBS") or min(64, max(4, os.cpu_count() or 8))))
     return p.parse_args(argv)
 
 
@@ -970,24 +1078,38 @@ def main(argv: Sequence[str] | None = None) -> int:
         raise CacheError(f"No lakefile.toml or lakefile.lean found in {root_dir}")
 
     elan_bin = Path.home() / ".elan" / "bin"
-    if elan_bin.is_dir():
-        os.environ["PATH"] = f"{elan_bin}{os.pathsep}{os.environ.get('PATH', '')}"
+    cur_path = os.environ.get("PATH", "")
+    if elan_bin.is_dir() and str(elan_bin) not in cur_path.split(os.pathsep):
+        os.environ["PATH"] = f"{cur_path}{os.pathsep}{elan_bin}" if cur_path else str(elan_bin)
 
     if not args.skip_mathlib:
         _fetch_mathlib(root_dir, force=args.force)
 
-    packages_dir = root_dir / ".lake" / "packages"
+    packages_dir, manifest_pkgs = _load_manifest(root_dir)
     if shutil.which("lake"):
-        manifest_path = root_dir / "lake-manifest.json"
-        manifest_txt = manifest_path.read_text(encoding="utf-8", errors="ignore") if manifest_path.is_file() else ""
-        missing_expected = (
-            (not manifest_txt and not (packages_dir / "TauCeti").is_dir())
-            or ('"TauCeti"' in manifest_txt and not (packages_dir / "TauCeti").is_dir())
-            or ('"cslib"' in manifest_txt and not (packages_dir / "cslib").is_dir())
-            or ("cslib-frontier" in manifest_txt and not (packages_dir / "cslib-frontier").is_dir())
-        )
+        expected_dep_names: set[str] = set()
+        if not args.skip_tauceti:
+            expected_dep_names.add("TauCeti")
+        if not args.skip_cslib:
+            expected_dep_names.add("cslib")
+        if not args.skip_cslib_frontier:
+            expected_dep_names.add("cslib-frontier")
+        if not args.skip_formal_papers:
+            expected_dep_names.update(("PaperLib", "FormalPapers", "formal-papers"))
+        if manifest_pkgs:
+            missing_expected = any(
+                entry.dep_name in expected_dep_names and not entry.pkg_dir.is_dir()
+                for entry in manifest_pkgs
+            )
+        else:
+            missing_expected = (
+                bool(expected_dep_names)
+                and not (root_dir / "lake-manifest.json").is_file()
+                and not (packages_dir / "TauCeti").is_dir()
+            )
         if missing_expected:
             subprocess.run(["lake", "resolve-deps"], cwd=str(root_dir), check=False)
+            packages_dir, _ = _load_manifest(root_dir)
 
     explicit_repo = args.repo is not None or bool(os.environ.get("FORMAL_PAPERS_CACHE_REPOSITORY"))
     root_repo = validate_repo_slug(args.repo or os.environ.get("FORMAL_PAPERS_CACHE_REPOSITORY") or DEFAULT_REPO)

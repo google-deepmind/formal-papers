@@ -12,8 +12,8 @@ You generally only need to submit a CLA once, so if you've already submitted one
 
 All submissions, including submissions by project members, require review. We use GitHub pull requests for this purpose. Consult [GitHub Help](https://help.github.com/articles/about-pull-requests/) for more information on using pull requests.
 
-- **Formalizing or updating a paper/work** → fork and open a PR against **`formal-papers-<period>`** (never against `formal-papers`).
-- **Extending `PaperLib/` or proving an open `megatheorem`** → fork and open a PR against **`formal-papers`**.
+- **Formalizing or updating a paper/work** (including any new prerequisites needed for that paper) → fork and open a PR against **`formal-papers-<period>`** (never against `formal-papers`).
+- **Improving `PaperLib/`** (proving an open `megatheorem`, fixing faithfulness/correctness issues, fixing attributions/annotations, or improving performance/code quality) → fork and open a PR against **`formal-papers`** (see [Section 2](#2-improve-paperlib-formal-papers) for scope).
 
 ## Community Guidelines
 
@@ -199,7 +199,18 @@ gh pr create \
 
 </details>
 
-## 2. Extend or improve `PaperLib` (`formal-papers`)
+## 2. Improve `PaperLib` (`formal-papers`)
+
+### Scope of `PaperLib` contributions
+
+- **In scope:**
+  - Proving (discharging) existing `megatheorem`s, including supporting definitions and lemmas directly needed for the proof.
+  - Fixing faithfulness, mathematical correctness, or misformulation issues in existing `PaperLib` declarations.
+  - Fixing attributions, scholarly citations, or `annotations/PaperLib/` metadata.
+  - Improving performance, proof quality, code quality, upstream reuse, documentation, or tooling.
+- **Out of scope:**
+  - Extending `PaperLib/` with new mathematical material that does not discharge an existing `megatheorem` — including standalone library additions or preparatory PRs adding prerequisites ahead of a future paper formalization.
+  - **What to do instead:** Include all prerequisites needed for a paper formalization inside the paper package (`Papers/<mod_id>/` in `formal-papers-<period>`) alongside the paper formalization itself. Maintainers periodically run passes across formalized papers to extract suitable shared prerequisites into `PaperLib/`.
 
 ```bash
 git clone --filter=blob:none https://github.com/google-deepmind/formal-papers

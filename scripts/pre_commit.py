@@ -703,7 +703,8 @@ def check_readme_links(
     if m_ref:
       raw_dests = [m_ref.group(1)]
     elif "](" in line:
-      raw_dests = _iter_md_inline_link_dests(line)
+      no_math = re.sub(r"\$\$[^$]*\$\$|\$[^$\n]+\$", " ", line)
+      raw_dests = _iter_md_inline_link_dests(no_math)
     else:
       continue
 
@@ -810,6 +811,43 @@ def _collect_readme_link_dirs(
           (work_dir / "lakefile.toml").is_file() or (work_dir / "formalization.yaml").is_file()
       ):
         targets.setdefault(readme_rel, (work_dir, readme_rel, False))
+        break
+      cur = posixpath.dirname(cur)
+
+  return [targets[k] for k in sorted(targets)]
+
+
+def _collect_arxiv_version_parity_dirs(
+    repo_root: Path,
+    changes: ChangeSet,
+    *,
+    standalone: bool,
+) -> list[tuple[Path, str, str, str]]:
+  """Returns `(work_dir, yaml_label, readme_label, lean_prefix)` for touched works."""
+  targets: dict[str, tuple[Path, str, str, str]] = {}
+  if standalone:
+    if (repo_root / "formalization.yaml").is_file() and (
+        changes.mode == "audit-package"
+        or any(
+            rel in ("formalization.yaml", "README.md")
+            or (rel.startswith("Papers/") and rel.endswith(".lean"))
+            for rel in changes.present
+        )
+    ):
+      targets[""] = (repo_root, "formalization.yaml", "README.md", "")
+    return list(targets.values())
+
+  for rel in changes.present:
+    if not rel.endswith(("/formalization.yaml", "/README.md", ".lean")):
+      continue
+    cur = posixpath.dirname(rel)
+    while cur:
+      work_dir = repo_root / cur
+      if (work_dir / "formalization.yaml").is_file() and not (work_dir / "PaperLib").is_dir():
+        targets.setdefault(
+            cur,
+            (work_dir, f"{cur}/formalization.yaml", f"{cur}/README.md", f"{cur}/"),
+        )
         break
       cur = posixpath.dirname(cur)
 
@@ -1965,6 +2003,38 @@ def run_checks(
         print(f"  - {err}", file=sys.stderr)
     results.append(("README link check", not link_errs))
 
+  will_validate_root_yaml = (
+      "formalization.yaml" in scan_present
+      and (scripts_dir / "formalization_yaml.py").is_file()
+  )
+  parity_targets = _collect_arxiv_version_parity_dirs(
+      repo_root, changes, standalone=standalone
+  )
+  parity_covers_root = any(work_dir == repo_root for work_dir, *_ in parity_targets)
+  if parity_targets:
+    if str(scripts_dir) not in sys.path:
+      sys.path.insert(0, str(scripts_dir))
+    import formalization_yaml as _fyaml  # noqa: PLC0415
+
+    parity_errs: list[str] = []
+    for work_dir, yaml_lbl, readme_lbl, lean_pfx in parity_targets:
+      parity_errs.extend(
+          _fyaml.check_package_arxiv_version_parity(
+              work_dir,
+              yaml_label=yaml_lbl,
+              readme_label=readme_lbl,
+              lean_label_prefix=lean_pfx,
+              check_yaml_internal=not (
+                  will_validate_root_yaml and work_dir == repo_root
+              ),
+          )
+      )
+    if parity_errs:
+      print("\n==> arXiv version parity check", flush=True)
+      for err in parity_errs:
+        print(f"  - {err}", file=sys.stderr)
+    results.append(("arXiv version parity check", not parity_errs))
+
   if full_standalone:
     lic_errs = check_standalone_license(repo_root)
     if lic_errs:
@@ -2066,10 +2136,14 @@ def run_checks(
       if standalone or (p != "PaperLib/Meta.lean" and not p.startswith("PaperLib/Meta/"))
   ]
   if source_opt_lean:
+    source_opt_args = ["--repo-root", str(repo_root)]
+    if changes.diff_base and not full_standalone:
+      source_opt_args.extend(["--diff-base", changes.diff_base])
+    source_opt_args.extend(source_opt_lean)
     step(
         "Source options & metaprogramming check",
         "check_source_options.py",
-        ["--repo-root", str(repo_root), *source_opt_lean],
+        source_opt_args,
         count=len(source_opt_lean),
     )
 
@@ -2087,10 +2161,14 @@ def run_checks(
 
   missing_manifest = False
   if "formalization.yaml" in scan_present:
+    fyaml_args = ["validate", "--repo-root", str(repo_root)]
+    if parity_covers_root:
+      fyaml_args.append("--no-version-parity")
+    fyaml_args.append("formalization.yaml")
     step(
         "formalization.yaml validation",
         "formalization_yaml.py",
-        ["validate", "--repo-root", str(repo_root), "formalization.yaml"],
+        fyaml_args,
     )
   elif standalone and (project_lean or changes.mode == "audit-package") and not (repo_root / "formalization.yaml").is_file():
     missing_manifest = True

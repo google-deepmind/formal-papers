@@ -13,17 +13,28 @@
 # limitations under the License.
 
 # GitHub Actions workflow for publishing the Formal Papers static website to GitHub Pages.
+# Runs every 6 hours (with a SHA-256 skip-if-unchanged guard) and on manual workflow_dispatch.
 # Fetches the pre-built static artifact from the public-read GCS `formal-papers-cache` bucket,
-# verifies its SHA-256, stamps asset cache-busting query params, refreshes mtimes, and deploys.
+# verifies its SHA-256, stamps asset cache-busting query params and deploy_meta.json, refreshes
+# mtimes, and deploys.
 name: Build & Deploy Formal Papers Static Site
 
 on:
+  schedule:
+    # Run every 6 hours, ~30 min after the 6h GCS bundle publish cadence
+    # (anchored to 01:26 / 07:26 / 13:26 / 19:26 UTC; avoids :00 cron congestion).
+    - cron: "55 1,7,13,19 * * *"
   workflow_dispatch:
     inputs:
       manifest_url:
         description: "Override URL for website latest.json manifest in GCS"
         required: false
         default: ""
+      force:
+        description: "Force deploy even if the live site already matches the manifest SHA-256"
+        required: false
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -32,22 +43,160 @@ permissions:
 
 concurrency:
   group: "pages"
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    outputs:
+      should_deploy: ${{ steps.check.outputs.should_deploy }}
+      sha256: ${{ steps.check.outputs.sha256 }}
     steps:
       - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
+        id: pages
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
 
-      - name: Fetch prebuilt static site from GCS
+      - name: Check whether GCS site bundle has changed
+        id: check
         env:
           MANIFEST_URL: ${{ inputs.manifest_url || vars.WEBSITE_MANIFEST_URL || 'https://storage.googleapis.com/formal-papers-cache/website/latest.json' }}
+          PAGES_BASE_URL: ${{ steps.pages.outputs.base_url }}
+          EVENT_NAME: ${{ github.event_name }}
+          FORCE_INPUT: ${{ inputs.force }}
         run: |
           set -euo pipefail
           python3 - <<'PY'
+          import json
+          import os
+          import time
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+          from pathlib import Path
+
+          def write_output(name: str, value: str) -> None:
+              gh_out = os.environ.get("GITHUB_OUTPUT")
+              if gh_out:
+                  with open(gh_out, "a", encoding="utf-8") as fh:
+                      fh.write(f"{name}={value}\n")
+
+          def write_summary(lines: list[str]) -> None:
+              gh_summary = os.environ.get("GITHUB_STEP_SUMMARY")
+              if gh_summary:
+                  with open(gh_summary, "a", encoding="utf-8") as fh:
+                      fh.write("\n".join(lines) + "\n")
+
+          def is_sha256(val: str) -> bool:
+              return len(val) == 64 and all(c in "0123456789abcdef" for c in val)
+
+          manifest_url = os.environ["MANIFEST_URL"].strip()
+          if urllib.parse.urlparse(manifest_url).scheme != "https":
+              raise SystemExit(f"Refusing non-HTTPS manifest URL: {manifest_url}")
+
+          print(f"Fetching website manifest: {manifest_url}")
+          req = urllib.request.Request(
+              manifest_url,
+              headers={
+                  "Cache-Control": "no-cache",
+                  "Pragma": "no-cache",
+                  "Accept": "application/json",
+                  "User-Agent": "formal-papers-pages-workflow",
+              },
+          )
+          with urllib.request.urlopen(req, timeout=60) as resp:
+              manifest_raw = resp.read(1024 * 1024)
+          manifest = json.loads(manifest_raw.decode("utf-8"))
+          if not isinstance(manifest, dict):
+              raise SystemExit("Website manifest JSON must be an object")
+
+          tarball_url = str(manifest.get("tarball_url") or "").strip()
+          if urllib.parse.urlparse(tarball_url).scheme != "https":
+              raise SystemExit(f"Refusing non-HTTPS tarball URL in manifest: {tarball_url!r}")
+
+          expected_sha = str(manifest.get("sha256") or "").strip().lower()
+          if not is_sha256(expected_sha):
+              raise SystemExit(f"Invalid sha256 in website manifest: {expected_sha!r}")
+
+          # Persist validated manifest snapshot so the download step uses the exact same revision.
+          manifest_cache = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "formal-papers-latest.json"
+          manifest_cache.write_bytes(manifest_raw)
+
+          event_name = os.environ.get("EVENT_NAME", "").strip()
+          force_input = os.environ.get("FORCE_INPUT", "").strip().lower()
+          force_deploy = (event_name == "workflow_dispatch") and (force_input != "false")
+
+          should_deploy = True
+          live_sha = ""
+          reason = ""
+
+          if force_deploy:
+              reason = f"force deploy requested (event={event_name})"
+              print(f"Proceeding with deploy: {reason} (sha256={expected_sha[:16]})")
+          else:
+              pages_base = os.environ.get("PAGES_BASE_URL", "").strip().rstrip("/")
+              if not pages_base or urllib.parse.urlparse(pages_base).scheme != "https":
+                  reason = "live GitHub Pages base_url unavailable (failing open to deploy)"
+                  print(f"::warning::{reason}")
+              else:
+                  meta_url = f"{pages_base}/deploy_meta.json?t={int(time.time())}"
+                  print(f"Checking live deployed marker: {meta_url}")
+                  meta_req = urllib.request.Request(
+                      meta_url,
+                      headers={
+                          "Cache-Control": "no-cache",
+                          "Pragma": "no-cache",
+                          "Accept": "application/json",
+                          "User-Agent": "formal-papers-pages-workflow",
+                      },
+                  )
+                  try:
+                      with urllib.request.urlopen(meta_req, timeout=20) as resp:
+                          live_meta = json.loads(resp.read(65536).decode("utf-8"))
+                      if not isinstance(live_meta, dict):
+                          raise ValueError("deploy_meta.json is not a JSON object")
+                      cand_sha = str(live_meta.get("sha256") or "").strip().lower()
+                      if is_sha256(cand_sha):
+                          live_sha = cand_sha
+                      if live_sha == expected_sha:
+                          should_deploy = False
+                          reason = f"unchanged (live site already serves {live_sha[:16]})"
+                          print(f"Skipping deploy: {reason}")
+                      elif not live_sha:
+                          reason = "live deploy_meta.json missing valid sha256 (failing open to deploy)"
+                          print(f"::warning::{reason}")
+                      else:
+                          reason = f"new bundle detected ({live_sha[:16]} -> {expected_sha[:16]})"
+                          print(f"Proceeding with deploy: {reason}")
+                  except urllib.error.HTTPError as exc:
+                      if exc.code == 404:
+                          reason = "live deploy_meta.json not found (HTTP 404); deploying to bootstrap marker"
+                          print(reason)
+                      else:
+                          reason = f"live site check returned HTTP {exc.code} (failing open to deploy)"
+                          print(f"::warning::{reason}")
+                  except Exception as exc:
+                      msg = " ".join(f"{type(exc).__name__}: {exc}".split())[:200]
+                      reason = f"live site check failed ({msg}); failing open to deploy"
+                      print(f"::warning::{reason}")
+
+          write_output("should_deploy", "true" if should_deploy else "false")
+          write_output("sha256", expected_sha)
+          write_summary([
+              "### Formal Papers Static Site Check",
+              f"- **Event:** `{event_name or 'unknown'}`",
+              f"- **GCS manifest SHA-256:** `{expected_sha}`",
+              f"- **Live site SHA-256:** `{live_sha or 'n/a'}`",
+              f"- **Decision:** {'Deploying' if should_deploy else 'Skipped'} ({reason})",
+          ])
+          PY
+
+      - name: Fetch prebuilt static site from GCS
+        if: steps.check.outputs.should_deploy == 'true'
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import datetime
           import hashlib
           import json
           import os
@@ -58,18 +207,21 @@ jobs:
           import urllib.request
           from pathlib import Path
 
-          manifest_url = os.environ["MANIFEST_URL"].strip()
-          print(f"Fetching website manifest: {manifest_url}")
-          with urllib.request.urlopen(manifest_url, timeout=60) as resp:
-              manifest = json.loads(resp.read().decode("utf-8"))
+          runner_temp = Path(os.environ.get("RUNNER_TEMP", "/tmp"))
+          manifest_cache = runner_temp / "formal-papers-latest.json"
+          manifest = json.loads(manifest_cache.read_text(encoding="utf-8"))
 
-          tarball_url = manifest["tarball_url"]
-          expected_sha = manifest["sha256"].lower()
-          archive_path = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "formal-papers-site.tar.gz"
+          tarball_url = str(manifest["tarball_url"]).strip()
+          expected_sha = str(manifest["sha256"]).strip().lower()
+          archive_path = runner_temp / "formal-papers-site.tar.gz"
 
           print(f"Downloading static site bundle: {tarball_url}")
           h = hashlib.sha256()
-          with urllib.request.urlopen(tarball_url, timeout=300) as resp, archive_path.open("wb") as out:
+          req = urllib.request.Request(
+              tarball_url,
+              headers={"User-Agent": "formal-papers-pages-workflow"},
+          )
+          with urllib.request.urlopen(req, timeout=300) as resp, archive_path.open("wb") as out:
               while chunk := resp.read(1024 * 1024):
                   h.update(chunk)
                   out.write(chunk)
@@ -88,8 +240,8 @@ jobs:
               kwargs = {"filter": "data"} if hasattr(tarfile, "data_filter") else {}
               tf.extractall(site_dir, **kwargs)
 
-          for req in ("index.html", ".nojekyll", "data/manifest.json"):
-              p = site_dir / req
+          for req_file in ("index.html", ".nojekyll", "data/manifest.json"):
+              p = site_dir / req_file
               if not p.is_file():
                   raise SystemExit(f"Extracted site missing required file: {p}")
 
@@ -101,6 +253,31 @@ jobs:
           idx_html = idx_html.replace('href="./styles.css"', f'href="./styles.css?v={ver_q}"')
           idx_html = idx_html.replace('src="./app.js"', f'src="./app.js?v={ver_q}"')
           idx_path.write_text(idx_html, encoding="utf-8")
+
+          # Stamp minimal public deployment metadata so scheduled runs can skip unchanged bundles.
+          published_at = manifest.get("published_at")
+          paper_count = site_manifest.get("paper_count")
+          deploy_meta = {
+              "version": 1,
+              "sha256": actual_sha,
+              "built_at": ver,
+              "published_at": published_at if isinstance(published_at, str) else "",
+              "paper_count": (
+                  paper_count
+                  if isinstance(paper_count, int) and not isinstance(paper_count, bool)
+                  else None
+              ),
+              "deployed_at": datetime.datetime.now(datetime.timezone.utc).strftime(
+                  "%Y-%m-%dT%H:%M:%SZ"
+              ),
+          }
+          deploy_meta_path = site_dir / "deploy_meta.json"
+          if deploy_meta_path.is_symlink():
+              deploy_meta_path.unlink()
+          deploy_meta_path.write_text(
+              json.dumps(deploy_meta, indent=2, ensure_ascii=False) + "\n",
+              encoding="utf-8",
+          )
 
           # Replace deterministic epoch-0 tarball mtimes with current time so GitHub Pages
           # never serves stale `Last-Modified: Thu, 01 Jan 1970 00:00:00 GMT` headers.
@@ -125,17 +302,20 @@ jobs:
           du -sh _site
 
       - name: Upload GitHub Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        if: steps.check.outputs.should_deploy == 'true'
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:
           path: ./_site
 
   deploy:
+    if: needs.build.outputs.should_deploy == 'true'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: build
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

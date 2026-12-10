@@ -13,7 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# Idempotent workspace bootstrapper for Formal Papers / PaperLib (`Mathlib -> TauCeti -> PaperLib`).
+# Idempotent workspace bootstrapper for Formal Papers / PaperLib (`Mathlib -> TauCeti -> Cslib -> CslibFrontier -> PaperLib`).
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -97,7 +97,7 @@ if [[ ! -f "$OLEAN_MARKER" ]]; then
   fi
 fi
 
-if [[ "$seeded" -eq 0 && ( ! -f "$TAUCETI_MARKER" || ! -f "$META_OLEAN" ) && "${FORMAL_PAPERS_SKIP_TAUCETI_R2:-0}" != "1" ]]; then
+if [[ "$seeded" -eq 0 && ( ! -f "$TAUCETI_MARKER" || ! -f "$META_OLEAN" ) ]]; then
   env_file="${TMPDIR:-/tmp}/formal-papers-cache-env.$$"
   args=(--root "$REPO_ROOT" --skip-mathlib --env-file "$env_file")
   rm -f "$env_file"

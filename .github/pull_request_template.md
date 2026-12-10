@@ -5,7 +5,7 @@ Copy this template, fill every applicable section honestly, and pass it via `--b
 
 ## Summary
 
-- **Contribution type:** [ ] Paper formalization (`formal-papers-<period>`) · [ ] `PaperLib` module / megatheorem discharge (`formal-papers`) · [ ] Tooling / docs
+- **Contribution type:** [ ] Paper formalization (`formal-papers-<period>`) · [ ] `PaperLib` improvement / megatheorem discharge (`formal-papers`) · [ ] Tooling / docs
 - **Source work (if applicable):** e.g. `arXiv:YYYY.NNNNNvN` / DOI / canonical URL
 - **Target package path:** e.g. `arxiv/2407.14091/` or `PaperLib/<Area>/<Subarea>/<Mod>.lean`
 - **Main theorems / declarations formalized:**

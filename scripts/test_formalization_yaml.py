@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import copy
 import io
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -380,6 +381,500 @@ class FormalizationYamlManifestTest(unittest.TestCase):
       bad_cls["classification"] = {"arxiv": [bad_cat]}
       cls_errs = fy.validate_formalization_yaml(bad_cls)
       self.assertTrue(any("$.classification.arxiv[0]" in e for e in cls_errs), (bad_cat, cls_errs))
+
+  def test_arxiv_version_parity_across_yaml_readme_and_lean(self) -> None:
+    base = fy.build_formalization_record(
+        slug="arxiv-2501.00102",
+        project_name="arxiv-2501.00102",
+        title="Revision Parity Theorem",
+        authors=["Ada Lovelace"],
+        raw_license="CC-BY-4.0",
+        arxiv_id="2501.00102",
+        arxiv_version="v2",
+        url="https://arxiv.org/abs/2501.00102v2",
+        submitted_date="2025-01-08",
+    )
+    self.assertEqual(fy.validate_formalization_yaml(base), [])
+
+    # Intra-YAML parity: URL-shaped `id`, `url`, `v0`, dotted legacy archives, and background sources.
+    for mut_field, mut_val in (
+        ("url", "https://arxiv.org/abs/2501.00102v1"),
+        ("id", "https://arxiv.org/abs/2501.00102v1"),
+        ("id", "arxiv:2501.00102v1"),
+        ("url", "https://www.arxiv.org/abs/2501.00102v3"),
+        ("url", "https://arxiv.org/abs/2501.00102v0"),
+    ):
+      with self.subTest(mut_field=mut_field, mut_val=mut_val):
+        bad = copy.deepcopy(base)
+        bad["sources"][0][mut_field] = mut_val
+        errs = fy.validate_formalization_yaml(bad)
+        self.assertTrue(any("ARXIV_VERSION_MISMATCH" in e for e in errs), errs)
+
+    # Invalid `sources[*].arxiv_version` must fail closed in standalone consistency checks
+    # even when `id`/`url` are unversioned, without duplicating line-1805 schema errors.
+    for bad_av in ("v0", "v02", "V2", 2, None, ""):
+      with self.subTest(bad_arxiv_version=bad_av):
+        bad = copy.deepcopy(base)
+        bad["sources"][0]["arxiv_version"] = bad_av
+        bad["sources"][0]["url"] = "https://arxiv.org/abs/2501.00102"
+        bad["sources"][0]["id"] = "arxiv:2501.00102"
+        c_errs = fy.check_formalization_yaml_arxiv_version_consistency(bad)
+        self.assertTrue(
+            any("sources[0].arxiv_version" in e and "ARXIV_VERSION_MISMATCH" in e for e in c_errs),
+            c_errs,
+        )
+        v_errs = fy.validate_formalization_yaml(bad)
+        av_errs = [e for e in v_errs if "sources[0].arxiv_version" in e]
+        self.assertEqual(len(av_errs), 1, v_errs)
+
+    # `sources[*].arxiv` trailing `v<N>`: conflicts with `arxiv_version` or `url`,
+    # and invalid suffixes (`v0`, `v02`) fail closed without duplicating line-1805 schema errors.
+    ax_vs_av = copy.deepcopy(base)
+    ax_vs_av["sources"][0]["arxiv"] = "2501.00102v1"
+    for checker in (
+        fy.check_formalization_yaml_arxiv_version_consistency,
+        fy.validate_formalization_yaml,
+    ):
+      c_errs = checker(ax_vs_av)
+      self.assertTrue(
+          any("sources[0].arxiv" in e and "ARXIV_VERSION_MISMATCH" in e for e in c_errs),
+          c_errs,
+      )
+
+    ax_vs_url = copy.deepcopy(base)
+    ax_vs_url["sources"][0]["relationship"] = "background"
+    ax_vs_url["sources"][0].pop("arxiv_version", None)
+    ax_vs_url["sources"][0]["id"] = "arxiv:2501.00102"
+    ax_vs_url["sources"][0]["url"] = "https://arxiv.org/abs/2501.00102v2"
+    ax_vs_url["sources"][0]["arxiv"] = "2501.00102v1"
+    for checker in (
+        fy.check_formalization_yaml_arxiv_version_consistency,
+        fy.validate_formalization_yaml,
+    ):
+      c_errs = checker(ax_vs_url)
+      self.assertTrue(
+          any("sources[0].arxiv" in e and "ARXIV_VERSION_MISMATCH" in e for e in c_errs),
+          c_errs,
+      )
+
+    for bad_ax in ("2501.00102v0", "2501.00102v02"):
+      with self.subTest(bad_arxiv_suffix=bad_ax):
+        bad = copy.deepcopy(base)
+        bad["sources"][0]["arxiv"] = bad_ax
+        c_errs = fy.check_formalization_yaml_arxiv_version_consistency(bad)
+        self.assertTrue(
+            any("sources[0].arxiv" in e and "ARXIV_VERSION_MISMATCH" in e for e in c_errs),
+            c_errs,
+        )
+        v_errs = fy.validate_formalization_yaml(bad)
+        ax_errs = [e for e in v_errs if "sources[0].arxiv:" in e]
+        self.assertEqual(len(ax_errs), 1, v_errs)
+
+    # Legacy dotted archive with `www.arxiv.org` also enforces `vN` parity.
+    legacy = fy.build_formalization_record(
+        slug="arxiv-math.AG-0601001",
+        title="Legacy Archive Paper",
+        authors=["Alexander Grothendieck"],
+        raw_license="CC-BY-4.0",
+        arxiv_id="math.AG/0601001",
+        arxiv_version="v2",
+        url="https://www.arxiv.org/abs/math.AG/0601001v2",
+        submitted_date="2006-01-02",
+    )
+    self.assertEqual(fy.validate_formalization_yaml(legacy), [])
+    legacy_bad = copy.deepcopy(legacy)
+    legacy_bad["sources"][0]["url"] = "https://www.arxiv.org/abs/math.AG/0601001v1"
+    self.assertTrue(
+        any("ARXIV_VERSION_MISMATCH" in e for e in fy.validate_formalization_yaml(legacy_bad))
+    )
+
+    # Background arXiv source without `arxiv_version` passes unless `id` and `url` disagree.
+    bg_src = copy.deepcopy(base["sources"][0])
+    bg_src["relationship"] = "background"
+    bg_src.pop("arxiv_version", None)
+    bg_src["id"] = "arxiv:2501.00102"
+    bg_src["url"] = "https://arxiv.org/abs/2501.00102"
+    with_bg = copy.deepcopy(base)
+    with_bg["sources"].append(bg_src)
+    self.assertEqual(fy.validate_formalization_yaml(with_bg), [])
+
+    with_bg_skew = copy.deepcopy(with_bg)
+    with_bg_skew["sources"][1]["id"] = "arxiv:2501.00102v1"
+    with_bg_skew["sources"][1]["url"] = "https://arxiv.org/abs/2501.00102v2"
+    bg_errs = fy.validate_formalization_yaml(with_bg_skew)
+    self.assertTrue(
+        any("sources[1].url" in e and "ARXIV_VERSION_MISMATCH" in e for e in bg_errs),
+        bg_errs,
+    )
+
+    # README parity: matching v2, unversioned refs, and notes discussing v1 all pass.
+    matching_readme = (
+        "# Formalization of `arXiv:2501.00102v2`\n\n"
+        "> This formalization is of v2 of the paper on arXiv — see "
+        "[`formalization.yaml`](formalization.yaml) for details.\n\n"
+        "## Source & Attribution\n\n"
+        "- **Source**: https://arxiv.org/abs/2501.00102 (`arXiv:2501.00102v2`)\n\n"
+        "## Formalization Notes\n\n"
+        "Unlike `arXiv:2501.00102v1`, Theorem 2 in `v2` adds a positivity hypothesis.\n"
+    )
+    self.assertEqual(fy.check_readme_arxiv_version_parity(matching_readme, base), [])
+
+    unversioned_readme = (
+        "# Formalization of `arXiv:2501.00102`\n\n"
+        "## Source & Attribution\n\n"
+        "- **Source**: https://arxiv.org/abs/2501.00102 (`arXiv:2501.00102`)\n"
+    )
+    self.assertEqual(fy.check_readme_arxiv_version_parity(unversioned_readme, base), [])
+
+    # Mismatched v1 in opening header, version notice, or `## Source & Attribution` fails.
+    for label, bad_readme in (
+        ("opening_h1", "# Formalization of `arXiv:2501.00102v1`\n\n## Overview\n"),
+        (
+            "opening_notice",
+            "# Formalization\n\n"
+            "> This formalization is of v1 of the paper on arXiv — see "
+            "[`formalization.yaml`](formalization.yaml) for details.\n",
+        ),
+        (
+            "source_attr_url",
+            "# Formalization\n\n## Source & Attribution\n\n"
+            "- **Source**: https://arxiv.org/abs/2501.00102v1\n",
+        ),
+        (
+            "source_attr_tag",
+            "# Formalization\n\n## Source & Attribution\n\n"
+            "- **Source**: https://arxiv.org/abs/2501.00102 (`arXiv:2501.00102v1`)\n",
+        ),
+        (
+            "inline_triple_backtick_col0_opening",
+            "# Formalization\n\n```arXiv:2501.00102v1```\n\n## Overview\n",
+        ),
+        (
+            "inline_triple_backtick_col0_attr",
+            "# Formalization\n\n## Source & Attribution\n\n"
+            "```arXiv:2501.00102v1```\n",
+        ),
+        (
+            "after_closed_fence_in_attr",
+            "# Formalization\n\n## Source & Attribution\n\n"
+            "```text\nignore arXiv:2501.00102v1 inside fence\n```   \n"
+            "- **Source**: `arXiv:2501.00102v1`\n",
+        ),
+    ):
+      with self.subTest(readme_case=label):
+        r_errs = fy.check_readme_arxiv_version_parity(bad_readme, base)
+        self.assertTrue(any("ARXIV_VERSION_MISMATCH" in e and "'v1'" in e for e in r_errs), r_errs)
+
+    # CommonMark fenced code blocks ignore inner `v1` references, including lines with
+    # non-empty info text after backticks (which must NOT close an open fence).
+    fenced_ok_readme = (
+        "# Formalization of `arXiv:2501.00102v2`\n\n"
+        "```markdown\n"
+        "```python\n"
+        "arXiv:2501.00102v1\n"
+        "```not-a-closing-fence\n"
+        "https://arxiv.org/abs/2501.00102v1\n"
+        "```\n\n"
+        "## Source & Attribution\n\n"
+        "~~~\n"
+        "~~~ still open\n"
+        "arXiv:2501.00102v1\n"
+        "~~~\n"
+        "- **Source**: https://arxiv.org/abs/2501.00102v2\n"
+    )
+    self.assertEqual(fy.check_readme_arxiv_version_parity(fenced_ok_readme, base), [])
+
+    # Version pinned only in `sources[0].url` (when `arxiv_version` is absent) still checks parity.
+    url_only_pinned = copy.deepcopy(base)
+    del url_only_pinned["sources"][0]["arxiv_version"]
+    self.assertTrue(
+        any(
+            "ARXIV_VERSION_MISMATCH" in e
+            for e in fy.check_readme_arxiv_version_parity(
+                "# Formalization of `arXiv:2501.00102v1`\n", url_only_pinned
+            )
+        )
+    )
+
+    # Lean attribution header parity: matching (including line-wrapped `(v2)`), unversioned,
+    # non-attribution body comments pass; mismatched v1 in pre/post-module headers fails.
+    wrapped_ok_lean = (
+        "module\n\n"
+        "/- Source paper attribution (adapted work):\n"
+        "   Adapted (AI-generated Lean 4 formalization) from: Ada Lovelace, \"Title\", arXiv:2501.00102\n"
+        "   (v2), https://arxiv.org/abs/2501.00102. Licensed under CC BY 4.0.\n"
+        "-/\n\n"
+        "/-!\n# Main\nNote: `arXiv:2501.00102v1` omitted a hypothesis fixed in v2.\n-/\n"
+        "public theorem ok : True := trivial\n"
+    )
+    self.assertEqual(fy.check_lean_arxiv_version_parity(wrapped_ok_lean, base), [])
+
+    unversioned_lean = (
+        "module\n\n"
+        "/- Source paper attribution (adapted work):\n"
+        "   Adapted from: Ada Lovelace, arXiv:2501.00102, https://arxiv.org/abs/2501.00102.\n"
+        "-/\n"
+    )
+    self.assertEqual(fy.check_lean_arxiv_version_parity(unversioned_lean, base), [])
+
+    for label, bad_lean in (
+        (
+            "wrapped_paren_v1",
+            "module\n\n"
+            "/- Source paper attribution (adapted work):\n"
+            "   Adapted from: Ada Lovelace, arXiv:2501.00102\n"
+            "   (v1), https://arxiv.org/abs/2501.00102.\n"
+            "-/\n",
+        ),
+        (
+            "pre_module_url_v1",
+            "/-\nCopyright (c) 2025 Ada Lovelace. Adapted from\n"
+            "https://arxiv.org/abs/2501.00102v1 under CC BY 4.0.\n-/\nmodule\n",
+        ),
+        (
+            "mod_doc_cc_by_v1",
+            "module\n\n/-!\nSource paper attribution: adapted from `arXiv:2501.00102v1` "
+            "(https://creativecommons.org/licenses/by/4.0/).\n-/\n",
+        ),
+        (
+            "post_preamble_cc_by_hyphen_v1",
+            "module\n\npublic section\nnamespace Papers.arxiv_2501_00102\n"
+            "/- Licensed under CC-BY 4.0; source: arXiv:2501.00102v1. -/\n"
+            "public theorem ok : True := trivial\nend Papers.arxiv_2501_00102\n",
+        ),
+        (
+            "post_preamble_cc_by_space_v1",
+            "module\n\npublic section\nnamespace Papers.arxiv_2501_00102\n"
+            "/- Licensed under CC BY 4.0; source: arXiv:2501.00102v1. -/\n"
+            "public theorem ok : True := trivial\nend Papers.arxiv_2501_00102\n",
+        ),
+        (
+            "post_preamble_cc0_v1",
+            "module\n\npublic section\nnamespace Papers.arxiv_2501_00102\n"
+            "/- Released under CC0 1.0; source: arXiv:2501.00102v1. -/\n"
+            "public theorem ok : True := trivial\nend Papers.arxiv_2501_00102\n",
+        ),
+        (
+            "post_preamble_public_domain_dedication_v1",
+            "module\n\npublic section\nnamespace Papers.arxiv_2501_00102\n"
+            "/- Public Domain Dedication; source: arXiv:2501.00102v1. -/\n"
+            "public theorem ok : True := trivial\nend Papers.arxiv_2501_00102\n",
+        ),
+        (
+            "post_preamble_multispace_adapted_v1",
+            "module\n\npublic section\nnamespace Papers.arxiv_2501_00102\n"
+            "/- Adapted\t  from arXiv:2501.00102v1. -/\n"
+            "public theorem ok : True := trivial\nend Papers.arxiv_2501_00102\n",
+        ),
+        (
+            "post_imports_plain_copyright_header_v1",
+            "module\n"
+            "public import Mathlib.Data.Nat.Basic\n"
+            "import PaperLib.Demo\n\n"
+            "/- Copyright (c) 2025 Ada Lovelace. arXiv:2501.00102v1. -/\n\n"
+            "public theorem ok : True := trivial\n",
+        ),
+        (
+            "prelude_post_imports_plain_copyright_header_v1",
+            "prelude\n"
+            "import Init.Prelude\n\n"
+            "/- Copyright (c) 2025 Ada Lovelace. arXiv:2501.00102v1. -/\n\n"
+            "def ok : Unit := ()\n",
+        ),
+        (
+            "post_preamble_after_escaped_quote_char_literal_v1",
+            "module\n\npublic section\nnamespace Papers.arxiv_2501_00102\n"
+            "def q1 : Char := '\\\"'\n"
+            "def q2 : Char := '\"'\n"
+            "/- Licensed under CC-BY 4.0; source: arXiv:2501.00102v1. -/\n"
+            "public theorem ok : True := trivial\nend Papers.arxiv_2501_00102\n",
+        ),
+    ):
+      with self.subTest(lean_case=label):
+        l_errs = fy.check_lean_arxiv_version_parity(
+            bad_lean, base, lean_label="Papers/arxiv_2501_00102/Main.lean"
+        )
+        self.assertTrue(
+            any("ARXIV_VERSION_MISMATCH" in e and "'v1'" in e for e in l_errs), l_errs
+        )
+
+    # Real string literals containing attribution text remain ignored in Phase 2.
+    string_literal_ok_lean = (
+        "module\n\npublic section\nnamespace Papers.arxiv_2501_00102\n"
+        'def msg : String := "/- Licensed under CC-BY 4.0; source: arXiv:2501.00102v1. -/"\n'
+        "public theorem ok : True := trivial\nend Papers.arxiv_2501_00102\n"
+    )
+    self.assertEqual(
+        fy.check_lean_arxiv_version_parity(
+            string_literal_ok_lean, base, lean_label="Papers/arxiv_2501_00102/Main.lean"
+        ),
+        [],
+    )
+
+    # Multi-source manifests: (a) two primary arXiv sources; (b) primary + background with
+    # distinct versions.
+    second_primary = fy.build_formalization_record(
+        slug="arxiv-2405.12345",
+        title="Companion Result",
+        authors=["Emmy Noether"],
+        raw_license="CC-BY-4.0",
+        arxiv_id="2405.12345",
+        arxiv_version="v3",
+        url="https://arxiv.org/abs/2405.12345v3",
+        submitted_date="2024-05-15",
+    )["sources"][0]
+
+    two_primary = copy.deepcopy(base)
+    two_primary["sources"].append(copy.deepcopy(second_primary))
+    self.assertEqual(fy.validate_formalization_yaml(two_primary), [])
+    two_primary_readme = (
+        "# Formalization of `arXiv:2501.00102v2` and `arXiv:2405.12345v3`\n\n"
+        "> This formalization is of v1 of the paper on arXiv — see "
+        "[`formalization.yaml`](formalization.yaml) for details.\n\n"
+        "## Source & Attribution\n\n"
+        "- https://arxiv.org/abs/2501.00102v2\n"
+        "- https://arxiv.org/abs/2405.12345v3\n"
+    )
+    self.assertEqual(fy.check_readme_arxiv_version_parity(two_primary_readme, two_primary), [])
+    two_primary_bad_rm = fy.check_readme_arxiv_version_parity(
+        two_primary_readme.replace("2405.12345v3", "2405.12345v1"), two_primary
+    )
+    self.assertEqual(len(two_primary_bad_rm), 1, two_primary_bad_rm)
+    self.assertIn("2405.12345v3", two_primary_bad_rm[0])
+    self.assertIn("'v1'", two_primary_bad_rm[0])
+    two_primary_lean = (
+        "module\n/- Adapted from arXiv:2501.00102v2 and arXiv:2405.12345v3. -/\n"
+    )
+    self.assertEqual(fy.check_lean_arxiv_version_parity(two_primary_lean, two_primary), [])
+    two_primary_bad_lean = fy.check_lean_arxiv_version_parity(
+        two_primary_lean.replace("2501.00102v2", "2501.00102v1"), two_primary
+    )
+    self.assertEqual(len(two_primary_bad_lean), 1, two_primary_bad_lean)
+    self.assertIn("2501.00102v2", two_primary_bad_lean[0])
+
+    prim_plus_bg = copy.deepcopy(base)
+    bg_distinct = copy.deepcopy(second_primary)
+    bg_distinct["relationship"] = "background"
+    bg_distinct["arxiv_version"] = "v1"
+    bg_distinct["url"] = "https://arxiv.org/abs/2405.12345v1"
+    prim_plus_bg["sources"].append(bg_distinct)
+    self.assertEqual(fy.validate_formalization_yaml(prim_plus_bg), [])
+    prim_bg_readme = (
+        "# Formalization of `arXiv:2501.00102v2`\n\n"
+        "> This formalization is of v2 of the paper on arXiv — see "
+        "[`formalization.yaml`](formalization.yaml) for details.\n\n"
+        "## Source & Attribution\n\n"
+        "- Primary: `arXiv:2501.00102v2`\n"
+        "- Background: `arXiv:2405.12345v1`\n"
+    )
+    self.assertEqual(fy.check_readme_arxiv_version_parity(prim_bg_readme, prim_plus_bg), [])
+    bg_skew_rm = fy.check_readme_arxiv_version_parity(
+        prim_bg_readme.replace("2405.12345v1", "2405.12345v3"), prim_plus_bg
+    )
+    self.assertEqual(len(bg_skew_rm), 1, bg_skew_rm)
+    self.assertIn("2405.12345v1", bg_skew_rm[0])
+    self.assertIn("'v3'", bg_skew_rm[0])
+    notice_skew_rm = fy.check_readme_arxiv_version_parity(
+        prim_bg_readme.replace("is of v2 of the paper", "is of v1 of the paper"), prim_plus_bg
+    )
+    self.assertEqual(len(notice_skew_rm), 1, notice_skew_rm)
+    self.assertIn("2501.00102v2", notice_skew_rm[0])
+    self.assertIn("'v1'", notice_skew_rm[0])
+    bg_skew_lean = fy.check_lean_arxiv_version_parity(
+        "module\n/- Adapted from arXiv:2501.00102v2; background arXiv:2405.12345v3. -/\n",
+        prim_plus_bg,
+    )
+    self.assertEqual(len(bg_skew_lean), 1, bg_skew_lean)
+    self.assertIn("2405.12345v1", bg_skew_lean[0])
+
+    # End-to-end package validation (`validate_formalization_yaml_file` + CLI) and non-arXiv work.
+    with tempfile.TemporaryDirectory() as td:
+      pkg = Path(td) / "work"
+      mod_dir = pkg / "Papers" / "arxiv_2501_00102"
+      mod_dir.mkdir(parents=True)
+      fyaml = pkg / "formalization.yaml"
+      fyaml.write_text(fy.dump_formalization_yaml(base), encoding="utf-8")
+      (pkg / "README.md").write_text(matching_readme, encoding="utf-8")
+      (mod_dir / "Main.lean").write_text(wrapped_ok_lean, encoding="utf-8")
+      self.assertEqual(fy.validate_formalization_yaml_file(fyaml)[1], [])
+
+      # Skew Lean header to v1 -> caught by `validate_formalization_yaml_file` & CLI.
+      (mod_dir / "Main.lean").write_text(
+          wrapped_ok_lean.replace("(v2)", "(v1)"), encoding="utf-8"
+      )
+      _, pkg_errs = fy.validate_formalization_yaml_file(fyaml)
+      self.assertTrue(
+          any("Papers/arxiv_2501_00102/Main.lean" in e and "ARXIV_VERSION_MISMATCH" in e for e in pkg_errs),
+          pkg_errs,
+      )
+      with mock.patch("sys.stdout", io.StringIO()), mock.patch("sys.stderr", io.StringIO()):
+        self.assertEqual(fy._cli_main(["validate", str(fyaml)]), 1)
+        self.assertEqual(fy._cli_main(["validate", "--no-version-parity", str(fyaml)]), 0)
+
+      # Relative `package_dir` + resolved `lean_dir` (and external `lean_dir`) must not raise.
+      rel_pkg = Path(os.path.relpath(pkg, Path.cwd()))
+      rel_errs = fy.check_package_arxiv_version_parity(rel_pkg, lean_dir=mod_dir.resolve())
+      self.assertTrue(
+          any("Papers/arxiv_2501_00102/Main.lean" in e and "ARXIV_VERSION_MISMATCH" in e for e in rel_errs),
+          rel_errs,
+      )
+      ext_lean_dir = Path(td) / "external_lean"
+      ext_lean_dir.mkdir()
+      (ext_lean_dir / "Extra.lean").write_text(
+          wrapped_ok_lean.replace("(v2)", "(v1)"), encoding="utf-8"
+      )
+      ext_errs = fy.check_package_arxiv_version_parity(rel_pkg, lean_dir=ext_lean_dir.resolve())
+      self.assertTrue(
+          any("Extra.lean" in e and "ARXIV_VERSION_MISMATCH" in e for e in ext_errs),
+          ext_errs,
+      )
+
+      # Malformed or unreadable `formalization.yaml` fails closed in package parity checks.
+      bad_pkg = Path(td) / "corrupt_work"
+      bad_pkg.mkdir()
+      bad_fyaml = bad_pkg / "formalization.yaml"
+      bad_fyaml.write_text("sources: [\n", encoding="utf-8")
+      malformed_errs = fy.check_package_arxiv_version_parity(
+          bad_pkg, yaml_label="arxiv/2501.00102/formalization.yaml"
+      )
+      self.assertEqual(len(malformed_errs), 1, malformed_errs)
+      self.assertIn("arxiv/2501.00102/formalization.yaml: ARXIV_VERSION_MISMATCH:", malformed_errs[0])
+      self.assertIn("could not load manifest", malformed_errs[0])
+
+      with mock.patch.object(
+          fy, "load_formalization_yaml_file", side_effect=PermissionError("permission denied")
+      ):
+        unreadable_errs = fy.check_package_arxiv_version_parity(
+            bad_pkg, yaml_label="arxiv/2501.00102/formalization.yaml"
+        )
+      self.assertEqual(len(unreadable_errs), 1, unreadable_errs)
+      self.assertIn(
+          "arxiv/2501.00102/formalization.yaml: ARXIV_VERSION_MISMATCH:", unreadable_errs[0]
+      )
+      self.assertIn("could not load manifest", unreadable_errs[0])
+
+      # Non-arXiv package passes cleanly with no arXiv parity errors.
+      non_ax = Path(td) / "journal"
+      (non_ax / "Papers" / "serre_1955").mkdir(parents=True)
+      jrec = fy.build_formalization_record(
+          slug="serre-1955",
+          title="Faisceaux algebriques coherents",
+          authors=["Jean-Pierre Serre"],
+          raw_license="CC-BY-4.0",
+          source_category="journals",
+          year=1955,
+          doi="10.2307/1969915",
+      )
+      jfyaml = non_ax / "formalization.yaml"
+      jfyaml.write_text(fy.dump_formalization_yaml(jrec), encoding="utf-8")
+      (non_ax / "README.md").write_text(
+          "# Serre 1955\n\n## Source & Attribution\n\nSee also `arXiv:2501.00102v1`.\n",
+          encoding="utf-8",
+      )
+      (non_ax / "Papers" / "serre_1955" / "Main.lean").write_text(
+          "module\n/- Adapted from https://doi.org/10.2307/1969915 -/\n", encoding="utf-8"
+      )
+      self.assertEqual(fy.validate_formalization_yaml_file(jfyaml)[1], [])
 
 
 if __name__ == "__main__":

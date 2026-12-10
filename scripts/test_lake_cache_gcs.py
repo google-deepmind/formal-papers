@@ -19,13 +19,17 @@ from __future__ import annotations
 
 import gzip
 import hashlib
+import http.server
+import io
 import json
 import os
 from pathlib import Path
+import socketserver
 import stat
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from unittest import mock
 
@@ -41,6 +45,59 @@ import lake_cache_common as common  # noqa: E402
 def _make_executable(path: Path, body: str) -> None:
     path.write_text(body, encoding="utf-8")
     path.chmod(path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+
+
+def _isolated_env(bin_dir: Path, home: Path, extra: dict[str, str] | None = None) -> dict[str, str]:
+    """Build a hermetic subprocess/patch env free of host elan, GITHUB_ENV, and cache overrides."""
+    drop = {
+        "GITHUB_ENV",
+        "LAKE_CACHE_DIR",
+        "FORMAL_PAPERS_CACHE_BUCKET",
+        "FORMAL_PAPERS_CACHE_REPOSITORY",
+        "FORMAL_PAPERS_SKIP_TAUCETI_R2",
+        "FORMAL_PAPERS_SKIP_CSLIB",
+        "FORMAL_PAPERS_SKIP_CSLIB_FRONTIER",
+        "FORMAL_PAPERS_SKIP_CACHE",
+    }
+    env = {k: v for k, v in os.environ.items() if k not in drop}
+    env["HOME"] = str(home)
+    env["PATH"] = f"{bin_dir}{os.pathsep}{env.get('PATH', '')}"
+    if extra:
+        env.update(extra)
+    return env
+
+
+class _ThreadingHttpServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
+    daemon_threads = True
+
+
+class _FakeBucketHandler(http.server.BaseHTTPRequestHandler):
+    """Serve staged cache objects from ``server.files`` with per-prefix HTTP 403/404 status."""
+
+    def do_GET(self) -> None:  # noqa: N802
+        rel = self.path.split("?", 1)[0].lstrip("/")
+        if rel.startswith("formal-papers-cache/"):
+            rel = rel[len("formal-papers-cache/"):]
+        files: dict[str, bytes] = self.server.files  # type: ignore[attr-defined]
+        missing_codes: dict[str, int] = self.server.missing_codes  # type: ignore[attr-defined]
+        self.server.requests.append(rel)  # type: ignore[attr-defined]
+        if rel in files:
+            body = files[rel]
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        code = 403
+        for prefix, custom_code in missing_codes.items():
+            if rel.startswith(prefix):
+                code = custom_code
+                break
+        self.send_response(code)
+        self.end_headers()
+
+    def log_message(self, format: str, *args: object) -> None:
+        return
 
 
 class LakeCacheUnitTests(unittest.TestCase):
@@ -375,6 +432,350 @@ class LakeCacheUnitTests(unittest.TestCase):
         with mock.patch.object(lc.os, "name", "nt"):
             self.assertIsNone(lc._preexec_fd())
             self.assertIsNone(lc._preexec_both())
+
+    def test_discover_layers_standalone_work_with_cslib_and_cslib_frontier(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp) / "arxiv-2501-00102"
+            for dep in ("PaperLib", "TauCeti", "cslib", "cslib-frontier"):
+                (work / ".lake" / "packages" / dep).mkdir(parents=True)
+            (work / "lakefile.toml").write_text('name = "arxiv-2501-00102"\n', encoding="utf-8")
+            rev_pl, rev_tc, rev_cs, rev_cf = "1" * 40, "2" * 40, "3" * 40, "4" * 40
+            (work / "lake-manifest.json").write_text(json.dumps({
+                "version": "1.3.0",
+                "packagesDir": ".lake/packages",
+                "packages": [
+                    {"name": "PaperLib", "type": "git", "url": "https://github.com/google-deepmind/formal-papers", "rev": rev_pl},
+                    {"name": "TauCeti", "type": "git", "url": "https://github.com/TauCetiProject/TauCeti", "rev": rev_tc, "inherited": True},
+                    {"name": "cslib", "type": "git", "url": "https://github.com/leanprover/cslib", "rev": rev_cs, "inherited": True},
+                    {"name": "«cslib-frontier»", "type": "git", "url": "https://github.com/cslib-community/cslib-frontier.git", "rev": rev_cf, "inherited": True},
+                ],
+            }), encoding="utf-8")
+            gcs_base = "https://storage.googleapis.com/formal-papers-cache"
+            layers = lc.discover_layers(
+                work, gcs_base=gcs_base, root_repo=lc.DEFAULT_REPO, explicit_repo=False,
+                skip_tauceti=False, skip_formal_papers=False,
+            )
+            self.assertEqual(
+                [(l.target_dir.name, l.repo, l.base_url, l.rev) for l in layers],
+                [
+                    ("TauCeti", lc.TAUCETI_REPO, lc.TAUCETI_BASE, rev_tc),
+                    ("cslib", lc.CSLIB_REPO, gcs_base, rev_cs),
+                    ("cslib-frontier", lc.CSLIB_FRONTIER_REPO, gcs_base, rev_cf),
+                    ("PaperLib", lc.DEFAULT_REPO, gcs_base, rev_pl),
+                ],
+            )
+
+    def test_manifest_package_dir_resolution_custom_dirs_and_resolve_deps(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp) / "work"
+            custom_pkgs = work / "vendor_pkgs"
+            cslib_dir = custom_pkgs / "cslib"
+            cf_repo = Path(tmp) / "local-cf"
+            cf_dir = cf_repo / "sub"
+            pl_dir = custom_pkgs / "PaperLib"
+            cslib_dir.mkdir(parents=True)
+            cf_dir.mkdir(parents=True)
+            pl_dir.mkdir(parents=True)
+            (work / "lakefile.toml").write_text('name = "MyPaper"\n', encoding="utf-8")
+
+            # Initialize work as a git repo so non-git dep dirs must NOT inherit work's HEAD SHA.
+            subprocess.run(["git", "-C", str(work), "init", "-q"], check=True)
+            subprocess.run(["git", "-C", str(work), "config", "user.name", "Test"], check=True)
+            subprocess.run(["git", "-C", str(work), "config", "user.email", "test@example.com"], check=True)
+            subprocess.run(["git", "-C", str(work), "add", "lakefile.toml"], check=True)
+            subprocess.run(["git", "-C", str(work), "commit", "-q", "-m", "init"], check=True)
+            work_head = subprocess.check_output(["git", "-C", str(work), "rev-parse", "HEAD"], text=True).strip()
+
+            # Real Lake `type: "path"` dep omits url/rev; public git remote in parent repo is verified.
+            subprocess.run(["git", "-C", str(cf_repo), "init", "-q"], check=True)
+            subprocess.run(["git", "-C", str(cf_repo), "config", "user.name", "Test"], check=True)
+            subprocess.run(["git", "-C", str(cf_repo), "config", "user.email", "test@example.com"], check=True)
+            subprocess.run(
+                ["git", "-C", str(cf_repo), "remote", "add", "origin", "https://github.com/cslib-community/cslib-frontier.git"],
+                check=True,
+            )
+            (cf_dir / "lakefile.toml").write_text('name = "cslib-frontier"\nplatformIndependent = true\n', encoding="utf-8")
+            subprocess.run(["git", "-C", str(cf_repo), "add", "."], check=True)
+            subprocess.run(["git", "-C", str(cf_repo), "commit", "-q", "-m", "cf"], check=True)
+            cf_head = subprocess.check_output(["git", "-C", str(cf_repo), "rev-parse", "HEAD"], text=True).strip()
+
+            rev_cs, rev_pl = "a" * 40, "c" * 40
+            self.assertNotEqual(work_head, rev_cs)
+            (work / "lake-manifest.json").write_text(json.dumps({
+                "version": "1.3.0",
+                "packagesDir": "vendor_pkgs",
+                "packages": [
+                    {"name": "cslib", "type": "git", "url": "https://github.com/leanprover/cslib", "rev": rev_cs},
+                    {"name": "«cslib-frontier»", "type": "path", "dir": "../local-cf", "subDir": "sub"},
+                    {"name": "PaperLib", "type": "git", "url": "https://github.com/google-deepmind/formal-papers", "rev": rev_pl},
+                ],
+            }), encoding="utf-8")
+
+            gcs_base = "https://storage.googleapis.com/formal-papers-cache"
+            layers = lc.discover_layers(
+                work, gcs_base=gcs_base, root_repo=lc.DEFAULT_REPO, explicit_repo=False,
+                skip_tauceti=True, skip_formal_papers=False,
+            )
+            self.assertEqual(
+                [(l.target_dir.resolve(), l.repo, l.rev) for l in layers],
+                [
+                    (cslib_dir.resolve(), lc.CSLIB_REPO, rev_cs),
+                    (cf_dir.resolve(), lc.CSLIB_FRONTIER_REPO, cf_head),
+                    (pl_dir.resolve(), lc.DEFAULT_REPO, rev_pl),
+                ],
+            )
+            self.assertEqual(lc._resolve_manifest_dep_name(work, cslib_dir), "cslib")
+            self.assertEqual(lc._resolve_manifest_dep_name(work, cf_dir), "cslib-frontier")
+            self.assertEqual(lc._resolve_manifest_dep_name(work, pl_dir), "PaperLib")
+
+            # A `type: "path"` dep pointing to an internal or non-git checkout must fail closed.
+            subprocess.run(
+                ["git", "-C", str(cf_repo), "remote", "set-url", "origin", "https://example.internal/private/cslib-frontier"],
+                check=True,
+            )
+            layers_priv = lc.discover_layers(
+                work, gcs_base=gcs_base, root_repo=lc.DEFAULT_REPO, explicit_repo=False,
+                skip_tauceti=True, skip_cslib=True, skip_formal_papers=True,
+            )
+            self.assertEqual(layers_priv, [])
+
+            # Missing explicit manifest path must NOT silently fall back to `packagesDir/name`.
+            (custom_pkgs / "cslib-frontier").mkdir(parents=True)
+            local_nongit = Path(tmp) / "nongit-cf"
+            local_nongit.mkdir()
+            (work / "lake-manifest.json").write_text(json.dumps({
+                "version": "1.3.0",
+                "packagesDir": "vendor_pkgs",
+                "packages": [
+                    {"name": "cslib", "type": "git", "url": "https://github.com/leanprover/cslib", "rev": rev_cs},
+                    {"name": "«cslib-frontier»", "type": "path", "dir": "../nongit-cf"},
+                    {"name": "PaperLib", "type": "git", "url": "https://github.com/google-deepmind/formal-papers", "rev": rev_pl},
+                ],
+            }), encoding="utf-8")
+            self.assertEqual(
+                lc.discover_layers(
+                    work, gcs_base=gcs_base, root_repo=lc.DEFAULT_REPO, explicit_repo=False,
+                    skip_tauceti=True, skip_cslib=True, skip_formal_papers=True,
+                ),
+                [],
+            )
+            local_nongit.rmdir()
+            self.assertEqual(
+                lc.discover_layers(
+                    work, gcs_base=gcs_base, root_repo=lc.DEFAULT_REPO, explicit_repo=False,
+                    skip_tauceti=True, skip_cslib=True, skip_formal_papers=True,
+                ),
+                [],
+            )
+
+            # Missing cslib in custom packagesDir triggers `lake resolve-deps`, even with ~/.elan/bin present.
+            cslib_dir.rmdir()
+            bin_dir = Path(tmp) / "bin"
+            bin_dir.mkdir()
+            fake_home = Path(tmp) / "home"
+            (fake_home / ".elan" / "bin").mkdir(parents=True)
+            _make_executable(fake_home / ".elan" / "bin" / "lake", "#!/usr/bin/env bash\nexit 99\n")
+            lake_log = Path(tmp) / "lake.log"
+            _make_executable(
+                bin_dir / "lake",
+                f'#!/usr/bin/env bash\nprintf \'%s\\n\' "$*" >> {str(lake_log)!r}\nexit 0\n',
+            )
+            with mock.patch.dict(os.environ, _isolated_env(bin_dir, fake_home), clear=True), \
+                 mock.patch.object(lc, "fetch_layer", return_value={"bulk_unpack_used": False}):
+                rc = lc.main(["--root", str(work), "--skip-mathlib", "--skip-tauceti"])
+            self.assertEqual(rc, 0)
+            self.assertIn("resolve-deps", lake_log.read_text(encoding="utf-8").splitlines())
+
+    def test_http_cslib_cslib_frontier_fetch_and_graceful_403_404_fallback(self) -> None:
+        tc = "leanprover/lean4:v4.36.0"
+        tc_esc = common.escape_toolchain_dir(tc)
+        platform = "x86_64-unknown-linux-gnu"
+        rev_cs, rev_cf, rev_pl = "1" * 40, "2" * 40, "3" * 40
+        h_cs, art_cs, bytes_cs = "aaaa000000000001", "bbbb000000000001.ltar", b"cslib-art"
+        h_cf, art_cf, bytes_cf = "aaaa000000000002", "bbbb000000000002.ltar", b"cf-art"
+        h_pl, art_pl, bytes_pl = "aaaa000000000003", "bbbb000000000003.ltar", b"pl-art"
+
+        def make_rev(h: str, art: str) -> bytes:
+            return f'"2026-03-17"\n{json.dumps([h, art])}\n'.encode("utf-8")
+
+        def make_mods(mod_rel: str, h: str, art: str, data: bytes) -> bytes:
+            header = json.dumps({"schema": common.MODULE_MANIFEST_SCHEMA, "outputsVersion": "2026-03-17", "count": 1})
+            row = json.dumps([mod_rel, h, art, hashlib.sha256(data).hexdigest()])
+            return gzip.compress(f"{header}\n{row}\n".encode("utf-8"))
+
+        cs_rev_path = f"revisions/{lc.CSLIB_REPO}/pt/{platform}/tc/{tc_esc}/{rev_cs}.jsonl"
+        cs_mod_path = f"modules/{lc.CSLIB_REPO}/pt/{platform}/tc/{tc_esc}/{rev_cs}.jsonl.gz"
+        cs_art_path = f"artifacts/{lc.CSLIB_REPO}/{art_cs.removesuffix('.ltar')}.art"
+        cf_rev_path = f"revisions/{lc.CSLIB_FRONTIER_REPO}/tc/{tc_esc}/{rev_cf}.jsonl"
+        cf_mod_path = f"modules/{lc.CSLIB_FRONTIER_REPO}/tc/{tc_esc}/{rev_cf}.jsonl.gz"
+        cf_art_path = f"artifacts/{lc.CSLIB_FRONTIER_REPO}/{art_cf.removesuffix('.ltar')}.art"
+        pl_rev_path = f"revisions/{lc.DEFAULT_REPO}/tc/{tc_esc}/{rev_pl}.jsonl"
+        pl_art_path = f"artifacts/{lc.DEFAULT_REPO}/{art_pl.removesuffix('.ltar')}.art"
+
+        server = _ThreadingHttpServer(("127.0.0.1", 0), _FakeBucketHandler)
+        server.files = {  # type: ignore[attr-defined]
+            cs_rev_path: make_rev(h_cs, art_cs),
+            cs_mod_path: make_mods("Cslib/Core", h_cs, art_cs, bytes_cs),
+            cs_art_path: bytes_cs,
+            cf_rev_path: make_rev(h_cf, art_cf),
+            cf_mod_path: make_mods("CslibFrontier/Core", h_cf, art_cf, bytes_cf),
+            cf_art_path: bytes_cf,
+            pl_rev_path: make_rev(h_pl, art_pl),
+            pl_art_path: bytes_pl,
+        }
+        server.missing_codes = {}  # type: ignore[attr-defined]
+        server.requests = []  # type: ignore[attr-defined]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        base_url = f"http://127.0.0.1:{server.server_address[1]}"
+
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                work = Path(tmp) / "standalone-paper"
+                pkgs = work / ".lake" / "packages"
+                for name, lf in (
+                    ("cslib", 'name = "cslib"\n'),
+                    ("cslib-frontier", 'name = "cslib-frontier"\nplatformIndependent = true\n'),
+                    ("PaperLib", 'name = "FormalPapers"\nplatformIndependent = true\n'),
+                ):
+                    d = pkgs / name
+                    d.mkdir(parents=True)
+                    (d / "lakefile.toml").write_text(lf, encoding="utf-8")
+                    (d / "lean-toolchain").write_text(tc + "\n", encoding="utf-8")
+                (work / "lakefile.toml").write_text('name = "arxiv-2501-00102"\n', encoding="utf-8")
+                (work / "lean-toolchain").write_text(tc + "\n", encoding="utf-8")
+                (work / "lake-manifest.json").write_text(json.dumps({
+                    "version": "1.3.0",
+                    "packagesDir": ".lake/packages",
+                    "packages": [
+                        {"name": "cslib", "type": "git", "url": "https://github.com/leanprover/cslib", "rev": rev_cs, "inherited": True},
+                        {"name": "«cslib-frontier»", "type": "git", "url": "https://github.com/cslib-community/cslib-frontier.git", "rev": rev_cf, "inherited": True},
+                        {"name": "PaperLib", "type": "git", "url": "https://github.com/google-deepmind/formal-papers", "rev": rev_pl},
+                    ],
+                }), encoding="utf-8")
+
+                bin_dir = Path(tmp) / "bin"
+                bin_dir.mkdir()
+                lake_log = Path(tmp) / "lake_calls.jsonl"
+                _make_executable(
+                    bin_dir / "lake",
+                    f"#!{sys.executable}\n"
+                    "import json, os, sys\n"
+                    f"with open({str(lake_log)!r}, 'a', encoding='utf-8') as f:\n"
+                    "    f.write(json.dumps({'cwd': os.getcwd(), 'argv': sys.argv[1:]}) + '\\n')\n",
+                )
+                _make_executable(
+                    bin_dir / "curl",
+                    f"#!{sys.executable}\n"
+                    "import pathlib, shlex, sys, urllib.request\n"
+                    "args = sys.argv[1:]\n"
+                    "cfg = pathlib.Path(args[args.index('--config') + 1]).read_text(encoding='utf-8').splitlines()\n"
+                    "for i in range(0, len(cfg), 2):\n"
+                    "    url = shlex.split(cfg[i].split('=', 1)[1])[0]\n"
+                    "    out = pathlib.Path(shlex.split(cfg[i + 1].split('=', 1)[1])[0])\n"
+                    "    with urllib.request.urlopen(url, timeout=10) as resp:\n"
+                    "        out.write_bytes(resp.read())\n",
+                )
+
+                cache_dir = Path(tmp) / "cache_ok"
+                env_file = Path(tmp) / "env.sh"
+                fake_home = Path(tmp) / "home"
+                (fake_home / ".elan" / "bin").mkdir(parents=True)
+                _make_executable(fake_home / ".elan" / "bin" / "lake", "#!/usr/bin/env bash\nexit 99\n")
+                test_env = _isolated_env(bin_dir, fake_home)
+                layers = lc.discover_layers(
+                    work, gcs_base=base_url, root_repo=lc.DEFAULT_REPO, explicit_repo=False,
+                    skip_tauceti=True, skip_formal_papers=False,
+                )
+                with mock.patch.dict(os.environ, test_env, clear=True), \
+                     mock.patch.object(common, "detect_lean_platform", return_value=platform), \
+                     mock.patch.object(lc, "discover_layers", return_value=layers):
+                    rc = lc.main(["--root", str(work), "--cache-dir", str(cache_dir), "--skip-mathlib", "--env-file", str(env_file)])
+                self.assertEqual(rc, 0)
+                self.assertEqual((cache_dir / "artifacts" / art_cs).read_bytes(), bytes_cs)
+                self.assertEqual((cache_dir / "artifacts" / art_cf).read_bytes(), bytes_cf)
+                self.assertEqual((cache_dir / "artifacts" / art_pl).read_bytes(), bytes_pl)
+                calls = [json.loads(ln) for ln in lake_log.read_text(encoding="utf-8").splitlines()]
+                pkgs_added = [c["argv"][c["argv"].index("--package") + 1] for c in calls if "--package" in c["argv"]]
+                self.assertEqual(pkgs_added, ["cslib", "cslib-frontier", "PaperLib"])
+                self.assertIn("LAKE_ARTIFACT_CACHE=true", env_file.read_text(encoding="utf-8"))
+
+                # Missing cslib (HTTP 403) & cslib-frontier (HTTP 404) must warn cleanly and still fetch PaperLib.
+                server.files = {pl_rev_path: make_rev(h_pl, art_pl), pl_art_path: bytes_pl}  # type: ignore[attr-defined]
+                server.missing_codes = {  # type: ignore[attr-defined]
+                    f"revisions/{lc.CSLIB_REPO}/": 403,
+                    f"revisions/{lc.CSLIB_FRONTIER_REPO}/": 404,
+                }
+                cache_fb = Path(tmp) / "cache_fb"
+                env_fb = Path(tmp) / "env_fb.sh"
+                stderr_buf = io.StringIO()
+                with mock.patch.dict(os.environ, test_env, clear=True), \
+                     mock.patch.object(common, "detect_lean_platform", return_value=platform), \
+                     mock.patch.object(lc, "discover_layers", return_value=layers), \
+                     mock.patch.object(sys, "stderr", stderr_buf):
+                    rc_fb = lc.main(["--root", str(work), "--cache-dir", str(cache_fb), "--skip-mathlib", "--env-file", str(env_fb)])
+                self.assertEqual(rc_fb, 0)
+                err_txt = stderr_buf.getvalue()
+                self.assertIn("warning: leanprover/cslib cache miss", err_txt)
+                self.assertIn("HTTP 403", err_txt)
+                self.assertIn("warning: cslib-community/cslib-frontier cache miss", err_txt)
+                self.assertIn("HTTP 404", err_txt)
+                self.assertEqual((cache_fb / "artifacts" / art_pl).read_bytes(), bytes_pl)
+                self.assertTrue(env_fb.is_file())
+
+                # Total miss across all layers still exits 0 without failing the build setup.
+                server.files = {}  # type: ignore[attr-defined]
+                cache_miss = Path(tmp) / "cache_miss"
+                env_miss = Path(tmp) / "env_miss.sh"
+                stderr_miss = io.StringIO()
+                with mock.patch.dict(os.environ, test_env, clear=True), \
+                     mock.patch.object(common, "detect_lean_platform", return_value=platform), \
+                     mock.patch.object(lc, "discover_layers", return_value=layers), \
+                     mock.patch.object(sys, "stderr", stderr_miss):
+                    rc_miss = lc.main(["--root", str(work), "--cache-dir", str(cache_miss), "--skip-mathlib", "--env-file", str(env_miss)])
+                self.assertEqual(rc_miss, 0)
+                self.assertFalse(env_miss.exists())
+                self.assertIn("warning: google-deepmind/formal-papers cache miss", stderr_miss.getvalue())
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_skip_env_vars(self) -> None:
+        with mock.patch.dict(
+            os.environ,
+            {
+                "FORMAL_PAPERS_CACHE_BUCKET": "   ",
+                "FORMAL_PAPERS_SKIP_TAUCETI_R2": "1",
+                "FORMAL_PAPERS_SKIP_CSLIB": "1",
+                "FORMAL_PAPERS_SKIP_CSLIB_FRONTIER": "1",
+                "FORMAL_PAPERS_SKIP_CACHE": "1",
+            },
+            clear=False,
+        ):
+            args = lc.parse_args([])
+            self.assertEqual(args.bucket, lc.DEFAULT_BUCKET)
+            self.assertTrue(args.skip_tauceti)
+            self.assertTrue(args.skip_cslib)
+            self.assertTrue(args.skip_cslib_frontier)
+            self.assertTrue(args.skip_formal_papers)
+
+        with mock.patch.dict(
+            os.environ,
+            {
+                "FORMAL_PAPERS_CACHE_BUCKET": "",
+                "FORMAL_PAPERS_SKIP_TAUCETI_R2": "0",
+                "FORMAL_PAPERS_SKIP_CSLIB": "0",
+                "FORMAL_PAPERS_SKIP_CSLIB_FRONTIER": "0",
+                "FORMAL_PAPERS_SKIP_CACHE": "0",
+            },
+            clear=False,
+        ):
+            args_off = lc.parse_args([])
+            self.assertEqual(args_off.bucket, lc.DEFAULT_BUCKET)
+            self.assertFalse(args_off.skip_tauceti)
+            self.assertFalse(args_off.skip_cslib)
+            self.assertFalse(args_off.skip_cslib_frontier)
+            self.assertFalse(args_off.skip_formal_papers)
 
 
 

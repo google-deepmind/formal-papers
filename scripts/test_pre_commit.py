@@ -2054,6 +2054,315 @@ class PreCommitTests(unittest.TestCase):
           self.assertEqual(cm.exception.code, 2)
           self.assertIn("error: --repo-root is not a directory", err.getvalue())
 
+  def test_diff_base_allows_preexisting_private_import_all_only(self) -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+      repo = Path(tmp) / "repo"
+      repo.mkdir()
+      _git(repo, "init", "-b", "main")
+      _git(repo, "config", "user.email", "test@example.com")
+      _git(repo, "config", "user.name", "Test")
+
+      existing = repo / "PaperLib" / "Demo" / "Legacy.lean"
+      existing.parent.mkdir(parents=True)
+      existing.write_text(
+          "module\nimport all TauCeti.Foo.Bar\n\ntheorem a : True := trivial\n",
+          encoding="utf-8",
+      )
+      _git(repo, "add", ".")
+      _git(repo, "commit", "-m", "base")
+
+      # Unrelated edit to file with pre-existing private `import all` passes with --diff-base.
+      existing.write_text(
+          "module\nimport all TauCeti.Foo.Bar\n\ntheorem b : True := trivial\n",
+          encoding="utf-8",
+      )
+      _git(repo, "add", ".")
+      _git(repo, "commit", "-m", "unrelated edit")
+      out = io.StringIO()
+      with contextlib.redirect_stdout(out):
+        rc = check_source_options.main(["--repo-root", str(repo), "--diff-base", "HEAD^1", str(existing)])
+      self.assertEqual(rc, 0, out.getvalue())
+
+      # Newly added private `import all` in the same file is rejected.
+      existing.write_text(
+          "module\nimport all TauCeti.Foo.Bar\nimport all TauCeti.New.Mod\n\ntheorem b : True := trivial\n",
+          encoding="utf-8",
+      )
+      out = io.StringIO()
+      with contextlib.redirect_stdout(out):
+        rc = check_source_options.main(["--repo-root", str(repo), "--diff-base", "HEAD^1", str(existing)])
+      self.assertEqual(rc, 1)
+      self.assertIn("import_all", out.getvalue())
+
+      # Upgrading pre-existing private `import all` to `public import all` is rejected.
+      existing.write_text(
+          "module\npublic import all TauCeti.Foo.Bar\n\ntheorem b : True := trivial\n",
+          encoding="utf-8",
+      )
+      out = io.StringIO()
+      with contextlib.redirect_stdout(out):
+        rc = check_source_options.main(["--repo-root", str(repo), "--diff-base", "HEAD^1", str(existing)])
+      self.assertEqual(rc, 1)
+      self.assertIn("import_all", out.getvalue())
+
+      # Brand-new file with private `import all` is rejected.
+      new_file = repo / "PaperLib" / "Demo" / "New.lean"
+      new_file.write_text(
+          "module\nimport all TauCeti.Foo.Bar\n\ntheorem c : True := trivial\n",
+          encoding="utf-8",
+      )
+      out = io.StringIO()
+      with contextlib.redirect_stdout(out):
+        rc = check_source_options.main(["--repo-root", str(repo), "--diff-base", "HEAD^1", str(new_file)])
+      self.assertEqual(rc, 1)
+      self.assertIn("import_all", out.getvalue())
+
+  def test_arxiv_version_parity_standalone_period_and_public_export(self) -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+      tmp_path = Path(tmp)
+      hub = _init_fixture_repo(tmp_path, public_export=True)
+      pub_script = str(hub / "scripts/pre_commit.py")
+
+      period = tmp_path / "formal-papers-2025"
+      pkg = new_work.scaffold_work(
+          out_repo=period,
+          arxiv="2501.04855v2",
+          title="ArXiv Version Parity",
+          authors=["Ada Lovelace"],
+          paperlib_rev="0" * 40,
+          fetch_source=False,
+      )
+      mod_dir = pkg / "Papers/arxiv_2501_04855"
+      good_readme = (
+          "# Formalization of `arXiv:2501.04855v2`\n\n"
+          "> This formalization is of v2 of the paper on arXiv — see "
+          "[`formalization.yaml`](formalization.yaml) for details.\n\n"
+          "## Source & Attribution\n\n"
+          "- **Source:** <https://arxiv.org/abs/2501.04855v2>\n"
+          "- **Copyright:** Copyright (c) 2025 Ada Lovelace.\n"
+          "- **License:** CC BY 4.0 (<https://creativecommons.org/licenses/by/4.0/>),"
+          " provided without warranties. Modifications: formalized in Lean 4;"
+          " no endorsement by the original authors is implied.\n"
+      )
+      good_lean = (
+          "module\n\n"
+          "/- Source paper attribution (adapted work):\n"
+          "   Adapted (AI-generated Lean 4 formalization) from: Ada Lovelace, \"ArXiv Version Parity\",\n"
+          "   arXiv:2501.04855 (v2), https://arxiv.org/abs/2501.04855. Original paper copyright (c)\n"
+          "   2025 the author(s), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).\n"
+          "-/\n\n"
+          "public section\nnamespace Papers.arxiv_2501_04855\n"
+          "/-- Trivial witness. -/\npublic theorem ok : True := trivial\n"
+          "end Papers.arxiv_2501_04855\nend\n"
+      )
+      (pkg / "README.md").write_text(good_readme, encoding="utf-8")
+      (mod_dir / "Main.lean").write_text(good_lean, encoding="utf-8")
+      _git(period, "init", "-q", "-b", "main")
+      _git(period, "config", "user.email", "test@example.com")
+      _git(period, "config", "user.name", "Test User")
+      _git(period, "add", "arxiv/2501.04855")
+      _git(period, "commit", "-q", "-m", "baseline")
+
+      # 1. Matching v2 passes in both standalone work root and period-repo modes (public export).
+      for root_arg, extra in ((pkg, ["README.md"]), (period, ["arxiv/2501.04855/README.md"])):
+        res = subprocess.run(
+            [sys.executable, pub_script, "--repo-root", str(root_arg), "--fast", *extra],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+
+      # 2. Unversioned README and Lean headers remain backward-compatible.
+      (pkg / "README.md").write_text(
+          good_readme.replace("2501.04855v2", "2501.04855").replace(
+              "of v2 of the paper", "of a specific arXiv version of the paper"
+          ),
+          encoding="utf-8",
+      )
+      (mod_dir / "Main.lean").write_text(good_lean.replace(" (v2)", ""), encoding="utf-8")
+      res_unv = subprocess.run(
+          [sys.executable, pub_script, "--repo-root", str(pkg), "--fast", "README.md"],
+          capture_output=True, text=True, check=False,
+      )
+      self.assertEqual(res_unv.returncode, 0, res_unv.stdout + res_unv.stderr)
+
+      # 3. Mismatched README (`v1` vs pinned `v2`) fails standalone and period-repo `--staged --fast`
+      # without duplicating `ARXIV_VERSION_MISMATCH`.
+      (pkg / "README.md").write_text(good_readme.replace("2501.04855v2", "2501.04855v1"), encoding="utf-8")
+      (mod_dir / "Main.lean").write_text(good_lean, encoding="utf-8")
+      _git(period, "add", "arxiv/2501.04855/README.md")
+      for root_arg in (pkg, period):
+        res_rm = subprocess.run(
+            [sys.executable, pub_script, "--repo-root", str(root_arg), "--staged", "--fast"],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(res_rm.returncode, 1, res_rm.stdout + res_rm.stderr)
+        combined = res_rm.stdout + res_rm.stderr
+        self.assertIn("[FAIL] arXiv version parity check", combined)
+        self.assertEqual(combined.count("ARXIV_VERSION_MISMATCH"), 1, combined)
+        if root_arg == pkg:
+          self.assertNotIn("[FAIL] formalization.yaml validation", combined)
+
+      # 4. Mismatched `.lean` attribution header (`v1` vs pinned `v2`) fails even when README is clean,
+      # reporting `ARXIV_VERSION_MISMATCH` exactly once.
+      (pkg / "README.md").write_text(good_readme, encoding="utf-8")
+      (mod_dir / "Main.lean").write_text(good_lean.replace("(v2)", "(v1)"), encoding="utf-8")
+      _git(period, "add", "arxiv/2501.04855/README.md", "arxiv/2501.04855/Papers/arxiv_2501_04855/Main.lean")
+      for root_arg in (pkg, period):
+        res_ln = subprocess.run(
+            [sys.executable, pub_script, "--repo-root", str(root_arg), "--staged", "--fast"],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(res_ln.returncode, 1, res_ln.stdout + res_ln.stderr)
+        combined = res_ln.stdout + res_ln.stderr
+        self.assertIn("[FAIL] arXiv version parity check", combined)
+        self.assertIn("Main.lean", combined)
+        self.assertEqual(combined.count("ARXIV_VERSION_MISMATCH"), 1, combined)
+        if root_arg == pkg:
+          self.assertNotIn("[FAIL] formalization.yaml validation", combined)
+
+      # 4b. Post-preamble `.lean` attribution blocks (`CC-BY`, `CC0`, `Public Domain Dedication`)
+      # also trigger parity failure in period-repo mode.
+      for cue_lbl, cue_line in (
+          ("cc-by", "/- Licensed under CC-BY 4.0; source: arXiv:2501.04855v1. -/"),
+          ("cc0", "/- Released under CC0 1.0; source: arXiv:2501.04855v1. -/"),
+          ("pdd", "/- Public Domain Dedication; source: arXiv:2501.04855v1. -/"),
+      ):
+        with self.subTest(post_preamble_cue=cue_lbl):
+          (mod_dir / "Main.lean").write_text(
+              "module\n\npublic section\nnamespace Papers.arxiv_2501_04855\n"
+              f"{cue_line}\n"
+              "/-- Trivial witness. -/\npublic theorem ok : True := trivial\n"
+              "end Papers.arxiv_2501_04855\nend\n",
+              encoding="utf-8",
+          )
+          _git(period, "add", "arxiv/2501.04855/Papers/arxiv_2501_04855/Main.lean")
+          res_cue = subprocess.run(
+              [sys.executable, pub_script, "--repo-root", str(period), "--staged", "--fast"],
+              capture_output=True, text=True, check=False,
+          )
+          self.assertEqual(res_cue.returncode, 1, res_cue.stdout + res_cue.stderr)
+          combined = res_cue.stdout + res_cue.stderr
+          self.assertIn("[FAIL] arXiv version parity check", combined)
+          self.assertIn("ARXIV_VERSION_MISMATCH", combined)
+          self.assertIn("Main.lean", combined)
+      (mod_dir / "Main.lean").write_text(good_lean, encoding="utf-8")
+      _git(period, "add", "arxiv/2501.04855/Papers/arxiv_2501_04855/Main.lean")
+
+      # 4c. Invalid `arxiv_version` (`v0`, `v02`, `V2`, int) and malformed/unreadable
+      # `formalization.yaml` fail closed in period-repo mode even with unversioned URL/ID.
+      orig_fyaml = (pkg / "formalization.yaml").read_text(encoding="utf-8")
+      unv_fyaml = orig_fyaml.replace("2501.04855v2", "2501.04855")
+      self.assertIn('arxiv_version: "v2"', unv_fyaml)
+      for bad_av_yaml in ('"v0"', '"v02"', '"V2"', "2"):
+        with self.subTest(period_bad_arxiv_version=bad_av_yaml):
+          (pkg / "formalization.yaml").write_text(
+              unv_fyaml.replace('arxiv_version: "v2"', f"arxiv_version: {bad_av_yaml}"),
+              encoding="utf-8",
+          )
+          _git(period, "add", "arxiv/2501.04855/formalization.yaml")
+          res_av = subprocess.run(
+              [sys.executable, pub_script, "--repo-root", str(period), "--staged", "--fast"],
+              capture_output=True, text=True, check=False,
+          )
+          self.assertEqual(res_av.returncode, 1, res_av.stdout + res_av.stderr)
+          combined = res_av.stdout + res_av.stderr
+          self.assertIn("[FAIL] arXiv version parity check", combined)
+          self.assertIn("ARXIV_VERSION_MISMATCH", combined)
+          self.assertIn("sources[0].arxiv_version", combined)
+
+      (pkg / "formalization.yaml").write_text("sources: [\n", encoding="utf-8")
+      _git(period, "add", "arxiv/2501.04855/formalization.yaml")
+      res_bad_yaml = subprocess.run(
+          [sys.executable, pub_script, "--repo-root", str(period), "--staged", "--fast"],
+          capture_output=True, text=True, check=False,
+      )
+      self.assertEqual(res_bad_yaml.returncode, 1, res_bad_yaml.stdout + res_bad_yaml.stderr)
+      combined = res_bad_yaml.stdout + res_bad_yaml.stderr
+      self.assertIn("[FAIL] arXiv version parity check", combined)
+      self.assertIn("ARXIV_VERSION_MISMATCH", combined)
+      self.assertIn("could not load manifest", combined)
+
+      (pkg / "formalization.yaml").write_text(orig_fyaml, encoding="utf-8")
+      _git(period, "add", "arxiv/2501.04855/formalization.yaml")
+
+      # 4d. Standalone intra-YAML conflict reports `ARXIV_VERSION_MISMATCH` once under
+      # `formalization.yaml validation` (not duplicated under `arXiv version parity check`),
+      # and `sources[0].arxiv` trailing `v0`/`v1` fails closed in period-repo mode.
+      (pkg / "formalization.yaml").write_text(
+          orig_fyaml.replace("https://arxiv.org/abs/2501.04855v2", "https://arxiv.org/abs/2501.04855v1"),
+          encoding="utf-8",
+      )
+      _git(period, "add", "arxiv/2501.04855/formalization.yaml")
+      res_intra = subprocess.run(
+          [sys.executable, pub_script, "--repo-root", str(pkg), "--staged", "--fast"],
+          capture_output=True, text=True, check=False,
+      )
+      self.assertEqual(res_intra.returncode, 1, res_intra.stdout + res_intra.stderr)
+      combined = res_intra.stdout + res_intra.stderr
+      self.assertIn("[FAIL] formalization.yaml validation", combined)
+      self.assertNotIn("[FAIL] arXiv version parity check", combined)
+      self.assertEqual(combined.count("ARXIV_VERSION_MISMATCH"), 1, combined)
+
+      for bad_ax_field in ("2501.04855v0", "2501.04855v1"):
+        with self.subTest(period_bad_arxiv_field=bad_ax_field):
+          (pkg / "formalization.yaml").write_text(
+              orig_fyaml.replace('arxiv: "2501.04855"', f'arxiv: "{bad_ax_field}"'),
+              encoding="utf-8",
+          )
+          _git(period, "add", "arxiv/2501.04855/formalization.yaml")
+          res_axf = subprocess.run(
+              [sys.executable, pub_script, "--repo-root", str(period), "--staged", "--fast"],
+              capture_output=True, text=True, check=False,
+          )
+          self.assertEqual(res_axf.returncode, 1, res_axf.stdout + res_axf.stderr)
+          combined = res_axf.stdout + res_axf.stderr
+          self.assertIn("[FAIL] arXiv version parity check", combined)
+          self.assertIn("sources[0].arxiv", combined)
+          self.assertEqual(combined.count("ARXIV_VERSION_MISMATCH"), 1, combined)
+
+      (pkg / "formalization.yaml").write_text(orig_fyaml, encoding="utf-8")
+      _git(period, "add", "arxiv/2501.04855/formalization.yaml")
+      if hasattr(os, "geteuid") and os.geteuid() != 0:
+        fyaml_file = pkg / "formalization.yaml"
+        fyaml_file.chmod(0o000)
+        try:
+          res_unrd = subprocess.run(
+              [
+                  sys.executable,
+                  pub_script,
+                  "--repo-root",
+                  str(period),
+                  "--fast",
+                  "arxiv/2501.04855/README.md",
+              ],
+              capture_output=True, text=True, check=False,
+          )
+        finally:
+          fyaml_file.chmod(0o644)
+        self.assertEqual(res_unrd.returncode, 1, res_unrd.stdout + res_unrd.stderr)
+        combined = res_unrd.stdout + res_unrd.stderr
+        self.assertIn("[FAIL] arXiv version parity check", combined)
+        self.assertIn("ARXIV_VERSION_MISMATCH", combined)
+        self.assertIn("could not load manifest", combined)
+
+      # 5. Non-arXiv standalone work passes cleanly.
+      non_ax = new_work.scaffold_work(
+          out_repo=tmp_path / "formal-papers-1960s",
+          slug="gale-shapley-1962",
+          year=1962,
+          category="journals",
+          title="College Admissions",
+          authors=["D. Gale"],
+          source_url="https://doi.org/10.2307/2312726",
+          paperlib_rev="0" * 40,
+          fetch_source=False,
+      )
+      res_na = subprocess.run(
+          [sys.executable, pub_script, "--repo-root", str(non_ax), "--fast", "README.md"],
+          capture_output=True, text=True, check=False,
+      )
+      self.assertEqual(res_na.returncode, 0, res_na.stdout + res_na.stderr)
+
 
 if __name__ == "__main__":
   unittest.main()
