@@ -47,15 +47,15 @@ private theorem physicalHeight_eq_dotProduct (q : Letter → ℝ) (v : Populatio
     physicalHeight q v = q ⬝ᵥ (fun i ↦ (v i : ℝ)) := by
   simp [physicalHeight_def, Perron.populationHeight_def, dotProduct, Rat.smul_def, mul_comm]
 
-/-- A common summable majorant on the exact proper prefix digits used in the
-legal-block expansion. Each summand of the majorant is an actual native
-population iterate. -/
-theorem stable_prefix_digit_majorant (σ : Substitution) (β : ℝ)
+/-- A finite set of population vectors admits a simultaneous summable majorant
+for all its iterates in a stable direction. -/
+theorem stable_population_majorant (σ : Substitution) (β : ℝ)
     (hP : IsIrreduciblePisot σ β) (f q : Letter → ℝ) (hf0 : f ≠ 0)
-    (hf : ((incidence σ).map (Int.castRingHom ℝ)).mulVec f = β • f) (hq : q ⬝ᵥ f = 0) :
+    (hf : ((incidence σ).map (Int.castRingHom ℝ)).mulVec f = β • f) (hq : q ⬝ᵥ f = 0)
+    (D : Finset Population) :
     ∃ b : ℕ → ℝ, (∀ n, 0 ≤ b n) ∧ Summable b ∧
-      ∀ n d, d ∈ properPrefixDigits σ → |physicalHeight q ((pushPopulation σ)^[n] d)| ≤ b n := by
-  let b (n : ℕ) := ∑ d ∈ properPrefixDigits σ, |physicalHeight q ((pushPopulation σ)^[n] d)|
+      ∀ n d, d ∈ D → |physicalHeight q ((pushPopulation σ)^[n] d)| ≤ b n := by
+  let b (n : ℕ) := ∑ d ∈ D, |physicalHeight q ((pushPopulation σ)^[n] d)|
   refine ⟨b, fun n ↦ Finset.sum_nonneg (fun _ _ ↦ abs_nonneg _), ?_, ?_⟩
   · apply summable_sum
     intro d _
@@ -64,6 +64,16 @@ theorem stable_prefix_digit_majorant (σ : Substitution) (β : ℝ)
   · intro n d hd
     exact Finset.single_le_sum (f := fun v ↦ |physicalHeight q ((pushPopulation σ)^[n] v)|)
       (fun _ _ ↦ abs_nonneg _) hd
+
+/-- A common summable majorant on the exact proper prefix digits used in the
+legal-block expansion. Each summand of the majorant is an actual native
+population iterate. -/
+theorem stable_prefix_digit_majorant (σ : Substitution) (β : ℝ)
+    (hP : IsIrreduciblePisot σ β) (f q : Letter → ℝ) (hf0 : f ≠ 0)
+    (hf : ((incidence σ).map (Int.castRingHom ℝ)).mulVec f = β • f) (hq : q ⬝ᵥ f = 0) :
+    ∃ b : ℕ → ℝ, (∀ n, 0 ≤ b n) ∧ Summable b ∧
+      ∀ n d, d ∈ properPrefixDigits σ → |physicalHeight q ((pushPopulation σ)^[n] d)| ≤ b n :=
+  stable_population_majorant σ β hP f q hf0 hf hq (properPrefixDigits σ)
 
 /-- From the original matrix hypotheses, a single positive normalized
 frequency vector works for all letter weights. For every weight the centered
