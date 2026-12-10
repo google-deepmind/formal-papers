@@ -187,6 +187,13 @@ for Lean 4.36 and arbitrary type universes. The proof credits yuka30240 for comp
 dk8827 for waves and concatenation, and AttaQ for source trimming.
 Copyright 2026 Guillaume Baud and the Left to Solve contributors.
 The original statement comes from Formal Conjectures, copyright The Formal Conjectures Authors.
+
+Authors of this contribution: Chunqing Liu, Chuyu Liu. Their contributions are the
+arbitrary-universe generalization, Lean 4.36 port and integration, first-edge
+reduction to infinite bipartite matching, and modular refactoring and validation.
+The original mathematical results are due to Aharoni and to Aharoni–Berger;
+the existing Lean formalization and its source credits are retained above.
+The new formalization and refactoring were developed with AI-assisted coding.
 The upstream [NOTICE](https://github.com/lefttosolve2/open-math-agents/blob/bf9b1e33524f04531bf08013db15bdb5d20d46cb/NOTICE)
 lists these Lean sources under Apache 2.0. It records that contributions merged before
 29 November 2026, including those three components, had no explicit licence line and

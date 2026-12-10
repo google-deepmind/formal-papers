@@ -4,6 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Adapted from Ali Uyar's Lean formalization in lefttosolve2/open-math-agents, PR 88555,
 including components by yuka30240, dk8827 and AttaQ. Changes include generalization to
 arbitrary universes, cardinal bounds, modularization and adaptation to Lean 4.36.
+Authors: Chunqing Liu, Chuyu Liu
+Authorship is for the adaptation and new contributions in this revision,
+not the pre-existing formalization credited above.
 -/
 module
 

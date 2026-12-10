@@ -2,6 +2,10 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 This revision proves the main theorem using the undirected Menger theorem.
 See InfiniteMenger.lean and the repository README for the source of that formalization.
+Authors: Chunqing Liu, Chuyu Liu
+Authorship is for the new main-theorem proof and its integration in this revision.
+The pre-existing theorem statements, corollary proofs and examples remain credited
+to their original contributors.
 -/
 module
 
