@@ -7,9 +7,7 @@ module
 
 public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.Apolar
 public import Mathlib.Algebra.MvPolynomial.PDeriv
-public import Mathlib.Algebra.MvPolynomial.Supported
 import Mathlib.Algebra.MvPolynomial.CommRing
-import Mathlib.Tactic.Ring
 
 /-!
 # The Factorial-Weighted (Fischer) Pairing

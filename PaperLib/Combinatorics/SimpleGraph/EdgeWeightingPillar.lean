@@ -3,9 +3,7 @@ module
 public import PaperLib.Combinatorics.SimpleGraph.TotalListWeighting
 import PaperLib.Combinatorics.SimpleGraph.KeuschOneTwoThree.Main
 import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.Main
-import Mathlib.Algebra.MvPolynomial.PDeriv
 import Mathlib.Combinatorics.Nullstellensatz
-import Mathlib.Tactic.FinCases
 
 /-!
 # Edge-Weighting Pillars: Base Cases, Sharpness, and Finite Choosability Pillars

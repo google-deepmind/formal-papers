@@ -8,9 +8,6 @@ module
 public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.Apolar
 import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
-import Mathlib.LinearAlgebra.Matrix.ToLin
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Ring
 
 /-!
 # Lemma 11 of Zhu's `(1,5)`-Choosability Paper by Pure Algebra

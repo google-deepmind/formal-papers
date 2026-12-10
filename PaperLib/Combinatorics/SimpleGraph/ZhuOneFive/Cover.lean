@@ -7,7 +7,6 @@ module
 
 public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.KeyLemma
 import Mathlib.Algebra.MvPolynomial.CommRing
-import Mathlib.Tactic.Ring
 
 /-!
 # Covering Families and Corollary 1 of Zhu

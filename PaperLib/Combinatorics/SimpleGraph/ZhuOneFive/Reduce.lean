@@ -7,7 +7,6 @@ module
 
 public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.Cover
 import Mathlib.Algebra.MvPolynomial.CommRing
-import Mathlib.Tactic.Ring
 
 /-!
 # Removing a Light Edge

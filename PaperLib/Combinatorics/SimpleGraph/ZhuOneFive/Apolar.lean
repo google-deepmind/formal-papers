@@ -6,11 +6,9 @@ Authors: The PaperLib contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Basic
-public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 public import Mathlib.Basic.Real.Basic
 import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Tactic.Ring
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 
 /-!

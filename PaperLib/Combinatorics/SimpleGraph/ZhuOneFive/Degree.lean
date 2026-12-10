@@ -7,7 +7,6 @@ module
 
 public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.EdgeSpan
 import Mathlib.Algebra.MvPolynomial.CommRing
-import Mathlib.Tactic.Ring
 
 /-!
 # Degree in a Block of Variables

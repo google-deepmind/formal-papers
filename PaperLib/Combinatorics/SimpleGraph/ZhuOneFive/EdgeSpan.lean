@@ -8,7 +8,6 @@ module
 public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.Fischer
 public import Mathlib.Data.Sym.Sym2
 import Mathlib.Algebra.MvPolynomial.CommRing
-import Mathlib.Tactic.Ring
 
 /-!
 # Edge Polynomials and the Spaces `W^K`
