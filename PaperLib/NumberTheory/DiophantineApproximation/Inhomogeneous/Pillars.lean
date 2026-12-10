@@ -4,16 +4,16 @@ public import PaperLib.Meta.Megatheorem
 public import PaperLib.NumberTheory.DiophantineApproximation.Inhomogeneous.ConvergentMeasure
 public import PaperLib.NumberTheory.DiophantineApproximation.Inhomogeneous.UniformRotation
 
+import PaperLib.NumberTheory.DiophantineApproximation.Inhomogeneous.KimLiao
 import TauCeti.MeasureTheory.Measure.Hausdorff
 import TauCeti.NumberTheory.DiophantineApproximation.ContinuedFractions.Basic
 
 /-!
 # Singular Matrix and Uniform Irrational Rotation Hausdorff Dimension Pillars
 
-This module records two canonical peer-reviewed Hausdorff dimension theorems in Diophantine
-approximation as `megatheorem` pillars, derives their principal `@[megatheorem_corollary]`
-consequences, and proves unmarked base-case and hypothesis-sharpness results under standard Lean
-axioms:
+This module records the Das–Fishman–Simmons–Urbański dimension pillar as a
+`megatheorem` and proves the Kim–Liao dimension formula and its consequences.
+The Kim–Liao proof is by Chunqing Liu and Chuyu Liu.
 
 1. The Das–Fishman–Simmons–Urbański variational-principle dimension formula for singular and very
    singular $m \times n$ matrices ($mn > 1$), together with its projections and countable-union
@@ -35,12 +35,12 @@ axioms:
   `PaperLib.DiophantineApproximation.dfsu_dimH_iUnion_inhomSingularMat`: `@[megatheorem_corollary]`
   projections and union corollaries.
 - `PaperLib.DiophantineApproximation.kim_liao_dimH_uniformInhomApproxSet`: Kim–Liao (2019) exact
-  Hausdorff dimension formula for $\mathcal{U}_\tau[\alpha]$ across all four regimes of $\tau > 0$.
+  Hausdorff dimension formula for $\mathcal{U}_\tau[\alpha]$ in four open regimes of $\tau > 0$.
 - `PaperLib.DiophantineApproximation.kim_liao_dimH_uniformInhomApproxSet_eq_one`,
   `PaperLib.DiophantineApproximation.kim_liao_dimH_uniformInhomApproxSet_eq_zero`,
   `PaperLib.DiophantineApproximation.kim_liao_dimH_uniformInhomApproxSet_subcritical_ge`,
   `PaperLib.DiophantineApproximation.kim_liao_dimH_uniformInhomApproxSet_supercritical_le`:
-  `@[megatheorem_corollary]` regime projections and subcritical/supercritical telescoping bounds
+  Regime projections and subcritical/supercritical telescoping bounds
   (including the boundary cases $\tau = 1 / w$ and $\tau = w$).
 - `PaperLib.DiophantineApproximation.dimH_inhomSingularMat_one_one_ne_dfsu_formula`,
   `PaperLib.DiophantineApproximation.dimH_verySingularMat_one_one_ne_dfsu_formula`,
@@ -99,7 +99,7 @@ theorem dfsu_dimH_iUnion_inhomSingularMat {m n : ℕ} (hmn : 1 < m * n) :
   exact dfsu_dimH_verySingularMat hmn
 
 
-/-! ### Kim–Liao Uniform Irrational Rotation Hausdorff Dimension Pillar -/
+/-! ### Kim–Liao Uniform Irrational Rotation Hausdorff Dimension Theorem -/
 
 /-- **Kim–Liao Hausdorff dimension theorem for uniform inhomogeneous irrational rotations**: for
 every irrational $\alpha \in [0, 1)$ with $w(\alpha) > 1$ and every $\tau > 0$,
@@ -109,7 +109,7 @@ interval $1 / w(\alpha) < \tau < 1$ and supercritical interval $1 < \tau < w(\al
 
 Reference: D. H. Kim and L. Liao, *Dirichlet uniformly well-approximated numbers*, Int. Math. Res.
 Not. IMRN **2019** (2019), no. 24, 7691–7732, Theorem 1. -/
-megatheorem kim_liao_dimH_uniformInhomApproxSet {α τ : ℝ}
+theorem kim_liao_dimH_uniformInhomApproxSet {α τ : ℝ}
     (hα_mem : α ∈ Set.Ico (0 : ℝ) 1) (hα : Irrational α)
     (hw : 1 < TauCeti.simultaneousExponent ![α]) (hτ : 0 < τ) :
     (ENNReal.ofReal τ < (TauCeti.simultaneousExponent ![α])⁻¹ →
@@ -134,11 +134,27 @@ megatheorem kim_liao_dimH_uniformInhomApproxSet {α τ : ℝ}
               (Real.distInt ((kimLiaoSubseqSup α τ k : ℝ) * α))⁻¹)))
           Filter.atTop) ∧
     (TauCeti.simultaneousExponent ![α] < ENNReal.ofReal τ →
-      dimH (uniformInhomApproxSet α τ) = 0)
+      dimH (uniformInhomApproxSet α τ) = 0) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro h
+    have hi : (TauCeti.simultaneousExponent ![α])⁻¹ < 1 := by
+      simpa using ENNReal.inv_lt_inv.mpr hw
+    have ht : τ < 1 := (ENNReal.ofReal_lt_ofReal_iff zero_lt_one).mp (by simpa using h.trans hi)
+    rw [KimLiao.full_set hα hτ ht h]
+    have hpos := hα_mem.1.lt_of_ne hα.ne_zero.symm
+    have hmem : Ico (0 : ℝ) 1 ∈ 𝓝 α :=
+      mem_of_superset (Ioo_mem_nhds hpos hα_mem.2) Ioo_subset_Ico_self
+    simpa using Real.dimH_of_mem_nhds hmem
+  · intro h ht
+    exact KimLiao.sub_formula hα hτ ht (by simpa using ENNReal.inv_lt_inv.mpr h)
+  · intro ht h
+    exact KimLiao.sup_formula hα ht h
+  · intro h
+    rw [KimLiao.orbit_set hα hτ h]
+    exact ((to_countable (Ici (1 : ℕ))).image _).dimH_zero
 
 /-- Full Hausdorff dimension $\dim_{\mathrm{H}}(\mathcal{U}_\tau[\alpha]) = 1$ in the regime
 $0 < \tau < 1 / w(\alpha)$. -/
-@[megatheorem_corollary]
 theorem kim_liao_dimH_uniformInhomApproxSet_eq_one {α τ : ℝ}
     (hα_mem : α ∈ Set.Ico (0 : ℝ) 1) (hα : Irrational α)
     (hw : 1 < TauCeti.simultaneousExponent ![α]) (hτ : 0 < τ)
@@ -148,7 +164,6 @@ theorem kim_liao_dimH_uniformInhomApproxSet_eq_one {α τ : ℝ}
 
 /-- Zero Hausdorff dimension $\dim_{\mathrm{H}}(\mathcal{U}_\tau[\alpha]) = 0$ in the regime
 $\tau > w(\alpha)$. -/
-@[megatheorem_corollary]
 theorem kim_liao_dimH_uniformInhomApproxSet_eq_zero {α τ : ℝ}
     (hα_mem : α ∈ Set.Ico (0 : ℝ) 1) (hα : Irrational α)
     (hw : 1 < TauCeti.simultaneousExponent ![α]) (hτ : 0 < τ)
@@ -818,7 +833,6 @@ private lemma liminf_kimLiaoSup_le {α w τ : ℝ} (hα : Irrational α)
 $\alpha \in [0, 1)$ with finite simultaneous exponent $w(\alpha) = w > 1$ and
 $1 / w \le \tau < 1$,
 $\frac{w / \tau - 1}{w^2 - 1} \le \dim_{\mathrm{H}}(\mathcal{U}_\tau[\alpha])$. -/
-@[megatheorem_corollary]
 theorem kim_liao_dimH_uniformInhomApproxSet_subcritical_ge {α w τ : ℝ}
     (hα_mem : α ∈ Set.Ico (0 : ℝ) 1) (hα : Irrational α)
     (hw_eq : TauCeti.simultaneousExponent ![α] = ENNReal.ofReal w) (hw : 1 < w)
@@ -865,7 +879,6 @@ theorem kim_liao_dimH_uniformInhomApproxSet_subcritical_ge {α w τ : ℝ}
 $\alpha \in [0, 1)$ with finite simultaneous exponent $w(\alpha) = w > 1$ and
 $1 < \tau \le w$,
 $\dim_{\mathrm{H}}(\mathcal{U}_\tau[\alpha]) \le \frac{w / \tau - 1}{w^2 - 1}$. -/
-@[megatheorem_corollary]
 theorem kim_liao_dimH_uniformInhomApproxSet_supercritical_le {α w τ : ℝ}
     (hα_mem : α ∈ Set.Ico (0 : ℝ) 1) (hα : Irrational α)
     (hw_eq : TauCeti.simultaneousExponent ![α] = ENNReal.ofReal w) (hw : 1 < w)
