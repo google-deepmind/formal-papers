@@ -2,20 +2,21 @@ module
 
 public import PaperLib.Dynamics.Minimal.Equicontinuous.Basic
 public import PaperLib.Dynamics.Minimal.StrictlyAI
-public import PaperLib.Meta.Megatheorem
 
+import PaperLib.Dynamics.Topological.Minimal.Veech.Tower
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Topology.Compactification.OnePoint.Sphere
 import Mathlib.Topology.Instances.Rat
 import Mathlib.Topology.Metrizable.Uniformity
 import Mathlib.Topology.UniformSpace.Compact
 import Mathlib.Topology.UniformSpace.HeineCantor
+import Mathlib.Topology.UniformSpace.OfCompactT2
 
 /-!
 # The Veech Structure Theorem for Point-Distal Flows
 
-This module states the Veech–Ellis structure theorem for metrizable point-distal flows of countable
-groups and proves its foundational base case, hypothesis-sharpness counterexample, and Veech's
+This module proves the Veech–Ellis structure theorem for metrizable point-distal flows of countable
+groups, its equicontinuous base case, a sharpness counterexample, and Veech's
 nontrivial equicontinuous factor theorem:
 1. **Equicontinuous base case** (`PaperLib.MulAction.isStrictlyAI_of_isUniformEquicontinuous`,
    proved under standard Lean axioms): every nonempty compact metrizable minimal uniformly
@@ -26,7 +27,7 @@ nontrivial equicontinuous factor theorem:
    under standard Lean axioms): there exists a countable group acting minimally and proximally on
    the circle $S^1$ (hence without distal points) admitting no minimal strictly almost-isometric
    extension.
-3. **Veech–Ellis structure megatheorem**
+3. **Veech–Ellis structure theorem**
    (`PaperLib.MulAction.exists_isStrictlyAI_almostOneToOneFactor`): every minimal action of a
    countable group on a compact metrizable uniform space possessing a distal point admits a compact
    metrizable minimal strictly almost-isometric almost one-to-one extension.
@@ -42,11 +43,19 @@ nontrivial equicontinuous factor theorem:
 - `PaperLib.MulAction.exists_isStrictlyAI_almostOneToOneFactor`
 - `PaperLib.MulAction.exists_nontrivial_equicontinuous_factor_of_isPointDistal`
 
+## Proof of the structure theorem
+
+The proof uses a minimal left ideal as a common domain for all stages. The relative
+equicontinuity argument is in `Veech.Relative`. The construction and termination of
+the tower are in `Veech.Tower`. Lean proof of the structure theorem by
+Chunqing Liu, Chuyu Liu.
+
 ## Source correspondence
 
-- Literature: W. A. Veech, *Point-distal flows*, Amer. J. Math. 92 (1970), 205–242 (Theorems 1.2
-  and 6.1); R. Ellis, *The Veech structure theorem*, Trans. Amer. Math. Soc. 186 (1973), 203–218
-  (Theorem 7.3); J. de Vries, *Elements of Topological Dynamics*, Kluwer, 1993 (Theorem VI.4.26).
+- Literature: W. A. Veech, *Point-distal flows*, Amer. J. Math. 92 (1970), 205–242.
+  R. Ellis, *The Veech structure theorem*, Trans. Amer. Math. Soc. 186 (1973), 203–218,
+  removes the residuality assumption on the set of distal points. See also J. de Vries,
+  *Elements of Topological Dynamics*, Kluwer, 1993, Chapter VI.
 -/
 
 public section
@@ -554,17 +563,20 @@ end SharpnessCounterexample
 /-! ### 3. The Veech–Ellis Structure Theorem and Equicontinuous Factor Corollary -/
 
 /-- **Veech–Ellis Structure Theorem for Metrizable Point-Distal Flows** (Veech 1970, *Amer. J.
-Math.* 92, 205–242, Thm. 1.2; Ellis 1973, *Trans. Amer. Math. Soc.* 186, 203–218, Thm. 7.3;
-de Vries 1993, *Elements of Topological Dynamics*, Thm. VI.4.26): every minimal continuous action of
-a countable group $G$ on a compact metrizable uniform space $X$ possessing at least one distal point
-admits a compact metrizable minimal strictly almost-isometric (`AI`) almost one-to-one extension. -/
-megatheorem exists_isStrictlyAI_almostOneToOneFactor
+Math.* 92, 205–242, with the refinement of Ellis 1973, *Trans. Amer. Math. Soc.* 186,
+203–218). Every minimal continuous action of a countable group $G$ on a compact metrizable
+uniform space $X$ possessing at least one distal point admits a compact metrizable minimal
+strictly almost-isometric (`AI`) almost one-to-one extension. -/
+theorem exists_isStrictlyAI_almostOneToOneFactor
     {G : Type*} {X : Type u} [Group G] [Countable G] [UniformSpace X] [CompactSpace X]
     [MetrizableSpace X] [MulAction G X] [ContinuousConstSMul G X]
     [MulAction.IsMinimal G X] (hdist : ∃ x₀ : X, IsDistalPt G x₀) :
     ∃ (Y : Type u) (_ : UniformSpace Y) (_ : CompactSpace Y)
       (_ : MetrizableSpace Y) (_ : MulAction G Y) (_ : ContinuousConstSMul G Y),
-      MulAction.IsMinimal G Y ∧ IsStrictlyAI G Y ∧ ∃ π : Y → X, IsAlmostOneToOneFactor G π
+      MulAction.IsMinimal G Y ∧ IsStrictlyAI G Y ∧ ∃ π : Y → X, IsAlmostOneToOneFactor G π := by
+  obtain ⟨x, hx⟩ := hdist
+  obtain ⟨M, top, sem, fr, cp, t2, ed, ac, cs, mi, model, f, hf, hbase⟩ := Veech.exists_model hx
+  exact Veech.exists_extension_of_ideal hf (hbase.symm ▸ hx)
 
 section EquicontinuousFactorCorollary
 
@@ -660,7 +672,6 @@ private lemma exists_succ_stage_subsingleton_to_nontrivial
 /-- **Veech's Nontrivial Equicontinuous Factor Theorem**: every minimal continuous action of a
 countable group $G$ on a nontrivial compact metrizable uniform space $X$ possessing at least one
 distal point admits a nontrivial compact metrizable minimal uniformly equicontinuous factor. -/
-@[megatheorem_corollary]
 theorem exists_nontrivial_equicontinuous_factor_of_isPointDistal
     {G : Type*} {X : Type u} [Group G] [Countable G] [UniformSpace X] [CompactSpace X]
     [MetrizableSpace X] [Nontrivial X] [MulAction G X] [ContinuousConstSMul G X]
@@ -750,5 +761,19 @@ theorem exists_nontrivial_equicontinuous_factor_of_isPointDistal
     inferInstance, hEquicZ, f, isFactorMap_iff.mpr ⟨hf_cont, hf_surj, hf_smul⟩⟩
 
 end EquicontinuousFactorCorollary
+
+/-- The two-point permutation action realizes the joint hypotheses, including nontriviality. -/
+private theorem two_point_action :
+    let _ : UniformSpace (Fin 2) := uniformSpaceOfCompactR1
+    MulAction.IsMinimal (Equiv.Perm (Fin 2)) (Fin 2) ∧
+      ∃ x : Fin 2, IsDistalPt (Equiv.Perm (Fin 2)) x := by
+  intro u
+  constructor
+  · exact ⟨fun p q ↦ subset_closure ⟨Equiv.swap p q, Equiv.swap_apply_left p q⟩⟩
+  · refine ⟨0, isDistalPt_iff.mpr fun y h ↦ ?_⟩
+    obtain ⟨z, hz⟩ := proximal_iff_exists_mem_closure_orbit_diagonal.mp h
+    rw [(Set.toFinite _).isClosed.closure_eq] at hz
+    obtain ⟨g, hg⟩ := hz
+    exact g.injective ((congrArg Prod.fst hg).trans (congrArg Prod.snd hg).symm)
 
 end PaperLib.MulAction
