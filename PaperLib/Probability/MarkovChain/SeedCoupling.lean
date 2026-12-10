@@ -25,6 +25,8 @@ expectation and moves with probability at least $\alpha$ off the diagonal.
   then $\alpha \, t \, \Pr(X_t \ne Y_t) \le D^2$.
 - `ProbabilityTheory.mixingTime_seedMatrix_le_of_drift`: the resulting mixing-time bound
   $t_{\mathrm{mix}}(1/4) \le \lceil 4 D^2 / \alpha \rceil + 1$.
+- `ProbabilityTheory.maxTvDist_seedMatrix_le_of_contraction`: if the grand coupling shrinks a
+  distance $\Phi \le D$ by the factor $\rho$ in expectation, then $d(t) \le D \rho^t$.
 -/
 
 public section
@@ -434,6 +436,73 @@ theorem mixingTime_seedMatrix_le_of_drift [Nonempty S] [Nonempty Θ] {π : S →
   nlinarith [mul_pos hα htpos]
 
 end Drift
+
+/-! ### Mixing from a contracting distance -/
+
+section Contraction
+
+variable {S Θ : Type*} [Fintype S] [DecidableEq S] [Fintype Θ]
+variable {F : S → Θ → S} {Φ : S → S → ℕ} {D : ℕ} {ρ : ℝ}
+
+/-- **Contraction bound.** If a distance $\Phi \le D$ is at least $1$ on distinct pairs and the
+grand coupling shrinks it in expectation by the factor $\rho \ge 0$, then the grand coupling has
+not met by time $t$ with probability at most $D \rho^t$. -/
+theorem offDiagMass_pow_seedPair_le_of_contraction [Nonempty Θ]
+    (hΦ : ∀ x y, x ≠ y → 1 ≤ Φ x y) (hD : ∀ x y, Φ x y ≤ D) (hρ : 0 ≤ ρ)
+    (hcon : ∀ x y, (∑ θ, (Φ (F x θ) (F y θ) : ℝ)) ≤ Fintype.card Θ * ρ * Φ x y)
+    (t : ℕ) (z : S × S) :
+    offDiagMass ((seedMatrix (seedPair F) ^ t) z) ≤ D * ρ ^ t := by
+  set G := seedPair F
+  have hN : (0 : ℝ) < Fintype.card Θ := by exact_mod_cast Fintype.card_pos
+  set E : ℕ → ℝ := fun s ↦ ∑ w, (seedMatrix G ^ s) z w * (Φ w.fst w.snd : ℝ) with hE
+  have hstep : ∀ s, E (s + 1) ≤ ρ * E s := fun s ↦ by
+    simp only [hE]
+    rw [sum_pow_succ_seedMatrix_mul, mul_sum]
+    refine sum_le_sum fun w _ ↦ ?_
+    have hp := pow_seedMatrix_nonneg G s z w
+    have h1 : (∑ θ, (Φ (G w θ).fst (G w θ).snd : ℝ)) / Fintype.card Θ ≤
+        ρ * Φ w.fst w.snd := by
+      rw [div_le_iff₀ hN]
+      have h := hcon w.fst w.snd
+      simp only [G, seedPair_apply]
+      linarith
+    nlinarith
+  have hbound : ∀ s, E s ≤ D * ρ ^ s := fun s ↦ by
+    induction s with
+    | zero =>
+      simp only [hE, pow_zero, Matrix.one_apply, ite_mul, one_mul, zero_mul, sum_ite_eq,
+        mem_univ, ↓reduceIte, mul_one]
+      exact_mod_cast hD z.fst z.snd
+    | succ s ih =>
+      calc E (s + 1) ≤ ρ * E s := hstep s
+        _ ≤ ρ * (D * ρ ^ s) := mul_le_mul_of_nonneg_left ih hρ
+        _ = D * ρ ^ (s + 1) := by ring
+  refine le_trans ?_ (hbound t)
+  rw [offDiagMass_def]
+  refine sum_le_sum fun w _ ↦ ?_
+  have hp := pow_seedMatrix_nonneg G t z w
+  split_ifs with h
+  · positivity
+  · have h1 : (1 : ℝ) ≤ Φ w.fst w.snd := by exact_mod_cast hΦ _ _ h
+    nlinarith
+
+/-- **Mixing from contraction.** Under the hypotheses of
+`ProbabilityTheory.offDiagMass_pow_seedPair_le_of_contraction` and for a stationary probability
+vector $\pi$, the worst-case distance at time $t$ is at most $D \rho^t$. -/
+theorem maxTvDist_seedMatrix_le_of_contraction [Nonempty S] [Nonempty Θ] {π : S → ℝ}
+    (hstat : IsStationaryMeasure (seedMatrix F) π) (hπ : IsProbDist π)
+    (hΦ : ∀ x y, x ≠ y → 1 ≤ Φ x y) (hD : ∀ x y, Φ x y ≤ D) (hρ : 0 ≤ ρ)
+    (hcon : ∀ x y, (∑ θ, (Φ (F x θ) (F y θ) : ℝ)) ≤ Fintype.card Θ * ρ * Φ x y) (t : ℕ) :
+    (seedMatrix F).maxTvDist π t ≤ D * ρ ^ t := by
+  rw [Matrix.maxTvDist_eq_sup']
+  refine sup'_le _ _ fun x _ ↦ (tvDistVec_pow_le_sum_of_isStationaryMeasure hstat hπ t x).trans ?_
+  calc ∑ y, π y * tvDistVec ((seedMatrix F ^ t) x) ((seedMatrix F ^ t) y)
+      ≤ ∑ y, π y * (D * ρ ^ t) := sum_le_sum fun y _ ↦ mul_le_mul_of_nonneg_left
+        ((tvDistVec_pow_seedMatrix_le F t x y).trans
+          (offDiagMass_pow_seedPair_le_of_contraction hΦ hD hρ hcon t (x, y))) (hπ.left y)
+    _ = D * ρ ^ t := by rw [← sum_mul, hπ.right, one_mul]
+
+end Contraction
 
 /-! ### Path coupling for the grand coupling -/
 

@@ -6,7 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Probability.MarkovChain.GlauberGridCompare
-public import PaperLib.Probability.MarkovChain.GlauberGridPath
+public import PaperLib.Probability.MarkovChain.GlauberGridPathMixing
 public import PaperLib.Probability.MarkovChain.GlauberGridTranspose
 
 /-!
@@ -17,7 +17,9 @@ For grids with both sides at least $2$,
 time on proper $3$-colorings by $19200 \min(m, n)^4 \max(m, n)^9$.
 This file reduces the bound for all $m, n \ge 1$ to a bound $C_1 n^9$ on the $1 \times n$ grid,
 using the transpose for the $m \times 1$ grid, and discharges it with
-`ProbabilityTheory.mixingTime_glauberGridColoringMatrix_one_le`.
+`ProbabilityTheory.mixingTime_glauberGridColoringMatrix_one_le_pow_four`, which gives
+$1440 n^4$ there. The same quartic bound gives the paper's form $C m^4 n^9$ whenever $m \le n$
+or $n = 1$.
 
 ## Main declarations
 
@@ -29,6 +31,8 @@ using the transpose for the $m \times 1$ grid, and discharges it with
   $C \min(m, n)^4 \max(m, n)^9$ for all $m, n \ge 1$.
 - `ProbabilityTheory.glauber_grid_three_coloring_mixing_mul`: the bound $C (m n)^9$ for all
   $m, n \ge 1$.
+- `ProbabilityTheory.glauber_grid_three_coloring_mixing_of_le_or_eq_one`: the bound $C m^4 n^9$
+  when $m \le n$ or $n = 1$.
 -/
 
 public section
@@ -89,13 +93,15 @@ theorem glauber_grid_three_coloring_mixing_mul_of_one
   norm_num
 
 /-- The bound on the $1 \times n$ grid from
-`ProbabilityTheory.mixingTime_glauberGridColoringMatrix_one_le`, in the form the reductions above
-take. -/
+`ProbabilityTheory.mixingTime_glauberGridColoringMatrix_one_le_pow_four`, in the form the
+reductions above take. -/
 theorem exists_mixingTime_glauberGridColoringMatrix_one_le :
     ∃ C₁ > 0, ∀ n : ℕ, 1 ≤ n →
       ((glauberGridColoringMatrix 1 n 3).mixingTime
         (uniformDist ((rectGridGraph 1 n).Coloring (Fin 3))) (1 / 4) : ℝ) ≤ C₁ * (n : ℝ) ^ 9 :=
-  ⟨7776, by norm_num, fun _ hn ↦ mixingTime_glauberGridColoringMatrix_one_le hn⟩
+  ⟨1440, by norm_num, fun n hn ↦ (mixingTime_glauberGridColoringMatrix_one_le_pow_four hn).trans
+    (mul_le_mul_of_nonneg_left (pow_le_pow_right₀ (by exact_mod_cast hn) (by norm_num))
+      (by norm_num))⟩
 
 /-- **Goldberg–Martin–Paterson Polynomial Mixing Theorem for Grid $3$-Colorings**
 (L. A. Goldberg, R. Martin, and M. Paterson, *Random Structures Algorithms* **24** (2004), no. 3,
@@ -122,5 +128,29 @@ theorem glauber_grid_three_coloring_mixing_mul :
         (uniformDist ((rectGridGraph m n).Coloring (Fin 3))) (1 / 4) : ℝ) ≤
         C * ((m : ℝ) * n) ^ 9 :=
   glauber_grid_three_coloring_mixing_mul_of_one exists_mixingTime_glauberGridColoringMatrix_one_le
+
+/-- **The bound in the paper's form**: there is $C > 0$ such that the mixing time on the
+$m \times n$ grid is at most $C m^4 n^9$ whenever $m \le n$ or $n = 1$. For $m \le n$ this is
+`ProbabilityTheory.glauber_grid_three_coloring_mixing`; for the $m \times 1$ grid it is the
+quartic bound `ProbabilityTheory.mixingTime_glauberGridColoringMatrix_one_le_pow_four` after the
+transpose. -/
+theorem glauber_grid_three_coloring_mixing_of_le_or_eq_one :
+    ∃ C > 0, ∀ (m n : ℕ), 1 ≤ m → 1 ≤ n → (m ≤ n ∨ n = 1) →
+      ((glauberGridColoringMatrix m n 3).mixingTime
+        (uniformDist ((rectGridGraph m n).Coloring (Fin 3))) (1 / 4) : ℝ) ≤
+        C * (m : ℝ) ^ 4 * (n : ℝ) ^ 9 := by
+  obtain ⟨C, hC, h⟩ := glauber_grid_three_coloring_mixing
+  refine ⟨max C 1440, lt_max_of_lt_left hC, fun m n hm hn hmn ↦ ?_⟩
+  rcases hmn with hle | rfl
+  · have hb := h m n hm hn
+    rw [min_eq_left hle, max_eq_right hle] at hb
+    refine hb.trans ?_
+    gcongr
+    exact le_max_left _ _
+  · rw [mixingTime_glauberGridColoringMatrix_comm]
+    refine (mixingTime_glauberGridColoringMatrix_one_le_pow_four hm).trans ?_
+    rw [Nat.cast_one, one_pow, mul_one]
+    gcongr
+    exact le_max_right _ _
 
 end ProbabilityTheory

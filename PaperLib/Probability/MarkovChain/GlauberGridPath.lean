@@ -8,23 +8,23 @@ module
 public import PaperLib.Probability.MarkovChain.GlauberGridCompare
 
 /-!
-# Glauber dynamics on $3$-colorings of a path
+# The suffix-shift chain on $3$-colorings of a path
 
 The $1 \times n$ grid is a path. A proper $3$-coloring of it is determined by the color of the
 first cell and the differences between consecutive cells. The *suffix-shift chain* picks one of
 these $n$ coordinates uniformly and resamples it, which shifts all colors from that cell on. Its
-grand coupling makes the coordinates agree one at a time, so it mixes within $4 n^3 + 1$ steps.
-Each of its moves is a run of at most $4 n + 4$ single-cell flips, and a path-comparison argument
-transfers its spectral gap to Glauber dynamics, which therefore mixes within $7776 n^9$ steps.
+grand coupling contracts the number of differing coordinates by a factor $1 - 1/n$ per step, so
+its relaxation time is at most $2 n + 1$. Each of its moves is a run of at most $4 n + 4$
+single-cell flips. `PaperLib.Probability.MarkovChain.GlauberGridPathMixing` compares it with
+Glauber dynamics.
 
 ## Main declarations
 
 - `ProbabilityTheory.pathStep`: one move of the suffix-shift chain.
-- `ProbabilityTheory.mixingTime_pathMatrix_le`: the suffix-shift chain mixes within
-  $\lceil 4 n^3 \rceil + 1$ steps.
-- `ProbabilityTheory.pathLoad_pathCmp_le`: the load of the comparison paths.
-- `ProbabilityTheory.mixingTime_glauberGridColoringMatrix_one_le`: Glauber dynamics on the
-  $1 \times n$ grid mixes within $7776 n^9$ steps.
+- `ProbabilityTheory.maxTvDist_pathMatrix_le`: its distance to uniform after $t$ steps is at
+  most $n (1 - 1/n)^t$.
+- `ProbabilityTheory.relaxationTime_pathMatrix_le`: its relaxation time is at most $2 n + 1$.
+- `ProbabilityTheory.pathRoute`: the run of flips that carries out a move.
 -/
 
 public section
@@ -89,7 +89,7 @@ difference. -/
 abbrev PathSeed (n : ℕ) := Fin n × Fin 3 × Fin 2
 
 /-- The value a seed puts at its coordinate. -/
-def seedVal (θ : PathSeed n) : Fin 3 :=
+@[expose] def seedVal (θ : PathSeed n) : Fin 3 :=
   if θ.fst.val = 0 then θ.snd.fst else ⟨θ.snd.snd.val + 1, by omega⟩
 
 lemma seedVal_ne_zero {θ : PathSeed n} (h : θ.fst.val ≠ 0) : seedVal θ ≠ 0 := by
@@ -289,54 +289,6 @@ lemma pathDist_pathStep_lt {x y : (rectGridGraph 1 n).Coloring (Fin 3)} {θ : Pa
   refine (card_le_card (filter_pathStep_subset x y θ)).trans_lt ?_
   exact card_erase_lt_of_mem (mem_filter.mpr ⟨mem_univ _, h⟩)
 
-/-- Six of the $6 n$ seeds decrease the distance of two distinct colorings. -/
-theorem card_pathDist_ne_ge {x y : (rectGridGraph 1 n).Coloring (Fin 3)} (hne : x ≠ y) :
-    (1 / n : ℝ) * Fintype.card (PathSeed n) ≤
-      ((univ.filter fun θ : PathSeed n ↦
-        pathDist (pathStep x θ) (pathStep y θ) ≠ pathDist x y).card : ℝ) := by
-  obtain ⟨k, hk⟩ : ∃ k, pathCoord x k ≠ pathCoord y k := by
-    by_contra h
-    push Not at h
-    exact hne (eq_of_pathCoord_eq h)
-  have hn : (0 : ℝ) < n := by exact_mod_cast (Fin.pos k)
-  have hcard : 6 ≤ (univ.filter fun θ : PathSeed n ↦
-      pathDist (pathStep x θ) (pathStep y θ) ≠ pathDist x y).card := by
-    have h := card_le_card_of_injOn (s := (univ : Finset (Fin 3 × Fin 2)))
-      (t := univ.filter fun θ : PathSeed n ↦
-        pathDist (pathStep x θ) (pathStep y θ) ≠ pathDist x y)
-      (fun p ↦ (k, p)) (fun p _ ↦ ?_) (fun p _ q _ h ↦ congrArg Prod.snd h)
-    · simpa using h
-    · simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq]
-      exact (pathDist_pathStep_lt (θ := (k, p)) hk).ne
-  have hΘ : (Fintype.card (PathSeed n) : ℝ) = n * 6 := by
-    simp only [Fintype.card_prod, Fintype.card_fin]
-    push_cast
-    ring
-  rw [hΘ, one_div, ← mul_assoc, inv_mul_cancel₀ hn.ne', one_mul]
-  exact_mod_cast hcard
-
-/-- **Mixing of the suffix-shift chain**: for $n \ge 1$ it mixes to total-variation distance
-$1/4$ within $\lceil 4 n^3 \rceil + 1$ steps. -/
-theorem mixingTime_pathMatrix_le (hn : 1 ≤ n) :
-    (pathMatrix n).mixingTime (uniformDist ((rectGridGraph 1 n).Coloring (Fin 3))) (1 / 4) ≤
-      ⌈4 * (n : ℝ) ^ 2 / (1 / n)⌉₊ + 1 := by
-  have : Nonempty ((rectGridGraph 1 n).Coloring (Fin 3)) := by
-    have := nontrivial_coloring (m := 1) (n := n) le_rfl hn
-    infer_instance
-  have : Nonempty (PathSeed n) := ⟨(⟨0, hn⟩, 0, 0)⟩
-  rw [pathMatrix_def]
-  refine mixingTime_seedMatrix_le_of_drift (Φ := pathDist)
-    ((isReversibleMeasure_pathMatrix_uniformDist n).isStationaryMeasure
-      (isStochasticMatrix_pathMatrix hn))
-    (isProbDist_uniformDist _) pathDist_self pathDist_le (fun x y ↦ ?_)
-    (fun _ _ h ↦ card_pathDist_ne_ge h) ?_
-  · calc (∑ θ, (pathDist (pathStep x θ) (pathStep y θ) : ℝ))
-        ≤ ∑ _θ : PathSeed n, (pathDist x y : ℝ) :=
-          sum_le_sum fun θ _ ↦ by exact_mod_cast pathDist_pathStep_le x y θ
-      _ = _ := by simp
-  · have : (0 : ℝ) < n := by exact_mod_cast hn
-    positivity
-
 end PathMixing
 
 /-! ### Primitivity and spectral gap of the suffix-shift chain -/
@@ -433,50 +385,6 @@ theorem isPrimitive_pathMatrix (hn : 1 ≤ n) : (pathMatrix n).IsPrimitive := by
     (isStochasticMatrix_pathMatrix hn).nonneg (pathMatrix_self_pos hn) ?_
   rintro x _ ⟨-, θ, rfl⟩
   exact pathMatrix_pathStep_pos x θ
-
-/-- The mixing bound of the suffix-shift chain from `ProbabilityTheory.mixingTime_pathMatrix_le`. -/
-@[expose] noncomputable def pathMixingBound (n : ℕ) : ℕ := ⌈4 * (n : ℝ) ^ 2 / (1 / n)⌉₊ + 1
-
-lemma pathMixingBound_def (n : ℕ) :
-    pathMixingBound n = ⌈4 * (n : ℝ) ^ 2 / (1 / n)⌉₊ + 1 := rfl
-
-/-- The mixing bound of the suffix-shift chain is at most $4 n^3 + 2$. -/
-theorem pathMixingBound_le (n : ℕ) : (pathMixingBound n : ℝ) ≤ 4 * (n : ℝ) ^ 3 + 2 := by
-  have hx : 4 * (n : ℝ) ^ 2 / (1 / n) = 4 * (n : ℝ) ^ 3 := by
-    rw [one_div, div_inv_eq_mul]
-    ring
-  have hceil := Nat.ceil_lt_add_one (show (0 : ℝ) ≤ 4 * (n : ℝ) ^ 2 / (1 / n) by positivity)
-  rw [hx] at hceil
-  rw [pathMixingBound_def, hx]
-  push_cast
-  linarith
-
-/-- **Spectral gap of the suffix-shift chain**: its absolute spectral gap is at least
-$1 / (1 + B / \log 2)$, $B$ = `ProbabilityTheory.pathMixingBound`. -/
-theorem inv_le_absSpectralGap_pathMatrix (hn : 1 ≤ n) :
-    (1 + (pathMixingBound n : ℝ) / Real.log 2)⁻¹ ≤ (pathMatrix n).absSpectralGap := by
-  have := nontrivial_coloring (m := 1) (n := n) le_rfl hn
-  have hP := isStochasticMatrix_pathMatrix hn
-  have hPrim := isPrimitive_pathMatrix hn
-  have hlow := relaxationTime_sub_one_mul_log_inv_two_mul_le_mixingTime hP hPrim
-    (isReversibleMeasure_pathMatrix_uniformDist n) (isProbDist_uniformDist _)
-    (ε := 1 / 4) (by norm_num)
-  have hmix : ((pathMatrix n).mixingTime
-      (uniformDist ((rectGridGraph 1 n).Coloring (Fin 3))) (1 / 4) : ℝ) ≤ pathMixingBound n := by
-    rw [pathMixingBound_def]
-    exact_mod_cast mixingTime_pathMatrix_le hn
-  have hlog : Real.log (2 * (1 / 4 : ℝ))⁻¹ = Real.log 2 := by norm_num
-  rw [hlog] at hlow
-  have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  have hgap := absSpectralGap_pos_of_isPrimitive hP hPrim
-  have hrel : (pathMatrix n).relaxationTime ≤ 1 + (pathMixingBound n : ℝ) / Real.log 2 := by
-    have h1 : ((pathMatrix n).relaxationTime - 1) ≤ (pathMixingBound n : ℝ) / Real.log 2 := by
-      rw [le_div_iff₀ hlog2]
-      exact hlow.trans hmix
-    linarith
-  rw [relaxationTime_def] at hrel
-  rw [inv_le_comm₀ (by positivity) hgap, ← one_div]
-  exact hrel
 
 end PathGap
 
@@ -793,7 +701,7 @@ lemma prod_map_adjSwap_reverse (L : List ℕ) :
       _root_.mul_inv_rev, adjSwap, Equiv.swap_inv]
 
 /-- The flips that carry coordinate `j` to the last cell, flip it there and carry it back. -/
-def negRoute (n j : ℕ) : List ℕ :=
+@[expose] def negRoute (n j : ℕ) : List ℕ :=
   List.range' j (n - 1 - j) ++ [n - 1] ++ (List.range' j (n - 1 - j)).reverse
 
 /-- The route `ProbabilityTheory.negRoute` negates coordinate `j` and keeps the others. -/
@@ -817,7 +725,7 @@ theorem pathVec_foldl_negRoute (hn : 2 ≤ n) {j : ℕ} (hj1 : 1 ≤ j) (hj2 : j
   simp only [Equiv.Perm.inv_eq_iff_eq, hσ]
 
 /-- The flip at the first cell followed by `ProbabilityTheory.negRoute` at the second. -/
-def shiftRoute (n : ℕ) : List ℕ := 0 :: negRoute n 1
+@[expose] def shiftRoute (n : ℕ) : List ℕ := 0 :: negRoute n 1
 
 /-- The route `ProbabilityTheory.shiftRoute` subtracts the second coordinate from the first,
 which shifts every color by the same amount. -/
@@ -830,7 +738,7 @@ theorem pathVec_foldl_shiftRoute (hn : 2 ≤ n) (x : (rectGridGraph 1 n).Colorin
 
 /-- The route used for label `k`: nothing, `ProbabilityTheory.negRoute`, or one or two copies of
 `ProbabilityTheory.shiftRoute`. -/
-def pathRoute (n k : ℕ) : List ℕ :=
+@[expose] def pathRoute (n k : ℕ) : List ℕ :=
   if k = 0 then [] else if k < n then negRoute n k else if k = n then shiftRoute n
     else shiftRoute n ++ shiftRoute n
 
@@ -849,7 +757,7 @@ lemma pathVec_pathStep (x : (rectGridGraph 1 n).Coloring (Fin 3)) (θ : PathSeed
 
 /-- The label of the route for a move: `0` when the move does nothing, the coordinate for a
 change of a difference, and `n` or `n + 1` for a change of the first color. -/
-def pathLabel (x : (rectGridGraph 1 n).Coloring (Fin 3)) (θ : PathSeed n) : ℕ :=
+@[expose] def pathLabel (x : (rectGridGraph 1 n).Coloring (Fin 3)) (θ : PathSeed n) : ℕ :=
   if θ.fst.val = 0 then
     (if seedVal θ = pathVec x 0 then 0 else if seedVal θ = pathVec x 0 - pathVec x 1 then n
       else n + 1)
@@ -970,368 +878,136 @@ lemma foldl_injective (f : S → α → S) (hf : ∀ c, Function.Injective (f ·
 
 end Scan
 
-/-! ### The load of the routes -/
+/-! ### A sharper spectral gap for the suffix-shift chain -/
 
-section Load
+section PathGapSharp
 
-open PaperLib.MarkovChain
+/-- The seeds whose coordinate lies in a given set: six per coordinate. -/
+lemma card_filter_fst_mem (s : Finset (Fin n)) :
+    (univ.filter fun θ : PathSeed n ↦ θ.fst ∈ s).card = 6 * s.card := by
+  have h : (univ.filter fun θ : PathSeed n ↦ θ.fst ∈ s) = s ×ˢ univ := by
+    ext θ
+    simp
+  rw [h, card_product, card_univ, Fintype.card_prod, Fintype.card_fin, Fintype.card_fin]
+  ring
 
-open Classical in
-/-- The label of the route used for a pair: the label of a seed that moves `x` to `y`, if any. -/
-noncomputable def cmpLabel (x y : (rectGridGraph 1 n).Coloring (Fin 3)) : ℕ :=
-  if h : ∃ θ, pathStep x θ = y then pathLabel x h.choose else 0
+/-- Distinct colorings of the path differ in at least one coordinate. -/
+lemma one_le_pathDist {x y : (rectGridGraph 1 n).Coloring (Fin 3)} (hne : x ≠ y) :
+    1 ≤ pathDist x y := by
+  obtain ⟨k, hk⟩ : ∃ k, pathCoord x k ≠ pathCoord y k := by
+    by_contra h
+    push Not at h
+    exact hne (eq_of_pathCoord_eq h)
+  exact card_pos.mpr ⟨k, mem_filter.mpr ⟨mem_univ _, hk⟩⟩
 
-open Classical in
-/-- The comparison path of a pair: the colorings along the route of flips for a move of the
-suffix-shift chain, and the two-point list otherwise. -/
-noncomputable def pathCmp (x y : (rectGridGraph 1 n).Coloring (Fin 3)) :
-    List ((rectGridGraph 1 n).Coloring (Fin 3)) :=
-  if ∃ θ, pathStep x θ = y then List.scanl pathFlip x (pathRoute n (cmpLabel x y)) else [x, y]
-
-lemma cmpLabel_le (x y : (rectGridGraph 1 n).Coloring (Fin 3)) : cmpLabel x y ≤ n + 1 := by
-  unfold cmpLabel
-  split_ifs
-  · exact pathLabel_le _ _
-  · omega
-
-lemma foldl_pathRoute_cmpLabel (hn : 2 ≤ n) {x y : (rectGridGraph 1 n).Coloring (Fin 3)}
-    (h : ∃ θ, pathStep x θ = y) : (pathRoute n (cmpLabel x y)).foldl pathFlip x = y := by
-  rw [cmpLabel, dite_eq_left h, foldl_pathRoute_pathLabel hn, h.choose_spec]
-
-lemma pathCmp_head? (x y : (rectGridGraph 1 n).Coloring (Fin 3)) :
-    (pathCmp x y).head? = some x := by
-  unfold pathCmp
-  split_ifs
-  · exact List.head?_scanl
-  · rfl
-
-lemma pathCmp_getLast? (hn : 2 ≤ n) (x y : (rectGridGraph 1 n).Coloring (Fin 3)) :
-    (pathCmp x y).getLast? = some y := by
-  unfold pathCmp
-  split_ifs with h
-  · rw [List.getLast?_scanl, foldl_pathRoute_cmpLabel hn h]
-  · rfl
-
-/-- A flip that changes a coloring is an edge of the recoloring graph. -/
-lemma glauberGraph_adj_pathFlip {z : (rectGridGraph 1 n).Coloring (Fin 3)} {c : ℕ}
-    (h : z ≠ pathFlip z c) : (glauberGraph 1 n).Adj z (pathFlip z c) := by
-  have hc : c < n := by
-    by_contra hc
-    exact h (pathFlip_of_not z (fun h' ↦ hc h'.left)).symm
-  refine ⟨pcell ⟨c, hc⟩, fun hv ↦ h (DFunLike.ext _ _ fun u ↦ ?_), fun u hu ↦ ?_⟩
-  · by_cases hu : u.snd.val = c
-    · rw [eq_pcell u, show u.snd = ⟨c, hc⟩ from Fin.ext hu, hv]
-    · exact (pathFlip_apply_of_ne z hu).symm
-  · refine (pathFlip_apply_of_ne z fun h' ↦ hu ?_).symm
-    rw [eq_pcell u]
-    exact congrArg pcell (Fin.ext h')
-
-/-- The pairs whose route visits `z` after `s` flips. -/
-noncomputable def cmpVisits (z : (rectGridGraph 1 n).Coloring (Fin 3)) (s : ℕ) :
-    Finset ((rectGridGraph 1 n).Coloring (Fin 3) × (rectGridGraph 1 n).Coloring (Fin 3)) :=
-  univ.filter fun xy ↦ (∃ θ, pathStep xy.fst θ = xy.snd) ∧
-    s < (pathRoute n (cmpLabel xy.fst xy.snd)).length ∧
-    ((pathRoute n (cmpLabel xy.fst xy.snd)).take s).foldl pathFlip xy.fst = z
-
-/-- At most $n + 2$ routes visit a coloring after a given number of flips: the label determines
-the route, the route and the visit determine the start, and the start determines the end. -/
-theorem card_cmpVisits_le (hn : 2 ≤ n) (z : (rectGridGraph 1 n).Coloring (Fin 3)) (s : ℕ) :
-    (cmpVisits z s).card ≤ n + 2 := by
-  have h := card_le_card_of_injOn (s := cmpVisits z s) (t := range (n + 2))
-    (fun xy ↦ cmpLabel xy.fst xy.snd)
-    (fun xy _ ↦ mem_range.mpr (Nat.lt_succ_of_le (cmpLabel_le _ _))) ?_
-  · simpa using h
-  rintro ⟨x, y⟩ hxy ⟨x', y'⟩ hxy' hl
-  simp only [cmpVisits, coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hxy hxy'
-  simp only at hl
-  have hx : x = x' := foldl_injective pathFlip pathFlip_injective _
-    (show ((pathRoute n (cmpLabel x y)).take s).foldl pathFlip x =
-      ((pathRoute n (cmpLabel x y)).take s).foldl pathFlip x' by
-      rw [hxy.right.right, hl, hxy'.right.right])
-  subst hx
-  have hy := foldl_pathRoute_cmpLabel hn hxy.left
-  rw [hl, foldl_pathRoute_cmpLabel hn hxy'.left] at hy
-  rw [hy]
-
-open Classical in
-/-- The comparison path of a move is its run of flips. -/
-lemma pathCmp_of_exists {x y : (rectGridGraph 1 n).Coloring (Fin 3)} (h : ∃ θ, pathStep x θ = y) :
-    pathCmp x y = List.scanl pathFlip x (pathRoute n (cmpLabel x y)) := by
-  rw [pathCmp, ite_eq_left h]
-
-open Classical in
-/-- **Total visits**: the comparison paths of all moves together use a step $(z, w)$ of Glauber
-dynamics at most $(4 n + 4)(n + 2)$ times, and never use a pair that is not a step. -/
-theorem sum_count_pathCmp_le (hn : 2 ≤ n) {z w : (rectGridGraph 1 n).Coloring (Fin 3)}
-    (hzw : z ≠ w) :
-    ∑ x, ∑ y, (if ∃ θ, pathStep x θ = y then (pathEdges (pathCmp x y)).count (z, w) else 0) ≤
-      if (glauberGraph 1 n).Adj z w then (4 * n + 4) * (n + 2) else 0 := by
-  split_ifs with hadj
-  · have hxy : ∀ x y, (if ∃ θ, pathStep x θ = y then (pathEdges (pathCmp x y)).count (z, w)
-        else 0) ≤ ∑ s ∈ range (4 * n + 4), if (x, y) ∈ cmpVisits z s then 1 else 0 := by
-      intro x y
-      split_ifs with h
-      · rw [pathCmp_of_exists h]
-        refine (count_pathEdges_scanl_le _ _ _ _ _).trans ?_
-        refine le_of_eq_of_le (sum_congr rfl fun s hs ↦ ?_)
-          (sum_le_sum_of_subset (range_subset_range.mpr (length_pathRoute_le n _)))
-        rw [mem_range] at hs
-        simp only [cmpVisits, mem_filter, mem_univ, true_and, h, hs]
-      · exact Nat.zero_le _
-    calc _ ≤ ∑ x, ∑ y, ∑ s ∈ range (4 * n + 4), if (x, y) ∈ cmpVisits z s then 1 else 0 :=
-          sum_le_sum fun x _ ↦ sum_le_sum fun y _ ↦ hxy x y
-      _ = ∑ s ∈ range (4 * n + 4), (cmpVisits z s).card := by
-          rw [← Fintype.sum_prod_type', sum_comm]
-          refine sum_congr rfl fun s _ ↦ ?_
-          rw [sum_boole]
-          simp
-      _ ≤ ∑ _s ∈ range (4 * n + 4), (n + 2) := sum_le_sum fun s _ ↦ card_cmpVisits_le hn z s
-      _ = _ := by simp
-  · refine le_of_eq (sum_eq_zero fun x _ ↦ sum_eq_zero fun y _ ↦ ?_)
+/-- **Contraction of the suffix-shift chain**: under the grand coupling the number of differing
+coordinates shrinks by the factor $1 - 1/n$ in expectation. -/
+theorem sum_pathDist_pathStep_le (x y : (rectGridGraph 1 n).Coloring (Fin 3)) :
+    (∑ θ : PathSeed n, (pathDist (pathStep x θ) (pathStep y θ) : ℝ)) ≤
+      Fintype.card (PathSeed n) * (1 - 1 / n) * pathDist x y := by
+  set s := univ.filter fun k ↦ pathCoord x k ≠ pathCoord y k with hs
+  have hd : pathDist x y = s.card := rfl
+  have hθ : ∀ θ : PathSeed n, (pathDist (pathStep x θ) (pathStep y θ) : ℝ) ≤
+      pathDist x y - (if θ.fst ∈ s then 1 else 0) := fun θ ↦ by
     split_ifs with h
-    · rw [List.count_eq_zero]
-      intro hmem
-      rw [pathCmp_of_exists h] at hmem
-      obtain ⟨c, rfl⟩ := exists_eq_of_mem_pathEdges_scanl _ _ _ hmem
-      exact hadj (glauberGraph_adj_pathFlip hzw)
-    · rfl
-
-open Classical in
-/-- **The load bound** for the path: with the comparison paths `ProbabilityTheory.pathCmp`, the
-load of the suffix-shift chain through a step of Glauber dynamics is at most
-$3 n (4 n + 4)^2 (n + 2)$ times the Glauber flow through it. -/
-theorem pathLoad_pathCmp_le (hn : 2 ≤ n) {z w : (rectGridGraph 1 n).Coloring (Fin 3)}
-    (hzw : z ≠ w) :
-    pathLoad (uniformDist ((rectGridGraph 1 n).Coloring (Fin 3))) (pathMatrix n) pathCmp z w ≤
-      (3 * n * (4 * n + 4) ^ 2 * (n + 2) : ℝ) *
-        (uniformDist ((rectGridGraph 1 n).Coloring (Fin 3)) z *
-          glauberGridColoringMatrix 1 n 3 z w) := by
-  set S := ∑ x, ∑ y, (univ.filter fun θ : PathSeed n ↦ pathStep x θ = y).card *
-    ((pathEdges (pathCmp x y)).length * (pathEdges (pathCmp x y)).count (z, w)) with hSdef
-  have hload : pathLoad (uniformDist ((rectGridGraph 1 n).Coloring (Fin 3))) (pathMatrix n)
-      pathCmp z w = (Fintype.card ((rectGridGraph 1 n).Coloring (Fin 3)) : ℝ)⁻¹ /
-        Fintype.card (PathSeed n) * (S : ℝ) := by
-    simp only [hSdef, pathLoad_def, uniformDist_apply, pathMatrix_def, seedMatrix_apply]
-    push_cast
-    rw [mul_sum]
-    refine sum_congr rfl fun x _ ↦ ?_
-    rw [mul_sum]
-    refine sum_congr rfl fun y _ ↦ ?_
-    ring
-  have hterm : ∀ x y, (univ.filter fun θ : PathSeed n ↦ pathStep x θ = y).card *
-      ((pathEdges (pathCmp x y)).length * (pathEdges (pathCmp x y)).count (z, w)) ≤
-      Fintype.card (PathSeed n) * ((4 * n + 4) *
-        (if ∃ θ, pathStep x θ = y then (pathEdges (pathCmp x y)).count (z, w) else 0)) := by
-    intro x y
-    by_cases h : ∃ θ, pathStep x θ = y
-    · rw [ite_eq_left h]
-      refine Nat.mul_le_mul (card_filter_le _ _) (Nat.mul_le_mul_right _ ?_)
-      rw [pathCmp_of_exists h, length_pathEdges_scanl]
-      exact length_pathRoute_le n _
-    · have h0 : (univ.filter fun θ : PathSeed n ↦ pathStep x θ = y).card = 0 :=
-        card_eq_zero.mpr (filter_eq_empty_iff.mpr fun θ _ hθ ↦ h ⟨θ, hθ⟩)
-      rw [h0, zero_mul]
-      exact Nat.zero_le _
-  have hS : S ≤ Fintype.card (PathSeed n) * ((4 * n + 4) *
-      (if (glauberGraph 1 n).Adj z w then (4 * n + 4) * (n + 2) else 0)) := by
-    calc S ≤ ∑ x, ∑ y, Fintype.card (PathSeed n) * ((4 * n + 4) *
-          (if ∃ θ, pathStep x θ = y then (pathEdges (pathCmp x y)).count (z, w) else 0)) :=
-          sum_le_sum fun x _ ↦ sum_le_sum fun y _ ↦ hterm x y
-      _ = Fintype.card (PathSeed n) * ((4 * n + 4) * ∑ x, ∑ y,
-          (if ∃ θ, pathStep x θ = y then (pathEdges (pathCmp x y)).count (z, w) else 0)) := by
-          simp only [mul_sum]
-      _ ≤ _ := Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ (sum_count_pathCmp_le hn hzw))
+    · have h1 := pathDist_pathStep_lt (x := x) (y := y) (θ := θ) (mem_filter.mp h).right
+      have h2 : (pathDist (pathStep x θ) (pathStep y θ) : ℝ) + 1 ≤ pathDist x y := by
+        exact_mod_cast h1
+      linarith
+    · have h1 : (pathDist (pathStep x θ) (pathStep y θ) : ℝ) ≤ pathDist x y := by
+        exact_mod_cast pathDist_pathStep_le x y θ
+      linarith
   have hΘ : (Fintype.card (PathSeed n) : ℝ) = n * 6 := by
     simp only [Fintype.card_prod, Fintype.card_fin]
     push_cast
     ring
-  have hn' : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
-  rw [hload, uniformDist_apply]
-  by_cases hadj : (glauberGraph 1 n).Adj z w
-  · have hP := le_glauberGridColoringMatrix_of_adj hadj
-    rw [ite_eq_left hadj] at hS
-    have hS' : (S : ℝ) ≤ n * 6 * ((4 * n + 4) * ((4 * n + 4) * (n + 2))) := by
-      rw [← hΘ]
-      exact_mod_cast hS
-    calc _ ≤ (Fintype.card ((rectGridGraph 1 n).Coloring (Fin 3)) : ℝ)⁻¹ /
-          Fintype.card (PathSeed n) * (n * 6 * ((4 * n + 4) * ((4 * n + 4) * (n + 2)))) :=
-          mul_le_mul_of_nonneg_left hS' (by positivity)
-      _ = (3 * n * (4 * n + 4) ^ 2 * (n + 2) : ℝ) *
-          ((Fintype.card ((rectGridGraph 1 n).Coloring (Fin 3)) : ℝ)⁻¹ *
-            (1 / ((1 * n * 3 : ℕ) : ℝ))) := by
-          rw [hΘ]
-          push_cast
+  calc _ ≤ ∑ θ : PathSeed n, ((pathDist x y : ℝ) - (if θ.fst ∈ s then 1 else 0)) :=
+        sum_le_sum fun θ _ ↦ hθ θ
+    _ = Fintype.card (PathSeed n) * pathDist x y - 6 * s.card := by
+        rw [sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul, sum_boole, card_filter_fst_mem]
+        push_cast
+        ring
+    _ = _ := by
+        rw [hΘ, hd]
+        rcases Nat.eq_zero_or_pos n with h0 | hpos
+        · have : s.card = 0 := by
+            have := pathDist_le x y
+            rw [hd] at this
+            omega
+          rw [this, Nat.cast_zero]
+          ring
+        · have : (n : ℝ) ≠ 0 := by exact_mod_cast hpos.ne'
           field_simp
-      _ ≤ _ := by gcongr
-  · rw [ite_eq_right hadj, mul_zero, mul_zero] at hS
-    have hS0 : S = 0 := by omega
-    rw [hS0, Nat.cast_zero, mul_zero]
-    have hP : 0 ≤ glauberGridColoringMatrix 1 n 3 z w := by
-      rw [glauberGridColoringMatrix_apply]
-      positivity
-    positivity
 
-end Load
+/-- **Mixing of the suffix-shift chain from contraction**: for $n \ge 1$ the worst-case distance
+at time $t$ is at most $n (1 - 1/n)^t$. -/
+theorem maxTvDist_pathMatrix_le (hn : 1 ≤ n) (t : ℕ) :
+    (pathMatrix n).maxTvDist (uniformDist ((rectGridGraph 1 n).Coloring (Fin 3))) t ≤
+      n * (1 - 1 / n) ^ t := by
+  have : Nonempty ((rectGridGraph 1 n).Coloring (Fin 3)) := by
+    have := nontrivial_coloring (m := 1) (n := n) le_rfl hn
+    infer_instance
+  have : Nonempty (PathSeed n) := ⟨(⟨0, hn⟩, 0, 0)⟩
+  have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  have hρ : (0 : ℝ) ≤ 1 - 1 / n := by
+    rw [sub_nonneg, div_le_one (by linarith)]
+    exact hn'
+  rw [pathMatrix_def]
+  exact maxTvDist_seedMatrix_le_of_contraction
+    ((isReversibleMeasure_pathMatrix_uniformDist n).isStationaryMeasure
+      (isStochasticMatrix_pathMatrix hn))
+    (isProbDist_uniformDist _) (fun _ _ h ↦ one_le_pathDist h) pathDist_le hρ
+    sum_pathDist_pathStep_le t
 
-/-! ### Mixing time of Glauber dynamics on a path -/
-
-section GlauberPath
-
-open PaperLib.MarkovChain
-
-/-- The load bound $3 n (4 n + 4)^2 (n + 2)$ of `ProbabilityTheory.pathLoad_pathCmp_le` is
-positive. -/
-lemma pathLoadBound_pos (hn : 1 ≤ n) : (0 : ℝ) < 3 * n * (4 * n + 4) ^ 2 * (n + 2) := by
-  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-  exact mul_pos (mul_pos (mul_pos (by norm_num) hn') (by positivity)) (by positivity)
-
-/-- **Comparison of spectral gaps** on the path: the absolute spectral gap of Glauber dynamics
-on the $1 \times n$ grid is at least $\min(\gamma / A, 2/3)$, where $\gamma$ is the spectral gap
-of the suffix-shift chain and $A = 3 n (4 n + 4)^2 (n + 2)$. -/
-theorem min_spectralGap_pathMatrix_div_le_absSpectralGap (hn : 2 ≤ n) :
-    min ((pathMatrix n).spectralGap / (3 * n * (4 * n + 4) ^ 2 * (n + 2) : ℝ)) (2 * (1 / 3)) ≤
-      (glauberGridColoringMatrix 1 n 3).absSpectralGap := by
+/-- **Relaxation time of the suffix-shift chain**: for $n \ge 2$ it is at most $2 n + 1$. -/
+theorem relaxationTime_pathMatrix_le (hn : 2 ≤ n) :
+    (pathMatrix n).relaxationTime ≤ 2 * n + 1 := by
   have := nontrivial_coloring (m := 1) (n := n) le_rfl (by omega)
-  refine min_spectralGap_div_le_absSpectralGap_of_pathLoad_le (pathLoadBound_pos (by omega))
-    (isStochasticMatrix_glauberGridColoringMatrix le_rfl (by omega) (by norm_num))
-    (isReversibleMeasure_glauberGridColoringMatrix_uniformDist 1 n 3)
-    (isStochasticMatrix_pathMatrix (by omega)) (isReversibleMeasure_pathMatrix_uniformDist n)
-    (isProbDist_uniformDist _) (fun x ↦ ?_) pathCmp pathCmp_head? (pathCmp_getLast? hn)
-    (fun z w hzw ↦ pathLoad_pathCmp_le hn hzw)
-    (third_le_glauberGridColoringMatrix_self le_rfl (by omega))
-  rw [uniformDist_apply]
-  exact inv_pos.mpr (Nat.cast_pos.mpr Fintype.card_pos)
-
-/-- **Mixing time of Glauber dynamics on a path**, before simplification: for $n \ge 2$, Glauber
-dynamics on proper $3$-colorings of the $1 \times n$ grid mixes to total-variation distance $1/4$
-within $\max(A (1 + B / \log 2), 3/2) \log (4 N)$ steps, where $A = 3 n (4 n + 4)^2 (n + 2)$ is
-the load bound, $B$ = `ProbabilityTheory.pathMixingBound` the mixing bound of the suffix-shift
-chain and $N$ the number of colorings. -/
-theorem mixingTime_glauberGridColoringMatrix_one_le_max (hn : 2 ≤ n) :
-    ((glauberGridColoringMatrix 1 n 3).mixingTime
-        (uniformDist ((rectGridGraph 1 n).Coloring (Fin 3))) (1 / 4) : ℝ) ≤
-      max ((3 * n * (4 * n + 4) ^ 2 * (n + 2) : ℝ) * (1 + (pathMixingBound n : ℝ) / Real.log 2))
-        (3 / 2) * Real.log (4 * Fintype.card ((rectGridGraph 1 n).Coloring (Fin 3))) := by
-  have := nontrivial_coloring (m := 1) (n := n) le_rfl (by omega)
-  have hP := isStochasticMatrix_glauberGridColoringMatrix (m := 1) (n := n) (q := 3)
-    le_rfl (by omega) (by norm_num)
-  have hPrim := isPrimitive_glauberGridColoringMatrix (m := 1) (n := n) le_rfl (by omega)
-  have hrev := isReversibleMeasure_glauberGridColoringMatrix_uniformDist 1 n 3
-  have hA0 := pathLoadBound_pos (n := n) (by omega)
-  set A : ℝ := 3 * n * (4 * n + 4) ^ 2 * (n + 2) with hA
-  set T : ℝ := 1 + (pathMixingBound n : ℝ) / Real.log 2 with hT
-  have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  have hT0 : 0 < T := by positivity
-  have hspec : T⁻¹ ≤ (pathMatrix n).spectralGap :=
-    (inv_le_absSpectralGap_pathMatrix (by omega)).trans (absSpectralGap_le_spectralGap _)
-  have hg : min (T⁻¹ / A) (2 * (1 / 3)) ≤ (glauberGridColoringMatrix 1 n 3).absSpectralGap :=
-    (min_le_min_right _ (div_le_div_of_nonneg_right hspec hA0.le)).trans
-      (min_spectralGap_pathMatrix_div_le_absSpectralGap hn)
-  have hg0 : 0 < min (T⁻¹ / A) (2 * (1 / 3)) := lt_min (by positivity) (by norm_num)
-  have hrel : (glauberGridColoringMatrix 1 n 3).relaxationTime ≤ max (A * T) (3 / 2) := by
-    rw [relaxationTime_def]
-    refine (one_div_le_one_div_of_le hg0 hg).trans ?_
-    rcases min_cases (T⁻¹ / A) (2 * (1 / 3)) with ⟨h, -⟩ | ⟨h, -⟩ <;> rw [h]
-    · rw [one_div_div, div_inv_eq_mul, mul_comm]
-      exact le_max_left _ _
-    · norm_num
-  have hinf : univ.inf' univ_nonempty (uniformDist ((rectGridGraph 1 n).Coloring (Fin 3))) =
-      (Fintype.card ((rectGridGraph 1 n).Coloring (Fin 3)) : ℝ)⁻¹ := by
-    rw [uniformDist_def, inf'_const]
-  have hεπ : (1 / 4 : ℝ) * univ.inf' univ_nonempty
-      (uniformDist ((rectGridGraph 1 n).Coloring (Fin 3))) ≤ 1 := by
-    rw [hinf]
-    have : (Fintype.card ((rectGridGraph 1 n).Coloring (Fin 3)) : ℝ)⁻¹ ≤ 1 :=
-      inv_le_one_of_one_le₀ (Nat.one_le_cast.mpr Fintype.card_pos)
-    linarith
-  have hup := mixingTime_le_relaxationTime_mul_log_inv_mul hP hPrim hrev
-    (isProbDist_uniformDist _) (ε := 1 / 4) (by norm_num) hεπ
-  rw [hinf] at hup
-  have hlogN : (1 / 4 * (Fintype.card ((rectGridGraph 1 n).Coloring (Fin 3)) : ℝ)⁻¹)⁻¹ =
-      4 * Fintype.card ((rectGridGraph 1 n).Coloring (Fin 3)) := by
-    field_simp
-  rw [hlogN] at hup
-  have hlog0 : 0 ≤ Real.log (4 * Fintype.card ((rectGridGraph 1 n).Coloring (Fin 3))) :=
-    Real.log_nonneg (by
-      have : (1 : ℝ) ≤ Fintype.card ((rectGridGraph 1 n).Coloring (Fin 3)) :=
-        Nat.one_le_cast.mpr Fintype.card_pos
-      linarith)
-  exact hup.trans (mul_le_mul_of_nonneg_right hrel hlog0)
-
-/-- **Polynomial mixing of Glauber dynamics on a path**: for $n \ge 2$, Glauber dynamics on
-proper $3$-colorings of the $1 \times n$ grid mixes to total-variation distance $1/4$ within
-$7776 n^9$ steps. -/
-theorem mixingTime_glauberGridColoringMatrix_one_le_pow (hn : 2 ≤ n) :
-    ((glauberGridColoringMatrix 1 n 3).mixingTime
-        (uniformDist ((rectGridGraph 1 n).Coloring (Fin 3))) (1 / 4) : ℝ) ≤
-      7776 * (n : ℝ) ^ 9 := by
-  have hmain := mixingTime_glauberGridColoringMatrix_one_le_max hn
+  have hP := isStochasticMatrix_pathMatrix (n := n) (by omega)
+  have hPrim := isPrimitive_pathMatrix (n := n) (by omega)
   have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn
-  have hn3 : (8 : ℝ) ≤ (n : ℝ) ^ 3 := by
-    have := pow_le_pow_left₀ (by norm_num) hn' 3
-    norm_num at this
+  have hρ0 : (0 : ℝ) < 1 - 1 / n := by
+    have : 1 / (n : ℝ) ≤ 1 / 2 := one_div_le_one_div_of_le (by norm_num) hn'
     linarith
-  have hn7 : (1 : ℝ) ≤ (n : ℝ) ^ 7 := one_le_pow₀ (by linarith)
-  -- the number of colorings and its logarithm
-  have hN1 : (1 : ℝ) ≤ Fintype.card ((rectGridGraph 1 n).Coloring (Fin 3)) := by
-    have := nontrivial_coloring (m := 1) (n := n) le_rfl (by omega)
-    exact Nat.one_le_cast.mpr Fintype.card_pos
-  have hN : (Fintype.card ((rectGridGraph 1 n).Coloring (Fin 3)) : ℝ) ≤ 3 ^ (1 * n) := by
-    exact_mod_cast card_coloring_le 1 n
-  have hlog : Real.log (4 * Fintype.card ((rectGridGraph 1 n).Coloring (Fin 3))) ≤ 4 * n := by
-    have h1 : Real.log (4 * Fintype.card ((rectGridGraph 1 n).Coloring (Fin 3))) ≤
-        Real.log (4 * 3 ^ (1 * n)) :=
-      Real.log_le_log (by positivity) (by linarith)
-    have h2 : Real.log (4 * (3 : ℝ) ^ (1 * n)) = Real.log 4 + (1 * n : ℕ) * Real.log 3 := by
-      rw [Real.log_mul (by norm_num) (by positivity), Real.log_pow]
-    have h3 : Real.log 4 ≤ 3 := by
-      linarith [Real.log_le_sub_one_of_pos (show (0 : ℝ) < 4 by norm_num)]
-    have h4 : Real.log 3 ≤ 2 := by
-      linarith [Real.log_le_sub_one_of_pos (show (0 : ℝ) < 3 by norm_num)]
-    have h5 : ((1 * n : ℕ) : ℝ) = n := by push_cast; ring
-    rw [h2, h5] at h1
-    nlinarith
-  -- the mixing bound of the suffix-shift chain, divided by `log 2`
-  have hlog2 : (1 / 2 : ℝ) ≤ Real.log 2 := by
-    have := Real.one_sub_inv_le_log_of_pos (show (0 : ℝ) < 2 by norm_num)
-    norm_num at this ⊢
+  have hε : (0 : ℝ) < n * (1 - 1 / n) ^ (2 * n * (n + 1)) := by positivity
+  have hlow := relaxationTime_sub_one_mul_log_inv_two_mul_le_mixingTime hP hPrim
+    (isReversibleMeasure_pathMatrix_uniformDist n) (isProbDist_uniformDist _) hε
+  have hmix : ((pathMatrix n).mixingTime (uniformDist ((rectGridGraph 1 n).Coloring (Fin 3)))
+      (n * (1 - 1 / n) ^ (2 * n * (n + 1))) : ℝ) ≤ 2 * n * (n + 1) := by
+    exact_mod_cast Matrix.mixingTime_le_of_le (maxTvDist_pathMatrix_le (by omega) _)
+  have hlogρ : Real.log (1 - 1 / n) ≤ -(1 / n) := by
+    linarith [Real.log_le_sub_one_of_pos hρ0]
+  have hlog2 : Real.log 2 ≤ 1 := by
+    linarith [Real.log_le_sub_one_of_pos (show (0 : ℝ) < 2 by norm_num)]
+  have hlogn : Real.log n ≤ n - 1 := Real.log_le_sub_one_of_pos (by linarith)
+  have hlog : (n : ℝ) + 2 ≤ Real.log (2 * (n * (1 - 1 / n) ^ (2 * n * (n + 1))))⁻¹ := by
+    rw [Real.log_inv, ← mul_assoc, Real.log_mul (by positivity) (by positivity), Real.log_pow,
+      Real.log_mul (by norm_num) (by positivity)]
+    have hT : (((2 * n * (n + 1) : ℕ) : ℝ)) * Real.log (1 - 1 / n) ≤ -(2 * (n + 1)) := by
+      have h1 := mul_le_mul_of_nonneg_left hlogρ
+        (Nat.cast_nonneg (α := ℝ) (2 * n * (n + 1)))
+      have h2 : (((2 * n * (n + 1) : ℕ) : ℝ)) * (-(1 / n)) = -(2 * (n + 1)) := by
+        push_cast
+        field_simp
+      linarith
     linarith
-  have hB := pathMixingBound_le n
-  have hB0 : (0 : ℝ) ≤ pathMixingBound n := Nat.cast_nonneg _
-  have hBdiv : (pathMixingBound n : ℝ) / Real.log 2 ≤ 2 * pathMixingBound n := by
-    rw [div_le_iff₀ (by linarith)]
-    nlinarith
-  have hT : 1 + (pathMixingBound n : ℝ) / Real.log 2 ≤ 9 * (n : ℝ) ^ 3 := by linarith
-  have hT0 : 0 ≤ 1 + (pathMixingBound n : ℝ) / Real.log 2 := by positivity
-  have hA : (3 * n * (4 * n + 4) ^ 2 * (n + 2) : ℝ) ≤ 216 * (n : ℝ) ^ 4 := by
-    calc (3 * n * (4 * n + 4) ^ 2 * (n + 2) : ℝ) ≤ 3 * n * (6 * n) ^ 2 * (2 * n) := by
-          gcongr <;> linarith
-      _ = 216 * (n : ℝ) ^ 4 := by ring
-  have hmax : max ((3 * n * (4 * n + 4) ^ 2 * (n + 2) : ℝ) *
-      (1 + (pathMixingBound n : ℝ) / Real.log 2)) (3 / 2) ≤ 1944 * (n : ℝ) ^ 7 := by
-    refine max_le ?_ (by linarith)
-    calc _ ≤ 216 * (n : ℝ) ^ 4 * (9 * (n : ℝ) ^ 3) := mul_le_mul hA hT hT0 (by positivity)
-      _ = 1944 * (n : ℝ) ^ 7 := by ring
-  have hlog0 : 0 ≤ Real.log (4 * Fintype.card ((rectGridGraph 1 n).Coloring (Fin 3))) :=
-    Real.log_nonneg (by linarith)
-  have h89 : (n : ℝ) ^ 8 ≤ (n : ℝ) ^ 9 := pow_le_pow_right₀ (by linarith) (by norm_num)
-  calc _ ≤ _ := hmain
-    _ ≤ 1944 * (n : ℝ) ^ 7 * (4 * n) := mul_le_mul hmax hlog hlog0 (by positivity)
-    _ = 7776 * (n : ℝ) ^ 8 := by ring
-    _ ≤ 7776 * (n : ℝ) ^ 9 := by gcongr
+  have hτ1 := one_le_relaxationTime_of_isPrimitive hP hPrim
+  have h1 : ((pathMatrix n).relaxationTime - 1) * (n + 2) ≤ 2 * n * (n + 1) :=
+    (mul_le_mul_of_nonneg_left hlog (by linarith)).trans (hlow.trans hmix)
+  nlinarith
 
-/-- **Glauber dynamics on a path**: for $n \ge 1$, Glauber dynamics on proper $3$-colorings of the
-$1 \times n$ grid mixes to total-variation distance $1/4$ within $7776 n^9$ steps. -/
-theorem mixingTime_glauberGridColoringMatrix_one_le (hn : 1 ≤ n) :
-    ((glauberGridColoringMatrix 1 n 3).mixingTime
-        (uniformDist ((rectGridGraph 1 n).Coloring (Fin 3))) (1 / 4) : ℝ) ≤
-      7776 * (n : ℝ) ^ 9 := by
-  rcases Nat.lt_or_ge n 2 with h | h
-  · obtain rfl : n = 1 := by omega
-    rw [mixingTime_glauberGridColoringMatrix_one_one_three.left]
-    norm_num
-  · exact mixingTime_glauberGridColoringMatrix_one_le_pow h
+/-- **Spectral gap of the suffix-shift chain**: for $n \ge 2$ its absolute spectral gap is at
+least $1 / (2 n + 1)$. -/
+theorem inv_two_mul_add_one_le_absSpectralGap_pathMatrix (hn : 2 ≤ n) :
+    (2 * n + 1 : ℝ)⁻¹ ≤ (pathMatrix n).absSpectralGap := by
+  have := nontrivial_coloring (m := 1) (n := n) le_rfl (by omega)
+  have hgap := absSpectralGap_pos_of_isPrimitive (isStochasticMatrix_pathMatrix (n := n)
+    (by omega)) (isPrimitive_pathMatrix (n := n) (by omega))
+  have hrel := relaxationTime_pathMatrix_le hn
+  rw [relaxationTime_def] at hrel
+  rw [inv_le_comm₀ (by positivity) hgap, ← one_div]
+  exact hrel
 
-end GlauberPath
+end PathGapSharp
 
 end ProbabilityTheory
