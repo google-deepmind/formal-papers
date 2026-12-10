@@ -32,6 +32,8 @@ or $n = 1$.
   $m, n \ge 1$.
 - `ProbabilityTheory.glauber_grid_three_coloring_mixing_of_le_or_eq_one`: the bound $C m^4 n^9$
   when $m \le n$ or $n = 1$.
+- `ProbabilityTheory.glauber_grid_three_coloring_mixing_of_le_mul`: the bound $C m^4 n^9$ when
+  $m \le K n$, with $C$ depending on $K$.
 -/
 
 public section
@@ -151,5 +153,31 @@ theorem glauber_grid_three_coloring_mixing_of_le_or_eq_one :
     rw [Nat.cast_one, one_pow, mul_one]
     gcongr
     exact le_max_right _ _
+
+/-- **The bound in the paper's form for bounded aspect ratio**: for every $K \ge 1$ there is
+$C > 0$ such that the mixing time on the $m \times n$ grid is at most $C m^4 n^9$ whenever
+$m \le K n$. For $m > n$ the bound $C_0 n^4 m^9$ of
+`ProbabilityTheory.glauber_grid_three_coloring_mixing` is at most $C_0 K^5 m^4 n^9$. -/
+theorem glauber_grid_three_coloring_mixing_of_le_mul (K : ℝ) (hK : 1 ≤ K) :
+    ∃ C > 0, ∀ (m n : ℕ), 1 ≤ m → 1 ≤ n → (m : ℝ) ≤ K * n →
+      ((glauberGridColoringMatrix m n 3).mixingTime
+        (uniformDist ((rectGridGraph m n).Coloring (Fin 3))) (1 / 4) : ℝ) ≤
+        C * (m : ℝ) ^ 4 * (n : ℝ) ^ 9 := by
+  obtain ⟨C, hC, h⟩ := glauber_grid_three_coloring_mixing
+  have hK0 : 0 < K := lt_of_lt_of_le one_pos hK
+  refine ⟨C * K ^ 5, by positivity, fun m n hm hn hmn ↦ (h m n hm hn).trans ?_⟩
+  rcases le_total m n with hle | hle
+  · rw [min_eq_left hle, max_eq_right hle]
+    have hpos : 0 ≤ C * (m : ℝ) ^ 4 * (n : ℝ) ^ 9 := by positivity
+    calc C * (m : ℝ) ^ 4 * (n : ℝ) ^ 9 = C * (m : ℝ) ^ 4 * (n : ℝ) ^ 9 * 1 := by ring
+      _ ≤ C * (m : ℝ) ^ 4 * (n : ℝ) ^ 9 * K ^ 5 :=
+          mul_le_mul_of_nonneg_left (one_le_pow₀ hK) hpos
+      _ = _ := by ring
+  · rw [min_eq_right hle, max_eq_left hle]
+    have h5 : (m : ℝ) ^ 5 ≤ (K * n) ^ 5 := pow_le_pow_left₀ (by positivity) hmn 5
+    calc C * (n : ℝ) ^ 4 * (m : ℝ) ^ 9 = C * (n : ℝ) ^ 4 * (m : ℝ) ^ 4 * (m : ℝ) ^ 5 := by ring
+      _ ≤ C * (n : ℝ) ^ 4 * (m : ℝ) ^ 4 * (K * n) ^ 5 :=
+          mul_le_mul_of_nonneg_left h5 (by positivity)
+      _ = _ := by ring
 
 end ProbabilityTheory
