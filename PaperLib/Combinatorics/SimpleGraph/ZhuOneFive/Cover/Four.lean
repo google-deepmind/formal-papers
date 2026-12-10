@@ -34,15 +34,6 @@ namespace PaperLib.ZhuOneFive
 
 variable {V : Type*} [Fintype V] [DecidableEq V] {E : Finset (Sym2 V)} {J : Finset V}
 
-theorem card_filter_eq_zero_of {α : Type*} {s : Finset α} {p : α → Prop} [DecidablePred p]
-    (h : ∀ x ∈ s, ¬ p x) : (s.filter p).card = 0 :=
-  card_eq_zero.mpr (filter_eq_empty_iff.mpr h)
-
-theorem exists_of_card_filter_ne_zero {α : Type*} {s : Finset α} {p : α → Prop}
-    [DecidablePred p] (h : (s.filter p).card ≠ 0) : ∃ x ∈ s, p x := by
-  obtain ⟨x, hx⟩ := card_pos.mp (Nat.pos_of_ne_zero h)
-  exact ⟨x, (mem_filter.mp hx).left, (mem_filter.mp hx).right⟩
-
 omit [Fintype V] [DecidableEq V] in
 theorem sym2_eq_of_notMem_mem {x y x' y' : V} (hx : x ∉ J) (_hy : y ∈ J) (hy' : y' ∈ J)
     (h : s(x, y) = s(x', y')) : x = x' ∧ y = y' := by
@@ -107,7 +98,7 @@ theorem cover_mix_le_four {ie iE jE ga gb i₁ i₂ : Sym2 V → V} {x y : V →
     exact edgesJ2_eq_of_mem he.left he'.left (hiE e he.left) (h'.trans h.symm ▸ hiE e' he'.left)
   have h₁z : c₁ ≠ 0 → 2 ≤ (nJ E J p).card → p ∈ NC ∧ q = x p := by
     intro h hn
-    obtain ⟨e, he, hef⟩ := exists_of_card_filter_ne_zero h
+    obtain ⟨e, he, hef⟩ := filter_nonempty_iff.mp (card_ne_zero.mp h)
     obtain ⟨rfl, rfl⟩ := sym2_eq_of_notMem_mem (hiE2 e he) (hjEJ e he) hq hef
     exact hcov e he hn
   have h₂ : c₂ ≤ 1 := by
@@ -118,7 +109,7 @@ theorem cover_mix_le_four {ie iE jE ga gb i₁ i₂ : Sym2 V → V} {x y : V →
     exact Prod.ext (h₁.trans h₁'.symm) (h₂.trans h₂'.symm)
   have h₂z : c₂ ≠ 0 → 2 ≤ (nJ E J p).card ∧ ¬ (p ∈ NC ∧ q = x p) := by
     intro h
-    obtain ⟨r, hr, hrf⟩ := exists_of_card_filter_ne_zero h
+    obtain ⟨r, hr, hrf⟩ := filter_nonempty_iff.mp (card_ne_zero.mp h)
     rw [Sym2.eq_swap] at hrf
     obtain ⟨rfl, rfl⟩ := sym2_eq_of_notMem_mem (hP1 r hr) (hP2 r hr) hq hrf
     exact ⟨(hP₁c r hr).left, (hP₁c r hr).right⟩
@@ -132,7 +123,7 @@ theorem cover_mix_le_four {ie iE jE ga gb i₁ i₂ : Sym2 V → V} {x y : V →
     exact Prod.ext e₁ ((σ r'.fst).injective (h₂.trans h₂'.symm))
   have h₃z : c₃ ≠ 0 → 2 ≤ (nJ E J p).card ∧ ¬ (p ∈ NC ∧ q = y p) := by
     intro h
-    obtain ⟨r, hr, hrf⟩ := exists_of_card_filter_ne_zero h
+    obtain ⟨r, hr, hrf⟩ := filter_nonempty_iff.mp (card_ne_zero.mp h)
     obtain ⟨rfl, rfl⟩ := sym2_eq_of_notMem_mem (hP1 r hr) (hP3 r hr) hq hrf
     refine ⟨(hP₁c r hr).left, fun ⟨hNCr, hy⟩ ↦ (hP₁c r hr).right
         ⟨hNCr, ?_⟩⟩
@@ -140,14 +131,14 @@ theorem cover_mix_le_four {ie iE jE ga gb i₁ i₂ : Sym2 V → V} {x y : V →
     exact (σ r.fst).injective hy
   have h₄z : c₄ ≠ 0 → p ∈ NC ∧ q = y p ∧ ∀ g ∈ edgesJ4 E J, ie g ≠ p := by
     intro h
-    obtain ⟨e, he, hef⟩ := exists_of_card_filter_ne_zero h
+    obtain ⟨e, he, hef⟩ := filter_nonempty_iff.mp (card_ne_zero.mp h)
     rw [Sym2.eq_swap] at hef
     have hNC1 := (hP₂ e he).right.right.left
     obtain ⟨rfl, rfl⟩ := sym2_eq_of_notMem_mem (hNCJ _ hNC1) (hyJ _ hNC1) hq hef
     exact ⟨hNC1, rfl, fun g hg ↦ ((hP₂ e he).right.right.right.right.right g hg).left⟩
   have h₆z : c₆ ≠ 0 → p ∈ NC ∧ q = y p ∧ ∀ g ∈ edgesJ4 E J, ie g ≠ p := by
     intro h
-    obtain ⟨e, he, hef⟩ := exists_of_card_filter_ne_zero h
+    obtain ⟨e, he, hef⟩ := filter_nonempty_iff.mp (card_ne_zero.mp h)
     have hNC2' := (hP₂ e he).right.right.right.left
     obtain ⟨rfl, rfl⟩ := sym2_eq_of_notMem_mem (hNCJ _ hNC2') (hyJ _ hNC2') hq hef
     exact ⟨hNC2', rfl, fun g hg ↦ ((hP₂ e he).right.right.right.right.right g hg).right⟩
@@ -177,8 +168,8 @@ theorem cover_mix_le_four {ie iE jE ga gb i₁ i₂ : Sym2 V → V} {x y : V →
     by_contra hc
     have hc₄ : c₄ ≠ 0 := by omega
     have hc₆ : c₆ ≠ 0 := by omega
-    obtain ⟨e, he, hef⟩ := exists_of_card_filter_ne_zero hc₄
-    obtain ⟨e', he', hef'⟩ := exists_of_card_filter_ne_zero hc₆
+    obtain ⟨e, he, hef⟩ := filter_nonempty_iff.mp (card_ne_zero.mp hc₄)
+    obtain ⟨e', he', hef'⟩ := filter_nonempty_iff.mp (card_ne_zero.mp hc₆)
     rw [Sym2.eq_swap] at hef
     have h := (sym2_eq_of_notMem_mem (hNCJ _ (hP₂ e he).right.right.left)
       (hyJ _ (hP₂ e he).right.right.left) hq hef).left
@@ -191,12 +182,12 @@ theorem cover_mix_le_four {ie iE jE ga gb i₁ i₂ : Sym2 V → V} {x y : V →
     refine hE.left e (hP₂E e he) ?_
     rw [← (hP₂ e he).right.left, h, h']
     exact Sym2.mk_isDiag_iff.mpr rfl
-  have h₅ : c₅ = 0 := card_filter_eq_zero_of fun e he h ↦
+  have h₅ : c₅ = 0 := card_filter_eq_zero_iff.mpr fun e he h ↦
     hNCJ _ (hP₂ e he).right.right.right.left (by
       rcases Sym2.eq_iff.mp h with ⟨-, h⟩ | ⟨h, -⟩
       · exact h ▸ hq
       · exact absurd (h ▸ hq) (hNCJ _ (hP₂ e he).right.right.left))
-  have h₇ : c₇ = 0 := card_filter_eq_zero_of fun e he h ↦
+  have h₇ : c₇ = 0 := card_filter_eq_zero_iff.mpr fun e he h ↦
     hp ((mem_edgesJ4.mp he).right p (by rw [← hab e, h]; exact Sym2.mem_mk_left _ _))
   have h₈ : c₈ ≤ 1 := by
     refine card_le_one.mpr fun e he e' he' ↦ ?_
@@ -206,7 +197,7 @@ theorem cover_mix_le_four {ie iE jE ga gb i₁ i₂ : Sym2 V → V} {x y : V →
       (sym2_eq_of_notMem_mem (hie4 e' he'.left) (hb4 e' he'.left) hq he'.right).left.symm)
   have h₈z : c₈ ≠ 0 → p ∈ NC ∧ q = x p := by
     intro h
-    obtain ⟨e, he, hef⟩ := exists_of_card_filter_ne_zero h
+    obtain ⟨e, he, hef⟩ := filter_nonempty_iff.mp (card_ne_zero.mp h)
     rw [Sym2.eq_swap] at hef
     obtain ⟨rfl, rfl⟩ := sym2_eq_of_notMem_mem (hie4 e he) (hb4 e he) hq hef
     exact ⟨(hT e he).left, (hT e he).right.left.symm⟩
@@ -218,7 +209,7 @@ theorem cover_mix_le_four {ie iE jE ga gb i₁ i₂ : Sym2 V → V} {x y : V →
       (sym2_eq_of_notMem_mem (hie4 e' he'.left) (ha4 e' he'.left) hq he'.right).left.symm)
   have h₉z : c₉ ≠ 0 → p ∈ NC ∧ q = y p ∧ ∃ g ∈ edgesJ4 E J, ie g = p := by
     intro h
-    obtain ⟨e, he, hef⟩ := exists_of_card_filter_ne_zero h
+    obtain ⟨e, he, hef⟩ := filter_nonempty_iff.mp (card_ne_zero.mp h)
     obtain ⟨rfl, rfl⟩ := sym2_eq_of_notMem_mem (hie4 e he) (ha4 e he) hq hef
     exact ⟨(hT e he).left, (hT e he).right.right.symm, e, he, rfl⟩
   have zero_of : ∀ {c : ℕ} {P : Prop}, (c ≠ 0 → P) → ¬ P → c = 0 := fun h hn ↦
@@ -309,14 +300,15 @@ theorem cover_card_le_four {ie iE jE ga gb i₁ i₂ : Sym2 V → V} {x y : V �
         refine card_le_one.mpr fun e he e' he' ↦ ?_
         rw [mem_filter, hab] at he he'
         exact he.right.trans he'.right.symm
-      simp only [hC, card_filter_eq_zero_of fun e he h ↦ hiE2 e he (hin h).left,
-        card_filter_eq_zero_of fun r hr h ↦ hP1 r hr (hin h).right,
-        card_filter_eq_zero_of fun r hr h ↦ hP1 r hr (hin h).left,
-        card_filter_eq_zero_of fun e he h ↦ hNCJ _ (hP₂ e he).right.right.left (hin h).right,
-        card_filter_eq_zero_of fun e he h ↦ hNCJ _ (hP₂ e he).right.right.left (hin h).left,
-        card_filter_eq_zero_of fun e he h ↦ hNCJ _ (hP₂ e he).right.right.right.left (hin h).left,
-        card_filter_eq_zero_of fun e he h ↦ hie4 e he (hin h).right,
-        card_filter_eq_zero_of fun e he h ↦ hie4 e he (hin h).left]
+      simp only [hC, card_filter_eq_zero_iff.mpr fun e he h ↦ hiE2 e he (hin h).left,
+        card_filter_eq_zero_iff.mpr fun r hr h ↦ hP1 r hr (hin h).right,
+        card_filter_eq_zero_iff.mpr fun r hr h ↦ hP1 r hr (hin h).left,
+        card_filter_eq_zero_iff.mpr fun e he h ↦ hNCJ _ (hP₂ e he).right.right.left (hin h).right,
+        card_filter_eq_zero_iff.mpr fun e he h ↦ hNCJ _ (hP₂ e he).right.right.left (hin h).left,
+        card_filter_eq_zero_iff.mpr fun e he h ↦
+          hNCJ _ (hP₂ e he).right.right.right.left (hin h).left,
+        card_filter_eq_zero_iff.mpr fun e he h ↦ hie4 e he (hin h).right,
+        card_filter_eq_zero_iff.mpr fun e he h ↦ hie4 e he (hin h).left]
       omega
     · rw [Sym2.eq_swap]; exact hmix q p hq hp
   · by_cases hq : q ∈ J
@@ -333,15 +325,15 @@ theorem cover_card_le_four {ie iE jE ga gb i₁ i₂ : Sym2 V → V} {x y : V �
         rw [(hP₂ _ he1).right.left] at he2
         rw [(hP₂ _ he1').right.left] at he2'
         exact he2.trans he2'.symm
-      simp only [hC, card_filter_eq_zero_of fun e he h ↦ (hout h).right (hjEJ e he),
-        card_filter_eq_zero_of fun r hr h ↦ (hout h).left (hP2 r hr),
-        card_filter_eq_zero_of fun r hr h ↦ (hout h).right (hP3 r hr),
-        card_filter_eq_zero_of fun e he h ↦ (hout h).left (hyJ _ (hP₂ e he).right.right.left),
-        card_filter_eq_zero_of fun e he h ↦ (hout h).right
+      simp only [hC, card_filter_eq_zero_iff.mpr fun e he h ↦ (hout h).right (hjEJ e he),
+        card_filter_eq_zero_iff.mpr fun r hr h ↦ (hout h).left (hP2 r hr),
+        card_filter_eq_zero_iff.mpr fun r hr h ↦ (hout h).right (hP3 r hr),
+        card_filter_eq_zero_iff.mpr fun e he h ↦ (hout h).left (hyJ _ (hP₂ e he).right.right.left),
+        card_filter_eq_zero_iff.mpr fun e he h ↦ (hout h).right
             (hyJ _ (hP₂ e he).right.right.right.left),
-        card_filter_eq_zero_of fun e he h ↦ (hout h).left (ha4 e he),
-        card_filter_eq_zero_of fun e he h ↦ (hout h).left (hb4 e he),
-        card_filter_eq_zero_of fun e he h ↦ (hout h).right (ha4 e he)]
+        card_filter_eq_zero_iff.mpr fun e he h ↦ (hout h).left (ha4 e he),
+        card_filter_eq_zero_iff.mpr fun e he h ↦ (hout h).left (hb4 e he),
+        card_filter_eq_zero_iff.mpr fun e he h ↦ (hout h).right (ha4 e he)]
       omega
 
 /-- Lemma 9 (Zhu), the covering step: abstract vertex data giving a covering family with edge
@@ -478,7 +470,7 @@ theorem algCh_four_of_data (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edgesJ
       (P₁.filter fun p ↦ p.snd = j).card + (P₂.filter fun e ↦ y (i₁ e) = j).card +
         ((P₁.filter fun p ↦ σ p.fst p.snd = j).card + (P₂.filter fun e ↦ y (i₂ e) = j).card)
     by_cases hjJ : j ∉ J
-    · rw [card_filter_eq_zero_of (p := fun e ↦ jEnd J e = j)
+    · rw [(card_filter_eq_zero_iff (p := fun e ↦ jEnd J e = j)).mpr
         fun e he h ↦ hjJ (h ▸ (jEnd_spec he).left)]
       exact Nat.zero_le _
     push Not at hjJ
@@ -584,14 +576,15 @@ theorem algCh_four_of_data (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edgesJ
       rw [(hP₂ e he).right.left] at h
       subst h
       exact (mem_edgesJ1.mp hf).right (mem_edgesJ2.mp (hP₂ e he).left).right
-    simp only [C, card_filter_eq_zero_of fun e he h ↦ (hin h).right (hjEJ e he),
-      card_filter_eq_zero_of fun r hr h ↦ (hin h).left (hP2 r hr),
-      card_filter_eq_zero_of fun r hr h ↦ (hin h).right (hP3 r hr),
-      card_filter_eq_zero_of fun e he h ↦ (hin h).left (hyJ _ (hP₂ e he).right.right.left),
-      card_filter_eq_zero_of fun e he h ↦ hmid e he h,
-      card_filter_eq_zero_of fun e he h ↦ (hin h).right (hyJ _ (hP₂ e he).right.right.right.left),
-      card_filter_eq_zero_of fun e he h ↦ (hin h).left (ha4 e he),
-      card_filter_eq_zero_of fun e he h ↦ (hin h).left (hb4 e he),
-      card_filter_eq_zero_of fun e he h ↦ (hin h).right (ha4 e he)]
+    simp only [C, card_filter_eq_zero_iff.mpr fun e he h ↦ (hin h).right (hjEJ e he),
+      card_filter_eq_zero_iff.mpr fun r hr h ↦ (hin h).left (hP2 r hr),
+      card_filter_eq_zero_iff.mpr fun r hr h ↦ (hin h).right (hP3 r hr),
+      card_filter_eq_zero_iff.mpr fun e he h ↦ (hin h).left (hyJ _ (hP₂ e he).right.right.left),
+      card_filter_eq_zero_iff.mpr fun e he h ↦ hmid e he h,
+      card_filter_eq_zero_iff.mpr fun e he h ↦
+        (hin h).right (hyJ _ (hP₂ e he).right.right.right.left),
+      card_filter_eq_zero_iff.mpr fun e he h ↦ (hin h).left (ha4 e he),
+      card_filter_eq_zero_iff.mpr fun e he h ↦ (hin h).left (hb4 e he),
+      card_filter_eq_zero_iff.mpr fun e he h ↦ (hin h).right (ha4 e he)]
 
 end PaperLib.ZhuOneFive
