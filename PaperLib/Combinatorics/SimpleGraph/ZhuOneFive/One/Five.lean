@@ -317,17 +317,16 @@ theorem isGood_erase (hJ : IsGood E J) {q : V} (hq : q ∈ J) (hpr : (privN E J 
     obtain ⟨hiJ, hqi, hiN⟩ := mem_privN.mp hi
     obtain ⟨hon, ho2⟩ := mem_bigOut.mp ho
     obtain ⟨hoJ, hqo⟩ := mem_nOut.mp hon
-    have hqJ' : q ∉ J.erase q := notMem_erase q J
     have hout' : ∀ z, z ∉ J → z ∉ J.erase q := fun z hz h ↦ hz (mem_of_mem_erase h)
     have hqe : q ∉ e := by
       intro hqe
       have hi_out : s(q, i) ∈ outEdges E (J.erase q) := mem_outEdges.mpr ⟨hqi, fun z hz ↦ by
         rcases Sym2.mem_iff.mp hz with rfl | rfl
-        · exact hqJ'
+        · exact notMem_erase _ _
         · exact hout' _ hiJ⟩
       have ho_out : s(q, o) ∈ outEdges E (J.erase q) := mem_outEdges.mpr ⟨hqo, fun z hz ↦ by
         rcases Sym2.mem_iff.mp hz with rfl | rfl
-        · exact hqJ'
+        · exact notMem_erase _ _
         · exact hout' _ hoJ⟩
       have hio : i ≠ o := fun h ↦ by
         rw [← h, hiN, card_singleton] at ho2; omega
@@ -347,7 +346,7 @@ theorem isGood_erase (hJ : IsGood E J) {q : V} (hq : q ∈ J) (hpr : (privN E J 
         fun z hz ↦ by
           rcases Sym2.mem_iff.mp hz with rfl | rfl
           · exact hout z hw
-          · exact hqJ'⟩
+          · exact notMem_erase _ _⟩
       exact hiso _ hwq (fun h ↦ hqe (h ▸ Sym2.mem_mk_right w q)) w hw (Sym2.mem_mk_left w q)
     rw [erase_eq_of_notMem hqw]
     exact hJ.cover₂ e he2 w hw
@@ -423,8 +422,8 @@ theorem no_special (hE : Nice E) (hJ : IsGood E J)
   -- `(j, p, q)` is light
   have hqp : q ≠ p := fun h ↦ by
     rw [h, hNp] at hqN
-    have : j₂ ∈ ({j} : Finset V) := hqN ▸ mem_insert_of_mem (mem_singleton_self _)
-    exact hj₂j (mem_singleton.mp this)
+    exact hj₂j (mem_singleton.mp
+      (hqN ▸ mem_insert_of_mem (mem_singleton_self _) : j₂ ∈ ({j} : Finset V)))
   have hlight : Light E j p q := by
     refine ⟨hjp, hjq, hqp, (card_le_card fun f hf ↦ ?_).trans
       ((card_list_toFinset_le_four s(j, p) s(j, q) s(p, j₂) s(p, p')).trans (by norm_num))⟩

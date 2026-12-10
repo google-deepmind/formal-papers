@@ -5,7 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.Cover
+public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.Cover.Basic
 
 /-!
 # Good Subsets (Lemma 3 of Zhu)

@@ -68,8 +68,7 @@ theorem zhuPsi_mem_supported {S : Set σ} {P : Finset ι} {u v : ι → σ} (tp 
 
 theorem factorialPair_one_one : factorialPair (1 : MvPolynomial σ ℝ) 1 = 1 := by
   classical
-  have h : (1 : MvPolynomial σ ℝ) = monomial 0 1 := rfl
-  rw [h, factorialPair_monomial_monomial]
+  rw [one_def, factorialPair_monomial_monomial]
   simp [multiFactorial]
 
 /-- The pairing is multiplicative over factors that live on pairwise disjoint blocks. -/

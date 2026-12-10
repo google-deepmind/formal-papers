@@ -74,8 +74,7 @@ theorem coeffPair_add_left (f₁ f₂ g : MvPolynomial σ ℝ) :
   classical
   have h₁ : f₁.support ⊆ f₁.support ∪ f₂.support := subset_union_left
   have h₂ : f₂.support ⊆ f₁.support ∪ f₂.support := subset_union_right
-  have h : (f₁ + f₂).support ⊆ f₁.support ∪ f₂.support := support_add
-  rw [coeffPair_eq_sum_of_subset h, coeffPair_eq_sum_of_subset h₁,
+  rw [coeffPair_eq_sum_of_subset support_add, coeffPair_eq_sum_of_subset h₁,
     coeffPair_eq_sum_of_subset h₂, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun _ _ ↦ by simp [add_mul]
 
@@ -85,8 +84,7 @@ theorem coeffPair_add_right (f g₁ g₂ : MvPolynomial σ ℝ) :
 
 theorem coeffPair_smul_left (c : ℝ) (f g : MvPolynomial σ ℝ) :
     coeffPair (c • f) g = c * coeffPair f g := by
-  have h : (c • f).support ⊆ f.support := support_smul
-  rw [coeffPair_eq_sum_of_subset h, coeffPair, Finset.mul_sum]
+  rw [coeffPair_eq_sum_of_subset support_smul, coeffPair, Finset.mul_sum]
   exact Finset.sum_congr rfl fun _ _ ↦ by rw [coeff_smul, smul_eq_mul, mul_assoc]
 
 theorem coeffPair_smul_right (c : ℝ) (f g : MvPolynomial σ ℝ) :

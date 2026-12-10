@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Combinatorics.Enumerative.DoubleCounting
 public import Mathlib.Combinatorics.Hall.Basic
-public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.CoverFour
+public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.Cover.Four
 
 /-!
 # The Vertex Data of Lemma 9
