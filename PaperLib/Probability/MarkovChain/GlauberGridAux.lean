@@ -96,6 +96,62 @@ theorem towerMove_congr {d : (rectGridGraph m n).Coloring (Fin 3)} {p q : ℕ �
   simp only [towerMove_def, towerShift_apply, towerShiftColor_def, hcells,
     h 0 (Nat.zero_le k), h 1 hp.one_le]
 
+/-- The cells of a tower form an arithmetic progression: $p_i = p_0 + i \, (p_1 - p_0)$ in both
+coordinates. -/
+theorem IsTower.coord_eq {p : ℕ → Fin m × Fin n} {k : ℕ} (ht : IsTower c p k) (i : ℕ)
+    (hi : i ≤ k) :
+    ((p i).fst : ℤ) = (p 0).fst + i * (((p 1).fst : ℤ) - (p 0).fst) ∧
+      ((p i).snd : ℤ) = (p 0).snd + i * (((p 1).snd : ℤ) - (p 0).snd) := by
+  induction i using Nat.strong_induction_on with
+  | _ i ih =>
+    match i, ih, hi with
+    | 0, _, _ => simp
+    | 1, _, _ => constructor <;> ring
+    | j + 2, ih, hi =>
+      obtain ⟨hs1, hs2⟩ := ht.straight j (by omega)
+      obtain ⟨hj1, hj2⟩ := ih j (by omega) (by omega)
+      obtain ⟨hk1, hk2⟩ := ih (j + 1) (by omega) (by omega)
+      have e1 : ((p j).fst : ℤ) + (p (j + 2)).fst = 2 * (p (j + 1)).fst := by exact_mod_cast hs1
+      have e2 : ((p j).snd : ℤ) + (p (j + 2)).snd = 2 * (p (j + 1)).snd := by exact_mod_cast hs2
+      push_cast at hk1 hk2 ⊢
+      exact ⟨by linear_combination e1 - hj1 + 2 * hk1, by linear_combination e2 - hj2 + 2 * hk2⟩
+
+/-- **Towers are short**: a tower runs along one row or column, so its length $k + 1$ is at most
+$\max(m, n)$. -/
+theorem IsTower.add_one_le_max {p : ℕ → Fin m × Fin n} {k : ℕ} (ht : IsTower c p k) :
+    k + 1 ≤ max m n := by
+  obtain ⟨h1, h2⟩ := ht.coord_eq k le_rfl
+  have hk1 := (p k).fst.isLt
+  have hk2 := (p k).snd.isLt
+  have h01 := (p 0).fst.isLt
+  have h02 := (p 0).snd.isLt
+  -- the first step of the tower, with `0 + 1` written as `1`
+  have hadj : (rectGridGraph m n).Adj (p 0) (p 1) := ht.adj 0 ht.one_le
+  rcases rectGridGraph_adj_iff.mp hadj with ⟨he, hs⟩ | ⟨he, hs⟩
+  · have ha : ((p 1).fst : ℤ) - (p 0).fst = 0 := by rw [he]; ring
+    rw [ha, mul_zero, add_zero] at h1
+    rcases hs with hs | hs
+    · have hb : ((p 1).snd : ℤ) - (p 0).snd = 1 := by omega
+      rw [hb, mul_one] at h2
+      omega
+    · have hb : ((p 1).snd : ℤ) - (p 0).snd = -1 := by omega
+      rw [hb, mul_neg, mul_one] at h2
+      omega
+  · have hb : ((p 1).snd : ℤ) - (p 0).snd = 0 := by rw [he]; ring
+    rw [hb, mul_zero, add_zero] at h2
+    rcases hs with hs | hs
+    · have ha : ((p 1).fst : ℤ) - (p 0).fst = 1 := by omega
+      rw [ha, mul_one] at h1
+      omega
+    · have ha : ((p 1).fst : ℤ) - (p 0).fst = -1 := by omega
+      rw [ha, mul_neg, mul_one] at h1
+      omega
+
+/-- The length of a tower divides $(m + n)!$, so tower acceptance probabilities are exact. -/
+theorem IsTower.add_one_dvd_factorial {p : ℕ → Fin m × Fin n} {k : ℕ} (ht : IsTower c p k) :
+    k + 1 ∣ (m + n).factorial :=
+  Nat.dvd_factorial (Nat.succ_pos k) (by have := ht.add_one_le_max; omega)
+
 end TowerAt
 
 /-! ### 2. Boundary towers, corners and the acceptance threshold -/
