@@ -179,6 +179,19 @@ If you use **Formal Papers** or **PaperLib** in your work, please cite this repo
 
 If you rely on a specific formalized paper (or a `PaperLib` module with literature links under `annotations/`), please also cite the original source paper(s).
 
+## Source & Attribution
+
+The [undirected Menger proof](PaperLib/Combinatorics/InfiniteMatching/InfiniteMenger.lean)
+and its support modules adapt [Ali Uyar's Lean proof](https://github.com/lefttosolve2/open-math-agents/blob/bf9b1e33524f04531bf08013db15bdb5d20d46cb/proofs/Erdos599.erdos_599.variants.aharoni_berger.lean)
+for Lean 4.36 and arbitrary type universes. The proof credits yuka30240 for compactness,
+dk8827 for waves and concatenation, and AttaQ for source trimming.
+Copyright 2026 Guillaume Baud and the Left to Solve contributors.
+The original statement comes from Formal Conjectures, copyright The Formal Conjectures Authors.
+The upstream [NOTICE](https://github.com/lefttosolve2/open-math-agents/blob/bf9b1e33524f04531bf08013db15bdb5d20d46cb/NOTICE)
+lists these Lean sources under Apache 2.0. It records that contributions merged before
+29 November 2026, including those three components, had no explicit licence line and
+are published on the same terms with an option for their authors to request removal.
+
 ## License
 
 All code and documentation in `formal-papers` and `formal-papers-<period>` are licensed under the [Apache License, Version 2.0](LICENSE). We only publish formalizations of permissively licensed works (such as CC BY, CC0, MIT, Apache-2.0, or public domain), and do not redistribute the works themselves.

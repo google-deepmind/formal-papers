@@ -1,22 +1,28 @@
+/-
+Released under Apache 2.0 license as described in the file LICENSE.
+This revision proves the main theorem using the undirected Menger theorem.
+See InfiniteMenger.lean and the repository README for the source of that formalization.
+-/
 module
 
 public import PaperLib.Combinatorics.Hypergraph.Transversal
 public import PaperLib.Combinatorics.Hypergraph.TreeLike
 public import Mathlib.Combinatorics.SimpleGraph.Matching
 public import Mathlib.Combinatorics.SimpleGraph.VertexCover
-import PaperLib.Meta.Megatheorem
+import Mathlib.Combinatorics.SimpleGraph.Bipartite
+import PaperLib.Combinatorics.InfiniteMatching.InfiniteMenger
 
 /-!
 # Aharoni's Infinite König Duality Theorem
 
-This module states Ron Aharoni's infinite König duality theorem (*J. London Math. Soc.* (2) **29**
-(1984), no. 1, 1–12, Theorem 1) as a canonical `megatheorem` on `SimpleGraph`, derives its
-`@[megatheorem_corollary]` consequences for singleton-intersection edge covers, extended
-vertex-cover numbers, and `2`-uniform graph hypergraphs (`SimpleGraph.toHypergraph`), and proves in
-standard Lean axioms both an infinite complete-bipartite base case and the `K₃`
-hypothesis-sharpness counterexample:
+This module proves Ron Aharoni's infinite König duality theorem (*J. London Math. Soc.* (2) **29**
+(1984), no. 1, 1–12, Theorem 4.1) by applying the undirected infinite Menger theorem of
+Aharoni and Berger to the two classes of a bipartition. In the authors' manuscript,
+Theorem 1.6 is the directed Menger theorem and Theorem 1.7 gives the bipartite result.
+The module derives singleton-intersection, cover number and hypergraph consequences.
+It also gives a complete bipartite example and a sharpness counterexample.
 
-1. **Canonical Aharoni–König pillar (`\label{thm:im-aharoni-konig}`)**:
+1. **Aharoni–König duality (`\label{thm:im-aharoni-konig}`)**:
    `SimpleGraph.IsBipartite.exists_isMatching_isVertexCover` asserts that in every bipartite simple
    graph `G` (of arbitrary cardinality), there exist a matching `M : G.Subgraph` and a vertex cover
    `C : Set V` of `G` with `C ⊆ M.verts` such that `C` contains precisely one endpoint of every
@@ -26,8 +32,8 @@ hypothesis-sharpness counterexample:
    - `SimpleGraph.IsBipartite.exists_isMatching_isVertexCover_singleton_inter`: reformulates the
      complementary-slackness endpoint selection as `((e : Set V) ∩ C).encard = 1` for every
      `e ∈ M.edgeSet`.
-   - `SimpleGraph.IsBipartite.exists_isMatching_vertexCoverNum_eq`: establishes strong cardinal
-     duality `C.encard = M.edgeSet.encard` and `G.vertexCoverNum = M.edgeSet.encard` in `ℕ∞`.
+   - `SimpleGraph.IsBipartite.exists_isMatching_vertexCoverNum_eq`: establishes the equality
+     `C.encard = M.edgeSet.encard` and `G.vertexCoverNum = M.edgeSet.encard` in `ℕ∞`.
    - `SimpleGraph.IsBipartite.exists_toHypergraph_isMatching_isVertexCover` and
      `SimpleGraph.IsBipartite.toHypergraph_vertexCoverNum_eq_matchingNum`: transport Aharoni's
      duality to the `2`-uniform hypergraph `G.toHypergraph`.
@@ -49,7 +55,7 @@ hypothesis-sharpness counterexample:
 - `SimpleGraph.not_exists_isMatching_isVertexCover_selection_completeGraph_fin3`
 -/
 
-@[expose] public section
+public section
 
 open scoped Hypergraph
 
@@ -211,16 +217,65 @@ private lemma toHypergraph_isMatching_image_edgeSet {V : Type u} {G : SimpleGrap
       (toEdge_eq_of_mem hM hw₁).symm.trans (toEdge_eq_of_mem hM hw₂)
     exact hne (congrArg (fun e : Sym2 V ↦ (e : Set V)) (Subtype.ext_iff.mp heq_sub))
 
-/-! ### 2. Canonical Megatheorem: Aharoni's Infinite König Duality Theorem -/
+/-! ### 2. Aharoni's Infinite König Duality Theorem -/
 
-/-- **Aharoni's infinite König duality theorem (1984).** In every bipartite simple graph `G`
-(of arbitrary cardinality), there exist a matching `M` and a vertex cover `C` of `G` such that
-`C` consists of precisely one endpoint chosen from each edge of `M`. -/
-megatheorem IsBipartite.exists_isMatching_isVertexCover {V : Type u} {G : SimpleGraph V}
+/-- **Aharoni's infinite König duality theorem (1984).** In every bipartite simple graph
+there is a matching and a vertex cover consisting of one endpoint of each matching edge.
+Apply Menger to the two sides. Every edge is already a path between the sides, so the
+separator is a vertex cover. It meets the first edge of each path and hence selects its
+unique separator vertex. These first edges are disjoint. -/
+theorem IsBipartite.exists_isMatching_isVertexCover {V : Type u} {G : SimpleGraph V}
     (hbip : G.IsBipartite) :
     ∃ (M : G.Subgraph) (C : Set V),
       M.IsMatching ∧ G.IsVertexCover C ∧ C ⊆ M.verts ∧
-        ∀ ⦃u v : V⦄, M.Adj u v → (u ∈ C ↔ v ∉ C)
+        ∀ ⦃u v : V⦄, M.Adj u v → (u ∈ C ↔ v ∉ C) := by
+  obtain ⟨A, B, hAB⟩ := hbip.exists_isBipartiteWith
+  obtain ⟨ι, a, b, p, C, ha, hb, _, hdisj, hsub, hone, hsep⟩ :=
+    PaperLib.SimpleGraph.infiniteMenger G A B
+  have hit {x y : V} (hx : x ∈ A) (hy : y ∈ B) (e : G.Adj x y) : x ∈ C ∨ y ∈ C := by
+    obtain ⟨z, hz, hzC⟩ := hsep x hx y hy e.toWalk e.isPath_toWalk
+    rw [e.support_toWalk, List.mem_cons, List.mem_singleton] at hz
+    rcases hz with rfl | rfl
+    · exact Or.inl hzC
+    · exact Or.inr hzC
+  have hC : G.IsVertexCover C := by
+    intro x y e
+    rcases hAB.mem_of_adj e with ⟨hx, hy⟩ | ⟨hx, hy⟩
+    · exact hit hx hy e
+    · exact (hit hy hx e.symm).symm
+  let d (i : ι) := (p i).snd
+  have hadj (i : ι) : G.Adj (a i) (d i) := by
+    apply Walk.adj_snd (p := p i)
+    apply Walk.not_nil_of_ne
+    exact fun h ↦ Set.disjoint_left.mp hAB.disjoint (ha i) (h.symm ▸ hb i)
+  let edge (i : ι) := G.subgraphOfAdj (hadj i)
+  have matching (i : ι) : (edge i).IsMatching := Subgraph.IsMatching.subgraphOfAdj _
+  have onPath (i : ι) : (edge i).verts ⊆ {x | x ∈ (p i).support} := by
+    change ({a i, d i} : Set V) ⊆ _
+    exact Set.insert_subset (p i).start_mem_support
+      (Set.singleton_subset_iff.mpr ((p i).getVert_mem_support 1))
+  refine ⟨⨆ i, edge i, C, Subgraph.IsMatching.iSup matching ?_, hC, ?_, ?_⟩
+  · intro i j hij
+    rw [(matching i).support_eq_verts, (matching j).support_eq_verts]
+    exact (hdisj hij).mono (onPath i) (onPath j)
+  · intro x hx
+    obtain ⟨i, hi⟩ := hsub hx
+    rw [Subgraph.verts_iSup]
+    apply Set.mem_iUnion.mpr
+    refine ⟨i, ?_⟩
+    change x ∈ ({a i, d i} : Set V)
+    rcases hC (hadj i) with h | h
+    · exact Set.mem_insert_iff.mpr
+        (Or.inl ((hone i).unique ⟨hx, hi⟩ ⟨h, (p i).start_mem_support⟩))
+    · exact Set.mem_insert_of_mem _ (Set.mem_singleton_iff.mpr
+        ((hone i).unique ⟨hx, hi⟩ ⟨h, (p i).getVert_mem_support 1⟩))
+  · intro x y h
+    obtain ⟨i, e⟩ := Subgraph.iSup_adj.mp h
+    have hx := onPath i ((edge i).edge_vert e)
+    have hy := onPath i ((edge i).edge_vert e.symm)
+    have adj := (edge i).adj_sub e
+    exact ⟨fun u v ↦ adj.ne ((hone i).unique ⟨u, hx⟩ ⟨v, hy⟩),
+      fun v ↦ (hC adj).resolve_right v⟩
 
 /-! ### 3. Corollaries of Aharoni's Infinite König Duality Theorem -/
 
@@ -228,7 +283,6 @@ megatheorem IsBipartite.exists_isMatching_isVertexCover {V : Type u} {G : Simple
 simple graph `G` (of arbitrary cardinality), there exist a matching `M` and a vertex cover `C` of
 `G` with `C ⊆ M.verts` such that every edge `e ∈ M.edgeSet` meets `C` in a singleton
 (`((e : Set V) ∩ C).encard = 1`). -/
-@[megatheorem_corollary]
 theorem IsBipartite.exists_isMatching_isVertexCover_singleton_inter {V : Type u} {G : SimpleGraph V}
     (hbip : G.IsBipartite) :
     ∃ (M : G.Subgraph) (C : Set V),
@@ -240,7 +294,6 @@ theorem IsBipartite.exists_isMatching_isVertexCover_singleton_inter {V : Type u}
 /-- **Extended-cardinal form of Aharoni's infinite König duality theorem.** In every bipartite
 simple graph `G` (of arbitrary cardinality), there exist a matching `M` and a vertex cover `C` of
 `G` such that `C.encard = M.edgeSet.encard` and `G.vertexCoverNum = M.edgeSet.encard`. -/
-@[megatheorem_corollary]
 theorem IsBipartite.exists_isMatching_vertexCoverNum_eq {V : Type u} {G : SimpleGraph V}
     (hbip : G.IsBipartite) :
     ∃ (M : G.Subgraph) (C : Set V),
@@ -255,7 +308,6 @@ theorem IsBipartite.exists_isMatching_vertexCoverNum_eq {V : Type u} {G : Simple
 graph `G` (of arbitrary cardinality), the `2`-uniform hypergraph `G.toHypergraph` admits a matching
 `F : Set (Set V)` and a vertex cover `C ⊆ V(G.toHypergraph)` with `C ⊆ ⋃₀ F` such that
 `(e ∩ C).encard = 1` for every `e ∈ F`. -/
-@[megatheorem_corollary]
 theorem IsBipartite.exists_toHypergraph_isMatching_isVertexCover {V : Type u} {G : SimpleGraph V}
     (hbip : G.IsBipartite) :
     ∃ (F : Set (Set V)) (C : Set V),
@@ -279,7 +331,6 @@ theorem IsBipartite.exists_toHypergraph_isMatching_isVertexCover {V : Type u} {G
 /-- **Hypergraph cardinal König duality for infinite bipartite graphs.** For every bipartite simple
 graph `G` (of arbitrary cardinality), `G.toHypergraph.vertexCoverNum = G.toHypergraph.matchingNum`
 and `G.toHypergraph.vertexCoverNum = G.vertexCoverNum`. -/
-@[megatheorem_corollary]
 theorem IsBipartite.toHypergraph_vertexCoverNum_eq_matchingNum {V : Type u} {G : SimpleGraph V}
     (hbip : G.IsBipartite) :
     G.toHypergraph.vertexCoverNum = G.toHypergraph.matchingNum ∧
