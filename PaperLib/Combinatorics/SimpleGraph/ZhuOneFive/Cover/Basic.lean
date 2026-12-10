@@ -6,7 +6,6 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.KeyLemma
-import Mathlib.Algebra.MvPolynomial.CommRing
 
 /-!
 # Covering Families and Corollary 1 of Zhu

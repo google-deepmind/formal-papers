@@ -7,7 +7,6 @@ module
 
 public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.Degree
 public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.GramNonsingular
-import Mathlib.Algebra.MvPolynomial.CommRing
 
 /-!
 # The Algebraic Core of Zhu's Key Lemma
