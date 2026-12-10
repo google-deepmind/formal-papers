@@ -25,8 +25,8 @@ using the transpose for the $m \times 1$ grid, and discharges it with
   $1 \times n$ grid gives $C \min(m, n)^4 \max(m, n)^9$ on every grid.
 - `ProbabilityTheory.glauber_grid_three_coloring_mixing_mul_of_one`: the same in the form
   $C (m n)^9$.
-- `ProbabilityTheory.glauber_grid_three_coloring_mixing_min_max`: the Goldberg–Martin–Paterson
-  bound $C \min(m, n)^4 \max(m, n)^9$ for all $m, n \ge 1$.
+- `ProbabilityTheory.glauber_grid_three_coloring_mixing`: the Goldberg–Martin–Paterson bound
+  $C \min(m, n)^4 \max(m, n)^9$ for all $m, n \ge 1$.
 - `ProbabilityTheory.glauber_grid_three_coloring_mixing_mul`: the bound $C (m n)^9$ for all
   $m, n \ge 1$.
 -/
@@ -97,10 +97,15 @@ theorem exists_mixingTime_glauberGridColoringMatrix_one_le :
         (uniformDist ((rectGridGraph 1 n).Coloring (Fin 3))) (1 / 4) : ℝ) ≤ C₁ * (n : ℝ) ^ 9 :=
   ⟨7776, by norm_num, fun _ hn ↦ mixingTime_glauberGridColoringMatrix_one_le hn⟩
 
-/-- **Goldberg–Martin–Paterson mixing bound** for all grids: there is $C > 0$ such that for all
-$m, n \ge 1$, Glauber dynamics on proper $3$-colorings of the $m \times n$ grid mixes to
-total-variation distance $1/4$ within $C \min(m, n)^4 \max(m, n)^9$ steps. -/
-theorem glauber_grid_three_coloring_mixing_min_max :
+/-- **Goldberg–Martin–Paterson Polynomial Mixing Theorem for Grid $3$-Colorings**
+(L. A. Goldberg, R. Martin, and M. Paterson, *Random Structures Algorithms* **24** (2004), no. 3,
+279–302, Theorem 3.1): there exists a universal constant $C > 0$ such that for all $m, n \ge 1$,
+single-site uniform Glauber dynamics on proper $3$-colorings of the $m \times n$ rectangular grid
+mixes to total-variation distance $1 / 4$ in at most $C \min(m, n)^4 \max(m, n)^9$ steps.
+
+The paper states $C m^4 n^9$ under $m \le n$; by the symmetry of the grid this is the bound
+above. -/
+theorem glauber_grid_three_coloring_mixing :
     ∃ C > 0, ∀ (m n : ℕ), 1 ≤ m → 1 ≤ n →
       ((glauberGridColoringMatrix m n 3).mixingTime
         (uniformDist ((rectGridGraph m n).Coloring (Fin 3))) (1 / 4) : ℝ) ≤
