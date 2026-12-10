@@ -1,0 +1,85 @@
+/-
+Copyright (c) 2026 The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The PaperLib contributors
+-/
+module
+
+public import PaperLib.Probability.MarkovChain.GlauberGridCompare
+public import PaperLib.Probability.MarkovChain.GlauberGridTranspose
+
+/-!
+# Assembling the Goldberg–Martin–Paterson bound
+
+For grids with both sides at least $2$,
+`ProbabilityTheory.mixingTime_glauberGridColoringMatrix_le_min_max` bounds the Glauber mixing
+time on proper $3$-colorings by $19200 \min(m, n)^4 \max(m, n)^9$.
+This file reduces the bound for all $m, n \ge 1$ to a bound $C_1 n^9$ on the $1 \times n$ grid,
+using the transpose for the $m \times 1$ grid.
+
+## Main declarations
+
+- `ProbabilityTheory.glauber_grid_three_coloring_mixing_min_max_of_one`: a bound $C_1 n^9$ on the
+  $1 \times n$ grid gives $C \min(m, n)^4 \max(m, n)^9$ on every grid.
+- `ProbabilityTheory.glauber_grid_three_coloring_mixing_mul_of_one`: the same in the form
+  $C (m n)^9$.
+-/
+
+@[expose] public section
+
+open Combinatorics.Grid
+
+namespace ProbabilityTheory
+
+/-- A bound $C_1 n^9$ on the Glauber mixing time of the $1 \times n$ grid gives a bound
+$C \min(m, n)^4 \max(m, n)^9$ on every grid with $m, n \ge 1$. -/
+theorem glauber_grid_three_coloring_mixing_min_max_of_one
+    (h1 : ∃ C₁ > 0, ∀ n : ℕ, 1 ≤ n →
+      ((glauberGridColoringMatrix 1 n 3).mixingTime
+        (uniformDist ((rectGridGraph 1 n).Coloring (Fin 3))) (1 / 4) : ℝ) ≤ C₁ * (n : ℝ) ^ 9) :
+    ∃ C > 0, ∀ (m n : ℕ), 1 ≤ m → 1 ≤ n →
+      ((glauberGridColoringMatrix m n 3).mixingTime
+        (uniformDist ((rectGridGraph m n).Coloring (Fin 3))) (1 / 4) : ℝ) ≤
+        C * ((min m n : ℕ) : ℝ) ^ 4 * ((max m n : ℕ) : ℝ) ^ 9 := by
+  obtain ⟨C₁, hC₁, h1⟩ := h1
+  refine ⟨max C₁ 19200, lt_max_of_lt_left hC₁, fun m n hm hn ↦ ?_⟩
+  have hthin : ∀ k : ℕ, 1 ≤ k → C₁ * (k : ℝ) ^ 9 ≤
+      max C₁ 19200 * ((1 : ℕ) : ℝ) ^ 4 * (k : ℝ) ^ 9 := by
+    intro k _
+    rw [Nat.cast_one, one_pow, mul_one]
+    gcongr
+    exact le_max_left _ _
+  rcases Nat.lt_or_ge m 2 with hm2 | hm2
+  · obtain rfl : m = 1 := by omega
+    rw [min_eq_left hn, max_eq_right hn]
+    exact (h1 n hn).trans (hthin n hn)
+  rcases Nat.lt_or_ge n 2 with hn2 | hn2
+  · obtain rfl : n = 1 := by omega
+    rw [min_eq_right hm, max_eq_left hm, mixingTime_glauberGridColoringMatrix_comm]
+    exact (h1 m hm).trans (hthin m hm)
+  refine (mixingTime_glauberGridColoringMatrix_le_min_max hm2 hn2).trans ?_
+  gcongr
+  exact le_max_right _ _
+
+/-- A bound $C_1 n^9$ on the Glauber mixing time of the $1 \times n$ grid gives a bound
+$C (m n)^9$ on every grid with $m, n \ge 1$. -/
+theorem glauber_grid_three_coloring_mixing_mul_of_one
+    (h1 : ∃ C₁ > 0, ∀ n : ℕ, 1 ≤ n →
+      ((glauberGridColoringMatrix 1 n 3).mixingTime
+        (uniformDist ((rectGridGraph 1 n).Coloring (Fin 3))) (1 / 4) : ℝ) ≤ C₁ * (n : ℝ) ^ 9) :
+    ∃ C > 0, ∀ (m n : ℕ), 1 ≤ m → 1 ≤ n →
+      ((glauberGridColoringMatrix m n 3).mixingTime
+        (uniformDist ((rectGridGraph m n).Coloring (Fin 3))) (1 / 4) : ℝ) ≤
+        C * ((m : ℝ) * n) ^ 9 := by
+  obtain ⟨C, hC, h⟩ := glauber_grid_three_coloring_mixing_min_max_of_one h1
+  refine ⟨C, hC, fun m n hm hn ↦ (h m n hm hn).trans ?_⟩
+  have hmin : (1 : ℝ) ≤ ((min m n : ℕ) : ℝ) := by exact_mod_cast le_min hm hn
+  have hprod : ((min m n : ℕ) : ℝ) * ((max m n : ℕ) : ℝ) = (m : ℝ) * n := by
+    rcases le_total m n with h | h
+    · rw [min_eq_left h, max_eq_right h]
+    · rw [min_eq_right h, max_eq_left h, mul_comm]
+  rw [mul_assoc, ← hprod, mul_pow]
+  gcongr
+  norm_num
+
+end ProbabilityTheory
