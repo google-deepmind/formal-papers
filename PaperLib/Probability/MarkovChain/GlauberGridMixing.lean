@@ -5,7 +5,6 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Probability.MarkovChain.GlauberGridCompare
 public import PaperLib.Probability.MarkovChain.GlauberGridPathMixing
 public import PaperLib.Probability.MarkovChain.GlauberGridTranspose
 
