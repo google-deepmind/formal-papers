@@ -34,14 +34,14 @@ variable {σ ι : Type*}
 /-! ### 1. Edge Polynomials on `s(a, b)` -/
 
 theorem edgeSum_mk (a b : σ) : edgeSum s(a, b) = X a + X b := by
-  have h : s((Quot.out s(a, b)).1, (Quot.out s(a, b)).2) = s(a, b) := Quot.out_eq _
+  have h : s((Quot.out s(a, b)).fst, (Quot.out s(a, b)).snd) = s(a, b) := Quot.out_eq _
   rw [Sym2.eq_iff] at h
   rcases h with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ <;> simp only [edgeSum, h₁, h₂]
   exact add_comm _ _
 
 theorem edgeDiff_mk (a b : σ) :
     edgeDiff s(a, b) = X a - X b ∨ edgeDiff s(a, b) = -(X a - X b) := by
-  have h : s((Quot.out s(a, b)).1, (Quot.out s(a, b)).2) = s(a, b) := Quot.out_eq _
+  have h : s((Quot.out s(a, b)).fst, (Quot.out s(a, b)).snd) = s(a, b) := Quot.out_eq _
   rw [Sym2.eq_iff] at h
   rcases h with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
   · left; simp only [edgeDiff, h₁, h₂]
@@ -79,7 +79,7 @@ theorem exists_eq_sum_single_of_mem_support_edgeQ {E : Finset (Sym2 σ)}
   classical
   induction E using Finset.induction_on generalizing m with
   | empty =>
-    refine ⟨fun e ↦ (Quot.out e).1, by simp, ?_⟩
+    refine ⟨fun e ↦ (Quot.out e).fst, by simp, ?_⟩
     simp only [edgeQ, prod_empty] at hm
     simpa using hm
   | insert e E he ih =>

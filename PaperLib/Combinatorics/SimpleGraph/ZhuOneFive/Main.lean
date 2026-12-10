@@ -58,24 +58,24 @@ theorem constantCoeff_aeval_nVar (f : MvPolynomial V ℝ) :
 /-- The chain rule: `∂/∂z_e ∘ (· ∘ N) = (· ∘ N) ∘ (∂_a + ∂_b)` for an edge `e = ab ∈ E`. -/
 theorem pderiv_inr_aeval {e : Sym2 V} (he : e ∈ E) (hd : ¬ e.IsDiag) (f : MvPolynomial V ℝ) :
     pderiv (Sum.inr e) (aeval (nVar E) f) = aeval (nVar E)
-      ((pderiv (Quot.out e).1 + pderiv (Quot.out e).2 :
+      ((pderiv (Quot.out e).fst + pderiv (Quot.out e).snd :
         Derivation ℝ (MvPolynomial V ℝ) (MvPolynomial V ℝ)) f) := by
-  have hab : (Quot.out e).1 ≠ (Quot.out e).2 := by
+  have hab : (Quot.out e).fst ≠ (Quot.out e).snd := by
     intro h; apply hd; rw [← quot_out_eq e, h]; exact Sym2.mk_isDiag_iff.mpr rfl
   induction f using MvPolynomial.induction_on with
   | C c => simp
   | add p q hp hq => simp only [map_add, hp, hq]
   | mul_X p v hp =>
-    have hmem : v ∈ e ↔ v = (Quot.out e).1 ∨ v = (Quot.out e).2 := by
+    have hmem : v ∈ e ↔ v = (Quot.out e).fst ∨ v = (Quot.out e).snd := by
       conv_lhs => rw [← quot_out_eq e]
       exact Sym2.mem_iff
-    have hX : (pderiv (Quot.out e).1 + pderiv (Quot.out e).2 :
+    have hX : (pderiv (Quot.out e).fst + pderiv (Quot.out e).snd :
         Derivation ℝ (MvPolynomial V ℝ) (MvPolynomial V ℝ)) (X v) =
         if v ∈ e then 1 else 0 := by
       rw [add_apply, pderiv_X, pderiv_X]
-      by_cases h1 : v = (Quot.out e).1
+      by_cases h1 : v = (Quot.out e).fst
       · subst h1; simp [hab, hmem]
-      · by_cases h2 : v = (Quot.out e).2
+      · by_cases h2 : v = (Quot.out e).snd
         · subst h2; simp [h1, hmem]
         · simp [h1, h2, hmem]
     have hA : aeval (nVar E) (if v ∈ e then (1 : MvPolynomial V ℝ) else 0) =
@@ -87,7 +87,7 @@ theorem pderiv_inr_aeval {e : Sym2 V} (he : e ∈ E) (hd : ¬ e.IsDiag) (f : MvP
 theorem pderiv_inr_iterate_aeval {e : Sym2 V} (he : e ∈ E) (hd : ¬ e.IsDiag) (n : ℕ)
     (f : MvPolynomial V ℝ) :
     (pderiv (Sum.inr e))^[n] (aeval (nVar E) f) = aeval (nVar E)
-      ((pderiv (Quot.out e).1 + pderiv (Quot.out e).2 :
+      ((pderiv (Quot.out e).fst + pderiv (Quot.out e).snd :
         Derivation ℝ (MvPolynomial V ℝ) (MvPolynomial V ℝ))^[n] f) := by
   induction n generalizing f with
   | zero => rfl
@@ -218,7 +218,7 @@ theorem isTotalListChoosable_one_five [Finite V] (G : SimpleGraph V)
   intro L_V L_E hV hE
   set E := G.edgeFinset with hEdef
   have hnice : Nice E := nice_edgeFinset hno
-  obtain ⟨K, hK4, hKE, hc⟩ := exists_coeff_bigP_ne_zero hnice.1 (algCh_four hnice)
+  obtain ⟨K, hK4, hKE, hc⟩ := exists_coeff_bigP_ne_zero hnice.left (algCh_four hnice)
   set t : V ⊕ Sym2 V →₀ ℕ := K.mapDomain Sum.inr with ht
   have ht_inl : ∀ v, t (Sum.inl v) = 0 := fun v ↦
     Finsupp.mapDomain_of_notMem_range _ _ (by rintro ⟨e, he⟩; cases he)
@@ -248,16 +248,16 @@ theorem isTotalListChoosable_one_five [Finite V] (G : SimpleGraph V)
     MvPolynomial.combinatorial_nullstellensatz_exists_eval_ne_zero (bigP E) t hc hdeg U hU
   let ω : G.TotalWeighting ℝ :=
     { vertex := fun v ↦ s (Sum.inl v)
-      edge := fun e ↦ s (Sum.inr e.1) }
+      edge := fun e ↦ s (Sum.inr e.val) }
   have heval : ∀ w : V, eval s (nVar E w) = ω.weightedDegree w := by
     intro w
     rw [nVar, map_add, eval_X, map_sum, SimpleGraph.TotalWeighting.weightedDegree_def,
       SimpleGraph.EdgeLabeling.weightedDegree_def]
     congr 1
     symm
-    refine Finset.sum_bij (fun u _ ↦ s(w, u.1))
+    refine Finset.sum_bij (fun u _ ↦ s(w, u.val))
       (fun u _ ↦ mem_filter.mpr ⟨SimpleGraph.mem_edgeFinset.mpr
-        ((G.mem_neighborFinset w u.1).mp u.2), Sym2.mem_mk_left w u.1⟩)
+        ((G.mem_neighborFinset w u.val).mp u.property), Sym2.mem_mk_left w u.val⟩)
       (fun u₁ _ u₂ _ heq ↦ by
         rcases Sym2.eq_iff.mp heq with ⟨-, h2⟩ | ⟨h1, -⟩
         · exact Subtype.ext h2
@@ -271,15 +271,15 @@ theorem isTotalListChoosable_one_five [Finite V] (G : SimpleGraph V)
       rcases Sym2.mem_iff.mp hwe with rfl | rfl
       · exact ⟨⟨b, (G.mem_neighborFinset _ b).mpr hab⟩, mem_attach _ _, rfl⟩
       · exact ⟨⟨a, (G.mem_neighborFinset _ a).mpr hab.symm⟩, mem_attach _ _, Sym2.eq_swap⟩
-  have hfac : ∀ e ∈ E, ω.weightedDegree (Quot.out e).1 ≠ ω.weightedDegree (Quot.out e).2 := by
+  have hfac : ∀ e ∈ E, ω.weightedDegree (Quot.out e).fst ≠ ω.weightedDegree (Quot.out e).snd := by
     intro e he heq
     apply hs
     rw [bigP, edgeQ, map_prod, map_prod]
     refine prod_eq_zero he ?_
     rw [edgeDiff, map_sub, aeval_X, aeval_X, map_sub, heval, heval, heq, sub_self]
   refine ⟨ω, ⟨fun v ↦ hsU (Sum.inl v), fun e ↦ ?_⟩, fun u w hadj ↦ ?_⟩
-  · have := hsU (Sum.inr e.1)
-    simp only [U, Sum.elim_inr, e.2, ↓reduceDIte] at this
+  · have := hsU (Sum.inr e.val)
+    simp only [U, Sum.elim_inr, e.property, ↓reduceDIte] at this
     exact this
   · have h := hfac s(u, w) (SimpleGraph.mem_edgeFinset.mpr hadj)
     rcases Sym2.eq_iff.mp (quot_out_eq s(u, w)) with ⟨h1, h2⟩ | ⟨h1, h2⟩

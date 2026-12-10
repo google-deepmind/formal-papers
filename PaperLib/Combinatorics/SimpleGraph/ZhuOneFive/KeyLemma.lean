@@ -219,7 +219,7 @@ theorem isSufficient_of_blocks [DecidableEq σ] {J : Finset σ} {A B : Set σ}
     rw [jdeg_nsmul, jdeg_add, jdeg_single_of_mem (hu p hp), jdeg_single_of_mem (hv p hp)]
   have jψe : jdeg J ψe = E₃.card := by
     rw [hψe, jdeg_sum, card_eq_sum_ones]
-    exact sum_congr rfl fun e he ↦ jdeg_single_of_mem (hE₃ e he).1 1
+    exact sum_congr rfl fun e he ↦ jdeg_single_of_mem (hE₃ e he).left 1
   have jm : jdeg J m + E₃.card = jdeg J Ψ := by rw [← jψe, add_comm, ← jdeg_add, hmψ]
   have jL : jdeg J (∑ e ∈ E₄, Finsupp.single (w e) 1) = E₄.card := by
     rw [jdeg_sum, card_eq_sum_ones]
@@ -252,7 +252,7 @@ theorem isSufficient_of_blocks [DecidableEq σ] {J : Finset σ} {A B : Set σ}
   have hF₂' : F₂ = X₂ + R₂ := by
     rw [hF₂, ← hR₂]; exact prod_congr rfl fun e _ ↦ edgeSum_mk _ _
   -- Split `Q₃ = c₃ ψ + R₃`.
-  set s₃ : Sym2 σ → ℝ := fun e ↦ if (Quot.out e).1 ∈ J then 1 else -1 with hs₃
+  set s₃ : Sym2 σ → ℝ := fun e ↦ if (Quot.out e).fst ∈ J then 1 else -1 with hs₃
   have hQ₃split : ∀ e ∈ E₃, edgeDiff e = C (s₃ e) * X (jt e) + (edgeDiff e - C (s₃ e) * X (jt e))
     := fun e _ ↦ by ring
   have ha₃ : ∀ e ∈ E₃, JDegLE J 1 (C (s₃ e) * X (jt e)) := fun e _ ↦ by
@@ -261,7 +261,7 @@ theorem isSufficient_of_blocks [DecidableEq σ] {J : Finset σ} {A B : Set σ}
     intro e he
     obtain ⟨hj, o, ho, he'⟩ := hE₃ e he
     have hjo : jt e ≠ o := fun h ↦ ho (h ▸ hj)
-    have hout : s((Quot.out e).1, (Quot.out e).2) = s(jt e, o) :=
+    have hout : s((Quot.out e).fst, (Quot.out e).snd) = s(jt e, o) :=
       (Sym2.mk_fst_out_snd_out e).trans he'
     rw [Sym2.eq_iff] at hout
     have key : edgeDiff e - C (s₃ e) * X (jt e) = C (-(s₃ e)) * X o := by

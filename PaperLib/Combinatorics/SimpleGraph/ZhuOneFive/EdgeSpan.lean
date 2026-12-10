@@ -42,11 +42,11 @@ variable {σ : Type*}
 
 /-- `edgeDiff e = x_a - x_b` for the fixed orientation `(a, b) = e.out` of the edge `e`. -/
 noncomputable def edgeDiff (e : Sym2 σ) : MvPolynomial σ ℝ :=
-  X (Quot.out e).1 - X (Quot.out e).2
+  X (Quot.out e).fst - X (Quot.out e).snd
 
 /-- `edgeSum e = x_a + x_b` for the endpoints `a, b` of `e`. -/
 noncomputable def edgeSum (e : Sym2 σ) : MvPolynomial σ ℝ :=
-  X (Quot.out e).1 + X (Quot.out e).2
+  X (Quot.out e).fst + X (Quot.out e).snd
 
 /-- Zhu's `Q_E = ∏_{e ∈ E} (x_a - x_b)`. -/
 noncomputable def edgeQ (E : Finset (Sym2 σ)) : MvPolynomial σ ℝ :=
@@ -64,7 +64,7 @@ noncomputable def edgeW (K : Sym2 σ →₀ ℕ) : Submodule ℝ (MvPolynomial �
 def IsSufficient (E : Finset (Sym2 σ)) (K : Sym2 σ →₀ ℕ) : Prop :=
   ∃ F ∈ edgeW K, factorialPair F (edgeQ E) ≠ 0
 
-theorem quot_out_eq (e : Sym2 σ) : s((Quot.out e).1, (Quot.out e).2) = e := by
+theorem quot_out_eq (e : Sym2 σ) : s((Quot.out e).fst, (Quot.out e).snd) = e := by
   exact Quot.out_eq e
 
 theorem edgeH_zero : edgeH (0 : Sym2 σ →₀ ℕ) = 1 := Finsupp.prod_zero_index

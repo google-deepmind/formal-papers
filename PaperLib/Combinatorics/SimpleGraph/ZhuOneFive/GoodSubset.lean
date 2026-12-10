@@ -84,13 +84,13 @@ theorem mem_privN {j i : V} : i ∈ privN E J j ↔ i ∉ J ∧ s(j, i) ∈ E �
 
 omit [Fintype V] [DecidableEq V] in
 theorem Nice.ne {a b : V} (hE : Nice E) (h : s(a, b) ∈ E) : a ≠ b := fun hab ↦
-  hE.1 _ h (by simp [hab])
+  hE.left _ h (by simp [hab])
 
 omit [Fintype V] [DecidableEq V] in
 /-- In a nice graph, every edge `s(a, b)` meets another edge at `a` or at `b`. -/
 theorem Nice.exists_adj {a b : V} (hE : Nice E) (h : s(a, b) ∈ E) :
     (∃ z ≠ b, s(a, z) ∈ E) ∨ ∃ z ≠ a, s(b, z) ∈ E := by
-  have h₂ := hE.2 _ h
+  have h₂ := hE.right _ h
   simp only [IsIsolatedIn, not_forall, not_not] at h₂
   obtain ⟨f, hf, hfe, w, hw, hwf⟩ := h₂
   obtain ⟨z, rfl⟩ := Sym2.mem_iff_exists.mp hwf
@@ -112,29 +112,29 @@ omit [Fintype V] in
 theorem isIndep_swap (hE : Nice E) (hJ : IsIndep E J) {i j : V} (hij : nJ E J i = {j}) :
     IsIndep E (insert i (J.erase j)) := by
   have key : ∀ b ∈ J.erase j, s(i, b) ∉ E := fun b hb h ↦ by
-    have : b ∈ nJ E J i := mem_nJ.mpr ⟨(mem_erase.mp hb).2, h⟩
+    have : b ∈ nJ E J i := mem_nJ.mpr ⟨(mem_erase.mp hb).right, h⟩
     rw [hij, mem_singleton] at this
-    exact (mem_erase.mp hb).1 this
+    exact (mem_erase.mp hb).left this
   intro a ha b hb h
   rw [mem_insert] at ha hb
   rcases ha with rfl | ha <;> rcases hb with rfl | hb
   · exact hE.ne h rfl
   · exact key b hb h
   · exact key a ha (by rwa [Sym2.eq_swap])
-  · exact hJ a (mem_erase.mp ha).2 b (mem_erase.mp hb).2 h
+  · exact hJ a (mem_erase.mp ha).right b (mem_erase.mp hb).right h
 
 /-- Swapping the ends of an isolated edge of `G_{J,3}` removes it and creates no new one. -/
 theorem isoSet_swap_subset (hE : Nice E) (hJ : IsIndep E J) {i j : V} (hi : i ∉ J)
     (hj : j ∈ J) (hij : nJ E J i = {j}) (hji : nOut E J j = {i}) :
     isoSet E (insert i (J.erase j)) ⊆ (isoSet E J).erase i := by
-  have hsij : s(i, j) ∈ E := (mem_nJ.mp (hij ▸ mem_singleton_self j)).2
+  have hsij : s(i, j) ∈ E := (mem_nJ.mp (hij ▸ mem_singleton_self j)).right
   have hne : i ≠ j := fun h ↦ hi (h ▸ hj)
   intro x hx
   obtain ⟨hxJ', y, hy, hyx⟩ := mem_isoSet.mp hx
   have hxi : x ≠ i := fun h ↦ hxJ' (h ▸ mem_insert_self _ _)
   refine mem_erase.mpr ⟨hxi, ?_⟩
-  have hyJ' : y ∈ insert i (J.erase j) := (mem_nJ.mp (hy ▸ mem_singleton_self y)).1
-  have hxy : s(x, y) ∈ E := (mem_nJ.mp (hy ▸ mem_singleton_self y)).2
+  have hyJ' : y ∈ insert i (J.erase j) := (mem_nJ.mp (hy ▸ mem_singleton_self y)).left
+  have hxy : s(x, y) ∈ E := (mem_nJ.mp (hy ▸ mem_singleton_self y)).right
   by_cases hxj : x = j
   · subst hxj
     -- the edge `s(i, x)` would be an isolated edge of `G`
@@ -164,7 +164,7 @@ theorem isoSet_swap_subset (hE : Nice E) (hJ : IsIndep E J) {i j : V} (hi : i �
   have hyJ : y ∈ J := by
     rcases mem_insert.mp hyJ' with h | h
     · exact absurd h hyi
-    · exact (mem_erase.mp h).2
+    · exact (mem_erase.mp h).right
   have hyj : y ≠ j := by
     rintro rfl
     have : x ∈ nOut E J y := mem_nOut.mpr ⟨hxJ, by rwa [Sym2.eq_swap]⟩
@@ -200,7 +200,7 @@ theorem mem_isoSet_of {i j : V} (hi : i ∉ J) (hij : nJ E J i = {j}) (hji : nOu
 
 omit [Fintype V] in
 theorem nJ_mono {J₀ : Finset V} (h : J₀ ⊆ J) (v : V) : nJ E J₀ v ⊆ nJ E J v :=
-  fun _ hj ↦ mem_nJ.mpr ⟨h (mem_nJ.mp hj).1, (mem_nJ.mp hj).2⟩
+  fun _ hj ↦ mem_nJ.mpr ⟨h (mem_nJ.mp hj).left, (mem_nJ.mp hj).right⟩
 
 /-! ### 3. A Maximum Independent Set with Fewest Isolated Edges -/
 
@@ -243,10 +243,10 @@ theorem exists_isGood (hE : Nice E) (hne : E.Nonempty) : ∃ J, IsGood E J := by
     by_contra h
     obtain ⟨i, hi⟩ := nonempty_iff_ne_empty.mpr h
     obtain ⟨hiJ, j, hij, hji⟩ := mem_isoSet.mp hi
-    have hj : j ∈ J₀ := (mem_nJ.mp (hij ▸ mem_singleton_self j)).1
+    have hj : j ∈ J₀ := (mem_nJ.mp (hij ▸ mem_singleton_self j)).left
     have hind := isIndep_swap hE hJ₀ hij
     have hcard : (insert i (J₀.erase j)).card = J₀.card := by
-      rw [card_insert_of_notMem (fun h ↦ hiJ (mem_erase.mp h).2), card_erase_of_mem hj]
+      rw [card_insert_of_notMem (fun h ↦ hiJ (mem_erase.mp h).right), card_erase_of_mem hj]
       have := card_pos.mpr ⟨j, hj⟩; omega
     have h₁ := hmin _ hind hcard
     have h₂ := card_le_card (isoSet_swap_subset hE hJ₀ hiJ hj hij hji)
@@ -259,8 +259,8 @@ theorem exists_isGood (hE : Nice E) (hne : E.Nonempty) : ∃ J, IsGood E J := by
     obtain ⟨haJ, -, haj⟩ := mem_privN.mp ha
     obtain ⟨hbJ, -, hbj⟩ := mem_privN.mp hb
     have key : ∀ x, nJ E J₀ x = {j} → ∀ y ∈ J₀.erase j, s(x, y) ∉ E := fun x hx y hy hxy ↦ by
-      have : y ∈ nJ E J₀ x := mem_nJ.mpr ⟨(mem_erase.mp hy).2, hxy⟩
-      rw [hx, mem_singleton] at this; exact (mem_erase.mp hy).1 this
+      have : y ∈ nJ E J₀ x := mem_nJ.mpr ⟨(mem_erase.mp hy).right, hxy⟩
+      rw [hx, mem_singleton] at this; exact (mem_erase.mp hy).left this
     have hind : IsIndep E (insert a (insert b (J₀.erase j))) := by
       intro x hx y hy hxy
       simp only [mem_insert] at hx hy
@@ -273,7 +273,7 @@ theorem exists_isGood (hE : Nice E) (hne : E.Nonempty) : ∃ J, IsGood E J := by
       · exact key _ hbj y hy hxy
       · exact key _ haj x hx (by rwa [Sym2.eq_swap])
       · exact key _ hbj x hx (by rwa [Sym2.eq_swap])
-      · exact hJ₀ x (mem_erase.mp hx).2 y (mem_erase.mp hy).2 hxy
+      · exact hJ₀ x (mem_erase.mp hx).right y (mem_erase.mp hy).right hxy
     have := hmax _ hind
     rw [card_insert_of_notMem (by simp [hab, haJ]), card_insert_of_notMem (by simp [hbJ]),
       card_erase_of_mem hj] at this
@@ -302,7 +302,7 @@ theorem exists_isGood (hE : Nice E) (hne : E.Nonempty) : ∃ J, IsGood E J := by
     have := hSmax _ ⟨insert_subset hd hSD, hind⟩
     rw [card_insert_of_notMem hdS] at this; omega
   have hDJ₀ : ∀ i ∈ D, i ∉ J₀ := fun i hi ↦ by
-    obtain ⟨j, -, hij, -⟩ := mem_D.mp hi; exact (mem_privN.mp hij).1
+    obtain ⟨j, -, hij, -⟩ := mem_D.mp hi; exact (mem_privN.mp hij).left
   have hSJ₀ : ∀ i ∈ S, i ∉ J₀ := fun i hi ↦ hDJ₀ i (hSD hi)
   -- (S1) at most one vertex of `S` in each private neighbourhood
   have hS1 : ∀ j ∈ J₀, ∀ a ∈ S, ∀ b ∈ S, a ∈ privN E J₀ j → b ∈ privN E J₀ j → a = b := by
@@ -332,7 +332,7 @@ theorem exists_isGood (hE : Nice E) (hne : E.Nonempty) : ∃ J, IsGood E J := by
     have hkj : k = j := by
       have := nJ_mono hJ₀J i hk; rwa [hij, mem_singleton] at this
     subst hkj
-    have hkJ₀ := (mem_nJ.mp hk).1
+    have hkJ₀ := (mem_nJ.mp hk).left
     have hij₀ : nJ E J₀ i = {k} :=
       Subset.antisymm (hij ▸ nJ_mono hJ₀J i) (singleton_subset_iff.mpr hk)
     have hpriv : i ∈ privN E J₀ k := mem_privN.mpr ⟨hiJ₀, hji, hij₀⟩
@@ -369,9 +369,9 @@ theorem exists_isGood (hE : Nice E) (hne : E.Nonempty) : ∃ J, IsGood E J := by
     rcases Sym2.mem_iff.mp hwe with rfl | rfl <;> rcases Sym2.mem_iff.mp hwf with h | h
     · rw [h]
       have : j = j' := by
-        have h₁ := (mem_privN.mp htj).2.2
+        have h₁ := (mem_privN.mp htj).right.right
         have h₂ : j' ∈ nJ E J₀ w := mem_nJ.mpr ⟨hj', h ▸ by
-          rw [Sym2.eq_swap]; exact (mem_privN.mp htj').2.1⟩
+          rw [Sym2.eq_swap]; exact (mem_privN.mp htj').right.left⟩
         rw [h₁, mem_singleton] at h₂; exact h₂.symm
       rw [this]
     · exact (hSJ₀ w ht (h ▸ hj')).elim
@@ -386,7 +386,7 @@ theorem exists_isGood (hE : Nice E) (hne : E.Nonempty) : ∃ J, IsGood E J := by
     by_cases ha : a ∈ J₀
     · exact ⟨_, he, a, Sym2.mem_mk_left a b, hJ₀J ha⟩
     · obtain ⟨k, hk⟩ := hP1 a ha
-      exact ⟨_, (mem_nJ.mp hk).2, k, Sym2.mem_mk_right a k, hJ₀J (mem_nJ.mp hk).1⟩
+      exact ⟨_, (mem_nJ.mp hk).right, k, Sym2.mem_mk_right a k, hJ₀J (mem_nJ.mp hk).left⟩
   · -- (J2)
     intro j hj i hi hij
     have hiJ₀ : i ∉ J₀ := fun h ↦ hi (hJ₀J h)
@@ -409,7 +409,7 @@ theorem exists_isGood (hE : Nice E) (hne : E.Nonempty) : ∃ J, IsGood E J := by
         exact hneq (eq_singleton_iff_unique_mem.mpr ⟨hiout, h⟩)
       obtain ⟨hi₂J₀, hji₂⟩ := mem_nOut.mp hi₂
       by_cases hi₂S : i₂ ∈ S
-      · have hc2 := (hDown i₂ (hSD hi₂S) j hj (by rwa [Sym2.eq_swap])).2
+      · have hc2 := (hDown i₂ (hSD hi₂S) j hj (by rwa [Sym2.eq_swap])).right
         have hiD : i ∈ D := mem_D.mpr ⟨j, hj, mem_privN.mpr ⟨hiJ₀, by rwa [Sym2.eq_swap],
           hiprv⟩, hc2⟩
         obtain ⟨t, ht, hit⟩ := hSmax' i hiD fun h ↦ hi (subset_union_right h)
@@ -421,14 +421,14 @@ theorem exists_isGood (hE : Nice E) (hne : E.Nonempty) : ∃ J, IsGood E J := by
     · left
       obtain ⟨k, hk⟩ := hP1 i hiJ₀
       exact two (nJ_mono hJ₀J i hk) (mem_nJ.mpr ⟨subset_union_right hj, hij⟩)
-        fun h ↦ hSJ₀ j hj (h ▸ (mem_nJ.mp hk).1)
+        fun h ↦ hSJ₀ j hj (h ▸ (mem_nJ.mp hk).left)
   · -- (J3)
     intro j _
     by_cases h : privN E J j = ∅
     · simp [h]
     obtain ⟨i, hi⟩ := nonempty_iff_ne_empty.mpr h
     obtain ⟨-, -, hc⟩ := hH j i hi
-    exact (card_le_card fun x hx ↦ (hH j x hx).2.1).trans hc
+    exact (card_le_card fun x hx ↦ (hH j x hx).right.left).trans hc
   · -- (J4)
     have hex : ∀ e ∈ edgesJ4 E J, ∃ t, t ∉ J ∧ (∀ w ∈ e, s(t, w) ∈ E) ∧
         ∃ w ∈ e, w ∈ J₀ ∧ nJ E J₀ t = {w} := by
@@ -443,10 +443,10 @@ theorem exists_isGood (hE : Nice E) (hne : E.Nonempty) : ∃ J, IsGood E J := by
         rcases Sym2.mem_iff.mp hw with rfl | rfl
         · exact hP3 j hj t ht w hs₀j hts
         · rwa [Sym2.eq_swap]
-    have : Nonempty V := ⟨(Quot.out hne.choose).1⟩
+    have : Nonempty V := ⟨(Quot.out hne.choose).fst⟩
     choose! ie hie using hex
-    refine ⟨ie, fun e he f hf hef ↦ ?_, fun e he ↦ ⟨(hie e he).1, fun w hw ↦
-      ⟨(hie e he).2.1 w hw, ?_⟩⟩⟩
+    refine ⟨ie, fun e he f hf hef ↦ ?_, fun e he ↦ ⟨(hie e he).left, fun w hw ↦
+      ⟨(hie e he).right.left w hw, ?_⟩⟩⟩
     · obtain ⟨-, -, w, hw, -, hwt⟩ := hie e he
       obtain ⟨-, -, w', hw', -, hwt'⟩ := hie f hf
       rw [hef, hwt'] at hwt
@@ -463,6 +463,6 @@ theorem exists_isGood (hE : Nice E) (hne : E.Nonempty) : ∃ J, IsGood E J := by
       · omega
   · -- (J5)
     intro e he w hw
-    exact hnJ w ((mem_outEdges.mp (mem_edgesJ2.mp he).1).2 w hw)
+    exact hnJ w ((mem_outEdges.mp (mem_edgesJ2.mp he).left).right w hw)
 
 end PaperLib.ZhuOneFive

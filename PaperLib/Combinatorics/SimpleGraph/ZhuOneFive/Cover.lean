@@ -71,9 +71,9 @@ theorem walkK_eq_zero_of_chain {E : Finset (Sym2 V)} {a : V} {l : List V}
   | nil => rfl
   | cons b l ih =>
     rw [List.isChain_cons_cons] at h
-    rw [walkK, Finsupp.add_apply, ih h.2, Finsupp.single_apply]
+    rw [walkK, Finsupp.add_apply, ih h.right, Finsupp.single_apply]
     split_ifs with h'
-    · subst h'; exact absurd h.1 hf
+    · subst h'; exact absurd h.left hf
     · rfl
 
 /-! ### 2. Splitting the Edges by `J` -/
@@ -104,7 +104,7 @@ noncomputable def edgesJ4 (E : Finset (Sym2 V)) (J : Finset V) : Finset (Sym2 V)
 
 /-- The end of an edge that lies in `J` (meaningful for edges of `E_{J,3}`). -/
 noncomputable def jEnd (J : Finset V) (e : Sym2 V) : V := by
-  classical exact if (Quot.out e).1 ∈ J then (Quot.out e).1 else (Quot.out e).2
+  classical exact if (Quot.out e).fst ∈ J then (Quot.out e).fst else (Quot.out e).snd
 
 variable {E : Finset (Sym2 V)} {J : Finset V}
 
@@ -126,7 +126,8 @@ theorem mem_edgesJ3 {e : Sym2 V} :
 theorem mem_edgesJ4 {e : Sym2 V} : e ∈ edgesJ4 E J ↔ e ∈ E ∧ ∀ w ∈ e, w ∈ J := by
   simp [edgesJ4]
 
-theorem edgesJ1_subset : edgesJ1 E J ⊆ E := fun _ he ↦ (mem_outEdges.mp (mem_edgesJ1.mp he).1).1
+theorem edgesJ1_subset : edgesJ1 E J ⊆ E := fun _ he ↦
+    (mem_outEdges.mp (mem_edgesJ1.mp he).left).left
 
 theorem union_edgesJ [DecidableEq V] :
     edgesJ1 E J ∪ edgesJ2 E J ∪ edgesJ3 E J ∪ edgesJ4 E J = E := by
@@ -150,13 +151,13 @@ theorem jEnd_spec {e : Sym2 V} (he : e ∈ edgesJ3 E J) :
   obtain ⟨-, -, w, hw, hwJ⟩ := mem_edgesJ3.mp he
   obtain ⟨-, ⟨w', hw', hw'J⟩, -⟩ := mem_edgesJ3.mp he
   have hout := Sym2.mk_fst_out_snd_out e
-  have hmem : ∀ x ∈ e, x = (Quot.out e).1 ∨ x = (Quot.out e).2 := fun x hx ↦ by
+  have hmem : ∀ x ∈ e, x = (Quot.out e).fst ∨ x = (Quot.out e).snd := fun x hx ↦ by
     rw [← hout] at hx; simpa using hx
   unfold jEnd
   split_ifs with h
-  · refine ⟨h, (Quot.out e).2, fun h₂ ↦ ?_, hout.symm⟩
+  · refine ⟨h, (Quot.out e).snd, fun h₂ ↦ ?_, hout.symm⟩
     rcases hmem w hw with rfl | rfl <;> contradiction
-  · refine ⟨?_, (Quot.out e).1, h, by rw [Sym2.eq_swap]; exact hout.symm⟩
+  · refine ⟨?_, (Quot.out e).fst, h, by rw [Sym2.eq_swap]; exact hout.symm⟩
     rcases hmem w' hw' with rfl | rfl
     · contradiction
     · exact hw'J
@@ -213,17 +214,17 @@ theorem algCh_of_cover (hE : ∀ e ∈ E, ¬ e.IsDiag) {b : ℕ} (h₁ : AlgCh (
   set B : Set V := {v | ∃ e ∈ edgesJ2 E J, v ∈ e}
   have hAJ : ∀ w ∈ J, w ∉ A := by
     rintro w hw ⟨e, he, hwe⟩
-    exact (mem_outEdges.mp (mem_edgesJ1.mp he).1).2 w hwe hw
+    exact (mem_outEdges.mp (mem_edgesJ1.mp he).left).right w hwe hw
   have hBJ : ∀ w ∈ J, w ∉ B := by
     rintro w hw ⟨e, he, hwe⟩
-    exact (mem_outEdges.mp (mem_edgesJ2.mp he).1).2 w hwe hw
+    exact (mem_outEdges.mp (mem_edgesJ2.mp he).left).right w hwe hw
   have hAB : Disjoint A B := by
     refine Set.disjoint_left.mpr ?_
     rintro v ⟨e, he, hve⟩ ⟨f, hf, hvf⟩
     obtain ⟨hfo, hfi⟩ := mem_edgesJ2.mp hf
     have hef : e ≠ f := by
-      rintro rfl; exact (mem_edgesJ1.mp he).2 hfi
-    exact hfi e (mem_edgesJ1.mp he).1 hef v hvf hve
+      rintro rfl; exact (mem_edgesJ1.mp he).right hfi
+    exact hfi e (mem_edgesJ1.mp he).left hef v hvf hve
   have hF₁A : F₁ ∈ supported ℝ A := edgeW_le_supported (fun e he w hw ↦ by
     by_contra h'
     exact he (hK0 e fun h ↦ h' ⟨e, h, hw⟩)) hF₁W
@@ -254,10 +255,10 @@ theorem algCh_of_cover (hE : ∀ e ∈ E, ¬ e.IsDiag) {b : ℕ} (h₁ : AlgCh (
     rw [this, one_smul]
   have key := isSufficient_of_blocks (ι := ι) hAJ hBJ hAB hF₁W hF₁A hF₁Q
     (fun e he w hw ↦ ⟨e, he, hw⟩) iE jE (fun e he w hw ↦ ⟨e, he, hw⟩)
-    (fun e he ↦ hE e ((mem_outEdges.mp (mem_edgesJ2.mp he).1).1))
-    (fun e he f hf hef w hw hwf ↦ (mem_edgesJ2.mp hf).2 e (mem_edgesJ2.mp he).1 hef w hwf hw)
-    hiE hjE (jEnd J) (fun e he ↦ jEnd_spec he) (fun e he ↦ (mem_edgesJ4.mp he).2)
-    (fun e he ↦ hE e (mem_edgesJ4.mp he).1) K₄ hK₄ ha hz hne one_ne_zero hF₃ hΨ
+    (fun e he ↦ hE e ((mem_outEdges.mp (mem_edgesJ2.mp he).left).left))
+    (fun e he f hf hef w hw hwf ↦ (mem_edgesJ2.mp hf).right e (mem_edgesJ2.mp he).left hef w hwf hw)
+    hiE hjE (jEnd J) (fun e he ↦ jEnd_spec he) (fun e he ↦ (mem_edgesJ4.mp he).right)
+    (fun e he ↦ hE e (mem_edgesJ4.mp he).left) K₄ hK₄ ha hz hne one_ne_zero hF₃ hΨ
   rw [union_edgesJ] at key
   refine ⟨_, fun f ↦ ?_, fun f hf ↦ ?_, key⟩
   · have hKC := hb f

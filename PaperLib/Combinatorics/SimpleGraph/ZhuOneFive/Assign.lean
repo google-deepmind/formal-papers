@@ -76,17 +76,17 @@ theorem algCh_four_of_isGood (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edge
     AlgCh E 4 := by
   classical
   obtain ⟨ie, hinj, hie⟩ := hJ.tri
-  set ga : Sym2 V → V := fun e ↦ (Quot.out e).1 with hga
-  set gb : Sym2 V → V := fun e ↦ (Quot.out e).2 with hgb
+  set ga : Sym2 V → V := fun e ↦ (Quot.out e).fst with hga
+  set gb : Sym2 V → V := fun e ↦ (Quot.out e).snd with hgb
   have hab : ∀ e, s(ga e, gb e) = e := quot_out_eq
   have hmem : ∀ {e : Sym2 V} {v : V}, v ∈ e → v = ga e ∨ v = gb e := by
     intro e v hv; rw [← hab e] at hv; exact Sym2.mem_iff.mp hv
   have hga_mem : ∀ e, ga e ∈ e := fun e ↦ Sym2.out_fst_mem e
   have hgb_mem : ∀ e, gb e ∈ e := fun e ↦ Sym2.out_snd_mem e
   have habne : ∀ e ∈ E, ga e ≠ gb e := fun e he h ↦ hE.ne (by rw [hab e]; exact he) h
-  have h2E : ∀ e ∈ edgesJ2 E J, e ∈ E := fun e he ↦ (mem_outEdges.mp (mem_edgesJ2.mp he).1).1
+  have h2E : ∀ e ∈ edgesJ2 E J, e ∈ E := fun e he ↦ (mem_outEdges.mp (mem_edgesJ2.mp he).left).left
   have h2J : ∀ e ∈ edgesJ2 E J, ∀ v ∈ e, v ∉ J := fun e he ↦
-    (mem_outEdges.mp (mem_edgesJ2.mp he).1).2
+    (mem_outEdges.mp (mem_edgesJ2.mp he).left).right
   -- the triangle vertices
   obtain ⟨T, hTm⟩ : ∃ T : Finset V, ∀ i, i ∈ T ↔ ∃ g ∈ edgesJ4 E J, ie g = i :=
     ⟨(edgesJ4 E J).image ie, fun _ ↦ mem_image⟩
@@ -98,7 +98,7 @@ theorem algCh_four_of_isGood (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edge
   choose gOf hgOf using hgOf
   have hgOf_eq : ∀ g ∈ edgesJ4 E J, gOf (ie g) = g := fun g hg ↦ by
     have h := hgOf (ie g) ((hTm _).mpr ⟨g, hg, rfl⟩)
-    exact hinj h.1 hg h.2
+    exact hinj h.left hg h.right
   -- the isolated edges of `G - J` whose ends need the assignment
   obtain ⟨kC, hkC⟩ : ∃ kC : Sym2 V → Prop, ∀ e, kC e ↔ 2 ≤ (nJ E J (ga e)).card ∧
       2 ≤ (nJ E J (gb e)).card ∧ ga e ∉ T ∧ gb e ∉ T := ⟨_, fun _ ↦ Iff.rfl⟩
@@ -113,7 +113,7 @@ theorem algCh_four_of_isGood (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edge
   have heOf_eq : ∀ e ∈ edgesJ2 E J, kC e → ∀ v ∈ e, v ∈ Pset ∧ eOf v = e := by
     intro e he hk v hv
     have hvP : v ∈ Pset := (hPm v).mpr ⟨e, he, hv, hk⟩
-    exact ⟨hvP, edgesJ2_eq_of_mem (heOf v hvP).1 he (heOf v hvP).2.1 hv⟩
+    exact ⟨hvP, edgesJ2_eq_of_mem (heOf v hvP).left he (heOf v hvP).right.left hv⟩
   have hPs : ∀ i ∈ Pset, i ∉ J ∧ i ∉ T ∧ 2 ≤ (nJ E J i).card := by
     intro i hi
     obtain ⟨he, hie, hk⟩ := heOf i hi
@@ -143,34 +143,34 @@ theorem algCh_four_of_isGood (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edge
     obtain ⟨p, hp⟩ := card_eq_one.mp (by omega : (bigOut E J j).card = 1)
     obtain ⟨he, hpe, -⟩ := heOf p (hsub (hp ▸ mem_singleton_self p))
     exact hspec j hjJ hpr p hp _ he hpe
-  have hall : ∀ s : Finset N, s.card ≤ (s.biUnion fun j ↦ bigOut E J j.1).card := by
+  have hall : ∀ s : Finset N, s.card ≤ (s.biUnion fun j ↦ bigOut E J j.val).card := by
     intro s
-    have key := card_mul_le_card_mul (fun (j : N) (p : V) ↦ p ∈ bigOut E J j.1)
-      (s := s) (t := s.biUnion fun j ↦ bigOut E J j.1) (m := 2) (n := 2) ?_ ?_
+    have key := card_mul_le_card_mul (fun (j : N) (p : V) ↦ p ∈ bigOut E J j.val)
+      (s := s) (t := s.biUnion fun j ↦ bigOut E J j.val) (m := 2) (n := 2) ?_ ?_
     · omega
     · intro j hj
-      refine (hN2 j.1 j.2).trans (card_le_card fun p hp ↦ ?_)
+      refine (hN2 j.val j.property).trans (card_le_card fun p hp ↦ ?_)
       simp only [mem_bipartiteAbove, mem_biUnion]
       exact ⟨⟨j, hj, hp⟩, hp⟩
     · intro p _
-      calc (s.bipartiteBelow (fun (j : N) (p : V) ↦ p ∈ bigOut E J j.1) p).card
+      calc (s.bipartiteBelow (fun (j : N) (p : V) ↦ p ∈ bigOut E J j.val) p).card
           ≤ ({o1 p, o2 p} : Finset V).card := by
-            refine card_le_card_of_injOn (fun j : N ↦ j.1) (fun j hj ↦ ?_)
+            refine card_le_card_of_injOn (fun j : N ↦ j.val) (fun j hj ↦ ?_)
               (fun a _ b _ h ↦ Subtype.ext h)
             have hj' := mem_coe.mp hj
             simp only [mem_bipartiteBelow] at hj'
             rw [mem_coe, mem_insert, mem_singleton]
-            exact ((hNm _).mp j.2).2.2.2 p hj'.2
+            exact ((hNm _).mp j.property).right.right.right p hj'.right
         _ ≤ 2 := card_le_two
   obtain ⟨w, hwinj, hw⟩ :=
-    (all_card_le_biUnion_card_iff_exists_injective fun j : N ↦ bigOut E J j.1).mp hall
-  have hu : ∀ p, ∃ v : V, (v = o1 p ∨ v = o2 p) ∧ ∀ j : N, w j = p → v ≠ j.1 := by
+    (all_card_le_biUnion_card_iff_exists_injective fun j : N ↦ bigOut E J j.val).mp hall
+  have hu : ∀ p, ∃ v : V, (v = o1 p ∨ v = o2 p) ∧ ∀ j : N, w j = p → v ≠ j.val := by
     intro p
     by_cases h : ∃ j : N, w j = p
     · obtain ⟨j, rfl⟩ := h
-      have h2 := (mem_bigOut.mp (hw j)).2
+      have h2 := (mem_bigOut.mp (hw j)).right
       obtain ⟨-, -, hne⟩ := ho (w j) h2
-      by_cases h1 : j.1 = o1 (w j)
+      by_cases h1 : j.val = o1 (w j)
       · refine ⟨o2 (w j), Or.inr rfl, fun j' hj' ↦ ?_⟩
         rw [hwinj hj', h1]; exact hne.symm
       · refine ⟨o1 (w j), Or.inl rfl, fun j' hj' ↦ ?_⟩
@@ -179,21 +179,21 @@ theorem algCh_four_of_isGood (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edge
       exact ⟨o1 p, Or.inl rfl, fun j hj ↦ absurd hj (h j)⟩
   choose u hu using hu
   have hu_nJ : ∀ p ∈ Pset, u p ∈ nJ E J p := fun p hp ↦ by
-    have := ho p (hPs p hp).2.2
-    rcases (hu p).1 with h | h <;> rw [h]
-    · exact this.1
-    · exact this.2.1
+    have := ho p (hPs p hp).right.right
+    rcases (hu p).left with h | h <;> rw [h]
+    · exact this.left
+    · exact this.right.left
   have hu_ne : ∀ j ∈ J, (privN E J j).Nonempty → bigOut E J j ⊆ Pset →
       ∃ p ∈ bigOut E J j, u p ≠ j := by
     intro j hj hpr hsub
     by_cases hjN : j ∈ N
-    · exact ⟨w ⟨j, hjN⟩, hw ⟨j, hjN⟩, (hu _).2 ⟨j, hjN⟩ rfl⟩
+    · exact ⟨w ⟨j, hjN⟩, hw ⟨j, hjN⟩, (hu _).right ⟨j, hjN⟩ rfl⟩
     · have h : ¬ ∀ p ∈ bigOut E J j, j = o1 p ∨ j = o2 p := fun h ↦
         hjN ((hNm j).mpr ⟨hj, hpr, hsub, h⟩)
       push Not at h
       obtain ⟨p, hp, h1, h2⟩ := h
       refine ⟨p, hp, ?_⟩
-      rcases (hu p).1 with h | h <;> rw [h]
+      rcases (hu p).left with h | h <;> rw [h]
       · exact Ne.symm h1
       · exact Ne.symm h2
   -- the two configurations of an isolated edge
@@ -207,7 +207,7 @@ theorem algCh_four_of_isGood (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edge
     by_cases hek : e ∈ edgesJ2 E J ∧ kC e
     swap
     · exact ⟨ga e, ga e, fun h₁ h₂ ↦ absurd ⟨h₁, h₂⟩ hek⟩
-    obtain ⟨hka, hkb, -, -⟩ := (hkC e).mp hek.2
+    obtain ⟨hka, hkb, -, -⟩ := (hkC e).mp hek.right
     by_cases hc : cfg e
     · obtain ⟨a, ha, hau, b, hb, hbu, hab⟩ := (hcfg e).mp hc
       exact ⟨a, b, fun _ _ ↦ ⟨ha, hau, fun _ ↦ ⟨hb, hbu, hab⟩, fun h ↦ absurd hc h⟩⟩
@@ -236,7 +236,7 @@ theorem algCh_four_of_isGood (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edge
           fun _ ↦ ⟨rfl, fun h ↦ absurd h h1, fun _ ↦ rfl⟩⟩
   choose x y hxy using hxy
   have hxT : ∀ g ∈ edgesJ4 E J, x (ie g) = gb g ∧ y (ie g) = ga g := fun g hg ↦ by
-    have h := (hxy (ie g)).1 ((hTm _).mpr ⟨g, hg, rfl⟩)
+    have h := (hxy (ie g)).left ((hTm _).mpr ⟨g, hg, rfl⟩)
     rwa [hgOf_eq g hg] at h
   have hE2f : ∀ e ∈ edgesJ2 E J, kC e →
       (ga e ∈ Pset ∧ ga e ∈ NC ∧ x (ga e) = u (ga e) ∧ y (ga e) = y1 e) ∧
@@ -246,8 +246,8 @@ theorem algCh_four_of_isGood (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edge
     obtain ⟨hPb, hEb⟩ := heOf_eq e he hk (gb e) (hgb_mem e)
     obtain ⟨-, -, hTa, hTb⟩ := (hkC e).mp hk
     have hne := habne e (h2E e he)
-    obtain ⟨hxa, hya, -⟩ := (hxy (ga e)).2 hTa
-    obtain ⟨hxb, -, hyb⟩ := (hxy (gb e)).2 hTb
+    obtain ⟨hxa, hya, -⟩ := (hxy (ga e)).right hTa
+    obtain ⟨hxb, -, hyb⟩ := (hxy (gb e)).right hTb
     rw [hEa] at hya
     rw [hEb] at hyb
     refine ⟨⟨hPa, (hNCm _).mpr (Or.inr ⟨hPa, Or.inl (by rw [hEa])⟩), hxa, hya rfl⟩,
@@ -266,9 +266,10 @@ theorem algCh_four_of_isGood (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edge
       obtain ⟨hx, hy⟩ := hxT g hg
       rw [hx, hy]
       have hg4 := mem_edgesJ4.mp hg
-      exact ⟨(hie g hg).1, mem_nJ.mpr ⟨hg4.2 _ (hgb_mem g), ((hie g hg).2 _ (hgb_mem g)).1⟩,
-        mem_nJ.mpr ⟨hg4.2 _ (hga_mem g), ((hie g hg).2 _ (hga_mem g)).1⟩,
-        (habne g hg4.1).symm⟩
+      exact ⟨(hie g hg).left, mem_nJ.mpr
+          ⟨hg4.right _ (hgb_mem g), ((hie g hg).right _ (hgb_mem g)).left⟩,
+        mem_nJ.mpr ⟨hg4.right _ (hga_mem g), ((hie g hg).right _ (hga_mem g)).left⟩,
+        (habne g hg4.left).symm⟩
     · obtain ⟨he, hie', hk⟩ := heOf i hP
       generalize eOf i = e at he hie' hk hcond
       obtain ⟨⟨hPa, -, hxa, hya⟩, ⟨hPb, -, hxb, hyb⟩⟩ := hE2f e he hk
@@ -293,7 +294,7 @@ theorem algCh_four_of_isGood (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edge
     · exact ⟨ga e, hga_mem e, fun _ ↦ (hNCm _).mpr (Or.inl hTa)⟩
     by_cases hTb : gb e ∈ T
     · exact ⟨gb e, hgb_mem e, fun _ ↦ (hNCm _).mpr (Or.inl hTb)⟩
-    exact ⟨ga e, hga_mem e, fun _ ↦ (hE2f e he ((hkC e).mpr ⟨ha, hb, hTa, hTb⟩)).1.2.1⟩
+    exact ⟨ga e, hga_mem e, fun _ ↦ (hE2f e he ((hkC e).mpr ⟨ha, hb, hTa, hTb⟩)).left.right.left⟩
   have hij : ∀ e, ∃ i j : V, e ∈ edgesJ2 E J →
       i ∈ e ∧ j ∈ nJ E J i ∧ (2 ≤ (nJ E J i).card → i ∈ NC ∧ j = x i) := by
     intro e
@@ -302,7 +303,7 @@ theorem algCh_four_of_isGood (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edge
     · exact ⟨ga e, ga e, fun h ↦ absurd h he⟩
     obtain ⟨i, hi, hiNC⟩ := hpick e he
     by_cases h2 : 2 ≤ (nJ E J i).card
-    · exact ⟨i, x i, fun _ ↦ ⟨hi, (hNC i (hiNC h2)).2.1, fun _ ↦ ⟨hiNC h2, rfl⟩⟩⟩
+    · exact ⟨i, x i, fun _ ↦ ⟨hi, (hNC i (hiNC h2)).right.left, fun _ ↦ ⟨hiNC h2, rfl⟩⟩⟩
     · obtain ⟨j, hj⟩ := hJ.cover₂ e he i hi
       exact ⟨i, j, fun _ ↦ ⟨hi, hj, fun h ↦ absurd h h2⟩⟩
   choose iE jE hij using hij
@@ -316,18 +317,18 @@ theorem algCh_four_of_isGood (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edge
     obtain ⟨⟨-, hNa, -, hya⟩, ⟨-, hNb, -, hyb⟩⟩ := hE2f e he hk
     obtain ⟨-, -, hTa, hTb⟩ := (hkC e).mp hk
     obtain ⟨-, -, h12, -⟩ := hy12 e he hk
-    refine ⟨he, hab e, hNa, hNb.mpr hc, by rw [hya, hyb]; exact (h12 hc).2.2,
+    refine ⟨he, hab e, hNa, hNb.mpr hc, by rw [hya, hyb]; exact (h12 hc).right.right,
       fun g hg ↦ ⟨fun h ↦ hTa ((hTm _).mpr ⟨g, hg, h⟩), fun h ↦ hTb ((hTm _).mpr ⟨g, hg, h⟩)⟩⟩
   -- the witnesses
   have hTwit : ∀ j, (privN E J j).Nonempty → ∀ g ∈ edgesJ4 E J,
       j ≠ x (ie g) ∧ j ≠ y (ie g) := by
     intro j hpr g hg
-    rw [(hxT g hg).1, (hxT g hg).2]
+    rw [(hxT g hg).left, (hxT g hg).right]
     refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-    · have := ((hie g hg).2 _ (hgb_mem g)).2
+    · have := ((hie g hg).right _ (hgb_mem g)).right
       rw [← h] at this
       exact hpr.ne_empty this
-    · have := ((hie g hg).2 _ (hga_mem g)).2
+    · have := ((hie g hg).right _ (hga_mem g)).right
       rw [← h] at this
       exact hpr.ne_empty this
   have hwit : ∀ j ∈ J, (privN E J j).Nonempty →
@@ -351,7 +352,7 @@ theorem algCh_four_of_isGood (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edge
               Or.inl fun h ↦ hc (hNb.mp h)⟩
             have := mem_nJ.mp (h1b hc)
             rw [← hya, hyj] at this
-            rw [Sym2.eq_swap]; exact this.2
+            rw [Sym2.eq_swap]; exact this.right
         · exact Or.inl ⟨ga e, hpo, hp2, Or.inr ⟨by rw [hxa]; exact Ne.symm hup, Ne.symm hyj⟩⟩
       · by_cases hc : cfg e
         · by_cases hyj : y (gb e) = j
@@ -369,8 +370,10 @@ theorem algCh_four_of_isGood (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edge
         · exact hoT h
         · exact hoP h
   exact algCh_four_of_data hE hJ h₁ ie hinj hie NC x y hNC
-    (fun g hg ↦ ⟨(hNCm _).mpr (Or.inl ((hTm _).mpr ⟨g, hg, rfl⟩)), (hxT g hg).1, (hxT g hg).2⟩)
-    iE jE (fun e he ↦ (hij e he).1) (fun e he ↦ (hij e he).2.1) (fun e he ↦ (hij e he).2.2)
+    (fun g hg ↦
+        ⟨(hNCm _).mpr (Or.inl ((hTm _).mpr ⟨g, hg, rfl⟩)), (hxT g hg).left, (hxT g hg).right⟩)
+    iE jE (fun e he ↦ (hij e he).left) (fun e he ↦ (hij e he).right.left)
+        (fun e he ↦ (hij e he).right.right)
     P₂ ga gb hP₂ hwit
 
 end PaperLib.ZhuOneFive

@@ -183,7 +183,7 @@ theorem exists_mem_support_factorialPair_ne_zero_of_pairIntertwines
     exact mul_ne_zero hε (coeffPair_self_ne_zero (mul_ne_zero hQ hR))
   apply hne
   simp only [F, mul_sum, mul_smul_comm, factorialPair_sum_left, factorialPair_smul_left]
-  exact Finset.sum_eq_zero fun i _ ↦ by rw [h i i.2, mul_zero]
+  exact Finset.sum_eq_zero fun i _ ↦ by rw [h i i.property, mul_zero]
 
 /-- **Lemma 11** (Zhu). If the pairs in `P` have distinct endpoints, then every nonzero real
 polynomial `R` has a monomial `xᴷ` with `⟨φ xᴷ, ψ R⟩ ≠ 0`. -/

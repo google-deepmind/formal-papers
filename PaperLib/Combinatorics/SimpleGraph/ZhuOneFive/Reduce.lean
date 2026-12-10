@@ -162,7 +162,7 @@ theorem algCh_of_light_edge [DecidableEq V] {E : Finset (Sym2 V)} {b : ℕ} {u v
     omega
   have hmb : m ≤ b := by omega
   have hK'D : ∀ e ∈ Dg, K' e = 0 := fun e he ↦
-    hK'0 e fun he' ↦ (mem_filter.mp he').2 (mem_filter.mp he).2
+    hK'0 e fun he' ↦ (mem_filter.mp he').right (mem_filter.mp he).right
   refine ⟨K' + Finsupp.single s(u, v) m + Finsupp.single s(u, w) 1, fun e ↦ ?_, fun e he ↦ ?_,
     F' * (X u + X v) ^ m * (X u + X w), ?_, ?_⟩
   · simp only [Finsupp.add_apply, Finsupp.single_apply]
@@ -174,7 +174,7 @@ theorem algCh_of_light_edge [DecidableEq V] {E : Finset (Sym2 V)} {b : ℕ} {u v
     · omega
   · have h₁ : s(u, v) ≠ e := fun h ↦ he (h ▸ huv)
     have h₂ : s(u, w) ≠ e := fun h ↦ he (h ▸ huw)
-    simp [hK'0 e fun he' ↦ he (mem_filter.mp he').1, h₁, h₂]
+    simp [hK'0 e fun he' ↦ he (mem_filter.mp he').left, h₁, h₂]
   · refine edgeW_mul_mem (edgeW_mul_mem hF'W ?_) ?_
     · have := edgeSum_pow_mem_edgeW s(u, v) m
       rwa [edgeSum_mk] at this
@@ -183,9 +183,9 @@ theorem algCh_of_light_edge [DecidableEq V] {E : Finset (Sym2 V)} {b : ℕ} {u v
   -- the decomposition `Q_E = Q' · (x_u - x_v)^± · R`
   set S : Set V := {t | t ≠ u ∧ t ≠ v} with hS
   have hE'S : ∀ e ∈ E', ∀ t ∈ e, t ∈ S := fun e he t ht ↦ by
-    have h := (mem_filter.mp he).2
+    have h := (mem_filter.mp he).right
     push Not at h
-    exact ⟨fun h' ↦ h.1 (h' ▸ ht), fun h' ↦ h.2 (h' ▸ ht)⟩
+    exact ⟨fun h' ↦ h.left (h' ▸ ht), fun h' ↦ h.right (h' ▸ ht)⟩
   have hF'S : F' ∈ supported ℝ S := edgeW_le_supported (fun e he t ht ↦ hE'S e (by
     by_contra h; exact he (hK'0 e h)) t ht) hF'W
   have hQ'S : edgeQ E' ∈ supported ℝ S := edgeQ_mem_supported hE'S
@@ -214,8 +214,8 @@ theorem algCh_of_light_edge [DecidableEq V] {E : Finset (Sym2 V)} {b : ℕ} {u v
   have hL0 : ∀ p ∈ supported ℝ S, L p = 0 := by
     intro p hp
     rw [mem_supported] at hp
-    have hu : u ∉ p.vars := fun h ↦ (hp h).1 rfl
-    have hv : v ∉ p.vars := fun h ↦ (hp h).2 rfl
+    have hu : u ∉ p.vars := fun h ↦ (hp h).left rfl
+    have hv : v ∉ p.vars := fun h ↦ (hp h).right rfl
     rw [hL, add_apply, pderiv_eq_zero_of_notMem_vars hu, pderiv_eq_zero_of_notMem_vars hv,
       add_zero]
   have hLuv : L (X u - X v) = 0 := by rw [map_sub, hLu, hLv, sub_self]
@@ -261,12 +261,13 @@ theorem algCh_of_light_edge [DecidableEq V] {E : Finset (Sym2 V)} {b : ℕ} {u v
         (mem_insert_of_mem (mem_singleton_self _))).mul (jDegGE_zero y)).mono le_rfl
     · exact (jDegLE_zero_of_mem_supported (J := {u, v}) (fun t ht hts ↦ by
         rcases mem_insert.mp ht with rfl | ht
-        · exact hts.1 rfl
-        · exact hts.2 (mem_singleton.mp ht)) hF'S).jDegLT
+        · exact hts.left rfl
+        · exact hts.right (mem_singleton.mp ht)) hF'S).jDegLT
   have h₁ : L₂ ((X u - X v) * (Q' * R)) = (X u - X v) * L₂ (Q' * R) + Q' * R := by
     rw [Derivation.leibniz, hL₂uv, smul_eq_mul, smul_eq_mul, mul_one]
   have h₂ : ((L : Module.End ℝ (MvPolynomial V ℝ)) ^ m) (Q' * R) = κ • Q' := by
-    rw [derivation_pow_mul_of_eq_zero L (hL0 _ hQ'S), hR, edgeQ, hRL.1, mul_comm, ← smul_eq_C_mul]
+    rw [derivation_pow_mul_of_eq_zero L (hL0 _ hQ'S), hR, edgeQ, hRL.left, mul_comm,
+        ← smul_eq_C_mul]
   have hcore : factorialPair (F' * (X u + X v) ^ m * (X u + X w)) (Q' * ((X u - X v) * R)) =
       κ * factorialPair F' Q' := by
     rw [show Q' * ((X u - X v) * R) = (X u - X v) * (Q' * R) by ring,

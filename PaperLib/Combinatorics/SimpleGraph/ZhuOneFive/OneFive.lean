@@ -53,7 +53,7 @@ theorem exists_isolated_of_not_nice (hE : Nice E) {S : Finset (Sym2 V)} (hS : S 
     (h : ¬ Nice S) : ∃ e ∈ S, IsIsolatedIn S e := by
   by_contra hc
   push Not at hc
-  exact h ⟨fun e he ↦ hE.1 e (hS he), hc⟩
+  exact h ⟨fun e he ↦ hE.left e (hS he), hc⟩
 
 /-! ### 2. Light Edges -/
 
@@ -80,7 +80,7 @@ omit [Fintype V] in
 /-- Removing a light edge with a nice remainder. -/
 theorem algCh_of_light (hE : Nice E) {u v w : V} (hl : Light E u v w)
     (h' : AlgCh (rest E u v) 4) : AlgCh E 4 :=
-  algCh_of_light_edge hE.1 hl.1 hl.2.1 hl.2.2.1 hl.2.2.2 h'
+  algCh_of_light_edge hE.left hl.left hl.right.left hl.right.right.left hl.right.right.right h'
 
 /-! ### 3. The Obstruction to Removing a Light Edge -/
 
@@ -121,14 +121,14 @@ theorem obstruction_aux (hE : Nice E) (hirr : ∀ a b t, Light E a b t → ¬ Ni
   obtain ⟨e₁, he₁, hiso₁⟩ := exists_isolated_of_not_nice hE (rest_subset a b) (hirr a b t hlight)
   induction e₁ using Sym2.ind with | h c d =>
   obtain ⟨hcdE, hac, hbc⟩ := mem_rest.mp he₁
-  obtain ⟨f, hf, hfne, z, hz, hzf⟩ := exists_of_not_isolated (hE.2 _ hcdE)
+  obtain ⟨f, hf, hfne, z, hz, hzf⟩ := exists_of_not_isolated (hE.right _ hcdE)
   have hza : z ≠ a := fun h ↦ hac (h ▸ hz)
   have hzb : z ≠ b := fun h ↦ hbc (h ▸ hz)
   have hfr : f ∉ rest E a b := fun hr ↦ hiso₁ f hr hfne z hz hzf
   obtain ⟨a', ha'f, ha'⟩ : ∃ a' ∈ f, a' = a ∨ a' = b := by
     by_contra h
     push Not at h
-    exact hfr (mem_rest.mpr ⟨hf, fun h' ↦ (h a h').1 rfl, fun h' ↦ (h b h').2 rfl⟩)
+    exact hfr (mem_rest.mpr ⟨hf, fun h' ↦ (h a h').left rfl, fun h' ↦ (h b h').right rfl⟩)
   have hza' : z ≠ a' := by rcases ha' with rfl | rfl <;> assumption
   have hf' : f = s(z, a') := eq_mk_of_mem_of_mem hzf ha'f hza'
   have ha'ab : a' ∈ s(a, b) := by rcases ha' with rfl | rfl <;> simp
@@ -146,14 +146,14 @@ theorem obstruction_aux (hE : Nice E) (hirr : ∀ a b t, Light E a b t → ¬ Ni
     refine hfr' (mem_rest.mpr ⟨hf, fun hu ↦ ?_, fun hv ↦ ?_⟩)
     · rw [hf'] at hu
       rcases Sym2.mem_iff.mp hu with h' | h'
-      · exact h.1 h'.symm
+      · exact h.left h'.symm
       · exact ha'u h'.symm
     · rw [hf'] at hv
       rcases Sym2.mem_iff.mp hv with h' | h'
-      · exact h.2 h'.symm
+      · exact h.right h'.symm
       · exact ha'v h'.symm
   have huvr : s(u, v) ∈ rest E a b := by
-    refine mem_rest.mpr ⟨hl.1, fun h ↦ ?_, fun h ↦ ?_⟩
+    refine mem_rest.mpr ⟨hl.left, fun h ↦ ?_, fun h ↦ ?_⟩
     · rcases Sym2.mem_iff.mp h with h | h
       · exact hau h
       · exact hav h
@@ -172,11 +172,11 @@ theorem obstruction_aux (hE : Nice E) (hirr : ∀ a b t, Light E a b t → ¬ Ni
       refine mem_rest.mpr ⟨hy, fun h' ↦ ?_, fun h' ↦ ?_⟩
       · rcases Sym2.mem_iff.mp h' with h' | h'
         · exact hau h'
-        · exact h.2.1 h'.symm
+        · exact h.right.left h'.symm
       · rcases Sym2.mem_iff.mp h' with h' | h'
         · exact hbu h'
-        · exact h.2.2 h'.symm
-    exact hiso₁ _ hr (fun h' ↦ h.1 (Sym2.congr_right.mp h')) u (Sym2.mem_mk_left u v)
+        · exact h.right.right h'.symm
+    exact hiso₁ _ hr (fun h' ↦ h.left (Sym2.congr_right.mp h')) u (Sym2.mem_mk_left u v)
       (Sym2.mem_mk_left u y)
   · by_contra h
     push Not at h
@@ -184,14 +184,14 @@ theorem obstruction_aux (hE : Nice E) (hirr : ∀ a b t, Light E a b t → ¬ Ni
       refine mem_rest.mpr ⟨hy, fun h' ↦ ?_, fun h' ↦ ?_⟩
       · rcases Sym2.mem_iff.mp h' with h' | h'
         · exact hav h'
-        · exact h.2.1 h'.symm
+        · exact h.right.left h'.symm
       · rcases Sym2.mem_iff.mp h' with h' | h'
         · exact hbv h'
-        · exact h.2.2 h'.symm
+        · exact h.right.right h'.symm
     refine hiso₁ _ hr (fun h' ↦ ?_) v (Sym2.mem_mk_right u v) (Sym2.mem_mk_left v y)
     rcases Sym2.eq_iff.mp h' with ⟨hvu, -⟩ | ⟨-, hyu⟩
-    · exact hE.ne hl.1 hvu.symm
-    · exact h.1 hyu
+    · exact hE.ne hl.left hvu.symm
+    · exact h.left hyu
 
 omit [Fintype V] in
 /-- If no light edge can be removed, then the edges at the ends of a light edge `uv`, other than
@@ -208,12 +208,12 @@ theorem obstruction (hE : Nice E) (hirr : ∀ a b t, Light E a b t → ¬ Nice (
   have hav : a ≠ v := fun h ↦ hv (h ▸ Sym2.mem_mk_left a b)
   have hbu : b ≠ u := fun h ↦ hu (h ▸ Sym2.mem_mk_right a b)
   have hbv : b ≠ v := fun h ↦ hv (h ▸ Sym2.mem_mk_right a b)
-  obtain ⟨f, hf, hfne, z, hz, hzf⟩ := exists_of_not_isolated (hE.2 _ habE)
+  obtain ⟨f, hf, hfne, z, hz, hzf⟩ := exists_of_not_isolated (hE.right _ habE)
   have hfr : f ∉ rest E u v := fun hr ↦ hiso f hr hfne z hz hzf
   obtain ⟨t, htf, ht⟩ : ∃ t ∈ f, t = u ∨ t = v := by
     by_contra h
     push Not at h
-    exact hfr (mem_rest.mpr ⟨hf, fun h' ↦ (h u h').1 rfl, fun h' ↦ (h v h').2 rfl⟩)
+    exact hfr (mem_rest.mpr ⟨hf, fun h' ↦ (h u h').left rfl, fun h' ↦ (h v h').right rfl⟩)
   rcases Sym2.mem_iff.mp hz with rfl | rfl
   · have hzt : z ≠ t := by rcases ht with rfl | rfl <;> assumption
     rw [eq_mk_of_mem_of_mem hzf htf hzt] at hf
@@ -235,7 +235,7 @@ theorem isGood_erase (hJ : IsGood E J) {q : V} (hq : q ∈ J) (hpr : (privN E J 
   have hqJ : ∀ j ∈ J, s(q, j) ∉ E := fun j hj h ↦ by
     have h4 : s(q, j) ∈ edgesJ4 E J := mem_edgesJ4.mpr ⟨h, fun w hw ↦ by
       rcases Sym2.mem_iff.mp hw with rfl | rfl <;> assumption⟩
-    exact hpr.ne_empty ((hie _ h4).2 q (Sym2.mem_mk_left q j)).2
+    exact hpr.ne_empty ((hie _ h4).right q (Sym2.mem_mk_left q j)).right
   have hnJ : ∀ v, nJ E (J.erase q) v = (nJ E J v).erase q := fun v ↦ by
     ext z; simp only [mem_nJ, mem_erase]; tauto
   have hnOut : ∀ j ∈ J, nOut E (J.erase q) j = nOut E J j := fun j hj ↦ by
@@ -248,7 +248,7 @@ theorem isGood_erase (hJ : IsGood E J) {q : V} (hq : q ∈ J) (hpr : (privN E J 
     · rintro ⟨h, hjz⟩; exact ⟨Or.inr h, hjz⟩
   have hz : ∀ z ∈ nOut E J q, nJ E J z = {q} ∨ 3 ≤ (nJ E J z).card := by
     intro z hz
-    have hqz : q ∈ nJ E J z := mem_nJ.mpr ⟨hq, by rw [Sym2.eq_swap]; exact (mem_nOut.mp hz).2⟩
+    have hqz : q ∈ nJ E J z := mem_nJ.mpr ⟨hq, by rw [Sym2.eq_swap]; exact (mem_nOut.mp hz).right⟩
     by_cases h2 : 2 ≤ (nJ E J z).card
     · exact Or.inr (h3 z (mem_bigOut.mpr ⟨hz, h2⟩))
     · exact Or.inl (eq_singleton_iff_unique_mem.mpr
@@ -256,7 +256,8 @@ theorem isGood_erase (hJ : IsGood E J) {q : V} (hq : q ∈ J) (hpr : (privN E J 
   have hnotq : ∀ j ∈ J, ∀ z, s(j, z) ∈ E → z ∉ J → j ≠ q → q ∈ nJ E J z →
       2 ≤ ((nJ E J z).erase q).card := by
     intro j hj z hjz hzJ hjq hqz
-    have hzq : z ∈ nOut E J q := mem_nOut.mpr ⟨hzJ, by rw [Sym2.eq_swap]; exact (mem_nJ.mp hqz).2⟩
+    have hzq : z ∈ nOut E J q := mem_nOut.mpr
+        ⟨hzJ, by rw [Sym2.eq_swap]; exact (mem_nJ.mp hqz).right⟩
     have hjz' : j ∈ nJ E J z := mem_nJ.mpr ⟨hj, by rw [Sym2.eq_swap]; exact hjz⟩
     rcases hz z hzq with h | h
     · rw [h] at hjz'; exact absurd (mem_singleton.mp hjz') hjq
@@ -282,8 +283,8 @@ theorem isGood_erase (hJ : IsGood E J) {q : V} (hq : q ∈ J) (hpr : (privN E J 
   · -- touch
     obtain ⟨o, ho⟩ := hbig
     obtain ⟨j, hj, hjq⟩ := exists_mem_ne (by have := h3 o ho; omega : 1 < (nJ E J o).card) q
-    exact ⟨s(o, j), (mem_nJ.mp hj).2, j, Sym2.mem_mk_right o j,
-      mem_erase.mpr ⟨hjq, (mem_nJ.mp hj).1⟩⟩
+    exact ⟨s(o, j), (mem_nJ.mp hj).right, j, Sym2.mem_mk_right o j,
+      mem_erase.mpr ⟨hjq, (mem_nJ.mp hj).left⟩⟩
   · -- noIso
     intro j hj i hi hij
     obtain ⟨hjq, hjJ⟩ := mem_erase.mp hj
@@ -303,10 +304,10 @@ theorem isGood_erase (hJ : IsGood E J) {q : V} (hq : q ∈ J) (hpr : (privN E J 
     obtain ⟨hjq, hjJ⟩ := mem_erase.mp hj
     rw [hpriv j hjJ hjq]; exact hJ.priv j hjJ
   · -- tri
-    refine ⟨ie, hinj.mono fun e he ↦ h4 he, fun e he ↦ ⟨fun h ↦ (hie e (h4 he)).1
-      (mem_of_mem_erase h), fun w hw ↦ ⟨((hie e (h4 he)).2 w hw).1, ?_⟩⟩⟩
-    obtain ⟨hwq, hwJ⟩ := mem_erase.mp ((mem_edgesJ4.mp he).2 w hw)
-    rw [hpriv w hwJ hwq]; exact ((hie e (h4 he)).2 w hw).2
+    refine ⟨ie, hinj.mono fun e he ↦ h4 he, fun e he ↦ ⟨fun h ↦ (hie e (h4 he)).left
+      (mem_of_mem_erase h), fun w hw ↦ ⟨((hie e (h4 he)).right w hw).left, ?_⟩⟩⟩
+    obtain ⟨hwq, hwJ⟩ := mem_erase.mp ((mem_edgesJ4.mp he).right w hw)
+    rw [hpriv w hwJ hwq]; exact ((hie e (h4 he)).right w hw).right
   · -- cover₂
     intro e he w hw
     obtain ⟨heo, hiso⟩ := mem_edgesJ2.mp he
@@ -337,12 +338,12 @@ theorem isGood_erase (hJ : IsGood E J) {q : V} (hq : q ∈ J) (hpr : (privN E J 
     have hJe : ∀ z ∈ e, z ∉ J := fun z hz h ↦
       hout z hz (mem_erase.mpr ⟨fun h' ↦ hqe (h' ▸ hz), h⟩)
     have he2 : e ∈ edgesJ2 E J := mem_edgesJ2.mpr ⟨mem_outEdges.mpr ⟨heE, hJe⟩,
-      fun f hf hfe z hz hzf ↦ hiso f (mem_outEdges.mpr ⟨(mem_outEdges.mp hf).1,
-        fun y hy ↦ hout' y ((mem_outEdges.mp hf).2 y hy)⟩) hfe z hz hzf⟩
+      fun f hf hfe z hz hzf ↦ hiso f (mem_outEdges.mpr ⟨(mem_outEdges.mp hf).left,
+        fun y hy ↦ hout' y ((mem_outEdges.mp hf).right y hy)⟩) hfe z hz hzf⟩
     rw [hnJ]
     have hqw : q ∉ nJ E J w := by
       intro hqw
-      have hwq : s(w, q) ∈ outEdges E (J.erase q) := mem_outEdges.mpr ⟨(mem_nJ.mp hqw).2,
+      have hwq : s(w, q) ∈ outEdges E (J.erase q) := mem_outEdges.mpr ⟨(mem_nJ.mp hqw).right,
         fun z hz ↦ by
           rcases Sym2.mem_iff.mp hz with rfl | rfl
           · exact hout z hw
@@ -390,7 +391,7 @@ theorem no_special (hE : Nice E) (hJ : IsGood E J)
     by_cases hzJ : z ∈ J
     · have h4 : s(j, z) ∈ edgesJ4 E J := mem_edgesJ4.mpr ⟨hz, fun w hw ↦ by
         rcases Sym2.mem_iff.mp hw with rfl | rfl <;> assumption⟩
-      exact absurd ((hie _ h4).2 j (Sym2.mem_mk_left j z)).2 (ne_empty_of_mem hq)
+      exact absurd ((hie _ h4).right j (Sym2.mem_mk_left j z)).right (ne_empty_of_mem hq)
     have hzo : z ∈ nOut E J j := mem_nOut.mpr ⟨hzJ, hz⟩
     have hjz : j ∈ nJ E J z := mem_nJ.mpr ⟨hj, by rw [Sym2.eq_swap]; exact hz⟩
     by_cases h2 : 2 ≤ (nJ E J z).card
@@ -443,10 +444,10 @@ theorem no_special (hE : Nice E) (hJ : IsGood E J)
   obtain ⟨a, b, hab, -, -, -, -, hNa, hNb⟩ := obstruction hE hirr hlight
   have hq' : q = a ∨ q = b := (hNa q hjq).resolve_left hqp
   have hj₂' : j₂ = a ∨ j₂ = b := by
-    rcases hNb j₂ ((mem_nJ.mp hj₂).2) with h | h
+    rcases hNb j₂ ((mem_nJ.mp hj₂).right) with h | h
     · exact absurd h hj₂j
     · exact h
-  have hj₂J : j₂ ∈ J := (mem_nJ.mp hj₂).1
+  have hj₂J : j₂ ∈ J := (mem_nJ.mp hj₂).left
   have hj₂q : j₂ ≠ q := fun h ↦ hqJ (h ▸ hj₂J)
   have hqj₂ : s(q, j₂) ∈ E := by
     rcases hq' with rfl | rfl <;> rcases hj₂' with rfl | rfl
@@ -466,7 +467,7 @@ theorem exists_isGood_min (hE : Nice E) (hne : E.Nonempty) :
   obtain ⟨J₀, hJ₀⟩ := exists_isGood hE hne
   obtain ⟨J, hJ, hmin⟩ := exists_min_image (univ.filter fun J ↦ IsGood E J) card
     ⟨J₀, mem_filter.mpr ⟨mem_univ _, hJ₀⟩⟩
-  exact ⟨J, (mem_filter.mp hJ).2, fun J' hJ' ↦ hmin J' (mem_filter.mpr ⟨mem_univ _, hJ'⟩)⟩
+  exact ⟨J, (mem_filter.mp hJ).right, fun J' hJ' ↦ hmin J' (mem_filter.mpr ⟨mem_univ _, hJ'⟩)⟩
 
 omit [Fintype V] [DecidableEq V] in
 /-- **Theorem 3** (Zhu): every nice graph is algebraically `(1,5)`-choosable. -/
@@ -479,7 +480,7 @@ theorem algCh_four [Finite V] (hE : Nice E) : AlgCh E 4 := by
   · exact algCh_empty 4
   by_cases hred : ∃ u v w, Light E u v w ∧ Nice (rest E u v)
   · obtain ⟨u, v, w, hl, hnice⟩ := hred
-    exact algCh_of_light hE hl (ih _ (hn ▸ card_rest_lt hl.1) hnice rfl)
+    exact algCh_of_light hE hl (ih _ (hn ▸ card_rest_lt hl.left) hnice rfl)
   push Not at hred
   obtain ⟨J, hJ, hmin⟩ := exists_isGood_min hE hne
   exact algCh_four_of_isGood hE hJ (ih _ (hn ▸ card_edgesJ1_lt hJ) (hE.edgesJ1 J) rfl)
