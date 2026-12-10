@@ -108,9 +108,15 @@ variable [Fintype S] [DecidableEq S]
 /-- Path load of the ordered pair `(z, w)`:
 $\sum_{x, y} \pi(x) Q(x, y)\,|\gamma_{xy}|\,\#\{i : (x_i, x_{i+1}) = (z, w)\}$, where
 $|\gamma_{xy}|$ is the number of edges of the path `γ x y`. -/
-noncomputable def pathLoad (π : S → ℝ) (Q : Matrix S S ℝ) (γ : S → S → List S) (z w : S) : ℝ :=
+@[expose] noncomputable def pathLoad (π : S → ℝ) (Q : Matrix S S ℝ) (γ : S → S → List S)
+    (z w : S) : ℝ :=
   ∑ x, ∑ y, π x * Q x y *
     (((pathEdges (γ x y)).length : ℝ) * ((pathEdges (γ x y)).count (z, w) : ℝ))
+
+/-- Definitional unfolding of `PaperLib.MarkovChain.pathLoad`. -/
+lemma pathLoad_def (π : S → ℝ) (Q : Matrix S S ℝ) (γ : S → S → List S) (z w : S) :
+    pathLoad π Q γ z w = ∑ x, ∑ y, π x * Q x y *
+      (((pathEdges (γ x y)).length : ℝ) * ((pathEdges (γ x y)).count (z, w) : ℝ)) := rfl
 
 /-- A sum over a list of ordered pairs, regrouped by multiplicity. -/
 theorem sum_map_eq_sum_count (l : List (S × S)) (g : S × S → ℝ) :
