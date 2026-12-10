@@ -82,6 +82,129 @@ theorem X_mem_edgeW_triangle (a b i : V) :
 
 variable [Fintype V] [DecidableEq V] {E : Finset (Sym2 V)} {J : Finset V}
 
+omit [Fintype V] in
+/-- The edge multiplicities of the covering family in `algCh_five_of_isGood` are at most `5`:
+each of the seven families meets an edge at most once, and the conflicting ones exclude each
+other. -/
+theorem cover_card_le_five {ie a b jE : Sym2 V → V} {P : Finset (V × V)}
+    {σ : V → Equiv.Perm V} (hinj : Set.InjOn ie (edgesJ4 E J)) (hab : ∀ e, s(a e, b e) = e)
+    (haMem : ∀ e, a e ∈ e) (ha4 : ∀ e ∈ edgesJ4 E J, a e ∈ J)
+    (hb4 : ∀ e ∈ edgesJ4 E J, b e ∈ J) (habne : ∀ e ∈ edgesJ4 E J, a e ≠ b e)
+    (hie4 : ∀ e ∈ edgesJ4 E J, ie e ∉ J) (hσb : ∀ e ∈ edgesJ4 E J, σ (ie e) (b e) = a e)
+    (ha2 : ∀ e ∈ edgesJ2 E J, a e ∉ J) (hjJ : ∀ e ∈ edgesJ2 E J, jE e ∈ J)
+    (hP1 : ∀ p ∈ P, p.fst ∉ J) (hP2 : ∀ p ∈ P, p.snd ∈ J) (hP3 : ∀ p ∈ P, σ p.fst p.snd ∈ J)
+    (hPb : ∀ p ∈ P, ∀ e ∈ edgesJ4 E J, ie e = p.fst → p.snd ≠ b e) :
+    ∀ f,
+        ((edgesJ2 E J).filter fun e ↦ s(a e, jE e) = f).card +
+        2 * ((P.filter fun p ↦ s(p.snd, p.fst) = f).card +
+          (P.filter fun p ↦ s(p.fst, σ p.fst p.snd) = f).card) +
+        (((edgesJ4 E J).filter fun e ↦ s(a e, b e) = f).card +
+          ((edgesJ4 E J).filter fun e ↦ s(b e, ie e) = f).card +
+          ((edgesJ4 E J).filter fun e ↦ s(ie e, a e) = f).card) ≤ 5 := by
+  have oneJ : ∀ {x y x' y' : V}, x ∉ J → y ∈ J → x' ∉ J → y' ∈ J → s(x, y) = s(x', y') →
+      x = x' ∧ y = y' := by
+    intro x y x' y' hx hy hx' hy' h
+    rcases Sym2.eq_iff.mp h with h | ⟨h₁, -⟩
+    · exact h
+    · exact absurd (h₁ ▸ hy') hx
+  intro f
+  have hA : ((edgesJ2 E J).filter fun e ↦ s(a e, jE e) = f).card ≤ 1 := by
+    refine card_le_one.mpr fun e he e' he' ↦ ?_
+    rw [mem_filter] at he he'
+    have h₁ := (oneJ (ha2 e he.left) (hjJ e he.left) (ha2 e' he'.left) (hjJ e' he'.left)
+      (he.right.trans he'.right.symm)).left
+    by_contra hne
+    exact (mem_edgesJ2.mp he'.left).right e (mem_edgesJ2.mp he.left).left hne (a e')
+      (haMem e') (h₁ ▸ haMem e)
+  have hB1 : (P.filter fun p ↦ s(p.snd, p.fst) = f).card ≤ 1 := by
+    refine card_le_one.mpr fun p hp q hq ↦ ?_
+    rw [mem_filter] at hp hq
+    have h := hp.right.trans hq.right.symm
+    rw [Sym2.eq_swap, Sym2.eq_swap (a := q.snd)] at h
+    obtain ⟨h₁, h₂⟩ := oneJ (hP1 p hp.left) (hP2 p hp.left) (hP1 q hq.left) (hP2 q hq.left) h
+    exact Prod.ext h₁ h₂
+  have hB2 : (P.filter fun p ↦ s(p.fst, σ p.fst p.snd) = f).card ≤ 1 := by
+    refine card_le_one.mpr fun p hp q hq ↦ ?_
+    rw [mem_filter] at hp hq
+    obtain ⟨h₁, h₂⟩ := oneJ (hP1 p hp.left) (hP3 p hp.left) (hP1 q hq.left) (hP3 q hq.left)
+      (hp.right.trans hq.right.symm)
+    rw [h₁] at h₂
+    exact Prod.ext h₁ ((σ q.fst).injective h₂)
+  have hC1 : ((edgesJ4 E J).filter fun e ↦ s(a e, b e) = f).card ≤ 1 := by
+    refine card_le_one.mpr fun e he e' he' ↦ ?_
+    rw [mem_filter, hab] at he he'
+    exact he.right.trans he'.right.symm
+  have hC2 : ((edgesJ4 E J).filter fun e ↦ s(b e, ie e) = f).card ≤ 1 := by
+    refine card_le_one.mpr fun e he e' he' ↦ ?_
+    rw [mem_filter, Sym2.eq_swap] at he he'
+    exact hinj he.left he'.left
+        (oneJ (hie4 e he.left) (hb4 e he.left) (hie4 e' he'.left) (hb4 e' he'.left)
+      (he.right.trans he'.right.symm)).left
+  have hC3 : ((edgesJ4 E J).filter fun e ↦ s(ie e, a e) = f).card ≤ 1 := by
+    refine card_le_one.mpr fun e he e' he' ↦ ?_
+    rw [mem_filter] at he he'
+    exact hinj he.left he'.left
+        (oneJ (hie4 e he.left) (ha4 e he.left) (hie4 e' he'.left) (ha4 e' he'.left)
+      (he.right.trans he'.right.symm)).left
+  have hC23 : ((edgesJ4 E J).filter fun e ↦ s(b e, ie e) = f).card = 0 ∨
+      ((edgesJ4 E J).filter fun e ↦ s(ie e, a e) = f).card = 0 := by
+    by_contra h
+    push Not at h
+    obtain ⟨e, he⟩ := card_pos.mp (Nat.pos_of_ne_zero h.left)
+    obtain ⟨e', he'⟩ := card_pos.mp (Nat.pos_of_ne_zero h.right)
+    rw [mem_filter, Sym2.eq_swap] at he
+    rw [mem_filter] at he'
+    obtain ⟨h₁, h₂⟩ := oneJ (hie4 e he.left) (hb4 e he.left) (hie4 e' he'.left) (ha4 e' he'.left)
+      (he.right.trans he'.right.symm)
+    have := hinj he.left he'.left h₁
+    subst this
+    exact habne e he.left h₂.symm
+  have hC1z : ((edgesJ4 E J).filter fun e ↦ s(a e, b e) = f).card = 0 ∨
+      (((edgesJ2 E J).filter fun e ↦ s(a e, jE e) = f).card = 0 ∧
+      (P.filter fun p ↦ s(p.snd, p.fst) = f).card = 0 ∧
+      (P.filter fun p ↦ s(p.fst, σ p.fst p.snd) = f).card = 0 ∧
+      ((edgesJ4 E J).filter fun e ↦ s(b e, ie e) = f).card = 0 ∧
+      ((edgesJ4 E J).filter fun e ↦ s(ie e, a e) = f).card = 0) := by
+    by_cases h : ((edgesJ4 E J).filter fun e ↦ s(a e, b e) = f).card = 0
+    · exact Or.inl h
+    right
+    obtain ⟨e, he⟩ := card_pos.mp (Nat.pos_of_ne_zero h)
+    rw [mem_filter, hab] at he
+    obtain ⟨he, rfl⟩ := he
+    have hin := (mem_edgesJ4.mp he).right
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
+      refine card_eq_zero.mpr (filter_eq_empty_iff.mpr fun x hx h ↦ ?_)
+    · exact ha2 x hx (hin _ (h ▸ Sym2.mem_mk_left _ _))
+    · exact hP1 x hx (hin _ (h ▸ Sym2.mem_mk_right _ _))
+    · exact hP1 x hx (hin _ (h ▸ Sym2.mem_mk_left _ _))
+    · exact hie4 x hx (hin _ (h ▸ Sym2.mem_mk_right _ _))
+    · exact hie4 x hx (hin _ (h ▸ Sym2.mem_mk_left _ _))
+  have hC2B : ((edgesJ4 E J).filter fun e ↦ s(b e, ie e) = f).card = 0 ∨
+      (P.filter fun p ↦ s(p.snd, p.fst) = f).card = 0 := by
+    by_cases h : ((edgesJ4 E J).filter fun e ↦ s(b e, ie e) = f).card = 0
+    · exact Or.inl h
+    right
+    obtain ⟨e, he⟩ := card_pos.mp (Nat.pos_of_ne_zero h)
+    rw [mem_filter] at he
+    refine card_eq_zero.mpr (filter_eq_empty_iff.mpr fun p hp hpf ↦ ?_)
+    have h' := hpf.trans he.right.symm
+    rw [Sym2.eq_swap, Sym2.eq_swap (a := b e)] at h'
+    obtain ⟨h₁, h₂⟩ := oneJ (hP1 p hp) (hP2 p hp) (hie4 e he.left) (hb4 e he.left) h'
+    exact hPb p hp e he.left h₁.symm h₂
+  have hC3B : ((edgesJ4 E J).filter fun e ↦ s(ie e, a e) = f).card = 0 ∨
+      (P.filter fun p ↦ s(p.fst, σ p.fst p.snd) = f).card = 0 := by
+    by_cases h : ((edgesJ4 E J).filter fun e ↦ s(ie e, a e) = f).card = 0
+    · exact Or.inl h
+    right
+    obtain ⟨e, he⟩ := card_pos.mp (Nat.pos_of_ne_zero h)
+    rw [mem_filter] at he
+    refine card_eq_zero.mpr (filter_eq_empty_iff.mpr fun p hp hpf ↦ ?_)
+    obtain ⟨h₁, h₂⟩ := oneJ (hP1 p hp) (hP3 p hp) (hie4 e he.left) (ha4 e he.left)
+      (hpf.trans he.right.symm)
+    rw [← hσb e he.left, h₁] at h₂
+    exact hPb p hp e he.left h₁.symm ((σ (ie e)).injective h₂)
+  omega
+
 /-- **Lemma 4** (Zhu) together with Corollary 1: if `J` is good and `G_{J,1}` is algebraically
 `(1,6)`-choosable, then so is `G`. -/
 theorem algCh_five_of_isGood (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edgesJ1 E J) 5) :
@@ -150,12 +273,6 @@ theorem algCh_five_of_isGood (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edge
       Finsupp.smul_apply, smul_eq_mul, Finsupp.single_apply, sum_add_distrib, sum_boole,
       Nat.cast_id, add_zero]
     ring
-  have oneJ : ∀ {x y x' y' : V}, x ∉ J → y ∈ J → x' ∉ J → y' ∈ J → s(x, y) = s(x', y') →
-      x = x' ∧ y = y' := by
-    intro x y x' y' hx hy hx' hy' h
-    rcases Sym2.eq_iff.mp h with h | ⟨h₁, -⟩
-    · exact h
-    · exact absurd (h₁ ▸ hy') hx
   have ha2 : ∀ e ∈ edgesJ2 E J, a e ∉ J := fun e he ↦
     (mem_outEdges.mp (mem_edgesJ2.mp he).left).right _ (Sym2.out_fst_mem e)
   have hjJ : ∀ e ∈ edgesJ2 E J, jE e ∈ J := fun e he ↦ (mem_nJ.mp (hjE e he)).left
@@ -163,110 +280,9 @@ theorem algCh_five_of_isGood (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edge
   have hP2 : ∀ p ∈ P, p.snd ∈ J := fun p hp ↦ (mem_nJ.mp (mem_P.mp hp).right.right.left).left
   have hP3 : ∀ p ∈ P, σ p.fst p.snd ∈ J := fun p hp ↦ (mem_nJ.mp (hσJ p hp)).left
   have hie4 : ∀ e ∈ edgesJ4 E J, ie e ∉ J := fun e he ↦ (hie e he).left
-  have hbound : ∀ f,
-      ((edgesJ2 E J).filter fun e ↦ s(a e, jE e) = f).card +
-      2 * ((P.filter fun p ↦ s(p.snd, p.fst) = f).card +
-        (P.filter fun p ↦ s(p.fst, σ p.fst p.snd) = f).card) +
-      (((edgesJ4 E J).filter fun e ↦ s(a e, b e) = f).card +
-        ((edgesJ4 E J).filter fun e ↦ s(b e, ie e) = f).card +
-        ((edgesJ4 E J).filter fun e ↦ s(ie e, a e) = f).card) ≤ 5 := by
-    intro f
-    have hA : ((edgesJ2 E J).filter fun e ↦ s(a e, jE e) = f).card ≤ 1 := by
-      refine card_le_one.mpr fun e he e' he' ↦ ?_
-      rw [mem_filter] at he he'
-      have h₁ := (oneJ (ha2 e he.left) (hjJ e he.left) (ha2 e' he'.left) (hjJ e' he'.left)
-        (he.right.trans he'.right.symm)).left
-      by_contra hne
-      exact (mem_edgesJ2.mp he'.left).right e (mem_edgesJ2.mp he.left).left hne (a e')
-        (Sym2.out_fst_mem e') (h₁ ▸ Sym2.out_fst_mem e)
-    have hB1 : (P.filter fun p ↦ s(p.snd, p.fst) = f).card ≤ 1 := by
-      refine card_le_one.mpr fun p hp q hq ↦ ?_
-      rw [mem_filter] at hp hq
-      have h := hp.right.trans hq.right.symm
-      rw [Sym2.eq_swap, Sym2.eq_swap (a := q.snd)] at h
-      obtain ⟨h₁, h₂⟩ := oneJ (hP1 p hp.left) (hP2 p hp.left) (hP1 q hq.left) (hP2 q hq.left) h
-      exact Prod.ext h₁ h₂
-    have hB2 : (P.filter fun p ↦ s(p.fst, σ p.fst p.snd) = f).card ≤ 1 := by
-      refine card_le_one.mpr fun p hp q hq ↦ ?_
-      rw [mem_filter] at hp hq
-      obtain ⟨h₁, h₂⟩ := oneJ (hP1 p hp.left) (hP3 p hp.left) (hP1 q hq.left) (hP3 q hq.left)
-        (hp.right.trans hq.right.symm)
-      rw [h₁] at h₂
-      exact Prod.ext h₁ ((σ q.fst).injective h₂)
-    have hC1 : ((edgesJ4 E J).filter fun e ↦ s(a e, b e) = f).card ≤ 1 := by
-      refine card_le_one.mpr fun e he e' he' ↦ ?_
-      rw [mem_filter, hab] at he he'
-      exact he.right.trans he'.right.symm
-    have hC2 : ((edgesJ4 E J).filter fun e ↦ s(b e, ie e) = f).card ≤ 1 := by
-      refine card_le_one.mpr fun e he e' he' ↦ ?_
-      rw [mem_filter, Sym2.eq_swap] at he he'
-      exact hinj he.left he'.left
-          (oneJ (hie4 e he.left) (hb4 e he.left) (hie4 e' he'.left) (hb4 e' he'.left)
-        (he.right.trans he'.right.symm)).left
-    have hC3 : ((edgesJ4 E J).filter fun e ↦ s(ie e, a e) = f).card ≤ 1 := by
-      refine card_le_one.mpr fun e he e' he' ↦ ?_
-      rw [mem_filter] at he he'
-      exact hinj he.left he'.left
-          (oneJ (hie4 e he.left) (ha4 e he.left) (hie4 e' he'.left) (ha4 e' he'.left)
-        (he.right.trans he'.right.symm)).left
-    have hC23 : ((edgesJ4 E J).filter fun e ↦ s(b e, ie e) = f).card = 0 ∨
-        ((edgesJ4 E J).filter fun e ↦ s(ie e, a e) = f).card = 0 := by
-      by_contra h
-      push Not at h
-      obtain ⟨e, he⟩ := card_pos.mp (Nat.pos_of_ne_zero h.left)
-      obtain ⟨e', he'⟩ := card_pos.mp (Nat.pos_of_ne_zero h.right)
-      rw [mem_filter, Sym2.eq_swap] at he
-      rw [mem_filter] at he'
-      obtain ⟨h₁, h₂⟩ := oneJ (hie4 e he.left) (hb4 e he.left) (hie4 e' he'.left) (ha4 e' he'.left)
-        (he.right.trans he'.right.symm)
-      have := hinj he.left he'.left h₁
-      subst this
-      exact habne e he.left h₂.symm
-    have hC1z : ((edgesJ4 E J).filter fun e ↦ s(a e, b e) = f).card = 0 ∨
-        (((edgesJ2 E J).filter fun e ↦ s(a e, jE e) = f).card = 0 ∧
-        (P.filter fun p ↦ s(p.snd, p.fst) = f).card = 0 ∧
-        (P.filter fun p ↦ s(p.fst, σ p.fst p.snd) = f).card = 0 ∧
-        ((edgesJ4 E J).filter fun e ↦ s(b e, ie e) = f).card = 0 ∧
-        ((edgesJ4 E J).filter fun e ↦ s(ie e, a e) = f).card = 0) := by
-      by_cases h : ((edgesJ4 E J).filter fun e ↦ s(a e, b e) = f).card = 0
-      · exact Or.inl h
-      right
-      obtain ⟨e, he⟩ := card_pos.mp (Nat.pos_of_ne_zero h)
-      rw [mem_filter, hab] at he
-      obtain ⟨he, rfl⟩ := he
-      have hin := (mem_edgesJ4.mp he).right
-      refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
-        refine card_eq_zero.mpr (filter_eq_empty_iff.mpr fun x hx h ↦ ?_)
-      · exact ha2 x hx (hin _ (h ▸ Sym2.mem_mk_left _ _))
-      · exact hP1 x hx (hin _ (h ▸ Sym2.mem_mk_right _ _))
-      · exact hP1 x hx (hin _ (h ▸ Sym2.mem_mk_left _ _))
-      · exact hie4 x hx (hin _ (h ▸ Sym2.mem_mk_right _ _))
-      · exact hie4 x hx (hin _ (h ▸ Sym2.mem_mk_left _ _))
-    have hC2B : ((edgesJ4 E J).filter fun e ↦ s(b e, ie e) = f).card = 0 ∨
-        (P.filter fun p ↦ s(p.snd, p.fst) = f).card = 0 := by
-      by_cases h : ((edgesJ4 E J).filter fun e ↦ s(b e, ie e) = f).card = 0
-      · exact Or.inl h
-      right
-      obtain ⟨e, he⟩ := card_pos.mp (Nat.pos_of_ne_zero h)
-      rw [mem_filter] at he
-      refine card_eq_zero.mpr (filter_eq_empty_iff.mpr fun p hp hpf ↦ ?_)
-      have h' := hpf.trans he.right.symm
-      rw [Sym2.eq_swap, Sym2.eq_swap (a := b e)] at h'
-      obtain ⟨h₁, h₂⟩ := oneJ (hP1 p hp) (hP2 p hp) (hie4 e he.left) (hb4 e he.left) h'
-      exact (mem_P.mp hp).right.right.right e he.left h₁.symm h₂
-    have hC3B : ((edgesJ4 E J).filter fun e ↦ s(ie e, a e) = f).card = 0 ∨
-        (P.filter fun p ↦ s(p.fst, σ p.fst p.snd) = f).card = 0 := by
-      by_cases h : ((edgesJ4 E J).filter fun e ↦ s(ie e, a e) = f).card = 0
-      · exact Or.inl h
-      right
-      obtain ⟨e, he⟩ := card_pos.mp (Nat.pos_of_ne_zero h)
-      rw [mem_filter] at he
-      refine card_eq_zero.mpr (filter_eq_empty_iff.mpr fun p hp hpf ↦ ?_)
-      obtain ⟨h₁, h₂⟩ := oneJ (hP1 p hp) (hP3 p hp) (hie4 e he.left) (ha4 e he.left)
-        (hpf.trans he.right.symm)
-      rw [← (hσ (ie e)).right e he.left rfl, h₁] at h₂
-      exact (mem_P.mp hp).right.right.right e he.left h₁.symm ((σ (ie e)).injective h₂)
-    omega
+  have hbound := cover_card_le_five hinj hab (fun e ↦ Sym2.out_fst_mem e) ha4 hb4 habne hie4
+    (fun e he ↦ (hσ (ie e)).right e he rfl) ha2 hjJ hP1 hP2 hP3
+    (fun p hp ↦ (mem_P.mp hp).right.right.right)
   refine algCh_of_cover hE.left h₁ a jE (fun e _ ↦ Sym2.out_fst_mem e)
     (fun e he ↦ (mem_nJ.mp (hjE e he)).left) (fun e he ↦ (mem_nJ.mp (hjE e he)).right) P Prod.snd l
     (fun p hp ↦ (mem_nJ.mp (mem_P.mp hp).right.right.left).left)
