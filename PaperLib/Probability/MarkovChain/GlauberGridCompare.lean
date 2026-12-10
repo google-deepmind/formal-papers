@@ -7,7 +7,6 @@ module
 
 public import PaperLib.Probability.MarkovChain.GlauberGridVariance
 public import PaperLib.Probability.MarkovChain.PathComparison
-public import PaperLib.Probability.MarkovChain.RelaxationTime
 public import PaperLib.Probability.MarkovChain.GlauberGridColoring
 
 /-!
@@ -36,6 +35,8 @@ spectral gap of the chain with tower moves to Glauber dynamics.
 - `ProbabilityTheory.mixingTime_glauberGridColoringMatrix_le_poly`,
   `ProbabilityTheory.mixingTime_glauberGridColoringMatrix_le_min_max`: for $m, n \ge 2$, Glauber
   dynamics mixes within $600 (m + n)^5 (m n)^4 \le 19200 \min(m, n)^4 \max(m, n)^9$ steps.
+- `ProbabilityTheory.glauber_grid_three_coloring_mixing_of_two_le_of_le`: the paper's theorem,
+  $C m^4 n^9$ for $2 \le m \le n$.
 
 ## References
 
@@ -515,13 +516,6 @@ open PaperLib.MarkovChain
 
 variable {m n : ℕ} {x y : (rectGridGraph m n).Coloring (Fin 3)}
 
-/-- Two distinct colorings differ at some cell. -/
-lemma exists_apply_ne {x y : (rectGridGraph m n).Coloring (Fin 3)} (hne : x ≠ y) :
-    ∃ v, x v ≠ y v := by
-  by_contra hc
-  push Not at hc
-  exact hne (by ext u; exact congrArg Fin.val (hc u))
-
 /-- A seed moving `x` to a coloring `y` that is neither `x` nor a tower move of `x` recolors a cell
 `v` where they differ to `y v`, with threshold below $4 (m+n)!$, and `y` is a Glauber neighbor of
 `x`. -/
@@ -658,7 +652,7 @@ theorem IsTowerPair.card_mul_le (h : IsTowerPair x y) :
 theorem card_auxStep_eq_le_of_not_isTowerPair (hne : x ≠ y) (hxy : ¬ IsTowerPair x y) :
     (univ.filter fun θ : AuxSeed m n ↦ auxStep x θ = y).card ≤ 4 * (m + n).factorial := by
   classical
-  obtain ⟨v, hv⟩ := exists_apply_ne hne
+  obtain ⟨v, hv⟩ := DFunLike.exists_ne hne
   set S := univ.filter fun u : Fin (auxDen m n) ↦
     ((u : ℕ) + 1) * 1 ≤ 4 * (m + n).factorial with hSdef
   have hS := card_filter_succ_mul_le (auxDen m n) 1 (4 * (m + n).factorial) one_pos
@@ -676,7 +670,7 @@ reached in one step. -/
 theorem card_auxStep_eq_eq_zero (hne : x ≠ y) (hxy : ¬ IsTowerPair x y)
     (hadj : ¬ (glauberGraph m n).Adj x y) :
     (univ.filter fun θ : AuxSeed m n ↦ auxStep x θ = y).card = 0 := by
-  obtain ⟨v, hv⟩ := exists_apply_ne hne
+  obtain ⟨v, hv⟩ := DFunLike.exists_ne hne
   rw [card_eq_zero, filter_eq_empty_iff]
   intro θ _ hθ
   exact hadj (auxStep_eq_of_not_isTowerPair hv hxy hθ).right.right.right
@@ -1213,6 +1207,19 @@ theorem mixingTime_glauberGridColoringMatrix_le_min_max (hm : 2 ≤ m) (hn : 2 �
     calc 600 * ((m : ℝ) + n) ^ 5 * ((m : ℝ) * n) ^ 4 =
           600 * ((n : ℝ) + m) ^ 5 * ((n : ℝ) * m) ^ 4 := by ring
       _ ≤ _ := this
+
+/-- The Goldberg–Martin–Paterson theorem in the form the paper proves it (it assumes
+$2 \le m \le n$): Glauber dynamics on proper $3$-colorings of the $m \times n$ grid mixes to
+total-variation distance $1/4$ in at most $C m^4 n^9$ steps. This is
+`glauber_grid_three_coloring_mixing` restricted to $2 \le m \le n$. -/
+theorem glauber_grid_three_coloring_mixing_of_two_le_of_le :
+    ∃ C > 0, ∀ (m n : ℕ), 2 ≤ m → m ≤ n →
+      ((glauberGridColoringMatrix m n 3).mixingTime
+        (uniformDist ((rectGridGraph m n).Coloring (Fin 3))) (1 / 4) : ℝ) ≤
+        C * (m : ℝ) ^ 4 * (n : ℝ) ^ 9 := by
+  refine ⟨19200, by norm_num, fun m n hm hmn ↦ ?_⟩
+  have h := mixingTime_glauberGridColoringMatrix_le_min_max hm (hm.trans hmn)
+  rwa [min_eq_left hmn, max_eq_right hmn] at h
 
 end GlauberMixing
 

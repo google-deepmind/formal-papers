@@ -166,7 +166,7 @@ theorem IsTower.injOn (ht : IsTower c p k) {i j : ℕ} (hi : i ≤ k) (hj : j �
   rcases ht.slope_eq hl with hs | hs <;> rw [hs] at h1 h2 <;> omega
 
 /-- Two cells of a tower are adjacent only if they are consecutive. -/
-theorem IsTower.adj_iff (ht : IsTower c p k) {i j : ℕ} (hi : i ≤ k) (hj : j ≤ k)
+theorem IsTower.eq_add_one_or_of_adj (ht : IsTower c p k) {i j : ℕ} (hi : i ≤ k) (hj : j ≤ k)
     (hadj : (rectGridGraph m n).Adj (p i) (p j)) : j = i + 1 ∨ i = j + 1 := by
   have hl := isHeightLift_heightLift c
   have h1 := ht.height_eq hl hi
@@ -446,7 +446,7 @@ theorem IsTower.towerShiftHeight_adj (ht : IsTower c p k) {h : Fin m × Fin n �
   by_cases hwm : w ∈ towerCells p 0 k
   · rw [ite_eq_left hwm]
     obtain ⟨b, -, hb, rfl⟩ := mem_towerCells.mp hwm
-    rcases ht.adj_iff ha hb hadj with rfl | rfl
+    rcases ht.eq_add_one_or_of_adj ha hb hadj with rfl | rfl
     · linarith [ht.height_succ_sub hl (i := a) (by omega)]
     · exact (hw (by simp)).elim
   · rw [ite_eq_right hwm, ht.height_adj_of_mem_not_mem hl hpa hadj hwm]
