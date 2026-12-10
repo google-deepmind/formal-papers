@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Metric
 public import PaperLib.Probability.MarkovChain.FiniteMixing
 
 /-!
@@ -433,5 +434,39 @@ theorem mixingTime_seedMatrix_le_of_drift [Nonempty S] [Nonempty Θ] {π : S →
   nlinarith [mul_pos hα htpos]
 
 end Drift
+
+/-! ### Path coupling for the grand coupling -/
+
+section PathCoupling
+
+/-- **Path coupling.** If two copies of a seed-driven chain started at adjacent states of a
+connected graph $G$ end at expected $G$-distance at most $1$ under a common seed, then copies
+started anywhere end at expected distance at most their starting distance. Unlike path coupling
+for general couplings, no gluing is needed: the triangle inequality is applied seed by seed along
+a geodesic. -/
+theorem sum_dist_seed_le_of_adj {S Θ : Type*} [Fintype Θ] {G : SimpleGraph S}
+    (hG : G.Connected) (F : S → Θ → S)
+    (hadj : ∀ z z', G.Adj z z' → (∑ θ, (G.dist (F z θ) (F z' θ) : ℝ)) ≤ Fintype.card Θ)
+    (x y : S) :
+    (∑ θ, (G.dist (F x θ) (F y θ) : ℝ)) ≤ Fintype.card Θ * G.dist x y := by
+  have key : ∀ {a b : S} (w : G.Walk a b),
+      (∑ θ, (G.dist (F a θ) (F b θ) : ℝ)) ≤ Fintype.card Θ * w.length := by
+    intro a b w
+    induction w with
+    | nil => simp
+    | @cons a z b h w ih =>
+      calc (∑ θ, (G.dist (F a θ) (F b θ) : ℝ))
+          ≤ ∑ θ, ((G.dist (F a θ) (F z θ) : ℝ) + G.dist (F z θ) (F b θ)) :=
+            sum_le_sum fun θ _ ↦ by exact_mod_cast hG.dist_triangle
+        _ = (∑ θ, (G.dist (F a θ) (F z θ) : ℝ)) + ∑ θ, (G.dist (F z θ) (F b θ) : ℝ) :=
+            sum_add_distrib
+        _ ≤ Fintype.card Θ + Fintype.card Θ * w.length := add_le_add (hadj a z h) ih
+        _ = Fintype.card Θ * (SimpleGraph.Walk.cons h w).length := by
+            rw [SimpleGraph.Walk.length_cons]; push_cast; ring
+  obtain ⟨w, hw⟩ := hG.exists_walk_length_eq_dist x y
+  rw [← hw]
+  exact key w
+
+end PathCoupling
 
 end ProbabilityTheory
