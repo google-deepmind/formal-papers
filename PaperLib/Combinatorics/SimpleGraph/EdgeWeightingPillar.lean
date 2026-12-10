@@ -1,8 +1,8 @@
 module
 
 public import PaperLib.Combinatorics.SimpleGraph.TotalListWeighting
-public import PaperLib.Meta.Megatheorem
 import PaperLib.Combinatorics.SimpleGraph.KeuschOneTwoThree.Main
+import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.Main
 import Mathlib.Algebra.MvPolynomial.PDeriv
 import Mathlib.Combinatorics.Nullstellensatz
 import Mathlib.Tactic.FinCases
@@ -10,9 +10,9 @@ import Mathlib.Tactic.FinCases
 /-!
 # Edge-Weighting Pillars: Base Cases, Sharpness, and Finite Choosability Pillars
 
-This module pairs Keusch's 1–2–3 theorem (2024) and Wong and Zhu's `(2, 3)`-choosability theorem
-(2016) — both proved in Lean under standard Lean axioms — with the finite external pillar of
-Zhu (2022), base cases, and sharpness counterexamples on $K_2$ and $K_3$, plus natural-number
+This module collects Keusch's 1–2–3 theorem (2024), Wong and Zhu's `(2, 3)`-choosability theorem
+(2016) and Zhu's `(1, 5)`-choosability theorem (2022), all proved in Lean under standard Lean
+axioms, with base cases and sharpness counterexamples on $K_2$ and $K_3$, plus natural-number
 specializations.
 
 ## Main declarations
@@ -37,9 +37,8 @@ specializations.
 - **Wong–Zhu `(2, 3)`-choosability (proved under standard Lean axioms)**:
   `PaperLib.SimpleGraph.wong_zhu_two_three_choosable`,
   `PaperLib.SimpleGraph.isTotalListChoosable_two_three_nat`.
-- **Universe-polymorphic finite external `megatheorem` pillar**:
-  `PaperLib.SimpleGraph.zhu_one_five_choosable`.
-- **Finite `@[megatheorem_corollary]` consequences**:
+- **Zhu's `(1, 5)`-choosability (proved under standard Lean axioms)**:
+  `PaperLib.SimpleGraph.zhu_one_five_choosable`,
   `PaperLib.SimpleGraph.HasNoIsolatedEdge.isTotalListChoosable_one_five_real`,
   `PaperLib.SimpleGraph.HasNoIsolatedEdge.isTotalListChoosable_one_five_nat`.
 -/
@@ -337,7 +336,7 @@ theorem not_isTotalListChoosable_top_fin_three_two_one_real :
 
 end BaseAndSharpness
 
-/-! ### 2. Universe-Polymorphic Finite External `megatheorem` Pillars -/
+/-! ### 2. Universe-Polymorphic Finite Pillars -/
 
 section Pillars
 
@@ -354,9 +353,10 @@ theorem keusch_one_two_three {V : Type u} [Finite V] (G : SimpleGraph V)
 /-- **Zhu's `(1, 5)`-Choosability Theorem** (X. Zhu, *Every nice graph is `(1, 5)`-choosable*,
 *J. Combin. Theory Ser. B* **157** (2022), 524–551): every finite simple graph without isolated
 edges is total-weight `(1, 5)`-choosable over `ℝ`. -/
-megatheorem zhu_one_five_choosable {V : Type u} [Finite V] (G : SimpleGraph V)
+theorem zhu_one_five_choosable {V : Type u} [Finite V] (G : SimpleGraph V)
     (hno : G.HasNoIsolatedEdge) :
-    G.IsTotalListChoosable ℝ 1 5
+    G.IsTotalListChoosable ℝ 1 5 :=
+  ZhuOneFive.isTotalListChoosable_one_five G hno
 
 section WongZhuProof
 
@@ -1307,7 +1307,7 @@ theorem wong_zhu_two_three_choosable {V : Type u} [Finite V] (G : SimpleGraph V)
       map_rel_iff' := fun {a b} ↦ by simp [H, eV.symm_apply_apply] }
   exact (φ.isTotalListChoosable_iff ℝ 2 3).mpr (isTotalListChoosable_two_three_fin H)
 
-/-! ### 3. Finite `@[megatheorem_corollary]` and Natural-Number Specializations -/
+/-! ### 3. Dot-Notation Wrappers and Natural-Number Specializations -/
 
 /-- Dot-notation wrapper for Keusch's 1–2–3 theorem: every finite simple graph without isolated
 edges admits a vertex-coloring `3`-edge-weighting. -/
@@ -1318,7 +1318,6 @@ theorem HasNoIsolatedEdge.hasVertexColoringWeighting_three {V : Type u} [Finite 
 
 /-- Dot-notation wrapper for Zhu's `(1, 5)`-choosability theorem over `ℝ`: every finite simple
 graph without isolated edges is total-weight `(1, 5)`-choosable over `ℝ`. -/
-@[megatheorem_corollary]
 theorem HasNoIsolatedEdge.isTotalListChoosable_one_five_real {V : Type u} [Finite V]
     {G : SimpleGraph V} (hno : G.HasNoIsolatedEdge) :
     G.IsTotalListChoosable ℝ 1 5 :=
@@ -1326,7 +1325,6 @@ theorem HasNoIsolatedEdge.isTotalListChoosable_one_five_real {V : Type u} [Finit
 
 /-- Finite Zhu `(1, 5)`-choosability theorem over `ℕ`: every finite simple graph without isolated
 edges is total-weight `(1, 5)`-choosable over `ℕ`. -/
-@[megatheorem_corollary]
 theorem HasNoIsolatedEdge.isTotalListChoosable_one_five_nat {V : Type u} [Finite V]
     {G : SimpleGraph V} (hno : G.HasNoIsolatedEdge) :
     G.IsTotalListChoosable ℕ 1 5 :=
