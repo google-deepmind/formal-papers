@@ -16,7 +16,8 @@ Algebraic properties of the factorial-weighted pairing
 
 ## Main results
 
-* `factorialPair_comm` and the linearity lemmas: the pairing is symmetric and bilinear.
+* The linearity lemmas in the second argument and for negation, subtraction and sums. Symmetry
+  and linearity in the first argument come from `weightedPair` in `Apolar.lean`.
 * `factorialPair_pderiv_left`, `factorialPair_mul_X`: differentiation and multiplication by a
   variable are adjoint.
 * `factorialPair_mul_pow_of_adjoint`: adjointness passes to powers and iterates.
@@ -41,25 +42,13 @@ variable {σ α : Type*} [CommRing α]
 
 /-! ### 1. Bilinearity and Symmetry -/
 
-theorem factorialPair_eq_sum_of_subset {f g : MvPolynomial σ α} {s : Finset (σ →₀ ℕ)}
-    (hs : g.support ⊆ s) :
-    factorialPair f g = ∑ m ∈ s, (multiFactorial m : α) * f.coeff m * g.coeff m := by
-  refine Finset.sum_subset hs fun m _ hm ↦ ?_
-  rw [notMem_support_iff.mp hm, mul_zero]
-
-theorem factorialPair_comm (f g : MvPolynomial σ α) : factorialPair f g = factorialPair g f := by
-  classical
-  rw [factorialPair_eq_sum_of_subset (s := f.support ∪ g.support) subset_union_right,
-    factorialPair_eq_sum_of_subset (f := g) (s := f.support ∪ g.support) subset_union_left]
-  exact Finset.sum_congr rfl fun _ _ ↦ by ring
-
 @[simp]
 theorem factorialPair_zero_left (g : MvPolynomial σ α) : factorialPair 0 g = 0 := by
-  simp [factorialPair]
+  simp [factorialPair_def]
 
 @[simp]
 theorem factorialPair_zero_right (f : MvPolynomial σ α) : factorialPair f 0 = 0 := by
-  simp [factorialPair]
+  simp [factorialPair_def]
 
 theorem factorialPair_add_right (f g₁ g₂ : MvPolynomial σ α) :
     factorialPair f (g₁ + g₂) = factorialPair f g₁ + factorialPair f g₂ := by
@@ -202,7 +191,7 @@ theorem factorialPair_mul_pow_of_adjoint {p : MvPolynomial σ α}
 theorem factorialPair_monomial_one (t : σ →₀ ℕ) (g : MvPolynomial σ α) :
     factorialPair (monomial t 1) g = multiFactorial t * g.coeff t := by
   classical
-  rw [factorialPair, Finset.sum_eq_single t]
+  rw [factorialPair_def, Finset.sum_eq_single t]
   · simp [coeff_monomial]
   · intro m _ hm
     simp [coeff_monomial, Ne.symm hm]

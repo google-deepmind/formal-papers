@@ -331,6 +331,7 @@ theorem jDegLE_zero_of_mem_supported {S : Set σ} (hS : ∀ v ∈ J, v ∉ S)
 of `q`. -/
 theorem factorialPair_eq_zero_of_jDegGE_of_jDegLT (hp : JDegGE J d p) (hq : JDegLT J d q) :
     factorialPair p q = 0 := by
+  rw [factorialPair_def]
   refine sum_eq_zero fun m hm ↦ ?_
   have : p.coeff m = 0 := by
     by_contra h
