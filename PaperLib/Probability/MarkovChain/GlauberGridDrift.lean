@@ -5,11 +5,17 @@ public import PaperLib.Probability.MarkovChain.GlauberGridAux
 /-!
 # Drift of the Coupled Chain with Tower Moves
 
-Section 6.A of Goldberg, Martin and Paterson: running two copies of the chain
+[GMP2004, Section 6.A]: running two copies of the chain
 `ProbabilityTheory.auxMatrix` with a common seed from two colorings that differ at a single cell
 does not increase their expected distance in `ProbabilityTheory.glauberGraph`.
 
-## Main declarations
+## Main definitions
+
+- `ProbabilityTheory.coupledExcess`: excess over the distance $1$ of two coupled threshold moves.
+- `ProbabilityTheory.auxExcess`: coupled excess of one proposal for two copies of the chain,
+  measured in `ProbabilityTheory.glauberGraph`.
+
+## Main results
 
 - `ProbabilityTheory.sum_dist_threshold_le`: two coupled threshold moves change the distance by at
   most `ProbabilityTheory.coupledExcess`.
@@ -17,6 +23,12 @@ does not increase their expected distance in `ProbabilityTheory.glauberGraph`.
 - `ProbabilityTheory.IsTowerAt.transfer`: a tower in one of two colorings that differ at one cell
   $v$, starting away from $v$ and its neighbors, is a tower of the other coloring, or one of the
   two towers ends at a neighbor of $v$ and the other one continues to $v$.
+
+## References
+
+- [GMP2004] L. A. Goldberg, R. Martin, M. Paterson, *Random sampling of 3-colourings in
+  $\mathbb{Z}^2$*, Random Structures Algorithms **24** (2004), no. 3, 279–302,
+  DOI `10.1002/rsa.20002`.
 -/
 
 public section
@@ -237,7 +249,7 @@ private theorem collinear_of_common_adj {y w v : Fin m × Fin n} (hyw : (rectGri
 variable {σ₁ σ₂ : (rectGridGraph m n).Coloring (Fin 3)} {v x : Fin m × Fin n} {col : Fin 3}
   {p : ℕ → Fin m × Fin n} {k : ℕ}
 
-/-- **Transfer of towers** (Goldberg–Martin–Paterson, Lemma 6.1). Let $\sigma_1$ and $\sigma_2$
+/-- **Transfer of towers** ([GMP2004, Lemma 6.1]). Let $\sigma_1$ and $\sigma_2$
 differ exactly at $v$, and let $p_0, \dots, p_k$ be a tower of $\sigma_1$ whose start cell is
 neither $v$ nor a neighbor of $v$. Then either the tower avoids $v$ and its neighbors and is a
 tower of $\sigma_2$; or it ends at a neighbor of $v$ and continues in $\sigma_2$ to $v$; or it
@@ -499,7 +511,7 @@ theorem sum_dist_auxStep_le {σ₁ σ₂ : (rectGridGraph m n).Coloring (Fin 3)}
 
 end Excess
 
-/-! ### 5. Proposals away from the disagreement (Lemma 6.1) -/
+/-! ### 5. Proposals away from the disagreement ([GMP2004, Lemma 6.1]) -/
 
 section Far
 
@@ -597,7 +609,7 @@ private lemma isFreeColor_iff_of_far (heq : ∀ u, u ≠ v → σ₁ u = σ₂ u
   simp only [isFreeColor_def]
   exact ⟨fun h w hw ↦ e w hw ▸ h w hw, fun h w hw ↦ (e w hw).symm ▸ h w hw⟩
 
-/-- **Lemma 6.1 of Goldberg–Martin–Paterson.** For colorings that differ exactly at $v$, a
+/-- **[GMP2004, Lemma 6.1].** For colorings that differ exactly at $v$, a
 proposal at a cell that is neither $v$ nor a neighbor of $v$ has no excess. -/
 theorem auxExcess_nonpos_of_far (hne : σ₁ v ≠ σ₂ v) (heq : ∀ u, u ≠ v → σ₁ u = σ₂ u)
     (hxv : x ≠ v) (hxW : ¬ (rectGridGraph m n).Adj x v) : auxExcess σ₁ σ₂ x col ≤ 0 := by

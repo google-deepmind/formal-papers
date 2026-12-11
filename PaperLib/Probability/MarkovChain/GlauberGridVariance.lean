@@ -6,14 +6,29 @@ import PaperLib.Probability.MarkovChain.GlauberGridNear
 /-!
 # Variance of the Coupled Chain with Tower Moves
 
-Section 6.B of Goldberg, Martin and Paterson: the coupled chain changes the distance with
+[GMP2004, Section 6.B]: the coupled chain changes the distance with
 probability bounded below. The case analysis there uses tower moves that start at a cell with
 exactly one higher neighbor in a height lift. This file shows that such a tower always exists.
 
-## Main declarations
+## Main definitions
+
+- `ProbabilityTheory.IsStraightStep`: three cells continue in a straight line.
+- `ProbabilityTheory.negColoring`: the coloring $u \mapsto -c(u)$.
+- `ProbabilityTheory.Improves`: two colorings have lifts of equal parity that are closer than two
+  given height functions.
+- `ProbabilityTheory.HasGoodLine`: a window of $(m + n - 1)!$ consecutive thresholds that all give
+  improving steps.
+
+## Main results
 
 - `ProbabilityTheory.exists_isTower_of_unique_higher`: if `r` is the only neighbor of
   `x` above `x` in a height lift, then the straight tower from `x` through `r` exists.
+
+## References
+
+- [GMP2004] L. A. Goldberg, R. Martin, M. Paterson, *Random sampling of 3-colourings in
+  $\mathbb{Z}^2$*, Random Structures Algorithms **24** (2004), no. 3, 279–302,
+  DOI `10.1002/rsa.20002`.
 -/
 
 public section
@@ -635,7 +650,7 @@ private lemma neg_pair_facts (hl₁ : IsHeightLift σ h₁) (hl₂ : IsHeightLif
   ⟨isHeightLift_neg hl₂, isHeightLift_neg hl₁, fun u ↦ by have := hpar u; beta_reduce; omega,
     fun u ↦ by have := hmax u; beta_reduce; omega⟩
 
-/-- **The boundary case of Section 6.B**, $H \equiv 0 \pmod 3$: a cell $z$ of maximal
+/-- **The boundary case of [GMP2004, Section 6.B]**, $H \equiv 0 \pmod 3$: a cell $z$ of maximal
 $h_1 - h_2 = H$ with a neighbor $o$ outside the maximum set. -/
 private theorem hasGoodLine_of_boundary (hm : 2 ≤ m) (hn : 2 ≤ n) (hl₁ : IsHeightLift σ h₁)
     (hl₂ : IsHeightLift τ h₂) (hpar : ∀ u, (h₁ u - h₂ u) % 2 = 0) {H : ℤ}
@@ -692,7 +707,7 @@ private theorem hasGoodLine_of_boundary (hm : 2 ≤ m) (hn : 2 ≤ n) (hl₁ : I
     · omega
   exact not_five_nbrs hm hn hzr hzr' hze hze' hzo hr'r.symm he'e.symm hr₁ hr'₁ he₁₂ he'₁₂ ⟨ho₁, ho₂⟩
 
-/-- **Variance step (Section 6.B).** If lifts $h_1, h_2$ of $\sigma, \tau$ realize their
+/-- **Variance step ([GMP2004, Section 6.B]).** If lifts $h_1, h_2$ of $\sigma, \tau$ realize their
 distance and $h_1 > h_2$ somewhere, some window of $(m+n-1)!$ seeds improves. -/
 theorem hasGoodLine_of_pos (hm : 2 ≤ m) (hn : 2 ≤ n) (hl₁ : IsHeightLift σ h₁)
     (hl₂ : IsHeightLift τ h₂) (hpar : ∀ u, (h₁ u - h₂ u) % 2 = 0)

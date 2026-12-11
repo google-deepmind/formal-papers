@@ -21,13 +21,22 @@ its relaxation time is at most $2 n + 1$. Each of its moves is a run of at most 
 single-cell flips. `PaperLib.Probability.MarkovChain.GlauberGridPathMixing` compares it with
 Glauber dynamics.
 
-## Main declarations
+## Main definitions
 
 - `ProbabilityTheory.pathStep`: one move of the suffix-shift chain.
+- `ProbabilityTheory.pathRoute`: the run of flips that carries out a move.
+
+## Main results
+
 - `ProbabilityTheory.maxTvDist_pathMatrix_le`: its distance to uniform after $t$ steps is at
   most $n (1 - 1/n)^t$.
 - `ProbabilityTheory.relaxationTime_pathMatrix_le`: its relaxation time is at most $2 n + 1$.
-- `ProbabilityTheory.pathRoute`: the run of flips that carries out a move.
+
+## References
+
+- [GMP2004] L. A. Goldberg, R. Martin, M. Paterson, *Random sampling of 3-colourings in
+  $\mathbb{Z}^2$*, Random Structures Algorithms **24** (2004), no. 3, 279–302,
+  DOI `10.1002/rsa.20002`.
 -/
 
 public section
@@ -264,6 +273,7 @@ section PathMixing
 def pathDist (x y : (rectGridGraph 1 n).Coloring (Fin 3)) : ℕ :=
   (univ.filter fun k ↦ pathCoord x k ≠ pathCoord y k).card
 
+/-- A coloring is at suffix-shift distance $0$ from itself. -/
 lemma pathDist_self (x : (rectGridGraph 1 n).Coloring (Fin 3)) : pathDist x x = 0 := by
   simp [pathDist]
 

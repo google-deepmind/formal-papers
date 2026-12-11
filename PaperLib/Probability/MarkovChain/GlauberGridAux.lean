@@ -6,7 +6,7 @@ public import PaperLib.Probability.MarkovChain.SeedCoupling
 /-!
 # The Goldberg–Martin–Paterson Chain with Tower Moves
 
-The auxiliary chain $\widetilde{M}$ of Section 5 of Goldberg, Martin and Paterson on proper
+The auxiliary chain $\widetilde{M}$ of [GMP2004, Section 5] on proper
 $3$-colorings of `Combinatorics.Grid.rectGridGraph` $m$ $n$. One step picks a cell $x$, a color
 $c$ and a threshold $u$ uniformly. If no neighbor of $x$ has color $c$, the chain recolors $x$
 with $c$ with probability $p_x / 4$, where $p_x = 3/4$ at a corner and $p_x = 1$ elsewhere. If
@@ -15,17 +15,26 @@ the tower move with probability $1 / (16 t)$ for a boundary tower and $1 / (8 t)
 factor $1/4$ is the laziness of the paper's chain. All probabilities share the denominator
 $16 \, (m + n)!$, and the threshold $u$ is common to all states, so the chain is seed-driven
 (`ProbabilityTheory.seedMatrix`) and running two copies with the same seed is the coupling of
-Section 6 of the paper.
+[GMP2004, Section 6].
 
-## Main declarations
+## Main definitions
 
 - `ProbabilityTheory.IsTowerAt`, `ProbabilityTheory.HasTowerAt`: towers with a given start cell and
   start color; `ProbabilityTheory.HasTowerAt.unique` shows they are unique.
 - `ProbabilityTheory.towerMoveAt`: the tower move for a start cell and color, if any.
 - `ProbabilityTheory.auxAccept`, `ProbabilityTheory.auxStep`: acceptance threshold and one step.
 - `ProbabilityTheory.auxMatrix`: transition matrix of the chain.
+
+## Main results
+
 - `ProbabilityTheory.isStochasticMatrix_auxMatrix`, `ProbabilityTheory.isSymm_auxMatrix`:
   row-stochasticity and symmetry, so the uniform distribution is reversible.
+
+## References
+
+- [GMP2004] L. A. Goldberg, R. Martin, M. Paterson, *Random sampling of 3-colourings in
+  $\mathbb{Z}^2$*, Random Structures Algorithms **24** (2004), no. 3, 279–302,
+  DOI `10.1002/rsa.20002`.
 -/
 
 public section

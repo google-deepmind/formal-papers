@@ -13,12 +13,15 @@ move in the sense of `ProbabilityTheory.IsGlauberMove`. With three colors every 
 then carries the third color, so all neighbors of $v$ sit at one common height $h(v) \pm 1$, and
 the move replaces $h(v)$ by `ProbabilityTheory.flipHeight`, its reflection $h(v) \pm 2$ through
 that common neighbor height. Conversely, a cell whose neighbors all sit at one height admits such
-a move. This is the height picture of the dynamics used by Goldberg, Martin and Paterson.
+a move. This is the height picture of the dynamics used in [GMP2004].
 
-## Main declarations
+## Main definitions
 
 - `ProbabilityTheory.flipHeight`, `ProbabilityTheory.IsGlauberMove`: the flipped height and the
   proposals that change the coloring.
+
+## Main results
+
 - `ProbabilityTheory.glauberStep_eq_self_of_not_isGlauberMove`,
   `ProbabilityTheory.glauberStep_ne_self_iff`: a proposal changes the coloring if and only if it is
   a move.
@@ -31,8 +34,9 @@ a move. This is the height picture of the dynamics used by Goldberg, Martin and 
 
 ## References
 
-- L. A. Goldberg, R. Martin, M. Paterson, *Random sampling of 3-colourings in $\mathbb{Z}^2$*,
-  Random Structures Algorithms **24** (2004), no. 3, 279–302.
+- [GMP2004] L. A. Goldberg, R. Martin, M. Paterson, *Random sampling of 3-colourings in
+  $\mathbb{Z}^2$*, Random Structures Algorithms **24** (2004), no. 3, 279–302,
+  DOI `10.1002/rsa.20002`.
 -/
 
 public section

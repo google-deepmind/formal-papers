@@ -18,14 +18,23 @@ transfers the spectral gap of the suffix-shift chain to Glauber dynamics. For $n
 relaxation time of Glauber dynamics on the $1 \times n$ grid is at most $360 n^3$, so it mixes
 within $1440 n^4$ steps.
 
-## Main declarations
+## Main definitions
 
 - `ProbabilityTheory.pathCmp`: the comparison path of a move.
+
+## Main results
+
 - `ProbabilityTheory.pathLoad_pathCmp_le_sharp`: the load of the comparison paths.
 - `ProbabilityTheory.relaxationTime_glauberGridColoringMatrix_one_le`: for $n \ge 2$ the
   relaxation time of Glauber dynamics on the $1 \times n$ grid is at most $360 n^3$.
 - `ProbabilityTheory.mixingTime_glauberGridColoringMatrix_one_le_pow_four`: Glauber dynamics on
   the $1 \times n$ grid mixes within $1440 n^4$ steps.
+
+## References
+
+- [GMP2004] L. A. Goldberg, R. Martin, M. Paterson, *Random sampling of 3-colourings in
+  $\mathbb{Z}^2$*, Random Structures Algorithms **24** (2004), no. 3, 279–302,
+  DOI `10.1002/rsa.20002`.
 -/
 
 public section

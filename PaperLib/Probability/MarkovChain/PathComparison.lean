@@ -26,14 +26,17 @@ If `P(x, x) ≥ d` for every `x`, then every real eigenvalue of a reversible `P`
 `2 d - 1`, so `min (γ(P), 2 d) ≤ 1 - λ_*(P)`; the case `d = 1 / 3` covers single-site heat-bath
 updates with three values.
 
-## Main declarations
+## Main definitions
 
-* `PaperLib.MarkovChain`: `pathEdges`, `pathLoad`, `sum_pathEdges_sub`,
-  `sq_sub_le_length_mul_sum_pathEdges`, `sum_map_eq_sum_count`, `pathLoad_pair`,
-  `dirichletEnergy_le_mul_of_pathLoad_le`,
-  `spectralGap_le_mul_spectralGap_of_pathLoad_le`,
-  `mul_l2Inner_le_l2Inner_mulVec_of_le_diag`, `le_of_mem_spectrum_of_le_diag`,
-  `min_spectralGap_le_absSpectralGap_of_le_diag`,
+* `PaperLib.MarkovChain.pathEdges`: the consecutive ordered edges of a vertex list.
+* `PaperLib.MarkovChain.pathLoad`: the path load of an ordered pair of states.
+
+## Main results
+
+* `PaperLib.MarkovChain`: `sum_pathEdges_sub`, `sq_sub_le_length_mul_sum_pathEdges`,
+  `sum_map_eq_sum_count`, `pathLoad_pair`, `dirichletEnergy_le_mul_of_pathLoad_le`,
+  `spectralGap_le_mul_spectralGap_of_pathLoad_le`, `mul_l2Inner_le_l2Inner_mulVec_of_le_diag`,
+  `le_of_mem_spectrum_of_le_diag`, `min_spectralGap_le_absSpectralGap_of_le_diag`,
   `min_spectralGap_le_absSpectralGap_of_third_le_diag`,
   `min_spectralGap_div_le_absSpectralGap_of_pathLoad_le`.
 

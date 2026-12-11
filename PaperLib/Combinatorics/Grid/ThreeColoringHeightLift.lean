@@ -15,27 +15,31 @@ $h(u) \equiv c(u) \pmod 3$, unique up to an additive constant in $3\mathbb{Z}$, 
 corner value in $\{0, 1, 2\}$ gives a bijection. It also adds the parity and lattice facts for
 height functions used by monotone couplings.
 
-## Main declarations
+## Main definitions
 
 - `Combinatorics.Grid.IsHeightLift`: height lifts of a proper $\mathrm{Fin}\,3$-coloring.
-- `Combinatorics.Grid.eq_of_forall_adj_eq`: maps constant across every grid edge are constant.
-- `Combinatorics.Grid.IsHeightFn.emod_two_sub_eq`, `Combinatorics.Grid.IsHeightFn.min`,
-  `Combinatorics.Grid.IsHeightFn.max`: two grid height functions keep the parity of their
-  difference everywhere, and for equal parity their pointwise minimum and maximum are again
-  height functions.
 - `Combinatorics.Grid.heightLift`, `Combinatorics.Grid.isHeightLift_heightLift`: an explicit
   height lift of every proper $\mathrm{Fin}\,3$-coloring.
-- `Combinatorics.Grid.IsHeightLift.sub_eq_sub`, `Combinatorics.Grid.IsHeightLift.emod_three_sub`:
-  two lifts of the same coloring differ by a constant in $3\mathbb{Z}$.
 - `Combinatorics.Grid.heightColoring`, `Combinatorics.Grid.isHeightLift_heightColoring`: the proper
   $\mathrm{Fin}\,3$-coloring obtained by reducing a height function modulo $3$.
 - `Combinatorics.Grid.gridColoringEquivHeight`: proper $\mathrm{Fin}\,3$-colorings of a nonempty
   grid are in bijection with height functions whose corner value lies in $\{0, 1, 2\}$.
 
+## Main results
+
+- `Combinatorics.Grid.eq_of_forall_adj_eq`: maps constant across every grid edge are constant.
+- `Combinatorics.Grid.IsHeightFn.emod_two_sub_eq`, `Combinatorics.Grid.IsHeightFn.min`,
+  `Combinatorics.Grid.IsHeightFn.max`: two grid height functions keep the parity of their
+  difference everywhere, and for equal parity their pointwise minimum and maximum are again
+  height functions.
+- `Combinatorics.Grid.IsHeightLift.sub_eq_sub`, `Combinatorics.Grid.IsHeightLift.emod_three_sub`:
+  two lifts of the same coloring differ by a constant in $3\mathbb{Z}$.
+
 ## References
 
-- L. A. Goldberg, R. Martin, M. Paterson, *Random sampling of 3-colourings in $\mathbb{Z}^2$*,
-  Random Structures Algorithms **24** (2004), no. 3, 279–302.
+- [GMP2004] L. A. Goldberg, R. Martin, M. Paterson, *Random sampling of 3-colourings in
+  $\mathbb{Z}^2$*, Random Structures Algorithms **24** (2004), no. 3, 279–302,
+  DOI `10.1002/rsa.20002`.
 -/
 
 public section

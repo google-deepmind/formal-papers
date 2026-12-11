@@ -5,18 +5,32 @@ public import PaperLib.Probability.MarkovChain.GlauberGridDrift
 /-!
 # Drift Near the Disagreement
 
-Section 6.A of Goldberg, Martin and Paterson, continued: for two proper $3$-colorings of the
+[GMP2004, Section 6.A], continued: for two proper $3$-colorings of the
 $m \times n$ grid that differ exactly at the cell $v$, the coupled proposals at $v$ and at the
 neighbors of $v$ together have no excess. With the far cells
 (`ProbabilityTheory.auxExcess_nonpos_of_far`) this shows that the coupled chain
 `ProbabilityTheory.auxMatrix` does not increase the expected distance in
 `ProbabilityTheory.glauberGraph`.
 
-## Main declarations
+## Main definitions
+
+- `ProbabilityTheory.SharesLine`: two cells lie on one common boundary row or boundary column.
+- `ProbabilityTheory.gridNbrs`, `ProbabilityTheory.gridRowNbrs`, `ProbabilityTheory.gridColNbrs`:
+  the neighbors of a cell, those in its row and those in its column.
+- `ProbabilityTheory.nearBound`: the bound on the excess of a proposal at a neighbor of the
+  disagreement.
+
+## Main results
 
 - `ProbabilityTheory.card_gridNbrs`: a cell of the grid with $m, n \ge 2$ has $4$, $3$ or $2$
   neighbors, according to how many boundary lines it lies on.
 - `ProbabilityTheory.sum_auxExcess_nonpos`: the total excess over all proposals is nonpositive.
+
+## References
+
+- [GMP2004] L. A. Goldberg, R. Martin, M. Paterson, *Random sampling of 3-colourings in
+  $\mathbb{Z}^2$*, Random Structures Algorithms **24** (2004), no. 3, 279–302,
+  DOI `10.1002/rsa.20002`.
 -/
 
 public section
@@ -647,7 +661,7 @@ private lemma sum_fin_three_le {a b : Fin 3} (hab : a ≠ b) (g : Fin 3 → ℤ)
           ite_eq_left (mem_univ b)]
 
 open Classical in
-/-- **Section 6.A of Goldberg–Martin–Paterson.** For two proper $3$-colorings of the grid with
+/-- **[GMP2004, Section 6.A].** For two proper $3$-colorings of the grid with
 $m, n \ge 2$ that differ exactly at $v$, the excesses of all proposals of the coupled chain add up
 to at most $0$: the two free recolorings at $v$ that merge the copies pay for the proposals at
 the neighbors of $v$, and the other proposals have no excess. -/
@@ -776,7 +790,7 @@ private theorem sum_dist_auxStep_le_of_adj (hm : 2 ≤ m) (hn : 2 ≤ n)
       Fintype.card (AuxSeed m n) := by linarith
   exact_mod_cast h₃
 
-/-- **Drift bound (Section 6.A of Goldberg–Martin–Paterson).** For $m, n \ge 2$, the coupled chain
+/-- **Drift bound ([GMP2004, Section 6.A]).** For $m, n \ge 2$, the coupled chain
 with tower moves does not increase the expected distance in `ProbabilityTheory.glauberGraph`. -/
 theorem sum_dist_auxStep_le_mul (hm : 2 ≤ m) (hn : 2 ≤ n)
     (σ τ : (rectGridGraph m n).Coloring (Fin 3)) :

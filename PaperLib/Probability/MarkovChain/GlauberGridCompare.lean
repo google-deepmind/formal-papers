@@ -13,7 +13,7 @@ import PaperLib.Probability.MarkovChain.GlauberGridVariance
 /-!
 # Comparing the tower chain with Glauber dynamics
 
-Section 7 of Goldberg, Martin and Paterson: the canonical-path comparison of the chain with tower
+[GMP2004, Section 7]: the canonical-path comparison of the chain with tower
 moves (`ProbabilityTheory.auxMatrix`) with single-site Glauber dynamics
 (`ProbabilityTheory.glauberGridColoringMatrix`) on proper $3$-colorings of an $m \times n$ grid.
 
@@ -25,11 +25,14 @@ seeds behind each move gives the load bound $A = ((m + n)^2 + 1)/4$, and the com
 `PaperLib.MarkovChain.min_spectralGap_div_le_absSpectralGap_of_pathLoad_le` transfers the
 spectral gap of the chain with tower moves to Glauber dynamics.
 
-## Main declarations
+## Main definitions
+
+- `ProbabilityTheory.cmpPath`: the comparison paths.
+
+## Main results
 
 - `ProbabilityTheory.isPrimitive_of_connected`: a nonnegative matrix with positive diagonal that is
   positive along the edges of a connected graph is primitive.
-- `ProbabilityTheory.cmpPath`: the comparison paths.
 - `ProbabilityTheory.card_towerPairsThrough_le`: at most $(m + n)^2$ tower moves use one step.
 - `ProbabilityTheory.pathLoad_cmpPath_le`: the load bound.
 - `ProbabilityTheory.min_spectralGap_auxMatrix_div_le_absSpectralGap`: comparison of the gaps.
@@ -41,8 +44,9 @@ spectral gap of the chain with tower moves to Glauber dynamics.
 
 ## References
 
-- L. A. Goldberg, R. Martin, M. Paterson, *Random sampling of 3-colourings in $\mathbb{Z}^2$*,
-  Random Structures Algorithms 24 (2004), Section 7.
+- [GMP2004] L. A. Goldberg, R. Martin, M. Paterson, *Random sampling of 3-colourings in
+  $\mathbb{Z}^2$*, Random Structures Algorithms **24** (2004), no. 3, 279–302,
+  DOI `10.1002/rsa.20002`.
 -/
 
 public section
@@ -894,7 +898,7 @@ private theorem sum_card_mul_load_le {z w : (rectGridGraph m n).Coloring (Fin 3)
         · rw [← Fintype.sum_prod_type', sum_boole]
           simp
 
-/-- **The load bound** (Goldberg–Martin–Paterson, Section 7): with the comparison paths
+/-- **The load bound** ([GMP2004, Section 7]): with the comparison paths
 `ProbabilityTheory.cmpPath`, the load of the chain with tower moves through a step of Glauber
 dynamics is at most $((m + n)^2 + 1) / 4$ times the Glauber flow through it. -/
 theorem pathLoad_cmpPath_le {z w : (rectGridGraph m n).Coloring (Fin 3)} (hzw : z ≠ w) :
@@ -976,7 +980,7 @@ theorem nontrivial_coloring (hm : 1 ≤ m) (hn : 1 ≤ n) :
   have h1 : (1 : Fin 3) = 0 := add_eq_left.mp hu.symm
   exact absurd h1 (by decide)
 
-/-- **Comparison of spectral gaps** (Goldberg–Martin–Paterson, Section 7): the absolute spectral
+/-- **Comparison of spectral gaps** ([GMP2004, Section 7]): the absolute spectral
 gap of Glauber dynamics is at least $\min(\gamma / A, 2/3)$, where $\gamma$ is the spectral gap of
 the chain with tower moves and $A = ((m + n)^2 + 1) / 4$. -/
 theorem min_spectralGap_auxMatrix_div_le_absSpectralGap (hm : 1 ≤ m) (hn : 1 ≤ n) :
@@ -1038,7 +1042,7 @@ private theorem inv_le_absSpectralGap_auxMatrix (hm : 2 ≤ m) (hn : 2 ≤ n) :
   rw [inv_le_comm₀ (by positivity) hgap, ← one_div]
   exact hrel
 
-/-- **Mixing time of Glauber dynamics** (Goldberg–Martin–Paterson, Section 7, before
+/-- **Mixing time of Glauber dynamics** ([GMP2004, Section 7], before
 simplification): for $m, n \ge 2$, Glauber dynamics on proper $3$-colorings of the $m \times n$
 grid mixes to total-variation distance $1/4$ within
 $\max(A (1 + B / \log 2), 3/2) \log (4 N)$ steps, where $A = ((m + n)^2 + 1)/4$ is the load
@@ -1122,7 +1126,7 @@ private theorem auxMixingBound_le (hm : 1 ≤ m) (hn : 1 ≤ n) :
   push_cast
   linarith
 
-/-- **Polynomial mixing of Glauber dynamics** (Goldberg–Martin–Paterson): for $m, n \ge 2$,
+/-- **Polynomial mixing of Glauber dynamics** ([GMP2004]): for $m, n \ge 2$,
 Glauber dynamics on proper $3$-colorings of the $m \times n$ grid mixes to total-variation
 distance $1/4$ within $600 (m + n)^5 (m n)^4$ steps. -/
 theorem mixingTime_glauberGridColoringMatrix_le_poly (hm : 2 ≤ m) (hn : 2 ≤ n) :

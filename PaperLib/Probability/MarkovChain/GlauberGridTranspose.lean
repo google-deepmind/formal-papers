@@ -14,14 +14,23 @@ Swapping the two coordinates is a graph isomorphism from the $m \times n$ grid t
 $n \times m$ grid. It carries proper colorings to proper colorings and Glauber moves to Glauber
 moves, so single-site Glauber dynamics on $3$-colorings has the same mixing time on both grids.
 
-## Main declarations
+## Main definitions
+
+- `ProbabilityTheory.transposeColoring`: the coloring of the $n \times m$ grid read off a coloring
+  of the $m \times n$ grid.
+
+## Main results
 
 - `ProbabilityTheory.mixingTime_submatrix_equiv`: relabeling the states of a chain along an
   equivalence does not change its mixing time.
-- `ProbabilityTheory.transposeColoring`: the coloring of the $n \times m$ grid read off a coloring
-  of the $m \times n$ grid.
 - `ProbabilityTheory.mixingTime_glauberGridColoringMatrix_comm`: the Glauber mixing time on the
   $m \times n$ grid equals the one on the $n \times m$ grid.
+
+## References
+
+- [GMP2004] L. A. Goldberg, R. Martin, M. Paterson, *Random sampling of 3-colourings in
+  $\mathbb{Z}^2$*, Random Structures Algorithms **24** (2004), no. 3, 279–302,
+  DOI `10.1002/rsa.20002`.
 -/
 
 public section

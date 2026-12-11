@@ -22,7 +22,7 @@ using the transpose for the $m \times 1$ grid, and discharges it with
 $1440 n^4$ there. The same quartic bound gives the paper's form $C m^4 n^9$ whenever $m \le n$
 or $n = 1$.
 
-## Main declarations
+## Main results
 
 - `ProbabilityTheory.glauber_grid_three_coloring_mixing_min_max_of_one`: a bound $C_1 n^9$ on the
   $1 \times n$ grid gives $C \min(m, n)^4 \max(m, n)^9$ on every grid.
@@ -36,6 +36,12 @@ or $n = 1$.
   when $m \le n$ or $n = 1$.
 - `ProbabilityTheory.glauber_grid_three_coloring_mixing_of_le_mul`: the bound $C m^4 n^9$ when
   $m \le K n$, with $C$ depending on $K$.
+
+## References
+
+- [GMP2004] L. A. Goldberg, R. Martin, M. Paterson, *Random sampling of 3-colourings in
+  $\mathbb{Z}^2$*, Random Structures Algorithms **24** (2004), no. 3, 279–302,
+  DOI `10.1002/rsa.20002`.
 -/
 
 public section

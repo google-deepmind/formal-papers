@@ -7,31 +7,39 @@ public import PaperLib.Probability.MarkovChain.GlauberGridHeight
 
 The single-site recoloring graph `ProbabilityTheory.glauberGraph` joins two proper $3$-colorings
 of `Combinatorics.Grid.rectGridGraph` $m$ $n$ that differ at exactly one cell; these are the
-transitions of single-site Glauber dynamics. Following Goldberg, Martin and Paterson, distances in
+transitions of single-site Glauber dynamics. Following [GMP2004], distances in
 this graph are read off height lifts: for lifts $h$, $h^*$ of two colorings whose difference is
 even, the colorings are joined by a walk of length exactly $\frac12 \sum_u |h(u) - h^*(u)|$
-(Lemma 4.3), every walk of length $k$ lifts to a pair of lifts at $\ell^1$ distance at most $2k$
-(Lemma 4.5), and so the recoloring graph is connected (Lemma 4.4) with diameter at most
-$m n (m + n)$ (Lemma 4.6).
+([GMP2004, Lemma 4.3]), every walk of length $k$ lifts to a pair of lifts at $\ell^1$ distance at
+most $2k$
+([GMP2004, Lemma 4.5]), and so the recoloring graph is connected ([GMP2004, Lemma 4.4]) with
+diameter at most
+$m n (m + n)$ ([GMP2004, Lemma 4.6]).
 
-## Main declarations
+## Main definitions
 
 - `ProbabilityTheory.glauberGraph`: colorings differing at exactly one cell.
-- `ProbabilityTheory.glauberGraph_adj_iff_exists`: adjacency is a Glauber move.
 - `ProbabilityTheory.heightDist`: the $\ell^1$ distance between two integer functions on the grid.
-- `ProbabilityTheory.exists_walk_of_isHeightLift`: Lemma 4.3, a walk of length half the height
+
+## Main results
+
+- `ProbabilityTheory.glauberGraph_adj_iff_exists`: adjacency is a Glauber move.
+- `ProbabilityTheory.exists_walk_of_isHeightLift`: [GMP2004, Lemma 4.3], a walk of length half the
+  height
   distance.
 - `ProbabilityTheory.exists_isHeightLift_of_walk`: a walk of length $k$ moves a lift by at most
   $2 k$.
-- `ProbabilityTheory.glauberGraph_connected`: Lemma 4.4.
-- `ProbabilityTheory.exists_isHeightLift_two_mul_dist_eq`: Lemma 4.5, the distance is half the
+- `ProbabilityTheory.glauberGraph_connected`: [GMP2004, Lemma 4.4].
+- `ProbabilityTheory.exists_isHeightLift_two_mul_dist_eq`: [GMP2004, Lemma 4.5], the distance is
+  half the
   height distance of suitable lifts.
-- `ProbabilityTheory.dist_glauberGraph_le`: Lemma 4.6, the diameter bound $m n (m + n)$.
+- `ProbabilityTheory.dist_glauberGraph_le`: [GMP2004, Lemma 4.6], the diameter bound $m n (m + n)$.
 
 ## References
 
-- L. A. Goldberg, R. Martin, M. Paterson, *Random sampling of 3-colourings in $\mathbb{Z}^2$*,
-  Random Structures Algorithms **24** (2004), no. 3, 279–302, Section 4.B.
+- [GMP2004] L. A. Goldberg, R. Martin, M. Paterson, *Random sampling of 3-colourings in
+  $\mathbb{Z}^2$*, Random Structures Algorithms **24** (2004), no. 3, 279–302,
+  DOI `10.1002/rsa.20002`.
 -/
 
 public section
@@ -203,11 +211,12 @@ theorem exists_isHeightLift_even_sub {c : (rectGridGraph m n).Coloring (Fin 3)}
 
 end Lifts
 
-/-! ### 4. Geodesics through height flips (Lemma 4.3) -/
+/-! ### 4. Geodesics through height flips ([GMP2004, Lemma 4.3]) -/
 
 section Geodesics
 
-/-- One step of Lemma 4.3: if a lift $h$ lies strictly above a height function $h^*$ of the same
+/-- One step of [GMP2004, Lemma 4.3]: if a lift $h$ lies strictly above a height function $h^*$ of
+the same
 parity somewhere, then a highest such cell is a local maximum of $h$, and flipping it down by $2$
 is a Glauber move that brings the lift $2$ closer to $h^*$. -/
 theorem exists_adj_heightDist_add_two {c : (rectGridGraph m n).Coloring (Fin 3)}
@@ -243,7 +252,7 @@ theorem exists_adj_heightDist_add_two {c : (rectGridGraph m n).Coloring (Fin 3)}
     have := hpar v
     omega
 
-/-- **Lemma 4.3 of Goldberg–Martin–Paterson**: if $h$ and $h^*$ are height lifts of colorings $c$
+/-- **[GMP2004, Lemma 4.3]**: if $h$ and $h^*$ are height lifts of colorings $c$
 and $c^*$ with even difference, then $c$ and $c^*$ are joined in the recoloring graph by a walk of
 length exactly $\frac12 \sum_u |h(u) - h^*(u)|$. -/
 theorem exists_walk_of_isHeightLift {c cs : (rectGridGraph m n).Coloring (Fin 3)}
@@ -296,7 +305,7 @@ theorem glauberGraph_preconnected : (glauberGraph m n).Preconnected := by
   obtain ⟨p, -⟩ := exists_walk_of_isHeightLift (isHeightLift_heightLift c) hls hpar
   exact p.reachable
 
-/-- **Lemma 4.4 of Goldberg–Martin–Paterson**: the recoloring graph on proper $3$-colorings of
+/-- **[GMP2004, Lemma 4.4]**: the recoloring graph on proper $3$-colorings of
 the $m \times n$ grid is connected. -/
 theorem glauberGraph_connected : (glauberGraph m n).Connected :=
   have : Nonempty ((rectGridGraph m n).Coloring (Fin 3)) :=
@@ -313,7 +322,7 @@ theorem two_mul_dist_le_heightDist {c cs : (rectGridGraph m n).Coloring (Fin 3)}
   have := SimpleGraph.dist_le p
   omega
 
-/-- **Lemma 4.5 of Goldberg–Martin–Paterson**: for any lift $h$ of $c$, the coloring $c^*$ has a
+/-- **[GMP2004, Lemma 4.5]**: for any lift $h$ of $c$, the coloring $c^*$ has a
 lift $h^*$ with even difference such that the recoloring distance from $c$ to $c^*$ is exactly
 $\frac12 \sum_u |h(u) - h^*(u)|$. -/
 theorem exists_isHeightLift_two_mul_dist_eq {c : (rectGridGraph m n).Coloring (Fin 3)}
@@ -339,7 +348,7 @@ lemma natAbs_sub_gridCorner_le_of_isHeightFn {h : Fin m × Fin n → ℤ}
   have hu₂ := u.snd.isLt
   omega
 
-/-- **Lemma 4.6 of Goldberg–Martin–Paterson**: any two proper $3$-colorings of the $m \times n$
+/-- **[GMP2004, Lemma 4.6]**: any two proper $3$-colorings of the $m \times n$
 grid are at recoloring distance at most $m n (m + n)$. -/
 theorem dist_glauberGraph_le (c cs : (rectGridGraph m n).Coloring (Fin 3)) :
     (glauberGraph m n).dist c cs ≤ m * n * (m + n) := by

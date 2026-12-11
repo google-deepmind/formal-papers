@@ -12,11 +12,14 @@ the same seed gives the *grand coupling*. This file proves the coupling inequali
 coupling and a mixing-time bound from a bounded integer distance that does not increase in
 expectation and moves with probability at least $\alpha$ off the diagonal.
 
-## Main declarations
+## Main definitions
 
 - `ProbabilityTheory.seedMatrix`: transition matrix of the seed-driven chain.
-- `ProbabilityTheory.isStochasticMatrix_seedMatrix`: row-stochasticity.
 - `ProbabilityTheory.seedPair`: the grand coupling, a seed-driven chain on pairs of states.
+
+## Main results
+
+- `ProbabilityTheory.isStochasticMatrix_seedMatrix`: row-stochasticity.
 - `ProbabilityTheory.sum_pow_seedPair_mul_fst`, `ProbabilityTheory.sum_pow_seedPair_mul_snd`:
   the two marginals of the coupled chain are copies of the original chain.
 - `ProbabilityTheory.tvDistVec_pow_seedMatrix_le`: the coupling inequality.
@@ -27,6 +30,12 @@ expectation and moves with probability at least $\alpha$ off the diagonal.
   $t_{\mathrm{mix}}(1/4) \le \lceil 4 D^2 / \alpha \rceil + 1$.
 - `ProbabilityTheory.maxTvDist_seedMatrix_le_of_contraction`: if the grand coupling shrinks a
   distance $\Phi \le D$ by the factor $\rho$ in expectation, then $d(t) \le D \rho^t$.
+
+## References
+
+- [GMP2004] L. A. Goldberg, R. Martin, M. Paterson, *Random sampling of 3-colourings in
+  $\mathbb{Z}^2$*, Random Structures Algorithms **24** (2004), no. 3, 279–302,
+  DOI `10.1002/rsa.20002`.
 -/
 
 public section

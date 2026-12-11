@@ -5,8 +5,8 @@ public import PaperLib.Probability.MarkovChain.GlauberGridDistance
 /-!
 # Tower Moves on Grid $3$-Colorings
 
-Towers in proper $3$-colorings of `Combinatorics.Grid.rectGridGraph` $m$ $n$, following Section 5
-of Goldberg, Martin and Paterson. A tower is a straight run of cells $p_0, \dots, p_k$ with
+Towers in proper $3$-colorings of `Combinatorics.Grid.rectGridGraph` $m$ $n$, following
+[GMP2004, Section 5]. A tower is a straight run of cells $p_0, \dots, p_k$ with
 $k \ge 1$ such that, for every $i < k$, the color of $p_{i+1}$ is unique among the colors of the
 neighbors of $p_i$, and all neighbors of $p_k$ share one color. The tower move adds the start
 difference $c(p_1) - c(p_0)$ to the color of every cell of the tower.
@@ -17,25 +17,29 @@ tower move shifts every tower height by $-2 s$. The move is therefore a walk of 
 recolorings in `ProbabilityTheory.glauberGraph` (recoloring $p_k, \dots, p_0$ in that order), and
 it is undone by the reversed tower.
 
-## Main declarations
+## Main definitions
 
 - `ProbabilityTheory.IsTower`: a tower $p_0, \dots, p_k$ in a coloring.
+- `ProbabilityTheory.towerShift`, `ProbabilityTheory.towerMove`: the colorings after recoloring the
+  cells $p_j, \dots, p_k$, and the tower move.
+- `ProbabilityTheory.towerWalk`, `ProbabilityTheory.length_towerWalk`: the tower move as a walk of
+  single-site recolorings.
+
+## Main results
+
 - `ProbabilityTheory.IsTower.height_eq`, `ProbabilityTheory.IsTower.height_adj_of_mem_not_mem`:
   the height profile of a tower.
 - `ProbabilityTheory.IsTower.eq_of_start`: a tower is determined by its start cell and start
   color.
-- `ProbabilityTheory.towerShift`, `ProbabilityTheory.towerMove`: the colorings after recoloring the
-  cells $p_j, \dots, p_k$, and the tower move.
 - `ProbabilityTheory.IsTower.isHeightLift_towerShift`: the height picture of a partial move.
-- `ProbabilityTheory.towerWalk`, `ProbabilityTheory.length_towerWalk`: the tower move as a walk of
-  single-site recolorings.
 - `ProbabilityTheory.IsTower.reverse`, `ProbabilityTheory.towerMove_reverse`: the reversed tower
   undoes the move.
 
 ## References
 
-- L. A. Goldberg, R. Martin, M. Paterson, *Random sampling of 3-colourings in $\mathbb{Z}^2$*,
-  Random Structures Algorithms **24** (2004), no. 3, 279–302.
+- [GMP2004] L. A. Goldberg, R. Martin, M. Paterson, *Random sampling of 3-colourings in
+  $\mathbb{Z}^2$*, Random Structures Algorithms **24** (2004), no. 3, 279–302,
+  DOI `10.1002/rsa.20002`.
 -/
 
 public section
@@ -88,7 +92,7 @@ variable {m n : ℕ}
 section Towers
 
 /-- A *tower* $p_0, \dots, p_k$ in a proper $3$-coloring $c$ of
-`Combinatorics.Grid.rectGridGraph` $m$ $n$ (Goldberg–Martin–Paterson, Section 5): a straight run of
+`Combinatorics.Grid.rectGridGraph` $m$ $n$ ([GMP2004, Section 5]): a straight run of
 $k + 1 \ge 2$ cells along which the color of each next cell is unique among the colors of the
 neighbors of the current cell, ending at a cell whose neighbors all share one color. -/
 structure IsTower (c : (rectGridGraph m n).Coloring (Fin 3)) (p : ℕ → Fin m × Fin n) (k : ℕ) :
@@ -405,7 +409,7 @@ theorem length_towerWalkAux (ht : IsTower c p k) (j : ℕ) (hj : j ≤ k + 1) :
   | succ j ih => simp [towerWalkAux, ih]
 
 /-- **A tower move is a walk of single-site recolorings**, recoloring $p_k, \dots, p_0$ in that
-order (Goldberg–Martin–Paterson, Remark after the definition of towers). -/
+order ([GMP2004, remark after the definition of towers]). -/
 @[expose] def towerWalk (ht : IsTower c p k) : (glauberGraph m n).Walk c (towerMove ht) :=
   (towerWalkAux ht (k + 1) le_rfl).copy (towerShift_succ_self ht) rfl
 
