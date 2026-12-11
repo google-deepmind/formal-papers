@@ -244,6 +244,7 @@ end PairIntertwines
 @[simp]
 theorem multiFactorial_zero : multiFactorial (0 : σ →₀ ℕ) = 1 := Finsupp.prod_zero_index
 
+@[simp]
 theorem multiFactorial_single (v : σ) (n : ℕ) :
     multiFactorial (Finsupp.single v n) = n.factorial :=
   Finsupp.prod_single_index Nat.factorial_zero

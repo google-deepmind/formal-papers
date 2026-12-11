@@ -259,7 +259,7 @@ theorem isTotalListChoosable_one_five [Finite V] (G : SimpleGraph V)
       (fun u₁ _ u₂ _ heq ↦ by
         rcases Sym2.eq_iff.mp heq with ⟨-, h2⟩ | ⟨h1, -⟩
         · exact Subtype.ext h2
-        · exact False.elim (G.ne_of_adj ((G.mem_neighborFinset w u₂.1).mp u₂.2) h1))
+        · exact False.elim (G.ne_of_adj ((G.mem_neighborFinset w u₂.val).mp u₂.property) h1))
       (fun e he ↦ ?_)
       (fun u _ ↦ by rw [eval_X]; rfl)
     obtain ⟨heE, hwe⟩ := mem_filter.mp he

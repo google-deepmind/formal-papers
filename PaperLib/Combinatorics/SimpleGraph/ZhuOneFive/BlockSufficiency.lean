@@ -82,7 +82,7 @@ theorem zhuPsi_mem_supported {S : Set σ} {P : Finset ι} {u v : ι → σ} (tp 
 theorem factorialPair_one_one : factorialPair (1 : MvPolynomial σ ℝ) 1 = 1 := by
   classical
   rw [one_def, factorialPair_monomial_monomial]
-  simp [multiFactorial]
+  simp
 
 /-- The pairing is multiplicative over factors that live on pairwise disjoint blocks. -/
 theorem factorialPair_prod_prod_of_supported (s : Finset ι) (f g : ι → MvPolynomial σ ℝ)
@@ -108,7 +108,7 @@ private theorem factorialPair_X_X [DecidableEq σ] (a b : σ) :
     factorialPair (X a : MvPolynomial σ ℝ) (X b) = if a = b then 1 else 0 := by
   rw [X, X, factorialPair_monomial_monomial]
   by_cases h : a = b
-  · subst h; simp [multiFactorial]
+  · subst h; simp
   · simp [Finsupp.single_left_inj one_ne_zero, h]
 
 /-- `⟨x_a, Q_{\{a, b\}}⟩ = ± 1` for an edge `{a, b}` with `a ≠ b`. -/

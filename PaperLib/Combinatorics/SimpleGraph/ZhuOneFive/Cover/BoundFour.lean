@@ -419,8 +419,8 @@ theorem algCh_four_of_data (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edgesJ
     intro p
     simp only [P₁, mem_filter, mem_product, and_iff_right_iff_imp]
     rintro ⟨-, -, h, -⟩
-    exact ⟨mem_biUnion.mpr ⟨_, (mem_nJ.mp h).2, Sym2.mem_toFinset.mpr (Sym2.mem_mk_left _ _)⟩,
-      (mem_nJ.mp h).1⟩
+    exact ⟨mem_biUnion.mpr ⟨_, (mem_nJ.mp h).right, Sym2.mem_toFinset.mpr (Sym2.mem_mk_left _ _)⟩,
+      (mem_nJ.mp h).left⟩
   set P : Finset ((V × V) ⊕ Sym2 V) := P₁.disjSum P₂ with hP
   set st : (V × V) ⊕ Sym2 V → V := Sum.elim Prod.snd fun e ↦ y (i₁ e) with hst
   set l : (V × V) ⊕ Sym2 V → List V :=

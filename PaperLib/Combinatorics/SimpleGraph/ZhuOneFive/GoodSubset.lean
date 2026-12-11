@@ -95,7 +95,7 @@ theorem mem_nJ {v j : V} : j ∈ nJ E J v ↔ j ∈ J ∧ s(v, j) ∈ E := by si
 
 theorem mem_nOut {v i : V} : i ∈ nOut E J v ↔ i ∉ J ∧ s(v, i) ∈ E := by
   simp only [nOut, mem_filter, mem_biUnion, Sym2.mem_toFinset, and_iff_right_iff_imp]
-  exact fun h ↦ ⟨_, h.2, Sym2.mem_mk_right v i⟩
+  exact fun h ↦ ⟨_, h.right, Sym2.mem_mk_right v i⟩
 
 theorem mem_privN {j i : V} : i ∈ privN E J j ↔ i ∉ J ∧ s(j, i) ∈ E ∧ nJ E J i = {j} := by
   simp [privN, mem_nOut, and_assoc]
@@ -128,7 +128,7 @@ private theorem mem_isoSet {i : V} :
   simp only [isoSet, mem_filter, mem_biUnion, Sym2.mem_toFinset, and_iff_right_iff_imp]
   rintro ⟨-, j, hj, -⟩
   have hji : j ∈ nJ E J i := hj ▸ mem_singleton_self j
-  exact ⟨_, (mem_nJ.mp hji).2, Sym2.mem_mk_left i j⟩
+  exact ⟨_, (mem_nJ.mp hji).right, Sym2.mem_mk_left i j⟩
 
 private theorem isoSet_subset : isoSet E J ⊆ E.biUnion Sym2.toFinset := by
   classical
@@ -244,8 +244,8 @@ private theorem exists_maxIndep_minIso (E : Finset (Sym2 V)) :
   obtain ⟨J₀, hJ₀, hmin⟩ :=
     Ind'.exists_min_image (fun J ↦ (isoSet E J).card) ⟨J₁, by simp [Ind', hJ₁]⟩
   simp only [Ind', Ind, mem_filter, mem_powerset] at hJ₀ hmin hmax hJ₁
-  exact ⟨J₀, hJ₀.1.1, hJ₀.1.2, fun J hJW hJ ↦ hJ₀.2 ▸ hmax J ⟨hJW, hJ⟩,
-    fun J hJW hJ hc ↦ hmin J ⟨⟨hJW, hJ⟩, hc.trans hJ₀.2⟩⟩
+  exact ⟨J₀, hJ₀.left.left, hJ₀.left.right, fun J hJW hJ ↦ hJ₀.right ▸ hmax J ⟨hJW, hJ⟩,
+    fun J hJW hJ hc ↦ hmin J ⟨⟨hJW, hJ⟩, hc.trans hJ₀.right⟩⟩
 
 /-- [Zhu2022, Lemma 3]: a nice graph with an edge has a good subset. -/
 theorem exists_isGood (hE : Nice E) (hne : E.Nonempty) : ∃ J, IsGood E J := by
@@ -309,8 +309,8 @@ theorem exists_isGood (hE : Nice E) (hne : E.Nonempty) : ∃ J, IsGood E J := by
       · exact key _ haj x hx (by rwa [Sym2.eq_swap])
       · exact key _ hbj x hx (by rwa [Sym2.eq_swap])
       · exact hJ₀ x (mem_erase.mp hx).right y (mem_erase.mp hy).right hxy
-    have := hmax _ (insert_subset (hW (mem_privN.mp ha).2.1).2
-      (insert_subset (hW (mem_privN.mp hb).2.1).2 ((erase_subset _ _).trans hJ₀W))) hind
+    have := hmax _ (insert_subset (hW (mem_privN.mp ha).right.left).right
+      (insert_subset (hW (mem_privN.mp hb).right.left).right ((erase_subset _ _).trans hJ₀W))) hind
     rw [card_insert_of_notMem (by simp [hab, haJ]), card_insert_of_notMem (by simp [hbJ]),
       card_erase_of_mem hj] at this
     have := card_pos.mpr ⟨j, hj⟩; omega
@@ -321,7 +321,7 @@ theorem exists_isGood (hE : Nice E) (hne : E.Nonempty) : ∃ J, IsGood E J := by
     intro i
     simp only [D, mem_filter, and_iff_right_iff_imp]
     rintro ⟨j, -, hi, -⟩
-    exact (hW (mem_privN.mp hi).2.1).2
+    exact (hW (mem_privN.mp hi).right.left).right
   -- a maximal independent subset `S` of `D`
   obtain ⟨S, hS, hSmax⟩ := ((D.powerset).filter (IsIndep E)).exists_max_image card
     ⟨∅, by simp [IsIndep]⟩
@@ -368,7 +368,7 @@ theorem exists_isGood (hE : Nice E) (hne : E.Nonempty) : ∃ J, IsGood E J := by
     intro j i hi
     obtain ⟨hiJ, hji, hij⟩ := mem_privN.mp hi
     have hiJ₀ : i ∉ J₀ := fun h ↦ hiJ (hJ₀J h)
-    obtain ⟨k, hk⟩ := hP1 i (hW hji).2 hiJ₀
+    obtain ⟨k, hk⟩ := hP1 i (hW hji).right hiJ₀
     have hkj : k = j := by
       have := nJ_mono hJ₀J i hk; rwa [hij, mem_singleton] at this
     subst hkj
@@ -425,7 +425,7 @@ theorem exists_isGood (hE : Nice E) (hne : E.Nonempty) : ∃ J, IsGood E J := by
     | h a b =>
     by_cases ha : a ∈ J₀
     · exact ⟨_, he, a, Sym2.mem_mk_left a b, hJ₀J ha⟩
-    · obtain ⟨k, hk⟩ := hP1 a (hW he).1 ha
+    · obtain ⟨k, hk⟩ := hP1 a (hW he).left ha
       exact ⟨_, (mem_nJ.mp hk).right, k, Sym2.mem_mk_right a k, hJ₀J (mem_nJ.mp hk).left⟩
   · -- (J2)
     intro j hj i hi hij
@@ -459,7 +459,7 @@ theorem exists_isGood (hE : Nice E) (hne : E.Nonempty) : ∃ J, IsGood E J := by
       · have : i₂ ∈ nOut E J j := mem_nOut.mpr ⟨by simp [hi₂J₀, hi₂S, J], hji₂⟩
         exact absurd (two this (mem_nOut.mpr ⟨hi, by rwa [Sym2.eq_swap]⟩) hi₂i) (by omega)
     · left
-      obtain ⟨k, hk⟩ := hP1 i (hW hij).1 hiJ₀
+      obtain ⟨k, hk⟩ := hP1 i (hW hij).left hiJ₀
       exact two (nJ_mono hJ₀J i hk) (mem_nJ.mpr ⟨subset_union_right hj, hij⟩)
         fun h ↦ hSJ₀ j hj (h ▸ (mem_nJ.mp hk).left)
   · -- (J3)
