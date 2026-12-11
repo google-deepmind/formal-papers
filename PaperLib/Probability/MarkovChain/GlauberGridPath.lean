@@ -62,6 +62,7 @@ lemma rectGridGraph_one_adj {u v : Fin 1 × Fin n} :
 
 private lemma pcell_snd (i : Fin n) : (pcell i).snd = i := rfl
 
+/-- Every cell of the $1 \times n$ grid is `pcell` of its column. -/
 lemma eq_pcell (u : Fin 1 × Fin n) : u = pcell u.snd :=
   Prod.ext (Subsingleton.elim (α := Fin 1) _ _) rfl
 
@@ -204,6 +205,7 @@ theorem eq_of_pathCoord_eq {x y : (rectGridGraph 1 n).Coloring (Fin 3)}
     Matrix ((rectGridGraph 1 n).Coloring (Fin 3)) ((rectGridGraph 1 n).Coloring (Fin 3)) ℝ :=
   seedMatrix (pathStep (n := n))
 
+/-- `pathMatrix n` is the seed matrix of `pathStep`. -/
 lemma pathMatrix_def (n : ℕ) : pathMatrix n = seedMatrix (pathStep (n := n)) := rfl
 
 /-- The seed that undoes a move of the suffix-shift chain. -/
@@ -417,6 +419,7 @@ private lemma pathCol_of_lt (x : (rectGridGraph 1 n).Coloring (Fin 3)) {k : ℕ}
 def pathVec (x : (rectGridGraph 1 n).Coloring (Fin 3)) (k : ℕ) : Fin 3 :=
   if h : k < n then pathCoord x ⟨k, h⟩ else 0
 
+/-- In range, `pathVec` agrees with `pathCoord`. -/
 lemma pathVec_val (x : (rectGridGraph 1 n).Coloring (Fin 3)) (j : Fin n) :
     pathVec x j.val = pathCoord x j := by
   rw [pathVec, dite_eq_left j.isLt]
@@ -461,6 +464,7 @@ def pathFlip (x : (rectGridGraph 1 n).Coloring (Fin 3)) (i : ℕ) :
     (rectGridGraph 1 n).Coloring (Fin 3) :=
   if h : i < n ∧ 2 ≤ n then glauberStep x (pcell ⟨i, h.left⟩) (flipCol x i) else x
 
+/-- Out of range, or on a path with fewer than two cells, `pathFlip` does nothing. -/
 lemma pathFlip_of_not (x : (rectGridGraph 1 n).Coloring (Fin 3)) {i : ℕ}
     (h : ¬ (i < n ∧ 2 ≤ n)) : pathFlip x i = x := by
   rw [pathFlip, dite_eq_right h]
@@ -660,6 +664,7 @@ theorem pathFlip_pathFlip (x : (rectGridGraph 1 n).Coloring (Fin 3)) (i : ℕ) :
         pathVec_pathFlip_mid _ (by omega) (by omega), Equiv.swap_apply_self]
   · rw [pathFlip_of_not x h, pathFlip_of_not x h]
 
+/-- For each index `i`, the flip `x ↦ pathFlip x i` is injective. -/
 lemma pathFlip_injective (i : ℕ) :
     Function.Injective (fun x : (rectGridGraph 1 n).Coloring (Fin 3) ↦ pathFlip x i) :=
   fun x y h ↦ by
@@ -754,6 +759,7 @@ theorem pathVec_foldl_shiftRoute (hn : 2 ≤ n) (x : (rectGridGraph 1 n).Colorin
   if k = 0 then [] else if k < n then negRoute n k else if k = n then shiftRoute n
     else shiftRoute n ++ shiftRoute n
 
+/-- Every route `pathRoute n k` has at most `4 * n + 4` steps. -/
 lemma length_pathRoute_le (n k : ℕ) : (pathRoute n k).length ≤ 4 * n + 4 := by
   unfold pathRoute
   split_ifs <;> simp [negRoute, shiftRoute] <;> omega
@@ -775,6 +781,7 @@ change of a difference, and `n` or `n + 1` for a change of the first color. -/
       else n + 1)
   else if seedVal θ = pathVec x θ.fst.val then 0 else θ.fst.val
 
+/-- Route labels are at most `n + 1`. -/
 lemma pathLabel_le (x : (rectGridGraph 1 n).Coloring (Fin 3)) (θ : PathSeed n) :
     pathLabel x θ ≤ n + 1 := by
   have := θ.fst.isLt
@@ -845,10 +852,12 @@ open PaperLib.MarkovChain
 
 variable {S α : Type*}
 
+/-- The steps of `a` followed by a `List.scanl` list start with `(a, b)`. -/
 lemma pathEdges_cons_scanl (f : S → α → S) (a b : S) (l : List α) :
     pathEdges (a :: List.scanl f b l) = (a, b) :: pathEdges (List.scanl f b l) := by
   cases l <;> simp [List.scanl_nil, List.scanl_cons]
 
+/-- A `List.scanl` list over `l` has exactly `l.length` steps. -/
 lemma length_pathEdges_scanl (f : S → α → S) (x : S) (l : List α) :
     (pathEdges (List.scanl f x l)).length = l.length := by
   induction l generalizing x with

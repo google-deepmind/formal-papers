@@ -318,6 +318,7 @@ def Improves (h₁ h₂ : Fin m × Fin n → ℤ) (σ' τ' : (rectGridGraph m n)
 
 variable {h₁ h₂ : Fin m × Fin n → ℤ} {σ τ σ' τ' : (rectGridGraph m n).Coloring (Fin 3)}
 
+/-- `Improves` is symmetric in the two colorings and their lifts. -/
 lemma Improves.swap (hi : Improves h₁ h₂ σ' τ') : Improves h₂ h₁ τ' σ' := by
   obtain ⟨g₁, g₂, hg₁, hg₂, hpar, hlt⟩ := hi
   refine ⟨g₂, g₁, hg₂, hg₁, fun u ↦ by have := hpar u; omega, ?_⟩
@@ -362,6 +363,7 @@ def HasGoodLine (h₁ h₂ : Fin m × Fin n → ℤ) (σ τ : (rectGridGraph m n
     ∀ u : Fin (auxDen m n), lo ≤ (u : ℕ) → (u : ℕ) < lo + (m + n - 1).factorial →
       Improves h₁ h₂ (auxStep σ (x, col, u)) (auxStep τ (x, col, u))
 
+/-- `HasGoodLine` is symmetric in the two colorings and their lifts. -/
 lemma HasGoodLine.swap (hg : HasGoodLine h₁ h₂ σ τ) : HasGoodLine h₂ h₁ τ σ := by
   obtain ⟨x, col, lo, hlo, hu⟩ := hg
   exact ⟨x, col, lo, hlo, fun u h1 h2 ↦ (hu u h1 h2).swap⟩

@@ -65,10 +65,13 @@ def pathEdges : List S → List (S × S)
   | [_] => []
   | a :: b :: t => (a, b) :: pathEdges (b :: t)
 
+/-- The empty list has no steps. -/
 @[simp] lemma pathEdges_nil : pathEdges ([] : List S) = [] := by rw [pathEdges]
 
+/-- A one-element list has no steps. -/
 @[simp] lemma pathEdges_singleton (a : S) : pathEdges [a] = [] := by rw [pathEdges]
 
+/-- The steps of `a :: b :: t` are `(a, b)` followed by the steps of `b :: t`. -/
 @[simp] lemma pathEdges_cons_cons (a b : S) (t : List S) :
     pathEdges (a :: b :: t) = (a, b) :: pathEdges (b :: t) := by rw [pathEdges]
 
