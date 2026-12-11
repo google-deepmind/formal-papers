@@ -180,10 +180,6 @@ theorem prmCompBand_def (ν : Measure ℝ) (B : Set ℝ) (t : ℝ) (ω : Measure
     prmBandJumpSum B 0 ω = 0 := by simp [prmBandJumpSum_def]
 @[simp, grind =] theorem prmCompBand_zero (ν : Measure ℝ) (B : Set ℝ) (ω : Measure (ℝ × ℝ)) :
     prmCompBand ν B 0 ω = 0 := by simp [prmCompBand_def]
-private theorem isPRM_poissonLaw {X : Type*} [MeasurableSpace X] (Λ : Measure X) [SigmaFinite Λ] :
-    IsPoissonRandomMeasure Λ.poissonLaw id Λ :=
-  TauCeti.Probability.isPoissonRandomMeasure_of_laplaceFunctional measurable_id
-    fun _ ↦ Measure.laplaceFunctional_poissonLaw Λ
 private theorem measurable_prmLinteg {A : Set (ℝ × ℝ)} (hA : MeasurableSet A) :
     Measurable (fun ω : Measure (ℝ × ℝ) ↦ ∫⁻ p in A, ENNReal.ofReal p.2 ∂ω) := by
   simpa only [lintegral_indicator hA, comp_apply] using Measure.measurable_lintegral
@@ -265,7 +261,8 @@ private theorem hasLaw_prmJumpSum_Ioc {ν : Measure ℝ} [SigmaFinite ν] {B : S
   have hμfin : μ univ < ∞ := by
     simpa [μ, FunLike.coe_smul] using ENNReal.mul_lt_top ENNReal.ofReal_lt_top hBfin
   have hPRM_snd : IsPoissonRandomMeasure Λ.poissonLaw (fun ω ↦ (ω.restrict A).map Prod.snd) μ :=
-    hmap_int ▸ ((isPRM_poissonLaw Λ).restrict (measurableSet_Ioc.prod hB)).map measurable_snd
+    hmap_int ▸ ((MeasureTheory.Measure.isPoissonRandomMeasure_poissonLaw Λ).restrict
+        (measurableSet_Ioc.prod hB)).map measurable_snd
   rw [show (fun ω : Measure (ℝ × ℝ) ↦ (∫⁻ p in A, ENNReal.ofReal p.2 ∂ω).toReal) =
       (fun ξ ↦ (∫⁻ x, ENNReal.ofReal x ∂ξ).toReal) ∘ (fun ω ↦ (ω.restrict A).map Prod.snd) from
     funext fun ω ↦ by simp [A, lintegral_map ENNReal.measurable_ofReal measurable_snd]]
@@ -530,7 +527,8 @@ private theorem submartingale_sq_prmCompBand {ν : Measure ℝ} [SigmaFinite ν]
           ((t : ℝ) - (s : ℝ)) * ∫ x in B, x ∂ν) ∘
           (fun ω : Measure (ℝ × ℝ) ↦ ω.restrict (Ioc (s : ℝ) (t : ℝ) ×ˢ univ)) from
         funext fun ω ↦ by simp only [Δ, comp_apply, lintegral_restrict_Ioc_prod hB]]
-      exact ((isPRM_poissonLaw Λ).indepFun_restrict (measurableSet_Ioc.prod .univ)
+      exact ((MeasureTheory.Measure.isPoissonRandomMeasure_poissonLaw Λ).indepFun_restrict
+          (measurableSet_Ioc.prod .univ)
         (measurableSet_Ioc.prod .univ) (Set.disjoint_prod.mpr (Or.inl hdisj))).comp measurable_id
         ((measurable_prmLinteg (MeasurableSet.univ.prod hB)).ennreal_toReal.sub measurable_const)
     exact indep_of_indep_of_le_left hInd2 ((hZ_F s).indicator hU).measurable.comap_le
@@ -1267,7 +1265,8 @@ theorem isSpectrallyPositiveLevyProcess_strictlyAlphaStablePosProcess {α c₀ :
       · exact (this j i hij.symm (lt_of_le_of_ne (not_lt.mp hlt) hij.symm)).symm
       exact Set.disjoint_prod.mpr (Or.inl (disjoint_left.mpr fun _ h1 h2 ↦ not_lt_of_ge
         (h1.2.trans (NNReal.coe_le_coe.mpr (ht (Fin.succ_le_castSucc_iff.mpr hlt)))) h2.1))
-    have hres := (isPRM_poissonLaw (strictlyAlphaStableIntensity α c₀)).iIndepFun_restrict
+    have hres := (MeasureTheory.Measure.isPoissonRandomMeasure_poissonLaw
+        (strictlyAlphaStableIntensity α c₀)).iIndepFun_restrict
       (fun _ ↦ measurableSet_Ioc.prod .univ) hdisj
     let φ (i : Fin n) (μ : Measure (ℝ × ℝ)) : ℝ := limUnder atTop fun k ↦
       (∫⁻ p in univ ×ˢ Ioi ((2 : ℝ)⁻¹ ^ k), ENNReal.ofReal p.2 ∂μ).toReal - ((t i.succ : ℝ) -

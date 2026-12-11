@@ -41,7 +41,7 @@ commutative ring `R`, extending `TauCeti.Algebra.Vertex`:
   `PaperLib.Algebra.Vertex.VertexOperator.choose_smul_hasseDeriv_add`,
   `PaperLib.Algebra.Vertex.VertexOperator.hasseDeriv_eq_inv_factorial_smul`,
   `PaperLib.Algebra.Vertex.VertexOperator.ncoeff_hasseDeriv_apply_eq_zero_of_nonneg`
-- `PaperLib.Algebra.Vertex.VertexOperator.derivative_normalOrder_hasse`,
+- `VertexOperator.derivative_normalOrder`,
   `PaperLib.Algebra.Vertex.VertexOperator.derivative_nonnegResidueProduct`,
   `PaperLib.Algebra.Vertex.VertexOperator.nonnegResidueProduct_zero_derivative_left`,
   `PaperLib.Algebra.Vertex.VertexOperator.nonnegResidueProduct_succ_derivative_left`,
@@ -89,7 +89,7 @@ commutative ring `R`, extending `TauCeti.Algebra.Vertex`:
   `PaperLib.Algebra.Vertex.VertexOperator.choose_smul_hasseDeriv_add`,
   `PaperLib.Algebra.Vertex.VertexOperator.hasseDeriv_eq_inv_factorial_smul`.
 - `\label{alg:vtx:hasse:prop:leibniz_residue}`:
-  `PaperLib.Algebra.Vertex.VertexOperator.derivative_normalOrder_hasse`,
+  `VertexOperator.derivative_normalOrder`,
   `PaperLib.Algebra.Vertex.VertexOperator.nonnegResidueProduct_zero_derivative_left`,
   `PaperLib.Algebra.Vertex.VertexOperator.nonnegResidueProduct_succ_derivative_left`,
   `PaperLib.Algebra.Vertex.VertexOperator.derivative_nonnegResidueProduct`,
@@ -419,73 +419,6 @@ end HasseDeriv
 section Leibniz
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
 
-/-- Unconditional formal Leibniz rule `∂(:AB:) = :(∂A)B: + :A(∂B):` for normal ordering. -/
-theorem derivative_normalOrder_hasse (A B : VertexOperator R V) :
-    derivative (normalOrder A B) =
-      normalOrder (derivative A) B + normalOrder A (derivative B) := by
-  refine ext_ncoeff fun n ↦ LinearMap.ext fun v ↦ ?_
-  obtain ⟨P, hP⟩ := B.exists_forall_ncoeff_apply_eq_zero v
-  obtain ⟨Q, hQ⟩ := A.exists_forall_ncoeff_apply_eq_zero v
-  let P' := P + n.natAbs + 2; let Q' := Q + 2
-  have hPB (m : ℤ) (hm : n - 1 ≤ m) (i : ℕ) (hi : P' ≤ i) : (B[[m + i]]) v = 0 :=
-    hP _ (by omega)
-  have hPdB (i : ℕ) (hi : P' + 1 ≤ i) : ((derivative B)[[n + i]]) v = 0 := by
-    rw [ncoeff_derivative, LinearMap.smul_apply, show n + (i : ℤ) - 1 = n - 1 + i by omega,
-      hPB (n - 1) (le_refl _) i (by omega), smul_zero]
-  have hQA (i : ℕ) (hi : Q' ≤ i) : (A[[(i : ℤ)]]) v = 0 := hQ _ (by omega)
-  have hQdA (i : ℕ) (hi : Q' + 1 ≤ i) : ((derivative A)[[(i : ℤ)]]) v = 0 := by
-    rw [ncoeff_derivative, LinearMap.smul_apply]
-    rcases i with _ | i
-    · omega
-    · rw [show (↑(i + 1) : ℤ) - 1 = (i : ℤ) by omega, hQA i (by omega), smul_zero]
-  simp only [ncoeff_derivative, map_add, Pi.add_apply, LinearMap.add_apply,
-    LinearMap.smul_apply, ncoeff_normalOrder]
-  rw [normalOrderCoeff_eq_sum A B (n - 1) v (P := P' + 1) (Q := Q')
-      (fun i hi ↦ hPB (n - 1) (le_refl _) i (by omega)) hQA,
-    normalOrderCoeff_eq_sum (derivative A) B n v (P := P') (Q := Q' + 1) (hPB n (by omega)) hQdA,
-    normalOrderCoeff_eq_sum A (derivative B) n v (P := P' + 1) (Q := Q') hPdB hQA,
-    smul_add, smul_sum, smul_sum]
-  have h_dA_l : ∑ i ∈ range P', ((derivative A)[[-(i : ℤ) - 1]]) ((B[[n + i]]) v) =
-      ∑ i ∈ range P',
-        ((i : ℤ) + 1) • (A[[-(↑(i + 1) : ℤ) - 1]]) ((B[[n - 1 + ↑(i + 1)]]) v) :=
-    sum_congr rfl fun i _ ↦ by
-      rw [ncoeff_derivative, LinearMap.smul_apply, show -(-(i : ℤ) - 1) = (i : ℤ) + 1 by omega,
-        show -(i : ℤ) - 1 - 1 = -(↑(i + 1) : ℤ) - 1 by omega,
-        show n + (i : ℤ) = n - 1 + ↑(i + 1) by omega]
-  have h_dB_l : ∑ i ∈ range (P' + 1), (A[[-(i : ℤ) - 1]]) (((derivative B)[[n + i]]) v) =
-      ∑ i ∈ range (P' + 1), (-(n + i)) • (A[[-(i : ℤ) - 1]]) ((B[[n - 1 + i]]) v) :=
-    sum_congr rfl fun i _ ↦ by
-      rw [ncoeff_derivative, LinearMap.smul_apply, map_zsmul,
-        show n + (i : ℤ) - 1 = n - 1 + i by omega]
-  have h_dA_r : ∑ i ∈ range (Q' + 1), (B[[n - i - 1]]) (((derivative A)[[(i : ℤ)]]) v) =
-      ∑ i ∈ range Q', (-(i : ℤ) - 1) • (B[[n - 1 - i - 1]]) ((A[[(i : ℤ)]]) v) := by
-    rw [sum_range_succ']
-    simp only [Nat.cast_zero, ncoeff_derivative, neg_zero, zero_smul, LinearMap.zero_apply,
-      map_zero, add_zero]
-    exact sum_congr rfl fun i _ ↦ by
-      rw [LinearMap.smul_apply, map_zsmul, show -(↑(i + 1) : ℤ) = -(i : ℤ) - 1 by omega,
-        show n - ↑(i + 1) - 1 = n - 1 - i - 1 by omega,
-        show (↑(i + 1) : ℤ) - 1 = (i : ℤ) by omega]
-  have h_dB_r : ∑ i ∈ range Q', ((derivative B)[[n - i - 1]]) ((A[[(i : ℤ)]]) v) =
-      ∑ i ∈ range Q', (-n + i + 1) • (B[[n - 1 - i - 1]]) ((A[[(i : ℤ)]]) v) :=
-    sum_congr rfl fun i _ ↦ by
-      rw [ncoeff_derivative, LinearMap.smul_apply, show -(n - (i : ℤ) - 1) = -n + i + 1 by omega,
-        show n - (i : ℤ) - 1 - 1 = n - 1 - i - 1 by omega]
-  rw [h_dA_l, h_dB_l, h_dA_r, h_dB_r,
-    sum_range_succ' (fun i : ℕ ↦ (-n) • (A[[-(i : ℤ) - 1]]) ((B[[n - 1 + i]]) v)) P',
-    sum_range_succ' (fun i : ℕ ↦ (-(n + i)) • (A[[-(i : ℤ) - 1]]) ((B[[n - 1 + i]]) v)) P',
-    sum_congr rfl (s₁ := range P') (fun k _ ↦ show (-n) •
-      (A[[-(↑(k + 1) : ℤ) - 1]]) ((B[[n - 1 + ↑(k + 1)]]) v) =
-      ((k : ℤ) + 1) • (A[[-(↑(k + 1) : ℤ) - 1]]) ((B[[n - 1 + ↑(k + 1)]]) v) +
-      (-(n + ↑(k + 1))) • (A[[-(↑(k + 1) : ℤ) - 1]]) ((B[[n - 1 + ↑(k + 1)]]) v) by
-      rw [← add_smul]; congr 1; push_cast; ring),
-    sum_congr rfl (s₁ := range Q') (fun i _ ↦ show (-n) •
-      (B[[n - 1 - i - 1]]) ((A[[(i : ℤ)]]) v) =
-      (-(i : ℤ) - 1) • (B[[n - 1 - i - 1]]) ((A[[(i : ℤ)]]) v) +
-      (-n + i + 1) • (B[[n - 1 - i - 1]]) ((A[[(i : ℤ)]]) v) by
-      rw [← add_smul]; congr 1; ring), sum_add_distrib, sum_add_distrib]
-  simp only [Nat.cast_zero, add_zero]; abel
-
 /-- Base case of residue integration by parts: `(∂A)_{(0)} B = 0`. -/
 @[simp]
 theorem nonnegResidueProduct_zero_derivative_left (A B : VertexOperator R V) :
@@ -677,7 +610,7 @@ theorem derivative_nthProduct (n : ℤ) (A B : VertexOperator R V) :
     exact derivative_nonnegResidueProduct k A B
   | negSucc k =>
     rw [show Int.negSucc k = -(k : ℤ) - 1 by omega, nthProduct_neg_succ, nthProduct_neg_succ,
-      nthProduct_neg_succ, derivative_normalOrder_hasse, derivative_hasseDeriv,
+      nthProduct_neg_succ, VertexOperator.derivative_normalOrder, derivative_hasseDeriv,
         hasseDeriv_derivative]
 
 /-- Unified left-derivative identity `(∂A)_{(n)} B = (-n) • A_{(n - 1)} B` for all `n : ℤ`. -/
@@ -970,7 +903,8 @@ theorem normalOrder {T : Module.End R V} {A B : VertexOperator R V}
     IsTranslationCovariant T (VertexOperator.normalOrder A B) := by
   rw [isTranslationCovariant_iff]; intro n; ext v
   rw [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp, mul_apply_eq_comp,
-    derivative_normalOrder_hasse, map_add, Pi.add_apply, LinearMap.add_apply, sub_eq_iff_eq_add]
+    VertexOperator.derivative_normalOrder, map_add, Pi.add_apply, LinearMap.add_apply,
+      sub_eq_iff_eq_add]
   obtain ⟨P₁, hP₁⟩ := B.exists_forall_ncoeff_apply_eq_zero v
   obtain ⟨P₂, hP₂⟩ := B.exists_forall_ncoeff_apply_eq_zero (T v)
   obtain ⟨Q₁, hQ₁⟩ := A.exists_forall_ncoeff_apply_eq_zero v

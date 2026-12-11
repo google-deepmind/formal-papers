@@ -26,7 +26,7 @@ with finite weight fibers over a field.
   `FreeLieAlgebra.weightedSubmodule_iSupIndep`, `FreeLieAlgebra.isInternal_weightedSubmodule`,
   `FreeLieAlgebra.weightedGradedLieAlgebra`: internal `M`-grading of `FreeLieAlgebra R G` for any
   weight function `wt : G → M` into an additive commutative monoid `M`.
-- `FreeLieAlgebra.ad_pow_map_hom`, `FreeLieAlgebra.ad_pow_mem_weightedSubmodule`,
+- `LieHom.map_ad_pow`, `FreeLieAlgebra.ad_pow_mem_weightedSubmodule`,
   `FreeLieAlgebra.weightedSubmodule_map_lift_equiv`: functoriality of iterated adjoint actions and
   weighted homogeneous pieces under Lie homomorphisms and weight-preserving bijections.
 - `FreeLieAlgebra.weightedSubmodule_zero_eq_bot`,
@@ -44,7 +44,7 @@ Oxford University Press, 1993, Chapter 0:
   `FreeLieAlgebra.of_mem_weightedSubmodule`, `FreeLieAlgebra.iSup_weightedSubmodule_eq_top`,
   `FreeLieAlgebra.weightedSubmodule_gradedBracket`, `FreeLieAlgebra.weightedSubmodule_iSupIndep`,
   `FreeLieAlgebra.isInternal_weightedSubmodule`, `FreeLieAlgebra.weightedGradedLieAlgebra`.
-- `\label{prop:lie_wfl_functorial}`: `FreeLieAlgebra.ad_pow_map_hom`,
+- `\label{prop:lie_wfl_functorial}`: `LieHom.map_ad_pow`,
   `FreeLieAlgebra.ad_pow_mem_weightedSubmodule`,
   `FreeLieAlgebra.weightedSubmodule_map_lift_equiv`.
 - `\label{thm:lie_wfl_fin_dim}`: `FreeLieAlgebra.wordWeight_ne_zero`,
@@ -189,16 +189,6 @@ noncomputable instance weightedGradedLieAlgebra (R : Type*) [CommRing R] {G M : 
     GradedLieAlgebra (weightedSubmodule R wt) where
   toGradedBracket := inferInstance
   toDecomposition := (isInternal_weightedSubmodule R wt).chooseDecomposition
-
-/-- Any Lie algebra homomorphism intertwines iterated adjoint actions. -/
-theorem ad_pow_map_hom {R L L' : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
-    [LieRing L'] [LieAlgebra R L'] (f : L →ₗ⁅R⁆ L') (x y : L) (n : ℕ) :
-    f ((LieAlgebra.ad R L x ^ n) y) = (LieAlgebra.ad R L' (f x) ^ n) (f y) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ', mul_apply_eq_comp, LieAlgebra.ad_apply, LieHom.map_lie, ih,
-      ← LieAlgebra.ad_apply (R := R) (L := L'), ← mul_apply_eq_comp, ← pow_succ']
 
 /-- Iterated adjoint action of a degree-`d₁` element on a degree-`d₂` element lies in degree
 `m • d₁ + d₂`. -/

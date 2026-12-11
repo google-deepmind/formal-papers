@@ -491,16 +491,6 @@ theorem third_le_re_riemannZeta_of_two_le_re {s : ℂ} (hs : 2 ≤ s.re) :
   rw [sub_re, one_re] at habs
   linarith [(abs_le.mp habs).1]
 
-/-- On `Re s ≥ 2`, `‖ζ(s)‖ ≤ 2`. -/
-theorem norm_riemannZeta_le_two_of_two_le_re {s : ℂ} (hs : 2 ≤ s.re) :
-    ‖riemannZeta s‖ ≤ 2 := by
-  have h1 := norm_riemannZeta_sub_one_le_of_two_le_re hs
-  have hpi2 : π ^ 2 / 6 - 1 ≤ 1 := by nlinarith [Real.pi_pos, Real.pi_lt_d2]
-  calc ‖riemannZeta s‖ = ‖(riemannZeta s - 1) + 1‖ := by ring_nf
-    _ ≤ ‖riemannZeta s - 1‖ + ‖(1 : ℂ)‖ := norm_add_le _ _
-    _ ≤ 1 + 1 := by rw [norm_one]; linarith
-    _ = 2 := by norm_num
-
 /-- On `0 < z.re`, `|z.arg| ≤ π / 2`. -/
 private lemma abs_arg_le_pi_div_two_of_re_pos {z : ℂ} (hz : 0 < z.re) :
     |z.arg| ≤ π / 2 :=
@@ -837,7 +827,7 @@ theorem norm_riemannZeta_le_of_neg_half_le_re {s : ℂ}
       ‖riemannZeta z‖ ≤ 3 * (|z.im| + 2) := by
     intro z hz hzim
     rcases le_total 2 z.re with hz2 | hz2
-    · exact (norm_riemannZeta_le_two_of_two_le_re hz2).trans (by linarith)
+    · exact (TauCeti.norm_riemannZeta_le_two hz2).trans (by linarith)
     · have hz1 : z ≠ 1 := fun h ↦ by simp [h] at hzim; norm_num at hzim
       refine (norm_riemannZeta_le_of_re_pos (by linarith) hz1).trans ?_
       have h1 : 2 ≤ ‖z - 1‖ := by

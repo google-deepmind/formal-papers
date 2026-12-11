@@ -71,15 +71,6 @@ namespace Iso
 
 variable {Γ : SerreGraph.{u, v}} {Δ : SerreGraph.{w, x}}
 
-theorem map_src_symm (φ : Γ.Iso Δ) (d : Δ.E) :
-    Γ.src (φ.equivE.symm d) = φ.equivV.symm (Δ.src d) := φ.symm.map_src d
-
-theorem map_rev_symm (φ : Γ.Iso Δ) (d : Δ.E) :
-    φ.equivE.symm (Δ.rev d) = Γ.rev (φ.equivE.symm d) := φ.symm.map_rev d
-
-theorem map_tgt_symm (φ : Γ.Iso Δ) (d : Δ.E) :
-    Γ.tgt (φ.equivE.symm d) = φ.equivV.symm (Δ.tgt d) := φ.symm.map_tgt d
-
 /-- Vertex degrees are preserved by a Serre-graph isomorphism. -/
 theorem vertexDegree_eq (φ : Γ.Iso Δ) (v : Γ.V) :
     Δ.vertexDegree (φ.equivV v) = Γ.vertexDegree v := by
@@ -89,7 +80,7 @@ theorem vertexDegree_eq (φ : Γ.Iso Δ) (v : Γ.V) :
         ⟨φ.equivE e.1, (φ.map_src e.1).trans (congrArg φ.equivV e.2)⟩
       invFun := fun d : {d : Δ.E // Δ.src d = φ.equivV v} ↦
         ⟨φ.equivE.symm d.1,
-          (φ.map_src_symm d.1).trans (by rw [d.2]; exact φ.equivV.symm_apply_apply v)⟩
+          (φ.src_equivE_symm d.1).trans (by rw [d.2]; exact φ.equivV.symm_apply_apply v)⟩
       left_inv := fun e ↦ Subtype.ext (φ.equivE.symm_apply_apply e.1)
       right_inv := fun d ↦ Subtype.ext (φ.equivE.apply_symm_apply d.1) }).symm
 
@@ -202,8 +193,8 @@ private lemma hasSurfaceLink_of_linkIso {C : PolygonalComplex.{u', v', w'}}
   rcases hd with hcirc | ⟨e₁, e₂, hne, hs₁, hs₂, hd₁, hd₂, hrest⟩
   · exact .inl fun e he ↦ (hdeg e).trans (hcirc _ ((φ.map_src e).trans (congrArg φ.equivV he)))
   · refine .inr ⟨φ.equivE.symm e₁, φ.equivE.symm e₂, fun h ↦ hne (φ.equivE.symm.injective h),
-      by rw [φ.map_src_symm, hs₁, φ.equivV.symm_apply_apply],
-      by rw [φ.map_src_symm, hs₂, φ.equivV.symm_apply_apply],
+      by rw [φ.src_equivE_symm, hs₁, φ.equivV.symm_apply_apply],
+      by rw [φ.src_equivE_symm, hs₂, φ.equivV.symm_apply_apply],
       by rw [hdeg, φ.equivE.apply_symm_apply]; exact hd₁,
       by rw [hdeg, φ.equivE.apply_symm_apply]; exact hd₂,
       fun e he h1 h2 ↦ (hdeg e).trans (hrest (φ.equivE e)
@@ -216,7 +207,7 @@ abbrev transportGraphComplex (S : SurfaceModel.{u, v, w}) (Γ : SerreGraph.{u', 
     (φ : Γ.Iso S.graph) : PolygonalComplex.{u', v', w} where
   graph := Γ; Face := S.Face; sides := S.sides; sides_pos := S.sides_pos
   side f i := φ.equivE.symm (S.side f i)
-  tgt_side f i := by rw [φ.map_tgt_symm, φ.map_src_symm, S.tgt_side f i]
+  tgt_side f i := by rw [φ.tgt_equivE_symm, φ.src_equivE_symm, S.tgt_side f i]
 
 private lemma transportGraphComplex_sideCount (S : SurfaceModel.{u, v, w})
     (Γ : SerreGraph.{u', v'}) (φ : Γ.Iso S.graph) (e : Γ.E) :
@@ -241,7 +232,7 @@ def transportGraph (S : SurfaceModel.{u, v, w}) (Γ : SerreGraph.{u', v'})
     let C := transportGraphComplex S Γ φ
     have hcv : ∀ c : C.Corner, C.cornerVertex c = φ.equivV.symm (S.cornerVertex c) := fun c ↦ by
       rw [← C.src_outgoing, ← S.src_outgoing, C.outgoing_def, S.outgoing_def]
-      exact φ.map_src_symm (S.side c.1 c.2)
+      exact φ.src_equivE_symm (S.side c.1 c.2)
     have hld : ∀ e : Γ.E, C.linkDegree e = S.linkDegree (φ.equivE e) := fun e ↦ by
       have _ : Finite C.Face := S.finite_face
       rw [C.linkDegree_eq_sideCount_rev_add_sideCount, S.linkDegree_eq_sideCount_rev_add_sideCount,
@@ -250,7 +241,7 @@ def transportGraph (S : SurfaceModel.{u, v, w}) (Γ : SerreGraph.{u', v'})
       { equivV :=
           { toFun := fun e ↦ ⟨φ.equivE e.1, (φ.map_src e.1).trans (congrArg φ.equivV e.2)⟩
             invFun := fun d ↦ ⟨φ.equivE.symm d.1,
-              (φ.map_src_symm d.1).trans (by rw [d.2]; exact φ.equivV.symm_apply_apply v)⟩
+              (φ.src_equivE_symm d.1).trans (by rw [d.2]; exact φ.equivV.symm_apply_apply v)⟩
             left_inv := fun e ↦ Subtype.ext (φ.equivE.symm_apply_apply e.1)
             right_inv := fun d ↦ Subtype.ext (φ.equivE.apply_symm_apply d.1) }
         equivE :=

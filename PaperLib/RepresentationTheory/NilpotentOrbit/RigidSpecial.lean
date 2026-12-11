@@ -92,10 +92,6 @@ private lemma sum_take_range (l : List ℕ) (k : ℕ) :
       rw [List.take_succ_cons, List.sum_cons, ih, Finset.sum_range_succ']
       simp [add_comm]
 
-private lemma sum_sort_eq {n : ℕ} (μ : n.Partition) :
-    (μ.parts.sort (· ≥ ·)).sum = n := by
-  rw [← Multiset.sum_coe, Multiset.sort_eq, μ.parts_sum]
-
 private lemma addTopOne_sum_take_pos {n : ℕ} (μ : n.Partition) {m : ℕ} (hm : 0 < m) :
     ((μ.addTopOne.parts.sort (· ≥ ·)).take m).sum = ((μ.parts.sort (· ≥ ·)).take m).sum + 1 := by
   rw [addTopOne_sort]
@@ -231,8 +227,8 @@ private lemma card_filter_even_of_pairs' (m : ℕ) (P : ℕ → Prop) [Decidable
   ofList (if k < l.length then l.set k (l.getD k 0 + 1) else l ++ [1])
     (by
       split_ifs with hk
-      · rw [list_sum_set_add_one _ hk, sum_sort_eq]
-      · rw [List.sum_append, List.sum_singleton, sum_sort_eq])
+      · rw [list_sum_set_add_one _ hk, Nat.Partition.sum_sort_parts]
+      · rw [List.sum_append, List.sum_singleton, Nat.Partition.sum_sort_parts])
 
 /-- The sorted parts of `μ.addAtIdx k` when `k = 0` or `μ_k < μ_{k-1}`. -/
 theorem addAtIdx_sort {n : ℕ} (μ : n.Partition) (k : ℕ)
@@ -951,7 +947,7 @@ theorem isRigidSpecialTypeB_iff {n : ℕ} (ν : (2 * n + 1).Partition) :
       | cons a t =>
         have ha : 0 < a := ν.parts_pos ((mem_sort_parts' ν a).mp (by rw [← hl_def, hle]; simp))
         simp only [hk_def, hle, List.getD_cons_zero] at h0; omega
-    have hsum := sum_sort_eq ν; rw [← hl_def, hnil] at hsum; simp at hsum
+    have hsum := Nat.Partition.sum_sort_parts ν; rw [← hl_def, hnil] at hsum; simp at hsum
   constructor
   · rintro ⟨⟨_, hstep, hne2⟩, hsp⟩
     have hpair := ((isSpecialTypeB_iff_pairedParity ν).mp hsp).2.2

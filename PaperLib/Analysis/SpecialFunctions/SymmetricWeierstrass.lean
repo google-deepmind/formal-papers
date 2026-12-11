@@ -25,7 +25,8 @@ Reusable foundations in topology, one-dimensional complex geometry, and elliptic
    `OnePoint.holomorphic_involution_eq_mobius`,
    `OnePoint.antiholomorphic_involution_eq_conj_mobius`,
    and sharpness counterexample `OnePoint.not_involutive_smul_diag_two`.
-3. **Karcher's symmetric Weierstrass function (`PeriodPair`)**: `weierstrassP_eq_iff`,
+3. **Karcher's symmetric Weierstrass function (`PeriodPair`)**:
+   `PeriodPair.weierstrassP_eq_weierstrassP_iff`,
    `weierstrassP_sub_halfPeriod₃_mul`, `symmQuarterPos`, `symmQuarterNeg`, `symmScale`,
    `symmWeierstrassP`, `symmConst`, `symmBranchVal`, functional equations, factored ODE
    `(P')² = c P (P - a) (P + a⁻¹)`, rescaling equivariance under `ℂˣ`, two-to-one fiber
@@ -314,37 +315,6 @@ section HalfPeriodShift
 
 variable (L : PeriodPair)
 
-/-- **Two-to-one characterization of `℘[L]`.** Off the lattice, `℘[L](z) = ℘[L](w)` if and only if
-`z ≡ ±w (mod Λ)`. -/
-theorem weierstrassP_eq_iff {z w : ℂ} (hz : z ∉ L.lattice) (hw : w ∉ L.lattice) :
-    ℘[L] z = ℘[L] w ↔ z - w ∈ L.lattice ∨ z + w ∈ L.lattice := by
-  constructor
-  · intro heq
-    have hsq : ℘'[L] z ^ 2 = ℘'[L] w ^ 2 := by
-      rw [L.derivWeierstrassP_sq z hz, L.derivWeierstrassP_sq w hw, heq]
-    rcases sq_eq_sq_iff_eq_or_eq_neg.mp hsq with hd | hd
-    · left
-      have hpt : L.weierstrassPoint z = L.weierstrassPoint w := by
-        rw [L.weierstrassPoint_of_notMem hz, L.weierstrassPoint_of_notMem hw]; simp [heq, hd]
-      have hq : (QuotientAddGroup.mk z : ℂ ⧸ L.lattice.toAddSubgroup) = QuotientAddGroup.mk w :=
-        L.weierstrassPointEquiv.injective (by simpa [weierstrassPointEquiv_mk] using hpt)
-      rw [QuotientAddGroup.eq] at hq
-      simpa [sub_eq_add_neg, add_comm] using neg_mem hq
-    · right
-      have hnw : -w ∉ L.lattice := by simpa using hw
-      have hpt : L.weierstrassPoint z = L.weierstrassPoint (-w) := by
-        rw [L.weierstrassPoint_of_notMem hz, L.weierstrassPoint_of_notMem hnw]; simp [heq, hd]
-      have hq :
-          (QuotientAddGroup.mk z : ℂ ⧸ L.lattice.toAddSubgroup) = QuotientAddGroup.mk (-w) :=
-        L.weierstrassPointEquiv.injective (by simpa [weierstrassPointEquiv_mk] using hpt)
-      rw [QuotientAddGroup.eq] at hq
-      simpa [add_comm] using neg_mem hq
-  · rintro (hsub | hadd)
-    · have hz' : z = w + (⟨z - w, hsub⟩ : L.lattice) := by simp
-      rw [hz', L.weierstrassP_add_coe]
-    · have hz' : z = -w + (⟨z + w, hadd⟩ : L.lattice) := by simp
-      rw [hz', L.weierstrassP_add_coe, L.weierstrassP_neg]
-
 private lemma add_halfPeriod₃_mem_iff (z : ℂ) :
     z + L.halfPeriod₃ ∈ L.lattice ↔ z - L.halfPeriod₃ ∈ L.lattice := by
   rw [show z + L.halfPeriod₃ = (z - L.halfPeriod₃) + 2 * L.halfPeriod₃ by ring]
@@ -353,7 +323,7 @@ private lemma add_halfPeriod₃_mem_iff (z : ℂ) :
 /-- Off the lattice and off the shifted lattice `L.halfPeriod₃ + Λ`, `℘[L](z)` differs from `e₃`. -/
 lemma weierstrassP_ne_e₃ {z : ℂ} (hz : z ∉ L.lattice) (hz3 : z - L.halfPeriod₃ ∉ L.lattice) :
     ℘[L] z ≠ L.e₃ := fun h ↦ hz3 <| by
-  rwa [L.e₃_def, L.weierstrassP_eq_iff hz L.halfPeriod₃_notMem_lattice,
+  rwa [L.e₃_def, L.weierstrassP_eq_weierstrassP_iff hz L.halfPeriod₃_notMem_lattice,
     L.add_halfPeriod₃_mem_iff, or_self] at h
 
 /-- **Half-period shift identity for `℘[L]`.** Whenever `z ∉ Λ` and `z - h₃ ∉ Λ`,
@@ -606,7 +576,7 @@ lemma symmWeierstrassP_symmQuarterNeg : L.symmWeierstrassP L.symmQuarterNeg = -C
     rwa [h℘_eq, ← sq, ← L.weierstrassP_symmQuarterPos_sub_e₃_sq] at hmul
   have hne : ℘[L] L.symmQuarterNeg ≠ ℘[L] L.symmQuarterPos := by
     intro heq
-    rcases (L.weierstrassP_eq_iff L.symmQuarterNeg_notMem_lattice
+    rcases (L.weierstrassP_eq_weierstrassP_iff L.symmQuarterNeg_notMem_lattice
       L.symmQuarterPos_notMem_lattice).mp heq with hsub | hadd
     · rw [show L.symmQuarterNeg - L.symmQuarterPos = -L.halfPeriod₂ by
         rw [symmQuarterNeg_def, symmQuarterPos_def, halfPeriod₁_def, halfPeriod₂_def,
@@ -662,7 +632,7 @@ theorem symmWeierstrassP_eq_iff {z w : ℂ} (hz : z - L.halfPeriod₃ ∉ L.latt
     (hw : w - L.halfPeriod₃ ∉ L.lattice) :
     L.symmWeierstrassP z = L.symmWeierstrassP w ↔ z - w ∈ L.lattice ∨ z + w ∈ L.lattice := by
   rw [symmWeierstrassP_def, symmWeierstrassP_def, mul_right_inj' L.symmScale_ne_zero, sub_left_inj,
-    L.weierstrassP_eq_iff hz hw,
+    L.weierstrassP_eq_weierstrassP_iff hz hw,
     show z - L.halfPeriod₃ - (w - L.halfPeriod₃) = z - w by ring,
     show z - L.halfPeriod₃ + (w - L.halfPeriod₃) = (z + w) - 2 * L.halfPeriod₃ by ring,
     L.lattice.sub_mem_iff_left L.two_mul_halfPeriod₃_mem]

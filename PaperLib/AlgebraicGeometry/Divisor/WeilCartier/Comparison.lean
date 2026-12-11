@@ -31,7 +31,7 @@ $\mathrm{CaDiv}(X) \simeq \mathrm{Div}(X)$ and $\mathrm{Cl}(X) \simeq \mathrm{Ca
   `TauCeti.AlgebraicGeometry.Scheme.CartierDivisor.range_toWeilDivisorHom`,
   `TauCeti.AlgebraicGeometry.Scheme.CartierDivisor.classGroupToWeilClassGroupHom_injective`,
   `TauCeti.AlgebraicGeometry.Scheme.CartierDivisor.lineBundleClassToWeilClassGroupHom_injective`.
-- `TauCeti.AlgebraicGeometry.isNormalScheme_of_uniqueFactorizationMonoid_stalk`,
+- `TauCeti.AlgebraicGeometry.IsNormalScheme.of_uniqueFactorizationMonoid_stalk`,
   `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.isLocallyPrincipal_ofPoint_of_locallyFactorial`,
   `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.isLocallyPrincipal_of_locallyFactorial`,
   `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.locallyPrincipalSubgroup_eq_top_of_locallyFactorial`,
@@ -330,14 +330,6 @@ end Scheme.CartierDivisor
 
 section LocallyFactorial
 
-/-- A scheme whose stalks are domains and unique factorization monoids is normal. -/
-theorem isNormalScheme_of_uniqueFactorizationMonoid_stalk {X : Scheme.{u}}
-    [∀ x : X, IsDomain (X.presheaf.stalk x)]
-    [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)] :
-    IsNormalScheme X :=
-  isNormalScheme_iff_forall_stalk.mpr fun _ ↦
-    ⟨inferInstance, UniqueFactorizationMonoid.instIsIntegrallyClosed⟩
-
 namespace SchemeWeilDivisor
 
 section LocallyNoetherianFactorial
@@ -412,7 +404,8 @@ variable (X : Scheme.{u}) [IsIntegral X] [AlgebraicGeometry.IsNoetherian X]
 /-- **Full Weil–Cartier isomorphism on locally factorial schemes** of arbitrary Krull dimension. -/
 def equivWeilDivisorOfLocallyFactorial :
     CartierDivisor X ≃+ SchemeWeilDivisor X :=
-  have : IsNormalScheme X := isNormalScheme_of_uniqueFactorizationMonoid_stalk
+  have : IsNormalScheme X :=
+    TauCeti.AlgebraicGeometry.IsNormalScheme.of_uniqueFactorizationMonoid_stalk
   { toFun := toWeilDivisor
     invFun := fun D ↦
       (SchemeWeilDivisor.isLocallyPrincipal_of_locallyFactorial D).cartierDivisorOfIsNormalScheme
@@ -443,7 +436,8 @@ divisor via normality. -/
 @[simp, grind =]
 lemma equivWeilDivisorOfLocallyFactorial_symm_apply (D : SchemeWeilDivisor X) :
     (equivWeilDivisorOfLocallyFactorial X).symm D =
-      (let _ : IsNormalScheme X := isNormalScheme_of_uniqueFactorizationMonoid_stalk
+      (let _ : IsNormalScheme X :=
+        TauCeti.AlgebraicGeometry.IsNormalScheme.of_uniqueFactorizationMonoid_stalk
        (SchemeWeilDivisor.isLocallyPrincipal_of_locallyFactorial D)
          |>.cartierDivisorOfIsNormalScheme) := rfl
 
@@ -451,7 +445,8 @@ lemma equivWeilDivisorOfLocallyFactorial_symm_apply (D : SchemeWeilDivisor X) :
 @[grind =]
 theorem isEffective_iff_equivWeilOfLocallyFactorial (D : CartierDivisor X) :
     0 ≤ equivWeilDivisorOfLocallyFactorial X D ↔ D.IsEffective := by
-  have : IsNormalScheme X := isNormalScheme_of_uniqueFactorizationMonoid_stalk
+  have : IsNormalScheme X :=
+    TauCeti.AlgebraicGeometry.IsNormalScheme.of_uniqueFactorizationMonoid_stalk
   rw [equivWeilDivisorOfLocallyFactorial_apply, isEffective_iff_toWeilDivisor_of_isNormalScheme]
 
 /-- Surjectivity of $\mathrm{CaCl}(X) \to \mathrm{Cl}(X)$ on locally factorial schemes. -/
@@ -467,7 +462,8 @@ variable (X) in
 /-- **Equivalence $\mathrm{Cl}(X) \simeq \mathrm{CaCl}(X)$ on locally factorial schemes.** -/
 def weilClassGroupEquivOfLocallyFactorial :
     (WeilDivisor.OrderSystem.ofScheme X).ClassGroup ≃+ ClassGroup X :=
-  have : IsNormalScheme X := isNormalScheme_of_uniqueFactorizationMonoid_stalk
+  have : IsNormalScheme X :=
+    TauCeti.AlgebraicGeometry.IsNormalScheme.of_uniqueFactorizationMonoid_stalk
   (AddEquiv.ofBijective (classGroupToWeilClassGroupHom (Y := X))
     ⟨classGroupToWeilClassGroupHom_injective,
       classGroupToWeilClassGroupHom_surjective_of_locallyFactorial⟩).symm

@@ -41,7 +41,7 @@ and `x ↦ dist p x ^ 2` is `C^∞` at `p` with vanishing gradient and Hessian `
   `Manifold.hessian_dist_mgradient_of_notMem_cutLocus`:
   smoothness, unit-gradient eikonal equation, and radial Hessian annihilation of `dist p` outside
   `cutLocus I M p`.
-* `Manifold.contMDiffAt_dist_sq_self`, `Manifold.mgradient_dist_sq_self`,
+* `TauCeti.Manifold.contMDiffAt_dist_sq_self`, `TauCeti.Manifold.mgradient_dist_sq_self`,
   `Manifold.hessian_dist_sq_self`:
   smoothness, vanishing gradient, and `2 g` Hessian of `x ↦ dist p x ^ 2` at the base point `p`.
 -/
@@ -244,39 +244,6 @@ private theorem hessian_eq_of_eventuallyEq_nhds {f g : M → ℝ} {q : M}
     hGf hGg Filter.univ_mem hgrad_ev
   rw [hessian_def, hessian_def, hcov]
 
-/-- **Smoothness of `x ↦ dist p x ^ 2` at the base point `p`.** No completeness assumption is
-required. -/
-theorem contMDiffAt_dist_sq_self (p : M) :
-    ContMDiffAt I 𝓘(ℝ) ∞ (fun x ↦ dist p x ^ 2) p := by
-  obtain ⟨r, hr, hU⟩ := exists_isNormalDomain_ball (I := I) (M := M) p
-  have hlog : ContMDiffAt I 𝓘(ℝ, TangentSpace I p) ∞ (riemannianLog I M p (Metric.ball 0 r)) p :=
-    hU.contMDiffOn_riemannianLog.contMDiffAt hU.image_mem_nhds
-  have hsq : ContMDiffAt I 𝓘(ℝ) ∞ (fun x ↦ ‖riemannianLog I M p (Metric.ball 0 r) x‖ ^ 2) p :=
-    (contDiff_norm_sq ℝ).contDiffAt.contMDiffAt.comp p hlog
-  refine hsq.congr_of_eventuallyEq ?_
-  filter_upwards [Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self hr)] with x hx
-  rw [norm_riemannianLog_eq_dist hU hx]
-
-/-- **Vanishing gradient of `x ↦ dist p x ^ 2` at `p`.** -/
-theorem mgradient_dist_sq_self (p : M) :
-    mgradient I (fun x ↦ dist p x ^ 2) p = 0 := by
-  let _ : IsManifold I 1 M := IsManifold.of_le (n := ∞) (by simp)
-  obtain ⟨r, hr, hU⟩ := exists_isNormalDomain_ball (I := I) (M := M) p
-  have hlog : MDifferentiableAt I 𝓘(ℝ, TangentSpace I p)
-      (riemannianLog I M p (Metric.ball 0 r)) p :=
-    hU.mdifferentiableAt_riemannianLog hU.self_mem_image
-  have hev : (fun x ↦ dist p x ^ 2) =ᶠ[𝓝 p]
-      fun x ↦ ‖riemannianLog I M p (Metric.ball 0 r) x‖ ^ 2 := by
-    filter_upwards [Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self hr)] with x hx
-    rw [norm_riemannianLog_eq_dist hU hx]
-  rw [mgradient_eq_zero_iff]
-  ext v
-  rw [hev.mvfderiv_eq]
-  simpa only [Function.comp_def, fderiv_norm_sq_apply, hU.riemannianLog_self, map_zero,
-    smul_zero, zero_apply] using
-    mvfderiv_comp_apply_of_differentiableAt (φ := fun z : TangentSpace I p ↦ ‖z‖ ^ 2)
-      ((contDiff_norm_sq ℝ (n := 2)).differentiable two_ne_zero).differentiableAt hlog v
-
 /-- **Hessian of `x ↦ dist p x ^ 2` at `p`.** In tangent coordinates at `p`, the Hessian of the
 squared distance function equals twice the Riemannian metric:
 `hessian I (fun x ↦ dist p x ^ 2) p X Y = 2 * inner ℝ X Y`. -/
@@ -309,7 +276,8 @@ theorem hessian_dist_sq_self (p : M) (X Y : TangentSpace I p) :
         mvfderiv I (riemannianLog I M p (Metric.ball 0 r)) p v = v := by
       intro q hq h; subst hq; rwa [mfderiv_riemannianExp_apply_zero _ v] at h
     exact htr (riemannianExp I M p 0) (riemannianExp_zero p) hcomp
-  rw [hessian_eq_of_eventuallyEq_nhds ((contMDiffAt_dist_sq_self p).of_le (by simp)) hsq_c2 hev X Y,
+  rw [hessian_eq_of_eventuallyEq_nhds ((TauCeti.Manifold.contMDiffAt_dist_sq_self p).of_le
+      (by simp)) hsq_c2 hev X Y,
     hessian_norm_sq_comp_of_eq_zero hlog_c2 hU.riemannianLog_self X Y, hmvf X, hmvf Y]
 
 section CompleteCutDomain

@@ -101,12 +101,6 @@ private def withMetricRiemannianIsometry [FiniteDimensional ℝ E] [IsManifold I
     change RiemannianBundle.g.inner x.ofWithMetric _ _ = _
     rw [hg]; rfl
 
-private theorem isLocalRiemannianIsometry_subtypeVal_open (U : Opens M) :
-    IsLocalRiemannianIsometry I I (Subtype.val : U → M) where
-  contMDiff := contMDiff_subtype_val
-  isInvertible_mfderiv x := ⟨tangentSpaceOpenEquiv (I := I) x, (mfderiv_subtype_val x).symm⟩
-  inner_mfderiv x v w := by rw [mfderiv_subtype_val, inner_tangentSpace_open]; rfl
-
 end SingleManifoldHelpers
 
 section TwoManifoldHelpers
@@ -386,10 +380,10 @@ private theorem hasSectionalCurvatureAt_of_normalBall_pullback
   let U_M : Opens M := ⟨riemannianExp I M p '' Metric.ball 0 r, hU.isOpen_image⟩
   let U_N : Opens N := ⟨riemannianExp 𝓘(ℝ, F) N p₀ '' Metric.ball 0 r, hU₀.isOpen_image⟩
   have h1 := (hasSectionalCurvatureAt_iff_of_isLocalRiemannianIsometry
-    (isLocalRiemannianIsometry_subtypeVal_open U_N) (Φ ⟨q, hq⟩) k).mp
+    (TauCeti.IsLocalRiemannianIsometry.subtype_val U_N) (Φ ⟨q, hq⟩) k).mp
     (hK₀.hasSectionalCurvatureAt (Φ ⟨q, hq⟩).1)
   exact (hasSectionalCurvatureAt_iff_of_isLocalRiemannianIsometry
-    (isLocalRiemannianIsometry_subtypeVal_open U_M) ⟨q, hq⟩ k).mpr
+    (TauCeti.IsLocalRiemannianIsometry.subtype_val U_M) ⟨q, hq⟩ k).mpr
     ((Φ.hasSectionalCurvatureAt_map_iff ⟨q, hq⟩ k).mp h1)
 
 end Helpers

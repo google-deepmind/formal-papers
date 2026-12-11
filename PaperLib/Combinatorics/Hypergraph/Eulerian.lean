@@ -1039,8 +1039,6 @@ private lemma shadowGraph_reachable_of_leviSubgraph_isPath :
 
 end ShadowGraphHelpers
 
-private lemma graph_walk_support_mapLe {G₁ G₂ : Graph V E} (hle : G₁ ≤ G₂) {x y : V}
-    (p : G₁.Walk x y) : (p.mapLe hle).support = p.support := by induction p <;> simp [*]
 private def Walk.stepEnds {H : MultiHypergraph V E} {u v : V} : H.Walk u v → List (E × V × V)
   | .nil _ => []
   | .cons (u := x) (w := y) e _ _ _ _ rest => (e, x, y) :: rest.stepEnds
@@ -1234,7 +1232,7 @@ theorem isQuasiEulerian_iff_exists_leviGraph_le (H : MultiHypergraph V E) :
     have hF_edges (i) : (F i).edges = (pFn i).edges := by
       dsimp only [F]; rw [edges_walkOfShadowWalk, Graph.Walk.edges_mapLe_eq_edges]
     have hF_anchors (i) : (F i).anchors = (pFn i).support := by
-      dsimp only [F]; rw [anchors_walkOfShadowWalk, graph_walk_support_mapLe]
+      dsimp only [F]; rw [anchors_walkOfShadowWalk, Graph.Walk.support_mapLe_eq_support]
     refine ⟨Fintype.card Idx, uFn, F, fun i ↦ ?_, fun i j hij ↦ ?_, fun i j hij ↦ ?_, fun e he ↦ ?_⟩
     · obtain ⟨e₀, he₀⟩ := (equiv.symm i).2
       have hpos : 0 < (F i).length := by

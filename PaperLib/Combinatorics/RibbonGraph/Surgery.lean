@@ -310,16 +310,6 @@ end SlideEdge
 
 section RibbonJoin
 
-private theorem sumCongr_zpow {α β : Type*} (σ : Perm α) (τ : Perm β) (k : ℤ) :
-    Perm.sumCongr σ τ ^ k = Perm.sumCongr (σ ^ k) (τ ^ k) := by
-  induction k using Int.induction_on with
-  | zero => ext x; rcases x with a | b <;> rfl
-  | succ k ih =>
-    rw [zpow_add, zpow_add, zpow_add, zpow_one, zpow_one, zpow_one, ih, Perm.sumCongr_mul]
-  | pred k ih =>
-    rw [sub_eq_add_neg, zpow_add, zpow_add, zpow_add, zpow_neg_one, zpow_neg_one, zpow_neg_one,
-      ih, Perm.sumCongr_inv, Perm.sumCongr_mul]
-
 private def sumSameCycleRel {α β : Type*} (σ : Perm α) (τ : Perm β) : α ⊕ β → α ⊕ β → Prop
   | Sum.inl a₁, Sum.inl a₂ => σ.SameCycle a₁ a₂
   | Sum.inl _, Sum.inr _ => False
@@ -331,51 +321,22 @@ private theorem sumCongr_sameCycle_iff {α β : Type*} (σ : Perm α) (τ : Perm
   rcases x with a₁ | b₁ <;> rcases y with a₂ | b₂
   · simp only [sumSameCycleRel, Perm.SameCycle]
     refine ⟨fun ⟨k, hk⟩ ↦ ⟨k, ?_⟩, fun ⟨k, hk⟩ ↦ ⟨k, ?_⟩⟩
-    · rw [sumCongr_zpow, Perm.sumCongr_apply, Sum.map_inl] at hk
+    · rw [Equiv.Perm.sumCongr_zpow, Perm.sumCongr_apply, Sum.map_inl] at hk
       exact Sum.inl.inj hk
-    · rw [sumCongr_zpow, Perm.sumCongr_apply, Sum.map_inl, hk]
+    · rw [Equiv.Perm.sumCongr_zpow, Perm.sumCongr_apply, Sum.map_inl, hk]
   · simp only [sumSameCycleRel, iff_false]
     rintro ⟨k, hk⟩
-    rw [sumCongr_zpow, Perm.sumCongr_apply, Sum.map_inl] at hk
+    rw [Equiv.Perm.sumCongr_zpow, Perm.sumCongr_apply, Sum.map_inl] at hk
     exact Sum.inl_ne_inr hk
   · simp only [sumSameCycleRel, iff_false]
     rintro ⟨k, hk⟩
-    rw [sumCongr_zpow, Perm.sumCongr_apply, Sum.map_inr] at hk
+    rw [Equiv.Perm.sumCongr_zpow, Perm.sumCongr_apply, Sum.map_inr] at hk
     exact Sum.inr_ne_inl hk
   · simp only [sumSameCycleRel, Perm.SameCycle]
     refine ⟨fun ⟨k, hk⟩ ↦ ⟨k, ?_⟩, fun ⟨k, hk⟩ ↦ ⟨k, ?_⟩⟩
-    · rw [sumCongr_zpow, Perm.sumCongr_apply, Sum.map_inr] at hk
+    · rw [Equiv.Perm.sumCongr_zpow, Perm.sumCongr_apply, Sum.map_inr] at hk
       exact Sum.inr.inj hk
-    · rw [sumCongr_zpow, Perm.sumCongr_apply, Sum.map_inr, hk]
-
-private theorem orbitCount_sumCongr {α β : Type*} [Finite α] [Finite β]
-    (σ : Perm α) (τ : Perm β) :
-    orbitCount (Perm.sumCongr σ τ) = orbitCount σ + orbitCount τ := by
-  classical
-  have hsc := sumCongr_sameCycle_iff σ τ
-  let _ : Fintype (Quotient (SameCycle.setoid (Perm.sumCongr σ τ))) := Fintype.ofFinite _
-  let _ : Fintype (Quotient (SameCycle.setoid σ)) := Fintype.ofFinite _
-  let _ : Fintype (Quotient (SameCycle.setoid τ)) := Fintype.ofFinite _
-  let qEquiv : Quotient (SameCycle.setoid (Perm.sumCongr σ τ)) ≃
-      Quotient (SameCycle.setoid σ) ⊕ Quotient (SameCycle.setoid τ) :=
-    { toFun := Quotient.lift (fun x ↦ x.elim (fun a ↦ Sum.inl (Quotient.mk _ a))
-        (fun b ↦ Sum.inr (Quotient.mk _ b))) fun x y h ↦ by
-        have h' := (hsc x y).mp h
-        rcases x with a₁ | b₁ <;> rcases y with a₂ | b₂
-        · exact congrArg Sum.inl (Quotient.sound h')
-        · exact False.elim h'
-        · exact False.elim h'
-        · exact congrArg Sum.inr (Quotient.sound h')
-      invFun := Sum.elim
-        (Quotient.lift (fun a ↦ Quotient.mk _ (Sum.inl a))
-          fun a₁ a₂ h ↦ Quotient.sound ((hsc (Sum.inl a₁) (Sum.inl a₂)).mpr h))
-        (Quotient.lift (fun b ↦ Quotient.mk _ (Sum.inr b))
-          fun b₁ b₂ h ↦ Quotient.sound ((hsc (Sum.inr b₁) (Sum.inr b₂)).mpr h))
-      left_inv := fun q ↦ Quotient.inductionOn q fun x ↦ by rcases x with a | b <;> rfl
-      right_inv := fun q ↦ by rcases q with q | q <;> refine Quotient.inductionOn q fun _ ↦ rfl }
-  have hc := Fintype.card_congr qEquiv
-  rw [Fintype.card_sum] at hc
-  simpa only [orbitCount_def, Nat.card_eq_fintype_card] using hc
+    · rw [Equiv.Perm.sumCongr_zpow, Perm.sumCongr_apply, Sum.map_inr, hk]
 
 private theorem not_sameCycle_sumCongr_inl_inr {α β : Type*} (σ : Perm α) (τ : Perm β)
     (a : α) (b : β) : ¬ (Perm.sumCongr σ τ).SameCycle (Sum.inl a) (Sum.inr b) :=
@@ -388,7 +349,7 @@ private theorem orbitCount_swap_mul_sumCongr {α β : Type*} [Finite α] [Finite
   classical
   have hmerge := orbitCount_swap_mul_add_one_of_not_sameCycle
     (not_sameCycle_sumCongr_inl_inr σ τ a b)
-  rw [orbitCount_sumCongr] at hmerge
+  rw [Equiv.Perm.orbitCount_sumCongr] at hmerge
   exact hmerge
 
 /-- **Vertex-gluing ribbon join.** Given two finite ribbon graphs `M₁` and `M₂` with distinguished
