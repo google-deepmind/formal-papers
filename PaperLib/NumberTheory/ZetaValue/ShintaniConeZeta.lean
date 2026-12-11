@@ -13,6 +13,8 @@ import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.ExpDecay
 import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.Analysis.Analytic.Uniqueness
+import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import Mathlib.Topology.Algebra.Monoid
 
 /-!
@@ -38,6 +40,8 @@ established in `PaperLib.NumberTheory.ZetaValue.ShintaniConeSeries`.
   vanishes identically).
 - `PaperLib.NumberTheory.shintaniConeZeta`: explicit Mellin-regularized representation of
   $Z(s; \alpha, \beta)$ on $\mathrm{Re}(s) > -3/2$.
+- `PaperLib.NumberTheory.shintaniNegOne`: rational $s = -1$ Shintani cone special value attached to
+  binary quadratic form coefficients $(A, B, C)$.
 
 ## Main results
 
@@ -55,6 +59,13 @@ established in `PaperLib.NumberTheory.ZetaValue.ShintaniConeSeries`.
   $Z(-1; \alpha, \beta) = \frac{(\alpha+\beta)^3 - 6(\alpha+\beta)\alpha\beta}{1440}
   + \frac{(\alpha+\beta)^3 - 6(\alpha+\beta)\alpha\beta}{1440 \alpha^2 \beta^2}
   + \frac{\alpha+\beta}{144}$.
+- `PaperLib.NumberTheory.shintaniConeZeta_neg_one_of_sum_mul`: parameterized evaluation of
+  $A \cdot Z(-1; \alpha, \beta)$ in terms of `PaperLib.NumberTheory.shintaniNegOne A B C`.
+- `PaperLib.NumberTheory.tsum_eq_sum_double_tsum_of_ennreal`: `ENNReal`-to-`ℝ` transfer for a
+  Dirichlet series decomposed into a finite weighted sum of Shintani double series.
+- `PaperLib.NumberTheory.eq_sum_shintaniConeZeta_on_domain` and
+  `PaperLib.NumberTheory.eq_sum_shintaniConeZeta_neg_one`: analytic-continuation identity-theorem
+  bridge on the punctured Shintani domain and its $s = -1$ specialization.
 
 ## References
 
@@ -1071,5 +1082,174 @@ theorem isPreconnected_shintaniDomain :
             exact him this
       exact (hjoin_vert_2 z.im).trans h2z
   exact (IsPathConnected.isConnected ⟨2, h2, hto2⟩).isPreconnected
+
+
+/-! ### 4. Quadratic-Form Evaluation at $s = -1$ and Shintani Cone Continuation Bridge -/
+
+/-- Rational $s = -1$ Shintani cone special value attached to a binary quadratic form
+$A x^2 + B x y + C y^2$ (`A, C ≠ 0`):
+$$\frac{B^3 - 6 A B C}{1440\,A^2} + \frac{B^3 - 6 A B C}{1440\,C^2} + \frac{B}{144}.$$ -/
+def shintaniNegOne (A B C : ℚ) : ℚ :=
+  (B ^ 3 - 6 * A * B * C) / (1440 * A ^ 2) +
+    (B ^ 3 - 6 * A * B * C) / (1440 * C ^ 2) + B / 144
+
+/-- Definitional unfolding of `PaperLib.NumberTheory.shintaniNegOne`. -/
+theorem shintaniNegOne_def (A B C : ℚ) :
+    shintaniNegOne A B C =
+      (B ^ 3 - 6 * A * B * C) / (1440 * A ^ 2) +
+        (B ^ 3 - 6 * A * B * C) / (1440 * C ^ 2) + B / 144 := by
+  rfl
+
+/-- Parameterized evaluation of $A \cdot Z(-1; \alpha, \beta)$ when the cone slopes
+$\alpha, \beta > 0$ satisfy $\alpha + \beta = B / A$ and $\alpha \beta = C / A$ for rational
+coefficients $A, B, C \in \mathbb{Q}$ with $A, C \ne 0$. -/
+theorem shintaniConeZeta_neg_one_of_sum_mul {α β : ℝ} {A B C : ℚ}
+    (hα : 0 < α) (hβ : 0 < β) (hA : A ≠ 0) (hC : C ≠ 0)
+    (hsum : α + β = (B : ℝ) / (A : ℝ)) (hprod : α * β = (C : ℝ) / (A : ℝ)) :
+    (A : ℂ) * shintaniConeZeta α β (-1) = (shintaniNegOne A B C : ℂ) := by
+  rw [shintaniConeZeta_neg_one hα hβ]
+  have hAR : (A : ℝ) ≠ 0 := Rat.cast_ne_zero.mpr hA
+  have hCR : (C : ℝ) ≠ 0 := Rat.cast_ne_zero.mpr hC
+  have hreal :
+      (A : ℝ) * (((α + β) ^ 3 - 6 * (α + β) * α * β) / 1440 +
+        ((α + β) ^ 3 - 6 * (α + β) * α * β) / (1440 * α ^ 2 * β ^ 2) +
+        (α + β) / 144) =
+      ((shintaniNegOne A B C : ℚ) : ℝ) := by
+    have hsq : 1440 * α ^ 2 * β ^ 2 = 1440 * (α * β) ^ 2 := by ring
+    have h6 : 6 * (α + β) * α * β = 6 * (α + β) * (α * β) := by ring
+    rw [h6, hsq, hsum, hprod, shintaniNegOne_def]
+    push_cast
+    field_simp [hAR, hCR]
+  have hC_eq := congrArg (Complex.ofReal : ℝ → ℂ) hreal
+  simpa only [Complex.ofReal_mul, Complex.ofReal_ratCast] using hC_eq
+
+/-- Openness of the punctured Shintani analytic-continuation domain
+$\{s \in \mathbb{C} : -3/2 < \mathrm{Re}(s),\; s \notin \{1, 1/2, -1/2\}\}$. -/
+theorem isOpen_shintaniDomain :
+    IsOpen {s : ℂ | -(3 / 2 : ℝ) < s.re ∧ s ≠ 1 ∧ s ≠ 1 / 2 ∧ s ≠ -(1 / 2)} := by
+  have h1 : IsOpen {s : ℂ | -(3 / 2 : ℝ) < s.re} :=
+    isOpen_lt continuous_const Complex.continuous_re
+  have h2 : IsOpen ({(1 : ℂ), (1 / 2 : ℂ), -(1 / 2 : ℂ)}ᶜ) :=
+    (isClosed_singleton.union (isClosed_singleton.union isClosed_singleton)).isOpen_compl
+  convert h1.inter h2 using 1
+  ext s
+  simp [not_or]
+
+/-- Converts an `ENNReal` identity between a summable nonnegative series and a finite weighted sum
+of nonnegative double series over `ℕ × ℕ` into the corresponding real equality. -/
+theorem tsum_eq_sum_double_tsum_of_ennreal {ι : Type*} (S : Finset ι)
+    {lhsTerm : ℕ → ℝ} (hlhs_nn : ∀ n, 0 ≤ lhsTerm n) (hlhs_sum : Summable lhsTerm)
+    {c : ι → ℝ} (hc_pos : ∀ i ∈ S, 0 < c i)
+    {term : ι → ℕ → ℕ → ℝ} (hterm_nn : ∀ i ∈ S, ∀ p q, 0 ≤ term i p q)
+    (henn_eq : (∑' n : ℕ, ENNReal.ofReal (lhsTerm n)) =
+      ∑ i ∈ S, ENNReal.ofReal (c i) * ∑' p : ℕ, ∑' q : ℕ, ENNReal.ofReal (term i p q)) :
+    (∑' n : ℕ, lhsTerm n) = ∑ i ∈ S, c i * ∑' p : ℕ, ∑' q : ℕ, term i p q := by
+  have hlhs_enn :
+      ENNReal.ofReal (∑' n : ℕ, lhsTerm n) = ∑' n : ℕ, ENNReal.ofReal (lhsTerm n) :=
+    ENNReal.ofReal_tsum_of_nonneg hlhs_nn hlhs_sum
+  have hrhs_ne_top :
+      ∑ i ∈ S, ENNReal.ofReal (c i) *
+        ∑' p : ℕ, ∑' q : ℕ, ENNReal.ofReal (term i p q) ≠ ⊤ := by
+    rw [← henn_eq, ← hlhs_enn]
+    exact ENNReal.ofReal_ne_top
+  have hrhs_enn :
+      ENNReal.ofReal (∑ i ∈ S, c i * ∑' p : ℕ, ∑' q : ℕ, term i p q) =
+      ∑ i ∈ S, ENNReal.ofReal (c i) *
+        ∑' p : ℕ, ∑' q : ℕ, ENNReal.ofReal (term i p q) := by
+    have hi_ne_top : ∀ i ∈ S,
+        ∑' p : ℕ, ∑' q : ℕ, ENNReal.ofReal (term i p q) ≠ ⊤ := fun i hi htop ↦ by
+      have hmul_ne := ne_top_of_le_ne_top hrhs_ne_top
+        (Finset.single_le_sum (fun _ _ ↦ zero_le) hi)
+      rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.mpr (hc_pos i hi)).ne'] at hmul_ne
+      exact hmul_ne rfl
+    rw [ENNReal.ofReal_sum_of_nonneg (s := S) (fun i hi ↦
+      mul_nonneg (hc_pos i hi).le (tsum_nonneg fun p ↦ tsum_nonneg fun q ↦ hterm_nn i hi p q))]
+    refine Finset.sum_congr rfl fun i hi ↦ ?_
+    rw [ENNReal.ofReal_mul (hc_pos i hi).le]
+    congr 1
+    have hq_enn : ∀ p : ℕ,
+        ENNReal.ofReal (∑' q : ℕ, term i p q) = ∑' q : ℕ, ENNReal.ofReal (term i p q) :=
+      fun p ↦ by
+        have hp_ne : ∑' q : ℕ, ENNReal.ofReal (term i p q) ≠ ⊤ :=
+          ne_top_of_le_ne_top (hi_ne_top i hi)
+            (le_tsum (fun p' ↦ ∑' q : ℕ, ENNReal.ofReal (term i p' q)) p)
+        have hsum_q : Summable (term i p) :=
+          (ENNReal.summable_toReal hp_ne).congr fun q ↦ ENNReal.toReal_ofReal (hterm_nn i hi p q)
+        exact ENNReal.ofReal_tsum_of_nonneg (hterm_nn i hi p) hsum_q
+    have hp_ne2 : ∑' p : ℕ, ENNReal.ofReal (∑' q : ℕ, term i p q) ≠ ⊤ := by
+      simpa only [hq_enn] using hi_ne_top i hi
+    have hsum_p : Summable fun p : ℕ ↦ ∑' q : ℕ, term i p q :=
+      (ENNReal.summable_toReal hp_ne2).congr fun p ↦
+        ENNReal.toReal_ofReal (tsum_nonneg fun q ↦ hterm_nn i hi p q)
+    rw [ENNReal.ofReal_tsum_of_nonneg (fun p ↦ tsum_nonneg fun q ↦ hterm_nn i hi p q) hsum_p]
+    exact tsum_congr hq_enn
+  exact (ENNReal.ofReal_eq_ofReal_iff (tsum_nonneg hlhs_nn) (Finset.sum_nonneg fun i hi ↦
+    mul_nonneg (hc_pos i hi).le
+      (tsum_nonneg fun p ↦ tsum_nonneg fun q ↦ hterm_nn i hi p q))).mp
+    (hlhs_enn.trans (henn_eq.trans hrhs_enn.symm))
+
+/-- **Shintani analytic-continuation bridge**: if `ζ : ℂ → ℂ` is analytic on the punctured Shintani
+domain $\Omega = \{s : \mathrm{Re}(s) > -3/2,\; s \notin \{1, 1/2, -1/2\}\}$ and agrees with
+$\sum_{i \in S} a_i^{-s} Z(s; \alpha_i, \beta_i)$ ($a_i, \alpha_i, \beta_i > 0$) on the real
+half-line $\sigma > 1$, then equality holds throughout $\Omega$. -/
+theorem eq_sum_shintaniConeZeta_on_domain {ι : Type*} (S : Finset ι)
+    {a α β : ι → ℝ} (ha : ∀ i ∈ S, 0 < a i) (hα : ∀ i ∈ S, 0 < α i) (hβ : ∀ i ∈ S, 0 < β i)
+    {ζ : ℂ → ℂ}
+    (hζ_an : AnalyticOnNhd ℂ ζ
+      {s : ℂ | -(3 / 2 : ℝ) < s.re ∧ s ≠ 1 ∧ s ≠ 1 / 2 ∧ s ≠ -(1 / 2)})
+    (hreal : ∀ σ : ℝ, 1 < σ →
+      ζ (σ : ℂ) = ∑ i ∈ S, ((a i : ℝ) : ℂ) ^ (-(σ : ℂ)) * shintaniConeZeta (α i) (β i) σ) :
+    ∀ s : ℂ, -(3 / 2 : ℝ) < s.re → s ≠ 1 → s ≠ 1 / 2 → s ≠ -(1 / 2) →
+      ζ s = ∑ i ∈ S, ((a i : ℝ) : ℂ) ^ (-s) * shintaniConeZeta (α i) (β i) s := by
+  let Ω : Set ℂ := {s : ℂ | -(3 / 2 : ℝ) < s.re ∧ s ≠ 1 ∧ s ≠ 1 / 2 ∧ s ≠ -(1 / 2)}
+  let F : ℂ → ℂ := fun s ↦
+    ∑ i ∈ S, ((a i : ℝ) : ℂ) ^ (-s) * shintaniConeZeta (α i) (β i) s
+  have hF_an : AnalyticOnNhd ℂ F Ω := by
+    refine Finset.analyticOnNhd_fun_sum S fun i hi ↦ ?_
+    have haC : ((a i : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (ha i hi).ne'
+    have hpow_an : AnalyticOnNhd ℂ (fun s : ℂ ↦ ((a i : ℝ) : ℂ) ^ (-s)) Ω := by
+      have heq : (fun s : ℂ ↦ ((a i : ℝ) : ℂ) ^ (-s)) =
+          fun s : ℂ ↦ Complex.exp (Complex.log ((a i : ℝ) : ℂ) * (-s)) := by
+        ext s
+        exact Complex.cpow_def_of_ne_zero haC (-s)
+      rw [heq]
+      intro s _
+      exact (analyticAt_const.mul analyticAt_id.neg).cexp
+    exact hpow_an.mul (analyticOnNhd_shintaniConeZeta (hα i hi) (hβ i hi))
+  have hfreq : ∃ᶠ z in nhdsWithin (2 : ℂ) {(2 : ℂ)}ᶜ, ζ z = F z := by
+    rw [Filter.frequently_iff]
+    intro U hU
+    obtain ⟨ε, hε, hball⟩ := Metric.mem_nhdsWithin_iff.mp hU
+    let σ : ℝ := 2 + ε / 2
+    have hmem : (σ : ℂ) ∈ U := hball ⟨by
+      rw [Metric.mem_ball, Complex.dist_eq]
+      have hsub : (σ : ℂ) - 2 = ((ε / 2 : ℝ) : ℂ) := by push_cast [σ]; ring
+      rw [hsub, Complex.norm_of_nonneg (by linarith : (0 : ℝ) ≤ ε / 2)]
+      linarith, fun h ↦ by
+      have := congrArg Complex.re h
+      simp [σ] at this
+      linarith⟩
+    exact ⟨(σ : ℂ), hmem, hreal σ (by dsimp only [σ]; linarith)⟩
+  have heqOn := hζ_an.eqOn_of_preconnected_of_frequently_eq hF_an isPreconnected_shintaniDomain
+    ⟨by norm_num, by norm_num, by norm_num, by norm_num⟩ hfreq
+  intro s hs1 hs2 hs3 hs4
+  exact heqOn ⟨hs1, hs2, hs3, hs4⟩
+
+/-- Specialization of `PaperLib.NumberTheory.eq_sum_shintaniConeZeta_on_domain` to $s = -1$ for
+any function `ζ` differentiable on the punctured Shintani domain. -/
+theorem eq_sum_shintaniConeZeta_neg_one {ι : Type*} (S : Finset ι)
+    {a α β : ι → ℝ} (ha : ∀ i ∈ S, 0 < a i) (hα : ∀ i ∈ S, 0 < α i) (hβ : ∀ i ∈ S, 0 < β i)
+    {ζ : ℂ → ℂ}
+    (hζ_diff : DifferentiableOn ℂ ζ
+      {s : ℂ | -(3 / 2 : ℝ) < s.re ∧ s ≠ 1 ∧ s ≠ 1 / 2 ∧ s ≠ -(1 / 2)})
+    (hreal : ∀ σ : ℝ, 1 < σ →
+      ζ (σ : ℂ) = ∑ i ∈ S, ((a i : ℝ) : ℂ) ^ (-(σ : ℂ)) * shintaniConeZeta (α i) (β i) σ) :
+    ζ (-1) = ∑ i ∈ S, ((a i : ℝ) : ℂ) * shintaniConeZeta (α i) (β i) (-1) := by
+  have hζ_an : AnalyticOnNhd ℂ ζ
+      {s : ℂ | -(3 / 2 : ℝ) < s.re ∧ s ≠ 1 ∧ s ≠ 1 / 2 ∧ s ≠ -(1 / 2)} :=
+    (Complex.analyticOnNhd_iff_differentiableOn isOpen_shintaniDomain).mpr hζ_diff
+  have h := eq_sum_shintaniConeZeta_on_domain S ha hα hβ hζ_an hreal (-1)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  simpa only [neg_neg, Complex.cpow_one] using h
 
 end PaperLib.NumberTheory
