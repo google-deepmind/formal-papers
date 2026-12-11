@@ -52,7 +52,7 @@ open Finset
 
 namespace PaperLib.ZhuOneFive
 
-variable {V : Type*} [Fintype V] [DecidableEq V] {E : Finset (Sym2 V)} {J : Finset V}
+variable {V : Type*} [DecidableEq V] {E : Finset (Sym2 V)} {J : Finset V}
 
 /-- The neighbours outside `J` of `j` with at least two neighbours in `J`. -/
 @[expose] def bigOut (E : Finset (Sym2 V)) (J : Finset V) (j : V) : Finset V :=
@@ -186,7 +186,11 @@ theorem algCh_four_of_isGood (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edge
   obtain ⟨kC, hkC⟩ : ∃ kC : Sym2 V → Prop, ∀ e, kC e ↔ 2 ≤ (nJ E J (ga e)).card ∧
       2 ≤ (nJ E J (gb e)).card ∧ ga e ∉ T ∧ gb e ∉ T := ⟨_, fun _ ↦ Iff.rfl⟩
   obtain ⟨Pset, hPm⟩ : ∃ P : Finset V, ∀ i, i ∈ P ↔ ∃ e ∈ edgesJ2 E J, i ∈ e ∧ kC e :=
-    ⟨univ.filter fun i ↦ ∃ e ∈ edgesJ2 E J, i ∈ e ∧ kC e, fun _ ↦ by simp⟩
+    ⟨(E.biUnion Sym2.toFinset).filter fun i ↦ ∃ e ∈ edgesJ2 E J, i ∈ e ∧ kC e, fun i ↦ by
+        simp only [mem_filter, and_iff_right_iff_imp]
+        rintro ⟨e, he, hie, -⟩
+        exact mem_biUnion.mpr ⟨e, (mem_outEdges.mp (mem_edgesJ2.mp he).left).left,
+          Sym2.mem_toFinset.mpr hie⟩⟩
   have heOf : ∀ i, ∃ e, i ∈ Pset → e ∈ edgesJ2 E J ∧ i ∈ e ∧ kC e := fun i ↦ by
     by_cases h : i ∈ Pset
     · obtain ⟨e, he, hie, hk⟩ := (hPm i).mp h
@@ -248,8 +252,11 @@ theorem algCh_four_of_isGood (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edge
   -- the non-cyclic vertices and their neighbours
   obtain ⟨NC, hNCm⟩ : ∃ NC : Finset V, ∀ i, i ∈ NC ↔
       i ∈ T ∨ (i ∈ Pset ∧ (i = ga (eOf i) ∨ cfg (eOf i))) :=
-    ⟨univ.filter fun i ↦ i ∈ T ∨ (i ∈ Pset ∧ (i = ga (eOf i) ∨ cfg (eOf i))),
-      fun _ ↦ by simp⟩
+    ⟨(T ∪ Pset).filter fun i ↦ i ∈ T ∨ (i ∈ Pset ∧ (i = ga (eOf i) ∨ cfg (eOf i))),
+      fun i ↦ by
+        simp only [mem_filter, mem_union, and_iff_right_iff_imp]
+        rintro (h | ⟨h, -⟩)
+        exacts [Or.inl h, Or.inr h]⟩
   have hxy : ∀ i, ∃ a b : V, (i ∈ T → a = gb (gOf i) ∧ b = ga (gOf i)) ∧
       (i ∉ T → a = u i ∧ (i = ga (eOf i) → b = y1 (eOf i)) ∧
         (i ≠ ga (eOf i) → b = y2 (eOf i))) := by

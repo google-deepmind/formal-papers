@@ -41,11 +41,11 @@ open Finset
 
 namespace PaperLib.ZhuOneFive
 
-variable {V : Type*} [Fintype V] [DecidableEq V] {E : Finset (Sym2 V)} {J : Finset V}
+variable {V : Type*} [DecidableEq V] {E : Finset (Sym2 V)} {J : Finset V}
 
 /-! ### 1. Small Facts About Edges -/
 
-omit [Fintype V] [DecidableEq V] in
+omit [DecidableEq V] in
 private theorem eq_mk_of_mem_of_mem {f : Sym2 V} {x y : V} (hx : x ∈ f) (hy : y ∈ f) (hxy : x ≠ y) :
     f = s(x, y) := by
   obtain ⟨b, rfl⟩ := Sym2.mem_iff_exists.mp hx
@@ -53,14 +53,14 @@ private theorem eq_mk_of_mem_of_mem {f : Sym2 V} {x y : V} (hx : x ∈ f) (hy : 
   · exact absurd h.symm hxy
   · rw [h]
 
-omit [Fintype V] [DecidableEq V] in
+omit [DecidableEq V] in
 private theorem exists_of_not_isolated {S : Finset (Sym2 V)} {e : Sym2 V} (h : ¬ IsIsolatedIn S e) :
     ∃ f ∈ S, f ≠ e ∧ ∃ w ∈ e, w ∈ f := by
   simp only [IsIsolatedIn, not_forall, not_not] at h
   obtain ⟨f, hf, hfe, w, hw, hwf⟩ := h
   exact ⟨f, hf, hfe, w, hw, hwf⟩
 
-omit [Fintype V] [DecidableEq V] in
+omit [DecidableEq V] in
 private theorem exists_isolated_of_not_nice (hE : Nice E) {S : Finset (Sym2 V)} (hS : S ⊆ E)
     (h : ¬ Nice S) : ∃ e ∈ S, IsIsolatedIn S e := by
   by_contra hc
@@ -73,22 +73,18 @@ private theorem exists_isolated_of_not_nice (hE : Nice E) {S : Finset (Sym2 V)} 
 private def rest (E : Finset (Sym2 V)) (u v : V) : Finset (Sym2 V) :=
   E.filter fun e ↦ ¬ (u ∈ e ∨ v ∈ e)
 
-omit [Fintype V] in
 private theorem mem_rest {u v : V} {e : Sym2 V} : e ∈ rest E u v ↔ e ∈ E ∧ u ∉ e ∧ v ∉ e := by
   simp [rest, not_or]
 
-omit [Fintype V] in
 private theorem rest_subset (u v : V) : rest E u v ⊆ E := filter_subset _ _
 
 /-- `uv` is a light edge with a further edge `uw`: at most `5` edges meet `u` or `v`. -/
 private def Light (E : Finset (Sym2 V)) (u v w : V) : Prop :=
   s(u, v) ∈ E ∧ s(u, w) ∈ E ∧ w ≠ v ∧ (E.filter fun e ↦ u ∈ e ∨ v ∈ e).card ≤ 5
 
-omit [Fintype V] in
 private theorem card_rest_lt {u v : V} (h : s(u, v) ∈ E) : (rest E u v).card < E.card :=
   card_lt_card (filter_ssubset.mpr ⟨_, h, fun h' ↦ h' (Or.inl (Sym2.mem_mk_left u v))⟩)
 
-omit [Fintype V] in
 /-- Removing a light edge with a nice remainder. -/
 private theorem algCh_of_light (hE : Nice E) {u v w : V} (hl : Light E u v w)
     (h' : AlgCh (rest E u v) 4) : AlgCh E 4 :=
@@ -96,7 +92,6 @@ private theorem algCh_of_light (hE : Nice E) {u v w : V} (hl : Light E u v w)
 
 /-! ### 3. The Obstruction to Removing a Light Edge -/
 
-omit [Fintype V] in
 private theorem obstruction_aux (hE : Nice E) (hirr : ∀ a b t, Light E a b t → ¬ Nice (rest E a b))
     {u v : V} (huv : s(u, v) ∈ E) {a b t : V} (hab : s(a, b) ∈ E) (hau : a ≠ u)
     (hav : a ≠ v) (hbu : b ≠ u) (hbv : b ≠ v) (hiso : IsIsolatedIn (rest E u v) s(a, b))
@@ -205,7 +200,6 @@ private theorem obstruction_aux (hE : Nice E) (hirr : ∀ a b t, Light E a b t �
     · exact hE.ne huv hvu.symm
     · exact h.left hyu
 
-omit [Fintype V] in
 /-- If no light edge can be removed, then the edges at the ends of a light edge `uv`, other than
 `uv`, end in two adjacent vertices `a`, `b`. -/
 private theorem obstruction (hE : Nice E) (hirr : ∀ a b t, Light E a b t → ¬ Nice (rest E a b))
@@ -472,15 +466,14 @@ private theorem exists_isGood_min (hE : Nice E) (hne : E.Nonempty) :
     ∃ J, IsGood E J ∧ ∀ J', IsGood E J' → J.card ≤ J'.card := by
   classical
   obtain ⟨J₀, hJ₀⟩ := exists_isGood hE hne
-  obtain ⟨J, hJ, hmin⟩ := exists_min_image (univ.filter fun J ↦ IsGood E J) card
-    ⟨J₀, mem_filter.mpr ⟨mem_univ _, hJ₀⟩⟩
-  exact ⟨J, (mem_filter.mp hJ).right, fun J' hJ' ↦ hmin J' (mem_filter.mpr ⟨mem_univ _, hJ'⟩)⟩
+  have hP : ∃ n, ∃ J, IsGood E J ∧ J.card = n := ⟨_, J₀, hJ₀, rfl⟩
+  obtain ⟨J, hJ, hc⟩ := Nat.find_spec hP
+  exact ⟨J, hJ, fun J' hJ' ↦ hc.le.trans (Nat.find_min' hP ⟨J', hJ', rfl⟩)⟩
 
-omit [Fintype V] [DecidableEq V] in
+omit [DecidableEq V] in
 /-- [Zhu2022, Theorem 3]: every nice graph is algebraically `(1,5)`-choosable. -/
-theorem algCh_four [Finite V] (hE : Nice E) : AlgCh E 4 := by
+theorem algCh_four (hE : Nice E) : AlgCh E 4 := by
   classical
-  have := Fintype.ofFinite V
   induction hn : E.card using Nat.strong_induction_on generalizing E with
   | _ n ih =>
   rcases E.eq_empty_or_nonempty with rfl | hne
@@ -493,9 +486,9 @@ theorem algCh_four [Finite V] (hE : Nice E) : AlgCh E 4 := by
   exact algCh_four_of_isGood hE hJ (ih _ (hn ▸ card_edgesJ1_lt hJ) (hE.edgesJ1 J) rfl)
     (no_special hE hJ hmin hred)
 
-omit [Fintype V] [DecidableEq V] in
+omit [DecidableEq V] in
 /-- Every nice graph is algebraically `(1,6)`-choosable; a weakening of `algCh_four`. -/
-theorem algCh_five [Finite V] (hE : Nice E) : AlgCh E 5 :=
+theorem algCh_five (hE : Nice E) : AlgCh E 5 :=
   (algCh_four hE).mono (by norm_num)
 
 end PaperLib.ZhuOneFive

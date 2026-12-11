@@ -44,23 +44,22 @@ open Finset MvPolynomial
 
 namespace PaperLib.ZhuOneFive
 
-variable {V : Type*} [Fintype V] [DecidableEq V] {E : Finset (Sym2 V)} {J : Finset V}
+variable {V : Type*} [DecidableEq V] {E : Finset (Sym2 V)} {J : Finset V}
 
-omit [Fintype V] [DecidableEq V] in
+omit [DecidableEq V] in
 private theorem sym2_eq_of_notMem_mem {x y x' y' : V} (hx : x ∉ J) (hy' : y' ∈ J)
     (h : s(x, y) = s(x', y')) : x = x' ∧ y = y' := by
   rcases Sym2.eq_iff.mp h with h | ⟨h₁, -⟩
   · exact h
   · exact absurd (h₁ ▸ hy') hx
 
-omit [Fintype V] [DecidableEq V] in
+omit [DecidableEq V] in
 /-- Two isolated edges of `G - J` with a common vertex are equal. -/
 theorem edgesJ2_eq_of_mem {e e' : Sym2 V} (he : e ∈ edgesJ2 E J) (he' : e' ∈ edgesJ2 E J)
     {v : V} (hv : v ∈ e) (hv' : v ∈ e') : e = e' := by
   by_contra hne
   exact (mem_edgesJ2.mp he').right e (mem_edgesJ2.mp he).left hne v hv' hv
 
-omit [Fintype V] in
 /-- The bound at an edge with exactly one end in `J`, for the covering family of
 `algCh_four_of_data`. -/
 private theorem cover_mix_le_four {ie iE jE ga gb i₁ i₂ : Sym2 V → V} {x y : V → V} {NC : Finset V}
@@ -271,7 +270,6 @@ private theorem cover_mix_le_four {ie iE jE ga gb i₁ i₂ : Sym2 V → V} {x y
     have z₉ := zero_of h₉z fun h ↦ hn (hNC2 p h.left)
     omega
 
-omit [Fintype V] in
 /-- The edge multiplicities of the covering family of `algCh_four_of_data` are at most `4`. -/
 private theorem cover_card_le_four {ie iE jE ga gb i₁ i₂ : Sym2 V → V} {x y : V → V} {NC : Finset V}
     {σ : V → Equiv.Perm V} {P₁ : Finset (V × V)} {P₂ : Finset (Sym2 V)} (C : Sym2 V → ℕ)
@@ -413,11 +411,16 @@ theorem algCh_four_of_data (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edgesJ
       · exact ⟨1, fun t ht ↦ ⟨ht, ht, fun h' ↦ absurd h' h2⟩, fun h' ↦ absurd h' h⟩
   choose σ hσ using hσ
   -- the paths
-  set P₁ : Finset (V × V) := univ.filter fun p ↦ p.fst ∉ J ∧ 2 ≤ (nJ E J p.fst).card ∧
+  set P₁ : Finset (V × V) := ((E.biUnion Sym2.toFinset) ×ˢ J).filter fun p ↦
+    p.fst ∉ J ∧ 2 ≤ (nJ E J p.fst).card ∧
     p.snd ∈ nJ E J p.fst ∧ ¬ (p.fst ∈ NC ∧ p.snd = x p.fst) with hP₁
   have mem_P₁ : ∀ {p : V × V}, p ∈ P₁ ↔ p.fst ∉ J ∧ 2 ≤ (nJ E J p.fst).card ∧
       p.snd ∈ nJ E J p.fst ∧ ¬ (p.fst ∈ NC ∧ p.snd = x p.fst) := by
-    intro p; simp [P₁]
+    intro p
+    simp only [P₁, mem_filter, mem_product, and_iff_right_iff_imp]
+    rintro ⟨-, -, h, -⟩
+    exact ⟨mem_biUnion.mpr ⟨_, (mem_nJ.mp h).2, Sym2.mem_toFinset.mpr (Sym2.mem_mk_left _ _)⟩,
+      (mem_nJ.mp h).1⟩
   set P : Finset ((V × V) ⊕ Sym2 V) := P₁.disjSum P₂ with hP
   set st : (V × V) ⊕ Sym2 V → V := Sum.elim Prod.snd fun e ↦ y (i₁ e) with hst
   set l : (V × V) ⊕ Sym2 V → List V :=
