@@ -69,11 +69,11 @@ variable (P : Finset ι) (u v : ι → σ) (tp tm : ι → ℕ)
   ∏ p ∈ P, (X (u p) * X (v p)) ^ (tp p + tm p)
 
 /-- The "square root" `Q = ∏ₚ (x_{u p} - x_{v p})^{t⁺ p} (x_{u p} + x_{v p})^{t⁻ p}`. -/
-@[expose] noncomputable def zhuQ : MvPolynomial σ ℝ :=
+noncomputable def zhuQ : MvPolynomial σ ℝ :=
   ∏ p ∈ P, (X (u p) - X (v p)) ^ tp p * (X (u p) + X (v p)) ^ tm p
 
 /-- Zhu's `T = ∑ₚ t⁺ p`. -/
-@[expose] def zhuT : ℕ := ∑ p ∈ P, tp p
+def zhuT : ℕ := ∑ p ∈ P, tp p
 
 /-- The exponent `Ψ` with `ψ = x^Ψ`. -/
 @[expose] noncomputable def zhuPsiExp : σ →₀ ℕ :=

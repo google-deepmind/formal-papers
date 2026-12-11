@@ -55,7 +55,7 @@ namespace PaperLib.ZhuOneFive
 variable {V : Type*} [DecidableEq V] {E : Finset (Sym2 V)} {J : Finset V}
 
 /-- The neighbours outside `J` of `j` with at least two neighbours in `J`. -/
-@[expose] def bigOut (E : Finset (Sym2 V)) (J : Finset V) (j : V) : Finset V :=
+def bigOut (E : Finset (Sym2 V)) (J : Finset V) (j : V) : Finset V :=
   (nOut E J j).filter fun o ↦ 2 ≤ (nJ E J o).card
 
 theorem mem_bigOut {j o : V} : o ∈ bigOut E J j ↔ o ∈ nOut E J j ∧ 2 ≤ (nJ E J o).card := by

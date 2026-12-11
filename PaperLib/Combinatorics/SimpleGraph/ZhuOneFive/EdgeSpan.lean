@@ -63,7 +63,7 @@ variable {σ : Type*}
   ∏ e ∈ E, edgeDiff e
 
 /-- Zhu's `H^K = ∏ₑ (x_a + x_b)^{K e}`. -/
-@[expose] noncomputable def edgeH (K : Sym2 σ →₀ ℕ) : MvPolynomial σ ℝ :=
+noncomputable def edgeH (K : Sym2 σ →₀ ℕ) : MvPolynomial σ ℝ :=
   K.prod fun e n ↦ edgeSum e ^ n
 
 /-- Zhu's `W^K = span {H^{K'} : K' ≤ K}`. -/
@@ -73,6 +73,9 @@ variable {σ : Type*}
 /-- `K` is *sufficient* for the edge set `E`: some `F ∈ W^K` pairs nontrivially with `Q_E`. -/
 @[expose] def IsSufficient (E : Finset (Sym2 σ)) (K : Sym2 σ →₀ ℕ) : Prop :=
   ∃ F ∈ edgeW K, factorialPair F (edgeQ E) ≠ 0
+
+theorem edgeH_def (K : Sym2 σ →₀ ℕ) : edgeH K = K.prod fun e n ↦ edgeSum e ^ n := by
+  rfl
 
 @[simp]
 theorem edgeH_zero : edgeH (0 : Sym2 σ →₀ ℕ) = 1 := Finsupp.prod_zero_index

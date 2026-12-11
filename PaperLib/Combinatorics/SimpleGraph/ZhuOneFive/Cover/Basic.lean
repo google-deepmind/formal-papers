@@ -96,7 +96,7 @@ theorem walkK_eq_zero_of_chain {E : Finset (Sym2 V)} {a : V} {l : List V}
 /-! ### 2. Splitting the Edges by `J` -/
 
 /-- The edges of `G - J`. -/
-@[expose] noncomputable def outEdges (E : Finset (Sym2 V)) (J : Finset V) : Finset (Sym2 V) := by
+noncomputable def outEdges (E : Finset (Sym2 V)) (J : Finset V) : Finset (Sym2 V) := by
   classical exact E.filter fun e ↦ ∀ w ∈ e, w ∉ J
 
 /-- `e` shares no vertex with any other edge of `S`. -/
@@ -190,6 +190,7 @@ theorem edgeW_le_supported {K : Sym2 V →₀ ℕ} {S : Set V}
     f ∈ supported ℝ S := by
   refine (Submodule.span_le (p := Subalgebra.toSubmodule (supported ℝ S))).mpr ?_ hf
   rintro _ ⟨K', hK', rfl⟩
+  rw [edgeH_def]
   refine Subalgebra.prod_mem _ fun e he ↦ pow_mem ?_ _
   have hKe : K e ≠ 0 := fun h0 ↦ by
     have := hK' e; rw [h0] at this

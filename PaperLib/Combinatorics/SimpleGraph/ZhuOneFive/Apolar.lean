@@ -64,8 +64,12 @@ variable {σ α : Type*} [CommRing α]
 /-! ### 1. The Plain Coefficient Pairing -/
 
 /-- The plain coefficient pairing `(f, g) = ∑ₖ coe(xᴷ, f) coe(xᴷ, g)` on polynomials. -/
-@[expose] noncomputable def coeffPair (f g : MvPolynomial σ α) : α :=
+noncomputable def coeffPair (f g : MvPolynomial σ α) : α :=
   ∑ m ∈ f.support, f.coeff m * g.coeff m
+
+theorem coeffPair_def (f g : MvPolynomial σ α) :
+    coeffPair f g = ∑ m ∈ f.support, f.coeff m * g.coeff m := by
+  rfl
 
 /-- The plain pairing can be computed over any finset containing the support of `f`. -/
 theorem coeffPair_eq_sum_of_subset {f g : MvPolynomial σ α} {s : Finset (σ →₀ ℕ)}

@@ -116,9 +116,12 @@ theorem exists_eq_sum_single_of_mem_support_edgeQ {E : Finset (Sym2 σ)}
 /-! ### 2. The `J`-Degree of a Monomial -/
 
 /-- The degree of `x^m` in the variables of `J`. -/
-@[expose] def jdeg (J : Finset σ) (m : σ →₀ ℕ) : ℕ := ∑ v ∈ J, m v
+def jdeg (J : Finset σ) (m : σ →₀ ℕ) : ℕ := ∑ v ∈ J, m v
 
 variable {J : Finset σ}
+
+theorem jdeg_def (m : σ →₀ ℕ) : jdeg J m = ∑ v ∈ J, m v := by
+  rfl
 
 @[simp] theorem jdeg_zero : jdeg J 0 = 0 := by simp [jdeg]
 
@@ -153,18 +156,24 @@ theorem jdeg_mono {a b : σ →₀ ℕ} (h : a ≤ b) : jdeg J a ≤ jdeg J b :=
 variable {α : Type*} [CommRing α]
 
 /-- Every monomial of `p` has `J`-degree at least `d`. -/
-@[expose] def JDegGE (J : Finset σ) (d : ℕ) (p : MvPolynomial σ α) : Prop :=
+def JDegGE (J : Finset σ) (d : ℕ) (p : MvPolynomial σ α) : Prop :=
   ∀ m ∈ p.support, d ≤ jdeg J m
 
 /-- Every monomial of `p` has `J`-degree at most `d`. -/
-@[expose] def JDegLE (J : Finset σ) (d : ℕ) (p : MvPolynomial σ α) : Prop :=
+def JDegLE (J : Finset σ) (d : ℕ) (p : MvPolynomial σ α) : Prop :=
   ∀ m ∈ p.support, jdeg J m ≤ d
 
 /-- Every monomial of `p` has `J`-degree less than `d`. -/
-@[expose] def JDegLT (J : Finset σ) (d : ℕ) (p : MvPolynomial σ α) : Prop :=
+def JDegLT (J : Finset σ) (d : ℕ) (p : MvPolynomial σ α) : Prop :=
   ∀ m ∈ p.support, jdeg J m < d
 
 variable {d d₁ d₂ : ℕ} {p q : MvPolynomial σ α}
+
+theorem jDegGE_iff : JDegGE J d p ↔ ∀ m ∈ p.support, d ≤ jdeg J m := Iff.rfl
+
+theorem jDegLE_iff : JDegLE J d p ↔ ∀ m ∈ p.support, jdeg J m ≤ d := Iff.rfl
+
+theorem jDegLT_iff : JDegLT J d p ↔ ∀ m ∈ p.support, jdeg J m < d := Iff.rfl
 
 theorem jDegGE_zero (p : MvPolynomial σ α) : JDegGE J 0 p := fun _ _ ↦ Nat.zero_le _
 
@@ -365,5 +374,13 @@ theorem exists_prod_add_eq_of_jDegLE (s : Finset ι) (a b : ι → MvPolynomial 
           hA.jDegLT.add fun m hm ↦ Nat.lt_succ_of_lt (hR m hm)
         simpa using (hb x (mem_insert_self x s)).mul_lt h1
     · rw [prod_insert hx, prod_insert hx, hRe]; ring
+
+/-! ### Non-vacuity of the degree bounds -/
+
+example : JDegGE (∅ : Finset (Fin 1)) 0 (X 0 : MvPolynomial (Fin 1) ℤ) := jDegGE_zero _
+
+example : JDegLE ({0} : Finset (Fin 1)) 1 (X 0 : MvPolynomial (Fin 1) ℤ) := jDegLE_X 0
+
+example : JDegLT ({0} : Finset (Fin 1)) 2 (X 0 : MvPolynomial (Fin 1) ℤ) := (jDegLE_X 0).jDegLT
 
 end PaperLib.ZhuOneFive
