@@ -92,10 +92,10 @@ private theorem exists_hall_choice (o1 o2 : V → V) (Pset : Finset V)
     (hPs2 : ∀ p ∈ Pset, 2 ≤ (nJ E J p).card) :
     ∃ u : V → V, (∀ p ∈ Pset, u p ∈ nJ E J p) ∧ ∀ j ∈ J, (privN E J j).Nonempty →
       bigOut E J j ⊆ Pset → ∃ p ∈ bigOut E J j, u p ≠ j := by
-  obtain ⟨N, hNm⟩ : ∃ N : Finset V, ∀ j, j ∈ N ↔ j ∈ J ∧ (privN E J j).Nonempty ∧
-      bigOut E J j ⊆ Pset ∧ ∀ p ∈ bigOut E J j, j = o1 p ∨ j = o2 p :=
-    ⟨J.filter fun j ↦ (privN E J j).Nonempty ∧ bigOut E J j ⊆ Pset ∧
-      ∀ p ∈ bigOut E J j, j = o1 p ∨ j = o2 p, fun _ ↦ mem_filter⟩
+  set N : Finset V := J.filter fun j ↦ (privN E J j).Nonempty ∧ bigOut E J j ⊆ Pset ∧
+      ∀ p ∈ bigOut E J j, j = o1 p ∨ j = o2 p
+  have hNm : ∀ j, j ∈ N ↔ j ∈ J ∧ (privN E J j).Nonempty ∧
+      bigOut E J j ⊆ Pset ∧ ∀ p ∈ bigOut E J j, j = o1 p ∨ j = o2 p := fun _ ↦ mem_filter
   have hN2 : ∀ j ∈ N, 2 ≤ (bigOut E J j).card := fun j hj ↦ by
     obtain ⟨hjJ, hpr, hsub, -⟩ := (hNm j).mp hj
     exact hN2' j hjJ hpr hsub
@@ -173,8 +173,8 @@ theorem algCh_four_of_isGood (hE : ∀ e ∈ E, ¬ e.IsDiag) (hJ : IsGood E J)
   have h2J : ∀ e ∈ edgesJ2 E J, ∀ v ∈ e, v ∉ J := fun e he ↦
     (mem_outEdges.mp (mem_edgesJ2.mp he).left).right
   -- the triangle vertices
-  obtain ⟨T, hTm⟩ : ∃ T : Finset V, ∀ i, i ∈ T ↔ ∃ g ∈ edgesJ4 E J, ie g = i :=
-    ⟨(edgesJ4 E J).image ie, fun _ ↦ mem_image⟩
+  set T : Finset V := (edgesJ4 E J).image ie
+  have hTm : ∀ i, i ∈ T ↔ ∃ g ∈ edgesJ4 E J, ie g = i := fun _ ↦ mem_image
   have hgOf : ∀ i, ∃ g, i ∈ T → g ∈ edgesJ4 E J ∧ ie g = i := fun i ↦ by
     by_cases h : i ∈ T
     · obtain ⟨g, hg, hgi⟩ := (hTm i).mp h
@@ -186,15 +186,17 @@ theorem algCh_four_of_isGood (hE : ∀ e ∈ E, ¬ e.IsDiag) (hJ : IsGood E J)
     exact hinj h.left hg h.right
   -- the isolated edges of `G - J` whose ends need the assignment
   set kC : Sym2 V → Prop := fun e ↦ 2 ≤ (nJ E J (ga e)).card ∧
-      2 ≤ (nJ E J (gb e)).card ∧ ga e ∉ T ∧ gb e ∉ T with hkC_def
+      2 ≤ (nJ E J (gb e)).card ∧ ga e ∉ T ∧ gb e ∉ T
   have hkC : ∀ e, kC e ↔ 2 ≤ (nJ E J (ga e)).card ∧
       2 ≤ (nJ E J (gb e)).card ∧ ga e ∉ T ∧ gb e ∉ T := fun _ ↦ Iff.rfl
-  obtain ⟨Pset, hPm⟩ : ∃ P : Finset V, ∀ i, i ∈ P ↔ ∃ e ∈ edgesJ2 E J, i ∈ e ∧ kC e :=
-    ⟨(E.biUnion Sym2.toFinset).filter fun i ↦ ∃ e ∈ edgesJ2 E J, i ∈ e ∧ kC e, fun i ↦ by
-        simp only [mem_filter, and_iff_right_iff_imp]
-        rintro ⟨e, he, hie, -⟩
-        exact mem_biUnion.mpr ⟨e, (mem_outEdges.mp (mem_edgesJ2.mp he).left).left,
-          Sym2.mem_toFinset.mpr hie⟩⟩
+  set Pset : Finset V :=
+    (E.biUnion Sym2.toFinset).filter fun i ↦ ∃ e ∈ edgesJ2 E J, i ∈ e ∧ kC e with hPset_def
+  have hPm : ∀ i, i ∈ Pset ↔ ∃ e ∈ edgesJ2 E J, i ∈ e ∧ kC e := fun i ↦ by
+    rw [hPset_def]
+    simp only [mem_filter, and_iff_right_iff_imp]
+    rintro ⟨e, he, hie, -⟩
+    exact mem_biUnion.mpr ⟨e, (mem_outEdges.mp (mem_edgesJ2.mp he).left).left,
+      Sym2.mem_toFinset.mpr hie⟩
   have heOf : ∀ i, ∃ e, i ∈ Pset → e ∈ edgesJ2 E J ∧ i ∈ e ∧ kC e := fun i ↦ by
     by_cases h : i ∈ Pset
     · obtain ⟨e, he, hie, hk⟩ := (hPm i).mp h
@@ -233,7 +235,7 @@ theorem algCh_four_of_isGood (hE : ∀ e ∈ E, ¬ e.IsDiag) (hJ : IsGood E J)
     (fun p hp ↦ (hPs p hp).right.right)
   -- the two configurations of an isolated edge
   set cfg : Sym2 V → Prop := fun e ↦ ∃ a ∈ nJ E J (ga e),
-      a ≠ u (ga e) ∧ ∃ b ∈ nJ E J (gb e), b ≠ u (gb e) ∧ a ≠ b with hcfg_def
+      a ≠ u (ga e) ∧ ∃ b ∈ nJ E J (gb e), b ≠ u (gb e) ∧ a ≠ b
   have hcfg : ∀ e, cfg e ↔ ∃ a ∈ nJ E J (ga e),
       a ≠ u (ga e) ∧ ∃ b ∈ nJ E J (gb e), b ≠ u (gb e) ∧ a ≠ b := fun _ ↦ Iff.rfl
   have hy12 : ∀ e, ∃ a b : V, e ∈ edgesJ2 E J → kC e →
@@ -256,13 +258,13 @@ theorem algCh_four_of_isGood (hE : ∀ e ∈ E, ¬ e.IsDiag) (hJ : IsGood E J)
       exact ⟨a, a, fun _ _ ↦ ⟨ha, hau, fun h ↦ absurd h hc, fun _ ↦ hba ▸ hb⟩⟩
   choose y1 y2 hy12 using hy12
   -- the non-cyclic vertices and their neighbours
-  obtain ⟨NC, hNCm⟩ : ∃ NC : Finset V, ∀ i, i ∈ NC ↔
-      i ∈ T ∨ (i ∈ Pset ∧ (i = ga (eOf i) ∨ cfg (eOf i))) :=
-    ⟨(T ∪ Pset).filter fun i ↦ i ∈ T ∨ (i ∈ Pset ∧ (i = ga (eOf i) ∨ cfg (eOf i))),
-      fun i ↦ by
-        simp only [mem_filter, mem_union, and_iff_right_iff_imp]
-        rintro (h | ⟨h, -⟩)
-        exacts [Or.inl h, Or.inr h]⟩
+  set NC : Finset V :=
+    (T ∪ Pset).filter fun i ↦ i ∈ T ∨ (i ∈ Pset ∧ (i = ga (eOf i) ∨ cfg (eOf i))) with hNC_def
+  have hNCm : ∀ i, i ∈ NC ↔ i ∈ T ∨ (i ∈ Pset ∧ (i = ga (eOf i) ∨ cfg (eOf i))) := fun i ↦ by
+    rw [hNC_def]
+    simp only [mem_filter, mem_union, and_iff_right_iff_imp]
+    rintro (h | ⟨h, -⟩)
+    exacts [Or.inl h, Or.inr h]
   have hxy : ∀ i, ∃ a b : V, (i ∈ T → a = gb (gOf i) ∧ b = ga (gOf i)) ∧
       (i ∉ T → a = u i ∧ (i = ga (eOf i) → b = y1 (eOf i)) ∧
         (i ≠ ga (eOf i) → b = y2 (eOf i))) := by
@@ -348,8 +350,8 @@ theorem algCh_four_of_isGood (hE : ∀ e ∈ E, ¬ e.IsDiag) (hJ : IsGood E J)
       exact ⟨i, j, fun _ ↦ ⟨hi, hj, fun h ↦ absurd h h2⟩⟩
   choose iE jE hij using hij
   -- the extra paths
-  obtain ⟨P₂, hP₂m⟩ : ∃ P₂ : Finset (Sym2 V), ∀ e, e ∈ P₂ ↔ e ∈ edgesJ2 E J ∧ kC e ∧ cfg e :=
-    ⟨(edgesJ2 E J).filter fun e ↦ kC e ∧ cfg e, fun _ ↦ mem_filter⟩
+  set P₂ : Finset (Sym2 V) := (edgesJ2 E J).filter fun e ↦ kC e ∧ cfg e
+  have hP₂m : ∀ e, e ∈ P₂ ↔ e ∈ edgesJ2 E J ∧ kC e ∧ cfg e := fun _ ↦ mem_filter
   have hP₂ : ∀ e ∈ P₂, e ∈ edgesJ2 E J ∧ s(ga e, gb e) = e ∧ ga e ∈ NC ∧ gb e ∈ NC ∧
       y (ga e) ≠ y (gb e) ∧ ∀ g ∈ edgesJ4 E J, ie g ≠ ga e ∧ ie g ≠ gb e := by
     intro e hep
