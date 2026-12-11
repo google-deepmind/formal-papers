@@ -134,6 +134,64 @@ private theorem exists_not_of_forall {S : Finset (Sym2 σ)} (p : σ → Prop)
     (h : ∀ e ∈ S, ∀ w ∈ e, ¬ p w) : ∀ e ∈ S, ∃ w ∈ e, ¬ p w :=
   fun e he ↦ ⟨_, Sym2.out_fst_mem e, h e he _ (Sym2.out_fst_mem e)⟩
 
+/-- The four edge blocks of `isSufficient_of_blocks` are pairwise disjoint, so their `Q`
+polynomials multiply. -/
+private theorem edgeQ_union_blocks [DecidableEq σ] {J : Finset σ} {A B : Set σ}
+    (hAJ : ∀ w ∈ J, w ∉ A) (hBJ : ∀ w ∈ J, w ∉ B) (hAB : Disjoint A B)
+    {E₁ E₂ E₃ E₄ : Finset (Sym2 σ)} (hE₁ : ∀ e ∈ E₁, ∀ w ∈ e, w ∈ A)
+    (hE₂ : ∀ e ∈ E₂, ∀ w ∈ e, w ∈ B) (jt : Sym2 σ → σ)
+    (hE₃ : ∀ e ∈ E₃, jt e ∈ J ∧ ∃ o ∉ J, e = s(jt e, o)) (hE₄ : ∀ e ∈ E₄, ∀ w ∈ e, w ∈ J) :
+    edgeQ (E₁ ∪ E₂ ∪ E₃ ∪ E₄) = edgeQ E₁ * edgeQ E₂ * edgeQ E₃ * edgeQ E₄ := by
+  have hE₃' : ∀ e ∈ E₃, ∃ w ∈ e, w ∈ J := fun e he ↦ by
+    obtain ⟨hj, o, ho, he'⟩ := hE₃ e he
+    exact ⟨jt e, by nth_rw 1 [he']; exact Sym2.mem_mk_left _ _, hj⟩
+  have hE₃'' : ∀ e ∈ E₃, ∃ w ∈ e, w ∉ J := fun e he ↦ by
+    obtain ⟨hj, o, ho, he'⟩ := hE₃ e he
+    exact ⟨o, by rw [he']; exact Sym2.mem_mk_right _ _, ho⟩
+  have hA' : ∀ e ∈ E₁, ∀ w ∈ e, w ∉ J := fun e he w hw hwJ ↦ hAJ w hwJ (hE₁ e he w hw)
+  have hB' : ∀ e ∈ E₂, ∀ w ∈ e, w ∉ J := fun e he w hw hwJ ↦ hBJ w hwJ (hE₂ e he w hw)
+  have d12 : Disjoint E₁ E₂ := edges_disjoint (· ∈ A) hE₁ fun e he ↦
+    ⟨_, Sym2.out_fst_mem e, Set.disjoint_right.mp hAB (hE₂ e he _ (Sym2.out_fst_mem e))⟩
+  have d13 : Disjoint E₁ E₃ := edges_disjoint (· ∉ J) hA' fun e he ↦ by simpa using hE₃' e he
+  have d23 : Disjoint E₂ E₃ := edges_disjoint (· ∉ J) hB' fun e he ↦ by simpa using hE₃' e he
+  have d14 : Disjoint E₁ E₄ := edges_disjoint (· ∉ J) hA'
+    (exists_not_of_forall _ fun e he w hw h ↦ h (hE₄ e he w hw))
+  have d24 : Disjoint E₂ E₄ := edges_disjoint (· ∉ J) hB'
+    (exists_not_of_forall _ fun e he w hw h ↦ h (hE₄ e he w hw))
+  have d34 : Disjoint E₃ E₄ := (edges_disjoint (· ∈ J) hE₄ hE₃'').symm
+  rw [edgeQ_union (disjoint_union_left.mpr ⟨disjoint_union_left.mpr ⟨d14, d24⟩, d34⟩),
+    edgeQ_union (disjoint_union_left.mpr ⟨d13, d23⟩), edgeQ_union d12]
+
+/-- For edges `e = {jt e, o}` with `jt e ∈ J` and `o ∉ J`, `Q_{E₃} = c ∏ₑ x_{jt e} + R` with
+`c ≠ 0` and `R` of `J`-degree less than `|E₃|`. -/
+private theorem exists_edgeQ_eq_C_mul_prod_add {J : Finset σ} {E₃ : Finset (Sym2 σ)}
+    (jt : Sym2 σ → σ) (hE₃ : ∀ e ∈ E₃, jt e ∈ J ∧ ∃ o ∉ J, e = s(jt e, o)) :
+    ∃ c : ℝ, c ≠ 0 ∧ ∃ R, JDegLT J E₃.card R ∧ edgeQ E₃ = C c * ∏ e ∈ E₃, X (jt e) + R := by
+  classical
+  set s₃ : Sym2 σ → ℝ := fun e ↦ if (Quot.out e).fst ∈ J then 1 else -1 with hs₃
+  have hQ₃split : ∀ e ∈ E₃, edgeDiff e = C (s₃ e) * X (jt e) + (edgeDiff e - C (s₃ e) * X (jt e))
+    := fun e _ ↦ by ring
+  have ha₃ : ∀ e ∈ E₃, JDegLE J 1 (C (s₃ e) * X (jt e)) := fun e _ ↦ by
+    rw [← smul_eq_C_mul]; exact (jDegLE_X _).smul _
+  have hb₃ : ∀ e ∈ E₃, JDegLE J 0 (edgeDiff e - C (s₃ e) * X (jt e)) := by
+    intro e he
+    obtain ⟨hj, o, ho, he'⟩ := hE₃ e he
+    have hout : s((Quot.out e).fst, (Quot.out e).snd) = s(jt e, o) :=
+      (Sym2.mk_fst_out_snd_out e).trans he'
+    rw [Sym2.eq_iff] at hout
+    have key : edgeDiff e - C (s₃ e) * X (jt e) = C (-(s₃ e)) * X o := by
+      simp only [hs₃, edgeDiff]
+      rcases hout with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
+      · rw [h₁, h₂]; simp [hj]
+      · rw [h₁, h₂]; simp [ho]
+    rw [key, ← smul_eq_C_mul]
+    exact (jDegLE_X_of_notMem ho).smul _
+  obtain ⟨R₃, lR₃, hR₃⟩ := exists_prod_add_eq_of_jDegLE (J := J) E₃ _ _ ha₃ hb₃
+  refine ⟨∏ e ∈ E₃, s₃ e, prod_ne_zero_iff.mpr fun e _ ↦ ?_, R₃, lR₃, ?_⟩
+  · simp only [hs₃]; split_ifs <;> norm_num
+  · rw [map_prod, ← prod_mul_distrib, ← hR₃]
+    exact prod_congr rfl fun e he ↦ hQ₃split e he
+
 /-- Algebraic core of [Zhu2022, Lemma 2]. See the module docstring for the hypotheses. -/
 theorem isSufficient_of_blocks [DecidableEq σ] {J : Finset σ} {A B : Set σ}
     (hAJ : ∀ w ∈ J, w ∉ A) (hBJ : ∀ w ∈ J, w ∉ B) (hAB : Disjoint A B)
@@ -159,6 +217,8 @@ theorem isSufficient_of_blocks [DecidableEq σ] {J : Finset σ} {A B : Set σ}
     IsSufficient (E₁ ∪ E₂ ∪ E₃ ∪ E₄)
       (K₁ + ∑ e ∈ E₂, Finsupp.single s(iE e, jE e) 1 + K₃ + ∑ e ∈ E₄, K₄ e) := by
   classical
+  -- Split `Q₃ = c₃ ∏ₑ x_{jt e} + R₃` with `R₃` of smaller `J`-degree.
+  obtain ⟨c₃, hc₃, R₃, lR₃, hQ₃'⟩ := exists_edgeQ_eq_C_mul_prod_add jt hE₃
   -- Notation.
   set Ψ := zhuPsiExp P u v tp tm with hΨ
   set ψe : σ →₀ ℕ := ∑ e ∈ E₃, Finsupp.single (jt e) 1 with hψe
@@ -189,28 +249,7 @@ theorem isSufficient_of_blocks [DecidableEq σ] {J : Finset σ} {A B : Set σ}
   obtain ⟨F', hF'W, hF'eq⟩ := exists_mem_edgeW_factorialPair_eq_monomial_mul m hFW
   refine ⟨F', hF'W, ?_⟩
   rw [hF'eq]
-  -- Disjointness of the four edge sets and `Q_E = Q₁ Q₂ Q₃ Q₄`.
-  have hE₃' : ∀ e ∈ E₃, ∃ w ∈ e, w ∈ J := fun e he ↦ by
-    obtain ⟨hj, o, ho, he'⟩ := hE₃ e he
-    exact ⟨jt e, by nth_rw 1 [he']; exact Sym2.mem_mk_left _ _, hj⟩
-  have hE₃'' : ∀ e ∈ E₃, ∃ w ∈ e, w ∉ J := fun e he ↦ by
-    obtain ⟨hj, o, ho, he'⟩ := hE₃ e he
-    exact ⟨o, by rw [he']; exact Sym2.mem_mk_right _ _, ho⟩
-  have hA' : ∀ e ∈ E₁, ∀ w ∈ e, w ∉ J := fun e he w hw hwJ ↦ hAJ w hwJ (hE₁ e he w hw)
-  have hB' : ∀ e ∈ E₂, ∀ w ∈ e, w ∉ J := fun e he w hw hwJ ↦ hBJ w hwJ (hE₂ e he w hw)
-  have d12 : Disjoint E₁ E₂ := edges_disjoint (· ∈ A) hE₁ fun e he ↦
-    ⟨_, Sym2.out_fst_mem e, Set.disjoint_right.mp hAB (hE₂ e he _ (Sym2.out_fst_mem e))⟩
-  have d13 : Disjoint E₁ E₃ := edges_disjoint (· ∉ J) hA' fun e he ↦ by simpa using hE₃' e he
-  have d23 : Disjoint E₂ E₃ := edges_disjoint (· ∉ J) hB' fun e he ↦ by simpa using hE₃' e he
-  have d14 : Disjoint E₁ E₄ := edges_disjoint (· ∉ J) hA'
-    (exists_not_of_forall _ fun e he w hw h ↦ h (hE₄ e he w hw))
-  have d24 : Disjoint E₂ E₄ := edges_disjoint (· ∉ J) hB'
-    (exists_not_of_forall _ fun e he w hw h ↦ h (hE₄ e he w hw))
-  have d34 : Disjoint E₃ E₄ := (edges_disjoint (· ∈ J) hE₄ hE₃'').symm
-  have hQ : edgeQ (E₁ ∪ E₂ ∪ E₃ ∪ E₄) = Q₁ * Q₂ * Q₃ * Q₄ := by
-    rw [edgeQ_union (disjoint_union_left.mpr ⟨disjoint_union_left.mpr ⟨d14, d24⟩, d34⟩),
-      edgeQ_union (disjoint_union_left.mpr ⟨d13, d23⟩), edgeQ_union d12]
-  rw [hQ]
+  rw [edgeQ_union_blocks hAJ hBJ hAB hE₁ hE₂ jt hE₃ hE₄]
   -- Supports.
   have hJA : (J : Set σ) ⊆ Aᶜ := fun x hx ↦ hAJ x hx
   have hJB : (J : Set σ) ⊆ Bᶜ := fun x hx ↦ hBJ x hx
@@ -262,31 +301,6 @@ theorem isSufficient_of_blocks [DecidableEq σ] {J : Finset σ} {A B : Set σ}
     (fun e ↦ X (jE e)) fun e he ↦ jDegGE_X (hjE e he)
   have hF₂' : F₂ = X₂ + R₂ := by
     rw [hF₂, ← hR₂]; exact prod_congr rfl fun e _ ↦ edgeSum_mk _ _
-  -- Split `Q₃ = c₃ ψ + R₃`.
-  set s₃ : Sym2 σ → ℝ := fun e ↦ if (Quot.out e).fst ∈ J then 1 else -1 with hs₃
-  have hQ₃split : ∀ e ∈ E₃, edgeDiff e = C (s₃ e) * X (jt e) + (edgeDiff e - C (s₃ e) * X (jt e))
-    := fun e _ ↦ by ring
-  have ha₃ : ∀ e ∈ E₃, JDegLE J 1 (C (s₃ e) * X (jt e)) := fun e _ ↦ by
-    rw [← smul_eq_C_mul]; exact (jDegLE_X _).smul _
-  have hb₃ : ∀ e ∈ E₃, JDegLE J 0 (edgeDiff e - C (s₃ e) * X (jt e)) := by
-    intro e he
-    obtain ⟨hj, o, ho, he'⟩ := hE₃ e he
-    have hout : s((Quot.out e).fst, (Quot.out e).snd) = s(jt e, o) :=
-      (Sym2.mk_fst_out_snd_out e).trans he'
-    rw [Sym2.eq_iff] at hout
-    have key : edgeDiff e - C (s₃ e) * X (jt e) = C (-(s₃ e)) * X o := by
-      simp only [hs₃, edgeDiff]
-      rcases hout with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
-      · rw [h₁, h₂]; simp [hj]
-      · rw [h₁, h₂]; simp [ho]
-    rw [key, ← smul_eq_C_mul]
-    exact (jDegLE_X_of_notMem ho).smul _
-  obtain ⟨R₃, lR₃, hR₃⟩ := exists_prod_add_eq_of_jDegLE (J := J) E₃ _ _ ha₃ hb₃
-  have hQ₃' : Q₃ = C (∏ e ∈ E₃, s₃ e) * ∏ e ∈ E₃, X (jt e) + R₃ := by
-    rw [map_prod, ← prod_mul_distrib, ← hR₃]
-    exact prod_congr rfl fun e he ↦ hQ₃split e he
-  have hc₃ : (∏ e ∈ E₃, s₃ e) ≠ 0 :=
-    prod_ne_zero_iff.mpr fun e _ ↦ by simp only [hs₃]; split_ifs <;> norm_num
   have hψM : (∏ e ∈ E₃, X (jt e)) * monomial m (1 : ℝ) = zhuPsi P u v tp tm := by
     rw [zhuPsi_eq_monomial, ← hΨ, ← hmψ,
       -- split the monomial `ψe + m` into a product of two monomials
@@ -309,11 +323,11 @@ theorem isSufficient_of_blocks [DecidableEq σ] {J : Finset σ} {A B : Set σ}
     exact this.mono (by omega)
   have step₁ : factorialPair F (monomial m 1 * (Q₁ * Q₂ * Q₃ * Q₄)) =
       factorialPair (F₁ * X₂ * φ * F₄)
-        (monomial m 1 * (Q₁ * Q₂ * (C (∏ e ∈ E₃, s₃ e) * ∏ e ∈ E₃, X (jt e)) * Q₄)) := by
+        (monomial m 1 * (Q₁ * Q₂ * (C c₃ * ∏ e ∈ E₃, X (jt e)) * Q₄)) := by
     have e₁ : F = F₁ * X₂ * φ * F₄ + F₁ * R₂ * φ * F₄ := by
       rw [hF, hF₂']; ring
     have e₂ : monomial m 1 * (Q₁ * Q₂ * Q₃ * Q₄) =
-        monomial m 1 * (Q₁ * Q₂ * (C (∏ e ∈ E₃, s₃ e) * ∏ e ∈ E₃, X (jt e)) * Q₄) +
+        monomial m 1 * (Q₁ * Q₂ * (C c₃ * ∏ e ∈ E₃, X (jt e)) * Q₄) +
           monomial m 1 * (Q₁ * Q₂ * R₃ * Q₄) := by
       rw [hQ₃']; ring
     rw [e₁, factorialPair_add_left,
@@ -321,12 +335,12 @@ theorem isSufficient_of_blocks [DecidableEq σ] {J : Finset σ} {A B : Set σ}
       factorialPair_add_right, factorialPair_eq_zero_of_jDegGE_of_jDegLT gG₀ lQrest, add_zero]
   rw [step₁]
   -- Split into the blocks `A`, `B`, `J`.
-  have e₃ : monomial m 1 * (Q₁ * Q₂ * (C (∏ e ∈ E₃, s₃ e) * ∏ e ∈ E₃, X (jt e)) * Q₄) =
-      Q₁ * (Q₂ * (C (∏ e ∈ E₃, s₃ e) * (zhuPsi P u v tp tm * Q₄))) := by
+  have e₃ : monomial m 1 * (Q₁ * Q₂ * (C c₃ * ∏ e ∈ E₃, X (jt e)) * Q₄) =
+      Q₁ * (Q₂ * (C c₃ * (zhuPsi P u v tp tm * Q₄))) := by
     rw [← hψM]; ring
   have e₄ : F₁ * X₂ * φ * F₄ = F₁ * (X₂ * (φ * F₄)) := by ring
   have sJ₁ : φ * F₄ ∈ supported ℝ (J : Set σ) := mul_mem sφ sF₄
-  have sJ₂ : C (∏ e ∈ E₃, s₃ e) * (zhuPsi P u v tp tm * Q₄) ∈ supported ℝ (J : Set σ) :=
+  have sJ₂ : C c₃ * (zhuPsi P u v tp tm * Q₄) ∈ supported ℝ (J : Set σ) :=
     mul_mem (by rw [← algebraMap_eq]; exact Subalgebra.algebraMap_mem _ _) (mul_mem sψ sQ₄)
   rw [e₃, e₄, factorialPair_mul_mul_of_supported (A := A) hF₁A sQ₁
       (mul_mem (supported_mono hBA sX₂) (supported_mono hJA sJ₁))
