@@ -276,5 +276,85 @@ class TestScaffoldAndPrHygiene(unittest.TestCase):
             self.assertEqual(list(Path(tmp).iterdir()), [])
 
 
+class TestSparseImportCone(unittest.TestCase):
+    def _make_repo(self, tmp: str) -> Path:
+        repo = Path(tmp) / "formal-papers"
+        repo.mkdir()
+        files = {
+            "PaperLib/A/X.lean": "module\n\n/- header\nimport PaperLib.D.Decoy\n-/\npublic import PaperLib.B.Y\n"
+            "import Mathlib.Data.Nat.Basic\n\ntheorem x : True := trivial\n",
+            "PaperLib/B/Y.lean": "import PaperLib.C.Deep.Z\n",
+            "PaperLib/B/Sibling.lean": "import PaperLib.D.Decoy\n",
+            "PaperLib/C/Deep/Z.lean": "-- leaf\n",
+            "PaperLib/D/Decoy.lean": "-- not imported by A.X\n",
+        }
+        for rel, text in files.items():
+            (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+            (repo / rel).write_text(text, encoding="utf-8")
+        for cmd in (
+            ["git", "init", "-b", "main"],
+            ["git", "config", "user.email", "test@example.com"],
+            ["git", "config", "user.name", "Test"],
+            ["git", "add", "."],
+            ["git", "commit", "-m", "init"],
+        ):
+            subprocess.run(cmd, cwd=repo, check=True, capture_output=True)
+        return repo
+
+    def _sparse(self, repo: Path, *dirs: str) -> None:
+        subprocess.run(["git", "sparse-checkout", "init", "--cone"], cwd=repo, check=True, capture_output=True)
+        subprocess.run(["git", "sparse-checkout", "set", *dirs], cwd=repo, check=True, capture_output=True)
+
+    def test_header_imports_stop_at_first_command_and_skip_comments(self) -> None:
+        text = (
+            "module\n/- import Not.This -/\n-- import Nor.This\npublic import A.B\nmeta import C\n"
+            "import all D.E\n\ndef f := 1\nimport Too.Late\n"
+        )
+        self.assertEqual(doctor._lean_header_imports(text), ["A.B", "C", "D.E"])
+
+    def test_full_checkout_and_non_repo_report_nothing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(doctor.check_sparse_import_cone(Path(tmp)), [])
+            repo = self._make_repo(tmp)
+            self.assertEqual(doctor.check_sparse_import_cone(repo, ["PaperLib.A.X"]), [])
+
+    def test_sparse_checkout_warns_with_transitive_missing_modules(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = self._make_repo(tmp)
+            self._sparse(repo, "PaperLib/A")
+            self.assertFalse((repo / "PaperLib/B/Y.lean").exists())
+
+            idle = doctor.check_sparse_import_cone(repo)
+            self.assertEqual([(r.name, r.status) for r in idle], [("sparse_imports", "INFO")])
+
+            res = doctor.check_sparse_import_cone(repo / "PaperLib" / "A", ["PaperLib.A.X"])
+            self.assertEqual([(r.name, r.status) for r in res], [("sparse_imports", "WARN")])
+            self.assertIn("missing 2 module(s)", res[0].detail)
+            self.assertIn("PaperLib.B.Y, PaperLib.C.Deep.Z", res[0].detail)
+            self.assertNotIn("Decoy", res[0].detail)
+            self.assertEqual(res[0].remediation, "git sparse-checkout add PaperLib/B PaperLib/C/Deep")
+
+            # A changed Lean file is a build target without --module.
+            with (repo / "PaperLib/A/X.lean").open("a", encoding="utf-8") as fh:
+                fh.write("-- edit\n")
+            changed = doctor.check_sparse_import_cone(repo)
+            self.assertEqual([r.status for r in changed], ["WARN"])
+            self.assertEqual(changed[0].remediation, res[0].remediation)
+
+    def test_remediation_closes_the_cone_despite_unrelated_siblings(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = self._make_repo(tmp)
+            self._sparse(repo, "PaperLib/A", "PaperLib/B", "PaperLib/C/Deep")
+            # PaperLib/B/Sibling.lean imports a skipped module, but it is not a build target.
+            res = doctor.check_sparse_import_cone(repo, ["PaperLib.A.X"])
+            self.assertEqual([(r.name, r.status) for r in res], [("sparse_imports", "PASS")])
+            sib = doctor.check_sparse_import_cone(repo, ["PaperLib.B.Sibling"])
+            self.assertEqual(sib[0].remediation, "git sparse-checkout add PaperLib/D")
+
+    def test_check_cli_accepts_module_flag(self) -> None:
+        args = doctor.build_parser().parse_args(["check", "--offline", "--module", "A.B", "--module", "C"])
+        self.assertEqual(args.module, ["A.B", "C"])
+
+
 if __name__ == "__main__":
     unittest.main()
