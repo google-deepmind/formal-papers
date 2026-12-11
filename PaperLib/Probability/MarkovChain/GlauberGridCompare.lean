@@ -59,7 +59,7 @@ variable {S : Type*} [Fintype S] [DecidableEq S]
 
 /-- Along a walk of a graph on whose edges a nonnegative matrix is positive, the power of the
 matrix at the walk length is positive. -/
-theorem pow_length_apply_pos_of_walk {A : Matrix S S ℝ} {G : SimpleGraph S}
+private theorem pow_length_apply_pos_of_walk {A : Matrix S S ℝ} {G : SimpleGraph S}
     (hnn : ∀ x y, 0 ≤ A x y) (hadj : ∀ x y, G.Adj x y → 0 < A x y) {x y : S} (w : G.Walk x y) :
     0 < (A ^ w.length) x y := by
   induction w with
@@ -69,7 +69,8 @@ theorem pow_length_apply_pos_of_walk {A : Matrix S S ℝ} {G : SimpleGraph S}
     exact pow_apply_add_pos_of_pos hnn (by rw [pow_one]; exact hadj a b h) ih
 
 /-- Powers of a nonnegative matrix with positive diagonal have positive diagonal. -/
-theorem pow_apply_self_pos {A : Matrix S S ℝ} (hnn : ∀ x y, 0 ≤ A x y) (hdiag : ∀ x, 0 < A x x)
+private theorem pow_apply_self_pos {A : Matrix S S ℝ} (hnn : ∀ x y, 0 ≤ A x y)
+    (hdiag : ∀ x, 0 < A x x)
     (j : ℕ) (x : S) : 0 < (A ^ j) x x := by
   induction j with
   | zero => simp
@@ -209,7 +210,8 @@ open PaperLib.MarkovChain
 variable {m n : ℕ} {c : (rectGridGraph m n).Coloring (Fin 3)} {p : ℕ → Fin m × Fin n} {k : ℕ}
 
 /-- Partial tower moves with different numbers of untouched cells differ. -/
-theorem IsTower.towerShift_ne (ht : IsTower c p k) {i j : ℕ} (hij : i < j) (hj : j ≤ k + 1) :
+private theorem IsTower.towerShift_ne (ht : IsTower c p k) {i j : ℕ} (hij : i < j)
+    (hj : j ≤ k + 1) :
     towerShift ht j ≠ towerShift ht i := by
   intro heq
   have hpi : p i ∈ towerCells p i k := mem_towerCells.mpr ⟨i, le_rfl, by omega, rfl⟩
@@ -224,7 +226,7 @@ theorem IsTower.towerShift_ne (ht : IsTower c p k) {i j : ℕ} (hij : i < j) (hj
 
 /-- Every coloring on the walk `ProbabilityTheory.towerWalkAux` at $j$ is a partial tower move
 with at most $j$ further cells to recolor. -/
-theorem towerWalkAux_support_mem (ht : IsTower c p k) :
+private theorem towerWalkAux_support_mem (ht : IsTower c p k) :
     ∀ (j : ℕ) (hj : j ≤ k + 1), ∀ x ∈ (towerWalkAux ht j hj).support,
       ∃ i, i ≤ j ∧ x = towerShift ht i
   | 0, hj, x, hx => by
@@ -239,7 +241,7 @@ theorem towerWalkAux_support_mem (ht : IsTower c p k) :
       exact ⟨i, by omega, rfl⟩
 
 /-- `ProbabilityTheory.towerWalkAux` is a path. -/
-theorem isPath_towerWalkAux (ht : IsTower c p k) :
+private theorem isPath_towerWalkAux (ht : IsTower c p k) :
     ∀ (j : ℕ) (hj : j ≤ k + 1), (towerWalkAux ht j hj).IsPath
   | 0, hj => by
     have : towerWalkAux ht 0 hj = SimpleGraph.Walk.nil := rfl
@@ -259,7 +261,7 @@ theorem isPath_towerWalk (ht : IsTower c p k) : (towerWalk ht).IsPath := by
   exact isPath_towerWalkAux ht (k + 1) le_rfl
 
 /-- The consecutive pairs of a walk's vertex list are its darts. -/
-theorem pathEdges_support {V : Type*} {G : SimpleGraph V} {u v : V} (q : G.Walk u v) :
+private theorem pathEdges_support {V : Type*} {G : SimpleGraph V} {u v : V} (q : G.Walk u v) :
     pathEdges q.support = q.darts.map fun d ↦ (d.fst, d.snd) := by
   induction q with
   | nil => simp
@@ -270,7 +272,8 @@ theorem pathEdges_support {V : Type*} {G : SimpleGraph V} {u v : V} (q : G.Walk 
     rw [pathEdges_cons_cons, ih]
 
 /-- A pair occurs at most once among the consecutive pairs of a path's vertex list. -/
-theorem count_pathEdges_support_le_one {V : Type*} [DecidableEq V] {G : SimpleGraph V} {u v : V}
+private theorem count_pathEdges_support_le_one {V : Type*} [DecidableEq V] {G : SimpleGraph V}
+    {u v : V}
     {q : G.Walk u v} (hq : q.IsPath) (e : V × V) : (pathEdges q.support).count e ≤ 1 := by
   rw [pathEdges_support]
   refine List.nodup_iff_count_le_one.mp (List.Nodup.map ?_
@@ -281,24 +284,24 @@ theorem count_pathEdges_support_le_one {V : Type*} [DecidableEq V] {G : SimpleGr
   simp_all
 
 /-- The vertex list of a walk starts at its start. -/
-theorem head?_support {V : Type*} {G : SimpleGraph V} {u v : V} (q : G.Walk u v) :
+private theorem head?_support {V : Type*} {G : SimpleGraph V} {u v : V} (q : G.Walk u v) :
     q.support.head? = some u := by
   obtain ⟨t, ht⟩ : ∃ t, q.support = u :: t := ⟨_, (SimpleGraph.Walk.cons_tail_support _).symm⟩
   rw [ht]
   rfl
 
 /-- The vertex list of a walk ends at its end. -/
-theorem getLast?_support {V : Type*} {G : SimpleGraph V} {u v : V} (q : G.Walk u v) :
+private theorem getLast?_support {V : Type*} {G : SimpleGraph V} {u v : V} (q : G.Walk u v) :
     q.support.getLast? = some v := by
   rw [List.getLast?_eq_getLast_of_ne_nil (by simp), SimpleGraph.Walk.getLast_support]
 
 /-- The tower move walk has $k + 1$ steps. -/
-theorem length_pathEdges_towerWalk (ht : IsTower c p k) :
+private theorem length_pathEdges_towerWalk (ht : IsTower c p k) :
     (pathEdges (towerWalk ht).support).length = k + 1 := by
   rw [pathEdges_support, List.length_map, SimpleGraph.Walk.length_darts, length_towerWalk]
 
 /-- The steps of `ProbabilityTheory.towerWalkAux` at $j$ recolor $p_{j-1}, \dots, p_0$. -/
-theorem mem_pathEdges_towerWalkAux (ht : IsTower c p k) :
+private theorem mem_pathEdges_towerWalkAux (ht : IsTower c p k) :
     ∀ (j : ℕ) (hj : j ≤ k + 1) {z w : (rectGridGraph m n).Coloring (Fin 3)},
       (z, w) ∈ pathEdges (towerWalkAux ht j hj).support →
         ∃ i < j, z = towerShift ht (i + 1) ∧ w = towerShift ht i
@@ -317,7 +320,7 @@ theorem mem_pathEdges_towerWalkAux (ht : IsTower c p k) :
       exact ⟨i, by omega, rfl, rfl⟩
 
 /-- The steps of the tower move walk recolor $p_k, \dots, p_0$. -/
-theorem mem_pathEdges_towerWalk (ht : IsTower c p k)
+private theorem mem_pathEdges_towerWalk (ht : IsTower c p k)
     {z w : (rectGridGraph m n).Coloring (Fin 3)} (h : (z, w) ∈ pathEdges (towerWalk ht).support) :
     ∃ i ≤ k, z = towerShift ht (i + 1) ∧ w = towerShift ht i := by
   unfold towerWalk at h
@@ -362,7 +365,7 @@ theorem IsTower.fst_eq_or_snd_eq (ht : IsTower c p k) {i j : ℕ} (hi : i ≤ k)
     exact Fin.ext (by omega)
 
 /-- A tower is determined by its two end cells. -/
-theorem IsTower.eq_of_ends (ht : IsTower c p k) (hq : IsTower c' q k') (h0 : p 0 = q 0)
+private theorem IsTower.eq_of_ends (ht : IsTower c p k) (hq : IsTower c' q k') (h0 : p 0 = q 0)
     (hk : p k = q k') : k = k' ∧ ∀ i ≤ k, p i = q i := by
   obtain ⟨a, b, hab, hp⟩ := ht.exists_dir
   obtain ⟨a', b', hab', hq'⟩ := hq.exists_dir
@@ -387,7 +390,7 @@ theorem IsTower.eq_of_ends (ht : IsTower c p k) (hq : IsTower c' q k') (h0 : p 0
   exact Prod.ext (Fin.ext (by omega)) (Fin.ext (by omega))
 
 /-- Two towers on the same cells start at an end of the other. -/
-theorem IsTower.start_eq_of_towerCells_eq (ht : IsTower c p k) (hq : IsTower c' q k')
+private theorem IsTower.start_eq_of_towerCells_eq (ht : IsTower c p k) (hq : IsTower c' q k')
     (hcells : towerCells p 0 k = towerCells q 0 k') : q 0 = p 0 ∨ q 0 = p k := by
   have hq0 : q 0 ∈ towerCells p 0 k := hcells ▸ mem_towerCells.mpr ⟨0, le_rfl, by omega, rfl⟩
   have hp0 : p 0 ∈ towerCells q 0 k' := hcells ▸ mem_towerCells.mpr ⟨0, le_rfl, by omega, rfl⟩
@@ -492,7 +495,7 @@ lemma cmpPath_of_not_isTowerPair (h : ¬ IsTowerPair x y) : cmpPath x y = [x, y]
   rw [dite_eq_right h]
 
 /-- The comparison path starts at `x`. -/
-theorem head?_cmpPath (x y : (rectGridGraph m n).Coloring (Fin 3)) :
+private theorem head?_cmpPath (x y : (rectGridGraph m n).Coloring (Fin 3)) :
     (cmpPath x y).head? = some x := by
   by_cases h : IsTowerPair x y
   · rw [cmpPath_of_isTowerPair h, head?_support]
@@ -500,7 +503,7 @@ theorem head?_cmpPath (x y : (rectGridGraph m n).Coloring (Fin 3)) :
     rfl
 
 /-- The comparison path ends at `y`. -/
-theorem getLast?_cmpPath (x y : (rectGridGraph m n).Coloring (Fin 3)) :
+private theorem getLast?_cmpPath (x y : (rectGridGraph m n).Coloring (Fin 3)) :
     (cmpPath x y).getLast? = some y := by
   by_cases h : IsTowerPair x y
   · rw [cmpPath_of_isTowerPair h, getLast?_support, h.towerMove_eq]
@@ -554,7 +557,8 @@ theorem auxStep_eq_of_not_isTowerPair {v : Fin m × Fin n} (hv : x v ≠ y v)
 
 /-- A seed performing a tower move of `x` starts at one of the two end cells of the tower, with
 start color the new color there, and threshold $u$ with $(u + 1)(k + 1) \le 2 (m+n)!$. -/
-theorem IsTowerPair.auxStep_eq (h : IsTowerPair x y) {θ : AuxSeed m n} (hθ : auxStep x θ = y) :
+private theorem IsTowerPair.auxStep_eq (h : IsTowerPair x y) {θ : AuxSeed m n}
+    (hθ : auxStep x θ = y) :
     (θ.fst = h.path 0 ∨ θ.fst = h.path h.len) ∧ θ.snd.fst = y θ.fst ∧
       ((θ.snd.snd : ℕ) + 1) * (h.len + 1) ≤ 2 * (m + n).factorial := by
   classical
@@ -608,7 +612,7 @@ theorem IsTowerPair.auxStep_eq (h : IsTowerPair x y) {θ : AuxSeed m n} (hθ : a
       _ ≤ 2 * (m + n).factorial := by split_ifs <;> omega
 
 /-- Thresholds $u$ with $(u + 1) a \le M$ number at most $M / a$. -/
-lemma card_filter_succ_mul_le (D a M : ℕ) (ha : 0 < a) :
+private lemma card_filter_succ_mul_le (D a M : ℕ) (ha : 0 < a) :
     (univ.filter fun u : Fin D ↦ ((u : ℕ) + 1) * a ≤ M).card * a ≤ M := by
   have hcard : (univ.filter fun u : Fin D ↦ ((u : ℕ) + 1) * a ≤ M).card ≤ M / a := by
     have hc := card_le_card_of_injOn (fun u : Fin D ↦ (u : ℕ))
@@ -621,7 +625,7 @@ lemma card_filter_succ_mul_le (D a M : ℕ) (ha : 0 < a) :
   exact (Nat.mul_le_mul_right a hcard).trans (Nat.div_mul_le_self M a)
 
 /-- A tower move of length $k + 1$ is performed by at most $4 (m+n)! / (k + 1)$ seeds. -/
-theorem IsTowerPair.card_mul_le (h : IsTowerPair x y) :
+private theorem IsTowerPair.card_mul_le (h : IsTowerPair x y) :
     (univ.filter fun θ : AuxSeed m n ↦ auxStep x θ = y).card * (h.len + 1) ≤
       4 * (m + n).factorial := by
   classical
@@ -650,7 +654,7 @@ theorem IsTowerPair.card_mul_le (h : IsTowerPair x y) :
         linarith
 
 /-- A Glauber move that is not a tower move is performed by at most $4 (m+n)!$ seeds. -/
-theorem card_auxStep_eq_le_of_not_isTowerPair (hne : x ≠ y) (hxy : ¬ IsTowerPair x y) :
+private theorem card_auxStep_eq_le_of_not_isTowerPair (hne : x ≠ y) (hxy : ¬ IsTowerPair x y) :
     (univ.filter fun θ : AuxSeed m n ↦ auxStep x θ = y).card ≤ 4 * (m + n).factorial := by
   classical
   obtain ⟨v, hv⟩ := DFunLike.exists_ne hne
@@ -668,7 +672,7 @@ theorem card_auxStep_eq_le_of_not_isTowerPair (hne : x ≠ y) (hxy : ¬ IsTowerP
 
 /-- A coloring that is neither `x`, a Glauber neighbor of `x`, nor a tower move of `x` is not
 reached in one step. -/
-theorem card_auxStep_eq_eq_zero (hne : x ≠ y) (hxy : ¬ IsTowerPair x y)
+private theorem card_auxStep_eq_eq_zero (hne : x ≠ y) (hxy : ¬ IsTowerPair x y)
     (hadj : ¬ (glauberGraph m n).Adj x y) :
     (univ.filter fun θ : AuxSeed m n ↦ auxStep x θ = y).card = 0 := by
   obtain ⟨v, hv⟩ := DFunLike.exists_ne hne
@@ -706,7 +710,7 @@ open Classical in
 /-- **Load of one pair.** The seeds moving `x` to `y`, weighted by the length of the comparison
 path and the number of its uses of the step $(z, w)$, are at most $4 (m+n)!$ for $(x, y) = (z, w)$
 a Glauber move and for tower pairs through $(z, w)$, and $0$ otherwise. -/
-theorem card_mul_load_le (hzw : z ≠ w) (x y : (rectGridGraph m n).Coloring (Fin 3)) :
+private theorem card_mul_load_le (hzw : z ≠ w) (x y : (rectGridGraph m n).Coloring (Fin 3)) :
     (univ.filter fun θ : AuxSeed m n ↦ auxStep x θ = y).card *
         ((pathEdges (cmpPath x y)).length * (pathEdges (cmpPath x y)).count (z, w)) ≤
       4 * (m + n).factorial * ((if x = z ∧ y = w ∧ (glauberGraph m n).Adj z w then 1 else 0) +
@@ -743,7 +747,7 @@ theorem card_mul_load_le (hzw : z ≠ w) (x y : (rectGridGraph m n).Coloring (Fi
 
 /-- A tower pair through $(z, w)$ moves the cell where `z` and `w` differ, and recovers `x` from
 `z` and `w`. -/
-theorem IsTowerPair.data_of_mem (h : IsTowerPair x y)
+private theorem IsTowerPair.data_of_mem (h : IsTowerPair x y)
     (hmem : (z, w) ∈ pathEdges (cmpPath x y)) {v : Fin m × Fin n} (hv : z v ≠ w v) :
     ∃ i ≤ h.len, h.path i = v ∧
       ∀ u, x u = z u - (if u ∈ towerCells h.path (i + 1) h.len then w v - z v else 0) := by
@@ -775,7 +779,7 @@ theorem IsTowerPair.data_of_mem (h : IsTowerPair x y)
   split_ifs <;> abel
 
 /-- The cells in the row or the column of a cell. -/
-lemma card_filter_fst_eq_or_snd_eq_le (v : Fin m × Fin n) :
+private lemma card_filter_fst_eq_or_snd_eq_le (v : Fin m × Fin n) :
     (univ.filter fun u : Fin m × Fin n ↦ u.fst = v.fst ∨ u.snd = v.snd).card ≤ m + n := by
   rw [filter_or]
   refine (card_union_le _ _).trans ?_
@@ -848,7 +852,7 @@ theorem card_towerPairsThrough_le (hadj : (glauberGraph m n).Adj z w) :
     _ = (m + n) ^ 2 := (sq _).symm
 
 /-- Tower pairs route only through Glauber steps. -/
-theorem adj_of_mem_towerPairsThrough {xy : (rectGridGraph m n).Coloring (Fin 3) ×
+private theorem adj_of_mem_towerPairsThrough {xy : (rectGridGraph m n).Coloring (Fin 3) ×
     (rectGridGraph m n).Coloring (Fin 3)} (hxy : xy ∈ towerPairsThrough z w) :
     (glauberGraph m n).Adj z w := by
   obtain ⟨h, hmem⟩ := mem_towerPairsThrough.mp hxy
@@ -874,7 +878,7 @@ open Classical in
 /-- **Total load through one step**: the seed-weighted lengths of the comparison paths through
 $(z, w)$ add up to at most $4 (m+n)! \, (1 + T)$ for a Glauber step, $T$ the number of tower pairs
 through it, and to $0$ otherwise. -/
-theorem sum_card_mul_load_le {z w : (rectGridGraph m n).Coloring (Fin 3)} (hzw : z ≠ w) :
+private theorem sum_card_mul_load_le {z w : (rectGridGraph m n).Coloring (Fin 3)} (hzw : z ≠ w) :
     ∑ x, ∑ y, (univ.filter fun θ : AuxSeed m n ↦ auxStep x θ = y).card *
         ((pathEdges (cmpPath x y)).length * (pathEdges (cmpPath x y)).count (z, w)) ≤
       4 * (m + n).factorial * ((if (glauberGraph m n).Adj z w then 1 else 0) +
@@ -1009,7 +1013,7 @@ lemma auxMixingBound_def (m n : ℕ) : auxMixingBound m n =
 /-- **Spectral gap of the chain with tower moves**: for $m, n \ge 2$ its absolute spectral gap is
 at least $1 / (1 + B / \log 2)$, $B$ = `ProbabilityTheory.auxMixingBound`, by the lower bound of
 the mixing time in terms of the relaxation time. -/
-theorem inv_le_absSpectralGap_auxMatrix (hm : 2 ≤ m) (hn : 2 ≤ n) :
+private theorem inv_le_absSpectralGap_auxMatrix (hm : 2 ≤ m) (hn : 2 ≤ n) :
     (1 + (auxMixingBound m n : ℝ) / Real.log 2)⁻¹ ≤ (auxMatrix m n).absSpectralGap := by
   have := nontrivial_coloring (m := m) (n := n) (by omega) (by omega)
   have hP := isStochasticMatrix_auxMatrix (m := m) (n := n) (by omega) (by omega)
@@ -1102,7 +1106,7 @@ theorem card_coloring_le (m n : ℕ) :
   simpa using h
 
 /-- The mixing bound of the chain with tower moves is at most $192 D^3 + 2$, $D = m n (m + n)$. -/
-theorem auxMixingBound_le (hm : 1 ≤ m) (hn : 1 ≤ n) :
+private theorem auxMixingBound_le (hm : 1 ≤ m) (hn : 1 ≤ n) :
     (auxMixingBound m n : ℝ) ≤ 192 * ((m : ℝ) * n * (m + n)) ^ 3 + 2 := by
   have hm' : (0 : ℝ) < m := by exact_mod_cast hm
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn

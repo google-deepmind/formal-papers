@@ -172,7 +172,7 @@ open Classical in
 /-- **Boundary neighbors.** The neighbors of a cell that share a boundary line with it are its
 row neighbors when its row is a boundary row, and its column neighbors when its column is a
 boundary column. -/
-theorem card_gridNbrs_sharesLine (hm : 2 ≤ m) (hn : 2 ≤ n) (w : Fin m × Fin n) :
+private theorem card_gridNbrs_sharesLine (hm : 2 ≤ m) (hn : 2 ≤ n) (w : Fin m × Fin n) :
     #((gridNbrs w).filter (SharesLine w)) =
       (if (w.fst : ℕ) = 0 ∨ (w.fst : ℕ) + 1 = m then
         (if (w.snd : ℕ) = 0 ∨ (w.snd : ℕ) + 1 = n then 1 else 2) else 0) +
@@ -226,12 +226,12 @@ lemma isFreeColor_self (c : (rectGridGraph m n).Coloring (Fin 3)) (x : Fin m × 
     IsFreeColor c x (c x) := fun _ hw ↦ c.valid hw
 
 /-- No excess if neither copy accepts. -/
-lemma coupledExcess_zero_zero (d₁₂ d₁ d₂ : ℕ) : coupledExcess 0 0 d₁₂ d₁ d₂ = 0 := by
+private lemma coupledExcess_zero_zero (d₁₂ d₁ d₂ : ℕ) : coupledExcess 0 0 d₁₂ d₁ d₂ = 0 := by
   simp only [coupledExcess_def, min_self, Nat.cast_zero, zero_mul, sub_self, add_zero]
 
 /-- If the first copy never accepts the proposal, the excess is the threshold of the second
 copy times the length of its move. -/
-lemma auxExcess_of_auxAccept_eq_zero (h : auxAccept σ₁ x col = 0) :
+private lemma auxExcess_of_auxAccept_eq_zero (h : auxAccept σ₁ x col = 0) :
     auxExcess σ₁ σ₂ x col = (auxAccept σ₂ x col : ℤ) *
       (glauberGraph m n).dist σ₂ (auxResult σ₂ x col) := by
   rw [auxExcess_def, coupledExcess_def, h]
@@ -240,7 +240,8 @@ lemma auxExcess_of_auxAccept_eq_zero (h : auxAccept σ₁ x col = 0) :
 open Classical in
 /-- A tower proposal, weighted by the length of its move, is worth at most $(m + n)!$ along a
 boundary line and $2 \, (m + n)!$ otherwise. -/
-theorem auxAccept_mul_dist_le {c : (rectGridGraph m n).Coloring (Fin 3)} {p : ℕ → Fin m × Fin n}
+private theorem auxAccept_mul_dist_le {c : (rectGridGraph m n).Coloring (Fin 3)}
+    {p : ℕ → Fin m × Fin n}
     {k : ℕ} (hfree : ¬ IsFreeColor c x col) (hp : IsTowerAt c x col p k) :
     auxAccept c x col * (glauberGraph m n).dist c (auxResult c x col) ≤
       (if SharesLine x (p 1) then 1 else 2) * (m + n).factorial := by
@@ -257,7 +258,7 @@ theorem auxAccept_mul_dist_le {c : (rectGridGraph m n).Coloring (Fin 3)} {p : �
 
 /-- If the two copies agree at $x$ and are at distance at most $1$, recoloring $x$ with its own
 color has no excess. -/
-lemma auxExcess_self_nonpos (hd : (glauberGraph m n).dist σ₁ σ₂ ≤ 1) (hx : σ₁ x = σ₂ x) :
+private lemma auxExcess_self_nonpos (hd : (glauberGraph m n).dist σ₁ σ₂ ≤ 1) (hx : σ₁ x = σ₂ x) :
     auxExcess σ₁ σ₂ x (σ₁ x) ≤ 0 := by
   have h₂ : IsFreeColor σ₂ x (σ₁ x) := hx ▸ isFreeColor_self σ₂ x
   rw [auxExcess_def, auxAccept_of_isFreeColor (isFreeColor_self σ₁ x),
@@ -272,7 +273,7 @@ omit hne in
 open Classical in
 /-- **The proposal at $v$ with the color of $\sigma_1$.** It is a free recoloring in both copies,
 and it brings the second copy to the first one. -/
-theorem auxExcess_at_left :
+private theorem auxExcess_at_left :
     auxExcess σ₁ σ₂ v (σ₁ v) = -(((if IsGridCorner v then 3 else 4) * (m + n).factorial : ℕ) : ℤ)
     := by
   have h₂ : IsFreeColor σ₂ v (σ₁ v) := fun w hw ↦ by
@@ -292,7 +293,7 @@ theorem auxExcess_at_left :
     zero_mul, add_zero]
 
 /-- All neighbors of $v$ carry the color that is neither $\sigma_1(v)$ nor $\sigma_2(v)$. -/
-lemma color_nbr_eq (hw : (rectGridGraph m n).Adj v w) (h₁ : col ≠ σ₁ v) (h₂ : col ≠ σ₂ v) :
+private lemma color_nbr_eq (hw : (rectGridGraph m n).Adj v w) (h₁ : col ≠ σ₁ v) (h₂ : col ≠ σ₂ v) :
     σ₁ w = col := by
   have hw₂ : σ₁ w ≠ σ₂ v := by
     rw [heq w hw.ne']
@@ -301,7 +302,7 @@ lemma color_nbr_eq (hw : (rectGridGraph m n).Adj v w) (h₁ : col ≠ σ₁ v) (
 
 /-- **The proposal at $v$ with the third color.** If $v$ has two neighbors, it is neither a free
 recoloring nor a tower in either copy. -/
-theorem auxExcess_at_third (hm : 2 ≤ m) (hn : 2 ≤ n) (h₁ : col ≠ σ₁ v) (h₂ : col ≠ σ₂ v) :
+private theorem auxExcess_at_third (hm : 2 ≤ m) (hn : 2 ≤ n) (h₁ : col ≠ σ₁ v) (h₂ : col ≠ σ₂ v) :
     auxExcess σ₁ σ₂ v col = 0 := by
   have hcard : 1 < #(gridNbrs v) := by
     rw [card_gridNbrs hm hn]
@@ -324,7 +325,7 @@ open Classical in
 /-- **A neighbor $w$ of $v$ whose only $\sigma_1(v)$-colored neighbor is $v$.** The proposal
 $(w, \sigma_1(v))$ is a tower $w, v$ in $\sigma_1$ and a free recoloring in $\sigma_2$, and both
 give the same coloring. -/
-theorem auxExcess_nbr_unique (hw : (rectGridGraph m n).Adj w v)
+private theorem auxExcess_nbr_unique (hw : (rectGridGraph m n).Adj w v)
     (hA : ∀ u, (rectGridGraph m n).Adj w u → u ≠ v → σ₁ u ≠ σ₁ v) :
     auxExcess σ₁ σ₂ w (σ₁ v) ≤ (((if IsGridCorner w then 3 else 4) * (m + n).factorial : ℕ) : ℤ) -
       (((if SharesLine w v then 1 else 2) * (m + n).factorial : ℕ) : ℤ) := by
@@ -414,7 +415,7 @@ theorem auxExcess_nbr_unique (hw : (rectGridGraph m n).Adj w v)
 omit hne heq in
 /-- A neighbor of $w$ other than $v$ with the color $\sigma_1(v)$ means that the first copy
 never accepts the proposal $(w, \sigma_1(v))$. -/
-lemma auxAccept_nbr_eq_zero (hw : (rectGridGraph m n).Adj w v) {u : Fin m × Fin n}
+private lemma auxAccept_nbr_eq_zero (hw : (rectGridGraph m n).Adj w v) {u : Fin m × Fin n}
     (hu : (rectGridGraph m n).Adj w u) (huv : u ≠ v) (hcu : σ₁ u = σ₁ v) :
     auxAccept σ₁ w (σ₁ v) = 0 := by
   refine auxAccept_of_not (fun h ↦ h v hw rfl) ?_
@@ -427,7 +428,7 @@ lemma auxAccept_nbr_eq_zero (hw : (rectGridGraph m n).Adj w v) {u : Fin m × Fin
 open Classical in
 /-- **A neighbor $w$ of $v$ with exactly one other $\sigma_1(v)$-colored neighbor $u$.** Only the
 second copy can accept the proposal $(w, \sigma_1(v))$, as a tower towards $u$. -/
-theorem auxExcess_nbr_single (hw : (rectGridGraph m n).Adj w v) {u : Fin m × Fin n}
+private theorem auxExcess_nbr_single (hw : (rectGridGraph m n).Adj w v) {u : Fin m × Fin n}
     (hu : (rectGridGraph m n).Adj w u) (huv : u ≠ v) (hcu : σ₁ u = σ₁ v)
     (huniq : ∀ u', (rectGridGraph m n).Adj w u' → u' ≠ v → σ₁ u' = σ₁ v → u' = u) :
     auxExcess σ₁ σ₂ w (σ₁ v) ≤ (((if SharesLine w u then 1 else 2) * (m + n).factorial : ℕ) : ℤ)
@@ -451,7 +452,7 @@ theorem auxExcess_nbr_single (hw : (rectGridGraph m n).Adj w v) {u : Fin m × Fi
 omit hne in
 /-- **A neighbor $w$ of $v$ with two other $\sigma_1(v)$-colored neighbors.** Neither copy can
 accept the proposal $(w, \sigma_1(v))$. -/
-theorem auxExcess_nbr_two (hw : (rectGridGraph m n).Adj w v) {u u' : Fin m × Fin n}
+private theorem auxExcess_nbr_two (hw : (rectGridGraph m n).Adj w v) {u u' : Fin m × Fin n}
     (hu : (rectGridGraph m n).Adj w u) (hu' : (rectGridGraph m n).Adj w u') (huv : u ≠ v)
     (hu'v : u' ≠ v) (hcu : σ₁ u = σ₁ v) (hcu' : σ₁ u' = σ₁ v) (huu' : u ≠ u') :
     auxExcess σ₁ σ₂ w (σ₁ v) ≤ 0 := by
@@ -485,7 +486,7 @@ noncomputable def nearBound {ι : Type*} (R Kv F : ℕ) (K : ι → ℕ) (S : Fi
 /-- **The two colors at a neighbor together.** If the other neighbors of $w$ split into the sets
 $A$ and $B$ of the two colors, the two bounds add up to at most $(4 - K_v) F$, given the degree
 constraints of the grid. -/
-theorem nearBound_add_le {ι : Type*} [DecidableEq ι] {A B : Finset ι} (hAB : Disjoint A B)
+private theorem nearBound_add_le {ι : Type*} [DecidableEq ι] {A B : Finset ι} (hAB : Disjoint A B)
     {K : ι → ℕ} (hK : ∀ u, 1 ≤ K u ∧ K u ≤ 2) {R Kv F : ℕ} (hKv : 1 ≤ Kv ∧ Kv ≤ 2)
     (hR : R ≤ 4 * F) (h0 : 1 ≤ #(A ∪ B))
     (h1 : #(A ∪ B) = 1 → R + (∑ u ∈ A ∪ B, K u) * F ≤ 4 * F)
@@ -559,7 +560,7 @@ open Classical in
 none of which shares a boundary line with it, or $3$ neighbors two of which do, or it is a corner
 with $2$ neighbors that both do. The sum counts $1$ for a neighbor on a common boundary line and
 $2$ otherwise. -/
-theorem gridNbrs_cases (hm : 2 ≤ m) (hn : 2 ≤ n) (w : Fin m × Fin n) :
+private theorem gridNbrs_cases (hm : 2 ≤ m) (hn : 2 ≤ n) (w : Fin m × Fin n) :
     (#(gridNbrs w) = 4 ∧ ∑ u ∈ gridNbrs w, (if SharesLine w u then 1 else 2) = 8 ∧
         ¬ IsGridCorner w) ∨
       (#(gridNbrs w) = 3 ∧ ∑ u ∈ gridNbrs w, (if SharesLine w u then 1 else 2) = 4 ∧
@@ -589,7 +590,7 @@ variable {σ₁ σ₂ : (rectGridGraph m n).Coloring (Fin 3)} {v w : Fin m × Fi
 open Classical in
 /-- The excess of $(w, \sigma_1(v))$ at a neighbor $w$ of $v$ is at most
 `ProbabilityTheory.nearBound` of the other neighbors of $w$ colored $\sigma_1(v)$. -/
-theorem auxExcess_nbr_le (hne : σ₁ v ≠ σ₂ v) (heq : ∀ u, u ≠ v → σ₁ u = σ₂ u)
+private theorem auxExcess_nbr_le (hne : σ₁ v ≠ σ₂ v) (heq : ∀ u, u ≠ v → σ₁ u = σ₂ u)
     (hw : (rectGridGraph m n).Adj w v) :
     auxExcess σ₁ σ₂ w (σ₁ v) ≤
       nearBound ((if IsGridCorner w then 3 else 4) * (m + n).factorial)
@@ -629,7 +630,7 @@ theorem auxExcess_nbr_le (hne : σ₁ v ≠ σ₂ v) (heq : ∀ u, u ≠ v → �
 
 /-- A sum over the three colors is at most its two terms at $a$ and $b$ when the third term is
 nonpositive. -/
-lemma sum_fin_three_le {a b : Fin 3} (hab : a ≠ b) (g : Fin 3 → ℤ)
+private lemma sum_fin_three_le {a b : Fin 3} (hab : a ≠ b) (g : Fin 3 → ℤ)
     (hg : ∀ c, c ≠ a → c ≠ b → g c ≤ 0) : ∑ c, g c ≤ g a + g b := by
   have h : ∀ c, g c ≤ (if c = a then g c else 0) + (if c = b then g c else 0) := fun c ↦ by
     by_cases ha : c = a
@@ -764,7 +765,7 @@ theorem sum_auxExcess_nonpos (hm : 2 ≤ m) (hn : 2 ≤ n) (hne : σ₁ v ≠ σ
 /-- **No drift between neighbors.** For $m, n \ge 2$, two copies of the chain with tower moves
 started at colorings joined by a Glauber move end, summed over all seeds, at total distance at
 most the number of seeds. -/
-theorem sum_dist_auxStep_le_of_adj (hm : 2 ≤ m) (hn : 2 ≤ n)
+private theorem sum_dist_auxStep_le_of_adj (hm : 2 ≤ m) (hn : 2 ≤ n)
     (h : (glauberGraph m n).Adj σ₁ σ₂) :
     (∑ θ : AuxSeed m n, ((glauberGraph m n).dist (auxStep σ₁ θ) (auxStep σ₂ θ) : ℝ)) ≤
       Fintype.card (AuxSeed m n) := by

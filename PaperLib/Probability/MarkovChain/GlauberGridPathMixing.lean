@@ -55,24 +55,24 @@ noncomputable def pathCmp (x y : (rectGridGraph 1 n).Coloring (Fin 3)) :
     List ((rectGridGraph 1 n).Coloring (Fin 3)) :=
   if ∃ θ, pathStep x θ = y then List.scanl pathFlip x (pathRoute n (cmpLabel x y)) else [x, y]
 
-lemma cmpLabel_le (x y : (rectGridGraph 1 n).Coloring (Fin 3)) : cmpLabel x y ≤ n + 1 := by
+private lemma cmpLabel_le (x y : (rectGridGraph 1 n).Coloring (Fin 3)) : cmpLabel x y ≤ n + 1 := by
   unfold cmpLabel
   split_ifs
   · exact pathLabel_le _ _
   · omega
 
-lemma foldl_pathRoute_cmpLabel (hn : 2 ≤ n) {x y : (rectGridGraph 1 n).Coloring (Fin 3)}
+private lemma foldl_pathRoute_cmpLabel (hn : 2 ≤ n) {x y : (rectGridGraph 1 n).Coloring (Fin 3)}
     (h : ∃ θ, pathStep x θ = y) : (pathRoute n (cmpLabel x y)).foldl pathFlip x = y := by
   rw [cmpLabel, dite_eq_left h, foldl_pathRoute_pathLabel hn, h.choose_spec]
 
-lemma pathCmp_head? (x y : (rectGridGraph 1 n).Coloring (Fin 3)) :
+private lemma pathCmp_head? (x y : (rectGridGraph 1 n).Coloring (Fin 3)) :
     (pathCmp x y).head? = some x := by
   unfold pathCmp
   split_ifs
   · exact List.head?_scanl
   · rfl
 
-lemma pathCmp_getLast? (hn : 2 ≤ n) (x y : (rectGridGraph 1 n).Coloring (Fin 3)) :
+private lemma pathCmp_getLast? (hn : 2 ≤ n) (x y : (rectGridGraph 1 n).Coloring (Fin 3)) :
     (pathCmp x y).getLast? = some y := by
   unfold pathCmp
   split_ifs with h
@@ -80,7 +80,7 @@ lemma pathCmp_getLast? (hn : 2 ≤ n) (x y : (rectGridGraph 1 n).Coloring (Fin 3
   · rfl
 
 /-- A flip that changes a coloring is an edge of the recoloring graph. -/
-lemma glauberGraph_adj_pathFlip {z : (rectGridGraph 1 n).Coloring (Fin 3)} {c : ℕ}
+private lemma glauberGraph_adj_pathFlip {z : (rectGridGraph 1 n).Coloring (Fin 3)} {c : ℕ}
     (h : z ≠ pathFlip z c) : (glauberGraph 1 n).Adj z (pathFlip z c) := by
   have hc : c < n := by
     by_contra hc
@@ -116,7 +116,7 @@ open PaperLib.MarkovChain
 
 /-- An edge occurs in a run of moves at most as often as the run visits its start and then makes
 a move that reaches its end. -/
-lemma count_pathEdges_scanl_le_getElem? {S α : Type*} [DecidableEq S] (f : S → α → S)
+private lemma count_pathEdges_scanl_le_getElem? {S α : Type*} [DecidableEq S] (f : S → α → S)
     (x z w : S) (l : List α) :
     (pathEdges (List.scanl f x l)).count (z, w) ≤
       ∑ s ∈ range l.length,
@@ -141,7 +141,7 @@ lemma count_pathEdges_scanl_le_getElem? {S α : Type*} [DecidableEq S] (f : S �
     exact Nat.add_le_add (ih (f x c)) h1
 
 /-- The number of positions of a list that hold `a` is the count of `a`. -/
-lemma sum_range_length_getElem?_eq_count {α : Type*} [DecidableEq α] (l : List α) (a : α) :
+private lemma sum_range_length_getElem?_eq_count {α : Type*} [DecidableEq α] (l : List α) (a : α) :
     ∑ s ∈ range l.length, (if l[s]? = some a then 1 else 0) = l.count a := by
   induction l with
   | nil => simp
@@ -151,7 +151,7 @@ lemma sum_range_length_getElem?_eq_count {α : Type*} [DecidableEq α] (l : List
       beq_iff_eq]
 
 /-- Positions past the end of a list hold nothing. -/
-lemma sum_range_getElem?_eq_count {α : Type*} [DecidableEq α] (l : List α) (a : α) {L : ℕ}
+private lemma sum_range_getElem?_eq_count {α : Type*} [DecidableEq α] (l : List α) (a : α) {L : ℕ}
     (hL : l.length ≤ L) : ∑ s ∈ range L, (if l[s]? = some a then 1 else 0) = l.count a := by
   rw [← sum_subset (range_subset_range.mpr hL) fun s _ hs ↦ ?_]
   · exact sum_range_length_getElem?_eq_count l a
@@ -159,17 +159,17 @@ lemma sum_range_getElem?_eq_count {α : Type*} [DecidableEq α] (l : List α) (a
     rw [List.getElem?_eq_none hs]
     simp
 
-lemma count_range'_le (j l a : ℕ) : (List.range' j l).count a ≤ 1 :=
+private lemma count_range'_le (j l a : ℕ) : (List.range' j l).count a ≤ 1 :=
   List.nodup_iff_count_le_one.mp (List.nodup_range' 1) a
 
-lemma count_negRoute_le (n j a : ℕ) : (negRoute n j).count a ≤ 3 := by
+private lemma count_negRoute_le (n j a : ℕ) : (negRoute n j).count a ≤ 3 := by
   rw [negRoute, List.count_append, List.count_append, List.count_reverse]
   have h1 := count_range'_le j (n - 1 - j) a
   have h2 : [n - 1].count a ≤ 1 := List.count_le_length.trans (by simp)
   omega
 
 /-- A route flips each cell at most eight times. -/
-lemma count_pathRoute_le (n k a : ℕ) : (pathRoute n k).count a ≤ 8 := by
+private lemma count_pathRoute_le (n k a : ℕ) : (pathRoute n k).count a ≤ 8 := by
   have hs : (shiftRoute n).count a ≤ 4 := by
     rw [shiftRoute, List.count_cons]
     have := count_negRoute_le n 1 a
@@ -183,7 +183,8 @@ lemma count_pathRoute_le (n k a : ℕ) : (pathRoute n k).count a ≤ 8 := by
     omega
 
 /-- Two flips of the same coloring that give the same new coloring are at the same cell. -/
-lemma eq_of_pathFlip_eq {z w : (rectGridGraph 1 n).Coloring (Fin 3)} {c c' : ℕ} (hzw : z ≠ w)
+private lemma eq_of_pathFlip_eq {z w : (rectGridGraph 1 n).Coloring (Fin 3)} {c c' : ℕ}
+    (hzw : z ≠ w)
     (h : pathFlip z c = w) (h' : pathFlip z c' = w) : c = c' := by
   obtain ⟨u, hu⟩ : ∃ u, z u ≠ w u := by
     by_contra hall
@@ -198,7 +199,8 @@ lemma eq_of_pathFlip_eq {z w : (rectGridGraph 1 n).Coloring (Fin 3)} {c c' : ℕ
   omega
 
 /-- A move between distinct colorings of the path comes from at most three seeds. -/
-theorem card_filter_pathStep_eq_le {x y : (rectGridGraph 1 n).Coloring (Fin 3)} (hne : x ≠ y) :
+private theorem card_filter_pathStep_eq_le {x y : (rectGridGraph 1 n).Coloring (Fin 3)}
+    (hne : x ≠ y) :
     (univ.filter fun θ : PathSeed n ↦ pathStep x θ = y).card ≤ 3 := by
   have key : ∀ θ θ' : PathSeed n, pathStep x θ = y → pathStep x θ' = y →
       θ.fst = θ'.fst ∧ seedVal θ = seedVal θ' := by
@@ -240,7 +242,7 @@ theorem card_filter_pathStep_eq_le {x y : (rectGridGraph 1 n).Coloring (Fin 3)} 
     rw [he, hb]
 
 /-- A move that keeps the coloring has the empty route. -/
-lemma cmpLabel_self {x : (rectGridGraph 1 n).Coloring (Fin 3)} (h : ∃ θ, pathStep x θ = x) :
+private lemma cmpLabel_self {x : (rectGridGraph 1 n).Coloring (Fin 3)} (h : ∃ θ, pathStep x θ = x) :
     cmpLabel x x = 0 := by
   rw [cmpLabel, dite_eq_left h]
   have hθ := h.choose_spec
@@ -253,7 +255,7 @@ lemma cmpLabel_self {x : (rectGridGraph 1 n).Coloring (Fin 3)} (h : ∃ θ, path
   · rw [ite_eq_left h0, ite_eq_left (by rw [hv, h0])]
   · rw [ite_eq_right h0, ite_eq_left hv]
 
-lemma pathEdges_pathCmp_self {x : (rectGridGraph 1 n).Coloring (Fin 3)}
+private lemma pathEdges_pathCmp_self {x : (rectGridGraph 1 n).Coloring (Fin 3)}
     (h : ∃ θ, pathStep x θ = x) : pathEdges (pathCmp x x) = [] := by
   rw [pathCmp_of_exists h, cmpLabel_self h]
   refine List.eq_nil_of_length_eq_zero ?_
@@ -264,7 +266,7 @@ open Classical in
 /-- **Total visits, sharp form**: the comparison paths of all moves together use a step
 $(z, w)$ of Glauber dynamics at most $8 (n + 2)$ times, and never use a pair that is not
 a step. -/
-theorem sum_count_pathCmp_le_sharp (hn : 2 ≤ n) {z w : (rectGridGraph 1 n).Coloring (Fin 3)}
+private theorem sum_count_pathCmp_le_sharp (hn : 2 ≤ n) {z w : (rectGridGraph 1 n).Coloring (Fin 3)}
     (hzw : z ≠ w) :
     ∑ x, ∑ y, (if ∃ θ, pathStep x θ = y then (pathEdges (pathCmp x y)).count (z, w) else 0) ≤
       if (glauberGraph 1 n).Adj z w then 8 * (n + 2) else 0 := by
@@ -443,7 +445,7 @@ open PaperLib.MarkovChain
 /-- **Comparison of spectral gaps, sharp form**: the absolute spectral gap of Glauber dynamics on
 the $1 \times n$ grid is at least $\min(\gamma / A, 2/3)$, where $\gamma$ is the spectral gap of
 the suffix-shift chain and $A = 12 (4 n + 4)(n + 2)$. -/
-theorem min_spectralGap_pathMatrix_div_le_absSpectralGap_sharp (hn : 2 ≤ n) :
+private theorem min_spectralGap_pathMatrix_div_le_absSpectralGap_sharp (hn : 2 ≤ n) :
     min ((pathMatrix n).spectralGap / (12 * (4 * n + 4) * (n + 2) : ℝ)) (2 * (1 / 3)) ≤
       (glauberGridColoringMatrix 1 n 3).absSpectralGap := by
   have := nontrivial_coloring (m := 1) (n := n) le_rfl (by omega)

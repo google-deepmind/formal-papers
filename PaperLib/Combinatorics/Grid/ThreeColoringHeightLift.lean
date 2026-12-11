@@ -214,7 +214,7 @@ lemma heightLift_def (c : (rectGridGraph m n).Coloring (Fin 3)) (u : Fin m × Fi
     heightLift c u = liftRow c u.fst u.snd := rfl
 
 /-- The first column of the explicit lift has the right residues. -/
-lemma liftCol_emod (c : (rectGridGraph m n).Coloring (Fin 3)) (hn : 0 < n) :
+private lemma liftCol_emod (c : (rectGridGraph m n).Coloring (Fin 3)) (hn : 0 < n) :
     ∀ i, i < m → liftCol c i % 3 = colorAt c i 0
   | 0, hi => by
     have hb := colorAt_bounds c 0 0
@@ -228,7 +228,7 @@ lemma liftCol_emod (c : (rectGridGraph m n).Coloring (Fin 3)) (hn : 0 < n) :
     exact heightStepTo_emod hb.left hb.right (by omega)
 
 /-- Each row of the explicit lift has the right residues. -/
-lemma liftRow_emod (c : (rectGridGraph m n).Coloring (Fin 3)) {i : ℕ} (hi : i < m) :
+private lemma liftRow_emod (c : (rectGridGraph m n).Coloring (Fin 3)) {i : ℕ} (hi : i < m) :
     ∀ j, j < n → liftRow c i j % 3 = colorAt c i j
   | 0, hj => liftCol_emod c hj i hi
   | j + 1, hj => by
@@ -239,12 +239,12 @@ lemma liftRow_emod (c : (rectGridGraph m n).Coloring (Fin 3)) {i : ℕ} (hi : i 
     exact heightStepTo_emod hb.left hb.right (by omega)
 
 /-- Horizontal steps of the explicit lift change the height by exactly one. -/
-lemma natAbs_liftRow_succ_sub (c : (rectGridGraph m n).Coloring (Fin 3)) (i j : ℕ) :
+private lemma natAbs_liftRow_succ_sub (c : (rectGridGraph m n).Coloring (Fin 3)) (i j : ℕ) :
     (liftRow c i (j + 1) - liftRow c i j).natAbs = 1 :=
   natAbs_heightStepTo_sub _ _
 
 /-- Vertical steps of the explicit lift change the height by exactly one. -/
-lemma natAbs_liftRow_succ_left_sub (c : (rectGridGraph m n).Coloring (Fin 3)) {i : ℕ}
+private lemma natAbs_liftRow_succ_left_sub (c : (rectGridGraph m n).Coloring (Fin 3)) {i : ℕ}
     (hi : i + 1 < m) :
     ∀ j, j < n → (liftRow c (i + 1) j - liftRow c i j).natAbs = 1
   | 0, _ => natAbs_heightStepTo_sub _ _

@@ -40,7 +40,7 @@ lemma isStraightStep_def (a b s : Fin m × Fin n) :
 
 /-- A neighbor `w` of `r` that is neither `x` nor the straight continuation of the step from `x`
 to `r` closes a unit square with a neighbor `u ≠ r` of `x`. -/
-lemma exists_square_of_adj {x r w : Fin m × Fin n} (hxr : (rectGridGraph m n).Adj x r)
+private lemma exists_square_of_adj {x r w : Fin m × Fin n} (hxr : (rectGridGraph m n).Adj x r)
     (hrw : (rectGridGraph m n).Adj r w) (hwx : w ≠ x) (hs : ¬ IsStraightStep x r w) :
     ∃ u, (rectGridGraph m n).Adj x u ∧ (rectGridGraph m n).Adj u w ∧ u ≠ r := by
   rw [isStraightStep_def] at hs
@@ -76,7 +76,7 @@ lemma exists_square_of_adj {x r w : Fin m × Fin n} (hxr : (rectGridGraph m n).A
 variable {c : (rectGridGraph m n).Coloring (Fin 3)} {h : Fin m × Fin n → ℤ}
 
 /-- Two cells with the same height in a height lift have the same color. -/
-lemma color_eq_of_isHeightLift (hl : IsHeightLift c h) {u v : Fin m × Fin n}
+private lemma color_eq_of_isHeightLift (hl : IsHeightLift c h) {u v : Fin m × Fin n}
     (he : h u = h v) : c u = c v := by
   have hu := hl.emod_three u
   have hv := hl.emod_three v
@@ -84,7 +84,7 @@ lemma color_eq_of_isHeightLift (hl : IsHeightLift c h) {u v : Fin m × Fin n}
   exact Fin.ext (by exact_mod_cast hu.symm)
 
 /-- Two cells with the same color in a height lift have heights congruent modulo $3$. -/
-lemma emod_eq_of_isHeightLift (hl : IsHeightLift c h) {u v : Fin m × Fin n}
+private lemma emod_eq_of_isHeightLift (hl : IsHeightLift c h) {u v : Fin m × Fin n}
     (he : c u = c v) : h u % 3 = h v % 3 := by
   rw [hl.emod_three u, hl.emod_three v, he]
 
@@ -210,7 +210,7 @@ lemma negColoring_negColoring (c : (rectGridGraph m n).Coloring (Fin 3)) :
   ext u
   simp
 
-lemma fin_three_neg_val (a : Fin 3) : (((-a : Fin 3) : ℕ) : ℤ) = (-((a : ℕ) : ℤ)) % 3 := by
+private lemma fin_three_neg_val (a : Fin 3) : (((-a : Fin 3) : ℕ) : ℤ) = (-((a : ℕ) : ℤ)) % 3 := by
   fin_cases a <;> rfl
 
 /-- Negated heights lift the negated coloring. -/
@@ -224,16 +224,16 @@ theorem isHeightLift_neg {c : (rectGridGraph m n).Coloring (Fin 3)} {h : Fin m �
 
 variable {c : (rectGridGraph m n).Coloring (Fin 3)} {x : Fin m × Fin n} {col : Fin 3}
 
-lemma isFreeColor_neg : IsFreeColor (negColoring c) x (-col) ↔ IsFreeColor c x col := by
+private lemma isFreeColor_neg : IsFreeColor (negColoring c) x (-col) ↔ IsFreeColor c x col := by
   simp only [isFreeColor_def, negColoring_apply, ne_eq, neg_inj]
 
-lemma glauberStep_neg :
+private lemma glauberStep_neg :
     glauberStep (negColoring c) x (-col) = negColoring (glauberStep c x col) := by
   ext u
   simp only [glauberStep_apply, negColoring_apply, ne_eq, neg_inj]
   split_ifs <;> rfl
 
-lemma isTower_neg {p : ℕ → Fin m × Fin n} {k : ℕ} :
+private lemma isTower_neg {p : ℕ → Fin m × Fin n} {k : ℕ} :
     IsTower (negColoring c) p k ↔ IsTower c p k := by
   constructor <;> rintro ⟨h1, h2, h3, h4, h5⟩ <;> refine ⟨h1, h2, h3, ?_, ?_⟩
   · intro i hi w hw hc
@@ -245,14 +245,14 @@ lemma isTower_neg {p : ℕ → Fin m × Fin n} {k : ℕ} :
   · intro w w' hw hw'
     simp [h5 w w' hw hw']
 
-lemma isTowerAt_neg {p : ℕ → Fin m × Fin n} {k : ℕ} :
+private lemma isTowerAt_neg {p : ℕ → Fin m × Fin n} {k : ℕ} :
     IsTowerAt (negColoring c) x (-col) p k ↔ IsTowerAt c x col p k := by
   simp only [isTowerAt_def, isTower_neg, negColoring_apply, neg_inj]
 
-lemma hasTowerAt_neg : HasTowerAt (negColoring c) x (-col) ↔ HasTowerAt c x col := by
+private lemma hasTowerAt_neg : HasTowerAt (negColoring c) x (-col) ↔ HasTowerAt c x col := by
   simp only [hasTowerAt_def, isTowerAt_neg]
 
-lemma auxAccept_neg : auxAccept (negColoring c) x (-col) = auxAccept c x col := by
+private lemma auxAccept_neg : auxAccept (negColoring c) x (-col) = auxAccept c x col := by
   by_cases hf : IsFreeColor c x col
   · rw [auxAccept_of_isFreeColor hf, auxAccept_of_isFreeColor (isFreeColor_neg.mpr hf)]
   have hf' : ¬ IsFreeColor (negColoring c) x (-col) := fun h ↦ hf (isFreeColor_neg.mp h)
@@ -260,13 +260,13 @@ lemma auxAccept_neg : auxAccept (negColoring c) x (-col) = auxAccept c x col := 
   · rw [auxAccept_of_isTowerAt hf ht.spec, auxAccept_of_isTowerAt hf' (isTowerAt_neg.mpr ht.spec)]
   · rw [auxAccept_of_not hf ht, auxAccept_of_not hf' fun h ↦ ht (hasTowerAt_neg.mp h)]
 
-lemma towerMove_neg {p : ℕ → Fin m × Fin n} {k : ℕ} (ht : IsTower c p k)
+private lemma towerMove_neg {p : ℕ → Fin m × Fin n} {k : ℕ} (ht : IsTower c p k)
     (ht' : IsTower (negColoring c) p k) : towerMove ht' = negColoring (towerMove ht) := by
   ext u
   simp only [towerMove_def, towerShift_apply, towerShiftColor_def, negColoring_apply]
   split_ifs <;> congr 1; abel
 
-lemma auxResult_neg :
+private lemma auxResult_neg :
     auxResult (negColoring c) x (-col) = negColoring (auxResult c x col) := by
   by_cases hf : IsFreeColor c x col
   · rw [auxResult_of_isFreeColor hf, auxResult_of_isFreeColor (isFreeColor_neg.mpr hf),
@@ -303,12 +303,12 @@ lemma Improves.swap (hi : Improves h₁ h₂ σ' τ') : Improves h₂ h₁ τ' �
   refine ⟨g₂, g₁, hg₂, hg₁, fun u ↦ by have := hpar u; omega, ?_⟩
   rwa [heightDist_comm, heightDist_comm h₂]
 
-lemma heightDist_neg (a b : Fin m × Fin n → ℤ) :
+private lemma heightDist_neg (a b : Fin m × Fin n → ℤ) :
     heightDist (fun u ↦ -a u) (fun u ↦ -b u) = heightDist b a := by
   simp only [heightDist_def]
   exact sum_congr rfl fun u _ ↦ by omega
 
-lemma Improves.neg (hi : Improves h₁ h₂ σ' τ') :
+private lemma Improves.neg (hi : Improves h₁ h₂ σ' τ') :
     Improves (fun u ↦ -h₂ u) (fun u ↦ -h₁ u) (negColoring τ') (negColoring σ') := by
   obtain ⟨g₁, g₂, hg₁, hg₂, hpar, hlt⟩ := hi
   refine ⟨fun u ↦ -g₂ u, fun u ↦ -g₁ u, isHeightLift_neg hg₂, isHeightLift_neg hg₁,
@@ -316,7 +316,7 @@ lemma Improves.neg (hi : Improves h₁ h₂ σ' τ') :
   rwa [heightDist_neg, heightDist_neg]
 
 /-- An improving step lowers the distance of a pair whose lifts realize it. -/
-lemma Improves.dist_lt (hd : 2 * (glauberGraph m n).dist σ τ = heightDist h₁ h₂)
+private lemma Improves.dist_lt (hd : 2 * (glauberGraph m n).dist σ τ = heightDist h₁ h₂)
     (hi : Improves h₁ h₂ σ' τ') : (glauberGraph m n).dist σ' τ' < (glauberGraph m n).dist σ τ := by
   obtain ⟨g₁, g₂, hg₁, hg₂, hpar, hlt⟩ := hi
   have h3 : 2 * (glauberGraph m n).dist σ' τ' ≤ heightDist g₁ g₂ :=
@@ -346,7 +346,7 @@ lemma HasGoodLine.swap (hg : HasGoodLine h₁ h₂ σ τ) : HasGoodLine h₂ h�
   obtain ⟨x, col, lo, hlo, hu⟩ := hg
   exact ⟨x, col, lo, hlo, fun u h1 h2 ↦ (hu u h1 h2).swap⟩
 
-lemma HasGoodLine.of_neg
+private lemma HasGoodLine.of_neg
     (hg : HasGoodLine (fun u ↦ -h₂ u) (fun u ↦ -h₁ u) (negColoring τ) (negColoring σ)) :
     HasGoodLine h₁ h₂ σ τ := by
   obtain ⟨x, col, lo, hlo, hu⟩ := hg
@@ -395,7 +395,7 @@ section Moves
 variable {c σ τ σ' τ' : (rectGridGraph m n).Coloring (Fin 3)} {h₁ h₂ : Fin m × Fin n → ℤ}
   {x : Fin m × Fin n} {col : Fin 3}
 
-lemma auxStep_of_le {u : Fin (auxDen m n)} (hu : auxAccept c x col ≤ (u : ℕ)) :
+private lemma auxStep_of_le {u : Fin (auxDen m n)} (hu : auxAccept c x col ≤ (u : ℕ)) :
     auxStep c (x, col, u) = c := by
   rw [auxStep_def]
   exact ite_eq_right (Nat.not_lt.mpr hu)
@@ -411,14 +411,14 @@ lemma auxAccept_le_of_not_free (hf : ¬ IsFreeColor c x col) :
   · rw [auxAccept_of_not hf ht]
     exact Nat.zero_le _
 
-lemma color_eq_of_emod {g g' : Fin m × Fin n → ℤ} (hl : IsHeightLift σ g)
+private lemma color_eq_of_emod {g g' : Fin m × Fin n → ℤ} (hl : IsHeightLift σ g)
     (hl' : IsHeightLift τ g') {u v : Fin m × Fin n} (he : g u % 3 = g' v % 3) : σ u = τ v := by
   have h1 := hl.emod_three u
   have h2 := hl'.emod_three v
   exact Fin.ext (by omega)
 
 /-- Heights rise by at most one per step along a tower. -/
-lemma height_le_of_isTower {p : ℕ → Fin m × Fin n} {k : ℕ} (ht : IsTower c p k)
+private lemma height_le_of_isTower {p : ℕ → Fin m × Fin n} {k : ℕ} (ht : IsTower c p k)
     {g : Fin m × Fin n → ℤ} (hg : IsHeightFn (rectGridGraph m n) g) :
     ∀ i ≤ k, g (p i) ≤ g (p 0) + i := by
   intro i
@@ -429,7 +429,7 @@ lemma height_le_of_isTower {p : ℕ → Fin m × Fin n} {k : ℕ} (ht : IsTower 
     have := ih (by omega)
     rcases hg.sub_eq_one_or (ht.adj i (by omega)) with h | h <;> push_cast <;> omega
 
-lemma improves_update (hpar : ∀ u, (h₁ u - h₂ u) % 2 = 0) {z : Fin m × Fin n} {a b : ℤ}
+private lemma improves_update (hpar : ∀ u, (h₁ u - h₂ u) % 2 = 0) {z : Fin m × Fin n} {a b : ℤ}
     (hg₁ : IsHeightLift σ' (Function.update h₁ z a))
     (hg₂ : IsHeightLift τ' (Function.update h₂ z b)) (hab : (a - b) % 2 = 0)
     (hlt : (a - b).natAbs < (h₁ z - h₂ z).natAbs) : Improves h₁ h₂ σ' τ' := by
@@ -587,7 +587,8 @@ lemma nbr_cases (hl₁ : IsHeightLift σ h₁) (hl₂ : IsHeightLift τ h₂) {H
   rcases hl₁.isHeightFn.sub_eq_one_or hw with h | h <;>
     rcases hl₂.isHeightFn.sub_eq_one_or hw with h' | h' <;> omega
 
-lemma isHeightLift_add_six (hl : IsHeightLift τ h₂) : IsHeightLift τ (fun u ↦ h₂ u + 6) := by
+private lemma isHeightLift_add_six (hl : IsHeightLift τ h₂) :
+    IsHeightLift τ (fun u ↦ h₂ u + 6) := by
   refine ⟨isHeightFn_iff.mpr fun a b hab ↦ ?_, fun u ↦ ?_⟩
   · have := isHeightFn_iff.mp hl.isHeightFn hab
     rwa [show h₂ a + 6 - (h₂ b + 6) = h₂ a - h₂ b by ring]
@@ -595,7 +596,7 @@ lemma isHeightLift_add_six (hl : IsHeightLift τ h₂) : IsHeightLift τ (fun u 
     beta_reduce
     omega
 
-lemma not_five_nbrs (hm : 2 ≤ m) (hn : 2 ≤ n) {z r r' e e' o : Fin m × Fin n}
+private lemma not_five_nbrs (hm : 2 ≤ m) (hn : 2 ≤ n) {z r r' e e' o : Fin m × Fin n}
     (hzr : (rectGridGraph m n).Adj z r) (hzr' : (rectGridGraph m n).Adj z r')
     (hze : (rectGridGraph m n).Adj z e) (hze' : (rectGridGraph m n).Adj z e')
     (hzo : (rectGridGraph m n).Adj z o) (hrr' : r ≠ r') (hee' : e ≠ e')
@@ -626,7 +627,7 @@ lemma not_five_nbrs (hm : 2 ≤ m) (hn : 2 ≤ n) {z r r' e e' o : Fin m × Fin 
   have := card_le_card hsub
   omega
 
-lemma neg_pair_facts (hl₁ : IsHeightLift σ h₁) (hl₂ : IsHeightLift τ h₂)
+private lemma neg_pair_facts (hl₁ : IsHeightLift σ h₁) (hl₂ : IsHeightLift τ h₂)
     (hpar : ∀ u, (h₁ u - h₂ u) % 2 = 0) {H : ℤ} (hmax : ∀ u, h₁ u - h₂ u ≤ H) :
     IsHeightLift (negColoring τ) (fun u ↦ -h₂ u) ∧ IsHeightLift (negColoring σ) (fun u ↦ -h₁ u) ∧
       (∀ u, ((fun u ↦ -h₂ u) u - (fun u ↦ -h₁ u) u) % 2 = 0) ∧
@@ -636,7 +637,7 @@ lemma neg_pair_facts (hl₁ : IsHeightLift σ h₁) (hl₂ : IsHeightLift τ h�
 
 /-- **The boundary case of Section 6.B**, $H \equiv 0 \pmod 3$: a cell $z$ of maximal
 $h_1 - h_2 = H$ with a neighbor $o$ outside the maximum set. -/
-theorem hasGoodLine_of_boundary (hm : 2 ≤ m) (hn : 2 ≤ n) (hl₁ : IsHeightLift σ h₁)
+private theorem hasGoodLine_of_boundary (hm : 2 ≤ m) (hn : 2 ≤ n) (hl₁ : IsHeightLift σ h₁)
     (hl₂ : IsHeightLift τ h₂) (hpar : ∀ u, (h₁ u - h₂ u) % 2 = 0) {H : ℤ}
     (hmax : ∀ u, h₁ u - h₂ u ≤ H) (hH : 2 ≤ H) (h3 : H % 3 = 0) {z o : Fin m × Fin n}
     (hz : h₁ z - h₂ z = H) (hzo : (rectGridGraph m n).Adj z o) (ho₁ : h₁ o = h₁ z - 1)
@@ -749,7 +750,7 @@ theorem hasGoodLine_of_pos (hm : 2 ≤ m) (hn : 2 ≤ n) (hl₁ : IsHeightLift �
     · exact h.left
 
 /-- At least $(m+n-1)!$ seeds change the distance of two distinct colorings. -/
-theorem factorial_le_card_dist_auxStep_ne (hm : 2 ≤ m) (hn : 2 ≤ n) (hne : σ ≠ τ) :
+private theorem factorial_le_card_dist_auxStep_ne (hm : 2 ≤ m) (hn : 2 ≤ n) (hne : σ ≠ τ) :
     (m + n - 1).factorial ≤ (univ.filter fun θ : AuxSeed m n ↦
       (glauberGraph m n).dist (auxStep σ θ) (auxStep τ θ) ≠ (glauberGraph m n).dist σ τ).card := by
   have hl₁ := isHeightLift_heightLift σ

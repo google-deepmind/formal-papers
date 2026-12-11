@@ -184,7 +184,8 @@ lemma color_eq_of_adj_of_adj {σ₁ σ₂ : (rectGridGraph m n).Coloring (Fin 3)
   · rw [e₂]; exact (σ₂.valid hw').symm
 
 /-- A tower stays a tower in a coloring that agrees on its cells and their neighbors. -/
-theorem isTower_of_agree {c c' : (rectGridGraph m n).Coloring (Fin 3)} {p : ℕ → Fin m × Fin n}
+private theorem isTower_of_agree {c c' : (rectGridGraph m n).Coloring (Fin 3)}
+    {p : ℕ → Fin m × Fin n}
     {k : ℕ} (ht : IsTower c p k)
     (h : ∀ i ≤ k, ∀ u, (u = p i ∨ (rectGridGraph m n).Adj (p i) u) → c u = c' u) :
     IsTower c' p k where
@@ -200,7 +201,7 @@ theorem isTower_of_agree {c c' : (rectGridGraph m n).Coloring (Fin 3)} {p : ℕ 
 
 /-- **Approach to a vertex.** If the only common neighbor of $y$ and $v$ adjacent to $w$ is
 $w$ itself, where $y \sim w \sim v$ and $y \ne v$, then $y$, $w$ and $v$ lie on a line. -/
-theorem collinear_of_common_adj {y w v : Fin m × Fin n} (hyw : (rectGridGraph m n).Adj y w)
+private theorem collinear_of_common_adj {y w v : Fin m × Fin n} (hyw : (rectGridGraph m n).Adj y w)
     (hwv : (rectGridGraph m n).Adj w v) (hyv : y ≠ v)
     (hcom : ∀ w', (rectGridGraph m n).Adj y w' → (rectGridGraph m n).Adj w' v → w' = w) :
     (y.fst : ℕ) + v.fst = 2 * w.fst ∧ (y.snd : ℕ) + v.snd = 2 * w.snd := by
@@ -589,7 +590,7 @@ theorem auxExcess_nonpos_of_extend {A B : (rectGridGraph m n).Coloring (Fin 3)}
 
 /-- Free status at a cell that is neither $v$ nor a neighbor of $v$ is the same in two colorings
 that differ only at $v$. -/
-lemma isFreeColor_iff_of_far (heq : ∀ u, u ≠ v → σ₁ u = σ₂ u)
+private lemma isFreeColor_iff_of_far (heq : ∀ u, u ≠ v → σ₁ u = σ₂ u)
     (hxW : ¬ (rectGridGraph m n).Adj x v) : IsFreeColor σ₁ x col ↔ IsFreeColor σ₂ x col := by
   have e : ∀ w, (rectGridGraph m n).Adj x w → σ₁ w = σ₂ w := fun w hw ↦
     heq w fun h ↦ hxW (h ▸ hw)

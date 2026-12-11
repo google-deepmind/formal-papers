@@ -51,7 +51,7 @@ lemma rectGridGraph_one_adj {u v : Fin 1 × Fin n} :
 /-- The cell of the $1 \times n$ grid with index `i`. -/
 @[expose] def pcell (i : Fin n) : Fin 1 × Fin n := (0, i)
 
-lemma pcell_snd (i : Fin n) : (pcell i).snd = i := rfl
+private lemma pcell_snd (i : Fin n) : (pcell i).snd = i := rfl
 
 lemma eq_pcell (u : Fin 1 × Fin n) : u = pcell u.snd :=
   Prod.ext (Subsingleton.elim (α := Fin 1) _ _) rfl
@@ -95,7 +95,7 @@ abbrev PathSeed (n : ℕ) := Fin n × Fin 3 × Fin 2
 @[expose] def seedVal (θ : PathSeed n) : Fin 3 :=
   if θ.fst.val = 0 then θ.snd.fst else ⟨θ.snd.snd.val + 1, by omega⟩
 
-lemma seedVal_ne_zero {θ : PathSeed n} (h : θ.fst.val ≠ 0) : seedVal θ ≠ 0 := by
+private lemma seedVal_ne_zero {θ : PathSeed n} (h : θ.fst.val ≠ 0) : seedVal θ ≠ 0 := by
   rw [seedVal, ite_eq_right h]
   intro h0
   have := congrArg Fin.val h0
@@ -202,7 +202,7 @@ def pathSeedBack (x : (rectGridGraph 1 n).Coloring (Fin 3)) (θ : PathSeed n) : 
   if θ.fst.val = 0 then (θ.fst, pathCoord x θ.fst, θ.snd.snd)
   else (θ.fst, θ.snd.fst, if pathCoord x θ.fst = 1 then 0 else 1)
 
-lemma seedVal_pathSeedBack (x : (rectGridGraph 1 n).Coloring (Fin 3)) (θ : PathSeed n) :
+private lemma seedVal_pathSeedBack (x : (rectGridGraph 1 n).Coloring (Fin 3)) (θ : PathSeed n) :
     seedVal (pathSeedBack x θ) = pathCoord x θ.fst := by
   by_cases hj : θ.fst.val = 0
   · rw [pathSeedBack, ite_eq_left hj, seedVal, ite_eq_left hj]
@@ -211,7 +211,7 @@ lemma seedVal_pathSeedBack (x : (rectGridGraph 1 n).Coloring (Fin 3)) (θ : Path
         (⟨(if c = 1 then (0 : Fin 2) else 1).val + 1, by omega⟩ : Fin 3) = c := by decide
     exact key _ (pathCoord_ne_zero x hj)
 
-lemma pathStep_pathStep_pathSeedBack (x : (rectGridGraph 1 n).Coloring (Fin 3))
+private lemma pathStep_pathStep_pathSeedBack (x : (rectGridGraph 1 n).Coloring (Fin 3))
     (θ : PathSeed n) : pathStep (pathStep x θ) (pathSeedBack x θ) = x := by
   have hfst : (pathSeedBack x θ).fst = θ.fst := by
     unfold pathSeedBack; split_ifs <;> rfl
@@ -219,11 +219,11 @@ lemma pathStep_pathStep_pathSeedBack (x : (rectGridGraph 1 n).Coloring (Fin 3))
   rw [pathCoord_pathStep, pathCoord_pathStep, hfst, seedVal_pathSeedBack]
   split_ifs with h <;> simp [h]
 
-lemma pathSeedBack_aux (b : Fin 2) :
+private lemma pathSeedBack_aux (b : Fin 2) :
     (if (⟨b.val + 1, by omega⟩ : Fin 3) = 1 then (0 : Fin 2) else 1) = b := by
   fin_cases b <;> rfl
 
-lemma pathSeedBack_pathStep (x : (rectGridGraph 1 n).Coloring (Fin 3)) (θ : PathSeed n) :
+private lemma pathSeedBack_pathStep (x : (rectGridGraph 1 n).Coloring (Fin 3)) (θ : PathSeed n) :
     pathSeedBack (pathStep x θ) (pathSeedBack x θ) = θ := by
   have hfst : (pathSeedBack x θ).fst = θ.fst := by
     unfold pathSeedBack; split_ifs <;> rfl
@@ -267,7 +267,7 @@ def pathDist (x y : (rectGridGraph 1 n).Coloring (Fin 3)) : ℕ :=
 lemma pathDist_self (x : (rectGridGraph 1 n).Coloring (Fin 3)) : pathDist x x = 0 := by
   simp [pathDist]
 
-lemma pathDist_le (x y : (rectGridGraph 1 n).Coloring (Fin 3)) : pathDist x y ≤ n :=
+private lemma pathDist_le (x y : (rectGridGraph 1 n).Coloring (Fin 3)) : pathDist x y ≤ n :=
   (card_filter_le _ _).trans (by simp)
 
 /-- Under a common seed the set of differing coordinates loses the seed's coordinate and keeps
@@ -281,12 +281,12 @@ lemma filter_pathStep_subset (x y : (rectGridGraph 1 n).Coloring (Fin 3)) (θ : 
   · exact absurd rfl hk
   · exact mem_erase.mpr ⟨h, mem_filter.mpr ⟨mem_univ _, hk⟩⟩
 
-lemma pathDist_pathStep_le (x y : (rectGridGraph 1 n).Coloring (Fin 3)) (θ : PathSeed n) :
+private lemma pathDist_pathStep_le (x y : (rectGridGraph 1 n).Coloring (Fin 3)) (θ : PathSeed n) :
     pathDist (pathStep x θ) (pathStep y θ) ≤ pathDist x y :=
   (card_le_card (filter_pathStep_subset x y θ)).trans (card_erase_le)
 
 /-- A seed at a differing coordinate decreases the distance. -/
-lemma pathDist_pathStep_lt {x y : (rectGridGraph 1 n).Coloring (Fin 3)} {θ : PathSeed n}
+private lemma pathDist_pathStep_lt {x y : (rectGridGraph 1 n).Coloring (Fin 3)} {θ : PathSeed n}
     (h : pathCoord x θ.fst ≠ pathCoord y θ.fst) :
     pathDist (pathStep x θ) (pathStep y θ) < pathDist x y := by
   refine (card_le_card (filter_pathStep_subset x y θ)).trans_lt ?_
@@ -312,7 +312,7 @@ def pathGraph (n : ℕ) : SimpleGraph ((rectGridGraph 1 n).Coloring (Fin 3)) whe
     exact ⟨h.symm, pathSeedBack x θ, pathStep_pathStep_pathSeedBack x θ⟩⟩
   loopless := ⟨fun _ h ↦ h.left rfl⟩
 
-lemma reachable_pathStep (x : (rectGridGraph 1 n).Coloring (Fin 3)) (θ : PathSeed n) :
+private lemma reachable_pathStep (x : (rectGridGraph 1 n).Coloring (Fin 3)) (θ : PathSeed n) :
     (pathGraph n).Reachable x (pathStep x θ) := by
   by_cases h : x = pathStep x θ
   · rw [← h]
@@ -325,7 +325,8 @@ def pathTowards (x y : (rectGridGraph 1 n).Coloring (Fin 3)) :
   | k + 1 => if h : k < n then pathStep (pathTowards x y k) (pathSeedBack y (⟨k, h⟩, 0, 0))
       else pathTowards x y k
 
-lemma pathCoord_pathTowards (x y : (rectGridGraph 1 n).Coloring (Fin 3)) (k : ℕ) (j : Fin n) :
+private lemma pathCoord_pathTowards (x y : (rectGridGraph 1 n).Coloring (Fin 3)) (k : ℕ)
+    (j : Fin n) :
     pathCoord (pathTowards x y k) j = if j.val < k then pathCoord y j else pathCoord x j := by
   induction k with
   | zero => simp [pathTowards]
@@ -341,7 +342,7 @@ lemma pathCoord_pathTowards (x y : (rectGridGraph 1 n).Coloring (Fin 3)) (k : �
     · rw [ih, ite_eq_left (by omega)]
     · rw [ih, ite_eq_right (by omega)]
 
-lemma reachable_pathTowards (x y : (rectGridGraph 1 n).Coloring (Fin 3)) (k : ℕ) :
+private lemma reachable_pathTowards (x y : (rectGridGraph 1 n).Coloring (Fin 3)) (k : ℕ) :
     (pathGraph n).Reachable x (pathTowards x y k) := by
   induction k with
   | zero => exact SimpleGraph.Reachable.refl _
@@ -399,7 +400,7 @@ section Flip
 def pathCol (x : (rectGridGraph 1 n).Coloring (Fin 3)) (k : ℕ) : Fin 3 :=
   if h : k < n then x (pcell ⟨k, h⟩) else 0
 
-lemma pathCol_of_lt (x : (rectGridGraph 1 n).Coloring (Fin 3)) {k : ℕ} (h : k < n) :
+private lemma pathCol_of_lt (x : (rectGridGraph 1 n).Coloring (Fin 3)) {k : ℕ} (h : k < n) :
     pathCol x k = x (pcell ⟨k, h⟩) := dite_eq_left h
 
 /-- The coordinates of a coloring of the path, indexed by `ℕ` and zero past the end. -/
@@ -410,7 +411,7 @@ lemma pathVec_val (x : (rectGridGraph 1 n).Coloring (Fin 3)) (j : Fin n) :
     pathVec x j.val = pathCoord x j := by
   rw [pathVec, dite_eq_left j.isLt]
 
-lemma eq_of_pathVec_eq {x y : (rectGridGraph 1 n).Coloring (Fin 3)}
+private lemma eq_of_pathVec_eq {x y : (rectGridGraph 1 n).Coloring (Fin 3)}
     (h : ∀ k, pathVec x k = pathVec y k) : x = y :=
   eq_of_pathCoord_eq fun j ↦ by rw [← pathVec_val, ← pathVec_val, h]
 
@@ -438,10 +439,6 @@ lemma pathCol_succ_ne (x : (rectGridGraph 1 n).Coloring (Fin 3)) {k : ℕ} (h : 
 /-- The cell whose color a flip avoids besides the old color: the cell before, or the second
 cell for the first one. -/
 def flipNb (i : ℕ) : ℕ := if i = 0 then 1 else i - 1
-
-lemma flipNb_lt {i : ℕ} (hi : i < n) (hn : 2 ≤ n) : flipNb i < n := by
-  unfold flipNb
-  split_ifs <;> omega
 
 /-- The color a flip at cell `i` tries to put there: the third color besides those of `i` and
 `flipNb i`. -/
@@ -508,7 +505,7 @@ lemma pathCol_pathFlip_self_of_acc (x : (rectGridGraph 1 n).Coloring (Fin 3)) {i
     ite_eq_left ((forall_adj_pcell_iff x hi _).mpr hacc), ite_eq_left rfl]
 
 /-- A forbidden flip does nothing. -/
-lemma pathCol_pathFlip_self_of_not_acc (x : (rectGridGraph 1 n).Coloring (Fin 3)) {i : ℕ}
+private lemma pathCol_pathFlip_self_of_not_acc (x : (rectGridGraph 1 n).Coloring (Fin 3)) {i : ℕ}
     (hi : i < n)
     (hacc : ¬ ((1 ≤ i → flipCol x i ≠ pathCol x (i - 1)) ∧
       (i + 1 < n → flipCol x i ≠ pathCol x (i + 1)))) :
@@ -519,17 +516,18 @@ lemma pathCol_pathFlip_self_of_not_acc (x : (rectGridGraph 1 n).Coloring (Fin 3)
       ite_eq_right (fun h' ↦ hacc ((forall_adj_pcell_iff x hi _).mp h'))]
   · rfl
 
-lemma flip_key_mid (a b c : Fin 3) (hb : b ≠ a) (hc : c ≠ b) :
+private lemma flip_key_mid (a b c : Fin 3) (hb : b ≠ a) (hc : c ≠ b) :
     ((if -(b + a) ≠ a ∧ -(b + a) ≠ c then -(b + a) else b) - a = c - b) ∧
       (c - (if -(b + a) ≠ a ∧ -(b + a) ≠ c then -(b + a) else b) = b - a) := by
   revert a b c
   decide
 
-lemma flip_key_last (a b : Fin 3) (hb : b ≠ a) : -(b + a) - a = -(b - a) ∧ -(b + a) ≠ a := by
+private lemma flip_key_last (a b : Fin 3) (hb : b ≠ a) :
+    -(b + a) - a = -(b - a) ∧ -(b + a) ≠ a := by
   revert a b
   decide
 
-lemma flip_key_first (a b : Fin 3) (hb : b ≠ a) :
+private lemma flip_key_first (a b : Fin 3) (hb : b ≠ a) :
     -(a + b) = a - (b - a) ∧ b - -(a + b) = -(b - a) ∧ -(a + b) ≠ b := by
   revert a b
   decide
@@ -687,14 +685,15 @@ theorem pathVec_foldl_mid (L : List ℕ) (hL : ∀ i ∈ L, 1 ≤ i ∧ i + 1 < 
     rfl
 
 /-- The flips at `j, j + 1, …, j + l - 1` carry the coordinate at `j` to `j + l`. -/
-lemma prod_map_adjSwap_range' (j l : ℕ) : ((List.range' j l).map adjSwap).prod (j + l) = j := by
+private lemma prod_map_adjSwap_range' (j l : ℕ) :
+    ((List.range' j l).map adjSwap).prod (j + l) = j := by
   induction l generalizing j with
   | zero => simp
   | succ l ih =>
     rw [List.range'_succ, List.map_cons, List.prod_cons, Equiv.Perm.mul_apply,
       (by omega : j + (l + 1) = j + 1 + l), ih, adjSwap, Equiv.swap_apply_right]
 
-lemma prod_map_adjSwap_reverse (L : List ℕ) :
+private lemma prod_map_adjSwap_reverse (L : List ℕ) :
     (L.reverse.map adjSwap).prod = ((L.map adjSwap).prod)⁻¹ := by
   induction L with
   | nil => simp
@@ -750,7 +749,7 @@ lemma length_pathRoute_le (n k : ℕ) : (pathRoute n k).length ≤ 4 * n + 4 := 
   split_ifs <;> simp [negRoute, shiftRoute] <;> omega
 
 /-- A move of the suffix-shift chain in coordinates. -/
-lemma pathVec_pathStep (x : (rectGridGraph 1 n).Coloring (Fin 3)) (θ : PathSeed n) (k : ℕ) :
+private lemma pathVec_pathStep (x : (rectGridGraph 1 n).Coloring (Fin 3)) (θ : PathSeed n) (k : ℕ) :
     pathVec (pathStep x θ) k = if k = θ.fst.val then seedVal θ else pathVec x k := by
   by_cases h : k < n
   · rw [pathVec, dite_eq_left h, pathVec, dite_eq_left h, pathCoord_pathStep]
@@ -772,11 +771,12 @@ lemma pathLabel_le (x : (rectGridGraph 1 n).Coloring (Fin 3)) (θ : PathSeed n) 
   unfold pathLabel
   split_ifs <;> omega
 
-lemma shift_key (c d s : Fin 3) (hd : d ≠ 0) (h1 : s ≠ c) (h2 : s ≠ c - d) : s = c - d - d := by
+private lemma shift_key (c d s : Fin 3) (hd : d ≠ 0) (h1 : s ≠ c) (h2 : s ≠ c - d) :
+    s = c - d - d := by
   revert c d s
   decide
 
-lemma neg_key (s d : Fin 3) (hs : s ≠ 0) (hd : d ≠ 0) (h : s ≠ d) : s = -d := by
+private lemma neg_key (s d : Fin 3) (hs : s ≠ 0) (hd : d ≠ 0) (h : s ≠ d) : s = -d := by
   revert s d
   decide
 
@@ -886,7 +886,7 @@ end Scan
 section PathGapSharp
 
 /-- The seeds whose coordinate lies in a given set: six per coordinate. -/
-lemma card_filter_fst_mem (s : Finset (Fin n)) :
+private lemma card_filter_fst_mem (s : Finset (Fin n)) :
     (univ.filter fun θ : PathSeed n ↦ θ.fst ∈ s).card = 6 * s.card := by
   have h : (univ.filter fun θ : PathSeed n ↦ θ.fst ∈ s) = s ×ˢ univ := by
     ext θ
@@ -895,7 +895,7 @@ lemma card_filter_fst_mem (s : Finset (Fin n)) :
   ring
 
 /-- Distinct colorings of the path differ in at least one coordinate. -/
-lemma one_le_pathDist {x y : (rectGridGraph 1 n).Coloring (Fin 3)} (hne : x ≠ y) :
+private lemma one_le_pathDist {x y : (rectGridGraph 1 n).Coloring (Fin 3)} (hne : x ≠ y) :
     1 ≤ pathDist x y := by
   obtain ⟨k, hk⟩ : ∃ k, pathCoord x k ≠ pathCoord y k := by
     by_contra h
@@ -905,7 +905,7 @@ lemma one_le_pathDist {x y : (rectGridGraph 1 n).Coloring (Fin 3)} (hne : x ≠ 
 
 /-- **Contraction of the suffix-shift chain**: under the grand coupling the number of differing
 coordinates shrinks by the factor $1 - 1/n$ in expectation. -/
-theorem sum_pathDist_pathStep_le (x y : (rectGridGraph 1 n).Coloring (Fin 3)) :
+private theorem sum_pathDist_pathStep_le (x y : (rectGridGraph 1 n).Coloring (Fin 3)) :
     (∑ θ : PathSeed n, (pathDist (pathStep x θ) (pathStep y θ) : ℝ)) ≤
       Fintype.card (PathSeed n) * (1 - 1 / n) * pathDist x y := by
   set s := univ.filter fun k ↦ pathCoord x k ≠ pathCoord y k with hs
