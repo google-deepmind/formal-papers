@@ -166,6 +166,7 @@ Inside `"$REPO_DIR/$SUBDIR"`:
 
 ```bash
 python3 "$FP_DIR/scripts/fix_lean_lint.py" --check "Papers/$MOD_ID"
+python3 "$FP_DIR/scripts/review_work.py" .
 lake build --no-ansi -q
 lake exe runLinter --no-build "Papers.$MOD_ID"
 lake exe module-system "Papers.$MOD_ID"
