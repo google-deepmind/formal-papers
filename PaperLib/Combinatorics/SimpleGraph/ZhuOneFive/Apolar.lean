@@ -253,10 +253,10 @@ private theorem pair_X_X (a b : σ) (f g : MvPolynomial σ α) :
   have : X a ^ 2 * f = X a * (X a * f) := by ring
   rw [this, mul_assoc, coeffPair_X_mul_X_mul]
 
+/-- `pair_X_X b a` with the product written `X a * X b`, the order `add_smul_sq` needs. -/
 private theorem pair_X_X' (a b : σ) (f g : MvPolynomial σ α) :
     coeffPair (X b ^ 2 * f) (X a * X b * g) = coeffPair (X b * f) (X a * g) := by
-  have : X a * X b * g = X b * (X a * g) := by ring
-  rw [this, pow_two, mul_assoc, coeffPair_X_mul_X_mul]
+  rw [mul_comm (X a)]; exact pair_X_X b a f g
 
 private theorem pair_XX_XX (a b : σ) (f g : MvPolynomial σ α) :
     coeffPair (X a * X b * f) (X a * X b * g) = coeffPair f g := by

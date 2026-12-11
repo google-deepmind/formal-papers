@@ -136,7 +136,7 @@ theorem edgeW_mul_mem {K₁ K₂ : Sym2 σ →₀ ℕ} {f g : MvPolynomial σ �
       rw [← edgeH_add]
       exact edgeH_mem_edgeW (add_le_add hK' hK'')
 
-theorem edgeW_mul_mem' {K₁ K₂ K : Sym2 σ →₀ ℕ} {f g : MvPolynomial σ ℝ} (hf : f ∈ edgeW K₁)
+private theorem edgeW_mul_mem' {K₁ K₂ K : Sym2 σ →₀ ℕ} {f g : MvPolynomial σ ℝ} (hf : f ∈ edgeW K₁)
     (hg : g ∈ edgeW K₂) (h : K₁ + K₂ ≤ K) : f * g ∈ edgeW K :=
   edgeW_mono h (edgeW_mul_mem hf hg)
 

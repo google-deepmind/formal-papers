@@ -17,8 +17,8 @@ From algebraic `(1,5)`-choosability (`algCh_four`) to list weightings.
 Put $N_v = y_v + \sum_{e \ni v} z_e$ in variables $y_v$ (vertices) and $z_e$ (edges), and
 $P = \prod_{e = uv} (N_u - N_v)$, the substitution of $N$ into $Q_E$. A single edge factor
 $(x_a + x_b)$ of $H^K$ acts on $Q_E$ through $\partial_a + \partial_b$, which the substitution
-turns into $\partial / \partial z_e$ (`pderiv_inr_aeval`). Hence
-$\langle H^K, Q_E \rangle = \langle z^K, P \rangle$ (`factorialPair_edgeH_eq`), so the coefficient
+turns into $\partial / \partial z_e$. Hence
+$\langle H^K, Q_E \rangle = \langle z^K, P \rangle$, so the coefficient
 of $z^K$ in $P$ is nonzero, and the Combinatorial Nullstellensatz gives weights
 from lists of sizes $1$ (vertices) and $5$ (edges), since $K \le 4$.
 
@@ -132,7 +132,7 @@ private theorem factorialPair_edgeH_eq (hE : ∀ e ∈ E, ¬ e.IsDiag) (K : Sym2
       factorialPair (monomial (K.mapDomain Sum.inr) 1) (aeval (nVar E) f) := by
   induction K using Finsupp.induction generalizing f
   next =>
-    rw [edgeH_zero, Finsupp.mapDomain_zero, show (1 : MvPolynomial V ℝ) = monomial 0 1 by simp,
+    rw [edgeH_zero, Finsupp.mapDomain_zero, MvPolynomial.one_def,
       factorialPair_monomial_one, factorialPair_monomial_one, ← constantCoeff_eq,
       ← constantCoeff_eq, constantCoeff_aeval_nVar, multiFactorial, multiFactorial,
       Finsupp.prod_zero_index, Finsupp.prod_zero_index]
@@ -205,8 +205,8 @@ private theorem nice_edgeFinset {G : SimpleGraph V} [Fintype G.edgeSet]
 /-! ### 5. Zhu's Theorem -/
 
 omit [DecidableEq V] in
-/-- **Zhu's `(1,5)`-choosability theorem**: every finite graph without isolated edges is
-total-weight `(1,5)`-choosable over `ℝ`. -/
+/-- **Zhu's `(1,5)`-choosability theorem** ([Zhu2022, Theorem 1]): every finite graph without
+isolated edges is total-weight `(1,5)`-choosable over `ℝ`. -/
 theorem isTotalListChoosable_one_five [Finite V] (G : SimpleGraph V)
     (hno : G.HasNoIsolatedEdge) : G.IsTotalListChoosable ℝ 1 5 := by
   classical

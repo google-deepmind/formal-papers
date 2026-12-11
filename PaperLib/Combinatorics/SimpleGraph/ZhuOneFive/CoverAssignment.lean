@@ -28,10 +28,6 @@ This file builds the vertex data required by `algCh_four_of_data` for a good sub
 Besides `E` having no loops and `J` being good, one more hypothesis is needed: no `j ∈ J` with
 a private neighbour has `bigOut E J j = {p}` for an end `p` of an isolated edge of `G - J`.
 
-## Main definitions
-
-* `bigOut E J j`: the neighbours outside `J` of `j` with at least two neighbours in `J`.
-
 ## Main results
 
 * `algCh_four_of_isGood`: if `E` has no loops, `J` is good, `edgesJ1 E J` is algebraically
@@ -54,13 +50,6 @@ namespace PaperLib.ZhuOneFive
 
 variable {V : Type*} [DecidableEq V] {E : Finset (Sym2 V)} {J : Finset V}
 
-/-- The neighbours outside `J` of `j` with at least two neighbours in `J`. -/
-def bigOut (E : Finset (Sym2 V)) (J : Finset V) (j : V) : Finset V :=
-  (nOut E J j).filter fun o ↦ 2 ≤ (nJ E J o).card
-
-theorem mem_bigOut {j o : V} : o ∈ bigOut E J j ↔ o ∈ nOut E J j ∧ 2 ≤ (nJ E J o).card := by
-  simp [bigOut]
-
 /-- A vertex of `J` with a private neighbour has a neighbour outside `J` with at least two
 neighbours in `J`. -/
 private theorem one_le_card_bigOut (hJ : IsGood E J) {j : V} (hj : j ∈ J)
@@ -81,7 +70,7 @@ private theorem one_le_card_bigOut (hJ : IsGood E J) {j : V} (hj : j ∈ J)
   have := card_filter_add_card_filter_not (s := nOut E J j) (fun o ↦ 2 ≤ (nJ E J o).card)
   have := card_le_card hsub
   have := hJ.priv j hj
-  rw [bigOut]
+  rw [bigOut_def]
   omega
 
 /-- Hall's theorem for the needy vertices of `J`: one of two chosen neighbours `u p` in `J`

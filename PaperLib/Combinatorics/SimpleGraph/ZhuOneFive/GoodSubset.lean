@@ -24,6 +24,7 @@ union of the private neighbourhoods of size at least two.
 * `nJ E J v`, `nOut E J v`: the neighbours of `v` in `J` and outside `J`.
 * `privN E J j`: the private neighbours of `j`, the vertices `i ∉ J` whose only neighbour in `J`
   is `j`.
+* `bigOut E J j`: the neighbours outside `J` of `j` with at least two neighbours in `J`.
 * `IsIndep E J`: `J` is an independent set.
 * `Nice E`: the graph has no loops and no isolated edges.
 * `IsGood E J`: `J` is a good subset.
@@ -64,6 +65,10 @@ variable {V : Type*} [DecidableEq V]
 @[expose] def privN (E : Finset (Sym2 V)) (J : Finset V) (j : V) : Finset V :=
   (nOut E J j).filter fun i ↦ nJ E J i = {j}
 
+/-- The neighbours outside `J` of `j` with at least two neighbours in `J`. -/
+def bigOut (E : Finset (Sym2 V)) (J : Finset V) (j : V) : Finset V :=
+  (nOut E J j).filter fun o ↦ 2 ≤ (nJ E J o).card
+
 /-- `J` is an independent set. -/
 @[expose] def IsIndep (E : Finset (Sym2 V)) (J : Finset V) : Prop :=
   ∀ a ∈ J, ∀ b ∈ J, s(a, b) ∉ E
@@ -99,6 +104,13 @@ theorem mem_nOut {v i : V} : i ∈ nOut E J v ↔ i ∉ J ∧ s(v, i) ∈ E := b
 
 theorem mem_privN {j i : V} : i ∈ privN E J j ↔ i ∉ J ∧ s(j, i) ∈ E ∧ nJ E J i = {j} := by
   simp [privN, mem_nOut, and_assoc]
+
+/-- The definition of `bigOut`, for files that do not see its body. -/
+theorem bigOut_def (j : V) : bigOut E J j = (nOut E J j).filter fun o ↦ 2 ≤ (nJ E J o).card := by
+  rfl
+
+theorem mem_bigOut {j o : V} : o ∈ bigOut E J j ↔ o ∈ nOut E J j ∧ 2 ≤ (nJ E J o).card := by
+  simp [bigOut]
 
 omit [DecidableEq V] in
 /-- If no edge of `E` is a loop, the ends of an edge `s(a, b)` are distinct. -/
@@ -141,19 +153,26 @@ private theorem isoSet_subset : isoSet E J ⊆ E.biUnion Sym2.toFinset := by
   unfold isoSet
   exact filter_subset _ _
 
-private theorem isIndep_swap (hE : Nice E) (hJ : IsIndep E J) {i j : V} (hij : nJ E J i = {j}) :
-    IsIndep E (insert i (J.erase j)) := by
-  have key : ∀ b ∈ J.erase j, s(i, b) ∉ E := fun b hb h ↦ by
-    have : b ∈ nJ E J i := mem_nJ.mpr ⟨(mem_erase.mp hb).right, h⟩
-    rw [hij, mem_singleton] at this
-    exact (mem_erase.mp hb).left this
+/-- Adding a vertex with no neighbour in an independent set keeps it independent. -/
+private theorem isIndep_insert (hE : Nice E) (hJ : IsIndep E J) {x : V}
+    (hx : ∀ y ∈ J, s(x, y) ∉ E) : IsIndep E (insert x J) := by
   intro a ha b hb h
   rw [mem_insert] at ha hb
   rcases ha with rfl | ha <;> rcases hb with rfl | hb
   · exact hE.ne h rfl
-  · exact key b hb h
-  · exact key a ha (by rwa [Sym2.eq_swap])
-  · exact hJ a (mem_erase.mp ha).right b (mem_erase.mp hb).right h
+  · exact hx b hb h
+  · exact hx a ha (by rwa [Sym2.eq_swap])
+  · exact hJ a ha b hb h
+
+private theorem isIndep_erase (hJ : IsIndep E J) (j : V) : IsIndep E (J.erase j) :=
+  fun a ha b hb ↦ hJ a (mem_of_mem_erase ha) b (mem_of_mem_erase hb)
+
+private theorem isIndep_swap (hE : Nice E) (hJ : IsIndep E J) {i j : V} (hij : nJ E J i = {j}) :
+    IsIndep E (insert i (J.erase j)) :=
+  isIndep_insert hE (isIndep_erase hJ j) fun b hb h ↦ by
+    have : b ∈ nJ E J i := mem_nJ.mpr ⟨(mem_erase.mp hb).right, h⟩
+    rw [hij, mem_singleton] at this
+    exact (mem_erase.mp hb).left this
 
 /-- Swapping the ends of an isolated edge of `G_{J,3}` removes it and creates no new one. -/
 private theorem isoSet_swap_subset (hE : Nice E) (hJ : IsIndep E J) {i j : V} (hi : i ∉ J)
@@ -266,16 +285,9 @@ theorem exists_isGood (hE : Nice E) (hne : E.Nonempty) : ∃ J, IsGood E J := by
     intro v hvW hv
     by_contra h
     rw [not_nonempty_iff_eq_empty] at h
-    have hind : IsIndep E (insert v J₀) := by
-      intro a ha b hb hab
-      rw [mem_insert] at ha hb
-      rcases ha with rfl | ha <;> rcases hb with rfl | hb
-      · exact hE.ne hab rfl
-      · have : b ∈ nJ E J₀ a := mem_nJ.mpr ⟨hb, hab⟩
-        rw [h] at this; simp at this
-      · have : a ∈ nJ E J₀ b := mem_nJ.mpr ⟨ha, by rwa [Sym2.eq_swap]⟩
-        rw [h] at this; simp at this
-      · exact hJ₀ a ha b hb hab
+    have hind : IsIndep E (insert v J₀) := isIndep_insert hE hJ₀ fun b hb hab ↦ by
+      have : b ∈ nJ E J₀ v := mem_nJ.mpr ⟨hb, hab⟩
+      rw [h] at this; simp at this
     have := hmax _ (insert_subset hvW hJ₀W) hind
     rw [card_insert_of_notMem hv] at this; omega
   -- (P2) `G_{J₀,3}` has no isolated edge
@@ -302,19 +314,11 @@ theorem exists_isGood (hE : Nice E) (hne : E.Nonempty) : ∃ J, IsGood E J := by
     have key : ∀ x, nJ E J₀ x = {j} → ∀ y ∈ J₀.erase j, s(x, y) ∉ E := fun x hx y hy hxy ↦ by
       have : y ∈ nJ E J₀ x := mem_nJ.mpr ⟨(mem_erase.mp hy).right, hxy⟩
       rw [hx, mem_singleton] at this; exact (mem_erase.mp hy).left this
-    have hind : IsIndep E (insert a (insert b (J₀.erase j))) := by
-      intro x hx y hy hxy
-      simp only [mem_insert] at hx hy
-      rcases hx with rfl | rfl | hx <;> rcases hy with rfl | rfl | hy
-      · exact hE.ne hxy rfl
-      · exact h hxy
-      · exact key _ haj y hy hxy
-      · exact h (by rwa [Sym2.eq_swap])
-      · exact hE.ne hxy rfl
-      · exact key _ hbj y hy hxy
-      · exact key _ haj x hx (by rwa [Sym2.eq_swap])
-      · exact key _ hbj x hx (by rwa [Sym2.eq_swap])
-      · exact hJ₀ x (mem_erase.mp hx).right y (mem_erase.mp hy).right hxy
+    have hind : IsIndep E (insert a (insert b (J₀.erase j))) :=
+      isIndep_insert hE (isIndep_insert hE (isIndep_erase hJ₀ j) (key _ hbj)) fun y hy hxy ↦ by
+        rcases mem_insert.mp hy with rfl | hy
+        · exact h hxy
+        · exact key _ haj y hy hxy
     have := hmax _ (insert_subset (hW (mem_privN.mp ha).right.left).right
       (insert_subset (hW (mem_privN.mp hb).right.left).right ((erase_subset _ _).trans hJ₀W))) hind
     rw [card_insert_of_notMem (by simp [hab, haJ]), card_insert_of_notMem (by simp [hbJ]),
@@ -337,14 +341,7 @@ theorem exists_isGood (hE : Nice E) (hne : E.Nonempty) : ∃ J, IsGood E J := by
     intro d hd hdS
     by_contra h
     push Not at h
-    have hind : IsIndep E (insert d S) := by
-      intro a ha b hb hab
-      rw [mem_insert] at ha hb
-      rcases ha with rfl | ha <;> rcases hb with rfl | hb
-      · exact hE.ne hab rfl
-      · exact h b hb hab
-      · exact h a ha (by rwa [Sym2.eq_swap])
-      · exact hSi a ha b hb hab
+    have hind : IsIndep E (insert d S) := isIndep_insert hE hSi h
     have := hSmax _ ⟨insert_subset hd hSD, hind⟩
     rw [card_insert_of_notMem hdS] at this; omega
   have hDJ₀ : ∀ i ∈ D, i ∉ J₀ := fun i hi ↦ by

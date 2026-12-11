@@ -359,9 +359,9 @@ private theorem isGood_erase (hJ : IsGood E J) {q : V} (hq : q ∈ J) (hpr : (pr
 
 /-! ### 5. The Extra Hypothesis for a Minimum Good Subset -/
 
-/-- For a good subset of minimum size in a graph without removable light edges, no vertex of `J`
-with a private neighbour has an end of an isolated edge of `G - J` as its only neighbour with two
-neighbours in `J`. -/
+/-- For a nice graph `E` without removable light edges and a good subset `J` of minimum size, no
+vertex of `J` with a private neighbour has an end of an isolated edge of `G - J` as its only
+neighbour outside `J` with at least two neighbours in `J`. -/
 private theorem no_special (hE : Nice E) (hJ : IsGood E J)
     (hmin : ∀ J', IsGood E J' → J.card ≤ J'.card)
     (hirr : ∀ a b t, Light E a b t → ¬ Nice (rest E a b)) :
