@@ -1,6 +1,5 @@
 module
 
-public import PaperLib.Meta.Megatheorem
 public import PaperLib.Combinatorics.Grid.RectGrid
 public import PaperLib.Probability.MarkovChain.FiniteMixing
 public import PaperLib.Probability.MarkovChain.GroupActionMixing
@@ -30,8 +29,6 @@ chain updates the color at $v$ to $k$; otherwise the configuration remains uncha
   `ProbabilityTheory.isReversibleMeasure_glauberGridColoringMatrix_uniformDist`,
   `ProbabilityTheory.isStationaryMeasure_glauberGridColoringMatrix_uniformDist`: matrix symmetry,
   row-stochasticity, detailed balance, and stationarity with respect to `uniformDist`.
-- `ProbabilityTheory.glauber_grid_three_coloring_mixing`: canonical `megatheorem` for the
-  Goldberg–Martin–Paterson $O(m^4 n^9)$ mixing-time upper bound for $3$-colorings.
 - `ProbabilityTheory.glauberGridColoringMatrix_one_one_three_apply`,
   `ProbabilityTheory.isPrimitive_glauberGridColoringMatrix_one_one_three`,
   `ProbabilityTheory.mixingTime_glauberGridColoringMatrix_one_one_three`: unconditional
@@ -316,24 +313,7 @@ theorem isStationaryMeasure_glauberGridColoringMatrix_uniformDist {m n q : ℕ}
 
 end GlauberMatrix
 
-/-! ### 3. Goldberg–Martin–Paterson polynomial mixing pillar for $3$-colorings -/
-
-section GoldbergMartinPaterson
-
-/-- **Goldberg–Martin–Paterson Polynomial Mixing Theorem for Grid $3$-Colorings**
-(L. A. Goldberg, R. Martin, and M. Paterson, *Random Structures Algorithms* **24** (2004), no. 3,
-279–302, Theorem 3.1): there exists a universal constant $C > 0$ such that for all $m, n \ge 1$,
-single-site uniform Glauber dynamics on proper $3$-colorings of the $m \times n$ rectangular grid
-mixes to total-variation distance $1 / 4$ in at most $C m^4 n^9$ steps. -/
-megatheorem glauber_grid_three_coloring_mixing :
-    ∃ C > 0, ∀ (m n : ℕ), 1 ≤ m → 1 ≤ n →
-      ((glauberGridColoringMatrix m n 3).mixingTime
-        (uniformDist ((Combinatorics.Grid.rectGridGraph m n).Coloring (Fin 3))) (1 / 4) : ℝ) ≤
-        C * (m : ℝ) ^ 4 * (n : ℝ) ^ 9
-
-end GoldbergMartinPaterson
-
-/-! ### 4. Unconditional base-case and sharpness theorems under standard Lean axioms -/
+/-! ### 3. Unconditional base-case and sharpness theorems under standard Lean axioms -/
 
 section StandardAxiomWitnesses
 
