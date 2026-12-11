@@ -7,6 +7,7 @@ module
 
 public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.Fischer
 public import Mathlib.Data.Sym.Sym2
+public import Mathlib.Basic.Real.Basic
 
 /-!
 # Edge Polynomials and the Spaces They Span

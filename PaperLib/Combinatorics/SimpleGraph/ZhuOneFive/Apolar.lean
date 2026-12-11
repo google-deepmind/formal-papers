@@ -6,23 +6,25 @@ Authors: The PaperLib contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Basic
-public import Mathlib.Basic.Real.Basic
+public import Mathlib.Algebra.Order.Ring.Defs
 import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Tactic.Ring
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 
 /-!
-# Coefficient Pairings of Real Multivariate Polynomials
+# Coefficient Pairings of Multivariate Polynomials
 
-Two bilinear pairings on `MvPolynomial σ ℝ` and the relation between them. The plain pairing is
-symmetric, positive definite and invariant under multiplying both arguments by a variable. The
-factorial-weighted pairing is the one for which multiplication by a variable is adjoint to the
+Two bilinear pairings on `MvPolynomial σ α` for a commutative ring `α`, and the relation between
+them. The plain pairing is symmetric, positive definite over an ordered ring, and invariant under
+multiplying both arguments by a variable. The factorial-weighted pairing is the one for which
+multiplication by a variable is adjoint to the
 partial derivative (see `Fischer.lean`).
 
 The source works over `ℂ` and evaluates the plain pairing as an integral over the torus. All
-polynomials used there have real coefficients, so we work over `ℝ`, where both pairings are finite
-sums and no conjugation is needed. The integral is replaced by `PairIntertwines`, which is closed
-under products, and by the two identities `PairIntertwines.sub_sq` and `PairIntertwines.add_sq`.
+polynomials used there have real coefficients, so the later files work over `ℝ`, where both
+pairings are finite sums and no conjugation is needed. The integral is replaced by
+`PairIntertwines`, which is closed under products, and by the two identities
+`PairIntertwines.sub_sq` and `PairIntertwines.add_sq`.
 
 ## Main definitions
 
@@ -56,35 +58,35 @@ namespace PaperLib.ZhuOneFive
 
 open MvPolynomial
 
-variable {σ : Type*}
+variable {σ α : Type*} [CommRing α]
 
 /-! ### 1. The Plain Coefficient Pairing -/
 
-/-- The plain coefficient pairing `(f, g) = ∑ₖ coe(xᴷ, f) coe(xᴷ, g)` on real polynomials. -/
-@[expose] noncomputable def coeffPair (f g : MvPolynomial σ ℝ) : ℝ :=
+/-- The plain coefficient pairing `(f, g) = ∑ₖ coe(xᴷ, f) coe(xᴷ, g)` on polynomials. -/
+@[expose] noncomputable def coeffPair (f g : MvPolynomial σ α) : α :=
   ∑ m ∈ f.support, f.coeff m * g.coeff m
 
 /-- The plain pairing can be computed over any finset containing the support of `f`. -/
-theorem coeffPair_eq_sum_of_subset {f g : MvPolynomial σ ℝ} {s : Finset (σ →₀ ℕ)}
+theorem coeffPair_eq_sum_of_subset {f g : MvPolynomial σ α} {s : Finset (σ →₀ ℕ)}
     (hs : f.support ⊆ s) : coeffPair f g = ∑ m ∈ s, f.coeff m * g.coeff m := by
   refine Finset.sum_subset hs fun m _ hm ↦ ?_
   rw [notMem_support_iff.mp hm, zero_mul]
 
-theorem coeffPair_comm (f g : MvPolynomial σ ℝ) : coeffPair f g = coeffPair g f := by
+theorem coeffPair_comm (f g : MvPolynomial σ α) : coeffPair f g = coeffPair g f := by
   classical
   rw [coeffPair_eq_sum_of_subset (s := f.support ∪ g.support) subset_union_left,
     coeffPair_eq_sum_of_subset (f := g) (s := f.support ∪ g.support) subset_union_right]
   exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
 
 @[simp]
-theorem coeffPair_zero_left (g : MvPolynomial σ ℝ) : coeffPair 0 g = 0 := by
+theorem coeffPair_zero_left (g : MvPolynomial σ α) : coeffPair 0 g = 0 := by
   simp [coeffPair]
 
 @[simp]
-theorem coeffPair_zero_right (f : MvPolynomial σ ℝ) : coeffPair f 0 = 0 := by
+theorem coeffPair_zero_right (f : MvPolynomial σ α) : coeffPair f 0 = 0 := by
   simp [coeffPair]
 
-theorem coeffPair_add_left (f₁ f₂ g : MvPolynomial σ ℝ) :
+theorem coeffPair_add_left (f₁ f₂ g : MvPolynomial σ α) :
     coeffPair (f₁ + f₂) g = coeffPair f₁ g + coeffPair f₂ g := by
   classical
   have h₁ : f₁.support ⊆ f₁.support ∪ f₂.support := subset_union_left
@@ -93,61 +95,63 @@ theorem coeffPair_add_left (f₁ f₂ g : MvPolynomial σ ℝ) :
     coeffPair_eq_sum_of_subset h₂, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun _ _ ↦ by simp [add_mul]
 
-theorem coeffPair_add_right (f g₁ g₂ : MvPolynomial σ ℝ) :
+theorem coeffPair_add_right (f g₁ g₂ : MvPolynomial σ α) :
     coeffPair f (g₁ + g₂) = coeffPair f g₁ + coeffPair f g₂ := by
   rw [coeffPair_comm, coeffPair_add_left, coeffPair_comm g₁, coeffPair_comm g₂]
 
-theorem coeffPair_smul_left (c : ℝ) (f g : MvPolynomial σ ℝ) :
+theorem coeffPair_smul_left (c : α) (f g : MvPolynomial σ α) :
     coeffPair (c • f) g = c * coeffPair f g := by
   rw [coeffPair_eq_sum_of_subset support_smul, coeffPair, Finset.mul_sum]
   exact Finset.sum_congr rfl fun _ _ ↦ by rw [coeff_smul, smul_eq_mul, mul_assoc]
 
-theorem coeffPair_smul_right (c : ℝ) (f g : MvPolynomial σ ℝ) :
+theorem coeffPair_smul_right (c : α) (f g : MvPolynomial σ α) :
     coeffPair f (c • g) = c * coeffPair f g := by
   rw [coeffPair_comm, coeffPair_smul_left, coeffPair_comm]
 
-theorem coeffPair_neg_left (f g : MvPolynomial σ ℝ) :
+theorem coeffPair_neg_left (f g : MvPolynomial σ α) :
     coeffPair (-f) g = -coeffPair f g := by
-  rw [← neg_one_smul ℝ f, coeffPair_smul_left, neg_one_mul]
+  rw [← neg_one_smul α f, coeffPair_smul_left, neg_one_mul]
 
-theorem coeffPair_sub_left (f₁ f₂ g : MvPolynomial σ ℝ) :
+theorem coeffPair_sub_left (f₁ f₂ g : MvPolynomial σ α) :
     coeffPair (f₁ - f₂) g = coeffPair f₁ g - coeffPair f₂ g := by
   rw [sub_eq_add_neg, coeffPair_add_left, coeffPair_neg_left, ← sub_eq_add_neg]
 
-theorem coeffPair_sub_right (f g₁ g₂ : MvPolynomial σ ℝ) :
+theorem coeffPair_sub_right (f g₁ g₂ : MvPolynomial σ α) :
     coeffPair f (g₁ - g₂) = coeffPair f g₁ - coeffPair f g₂ := by
   rw [coeffPair_comm, coeffPair_sub_left, coeffPair_comm g₁, coeffPair_comm g₂]
 
-theorem coeffPair_sum_left {ι : Type*} (s : Finset ι) (f : ι → MvPolynomial σ ℝ)
-    (g : MvPolynomial σ ℝ) : coeffPair (∑ i ∈ s, f i) g = ∑ i ∈ s, coeffPair (f i) g := by
+theorem coeffPair_sum_left {ι : Type*} (s : Finset ι) (f : ι → MvPolynomial σ α)
+    (g : MvPolynomial σ α) : coeffPair (∑ i ∈ s, f i) g = ∑ i ∈ s, coeffPair (f i) g := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
   | insert a s ha ih => rw [sum_insert ha, sum_insert ha, coeffPair_add_left, ih]
 
-theorem coeffPair_sum_right {ι : Type*} (s : Finset ι) (f : MvPolynomial σ ℝ)
-    (g : ι → MvPolynomial σ ℝ) : coeffPair f (∑ i ∈ s, g i) = ∑ i ∈ s, coeffPair f (g i) := by
+theorem coeffPair_sum_right {ι : Type*} (s : Finset ι) (f : MvPolynomial σ α)
+    (g : ι → MvPolynomial σ α) : coeffPair f (∑ i ∈ s, g i) = ∑ i ∈ s, coeffPair f (g i) := by
   rw [coeffPair_comm, coeffPair_sum_left]
   exact Finset.sum_congr rfl fun _ _ ↦ coeffPair_comm _ _
 
 /-- Pairing with a monomial `xᴹ` (coefficient `1`) reads off the coefficient of `xᴹ`. -/
 @[simp]
-theorem coeffPair_monomial_one_right (f : MvPolynomial σ ℝ) (m : σ →₀ ℕ) :
+theorem coeffPair_monomial_one_right (f : MvPolynomial σ α) (m : σ →₀ ℕ) :
     coeffPair f (monomial m 1) = f.coeff m := by
   classical
-  rw [coeffPair_comm, coeffPair, support_monomial]
-  simp [coeff_monomial]
+  rw [coeffPair_comm, coeffPair_eq_sum_of_subset support_monomial_subset, Finset.sum_singleton]
+  simp
 
 /-- The plain pairing is positive definite. -/
-theorem coeffPair_self_pos {f : MvPolynomial σ ℝ} (hf : f ≠ 0) : 0 < coeffPair f f := by
+theorem coeffPair_self_pos [LinearOrder α] [IsStrictOrderedRing α] {f : MvPolynomial σ α}
+    (hf : f ≠ 0) : 0 < coeffPair f f := by
   refine Finset.sum_pos (fun m hm ↦ mul_self_pos.mpr (mem_support_iff.mp hm)) ?_
   exact support_nonempty.mpr hf
 
-theorem coeffPair_self_ne_zero {f : MvPolynomial σ ℝ} (hf : f ≠ 0) : coeffPair f f ≠ 0 :=
+theorem coeffPair_self_ne_zero [LinearOrder α] [IsStrictOrderedRing α] {f : MvPolynomial σ α}
+    (hf : f ≠ 0) : coeffPair f f ≠ 0 :=
   (coeffPair_self_pos hf).ne'
 
 /-- Multiplying both arguments by the same variable does not change the plain pairing. -/
-theorem coeffPair_X_mul_X_mul (i : σ) (f g : MvPolynomial σ ℝ) :
+theorem coeffPair_X_mul_X_mul (i : σ) (f g : MvPolynomial σ α) :
     coeffPair (X i * f) (X i * g) = coeffPair f g := by
   rw [coeffPair, support_X_mul, sum_map, coeffPair]
   exact Finset.sum_congr rfl fun m _ ↦ by simp
@@ -155,14 +159,14 @@ theorem coeffPair_X_mul_X_mul (i : σ) (f g : MvPolynomial σ ℝ) :
 /-! ### 2. Intertwining Multipliers -/
 
 /-- `PairIntertwines P S R ε` says that `(P f, S g) = ε (R f, R g)` for all polynomials `f g`. -/
-@[expose] def PairIntertwines (P S R : MvPolynomial σ ℝ) (ε : ℝ) : Prop :=
-  ∀ f g : MvPolynomial σ ℝ, coeffPair (P * f) (S * g) = ε * coeffPair (R * f) (R * g)
+@[expose] def PairIntertwines (P S R : MvPolynomial σ α) (ε : α) : Prop :=
+  ∀ f g : MvPolynomial σ α, coeffPair (P * f) (S * g) = ε * coeffPair (R * f) (R * g)
 
 namespace PairIntertwines
 
-theorem one : PairIntertwines (1 : MvPolynomial σ ℝ) 1 1 1 := fun f g ↦ by simp
+theorem one : PairIntertwines (1 : MvPolynomial σ α) 1 1 1 := fun f g ↦ by simp
 
-theorem mul {P₁ S₁ R₁ P₂ S₂ R₂ : MvPolynomial σ ℝ} {ε₁ ε₂ : ℝ}
+theorem mul {P₁ S₁ R₁ P₂ S₂ R₂ : MvPolynomial σ α} {ε₁ ε₂ : α}
     (h₁ : PairIntertwines P₁ S₁ R₁ ε₁) (h₂ : PairIntertwines P₂ S₂ R₂ ε₂) :
     PairIntertwines (P₁ * P₂) (S₁ * S₂) (R₁ * R₂) (ε₁ * ε₂) := fun f g ↦ by
   calc coeffPair (P₁ * P₂ * f) (S₁ * S₂ * g)
@@ -172,13 +176,13 @@ theorem mul {P₁ S₁ R₁ P₂ S₂ R₂ : MvPolynomial σ ℝ} {ε₁ ε₂ :
     _ = ε₁ * (ε₂ * coeffPair (R₂ * (R₁ * f)) (R₂ * (R₁ * g))) := by rw [h₂]
     _ = ε₁ * ε₂ * coeffPair (R₁ * R₂ * f) (R₁ * R₂ * g) := by ring_nf
 
-theorem pow {P S R : MvPolynomial σ ℝ} {ε : ℝ} (h : PairIntertwines P S R ε) (n : ℕ) :
+theorem pow {P S R : MvPolynomial σ α} {ε : α} (h : PairIntertwines P S R ε) (n : ℕ) :
     PairIntertwines (P ^ n) (S ^ n) (R ^ n) (ε ^ n) := by
   induction n with
   | zero => simpa using one
   | succ n ih => simpa [pow_succ] using ih.mul h
 
-theorem prod {ι : Type*} (s : Finset ι) {P S R : ι → MvPolynomial σ ℝ} {ε : ι → ℝ}
+theorem prod {ι : Type*} (s : Finset ι) {P S R : ι → MvPolynomial σ α} {ε : ι → α}
     (h : ∀ i ∈ s, PairIntertwines (P i) (S i) (R i) (ε i)) :
     PairIntertwines (∏ i ∈ s, P i) (∏ i ∈ s, S i) (∏ i ∈ s, R i) (∏ i ∈ s, ε i) := by
   classical
@@ -189,26 +193,26 @@ theorem prod {ι : Type*} (s : Finset ι) {P S R : ι → MvPolynomial σ ℝ} {
     exact (h a (mem_insert_self a s)).mul (ih fun i hi ↦ h i (mem_insert_of_mem hi))
 
 /-- Cancelling a common variable inside the plain pairing, in the form used below. -/
-private theorem pair_X_X (a b : σ) (f g : MvPolynomial σ ℝ) :
+private theorem pair_X_X (a b : σ) (f g : MvPolynomial σ α) :
     coeffPair (X a ^ 2 * f) (X a * X b * g) = coeffPair (X a * f) (X b * g) := by
   have : X a ^ 2 * f = X a * (X a * f) := by ring
   rw [this, mul_assoc, coeffPair_X_mul_X_mul]
 
-private theorem pair_X_X' (a b : σ) (f g : MvPolynomial σ ℝ) :
+private theorem pair_X_X' (a b : σ) (f g : MvPolynomial σ α) :
     coeffPair (X b ^ 2 * f) (X a * X b * g) = coeffPair (X b * f) (X a * g) := by
   have : X a * X b * g = X b * (X a * g) := by ring
   rw [this, pow_two, mul_assoc, coeffPair_X_mul_X_mul]
 
-private theorem pair_XX_XX (a b : σ) (f g : MvPolynomial σ ℝ) :
+private theorem pair_XX_XX (a b : σ) (f g : MvPolynomial σ α) :
     coeffPair (X a * X b * f) (X a * X b * g) = coeffPair f g := by
   rw [mul_assoc, mul_assoc, coeffPair_X_mul_X_mul, coeffPair_X_mul_X_mul]
 
 /-- The edge identity `((xₐ - x_b)² f, xₐ x_b g) = -((xₐ - x_b) f, (xₐ - x_b) g)`. This is the
 algebraic form of `(e^{iα} - e^{iβ})² / (e^{iα} e^{iβ}) = -|e^{iα} - e^{iβ}|²`. -/
 theorem sub_sq (a b : σ) :
-    PairIntertwines ((X a - X b) ^ 2) (X a * X b) (X a - X b : MvPolynomial σ ℝ) (-1) :=
+    PairIntertwines ((X a - X b) ^ 2) (X a * X b) (X a - X b : MvPolynomial σ α) (-1) :=
   fun f g ↦ by
-  have e₁ : (X a - X b) ^ 2 * f = X a ^ 2 * f - (2 : ℝ) • (X a * X b * f) + X b ^ 2 * f := by
+  have e₁ : (X a - X b) ^ 2 * f = X a ^ 2 * f - (2 : α) • (X a * X b * f) + X b ^ 2 * f := by
     rw [two_smul]; ring
   have e₂ : (X a - X b) * f = X a * f - X b * f := by ring
   have e₃ : (X a - X b) * g = X a * g - X b * g := by ring
@@ -219,9 +223,9 @@ theorem sub_sq (a b : σ) :
 
 /-- The edge identity `((xₐ + x_b)² f, xₐ x_b g) = ((xₐ + x_b) f, (xₐ + x_b) g)`. -/
 theorem add_sq (a b : σ) :
-    PairIntertwines ((X a + X b) ^ 2) (X a * X b) (X a + X b : MvPolynomial σ ℝ) 1 :=
+    PairIntertwines ((X a + X b) ^ 2) (X a * X b) (X a + X b : MvPolynomial σ α) 1 :=
   fun f g ↦ by
-  have e₁ : (X a + X b) ^ 2 * f = X a ^ 2 * f + (2 : ℝ) • (X a * X b * f) + X b ^ 2 * f := by
+  have e₁ : (X a + X b) ^ 2 * f = X a ^ 2 * f + (2 : α) • (X a * X b * f) + X b ^ 2 * f := by
     rw [two_smul]; ring
   have e₂ : (X a + X b) * f = X a * f + X b * f := by ring
   have e₃ : (X a + X b) * g = X a * g + X b * g := by ring
@@ -248,24 +252,24 @@ theorem multiFactorial_single (v : σ) (n : ℕ) :
 theorem multiFactorial_pos (K : σ →₀ ℕ) : 0 < multiFactorial K :=
   Finset.prod_pos fun _ _ ↦ Nat.factorial_pos _
 
-/-- The factorial-weighted pairing `⟨f, g⟩ = ∑ₖ K! coe(xᴷ, f) coe(xᴷ, g)` on real
+/-- The factorial-weighted pairing `⟨f, g⟩ = ∑ₖ K! coe(xᴷ, f) coe(xᴷ, g)` on
 polynomials. -/
-@[expose] noncomputable def factorialPair (f g : MvPolynomial σ ℝ) : ℝ :=
-  ∑ m ∈ g.support, (multiFactorial m : ℝ) * f.coeff m * g.coeff m
+@[expose] noncomputable def factorialPair (f g : MvPolynomial σ α) : α :=
+  ∑ m ∈ g.support, (multiFactorial m : α) * f.coeff m * g.coeff m
 
-theorem factorialPair_add_left (f₁ f₂ g : MvPolynomial σ ℝ) :
+theorem factorialPair_add_left (f₁ f₂ g : MvPolynomial σ α) :
     factorialPair (f₁ + f₂) g = factorialPair f₁ g + factorialPair f₂ g := by
   rw [factorialPair, factorialPair, factorialPair, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun _ _ ↦ by
     simp only [AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply]; ring
 
-theorem factorialPair_smul_left (c : ℝ) (f g : MvPolynomial σ ℝ) :
+theorem factorialPair_smul_left (c : α) (f g : MvPolynomial σ α) :
     factorialPair (c • f) g = c * factorialPair f g := by
   rw [factorialPair, factorialPair, Finset.mul_sum]
   exact Finset.sum_congr rfl fun _ _ ↦ by rw [coeff_smul, smul_eq_mul]; ring
 
-theorem factorialPair_sum_left {ι : Type*} (s : Finset ι) (f : ι → MvPolynomial σ ℝ)
-    (g : MvPolynomial σ ℝ) :
+theorem factorialPair_sum_left {ι : Type*} (s : Finset ι) (f : ι → MvPolynomial σ α)
+    (g : MvPolynomial σ α) :
     factorialPair (∑ i ∈ s, f i) g = ∑ i ∈ s, factorialPair (f i) g := by
   classical
   induction s using Finset.induction_on with
@@ -274,8 +278,8 @@ theorem factorialPair_sum_left {ι : Type*} (s : Finset ι) (f : ι → MvPolyno
 
 /-- [Zhu2022, Lemma 12]. If `coe(xᴷ, f̃) = coe(xᴷ, f) / K!` for every monomial `xᴷ` of `g`,
 then `⟨f̃, g⟩ = (f, g)`. -/
-theorem factorialPair_eq_coeffPair {f f' g : MvPolynomial σ ℝ}
-    (h : ∀ m ∈ g.support, (multiFactorial m : ℝ) * f'.coeff m = f.coeff m) :
+theorem factorialPair_eq_coeffPair {f f' g : MvPolynomial σ α}
+    (h : ∀ m ∈ g.support, (multiFactorial m : α) * f'.coeff m = f.coeff m) :
     factorialPair f' g = coeffPair f g := by
   rw [coeffPair_comm, coeffPair, factorialPair]
   exact Finset.sum_congr rfl fun m hm ↦ by rw [← h m hm]; ring

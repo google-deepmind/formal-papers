@@ -240,7 +240,7 @@ theorem isSufficient_of_blocks [DecidableEq σ] {J : Finset σ} {A B : Set σ}
     rw [jΨ]
     refine (jDegGE_prod (J := J) P _ (fun p ↦ 2 * tp p * 1 + 2 * tm p * 1) fun p hp ↦
       ((jDegGE_X_sub_X (hu p hp) (hv p hp)).pow _).mul ((jDegGE_X_add_X (hu p hp) (hv p hp)
-        1).pow _ |> fun h ↦ by simpa using h)).mono (le_of_eq ?_)
+        (1 : ℝ)).pow _ |> fun h ↦ by simpa using h)).mono (le_of_eq ?_)
     refine sum_congr rfl fun p _ ↦ ?_
     ring
   have gF₄ : JDegGE J E₄.card F₄ := by
@@ -257,7 +257,7 @@ theorem isSufficient_of_blocks [DecidableEq σ] {J : Finset σ} {A B : Set σ}
     exact this
   have lM : JDegLE J (jdeg J m) (monomial m (1 : ℝ)) := jDegLE_monomial _ _
   -- Split `F₂ = X₂ + R₂`.
-  obtain ⟨R₂, gR₂, hR₂⟩ := exists_prod_add_eq_of_jDegGE (J := J) E₂ (fun e ↦ X (iE e))
+  obtain ⟨R₂, gR₂, hR₂⟩ := exists_prod_add_eq_of_jDegGE (α := ℝ) (J := J) E₂ (fun e ↦ X (iE e))
     (fun e ↦ X (jE e)) fun e he ↦ jDegGE_X (hjE e he)
   have hF₂' : F₂ = X₂ + R₂ := by
     rw [hF₂, ← hR₂]; exact prod_congr rfl fun e _ ↦ edgeSum_mk _ _

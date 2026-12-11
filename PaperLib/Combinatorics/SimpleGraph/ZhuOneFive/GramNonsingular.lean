@@ -8,6 +8,7 @@ module
 public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.Apolar
 import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+public import Mathlib.Basic.Real.Basic
 
 /-!
 # Nonvanishing of a Pairing Against Monomial Multiples

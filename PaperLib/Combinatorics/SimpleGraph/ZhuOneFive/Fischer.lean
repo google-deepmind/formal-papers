@@ -12,7 +12,7 @@ public import Mathlib.Algebra.MvPolynomial.PDeriv
 # The Factorial-Weighted (Fischer) Pairing
 
 Algebraic properties of the factorial-weighted pairing
-`factorialPair f g = ∑ₘ m! * coeff m f * coeff m g` on real polynomials.
+`factorialPair f g = ∑ₘ m! * coeff m f * coeff m g` on polynomials over a commutative ring.
 
 ## Main results
 
@@ -37,63 +37,63 @@ open Finset MvPolynomial
 
 namespace PaperLib.ZhuOneFive
 
-variable {σ : Type*}
+variable {σ α : Type*} [CommRing α]
 
 /-! ### 1. Bilinearity and Symmetry -/
 
-theorem factorialPair_eq_sum_of_subset {f g : MvPolynomial σ ℝ} {s : Finset (σ →₀ ℕ)}
+theorem factorialPair_eq_sum_of_subset {f g : MvPolynomial σ α} {s : Finset (σ →₀ ℕ)}
     (hs : g.support ⊆ s) :
-    factorialPair f g = ∑ m ∈ s, (multiFactorial m : ℝ) * f.coeff m * g.coeff m := by
+    factorialPair f g = ∑ m ∈ s, (multiFactorial m : α) * f.coeff m * g.coeff m := by
   refine Finset.sum_subset hs fun m _ hm ↦ ?_
   rw [notMem_support_iff.mp hm, mul_zero]
 
-theorem factorialPair_comm (f g : MvPolynomial σ ℝ) : factorialPair f g = factorialPair g f := by
+theorem factorialPair_comm (f g : MvPolynomial σ α) : factorialPair f g = factorialPair g f := by
   classical
   rw [factorialPair_eq_sum_of_subset (s := f.support ∪ g.support) subset_union_right,
     factorialPair_eq_sum_of_subset (f := g) (s := f.support ∪ g.support) subset_union_left]
   exact Finset.sum_congr rfl fun _ _ ↦ by ring
 
 @[simp]
-theorem factorialPair_zero_left (g : MvPolynomial σ ℝ) : factorialPair 0 g = 0 := by
+theorem factorialPair_zero_left (g : MvPolynomial σ α) : factorialPair 0 g = 0 := by
   simp [factorialPair]
 
 @[simp]
-theorem factorialPair_zero_right (f : MvPolynomial σ ℝ) : factorialPair f 0 = 0 := by
+theorem factorialPair_zero_right (f : MvPolynomial σ α) : factorialPair f 0 = 0 := by
   simp [factorialPair]
 
-theorem factorialPair_add_right (f g₁ g₂ : MvPolynomial σ ℝ) :
+theorem factorialPair_add_right (f g₁ g₂ : MvPolynomial σ α) :
     factorialPair f (g₁ + g₂) = factorialPair f g₁ + factorialPair f g₂ := by
   rw [factorialPair_comm, factorialPair_add_left, factorialPair_comm g₁, factorialPair_comm g₂]
 
-theorem factorialPair_smul_right (c : ℝ) (f g : MvPolynomial σ ℝ) :
+theorem factorialPair_smul_right (c : α) (f g : MvPolynomial σ α) :
     factorialPair f (c • g) = c * factorialPair f g := by
   rw [factorialPair_comm, factorialPair_smul_left, factorialPair_comm]
 
-theorem factorialPair_neg_left (f g : MvPolynomial σ ℝ) :
+theorem factorialPair_neg_left (f g : MvPolynomial σ α) :
     factorialPair (-f) g = -factorialPair f g := by
-  rw [← neg_one_smul ℝ f, factorialPair_smul_left, neg_one_mul]
+  rw [← neg_one_smul α f, factorialPair_smul_left, neg_one_mul]
 
-theorem factorialPair_neg_right (f g : MvPolynomial σ ℝ) :
+theorem factorialPair_neg_right (f g : MvPolynomial σ α) :
     factorialPair f (-g) = -factorialPair f g := by
   rw [factorialPair_comm, factorialPair_neg_left, factorialPair_comm]
 
-theorem factorialPair_sub_left (f₁ f₂ g : MvPolynomial σ ℝ) :
+theorem factorialPair_sub_left (f₁ f₂ g : MvPolynomial σ α) :
     factorialPair (f₁ - f₂) g = factorialPair f₁ g - factorialPair f₂ g := by
   rw [sub_eq_add_neg, factorialPair_add_left, factorialPair_neg_left, ← sub_eq_add_neg]
 
-theorem factorialPair_sub_right (f g₁ g₂ : MvPolynomial σ ℝ) :
+theorem factorialPair_sub_right (f g₁ g₂ : MvPolynomial σ α) :
     factorialPair f (g₁ - g₂) = factorialPair f g₁ - factorialPair f g₂ := by
   rw [factorialPair_comm, factorialPair_sub_left, factorialPair_comm g₁, factorialPair_comm g₂]
 
-theorem factorialPair_sum_right {ι : Type*} (s : Finset ι) (f : MvPolynomial σ ℝ)
-    (g : ι → MvPolynomial σ ℝ) :
+theorem factorialPair_sum_right {ι : Type*} (s : Finset ι) (f : MvPolynomial σ α)
+    (g : ι → MvPolynomial σ α) :
     factorialPair f (∑ i ∈ s, g i) = ∑ i ∈ s, factorialPair f (g i) := by
   rw [factorialPair_comm, factorialPair_sum_left]
   exact Finset.sum_congr rfl fun _ _ ↦ factorialPair_comm _ _
 
-theorem factorialPair_monomial_monomial [DecidableEq σ] (a b : σ →₀ ℕ) (r s : ℝ) :
+theorem factorialPair_monomial_monomial [DecidableEq σ] (a b : σ →₀ ℕ) (r s : α) :
     factorialPair (monomial a r) (monomial b s) =
-      if a = b then (multiFactorial a : ℝ) * r * s else 0 := by
+      if a = b then (multiFactorial a : α) * r * s else 0 := by
   rw [factorialPair_eq_sum_of_subset (s := {b}) support_monomial_subset, sum_singleton]
   by_cases h : a = b
   · subst h; simp
@@ -140,7 +140,7 @@ theorem multiFactorial_add_of_disjoint {a b : σ →₀ ℕ}
 /-! ### 3. Adjointness of `∂ᵥ` and `xᵥ` -/
 
 /-- `⟨∂ᵥ f, g⟩ = ⟨f, xᵥ g⟩`. -/
-theorem factorialPair_pderiv_left (v : σ) (f g : MvPolynomial σ ℝ) :
+theorem factorialPair_pderiv_left (v : σ) (f g : MvPolynomial σ α) :
     factorialPair (pderiv v f) g = factorialPair f (X v * g) := by
   classical
   induction f using MvPolynomial.induction_on' with
@@ -176,30 +176,30 @@ theorem factorialPair_pderiv_left (v : σ) (f g : MvPolynomial σ ℝ) :
         · rfl
 
 /-- `⟨f xᵥ, g⟩ = ⟨f, ∂ᵥ g⟩`. -/
-theorem factorialPair_mul_X (v : σ) (f g : MvPolynomial σ ℝ) :
+theorem factorialPair_mul_X (v : σ) (f g : MvPolynomial σ α) :
     factorialPair (f * X v) g = factorialPair f (pderiv v g) := by
   rw [factorialPair_comm, mul_comm f, ← factorialPair_pderiv_left, factorialPair_comm]
 
 /-- `⟨f (x_a + x_b), g⟩ = ⟨f, (∂_a + ∂_b) g⟩`. -/
-theorem factorialPair_mul_X_add_X (a b : σ) (f g : MvPolynomial σ ℝ) :
+theorem factorialPair_mul_X_add_X (a b : σ) (f g : MvPolynomial σ α) :
     factorialPair (f * (X a + X b)) g = factorialPair f
-      ((pderiv a + pderiv b : Derivation ℝ (MvPolynomial σ ℝ) (MvPolynomial σ ℝ)) g) := by
+      ((pderiv a + pderiv b : Derivation α (MvPolynomial σ α) (MvPolynomial σ α)) g) := by
   rw [mul_add, factorialPair_add_left, factorialPair_mul_X, factorialPair_mul_X, add_apply,
     factorialPair_add_right]
 
 /-- If multiplication by `p` on the left is adjoint to `D` on the right, then multiplication by
 `p ^ n` is adjoint to the `n`-th iterate of `D`. -/
-theorem factorialPair_mul_pow_of_adjoint {p : MvPolynomial σ ℝ}
-    {D : MvPolynomial σ ℝ → MvPolynomial σ ℝ}
+theorem factorialPair_mul_pow_of_adjoint {p : MvPolynomial σ α}
+    {D : MvPolynomial σ α → MvPolynomial σ α}
     (h : ∀ f g, factorialPair (f * p) g = factorialPair f (D g)) (n : ℕ)
-    (f g : MvPolynomial σ ℝ) : factorialPair (f * p ^ n) g = factorialPair f (D^[n] g) := by
+    (f g : MvPolynomial σ α) : factorialPair (f * p ^ n) g = factorialPair f (D^[n] g) := by
   induction n generalizing g with
   | zero => simp
   | succ n ih => rw [pow_succ, ← mul_assoc, h, ih, Function.iterate_succ_apply]
 
 /-- Pairing against a monomial reads off a coefficient, up to the multi-index factorial. -/
 @[simp]
-theorem factorialPair_monomial_one (t : σ →₀ ℕ) (g : MvPolynomial σ ℝ) :
+theorem factorialPair_monomial_one (t : σ →₀ ℕ) (g : MvPolynomial σ α) :
     factorialPair (monomial t 1) g = multiFactorial t * g.coeff t := by
   classical
   rw [factorialPair, Finset.sum_eq_single t]
@@ -211,8 +211,8 @@ theorem factorialPair_monomial_one (t : σ →₀ ℕ) (g : MvPolynomial σ ℝ)
 
 /-! ### 4. Multiplicativity over Disjoint Blocks of Variables -/
 
-private theorem support_subset_of_mem_supported {A : Set σ} {f : MvPolynomial σ ℝ}
-    (hf : f ∈ supported ℝ A) {a : σ →₀ ℕ} (ha : a ∈ f.support) {v : σ} (hv : v ∉ A) :
+private theorem support_subset_of_mem_supported {A : Set σ} {f : MvPolynomial σ α}
+    (hf : f ∈ supported α A) {a : σ →₀ ℕ} (ha : a ∈ f.support) {v : σ} (hv : v ∉ A) :
     a v = 0 := by
   rw [mem_supported] at hf
   by_contra h
@@ -220,7 +220,7 @@ private theorem support_subset_of_mem_supported {A : Set σ} {f : MvPolynomial �
 
 private theorem factorialPair_monomial_mul_monomial {A : Set σ}
     {a b c d : σ →₀ ℕ} (ha : ∀ v ∉ A, a v = 0) (hc : ∀ v ∉ A, c v = 0)
-    (hb : ∀ v ∈ A, b v = 0) (hd : ∀ v ∈ A, d v = 0) (r s t u : ℝ) :
+    (hb : ∀ v ∈ A, b v = 0) (hd : ∀ v ∈ A, d v = 0) (r s t u : α) :
     factorialPair (monomial a r * monomial b s) (monomial c t * monomial d u) =
       factorialPair (monomial a r) (monomial c t) *
         factorialPair (monomial b s) (monomial d u) := by
@@ -252,8 +252,8 @@ private theorem factorialPair_monomial_mul_monomial {A : Set σ}
 /-- If `f, h` only use variables in `A` and `g, k` only use variables outside `A`, then
 `⟨f g, h k⟩ = ⟨f, h⟩ ⟨g, k⟩`. -/
 theorem factorialPair_mul_mul_of_supported {A : Set σ}
-    {f g h k : MvPolynomial σ ℝ} (hf : f ∈ supported ℝ A) (hh : h ∈ supported ℝ A)
-    (hg : g ∈ supported ℝ Aᶜ) (hk : k ∈ supported ℝ Aᶜ) :
+    {f g h k : MvPolynomial σ α} (hf : f ∈ supported α A) (hh : h ∈ supported α A)
+    (hg : g ∈ supported α Aᶜ) (hk : k ∈ supported α Aᶜ) :
     factorialPair (f * g) (h * k) = factorialPair f h * factorialPair g k := by
   classical
   have e₁ : f * g = ∑ a ∈ f.support, ∑ b ∈ g.support,

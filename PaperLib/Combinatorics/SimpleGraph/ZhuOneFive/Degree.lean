@@ -150,21 +150,23 @@ theorem jdeg_mono {a b : σ →₀ ℕ} (h : a ≤ b) : jdeg J a ≤ jdeg J b :=
 
 /-! ### 3. Bounds on the `J`-Degree of a Polynomial -/
 
+variable {α : Type*} [CommRing α]
+
 /-- Every monomial of `p` has `J`-degree at least `d`. -/
-@[expose] def JDegGE (J : Finset σ) (d : ℕ) (p : MvPolynomial σ ℝ) : Prop :=
+@[expose] def JDegGE (J : Finset σ) (d : ℕ) (p : MvPolynomial σ α) : Prop :=
   ∀ m ∈ p.support, d ≤ jdeg J m
 
 /-- Every monomial of `p` has `J`-degree at most `d`. -/
-@[expose] def JDegLE (J : Finset σ) (d : ℕ) (p : MvPolynomial σ ℝ) : Prop :=
+@[expose] def JDegLE (J : Finset σ) (d : ℕ) (p : MvPolynomial σ α) : Prop :=
   ∀ m ∈ p.support, jdeg J m ≤ d
 
 /-- Every monomial of `p` has `J`-degree less than `d`. -/
-@[expose] def JDegLT (J : Finset σ) (d : ℕ) (p : MvPolynomial σ ℝ) : Prop :=
+@[expose] def JDegLT (J : Finset σ) (d : ℕ) (p : MvPolynomial σ α) : Prop :=
   ∀ m ∈ p.support, jdeg J m < d
 
-variable {d d₁ d₂ : ℕ} {p q : MvPolynomial σ ℝ}
+variable {d d₁ d₂ : ℕ} {p q : MvPolynomial σ α}
 
-theorem jDegGE_zero (p : MvPolynomial σ ℝ) : JDegGE J 0 p := fun _ _ ↦ Nat.zero_le _
+theorem jDegGE_zero (p : MvPolynomial σ α) : JDegGE J 0 p := fun _ _ ↦ Nat.zero_le _
 
 theorem JDegGE.mono (h : JDegGE J d p) (hd : d₁ ≤ d) : JDegGE J d₁ p :=
   fun m hm ↦ hd.trans (h m hm)
@@ -196,10 +198,10 @@ theorem JDegLT.add (hp : JDegLT J d p) (hq : JDegLT J d q) : JDegLT J d (p + q) 
   rcases mem_union.mp (support_add hm) with h | h
   exacts [hp m h, hq m h]
 
-theorem JDegGE.smul (c : ℝ) (hp : JDegGE J d p) : JDegGE J d (c • p) :=
+theorem JDegGE.smul (c : α) (hp : JDegGE J d p) : JDegGE J d (c • p) :=
   fun m hm ↦ hp m (support_smul hm)
 
-theorem JDegLE.smul (c : ℝ) (hp : JDegLE J d p) : JDegLE J d (c • p) :=
+theorem JDegLE.smul (c : α) (hp : JDegLE J d p) : JDegLE J d (c • p) :=
   fun m hm ↦ hp m (support_smul hm)
 
 theorem JDegLE.neg (hp : JDegLE J d p) : JDegLE J d (-p) :=
@@ -231,7 +233,7 @@ theorem JDegLT.mul_le (hp : JDegLT J d₁ p) (hq : JDegLE J d₂ q) :
     JDegLT J (d₁ + d₂) (p * q) := by
   rw [mul_comm, add_comm]; exact hq.mul_lt hp
 
-theorem jDegGE_prod (s : Finset ι) (f : ι → MvPolynomial σ ℝ) (d : ι → ℕ)
+theorem jDegGE_prod (s : Finset ι) (f : ι → MvPolynomial σ α) (d : ι → ℕ)
     (h : ∀ i ∈ s, JDegGE J (d i) (f i)) : JDegGE J (∑ i ∈ s, d i) (∏ i ∈ s, f i) := by
   classical
   induction s using Finset.induction_on with
@@ -242,13 +244,16 @@ theorem jDegGE_prod (s : Finset ι) (f : ι → MvPolynomial σ ℝ) (d : ι →
     rw [prod_insert ha, sum_insert ha]
     exact (h a (mem_insert_self a s)).mul (ih fun i hi ↦ h i (mem_insert_of_mem hi))
 
-theorem jDegLE_prod (s : Finset ι) (f : ι → MvPolynomial σ ℝ) (d : ι → ℕ)
+theorem jDegLE_prod (s : Finset ι) (f : ι → MvPolynomial σ α) (d : ι → ℕ)
     (h : ∀ i ∈ s, JDegLE J (d i) (f i)) : JDegLE J (∑ i ∈ s, d i) (∏ i ∈ s, f i) := by
   classical
   induction s using Finset.induction_on with
   | empty =>
     intro m hm
-    have : m = 0 := by simpa using hm
+    have : m = 0 := by
+      by_contra h
+      rw [Finset.prod_empty, mem_support_iff, coeff_one] at hm
+      exact hm (ite_eq_right_iff.mpr fun h0 ↦ absurd h0.symm h)
     simp [this]
   | insert a s ha ih =>
     rw [prod_insert ha, sum_insert ha]
@@ -260,43 +265,44 @@ theorem JDegGE.pow (hp : JDegGE J d p) (n : ℕ) : JDegGE J (n * d) (p ^ n) := b
 theorem JDegLE.pow (hp : JDegLE J d p) (n : ℕ) : JDegLE J (n * d) (p ^ n) := by
   simpa using jDegLE_prod (J := J) (range n) (fun _ ↦ p) (fun _ ↦ d) (fun _ _ ↦ hp)
 
-theorem jDegGE_monomial (m : σ →₀ ℕ) (r : ℝ) : JDegGE J (jdeg J m) (monomial m r) := by
+theorem jDegGE_monomial (m : σ →₀ ℕ) (r : α) : JDegGE J (jdeg J m) (monomial m r) := by
   classical
   intro m' hm'
   rw [support_monomial] at hm'
   split_ifs at hm' <;> simp_all
 
-theorem jDegLE_monomial (m : σ →₀ ℕ) (r : ℝ) : JDegLE J (jdeg J m) (monomial m r) := by
+theorem jDegLE_monomial (m : σ →₀ ℕ) (r : α) : JDegLE J (jdeg J m) (monomial m r) := by
   classical
   intro m' hm'
   rw [support_monomial] at hm'
   split_ifs at hm' <;> simp_all
 
-theorem jDegGE_X {v : σ} (hv : v ∈ J) : JDegGE J 1 (X v : MvPolynomial σ ℝ) := by
-  have := jDegGE_monomial (J := J) (Finsupp.single v 1) (1 : ℝ)
+theorem jDegGE_X {v : σ} (hv : v ∈ J) : JDegGE J 1 (X v : MvPolynomial σ α) := by
+  have := jDegGE_monomial (J := J) (Finsupp.single v 1) (1 : α)
   rwa [jdeg_single_of_mem hv] at this
 
-theorem jDegLE_X_of_notMem {v : σ} (hv : v ∉ J) : JDegLE J 0 (X v : MvPolynomial σ ℝ) := by
-  have := jDegLE_monomial (J := J) (Finsupp.single v 1) (1 : ℝ)
+theorem jDegLE_X_of_notMem {v : σ} (hv : v ∉ J) : JDegLE J 0 (X v : MvPolynomial σ α) := by
+  have := jDegLE_monomial (J := J) (Finsupp.single v 1) (1 : α)
   rwa [jdeg_single_of_notMem hv] at this
 
-theorem jDegLE_X (v : σ) : JDegLE J 1 (X v : MvPolynomial σ ℝ) := by
+theorem jDegLE_X (v : σ) : JDegLE J 1 (X v : MvPolynomial σ α) := by
   classical
   by_cases hv : v ∈ J
-  · have := jDegLE_monomial (J := J) (Finsupp.single v 1) (1 : ℝ)
+  · have := jDegLE_monomial (J := J) (Finsupp.single v 1) (1 : α)
     rwa [jdeg_single_of_mem hv] at this
   · exact (jDegLE_X_of_notMem hv).mono zero_le_one
 
-theorem jDegGE_X_add_X {a b : σ} (ha : a ∈ J) (hb : b ∈ J) (c : ℝ) :
-    JDegGE J 1 (X a + c • X b : MvPolynomial σ ℝ) :=
+theorem jDegGE_X_add_X {a b : σ} (ha : a ∈ J) (hb : b ∈ J) (c : α) :
+    JDegGE J 1 (X a + c • X b : MvPolynomial σ α) :=
   (jDegGE_X ha).add ((jDegGE_X hb).smul c)
 
-theorem jDegLE_X_add_X (a b : σ) (c : ℝ) : JDegLE J 1 (X a + c • X b : MvPolynomial σ ℝ) :=
+theorem jDegLE_X_add_X (a b : σ) (c : α) : JDegLE J 1 (X a + c • X b : MvPolynomial σ α) :=
   (jDegLE_X a).add ((jDegLE_X b).smul c)
 
 theorem jDegGE_X_sub_X {a b : σ} (ha : a ∈ J) (hb : b ∈ J) :
-    JDegGE J 1 (X a - X b : MvPolynomial σ ℝ) := by
-  simpa [sub_eq_add_neg] using jDegGE_X_add_X ha hb (-1)
+    JDegGE J 1 (X a - X b : MvPolynomial σ α) := by
+  rw [sub_eq_add_neg, ← neg_one_smul α (X b)]
+  exact jDegGE_X_add_X ha hb (-1)
 
 theorem jDegLE_edgeDiff (e : Sym2 σ) : JDegLE J 1 (edgeDiff e) := by
   rw [edgeDiff, sub_eq_add_neg]
@@ -304,7 +310,7 @@ theorem jDegLE_edgeDiff (e : Sym2 σ) : JDegLE J 1 (edgeDiff e) := by
 
 /-- A polynomial in variables outside `J` has `J`-degree `0`. -/
 theorem jDegLE_zero_of_mem_supported {S : Set σ} (hS : ∀ v ∈ J, v ∉ S)
-    (hp : p ∈ supported ℝ S) : JDegLE J 0 p := by
+    (hp : p ∈ supported α S) : JDegLE J 0 p := by
   intro m hm
   rw [Nat.le_zero, jdeg]
   refine sum_eq_zero fun v hv ↦ ?_
@@ -326,7 +332,7 @@ theorem factorialPair_eq_zero_of_jDegGE_of_jDegLT (hp : JDegGE J d p) (hq : JDeg
 
 /-- If every `b i` has positive `J`-degree, then `∏ (a i + b i) = ∏ a i + R` with `R` of
 positive `J`-degree. -/
-theorem exists_prod_add_eq_of_jDegGE (s : Finset ι) (a b : ι → MvPolynomial σ ℝ)
+theorem exists_prod_add_eq_of_jDegGE (s : Finset ι) (a b : ι → MvPolynomial σ α)
     (hb : ∀ i ∈ s, JDegGE J 1 (b i)) :
     ∃ R, JDegGE J 1 R ∧ ∏ i ∈ s, (a i + b i) = ∏ i ∈ s, a i + R := by
   classical
@@ -341,7 +347,7 @@ theorem exists_prod_add_eq_of_jDegGE (s : Finset ι) (a b : ι → MvPolynomial 
 
 /-- If every `a i` has `J`-degree at most `1` and every `b i` has `J`-degree `0`, then
 `∏ (a i + b i) = ∏ a i + R` with `R` of `J`-degree less than `#s`. -/
-theorem exists_prod_add_eq_of_jDegLE (s : Finset ι) (a b : ι → MvPolynomial σ ℝ)
+theorem exists_prod_add_eq_of_jDegLE (s : Finset ι) (a b : ι → MvPolynomial σ α)
     (ha : ∀ i ∈ s, JDegLE J 1 (a i)) (hb : ∀ i ∈ s, JDegLE J 0 (b i)) :
     ∃ R, JDegLT J s.card R ∧ ∏ i ∈ s, (a i + b i) = ∏ i ∈ s, a i + R := by
   classical
