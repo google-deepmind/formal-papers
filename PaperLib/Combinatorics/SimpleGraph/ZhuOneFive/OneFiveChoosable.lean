@@ -491,4 +491,39 @@ omit [DecidableEq V] in
 theorem algCh_five (hE : Nice E) : AlgCh E 5 :=
   (algCh_four hE).mono (by norm_num)
 
+/-! ### Non-vacuity
+
+The path `0 - 1 - 2` is nice, so the predicates of this development are all met by one
+concrete graph. -/
+
+/-- The path `0 - 1 - 2`. -/
+private abbrev path3 : Finset (Sym2 (Fin 3)) := {s(0, 1), s(1, 2)}
+
+private theorem nice_path3 : Nice path3 := by
+  refine ⟨by decide, fun e he hiso ↦ ?_⟩
+  simp only [Finset.mem_insert, Finset.mem_singleton] at he
+  rcases he with rfl | rfl
+  · exact hiso s(1, 2) (by simp) (by decide) 1 (by simp) (by simp)
+  · exact hiso s(0, 1) (by simp) (by decide) 1 (by simp) (by simp)
+
+example : ∃ J, IsGood path3 J := exists_isGood nice_path3 ⟨s(0, 1), by simp⟩
+
+example : IsIndep path3 {0, 2} := by
+  unfold IsIndep
+  decide
+
+example : AlgCh path3 4 := algCh_four nice_path3
+
+example : ∃ K, IsSufficient path3 K := by
+  obtain ⟨K, -, -, hK⟩ := algCh_four nice_path3
+  exact ⟨K, hK⟩
+
+example : IsIsolatedIn ({s(0, 1), s(2, 3)} : Finset (Sym2 (Fin 4))) s(0, 1) := by
+  intro f hf hne w hw hwf
+  simp only [Finset.mem_insert, Finset.mem_singleton] at hf
+  rcases hf with rfl | rfl
+  · exact hne rfl
+  · rcases Sym2.mem_iff.mp hw with rfl | rfl <;> rcases Sym2.mem_iff.mp hwf with h | h <;>
+      simp at h
+
 end PaperLib.ZhuOneFive
