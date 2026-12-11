@@ -183,4 +183,9 @@ If you rely on a specific formalized paper (or a `PaperLib` module with literatu
 
 All code and documentation in `formal-papers` and `formal-papers-<period>` are licensed under the [Apache License, Version 2.0](LICENSE). We only publish formalizations of permissively licensed works (such as CC BY, CC0, MIT, Apache-2.0, or public domain), and do not redistribute the works themselves.
 
+The good locally testable codes formalization adapts the Apache-2.0 proof by the
+leaneval-deepseek contributors. The proof follows the left-right Cayley construction
+of Dinur, Evra, Livne, Lubotzky, and Mozes. [Third-party notice](NOTICE) ·
+[Published construction](https://doi.org/10.4007/annals.2026.203.2.3)
+
 This is not an officially supported Google product.
