@@ -465,4 +465,19 @@ theorem exists_isGood (hE : Nice E) (hne : E.Nonempty) : ∃ J, IsGood E J := by
     intro e he w hw
     exact hnJ w ((mem_outEdges.mp (mem_edgesJ2.mp he).left).right w hw)
 
+/-! ### 4. Removing the Edges Outside a Good Subset -/
+
+omit [Fintype V] [DecidableEq V] in
+theorem Nice.edgesJ1 (hE : Nice E) (J : Finset V) : Nice (edgesJ1 E J) := by
+  refine ⟨fun e he ↦ hE.left e (edgesJ1_subset he), fun e he hiso ↦ ?_⟩
+  obtain ⟨heo, hni⟩ := mem_edgesJ1.mp he
+  simp only [IsIsolatedIn, not_forall, not_not] at hni
+  obtain ⟨f, hf, hfe, w, hw, hwf⟩ := hni
+  refine hiso f (mem_edgesJ1.mpr ⟨hf, fun hfi ↦ hfi e heo (Ne.symm hfe) w hwf hw⟩) hfe w hw hwf
+
+theorem card_edgesJ1_lt (hJ : IsGood E J) : (edgesJ1 E J).card < E.card := by
+  obtain ⟨e, he, w, hw, hwJ⟩ := hJ.touch
+  refine card_lt_card ⟨edgesJ1_subset, fun h ↦ ?_⟩
+  exact (mem_outEdges.mp (mem_edgesJ1.mp (h he)).left).right w hw hwJ
+
 end PaperLib.ZhuOneFive

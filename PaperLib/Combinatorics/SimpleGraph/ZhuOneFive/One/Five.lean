@@ -485,4 +485,9 @@ theorem algCh_four [Finite V] (hE : Nice E) : AlgCh E 4 := by
   exact algCh_four_of_isGood hE hJ (ih _ (hn ▸ card_edgesJ1_lt hJ) (hE.edgesJ1 J) rfl)
     (no_special hE hJ hmin hred)
 
+omit [Fintype V] [DecidableEq V] in
+/-- Every nice graph is algebraically `(1,6)`-choosable; a weakening of `algCh_four`. -/
+theorem algCh_five [Finite V] (hE : Nice E) : AlgCh E 5 :=
+  (algCh_four hE).mono (by norm_num)
+
 end PaperLib.ZhuOneFive

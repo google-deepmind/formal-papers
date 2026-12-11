@@ -5,7 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.One.Six
+public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.GoodSubset
 
 /-!
 # Covering Families with Edge Multiplicities at Most 4
@@ -13,7 +13,7 @@ public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.One.Six
 This is the covering step of Lemma 9 in Zhu, *Every nice graph is (1,5)-choosable*,
 `arXiv:2104.05410`, stated for abstract vertex data (`algCh_four_of_data`).
 
-For a good subset `J`, the covering family of `One.Six` uses every path `(t, i, σᵢ t)`. Here some
+For a good subset `J`, the basic covering family uses every path `(t, i, σᵢ t)`. Here some
 vertices `i ∉ J` (the set `NC`) are *non-cyclic*: they carry two neighbours `x i ≠ y i` in `J`
 with `σᵢ (x i) = y i`, and the path starting at `x i` is left out. Then the edges `i x i` and
 `i y i` are used once instead of twice, which leaves room for

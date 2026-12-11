@@ -6,6 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.KeyLemma
+import Mathlib.GroupTheory.Perm.List
 
 /-!
 # Covering Families and Corollary 1 of Zhu
@@ -278,5 +279,63 @@ theorem algCh_of_cover (hE : ∀ e ∈ E, ¬ e.IsDiag) {b : ℕ} (h₁ : AlgCh (
       split_ifs with h'
       · subst h'; exact absurd (hijE e he) hf
       · rfl
+
+/-- Algebraic choosability is monotone in the bound. -/
+theorem AlgCh.mono {E : Finset (Sym2 V)} {b b' : ℕ} (h : AlgCh E b) (hb : b ≤ b') : AlgCh E b' := by
+  obtain ⟨K, hK, hK0, hS⟩ := h
+  exact ⟨K, fun e ↦ (hK e).trans hb, hK0, hS⟩
+
+/-- The graph without edges is algebraically `(1, b+1)`-choosable for every `b`. -/
+theorem algCh_empty (b : ℕ) : AlgCh (∅ : Finset (Sym2 V)) b :=
+  ⟨0, fun _ ↦ Nat.zero_le _, fun _ _ ↦ rfl, 1, one_mem_edgeW 0, by
+    simp [edgeQ, factorialPair_one_one]⟩
+
+/-! ### 4. Fixed-Point-Free Permutations and Triangles -/
+
+theorem exists_perm_fpf {T : Finset V} {x y : V} (hx : x ∈ T) (hy : y ∈ T)
+    (hxy : x ≠ y) :
+    ∃ σ : Equiv.Perm V, σ x = y ∧ ∀ t ∈ T, σ t ∈ T ∧ σ.symm t ∈ T ∧ σ t ≠ t := by
+  classical
+  set l := x :: y :: ((T.erase x).erase y).toList
+  have hl : l.Nodup := by
+    refine List.nodup_cons.mpr ⟨?_, List.nodup_cons.mpr ⟨?_, nodup_toList _⟩⟩
+    · simp [hxy]
+    · simp
+  have hmem : ∀ t, t ∈ l ↔ t ∈ T := by
+    intro t
+    simp only [l, List.mem_cons, mem_toList, mem_erase]
+    constructor
+    · rintro (rfl | rfl | ⟨-, -, h⟩) <;> assumption
+    · intro ht
+      by_cases h₁ : t = x
+      · exact Or.inl h₁
+      by_cases h₂ : t = y
+      · exact Or.inr (Or.inl h₂)
+      exact Or.inr (Or.inr ⟨h₂, h₁, ht⟩)
+  refine ⟨l.formPerm, List.formPerm_apply_head x y _ hl, fun t ht ↦ ⟨?_, ?_, ?_⟩⟩
+  · exact (hmem _).mp (List.formPerm_apply_mem_of_mem ((hmem t).mpr ht))
+  · rw [← hmem, ← List.formPerm_mem_iff_mem, Equiv.apply_symm_apply]
+    exact (hmem t).mpr ht
+  · exact (List.formPerm_apply_mem_ne_self_iff _ hl t ((hmem t).mpr ht)).mpr (by simp [l])
+
+theorem walkK_triangle (a b i : V) :
+    walkK [a, b, i, a] =
+      Finsupp.single s(a, b) 1 + Finsupp.single s(b, i) 1 + Finsupp.single s(i, a) 1 := by
+  simp only [walkK, add_zero, add_assoc]
+
+theorem X_mem_edgeW_triangle (a b i : V) :
+    X a ∈ edgeW (walkK [a, b, i, a]) ∧ X b ∈ edgeW (walkK [a, b, i, a]) := by
+  have half : ∀ (v : V) (K : Sym2 V →₀ ℕ),
+      X v - (-1) ^ 3 * X v ∈ edgeW K → (X v : MvPolynomial V ℝ) ∈ edgeW K := fun v K h ↦ by
+    have e : X v - (-1) ^ 3 * X v = (2 : ℝ) • (X v : MvPolynomial V ℝ) := by
+      rw [two_smul]; ring
+    rw [e] at h
+    have := Submodule.smul_mem _ (1 / 2 : ℝ) h
+    rwa [smul_smul, show (1 / 2 : ℝ) * 2 = 1 by norm_num, one_smul] at this
+  refine ⟨half a _ (walk_mem_edgeW a [b, i, a]), half b _ ?_⟩
+  have h := walk_mem_edgeW b [i, a, b]
+  have e : walkK [b, i, a, b] = walkK [a, b, i, a] := by
+    simp only [walkK]; abel
+  rwa [e] at h
 
 end PaperLib.ZhuOneFive
