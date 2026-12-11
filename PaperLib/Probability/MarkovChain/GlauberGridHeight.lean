@@ -127,6 +127,17 @@ theorem glauberStep_ne_self_iff {c : (rectGridGraph m n).Coloring (Fin 3)} {v : 
   rw [heq, ite_eq_left rfl] at hv
   exact hv.symm
 
+/-- The checkerboard coloring with colors `0` and `1`, used below as a witness. -/
+private def checker3 (m n : ℕ) : (rectGridGraph m n).Coloring (Fin 3) :=
+  SimpleGraph.Coloring.mk (fun u ↦ Fin.castSucc (rectGridParity u)) fun h heq ↦
+    rectGridParity_ne_of_adj h (Fin.castSucc_injective _ heq)
+
+/-- Non-vacuity: color `2` is a Glauber move at every cell of the checkerboard coloring. -/
+example (v : Fin m × Fin n) : IsGlauberMove (checker3 m n) v 2 := by
+  refine ⟨fun w _ ↦ ?_, ?_⟩
+  · exact (Fin.castSucc_lt_last (rectGridParity w)).ne'
+  · exact (Fin.castSucc_lt_last (rectGridParity v)).ne'
+
 end Moves
 
 /-! ### 2. Moves in height coordinates -/

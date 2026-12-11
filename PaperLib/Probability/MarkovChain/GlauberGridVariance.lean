@@ -207,6 +207,9 @@ theorem exists_isTower_of_unique_higher (hl : IsHeightLift c h) :
         simp only [one_ne_zero, ↓reduceIte] at hw hw'
         exact color_eq_of_isHeightLift hl ((hall w hw).trans (hall w' hw').symm)
 
+/-- Non-vacuity: three cells of one column in a straight line. -/
+example : IsStraightStep (m := 3) (n := 1) (0, 0) (1, 0) (2, 0) := ⟨by decide, by decide⟩
+
 end UniqueHigher
 
 /-! ### Color negation -/

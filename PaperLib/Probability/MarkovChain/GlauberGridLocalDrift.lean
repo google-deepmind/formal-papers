@@ -222,6 +222,9 @@ private theorem card_gridNbrs_sharesLine (hm : 2 ≤ m) (hn : 2 ≤ n) (w : Fin 
     · rw [filter_false_of_mem fun u hu ↦ fun h' ↦ h ((hcol u hu).mp h'), card_empty,
         ite_eq_right h]
 
+/-- Non-vacuity: two cells of the first row share a line. -/
+example : SharesLine (m := 2) (n := 2) (0, 0) (0, 1) := Or.inl ⟨rfl, rfl⟩
+
 end Geometry
 
 /-! ### 2. Proposals that recolor or move next to the disagreement -/
