@@ -1,6 +1,7 @@
 module
 
-public import PaperLib.Probability.MarkovChain.GlauberGridNear
+public import PaperLib.Probability.MarkovChain.GlauberGridAux
+import PaperLib.Probability.MarkovChain.GlauberGridNear
 
 /-!
 # Variance of the Coupled Chain with Tower Moves

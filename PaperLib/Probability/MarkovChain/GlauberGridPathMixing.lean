@@ -6,6 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Probability.MarkovChain.GlauberGridPath
+import PaperLib.Probability.MarkovChain.GlauberGridCompare
 
 /-!
 # Glauber dynamics on $3$-colorings of a path
