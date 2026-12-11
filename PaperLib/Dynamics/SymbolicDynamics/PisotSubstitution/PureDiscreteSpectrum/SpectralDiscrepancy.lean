@@ -5,15 +5,31 @@ public import PaperLib.Dynamics.SymbolicDynamics.PisotSubstitution.PureDiscreteS
 public import PaperLib.Dynamics.SymbolicDynamics.PisotSubstitution.PureDiscreteSpectrum.SpectralPerron
 public import PaperLib.Dynamics.SymbolicDynamics.PisotSubstitution.PureDiscreteSpectrum.AlgebraLegalWords
 
-public section
-
-/-! # Uniform discrepancy on all native legal bi-infinite blocks
+/-!
+# Uniform discrepancy on all native legal bi-infinite blocks
 
 Centering a row by its mean against the normalized right Perron vector
 annihilates the Perron direction. Summing its absolute scalar iterates over
 the finite set of first-level proper prefix populations gives a single
 summable majorant for the two endpoint expansions of every block.
+
+## Main results
+
+* `stable_population_majorant` bounds iterated heights simultaneously on a finite set.
+* `stable_prefix_digit_majorant` applies that bound to proper prefix populations.
+* `native_pisot_legal_block_discrepancy` bounds discrepancies uniformly over legal blocks
+  for a primitive irreducible Pisot substitution.
+
+## References
+
+* S. Akiyama, M. Barge, V. Berthé, J.-Y. Lee and A. Siegel, *On the Pisot substitution
+  conjecture*, in Mathematics of Aperiodic Order, Progr. Math. 309 (2015), 33–72.
+  DOI 10.1007/978-3-0348-0903-0_2.
+* Chunqing Liu and Chuyu Liu, *Pure discrete spectrum for irreducible Pisot substitutions*
+  (2026).
 -/
+
+public section
 
 noncomputable section
 
@@ -47,8 +63,10 @@ private theorem physicalHeight_eq_dotProduct (q : Letter → ℝ) (v : Populatio
     physicalHeight q v = q ⬝ᵥ (fun i ↦ (v i : ℝ)) := by
   simp [physicalHeight_def, Perron.populationHeight_def, dotProduct, Rat.smul_def, mul_comm]
 
-/-- A finite set of population vectors admits a simultaneous summable majorant
-for all its iterates in a stable direction. -/
+/-- Let `σ` be an irreducible Pisot substitution with eigenvalue `β`, and let `f ≠ 0` be
+a right `β`-eigenvector of its incidence matrix. If `q ⬝ᵥ f = 0`, each finite set of populations
+`D` admits a nonnegative summable majorant `b` such that
+`|physicalHeight q ((pushPopulation σ)^[n] d)| ≤ b n` for every `n` and every `d ∈ D`. -/
 theorem stable_population_majorant (σ : Substitution) (β : ℝ)
     (hP : IsIrreduciblePisot σ β) (f q : Letter → ℝ) (hf0 : f ≠ 0)
     (hf : ((incidence σ).map (Int.castRingHom ℝ)).mulVec f = β • f) (hq : q ⬝ᵥ f = 0)

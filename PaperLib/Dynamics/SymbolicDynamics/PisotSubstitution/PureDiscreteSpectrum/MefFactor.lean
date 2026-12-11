@@ -4,9 +4,28 @@ module
 public import PaperLib.Dynamics.SymbolicDynamics.PisotSubstitution.PureDiscreteSpectrum.MefAffine
 public import PaperLib.Dynamics.SymbolicDynamics.PisotSubstitution.PureDiscreteSpectrum.MefFinite
 
-public section
+/-!
+# A uniformly finite rotation factor for native histories
 
-/-! # A uniformly finite native history rotation factor from the original hypotheses -/
+The phase history gives a rotation factor with uniformly bounded fibres. Projection to
+level zero intertwines both the history flow and inflation with their suspension analogues.
+
+## Main results
+
+* `NativeTorusLift.historyFactor_fibre_bound` bounds all fibres by one finite constant.
+* `NativeHistory.projection_isSemiconjugacy` and `NativeHistory.projection_inflation`
+  describe the action on the present tiling.
+
+## References
+
+* S. Akiyama, M. Barge, V. Berthé, J.-Y. Lee and A. Siegel, *On the Pisot substitution
+  conjecture*, in Mathematics of Aperiodic Order, Progr. Math. 309 (2015), 33–72.
+  DOI 10.1007/978-3-0348-0903-0_2.
+* Chunqing Liu and Chuyu Liu, *Pure discrete spectrum for irreducible Pisot substitutions*
+  (2026).
+-/
+
+public section
 
 noncomputable section
 open Set Function MeasureTheory TopologicalSpace
@@ -108,6 +127,11 @@ namespace NativeHistory
 /-- The present tiling of a substitution history. -/
 def projection (hp : IsPrimitive σ) (hl : IsPerronLength σ β ℓ) :
     C(NativeHistory hp hl, Suspension σ ℓ) := ⟨fun x => x.val 0, continuous_level 0⟩
+
+/-- The projection to the present tiling is evaluation at level zero as a continuous map. -/
+theorem projection_def (hp : IsPrimitive σ) (hl : IsPerronLength σ β ℓ) :
+    projection hp hl = ⟨fun x ↦ x.val 0, continuous_level 0⟩ := by
+  exact ContinuousMap.ext (fun _ ↦ rfl)
 
 theorem projection_isSemiconjugacy (hp : IsPrimitive σ) (hl : IsPerronLength σ β ℓ) (hβ : β ≠ 0) :
     Flow.IsSemiconjugacy (projection hp hl) (flow hp hl hβ) (nativeSuspensionFlow σ ℓ) :=

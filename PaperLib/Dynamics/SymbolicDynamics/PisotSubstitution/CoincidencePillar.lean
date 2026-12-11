@@ -1,7 +1,8 @@
 module
 
-public import PaperLib.Dynamics.SymbolicDynamics.PisotSubstitution.BalancedPairTermination
+public import PaperLib.Dynamics.SymbolicDynamics.PisotSubstitution.BalancedPair
 
+import PaperLib.Dynamics.SymbolicDynamics.PisotSubstitution.BalancedPairTermination
 import PaperLib.Dynamics.SymbolicDynamics.PisotSubstitution.PureDiscreteSpectrum
 
 /-!
@@ -25,7 +26,7 @@ Both arguments use only standard Lean axioms.
    `PisotSubstitutionConjecture`, separated forward/converse directions of Hollander–Solomyak,
    and `hasPureDiscreteSpectrum_fibonacciSubstitution`.
 
-## Main declarations
+## Main results
 
 * `hollanderSolomyak_hasPureDiscreteSpectrum_iff_terminatesWithCoincidence`
 * `bargeDiamond_hasPureDiscreteSpectrum_of_card_eq_two`
@@ -35,6 +36,18 @@ Both arguments use only standard Lean axioms.
 * `exists_terminatesWithCoincidence_of_hasPureDiscreteSpectrum`
 * `hasPureDiscreteSpectrum_of_terminatesWithCoincidence`
 * `hasPureDiscreteSpectrum_fibonacciSubstitution`
+
+## References
+
+* M. Hollander and B. Solomyak, *Two-symbol Pisot substitutions have pure discrete spectrum*,
+  Ergodic Theory Dynam. Systems 23 (2003), no. 2, 533–540. DOI 10.1017/S0143385702001384.
+* M. Barge and B. Diamond, *Coincidence for substitutions of Pisot type*,
+  Bull. Soc. Math. France 130 (2002), no. 4, 619–626. DOI 10.24033/bsmf.2433.
+* S. Akiyama, M. Barge, V. Berthé, J.-Y. Lee and A. Siegel, *On the Pisot substitution
+  conjecture*, in Mathematics of Aperiodic Order, Progr. Math. 309 (2015), 33–72, Thm. 5.3.
+  DOI 10.1007/978-3-0348-0903-0_2.
+* Chunqing Liu and Chuyu Liu, *Pure discrete spectrum for irreducible Pisot substitutions*
+  (2026).
 -/
 
 public section
@@ -45,12 +58,11 @@ namespace PaperLib.SymbolicDynamics.Substitution
 
 /-! ### 1. Coincidence criterion and binary spectrum -/
 
-/-- **Hollander–Solomyak coincidence criterion** (Hollander–Solomyak 2003, *Ergodic Theory Dynam.
-Systems* 23, 533–540; Akiyama–Barge–Berthé–Lee–Siegel 2015, in *Mathematics of Aperiodic Order*,
-Progress in Math. 309, pp. 33–72, Birkhäuser, Thm. 5.3): an irreducible Pisot substitution `φ` over
-a finite discrete alphabet `α` admitting a fixed point `u : ℕ → α` has pure discrete spectrum if
-and only if there exists a nonempty prefix `x` of `u` such that the balanced-pair algorithm for `φ`
-on `(u, x)` terminates with coincidence. -/
+/-- **Hollander–Solomyak coincidence criterion**. An irreducible Pisot substitution `φ` on
+a finite discrete alphabet with fixed point `u` has pure discrete spectrum if and only if the
+balanced-pair algorithm terminates with coincidence for some nonempty prefix of `u`.
+See Hollander–Solomyak (2003, DOI 10.1017/S0143385702001384) and Akiyama et al.
+(2015, Thm. 5.3, DOI 10.1007/978-3-0348-0903-0_2). -/
 theorem hollanderSolomyak_hasPureDiscreteSpectrum_iff_terminatesWithCoincidence
     {α : Type*} [Fintype α] [DecidableEq α] [TopologicalSpace α] [DiscreteTopology α]
     {φ : α → List α} (hφ : IsIrreduciblePisot φ) {u : ℕ → α} (hu : IsFixedPoint φ u) :
@@ -59,10 +71,9 @@ theorem hollanderSolomyak_hasPureDiscreteSpectrum_iff_terminatesWithCoincidence
     ⟨List.cons_ne_nil (u 0) [], by simp⟩⟩,
     fun _ ↦ hasPureDiscreteSpectrum_of_isIrreduciblePisot hφ⟩
 
-/-- **Barge–Diamond binary Pisot substitution theorem** (Barge–Diamond 2002, *Bull. Soc. Math.
-France* 130(4), 619–626; Hollander–Solomyak 2003, *Ergodic Theory Dynam. Systems* 23, 533–540):
-every irreducible Pisot substitution `φ` on a two-letter finite discrete alphabet has pure discrete
-spectrum. -/
+/-- **Barge–Diamond binary Pisot substitution theorem**. Every irreducible Pisot substitution
+on a two-letter finite discrete alphabet has pure discrete spectrum. See Barge–Diamond
+(2002, DOI 10.24033/bsmf.2433) and Hollander–Solomyak (2003, DOI 10.1017/S0143385702001384). -/
 theorem bargeDiamond_hasPureDiscreteSpectrum_of_card_eq_two
     {α : Type*} [Fintype α] [DecidableEq α] [TopologicalSpace α] [DiscreteTopology α]
     (_hcard : Fintype.card α = 2) {φ : α → List α} (hφ : IsIrreduciblePisot φ) :
@@ -86,7 +97,7 @@ theorem exists_terminatesWithCoincidence_of_hasPureDiscreteSpectrum
     ∃ x : List α, IsNonemptyPrefix x u ∧ TerminatesWithCoincidence φ u x := by
   obtain ⟨x, hx⟩ :=
     (hollanderSolomyak_hasPureDiscreteSpectrum_iff_terminatesWithCoincidence hφ hu).mp hpds
-  exact ⟨x, hx.1, hx⟩
+  exact ⟨x, hx.left, hx⟩
 
 /-- **Converse Hollander–Solomyak direction**: if an irreducible Pisot substitution `φ` with fixed
 point `u` terminates with coincidence on some word `x`, then `φ` has pure discrete spectrum. -/
