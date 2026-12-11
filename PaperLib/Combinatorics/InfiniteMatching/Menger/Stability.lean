@@ -1,24 +1,44 @@
 /-
 Copyright 2026 Guillaume Baud and the Left to Solve contributors.
+Modifications copyright (c) 2026 Chunqing Liu, Chuyu Liu. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted from Ali Uyar's Lean formalization in lefttosolve2/open-math-agents, PR 88555,
-including components by yuka30240, dk8827 and AttaQ. Changes include generalization to
-arbitrary universes, cardinal bounds, modularization and adaptation to Lean 4.36.
-Authors: Chunqing Liu, Chuyu Liu
-Authorship is for the adaptation and new contributions in this revision,
-not the pre-existing formalization credited above.
+Adapted from Ali Uyar (aliuyar1234), lefttosolve2/open-math-agents, PR 88555,
+with contributions by yuka30240 (compactness), dk8827 (waves and concatenation)
+and AttaQ (source trimming). See README.md for the pinned sources and license notices.
+Changes include generalization to arbitrary universes, modularization and the Lean 4.36 port.
+Authors: Chunqing Liu, Chuyu Liu (adaptation)
 -/
 module
 
 public import PaperLib.Combinatorics.InfiniteMatching.Menger.PathLimits
+import Mathlib.Data.List.ChainOfFn
+import Mathlib.Order.Filter.AtTopBot.Basic
+import Mathlib.Order.Filter.Finite
 import Mathlib.Tactic.Choose
 
 /-!
 # Stability along a ladder and deletion of vertices
 
-Part of the proof of the undirected infinite Menger theorem of Aharoni and Berger
-(*Inventiones Mathematicae* 176 (2009), 1–62). For the statement see
-`PaperLib.SimpleGraph.infiniteMenger` in `InfiniteMatching.InfiniteMenger`.
+Track the stages at which the terminal status of a vertex changes. A closed
+unbounded set of stages controls the limit diagram. Cutting walks at the deleted
+vertices then identifies the surviving edges.
+
+## Main definitions
+
+* `Hole`
+* `splitAtHoles`
+* `IsReserve`
+
+## Main results
+
+* `exists_club_isBlueprint_limitDiagram`
+* `exists_splitAtHoles_edge_iff`
+
+## References
+
+* R. Aharoni and E. Berger, *Menger's theorem for infinite graphs*,
+  Invent. Math. 176 (2009), no. 1, 1–62. DOI 10.1007/s00222-008-0157-3.
+  For the undirected conclusion see `PaperLib.SimpleGraph.infiniteMenger`.
 -/
 
 universe z
@@ -44,7 +64,7 @@ private lemma exists_pair_infix_of_mem {L : List V} {z} (c : 1 < L.length) (h : 
     ∃ x y, List.IsInfix [x, y] L ∧ (z = x ∨ z = y) := by
   have a (k) (d : k + 1 < L.length) : List.IsInfix [L[k], L[k + 1]] L := by
     refine
-      List.infix_iff_getElem?.2
+      List.infix_iff_getElem?.mpr
         ⟨k, by
           simp
           omega, ?_⟩
@@ -52,20 +72,20 @@ private lemma exists_pair_infix_of_mem {L : List V} {z} (c : 1 < L.length) (h : 
     · simp
     · simp [Nat.add_comm]
     · simp at b
-  have ⟨n, b, eq⟩ := List.mem_iff_getElem.1 h
+  have ⟨n, b, eq⟩ := List.mem_iff_getElem.mp h
   by_cases next : n + 1 < L.length
   · grind
   · cases n with
     | zero => omega
     | succ k => exact ⟨_, _, a k b, .inr eq.symm⟩
 
-lemma blue_edge_of_forwardEdge (Q : AlternatingPath S.blue S.red) {x y}
+private lemma blue_edge_of_forwardEdge (Q : AlternatingPath S.blue S.red) {x y}
     (e : Q.forwardEdge x y) : S.blue.edge x y := by
   have ⟨n, a, b, f⟩ := e
   have ⟨i, p⟩ := Q.forward_infix n a b
   exact ⟨i, f.trans p⟩
 
-lemma mem_red_of_mem_forward_link (Q : AlternatingPath S.blue S.red) {n} (c : Q.liveAt n)
+private lemma mem_red_of_mem_forward_link (Q : AlternatingPath S.blue S.red) {n} (c : Q.liveAt n)
     (f : Q.backward n = false) {x} (mem : x ∈ SimpleGraph.Walk.support (Q.link n))
     (d : x ∈ Y.vertices) : x ∈ S.red.vertices := by
   obtain ⟨a, b, p, rfl | rfl⟩ :=
@@ -75,11 +95,11 @@ lemma mem_red_of_mem_forward_link (Q : AlternatingPath S.blue S.red) {n} (c : Q.
         have ne := Q.ne_next n c
         grind (splits := 3))
       mem
-  · exact (S.covered (S.blue_edge_of_forwardEdge Q ⟨n, c, f, p⟩)).1 d
-  · exact (S.covered (S.blue_edge_of_forwardEdge Q ⟨n, c, f, p⟩)).2 d
+  · exact (S.covered (S.blue_edge_of_forwardEdge Q ⟨n, c, f, p⟩)).left d
+  · exact (S.covered (S.blue_edge_of_forwardEdge Q ⟨n, c, f, p⟩)).right d
 
 /-- Lift an itinerary on the restricted families to the original families. -/
-def lift (Q : AlternatingPath S.blue S.red) : AlternatingPath Z Y :=
+private def lift (Q : AlternatingPath S.blue S.red) : AlternatingPath Z Y :=
   {
     Q with
     forward_infix :=
@@ -99,13 +119,13 @@ def lift (Q : AlternatingPath S.blue S.red) : AlternatingPath Z Y :=
         Q.last n size d (S.mem_red_of_mem_forward_link Q a d (Q.link n).end_mem_support c) }
 
 /-- The starting position of a red segment in its parent path. -/
-def offset (i : S.red.Index) :=
-  (List.infix_iff_getElem?.1 (S.infix_parent i)).choose
+private def offset (i : S.red.Index) :=
+  (List.infix_iff_getElem?.mp (S.infix_parent i)).choose
 
 private lemma vertexAt_parent {i k x} (o : S.red.vertexAt i k x) :
     Y.vertexAt (S.parent i) (S.offset i + k) x := by grind [vertexAt, offset]
 
-lemma reversedAt_lift_iff (Q : AlternatingPath S.blue S.red) {j t} :
+private lemma reversedAt_lift_iff (Q : AlternatingPath S.blue S.red) {j t} :
     (S.lift Q).reversedAt j t ↔
       ∃ i k, S.parent i = j ∧ S.offset i + k = t ∧ Q.reversedAt i k := by
   constructor
@@ -119,17 +139,17 @@ lemma reversedAt_lift_iff (Q : AlternatingPath S.blue S.red) {j t} :
       ⟨x, y, S.vertexAt_parent p, by simpa only [Nat.add_assoc] using S.vertexAt_parent q,
         n, hn, b, e⟩
 
-lemma exists_red_vertexAt {x i k} (b : x ∈ S.red.vertices) (p : Y.vertexAt i k x) :
+private lemma exists_red_vertexAt {x i k} (b : x ∈ S.red.vertices) (p : Y.vertexAt i k x) :
     ∃ j n, S.parent j = i ∧ S.offset j + n = k ∧ S.red.vertexAt j n x := by
   have ⟨j, c⟩ := b
-  have ⟨n, h, eq⟩ := List.mem_iff_getElem.1 c
+  have ⟨n, h, eq⟩ := List.mem_iff_getElem.mp c
   have o := (List.getElem?_eq_getElem h).trans (congrArg some eq)
   have a := Y.vertexAt_unique (S.vertexAt_parent o) p
-  exact ⟨j, n, a.1, a.2, o⟩
+  exact ⟨j, n, a.left, a.right, o⟩
 
 open scoped Classical in
 /-- Transfer safe intervals to the parent paths using their offsets. -/
-def liftSafe (Q : AlternatingPath S.blue S.red) (s : Q.SafeIntervals) :
+private def liftSafe (Q : AlternatingPath S.blue S.red) (s : Q.SafeIntervals) :
     (S.lift Q).SafeIntervals := by
   let a (f : S.red.Index → ℕ) (j) :=
     if h : j ∈ Set.range S.parent then S.offset h.choose + f h.choose else 0
@@ -148,22 +168,22 @@ def liftSafe (Q : AlternatingPath S.blue S.red) (s : Q.SafeIntervals) :
       constructor
       · rintro ⟨l, k, eq, rfl, c⟩
         obtain rfl := S.parent.injective eq
-        have ⟨lo, hi⟩ := (s.interval l k).1 c
+        have ⟨lo, hi⟩ := (s.interval l k).mp c
         omega
       · rintro ⟨lo, hi⟩
-        exact ⟨i, t - S.offset i, rfl, by omega, (s.interval _ _).2 ⟨by omega, by omega⟩⟩
+        exact ⟨i, t - S.offset i, rfl, by omega, (s.interval _ _).mpr ⟨by omega, by omega⟩⟩
     · grind
   · intro i k x y f p
     obtain ⟨j, n, rfl, rfl, o⟩ :=
       S.exists_red_vertexAt
-        ((S.covered (S.blue_edge_of_forwardEdge Q f)).2 ⟨i, List.mem_of_getElem? p⟩) p
+        ((S.covered (S.blue_edge_of_forwardEdge Q f)).right ⟨i, List.mem_of_getElem? p⟩) p
     obtain ⟨m, rfl, c⟩ := s.target_reversed f o
-    exact ⟨_, by omega, (S.reversedAt_lift_iff Q).2 ⟨j, m, rfl, rfl, c⟩⟩
+    exact ⟨_, by omega, (S.reversedAt_lift_iff Q).mpr ⟨j, m, rfl, rfl, c⟩⟩
   · intro i k x y f p
     obtain ⟨j, n, rfl, rfl, o⟩ :=
       S.exists_red_vertexAt
-        ((S.covered (S.blue_edge_of_forwardEdge Q f)).1 ⟨i, List.mem_of_getElem? p⟩) p
-    exact (S.reversedAt_lift_iff Q).2 ⟨j, n, rfl, rfl, s.source_reversed f o⟩
+        ((S.covered (S.blue_edge_of_forwardEdge Q f)).left ⟨i, List.mem_of_getElem? p⟩) p
+    exact (S.reversedAt_lift_iff Q).mpr ⟨j, n, rfl, rfl, s.source_reversed f o⟩
 
 private lemma frequentSafePrefixes_lift {Q : AlternatingPath S.blue S.red} {n}
     (p : Q.frequentSafePrefixes n) : (S.lift Q).frequentSafePrefixes n := by
@@ -210,14 +230,14 @@ lemma hasDistinctEnds_of_finiteItineraryTraces (f : FiniteItineraryTraces G)
   apply hasDistinctEnds_of_finite_subfamilies
   intro F o _ I
   let R := Y.subfamily (I : Set Y.Index)
-  have r : R.vertices ⊆ Y.vertices := fun _ ⟨i, h⟩ => ⟨i.1, h⟩
+  have r : R.vertices ⊆ Y.vertices := fun _ ⟨i, h⟩ => ⟨i.val, h⟩
   let : Finite R.Index := inferInstanceAs (Finite ↥I)
   have ⟨T, e, b, d⟩ :=
-    exists_finset_with_routingTraces (Z := Z) (Y := R) F (fun x hx => (o hx).1)
-      ((l.mono_left o).mono_right r) (fun _ ⟨i, h⟩ => c ⟨i.1, h⟩)
+    exists_finset_with_routingTraces (Z := Z) (Y := R) F (fun x hx => (o hx).left)
+      ((l.mono_left o).mono_right r) (fun _ ⟨i, h⟩ => c ⟨i.val, h⟩)
       (by
         rintro x Aa ⟨i, hit⟩
-        have ⟨j, eq⟩ := q x Aa ⟨i.1, hit⟩
+        have ⟨j, eq⟩ := q x Aa ⟨i.val, hit⟩
         exact
           ⟨i,
             (congrArg Y.finish
@@ -233,7 +253,7 @@ lemma hasDistinctEnds_of_finiteItineraryTraces (f : FiniteItineraryTraces G)
         (by
           rw [S.final_vertex]
           rintro ⟨i, h⟩
-          exact (b hv).2 ⟨_, (S.infix_parent i).subset h⟩)
+          exact (b hv).right ⟨_, (S.infix_parent i).subset h⟩)
     exact
       ⟨u, hu, b hv, _, m, y, k, n.trans S.final_vertex, S.frequentSafePrefixes_lift p,
         ⟨S.liftSafe Q s⟩⟩
@@ -251,7 +271,7 @@ lemma mem_ends_of_between {a b c : I} (g : a ≤ b) (f : b ≤ c) {x : V} (ha : 
   by_contra hb
   exact
     (roof_sdiff_subset_of_essential (by simpa only [← L.trim c] using L.mono f)
-          ⟨L.mono g (subset_roof ha), hb⟩).2
+          ⟨L.mono g (subset_roof ha), hb⟩).right
       (L.trim c ▸ e)
 
 lemma start_eq_of_mem_track {x t : V} {j : I} (h : t ∈ L.track x) (a : t ∈ L.ends j) :
@@ -266,8 +286,8 @@ private lemma exists_mem_eventualSet_of_finite {J : Type z} [LinearOrder J] [Non
     (mono : Monotone d) {S : Set V} (finite : S.Finite)
     (g : ∀ j, ∃ x ∈ S, x ∈ L.ends (d j)) : ∃ x ∈ S, x ∈ eventualSet (L.ends ∘ d) := by
   have ⟨x, h, f⟩ :=
-    finite.frequently_exists.1 (Eventually.of_forall g : ∀ᶠ j in atTop, _).frequently
-  have e := frequently_atTop.1 f
+    finite.frequently_exists.mp (Eventually.of_forall g : ∀ᶠ j in atTop, _).frequently
+  have e := frequently_atTop.mp f
   have ⟨a, _, ha⟩ := e (Classical.arbitrary J)
   refine ⟨x, h, a, fun b ab => ?_⟩
   have ⟨c, k, i⟩ := e b
@@ -293,18 +313,18 @@ lemma mk_differingTracks_le {κ : Cardinal.{z}} (d : Cardinal.aleph0 ≤ κ)
     #(L.differingTracks a b) ≤ κ := by
   have bound (i j : I) : #(L.missingTracks i j) ≤ κ := by
     have small :=
-      lt_succ_iff.1
+      lt_succ_iff.mp
         (e ▸ L.mk_ends_with_omitted_start_lt_cof (d.trans_lt (e ▸ lt_succ κ)) c i j)
     have sub :
       L.missingTracks i j ⊆
         ⋃ k : ({k : L.ends i | L.start i k ∉ Set.range (L.start j)}),
-          L.track (L.start i k.1) := by
+          L.track (L.start i k.val) := by
       rintro z ⟨k, miss, hz⟩
-      exact Set.mem_iUnion.2 ⟨⟨k, miss⟩, hz⟩
+      exact Set.mem_iUnion.mpr ⟨⟨k, miss⟩, hz⟩
     exact
       (Cardinal.mk_le_mk_of_subset sub).trans
         (mk_iUnion_le_of_bounded d small _ fun k =>
-          (Cardinal.le_aleph0_iff_set_countable.2 (L.countable_track _)).trans d)
+          (Cardinal.le_aleph0_iff_set_countable.mpr (L.countable_track _)).trans d)
   exact mk_union_le_of_bounded d (bound a b) (bound b a)
 
 private lemma exists_club_differingTracks_subset_iUnion (v : Cardinal.aleph0 < cof I)
@@ -319,7 +339,7 @@ private lemma exists_club_differingTracks_subset_iUnion (v : Cardinal.aleph0 < c
   have ⟨C, g, q⟩ := L.exists_club_of_cofinal_starts v d
   refine ⟨C, g, ?_⟩
   intro f β inside t j z p
-  have lt (n : ℕ) := (t (Nat.lt_succ_self n)).trans_le (j.1 ⟨_, rfl⟩)
+  have lt (n : ℕ) := (t (Nat.lt_succ_self n)).trans_le (j.left ⟨_, rfl⟩)
   have AH (i : I) (hi : i < β) : ∃ n, i < f n := by
     obtain ⟨_, ⟨n, rfl⟩, le, _⟩ := j.exists_between hi
     exact ⟨n, le⟩
@@ -339,7 +359,7 @@ private lemma exists_club_differingTracks_subset_iUnion (v : Cardinal.aleph0 < c
               have ⟨n, le⟩ := AH i hi
               exact ⟨f n, le.le, lt n, r n⟩))
     have ⟨n, u⟩ := drop
-    exact Set.mem_iUnion.2 ⟨n, Or.inl ⟨k, u, p⟩⟩
+    exact Set.mem_iUnion.mpr ⟨n, Or.inl ⟨k, u, p⟩⟩
   · have o : ∃ n, L.start β k ∈ A ∪ y '' Iio (f n) := by
       rcases L.src β k with h | ⟨b, hb, eq⟩
       · exact ⟨0, Or.inl h⟩
@@ -350,7 +370,7 @@ private lemma exists_club_differingTracks_subset_iUnion (v : Cardinal.aleph0 < c
         L.notMem_range_start_of_le (lt n).le ((L.wave _).sources_subset_roof u) absent
           ⟨k, rfl⟩
     have ⟨m, e⟩ := c
-    exact Set.mem_iUnion.2 ⟨n, Or.inr ⟨m, e ▸ miss, e ▸ p⟩⟩
+    exact Set.mem_iUnion.mpr ⟨n, Or.inr ⟨m, e ▸ miss, e ▸ p⟩⟩
 end Ladder
 
 namespace Ladder
@@ -359,16 +379,16 @@ variable {I : Type z} [LinearOrder I] {y : I → V} (L : Ladder G A B y)
 
 /-- The union of tracks starting at vertices indexed before the given stage. -/
 @[expose] def earlier (j : I) : Set V :=
-  ⋃ k : Iio j, L.track (y k.1)
+  ⋃ k : Iio j, L.track (y k.val)
 
 lemma mk_earlier_le [WellFoundedLT I] [IsRegularCardinalOrder I] {κ : Cardinal.{z}}
     (inf : Cardinal.aleph0 ≤ κ) (cf : cof I = succ κ) (j : I) : #(L.earlier j) ≤ κ := by
   apply
-    mk_iUnion_le_of_bounded inf _ (fun k : Iio j => L.track (y k.1))
+    mk_iUnion_le_of_bounded inf _ (fun k : Iio j => L.track (y k.val))
       (fun k =>
-        (Cardinal.le_aleph0_iff_set_countable.2 (L.countable_track (y k.1))).trans inf)
+        (Cardinal.le_aleph0_iff_set_countable.mpr (L.countable_track (y k.val))).trans inf)
   exact
-    lt_succ_iff.1
+    lt_succ_iff.mp
       (((mk_Iio_lt j (ord_cardinalMk (α := I))).trans_eq
             Order.cof_eq_cardinalMk.symm).trans_eq
         cf)
@@ -376,9 +396,9 @@ lemma mk_earlier_le [WellFoundedLT I] [IsRegularCardinalOrder I] {κ : Cardinal.
 private lemma earlier_subset_iUnion_of_isLUB {f : ℕ → I} {j : I} (lub : IsLUB (Set.range f) j) :
     L.earlier j ⊆ ⋃ n, L.earlier (f n) := by
   intro x h
-  have ⟨k, h⟩ := Set.mem_iUnion.1 h
-  obtain ⟨_, ⟨n, rfl⟩, lt, _⟩ := lub.exists_between k.2
-  exact Set.mem_iUnion.2 ⟨n, Set.mem_iUnion.2 ⟨⟨k.1, lt⟩, h⟩⟩
+  have ⟨k, h⟩ := Set.mem_iUnion.mp h
+  obtain ⟨_, ⟨n, rfl⟩, lt, _⟩ := lub.exists_between k.property
+  exact Set.mem_iUnion.mpr ⟨n, Set.mem_iUnion.mpr ⟨⟨k.val, lt⟩, h⟩⟩
 end Ladder
 
 namespace Ladder
@@ -401,6 +421,7 @@ private lemma exists_small_closed_set_in_roof [NoMaxOrder I] {κ : Cardinal.{z}}
                 X ∩ L.ends β ⊆ eventualSet L.ends ∧
                   L.differingTracks a β ⊆ X ∧
                     L.earlier β ⊆ X ∧ ∀ u ∈ X, ∀ v ∈ X, b u v ⊆ X := by
+  -- Assign each vertex of Z a stage after which its terminal status is constant.
   have rank (x : V) :
     ∃ i,
       ∀ j ≥ i,
@@ -416,12 +437,13 @@ private lemma exists_small_closed_set_in_roof [NoMaxOrder I] {κ : Cardinal.{z}}
         refine ⟨k, fun j kj _ => ⟨L.mono (A.trans kj) y, fun hj => ?_⟩⟩
         exact
           ((roof_sdiff_subset_of_essential (by simpa only [← L.trim j] using L.mono kj)
-                  ⟨L.mono A y, F⟩).2
+                  ⟨L.mono A y, F⟩).right
               (L.trim j ▸ hj)).elim
     · exact ⟨a, fun _ _ h => (f h).elim⟩
   choose birth later using rank
   have q := E ▸ lt_succ κ
   have ⟨C, t, s⟩ := L.exists_club_differingTracks_subset_iUnion (n.trans_lt q) d a
+  -- Close simultaneously under changes of track, earlier vertices and the given sets.
   have ⟨β, inC, H, D, sub, bound, z, w, l⟩ :=
     exists_small_closed_set_at_club_point n q (t.inter (n.trans_lt q).ne' club) a birth _
       (fun i =>
@@ -430,16 +452,17 @@ private lemma exists_small_closed_set_in_roof [NoMaxOrder I] {κ : Cardinal.{z}}
       (by
         intro f β h lt lub x hx
         rcases hx with h' | h'
-        · have ⟨k, m⟩ := Set.mem_iUnion.1 (s f β (fun n => (h n).1) lt lub h')
-          exact Set.mem_iUnion.2 ⟨k, Or.inl m⟩
-        · have ⟨k, m⟩ := Set.mem_iUnion.1 (L.earlier_subset_iUnion_of_isLUB lub h')
-          exact Set.mem_iUnion.2 ⟨k, Or.inr m⟩)
+        · have ⟨k, m⟩ := Set.mem_iUnion.mp (s f β (fun n => (h n).left) lt lub h')
+          exact Set.mem_iUnion.mpr ⟨k, Or.inl m⟩
+        · have ⟨k, m⟩ := Set.mem_iUnion.mp (L.earlier_subset_iUnion_of_isLUB lub h')
+          exact Set.mem_iUnion.mpr ⟨k, Or.inr m⟩)
       b r c small
+  -- Intersect with the ambient set to obtain the required closure inside the roof.
   refine
-    ⟨β, H, inC.2, _, subset_inter sub m,
+    ⟨β, H, inC.right, _, subset_inter sub m,
       (Cardinal.mk_le_mk_of_subset Set.inter_subset_left).trans bound, fun x f =>
-      ⟨f.2, (later x β (w x f.1).le f.2).1⟩, fun x f =>
-      (later x β (w x f.1.1).le f.1.2).2 f.2,
+      ⟨f.right, (later x β (w x f.left).le f.right).left⟩, fun x f =>
+      (later x β (w x f.left.left).le f.left.right).right f.right,
       subset_inter (Set.subset_union_left.trans z) (e β),
       subset_inter (Set.subset_union_right.trans z) (aux β), ?_⟩
   grind (splits := 3)
@@ -510,10 +533,10 @@ variable {Z Y : Warp G}
 lemma exists_walk_of_edge_chain {n : ℕ} (p : ℕ → V) (c : 0 < n)
     (chain : ∀ j < n, Z.edge (p j) (p (j + 1))) :
     ∃ w : SimpleGraph.Walk G (p 0) (p n),
-      SimpleGraph.Walk.support w = List.ofFn (fun j : Fin (n + 1) => p j.1) ∧
+      SimpleGraph.Walk.support w = List.ofFn (fun j : Fin (n + 1) => p j.val) ∧
         ∃ i,
           List.IsInfix (SimpleGraph.Walk.support w) (SimpleGraph.Walk.support (Z.walk i)) := by
-  let v (j : Fin (n + 1)) := p j.1
+  let v (j : Fin (n + 1)) := p j.val
   let s := List.ofFn v
   have ne : s ≠ [] := by simp [s]
   let w :=
@@ -588,13 +611,13 @@ private lemma eqvGen_of_mem_track
     induction p with
     | nil =>
       intro z f
-      exact List.mem_singleton.1 f ▸ EqvGen.refl _
+      exact List.mem_singleton.mp f ▸ EqvGen.refl _
     | @cons a b c e q ih =>
       have s := q.cons_tail_support
       have first : List.IsInfix [a, b] (a :: (SimpleGraph.Walk.support q)) :=
         ⟨[], (SimpleGraph.Walk.support q).tail, by grind (splits := 3)⟩
       intro z f
-      rcases List.mem_cons.1 f with rfl | f
+      rcases List.mem_cons.mp f with rfl | f
       · exact .refl _
       · exact
           .trans _ _ _ (.rel _ _ ⟨i, k, first.trans d⟩)
@@ -620,10 +643,10 @@ lemma mem_componentsMeeting_iff_exists_mem_track {x u : V} (j : x ∈ L.track u)
     | trans _ _ _ _ _ h g => exact h.trans g
   constructor
   · rintro ⟨_, t, ht, p⟩
-    exact ⟨t, (c p).1 j, ht⟩
+    exact ⟨t, (c p).mp j, ht⟩
   · rintro ⟨t, member, ht⟩
     exact
-      ⟨Set.mem_iUnion.2 ⟨u, j⟩, t, ht,
+      ⟨Set.mem_iUnion.mpr ⟨u, j⟩, t, ht,
         .trans _ _ _ (.symm _ _ (L.eqvGen_of_mem_track j)) (L.eqvGen_of_mem_track member)⟩
 
 private lemma exists_club_trackDiagram_meets_limits [WellFoundedLT I] [IsRegularCardinalOrder I]
@@ -639,6 +662,7 @@ private lemma exists_club_trackDiagram_meets_limits [WellFoundedLT I] [IsRegular
                     (∀ j, x ∈ L.trackDiagram.componentsMeeting (L.ends (d j))) →
                       x ∈ L.trackDiagram.componentsMeeting (L.ends β) ∧
                         x ∈ L.trackDiagram.componentsMeeting (eventualSet (L.ends ∘ d)) := by
+  -- Work at club points where a cofinal sequence of starts yields a start at the limit.
   have ⟨C, m, h⟩ :=
     (show
       ∃ C : Set I,
@@ -661,14 +685,15 @@ private lemma exists_club_trackDiagram_meets_limits [WellFoundedLT I] [IsRegular
           (fun i hi => by
             have ⟨l, le⟩ := c i hi
             exact ⟨d l, le, b l, a l⟩)
-      exact ⟨k.1, ⟨β, k, eq, (L.path β k).end_mem_support⟩, k.property⟩)
+      exact ⟨k.val, ⟨β, k, eq, (L.path β k).end_mem_support⟩, k.property⟩)
   refine ⟨C, m, ?_⟩
   intro β A J z nonempty d mono a b x n
-  have ⟨u, w⟩ := Set.mem_iUnion.1 (n (Classical.arbitrary J)).1
-  have l (j : J) := (L.mem_componentsMeeting_iff_exists_mem_track w _).1 (n j)
+  have ⟨u, w⟩ := Set.mem_iUnion.mp (n (Classical.arbitrary J)).left
+  have l (j : J) := (L.mem_componentsMeeting_iff_exists_mem_track w _).mp (n j)
   have ⟨t, track, k⟩ := h β A d a b l
   have source := L.start_eq_of_mem_track track k
   let p := L.path β ⟨t, k⟩
+  -- Every earlier end set hits the finite path of the surviving track.
   have f (j : J) : ∃ v ∈ SimpleGraph.Walk.support p, v ∈ L.ends (d j) := by
     have ⟨v, r, Aa⟩ := l j
     let q := L.path (d j) ⟨v, Aa⟩
@@ -679,14 +704,16 @@ private lemma exists_club_trackDiagram_meets_limits [WellFoundedLT I] [IsRegular
     have ⟨tail, e⟩ := L.exists_support_append_of_inter (a j).le q.start_mem_support c
     exact
       ⟨v, by
+        -- Use the chosen limit path to express the earlier endpoint as a support member.
         change v ∈ SimpleGraph.Walk.support (L.path β ⟨t, k⟩)
         rw [e]
         exact List.mem_append_left _ q.end_mem_support, Aa⟩
+  -- Finiteness gives a vertex in the eventual end set on that same path.
   have ⟨v, r, o⟩ :=
     L.exists_mem_eventualSet_of_finite mono (SimpleGraph.Walk.support p).finite_toSet f
   exact
-    ⟨(L.mem_componentsMeeting_iff_exists_mem_track w _).2 ⟨t, track, k⟩,
-      (L.mem_componentsMeeting_iff_exists_mem_track w _).2 ⟨v, ⟨β, ⟨t, k⟩, source, r⟩, o⟩⟩
+    ⟨(L.mem_componentsMeeting_iff_exists_mem_track w _).mpr ⟨t, track, k⟩,
+      (L.mem_componentsMeeting_iff_exists_mem_track w _).mpr ⟨v, ⟨β, ⟨t, k⟩, source, r⟩, o⟩⟩
 end Ladder
 
 namespace Ladder
@@ -722,25 +749,28 @@ lemma exists_club_isBlueprint_limitDiagram (u : Cardinal.aleph0 < cof I)
   refine ⟨C, D, ?_⟩
   intro β M J ord nonempty d F f s e Z a top κ mono c AH E t g p chain sink n o
   have r := y β M d mono c AH
+  -- First take the diagram limit with the eventual end set as target.
   have ⟨w, H, ext⟩ :=
     isBlueprint_limitDiagram F E t g p chain (L.mono.comp mono)
-      (fun x _ h => (r x h).2) sink n
+      (fun x _ h => (r x h).right) sink n
       (by
         rintro b ⟨hb, i, after⟩
         have ⟨v, m, Aa⟩ := L.mono (c i).le (subset_roof (after i le_rfl)) b hb .nil
-        exact o ⟨hb, List.mem_singleton.1 m ▸ Aa⟩)
+        exact o ⟨hb, List.mem_singleton.mp m ▸ Aa⟩)
+  -- Move the roof and component conditions from the eventual set to the limit rung.
   refine
     ⟨{ w with
         roofed := Set.iUnion_subset (fun j => (g j).roofed.trans (L.mono (c j).le)),
         covered :=
           (source_or_untouched_component_limitDiagram F (fun i => (g i).warp)
-            (fun i => (g i).covered) (fun x _ h => (r x h).1)),
+            (fun i => (g i).covered) (fun x _ h => (r x h).left)),
         terminals := ?_ },
       ?_, ext⟩
   · intro x z
     exact Or.inl ((w.terminals z).elim id (fun h => n (H ⟨z, h⟩)))
+  -- An essential terminal at the limit cannot disappear from a later stage of the chain.
   · rintro x ⟨z, ht⟩
-    have ⟨j, N⟩ := Set.mem_iUnion.1 z.1
+    have ⟨j, N⟩ := Set.mem_iUnion.mp z.left
     apply H ⟨z, j, ?_⟩
     intro k K
     exact
@@ -748,7 +778,7 @@ lemma exists_club_isBlueprint_limitDiagram (u : Cardinal.aleph0 < cof I)
         (fun miss =>
           (roof_sdiff_subset_of_essential
                 (by simpa only [← L.trim β] using L.mono (c k).le)
-                ⟨L.mono (mono K) ((g j).roofed N), miss⟩).2
+                ⟨L.mono (mono K) ((g j).roofed N), miss⟩).right
             (L.trim β ▸ ht))
 
 /-- The vertices lying on a common ladder track with the given vertex. -/
@@ -785,14 +815,15 @@ lemma IsReserve.exists_disjointInteriors_of_escape {P : Type z} {b : Set P}
     (outside : ¬a q ⊆ X) (Aj : Disjoint (inner q) X) :
     ∃ W, DisjointInteriors b inner W ∧ #W = succ κ :=
   (by
-    rcases h.2.2.2 with m | h
+    rcases h.right.right.right with m | h
     · have a : DisjointInteriors b inner (insert q H) :=
-        ⟨Set.insert_subset valid m.1.1,
-          m.1.2.insert
-            (fun p hp _ => Aj.mono_right ((fun p hp => (sub p).trans (h.2.2.1 p hp)) p hp))⟩
-      have c := m.2 a (subset_insert q H) (Set.mem_insert q H)
-      exact ((fun member => outside (h.2.2.1 q member)) c).elim
-    · exact h.2)
+        ⟨Set.insert_subset valid m.left.left,
+          m.left.right.insert
+            (fun p hp _ => Aj.mono_right ((fun p hp =>
+              (sub p).trans (h.right.right.left p hp)) p hp))⟩
+      have c := m.right a (subset_insert q H) (Set.mem_insert q H)
+      exact ((fun member => outside (h.right.right.left q member)) c).elim
+    · exact h.right)
 
 open scoped Classical in
 lemma exists_small_closed_set_with_reserves [NoMaxOrder I] {κ : Cardinal.{z}}
@@ -820,49 +851,53 @@ lemma exists_small_closed_set_with_reserves [NoMaxOrder I] {κ : Cardinal.{z}}
                             ∀ v : Option V,
                               (∀ z ∈ v, z ∈ X) →
                                 ∃ H, IsReserve (f color u v) inner d κ X H := by
+  -- Choose reserves for all admissible pairs before closing the small set.
   let c (u : V) (v : Option V) := u ∈ Z \ eventualSet L.ends ∧ ∀ z ∈ v, z ∈ Z
   let H (color : Bool) (u : V) (v : Option V) :=
-    if e : c u v then (j color u e.1 v e.2).choose else ∅
+    if e : c u v then (j color u e.left v e.right).choose else ∅
   have r color u v (e : c u v) : IsReserve (f color u v) inner d κ Z (H color u v) := by
-    simpa only [H, dite_eq_left e] using (j color u e.1 v e.2).choose_spec
-  let b (color) (u : V) (v) := ⋃ p : H color u v, d p.1
+    simpa only [H, dite_eq_left e] using (j color u e.left v e.right).choose_spec
+  let b (color) (u : V) (v) := ⋃ p : H color u v, d p.val
   have bounds color u v : #(b color u v) ≤ κ ∧ b color u v ⊆ Z := by
     by_cases e : c u v
     · have h := r color u v e
       exact
-        ⟨mk_iUnion_le_of_bounded m h.2.1 _ (fun p => s p.1),
-          Set.iUnion_subset fun p => h.2.2.1 p.1 p.2⟩
+        ⟨mk_iUnion_le_of_bounded m h.right.left _ (fun p => s p.val),
+          Set.iUnion_subset fun p => h.right.right.left p.val p.property⟩
     · simp [b, H, e]
+  -- Include both colors, whether or not a second vertex is specified.
   let both (u : V) (v) := b false u v ∪ b true u v
   have cap u v : #(both u v) ≤ κ ∧ both u v ⊆ Z :=
-    ⟨mk_union_le_of_bounded m (bounds false u v).1 (bounds true u v).1,
-      Set.union_subset (bounds false u v).2 (bounds true u v).2⟩
+    ⟨mk_union_le_of_bounded m (bounds false u v).left (bounds true u v).left,
+      Set.union_subset (bounds false u v).right (bounds true u v).right⟩
+  -- One closure operation now contains the track and all required reserve vertices.
   let C (u v : V) := (L.trackThrough u ∪ both u none) ∪ both u (some v)
   have ⟨β, lt, inC, X, o, size, inside, CT, D, ear, g⟩ :=
     L.exists_small_closed_set_in_roof m J q a club Z k small w Bs l aux C
       (fun u v =>
         mk_union_le_of_bounded m
           (mk_union_le_of_bounded m
-            ((Cardinal.le_aleph0_iff_set_countable.2 (L.countable_trackThrough u)).trans m)
-            (cap u none).1)
-          (cap u (some v)).1)
+            ((Cardinal.le_aleph0_iff_set_countable.mpr (L.countable_trackThrough u)).trans m)
+            (cap u none).left)
+          (cap u (some v)).left)
       (fun u y v _ =>
-        Set.union_subset (Set.union_subset (n u y) (cap u none).2) (cap u (some v)).2)
+        Set.union_subset (Set.union_subset (n u y) (cap u none).right) (cap u (some v)).right)
   refine
     ⟨β, lt, inC, X, o, size, inside, CT, D, ear, fun x hx z A =>
       g x hx x hx (Or.inl (Or.inl A)), ?_⟩
+  -- Restrict each chosen reserve using closure of the resulting set.
   intro color u y v E
-  have h := r color u v ⟨⟨(inside y.1).1, y.2⟩, fun z A => (inside (E z A)).1⟩
-  refine ⟨H color u v, h.1, h.2.1, ?_, h.2.2.2⟩
+  have h := r color u v ⟨⟨(inside y.left).left, y.right⟩, fun z A => (inside (E z A)).left⟩
+  refine ⟨H color u v, h.left, h.right.left, ?_, h.right.right.right⟩
   intro p F z A
-  have mem : z ∈ b color u v := Set.mem_iUnion.2 ⟨⟨p, F⟩, A⟩
+  have mem : z ∈ b color u v := Set.mem_iUnion.mpr ⟨⟨p, F⟩, A⟩
   have take : z ∈ both u v := by
     cases color with
     | false => exact Or.inl mem
     | true => exact Or.inr mem
   cases v with
-  | none => exact g u y.1 u y.1 (Or.inl (Or.inr take))
-  | some t => exact g u y.1 t (E t rfl) (Or.inr take)
+  | none => exact g u y.left u y.left (Or.inl (Or.inr take))
+  | some t => exact g u y.left t (E t rfl) (Or.inr take)
 end Ladder
 
 namespace Warp
@@ -922,7 +957,7 @@ open scoped Classical in
   exact ⟨fun x => (x, decide (x ∈ X ∧ x = (W.walk r.index).getVert r.lo)), fun h => h⟩
 
 open scoped Classical in
-lemma Hole.tag_ne_of_overlap (r s : W.Hole X) (idx : r.index = s.index) {k x}
+private lemma Hole.tag_ne_of_overlap (r s : W.Hole X) (idx : r.index = s.index) {k x}
     (p : W.vertexAt r.index k x) (lt : r.lo < s.lo) (a : k ≤ r.hi) (b : s.lo ≤ k) :
     r.tag x ≠ s.tag x := by
   have ⟨eq, q⟩ := r.eq_lo_and_mem_of_overlap s idx lt a b
@@ -935,7 +970,7 @@ lemma Hole.tag_ne_of_overlap (r s : W.Hole X) (idx : r.index = s.index) {k x}
     intro e
     have d :=
       (W.vertexAt_unique (e ▸ p)
-          (((W.walk r.index).getVert_eq_support_getElem? (n := r.lo) (by omega)).symm)).2
+          (((W.walk r.index).getVert_eq_support_getElem? (n := r.lo) (by omega)).symm)).right
     omega
   intro d
   have c := congrArg Prod.snd d
@@ -957,6 +992,7 @@ lemma Hole.tag_ne_of_overlap (r s : W.Hole X) (idx : r.index = s.index) {k x}
     intro r s ne
     apply Set.disjoint_left.mpr
     intro z c b
+    -- Unfold both tagged walks and project a potential collision to the original paths.
     change z ∈ SimpleGraph.Walk.support (r.walk.map r.tag) at c
     change z ∈ SimpleGraph.Walk.support (s.walk.map s.tag) at b
     rw [SimpleGraph.Walk.support_map, List.mem_map] at c b
@@ -992,6 +1028,7 @@ lemma Hole.tag_ne_of_overlap (r s : W.Hole X) (idx : r.index = s.index) {k x}
 lemma map_fst_support_splitAtHoles (W : Warp G) (X : Set V) (r : W.Hole X) :
     (SimpleGraph.Walk.support ((W.splitAtHoles X).walk r)).map Prod.fst =
       SimpleGraph.Walk.support r.walk := by
+  -- Forgetting the tag after mapping a hole acts as the identity on its vertices.
   change (SimpleGraph.Walk.support (r.walk.map r.tag)).map Prod.fst = _
   rw [SimpleGraph.Walk.support_map, List.map_map]
   change (SimpleGraph.Walk.support r.walk).map id = _
@@ -1014,7 +1051,8 @@ lemma Hole.exists_of_edge_outside {i : W.Index} {k : ℕ} (live : k < (W.walk i)
   have e : ∃ t, k < t ∧ right t := ⟨_, last⟩
   let hi := Nat.find e
   have a : k < hi ∧ right hi := Nat.find_spec e
-  refine ⟨⟨i, lo, hi, le.trans a.1.le, Nat.find_min' e last, b, a.2, ?_, ?_⟩, rfl, le, a.1⟩
+  refine ⟨⟨i, lo, hi, le.trans a.left.le, Nat.find_min' e last, b,
+    a.right, ?_, ?_⟩, rfl, le, a.left⟩
   · intro t lt c d
     by_cases prev : t ≤ k
     · exact Nat.findGreatest_is_greatest lt prev (Or.inr d)
@@ -1024,10 +1062,10 @@ lemma Hole.exists_of_edge_outside {i : W.Index} {k : ℕ} (live : k < (W.walk i)
 lemma Hole.notMem_or_notMem_of_between (r : W.Hole X) {k} (lo : r.lo ≤ k) (hi : k < r.hi) :
     (W.walk r.index).getVert k ∉ X ∨ (W.walk r.index).getVert (k + 1) ∉ X := by
   by_contra! h
-  have a := lo.eq_of_not_lt (fun lt => r.clear k lt hi h.1)
+  have a := lo.eq_of_not_lt (fun lt => r.clear k lt hi h.left)
   have b : k + 1 = r.hi := by
     by_contra ne
-    exact r.clear _ (by omega) (by omega) h.2
+    exact r.clear _ (by omega) (by omega) h.right
   have ⟨j, e, d, c⟩ := r.outside
   grind (splits := 3)
 
@@ -1039,14 +1077,16 @@ lemma Hole.exists_of_length_eq_zero {i : W.Index} (b : (W.walk i).length = 0)
 
 private lemma Hole.length_splitAtHoles (r : W.Hole X) :
     ((W.splitAtHoles X).walk r).length = r.hi - r.lo := by
+  -- Mapping the hole into the tagged graph preserves its length.
   change (r.walk.map r.tag).length = _
   rw [Walk.length_map]
   simp only [walk, SimpleGraph.Walk.take_length, SimpleGraph.Walk.drop_length]
   exact Nat.min_eq_left (Nat.sub_le_sub_right r.bound _)
 
 private lemma Hole.fst_getVert_splitAtHoles (r : W.Hole X) {j} (bound : j ≤ r.hi - r.lo) :
-    (((W.splitAtHoles X).walk r).getVert j).1 = (W.walk r.index).getVert (r.lo + j) := by
-  change ((r.walk.map r.tag).getVert j).1 = _
+    (((W.splitAtHoles X).walk r).getVert j).fst = (W.walk r.index).getVert (r.lo + j) := by
+  -- Remove the tag before translating from the hole index to the original walk.
+  change ((r.walk.map r.tag).getVert j).fst = _
   rw [Walk.getVert_map]
   change r.walk.getVert j = _
   simp only [walk, SimpleGraph.Walk.take_getVert, SimpleGraph.Walk.drop_getVert,
@@ -1056,18 +1096,19 @@ lemma exists_splitAtHoles_edge_iff {x y : V} :
     (∃ a b : Bool, (W.splitAtHoles X).edge (x, a) (y, b)) ↔ W.edge x y ∧ (x ∉ X ∨ y ∉ X) := by
   constructor
   · rintro ⟨a, b, e⟩
-    have ⟨r, j, h, src, c⟩ := edge_iff_getVert.1 e
+    have ⟨r, j, h, src, c⟩ := edge_iff_getVert.mp e
+    -- The index of a split walk is the hole containing this edge.
     change W.Hole X at r
     rw [r.length_splitAtHoles] at h
     have le := r.order
     have bound := r.bound
     have u := (r.fst_getVert_splitAtHoles h.le).symm.trans (congrArg Prod.fst src)
     have v := (r.fst_getVert_splitAtHoles h).symm.trans (congrArg Prod.fst c)
-    refine ⟨edge_iff_getVert.2 ⟨r.index, r.lo + j, by omega, u, v⟩, ?_⟩
+    refine ⟨edge_iff_getVert.mpr ⟨r.index, r.lo + j, by omega, u, v⟩, ?_⟩
     simpa only [Nat.add_assoc, u, v] using
       r.notMem_or_notMem_of_between (k := r.lo + j) (Nat.le_add_right ..) (by omega)
   · rintro ⟨e, d⟩
-    obtain ⟨i, k, h, rfl, rfl⟩ := edge_iff_getVert.1 e
+    obtain ⟨i, k, h, rfl, rfl⟩ := edge_iff_getVert.mp e
     have ⟨r, eq, lo, hi⟩ := Hole.exists_of_edge_outside h d
     let j := k - r.lo
     have f : j < ((W.splitAtHoles X).walk r).length := by
@@ -1077,7 +1118,7 @@ lemma exists_splitAtHoles_edge_iff {x y : V} :
     have g :
       (W.splitAtHoles X).edge (((W.splitAtHoles X).walk r).getVert j)
         (((W.splitAtHoles X).walk r).getVert (j + 1)) :=
-      edge_iff_getVert.2 ⟨r, j, f, rfl, rfl⟩
+      edge_iff_getVert.mpr ⟨r, j, f, rfl, rfl⟩
     have src := r.fst_getVert_splitAtHoles (j := j) (r.length_splitAtHoles ▸ f).le
     have c := r.fst_getVert_splitAtHoles (j := j + 1) (r.length_splitAtHoles ▸ f)
     have s : r.lo + j = k := Nat.add_sub_of_le lo

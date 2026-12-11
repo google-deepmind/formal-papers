@@ -1,4 +1,5 @@
 /-
+Copyright (c) 2026 Chunqing Liu, Chuyu Liu. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 This revision proves the main theorem using the undirected Menger theorem.
 See InfiniteMenger.lean and the repository README for the source of that formalization.
@@ -48,7 +49,7 @@ It also gives a complete bipartite example and a sharpness counterexample.
    - `SimpleGraph.not_exists_isMatching_isVertexCover_selection_completeGraph_fin3`: proves that
      dropping `G.IsBipartite` fails on `completeGraph (Fin 3)` (`K₃`).
 
-## Main declarations
+## Main results
 
 - `SimpleGraph.IsBipartite.exists_isMatching_isVertexCover`
 - `SimpleGraph.IsBipartite.exists_isMatching_isVertexCover_singleton_inter`
@@ -57,6 +58,17 @@ It also gives a complete bipartite example and a sharpness counterexample.
 - `SimpleGraph.IsBipartite.toHypergraph_vertexCoverNum_eq_matchingNum`
 - `SimpleGraph.exists_isMatching_isVertexCover_completeBipartiteGraph_of_equiv`
 - `SimpleGraph.not_exists_isMatching_isVertexCover_selection_completeGraph_fin3`
+
+The numerical equality uses `ℕ∞`, in which all infinite sets have the same size.
+The matching and the choice of one endpoint per edge retain the incidence data.
+
+## References
+
+* R. Aharoni, *König's duality theorem for infinite bipartite graphs*,
+  J. London Math. Soc. (2) 29 (1984), no. 1, 1–12, Theorem 4.1. DOI 10.1112/jlms/s2-29.1.1.
+* R. Aharoni and E. Berger, *Menger's theorem for infinite graphs*,
+  Invent. Math. 176 (2009), no. 1, 1–62. DOI 10.1007/s00222-008-0157-3.
+  See Theorems 1.6 and 1.7 of the authors' manuscript.
 -/
 
 public section
@@ -223,6 +235,22 @@ private lemma toHypergraph_isMatching_image_edgeSet {V : Type u} {G : SimpleGrap
 
 /-! ### 2. Aharoni's Infinite König Duality Theorem -/
 
+/-- Every edge crosses the bipartition, hence gives a path of length one. -/
+private lemma isVertexCover_of_separates {V : Type u} {G : SimpleGraph V} {A B C : Set V}
+    (hAB : G.IsBipartiteWith A B)
+    (hsep : ∀ x ∈ A, ∀ y ∈ B, ∀ q : G.Walk x y, q.IsPath → ∃ v ∈ q.support, v ∈ C) :
+    G.IsVertexCover C := by
+  have hit {x y : V} (hx : x ∈ A) (hy : y ∈ B) (e : G.Adj x y) : x ∈ C ∨ y ∈ C := by
+    obtain ⟨z, hz, hzC⟩ := hsep x hx y hy e.toWalk e.isPath_toWalk
+    rw [e.support_toWalk, List.mem_cons, List.mem_singleton] at hz
+    rcases hz with rfl | rfl
+    · exact Or.inl hzC
+    · exact Or.inr hzC
+  intro x y e
+  rcases hAB.mem_of_adj e with ⟨hx, hy⟩ | ⟨hx, hy⟩
+  · exact hit hx hy e
+  · exact (hit hy hx e.symm).symm
+
 /-- **Aharoni's infinite König duality theorem (1984).** In every bipartite simple graph
 there is a matching and a vertex cover consisting of one endpoint of each matching edge.
 Apply Menger to the two sides. Every edge is already a path between the sides, so the
@@ -236,38 +264,31 @@ theorem IsBipartite.exists_isMatching_isVertexCover {V : Type u} {G : SimpleGrap
   obtain ⟨A, B, hAB⟩ := hbip.exists_isBipartiteWith
   obtain ⟨ι, a, b, p, C, ha, hb, _, hdisj, hsub, hone, hsep⟩ :=
     PaperLib.SimpleGraph.infiniteMenger G A B
-  have hit {x y : V} (hx : x ∈ A) (hy : y ∈ B) (e : G.Adj x y) : x ∈ C ∨ y ∈ C := by
-    obtain ⟨z, hz, hzC⟩ := hsep x hx y hy e.toWalk e.isPath_toWalk
-    rw [e.support_toWalk, List.mem_cons, List.mem_singleton] at hz
-    rcases hz with rfl | rfl
-    · exact Or.inl hzC
-    · exact Or.inr hzC
-  have hC : G.IsVertexCover C := by
-    intro x y e
-    rcases hAB.mem_of_adj e with ⟨hx, hy⟩ | ⟨hx, hy⟩
-    · exact hit hx hy e
-    · exact (hit hy hx e.symm).symm
+  have hC := isVertexCover_of_separates hAB hsep
+  -- Opposite sides are disjoint, so each chosen path has a first edge.
   let d (i : ι) := (p i).snd
   have hadj (i : ι) : G.Adj (a i) (d i) := by
     apply Walk.adj_snd (p := p i)
     apply Walk.not_nil_of_ne
     exact fun h ↦ Set.disjoint_left.mp hAB.disjoint (ha i) (h.symm ▸ hb i)
   let edge (i : ι) := G.subgraphOfAdj (hadj i)
+  have verts (i : ι) : (edge i).verts = {a i, d i} := rfl
   have matching (i : ι) : (edge i).IsMatching := Subgraph.IsMatching.subgraphOfAdj _
   have onPath (i : ι) : (edge i).verts ⊆ {x | x ∈ (p i).support} := by
-    change ({a i, d i} : Set V) ⊆ _
+    rw [verts i]
     exact Set.insert_subset (p i).start_mem_support
       (Set.singleton_subset_iff.mpr ((p i).getVert_mem_support 1))
   refine ⟨⨆ i, edge i, C, Subgraph.IsMatching.iSup matching ?_, hC, ?_, ?_⟩
   · intro i j hij
     rw [(matching i).support_eq_verts, (matching j).support_eq_verts]
     exact (hdisj hij).mono (onPath i) (onPath j)
+  -- A cover point on the path must be the unique one on its first edge.
   · intro x hx
     obtain ⟨i, hi⟩ := hsub hx
     rw [Subgraph.verts_iSup]
     apply Set.mem_iUnion.mpr
     refine ⟨i, ?_⟩
-    change x ∈ ({a i, d i} : Set V)
+    rw [verts i]
     rcases hC (hadj i) with h | h
     · exact Set.mem_insert_iff.mpr
         (Or.inl ((hone i).unique ⟨hx, hi⟩ ⟨h, (p i).start_mem_support⟩))

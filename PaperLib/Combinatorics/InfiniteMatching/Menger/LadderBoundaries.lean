@@ -1,24 +1,42 @@
 /-
 Copyright 2026 Guillaume Baud and the Left to Solve contributors.
+Modifications copyright (c) 2026 Chunqing Liu, Chuyu Liu. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted from Ali Uyar's Lean formalization in lefttosolve2/open-math-agents, PR 88555,
-including components by yuka30240, dk8827 and AttaQ. Changes include generalization to
-arbitrary universes, cardinal bounds, modularization and adaptation to Lean 4.36.
-Authors: Chunqing Liu, Chuyu Liu
-Authorship is for the adaptation and new contributions in this revision,
-not the pre-existing formalization credited above.
+Adapted from Ali Uyar (aliuyar1234), lefttosolve2/open-math-agents, PR 88555,
+with contributions by yuka30240 (compactness), dk8827 (waves and concatenation)
+and AttaQ (source trimming). See README.md for the pinned sources and license notices.
+Changes include generalization to arbitrary universes, modularization and the Lean 4.36 port.
+Authors: Chunqing Liu, Chuyu Liu (adaptation)
 -/
 module
 
 public import PaperLib.Combinatorics.InfiniteMatching.Menger.LadderSeparators
+import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Tactic.Choose
 
 /-!
 # Tracking paths through ladder boundaries
 
-Part of the proof of the undirected infinite Menger theorem of Aharoni and Berger
-(*Inventiones Mathematicae* 176 (2009), 1–62). For the statement see
-`PaperLib.SimpleGraph.infiniteMenger` in `InfiniteMatching.InfiniteMenger`.
+Lift auxiliary steps back to walks in the original graph. The boundary construction
+rules out stationary omission in a free web. Containment of an altitude set in a
+later roof supplies an extension of the corresponding rung.
+
+## Main definitions
+
+* `TerminalWalks`
+* `Ladder.rung`
+* `altitudeSet`
+
+## Main results
+
+* `noStationaryOmission_of_unhindered`
+* `hasRungExtension_of_altitudeSet_subset_roof`
+
+## References
+
+* R. Aharoni and E. Berger, *Menger's theorem for infinite graphs*,
+  Invent. Math. 176 (2009), no. 1, 1–62. DOI 10.1007/s00222-008-0157-3.
+  For the undirected conclusion see `PaperLib.SimpleGraph.infiniteMenger`.
 -/
 
 universe z
@@ -48,19 +66,19 @@ abbrev NonSourceCut (L : Ladder G A B y) {Ψ : Set I} (S : Set (L.AuxVertex ∅ 
 
 /-- A choice of approach path for every nonsource separator vertex. -/
 abbrev ApproachFamily (a : Ψ → A) (S : Set (L.AuxVertex ∅ Ψ)) :=
-  ∀ c : L.NonSourceCut S, L.ApproachPath a S c.1
+  ∀ c : L.NonSourceCut S, L.ApproachPath a S c.val
 
 /-- A dart of a chosen approach path, indexed by its terminal separator vertex. -/
 abbrev ApproachDart (g : ApproachFamily a S) :=
   Σ c : L.NonSourceCut S, { d : L.auxGraph.Dart // d ∈ (g c).walk.darts }
 
 /-- The vertices of a track or the singleton represented by a bare vertex. -/
-def blockVertices (L : Ladder G A B y) : V ⊕ V → Set V
+private def blockVertices (L : Ladder G A B y) : V ⊕ V → Set V
   | .inl u => L.track u
   | .inr v => { v }
 
 private lemma endpoints_mem_track (d : L.allowedDarts ∅) :
-    d.1.fst ∈ L.track (L.dartSource ∅ d) ∧ d.1.snd ∈ L.track (L.dartSource ∅ d) := by
+    d.val.fst ∈ L.track (L.dartSource ∅ d) ∧ d.val.snd ∈ L.track (L.dartSource ∅ d) := by
   have ⟨i, k, e, h⟩ := L.mem_trackDarts_dartSource ∅ d
   exact
     ⟨⟨i, k, e, (L.path i k).dart_fst_mem_support_of_mem_darts h⟩, i, k, e,
@@ -83,19 +101,19 @@ private lemma vertexLabel_eq_of_mem_blocks {s t : L.AuxVertex ∅ Ψ} {v : V}
     |
       exact
         congrArg Sum.inr
-          ((Set.mem_singleton_iff.1 e).symm.trans (Set.mem_singleton_iff.1 d))
+          ((Set.mem_singleton_iff.mp e).symm.trans (Set.mem_singleton_iff.mp d))
     | rename_i b
-      exact (b.2.2 ⟨_, Set.mem_singleton_iff.1 d ▸ e⟩).elim
+      exact (b.property.right ⟨_, Set.mem_singleton_iff.mp d ▸ e⟩).elim
     | rename_i b _
-      exact (b.2.2 ⟨_, Set.mem_singleton_iff.1 e ▸ d⟩).elim
+      exact (b.property.right ⟨_, Set.mem_singleton_iff.mp e ▸ d⟩).elim
 
 /-- The original vertices from which an auxiliary step may depart. -/
-abbrev exitVertices (a : Ψ → A) (s : L.AuxVertex ∅ Ψ) :=
-  AuxiliaryVertex.exits (fun l => L.track (a l).1) val val s
+private abbrev exitVertices (a : Ψ → A) (s : L.AuxVertex ∅ Ψ) :=
+  AuxiliaryVertex.exits (fun l => L.track (a l).val) val val s
 
 /-- The original vertices at which an auxiliary step may arrive. -/
-abbrev entryVertices (L : Ladder G A B y) (s : L.AuxVertex ∅ Ψ) :=
-  AuxiliaryVertex.entries (fun j : L.fresh => y j.1) val val s
+private abbrev entryVertices (L : Ladder G A B y) (s : L.AuxVertex ∅ Ψ) :=
+  AuxiliaryVertex.entries (fun j : L.fresh => y j.val) val val s
 
 private lemma mem_blockVertices_of_mem_exitVertices {s : L.AuxVertex ∅ Ψ} {v : V}
     (h : v ∈ exitVertices a s) : v ∈ L.blockVertices (L.vertexLabel a ∅ s) := by
@@ -103,7 +121,7 @@ private lemma mem_blockVertices_of_mem_exitVertices {s : L.AuxVertex ∅ Ψ} {v 
   | source _
   | bare _ => exact h
   | sink _ => exact h.elim
-  | dart d => exact Set.mem_singleton_iff.1 h ▸ (endpoints_mem_track d).1
+  | dart d => exact Set.mem_singleton_iff.mp h ▸ (endpoints_mem_track d).left
 
 private lemma mem_blockVertices_of_mem_entryVertices {s : L.AuxVertex ∅ Ψ} {v : V}
     (h : v ∈ L.entryVertices s) : v ∈ L.blockVertices (L.vertexLabel a ∅ s) := by
@@ -111,44 +129,45 @@ private lemma mem_blockVertices_of_mem_entryVertices {s : L.AuxVertex ∅ Ψ} {v
   | source _ => exact h.elim
   | bare _ => exact h
   | sink j =>
-    have ⟨i, k, e⟩ := j.2.2
+    have ⟨i, k, e⟩ := j.property.right
     exact
       ⟨i, k, e, by
-        rw [show v = y j.1 from h, ← e]
+        rw [show v = y j.val from h, ← e]
         exact (L.path i k).start_mem_support⟩
-  | dart d => exact Set.mem_singleton_iff.1 h ▸ (endpoints_mem_track d).2
+  | dart d => exact Set.mem_singleton_iff.mp h ▸ (endpoints_mem_track d).right
 variable (g : ApproachFamily a S)
 
-lemma exists_exit_entry_eq_or_adj (i : ApproachDart g) :
-    ∃ x ∈ exitVertices a i.2.1.fst, ∃ v ∈ L.entryVertices i.2.1.snd, x = v ∨ G.Adj x v :=
-  (g i.1).follows _ i.2.2
+private lemma exists_exit_entry_eq_or_adj (i : ApproachDart g) :
+    ∃ x ∈ exitVertices a i.snd.val.fst, ∃ v ∈ L.entryVertices i.snd.val.snd, x = v ∨ G.Adj x v :=
+  (g i.fst).follows _ i.snd.property
 
 /-- A chosen original vertex witnessing departure along an auxiliary dart. -/
-@[expose] def stepTail (i : ApproachDart g) :=
+private def stepTail (i : ApproachDart g) :=
   (exists_exit_entry_eq_or_adj g i).choose
 
 /-- A chosen original vertex witnessing arrival along an auxiliary dart. -/
-def stepHead (i : ApproachDart g) :=
-  (exists_exit_entry_eq_or_adj g i).choose_spec.2.choose
+private def stepHead (i : ApproachDart g) :=
+  (exists_exit_entry_eq_or_adj g i).choose_spec.right.choose
 
 private lemma stepTail_mem_exitVertices (i : ApproachDart g) :
-    stepTail g i ∈ exitVertices a i.2.1.fst :=
-  (exists_exit_entry_eq_or_adj g i).choose_spec.1
+    stepTail g i ∈ exitVertices a i.snd.val.fst :=
+  (exists_exit_entry_eq_or_adj g i).choose_spec.left
 
 private lemma stepHead_mem_entryVertices (i : ApproachDart g) :
-    stepHead g i ∈ L.entryVertices i.2.1.snd :=
-  (exists_exit_entry_eq_or_adj g i).choose_spec.2.choose_spec.1
+    stepHead g i ∈ L.entryVertices i.snd.val.snd :=
+  (exists_exit_entry_eq_or_adj g i).choose_spec.right.choose_spec.left
 
-private lemma fst_ne_terminal (i : ApproachDart g) : i.2.1.fst ≠ i.1.1 := by
-  have h := (g i.1).path.support_nodup
-  rw [← (g i.1).walk.map_fst_darts_append] at h
+private lemma fst_ne_terminal (i : ApproachDart g) : i.snd.val.fst ≠ i.fst.val := by
+  have h := (g i.fst).path.support_nodup
+  rw [← (g i.fst).walk.map_fst_darts_append] at h
   exact fun eq =>
-    (List.nodup_append.1 h).2.2 _ (List.mem_map.mpr ⟨_, i.2.2, rfl⟩) _ (by simp [eq]) rfl
+    (List.nodup_append.mp h).right.right _ (List.mem_map.mpr ⟨_,
+      i.snd.property, rfl⟩) _ (by simp [eq]) rfl
 
 private lemma source_index_eq_label (c : L.NonSourceCut S) {l : Ψ}
     (h : .source l ∈ SimpleGraph.Walk.support (g c).walk) : l = (g c).label := by
   rw [← (g c).walk.cons_tail_support] at h
-  rcases List.mem_cons.1 h with eq | ht
+  rcases List.mem_cons.mp h with eq | ht
   · exact AuxiliaryVertex.source.inj eq
   rw [← (g c).walk.map_snd_darts] at ht
   have ⟨d, b, eq⟩ := List.mem_map.mp ht
@@ -157,55 +176,59 @@ private lemma source_index_eq_label (c : L.NonSourceCut S) {l : Ψ}
   exact a.elim
 
 /-- Distinct approach paths use disjoint blocks before their terminal vertices. -/
-abbrev disjointBlocks (g : ApproachFamily a S) :=
+private abbrev disjointBlocks (g : ApproachFamily a S) :=
   ∀ b c,
     b ≠ c →
       ∀ u ∈ SimpleGraph.Walk.support (g b).walk,
-        u ≠ b.1 →
+        u ≠ b.val →
           ∀ v ∈ SimpleGraph.Walk.support (g c).walk,
-            v ≠ c.1 → L.vertexLabel a ∅ u ≠ L.vertexLabel a ∅ v
+            v ≠ c.val → L.vertexLabel a ∅ u ≠ L.vertexLabel a ∅ v
 
 private lemma injective_stepTail
     (q :
       ∀ c e,
-        e ∈ L.trackDarts ∅ (a (g c).label).1 →
+        e ∈ L.trackDarts ∅ (a (g c).label).val →
           .dart e ∉ SimpleGraph.Walk.support (g c).walk)
     (k : disjointBlocks g) : Function.Injective (stepTail g) := by
   rintro i j eq
-  have hi := (g i.1).walk.dart_fst_mem_support_of_mem_darts i.2.2
-  have n := (g j.1).walk.dart_fst_mem_support_of_mem_darts j.2.2
+  have hi := (g i.fst).walk.dart_fst_mem_support_of_mem_darts i.snd.property
+  have n := (g j.fst).walk.dart_fst_mem_support_of_mem_darts j.snd.property
+  -- A shared exit gives a common label, so disjointness puts both darts on one path.
   have m :=
     vertexLabel_eq_of_mem_blocks
       (mem_blockVertices_of_mem_exitVertices (stepTail_mem_exitVertices g i))
       (eq ▸ mem_blockVertices_of_mem_exitVertices (stepTail_mem_exitVertices g j))
-  have f : i.1 = j.1 :=
+  have f : i.fst = j.fst :=
     Classical.byContradiction fun ne =>
       k _ _ ne _ hi (fst_ne_terminal g i) _ n (fst_ne_terminal g j) m
   have ⟨c, i⟩ := i
   have ⟨b, j⟩ := j
   dsimp at f
   subst b
+  -- A source and a dart of its own track cannot occur on this same approach path.
   have r {l : Ψ} {d : L.allowedDarts ∅}
     (s : .source l ∈ SimpleGraph.Walk.support (g c).walk)
-    (u : .dart d ∈ SimpleGraph.Walk.support (g c).walk) (t : (a l).1 = L.dartSource ∅ d) :
+    (u : .dart d ∈ SimpleGraph.Walk.support (g c).walk) (t : (a l).val = L.dartSource ∅ d) :
     False := by
     obtain rfl := (source_index_eq_label g c s).symm
     exact q c d (t ▸ L.mem_trackDarts_dartSource ∅ d) u
   have p := stepTail_mem_exitVertices g ⟨c, i⟩
   have o := stepTail_mem_exitVertices g ⟨c, j⟩
-  change L.vertexLabel a ∅ i.1.fst = L.vertexLabel a ∅ j.1.fst at m
-  change _ ∈ exitVertices a i.1.fst at p
-  change _ ∈ exitVertices a j.1.fst at o
-  change i.1.fst ∈ _ at hi
-  change j.1.fst ∈ _ at n
+  -- Express the labels, exits and support memberships using the two first vertices.
+  change L.vertexLabel a ∅ i.val.fst = L.vertexLabel a ∅ j.val.fst at m
+  change _ ∈ exitVertices a i.val.fst at p
+  change _ ∈ exitVertices a j.val.fst at o
+  change i.val.fst ∈ _ at hi
+  change j.val.fst ∈ _ at n
+  -- A simple path has at most one outgoing dart at each vertex.
   have nd := (g c).path.support_nodup
   rw [← (g c).walk.map_fst_darts_append] at nd
   exact
     congrArg (Sigma.mk c)
       (Subtype.ext
-        (List.inj_on_of_nodup_map (List.nodup_append.1 nd).1 i.2 j.2
+        (List.inj_on_of_nodup_map (List.nodup_append.mp nd).left i.property j.property
           (by
-            cases ei : i.1.fst <;> cases ej : j.1.fst <;> rw [ei] at hi p m <;>
+            cases ei : i.val.fst <;> cases ej : j.val.fst <;> rw [ei] at hi p m <;>
               rw [ej] at n o m
             all_goals
               first
@@ -225,9 +248,9 @@ private lemma injective_stepTail
               |
                 exact
                   congrArg _
-                    (L.injective_fst_and_snd.1
-                      ((Set.mem_singleton_iff.1 p).symm.trans
-                        (eq.trans (Set.mem_singleton_iff.1 o)))))))
+                    (L.injective_fst_and_snd.left
+                      ((Set.mem_singleton_iff.mp p).symm.trans
+                        (eq.trans (Set.mem_singleton_iff.mp o)))))))
 end Ladder
 
 section
@@ -251,14 +274,15 @@ private lemma finite_ancestors_of_add_edges {J C : Type z} (n : VertexRelation V
     rcases step with step | ⟨i, rfl, rfl⟩
     · rcases ih with hz | more
       · exact Or.inl (hz.head step)
-      have ⟨j, o, h⟩ := mem_iUnion₂.1 more
-      exact Or.inr (mem_iUnion₂.2 ⟨j, o, h.head step⟩)
+      have ⟨j, o, h⟩ := mem_iUnion₂.mp more
+      exact Or.inr (mem_iUnion₂.mpr ⟨j, o, h.head step⟩)
     · apply Or.inr
-      apply mem_iUnion₂.2
+      apply mem_iUnion₂.mpr
       refine ⟨i, ?_, Relation.ReflTransGen.refl⟩
       rcases ih with hz | more
       · exact ⟨i, hz, rfl⟩
-      have ⟨j, o, h⟩ := mem_iUnion₂.1 more
+      have ⟨j, o, h⟩ := mem_iUnion₂.mp more
+      -- Membership in p depends only on the label shared by the two added edges.
       change m i ∈ m '' g
       rw [b i j h]
       exact o
@@ -271,59 +295,59 @@ variable {L : Ladder G A B y} {Ψ : Set I} {a : Ψ → A} {S : Set (L.AuxVertex 
 variable (g : ApproachFamily a S)
 
 /-- Every forward walk from a source to a fresh sink meets the separator. -/
-abbrev separatesSinks (a : Ψ → A) (S : Set (L.AuxVertex ∅ Ψ)) :=
+private abbrev separatesSinks (a : Ψ → A) (S : Set (L.AuxVertex ∅ Ψ)) :=
   ∀ (x : Ψ) (j : L.fresh) (q : L.auxGraph.Walk (.source x) (.sink j)),
     Follows (L.step a ∅) q → ∃ v ∈ SimpleGraph.Walk.support q, v ∈ S
 
 private lemma stepTail_notMem_entryNeighborhood (d : separatesSinks a S) (i : ApproachDart g) :
     stepTail g i ∉ L.entryNeighborhood a S := by
-  let p := (g i.1).walk
+  let p := (g i.fst).walk
   have b :=
     separates_from_nonterminal_of_path (Y :=
-      Set.range (AuxiliaryVertex.sink : L.fresh → L.AuxVertex ∅ Ψ)) p (g i.1).path
-      (g i.1).follows (g i.1).clean (fun v ⟨j, e⟩ => e ▸ d (g i.1).label j) i.2.1.fst
-      (p.dart_fst_mem_support_of_mem_darts i.2.2) (fst_ne_terminal g i)
+      Set.range (AuxiliaryVertex.sink : L.fresh → L.AuxVertex ∅ Ψ)) p (g i.fst).path
+      (g i.fst).follows (g i.fst).clean (fun v ⟨j, e⟩ => e ▸ d (g i.fst).label j) i.snd.val.fst
+      (p.dart_fst_mem_support_of_mem_darts i.snd.property) (fst_ne_terminal g i)
   rintro ⟨z, ⟨t, live, recv⟩, edge⟩
   have ⟨j, q, k, c⟩ :=
-    L.mem_live_of_step a b.1 live ⟨_, stepTail_mem_exitVertices g i, z, recv, edge⟩
-  have ⟨v, f, h⟩ := b.2 _ ⟨j, rfl⟩ q k
+    L.mem_live_of_step a b.left live ⟨_, stepTail_mem_exitVertices g i, z, recv, edge⟩
+  have ⟨v, f, h⟩ := b.right _ ⟨j, rfl⟩ q k
   exact c v f h
 
 private lemma stepTail_notMem_boundaryCut (f : separatesSinks a S)
-    (m : ∀ i, (a i).1 ∉ Set.range (L.start i.1)) (i : ApproachDart g) :
+    (m : ∀ i, (a i).val ∉ Set.range (L.start i.val)) (i : ApproachDart g) :
     stepTail g i ∉ L.boundaryCut a S := by
   intro h
-  have ⟨t, c⟩ := h.1.resolve_left (fun h => stepTail_notMem_entryNeighborhood g f i h.1)
+  have ⟨t, c⟩ := h.left.resolve_left (fun h => stepTail_notMem_entryNeighborhood g f i h.left)
   have k := stepTail_mem_exitVertices g i
-  cases eq : i.2.1.fst with
+  cases eq : i.snd.val.fst with
   | sink _ =>
     rw [eq] at k
     exact k.elim
   | dart d =>
     rw [eq] at k
-    exact L.fst_notMem_eventualSet d (Set.mem_singleton_iff.1 k ▸ ⟨t, c⟩)
+    exact L.fst_notMem_eventualSet d (Set.mem_singleton_iff.mp k ▸ ⟨t, c⟩)
   | bare b =>
     rw [eq] at k
-    have mem := Set.mem_singleton_iff.1 k ▸ c t le_rfl
-    exact b.2.2 ⟨_, t, ⟨b.1, mem⟩, rfl, (L.path t ⟨b.1, mem⟩).end_mem_support⟩
+    have mem := Set.mem_singleton_iff.mp k ▸ c t le_rfl
+    exact b.property.right ⟨_, t, ⟨b.val, mem⟩, rfl, (L.path t ⟨b.val, mem⟩).end_mem_support⟩
   | source l =>
     rw [eq] at k
     exact
-      (L.track_subset_roof_sdiff_of_notMem_range (a l).2
-            (L.notMem_range_start_of_le (le_max_left l.1 t)
-              ((L.wave l.1).sources_subset_roof (Or.inl (a l).2)) (m l))
-            k).2
-        (c (max l.1 t) (le_max_right ..))
+      (L.track_subset_roof_sdiff_of_notMem_range (a l).property
+            (L.notMem_range_start_of_le (le_max_left l.val t)
+              ((L.wave l.val).sources_subset_roof (Or.inl (a l).property)) (m l))
+            k).right
+        (c (max l.val t) (le_max_right ..))
 
 /-- An uncut track step whose tail is neither redirected nor a boundary vertex. -/
-def retainedStep (x v : V) : Prop :=
+private def retainedStep (x v : V) : Prop :=
   ∃ d : L.allowedDarts ∅,
-    d.1.fst = x ∧
-      d.1.snd = v ∧
+    d.val.fst = x ∧
+      d.val.snd = v ∧
         AuxiliaryVertex.dart d ∉ S ∧ x ∉ Set.range (stepTail g) ∧ x ∉ L.boundaryCut a S
 
 /-- A retained track step or a step chosen along an approach path. -/
-def reroutedStep (x v : V) : Prop :=
+private def reroutedStep (x v : V) : Prop :=
   retainedStep g x v ∨ ∃ i, stepTail g i = x ∧ stepHead g i = v
 
 private lemma finite_ancestors_retainedStep (v : V) :
@@ -343,26 +367,26 @@ private lemma finite_ancestors_retainedStep (v : V) :
     intro x AH
     rcases AH.cases_tail with eq | ⟨_, _, d, _, rfl, _⟩
     · exact eq.symm
-    · exact (b ⟨_, (endpoints_mem_track d).2⟩).elim
+    · exact (b ⟨_, (endpoints_mem_track d).right⟩).elim
 
 private lemma eq_or_adj_of_reroutedStep {x v} : reroutedStep g x v → x = v ∨ G.Adj x v
-  | Or.inl ⟨d, eq, e, _⟩ => eq ▸ e ▸ Or.inr d.1.adj
+  | Or.inl ⟨d, eq, e, _⟩ => eq ▸ e ▸ Or.inr d.val.adj
   | Or.inr ⟨i, eq, e⟩ =>
-    eq ▸ e ▸ (exists_exit_entry_eq_or_adj g i).choose_spec.2.choose_spec.2
+    eq ▸ e ▸ (exists_exit_entry_eq_or_adj g i).choose_spec.right.choose_spec.right
 
 private lemma reroutedStep_right_unique (a : Function.Injective (stepTail g)) {u v w} :
     reroutedStep g u v → reroutedStep g u w → v = w := by
   rintro (⟨d, rfl, rfl, _, out, _⟩ | ⟨i, rfl, rfl⟩) h
   · rcases h with ⟨e, eq, rfl, _⟩ | ⟨i, eq, _⟩
     · exact
-        congrArg (fun t : L.allowedDarts ∅ => t.1.snd) (L.injective_fst_and_snd.1 eq).symm
+        congrArg (fun t : L.allowedDarts ∅ => t.val.snd) (L.injective_fst_and_snd.left eq).symm
     · exact (out ⟨i, eq⟩).elim
   · rcases h with ⟨_, _, _, _, out, _⟩ | ⟨j, eq, rfl⟩
     · exact (out ⟨i, rfl⟩).elim
     · exact congrArg (stepHead g) (a eq).symm
 
 private lemma not_reroutedStep_of_mem_boundaryCut (c : separatesSinks a S)
-    (b : ∀ i, (a i).1 ∉ Set.range (L.start i.1)) {k} (d : k ∈ L.boundaryCut a S) {v} :
+    (b : ∀ i, (a i).val ∉ Set.range (L.start i.val)) {k} (d : k ∈ L.boundaryCut a S) {v} :
     ¬reroutedStep g k v := by
   rintro (⟨_, _, _, _, _, off⟩ | ⟨i, rfl, _⟩)
   · exact off d
@@ -376,20 +400,20 @@ private lemma mem_track_iff_of_retainedStep {x v t} (h : retainedStep g x v) :
   · intro b
     exact
       (Classical.byContradiction fun ne =>
-          Set.disjoint_left.mp (L.pairwise_disjoint_track ne) a.1 b) ▸
-        a.2
+          Set.disjoint_left.mp (L.pairwise_disjoint_track ne) a.left b) ▸
+        a.right
   · intro c
     exact
       (Classical.byContradiction fun ne =>
-          Set.disjoint_left.mp (L.pairwise_disjoint_track ne) a.2 c) ▸
-        a.1
+          Set.disjoint_left.mp (L.pairwise_disjoint_track ne) a.right c) ▸
+        a.left
 
 private lemma not_reachable_of_omitted_label [OrderBot I] (e : IsFree G A B) (l : Ψ)
-    (f : Disjoint (L.track (a l).1) (L.boundaryCut a S))
+    (f : Disjoint (L.track (a l).val) (L.boundaryCut a S))
     (d :
-      ∀ c v, v ∈ SimpleGraph.Walk.support (g c).walk → L.vertexLabel a ∅ v ≠ .inl (a l).1)
-    {k} (m : k ∈ L.boundaryCut a S) : ¬Relation.ReflTransGen (reroutedStep g) (a l).1 k := by
-  have ⟨t, eq⟩ := L.sources_subset_range_start_bot e (a l).2
+      ∀ c v, v ∈ SimpleGraph.Walk.support (g c).walk → L.vertexLabel a ∅ v ≠ .inl (a l).val)
+    {k} (m : k ∈ L.boundaryCut a S) : ¬Relation.ReflTransGen (reroutedStep g) (a l).val k := by
+  have ⟨t, eq⟩ := L.sources_subset_range_start_bot e (a l).property
   intro b
   apply Set.disjoint_left.mp f _ m
   clear m
@@ -397,12 +421,12 @@ private lemma not_reachable_of_omitted_label [OrderBot I] (e : IsFree G A B) (l 
   | refl => exact ⟨⊥, t, eq, eq ▸ (L.path ⊥ t).start_mem_support⟩
   | tail _ step ih =>
     rcases step with h | ⟨i, rfl, rfl⟩
-    · exact (mem_track_iff_of_retainedStep g h).1 ih
+    · exact (mem_track_iff_of_retainedStep g h).mp ih
     · exact
-        (d _ _ ((g i.1).walk.dart_fst_mem_support_of_mem_darts i.2.2)
+        (d _ _ ((g i.fst).walk.dart_fst_mem_support_of_mem_darts i.snd.property)
             (vertexLabel_eq_of_mem_blocks
               (mem_blockVertices_of_mem_exitVertices (stepTail_mem_exitVertices g i)) (s :=
-              i.2.1.fst) (t := .source l) ih)).elim
+              i.snd.val.fst) (t := .source l) ih)).elim
 
 private lemma mem_track_iff_of_retained_steps {x v t}
     (h : Relation.ReflTransGen (retainedStep g) x v) : x ∈ L.track t ↔ v ∈ L.track t := by
@@ -411,29 +435,29 @@ private lemma mem_track_iff_of_retained_steps {x v t}
   | tail _ step ih => exact ih.trans (mem_track_iff_of_retainedStep g step)
 
 private lemma eq_offTrack_iff_of_retained_steps {x v} (b : L.offTrack)
-    (h : Relation.ReflTransGen (retainedStep g) x v) : x = b.1 ↔ v = b.1 := by
+    (h : Relation.ReflTransGen (retainedStep g) x v) : x = b.val ↔ v = b.val := by
   induction h with
   | refl => rfl
   | tail _ step ih =>
     obtain ⟨d, rfl, rfl, _⟩ := step
     exact
       ih.trans
-        ⟨fun e => (b.2.2 ⟨_, e ▸ (endpoints_mem_track d).1⟩).elim, fun e =>
-          (b.2.2 ⟨_, e ▸ (endpoints_mem_track d).2⟩).elim⟩
+        ⟨fun e => (b.property.right ⟨_, e ▸ (endpoints_mem_track d).left⟩).elim, fun e =>
+          (b.property.right ⟨_, e ▸ (endpoints_mem_track d).right⟩).elim⟩
 
 private lemma vertexLabel_eq_of_retained_steps (i j : ApproachDart g)
     (h : Relation.ReflTransGen (retainedStep g) (stepHead g i) (stepTail g j)) :
-    L.vertexLabel a ∅ i.2.1.snd = L.vertexLabel a ∅ j.2.1.fst := by
+    L.vertexLabel a ∅ i.snd.val.snd = L.vertexLabel a ∅ j.snd.val.fst := by
   apply
     vertexLabel_eq_of_mem_blocks _
       (mem_blockVertices_of_mem_exitVertices (stepTail_mem_exitVertices g j))
   have hi :=
     mem_blockVertices_of_mem_entryVertices (a := a) (stepHead_mem_entryVertices g i)
-  cases eq : i.2.1.snd <;> rw [eq] at hi
+  cases eq : i.snd.val.snd <;> rw [eq] at hi
   all_goals
     first
-    | exact (mem_track_iff_of_retained_steps g h).1 hi
-    | exact (eq_offTrack_iff_of_retained_steps g _ h).1 hi
+    | exact (mem_track_iff_of_retained_steps g h).mp hi
+    | exact (eq_offTrack_iff_of_retained_steps g _ h).mp hi
 
 private lemma exists_track_walk_of_retained_steps {u v t}
     (h : Relation.ReflTransGen (retainedStep g) u v) (b : v ∈ L.track t) :
@@ -445,34 +469,36 @@ private lemma exists_track_walk_of_retained_steps {u v t}
   | head step hr ih =>
     obtain ⟨e, rfl, rfl, _⟩ := step
     have ⟨q, c⟩ := ih
-    refine ⟨q.cons e.1.adj, fun d hd => ?_⟩
-    rcases List.mem_cons.1 hd with rfl | hm
+    refine ⟨q.cons e.val.adj, fun d hd => ?_⟩
+    rcases List.mem_cons.mp hd with rfl | hm
     · exact
-        ⟨e.2,
+        ⟨e.property,
           (Classical.byContradiction fun ne =>
-              Set.disjoint_left.mp (L.pairwise_disjoint_track ne) (endpoints_mem_track e).2
-                ((mem_track_iff_of_retained_steps g hr).2 b)) ▸
+              Set.disjoint_left.mp (L.pairwise_disjoint_track ne) (endpoints_mem_track e).right
+                ((mem_track_iff_of_retained_steps g hr).mpr b)) ▸
             L.mem_trackDarts_dartSource ∅ e⟩
     · exact c d hm
 
 private lemma terminal_eq_of_retained_steps (q : disjointBlocks g) (i j : ApproachDart g)
     (h : Relation.ReflTransGen (retainedStep g) (stepHead g i) (stepTail g j)) :
-    i.1 = j.1 := by
+    i.fst = j.fst := by
   by_contra ne
-  have r := (g j.1).walk.dart_fst_mem_support_of_mem_darts j.2.2
+  have r := (g j.fst).walk.dart_fst_mem_support_of_mem_darts j.snd.property
   have f := vertexLabel_eq_of_retained_steps g i j h
-  have o : i.2.1.snd = i.1.1 :=
+  -- For distinct terminals the shared label forces the first step to end at the cut.
+  have o : i.snd.val.snd = i.fst.val :=
     Classical.byContradiction fun no =>
-      q _ _ ne _ ((g i.1).walk.dart_snd_mem_support_of_mem_darts i.2.2) no _ r
+      q _ _ ne _ ((g i.fst).walk.dart_snd_mem_support_of_mem_darts i.snd.property) no _ r
         (fst_ne_terminal g j) f
-  have mem : i.2.1.snd ∈ S := by
+  have mem : i.snd.val.snd ∈ S := by
     rw [o]
-    exact i.1.2.1
-  have p : j.2.1.fst ∉ S := fun hs => fst_ne_terminal g j ((g j.1).clean _ r hs)
+    exact i.fst.property.left
+  have p : j.snd.val.fst ∉ S := fun hs => fst_ne_terminal g j ((g j.fst).clean _ r hs)
   have n := stepHead_mem_entryVertices g i
   have m := stepTail_mem_exitVertices g j
   have k := fst_ne_terminal g j
-  cases ei : i.2.1.snd <;> cases ej : j.2.1.fst <;> rw [ei] at f mem n <;>
+  -- Compare the entry and exit for each possible pair of auxiliary vertices.
+  cases ei : i.snd.val.snd <;> cases ej : j.snd.val.fst <;> rw [ei] at f mem n <;>
     rw [ej] at f p m r k
   all_goals
     try
@@ -486,42 +512,43 @@ private lemma terminal_eq_of_retained_steps (q : disjointBlocks g) (i j : Approa
     obtain rfl : b = c := Subtype.ext (Sum.inr.inj f)
     exact p mem
   case sink.source t l =>
-    exact t.2.1 ((L.wave t.1).sources_subset_roof (Or.inl (Sum.inl.inj f ▸ (a l).2)))
+    exact t.property.left ((L.wave t.val).sources_subset_roof (Or.inl
+      (Sum.inl.inj f ▸ (a l).property)))
   case sink.dart t d =>
     exact
-      t.2.1
-        ((L.wave t.1).sources_subset_roof
-          (Or.inl (Sum.inl.inj f ▸ ((g j.1).internal_darts d r k).1)))
+      t.property.left
+        ((L.wave t.val).sources_subset_roof
+          (Or.inl (Sum.inl.inj f ▸ ((g j.fst).internal_darts d r k).left)))
   case dart.source e
     l =>
-    obtain rfl := (source_index_eq_label g j.1 r).symm
-    exact (g j.1).track_avoids e (Sum.inl.inj f ▸ L.mem_trackDarts_dartSource ∅ e) mem
+    obtain rfl := (source_index_eq_label g j.fst r).symm
+    exact (g j.fst).track_avoids e (Sum.inl.inj f ▸ L.mem_trackDarts_dartSource ∅ e) mem
   case dart.dart e d =>
     have eq := Sum.inl.inj f
     have x := L.mem_trackDarts_dartSource ∅ d
-    have v := Set.mem_singleton_iff.1 m ▸ (endpoints_mem_track d).1
+    have v := Set.mem_singleton_iff.mp m ▸ (endpoints_mem_track d).left
     have ⟨w, s⟩ := exists_track_walk_of_retained_steps g h v
-    have y : stepHead g i = e.1.snd := n
-    have z : stepTail g j = d.1.fst := m
+    have y : stepHead g i = e.val.snd := n
+    have z : stepTail g j = d.val.fst := m
     let u := w.copy y z
-    apply ((g j.1).internal_darts d r k).2.1
+    apply ((g j.fst).internal_darts d r k).right.left
     refine
-      ⟨_, e, eq ▸ L.mem_trackDarts_dartSource ∅ e, mem, _, u.append d.1.adj.toWalk, ?_, ?_⟩
+      ⟨_, e, eq ▸ L.mem_trackDarts_dartSource ∅ e, mem, _, u.append d.val.adj.toWalk, ?_, ?_⟩
     · simp
     · intro b hb
       rw [SimpleGraph.Walk.darts_append, List.mem_append] at hb
       rcases hb with old | new
       · exact s b (by simpa [u] using old)
-      · obtain rfl := List.mem_singleton.1 new
-        exact ⟨d.2, x⟩
+      · obtain rfl := List.mem_singleton.mp new
+        exact ⟨d.property, x⟩
 
-private lemma snd_ne_dartSource (d : L.allowedDarts ∅) : d.1.snd ≠ L.dartSource ∅ d := by
+private lemma snd_ne_dartSource (d : L.allowedDarts ∅) : d.val.snd ≠ L.dartSource ∅ d := by
   have ⟨i, k, eq, b⟩ := L.mem_trackDarts_dartSource ∅ d
   intro e
   have nd := (L.simple i k).support_nodup
   rw [← (L.path i k).cons_tail_support] at nd
   exact
-    (List.nodup_cons.1 nd).1
+    (List.nodup_cons.mp nd).left
       ((L.path i k).map_snd_darts ▸ List.mem_map.mpr ⟨_, b, e.trans eq.symm⟩)
 
 private lemma eq_of_common_entry {s t : L.AuxVertex ∅ Ψ} {v : V} (e : v ∈ L.entryVertices s)
@@ -539,50 +566,50 @@ private lemma eq_of_common_entry {s t : L.AuxVertex ∅ Ψ} {v : V} (e : v ∈ L
           solve
           | cases b)
   case sink.sink j k =>
-    exact congrArg _ (Subtype.ext (L.injOn_fresh j.2 k.2 (Sum.inl.inj b)))
+    exact congrArg _ (Subtype.ext (L.injOn_fresh j.property k.property (Sum.inl.inj b)))
   case sink.dart j d =>
     exact
       (snd_ne_dartSource d
-          ((Set.mem_singleton_iff.1 c).symm.trans
-            ((Set.mem_singleton_iff.1 e).trans (Sum.inl.inj b)))).elim
+          ((Set.mem_singleton_iff.mp c).symm.trans
+            ((Set.mem_singleton_iff.mp e).trans (Sum.inl.inj b)))).elim
   case dart.sink d j =>
     exact
       (snd_ne_dartSource d
-          ((Set.mem_singleton_iff.1 e).symm.trans
-            ((Set.mem_singleton_iff.1 c).trans (Sum.inl.inj b).symm))).elim
+          ((Set.mem_singleton_iff.mp e).symm.trans
+            ((Set.mem_singleton_iff.mp c).trans (Sum.inl.inj b).symm))).elim
   case bare.bare _ _ => exact congrArg _ (Subtype.ext (Sum.inr.inj b))
   case dart.dart _ _ =>
     exact
       congrArg _
-        (L.injective_fst_and_snd.2
-          ((Set.mem_singleton_iff.1 e).symm.trans (Set.mem_singleton_iff.1 c)))
+        (L.injective_fst_and_snd.right
+          ((Set.mem_singleton_iff.mp e).symm.trans (Set.mem_singleton_iff.mp c)))
 
 private lemma injective_stepHead (f : disjointBlocks g) : Function.Injective (stepHead g) := by
   intro i j eq
   have d :=
     eq_of_common_entry (stepHead_mem_entryVertices g i)
       (eq ▸ stepHead_mem_entryVertices g j) a
-  have hi := (g i.1).walk.dart_snd_mem_support_of_mem_darts i.2.2
-  have k := (g j.1).walk.dart_snd_mem_support_of_mem_darts j.2.2
-  have e : i.1 = j.1 := by
+  have hi := (g i.fst).walk.dart_snd_mem_support_of_mem_darts i.snd.property
+  have k := (g j.fst).walk.dart_snd_mem_support_of_mem_darts j.snd.property
+  have e : i.fst = j.fst := by
     by_contra ne
-    by_cases left : i.2.1.snd = i.1.1
+    by_cases left : i.snd.val.snd = i.fst.val
     · exact
         ne
           (Subtype.ext
             (left.symm.trans
               (d.trans
-                ((g j.1).clean _ k
+                ((g j.fst).clean _ k
                   (by
                     rw [← d, left]
-                    exact i.1.2.1)))))
-    by_cases right : j.2.1.snd = j.1.1
+                    exact i.fst.property.left)))))
+    by_cases right : j.snd.val.snd = j.fst.val
     · exact
         left
-          ((g i.1).clean _ hi
+          ((g i.fst).clean _ hi
             (by
               rw [d, right]
-              exact j.1.2.1))
+              exact j.fst.property.left))
     exact f _ _ ne _ hi left _ k right (congrArg (L.vertexLabel a ∅) d)
   have ⟨c, i⟩ := i
   have ⟨b, j⟩ := j
@@ -590,27 +617,29 @@ private lemma injective_stepHead (f : disjointBlocks g) : Function.Injective (st
   subst b
   have nd := (g c).path.support_nodup.tail
   rw [← (g c).walk.map_snd_darts] at nd
-  exact congrArg (Sigma.mk c) (Subtype.ext (List.inj_on_of_nodup_map nd i.2 j.2 d))
+  exact congrArg (Sigma.mk c) (Subtype.ext (List.inj_on_of_nodup_map nd i.property j.property d))
 
 private lemma not_reachable_from_snd_to_fst (d : L.allowedDarts ∅) :
-    ¬Relation.ReflTransGen (retainedStep g) d.1.snd d.1.fst := by
-  let R (u v : V) := ∃ e : L.allowedDarts ∅, e.1.fst = u ∧ e.1.snd = v
-  have ⟨i, k, _, t⟩ := d.2
+    ¬Relation.ReflTransGen (retainedStep g) d.val.snd d.val.fst := by
+  let R (u v : V) := ∃ e : L.allowedDarts ∅, e.val.fst = u ∧ e.val.snd = v
+  have ⟨i, k, _, t⟩ := d.property
+  -- Uniqueness of incoming darts propagates accessibility along a ladder path.
   have c {u v} (p : SimpleGraph.Walk G u v) (w : ∀ e ∈ p.darts, e ∈ L.allowedDarts ∅)
     (o : Acc R u) : ∀ x ∈ SimpleGraph.Walk.support p, Acc R x := by
     induction p with
-    | nil => exact fun _ h => List.mem_singleton.1 h ▸ o
+    | nil => exact fun _ h => List.mem_singleton.mp h ▸ o
     | @cons u b _ adj q ih =>
       exact fun _ h =>
-        (List.mem_cons.1 h).elim (fun eq => eq ▸ o)
+        (List.mem_cons.mp h).elim (fun eq => eq ▸ o)
           (ih (fun d t => w d (List.mem_cons_of_mem _ t))
             (by
               constructor
               rintro x ⟨f, rfl, eq⟩
               have r : f = ⟨⟨(u, b), adj⟩, w _ List.mem_cons_self⟩ :=
-                L.injective_fst_and_snd.2 eq
+                L.injective_fst_and_snd.right eq
               exact r ▸ o)
             _)
+  -- The start of a track has no incoming allowed dart, giving the base of the argument.
   have A :=
     c _ (fun e r => ⟨i, k, by simp, r⟩)
       (by
@@ -618,7 +647,7 @@ private lemma not_reachable_from_snd_to_fst (d : L.allowedDarts ∅) :
         rintro x ⟨e, _, eq⟩
         have j : L.dartSource ∅ e = L.start i k :=
           Classical.byContradiction fun ne =>
-            Set.disjoint_left.mp (L.pairwise_disjoint_track ne) (endpoints_mem_track e).2
+            Set.disjoint_left.mp (L.pairwise_disjoint_track ne) (endpoints_mem_track e).right
               ⟨i, k, rfl, by
                 rw [eq]
                 exact (L.path i k).start_mem_support⟩
@@ -628,8 +657,9 @@ private lemma not_reachable_from_snd_to_fst (d : L.allowedDarts ∅) :
     induction h with
     | intro _ _ ih => exact fun a => ih _ a a
   intro n
-  have l {z} (b : Relation.ReflTransGen (retainedStep g) d.1.snd z) :
-    TransGen R d.1.fst z := by
+  -- Prepending d to a return sequence would produce a nonempty cycle.
+  have l {z} (b : Relation.ReflTransGen (retainedStep g) d.val.snd z) :
+    TransGen R d.val.fst z := by
     induction b with
     | refl => exact .single ⟨d, rfl, rfl⟩
     | tail _ step ih =>
@@ -639,9 +669,9 @@ private lemma not_reachable_from_snd_to_fst (d : L.allowedDarts ∅) :
 
 private lemma exists_incoming_dart_of_ne_source (c : L.NonSourceCut S) {s}
     (a : s ∈ SimpleGraph.Walk.support (g c).walk) (ne : s ≠ .source (g c).label) :
-    ∃ i : ApproachDart g, i.2.1.snd = s := by
+    ∃ i : ApproachDart g, i.snd.val.snd = s := by
   rw [← (g c).walk.cons_tail_support] at a
-  have h := (List.mem_cons.1 a).resolve_left ne
+  have h := (List.mem_cons.mp a).resolve_left ne
   rw [← (g c).walk.map_snd_darts] at h
   have ⟨d, b, eq⟩ := List.mem_map.mp h
   exact ⟨⟨c, ⟨d, b⟩⟩, eq⟩
@@ -650,20 +680,21 @@ private lemma exists_stepHead_of_mem_separator {s : L.AuxVertex ∅ Ψ} (f : s �
     (b : ∀ l, s ≠ .source l) {v} (d : v ∈ L.entryVertices s) : ∃ i, stepHead g i = v := by
   let c : L.NonSourceCut S :=
     ⟨s, f, fun h => by
-      have ⟨_, l, _, e⟩ := Set.mem_iUnion.1 h
+      have ⟨_, l, _, e⟩ := Set.mem_iUnion.mp h
       exact b l e⟩
   have ⟨i, eq⟩ := exists_incoming_dart_of_ne_source g c (g c).walk.end_mem_support (b _)
   have a := stepHead_mem_entryVertices g i
-  change i.2.1.snd = s at eq
+  -- The terminal vertex of the incoming dart is the specified cut vertex s.
+  change i.snd.val.snd = s at eq
   rw [eq] at a
   refine ⟨i, ?_⟩
   cases s <;>
     first
     | exact d.elim
-    | exact (Set.mem_singleton_iff.1 a).trans (Set.mem_singleton_iff.1 d).symm
+    | exact (Set.mem_singleton_iff.mp a).trans (Set.mem_singleton_iff.mp d).symm
 
 /-- A boundary vertex or the tail of a chosen approach step. -/
-abbrev isStop (v : V) :=
+private abbrev isStop (v : V) :=
   v ∈ L.boundaryCut a S ∨ v ∈ Set.range (stepTail g)
 
 private lemma exists_retained_prefix_to_stop {u k} (b : Relation.ReflTransGen (reroutedStep g) u k)
@@ -683,7 +714,7 @@ private lemma notMem_entry_of_retained_steps {v t} (h : Relation.ReflTransGen (r
   | refl => exact e
   | head step _ ih =>
     obtain ⟨d, rfl, rfl, b, _⟩ := step
-    exact fun c => ih (L.snd_mem_entry_and_notMem_boundaryCut a d b ⟨_, c, Or.inl rfl⟩).1
+    exact fun c => ih (L.snd_mem_entry_and_notMem_boundaryCut a d b ⟨_, c, Or.inl rfl⟩).left
 
 private lemma exists_stepHead_of_mem_walk (c : L.NonSourceCut S) {s}
     (a : s ∈ SimpleGraph.Walk.support (g c).walk) (ne : ∀ l, s ≠ .source l) {v}
@@ -695,53 +726,57 @@ private lemma exists_stepHead_of_mem_walk (c : L.NonSourceCut S) {s}
   cases s <;>
     first
     | exact b.elim
-    | exact (Set.mem_singleton_iff.1 h).trans (Set.mem_singleton_iff.1 b).symm
+    | exact (Set.mem_singleton_iff.mp h).trans (Set.mem_singleton_iff.mp b).symm
 
 private lemma eq_stepTail_of_mem_source_track (o : separatesSinks a S)
-    (w : ∀ i, (a i).1 ∉ Set.range (L.start i.1))
+    (w : ∀ i, (a i).val ∉ Set.range (L.start i.val))
     (x :
       ∀ c e,
-        e ∈ L.trackDarts ∅ (a (g c).label).1 →
+        e ∈ L.trackDarts ∅ (a (g c).label).val →
           .dart e ∉ SimpleGraph.Walk.support (g c).walk)
-    (k : disjointBlocks g) (i : ApproachDart g) {l : Ψ} (src : i.2.1.fst = .source l) {t}
-    (y : t ∈ L.track (a l).1) (D : isStop g t) : t = stepTail g i := by
-  have hi := (g i.1).walk.dart_fst_mem_support_of_mem_darts i.2.2
+    (k : disjointBlocks g) (i : ApproachDart g) {l : Ψ} (src : i.snd.val.fst = .source l) {t}
+    (y : t ∈ L.track (a l).val) (D : isStop g t) : t = stepTail g i := by
+  have hi := (g i.fst).walk.dart_fst_mem_support_of_mem_darts i.snd.property
   have A := fst_ne_terminal g i
   rw [src] at hi A
+  -- Neither a live exit nor an eventual endpoint can stop this source track at the cut.
   rcases D with hb | ⟨j, rfl⟩
   · exfalso
-    rcases hb.1 with ⟨⟨v, ⟨s, live, recv⟩, edge⟩, _⟩ | ⟨n, stable⟩
+    rcases hb.left with ⟨⟨v, ⟨s, live, recv⟩, edge⟩, _⟩ | ⟨n, stable⟩
     · have ⟨j, q, F, H⟩ :=
-        L.mem_live_of_step a (fun B => A ((g i.1).clean _ hi B)) live ⟨t, y, v, recv, edge⟩
+        L.mem_live_of_step a (fun B => A ((g i.fst).clean _ hi B)) live ⟨t, y, v, recv, edge⟩
       have ⟨v, C, B⟩ := o l j q F
       exact H v C B
     · exact
-        (L.track_subset_roof_sdiff_of_notMem_range (a l).2
-              (L.notMem_range_start_of_le (le_max_left l.1 n)
-                ((L.wave l.1).sources_subset_roof (Or.inl (a l).2)) (w l))
-              y).2
+        (L.track_subset_roof_sdiff_of_notMem_range (a l).property
+              (L.notMem_range_start_of_le (le_max_left l.val n)
+                ((L.wave l.val).sources_subset_roof (Or.inl (a l).property)) (w l))
+              y).right
           (stable _ (le_max_right ..))
+  -- A stop at another step tail gives the same label and hence the same approach path.
   · have p :=
-      vertexLabel_eq_of_mem_blocks (s := .source l) (t := j.2.1.fst) y
+      vertexLabel_eq_of_mem_blocks (s := .source l) (t := j.snd.val.fst) y
         (mem_blockVertices_of_mem_exitVertices (stepTail_mem_exitVertices g j))
-    have u := (g j.1).walk.dart_fst_mem_support_of_mem_darts j.2.2
-    have G : i.1 = j.1 :=
+    have u := (g j.fst).walk.dart_fst_mem_support_of_mem_darts j.snd.property
+    have G : i.fst = j.fst :=
       Classical.byContradiction fun ne => k _ _ ne _ hi A _ u (fst_ne_terminal g j) p
     have ⟨b, i⟩ := i
     have ⟨c, j⟩ := j
     dsimp at G
     subst c
-    change L.vertexLabel a ∅ (.source l) = L.vertexLabel a ∅ j.1.fst at p
-    change j.1.fst ∈ _ at u
+    -- Compare the source label with the label of the first vertex of the second dart.
+    change L.vertexLabel a ∅ (.source l) = L.vertexLabel a ∅ j.val.fst at p
+    change j.val.fst ∈ _ at u
     have r := stepTail_mem_exitVertices g ⟨b, j⟩
-    change _ ∈ exitVertices a j.1.fst at r
+    -- That same first vertex determines the exit set containing the proposed stop.
+    change _ ∈ exitVertices a j.val.fst at r
     have nd := (g b).path.support_nodup
     rw [← (g b).walk.map_fst_darts_append] at nd
     obtain rfl : i = j :=
       Subtype.ext
-        (List.inj_on_of_nodup_map (List.nodup_append.1 nd).1 i.2 j.2
+        (List.inj_on_of_nodup_map (List.nodup_append.mp nd).left i.property j.property
           (by
-            cases ej : j.1.fst with
+            cases ej : j.val.fst with
             | sink _ =>
               rw [ej] at r
               exact r.elim
@@ -753,7 +788,7 @@ private lemma eq_stepTail_of_mem_source_track (o : separatesSinks a S)
               exact
                 (x b d
                     ((Sum.inl.inj p).symm.trans
-                        (congrArg (fun z : Ψ => (a z).1) (source_index_eq_label g _ hi)) ▸
+                        (congrArg (fun z : Ψ => (a z).val) (source_index_eq_label g _ hi)) ▸
                       L.mem_trackDarts_dartSource ∅ d)
                     u).elim
             | source m =>
@@ -766,26 +801,28 @@ private lemma eq_stepTail_of_mem_source_track (o : separatesSinks a S)
     rfl
 
 private lemma initial_mem_sources_of_reaches_cut [WellFoundedLT I] (H : separatesSinks a S)
-    (F : ∀ i, (a i).1 ∉ Set.range (L.start i.1))
+    (F : ∀ i, (a i).val ∉ Set.range (L.start i.val))
     (Q :
       ∀ c e,
-        e ∈ L.trackDarts ∅ (a (g c).label).1 →
+        e ∈ L.trackDarts ∅ (a (g c).label).val →
           .dart e ∉ SimpleGraph.Walk.support (g c).walk)
     (K : disjointBlocks g) {v k} (Y : k ∈ L.boundaryCut a S)
     (C : Relation.ReflTransGen (reroutedStep g) v k) (z : ∀ u, ¬reroutedStep g u v) :
     v ∈ A := by
+  -- Follow the retained steps up to the first stop, before any rerouting is needed.
   have ⟨t, o, x⟩ := exists_retained_prefix_to_stop g C Y
   have q :=
     notMem_entry_of_retained_steps g o
       ((by
         rcases x with hk | ⟨i, rfl⟩
-        · exact hk.2
+        · exact hk.right
         · exact fun b => stepTail_notMem_entryNeighborhood g H i ⟨_, b, Or.inl rfl⟩))
   have m : ¬∃ i, stepHead g i = v := fun ⟨i, e⟩ => z _ (Or.inr ⟨i, rfl, e⟩)
+  -- On a track the initial vertex must be its start or the head of a ladder dart.
   by_cases O : ∃ u, v ∈ L.track u
   · have ⟨u, n, P, src, U⟩ := O
     rw [← (L.path n P).cons_tail_support] at U
-    rcases List.mem_cons.1 U with origin | later
+    rcases List.mem_cons.mp U with origin | later
     · rcases L.start_mem_or_eq_fresh P with ground | ⟨j, hj, _, eq⟩
       · exact origin ▸ ground
       let b : L.fresh := ⟨j, hj⟩
@@ -802,7 +839,8 @@ private lemma initial_mem_sources_of_reaches_cut [WellFoundedLT I] (H : separate
     rw [← (L.path n P).map_snd_darts] at later
     have ⟨e, Z, eq⟩ := List.mem_map.mp later
     let d : L.allowedDarts ∅ := ⟨e, n, P, by simp, Z⟩
-    change d.1.snd = v at eq
+    -- Use the incoming dart d to test which earlier steps could have been removed.
+    change d.val.snd = v at eq
     subst v
     by_cases N : .dart d ∈ S
     · exact
@@ -812,28 +850,28 @@ private lemma initial_mem_sources_of_reaches_cut [WellFoundedLT I] (H : separate
                 intro l
                 simp)
               rfl)).elim
-    by_cases r : d.1.fst ∈ L.boundaryCut a S
+    by_cases r : d.val.fst ∈ L.boundaryCut a S
     · exact
         (q
             (L.snd_mem_entry_and_notMem_boundaryCut a d N
-                (r.1.resolve_right (L.fst_notMem_eventualSet d)).1).1).elim
-    by_cases E : d.1.fst ∈ Set.range (stepTail g)
+                (r.left.resolve_right (L.fst_notMem_eventualSet d)).left).left).elim
+    by_cases E : d.val.fst ∈ Set.range (stepTail g)
     · have ⟨i, hi⟩ := E
       have h := stepTail_mem_exitVertices g i
-      have w := (g i.1).walk.dart_fst_mem_support_of_mem_darts i.2.2
-      cases si : i.2.1.fst with
+      have w := (g i.fst).walk.dart_fst_mem_support_of_mem_darts i.snd.property
+      cases si : i.snd.val.fst with
       | sink _ =>
         rw [si] at h
         exact h.elim
       | bare b =>
         rw [si] at h
         exact
-          (b.2.2
+          (b.property.right
               ⟨_,
-                hi.symm.trans (Set.mem_singleton_iff.1 h) ▸ (endpoints_mem_track d).1⟩).elim
+                hi.symm.trans (Set.mem_singleton_iff.mp h) ▸ (endpoints_mem_track d).left⟩).elim
       | dart f =>
         rw [si] at h w
-        have ef := L.injective_fst_and_snd.1 ((Set.mem_singleton_iff.1 h).symm.trans hi)
+        have ef := L.injective_fst_and_snd.left ((Set.mem_singleton_iff.mp h).symm.trans hi)
         subst f
         exact
           (m
@@ -848,41 +886,42 @@ private lemma initial_mem_sources_of_reaches_cut [WellFoundedLT I] (H : separate
         exact
           (not_reachable_from_snd_to_fst g d
               (((eq_stepTail_of_mem_source_track g H F Q K i si
-                      ((mem_track_iff_of_retained_steps g o).1
+                      ((mem_track_iff_of_retained_steps g o).mp
                         ((Classical.byContradiction fun ne =>
                             Set.disjoint_left.mp (L.pairwise_disjoint_track ne)
-                              (endpoints_mem_track d).1 W) ▸
-                          (endpoints_mem_track d).2))
+                              (endpoints_mem_track d).left W) ▸
+                          (endpoints_mem_track d).right))
                       x).trans
                   hi) ▸
                 o)).elim
     · exact (z _ (Or.inl ⟨d, rfl, rfl, N, E, r⟩)).elim
+  -- Off all tracks no retained step can leave v, so v itself must be the stop.
   · have R : v = t := by
       rcases o.cases_head with e | ⟨_, ⟨d, rfl, _⟩, _⟩
       · exact e
-      · exact (O ⟨_, (endpoints_mem_track d).1⟩).elim
+      · exact (O ⟨_, (endpoints_mem_track d).left⟩).elim
     subst t
     rcases x with hb | ⟨i, eq⟩
     · exact
         (m
             (exists_stepHead_of_mem_separator g
               (L.bare_mem_separator_of_mem_boundaryCut a
-                (⟨v, (hb.1.elim And.right (fun J _ _ p => ⟨v, p.start_mem_support, J⟩)), O⟩)
+                (⟨v, (hb.left.elim And.right (fun J _ _ p => ⟨v, p.start_mem_support, J⟩)), O⟩)
                 hb)
               (by
                 intro l
                 simp)
               rfl)).elim
     · have h := stepTail_mem_exitVertices g i
-      have w := (g i.1).walk.dart_fst_mem_support_of_mem_darts i.2.2
+      have w := (g i.fst).walk.dart_fst_mem_support_of_mem_darts i.snd.property
       rw [eq] at h
-      cases si : i.2.1.fst with
+      cases si : i.snd.val.fst with
       | source _ =>
         rw [si] at h
         exact (O ⟨_, h⟩).elim
       | dart d =>
         rw [si] at h
-        exact (O ⟨_, Set.mem_singleton_iff.1 h ▸ (endpoints_mem_track d).1⟩).elim
+        exact (O ⟨_, Set.mem_singleton_iff.mp h ▸ (endpoints_mem_track d).left⟩).elim
       | sink _ =>
         rw [si] at h
         exact h.elim
@@ -921,10 +960,11 @@ lemma noStationaryOmission_of_unhindered [WellFoundedLT I] [IsRegularCardinalOrd
               (Set.finite_singleton w).preimage (injective_stepHead g f).injOn))
       (fun _ hk _ hr => initial_mem_sources_of_reaches_cut g cut e i f hk hr)
   have ⟨k, eq⟩ :=
-    sources_subset_range_of_disjoint_paths b roof s p (fun k => (h k).1)
-      (fun k => (h k).2.1) c (a l).2
+    sources_subset_range_of_disjoint_paths b roof s p (fun k => (h k).left)
+      (fun k => (h k).right.left) c (a l).property
   exact
-    not_reachable_of_omitted_label g b l m j k.2 (eq ▸ (h k).2.2 _ (p k).start_mem_support)
+    not_reachable_of_omitted_label g b l m j k.property (eq ▸
+      (h k).right.right _ (p k).start_mem_support)
 end Ladder
 
 namespace Ladder
@@ -942,7 +982,7 @@ private lemma exists_suffix_walk_of_support_append {u v x z : V} (p : SimpleGrap
       ⟨q.copy
           (by
             rw [← q.cons_tail_support] at eq
-            exact (List.cons.inj eq).1)
+            exact (List.cons.inj eq).left)
           rfl,
         (SimpleGraph.Walk.support_copy ..).trans eq⟩
   | cons adj p ih =>
@@ -950,38 +990,39 @@ private lemma exists_suffix_walk_of_support_append {u v x z : V} (p : SimpleGrap
     | nil =>
       have a := congrArg List.length eq
       simp at a
-    | cons _ q => exact ih q (List.cons.inj eq).2
+    | cons _ q => exact ih q (List.cons.inj eq).right
 
 lemma exists_disjoint_path_extensions {i j} (le : i ≤ j) :
-    ∃ (b : L.ends i → V) (w : ∀ k, SimpleGraph.Walk G k.1 (b k)),
+    ∃ (b : L.ends i → V) (w : ∀ k, SimpleGraph.Walk G k.val (b k)),
       (∀ k,
           (w k).IsPath ∧
             (L.start i k ∈ Set.range (L.start j) →
                 ∃ f : L.ends j,
-                  b k = f.1 ∧
+                  b k = f.val ∧
                     L.start j f = L.start i k ∧
                       SimpleGraph.Walk.support (L.path j f) =
                         SimpleGraph.Walk.support (L.path i k) ++
                           (SimpleGraph.Walk.support (w k)).tail) ∧
               ∀ v ∈ SimpleGraph.Walk.support (w k),
                 v ∈ L.track (L.start i k) ∧
-                  v ∈ roofSet G B (L.ends j) ∧ (v = k.1 ∨ v ∉ roofSet G B (L.ends i))) ∧
+                  v ∈ roofSet G B (L.ends j) ∧ (v = k.val ∨ v ∉ roofSet G B (L.ends i))) ∧
         Pairwise fun i j =>
           Disjoint {z | z ∈ SimpleGraph.Walk.support (w i)}
             {z | z ∈ SimpleGraph.Walk.support (w j)} := by
   have m (k) :
-    ∃ (z : V) (w : SimpleGraph.Walk G k.1 z),
+    ∃ (z : V) (w : SimpleGraph.Walk G k.val z),
       w.IsPath ∧
         (L.start i k ∈ Set.range (L.start j) →
             ∃ f : L.ends j,
-              z = f.1 ∧
+              z = f.val ∧
                 L.start j f = L.start i k ∧
                   SimpleGraph.Walk.support (L.path j f) =
                     SimpleGraph.Walk.support (L.path i k) ++
                       (SimpleGraph.Walk.support w).tail) ∧
           ∀ v ∈ SimpleGraph.Walk.support w,
             v ∈ L.track (L.start i k) ∧
-              v ∈ roofSet G B (L.ends j) ∧ (v = k.1 ∨ v ∉ roofSet G B (L.ends i)) := by
+              v ∈ roofSet G B (L.ends j) ∧ (v = k.val ∨ v ∉ roofSet G B (L.ends i)) := by
+    -- A surviving start determines an extension along its track to the later level.
     by_cases a : L.start i k ∈ Set.range (L.start j)
     · have ⟨t, d⟩ := a
       have ⟨q, l, eq, e⟩ :=
@@ -1002,16 +1043,18 @@ lemma exists_disjoint_path_extensions {i j} (le : i ≤ j) :
           (L.path i k).dropLast_support_concat]
       refine
         ⟨_, w,
-          (SimpleGraph.Walk.isPath_def _).2
-            (List.nodup_append.1 (tail ▸ (L.simple j t).support_nodup)).2.1,
+          (SimpleGraph.Walk.isPath_def _).mpr
+            (List.nodup_append.mp (tail ▸ (L.simple j t).support_nodup)).right.left,
           fun _ => ⟨t, rfl, d, by simpa [r] using eq⟩, fun v o =>
           ⟨⟨j, t, d, tail ▸ List.mem_append_right _ o⟩,
             L.mem_roof_of_mem_path j t (tail ▸ List.mem_append_right _ o), ?_⟩⟩
-      exact (List.mem_cons.1 (r ▸ o)).imp_right (e v)
+      exact (List.mem_cons.mp (r ▸ o)).imp_right (e v)
+    -- Use the trivial path at the old endpoint when the start no longer occurs.
     · refine ⟨_, .nil, Walk.IsPath.nil, fun h => (a h).elim, fun v o => ?_⟩
-      obtain rfl := List.mem_singleton.1 o
+      obtain rfl := List.mem_singleton.mp o
       exact
-        ⟨⟨i, k, rfl, (L.path i k).end_mem_support⟩, L.mono le (subset_roof k.2), Or.inl rfl⟩
+        ⟨⟨i, k, rfl, (L.path i k).end_mem_support⟩, L.mono le (subset_roof k.property), Or.inl rfl⟩
+  -- The chosen extensions are disjoint because distinct starts have disjoint tracks.
   choose b w valid using m
   refine ⟨b, w, valid, fun k t ne => Set.disjoint_left.mpr fun z hk ht => ?_⟩
   exact
@@ -1022,7 +1065,7 @@ lemma exists_disjoint_path_extensions {i j} (le : i ≤ j) :
             (by
               rw [eq]
               exact (L.path i t).start_mem_support)))
-      ((valid k).2.2 z hk).1 ((valid t).2.2 z ht).1
+      ((valid k).right.right z hk).left ((valid t).right.right z ht).left
 end Ladder
 
 section
@@ -1041,9 +1084,9 @@ private lemma preimage_eq_essential_of_subset_roof {D T : Set V} (c : D ⊆ roof
     (f : T ⊆ essential G B T) :
     Set.preimage val T =
       essential (G.induce Dᶜ) (Set.preimage val B) (Set.preimage val T) := by
-  refine Subset.antisymm (fun z hz => ?_) (fun _ h => h.1)
+  refine Subset.antisymm (fun z hz => ?_) (fun _ h => h.left)
   have ⟨_, b, hb, p, only⟩ := f hz
-  let q := p.toPath.1
+  let q := p.toPath.val
   have d (x) (n : x ∈ SimpleGraph.Walk.support q) :=
     only x (p.support_toPath_subset_support n)
   refine
@@ -1054,25 +1097,27 @@ private lemma preimage_eq_essential_of_subset_roof {D T : Set V} (c : D ⊆ roof
           intro r
           have ⟨t, o, mem⟩ := c r b hb (q.dropUntil x n)
           have i := d t (q.support_dropUntil_subset_support n o) mem ▸ o
-          by_cases e : x = z.1
-          · exact z.2 (e ▸ r)
+          by_cases e : x = z.val
+          · exact z.property (e ▸ r)
           have ⟨l, eq⟩ := q.support_dropUntil_suffix_support n
           cases l with
           |
             nil =>
-            have m : z.1 = x := by
+            have m : z.val = x := by
+              -- An empty prefix identifies the suffix support with the whole path support.
               change
                 SimpleGraph.Walk.support (q.dropUntil x n) =
                   SimpleGraph.Walk.support q at eq
               rw [← (q.dropUntil x n).cons_tail_support, ← q.cons_tail_support] at eq
-              exact (List.cons.inj eq).1.symm
+              exact (List.cons.inj eq).left.symm
             exact e m.symm
           | cons u l =>
-            have nd := p.toPath.2.support_nodup
+            have nd := p.toPath.property.support_nodup
+            -- A proper suffix of the simple path q cannot contain its starting vertex.
             change (SimpleGraph.Walk.support q).Nodup at nd
             rw [← q.cons_tail_support] at nd
             exact
-              (List.nodup_cons.1 nd).1
+              (List.nodup_cons.mp nd).left
                 (by
                   rw [← eq]
                   exact List.mem_append_right _ i))),
@@ -1085,7 +1130,7 @@ structure TerminalWalks (G : SimpleGraph V) where
   /-- The starting vertex of each walk. -/
   start : terminals → V
   /-- The walk ending at each designated terminal vertex. -/
-  walk : ∀ k, SimpleGraph.Walk G (start k) k.1
+  walk : ∀ k, SimpleGraph.Walk G (start k) k.val
 
 /-- Forget the path and disjointness conditions on a family indexed by terminals. -/
 @[expose] def toTerminalWalks (W : PathFamily G A) : TerminalWalks G :=
@@ -1120,7 +1165,7 @@ lemma mk_altitudeSet_le (G : SimpleGraph V) (B T : Set V) (U : Set (boundary G B
     #(altitudeSet G B T U) ≤ max Cardinal.aleph0 (#U) := by
   dsimp only [altitudeSet]
   split
-  next h => exact Cardinal.mk_image_le.trans (Classical.choice h).altitude.choose_spec.1
+  next h => exact Cardinal.mk_image_le.trans (Classical.choice h).altitude.choose_spec.left
   next => simp
 
 namespace Ladder
@@ -1139,19 +1184,19 @@ abbrev boundaryAt (i : I) : Set (L.remainderAt i) :=
 /-- Disjoint paths join two levels and extend all but a small family of old walks. -/
 @[expose] def hasRungExtension (i j : I) (U : Set (L.boundaryAt i)) : Prop :=
   ∃ (E : Set (L.boundaryAt i)) (d : L.boundaryAt i → L.remainderAt i) (p :
-    ∀ a, (G.induce (L.remainderAt i)).Walk a.1 (d a)),
+    ∀ a, (G.induce (L.remainderAt i)).Walk a.val (d a)),
     #E < cof I ∧
-      (∀ a, (d a).1 ∈ L.ends j ∧ (a ∈ U → (d a).1 ∈ B) ∧ (p a).IsPath) ∧
+      (∀ a, (d a).val ∈ L.ends j ∧ (a ∈ U → (d a).val ∈ B) ∧ (p a).IsPath) ∧
         (Pairwise fun i j =>
             Disjoint {z | z ∈ SimpleGraph.Walk.support (p i)}
               {z | z ∈ SimpleGraph.Walk.support (p j)}) ∧
-          (∀ a z, z ∈ SimpleGraph.Walk.support (p a) → z.1 ∈ roofSet G B (L.ends j)) ∧
+          (∀ a z, z ∈ SimpleGraph.Walk.support (p a) → z.val ∈ roofSet G B (L.ends j)) ∧
             ∀ a ∉ E,
               ∃ f : L.ends j,
-                (d a).1 = f.1 ∧
-                  L.start j f = L.start i ⟨a.1.1, a.2⟩ ∧
+                (d a).val = f.val ∧
+                  L.start j f = L.start i ⟨a.val.val, a.property⟩ ∧
                     SimpleGraph.Walk.support (L.path j f) =
-                      SimpleGraph.Walk.support (L.path i ⟨_, a.2⟩) ++
+                      SimpleGraph.Walk.support (L.path i ⟨_, a.property⟩) ++
                         (SimpleGraph.Walk.support (p a)).tail.map val
 
 open scoped Classical in
@@ -1170,8 +1215,9 @@ lemma hasRungExtension_of_altitudeSet_subset_roof (W : IsFree G A B)
   let R := L.remainderAt i
   let H := G.induce R
   let C := L.boundaryAt i
+  -- Use the induction hypothesis below the cofinality to obtain a halfway linkage for U.
   let μ := max Cardinal.aleph0 (#U)
-  have V := (ih μ (le_max_left ..) (max_lt v o)).2 R H C (Set.preimage val B) res U rfl
+  have V := (ih μ (le_max_left ..) (max_lt v o)).right R H C (Set.preimage val B) res U rfl
   let h := Classical.choice V
   let Y := h.altitude.choose
   have ⟨sm, K, n, u⟩ := h.altitude.choose_spec
@@ -1186,22 +1232,24 @@ lemma hasRungExtension_of_altitudeSet_subset_roof (W : IsFree G A B)
     ext z
     simp [C, boundaryAt, X]
   rw [pre] at n
+  -- Restrict the extensions from level i to level j to the remainder at i.
   have ⟨b, w, g, N⟩ := L.exists_disjoint_path_extensions le
-  let k (a : C) : L.ends i := ⟨a.1.1, a.2⟩
+  let k (a : C) : L.ends i := ⟨a.val.val, a.property⟩
   have J : Function.Injective k := fun _ _ e =>
-    Subtype.ext (Subtype.ext (congrArg (fun t : L.ends i => t.1) e))
+    Subtype.ext (Subtype.ext (congrArg (fun t : L.ends i => t.val) e))
   have ins (a : C) (z) (hz : z ∈ SimpleGraph.Walk.support (w (k a))) : z ∈ R := by
     rintro ⟨hr, out⟩
-    exact out ((g _).2.2 z hz |>.2.2.resolve_right (fun no => no hr) ▸ a.2)
+    exact out ((g _).right.right z hz |>.right.right.resolve_right (fun no => no hr) ▸ a.property)
   let ref (a : C) := (w (k a)).induce R (ins a)
   let f (a : C) : R := ⟨b (k a), ins _ _ (w (k a)).end_mem_support⟩
   let D := {a : C | L.start i (k a) ∉ Set.range (L.start j)}
   have y : #D < cof I := by
     exact
-      (Cardinal.mk_le_of_injective (f := (fun (a : D) => ⟨k a.1, a.2⟩))
+      (Cardinal.mk_le_of_injective (f := (fun (a : D) => ⟨k a.val, a.property⟩))
             (fun _ _ e => Subtype.ext (J (congrArg val e)))).trans_lt
         (L.mk_ends_with_omitted_start_lt_cof v (L.noStationaryOmission_of_unhindered W v) i
           j)
+  -- Enlarge the repair bound to include the starts missing at the later level.
   let ν := max μ (#D)
   have lt := max_lt (max_lt v o) y
   have ⟨E, d, p, es, Z, dis, r, S⟩ :=
@@ -1211,13 +1259,13 @@ lemma hasRungExtension_of_altitudeSet_subset_roof (W : IsFree G A B)
             ⟨Y, sm.trans (le_max_left ..), K, pre ▸ n,
               u⟩ }).exists_linkage_agreeing_off_small_set
       ((le_max_left ..).trans (le_max_left ..))
-      (fun ξ large le => (ih ξ large (le.trans_lt lt)).1)
+      (fun ξ large le => (ih ξ large (le.trans_lt lt)).left)
       (by
         apply roof_subset_roof_of_subset_roof
         apply u.trans
         apply roof_subset_roof_of_subset_roof
         intro z hz
-        apply (mem_roof_delete_iff c z).2
+        apply (mem_roof_delete_iff c z).mpr
         exact
           dom _ _
             (Set.union_subset
@@ -1225,34 +1273,37 @@ lemma hasRungExtension_of_altitudeSet_subset_roof (W : IsFree G A B)
             (isWaveEnd_union_of_delete n) (subset_roof (Or.inr ⟨z, hz, rfl⟩)))
       (preimage_eq_essential_of_subset_roof c (L.trim j).le) f ref
       (fun a => by
-        apply (SimpleGraph.Walk.isPath_def _).2
+        apply (SimpleGraph.Walk.isPath_def _).mpr
         apply List.Nodup.of_map (f := val)
         have eq := congrArg SimpleGraph.Walk.support ((w (k a)).map_induce (ins a))
         rw [SimpleGraph.Walk.support_map] at eq
-        exact eq ▸ (g _).1.support_nodup)
+        exact eq ▸ (g _).left.support_nodup)
       (fun a b ne =>
         Set.disjoint_left.mpr fun z ha hb =>
           Set.disjoint_left.mp (N (J.ne ne)) (val_mem_support_of_mem_induce ha)
             (val_mem_support_of_mem_induce hb))
       (fun a _ z hz =>
-        (mem_roof_delete_iff c z).2 ((g _).2.2 _ (val_mem_support_of_mem_induce hz)).2.1)
+        (mem_roof_delete_iff c z).mpr ((g _).right.right _
+          (val_mem_support_of_mem_induce hz)).right.left)
       ((Cardinal.mk_le_mk_of_subset
             (by
               intro a ha present
-              have ⟨t, eq, _, _⟩ := (g (k a)).2.1 present
+              have ⟨t, eq, _, _⟩ := (g (k a)).right.left present
               apply ha
+              -- Membership in the lifted target tests the endpoint of the original extension.
               change b (k a) ∈ L.ends j
-              exact eq ▸ t.2)).trans
+              exact eq ▸ t.property)).trans
         (le_max_right ..))
   refine
     ⟨E ∪ D, d, p,
       (Cardinal.mk_union_le _ _).trans_lt (Cardinal.add_lt_of_lt v.le (es.trans_lt lt) y),
-      Z, dis, fun a z hz => (mem_roof_delete_iff c z).1 (r a z hz), fun a ha => ?_⟩
+      Z, dis, fun a z hz => (mem_roof_delete_iff c z).mp (r a z hz), fun a ha => ?_⟩
   have ⟨t, eq, src, ext⟩ :=
-    (g (k a)).2.1 (Classical.byContradiction fun miss => ha (Or.inr miss))
+    (g (k a)).right.left (Classical.byContradiction fun miss => ha (Or.inr miss))
   have F := S a (fun h => ha (Or.inl h))
   have l := congrArg SimpleGraph.Walk.support ((w (k a)).map_induce (ins a))
   rw [SimpleGraph.Walk.support_map] at l
+  -- Project the reference path back to G to recover the original support identity.
   change (SimpleGraph.Walk.support (ref a)).map val = _ at l
   refine
     ⟨t,

@@ -1,12 +1,12 @@
 /-
 Copyright 2026 Guillaume Baud and the Left to Solve contributors.
+Modifications copyright (c) 2026 Chunqing Liu, Chuyu Liu. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted from Ali Uyar's Lean formalization in lefttosolve2/open-math-agents, PR 88555,
-including components by yuka30240, dk8827 and AttaQ. Changes include generalization to
-arbitrary universes, cardinal bounds, modularization and adaptation to Lean 4.36.
-Authors: Chunqing Liu, Chuyu Liu
-Authorship is for the adaptation and new contributions in this revision,
-not the pre-existing formalization credited above.
+Adapted from Ali Uyar (aliuyar1234), lefttosolve2/open-math-agents, PR 88555,
+with contributions by yuka30240 (compactness), dk8827 (waves and concatenation)
+and AttaQ (source trimming). See README.md for the pinned sources and license notices.
+Changes include generalization to arbitrary universes, modularization and the Lean 4.36 port.
+Authors: Chunqing Liu, Chuyu Liu (adaptation)
 -/
 module
 
@@ -16,9 +16,25 @@ import Mathlib.Tactic.Choose
 /-!
 # Replacing paths by switched families
 
-Part of the proof of the undirected infinite Menger theorem of Aharoni and Berger
-(*Inventiones Mathematicae* 176 (2009), 1–62). For the statement see
-`PaperLib.SimpleGraph.infiniteMenger` in `InfiniteMatching.InfiniteMenger`.
+Only paths touched by a switch need new continuations. Assemble the replacement
+walks inside the ambient set and check their endpoints, disjointness and containment
+in the prescribed roof.
+
+## Main definitions
+
+* `Replacement`
+* `touched`
+
+## Main results
+
+* `exists_replacement`
+* `exists_family`
+
+## References
+
+* R. Aharoni and E. Berger, *Menger's theorem for infinite graphs*,
+  Invent. Math. 176 (2009), no. 1, 1–62. DOI 10.1007/s00222-008-0157-3.
+  For the undirected conclusion see `PaperLib.SimpleGraph.infiniteMenger`.
 -/
 
 universe z
@@ -41,7 +57,7 @@ variable {I : Type z} [LinearOrder I] {y : I → V} {L : Ladder G A B y} {i j g 
   {X : Set V} {Y W : Warp G} (s : L.IsSlice i j X Y)
 
 include s in
-lemma above (l : Y.Index) {x} (h : x ∈ SimpleGraph.Walk.support (Y.walk l)) (ij : i ≤ j) :
+private lemma above (l : Y.Index) {x} (h : x ∈ SimpleGraph.Walk.support (Y.walk l)) (ij : i ≤ j) :
     x ∉ roofSet G B (L.ends i) \ L.ends i := by
   obtain ⟨k, r, _, eq, row⟩ := s.rows l
   obtain ⟨t, tail, pref, out⟩ :=
@@ -53,39 +69,39 @@ lemma above (l : Y.Index) {x} (h : x ∈ SimpleGraph.Walk.support (Y.walk l)) (i
         (((L.start_eq_of_support_append pref).symm.trans eq).symm ▸
           (L.path i k).start_mem_support)
   subst t
-  have same : (SimpleGraph.Walk.support (Y.walk l)) = [k.1] ++ tail := by
+  have same : (SimpleGraph.Walk.support (Y.walk l)) = [k.val] ++ tail := by
     apply List.append_cancel_left (as := (SimpleGraph.Walk.support (L.path i k)).dropLast)
     rw [← row, ← List.append_assoc, (L.path i k).dropLast_support_concat, pref]
   rcases List.mem_append.mp (same ▸ h) with hit | hit
-  · exact fun m => m.2 ((List.mem_singleton.mp hit).symm ▸ k.2)
-  · exact fun m => out _ hit m.1
+  · exact fun m => m.right ((List.mem_singleton.mp hit).symm ▸ k.property)
+  · exact fun m => out _ hit m.left
 variable (Q : AlternatingPath W (Y.away X))
 
 include s in
 /-- Align paths at an intermediate stage with the slice by removing earlier prefixes. -/
-def alignment (ig : i ≤ g) (gj : g ≤ j) (aux : L.earlier j ⊆ X)
+private def alignment (ig : i ≤ g) (gj : g ≤ j) (aux : L.earlier j ⊆ X)
     (close : ∀ x ∈ X, L.trackThrough x ⊆ X) (clear : Disjoint Q.interior X)
     (forward : W.vertices ⊆ L.slab i j) (start : Q.junction 0 ∈ W.vertices) :
     AlternatingPath.Alignment Q ((L.stagePaths g).away Q.ends) := by
   let P := (L.stagePaths g).away Q.ends
-  let act : Set P.Index := {t | t.1.1 ∉ X}
+  let act : Set P.Index := {t | t.val.val ∉ X}
   choose l k r tail _ split pref using fun t : act =>
-    s.exists_common_row ig gj aux close t.1.1 t.2
+    s.exists_common_row ig gj aux close t.val.val t.property
   let pre (t) := (SimpleGraph.Walk.support (L.path i (k t))).dropLast
-  have pos (t : act) {n x} (m : P.vertexAt t.1 n x) :
+  have pos (t : act) {n x} (m : P.vertexAt t.val n x) :
     ((pre t) ++ (SimpleGraph.Walk.support (Y.walk (l t))))[n]? = some x := by
     rw [← split t, pref t]
-    exact (List.getElem?_append_left (List.getElem?_eq_some_iff.mp m).1).trans m
+    exact (List.getElem?_append_left (List.getElem?_eq_some_iff.mp m).choose).trans m
   have slab {x} (mem : x ∈ Q.vertices) : x ∉ roofSet G B (L.ends i) \ L.ends i := by
     rcases mem with eq | ⟨n, live, m⟩
-    · exact eq ▸ (forward start).1
+    · exact eq ▸ (forward start).left
     cases dir : Q.backward n with
     | false =>
       obtain ⟨t, h⟩ := Q.forward_infix n live dir
-      exact (forward ⟨t, h.subset m⟩).1
+      exact (forward ⟨t, h.subset m⟩).left
     | true =>
       obtain ⟨t, h⟩ := Q.reverse_infix n live dir
-      exact s.above t.1 (h.subset (by simpa using m)) (ig.trans gj)
+      exact s.above t.val (h.subset (by simpa using m)) (ig.trans gj)
   refine ⟨act, fun t => ⟨l t, s.avoids _⟩, fun t => (pre t).length, ?_, ?_⟩
   · intro t n x m
     have h := pos t m
@@ -95,9 +111,9 @@ def alignment (ig : i ≤ g) (gj : g ≤ j) (aux : L.earlier j ⊆ X)
     have off : t ∈ act := by
       intro hit
       exact
-        Set.disjoint_left.mp clear ⟨mem, t.2 x (List.mem_of_getElem? m)⟩
+        Set.disjoint_left.mp clear ⟨mem, t.property x (List.mem_of_getElem? m)⟩
           (close _ hit
-            ⟨_, ⟨g, t.1, rfl, (L.path g t.1).end_mem_support⟩, g, t.1, rfl,
+            ⟨_, ⟨g, t.val, rfl, (L.path g t.val).end_mem_support⟩, g, t.val, rfl,
               (List.mem_of_getElem? m)⟩)
     refine ⟨off, le_of_not_gt (fun lt => ?_)⟩
     have h := pos ⟨t, off⟩ m
@@ -113,17 +129,17 @@ variable {I : Type z} [LinearOrder I] [WellFoundedLT I] [Nonempty I] {y : I → 
 open scoped Classical in
 private lemma admissible_trace {i j : I} {X : Set V} {W Y : Warp G} (H : Warp.HoleRouting W Y X)
     (s : L.IsSlice i j X Y) (aux : L.earlier j ⊆ X) (close : ∀ x ∈ X, L.trackThrough x ⊆ X)
-    (forward : W.vertices ⊆ L.slab i j) (a : W.holeSources Y X) (inside : a.1.1 ∈ X)
-    (out : a.1.1 ∉ L.ends j)
+    (forward : W.vertices ⊆ L.slab i j) (a : W.holeSources Y X) (inside : a.val.fst ∈ X)
+    (out : a.val.fst ∉ L.ends j)
     (ends : ∀ n, (H.trace a).size = some n → (H.trace a).junction n ∈ X) (c : Bool)
     (nd :
       c = true →
         ∀ n,
           (H.trace a).size = some n →
-            ¬Relation.ReflTransGen (H.trace a).splicedEdge a.1.1 ((H.trace a).junction n)) :
-    (H.trace a).data ∈ L.valid c a.1.1 ((H.trace a).size.map (H.trace a).junction) := by
+            ¬Relation.ReflTransGen (H.trace a).splicedEdge a.val.fst ((H.trace a).junction n)) :
+    (H.trace a).data ∈ L.valid c a.val.fst ((H.trace a).size.map (H.trace a).junction) := by
   let q := H.trace a
-  let u := a.1.1
+  let u := a.val.fst
   let v := q.size.map q.junction
   have eq : q.junction 0 = u := H.start a
   have ⟨k, m, _, _⟩ := Warp.HoleRouting.hole_row a inside
@@ -138,7 +154,7 @@ private lemma admissible_trace {i j : I} {X : Set V} {W Y : Warp G} (H : Warp.Ho
         · exact eq.symm ▸ inside
         exact ends n sz)
       close roof h
-  have off {x} (h : x ∈ q.ends) : x ∉ P.vertices := fun ⟨t, m⟩ => t.2 x m h
+  have off {x} (h : x ∈ q.ends) : x ∉ P.vertices := fun ⟨t, m⟩ => t.property x m h
   have start := off (.inl rfl)
   have fin (n) (sz : q.size = some n) := off (.inr ⟨n, sz, rfl⟩)
   let align :=
@@ -201,6 +217,7 @@ lemma fixed_right {κ : Cardinal.{z}} (inf : Cardinal.aleph0 ≤ κ) (cf : cof I
                                     ∀ v, ¬H.diagram.edge x v) ∧
                                   Set.range W.start = L.ends i ∧
                                     H.diagram.vertices ⊆ L.slab i j := by
+  -- Include the safe path from z in the seed before stabilizing the upper boundary.
   obtain ⟨D, sub, b, hb, p, sp, rfl, above, only, free⟩ := az.safe i z hz inz
   have
     ⟨j, lt, inC, X, W, Y, H, sd, xs, inZ, ear, chg, cl, slice, top, sl, old, stable, loc,
@@ -208,13 +225,13 @@ lemma fixed_right {κ : Cardinal.{z}} (inf : Cardinal.aleph0 ≤ κ) (cf : cof I
     L.stabilize_right inf cf reg repair i club Z
       (seed ∪ {x | x ∈ SimpleGraph.Walk.support p})
       (mk_union_le_of_bounded inf small
-        ((Cardinal.le_aleph0_iff_set_countable.2
+        ((Cardinal.le_aleph0_iff_set_countable.mpr
               (SimpleGraph.Walk.support p).finite_toSet.countable).trans
           inf))
       (Set.union_subset ins sub) az.roof (az.changes i) az.earlier az.tracks L.valid
       TraceData.interior TraceData.vertices
-      (fun d => (Cardinal.le_aleph0_iff_set_countable.2 d.small).trans inf)
-      (fun c u h => az.exists_reserve c u h.1) hz hb p sp (fun x m => ⟨Or.inr m, above m⟩)
+      (fun d => (Cardinal.le_aleph0_iff_set_countable.mpr d.small).trans inf)
+      (fun c u h => az.exists_reserve c u h.left) hz hb p sp (fun x m => ⟨Or.inr m, above m⟩)
       only free
   refine
     ⟨j, lt, inC, X, W, Y, H, Set.subset_union_left.trans sd, xs,
@@ -222,9 +239,10 @@ lemma fixed_right {κ : Cardinal.{z}} (inf : Cardinal.aleph0 ≤ κ) (cf : cof I
       (by
         intro x ht y e
         exact
-          e.2.resolve_right
-            (fun ⟨a, n, sz, src, _⟩ => (starts a).2 (top ⟨(starts a).1, src.symm ▸ ht⟩))),
+          e.right.resolve_right
+            (fun ⟨a, n, sz, src, _⟩ => (starts a).right (top ⟨(starts a).left, src.symm ▸ ht⟩))),
       chg, cl, ?_, stable, loc, ?_, pin, src, slab⟩
+  -- Use admissibility of each trace to replace its labels by packing conditions.
   · apply
       H.fixed_labels old starts ends closed (fun _ => Set.sdiff_subset)
         (fun a => (H.trace a).data)
@@ -233,8 +251,8 @@ lemma fixed_right {κ : Cardinal.{z}} (inf : Cardinal.aleph0 ≤ κ) (cf : cof I
     · exact fun _ => subset_rfl
     · intro a
       exact
-        admissible_trace H slice ear cl sl a (starts a).1
-          (fun h => (starts a).2 (top ⟨(starts a).1, h⟩)) (ends a)
+        admissible_trace H slice ear cl sl a (starts a).left
+          (fun h => (starts a).right (top ⟨(starts a).left, h⟩)) (ends a)
   · have ⟨m, b, hb, walk⟩ := serve
     refine
       ⟨m, b, hb,
@@ -294,27 +312,27 @@ lemma exists_replacement {κ : Cardinal.{z}} (inf : Cardinal.aleph0 ≤ κ)
           (match v with
           | none => u ∈ D.terminals
           | some x => D.edge u x ∧ ¬D.real u x ∧ (c = true ↔ L.virtualEdge κ true u x)) := by
-  have deep : j ∈ L.deep u := ⟨d.roofed m.1, out⟩
+  have deep : j ∈ L.deep u := ⟨d.roofed m.left, out⟩
   have mk {c : Bool} {v : Option V} :=
     replace_from_large (c := c) (v := v) inf cf reg az d.warp d.small j (u := u)
-      (d.inside m.1)
-  refine ⟨(L.firstDeepStage_spec ⟨j, deep⟩).2 deep, ?_⟩
+      (d.inside m.left)
+  refine ⟨(L.firstDeepStage_spec ⟨j, deep⟩).right deep, ?_⟩
   by_cases hit : ∃ v, D.edge u v
   · have ⟨v, e⟩ := hit
-    have un : ¬D.real u v := fun tag => m.2 v ⟨e, tag, (d.ambient e).1 tag⟩
+    have un : ¬D.real u v := fun tag => m.right v ⟨e, tag, (d.ambient e).left tag⟩
     have inside : ∀ x ∈ some v, x ∈ Z := fun x eq =>
-      Option.some.inj eq ▸ d.inside (d.warp.incident e).2
+      Option.some.inj eq ▸ d.inside (d.warp.incident e).right
     by_cases strong : L.virtualEdge κ true u v
     · exact ⟨true, _, mk inside strong, e, un, by simp [strong]⟩
-    · exact ⟨_, _, mk inside ((d.ambient e).2 un), e, un, by simp [strong]⟩
-  · have sink : u ∈ D.terminals := ⟨m.1, fun v e => hit ⟨v, e⟩⟩
+    · exact ⟨_, _, mk inside ((d.ambient e).right un), e, un, by simp [strong]⟩
+  · have sink : u ∈ D.terminals := ⟨m.left, fun v e => hit ⟨v, e⟩⟩
     exact
       ⟨false, none,
         mk (by simp)
           (((d.terminals sink).resolve_right out).resolve_left
             (by
               rintro ⟨k, h⟩
-              exact (L.deep_mono (le_max_left j k) deep).2 (h _ (le_max_right j k)))),
+              exact (L.deep_mono (le_max_left j k) deep).right (h _ (le_max_right j k)))),
         sink⟩
 
 namespace Replacement
@@ -330,10 +348,10 @@ variable {κ : Cardinal.{z}} {Z : Set V} {j : I} {D : Diagram V} {c u v}
 open scoped Classical in
 lemma row_info (t : r.touched) :
     let g := L.firstDeepStage u
-    let k : L.ends g := t.1.1
+    let k : L.ends g := t.val.val
     L.start g k ∈ A ∧
       Disjoint (L.track (L.start g k)) D.vertices ∧ L.start g k ∈ Set.range (L.start j) := by
-  have ⟨x, hx, on⟩ := t.2
+  have ⟨x, hx, on⟩ := t.property
   have clear := Set.disjoint_left.mp r.clear hx
   have keep :=
     Classical.byContradiction
@@ -346,19 +364,19 @@ lemma row_info (t : r.touched) :
           (fun z hz old =>
             clear
               (Or.inl
-                (Or.inl (Or.inr (Set.mem_iUnion.2 ⟨⟨z, old⟩, _, hz, ⟨_, _, rfl, on⟩⟩)))))),
+                (Or.inl (Or.inr (Set.mem_iUnion.mpr ⟨⟨z, old⟩, _, hz, ⟨_, _, rfl, on⟩⟩)))))),
         keep⟩
   · exact
-      (clear (Or.inr (Set.mem_iUnion.2 ⟨⟨b, h⟩, (e.trans eq).symm ▸ ⟨_, _, rfl, on⟩⟩))).elim
+      (clear (Or.inr (Set.mem_iUnion.mpr ⟨⟨b, h⟩, (e.trans eq).symm ▸ ⟨_, _, rfl, on⟩⟩))).elim
 
 lemma countable_touched : r.touched.Countable := by
-  choose x inner mem using fun t : r.touched => t.2
+  choose x inner mem using fun t : r.touched => t.property
   have f : (Set.range x).Countable :=
     r.trace.countable_vertices.mono
       (by
         rintro _ ⟨t, rfl⟩
-        exact (inner t).1)
-  apply Set.countable_coe_iff.1
+        exact (inner t).left)
+  apply Set.countable_coe_iff.mp
   have inj : Function.Injective x := by
     intro a b eq
     exact
@@ -380,11 +398,12 @@ private lemma exists_next_in_walk {a b x : V} (p : SimpleGraph.Walk G a b)
     (m : x ∈ SimpleGraph.Walk.support p) (ne : x ≠ b) :
     ∃ z, [x, z] <:+: (SimpleGraph.Walk.support p) := by
   induction p with
-  | nil => exact (ne (List.mem_singleton.1 m)).elim
+  | nil => exact (ne (List.mem_singleton.mp m)).elim
   | @cons a d b e q ih =>
-    rcases List.mem_cons.1 m with rfl | m
+    rcases List.mem_cons.mp m with rfl | m
     · exact
         ⟨d, by
+          -- The support of a nonempty walk begins with its source followed by the tail.
           change [x, d] <:+: x :: (SimpleGraph.Walk.support q)
           rw [← q.cons_tail_support]
           exact List.IsPrefix.isInfix ⟨_, rfl⟩⟩
@@ -396,11 +415,12 @@ private lemma switched_sink {v : V} (empty : ∀ y, ¬Q.splicedEdge v y)
     (start : Q.junction 0 ∉ Y.vertices) :
     v ∈ Set.range Y.finish ∨ ∃ n, Q.size = some n ∧ Q.junction n = v := by
   by_contra! bad
+  -- At a nonterminal junction the next link must be live.
   have continuing {i} (live : Q.liveAt i) (eq : Q.junction (i + 1) = v) :
     Q.liveAt (i + 1) := by
     intro k sz
     have lt := live k sz
-    have ne : i + 1 ≠ k := fun e => bad.2 k sz (e ▸ eq)
+    have ne : i + 1 ≠ k := fun e => bad.right k sz (e ▸ eq)
     omega
   have toward {j} (live : Q.liveAt j) (dir : Q.backward j = false) (eq : Q.junction j = v) :
     False := by
@@ -409,12 +429,13 @@ private lemma switched_sink {v : V} (empty : ∀ y, ¬Q.splicedEdge v y)
   have active : v ≠ Q.junction 0 := by
     rintro rfl
     have live : Q.liveAt 0 := fun k sz =>
-      Nat.pos_of_ne_zero (fun eq => bad.2 k sz (eq ▸ rfl))
+      Nat.pos_of_ne_zero (fun eq => bad.right k sz (eq ▸ rfl))
     cases d : Q.backward 0 with
     | false => exact toward live d rfl
     | true =>
       obtain ⟨t, h⟩ := Q.reverse_infix 0 live d
       exact start ⟨t, h.subset (Q.link 0).reverse.end_mem_support⟩
+  -- Classify how a sink could arise from an old edge or a switching junction.
   have reason :
     (∃ f, Q.liveAt f ∧ Q.backward f = true ∧ Q.junction f = v) ∨
       (∃ x, Y.edge x v ∧ ¬Q.reversedEdge x v) ∨ v ∈ Set.range Y.start := by
@@ -440,10 +461,11 @@ private lemma switched_sink {v : V} (empty : ∀ y, ¬Q.splicedEdge v y)
       · exact Or.inr (Or.inl ⟨_, e, no⟩)
     · exact Or.inr (Or.inr src)
     · exact (active eq).elim
+  -- An old outgoing edge must be reversed, since no switched edge leaves v.
   have ⟨y, e⟩ :=
     not_forall_not.mp
       (fun no =>
-        bad.1
+        bad.left
           (Warp.mem_range_finish_iff.mpr
             ⟨(by
                 rcases reason with ⟨f, l, b, eq⟩ | ⟨x, e, _⟩ | ⟨t, eq⟩
@@ -464,6 +486,7 @@ private lemma switched_sink {v : V} (empty : ∀ y, ¬Q.splicedEdge v y)
           have := Q.alternates j go
           cases h : Q.backward (j + 1) <;> simp_all)
         eq
+  -- Continuing that reverse link contradicts each possible origin of the sink.
   obtain ⟨w, leave⟩ := exists_next_in_walk (Q.link j) mem (Ne.symm notLast)
   have wr : Q.reversedEdge w v := ⟨j, l, b, by simpa using leave.reverse⟩
   rcases reason with ⟨f, lf, bf, eq⟩ | ⟨x, incoming, kept⟩ | src
@@ -476,7 +499,7 @@ private lemma switched_sink {v : V} (empty : ∀ y, ¬Q.splicedEdge v y)
     exact
       (Q.overlap j f l lf (fun he => ne (he.symm ▸ eq.symm)) (b.trans bf.symm) v mem
             (eq ▸ (Q.link f).start_mem_support)).elim
-        (fun m => ne m.1) (fun m => notLast m.1.symm)
+        (fun m => ne m.left) (fun m => notLast m.left.symm)
   · exact kept (Warp.edge_left_unique (Q.reversedEdge_edge wr) incoming ▸ wr)
   · exact Warp.notMem_range_start_of_edge (Q.reversedEdge_edge wr) src
 end AlternatingPath
@@ -488,13 +511,13 @@ variable {I : Type z} [LinearOrder I] [WellFoundedLT I] [OrderBot I] {Z : Set V}
   (r : Replacement (L := L) Z j D c u v)
 
 /-- Keep the paths at the chosen stage that avoid the ends of the replacement. -/
-abbrev remainingPaths :=
+private abbrev remainingPaths :=
   L.punctured u v
 
 private lemma off_ends {x} (h : x ∈ r.trace.ends) :
     x ∉ (remainingPaths (L := L) (u := u) (v := v)).vertices := by
   rintro ⟨t, m⟩
-  apply t.2 x m
+  apply t.property x m
   rcases h with eq | ⟨n, sz, eq⟩
   · exact Or.inl (eq.trans r.start)
   · exact
@@ -508,10 +531,10 @@ private lemma mem_touched {x} (m : x ∈ r.trace.vertices) {k : (L.punctured u v
   ⟨x, ⟨m, fun e => r.off_ends e ⟨k, h⟩⟩, h⟩
 
 /-- The region consists of the trace and all paths touched by its interior. -/
-def region : Set V :=
+private def region : Set V :=
   {x |
     x ∈ r.trace.vertices ∨
-      ∃ k : r.touched, x ∈ SimpleGraph.Walk.support ((L.punctured u v).walk k.1)}
+      ∃ k : r.touched, x ∈ SimpleGraph.Walk.support ((L.punctured u v).walk k.val)}
 
 private lemma reach_region {w x} (start : w ∈ r.region)
     (h : Relation.ReflTransGen r.trace.splicedEdge w x) : x ∈ r.region := by
@@ -519,7 +542,7 @@ private lemma reach_region {w x} (start : w ∈ r.region)
   | refl => exact start
   | tail _ e
     ih =>
-    rcases r.trace.splicedEdge_iff.1 e with ⟨j, l, _, h⟩ | ⟨⟨k, h⟩, _⟩
+    rcases r.trace.splicedEdge_iff.mp e with ⟨j, l, _, h⟩ | ⟨⟨k, h⟩, _⟩
     · exact Or.inl (Or.inr ⟨j, l, h.subset (by simp)⟩)
     · have on := h.subset (List.mem_cons_self ..)
       exact
@@ -533,7 +556,7 @@ private lemma reach_region {w x} (start : w ∈ r.region)
                           (fun ne =>
                             Set.disjoint_left.mp ((L.punctured u v).disjoint ne) on
                               g)).symm ▸
-                      l.2)⟩,
+                      l.property)⟩,
             h.subset (by simp)⟩
 open Relation
 
@@ -541,7 +564,7 @@ open scoped Classical in
 /-- Use the start of a touched path or the new source when no path is specified. -/
 @[expose] def root : Option r.touched → V
   | none => u
-  | some t => L.start (L.firstDeepStage u) t.1.1
+  | some t => L.start (L.firstDeepStage u) t.val.val
 
 private lemma root_mem_sources (distinct : v ≠ some u) (t : Option r.touched) :
     r.root t ∈ r.trace.switched.sources := by
@@ -551,8 +574,9 @@ private lemma root_mem_sources (distinct : v ≠ some u) (t : Option r.touched) 
     have out : u ∉ P.vertices := r.off_ends (Or.inl r.start.symm)
     refine ⟨Or.inr (Or.inl r.start.symm), ?_⟩
     intro x e
+    -- At the extra root the switched edge is a spliced edge into u.
     change r.trace.splicedEdge x u at e
-    rcases r.trace.splicedEdge_iff.1 e with ⟨f, live, b, h⟩ | ⟨⟨t, h⟩, _⟩
+    rcases r.trace.splicedEdge_iff.mp e with ⟨f, live, b, h⟩ | ⟨⟨t, h⟩, _⟩
     · have eq : r.trace.junction (f + 1) = u := by
         have rootlive : r.trace.liveAt 0 := fun n sz => Nat.zero_lt_of_lt (live n sz)
         have rootdir : r.trace.backward 0 = false := by
@@ -563,7 +587,7 @@ private lemma root_mem_sources (distinct : v ≠ some u) (t : Option r.touched) 
               (out (r.start ▸ ⟨t, g.subset (r.trace.link 0).reverse.end_mem_support⟩)).elim
         have ⟨t, frag⟩ := r.trace.forward_infix f live b
         have simple :=
-          (SimpleGraph.Walk.isPath_def _).2
+          (SimpleGraph.Walk.isPath_def _).mpr
             ((r.forwardFamily.isPath t).support_nodup.sublist frag.sublist)
         have ne : u ≠ r.trace.junction f := by
           intro he
@@ -574,7 +598,7 @@ private lemma root_mem_sources (distinct : v ≠ some u) (t : Option r.touched) 
             h
           exact
             adj.ne
-              (((Warp.endpoints_of_infix h' simple).1
+              (((Warp.endpoints_of_infix h' simple).left
                     (he ▸ adj.toWalk.end_mem_support)).trans
                 he.symm)
         by_cases ff : f = 0
@@ -585,7 +609,8 @@ private lemma root_mem_sources (distinct : v ≠ some u) (t : Option r.touched) 
                       (Eq.subst (motive := fun x =>
                         x ∈ SimpleGraph.Walk.support (r.trace.link 0)) r.start
                         (r.trace.link 0).start_mem_support)).resolve_left
-                  (fun m => ne m.1)).1).symm
+                  (fun m => ne m.left)).left).symm
+      -- A return to u would end the trace there or begin a reverse link on the old warp.
       by_cases sz : r.trace.size = some (f + 1)
       · exact
           distinct
@@ -606,35 +631,37 @@ private lemma root_mem_sources (distinct : v ≠ some u) (t : Option r.touched) 
     · exact out ⟨t, h.subset (by simp)⟩
   | some
     t =>
-    have pos : P.vertexAt t.1 0 (r.root (some t)) := by
+    have pos : P.vertexAt t.val 0 (r.root (some t)) := by
+      -- For a touched row its root is the first vertex of the original ladder path.
       change (SimpleGraph.Walk.support (L.path _ _))[0]? = _
       simp [root]
-    refine ⟨Or.inl ⟨t.1, List.mem_of_getElem? pos⟩, ?_⟩
+    refine ⟨Or.inl ⟨t.val, List.mem_of_getElem? pos⟩, ?_⟩
     intro x e
-    rcases r.trace.splicedEdge_iff.1 e with f | ⟨g, _⟩
+    rcases r.trace.splicedEdge_iff.mp e with f | ⟨g, _⟩
     · have ⟨n, h, _⟩ := r.safe.target_reversed f pos
       omega
-    · exact Warp.notMem_range_start_of_edge g ⟨t.1, rfl⟩
+    · exact Warp.notMem_range_start_of_edge g ⟨t.val, rfl⟩
 
 private lemma root_injective : Function.Injective r.root := by
   have off := r.off_ends (Or.inl r.start.symm)
   have on (t) : r.root (some t) ∈ (L.punctured u v).vertices :=
-    ⟨t.1, ((L.punctured u v).walk t.1).start_mem_support⟩
+    ⟨t.val, ((L.punctured u v).walk t.val).start_mem_support⟩
+  -- The extra root lies off the punctured warp, whose rows have distinct starts.
   rintro (_ | s) (_ | t) h
   · rfl
   · change u = r.root (some t) at h
     exact (off ((congrArg (· ∈ (L.punctured u v).vertices) h).mpr (on t))).elim
   · change r.root (some s) = u at h
     exact (off ((congrArg (· ∈ (L.punctured u v).vertices) h).mp (on s))).elim
-  · change (L.punctured u v).start s.1 = (L.punctured u v).start t.1 at h
+  · change (L.punctured u v).start s.val = (L.punctured u v).start t.val at h
     apply congrArg some
     apply Subtype.ext
     exact
       Classical.byContradiction
         (fun ne =>
           Set.disjoint_left.mp ((L.punctured u v).disjoint ne)
-            ((L.punctured u v).walk s.1).start_mem_support
-            (h.symm ▸ ((L.punctured u v).walk t.1).start_mem_support))
+            ((L.punctured u v).walk s.val).start_mem_support
+            (h.symm ▸ ((L.punctured u v).walk t.val).start_mem_support))
 
 include r in
 open scoped Classical in
@@ -650,6 +677,7 @@ private lemma exists_switched_family (distinct : v ≠ some u) :
                     Relation.ReflTransGen r.trace.splicedEdge (r.root t) x := by
   let S := r.trace.switched
   have w := r.trace.switched_isWarp r.safe
+  -- Follow switched edges to a sink by well-founded induction.
   have endAt (t) (x) (path : Relation.ReflTransGen r.trace.splicedEdge (r.root t) x) :
     ∃ z,
       Relation.ReflTransGen r.trace.splicedEdge (r.root t) z ∧
@@ -661,28 +689,30 @@ private lemma exists_switched_family (distinct : v ≠ some u) :
         exact ih y e (path.tail e)
       · exact ⟨x, path, fun y e => yes ⟨y, e⟩⟩
   choose z reach sink using fun t => endAt t _ .refl
+  -- Realize reachability by walks whose vertices remain reachable from the same root.
   have walk (t) {x} (h : Relation.ReflTransGen r.trace.splicedEdge (r.root t) x) :
     ∃ p : SimpleGraph.Walk G (r.root t) x,
       ∀ y ∈ SimpleGraph.Walk.support p,
         Relation.ReflTransGen r.trace.splicedEdge (r.root t) y := by
     induction h with
-    | refl => exact ⟨.nil, fun y m => List.mem_singleton.1 m ▸ .refl⟩
+    | refl => exact ⟨.nil, fun y m => List.mem_singleton.mp m ▸ .refl⟩
     | @tail x y h e ih =>
       have ⟨p, hp⟩ := ih
       have adj : G.Adj x y := by
-        rcases r.trace.splicedEdge_iff.1 e with ⟨_, _, _, f⟩ | ⟨⟨_, f⟩, _⟩ <;>
+        rcases r.trace.splicedEdge_iff.mp e with ⟨_, _, _, f⟩ | ⟨⟨_, f⟩, _⟩ <;>
           exact SimpleGraph.Walk.adj_of_infix_support f
       refine
         ⟨p.append adj.toWalk, fun z m =>
-          ((SimpleGraph.Walk.mem_support_append_iff ..).1 m).elim (hp z) ?_⟩
+          ((SimpleGraph.Walk.mem_support_append_iff ..).mp m).elim (hp z) ?_⟩
       intro m
-      rcases List.mem_cons.1 m with rfl | m
+      rcases List.mem_cons.mp m with rfl | m
       · exact h
-      · exact List.mem_singleton.1 m ▸ h.tail e
+      · exact List.mem_singleton.mp m ▸ h.tail e
   choose p hp using fun t => walk t (reach t)
-  have loc (t) (x) (h : x ∈ SimpleGraph.Walk.support (p t).toPath.1) :=
+  have loc (t) (x) (h : x ∈ SimpleGraph.Walk.support (p t).toPath.val) :=
     hp t x ((p t).support_toPath_subset_support h)
-  refine ⟨z, _, fun t => (p t).toPath.2, ?_, reach, sink, ?_, loc⟩
+  refine ⟨z, _, fun t => (p t).toPath.property, ?_, reach, sink, ?_, loc⟩
+  -- Two intersecting paths would give two sources in one switched component.
   · intro a b diff
     apply Set.disjoint_left.mpr
     intro x m n
@@ -706,7 +736,7 @@ private lemma exists_switched_family (distinct : v ≠ some u) :
           rcases (reach t).cases_tail with eq | ⟨x, _, e⟩
           · cases t with
             | none => exact Or.inr (Or.inr (eq.trans r.start.symm))
-            | some t => exact Or.inr (Or.inl ⟨t.1, eq.symm⟩)
+            | some t => exact Or.inr (Or.inl ⟨t.val, eq.symm⟩)
           · exact Or.inl ⟨x, e⟩)
         (r.off_ends (Or.inl rfl)) with
       h | ⟨n, sz, eq⟩
@@ -733,26 +763,27 @@ lemma exists_family (distinct : v ≠ some u) (le : L.firstDeepStage u ≤ j)
                       ∀ x ∈ SimpleGraph.Walk.support (w t),
                         x ∈ r.trace.vertices ∨
                           ∃ k : r.touched,
-                            x ∈ L.track (L.start (L.firstDeepStage u) k.1.1)) ∧
+                            x ∈ L.track (L.start (L.firstDeepStage u) k.val.val)) ∧
                     ∀ t,
                       ∀ x ∈ SimpleGraph.Walk.support (w t),
                         x ∈ D.vertices → (x = u ∧ t = none) ∨ (v = some x ∧ x = b t) := by
   let g := L.firstDeepStage u
   let P := L.punctured u v
   obtain ⟨z, p, sp, dis, reach, sink, ends, loc⟩ := r.exists_switched_family distinct
+  -- Locate the switched walks within the trace and the tracks they touch.
   have join {t x} (m : x ∈ SimpleGraph.Walk.support (p t)) : x ∈ r.region :=
     r.reach_region
       ((by
         cases t with
         | none => exact Or.inl (Or.inl r.start.symm)
-        | some t => exact Or.inr ⟨t, (P.walk t.1).start_mem_support⟩))
+        | some t => exact Or.inr ⟨t, (P.walk t.val).start_mem_support⟩))
       (loc t x m)
-  have onTrack (t : r.touched) {x} (m : x ∈ L.track (L.start g t.1.1)) :
+  have onTrack (t : r.touched) {x} (m : x ∈ L.track (L.start g t.val.val)) :
     x ∈ Z ∧ x ∉ D.vertices := by
-    obtain ⟨z, inner, h⟩ := t.2
+    obtain ⟨z, inner, h⟩ := t.property
     exact
-      ⟨cl _ (r.inside inner.1) ⟨_, ⟨_, _, rfl, h⟩, m⟩,
-        Set.disjoint_left.mp (r.row_info t).2.1 m⟩
+      ⟨cl _ (r.inside inner.left) ⟨_, ⟨_, _, rfl, h⟩, m⟩,
+        Set.disjoint_left.mp (r.row_info t).right.left m⟩
   have footprint {t x} (m : x ∈ SimpleGraph.Walk.support (p t)) :
     x ∈ Z ∩ roofSet G B (L.ends g) ∧ (x ∈ D.vertices → x = u ∨ v = some x) := by
     rcases join m with h | ⟨k, m⟩
@@ -769,50 +800,53 @@ lemma exists_family (distinct : v ≠ some u) (le : L.firstDeepStage u ≤ j)
               rw [← r.finish, sz]
               exact congrArg some eq.symm)
     · have tr := onTrack k ⟨_, _, rfl, m⟩
-      exact ⟨⟨tr.1, L.mem_roof_of_mem_path _ _ m⟩, fun old => (tr.2 old).elim⟩
+      exact ⟨⟨tr.left, L.mem_roof_of_mem_path _ _ m⟩, fun old => (tr.right old).elim⟩
   have selected (t) (k) (eq : P.finish k = z t) : k ∈ r.touched := by
     have mem : z t ∈ SimpleGraph.Walk.support (P.walk k) := eq ▸ (P.walk k).end_mem_support
     rcases join (p t).end_mem_support with h | ⟨l, m⟩
     · exact r.mem_touched h mem
     · exact
         (Classical.byContradiction (fun ne => Set.disjoint_left.mp (P.disjoint ne) m mem)) ▸
-          l.2
+          l.property
+  -- Extend old row terminals to stage j, retaining the optional trace endpoint.
   obtain ⟨tip, q, hq, apart⟩ := L.exists_disjoint_path_extensions le
   let qual (t) := z t ∈ Set.range P.finish
   let k t (h : qual t) : P.Index := h.choose
   have eq t (h : qual t) : P.finish (k t h) = z t := h.choose_spec
-  have ext t (h) : tip (k t h).1 ∈ L.ends j := by
-    obtain ⟨b, eb, _, _⟩ := (hq (k t h).1).2.1 (r.row_info ⟨_, selected t _ (eq t h)⟩).2.2
-    exact eb.symm ▸ b.2
-  let b t := if h : _ then tip (k t h).1 else z t
+  have ext t (h) : tip (k t h).val ∈ L.ends j := by
+    obtain ⟨b, eb, _, _⟩ := (hq (k t h).val).right.left (r.row_info ⟨_,
+      selected t _ (eq t h)⟩).right.right
+    exact eb.symm ▸ b.property
+  let b t := if h : _ then tip (k t h).val else z t
   let w (t) : (G.Walk (r.root t) (b t)) :=
     if h : _ then
-      ((p t).append ((q (k t h).1).copy (eq t h) rfl)).copy rfl
-        (show b t = tip (k t h).1 from dite_eq_left h).symm
+      ((p t).append ((q (k t h).val).copy (eq t h) rfl)).copy rfl
+        (show b t = tip (k t h).val from dite_eq_left h).symm
     else (p t).copy rfl (show b t = z t from dite_eq_right h).symm
   have mem {t x} (m : x ∈ SimpleGraph.Walk.support (w t)) :
     x ∈ SimpleGraph.Walk.support (p t) ∨
       ∃ (h : qual t),
-        x ∈ SimpleGraph.Walk.support (q (k t h).1) ∧ x ∉ roofSet G B (L.ends g) := by
+        x ∈ SimpleGraph.Walk.support (q (k t h).val) ∧ x ∉ roofSet G B (L.ends g) := by
     by_cases h : qual t
     · simp only [w, dite_eq_left h, SimpleGraph.Walk.support_copy,
         SimpleGraph.Walk.mem_support_append_iff] at m
       rcases m with old | new
       · exact Or.inl old
       · have hn := (congrArg (x ∈ ·) (SimpleGraph.Walk.support_copy _ _ rfl)).mp new
-        rcases (hq _).2.2 _ hn |>.2.2 with e | out
+        rcases (hq _).right.right _ hn |>.right.right with e | out
         · exact Or.inl ((e.trans (eq t h)).symm ▸ (p t).end_mem_support)
         · exact Or.inr ⟨h, hn, out⟩
     · simpa only [w, dite_eq_right h, SimpleGraph.Walk.support_copy] using
         Or.inl (b :=
           ∃ (h : qual t),
-            x ∈ SimpleGraph.Walk.support (q (k t h).1) ∧ x ∉ roofSet G B (L.ends g))
+            x ∈ SimpleGraph.Walk.support (q (k t h).val) ∧ x ∉ roofSet G B (L.ends g))
           m
   have ends' (t) : b t ∈ L.ends j ∨ v = some (b t) := by
     dsimp only [b]
     split
     next h => exact Or.inl (ext t h)
     next h => exact Or.inr ((ends t).resolve_left h)
+  -- A visit to the trace endpoint forces the unique sink and needs no extension.
   have endpoint {t x} (m : x ∈ SimpleGraph.Walk.support (p t)) (e : v = some x) :
     x = z t ∧ ¬qual t := by
     have atEnd : ∃ n, r.trace.size = some n ∧ r.trace.junction n = x := by
@@ -842,16 +876,17 @@ lemma exists_family (distinct : v ≠ some u) (le : L.firstDeepStage u ≤ j)
         (.trans _ _ _ (.symm _ _ (conn (loc t x m))) (conn (reach t))) (fun _ => no)
         (sink t)
     exact ⟨eqz, fun ⟨l, h⟩ => out ((h.trans eqz.symm) ▸ ⟨l, (P.walk l).end_mem_support⟩)⟩
-  refine ⟨b, _, fun t => (w t).toPath.2, ?_, ends', ?_, ?_, ?_, ?_, ?_⟩
+  -- The old roof separates the original walks from the added tails.
+  refine ⟨b, _, fun t => (w t).toPath.property, ?_, ends', ?_, ?_, ?_, ?_, ?_⟩
   · intro s t ne
     apply Set.disjoint_left.mpr
     intro x ms mt
     rcases mem ((w s).support_toPath_subset_support ms) with left | ⟨h, a, out⟩ <;>
       rcases mem ((w t).support_toPath_subset_support mt) with right | ⟨h', a', out'⟩
     · exact Set.disjoint_left.mp (dis ne) left right
-    · exact out' (footprint left).1.2
-    · exact out (footprint right).1.2
-    · apply Set.disjoint_left.mp (apart (i := (k s h).1) (j := (k t h').1) ?_) a a'
+    · exact out' (footprint left).left.right
+    · exact out (footprint right).left.right
+    · apply Set.disjoint_left.mp (apart (i := (k s h).val) (j := (k t h').val) ?_) a a'
       intro eq'
       exact
         Set.disjoint_left.mp (dis ne) (p s).end_mem_support
@@ -859,7 +894,7 @@ lemma exists_family (distinct : v ≠ some u) (le : L.firstDeepStage u ≤ j)
             (p t).end_mem_support)
   · intro strong
     by_cases h : qual none
-    · exact (show b none = tip (k none h).1 from dite_eq_left h).symm ▸ ext none h
+    · exact (show b none = tip (k none h).val from dite_eq_left h).symm ▸ ext none h
     · apply (ends' none).resolve_right
       intro atB
       have a := r.finish.trans (atB.trans (congrArg some (dite_eq_right h)))
@@ -874,8 +909,8 @@ lemma exists_family (distinct : v ≠ some u) (le : L.firstDeepStage u ≤ j)
     by_cases h : qual none
     · exact
         (((onTrack ⟨_, selected none _ (eq none h)⟩
-                ((hq _).2.2 _ (q _).end_mem_support).1).2)
-            ((show b none = tip (k none h).1 from dite_eq_left h) ▸ old)).elim
+                ((hq _).right.right _ (q _).end_mem_support).left).right)
+            ((show b none = tip (k none h).val from dite_eq_left h) ▸ old)).elim
     · have a := r.finish.trans (eqV.trans (congrArg some (dite_eq_right h)))
       cases sz : r.trace.size with
       | none => simp [sz] at a
@@ -888,16 +923,16 @@ lemma exists_family (distinct : v ≠ some u) (le : L.firstDeepStage u ≤ j)
                   reach none)).elim
   · intro t x m
     rcases mem ((w t).support_toPath_subset_support m) with old | ⟨h, m, _⟩
-    · exact ⟨(footprint old).1.1, L.mono le (footprint old).1.2⟩
-    · have on := (hq _).2.2 _ m
-      exact ⟨(onTrack ⟨_, selected t _ (eq t h)⟩ on.1).1, on.2.1⟩
+    · exact ⟨(footprint old).left.left, L.mono le (footprint old).left.right⟩
+    · have on := (hq _).right.right _ m
+      exact ⟨(onTrack ⟨_, selected t _ (eq t h)⟩ on.left).left, on.right.left⟩
   · intro t x m
     rcases mem ((w t).support_toPath_subset_support m) with m | ⟨h, m, _⟩
     · exact (join m).imp_right (fun ⟨k, h⟩ => ⟨k, _, _, rfl, h⟩)
-    · exact Or.inr ⟨⟨_, selected t _ (eq t h)⟩, ((hq _).2.2 _ m).1⟩
+    · exact Or.inr ⟨⟨_, selected t _ (eq t h)⟩, ((hq _).right.right _ m).left⟩
   · intro t x m old
     rcases mem ((w t).support_toPath_subset_support m) with hit | ⟨h, m, _⟩
-    · rcases (footprint hit).2 old with he | he
+    · rcases (footprint hit).right old with he | he
       · exact
           Or.inl
             ⟨he,
@@ -906,7 +941,7 @@ lemma exists_family (distinct : v ≠ some u) (le : L.firstDeepStage u ≤ j)
                   Set.disjoint_left.mp (dis ne) hit (he.symm ▸ (p none).start_mem_support))⟩
       · have ⟨eqz, no⟩ := endpoint hit he
         exact Or.inr ⟨he, eqz.trans (show b t = z t from dite_eq_right no).symm⟩
-    · exact ((onTrack ⟨_, selected t _ (eq t h)⟩ ((hq _).2.2 _ m).1).2 old).elim
+    · exact ((onTrack ⟨_, selected t _ (eq t h)⟩ ((hq _).right.right _ m).left).right old).elim
 end Ladder.Replacement
 
 namespace Ladder
@@ -942,7 +977,7 @@ lemma captured (le : L.firstDeepStage u ≤ j) (ends : r.trace.ends ⊆ D.vertic
     (clear : Disjoint (L.track a) D.vertices) (on : x ∈ L.track a)
     (hit :
       x ∈ r.trace.vertices ∨
-        ∃ k : r.touched, x ∈ L.track (L.start (L.firstDeepStage u) k.1.1)) :
+        ∃ k : r.touched, x ∈ L.track (L.start (L.firstDeepStage u) k.val.val)) :
     ∃ k : r.touched, r.root (some k) = a := by
   rcases hit with h | ⟨k, h⟩
   · let g := L.firstDeepStage u

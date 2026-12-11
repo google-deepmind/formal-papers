@@ -1,36 +1,46 @@
 /-
 Copyright 2026 Guillaume Baud and the Left to Solve contributors.
+Modifications copyright (c) 2026 Chunqing Liu, Chuyu Liu. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted from Ali Uyar's Lean formalization in lefttosolve2/open-math-agents, PR 88555,
-including components by yuka30240, dk8827 and AttaQ. Changes include generalization to
-arbitrary universes, cardinal bounds, modularization and adaptation to Lean 4.36.
-Authors: Chunqing Liu, Chuyu Liu
-Authorship is for the adaptation and new contributions in this revision,
-not the pre-existing formalization credited above.
+Adapted from Ali Uyar (aliuyar1234), lefttosolve2/open-math-agents, PR 88555,
+with contributions by yuka30240 (compactness), dk8827 (waves and concatenation)
+and AttaQ (source trimming). See README.md for the pinned sources and license notices.
+Changes include generalization to arbitrary universes, modularization and the Lean 4.36 port.
+Authors: Chunqing Liu, Chuyu Liu (adaptation)
 -/
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Paths
-public import Mathlib.Combinatorics.Hall.Finite
-public import Mathlib.Combinatorics.Hall.Basic
 public import Mathlib.SetTheory.Cardinal.Cofinality.Club
 public import Mathlib.SetTheory.Cardinal.Regular
-public import Mathlib.SetTheory.Ordinal.Rank
-public import Mathlib.Dynamics.PeriodicPts.Lemmas
-public import Mathlib.Topology.Separation.Hausdorff
-public import Mathlib.Topology.Compactness.Compact
-public import Mathlib.Order.Preorder.PairwiseChain
-public import Mathlib.Data.Finset.Sort
-public import Mathlib.Order.Filter.Ultrafilter.Basic
-public import Mathlib.Data.List.ChainOfFn
+import Mathlib.Combinatorics.Hall.Finite
+import Mathlib.Dynamics.PeriodicPts.Lemmas
 import Mathlib.Tactic.Choose
+import Mathlib.Topology.Compactness.Compact
+import Mathlib.Topology.Separation.Hausdorff
 
 /-!
 # Finite separators, compactness and free webs
 
-Part of the proof of the undirected infinite Menger theorem of Aharoni and Berger
-(*Inventiones Mathematicae* 176 (2009), 1–62). For the statement see
-`PaperLib.SimpleGraph.infiniteMenger` in `InfiniteMatching.InfiniteMenger`.
+Finite induced subgraphs give packings with small separators. Compactness transfers
+finite constraints on their supports to the ambient graph. A missed source in a
+free web admits a finite augmentation.
+
+## Main definitions
+
+* `DisjointPathsAndSeparator`
+* `IsFree`
+* `HasLinkage`
+
+## Main results
+
+* `IsFree.exists_augmentation_of_missed_source`
+
+## References
+
+* R. Aharoni and E. Berger, *Menger's theorem for infinite graphs*,
+  Invent. Math. 176 (2009), no. 1, 1–62. DOI 10.1007/s00222-008-0157-3.
+  For the undirected conclusion see `PaperLib.SimpleGraph.infiniteMenger`.
 -/
 
 universe z
@@ -55,7 +65,7 @@ abbrev VertexRelation (V : Type z) :=
 namespace Compactness
 
 /-- Finite graphs admit disjoint paths and a separator no larger than the family. -/
-def FiniteDuality : Prop :=
+private def FiniteDuality : Prop :=
   ∀ (V : Type z) [Fintype V] [DecidableEq V] (G : SimpleGraph V) (A B : Set V),
     let paths : Set (Finset V) :=
       {s |
@@ -81,6 +91,7 @@ private lemma exists_packing_separator_on_finset (i : FiniteDuality.{z}) [Decida
         (F : Set (Finset V)).Pairwise Disjoint ∧
           C ⊆ U ∧ C.card ≤ F.card ∧ ∀ s ∈ P, s ⊆ U → ∃ v ∈ C, v ∈ s := by
   intro P
+  -- Transport supports and the separator along the inclusion of the induced graph.
   let f : G.induce (U : Set V) ↪g G := SimpleGraph.Embedding.induce _
   let e : U ↪ V := ⟨val, val_injective⟩
   let d : Finset U ↪ Finset V := ⟨_, Finset.map_injective e⟩
@@ -93,32 +104,33 @@ private lemma exists_packing_separator_on_finset (i : FiniteDuality.{z}) [Decida
     rfl
   have j (s : Finset U) : s.map e ⊆ U := by
     intro v y
-    obtain ⟨u, _, rfl⟩ := Finset.mem_map.1 y
-    exact u.2
+    obtain ⟨u, _, rfl⟩ := Finset.mem_map.mp y
+    exact u.property
   have ⟨F, C, L, K, r, k⟩ := i U (G.induce U) (Set.preimage val A) (Set.preimage val B)
   refine ⟨F.map d, C.map e, ?_, ?_, j C, by simpa using r, ?_⟩
   · intro s D
-    obtain ⟨t, z, rfl⟩ := Finset.mem_map.1 D
+    obtain ⟨t, z, rfl⟩ := Finset.mem_map.mp D
     obtain ⟨a, ha, b, hb, p, E, rfl⟩ := L z
-    exact ⟨⟨a.1, ha, b.1, hb, _, E.map f.injective, c p⟩, j _⟩
+    exact ⟨⟨a.val, ha, b.val, hb, _, E.map f.injective, c p⟩, j _⟩
   · intro s D t z H
-    obtain ⟨N, n, rfl⟩ := Finset.mem_map.1 D
-    obtain ⟨M, m, rfl⟩ := Finset.mem_map.1 z
-    exact (Finset.disjoint_map e).2 (K n m (fun h => H (congrArg d h)))
+    obtain ⟨N, n, rfl⟩ := Finset.mem_map.mp D
+    obtain ⟨M, m, rfl⟩ := Finset.mem_map.mp z
+    exact (Finset.disjoint_map e).mpr (K n m (fun h => H (congrArg d h)))
+  -- A path supported in U lifts to the induced graph, where the separator meets it.
   · rintro s ⟨a, ha, b, hb, p, E, rfl⟩ hsU
-    have I (v) (y : v ∈ SimpleGraph.Walk.support p) := hsU (List.mem_toFinset.2 y)
+    have I (v) (y : v ∈ SimpleGraph.Walk.support p) := hsU (List.mem_toFinset.mpr y)
     let q := p.induce U I
     have J := p.map_induce I
     have ⟨v, l, y⟩ :=
       k _
         ⟨_, ha, _, hb, q,
-          (SimpleGraph.Walk.isPath_map_iff_of_injective f.injective).1 (J.symm ▸ E), rfl⟩
-    refine ⟨v.1, Finset.mem_map.2 ⟨v, l, rfl⟩, ?_⟩
+          (SimpleGraph.Walk.isPath_map_iff_of_injective f.injective).mp (J.symm ▸ E), rfl⟩
+    refine ⟨v.val, Finset.mem_map.mpr ⟨v, l, rfl⟩, ?_⟩
     exact
       ((congrArg (fun w : SimpleGraph.Walk G a b => (SimpleGraph.Walk.support w).toFinset)
                 J.symm).trans
             (c q)).symm ▸
-        Finset.mem_map.2 ⟨v, y, rfl⟩
+        Finset.mem_map.mpr ⟨v, y, rfl⟩
 
 private lemma exists_finset_of_intersecting_members (M : Set (Finset V)) (g : M.Pairwise Disjoint)
     (U : Finset V) : ∃ D : Finset (Finset V), ∀ d, d ∈ D ↔ d ∈ M ∧ ¬Disjoint d U := by
@@ -127,7 +139,7 @@ private lemma exists_finset_of_intersecting_members (M : Set (Finset V)) (g : M.
     apply Set.Subsingleton.finite
     intro d h e f
     by_contra c
-    exact Finset.disjoint_left.1 (g h.1 f.1 c) h.2 f.2
+    exact Finset.disjoint_left.mp (g h.left f.left c) h.right f.right
   refine ⟨(U.finite_toSet.biUnion (fun v _ => b v)).toFinset, fun d => ?_⟩
   simp only [Set.Finite.mem_toFinset, Set.mem_iUnion, SetLike.mem_coe, exists_prop, a,
     Set.mem_ofPred_eq, Finset.not_disjoint_iff]
@@ -148,70 +160,72 @@ private lemma exists_selection_hitting_finite_subfamily (P M : Set (Finset V)) (
           (∀ s ∈ F, s ∈ P ∧ s ⊆ U) ∧
             (F : Set (Finset V)).Pairwise Disjoint ∧
               C ⊆ U ∧ C.card ≤ F.card ∧ ∀ s ∈ P, s ⊆ U → ∃ v ∈ C, v ∈ s)
-    (T : Finset P) : ∃ f : ∀ i : M, ↥i.1, ∀ s ∈ T, ∃ i : M, (f i).1 ∈ s.1 := by
-  let W := T.biUnion (fun s => s.1)
+    (T : Finset P) : ∃ f : ∀ i : M, ↥i.val, ∀ s ∈ T, ∃ i : M, (f i).val ∈ s.val := by
+  let W := T.biUnion (fun s => s.val)
   have ⟨D, I⟩ := exists_finset_of_intersecting_members M E W
-  have a : (D : Set (Finset V)) ⊆ M := fun d h => ((I d).1 h).1
+  have a : (D : Set (Finset V)) ⊆ M := fun d h => ((I d).mp h).left
   have ⟨F, C, H, r, _, t, c⟩ := g (W ∪ D.biUnion id)
   have k (d) (y : d ∈ D) :=
-    c d (J (a y)) ((fun v w => Finset.mem_union_right _ (Finset.mem_biUnion.2 ⟨d, y, w⟩)))
+    c d (J (a y)) ((fun v w => Finset.mem_union_right _ (Finset.mem_biUnion.mpr ⟨d, y, w⟩)))
   choose f hfC hfd using k
-  let b (i : M) : ↥i.1 := if h : _ then ⟨_, hfd i.1 h⟩ else ⟨_, (G i.1 i.2).choose_spec⟩
+  let b (i : M) : ↥i.val := if h : _ then ⟨_, hfd i.val h⟩ else ⟨_,
+    (G i.val i.property).choose_spec⟩
   refine ⟨b, ?_⟩
   intro s z
   have ⟨v, o, w⟩ :=
-    c s.1 s.2 (fun v w => Finset.mem_union_left _ (Finset.mem_biUnion.2 ⟨s, z, w⟩))
+    c s.val s.property (fun v w => Finset.mem_union_left _ (Finset.mem_biUnion.mpr ⟨s, z, w⟩))
   obtain ⟨d, y, rfl⟩ :=
     (Finset.surj_on_of_inj_on_of_card_le f hfC
         (fun d e h₁ h₂ h => by
           by_contra q
-          exact Finset.disjoint_left.1 (E (a h₁) (a h₂) q) (hfd d h₁) (h ▸ hfd e h₂))
+          exact Finset.disjoint_left.mp (E (a h₁) (a h₂) q) (hfd d h₁) (h ▸ hfd e h₂))
         (by
-          apply t.trans (m D F a (fun s z => (H s z).1) r ?_)
+          apply t.trans (m D F a (fun s z => (H s z).left) r ?_)
           intro d A x s z
-          refine Finset.disjoint_left.2 (fun {v} w hvs => ?_)
-          rcases Finset.mem_union.1 ((H s z).2 hvs) with hw | hpacked
-          · exact x ((I d).2 ⟨A, Finset.not_disjoint_iff.2 ⟨v, w, hw⟩⟩)
-          · have ⟨e, y, n⟩ := Finset.mem_biUnion.1 hpacked
-            exact Finset.disjoint_left.1 (E A (a y) (fun h => x (h ▸ y))) w n))
+          refine Finset.disjoint_left.mpr (fun {v} w hvs => ?_)
+          rcases Finset.mem_union.mp ((H s z).right hvs) with hw | hpacked
+          · exact x ((I d).mpr ⟨A, Finset.not_disjoint_iff.mpr ⟨v, w, hw⟩⟩)
+          · have ⟨e, y, n⟩ := Finset.mem_biUnion.mp hpacked
+            exact Finset.disjoint_left.mp (E A (a y) (fun h => x (h ▸ y))) w n))
       v o
   exact ⟨⟨d, a y⟩, by simpa [b, y] using w⟩
 
 private lemma exists_selection_of_finite_hitting (P M : Set (Finset V)) (o : M.Pairwise Disjoint)
-    (b : ∀ T : Finset P, ∃ f : ∀ i : M, ↥i.1, ∀ s ∈ T, ∃ i : M, (f i).1 ∈ s.1) :
-    ∃ f : ∀ i : M, ↥i.1, ∀ s : P, ∃ i : M, (f i).1 ∈ s.1 := by
+    (b : ∀ T : Finset P, ∃ f : ∀ i : M, ↥i.val, ∀ s ∈ T, ∃ i : M, (f i).val ∈ s.val) :
+    ∃ f : ∀ i : M, ↥i.val, ∀ s : P, ∃ i : M, (f i).val ∈ s.val := by
   let : TopologicalSpace V := ⊥
   let : DiscreteTopology V := ⟨rfl⟩
-  let X := (i : M) → ↥i.1
-  let a (s : P) : Set X := {f | ∃ i : M, (f i).1 ∈ s.1}
+  let X := (i : M) → ↥i.val
+  let a (s : P) : Set X := {f | ∃ i : M, (f i).val ∈ s.val}
   have e : (⋂ s, a s).Nonempty := by
     apply
       CompactSpace.iInter_nonempty
         (fun (s : P) =>
           by
-          have ⟨D, l⟩ := exists_finset_of_intersecting_members M o s.1
-          let c (d : D) : M := ⟨d.1, ((l _).1 d.2).1⟩
-          have j : a s = ⋃ d : D, {f : X | (f (c d)).1 ∈ s.1} := by
+          have ⟨D, l⟩ := exists_finset_of_intersecting_members M o s.val
+          let c (d : D) : M := ⟨d.val, ((l _).mp d.property).left⟩
+          have j : a s = ⋃ d : D, {f : X | (f (c d)).val ∈ s.val} := by
             ext f
             constructor
             · rintro ⟨i, hi⟩
               exact
-                Set.mem_iUnion.2
-                  ⟨⟨i.1, ((l i.1).2 ⟨i.2, Finset.not_disjoint_iff.2 ⟨_, (f i).2, hi⟩⟩)⟩, hi⟩
+                Set.mem_iUnion.mpr
+                  ⟨⟨i.val, ((l i.val).mpr ⟨i.property, Finset.not_disjoint_iff.mpr ⟨_,
+                    (f i).property, hi⟩⟩)⟩, hi⟩
             · intro h
-              have ⟨d, m⟩ := Set.mem_iUnion.1 h
+              have ⟨d, m⟩ := Set.mem_iUnion.mp h
               exact ⟨c d, m⟩
           rw [j]
           apply isClosed_iUnion_of_finite
           intro d
           exact
-            s.1.finite_toSet.isClosed.preimage
+            s.val.finite_toSet.isClosed.preimage
               (continuous_subtype_val.comp (continuous_apply _)))
     intro T
     have ⟨f, k⟩ := b T
-    exact ⟨f, Set.mem_iInter₂.2 k⟩
+    exact ⟨f, Set.mem_iInter₂.mpr k⟩
   have ⟨f, k⟩ := e
-  exact ⟨f, Set.mem_iInter.1 k⟩
+  exact ⟨f, Set.mem_iInter.mp k⟩
 
 /-- A separator consists of one vertex from each of a family of disjoint paths. -/
 @[expose] def DisjointPathsAndSeparator (G : SimpleGraph V) (A B : Set V) : Prop :=
@@ -240,14 +254,14 @@ open SimpleGraph
 variable {I : Type*} (G : SimpleGraph V) (A B : Set V)
 
 /-- Steps allow adjacency, waiting, departure from indices and return at targets. -/
-def AugmentedStep : V ⊕ I → V ⊕ I → Prop
+private def AugmentedStep : V ⊕ I → V ⊕ I → Prop
   | .inl x, .inl y => x = y ∨ G.Adj x y
   | .inr _, .inl y => y ∈ A
   | .inl x, .inr _ => x ∈ B
   | .inr _, .inr _ => False
 
 /-- Every walk from a source to a target meets the given finite set. -/
-def SeparatesWalks (C : Finset V) : Prop :=
+private def SeparatesWalks (C : Finset V) : Prop :=
   ∀ a ∈ A, ∀ b ∈ B, ∀ w : SimpleGraph.Walk G a b, ∃ v ∈ SimpleGraph.Walk.support w, v ∈ C
 
 private lemma separatesWalks_sdiff_of_neighbors [DecidableEq V] (X Y : Finset V)
@@ -257,11 +271,11 @@ private lemma separatesWalks_sdiff_of_neighbors [DecidableEq V] (X Y : Finset V)
   have c {u v : V} (w : SimpleGraph.Walk G u v) (i : u ∈ Y) (h : v ∉ X) :
     ∃ z ∈ SimpleGraph.Walk.support w, z ∈ Y \ X := by
     induction w with
-    | nil => exact ⟨_, Walk.start_mem_support _, Finset.mem_sdiff.2 ⟨i, h⟩⟩
+    | nil => exact ⟨_, Walk.start_mem_support _, Finset.mem_sdiff.mpr ⟨i, h⟩⟩
     | @cons u t v e w ih =>
       by_cases g : u ∈ X
       · grind
-      · exact ⟨u, Walk.start_mem_support _, Finset.mem_sdiff.2 ⟨i, g⟩⟩
+      · exact ⟨u, Walk.start_mem_support _, Finset.mem_sdiff.mpr ⟨i, g⟩⟩
   exact c w (ha a f) (hb b d)
 
 open scoped Classical in
@@ -273,12 +287,13 @@ private lemma exists_injective_augmentedStep [Finite V] (k : ℕ)
   have e (s : Finset (V ⊕ Fin k)) : s.card ≤ (s.biUnion t).card := by
     let N := s.biUnion t
     have a {x y} (l : x ∈ s) (h) : y ∈ N :=
-      Finset.mem_biUnion.2 ⟨x, l, Finset.mem_filter.2 ⟨Finset.mem_univ _, h⟩⟩
+      Finset.mem_biUnion.mpr ⟨x, l, Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩⟩
     have c : s.toLeft ⊆ N.toLeft := fun x l =>
-      Finset.mem_toLeft.2 (a (Finset.mem_toLeft.1 l) (Or.inl rfl))
+      Finset.mem_toLeft.mpr (a (Finset.mem_toLeft.mp l) (Or.inl rfl))
     have m := Finset.card_le_card c
     have o := s.card_toLeft_add_card_toRight
     have n := N.card_toLeft_add_card_toRight
+    -- Write the Hall inequality using the left and right parts of the neighborhood N.
     change s.card ≤ N.card
     rcases s.toRight.eq_empty_or_nonempty with h | ⟨i, hi⟩
     · grind
@@ -286,21 +301,21 @@ private lemma exists_injective_augmentedStep [Finite V] (k : ℕ)
     by_cases hb : ∃ x ∈ B, x ∈ s.toLeft
     · have ⟨x, l, b⟩ := hb
       simp [(Finset.eq_univ_of_forall fun j =>
-            Finset.mem_toRight.2 (a (Finset.mem_toLeft.1 b) l))] at n
+            Finset.mem_toRight.mpr (a (Finset.mem_toLeft.mp b) l))] at n
       omega
     · have h :=
         d _
           (separatesWalks_sdiff_of_neighbors G A B _ _
-            (fun y hy => Finset.mem_toLeft.2 (a (Finset.mem_toRight.1 hi) hy))
+            (fun y hy => Finset.mem_toLeft.mpr (a (Finset.mem_toRight.mp hi) hy))
             (fun x l b => hb ⟨x, l, b⟩)
-            (fun x l y he => Finset.mem_toLeft.2 (a (Finset.mem_toLeft.1 l) (Or.inr he))))
+            (fun x l y he => Finset.mem_toLeft.mpr (a (Finset.mem_toLeft.mp l) (Or.inr he))))
       have q := Finset.card_sdiff_add_card_eq_card c
       omega
-  have ⟨f, r, p⟩ := (Finset.all_card_le_biUnion_card_iff_existsInjective' t).1 e
-  exact ⟨f, r, fun x => (Finset.mem_filter.1 (p x)).2⟩
+  have ⟨f, r, p⟩ := (Finset.all_card_le_biUnion_card_iff_existsInjective' t).mp e
+  exact ⟨f, r, fun x => (Finset.mem_filter.mp (p x)).right⟩
 
 /-- A vertex is reached by iterating the map from an index through vertices. -/
-inductive OrbitTrace (f : V ⊕ I → V ⊕ I) (i : I) : V → Prop where
+private inductive OrbitTrace (f : V ⊕ I → V ⊕ I) (i : I) : V → Prop where
   | start {v} : f (.inr i) = .inl v → OrbitTrace f i v
   | step {u v} : OrbitTrace f i u → f (.inl u) = .inl v → OrbitTrace f i v
 
@@ -332,7 +347,7 @@ private lemma exists_walk_of_orbitTrace {f : V ⊕ I → V ⊕ I} (h : ∀ x, Au
     rcases b he with rfl | hadj
     · exact ⟨a, ha, w, c⟩
     · refine ⟨a, ha, w.append hadj.toWalk, fun z hz => ?_⟩
-      rcases (SimpleGraph.Walk.mem_support_append_iff ..).1 hz with hz | hz
+      rcases (SimpleGraph.Walk.mem_support_append_iff ..).mp hz with hz | hz
       · exact c z hz
       · have : z = u ∨ z = v := by simpa using hz
         rcases this with rfl | rfl
@@ -345,6 +360,7 @@ namespace FiniteCase
 open scoped Classical in
 private lemma finiteMenger : Compactness.FiniteDuality.{z} := by
   intro V _ _ G A B P
+  -- The minimum separator size determines how many auxiliary vertices to add.
   let g (k : ℕ) := ∃ C : Finset V, SeparatesWalks G A B C ∧ C.card = k
   have n : ∃ k, g k :=
     ⟨_, Finset.univ, fun a _ _ _ w => ⟨a, w.start_mem_support, Finset.mem_univ _⟩, rfl⟩
@@ -352,6 +368,7 @@ private lemma finiteMenger : Compactness.FiniteDuality.{z} := by
   obtain ⟨C, hc, hcsize⟩ : g k := Nat.find_spec n
   have ⟨f, y, m⟩ :=
     exists_injective_augmentedStep G A B k (fun C h => Nat.find_min' n ⟨C, h, rfl⟩)
+  -- Each auxiliary orbit must hit B before it can return to its starting vertex.
   have l (i) : ∃ s ∈ P, s.Nonempty ∧ ∀ v ∈ s, OrbitTrace f i v := by
     have ⟨v, r, E⟩ :=
       (show ∃ v ∈ B, OrbitTrace f i v from
@@ -370,15 +387,16 @@ private lemma finiteMenger : Compactness.FiniteDuality.{z} := by
             cases he : f (.inl u) with
             | inl v => exact ⟨v, rfl, d.step he⟩
             | inr j => exact (o ⟨u, b he, d⟩).elim
-        have ⟨n, c, l⟩ := Function.mem_periodicPts.1 (y.mem_periodicPts (.inr i))
+        have ⟨n, c, l⟩ := Function.mem_periodicPts.mp (y.mem_periodicPts (.inr i))
         obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero c.ne'
         have ⟨v, g, _⟩ := a m
         cases g.symm.trans l)
     have ⟨a, ha, w, D⟩ := exists_walk_of_orbitTrace G A B m E
     let p := w.toPath
     exact
-      ⟨_, ⟨a, ha, v, r, p.1, p.2, rfl⟩, ⟨a, List.mem_toFinset.2 p.1.start_mem_support⟩,
-        fun z hz => D z (w.support_toPath_subset_support (List.mem_toFinset.1 hz))⟩
+      ⟨_, ⟨a, ha, v, r, p.val, p.property, rfl⟩, ⟨a, List.mem_toFinset.mpr p.val.start_mem_support⟩,
+        fun z hz => D z (w.support_toPath_subset_support (List.mem_toFinset.mp hz))⟩
+  -- An intersection of two traces would identify their starting indices by injectivity.
   choose s hs hn htrace using l
   have c {i j : Fin k} {v : V} (h : v ∈ s i) (F : v ∈ s j) : i = j :=
     OrbitTrace.index_eq_of_injective y (htrace i v h) (htrace j v F)
@@ -389,13 +407,13 @@ private lemma finiteMenger : Compactness.FiniteDuality.{z} := by
   refine ⟨Finset.univ.image s, C, ?_, ?_, ?_, ?_⟩
   · grind
   · intro d x e u t
-    obtain ⟨i, _, rfl⟩ := Finset.mem_image.1 x
-    obtain ⟨j, _, rfl⟩ := Finset.mem_image.1 u
-    exact Finset.disjoint_left.2 (fun {v} r hv' => t (congrArg s (c r hv')))
+    obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp x
+    obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp u
+    exact Finset.disjoint_left.mpr (fun {v} r hv' => t (congrArg s (c r hv')))
   · simp [Finset.card_image_of_injective _ o, hcsize]
   · rintro d ⟨a, ha, b, hb, w, _, rfl⟩
     have ⟨v, r, q⟩ := hc a ha b hb w
-    exact ⟨v, q, List.mem_toFinset.2 r⟩
+    exact ⟨v, q, List.mem_toFinset.mpr r⟩
 end FiniteCase
 
 namespace Web
@@ -403,7 +421,7 @@ open SimpleGraph Compactness
 
 /-- Every wave uses all sources as starting vertices. -/
 @[expose] def IsFree (G : SimpleGraph V) (A B : Set V) : Prop :=
-  ∀ (T : Set V) (b : T → V) (q : ∀ t : T, SimpleGraph.Walk G (b t) t.1),
+  ∀ (T : Set V) (b : T → V) (q : ∀ t : T, SimpleGraph.Walk G (b t) t.val),
     (∀ t, b t ∈ A) →
       (∀ t, (q t).IsPath) →
         (∀ t,
@@ -418,7 +436,7 @@ open SimpleGraph Compactness
 
 /-- Pairwise disjoint walks link every source to the target set. -/
 @[expose] def HasLinkage (G : SimpleGraph V) (A B : Set V) : Prop :=
-  ∃ (b : A → V) (p : ∀ a : A, SimpleGraph.Walk G a.1 (b a)),
+  ∃ (b : A → V) (p : ∀ a : A, SimpleGraph.Walk G a.val (b a)),
     (∀ a, b a ∈ B) ∧ (DisjointWalks p)
 end Web
 open SimpleGraph
@@ -449,7 +467,7 @@ lemma exists_path_avoiding_other_sources {u t : V} (w : SimpleGraph.Walk G u t) 
   have b := List.mem_of_mem_tail f
   have d : y ≠ x := by
     rintro rfl
-    exact (List.nodup_cons.1 (by simpa using e.support_nodup)).1 f
+    exact (List.nodup_cons.mp (by simpa using e.support_nodup)).left f
   have j := q.length_dropUntil_lt_length b d
   have g :=
     Nat.find_min' h
@@ -470,8 +488,8 @@ lemma IsFree.exists_start_eq_of_wave {I : Type z} (k : IsFree G A B) (a b : I �
           ∀ w : SimpleGraph.Walk G x y,
             w.IsPath → ∃ v ∈ SimpleGraph.Walk.support w, v ∈ Set.range b) :
     ∀ x ∈ A, ∃ i, a i = x := by
-  let c (t : Set.range b) := t.2.choose
-  let q (t : Set.range b) := (p (c t)).copy rfl t.2.choose_spec
+  let c (t : Set.range b) := t.property.choose
+  let q (t : Set.range b) := (p (c t)).copy rfl t.property.choose_spec
   have d (t) : SimpleGraph.Walk.support (q t) = SimpleGraph.Walk.support (p _) :=
     SimpleGraph.Walk.support_copy ..
   intro x j
@@ -479,6 +497,7 @@ lemma IsFree.exists_start_eq_of_wave {I : Type z} (k : IsFree G A B) (a b : I �
     (k _ _ q (fun t => ha _) (fun t => by simpa [q] using n (c t)) (fun t => d t ▸ r _)
         (fun {s t} hst =>
           by
+          -- Reindexing at the chosen endpoint changes only the types of the paths.
           change
             Disjoint {v | v ∈ SimpleGraph.Walk.support (q s)}
               {v | v ∈ SimpleGraph.Walk.support (q t)}
@@ -488,7 +507,8 @@ lemma IsFree.exists_start_eq_of_wave {I : Type z} (k : IsFree G A B) (a b : I �
               (fun h =>
                 hst
                   (Subtype.ext
-                    (s.2.choose_spec.symm.trans ((congrArg b h).trans t.2.choose_spec)))))
+                    (s.property.choose_spec.symm.trans
+                      ((congrArg b h).trans t.property.choose_spec)))))
         m)
       x j
   exact ⟨c t, l⟩
@@ -504,7 +524,7 @@ lemma IsFree.exists_mem_support_of_separating_walks {I : Type z} (H : IsFree G A
             w.IsPath → ∃ z ∈ SimpleGraph.Walk.support w, z ∈ Set.range t)
     {x : V} (hx : x ∈ A) : ∃ i, x ∈ SimpleGraph.Walk.support (p i) := by
   choose y src q simple sub first using fun i =>
-    exists_path_avoiding_other_sources _ (ha i) (p i).toPath.2
+    exists_path_avoiding_other_sources _ (ha i) (p i).toPath.property
   have within (i : I) {z} (m : z ∈ SimpleGraph.Walk.support (q i)) :=
     (p i).support_toPath_subset_support (sub i m)
   have last (i : I) (z) (m : z ∈ (SimpleGraph.Walk.support (q i)).dropLast) : z ∉ B := by
@@ -534,8 +554,9 @@ lemma IsFree.induce_compl_of_subset_sources (Z : IsFree G A B) (D : Set V) (hD :
   intro T b q hb hp W hd hs x X
   let R := Dᶜ
   let a : G.induce R ↪g G := SimpleGraph.Embedding.induce _
-  let N : D ⊕ T → V := Sum.elim val (fun t => (b t).1)
-  let M : D ⊕ T → V := Sum.elim val (fun t => t.1.1)
+  -- Adjoin a trivial path at every deleted source to lift the wave to G.
+  let N : D ⊕ T → V := Sum.elim val (fun t => (b t).val)
+  let M : D ⊕ T → V := Sum.elim val (fun t => t.val.val)
   let K : ∀ i, SimpleGraph.Walk G (N i) (M i)
     | .inl _ => .nil
     | .inr t => (q t).map a.toHom
@@ -544,12 +565,12 @@ lemma IsFree.induce_compl_of_subset_sources (Z : IsFree G A B) (D : Set V) (hD :
     SimpleGraph.Walk.support_map ..
   have sub (t : T) {v} (h : v ∈ SimpleGraph.Walk.support (K (.inr t))) : v ∉ D := by
     obtain ⟨y, _, rfl⟩ := List.mem_map.mp (f t ▸ h)
-    exact y.2
+    exact y.property
   have n :=
     Z.exists_start_eq_of_wave N M K
       (fun i => by
         cases i with
-        | inl d => exact hD d.2
+        | inl d => exact hD d.property
         | inr t => exact hb t)
       (fun i => by
         cases i with
@@ -558,7 +579,8 @@ lemma IsFree.induce_compl_of_subset_sources (Z : IsFree G A B) (D : Set V) (hD :
       (fun i => by
         cases i with
         | inl d =>
-          change (∀ x ∈ ([d.1]).tail, x ∉ A) ∧ ∀ x ∈ ([d.1]).dropLast, x ∉ B
+          -- The trivial path has singleton support, so both truncated lists are empty.
+          change (∀ x ∈ ([d.val]).tail, x ∉ A) ∧ ∀ x ∈ ([d.val]).dropLast, x ∉ B
           simp
         | inr t =>
           rw [f, ← List.map_tail, ← List.map_dropLast]
@@ -566,21 +588,21 @@ lemma IsFree.induce_compl_of_subset_sources (Z : IsFree G A B) (D : Set V) (hD :
           · grind
           · intro y Q
             obtain ⟨u, J, rfl⟩ := List.mem_map.mp Q
-            exact (W t).2 u J)
+            exact (W t).right u J)
       (by
         intro i j L
         apply Set.disjoint_left.mpr
         intro v hi O
         cases i with
         | inl d =>
-          have I : v = d.1 := by simpa [K, N, M] using hi
+          have I : v = d.val := by simpa [K, N, M] using hi
           subst v
           cases j with
           | inl e => exact L (congrArg Sum.inl (Subtype.ext (by simpa [K, N, M] using O)))
-          | inr t => exact sub t O d.2
+          | inr t => exact sub t O d.property
         | inr s =>
           cases j with
-          | inl d => exact sub s hi ((by simpa [K, N, M] using O) ▸ d.2)
+          | inl d => exact sub s hi ((by simpa [K, N, M] using O) ▸ d.property)
           | inr t =>
             have ⟨u, E, C⟩ := List.mem_map.mp (f s ▸ hi)
             have ⟨w, p, o⟩ := List.mem_map.mp (f t ▸ O)
@@ -588,6 +610,7 @@ lemma IsFree.induce_compl_of_subset_sources (Z : IsFree G A B) (D : Set V) (hD :
             exact Set.disjoint_left.mp (hd (fun I => L (congrArg Sum.inr I))) E (I ▸ p))
       (by
         intro u U v S w Y
+        -- Either the path meets a deleted source or it descends to the induced graph.
         by_cases c : ∃ z ∈ SimpleGraph.Walk.support w, z ∈ D
         · have ⟨z, P, J⟩ := c
           exact ⟨z, P, .inl ⟨z, J⟩, rfl⟩
@@ -595,8 +618,8 @@ lemma IsFree.induce_compl_of_subset_sources (Z : IsFree G A B) (D : Set V) (hD :
           have k := w.map_induce m
           have ⟨r, hr, F⟩ :=
             hs _ U _ S (w.induce R m)
-              ((SimpleGraph.Walk.isPath_map_iff_of_injective a.injective).1 (k.symm ▸ Y))
-          refine ⟨r.1, ?_, .inr ⟨r, F⟩, rfl⟩
+              ((SimpleGraph.Walk.isPath_map_iff_of_injective a.injective).mp (k.symm ▸ Y))
+          refine ⟨r.val, ?_, .inr ⟨r, F⟩, rfl⟩
           exact
             ((congrArg (fun y : SimpleGraph.Walk G u v => SimpleGraph.Walk.support y)
                       k.symm).trans
@@ -611,15 +634,15 @@ lemma IsFree.induce_compl_of_subset_sources (Z : IsFree G A B) (D : Set V) (hD :
     Set (Finset V) :=
   {s |
     ∃ b ∈ B,
-      ∃ p : SimpleGraph.Walk G a.1 b,
-        p.IsPath ∧ (SimpleGraph.Walk.support p).toFinset = s ∧ ∀ x ∈ s, x ∈ A → x = a.1}
+      ∃ p : SimpleGraph.Walk G a.val b,
+        p.IsPath ∧ (SimpleGraph.Walk.support p).toFinset = s ∧ ∀ x ∈ s, x ∈ A → x = a.val}
 
 /-- A path avoiding other sources can be deleted while preserving unhinderedness. -/
 @[expose] def HasRemovablePath (G : SimpleGraph V) (A B : Set V) (a : A) : Prop :=
   ∃ b ∈ B,
-    ∃ p : SimpleGraph.Walk G a.1 b,
+    ∃ p : SimpleGraph.Walk G a.val b,
       p.IsPath ∧
-        (∀ x ∈ SimpleGraph.Walk.support p, x ∈ A → x = a.1) ∧
+        (∀ x ∈ SimpleGraph.Walk.support p, x ∈ A → x = a.val) ∧
           IsFree (G.induce {x | x ∉ SimpleGraph.Walk.support p}) (Set.preimage val A)
             (Set.preimage val B)
 open Set
@@ -630,21 +653,21 @@ open Set
 
 /-- The region is connected and finite subsets containing its root are removable. -/
 structure IsSafeRegion (G : SimpleGraph V) (A B : Set V) (a : A) (T : Set V) : Prop where
-  root : a.1 ∈ T
-  only : ∀ x ∈ T, x ∈ A → x = a.1
+  root : a.val ∈ T
+  only : ∀ x ∈ T, x ∈ A → x = a.val
   reachable :
-    ∀ x ∈ T, ∃ p : SimpleGraph.Walk G a.1 x, ∀ z ∈ SimpleGraph.Walk.support p, z ∈ T
-  free : ∀ D ⊆ T, a.1 ∈ D → D.Finite → IsFreeAfterDeleting G A B D
+    ∀ x ∈ T, ∃ p : SimpleGraph.Walk G a.val x, ∀ z ∈ SimpleGraph.Walk.support p, z ∈ T
+  free : ∀ D ⊆ T, a.val ∈ D → D.Finite → IsFreeAfterDeleting G A B D
 
-private lemma IsSafeRegion.singleton (a : A) (b : IsFree G A B) : IsSafeRegion G A B a { a.1 }
+private lemma IsSafeRegion.singleton (a : A) (b : IsFree G A B) : IsSafeRegion G A B a { a.val }
     where
   root := rfl
   only := fun _ hx _ => hx
   reachable := by
-    rintro x (rfl : x = a.1)
+    rintro x (rfl : x = a.val)
     exact ⟨.nil, by simp⟩
   free := fun D hD _ _ =>
-    b.induce_compl_of_subset_sources D (hD.trans (Set.singleton_subset_iff.2 a.2))
+    b.induce_compl_of_subset_sources D (hD.trans (Set.singleton_subset_iff.mpr a.property))
 
 lemma IsFree.exists_maximal_safeRegion (h : IsFree G A B) (a : A) :
     ∃ T, Maximal (IsSafeRegion G A B a) T := by
@@ -668,7 +691,7 @@ lemma IsFree.exists_maximal_safeRegion (h : IsFree G A B) (a : A) :
 
 lemma IsSafeRegion.exists_finite_obstruction_of_adj {T : Set V} {a : A}
     (c : Maximal (IsSafeRegion G A B a) T) {u x : V} (m : u ∈ T) (d : G.Adj u x) (j : x ∉ T)
-    (q : x ∉ A) : ∃ F ⊆ T, F.Finite ∧ a.1 ∈ F ∧ ¬IsFreeAfterDeleting G A B (insert x F) := by
+    (q : x ∉ A) : ∃ F ⊆ T, F.Finite ∧ a.val ∈ F ∧ ¬IsFreeAfterDeleting G A B (insert x F) := by
   have ⟨g, o⟩ := c
   by_contra! n
   apply j
@@ -687,12 +710,12 @@ lemma IsSafeRegion.exists_finite_obstruction_of_adj {T : Set V} {a : A}
       exact ⟨p, fun y f => mem_insert_of_mem _ (i y f)⟩
   · intro D l ha k
     by_cases b : x ∈ D
-    · have e : a.1 ∈ D \ { x } := ⟨ha, fun he => j (he ▸ g.root)⟩
+    · have e : a.val ∈ D \ { x } := ⟨ha, fun he => j (he ▸ g.root)⟩
       have h :=
         n _
           (by
             intro y f
-            exact (l f.1).resolve_left f.2)
+            exact (l f.left).resolve_left f.right)
           k.sdiff e
       rwa [insert_sdiff_singleton, insert_eq_of_mem b] at h
     · apply g.free D _ ha k
@@ -756,31 +779,31 @@ lemma IsFree.exists_augmentation_of_missed_source [DecidableEq V] (W : IsFree G 
           (F : Set (Finset V)).Pairwise Disjoint ∧
             (∀ d ∈ M, d ∉ D → ∀ s ∈ F, Disjoint d s) ∧ D.card < F.card := by
   by_contra! e
-  choose a ha b hb p hp he using (fun (i : M) => S i.2)
-  have mem (i : M) (z : V) : z ∈ SimpleGraph.Walk.support (p i) ↔ z ∈ i.1 := by
+  choose a ha b hb p hp he using (fun (i : M) => S i.property)
+  have mem (i : M) (z : V) : z ∈ SimpleGraph.Walk.support (p i) ↔ z ∈ i.val := by
     rw [← he, List.mem_toFinset]
   have P (s) (I : s ∈ M) : s.Nonempty := by
     let i : M := ⟨s, I⟩
-    exact ⟨a i, (mem i _).1 (p i).start_mem_support⟩
+    exact ⟨a i, (mem i _).mp (p i).start_mem_support⟩
   have ⟨f, Y⟩ :=
     exists_selection_of_finite_hitting _ M Q
       (exists_selection_hitting_finite_subfamily _ M S P Q e
         (exists_packing_separator_on_finset PaperLib.Menger.FiniteCase.finiteMenger G A B))
-  let t (i : M) := (f i).1
-  let q (i : M) := (p i).takeUntil _ ((mem i _).2 (f i).2)
+  let t (i : M) := (f i).val
+  let q (i : M) := (p i).takeUntil _ ((mem i _).mpr (f i).property)
   have ⟨i, hit⟩ :=
     W.exists_mem_support_of_separating_walks q ha
       (fun {i j} ne =>
         Set.disjoint_left.mpr fun _ h k =>
-          Finset.disjoint_left.1 (Q i.2 j.2 (fun e => ne (Subtype.ext e)))
-            ((mem i _).1 ((p i).support_takeUntil_subset_support _ h))
-            ((mem j _).1 ((p j).support_takeUntil_subset_support _ k)))
+          Finset.disjoint_left.mp (Q i.property j.property (fun e => ne (Subtype.ext e)))
+            ((mem i _).mp ((p i).support_takeUntil_subset_support _ h))
+            ((mem j _).mp ((p j).support_takeUntil_subset_support _ k)))
       (by
         intro u N v U w L
         have ⟨i, hi⟩ := Y ⟨_, u, N, v, U, w, L, rfl⟩
-        exact ⟨t i, List.mem_toFinset.1 hi, i, rfl⟩)
+        exact ⟨t i, List.mem_toFinset.mp hi, i, rfl⟩)
       T
-  exact r i i.2 ((mem i _).1 ((p i).support_takeUntil_subset_support _ hit))
+  exact r i i.property ((mem i _).mp ((p i).support_takeUntil_subset_support _ hit))
 open Cardinal Order Set
 
 section
@@ -800,7 +823,7 @@ lemma isClub_diagonalInter (j : Cardinal.aleph0 < cof α) (C : α → Set α)
     let := WellFoundedLT.toOrderBot α
     let := WellFoundedLT.conditionallyCompleteLinearOrderBot α
     have d (x : α) : IsClub (⋂ i : Iio x, C i) := by
-      apply IsClub.iInter (ι := ↥(Iio x)) j.ne' _ (fun i => e i.1)
+      apply IsClub.iInter (ι := ↥(Iio x)) j.ne' _ (fun i => e i.val)
       simp
     choose f hf hge using fun x => (d x).isCofinal x
     let g : ℕ → α := Nat.rec a (fun _ x => f x)
@@ -818,13 +841,13 @@ lemma isClub_diagonalInter (j : Cardinal.aleph0 < cof α) (C : α → Set α)
       · rintro _ ⟨n, rfl⟩
         exact ⟨_, ⟨n, rfl⟩, mono (show n ≤ k + n + 1 by omega)⟩
     · rintro _ ⟨n, rfl⟩
-      exact mem_iInter.1 (hf _) ⟨i, l.trans_le (mono (by omega))⟩
+      exact mem_iInter.mp (hf _) ⟨i, l.trans_le (mono (by omega))⟩
 
 lemma exists_stationary_fiber_of_regressive (b : Cardinal.aleph0 < cof α) {S : Set α}
-    (e : IsStationary S) (f : S → α) (d : ∀ s, f s < s.1) :
-    ∃ i, IsStationary {x | ∃ s : S, s.1 = x ∧ f s = i} := by
+    (e : IsStationary S) (f : S → α) (d : ∀ s, f s < s.val) :
+    ∃ i, IsStationary {x | ∃ s : S, s.val = x ∧ f s = i} := by
   by_contra! h
-  choose C hc hd using fun i => not_isStationary_iff.1 (h i)
+  choose C hc hd using fun i => not_isStationary_iff.mp (h i)
   have ⟨x, c, a⟩ := e (isClub_diagonalInter b C hc)
   let s : S := ⟨x, c⟩
   exact Set.disjoint_left.mp (hd _) ⟨s, rfl, rfl⟩ (a _ (d s))

@@ -1,26 +1,45 @@
 /-
 Copyright 2026 Guillaume Baud and the Left to Solve contributors.
+Modifications copyright (c) 2026 Chunqing Liu, Chuyu Liu. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Adapted from Ali Uyar's Lean formalization in lefttosolve2/open-math-agents, PR 88555,
-including components by yuka30240, dk8827 and AttaQ. Changes include generalization to
-arbitrary universes, cardinal bounds, modularization and adaptation to Lean 4.36.
-Authors: Chunqing Liu, Chuyu Liu
-Authorship is for the adaptation and new contributions in this revision,
-not the pre-existing formalization credited above.
+Adapted from Ali Uyar (aliuyar1234), lefttosolve2/open-math-agents, PR 88555,
+with contributions by yuka30240 (compactness), dk8827 (waves and concatenation)
+and AttaQ (source trimming). See README.md for the pinned sources and license notices.
+Changes include generalization to arbitrary universes, modularization and the Lean 4.36 port.
+Authors: Chunqing Liu, Chuyu Liu (adaptation)
 -/
 module
 
 public import PaperLib.Combinatorics.InfiniteMatching.Menger.AlternatingPaths
-import Mathlib.Tactic.Tauto
-import Mathlib.Tactic.IntervalCases
+import Mathlib.Combinatorics.Hall.Basic
+import Mathlib.Data.Set.Finite.Lattice
+import Mathlib.SetTheory.Ordinal.Rank
 import Mathlib.Tactic.Choose
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.Tauto
 
 /-!
 # Switching between families of paths
 
-Part of the proof of the undirected infinite Menger theorem of Aharoni and Berger
-(*Inventiones Mathematicae* 176 (2009), 1–62). For the statement see
-`PaperLib.SimpleGraph.infiniteMenger` in `InfiniteMatching.InfiniteMenger`.
+A routing state records which paths are in use. Successive switches free a
+terminal or move the current position. For a finite set of sources this yields
+a routing with a controlled boundary.
+
+## Main definitions
+
+* `RoutingState`
+* `SingleSourceState`
+
+## Main results
+
+* `RoutingState.exists_routing_of_finset`
+* `RoutingState.boundary_of_used_edges`
+
+## References
+
+* R. Aharoni and E. Berger, *Menger's theorem for infinite graphs*,
+  Invent. Math. 176 (2009), no. 1, 1–62. DOI 10.1007/s00222-008-0157-3.
+  For the undirected conclusion see `PaperLib.SimpleGraph.infiniteMenger`.
 -/
 
 universe z
@@ -45,7 +64,7 @@ namespace AlternatingPath
 lemma pair_getElem_isInfix {s : List V} {k : ℕ} (a : k + 1 < s.length) :
     List.IsInfix [s[k], s[k + 1]] s := by
   refine
-    List.infix_iff_getElem?.2
+    List.infix_iff_getElem?.mpr
       ⟨k, by
         simp
         omega, ?_⟩
@@ -82,12 +101,12 @@ lemma Extension.trans_of_insert {D E F : Diagram V} {real A B z}
 private lemma Extension.terminal_or_mem_componentsMeeting {D E : Diagram V} {real A B}
     (h : Extension real A B D E) (w : E.IsWarp) {x} (a : x ∈ (D.realPart real).terminals) :
     x ∈ (E.realPart real).terminals ∨ x ∈ (E.realPart real).componentsMeeting B := by
-  rcases h.keep x a.1 with t | ⟨y, d, e, tag⟩ | done
-  · exact Or.inl ⟨h.vertices_subset a.1, fun z f => t.2.2 z f.1⟩
+  rcases h.keep x a.left with t | ⟨y, d, e, tag⟩ | done
+  · exact Or.inl ⟨h.vertices_subset a.left, fun z f => t.right.right z f.left⟩
   · exact
       Or.inl
-        ⟨h.vertices_subset a.1, fun z f =>
-          a.2 y ⟨d, tag.2 (w.next f.1 e ▸ f.2.1), w.next f.1 e ▸ f.2.2⟩⟩
+        ⟨h.vertices_subset a.left, fun z f =>
+          a.right y ⟨d, tag.mpr (w.next f.left e ▸ f.right.left), w.next f.left e ▸ f.right.right⟩⟩
   · exact Or.inr done
 open Cardinal Order Ordinal in
 lemma exists_schedule_for_limitDiagram {I : Type z} [LinearOrder I] [WellFoundedLT I]
@@ -99,7 +118,7 @@ lemma exists_schedule_for_limitDiagram {I : Type z} [LinearOrder I] [WellFounded
         (∀ i j, i ≤ j → Extension f A B (F i) (F j)) →
           (∀ i b, b ∈ B → ∀ y, ¬(F i).edge b y) →
             (∀ j,
-                let x := g j (fun k => ⟨_, c k.1⟩);
+                let x := g j (fun k => ⟨_, c k.val⟩);
                 x ∈ ((F j).realPart f).terminals →
                   x ∉ B → ∃ l, x ∈ ((F l).realPart f).componentsMeeting B) →
               (limitDiagram F).terminals ⊆ B ∧
@@ -130,6 +149,7 @@ private lemma exists_walk_of_eqvGen {D : Diagram V} (c : ∀ {x y}, D.edge x y �
   | rel x y e =>
     refine ⟨(c e).toWalk, ?_⟩
     intro z d
+    -- A single edge contributes just its two endpoints to the support.
     change z ∈ [x, y] at d
     rcases List.mem_cons.mp d with he | he
     · exact he ▸ .refl _
@@ -152,7 +172,7 @@ lemma source_eq_of_eqvGen {D : Diagram V} (w : D.IsWarp) {x y} (g : x ∈ D.sour
     sink_eq_of_eqvGen (D := R) (fun e f => w.prev e f)
       (EqvGen.eqvGen_le (r' := EqvGen R.edge) (fun a b e => EqvGen.symm _ _ (.rel _ _ e)) _
         _ p)
-      g.2 d.2
+      g.right d.right
 open Cardinal in
 open scoped Classical in
 lemma IsBlueprint.nonempty_halfLinkage {D Y : Diagram V} {real zcm strong A B T Z popular κ}
@@ -160,12 +180,13 @@ lemma IsBlueprint.nonempty_halfLinkage {D Y : Diagram V} {real zcm strong A B T 
     (roots : ∀ {x y}, x ∈ Y.sources → y ∈ Y.sources → EqvGen Y.edge x y → x = y)
     (Q : ∀ {x y}, real x y → G.Adj x y) (F : ∀ {x y}, Y.edge x y → G.Adj x y)
     (g : ∀ {x y}, D.edge x y → D.real x y) (H : D.terminals ⊆ B) (S : Set A)
-    (E : ∀ a ∈ S, a.1 ∈ D.vertices) (J : A ⊆ roofSet G B T)
+    (E : ∀ a ∈ S, a.val ∈ D.vertices) (J : A ⊆ roofSet G B T)
     (N : IsFree (G.induce (roofSet G B T \ T)ᶜ) (Set.preimage val T) (Set.preimage val B))
     (u : ∃ U : Set V, #U ≤ κ ∧ ∃ K, IsWave G (A ∪ U) B K ∧ T ⊆ roofSet G B K) :
     Nonempty (HalfwayLinkage G A B S κ) := by
-  have l {x y} (e : D.edge x y) : real x y := (d.ambient e).1 (g e)
-  let L := {a : A | a.1 ∈ D.sources}
+  have l {x y} (e : D.edge x y) : real x y := (d.ambient e).left (g e)
+  let L := {a : A | a.val ∈ D.sources}
+  -- The ray condition rules out an infinite forward chain of real edges.
   have wf : WellFounded (fun x y => D.edge y x) := by
     let : WellFounded D.edge := d.warp.wellFounded
     apply wellFounded_iff_isEmpty_descending_chain.mpr
@@ -183,37 +204,38 @@ lemma IsBlueprint.nonempty_halfLinkage {D Y : Diagram V} {real zcm strong A B T 
       intro hx
       by_cases i : ∃ y, D.edge x y
       · have ⟨y, e⟩ := i
-        have ⟨b, hb, p⟩ := ih y e (d.warp.incident e).2
+        have ⟨b, hb, p⟩ := ih y e (d.warp.incident e).right
         exact ⟨b, hb, .trans _ _ _ (.rel _ _ e) p⟩
       · exact ⟨x, H ⟨hx, fun y e => i ⟨y, e⟩⟩, .refl _⟩
   have v {a z} (ha : a ∈ D.vertices) (p : EqvGen D.edge a z) : z ∈ D.vertices := by
-    suffices prop : a ∈ D.vertices ↔ z ∈ D.vertices from prop.1 ha
+    suffices prop : a ∈ D.vertices ↔ z ∈ D.vertices from prop.mp ha
     clear ha
     induction p with
     | refl => rfl
-    | rel a b e => exact ⟨fun _ => (d.warp.incident e).2, fun _ => (d.warp.incident e).1⟩
+    | rel a b e => exact ⟨fun _ => (d.warp.incident e).right, fun _ => (d.warp.incident e).left⟩
     | symm _ _ _ ih => exact ih.symm
     | trans _ _ _ _ _ ih ij => exact ih.trans ij
-  have k (a : A) (h : a ∉ L) := (d.covered _ a.2).resolve_left h
+  have k (a : A) (h : a ∉ L) := (d.covered _ a.property).resolve_left h
+  -- Use the current diagram for its own sources and the untouched components elsewhere.
   have C (a : A) :
     ∃ t,
-      ∃ q : SimpleGraph.Walk G a.1 t,
+      ∃ q : SimpleGraph.Walk G a.val t,
         q.IsPath ∧
-          (if a ∈ L then t ∈ B ∧ ∀ z ∈ SimpleGraph.Walk.support q, EqvGen D.edge a.1 z
+          (if a ∈ L then t ∈ B ∧ ∀ z ∈ SimpleGraph.Walk.support q, EqvGen D.edge a.val z
           else
             t ∈ T ∧
-              (∀ z ∈ SimpleGraph.Walk.support q, EqvGen Y.edge a.1 z) ∧
+              (∀ z ∈ SimpleGraph.Walk.support q, EqvGen Y.edge a.val z) ∧
                 ∀ z ∈ SimpleGraph.Walk.support q, z ∈ T → z = t) := by
     by_cases h : a ∈ L
-    · have ⟨b, hb, p⟩ := w _ h.1
+    · have ⟨b, hb, p⟩ := w _ h.left
       have ⟨q, j⟩ := exists_walk_of_eqvGen (fun e => Q (l e)) p
-      refine ⟨_, _, q.toPath.2, ?_⟩
+      refine ⟨_, _, q.toPath.property, ?_⟩
       rw [ite_eq_left h]
       exact ⟨hb, fun z R => j z (q.support_toPath_subset_support R)⟩
-    · have ⟨_, b, hb, p⟩ := (k a h).2.1
+    · have ⟨_, b, hb, p⟩ := (k a h).right.left
       have ⟨q, j⟩ := exists_walk_of_eqvGen F p
       have ⟨t, ht, r, O, only⟩ := exists_first_hit q hb
-      refine ⟨_, _, r.toPath.2, ?_⟩
+      refine ⟨_, _, r.toPath.property, ?_⟩
       rw [ite_eq_right h]
       exact
         ⟨ht, fun z R => j z (O (r.support_toPath_subset_support R)), fun z R =>
@@ -223,15 +245,16 @@ lemma IsBlueprint.nonempty_halfLinkage {D Y : Diagram V} {real zcm strong A B T 
   have X (a : A) (ha : a ∉ L) := (ite_eq_right ha).mp (spec a)
   have s (a c : A) (h : a ∈ L) (W : c ∉ L) {z} (m : z ∈ SimpleGraph.Walk.support (q a))
     (n : z ∈ SimpleGraph.Walk.support (q c)) :=
-    (k c W).2.2 ⟨(k c W).1.1, z, v h.1 ((o a h).2 z m), (X c W).2.1 z n⟩
+    (k c W).right.right ⟨(k c W).left.left, z, v h.left ((o a h).right z m), (X c W).right.left z n⟩
   apply
     halfLinkage_of_roofed_paths (L := L)
-      (fun a ha => ⟨E a ha, fun _ e => d.not_edge_of_mem_sources a.2 e⟩)
-      ((Cardinal.mk_le_of_injective (f := fun a : L => (⟨_, a.2⟩ : D.sources))
+      (fun a ha => ⟨E a ha, fun _ e => d.not_edge_of_mem_sources a.property e⟩)
+      ((Cardinal.mk_le_of_injective (f := fun a : L => (⟨_, a.property⟩ : D.sources))
             (fun _ _ eq =>
-              Subtype.ext (Subtype.ext (congrArg (fun t : D.sources => t.1) eq)))).trans
+              Subtype.ext (Subtype.ext (congrArg (fun t : D.sources => t.val) eq)))).trans
         d.small)
-      t q CH _ (fun a h => (o a h).1) (fun a h => (X a h).1) _ _ J N u
+      t q CH _ (fun a h => (o a h).left) (fun a h => (X a h).left) _ _ J N u
+  -- Within a component use root uniqueness. Across diagrams use the coverage condition.
   · intro a c ne
     apply Set.disjoint_left.mpr
     intro z m n
@@ -240,26 +263,26 @@ lemma IsBlueprint.nonempty_halfLinkage {D Y : Diagram V} {real zcm strong A B T 
         ne
           (Subtype.ext
             (source_eq_of_eqvGen d.warp ha W
-              (.trans _ _ _ ((o a ha).2 z m) (.symm _ _ ((o c W).2 z n)))))
+              (.trans _ _ _ ((o a ha).right z m) (.symm _ _ ((o c W).right z n)))))
     · exact s a c ha W m n
     · exact s c a W ha n m
     · exact
         ne
           (Subtype.ext
-            (roots (k a ha).1 (k c W).1
-              (.trans _ _ _ ((X a ha).2.1 z m) (.symm _ _ ((X c W).2.1 z n)))))
+            (roots (k a ha).left (k c W).left
+              (.trans _ _ _ ((X a ha).right.left z m) (.symm _ _ ((X c W).right.left z n)))))
   · intro a h z R
-    have only := (X a h).2.2
+    have only := (X a h).right.right
     refine ⟨?_, only z R⟩
     by_cases eq : z = t a
-    · exact eq ▸ subset_roof ((X a h).1)
+    · exact eq ▸ subset_roof ((X a h).left)
     · exact fun y hy p =>
         (separates_from_nonterminal_of_path (dir := fun _ _ => True) (q a) (CH a)
-              (fun _ _ => trivial) only (fun y hy p _ => J a.2 y hy p) z R eq).2
+              (fun _ _ => trivial) only (fun y hy p _ => J a.property y hy p) z R eq).right
           y hy p (fun _ _ => trivial)
   · intro z R
-    have ⟨a, m⟩ := Set.mem_iUnion.1 R
-    exact d.roofed (v a.2.1 ((o a a.2).2 z m))
+    have ⟨a, m⟩ := Set.mem_iUnion.mp R
+    exact d.roofed (v a.property.left ((o a a.property).right z m))
 end Diagram
 variable {W Z Y : Warp G}
 
@@ -278,10 +301,10 @@ lemma exists_infix_of_consecutive_edges {s : List V} (k : 1 < s.length)
         (W.exists_vertexAt_succ_of_edge (f _ _ (pair_getElem_isInfix l)))
       obtain ⟨rfl, e⟩ := W.vertexAt_unique (ih _) h
       simpa only [← e, Nat.add_succ] using next
-  have ⟨bound, _⟩ := List.getElem?_eq_some_iff.1 (g (s.length - 1) (by omega))
+  have ⟨bound, _⟩ := List.getElem?_eq_some_iff.mp (g (s.length - 1) (by omega))
   exact
     ⟨i,
-      List.infix_iff_getElem?.2
+      List.infix_iff_getElem?.mpr
         ⟨a, by omega, fun n h => by
           simpa only [Warp.vertexAt, Nat.add_comm n a] using g n h⟩⟩
 
@@ -323,7 +346,7 @@ variable {Z Y : Warp G}
   ∃ q : S → AlternatingPath Z Y,
     (∀ u,
         Nonempty (q u).SafeIntervals ∧
-          (q u).junction 0 = u.1 ∧
+          (q u).junction 0 = u.val ∧
             ∀ n, (q u).size = some n → (q u).junction n ∈ Set.range Z.finish \ Y.vertices) ∧
       ∀ u v n m,
         (q u).size = some n →
@@ -331,32 +354,32 @@ variable {Z Y : Warp G}
 open scoped Classical in
 lemma hasDistinctEnds_of_finset_hall (S : Set V)
     (g : { x // x ∈ S ∧ ¬hasInfiniteItinerary Z Y x } → Set V)
-    (p : ∀ u, g u ⊆ reachableTerminals Z Y u.1) (b : ∀ u, (g u).Finite)
+    (p : ∀ u, g u ⊆ reachableTerminals Z Y u.val) (b : ∀ u, (g u).Finite)
     (o :
       ∀ F : Finset { x // x ∈ S ∧ ¬hasInfiniteItinerary Z Y x },
         F.card ≤ (F.biUnion (fun u => (b u).toFinset)).card) :
     hasDistinctEnds Z Y S := by
   let L := { x // x ∈ S ∧ ¬hasInfiniteItinerary Z Y x }
   have ⟨f, r, A⟩ :=
-    (Finset.all_card_le_biUnion_card_iff_exists_injective (fun u : L => (b u).toFinset)).1 o
-  have c (i : L) := p i ((b i).mem_toFinset.1 (A i))
-  choose l len safe size sx last using fun i : L => (c i).2
+    (Finset.all_card_le_biUnion_card_iff_exists_injective (fun u : L => (b u).toFinset)).mp o
+  have c (i : L) := p i ((b i).mem_toFinset.mp (A i))
+  choose l len safe size sx last using fun i : L => (c i).right
   let q (u : S) :=
-    if h : hasInfiniteItinerary Z Y u.1 then Classical.choose h else l ⟨u.1, u.2, h⟩
+    if h : hasInfiniteItinerary Z Y u.val then Classical.choose h else l ⟨u.val, u.property, h⟩
   have a (u : S) {n} (h : (q u).size = some n) :
-    ∃ i : L, i.1 = u.1 ∧ (q u).junction n = f i := by
-    by_cases s : hasInfiniteItinerary Z Y u.1
+    ∃ i : L, i.val = u.val ∧ (q u).junction n = f i := by
+    by_cases s : hasInfiniteItinerary Z Y u.val
     · grind
     · grind
   refine ⟨q, ?_, ?_⟩
   · intro u
-    have d : Nonempty (q u).SafeIntervals ∧ (q u).junction 0 = u.1 := by
-      by_cases s : hasInfiniteItinerary Z Y u.1
+    have d : Nonempty (q u).SafeIntervals ∧ (q u).junction 0 = u.val := by
+      by_cases s : hasInfiniteItinerary Z Y u.val
       · grind
       · grind
-    refine ⟨d.1, d.2, fun n h => ?_⟩
+    refine ⟨d.left, d.right, fun n h => ?_⟩
     have ⟨i, _, e⟩ := a u h
-    exact e ▸ (c i).1
+    exact e ▸ (c i).left
   · grind
 end AlternatingPath
 
@@ -375,7 +398,7 @@ lemma notMem_range_start_of_edge {x w : V} (e : Z.edge x w) : w ∉ Set.range Z.
   rintro ⟨j, rfl⟩
   have ⟨i, n, _, b⟩ := Z.exists_vertexAt_succ_of_edge e
   have h : Z.vertexAt j 0 (Z.start j) := by simp [vertexAt]
-  exact Nat.succ_ne_zero n (Z.vertexAt_unique b h).2
+  exact Nat.succ_ne_zero n (Z.vertexAt_unique b h).right
 
 /-- A current vertex, one held vertex per path and the vertices used so far. -/
 structure RoutingState (Z Y : Warp G) (a : Set V) where
@@ -461,6 +484,7 @@ private lemma RoutingState.free_terminal_or_exists_edge {c : Set V} (r : Routing
       ⟨(SimpleGraph.Walk.support (Z.walk i))[k + 1], i,
         List.infix_iff_getElem?.mpr
           ⟨k, by
+            -- The two successive vertices occupy a list of length two.
             change 2 + k ≤ _
             omega, ?_⟩⟩
     intro n l
@@ -481,14 +505,14 @@ private lemma RoutingState.exists_state_of_update {l : Set V} {w : V} (r : Routi
     ∃ q : RoutingState Z Y l,
       q.current = d ∧ q.positionIndex = t ∧ q.held = h ∧ q.used = insert r.current r.used := by
   have A := r.successor_notMem_current_held_used s E e
-  have g (x) := Set.ext_iff.1 D x
+  have g (x) := Set.ext_iff.mp D x
   have u (x) (H : x = d ∨ x ∈ Set.range h) : x ∈ Z.vertices := by
-    rcases (g x).1 H with rfl | o
+    rcases (g x).mp H with rfl | o
     · have ⟨i, sub⟩ := e
       exact ⟨i, sub.subset (by simp)⟩
     · exact r.held_subset o
   have p (x) (H : x = d ∨ x ∈ Set.range h) : x ∉ insert r.current r.used := by
-    rcases (g x).1 H with rfl | o
+    rcases (g x).mp H with rfl | o
     · grind
     · rintro (rfl | used)
       · exact r.current_notMem_held o
@@ -508,7 +532,7 @@ private lemma RoutingState.exists_state_of_update {l : Set V} {w : V} (r : Routi
         Set.disjoint_left.mpr (fun _ H => p _ (.inr H)), ?_, v⟩,
       rfl, rfl, rfl, rfl⟩
   ext x
-  have o := Set.ext_iff.1 r.balance x
+  have o := Set.ext_iff.mp r.balance x
   change
     (x = d ∨ x ∈ Set.range h ∨ x = r.current ∨ x ∈ r.used) ↔
       (x ∈ l ∨ x ∈ Set.range Y.start ∨ ∃ z ∈ insert r.current r.used, Z.edge z x)
@@ -532,9 +556,11 @@ private lemma RoutingState.exists_next_state_of_edge {b : Set V} {w : V} (r : Ro
                   q.positionIndex i = k ∧ ∀ j ≠ i, q.positionIndex j = r.positionIndex j) := by
   have a : w ∉ Set.range r.held := fun hx =>
     (r.successor_notMem_current_held_used s c e) (.inr (.inl hx))
+  -- The next vertex cannot be a held position on any path.
   have u {i k} (v : Y.vertexAt i k w) : k ≠ r.positionIndex i := by
     rintro rfl
     exact a ⟨i, Option.some.inj ((r.position i).symm.trans v)⟩
+  -- On hitting a later position, update its path and release the old held vertex.
   by_cases f : ∃ i k, Y.vertexAt i k w ∧ r.positionIndex i < k
   · have ⟨i, k, v, lt⟩ := f
     let h := Function.update r.held i w
@@ -558,7 +584,7 @@ private lemma RoutingState.exists_next_state_of_edge {b : Set V} {w : V} (r : Ro
               · exact .inr ⟨j, Function.update_of_ne eq ..⟩)
         (by
           rintro ⟨j, he⟩
-          have C := (Y.vertexAt_unique (he ▸ z j) (r.position i)).1
+          have C := (Y.vertexAt_unique (he ▸ z j) (r.position i)).left
           subst j
           exact a ⟨i, he.symm.trans (Function.update_self ..)⟩)
         (fun _ => ⟨i, _, k, w, r.position i, v, lt⟩)
@@ -567,12 +593,13 @@ private lemma RoutingState.exists_next_state_of_edge {b : Set V} {w : V} (r : Ro
         .inr
           ⟨i, k, v, lt, Aa, top ▸ Function.update_self .., fun j hj =>
             top ▸ Function.update_of_ne hj ..⟩⟩
+  -- Otherwise every occurrence of the next vertex precedes the held position.
   · have o (i k) (v) := lt_of_le_of_ne (le_of_not_gt (fun lt => f ⟨i, k, v, lt⟩)) (u v)
     have ⟨q, Aa, top, _, used⟩ :=
       r.exists_state_of_update s c e w _ _ r.position rfl a
         (fun (A : w ∈ Y.vertices) => by
           have ⟨i, hi⟩ := A
-          have ⟨k, B, eq⟩ := List.mem_iff_getElem.1 hi
+          have ⟨k, B, eq⟩ := List.mem_iff_getElem.mp hi
           have p := (List.getElem?_eq_getElem B).trans (congrArg some eq)
           exact ⟨i, k, _, _, p, r.position i, o i k p⟩)
     exact ⟨q, used, .inl ⟨Aa, top, o⟩⟩
@@ -604,7 +631,7 @@ lemma RoutingState.used_subset_of_run {b : Set V} {r : ℕ → RoutingState Z Y 
     have ⟨_, _, eq, _⟩ := a j (by omega)
     exact (ih (by omega)).trans (eq ▸ Set.subset_insert ..)
 
-lemma RoutingState.current_ne_of_lt {b : Set V} {r : ℕ → RoutingState Z Y b} {n}
+private lemma RoutingState.current_ne_of_lt {b : Set V} {r : ℕ → RoutingState Z Y b} {n}
     (a : Warp.RoutingState.Run r n) {i j} (lt : i < j) (le : j ≤ n) :
     (r i).current ≠ (r j).current := by
   have ⟨_, _, eq, _⟩ := a i (by omega)
@@ -623,11 +650,11 @@ private lemma RoutingState.no_infinite_run_of_finite_vertices {c : Set V}
   apply Z.no_infinite_edge_chain (fun j => (r (N + j)).current)
   intro j
   obtain ⟨w, e, _, d | ⟨i, k, hw, _, g, _⟩⟩ := b (N + j)
-  · exact d.1 ▸ e
+  · exact d.left ▸ e
   · have mem : (r (N + j + 1)).current ∈ Y.vertices :=
       g ▸ ⟨i, List.mem_of_getElem? ((r (N + j)).position i)⟩
     have le : N + j + 1 ≤ N :=
-      Finset.le_sup (f := id) ((a.preimage inj.injOn).mem_toFinset.2 mem)
+      Finset.le_sup (f := id) ((a.preimage inj.injOn).mem_toFinset.mpr mem)
     omega
 
 open scoped Classical in
@@ -641,7 +668,7 @@ lemma RoutingState.exists_run_to_free_terminal [Finite Y.Index] {a : Set V}
             r 0 = c ∧ r n = q ∧ Warp.RoutingState.Run r n := by
   have k : Y.vertices.Finite :=
     (finite_iUnion fun i => (SimpleGraph.Walk.support (Y.walk i)).finite_toSet).subset
-      (fun _ ⟨i, hi⟩ => Set.mem_iUnion.2 ⟨i, hi⟩)
+      (fun _ ⟨i, hi⟩ => Set.mem_iUnion.mpr ⟨i, hi⟩)
   obtain ⟨r, h0, g | h⟩ :=
     (show
       ∃ r : ℕ → RoutingState Z Y a,
@@ -670,20 +697,20 @@ lemma RoutingState.exists_run_to_free_terminal [Finite Y.Index] {a : Set V}
       (no_infinite_run_of_finite_vertices
           ((finite_iUnion fun i =>
                 (SimpleGraph.Walk.support (Y.walk i)).finite_toSet).subset
-            (fun _ ⟨i, hi⟩ => Set.mem_iUnion.2 ⟨i, hi⟩))
+            (fun _ ⟨i, hi⟩ => Set.mem_iUnion.mpr ⟨i, hi⟩))
           h).elim
 
-lemma not_edge_of_mem_range_finish {x y : V} (h : x ∈ Set.range Z.finish) (e : Z.edge x y) :
+private lemma not_edge_of_mem_range_finish {x y : V} (h : x ∈ Set.range Z.finish) (e : Z.edge x y) :
     False := by
   obtain ⟨j, rfl⟩ := h
   have ⟨i, k, a, b⟩ := Z.exists_vertexAt_succ_of_edge e
   have d : Z.vertexAt j (Z.walk j).length (Z.finish j) := by simp [vertexAt]
   obtain ⟨rfl, rfl⟩ := Z.vertexAt_unique a d
-  have c := (List.getElem?_eq_some_iff.mp b).1
+  obtain ⟨c, _⟩ := List.getElem?_eq_some_iff.mp b
   simp at c
 
 /-- Resume at a fresh source after the current route reaches a terminal. -/
-def RoutingState.restart {a : Set V} (q : RoutingState Z Y a)
+private def RoutingState.restart {a : Set V} (q : RoutingState Z Y a)
     (f : q.current ∈ Set.range Z.finish) {u : V} (sx : u ∈ Set.range Z.start)
     (j : u ∉ Y.vertices) (k : u ∉ a) : RoutingState Z Y (insert u a) := by
   have c : u ∉ insert q.current (Set.range q.held ∪ q.used) := by
@@ -711,7 +738,7 @@ def RoutingState.restart {a : Set V} (q : RoutingState Z Y a)
       · grind
     rw [g]
     ext x
-    have b := Set.ext_iff.1 q.balance x
+    have b := Set.ext_iff.mp q.balance x
     simp only [Set.mem_insert_iff, Set.mem_union] at b ⊢
     tauto
 
@@ -766,7 +793,7 @@ private lemma RoutingState.Covered.step {h : Set V} {r q : RoutingState Z Y h} (
       · subst j
         exact eq ▸ lt.le
       · exact (other i l).ge
-  refine ⟨a ▸ c.finite.insert _, (b.position_bounds e).2, ?_, ?_⟩
+  refine ⟨a ▸ c.finite.insert _, (b.position_bounds e).right, ?_, ?_⟩
   · intro x n y f i k o
     rw [a] at n
     rcases n with rfl | old
@@ -775,7 +802,7 @@ private lemma RoutingState.Covered.step {h : Set V} {r q : RoutingState Z Y h} (
   · intro x n y f i k o
     rw [a] at n
     rcases n with rfl | old
-    · exact (b.position_bounds f).1 i k o
+    · exact (b.position_bounds f).left i k o
     · exact (c.target_le x old y f i k o).trans (d i)
 
 lemma RoutingState.Covered.of_run {b : Set V} {r : ℕ → RoutingState Z Y b}
@@ -802,9 +829,10 @@ lemma RoutingState.exists_routing_of_finset [Finite Y.Index] (F : Finset V)
     have B := Set.disjoint_left.mp f (Finset.mem_insert_self u F)
     rw [Finset.coe_insert] at a f ⊢
     have sub : (F : Set V) ⊆ insert u (F : Set V) := Set.subset_insert ..
+    -- Restart at the new source while keeping the terminals reached by the previous run.
     by_cases D : F.Nonempty
     · have ⟨p, T, card, l, Aa, E, A, g⟩ := ih (sub.trans a) (f.mono_left sub) D
-      let b := p.restart (l Aa).1 J B fresh
+      let b := p.restart (l Aa).left J B fresh
       have ⟨q, t, used, r, n, H, G, c⟩ := b.exists_run_to_free_terminal a z s
       have j {v} (I : v ∈ T) := used (E v I)
       have C : q.current ∉ T := fun h => q.fresh (j h)
@@ -818,25 +846,27 @@ lemma RoutingState.exists_routing_of_finset [Finite Y.Index] (F : Finset V)
           · exact .inl (Finset.mem_insert_of_mem Aa)
           · exact (A d done).imp_left Finset.mem_insert_of_mem
         · exact .inr e
+      -- Transport coverage through the run, accounting for the extra used terminal.
       · rw [← G]
         apply RoutingState.Covered.of_run (r := r) _ c
         rw [H]
         refine
           ⟨g.finite.insert _, fun i k o => (B ⟨i, List.mem_of_getElem? o⟩).elim, ?_, ?_⟩
         · rintro x (rfl | j) y e i k o
-          · exact (not_edge_of_mem_range_finish (l Aa).1 e).elim
+          · exact (not_edge_of_mem_range_finish (l Aa).left e).elim
           · exact g.source_lt x j y e i k o
         · rintro x (rfl | j) y e i k o
-          · exact (not_edge_of_mem_range_finish (l Aa).1 e).elim
+          · exact (not_edge_of_mem_range_finish (l Aa).left e).elim
           · exact g.target_le x j y e i k o
-    · obtain rfl := Finset.not_nonempty_iff_eq_empty.1 D
+    -- With no earlier sources the initial state gives a single route.
+    · obtain rfl := Finset.not_nonempty_iff_eq_empty.mp D
       have ⟨q, t, _, r, n, H, G, c⟩ :=
         (SingleSourceState.initial J B z).exists_run_to_free_terminal
-          (Set.singleton_subset_iff.2 J) z s
+          (Set.singleton_subset_iff.mpr J) z s
       rw [Finset.coe_empty, insert_empty_eq]
       refine
         ⟨q, _, by simp, by simpa using t, by simp, fun _ h =>
-          .inl (Finset.mem_singleton.1 h), ?_, ?_⟩
+          .inl (Finset.mem_singleton.mp h), ?_, ?_⟩
       · intro d K
         rcases RoutingState.mem_used_initial_or_exists_edge c (G.symm ▸ K) with j | e
         · exact (fun h => h) (H ▸ j) |>.elim
@@ -864,7 +894,7 @@ lemma RoutingState.boundary_of_used_edges {a T : Set V} (q : RoutingState Z Y a)
   have i (x : V) :
     (x ∈ T ∨ x ∈ Set.range q.held ∨ x ∈ q.used ∧ ∃ w, Z.edge x w) ↔
       ((x ∈ a ∨ x ∈ Set.range Y.start) ∨ ∃ d ∈ q.used, Z.edge d x) := by
-    have inv := Set.ext_iff.1 q.balance x
+    have inv := Set.ext_iff.mp q.balance x
     simp only [Set.mem_insert_iff, Set.mem_union, Set.mem_ofPred_eq] at inv
     rw [or_assoc, ← inv]
     constructor
@@ -885,8 +915,8 @@ lemma RoutingState.boundary_of_used_edges {a T : Set V} (q : RoutingState Z Y a)
     grind [notMem_range_start_of_edge]
   have c (x : V) :=
     sdiff_iff_of_disjoint_union (h := x ∈ T ∨ x ∈ Set.range q.held) (or_assoc.trans (i x))
-      (fun d => g x d.2 d.1) (b x)
-  exact ⟨Set.ext (fun x => (c x).1), Set.ext (fun x => (c x).2)⟩
+      (fun d => g x d.right d.left) (b x)
+  exact ⟨Set.ext (fun x => (c x).left), Set.ext (fun x => (c x).right)⟩
 
 lemma SingleSourceState.current_ne_of_lt {u : V} {r : ℕ → SingleSourceState Z Y u} {n}
     (steps : Warp.RoutingState.Run r n) {i j} (lt : i < j) (le : j ≤ n) :
@@ -899,7 +929,7 @@ lemma SingleSourceState.exists_step_straddling_position {u w : V}
     (zero : ∀ i, (r 0).positionIndex i = 0) (e : Z.edge (r n).current w) {i k}
     (q : Y.vertexAt i k w) (c : k ≤ (r n).positionIndex i) :
     ∃ j < n, (r j).positionIndex i < k ∧ k < (r (j + 1)).positionIndex i := by
-  have a := (r n).successor_notMem_current_held_used (Set.singleton_subset_iff.2 s) o e
+  have a := (r n).successor_notMem_current_held_used (Set.singleton_subset_iff.mpr s) o e
   rw [(r n).balance] at a
   have b (j) (t : j ≤ n) : (r j).positionIndex i ≠ k := by
     intro eq
