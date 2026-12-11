@@ -4,9 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import PaperLib.Meta.Megatheorem
-public import PaperLib.Probability.InteractingParticleSystem.ActivatedRandomWalk.ThresholdSharpness
 public import PaperLib.Probability.InteractingParticleSystem.ActivatedRandomWalk.WiredChain
+import PaperLib.Probability.InteractingParticleSystem.ActivatedRandomWalk.ThresholdSharpness
 import PaperLib.Probability.RandomWalk.ActivatedRandomWalk.WiredComparison
 
 /-!
@@ -50,7 +49,7 @@ theorems proved under standard Lean axioms.
     `wiredThresholdDensity_eq_arwCriticalDensity_of_limsup_le`,
     `limsup_wiredDensityRatio_eq_of_lt_criticalDensity`: critical-density upper bounds, equality
     criteria, and subcritical wired retention (`limsup = t` for `0 ≤ t < arwCriticalDensity d lam`).
-- **Positivity (`@[megatheorem_corollary]`) & sustained-activity corollaries (`d ≥ 1`)**:
+- **Positivity & sustained-activity corollaries (`d ≥ 1`, standard Lean axioms)**:
   - `wiredThresholdDensity_pos`, `wiredThresholdDensity_pos_le_one`: strict positivity and `[0, 1]`
     bounds on `wiredThresholdDensity` via `rolla_sidoravicius_zindy_criticalDensity_bounds`.
   - `staysActive_ae_of_wiredThresholdDensity_lt`,
@@ -283,7 +282,6 @@ section RollaTournierCorollaries
 
 /-- At every positive sleep rate `lam > 0` (`d ≥ 1`), the wired threshold density is strictly
 positive: `0 < wiredThresholdDensity d lam`. -/
-@[megatheorem_corollary]
 theorem wiredThresholdDensity_pos (d : ℕ) [NeZero d] {lam : ℝ} (hlam : 0 < lam) :
     0 < wiredThresholdDensity d lam :=
   (rolla_sidoravicius_zindy_criticalDensity_bounds d hlam).1.trans_le
@@ -291,7 +289,6 @@ theorem wiredThresholdDensity_pos (d : ℕ) [NeZero d] {lam : ℝ} (hlam : 0 < l
 
 /-- Non-triviality and universal upper bound of the wired threshold density (`d ≥ 1`, `lam > 0`):
 `0 < wiredThresholdDensity d lam` and `wiredThresholdDensity d lam ≤ 1`. -/
-@[megatheorem_corollary]
 theorem wiredThresholdDensity_pos_le_one (d : ℕ) [NeZero d] {lam : ℝ} (hlam : 0 < lam) :
     0 < wiredThresholdDensity d lam ∧ wiredThresholdDensity d lam ≤ 1 :=
   ⟨wiredThresholdDensity_pos d hlam, wiredThresholdDensity_le_one d lam⟩
