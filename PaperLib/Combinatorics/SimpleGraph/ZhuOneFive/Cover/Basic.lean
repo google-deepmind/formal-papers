@@ -18,8 +18,8 @@ We work with a graph given by its finite set `E` of edges (elements of `Sym2 V`)
 and the isolated and non-isolated edges of `G - J`.
 
 The covering-family criterion is stated for families whose path part is doubled (every path is used
-twice), which is how such families are built later. Doubling makes the parity condition of the
-source automatic and lets the product of the path factors be exactly `zhuPhi`.
+twice), which is how such families are built later. Doubling makes the parity condition of
+[Zhu2022] automatic and lets the product of the path factors be exactly `zhuPhi`.
 
 ## Main definitions
 
@@ -310,6 +310,8 @@ theorem algCh_empty (b : ℕ) : AlgCh (∅ : Finset (Sym2 V)) b :=
 
 /-! ### 4. Fixed-Point-Free Permutations and Triangles -/
 
+/-- Two distinct elements `x, y` of a finset `T` admit a permutation that maps `x` to `y`, maps `T`
+to itself and fixes no element of `T`. -/
 theorem exists_perm_fpf {T : Finset V} {x y : V} (hx : x ∈ T) (hy : y ∈ T)
     (hxy : x ≠ y) :
     ∃ σ : Equiv.Perm V, σ x = y ∧ ∀ t ∈ T, σ t ∈ T ∧ σ.symm t ∈ T ∧ σ t ≠ t := by
@@ -341,6 +343,8 @@ theorem walkK_triangle (a b i : V) :
       Finsupp.single s(a, b) 1 + Finsupp.single s(b, i) 1 + Finsupp.single s(i, a) 1 := by
   simp only [walkK, add_zero, add_assoc]
 
+/-- On the triangle `a b i a`, the variables `x_a` and `x_b` lie in the span `edgeW` of the
+triangle's walk multiset. -/
 theorem X_mem_edgeW_triangle (a b i : V) :
     X a ∈ edgeW (walkK [a, b, i, a]) ∧ X b ∈ edgeW (walkK [a, b, i, a]) := by
   have half : ∀ (v : V) (K : Sym2 V →₀ ℕ),

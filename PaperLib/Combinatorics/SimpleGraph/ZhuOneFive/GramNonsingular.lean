@@ -17,7 +17,7 @@ Fix pairs `p ∈ P` with endpoints `u p ≠ v p` and multiplicities `t⁺ p`, `t
 real polynomial `R` there is a monomial `x ^ K` of `R` such that `zhuPhi * x ^ K` pairs nontrivially
 with `zhuPsi * R` under the factorial-weighted pairing.
 
-The source proves that the matrix `(φ x^{K_i}, ψ x^{K_j})` is nonsingular by writing its quadratic
+[Zhu2022] proves that the matrix `(φ x^{K_i}, ψ x^{K_j})` is nonsingular by writing its quadratic
 form as `(-1)^T` times a nonnegative torus integral. We replace the integral by the identity
 `(φ f, ψ g) = (-1)^T (Q f, Q g)` for all `f`, `g`, which follows from two edge identities in
 `Apolar.lean`. Positive definiteness of the plain pairing and the absence of zero divisors then give

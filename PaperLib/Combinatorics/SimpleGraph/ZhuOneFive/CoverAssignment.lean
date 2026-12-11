@@ -25,8 +25,8 @@ This file builds the vertex data required by `algCh_four_of_data` for a good sub
   neighbours are such ends, sees an end `p` with `u p ≠ j`. Then either both ends are non-cyclic
   and carry an extra path, or only `i₁` is.
 
-The one hypothesis besides goodness excludes a vertex of `J` with a private neighbour whose only
-neighbour with two neighbours in `J` is an end of an isolated edge of `G - J`.
+Besides `Nice E` and goodness of `J`, one more hypothesis is needed: no `j ∈ J` with a private
+neighbour has `bigOut E J j = {p}` for an end `p` of an isolated edge of `G - J`.
 
 ## Main definitions
 
@@ -34,8 +34,8 @@ neighbour with two neighbours in `J` is an end of an isolated edge of `G - J`.
 
 ## Main results
 
-* `algCh_four_of_isGood`: if `J` is good, `edgesJ1 E J` is algebraically `(1,5)`-choosable and the
-  hypothesis above holds, then `E` is algebraically `(1,5)`-choosable.
+* `algCh_four_of_isGood`: if `E` is nice, `J` is good, `edgesJ1 E J` is algebraically
+  `(1,5)`-choosable and the hypothesis above holds, then `E` is algebraically `(1,5)`-choosable.
 
 All results are proved under the standard Lean axioms.
 
@@ -68,7 +68,7 @@ private theorem one_le_card_bigOut (hJ : IsGood E J) {j : V} (hj : j ∈ J)
   obtain ⟨i, hi⟩ := hp
   obtain ⟨hiJ, hji, hiN⟩ := mem_privN.mp hi
   have h2 : 2 ≤ (nOut E J j).card := by
-    rcases hJ.noIso j hj i hiJ (by rw [Sym2.eq_swap]; exact hji) with h | h
+    rcases hJ.no_iso j hj i hiJ (by rw [Sym2.eq_swap]; exact hji) with h | h
     · rw [hiN, card_singleton] at h; omega
     · exact h
   have hsub : (nOut E J j).filter (fun o ↦ ¬ 2 ≤ (nJ E J o).card) ⊆ privN E J j := by
@@ -150,9 +150,9 @@ private theorem exists_hall_choice (o1 o2 : V → V) (Pset : Finset V)
       · exact Ne.symm h1
       · exact Ne.symm h2
 
-/-- [Zhu2022, Lemma 9]: if `J` is good, `E_{J,1}` is algebraically `(1,5)`-choosable and no vertex
-of `J` with a private neighbour has an end of an isolated edge of `G - J` as its only neighbour with
-two neighbours in `J`, then `E` is algebraically `(1,5)`-choosable. -/
+/-- [Zhu2022, Lemma 9]: if `E` is nice, `J` is good, `E_{J,1}` is algebraically `(1,5)`-choosable
+and no `j ∈ J` with a private neighbour has `bigOut E J j = {p}` for an end `p` of an isolated edge
+of `G - J`, then `E` is algebraically `(1,5)`-choosable. -/
 theorem algCh_four_of_isGood (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edgesJ1 E J) 4)
     (hspec : ∀ j ∈ J, (privN E J j).Nonempty → ∀ p, bigOut E J j = {p} →
       ∀ e ∈ edgesJ2 E J, p ∉ e) :

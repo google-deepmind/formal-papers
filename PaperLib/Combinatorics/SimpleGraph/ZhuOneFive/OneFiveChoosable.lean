@@ -291,7 +291,7 @@ private theorem isGood_erase (hJ : IsGood E J) {q : V} (hq : q ∈ J) (hpr : (pr
     obtain ⟨j, hj, hjq⟩ := exists_mem_ne (by have := h3 o ho; omega : 1 < (nJ E J o).card) q
     exact ⟨s(o, j), (mem_nJ.mp hj).right, j, Sym2.mem_mk_right o j,
       mem_erase.mpr ⟨hjq, (mem_nJ.mp hj).left⟩⟩
-  · -- noIso
+  · -- no_iso
     intro j hj i hi hij
     obtain ⟨hjq, hjJ⟩ := mem_erase.mp hj
     have hiJ : i ∉ J := fun h ↦ by
@@ -299,7 +299,7 @@ private theorem isGood_erase (hJ : IsGood E J) {q : V} (hq : q ∈ J) (hpr : (pr
       · subst hiq; exact hqJ j hjJ hij
       · exact hi (mem_erase.mpr ⟨hiq, h⟩)
     rw [hnJ, hnOut j hjJ]
-    rcases hJ.noIso j hjJ i hiJ hij with h | h
+    rcases hJ.no_iso j hjJ i hiJ hij with h | h
     · left
       by_cases hqi : q ∈ nJ E J i
       · exact hnotq j hjJ i (by rw [Sym2.eq_swap]; exact hij) hiJ hjq hqi

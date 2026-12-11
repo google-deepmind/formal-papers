@@ -19,7 +19,7 @@ multiplying both arguments by a variable. The factorial-weighted pairing is the 
 multiplication by a variable is adjoint to the
 partial derivative (see `Fischer.lean`).
 
-The source works over `ℂ` and evaluates the plain pairing as an integral over the torus. All
+[Zhu2022] works over `ℂ` and evaluates the plain pairing as an integral over the torus. All
 polynomials used there have real coefficients, so the later files work over `ℝ`, where both
 pairings are finite sums and no conjugation is needed. The integral is replaced by
 `PairIntertwines`, which is closed under products, and by the two identities

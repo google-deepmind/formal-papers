@@ -14,8 +14,8 @@ public import Mathlib.Basic.Real.Basic
 
 For an edge `e` of a graph on the vertex type `σ` (an element of `Sym2 σ`, with the fixed but
 arbitrary orientation `(e.out.1, e.out.2)`) put `edgeDiff e = x_{e.out.1} - x_{e.out.2}` and
-`edgeSum e = x_{e.out.1} + x_{e.out.2}`. The degree index of the source is dropped from `edgeW`,
-since the pairing with `edgeQ E` makes it unnecessary.
+`edgeSum e = x_{e.out.1} + x_{e.out.2}`. The degree index of [Zhu2022, Lemma 1] is dropped from
+`edgeW`, since the pairing with `edgeQ E` makes it unnecessary.
 
 ## Main definitions
 

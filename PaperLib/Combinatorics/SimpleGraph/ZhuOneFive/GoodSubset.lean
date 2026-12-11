@@ -14,9 +14,9 @@ For a graph given by its finite edge set `E` and a set `J` of vertices we study 
 of vertices inside and outside `J` and the subsets `J` that are good for the covering argument.
 
 In the last condition of `IsGood` we ask for a neighbour in `J` of every end of an isolated edge of
-`G - J`, and we ask that `J` meets an edge (the source asks `J ≠ ∅` for a graph without isolated
-vertices). The existence proof follows the source: take a maximum independent set `J₀` with the
-fewest isolated edges between `J₀` and its complement, then add a maximal independent set of the
+`G - J`, and we ask that `J` meets an edge ([Zhu2022] asks `J ≠ ∅` for a graph without isolated
+vertices). The existence proof follows [Zhu2022, Lemma 3]: take a maximum independent set `J₀` with
+the fewest isolated edges between `J₀` and its complement, then add a maximal independent set of the
 union of the private neighbourhoods of size at least two.
 
 ## Main definitions
@@ -74,11 +74,12 @@ variable {V : Type*} [DecidableEq V]
 
 /-- [Zhu2022, Definition 8]: `J` is a good subset. -/
 structure IsGood (E : Finset (Sym2 V)) (J : Finset V) : Prop where
+  /-- `J` meets an edge of `E`. -/
   touch : ∃ e ∈ E, ∃ w ∈ e, w ∈ J
   /-- (J1): the edges inside `J` form a matching. -/
   matching : ∀ e ∈ edgesJ4 E J, ∀ f ∈ edgesJ4 E J, e ≠ f → ∀ w ∈ e, w ∉ f
   /-- (J2): `G_{J,3}` has no isolated edge. -/
-  noIso : ∀ j ∈ J, ∀ i ∉ J, s(i, j) ∈ E → 2 ≤ (nJ E J i).card ∨ 2 ≤ (nOut E J j).card
+  no_iso : ∀ j ∈ J, ∀ i ∉ J, s(i, j) ∈ E → 2 ≤ (nJ E J i).card ∨ 2 ≤ (nOut E J j).card
   /-- (J3): every vertex of `J` has at most one private neighbour. -/
   priv : ∀ j ∈ J, (privN E J j).card ≤ 1
   /-- (J4): every edge inside `J` lies in a triangle through a vertex `i_e ∉ J`, its ends have no
@@ -508,6 +509,7 @@ theorem exists_isGood (hE : Nice E) (hne : E.Nonempty) : ∃ J, IsGood E J := by
 /-! ### 4. Removing the Edges Outside a Good Subset -/
 
 omit [DecidableEq V] in
+/-- Removing the edges outside a subset `J` keeps a nice graph nice. -/
 theorem Nice.edgesJ1 (hE : Nice E) (J : Finset V) : Nice (edgesJ1 E J) := by
   refine ⟨fun e he ↦ hE.left e (edgesJ1_subset he), fun e he hiso ↦ ?_⟩
   obtain ⟨heo, hni⟩ := mem_edgesJ1.mp he
@@ -515,6 +517,7 @@ theorem Nice.edgesJ1 (hE : Nice E) (J : Finset V) : Nice (edgesJ1 E J) := by
   obtain ⟨f, hf, hfe, w, hw, hwf⟩ := hni
   refine hiso f (mem_edgesJ1.mpr ⟨hf, fun hfi ↦ hfi e heo (Ne.symm hfe) w hwf hw⟩) hfe w hw hwf
 
+/-- Removing the edges that meet a good subset strictly decreases the number of edges. -/
 theorem card_edgesJ1_lt (hJ : IsGood E J) : (edgesJ1 E J).card < E.card := by
   obtain ⟨e, he, w, hw, hwJ⟩ := hJ.touch
   refine card_lt_card ⟨edgesJ1_subset, fun h ↦ ?_⟩

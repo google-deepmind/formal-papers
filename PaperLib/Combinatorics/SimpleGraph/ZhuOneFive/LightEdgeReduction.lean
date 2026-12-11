@@ -21,7 +21,7 @@ The proof multiplies the polynomial `F'` of `G - {u, v}` by `(x_u + x_v)^m (x_u 
 adjointness, pairing with `Q_E = Q' · (x_u - x_v) · R` turns these factors into the operators
 `L = ∂_u + ∂_v` and `∂_u + ∂_w`. Since `L` kills `x_u - x_v` and `Q'`, and sends every factor of
 `R` to `±1`, the result is `± m! · Q'` plus a multiple of `x_u - x_v`, which pairs to `0` with
-`F'`. The source treats the cases `m = 1, 2, 3` separately.
+`F'`. [Zhu2022] treats the cases `m = 1, 2, 3` separately.
 
 ## Main results
 

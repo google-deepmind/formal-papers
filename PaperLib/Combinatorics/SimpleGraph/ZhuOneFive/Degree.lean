@@ -292,17 +292,17 @@ theorem jDegLE_X (v : σ) : JDegLE J 1 (X v : MvPolynomial σ α) := by
     rwa [jdeg_single_of_mem hv] at this
   · exact (jDegLE_X_of_notMem hv).mono zero_le_one
 
-theorem jDegGE_X_add_X {a b : σ} (ha : a ∈ J) (hb : b ∈ J) (c : α) :
+theorem jDegGE_X_add_smul_X {a b : σ} (ha : a ∈ J) (hb : b ∈ J) (c : α) :
     JDegGE J 1 (X a + c • X b : MvPolynomial σ α) :=
   (jDegGE_X ha).add ((jDegGE_X hb).smul c)
 
-theorem jDegLE_X_add_X (a b : σ) (c : α) : JDegLE J 1 (X a + c • X b : MvPolynomial σ α) :=
+theorem jDegLE_X_add_smul_X (a b : σ) (c : α) : JDegLE J 1 (X a + c • X b : MvPolynomial σ α) :=
   (jDegLE_X a).add ((jDegLE_X b).smul c)
 
 theorem jDegGE_X_sub_X {a b : σ} (ha : a ∈ J) (hb : b ∈ J) :
     JDegGE J 1 (X a - X b : MvPolynomial σ α) := by
   rw [sub_eq_add_neg, ← neg_one_smul α (X b)]
-  exact jDegGE_X_add_X ha hb (-1)
+  exact jDegGE_X_add_smul_X ha hb (-1)
 
 theorem jDegLE_edgeDiff (e : Sym2 σ) : JDegLE J 1 (edgeDiff e) := by
   rw [edgeDiff, sub_eq_add_neg]

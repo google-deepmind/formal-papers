@@ -20,14 +20,16 @@ disjoint. Suppose
 - `F₁ ∈ edgeW K₁` uses only the variables of `A` and `factorialPair F₁ (edgeQ E₁) ≠ 0`;
 - each `e ∈ E₂` comes with an end `iE e ∈ e` and a vertex `jE e ∈ J` (so that `s(iE e, jE e)`
   is the covering edge of `e`);
-- `c • φ ∈ edgeW K₃` for the polynomial `φ = zhuPhi P u v tp tm` on vertices of `J`, whose
-  partner `ψ` dominates the monomial `∏_{e ∈ E₃} x_{J-end of e}`;
-- for each `e ∈ E₄` and each end `w` of `e`, `x_w ∈ edgeW (K₄ e)`.
+- `c • φ ∈ edgeW K₃` for some `c ≠ 0` and the polynomial `φ = zhuPhi P u v tp tm` on vertices
+  of `J`, where `u p ≠ v p` for every `p ∈ P` and the partner `ψ` dominates the monomial
+  `∏_{e ∈ E₃} x_{J-end of e}`;
+- for each `e ∈ E₄` and each end `w` of `e`, `x_w ∈ edgeW (K₄ e)`;
+- no edge of `E₂` or `E₄` is a loop.
 
 Then `K₁ + K₂ + K₃ + ∑_{e ∈ E₄} K₄ e` is sufficient for `E`, where `K₂` counts the covering edges
-`s(iE e, jE e)`. The degree conditions of the source are absorbed by the adjointness of the pairing:
-we pair with `x ^ m * edgeQ E` for a monomial `x ^ m` in the variables of `J`, and then move `x ^ m`
-to the other side.
+`s(iE e, jE e)`. The degree conditions of [Zhu2022, Lemma 2] are absorbed by the adjointness of
+the pairing: we pair with `x ^ m * edgeQ E` for a monomial `x ^ m` in the variables of `J`, and then
+move `x ^ m` to the other side.
 
 ## Main results
 
@@ -239,7 +241,7 @@ theorem isSufficient_of_blocks [DecidableEq σ] {J : Finset σ} {A B : Set σ}
     refine JDegGE.smul c ?_
     rw [jΨ]
     refine (jDegGE_prod (J := J) P _ (fun p ↦ 2 * tp p * 1 + 2 * tm p * 1) fun p hp ↦
-      ((jDegGE_X_sub_X (hu p hp) (hv p hp)).pow _).mul ((jDegGE_X_add_X (hu p hp) (hv p hp)
+      ((jDegGE_X_sub_X (hu p hp) (hv p hp)).pow _).mul ((jDegGE_X_add_smul_X (hu p hp) (hv p hp)
         (1 : ℝ)).pow _ |> fun h ↦ by simpa using h)).mono (le_of_eq ?_)
     refine sum_congr rfl fun p _ ↦ ?_
     ring
