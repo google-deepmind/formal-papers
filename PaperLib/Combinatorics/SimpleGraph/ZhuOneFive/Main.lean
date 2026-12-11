@@ -7,7 +7,6 @@ module
 
 public import PaperLib.Combinatorics.SimpleGraph.TotalListWeighting
 import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.OneFiveChoosable
-import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Mathlib.Combinatorics.Nullstellensatz
 
 /-!
