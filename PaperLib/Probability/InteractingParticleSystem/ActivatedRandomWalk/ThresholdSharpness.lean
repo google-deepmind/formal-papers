@@ -4,11 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import PaperLib.Probability.InteractingParticleSystem.ActivatedRandomWalk.ActivityCriterion
+public import PaperLib.Probability.InteractingParticleSystem.ActivatedRandomWalk.InfiniteVolume
 
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.Probability.Independence.Basic
+import PaperLib.Probability.InteractingParticleSystem.ActivatedRandomWalk.ActivityCriterion
 import PaperLib.Probability.RandomWalk.ActivatedRandomWalk.PoissonComparison
 import PaperLib.Probability.RandomWalk.ActivatedRandomWalk.SupercriticalDensity
 import TauCeti.Probability.Distributions.Geometric.Basic
@@ -23,8 +24,8 @@ for the absorbing-state phase transition of Activated Random Walk (ARW) on `ℤ^
 `[NeZero d]`) at positive sleep rate `lam > 0`, proving every theorem unconditionally under
 standard Lean axioms:
 - the universal weak-stabilization lower bound `lam / (1 + lam) ≤ arwCriticalDensity d lam`
-  (`div_one_add_le_arwCriticalDensity`, sharp for `-1 ≤ lam`) and non-triviality / unit
-  upper bound `0 < arwCriticalDensity d lam ∧ arwCriticalDensity d lam ≤ 1`
+  (`div_one_add_le_arwCriticalDensity`, for `0 ≤ lam`) and non-triviality / unit upper bound
+  `0 < arwCriticalDensity d lam ∧ arwCriticalDensity d lam ≤ 1`
   (`rolla_sidoravicius_zindy_criticalDensity_bounds`),
 - universal subcritical local fixation below `arwCriticalDensity d lam` (via `PoissonComparison`)
   and supercritical sustained activity and non-fixation above `arwCriticalDensity d lam` in every
@@ -38,7 +39,7 @@ All public declarations live in `namespace PaperLib.ProbabilityTheory`:
 
 - **Universal critical-density bounds (`d ≥ 1`, standard Lean axioms)**:
   - `div_one_add_le_arwCriticalDensity`: `lam / (1 + lam) ≤ arwCriticalDensity d lam` for every
-    dimension `d ≥ 1` and `-1 ≤ lam` (non-trivial for `0 ≤ lam`; holds via `≤ 0 ≤` on `[-1, 0]`).
+    dimension `d ≥ 1` and nonnegative sleep rate `0 ≤ lam`.
   - `rolla_sidoravicius_zindy_criticalDensity_bounds`: `0 < arwCriticalDensity d lam` and
     `arwCriticalDensity d lam ≤ 1` for every dimension `d ≥ 1` and sleep rate `lam > 0`.
 - **Unconditional subcritical fixation & supercritical activity (`d ≥ 1`, `lam > 0`, standard Lean
@@ -117,18 +118,34 @@ private def IsWeakStableAt {V : Type*} (Λ : Finset V) (x : V) (η : V → ARWSt
 private def zeroSleepAt {V : Type*} [DecidableEq V] (x : V) (ω : ARWStack V) : ARWStack V :=
   (arwStackEquiv V).symm (ω.move, Function.update ω.sleep x 0)
 
+@[simp] private lemma zeroSleepAt_move {V : Type*} [DecidableEq V] (x : V) (ω : ARWStack V) :
+    (zeroSleepAt x ω).move = ω.move := by simp [zeroSleepAt]
+
+@[simp] private lemma zeroSleepAt_sleep {V : Type*} [DecidableEq V] (x : V) (ω : ARWStack V) :
+    (zeroSleepAt x ω).sleep = Function.update ω.sleep x 0 := by simp [zeroSleepAt]
+
+private lemma zeroSleepAt_eq_comp_arwStackEquiv {V : Type*} [DecidableEq V] (x : V)
+    (ω : ARWStack V) :
+    zeroSleepAt x ω = (arwStackEquiv V).symm
+      ((arwStackEquiv V ω).fst, Function.update (arwStackEquiv V ω).snd x 0) := by
+  simp [zeroSleepAt]
+
+private lemma sleep_eq_snd_arwStackEquiv {V : Type*} (x : V) (ω : ARWStack V) :
+    ω.sleep x = (arwStackEquiv V ω).snd x := by simp
+
 private def liftWeakSeq {V : Type*} [DecidableEq V] (x : V) (g : ℕ → ℕ) : List V → List V
   | [] => []
   | z :: α =>
       (if z = x then List.replicate (g (wordOdom α x) + 1) x else [z]) ++ liftWeakSeq x g α
 
 private example :
-    let Λ : Finset (Fin 1) := {0}
-    let ω : ARWStack (Fin 1) := ⟨fun _ _ ↦ 0, fun _ _ ↦ 0⟩
-    IsWeakLegalAt Λ 0 ω (initConfig fun _ ↦ 2) [0] ∧
-      IsWeakStableAt Λ 0 (initConfig fun _ ↦ 1) :=
-  ⟨⟨trivial, Finset.mem_singleton_self 0, rfl, fun _ ↦ le_rfl⟩,
-    ⟨fun _ hy hne ↦ absurd (Finset.mem_singleton.mp hy) hne, le_rfl⟩⟩
+    let Λ : Finset (Fin 2) := {0, 1}
+    let ω : ARWStack (Fin 2) := ⟨fun _ _ ↦ 0, fun _ _ ↦ 0⟩
+    let η : Fin 2 → ARWState := fun i ↦ if i = 0 then .active 0 else .sleepy
+    IsWeakLegalAt Λ 0 ω (initConfig fun _ ↦ 1) [0, 1] ∧
+      IsWeakStableAt Λ 0 η ∧
+      1 ∈ Λ ∧ (1 : Fin 2) ≠ 0 ∧ ¬ (η 1).IsActive := by
+  dsimp only [IsWeakLegalAt, IsWeakStableAt]; decide
 
 private lemma isLegalSeq_of_isWeakLegalAt {V : Type*} [DecidableEq V] {Λ : Finset V} {x : V}
     {ω : ARWStack V} {η₀ : V → ARWState} {α : List V} (h : IsWeakLegalAt Λ x ω η₀ α) :
@@ -139,6 +156,46 @@ private lemma isLegalSeq_of_isWeakLegalAt {V : Type*} [DecidableEq V] {Λ : Fins
     rcases h with ⟨hα, hzΛ, hzact, _⟩
     exact ⟨ih hα, hzΛ, hzact⟩
 
+private lemma weakLegal_step_self {V : Type*} [DecidableEq V] {Λ : Finset V} {x : V}
+    {η : V → ARWState} (hxΛ : x ∈ Λ) (hact : (η x).IsActive)
+    (h2 : 2 ≤ (η x).particleCount) (ι : ARWInstr V) :
+    (restrictConfig Λ (applyInstr x ι η) x).IsActive := by
+  rcases ARWState.isActive_iff_exists.mp hact with ⟨n, hn⟩
+  cases n with
+  | zero => rw [hn] at h2; exact absurd h2 (by decide)
+  | succ m =>
+    rw [restrictConfig_apply, ite_eq_left hxΛ]
+    cases ι with
+    | sleep =>
+      rw [applyInstr_sleep, sleepTrans_of_two_le h2, hn]
+      exact ARWState.isActive_active_prop (m + 1)
+    | move w =>
+      rw [applyInstr_move]
+      by_cases hxw : x = w
+      · subst hxw
+        rw [moveTrans_self_of_isActive hact, hn]
+        exact ARWState.isActive_active_prop (m + 1)
+      · rw [moveTrans_apply_self hxw, hn, ARWState.subActive_active_succ]
+        exact ARWState.isActive_active_prop m
+
+private lemma weakLegal_step_ne {V : Type*} [DecidableEq V] {Λ : Finset V} {x z : V}
+    {η : V → ARWState} (hxΛ : x ∈ Λ) (hzx : z ≠ x) (hne_sl : η x ≠ .sleepy) (ι : ARWInstr V) :
+    restrictConfig Λ (applyInstr z ι η) x ≠ .sleepy ∧
+      ((η x).IsActive → (restrictConfig Λ (applyInstr z ι η) x).IsActive) := by
+  have hne_xz : x ≠ z := Ne.symm hzx
+  rw [restrictConfig_apply, ite_eq_left hxΛ]
+  cases ι with
+  | sleep =>
+    rw [applyInstr_sleep, sleepTrans_apply_of_ne hne_xz]; exact ⟨hne_sl, id⟩
+  | move w =>
+    rw [applyInstr_move]
+    by_cases hxw : x = w
+    · subst hxw
+      rw [moveTrans_apply_target hzx]
+      exact ⟨fun hsl ↦ ARWState.not_isActive_sleepy (hsl ▸ ARWState.addActive_isActive _),
+        fun _ ↦ ARWState.addActive_isActive _⟩
+    · rw [moveTrans_apply_of_ne hne_xz hxw]; exact ⟨hne_sl, id⟩
+
 private lemma weakLegal_state_at_x {V : Type*} [DecidableEq V] {Λ : Finset V} {x : V}
     {ω : ARWStack V} {η₀ : V → ℕ} {α : List V} (h : IsWeakLegalAt Λ x ω (initConfig η₀) α) :
     toppleOn Λ ω (initConfig η₀) α x ≠ .sleepy ∧
@@ -146,76 +203,33 @@ private lemma weakLegal_state_at_x {V : Type*} [DecidableEq V] {Λ : Finset V} {
   induction α with
   | nil =>
     refine ⟨?_, fun hpos ↦ absurd hpos (Nat.not_lt_zero _)⟩
-    by_cases hx : x ∈ Λ
-    · simp [restrictConfig_apply, hx]
-    · simp [hx]
+    by_cases hx : x ∈ Λ <;> simp [restrictConfig_apply, hx]
   | cons z α ih =>
     obtain ⟨hα, hzΛ, hzact, hzx2⟩ := h
     rcases ih hα with ⟨hne_sl, hpos_act⟩
     by_cases hxΛ : x ∈ Λ
     · by_cases hzx : z = x
       · subst hzx
-        have h2 : 2 ≤ (toppleOn Λ ω (initConfig η₀) α z).particleCount := hzx2 rfl
-        rcases ARWState.isActive_iff_exists.mp hzact with ⟨n, hn⟩
-        cases n with
-        | zero =>
-          rw [hn] at h2
-          exact absurd h2 (by decide)
-        | succ m =>
-          have hst : (applyInstr z (flatInstr (ω.move z) (ω.sleep z) (wordOdom α z))
-              (toppleOn Λ ω (initConfig η₀) α) z).IsActive := by
-            cases flatInstr (ω.move z) (ω.sleep z) (wordOdom α z) with
-            | sleep =>
-              rw [applyInstr_sleep, sleepTrans_of_two_le h2, hn]
-              exact ARWState.isActive_active_prop (m + 1)
-            | move w =>
-              rw [applyInstr_move]
-              by_cases hwz : z = w
-              · subst hwz
-                rw [moveTrans_self_of_isActive hzact, hn]
-                exact ARWState.isActive_active_prop (m + 1)
-              · rw [moveTrans_apply_self hwz, hn, ARWState.subActive_active_succ]
-                exact ARWState.isActive_active_prop m
-          have htop : (toppleOn Λ ω (initConfig η₀) (z :: α) z).IsActive := by
-            simpa [restrictConfig_apply, hxΛ] using hst
-          refine ⟨fun hsl ↦ ARWState.not_isActive_sleepy (hsl ▸ htop), fun _ ↦ htop⟩
-      · have hne_xz : x ≠ z := Ne.symm hzx
-        have hpres :
-            toppleOn Λ ω (initConfig η₀) (z :: α) x ≠ .sleepy ∧
-              ((toppleOn Λ ω (initConfig η₀) α x).IsActive →
-                (toppleOn Λ ω (initConfig η₀) (z :: α) x).IsActive) := by
-          cases hι : flatInstr (ω.move z) (ω.sleep z) (wordOdom α z) with
-          | sleep =>
-            simp only [toppleOn_cons, restrictConfig_apply, ite_eq_left hxΛ, hι, applyInstr_sleep,
-              sleepTrans_apply_of_ne hne_xz]
-            exact ⟨hne_sl, id⟩
-          | move w =>
-            by_cases hxw : x = w
-            · subst hxw
-              simp only [toppleOn_cons, restrictConfig_apply, ite_eq_left hxΛ, hι, applyInstr_move,
-                moveTrans_apply_target hzx]
-              exact ⟨fun hsl ↦ ARWState.not_isActive_sleepy
-                (hsl ▸ ARWState.addActive_isActive _),
-                fun _ ↦ ARWState.addActive_isActive _⟩
-            · simp only [toppleOn_cons, restrictConfig_apply, ite_eq_left hxΛ, hι, applyInstr_move,
-                moveTrans_apply_of_ne hne_xz hxw]
-              exact ⟨hne_sl, id⟩
-        rcases hpres with ⟨hne_sl', hpres_act⟩
-        refine ⟨hne_sl', fun hpos ↦ hpres_act (hpos_act ?_)⟩
-        rwa [wordOdom_cons_of_ne hzx] at hpos
+        have htop : (toppleOn Λ ω (initConfig η₀) (z :: α) z).IsActive := by
+          simpa only [toppleOn_cons] using weakLegal_step_self hxΛ hzact (hzx2 rfl)
+            (flatInstr (ω.move z) (ω.sleep z) (wordOdom α z))
+        exact ⟨fun hsl ↦ ARWState.not_isActive_sleepy (hsl ▸ htop), fun _ ↦ htop⟩
+      · rcases weakLegal_step_ne hxΛ hzx hne_sl
+            (flatInstr (ω.move z) (ω.sleep z) (wordOdom α z)) with ⟨hne_sl', hpres_act⟩
+        refine ⟨by simpa only [toppleOn_cons] using hne_sl', fun hpos ↦ ?_⟩
+        rw [wordOdom_cons_of_ne hzx] at hpos
+        simpa only [toppleOn_cons] using hpres_act (hpos_act hpos)
     · have hzero : toppleOn Λ ω (initConfig η₀) (z :: α) x = .zero :=
         toppleOn_apply_of_notMem Λ ω (initConfig η₀) (z :: α) hxΛ
       have hcons : IsWeakLegalAt Λ x ω (initConfig η₀) (z :: α) := ⟨hα, hzΛ, hzact, hzx2⟩
-      have hnot_mem : x ∉ z :: α :=
-        fun hm ↦ hxΛ (mem_of_isLegalSeq (isLegalSeq_of_isWeakLegalAt hcons) hm)
-      refine ⟨by rw [hzero]; decide, fun hpos ↦ ?_⟩
-      exact absurd ((wordOdom_pos_iff (z :: α) x).mp hpos) hnot_mem
+      have hnot_mem : x ∉ z :: α := fun hm ↦
+        hxΛ (mem_of_isLegalSeq (isLegalSeq_of_isWeakLegalAt hcons) hm)
+      exact ⟨by rw [hzero]; decide,
+        fun hpos ↦ absurd ((wordOdom_pos_iff (z :: α) x).mp hpos) hnot_mem⟩
 
 private lemma blockStart_zero_fun : ∀ k : ℕ, blockStart (0 : ℕ → ℕ) k = k
   | 0 => rfl
-  | k + 1 => by
-      rw [blockStart_succ, blockStart_zero_fun k]
-      rfl
+  | k + 1 => by rw [blockStart_succ, blockStart_zero_fun k]; rfl
 
 private lemma wordOdom_replicate {V : Type*} [DecidableEq V] (x y : V) (n : ℕ) :
     wordOdom (List.replicate n x) y = if y = x then n else 0 := by
@@ -224,8 +238,7 @@ private lemma wordOdom_replicate {V : Type*} [DecidableEq V] (x y : V) (n : ℕ)
   | succ n ih =>
     rw [List.replicate_succ]
     by_cases hyx : y = x
-    · subst hyx
-      simp [ih]
+    · subst hyx; simp [ih]
     · simp [wordOdom_cons_of_ne (Ne.symm hyx), ih, hyx]
 
 private lemma replicate_sleep_at_x {V : Type*} [DecidableEq V] {Λ : Finset V} {x : V}
@@ -240,8 +253,7 @@ private lemma replicate_sleep_at_x {V : Type*} [DecidableEq V] {Λ : Finset V} {
         wordOdom (List.replicate r x ++ α) x = blockStart (ω.sleep x) k + r := by
   intro r hr
   induction r with
-  | zero =>
-    simp [hα, hod]
+  | zero => simp [hα, hod]
   | succ r ih =>
     have hr_lt : r < ω.sleep x k := Nat.lt_of_succ_le hr
     rcases ih (le_of_lt hr_lt) with ⟨hleg_r, htop_r, hod_r⟩
@@ -253,84 +265,98 @@ private lemma replicate_sleep_at_x {V : Type*} [DecidableEq V] {Λ : Finset V} {
     have htop_succ : toppleOn Λ ω η₀ (x :: (List.replicate r x ++ α)) = toppleOn Λ ω η₀ α := by
       simp only [toppleOn_cons, hfl, htop_r, applyInstr_sleep, sleepTrans_of_two_le hx2,
         restrictConfig_toppleOn]
-    refine ⟨⟨hleg_r, hxΛ, ?_, fun _ ↦ ?_⟩, htop_succ, ?_⟩
-    · rwa [htop_r]
-    · rwa [htop_r]
-    · rw [wordOdom_cons_self, hod_r, Nat.add_assoc]
+    refine ⟨⟨hleg_r, hxΛ, by rwa [htop_r], fun _ ↦ by rwa [htop_r]⟩, htop_succ, ?_⟩
+    rw [wordOdom_cons_self, hod_r, Nat.add_assoc]
+
+private lemma wordOdom_liftWeakSeq_self {V : Type*} [DecidableEq V] (x : V) (g : ℕ → ℕ)
+    (α₀ : List V) :
+    wordOdom (liftWeakSeq x g α₀) x = blockStart g (wordOdom α₀ x) := by
+  induction α₀ with
+  | nil => rfl
+  | cons z α₀ ih =>
+    dsimp only [liftWeakSeq]
+    by_cases hzx : z = x
+    · subst hzx
+      rw [ite_eq_left rfl, wordOdom_append, wordOdom_replicate, ite_eq_left rfl, ih,
+        wordOdom_cons_self, blockStart_succ]
+      omega
+    · rw [ite_eq_right hzx, List.singleton_append, wordOdom_cons_of_ne hzx, ih,
+        wordOdom_cons_of_ne hzx]
+
+private lemma wordOdom_liftWeakSeq_of_ne {V : Type*} [DecidableEq V] (x : V) (g : ℕ → ℕ)
+    (α₀ : List V) {y : V} (hy : y ≠ x) :
+    wordOdom (liftWeakSeq x g α₀) y = wordOdom α₀ y := by
+  induction α₀ with
+  | nil => rfl
+  | cons z α₀ ih =>
+    dsimp only [liftWeakSeq]
+    by_cases hzx : z = x
+    · subst hzx
+      rw [ite_eq_left rfl, wordOdom_append, wordOdom_replicate, ite_eq_right hy, zero_add, ih,
+        wordOdom_cons_of_ne (Ne.symm hy)]
+    · rw [ite_eq_right hzx, List.singleton_append]
+      by_cases hyz : y = z
+      · subst hyz
+        rw [wordOdom_cons_self, wordOdom_cons_self, ih]
+      · rw [wordOdom_cons_of_ne (Ne.symm hyz), wordOdom_cons_of_ne (Ne.symm hyz), ih]
+
+private lemma length_le_liftWeakSeq {V : Type*} [DecidableEq V] (x : V) (g : ℕ → ℕ)
+    (α₀ : List V) :
+    α₀.length ≤ (liftWeakSeq x g α₀).length := by
+  induction α₀ with
+  | nil => exact le_rfl
+  | cons z α₀ ih =>
+    dsimp only [liftWeakSeq]
+    by_cases hzx : z = x
+    · subst hzx
+      rw [ite_eq_left rfl, List.length_append, List.length_replicate, List.length_cons]
+      omega
+    · rw [ite_eq_right hzx, List.singleton_append, List.length_cons, List.length_cons]
+      omega
+
+private lemma flatInstr_zeroSleepAt_self {V : Type*} [DecidableEq V] (ω : ARWStack V)
+    (x : V) (k : ℕ) :
+    flatInstr ((zeroSleepAt x ω).move x) ((zeroSleepAt x ω).sleep x) k =
+      .move (ω.move x k) := by
+  rw [zeroSleepAt_move, zeroSleepAt_sleep, Function.update_self]
+  have hk0 : k = blockStart (0 : ℕ → ℕ) k + (0 : ℕ → ℕ) k := by
+    rw [blockStart_zero_fun]; rfl
+  conv_lhs => rw [hk0]
+  exact flatInstr_blockStart_add_eq_move (ω.move x) (0 : ℕ → ℕ) k
 
 private lemma liftWeakSeq_spec {V : Type*} [DecidableEq V] {Λ : Finset V} {x : V}
     (ω : ARWStack V) (η₀ : V → ARWState) :
     ∀ {α₀ : List V}, IsWeakLegalAt Λ x (zeroSleepAt x ω) η₀ α₀ →
-      let α := liftWeakSeq x (ω.sleep x) α₀
-      IsWeakLegalAt Λ x ω η₀ α ∧
-        toppleOn Λ ω η₀ α = toppleOn Λ (zeroSleepAt x ω) η₀ α₀ ∧
-        wordOdom α x = blockStart (ω.sleep x) (wordOdom α₀ x) ∧
-        (∀ y, y ≠ x → wordOdom α y = wordOdom α₀ y) ∧
-        α₀.length ≤ α.length := by
+      IsWeakLegalAt Λ x ω η₀ (liftWeakSeq x (ω.sleep x) α₀) ∧
+        toppleOn Λ ω η₀ (liftWeakSeq x (ω.sleep x) α₀) =
+          toppleOn Λ (zeroSleepAt x ω) η₀ α₀ := by
   intro α₀ hα₀
   induction α₀ with
-  | nil =>
-    exact ⟨trivial, rfl, rfl, fun _ _ ↦ rfl, le_rfl⟩
+  | nil => exact ⟨trivial, rfl⟩
   | cons z α₀ ih =>
     rcases hα₀ with ⟨hα₀', hzΛ, hzact, hzx2⟩
-    rcases ih hα₀' with ⟨hleg, htop, hod_x, hod_ne, hlen⟩
+    rcases ih hα₀' with ⟨hleg, htop⟩
     dsimp only [liftWeakSeq]
     by_cases hzx : z = x
     · subst hzx
       rw [ite_eq_left rfl]
-      have hxact' : (toppleOn Λ ω η₀ (liftWeakSeq z (ω.sleep z) α₀) z).IsActive := by
-        rwa [htop]
+      have hxact' : (toppleOn Λ ω η₀ (liftWeakSeq z (ω.sleep z) α₀) z).IsActive := by rwa [htop]
       have hx2' : 2 ≤ (toppleOn Λ ω η₀ (liftWeakSeq z (ω.sleep z) α₀) z).particleCount := by
-        rw [htop]
-        exact hzx2 rfl
-      rcases replicate_sleep_at_x hleg hzΛ hxact' hx2' hod_x
-        (le_rfl : ω.sleep z (wordOdom α₀ z) ≤ ω.sleep z (wordOdom α₀ z)) with
-        ⟨hleg_rep, htop_rep, hod_rep⟩
+        rw [htop]; exact hzx2 rfl
+      rcases replicate_sleep_at_x hleg hzΛ hxact' hx2'
+          (wordOdom_liftWeakSeq_self z (ω.sleep z) α₀) le_rfl with ⟨hleg_rep, htop_rep, hod_rep⟩
       rw [List.replicate_succ, List.cons_append]
       have hfl_ω : flatInstr (ω.move z) (ω.sleep z)
           (wordOdom (List.replicate (ω.sleep z (wordOdom α₀ z)) z ++
-            liftWeakSeq z (ω.sleep z) α₀) z) =
-          .move (ω.move z (wordOdom α₀ z)) := by
+            liftWeakSeq z (ω.sleep z) α₀) z) = .move (ω.move z (wordOdom α₀ z)) := by
         rw [hod_rep]
         exact flatInstr_blockStart_add_eq_move (ω.move z) (ω.sleep z) (wordOdom α₀ z)
-      have hfl_0 : flatInstr ((zeroSleepAt z ω).move z) ((zeroSleepAt z ω).sleep z)
-          (wordOdom α₀ z) = .move (ω.move z (wordOdom α₀ z)) := by
-        have hmv : (zeroSleepAt z ω).move z = ω.move z := rfl
-        have hsl : (zeroSleepAt z ω).sleep z = (0 : ℕ → ℕ) := by
-          simp [zeroSleepAt]
-        rw [hmv, hsl]
-        have hk0 : wordOdom α₀ z =
-            blockStart (0 : ℕ → ℕ) (wordOdom α₀ z) + (0 : ℕ → ℕ) (wordOdom α₀ z) := by
-          rw [blockStart_zero_fun]; rfl
-        conv_lhs => rw [hk0]
-        exact flatInstr_blockStart_add_eq_move (ω.move z) (0 : ℕ → ℕ) (wordOdom α₀ z)
-      refine ⟨⟨hleg_rep, hzΛ, ?_, fun _ ↦ ?_⟩, ?_, ?_, ?_, ?_⟩
-      · rwa [htop_rep]
-      · rwa [htop_rep]
-      · simp only [toppleOn_cons]
-        rw [hfl_ω, htop_rep, htop, hfl_0]
-      · rw [wordOdom_cons_self, hod_rep, wordOdom_cons_self, blockStart_succ]
-        omega
-      · intro y hy
-        rw [wordOdom_cons_of_ne (Ne.symm hy), wordOdom_append, wordOdom_replicate,
-          ite_eq_right hy, zero_add, hod_ne y hy, wordOdom_cons_of_ne (Ne.symm hy)]
-      · simp only [List.length_cons, List.length_append, List.length_replicate]
-        omega
+      refine ⟨⟨hleg_rep, hzΛ, by rwa [htop_rep], fun _ ↦ by rwa [htop_rep]⟩, ?_⟩
+      simp only [toppleOn_cons, hfl_ω, htop_rep, htop, flatInstr_zeroSleepAt_self]
     · rw [ite_eq_right hzx, List.singleton_append]
-      have hz_mv : (zeroSleepAt x ω).move z = ω.move z := rfl
-      have hz_sl : (zeroSleepAt x ω).sleep z = ω.sleep z := by
-        simp [zeroSleepAt, Function.update_of_ne hzx]
-      refine ⟨⟨hleg, hzΛ, ?_, fun h ↦ absurd h hzx⟩, ?_, ?_, ?_, ?_⟩
-      · rwa [htop]
-      · simp only [toppleOn_cons, hod_ne z hzx, htop, hz_mv, hz_sl]
-      · rw [wordOdom_cons_of_ne hzx, hod_x, wordOdom_cons_of_ne hzx]
-      · intro y hy
-        by_cases hyz : y = z
-        · subst hyz
-          rw [wordOdom_cons_self, wordOdom_cons_self, hod_ne y hy]
-        · rw [wordOdom_cons_of_ne (Ne.symm hyz), wordOdom_cons_of_ne (Ne.symm hyz), hod_ne y hy]
-      · simp only [List.length_cons]
-        omega
+      refine ⟨⟨hleg, hzΛ, by rwa [htop], fun h ↦ absurd h hzx⟩, ?_⟩
+      simp only [toppleOn_cons, wordOdom_liftWeakSeq_of_ne x (ω.sleep x) α₀ hzx, htop,
+        zeroSleepAt_move, zeroSleepAt_sleep, Function.update_of_ne hzx]
 
 private lemma exists_weak_step_of_not_weakStable {V : Type*} [DecidableEq V] {Λ : Finset V}
     {x : V} {ω₀ : ARWStack V} {η₀ : V → ℕ} {α₀ : List V}
@@ -345,14 +371,11 @@ private lemma exists_weak_step_of_not_weakStable {V : Type*} [DecidableEq V] {Λ
     have hxΛ : x ∈ Λ := by
       by_contra hx_not
       have h0 : η x = .zero := toppleOn_apply_of_notMem Λ ω₀ (initConfig η₀) α₀ hx_not
-      rw [h0] at h2
-      exact absurd h2 (by decide)
+      rw [h0] at h2; exact absurd h2 (by decide)
     have hne_sl : η x ≠ .sleepy := (weakLegal_state_at_x hleg).left
     have hxact : (η x).IsActive := by
       cases hs : η x with
-      | zero =>
-        rw [hs] at h2
-        exact absurd h2 (by decide)
+      | zero => rw [hs] at h2; exact absurd h2 (by decide)
       | sleepy => exact absurd hs hne_sl
       | active n => exact ARWState.isActive_active_prop n
     exact ⟨x, hxΛ, hleg, hxΛ, hxact, fun _ ↦ h2⟩
@@ -368,6 +391,35 @@ private lemma length_le_of_isLegalSeq_of_isStabilizingSeq {V : Type*} [Decidable
   exact Finset.sum_le_sum fun z _ ↦
     wordOdom_le_of_isLegalSeq_of_isStabilizingSeq Finset.Subset.rfl ω le_rfl hα hβ z
 
+private lemma exists_weakStable_on_zeroSleepAt {V : Type*} [DecidableEq V] {Λ : Finset V}
+    {x : V} {ω : ARWStack V} {η₀ : V → ℕ}
+    (hstab : StabilizesOn Λ ω (initConfig η₀)) :
+    ∃ α₀ : List V,
+      IsWeakLegalAt Λ x (zeroSleepAt x ω) (initConfig η₀) α₀ ∧
+        IsWeakStableAt Λ x (toppleOn Λ (zeroSleepAt x ω) (initConfig η₀) α₀) := by
+  rcases hstab with ⟨β, hβ⟩
+  suffices h : ∀ (rem : ℕ) (α₀ : List V),
+      IsWeakLegalAt Λ x (zeroSleepAt x ω) (initConfig η₀) α₀ →
+      β.length - α₀.length ≤ rem →
+      ∃ α₁ : List V,
+        IsWeakLegalAt Λ x (zeroSleepAt x ω) (initConfig η₀) α₁ ∧
+          IsWeakStableAt Λ x (toppleOn Λ (zeroSleepAt x ω) (initConfig η₀) α₁) from
+    h β.length [] trivial le_rfl
+  intro rem
+  induction rem using Nat.strong_induction_on with
+  | ind rem ih =>
+    intro α₀ hleg hrem
+    by_cases hws : IsWeakStableAt Λ x (toppleOn Λ (zeroSleepAt x ω) (initConfig η₀) α₀)
+    · exact ⟨α₀, hleg, hws⟩
+    · rcases exists_weak_step_of_not_weakStable hleg hws with ⟨z, _, hleg'⟩
+      have hleg_lift := (liftWeakSeq_spec ω (initConfig η₀) hleg').left
+      have hbd := length_le_of_isLegalSeq_of_isStabilizingSeq
+        (isLegalSeq_of_isWeakLegalAt hleg_lift) hβ
+      have hlen_lift := length_le_liftWeakSeq x (ω.sleep x) (z :: α₀)
+      simp only [List.length_cons] at hlen_lift
+      exact ih (β.length - (z :: α₀).length) (by simp only [List.length_cons]; omega)
+        (z :: α₀) hleg' le_rfl
+
 private lemma exists_weakActive_on_zeroSleepAt {V : Type*} [DecidableEq V] {Λ : Finset V}
     {x : V} {ω : ARWStack V} {η₀ : V → ℕ}
     (hstab : StabilizesOn Λ ω (initConfig η₀))
@@ -376,36 +428,7 @@ private lemma exists_weakActive_on_zeroSleepAt {V : Type*} [DecidableEq V] {Λ :
       IsWeakLegalAt Λ x (zeroSleepAt x ω) (initConfig η₀) α₀ ∧
         IsWeakStableAt Λ x (toppleOn Λ (zeroSleepAt x ω) (initConfig η₀) α₀) ∧
         toppleOn Λ (zeroSleepAt x ω) (initConfig η₀) α₀ x = .active 0 := by
-  rcases hstab with ⟨β, hβ⟩
-  have hext : ∀ rem : ℕ, ∀ α₀ : List V,
-      IsWeakLegalAt Λ x (zeroSleepAt x ω) (initConfig η₀) α₀ →
-      β.length - α₀.length ≤ rem →
-      ∃ α₁ : List V,
-        IsWeakLegalAt Λ x (zeroSleepAt x ω) (initConfig η₀) α₁ ∧
-          IsWeakStableAt Λ x (toppleOn Λ (zeroSleepAt x ω) (initConfig η₀) α₁) := by
-    intro rem
-    induction rem with
-    | zero =>
-      intro α₀ hleg hrem
-      by_cases hws : IsWeakStableAt Λ x (toppleOn Λ (zeroSleepAt x ω) (initConfig η₀) α₀)
-      · exact ⟨α₀, hleg, hws⟩
-      · rcases exists_weak_step_of_not_weakStable hleg hws with ⟨z, _, hleg'⟩
-        rcases liftWeakSeq_spec ω (initConfig η₀) hleg' with ⟨hleg_lift, _, _, _, hlen_lift⟩
-        have hbd := length_le_of_isLegalSeq_of_isStabilizingSeq
-          (isLegalSeq_of_isWeakLegalAt hleg_lift) hβ
-        simp only [List.length_cons] at hlen_lift
-        omega
-    | succ rem ih =>
-      intro α₀ hleg hrem
-      by_cases hws : IsWeakStableAt Λ x (toppleOn Λ (zeroSleepAt x ω) (initConfig η₀) α₀)
-      · exact ⟨α₀, hleg, hws⟩
-      · rcases exists_weak_step_of_not_weakStable hleg hws with ⟨z, _, hleg'⟩
-        rcases liftWeakSeq_spec ω (initConfig η₀) hleg' with ⟨hleg_lift, _, _, _, hlen_lift⟩
-        have hbd := length_le_of_isLegalSeq_of_isStabilizingSeq
-          (isLegalSeq_of_isWeakLegalAt hleg_lift) hβ
-        simp only [List.length_cons] at hlen_lift
-        exact ih (z :: α₀) hleg' (by simp only [List.length_cons]; omega)
-  rcases hext β.length [] trivial le_rfl with ⟨α₀, hleg₀, hws₀⟩
+  rcases exists_weakStable_on_zeroSleepAt hstab with ⟨α₀, hleg₀, hws₀⟩
   refine ⟨α₀, hleg₀, hws₀, ?_⟩
   rcases weakLegal_state_at_x hleg₀ with ⟨hne_sl, hpos_act⟩
   rcases hws₀ with ⟨hws_other, hws_cnt⟩
@@ -425,7 +448,7 @@ private lemma exists_weakActive_on_zeroSleepAt {V : Type*} [DecidableEq V] {Λ :
       have hact := hpos_act (Nat.pos_of_ne_zero hne0)
       rw [hst] at hact
       exact ARWState.not_isActive_zero hact
-    rcases liftWeakSeq_spec ω (initConfig η₀) hleg₀ with ⟨hleg_lift, htop_lift, hod_lift, _, _⟩
+    rcases liftWeakSeq_spec ω (initConfig η₀) hleg₀ with ⟨hleg_lift, htop_lift⟩
     have hstab_lift : IsStabilizingSeq Λ ω (initConfig η₀) (liftWeakSeq x (ω.sleep x) α₀) := by
       refine ⟨isLegalSeq_of_isWeakLegalAt hleg_lift, fun y hyΛ ↦ ?_⟩
       rw [htop_lift]
@@ -435,8 +458,8 @@ private lemma exists_weakActive_on_zeroSleepAt {V : Type*} [DecidableEq V] {Λ :
         exact ARWState.not_isActive_zero
       · exact hws_other y hyΛ hyx
     have hflat0 : leastActionFlatOdometer Λ (initConfig η₀) ω x = 0 := by
-      rw [leastActionFlatOdometer_eq_of_isStabilizingSeq hstab_lift, hod_lift, hod0,
-        blockStart_zero, Nat.cast_zero]
+      rw [leastActionFlatOdometer_eq_of_isStabilizingSeq hstab_lift,
+        wordOdom_liftWeakSeq_self, hod0, blockStart_zero, Nat.cast_zero]
     rw [hflat0] at hpos
     exact absurd hpos (by decide)
 
@@ -453,7 +476,7 @@ private lemma sleepField_eq_one_of_weakActive_and_sleep_pos {V : Type*} [Decidab
       toppleOn_apply_of_notMem Λ (zeroSleepAt x ω) (initConfig η₀) α₀ hx_not
     rw [h0] at hact₀
     exact absurd hact₀ (by decide)
-  rcases liftWeakSeq_spec ω (initConfig η₀) hleg₀ with ⟨hleg_lift, htop_lift, hod_lift, _, _⟩
+  rcases liftWeakSeq_spec ω (initConfig η₀) hleg₀ with ⟨hleg_lift, htop_lift⟩
   have hleg_x : IsLegalSeq Λ ω (initConfig η₀) (x :: liftWeakSeq x (ω.sleep x) α₀) := by
     refine ⟨isLegalSeq_of_isWeakLegalAt hleg_lift, hxΛ, ?_⟩
     rw [htop_lift, hact₀]
@@ -462,7 +485,7 @@ private lemma sleepField_eq_one_of_weakActive_and_sleep_pos {V : Type*} [Decidab
       flatInstr (ω.move x) (ω.sleep x) (wordOdom (liftWeakSeq x (ω.sleep x) α₀) x) = .sleep := by
     have heq : wordOdom (liftWeakSeq x (ω.sleep x) α₀) x =
         blockStart (ω.sleep x) (wordOdom α₀ x) + 0 := by
-      rw [hod_lift, add_zero]
+      rw [wordOdom_liftWeakSeq_self, add_zero]
     rw [heq]
     exact flatInstr_blockStart_add_eq_sleep (ω.move x) (ω.sleep x) hsl_pos
   have hstab_x : IsStabilizingSeq Λ ω (initConfig η₀) (x :: liftWeakSeq x (ω.sleep x) α₀) := by
@@ -477,37 +500,35 @@ private lemma sleepField_eq_one_of_weakActive_and_sleep_pos {V : Type*} [Decidab
   rw [sleepField_eq_of_isStabilizingSeq hstab_x]
   simp [toppleOn_cons, restrictConfig_apply, hxΛ, hfl_sl, htop_lift, sleepTrans_apply, hact₀]
 
-private lemma measurable_zeroSleepAt {V : Type*} [DecidableEq V] [MeasurableSpace V] (x : V) :
-    Measurable (zeroSleepAt x : ARWStack V → ARWStack V) := by
-  have hm_upd : Measurable (fun g : V → ℕ → ℕ ↦ Function.update g x 0) := by
-    refine measurable_pi_iff.mpr fun z ↦ ?_
-    by_cases hz : z = x
-    · subst hz
-      simp
-    · simpa [Function.update_of_ne hz] using measurable_pi_apply z
-  exact (arwStackMeasurableEquiv V).symm.measurable.comp
-    (measurable_move.prodMk (hm_upd.comp measurable_sleep))
+private lemma measurable_update_zero {V : Type*} [DecidableEq V] (x : V) :
+    Measurable (fun g : V → ℕ → ℕ ↦ Function.update g x 0) := by
+  refine measurable_pi_iff.mpr fun z ↦ ?_
+  by_cases hz : z = x
+  · subst hz
+    simp
+  · simpa [Function.update_of_ne hz] using measurable_pi_apply z
 
-private lemma indepFun_zeroSleepAt_sleep_site {V : Type*} [DecidableEq V] [MeasurableSpace V]
-    [MeasurableSingletonClass V] {adj : V → Finset V} (hadj : ∀ y, (adj y).Nonempty)
+private lemma measurable_zeroSleepAt {V : Type*} [DecidableEq V] [MeasurableSpace V] (x : V) :
+    Measurable (zeroSleepAt x : ARWStack V → ARWStack V) :=
+  (arwStackMeasurableEquiv V).symm.measurable.comp
+    (measurable_move.prodMk ((measurable_update_zero x).comp measurable_sleep))
+
+private lemma indepFun_update_zero_eval_sleepStackMeasure {V : Type*} [DecidableEq V]
     (lam : ℝ) (x : V) :
-    IndepFun (zeroSleepAt x) (fun ω : ARWStack V ↦ ω.sleep x) (arwStackMeasure adj lam) := by
-  have _ := isProbabilityMeasure_moveStackMeasure hadj
-  let μ₁ := moveStackMeasure adj
+    IndepFun (fun g : V → ℕ → ℕ ↦ Function.update g x 0)
+      (fun g : V → ℕ → ℕ ↦ g x) (sleepStackMeasure V lam) := by
   let μ₂ := sleepStackMeasure V lam
   have h_sites : iIndepFun (fun z (g : V → ℕ → ℕ) ↦ g z) μ₂ :=
     TauCeti.Probability.iIndepFun_eval_infinitePi (fun _ : V ↦ siteSleepStackMeasure lam)
   let S : Set V := {x}ᶜ
   let T : Set V := {x}
-  have h_disj : Disjoint S T := disjoint_compl_left
   have h_blk : IndepFun (fun (g : V → ℕ → ℕ) (y : S) ↦ g y.val)
       (fun (g : V → ℕ → ℕ) (y : T) ↦ g y.val) μ₂ := by
     have hind := TauCeti.Probability.indep_blockSigma_of_disjoint h_sites
-      (fun z ↦ measurable_pi_apply z) h_disj
+      (fun z ↦ measurable_pi_apply z) (disjoint_compl_left : Disjoint S T)
     rwa [TauCeti.Probability.blockSigma_eq_comap_restrict,
       TauCeti.Probability.blockSigma_eq_comap_restrict] at hind
-  let φ : (S → ℕ → ℕ) → (V → ℕ → ℕ) :=
-    fun h z ↦ if hz : z = x then 0 else h ⟨z, hz⟩
+  let φ : (S → ℕ → ℕ) → (V → ℕ → ℕ) := fun h z ↦ if hz : z = x then 0 else h ⟨z, hz⟩
   have hφ : Measurable φ := by
     refine measurable_pi_iff.mpr fun z ↦ ?_
     by_cases hz : z = x
@@ -515,60 +536,91 @@ private lemma indepFun_zeroSleepAt_sleep_site {V : Type*} [DecidableEq V] [Measu
     · simpa [φ, hz] using measurable_pi_apply (⟨z, hz⟩ : S)
   let xT : T := ⟨x, Set.mem_singleton x⟩
   let ψ : (T → ℕ → ℕ) → (ℕ → ℕ) := fun k ↦ k xT
-  have hψ : Measurable ψ := measurable_pi_apply xT
-  have h_upd : IndepFun (fun g : V → ℕ → ℕ ↦ Function.update g x 0)
-      (fun g : V → ℕ → ℕ ↦ g x) μ₂ := by
-    have hc := h_blk.comp hφ hψ
-    have heq₁ : (φ ∘ fun (g : V → ℕ → ℕ) (y : S) ↦ g y.val) =
-        fun g : V → ℕ → ℕ ↦ Function.update g x 0 := by
-      funext g z
-      by_cases hz : z = x
-      · subst hz; simp [φ]
-      · simp [φ, hz]
-    have heq₂ : (ψ ∘ fun (g : V → ℕ → ℕ) (y : T) ↦ g y.val) = fun g : V → ℕ → ℕ ↦ g x := rfl
-    rwa [heq₁, heq₂] at hc
-  have hmU : Measurable (fun g : V → ℕ → ℕ ↦ Function.update g x 0) := by
-    refine measurable_pi_iff.mpr fun z ↦ ?_
+  have hc := h_blk.comp hφ (measurable_pi_apply xT : Measurable ψ)
+  have heq₁ : (φ ∘ fun (g : V → ℕ → ℕ) (y : S) ↦ g y.val) =
+      fun g : V → ℕ → ℕ ↦ Function.update g x 0 := by
+    funext g z
     by_cases hz : z = x
-    · subst hz; simp
-    · simpa [Function.update_of_ne hz] using measurable_pi_apply z
+    · subst hz; simp [φ]
+    · simp [φ, hz]
+  have heq₂ : (ψ ∘ fun (g : V → ℕ → ℕ) (y : T) ↦ g y.val) = fun g : V → ℕ → ℕ ↦ g x := rfl
+  rwa [heq₁, heq₂] at hc
+
+private lemma indepFun_prod_lift_snd {α β β' γ δ : Type*}
+    [MeasurableSpace α] [MeasurableSpace β] [MeasurableSpace β']
+    [MeasurableSpace γ] [MeasurableSpace δ]
+    {μ₁ : Measure α} [IsProbabilityMeasure μ₁] {μ₂ : Measure β} [IsProbabilityMeasure μ₂]
+    {F : α × β' → γ} (hF : Measurable F)
+    {u : β → β'} (hu : Measurable u) {v : β → δ} (hv : Measurable v)
+    (hind : IndepFun u v μ₂) :
+    IndepFun (fun p : α × β ↦ F (p.fst, u p.snd)) (fun p : α × β ↦ v p.snd) (μ₁.prod μ₂) := by
+  let X : α × β → γ := fun p ↦ F (p.fst, u p.snd)
+  let Y : α × β → δ := fun p ↦ v p.snd
+  have hmX : Measurable X := hF.comp (measurable_fst.prodMk (hu.comp measurable_snd))
+  have hmY : Measurable Y := hv.comp measurable_snd
+  rw [indepFun_iff_measure_inter_preimage_eq_mul]
+  intro A B hA hB
+  have hs₁ : MeasurableSet (X ⁻¹' A) := hmX hA
+  have hs₂ : MeasurableSet (Y ⁻¹' B) := hmY hB
+  have hY_eq : (μ₁.prod μ₂) (Y ⁻¹' B) = μ₂ (v ⁻¹' B) := by
+    have hrect : Y ⁻¹' B = Set.univ ×ˢ (v ⁻¹' B) := by ext p; simp [Y]
+    rw [hrect, Measure.prod_prod, measure_univ, one_mul]
+  rw [Measure.prod_apply (hs₁.inter hs₂), hY_eq]
+  have hsec : ∀ m : α,
+      μ₂ (Prod.mk m ⁻¹' (X ⁻¹' A ∩ Y ⁻¹' B)) =
+        μ₂ (Prod.mk m ⁻¹' (X ⁻¹' A)) * μ₂ (v ⁻¹' B) := fun m ↦
+    hind.measure_inter_preimage_eq_mul _ B (measurable_prodMk_left (hF hA)) hB
+  simp_rw [hsec]
+  rw [lintegral_mul_const _ (measurable_measure_prodMk_left hs₁), ← Measure.prod_apply hs₁]
+
+private lemma indepFun_zeroSleepAt_sleep_site {V : Type*} [DecidableEq V] [MeasurableSpace V]
+    [MeasurableSingletonClass V] {adj : V → Finset V} (hadj : ∀ y, (adj y).Nonempty)
+    (lam : ℝ) (x : V) :
+    IndepFun (zeroSleepAt x) (fun ω : ARWStack V ↦ ω.sleep x) (arwStackMeasure adj lam) := by
+  have _ := isProbabilityMeasure_moveStackMeasure hadj
   let X : (V → ℕ → V) × (V → ℕ → ℕ) → ARWStack V :=
     fun p ↦ (arwStackEquiv V).symm (p.fst, Function.update p.snd x 0)
   let Y : (V → ℕ → V) × (V → ℕ → ℕ) → (ℕ → ℕ) := fun p ↦ p.snd x
   have hmX : Measurable X :=
     (arwStackMeasurableEquiv V).symm.measurable.comp
-      (measurable_fst.prodMk (hmU.comp measurable_snd))
+      (measurable_fst.prodMk ((measurable_update_zero x).comp measurable_snd))
   have hmY : Measurable Y := (measurable_pi_apply x).comp measurable_snd
-  have hXY_prod : IndepFun X Y (μ₁.prod μ₂) := by
-    rw [indepFun_iff_measure_inter_preimage_eq_mul]
-    intro A B hA hB
-    have hs₁ : MeasurableSet (X ⁻¹' A) := hmX hA
-    have hs₂ : MeasurableSet (Y ⁻¹' B) := hmY hB
-    have hY_eq : (μ₁.prod μ₂) (Y ⁻¹' B) = μ₂ ((fun g : V → ℕ → ℕ ↦ g x) ⁻¹' B) := by
-      have hrect : Y ⁻¹' B = Set.univ ×ˢ ((fun g : V → ℕ → ℕ ↦ g x) ⁻¹' B) := by
-        ext p; simp [Y]
-      rw [hrect, Measure.prod_prod, measure_univ, one_mul]
-    rw [Measure.prod_apply (hs₁.inter hs₂), hY_eq]
-    have hsec : ∀ m : V → ℕ → V,
-        μ₂ (Prod.mk m ⁻¹' (X ⁻¹' A ∩ Y ⁻¹' B)) =
-          μ₂ (Prod.mk m ⁻¹' (X ⁻¹' A)) * μ₂ ((fun g : V → ℕ → ℕ ↦ g x) ⁻¹' B) := by
-      intro m
-      have hAm_meas : MeasurableSet {s : V → ℕ → ℕ | (arwStackEquiv V).symm (m, s) ∈ A} :=
-        measurable_prodMk_left ((arwStackMeasurableEquiv V).symm.measurable hA)
-      exact h_upd.measure_inter_preimage_eq_mul _ B hAm_meas hB
-    simp_rw [hsec]
-    rw [lintegral_mul_const _ (measurable_measure_prodMk_left hs₁),
-      ← Measure.prod_apply hs₁]
+  have hXY_prod : IndepFun X Y ((moveStackMeasure adj).prod (sleepStackMeasure V lam)) :=
+    indepFun_prod_lift_snd (arwStackMeasurableEquiv V).symm.measurable
+      (measurable_update_zero x) (measurable_pi_apply x)
+      (indepFun_update_zero_eval_sleepStackMeasure lam x)
   have hmp := measurePreserving_arwStackEquiv adj lam
   rw [indepFun_iff_measure_inter_preimage_eq_mul]
   intro A B hA hB
-  have hpre₁ : zeroSleepAt x ⁻¹' A = arwStackEquiv V ⁻¹' (X ⁻¹' A) := rfl
-  have hpre₂ : (fun ω : ARWStack V ↦ ω.sleep x) ⁻¹' B = arwStackEquiv V ⁻¹' (Y ⁻¹' B) := rfl
+  have hpre₁ : zeroSleepAt x ⁻¹' A = arwStackEquiv V ⁻¹' (X ⁻¹' A) := by
+    ext ω; dsimp only [X]; simp only [Set.mem_preimage, zeroSleepAt_eq_comp_arwStackEquiv]
+  have hpre₂ : (fun ω : ARWStack V ↦ ω.sleep x) ⁻¹' B = arwStackEquiv V ⁻¹' (Y ⁻¹' B) := by
+    ext ω; dsimp only [Y]; simp only [Set.mem_preimage, sleep_eq_snd_arwStackEquiv]
   rw [hpre₁, hpre₂, ← Set.preimage_inter,
     hmp.measure_preimage ((hmX hA).inter (hmY hB)).nullMeasurableSet,
     hmp.measure_preimage (hmX hA).nullMeasurableSet,
     hmp.measure_preimage (hmY hB).nullMeasurableSet]
   exact hXY_prod.measure_inter_preimage_eq_mul A B hA hB
+
+private lemma measurableSet_isWeakLegalAt {V : Type*} [DecidableEq V] [MeasurableSpace V]
+    [MeasurableSingletonClass V] (Λ : Finset V) (x : V) (η₀ : V → ℕ) (β : List V) :
+    MeasurableSet {ω₀ : ARWStack V | IsWeakLegalAt Λ x ω₀ (initConfig η₀) β} := by
+  induction β with
+  | nil => exact MeasurableSet.univ
+  | cons z β ih =>
+    have h1 : MeasurableSet {ω₀ : ARWStack V | z ∈ Λ} := MeasurableSet.const (z ∈ Λ)
+    have h2 : MeasurableSet {ω₀ : ARWStack V |
+        (toppleOn Λ ω₀ (initConfig η₀) β z).IsActive} :=
+      (MeasurableSet.of_discrete : MeasurableSet {s : ARWState | s.IsActive}).preimage
+        (measurable_toppleOn_apply Λ (initConfig η₀) β z)
+    have h3 : MeasurableSet {ω₀ : ARWStack V |
+        z = x → 2 ≤ (toppleOn Λ ω₀ (initConfig η₀) β x).particleCount} := by
+      by_cases hzx : z = x
+      · subst hzx
+        simpa using (measurable_toppleOn_apply Λ (initConfig η₀) β z
+          (MeasurableSet.of_discrete : MeasurableSet {s : ARWState | 2 ≤ s.particleCount}))
+      · simp [hzx]
+    exact ih.inter (h1.inter (h2.inter h3))
 
 private lemma measurableSet_weakActiveWord {V : Type*} [DecidableEq V] [MeasurableSpace V]
     [MeasurableSingletonClass V] (Λ : Finset V) (x : V) (η₀ : V → ℕ) (α₀ : List V) :
@@ -576,49 +628,26 @@ private lemma measurableSet_weakActiveWord {V : Type*} [DecidableEq V] [Measurab
       IsWeakLegalAt Λ x ω₀ (initConfig η₀) α₀ ∧
         IsWeakStableAt Λ x (toppleOn Λ ω₀ (initConfig η₀) α₀) ∧
         toppleOn Λ ω₀ (initConfig η₀) α₀ x = .active 0} := by
-  have hleg_meas : ∀ β : List V,
-      MeasurableSet {ω₀ : ARWStack V | IsWeakLegalAt Λ x ω₀ (initConfig η₀) β} := by
-    intro β
-    induction β with
-    | nil => exact MeasurableSet.univ
-    | cons z β ih =>
-      have h1 : MeasurableSet {ω₀ : ARWStack V | z ∈ Λ} := MeasurableSet.const (z ∈ Λ)
-      have h2 : MeasurableSet {ω₀ : ARWStack V |
-          (toppleOn Λ ω₀ (initConfig η₀) β z).IsActive} :=
-        (MeasurableSet.of_discrete : MeasurableSet {s : ARWState | s.IsActive}).preimage
-          (measurable_toppleOn_apply Λ (initConfig η₀) β z)
-      have h3 : MeasurableSet {ω₀ : ARWStack V |
-          z = x → 2 ≤ (toppleOn Λ ω₀ (initConfig η₀) β x).particleCount} := by
-        by_cases hzx : z = x
-        · subst hzx
-          simpa using (measurable_toppleOn_apply Λ (initConfig η₀) β z
-            (MeasurableSet.of_discrete : MeasurableSet {s : ARWState | 2 ≤ s.particleCount}))
-        · simp [hzx]
-      exact ih.inter (h1.inter (h2.inter h3))
-  have hws_meas : MeasurableSet {ω₀ : ARWStack V |
-      IsWeakStableAt Λ x (toppleOn Λ ω₀ (initConfig η₀) α₀)} := by
-    have h_other : MeasurableSet {ω₀ : ARWStack V |
-        ∀ y ∈ Λ, y ≠ x → ¬ (toppleOn Λ ω₀ (initConfig η₀) α₀ y).IsActive} := by
-      have heq : {ω₀ : ARWStack V |
-          ∀ y ∈ Λ, y ≠ x → ¬ (toppleOn Λ ω₀ (initConfig η₀) α₀ y).IsActive} =
-          ⋂ y ∈ Λ.filter (· ≠ x),
-            {ω₀ : ARWStack V | ¬ (toppleOn Λ ω₀ (initConfig η₀) α₀ y).IsActive} := by
-        ext ω₀
-        simp [Finset.mem_filter]
-      rw [heq]
-      exact Finset.measurableSet_biInter _ fun y _ ↦
-        (MeasurableSet.of_discrete : MeasurableSet {s : ARWState | ¬ s.IsActive}).preimage
-          (measurable_toppleOn_apply Λ (initConfig η₀) α₀ y)
-    have h_cnt : MeasurableSet {ω₀ : ARWStack V |
-        (toppleOn Λ ω₀ (initConfig η₀) α₀ x).particleCount ≤ 1} :=
-      (MeasurableSet.of_discrete : MeasurableSet {s : ARWState | s.particleCount ≤ 1}).preimage
-        (measurable_toppleOn_apply Λ (initConfig η₀) α₀ x)
-    exact h_other.inter h_cnt
+  have h_other : MeasurableSet {ω₀ : ARWStack V |
+      ∀ y ∈ Λ, y ≠ x → ¬ (toppleOn Λ ω₀ (initConfig η₀) α₀ y).IsActive} := by
+    have heq : {ω₀ : ARWStack V |
+        ∀ y ∈ Λ, y ≠ x → ¬ (toppleOn Λ ω₀ (initConfig η₀) α₀ y).IsActive} =
+        ⋂ y ∈ Λ.filter (· ≠ x),
+          {ω₀ : ARWStack V | ¬ (toppleOn Λ ω₀ (initConfig η₀) α₀ y).IsActive} := by
+      ext ω₀; simp [Finset.mem_filter]
+    rw [heq]
+    exact Finset.measurableSet_biInter _ fun y _ ↦
+      (MeasurableSet.of_discrete : MeasurableSet {s : ARWState | ¬ s.IsActive}).preimage
+        (measurable_toppleOn_apply Λ (initConfig η₀) α₀ y)
+  have h_cnt : MeasurableSet {ω₀ : ARWStack V |
+      (toppleOn Λ ω₀ (initConfig η₀) α₀ x).particleCount ≤ 1} :=
+    (MeasurableSet.of_discrete : MeasurableSet {s : ARWState | s.particleCount ≤ 1}).preimage
+      (measurable_toppleOn_apply Λ (initConfig η₀) α₀ x)
   have hact_meas : MeasurableSet {ω₀ : ARWStack V |
       toppleOn Λ ω₀ (initConfig η₀) α₀ x = .active 0} :=
     (measurableSet_singleton (ARWState.active 0)).preimage
       (measurable_toppleOn_apply Λ (initConfig η₀) α₀ x)
-  exact (hleg_meas α₀).inter (hws_meas.inter hact_meas)
+  exact (measurableSet_isWeakLegalAt Λ x η₀ α₀).inter ((h_other.inter h_cnt).inter hact_meas)
 
 private lemma exists_countable_weakActiveEvents {V : Type*} [DecidableEq V] [MeasurableSpace V]
     [MeasurableSingletonClass V] (Λ : Finset V) (η₀ : V → ℕ) (x : V) :
@@ -640,8 +669,7 @@ private lemma exists_countable_weakActiveEvents {V : Type*} [DecidableEq V] [Mea
         toppleOn Λ ω₀ (initConfig η₀) (wordAt n) x = .active 0}
     else ∅
   have hG_meas (n : ℕ) : MeasurableSet (G n) := by
-    dsimp only [G]
-    split_ifs
+    dsimp only [G]; split_ifs
     · exact measurableSet_weakActiveWord Λ x η₀ (wordAt n)
     · exact MeasurableSet.empty
   let D₀ : ℕ → Set (ARWStack V) := disjointed G
@@ -649,8 +677,7 @@ private lemma exists_countable_weakActiveEvents {V : Type*} [DecidableEq V] [Mea
     fun n ↦ (MeasurableSet.disjointed hG_meas) n, disjoint_disjointed G, ?_, ?_⟩
   · intro n ω hDn hsl
     have hGn : zeroSleepAt x ω ∈ G n := disjointed_subset G n hDn
-    dsimp only [G] at hGn
-    split_ifs at hGn
+    dsimp only [G] at hGn; split_ifs at hGn
     · rcases hGn with ⟨hleg, hws, hact⟩
       exact sleepField_eq_one_of_weakActive_and_sleep_pos hleg hws hact hsl
     · exact False.elim hGn
@@ -661,12 +688,9 @@ private lemma exists_countable_weakActiveEvents {V : Type*} [DecidableEq V] [Mea
       (fun z hz ↦ mem_of_isLegalSeq (isLegalSeq_of_isWeakLegalAt hleg₀) hz) with ⟨γ, hγ⟩
     refine ⟨enc γ, ?_⟩
     have hex : ∃ γ' : List ↥Λ, enc γ' = enc γ := ⟨γ, rfl⟩
-    have hchoose : hex.choose = γ := henc hex.choose_spec
     have hw : wordAt (enc γ) = α₀ := by
-      dsimp only [wordAt]
-      rw [dite_eq_left hex, hchoose, hγ]
-    dsimp only [G]
-    rw [ite_eq_left hex, hw]
+      dsimp only [wordAt]; rw [dite_eq_left hex, henc hex.choose_spec, hγ]
+    dsimp only [G]; rw [ite_eq_left hex, hw]
     exact ⟨hleg₀, hws₀, hact₀⟩
 
 private lemma integral_sleepField_eq_measureReal (d N : ℕ) (lam : ℝ)
@@ -688,6 +712,66 @@ private lemma integral_sleepField_eq_measureReal (d N : ℕ) (lam : ℝ)
       simp [h0]
   rw [hfun, integral_indicator_one hsf_meas]
 
+private lemma measure_sleepSite_pos_eq (d : ℕ) [NeZero d] {lam : ℝ} (hlam : 0 ≤ lam)
+    (x : Fin d → ℤ) (k : ℕ) :
+    arwStackMeasure (latticeNeighbors d) lam
+      ((fun ω : ARWStack (Fin d → ℤ) ↦ ω.sleep x) ⁻¹' {s : ℕ → ℕ | 0 < s k}) =
+      ENNReal.ofReal (lam / (1 + lam)) := by
+  let μ := arwStackMeasure (latticeNeighbors d) lam
+  have hadj := latticeNeighbors_nonempty d
+  have _ := isProbabilityMeasure_arwStackMeasure hadj lam
+  have hS_eq : ((fun ω : ARWStack (Fin d → ℤ) ↦ ω.sleep x) ⁻¹' {s : ℕ → ℕ | 0 < s k}) =
+      {ω | sleepInd ω.sleep x k = 1} := by
+    ext ω; simp [sleepInd_eq_one_iff]
+  rw [hS_eq, ← ENNReal.ofReal_toReal (measure_ne_top μ _), ← measureReal_def,
+    measureReal_sleepInd_eq_one hadj hlam x k]
+
+private lemma sleepField_measure_ge_of_stabilizesOn (d N : ℕ) [NeZero d] {lam : ℝ}
+    (hlam : 0 ≤ lam) (η₀ : (Fin d → ℤ) → ℕ) (x : Fin d → ℤ) :
+    ENNReal.ofReal (lam / (1 + lam)) *
+        arwStackMeasure (latticeNeighbors d) lam
+          {ω | 1 ≤ leastActionFlatOdometer (latticeBox d N) (initConfig η₀) ω x} ≤
+      arwStackMeasure (latticeNeighbors d) lam
+        {ω | sleepField (latticeBox d N) η₀ ω x = 1} := by
+  let Λ := latticeBox d N
+  let μ := arwStackMeasure (latticeNeighbors d) lam
+  have hadj := latticeNeighbors_nonempty d
+  obtain ⟨D₀, kAt, hD₀_meas, hD₀_disj, hD₀_sleep, h_odom_sub⟩ :=
+    exists_countable_weakActiveEvents Λ η₀ x
+  let E (n : ℕ) : Set (ARWStack (Fin d → ℤ)) := zeroSleepAt x ⁻¹' D₀ n
+  let S (n : ℕ) : Set (ARWStack (Fin d → ℤ)) :=
+    (fun ω : ARWStack (Fin d → ℤ) ↦ ω.sleep x) ⁻¹' {s : ℕ → ℕ | 0 < s (kAt n)}
+  have hE_meas (n : ℕ) : MeasurableSet (E n) := (measurable_zeroSleepAt x) (hD₀_meas n)
+  have hS_set_meas (n : ℕ) : MeasurableSet {s : ℕ → ℕ | 0 < s (kAt n)} :=
+    (MeasurableSet.of_discrete : MeasurableSet {m : ℕ | 0 < m}).preimage
+      (measurable_pi_apply (kAt n))
+  have hS_meas (n : ℕ) : MeasurableSet (S n) :=
+    ((measurable_pi_apply x).comp measurable_sleep) (hS_set_meas n)
+  have hE_disj : Pairwise (Function.onFun Disjoint E) := fun _ _ hij ↦
+    (hD₀_disj hij).preimage (zeroSleepAt x)
+  have hES_disj : Pairwise (Function.onFun Disjoint fun n ↦ E n ∩ S n) := fun _ _ hij ↦
+    (hE_disj hij).mono Set.inter_subset_left Set.inter_subset_left
+  have hind := indepFun_zeroSleepAt_sleep_site hadj lam x
+  have hES_meas_eq (n : ℕ) : μ (E n ∩ S n) = ENNReal.ofReal (lam / (1 + lam)) * μ (E n) := by
+    rw [hind.measure_inter_preimage_eq_mul (D₀ n) _ (hD₀_meas n) (hS_set_meas n),
+      measure_sleepSite_pos_eq d hlam x (kAt n), mul_comm]
+  have h_odom_le_E : μ {ω | 1 ≤ leastActionFlatOdometer Λ (initConfig η₀) ω x} ≤ μ (⋃ n, E n) := by
+    have hae_eq : μ {ω | 1 ≤ leastActionFlatOdometer Λ (initConfig η₀) ω x} =
+        μ {ω | StabilizesOn Λ ω (initConfig η₀) ∧
+          1 ≤ leastActionFlatOdometer Λ (initConfig η₀) ω x} :=
+      measure_congr ((ae_stabilizesOn_latticeBox d N lam η₀).mono
+        fun _ hst ↦ ⟨fun hp ↦ ⟨hst, hp⟩, And.right⟩)
+    exact hae_eq.trans_le (measure_mono h_odom_sub)
+  calc ENNReal.ofReal (lam / (1 + lam)) *
+          μ {ω | 1 ≤ leastActionFlatOdometer Λ (initConfig η₀) ω x}
+      ≤ ENNReal.ofReal (lam / (1 + lam)) * μ (⋃ n, E n) := by gcongr
+    _ = ENNReal.ofReal (lam / (1 + lam)) * ∑' n, μ (E n) := by rw [measure_iUnion hE_disj hE_meas]
+    _ = ∑' n, ENNReal.ofReal (lam / (1 + lam)) * μ (E n) := ENNReal.tsum_mul_left.symm
+    _ = ∑' n, μ (E n ∩ S n) := tsum_congr fun n ↦ (hES_meas_eq n).symm
+    _ = μ (⋃ n, E n ∩ S n) := (measure_iUnion hES_disj fun n ↦ (hE_meas n).inter (hS_meas n)).symm
+    _ ≤ μ {ω | sleepField Λ η₀ ω x = 1} :=
+        measure_mono fun ω ⟨_, ⟨n, rfl⟩, hEn, hSn⟩ ↦ hD₀_sleep n ω hEn hSn
+
 private lemma sleepField_prob_ge_of_stabilizesOn (d N : ℕ) [NeZero d] {lam : ℝ} (hlam : 0 ≤ lam)
     (η₀ : (Fin d → ℤ) → ℕ) (x : Fin d → ℤ) :
     (lam / (1 + lam)) *
@@ -695,77 +779,17 @@ private lemma sleepField_prob_ge_of_stabilizesOn (d N : ℕ) [NeZero d] {lam : �
           {ω | 1 ≤ leastActionFlatOdometer (latticeBox d N) (initConfig η₀) ω x} ≤
       ∫ ω, (sleepField (latticeBox d N) η₀ ω x : ℝ)
         ∂arwStackMeasure (latticeNeighbors d) lam := by
-  let Λ := latticeBox d N
   let μ := arwStackMeasure (latticeNeighbors d) lam
-  have hadj := latticeNeighbors_nonempty d
-  have _ := isProbabilityMeasure_arwStackMeasure hadj lam
-  obtain ⟨D₀, kAt, hD₀_meas, hD₀_disj, hD₀_sleep, h_odom_sub⟩ :=
-    exists_countable_weakActiveEvents Λ η₀ x
-  let E (n : ℕ) : Set (ARWStack (Fin d → ℤ)) := zeroSleepAt x ⁻¹' D₀ n
-  let S (n : ℕ) : Set (ARWStack (Fin d → ℤ)) :=
-    (fun ω : ARWStack (Fin d → ℤ) ↦ ω.sleep x) ⁻¹' {s : ℕ → ℕ | 0 < s (kAt n)}
-  have hzm : Measurable (zeroSleepAt x : ARWStack (Fin d → ℤ) → ARWStack (Fin d → ℤ)) :=
-    measurable_zeroSleepAt x
-  have hE_meas (n : ℕ) : MeasurableSet (E n) := hzm (hD₀_meas n)
-  have hS_set_meas (n : ℕ) : MeasurableSet {s : ℕ → ℕ | 0 < s (kAt n)} :=
-    (MeasurableSet.of_discrete : MeasurableSet {m : ℕ | 0 < m}).preimage
-      (measurable_pi_apply (kAt n))
-  have hS_meas (n : ℕ) : MeasurableSet (S n) :=
-    ((measurable_pi_apply x).comp measurable_sleep) (hS_set_meas n)
-  have hE_disj : Pairwise (Function.onFun Disjoint E) := fun i j hij ↦
-    (hD₀_disj hij).preimage (zeroSleepAt x)
-  have hES_disj : Pairwise (Function.onFun Disjoint fun n ↦ E n ∩ S n) := fun i j hij ↦
-    (hE_disj hij).mono Set.inter_subset_left Set.inter_subset_left
-  have hES_sub : (⋃ n, E n ∩ S n) ⊆ {ω | sleepField Λ η₀ ω x = 1} := by
-    rintro ω ⟨_, ⟨n, rfl⟩, hEn, hSn⟩
-    exact hD₀_sleep n ω hEn hSn
-  have hind := indepFun_zeroSleepAt_sleep_site hadj lam x
-  have hp_enn (n : ℕ) : μ (S n) = ENNReal.ofReal (lam / (1 + lam)) := by
-    have hS_eq : S n = {ω | sleepInd ω.sleep x (kAt n) = 1} := by
-      ext ω
-      simp [S, sleepInd_eq_one_iff]
-    rw [hS_eq, ← ENNReal.ofReal_toReal (measure_ne_top μ _), ← measureReal_def,
-      measureReal_sleepInd_eq_one hadj hlam x (kAt n)]
-  have hES_meas_eq (n : ℕ) :
-      μ (E n ∩ S n) = ENNReal.ofReal (lam / (1 + lam)) * μ (E n) := by
-    rw [hind.measure_inter_preimage_eq_mul (D₀ n) {s : ℕ → ℕ | 0 < s (kAt n)}
-      (hD₀_meas n) (hS_set_meas n), hp_enn n, mul_comm]
-  have h_odom_le_E :
-      μ {ω | 1 ≤ leastActionFlatOdometer Λ (initConfig η₀) ω x} ≤ μ (⋃ n, E n) := by
-    have hstab_ae : ∀ᵐ ω ∂μ, StabilizesOn Λ ω (initConfig η₀) :=
-      ae_stabilizesOn_latticeBox d N lam η₀
-    have hae_eq : μ {ω | 1 ≤ leastActionFlatOdometer Λ (initConfig η₀) ω x} =
-        μ {ω | StabilizesOn Λ ω (initConfig η₀) ∧
-          1 ≤ leastActionFlatOdometer Λ (initConfig η₀) ω x} :=
-      measure_congr (hstab_ae.mono fun _ hst ↦ ⟨fun hp ↦ ⟨hst, hp⟩, And.right⟩)
-    rw [hae_eq]
-    exact measure_mono h_odom_sub
-  have h_sf_ge :
-      ENNReal.ofReal (lam / (1 + lam)) *
-          μ {ω | 1 ≤ leastActionFlatOdometer Λ (initConfig η₀) ω x} ≤
-        μ {ω | sleepField Λ η₀ ω x = 1} := by
-    calc ENNReal.ofReal (lam / (1 + lam)) *
-            μ {ω | 1 ≤ leastActionFlatOdometer Λ (initConfig η₀) ω x}
-        ≤ ENNReal.ofReal (lam / (1 + lam)) * μ (⋃ n, E n) := by
-          gcongr
-      _ = ENNReal.ofReal (lam / (1 + lam)) * ∑' n, μ (E n) := by
-          rw [measure_iUnion hE_disj hE_meas]
-      _ = ∑' n, ENNReal.ofReal (lam / (1 + lam)) * μ (E n) := ENNReal.tsum_mul_left.symm
-      _ = ∑' n, μ (E n ∩ S n) := tsum_congr fun n ↦ (hES_meas_eq n).symm
-      _ = μ (⋃ n, E n ∩ S n) := (measure_iUnion hES_disj fun n ↦ (hE_meas n).inter (hS_meas n)).symm
-      _ ≤ μ {ω | sleepField Λ η₀ ω x = 1} := measure_mono hES_sub
+  have _ := isProbabilityMeasure_arwStackMeasure (latticeNeighbors_nonempty d) lam
   have hprob_nn : 0 ≤ lam / (1 + lam) := div_nonneg hlam (by linarith)
-  have h_real_le :
-      (lam / (1 + lam)) * μ.real {ω | 1 ≤ leastActionFlatOdometer Λ (initConfig η₀) ω x} ≤
-        μ.real {ω | sleepField Λ η₀ ω x = 1} := by
-    have hfin : ENNReal.ofReal (lam / (1 + lam)) *
-        μ {ω | 1 ≤ leastActionFlatOdometer Λ (initConfig η₀) ω x} ≠ ⊤ :=
-      ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top μ _)
-    have htr := (ENNReal.toReal_le_toReal hfin (measure_ne_top μ _)).mpr h_sf_ge
-    rwa [ENNReal.toReal_mul, ENNReal.toReal_ofReal hprob_nn, ← measureReal_def,
-      ← measureReal_def] at htr
-  rw [integral_sleepField_eq_measureReal]
-  exact h_real_le
+  have hfin : ENNReal.ofReal (lam / (1 + lam)) *
+      μ {ω | 1 ≤ leastActionFlatOdometer (latticeBox d N) (initConfig η₀) ω x} ≠ ⊤ :=
+    ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top μ _)
+  have htr := (ENNReal.toReal_le_toReal hfin (measure_ne_top μ _)).mpr
+    (sleepField_measure_ge_of_stabilizesOn d N hlam η₀ x)
+  rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal hprob_nn, ← measureReal_def,
+    ← measureReal_def] at htr
+  rwa [integral_sleepField_eq_measureReal]
 
 private lemma totalSleepingCount_le_sum_init {V : Type*} [DecidableEq V]
     (Λ : Finset V) (η₀ : V → ℕ) (ω : ARWStack V)
@@ -816,6 +840,19 @@ private lemma integrable_sleepField_prod (d : ℕ) [NeZero d] (lam : ℝ)
       rw [Real.norm_of_nonneg (Nat.cast_nonneg _)]
       exact_mod_cast sleepField_le_one Λ q.fst q.snd x)
 
+private lemma image_add_latticeBox_subset {d K N : ℕ} (hKN : K ≤ N) {x : Fin d → ℤ}
+    (hx : x ∈ latticeBox d (N - K)) :
+    (latticeBox d K).image (· + x) ⊆ latticeBox d N := by
+  intro z hz
+  rcases Finset.mem_image.mp hz with ⟨u, hu, rfl⟩
+  rw [mem_latticeBox_iff, siteInfNorm_le_iff] at hu hx ⊢
+  intro i
+  have h1 := hu i
+  have h2 := hx i
+  have h3 := Int.natAbs_add_le (u i) (x i)
+  dsimp only [Pi.add_apply]
+  omega
+
 private lemma probReal_origin_le_probReal_mem_innerBox (d : ℕ) [NeZero d] {K N : ℕ} (hKN : K ≤ N)
     (lam : ℝ) {ν : Measure ((Fin d → ℤ) → ℕ)} {ζ : ℝ}
     (hν : IsErgodicInitialLawOfDensity d ν ζ)
@@ -826,41 +863,19 @@ private lemma probReal_origin_le_probReal_mem_innerBox (d : ℕ) [NeZero d] {K N
     let A := {q : ((Fin d → ℤ) → ℕ) × ARWStack (Fin d → ℤ) |
       1 ≤ leastActionFlatOdometer (latticeBox d N) (initConfig q.fst) q.snd x}
     1 - P.real E0 ≤ P.real A := by
+  intro P E0 A
   have _ := hν.left.isProbabilityMeasure
   have _ := isProbabilityMeasure_arwStackMeasure (latticeNeighbors_nonempty d) lam
-  let Λ := latticeBox d N
-  let P := ν.prod (arwStackMeasure (latticeNeighbors d) lam)
-  let E0 : Set (((Fin d → ℤ) → ℕ) × ARWStack (Fin d → ℤ)) :=
-    {q | leastActionFlatOdometer (latticeBox d K) (initConfig q.fst) q.snd 0 = 0}
   have hE0_meas : MeasurableSet E0 :=
     measurable_leastActionFlatOdometer_prod (latticeBox d K) 0 (measurableSet_singleton 0)
-  let A : Set (((Fin d → ℤ) → ℕ) × ARWStack (Fin d → ℤ)) :=
-    {q | 1 ≤ leastActionFlatOdometer Λ (initConfig q.fst) q.snd x}
   have hA_meas : MeasurableSet A :=
-    measurable_leastActionFlatOdometer_prod Λ x
+    measurable_leastActionFlatOdometer_prod (latticeBox d N) x
       (MeasurableSet.of_discrete : MeasurableSet (Set.Ici (1 : ℕ∞)))
   have hAc_sub : Aᶜ ⊆ arwProdShift x ⁻¹' E0 := by
     intro ⟨η, ω⟩ hnot
-    have hnot' : ¬ 1 ≤ leastActionFlatOdometer Λ (initConfig η) ω x := hnot
-    have h0 : leastActionFlatOdometer Λ (initConfig η) ω x = 0 := by
-      cases hv : leastActionFlatOdometer Λ (initConfig η) ω x with
-      | top => exact False.elim (hnot' (by rw [hv]; exact le_top))
-      | coe m =>
-        cases m with
-        | zero => rfl
-        | succ m' =>
-          exact False.elim
-            (hnot' (by rw [hv]; exact ENat.natCast_le_natCast.mpr (Nat.succ_pos m')))
-    have hbox_sub : (latticeBox d K).image (· + x) ⊆ Λ := by
-      intro z hz
-      rcases Finset.mem_image.mp hz with ⟨u, hu, rfl⟩
-      rw [mem_latticeBox_iff, siteInfNorm_le_iff] at hu hx ⊢
-      intro i
-      have h1 := hu i
-      have h2 := hx i
-      have h3 := Int.natAbs_add_le (u i) (x i)
-      dsimp only [Pi.add_apply]
-      omega
+    have h0 : leastActionFlatOdometer (latticeBox d N) (initConfig η) ω x = 0 := by
+      simpa [A, Order.one_le_iff_ne_zero] using hnot
+    have hbox_sub := image_add_latticeBox_subset hKN hx
     have himg0 : leastActionFlatOdometer ((latticeBox d K).image (· + x))
         (initConfig η) ω x = 0 :=
       le_antisymm
@@ -886,37 +901,29 @@ private lemma sleepField_integral_ge_of_mem_innerBox (d : ℕ) [NeZero d] {K N :
       leastActionFlatOdometer (latticeBox d K) (initConfig q.fst) q.snd 0 = 0}
     (lam / (1 + lam)) * (1 - P.real E0) ≤
       ∫ q, (sleepField (latticeBox d N) q.fst q.snd x : ℝ) ∂P := by
+  intro P E0
   have _ := hν.left.isProbabilityMeasure
   have _ := isProbabilityMeasure_arwStackMeasure (latticeNeighbors_nonempty d) lam
   let Λ := latticeBox d N
   let μ := arwStackMeasure (latticeNeighbors d) lam
-  let P := ν.prod μ
-  let E0 : Set (((Fin d → ℤ) → ℕ) × ARWStack (Fin d → ℤ)) :=
-    {q | leastActionFlatOdometer (latticeBox d K) (initConfig q.fst) q.snd 0 = 0}
   let A : Set (((Fin d → ℤ) → ℕ) × ARWStack (Fin d → ℤ)) :=
     {q | 1 ≤ leastActionFlatOdometer Λ (initConfig q.fst) q.snd x}
+  let indA : ((Fin d → ℤ) → ℕ) × ARWStack (Fin d → ℤ) → ℝ := A.indicator 1
   have hA_meas : MeasurableSet A :=
     measurable_leastActionFlatOdometer_prod Λ x
       (MeasurableSet.of_discrete : MeasurableSet (Set.Ici (1 : ℕ∞)))
   have hA_ge := probReal_origin_le_probReal_mem_innerBox d hKN lam hν hx
-  have hA_int : Integrable (A.indicator (1 : ((Fin d → ℤ) → ℕ) × ARWStack (Fin d → ℤ) → ℝ)) P :=
-    (integrable_const (1 : ℝ)).indicator hA_meas
+  have hA_int : Integrable indA P := (integrable_const (1 : ℝ)).indicator hA_meas
   have hsec_eq (η₀ : (Fin d → ℤ) → ℕ) :
-      (∫ ω, A.indicator (1 : ((Fin d → ℤ) → ℕ) × ARWStack (Fin d → ℤ) → ℝ) (η₀, ω) ∂μ) =
-        μ.real {ω | 1 ≤ leastActionFlatOdometer Λ (initConfig η₀) ω x} := by
+      (∫ ω, indA (η₀, ω) ∂μ) = μ.real {ω | 1 ≤ leastActionFlatOdometer Λ (initConfig η₀) ω x} := by
     have hsec_meas : MeasurableSet
         {ω : ARWStack (Fin d → ℤ) | 1 ≤ leastActionFlatOdometer Λ (initConfig η₀) ω x} :=
       measurable_leastActionFlatOdometer Λ (initConfig η₀) x
         (MeasurableSet.of_discrete : MeasurableSet (Set.Ici (1 : ℕ∞)))
-    have hfun :
-        (fun ω ↦ A.indicator (1 : ((Fin d → ℤ) → ℕ) × ARWStack (Fin d → ℤ) → ℝ) (η₀, ω)) =
-          ({ω | 1 ≤ leastActionFlatOdometer Λ (initConfig η₀) ω x} :
-            Set (ARWStack (Fin d → ℤ))).indicator (1 : ARWStack (Fin d → ℤ) → ℝ) := rfl
-    rw [hfun, integral_indicator_one hsec_meas]
+    exact integral_indicator_one hsec_meas
   have hA_fub : P.real A =
       ∫ η₀, μ.real {ω | 1 ≤ leastActionFlatOdometer Λ (initConfig η₀) ω x} ∂ν := by
-    rw [← integral_indicator_one hA_meas,
-      integral_prod (A.indicator (1 : ((Fin d → ℤ) → ℕ) × ARWStack (Fin d → ℤ) → ℝ)) hA_int]
+    rw [← integral_indicator_one hA_meas, integral_prod indA hA_int]
     exact integral_congr_ae (Eventually.of_forall hsec_eq)
   have hprob_nn : 0 ≤ lam / (1 + lam) := div_nonneg hlam (by linarith)
   have hsf_int := integrable_sleepField_prod d lam Λ x (ν := ν)
@@ -932,6 +939,54 @@ private lemma sleepField_integral_ge_of_mem_innerBox (d : ℕ) [NeZero d] {K N :
           (Eventually.of_forall hsec_eq)).const_mul (lam / (1 + lam))
     _ = ∫ q, (sleepField Λ q.fst q.snd x : ℝ) ∂P := (integral_prod _ hsf_int).symm
 
+private lemma integrable_totalSleepingCount_prod (d : ℕ) [NeZero d] (lam : ℝ)
+    {ν : Measure ((Fin d → ℤ) → ℕ)} [IsProbabilityMeasure ν]
+    (Λ : Finset (Fin d → ℤ)) :
+    Integrable (fun q : ((Fin d → ℤ) → ℕ) × ARWStack (Fin d → ℤ) ↦
+      (totalSleepingCount Λ q.fst q.snd : ℝ))
+      (ν.prod (arwStackMeasure (latticeNeighbors d) lam)) := by
+  have _ := isProbabilityMeasure_arwStackMeasure (latticeNeighbors_nonempty d) lam
+  exact (integrable_const (Λ.card : ℝ)).mono'
+    ((Measurable.of_discrete (f := fun n : ℕ ↦ (n : ℝ))).comp
+      (measurable_totalSleepingCount_prod Λ)).aestronglyMeasurable
+    (Eventually.of_forall fun q ↦ by
+      rw [Real.norm_of_nonneg (Nat.cast_nonneg _)]
+      exact_mod_cast totalSleepingCount_le_card Λ q.fst q.snd)
+
+private lemma integral_totalSleepingCount_le_density_mul_card (d : ℕ) [NeZero d] (lam : ℝ)
+    {ν : Measure ((Fin d → ℤ) → ℕ)} {ζ : ℝ} (hν : IsErgodicInitialLawOfDensity d ν ζ)
+    (Λ : Finset (Fin d → ℤ)) :
+    ∫ q, (totalSleepingCount Λ q.fst q.snd : ℝ)
+      ∂ν.prod (arwStackMeasure (latticeNeighbors d) lam) ≤ ζ * (Λ.card : ℝ) := by
+  have ⟨herg, h0_int, _⟩ := hν
+  have _ := herg.isProbabilityMeasure
+  have hadj := latticeNeighbors_nonempty d
+  have _ := isProbabilityMeasure_arwStackMeasure hadj lam
+  let μ := arwStackMeasure (latticeNeighbors d) lam
+  let P := ν.prod μ
+  have hS_int := integrable_totalSleepingCount_prod d lam Λ (ν := ν)
+  have hinit_int : Integrable (fun q : ((Fin d → ℤ) → ℕ) × ARWStack (Fin d → ℤ) ↦
+      ∑ z ∈ Λ, (q.fst z : ℝ)) P := by
+    refine integrable_finsetSum Λ fun z _ ↦ ?_
+    have hz_int : Integrable (fun η : (Fin d → ℤ) → ℕ ↦ (η z : ℝ)) ν := by
+      have heq : (fun η : (Fin d → ℤ) → ℕ ↦ (η z : ℝ)) =
+          (fun η : (Fin d → ℤ) → ℕ ↦ (η 0 : ℝ)) ∘ latticeShift z := by
+        funext η; simp
+      rw [heq]
+      exact (herg.isLatticeShiftInvariant z).integrable_comp_of_integrable h0_int
+    exact hz_int.comp_fst μ
+  have hqmp : QuasiMeasurePreserving Prod.snd P μ := Measure.quasiMeasurePreserving_snd
+  have h_adj_ae : ∀ᵐ q ∂P, ∀ y ∈ Λ, ∀ k : ℕ, q.snd.move y k ∈ latticeNeighbors d y :=
+    hqmp.ae (ae_forall_move_mem_adj_finset hadj lam Λ)
+  calc ∫ q, (totalSleepingCount Λ q.fst q.snd : ℝ) ∂P
+      ≤ ∫ q, (∑ z ∈ Λ, (q.fst z : ℝ)) ∂P := by
+        refine integral_mono_ae hS_int hinit_int (h_adj_ae.mono fun q hq_adj ↦ ?_)
+        exact (Nat.cast_le.mpr (totalSleepingCount_le_sum_init Λ q.fst q.snd hq_adj)).trans_eq
+          (Nat.cast_sum Λ q.fst)
+    _ = ∫ η₀, (∫ _ω, (∑ z ∈ Λ, (η₀ z : ℝ)) ∂μ) ∂ν := integral_prod _ hinit_int
+    _ = ∫ η₀, (∑ z ∈ Λ, (η₀ z : ℝ)) ∂ν := by simp [integral_const, probReal_univ]
+    _ = ζ * (Λ.card : ℝ) := hν.integral_sum_finset Λ
+
 private lemma div_one_add_mul_sub_le_density (d K : ℕ) [NeZero d]
     {lam : ℝ} (hlam : 0 ≤ lam) {ν : Measure ((Fin d → ℤ) → ℕ)} {ζ : ℝ}
     (hν : IsErgodicInitialLawOfDensity d ν ζ) :
@@ -939,52 +994,16 @@ private lemma div_one_add_mul_sub_le_density (d K : ℕ) [NeZero d]
     let E0 := {q : ((Fin d → ℤ) → ℕ) × ARWStack (Fin d → ℤ) |
       leastActionFlatOdometer (latticeBox d K) (initConfig q.fst) q.snd 0 = 0}
     (lam / (1 + lam)) * (1 - P.real E0) ≤ ζ := by
-  rcases hν with ⟨herg, h0_int, hmean⟩
-  have hν' : IsErgodicInitialLawOfDensity d ν ζ := ⟨herg, h0_int, hmean⟩
+  intro P E0
+  have ⟨herg, _, _⟩ := hν
   have _ := herg.isProbabilityMeasure
-  have hadj := latticeNeighbors_nonempty d
-  have _ := isProbabilityMeasure_arwStackMeasure hadj lam
-  let μ := arwStackMeasure (latticeNeighbors d) lam
-  let P := ν.prod μ
-  let E0 : Set (((Fin d → ℤ) → ℕ) × ARWStack (Fin d → ℤ)) :=
-    {q | leastActionFlatOdometer (latticeBox d K) (initConfig q.fst) q.snd 0 = 0}
   have hN_bound : ∀ᶠ N : ℕ in atTop,
       (((latticeBox d (N - K)).card : ℝ) / ((latticeBox d N).card : ℝ)) *
           ((lam / (1 + lam)) * (1 - P.real E0)) ≤ ζ := by
     refine (eventually_ge_atTop K).mono fun N hKN ↦ ?_
     let Λ := latticeBox d N
     have hsf_int (x : Fin d → ℤ) := integrable_sleepField_prod d lam Λ x (ν := ν)
-    have hS_int : Integrable (fun q : ((Fin d → ℤ) → ℕ) × ARWStack (Fin d → ℤ) ↦
-        (totalSleepingCount Λ q.fst q.snd : ℝ)) P :=
-      (integrable_const (Λ.card : ℝ)).mono'
-        ((Measurable.of_discrete (f := fun n : ℕ ↦ (n : ℝ))).comp
-          (measurable_totalSleepingCount_prod Λ)).aestronglyMeasurable
-        (Eventually.of_forall fun q ↦ by
-          rw [Real.norm_of_nonneg (Nat.cast_nonneg _)]
-          exact_mod_cast totalSleepingCount_le_card Λ q.fst q.snd)
-    have hinit_int : Integrable (fun q : ((Fin d → ℤ) → ℕ) × ARWStack (Fin d → ℤ) ↦
-        ∑ z ∈ Λ, (q.fst z : ℝ)) P := by
-      refine integrable_finsetSum Λ fun z _ ↦ ?_
-      have hz_int : Integrable (fun η : (Fin d → ℤ) → ℕ ↦ (η z : ℝ)) ν := by
-        have hmp_z := herg.isLatticeShiftInvariant z
-        have heq : (fun η : (Fin d → ℤ) → ℕ ↦ (η z : ℝ)) =
-            (fun η : (Fin d → ℤ) → ℕ ↦ (η 0 : ℝ)) ∘ latticeShift z := by
-          funext η; simp
-        rw [heq]
-        exact hmp_z.integrable_comp_of_integrable h0_int
-      exact hz_int.comp_fst μ
-    have hqmp : QuasiMeasurePreserving Prod.snd P μ := Measure.quasiMeasurePreserving_snd
-    have h_adj_ae : ∀ᵐ q ∂P, ∀ y ∈ Λ, ∀ k : ℕ, q.snd.move y k ∈ latticeNeighbors d y :=
-      hqmp.ae (ae_forall_move_mem_adj_finset hadj lam Λ)
-    have hS_le_init : ∫ q, (totalSleepingCount Λ q.fst q.snd : ℝ) ∂P ≤ ζ * (Λ.card : ℝ) := by
-      calc ∫ q, (totalSleepingCount Λ q.fst q.snd : ℝ) ∂P
-          ≤ ∫ q, (∑ z ∈ Λ, (q.fst z : ℝ)) ∂P := by
-            refine integral_mono_ae hS_int hinit_int (h_adj_ae.mono fun q hq_adj ↦ ?_)
-            exact (Nat.cast_le.mpr (totalSleepingCount_le_sum_init Λ q.fst q.snd hq_adj)).trans_eq
-              (Nat.cast_sum Λ q.fst)
-        _ = ∫ η₀, (∫ _ω, (∑ z ∈ Λ, (η₀ z : ℝ)) ∂μ) ∂ν := integral_prod _ hinit_int
-        _ = ∫ η₀, (∑ z ∈ Λ, (η₀ z : ℝ)) ∂ν := by simp [integral_const, probReal_univ]
-        _ = ζ * (Λ.card : ℝ) := hν'.integral_sum_finset Λ
+    have hS_int := integrable_totalSleepingCount_prod d lam Λ (ν := ν)
     have hsub : latticeBox d (N - K) ⊆ Λ := latticeBox_mono (Nat.sub_le N K)
     have hsum_ge :
         ((latticeBox d (N - K)).card : ℝ) * ((lam / (1 + lam)) * (1 - P.real E0)) ≤
@@ -994,18 +1013,17 @@ private lemma div_one_add_mul_sub_le_density (d K : ℕ) [NeZero d]
             rw [Finset.sum_const, nsmul_eq_mul]
         _ ≤ ∑ x ∈ latticeBox d (N - K), ∫ q, (sleepField Λ q.fst q.snd x : ℝ) ∂P :=
             Finset.sum_le_sum fun x hx ↦
-              sleepField_integral_ge_of_mem_innerBox d hKN hlam hν' hx
+              sleepField_integral_ge_of_mem_innerBox d hKN hlam hν hx
         _ = ∫ q, (∑ x ∈ latticeBox d (N - K), (sleepField Λ q.fst q.snd x : ℝ)) ∂P :=
             (integral_finsetSum _ fun x _ ↦ hsf_int x).symm
         _ ≤ ∫ q, (totalSleepingCount Λ q.fst q.snd : ℝ) ∂P := by
             refine integral_mono (integrable_finsetSum _ fun x _ ↦ hsf_int x) hS_int fun q ↦ ?_
             rw [totalSleepingCount_def, Nat.cast_sum]
             exact Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ ↦ Nat.cast_nonneg _
-        _ ≤ ζ * (Λ.card : ℝ) := hS_le_init
+        _ ≤ ζ * (Λ.card : ℝ) := integral_totalSleepingCount_le_density_mul_card d lam hν Λ
     have hcard_pos : (0 : ℝ) < (Λ.card : ℝ) :=
       Nat.cast_pos.mpr (latticeBox_nonempty d N).card_pos
-    rw [div_mul_eq_mul_div, div_le_iff₀ hcard_pos]
-    exact hsum_ge
+    rwa [div_mul_eq_mul_div, div_le_iff₀ hcard_pos]
   have hN_lim : Tendsto (fun N : ℕ ↦
       (((latticeBox d (N - K)).card : ℝ) / ((latticeBox d N).card : ℝ)) *
         ((lam / (1 + lam)) * (1 - P.real E0)))
@@ -1057,38 +1075,27 @@ private lemma div_one_add_le_density_of_staysActive (d : ℕ) [NeZero d] {lam : 
 (proved unconditionally under standard Lean axioms; A. Stauffer and L. Taggi (2018), *The Annals
 of Probability* 46(4), 2190–2220, DOI: `10.1214/17-AOP1224`, Theorem 1.3; L. T. Rolla (2020),
 *Probability Surveys* 17, 478–544, DOI: `10.1214/19-PS339`, Theorem 7.1): in every dimension
-`d ≥ 1` and for every `-1 ≤ lam`, `lam / (1 + lam) ≤ arwCriticalDensity d lam` (which is the
-sharp real threshold of validity, since for `lam < -1` one has `lam / (1 + lam) > 1` while
-`arwCriticalDensity d lam ≤ 1`; for `-1 ≤ lam ≤ 0`, `lam / (1 + lam) ≤ 0 ≤ arwCriticalDensity d lam`
-under Lean's totalized division). -/
-theorem div_one_add_le_arwCriticalDensity (d : ℕ) [NeZero d] {lam : ℝ} (hlam : -1 ≤ lam) :
+`d ≥ 1` and for every nonnegative sleep rate `0 ≤ lam`,
+`lam / (1 + lam) ≤ arwCriticalDensity d lam`. -/
+theorem div_one_add_le_arwCriticalDensity (d : ℕ) [NeZero d] {lam : ℝ} (hlam : 0 ≤ lam) :
     lam / (1 + lam) ≤ arwCriticalDensity d lam := by
-  by_cases h0 : 0 ≤ lam
-  · rw [arwCriticalDensity_def]
-    have hne : {ρ : ℝ | 0 ≤ ρ ∧ ∀ (ν : Measure ((Fin d → ℤ) → ℕ)) (ζ : ℝ),
-        IsErgodicInitialLawOfDensity d ν ζ → ρ < ζ →
-          ∀ᵐ q ∂ν.prod (arwStackMeasure (latticeNeighbors d) lam),
-            StaysActive d q.fst q.snd}.Nonempty :=
-      ⟨1, zero_le_one, fun _ _ hν hζ ↦ staysActive_ae_of_gt_one_all_dim d lam hν hζ⟩
-    have _ : BddBelow {ρ : ℝ | 0 ≤ ρ ∧ ∀ (ν : Measure ((Fin d → ℤ) → ℕ)) (ζ : ℝ),
-        IsErgodicInitialLawOfDensity d ν ζ → ρ < ζ →
-          ∀ᵐ q ∂ν.prod (arwStackMeasure (latticeNeighbors d) lam),
-            StaysActive d q.fst q.snd} := ⟨0, fun _ h ↦ h.left⟩
-    refine le_csInf hne ?_
-    rintro ρ ⟨hρ_nn, hρ_act⟩
-    by_contra hlt
-    push Not at hlt
-    have hprob_nn : 0 ≤ lam / (1 + lam) := div_nonneg h0 (by linarith)
-    let ζ : ℝ := (ρ + lam / (1 + lam)) / 2
-    have hζ_nn : 0 ≤ ζ := by dsimp only [ζ]; linarith
-    have hρ_lt : ρ < ζ := by dsimp only [ζ]; linarith
-    have hζ_lt : ζ < lam / (1 + lam) := by dsimp only [ζ]; linarith
-    obtain ⟨ν, hν⟩ := exists_isErgodicInitialLawOfDensity_of_nonneg d hζ_nn
-    have hle := div_one_add_le_density_of_staysActive d h0 hν (hρ_act ν ζ hν hρ_lt)
-    linarith
-  · have hle0 : lam ≤ 0 := le_of_not_ge h0
-    have h1 : 0 ≤ 1 + lam := by linarith
-    exact (div_nonpos_of_nonpos_of_nonneg hle0 h1).trans (arwCriticalDensity_nonneg d lam)
+  rw [arwCriticalDensity_def]
+  have hne : {ρ : ℝ | 0 ≤ ρ ∧ ∀ (ν : Measure ((Fin d → ℤ) → ℕ)) (ζ : ℝ),
+      IsErgodicInitialLawOfDensity d ν ζ → ρ < ζ →
+        ∀ᵐ q ∂ν.prod (arwStackMeasure (latticeNeighbors d) lam),
+          StaysActive d q.fst q.snd}.Nonempty :=
+    ⟨1, zero_le_one, fun _ _ hν hζ ↦ staysActive_ae_of_gt_one_all_dim d lam hν hζ⟩
+  refine le_csInf hne ?_
+  rintro ρ ⟨hρ_nn, hρ_act⟩
+  by_contra hlt
+  push Not at hlt
+  let ζ : ℝ := (ρ + lam / (1 + lam)) / 2
+  have hζ_nn : 0 ≤ ζ := by dsimp only [ζ]; linarith
+  have hρ_lt : ρ < ζ := by dsimp only [ζ]; linarith
+  have hζ_lt : ζ < lam / (1 + lam) := by dsimp only [ζ]; linarith
+  obtain ⟨ν, hν⟩ := exists_isErgodicInitialLawOfDensity_of_nonneg d hζ_nn
+  have hle := div_one_add_le_density_of_staysActive d hlam hν (hρ_act ν ζ hν hρ_lt)
+  linarith
 
 end WeakStabilization
 
@@ -1112,33 +1119,14 @@ dimension `d ≥ 1` and at every positive sleep rate `lam > 0`, the critical den
 theorem rolla_sidoravicius_zindy_criticalDensity_bounds (d : ℕ) [NeZero d]
     {lam : ℝ} (hlam : 0 < lam) :
     0 < arwCriticalDensity d lam ∧ arwCriticalDensity d lam ≤ 1 :=
-  ⟨(div_pos hlam (by linarith)).trans_le (div_one_add_le_arwCriticalDensity d (by linarith)),
+  ⟨(div_pos hlam (by linarith)).trans_le (div_one_add_le_arwCriticalDensity d hlam.le),
     arwCriticalDensity_le_one_all_dim d lam⟩
-
-private lemma not_div_one_add_le_arwCriticalDensity_of_lt_neg_one (d : ℕ) [NeZero d]
-    {lam : ℝ} (hlam : lam < -1) :
-    ¬ (lam / (1 + lam) ≤ arwCriticalDensity d lam) := by
-  have hneg1 : 1 + lam < 0 := by linarith
-  have hrec : 1 / (1 + lam) < 0 := div_neg_of_pos_of_neg zero_lt_one hneg1
-  have hdiv : lam / (1 + lam) = 1 - 1 / (1 + lam) := by
-    field_simp [hneg1.ne]
-    ring
-  have hle1 : arwCriticalDensity d lam ≤ 1 := arwCriticalDensity_le_one_all_dim d lam
-  linarith
 
 private example :
     (1 : ℝ) / 2 ≤ arwCriticalDensity 3 1 ∧
       0 < arwCriticalDensity 3 1 ∧ arwCriticalDensity 3 1 ≤ 1 := by
-  have hlo := div_one_add_le_arwCriticalDensity 3 (lam := (1 : ℝ)) (by norm_num)
+  have hlo := div_one_add_le_arwCriticalDensity 3 (lam := (1 : ℝ)) zero_le_one
   exact ⟨by linarith, rolla_sidoravicius_zindy_criticalDensity_bounds 3 one_pos⟩
-
-private example :
-    (-1 / 2 : ℝ) / (1 + (-1 / 2)) ≤ arwCriticalDensity 3 (-1 / 2) ∧
-      (-1 : ℝ) / (1 + (-1)) ≤ arwCriticalDensity 3 (-1) ∧
-      ¬ ((-2 : ℝ) / (1 + (-2)) ≤ arwCriticalDensity 3 (-2)) :=
-  ⟨div_one_add_le_arwCriticalDensity 3 (by norm_num),
-    div_one_add_le_arwCriticalDensity 3 (by norm_num),
-    not_div_one_add_le_arwCriticalDensity_of_lt_neg_one 3 (by norm_num)⟩
 
 /-- **Universal subcritical local fixation for Activated Random Walk on `ℤ^d`**
 (proved unconditionally under standard Lean axioms via symmetric synchronous capacity-excess

@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import PaperLib.Probability.InteractingParticleSystem.ActivatedRandomWalk.ThresholdSharpness
 public import PaperLib.Probability.InteractingParticleSystem.ActivatedRandomWalk.WiredChain
+import PaperLib.Probability.InteractingParticleSystem.ActivatedRandomWalk.ThresholdSharpness
 import PaperLib.Probability.RandomWalk.ActivatedRandomWalk.WiredComparison
 
 /-!
