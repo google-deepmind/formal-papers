@@ -1,0 +1,536 @@
+/-
+Copyright (c) 2026 Arshia Soltani Moakhar, Iman Gholami, Max Springer, Mahdi JafariRaviz,
+MohammadTaghi Hajiaghayi, The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Arshia Soltani Moakhar, Iman Gholami, Max Springer, Mahdi JafariRaviz,
+MohammadTaghi Hajiaghayi, The PaperLib contributors
+Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheorem (Apache-2.0).
+-/
+module
+
+public import PaperLib.Combinatorics.SimpleGraph.VertexCritical
+public import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Decomposition.Defs
+public import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.LineGraph.Defs
+public import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.LineGraph.RungReplacement.DominantVertices
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Basic.Path
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Basic.PathEndExtension
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.LineGraph.RungReplacement.AppearanceCliqueFacts
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.LineGraph.RungReplacement.CompleteCliqueSeparation
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.LineGraph.RungReplacement.DominanceViaTriangles
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.LineGraph.RungReplacement.DominantOutsideLineGraph
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.LineGraph.RungReplacement.EndCliquesNearlyComplete
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.LineGraph.RungReplacement.PrismThroughBranch
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Prism.Hyperprism.FromEvenPrism
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.RousselRubio.CompleteVertexNeighbour
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Subdivision.BranchEnds
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Subdivision.Counting
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Subdivision.TrackSlice
+import Mathlib.Tactic.TypeStar
+import Cslib.Tactic.Membership
+
+/-!
+# A balanced skew partition from the separation
+
+This file finishes the overshadowed appearance theorem. Given a separation of the graph minus `X₀ ∪
+X₁ ∪ Y` with `S` and `T` on different sides, it shows that the end cliques minus their rung ends lie
+in `X` and then that `G` has a balanced skew partition.
+
+## Main results
+
+* `balancedSkewPartition_of_rung_separation`: a separation of the two sides gives a balanced skew
+  partition
+
+## References
+
+* M. Chudnovsky, N. Robertson, P. Seymour, R. Thomas, *The strong perfect graph theorem*, Ann. of
+  Math. 164 (2006) 51–229, doi:10.4007/annals.2006.164.51
+-/
+
+public section
+
+namespace PaperLib.PerfectGraph
+
+open PaperLib.SimpleGraph (IsBerge)
+
+/-- A vertex of `N` outside `X` is the unique one when `N \ X` is a subsingleton. -/
+private theorem all_other_mem_of_subsingleton_diff {V : Type*} {N X : Set V} {a : V}
+    (hsub : (N \ X).Subsingleton) (haN : a ∈ N) (haX : a ∉ X) : N \ {a} ⊆ X := by
+  intro x hx
+  by_contra hxX
+  have hxa : x = a := hsub ⟨hx.1, hxX⟩ ⟨haN, haX⟩
+  exact hx.2 (by simpa using hxa)
+
+/-- A set of cardinality at least three contains an element distinct from two given elements. -/
+private theorem exists_mem_ne_two {V : Type*} [Finite V] (N : Set V)
+    (hcard : 3 ≤ N.ncard) (a b : V) : ∃ x ∈ N, x ≠ a ∧ x ≠ b := by
+  classical
+  by_contra hno
+  push Not at hno
+  have hsub : N ⊆ ({a, b} : Set V) := by
+    intro x hx
+    by_cases hxa : x = a
+    · exact Or.inl hxa
+    · exact Or.inr (hno x hx hxa)
+  have hle := Set.ncard_le_ncard hsub (Set.toFinite _)
+  have hp : ({a, b} : Set V).ncard ≤ 2 := (Set.ncard_insert_le a {b}).trans (by simp)
+  omega
+
+/-- No `Y`-complete vertex can miss the interior of an odd path between `Y`-complete ends whose
+interior has no `Y`-complete vertex. -/
+private theorem odd_path_complete_witness_contra {V : Type*} [Finite V]
+    (G : SimpleGraph V) (hG : IsBerge G) (Y : Set V) (hYanti : AnticonnectedSet G Y)
+    {p : List V} {s t z : V} (hp : IsPathFrom G p s t)
+    (hlen : 2 ≤ pathLength p) (hodd : Odd (pathLength p))
+    (hout : ∀ x ∈ p, x ∉ Y)
+    (hs : VertexComplete G s Y) (ht : VertexComplete G t Y)
+    (honly : ∀ x ∈ p, VertexComplete G x Y → x = s ∨ x = t)
+    (hz : VertexComplete G z Y)
+    (hznbr : ∀ x ∈ interior p, ¬ G.Adj z x) : False := by
+  classical
+  have hlenList : 3 ≤ p.length := by simp only [pathLength] at hlen; omega
+  have hendsNot : ¬ G.Adj s t := by
+    have h := path_ends_not_adj hp.isPathList hlenList
+    rw [getElem_zero_of_head? hp.head?_eq (by omega),
+      getElem_last_of_getLast? hp.getLast?_eq (by omega)] at h
+    exact h
+  have hnoedge : ¬ ∃ u ∈ p, ∃ v ∈ p, EdgeComplete G Y u v := by
+    rintro ⟨u, hu, v, hv, huv, huc, hvc⟩
+    rcases honly u hu huc with rfl | rfl <;> rcases honly v hv hvc with rfl | rfl
+    · exact G.irrefl huv
+    · exact hendsNot huv
+    · exact hendsNot huv.symm
+    · exact G.irrefl huv
+  obtain ⟨w, hw, hzw⟩ :=
+    exists_interior_adj_of_vertexComplete G hG Y hYanti p s t hp hout hodd hs ht hnoedge z hz
+  exact hznbr w hw hzw
+
+/-- The third path of a prism meets the left end clique `vertexStar c` only at its left endpoint
+`r₁`. -/
+private theorem third_prism_path_meets_left_nset_only_at_end
+    {V W : Type*}
+    (G : SimpleGraph V) (H : SimpleGraph W) (K : Set V)
+    (φ : H.lineGraph ≃g G.induce K) (c : W)
+    {a₁ a₂ r₁ b₁ b₂ r₂ z : V} {P₁ P₂ R : List V}
+    (hform : FormPrism G ![a₁, a₂, r₁] ![b₁, b₂, r₂] P₁ P₂ R)
+    (ha₁N : a₁ ∈ vertexStar G H K φ c) (hzN : z ∈ vertexStar G H K φ c) (hzR : z ∈ R) :
+    z = r₁ := by
+  classical
+  obtain ⟨-, -, hAB, -⟩ := id hform
+  have hP₁ : IsPathFrom G P₁ a₁ b₁ := by
+    simpa using formPrism_path (R := ![P₁, P₂, R]) hform (0 : Fin 3)
+  have ha₁P : a₁ ∈ P₁ := (isPathFrom_ends_mem hP₁).1
+  have hdisj := formPrism_disjoint (R := ![P₁, P₂, R]) hform (i := (0 : Fin 3)) (j := (2 : Fin 3))
+    (by decide)
+  by_cases hza : z = a₁
+  · subst z; exact (hdisj a₁ ha₁P hzR).elim
+  have hadj : G.Adj a₁ z := nset_clique G H K φ c a₁ ha₁N z hzN (Ne.symm hza)
+  have hcross := (formPrism_cross (R := ![P₁, P₂, R]) hform (i := (0 : Fin 3)) (j := (2 : Fin 3))
+    (by decide) a₁ ha₁P z hzR).mp hadj
+  simp only [Matrix.cons_val_zero] at hcross
+  rcases hcross with ⟨_, hzr⟩ | ⟨hab, _⟩
+  · exact hzr
+  · exact (hAB 0 0 hab).elim
+
+/-- The third path of a prism meets the right end clique `vertexStar c` only at `r₂`. -/
+private theorem third_prism_path_meets_right_nset_only_at_end
+    {V W : Type*}
+    (G : SimpleGraph V) (H : SimpleGraph W) (K : Set V)
+    (φ : H.lineGraph ≃g G.induce K) (c : W)
+    {a₁ a₂ r₁ b₁ b₂ r₂ z : V} {P₁ P₂ R : List V}
+    (hform : FormPrism G ![a₁, a₂, r₁] ![b₁, b₂, r₂] P₁ P₂ R)
+    (hb₁N : b₁ ∈ vertexStar G H K φ c) (hzN : z ∈ vertexStar G H K φ c) (hzR : z ∈ R) :
+    z = r₂ := by
+  classical
+  obtain ⟨-, -, hAB, -⟩ := id hform
+  have hP₁ : IsPathFrom G P₁ a₁ b₁ := by
+    simpa using formPrism_path (R := ![P₁, P₂, R]) hform (0 : Fin 3)
+  have hb₁P : b₁ ∈ P₁ := (isPathFrom_ends_mem hP₁).2
+  have hdisj := formPrism_disjoint (R := ![P₁, P₂, R]) hform (i := (0 : Fin 3)) (j := (2 : Fin 3))
+    (by decide)
+  by_cases hzb : z = b₁
+  · subst z; exact (hdisj b₁ hb₁P hzR).elim
+  have hadj : G.Adj b₁ z := nset_clique G H K φ c b₁ hb₁N z hzN (Ne.symm hzb)
+  have hcross := (formPrism_cross (R := ![P₁, P₂, R]) hform (i := (0 : Fin 3)) (j := (2 : Fin 3))
+    (by decide) b₁ hb₁P z hzR).mp hadj
+  simp only [Matrix.cons_val_zero] at hcross
+  rcases hcross with ⟨hab, _⟩ | ⟨_, hzr⟩
+  · exact (hAB 0 0 hab.symm).elim
+  · exact hzr
+
+/-- Under the empty-interior assumption `hX₂`, if `r₁` and `n₁'` are `Y`-complete then the far
+rung end `r₂` is also `Y`-complete. -/
+private theorem far_rung_end_complete
+    {V W : Type*} [Finite V]
+    (G : SimpleGraph V) (hG : IsBerge G) (H : SimpleGraph W) (K : Set V)
+    (φ : H.lineGraph ≃g G.induce K)
+    {c₁ c₂ : W} (Y X : Set V) (hYanti : AnticonnectedSet G Y)
+    (hYK : ∀ y ∈ Y, y ∉ K) (hX : X = {x : V | VertexComplete G x Y})
+    (hX₂ : X ∩ (K \ (vertexStar G H K φ c₁ ∪ vertexStar G H K φ c₂)) = ∅)
+    {n₁ n₁' r₁ r₂ b₁ b₂ : V} {P₁ P₂ R : List V}
+    (hn₁N : n₁ ∈ vertexStar G H K φ c₁) (hr₂N : r₂ ∈ vertexStar G H K φ c₂)
+    (hr₁X : r₁ ∈ X) (hn₁'X : n₁' ∈ X) (hmiss₂ : (vertexStar G H K φ c₂ \ X).Subsingleton)
+    (hb₁N : b₁ ∈ vertexStar G H K φ c₂)
+    (hform : FormPrism G ![n₁, n₁', r₁] ![b₁, b₂, r₂] P₁ P₂ R)
+    (hReven : Even (pathLength R)) (hRlen : 2 ≤ pathLength R)
+    (hRK : ∀ v ∈ R, v ∈ K) : r₂ ∈ X := by
+  classical
+  obtain ⟨-, hBt, hAB, -⟩ := id hform
+  by_contra hr₂X
+  have hb₁r₂adj : G.Adj b₁ r₂ := hBt 0 2 (by decide)
+  have hb₁X : b₁ ∈ X :=
+    all_other_mem_of_subsingleton_diff hmiss₂ hr₂N hr₂X ⟨hb₁N, by simpa using hb₁r₂adj.ne⟩
+  have hRfrom : IsPathFrom G R r₁ r₂ := by
+    simpa using formPrism_path (R := ![P₁, P₂, R]) hform (2 : Fin 3)
+  have hP₁from : IsPathFrom G P₁ n₁ b₁ := by
+    simpa using formPrism_path (R := ![P₁, P₂, R]) hform (0 : Fin 3)
+  have hb₁P₁ : b₁ ∈ P₁ := (isPathFrom_ends_mem hP₁from).2
+  have hb₁R : b₁ ∉ R := formPrism_disjoint (R := ![P₁, P₂, R]) hform (i := (0 : Fin 3))
+    (j := (2 : Fin 3)) (by decide) b₁ hb₁P₁
+  have hb₁other : ∀ x ∈ R, x ≠ r₂ → ¬ G.Adj b₁ x := by
+    intro x hxR hxr₂ hadj
+    have hcross := (formPrism_cross (R := ![P₁, P₂, R]) hform (i := (0 : Fin 3)) (j := (2 : Fin 3))
+      (by decide) b₁ hb₁P₁ x hxR).mp hadj
+    simp only [Matrix.cons_val_zero] at hcross
+    rcases hcross with ⟨hbn, _⟩ | ⟨_, hxr⟩
+    · exact (hAB 0 0 hbn.symm).elim
+    · exact hxr₂ hxr
+  let q := R ++ [b₁]
+  have hq : IsPathFrom G q r₁ b₁ := isPathFrom_concat hRfrom hb₁r₂adj hb₁R hb₁other
+  have hqLen : pathLength q = pathLength R + 1 := by
+    simp only [q, pathLength, List.length_append, List.length_singleton]
+    have hRpos : 0 < R.length := path_length_pos hRfrom.isPathList
+    omega
+  have hqodd : Odd (pathLength q) := by obtain ⟨k, hk⟩ := hReven; exact ⟨k, by omega⟩
+  have hqout : ∀ x ∈ q, x ∉ Y := fun x hx hxY => hYK x hxY (by
+    rcases List.mem_append.mp hx with hxR | hxlast
+    · exact hRK x hxR
+    · rw [List.mem_singleton.mp hxlast]; exact nset_subset_K G H K φ c₂ hb₁N)
+  have honly : ∀ x ∈ q, VertexComplete G x Y → x = r₁ ∨ x = b₁ := by
+    intro x hxq hxc
+    have hxX : x ∈ X := by simpa [hX] using hxc
+    rcases List.mem_append.mp hxq with hxR | hxb
+    · have hxN : x ∈ vertexStar G H K φ c₁ ∪ vertexStar G H K φ c₂ := by
+        by_contra hxN
+        have hempty : x ∈ (∅ : Set V) := hX₂ ▸ ⟨hxX, hRK x hxR, hxN⟩
+        exact hempty
+      rcases hxN with hxN | hxN
+      · exact Or.inl (third_prism_path_meets_left_nset_only_at_end G H K φ c₁ hform hn₁N hxN hxR)
+      · exact (hr₂X (third_prism_path_meets_right_nset_only_at_end G H K φ c₂ hform hb₁N hxN hxR ▸
+          hxX)).elim
+    · exact Or.inr (List.mem_singleton.mp hxb)
+  have hn₁'no : ∀ x ∈ interior q, ¬ G.Adj n₁' x := by
+    intro x hxint hadj
+    have hxi := (mem_interior_iff_of_pathFrom hq).mp hxint
+    rcases List.mem_append.mp hxi.1 with hxR | hxb
+    · have hP₂from : IsPathFrom G P₂ n₁' b₂ := by
+        simpa using formPrism_path (R := ![P₁, P₂, R]) hform (1 : Fin 3)
+      have hcross := (formPrism_cross (R := ![P₁, P₂, R]) hform (i := (1 : Fin 3))
+        (j := (2 : Fin 3)) (by decide) n₁' (isPathFrom_ends_mem hP₂from).1 x hxR).mp hadj
+      simp only [Matrix.cons_val_one, Matrix.cons_val_zero] at hcross
+      rcases hcross with ⟨_, hxr₁⟩ | ⟨hn'b₂, _⟩
+      · exact hxi.2.1 hxr₁
+      · exact (hAB 1 1 hn'b₂).elim
+    · exact hxi.2.2 (List.mem_singleton.mp hxb)
+  exact odd_path_complete_witness_contra G hG Y hYanti hq (by rw [hqLen]; omega) hqodd hqout
+    (by simpa [hX] using hr₁X) (by simpa [hX] using hb₁X) honly (by simpa [hX] using hn₁'X) hn₁'no
+
+/-- An even path in `K` from a non-`X` vertex `n₁` to an `X` vertex `n₂'` whose interior avoids
+both end cliques yields a contradiction when `r₁, r₂ ∈ X`. -/
+private theorem alternate_rung_contradiction
+    {V W : Type*} [Finite V]
+    (G : SimpleGraph V) (hG : IsBerge G) (H : SimpleGraph W) (K : Set V)
+    (φ : H.lineGraph ≃g G.induce K)
+    {c₁ c₂ : W} (Y X : Set V) (hYanti : AnticonnectedSet G Y)
+    (hYK : ∀ y ∈ Y, y ∉ K)
+    (hX : X = {x : V | VertexComplete G x Y})
+    (hX₂ : X ∩ (K \ (vertexStar G H K φ c₁ ∪ vertexStar G H K φ c₂)) = ∅)
+    {n₁ n₂' r₁ r₂ : V} {p : List V}
+    (hn₁X : n₁ ∉ X) (hn₂'X : n₂' ∈ X) (hr₁X : r₁ ∈ X) (hr₂X : r₂ ∈ X)
+    (hp : IsPathFrom G p n₁ n₂') (hpe : Even (pathLength p)) (hplen : 2 ≤ pathLength p)
+    (hpK : ∀ x ∈ p, x ∈ K)
+    (hpint : ∀ x ∈ interior p,
+      x ∉ vertexStar G H K φ c₁ ∧ x ∉ vertexStar G H K φ c₂)
+    (hpstart : r₁ ∉ p ∧ G.Adj r₁ n₁ ∧
+      ∀ x ∈ p, x ≠ n₁ → ¬ G.Adj r₁ x)
+    (hpend : r₂ ∉ p ∧ G.Adj r₂ n₂' ∧
+      ∀ x ∈ p, x ≠ n₂' → ¬ G.Adj r₂ x) : False := by
+  classical
+  let q := r₁ :: p
+  have hq : IsPathFrom G q r₁ n₂' := by
+    exact isPathFrom_cons hp hpstart.2.1 hpstart.1
+        hpstart.2.2
+  have hqLen : pathLength q = pathLength p + 1 := by
+    simp only [q, pathLength_cons]
+    have hppos : 0 < p.length := path_length_pos hp.isPathList
+    simp only [pathLength]
+    omega
+  have hqodd : Odd (pathLength q) := by
+    obtain ⟨k, hk⟩ := hpe
+    refine ⟨k, ?_⟩
+    omega
+  have hqout : ∀ x ∈ q, x ∉ Y := by
+    intro x hx hxY
+    rcases List.mem_cons.mp hx with hxr | hxp
+    · subst x
+      have hr₁c : VertexComplete G r₁ Y := by simpa [hX] using hr₁X
+      exact G.irrefl (hr₁c r₁ hxY)
+    · exact hYK x hxY (hpK x hxp)
+  have hr₁c : VertexComplete G r₁ Y := by simpa [hX] using hr₁X
+  have hn₂'c : VertexComplete G n₂' Y := by simpa [hX] using hn₂'X
+  have honly : ∀ x ∈ q, VertexComplete G x Y → x = r₁ ∨ x = n₂' := by
+    intro x hxq hxc
+    rcases List.mem_cons.mp hxq with rfl | hxp
+    · exact Or.inl rfl
+    right
+    by_cases hxn₂ : x = n₂'
+    · exact hxn₂
+    have hxX : x ∈ X := by simpa [hX] using hxc
+    by_cases hxn₁ : x = n₁
+    · exact (hn₁X (hxn₁ ▸ hxX)).elim
+    have hxint : x ∈ interior p :=
+      (mem_interior_iff_of_pathFrom hp).mpr
+        ⟨hxp, hxn₁, hxn₂⟩
+    have hxavoid := hpint x hxint
+    have hxN : x ∉ vertexStar G H K φ c₁ ∪ vertexStar G H K φ c₂ := by
+      rintro (hxN | hxN)
+      · exact hxavoid.1 hxN
+      · exact hxavoid.2 hxN
+    have hempty : x ∈ (∅ : Set V) := by
+      rw [← hX₂]
+      exact ⟨hxX, hpK x hxp, hxN⟩
+    exact hempty.elim
+  have hr₂c : VertexComplete G r₂ Y := by simpa [hX] using hr₂X
+  have hr₂no : ∀ x ∈ interior q, ¬ G.Adj r₂ x := by
+    intro x hxint
+    have hxi := (mem_interior_iff_of_pathFrom hq).mp
+        hxint
+    rcases List.mem_cons.mp hxi.1 with hxr | hxp
+    · exact (hxi.2.1 hxr).elim
+    · exact hpend.2.2 x hxp hxi.2.2
+  exact odd_path_complete_witness_contra G hG Y hYanti hq
+    (by rw [hqLen]; omega) hqodd hqout hr₁c hn₂'c honly hr₂c hr₂no
+
+/-- Any two non-rung vertices in the two end cliques of `D` are joined by an even path in `K`
+whose interior avoids both end cliques and whose endpoints are uniquely adjacent to `r₁` and `r₂`.
+-/
+private theorem even_rung_path_between_non_rung_ends {V U W : Type*} [Finite U]
+    [Finite W] (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
+    (H : SimpleGraph W) (K : Set V) (φ : H.lineGraph ≃g G.induce K) (hsub : IsSubdivision J H)
+    (col : H.Coloring (Fin 2)) (D : List W) (d₁ d₂ : W)
+    (hbranch : IsBranch H D) (hfrom : IsTrackFrom H D d₁ d₂) (hlen : 3 ≤ trackLength D)
+    (hcol : col d₁ ≠ col d₂) (hd₁b : d₁ ∈ branchVertices H) (hd₂b : d₂ ∈ branchVertices H)
+    (hdne : d₁ ≠ d₂) (Rset : Set V) (r₁ r₂ n₁ n₂' : V)
+    (hRset : Rset = {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
+      e ∈ trackEdges D ∧ x = (↑(φ ⟨e, he⟩) : V)})
+    (hr₁ : vertexStar G H K φ d₁ ∩ Rset = {r₁}) (hr₂ : vertexStar G H K φ d₂ ∩ Rset = {r₂})
+    (hn₁N : n₁ ∈ vertexStar G H K φ d₁) (hn₁r₁ : n₁ ≠ r₁)
+    (hn₂'N : n₂' ∈ vertexStar G H K φ d₂) (hn₂'r₂ : n₂' ≠ r₂) :
+    ∃ p : List V, IsPathFrom G p n₁ n₂' ∧ Even (pathLength p) ∧ 2 ≤ pathLength p ∧
+      (∀ x ∈ p, x ∈ K) ∧
+      (∀ x ∈ interior p, x ∉ vertexStar G H K φ d₁ ∧ x ∉ vertexStar G H K φ d₂) ∧
+      (r₁ ∉ p ∧ G.Adj r₁ n₁ ∧ ∀ x ∈ p, x ≠ n₁ → ¬ G.Adj r₁ x) ∧
+      (r₂ ∉ p ∧ G.Adj r₂ n₂' ∧ ∀ x ∈ p, x ≠ n₂' → ¬ G.Adj r₂ x) := by
+  classical
+  obtain ⟨e₁, he₁, he₁d, hn₁eq⟩ := hn₁N
+  obtain ⟨e₂, he₂, he₂d, hn₂'eq⟩ := hn₂'N
+  have he₁D : e₁ ∉ trackEdges D := fun he₁D => by
+    have hm : n₁ ∈ vertexStar G H K φ d₁ ∩ Rset :=
+      ⟨⟨e₁, he₁, he₁d, hn₁eq⟩, hRset ▸ ⟨e₁, he₁, he₁D, hn₁eq⟩⟩
+    rw [hr₁] at hm; exact hn₁r₁ (by simpa using hm)
+  have he₂D : e₂ ∉ trackEdges D := fun he₂D => by
+    have hm : n₂' ∈ vertexStar G H K φ d₂ ∩ Rset :=
+      ⟨⟨e₂, he₂, he₂d, hn₂'eq⟩, hRset ▸ ⟨e₂, he₂, he₂D, hn₂'eq⟩⟩
+    rw [hr₂] at hm; exact hn₂'r₂ (by simpa using hm)
+  obtain ⟨p, hp, hpe, hplen, hpK, hpint, hpfront, hpback⟩ :=
+    exists_even_rung_path G hJ hsub col K φ hbranch hfrom hcol hd₁b hd₂b
+      hdne (by omega) he₁ he₂ he₁d.2 he₂d.2 he₁D he₂D
+  have hr₁I : r₁ ∈ vertexStar G H K φ d₁ ∩ Rset := by rw [hr₁]; simp
+  have hr₂I : r₂ ∈ vertexStar G H K φ d₂ ∩ Rset := by rw [hr₂]; simp
+  obtain ⟨f₁, hf₁, hf₁d, hr₁eq⟩ := hr₁I.1
+  obtain ⟨f₂, hf₂, hf₂d, hr₂eq⟩ := hr₂I.1
+  have hf₁D : f₁ ∈ trackEdges D := by
+    rw [hRset] at hr₁I
+    obtain ⟨g, hg, hgD, hr₁g⟩ := hr₁I.2
+    exact appearance_image_injective φ hf₁ hg (hr₁eq.symm.trans hr₁g) ▸ hgD
+  have hf₂D : f₂ ∈ trackEdges D := by
+    rw [hRset] at hr₂I
+    obtain ⟨g, hg, hgD, hr₂g⟩ := hr₂I.2
+    exact appearance_image_injective φ hf₂ hg (hr₂eq.symm.trans hr₂g) ▸ hgD
+  have hf₁e₁ : f₁ ≠ e₁ := by rintro rfl; exact hn₁r₁ (hn₁eq.trans hr₁eq.symm)
+  have hf₂e₂ : f₂ ≠ e₂ := by rintro rfl; exact hn₂'r₂ (hn₂'eq.trans hr₂eq.symm)
+  exact ⟨p, by simpa [hn₁eq, hn₂'eq] using hp, hpe, hplen, hpK, hpint,
+    by simpa [hr₁eq, hn₁eq] using hpfront f₁ hf₁ hf₁D hf₁d.2 hf₁e₁,
+    by simpa [hr₂eq, hn₂'eq] using hpback f₂ hf₂ hf₂D hf₂d.2 hf₂e₂⟩
+
+/-- Every vertex of the left end clique other than `r₁` lies in `X₁` when `X` meets `K` only inside
+the two end cliques. -/
+private theorem nset_diff_subset_of_separation_left {V U W : Type*} [Finite V]
+    [Finite U] [Finite W]
+    (G : SimpleGraph V) (hG : IsBerge G) (J : SimpleGraph U) (hJ : IsKConnected J 3)
+    (H : SimpleGraph W) (K : Set V) (φ : H.lineGraph ≃g G.induce K)
+    (happ : IsAppearance G J H K)
+    (D : List W) (d₁ d₂ : W)
+    (hbranch : IsBranch H D) (hfrom : IsTrackFrom H D d₁ d₂)
+    (hodd : Odd (trackLength D)) (hlen : 3 ≤ trackLength D)
+    (Y : Set V) (hYanti : AnticonnectedSet G Y)
+    (hYdom : ∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ d₁) (vertexStar G H K φ d₂) y)
+    (X X₁ Rset : Set V) (r₁ r₂ : V)
+    (hX : X = {x : V | VertexComplete G x Y})
+    (hRset : Rset = {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
+      e ∈ trackEdges D ∧ x = (↑(φ ⟨e, he⟩) : V)})
+    (hX₁ : X₁ = X ∩ (vertexStar G H K φ d₁ ∪ vertexStar G H K φ d₂))
+    (hr₁ : vertexStar G H K φ d₁ ∩ Rset = {r₁})
+    (hr₂ : vertexStar G H K φ d₂ ∩ Rset = {r₂})
+    (hX₂ : X ∩ (K \ (vertexStar G H K φ d₁ ∪ vertexStar G H K φ d₂)) = ∅) :
+    vertexStar G H K φ d₁ \ {r₁} ⊆ X₁ := by
+  classical
+  obtain ⟨col⟩ := happ.isBipartiteSubdivision.2
+  obtain ⟨hdne, hd₁b, hd₂b, -⟩ :=
+    branchEnds_ne_and_not_adj J hJ H happ.isBipartiteSubdivision.1 D d₁ d₂ hbranch hfrom (by omega)
+  have hcol : col d₁ ≠ col d₂ := colour_ne_of_odd col hfrom hodd
+  have hYK : ∀ y ∈ Y, y ∉ K := fun y hy =>
+    dominant_not_mem_appearance G J hJ H K φ happ D d₁ d₂ hbranch hfrom hlen y (hYdom y hy)
+  obtain ⟨s₁, s₂, hs₁N, hs₂N, hs₁D, hs₂D, hprisms⟩ :=
+    exists_prism_through_branch G J hJ H K φ happ D d₁ d₂ hbranch hfrom hodd hlen
+  have hs₁eq : s₁ = r₁ := by
+    have hm : s₁ ∈ ({r₁} : Set V) :=
+      hr₁ ▸ ⟨hs₁N, hRset ▸ (mem_trackRung_iff φ hfrom.isTrackList).mp hs₁D⟩
+    simpa using hm
+  have hs₂eq : s₂ = r₂ := by
+    have hm : s₂ ∈ ({r₂} : Set V) :=
+      hr₂ ▸ ⟨hs₂N, hRset ▸ (mem_trackRung_iff φ hfrom.isTrackList).mp hs₂D⟩
+    simpa using hm
+  subst s₁; subst s₂
+  obtain ⟨hmiss₁, hmiss₂⟩ :=
+    endCliques_not_complete_subsingleton G hG J hJ H K φ happ D d₁ d₂ hbranch hfrom hodd hlen Y
+      hYanti hYdom
+  rw [← hX] at hmiss₁ hmiss₂
+  intro n₁ hn₁
+  rw [hX₁]
+  refine ⟨?_, Or.inl hn₁.1⟩
+  by_contra hn₁X
+  have hn₁r₁ : n₁ ≠ r₁ := by simpa using hn₁.2
+  have hrest₁ : vertexStar G H K φ d₁ \ {n₁} ⊆ X :=
+      all_other_mem_of_subsingleton_diff hmiss₁ hn₁.1 hn₁X
+  have hr₁X : r₁ ∈ X := hrest₁ ⟨hs₁N, by simpa using hn₁r₁.symm⟩
+  obtain ⟨n₁', hn₁'N, hn₁'r₁, hn₁'n₁⟩ :=
+    exists_mem_ne_two (vertexStar G H K φ d₁) (three_le_nset_ncard G H K φ d₁ hd₁b) r₁ n₁
+  have hn₁'X : n₁' ∈ X := hrest₁ ⟨hn₁'N, by simpa using hn₁'n₁⟩
+  obtain ⟨b₁, _, _, _, R, hb₁N, -, hform, -, -, hReven, -, -, hRlen, -, -, hRK⟩ :=
+    hprisms n₁ n₁' hn₁.1 hn₁'N hn₁r₁ hn₁'r₁ hn₁'n₁.symm
+  have hr₂X : r₂ ∈ X := far_rung_end_complete G hG H K φ Y X hYanti hYK hX hX₂ hn₁.1 hs₂N hr₁X
+    hn₁'X hmiss₂ hb₁N hform hReven hRlen hRK
+  obtain ⟨n₂, hn₂N, hn₂r₂, hrest₂⟩ :
+      ∃ n₂, n₂ ∈ vertexStar G H K φ d₂ ∧ n₂ ≠ r₂ ∧ vertexStar G H K φ d₂ \ {n₂} ⊆ X := by
+    by_cases hall : vertexStar G H K φ d₂ ⊆ X
+    · obtain ⟨n₂, hn₂N, hn₂r₂⟩ := nset_ne G H K φ d₂ hd₂b r₂
+      exact ⟨n₂, hn₂N, hn₂r₂, fun _ hz => hall hz.1⟩
+    · obtain ⟨n₂, hn₂N, hn₂X⟩ := Set.not_subset.mp hall
+      exact ⟨n₂, hn₂N, fun h => hn₂X (h ▸ hr₂X),
+        all_other_mem_of_subsingleton_diff hmiss₂ hn₂N hn₂X⟩
+  obtain ⟨n₂', hn₂'N, hn₂'r₂, hn₂'n₂⟩ :=
+    exists_mem_ne_two (vertexStar G H K φ d₂) (three_le_nset_ncard G H K φ d₂ hd₂b) r₂ n₂
+  have hn₂'X : n₂' ∈ X := hrest₂ ⟨hn₂'N, by simpa using hn₂'n₂⟩
+  obtain ⟨p, hp', hpe, hplen, hpK, hpint, hpstart, hpend⟩ :=
+    even_rung_path_between_non_rung_ends G J hJ H K φ happ.isBipartiteSubdivision.1 col D d₁ d₂
+      hbranch hfrom hlen hcol hd₁b hd₂b hdne Rset r₁ r₂ n₁ n₂' hRset hr₁ hr₂ hn₁.1 hn₁r₁ hn₂'N
+      hn₂'r₂
+  exact alternate_rung_contradiction G hG H K φ Y X hYanti hYK hX hX₂ hn₁X hn₂'X hr₁X hr₂X hp'
+    hpe hplen hpK hpint hpstart hpend
+
+/-- Reversing a branch produces a branch. -/
+private theorem isBranch_reverse {W : Type*} {H : SimpleGraph W} {q : List W}
+    (hq : IsBranch H q) : IsBranch H q.reverse := by
+  refine ⟨isTrackList_reverse hq.1, ?_, ?_⟩
+  · intro v hv
+    exact hq.2.1 v (mem_trackInterior_reverse.mp hv)
+  · intro q' hq' hq'int hsub hverts
+    have hsub' : trackEdges q ⊆ trackEdges q' := by
+      simpa [trackEdges_reverse] using hsub
+    have hverts' : ∀ v ∈ q, v ∈ q' := by
+      intro v hv
+      exact hverts v (by simpa using hv)
+    have heq := hq.2.2 q' hq' hq'int hsub' hverts'
+    simpa [trackEdges_reverse] using heq
+
+/-- Both end cliques minus their rung ends lie in `X₁` when `X` meets `K` only inside the two end
+cliques. -/
+private theorem nset_diff_subset_of_separation {V U W : Type*} [Finite V]
+    [Finite U] [Finite W]
+    (G : SimpleGraph V) (hG : IsBerge G) (J : SimpleGraph U) (hJ : IsKConnected J 3)
+    (H : SimpleGraph W) (K : Set V) (φ : H.lineGraph ≃g G.induce K)
+    (happ : IsAppearance G J H K)
+    (B : List W) (c₁ c₂ : W)
+    (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
+    (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B)
+    (Y : Set V) (hYanti : AnticonnectedSet G Y)
+    (hYdom : ∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y)
+    (X X₁ Rset : Set V) (r₁ r₂ : V)
+    (hX : X = {x : V | VertexComplete G x Y})
+    (hRset : Rset = {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
+      e ∈ trackEdges B ∧ x = (↑(φ ⟨e, he⟩) : V)})
+    (hX₁ : X₁ = X ∩ (vertexStar G H K φ c₁ ∪ vertexStar G H K φ c₂))
+    (hr₁ : vertexStar G H K φ c₁ ∩ Rset = {r₁})
+    (hr₂ : vertexStar G H K φ c₂ ∩ Rset = {r₂})
+    (hX₂ : X ∩ (K \ (vertexStar G H K φ c₁ ∪ vertexStar G H K φ c₂)) = ∅) :
+    (vertexStar G H K φ c₁ \ {r₁} ⊆ X₁) ∧
+      (vertexStar G H K φ c₂ \ {r₂} ⊆ X₁) := by
+  classical
+  refine ⟨nset_diff_subset_of_separation_left G hG J hJ H K φ happ B c₁ c₂ hbranch hfrom hodd hlen
+    Y hYanti hYdom X X₁ Rset r₁ r₂ hX hRset hX₁ hr₁ hr₂ hX₂, ?_⟩
+  have hbranchRev : IsBranch H B.reverse := isBranch_reverse hbranch
+  have hfromRev : IsTrackFrom H B.reverse c₂ c₁ :=
+    isTrackFrom_reverse hfrom
+  have hoddRev : Odd (trackLength B.reverse) := by
+    simpa [trackLength] using hodd
+  have hlenRev : 3 ≤ trackLength B.reverse := by
+    simpa [trackLength] using hlen
+  have hdomRev : ∀ y ∈ Y,
+      IsDominantFor G (vertexStar G H K φ c₂) (vertexStar G H K φ c₁) y := by
+    intro y hy
+    exact ⟨(hYdom y hy).2, (hYdom y hy).1⟩
+  have hRsetRev : Rset = {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
+      e ∈ trackEdges B.reverse ∧ x = (↑(φ ⟨e, he⟩) : V)} := by
+    simpa [trackEdges_reverse] using hRset
+  have hX₁Rev : X₁ = X ∩ (vertexStar G H K φ c₂ ∪ vertexStar G H K φ c₁) := by
+    simpa [Set.union_comm] using hX₁
+  have hX₂Rev : X ∩ (K \ (vertexStar G H K φ c₂ ∪ vertexStar G H K φ c₁)) = ∅ := by
+    simpa [Set.union_comm] using hX₂
+  exact nset_diff_subset_of_separation_left G hG J hJ H K φ happ B.reverse c₂ c₁ hbranchRev hfromRev
+    hoddRev hlenRev Y hYanti hdomRev X X₁ Rset r₂ r₁ hX hRsetRev hX₁Rev
+      hr₂ hr₁ hX₂Rev
+
+/-- Suppose the vertices outside `X₀ ∪ X₁ ∪ Y` split into anticomplete sets `L` and `M` with `S ⊆ L`
+and `T ⊆ M`. Then `G` admits a balanced skew partition. -/
+theorem balancedSkewPartition_of_rung_separation {V U W : Type*} [Finite V] [Finite U]
+    [Finite W]
+    (G : SimpleGraph V) (hG : IsBerge G) (J : SimpleGraph U) (hJ : IsKConnected J 3)
+    (H : SimpleGraph W) (K : Set V) (φ : H.lineGraph ≃g G.induce K)
+    (happ : IsAppearance G J H K)
+    (B : List W) (c₁ c₂ : W)
+    (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
+    (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B)
+    (Y : Set V) (hYne : Y.Nonempty) (hYanti : AnticonnectedSet G Y)
+    (hYdom : ∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y)
+    (hYmax : ∀ Y' : Set V, Y ⊆ Y' → AnticonnectedSet G Y' →
+      (∀ y ∈ Y', IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y) → Y' = Y)
+    (X X₀ X₁ Rset S T : Set V)
+    (hX : X = {x : V | VertexComplete G x Y})
+    (hRset : Rset = {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
+      e ∈ trackEdges B ∧ x = (↑(φ ⟨e, he⟩) : V)})
+    (hX₀ : X₀ = X \ K)
+    (hX₁ : X₁ = X ∩ (vertexStar G H K φ c₁ ∪ vertexStar G H K φ c₂))
+    (hS : S = Rset \ X₁) (hT : T = (K \ Rset) \ X₁)
+    (L M : Set V)
+    (hLM : L ∪ M = (X₀ ∪ X₁ ∪ Y)ᶜ) (hLMdisj : Disjoint L M)
+    (hLManti : G.IsAntiCompleteBetween L M) (hSL : S ⊆ L) (hTM : T ⊆ M) :
+    AdmitsBalancedSkewPartition G := by
+  classical
+  exact balancedSkewPartition_of_separation_of_cliques_complete
+    G hG J hJ H K φ happ B c₁ c₂ hbranch hfrom hodd hlen Y hYne hYanti hYdom hYmax
+      X X₀ X₁ Rset S T hX hRset hX₀ hX₁ hS hT L M hLM hLMdisj hLManti hSL hTM
+      (fun r₁ r₂ hr₁ hr₂ hX₂ =>
+        nset_diff_subset_of_separation G hG J hJ H K φ happ B c₁ c₂ hbranch hfrom hodd hlen
+          Y hYanti hYdom X X₁ Rset r₁ r₂ hX hRset hX₁ hr₁ hr₂ hX₂)
+
+end PaperLib.PerfectGraph
