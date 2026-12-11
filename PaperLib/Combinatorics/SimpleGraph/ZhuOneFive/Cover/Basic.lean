@@ -5,7 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.KeyLemma
+public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.BlockSufficiency
 import Mathlib.GroupTheory.Perm.List
 
 /-!

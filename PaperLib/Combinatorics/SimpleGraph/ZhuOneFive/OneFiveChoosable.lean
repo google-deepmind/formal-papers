@@ -5,8 +5,8 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.Assign
-public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.Reduce
+public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.CoverAssignment
+public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.LightEdgeReduction
 
 /-!
 # Every Nice Graph Is Algebraically `(1,5)`-Choosable

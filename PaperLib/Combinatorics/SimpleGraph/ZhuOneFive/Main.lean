@@ -5,7 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.One.Five
+public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.OneFiveChoosable
 public import PaperLib.Combinatorics.SimpleGraph.TotalListWeighting
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Mathlib.Combinatorics.Nullstellensatz
