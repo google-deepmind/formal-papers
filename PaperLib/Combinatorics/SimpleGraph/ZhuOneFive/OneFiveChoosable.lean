@@ -87,7 +87,7 @@ private theorem algCh_of_light (hE : Nice E) {u v w : V} (hl : Light E u v w)
 
 omit [Fintype V] in
 private theorem obstruction_aux (hE : Nice E) (hirr : ∀ a b t, Light E a b t → ¬ Nice (rest E a b))
-    {u v w : V} (hl : Light E u v w) {a b t : V} (hab : s(a, b) ∈ E) (hau : a ≠ u)
+    {u v : V} (huv : s(u, v) ∈ E) {a b t : V} (hab : s(a, b) ∈ E) (hau : a ≠ u)
     (hav : a ≠ v) (hbu : b ≠ u) (hbv : b ≠ v) (hiso : IsIsolatedIn (rest E u v) s(a, b))
     (ht : t = u ∨ t = v) (hat : s(a, t) ∈ E) :
     ∃ a b, s(a, b) ∈ E ∧ a ≠ u ∧ a ≠ v ∧ b ≠ u ∧ b ≠ v ∧
@@ -154,7 +154,7 @@ private theorem obstruction_aux (hE : Nice E) (hirr : ∀ a b t, Light E a b t �
       · exact h.right h'.symm
       · exact ha'v h'.symm
   have huvr : s(u, v) ∈ rest E a b := by
-    refine mem_rest.mpr ⟨hl.left, fun h ↦ ?_, fun h ↦ ?_⟩
+    refine mem_rest.mpr ⟨huv, fun h ↦ ?_, fun h ↦ ?_⟩
     · rcases Sym2.mem_iff.mp h with h | h
       · exact hau h
       · exact hav h
@@ -191,7 +191,7 @@ private theorem obstruction_aux (hE : Nice E) (hirr : ∀ a b t, Light E a b t �
         · exact h.right.right h'.symm
     refine hiso₁ _ hr (fun h' ↦ ?_) v (Sym2.mem_mk_right u v) (Sym2.mem_mk_left v y)
     rcases Sym2.eq_iff.mp h' with ⟨hvu, -⟩ | ⟨-, hyu⟩
-    · exact hE.ne hl.left hvu.symm
+    · exact hE.ne huv hvu.symm
     · exact h.left hyu
 
 omit [Fintype V] in
@@ -218,11 +218,11 @@ private theorem obstruction (hE : Nice E) (hirr : ∀ a b t, Light E a b t → �
   rcases Sym2.mem_iff.mp hz with rfl | rfl
   · have hzt : z ≠ t := by rcases ht with rfl | rfl <;> assumption
     rw [eq_mk_of_mem_of_mem hzf htf hzt] at hf
-    exact obstruction_aux hE hirr hl habE hau hav hbu hbv hiso ht hf
+    exact obstruction_aux hE hirr hl.left habE hau hav hbu hbv hiso ht hf
   · have hzt : z ≠ t := by rcases ht with rfl | rfl <;> assumption
     rw [eq_mk_of_mem_of_mem hzf htf hzt] at hf
     rw [Sym2.eq_swap] at habE hiso
-    exact obstruction_aux hE hirr hl habE hbu hbv hau hav hiso ht hf
+    exact obstruction_aux hE hirr hl.left habE hbu hbv hau hav hiso ht hf
 
 /-! ### 4. Removing a Vertex From a Good Subset (Lemma 5) -/
 
