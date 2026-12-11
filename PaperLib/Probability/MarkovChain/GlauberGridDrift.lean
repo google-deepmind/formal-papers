@@ -1,6 +1,6 @@
 module
 
-public import PaperLib.Probability.MarkovChain.GlauberGridAux
+public import PaperLib.Probability.MarkovChain.GlauberGridTowerChain
 
 /-!
 # Drift of the Coupled Chain with Tower Moves

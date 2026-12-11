@@ -5,7 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Probability.MarkovChain.GlauberGridAux
+public import PaperLib.Probability.MarkovChain.GlauberGridTowerChain
 public import PaperLib.Probability.MarkovChain.PathComparison
 public import PaperLib.Probability.MarkovChain.GlauberGridColoring
 import PaperLib.Probability.MarkovChain.GlauberGridVariance

@@ -8,7 +8,7 @@ module
 public import PaperLib.Probability.MarkovChain.GlauberGridDistance
 public import PaperLib.Probability.MarkovChain.PathComparison
 public import PaperLib.Probability.MarkovChain.SeedCoupling
-import PaperLib.Probability.MarkovChain.GlauberGridCompare
+import PaperLib.Probability.MarkovChain.GlauberGridComparison
 
 /-!
 # The suffix-shift chain on $3$-colorings of a path
