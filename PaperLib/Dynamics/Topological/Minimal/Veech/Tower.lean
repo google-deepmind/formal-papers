@@ -26,11 +26,23 @@ decrease uses a different basic open set. Two consecutive stationary steps there
 occur below the first uncountable ordinal. At that point the tower maps onto the
 original flow. The residual condition gives a singleton fiber of this last map.
 
+## Main results
+
+* `PaperLib.Veech.exists_isStrictlyAI_almostOneToOneFactor_of_minimalIdeal` gives a
+  strictly AI almost one-to-one extension of a metrizable factor of the ideal when the
+  distinguished idempotent maps to a distal point.
+
 ## References
 
 * W. A. Veech, *Point-distal flows*, Amer. J. Math. 92 (1970), 205–242.
+  The original structure theorem assumes a residual set of distal points.
+  Theorem 6.1 gives the nontrivial equicontinuous factor. DOI 10.2307/2373504.
 * R. Ellis, *The Veech structure theorem*, Trans. Amer. Math. Soc. 186 (1973), 203–218.
-* J. de Vries, *Elements of Topological Dynamics*, Kluwer, 1993, Chapter VI.
+  See Proposition 1.3 on open point-distal extensions. DOI 10.1090/S0002-9947-1973-0350712-1.
+* J. de Vries, *Elements of Topological Dynamics*, Kluwer Academic Publishers (1993),
+  Chapter VI, Remark 4.17(2) on strictly AI extensions, (4.25) on countable termination,
+  Theorem 4.26 and Remark 4.29 on the metrizable structure theorem.
+  DOI 10.1007/978-94-015-8171-4.
 -/
 
 open Set Function TopologicalSpace MulAction
@@ -38,9 +50,7 @@ open scoped Topology Pointwise
 
 noncomputable section
 
-universe u v
-
-open PaperLib.Veech.MinimalIdeal
+universe u v w
 
 /-! ### Metrizable factors of a common domain -/
 
@@ -48,16 +58,16 @@ namespace PaperLib.Veech
 
 open Filter
 
-structure Stage (G : Type v) [Group G] {M X : Type u} [TopologicalSpace M] [MulAction G M]
-    (f : M → X) where
-  Space : Type u
-  [uni : UniformSpace Space]
-  [cpt : CompactSpace Space]
-  [met : MetrizableSpace Space]
-  [act : MulAction G Space]
-  [cont : ContinuousConstSMul G Space]
-  [minimal : MulAction.IsMinimal G Space]
-  π : M → Space
+structure Stage (G : Type v) [Group G] {M : Type u} {X : Type w} [TopologicalSpace M]
+    [MulAction G M] (f : M → X) where
+  space : Type u
+  [uni : UniformSpace space]
+  [cpt : CompactSpace space]
+  [met : MetrizableSpace space]
+  [act : MulAction G space]
+  [cont : ContinuousConstSMul G space]
+  [minimal : MulAction.IsMinimal G space]
+  π : M → space
   fac : IsFactorMap G π
   res : ∀ᶠ p in residual M, ∀ q, f p = f q → π p = π q
 
@@ -66,7 +76,7 @@ attribute [instance] Stage.uni Stage.cpt Stage.met Stage.act Stage.cont Stage.mi
 namespace Stage
 
 variable {G : Type v} [Group G] {M : Type u} [TopologicalSpace M] [MulAction G M]
-  {X : Type u} {f : M → X}
+  {X : Type w} {f : M → X}
 
 instance : Preorder (Stage G f) where
   le A B := ∀ ⦃p q⦄, B.π p = B.π q → A.π p = A.π q
@@ -75,25 +85,26 @@ instance : Preorder (Stage G f) where
 
 variable {A B C : Stage G f}
 
-def proj (_h : A ≤ B) (b : B.Space) : A.Space := A.π (surjInv B.fac.surjective b)
+def proj (_h : A ≤ B) (b : B.space) : A.space := A.π (surjInv B.fac.surjective b)
 
 @[simp] theorem proj_π (h : A ≤ B) (p : M) : proj h (B.π p) = A.π p :=
   h (surjInv_eq B.fac.surjective _)
 
-theorem proj_comp (h : A ≤ B) (k : B ≤ C) (c : C.Space) :
+theorem proj_comp (h : A ≤ B) (k : B ≤ C) (c : C.space) :
     proj h (proj k c) = proj (h.trans k) c := by
   obtain ⟨p, rfl⟩ := C.fac.surjective c
   simp only [proj_π]
 
-theorem proj_refl (x : A.Space) : proj (le_refl A) x = x := by
+theorem proj_refl (x : A.space) : proj (le_refl A) x = x := by
   obtain ⟨p, rfl⟩ := A.fac.surjective x
   exact proj_π _ _
 
 variable [CompactSpace M]
 
-theorem proj_fac (h : A ≤ B) : IsFactorMap G (proj h) := by
+theorem isFactorMap_proj (h : A ≤ B) : IsFactorMap G (proj h) := by
   refine isFactorMap_iff.mpr ⟨B.fac.isQuotientMap.continuous_iff.mpr ?_, ?_, ?_⟩
-  · rw [show proj h ∘ B.π = A.π from funext (proj_π h)]
+  · have hp : proj h ∘ B.π = A.π := funext (proj_π h)
+    rw [hp]
     exact A.fac.continuous
   · intro a
     obtain ⟨p, rfl⟩ := A.fac.surjective a
@@ -106,9 +117,9 @@ variable [T2Space M] [ContinuousConstSMul G M] [MulAction.IsMinimal G M]
 
 /-- Realize a closed invariant relation as a stage when a metrizable observation separates
 its equivalence classes. -/
-theorem realize (G : Type v) [Group G] [MulAction G M] [ContinuousConstSMul G M]
-    [MulAction.IsMinimal G M] (f : M → X)
-    (r : M → M → Prop) (hr : Equivalence r) (hc : IsClosed {z : M × M | r z.1 z.2})
+theorem exists_stage_of_closed_relation (G : Type v) [Group G] [MulAction G M]
+    [ContinuousConstSMul G M] [MulAction.IsMinimal G M] (f : M → X)
+    (r : M → M → Prop) (hr : Equivalence r) (hc : IsClosed {z : M × M | r z.fst z.snd})
     (hi : ∀ g : G, ∀ ⦃p q⦄, r p q → r (g • p) (g • q))
     (ha : ∀ᶠ p in residual M, ∀ q, f p = f q → r p q)
     {Y : Type*} [TopologicalSpace Y] [MetrizableSpace Y]
@@ -128,7 +139,8 @@ theorem realize (G : Type v) [Group G] [MulAction G M] [ContinuousConstSMul G M]
   have cd : Continuous d := by
     have hq := Topology.IsQuotientMap.of_surjective_continuous hs cc.rangeFactorization
     apply hq.continuous_iff.mpr
-    rw [show d ∘ e = Quotient.mk s from funext hd]
+    have hp : d ∘ e = Quotient.mk s := funext hd
+    rw [hp]
     exact continuous_quotient_mk'
   have mt := cd.isProperMap.metrizableSpace_of_metrizableSpace (by
     intro z
@@ -141,23 +153,23 @@ theorem realize (G : Type v) [Group G] [MulAction G M] [ContinuousConstSMul G M]
     isFactorMap_iff.mpr ⟨continuous_quotient_mk', Quotient.mk_surjective, he⟩
   exact ⟨⟨Quotient s, Quotient.mk s, hf,
     ha.mono fun p hp q hq ↦ Quotient.sound (hp q hq)⟩,
-    fun p q ↦ (show Quotient.mk s p = Quotient.mk s q ↔ s.r p q from Quotient.eq)⟩
+    fun p q ↦ (Quotient.eq : Quotient.mk s p = Quotient.mk s q ↔ s.r p q)⟩
 
-theorem from_code (G : Type v) [Group G] [MulAction G M] [ContinuousConstSMul G M]
+theorem exists_stage_of_continuous (G : Type v) [Group G] [MulAction G M] [ContinuousConstSMul G M]
     [MulAction.IsMinimal G M] (f : M → X)
     {Y : Type*} [TopologicalSpace Y] [MetrizableSpace Y]
     (c : M → Y) (cc : Continuous c)
     (hi : ∀ (g : G) (p q : M), c p = c q → c (g • p) = c (g • q))
     (ha : ∀ᶠ p in residual M, ∀ q, f p = f q → c p = c q) :
     ∃ B : Stage G f, ∀ p q, B.π p = B.π q ↔ c p = c q :=
-  realize G f (fun p q ↦ c p = c q) (Setoid.ker c).iseqv
+  exists_stage_of_closed_relation G f (fun p q ↦ c p = c q) (Setoid.ker c).iseqv
     (isClosed_eq (cc.comp continuous_fst) (cc.comp continuous_snd))
     (fun g p q ↦ hi g p q) ha c cc (fun _ _ h ↦ h)
 
-theorem join {ι : Type*} [Countable ι] (a : ι → Stage G f) :
+theorem exists_stage_of_countable_family {ι : Type*} [Countable ι] (a : ι → Stage G f) :
     ∃ B : Stage G f, ∀ p q, B.π p = B.π q ↔ ∀ i, (a i).π p = (a i).π q := by
   let c (p : M) := fun i ↦ (a i).π p
-  have m : MetrizableSpace (∀ i, (a i).Space) :=
+  have m : MetrizableSpace (∀ i, (a i).space) :=
     metrizableSpace_of_t3_secondCountable _
   have cc : Continuous c := continuous_pi fun i ↦ (a i).fac.continuous
   have hi (g : G) (p q : M) (h : c p = c q) : c (g • p) = c (g • q) := by
@@ -165,7 +177,7 @@ theorem join {ι : Type*} [Countable ι] (a : ι → Stage G f) :
     exact ((a i).fac.map_smul g p).trans
       ((congrArg (g • ·) (congrFun h i)).trans ((a i).fac.map_smul g q).symm)
   have ha := eventually_countable_forall.mpr fun i ↦ (a i).res
-  obtain ⟨B, hb⟩ := from_code G f c cc hi
+  obtain ⟨B, hb⟩ := exists_stage_of_continuous G f c cc hi
     (ha.mono fun p h q hq ↦ funext fun i ↦ h i q hq)
   exact ⟨B, fun p q ↦ (hb p q).trans funext_iff⟩
 
@@ -179,62 +191,82 @@ namespace PaperLib.Veech
 
 open Filter
 
-variable {G : Type v} [Group G] {M : Type u} [TopologicalSpace M] [Semigroup M] [MinimalIdeal M]
-  [MulAction G M] [ContinuousConstSMul G M] [IdealAction G M]
+section Kernel
 
-def kernel {Y : Type*} [TopologicalSpace Y] [T2Space Y] [MulAction G Y]
-    {g : M → Y} (hg : IsFactorMap G g) : FiberRelation M where
-  toSetoid := Setoid.ker g
-  closed := isClosed_eq (hg.continuous.comp continuous_fst) (hg.continuous.comp continuous_snd)
-  left := by
-    have hc : IsClosed {z : M × M | g z.1 = g z.2} :=
-      isClosed_eq (hg.continuous.comp continuous_fst) (hg.continuous.comp continuous_snd)
-    have hi : Invariant G {z : M × M | g z.1 = g z.2} := by
-      intro t p q h
-      change g (t • p) = g (t • q)
-      rw [hg.map_smul, hg.map_smul, show g p = g q from h]
-    exact fun t _ _ h ↦ IdealAction.stable hc hi t _ _ h
+variable {G : Type v} {M : Type u} [TopologicalSpace M] [SMul G M]
+  {Y : Type*} [TopologicalSpace Y] [SMul G Y] {g : M → Y}
+
+private theorem invariant_ker (hg : IsFactorMap G g) :
+    Invariant G {z : M × M | g z.fst = g z.snd} := by
+  rw [invariant_iff]
+  intro t p q h
+  simp only [Set.mem_ofPred_eq] at h ⊢
+  rw [hg.map_smul, hg.map_smul, h]
+
+variable [Mul M] [IdealAction G M] [T2Space Y]
+
+def kernel (hg : IsFactorMap G g) : FiberRelation M :=
+  let hc : IsClosed {z : M × M | g z.fst = g z.snd} :=
+    isClosed_eq (hg.continuous.comp continuous_fst) (hg.continuous.comp continuous_snd)
+  { toSetoid := Setoid.ker g
+    isClosed := hc
+    mul_left := fun t _ _ h ↦
+      stable_iff.mp (IdealAction.stable_of_isClosed_invariant hc (invariant_ker hg)) t _ _ h }
+
+@[simp] theorem kernel_r_iff (hg : IsFactorMap G g) {p q : M} :
+    (kernel hg).r p q ↔ g p = g q := Iff.rfl
+
+theorem kernel_equivariant (hg : IsFactorMap G g) : (kernel hg).Equivariant G := by
+  rw [(kernel hg).equivariant_iff G]
+  intro t p q h
+  exact invariant_iff.mp (invariant_ker hg) t p q h
+
+end Kernel
 
 namespace Stage
 
-variable [CompactSpace M] [T2Space M] [MulAction.IsMinimal G M]
-  {X : Type u} [UniformSpace X] [CompactSpace X] [MetrizableSpace X]
+section Distal
+
+variable {G : Type v} [Group G] {M : Type u} [TopologicalSpace M] [Mul M] [MulAction G M]
+  [IdealAction G M] {X : Type w} [UniformSpace X] [CompactSpace X]
   [MulAction G X] [ContinuousConstSMul G X] {f : M → X}
 
-omit [CompactSpace M] [T2Space M] [MulAction.IsMinimal G M]
-  [MinimalIdeal M] [ContinuousConstSMul G M] [MetrizableSpace X] in
-theorem collapse (hf : IsFactorMap G f) {a b : M} (ha : IsDistalPt G (f a))
+theorem eq_of_mul_eq_of_isDistalPt (hf : IsFactorMap G f) {a b : M} (ha : IsDistalPt G (f a))
     (t : M) (h : f (t * a) = f (t * b)) : f a = f b := by
   let D := closure (orbit G (f a, f b))
-  let C := {z : M × M | (f z.1, f z.2) ∈ D}
+  let C := {z : M × M | (f z.fst, f z.snd) ∈ D}
   have hc : IsClosed C := isClosed_closure.preimage
     ((hf.continuous.comp continuous_fst).prodMk (hf.continuous.comp continuous_snd))
+  have hd : Invariant G D := by
+    apply Invariant.closure
+    rw [invariant_iff]
+    rintro g p q ⟨k, he⟩
+    exact ⟨g * k, (mul_smul g k (f a, f b)).trans (congrArg (g • ·) he)⟩
   have hi : Invariant G C := by
+    rw [invariant_iff]
     intro g p q hp
-    change (f (g • p), f (g • q)) ∈ D
-    rw [hf.map_smul, hf.map_smul]
-    refine MapsTo.closure (f := fun z : X × X ↦ (g • z.1, g • z.2)) ?_
-      ((continuous_fst.const_smul g).prodMk (continuous_snd.const_smul g)) hp
-    rintro _ ⟨k, rfl⟩
-    exact ⟨g * k, mul_smul g k (f a, f b)⟩
-  have hm := IdealAction.stable hc hi t a b (subset_closure (mem_orbit_self _))
-  change (f (t * a), f (t * b)) ∈ D at hm
+    simp only [C, mem_ofPred_eq, hf.map_smul]
+    exact invariant_iff.mp hd g (f p) (f q) hp
+  have hm := stable_iff.mp (IdealAction.stable_of_isClosed_invariant hc hi) t a b
+    (subset_closure (mem_orbit_self _))
+  simp only [C, mem_ofPred_eq] at hm
   rw [h] at hm
   exact isDistalPt_iff.mp ha _ (proximal_iff_exists_mem_closure_orbit_diagonal.mpr ⟨_, hm⟩)
 
-omit [Semigroup M] [MinimalIdeal M] [IdealAction G M] [UniformSpace X] [CompactSpace X]
-  [MetrizableSpace X] [MulAction G X] [ContinuousConstSMul G X] in
-private theorem image_open (A : Stage G f) {O : Set M} (ho : IsOpen O) (hne : O.Nonempty) :
-    (interior (A.π '' O)).Nonempty := by
+end Distal
+
+variable {G : Type v} [Group G] {M : Type u} [TopologicalSpace M] [CompactSpace M] [T2Space M]
+  [MulAction G M] [ContinuousConstSMul G M] [MulAction.IsMinimal G M] {X : Type w} {f : M → X}
+
+private theorem nonempty_interior_image (A : Stage G f) {O : Set M} (ho : IsOpen O)
+    (hne : O.Nonempty) : (interior (A.π '' O)).Nonempty := by
   obtain ⟨K, hk, _, h⟩ := A.fac.interior_image_nonempty ho hne
   exact h.mono (interior_mono (image_mono hk))
 
-omit [Semigroup M] [MinimalIdeal M] [IdealAction G M] [UniformSpace X] [CompactSpace X]
-  [MetrizableSpace X] [MulAction G X] [ContinuousConstSMul G X] in
-private theorem test_generic (A : Stage G f) {W : Set A.Space} (ho : IsOpen W) (g : G) :
-    ∀ᶠ p in residual M, ∀ q, A.π p = A.π q →
+private theorem eventually_mem_closure_preimage_iff (A : Stage G f) {W : Set A.space}
+    (ho : IsOpen W) (g : G) : ∀ᶠ p in residual M, ∀ q, A.π p = A.π q →
       (g • p ∈ closure (A.π ⁻¹' W) ↔ g • q ∈ closure (A.π ⁻¹' W)) := by
-  let U := (fun y : A.Space ↦ g • y) ⁻¹' (W ∪ (closure W)ᶜ)
+  let U := (fun y : A.space ↦ g • y) ⁻¹' (W ∪ (closure W)ᶜ)
   have hu : IsOpen U :=
     (ho.union isClosed_closure.isOpen_compl).preimage (continuous_const_smul g)
   have hd : Dense U := by
@@ -252,49 +284,44 @@ private theorem test_generic (A : Stage G f) {W : Set A.Space} (ho : IsOpen W) (
     A.fac.dense_preimage hd, ?_⟩
   intro p hp q he
   have ep : A.π (g • p) = A.π (g • q) := by rw [A.fac.map_smul, A.fac.map_smul, he]
-  change g • (A.π p) ∈ W ∪ (closure W)ᶜ at hp
+  simp only [U, mem_preimage] at hp
   rw [← A.fac.map_smul] at hp
   rcases hp with hp | hp
   · exact iff_of_true (subset_closure hp) (subset_closure (ep ▸ hp : A.π (g • q) ∈ W))
   · have hsub : closure (A.π ⁻¹' W) ⊆ A.π ⁻¹' closure W :=
       closure_minimal (preimage_mono subset_closure) (isClosed_closure.preimage A.fac.continuous)
     exact iff_of_false (fun h ↦ hp (hsub h))
-      (fun h ↦ hp (ep.symm ▸ (show A.π (g • q) ∈ closure W from hsub h)))
+      (fun h ↦ hp (ep.symm ▸ (hsub h : A.π (g • q) ∈ closure W)))
 
-omit [Semigroup M] [MinimalIdeal M] [IdealAction G M] [UniformSpace X] [CompactSpace X]
-  [MetrizableSpace X] [MulAction G X] [ContinuousConstSMul G X] in
-private theorem test_contains (A : Stage G f) {O : Set M} (ho : IsOpen O) :
+private theorem subset_closure_preimage_interior_image (A : Stage G f) {O : Set M} (ho : IsOpen O) :
     O ⊆ closure (A.π ⁻¹' interior (A.π '' O)) := by
   intro p hp
   apply mem_closure_iff.mpr
   intro V hv h
-  obtain ⟨y, hy⟩ := image_open A (hv.inter ho) ⟨p, h, hp⟩
+  obtain ⟨y, hy⟩ := nonempty_interior_image A (hv.inter ho) ⟨p, h, hp⟩
   obtain ⟨q, hq, rfl⟩ := interior_subset hy
-  exact ⟨q, hq.1, interior_mono (image_mono inter_subset_right) hy⟩
+  exact ⟨q, hq.left, interior_mono (image_mono inter_subset_right) hy⟩
 
-omit [Semigroup M] [MinimalIdeal M] [IdealAction G M] [UniformSpace X] [CompactSpace X]
-  [MetrizableSpace X] [MulAction G X] [ContinuousConstSMul G X] in
-private theorem test_hit (A : Stage G f) {O V : Set M} (ho : IsOpen O) (hv : IsOpen V)
-    {p : M} (hp : p ∈ V) (hs : p ∈ closure (A.π ⁻¹' interior (A.π '' O))) (b : M) :
+private theorem exists_smul_mem_of_mem_closure (A : Stage G f) {O V : Set M} (ho : IsOpen O)
+    (hv : IsOpen V) {p : M} (hp : p ∈ V) (hs : p ∈ closure (A.π ⁻¹' interior (A.π '' O))) (b : M) :
     ∃ (q : M) (g : G), q ∈ V ∧ g • b ∈ O ∧ A.π q = A.π (g • b) := by
   obtain ⟨r, hr, hr'⟩ := mem_closure_iff.mp hs V hv hp
-  have hi := image_open A (hv.inter (isOpen_interior.preimage A.fac.continuous)) ⟨r, hr, hr'⟩
+  have hi := nonempty_interior_image A
+    (hv.inter (isOpen_interior.preimage A.fac.continuous)) ⟨r, hr, hr'⟩
   obtain ⟨y, hy⟩ := hi
   obtain ⟨q, ⟨_, hq⟩, rfl⟩ := interior_subset hy
-  obtain ⟨t, ht, he⟩ := interior_subset (show A.π q ∈ interior (A.π '' O) from hq)
+  obtain ⟨t, ht, he⟩ := interior_subset (hq : A.π q ∈ interior (A.π '' O))
   obtain ⟨_, ⟨g, rfl⟩, hg, hg'⟩ := (dense_orbit G b).exists_mem_open
     (ho.inter (isOpen_interior.preimage A.fac.continuous)) ⟨t, ht, he.symm ▸ hy⟩
   obtain ⟨v, ⟨hv', _⟩, hvq⟩ := interior_subset hg'
   exact ⟨v, g, hv', hg, hvq⟩
 
-omit [Semigroup M] [MinimalIdeal M] [IdealAction G M] [UniformSpace X] [CompactSpace X]
-  [MetrizableSpace X] [MulAction G X] [ContinuousConstSMul G X]
-  [ContinuousConstSMul G M] [MulAction.IsMinimal G M] in
-theorem almost_step {A B : Stage G f} (h : A ≤ B) (hne : Nonempty M)
+omit [ContinuousConstSMul G M] [MulAction.IsMinimal G M] in
+theorem isAlmostOneToOneFactor_proj_of_eventually {A B : Stage G f} (h : A ≤ B) (hne : Nonempty M)
     (ha : ∀ᶠ p in residual M, ∀ q, A.π p = A.π q → B.π p = B.π q) :
     IsAlmostOneToOneFactor G (proj h) := by
   obtain ⟨p, hp⟩ := (dense_of_mem_residual ha).nonempty
-  refine isAlmostOneToOneFactor_iff.mpr ⟨proj_fac h, A.π p, B.π p, proj_π h p, ?_⟩
+  refine isAlmostOneToOneFactor_iff.mpr ⟨isFactorMap_proj h, A.π p, B.π p, proj_π h p, ?_⟩
   intro z hz
   obtain ⟨q, rfl⟩ := B.fac.surjective z
   rw [proj_π] at hz
@@ -302,50 +329,74 @@ theorem almost_step {A B : Stage G f} (h : A ≤ B) (hne : Nonempty M)
 
 variable [Countable G] [ExtremallyDisconnected M]
 
-theorem opening [MulAction.IsMinimal G X] (hf : IsFactorMap G f)
-    (hx : IsDistalPt G (f base)) (A : Stage G f) :
-    ∃ (B : Stage G f) (h : A ≤ B), IsAlmostOneToOneFactor G (proj h) ∧
-      (kernel B.fac).Covered (kernel hf) := by
+private theorem exists_stage_of_open_family (A : Stage G f) {ι : Type*} [Countable ι]
+    (W : ι → Set A.space) (ho : ∀ i, IsOpen (W i)) :
+    ∃ B : Stage G f, A ≤ B ∧
+      (∀ᶠ p in residual M, ∀ q, A.π p = A.π q → B.π p = B.π q) ∧
+      ∀ p q, B.π p = B.π q → ∀ i, q ∈ closure (A.π ⁻¹' W i) → p ∈ closure (A.π ⁻¹' W i) := by
   classical
-  obtain ⟨b, hb, _, hbase⟩ := exists_countable_basis X
-  have : Countable b := hb.to_subtype
-  let W (i : b) := interior (A.π '' (f ⁻¹' i.val))
-  let C (i : b) := closure (A.π ⁻¹' W i)
+  let C (i : ι) := closure (A.π ⁻¹' W i)
   have co (i) : IsOpen (C i) :=
-    ExtremallyDisconnected.open_closure _ (isOpen_interior.preimage A.fac.continuous)
-  let test (i : b) (p : M) := if p ∈ C i then (1 : ℝ) else 0
+    ExtremallyDisconnected.open_closure _ ((ho i).preimage A.fac.continuous)
+  let test (i : ι) (p : M) := if p ∈ C i then (1 : ℝ) else 0
   have ct (i) : Continuous (test i) := by
     apply continuous_iff_continuousAt.mpr
     intro p
     by_cases hp : p ∈ C i
-    · exact continuousAt_const.congr (show (fun _ : M ↦ (1 : ℝ)) =ᶠ[𝓝 p] test i from
-        ((co i).eventually_mem hp).mono fun q hq ↦ (ite_eq_left hq).symm)
-    · exact continuousAt_const.congr (show (fun _ : M ↦ (0 : ℝ)) =ᶠ[𝓝 p] test i from
-        (isClosed_closure.isOpen_compl.eventually_mem hp).mono fun q hq ↦ (ite_eq_right hq).symm)
-  let c (p : M) := (A.π p, fun j : G × b ↦ test j.2 (j.1 • p))
+    · have h : (fun _ : M ↦ (1 : ℝ)) =ᶠ[𝓝 p] test i :=
+        ((co i).eventually_mem hp).mono fun q hq ↦ (ite_eq_left hq).symm
+      exact continuousAt_const.congr h
+    · have h : (fun _ : M ↦ (0 : ℝ)) =ᶠ[𝓝 p] test i :=
+        (isClosed_closure.isOpen_compl.eventually_mem hp).mono fun q hq ↦ (ite_eq_right hq).symm
+      exact continuousAt_const.congr h
+  let c (p : M) := (A.π p, fun j : G × ι ↦ test j.snd (j.fst • p))
   have cc : Continuous c := A.fac.continuous.prodMk
-    (continuous_pi fun j ↦ (ct j.2).comp (continuous_const_smul j.1))
+    (continuous_pi fun j ↦ (ct j.snd).comp (continuous_const_smul j.fst))
   have hi (g : G) (p q : M) (he : c p = c q) : c (g • p) = c (g • q) := by
     obtain ⟨h₁, h₂⟩ := Prod.mk.inj he
-    refine Prod.ext (by change A.π _ = A.π _; rw [A.fac.map_smul, A.fac.map_smul, h₁]) ?_
+    have hπ : A.π (g • p) = A.π (g • q) := by rw [A.fac.map_smul, A.fac.map_smul, h₁]
+    refine Prod.ext hπ ?_
     funext j
-    simpa only [c, mul_smul] using congrFun h₂ (j.1 * g, j.2)
+    simpa only [c, mul_smul] using congrFun h₂ (j.fst * g, j.snd)
   have ha : ∀ᶠ p in residual M, ∀ q, A.π p = A.π q → c p = c q := by
-    have hh := eventually_countable_forall.mpr fun j : G × b ↦
-      test_generic A (W := W j.2) isOpen_interior j.1
+    have hh := eventually_countable_forall.mpr fun j : G × ι ↦
+      eventually_mem_closure_preimage_iff A (W := W j.snd) (ho j.snd) j.fst
     filter_upwards [hh] with p hp q he
     refine Prod.ext he (funext fun j ↦ ?_)
     exact if_congr (hp j q he) rfl rfl
-  obtain ⟨B, he⟩ := from_code G f c cc hi
-    ((A.res.and ha).mono fun p h q hq ↦ h.2 q (h.1 q hq))
+  obtain ⟨B, he⟩ := exists_stage_of_continuous G f c cc hi
+    ((A.res.and ha).mono fun p h q hq ↦ h.right q (h.left q hq))
   have hle : A ≤ B := fun p q h ↦ congrArg Prod.fst ((he p q).mp h)
   have hgen : ∀ᶠ p in residual M, ∀ q, A.π p = A.π q → B.π p = B.π q :=
     ha.mono fun p hp q h ↦ (he p q).mpr (hp q h)
+  refine ⟨B, hle, hgen, ?_⟩
+  intro p q h i hq
+  have ht : test i p = test i q := by
+    simpa only [c, one_smul] using congrFun (congrArg Prod.snd ((he p q).mp h)) (1, i)
+  have hq' : q ∈ C i := hq
+  by_contra hn
+  have hp' : p ∉ C i := hn
+  simp [test, hp', hq'] at ht
+
+variable [Semigroup M] {base : M} [MinimalIdeal base] [IdealAction G M]
+  [UniformSpace X] [CompactSpace X] [MetrizableSpace X] [MulAction G X]
+  [ContinuousConstSMul G X] [MulAction.IsMinimal G X]
+
+theorem exists_isAlmostOneToOneFactor_covered (hf : IsFactorMap G f)
+    (hx : IsDistalPt G (f base)) (A : Stage G f) :
+    ∃ (B : Stage G f) (h : A ≤ B), IsAlmostOneToOneFactor G (proj h) ∧
+      (kernel B.fac).Covered (kernel hf) base := by
+  classical
+  obtain ⟨b, hb, _, hbase⟩ := exists_countable_basis X
+  have : Countable b := hb.to_subtype
+  let W (i : b) := interior (A.π '' (f ⁻¹' i.val))
+  obtain ⟨B, hle, hgen, hmem⟩ := exists_stage_of_open_family A W (fun _ ↦ isOpen_interior)
   have : Nonempty M := ⟨base⟩
-  refine ⟨B, hle, almost_step hle ‹_› hgen, ?_⟩
+  refine ⟨B, hle, isAlmostOneToOneFactor_proj_of_eventually hle ‹_› hgen,
+    ((kernel B.fac).covered_iff (kernel hf)).mpr ?_⟩
   intro p q h
-  let D := (kernel B.fac).graphs
-  let l := fun z : M × M ↦ (z.1, f z.2)
+  let D := (kernel B.fac).graphs base
+  let l := fun z : M × M ↦ (z.fst, f z.snd)
   have cl : Continuous l := continuous_fst.prodMk (hf.continuous.comp continuous_snd)
   have hm : (p, f q) ∈ closure (l '' D) := by
     apply mem_closure_iff.mpr
@@ -354,30 +405,26 @@ theorem opening [MulAction.IsMinimal G X] (hf : IsFactorMap G f)
     obtain ⟨I, hi', hqi, hiO⟩ := hbase.exists_subset_of_mem_open hq ho
     let i : b := ⟨I, hi'⟩
     have oi : IsOpen (f ⁻¹' i.val) := (hbase.isOpen hi').preimage hf.continuous
-    have hq' : q ∈ C i := test_contains A oi hqi
-    have ht : test i p = test i q := by
-      simpa only [c, one_smul] using congrFun (congrArg Prod.snd ((he p q).mp h)) (1, i)
-    have hp' : p ∈ C i := by
-      by_contra hn
-      simp [test, hn, hq'] at ht
-    obtain ⟨v, g, hv', hg, hvq⟩ := test_hit A oi hv hp hp' base
-    obtain ⟨t, ht⟩ := MinimalIdeal.solve v
+    have hp' := hmem p q h i (subset_closure_preimage_interior_image A oi hqi)
+    obtain ⟨v, g, hv', hg, hvq⟩ := exists_smul_mem_of_mem_closure A oi hv hp hp' base
+    obtain ⟨t, ht⟩ := MinimalIdeal.exists_mul_eq_base (base := base) v
     let k := t * (g • (base : M))
-    have hk : (kernel A.fac).stab k := FiberRelation.stab.of_mul _ hvq ht
+    have hk : (kernel A.fac).Stab base k := FiberRelation.stab_mul_of_rel _ hvq ht
     obtain ⟨w, hw⟩ := (dense_of_mem_residual hgen).nonempty
-    obtain ⟨s, hs⟩ := MinimalIdeal.solve w
-    have hk' := (kernel B.fac).left s (hw _ (FiberRelation.stab.mul _ hk w))
-    change B.π (s * w) = B.π (s * (w * k)) at hk'
-    rw [← mul_assoc, hs] at hk'
+    obtain ⟨s, hs⟩ := MinimalIdeal.exists_mul_eq_base (base := base) w
+    have hk' := (kernel B.fac).mul_left s (hw _ (FiberRelation.rel_mul_of_stab _ hk w))
+    rw [kernel_r_iff, ← mul_assoc, hs] at hk'
     have hdist : IsDistalPt G (f (g • (base : M))) := by
       rw [hf.map_smul]
       exact isOrbitDistalPt_iff_isDistalPt.mp (hx.isOrbitDistalPt.smul g)
     have hfk : f (g • (base : M)) = f (v * (base * k)) := by
-      refine collapse hf hdist (base * t) ?_
-      rw [← mul_assoc v, mul_base, ← mul_assoc (base * t), mul_assoc base t v, ht, mul_base]
+      refine eq_of_mul_eq_of_isDistalPt hf hdist (base * t) ?_
+      rw [← mul_assoc v, mul_base (base := base), ← mul_assoc (base * t),
+        mul_assoc base t v, ht, mul_base (base := base)]
       exact congrArg f (mul_assoc base t _)
+    have hstab : (kernel B.fac).Stab base (base * k) := (kernel B.fac).stab_iff.mpr hk'
     exact ⟨_, hsub ⟨hv', hiO (hfk ▸ hg : f (v * (base * k)) ∈ I)⟩,
-      (v, v * (base * k)), (kernel B.fac).graph hk', rfl⟩
+      (v, v * (base * k)), (kernel B.fac).pair_mul_mem_graphs hstab, rfl⟩
   have hs := ((isClosed_closure (s := D)).isCompact.image cl).isClosed
   obtain ⟨⟨a, r⟩, hr, hr'⟩ := closure_minimal (image_mono (f := l) (subset_closure (s := D))) hs hm
   obtain ⟨rfl, he'⟩ := Prod.mk.inj hr'
@@ -394,49 +441,49 @@ namespace PaperLib.Veech
 open Filter
 namespace Stage
 variable {G : Type v} [Group G] [Countable G] {M : Type u} [TopologicalSpace M]
-  [CompactSpace M] [T2Space M] [Semigroup M] [MinimalIdeal M] [ExtremallyDisconnected M]
-  [MulAction G M] [ContinuousConstSMul G M] [MulAction.IsMinimal G M] [IdealAction G M]
-  {X : Type u} [UniformSpace X] [CompactSpace X] [MetrizableSpace X]
+  [CompactSpace M] [T2Space M] [Semigroup M] {base : M} [MinimalIdeal base]
+  [ExtremallyDisconnected M] [MulAction G M] [ContinuousConstSMul G M]
+  [MulAction.IsMinimal G M] [IdealAction G M]
+  {X : Type w} [UniformSpace X] [CompactSpace X] [MetrizableSpace X]
   [MulAction G X] [ContinuousConstSMul G X] {f : M → X}
 
-omit [Countable G] [ExtremallyDisconnected M] [MulAction.IsMinimal G M]
-  [ContinuousConstSMul G M] [CompactSpace M] [T2Space M] [MinimalIdeal M] in
-theorem kernel_equivariant {Y : Type*} [TopologicalSpace Y] [T2Space Y] [MulAction G Y]
-    {g : M → Y} (hg : IsFactorMap G g) : (kernel hg).Equivariant G := by
-  intro t p q h
-  change g (t • p) = g (t • q)
-  rw [hg.map_smul, hg.map_smul, show g p = g q from h]
-
 omit [Countable G] [ExtremallyDisconnected M] [ContinuousConstSMul G X] [CompactSpace X] in
-theorem isometric_step (hf : IsFactorMap G f) (A : Stage G f)
-    (cov : (kernel A.fac).Covered (kernel hf)) :
+theorem exists_isIsometricFactor_proj_of_covered (hf : IsFactorMap G f) (A : Stage G f)
+    (cov : (kernel A.fac).Covered (kernel hf) base) :
     ∃ (B : Stage G f) (h : A ≤ B), IsIsometricFactor G (proj h) ∧
-      ∀ p q, B.π p = B.π q ↔ (kernel A.fac).Cut (kernel hf) p q := by
+      ∀ p q, B.π p = B.π q ↔ (kernel A.fac).Cut (kernel hf) base p q := by
   let E := kernel A.fac
   let F := kernel hf
-  let T := E.refine F cov
+  let T := E.refine G F cov
   have ht : T.Equivariant G :=
-    E.cut_smul F cov (kernel_equivariant A.fac) (kernel_equivariant hf)
-  obtain ⟨B, hb⟩ := realize G f T.r T.iseqv T.closed ht (A.res.mono fun p hp q h ↦
-      ⟨hp q h, p, E.near_refl _, h⟩) (fun p ↦ (A.π p, f p))
-      (A.fac.continuous.prodMk hf.continuous) (fun p q h ↦
-        ⟨(Prod.mk.inj h).1, p, E.near_refl _, (Prod.mk.inj h).2⟩)
-  have hle : A ≤ B := fun _ _ h ↦ ((hb _ _).mp h).1
-  refine ⟨B, hle, isometric_of_control (proj_fac hle) ?_, hb⟩
+    E.equivariant_refine F cov (kernel_equivariant A.fac) (kernel_equivariant hf)
+  have hcut (p q : M) (ha : A.π p = A.π q) (hg : f p = f q) : T.r p q :=
+    (E.refine_r_iff G F cov).mpr
+      ((E.cut_def F).mpr ⟨ha, p, E.near_refl (base := base) p, hg⟩)
+  obtain ⟨B, hB⟩ := exists_stage_of_closed_relation G f T.r T.iseqv T.isClosed
+    ((T.equivariant_iff G).mp ht)
+    (A.res.mono fun p hp q h ↦ hcut p q (hp q h) h) (fun p ↦ (A.π p, f p))
+    (A.fac.continuous.prodMk hf.continuous) (fun p q h ↦
+      hcut p q (Prod.mk.inj h).left (Prod.mk.inj h).right)
+  have hb (p q) := (hB p q).trans (E.refine_r_iff G F cov)
+  have hle : A ≤ B := fun _ _ h ↦ ((E.cut_def F).mp ((hb _ _).mp h)).left
+  refine ⟨B, hle, isIsometricFactor_of_invariant_separation (isFactorMap_proj hle) ?_, hb⟩
   intro K hc hd
-  let b : M × M → B.Space × B.Space := fun z ↦ (B.π z.1, B.π z.2)
+  let b : M × M → B.space × B.space := fun z ↦ (B.π z.fst, B.π z.snd)
   have cb : Continuous b :=
     (B.fac.continuous.comp continuous_fst).prodMk (B.fac.continuous.comp continuous_snd)
-  obtain ⟨L, cl, il, nl, sl⟩ := E.separate F cov (kernel_equivariant A.fac)
-    (kernel_equivariant hf) (hc.preimage cb) (by
+  obtain ⟨L, cl, il, nl, sl⟩ := E.exists_isClosed_invariant_disjoint_cut F cov
+    (kernel_equivariant A.fac) (kernel_equivariant hf) (hc.preimage cb) (by
       rintro ⟨p, q⟩ h hn
       exact hd _ (by
-        change (B.π p, B.π q) ∈ K at h
+        simp only [mem_preimage, b] at h
         rwa [(hb p q).mpr hn] at h))
   refine ⟨b '' L, (cl.isCompact.image cb).isClosed, ?_, ?_, ?_⟩
-  · rintro g _ _ ⟨⟨p, q⟩, h, he⟩
+  · rw [invariant_iff]
+    rintro g _ _ ⟨⟨p, q⟩, h, he⟩
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj he
-    exact ⟨(g • p, g • q), il g p q h, Prod.ext (B.fac.map_smul g p) (B.fac.map_smul g q)⟩
+    exact ⟨(g • p, g • q), invariant_iff.mp il g p q h,
+      Prod.ext (B.fac.map_smul g p) (B.fac.map_smul g q)⟩
   · rintro z ⟨⟨p, q⟩, h, he⟩
     obtain ⟨hp, hq⟩ := Prod.mk.inj he
     exact nl _ h ((hb p q).mp (hp.trans hq.symm))
@@ -446,38 +493,45 @@ theorem isometric_step (hf : IsFactorMap G f) (A : Stage G f)
     rw [proj_π, proj_π] at h
     exact ⟨(p, q), sl p q h hk, rfl⟩
 
-omit [Countable G] [ExtremallyDisconnected M] [MulAction.IsMinimal G M]
-  [ContinuousConstSMul G M] in
-theorem fixed_of_stationary (hf : IsFactorMap G f) (hx : IsDistalPt G (f base))
-    (A : Stage G f) (cov : (kernel A.fac).Covered (kernel hf))
-    (hall : ∀ p q, A.π p = A.π q → (kernel A.fac).Cut (kernel hf) p q) :
+omit [Countable G] [ExtremallyDisconnected M] [MulAction.IsMinimal G M] in
+theorem eq_of_cut_of_isDistalPt (hf : IsFactorMap G f) (hx : IsDistalPt G (f base))
+    (A : Stage G f) (cov : (kernel A.fac).Covered (kernel hf) base)
+    (hall : ∀ p q, A.π p = A.π q → (kernel A.fac).Cut (kernel hf) base p q) :
     ∀ p q, A.π p = A.π q → f p = f q := by
   let E := kernel A.fac
   let F := kernel hf
+  -- The shrinking distance tests detect proximality for the original observation.
   let ms : MetricSpace X := metrizableSpaceMetric X
   let d : X → X → ℝ := @dist X ms.toDist
-  have dc : Continuous (fun z : X × X ↦ d z.1 z.2) := @continuous_dist X ms.toPseudoMetricSpace
-  let U (n : ℕ) := {z : M × M | ∃ g : G, d (g • f z.1) (g • f z.2) < 1 / (n + 1 : ℝ)}
+  have dc : Continuous (fun z : X × X ↦ d z.fst z.snd) := @continuous_dist X ms.toPseudoMetricSpace
+  let U (n : ℕ) := {z : M × M | ∃ g : G, d (g • f z.fst) (g • f z.snd) < 1 / (n + 1 : ℝ)}
   have ho (n) : IsOpen (U n) := by
     unfold U
     simp only [Set.ofPred_exists]
     exact isOpen_iUnion fun g ↦ isOpen_lt (dc.comp
       (((hf.continuous.comp continuous_fst).const_smul g).prodMk
         ((hf.continuous.comp continuous_snd).const_smul g))) continuous_const
-  have hs (n) : FiberRelation.Stable (U n)ᶜ := by
-    apply IdealAction.stable (G := G) (ho n).isClosed_compl
+  have hs (n) : Stable (U n)ᶜ := by
+    apply IdealAction.stable_of_isClosed_invariant (G := G) (ho n).isClosed_compl
+    rw [invariant_iff]
     rintro g p q h ⟨k, hk⟩
     refine h ⟨k * g, ?_⟩
     simpa only [hf.map_smul, mul_smul] using hk
   have hd (n) (p : M) : (p, p) ∈ U n := by
     refine ⟨1, ?_⟩
-    rw [show d ((1 : G) • f p : X) ((1 : G) • f p) = 0 from @dist_self X ms.toPseudoMetricSpace _]
+    have hzero : d ((1 : G) • f p : X) ((1 : G) • f p) = 0 :=
+      @dist_self X ms.toPseudoMetricSpace _
+    rw [hzero]
     positivity
-  have hr (n) (p q k : M) (h : (p, q) ∈ U n) (hk : F.stab k) : (p, q * k) ∈ U n := by
+  have hr (n) (p q k : M) (h : (p, q) ∈ U n) (hk : F.Stab base k) : (p, q * k) ∈ U n := by
     obtain ⟨g, hg⟩ := h
-    have he : f q = f (q * k) := FiberRelation.stab.mul F hk q
-    exact ⟨g, by change d (g • f p) (g • f (q * k)) < _; rwa [← he]⟩
-  have hsep (p : M) (hp : ∀ n, (base, p) ∈ U n) : F.stab p := by
+    have he : f q = f (q * k) := FiberRelation.rel_mul_of_stab F hk q
+    have h' : d (g • f p) (g • f (q * k)) < 1 / (n + 1 : ℝ) := by
+      rw [← he]
+      exact hg
+    exact ⟨g, h'⟩
+  have hsep (p : M) (hp : ∀ n, (base, p) ∈ U n) : F.Stab base p := by
+    rw [F.stab_iff, kernel_r_iff]
     apply isDistalPt_iff.mp hx
     refine proximal_iff.mpr fun V hV ↦ ?_
     have hid : @UniformContinuous X X ms.toUniformSpace ‹UniformSpace X› id :=
@@ -487,77 +541,80 @@ theorem fixed_of_stationary (hf : IsFactorMap G f) (hx : IsDistalPt G (f base))
     obtain ⟨n, hn⟩ := exists_nat_one_div_lt hε
     obtain ⟨g, hg⟩ := hp n
     exact ⟨g, hε' (hg.trans hn)⟩
-  have hfix (p : M) (hp : E.stab p) : F.stab p := by
-    have he : f base = f (base * p) := E.strict F cov U ho hs hd hr hsep hall p hp
-    have hrel : f (base * base) = f (base * p) := by rw [mul_base]; exact he
-    exact collapse hf hx base hrel
+  -- Distality transfers the stabilizer inclusion back from the base translate.
+  have hfix (p : M) (hp : E.Stab base p) : F.Stab base p := by
+    have he : f base = f (base * p) := F.stab_iff.mp
+      (E.stab_base_mul_of_forall_cut (G := G) F cov U ho hs hd hr hsep hall p hp)
+    have hrel : f (base * base) = f (base * p) := by
+      rw [mul_base (base := base)]
+      exact he
+    exact F.stab_iff.mpr (eq_of_mul_eq_of_isDistalPt hf hx base hrel)
   intro p q hpq
-  obtain ⟨r, hr, he⟩ := cov hpq
-  have hsub : E.graphs ⊆ {z : M × M | F.r z.1 z.2} := by
-    rintro ⟨a, b⟩ ⟨k, hk, ht⟩
-    change a * k = b at ht
-    subst b
-    exact FiberRelation.stab.mul F (hfix k hk) a
-  exact F.trans (closure_minimal hsub F.closed hr) he
+  obtain ⟨r, hr, he⟩ := (E.covered_iff F).mp cov hpq
+  have hsub : E.graphs base ⊆ {z : M × M | F.r z.fst z.snd} := by
+    rintro ⟨a, b⟩ h
+    obtain ⟨k, hk, rfl⟩ := E.mem_graphs.mp h
+    exact FiberRelation.rel_mul_of_stab F (hfix k hk) a
+  exact F.trans (closure_minimal hsub F.isClosed hr) he
 
 /-- The part of the distinguished fiber still visible in the original space. -/
-def traceSet (A : Stage G f) : Set X := f '' {p | A.π base = A.π p}
+def traceSet (A : Stage G f) (base : M) : Set X := f '' {p | A.π base = A.π p}
 
 omit [Countable G] [ExtremallyDisconnected M] [ContinuousConstSMul G X]
   [MulAction.IsMinimal G M] [ContinuousConstSMul G M] [CompactSpace X] in
-theorem equal_after_base (hf : IsFactorMap G f) (B : Stage G f) {p q : M} (h : f p = f q) :
+theorem proj_base_mul_eq_of_eq (hf : IsFactorMap G f) (B : Stage G f) {p q : M} (h : f p = f q) :
     B.π (base * p) = B.π (base * q) := by
   have : Nonempty M := ⟨base⟩
   obtain ⟨w, hw⟩ := (dense_of_mem_residual B.res).nonempty
-  obtain ⟨t, ht⟩ := MinimalIdeal.solve p
-  obtain ⟨s, hs⟩ := MinimalIdeal.solve (w * t)
-  have h' : f (w * t * p) = f (w * t * q) := (kernel hf).left _ h
-  rw [mul_assoc, ht, mul_base] at h'
+  obtain ⟨t, ht⟩ := MinimalIdeal.exists_mul_eq_base (base := base) p
+  obtain ⟨s, hs⟩ := MinimalIdeal.exists_mul_eq_base (base := base) (w * t)
+  have h' : f (w * t * p) = f (w * t * q) := (kernel hf).mul_left _ h
+  rw [mul_assoc, ht, mul_base (base := base)] at h'
   have h'' : B.π (w * t * p) = B.π (w * t * q) := by
-    rw [mul_assoc, ht, mul_base]
+    rw [mul_assoc, ht, mul_base (base := base)]
     exact hw _ h'
-  have he : B.π (s * (w * t * p)) = B.π (s * (w * t * q)) := (kernel B.fac).left s h''
+  have he : B.π (s * (w * t * p)) = B.π (s * (w * t * q)) := (kernel B.fac).mul_left s h''
   rwa [← mul_assoc s (w * t) p, ← mul_assoc s (w * t) q, hs] at he
 
-omit [Countable G] [ExtremallyDisconnected M] [MulAction.IsMinimal G M]
-  [ContinuousConstSMul G M] in
-theorem stationary (hf : IsFactorMap G f) (hx : IsDistalPt G (f base))
-    (A B : Stage G f) (cov : (kernel A.fac).Covered (kernel hf))
-    (hb : ∀ p q, B.π p = B.π q ↔ (kernel A.fac).Cut (kernel hf) p q)
-    (hs : A.traceSet ⊆ B.traceSet) : ∀ p q, A.π p = A.π q → f p = f q := by
+omit [Countable G] [ExtremallyDisconnected M] [MulAction.IsMinimal G M] in
+theorem eq_of_traceSet_subset (hf : IsFactorMap G f) (hx : IsDistalPt G (f base))
+    (A B : Stage G f) (cov : (kernel A.fac).Covered (kernel hf) base)
+    (hb : ∀ p q, B.π p = B.π q ↔ (kernel A.fac).Cut (kernel hf) base p q)
+    (hs : A.traceSet base ⊆ B.traceSet base) : ∀ p q, A.π p = A.π q → f p = f q := by
   let E := kernel A.fac
   let F := kernel hf
-  apply fixed_of_stationary hf hx A cov
+  apply eq_of_cut_of_isDistalPt hf hx A cov
   intro p q h
-  obtain ⟨t, ht⟩ := MinimalIdeal.solve p
-  have he : A.π base = A.π (t * q) := FiberRelation.stab.of_mul E h ht
+  obtain ⟨t, ht⟩ := MinimalIdeal.exists_mul_eq_base (base := base) p
+  have he : A.π base = A.π (t * q) := E.stab_iff.mp (E.stab_mul_of_rel h ht)
   obtain ⟨r, hr, hr'⟩ := hs ⟨_, he, rfl⟩
   have hEq : B.π base = B.π (base * (t * q)) := by
-    rw [← equal_after_base hf B hr']
-    have hh : B.π (base * base) = B.π (base * r) := (kernel B.fac).left base hr
-    rwa [mul_base] at hh
+    rw [← proj_base_mul_eq_of_eq (base := base) hf B hr']
+    have hh : B.π (base * base) = B.π (base * r) := (kernel B.fac).mul_left base hr
+    rwa [mul_base (base := base)] at hh
   have hmul : B.π (base * p * base) = B.π (base * p * (base * (t * q))) :=
-    (kernel B.fac).left _ hEq
-  rw [mul_base, ← mul_assoc, mul_base, ← mul_assoc, undo ht] at hmul
+    (kernel B.fac).mul_left _ hEq
+  rw [mul_base (base := base), ← mul_assoc, mul_base (base := base),
+    ← mul_assoc, mul_mul_of_mul_eq_base ht] at hmul
   have hcut := (hb _ _).mp hmul
-  have hn := (E.cut_iff F cov hcut.1).mp hcut
-  apply (E.cut_iff F cov h).mpr
-  simpa only [FiberRelation.reduced] using hn
+  have hn := (E.cut_iff (G := G) F cov ((E.cut_def F).mp hcut).left).mp hcut
+  apply (E.cut_iff (G := G) F cov h).mpr
+  simpa only [base_mul_base_mul base] using hn
 
 def Reached (A : Stage G f) : Prop := ∀ p q, A.π p = A.π q → f p = f q
 
 def Step {A B : Stage G f} (h : A ≤ B) : Prop :=
   IsAlmostOneToOneFactor G (proj h) ∨ IsIsometricFactor G (proj h)
 
-theorem advance [MulAction.IsMinimal G X] (hf : IsFactorMap G f)
+theorem exists_step [MulAction.IsMinimal G X] (hf : IsFactorMap G f)
     (hx : IsDistalPt G (f base)) (A : Stage G f) :
     ∃ (B : Stage G f) (h : A ≤ B), Step h ∧
-      ((kernel A.fac).Covered (kernel hf) → A.traceSet ⊆ B.traceSet → A.Reached) ∧
-      (¬ (kernel A.fac).Covered (kernel hf) → (kernel B.fac).Covered (kernel hf)) := by
-  by_cases hc : (kernel A.fac).Covered (kernel hf)
-  · obtain ⟨B, h, hi, hb⟩ := isometric_step hf A hc
-    exact ⟨B, h, Or.inr hi, fun _ ↦ stationary hf hx A B hc hb, fun hn ↦ (hn hc).elim⟩
-  · obtain ⟨B, h, ha, hb⟩ := opening hf hx A
+      ((kernel A.fac).Covered (kernel hf) base → A.traceSet base ⊆ B.traceSet base → A.Reached) ∧
+      (¬ (kernel A.fac).Covered (kernel hf) base → (kernel B.fac).Covered (kernel hf) base) := by
+  by_cases hc : (kernel A.fac).Covered (kernel hf) base
+  · obtain ⟨B, h, hi, hb⟩ := exists_isIsometricFactor_proj_of_covered hf A hc
+    exact ⟨B, h, Or.inr hi, fun _ ↦ eq_of_traceSet_subset hf hx A B hc hb, fun hn ↦ (hn hc).elim⟩
+  · obtain ⟨B, h, ha, hb⟩ := exists_isAlmostOneToOneFactor_covered hf hx A
     exact ⟨B, h, Or.inl ha, fun h' ↦ (hc h').elim, fun _ ↦ hb⟩
 
 end Stage
@@ -570,28 +627,28 @@ namespace PaperLib.Veech
 
 open Order Cardinal
 
-private theorem countable_below {i : Ordinal.{0}} (hi : i < Ordinal.omega 1) :
+private theorem countable_Iio_of_lt_omega_one {i : Ordinal.{0}} (hi : i < Ordinal.omega 1) :
     Countable (Iio i) := by
   rw [← mk_le_aleph0_iff, Ordinal.cardinalMk_Iio, ← lift_aleph0.{1,0}, lift_le]
   exact lt_aleph_one_iff.mp (lt_omega_iff_card_lt.mp hi)
 
-private theorem stationary_pair {X : Type u} [TopologicalSpace X] [SecondCountableTopology X]
-    (T : Ordinal.{0} → Set X) (closed : ∀ i, IsClosed (T i))
+private theorem exists_consecutive_stationary {X : Type*} [TopologicalSpace X]
+    [SecondCountableTopology X] (T : Ordinal.{0} → Set X) (closed : ∀ i, IsClosed (T i))
     (dec : ∀ i j, i ≤ j → j < Ordinal.omega 1 → T j ⊆ T i) :
     ∃ i, i < Ordinal.omega 1 ∧ T i ⊆ T (succ i) ∧ T (succ i) ⊆ T (succ (succ i)) := by
   classical
   obtain ⟨b, hb, _, basis⟩ := exists_countable_basis X
   let J := {i : Ordinal.{0} | i < Ordinal.omega 1 ∧ ¬ T i ⊆ T (succ i)}
   have hit (i : J) : ∃ V ∈ b, (V ∩ T i).Nonempty ∧ V ⊆ (T (succ i.val))ᶜ := by
-    obtain ⟨x, hx, hn⟩ := not_subset.mp i.property.2
+    obtain ⟨x, hx, hn⟩ := not_subset.mp i.property.right
     obtain ⟨V, hv, h, sub⟩ := basis.exists_subset_of_mem_open hn
       (closed (succ i.val)).isOpen_compl
     exact ⟨V, hv, ⟨x, h, hx⟩, sub⟩
   choose U hu hs using hit
   have hneq (i j : J) (h : i.val < j.val) : U i ≠ U j := by
     intro he
-    obtain ⟨x, hx, ht⟩ := (hs j).1
-    exact (hs i).2 (he.symm ▸ hx) (dec _ _ (succ_le_of_lt h) j.property.1 ht)
+    obtain ⟨x, hx, ht⟩ := (hs j).left
+    exact (hs i).right (he.symm ▸ hx) (dec _ _ (succ_le_of_lt h) j.property.left ht)
   have hinj : Injective U := by
     intro i j he
     exact Subtype.ext (le_antisymm (le_of_not_gt fun h ↦ hneq _ _ h he.symm)
@@ -603,18 +660,19 @@ private theorem stationary_pair {X : Type u} [TopologicalSpace X] [SecondCountab
     rw [← countable_coe_iff, ← mk_le_aleph0_iff, Ordinal.cardinalMk_Iio, Ordinal.card_omega,
       ← lift_aleph0.{1,0}, lift_le]
     exact not_le_of_gt aleph0_lt_aleph_one
-  obtain ⟨i, hi, hn⟩ := not_subset.mp (show ¬ Iio (Ordinal.omega 1) ⊆ J ∪ succ ⁻¹' J from
-    fun h ↦ hunc ((hj.union (hj.preimage succ_injective)).mono h))
+  have ho : ¬ Iio (Ordinal.omega 1) ⊆ J ∪ succ ⁻¹' J :=
+    fun h ↦ hunc ((hj.union (hj.preimage succ_injective)).mono h)
+  obtain ⟨i, hi, hn⟩ := not_subset.mp ho
   exact ⟨i, hi, Classical.byContradiction fun h ↦ hn (Or.inl ⟨hi, h⟩),
     Classical.byContradiction fun h ↦ hn (Or.inr ⟨(isSuccLimit_omega 1).succ_lt hi, h⟩)⟩
 
 namespace Stage
 
 variable {G : Type v} [Group G] {M : Type u} [TopologicalSpace M] [MulAction G M]
-  {X : Type u} {f : M → X}
+  {X : Type w} {f : M → X}
 
-structure Chain (G : Type v) [Group G] {M X : Type u} [TopologicalSpace M] [MulAction G M]
-    (f : M → X) where
+structure Chain (G : Type v) [Group G] {M : Type u} {X : Type w} [TopologicalSpace M]
+    [MulAction G M] (f : M → X) where
   height : Ordinal.{0}
   stage : Ordinal.{0} → Stage G f
   mono : ∀ ⦃i j⦄, i ≤ j → j ≤ height → stage i ≤ stage j
@@ -624,72 +682,89 @@ structure Chain (G : Type v) [Group G] {M X : Type u} [TopologicalSpace M] [MulA
     (∀ j < i, (stage j).π p = (stage j).π q) → (stage i).π p = (stage i).π q
   done : (stage height).Reached
 
-variable [CompactSpace M] [T2Space M] [ContinuousConstSMul G M] [MulAction.IsMinimal G M]
-  [Semigroup M] [MinimalIdeal M] [IdealAction G M] [ExtremallyDisconnected M] [Countable G]
-  [UniformSpace X] [CompactSpace X] [MetrizableSpace X] [MulAction G X]
-  [ContinuousConstSMul G X] [MulAction.IsMinimal G X]
+private theorem le_stage_of_le (A : Ordinal.{0} → Stage G f) (N : Stage G f → Stage G f)
+    (hn : ∀ B, B ≤ N B) (hs : ∀ i, A (succ i) = N (A i))
+    (hl : ∀ i, i < Ordinal.omega 1 → IsSuccLimit i → ∀ p q,
+      (A i).π p = (A i).π q ↔ ∀ j < i, (A j).π p = (A j).π q)
+    (j : Ordinal.{0}) : j < Ordinal.omega 1 → ∀ i ≤ j, A i ≤ A j := by
+  induction j using Ordinal.limitRecOn with
+  | zero =>
+    intro _ i hi
+    rw [le_antisymm hi zero_le]
+  | add_one j ih =>
+    intro hj i hi
+    rcases hi.eq_or_lt with he | ht
+    · rw [he]
+    · rw [← Order.succ_eq_add_one] at hj ht ⊢
+      have hle := ih ((lt_succ j).trans hj) i (le_of_lt_succ ht)
+      rw [hs]
+      exact hle.trans (hn _)
+  | limit j h _ =>
+    intro hj i hi
+    rcases hi.eq_or_lt with he | ht
+    · rw [he]
+    exact fun p q he ↦ (hl j hj h p q).mp he i ht
 
-theorem chain (hf : IsFactorMap G f) (hx : IsDistalPt G (f base)) :
-    Nonempty (Chain G f) := by
+variable [CompactSpace M] [T2Space M] [ContinuousConstSMul G M] [MulAction.IsMinimal G M] in
+private theorem exists_stages_of_successor (Z : Stage G f) (N : Stage G f → Stage G f) :
+    ∃ A : Ordinal.{0} → Stage G f, A 0 = Z ∧ (∀ i, A (succ i) = N (A i)) ∧
+      ∀ i, i < Ordinal.omega 1 → IsSuccLimit i → ∀ p q,
+        (A i).π p = (A i).π q ↔ ∀ j < i, (A j).π p = (A j).π q := by
   classical
-  obtain ⟨Z, hz⟩ := from_code G f (fun _ ↦ (0 : ℝ)) continuous_const
-    (fun _ _ _ _ ↦ rfl) (Filter.Eventually.of_forall fun _ _ _ ↦ rfl)
-  choose N hn hstep using advance hf hx
   let lim (i : Ordinal.{0}) (_h : IsSuccLimit i) (a : ∀ j < i, Stage G f) :=
     if h : i < Ordinal.omega 1 then
-      let _ := countable_below h
-      (join (fun j : Iio i ↦ a j.val j.property)).choose
+      let _ := countable_Iio_of_lt_omega_one h
+      (exists_stage_of_countable_family (fun j : Iio i ↦ a j.val j.property)).choose
     else Z
   let A (i : Ordinal.{0}) := Ordinal.limitRecOn (motive := fun _ ↦ Stage G f) i Z
     (fun _ ↦ N) lim
-  have hs (i) : A (succ i) = N (A i) := Ordinal.limitRecOn_add_one i _ _ _
+  have hs (i) : A (succ i) = N (A i) := by
+    rw [Order.succ_eq_add_one]
+    exact Ordinal.limitRecOn_add_one i _ _ _
   have hl (i) (hi : i < Ordinal.omega 1) (h : IsSuccLimit i) (p q : M) :
       (A i).π p = (A i).π q ↔ ∀ j < i, (A j).π p = (A j).π q := by
     have he : A i = lim i h (fun j _ ↦ A j) := Ordinal.limitRecOn_limit i _ _ _ h
-    have : Countable (Iio i) := countable_below hi
-    have hj : A i = (join (fun j : Iio i ↦ A j.val)).choose := by
+    have : Countable (Iio i) := countable_Iio_of_lt_omega_one hi
+    have hj : A i = (exists_stage_of_countable_family (fun j : Iio i ↦ A j.val)).choose := by
       rw [he]
       unfold lim
       rw [dite_eq_left hi]
     rw [hj]
-    exact ((join (fun j : Iio i ↦ A j.val)).choose_spec p q).trans
+    exact ((exists_stage_of_countable_family (fun j : Iio i ↦ A j.val)).choose_spec p q).trans
         ⟨fun hh j hj ↦ hh ⟨j, hj⟩, fun hh j ↦ hh j j.property⟩
-  have hmono (j : Ordinal.{0}) : j < Ordinal.omega 1 → ∀ i ≤ j, A i ≤ A j := by
-    induction j using Ordinal.limitRecOn with
-    | zero =>
-      intro _ i hi
-      rw [le_antisymm hi zero_le]
-    | add_one j ih =>
-      intro hj i hi
-      rcases hi.eq_or_lt with he | ht
-      · rw [he]
-      · have hlt : succ j < Ordinal.omega 1 := hj
-        have hle := ih ((lt_succ j).trans hlt) i (le_of_lt_succ ht)
-        change A i ≤ A (succ j)
-        rw [hs]
-        exact hle.trans (hn _)
-    | limit j h _ =>
-      intro hj i hi
-      rcases hi.eq_or_lt with he | ht
-      · rw [he]
-      exact fun p q he ↦ (hl j hj h p q).mp he i ht
-  have cl (i : Ordinal.{0}) : IsClosed (A i).traceSet :=
+  exact ⟨A, Ordinal.limitRecOn_zero _ _ _, hs, hl⟩
+
+variable [CompactSpace M] [T2Space M] [ContinuousConstSMul G M] [MulAction.IsMinimal G M]
+  [Semigroup M] {base : M} [MinimalIdeal base] [IdealAction G M] [ExtremallyDisconnected M]
+  [Countable G] [UniformSpace X] [CompactSpace X] [MetrizableSpace X] [MulAction G X]
+  [ContinuousConstSMul G X] [MulAction.IsMinimal G X]
+
+theorem nonempty_chain (hf : IsFactorMap G f) (hx : IsDistalPt G (f base)) :
+    Nonempty (Chain G f) := by
+  classical
+  obtain ⟨Z, hz⟩ := exists_stage_of_continuous G f (fun _ ↦ (0 : ℝ)) continuous_const
+    (fun _ _ _ _ ↦ rfl) (Filter.Eventually.of_forall fun _ _ _ ↦ rfl)
+  choose N hn hstep using exists_step hf hx
+  obtain ⟨A, hz', hs, hl⟩ := exists_stages_of_successor Z N
+  have hmono := le_stage_of_le A N hn hs hl
+  have cl (i : Ordinal.{0}) : IsClosed ((A i).traceSet base) :=
     ((isClosed_eq continuous_const (A i).fac.continuous).isCompact.image hf.continuous).isClosed
-  obtain ⟨i, hi, h₁, h₂⟩ := stationary_pair (fun i ↦ (A i).traceSet) cl (by
+  obtain ⟨i, hi, h₁, h₂⟩ := exists_consecutive_stationary (fun i ↦ (A i).traceSet base) cl (by
     intro i j hij hj
     exact image_mono fun p h ↦ hmono j hj i hij h)
-  have reach (j : Ordinal.{0}) (hc : (kernel (A j).fac).Covered (kernel hf))
-      (he : (A j).traceSet ⊆ (A (succ j)).traceSet) : (A j).Reached := by
+  have reach (j : Ordinal.{0}) (hc : (kernel (A j).fac).Covered (kernel hf) base)
+      (he : (A j).traceSet base ⊆ (A (succ j)).traceSet base) : (A j).Reached := by
     rw [hs] at he
-    exact (hstep (A j)).2.1 hc he
+    obtain ⟨_, hreach, _⟩ := hstep (A j)
+    exact hreach hc he
   have stop : ∃ k, k < Ordinal.omega 1 ∧ (A k).Reached := by
-    by_cases hc : (kernel (A i).fac).Covered (kernel hf)
+    by_cases hc : (kernel (A i).fac).Covered (kernel hf) base
     · exact ⟨i, hi, reach i hc h₁⟩
     · refine ⟨succ i, (isSuccLimit_omega 1).succ_lt hi, reach _ ?_ h₂⟩
       rw [hs]
-      exact (hstep (A i)).2.2 hc
+      obtain ⟨_, _, hcov⟩ := hstep (A i)
+      exact hcov hc
   obtain ⟨k, hk, hd⟩ := stop
-  have hz' : A 0 = Z := Ordinal.limitRecOn_zero _ _ _
   refine ⟨⟨k, A, fun i j hij hj ↦ hmono _ (hj.trans_lt hk) _ hij, ?_, ?_,
     fun j hj h p q ↦ (hl j (hj.trans_lt hk) h p q).mpr, hd⟩⟩
   · rw [hz']
@@ -697,7 +772,7 @@ theorem chain (hf : IsFactorMap G f) (hx : IsDistalPt G (f base)) :
   · intro j hj
     have step (B : Stage G f) (h : A j ≤ B) (e : B = N (A j)) : Step h := by
       subst B
-      exact (hstep (A j)).1
+      exact (hstep (A j)).left
     exact step _ _ (hs j)
 
 end Stage
@@ -711,14 +786,14 @@ namespace PaperLib.Veech
 open Order
 namespace Stage
 variable {G : Type v} [Group G] {M : Type u} [TopologicalSpace M] [MulAction G M]
-  {X : Type u} {f : M → X}
+  {X : Type w} {f : M → X}
 variable [CompactSpace M] [T2Space M] [Nonempty M]
 
 omit [T2Space M] in
-theorem tower (C : Chain G f) : IsStrictlyAI G (C.stage C.height).Space := by
+theorem isStrictlyAI_of_chain (C : Chain G f) : IsStrictlyAI G (C.stage C.height).space := by
   refine isStrictlyAI_iff.mpr ⟨{
     α := C.height
-    space := fun i ↦ (C.stage i.val).Space
+    space := fun i ↦ (C.stage i.val).space
     instUniform := fun _ ↦ inferInstance
     instCompact := fun _ ↦ inferInstance
     instMetrizable := fun _ ↦ inferInstance
@@ -726,7 +801,7 @@ theorem tower (C : Chain G f) : IsStrictlyAI G (C.stage C.height).Space := by
     instContSMul := fun _ ↦ inferInstance
     instMinimal := fun _ ↦ inferInstance
     proj := fun _ j hij ↦ proj (C.mono hij j.property)
-    isFactorMap_proj := fun _ _ _ ↦ proj_fac _
+    isFactorMap_proj := fun _ _ _ ↦ isFactorMap_proj _
     proj_refl := fun _ ↦ proj_refl
     proj_comp := fun _ _ _ _ _ ↦ proj_comp _ _
     step := C.step
@@ -736,7 +811,8 @@ theorem tower (C : Chain G f) : IsStrictlyAI G (C.stage C.height).Space := by
     topHomeomorph := Homeomorph.refl _
     topHomeomorph_smul := fun _ _ ↦ rfl
   }⟩
-  · intro i hi hl
+  · -- Recover a common lift of a compatible family from nested compact fibers.
+    intro i hi hl
     constructor
     · intro a b he
       obtain ⟨p, rfl⟩ := (C.stage i).fac.surjective a
@@ -766,14 +842,16 @@ theorem tower (C : Chain G f) : IsStrictlyAI G (C.stage C.height).Space := by
     obtain ⟨q, rfl⟩ := (C.stage 0).fac.surjective b
     exact C.start p q
 
-theorem descend [TopologicalSpace X] [MulAction G X] (hf : IsFactorMap G f)
-    (A : Stage G f) (h : A.Reached) : ∃ π : A.Space → X, IsAlmostOneToOneFactor G π := by
-  let π (z : A.Space) := f (surjInv A.fac.surjective z)
+theorem exists_isAlmostOneToOneFactor_of_reached [TopologicalSpace X] [MulAction G X]
+    (hf : IsFactorMap G f) (A : Stage G f) (h : A.Reached) :
+    ∃ π : A.space → X, IsAlmostOneToOneFactor G π := by
+  let π (z : A.space) := f (surjInv A.fac.surjective z)
   have he (p) : π (A.π p) = f p := h _ _ (surjInv_eq A.fac.surjective _)
   obtain ⟨p, hp⟩ := (dense_of_mem_residual A.res).nonempty
   refine ⟨π, isAlmostOneToOneFactor_iff.mpr ⟨isFactorMap_iff.mpr ⟨?_, ?_, ?_⟩,
     f p, A.π p, he p, ?_⟩⟩
-  · rw [A.fac.isQuotientMap.continuous_iff, show π ∘ A.π = f from funext he]
+  · have hπ : π ∘ A.π = f := funext he
+    rw [A.fac.isQuotientMap.continuous_iff, hπ]
     exact hf.continuous
   · intro x
     obtain ⟨q, rfl⟩ := hf.surjective x
@@ -792,20 +870,37 @@ end PaperLib.Veech
 
 namespace PaperLib.Veech
 
-/-- Construct the tower on a minimal left ideal mapping onto a point-distal flow. -/
-public theorem exists_extension_of_ideal
+/-- Let a countable group act minimally and continuously by translations on a compact
+Hausdorff extremally disconnected minimal left ideal `M`. If a factor map to a metrizable
+uniform space `X` sends the distinguished idempotent to a distal point, then `X` admits
+a compact metrizable minimal strictly AI almost one-to-one extension. The extension
+lies in the universe of `M`, independently of the universe of `X`. -/
+public theorem exists_isStrictlyAI_almostOneToOneFactor_of_minimalIdeal
     {G : Type*} [Group G] [Countable G] {M : Type u} [TopologicalSpace M]
-    [CompactSpace M] [T2Space M] [Semigroup M] [MinimalIdeal M] [ExtremallyDisconnected M]
-    [MulAction G M] [ContinuousConstSMul G M] [MulAction.IsMinimal G M] [IdealAction G M]
-    {X : Type u} [UniformSpace X] [CompactSpace X] [MetrizableSpace X]
-    [MulAction G X] [ContinuousConstSMul G X] [MulAction.IsMinimal G X]
+    [CompactSpace M] [T2Space M] [Semigroup M] {base : M} [MinimalIdeal base]
+    [ExtremallyDisconnected M] [MulAction G M] [ContinuousConstSMul G M]
+    [MulAction.IsMinimal G M] [IdealAction G M]
+    {X : Type w} [UniformSpace X] [MetrizableSpace X] [MulAction G X]
     {f : M → X} (hf : IsFactorMap G f) (hx : IsDistalPt G (f base)) :
     ∃ (Y : Type u) (_ : UniformSpace Y) (_ : CompactSpace Y)
       (_ : MetrizableSpace Y) (_ : MulAction G Y) (_ : ContinuousConstSMul G Y),
       MulAction.IsMinimal G Y ∧ IsStrictlyAI G Y ∧ ∃ π : Y → X, IsAlmostOneToOneFactor G π := by
   have : Nonempty M := ⟨base⟩
-  obtain ⟨C⟩ := Stage.chain hf hx
-  exact ⟨(C.stage C.height).Space, inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, inferInstance, Stage.tower C, Stage.descend hf _ C.done⟩
+  have : CompactSpace X := by
+    rw [← isCompact_univ_iff, ← hf.surjective.range_eq]
+    exact isCompact_range hf.continuous
+  have : ContinuousConstSMul G X := by
+    constructor
+    intro g
+    apply hf.isQuotientMap.continuous_iff.mpr
+    have h : (fun x ↦ g • x) ∘ f = f ∘ (fun p ↦ g • p) :=
+      funext fun p ↦ (hf.map_smul g p).symm
+    rw [h]
+    exact hf.continuous.comp (continuous_const_smul g)
+  have : MulAction.IsMinimal G X := hf.isMinimal
+  obtain ⟨C⟩ := Stage.nonempty_chain hf hx
+  exact ⟨(C.stage C.height).space, inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, inferInstance, Stage.isStrictlyAI_of_chain C,
+    Stage.exists_isAlmostOneToOneFactor_of_reached hf _ C.done⟩
 
 end PaperLib.Veech

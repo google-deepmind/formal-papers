@@ -50,12 +50,17 @@ equicontinuity argument is in `Veech.Relative`. The construction and termination
 the tower are in `Veech.Tower`. Lean proof of the structure theorem by
 Chunqing Liu, Chuyu Liu.
 
-## Source correspondence
+## References
 
-- Literature: W. A. Veech, *Point-distal flows*, Amer. J. Math. 92 (1970), 205–242.
-  R. Ellis, *The Veech structure theorem*, Trans. Amer. Math. Soc. 186 (1973), 203–218,
-  removes the residuality assumption on the set of distal points. See also J. de Vries,
-  *Elements of Topological Dynamics*, Kluwer, 1993, Chapter VI.
+* W. A. Veech, *Point-distal flows*, Amer. J. Math. 92 (1970), 205–242.
+  The original structure theorem assumes a residual set of distal points.
+  Theorem 6.1 gives the nontrivial equicontinuous factor. DOI 10.2307/2373504.
+* R. Ellis, *The Veech structure theorem*, Trans. Amer. Math. Soc. 186 (1973), 203–218.
+  Ellis removes the residuality hypothesis. See Proposition 1.3 on open point-distal extensions.
+  DOI 10.1090/S0002-9947-1973-0350712-1.
+* J. de Vries, *Elements of Topological Dynamics*, Kluwer Academic Publishers (1993),
+  Chapter VI, Theorem 4.26 and Remark 4.29 for the metrizable structure theorem.
+  DOI 10.1007/978-94-015-8171-4.
 -/
 
 public section
@@ -562,11 +567,16 @@ end SharpnessCounterexample
 
 /-! ### 3. The Veech–Ellis Structure Theorem and Equicontinuous Factor Corollary -/
 
-/-- **Veech–Ellis Structure Theorem for Metrizable Point-Distal Flows** (Veech 1970, *Amer. J.
-Math.* 92, 205–242, with the refinement of Ellis 1973, *Trans. Amer. Math. Soc.* 186,
-203–218). Every minimal continuous action of a countable group $G$ on a compact metrizable
-uniform space $X$ possessing at least one distal point admits a compact metrizable minimal
-strictly almost-isometric (`AI`) almost one-to-one extension. -/
+/-- **Veech–Ellis structure theorem.** Every minimal continuous action of a countable
+group on a compact metrizable uniform space with a distal point admits a compact
+metrizable minimal strictly almost-isometric almost one-to-one extension.
+
+Veech (1970, DOI 10.2307/2373504) assumes residuality in the original structure
+theorem. See also his Theorem 6.1 for the factor corollary. Ellis (1973,
+DOI 10.1090/S0002-9947-1973-0350712-1) removes the residuality hypothesis, with
+Proposition 1.3 treating open point-distal extensions. For the absolute case see
+de Vries (1993, Chapter VI, Theorem 4.26 and Remark 4.29,
+DOI 10.1007/978-94-015-8171-4). -/
 theorem exists_isStrictlyAI_almostOneToOneFactor
     {G : Type*} {X : Type u} [Group G] [Countable G] [UniformSpace X] [CompactSpace X]
     [MetrizableSpace X] [MulAction G X] [ContinuousConstSMul G X]
@@ -575,8 +585,11 @@ theorem exists_isStrictlyAI_almostOneToOneFactor
       (_ : MetrizableSpace Y) (_ : MulAction G Y) (_ : ContinuousConstSMul G Y),
       MulAction.IsMinimal G Y ∧ IsStrictlyAI G Y ∧ ∃ π : Y → X, IsAlmostOneToOneFactor G π := by
   obtain ⟨x, hx⟩ := hdist
-  obtain ⟨M, top, sem, fr, cp, t2, ed, ac, cs, mi, model, f, hf, hbase⟩ := Veech.exists_model hx
-  exact Veech.exists_extension_of_ideal hf (hbase.symm ▸ hx)
+  let : Small.{u} G := Countable.toSmall _
+  obtain ⟨M, top, sem, base, fr, cp, t2, ed, ac, cs, mi, model, f, hf, hbase⟩ :=
+    Veech.exists_minimalIdeal_isFactorMap hx
+  exact Veech.exists_isStrictlyAI_almostOneToOneFactor_of_minimalIdeal
+    (base := base) hf (hbase.symm ▸ hx)
 
 section EquicontinuousFactorCorollary
 
@@ -671,7 +684,9 @@ private lemma exists_succ_stage_subsingleton_to_nontrivial
 
 /-- **Veech's Nontrivial Equicontinuous Factor Theorem**: every minimal continuous action of a
 countable group $G$ on a nontrivial compact metrizable uniform space $X$ possessing at least one
-distal point admits a nontrivial compact metrizable minimal uniformly equicontinuous factor. -/
+distal point admits a nontrivial compact metrizable minimal uniformly equicontinuous factor.
+See Veech (1970, Theorem 6.1, DOI 10.2307/2373504) and de Vries (1993, Chapter VI,
+Corollary 4.13, DOI 10.1007/978-94-015-8171-4). -/
 theorem exists_nontrivial_equicontinuous_factor_of_isPointDistal
     {G : Type*} {X : Type u} [Group G] [Countable G] [UniformSpace X] [CompactSpace X]
     [MetrizableSpace X] [Nontrivial X] [MulAction G X] [ContinuousConstSMul G X]
