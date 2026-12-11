@@ -6,6 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Basic
+public import PaperLib.Analysis.MvPolynomial.FischerInner.Basic
 import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
@@ -30,7 +31,6 @@ pairings are finite sums and no conjugation is needed. The integral is replaced 
 
 * `weightedPair w`: the bilinear coefficient pairing `∑ₘ w m * coeff m f * coeff m g`.
 * `coeffPair f g`: the plain coefficient pairing, the weight `1`.
-* `multiFactorial K`: the multi-index factorial `∏ᵢ (Kᵢ)!`.
 * `factorialPair f g`: the factorial-weighted pairing, the weight `m!`.
 * `PairIntertwines P S R ε`: the statement
   `coeffPair (P * f) (S * g) = ε * coeffPair (R * f) (R * g)` for all `f`, `g`.
@@ -40,6 +40,8 @@ pairings are finite sums and no conjugation is needed. The integral is replaced 
 * `coeffPair_self_pos`: the plain pairing is positive definite.
 * `PairIntertwines.add_smul_sq`: the edge identity for `xₐ + c x_b` with `c * c = 1`. The two
   cases used later are `PairIntertwines.sub_sq` (`c = -1`) and `PairIntertwines.add_sq` (`c = 1`).
+* `factorialPair_eq_fischerBilin`: the factorial-weighted pairing is PaperLib's
+  `MvPolynomial.fischerBilin`.
 * `factorialPair_eq_coeffPair`: dividing the coefficients of one argument by the multi-index
   factorials turns the factorial-weighted pairing into the plain one.
 
@@ -288,27 +290,23 @@ theorem add_sq (a b : σ) :
 
 end PairIntertwines
 
-/-! ### 4. The Factorial-Weighted Pairing -/
+/-! ### 4. The Factorial-Weighted Pairing
 
-/-- The multi-index factorial `K! = ∏ᵢ (Kᵢ)!`. -/
-@[expose] def multiFactorial (K : σ →₀ ℕ) : ℕ :=
-  K.prod fun _ n ↦ n.factorial
+The multi-index factorial `K! = ∏ᵢ (Kᵢ)!` is `MvPolynomial.multiFactorial`, and the weighted
+pairing with weight `K!` is PaperLib's Fischer bilinear form `MvPolynomial.fischerBilin`. -/
 
-@[simp]
-theorem multiFactorial_zero : multiFactorial (0 : σ →₀ ℕ) = 1 := Finsupp.prod_zero_index
-
-@[simp]
-theorem multiFactorial_single (v : σ) (n : ℕ) :
-    multiFactorial (Finsupp.single v n) = n.factorial :=
-  Finsupp.prod_single_index Nat.factorial_zero
-
-theorem multiFactorial_pos (K : σ →₀ ℕ) : 0 < multiFactorial K :=
-  Finset.prod_pos fun _ _ ↦ Nat.factorial_pos _
+theorem weightedPair_multiFactorial :
+    weightedPair (fun m ↦ (multiFactorial m : α)) = fischerBilin σ α :=
+  LinearMap.ext₂ fun f g ↦ by rw [weightedPair_apply, fischerBilin_def]
 
 /-- The factorial-weighted pairing `⟨f, g⟩ = ∑ₖ K! coe(xᴷ, f) coe(xᴷ, g)` on polynomials, the
 weighted pairing with weight `K!`. -/
 noncomputable def factorialPair (f g : MvPolynomial σ α) : α :=
   weightedPair (fun m ↦ (multiFactorial m : α)) f g
+
+theorem factorialPair_eq_fischerBilin (f g : MvPolynomial σ α) :
+    factorialPair f g = fischerBilin σ α f g := by
+  rw [factorialPair, weightedPair_multiFactorial]
 
 theorem factorialPair_def (f g : MvPolynomial σ α) :
     factorialPair f g = ∑ m ∈ g.support, (multiFactorial m : α) * f.coeff m * g.coeff m :=
