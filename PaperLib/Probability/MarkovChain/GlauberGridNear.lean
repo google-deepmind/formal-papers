@@ -278,7 +278,7 @@ private lemma auxExcess_self_nonpos (hd : (glauberGraph m n).dist σ₁ σ₂ �
   rw [auxExcess_def, auxAccept_of_isFreeColor (isFreeColor_self σ₁ x),
     auxAccept_of_isFreeColor h₂, auxResult_of_isFreeColor (isFreeColor_self σ₁ x),
     auxResult_of_isFreeColor h₂, glauberStep_self, hx, glauberStep_self]
-  exact coupledExcess_nonpos_of_eq hd
+  exact coupledExcess_self_nonpos hd
 
 variable (hne : σ₁ v ≠ σ₂ v) (heq : ∀ u, u ≠ v → σ₁ u = σ₂ u)
 include hne heq

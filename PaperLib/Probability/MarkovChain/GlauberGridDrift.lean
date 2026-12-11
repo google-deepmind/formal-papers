@@ -64,7 +64,7 @@ lemma coupledExcess_comm (a₁ a₂ d₁₂ d₁ d₂ : ℕ) :
   ring
 
 /-- Equal thresholds and results at distance at most $1$ give no excess. -/
-lemma coupledExcess_nonpos_of_eq {a d₁₂ d₁ d₂ : ℕ} (h : d₁₂ ≤ 1) :
+lemma coupledExcess_self_nonpos {a d₁₂ d₁ d₂ : ℕ} (h : d₁₂ ≤ 1) :
     coupledExcess a a d₁₂ d₁ d₂ ≤ 0 := by
   simp only [coupledExcess_def, min_self, sub_self, zero_mul, add_zero]
   exact mul_nonpos_of_nonneg_of_nonpos (by positivity) (by omega)
@@ -622,7 +622,7 @@ theorem auxExcess_nonpos_of_far (hne : σ₁ v ≠ σ₂ v) (heq : ∀ u, u ≠ 
     have hf₂ := hfree.mp hf
     rw [auxExcess_def, auxAccept_of_isFreeColor hf, auxAccept_of_isFreeColor hf₂,
       auxResult_of_isFreeColor hf, auxResult_of_isFreeColor hf₂]
-    refine coupledExcess_nonpos_of_eq (dist_le_one_of_eq_off (v := v) fun u hu ↦ ?_)
+    refine coupledExcess_self_nonpos (dist_le_one_of_eq_off (v := v) fun u hu ↦ ?_)
     simp only [glauberStep_apply]
     rw [heq u hu]
     split_ifs <;> first | rfl | (exfalso; tauto)
@@ -634,7 +634,7 @@ theorem auxExcess_nonpos_of_far (hne : σ₁ v ≠ σ₂ v) (heq : ∀ u, u ≠ 
     · -- the same tower in both copies
       rw [auxExcess_def, auxAccept_of_isTowerAt hf hp, auxAccept_of_isTowerAt hf₂ hp₂,
         auxResult_of_isTowerAt hf hp, auxResult_of_isTowerAt hf₂ hp₂]
-      refine coupledExcess_nonpos_of_eq (dist_le_one_of_eq_off (v := v) fun u hu ↦ ?_)
+      refine coupledExcess_self_nonpos (dist_le_one_of_eq_off (v := v) fun u hu ↦ ?_)
       have hk1 := hp.left.one_le
       simp only [towerMove_def, towerShift_apply, towerShiftColor_def,
         heq u hu, heq _ (hav 0 (Nat.zero_le k)).left, heq _ (hav 1 hk1).left]
@@ -655,7 +655,7 @@ theorem auxExcess_nonpos_of_far (hne : σ₁ v ≠ σ₂ v) (heq : ∀ u, u ≠ 
       · exact ⟨p, k - 1, hp₁⟩
     rw [auxExcess_def, auxAccept_of_not hf h₁, auxAccept_of_not hf₂ h₂, auxResult_of_not hf h₁,
       auxResult_of_not hf₂ h₂]
-    exact coupledExcess_nonpos_of_eq h12
+    exact coupledExcess_self_nonpos h12
 
 end Far
 
