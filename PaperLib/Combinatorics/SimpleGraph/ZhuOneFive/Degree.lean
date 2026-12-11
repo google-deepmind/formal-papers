@@ -11,14 +11,31 @@ import Mathlib.Algebra.MvPolynomial.CommRing
 /-!
 # Degree in a Block of Variables
 
-For a finite set `J` of variables, `jdeg J m = ∑_{v ∈ J} m v` is the degree of the monomial
-`x^m` in the variables of `J`. We bound the `J`-degree of every monomial of a polynomial from
-below (`JDegGE`), from above (`JDegLE`) and strictly from above (`JDegLT`), and show that the
-pairing `factorialPair` vanishes as soon as the two bounds are incompatible
-(`factorialPair_eq_zero_of_jDegGE_of_jDegLT`). This is the degree bookkeeping in steps 4 and 5
-of the proof of Lemma 2 of Zhu, *Every nice graph is (1,5)-choosable* (`arXiv:2104.05410`).
+For a finite set `J` of variables we bound the `J`-degree of every monomial of a polynomial from
+below, from above and strictly from above, and show that the factorial-weighted pairing vanishes as
+soon as two such bounds are incompatible. We also record how `edgeSum` and `edgeDiff` look on an
+edge `s(a, b)`.
 
-We also record how `edgeSum` and `edgeDiff` look on an edge `s(a, b)`.
+## Main definitions
+
+* `jdeg J m`: the degree `∑_{v ∈ J} m v` of the monomial `x ^ m` in the variables of `J`.
+* `JDegGE J d p`, `JDegLE J d p`, `JDegLT J d p`: every monomial of `p` has `J`-degree at least, at
+  most, less than `d`.
+
+## Main results
+
+* `factorialPair_eq_zero_of_jDegGE_of_jDegLT`: the pairing of two polynomials with incompatible
+  `J`-degrees vanishes.
+* `exists_prod_add_eq_of_jDegGE`, `exists_prod_add_eq_of_jDegLE`: splitting a product of binomials
+  by `J`-degree.
+
+All results are proved under the standard Lean axioms.
+
+## References
+
+* [Zhu2022] Xuding Zhu, *Every nice graph is (1,5)-choosable*, J. Combin. Theory Ser. B **157**
+  (2022), 524–551, DOI `10.1016/j.jctb.2022.08.006` (`arXiv:2104.05410`), the degree
+  bookkeeping in the proof of Lemma 2.
 -/
 
 public section

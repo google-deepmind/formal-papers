@@ -8,22 +8,38 @@ module
 public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.Cover.Basic
 
 /-!
-# Good Subsets (Lemma 3 of Zhu)
+# Good Subsets of a Nice Graph
 
-For a graph given by its finite edge set `E` and a set `J` of vertices we use
+For a graph given by its finite edge set `E` and a set `J` of vertices we study the neighbourhoods
+of vertices inside and outside `J` and the subsets `J` that are good for the covering argument.
 
-- `nJ E J v`: the neighbours of `v` in `J`;
-- `nOut E J v`: the neighbours of `v` outside `J`;
-- `privN E J j`: the private neighbours of `j`, the vertices `i ∉ J` whose only neighbour in `J`
-  is `j` (Definition 7 of Zhu, *Every nice graph is (1,5)-choosable*, `arXiv:2104.05410`).
+In the last condition of `IsGood` we ask for a neighbour in `J` of every end of an isolated edge of
+`G - J`, and we ask that `J` meets an edge (the source asks `J ≠ ∅` for a graph without isolated
+vertices). The existence proof follows the source: take a maximum independent set `J₀` with the
+fewest isolated edges between `J₀` and its complement, then add a maximal independent set of the
+union of the private neighbourhoods of size at least two.
 
-`IsGood E J` is Definition 8 of the paper (conditions (J1)–(J5)). In (J5) we ask for a neighbour
-in `J` of every end of an isolated edge of `G - J`, and we ask that `J` meets an edge (the paper
-asks `J ≠ ∅` for a graph without isolated vertices).
+## Main definitions
 
-`exists_isGood` is Lemma 3: every nice graph with an edge has a good subset. The proof follows the
-paper: take a maximum independent set `J₀` with the fewest isolated edges of `G_{J₀,3}`, then add a
-maximal independent set of the union of the private neighbourhoods of size at least two.
+* `nJ E J v`, `nOut E J v`: the neighbours of `v` in `J` and outside `J`.
+* `privN E J j`: the private neighbours of `j`, the vertices `i ∉ J` whose only neighbour in `J`
+  is `j`.
+* `IsIndep E J`: `J` is an independent set.
+* `Nice E`: the graph has no loops and no isolated edges.
+* `IsGood E J`: `J` is a good subset.
+
+## Main results
+
+* `exists_isGood`: every nice graph with an edge has a good subset.
+* `card_edgesJ1_lt`: removing the edges that meet a good subset leaves fewer edges.
+
+All results are proved under the standard Lean axioms.
+
+## References
+
+* [Zhu2022] Xuding Zhu, *Every nice graph is (1,5)-choosable*, J. Combin. Theory Ser. B **157**
+  (2022), 524–551, DOI `10.1016/j.jctb.2022.08.006` (`arXiv:2104.05410`), Section 3
+  (Definitions 7 and 8 and Lemma 3).
 -/
 
 public section
@@ -56,7 +72,7 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 @[expose] def Nice (E : Finset (Sym2 V)) : Prop :=
   (∀ e ∈ E, ¬ e.IsDiag) ∧ ∀ e ∈ E, ¬ IsIsolatedIn E e
 
-/-- **Definition 8** (Zhu): `J` is a good subset. -/
+/-- [Zhu2022, Definition 8]: `J` is a good subset. -/
 structure IsGood (E : Finset (Sym2 V)) (J : Finset V) : Prop where
   touch : ∃ e ∈ E, ∃ w ∈ e, w ∈ J
   /-- (J1): the edges inside `J` form a matching. -/
@@ -219,7 +235,7 @@ private theorem exists_maxIndep_minIso (E : Finset (Sym2 V)) : ∃ J₀ : Finset
   simp only [Ind', Ind, mem_filter, mem_univ, true_and] at hJ₀ hmin hmax hJ₁
   refine ⟨J₀, hJ₀.1, fun J hJ ↦ hJ₀.2 ▸ hmax J hJ, fun J hJ hc ↦ hmin J ⟨hJ, hc.trans hJ₀.2⟩⟩
 
-/-- **Lemma 3** (Zhu): a nice graph with an edge has a good subset. -/
+/-- [Zhu2022, Lemma 3]: a nice graph with an edge has a good subset. -/
 theorem exists_isGood (hE : Nice E) (hne : E.Nonempty) : ∃ J, IsGood E J := by
   classical
   obtain ⟨J₀, hJ₀, hmax, hmin⟩ := exists_maxIndep_minIso E

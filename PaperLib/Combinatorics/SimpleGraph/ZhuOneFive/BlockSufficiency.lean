@@ -10,28 +10,38 @@ public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.GramNonsingular
 import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.Degree
 
 /-!
-# The Algebraic Core of Zhu's Key Lemma
+# Sufficiency From Four Blocks of Edges
 
-This file proves the polynomial heart of Lemma 2 (the Key Lemma) of Xuding Zhu,
-*Every nice graph is (1,5)-choosable* (`arXiv:2104.05410`), in the following form.
+Split an edge set `E` into four parts. The edges of `E₁` live on a set `A` of vertices, the edges
+of `E₂` are vertex-disjoint and live on a set `B`, the edges of `E₃` have exactly one end in a
+finite set `J`, and the edges of `E₄` have both ends in `J`; the sets `A`, `B`, `J` are pairwise
+disjoint. Suppose
 
-Split an edge set `E` into four parts. The edges of `E₁` live on a set `A` of vertices, the
-edges of `E₂` are vertex-disjoint and live on a set `B`, the edges of `E₃` have exactly one end
-in a finite set `J`, and the edges of `E₄` have both ends in `J`; the sets `A`, `B`, `J` are
-pairwise disjoint. Suppose
-
-- `F₁ ∈ W^{K₁}` uses only the variables of `A` and `⟨F₁, Q_{E₁}⟩ ≠ 0`;
+- `F₁ ∈ edgeW K₁` uses only the variables of `A` and `factorialPair F₁ (edgeQ E₁) ≠ 0`;
 - each `e ∈ E₂` comes with an end `iE e ∈ e` and a vertex `jE e ∈ J` (so that `s(iE e, jE e)`
-  is the covering edge `C_e` of the paper);
-- `c • φ ∈ W^{K₃}` for Zhu's polynomial `φ = zhuPhi P u v tp tm` on vertices of `J`, whose
-  partner `ψ` dominates the monomial `∏_{e ∈ E₃} x_{(J-end of e)}`;
-- for each `e ∈ E₄` and each end `w` of `e`, `x_w ∈ W^{K₄ e}`.
+  is the covering edge of `e`);
+- `c • φ ∈ edgeW K₃` for the polynomial `φ = zhuPhi P u v tp tm` on vertices of `J`, whose
+  partner `ψ` dominates the monomial `∏_{e ∈ E₃} x_{J-end of e}`;
+- for each `e ∈ E₄` and each end `w` of `e`, `x_w ∈ edgeW (K₄ e)`.
 
-Then `K₁ + K₂ + K₃ + ∑_{e ∈ E₄} K₄ e` is sufficient for `E`, where `K₂` counts the covering
-edges `s(iE e, jE e)` (`isSufficient_of_blocks`). The degree conditions of the paper (the
-reduction to `d_{C₃}(j) = 2 d_{G_{J,3}}(j)` and Lemma 10) are absorbed by the adjointness of the
-pairing: we pair with `x^m Q_E` for a monomial `x^m` in the variables of `J`, and then move
-`x^m` to the other side (`exists_mem_edgeW_factorialPair_eq_monomial_mul`).
+Then `K₁ + K₂ + K₃ + ∑_{e ∈ E₄} K₄ e` is sufficient for `E`, where `K₂` counts the covering edges
+`s(iE e, jE e)`. The degree conditions of the source are absorbed by the adjointness of the pairing:
+we pair with `x ^ m * edgeQ E` for a monomial `x ^ m` in the variables of `J`, and then move `x ^ m`
+to the other side.
+
+## Main results
+
+* `factorialPair_prod_prod_of_supported`: the pairing is multiplicative over factors that live on
+  pairwise disjoint blocks of variables.
+* `isSufficient_of_blocks`: the sufficiency statement above.
+
+All results are proved under the standard Lean axioms.
+
+## References
+
+* [Zhu2022] Xuding Zhu, *Every nice graph is (1,5)-choosable*, J. Combin. Theory Ser. B **157**
+  (2022), 524–551, DOI `10.1016/j.jctb.2022.08.006` (`arXiv:2104.05410`), Lemma 2 (the
+  Key Lemma), whose algebraic core this file proves.
 -/
 
 public section
@@ -122,7 +132,7 @@ private theorem exists_not_of_forall {S : Finset (Sym2 σ)} (p : σ → Prop)
     (h : ∀ e ∈ S, ∀ w ∈ e, ¬ p w) : ∀ e ∈ S, ∃ w ∈ e, ¬ p w :=
   fun e he ↦ ⟨_, Sym2.out_fst_mem e, h e he _ (Sym2.out_fst_mem e)⟩
 
-/-- **Algebraic core of Lemma 2** (Zhu). See the module docstring for the hypotheses. -/
+/-- Algebraic core of [Zhu2022, Lemma 2]. See the module docstring for the hypotheses. -/
 theorem isSufficient_of_blocks [DecidableEq σ] {J : Finset σ} {A B : Set σ}
     (hAJ : ∀ w ∈ J, w ∉ A) (hBJ : ∀ w ∈ J, w ∉ B) (hAB : Disjoint A B)
     {E₁ E₂ E₃ E₄ : Finset (Sym2 σ)}
@@ -159,7 +169,7 @@ theorem isSufficient_of_blocks [DecidableEq σ] {J : Finset σ} {A B : Set σ}
   set X₂ : MvPolynomial σ ℝ := ∏ e ∈ E₂, X (iE e) with hX₂
   set F₂ : MvPolynomial σ ℝ := ∏ e ∈ E₂, edgeSum s(iE e, jE e) with hF₂
   set φ := zhuPhi P u v tp tm
-  -- Lemma 11 gives the monomial `x^L` of `Q_{E₄}`.
+  -- [Zhu2022, Lemma 11] gives the monomial `x^L` of `Q_{E₄}`.
   have hQ₄ : Q₄ ≠ 0 := edgeQ_ne_zero hE₄d
   obtain ⟨L, hL, hLne⟩ := exists_mem_support_factorialPair_zhuPhi_ne_zero huv tp tm hQ₄
   obtain ⟨w, hw, rfl⟩ := exists_eq_sum_single_of_mem_support_edgeQ hL

@@ -14,23 +14,38 @@ import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 /-!
 # Coefficient Pairings of Real Multivariate Polynomials
 
-Two pairings on `MvPolynomial σ ℝ` used in Xuding Zhu, *Every nice graph is (1,5)-choosable*
-(J. Combin. Theory Ser. B 157 (2022), `arXiv:2104.05410`), Sections 2 and 6, proved under
-standard Lean axioms:
+Two bilinear pairings on `MvPolynomial σ ℝ` and the relation between them. The plain pairing is
+symmetric, positive definite and invariant under multiplying both arguments by a variable. The
+factorial-weighted pairing is the one for which multiplication by a variable is adjoint to the
+partial derivative (see `Fischer.lean`).
 
-- the plain coefficient pairing `coeffPair f g = ∑ₖ coe(xᴷ, f) coe(xᴷ, g)`, which is symmetric,
-  bilinear, positive definite, and invariant under multiplying both arguments by a variable;
-- the factorial-weighted pairing `factorialPair f g = ∑ₖ K! coe(xᴷ, f) coe(xᴷ, g)`, together
-  with Lemma 12 of the paper (`factorialPair_eq_coeffPair`), which converts one into the other.
+The source works over `ℂ` and evaluates the plain pairing as an integral over the torus. All
+polynomials used there have real coefficients, so we work over `ℝ`, where both pairings are finite
+sums and no conjugation is needed. The integral is replaced by `PairIntertwines`, which is closed
+under products, and by the two identities `PairIntertwines.sub_sq` and `PairIntertwines.add_sq`.
 
-The paper works over `ℂ` and evaluates the plain pairing as an integral over the torus. All
-polynomials used in the paper's proof have real coefficients, so we work over `ℝ`, where both
-pairings are plain finite sums and no conjugation is needed.
+## Main definitions
 
-We also introduce `PairIntertwines P S R ε`, the statement that
-`coeffPair (P * f) (S * g) = ε * coeffPair (R * f) (R * g)` for all `f g`. It is closed under
-products, and the two factors `(xₐ - x_b)²` and `(xₐ + x_b)²` intertwine with `xₐ x_b`. This is
-the algebraic replacement for the torus integral in the proof of Lemma 11.
+* `coeffPair f g`: the plain coefficient pairing `∑ₘ coeff m f * coeff m g`.
+* `multiFactorial K`: the multi-index factorial `∏ᵢ (Kᵢ)!`.
+* `factorialPair f g`: the factorial-weighted pairing `∑ₘ m! * coeff m f * coeff m g`.
+* `PairIntertwines P S R ε`: the statement
+  `coeffPair (P * f) (S * g) = ε * coeffPair (R * f) (R * g)` for all `f`, `g`.
+
+## Main results
+
+* `coeffPair_self_pos`: the plain pairing is positive definite.
+* `PairIntertwines.sub_sq`, `PairIntertwines.add_sq`: the two edge identities.
+* `factorialPair_eq_coeffPair`: dividing the coefficients of one argument by the multi-index
+  factorials turns the factorial-weighted pairing into the plain one.
+
+All results are proved under the standard Lean axioms.
+
+## References
+
+* [Zhu2022] Xuding Zhu, *Every nice graph is (1,5)-choosable*, J. Combin. Theory Ser. B **157**
+  (2022), 524–551, DOI `10.1016/j.jctb.2022.08.006` (`arXiv:2104.05410`), Sections 2 and 6 and
+  Lemma 12.
 -/
 
 public section
@@ -217,7 +232,7 @@ theorem add_sq (a b : σ) :
 
 end PairIntertwines
 
-/-! ### 3. The Factorial-Weighted Pairing and Lemma 12 -/
+/-! ### 3. The Factorial-Weighted Pairing -/
 
 /-- The multi-index factorial `K! = ∏ᵢ (Kᵢ)!`. -/
 @[expose] def multiFactorial (K : σ →₀ ℕ) : ℕ :=
@@ -257,7 +272,7 @@ theorem factorialPair_sum_left {ι : Type*} (s : Finset ι) (f : ι → MvPolyno
   | empty => simp [factorialPair]
   | insert a s ha ih => rw [sum_insert ha, sum_insert ha, factorialPair_add_left, ih]
 
-/-- **Lemma 12** (Zhu). If `coe(xᴷ, f̃) = coe(xᴷ, f) / K!` for every monomial `xᴷ` of `g`,
+/-- [Zhu2022, Lemma 12]. If `coe(xᴷ, f̃) = coe(xᴷ, f) / K!` for every monomial `xᴷ` of `g`,
 then `⟨f̃, g⟩ = (f, g)`. -/
 theorem factorialPair_eq_coeffPair {f f' g : MvPolynomial σ ℝ}
     (h : ∀ m ∈ g.support, (multiFactorial m : ℝ) * f'.coeff m = f.coeff m) :

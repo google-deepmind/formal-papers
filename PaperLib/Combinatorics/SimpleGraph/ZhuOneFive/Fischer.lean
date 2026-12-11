@@ -12,16 +12,23 @@ public import Mathlib.Algebra.MvPolynomial.PDeriv
 # The Factorial-Weighted (Fischer) Pairing
 
 Algebraic properties of the factorial-weighted pairing
-`factorialPair f g = ∑ₖ K! coe(xᴷ, f) coe(xᴷ, g)` on real polynomials, used in the proof of
-the Key Lemma of Xuding Zhu, *Every nice graph is (1,5)-choosable* (`arXiv:2104.05410`),
-proved under standard Lean axioms:
+`factorialPair f g = ∑ₘ m! * coeff m f * coeff m g` on real polynomials.
 
-- bilinearity and symmetry (`factorialPair_comm`);
-- adjointness of differentiation and multiplication by a variable
-  (`factorialPair_pderiv_left`): `⟨∂ᵥ f, g⟩ = ⟨f, xᵥ g⟩`;
-- multiplicativity over disjoint blocks of variables (`factorialPair_mul_mul_of_supported`):
-  `⟨f g, h k⟩ = ⟨f, h⟩ ⟨g, k⟩` when `f, h` only use variables in `A` and `g, k` only use
-  variables outside `A`.
+## Main results
+
+* `factorialPair_comm` and the linearity lemmas: the pairing is symmetric and bilinear.
+* `factorialPair_pderiv_left`, `factorialPair_mul_X`: differentiation and multiplication by a
+  variable are adjoint.
+* `factorialPair_mul_pow_of_adjoint`: adjointness passes to powers and iterates.
+* `factorialPair_mul_mul_of_supported`: the pairing is multiplicative over disjoint blocks of
+  variables.
+
+All results are proved under the standard Lean axioms.
+
+## References
+
+* [Zhu2022] Xuding Zhu, *Every nice graph is (1,5)-choosable*, J. Combin. Theory Ser. B **157**
+  (2022), 524–551, DOI `10.1016/j.jctb.2022.08.006` (`arXiv:2104.05410`), Section 2.
 -/
 
 public section

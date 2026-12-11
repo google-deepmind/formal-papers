@@ -11,23 +11,39 @@ import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Combinatorics.Hall.Basic
 
 /-!
-# The Vertex Data of Lemma 9
+# Vertex Data for the Covering Family of a Good Subset
 
-This builds the vertex data of `algCh_four_of_data` for a good subset `J`, following the proof of
-Lemma 9 in Zhu, *Every nice graph is (1,5)-choosable*, `arXiv:2104.05410`.
+This file builds the vertex data required by `algCh_four_of_data` for a good subset `J`.
 
-* A vertex `ie e` of the triangle through an edge `e` inside `J` is non-cyclic, with
-  `{x, y}` the ends of `e`.
+* A vertex `ie e` of the triangle through an edge `e` inside `J` is non-cyclic, with `{x, y}` the
+  ends of `e`.
 * An isolated edge of `G - J` with an end that has one neighbour in `J` is covered at that end.
-  Otherwise it is covered at an end of the first kind, if there is one.
+  Otherwise it is covered at the end of the first kind, if there is one.
 * The remaining isolated edges `i₁ i₂` of `G - J` have both ends with at least two neighbours in
   `J`. Each end `p` gets a neighbour `u p ∈ J` (the covering edge goes on `p (u p)`), chosen by
   Hall's theorem so that every vertex of `J` with a private neighbour, all of whose other
   neighbours are such ends, sees an end `p` with `u p ≠ j`. Then either both ends are non-cyclic
   and carry an extra path, or only `i₁` is.
 
-The one hypothesis besides goodness (`hspec`) excludes a vertex of `J` with a private neighbour
-whose only neighbour with two neighbours in `J` is an end of an isolated edge of `G - J`.
+The one hypothesis besides goodness excludes a vertex of `J` with a private neighbour whose only
+neighbour with two neighbours in `J` is an end of an isolated edge of `G - J`.
+
+## Main definitions
+
+* `bigOut E J j`: the neighbours outside `J` of `j` with at least two neighbours in `J`.
+
+## Main results
+
+* `algCh_four_of_isGood`: if `J` is good, `edgesJ1 E J` is algebraically `(1,5)`-choosable and the
+  hypothesis above holds, then `E` is algebraically `(1,5)`-choosable.
+
+All results are proved under the standard Lean axioms.
+
+## References
+
+* [Zhu2022] Xuding Zhu, *Every nice graph is (1,5)-choosable*, J. Combin. Theory Ser. B **157**
+  (2022), 524–551, DOI `10.1016/j.jctb.2022.08.006` (`arXiv:2104.05410`), Section 5
+  (Lemma 9).
 -/
 
 public section
@@ -134,8 +150,8 @@ private theorem exists_hall_choice (o1 o2 : V → V) (Pset : Finset V)
       · exact Ne.symm h1
       · exact Ne.symm h2
 
-/-- Lemma 9 (Zhu): if `J` is good, `E_{J,1}` is algebraically `(1,5)`-choosable and no vertex of
-`J` with a private neighbour has an end of an isolated edge of `G - J` as its only neighbour with
+/-- [Zhu2022, Lemma 9]: if `J` is good, `E_{J,1}` is algebraically `(1,5)`-choosable and no vertex
+of `J` with a private neighbour has an end of an isolated edge of `G - J` as its only neighbour with
 two neighbours in `J`, then `E` is algebraically `(1,5)`-choosable. -/
 theorem algCh_four_of_isGood (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edgesJ1 E J) 4)
     (hspec : ∀ j ∈ J, (privN E J j).Nonempty → ∀ p, bigOut E J j = {p} →

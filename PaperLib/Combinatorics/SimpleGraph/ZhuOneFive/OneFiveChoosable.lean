@@ -10,18 +10,29 @@ import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.CoverAssignment
 import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.LightEdgeReduction
 
 /-!
-# Every Nice Graph Is Algebraically `(1,5)`-Choosable
-
-This is Theorem 3 of Zhu, *Every nice graph is (1,5)-choosable*, `arXiv:2104.05410`.
+# Every Nice Graph Is Algebraically (1,5)-Choosable
 
 The proof is by induction on the number of edges.
 
 * If an edge `uv` meets at most `5` edges (itself included), has a further edge `uw` at `u`, and
-  removing all edges at `u` or `v` leaves a nice graph, then Lemmas 6 and 7 (`algCh_of_light_edge`)
-  reduce to the smaller graph.
+  removing all edges at `u` or `v` leaves a nice graph, then `algCh_of_light_edge` reduces to the
+  smaller graph.
 * Otherwise take a good subset `J` of minimum size. Removing a vertex of `J` keeps `J` good under
-  the conditions of `isGood_erase`, and the obstruction to the reduction (`obstruction`) shows
-  that `J` satisfies the extra hypothesis of `algCh_four_of_isGood` (Lemma 9).
+  suitable conditions, and the obstruction to the reduction shows that `J` satisfies the extra
+  hypothesis of `algCh_four_of_isGood`.
+
+## Main results
+
+* `algCh_four`: every nice graph is algebraically `(1,5)`-choosable.
+* `algCh_five`: every nice graph is algebraically `(1,6)`-choosable, a weakening of `algCh_four`.
+
+All results are proved under the standard Lean axioms.
+
+## References
+
+* [Zhu2022] Xuding Zhu, *Every nice graph is (1,5)-choosable*, J. Combin. Theory Ser. B **157**
+  (2022), 524–551, DOI `10.1016/j.jctb.2022.08.006` (`arXiv:2104.05410`), Section 5
+  (Theorem 3; Lemma 5 for removing a vertex from a good subset; Theorem 2 for the weaker bound).
 -/
 
 public section
@@ -224,9 +235,9 @@ private theorem obstruction (hE : Nice E) (hirr : ∀ a b t, Light E a b t → �
     rw [Sym2.eq_swap] at habE hiso
     exact obstruction_aux hE hirr hl.left habE hbu hbv hau hav hiso ht hf
 
-/-! ### 4. Removing a Vertex From a Good Subset (Lemma 5) -/
+/-! ### 4. Removing a Vertex From a Good Subset -/
 
-/-- Lemma 5 (Zhu): if `q ∈ J` has a private neighbour, and its other neighbours outside `J` (of
+/-- [Zhu2022, Lemma 5]: if `q ∈ J` has a private neighbour, and its other neighbours outside `J` (of
 which there is one) have at least three neighbours in `J`, then `J \ {q}` is good. -/
 private theorem isGood_erase (hJ : IsGood E J) {q : V} (hq : q ∈ J) (hpr : (privN E J q).Nonempty)
     (hbig : (bigOut E J q).Nonempty) (h3 : ∀ o ∈ bigOut E J q, 3 ≤ (nJ E J o).card) :
@@ -352,7 +363,7 @@ private theorem isGood_erase (hJ : IsGood E J) {q : V} (hq : q ∈ J) (hpr : (pr
     rw [erase_eq_of_notMem hqw]
     exact hJ.cover₂ e he2 w hw
 
-/-! ### 5. The Extra Hypothesis of Lemma 9 -/
+/-! ### 5. The Extra Hypothesis for a Minimum Good Subset -/
 
 /-- For a good subset of minimum size in a graph without removable light edges, no vertex of `J`
 with a private neighbour has an end of an isolated edge of `G - J` as its only neighbour with two
@@ -455,7 +466,7 @@ private theorem no_special (hE : Nice E) (hJ : IsGood E J)
   rw [hqN] at this
   exact hj₂j (mem_singleton.mp this)
 
-/-! ### 6. Theorem 3 -/
+/-! ### 6. Induction on the Number of Edges -/
 
 private theorem exists_isGood_min (hE : Nice E) (hne : E.Nonempty) :
     ∃ J, IsGood E J ∧ ∀ J', IsGood E J' → J.card ≤ J'.card := by
@@ -466,7 +477,7 @@ private theorem exists_isGood_min (hE : Nice E) (hne : E.Nonempty) :
   exact ⟨J, (mem_filter.mp hJ).right, fun J' hJ' ↦ hmin J' (mem_filter.mpr ⟨mem_univ _, hJ'⟩)⟩
 
 omit [Fintype V] [DecidableEq V] in
-/-- **Theorem 3** (Zhu): every nice graph is algebraically `(1,5)`-choosable. -/
+/-- [Zhu2022, Theorem 3]: every nice graph is algebraically `(1,5)`-choosable. -/
 theorem algCh_four [Finite V] (hE : Nice E) : AlgCh E 4 := by
   classical
   have := Fintype.ofFinite V

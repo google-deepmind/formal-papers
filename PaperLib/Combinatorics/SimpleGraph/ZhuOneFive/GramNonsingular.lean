@@ -10,27 +10,39 @@ import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 
 /-!
-# Lemma 11 of Zhu's `(1,5)`-Choosability Paper by Pure Algebra
+# Nonvanishing of a Pairing Against Monomial Multiples
 
-Formalizes Lemma 11 of Xuding Zhu, *Every nice graph is (1,5)-choosable*
-(J. Combin. Theory Ser. B 157 (2022), `arXiv:2104.05410`), Section 6, under standard Lean axioms.
+Fix pairs `p ∈ P` with endpoints `u p ≠ v p` and multiplicities `t⁺ p`, `t⁻ p`. For every nonzero
+real polynomial `R` there is a monomial `x ^ K` of `R` such that `zhuPhi * x ^ K` pairs nontrivially
+with `zhuPsi * R` under the factorial-weighted pairing.
 
-Fix pairs `p ∈ P` with endpoints `u p ≠ v p` and multiplicities `t⁺ p, t⁻ p`, and put
-
-- `φ = ∏ₚ (x_{u p} - x_{v p})^{2 t⁺ p} (x_{u p} + x_{v p})^{2 t⁻ p}` (`zhuPhi`),
-- `ψ = ∏ₚ (x_{u p} x_{v p})^{t⁺ p + t⁻ p}` (`zhuPsi`), and
-- `T = ∑ₚ t⁺ p` (`zhuT`).
-
-**Lemma 11** (`exists_mem_support_factorialPair_zhuPhi_ne_zero`): for every nonzero real
-polynomial `R` there is a monomial `xᴷ` of `R` with `⟨φ xᴷ, ψ R⟩ ≠ 0`, where `⟨·,·⟩` is the
-factorial-weighted pairing.
-
-The paper proves that the matrix `(φ x^{K_i}, ψ x^{K_j})` is nonsingular by writing its quadratic
+The source proves that the matrix `(φ x^{K_i}, ψ x^{K_j})` is nonsingular by writing its quadratic
 form as `(-1)^T` times a nonnegative torus integral. We replace the integral by the identity
-`(φ f, ψ g) = (-1)^T (Q f, Q g)` for all `f g`, with `Q = ∏ₚ (x_{u p} - x_{v p})^{t⁺ p}
-(x_{u p} + x_{v p})^{t⁻ p}` (`zhuQ`), which follows from two edge identities in `Apolar.lean`.
-Positive definiteness of the plain pairing and the absence of zero divisors then give
-nonsingularity, and the rest of the proof (Claim 1 and Lemma 12) is linear algebra.
+`(φ f, ψ g) = (-1)^T (Q f, Q g)` for all `f`, `g`, which follows from two edge identities in
+`Apolar.lean`. Positive definiteness of the plain pairing and the absence of zero divisors then give
+nonsingularity, and the rest of the proof is linear algebra.
+
+## Main definitions
+
+* `zhuPhi P u v tp tm`: the polynomial
+  `∏ₚ (x_{u p} - x_{v p})^{2 t⁺ p} (x_{u p} + x_{v p})^{2 t⁻ p}`.
+* `zhuPsi P u v tp tm`: the monomial `∏ₚ (x_{u p} x_{v p})^{t⁺ p + t⁻ p}`.
+* `zhuQ P u v tp tm`: the polynomial `∏ₚ (x_{u p} - x_{v p})^{t⁺ p} (x_{u p} + x_{v p})^{t⁻ p}`.
+
+## Main results
+
+* `pairIntertwines_zhu`: the identity `(φ f, ψ g) = (-1)^T (Q f, Q g)`.
+* `exists_mem_support_factorialPair_ne_zero_of_pairIntertwines`: the abstract form of the
+  nonvanishing statement.
+* `exists_mem_support_factorialPair_zhuPhi_ne_zero`: the nonvanishing statement for `zhuPhi`.
+
+All results are proved under the standard Lean axioms.
+
+## References
+
+* [Zhu2022] Xuding Zhu, *Every nice graph is (1,5)-choosable*, J. Combin. Theory Ser. B **157**
+  (2022), 524–551, DOI `10.1016/j.jctb.2022.08.006` (`arXiv:2104.05410`), Section 6
+  (Lemma 11, with Claim 1 and Lemma 12 in its proof).
 -/
 
 public section
@@ -97,17 +109,17 @@ theorem zhuQ_ne_zero {P : Finset ι} {u v : ι → σ} (huv : ∀ p ∈ P, u p �
 
 end Defs
 
-/-! ### 2. Lemma 11 from an Intertwining Identity -/
+/-! ### 2. Nonvanishing from an Intertwining Identity -/
 
 /-- The quadratic form of the Gram matrix `(φ x^{K_i}, x^Ψ x^{K_j})` does not vanish on a
-nonzero polynomial. This is where the paper's torus integral is replaced by algebra. -/
+nonzero polynomial. This is where the torus integral of [Zhu2022] is replaced by algebra. -/
 private theorem coeffPair_mul_mul_self_ne_zero {φ S Q : MvPolynomial σ ℝ} {ε : ℝ}
     (hint : PairIntertwines φ S Q ε) (hε : ε ≠ 0) (hQ : Q ≠ 0) {F : MvPolynomial σ ℝ}
     (hF : F ≠ 0) : coeffPair (φ * F) (S * F) ≠ 0 := by
   rw [hint]
   exact mul_ne_zero hε (coeffPair_self_ne_zero (mul_ne_zero hQ hF))
 
-/-- **Lemma 11**, abstract form. If `(φ f, x^Ψ g) = ε (Q f, Q g)` for all `f g`, with `ε ≠ 0`
+/-- [Zhu2022, Lemma 11], abstract form. If `(φ f, x^Ψ g) = ε (Q f, Q g)` for all `f g`, with `ε ≠ 0`
 and `Q ≠ 0`, then every nonzero `R` has a monomial `xᴷ` with `⟨φ xᴷ, x^Ψ R⟩ ≠ 0`. -/
 theorem exists_mem_support_factorialPair_ne_zero_of_pairIntertwines
     {φ Q : MvPolynomial σ ℝ} {Ψ : σ →₀ ℕ} {ε : ℝ}
@@ -131,7 +143,7 @@ theorem exists_mem_support_factorialPair_ne_zero_of_pairIntertwines
   have hφF (β : κ → ℝ) (m : σ →₀ ℕ) :
       (φ * F β).coeff m = ∑ i : κ, β i * (φ * monomial (i : σ →₀ ℕ) 1).coeff m := by
     simp only [F, mul_sum, mul_smul_comm, coeff_sum, coeff_smul, smul_eq_mul]
-  -- Claim 1: the linear map `β ↦ M β` is injective, hence surjective.
+  -- [Zhu2022, Claim 1]: the linear map `β ↦ M β` is injective, hence surjective.
   have hinj : Function.Injective M.mulVecLin := by
     rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
     intro β hβ
@@ -162,7 +174,7 @@ theorem exists_mem_support_factorialPair_ne_zero_of_pairIntertwines
     simp only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, M, Matrix.of_apply] at this
     rw [hφF, ← this]
     exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
-  -- Lemma 12 turns `⟨φ F_β, x^Ψ R⟩` into `(φ R, x^Ψ R) = ε (Q R, Q R) ≠ 0`.
+  -- [Zhu2022, Lemma 12] turns `⟨φ F_β, x^Ψ R⟩` into `(φ R, x^Ψ R) = ε (Q R, Q R) ≠ 0`.
   have h12 : factorialPair (φ * F β) (monomial Ψ 1 * R) = coeffPair (φ * R) (monomial Ψ 1 * R) := by
     refine factorialPair_eq_coeffPair fun m hm ↦ ?_
     have hm' := mem_support_iff.mp hm
@@ -182,7 +194,7 @@ theorem exists_mem_support_factorialPair_ne_zero_of_pairIntertwines
   simp only [F, mul_sum, mul_smul_comm, factorialPair_sum_left, factorialPair_smul_left]
   exact Finset.sum_eq_zero fun i _ ↦ by rw [h i i.property, mul_zero]
 
-/-- **Lemma 11** (Zhu). If the pairs in `P` have distinct endpoints, then every nonzero real
+/-- [Zhu2022, Lemma 11]. If the pairs in `P` have distinct endpoints, then every nonzero real
 polynomial `R` has a monomial `xᴷ` with `⟨φ xᴷ, ψ R⟩ ≠ 0`. -/
 theorem exists_mem_support_factorialPair_zhuPhi_ne_zero {P : Finset ι} {u v : ι → σ}
     (huv : ∀ p ∈ P, u p ≠ v p) (tp tm : ι → ℕ) {R : MvPolynomial σ ℝ} (hR : R ≠ 0) :

@@ -13,18 +13,27 @@ import Mathlib.Algebra.MvPolynomial.CommRing
 /-!
 # Removing a Light Edge
 
-This file proves the reduction behind Lemmas 6 and 7 of Zhu, *Every nice graph is
-(1,5)-choosable*, `arXiv:2104.05410`, in one general form (`algCh_of_light_edge`).
-
 Let `uv` be an edge, `D` the set of edges at `u` or `v`, and `m = |D| - 1`. If `u` has a
-neighbour `w ≠ v` and `G - {u, v}` (the edges outside `D`) is algebraically
-`(1, b+1)`-choosable with `m ≤ b`, then so is `G`: put `m` on `uv` and `1` on `uw`.
+neighbour `w ≠ v` and `G - {u, v}` (the edges outside `D`) is algebraically `(1, b+1)`-choosable
+with `m ≤ b`, then so is `G`: put `m` on `uv` and `1` on `uw`.
 
 The proof multiplies the polynomial `F'` of `G - {u, v}` by `(x_u + x_v)^m (x_u + x_w)`. By
 adjointness, pairing with `Q_E = Q' · (x_u - x_v) · R` turns these factors into the operators
 `L = ∂_u + ∂_v` and `∂_u + ∂_w`. Since `L` kills `x_u - x_v` and `Q'`, and sends every factor of
 `R` to `±1`, the result is `± m! · Q'` plus a multiple of `x_u - x_v`, which pairs to `0` with
-`F'`. In the paper, Lemma 6 (1), Lemma 6 (2) and Lemma 7 are the cases `m = 1, 2, 3`.
+`F'`. The source treats the cases `m = 1, 2, 3` separately.
+
+## Main results
+
+* `algCh_of_light_edge`: the reduction above.
+
+All results are proved under the standard Lean axioms.
+
+## References
+
+* [Zhu2022] Xuding Zhu, *Every nice graph is (1,5)-choosable*, J. Combin. Theory Ser. B **157**
+  (2022), 524–551, DOI `10.1016/j.jctb.2022.08.006` (`arXiv:2104.05410`), Section 4
+  (Lemma 6 (1), Lemma 6 (2) and Lemma 7, in one general form).
 -/
 
 public section

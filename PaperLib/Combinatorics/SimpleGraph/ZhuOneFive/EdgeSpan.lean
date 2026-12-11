@@ -9,23 +9,34 @@ public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.Fischer
 public import Mathlib.Data.Sym.Sym2
 
 /-!
-# Edge Polynomials and the Spaces `W^K`
+# Edge Polynomials and the Spaces They Span
 
-For an edge `e` of a graph on vertex type `σ` (an element of `Sym2 σ`, with a fixed but
-arbitrary orientation `(e.out.1, e.out.2)`), put `edgeDiff e = x_{e.out.1} - x_{e.out.2}` and
-`edgeSum e = x_{e.out.1} + x_{e.out.2}`. Following Xuding Zhu, *Every nice graph is
-(1,5)-choosable* (`arXiv:2104.05410`), Section 2, we define
+For an edge `e` of a graph on the vertex type `σ` (an element of `Sym2 σ`, with the fixed but
+arbitrary orientation `(e.out.1, e.out.2)`) put `edgeDiff e = x_{e.out.1} - x_{e.out.2}` and
+`edgeSum e = x_{e.out.1} + x_{e.out.2}`. The degree index of the source is dropped from `edgeW`,
+since the pairing with `edgeQ E` makes it unnecessary.
 
-- `edgeQ E = ∏_{e ∈ E} edgeDiff e` (the paper's `Q_E`);
-- `edgeH K = ∏ₑ (edgeSum e)^{K e}` for `K : Sym2 σ →₀ ℕ` (the paper's `H^K_E`);
-- `edgeW K = span {edgeH K' : K' ≤ K}` (the paper's `W^K_E`, without the degree index, which
-  the pairing with `Q_E` makes unnecessary);
-- `IsSufficient E K`: some `F ∈ edgeW K` has `⟨F, Q_E⟩ ≠ 0` (Lemma 1 (3) of the paper).
+## Main definitions
 
-Main facts, proved under standard Lean axioms: `edgeW` is closed under products
-(`edgeW_mul_mem`, Observation 2 of the paper), monotone in `K`, and closed under every partial
-derivative (`pderiv_mem_edgeW`). Combined with adjointness this gives
-`exists_mem_edgeW_factorialPair_eq_monomial_mul`, which replaces the paper's Lemma 10.
+* `edgeQ E`: the graph polynomial `∏_{e ∈ E} edgeDiff e`.
+* `edgeH K`: the product `∏ₑ (edgeSum e) ^ K e` for `K : Sym2 σ →₀ ℕ`.
+* `edgeW K`: the span of the `edgeH K'` with `K' ≤ K`.
+* `IsSufficient E K`: some `F ∈ edgeW K` has `factorialPair F (edgeQ E) ≠ 0`.
+
+## Main results
+
+* `edgeW_mul_mem`: `edgeW K₁ * edgeW K₂ ⊆ edgeW (K₁ + K₂)`.
+* `pderiv_mem_edgeW`: `edgeW K` is closed under every partial derivative.
+* `exists_mem_edgeW_factorialPair_eq_monomial_mul`: multiplying the second argument of the pairing
+  by a monomial can be absorbed into the first argument without leaving `edgeW K`.
+
+All results are proved under the standard Lean axioms.
+
+## References
+
+* [Zhu2022] Xuding Zhu, *Every nice graph is (1,5)-choosable*, J. Combin. Theory Ser. B **157**
+  (2022), 524–551, DOI `10.1016/j.jctb.2022.08.006` (`arXiv:2104.05410`), Section 2
+  (Lemma 1, Observation 2 and Lemma 10).
 -/
 
 public section
@@ -103,7 +114,7 @@ theorem edgeSum_pow_mem_edgeW (e : Sym2 σ) (n : ℕ) :
   rw [← edgeH_single]
   exact edgeH_mem_edgeW le_rfl
 
-/-- **Observation 2** (Zhu): `W^{K₁} · W^{K₂} ⊆ W^{K₁ + K₂}`. -/
+/-- [Zhu2022, Observation 2]: `W^{K₁} · W^{K₂} ⊆ W^{K₁ + K₂}`. -/
 theorem edgeW_mul_mem {K₁ K₂ : Sym2 σ →₀ ℕ} {f g : MvPolynomial σ ℝ} (hf : f ∈ edgeW K₁)
     (hg : g ∈ edgeW K₂) : f * g ∈ edgeW (K₁ + K₂) := by
   induction hf using Submodule.span_induction with
@@ -182,7 +193,7 @@ theorem pderiv_mem_edgeW (v : σ) {K : Sym2 σ →₀ ℕ} {f : MvPolynomial σ 
     exact edgeW_mono hK' (pderiv_edgeH_mem v K')
 
 /-- Multiplying the second argument of the pairing by a monomial can be absorbed into the first
-argument without leaving `W^K`. This replaces Lemma 10 of the paper. -/
+argument without leaving `W^K`. This replaces [Zhu2022, Lemma 10]. -/
 theorem exists_mem_edgeW_factorialPair_eq_monomial_mul {K : Sym2 σ →₀ ℕ}
     (m : σ →₀ ℕ) {F : MvPolynomial σ ℝ} (hF : F ∈ edgeW K) :
     ∃ F' ∈ edgeW K, ∀ g, factorialPair F' g = factorialPair F (monomial m 1 * g) := by

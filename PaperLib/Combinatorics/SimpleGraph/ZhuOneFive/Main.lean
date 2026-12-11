@@ -11,16 +11,29 @@ import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Mathlib.Combinatorics.Nullstellensatz
 
 /-!
-# Zhu's `(1,5)`-Choosability Theorem
+# Total-Weight (1,5)-Choosability of Graphs Without Isolated Edges
 
-From algebraic $(1,5)$-choosability (`algCh_four`) to list weightings.
+From algebraic `(1,5)`-choosability (`algCh_four`) to list weightings.
 
-Put $N_v = y_v + ∑_{e ∋ v} z_e$ in variables $y_v$ (vertices) and $z_e$ (edges), and
-$P = ∏_{e = uv} (N_u - N_v)$, the substitution of $N$ into $Q_E$. A single edge factor
-$(x_a + x_b)$ of $H^K$ acts on $Q_E$ through $∂_a + ∂_b$, which the substitution turns into
-$∂/∂z_e$ (`pderiv_inr_aeval`). Hence $⟨H^K, Q_E⟩ = ⟨z^K, P⟩$ (`factorialPair_edgeH_eq`), so
-the coefficient of $z^K$ in $P$ is nonzero, and the Combinatorial Nullstellensatz gives weights
-from lists of sizes $1$ (vertices) and $5$ (edges), since $K ≤ 4$.
+Put $N_v = y_v + \sum_{e 
+i v} z_e$ in variables $y_v$ (vertices) and $z_e$ (edges), and
+$P = \prod_{e = uv} (N_u - N_v)$, the substitution of $N$ into $Q_E$. A single edge factor
+$(x_a + x_b)$ of $H^K$ acts on $Q_E$ through $\partial_a + \partial_b$, which the substitution turns
+into $\partial/\partial z_e$. Hence $(H^K, Q_E) = (z^K, P)$, so the coefficient of $z^K$ in $P$ is
+nonzero, and the Combinatorial Nullstellensatz gives weights from lists of sizes $1$ (vertices) and
+$5$ (edges), since $K \le 4$.
+
+## Main results
+
+* `isTotalListChoosable_one_five`: every finite graph without isolated edges is total-weight
+  `(1,5)`-choosable over `ℝ`.
+
+All results are proved under the standard Lean axioms.
+
+## References
+
+* [Zhu2022] Xuding Zhu, *Every nice graph is (1,5)-choosable*, J. Combin. Theory Ser. B **157**
+  (2022), 524–551, DOI `10.1016/j.jctb.2022.08.006` (`arXiv:2104.05410`), Theorem 1.
 -/
 
 public section

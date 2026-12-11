@@ -8,22 +8,34 @@ module
 public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.GoodSubset
 
 /-!
-# Covering Families with Edge Multiplicities at Most 4
+# Covering Families With Edge Multiplicities at Most Four
 
-This is the covering step of Lemma 9 in Zhu, *Every nice graph is (1,5)-choosable*,
-`arXiv:2104.05410`, stated for abstract vertex data (`algCh_four_of_data`).
-
-For a good subset `J`, the basic covering family uses every path `(t, i, σᵢ t)`. Here some
-vertices `i ∉ J` (the set `NC`) are *non-cyclic*: they carry two neighbours `x i ≠ y i` in `J`
-with `σᵢ (x i) = y i`, and the path starting at `x i` is left out. Then the edges `i x i` and
-`i y i` are used once instead of twice, which leaves room for
+For a good subset `J` the basic covering family uses every path `(t, i, σᵢ t)`, where `σᵢ` is a
+fixed-point-free permutation of the neighbours of `i ∉ J` in `J`. Here some vertices `i ∉ J` (the
+set `NC`) are *non-cyclic*: they carry two neighbours `x i ≠ y i` in `J` with `σᵢ (x i) = y i`, and
+the path starting at `x i` is left out. Then the edges `i x i` and `i y i` are used once instead of
+twice, which leaves room for
 
 * the triangle through `i = i_e` for an edge `e = {y i, x i}` inside `J`,
 * the edge covering an isolated edge of `G - J` at `i`, placed on `i x i`,
 * an extra path `(y i₁, i₁, i₂, y i₂)` through an isolated edge `i₁ i₂` of `G - J`.
 
-The condition on `ψ` in Corollary 1 holds when every vertex of `J` with a private neighbour sees a
-neighbour `o` with both paths through it, or ends an extra path (`hwit`).
+The condition on `ψ` in `algCh_of_cover` holds when every vertex of `J` with a private neighbour
+sees a neighbour `o` with both paths through it, or ends an extra path.
+
+## Main results
+
+* `edgesJ2_eq_of_mem`: two isolated edges of `G - J` with a common vertex are equal.
+* `algCh_four_of_data`: abstract vertex data on a good subset give a covering family with edge
+  multiplicities at most `4`, so algebraic `(1,5)`-choosability lifts from `edgesJ1 E J` to `E`.
+
+All results are proved under the standard Lean axioms.
+
+## References
+
+* [Zhu2022] Xuding Zhu, *Every nice graph is (1,5)-choosable*, J. Combin. Theory Ser. B **157**
+  (2022), 524–551, DOI `10.1016/j.jctb.2022.08.006` (`arXiv:2104.05410`), Section 5
+  (the covering step in the proof of Lemma 9).
 -/
 
 public section
@@ -351,7 +363,7 @@ private theorem cover_card_le_four {ie iE jE ga gb i₁ i₂ : Sym2 V → V} {x 
         card_filter_eq_zero_iff.mpr fun e he h ↦ (hout h).right (ha4 e he)]
       omega
 
-/-- Lemma 9 (Zhu), the covering step: abstract vertex data giving a covering family with edge
+/-- The covering step of [Zhu2022, Lemma 9]: abstract vertex data giving a covering family with edge
 multiplicities at most `4`. -/
 theorem algCh_four_of_data (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edgesJ1 E J) 4)
     (ie : Sym2 V → V) (hinj : Set.InjOn ie (edgesJ4 E J))

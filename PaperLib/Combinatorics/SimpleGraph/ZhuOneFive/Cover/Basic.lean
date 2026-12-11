@@ -11,24 +11,40 @@ import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.Degree
 import Mathlib.GroupTheory.Perm.List
 
 /-!
-# Covering Families and Corollary 1 of Zhu
+# Covering Families and Algebraic Choosability
 
-We work with a graph given by its finite set `E` of edges (elements of `Sym2 V`). For a finite
-set `J` of vertices, the edges split into (Zhu, *Every nice graph is (1,5)-choosable*,
-`arXiv:2104.05410`, Definition 4)
+We work with a graph given by its finite set `E` of edges (elements of `Sym2 V`). For a finite set
+`J` of vertices the edges split into those with both ends in `J`, those with exactly one end in `J`,
+and the isolated and non-isolated edges of `G - J`.
 
-- `edgesJ4 E J`: both ends in `J`;
-- `edgesJ3 E J`: exactly one end in `J`;
-- `edgesJ2 E J`: edges of `G - J` that are isolated edges of `G - J`;
-- `edgesJ1 E J`: the other edges of `G - J` (the graph `G_{J,1}`).
+The covering-family criterion is stated for families whose path part is doubled (every path is used
+twice), which is how such families are built later. Doubling makes the parity condition of the
+source automatic and lets the product of the path factors be exactly `zhuPhi`.
 
-A graph is *algebraically `(1, b+1)`-choosable* (`AlgCh E b`) if some sufficient `K` is at most
-`b` on every edge and vanishes off `E` (Observation 1 of the paper, in the form of Lemma 1 (3)).
+## Main definitions
 
-`algCh_of_cover` is Corollary 1 of the paper for covering families whose path part is doubled
-(every path is used twice), which is how Lemmas 4 and 9 of the paper build them. Doubling makes
-the parity condition (i) of Definition 5 automatic and lets the product of the path factors be
-exactly Zhu's `φ`.
+* `walkK l`: the edge multiplicities of the walk through the list `l` of vertices.
+* `edgesJ1 E J`, `edgesJ2 E J`, `edgesJ3 E J`, `edgesJ4 E J`: the non-isolated edges of `G - J`, the
+  isolated edges of `G - J`, the edges with one end in `J`, the edges inside `J`.
+* `AlgCh E b`: the graph is algebraically `(1, b+1)`-choosable, that is, some sufficient `K` is at
+  most `b` on every edge and vanishes off `E`.
+* `coverK`: the edge multiplicities of a doubled covering family.
+
+## Main results
+
+* `algCh_of_cover`: a doubled covering family with multiplicities at most `b` lifts algebraic
+  `(1, b+1)`-choosability from `edgesJ1 E J` to `E`.
+* `AlgCh.mono`: algebraic choosability is monotone in the bound.
+* `exists_perm_fpf`, `X_mem_edgeW_triangle`: fixed-point-free permutations and triangles, used to
+  build covering families.
+
+All results are proved under the standard Lean axioms.
+
+## References
+
+* [Zhu2022] Xuding Zhu, *Every nice graph is (1,5)-choosable*, J. Combin. Theory Ser. B **157**
+  (2022), 524–551, DOI `10.1016/j.jctb.2022.08.006` (`arXiv:2104.05410`), Section 2
+  (Definitions 4 and 5, Observation 1, Lemma 1 and Corollary 1).
 -/
 
 public section
@@ -163,7 +179,7 @@ theorem jEnd_spec {e : Sym2 V} (he : e ∈ edgesJ3 E J) :
     · contradiction
     · exact hw'J
 
-/-! ### 3. Algebraic Choosability and Corollary 1 -/
+/-! ### 3. Algebraic Choosability -/
 
 /-- `G` (with edge set `E`) is algebraically `(1, b+1)`-choosable. -/
 @[expose] def AlgCh (E : Finset (Sym2 V)) (b : ℕ) : Prop :=
@@ -191,7 +207,7 @@ theorem edgeW_le_supported {K : Sym2 V →₀ ℕ} {S : Set V}
 @[expose] def pathEnd (a : ι → V) (l : ι → List V) (p : ι) : V :=
   (a p :: l p).getLast (List.cons_ne_nil _ _)
 
-/-- **Corollary 1** (Zhu), for doubled covering families. -/
+/-- [Zhu2022, Corollary 1], for doubled covering families. -/
 theorem algCh_of_cover (hE : ∀ e ∈ E, ¬ e.IsDiag) {b : ℕ} (h₁ : AlgCh (edgesJ1 E J) b)
     -- covering edges of `E_{J,2}`
     (iE jE : Sym2 V → V) (hiE : ∀ e ∈ edgesJ2 E J, iE e ∈ e)
