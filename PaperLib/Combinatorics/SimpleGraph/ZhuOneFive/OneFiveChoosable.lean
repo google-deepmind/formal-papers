@@ -5,8 +5,9 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.CoverAssignment
-public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.LightEdgeReduction
+public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.GoodSubset
+import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.CoverAssignment
+import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.LightEdgeReduction
 
 /-!
 # Every Nice Graph Is Algebraically `(1,5)`-Choosable
@@ -23,7 +24,7 @@ The proof is by induction on the number of edges.
   that `J` satisfies the extra hypothesis of `algCh_four_of_isGood` (Lemma 9).
 -/
 
-@[expose] public section
+public section
 
 open Finset
 
@@ -34,7 +35,7 @@ variable {V : Type*} [Fintype V] [DecidableEq V] {E : Finset (Sym2 V)} {J : Fins
 /-! ### 1. Small Facts About Edges -/
 
 omit [Fintype V] [DecidableEq V] in
-theorem eq_mk_of_mem_of_mem {f : Sym2 V} {x y : V} (hx : x ∈ f) (hy : y ∈ f) (hxy : x ≠ y) :
+private theorem eq_mk_of_mem_of_mem {f : Sym2 V} {x y : V} (hx : x ∈ f) (hy : y ∈ f) (hxy : x ≠ y) :
     f = s(x, y) := by
   obtain ⟨b, rfl⟩ := Sym2.mem_iff_exists.mp hx
   rcases Sym2.mem_iff.mp hy with h | h
@@ -42,14 +43,14 @@ theorem eq_mk_of_mem_of_mem {f : Sym2 V} {x y : V} (hx : x ∈ f) (hy : y ∈ f)
   · rw [h]
 
 omit [Fintype V] [DecidableEq V] in
-theorem exists_of_not_isolated {S : Finset (Sym2 V)} {e : Sym2 V} (h : ¬ IsIsolatedIn S e) :
+private theorem exists_of_not_isolated {S : Finset (Sym2 V)} {e : Sym2 V} (h : ¬ IsIsolatedIn S e) :
     ∃ f ∈ S, f ≠ e ∧ ∃ w ∈ e, w ∈ f := by
   simp only [IsIsolatedIn, not_forall, not_not] at h
   obtain ⟨f, hf, hfe, w, hw, hwf⟩ := h
   exact ⟨f, hf, hfe, w, hw, hwf⟩
 
 omit [Fintype V] [DecidableEq V] in
-theorem exists_isolated_of_not_nice (hE : Nice E) {S : Finset (Sym2 V)} (hS : S ⊆ E)
+private theorem exists_isolated_of_not_nice (hE : Nice E) {S : Finset (Sym2 V)} (hS : S ⊆ E)
     (h : ¬ Nice S) : ∃ e ∈ S, IsIsolatedIn S e := by
   by_contra hc
   push Not at hc
@@ -58,34 +59,34 @@ theorem exists_isolated_of_not_nice (hE : Nice E) {S : Finset (Sym2 V)} (hS : S 
 /-! ### 2. Light Edges -/
 
 /-- The edges meeting neither `u` nor `v`. -/
-def rest (E : Finset (Sym2 V)) (u v : V) : Finset (Sym2 V) :=
+private def rest (E : Finset (Sym2 V)) (u v : V) : Finset (Sym2 V) :=
   E.filter fun e ↦ ¬ (u ∈ e ∨ v ∈ e)
 
 omit [Fintype V] in
-theorem mem_rest {u v : V} {e : Sym2 V} : e ∈ rest E u v ↔ e ∈ E ∧ u ∉ e ∧ v ∉ e := by
+private theorem mem_rest {u v : V} {e : Sym2 V} : e ∈ rest E u v ↔ e ∈ E ∧ u ∉ e ∧ v ∉ e := by
   simp [rest, not_or]
 
 omit [Fintype V] in
-theorem rest_subset (u v : V) : rest E u v ⊆ E := filter_subset _ _
+private theorem rest_subset (u v : V) : rest E u v ⊆ E := filter_subset _ _
 
 /-- `uv` is a light edge with a further edge `uw`: at most `5` edges meet `u` or `v`. -/
-def Light (E : Finset (Sym2 V)) (u v w : V) : Prop :=
+private def Light (E : Finset (Sym2 V)) (u v w : V) : Prop :=
   s(u, v) ∈ E ∧ s(u, w) ∈ E ∧ w ≠ v ∧ (E.filter fun e ↦ u ∈ e ∨ v ∈ e).card ≤ 5
 
 omit [Fintype V] in
-theorem card_rest_lt {u v : V} (h : s(u, v) ∈ E) : (rest E u v).card < E.card :=
+private theorem card_rest_lt {u v : V} (h : s(u, v) ∈ E) : (rest E u v).card < E.card :=
   card_lt_card (filter_ssubset.mpr ⟨_, h, fun h' ↦ h' (Or.inl (Sym2.mem_mk_left u v))⟩)
 
 omit [Fintype V] in
 /-- Removing a light edge with a nice remainder. -/
-theorem algCh_of_light (hE : Nice E) {u v w : V} (hl : Light E u v w)
+private theorem algCh_of_light (hE : Nice E) {u v w : V} (hl : Light E u v w)
     (h' : AlgCh (rest E u v) 4) : AlgCh E 4 :=
   algCh_of_light_edge hE.left hl.left hl.right.left hl.right.right.left hl.right.right.right h'
 
 /-! ### 3. The Obstruction to Removing a Light Edge -/
 
 omit [Fintype V] in
-theorem obstruction_aux (hE : Nice E) (hirr : ∀ a b t, Light E a b t → ¬ Nice (rest E a b))
+private theorem obstruction_aux (hE : Nice E) (hirr : ∀ a b t, Light E a b t → ¬ Nice (rest E a b))
     {u v w : V} (hl : Light E u v w) {a b t : V} (hab : s(a, b) ∈ E) (hau : a ≠ u)
     (hav : a ≠ v) (hbu : b ≠ u) (hbv : b ≠ v) (hiso : IsIsolatedIn (rest E u v) s(a, b))
     (ht : t = u ∨ t = v) (hat : s(a, t) ∈ E) :
@@ -196,7 +197,7 @@ theorem obstruction_aux (hE : Nice E) (hirr : ∀ a b t, Light E a b t → ¬ Ni
 omit [Fintype V] in
 /-- If no light edge can be removed, then the edges at the ends of a light edge `uv`, other than
 `uv`, end in two adjacent vertices `a`, `b`. -/
-theorem obstruction (hE : Nice E) (hirr : ∀ a b t, Light E a b t → ¬ Nice (rest E a b))
+private theorem obstruction (hE : Nice E) (hirr : ∀ a b t, Light E a b t → ¬ Nice (rest E a b))
     {u v w : V} (hl : Light E u v w) :
     ∃ a b, s(a, b) ∈ E ∧ a ≠ u ∧ a ≠ v ∧ b ≠ u ∧ b ≠ v ∧
       (∀ z, s(u, z) ∈ E → z = v ∨ z = a ∨ z = b) ∧
@@ -227,7 +228,7 @@ theorem obstruction (hE : Nice E) (hirr : ∀ a b t, Light E a b t → ¬ Nice (
 
 /-- Lemma 5 (Zhu): if `q ∈ J` has a private neighbour, and its other neighbours outside `J` (of
 which there is one) have at least three neighbours in `J`, then `J \ {q}` is good. -/
-theorem isGood_erase (hJ : IsGood E J) {q : V} (hq : q ∈ J) (hpr : (privN E J q).Nonempty)
+private theorem isGood_erase (hJ : IsGood E J) {q : V} (hq : q ∈ J) (hpr : (privN E J q).Nonempty)
     (hbig : (bigOut E J q).Nonempty) (h3 : ∀ o ∈ bigOut E J q, 3 ≤ (nJ E J o).card) :
     IsGood E (J.erase q) := by
   obtain ⟨ie, hinj, hie⟩ := hJ.tri
@@ -353,14 +354,10 @@ theorem isGood_erase (hJ : IsGood E J) {q : V} (hq : q ∈ J) (hpr : (privN E J 
 
 /-! ### 5. The Extra Hypothesis of Lemma 9 -/
 
-omit [Fintype V] in
-theorem card_list_toFinset_le_four (a b c d : Sym2 V) : [a, b, c, d].toFinset.card ≤ 4 :=
-  List.toFinset_card_le _
-
 /-- For a good subset of minimum size in a graph without removable light edges, no vertex of `J`
 with a private neighbour has an end of an isolated edge of `G - J` as its only neighbour with two
 neighbours in `J`. -/
-theorem no_special (hE : Nice E) (hJ : IsGood E J)
+private theorem no_special (hE : Nice E) (hJ : IsGood E J)
     (hmin : ∀ J', IsGood E J' → J.card ≤ J'.card)
     (hirr : ∀ a b t, Light E a b t → ¬ Nice (rest E a b)) :
     ∀ j ∈ J, (privN E J j).Nonempty → ∀ p, bigOut E J j = {p} →
@@ -426,7 +423,7 @@ theorem no_special (hE : Nice E) (hJ : IsGood E J)
       (hqN ▸ mem_insert_of_mem (mem_singleton_self _) : j₂ ∈ ({j} : Finset V)))
   have hlight : Light E j p q := by
     refine ⟨hjp, hjq, hqp, (card_le_card fun f hf ↦ ?_).trans
-      ((card_list_toFinset_le_four s(j, p) s(j, q) s(p, j₂) s(p, p')).trans (by norm_num))⟩
+      ((List.toFinset_card_le [s(j, p), s(j, q), s(p, j₂), s(p, p')]).trans (by simp))⟩
     obtain ⟨hfE, hd⟩ := mem_filter.mp hf
     simp only [List.mem_toFinset, List.mem_cons, List.not_mem_nil, or_false]
     rcases hd with h | h
@@ -460,7 +457,7 @@ theorem no_special (hE : Nice E) (hJ : IsGood E J)
 
 /-! ### 6. Theorem 3 -/
 
-theorem exists_isGood_min (hE : Nice E) (hne : E.Nonempty) :
+private theorem exists_isGood_min (hE : Nice E) (hne : E.Nonempty) :
     ∃ J, IsGood E J ∧ ∀ J', IsGood E J' → J.card ≤ J'.card := by
   classical
   obtain ⟨J₀, hJ₀⟩ := exists_isGood hE hne

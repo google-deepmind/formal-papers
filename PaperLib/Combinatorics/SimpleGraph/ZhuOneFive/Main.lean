@@ -5,9 +5,9 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.OneFiveChoosable
 public import PaperLib.Combinatorics.SimpleGraph.TotalListWeighting
-public import Mathlib.RingTheory.MvPolynomial.Homogeneous
+import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.OneFiveChoosable
+import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Mathlib.Combinatorics.Nullstellensatz
 
 /-!
@@ -23,7 +23,7 @@ the coefficient of $z^K$ in $P$ is nonzero, and the Combinatorial Nullstellensat
 from lists of sizes $1$ (vertices) and $5$ (edges), since $K ≤ 4$.
 -/
 
-@[expose] public section
+public section
 
 open Finset MvPolynomial
 
@@ -34,19 +34,19 @@ variable {V : Type*} [DecidableEq V] {E : Finset (Sym2 V)}
 /-! ### 1. The Substitution -/
 
 /-- `N_v = y_v + ∑_{e ∈ E, v ∈ e} z_e`. -/
-noncomputable def nVar (E : Finset (Sym2 V)) (v : V) : MvPolynomial (V ⊕ Sym2 V) ℝ :=
+private noncomputable def nVar (E : Finset (Sym2 V)) (v : V) : MvPolynomial (V ⊕ Sym2 V) ℝ :=
   X (Sum.inl v) + ∑ e ∈ E.filter (v ∈ ·), X (Sum.inr e)
 
 /-- `P = Q_E(N)`. -/
-noncomputable def bigP (E : Finset (Sym2 V)) : MvPolynomial (V ⊕ Sym2 V) ℝ :=
+private noncomputable def bigP (E : Finset (Sym2 V)) : MvPolynomial (V ⊕ Sym2 V) ℝ :=
   aeval (nVar E) (edgeQ E)
 
-theorem pderiv_inr_nVar {e : Sym2 V} (he : e ∈ E) (v : V) :
+private theorem pderiv_inr_nVar {e : Sym2 V} (he : e ∈ E) (v : V) :
     pderiv (Sum.inr e) (nVar E v) = if v ∈ e then 1 else 0 := by
   simp only [nVar, map_add, map_sum, pderiv_X]
   simp [Pi.single_apply, he]
 
-theorem constantCoeff_aeval_nVar (f : MvPolynomial V ℝ) :
+private theorem constantCoeff_aeval_nVar (f : MvPolynomial V ℝ) :
     constantCoeff (aeval (nVar E) f) = constantCoeff f := by
   have : (constantCoeff : MvPolynomial (V ⊕ Sym2 V) ℝ →+* ℝ).comp
       (aeval (nVar E) : MvPolynomial V ℝ →ₐ[ℝ] _).toRingHom = constantCoeff := by
@@ -56,18 +56,19 @@ theorem constantCoeff_aeval_nVar (f : MvPolynomial V ℝ) :
   exact congrArg (fun φ : MvPolynomial V ℝ →+* ℝ ↦ φ f) this
 
 /-- The chain rule: `∂/∂z_e ∘ (· ∘ N) = (· ∘ N) ∘ (∂_a + ∂_b)` for an edge `e = ab ∈ E`. -/
-theorem pderiv_inr_aeval {e : Sym2 V} (he : e ∈ E) (hd : ¬ e.IsDiag) (f : MvPolynomial V ℝ) :
+private theorem pderiv_inr_aeval {e : Sym2 V} (he : e ∈ E) (hd : ¬ e.IsDiag)
+    (f : MvPolynomial V ℝ) :
     pderiv (Sum.inr e) (aeval (nVar E) f) = aeval (nVar E)
       ((pderiv (Quot.out e).fst + pderiv (Quot.out e).snd :
         Derivation ℝ (MvPolynomial V ℝ) (MvPolynomial V ℝ)) f) := by
   have hab : (Quot.out e).fst ≠ (Quot.out e).snd := by
-    intro h; apply hd; rw [← quot_out_eq e, h]; exact Sym2.mk_isDiag_iff.mpr rfl
+    intro h; apply hd; rw [← Sym2.mk_fst_out_snd_out e, h]; exact Sym2.mk_isDiag_iff.mpr rfl
   induction f using MvPolynomial.induction_on with
   | C c => simp
   | add p q hp hq => simp only [map_add, hp, hq]
   | mul_X p v hp =>
     have hmem : v ∈ e ↔ v = (Quot.out e).fst ∨ v = (Quot.out e).snd := by
-      conv_lhs => rw [← quot_out_eq e]
+      conv_lhs => rw [← Sym2.mk_fst_out_snd_out e]
       exact Sym2.mem_iff
     have hX : (pderiv (Quot.out e).fst + pderiv (Quot.out e).snd :
         Derivation ℝ (MvPolynomial V ℝ) (MvPolynomial V ℝ)) (X v) =
@@ -84,7 +85,7 @@ theorem pderiv_inr_aeval {e : Sym2 V} (he : e ∈ E) (hd : ¬ e.IsDiag) (f : MvP
     rw [map_mul, Derivation.leibniz, Derivation.leibniz, hp, aeval_X, pderiv_inr_nVar he, hX]
     simp only [smul_eq_mul, map_add, map_mul, aeval_X, hA]
 
-theorem pderiv_inr_iterate_aeval {e : Sym2 V} (he : e ∈ E) (hd : ¬ e.IsDiag) (n : ℕ)
+private theorem pderiv_inr_iterate_aeval {e : Sym2 V} (he : e ∈ E) (hd : ¬ e.IsDiag) (n : ℕ)
     (f : MvPolynomial V ℝ) :
     (pderiv (Sum.inr e))^[n] (aeval (nVar E) f) = aeval (nVar E)
       ((pderiv (Quot.out e).fst + pderiv (Quot.out e).snd :
@@ -100,36 +101,20 @@ section Pairing
 
 variable {σ : Type*}
 
-theorem factorialPair_monomial_one (t : σ →₀ ℕ) (g : MvPolynomial σ ℝ) :
-    factorialPair (monomial t 1) g = multiFactorial t * g.coeff t := by
-  classical
-  rw [factorialPair, Finset.sum_eq_single t]
-  · simp [coeff_monomial]
-  · intro m _ hm
-    simp [coeff_monomial, Ne.symm hm]
-  · intro ht
-    simp [notMem_support_iff.mp ht]
+private theorem factorialPair_mul_X_pow (v : σ) (n : ℕ) (h g : MvPolynomial σ ℝ) :
+    factorialPair (h * X v ^ n) g = factorialPair h ((pderiv v)^[n] g) :=
+  factorialPair_mul_pow_of_adjoint (factorialPair_mul_X v) n h g
 
-theorem factorialPair_mul_X_pow (v : σ) (n : ℕ) (h g : MvPolynomial σ ℝ) :
-    factorialPair (h * X v ^ n) g = factorialPair h ((pderiv v)^[n] g) := by
-  induction n generalizing g with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ, ← mul_assoc, factorialPair_mul_X, ih, Function.iterate_succ_apply]
-
-theorem factorialPair_mul_X_add_X_pow' (a b : σ) (n : ℕ) (h g : MvPolynomial σ ℝ) :
+private theorem factorialPair_mul_X_add_X_iterate (a b : σ) (n : ℕ) (h g : MvPolynomial σ ℝ) :
     factorialPair (h * (X a + X b) ^ n) g = factorialPair h
-      ((pderiv a + pderiv b : Derivation ℝ (MvPolynomial σ ℝ) (MvPolynomial σ ℝ))^[n] g) := by
-  induction n generalizing g with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ, ← mul_assoc, factorialPair_mul_X_add_X, ih, Function.iterate_succ_apply]
+      ((pderiv a + pderiv b : Derivation ℝ (MvPolynomial σ ℝ) (MvPolynomial σ ℝ))^[n] g) :=
+  factorialPair_mul_pow_of_adjoint (factorialPair_mul_X_add_X a b) n h g
 
 end Pairing
 
 /-! ### 3. `⟨H^K, Q⟩ = ⟨z^K, Q(N)⟩` -/
 
-theorem factorialPair_edgeH_eq (hE : ∀ e ∈ E, ¬ e.IsDiag) (K : Sym2 V →₀ ℕ)
+private theorem factorialPair_edgeH_eq (hE : ∀ e ∈ E, ¬ e.IsDiag) (K : Sym2 V →₀ ℕ)
     (hK : ∀ e, K e ≠ 0 → e ∈ E) (f : MvPolynomial V ℝ) :
     factorialPair (edgeH K) f =
       factorialPair (monomial (K.mapDomain Sum.inr) 1) (aeval (nVar E) f) := by
@@ -146,13 +131,13 @@ theorem factorialPair_edgeH_eq (hE : ∀ e ∈ E, ¬ e.IsDiag) (K : Sym2 V →�
       simpa using hn)
     have hK' : ∀ e', K' e' ≠ 0 → e' ∈ E := fun e' h' ↦ hK e' (by
       rw [Finsupp.add_apply]; omega)
-    rw [edgeH_add, edgeH_single, mul_comm, edgeSum, factorialPair_mul_X_add_X_pow', ih hK',
+    rw [edgeH_add, edgeH_single, mul_comm, edgeSum, factorialPair_mul_X_add_X_iterate, ih hK',
       ← pderiv_inr_iterate_aeval heE (hE e heE), ← factorialPair_mul_X_pow,
       Finsupp.mapDomain_add, Finsupp.mapDomain_single, monomial_single_add, mul_comm]
 
 /-- Algebraic `(1,5)`-choosability gives a monomial `z^K`, `K ≤ 4`, with nonzero coefficient in
 `P = Q_E(N)`. -/
-theorem exists_coeff_bigP_ne_zero (hE : ∀ e ∈ E, ¬ e.IsDiag) (h : AlgCh E 4) :
+private theorem exists_coeff_bigP_ne_zero (hE : ∀ e ∈ E, ¬ e.IsDiag) (h : AlgCh E 4) :
     ∃ K : Sym2 V →₀ ℕ, (∀ e, K e ≤ 4) ∧ (∀ e ∉ E, K e = 0) ∧
       (bigP E).coeff (K.mapDomain Sum.inr) ≠ 0 := by
   obtain ⟨K, hK4, hKE, F, hF, hne⟩ := h
@@ -176,7 +161,7 @@ theorem exists_coeff_bigP_ne_zero (hE : ∀ e ∈ E, ¬ e.IsDiag) (h : AlgCh E 4
     rw [factorialPair_edgeH_eq hE K' hsupp, factorialPair_monomial_one] at hK'
     exact right_ne_zero_of_mul hK'
 
-theorem isHomogeneous_bigP : IsHomogeneous (bigP E) E.card := by
+private theorem isHomogeneous_bigP : IsHomogeneous (bigP E) E.card := by
   have hN : ∀ v, (nVar E v).IsHomogeneous 1 := fun v ↦
     (isHomogeneous_X ℝ _).add (IsHomogeneous.sum _ _ _ fun _ _ ↦ isHomogeneous_X ℝ _)
   rw [bigP, edgeQ, map_prod, card_eq_sum_ones]
@@ -187,7 +172,8 @@ theorem isHomogeneous_bigP : IsHomogeneous (bigP E) E.card := by
 /-! ### 4. Graphs Without Isolated Edges -/
 
 omit [DecidableEq V] in
-theorem nice_edgeFinset {G : SimpleGraph V} [Fintype G.edgeSet] (hno : G.HasNoIsolatedEdge) :
+private theorem nice_edgeFinset {G : SimpleGraph V} [Fintype G.edgeSet]
+    (hno : G.HasNoIsolatedEdge) :
     Nice G.edgeFinset := by
   classical
   refine ⟨fun e he ↦ G.not_isDiag_of_mem_edgeSet (SimpleGraph.mem_edgeFinset.mp he),
@@ -282,7 +268,7 @@ theorem isTotalListChoosable_one_five [Finite V] (G : SimpleGraph V)
     simp only [U, Sum.elim_inr, e.property, ↓reduceDIte] at this
     exact this
   · have h := hfac s(u, w) (SimpleGraph.mem_edgeFinset.mpr hadj)
-    rcases Sym2.eq_iff.mp (quot_out_eq s(u, w)) with ⟨h1, h2⟩ | ⟨h1, h2⟩
+    rcases Sym2.eq_iff.mp (Sym2.mk_fst_out_snd_out s(u, w)) with ⟨h1, h2⟩ | ⟨h1, h2⟩
     · rwa [h1, h2] at h
     · rw [h1, h2] at h
       exact h.symm

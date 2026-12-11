@@ -33,7 +33,7 @@ products, and the two factors `(xₐ - x_b)²` and `(xₐ + x_b)²` intertwine w
 the algebraic replacement for the torus integral in the proof of Lemma 11.
 -/
 
-@[expose] public section
+public section
 
 open Finset
 
@@ -46,7 +46,7 @@ variable {σ : Type*}
 /-! ### 1. The Plain Coefficient Pairing -/
 
 /-- The plain coefficient pairing `(f, g) = ∑ₖ coe(xᴷ, f) coe(xᴷ, g)` on real polynomials. -/
-noncomputable def coeffPair (f g : MvPolynomial σ ℝ) : ℝ :=
+@[expose] noncomputable def coeffPair (f g : MvPolynomial σ ℝ) : ℝ :=
   ∑ m ∈ f.support, f.coeff m * g.coeff m
 
 /-- The plain pairing can be computed over any finset containing the support of `f`. -/
@@ -140,7 +140,7 @@ theorem coeffPair_X_mul_X_mul (i : σ) (f g : MvPolynomial σ ℝ) :
 /-! ### 2. Intertwining Multipliers -/
 
 /-- `PairIntertwines P S R ε` says that `(P f, S g) = ε (R f, R g)` for all polynomials `f g`. -/
-def PairIntertwines (P S R : MvPolynomial σ ℝ) (ε : ℝ) : Prop :=
+@[expose] def PairIntertwines (P S R : MvPolynomial σ ℝ) (ε : ℝ) : Prop :=
   ∀ f g : MvPolynomial σ ℝ, coeffPair (P * f) (S * g) = ε * coeffPair (R * f) (R * g)
 
 namespace PairIntertwines
@@ -220,15 +220,22 @@ end PairIntertwines
 /-! ### 3. The Factorial-Weighted Pairing and Lemma 12 -/
 
 /-- The multi-index factorial `K! = ∏ᵢ (Kᵢ)!`. -/
-def multiFactorial (K : σ →₀ ℕ) : ℕ :=
+@[expose] def multiFactorial (K : σ →₀ ℕ) : ℕ :=
   K.prod fun _ n ↦ n.factorial
+
+@[simp]
+theorem multiFactorial_zero : multiFactorial (0 : σ →₀ ℕ) = 1 := Finsupp.prod_zero_index
+
+theorem multiFactorial_single (v : σ) (n : ℕ) :
+    multiFactorial (Finsupp.single v n) = n.factorial :=
+  Finsupp.prod_single_index Nat.factorial_zero
 
 theorem multiFactorial_pos (K : σ →₀ ℕ) : 0 < multiFactorial K :=
   Finset.prod_pos fun _ _ ↦ Nat.factorial_pos _
 
 /-- The factorial-weighted pairing `⟨f, g⟩ = ∑ₖ K! coe(xᴷ, f) coe(xᴷ, g)` on real
 polynomials. -/
-noncomputable def factorialPair (f g : MvPolynomial σ ℝ) : ℝ :=
+@[expose] noncomputable def factorialPair (f g : MvPolynomial σ ℝ) : ℝ :=
   ∑ m ∈ g.support, (multiFactorial m : ℝ) * f.coeff m * g.coeff m
 
 theorem factorialPair_add_left (f₁ f₂ g : MvPolynomial σ ℝ) :

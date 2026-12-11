@@ -28,7 +28,7 @@ derivative (`pderiv_mem_edgeW`). Combined with adjointness this gives
 `exists_mem_edgeW_factorialPair_eq_monomial_mul`, which replaces the paper's Lemma 10.
 -/
 
-@[expose] public section
+public section
 
 open Finset MvPolynomial
 
@@ -39,39 +39,41 @@ variable {σ : Type*}
 /-! ### 1. Edge Polynomials -/
 
 /-- `edgeDiff e = x_a - x_b` for the fixed orientation `(a, b) = e.out` of the edge `e`. -/
-noncomputable def edgeDiff (e : Sym2 σ) : MvPolynomial σ ℝ :=
+@[expose] noncomputable def edgeDiff (e : Sym2 σ) : MvPolynomial σ ℝ :=
   X (Quot.out e).fst - X (Quot.out e).snd
 
 /-- `edgeSum e = x_a + x_b` for the endpoints `a, b` of `e`. -/
-noncomputable def edgeSum (e : Sym2 σ) : MvPolynomial σ ℝ :=
+@[expose] noncomputable def edgeSum (e : Sym2 σ) : MvPolynomial σ ℝ :=
   X (Quot.out e).fst + X (Quot.out e).snd
 
 /-- Zhu's `Q_E = ∏_{e ∈ E} (x_a - x_b)`. -/
-noncomputable def edgeQ (E : Finset (Sym2 σ)) : MvPolynomial σ ℝ :=
+@[expose] noncomputable def edgeQ (E : Finset (Sym2 σ)) : MvPolynomial σ ℝ :=
   ∏ e ∈ E, edgeDiff e
 
 /-- Zhu's `H^K = ∏ₑ (x_a + x_b)^{K e}`. -/
-noncomputable def edgeH (K : Sym2 σ →₀ ℕ) : MvPolynomial σ ℝ :=
+@[expose] noncomputable def edgeH (K : Sym2 σ →₀ ℕ) : MvPolynomial σ ℝ :=
   K.prod fun e n ↦ edgeSum e ^ n
 
 /-- Zhu's `W^K = span {H^{K'} : K' ≤ K}`. -/
-noncomputable def edgeW (K : Sym2 σ →₀ ℕ) : Submodule ℝ (MvPolynomial σ ℝ) :=
+@[expose] noncomputable def edgeW (K : Sym2 σ →₀ ℕ) : Submodule ℝ (MvPolynomial σ ℝ) :=
   Submodule.span ℝ {f | ∃ K' ≤ K, f = edgeH K'}
 
 /-- `K` is *sufficient* for the edge set `E`: some `F ∈ W^K` pairs nontrivially with `Q_E`. -/
-def IsSufficient (E : Finset (Sym2 σ)) (K : Sym2 σ →₀ ℕ) : Prop :=
+@[expose] def IsSufficient (E : Finset (Sym2 σ)) (K : Sym2 σ →₀ ℕ) : Prop :=
   ∃ F ∈ edgeW K, factorialPair F (edgeQ E) ≠ 0
 
-theorem quot_out_eq (e : Sym2 σ) : s((Quot.out e).fst, (Quot.out e).snd) = e := by
-  exact Quot.out_eq e
-
+@[simp]
 theorem edgeH_zero : edgeH (0 : Sym2 σ →₀ ℕ) = 1 := Finsupp.prod_zero_index
 
 theorem edgeH_add (K₁ K₂ : Sym2 σ →₀ ℕ) : edgeH (K₁ + K₂) = edgeH K₁ * edgeH K₂ :=
   Finsupp.prod_add_index' (fun _ ↦ pow_zero _) fun _ _ _ ↦ pow_add _ _ _
 
+@[simp]
 theorem edgeH_single (e : Sym2 σ) (n : ℕ) : edgeH (Finsupp.single e n) = edgeSum e ^ n :=
   Finsupp.prod_single_index (pow_zero _)
+
+@[simp]
+theorem edgeQ_empty : edgeQ (∅ : Finset (Sym2 σ)) = 1 := Finset.prod_empty
 
 theorem edgeQ_insert [DecidableEq σ] {e : Sym2 σ} {E : Finset (Sym2 σ)} (he : e ∉ E) :
     edgeQ (insert e E) = edgeDiff e * edgeQ E := prod_insert he
@@ -84,8 +86,14 @@ theorem edgeQ_union [DecidableEq σ] {E₁ E₂ : Finset (Sym2 σ)} (h : Disjoin
 theorem edgeH_mem_edgeW {K' K : Sym2 σ →₀ ℕ} (h : K' ≤ K) : edgeH K' ∈ edgeW K :=
   Submodule.subset_span ⟨K', h, rfl⟩
 
+@[gcongr]
 theorem edgeW_mono {K₁ K₂ : Sym2 σ →₀ ℕ} (h : K₁ ≤ K₂) : edgeW K₁ ≤ edgeW K₂ :=
   Submodule.span_mono fun _ ⟨K', hK', hf⟩ ↦ ⟨K', hK'.trans h, hf⟩
+
+theorem IsSufficient.mono {E : Finset (Sym2 σ)} {K K' : Sym2 σ →₀ ℕ}
+    (h : IsSufficient E K) (hK : K ≤ K') : IsSufficient E K' :=
+  let ⟨F, hF, hne⟩ := h
+  ⟨F, edgeW_mono hK hF, hne⟩
 
 theorem one_mem_edgeW (K : Sym2 σ →₀ ℕ) : (1 : MvPolynomial σ ℝ) ∈ edgeW K := by
   simpa [edgeH_zero] using edgeH_mem_edgeW (K' := 0) (K := K) zero_le

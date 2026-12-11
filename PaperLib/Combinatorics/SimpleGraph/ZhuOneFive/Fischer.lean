@@ -24,7 +24,7 @@ proved under standard Lean axioms:
   variables outside `A`.
 -/
 
-@[expose] public section
+public section
 
 open Finset MvPolynomial
 
@@ -167,6 +167,40 @@ theorem factorialPair_pderiv_left (v : σ) (f g : MvPolynomial σ ℝ) :
             · rw [Finsupp.single_eq_of_ne hw] at this ⊢; omega
           simp [hav]
         · rfl
+
+/-- `⟨f xᵥ, g⟩ = ⟨f, ∂ᵥ g⟩`. -/
+theorem factorialPair_mul_X (v : σ) (f g : MvPolynomial σ ℝ) :
+    factorialPair (f * X v) g = factorialPair f (pderiv v g) := by
+  rw [factorialPair_comm, mul_comm f, ← factorialPair_pderiv_left, factorialPair_comm]
+
+/-- `⟨f (x_a + x_b), g⟩ = ⟨f, (∂_a + ∂_b) g⟩`. -/
+theorem factorialPair_mul_X_add_X (a b : σ) (f g : MvPolynomial σ ℝ) :
+    factorialPair (f * (X a + X b)) g = factorialPair f
+      ((pderiv a + pderiv b : Derivation ℝ (MvPolynomial σ ℝ) (MvPolynomial σ ℝ)) g) := by
+  rw [mul_add, factorialPair_add_left, factorialPair_mul_X, factorialPair_mul_X, add_apply,
+    factorialPair_add_right]
+
+/-- If multiplication by `p` on the left is adjoint to `D` on the right, then multiplication by
+`p ^ n` is adjoint to the `n`-th iterate of `D`. -/
+theorem factorialPair_mul_pow_of_adjoint {p : MvPolynomial σ ℝ}
+    {D : MvPolynomial σ ℝ → MvPolynomial σ ℝ}
+    (h : ∀ f g, factorialPair (f * p) g = factorialPair f (D g)) (n : ℕ)
+    (f g : MvPolynomial σ ℝ) : factorialPair (f * p ^ n) g = factorialPair f (D^[n] g) := by
+  induction n generalizing g with
+  | zero => simp
+  | succ n ih => rw [pow_succ, ← mul_assoc, h, ih, Function.iterate_succ_apply]
+
+/-- Pairing against a monomial reads off a coefficient, up to the multi-index factorial. -/
+@[simp]
+theorem factorialPair_monomial_one (t : σ →₀ ℕ) (g : MvPolynomial σ ℝ) :
+    factorialPair (monomial t 1) g = multiFactorial t * g.coeff t := by
+  classical
+  rw [factorialPair, Finset.sum_eq_single t]
+  · simp [coeff_monomial]
+  · intro m _ hm
+    simp [coeff_monomial, Ne.symm hm]
+  · intro ht
+    simp [notMem_support_iff.mp ht]
 
 /-! ### 4. Multiplicativity over Disjoint Blocks of Variables -/
 

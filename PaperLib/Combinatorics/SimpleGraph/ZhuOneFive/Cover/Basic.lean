@@ -5,7 +5,9 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.BlockSufficiency
+public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.EdgeSpan
+import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.BlockSufficiency
+import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.Degree
 import Mathlib.GroupTheory.Perm.List
 
 /-!
@@ -29,7 +31,7 @@ the parity condition (i) of Definition 5 automatic and lets the product of the p
 exactly Zhu's `φ`.
 -/
 
-@[expose] public section
+public section
 
 open Finset MvPolynomial
 
@@ -40,7 +42,7 @@ variable {V ι : Type*}
 /-! ### 1. Walks -/
 
 /-- The edge multiplicities of a walk given by its list of vertices. -/
-noncomputable def walkK : List V → Sym2 V →₀ ℕ
+@[expose] noncomputable def walkK : List V → Sym2 V →₀ ℕ
   | a :: b :: l => Finsupp.single s(a, b) 1 + walkK (b :: l)
   | _ => 0
 
@@ -78,31 +80,31 @@ theorem walkK_eq_zero_of_chain {E : Finset (Sym2 V)} {a : V} {l : List V}
 /-! ### 2. Splitting the Edges by `J` -/
 
 /-- The edges of `G - J`. -/
-noncomputable def outEdges (E : Finset (Sym2 V)) (J : Finset V) : Finset (Sym2 V) := by
+@[expose] noncomputable def outEdges (E : Finset (Sym2 V)) (J : Finset V) : Finset (Sym2 V) := by
   classical exact E.filter fun e ↦ ∀ w ∈ e, w ∉ J
 
 /-- `e` shares no vertex with any other edge of `S`. -/
-def IsIsolatedIn (S : Finset (Sym2 V)) (e : Sym2 V) : Prop :=
+@[expose] def IsIsolatedIn (S : Finset (Sym2 V)) (e : Sym2 V) : Prop :=
   ∀ f ∈ S, f ≠ e → ∀ w ∈ e, w ∉ f
 
 /-- `E_{J,1}`: the non-isolated edges of `G - J`. -/
-noncomputable def edgesJ1 (E : Finset (Sym2 V)) (J : Finset V) : Finset (Sym2 V) := by
+@[expose] noncomputable def edgesJ1 (E : Finset (Sym2 V)) (J : Finset V) : Finset (Sym2 V) := by
   classical exact (outEdges E J).filter fun e ↦ ¬ IsIsolatedIn (outEdges E J) e
 
 /-- `E_{J,2}`: the isolated edges of `G - J`. -/
-noncomputable def edgesJ2 (E : Finset (Sym2 V)) (J : Finset V) : Finset (Sym2 V) := by
+@[expose] noncomputable def edgesJ2 (E : Finset (Sym2 V)) (J : Finset V) : Finset (Sym2 V) := by
   classical exact (outEdges E J).filter fun e ↦ IsIsolatedIn (outEdges E J) e
 
 /-- `E_{J,3}`: the edges with exactly one end in `J`. -/
-noncomputable def edgesJ3 (E : Finset (Sym2 V)) (J : Finset V) : Finset (Sym2 V) := by
+@[expose] noncomputable def edgesJ3 (E : Finset (Sym2 V)) (J : Finset V) : Finset (Sym2 V) := by
   classical exact E.filter fun e ↦ (∃ w ∈ e, w ∈ J) ∧ ∃ w ∈ e, w ∉ J
 
 /-- `E_{J,4}`: the edges with both ends in `J`. -/
-noncomputable def edgesJ4 (E : Finset (Sym2 V)) (J : Finset V) : Finset (Sym2 V) := by
+@[expose] noncomputable def edgesJ4 (E : Finset (Sym2 V)) (J : Finset V) : Finset (Sym2 V) := by
   classical exact E.filter fun e ↦ ∀ w ∈ e, w ∈ J
 
 /-- The end of an edge that lies in `J` (meaningful for edges of `E_{J,3}`). -/
-noncomputable def jEnd (J : Finset V) (e : Sym2 V) : V := by
+@[expose] noncomputable def jEnd (J : Finset V) (e : Sym2 V) : V := by
   classical exact if (Quot.out e).fst ∈ J then (Quot.out e).fst else (Quot.out e).snd
 
 variable {E : Finset (Sym2 V)} {J : Finset V}
@@ -164,7 +166,7 @@ theorem jEnd_spec {e : Sym2 V} (he : e ∈ edgesJ3 E J) :
 /-! ### 3. Algebraic Choosability and Corollary 1 -/
 
 /-- `G` (with edge set `E`) is algebraically `(1, b+1)`-choosable. -/
-def AlgCh (E : Finset (Sym2 V)) (b : ℕ) : Prop :=
+@[expose] def AlgCh (E : Finset (Sym2 V)) (b : ℕ) : Prop :=
   ∃ K : Sym2 V →₀ ℕ, (∀ e, K e ≤ b) ∧ (∀ e ∉ E, K e = 0) ∧ IsSufficient E K
 
 theorem edgeW_le_supported {K : Sym2 V →₀ ℕ} {S : Set V}
@@ -180,13 +182,13 @@ theorem edgeW_le_supported {K : Sym2 V →₀ ℕ} {S : Set V}
     (X_mem_supported.mpr (h e hKe _ (Sym2.out_snd_mem e)))
 
 /-- The edge multiplicities of a doubled covering family. -/
-noncomputable def coverK (J : Finset V) (E : Finset (Sym2 V)) (iE jE : Sym2 V → V)
+@[expose] noncomputable def coverK (J : Finset V) (E : Finset (Sym2 V)) (iE jE : Sym2 V → V)
     (P : Finset ι) (a : ι → V) (l : ι → List V) (K₄ : Sym2 V → Sym2 V →₀ ℕ) : Sym2 V →₀ ℕ :=
   ∑ e ∈ edgesJ2 E J, Finsupp.single s(iE e, jE e) 1 + 2 • ∑ p ∈ P, walkK (a p :: l p) +
     ∑ e ∈ edgesJ4 E J, K₄ e
 
 /-- The last vertex of the path `a p :: l p`. -/
-def pathEnd (a : ι → V) (l : ι → List V) (p : ι) : V :=
+@[expose] def pathEnd (a : ι → V) (l : ι → List V) (p : ι) : V :=
   (a p :: l p).getLast (List.cons_ne_nil _ _)
 
 /-- **Corollary 1** (Zhu), for doubled covering families. -/

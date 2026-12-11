@@ -5,8 +5,9 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.Degree
+public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.EdgeSpan
 public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.GramNonsingular
+import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.Degree
 
 /-!
 # The Algebraic Core of Zhu's Key Lemma
@@ -33,7 +34,7 @@ pairing: we pair with `x^m Q_E` for a monomial `x^m` in the variables of `J`, an
 `x^m` to the other side (`exists_mem_edgeW_factorialPair_eq_monomial_mul`).
 -/
 
-@[expose] public section
+public section
 
 open Finset MvPolynomial
 
@@ -65,6 +66,7 @@ theorem zhuPsi_mem_supported {S : Set σ} {P : Finset ι} {u v : ι → σ} (tp 
   Subalgebra.prod_mem _ fun p hp ↦
     pow_mem (mul_mem (X_mem_supported.mpr (hu p hp)) (X_mem_supported.mpr (hv p hp))) _
 
+@[simp]
 theorem factorialPair_one_one : factorialPair (1 : MvPolynomial σ ℝ) 1 = 1 := by
   classical
   rw [one_def, factorialPair_monomial_monomial]
@@ -90,7 +92,7 @@ theorem factorialPair_prod_prod_of_supported (s : Finset ι) (f g : ι → MvPol
       ih (fun i hi j hj ↦ hA i (mem_insert_of_mem hi) j (mem_insert_of_mem hj))
         (fun i hi ↦ hf i (mem_insert_of_mem hi)) fun i hi ↦ hg i (mem_insert_of_mem hi)]
 
-theorem factorialPair_X_X [DecidableEq σ] (a b : σ) :
+private theorem factorialPair_X_X [DecidableEq σ] (a b : σ) :
     factorialPair (X a : MvPolynomial σ ℝ) (X b) = if a = b then 1 else 0 := by
   rw [X, X, factorialPair_monomial_monomial]
   by_cases h : a = b
@@ -98,7 +100,8 @@ theorem factorialPair_X_X [DecidableEq σ] (a b : σ) :
   · simp [Finsupp.single_left_inj one_ne_zero, h]
 
 /-- `⟨x_a, Q_{\{a, b\}}⟩ = ± 1` for an edge `{a, b}` with `a ≠ b`. -/
-theorem factorialPair_X_edgeDiff_ne_zero {a : σ} {e : Sym2 σ} (ha : a ∈ e) (he : ¬ e.IsDiag) :
+private theorem factorialPair_X_edgeDiff_ne_zero {a : σ} {e : Sym2 σ} (ha : a ∈ e)
+    (he : ¬ e.IsDiag) :
     factorialPair (X a) (edgeDiff e) ≠ 0 := by
   classical
   obtain ⟨o, rfl⟩ := Sym2.mem_iff_exists.mp ha

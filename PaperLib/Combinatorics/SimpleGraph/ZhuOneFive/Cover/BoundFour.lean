@@ -26,7 +26,7 @@ The condition on `ψ` in Corollary 1 holds when every vertex of `J` with a priva
 neighbour `o` with both paths through it, or ends an extra path (`hwit`).
 -/
 
-@[expose] public section
+public section
 
 open Finset MvPolynomial
 
@@ -35,7 +35,7 @@ namespace PaperLib.ZhuOneFive
 variable {V : Type*} [Fintype V] [DecidableEq V] {E : Finset (Sym2 V)} {J : Finset V}
 
 omit [Fintype V] [DecidableEq V] in
-theorem sym2_eq_of_notMem_mem {x y x' y' : V} (hx : x ∉ J) (_hy : y ∈ J) (hy' : y' ∈ J)
+private theorem sym2_eq_of_notMem_mem {x y x' y' : V} (hx : x ∉ J) (_hy : y ∈ J) (hy' : y' ∈ J)
     (h : s(x, y) = s(x', y')) : x = x' ∧ y = y' := by
   rcases Sym2.eq_iff.mp h with h | ⟨h₁, -⟩
   · exact h
@@ -51,7 +51,7 @@ theorem edgesJ2_eq_of_mem {e e' : Sym2 V} (he : e ∈ edgesJ2 E J) (he' : e' ∈
 omit [Fintype V] in
 /-- The bound at an edge with exactly one end in `J`, for the covering family of
 `algCh_four_of_data`. -/
-theorem cover_mix_le_four {ie iE jE ga gb i₁ i₂ : Sym2 V → V} {x y : V → V} {NC : Finset V}
+private theorem cover_mix_le_four {ie iE jE ga gb i₁ i₂ : Sym2 V → V} {x y : V → V} {NC : Finset V}
     {σ : V → Equiv.Perm V} {P₁ : Finset (V × V)} {P₂ : Finset (Sym2 V)} (C : Sym2 V → ℕ)
     (hC : ∀ f, C f =
       ((edgesJ2 E J).filter fun e ↦ s(iE e, jE e) = f).card +
@@ -256,7 +256,7 @@ theorem cover_mix_le_four {ie iE jE ga gb i₁ i₂ : Sym2 V → V} {x y : V →
 
 omit [Fintype V] in
 /-- The edge multiplicities of the covering family of `algCh_four_of_data` are at most `4`. -/
-theorem cover_card_le_four {ie iE jE ga gb i₁ i₂ : Sym2 V → V} {x y : V → V} {NC : Finset V}
+private theorem cover_card_le_four {ie iE jE ga gb i₁ i₂ : Sym2 V → V} {x y : V → V} {NC : Finset V}
     {σ : V → Equiv.Perm V} {P₁ : Finset (V × V)} {P₂ : Finset (Sym2 V)} (C : Sym2 V → ℕ)
     (hC : ∀ f, C f =
       ((edgesJ2 E J).filter fun e ↦ s(iE e, jE e) = f).card +
@@ -358,7 +358,7 @@ theorem algCh_four_of_data (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edgesJ
   have : Nonempty V := ⟨(Quot.out hJ.touch.choose).fst⟩
   set ga : Sym2 V → V := fun e ↦ (Quot.out e).fst with hga
   set gb : Sym2 V → V := fun e ↦ (Quot.out e).snd with hgb
-  have hab : ∀ e, s(ga e, gb e) = e := quot_out_eq
+  have hab : ∀ e, s(ga e, gb e) = e := Sym2.mk_fst_out_snd_out
   have ha4 : ∀ e ∈ edgesJ4 E J, ga e ∈ J := fun e he ↦
     (mem_edgesJ4.mp he).right _ (Sym2.out_fst_mem e)
   have hb4 : ∀ e ∈ edgesJ4 E J, gb e ∈ J := fun e he ↦

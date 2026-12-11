@@ -33,7 +33,7 @@ Positive definiteness of the plain pairing and the absence of zero divisors then
 nonsingularity, and the rest of the proof (Claim 1 and Lemma 12) is linear algebra.
 -/
 
-@[expose] public section
+public section
 
 open Finset MvPolynomial
 
@@ -48,22 +48,22 @@ section Defs
 variable (P : Finset ι) (u v : ι → σ) (tp tm : ι → ℕ)
 
 /-- Zhu's `φ = ∏ₚ (x_{u p} - x_{v p})^{2 t⁺ p} (x_{u p} + x_{v p})^{2 t⁻ p}`. -/
-noncomputable def zhuPhi : MvPolynomial σ ℝ :=
+@[expose] noncomputable def zhuPhi : MvPolynomial σ ℝ :=
   ∏ p ∈ P, (X (u p) - X (v p)) ^ (2 * tp p) * (X (u p) + X (v p)) ^ (2 * tm p)
 
 /-- Zhu's `ψ = ∏ₚ (x_{u p} x_{v p})^{t⁺ p + t⁻ p}`. -/
-noncomputable def zhuPsi : MvPolynomial σ ℝ :=
+@[expose] noncomputable def zhuPsi : MvPolynomial σ ℝ :=
   ∏ p ∈ P, (X (u p) * X (v p)) ^ (tp p + tm p)
 
 /-- The "square root" `Q = ∏ₚ (x_{u p} - x_{v p})^{t⁺ p} (x_{u p} + x_{v p})^{t⁻ p}`. -/
-noncomputable def zhuQ : MvPolynomial σ ℝ :=
+@[expose] noncomputable def zhuQ : MvPolynomial σ ℝ :=
   ∏ p ∈ P, (X (u p) - X (v p)) ^ tp p * (X (u p) + X (v p)) ^ tm p
 
 /-- Zhu's `T = ∑ₚ t⁺ p`. -/
-def zhuT : ℕ := ∑ p ∈ P, tp p
+@[expose] def zhuT : ℕ := ∑ p ∈ P, tp p
 
 /-- The exponent `Ψ` with `ψ = x^Ψ`. -/
-noncomputable def zhuPsiExp : σ →₀ ℕ :=
+@[expose] noncomputable def zhuPsiExp : σ →₀ ℕ :=
   ∑ p ∈ P, (tp p + tm p) • (Finsupp.single (u p) 1 + Finsupp.single (v p) 1)
 
 /-- The factorization `(φ f, ψ g) = (-1)^T (Q f, Q g)` for all real polynomials `f g`. -/
@@ -84,7 +84,7 @@ theorem zhuPsi_eq_monomial : zhuPsi P u v tp tm = monomial (zhuPsiExp P u v tp t
   refine prod_congr rfl fun p _ ↦ ?_
   rw [X, X, monomial_mul_monomial, one_mul, monomial_pow, one_pow]
 
-theorem X_add_X_ne_zero (a b : σ) : (X a + X b : MvPolynomial σ ℝ) ≠ 0 := by
+private theorem X_add_X_ne_zero (a b : σ) : (X a + X b : MvPolynomial σ ℝ) ≠ 0 := by
   intro h
   have := congrArg (eval fun _ ↦ (1 : ℝ)) h
   norm_num at this
@@ -101,7 +101,7 @@ end Defs
 
 /-- The quadratic form of the Gram matrix `(φ x^{K_i}, x^Ψ x^{K_j})` does not vanish on a
 nonzero polynomial. This is where the paper's torus integral is replaced by algebra. -/
-theorem coeffPair_mul_mul_self_ne_zero {φ S Q : MvPolynomial σ ℝ} {ε : ℝ}
+private theorem coeffPair_mul_mul_self_ne_zero {φ S Q : MvPolynomial σ ℝ} {ε : ℝ}
     (hint : PairIntertwines φ S Q ε) (hε : ε ≠ 0) (hQ : Q ≠ 0) {F : MvPolynomial σ ℝ}
     (hF : F ≠ 0) : coeffPair (φ * F) (S * F) ≠ 0 := by
   rw [hint]

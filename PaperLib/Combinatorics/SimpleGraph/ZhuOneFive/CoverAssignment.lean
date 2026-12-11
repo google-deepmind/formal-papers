@@ -5,9 +5,10 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import Mathlib.Combinatorics.Enumerative.DoubleCounting
-public import Mathlib.Combinatorics.Hall.Basic
-public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.Cover.BoundFour
+public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.GoodSubset
+import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.Cover.BoundFour
+import Mathlib.Combinatorics.Enumerative.DoubleCounting
+import Mathlib.Combinatorics.Hall.Basic
 
 /-!
 # The Vertex Data of Lemma 9
@@ -29,7 +30,7 @@ The one hypothesis besides goodness (`hspec`) excludes a vertex of `J` with a pr
 whose only neighbour with two neighbours in `J` is an end of an isolated edge of `G - J`.
 -/
 
-@[expose] public section
+public section
 
 open Finset
 
@@ -38,7 +39,7 @@ namespace PaperLib.ZhuOneFive
 variable {V : Type*} [Fintype V] [DecidableEq V] {E : Finset (Sym2 V)} {J : Finset V}
 
 /-- The neighbours outside `J` of `j` with at least two neighbours in `J`. -/
-def bigOut (E : Finset (Sym2 V)) (J : Finset V) (j : V) : Finset V :=
+@[expose] def bigOut (E : Finset (Sym2 V)) (J : Finset V) (j : V) : Finset V :=
   (nOut E J j).filter fun o ↦ 2 ≤ (nJ E J o).card
 
 theorem mem_bigOut {j o : V} : o ∈ bigOut E J j ↔ o ∈ nOut E J j ∧ 2 ≤ (nJ E J o).card := by
@@ -46,7 +47,7 @@ theorem mem_bigOut {j o : V} : o ∈ bigOut E J j ↔ o ∈ nOut E J j ∧ 2 ≤
 
 /-- A vertex of `J` with a private neighbour has a neighbour outside `J` with at least two
 neighbours in `J`. -/
-theorem one_le_card_bigOut (hJ : IsGood E J) {j : V} (hj : j ∈ J)
+private theorem one_le_card_bigOut (hJ : IsGood E J) {j : V} (hj : j ∈ J)
     (hp : (privN E J j).Nonempty) : 1 ≤ (bigOut E J j).card := by
   obtain ⟨i, hi⟩ := hp
   obtain ⟨hiJ, hji, hiN⟩ := mem_privN.mp hi
@@ -69,7 +70,7 @@ theorem one_le_card_bigOut (hJ : IsGood E J) {j : V} (hj : j ∈ J)
 
 /-- Hall's theorem for the needy vertices of `J`: one of two chosen neighbours `u p` in `J`
 of every `p` with two of them, such that each needy `j ∈ J` has some `p` with `u p ≠ j`. -/
-theorem exists_hall_choice (o1 o2 : V → V) (Pset : Finset V)
+private theorem exists_hall_choice (o1 o2 : V → V) (Pset : Finset V)
     (ho : ∀ p, 2 ≤ (nJ E J p).card → o1 p ∈ nJ E J p ∧ o2 p ∈ nJ E J p ∧ o1 p ≠ o2 p)
     (hN2' : ∀ j ∈ J, (privN E J j).Nonempty → bigOut E J j ⊆ Pset → 2 ≤ (bigOut E J j).card)
     (hPs2 : ∀ p ∈ Pset, 2 ≤ (nJ E J p).card) :
@@ -144,7 +145,7 @@ theorem algCh_four_of_isGood (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edge
   obtain ⟨ie, hinj, hie⟩ := hJ.tri
   set ga : Sym2 V → V := fun e ↦ (Quot.out e).fst with hga
   set gb : Sym2 V → V := fun e ↦ (Quot.out e).snd with hgb
-  have hab : ∀ e, s(ga e, gb e) = e := quot_out_eq
+  have hab : ∀ e, s(ga e, gb e) = e := Sym2.mk_fst_out_snd_out
   have hmem : ∀ {e : Sym2 V} {v : V}, v ∈ e → v = ga e ∨ v = gb e := by
     intro e v hv; rw [← hab e] at hv; exact Sym2.mem_iff.mp hv
   have hga_mem : ∀ e, ga e ∈ e := fun e ↦ Sym2.out_fst_mem e

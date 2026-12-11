@@ -26,7 +26,7 @@ paper: take a maximum independent set `J₀` with the fewest isolated edges of `
 maximal independent set of the union of the private neighbourhoods of size at least two.
 -/
 
-@[expose] public section
+public section
 
 open Finset
 
@@ -37,23 +37,23 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 /-! ### 1. Neighbourhoods -/
 
 /-- The neighbours in `J` of `v`. -/
-def nJ (E : Finset (Sym2 V)) (J : Finset V) (v : V) : Finset V :=
+@[expose] def nJ (E : Finset (Sym2 V)) (J : Finset V) (v : V) : Finset V :=
   J.filter fun j ↦ s(v, j) ∈ E
 
 /-- The neighbours outside `J` of `v`. -/
-def nOut (E : Finset (Sym2 V)) (J : Finset V) (v : V) : Finset V :=
+@[expose] def nOut (E : Finset (Sym2 V)) (J : Finset V) (v : V) : Finset V :=
   univ.filter fun i ↦ i ∉ J ∧ s(v, i) ∈ E
 
 /-- The private neighbours of `j`: neighbours `i ∉ J` of `j` whose only neighbour in `J` is `j`. -/
-def privN (E : Finset (Sym2 V)) (J : Finset V) (j : V) : Finset V :=
+@[expose] def privN (E : Finset (Sym2 V)) (J : Finset V) (j : V) : Finset V :=
   (nOut E J j).filter fun i ↦ nJ E J i = {j}
 
 /-- `J` is an independent set. -/
-def IsIndep (E : Finset (Sym2 V)) (J : Finset V) : Prop :=
+@[expose] def IsIndep (E : Finset (Sym2 V)) (J : Finset V) : Prop :=
   ∀ a ∈ J, ∀ b ∈ J, s(a, b) ∉ E
 
 /-- A graph is nice: it has no loops and no isolated edges. -/
-def Nice (E : Finset (Sym2 V)) : Prop :=
+@[expose] def Nice (E : Finset (Sym2 V)) : Prop :=
   (∀ e ∈ E, ¬ e.IsDiag) ∧ ∀ e ∈ E, ¬ IsIsolatedIn E e
 
 /-- **Definition 8** (Zhu): `J` is a good subset. -/
@@ -101,15 +101,15 @@ theorem Nice.exists_adj {a b : V} (hE : Nice E) (h : s(a, b) ∈ E) :
 /-! ### 2. Isolated Edges of `G_{J,3}` and the Swap -/
 
 /-- The outer ends of the isolated edges of `G_{J,3}`. -/
-def isoSet (E : Finset (Sym2 V)) (J : Finset V) : Finset V :=
+private def isoSet (E : Finset (Sym2 V)) (J : Finset V) : Finset V :=
   univ.filter fun i ↦ i ∉ J ∧ ∃ j, nJ E J i = {j} ∧ nOut E J j = {i}
 
-theorem mem_isoSet {i : V} :
+private theorem mem_isoSet {i : V} :
     i ∈ isoSet E J ↔ i ∉ J ∧ ∃ j, nJ E J i = {j} ∧ nOut E J j = {i} := by
   simp [isoSet]
 
 omit [Fintype V] in
-theorem isIndep_swap (hE : Nice E) (hJ : IsIndep E J) {i j : V} (hij : nJ E J i = {j}) :
+private theorem isIndep_swap (hE : Nice E) (hJ : IsIndep E J) {i j : V} (hij : nJ E J i = {j}) :
     IsIndep E (insert i (J.erase j)) := by
   have key : ∀ b ∈ J.erase j, s(i, b) ∉ E := fun b hb h ↦ by
     have : b ∈ nJ E J i := mem_nJ.mpr ⟨(mem_erase.mp hb).right, h⟩
@@ -124,7 +124,7 @@ theorem isIndep_swap (hE : Nice E) (hJ : IsIndep E J) {i j : V} (hij : nJ E J i 
   · exact hJ a (mem_erase.mp ha).right b (mem_erase.mp hb).right h
 
 /-- Swapping the ends of an isolated edge of `G_{J,3}` removes it and creates no new one. -/
-theorem isoSet_swap_subset (hE : Nice E) (hJ : IsIndep E J) {i j : V} (hi : i ∉ J)
+private theorem isoSet_swap_subset (hE : Nice E) (hJ : IsIndep E J) {i j : V} (hi : i ∉ J)
     (hj : j ∈ J) (hij : nJ E J i = {j}) (hji : nOut E J j = {i}) :
     isoSet E (insert i (J.erase j)) ⊆ (isoSet E J).erase i := by
   have hsij : s(i, j) ∈ E := (mem_nJ.mp (hij ▸ mem_singleton_self j)).right
@@ -195,16 +195,18 @@ theorem isoSet_swap_subset (hE : Nice E) (hJ : IsIndep E J) {i j : V} (hi : i �
       rwa [hyx, mem_singleton] at this
     · rintro rfl; exact ⟨hxJ, by rwa [Sym2.eq_swap]⟩
 
-theorem mem_isoSet_of {i j : V} (hi : i ∉ J) (hij : nJ E J i = {j}) (hji : nOut E J j = {i}) :
+private theorem mem_isoSet_of {i j : V} (hi : i ∉ J) (hij : nJ E J i = {j})
+    (hji : nOut E J j = {i}) :
     i ∈ isoSet E J := mem_isoSet.mpr ⟨hi, j, hij, hji⟩
 
 omit [Fintype V] in
+@[gcongr]
 theorem nJ_mono {J₀ : Finset V} (h : J₀ ⊆ J) (v : V) : nJ E J₀ v ⊆ nJ E J v :=
   fun _ hj ↦ mem_nJ.mpr ⟨h (mem_nJ.mp hj).left, (mem_nJ.mp hj).right⟩
 
 /-! ### 3. A Maximum Independent Set with Fewest Isolated Edges -/
 
-theorem exists_maxIndep_minIso (E : Finset (Sym2 V)) : ∃ J₀ : Finset V, IsIndep E J₀ ∧
+private theorem exists_maxIndep_minIso (E : Finset (Sym2 V)) : ∃ J₀ : Finset V, IsIndep E J₀ ∧
     (∀ J, IsIndep E J → J.card ≤ J₀.card) ∧
     ∀ J, IsIndep E J → J.card = J₀.card → (isoSet E J₀).card ≤ (isoSet E J).card := by
   classical

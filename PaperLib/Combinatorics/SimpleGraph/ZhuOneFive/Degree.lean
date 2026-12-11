@@ -21,7 +21,7 @@ of the proof of Lemma 2 of Zhu, *Every nice graph is (1,5)-choosable* (`arXiv:21
 We also record how `edgeSum` and `edgeDiff` look on an edge `s(a, b)`.
 -/
 
-@[expose] public section
+public section
 
 open Finset MvPolynomial
 open scoped Pointwise
@@ -46,24 +46,18 @@ theorem edgeDiff_mk (a b : σ) :
   · left; simp only [edgeDiff, h₁, h₂]
   · right; simp only [edgeDiff, h₁, h₂, neg_sub]
 
-theorem X_sub_X_ne_zero {a b : σ} (h : a ≠ b) : (X a - X b : MvPolynomial σ ℝ) ≠ 0 := by
-  classical
-  intro h'
-  have := congrArg (eval fun v ↦ if v = a then (1 : ℝ) else 0) h'
-  simp [Ne.symm h] at this
-
 theorem edgeDiff_ne_zero {e : Sym2 σ} (he : ¬ e.IsDiag) : edgeDiff e ≠ 0 := by
   induction e using Sym2.ind with
   | _ a b =>
     rw [Sym2.mk_isDiag_iff] at he
     rcases edgeDiff_mk a b with h | h <;> rw [h]
-    · exact X_sub_X_ne_zero he
-    · exact neg_ne_zero.mpr (X_sub_X_ne_zero he)
+    · exact sub_ne_zero.mpr ((X_injective (R := ℝ)).ne he)
+    · exact neg_ne_zero.mpr (sub_ne_zero.mpr ((X_injective (R := ℝ)).ne he))
 
 theorem edgeQ_ne_zero {E : Finset (Sym2 σ)} (hE : ∀ e ∈ E, ¬ e.IsDiag) : edgeQ E ≠ 0 :=
   prod_ne_zero_iff.mpr fun e he ↦ edgeDiff_ne_zero (hE e he)
 
-theorem support_edgeDiff_mk [DecidableEq σ] (a b : σ) :
+private theorem support_edgeDiff_mk [DecidableEq σ] (a b : σ) :
     (edgeDiff s(a, b)).support ⊆ {Finsupp.single a 1, Finsupp.single b 1} := by
   have h : (X a - X b : MvPolynomial σ ℝ).support ⊆ {Finsupp.single a 1, Finsupp.single b 1} :=
     (support_sub _ _ _).trans (by simp [support_X])
@@ -105,7 +99,7 @@ theorem exists_eq_sum_single_of_mem_support_edgeQ {E : Finset (Sym2 σ)}
 /-! ### 2. The `J`-Degree of a Monomial -/
 
 /-- The degree of `x^m` in the variables of `J`. -/
-def jdeg (J : Finset σ) (m : σ →₀ ℕ) : ℕ := ∑ v ∈ J, m v
+@[expose] def jdeg (J : Finset σ) (m : σ →₀ ℕ) : ℕ := ∑ v ∈ J, m v
 
 variable {J : Finset σ}
 
@@ -133,21 +127,22 @@ theorem jdeg_single_of_notMem {v : σ} (hv : v ∉ J) (n : ℕ) :
   simp only [jdeg, Finsupp.single_apply]
   rw [sum_ite_eq]; simp [hv]
 
+@[gcongr]
 theorem jdeg_mono {a b : σ →₀ ℕ} (h : a ≤ b) : jdeg J a ≤ jdeg J b :=
   sum_le_sum fun v _ ↦ h v
 
 /-! ### 3. Bounds on the `J`-Degree of a Polynomial -/
 
 /-- Every monomial of `p` has `J`-degree at least `d`. -/
-def JDegGE (J : Finset σ) (d : ℕ) (p : MvPolynomial σ ℝ) : Prop :=
+@[expose] def JDegGE (J : Finset σ) (d : ℕ) (p : MvPolynomial σ ℝ) : Prop :=
   ∀ m ∈ p.support, d ≤ jdeg J m
 
 /-- Every monomial of `p` has `J`-degree at most `d`. -/
-def JDegLE (J : Finset σ) (d : ℕ) (p : MvPolynomial σ ℝ) : Prop :=
+@[expose] def JDegLE (J : Finset σ) (d : ℕ) (p : MvPolynomial σ ℝ) : Prop :=
   ∀ m ∈ p.support, jdeg J m ≤ d
 
 /-- Every monomial of `p` has `J`-degree less than `d`. -/
-def JDegLT (J : Finset σ) (d : ℕ) (p : MvPolynomial σ ℝ) : Prop :=
+@[expose] def JDegLT (J : Finset σ) (d : ℕ) (p : MvPolynomial σ ℝ) : Prop :=
   ∀ m ∈ p.support, jdeg J m < d
 
 variable {d d₁ d₂ : ℕ} {p q : MvPolynomial σ ℝ}

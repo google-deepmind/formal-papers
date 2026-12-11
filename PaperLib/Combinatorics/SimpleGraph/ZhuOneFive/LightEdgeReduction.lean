@@ -6,6 +6,8 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.Cover.Basic
+import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.BlockSufficiency
+import PaperLib.Combinatorics.SimpleGraph.ZhuOneFive.Degree
 import Mathlib.Algebra.MvPolynomial.CommRing
 
 /-!
@@ -25,7 +27,7 @@ adjointness, pairing with `Q_E = Q' · (x_u - x_v) · R` turns these factors int
 `F'`. In the paper, Lemma 6 (1), Lemma 6 (2) and Lemma 7 are the cases `m = 1, 2, 3`.
 -/
 
-@[expose] public section
+public section
 
 open Finset MvPolynomial
 
@@ -35,34 +37,19 @@ variable {V : Type*}
 
 /-! ### 1. Linear Factors and Derivations -/
 
-/-- `⟨f xᵥ, g⟩ = ⟨f, ∂ᵥ g⟩`. -/
-theorem factorialPair_mul_X (v : V) (f g : MvPolynomial V ℝ) :
-    factorialPair (f * X v) g = factorialPair f (pderiv v g) := by
-  rw [factorialPair_comm, mul_comm f, ← factorialPair_pderiv_left, factorialPair_comm]
-
-/-- `⟨f (x_a + x_b), g⟩ = ⟨f, (∂_a + ∂_b) g⟩`. -/
-theorem factorialPair_mul_X_add_X (a b : V) (f g : MvPolynomial V ℝ) :
-    factorialPair (f * (X a + X b)) g = factorialPair f
-      ((pderiv a + pderiv b : Derivation ℝ (MvPolynomial V ℝ) (MvPolynomial V ℝ)) g) := by
-  rw [mul_add, factorialPair_add_left, factorialPair_mul_X, factorialPair_mul_X, add_apply,
-    factorialPair_add_right]
-
 /-- `⟨f (x_a + x_b)ⁿ, g⟩ = ⟨f, (∂_a + ∂_b)ⁿ g⟩`. -/
-theorem factorialPair_mul_X_add_X_pow (a b : V) (n : ℕ) (f g : MvPolynomial V ℝ) :
+private theorem factorialPair_mul_X_add_X_pow (a b : V) (n : ℕ) (f g : MvPolynomial V ℝ) :
     factorialPair (f * (X a + X b) ^ n) g = factorialPair f
       ((((pderiv a + pderiv b : Derivation ℝ (MvPolynomial V ℝ) (MvPolynomial V ℝ)) :
         Module.End ℝ (MvPolynomial V ℝ)) ^ n) g) := by
-  induction n generalizing g with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ, ← mul_assoc, factorialPair_mul_X_add_X, ih, pow_succ, mul_apply_eq_comp]
-    rfl
+  rw [pow_apply_eq_iterate]
+  exact factorialPair_mul_pow_of_adjoint (factorialPair_mul_X_add_X a b) n f g
 
 section Derivation
 
 variable (D : Derivation ℝ (MvPolynomial V ℝ) (MvPolynomial V ℝ))
 
-theorem derivation_pow_mul_of_eq_zero {h : MvPolynomial V ℝ} (hh : D h = 0) (n : ℕ)
+private theorem derivation_pow_mul_of_eq_zero {h : MvPolynomial V ℝ} (hh : D h = 0) (n : ℕ)
     (g : MvPolynomial V ℝ) :
     ((D : Module.End ℝ (MvPolynomial V ℝ)) ^ n) (h * g) =
       h * ((D : Module.End ℝ (MvPolynomial V ℝ)) ^ n) g := by
@@ -75,11 +62,11 @@ theorem derivation_pow_mul_of_eq_zero {h : MvPolynomial V ℝ} (hh : D h = 0) (n
     change D (h * y) = h * D y
     rw [Derivation.leibniz, hh, smul_zero, add_zero, smul_eq_mul]
 
-theorem derivation_mul_of_eq_C {ℓ : MvPolynomial V ℝ} {c : ℝ} (hℓ : D ℓ = C c)
+private theorem derivation_mul_of_eq_C {ℓ : MvPolynomial V ℝ} {c : ℝ} (hℓ : D ℓ = C c)
     (g : MvPolynomial V ℝ) : D (ℓ * g) = ℓ * D g + c • g := by
   rw [Derivation.leibniz, hℓ, smul_eq_mul, smul_eq_mul, mul_comm g, ← smul_eq_C_mul]
 
-theorem derivation_pow_succ_mul_of_eq_C {ℓ : MvPolynomial V ℝ} {c : ℝ} (hℓ : D ℓ = C c)
+private theorem derivation_pow_succ_mul_of_eq_C {ℓ : MvPolynomial V ℝ} {c : ℝ} (hℓ : D ℓ = C c)
     (n : ℕ) (g : MvPolynomial V ℝ) :
     ((D : Module.End ℝ (MvPolynomial V ℝ)) ^ (n + 1)) (ℓ * g) =
       ℓ * ((D : Module.End ℝ (MvPolynomial V ℝ)) ^ (n + 1)) g +
@@ -104,7 +91,7 @@ theorem derivation_pow_succ_mul_of_eq_C {ℓ : MvPolynomial V ℝ} {c : ℝ} (h�
 
 /-- If `D ℓₖ = cₖ` for every factor, then `Dⁿ (∏ₖ ℓₖ) = n! ∏ₖ cₖ` and `Dⁿ⁺¹ (∏ₖ ℓₖ) = 0`,
 where `n` is the number of factors. -/
-theorem derivation_pow_prod {ι : Type*} (s : Finset ι)
+private theorem derivation_pow_prod {ι : Type*} (s : Finset ι)
     (ℓ : ι → MvPolynomial V ℝ) (c : ι → ℝ) (h : ∀ k ∈ s, D (ℓ k) = C (c k)) :
     ((D : Module.End ℝ (MvPolynomial V ℝ)) ^ s.card) (∏ k ∈ s, ℓ k) =
         C ((s.card.factorial : ℝ) * ∏ k ∈ s, c k) ∧
