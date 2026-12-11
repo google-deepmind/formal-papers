@@ -4,7 +4,8 @@ public import PaperLib.Meta.Megatheorem
 public import PaperLib.NumberTheory.DiophantineApproximation.Inhomogeneous.ConvergentMeasure
 public import PaperLib.NumberTheory.DiophantineApproximation.Inhomogeneous.UniformRotation
 
-import PaperLib.NumberTheory.DiophantineApproximation.Inhomogeneous.KimLiao
+import PaperLib.NumberTheory.DiophantineApproximation.Inhomogeneous.KimLiao.Dimension
+import PaperLib.NumberTheory.DiophantineApproximation.Inhomogeneous.KimLiao.Rotation
 import TauCeti.MeasureTheory.Measure.Hausdorff
 import TauCeti.NumberTheory.DiophantineApproximation.ContinuedFractions.Basic
 
@@ -108,7 +109,7 @@ $\tau > w(\alpha)$, and the respective continued-fraction `liminf` formulas on t
 interval $1 / w(\alpha) < \tau < 1$ and supercritical interval $1 < \tau < w(\alpha)$.
 
 Reference: D. H. Kim and L. Liao, *Dirichlet uniformly well-approximated numbers*, Int. Math. Res.
-Not. IMRN **2019** (2019), no. 24, 7691–7732, Theorem 1. -/
+Not. IMRN **2019** (2019), no. 24, 7691–7732, Theorem 1. DOI 10.1093/imrn/rny015. -/
 theorem kim_liao_dimH_uniformInhomApproxSet {α τ : ℝ}
     (hα_mem : α ∈ Set.Ico (0 : ℝ) 1) (hα : Irrational α)
     (hw : 1 < TauCeti.simultaneousExponent ![α]) (hτ : 0 < τ) :
@@ -137,20 +138,24 @@ theorem kim_liao_dimH_uniformInhomApproxSet {α τ : ℝ}
       dimH (uniformInhomApproxSet α τ) = 0) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro h
-    have hi : (TauCeti.simultaneousExponent ![α])⁻¹ < 1 := by
-      simpa using ENNReal.inv_lt_inv.mpr hw
-    have ht : τ < 1 := (ENNReal.ofReal_lt_ofReal_iff zero_lt_one).mp (by simpa using h.trans hi)
-    rw [KimLiao.full_set hα hτ ht h]
-    have hpos := hα_mem.1.lt_of_ne hα.ne_zero.symm
+    rw [KimLiao.uniformInhomApproxSet_eq_Ico hα h]
+    obtain ⟨hα0, hα1⟩ := hα_mem
+    have hpos := hα0.lt_of_ne hα.ne_zero.symm
     have hmem : Ico (0 : ℝ) 1 ∈ 𝓝 α :=
-      mem_of_superset (Ioo_mem_nhds hpos hα_mem.2) Ioo_subset_Ico_self
+      mem_of_superset (Ioo_mem_nhds hpos hα1) Ioo_subset_Ico_self
     simpa using Real.dimH_of_mem_nhds hmem
   · intro h ht
-    exact KimLiao.sub_formula hα hτ ht (by simpa using ENNReal.inv_lt_inv.mpr h)
+    -- Express both reciprocal inequalities as the product condition τ w > 1.
+    apply KimLiao.dimH_uniformInhomApproxSet_eq_liminf_subcritical hα ht
+    rw [← one_div, ENNReal.div_lt_iff (.inl (zero_lt_one.trans hw).ne')
+      (.inr ENNReal.one_ne_top)] at h
+    rw [← one_div, ENNReal.div_lt_iff (.inl (ENNReal.ofReal_pos.mpr hτ).ne')
+      (.inr ENNReal.one_ne_top), mul_comm]
+    exact h
   · intro ht h
-    exact KimLiao.sup_formula hα ht h
+    exact KimLiao.dimH_uniformInhomApproxSet_eq_liminf_supercritical hα ht h
   · intro h
-    rw [KimLiao.orbit_set hα hτ h]
+    rw [KimLiao.uniformInhomApproxSet_eq_image_fract hα h]
     exact ((to_countable (Ici (1 : ℕ))).image _).dimH_zero
 
 /-- Full Hausdorff dimension $\dim_{\mathrm{H}}(\mathcal{U}_\tau[\alpha]) = 1$ in the regime
@@ -174,28 +179,6 @@ theorem kim_liao_dimH_uniformInhomApproxSet_eq_zero {α τ : ℝ}
 
 /-! ### Continued-Fraction Telescoping Bounds for Kim–Liao Theorem 3 -/
 
-private lemma distInt_natMul_pos_of_irrational {α : ℝ} (hα : Irrational α) {q : ℕ} (hq : 1 ≤ q) :
-    0 < Real.distInt ((q : ℝ) * α) := by
-  have hqR : (0 : ℝ) < q := by exact_mod_cast hq
-  refine (Real.distInt_nonneg _).lt_of_ne' fun h0 ↦ ?_
-  obtain ⟨p, hp⟩ := Real.distInt_eq_zero_iff.mp h0
-  exact hα.ne_rat (p / q) (by push_cast; field_simp [hqR.ne']; linarith)
-
-private lemma distInt_eq_abs_sub_int_of_le_half {x : ℝ} {p : ℤ} (h : |x - p| ≤ 1 / 2) :
-    Real.distInt x = |x - p| := by
-  apply le_antisymm (Real.distInt_le_abs_sub_int x p)
-  rw [Real.distInt_def]
-  by_cases hkp : round x = p
-  · rw [hkp]
-  · have hdiff : (1 : ℝ) ≤ |((round x : ℝ) - p)| := by
-      have hne : round x - p ≠ 0 := sub_ne_zero.mpr hkp
-      have h1 : (1 : ℤ) ≤ |round x - p| := Int.one_le_abs hne
-      exact_mod_cast h1
-    have htri : |((round x : ℝ) - p)| ≤ |x - p| + |x - round x| := by
-      calc |((round x : ℝ) - p)| = |(x - p) - (x - round x)| := by ring_nf
-        _ ≤ |x - p| + |x - round x| := abs_sub _ _
-    linarith
-
 private lemma distInt_convergent_den_gt {α : ℝ} (hα : Irrational α) {m n' : ℕ}
     (hm : 2 ≤ (α.convergent (m + 1)).den) (hmn' : (α.convergent (m + 1)).den ≤ n') :
     1 / (2 * (n' : ℝ)) < Real.distInt (((α.convergent m).den : ℝ) * α) := by
@@ -205,10 +188,7 @@ private lemma distInt_convergent_den_gt {α : ℝ} (hα : Irrational α) {m n' :
   have hq_pos : (0 : ℝ) < q := by exact_mod_cast (α.convergent m).pos
   have hq'_pos : (0 : ℝ) < q' := by exact_mod_cast (α.convergent (m + 1)).pos
   have hmul : |(q : ℝ) * α - (p : ℝ)| = (q : ℝ) * |α - (α.convergent m : ℝ)| := by
-    calc |(q : ℝ) * α - (p : ℝ)|
-        = |(q : ℝ) * (α - (α.convergent m : ℝ))| := by
-            rw [Rat.cast_def, mul_sub, mul_div_cancel₀ _ hq_pos.ne']
-      _ = (q : ℝ) * |α - (α.convergent m : ℝ)| := by rw [abs_mul, abs_of_pos hq_pos]
+    exact KimLiao.abs_den_mul_sub_num_eq α (α.convergent m)
   have hub : |(q : ℝ) * α - (p : ℝ)| ≤ 1 / 2 := by
     rw [hmul]
     calc (q : ℝ) * |α - (α.convergent m : ℝ)|
@@ -216,7 +196,7 @@ private lemma distInt_convergent_den_gt {α : ℝ} (hα : Irrational α) {m n' :
             mul_le_mul_of_nonneg_left (Real.abs_sub_convergent_le α m) hq_pos.le
       _ = 1 / (q' : ℝ) := by field_simp [hq_pos.ne']
       _ ≤ 1 / 2 := one_div_le_one_div_of_le two_pos (by exact_mod_cast hm)
-  rw [distInt_eq_abs_sub_int_of_le_half hub, hmul]
+  rw [KimLiao.distInt_eq_abs_sub_int_of_le_half hub, hmul]
   have hcf := Real.one_div_lt_abs_sub_convergent hα m
   have hqq' : (q : ℝ) ≤ q' := by exact_mod_cast Real.monotone_den_convergent α m.le_succ
   have hq'n' : (q' : ℝ) ≤ n' := by exact_mod_cast hmn'
@@ -452,7 +432,7 @@ private lemma liminf_kimLiaoSub_ge {α w τ : ℝ} (hα : Irrational α)
   have hseq_pos : ∀ j, 1 ≤ seq j := fun j ↦ by
     obtain ⟨m, _, hm⟩ := hconv j; exact hm.symm ▸ (α.convergent m).pos
   have hd_pos : ∀ j, 0 < Real.distInt ((seq j : ℝ) * α) := fun j ↦
-    distInt_natMul_pos_of_irrational hα (hseq_pos j)
+    KimLiao.distInt_mul_pos hα (hseq_pos j)
   have hxy_sub : ∀ j, (1 / τ) * x j < y j := fun j ↦ by
     have hq_pos : (0 : ℝ) < seq j := by exact_mod_cast hseq_pos j
     have hlt1 : (seq j : ℝ) * Real.distInt ((seq j : ℝ) * α) ^ τ < 1 :=
@@ -639,7 +619,7 @@ private lemma liminf_kimLiaoSup_le {α w τ : ℝ} (hα : Irrational α)
   have hseq_pos : ∀ j, 1 ≤ seq j := fun j ↦ by
     obtain ⟨m, _, hm⟩ := hconv j; exact hm.symm ▸ (α.convergent m).pos
   have hd_pos : ∀ j, 0 < Real.distInt ((seq j : ℝ) * α) := fun j ↦
-    distInt_natMul_pos_of_irrational hα (hseq_pos j)
+    KimLiao.distInt_mul_pos hα (hseq_pos j)
   have hxy_sup : ∀ j, τ * x j - Real.log 2 < y j := fun j ↦ by
     have hq_pos : (0 : ℝ) < seq j := by exact_mod_cast hseq_pos j
     have hlt2 : (seq j : ℝ) ^ τ * Real.distInt ((seq j : ℝ) * α) < 2 :=
