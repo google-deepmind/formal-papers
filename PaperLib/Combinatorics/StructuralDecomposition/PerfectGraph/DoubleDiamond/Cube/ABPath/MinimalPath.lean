@@ -81,11 +81,11 @@ structure ABPathConfig {V : Type*} (G : SimpleGraph V) (A B C D F : Set V)
   len : 2 ≤ f.length
   subset : {z : V | z ∈ f} ⊆ F
   outside : ∀ z ∈ f, z ∉ A ∪ B ∪ C ∪ D
-  memA : a ∈ A
-  memB : b ∈ B
+  a_mem_A : a ∈ A
+  b_mem_B : b ∈ B
   nonadj : ¬ G.Adj a b
-  adjA : ∀ (i : ℕ) (hi : i < f.length), G.Adj a (f[i]'hi) ↔ i = 0
-  adjB : ∀ (i : ℕ) (hi : i < f.length), G.Adj b (f[i]'hi) ↔ i = f.length - 1
+  adj_a_iff : ∀ (i : ℕ) (hi : i < f.length), G.Adj a (f[i]'hi) ↔ i = 0
+  adj_b_iff : ∀ (i : ℕ) (hi : i < f.length), G.Adj b (f[i]'hi) ↔ i = f.length - 1
   minor : ∀ z ∈ f, MinorForCube G A B C D z
   minimal : ∀ S : Set V, S ⊆ {z : V | z ∈ f} → ConnectedSet G S →
     (∃ a' ∈ A, ∃ b' ∈ B, ¬ G.Adj a' b' ∧
@@ -103,7 +103,6 @@ theorem exists_minimal_ab_path {V : Type*} [Finite V]
     (a₀ b₀ : V) (ha₀A : a₀ ∈ A) (hb₀B : b₀ ∈ B) (ha₀b₀ : ¬ G.Adj a₀ b₀)
     (ha₀F : ∃ x ∈ F, G.Adj a₀ x) (hb₀F : ∃ y ∈ F, G.Adj b₀ y) :
     ∃ (f : List V) (a b : V), ABPathConfig G A B C D F f a b := by
-  have := Fintype.ofFinite V
   classical
   let P : ℕ → Prop := fun n => ∃ S : Set V, BadAB G A B F S ∧ S.ncard = n
   have hP : ∃ n, P n :=
@@ -150,12 +149,12 @@ theorem exists_minimal_ab_path {V : Type*} [Finite V]
     exact interior_getElem p i hi
   have hadjA : ∀ (i : ℕ) (hi : i < f.length), G.Adj a (f[i]'hi) ↔ i = 0 := by
     intro i hi
-    rw [hfget i hi, ← hp0, path_adj_iff hp.1 (by omega) (by omega)]
+    rw [hfget i hi, ← hp0, hp.1.adj_iff (by omega) (by omega)]
     omega
   have hadjB : ∀ (i : ℕ) (hi : i < f.length),
       G.Adj b (f[i]'hi) ↔ i = f.length - 1 := by
     intro i hi
-    rw [hfget i hi, ← hplast, path_adj_iff hp.1 (by omega) (by omega)]
+    rw [hfget i hi, ← hplast, hp.1.adj_iff (by omega) (by omega)]
     rw [hflen]
     omega
   have hfsub : {z : V | z ∈ f} ⊆ F := by
@@ -183,7 +182,7 @@ private theorem slice_ends_of_minimal {V : Type*} {G : SimpleGraph V} {A B C D F
       (∃ x ∈ ({z : V | z ∈ (f.drop lo).take (hi - lo + 1)} : Set V), G.Adj a' x) ∧
       (∃ y ∈ ({z : V | z ∈ (f.drop lo).take (hi - lo + 1)} : Set V), G.Adj b' y)) :
     lo = 0 ∧ hi = f.length - 1 := by
-  have hnd : f.Nodup := path_nodup hcfg.path
+  have hnd : f.Nodup := hcfg.path.nodup
   let S : Set V := {z : V | z ∈ (f.drop lo).take (hi - lo + 1)}
   have hSsub : S ⊆ {z : V | z ∈ f} := by
     intro z hz
@@ -236,7 +235,7 @@ theorem full_path_of_end_attachments {V : Type*} {G : SimpleGraph V}
   have hlen := hcfg.len
   have hfpos : 0 < f.length := by omega
   have hlast : f.length - 1 < f.length := by omega
-  have hnd : f.Nodup := path_nodup hcfg.path
+  have hnd : f.Nodup := hcfg.path.nodup
   have hfpath : IsPathFrom G f (f[0]'hfpos) (f[f.length - 1]'hlast) :=
     isPathFrom_self hcfg.path hfpos
   have ha'not : a' ∉ f := by
@@ -331,7 +330,7 @@ theorem ABPathConfig.swap_reverse {V : Type*} {G : SimpleGraph V} {A B C D F : S
     ABPathConfig G B A D C F f.reverse b a := by
   have hlen : 2 ≤ f.reverse.length := by simpa using hcfg.len
   have hrevlen : f.reverse.length = f.length := List.length_reverse
-  refine ⟨isPathList_reverse hcfg.path, hlen, ?_, ?_, hcfg.memB, hcfg.memA,
+  refine ⟨isPathList_reverse hcfg.path, hlen, ?_, ?_, hcfg.b_mem_B, hcfg.a_mem_A,
     (fun hadj => hcfg.nonadj hadj.symm), ?_, ?_, ?_, ?_⟩
   · intro z hz
     exact hcfg.subset (List.mem_reverse.mp hz)
@@ -342,14 +341,14 @@ theorem ABPathConfig.swap_reverse {V : Type*} {G : SimpleGraph V} {A B C D F : S
     simp only [List.length_reverse] at hi ⊢
     simp only [List.getElem_reverse]
     have hk : f.length - 1 - i < f.length := by omega
-    rw [hcfg.adjB (f.length - 1 - i) hk]
+    rw [hcfg.adj_b_iff (f.length - 1 - i) hk]
     have := hcfg.len
     omega
   · intro i hi
     simp only [List.length_reverse] at hi ⊢
     simp only [List.getElem_reverse]
     have hk : f.length - 1 - i < f.length := by omega
-    rw [hcfg.adjA (f.length - 1 - i) hk]
+    rw [hcfg.adj_a_iff (f.length - 1 - i) hk]
     have := hcfg.len
     omega
   · intro z hz

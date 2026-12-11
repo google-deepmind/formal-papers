@@ -75,7 +75,6 @@ theorem exists_controlled_palette_colouring
           (Odd (pathLength P) → (PA ∩ PB).ncard = a + b - n) ∧
           (Even (pathLength P) → (PA ∩ PB).ncard = min a b)) := by
   classical
-  have := Fintype.ofFinite W
   constructor
   · intro C hC c hc hTn
     exact exists_colouring_one_boundary K X A B hA hB hAB P pA pB hP hPX hpA hpB hperfect T hT n

@@ -9,8 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Decomposition.Defs
-public import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.LineGraph.RungReplacement.DominanceUnderCliqueSwap
-public import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.LineGraph.RungReplacement.ReplacedAppearanceData
+public import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.LineGraph.Defs
+public import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.LineGraph.RungReplacement.DominantVertices
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Basic.MinimalConnector.MinimalBridge
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.LineGraph.AppearanceTransport
@@ -18,8 +18,10 @@ import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.LineGraph.Run
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.LineGraph.RungReplacement.BranchAppearanceReverse
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.LineGraph.RungReplacement.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.LineGraph.RungReplacement.DistinguishedRungReplacement
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.LineGraph.RungReplacement.DominanceUnderCliqueSwap
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.LineGraph.RungReplacement.DoubleCliqueSwap
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.LineGraph.RungReplacement.OtherBranchRungReplacement
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.LineGraph.RungReplacement.ReplacedAppearanceData
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.LineGraph.RungReplacement.SecondCliqueComplete
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.LineGraph.RungReplacement.SmallerLink
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Subdivision.BranchTracks
@@ -34,15 +36,8 @@ This file proves the step of the link argument where the link has exactly `n + 1
 small attachment theorem returns a rung replacement. It builds a new appearance with a smaller link,
 so that the induction hypothesis applies.
 
-## Main definitions
-
-* `SmallerLinkInstance`: a new instance of the link problem with a smaller link
-* `LinkReplacementContext`: the input to one rung replacement step
-* `ReplacementGeometry`: the new appearance produced by a rung replacement
-
 ## Main results
 
-* `nonempty_smallerLinkInstance`: a rung replacement gives a smaller instance
 * `enlargement_or_balancedSkewPartition_of_exact_size_link`: the induction step for a link of a
   given size
 
@@ -61,7 +56,7 @@ open PaperLib.SimpleGraph (IsBerge)
 /-- The data needed for the next use of the induction hypothesis: a possibly new appearance with a
 distinguished odd branch, the sets `X`, `X₀`, `X₁`, `S`, `T` for it, and a connected link `F` with
 at most `n` vertices that is disjoint from `X₀ ∪ X₁ ∪ Y` and has neighbours in `S` and in `T`. -/
-structure SmallerLinkInstance {V U : Type*} [Fintype V] [DecidableEq V] [Fintype U]
+private structure SmallerLinkInstance {V U : Type*} [Fintype V] [DecidableEq V] [Fintype U]
     (G : SimpleGraph V) (J : SimpleGraph U) (n : ℕ) (Y : Set V) where
   /-- The number of vertices of the host graph `H`. -/
   m : ℕ
@@ -82,9 +77,9 @@ structure SmallerLinkInstance {V U : Type*} [Fintype V] [DecidableEq V] [Fintype
   hfrom : IsTrackFrom H B c₁ c₂
   hodd : Odd (trackLength B)
   hlen : 3 ≤ trackLength B
-  hYdom : ∀ y ∈ Y, IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) y
+  hYdom : ∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y
   hYmax : ∀ Y' : Set V, Y ⊆ Y' → AnticonnectedSet G Y' →
-    (∀ y ∈ Y', IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) y) → Y' = Y
+    (∀ y ∈ Y', IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y) → Y' = Y
   /-- The set of vertices in `G` that are complete to `Y`. -/
   X : Set V
   /-- The vertices of `X` outside `K`. -/
@@ -104,7 +99,7 @@ structure SmallerLinkInstance {V U : Type*} [Fintype V] [DecidableEq V] [Fintype
   hRset : Rset = {x : V | ∃ (e : Sym2 (Fin m)) (he : e ∈ H.edgeSet),
     e ∈ trackEdges B ∧ x = (↑(φ ⟨e, he⟩) : V)}
   hX₀ : X₀ = X \ K
-  hX₁ : X₁ = X ∩ (NSet G H K φ c₁ ∪ NSet G H K φ c₂)
+  hX₁ : X₁ = X ∩ (vertexStar G H K φ c₁ ∪ vertexStar G H K φ c₂)
   hS : S = Rset \ X₁
   hT : T = (K \ Rset) \ X₁
   hFcard : F.ncard ≤ n
@@ -116,7 +111,7 @@ structure SmallerLinkInstance {V U : Type*} [Fintype V] [DecidableEq V] [Fintype
 /-- The input to a rung replacement step: an appearance with a distinguished odd branch, a maximal
 anticonnected set `Y` of dominant vertices, a minimal link `F` with `n + 1` vertices, and a path in
 `F` that can replace the rung of some branch. -/
-structure LinkReplacementContext {V U : Type*} [Fintype V] [DecidableEq V] [Fintype U]
+private structure LinkReplacementContext {V U : Type*} [Fintype V] [DecidableEq V] [Fintype U]
     (G : SimpleGraph V) (hG : IsBerge G) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (n : ℕ) (Y : Set V) where
   /-- The number of vertices of the host graph `H`. -/
@@ -140,9 +135,9 @@ structure LinkReplacementContext {V U : Type*} [Fintype V] [DecidableEq V] [Fint
   hlen : 3 ≤ trackLength B
   hYne : Y.Nonempty
   hYanti : AnticonnectedSet G Y
-  hYdom : ∀ y ∈ Y, IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) y
+  hYdom : ∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y
   hYmax : ∀ Y' : Set V, Y ⊆ Y' → AnticonnectedSet G Y' →
-    (∀ y ∈ Y', IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) y) → Y' = Y
+    (∀ y ∈ Y', IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y) → Y' = Y
   /-- The set of vertices in `G` that are complete to `Y`. -/
   X : Set V
   /-- The vertices of `X` outside `K`. -/
@@ -159,7 +154,7 @@ structure LinkReplacementContext {V U : Type*} [Fintype V] [DecidableEq V] [Fint
   hRset : Rset = {x : V | ∃ (e : Sym2 (Fin m)) (he : e ∈ H.edgeSet),
     e ∈ trackEdges B ∧ x = (↑(φ ⟨e, he⟩) : V)}
   hX₀ : X₀ = X \ K
-  hX₁ : X₁ = X ∩ (NSet G H K φ c₁ ∪ NSet G H K φ c₂)
+  hX₁ : X₁ = X ∩ (vertexStar G H K φ c₁ ∪ vertexStar G H K φ c₂)
   hS : S = Rset \ X₁
   hT : T = (K \ Rset) \ X₁
   /-- The minimal connected set of cardinality `n + 1`, disjoint from `K` and
@@ -202,55 +197,56 @@ structure LinkReplacementContext {V U : Type*} [Fintype V] [DecidableEq V] [Fint
   hRs : {x : V | x ∈ R} =
     {x : V | ∃ (e : Sym2 (Fin m)) (he : e ∈ H.edgeSet),
       e ∈ trackEdges q ∧ x = (↑(φ ⟨e, he⟩) : V)}
-  hr₁ : NSet G H K φ b₁ ∩ {x : V | x ∈ R} = {r₁}
-  hr₂ : NSet G H K φ b₂ ∩ {x : V | x ∈ R} = {r₂}
+  hr₁ : vertexStar G H K φ b₁ ∩ {x : V | x ∈ R} = {r₁}
+  hr₂ : vertexStar G H K φ b₂ ∩ {x : V | x ∈ R} = {r₂}
   hcases :
-    ((∀ x ∈ NSet G H K φ b₁ \ {r₁}, G.Adj p₁ x) ∧
+    ((∀ x ∈ vertexStar G H K φ b₁ \ {r₁}, G.Adj p₁ x) ∧
       (∃ x ∈ {y : V | y ∈ R} \ {r₁}, G.Adj p₂ x) ∧
       (∀ x ∈ P, ∀ y ∈ K, y ≠ r₁ → G.Adj x y →
-        (x = p₁ ∧ y ∈ NSet G H K φ b₁ \ {r₁}) ∨
+        (x = p₁ ∧ y ∈ vertexStar G H K φ b₁ \ {r₁}) ∨
         (x = p₂ ∧ y ∈ {z : V | z ∈ R} \ {r₁}))) ∨
-    ((∀ x ∈ NSet G H K φ b₁ \ {r₁}, G.Adj p₁ x) ∧
-      (∀ x ∈ NSet G H K φ b₂ \ {r₂}, G.Adj p₂ x) ∧
+    ((∀ x ∈ vertexStar G H K φ b₁ \ {r₁}, G.Adj p₁ x) ∧
+      (∀ x ∈ vertexStar G H K φ b₂ \ {r₂}, G.Adj p₂ x) ∧
       (∀ x ∈ P, ∀ y ∈ K, G.Adj x y →
-        (x = p₁ ∧ y ∈ NSet G H K φ b₁ \ {r₁}) ∨
-        (x = p₂ ∧ y ∈ NSet G H K φ b₂ \ {r₂}) ∨
+        (x = p₁ ∧ y ∈ vertexStar G H K φ b₁ \ {r₁}) ∨
+        (x = p₂ ∧ y ∈ vertexStar G H K φ b₂ \ {r₂}) ∨
         (x = p₁ ∧ y = r₁) ∨ (x = p₂ ∧ y = r₂)) ∧
       (Even (pathLength P) ↔ Even (pathLength R))) ∨
     (p₁ = p₂ ∧
-      (∀ x ∈ (NSet G H K φ b₁ ∪ NSet G H K φ b₂) \ {r₁, r₂}, G.Adj p₁ x) ∧
+      (∀ x ∈ (vertexStar G H K φ b₁ ∪ vertexStar G H K φ b₂) \ {r₁, r₂}, G.Adj p₁ x) ∧
       (∀ y ∈ K, G.Adj p₁ y →
-        y ∈ NSet G H K φ b₁ ∪ NSet G H K φ b₂ ∪ {z : V | z ∈ R}) ∧
+        y ∈ vertexStar G H K φ b₁ ∪ vertexStar G H K φ b₂ ∪ {z : V | z ∈ R}) ∧
       Even (pathLength R)) ∨
-    (r₁ = r₂ ∧ (∀ x ∈ NSet G H K φ b₁ \ {r₁}, G.Adj p₁ x) ∧
-      (∀ x ∈ NSet G H K φ b₂ \ {r₂}, G.Adj p₂ x) ∧
+    (r₁ = r₂ ∧ (∀ x ∈ vertexStar G H K φ b₁ \ {r₁}, G.Adj p₁ x) ∧
+      (∀ x ∈ vertexStar G H K φ b₂ \ {r₂}, G.Adj p₂ x) ∧
       (∀ x ∈ P, ∀ y ∈ K, y ≠ r₁ → G.Adj x y →
-        (x = p₁ ∧ y ∈ NSet G H K φ b₁ \ {r₁}) ∨
-        (x = p₂ ∧ y ∈ NSet G H K φ b₂ \ {r₂})) ∧
+        (x = p₁ ∧ y ∈ vertexStar G H K φ b₁ \ {r₁}) ∨
+        (x = p₂ ∧ y ∈ vertexStar G H K φ b₂ \ {r₂})) ∧
       Even (pathLength P))
 
 namespace LinkReplacementContext
 
 variable {V U : Type*} [Fintype V] [DecidableEq V] [Fintype U]
 variable {G : SimpleGraph V} {hG : IsBerge G} {J : SimpleGraph U} {hJ : IsKConnected J 3}
-variable {n : ℕ} {Y : Set V} (ctx : LinkReplacementContext G hG J hJ n Y)
+variable {n : ℕ} {Y : Set V}
 
 /-- The original appearance, in the same data format as the replacement. -/
-private def oldAppearance : BranchAppearance G J where
+private def oldAppearance (ctx : LinkReplacementContext G hG J hJ n Y) : BranchAppearance G J where
   m := ctx.m
   H := ctx.H
   K := ctx.K
   φ := ctx.φ
-  happ := ctx.happ
+  isAppearance := ctx.happ
   B := ctx.B
   c₁ := ctx.c₁
   c₂ := ctx.c₂
-  hbranch := ctx.hbranch
-  hfrom := ctx.hfrom
-  hodd := ctx.hodd
-  hlen := ctx.hlen
+  isBranch := ctx.hbranch
+  isTrackFrom := ctx.hfrom
+  odd_trackLength := ctx.hodd
+  three_le_trackLength := ctx.hlen
 
-private theorem not_mem_X {x : V} (hx : x ∈ ctx.F) : x ∉ ctx.X := by
+private theorem not_mem_X (ctx : LinkReplacementContext G hG J hJ n Y)
+    {x : V} (hx : x ∈ ctx.F) : x ∉ ctx.X := by
   intro hxX
   apply ctx.hFdisj x hx
   left; left
@@ -258,20 +254,23 @@ private theorem not_mem_X {x : V} (hx : x ∈ ctx.F) : x ∉ ctx.X := by
   exact ⟨hxX, ctx.hFK x hx⟩
 
 /-- No vertex of `F` is a common neighbour of `Y`. -/
-private theorem not_complete {x : V} (hx : x ∈ ctx.F) : ¬ VertexComplete G x Y := by
+private theorem not_complete (ctx : LinkReplacementContext G hG J hJ n Y)
+    {x : V} (hx : x ∈ ctx.F) : ¬ VertexComplete G x Y := by
   intro hcomplete
   exact ctx.not_mem_X hx (ctx.hX ▸ hcomplete)
 
 /-- The old endpoint cliques lie in `K`. -/
-private theorem clique_subset_K (c : Fin ctx.m) : NSet G ctx.H ctx.K ctx.φ c ⊆ ctx.K := by
+private theorem clique_subset_K (ctx : LinkReplacementContext G hG J hJ n Y)
+    (c : Fin ctx.m) : vertexStar G ctx.H ctx.K ctx.φ c ⊆ ctx.K := by
   rintro x ⟨e, he, _, rfl⟩
   exact (ctx.φ ⟨e, he⟩).property
 
 /-- A dominant vertex of `F` would enlarge the maximal anticonnected set `Y`.
 This rules out case 3 when the replaced branch is the distinguished branch. -/
-private theorem not_dominant {x : V} (hx : x ∈ ctx.F) :
-    ¬ IsDominantFor G (NSet G ctx.H ctx.K ctx.φ ctx.c₁)
-      (NSet G ctx.H ctx.K ctx.φ ctx.c₂) x := by
+private theorem not_dominant (ctx : LinkReplacementContext G hG J hJ n Y)
+    {x : V} (hx : x ∈ ctx.F) :
+    ¬ IsDominantFor G (vertexStar G ctx.H ctx.K ctx.φ ctx.c₁)
+      (vertexStar G ctx.H ctx.K ctx.φ ctx.c₂) x := by
   intro hdom
   have hxc := ctx.not_complete hx
   obtain ⟨y, hy, hxy⟩ : ∃ y ∈ Y, ¬ G.Adj x y := by
@@ -290,34 +289,34 @@ private theorem not_dominant {x : V} (hx : x ∈ ctx.F) :
     · exact hdom)
   exact ctx.hFdisj x hx (Or.inr (heq ▸ (show x ∈ Y ∪ {x} from Or.inr rfl)))
 
-private theorem rung_ends_ne_of_same_branch
+private theorem rung_ends_ne_of_same_branch (ctx : LinkReplacementContext G hG J hJ n Y)
     (hb₁ : ctx.b₁ = ctx.c₁) (hb₂ : ctx.b₂ = ctx.c₂) : ctx.r₁ ≠ ctx.r₂ := by
-  have hr₁ : ctx.r₁ ∈ NSet G ctx.H ctx.K ctx.φ ctx.c₁ := by
-    have hmem : ctx.r₁ ∈ NSet G ctx.H ctx.K ctx.φ ctx.b₁ ∩ {x | x ∈ ctx.R} :=
+  have hr₁ : ctx.r₁ ∈ vertexStar G ctx.H ctx.K ctx.φ ctx.c₁ := by
+    have hmem : ctx.r₁ ∈ vertexStar G ctx.H ctx.K ctx.φ ctx.b₁ ∩ {x | x ∈ ctx.R} :=
       ctx.hr₁.symm ▸ Set.mem_singleton ctx.r₁
     simpa only [hb₁] using hmem.1
-  have hr₂ : ctx.r₂ ∈ NSet G ctx.H ctx.K ctx.φ ctx.c₂ := by
-    have hmem : ctx.r₂ ∈ NSet G ctx.H ctx.K ctx.φ ctx.b₂ ∩ {x | x ∈ ctx.R} :=
+  have hr₂ : ctx.r₂ ∈ vertexStar G ctx.H ctx.K ctx.φ ctx.c₂ := by
+    have hmem : ctx.r₂ ∈ vertexStar G ctx.H ctx.K ctx.φ ctx.b₂ ∩ {x | x ∈ ctx.R} :=
       ctx.hr₂.symm ▸ Set.mem_singleton ctx.r₂
     simpa only [hb₂] using hmem.1
   intro heq
   exact Set.disjoint_left.mp (ctx.oldAppearance.cliques_disjoint hJ) hr₁ (heq ▸ hr₂)
 
-private theorem not_case_three_of_same_branch
+private theorem not_case_three_of_same_branch (ctx : LinkReplacementContext G hG J hJ n Y)
     (hb₁ : ctx.b₁ = ctx.c₁) (hb₂ : ctx.b₂ = ctx.c₂)
-    (hadj : ∀ x ∈ (NSet G ctx.H ctx.K ctx.φ ctx.b₁ ∪
-      NSet G ctx.H ctx.K ctx.φ ctx.b₂) \ {ctx.r₁, ctx.r₂}, G.Adj ctx.p₁ x) : False := by
-  have hr₁ : ctx.r₁ ∈ NSet G ctx.H ctx.K ctx.φ ctx.c₁ := by
+    (hadj : ∀ x ∈ (vertexStar G ctx.H ctx.K ctx.φ ctx.b₁ ∪
+      vertexStar G ctx.H ctx.K ctx.φ ctx.b₂) \ {ctx.r₁, ctx.r₂}, G.Adj ctx.p₁ x) : False := by
+  have hr₁ : ctx.r₁ ∈ vertexStar G ctx.H ctx.K ctx.φ ctx.c₁ := by
     have hmem := ctx.hr₁.symm ▸ Set.mem_singleton ctx.r₁
     exact hb₁ ▸ hmem.1
-  have hr₂ : ctx.r₂ ∈ NSet G ctx.H ctx.K ctx.φ ctx.c₂ := by
+  have hr₂ : ctx.r₂ ∈ vertexStar G ctx.H ctx.K ctx.φ ctx.c₂ := by
     have hmem := ctx.hr₂.symm ▸ Set.mem_singleton ctx.r₂
     exact hb₂ ▸ hmem.1
   have hdisj := Set.disjoint_left.mp (ctx.oldAppearance.cliques_disjoint hJ)
-  have hdom : IsDominantFor G (NSet G ctx.H ctx.K ctx.φ ctx.c₁)
-      (NSet G ctx.H ctx.K ctx.φ ctx.c₂) ctx.p₁ := by
+  have hdom : IsDominantFor G (vertexStar G ctx.H ctx.K ctx.φ ctx.c₁)
+      (vertexStar G ctx.H ctx.K ctx.φ ctx.c₂) ctx.p₁ := by
     apply dominant_of_complete_remainders G
-      (NSet G ctx.H ctx.K ctx.φ ctx.c₁) (NSet G ctx.H ctx.K ctx.φ ctx.c₂)
+      (vertexStar G ctx.H ctx.K ctx.φ ctx.c₁) (vertexStar G ctx.H ctx.K ctx.φ ctx.c₂)
       {ctx.p₁} ctx.r₁ ctx.r₂ ?_ ?_ ctx.p₁ rfl
     · intro x hx y hy
       have hy' : y = ctx.p₁ := hy
@@ -342,11 +341,11 @@ private theorem not_case_three_of_same_branch
         hdom
 
 /-- When the replaced branch shares the endpoints of `B`, it has the same edge set and rung. -/
-private theorem trackEdges_and_rset_of_same_branch
+private theorem trackEdges_and_rset_of_same_branch (ctx : LinkReplacementContext G hG J hJ n Y)
     (hb₁ : ctx.b₁ = ctx.c₁) (hb₂ : ctx.b₂ = ctx.c₂) :
     trackEdges ctx.q = trackEdges ctx.B ∧ ctx.Rset = {x : V | x ∈ ctx.R} := by
   classical
-  have hr₁mem : ctx.r₁ ∈ NSet G ctx.H ctx.K ctx.φ ctx.b₁ ∩ {x : V | x ∈ ctx.R} := by
+  have hr₁mem : ctx.r₁ ∈ vertexStar G ctx.H ctx.K ctx.φ ctx.b₁ ∩ {x : V | x ∈ ctx.R} := by
     rw [ctx.hr₁]; rfl
   have hqlen2 : 2 ≤ ctx.q.length := by
     have hmem : ctx.r₁ ∈ {x : V | ∃ (e : Sym2 (Fin ctx.m)) (he : e ∈ ctx.H.edgeSet),
@@ -367,9 +366,10 @@ private theorem trackEdges_and_rset_of_same_branch
   exact ⟨hqB, by rw [ctx.hRset, ctx.hRs, hqB]⟩
 
 /-- Two vertices of `F` complete to the two endpoint clique remainders must be distinct. -/
-private theorem ends_ne_of_adj_remainders {p₁ p₂ r₁ r₂ : V} (hp₁F : p₁ ∈ ctx.F)
-    (h₁ : ∀ x ∈ NSet G ctx.H ctx.K ctx.φ ctx.c₁ \ {r₁}, G.Adj p₁ x)
-    (h₂ : ∀ x ∈ NSet G ctx.H ctx.K ctx.φ ctx.c₂ \ {r₂}, G.Adj p₂ x) : p₁ ≠ p₂ := by
+private theorem ends_ne_of_adj_remainders (ctx : LinkReplacementContext G hG J hJ n Y)
+    {p₁ p₂ r₁ r₂ : V} (hp₁F : p₁ ∈ ctx.F)
+    (h₁ : ∀ x ∈ vertexStar G ctx.H ctx.K ctx.φ ctx.c₁ \ {r₁}, G.Adj p₁ x)
+    (h₂ : ∀ x ∈ vertexStar G ctx.H ctx.K ctx.φ ctx.c₂ \ {r₂}, G.Adj p₂ x) : p₁ ≠ p₂ := by
   intro heq
   refine ctx.not_dominant hp₁F ⟨?_, ?_⟩
   · rintro x ⟨hx, hxn⟩ y ⟨hy, hyn⟩
@@ -390,7 +390,8 @@ private theorem ends_ne_of_adj_remainders {p₁ p₂ r₁ r₂ : V} (hp₁F : p�
     rw [hxr, hyr]
 
 /-- At least one of two distinct vertices in the minimal link `F` has no neighbour in `T`. -/
-private theorem no_adj_T_of_ends_ne {p₁ p₂ : V} (hp₁F : p₁ ∈ ctx.F) (hp₂F : p₂ ∈ ctx.F)
+private theorem no_adj_T_of_ends_ne (ctx : LinkReplacementContext G hG J hJ n Y)
+    {p₁ p₂ : V} (hp₁F : p₁ ∈ ctx.F) (hp₂F : p₂ ∈ ctx.F)
     (hp₁p₂ : p₁ ≠ p₂) :
     (∀ x ∈ ctx.T, ¬ G.Adj p₁ x) ∨ (∀ x ∈ ctx.T, ¬ G.Adj p₂ x) := by
   have hsub := t_attachment_vertices_subsingleton_of_minimal_bridge
@@ -405,33 +406,33 @@ end LinkReplacementContext
 /-- The geometric result of replacing a rung: a new appearance with its distinguished odd branch,
 its end cliques, where the new rung lies relative to the old one, and the prisms related by rung
 replacement or the explicit clique swaps. It does not include dominance or the smaller link. -/
-structure ReplacementGeometry {V U : Type*} [Fintype V] [DecidableEq V] [Fintype U]
+private structure ReplacementGeometry {V U : Type*} [Fintype V] [DecidableEq V] [Fintype U]
     {G : SimpleGraph V} {hG : IsBerge G} {J : SimpleGraph U} {hJ : IsKConnected J 3}
     {n : ℕ} {Y : Set V} (ctx : LinkReplacementContext G hG J hJ n Y) where
   /-- The new appearance of `J` in `G` together with its distinguished odd branch. -/
   appearance : BranchAppearance G J
   hcliques : (appearance.leftClique ∪ appearance.rightClique) ∩ ctx.K ⊆
-    NSet G ctx.H ctx.K ctx.φ ctx.c₁ ∪ NSet G ctx.H ctx.K ctx.φ ctx.c₂
+    vertexStar G ctx.H ctx.K ctx.φ ctx.c₁ ∪ vertexStar G ctx.H ctx.K ctx.φ ctx.c₂
   hlocation :
     (appearance.rung = ctx.Rset ∧ ctx.Rset ⊆ appearance.K ∧
       (ctx.F ∩ (appearance.K \ ctx.Rset)).Nonempty) ∨
     (ctx.K \ ctx.Rset ⊆ appearance.K ∧ appearance.rung ∩ ctx.K ⊆ ctx.Rset ∧
       (ctx.F ∩ appearance.rung).Nonempty)
   hcases : OneCliqueReplacement G
-      (NSet G ctx.H ctx.K ctx.φ ctx.c₁) (NSet G ctx.H ctx.K ctx.φ ctx.c₂)
+      (vertexStar G ctx.H ctx.K ctx.φ ctx.c₁) (vertexStar G ctx.H ctx.K ctx.φ ctx.c₂)
       appearance.leftClique appearance.rightClique ∨
-    Nonempty (SameBranchReplacementData G
-      (NSet G ctx.H ctx.K ctx.φ ctx.c₁) (NSet G ctx.H ctx.K ctx.φ ctx.c₂)
-      ctx.K ctx.Rset ctx.T ctx.F appearance)
+    ∃ (r₁ r₂ p₁ p₂ : V) (P : List V), IsSameBranchReplacement G
+      (vertexStar G ctx.H ctx.K ctx.φ ctx.c₁) (vertexStar G ctx.H ctx.K ctx.φ ctx.c₂)
+      ctx.K ctx.Rset ctx.T ctx.F appearance r₁ r₂ p₁ p₂ P
 
 private theorem gap_same_branch_case_one {V U : Type*} [Fintype V] [DecidableEq V] [Fintype U]
     (G : SimpleGraph V) (hG : IsBerge G) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (n : ℕ) (Y : Set V) (ctx : LinkReplacementContext G hG J hJ n Y)
     (hb₁ : ctx.b₁ = ctx.c₁) (hb₂ : ctx.b₂ = ctx.c₂)
-    (hcase : (∀ x ∈ NSet G ctx.H ctx.K ctx.φ ctx.b₁ \ {ctx.r₁}, G.Adj ctx.p₁ x) ∧
+    (hcase : (∀ x ∈ vertexStar G ctx.H ctx.K ctx.φ ctx.b₁ \ {ctx.r₁}, G.Adj ctx.p₁ x) ∧
       (∃ x ∈ {y : V | y ∈ ctx.R} \ {ctx.r₁}, G.Adj ctx.p₂ x) ∧
       (∀ x ∈ ctx.P, ∀ y ∈ ctx.K, y ≠ ctx.r₁ → G.Adj x y →
-        (x = ctx.p₁ ∧ y ∈ NSet G ctx.H ctx.K ctx.φ ctx.b₁ \ {ctx.r₁}) ∨
+        (x = ctx.p₁ ∧ y ∈ vertexStar G ctx.H ctx.K ctx.φ ctx.b₁ \ {ctx.r₁}) ∨
         (x = ctx.p₂ ∧ y ∈ {z : V | z ∈ ctx.R} \ {ctx.r₁}))) :
     Nonempty (ReplacementGeometry ctx) := by
   classical
@@ -464,7 +465,7 @@ private theorem gap_same_branch_case_one {V U : Type*} [Fintype V] [DecidableEq 
     · exact absurd hxK ((show x = ctx.p₁ from hx) ▸ hp₁K)
   · exact Or.inr (hright ▸ hx)
 
-/-- The output is the same-branch witness `SameBranchReplacementData`: the new appearance replaces
+/-- The output is the same-branch witness `IsSameBranchReplacement`: the new appearance replaces
 both endpoint cliques by exchanging the two old rung ends for the two ends of `P`, and its
 distinguished rung is `P` itself.  `P` is even by the case hypothesis (`Rc₁c₂` is even because
 `Bc₁c₂` is odd), so the new distinguished branch is again odd, and it has length at least three
@@ -474,23 +475,25 @@ private theorem gap_same_branch_case_two {V U : Type*} [Fintype V] [DecidableEq 
     (G : SimpleGraph V) (hG : IsBerge G) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (n : ℕ) (Y : Set V) (ctx : LinkReplacementContext G hG J hJ n Y)
     (hb₁ : ctx.b₁ = ctx.c₁) (hb₂ : ctx.b₂ = ctx.c₂)
-    (hcase : (∀ x ∈ NSet G ctx.H ctx.K ctx.φ ctx.b₁ \ {ctx.r₁}, G.Adj ctx.p₁ x) ∧
-      (∀ x ∈ NSet G ctx.H ctx.K ctx.φ ctx.b₂ \ {ctx.r₂}, G.Adj ctx.p₂ x) ∧
+    (hcase : (∀ x ∈ vertexStar G ctx.H ctx.K ctx.φ ctx.b₁ \ {ctx.r₁}, G.Adj ctx.p₁ x) ∧
+      (∀ x ∈ vertexStar G ctx.H ctx.K ctx.φ ctx.b₂ \ {ctx.r₂}, G.Adj ctx.p₂ x) ∧
       (∀ x ∈ ctx.P, ∀ y ∈ ctx.K, G.Adj x y →
-        (x = ctx.p₁ ∧ y ∈ NSet G ctx.H ctx.K ctx.φ ctx.b₁ \ {ctx.r₁}) ∨
-        (x = ctx.p₂ ∧ y ∈ NSet G ctx.H ctx.K ctx.φ ctx.b₂ \ {ctx.r₂}) ∨
+        (x = ctx.p₁ ∧ y ∈ vertexStar G ctx.H ctx.K ctx.φ ctx.b₁ \ {ctx.r₁}) ∨
+        (x = ctx.p₂ ∧ y ∈ vertexStar G ctx.H ctx.K ctx.φ ctx.b₂ \ {ctx.r₂}) ∨
         (x = ctx.p₁ ∧ y = ctx.r₁) ∨ (x = ctx.p₂ ∧ y = ctx.r₂)) ∧
       (Even (pathLength ctx.P) ↔ Even (pathLength ctx.R))) :
     ∃ a : BranchAppearance G J, ctx.K \ ctx.Rset ⊆ a.K ∧
-      Nonempty (SameBranchReplacementData G
-        (NSet G ctx.H ctx.K ctx.φ ctx.c₁) (NSet G ctx.H ctx.K ctx.φ ctx.c₂)
-        ctx.K ctx.Rset ctx.T ctx.F a) := by
+      IsSameBranchReplacement G
+        (vertexStar G ctx.H ctx.K ctx.φ ctx.c₁) (vertexStar G ctx.H ctx.K ctx.φ ctx.c₂)
+        ctx.K ctx.Rset ctx.T ctx.F a ctx.r₁ ctx.r₂ ctx.p₁ ctx.p₂ ctx.P := by
   classical
   obtain ⟨hcase₁, hcase₂, hcaseNo, hcasePar⟩ := hcase
   -- The two endpoint cliques are named by `b₁, b₂` in the case hypothesis and by `c₁, c₂` in
   -- the conclusion; in this branch of the argument they are the same two vertices.
-  have hN₁ : NSet G ctx.H ctx.K ctx.φ ctx.c₁ = NSet G ctx.H ctx.K ctx.φ ctx.b₁ := by rw [hb₁]
-  have hN₂ : NSet G ctx.H ctx.K ctx.φ ctx.c₂ = NSet G ctx.H ctx.K ctx.φ ctx.b₂ := by rw [hb₂]
+  have hN₁ : vertexStar G ctx.H ctx.K ctx.φ ctx.c₁ = vertexStar G ctx.H ctx.K ctx.φ ctx.b₁ := by
+    rw [hb₁]
+  have hN₂ : vertexStar G ctx.H ctx.K ctx.φ ctx.c₂ = vertexStar G ctx.H ctx.K ctx.φ ctx.b₂ := by
+    rw [hb₂]
   have hr₁R : ctx.r₁ ∈ ctx.R := (ctx.hr₁.symm ▸ Set.mem_singleton ctx.r₁).2
   have hr₂R : ctx.r₂ ∈ ctx.R := (ctx.hr₂.symm ▸ Set.mem_singleton ctx.r₂).2
   obtain ⟨-, hRsetEq⟩ := ctx.trackEdges_and_rset_of_same_branch hb₁ hb₂
@@ -513,8 +516,8 @@ private theorem gap_same_branch_case_two {V U : Type*} [Fintype V] [DecidableEq 
     absurd hxK (ctx.hFK x (ctx.hPF x hx))
   have hboundary : ∀ x ∈ ctx.P, ∀ y ∈ ctx.K, y ∉ ctx.R →
       (G.Adj x y ↔
-        (x = ctx.p₁ ∧ y ∈ NSet G ctx.H ctx.K ctx.φ ctx.b₁ \ {ctx.r₁}) ∨
-        (x = ctx.p₂ ∧ y ∈ NSet G ctx.H ctx.K ctx.φ ctx.b₂ \ {ctx.r₂})) := by
+        (x = ctx.p₁ ∧ y ∈ vertexStar G ctx.H ctx.K ctx.φ ctx.b₁ \ {ctx.r₁}) ∨
+        (x = ctx.p₂ ∧ y ∈ vertexStar G ctx.H ctx.K ctx.φ ctx.b₂ \ {ctx.r₂})) := by
     intro x hx y hy hyR
     constructor
     · intro hadj
@@ -526,50 +529,45 @@ private theorem gap_same_branch_case_two {V U : Type*} [Fintype V] [DecidableEq 
     · rintro (⟨rfl, hy'⟩ | ⟨rfl, hy'⟩)
       · exact hcase₁ y hy'
       · exact hcase₂ y hy'
-  obtain ⟨res⟩ := exists_rungReplacementResult
+  obtain ⟨m', H', K', φ', ι, q', res⟩ := exists_isRungReplacement
     G J hJ ctx.H ctx.K ctx.φ ctx.happ ctx.q ctx.b₁ ctx.b₂ ctx.hb₁ ctx.hb₂ ctx.hq ctx.hqf
     ctx.R ctx.hR ctx.hRs ctx.r₁ ctx.r₂ ctx.hr₁ ctx.hr₂
     ctx.P ctx.p₁ ctx.p₂ ctx.hP hdisj hboundary hcasePar
   have hno_T := ctx.no_adj_T_of_ends_ne hp₁F hp₂F hp₁p₂
-  refine ⟨⟨res.m, res.H', res.K', res.φ', res.happ, res.q', res.ι ctx.b₁, res.ι ctx.b₂,
-      res.hq', res.hq'from, ?_, ?_⟩, ?_, ⟨?_⟩⟩
-  · rw [res.hq'len]; exact hPeven.add_one
-  · rw [res.hq'len]; omega
+  refine ⟨⟨m', H', K', φ', res.isAppearance, q', ι ctx.b₁, ι ctx.b₂,
+      res.isBranch, res.isTrackFrom, ?_, ?_⟩, ?_, ?_⟩
+  · rw [res.trackLength_eq]; exact hPeven.add_one
+  · rw [res.trackLength_eq]; omega
   · rintro x ⟨hxK, hxR⟩
     rw [hRsetEq] at hxR
     -- unfold the goal: the steps below need this form
-    change x ∈ res.K'
-    rw [res.hK']
+    change x ∈ K'
+    rw [res.K'_eq]
     exact Or.inl ⟨hxK, hxR⟩
   · exact {
-      r₁ := ctx.r₁
-      r₂ := ctx.r₂
-      p₁ := ctx.p₁
-      p₂ := ctx.p₂
-      P := ctx.P
-      hP := ctx.hP
-      hPF := ctx.hPF
-      hr₁ := by rw [hN₁, hRsetEq]; exact ctx.hr₁
-      hr₂ := by rw [hN₂, hRsetEq]; exact ctx.hr₂
-      h₁ := fun x hx => hcase₁ x ⟨hN₁ ▸ hx.1, hx.2⟩
-      h₂ := fun x hx => hcase₂ x ⟨hN₂ ▸ hx.1, hx.2⟩
-      hno := by
+      isPathFrom := ctx.hP
+      mem_F := ctx.hPF
+      N₁_inter_Rset := by rw [hN₁, hRsetEq]; exact ctx.hr₁
+      N₂_inter_Rset := by rw [hN₂, hRsetEq]; exact ctx.hr₂
+      p₁_adj := fun x hx => hcase₁ x ⟨hN₁ ▸ hx.1, hx.2⟩
+      p₂_adj := fun x hx => hcase₂ x ⟨hN₂ ▸ hx.1, hx.2⟩
+      adj_K_cases := by
         intro x hx y hy hadj
         rcases hcaseNo x hx y hy hadj with h | h | h | h
         · exact Or.inl ⟨h.1, hN₁ ▸ h.2⟩
         · exact Or.inr (Or.inl ⟨h.1, hN₂ ▸ h.2⟩)
         · exact Or.inr (Or.inr (Or.inl h))
         · exact Or.inr (Or.inr (Or.inr h))
-      hno_T := hno_T
-      hleft := by
+      not_adj_T := hno_T
+      leftClique_eq := by
         -- unfold the goal: the steps below need this form
-        change NSet G res.H' res.K' res.φ' (res.ι ctx.b₁) = _
-        rw [res.hleft, hN₁]
-      hright := by
+        change vertexStar G H' K' φ' (ι ctx.b₁) = _
+        rw [res.vertexStar_left, hN₁]
+      rightClique_eq := by
         -- unfold the goal: the steps below need this form
-        change NSet G res.H' res.K' res.φ' (res.ι ctx.b₂) = _
-        rw [res.hright, hN₂]
-      hrung := res.hrung' }
+        change vertexStar G H' K' φ' (ι ctx.b₂) = _
+        rw [res.vertexStar_right, hN₂]
+      rung_eq := res.rungSet_eq }
 
 /-- The geometry of the same-branch case 2 follows from the replaced appearance: the two new
 cliques meet `K` inside the two old ones because the ends of `R'` lie in `F`, the old
@@ -579,39 +577,40 @@ private theorem replacement_geometry_of_same_branch_case_two {V U : Type*} [Fint
     [Fintype U] (G : SimpleGraph V) (hG : IsBerge G) (J : SimpleGraph U)
     (hJ : IsKConnected J 3) (n : ℕ) (Y : Set V) (ctx : LinkReplacementContext G hG J hJ n Y)
     (a : BranchAppearance G J) (hK : ctx.K \ ctx.Rset ⊆ a.K)
-    (d : SameBranchReplacementData G
-      (NSet G ctx.H ctx.K ctx.φ ctx.c₁) (NSet G ctx.H ctx.K ctx.φ ctx.c₂)
-      ctx.K ctx.Rset ctx.T ctx.F a) :
+    {r₁ r₂ p₁ p₂ : V} {P : List V}
+    (d : IsSameBranchReplacement G
+      (vertexStar G ctx.H ctx.K ctx.φ ctx.c₁) (vertexStar G ctx.H ctx.K ctx.φ ctx.c₂)
+      ctx.K ctx.Rset ctx.T ctx.F a r₁ r₂ p₁ p₂ P) :
     Nonempty (ReplacementGeometry ctx) := by
-  have hp₁F : d.p₁ ∈ ctx.F :=
-    d.hPF d.p₁ (isPathFrom_ends_mem d.hP).1
-  have hp₂F : d.p₂ ∈ ctx.F :=
-    d.hPF d.p₂ (isPathFrom_ends_mem d.hP).2
+  have hp₁F : p₁ ∈ ctx.F :=
+    d.mem_F p₁ (isPathFrom_ends_mem d.isPathFrom).1
+  have hp₂F : p₂ ∈ ctx.F :=
+    d.mem_F p₂ (isPathFrom_ends_mem d.isPathFrom).2
   have hrungF : ∀ x ∈ a.rung, x ∈ ctx.F := by
     intro x hx
-    rw [d.hrung] at hx
-    exact d.hPF x hx
+    rw [d.rung_eq] at hx
+    exact d.mem_F x hx
   refine ⟨{
     appearance := a
     hcliques := ?_
     hlocation := ?_
-    hcases := Or.inr ⟨d⟩ }⟩
+    hcases := Or.inr ⟨r₁, r₂, p₁, p₂, P, d⟩ }⟩
   · rintro x ⟨hx, hxK⟩
     rcases hx with hx | hx
-    · rw [d.hleft] at hx
+    · rw [d.leftClique_eq] at hx
       rcases hx with hx | hx
       · exact Or.inl hx.1
       · exact absurd hxK (ctx.hFK x (hx ▸ hp₁F))
-    · rw [d.hright] at hx
+    · rw [d.rightClique_eq] at hx
       rcases hx with hx | hx
       · exact Or.inr hx.1
       · exact absurd hxK (ctx.hFK x (hx ▸ hp₂F))
   · refine Or.inr ⟨hK, ?_, ?_⟩
     · rintro x ⟨hx, hxK⟩
       exact absurd hxK (ctx.hFK x (hrungF x hx))
-    · refine ⟨d.p₁, hp₁F, ?_⟩
-      rw [d.hrung]
-      exact (isPathFrom_ends_mem d.hP).1
+    · refine ⟨p₁, hp₁F, ?_⟩
+      rw [d.rung_eq]
+      exact (isPathFrom_ends_mem d.isPathFrom).1
 
 /-- Here the distinguished branch and both of its endpoint cliques survive the replacement, so the
 `OneCliqueReplacement` alternative is the trivial one, and the new appearance keeps the old
@@ -624,9 +623,9 @@ private theorem gap_other_branch_geometry {V U : Type*} [Fintype V] [DecidableEq
     (hdiff : s(ctx.b₁, ctx.b₂) ≠ s(ctx.c₁, ctx.c₂)) :
     ∃ a : BranchAppearance G J,
       (a.leftClique ∪ a.rightClique) ∩ ctx.K ⊆
-        NSet G ctx.H ctx.K ctx.φ ctx.c₁ ∪ NSet G ctx.H ctx.K ctx.φ ctx.c₂ ∧
-      OneCliqueReplacement G (NSet G ctx.H ctx.K ctx.φ ctx.c₁)
-        (NSet G ctx.H ctx.K ctx.φ ctx.c₂) a.leftClique a.rightClique ∧
+        vertexStar G ctx.H ctx.K ctx.φ ctx.c₁ ∪ vertexStar G ctx.H ctx.K ctx.φ ctx.c₂ ∧
+      OneCliqueReplacement G (vertexStar G ctx.H ctx.K ctx.φ ctx.c₁)
+        (vertexStar G ctx.H ctx.K ctx.φ ctx.c₂) a.leftClique a.rightClique ∧
       a.rung = ctx.Rset ∧ ctx.Rset ⊆ a.K ∧
       (ctx.F ∩ (a.K \ ctx.Rset)).Nonempty := by
   classical
@@ -653,8 +652,8 @@ private theorem replacement_geometry_of_other_branch {V U : Type*} [Fintype V] [
     [Fintype U] (G : SimpleGraph V) (hG : IsBerge G) (J : SimpleGraph U)
     (hJ : IsKConnected J 3) (n : ℕ) (Y : Set V) (ctx : LinkReplacementContext G hG J hJ n Y)
     (a : BranchAppearance G J)
-    (hleft : a.leftClique = NSet G ctx.H ctx.K ctx.φ ctx.c₁)
-    (hright : a.rightClique = NSet G ctx.H ctx.K ctx.φ ctx.c₂)
+    (hleft : a.leftClique = vertexStar G ctx.H ctx.K ctx.φ ctx.c₁)
+    (hright : a.rightClique = vertexStar G ctx.H ctx.K ctx.φ ctx.c₂)
     (hrung : a.rung = ctx.Rset) (hsub : ctx.Rset ⊆ a.K)
     (hmeet : (ctx.F ∩ (a.K \ ctx.Rset)).Nonempty) :
     Nonempty (ReplacementGeometry ctx) := by
@@ -676,9 +675,9 @@ private theorem replacement_geometry_of_other_branch_general {V U : Type*} [Fint
     (hJ : IsKConnected J 3) (n : ℕ) (Y : Set V) (ctx : LinkReplacementContext G hG J hJ n Y)
     (a : BranchAppearance G J)
     (hcliques : (a.leftClique ∪ a.rightClique) ∩ ctx.K ⊆
-      NSet G ctx.H ctx.K ctx.φ ctx.c₁ ∪ NSet G ctx.H ctx.K ctx.φ ctx.c₂)
-    (hone : OneCliqueReplacement G (NSet G ctx.H ctx.K ctx.φ ctx.c₁)
-      (NSet G ctx.H ctx.K ctx.φ ctx.c₂) a.leftClique a.rightClique)
+      vertexStar G ctx.H ctx.K ctx.φ ctx.c₁ ∪ vertexStar G ctx.H ctx.K ctx.φ ctx.c₂)
+    (hone : OneCliqueReplacement G (vertexStar G ctx.H ctx.K ctx.φ ctx.c₁)
+      (vertexStar G ctx.H ctx.K ctx.φ ctx.c₂) a.leftClique a.rightClique)
     (hrung : a.rung = ctx.Rset) (hsub : ctx.Rset ⊆ a.K)
     (hmeet : (ctx.F ∩ (a.K \ ctx.Rset)).Nonempty) :
     Nonempty (ReplacementGeometry ctx) :=
@@ -778,9 +777,8 @@ private theorem replacementGeometry_of_rev {V U : Type*} [Fintype V] [DecidableE
   · rcases hcs with h | h
     · exact Or.inl
         (oneCliqueReplacement_swap h)
-    · exact Or.inr
-        (h.map
-            sameBranchReplacementDataRev)
+    · obtain ⟨r₁, r₂, p₁, p₂, P, d⟩ := h
+      exact Or.inr ⟨r₂, r₁, p₂, p₁, P.reverse, d.rev⟩
 
 private theorem geometry_of_same_branch {V U : Type*} [Fintype V] [DecidableEq V] [Fintype U]
     (G : SimpleGraph V) (hG : IsBerge G) (J : SimpleGraph U) (hJ : IsKConnected J 3)
@@ -789,7 +787,7 @@ private theorem geometry_of_same_branch {V U : Type*} [Fintype V] [DecidableEq V
     Nonempty (ReplacementGeometry ctx) := by
   rcases ctx.hcases with hcase | hcase | hcase | hcase
   · exact gap_same_branch_case_one G hG J hJ n Y ctx hb₁ hb₂ hcase
-  · obtain ⟨a, hK, ⟨d⟩⟩ := gap_same_branch_case_two G hG J hJ n Y ctx hb₁ hb₂ hcase
+  · obtain ⟨a, hK, d⟩ := gap_same_branch_case_two G hG J hJ n Y ctx hb₁ hb₂ hcase
     exact replacement_geometry_of_same_branch_case_two G hG J hJ n Y ctx a hK d
   · exact (ctx.not_case_three_of_same_branch hb₁ hb₂ hcase.2.1).elim
   · exact ((ctx.rung_ends_ne_of_same_branch hb₁ hb₂) hcase.1).elim
@@ -820,24 +818,26 @@ private theorem gap_second_clique_complete {V U : Type*} [Fintype V] [DecidableE
     (G : SimpleGraph V) (hG : IsBerge G) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (n : ℕ) (Y : Set V) (ctx : LinkReplacementContext G hG J hJ n Y)
     (a : BranchAppearance G J)
-    (d : SameBranchReplacementData G
-      (NSet G ctx.H ctx.K ctx.φ ctx.c₁) (NSet G ctx.H ctx.K ctx.φ ctx.c₂)
-      ctx.K ctx.Rset ctx.T ctx.F a)
-    (hcomplete : (NSet G ctx.H ctx.K ctx.φ ctx.c₁ \ {d.r₁} ⊆ ctx.X) ∨
-      (NSet G ctx.H ctx.K ctx.φ ctx.c₂ \ {d.r₂} ⊆ ctx.X)) :
-    (NSet G ctx.H ctx.K ctx.φ ctx.c₁ \ {d.r₁} ⊆ ctx.X) ∧
-      (NSet G ctx.H ctx.K ctx.φ ctx.c₂ \ {d.r₂} ⊆ ctx.X) := by
+    {r₁ r₂ p₁ p₂ : V} {P : List V}
+    (d : IsSameBranchReplacement G
+      (vertexStar G ctx.H ctx.K ctx.φ ctx.c₁) (vertexStar G ctx.H ctx.K ctx.φ ctx.c₂)
+      ctx.K ctx.Rset ctx.T ctx.F a r₁ r₂ p₁ p₂ P)
+    (hcomplete : (vertexStar G ctx.H ctx.K ctx.φ ctx.c₁ \ {r₁} ⊆ ctx.X) ∨
+      (vertexStar G ctx.H ctx.K ctx.φ ctx.c₂ \ {r₂} ⊆ ctx.X)) :
+    (vertexStar G ctx.H ctx.K ctx.φ ctx.c₁ \ {r₁} ⊆ ctx.X) ∧
+      (vertexStar G ctx.H ctx.K ctx.φ ctx.c₂ \ {r₂} ⊆ ctx.X) := by
   classical
   have hFXnot : ∀ x ∈ ctx.F, x ∉ ctx.X := fun x hx => ctx.not_mem_X hx
-  have hp₁₂ : d.p₁ ≠ d.p₂ :=
-    ctx.ends_ne_of_adj_remainders (d.hPF d.p₁ (isPathFrom_ends_mem d.hP).1) d.h₁ d.h₂
+  have hp₁₂ : p₁ ≠ p₂ :=
+    ctx.ends_ne_of_adj_remainders (d.mem_F p₁ (isPathFrom_ends_mem d.isPathFrom).1) d.p₁_adj
+      d.p₂_adj
   rcases hcomplete with hleft | hright
   · exact ⟨hleft,
       secondClique_diff_subset_of_firstClique_diff_subset
         G hG J hJ ctx.H ctx.K ctx.φ ctx.happ ctx.B ctx.c₁ ctx.c₂ ctx.hbranch ctx.hfrom
         ctx.hodd ctx.hlen Y ctx.hYanti ctx.hYdom ctx.X ctx.Rset ctx.F ctx.hX
-        ctx.hRset hFXnot ctx.hFK d.r₁ d.r₂ d.p₁ d.p₂ d.P d.hP d.hPF hp₁₂ d.hr₁ d.hr₂
-        d.h₁ d.h₂ d.hno hleft⟩
+        ctx.hRset hFXnot ctx.hFK r₁ r₂ p₁ p₂ P d.isPathFrom d.mem_F hp₁₂ d.N₁_inter_Rset
+        d.N₂_inter_Rset d.p₁_adj d.p₂_adj d.adj_K_cases hleft⟩
   · -- the case where the branch runs between `b₁ = c₁` and `b₂ = c₂`
     have hbr : IsBranch ctx.H ctx.B.reverse :=
       isBranch_list_reverse ctx.hbranch
@@ -851,12 +851,12 @@ private theorem gap_second_clique_complete {V U : Type*} [Fintype V] [DecidableE
       G hG J hJ ctx.H ctx.K ctx.φ ctx.happ ctx.B.reverse ctx.c₂ ctx.c₁ hbr hfr
       (by rw [htl]; exact ctx.hodd) (by rw [htl]; exact ctx.hlen) Y ctx.hYanti
       (fun y hy => ⟨(ctx.hYdom y hy).2, (ctx.hYdom y hy).1⟩) ctx.X ctx.Rset ctx.F ctx.hX
-      hRsetR hFXnot ctx.hFK d.r₂ d.r₁ d.p₂ d.p₁ d.P.reverse ?_ ?_
-      (fun h => hp₁₂ h.symm) d.hr₂ d.hr₁ d.h₂ d.h₁ ?_ hright, hright⟩
-    · exact isPathFrom_reverse d.hP
-    · exact fun x hx => d.hPF x (List.mem_reverse.mp hx)
+      hRsetR hFXnot ctx.hFK r₂ r₁ p₂ p₁ P.reverse ?_ ?_
+      (fun h => hp₁₂ h.symm) d.N₂_inter_Rset d.N₁_inter_Rset d.p₂_adj d.p₁_adj ?_ hright, hright⟩
+    · exact isPathFrom_reverse d.isPathFrom
+    · exact fun x hx => d.mem_F x (List.mem_reverse.mp hx)
     · intro x hx y hy hadj
-      rcases d.hno x (List.mem_reverse.mp hx) y hy hadj with h | h | h | h
+      rcases d.adj_K_cases x (List.mem_reverse.mp hx) y hy hadj with h | h | h | h
       · exact Or.inr (Or.inl h)
       · exact Or.inl h
       · exact Or.inr (Or.inr (Or.inr h))
@@ -871,29 +871,28 @@ private theorem replacement_dominance {V U : Type*} [Fintype V] [DecidableEq V] 
       (∀ Y' : Set V, Y ⊆ Y' → AnticonnectedSet G Y' →
         (∀ y ∈ Y', IsDominantFor G rep.appearance.leftClique rep.appearance.rightClique y) →
         Y' = Y) := by
-  rcases rep.hcases with hsingle | ⟨d⟩
+  rcases rep.hcases with hsingle | ⟨r₁, r₂, p₁, p₂, P, d⟩
   · have hold := ctx.oldAppearance.three_le_cliques hJ
     have hnew := rep.appearance.three_le_cliques hJ
     have hequiv := dominant_iff_of_one_clique_replacement G hG
-      (NSet G ctx.H ctx.K ctx.φ ctx.c₁) (NSet G ctx.H ctx.K ctx.φ ctx.c₂)
+      (vertexStar G ctx.H ctx.K ctx.φ ctx.c₁) (vertexStar G ctx.H ctx.K ctx.φ ctx.c₂)
       rep.appearance.leftClique rep.appearance.rightClique hold.1 hold.2 hnew.1 hnew.2 hsingle
     refine ⟨fun y hy => (hequiv y).mp (ctx.hYdom y hy), ?_⟩
     intro Y' hYY' hanti hdom
     exact ctx.hYmax Y' hYY' hanti (fun y hy => (hequiv y).mpr (hdom y hy))
-  · obtain ⟨d⟩ := d
-    have hX₁ : ctx.X₁ ⊆ ctx.X := by rw [ctx.hX₁]; exact Set.inter_subset_left
-    have hfirst : (NSet G ctx.H ctx.K ctx.φ ctx.c₁ \ {d.r₁} ⊆ ctx.X) ∨
-        (NSet G ctx.H ctx.K ctx.φ ctx.c₂ \ {d.r₂} ⊆ ctx.X) := by
-      rcases d.hno_T with hleft | hright
+  · have hX₁ : ctx.X₁ ⊆ ctx.X := by rw [ctx.hX₁]; exact Set.inter_subset_left
+    have hfirst : (vertexStar G ctx.H ctx.K ctx.φ ctx.c₁ \ {r₁} ⊆ ctx.X) ∨
+        (vertexStar G ctx.H ctx.K ctx.φ ctx.c₂ \ {r₂} ⊆ ctx.X) := by
+      rcases d.not_adj_T with hleft | hright
       · exact Or.inl (clique_remainder_subset_of_no_T G
-          (NSet G ctx.H ctx.K ctx.φ ctx.c₁) ctx.K ctx.Rset ctx.X ctx.X₁ ctx.T d.r₁ d.p₁
-          (ctx.clique_subset_K ctx.c₁) d.hr₁ hX₁ ctx.hT d.h₁ hleft)
+          (vertexStar G ctx.H ctx.K ctx.φ ctx.c₁) ctx.K ctx.Rset ctx.X ctx.X₁ ctx.T r₁ p₁
+          (ctx.clique_subset_K ctx.c₁) d.N₁_inter_Rset hX₁ ctx.hT d.p₁_adj hleft)
       · exact Or.inr (clique_remainder_subset_of_no_T G
-          (NSet G ctx.H ctx.K ctx.φ ctx.c₂) ctx.K ctx.Rset ctx.X ctx.X₁ ctx.T d.r₂ d.p₂
-          (ctx.clique_subset_K ctx.c₂) d.hr₂ hX₁ ctx.hT d.h₂ hright)
+          (vertexStar G ctx.H ctx.K ctx.φ ctx.c₂) ctx.K ctx.Rset ctx.X ctx.X₁ ctx.T r₂ p₂
+          (ctx.clique_subset_K ctx.c₂) d.N₂_inter_Rset hX₁ ctx.hT d.p₂_adj hright)
     obtain ⟨hc₁, hc₂⟩ := gap_second_clique_complete G hG J hJ n Y ctx rep.appearance d hfirst
     exact dominance_and_maximality_of_double_swap G hG J hJ
-      (NSet G ctx.H ctx.K ctx.φ ctx.c₁) (NSet G ctx.H ctx.K ctx.φ ctx.c₂)
+      (vertexStar G ctx.H ctx.K ctx.φ ctx.c₁) (vertexStar G ctx.H ctx.K ctx.φ ctx.c₂)
       ctx.K ctx.Rset ctx.T ctx.F Y rep.appearance d
       (ctx.clique_subset_K ctx.c₁) (ctx.clique_subset_K ctx.c₂) ctx.hFK
       (fun _ hx => ctx.not_complete hx) ctx.hYmax
@@ -940,7 +939,7 @@ private theorem replacement_bridge {V U : Type*} [Fintype V] [DecidableEq V] [Fi
 
 /-- After the rung replacement there is a smaller instance of the link problem, as in
 `SmallerLinkInstance`. -/
-theorem nonempty_smallerLinkInstance {V U : Type*} [Fintype V] [DecidableEq V]
+private theorem nonempty_smallerLinkInstance {V U : Type*} [Fintype V] [DecidableEq V]
     [Fintype U] (G : SimpleGraph V) (hG : IsBerge G) (J : SimpleGraph U)
     (hJ : IsKConnected J 3) (n : ℕ) (Y : Set V)
     (ctx : LinkReplacementContext G hG J hJ n Y) :
@@ -963,14 +962,14 @@ theorem nonempty_smallerLinkInstance {V U : Type*} [Fintype V] [DecidableEq V]
     H := a.H
     K := a.K
     φ := a.φ
-    happ := a.happ
+    happ := a.isAppearance
     B := a.B
     c₁ := a.c₁
     c₂ := a.c₂
-    hbranch := a.hbranch
-    hfrom := a.hfrom
-    hodd := a.hodd
-    hlen := a.hlen
+    hbranch := a.isBranch
+    hfrom := a.isTrackFrom
+    hodd := a.odd_trackLength
+    hlen := a.three_le_trackLength
     hYdom := hdom
     hYmax := hmax
     X := ctx.X
@@ -1009,15 +1008,15 @@ theorem enlargement_or_balancedSkewPartition_of_exact_size_link {V U : Type*} [F
       ∀ (B : List (Fin m)) (c₁ c₂ : Fin m), IsBranch H B → IsTrackFrom H B c₁ c₂ →
         Odd (trackLength B) → 3 ≤ trackLength B →
       ∀ (Y : Set V), Y.Nonempty → AnticonnectedSet G Y →
-        (∀ y ∈ Y, IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) y) →
+        (∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y) →
         (∀ Y' : Set V, Y ⊆ Y' → AnticonnectedSet G Y' →
-          (∀ y ∈ Y', IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) y) → Y' = Y) →
+          (∀ y ∈ Y', IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y) → Y' = Y) →
       ∀ (X X₀ X₁ Rset S T F : Set V),
         X = {x : V | VertexComplete G x Y} →
         Rset = {x : V | ∃ (e : Sym2 (Fin m)) (he : e ∈ H.edgeSet),
           e ∈ trackEdges B ∧ x = (↑(φ ⟨e, he⟩) : V)} →
         X₀ = X \ K →
-        X₁ = X ∩ (NSet G H K φ c₁ ∪ NSet G H K φ c₂) →
+        X₁ = X ∩ (vertexStar G H K φ c₁ ∪ vertexStar G H K φ c₂) →
         S = Rset \ X₁ →
         T = (K \ Rset) \ X₁ →
         F.ncard ≤ n → ConnectedSet G F → (∀ x ∈ F, x ∉ X₀ ∪ X₁ ∪ Y) →
@@ -1032,15 +1031,15 @@ theorem enlargement_or_balancedSkewPartition_of_exact_size_link {V U : Type*} [F
     (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
     (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B)
     (Y : Set V) (hYne : Y.Nonempty) (hYanti : AnticonnectedSet G Y)
-    (hYdom : ∀ y ∈ Y, IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) y)
+    (hYdom : ∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y)
     (hYmax : ∀ Y' : Set V, Y ⊆ Y' → AnticonnectedSet G Y' →
-      (∀ y ∈ Y', IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) y) → Y' = Y)
+      (∀ y ∈ Y', IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y) → Y' = Y)
     (X X₀ X₁ Rset S T : Set V)
     (hX : X = {x : V | VertexComplete G x Y})
     (hRset : Rset = {x : V | ∃ (e : Sym2 (Fin m)) (he : e ∈ H.edgeSet),
       e ∈ trackEdges B ∧ x = (↑(φ ⟨e, he⟩) : V)})
     (hX₀ : X₀ = X \ K)
-    (hX₁ : X₁ = X ∩ (NSet G H K φ c₁ ∪ NSet G H K φ c₂))
+    (hX₁ : X₁ = X ∩ (vertexStar G H K φ c₁ ∪ vertexStar G H K φ c₂))
     (hS : S = Rset \ X₁) (hT : T = (K \ Rset) \ X₁)
     (F : Set V) (hFcard : F.ncard = n + 1) (hFconn : ConnectedSet G F)
     (hFdisj : ∀ x ∈ F, x ∉ X₀ ∪ X₁ ∪ Y) (hFK : ∀ x ∈ F, x ∉ K)
@@ -1056,31 +1055,31 @@ theorem enlargement_or_balancedSkewPartition_of_exact_size_link {V U : Type*} [F
     (hRs : {x : V | x ∈ R} =
       {x : V | ∃ (e : Sym2 (Fin m)) (he : e ∈ H.edgeSet),
         e ∈ trackEdges q ∧ x = (↑(φ ⟨e, he⟩) : V)})
-    (hr₁ : NSet G H K φ b₁ ∩ {x : V | x ∈ R} = {r₁})
-    (hr₂ : NSet G H K φ b₂ ∩ {x : V | x ∈ R} = {r₂})
+    (hr₁ : vertexStar G H K φ b₁ ∩ {x : V | x ∈ R} = {r₁})
+    (hr₂ : vertexStar G H K φ b₂ ∩ {x : V | x ∈ R} = {r₂})
     (hcases :
-      ((∀ x ∈ NSet G H K φ b₁ \ {r₁}, G.Adj p₁ x) ∧
+      ((∀ x ∈ vertexStar G H K φ b₁ \ {r₁}, G.Adj p₁ x) ∧
         (∃ x ∈ {y : V | y ∈ R} \ {r₁}, G.Adj p₂ x) ∧
         (∀ x ∈ P, ∀ y ∈ K, y ≠ r₁ → G.Adj x y →
-          (x = p₁ ∧ y ∈ NSet G H K φ b₁ \ {r₁}) ∨
+          (x = p₁ ∧ y ∈ vertexStar G H K φ b₁ \ {r₁}) ∨
           (x = p₂ ∧ y ∈ {z : V | z ∈ R} \ {r₁}))) ∨
-      ((∀ x ∈ NSet G H K φ b₁ \ {r₁}, G.Adj p₁ x) ∧
-        (∀ x ∈ NSet G H K φ b₂ \ {r₂}, G.Adj p₂ x) ∧
+      ((∀ x ∈ vertexStar G H K φ b₁ \ {r₁}, G.Adj p₁ x) ∧
+        (∀ x ∈ vertexStar G H K φ b₂ \ {r₂}, G.Adj p₂ x) ∧
         (∀ x ∈ P, ∀ y ∈ K, G.Adj x y →
-          (x = p₁ ∧ y ∈ NSet G H K φ b₁ \ {r₁}) ∨
-          (x = p₂ ∧ y ∈ NSet G H K φ b₂ \ {r₂}) ∨
+          (x = p₁ ∧ y ∈ vertexStar G H K φ b₁ \ {r₁}) ∨
+          (x = p₂ ∧ y ∈ vertexStar G H K φ b₂ \ {r₂}) ∨
           (x = p₁ ∧ y = r₁) ∨ (x = p₂ ∧ y = r₂)) ∧
         (Even (pathLength P) ↔ Even (pathLength R))) ∨
       (p₁ = p₂ ∧
-        (∀ x ∈ (NSet G H K φ b₁ ∪ NSet G H K φ b₂) \ {r₁, r₂}, G.Adj p₁ x) ∧
+        (∀ x ∈ (vertexStar G H K φ b₁ ∪ vertexStar G H K φ b₂) \ {r₁, r₂}, G.Adj p₁ x) ∧
         (∀ y ∈ K, G.Adj p₁ y →
-          y ∈ NSet G H K φ b₁ ∪ NSet G H K φ b₂ ∪ {z : V | z ∈ R}) ∧
+          y ∈ vertexStar G H K φ b₁ ∪ vertexStar G H K φ b₂ ∪ {z : V | z ∈ R}) ∧
         Even (pathLength R)) ∨
-      (r₁ = r₂ ∧ (∀ x ∈ NSet G H K φ b₁ \ {r₁}, G.Adj p₁ x) ∧
-        (∀ x ∈ NSet G H K φ b₂ \ {r₂}, G.Adj p₂ x) ∧
+      (r₁ = r₂ ∧ (∀ x ∈ vertexStar G H K φ b₁ \ {r₁}, G.Adj p₁ x) ∧
+        (∀ x ∈ vertexStar G H K φ b₂ \ {r₂}, G.Adj p₂ x) ∧
         (∀ x ∈ P, ∀ y ∈ K, y ≠ r₁ → G.Adj x y →
-          (x = p₁ ∧ y ∈ NSet G H K φ b₁ \ {r₁}) ∨
-          (x = p₂ ∧ y ∈ NSet G H K φ b₂ \ {r₂})) ∧
+          (x = p₁ ∧ y ∈ vertexStar G H K φ b₁ \ {r₁}) ∨
+          (x = p₂ ∧ y ∈ vertexStar G H K φ b₂ \ {r₂})) ∧
         Even (pathLength P))) :
     ((∃ (m : ℕ) (J' : SimpleGraph (Fin m)), IsJEnlargement J J' ∧
         ∃ (n : ℕ) (H' : SimpleGraph (Fin n)) (K' : Set V),

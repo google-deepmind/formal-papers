@@ -83,7 +83,6 @@ theorem odd_pathLength_from_segment_end [Finite V] {G : SimpleGraph V} (hG : InF
     (hp : VertexComplete G p Y)
     (hPnc : ∀ v ∈ P, v ≠ p → ¬ VertexComplete G v Y) :
     Odd (pathLength P) := by
-  have := Fintype.ofFinite V
   classical
   let A := wheelSystemA G z A₀ x t
   let X := wheelSystemX x t
@@ -95,7 +94,7 @@ theorem odd_pathLength_from_segment_end [Finite V] {G : SimpleGraph V} (hG : InF
   have hunX : VertexComplete G un X := (huLast un (by simp [hun])).2
   have hunY : ¬ VertexComplete G un Y := huNotY un hunmem
   have hzneun : z ≠ un := fun h =>
-    (List.nodup_cons.mp (path_nodup hpath)).1 (List.mem_cons_of_mem y (h ▸ hunmem))
+    (List.nodup_cons.mp hpath.nodup).1 (List.mem_cons_of_mem y (h ▸ hunmem))
   have ⟨⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
   have hYanti : AnticonnectedSet G Y := wheel_hub_anticonnected (optimalWheel_isWheel hopt)
   have hzX : VertexComplete G z X := fun w hw => hzXq w (Or.inl hw)

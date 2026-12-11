@@ -46,9 +46,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with no appearance of a `K₄`-enlargement in `G` or its complement and no
 overshadowed appearance of `K₄` in either, and let `(S, T)` be a maximal striation. Let `M ∪ N` be
 the set of vertices off it, where every vertex of `M` has local neighbours in the striation and no
@@ -71,7 +70,6 @@ theorem attachments_in_one_strip [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
     (hbal2 : ∀ f ∈ M, ∀ u ∈ (⋃ j : Fin n, stripVertices (T j)), ¬ Gx.Adj f u)
     {M₁ : Set V} (hM₁ : IsComponent Gx M M₁) :
     ∃ i₀ : Fin m, attachments Gx M₁ (striationVertices S T) ⊆ stripVertices (S i₀) := by
-  have := Fintype.ofFinite V
   classical
   -- `M₁ ⊆ M ⊆ V(G) \ V(L)`
   have hsub : M₁ ⊆ (striationVertices S T)ᶜ := by
@@ -102,7 +100,6 @@ theorem attachments_in_one_strip [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
     rw [hex i] at hmem
     exact hmem.elim
 
-omit [Fintype V] [DecidableEq V] in
 /-- Every strip has a nonempty vertex set. -/
 private theorem stripVertices_nonempty {Gy : SimpleGraph V} {S₀ : Set V × Set V × Set V}
     (h : IsStrip Gy S₀) : (stripVertices S₀).Nonempty := by
@@ -110,7 +107,6 @@ private theorem stripVertices_nonempty {Gy : SimpleGraph V} {S₀ : Set V × Set
   obtain ⟨-, -, -, ⟨a, ha⟩, -⟩ := h
   exact ⟨a, Or.inl (Or.inl ha)⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- A component `M₁` of `M` whose attachments lie in one strip `S i₀` and an anticomponent `N₁` of
 `N` (where `N` is complete to all strips) yield a loose skew partition. -/
 private theorem admitsLooseSkewPartition_of_strip_attachments [Finite V] {Gx : SimpleGraph V}
@@ -122,7 +118,6 @@ private theorem admitsLooseSkewPartition_of_strip_attachments [Finite V] {Gx : S
     (hN₁ : IsAnticomponent Gx N N₁) (hN₁ne : N₁.Nonempty)
     {i₀ : Fin m} (hi₀ : attachments Gx M₁ (striationVertices S T) ⊆ stripVertices (S i₀)) :
     AdmitsLooseSkewPartition Gx := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hSstrip, -, hSdisj_all, -, -, -, -, hm2, -⟩ := hL
   obtain ⟨i₁, hi₁⟩ : ∃ i₁ : Fin m, i₁ ≠ i₀ := by
@@ -188,7 +183,6 @@ private theorem admitsLooseSkewPartition_of_strip_attachments [Finite V] {Gx : S
     isComponent_of_split (isComponent_self hN₁.2.1) hN₁ne hCutsplit hCutanti
   exact ⟨Cutᶜ, Cut, hskew, Or.inr ⟨w, hwA, N₁, hN₁anticomp, hScompl i₁ w hw⟩⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with no appearance of a `K₄`-enlargement in `G` or its complement and no
 overshadowed appearance of `K₄` in either, and with at least eight vertices. Let `L = (S, T)` be a
 maximal striation, and split the vertices off `L` into a set `M` of vertices whose neighbours in
@@ -217,7 +211,6 @@ theorem doubleSplitOutcome_of_component_nonedge [Finite V] {Gx : SimpleGraph V} 
     {M₁ N₁ : Set V} (hM₁ : IsComponent Gx M M₁) (hN₁ : IsAnticomponent Gx N N₁)
     (hnonedge : ∃ u ∈ M₁, ∃ f ∈ N₁, ¬ Gx.Adj u f) :
     DoubleSplitOutcome Gx := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨u₀, hu₀, f₀, hf₀, -⟩ := hnonedge
   obtain ⟨i₀, hi₀⟩ :=

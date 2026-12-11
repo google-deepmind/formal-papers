@@ -37,7 +37,7 @@ namespace PaperLib.PerfectGraph
 
 /-- If `J` is `K₄` and the appearance has a branch of odd length at least three, then the appearance
 is nondegenerate. -/
-theorem nondegenerate_of_long_odd_branch {V U W : Type*} [Finite V] [Finite U]
+theorem nondegenerate_of_long_odd_branch {V U W : Type*} [Finite U]
     [Finite W]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (H : SimpleGraph W) (K : Set V)
@@ -45,10 +45,7 @@ theorem nondegenerate_of_long_odd_branch {V U W : Type*} [Finite V] [Finite U]
     (B : List W) (c₁ c₂ : W) (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
     (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B) :
     Nonempty (J ≃g (⊤ : SimpleGraph (Fin 4))) → NondegenerateAppearance J H := by
-  have := Fintype.ofFinite U
   classical
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   intro hJK₄ hdeg
   rcases hdeg with ⟨_, hdeg⟩ | ⟨hnK₄, -, -⟩
   · obtain ⟨a, b, c, d, -, hab, hbc, hcd, hda, hcycle⟩ := hdeg

@@ -37,9 +37,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Two rotations of a duplicate-free list that have the same head are equal. -/
 private theorem rotate_index_eq {H : List V} (hnd : H.Nodup)
     {i j : ℕ} (hj : j < H.length) {w : V}
@@ -54,16 +53,14 @@ private theorem rotate_index_eq {H : List V} (hnd : H.Nodup)
     hnd.getElem_inj_iff.mp ((Option.some.inj hhead).trans hjw.symm)
   rw [← List.rotate_mod H i, hij]
 
-omit [DecidableEq V] [Fintype V] in
 /-- At the cut edge `zx₀`, one vertex of a leap has no neighbour in the interior of `P`. -/
-private theorem leap_misses_interior [Finite V] {G : SimpleGraph V} {P : List V} {z x₀ x₁ a b : V}
+private theorem leap_misses_interior {G : SimpleGraph V} {P : List V} {z x₀ x₁ a b : V}
     (hP : IsPathFrom G P x₀ x₁) (hlen : 3 ≤ P.length)
     (hb : b ∉ z :: P)
     (hl : IsLeapForHole G (z :: P) z x₀ a b ∨
       IsLeapForHole G (z :: P) x₀ z a b) :
     ∀ w ∈ interior P, ¬ G.Adj b w := by
   classical
-  have := Fintype.ofFinite V
   have hp0 := getElem_zero_of_head? hP.2.1 (by omega)
   have hx₀P := mem_of_head?_eq_some hP.2.1
   have hbz : b ≠ z := fun h => hb (by simp [h])
@@ -99,7 +96,6 @@ private theorem leap_misses_interior [Finite V] {G : SimpleGraph V} {P : List V}
     simp only [List.length_cons] at he
     omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge and `S` anticonnected. Let `P` be a path from `x₀` to `x₁` with at least five
 vertices such that `z-P` is a hole off `S`. Suppose `z` and `x₀` are adjacent and `S`-complete, and
 are the only `S`-complete vertices of the hole. If every vertex of `S` has a neighbour in the
@@ -112,7 +108,6 @@ theorem false_of_hat_or_leap [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {S 
     (honly : ∀ w ∈ z :: P, VertexComplete G w S → w = z ∨ w = x₀)
     (hnb : ∀ s ∈ S, ∃ w ∈ interior P, G.Adj s w) : False := by
   classical
-  have := Fintype.ofFinite V
   have hxP := mem_of_head?_eq_some hP.2.1
   rcases hat_or_leap_of_complete_edge G hG S hS (z :: P) hC hdisj
       (by simp only [holeLength, List.length_cons]; omega) z x₀ (by simp)

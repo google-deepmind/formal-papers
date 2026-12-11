@@ -64,7 +64,6 @@ theorem stars_of_diagonal_antipath [Finite V] (G : SimpleGraph V) (hG : IsBerge 
     (hqk : RightDiagonal G A C B a₀ R₀ qk ∧ ¬ LeftDiagonal G A C B R₀ b₀ qk) :
     IsLeftStar G A C B q₁ ∧ IsRightStar G A C B qk := by
   classical
-  have := Fintype.ofFinite V
   by_cases hqa₀ : G.Adj q₁ a₀
   · by_cases hqkb₀ : G.Adj qk b₀
     · exact stars_of_diagonal_antipath_of_adj_ends G hG hprism hbreaker

@@ -36,12 +36,11 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Dropping `x_{t−2}` from a `Y`-diamond of height `t ≥ 4` produces a `Y`-diamond of height `t − 1`
 when `x_{t−1}` is not `X_{t−3}`-complete and both `x_t` and `x_{t−1}` reach `A_{t−3}`. -/
-private theorem isYDiamond_drop_second_top [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+private theorem isYDiamond_drop_second_top {G : SimpleGraph V} {z : V} {A₀ : Set V}
     (hframe : IsFrame G z A₀) {x : ℕ → V} {t : ℕ} {Y : Set V}
     (hd : IsYDiamond G z A₀ x t Y) (ht : 4 ≤ t)
     (hcomp : ¬ VertexComplete G (x (t - 1)) (wheelSystemX x (t - 3)))
@@ -49,7 +48,6 @@ private theorem isYDiamond_drop_second_top [Finite V] {G : SimpleGraph V} {z : V
     (hxt1 : ∃ a ∈ wheelSystemA G z A₀ x (t - 3), G.Adj (x (t - 1)) a) :
     ∃ x' : ℕ → V, IsYDiamond G z A₀ x' (t - 1) Y := by
   classical
-  have := Fintype.ofFinite V
   have hnonadj : ¬ G.Adj (x t) (x (t - 1)) := ydiamond_top_nonadj hd
   obtain ⟨hws, hYne, hYanti, ⟨hzY, hxY⟩, hVC, hnVC, _, hXc, _⟩ := hd
   obtain ⟨-, hinj, hout, ⟨hnb0, hnb1, hA₀nc⟩, hcond2, hcond3, hzadj⟩ := id hws
@@ -141,11 +139,10 @@ private theorem isYDiamond_drop_second_top [Finite V] {G : SimpleGraph V} {z : V
     exact vertexComplete_wheelSystemX_mono (by omega) hXc
   · rw [hhi, he, hAeq (t - 3) le_rfl]; exact hxt
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `(z, A₀)` be a frame and `x₀, …, x_t` a `Y`-diamond with `t ≥ 4`. If `x_t` and `x_{t−1}`
 both have neighbours in `A_{t−3}`, then there is an anticonnected `Y' ⊇ Y` with a `Y'`-diamond of
 height `t − 1`. -/
-theorem exists_yDiamond_of_both_adj [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+theorem exists_yDiamond_of_both_adj {G : SimpleGraph V} {z : V} {A₀ : Set V}
     (hframe : IsFrame G z A₀) {x : ℕ → V} {t : ℕ} {Y : Set V}
     (hd : IsYDiamond G z A₀ x t Y) (ht : 4 ≤ t)
     (hxt : ∃ a ∈ wheelSystemA G z A₀ x (t - 3), G.Adj (x t) a)
@@ -153,20 +150,18 @@ theorem exists_yDiamond_of_both_adj [Finite V] {G : SimpleGraph V} {z : V} {A₀
     ∃ Y' : Set V, AnticonnectedSet G Y' ∧ Y ⊆ Y' ∧
       ∃ x' : ℕ → V, IsYDiamond G z A₀ x' (t - 1) Y' := by
   classical
-  have := Fintype.ofFinite V
   have ⟨_, _, hYanti, ⟨_, hxY⟩, _, hnVC, _, _, _⟩ := hd
   by_cases hcomp : VertexComplete G (x (t - 1)) (wheelSystemX x (t - 3))
   · exact ⟨Y ∪ {x t}, anticonnectedSet_union_singleton_of_not_complete hYanti (hxY t le_rfl) hnVC,
       Set.subset_union_left, x, ydiamond_truncate_union hd ht hcomp hxt1⟩
   · exact ⟨Y, hYanti, subset_rfl, isYDiamond_drop_second_top hframe hd ht hcomp hxt hxt1⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `x₀, …, x_t` be a `Y`-diamond with `t ≥ 4`. Suppose `x_t` has no neighbour in `A_{t−3}`,
 `x_{t−1}` has one, and some vertex of `A_{t−2}` adjacent to both `x_t` and `x_{t−1}` has a neighbour
 in `A_{t−3}`. Then there is an anticonnected `Y' ⊇ Y` with a `Y'`-diamond of height `t − 1` or a
 polished `Y'`-diamond of height `t`. If `x_{t−1}` is not `X_{t−3}`-complete the diamond itself is
 polished, and otherwise `x₀, …, x_{t−1}` is a `Y ∪ {x_t}`-diamond. -/
-theorem exists_yDiamond_or_polished [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+theorem exists_yDiamond_or_polished {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} {t : ℕ} {Y : Set V} (hd : IsYDiamond G z A₀ x t Y) (ht : 4 ≤ t)
     (hno : ∀ a ∈ wheelSystemA G z A₀ x (t - 3), ¬ G.Adj (x t) a)
     (hnbr1 : ∃ a ∈ wheelSystemA G z A₀ x (t - 3), G.Adj (x (t - 1)) a)
@@ -177,7 +172,6 @@ theorem exists_yDiamond_or_polished [Finite V] {G : SimpleGraph V} {z : V} {A₀
       ((∃ x' : ℕ → V, IsYDiamond G z A₀ x' (t - 1) Y') ∨
        (∃ x' : ℕ → V, IsPolishedYDiamond G z A₀ x' t Y')) := by
   classical
-  have := Fintype.ofFinite V
   have ⟨_, _, hYanti, ⟨_, hxY⟩, _, hnVC, _, _, _⟩ := hd
   by_cases hcomp : VertexComplete G (x (t - 1)) (wheelSystemX x (t - 3))
   · exact ⟨Y ∪ {x t}, anticonnectedSet_union_singleton_of_not_complete hYanti (hxY t le_rfl) hnVC,

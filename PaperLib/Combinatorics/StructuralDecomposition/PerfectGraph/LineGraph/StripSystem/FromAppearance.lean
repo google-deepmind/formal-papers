@@ -93,7 +93,7 @@ private theorem tracks_shared_end_complete_and_adj {V U W : Type*}
 
 open Classical in
 /-- The strips and end sets read off from the tracks of the subdivision form a `J`-strip system. -/
-private theorem isJStripSystem_of_tracks {V U W : Type*} [Finite V] [Finite U] [Finite W]
+private theorem isJStripSystem_of_tracks {V U W : Type*}
     {G : SimpleGraph V} {J : SimpleGraph U} {H : SimpleGraph W} {K : Set V} (hbip : H.IsBipartite)
     {iota : U → W} {T : U → U → List W} (hiota : Function.Injective iota)
     (htrack : ∀ (u v : U), J.Adj u v → IsTrackFrom H (T u v) (iota u) (iota v))
@@ -111,9 +111,6 @@ private theorem isJStripSystem_of_tracks {V U W : Type*} [Finite V] [Finite U] [
     (hmem : ∀ (u v : U), J.Adj u v → ∀ (x : V), x ∈ R u v ↔ ∃ (e : ↑H.edgeSet),
       ↑e ∈ trackEdges (T u v) ∧ x = ↑(phi e)) :
     IsJStripSystem G J S N := by
-  have := Fintype.ofFinite W
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite U
   subst hdef_R
   set R : U → U → List V :=
     fun u v => if huv : J.Adj u v then trackRung phi (T u v) (htrack u v huv).1 else [] with hdef_R

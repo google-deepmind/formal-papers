@@ -55,7 +55,6 @@ theorem exists_dominating_stable_set_of_antitwins
         z ∈ (({x : W | x ≠ u ∧ x ≠ v ∧ K.Adj x u} ∪
           {x : W | x ≠ u ∧ x ≠ v ∧ K.Adj x v}) \ R) →
         ∃ r ∈ R, K.Adj z r := by
-  have := Fintype.ofFinite W
   classical
   obtain ⟨hKcnonperfect, hKcproper⟩ :=
     not_isPerfect_compl_and_induce_isPerfect K hKnonperfect hKproper

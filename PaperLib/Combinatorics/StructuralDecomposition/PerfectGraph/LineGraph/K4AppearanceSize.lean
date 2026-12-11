@@ -39,7 +39,6 @@ theorem eight_le_card_of_appears_k4
     (G : SimpleGraph V)
     (happears : Appears G (⊤ : SimpleGraph (Fin 4))) :
     8 ≤ Nat.card V :=
-  haveI := Fintype.ofFinite V
   open scoped Classical in
   eight_le_card_of_appears G happears
 

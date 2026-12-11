@@ -36,12 +36,11 @@ namespace PaperLib.PerfectGraph
 /-- If `(L, Y)` is balanced, `A₁ ⊆ L` and `B₁ ⊆ Y`, then `(A₁, B₁)` is neither a path pair nor an
 antipath pair of the skew partition `(A, B)`. -/
 theorem not_isPathPair_and_not_isAntipathPair_of_balanced
-    {V : Type*} [Finite V]
+    {V : Type*}
     (G : SimpleGraph V) (A B L Y A₁ B₁ : Set V)
     (hbalanced : Balanced G L Y) (hA₁ : A₁ ⊆ L) (hB₁ : B₁ ⊆ Y) :
     ¬ IsPathPair G A B A₁ B₁ ∧ ¬ IsAntipathPair G A B A₁ B₁ := by
   classical
-  have := Fintype.ofFinite V
   constructor
   · intro hpair
     obtain ⟨-, -, -, p, u, v, hu, hv, huv, hp, hint, hodd⟩ := hpair

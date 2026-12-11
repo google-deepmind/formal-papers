@@ -681,7 +681,7 @@ private theorem exists_iso_lineGraph {V : Type*} {G : SimpleGraph V}
 /-- Let `G` be in `F₃`, let `C` be a hole of even length `n` listed by `D`, and let `0 < R < P < Q <
 n` with `P` odd and `R + (n - Q)` odd. Then there are no nonadjacent vertices `a, b` off `C` whose
 neighbours on `C` are exactly the consecutive pairs described by these positions. -/
-theorem not_inF3_of_two_chord_config {V : Type*} [Finite V]
+theorem not_inF3_of_two_chord_config {V : Type*}
     {G : SimpleGraph V} (hG : InF3 G)
     {C : List V} {n P R Q : ℕ} {D : ℕ → V} {a b : V}
     (hC : IsHoleList G C) (hnn : C.length = n) (hneven : Even n)
@@ -693,7 +693,6 @@ theorem not_inF3_of_two_chord_config {V : Type*} [Finite V]
     (hb : ∀ t, t < n → (G.Adj b (D t) ↔ (t = R - 1 ∨ t = R ∨ t = Q - 1 ∨ t = Q))) :
     False := by
   classical
-  have := Fintype.ofFinite V
   have : NeZero n := ⟨by omega⟩
   refine (hG.2 n (twoChordCycle n P R Q)
     (Hg_isBipartiteSubdivision h0R hRP hPQ hQn hneven hPodd hRQodd)).1

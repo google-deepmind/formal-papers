@@ -344,7 +344,7 @@ of active `j`, and suppose `J` is nonempty. If some `z ∈ X` among the `a i, b 
 J`, a neighbour in `X` among `c j, d j`, then the graph induced on `X` is `(|J| + 1)`-colourable and
 has a clique with `|J| + 1` vertices. -/
 theorem coloring_and_clique_of_universal_vertex
-    {W : Type*} [Finite W]
+    {W : Type*}
     (K : SimpleGraph W)
     (m n : ℕ) (a b : Fin m → W) (c d : Fin n → W)
     (hbij : Function.Bijective (Sum.elim (Sum.elim a b) (Sum.elim c d)))
@@ -371,7 +371,6 @@ theorem coloring_and_clique_of_universal_vertex
         (K.induce X).Colorable (J.card + 1) ∧
           ∃ Q : Finset X,
             (K.induce X).IsClique (↑Q : Set X) ∧ Q.card = J.card + 1 := by
-  have := Fintype.ofFinite W
   classical
   intro J hJne huniv
   have hJmem : ∀ j : Fin n, j ∈ J ↔ (c j ∈ X ∨ d j ∈ X) := by

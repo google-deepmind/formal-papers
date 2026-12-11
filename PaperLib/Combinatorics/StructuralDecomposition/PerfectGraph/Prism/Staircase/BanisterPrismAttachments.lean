@@ -52,7 +52,6 @@ private theorem adj_one_other_of_saturated
     {G : SimpleGraph V} {v x y z : V}
     (hsat : 2 ≤ (({x, y, z} : Set V) ∩ G.neighborSet v).ncard) :
     G.Adj v x ∨ G.Adj v y := by
-  have := Fintype.ofFinite V
   classical
   have hcard : 1 < (({x, y, z} : Set V) ∩ G.neighborSet v).ncard := by omega
   obtain ⟨p, hp, q, hq, hpq⟩ :=
@@ -82,7 +81,6 @@ private theorem adj_other_two_of_saturated
     (hsat : 2 ≤ (({x, y, z} : Set V) ∩ G.neighborSet v).ncard)
     (hvz : ¬ G.Adj v z) :
     G.Adj v x ∧ G.Adj v y := by
-  have := Fintype.ofFinite V
   classical
   have hcard : 1 < (({x, y, z} : Set V) ∩ G.neighborSet v).ncard := by omega
   obtain ⟨p, hp, q, hq, hpq⟩ :=
@@ -122,7 +120,6 @@ has a neighbour in `R₁ \ {b₁}` and some `f_k ∈ F` has a neighbour in `R₀
 disjoint from the prism formed by `R₁`, `R₂` and `R₀`, and its attachments are not local for that
 prism. -/
 theorem not_localForPrism_of_step
-    [Finite V]
     (G : SimpleGraph V) (A C B : Set V) (a₀ b₀ : V) (R₀ : List V)
     (F : Set V) (f₁ fk : V)
     (hK : IsStaircase G A C B a₀ R₀ b₀)
@@ -138,7 +135,6 @@ theorem not_localForPrism_of_step
     F ⊆ Kpᶜ ∧
       ¬ LocalForPrism ![a₁, a₂, a₀] ![b₁, b₂, b₀]
         R₁ R₂ R₀ (attachments G F Kp) := by
-  have := Fintype.ofFinite V
   classical
   dsimp only
   have hS := hK.stepConnected
@@ -228,7 +224,6 @@ theorem majorForStaircase_of_majorForPrism
     (v : V) (hv : v ∉ staircaseVertices A C B R₀)
     (hmaj : MajorForPrism G ![a₁, a₂, a₀] ![b₁, b₂, b₀] v) :
     MajorForStaircase G A C B R₀ v := by
-  have := Fintype.ofFinite V
   classical
   have hban := hK.isBanister
   have ha₁A := hstep.rung₁.left_mem

@@ -42,14 +42,12 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
-omit [Fintype W] [DecidableEq W] in
 /-- Every edge of a cyclically 3-connected graph is contained in one of its branches. -/
 theorem adjacent_vertices_lie_in_branch [Finite W] (H : SimpleGraph W)
     (hc3 : CyclicallyThreeConnected H) {a b : W} (hab : H.Adj a b) :
     ∃ q : List W, IsBranch H q ∧ a ∈ q ∧ b ∈ q := by
-  have := Fintype.ofFinite W
   classical
   obtain ⟨n, J, hJ, ι, T, hι, htrack, hlen, hrev, hdisj, hnew, hcover, hedges⟩ := hc3
   have hdeg : ∀ u : Fin n, 3 ≤ (J.neighborSet u).ncard :=
@@ -86,7 +84,6 @@ theorem adjacent_vertices_lie_in_branch [Finite W] (H : SimpleGraph W)
     · rw [h.2]
       exact List.getElem_mem _
 
-omit [DecidableEq W] [Fintype W] in
 /-- Disconnectedness of `H` after deleting `{c₁, c₂}` produces a 2-separation containing both `c₁`
 and `c₂` on both sides. -/
 private theorem exists_two_separation_of_not_connected_compl_pair [Finite W]
@@ -95,7 +92,6 @@ private theorem exists_two_separation_of_not_connected_compl_pair [Finite W]
     ∃ C D : H.Subgraph, C ⊔ D = ⊤ ∧ (C ⊓ D).verts.ncard ≤ 2 ∧
       C.verts ≠ Set.univ ∧ D.verts ≠ Set.univ ∧
       c₁ ∈ C.verts ∧ c₂ ∈ C.verts ∧ c₁ ∈ D.verts ∧ c₂ ∈ D.verts := by
-  have := Fintype.ofFinite W
   classical
   let P : Set W := {c₁, c₂}
   let S : Set W := Pᶜ
@@ -151,14 +147,12 @@ private theorem exists_two_separation_of_not_connected_compl_pair [Finite W]
   exact ⟨C, D, hunion, hcap, hCne, hDne,
     Or.inr (by simp [P]), Or.inr (by simp [P]), Or.inr (by simp [P]), Or.inr (by simp [P])⟩
 
-omit [DecidableEq W] [Fintype W] in
 /-- If two vertices of a cyclically 3-connected graph are not in a common branch, then the other
 vertices form a connected set. This follows from the theorem on two-vertex separations. -/
 theorem connected_compl_pair_of_no_common_branch [Finite W] (H : SimpleGraph W)
     (hc3 : CyclicallyThreeConnected H) (c₁ c₂ : W)
     (hnoBranch : ¬ ∃ q : List W, IsBranch H q ∧ c₁ ∈ q ∧ c₂ ∈ q) :
     ConnectedSet H (({c₁, c₂} : Set W)ᶜ) := by
-  have := Fintype.ofFinite W
   classical
   by_contra hcon
   obtain ⟨C, D, hunion, hcap, hCne, hDne, hc₁C, hc₂C, hc₁D, hc₂D⟩ :=
@@ -168,13 +162,11 @@ theorem connected_compl_pair_of_no_common_branch [Finite W] (H : SimpleGraph W)
   · exact hnoBranch ⟨q, hq, hCV hc₁C, hCV hc₂C⟩
   · exact hnoBranch ⟨q, hq, hDV hc₁D, hDV hc₂D⟩
 
-omit [DecidableEq W] [Fintype W] in
 /-- Deleting the two ends of an edge of a cyclically 3-connected graph leaves a connected set. -/
 theorem connectedSet_compl_ends_of_mem_edgeSet [Finite W] (H : SimpleGraph W)
     (hc3 : CyclicallyThreeConnected H) (e : Sym2 W) (he : e ∈ H.edgeSet)
     (u v : W) (huv : e = s(u, v)) : ConnectedSet H (({u, v} : Set W)ᶜ) := by
   classical
-  have := Fintype.ofFinite W
   apply connected_compl_edge H hc3
   exact H.mem_edgeSet.mp (huv ▸ he)
 

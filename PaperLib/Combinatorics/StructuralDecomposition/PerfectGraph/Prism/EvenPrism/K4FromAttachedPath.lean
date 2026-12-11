@@ -35,16 +35,15 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with a prism and a connected set `F` as in
 `exists_prismPathOutcome_of_nonlocal`. If a path `f` in `F` has its first vertex seeing exactly two
 adjacent vertices of the first path, its last vertex seeing exactly two adjacent vertices of the
 second path, and no other edges to the prism, then both of these paths have length one or there is a
 nondegenerate appearance of `K₄` in `G`. This is statement 10.2 of Chudnovsky, Robertson, Seymour
 and Thomas (2006). -/
-theorem short_rungs_or_nondegenerate_k4_appearance [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
+theorem short_rungs_or_nondegenerate_k4_appearance (G : SimpleGraph V) (hG : IsBerge G)
     (a b : Fin 3 → V) (R : Fin 3 → List V) (K F : Set V)
     (hprism : FormPrism G a b (R 0) (R 1) (R 2))
     (hK : K = {v : V | v ∈ R 0} ∪ {v : V | v ∈ R 1} ∪ {v : V | v ∈ R 2})
@@ -63,7 +62,6 @@ theorem short_rungs_or_nondegenerate_k4_appearance [Finite V] (G : SimpleGraph V
         IsAppearance G (⊤ : SimpleGraph (Fin 4)) H K' ∧
           NondegenerateAppearance (⊤ : SimpleGraph (Fin 4)) H := by
   classical
-  have := Fintype.ofFinite V
   have hfK : ∀ x ∈ f, x ∈ Kᶜ := by
     intro x hx
     exact hFK (hfF x hx)

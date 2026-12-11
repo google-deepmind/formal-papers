@@ -44,7 +44,7 @@ variable {V : Type*} {G : SimpleGraph V} {C : List V} {Y : Set V}
 /-- Two cyclically consecutive positions of a hole carry adjacent vertices. -/
 theorem adj_of_succ_pos (hC : IsHoleList G C) (hn : 0 < C.length) (m : ℕ) :
     G.Adj (C[m % C.length]'(Nat.mod_lt _ hn)) (C[(m + 1) % C.length]'(Nat.mod_lt _ hn)) := by
-  refine (hole_adj_iff hC (Nat.mod_lt _ hn) (Nat.mod_lt _ hn)).mpr (Or.inl ?_)
+  refine (hC.adj_iff (Nat.mod_lt _ hn) (Nat.mod_lt _ hn)).mpr (Or.inl ?_)
   rw [Nat.mod_add_mod]
 
 /-- The `m`-th cyclic edge of a hole is `Y`-complete exactly when the positions `m` and `m + 1` are

@@ -119,7 +119,7 @@ private theorem mem_interior_drop_iff {l : List W} {m : ℕ} (hm : m ≤ l.lengt
 /-- A finite family of marked vertices, the mark `t` lying strictly inside the track that the
 subdivision attaches to the edge `(fst t, snd t)` of the skeleton `J`, with different marks on
 different edges.  The mark is named by its position `pos t` along the track. -/
-structure SplitData (J : SimpleGraph U) (T : U → U → List W) (k : ℕ) where
+@[ext] structure SplitData (J : SimpleGraph U) (T : U → U → List W) (k : ℕ) where
   /-- one end of the skeleton edge whose track carries the mark -/
   fst : Fin k → U
   /-- the other end of that skeleton edge -/

@@ -525,7 +525,7 @@ private noncomputable def lineGraph_iso_add_path_branch {V : Type*} {G : SimpleG
     · have htrack := thetaLineGraph_edgeAt_adj_iff D p₀ hp₀nd
         (fun k => hDedges.symm.subset (Or.inr ((thetaTrackEdges_eq_range p₀).symm.subset ⟨k, rfl⟩)))
         (Fin.cast hp₀edgeLen.symm i) (Fin.cast hp₀edgeLen.symm j)
-      exact htrack.trans (hf.adj_iff i.val j.val i.isLt j.isLt).symm
+      exact htrack.trans (hf.adj_iff i.isLt j.isLt).symm
   exact
     { toEquiv := edgeEquiv.symm.trans vertexEquiv
       map_rel_iff' := fun {e e'} => by
@@ -602,7 +602,7 @@ private theorem isBranchExtension_add_path_branch {m ℓ : ℕ} {Θ : SimpleGrap
 /-- Let `L(Θ)` appear in `G` on `K`, and let `f` be a path outside `K` whose first vertex sees
 exactly the edges at `z` and whose last vertex sees exactly the edges at `z'`. Then `L(H)` appears
 on `K` together with `f`, where `H` is `Θ` with a new track between `z` and `z'`. -/
-theorem exists_appearance_add_path_branch {V : Type*} [Finite V]
+theorem exists_appearance_add_path_branch {V : Type*}
     (G : SimpleGraph V) (K : Set V) (m : ℕ) (Θ : SimpleGraph (Fin m))
     (φ : Θ.lineGraph ≃g G.induce K)
     (z z' : Fin m) (hzz' : z ≠ z') (hznadj : ¬ Θ.Adj z z')
@@ -617,7 +617,6 @@ theorem exists_appearance_add_path_branch {V : Type*} [Finite V]
       (p : List (Fin (m + (f.length - 1))))
       (_ψ : H.lineGraph ≃g G.induce (K ∪ {x : V | x ∈ f})),
       IsBranchExtension Θ z z' H ρ p ∧ p.length = f.length + 1 := by
-  have := Fintype.ofFinite V
   classical
   have hflen : 0 < f.length := List.length_pos_of_ne_nil hf.ne_nil
   let p₀ : List (Fin m ⊕ Fin (f.length - 1)) :=

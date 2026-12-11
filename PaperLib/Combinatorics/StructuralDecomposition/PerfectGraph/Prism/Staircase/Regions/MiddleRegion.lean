@@ -330,7 +330,6 @@ theorem balancedSkew_or_empty_middle_of_staircase
       attachments H F (A₀ ∪ B₀) = ∅ ∧
         (attachments H F (A ∪ C)).Nonempty ∧ (attachments H F (B ∪ C)).Nonempty) →
     N.Nonempty → AdmitsBalancedSkewPartition H ∨ C ∪ D = ∅ := by
-  have := Fintype.ofFinite V
   classical
   intro VS A₀ B₀ N H₀ M D hpart hintne hintM _hMno hDatt hNne
   by_cases hCD : C ∪ D = ∅

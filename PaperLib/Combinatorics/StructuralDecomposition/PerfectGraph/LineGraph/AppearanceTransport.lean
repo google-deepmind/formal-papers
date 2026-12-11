@@ -293,9 +293,8 @@ for `H` on any finite vertex type. -/
 
 section Carveout
 
-variable {V : Type*} [Fintype V] [DecidableEq V] {U : Type*} [Fintype U]
+variable {V : Type*} {U : Type*}
 
-omit [Fintype U] [DecidableEq V] [Fintype V] in
 /-- The enlargement result for a path with nonlocal attachments, for `H` on any finite type. Let `G`
 be Berge, `J` 3-connected, and `L(H)` an appearance of `J` in `G` with vertex set `K`. Let `P` be a
 path from `p₁` to `p₂` outside `K` whose ends are complete to the edge sets at two branch-vertices
@@ -432,9 +431,8 @@ on rung replacement use `H : SimpleGraph W`, so this section allows `H` on any f
 
 section Five8
 
-variable {V : Type*} [Fintype V] [DecidableEq V] {U : Type*} [Fintype U]
+variable {V : Type*} {U : Type*}
 
-omit [Fintype U] [DecidableEq V] [Fintype V] in
 private theorem five8_transport [Finite U] [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
     (J : SimpleGraph U)
     (hJ : IsKConnected J 3) {W : Type*} {H : SimpleGraph W} {n : ℕ} {H' : SimpleGraph (Fin n)}
@@ -475,8 +473,6 @@ private theorem five8_transport [Finite U] [Finite V] (G : SimpleGraph V) (hG : 
             (∀ x ∈ P, ∀ y ∈ K, y ≠ r₁ → G.Adj x y →
               (x = p₁ ∧ y ∈ N b₁ \ {r₁}) ∨ (x = p₂ ∧ y ∈ N b₂ \ {r₂})) ∧
             Even (pathLength P))))) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   have hN' : ∀ c : Fin n, N (ψ.symm c) = {x : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H'.edgeSet),
       e ∈ incidentEdges H' c ∧ x = (↑(((lineGraphIso ψ).symm.trans φ) ⟨e, he⟩) : V)} := by
@@ -530,7 +526,6 @@ private theorem five8_transport [Finite U] [Finite V] (G : SimpleGraph V) (hG : 
       isTrackFrom_map ψ.symm hbf, hRp,
       hRset.trans (rungSet_map ψ φ q).symm, hr1, hr2, hcases⟩
 
-omit [Fintype U] [DecidableEq V] [Fintype V] in
 /-- The result on nonlocal attachment paths, for `H` on any finite type instead of `Fin n`. It gives
 the same outcomes for a connected set `F` outside `K` whose attachments are not local. -/
 theorem exists_path_of_nonlocal_attachments_of_finite [Finite U] [Finite V] (G : SimpleGraph V) (hG
@@ -633,15 +628,14 @@ theorem anticonnected_union_singleton (Γ : SimpleGraph V) (Y : Set V)
 
 /-- A major vertex is `Bc₁c₂`-dominant: saturation bounds the non-neighbours in `δ_H(c)` by one
 for **every** branch-vertex `c`, in particular for `c₁` and `c₂`. -/
-private theorem dominant_of_major [Finite V] {G : SimpleGraph V} {H : SimpleGraph α}
+private theorem dominant_of_major {G : SimpleGraph V} {H : SimpleGraph α}
     {K : Set V} (φ : H.lineGraph ≃g G.induce K) {c₁ c₂ : α}
     (hc₁b : c₁ ∈ branchVertices H) (hc₂b : c₂ ∈ branchVertices H) {v : V}
     (hmaj : MajorForLineGraph G H K φ v) :
-    IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) v := by
+    IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) v := by
   classical
-  have := Fintype.ofFinite V
   have key : ∀ c : α, c ∈ branchVertices H →
-      (NSet G H K φ c \ G.neighborSet v).Subsingleton := by
+      (vertexStar G H K φ c \ G.neighborSet v).Subsingleton := by
     intro c hc x hx y hy
     obtain ⟨e, he, hec, hxe⟩ := hx.1
     obtain ⟨f, hf, hfc, hyf⟩ := hy.1
@@ -667,21 +661,20 @@ private theorem dominant_of_major [Finite V] {G : SimpleGraph V} {H : SimpleGrap
 that are dominant for the sets of `K` at `c₁` and at `c₂`. Let `X` be the set of `Y`-complete
 vertices and `X₀ = X \ K`. Then no vertex of a set `F` disjoint from `X₀ ∪ X₁ ∪ Y` is major for the
 appearance. -/
-theorem not_major_of_maximal_dominant_anticonnected [Finite V] {G : SimpleGraph V} {H :
+theorem not_major_of_maximal_dominant_anticonnected {G : SimpleGraph V} {H :
     SimpleGraph α}
     (K : Set V) (φ : H.lineGraph ≃g G.induce K) {c₁ c₂ : α}
     (hc₁b : c₁ ∈ branchVertices H) (hc₂b : c₂ ∈ branchVertices H)
     (Y : Set V) (hYanti : AnticonnectedSet G Y)
-    (hYdom : ∀ y ∈ Y, IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) y)
+    (hYdom : ∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y)
     (hYmax : ∀ Y' : Set V, Y ⊆ Y' → AnticonnectedSet G Y' →
-      (∀ y ∈ Y', IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) y) → Y' = Y)
+      (∀ y ∈ Y', IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y) → Y' = Y)
     (X X₀ X₁ : Set V) (hX : X = {x : V | VertexComplete G x Y}) (hX₀ : X₀ = X \ K)
     (F : Set V) (hFdisj : ∀ x ∈ F, x ∉ X₀ ∪ X₁ ∪ Y) :
     ∀ v ∈ F, ¬ MajorForLineGraph G H K φ v := by
   classical
-  have := Fintype.ofFinite V
   intro v hv hmaj
-  have hdom : IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) v :=
+  have hdom : IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) v :=
     dominant_of_major φ hc₁b hc₂b hmaj
   by_cases hvX : VertexComplete G v Y
   · exact hFdisj v hv (Or.inl (Or.inl (by rw [hX₀, hX]; exact ⟨hvX, hmaj.1⟩)))
@@ -697,7 +690,7 @@ theorem not_major_of_maximal_dominant_anticonnected [Finite V] {G : SimpleGraph 
     have hanti' : AnticonnectedSet G (Y ∪ {v}) :=
       anticonnected_union_singleton G Y hYanti hy₀Y hy₀ hvy
     have hall : ∀ z ∈ Y ∪ ({v} : Set V),
-        IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) z := by
+        IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) z := by
       rintro z (hz | hz)
       · exact hYdom z hz
       · have hzv : z = v := hz

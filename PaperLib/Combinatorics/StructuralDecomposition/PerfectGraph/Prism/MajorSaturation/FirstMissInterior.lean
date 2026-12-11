@@ -54,7 +54,7 @@ private theorem false_of_ncard_inter_ge_two_of_two_nonadj
 with `q ⊆ Y`. If `α 2` is not adjacent to some `x ∈ q`, then there is `j` with `0 < j` and `j + 1 <
 q.length` such that `α 2` is not adjacent to `q[j]` and is adjacent to `q[k]` for all `k < j`. -/
 theorem exists_first_miss_interior
-    {V : Type*} [Finite V]
+    {V : Type*}
     (G : SimpleGraph V) (Y : Set V)
     (alpha beta : Fin 3 -> V) (q Q : List V) (x : V)
     (hYmajor : ∀ y ∈ Y, MajorForPrism G alpha beta y)
@@ -69,7 +69,6 @@ theorem exists_first_miss_interior
       ¬ G.Adj (alpha 2) (q[j]'hj) ∧
       ∀ (k : ℕ) (hk : k < j),
         G.Adj (alpha 2) (q[k]'(Nat.lt_trans hk hj)) := by
-  have := Fintype.ofFinite V
   classical
   subst Q
   let Q : List V := alpha 0 :: (q ++ [alpha 1])
@@ -110,7 +109,7 @@ theorem exists_first_miss_interior
   have hfirstmiss : ¬ G.Adj (alpha 0) (q[0]'(by omega)) := by
     have hc : Gᶜ.Adj (alpha 0) (q[0]'(by omega)) := by
       rw [← hQzero, ← hQsucc 0 (by omega)]
-      exact (path_adj_iff hQantipath'.1 (by omega) (by omega)).mpr (Or.inl rfl)
+      exact (hQantipath'.1.adj_iff (by omega) (by omega)).mpr (Or.inl rfl)
     exact ((G.compl_adj _ _).mp hc).2
   have hjpos : 0 < j := by
     by_contra h
@@ -128,7 +127,7 @@ theorem exists_first_miss_interior
         rw [List.getElem_append_right (le_refl q.length)]
         simp only [Nat.sub_self, List.getElem_singleton]
       rw [← hend, ← hlast]
-      exact (path_adj_iff hQantipath'.1 (by omega) (by omega)).mpr (Or.inr (by omega))
+      exact (hQantipath'.1.adj_iff (by omega) (by omega)).mpr (Or.inr (by omega))
     exact ((G.compl_adj _ _).mp hc).2
   have hjnotlast : j ≠ q.length - 1 := by
     intro heq

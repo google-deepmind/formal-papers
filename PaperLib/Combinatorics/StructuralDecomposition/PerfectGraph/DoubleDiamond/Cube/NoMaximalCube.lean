@@ -90,7 +90,6 @@ private theorem complete_two_sides_of_anticomponent [Finite V] {G : SimpleGraph 
     (Y₁ : Set V) (hY₁ : IsAnticomponent G Y Y₁) :
     G.IsCompleteBetween Y₁ (A ∪ B) ∨ G.IsCompleteBetween Y₁ (C ∪ D) ∨
       G.IsCompleteBetween Y₁ (A ∪ D) ∨ G.IsCompleteBetween Y₁ (B ∪ C) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨⟨⟨dAB, dAC, dAD, dBC, dBD, dCD⟩, -⟩, -, -⟩ := hcube.1
   have hYmaj : ∀ v ∈ Y, MajorForCube G A B C D v := by intro v hv; rw [hYdef] at hv; exact hv
@@ -182,7 +181,6 @@ private theorem cube_tail [Finite V] {G : SimpleGraph V} {A B C D F Y : Set V}
     (hnoAB : ∀ Y₁ : Set V, IsAnticomponent G Y Y₁ → Y₁.Nonempty →
       ¬ G.IsCompleteBetween Y₁ (A ∪ B)) :
     False := by
-  have := Fintype.ofFinite V
   classical
   have hFmin : ∀ v ∈ F, MinorForCube G A B C D v := by intro v hv; rw [hFdef] at hv; exact hv
   have hFK : ∀ v ∈ F, v ∉ A ∪ B ∪ C ∪ D := fun v hv => (hFmin v hv).1
@@ -234,7 +232,6 @@ theorem false_of_maximalCube [Finite V] {G : SimpleGraph V} {A B C D : Set V}
     (hG : InF5 G) (h2G : ¬ AdmitsProper2Join G) (h2Gc : ¬ AdmitsProper2Join Gᶜ)
     (hno : ¬ AdmitsBalancedSkewPartition G) (hcube : MaximalCube G A B C D) :
     False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨⟨⟨dAB, dAC, dAD, dBC, dBD, dCD⟩, -⟩, -, -⟩ := hcube.1
   -- Partition the outside vertices into minor vertices `F` and major vertices `Y`.

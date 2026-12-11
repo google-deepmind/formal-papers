@@ -35,16 +35,14 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
-omit [DecidableEq W] [Fintype W] in
 /-- In a subdivision of a 3-connected graph, a set of edges that all meet one vertex is local. -/
 theorem localForLineGraph_of_subset_incidentEdges [Finite W] {m : ℕ} {J : SimpleGraph (Fin m)} {H :
     SimpleGraph W}
     (hJ : IsKConnected J 3) (hsub : IsSubdivision J H)
     {X : Set (Sym2 W)} {w : W} (hX : X ⊆ incidentEdges H w) :
     LocalForLineGraph H X := by
-  have := Fintype.ofFinite W
   classical
   obtain ⟨ι, T, hι, htrack, hlen, hrev, hdisj, hnew, hcover, hedges⟩ := hsub
   have hdeg := three_le_degree_of_three_connected J hJ

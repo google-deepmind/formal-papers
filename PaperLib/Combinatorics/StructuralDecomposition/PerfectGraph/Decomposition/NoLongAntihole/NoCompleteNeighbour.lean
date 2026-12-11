@@ -56,7 +56,7 @@ private theorem exists_X_nonadj_second_third {G : SimpleGraph V} (hG : InF11 G)
   have hnd : p.Nodup := hp.nodup
   have hadj : ∀ (i j : ℕ) (hi : i < p.length) (hj : j < p.length),
       (G.Adj (p[i]'hi) (p[j]'hj) ↔ (i + 1 = j ∨ j + 1 = i)) :=
-    fun i j hi hj => path_adj_iff hp hi hj
+    fun i j hi hj => hp.adj_iff hi hj
   have hp2nc : ∃ w ∈ X, ¬ G.Adj (p[1]'(by omega)) w := by
     by_contra hc; push Not at hc
     exact hint _ (getElem_mem_interior hp (by omega) (by omega) (by omega)) hc
@@ -97,15 +97,15 @@ private theorem exists_X_nonadj_second_third {G : SimpleGraph V} (hG : InF11 G)
     · rw [← hPn]; intro h; rw [hadj (p.length - 1) 2 (by omega) (by omega)] at h; omega
   have hQ2eq : pathLength Q = 2 := by
     have h4 := hG.2 (pₙ :: Q) hanti
-    rw [holeLength_cons pₙ (path_ne_nil hQ'.isPathList)] at h4; omega
+    rw [holeLength_cons pₙ hQ'.isPathList.ne_nil] at h4; omega
   have hQ3 : Q.length = 3 := by
     have := pathLength.eq_1 Q; have := path_length_pos hQ'.isPathList; omega
   obtain ⟨a, x, b, hQeq⟩ := length_eq_three hQ3
   subst hQeq
   have hQa : a = p[1]'(by omega) := by simpa using hQ'.head?_eq
   have hQb : b = p[2]'(by omega) := by simpa using hQ'.getLast?_eq
-  have hcadj1 : Gᶜ.Adj a x := (hQ'.adj_iff 0 1 (by simp) (by simp)).mpr (Or.inl rfl)
-  have hcadj2 : Gᶜ.Adj b x := (hQ'.adj_iff 2 1 (by simp) (by simp)).mpr (Or.inr rfl)
+  have hcadj1 : Gᶜ.Adj a x := (hQ'.adj_iff (i := 0) (j := 1) (by simp) (by simp)).mpr (Or.inl rfl)
+  have hcadj2 : Gᶜ.Adj b x := (hQ'.adj_iff (i := 2) (j := 1) (by simp) (by simp)).mpr (Or.inr rfl)
   exact ⟨x, hQint x (by simp [interior]), by rw [← hQa]; exact hcadj1.2,
     by rw [← hQb]; exact hcadj2.2⟩
 
@@ -185,7 +185,6 @@ theorem not_exists_complete_adj_first_edge [Finite V] (G : SimpleGraph V) (hG : 
     (hint : ∀ w ∈ interior p, ¬ VertexComplete G w X) :
     ¬ ∃ y : V, y ∉ X ∧ y ∉ p ∧ VertexComplete G y X ∧ G.Adj y p₁ ∧ G.Adj y p₂ := by
   classical
-  have := Fintype.ofFinite V
   rintro ⟨y, hyX, hyp, hyXc, hyp₁, hyp₂⟩
   have hpos : 0 < p.length := by omega
   have hP0 : (p[0]'hpos) = p₁ := getElem_zero_of_head? hhead hpos
@@ -206,7 +205,7 @@ theorem not_exists_complete_adj_first_edge [Finite V] (G : SimpleGraph V) (hG : 
     obtain ⟨j, hj, hjb⟩ := List.getElem_of_mem hbmem
     have hie := hends i hi (by rw [hia]; exact haX)
     have hje := hends j hj (by rw [hjb]; exact hbX)
-    have hadjij := (path_adj_iff hp hi hj).mp (by rw [hia, hjb]; exact hab)
+    have hadjij := (hp.adj_iff hi hj).mp (by rw [hia, hjb]; exact hab)
     omega
   have hodd5 : 5 ≤ p.length := by
     have hpe := pathLength.eq_1 p

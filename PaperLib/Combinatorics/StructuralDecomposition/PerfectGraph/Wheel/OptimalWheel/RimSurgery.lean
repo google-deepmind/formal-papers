@@ -60,7 +60,7 @@ private theorem hole_shifted_ne_and_adj (hC : IsHoleList G C) (hn : 0 < C.length
   refine ⟨fun a b ha hb hab => hole_ne_of_ne_index hC _ _ fun h => hab ?_, fun a b ha hb => ?_⟩
   · have h2 : a % C.length = b % C.length := mod_cancel_add_right h
     rwa [Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb] at h2
-  · rw [hole_adj_iff hC (Nat.mod_lt _ hn) (Nat.mod_lt _ hn), Nat.mod_add_mod, Nat.mod_add_mod]
+  · rw [hC.adj_iff (Nat.mod_lt _ hn) (Nat.mod_lt _ hn), Nat.mod_add_mod, Nat.mod_add_mod]
     have e1 : ((b + r) % C.length = (a + r + 1) % C.length) ↔ b = (a + 1) % C.length := by
       rw [show a + r + 1 = (a + 1) + r from by omega]
       refine ⟨fun h => ?_, fun h => add_mod_congr (by rwa [Nat.mod_eq_of_lt hb]) r⟩
@@ -208,18 +208,18 @@ private theorem rim_surgery_hole
       by_cases hxp1 : x = c₁
       · refine Or.inl ⟨hxp1, ?_⟩
         rw [hxp1, ← hP0, ← hjy] at hadj
-        have hres := (path_adj_iff hPl hPpos hj).mp hadj
+        have hres := (hPl.adj_iff hPpos hj).mp hadj
         rw [← hjy]; exact gidxP j 1 hj (by omega) (by omega)
       · by_cases hxp3 : x = c₃
         · refine Or.inr ⟨hxp3, ?_⟩
           rw [hxp3, ← hPlast, ← hjy] at hadj
-          have hres := (path_adj_iff hPl (show P.length - 1 < P.length from by omega) hj).mp hadj
+          have hres := (hPl.adj_iff (show P.length - 1 < P.length from by omega) hj).mp hadj
           rw [← hjy]; exact gidxP j (P.length - 2) hj (by omega) (by omega)
         · exact absurd hadj (fun hh => hPno y hy x hxC hxp1 hxp2 hxp3 hh.symm)
     · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
       · rw [← hP0]; exact path_adj_succ hPl (by omega)
       · rw [← hPlast]
-        exact (path_adj_iff hPl (show P.length - 1 < P.length from by omega)
+        exact (hPl.adj_iff (show P.length - 1 < P.length from by omega)
           (show P.length - 2 < P.length from by omega)).mpr (Or.inr (by omega))
   have hElen : (A ++ interior P).length = (C.length - 1) + (interior P).length := by
     simp only [List.length_append, hAlen]
@@ -260,7 +260,7 @@ private theorem cycCount_eq_prefix_of_tail_not_complete {E : List V} {m : ℕ}
 
 /-- Replacing a `Y`-complete triple's middle vertex `c₂` by a path with no `Y`-complete internal
 vertices drops the count of `Y`-complete rim edges by exactly two. -/
-private theorem rim_surgery_yEdgeCount [Finite V]
+private theorem rim_surgery_yEdgeCount
     (hC : IsHoleList G C) (hn6 : 6 ≤ C.length)
     {c₁ c₂ c₃ : V} {r : ℕ} {P E : List V}
     (hpos3 : C[(0 + r) % C.length]'(Nat.mod_lt _ (by omega)) = c₃)
@@ -273,7 +273,6 @@ private theorem rim_surgery_yEdgeCount [Finite V]
       E[t]'ht = C[(t + r) % C.length]'(Nat.mod_lt _ (by omega)))
     (hEget2 : ∀ (t : ℕ) (ht : t < E.length), C.length - 1 ≤ t → E[t]'ht ∈ interior P) :
     yEdgeCount G Y C = yEdgeCount G Y E + 2 := by
-  have := Fintype.ofFinite V
   classical
   have hn : 0 < C.length := by omega
   have hmodeq : ∀ a b : ℕ, a = b → a % C.length = b % C.length := by intro a b h; rw [h]
@@ -340,7 +339,7 @@ private theorem rim_surgery_yEdgeCount [Finite V]
   omega
 
 /-- Core rim surgery construction given an explicit rotation index `q`. -/
-private theorem core [Finite V]
+private theorem core
     (hC : IsHoleList G C) (hn6 : 6 ≤ C.length) (hCY : ∀ v ∈ C, v ∉ Y)
     (c₁ c₂ c₃ : V) (q : ℕ) (hblock : [c₁, c₂, c₃] <+: C.rotate q)
     (h₁ : VertexComplete G c₁ Y) (h₂ : VertexComplete G c₂ Y) (h₃ : VertexComplete G c₃ Y)
@@ -363,7 +362,7 @@ private theorem core [Finite V]
 
 /-- Replacing `c₂` in a hole `C` by the interior of a path `P` between its neighbours `c₁` and `c₃`
 yields a hole of length at least six with two fewer `Y`-complete edges. -/
-private theorem exists_rim_surgery [Finite V]
+private theorem exists_rim_surgery
     (hC : IsHoleList G C) (hn6 : 6 ≤ holeLength C) (hCY : ∀ v ∈ C, v ∉ Y)
     (c₁ c₂ c₃ : V) (P : List V)
     (hblock : ∃ k : ℕ, [c₁, c₂, c₃] <+: C.rotate k)
@@ -381,7 +380,6 @@ private theorem exists_rim_surgery [Finite V]
       yEdgeCount G Y C'
         = yEdgeCount G Y C - 2 := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨k, hk⟩ := hblock
   obtain ⟨C', hhole, hlen, hY, hmem, hcount⟩ :=
     core hC (by rw [holeLength] at hn6; exact hn6) hCY c₁ c₂ c₃ k hk h₁ h₂ h₃ P hP
@@ -393,7 +391,7 @@ private theorem exists_rim_surgery [Finite V]
 has no neighbour on `C` other than `c₁, c₂, c₃`. Then there is a hole `C'` of length at least six,
 disjoint from `Y`, whose vertices are those of `C` other than `c₂` together with the interior of
 `P`, and `C'` has exactly two fewer `Y`-complete edges than `C`. -/
-theorem exists_rim_surgery_of_wheel [Finite V]
+theorem exists_rim_surgery_of_wheel
     (hw : IsWheel G C Y)
     (c₁ c₂ c₃ : V) (P : List V)
     (hblock : ∃ k : ℕ, [c₁, c₂, c₃] <+: C.rotate k)

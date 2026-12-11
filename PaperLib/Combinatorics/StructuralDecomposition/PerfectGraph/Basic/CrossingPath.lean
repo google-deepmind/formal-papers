@@ -39,7 +39,7 @@ namespace PaperLib.PerfectGraph
 /-- A connected set meeting two disjoint sets contains an induced crossing path whose interior
 avoids both sets. -/
 theorem exists_clean_path
-    {V : Type*} [Finite V] {G : SimpleGraph V}
+    {V : Type*} {G : SimpleGraph V}
     {D A B : Set V} {u v : V}
     (hD : ConnectedSet G D) (huD : u ∈ D) (huA : u ∈ A)
     (hvD : v ∈ D) (hvB : v ∈ B) (hAB : Disjoint A B) :
@@ -48,7 +48,6 @@ theorem exists_clean_path
       (∀ z ∈ p, z ∈ D) ∧
       ∀ z ∈ interior p, z ∉ A ∧ z ∉ B := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨q, hq, hqD⟩ :=
     exists_isPathFrom_of_connected hD huD
         hvD

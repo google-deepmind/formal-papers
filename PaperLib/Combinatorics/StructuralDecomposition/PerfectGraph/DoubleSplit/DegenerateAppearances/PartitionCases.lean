@@ -63,7 +63,7 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-! ### Standing hypotheses for a maximal striation partition -/
 
@@ -99,7 +99,6 @@ to a vertex of an antistrip. -/
 
 /-! ### The complement symmetry -/
 
-omit [Fintype V] [DecidableEq V] in
 /-- The hypotheses still hold when `G` is replaced by its complement, the strips and antistrips are
 exchanged, and `M` and `N` are exchanged. -/
 theorem MaximalStriationPartition.compl {Gx : SimpleGraph V} {m n : ℕ}
@@ -137,7 +136,6 @@ theorem MaximalStriationPartition.compl {Gx : SimpleGraph V} {m n : ℕ}
     rw [hswap, compl_neighborSet_inter hvL]
     exact hres
 
-omit [Fintype V] [DecidableEq V] in
 /-- Under `MaximalStriationPartition`, the reduced form of the split still holds after passing to
 the complement and exchanging strips with antistrips and `M` with `N`. -/
 theorem BalancedOutsidePartition.compl {Gx : SimpleGraph V} {m n : ℕ}
@@ -163,7 +161,6 @@ theorem BalancedOutsidePartition.compl {Gx : SimpleGraph V} {m n : ℕ}
 
 /-! ### A resolving vertex misses a strip vertex -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- Under `MaximalStriationPartition`, if some vertex of `N` is not adjacent to some vertex of a
 strip, then `DoubleSplitOutcome` holds. -/
 theorem doubleSplitOutcome_of_nonneighbour_in_strips [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
@@ -171,7 +168,6 @@ theorem doubleSplitOutcome_of_nonneighbour_in_strips [Finite V] {Gx : SimpleGrap
     {M N : Set V} (hs : MaximalStriationPartition Gx S T M N)
     (hf : ∃ f ∈ N, ∃ u ∈ (⋃ i : Fin m, stripVertices (S i)), ¬ Gx.Adj f u) :
     DoubleSplitOutcome Gx := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨f, hfN, u, huSs, hfu⟩ := hf
   obtain ⟨i, huS⟩ := Set.mem_iUnion.mp huSs
@@ -215,7 +211,6 @@ theorem doubleSplitOutcome_of_nonneighbour_in_strips [Finite V] {Gx : SimpleGrap
 
 /-! ### Both local and resolving vertices occur -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- Under `MaximalStriationPartition` and `BalancedOutsidePartition`, if `M` and `N` are both
 nonempty, then `DoubleSplitOutcome` holds. -/
 theorem doubleSplitOutcome_of_both_kinds [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
@@ -224,7 +219,6 @@ theorem doubleSplitOutcome_of_both_kinds [Finite V] {Gx : SimpleGraph V} {m n : 
         T M N)
     (hM : M.Nonempty) (hN : N.Nonempty) :
     DoubleSplitOutcome Gx := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨u₀, hu₀⟩ := id hM
   obtain ⟨M₁, hM₁, hu₀M₁⟩ := exists_isComponent_mem Gx M hu₀
@@ -252,7 +246,6 @@ theorem doubleSplitOutcome_of_both_kinds [Finite V] {Gx : SimpleGraph V} {m n : 
 
 /-! ### No vertices outside the striation -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- Under `MaximalStriationPartition` and `BalancedOutsidePartition`, if `M` and `N` are both empty,
 then `DoubleSplitOutcome` holds. -/
 theorem doubleSplitOutcome_of_no_outside_vertices [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
@@ -260,7 +253,6 @@ theorem doubleSplitOutcome_of_no_outside_vertices [Finite V] {Gx : SimpleGraph V
     {M N : Set V} (hs : MaximalStriationPartition Gx S T M N)
     (hM : M = ∅) (hN : N = ∅) :
     DoubleSplitOutcome Gx := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hG, -, -, -, -, hmax, hpart, -, -, -⟩ := hs
   have hL : IsStriation Gx S T := hmax.1
@@ -343,7 +335,6 @@ theorem doubleSplitOutcome_of_no_outside_vertices [Finite V] {Gx : SimpleGraph V
 
 /-! ### Only local vertices outside the striation -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- Under `MaximalStriationPartition` and `BalancedOutsidePartition`, if `N` is empty and `M` is
 nonempty, then `DoubleSplitOutcome` holds. -/
 theorem doubleSplitOutcome_of_no_resolving_vertices [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
@@ -352,7 +343,6 @@ theorem doubleSplitOutcome_of_no_resolving_vertices [Finite V] {Gx : SimpleGraph
         T M N)
     (hN : N = ∅) (hM : M.Nonempty) :
     DoubleSplitOutcome Gx := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hG, hnoenl, hnoover, hnooverc, hcard, hmax, hpart, -, hMloc, -⟩ := hs
   have hL : IsStriation Gx S T := hmax.1
@@ -377,7 +367,7 @@ theorem doubleSplitOutcome_of_no_resolving_vertices [Finite V] {Gx : SimpleGraph
       have hlen := length_eq_pathLength_add_one hPab.1
       have h1 : 1 < P.length := by omega
       exact ⟨P[0]'(by omega), P[1]'h1,
-        (path_adj_iff hPab.1 (by omega) h1).mpr (Or.inl rfl)⟩
+        (hPab.1.adj_iff (by omega) h1).mpr (Or.inl rfl)⟩
     have hbsp :=
       admitsBalancedSkewPartition_of_not_connected
         Gx hG hcard hedge hdisc

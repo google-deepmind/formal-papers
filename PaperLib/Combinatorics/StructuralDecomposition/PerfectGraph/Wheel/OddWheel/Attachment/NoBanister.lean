@@ -53,7 +53,7 @@ private theorem adjacent_pair_positions {G : SimpleGraph V} {Q : List V} {c d : 
         (Q[t]'(by omega) = d ∧ Q[t + 1]'ht = c)) := by
   obtain ⟨i, hi, hie⟩ := List.getElem_of_mem hc
   obtain ⟨j, hj, hje⟩ := List.getElem_of_mem hd
-  have hij := (path_adj_iff hQ hi hj).mp (by simpa [hie, hje] using hcd)
+  have hij := (hQ.adj_iff hi hj).mp (by simpa [hie, hje] using hcd)
   rcases hij with hij | hij
   · refine ⟨i, by omega, Or.inl ⟨hie, ?_⟩⟩
     simpa [hij] using hje
@@ -97,7 +97,7 @@ private theorem BanisterCtx.hfne (ctx : BanisterCtx G Y S Q R f₁ fk q₁ q₂ 
   intro he
   have h0 : S[0]'(by omega) = f₁ := getElem_zero_of_head? ctx.hS.2.1 (by omega)
   have hl : S[S.length - 1]'(by omega) = fk := getElem_last_of_getLast? ctx.hS.2.2 (by omega)
-  have hi := (List.Nodup.getElem_inj_iff (path_nodup ctx.hS.1)).mp (h0.trans (he.trans hl.symm))
+  have hi := (List.Nodup.getElem_inj_iff ctx.hS.1.nodup).mp (h0.trans (he.trans hl.symm))
   omega
 
 /-- The first half `[f₁] ++ Q` of the combined cycle is an induced path from `f₁` to `q₂`. -/
@@ -230,7 +230,7 @@ private theorem BanisterCtx.cycle_adj_of_consecutive
   rcases lt_or_ge i A.length with hiA | hiA <;> rcases lt_or_ge j A.length with hjA | hjA
   · have hDi : D[i]'hi = A[i]'hiA := by simp only [D]; exact List.getElem_append_left hiA
     have hDj : D[j]'hj = A[j]'hjA := by simp only [D]; exact List.getElem_append_left hjA
-    rw [hDi, hDj, path_adj_iff hA.1 hiA hjA]
+    rw [hDi, hDj, hA.1.adj_iff hiA hjA]
     simp only [D, List.length_append] at hij
     rw [succ_mod_eq hiL, succ_mod_eq hjL] at hij
     split_ifs at hij <;> omega
@@ -242,7 +242,7 @@ private theorem BanisterCtx.cycle_adj_of_consecutive
       simp only [D]; exact List.getElem_append_right hiA
     have hDj : D[j]'hj = B[j - A.length]'hjB := by
       simp only [D]; exact List.getElem_append_right hjA
-    rw [hDi, hDj, path_adj_iff hB.1 hiB hjB]
+    rw [hDi, hDj, hB.1.adj_iff hiB hjB]
     simp only [D, List.length_append] at hij
     rw [succ_mod_eq hiL, succ_mod_eq hjL] at hij
     split_ifs at hij <;> omega
@@ -285,19 +285,19 @@ private theorem BanisterCtx.cycle_adj_implies_consecutive_or_chord
         (List.getElem_mem hjB) (by simpa [hAi, hBj] using hadj) with
         ⟨hqi, hfj⟩ | ⟨hfi, hrj⟩ | ⟨hfi, hfj⟩
     · have hiLast : i = A.length - 1 :=
-        (List.Nodup.getElem_inj_iff (path_nodup hA.1)).mp (hqi.trans hlA.symm)
+        (List.Nodup.getElem_inj_iff hA.1.nodup).mp (hqi.trans hlA.symm)
       have hjFirst : j - A.length = 0 :=
-        (List.Nodup.getElem_inj_iff (path_nodup hB.1)).mp (hfj.trans h0B.symm)
+        (List.Nodup.getElem_inj_iff hB.1.nodup).mp (hfj.trans h0B.symm)
       left; left; simp only [D, List.length_append]; rw [succ_mod_eq hiL]; split_ifs <;> omega
     · have hiFirst : i = 0 :=
-        (List.Nodup.getElem_inj_iff (path_nodup hA.1)).mp (hfi.trans h0A.symm)
+        (List.Nodup.getElem_inj_iff hA.1.nodup).mp (hfi.trans h0A.symm)
       have hjLast : j - A.length = B.length - 1 :=
-        (List.Nodup.getElem_inj_iff (path_nodup hB.1)).mp (hrj.trans hlB.symm)
+        (List.Nodup.getElem_inj_iff hB.1.nodup).mp (hrj.trans hlB.symm)
       left; right; simp only [D, List.length_append]; rw [succ_mod_eq hjL]; split_ifs <;> omega
     · have hiFirst : i = 0 :=
-        (List.Nodup.getElem_inj_iff (path_nodup hA.1)).mp (hfi.trans h0A.symm)
+        (List.Nodup.getElem_inj_iff hA.1.nodup).mp (hfi.trans h0A.symm)
       have hjFirst : j - A.length = 0 :=
-        (List.Nodup.getElem_inj_iff (path_nodup hB.1)).mp (hfj.trans h0B.symm)
+        (List.Nodup.getElem_inj_iff hB.1.nodup).mp (hfj.trans h0B.symm)
       right; omega
   have hiL : i < A.length + B.length := by simpa [D] using hi
   have hjL : j < A.length + B.length := by simpa [D] using hj
@@ -305,7 +305,7 @@ private theorem BanisterCtx.cycle_adj_implies_consecutive_or_chord
   · left
     have hDi : D[i]'hi = A[i]'hiA := by simp only [D]; exact List.getElem_append_left hiA
     have hDj : D[j]'hj = A[j]'hjA := by simp only [D]; exact List.getElem_append_left hjA
-    rw [hDi, hDj, path_adj_iff hA.1 hiA hjA] at hadj
+    rw [hDi, hDj, hA.1.adj_iff hiA hjA] at hadj
     simp only [D, List.length_append]; rw [succ_mod_eq hiL, succ_mod_eq hjL]; split_ifs <;> omega
   · rcases hABstep i j hi hj hiA hjA hadj with h | h
     · exact Or.inl h
@@ -320,7 +320,7 @@ private theorem BanisterCtx.cycle_adj_implies_consecutive_or_chord
       simp only [D]; exact List.getElem_append_right hiA
     have hDj : D[j]'hj = B[j - A.length]'hjB := by
       simp only [D]; exact List.getElem_append_right hjA
-    rw [hDi, hDj, path_adj_iff hB.1 hiB hjB] at hadj
+    rw [hDi, hDj, hB.1.adj_iff hiB hjB] at hadj
     simp only [D, List.length_append]; rw [succ_mod_eq hiL, succ_mod_eq hjL]; split_ifs <;> omega
 
 /-- Positions of `f₁`, `fk`, `Q`, and `R` inside `([f₁] ++ Q) ++ ([fk] ++ R.reverse)`. -/
@@ -525,7 +525,7 @@ private theorem BanisterCtx.rotated_cycle_edges
   have hDlen : D.length = Q.length + R.length + 2 := by
     simp only [D, List.length_append, hAlen, hBlen]; omega
   have hDnd : D.Nodup :=
-    List.nodup_append.mpr ⟨path_nodup ctx.sideA_path.1, path_nodup ctx.sideB_path.1,
+    List.nodup_append.mpr ⟨ctx.sideA_path.1.nodup, ctx.sideB_path.1.nodup,
       fun a ha b hb he => ctx.sides_disjoint a ha (he ▸ hb)⟩
   obtain ⟨hD0, hDA, -, -⟩ := cycle_index_positions Q R f₁ fk
   let base : ℕ := D.length - 1 - v
@@ -582,7 +582,6 @@ private theorem BanisterCtx.rotated_cycle_edges
 ends produces a crossing-path configuration that contradicts `crossing_path_hits_yComplete`. -/
 private theorem BanisterCtx.rotated_crossing_absurd [Finite V]
     (ctx : BanisterCtx G Y S Q R f₁ fk q₁ q₂ r₁ r₂ c d e g) : False := by
-  have := Fintype.ofFinite V
   classical
   let A := [f₁] ++ Q; let B := [fk] ++ R.reverse; let D := A ++ B
   have hQ2 := ctx.hQ2; have hR2 := ctx.hR2
@@ -592,7 +591,7 @@ private theorem BanisterCtx.rotated_crossing_absurd [Finite V]
     simp only [D, List.length_append, hAlen, hBlen]; omega
   have hD6 : 6 ≤ D.length := by omega
   have hDnd : D.Nodup :=
-    List.nodup_append.mpr ⟨path_nodup ctx.sideA_path.1, path_nodup ctx.sideB_path.1,
+    List.nodup_append.mpr ⟨ctx.sideA_path.1.nodup, ctx.sideB_path.1.nodup,
       fun a ha b hb he => ctx.sides_disjoint a ha (he ▸ hb)⟩
   obtain ⟨t, ht, v, hv, hDcomplete⟩ := ctx.cycle_complete_vertices
   let base : ℕ := D.length - 1 - v

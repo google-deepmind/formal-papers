@@ -52,7 +52,7 @@ private theorem branchExtension_tracks_disjoint {m : ℕ} {W Z : Type*} {J : Sim
   have havoid : ∀ x y, J.Adj x y → ∀ w ∈ trackInterior (T x y), rho w ∉ p := by
     intro x y hxy w hw hwp
     by_cases hwi : rho w ∈ trackInterior p
-    · exact hext.newInterior _ hwi ⟨w, rfl⟩
+    · exact hext.notMem_range _ hwi ⟨w, rfl⟩
     · rcases mem_ends_of_mem hext.track.head?_eq hext.track.getLast?_eq hwp hwi with ha | hb
       · exact hs.new x y hxy w hw ⟨a, (hext.inj ha).symm⟩
       · exact hs.new x y hxy w hw ⟨b, (hext.inj hb).symm⟩
@@ -71,14 +71,14 @@ private theorem branchExtension_tracks_disjoint {m : ℕ} {W Z : Type*} {J : Sim
     rcases splitAdj u' v' huv' with ho' | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · rw [hRo u' v' ho'] at hz'
       obtain ⟨w, _, hw⟩ := List.mem_map.mp hz'
-      exact hext.newInterior z hz ⟨w, hw⟩
+      exact hext.notMem_range z hz ⟨w, hw⟩
     · exact hne rfl
     · exact hne Sym2.eq_swap
   · rw [hRr, trackInterior_reverse, List.mem_reverse] at hz
     rcases splitAdj u' v' huv' with ho' | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · rw [hRo u' v' ho'] at hz'
       obtain ⟨w, _, hw⟩ := List.mem_map.mp hz'
-      exact hext.newInterior z hz ⟨w, hw⟩
+      exact hext.notMem_range z hz ⟨w, hw⟩
     · exact hne Sym2.eq_swap
     · exact hne rfl
 
@@ -153,7 +153,7 @@ theorem isSubdivision_sup_edge_of_branchExtension {m : ℕ} {W Z : Type*} (J : S
     refine ⟨⟨fun hn => h.ne_nil (List.map_eq_nil_iff.mp hn), h.nodup.map hext.inj, fun i hi => ?_⟩,
       ?_, ?_⟩
     · simp only [List.length_map] at hi
-      simpa only [List.getElem_map] using hext.oldAdj _ _ (h.adj i hi)
+      simpa only [List.getElem_map] using hext.map_adj _ _ (h.adj i hi)
     · simp only [List.head?_map, h.head?_eq, Option.map_some]
     · simp only [List.getLast?_map, h.getLast?_eq, Option.map_some]
   have hnew : ∀ u v, (J ⊔ SimpleGraph.edge a b).Adj u v →
@@ -163,9 +163,9 @@ theorem isSubdivision_sup_edge_of_branchExtension {m : ℕ} {W Z : Type*} (J : S
     · rw [hRo u v ho, trackInterior_map] at hz
       obtain ⟨x, hx, he⟩ := List.mem_map.mp hz
       exact hs.new u v ho x hx ⟨w, hext.inj (hw.trans he.symm)⟩
-    · rw [hR] at hz; exact hext.newInterior z hz ⟨ι w, hw⟩
+    · rw [hR] at hz; exact hext.notMem_range z hz ⟨ι w, hw⟩
     · rw [hRr, trackInterior_reverse, List.mem_reverse] at hz
-      exact hext.newInterior z hz ⟨ι w, hw⟩
+      exact hext.notMem_range z hz ⟨ι w, hw⟩
   refine ⟨rho ∘ ι, R, hext.inj.comp hs.inj, ?_, ?_, ?_,
     fun u v u' v' huv huv' hne z hz =>
       branchExtension_tracks_disjoint hs hext hR hRr hRo splitAdj huv huv' hne hz,

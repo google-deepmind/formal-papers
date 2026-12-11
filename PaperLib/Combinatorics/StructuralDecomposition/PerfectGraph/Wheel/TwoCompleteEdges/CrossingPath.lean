@@ -46,9 +46,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Builds an antipath `Q` with interior in `Y` between the chord endpoints `cycAt C x₀ (h - 1)`
 and `cycAt C x₀ (j - 1)`, and shows that `Q.reverse` has length strictly greater than one. -/
 private theorem exists_long_antipath_between_chord_ends (G : SimpleGraph V)
@@ -103,7 +102,6 @@ private theorem exists_long_antipath_between_chord_ends (G : SimpleGraph V)
     · exact absurd hFadj ((isPathFrom_ends_adj_of_length_one hQ (by omega)).2)
   exact ⟨Q, hQ, hQmem3, hQlong⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- Characterises complement edges between a pair `[cycAt C x₀ a, cycAt C x₀ b]` of `Y`-complete
 cycle vertices and the reversed antipath `Q.reverse`. -/
 private theorem compl_adj_pair_to_antipath {G : SimpleGraph V} {C : List V} {x₀ : V}
@@ -151,7 +149,6 @@ private theorem compl_adj_pair_to_antipath {G : SimpleGraph V} {C : List V} {x�
     · refine iff_of_false (hYcnotadj b hb hbc v hvY) ?_
       rintro (⟨-, ec⟩ | ⟨-, ec⟩) <;> exact hYnotC v hvY _ ec
 
-omit [Fintype V] [DecidableEq V] in
 /-- Final contradiction in `crossing_path_hits_yComplete` once `n = 6`: an antipath between the
 chord ends and two non-edges of the cycle form a long prism in `Gᶜ`. -/
 private theorem false_of_six_cycle_chord_prism (G : SimpleGraph V) (hG : InF6 G)
@@ -251,7 +248,6 @@ private theorem false_of_six_cycle_chord_prism (G : SimpleGraph V) (hG : InF6 G)
     (hneidx (j - 1) (h - 1) (by omega) (by omega) (by omega))
     hq1 hq2 hq3 e12 e13 e23 (Or.inr (Or.inr hQlong)))
 
-omit [DecidableEq V] [Fintype V] in
 /-- Glues the mirror path `p_{i+1}-⋯-p_{j-1}-F.reverse-p_{h-1}-⋯-p_1` from `cycAt C x₀ i` to
 `cycAt C x₀ 0`. -/
 private theorem mirror_odd_path_isPathFrom (G : SimpleGraph V)
@@ -379,7 +375,6 @@ private theorem mirror_odd_path_isPathFrom (G : SimpleGraph V)
       exact absurd ((heqidx b c (by omega) (by omega)).mp ec) (by omega)
   exact glue_path hE1 hM' hEdisj hEcross
 
-omit [DecidableEq V] [Fintype V] in
 /-- Applies the odd-path theorem to the mirror path from `cycAt C x₀ i` to `cycAt C x₀ 0`, forcing
 `h = 2`, `F.length = 2`, and `j = i + 2`. -/
 private theorem bounds_of_mirror_odd_path [Finite V] (G : SimpleGraph V) (hG : InF6 G)
@@ -420,7 +415,6 @@ private theorem bounds_of_mirror_odd_path [Finite V] (G : SimpleGraph V) (hG : I
       ∃ b, a ≤ b ∧ b < a + L ∧ x = cycAt C x₀ b) :
     h = 2 ∧ F.length = 2 ∧ j = i + 2 := by
   classical
-  have := Fintype.ofFinite V
   have hpos : 0 < C.length := by omega
   let E := arc C x₀ i (j - 1 - i) ++ (F.reverse ++ (arc C x₀ 0 (h - 1)).reverse)
   have hEpath : IsPathFrom G E (cycAt C x₀ i) (cycAt C x₀ 0) :=
@@ -471,7 +465,6 @@ private theorem bounds_of_mirror_odd_path [Finite V] (G : SimpleGraph V) (hG : I
   · rw [pathLength.eq_1, hElen] at hl3
     exact ⟨by omega, by omega, by omega⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Glues the forward path `p_i-⋯-p_{h+1}-F-p_{j+1}-⋯-p_n` from `cycAt C x₀ (i - 1)` to
 `cycAt C x₀ (n - 1)`. -/
 private theorem forward_odd_path_isPathFrom (G : SimpleGraph V)
@@ -593,7 +586,6 @@ private theorem forward_odd_path_isPathFrom (G : SimpleGraph V)
       exact absurd ((heqidx b c (by omega) (by omega)).mp ec) (by omega)
   exact glue_path (isPathFrom_reverse hR) hM hDdisj hDcross
 
-omit [DecidableEq V] [Fintype V] in
 /-- Applies the odd-path theorem to the forward path from `cycAt C x₀ (i - 1)` to
 `cycAt C x₀ (n - 1)`, forcing `i = h + 1`, `F.length = 2`, and `n = j + 1`. -/
 private theorem bounds_of_forward_odd_path [Finite V] (G : SimpleGraph V) (hG : InF6 G)
@@ -636,7 +628,6 @@ private theorem bounds_of_forward_odd_path [Finite V] (G : SimpleGraph V) (hG : 
       ∃ b, a ≤ b ∧ b < a + L ∧ x = cycAt C x₀ b) :
     i = h + 1 ∧ F.length = 2 ∧ n = j + 1 := by
   classical
-  have := Fintype.ofFinite V
   have hpos : 0 < C.length := by omega
   let D := (arc C x₀ h (i - h)).reverse ++ (F ++ arc C x₀ j (n - j))
   have hDpath : IsPathFrom G D (cycAt C x₀ (i - 1)) (cycAt C x₀ (n - 1)) :=
@@ -689,7 +680,6 @@ private theorem bounds_of_forward_odd_path [Finite V] (G : SimpleGraph V) (hG : 
   · rw [pathLength.eq_1, hDlen] at hl3
     exact ⟨by omega, by omega, by omega⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Gluing `F` with the wrap-around arc `arc C x₀ j (n - j + h - 1)` produces a hole in `G`, so
 `F.length + (n - j + h - 1)` is even; also returns the cross-adjacency and disjointness facts. -/
 private theorem even_crossing_hole_length (G : SimpleGraph V) (hBerge : IsBerge G)
@@ -811,7 +801,6 @@ private theorem even_crossing_hole_length (G : SimpleGraph V) (hBerge : IsBerge 
     simpa only [holeLength, List.length_append, arc_length] using hBerge.even_of_isHoleList hhole
   exact ⟨hWexc, hcross, hdisjFW, hHeven⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Both arcs `p₁-⋯-p_i` and `p_{i+1}-⋯-p_n` between the `Y`-complete edges have even length. -/
 private theorem even_arcs_between_complete_edges [Finite V] (G : SimpleGraph V) (hBerge : IsBerge G)
     (C : List V) (x₀ : V) (n h i j : ℕ) (hlen : C.length = n) (hn : 6 ≤ n)
@@ -834,7 +823,6 @@ private theorem even_arcs_between_complete_edges [Finite V] (G : SimpleGraph V) 
       ∃ b, a ≤ b ∧ b < a + L ∧ x = cycAt C x₀ b) :
     Even (i - 1) ∧ Even (n - i - 1) := by
   classical
-  have := Fintype.ofFinite V
   have hpos : 0 < C.length := by omega
   have hn4 : 4 ≤ C.length := by omega
   have hArcY : ∀ (a L : ℕ), ∀ w ∈ arc C x₀ a L, w ∉ Y := fun a L w hw hwY => by
@@ -889,7 +877,6 @@ private theorem even_arcs_between_complete_edges [Finite V] (G : SimpleGraph V) 
         rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at hcase; omega)
       (by omega) (by omega) (by omega) (fun b1 b2 _ _ _ _ _ _ => by omega) (fun b _ _ => by omega)
 
-omit [Fintype V] [DecidableEq V] in
 /-- Translates cycle adjacency and non-adjacency hypotheses into index relations on `cycAt C x₀`. -/
 private theorem cycAt_adj_index_relations {G : SimpleGraph V} {C : List V} {x₀ : V}
     {n h i j : ℕ} (hlen : C.length = n) (hn : 6 ≤ n) (hh : 1 < h) (hhi : h < i)
@@ -956,7 +943,6 @@ private theorem cycAt_adj_index_relations {G : SimpleGraph V} {C : List V} {x₀
     · right; rw [e1, e2, hwrap, Nat.mod_self, Nat.zero_mod]
     · left; rw [e1, e2, hwrap, Nat.mod_self, Nat.zero_mod]
 
-omit [Fintype V] [DecidableEq V] in
 /-- Any vertex shared by the crossing path `F` and the cycle `C` must be one of the two endpoints
 `cycAt C x₀ (h - 1)` or `cycAt C x₀ (j - 1)`. -/
 private theorem mem_ends_of_mem_crossing_path_and_cycle {G : SimpleGraph V} {C : List V} {x₀ : V}
@@ -996,7 +982,6 @@ private theorem mem_ends_of_mem_crossing_path_and_cycle {G : SimpleGraph V} {C :
   · rw [ite_eq_right (by omega)] at h1
     rcases h1 with h1 | h1 <;> omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₆`, and let `C` be a cycle `p₁-⋯-pₙ` with `n ≥ 6` whose only possible chord is
 `p_h p_j`, where `1 < h < i` and `i + 1 < j < n`. Let `Y` be anticonnected and disjoint from `C`,
 such that the `Y`-complete vertices of `C` are exactly `pₙ, p₁, p_i, p_{i+1}`. If `F` is a path from
@@ -1020,7 +1005,6 @@ theorem crossing_path_hits_yComplete [Finite V] (G : SimpleGraph V) (hG : InF6 G
     (hFC : ∀ x ∈ interior F, ∀ w ∈ C, w ≠ C[h - 1] → w ≠ C[j - 1] → ¬ G.Adj x w) :
     ∃ w ∈ F, VertexComplete G w Y := by
   classical
-  have := Fintype.ofFinite V
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hG
   by_contra hcon
   push Not at hcon

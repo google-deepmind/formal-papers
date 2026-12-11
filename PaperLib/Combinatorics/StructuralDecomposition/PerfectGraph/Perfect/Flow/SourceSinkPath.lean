@@ -47,7 +47,6 @@ private theorem reachable_of_pos_flow
     (tail head : A → V) (cap f : A → ℕ) (s t : V) (k : ℕ)
     (hflow : IsFeasibleIntegralFlow tail head cap f s t k) (hk : 0 < k) :
     Relation.ReflTransGen (fun u v => ∃ a : A, tail a = u ∧ head a = v ∧ 0 < f a) s t := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨-, hfCons, hfSrc, -⟩ := hflow
   let step : V → V → Prop := fun u v => ∃ a : A, tail a = u ∧ head a = v ∧ 0 < f a

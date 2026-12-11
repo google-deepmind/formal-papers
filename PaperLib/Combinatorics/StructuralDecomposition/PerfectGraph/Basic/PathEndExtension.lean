@@ -44,7 +44,7 @@ theorem isPathFrom_cons (hp : IsPathFrom G p u v) (hsu : G.Adj s u) (hs : s ∉ 
   obtain ⟨hpl, hhd, hlst⟩ := hp
   have hpos : 0 < p.length := path_length_pos hpl
   have h0 : p[0]'hpos = u := getElem_zero_of_head? hhd hpos
-  have hnd : p.Nodup := path_nodup hpl
+  have hnd : p.Nodup := hpl.nodup
   refine ⟨⟨List.cons_ne_nil _ _, List.nodup_cons.mpr ⟨hs, hnd⟩, ?_⟩, rfl, ?_⟩
   · intro i j hi hj
     have hi' : i < p.length + 1 := by simpa using hi
@@ -83,9 +83,9 @@ theorem isPathFrom_cons (hp : IsPathFrom G p u v) (hsu : G.Adj s u) (hs : s ∉ 
       · obtain ⟨j', rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega⟩
         have hjp : j' < p.length := by omega
         simp only [List.getElem_cons_succ]
-        rw [path_adj_iff hpl hip hjp]
+        rw [hpl.adj_iff hip hjp]
         omega
-  · rw [List.getLast?_cons_of_ne_nil (path_ne_nil hpl)]
+  · rw [List.getLast?_cons_of_ne_nil hpl.ne_nil]
     exact hlst
 
 /-- If `p` is a path from `u` to `v`, and `t` is a vertex outside `p` adjacent to `v` and to no

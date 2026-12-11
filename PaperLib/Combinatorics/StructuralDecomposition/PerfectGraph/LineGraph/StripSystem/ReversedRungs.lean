@@ -34,19 +34,16 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `(S, N)` be a `J`-strip system with `J` 3-connected. If a choice of rungs `R` forms `L(H)`,
 then `R v u` is the reverse of `R u v` for every edge `uv` of `J`. -/
-theorem formsLineGraph_symm [Finite V] {U W : Type*} [Finite U] [Finite W]
+theorem formsLineGraph_symm {U W : Type*} [Finite U] [Finite W]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
     (H : SimpleGraph W) (R : U → U → List V)
     (hForms : FormsLineGraph G J S N R H) :
     ∀ u v : U, J.Adj u v → R v u = (R u v).reverse :=
-  haveI := Fintype.ofFinite V
-  haveI := Fintype.ofFinite W
   open scoped Classical in
   rung_reverse_of_formsLineGraph
     G J hJ S N hSN H R hForms

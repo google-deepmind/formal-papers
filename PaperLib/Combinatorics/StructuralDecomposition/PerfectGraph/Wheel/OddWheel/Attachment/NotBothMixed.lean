@@ -295,11 +295,11 @@ private theorem false_of_disjoint_attachment_edges {G : SimpleGraph V} {C : List
     (hadjfk : ∀ u : V, (u = c ∨ u = d) → G.Adj u fk)
     (hFC : ∀ w ∈ C, ∀ g ∈ F, G.Adj w g →
       ((g = f₁ ∧ (w = a ∨ w = b)) ∨ (g = fk ∧ (w = c ∨ w = d)))) : False := by
-  have hl := h.len
-  have hC : IsHoleList G C := h.wheel.isHoleList
-  have hn6 : 6 ≤ C.length := h.wheel.six_le_holeLength
+  have hl := h.four_le_length
+  have hC : IsHoleList G C := h.isWheel.isHoleList
+  have hn6 : 6 ≤ C.length := h.isWheel.six_le_holeLength
   have hSpath : IsPathFrom G ((P.drop 1).take (P.length - 2 - 1 + 1)) f₁ fk := by
-    have hsl := isPathFrom_slice h.path.1
+    have hsl := isPathFrom_slice h.isPathFrom.1
       (show (1 : ℕ) < P.length - 2 by omega) (show P.length - 2 < P.length by omega)
     rw [AttachmentPathConfig.getElem_one h, AttachmentPathConfig.getElem_length_sub_two h] at hsl
     exact hsl
@@ -308,8 +308,8 @@ private theorem false_of_disjoint_attachment_edges {G : SimpleGraph V} {C : List
     obtain ⟨k, hk, h1, h2, rfl⟩ :=
       (mem_slice_iff P (show (1 : ℕ) ≤ P.length - 2 by omega)
         (show P.length - 2 < P.length by omega)).mp hp
-    rw [h.interiorEq]
-    exact getElem_mem_interior h.path.1 hk (by omega) (by omega)
+    rw [h.eq_interior]
+    exact getElem_mem_interior h.isPathFrom.1 hk (by omega) (by omega)
   obtain ⟨D, hD, hDlen, hDmem, hpos, hone, hD0, hD1⟩ := exists_reorient hC haC hbC hab
   have hcyc0 : cyc D hpos 0 = a := by rw [cyc_eq hpos hpos]; exact hD0
   have hcyc1 : cyc D hpos 1 = b := by rw [cyc_eq hpos hone]; exact hD1
@@ -328,7 +328,7 @@ private theorem false_of_disjoint_attachment_edges {G : SimpleGraph V} {C : List
     intro u w su sw _ _ hcu hcw hsucc hsu2 hsu2' huc hwc hne
     refine hnoLong (exists_longPrism_of_rim_triangles hD hpos hn6D hsu2 hsu2' hSpath
       (AttachmentPathConfig.first_ne_last h)
-      (fun p hp hpD => h.notC p (hSF p hp) ((hDmem p).mp hpD)) ?_)
+      (fun p hp hpD => h.notMem_C p (hSF p hp) ((hDmem p).mp hpD)) ?_)
     intro p hp q hqD
     have hpF : p ∈ F := hSF p hp
     have hqC : q ∈ C := (hDmem q).mp hqD
@@ -361,29 +361,28 @@ private theorem false_of_disjoint_attachment_edges {G : SimpleGraph V} {C : List
 /-- Every graph satisfies `AttachmentSetsNotBothMixed`. -/
 theorem attachment_sets_not_both_mixed [Finite V] (G : SimpleGraph V) :
     AttachmentSetsNotBothMixed G := by
-  have := Fintype.ofFinite V
   classical
   rintro C Y F P x₁ x₂ f₁ fk h ⟨ho₁, ho₂⟩
-  have hC : IsHoleList G C := h.wheel.isHoleList
+  have hC : IsHoleList G C := h.isWheel.isHoleList
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := h.inF6
-  have heven : Even (cycCount G Y C C.length) := even_cycCount_of_wheel hBerge h.wheel
+  have heven : Even (cycCount G Y C C.length) := even_cycCount_of_wheel hBerge h.isWheel
   obtain ⟨π, hπ2, hπ⟩ := exists_parity_function hC heven
   obtain ⟨a, b, haZ, hbZ, hab, hopab, hZ₁⟩ :=
     eq_pair_of_hasOppositeParityPair (Z := rimAttachments G C (F \ {fk}))
-      hC (fun z hz => hz.1) h.dich₁ ho₁
+      hC (fun z hz => hz.1) h.not_hasOppositeParityPair_and_hasNonadjacentPair₁ ho₁
   obtain ⟨c, d, hcZ, hdZ, hcd, hopcd, hZ₂⟩ :=
     eq_pair_of_hasOppositeParityPair (Z := rimAttachments G C (F \ {f₁}))
-      hC (fun z hz => hz.1) h.dich₂ ho₂
+      hC (fun z hz => hz.1) h.not_hasOppositeParityPair_and_hasNonadjacentPair₂ ho₂
   obtain ⟨habne, haC, hbC, habns⟩ := hopab
   obtain ⟨hcdne, hcC, hdC, hcdns⟩ := hopcd
-  obtain ⟨hxne, hx₁C, hx₂C, hxns⟩ := h.opp
+  obtain ⟨hxne, hx₁C, hx₂C, hxns⟩ := h.oppositeWheelParity
   have hπab : π a ≠ π b := fun he => habns ((hπ a b haC hbC habne).mpr he)
   have hπcd : π c ≠ π d := fun he => hcdns ((hπ c d hcC hdC hcdne).mpr he)
   have hπx : π x₁ ≠ π x₂ := fun he => hxns ((hπ x₁ x₂ hx₁C hx₂C hxne).mpr he)
   have hX : ∀ t ∈ rimAttachments G C F, t = a ∨ t = b ∨ t = c ∨ t = d := by
     intro t ht
-    rcases (h.union ▸ ht : t ∈ rimAttachments G C (F \ {fk}) ∪ rimAttachments G C (F \ {f₁}))
-        with ht' | ht'
+    rcases (h.rimAttachments_eq_union ▸ ht :
+        t ∈ rimAttachments G C (F \ {fk}) ∪ rimAttachments G C (F \ {f₁})) with ht' | ht'
     · rcases hZ₁ t ht' with h' | h'
       · exact Or.inl h'
       · exact Or.inr (Or.inl h')
@@ -396,11 +395,13 @@ theorem attachment_sets_not_both_mixed [Finite V] (G : SimpleGraph V) :
     fun t ht => by rcases hX t ht with h' | h' | h' | h' <;> tauto
   have hXbadc' : ∀ t ∈ rimAttachments G C F, t = b ∨ t = a ∨ t = d ∨ t = c :=
     fun t ht => by rcases hX t ht with h' | h' | h' | h' <;> tauto
-  have hac : a ≠ c := not_share hπ2 hX h.att₁ h.att₂ h.nadj hπx hab hcd hπab hπcd
-  have had : a ≠ d := not_share hπ2 hXbadc h.att₁ h.att₂ h.nadj hπx hab hcd.symm hπab hπcd.symm
-  have hbc : b ≠ c := not_share hπ2 hXba h.att₁ h.att₂ h.nadj hπx hab.symm hcd hπab.symm hπcd
+  have hx₁ := h.x₁_mem_rimAttachments
+  have hx₂ := h.x₂_mem_rimAttachments
+  have hac : a ≠ c := not_share hπ2 hX hx₁ hx₂ h.not_adj hπx hab hcd hπab hπcd
+  have had : a ≠ d := not_share hπ2 hXbadc hx₁ hx₂ h.not_adj hπx hab hcd.symm hπab hπcd.symm
+  have hbc : b ≠ c := not_share hπ2 hXba hx₁ hx₂ h.not_adj hπx hab.symm hcd hπab.symm hπcd
   have hbd : b ≠ d :=
-    not_share hπ2 hXbadc' h.att₁ h.att₂ h.nadj hπx hab.symm hcd.symm hπab.symm hπcd.symm
+    not_share hπ2 hXbadc' hx₁ hx₂ h.not_adj hπx hab.symm hcd.symm hπab.symm hπcd.symm
   -- Edges between `F` and `{a, b}` use only `f₁`, and edges between `F` and `{c, d}` use only `fk`.
   have honly₁ : ∀ u : V, (u = a ∨ u = b) → ∀ g ∈ F, G.Adj u g → g = f₁ := by
     intro u hu g hg hadj

@@ -614,7 +614,7 @@ noncomputable def rawPrismIso {V : Type*} (G : SimpleGraph V)
   by_cases hij : i = j
   · subst j
     rw [rawThetaEdgeAt_same_meet_iff]
-    exact path_adj_iff (formPrism_path hprism i).1
+    exact (formPrism_path hprism i).1.adj_iff
       (by rw [← rungSize_add_one hprism i]; exact k.isLt)
       (by rw [← rungSize_add_one hprism i]; exact l.isLt)
   · rw [rawThetaEdgeAt_cross_meet_iff (hij := hij) (hni := hn i)]

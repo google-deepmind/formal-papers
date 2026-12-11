@@ -131,13 +131,12 @@ private theorem oddEightArm_pos_injective :
 
 /-- A prism with rung vertex counts `(4, 2, 2)` induces a subgraph isomorphic to `oddEightPrism`. -/
 private theorem oddEightPrism_iso_of_lengths
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     (a b : Fin 3 → V) (P₀ P₁ P₂ : List V)
     (hp : FormPrism G a b P₀ P₁ P₂) (hlen₀ : P₀.length = 4)
     (hlen₁ : P₁.length = 2) (hlen₂ : P₂.length = 2) :
     ∃ W : Set V, W.ncard = 8 ∧ Nonempty (oddEightPrism ≃g G.induce W) := by
   classical
-  have := Fintype.ofFinite V
   let Q : Fin 3 → List V := ![P₀, P₁, P₂]
   have hpQ : FormPrism G a b (Q 0) (Q 1) (Q 2) := hp
   have hQpath (i : Fin 3) : IsPathFrom G (Q i) (a i) (b i) :=
@@ -204,7 +203,7 @@ private theorem oddEightPrism_iso_of_lengths
         simp only [w]
         rw [har, List.getD_eq_getElem _ _ (by simpa only [har] using hpos p),
           List.getD_eq_getElem _ _ (hpos q)]
-        exact path_adj_iff (hQpath (arm q)).1 _ _
+        exact (hQpath (arm q)).1.adj_iff _ _
       rw [hs]
       simp only [arm] at har
       unfold oddEightAdj

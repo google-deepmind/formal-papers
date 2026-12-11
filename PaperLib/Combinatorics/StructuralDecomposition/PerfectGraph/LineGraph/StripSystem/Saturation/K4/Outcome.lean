@@ -42,9 +42,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `(S, N)` be a `J`-strip system in a Berge graph `G`, where `J` is isomorphic to `K₄` and the
 system is nondegenerate, and let `X` be the set of neighbours of a vertex `y` outside the system.
 Let `R` and `R'` be symmetric choices of rungs forming `L(H)` and `L(H')`, which agree on every edge
@@ -81,9 +80,7 @@ theorem enlargement_or_overshadowed_of_k4_adjacent_choices [Finite V] {U : Type*
       ∃ (k : ℕ) (H'' : SimpleGraph (Fin k)) (K'' : Set V)
         (ψ : H''.lineGraph ≃g G.induce K''),
         IsAppearance G J H'' K'' ∧ IsOvershadowedAppearance G H'' K'' ψ) := by
-  have := Fintype.ofFinite U
   classical
-  have := Fintype.ofFinite V
   exact saturationOutcome_of_k4_adjacent_choices
     G hG J hJ S N hSN hnd y hy X hX hK4 a b hab n H R φ n' H' R' φ'
     hForms hsym hForms' hsym' hSat hUnsat hdiff

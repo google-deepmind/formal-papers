@@ -48,9 +48,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Orient an odd path `R` so that its ends match `(a, b)` in the requested order. -/
 private theorem orient_copying_path {Gx : SimpleGraph V} {F : Set V} {Q Q' R : List V}
     {a b c d r s : V} (hR : IsPathFrom Gx R r s) (hodd : Odd (pathLength R))
@@ -74,7 +73,6 @@ private theorem orient_copying_path {Gx : SimpleGraph V} {F : Set V} {Q Q' R : L
     · intro z hz
       exact hint (mem_interior_reverse.mp hz)
 
-omit [DecidableEq V] [Fintype V] in
 /-- A minimal nonlocal set `F` covering `Q` cannot realise the one-end-copy knot outcome. -/
 private theorem false_of_one_end_copy_on_knot {Gx : SimpleGraph V} {m n : ℕ}
     {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V} {F : Set V}
@@ -117,7 +115,6 @@ private theorem false_of_one_end_copy_on_knot {Gx : SimpleGraph V} {m n : ℕ}
     exact hantic ⟨hfR, hne⟩ (Or.inl (Or.inr hdQ)) hdf.symm
   exact hned ((hcopy d (Or.inl (Or.inr hdQ))).mp (hfr₁ ▸ hdf.symm))
 
-omit [DecidableEq V] [Fintype V] in
 /-- Outcome 3 of the knot attachment theorem either produces the desired odd path copying `(a, b)`
 on `Q ∪ Q'` or contradicts that `u ∈ P₁` has a neighbour in `F`. -/
 private lemma oddPath_of_knot_both_ends_copy {Gx : SimpleGraph V} {m n : ℕ}
@@ -204,7 +201,6 @@ private lemma oddPath_of_knot_both_ends_copy {Gx : SimpleGraph V} {m n : ℕ}
   · exact (hcontraP₂ e4 (e1 ▸ ha₂P) (e2 ▸ hb₂P)).elim
   · exact (hcontraP₂ e4 (e1 ▸ hb₂P) (e2 ▸ ha₂P)).elim
 
-omit [DecidableEq V] [Fintype V] in
 /-- Outcome 4 of the knot attachment theorem cannot occur when `F` cannot meet both `P₁` and
 `P₂`. -/
 private lemma false_of_knot_copy_antipath_end {Gx : SimpleGraph V} {P₁ P₂ Q₁ Q₂ Q' : List V}
@@ -248,7 +244,6 @@ private lemma false_of_knot_copy_antipath_end {Gx : SimpleGraph V} {P₁ P₂ Q�
       (h.1 ▸ adj_end_of_knotNonadj hab₁.symm hxy₂.symm hy₂Q (knotNonadj_swap_ends N12))
       (h.1 ▸ adj_end_of_knotNonadj hab₂ hxy₂.symm hy₂Q N22)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with no appearance of a `K₄`-enlargement in `G` or its complement and no
 overshadowed appearance of `K₄` in either, and let `(S, T)` be a striation. Let `F` be a connected
 set off the striation such that every connected subset of `F` whose attachments are not local equals
@@ -288,7 +283,6 @@ theorem oddPath_copying_rung_ends_on_two_antirungs [Finite V] {Gx : SimpleGraph 
       (∀ w ∈ ({v : V | v ∈ Q} ∪ {v : V | v ∈ Q'} : Set V), (Gx.Adj s w ↔ Gx.Adj b w)) ∧
       Gx.IsAntiCompleteBetween {v : V | v ∈ interior R}
         ({v : V | v ∈ Q} ∪ {v : V | v ∈ Q'}) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨i', hii', htw⟩ := exists_twist_with_fixed_strip hL i hjj'
   obtain ⟨P₀', hP₀'⟩ := IsStrip.exists_sRung (hL.1 i')

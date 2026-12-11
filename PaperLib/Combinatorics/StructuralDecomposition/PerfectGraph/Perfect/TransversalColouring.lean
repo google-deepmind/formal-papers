@@ -45,19 +45,15 @@ theorem colorable_cliqueNum_of_transversal
     (hhits : ∀ Q : Finset V, K.IsClique (↑Q : Set V) → Q.card = K.cliqueNum →
       ∃ q : V, q ∈ Q ∧ q ∈ S) :
     K.Colorable K.cliqueNum := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨Q, hQR, hQclique, hQcard⟩ :=
     exists_clique_card_eq_cliqueNum K Sᶜ
-  have hclique_le : (K.induce Sᶜ).cliqueNum ≤ K.cliqueNum := by
-    rw [← hQcard]
-    exact SimpleGraph.IsClique.card_le_cliqueNum (tc := hQclique)
   have hclique_ne : (K.induce Sᶜ).cliqueNum ≠ K.cliqueNum := by
     intro heq
     obtain ⟨q, hqQ, hqS⟩ := hhits Q hQclique (hQcard.trans heq)
     exact (hQR hqQ) hqS
   have hclique_lt : (K.induce Sᶜ).cliqueNum < K.cliqueNum :=
-    lt_of_le_of_ne hclique_le hclique_ne
+    lt_of_le_of_ne (K.cliqueNum_induce_le Sᶜ) hclique_ne
   obtain ⟨cR⟩ :=
     colorable_cliqueNum_of_isPerfect (K.induce Sᶜ) hperfect
   let Y : Set V := Set.univ

@@ -38,9 +38,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
-omit [Fintype W] [DecidableEq W] in
 /-- Let `H` be bipartite and cyclically 3-connected, and let `X` be a set of edges of `H` with no
 two disjoint edges. Then `X` lies in the edge star of a branch-vertex or in the edge set of a
 branch. -/
@@ -49,7 +48,6 @@ theorem edgesAtBranchVertex_or_edgesInBranch_of_not_twoDisjointEdges [Finite W] 
     (hc3 : CyclicallyThreeConnected H) (X : Set (Sym2 W)) (hXE : X ⊆ H.edgeSet)
     (hno : ¬ TwoDisjointEdges X) :
     EdgesAtBranchVertex H X ∨ EdgesInBranch H X := by
-  have := Fintype.ofFinite W
   classical
   by_cases hX : X.Nonempty
   · have hmeet : ∀ e ∈ X, ∀ f ∈ X, ¬ DisjointEdges e f := by

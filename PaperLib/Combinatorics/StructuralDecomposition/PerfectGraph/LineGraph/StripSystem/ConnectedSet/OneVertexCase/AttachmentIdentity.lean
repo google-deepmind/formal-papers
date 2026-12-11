@@ -105,8 +105,6 @@ private theorem mem_attachments_iff_mem_N_of_other_strip
       y ∈ attachments G F (stripSystemVertices J S) ↔ y ∈ N v)
     (hzS : z ∈ S v a) :
     z ∈ attachments G F (stripSystemVertices J S) ↔ z ∈ N v := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   have hstripsep : ∀ c d : U, J.Adj v c → J.Adj v d → c ≠ d → ∀ y : V,
       y ∈ S v c → y ∉ S v d := by
@@ -223,9 +221,6 @@ theorem attachments_diff_strip_eq_of_first_subcase
             {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet, (↑(φ ⟨e, he⟩) : V) ∈ G.neighborSet y}) ∧
         (Nonempty (J ≃g (⊤ : SimpleGraph (Fin 4))) → NondegenerateAppearance J H)) :
     attachments G F (stripSystemVertices J S) \ S u v = N v \ S u v := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   classical
   obtain ⟨u0, -, hu0prop⟩ :=
     exists_attachments_iff_mem_N_of_first_subcase
@@ -269,7 +264,7 @@ equals `F`. Let `x` be an attachment of `F` in `S u v` but not in `N v`. If the 
 outside `S u v` are exactly the vertices of `N v` outside `S u v`, then we get a contradiction. This
 restates `false_of_attachments_diff_strip_eq`. -/
 theorem attachment_identity_contradicts_maximality
-    {V U : Type*} [Finite V] [Finite U]
+    {V U : Type*} [Finite U]
     (G : SimpleGraph V) (J : SimpleGraph U)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
     (hmax : MaximalStripSystem G J S N)
@@ -283,7 +278,6 @@ theorem attachment_identity_contradicts_maximality
     (hidentity : attachments G F (stripSystemVertices J S) \ S u v = N v \ S u v)
     (hJ : IsKConnected J 3) :
     False :=
-  haveI := Fintype.ofFinite V
   open scoped Classical in
   false_of_attachments_diff_strip_eq
     G J hJ S N hSN hmax F hFcompl hFne hFconn hFmin u v huv x hxX hxS hxNv hidentity

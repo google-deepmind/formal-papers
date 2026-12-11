@@ -45,9 +45,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V U : Type*} [Fintype V] [DecidableEq V] [Fintype U]
+variable {V U : Type*}
 
-omit [Fintype U] [DecidableEq V] [Fintype V] in
 /-- Let `(S, N)` be a `J`-strip system in a Berge graph `G`, where `J` is 3-connected, and suppose
 no `J`-enlargement has a nondegenerate appearance in `G`. Let `F` be a connected set outside the
 system such that every connected subset of `F` whose attachments are not local equals `F`. Suppose
@@ -86,8 +85,6 @@ theorem exists_attachments_iff_mem_N_on_rungs [Finite U] [Finite V]
     ∃ u0 : U, J.Adj v u0 ∧
       ∀ w : U, J.Adj v w → w ≠ u0 → ∀ z ∈ R v w,
         (z ∈ attachments G F (stripSystemVertices J S) ↔ z ∈ N v) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   obtain ⟨n, H, hForms⟩ :=
     exists_formsLineGraph_of_rungs

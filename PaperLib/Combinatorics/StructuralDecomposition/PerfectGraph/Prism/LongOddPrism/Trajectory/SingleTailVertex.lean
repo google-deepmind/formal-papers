@@ -48,9 +48,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- A rung `a₁-R₁-b₁` joins a nonadjacent left star `a` and right star `last` by a path
 `a :: (R₁ ++ [last])` with interior `R₁` and length `pathLength R₁ + 2`. -/
 private theorem path_through_rung_to_stars
@@ -95,7 +94,6 @@ private theorem path_through_rung_to_stars
     omega
   exact ⟨hL₂, hL₂int, hL₂len⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- A birth in a prefix `x.take i` of a duplicate-free list `x` is also a birth in `x`. -/
 private theorem isBirth_of_take
     {G : SimpleGraph V} {A C B : Set V} {x : List V} (hxnodup : x.Nodup)
@@ -118,7 +116,6 @@ private theorem isBirth_of_take
   have htk : (x.take i)[k]'hky = x[k]'(by omega) := List.getElem_take
   exact htk ▸ hell'before k hk
 
-omit [DecidableEq V] [Fintype V] in
 /-- In the unique-complete-vertex branch of the induction hypothesis, `a` cannot be anticomplete
 to the auxiliary banister `Q`. -/
 private theorem false_of_no_adj_auxiliary_banister_unique [Finite V]
@@ -134,7 +131,6 @@ private theorem false_of_no_adj_auxiliary_banister_unique [Finite V]
     {a₁ b₂ : V} (ha₁A : a₁ ∈ A) (henda₁ : ¬ G.Adj endR a₁)
     (hb₂B : b₂ ∈ B) (ha₁b₂ : ¬ G.Adj a₁ b₂)
     (hunique : ∀ q ∈ Q, (VertexComplete G q {u : V | u ∈ t} ↔ q = last)) : False := by
-  have := Fintype.ofFinite V
   classical
   have hlastQ : last ∈ Q := mem_of_getLast?_eq_some hQlast.isPathFrom.2.2
   have ha₁r : G.Adj a₁ r := (hQlast.isLeftStar.complete a₁ ha₁A).symm
@@ -198,7 +194,6 @@ private theorem false_of_no_adj_auxiliary_banister_unique [Finite V]
         ((mem_interior_iff_of_pathFrom hQlast.isPathFrom).2 ⟨huQ, hur, hul⟩)
         (Or.inl (Or.inr hb₂B)) hb₂u.symm
 
-omit [DecidableEq V] [Fintype V] in
 /-- The left star `a` must have at least one neighbour on the auxiliary banister `Q`. -/
 private theorem exists_adj_on_auxiliary_banister [Finite V]
     {G : SimpleGraph V} (hG : IsBerge G)
@@ -213,7 +208,6 @@ private theorem exists_adj_on_auxiliary_banister [Finite V]
     (hrec : TrajectoryConclusion G r Q last t)
     (htB : ∀ u ∈ t, VertexComplete G u B) (haT : VertexComplete G a {u : V | u ∈ t})
     (hQtDisj : ∀ q ∈ Q, q ∉ t) : ∃ z ∈ Q, G.Adj a z := by
-  have := Fintype.ofFinite V
   classical
   have htpos : 0 < t.length := by obtain ⟨k, hk⟩ := hrec.1; omega
   have htne : t ≠ [] := List.ne_nil_of_length_pos htpos
@@ -260,7 +254,6 @@ private theorem exists_adj_on_auxiliary_banister [Finite V]
     rw [hUlen] at hke
     omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `a` is adjacent to an interior vertex of `Q` and misses `last`, then `a` together with the
 suffix of `Q` from its last neighbour forms a path of length at least `3` whose interior lies in
 `interior Q`. -/
@@ -319,7 +312,6 @@ private theorem exists_suffix_path_from_last_adj {G : SimpleGraph V} {A C B : Se
     hz'l (hkz'.symm.trans ((getElem_congr rfl he (by omega)).trans hQlastElem))
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- The only possible neighbour of `a` on the auxiliary banister `Q` is its left end `r`. -/
 private theorem eq_left_end_of_adj_on_auxiliary_banister [Finite V]
     {G : SimpleGraph V} (hG : IsBerge G)
@@ -335,7 +327,6 @@ private theorem eq_left_end_of_adj_on_auxiliary_banister [Finite V]
     (htB : ∀ u ∈ t, VertexComplete G u B) (haT : VertexComplete G a {u : V | u ∈ t})
     (hQtDisj : ∀ q ∈ Q, q ∉ t)
     {z : V} (hzQ : z ∈ Q) (hza : G.Adj a z) : z = r := by
-  have := Fintype.ofFinite V
   classical
   have hS : StepConnected G A C B := hKstair.stepConnected
   have hQlen : Q.length = pathLength Q + 1 := length_eq_pathLength_add_one hQlast.isPathFrom.1
@@ -397,10 +388,9 @@ private theorem eq_left_end_of_adj_on_auxiliary_banister [Finite V]
   obtain ⟨kr, hkr⟩ := hR₁odd
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- The vertex `last` must have at least one neighbour on `P`, otherwise `a :: Q` and
 `(P ++ [b₁]) ++ [last]` form an odd hole. -/
-private theorem exists_adj_on_banister_of_length_one [Finite V]
+private theorem exists_adj_on_banister_of_length_one
     {G : SimpleGraph V} (hG : IsBerge G)
     {A C B : Set V} {a b r last b₁ : V} {P Q : List V}
     (hP : IsBanister G A C B a P b) (hQlast : IsBanister G A C B r Q last)
@@ -410,7 +400,6 @@ private theorem exists_adj_on_banister_of_length_one [Finite V]
     (hdisj : ∀ z ∈ P, z ∉ Q)
     (hsep : G.IsAntiCompleteBetween {z : V | z ∈ P.tail} {z : V | z ∈ Q.dropLast}) :
     ∃ z ∈ P, G.Adj last z := by
-  have := Fintype.ofFinite V
   classical
   have hPlenEq : P.length = pathLength P + 1 := length_eq_pathLength_add_one hP.isPathFrom.1
   have hQlen : Q.length = pathLength Q + 1 := length_eq_pathLength_add_one hQlast.isPathFrom.1
@@ -489,7 +478,6 @@ private theorem exists_adj_on_banister_of_length_one [Finite V]
   rw [hL₁len, hMlen, hkq, hkp] at hke
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `last` is adjacent to a vertex of `P` other than `b` and misses `a`, the prefix of `P` to
 its first neighbour appended with `last` gives a path of length at least `3` whose interior lies
 in `interior P`. -/
@@ -554,14 +542,13 @@ private theorem exists_prefix_path_to_first_adj {G : SimpleGraph V} {A C B : Set
   have hkP : k < P.length := by omega
   have hub : u ≠ b := fun he => by
     have heq : P[k]'hkP = P[P.length - 1]'(by omega) := by rw [hkz, he, hPlastElem]
-    have := (List.Nodup.getElem_inj_iff (path_nodup hP.isPathFrom.1)).mp heq
+    have := (List.Nodup.getElem_inj_iff hP.isPathFrom.1.nodup).mp heq
     omega
   exact (mem_interior_iff_of_pathFrom hP.isPathFrom).2 ⟨List.mem_of_mem_take hutake, hua, hub⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `last` has a neighbour on `P` other than `b`, the shortest path from `a` to `last` through
 `P` forms holes of opposite parity with `a :: Q` and with `a :: (R₁ ++ [last])`. -/
-private theorem false_of_adj_off_right_end_of_length_one [Finite V]
+private theorem false_of_adj_off_right_end_of_length_one
     {G : SimpleGraph V} (hG : IsBerge G)
     {A C B : Set V} {a b r last a₁ b₁ : V} {P Q R₁ : List V}
     (hP : IsBanister G A C B a P b) (hQlast : IsBanister G A C B r Q last)
@@ -575,7 +562,6 @@ private theorem false_of_adj_off_right_end_of_length_one [Finite V]
     (hdisj : ∀ z ∈ P, z ∉ Q)
     (hsep : G.IsAntiCompleteBetween {z : V | z ∈ P.tail} {z : V | z ∈ Q.dropLast})
     {z' : V} (hz'P : z' ∈ P) (hz'adj : G.Adj last z') (hz'b : z' ≠ b) : False := by
-  have := Fintype.ofFinite V
   classical
   have hQlen : Q.length = pathLength Q + 1 := length_eq_pathLength_add_one hQlast.isPathFrom.1
   have hQ2 : 2 ≤ Q.length := by obtain ⟨mm, hmm⟩ := hQodd; omega
@@ -624,7 +610,6 @@ private theorem false_of_adj_off_right_end_of_length_one [Finite V]
   obtain ⟨km, hkm⟩ := hmodd
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Once the auxiliary banister `r-Q-last` and its trajectory `r :: t` are in place, `a` attaches
 to `Q` only at `r`, and `last` attaches to `P` only at `b`. -/
 private theorem trajectoryConclusion_of_auxiliary_banister [Finite V]
@@ -646,7 +631,6 @@ private theorem trajectoryConclusion_of_auxiliary_banister [Finite V]
     (hQtDisj : ∀ q ∈ Q, q ∉ t)
     (hwone : w.length = 1) (hlastw : last ∈ w) :
     TrajectoryConclusion G a P b w := by
-  have := Fintype.ofFinite V
   classical
   have hS : StepConnected G A C B := hKstair.stepConnected
   have hnbex : ∃ z ∈ Q, G.Adj a z :=
@@ -691,7 +675,6 @@ private theorem trajectoryConclusion_of_auxiliary_banister [Finite V]
     exact false_of_adj_off_right_end_of_length_one hG hP hQlast hR₁ hPodd hQodd hR₁odd
       hanlast hL₁ hL₂ hL₂int hL₂len hdisj hsep hz'P hz'adj hz'b
 
-omit [DecidableEq V] [Fintype V] in
 /-- The auxiliary banister `r-Q-last` is disjoint from the trajectory tail `t` in `x.take i`. -/
 private theorem auxiliary_banister_disjoint_tail {G : SimpleGraph V} {A C B : Set V}
     (hS : StepConnected G A C B) {x Q t : List V} (hxnodup : x.Nodup)
@@ -722,7 +705,6 @@ private theorem auxiliary_banister_disjoint_tail {G : SimpleGraph V} {A C B : Se
     ((mem_interior_iff_of_pathFrom hQlast.isPathFrom).2 ⟨hqQ, hqr, hqlast⟩)
     (Or.inl (Or.inr hb'B)) (htB q hqt b' hb'B)
 
-omit [DecidableEq V] [Fintype V] in
 /-- In the setting of the trajectory theorem, with the induction hypothesis for shorter right
 sequences, if the tail `w` has exactly one vertex then the conclusion about trajectories holds. -/
 theorem trajectoryConclusion_of_length_one [Finite V]
@@ -746,7 +728,6 @@ theorem trajectoryConclusion_of_length_one [Finite V]
     (hanti : IsAntipathFrom G (a :: w) a last)
     (hwone : w.length = 1) :
     TrajectoryConclusion G a P b w := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨⟨hKstair, -⟩, -⟩ := hK
   have hS : StepConnected G A C B := hKstair.stepConnected

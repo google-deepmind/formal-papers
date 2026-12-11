@@ -44,9 +44,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Removing the cutset `Z` from the prism `K` leaves the interior `S` of the first rung and the
 other two rungs `T`, which are disjoint, avoid `Z`, and are anticomplete to each other. -/
 private lemma prism_diff_cutset_split [Finite V] (G : SimpleGraph V) (a b : Fin 3 → V)
@@ -128,7 +127,6 @@ private lemma prism_diff_cutset_split [Finite V] (G : SimpleGraph V) (a b : Fin 
       · exact hxb h
   exact ⟨hKZ, hSZ, hTZ, hSTdisj, hSTanti⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- The first rung of an even prism has nonempty interior. -/
 private lemma interior_nonempty_of_isEvenPrism (G : SimpleGraph V) (a b : Fin 3 → V)
     (R : Fin 3 → List V) (hprism : IsEvenPrism G a b (R 0) (R 1) (R 2)) :
@@ -142,7 +140,6 @@ private lemma interior_nonempty_of_isEvenPrism (G : SimpleGraph V) (a b : Fin 3 
   exact ⟨(R 0)[1]'(by omega),
     getElem_mem_interior (formPrism_path hform 0).1 (k := 1) (by omega) (by omega) (by omega)⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- If every vertex in a nonempty set `P` is complete to a nonempty anticonnected set `Y`, then
 `P ∪ Y` is not anticonnected and `Y` is an anticomponent of `P ∪ Y`. -/
 private lemma not_anticonnected_and_isAnticomponent_of_complete [Finite V] (G : SimpleGraph V)
@@ -173,7 +170,6 @@ private lemma not_anticonnected_and_isAnticomponent_of_complete [Finite V] (G : 
       (connectedSet_subset_of_anticomplete hYPanti hDanti hDsub (hYD hyY) hyY) hYD
   exact ⟨hnot, hYcomp⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- A set that saturates a prism contains either `a 1` or `a 2`, hence intersects the union of the
 second and third rungs. -/
 private lemma exists_mem_other_rungs_of_saturates [Finite V] (G : SimpleGraph V) (a b : Fin 3 → V)
@@ -198,7 +194,6 @@ private lemma exists_mem_other_rungs_of_saturates [Finite V] (G : SimpleGraph V)
       _ = 1 := Set.ncard_singleton _
   exact (by omega : ¬ (2 ≤ (({a 0, a 1, a 2} : Set V) ∩ X).ncard)) hsat.1
 
-omit [DecidableEq V] [Fintype V] in
 /-- Suppose there is no nondegenerate appearance of `K₄` in `G`. Let the even prism and the
 anticonnected set `Y` of major vertices be an optimal choice, with `Y` maximal and the `Y`-complete
 vertices saturating the prism. If `a 0` and `b 0` are both `Y`-complete, then `G` admits a balanced
@@ -220,7 +215,6 @@ theorem balancedSkewPartition_of_optimal_choice [Finite V] (G : SimpleGraph V) (
     (ha₀complete : VertexComplete G (a 0) Y)
     (hb₀complete : VertexComplete G (b 0) Y) :
     AdmitsBalancedSkewPartition G := by
-  have := Fintype.ofFinite V
   classical
   let K : Set V := {x : V | x ∈ R 0} ∪ {x : V | x ∈ R 1} ∪ {x : V | x ∈ R 2}
   let X : Set V := {x : V | VertexComplete G x Y}

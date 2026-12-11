@@ -98,7 +98,7 @@ private theorem holeLength_eq_four_of_adj_end {G : SimpleGraph V} (hG : InF11 G)
     (hzend : G.Adj z (cyc[0]'(by omega)) ∨ G.Adj z (cyc[cyc.length - 3]'(by omega))) :
     holeLength cyc = 4 ∧ ∃ w ∈ cyc, w ≠ u ∧ w ≠ v ∧ G.Adj z w := by
   have hberge : IsBerge G := hG.isBerge
-  have hnd : cyc.Nodup := hole_nodup hc
+  have hnd : cyc.Nodup := hc.nodup
   set M := cyc.length with hMdef
   have hp₁mem : (cyc[0]'(by omega)) ∈ cyc := List.getElem_mem _
   have hpₙmem : (cyc[M - 3]'(by omega)) ∈ cyc := List.getElem_mem _
@@ -168,7 +168,7 @@ private lemma hole_take_unique_end_nbrs {G : SimpleGraph V} {cyc : List V} (hc :
     (∀ w ∈ cyc.take (cyc.length - 2),
       VertexComplete G w {u} ↔ w = cyc[cyc.length - 3]'(by omega)) := by
   set M := cyc.length
-  have hnd : cyc.Nodup := hole_nodup hc
+  have hnd : cyc.Nodup := hc.nodup
   have hplen : (cyc.take (M - 2)).length = M - 2 := by rw [List.length_take]; omega
   have hpmem : ∀ w ∈ cyc.take (M - 2), ∃ (t : ℕ) (ht : t < cyc.length),
       t < M - 2 ∧ (cyc[t]'ht) = w := fun w hw => by
@@ -182,26 +182,26 @@ private lemma hole_take_unique_end_nbrs {G : SimpleGraph V} {cyc : List V} (hc :
     · intro hcomp
       have hadjwv : G.Adj (cyc[t]'htlt) (cyc[M - 1]'(by omega)) := by
         rw [htw, hv']; exact hcomp v rfl
-      rw [hc.adj_iff t (M - 1) htlt (by omega), Nat.mod_eq_of_lt (by omega),
+      rw [hc.adj_iff (i := t) (j := M - 1) htlt (by omega), Nat.mod_eq_of_lt (by omega),
         (by omega : M - 1 + 1 = M), Nat.mod_self] at hadjwv
       rw [← htw]; exact hgc t 0 htlt (by omega) (by omega)
     · intro he x hx
       have ht0 : t = 0 := hnd.getElem_inj_iff.mp (htw.trans he)
       rw [show x = v from hx, ← htw, hgc t 0 htlt (by omega) ht0, ← hv']
-      refine (hc.adj_iff 0 (M - 1) (by omega) (by omega)).mpr (Or.inr ?_)
+      refine (hc.adj_iff (i := 0) (j := M - 1) (by omega) (by omega)).mpr (Or.inr ?_)
       rw [show M - 1 + 1 = M by omega, Nat.mod_self]
   · obtain ⟨t, htlt, htm, htw⟩ := hpmem w hw
     constructor
     · intro hcomp
       have hadjwu : G.Adj (cyc[t]'htlt) (cyc[M - 2]'(by omega)) := by
         rw [htw, hu']; exact hcomp u rfl
-      rw [hc.adj_iff t (M - 2) htlt (by omega), Nat.mod_eq_of_lt (by omega),
+      rw [hc.adj_iff (i := t) (j := M - 2) htlt (by omega), Nat.mod_eq_of_lt (by omega),
         (by omega : M - 2 + 1 = M - 1), Nat.mod_eq_of_lt (by omega)] at hadjwu
       rw [← htw]; exact hgc t (M - 3) htlt (by omega) (by omega)
     · intro he x hx
       have ht0 : t = M - 3 := hnd.getElem_inj_iff.mp (htw.trans he)
       rw [show x = u from hx, ← htw, hgc t (M - 3) htlt (by omega) ht0, ← hu']
-      refine (hc.adj_iff (M - 3) (M - 2) (by omega) (by omega)).mpr (Or.inl ?_)
+      refine (hc.adj_iff (i := M - 3) (j := M - 2) (by omega) (by omega)).mpr (Or.inl ?_)
       rw [Nat.mod_eq_of_lt (by omega)]; omega
 
 /-- The main claim of statement 24.6 of Chudnovsky, Robertson, Seymour and Thomas (2006), for a
@@ -216,8 +216,8 @@ private theorem holeLength_eq_four_of_adj_last_two [Finite V] {G : SimpleGraph V
     (hv : ∀ h : cyc.length - 1 < cyc.length, (cyc[cyc.length - 1]'h) = v)
     (hzu : G.Adj z u) (hzv : G.Adj z v) :
     holeLength cyc = 4 ∧ ∃ w ∈ cyc, w ≠ u ∧ w ≠ v ∧ G.Adj z w := by
-  have hM : 4 ≤ cyc.length := hole_length_ge_four hc
-  have hnd : cyc.Nodup := hole_nodup hc
+  have hM : 4 ≤ cyc.length := hc.four_le_length
+  have hnd : cyc.Nodup := hc.nodup
   set M := cyc.length
   have hu' : (cyc[M - 2]'(by omega)) = u := hu (by omega)
   have hv' : (cyc[M - 1]'(by omega)) = v := hv (by omega)
@@ -247,7 +247,7 @@ private theorem holeLength_eq_four_of_adj_last_two [Finite V] {G : SimpleGraph V
       (anticonnected_singleton u)
       (fun x hx y hy => by
         rw [show x = v from hx, show y = u from hy, ← hu', ← hv']
-        exact (hc.adj_iff (M - 1) (M - 2) (by omega) (by omega)).mpr
+        exact (hc.adj_iff (i := M - 1) (j := M - 2) (by omega) (by omega)).mpr
           (Or.inr (by rw [Nat.mod_eq_of_lt (by omega)]; omega)))
       (cyc.take (M - 2)) (cyc[0]'(by omega)) (cyc[M - 3]'(by omega)) hppath
       (fun w hw hmem => hmem.elim (hpne w hw).2 (hpne w hw).1) (by omega) hphead hplast
@@ -266,7 +266,7 @@ private theorem holeLength_eq_four_of_adj_adj [Finite V] {G : SimpleGraph V} (hG
     (hbsp : ¬ AdmitsBalancedSkewPartition G) {C : List V} (hC : IsHoleList G C) {z a b : V}
     (hzC : z ∉ C) (haC : a ∈ C) (hbC : b ∈ C) (hza : G.Adj z a) (hzb : G.Adj z b)
     (hab : G.Adj a b) : holeLength C = 4 ∧ ∃ c ∈ C, c ≠ a ∧ c ≠ b ∧ G.Adj z c := by
-  have hM : 4 ≤ C.length := hole_length_ge_four hC
+  have hM : 4 ≤ C.length := hC.four_le_length
   have hgc : ∀ (s t : ℕ) (hs : s < C.length) (ht : t < C.length), s = t →
       (C[s]'hs) = (C[t]'ht) := by
     intro s t hs ht h

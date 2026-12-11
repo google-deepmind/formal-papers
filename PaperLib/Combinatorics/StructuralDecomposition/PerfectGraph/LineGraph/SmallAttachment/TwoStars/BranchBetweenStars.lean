@@ -44,7 +44,7 @@ variable {G : SimpleGraph V} {m n : ℕ} {J : SimpleGraph (Fin m)}
 
 /-- The rung of a track from `a` to `b` is an induced path, and it meets the clique at `a` only in
 its first vertex and the clique at `b` only in its last vertex. -/
-theorem exists_rung_meeting_stars_once [Finite V]
+theorem exists_rung_meeting_stars_once
     (hstar : ∀ d : Fin n, N d = edgeImage φ (incidentEdges H d))
     {Q : List (Fin n)} {a b : Fin n}
     (hfrom : IsTrackFrom H Q a b) (h2 : 2 ≤ Q.length) :
@@ -52,7 +52,6 @@ theorem exists_rung_meeting_stars_once [Finite V]
       {x : V | x ∈ R} = edgeImage φ (trackEdges Q) ∧
       N a ∩ {x : V | x ∈ R} = {r} ∧ N b ∩ {x : V | x ∈ R} = {s} := by
   classical
-  have := Fintype.ofFinite V
   let r := firstRungVertex φ Q hfrom.isTrackList h2
   let s := lastRungVertex φ Q hfrom.isTrackList h2
   have hRset : {x : V | x ∈ trackRung φ Q hfrom.isTrackList} = edgeImage φ (trackEdges Q) :=

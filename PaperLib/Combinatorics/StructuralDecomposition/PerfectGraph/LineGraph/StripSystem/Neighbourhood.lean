@@ -117,7 +117,6 @@ Both `N_{vw}` and `N_{vw'}` are nonempty, and they are anticomplete in `Ḡ`, so
 disconnected. -/
 private theorem not_anticonnectedSet_N [Finite U] (hJ : IsKConnected J 3)
     (h : IsJStripSystem G J S N) (v : U) : ¬ AnticonnectedSet G (N v) := by
-  have := Fintype.ofFinite U
   -- two distinct neighbours of `v`
   have h3 : 3 ≤ (J.neighborSet v).ncard :=
     three_le_degree_of_three_connected J hJ v
@@ -142,7 +141,6 @@ private theorem not_anticonnectedSet_N [Finite U] (hJ : IsKConnected J 3)
 /-- A 3-connected graph has an edge both of whose ends differ from any prescribed vertex. -/
 private theorem exists_adj_avoiding [Finite U] (hJ : IsKConnected J 3) (v : U) :
     ∃ c d : U, J.Adj c d ∧ c ≠ v ∧ d ≠ v := by
-  have := Fintype.ofFinite U
   obtain ⟨hcard, hconn⟩ := hJ
   have hcard1 : ({v} : Set U).ncard < 3 := by
     rw [Set.ncard_singleton]; omega
@@ -166,7 +164,6 @@ private theorem exists_adj_avoiding [Finite U] (hJ : IsKConnected J 3) (v : U) :
 outside `N_v`. A strip on an edge of `J` that avoids `v` gives one. -/
 theorem exists_mem_not_mem_N [Finite U] (hJ : IsKConnected J 3) (h : IsJStripSystem G J S N)
     (v : U) : ∃ x : V, x ∈ stripSystemVertices J S ∧ x ∉ N v := by
-  have := Fintype.ofFinite U
   obtain ⟨c, d, hcd, hcv, hdv⟩ := exists_adj_avoiding hJ v
   obtain ⟨x, hx⟩ := strip_nonempty h hcd
   refine ⟨x, strip_subset_vertices hcd hx, fun hxN => ?_⟩

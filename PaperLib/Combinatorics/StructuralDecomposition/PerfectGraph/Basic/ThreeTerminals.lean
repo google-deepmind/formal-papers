@@ -47,7 +47,6 @@ theorem exists_witnesses_of_minimal_connected
       (∀ i j : Fin 3, i ≠ j → v i ≠ v j) ∧
       (∀ S : Set V, S ⊆ F → ConnectedSet G S →
         (∀ i : Fin 3, v i ∈ S) → S = F) := by
-  have := Fintype.ofFinite V
   classical
   choose v hvF hvN using hmeet
   refine ⟨v, ?_, ?_, ?_⟩

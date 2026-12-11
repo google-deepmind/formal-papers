@@ -34,9 +34,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₈`, let `(z, A₀)` be a frame, and let `x₀, …, x_{t+1}` be a wheel system with
 hub `Y` and `t ≥ 1`. Suppose at most one member of `Y` has no neighbour in `A₁`. Suppose also that
 for every `r` with `1 ≤ r ≤ t`, if `x₀, …, x_r, x_{t+1}` is a wheel system, then every member of `Y`
@@ -53,7 +52,6 @@ theorem exists_wheel_of_isHubForWheelSystem [Finite V] (G : SimpleGraph V) (hG :
       ∀ y ∈ Y, ∃ a ∈ (wheelSystemA G z A₀ x r ∪ {x (t + 1)} : Set V), G.Adj y a) :
     ∃ C : List V, IsWheel G C Y := by
   classical
-  have := Fintype.ofFinite V
   exact exists_wheel_of_truncations G hG z A₀ hframe x t Y ht hhub hA₁
       hstep
 

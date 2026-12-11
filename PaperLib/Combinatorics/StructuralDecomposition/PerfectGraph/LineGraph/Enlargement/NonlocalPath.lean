@@ -71,8 +71,6 @@ theorem exists_enlargement_of_nonlocal_attachment_path {V : Type*} [Finite V]
     ∃ (m : ℕ) (J' : SimpleGraph (Fin m)), IsJEnlargement J J' ∧
       ∃ (n' : ℕ) (H' : SimpleGraph (Fin n')) (K' : Set V),
         IsAppearance G J' H' K' ∧ NondegenerateAppearance J' H' := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   have hc :=
     ne_and_not_adj_of_no_common_branch

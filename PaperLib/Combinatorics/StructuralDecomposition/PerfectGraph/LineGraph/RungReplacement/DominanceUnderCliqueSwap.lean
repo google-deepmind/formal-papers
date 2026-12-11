@@ -76,7 +76,6 @@ private theorem subsingleton_after_swap {V : Type*} [Finite V]
     (anchor : V) (hanchor : anchor ∈ N)
     (hprisms : SwapPrisms G N M t t' anchor) (hy : IsDominantFor G N M y) :
     (((N \ {t}) ∪ {t'}) \ G.neighborSet y).Subsingleton := by
-  have := Fintype.ofFinite V
   classical
   have htriN := (subsingleton_diff_iff_triangles
       hN).mp hy.1
@@ -137,7 +136,6 @@ theorem dominant_iff_of_one_clique_replacement {V : Type*} [Finite V]
     (hrep : OneCliqueReplacement G N₁ N₂ N₁' N₂') (y : V) :
     IsDominantFor G N₁ N₂ y ↔ IsDominantFor G N₁' N₂' y := by
   classical
-  have := Fintype.ofFinite V
   rcases hrep with ⟨he1, he2⟩ | ⟨he2, t, t', a, a', ht, ht', ha, ha', heq, heq', hf, hr⟩ |
       ⟨he1, t, t', a, a', ht, ht', ha, ha', heq, heq', hf, hr⟩
   · rw [he1, he2]

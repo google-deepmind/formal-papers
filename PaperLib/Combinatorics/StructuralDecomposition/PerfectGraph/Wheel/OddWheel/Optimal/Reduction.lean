@@ -77,7 +77,6 @@ private theorem not_oppositeWheelParity_of_nonadj_nbrs [Finite V] (G : SimpleGra
     ∀ z : V, z ∉ C → z ∉ Y → ¬ VertexComplete G z Y →
       ∀ x y : V, G.Adj z x → G.Adj z y → ¬ G.Adj x y → ¬ OppositeWheelParity G C Y x y := by
   classical
-  have := Fintype.ofFinite V
   intro z hzC hzY hznc x y hzx hzy hnadj hopp
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hG
   have hw : IsWheel G C Y := hodd.1
@@ -92,7 +91,6 @@ theorem admitsBalancedSkewPartition_of_noRebuildConfig [Finite V] (G : SimpleGra
     (hstep : NoRebuildConfig G) :
     (∃ (C : List V) (Y : Set V), IsOddWheel G C Y) → AdmitsBalancedSkewPartition G := by
   classical
-  have := Fintype.ofFinite V
   intro hex
   by_contra hno
   obtain ⟨C, Y, hodd, hYmax, hmin0⟩ := exists_optimal_odd_wheel G hex

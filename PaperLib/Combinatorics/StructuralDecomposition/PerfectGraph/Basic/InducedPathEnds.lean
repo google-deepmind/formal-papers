@@ -55,12 +55,12 @@ private theorem eq_of_adj_end (hp : IsPathList G p) (hlen : 0 < p.length) {x y z
   obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hy
   obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hz
   rcases hx with rfl | rfl
-  · have h1 := (path_adj_iff hp hlen hi).mp hxy
-    have h2 := (path_adj_iff hp hlen hj).mp hxz
+  · have h1 := (hp.adj_iff hlen hi).mp hxy
+    have h2 := (hp.adj_iff hlen hj).mp hxz
     have : i = j := by omega
     subst this; rfl
-  · have h1 := (path_adj_iff hp (by omega) hi).mp hxy
-    have h2 := (path_adj_iff hp (by omega) hj).mp hxz
+  · have h1 := (hp.adj_iff (by omega) hi).mp hxy
+    have h2 := (hp.adj_iff (by omega) hj).mp hxz
     have : i = j := by omega
     subst this; rfl
 
@@ -76,8 +76,8 @@ private theorem exists_two_adj (hp : IsPathList G p) (hlen : 0 < p.length) {x : 
   · intro hc
     have := hp.nodup.getElem_inj_iff.mp hc
     omega
-  · exact (path_adj_iff hp hi (by omega)).mpr (by omega)
-  · exact (path_adj_iff hp hi (by omega)).mpr (by omega)
+  · exact (hp.adj_iff hi (by omega)).mpr (by omega)
+  · exact (hp.adj_iff hi (by omega)).mpr (by omega)
 
 /-- Two induced paths with the same vertex set have the same pair of ends. -/
 theorem end_mem_ends {p p' : List V} (hp : IsPathList G p) (hp' : IsPathList G p')

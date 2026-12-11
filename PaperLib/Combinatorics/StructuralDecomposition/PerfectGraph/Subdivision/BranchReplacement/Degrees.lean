@@ -59,7 +59,7 @@ private theorem neighborSet_new_interior
   · exfalso
     have hmem : q'[j + 1]'(by omega) ∈ Sym2.map rho e₀ := by rw [heq]; simp
     obtain ⟨w, -, hw⟩ := Sym2.mem_map.mp hmem
-    exact hext.newInterior _ (mem_trackInterior_getElem q' j (by omega)) ⟨w, hw⟩
+    exact hext.notMem_range _ (mem_trackInterior_getElem q' j (by omega)) ⟨w, hw⟩
   · have hmem : q'[j + 1]'(by omega) ∈ s(q'[i]'(by omega), q'[i + 1]'hi) := by
       rw [← heq]; simp
     rcases Sym2.mem_iff.mp hmem with h | h
@@ -120,7 +120,7 @@ private theorem neighborSet_of_notMem_track
       have hmem : rho w₀ ∈ s(q'[i]'(by omega), q'[i + 1]'hi) := by rw [← heq]; simp
       rcases Sym2.mem_iff.mp hmem with h | h <;> exact hw (h ▸ List.getElem_mem _)
   · rintro ⟨y₀, hy₀, rfl⟩
-    exact hext.oldAdj _ _ hy₀
+    exact hext.map_adj _ _ hy₀
 
 /-- A vertex of `H` that is not on the deleted branch keeps all of its neighbours. -/
 private theorem neighborSet_resGraph_of_notMem
@@ -152,9 +152,7 @@ theorem rho_notMem_track
   · exact h₁ h
   · exact h₂ h
 
-variable [Finite W]
 
-omit [Finite W] in
 /-- **A branch-vertex away from the deleted branch stays a branch-vertex.** -/
 theorem ncard_neighborSet_of_notMem
     (hext : IsBranchExtension (resGraph H q) ⟨b₁, hb₁⟩ ⟨b₂, hb₂⟩ D rho q')
@@ -166,7 +164,6 @@ theorem ncard_neighborSet_of_notMem
     ← neighborSet_resGraph_of_notMem hclosed hw hw',
     Set.ncard_image_of_injective _ Subtype.val_injective]
 
-omit [Finite W] in
 /-- **The ends of the deleted branch stay branch-vertices**: each of them loses its neighbour on
 the old branch and gains one on the new one. -/
 theorem branchVertex_end
@@ -192,7 +189,7 @@ theorem branchVertex_end
     by_cases hyd : y = d
     · simp only [hf, ite_eq_left hyd]; exact hzadj
     · simp only [hf, ite_eq_right hyd]
-      exact hext.oldAdj _ _ (hres y hy hyd)
+      exact hext.map_adj _ _ (hres y hy hyd)
   have hinj : Set.InjOn f (H.neighborSet c) := by
     intro y₁ hy₁ y₂ hy₂ hEq
     by_cases h₁ : y₁ = d <;> by_cases h₂ : y₂ = d

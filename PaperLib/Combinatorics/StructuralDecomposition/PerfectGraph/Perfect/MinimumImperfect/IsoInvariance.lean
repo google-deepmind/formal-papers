@@ -16,10 +16,9 @@ import Mathlib.Tactic.TypeStar
 # Isomorphisms and minimum counterexamples
 
 The main proof takes a counterexample with as few vertices as possible among all finite graphs,
-while the formal statement fixes one vertex type. This file bridges the two. It shows that holes and
-perfection are preserved by isomorphisms and that every finite graph is isomorphic to a graph on
-`Fin n`. Then it shows that a counterexample gives a minimum imperfect graph on some `Fin n`, and
-records the basic properties of minimum imperfect graphs.
+while the formal statement fixes one vertex type. This file bridges the two. It shows that every
+finite graph is isomorphic to a graph on `Fin n`, so that a counterexample gives a minimum imperfect
+graph on some `Fin n`, and records the basic properties of minimum imperfect graphs.
 
 ## Main results
 
@@ -41,21 +40,7 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V W : Type*}
-
-/-! ## Complements and holes transport -/
-
-section GroupA
-
-variable {G : SimpleGraph V} {H : SimpleGraph W}
-
-/-- Mapping a list along an isomorphism does not change its hole length. -/
-@[simp]
-theorem holeLength_map (e : G ≃g H) (c : List V) :
-    holeLength (c.map (⇑e)) = holeLength c := by
-  simp [holeLength]
-
-end GroupA
+variable {V : Type*}
 
 /-! ## The minimum counterexample transports -/
 

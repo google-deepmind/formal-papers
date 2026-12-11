@@ -205,7 +205,6 @@ private theorem sameSide
     ∃ S : H.Subgraph,
       IsSubdivision (⊤ : SimpleGraph (Fin 4)) S.coe ∧
       NondegenerateAppearance (⊤ : SimpleGraph (Fin 4)) S.coe := by
-  have := Fintype.ofFinite W
   classical
   let ι : Fin 4 → W := ![a 0, a 1, a 2, b 1]
   let T : Fin 4 → Fin 4 → List W :=
@@ -437,7 +436,6 @@ private theorem oppositeSide
     ∃ S : H.Subgraph,
       IsSubdivision (⊤ : SimpleGraph (Fin 4)) S.coe ∧
       NondegenerateAppearance (⊤ : SimpleGraph (Fin 4)) S.coe := by
-  have := Fintype.ofFinite W
   classical
   let ι : Fin 4 → W := ![a 0, b 0, a 2, b 2]
   let T : Fin 4 → Fin 4 → List W :=
@@ -537,7 +535,6 @@ private theorem oppositeSideIndexed
       IsSubdivision (⊤ : SimpleGraph (Fin 4)) S.coe ∧
       NondegenerateAppearance (⊤ : SimpleGraph (Fin 4)) S.coe := by
   classical
-  have := Fintype.ofFinite W
   let aa : Fin 3 → W := fun k => a (rot3 i k)
   let bb : Fin 3 → W := fun k => b (rot3 j k)
   apply oppositeSide H S₀ aa bb
@@ -599,7 +596,6 @@ theorem exists_nondegenerate_k4_of_k33_subgraph
     ∃ S : H.Subgraph,
       IsSubdivision (⊤ : SimpleGraph (Fin 4)) S.coe ∧
       NondegenerateAppearance (⊤ : SimpleGraph (Fin 4)) S.coe := by
-  have := Fintype.ofFinite W
   classical
   obtain ⟨a, b, haS, hbS, ha, hb, habne, hadj, hcover⟩ :=
     exists_k33_vertices J hJ

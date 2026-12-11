@@ -200,9 +200,7 @@ private theorem four_antipath_neighbors {G : SimpleGraph V} {x y f g : V}
     · exact iff_of_false hxf hxy_ne
     · simp [hfy]
 
-variable [Fintype V] [DecidableEq V]
 
-omit [DecidableEq V] [Fintype V] in
 /-- On an odd path `b-Q-a` whose ends are complete to a nonadjacent pair `{f, g}` with no common
 neighbour on `Q`, `f` and `g` see the two ends of `Q` privately in some order. -/
 private theorem second_pair_neighbors [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
@@ -216,7 +214,6 @@ private theorem second_pair_neighbors [Finite V] {G : SimpleGraph V} (hG : IsBer
     ((∀ w ∈ Q, G.Adj f w ↔ w = x) ∧ (∀ w ∈ Q, G.Adj g w ↔ w = y)) ∨
     ((∀ w ∈ Q, G.Adj g w ↔ w = x) ∧ (∀ w ∈ Q, G.Adj f w ↔ w = y)) := by
   classical
-  have := Fintype.ofFinite V
   have hanti : AnticonnectedSet G ({f, g} : Set V) := by
     intro u v
     have hu : (u : V) = f ∨ (u : V) = g := u.property
@@ -273,7 +270,6 @@ private theorem second_pair_neighbors [Finite V] {G : SimpleGraph V} (hG : IsBer
     · rw [hrEq] at hR
       exact Or.inl (by simpa only [hQeq] using four_antipath_neighbors hR)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge, let `Q₁` from `x₁` to `y₁` and `Q₂` from `x₂` to `y₂` be disjoint odd
 antipaths in `K` that are complete to each other, and let `a, b ∈ nonAttachments G K F`. Suppose
 `b-Q₁-a` and `b-Q₂-a` are paths in the complement. If `F` contains a leap in the complement for one
@@ -293,7 +289,6 @@ theorem antipathEndPair_of_leap [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
       (∃ f ∈ F, ∃ g ∈ F, IsLeapForPath Gᶜ (b :: (Q₂ ++ [a])) f g)) :
     AntipathEndPair G Q₁ Q₂ x₁ y₁ x₂ y₂ F := by
   classical
-  have := Fintype.ofFinite V
   have hGc := hG.compl
   have hpos₁ : 1 ≤ pathLength Q₁ := by obtain ⟨i, hi⟩ := hodd₁; omega
   have hpos₂ : 1 ≤ pathLength Q₂ := by obtain ⟨i, hi⟩ := hodd₂; omega

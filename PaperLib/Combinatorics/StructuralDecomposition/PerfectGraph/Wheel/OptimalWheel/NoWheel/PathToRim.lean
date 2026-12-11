@@ -103,7 +103,7 @@ private theorem tail_path_length_ge_four {G : SimpleGraph V} {C : List V} {Y : S
   rcases (by omega : P₀.length = 2 ∨ P₀.length = 3) with hlen2 | hlen3
   · have hadj := path_adj_succ hP₀.1 (i := 0) (by omega)
     have he : P₀[0 + 1]'(by omega) = pn := by
-      rw [← hpnlast]; exact (path_nodup hP₀.1).getElem_inj_iff.mpr (by omega)
+      rw [← hpnlast]; exact (hP₀.1.nodup).getElem_inj_iff.mpr (by omega)
     rw [hy0, he] at hadj; exact h3 pn hpnA₀ hadj
   · set q : V := P₀[1]'(by omega)
     have hqmem : q ∈ P₀ := List.getElem_mem _
@@ -111,17 +111,17 @@ private theorem tail_path_length_ge_four {G : SimpleGraph V} {C : List V} {Y : S
     have hqpn : G.Adj q pn := by
       have hadj := path_adj_succ hP₀.1 (i := 1) (by omega)
       have he : P₀[1 + 1]'(by omega) = pn := by
-        rw [← hpnlast]; exact (path_nodup hP₀.1).getElem_inj_iff.mpr (by omega)
+        rw [← hpnlast]; exact (hP₀.1.nodup).getElem_inj_iff.mpr (by omega)
       rwa [he] at hadj
     have hqy : q ≠ y := fun he => by
-      have := (path_nodup hP₀.1).getElem_inj_iff.mp (he.trans hy0.symm); omega
+      have := (hP₀.1.nodup).getElem_inj_iff.mp (he.trans hy0.symm); omega
     rcases hP₀mem q hqmem with h | h | h
     · exact hqy h
     · obtain ⟨j, hj, hj1, hj2, hjq⟩ := exists_getElem_of_mem_interior hpath.1 h
       have hjlast : j + 2 = T.length := by
         by_contra hne; exact hattach j (by omega) pn hpnA₀ (hjq ▸ hqpn)
       have hjy : j = 2 := by
-        have := (path_adj_iff hpath.1 (show 1 < T.length by omega) hj).mp
+        have := (hpath.1.adj_iff (show 1 < T.length by omega) hj).mp
           (by rw [hTy, hjq]; exact hyq)
         omega
       exact hshort_noncomplete (by omega) q h hqy pn hpnA₀ hqpn hpnY
@@ -155,7 +155,7 @@ private theorem tail_dropLast_subset_path {G : SimpleGraph V} {C : List V} {x₀
     · rw [hTz] at hjT; exact hvA.2 (by simp [hjT.symm])
     · have hadj := path_adj_succ hpath.1 (i := j - 1) (by omega)
       have he : T[j - 1 + 1]'(by omega) = v :=
-        ((path_nodup hpath.1).getElem_inj_iff.mpr (show j - 1 + 1 = j by omega)).trans hjT
+        ((hpath.1.nodup).getElem_inj_iff.mpr (show j - 1 + 1 = j by omega)).trans hjT
       rw [he] at hadj; exact hattach (j - 1) (by omega) v hvA hadj
   have hdropAttach : ∀ (i : ℕ) (hi : i + 1 < (T.dropLast).length),
       VertexAnticomplete G ((T.dropLast)[i]'(by omega)) A₀ := fun i hi => by
@@ -175,7 +175,7 @@ private theorem tail_dropLast_subset_path {G : SimpleGraph V} {C : List V} {x₀
   exact initial_path_subset hdropPath hdropHead hP hpnA₀ hdropA hallowed hdropAttach
 
 /-- Index facts for `T = z :: y :: R` and connectedness of `interior T ∪ (C \ {z, x₀, x₁})`. -/
-private theorem tail_setup_and_connectedSet [Finite V] {G : SimpleGraph V} {C : List V}
+private theorem tail_setup_and_connectedSet {G : SimpleGraph V} {C : List V}
     (hC : IsHoleList G C) (hn6 : 6 ≤ C.length)
     {x₀ z x₁ : V} {k : ℕ} (hpre1 : [x₀, z, x₁] <+: C.rotate k)
     (hnb : IsRimNeighbours G C z x₀ x₁)
@@ -202,7 +202,7 @@ private theorem tail_setup_and_connectedSet [Finite V] {G : SimpleGraph V} {C : 
     · exfalso
       have : w = y := by
         rw [← hTlast, ← hTy]
-        exact (path_nodup hpath.1).getElem_inj_iff.mpr (by omega)
+        exact (hpath.1.nodup).getElem_inj_iff.mpr (by omega)
       rcases hnbOnly w hwA.1 (this ▸ hzy) with he | he <;> exact hwA.2 (by simp [he])
     · exact h
   have hT4 : 4 ≤ T.length := by
@@ -210,7 +210,7 @@ private theorem tail_setup_and_connectedSet [Finite V] {G : SimpleGraph V} {C : 
     · exfalso
       have hadj := path_adj_succ hpath.1 (i := 1) (by omega)
       have he : T[1 + 1]'(by omega) = w := by
-        rw [← hTlast]; exact (path_nodup hpath.1).getElem_inj_iff.mpr (by omega)
+        rw [← hTlast]; exact (hpath.1.nodup).getElem_inj_iff.mpr (by omega)
       rw [hTy, he] at hadj; exact h3 w hwA hadj
     · exact h
   have hyint : y ∈ interior T := by
@@ -226,7 +226,7 @@ private theorem tail_setup_and_connectedSet [Finite V] {G : SimpleGraph V} {C : 
       getElem_mem_interior hpath.1 (by omega) (by omega) (by omega), w, hwA, ?_⟩)
   have hadj := path_adj_succ hpath.1 (i := T.length - 2) (by omega)
   have he : T[T.length - 2 + 1]'(by omega) = w := by
-    rw [← hTlast]; exact (path_nodup hpath.1).getElem_inj_iff.mpr (by omega)
+    rw [← hTlast]; exact (hpath.1.nodup).getElem_inj_iff.mpr (by omega)
   rwa [he] at hadj
 
 /-- Let `C` be a hole of length at least six off `Y`, with consecutive rim vertices `x₀-z-x₁`. Under
@@ -235,7 +235,7 @@ following properties. Its second vertex is `y`, it avoids `Y`, `x₀` and `x₁`
 least four. Its only `Y`-complete vertices are `z` and `pₙ`, and `pₙ` is a rim vertex outside `{z,
 x₀, x₁}` that is not complete to `{x₀, x₁}`. Its interior lies in the rim or the interior of `T`,
 and it contains the interior of `T`. -/
-theorem exists_tail_path_to_rim [Finite V] (G : SimpleGraph V) (C : List V) (Y : Set V)
+theorem exists_tail_path_to_rim (G : SimpleGraph V) (C : List V) (Y : Set V)
     (hC : IsHoleList G C) (hn6 : 6 ≤ C.length) (hCY : ∀ v ∈ C, v ∉ Y)
     (x₀ z x₁ c₂ : V) (k : ℕ) (hpre1 : [x₀, z, x₁] <+: C.rotate k)
     (hnb : IsRimNeighbours G C z x₀ x₁) (hzY : VertexComplete G z Y)
@@ -262,7 +262,6 @@ theorem exists_tail_path_to_rim [Finite V] (G : SimpleGraph V) (C : List V) (Y :
       (∀ v ∈ interior P, v ∈ ({q : V | q ∈ C} \ ({z, x₀, x₁} : Set V)) ∪
         {q : V | q ∈ interior T}) ∧
       (∀ v ∈ interior T, v ∈ P.tail) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨-, -, -, hzx₀, hzx₁, hnbOnly⟩ := id hnb
   set A₀ : Set V := {q : V | q ∈ C} \ ({z, x₀, x₁} : Set V)
@@ -288,10 +287,10 @@ theorem exists_tail_path_to_rim [Finite V] (G : SimpleGraph V) (C : List V) (Y :
     · exact absurd h hqy
     · intro hadj
       obtain ⟨j, hj, hj1, hj2, hjq⟩ := exists_getElem_of_mem_interior hpath.1 h
-      have := (path_adj_iff hpath.1 (show 0 < T.length by omega) hj).mp
+      have := (hpath.1.adj_iff (show 0 < T.length by omega) hj).mp
         (by rw [hTz, hjq]; exact hadj)
       exact hqy (hjq.symm.trans
-        (((path_nodup hpath.1).getElem_inj_iff.mpr (show j = 1 by omega)).trans hTy))
+        (((hpath.1.nodup).getElem_inj_iff.mpr (show j = 1 by omega)).trans hTy))
     · intro hadj; rcases hnbOnly q h.1 hadj with he | he <;> exact h.2 (by simp [he])
   have hP : IsPathFrom G (z :: P₀) z pn := isPathFrom_cons hP₀ hzy hzP₀ hzother
   have hlong :=

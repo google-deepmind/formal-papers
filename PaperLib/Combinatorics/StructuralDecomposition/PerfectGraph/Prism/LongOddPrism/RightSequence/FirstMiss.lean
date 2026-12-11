@@ -39,9 +39,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 private theorem anticonnected_singleton {G : SimpleGraph V} (v : V) :
     AnticonnectedSet G ({v} : Set V) := by
   intro a b
@@ -49,7 +48,6 @@ private theorem anticonnected_singleton {G : SimpleGraph V} (v : V) :
   subst b
   exact SimpleGraph.Reachable.refl a
 
-omit [DecidableEq V] [Fintype V] in
 /-- The first term of a right-sequence not adjacent to `a₀` cannot be left-diagonal. -/
 private theorem not_leftDiagonal_of_first_nonadj [Finite V]
     {G : SimpleGraph V} (hG : IsBerge G)
@@ -66,7 +64,6 @@ private theorem not_leftDiagonal_of_first_nonadj [Finite V]
     (hbad : ¬ G.Adj x[i] a₀)
     (hvleft : LeftDiagonal G A C B R₀ b₀ x[i]) : False := by
   classical
-  have := Fintype.ofFinite V
   have hStair := hK.1.1
   let v : V := x[i]
   have hvB : VertexComplete G v B := hx.1.2 v (List.getElem_mem hi)
@@ -108,7 +105,6 @@ private theorem not_leftDiagonal_of_first_nonadj [Finite V]
   obtain ⟨b, hb⟩ := hStair.stepConnected.nonempty.2
   exact absurd (hvB b hb) (hvLeftStar.anticomplete b (Or.inl hb))
 
-omit [DecidableEq V] [Fintype V] in
 /-- A central major vertex missing `a₀` forms a singleton 2-breaker, contradicting `h2br`. -/
 private theorem not_central_of_nonadj
     {G : SimpleGraph V}
@@ -135,7 +131,6 @@ private theorem not_central_of_nonadj
   · exact ⟨fun hc => hbad (hc v rfl).symm, fun hc => hvcentral.not_adj_right (hc v rfl).symm⟩
   · exact ⟨r, hr, fun q hq => by rw [Set.mem_singleton_iff.mp hq]; exact hvr.symm⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Suppose `G` is Berge with no appearance of `K₄`, no even prism, no 1-breaker and no 2-breaker,
 and the staircase is strongly maximal. If `x[i]` is the first term of a right-sequence not adjacent
 to `a₀`, then `x[i]` is a right star. -/
@@ -154,7 +149,6 @@ theorem isRightStar_of_first_nonadj_left_end [Finite V]
     (hbad : ¬ G.Adj x[i] a₀) :
     IsRightStar G A C B x[i] := by
   classical
-  have := Fintype.ofFinite V
   have hStair := hK.1.1
   let v : V := x[i]
   have hvB : VertexComplete G v B := hx.1.2 v (List.getElem_mem hi)

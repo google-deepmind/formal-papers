@@ -67,7 +67,7 @@ private theorem path_replacing_window_isPathFrom {G : SimpleGraph V} {P : List V
     (hhpos : 0 < h) (hgap : h + 2 ≤ k) (hvh : G.Adj v (P[h]'hh)) (hvk : G.Adj v (P[k]'hk))
     (hext : ∀ (t : ℕ) (ht : t < P.length), G.Adj v (P[t]'ht) → h ≤ t ∧ t ≤ k) :
     IsPathFrom G ((P.take (h + 1) ++ [v]) ++ P.drop k) p₁ pₙ := by
-  have hnd : P.Nodup := path_nodup hP
+  have hnd : P.Nodup := hP.nodup
   have h0lt : 0 < P.length := by omega
   have hnlt : P.length - 1 < P.length := by omega
   have hp0 : P[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
@@ -105,7 +105,7 @@ private theorem path_replacing_window_isPathFrom {G : SimpleGraph V} {P : List V
     · intro hadj
       rcases List.mem_append.mp hx with hxL | hxv
       · obtain ⟨s, hs, hsh, rfl⟩ := (mem_take_succ_iff hh x).mp hxL
-        have hidx := (path_adj_iff hP hs ht).mp hadj; omega
+        have hidx := (hP.adj_iff hs ht).mp hadj; omega
       · rw [List.mem_singleton.mp hxv] at hadj ⊢
         have htk := (hext t ht hadj).2
         exact ⟨rfl, getElem_of_eq_index P (by omega) ht hk⟩
@@ -127,7 +127,7 @@ private theorem window_shortcut_pseudowheel [Finite V] {G : SimpleGraph V} (hG :
   obtain ⟨hP, hlen7, -, houtU, hXuniq, hp₁Y, hpₙY, hP1Y, -⟩ :=
     pseudowheel_basic_facts G hG X Y P p₁ pₙ hopt.1 hhead hlast
   obtain ⟨hXY, hXne, hYne, hXanti, hYanti, hcompl⟩ := hopt.1.1
-  have hnd : P.Nodup := path_nodup hP
+  have hnd : P.Nodup := hP.nodup
   have h0lt : 0 < P.length := by omega
   have hnlt : P.length - 1 < P.length := by omega
   have hp0 : P[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
@@ -209,11 +209,10 @@ private theorem no_outer_yComplete_of_bad_vertex [Finite V] {G : SimpleGraph V} 
     (hext : ∀ (t : ℕ) (ht : t < P.length), G.Adj v (P[t]'ht) → h ≤ t ∧ t ≤ k)
     {tY : ℕ} (htY : tY < P.length) (htRange : (1 ≤ tY ∧ tY ≤ h) ∨ k ≤ tY)
     (htYC : VertexComplete G (P[tY]'htY) Y) : False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hP, -, -, -, -, -, -, -, -⟩ :=
     pseudowheel_basic_facts G hG X Y P p₁ pₙ hopt.1 hhead hlast
-  have hnd : P.Nodup := path_nodup hP
+  have hnd : P.Nodup := hP.nodup
   set P' : List V := (P.take (h + 1) ++ [v]) ++ P.drop k with hP'def
   have hP'mem : ∀ x : V, x ∈ P' ↔ x ∈ P.take (h + 1) ∨ x = v ∨ x ∈ P.drop k := fun x => by
     simp [P']
@@ -251,7 +250,7 @@ private theorem glued_suffix_isPathFrom {G : SimpleGraph V} {P Q : List V} {pₙ
     (hQ : IsPathFrom G Q v q)
     (hQsub : ∀ w ∈ Q, w ≠ v → ∃ (t : ℕ) (ht : t < P.length), i < t ∧ t < j ∧ (P[t]'ht) = w) :
     IsPathFrom G (Q.reverse ++ P.drop k) q pₙ := by
-  have hnd : P.Nodup := path_nodup hP
+  have hnd : P.Nodup := hP.nodup
   have h0lt : 0 < P.length := by omega
   have hnlt : P.length - 1 < P.length := by omega
   have hpn : P[P.length - 1]'hnlt = pₙ := getElem_last_of_getLast? hlast h0lt
@@ -276,7 +275,7 @@ private theorem glued_suffix_isPathFrom {G : SimpleGraph V} {P Q : List V} {pₙ
       · have htk := (hext t ht hadj).2
         exact ⟨rfl, getElem_of_eq_index P (by omega) ht hk⟩
       · obtain ⟨s, hs, -, hsj, rfl⟩ := hQsub x (List.mem_reverse.mp hxQ) hxv
-        have hidx := (path_adj_iff hP hs ht).mp hadj; omega
+        have hidx := (hP.adj_iff hs ht).mp hadj; omega
     · rintro ⟨rfl, heq⟩
       have heq' : t = k := hnd.getElem_inj_iff.mp heq; subst t; exact hvk
 
@@ -298,7 +297,7 @@ private theorem odd_glued_suffix_of_window_path [Finite V] {G : SimpleGraph V} (
     (hQY : ∀ w ∈ Q, VertexComplete G w Y ↔ w = q)
     (hQsub : ∀ w ∈ Q, w ≠ v → ∃ (t : ℕ) (ht : t < P.length), i < t ∧ t < j ∧ (P[t]'ht) = w) :
     Odd (pathLength Q + (P.length - k)) := by
-  have hnd : P.Nodup := path_nodup hP
+  have hnd : P.Nodup := hP.nodup
   have h0lt : 0 < P.length := by omega
   have hnlt : P.length - 1 < P.length := by omega
   have hp0 : P[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
@@ -390,7 +389,7 @@ private theorem glued_prefix_isPathFrom {G : SimpleGraph V} {P Q : List V} {p₁
     (hQ : IsPathFrom G Q v q)
     (hQsub : ∀ w ∈ Q, w ≠ v → ∃ (t : ℕ) (ht : t < P.length), i < t ∧ t < j ∧ (P[t]'ht) = w) :
     IsPathFrom G (P.take (h + 1) ++ Q) p₁ q := by
-  have hnd : P.Nodup := path_nodup hP
+  have hnd : P.Nodup := hP.nodup
   have h0lt : 0 < P.length := by omega
   have hp0 : P[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
   have hLfrom : IsPathFrom G (P.take (h + 1)) p₁ (P[h]'hh) := by
@@ -410,7 +409,7 @@ private theorem glued_prefix_isPathFrom {G : SimpleGraph V} {P Q : List V} {p₁
       · have hhs := (hext s hs hadj.symm).1
         exact ⟨getElem_of_eq_index P (by omega) hs hh, rfl⟩
       · obtain ⟨t, ht, hit, -, rfl⟩ := hQsub y hyQ hyv
-        have hidx := (path_adj_iff hP hs ht).mp hadj; omega
+        have hidx := (hP.adj_iff hs ht).mp hadj; omega
     · rintro ⟨heq, rfl⟩
       have hsEq : s = h := hnd.getElem_inj_iff.mp heq; subst s; exact hvh.symm
 
@@ -476,7 +475,7 @@ private theorem exists_odd_antipath_from_window_paths [Finite V] {G : SimpleGrap
           Odd (pathLength S) ∧ ∀ x ∈ interior S, x ∈ Y) ∨
         (∃ S : List V, IsAntipathFrom G S v (P[1]'(by omega)) ∧
           Odd (pathLength S) ∧ ∀ x ∈ interior S, x ∈ X)) := by
-  have hnd : P.Nodup := path_nodup hP
+  have hnd : P.Nodup := hP.nodup
   have h0lt : 0 < P.length := by omega
   have hnlt : P.length - 1 < P.length := by omega
   have hp0 : P[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
@@ -674,7 +673,7 @@ theorem false_of_path_into_window [Finite V] (G : SimpleGraph V) (hG : InF7 G) (
     have hadj := path_adj_succ hQ.1 (i := 0) hQ1
     have hQ0 : Q[0]'(by omega) = v := getElem_zero_of_head? hQ.2.1 (by omega)
     obtain ⟨t, ht, -, -, heq⟩ := hQsub _ (List.getElem_mem hQ1) fun he => by
-      have := (path_nodup hQ.1).getElem_inj_iff.mp (he.trans hQ0.symm); omega
+      have := (hQ.1.nodup).getElem_inj_iff.mp (he.trans hQ0.symm); omega
     exact ⟨t, ht, Nat.zero_le _, ht, by rw [hQ0, ← heq] at hadj; exact hadj⟩
   obtain ⟨h, k, hh, hk, -, hhk, hvhEx, hvkEx, hext0⟩ :=
     exists_minmax_index P.length 0 (fun t => ∃ ht : t < P.length, G.Adj v (P[t]'ht)) hexNbr
@@ -721,7 +720,7 @@ private theorem balanced_prefix_pairs_of_late_complete {G : SimpleGraph V} (hBer
   have hnlt : P.length - 1 < P.length := by omega
   have hp0 : P[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
   have hpn : P[P.length - 1]'hnlt = pₙ := getElem_last_of_getLast? hlast h0lt
-  have hnd : P.Nodup := path_nodup hP
+  have hnd : P.Nodup := hP.nodup
   refine ⟨balanced_of_complete_anticomplete_vertex G hBerge _ _ pₙ
       (fun h => h.elim (fun ha => by
           simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at ha
@@ -773,7 +772,7 @@ theorem not_adj_first_complete_of_xComplete [Finite V] (G : SimpleGraph V) (hG :
   have hnlt : P.length - 1 < P.length := by omega
   have hp0 : P[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
   have hpn : P[P.length - 1]'hnlt = pₙ := getElem_last_of_getLast? hlast h0lt
-  have hnd : P.Nodup := path_nodup hP
+  have hnd : P.Nodup := hP.nodup
   have hgap : 3 ≤ j - i :=
     three_le_sub_of_complete_window G hG X Y P p₁ pₙ hopt hhead hlast i j hminmax
   have hiEven : Even i := even_first_complete_index G hG X Y P p₁ pₙ hopt hhead hlast i hi h1i hYi
@@ -850,7 +849,7 @@ private theorem third_vertex_yComplete_of_xComplete_adj_second [Finite V] {G : S
       t ≠ 0 → t ≠ 2 → G.Adj v (P[t]'ht)) :
     r = 3 ∧ VertexComplete G (P[r]'hr) Y := by
   have ⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
-  have hnd : P.Nodup := path_nodup hP
+  have hnd : P.Nodup := hP.nodup
   have h0lt : 0 < P.length := by omega
   have hnlt : P.length - 1 < P.length := by omega
   have hp0 : P[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
@@ -918,7 +917,7 @@ private theorem third_vertex_yComplete_of_xComplete_adj_second [Finite V] {G : S
       · exact ⟨by simpa [hu2, hwr] using huw, by simpa [hwr] using hwY⟩
       · exact ⟨by simpa [hur, hw2] using huw.symm, by simpa [hur] using huY⟩
       · exact (G.irrefl (hur ▸ hwr ▸ huw)).elim
-    have hidx := (path_adj_iff hP (show 2 < P.length by omega) hr).mp h2rY.1
+    have hidx := (hP.adj_iff (show 2 < P.length by omega) hr).mp h2rY.1
     exact ⟨by omega, h2rY.2⟩
   · exfalso
     have hp1neR : p₁ ≠ P[r]'hr := by rw [← hp0]; exact path_ne_of_ne_index hP h0lt hr (by omega)
@@ -950,7 +949,7 @@ private theorem five_track_absurd_of_third_complete [Finite V] {G : SimpleGraph 
   have hnlt : P.length - 1 < P.length := by omega
   have hp0 : P[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
   have hpn : P[P.length - 1]'hnlt = pₙ := getElem_last_of_getLast? hlast h0lt
-  have hnd : P.Nodup := path_nodup hP
+  have hnd : P.Nodup := hP.nodup
   have hPne : ∀ (a b : ℕ) (ha : a < P.length) (hb : b < P.length), a ≠ b → P[a]'ha ≠ P[b]'hb :=
     fun _ _ ha hb hab => path_ne_of_ne_index hP ha hb hab
   have hPv : ∀ (a : ℕ) (ha : a < P.length), P[a]'ha ≠ v := fun _ ha he =>

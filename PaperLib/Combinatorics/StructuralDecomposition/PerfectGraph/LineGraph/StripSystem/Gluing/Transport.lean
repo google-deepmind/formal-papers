@@ -36,9 +36,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Let `Hs` be a bipartite subdivision of `J` on a finite type, whose line graph is isomorphic to
 the subgraph of `G` induced on `K`. Then for some `n` there is a bipartite subdivision `H` of `J` on
 `Fin n` whose line graph is isomorphic to the same subgraph. -/
@@ -49,7 +48,6 @@ theorem exists_isBipartiteSubdivision_fin_of_iso {U Wt : Type*} [Finite Wt]
     ∃ (n : ℕ) (H : SimpleGraph (Fin n)),
       IsBipartiteSubdivision J H ∧ Nonempty (H.lineGraph ≃g G.induce K) := by
   classical
-  let : Fintype Wt := Fintype.ofFinite Wt
   obtain ⟨H, ⟨ψ⟩⟩ := exists_iso_fin Hs
   obtain ⟨φ⟩ := hiso
   exact ⟨Nat.card Wt, H,

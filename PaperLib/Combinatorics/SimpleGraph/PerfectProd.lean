@@ -48,7 +48,7 @@ Concrete perfection witnesses (`K₄ □ K₄`, `K₄ × K₄`) and sharpness co
   `SimpleGraph.lexProd_empty_isPerfect_witness`: witnesses and sharpness counterexamples.
 -/
 
-@[expose] public section
+public section
 
 namespace SimpleGraph
 

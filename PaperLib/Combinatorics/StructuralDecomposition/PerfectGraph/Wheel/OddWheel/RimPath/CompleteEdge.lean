@@ -245,7 +245,6 @@ theorem exists_completeEdge_on_path [Finite V] {G : SimpleGraph V} (hBerge : IsB
       (IsPathFrom G P a b ∨ IsPathFrom G P b a) →
       ∃ x ∈ P, ∃ y ∈ P, EdgeComplete G (Y ∪ {v}) x y := by
   classical
-  have := Fintype.ofFinite V
   have hC : IsHoleList G C := hw.isHoleList
   have heven : Even (cycCount G Y C C.length) :=
     even_cycCount_of_wheel hBerge hw

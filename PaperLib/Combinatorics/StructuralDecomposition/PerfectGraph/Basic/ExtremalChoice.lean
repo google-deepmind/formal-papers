@@ -63,9 +63,4 @@ theorem exists_max_nat {α : Type*} (p : α → Prop) (f : α → ℕ) (N : ℕ)
   rw [hfa]
   exact le_csSup hbdd ⟨b, hb, rfl⟩
 
-/-- Every subset of a finite type has at most `Nat.card V` elements. This is the bound that
-makes `exists_max_nat` applicable to a family of vertex sets. -/
-theorem ncard_le_card {V : Type*} [Finite V] (S : Set V) : S.ncard ≤ Nat.card V :=
-  Set.ncard_le_card S
-
 end PaperLib.PerfectGraph

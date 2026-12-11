@@ -151,7 +151,7 @@ private theorem mem_trackEdges_of_not_adj_rookTheta {V : Type*} {G : SimpleGraph
 as in the hypotheses. Then `Gᶜ` has an overshadowed appearance of `K₃,₃`. In the complement the nine
 vertices again induce `L(K₃,₃)`, and the antipath replaces the edge at one cell. -/
 theorem rook_path_replacement
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     (w : Fin 3 × Fin 3 → V) (hwinj : Function.Injective w)
     (hrel : ∀ i j, G.Adj (w i) (w j) ↔ rook33.Adj i j)
     (Q : List V) (y₁ y₂ : V) (hQ : IsAntipathFrom G Q y₁ y₂)
@@ -165,7 +165,6 @@ theorem rook_path_replacement
         (φ' : H'.lineGraph ≃g Gᶜ.induce K'),
       IsAppearance Gᶜ (completeBipartiteGraph (Fin 3) (Fin 3)) H' K' ∧
         IsOvershadowedAppearance Gᶜ H' K' φ' := by
-  have := Fintype.ofFinite V
   classical
   have hcompl : ∀ i j, Gᶜ.Adj (w i) (w j) ↔ rook33ᶜ.Adj i j := by
     intro i j

@@ -42,7 +42,7 @@ namespace PaperLib.PerfectGraph
 /-- In the final odd configuration, some enlargement of `K₃,₃` has an appearance in `Gᶜ`. The nine
 edges are relabelled by a shear, and the odd antipath becomes a new even branch. -/
 theorem k33_enlargement_appears_compl
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     {n : ℕ} (H : SimpleGraph (Fin n)) (K : Set V) (φ : H.lineGraph ≃g G.induce K)
     (Y : Set V) (hYout : ∀ y ∈ Y, y ∉ K)
     (Q : List V) (y₁ y₂ : V) (hQ : IsAntipathFrom G Q y₁ y₂)
@@ -53,7 +53,6 @@ theorem k33_enlargement_appears_compl
       if j = i then extraEdges G H K φ Y y₁
       else if j = i + 1 then extraEdges G H K φ Y y₂
       else completeEdges G H K φ Y) : Appears Gᶜ k33ModelEnlarged := by
-  have := Fintype.ofFinite V
   classical
   let oldEdge : (Fin 3 × Fin 3) → H.edgeSet := fun ij =>
     ⟨s(a (k33ModelShear ij).1, c (k33ModelShear ij).2), hcross _ _⟩

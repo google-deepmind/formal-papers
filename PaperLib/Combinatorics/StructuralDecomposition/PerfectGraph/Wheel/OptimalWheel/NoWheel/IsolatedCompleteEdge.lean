@@ -96,7 +96,6 @@ theorem only_complete_of_isolated_edge [Finite V] {G : SimpleGraph V} (hG : IsBe
     (hzNbr : ∀ w ∈ D, G.Adj z w → VertexComplete G w Y → w = p) :
     ∀ w ∈ D, VertexComplete G w Y → w = p ∨ w = z := by
   classical
-  have := Fintype.ofFinite V
   have hnw : ¬ IsWheel G D Y := fun hw =>
     hno ⟨hw, [p, z], hseg,
       by simp only [pathLength.eq_1, List.length_cons, List.length_nil]; decide⟩

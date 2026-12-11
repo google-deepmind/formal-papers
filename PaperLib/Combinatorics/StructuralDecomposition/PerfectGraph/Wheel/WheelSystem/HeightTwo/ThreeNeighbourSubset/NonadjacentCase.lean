@@ -22,7 +22,7 @@ import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.WheelSy
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.WheelSystem.HeightTwo.NonadjacentHubVertex.MissesFirstTwo
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.WheelSystem.HeightTwo.SecondHubCase
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.NoSharedNeighbours
-import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.ParityTools
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.PathParity
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.WheelSystem.HeightTwo.ThreeNeighbourSubset.RemovableVertexNonadjacent
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
@@ -52,9 +52,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- A five-element list with exactly its four consecutive edges is an induced path. -/
 private theorem isPathList_five {G : SimpleGraph V} {a b c d e : V}
     (hnd : [a, b, c, d, e].Nodup)
@@ -93,7 +92,6 @@ private theorem isPathList_five {G : SimpleGraph V} {a b c d e : V}
       | exact iff_of_false (fun h => n6 h.symm) (by decide)
   exact ⟨by simp, hnd, fun i j hi hj => key i j (by simpa using hi) (by simpa using hj) hi hj⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- Three elements forming a set of cardinality three are pairwise distinct. -/
 private theorem triple_distinct {a b c : V} (h : ({a, b, c} : Set V).ncard = 3) :
     a ≠ b ∧ a ≠ c ∧ b ≠ c := by
@@ -112,16 +110,14 @@ private theorem triple_distinct {a b c : V} (h : ({a, b, c} : Set V).ncard = 3) 
       ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
     rw [he] at h; have := pair_le a b; omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Every vertex of the first triangle has its matched vertex in a reflection, and it has
 no other neighbour in the reflected triangle. -/
-private theorem reflection_partner [Finite V] {G : SimpleGraph V} {a₀ a₁ a₂ b₀ b₁ b₂ u : V}
+private theorem reflection_partner {G : SimpleGraph V} {a₀ a₁ a₂ b₀ b₁ b₂ u : V}
     (h : IsReflectionOfTriangle G a₀ a₁ a₂ b₀ b₁ b₂)
     (hu : u ∈ ({a₀, a₁, a₂} : Set V)) :
     ∃ v ∈ ({b₀, b₁, b₂} : Set V), G.Adj u v ∧
       ∀ w ∈ ({a₀, a₁, a₂} : Set V), w ≠ u → ¬ G.Adj w v := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨_, ⟨hBcard, _⟩, _, hbij⟩ := h
   obtain ⟨hb₀₁, hb₀₂, hb₁₂⟩ := triple_distinct hBcard
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hu
@@ -147,9 +143,8 @@ private theorem reflection_partner [Finite V] {G : SimpleGraph V} {a₀ a₁ a�
     · exact hb₁₂ hw.2.symm
     · exact hne hw.1
 
-omit [DecidableEq V] [Fintype V] in
 /-- The set `A ∪ {x₂}` catches the triangle `{z, y, a}` under the reflection hypotheses. -/
-private theorem catches_z_y_a_of_endpoint [Finite V] {G : SimpleGraph V}
+private theorem catches_z_y_a_of_endpoint {G : SimpleGraph V}
     {z y x₂ a b f : V} {A : Set V}
     (hzx₂ : G.Adj z x₂) (hzy : G.Adj z y) (hza : G.Adj z a)
     (hya : G.Adj y a) (hyb : G.Adj y b) (hfA : f ∈ A) (hyf : G.Adj y f) (hx₂f : G.Adj x₂ f)
@@ -159,7 +154,6 @@ private theorem catches_z_y_a_of_endpoint [Finite V] {G : SimpleGraph V}
     (hzne_y : z ≠ y) (hzne_a : z ≠ a) (hyne_a : y ≠ a)
     (hx₂ne_z : x₂ ≠ z) (hx₂ne_y : x₂ ≠ y) (hx₂ne_a : x₂ ≠ a) :
     IsTriangle G ({z, y, a} : Set V) ∧ Catches G (A ∪ {x₂}) ({z, y, a} : Set V) := by
-  have := Fintype.ofFinite V
   classical
   let T : Set V := {z, y, a}
   let F : Set V := A ∪ {x₂}
@@ -196,7 +190,6 @@ private theorem catches_z_y_a_of_endpoint [Finite V] {G : SimpleGraph V}
   · obtain ⟨g, hgA, hag⟩ := haA
     exact ⟨g, Or.inl hgA, hag⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Reflects the triangle `{z, y, a}` into `A ∪ {x₂}` to find a neighbour `g ∈ A \ {f}` of `a`,
 `x₂`, and `f` that misses `y` and `b`. -/
 private theorem endpoint_reflection [Finite V] (G : SimpleGraph V) (hG : InF7 G)
@@ -213,7 +206,6 @@ private theorem endpoint_reflection [Finite V] (G : SimpleGraph V) (hG : InF7 G)
     (hx₂ne_z : x₂ ≠ z) (hx₂ne_y : x₂ ≠ y) (hx₂ne_a : x₂ ≠ a) :
     ∃ g ∈ A \ {f}, G.Adj a g ∧ G.Adj x₂ g ∧ G.Adj f g ∧
       ¬ G.Adj y g ∧ ¬ G.Adj b g := by
-  have := Fintype.ofFinite V
   classical
   let T : Set V := {z, y, a}
   let F : Set V := A ∪ {x₂}
@@ -280,7 +272,6 @@ private theorem endpoint_reflection [Finite V] (G : SimpleGraph V) (hG : InF7 G)
       fun hbg => hnoc g hgA ⟨hag.symm, hbg.symm⟩⟩
   · exact (hnoTwo htwo).elim
 
-omit [DecidableEq V] [Fintype V] in
 /-- Shows that `x 2` is adjacent to the unique neighbour `f` of `y` in `A`, ruling out the
 nonadjacent case via the one-sided strip `A ∪ {x 2}` against `{x 0, x 1}`. -/
 private theorem adj_third_term_of_unique_hub_neighbour [Finite V] {G : SimpleGraph V}
@@ -291,7 +282,6 @@ private theorem adj_third_term_of_unique_hub_neighbour [Finite V] {G : SimpleGra
     (hx20 : ¬ G.Adj (x 2) (x 0)) (hzA : ∀ a ∈ A, ¬ G.Adj z a) (hznotA : z ∉ A)
     (hxiA : ∀ i ≤ 2, x i ∉ A) (hnoc : ∀ a ∈ A, ¬ (G.Adj a (x 0) ∧ G.Adj a (x 1))) :
     G.Adj (x 2) f := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hYsub, _, hYx0, hYx1, _, _⟩ := hHyp
   have ⟨hyz_ne, hy0_ne, hy1_ne, hy2_ne⟩ := hYsub y hyY
@@ -371,7 +361,6 @@ private theorem adj_third_term_of_unique_hub_neighbour [Finite V] {G : SimpleGra
   · obtain ⟨a, haA, h0a⟩ := hA0; exact hwanti a haA h0a
   · obtain ⟨a, haA, h1a⟩ := hA1; exact hwanti a haA h1a
 
-omit [DecidableEq V] [Fintype V] in
 /-- Finds neighbours `f₀, f₁ ∈ A \ {f}` of `x 0` and `x 1` respectively such that
 `[x 0, f₀, f, f₁, x 1]` is an induced path from `x 0` to `x 1`. -/
 private theorem exists_five_path_through_unique_neighbour [Finite V] {G : SimpleGraph V}
@@ -385,7 +374,6 @@ private theorem exists_five_path_through_unique_neighbour [Finite V] {G : Simple
     (hxiA : ∀ i ≤ 2, x i ∉ A) (hnoc : ∀ a ∈ A, ¬ (G.Adj a (x 0) ∧ G.Adj a (x 1))) :
     ∃ f₀ ∈ A, ∃ f₁ ∈ A, G.Adj (x 0) f₀ ∧ G.Adj (x 1) f₁ ∧
       IsPathFrom G [x 0, f₀, f, f₁, x 1] (x 0) (x 1) := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
   have ⟨hYsub, _, hYx0, hYx1, _, _⟩ := hHyp
@@ -456,7 +444,6 @@ private theorem exists_five_path_through_unique_neighbour [Finite V] {G : Simple
     hx0f₀ hff₀.symm hff₁ hx1f₁.symm (fun h => hfx0 h.symm) hx0f₁ (x0_not_adj_x1 hws)
     hf₀f₁ (fun h => hx1f₀ h.symm) hfx1
 
-omit [DecidableEq V] [Fintype V] in
 /-- Transfers the alternative from `third_term_complete_or_rim_path` onto the five-vertex path
 `Q = [x 0, f₀, f, f₁, x 1]` whose interior equals `A`. -/
 private theorem wheel_alternative_of_five_path [Finite V] {G : SimpleGraph V} (hG : InF7 G)
@@ -476,7 +463,6 @@ private theorem wheel_alternative_of_five_path [Finite V] {G : SimpleGraph V} (h
       (IsWheel G (z :: [x 0, f₀, f, f₁, x 1]) (Y \ {y}) ∧
         ∃ c ∈ interior [x 0, f₀, f, f₁, x 1], ∃ d ∈ interior [x 0, f₀, f, f₁, x 1], c ≠ d ∧
           VertexComplete G c (Y \ {y}) ∧ VertexComplete G d (Y \ {y})) := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hYsub, _, hYx0, hYx1, _, _⟩ := hHyp
   have hzx : ∀ i ≤ 2, G.Adj z (x i) := hws.adj
@@ -560,7 +546,6 @@ private theorem wheel_alternative_of_five_path [Finite V] {G : SimpleGraph V} (h
     exact ⟨c, Set.mem_ofPred.mp (hBQeq.symm ▸ hPint c hcP),
       d, Set.mem_ofPred.mp (hBQeq.symm ▸ hPint d hdP), hcd, hc, hd⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system for the frame `(z, A₀)`, and let `Y`
 satisfy the hypotheses of the height-two theorem. Assume the theorem holds for every smaller hub,
 also inside induced subgraphs. Let `y ∈ Y` be adjacent to `z` with `Y₀ = Y \ {y}` empty or
@@ -583,7 +568,6 @@ theorem eq_of_connected_subset_of_not_adj_third_term [Finite V] (G : SimpleGraph
     ∀ F : Set V, F ⊆ A → ConnectedSet G F →
       (∃ a ∈ F, G.Adj (x 0) a) → (∃ a ∈ F, G.Adj (x 1) a) → (∃ a ∈ F, G.Adj (x 2) a) →
       F = A := by
-  have := Fintype.ofFinite V
   classical
   intro F hFA hFconn hF0 hF1 hF2
   by_contra hFne

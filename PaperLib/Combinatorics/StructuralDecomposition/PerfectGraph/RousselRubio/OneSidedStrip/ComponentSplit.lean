@@ -86,7 +86,6 @@ private theorem connectedSet_union_singleton_of_components_attach [Finite V] {G 
     {S : Set V} {b : V}
     (hattach : ∀ Q, IsComponent G S Q → Q.Nonempty → ∃ q ∈ Q, G.Adj b q) :
     ConnectedSet G (S ∪ {b}) := by
-  have := Fintype.ofFinite V
   classical
   let D : Set V := S ∪ {b}
   let bb : ↑D := ⟨b, Or.inr rfl⟩
@@ -128,7 +127,6 @@ private theorem componentSplit [Finite V] (G : SimpleGraph V) (F : Set V) (a b :
     (hF : ConnectedSet G F) (ha : a ∈ F) (hb : b ∈ F) (hab : a ≠ b)
     (hFa : ConnectedSet G (F \ {a})) :
     ∃ F₁ F₂ : Set V, CutSplit G F a b F₁ F₂ := by
-  have := Fintype.ofFinite V
   classical
   let A : Set V := F \ {b}
   have haA : a ∈ A := ⟨ha, hab⟩
@@ -370,7 +368,7 @@ private theorem link_paths_disjoint_and_edges {G : SimpleGraph V} {F Y F₁ F₂
 
 /-- If `y` has a neighbour in `F₂`, then `b` can be linked onto the triangle `{y, a₀, b₀}`, which
 is impossible. -/
-private theorem outsideNeighborContradictsLink [Finite V]
+private theorem outsideNeighborContradictsLink
     (G : SimpleGraph V) (hG : InF7 G) (F Y F₁ F₂ : Set V)
     (hFY : Disjoint F Y)
     (a₀ b₀ a b : V) (ha₀ : a₀ ∉ F ∪ Y) (hb₀ : b₀ ∉ F ∪ Y)
@@ -382,13 +380,12 @@ private theorem outsideNeighborContradictsLink [Finite V]
     (hsplit : CutSplit G F a b F₁ F₂)
     (y : V) (hyY : y ∈ Y) (hyF₁ : VertexAnticomplete G y F₁)
     (hyF₂ : ∃ f ∈ F₂, G.Adj y f) : False := by
-  have := Fintype.ofFinite V
   classical
-  have haa₀ : G.Adj a a₀ := (hpath.adj_iff 0 1 (by simp) (by simp)).2 (by simp)
-  have ha₀b₀ : G.Adj a₀ b₀ := (hpath.adj_iff 1 2 (by simp) (by simp)).2 (by simp)
-  have hb₀b : G.Adj b₀ b := (hpath.adj_iff 2 3 (by simp) (by simp)).2 (by simp)
+  have haa₀ : G.Adj a a₀ := (hpath.adj_iff (i := 0) (j := 1) (by simp) (by simp)).2 (by simp)
+  have ha₀b₀ : G.Adj a₀ b₀ := (hpath.adj_iff (i := 1) (j := 2) (by simp) (by simp)).2 (by simp)
+  have hb₀b : G.Adj b₀ b := (hpath.adj_iff (i := 2) (j := 3) (by simp) (by simp)).2 (by simp)
   have hna₀b : ¬ G.Adj a₀ b := fun hadj => by
-    have := (hpath.adj_iff 1 3 (by simp) (by simp)).1 hadj; simp at this
+    have := (hpath.adj_iff (i := 1) (j := 3) (by simp) (by simp)).1 hadj; simp at this
   have hyF : y ∉ F := fun hy => Set.disjoint_left.mp hFY hy hyY
   have hyb : ¬ G.Adj y b := hyF₁ b hsplit.b_mem_left
   obtain ⟨pY, hpY, hpYhead, hpYmem, hbPY⟩ := attachedPathWithoutEndpoint G F₂ y b
@@ -471,7 +468,6 @@ private theorem ncard_neighbor_inter_triangle_le_one [Finite V] {G : SimpleGraph
     (right_of_adj_y₁ : ∀ {w : V}, w ∈ F \ {a} → G.Adj w y₁ → w ∈ F₂ \ {b})
     (hdD : d ∈ (F \ {a}) ∪ {y₂}) :
     (G.neighborSet d ∩ {a, a₀, y₁}).ncard ≤ 1 := by
-  have := Fintype.ofFinite V
   apply (Set.ncard_le_one (Set.toFinite _)).2
   intro u hu v hv
   have hdu : G.Adj d u := by simpa only [SimpleGraph.mem_neighborSet] using hu.1
@@ -523,11 +519,10 @@ private theorem outsideNeighborContradictsCatch [Finite V]
     (hy₁F₁ : {f ∈ F₁ | G.Adj y₁ f} = {a})
     (hy₂F₁ : {f ∈ F₁ | G.Adj y₂ f} = {b})
     (hy₁F₂ : ∃ f ∈ F₂, G.Adj y₁ f) : False := by
-  have := Fintype.ofFinite V
   classical
-  have haa₀ : G.Adj a a₀ := (hpath.adj_iff 0 1 (by simp) (by simp)).2 (by simp)
+  have haa₀ : G.Adj a a₀ := (hpath.adj_iff (i := 0) (j := 1) (by simp) (by simp)).2 (by simp)
   have hnab : ¬ G.Adj a b := fun hadj => by
-    have h := (hpath.adj_iff 0 3 (by simp) (by simp)).1 hadj; simp at h
+    have h := (hpath.adj_iff (i := 0) (j := 3) (by simp) (by simp)).1 hadj; simp at h
   have hab : a ≠ b := isPathFrom_ends_ne ⟨hpath, rfl, rfl⟩ (by simp [pathLength])
   have hy₁a : G.Adj y₁ a := (show a ∈ {f ∈ F₁ | G.Adj y₁ f} by rw [hy₁F₁]; rfl).2
   have hy₂b : G.Adj y₂ b := (show b ∈ {f ∈ F₁ | G.Adj y₂ f} by rw [hy₂F₁]; rfl).2
@@ -596,7 +591,6 @@ private theorem disconnectedCase [Finite V]
     (hb₀F : {f ∈ F | G.Adj b₀ f} = {b})
     (hFa : ConnectedSet G (F \ {a})) :
     ∃ y ∈ Y, VertexAnticomplete G y (F \ {a}) := by
-  have := Fintype.ofFinite V
   classical
   have hab : a ≠ b := isPathFrom_ends_ne ⟨hpath, rfl, rfl⟩ (by simp [pathLength])
   obtain ⟨F₁, F₂, hs⟩ := componentSplit G F a b hF ha hb hab hFa
@@ -645,7 +639,6 @@ theorem exists_vertex_anticomplete_deleted [Finite V]
     (hb₀F : {f ∈ F | G.Adj b₀ f} = {b})
     (hFa : ConnectedSet G (F \ {a})) :
     ∃ y ∈ Y, VertexAnticomplete G y (F \ {a}) := by
-  have := Fintype.ofFinite V
   classical
   by_cases hFb : ConnectedSet G (F \ {b})
   · have h172 := anticomplete_or_opposite_pair_of_strip G hG F Y hFY hF hY

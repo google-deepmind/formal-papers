@@ -194,13 +194,13 @@ structure IsBranchExtension {W Z : Type*} (H : SimpleGraph W) (c₁ c₂ : W)
   /-- The old vertices stay distinct. -/
   inj : Function.Injective ρ
   /-- Old edges stay edges. -/
-  oldAdj : ∀ x y, H.Adj x y → D.Adj (ρ x) (ρ y)
+  map_adj : ∀ x y, H.Adj x y → D.Adj (ρ x) (ρ y)
   /-- The new track joins the images of `c₁` and `c₂`. -/
   track : IsTrackFrom D q (ρ c₁) (ρ c₂)
   /-- The new track has at least one edge. -/
   length : 2 ≤ q.length
   /-- The internal vertices of the new track are new. -/
-  newInterior : ∀ x ∈ trackInterior q, x ∉ Set.range ρ
+  notMem_range : ∀ x ∈ trackInterior q, x ∉ Set.range ρ
   /-- Every vertex of `D` is old or internal to the new track. -/
   cover : ∀ x, x ∈ Set.range ρ ∨ x ∈ trackInterior q
   /-- The edges of `D` are the old edges and the edges of the new track. -/

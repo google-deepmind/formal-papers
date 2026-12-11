@@ -47,10 +47,9 @@ theorem subgraph_le_branch_of_small_separation {W : Type*} [Finite W] (H : Simpl
     (∃ q : List W, IsBranch H q ∧ C.verts ⊆ {v : W | v ∈ q} ∧ C.edgeSet ⊆ trackEdges q) ∨
     (∃ q : List W, IsBranch H q ∧ D.verts ⊆ {v : W | v ∈ q} ∧ D.edgeSet ⊆ trackEdges q) := by
   classical
-  have := Fintype.ofFinite W
   apply side_in_branch_of_separation H C D hunion hCne hDne
   · intro x y hxb hyb hx hy
-    exact branch_rchIn_compl_of_ncard_le_two
+    exact branch_reachableIn_compl_of_ncard_le_two
       hc3 (C.verts ∩ D.verts) hcap hxb hyb hx hy
   · intro E hEne hES hEcl hEnb
     exact branchless_side_contained

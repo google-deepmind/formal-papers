@@ -228,7 +228,7 @@ theorem exists_antipath_interior_in {X : Set V} (hX : AnticonnectedSet G X) {u v
 theorem isChain_of_isPathList {p : List V} (h : IsPathList G p) : List.IsChain G.Adj p := by
   refine List.isChain_iff_getElem.mpr ?_
   intro i hi
-  exact (h.adj_iff i (i + 1) (by omega) hi).mpr (Or.inl rfl)
+  exact (h.adj_iff (i := i) (j := i + 1) (by omega) hi).mpr (Or.inl rfl)
 
 /-- The vertex set of any list with adjacent consecutive entries is connected. -/
 theorem connectedSet_setOf_mem_of_isChain {p : List V} (h : List.IsChain G.Adj p) :

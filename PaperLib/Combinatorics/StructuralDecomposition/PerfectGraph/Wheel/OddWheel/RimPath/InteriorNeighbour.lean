@@ -115,7 +115,6 @@ private theorem core [Finite V] {G : SimpleGraph V} (hG : InF6 G)
     (honly : ∀ t, t ≤ L → VertexComplete G (D t) Y' → (t = s ∨ t = s + 1)) :
     False := by
   classical
-  have := Fintype.ofFinite V
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hG
   have hsL' : s + 1 < L := by
     rw [Nat.even_iff] at hLeven hseven
@@ -207,7 +206,6 @@ theorem arc_has_interior_neighbour [Finite V] {G : SimpleGraph V} (hG : InF6 G)
     (hvC : v ∉ C) (hvY : v ∉ Y) (hvnc : ¬ VertexComplete G v Y) :
     ArcHasInteriorNeighbour G C Y v := by
   classical
-  have := Fintype.ofFinite V
   intro k L x y hL1 hLn hx hy hvx hvy hint hopp
   by_contra hLne
   have hL2 : 2 ≤ L := by omega

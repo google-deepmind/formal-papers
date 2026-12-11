@@ -62,7 +62,7 @@ private theorem edge_index {W : Type*} {G : SimpleGraph W} {P : List W} (hP : Is
   obtain ⟨j, hj, hju⟩ := List.getElem_of_mem hu
   obtain ⟨j', hj', hjv⟩ := List.getElem_of_mem hv
   have h : j + 1 = j' ∨ j' + 1 = j :=
-    (path_adj_iff hP hj hj').mp (by rw [hju, hjv]; exact hadj)
+    (hP.adj_iff hj hj').mp (by rw [hju, hjv]; exact hadj)
   rcases h with h | h
   · refine ⟨j, by omega, Or.inl ⟨hju, ?_⟩⟩
     rw [gidx P h (by omega) hj']
@@ -82,7 +82,7 @@ private theorem exists_common_nonneighbour_in_X [Finite V] {G : SimpleGraph V} (
     (hXuniq : ∀ w ∈ P, VertexComplete G w X ↔ w = p₁ ∨ w = pₙ)
     {i : ℕ} (hi : i + 1 < P.length) (hi2 : 2 ≤ i) (hi3 : i + 3 ≤ P.length) :
     ∃ x ∈ X, ¬ G.Adj x (P[i]'(by omega)) ∧ ¬ G.Adj x (P[i + 1]'hi) := by
-  have hnd : P.Nodup := path_nodup hP
+  have hnd : P.Nodup := hP.nodup
   have hp₁mem : p₁ ∈ P := hp₁eq ▸ List.getElem_mem _
   have hpₙmem : pₙ ∈ P := hpₙeq ▸ List.getElem_mem _
   have hnotX : ∀ (k : ℕ) (hk : k < P.length), 1 ≤ k → k + 2 ≤ P.length →
@@ -214,7 +214,7 @@ private theorem exists_disjoint_complete_edge_on_gap_hole [Finite V] {G : Simple
     · exfalso
       obtain ⟨k, hk, -, -, rfl⟩ := honP u' hu'C hux
       obtain ⟨k', hk', -, -, rfl⟩ := honP v' hv'C hvx
-      rcases (path_adj_iff hP hk hk').mp hadj' with h | h
+      rcases (hP.adj_iff hk hk').mp hadj' with h | h
       · have hklt : k + 1 < P.length := by omega
         have hki := huniq k hklt hu'Y (by rw [gidx P h hklt hk']; exact hv'Y)
         refine hne' ?_
@@ -321,7 +321,7 @@ private theorem ne_one_yEdges_of_pseudowheel [Finite V] {G : SimpleGraph V} (hG 
     False := by
   have ⟨hF6, hnoOW, _⟩ := hG
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hF6
-  have hnd : P.Nodup := path_nodup hP
+  have hnd : P.Nodup := hP.nodup
   have hp₁mem : p₁ ∈ P := hp₁eq ▸ List.getElem_mem _
   have hpₙmem : pₙ ∈ P := hpₙeq ▸ List.getElem_mem _
   obtain ⟨e₀, he₀⟩ := Set.ncard_eq_one.mp heq1

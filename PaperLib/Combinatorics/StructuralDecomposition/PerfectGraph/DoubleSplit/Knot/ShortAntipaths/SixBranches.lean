@@ -157,10 +157,10 @@ private theorem knotLongBranch_packages {V : Type*}
     rw [hNc₄, hs.nbrs_b₂]
     exact triple_sdiff_third (hs.ne_p_q (Or.inr hs.b₂_mem) (Or.inl hs.y₁_mem))
       (hs.ne_p_q (Or.inr hs.b₂_mem) (Or.inr hs.x₂_mem))
-  exact ⟨⟨hs.hP₁.1, hodd₁, hs.a₁_mem, hs.b₁_mem, hs.a₁_ne_b₁, hcov₁, hdis₁, hfa₁, hfb₁⟩,
-    ⟨hs.hP₁.1, hodd₁, hs.b₁_mem, hs.a₁_mem, hs.a₁_ne_b₁.symm, hcov₁, hdis₁, hfb₁, hfa₁⟩,
-    ⟨hs.hP₂.1, hodd₂, hs.a₂_mem, hs.b₂_mem, hs.a₂_ne_b₂, hcov₂, hdis₂, hfa₂, hfb₂⟩,
-    ⟨hs.hP₂.1, hodd₂, hs.b₂_mem, hs.a₂_mem, hs.a₂_ne_b₂.symm, hcov₂, hdis₂, hfb₂, hfa₂⟩⟩
+  exact ⟨⟨hs.isPathFrom_P₁.1, hodd₁, hs.a₁_mem, hs.b₁_mem, hs.a₁_ne_b₁, hcov₁, hdis₁, hfa₁, hfb₁⟩,
+    ⟨hs.isPathFrom_P₁.1, hodd₁, hs.b₁_mem, hs.a₁_mem, hs.a₁_ne_b₁.symm, hcov₁, hdis₁, hfb₁, hfa₁⟩,
+    ⟨hs.isPathFrom_P₂.1, hodd₂, hs.a₂_mem, hs.b₂_mem, hs.a₂_ne_b₂, hcov₂, hdis₂, hfa₂, hfb₂⟩,
+    ⟨hs.isPathFrom_P₂.1, hodd₂, hs.b₂_mem, hs.a₂_mem, hs.a₂_ne_b₂.symm, hcov₂, hdis₂, hfb₂, hfa₂⟩⟩
 
 /-- The eight oriented `KnotShortBranch` packages for the four one-edge branches of a
 short-antipath knot. -/
@@ -252,7 +252,7 @@ private theorem knotShortBranch_packages {V : Type*}
 
 /-- A one-edge branch in a `K₄`-subdivision carries a single vertex of `G` under the line-graph
 isomorphism. -/
-private lemma branch_support_eq_singleton {V : Type*} [Finite V] {n : ℕ}
+private lemma branch_support_eq_singleton {V : Type*} {n : ℕ}
     {G : SimpleGraph V} {H : SimpleGraph (Fin n)} {K : Set V}
     (phi : H.lineGraph ≃g G.induce K) (happ : IsAppearance G (⊤ : SimpleGraph (Fin 4)) H K)
     {q : List (Fin n)} {R : List V} {d₁ d₂ u v : Fin n} {w : V}
@@ -263,7 +263,6 @@ private lemma branch_support_eq_singleton {V : Type*} [Finite V] {n : ℕ}
     (huv : H.Adj u v) (hw : ∃ he : s(u, v) ∈ H.edgeSet, (↑(phi ⟨s(u, v), he⟩) : V) = w)
     (hu : u ∈ branchVertices H) (hv : v ∈ branchVertices H)
     (hmatch : (d₁ = u ∧ d₂ = v) ∨ (d₁ = v ∧ d₂ = u)) : {v' : V | v' ∈ R} = {w} := by
-  have := Fintype.ofFinite V
   obtain ⟨ι, T, hι, htrack, hlenT, hrev, hdisjint, hnew, hcover, hedges⟩ :=
     happ.isBipartiteSubdivision.1
   have hmatch' : (u = d₁ ∧ v = d₂) ∨ (u = d₂ ∧ v = d₁) := by
@@ -282,7 +281,7 @@ private lemma branch_support_eq_singleton {V : Type*} [Finite V] {n : ℕ}
   · rintro rfl; exact ⟨s(u, v), he, rfl, hval.symm⟩
 
 /-- Two branches of a `K₄`-subdivision with the same ends carry the same vertex set in `G`. -/
-private lemma branch_support_eq_of_same_ends {V : Type*} [Finite V] {n : ℕ}
+private lemma branch_support_eq_of_same_ends {V : Type*} {n : ℕ}
     {G : SimpleGraph V} {H : SimpleGraph (Fin n)} {K : Set V}
     (phi : H.lineGraph ≃g G.induce K) (happ : IsAppearance G (⊤ : SimpleGraph (Fin 4)) H K)
     {q qa : List (Fin n)} {R Pl : List V} {d₁ d₂ u v : Fin n}
@@ -294,7 +293,6 @@ private lemma branch_support_eq_of_same_ends {V : Type*} [Finite V] {n : ℕ}
     (hPl : {v' : V | v' ∈ Pl} = {v' : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
       e ∈ trackEdges qa ∧ v' = (↑(phi ⟨e, he⟩) : V)})
     (hmatch : (d₁ = u ∧ d₂ = v) ∨ (d₁ = v ∧ d₂ = u)) : {v' : V | v' ∈ R} = {v' : V | v' ∈ Pl} := by
-  have := Fintype.ofFinite V
   obtain ⟨ι, T, hι, htrack, hlenT, hrev, hdisjint, hnew, hcover, hedges⟩ :=
     happ.isBipartiteSubdivision.1
   have hmatch' : (u = d₁ ∧ v = d₂) ∨ (u = d₂ ∧ v = d₁) := by
@@ -318,7 +316,7 @@ from `d₁` to `d₂`, carried by the path `R` of `G` whose ends `r₁` and `r�
 `d₂`. Then either `R` has the vertex set of `P₁` or `P₂`, with `r₁` and `r₂` the two ends of that
 path, or `R` is a single vertex among `x₁, y₁, x₂, y₂`. In each case the conclusion also describes
 the neighbours of the ends in the rest of the knot. -/
-theorem long_or_short_of_branch {V : Type*} [Finite V]
+theorem long_or_short_of_branch {V : Type*}
     (G : SimpleGraph V) (P₁ P₂ Q₁ Q₂ : List V) (a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ : V)
     (hknot : IsKnot G P₁ P₂ Q₁ Q₂)
     (hP₁ : IsPathFrom G P₁ a₁ b₁) (hP₂ : IsPathFrom G P₂ a₂ b₂)
@@ -347,7 +345,6 @@ theorem long_or_short_of_branch {V : Type*} [Finite V]
         (x, y, Q') = (x₂, y₂, Q₁) ∨ (x, y, Q') = (y₂, x₂, Q₁)) ∧
       KnotShortBranch G x y K ({v | v ∈ P₁} ∪ {v | v ∈ P₂} ∪ {v | v ∈ Q'}) (N d₁) (N d₂) ∧
       {v | v ∈ R} = {x} ∧ r₁ = x ∧ r₂ = x) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨-, -, h12, h23, h34, h41, hbv, hex12, hex23, hex34, hex41,
     hNc₁, hNc₂, hNc₃, hNc₄, ⟨qA, hqA, hqAt, hPA⟩, ⟨qB, hqB, hqBt, hPB⟩⟩ := hdict

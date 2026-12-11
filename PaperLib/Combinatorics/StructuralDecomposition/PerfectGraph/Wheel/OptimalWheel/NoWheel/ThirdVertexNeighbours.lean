@@ -278,7 +278,6 @@ theorem not_vertexComplete_of_adj_third_vertex [Finite V] (G : SimpleGraph V) (h
     (huadj : G.Adj v₁ u) :
     ¬ VertexComplete G u Y := by
   classical
-  have := Fintype.ofFinite V
   intro huY
   have hw : IsWheel G C Y := hopt.1
   have hC : IsHoleList G C := hw.isHoleList
@@ -289,13 +288,13 @@ theorem not_vertexComplete_of_adj_third_vertex [Finite V] (G : SimpleGraph V) (h
   have hnb' := hnb
   obtain ⟨-, -, -, -, -, hnbOnly⟩ := hnb'
   subst hTeq
-  have hnd : ([z, y, v₁, w] : List V).Nodup := path_nodup hpath.1
+  have hnd : ([z, y, v₁, w] : List V).Nodup := hpath.1.nodup
   have hyint : y ∈ interior ([z, y, v₁, w] : List V) := by simp [interior]
   have hvint : v₁ ∈ interior ([z, y, v₁, w] : List V) := by simp [interior]
   have hzy : G.Adj z y := by simpa using path_adj_succ hpath.1 (i := 0) (by simp)
   have hyv : G.Adj y v₁ := by simpa using path_adj_succ hpath.1 (i := 1) (by simp)
   have hzv : ¬ G.Adj z v₁ := by
-    simpa using path_adj_iff hpath.1 (i := 0) (j := 2) (by simp) (by simp)
+    simpa using hpath.1.adj_iff (i := 0) (j := 2) (by simp) (by simp)
   have hyv0 : y ≠ x₀ ∧ y ≠ x₁ := havoid y (by simp)
   have hv10 : v₁ ≠ x₀ ∧ v₁ ≠ x₁ := havoid v₁ (by simp)
   have hyC : y ∉ C := fun h => (hnbOnly y h hzy).elim hyv0.1 hyv0.2

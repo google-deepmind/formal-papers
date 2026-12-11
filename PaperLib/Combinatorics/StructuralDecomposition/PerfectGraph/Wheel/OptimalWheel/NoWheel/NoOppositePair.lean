@@ -63,7 +63,6 @@ private theorem four_neighbours_of_extra [Finite V] {G : SimpleGraph V} {C : Lis
     (hvp₁ : G.Adj v p₁) (hvp₂ : G.Adj v p₂) (hvp₃ : G.Adj v p₃) (hvr : G.Adj v r)
     (hr : r ∉ ({p₁, p₂, p₃} : Set V)) :
     4 ≤ {c : V | c ∈ C ∧ G.Adj v c}.ncard := by
-  have := Fintype.ofFinite V
   have hnd : ([p₁, p₂, p₃] : List V).Nodup := hP.2.1
   have h12 : p₁ ≠ p₂ := by intro h; subst p₂; simp at hnd
   have h13 : p₁ ≠ p₃ := by intro h; subst p₃; simp at hnd
@@ -93,7 +92,6 @@ theorem false_of_nonadj_opposite_rim_neighbours [Finite V] (G : SimpleGraph V) (
     (v a b : V) (hvC : v ∉ C) (hvY : v ∉ Y) (hvnc : ¬ VertexComplete G v Y)
     (haC : a ∈ C) (hbC : b ∈ C) (hva : G.Adj v a) (hvb : G.Adj v b)
     (hnab : ¬ G.Adj a b) (hopp : OppositeWheelParity G C Y a b) : False := by
-  have := Fintype.ofFinite V
   classical
   have hw : IsWheel G C Y := hopt.1
   have hC : IsHoleList G C := hw.isHoleList

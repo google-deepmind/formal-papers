@@ -61,7 +61,6 @@ theorem exists_clean_path_to_rim_remainder [Finite V] (G : SimpleGraph V) (hG : 
       IsPathFrom G T z w ∧ w ∈ C ∧ w ≠ z ∧ w ≠ x₀ ∧ w ≠ x₁ ∧
       (∀ v ∈ T, v ≠ x₀ ∧ v ≠ x₁) ∧
       (∀ v ∈ interior T, v ∉ Y ∧ ¬ VertexComplete G v Y) := by
-  have := Fintype.ofFinite V
   classical
   have hw : IsWheel G C Y := hopt.1
   have hC : IsHoleList G C := hw.isHoleList

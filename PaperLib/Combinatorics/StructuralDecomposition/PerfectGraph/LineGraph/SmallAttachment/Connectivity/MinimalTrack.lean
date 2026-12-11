@@ -37,9 +37,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W] {H : SimpleGraph W}
+variable {W : Type*} {H : SimpleGraph W}
 
-omit [Fintype W] [DecidableEq W] in
 /-- Cutting a track at the first vertex lying in a target set. -/
 theorem exists_first_hit {R : List W} {c z : W} (hR : IsTrackFrom H R c z)
     (A : Set W) (hz : z ∈ A) (hc : c ∉ A) :
@@ -78,7 +77,6 @@ theorem exists_first_hit {R : List W} {c z : W} (hR : IsTrackFrom H R c z)
   · rw [length_trackSlice R hk (by omega)]
     omega
 
-omit [Fintype W] [DecidableEq W] in
 /-- Every track with at least two vertices can be replaced by a track with the same ends, using only
 its own vertices, on which the first vertex has exactly one neighbour, namely the second vertex. -/
 theorem exists_no_chord_at_head {S : List W} {c w : W} (hS : IsTrackFrom H S c w)
@@ -141,12 +139,10 @@ theorem exists_no_chord_at_head {S : List W} {c w : W} (hS : IsTrackFrom H S c w
         exact hslice.head?_eq
       rw [h0, ← hky, getElem_eq_of_index_eq S hkeq hk hjlt]
 
-omit [Fintype W] [DecidableEq W] in
 /-- An internal vertex of a branch has both its neighbours on the branch. -/
 theorem neighbors_of_branch_interior [Finite W]
     {q : List W} (hq : IsBranch H q) {x : W} (hx : x ∈ trackInterior q) :
     ∀ y, H.Adj x y → y ∈ q := by
-  have := Fintype.ofFinite W
   classical
   obtain ⟨j, hj, rfl⟩ := (mem_trackInterior_iff q x).mp hx
   have hnd : q.Nodup := hq.1.2.1
@@ -182,13 +178,11 @@ theorem neighbors_of_branch_interior [Finite W]
   · have : y = q[j + 2]'(by omega) := hh
     exact this ▸ List.getElem_mem _
 
-omit [DecidableEq W] [Fintype W] in
 /-- A track avoiding both ends of a branch never meets the branch, provided it starts off it. -/
 theorem track_avoids_branch [Finite W]
     {q : List W} (hq : IsBranch H q) {v₁ v₂ : W} (hqe : IsTrackFrom H q v₁ v₂)
     (hq2 : 2 ≤ q.length) {S : List W} {c w : W} (hS : IsTrackFrom H S c w)
     (hcq : c ∉ q) (hv₁ : v₁ ∉ S) (hv₂ : v₂ ∉ S) : ∀ x ∈ S, x ∉ q := by
-  have := Fintype.ofFinite W
   classical
   have hpos : 0 < S.length := List.length_pos_of_ne_nil hS.ne_nil
   have hS0 : S[0]'hpos = c := track_head hS hpos

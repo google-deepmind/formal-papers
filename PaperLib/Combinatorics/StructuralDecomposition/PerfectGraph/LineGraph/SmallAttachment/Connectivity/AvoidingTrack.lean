@@ -37,13 +37,11 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {U : Type*} [Fintype U] [DecidableEq U]
+variable {U : Type*}
 
-omit [Fintype U] [DecidableEq U] in
 /-- A neighbour of `b₁` different from two prescribed vertices. -/
 private theorem exists_third_neighbor [Finite U] {J : SimpleGraph U} (hJ : IsKConnected J 3)
     (b₁ x y : U) : ∃ a, J.Adj b₁ a ∧ a ≠ x ∧ a ≠ y := by
-  have := Fintype.ofFinite U
   classical
   have hdeg := three_le_degree_of_three_connected J hJ b₁
   by_contra hcon
@@ -59,16 +57,14 @@ private theorem exists_third_neighbor [Finite U] {J : SimpleGraph U} (hJ : IsKCo
     simpa using this
   omega
 
-omit [Fintype U] [DecidableEq U] in
 /-- **The skeleton cycle, with a prescribed first edge.**  A track between the ends of an edge
 of a 3-connected graph which starts along a prescribed edge, avoids a prescribed third vertex
 and does not use the edge `b₁b₂`. -/
-theorem exists_avoiding_track_first [Finite U] {J : SimpleGraph U} (hJ : IsKConnected J 3)
+theorem exists_avoiding_track_first {J : SimpleGraph U} (hJ : IsKConnected J 3)
     {b₁ b₂ u a : U} (hb : J.Adj b₁ b₂) (hba : J.Adj b₁ a) (hab₂ : a ≠ b₂) (hau : a ≠ u)
     (hu₁ : u ≠ b₁) (hu₂ : u ≠ b₂) :
     ∃ t : List U, IsTrackFrom J t b₁ b₂ ∧ u ∉ t ∧ s(b₁, b₂) ∉ trackEdges t ∧
       3 ≤ t.length ∧ t[1]? = some a := by
-  have := Fintype.ofFinite U
   classical
   set S : Set U := {b₁, u} with hS
   have hScard : S.ncard < 3 := by
@@ -146,14 +142,12 @@ theorem exists_avoiding_track_first [Finite U] {J : SimpleGraph U} (hJ : IsKConn
   · rw [List.getElem?_cons_succ]
     rw [← List.head?_eq_getElem?]; exact hR.2.1
 
-omit [Fintype U] [DecidableEq U] in
 /-- **The skeleton cycle.**  A track between the ends of an edge of a 3-connected graph which
 avoids a prescribed third vertex and does not use the edge. -/
 theorem exists_avoiding_track [Finite U] {J : SimpleGraph U} (hJ : IsKConnected J 3)
     {b₁ b₂ u : U} (hb : J.Adj b₁ b₂) (hu₁ : u ≠ b₁) (hu₂ : u ≠ b₂) :
     ∃ t : List U, IsTrackFrom J t b₁ b₂ ∧ u ∉ t ∧ s(b₁, b₂) ∉ trackEdges t ∧
       3 ≤ t.length := by
-  have := Fintype.ofFinite U
   classical
   obtain ⟨a, hba, hab₂, hau⟩ := exists_third_neighbor hJ b₁ b₂ u
   obtain ⟨t, h1, h2, h3, h4, -⟩ := exists_avoiding_track_first hJ hb hba hab₂ hau hu₁ hu₂

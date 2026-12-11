@@ -65,29 +65,32 @@ neighbour of `p₁` in `F`. -/
 structure MixedFirstAttachments (G : SimpleGraph V) (C : List V) (Y F : Set V) (P : List V)
     (x₁ x₂ f₁ fk p₁ p₂ : V) (π : V → ℕ) : Prop where
   /-- The ambient attachment path configuration. -/
-  cfg : AttachmentPathConfig G C Y F P x₁ x₂ f₁ fk
+  attachmentPathConfig : AttachmentPathConfig G C Y F P x₁ x₂ f₁ fk
   /-- Wheel parity takes values in `{0, 1}`. -/
-  pi2 : ∀ z : V, π z < 2
+  parity_lt_two : ∀ z : V, π z < 2
   /-- `π` classifies wheel parity on `C`. -/
-  piSpec : ∀ a b : V, a ∈ C → b ∈ C → a ≠ b → (SameWheelParity G C Y a b ↔ π a = π b)
+  sameWheelParity_iff : ∀ a b : V, a ∈ C → b ∈ C → a ≠ b →
+    (SameWheelParity G C Y a b ↔ π a = π b)
   /-- The attachment set `X₁` equals `{p₁, p₂}`. -/
-  X₁eq : rimAttachments G C (F \ {fk}) = {p₁, p₂}
+  rimAttachments_eq_pair : rimAttachments G C (F \ {fk}) = {p₁, p₂}
   /-- `p₁` and `p₂` are adjacent on the rim. -/
-  adj12 : G.Adj p₁ p₂
+  adj_p₁_p₂ : G.Adj p₁ p₂
   /-- `p₁` is `Y`-complete. -/
-  yc1 : VertexComplete G p₁ Y
+  vertexComplete_p₁ : VertexComplete G p₁ Y
   /-- `p₂` is `Y`-complete. -/
-  yc2 : VertexComplete G p₂ Y
+  vertexComplete_p₂ : VertexComplete G p₂ Y
   /-- `p₁` and `p₂` have opposite wheel parity. -/
-  piNe : π p₁ ≠ π p₂
+  parity_ne : π p₁ ≠ π p₂
   /-- Every member of `X₂` has the same wheel parity as `p₂`. -/
-  X₂par : ∀ z ∈ rimAttachments G C (F \ {f₁}), π z = π p₂
+  parity_eq_of_mem_rimAttachments : ∀ z ∈ rimAttachments G C (F \ {f₁}), π z = π p₂
   /-- `p₁` does not belong to `X₂`. -/
-  p₁notX₂ : p₁ ∉ rimAttachments G C (F \ {f₁})
+  p₁_notMem_rimAttachments : p₁ ∉ rimAttachments G C (F \ {f₁})
   /-- `f₁` is adjacent to `p₁`. -/
-  adjp₁f₁ : G.Adj p₁ f₁
-  p₁C : p₁ ∈ C
-  p₂C : p₂ ∈ C
+  adj_p₁_f₁ : G.Adj p₁ f₁
+  /-- `p₁` lies on the rim. -/
+  p₁_mem_C : p₁ ∈ C
+  /-- `p₂` lies on the rim. -/
+  p₂_mem_C : p₂ ∈ C
 
 /-- Build a `MixedFirstAttachments` structure once `p₁, p₂` are ordered so that `X₂` shares the
 parity of `p₂`. -/
@@ -111,19 +114,19 @@ private theorem mk_mixedFirstAttachments {G : SimpleGraph V} {C : List V} {Y F :
     by_contra hgne
     exact hp₁notX₂ ⟨hp₁C, g, ⟨hg.1, hgne⟩, hgadj⟩
   exact
-    { cfg := h
-      pi2 := hπ2
-      piSpec := hπ
-      X₁eq := hX₁eq
-      adj12 := hadj
-      yc1 := hy1
-      yc2 := hy2
-      piNe := hπne
-      X₂par := fun z hz => (hmono2 z hz z₀ hz₀).trans hzp₂
-      p₁notX₂ := hp₁notX₂
-      adjp₁f₁ := hgf₁ ▸ hgadj
-      p₁C := hp₁C
-      p₂C := hp₂C }
+    { attachmentPathConfig := h
+      parity_lt_two := hπ2
+      sameWheelParity_iff := hπ
+      rimAttachments_eq_pair := hX₁eq
+      adj_p₁_p₂ := hadj
+      vertexComplete_p₁ := hy1
+      vertexComplete_p₂ := hy2
+      parity_ne := hπne
+      parity_eq_of_mem_rimAttachments := fun z hz => (hmono2 z hz z₀ hz₀).trans hzp₂
+      p₁_notMem_rimAttachments := hp₁notX₂
+      adj_p₁_f₁ := hgf₁ ▸ hgadj
+      p₁_mem_C := hp₁C
+      p₂_mem_C := hp₂C }
 
 /-- In an attachment path configuration, if `AttachmentSetsNotBothMixed` holds and `X₁` has two
 vertices of opposite wheel parity, then the configuration `MixedFirstAttachments` holds for some
@@ -133,16 +136,15 @@ theorem exists_mixedFirstAttachments [Finite V] {G : SimpleGraph V} {C : List V}
         AttachmentSetsNotBothMixed G)
     (hopp1 : HasOppositeParityPair G C Y (rimAttachments G C (F \ {fk}))) :
     ∃ (p₁ p₂ : V) (π : V → ℕ), MixedFirstAttachments G C Y F P x₁ x₂ f₁ fk p₁ p₂ π := by
-  have := Fintype.ofFinite V
   classical
-  have hC : IsHoleList G C := h.wheel.isHoleList
+  have hC : IsHoleList G C := h.isWheel.isHoleList
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := h.inF6
-  have heven : Even (cycCount G Y C C.length) := even_cycCount_of_wheel hBerge h.wheel
+  have heven : Even (cycCount G Y C C.length) := even_cycCount_of_wheel hBerge h.isWheel
   obtain ⟨π, hπ2, hπ⟩ := exists_parity_function hC heven
   -- `X₁` consists of two adjacent vertices `u, v` of opposite wheel parity.
   obtain ⟨u, v, hu, hv, huv, hopuv, hall⟩ :=
     eq_pair_of_hasOppositeParityPair (Z := rimAttachments G C (F \ {fk}))
-      hC (fun z hz => hz.1) h.dich₁ hopp1
+      hC (fun z hz => hz.1) h.not_hasOppositeParityPair_and_hasNonadjacentPair₁ hopp1
   obtain ⟨hopuvne, huC, hvC, hopuvnsame⟩ := hopuv
   have hπuv : π u ≠ π v := fun he => hopuvnsame ((hπ u v huC hvC hopuvne).mpr he)
   have hX₁eq : rimAttachments G C (F \ {fk}) = {u, v} := by
@@ -175,21 +177,21 @@ theorem exists_mixedFirstAttachments [Finite V] {G : SimpleGraph V} {C : List V}
     by_contra hcon
     push Not at hcon
     have hx₁ : x₁ ∈ rimAttachments G C (F \ {fk}) := by
-      rcases (h.union ▸ h.att₁ : x₁ ∈ rimAttachments G C (F \ {fk}) ∪
-          rimAttachments G C (F \ {f₁})) with hm | hm
+      rcases (h.rimAttachments_eq_union ▸ h.x₁_mem_rimAttachments :
+          x₁ ∈ rimAttachments G C (F \ {fk}) ∪ rimAttachments G C (F \ {f₁})) with hm | hm
       · exact hm
       · exact absurd hm (hcon x₁)
     have hx₂ : x₂ ∈ rimAttachments G C (F \ {fk}) := by
-      rcases (h.union ▸ h.att₂ : x₂ ∈ rimAttachments G C (F \ {fk}) ∪
-          rimAttachments G C (F \ {f₁})) with hm | hm
+      rcases (h.rimAttachments_eq_union ▸ h.x₂_mem_rimAttachments :
+          x₂ ∈ rimAttachments G C (F \ {fk}) ∪ rimAttachments G C (F \ {f₁})) with hm | hm
       · exact hm
       · exact absurd hm (hcon x₂)
-    refine h.nadj ?_
+    refine h.not_adj ?_
     rcases hall x₁ hx₁ with rfl | rfl <;> rcases hall x₂ hx₂ with rfl | rfl
-    · exact absurd rfl h.opp.1
+    · exact absurd rfl h.oppositeWheelParity.1
     · exact huv
     · exact huv.symm
-    · exact absurd rfl h.opp.1
+    · exact absurd rfl h.oppositeWheelParity.1
   -- Label `p₂` as the member of `X₁` whose wheel parity matches `X₂`.
   by_cases hcase : π z₀ = π u
   · exact ⟨v, u, π, mk_mixedFirstAttachments h hπ2 hπ (by rw [hX₁eq, Set.pair_comm])

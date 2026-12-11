@@ -31,7 +31,7 @@ complete to `Y`.
 * `leftClique`: the end clique at the first end
 * `rightClique`: the end clique at the second end
 * `rung`: the rung of the distinguished branch
-* `SameBranchReplacementData`: the data of a rung replacement on the distinguished branch
+* `IsSameBranchReplacement`: a rung replacement on the distinguished branch
 
 ## Main results
 
@@ -52,7 +52,7 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 /-- A new appearance with its distinguished odd branch. -/
-structure BranchAppearance {V U : Type*} (G : SimpleGraph V) (J : SimpleGraph U) where
+@[ext] structure BranchAppearance {V U : Type*} (G : SimpleGraph V) (J : SimpleGraph U) where
   /-- The number of vertices of the subdivision graph `H`. -/
   m : ℕ
   /-- The subdivision graph whose line graph gives the new appearance of `J`. -/
@@ -61,27 +61,32 @@ structure BranchAppearance {V U : Type*} (G : SimpleGraph V) (J : SimpleGraph U)
   K : Set V
   /-- The graph isomorphism from `L(H)` to `G[K]`. -/
   φ : H.lineGraph ≃g G.induce K
-  happ : IsAppearance G J H K
+  /-- `H` and `K` form an appearance of `J` in `G`. -/
+  isAppearance : IsAppearance G J H K
   /-- The distinguished odd branch of `H`, listed as its vertex sequence. -/
   B : List (Fin m)
   /-- The first endpoint of the distinguished branch `B`. -/
   c₁ : Fin m
   /-- The second endpoint of the distinguished branch `B`. -/
   c₂ : Fin m
-  hbranch : IsBranch H B
-  hfrom : IsTrackFrom H B c₁ c₂
-  hodd : Odd (trackLength B)
-  hlen : 3 ≤ trackLength B
+  /-- The list `B` is a branch of `H`. -/
+  isBranch : IsBranch H B
+  /-- The branch `B` runs from `c₁` to `c₂`. -/
+  isTrackFrom : IsTrackFrom H B c₁ c₂
+  /-- The branch `B` has odd length. -/
+  odd_trackLength : Odd (trackLength B)
+  /-- The branch `B` has length at least three. -/
+  three_le_trackLength : 3 ≤ trackLength B
 
 namespace BranchAppearance
 
 variable {V U : Type*} {G : SimpleGraph V} {J : SimpleGraph U}
 
 /-- The clique of edges incident with the first distinguished branch end. -/
-@[expose] def leftClique (a : BranchAppearance G J) : Set V := NSet G a.H a.K a.φ a.c₁
+@[expose] def leftClique (a : BranchAppearance G J) : Set V := vertexStar G a.H a.K a.φ a.c₁
 
 /-- The clique of edges incident with the second distinguished branch end. -/
-@[expose] def rightClique (a : BranchAppearance G J) : Set V := NSet G a.H a.K a.φ a.c₂
+@[expose] def rightClique (a : BranchAppearance G J) : Set V := vertexStar G a.H a.K a.φ a.c₂
 
 /-- The vertices of the distinguished rung in the new appearance. -/
 @[expose] def rung (a : BranchAppearance G J) : Set V :=
@@ -91,10 +96,9 @@ variable {V U : Type*} {G : SimpleGraph V} {J : SimpleGraph U}
 /-- The two endpoint cliques have at least three vertices. -/
 theorem three_le_cliques [Finite U] [Finite V] (a : BranchAppearance G J)
     (hJ : IsKConnected J 3) : 3 ≤ a.leftClique.ncard ∧ 3 ≤ a.rightClique.ncard := by
-  have := Fintype.ofFinite U
   obtain ⟨_, hc₁, hc₂, _⟩ := branchEnds_ne_and_not_adj
-    J hJ a.H a.happ.isBipartiteSubdivision.1 a.B a.c₁ a.c₂ a.hbranch a.hfrom
-    (by have := a.hlen; omega)
+    J hJ a.H a.isAppearance.isBipartiteSubdivision.1 a.B a.c₁ a.c₂ a.isBranch a.isTrackFrom
+    (by have := a.three_le_trackLength; omega)
   exact ⟨three_le_nset_ncard G a.H a.K a.φ a.c₁ hc₁,
     three_le_nset_ncard G a.H a.K a.φ a.c₂ hc₂⟩
 
@@ -102,10 +106,9 @@ theorem three_le_cliques [Finite U] [Finite V] (a : BranchAppearance G J)
 A common rung vertex would represent the edge directly joining the two branch ends. -/
 theorem cliques_disjoint [Finite U] (a : BranchAppearance G J)
     (hJ : IsKConnected J 3) : Disjoint a.leftClique a.rightClique := by
-  have := Fintype.ofFinite U
   obtain ⟨hne, _, _, hnadj⟩ := branchEnds_ne_and_not_adj
-    J hJ a.H a.happ.isBipartiteSubdivision.1 a.B a.c₁ a.c₂ a.hbranch a.hfrom
-    (by have := a.hlen; omega)
+    J hJ a.H a.isAppearance.isBipartiteSubdivision.1 a.B a.c₁ a.c₂ a.isBranch a.isTrackFrom
+    (by have := a.three_le_trackLength; omega)
   apply Set.disjoint_left.mpr
   rintro x ⟨e, he, hec, hxe⟩ ⟨f, hf, hfc, hxf⟩
   have hef : (⟨e, he⟩ : a.H.edgeSet) = ⟨f, hf⟩ :=
@@ -125,55 +128,55 @@ theorem cliques_diff_complete_subsingleton [Finite V] [Finite U]
     (hYdom : ∀ y ∈ Y, IsDominantFor G a.leftClique a.rightClique y) :
     (a.leftClique \ {x | VertexComplete G x Y}).Subsingleton ∧
       (a.rightClique \ {x | VertexComplete G x Y}).Subsingleton :=
-  haveI := Fintype.ofFinite V
   open scoped Classical in
-  endCliques_not_complete_subsingleton G hG J hJ a.H a.K a.φ a.happ
-    a.B a.c₁ a.c₂ a.hbranch a.hfrom a.hodd a.hlen Y hYanti hYdom
+  endCliques_not_complete_subsingleton G hG J hJ a.H a.K a.φ a.isAppearance
+    a.B a.c₁ a.c₂ a.isBranch a.isTrackFrom a.odd_trackLength a.three_le_trackLength Y hYanti hYdom
 
 /-- If each end clique has at most one vertex outside `X`, then the rung side and the rest of the
 new appearance are anticomplete once the vertices of `X` in the end cliques are removed. -/
-theorem sides_anticomplete [Finite V]
+theorem sides_anticomplete
     (a : BranchAppearance G J) (X : Set V)
     (hsmall : (a.leftClique \ X).Subsingleton ∧ (a.rightClique \ X).Subsingleton) :
     G.IsAntiCompleteBetween (a.rung \ (X ∩ (a.leftClique ∪ a.rightClique)))
       ((a.K \ a.rung) \ (X ∩ (a.leftClique ∪ a.rightClique))) :=
-  haveI := Fintype.ofFinite V
   open scoped Classical in
   rung_side_anticomplete_other_side
-    G a.H a.K a.φ a.B a.c₁ a.c₂ a.hbranch a.hfrom X
+    G a.H a.K a.φ a.B a.c₁ a.c₂ a.isBranch a.isTrackFrom X
     (X ∩ (a.leftClique ∪ a.rightClique)) a.rung
     (a.rung \ (X ∩ (a.leftClique ∪ a.rightClique)))
     ((a.K \ a.rung) \ (X ∩ (a.leftClique ∪ a.rightClique))) rfl rfl rfl rfl hsmall
 
 end BranchAppearance
 
-/-- The data of a rung replacement of the distinguished branch: the old rung ends `r₁, r₂`, the
-replacing path `P` in `F` with ends `p₁, p₂`, and the new end cliques. One end of `P` has no
-neighbour in the old `T`. -/
-structure SameBranchReplacementData {V U : Type*} (G : SimpleGraph V)
-    (N₁ N₂ K Rset T F : Set V) {J : SimpleGraph U} (a : BranchAppearance G J) where
-  /-- The unique vertex of the old rung `Rset` in the first endpoint clique `N₁`. -/
-  r₁ : V
-  /-- The unique vertex of the old rung `Rset` in the second endpoint clique `N₂`. -/
-  r₂ : V
-  /-- The first endpoint of the replacement path `P`, replacing `r₁` in `N₁`. -/
-  p₁ : V
-  /-- The second endpoint of the replacement path `P`, replacing `r₂` in `N₂`. -/
-  p₂ : V
-  /-- The replacement path in `F` from `p₁` to `p₂` forming the new distinguished rung. -/
-  P : List V
-  hP : IsPathFrom G P p₁ p₂
-  hPF : ∀ x ∈ P, x ∈ F
-  hr₁ : N₁ ∩ Rset = {r₁}
-  hr₂ : N₂ ∩ Rset = {r₂}
-  h₁ : ∀ x ∈ N₁ \ {r₁}, G.Adj p₁ x
-  h₂ : ∀ x ∈ N₂ \ {r₂}, G.Adj p₂ x
-  hno : ∀ x ∈ P, ∀ y ∈ K, G.Adj x y →
+/-- A rung replacement of the distinguished branch: `r₁, r₂` are the old rung ends, `P` is the
+replacing path in `F` with ends `p₁, p₂`, and the new end cliques are described. One end of `P` has
+no neighbour in the old `T`. -/
+structure IsSameBranchReplacement {V U : Type*} (G : SimpleGraph V)
+    (N₁ N₂ K Rset T F : Set V) {J : SimpleGraph U} (a : BranchAppearance G J)
+    (r₁ r₂ p₁ p₂ : V) (P : List V) : Prop where
+  /-- The replacement path runs from `p₁` to `p₂`. -/
+  isPathFrom : IsPathFrom G P p₁ p₂
+  /-- The replacement path lies in `F`. -/
+  mem_F : ∀ x ∈ P, x ∈ F
+  /-- The vertex `r₁` is the only vertex of the old rung in `N₁`. -/
+  N₁_inter_Rset : N₁ ∩ Rset = {r₁}
+  /-- The vertex `r₂` is the only vertex of the old rung in `N₂`. -/
+  N₂_inter_Rset : N₂ ∩ Rset = {r₂}
+  /-- The end `p₁` is complete to `N₁` minus `r₁`. -/
+  p₁_adj : ∀ x ∈ N₁ \ {r₁}, G.Adj p₁ x
+  /-- The end `p₂` is complete to `N₂` minus `r₂`. -/
+  p₂_adj : ∀ x ∈ N₂ \ {r₂}, G.Adj p₂ x
+  /-- The only edges between `P` and `K` go from an end of `P` to the matching clique. -/
+  adj_K_cases : ∀ x ∈ P, ∀ y ∈ K, G.Adj x y →
     (x = p₁ ∧ y ∈ N₁ \ {r₁}) ∨ (x = p₂ ∧ y ∈ N₂ \ {r₂}) ∨
       (x = p₁ ∧ y = r₁) ∨ (x = p₂ ∧ y = r₂)
-  hno_T : (∀ x ∈ T, ¬ G.Adj p₁ x) ∨ (∀ x ∈ T, ¬ G.Adj p₂ x)
-  hleft : a.leftClique = (N₁ \ {r₁}) ∪ {p₁}
-  hright : a.rightClique = (N₂ \ {r₂}) ∪ {p₂}
-  hrung : a.rung = {x | x ∈ P}
+  /-- One end of `P` has no neighbour in `T`. -/
+  not_adj_T : (∀ x ∈ T, ¬ G.Adj p₁ x) ∨ (∀ x ∈ T, ¬ G.Adj p₂ x)
+  /-- The new first end clique is `N₁` with `r₁` exchanged for `p₁`. -/
+  leftClique_eq : a.leftClique = (N₁ \ {r₁}) ∪ {p₁}
+  /-- The new second end clique is `N₂` with `r₂` exchanged for `p₂`. -/
+  rightClique_eq : a.rightClique = (N₂ \ {r₂}) ∪ {p₂}
+  /-- The new distinguished rung is the replacement path. -/
+  rung_eq : a.rung = {x | x ∈ P}
 
 end PaperLib.PerfectGraph

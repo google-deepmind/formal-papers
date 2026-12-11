@@ -48,9 +48,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Rules out the case where `x₂` is `Y \ {y}`-complete by building an antihole from `p₁` to `y`
 that meets the shorter hole `z :: x₂ :: P.drop 1` in three vertices. -/
 private theorem false_of_adj_first_complete_case [Finite V] {G : SimpleGraph V} (hG : InF7 G)
@@ -65,7 +64,6 @@ private theorem false_of_adj_first_complete_case [Finite V] {G : SimpleGraph V} 
       G.Adj (x 2) (P[i]'hi) → i = 1)
     (hp1nc : ¬ VertexComplete G (P[1]'(by omega)) Y)
     (hx2c : VertexComplete G (x 2) (Y \ {y})) (hyI : ∃ w ∈ interior P, G.Adj y w) : False := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hF6, _⟩ := hG
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hF6
@@ -125,7 +123,6 @@ private theorem false_of_adj_first_complete_case [Finite V] {G : SimpleGraph V} 
     have he : 1 + (P.length - 2) = P.length - 1 := by omega
     simpa only [he] using getElem_last_of_getLast? hP.2.2 (by omega)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system for the frame `(z, A₀)`, and let `Y`
 satisfy the hypotheses of the height-two theorem. Assume the theorem holds for every smaller hub,
 also inside induced subgraphs. Let `y ∈ Y` be adjacent to `z` with `Y₀ = Y \ {y}` empty or
@@ -154,7 +151,6 @@ theorem not_both_adj_path_interior_of_adj_first [Finite V] (G : SimpleGraph V) (
           VertexComplete G c (Y \ {y}) ∧ VertexComplete G d (Y \ {y})))
     (h02 : G.Adj (x 0) (x 2)) :
     ¬ ((∃ w ∈ interior P, G.Adj (x 2) w) ∧ (∃ w ∈ interior P, G.Adj y w)) := by
-  have := Fintype.ofFinite V
   classical
   intro hboth
   have ⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩ := hG

@@ -128,8 +128,6 @@ theorem saturatesStripSystem_of_major_anticomponent
     (YPrime : Set V) (hYPrime : IsAnticomponent G Y YPrime)
     (X : Set V) (hX : X = {x : V | VertexComplete G x YPrime}) :
     SaturatesStripSystem J S N (X ∩ stripSystemVertices J S) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   have hFormsOld : FormsLineGraph G J S N R₀ H₀ := ⟨hOldRungs, hR₀K₀.symm ▸ hH₀⟩
   have hDegenerate' : DegenerateAppearance J H₀ →

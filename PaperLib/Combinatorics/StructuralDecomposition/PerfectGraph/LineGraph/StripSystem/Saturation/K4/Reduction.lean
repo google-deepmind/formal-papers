@@ -61,9 +61,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Some `J`-enlargement has a nondegenerate appearance in `G`, or `J` is isomorphic to `K₄` and
 some appearance of `J` in `G` is overshadowed. -/
 @[expose]
@@ -76,9 +75,8 @@ def SaturationOutcome {U : Type*} (G : SimpleGraph V) (J : SimpleGraph U) : Prop
       (ψ : H''.lineGraph ≃g G.induce K''),
       IsAppearance G J H'' K'' ∧ IsOvershadowedAppearance G H'' K'' ψ)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Every vertex forks when the chosen line graph is saturated. -/
-private theorem all_fork_of_saturates [Finite V] {U W : Type*} [Finite U] [Finite W]
+private theorem all_fork_of_saturates {U W : Type*} [Finite U] [Finite W]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
     (H : SimpleGraph W) (R : U → U → List V)
@@ -89,9 +87,6 @@ private theorem all_fork_of_saturates [Finite V] {U W : Type*} [Finite U] [Finit
     (hSat : SaturatesLineGraph H
       {e : Sym2 W | ∃ he : e ∈ H.edgeSet, (↑(phi ⟨e, he⟩) : V) ∈ X}) :
     ∀ u : U, ForkAt J R X u := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   classical
   have hfam :=
     (saturatesLineGraph_iff_rung_ends G J hJ S N hSN H R hForms phi X).mp hSat
@@ -119,7 +114,6 @@ private theorem all_fork_of_saturates [Finite V] {U W : Type*} [Finite U] [Finit
       · exact absurd (bad_eq v₁ v₃ h₁ h₃ g₁ g₃) h₁₃
     · exact absurd (bad_eq v₁ v₂ h₁ h₂ g₁ g₂) h₁₂
 
-omit [Fintype V] [DecidableEq V] in
 /-- Forking is unchanged at a vertex not incident with the replaced edge. -/
 private theorem fork_iff_of_agree_off_edge {U : Type*}
     (J : SimpleGraph U) (R R' : U → U → List V) (X : Set V)
@@ -149,7 +143,6 @@ private theorem ncard_compl_pair_eq_two {U : Type*} [Fintype U]
   have hp : ({a, b} : Set U).ncard = 2 := Set.ncard_pair hab
   rw [hp, Nat.card_eq_fintype_card, hcard]
 
-omit [DecidableEq V] [Fintype V] in
 private theorem outcome_of_five_seven_six [Finite V] {U : Type*} [Finite U]
     (G : SimpleGraph V) (hG : IsBerge G) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
@@ -166,8 +159,6 @@ private theorem outcome_of_five_seven_six [Finite V] {U : Type*} [Finite U]
       {e : Sym2 (Fin n') | ∃ he : e ∈ H'.edgeSet,
         (↑(phi' ⟨e, he⟩) : V) ∈ X} = incidentEdges H' c₁ ∪ incidentEdges H' c₂) :
     SaturationOutcome G J := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   let K' : Set V :=
     ⋃ (u : U) (v : U) (_ : J.Adj u v), {x : V | x ∈ R' u v}
@@ -254,8 +245,7 @@ private theorem incident_trackEdges_subsingleton_at_last {W : Type*} {H : Simple
   have feq := edge_eq_lastTrackEdge hq hqlen hf.2 hf.1.2
   exact eeq.trans feq.symm
 
-omit [Fintype V] [DecidableEq V] in
-private theorem outcome_of_long_five_seven_five {U : Type*} [Finite U]
+private theorem outcome_of_long_five_seven_five {U : Type*}
     {S : U → U → Set V} {N : U → Set V} {y : V}
     (G : SimpleGraph V) (J : SimpleGraph U)
     (X : Set V) (hX : X = G.neighborSet y)
@@ -271,7 +261,6 @@ private theorem outcome_of_long_five_seven_five {U : Type*} [Finite U]
         (↑(phi' ⟨e, he⟩) : V) ∈ X} \ trackEdges q =
       (incidentEdges H' b₁ ∪ incidentEdges H' b₂) \ trackEdges q) :
     SaturationOutcome G J := by
-  have := Fintype.ofFinite U
   classical
   right
   refine ⟨hK4, n', H', _, phi', hForms'.2, q, b₁, b₂, hq, hqends, hqodd, hqlong,
@@ -311,7 +300,6 @@ private theorem outcome_of_long_five_seven_five {U : Type*} [Finite U]
       rw [hX] at heX
       exact heX
 
-omit [DecidableEq V] [Fintype V] in
 private theorem short_branch_forces_mixed_or_degenerate [Finite V] {U : Type*} [Finite U]
     (G : SimpleGraph V) (hG : IsBerge G) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
@@ -399,7 +387,6 @@ private theorem short_branch_forces_mixed_or_degenerate [Finite V] {U : Type*} [
     hForms'.1 hsym hsym' hr hr' hK4 hab hac had hbc hbd hcd hcover hdiff hy hsat
     hnone hclean hzero)
 
-omit [DecidableEq V] [Fintype V] in
 private theorem fiveSevenFive_short_endgame [Finite V] {U : Type*} [Finite U]
     (G : SimpleGraph V) (hG : IsBerge G) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
@@ -428,9 +415,7 @@ private theorem fiveSevenFive_short_endgame [Finite V] {U : Type*} [Finite U]
         (↑(phi' ⟨e, he⟩) : V) ∈ X} \ trackEdges q =
       (incidentEdges H' b₁ ∪ incidentEdges H' b₂) \ trackEdges q) :
     SaturationOutcome G J := by
-  have := Fintype.ofFinite U
   classical
-  have := Fintype.ofFinite V
   obtain hmixed | hdeg := short_branch_forces_mixed_or_degenerate G hG J hJ S N hSN
     y hy X hX hK4 a b hab n H R phi n' H' R' phi' hForms hsym hForms' hsym'
     hSat hdiff q b₁ b₂ hqends hqlen hEq
@@ -446,7 +431,6 @@ private theorem fiveSevenFive_short_endgame [Finite V] {U : Type*} [Finite U]
     exact (nondegenerateAppearance_of_formsLineGraph G hG J hJ S N hSN
       (hnd hK4) hno n H R hForms) hdeg
 
-omit [DecidableEq V] [Fintype V] in
 /-- The long-branch case is immediate from the definition of overshadowing.  The one-edge case is
 passed to `short_branch_forces_mixed_or_degenerate`. -/
 private theorem fiveSevenFive_endgame [Finite V] {U : Type*} [Finite U]
@@ -476,9 +460,7 @@ private theorem fiveSevenFive_endgame [Finite V] {U : Type*} [Finite U]
         (↑(phi' ⟨e, he⟩) : V) ∈ X} \ trackEdges q =
         (incidentEdges H' b₁ ∪ incidentEdges H' b₂) \ trackEdges q) :
     SaturationOutcome G J := by
-  have := Fintype.ofFinite U
   classical
-  have := Fintype.ofFinite V
   obtain ⟨q, b₁, b₂, hq, hqends, hqodd, hEq⟩ := h575
   by_cases hqlong : 3 ≤ trackLength q
   · exact outcome_of_long_five_seven_five G J X hX hK4 n' H' R' phi' hForms'
@@ -490,7 +472,6 @@ private theorem fiveSevenFive_endgame [Finite V] {U : Type*} [Finite U]
       n H R phi n' H' R' phi' hForms hsym hForms' hsym' hSat hdiff
       q b₁ b₂ hqends hqlen hEq
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `(S, N)` be a `J`-strip system in a Berge graph `G`, where `J` is isomorphic to `K₄` and the
 system is nondegenerate, and let `X` be the set of neighbours of a vertex `y` outside the system.
 Let `R` and `R'` be symmetric choices of rungs forming `L(H)` and `L(H')`, which agree on every edge

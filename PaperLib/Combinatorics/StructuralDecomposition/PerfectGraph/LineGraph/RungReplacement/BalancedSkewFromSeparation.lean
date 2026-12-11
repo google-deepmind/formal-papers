@@ -87,7 +87,6 @@ private theorem odd_path_complete_witness_contra {V : Type*} [Finite V]
     (hz : VertexComplete G z Y)
     (hznbr : ∀ x ∈ interior p, ¬ G.Adj z x) : False := by
   classical
-  have := Fintype.ofFinite V
   have hlenList : 3 ≤ p.length := by simp only [pathLength] at hlen; omega
   have hendsNot : ¬ G.Adj s t := by
     have h := path_ends_not_adj hp.isPathList hlenList
@@ -105,17 +104,17 @@ private theorem odd_path_complete_witness_contra {V : Type*} [Finite V]
     exists_interior_adj_of_vertexComplete G hG Y hYanti p s t hp hout hodd hs ht hnoedge z hz
   exact hznbr w hw hzw
 
-/-- The third path of a prism meets the left end clique `NSet c` only at its left endpoint `r₁`. -/
+/-- The third path of a prism meets the left end clique `vertexStar c` only at its left endpoint
+`r₁`. -/
 private theorem third_prism_path_meets_left_nset_only_at_end
-    {V W : Type*} [Finite V]
+    {V W : Type*}
     (G : SimpleGraph V) (H : SimpleGraph W) (K : Set V)
     (φ : H.lineGraph ≃g G.induce K) (c : W)
     {a₁ a₂ r₁ b₁ b₂ r₂ z : V} {P₁ P₂ R : List V}
     (hform : FormPrism G ![a₁, a₂, r₁] ![b₁, b₂, r₂] P₁ P₂ R)
-    (ha₁N : a₁ ∈ NSet G H K φ c) (hzN : z ∈ NSet G H K φ c) (hzR : z ∈ R) :
+    (ha₁N : a₁ ∈ vertexStar G H K φ c) (hzN : z ∈ vertexStar G H K φ c) (hzR : z ∈ R) :
     z = r₁ := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨-, -, hAB, -⟩ := id hform
   have hP₁ : IsPathFrom G P₁ a₁ b₁ := by
     simpa using formPrism_path (R := ![P₁, P₂, R]) hform (0 : Fin 3)
@@ -132,17 +131,16 @@ private theorem third_prism_path_meets_left_nset_only_at_end
   · exact hzr
   · exact (hAB 0 0 hab).elim
 
-/-- The third path of a prism meets the right end clique `NSet c` only at `r₂`. -/
+/-- The third path of a prism meets the right end clique `vertexStar c` only at `r₂`. -/
 private theorem third_prism_path_meets_right_nset_only_at_end
-    {V W : Type*} [Finite V]
+    {V W : Type*}
     (G : SimpleGraph V) (H : SimpleGraph W) (K : Set V)
     (φ : H.lineGraph ≃g G.induce K) (c : W)
     {a₁ a₂ r₁ b₁ b₂ r₂ z : V} {P₁ P₂ R : List V}
     (hform : FormPrism G ![a₁, a₂, r₁] ![b₁, b₂, r₂] P₁ P₂ R)
-    (hb₁N : b₁ ∈ NSet G H K φ c) (hzN : z ∈ NSet G H K φ c) (hzR : z ∈ R) :
+    (hb₁N : b₁ ∈ vertexStar G H K φ c) (hzN : z ∈ vertexStar G H K φ c) (hzR : z ∈ R) :
     z = r₂ := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨-, -, hAB, -⟩ := id hform
   have hP₁ : IsPathFrom G P₁ a₁ b₁ := by
     simpa using formPrism_path (R := ![P₁, P₂, R]) hform (0 : Fin 3)
@@ -167,16 +165,15 @@ private theorem far_rung_end_complete
     (φ : H.lineGraph ≃g G.induce K)
     {c₁ c₂ : W} (Y X : Set V) (hYanti : AnticonnectedSet G Y)
     (hYK : ∀ y ∈ Y, y ∉ K) (hX : X = {x : V | VertexComplete G x Y})
-    (hX₂ : X ∩ (K \ (NSet G H K φ c₁ ∪ NSet G H K φ c₂)) = ∅)
+    (hX₂ : X ∩ (K \ (vertexStar G H K φ c₁ ∪ vertexStar G H K φ c₂)) = ∅)
     {n₁ n₁' r₁ r₂ b₁ b₂ : V} {P₁ P₂ R : List V}
-    (hn₁N : n₁ ∈ NSet G H K φ c₁) (hr₂N : r₂ ∈ NSet G H K φ c₂)
-    (hr₁X : r₁ ∈ X) (hn₁'X : n₁' ∈ X) (hmiss₂ : (NSet G H K φ c₂ \ X).Subsingleton)
-    (hb₁N : b₁ ∈ NSet G H K φ c₂)
+    (hn₁N : n₁ ∈ vertexStar G H K φ c₁) (hr₂N : r₂ ∈ vertexStar G H K φ c₂)
+    (hr₁X : r₁ ∈ X) (hn₁'X : n₁' ∈ X) (hmiss₂ : (vertexStar G H K φ c₂ \ X).Subsingleton)
+    (hb₁N : b₁ ∈ vertexStar G H K φ c₂)
     (hform : FormPrism G ![n₁, n₁', r₁] ![b₁, b₂, r₂] P₁ P₂ R)
     (hReven : Even (pathLength R)) (hRlen : 2 ≤ pathLength R)
     (hRK : ∀ v ∈ R, v ∈ K) : r₂ ∈ X := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨-, hBt, hAB, -⟩ := id hform
   by_contra hr₂X
   have hb₁r₂adj : G.Adj b₁ r₂ := hBt 0 2 (by decide)
@@ -212,7 +209,7 @@ private theorem far_rung_end_complete
     intro x hxq hxc
     have hxX : x ∈ X := by simpa [hX] using hxc
     rcases List.mem_append.mp hxq with hxR | hxb
-    · have hxN : x ∈ NSet G H K φ c₁ ∪ NSet G H K φ c₂ := by
+    · have hxN : x ∈ vertexStar G H K φ c₁ ∪ vertexStar G H K φ c₂ := by
         by_contra hxN
         have hempty : x ∈ (∅ : Set V) := hX₂ ▸ ⟨hxX, hRK x hxR, hxN⟩
         exact hempty
@@ -246,19 +243,18 @@ private theorem alternate_rung_contradiction
     {c₁ c₂ : W} (Y X : Set V) (hYanti : AnticonnectedSet G Y)
     (hYK : ∀ y ∈ Y, y ∉ K)
     (hX : X = {x : V | VertexComplete G x Y})
-    (hX₂ : X ∩ (K \ (NSet G H K φ c₁ ∪ NSet G H K φ c₂)) = ∅)
+    (hX₂ : X ∩ (K \ (vertexStar G H K φ c₁ ∪ vertexStar G H K φ c₂)) = ∅)
     {n₁ n₂' r₁ r₂ : V} {p : List V}
     (hn₁X : n₁ ∉ X) (hn₂'X : n₂' ∈ X) (hr₁X : r₁ ∈ X) (hr₂X : r₂ ∈ X)
     (hp : IsPathFrom G p n₁ n₂') (hpe : Even (pathLength p)) (hplen : 2 ≤ pathLength p)
     (hpK : ∀ x ∈ p, x ∈ K)
     (hpint : ∀ x ∈ interior p,
-      x ∉ NSet G H K φ c₁ ∧ x ∉ NSet G H K φ c₂)
+      x ∉ vertexStar G H K φ c₁ ∧ x ∉ vertexStar G H K φ c₂)
     (hpstart : r₁ ∉ p ∧ G.Adj r₁ n₁ ∧
       ∀ x ∈ p, x ≠ n₁ → ¬ G.Adj r₁ x)
     (hpend : r₂ ∉ p ∧ G.Adj r₂ n₂' ∧
       ∀ x ∈ p, x ≠ n₂' → ¬ G.Adj r₂ x) : False := by
   classical
-  have := Fintype.ofFinite V
   let q := r₁ :: p
   have hq : IsPathFrom G q r₁ n₂' := by
     exact isPathFrom_cons hp hpstart.2.1 hpstart.1
@@ -295,7 +291,7 @@ private theorem alternate_rung_contradiction
       (mem_interior_iff_of_pathFrom hp).mpr
         ⟨hxp, hxn₁, hxn₂⟩
     have hxavoid := hpint x hxint
-    have hxN : x ∉ NSet G H K φ c₁ ∪ NSet G H K φ c₂ := by
+    have hxN : x ∉ vertexStar G H K φ c₁ ∪ vertexStar G H K φ c₂ := by
       rintro (hxN | hxN)
       · exact hxavoid.1 hxN
       · exact hxavoid.2 hxN
@@ -317,7 +313,7 @@ private theorem alternate_rung_contradiction
 /-- Any two non-rung vertices in the two end cliques of `D` are joined by an even path in `K`
 whose interior avoids both end cliques and whose endpoints are uniquely adjacent to `r₁` and `r₂`.
 -/
-private theorem even_rung_path_between_non_rung_ends {V U W : Type*} [Finite V] [Finite U]
+private theorem even_rung_path_between_non_rung_ends {V U W : Type*} [Finite U]
     [Finite W] (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (H : SimpleGraph W) (K : Set V) (φ : H.lineGraph ≃g G.induce K) (hsub : IsSubdivision J H)
     (col : H.Coloring (Fin 2)) (D : List W) (d₁ d₂ : W)
@@ -326,33 +322,30 @@ private theorem even_rung_path_between_non_rung_ends {V U W : Type*} [Finite V] 
     (hdne : d₁ ≠ d₂) (Rset : Set V) (r₁ r₂ n₁ n₂' : V)
     (hRset : Rset = {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
       e ∈ trackEdges D ∧ x = (↑(φ ⟨e, he⟩) : V)})
-    (hr₁ : NSet G H K φ d₁ ∩ Rset = {r₁}) (hr₂ : NSet G H K φ d₂ ∩ Rset = {r₂})
-    (hn₁N : n₁ ∈ NSet G H K φ d₁) (hn₁r₁ : n₁ ≠ r₁)
-    (hn₂'N : n₂' ∈ NSet G H K φ d₂) (hn₂'r₂ : n₂' ≠ r₂) :
+    (hr₁ : vertexStar G H K φ d₁ ∩ Rset = {r₁}) (hr₂ : vertexStar G H K φ d₂ ∩ Rset = {r₂})
+    (hn₁N : n₁ ∈ vertexStar G H K φ d₁) (hn₁r₁ : n₁ ≠ r₁)
+    (hn₂'N : n₂' ∈ vertexStar G H K φ d₂) (hn₂'r₂ : n₂' ≠ r₂) :
     ∃ p : List V, IsPathFrom G p n₁ n₂' ∧ Even (pathLength p) ∧ 2 ≤ pathLength p ∧
       (∀ x ∈ p, x ∈ K) ∧
-      (∀ x ∈ interior p, x ∉ NSet G H K φ d₁ ∧ x ∉ NSet G H K φ d₂) ∧
+      (∀ x ∈ interior p, x ∉ vertexStar G H K φ d₁ ∧ x ∉ vertexStar G H K φ d₂) ∧
       (r₁ ∉ p ∧ G.Adj r₁ n₁ ∧ ∀ x ∈ p, x ≠ n₁ → ¬ G.Adj r₁ x) ∧
       (r₂ ∉ p ∧ G.Adj r₂ n₂' ∧ ∀ x ∈ p, x ≠ n₂' → ¬ G.Adj r₂ x) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   classical
   obtain ⟨e₁, he₁, he₁d, hn₁eq⟩ := hn₁N
   obtain ⟨e₂, he₂, he₂d, hn₂'eq⟩ := hn₂'N
   have he₁D : e₁ ∉ trackEdges D := fun he₁D => by
-    have hm : n₁ ∈ NSet G H K φ d₁ ∩ Rset :=
+    have hm : n₁ ∈ vertexStar G H K φ d₁ ∩ Rset :=
       ⟨⟨e₁, he₁, he₁d, hn₁eq⟩, hRset ▸ ⟨e₁, he₁, he₁D, hn₁eq⟩⟩
     rw [hr₁] at hm; exact hn₁r₁ (by simpa using hm)
   have he₂D : e₂ ∉ trackEdges D := fun he₂D => by
-    have hm : n₂' ∈ NSet G H K φ d₂ ∩ Rset :=
+    have hm : n₂' ∈ vertexStar G H K φ d₂ ∩ Rset :=
       ⟨⟨e₂, he₂, he₂d, hn₂'eq⟩, hRset ▸ ⟨e₂, he₂, he₂D, hn₂'eq⟩⟩
     rw [hr₂] at hm; exact hn₂'r₂ (by simpa using hm)
   obtain ⟨p, hp, hpe, hplen, hpK, hpint, hpfront, hpback⟩ :=
     exists_even_rung_path G hJ hsub col K φ hbranch hfrom hcol hd₁b hd₂b
       hdne (by omega) he₁ he₂ he₁d.2 he₂d.2 he₁D he₂D
-  have hr₁I : r₁ ∈ NSet G H K φ d₁ ∩ Rset := by rw [hr₁]; simp
-  have hr₂I : r₂ ∈ NSet G H K φ d₂ ∩ Rset := by rw [hr₂]; simp
+  have hr₁I : r₁ ∈ vertexStar G H K φ d₁ ∩ Rset := by rw [hr₁]; simp
+  have hr₂I : r₂ ∈ vertexStar G H K φ d₂ ∩ Rset := by rw [hr₂]; simp
   obtain ⟨f₁, hf₁, hf₁d, hr₁eq⟩ := hr₁I.1
   obtain ⟨f₂, hf₂, hf₂d, hr₂eq⟩ := hr₂I.1
   have hf₁D : f₁ ∈ trackEdges D := by
@@ -380,19 +373,16 @@ private theorem nset_diff_subset_of_separation_left {V U W : Type*} [Finite V]
     (hbranch : IsBranch H D) (hfrom : IsTrackFrom H D d₁ d₂)
     (hodd : Odd (trackLength D)) (hlen : 3 ≤ trackLength D)
     (Y : Set V) (hYanti : AnticonnectedSet G Y)
-    (hYdom : ∀ y ∈ Y, IsDominantFor G (NSet G H K φ d₁) (NSet G H K φ d₂) y)
+    (hYdom : ∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ d₁) (vertexStar G H K φ d₂) y)
     (X X₁ Rset : Set V) (r₁ r₂ : V)
     (hX : X = {x : V | VertexComplete G x Y})
     (hRset : Rset = {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
       e ∈ trackEdges D ∧ x = (↑(φ ⟨e, he⟩) : V)})
-    (hX₁ : X₁ = X ∩ (NSet G H K φ d₁ ∪ NSet G H K φ d₂))
-    (hr₁ : NSet G H K φ d₁ ∩ Rset = {r₁})
-    (hr₂ : NSet G H K φ d₂ ∩ Rset = {r₂})
-    (hX₂ : X ∩ (K \ (NSet G H K φ d₁ ∪ NSet G H K φ d₂)) = ∅) :
-    NSet G H K φ d₁ \ {r₁} ⊆ X₁ := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
+    (hX₁ : X₁ = X ∩ (vertexStar G H K φ d₁ ∪ vertexStar G H K φ d₂))
+    (hr₁ : vertexStar G H K φ d₁ ∩ Rset = {r₁})
+    (hr₂ : vertexStar G H K φ d₂ ∩ Rset = {r₂})
+    (hX₂ : X ∩ (K \ (vertexStar G H K φ d₁ ∪ vertexStar G H K φ d₂)) = ∅) :
+    vertexStar G H K φ d₁ \ {r₁} ⊆ X₁ := by
   classical
   obtain ⟨col⟩ := happ.isBipartiteSubdivision.2
   obtain ⟨hdne, hd₁b, hd₂b, -⟩ :=
@@ -420,25 +410,26 @@ private theorem nset_diff_subset_of_separation_left {V U W : Type*} [Finite V]
   refine ⟨?_, Or.inl hn₁.1⟩
   by_contra hn₁X
   have hn₁r₁ : n₁ ≠ r₁ := by simpa using hn₁.2
-  have hrest₁ : NSet G H K φ d₁ \ {n₁} ⊆ X := all_other_mem_of_subsingleton_diff hmiss₁ hn₁.1 hn₁X
+  have hrest₁ : vertexStar G H K φ d₁ \ {n₁} ⊆ X :=
+      all_other_mem_of_subsingleton_diff hmiss₁ hn₁.1 hn₁X
   have hr₁X : r₁ ∈ X := hrest₁ ⟨hs₁N, by simpa using hn₁r₁.symm⟩
   obtain ⟨n₁', hn₁'N, hn₁'r₁, hn₁'n₁⟩ :=
-    exists_mem_ne_two (NSet G H K φ d₁) (three_le_nset_ncard G H K φ d₁ hd₁b) r₁ n₁
+    exists_mem_ne_two (vertexStar G H K φ d₁) (three_le_nset_ncard G H K φ d₁ hd₁b) r₁ n₁
   have hn₁'X : n₁' ∈ X := hrest₁ ⟨hn₁'N, by simpa using hn₁'n₁⟩
   obtain ⟨b₁, _, _, _, R, hb₁N, -, hform, -, -, hReven, -, -, hRlen, -, -, hRK⟩ :=
     hprisms n₁ n₁' hn₁.1 hn₁'N hn₁r₁ hn₁'r₁ hn₁'n₁.symm
   have hr₂X : r₂ ∈ X := far_rung_end_complete G hG H K φ Y X hYanti hYK hX hX₂ hn₁.1 hs₂N hr₁X
     hn₁'X hmiss₂ hb₁N hform hReven hRlen hRK
   obtain ⟨n₂, hn₂N, hn₂r₂, hrest₂⟩ :
-      ∃ n₂, n₂ ∈ NSet G H K φ d₂ ∧ n₂ ≠ r₂ ∧ NSet G H K φ d₂ \ {n₂} ⊆ X := by
-    by_cases hall : NSet G H K φ d₂ ⊆ X
+      ∃ n₂, n₂ ∈ vertexStar G H K φ d₂ ∧ n₂ ≠ r₂ ∧ vertexStar G H K φ d₂ \ {n₂} ⊆ X := by
+    by_cases hall : vertexStar G H K φ d₂ ⊆ X
     · obtain ⟨n₂, hn₂N, hn₂r₂⟩ := nset_ne G H K φ d₂ hd₂b r₂
       exact ⟨n₂, hn₂N, hn₂r₂, fun _ hz => hall hz.1⟩
     · obtain ⟨n₂, hn₂N, hn₂X⟩ := Set.not_subset.mp hall
       exact ⟨n₂, hn₂N, fun h => hn₂X (h ▸ hr₂X),
         all_other_mem_of_subsingleton_diff hmiss₂ hn₂N hn₂X⟩
   obtain ⟨n₂', hn₂'N, hn₂'r₂, hn₂'n₂⟩ :=
-    exists_mem_ne_two (NSet G H K φ d₂) (three_le_nset_ncard G H K φ d₂ hd₂b) r₂ n₂
+    exists_mem_ne_two (vertexStar G H K φ d₂) (three_le_nset_ncard G H K φ d₂ hd₂b) r₂ n₂
   have hn₂'X : n₂' ∈ X := hrest₂ ⟨hn₂'N, by simpa using hn₂'n₂⟩
   obtain ⟨p, hp', hpe, hplen, hpK, hpint, hpstart, hpend⟩ :=
     even_rung_path_between_non_rung_ends G J hJ H K φ happ.isBipartiteSubdivision.1 col D d₁ d₂
@@ -473,21 +464,18 @@ private theorem nset_diff_subset_of_separation {V U W : Type*} [Finite V]
     (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
     (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B)
     (Y : Set V) (hYanti : AnticonnectedSet G Y)
-    (hYdom : ∀ y ∈ Y, IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) y)
+    (hYdom : ∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y)
     (X X₁ Rset : Set V) (r₁ r₂ : V)
     (hX : X = {x : V | VertexComplete G x Y})
     (hRset : Rset = {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
       e ∈ trackEdges B ∧ x = (↑(φ ⟨e, he⟩) : V)})
-    (hX₁ : X₁ = X ∩ (NSet G H K φ c₁ ∪ NSet G H K φ c₂))
-    (hr₁ : NSet G H K φ c₁ ∩ Rset = {r₁})
-    (hr₂ : NSet G H K φ c₂ ∩ Rset = {r₂})
-    (hX₂ : X ∩ (K \ (NSet G H K φ c₁ ∪ NSet G H K φ c₂)) = ∅) :
-    (NSet G H K φ c₁ \ {r₁} ⊆ X₁) ∧
-      (NSet G H K φ c₂ \ {r₂} ⊆ X₁) := by
-  have := Fintype.ofFinite U
+    (hX₁ : X₁ = X ∩ (vertexStar G H K φ c₁ ∪ vertexStar G H K φ c₂))
+    (hr₁ : vertexStar G H K φ c₁ ∩ Rset = {r₁})
+    (hr₂ : vertexStar G H K φ c₂ ∩ Rset = {r₂})
+    (hX₂ : X ∩ (K \ (vertexStar G H K φ c₁ ∪ vertexStar G H K φ c₂)) = ∅) :
+    (vertexStar G H K φ c₁ \ {r₁} ⊆ X₁) ∧
+      (vertexStar G H K φ c₂ \ {r₂} ⊆ X₁) := by
   classical
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   refine ⟨nset_diff_subset_of_separation_left G hG J hJ H K φ happ B c₁ c₂ hbranch hfrom hodd hlen
     Y hYanti hYdom X X₁ Rset r₁ r₂ hX hRset hX₁ hr₁ hr₂ hX₂, ?_⟩
   have hbranchRev : IsBranch H B.reverse := isBranch_reverse hbranch
@@ -498,15 +486,15 @@ private theorem nset_diff_subset_of_separation {V U W : Type*} [Finite V]
   have hlenRev : 3 ≤ trackLength B.reverse := by
     simpa [trackLength] using hlen
   have hdomRev : ∀ y ∈ Y,
-      IsDominantFor G (NSet G H K φ c₂) (NSet G H K φ c₁) y := by
+      IsDominantFor G (vertexStar G H K φ c₂) (vertexStar G H K φ c₁) y := by
     intro y hy
     exact ⟨(hYdom y hy).2, (hYdom y hy).1⟩
   have hRsetRev : Rset = {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
       e ∈ trackEdges B.reverse ∧ x = (↑(φ ⟨e, he⟩) : V)} := by
     simpa [trackEdges_reverse] using hRset
-  have hX₁Rev : X₁ = X ∩ (NSet G H K φ c₂ ∪ NSet G H K φ c₁) := by
+  have hX₁Rev : X₁ = X ∩ (vertexStar G H K φ c₂ ∪ vertexStar G H K φ c₁) := by
     simpa [Set.union_comm] using hX₁
-  have hX₂Rev : X ∩ (K \ (NSet G H K φ c₂ ∪ NSet G H K φ c₁)) = ∅ := by
+  have hX₂Rev : X ∩ (K \ (vertexStar G H K φ c₂ ∪ vertexStar G H K φ c₁)) = ∅ := by
     simpa [Set.union_comm] using hX₂
   exact nset_diff_subset_of_separation_left G hG J hJ H K φ happ B.reverse c₂ c₁ hbranchRev hfromRev
     hoddRev hlenRev Y hYanti hdomRev X X₁ Rset r₂ r₁ hX hRsetRev hX₁Rev
@@ -523,24 +511,21 @@ theorem balancedSkewPartition_of_rung_separation {V U W : Type*} [Finite V] [Fin
     (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
     (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B)
     (Y : Set V) (hYne : Y.Nonempty) (hYanti : AnticonnectedSet G Y)
-    (hYdom : ∀ y ∈ Y, IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) y)
+    (hYdom : ∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y)
     (hYmax : ∀ Y' : Set V, Y ⊆ Y' → AnticonnectedSet G Y' →
-      (∀ y ∈ Y', IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) y) → Y' = Y)
+      (∀ y ∈ Y', IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y) → Y' = Y)
     (X X₀ X₁ Rset S T : Set V)
     (hX : X = {x : V | VertexComplete G x Y})
     (hRset : Rset = {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
       e ∈ trackEdges B ∧ x = (↑(φ ⟨e, he⟩) : V)})
     (hX₀ : X₀ = X \ K)
-    (hX₁ : X₁ = X ∩ (NSet G H K φ c₁ ∪ NSet G H K φ c₂))
+    (hX₁ : X₁ = X ∩ (vertexStar G H K φ c₁ ∪ vertexStar G H K φ c₂))
     (hS : S = Rset \ X₁) (hT : T = (K \ Rset) \ X₁)
     (L M : Set V)
     (hLM : L ∪ M = (X₀ ∪ X₁ ∪ Y)ᶜ) (hLMdisj : Disjoint L M)
     (hLManti : G.IsAntiCompleteBetween L M) (hSL : S ⊆ L) (hTM : T ⊆ M) :
     AdmitsBalancedSkewPartition G := by
-  have := Fintype.ofFinite U
   classical
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   exact balancedSkewPartition_of_separation_of_cliques_complete
     G hG J hJ H K φ happ B c₁ c₂ hbranch hfrom hodd hlen Y hYne hYanti hYdom hYmax
       X X₀ X₁ Rset S T hX hRset hX₀ hX₁ hS hT L M hLM hLMdisj hLManti hSL hTM

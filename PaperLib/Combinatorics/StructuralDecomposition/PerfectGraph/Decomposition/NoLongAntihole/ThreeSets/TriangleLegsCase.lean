@@ -68,7 +68,7 @@ private theorem ncard_triple {x y z : V} (h1 : x ≠ y) (h2 : x ≠ z) (h3 : y �
 private theorem path_self_singleton {G : SimpleGraph V} {p : List V} {x : V}
     (h : IsPathFrom G p x x) : p = [x] := by
   have hpos : 0 < p.length := path_length_pos h.1
-  have hnd := path_nodup h.1
+  have hnd := h.1.nodup
   have hlen : p.length = 1 := by
     by_contra hc
     have h2 : 0 < p.length - 1 := by omega
@@ -88,8 +88,8 @@ private theorem connectedSet_empty {G : SimpleGraph V} : ConnectedSet G (∅ : S
 /-- A path minus its last vertex is a connected set. -/
 private theorem connectedSet_leg {G : SimpleGraph V} {p : List V} {x y : V}
     (h : IsPathFrom G p x y) : ConnectedSet G {w : V | w ∈ p ∧ w ≠ y} := by
-  have hnd := path_nodup h.1
-  have hne := path_ne_nil h.1
+  have hnd := h.1.nodup
+  have hne := h.1.ne_nil
   have hpos : 0 < p.length := path_length_pos h.1
   have hlast : p.getLast hne = y := by
     have h2 := h.2.2
@@ -134,7 +134,7 @@ private theorem exists_pred_neighbour {G : SimpleGraph V} {p : List V} {x y : V}
   refine ⟨p[p.length - 2]'(by omega), List.getElem_mem _, ?_, ?_⟩
   · rw [← hlast]
     intro hcon
-    have := (path_nodup h.1).getElem_inj_iff.mp hcon
+    have := (h.1.nodup).getElem_inj_iff.mp hcon
     omega
   · rw [← hlast]; exact hadj.symm
 
@@ -237,7 +237,7 @@ private theorem antihole_two_antipaths {G : SimpleGraph V} {Xs Ys : Set V}
   have hRm1 : R.length - 1 < R.length := by omega
   have hR0 : R[0]'hRpos = p := getElem_zero_of_head? hR.2.1 hRpos
   have hRL : R[R.length - 1]'hRm1 = q := getElem_last_of_getLast? hR.2.2 hRpos
-  have hRnd : R.Nodup := path_nodup hR.1
+  have hRnd : R.Nodup := hR.1.nodup
   have hIpath : IsPathFrom Gᶜ (interior R) (R[1]'hR1lt) (R[R.length - 2]'hRm2) :=
     isPathFrom_interior hR.1 hR3
   have hIrev : IsPathFrom Gᶜ (interior R).reverse (R[R.length - 2]'hRm2) (R[1]'hR1lt) :=
@@ -268,9 +268,9 @@ private theorem antihole_two_antipaths {G : SimpleGraph V} {Xs Ys : Set V}
       exact List.Nodup.getElem_inj_iff hRnd
     have huv : p ≠ q := hadjpq.ne
     have hadju : Gᶜ.Adj p (R[k]'hk) ↔ k = 1 := by
-      rw [← hR0, path_adj_iff hR.1 hRpos hk]; omega
+      rw [← hR0, hR.1.adj_iff hRpos hk]; omega
     have hadjv : Gᶜ.Adj q (R[k]'hk) ↔ k = R.length - 2 := by
-      rw [← hRL, path_adj_iff hR.1 hRm1 hk]; omega
+      rw [← hRL, hR.1.adj_iff hRm1 hk]; omega
     have hik1 : ((R[k]'hk) = (R[1]'hR1lt)) ↔ k = 1 := hinjR 1 hR1lt
     have hikm : ((R[k]'hk) = (R[R.length - 2]'hRm2)) ↔ k = R.length - 2 := hinjR _ hRm2
     by_cases hxu : x = p
@@ -378,9 +378,9 @@ private theorem glue_antipaths_degenerate (G : SimpleGraph V) (X : Fin 3 → Set
     · intro x hx y hy
       obtain ⟨k, hk, hkm, rfl⟩ := (hDmem x).mp hx
       have hkey : ((Q1[k]'hk) = Q1[Q1.length - 2]'(by omega)) ↔ k = Q1.length - 2 :=
-        (path_nodup hQ1.isPathList).getElem_inj_iff
+        (hQ1.isPathList.nodup).getElem_inj_iff
       rcases hQ2mem y hy with rfl | rfl | hyX
-      · rw [← hQ1last, path_adj_iff hQ1.isPathList hk (by omega), hkey]; simp only [and_true]; omega
+      · rw [← hQ1last, hQ1.isPathList.adj_iff hk (by omega), hkey]; simp only [and_true]; omega
       · refine iff_of_false ?_ (fun hc => hune 1 0 (by decide) hc.2)
         intro hadj
         rcases hDdec _ hx with h | h
@@ -596,7 +596,6 @@ private theorem core_case [Finite V] (G : SimpleGraph V) (hG : InF11 G) (X : Fin
     (a b c : Fin 3) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
     (hva : v a ≠ u a) : False := by
   classical
-  have := Fintype.ofFinite V
   have huP : ∀ i : Fin 3, u i ∈ P i := fun i => (isPathFrom_ends_mem (hP i)).2
   have hvP : ∀ i : Fin 3, v i ∈ P i := fun i => (isPathFrom_ends_mem (hP i)).1
   have hunX : ∀ i l : Fin 3, u i ∉ X l := fun i l => hPX i _ (huP i) l
@@ -691,7 +690,6 @@ theorem false_of_triangleLegs [Finite V] (G : SimpleGraph V) (hG : InF11 G)
     (hshape : TriangleLegs G F (fun l => {w : V | VertexComplete G w (X l)}) v u P) :
     False := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hvN, huniqN, hP, hPF, hPne, hPadj⟩ := hshape
   have hvc : ∀ i : Fin 3, VertexComplete G (v i) (X i) := fun i => hvN i
   have huniq : ∀ i j : Fin 3, ∀ w ∈ P i, VertexComplete G w (X j) → w = v j :=

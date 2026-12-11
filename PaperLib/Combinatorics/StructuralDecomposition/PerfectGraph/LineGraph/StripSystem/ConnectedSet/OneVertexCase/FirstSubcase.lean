@@ -43,9 +43,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V U W : Type*} [Fintype V] [DecidableEq V] [Fintype U] [Fintype W]
+variable {V U W : Type*}
 
-omit [Fintype V] [DecidableEq V] [Fintype U] in
 /-- If every member of `X` lies in a strip at `v`, a vertex at which two different strips
 meet `X` must be `v` itself. -/
 theorem eq_common_center_of_two_active
@@ -72,7 +71,6 @@ theorem eq_common_center_of_two_active
     · exact hav
     · exact False.elim (hww' (hwv.trans hw'v.symm))
 
-omit [Fintype U] [DecidableEq V] [Fintype V] [Fintype W] in
 /-- Completeness to all but one member of the line-graph clique at `iota a` makes two
 different strips at `a` meet the attachment set of `F`. -/
 theorem two_active_strips_at_branch [Finite U]
@@ -97,7 +95,6 @@ theorem two_active_strips_at_branch [Finite U]
     ∃ w w' : U, J.Adj a w ∧ J.Adj a w' ∧ w ≠ w' ∧
       (attachments G F (stripSystemVertices J S) ∩ S a w).Nonempty ∧
       (attachments G F (stripSystemVertices J S) ∩ S a w').Nonempty := by
-  have := Fintype.ofFinite U
   classical
   have hdeg : 3 ≤ (J.neighborSet a).ncard :=
     three_le_degree_of_three_connected J hJ a
@@ -153,13 +150,11 @@ theorem two_active_strips_at_branch [Finite U]
       exact ⟨w0, w2, hadj0, hadj2, hw02, hactive w0 hadj0 hb0, hactive w2 hadj2 hb2⟩
     · exact ⟨w0, w1, hadj0, hadj1, hw01, hactive w0 hadj0 hb0, hactive w1 hadj1 hb1⟩
 
-omit [Fintype U] [DecidableEq V] [Fintype V] [Fintype W] in
 /-- A branch of a subdivision of a 3-connected graph has distinct endpoints. -/
 private theorem branch_ends_ne_of_subdivision [Finite U]
     {J : SimpleGraph U} (hJ : IsKConnected J 3) {H : SimpleGraph W} (hsub : IsSubdivision J H)
     {b1 b2 : W} {q : List W} (hq : IsBranch H q) (hqfrom : IsTrackFrom H q b1 b2) :
     b1 ≠ b2 := by
-  have := Fintype.ofFinite U
   classical
   obtain ⟨ι0, T, -, htrack, hlen, -, -, -, hcover, -⟩ := hsub
   have hdeg : ∀ a : U, 3 ≤ (J.neighborSet a).ncard := three_le_degree_of_three_connected J hJ
@@ -189,10 +184,9 @@ private theorem branch_ends_ne_of_subdivision [Finite U]
     q[0]'(by omega) = q[q.length - 1]'(by omega))
   omega
 
-omit [Fintype U] [DecidableEq V] [Fintype V] [Fintype W] in
 /-- When all attachments of `F` lie in strips at `v0`, two distinct branch-vertices cannot both
 have their punctured end cliques dominated by vertices of `F`. -/
-private theorem false_of_both_ends_complete [Finite U] [Finite V] [Finite W]
+private theorem false_of_both_ends_complete [Finite U] [Finite W]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
     (H : SimpleGraph W) (Rchoice : U → U → List V) (hForms : FormsLineGraph G J S N Rchoice H)
@@ -208,9 +202,6 @@ private theorem false_of_both_ends_complete [Finite U] [Finite V] [Finite W]
     {p1 p2 r1 r2 : V} (hp1F : p1 ∈ F) (hp2F : p2 ∈ F)
     (hcomp1 : ∀ x ∈ Nc b1 \ {r1}, G.Adj p1 x) (hcomp2 : ∀ x ∈ Nc b2 \ {r2}, G.Adj p2 x) :
     False := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   classical
   obtain ⟨iota, E, -, hrange, hEedge, hincident, hEinj, hEphi⟩ :=
     exists_rung_end_dictionary_of_iso G J hJ S N hSN H Rchoice hForms phi
@@ -234,7 +225,6 @@ private theorem false_of_both_ends_complete [Finite U] [Finite V] [Finite W]
     haw2 haw2' hn2 hm2 hm2'
   exact hbne (by rw [← ha1, ← ha2, ha1v, ha2v])
 
-omit [Fintype U] [DecidableEq V] [Fintype V] [Fintype W] in
 /-- Let a choice of rungs form `L(H)` through `phi`, where `J` is 3-connected, and let `Nc c` be the
 set of images of the edges at `c`. Suppose the attachments of `F` lie in the strips at `v0`. Let `P`
 be a path of `F` from `p1` to `p2`, and let `q` be a branch of `H` from `b1` to `b2` carrying the
@@ -243,7 +233,7 @@ the four subcases of the branch outcome of the result on paths with nonlocal att
 the first one holds. That is, `p1` is complete to `Nc b1` minus `r1`, `p2` has a neighbour on
 `Rline` other than `r1`, and every other edge from `P` to the rungs, apart from edges to `r1`, goes
 from `p1` to `Nc b1` or from `p2` to `Rline`. -/
-theorem branch_outcome_forces_first_case [Finite U] [Finite V] [Finite W]
+theorem branch_outcome_forces_first_case [Finite U] [Finite W]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
     (H : SimpleGraph W) (Rchoice : U → U → List V)

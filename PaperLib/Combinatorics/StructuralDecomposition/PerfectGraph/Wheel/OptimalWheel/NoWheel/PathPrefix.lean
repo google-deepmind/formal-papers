@@ -65,25 +65,25 @@ private theorem initial_indices {F P : List V} {A : Set V} {z pn : V}
         have hlast : P[i - 1]'hpP = pn := by
           calc
             P[i - 1]'hpP = P[P.length - 1]'(by omega) :=
-              (path_nodup hP.1).getElem_inj_iff.mpr hidx
+              (hP.1.nodup).getElem_inj_iff.mpr hidx
             _ = pn := getElem_last_of_getLast? hP.2.2 hPpos
         exact hdisj _ (List.getElem_mem hp) (he ▸ hlast ▸ hpn)
       refine ⟨hiP, ?_⟩
       have hadj : G.Adj (F[i - 1]'hp) (P[i]'hiP) := by
         have ha := path_adj_succ hP.1 (i := i - 1) (by omega)
         have hsucc : P[i - 1 + 1]'(by omega) = P[i]'hiP :=
-          (path_nodup hP.1).getElem_inj_iff.mpr (by omega)
+          (hP.1.nodup).getElem_inj_iff.mpr (by omega)
         rwa [he, hsucc] at ha
       rcases hallowed _ (List.getElem_mem hiP) with hvF | hvA
       · obtain ⟨j, hj, hjv⟩ := List.getElem_of_mem hvF
-        have hjadj := (path_adj_iff hF hp hj).mp (by rwa [hjv])
+        have hjadj := (hF.adj_iff hp hj).mp (by rwa [hjv])
         rcases hjadj with hjnext | hjprev
         · have hji : j = i := by omega
-          exact hjv.symm.trans ((path_nodup hF).getElem_inj_iff.mpr hji)
+          exact hjv.symm.trans ((hF.nodup).getElem_inj_iff.mpr hji)
         · have hji : j < i := by omega
           obtain ⟨hjP, hjPval⟩ := ih j hji hj
           have hdup : P[j]'hjP = P[i]'hiP := hjPval.trans hjv
-          have := (path_nodup hP.1).getElem_inj_iff.mp hdup
+          have := (hP.1.nodup).getElem_inj_iff.mp hdup
           omega
       · exact (hattach (i - 1) (by omega) _ hvA hadj).elim
 

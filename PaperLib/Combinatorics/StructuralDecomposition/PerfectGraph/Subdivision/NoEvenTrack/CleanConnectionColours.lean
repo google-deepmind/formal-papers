@@ -48,7 +48,7 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
 /-- A track of `H` with the edges of `X` deleted, from the end `u` of `e` to the end `v` of `f`,
 that contains no other end of `e` or `f`. -/
@@ -58,7 +58,6 @@ def EndpointCleanConnection (H : SimpleGraph W) (X : Set (Sym2 W))
     (∀ z ∈ P, z ∈ e → z = u) ∧
     (∀ z ∈ P, z ∈ f → z = v)
 
-omit [Fintype W] [DecidableEq W] in
 /-- Prepending `u'` and appending `v'` to a track in `H \ X` from `u` to `v` gives a track in `H`.
 -/
 private theorem isTrackList_cons_append_singleton
@@ -94,7 +93,6 @@ private theorem isTrackList_cons_append_singleton
       rw [← Option.some_injective _ hz, ← hw]
       exact hfAdj
 
-omit [Fintype W] [DecidableEq W] in
 /-- Appending `u'` at the start and `v'` at the end of a clean connection between `s(u, u')` and
 `s(v, v')` yields a track of `H` whose first, last, and internal edges satisfy the expected `X`
 conditions. -/
@@ -172,7 +170,6 @@ private theorem extended_track_of_clean_connection
     have hdel := hPadj (k - 1) (by omega)
     simpa only [(by omega : k + 1 - 1 = k - 1 + 1)] using (SimpleGraph.deleteEdges_adj.mp hdel).2
 
-omit [Fintype W] [DecidableEq W] in
 /-- A clean connection between two disjoint edges of `X` joins vertices of different colours.
 Otherwise the two edges and the track would form an even track between edges of `X`. -/
 theorem endpointCleanConnection_different_color
@@ -229,12 +226,11 @@ theorem endpointCleanConnection_different_color
   · intro g hgT hgne hgnf
     exact hmid g hgT hT2 hgne hgnf
 
-omit [DecidableEq W] [Fintype W] in
 /-- If three pairwise disjoint marked edges meet one connected set and every clean connection
 between different marked edges has opposite-coloured ends, then at least one marked edge has
 both ends in the connected set.  This is the first consequence of the auxiliary graph `K`: if
 each edge had only one end in the component, two of the three ends would have the same colour. -/
-theorem some_marked_edge_internal [Finite W]
+theorem some_marked_edge_internal
     (H : SimpleGraph W) (X : Set (Sym2 W)) (col : H.Coloring Bool)
     (x : Fin 3 → Sym2 W) (A : Set W)
     (hconn : ConnectedSet (H.deleteEdges X) A)
@@ -242,7 +238,6 @@ theorem some_marked_edge_internal [Finite W]
     (hpair : ∀ i j, i ≠ j → ∀ u v P, u ∈ x i → v ∈ x j →
       EndpointCleanConnection H X (x i) (x j) u v P → col u ≠ col v) :
     ∃ i, ∀ v ∈ x i, v ∈ A := by
-  have := Fintype.ofFinite W
   classical
   by_contra hnone
   push Not at hnone
@@ -286,7 +281,6 @@ theorem some_marked_edge_internal [Finite W]
       simp_all
   exact same_absurd 1 2 (by decide) h12
 
-omit [Fintype W] [DecidableEq W] in
 /-- Each edge of a 2-coloured graph has one end coloured `true` and the other coloured `false`. -/
 private theorem exists_bicolored_ends {H : SimpleGraph W} (col : H.Coloring Bool)
     {e : Sym2 W} (he : e ∈ H.edgeSet) :
@@ -304,7 +298,6 @@ private theorem exists_bicolored_ends {H : SimpleGraph W} (col : H.Coloring Bool
       · exact hcq
       · exact absurd (hcp.trans hcq.symm) hcne
 
-omit [DecidableEq W] [Fintype W] in
 /-- Let `A` be connected in `H` with the edges of `X` deleted, and let three pairwise disjoint edges
 of `X` meet `A`, one of them with both ends in `A`. Suppose every clean connection between different
 marked edges joins vertices of different colours, and there are no three tracks as in
@@ -332,7 +325,6 @@ theorem false_of_three_disjoint_marked_edges [Finite W]
         ((s(P₁[0], P₁[1]) ∉ X ∧ s(P₂[0], P₂[1]) ∉ X) ∨
          (s(P₁[0], P₁[1]) ∉ X ∧ s(P₃[0], P₃[1]) ∉ X) ∨
          (s(P₂[0], P₂[1]) ∉ X ∧ s(P₃[0], P₃[1]) ∉ X))) : False := by
-  have := Fintype.ofFinite W
   classical
   -- Enlarge `A` to a maximal connected set `A'` in `H \ X`.
   obtain ⟨A', hAA', hmaxA⟩ := Set.Finite.exists_le_maximal
@@ -388,7 +380,7 @@ theorem false_of_three_disjoint_marked_edges [Finite W]
     intro m hm
     by_contra hcon
     push Not at hcon
-    exact hsetup.hnd j m k (Ne.symm hcon.2) hjk hcon.1 (aa k) (bb j) (bb m)
+    exact hsetup.not_kAdj_both j m k (Ne.symm hcon.2) hjk hcon.1 (aa k) (bb j) (bb m)
       (hax k) (hbx j) (hbx m) hkj hm
   have hbkn : ∀ m : Fin 3,
       KAdj H X A' x (bb k) (aa m) → m = k ∨ m =
@@ -396,7 +388,7 @@ theorem false_of_three_disjoint_marked_edges [Finite W]
     intro m hm
     by_contra hcon
     push Not at hcon
-    exact hsetup.hnd i m k (Ne.symm hcon.2) hik hcon.1 (bb k) (aa i) (aa m)
+    exact hsetup.not_kAdj_both i m k (Ne.symm hcon.2) hik hcon.1 (bb k) (aa i) (aa m)
       (hbx k) (hax i) (hax m)
       (kAdj_symm hik') hm
   exact false_of_endGraph_configuration H hc3 X A' x aa bb hconn'

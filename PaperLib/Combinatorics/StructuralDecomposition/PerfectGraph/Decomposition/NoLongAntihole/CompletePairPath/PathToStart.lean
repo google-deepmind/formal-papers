@@ -117,7 +117,6 @@ theorem exists_path_from_complete_vertex_to_head
       (∀ v ∈ interior Q, v ∉ X ∧ ¬ VertexComplete G v X) ∧
       ((∃ w ∈ p, G.Adj z w) → ∀ v ∈ Q, v = z ∨ v ∈ p) := by
   classical
-  have := Fintype.ofFinite V
   have hp₁mem : p₁ ∈ p := mem_of_head?_eq_some hhead
   have hpₙmem : pₙ ∈ p := mem_of_getLast?_eq_some hlast
   have hpos : 0 < p.length := by omega

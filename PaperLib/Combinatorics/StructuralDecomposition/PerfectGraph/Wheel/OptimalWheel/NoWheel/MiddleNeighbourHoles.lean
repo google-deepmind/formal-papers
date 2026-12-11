@@ -104,7 +104,7 @@ private theorem dropLast_penultimate_facts (Q : List V) (c₃ x₀ : V)
     ∃ s : V, s ∈ Q ∧ G.Adj x₀ s ∧ x₀ ∉ Q.dropLast ∧ IsPathFrom G Q.dropLast c₃ s ∧
       ∀ w ∈ Q.dropLast, (G.Adj x₀ w ↔ w = s) := by
   have hQlen : 3 ≤ Q.length := by have := length_eq_pathLength_add_one hQ.1; omega
-  have hndQ : Q.Nodup := path_nodup hQ.1
+  have hndQ : Q.Nodup := hQ.1.nodup
   have hQ0 : Q[0]'(by omega) = c₃ := getElem_zero_of_head? hQ.2.1 (by omega)
   have hQlast : Q[Q.length - 1]'(by omega) = x₀ := getElem_last_of_getLast? hQ.2.2 (by omega)
   set s : V := Q[Q.length - 2]'(by omega) with hsdef
@@ -114,7 +114,7 @@ private theorem dropLast_penultimate_facts (Q : List V) (c₃ x₀ : V)
       ← List.dropLast_eq_take] at hslice0
     exact hslice0
   have hcat : Q.dropLast ++ [x₀] = Q := by
-    have hne : Q ≠ [] := path_ne_nil hQ.1
+    have hne : Q ≠ [] := hQ.1.ne_nil
     have hgl : Q.getLast hne = x₀ :=
       Option.some_injective _ ((List.getLast?_eq_some_getLast hne).symm.trans hQ.2.2)
     rw [← hgl]; exact List.dropLast_append_getLast hne
@@ -130,7 +130,7 @@ private theorem dropLast_penultimate_facts (Q : List V) (c₃ x₀ : V)
   have hine : i ≠ Q.length - 1 := fun he =>
     hx0Q₂ ((hiv.symm.trans ((hndQ.getElem_inj_iff.mpr he).trans hQlast)) ▸ hw)
   have hws : w = s ↔ i = Q.length - 2 := by rw [← hiv, hsdef]; exact hndQ.getElem_inj_iff
-  rw [hws, ← hiv, ← hQlast, path_adj_iff hQ.1 (show Q.length - 1 < Q.length by omega) hi]
+  rw [hws, ← hiv, ← hQlast, hQ.1.adj_iff (show Q.length - 1 < Q.length by omega) hi]
   omega
 
 /-- Gluing the four-vertex path `x₀-z-y-c₂` with `Q.dropLast` produces a hole whose tail
@@ -202,7 +202,7 @@ from `c₃` to `x₀`, and suppose the hole through `Q`, `c₂`, `y` and `z` has
 adjacencies. If `x₀`, `z`, `c₂` and `c₃` are `Y`-complete, `y` is not, and no neighbour of `x₀` on
 `Q` is `Y`-complete, then this hole is the rim of an odd wheel with hub `Y`. This is impossible in
 `F₈`. -/
-theorem false_of_odd_wheel_through_middle [Finite V] (hG : InF8 G) (Y : Set V)
+theorem false_of_odd_wheel_through_middle (hG : InF8 G) (Y : Set V)
     (hYne : Y.Nonempty) (hYanti : AnticonnectedSet G Y)
     (Q : List V) (c₃ x₀ z y c₂ : V)
     (hQ : IsPathFrom G Q c₃ x₀)
@@ -221,7 +221,6 @@ theorem false_of_odd_wheel_through_middle [Finite V] (hG : InF8 G) (Y : Set V)
     (hyNC : ¬ VertexComplete G y Y)
     (hnbrNC : ∀ v ∈ Q, G.Adj x₀ v → ¬ VertexComplete G v Y) :
     False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨⟨-, hnoOW, -⟩, -⟩ := hG
   have hQlen : 3 ≤ Q.length := by

@@ -58,7 +58,7 @@ theorem even_trackLength_iff_of_branchExtension {V W Z : Type*} {G : SimpleGraph
       exact hr.ne_nil (List.map_eq_nil_iff.mp hn)
     · intro i hi
       simp only [List.length_map] at hi
-      simpa only [List.getElem_map] using hext.oldAdj _ _ (hr.adj i hi)
+      simpa only [List.getElem_map] using hext.map_adj _ _ (hr.adj i hi)
     · simp only [List.head?_map, hr.head?_eq, Option.map_some]
     · simp only [List.getLast?_map, hr.getLast?_eq, Option.map_some]
   have hmeet : ∀ z ∈ p, z ∈ r.map rho → z = rho a ∨ z = rho b := by
@@ -66,7 +66,7 @@ theorem even_trackLength_iff_of_branchExtension {V W Z : Type*} {G : SimpleGraph
     apply mem_ends_of_mem hext.track.2.1 hext.track.2.2 hz
     intro hzi
     obtain ⟨w, _, hw⟩ := List.mem_map.mp hzr
-    exact hext.newInterior z hzi ⟨w, hw⟩
+    exact hext.notMem_range z hzi ⟨w, hw⟩
   have edge_vertex : ∀ {l : List Z} {e : Sym2 Z}, e ∈ trackEdges l →
       ∀ z ∈ e, z ∈ l := by
     rintro l e ⟨i, hi, rfl⟩ z hz

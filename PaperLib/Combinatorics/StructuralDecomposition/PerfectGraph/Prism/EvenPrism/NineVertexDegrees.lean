@@ -208,7 +208,6 @@ private noncomputable def isoNinePrismOfEvenPrism
     (heven : IsEvenPrism H a b (R 0) (R 1) (R 2))
     (hcover : {v : V | v ∈ R 0} ∪ {v : V | v ∈ R 1} ∪ {v : V | v ∈ R 2} = Set.univ) :
     ninePrism ≃g H := by
-  have := Fintype.ofFinite V
   classical
   have hform := heven.1
   have hpath : ∀ i : Fin 3, IsPathFrom H (R i) (a i) (b i) := fun i ↦ formPrism_path hform i
@@ -272,7 +271,7 @@ private noncomputable def isoNinePrismOfEvenPrism
     by_cases hij : i = j
     · subst hij
       simp only [↓reduceIte]
-      exact path_adj_iff (hpath i).1 _ _
+      exact (hpath i).1.adj_iff _ _
     · rw [ite_eq_right hij,
         formPrism_cross hform hij _ (List.getElem_mem _) _ (List.getElem_mem _),
         hA i k, hA j l, hB i k, hB j l]

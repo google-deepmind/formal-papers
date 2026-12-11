@@ -76,7 +76,6 @@ private theorem clause_one [Finite V] {G : SimpleGraph V} {A B : Set V} (hA : A.
     ∀ (u v : V) (p : List V), u ∈ B → v ∈ B → ¬ G.Adj u v → IsPathFrom G p u v →
       (∀ x ∈ interior p, x ∈ A) → ¬ Odd (pathLength p) := by
   classical
-  have := Fintype.ofFinite V
   intro u v p hu hv hnadj hp hint hodd
   have hlen1 : 1 ≤ pathLength p := by
     obtain ⟨k, hk⟩ := hodd; omega
@@ -112,7 +111,6 @@ theorem balanced_of_components [Finite V] {G : SimpleGraph V} {A B : Set V}
       Balanced G A' B') :
     Balanced G A B := by
   classical
-  have := Fintype.ofFinite V
   have h' : ∀ B' A' : Set V, IsComponent Gᶜ B B' → IsAnticomponent Gᶜ A A' →
       Balanced Gᶜ B' A' := by
     intro B' A' hB' hA'

@@ -43,9 +43,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Suppose `G` is Berge with no appearance of `K₄`, no even prism and no 1-breaker, and the
 staircase is strongly maximal. If `x[i]` is the first term of a right-sequence not adjacent
 to `a₀` and it is a right star, then `a₀-R₀-b₀` is not `b₀`-optimal. -/
@@ -63,7 +62,6 @@ theorem initial_banister_not_optimal [Finite V]
     (hbad : ¬ G.Adj x[i] a₀)
     (hvstar : IsRightStar G A C B x[i]) :
     ¬ BOptimalBanister G A C B x a₀ R₀ b₀ := by
-  have := Fintype.ofFinite V
   classical
   intro hopt
   let v : V := x[i]

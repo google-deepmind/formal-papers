@@ -70,7 +70,6 @@ private theorem exists_even_run [Finite V] (hBerge : IsBerge G) (hodd : IsOddWhe
       ¬ CycVert G Y C (k + L) ∧
       ¬ CycVert G Y C (k + (C.length - 1)) := by
   classical
-  have := Fintype.ofFinite V
   have hw : IsWheel G C Y := hodd.1
   have hC : IsHoleList G C := hw.isHoleList
   have hn6 : 6 ≤ C.length := hw.six_le_holeLength
@@ -196,7 +195,7 @@ private theorem rim_without_mid_facts
   have hp13 : p₁ ≠ p₃ := by
     rw [← hpos1, ← hpos3]; exact hshift_ne (C.length - 2) 0 (by omega) (by omega) (by omega)
   have hnadj13 : ¬ G.Adj p₁ p₃ := by
-    rw [← hpos1, ← hpos3, hole_adj_iff hC (Nat.mod_lt _ hn) (Nat.mod_lt _ hn),
+    rw [← hpos1, ← hpos3, hC.adj_iff (Nat.mod_lt _ hn) (Nat.mod_lt _ hn),
       Nat.mod_add_mod, Nat.mod_add_mod]
     rintro (h | h)
     · rw [show C.length - 2 + r + 1 = (C.length - 2 + 1) + r from by omega] at h
@@ -258,18 +257,18 @@ private theorem rebuilt_hole_facts
       by_cases hxp1 : x = p₁
       · refine Or.inl ⟨hxp1, ?_⟩
         rw [hxp1, ← hP0, ← hjy] at hadj
-        have hres := (path_adj_iff hPl hPpos hj).mp hadj
+        have hres := (hPl.adj_iff hPpos hj).mp hadj
         rw [← hjy]; exact gidxP j 1 hj (by omega) (by omega)
       · by_cases hxp3 : x = p₃
         · refine Or.inr ⟨hxp3, ?_⟩
           rw [hxp3, ← hPlast, ← hjy] at hadj
-          have hres := (path_adj_iff hPl (by omega) hj).mp hadj
+          have hres := (hPl.adj_iff (by omega) hj).mp hadj
           rw [← hjy]; exact gidxP j (P.length - 2) hj (by omega) (by omega)
         · exact absurd hadj (fun hh => hPno y hy x hxC hxp1 hxp2 hxp3 hh.symm)
     · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
       · rw [← hP0]; exact path_adj_succ hPl (by omega)
       · rw [← hPlast]
-        exact (path_adj_iff hPl (by omega) (by omega)).mpr (Or.inr (by omega))
+        exact (hPl.adj_iff (by omega) (by omega)).mpr (Or.inr (by omega))
   have hEhole : IsHoleList G E := glue_hole hApath (isPathFrom_interior hPl hPlen3) hdisj hcross
     (by rw [hAlen, hIlen]; omega)
   have hEmemY : ∀ v ∈ E, v ∉ Y := by
@@ -518,7 +517,6 @@ private theorem core [Finite V] (hBerge : IsBerge G) (hodd : IsOddWheel G C Y)
     (P : List V) (hP : IsPathFrom G P p₁ p₃) (hPF : ∀ x ∈ interior P, x ∈ F)
     (hPno : ∀ x ∈ interior P, ∀ u ∈ C, u ≠ p₁ → u ≠ p₂ → u ≠ p₃ → ¬ G.Adj x u) :
     False := by
-  have := Fintype.ofFinite V
   classical
   have hw : IsWheel G C Y := hodd.1
   have hC : IsHoleList G C := hw.isHoleList
@@ -574,7 +572,6 @@ theorem false_of_complete_triple_path [Finite V]
     (hPno : ∀ x ∈ interior P, ∀ u ∈ C, u ≠ p₁ → u ≠ p₂ → u ≠ p₃ → ¬ G.Adj x u) :
     False := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨k, hk⟩ := hblock
   rcases hk with hk | hk
   · exact core hBerge hodd hmin F hFC hFY hFnc p₁ p₂ p₃ k hk h₁ h₂ h₃ P hP hPF hPno

@@ -81,7 +81,6 @@ theorem even_of_clean_path [Finite V] (hG : IsBerge G) (hA : AnticonnectedSet G 
     (z : V) (hz : VertexComplete G z A)
     (hzanti : ∀ w ∈ interior P, ¬ G.Adj z w) : Even (pathLength P) := by
   classical
-  have := Fintype.ofFinite V
   apply Nat.not_odd_iff_even.mp
   intro ho
   obtain ⟨w, hw, ha⟩ := exists_interior_adj_of_vertexComplete G hG A hA
@@ -96,7 +95,6 @@ theorem pathLength_eq_three_of_odd_clean [Finite V] (hG : InF5 G) (hA : Anticonn
     (hclean : ∀ w ∈ interior P, ¬ VertexComplete G w A)
     (ho : Odd (pathLength P)) : pathLength P = 3 := by
   classical
-  have := Fintype.ofFinite V
   rcases complete_edge_or_short_of_odd_path G hG P u v hP ho A
     (fun w hw hwP => hout w hwP hw) hA hu hv with he | hthree
   · exact (no_completeEdge_of_clean hP hlen hclean he).elim

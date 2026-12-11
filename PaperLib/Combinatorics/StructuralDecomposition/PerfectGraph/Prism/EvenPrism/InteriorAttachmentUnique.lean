@@ -37,14 +37,13 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-- Rewriting the *index* of a `getElem` is a motive error; this is the usable form. -/
 private theorem gidx {W : Type*} (q : List W) {α β : ℕ} (h : α = β)
     (ha : α < q.length) (hb : β < q.length) : q[α]'ha = q[β]'hb := by
   subst h; rfl
 
-omit [Fintype V] [DecidableEq V] in
 /-- Truncating the interior of `p` at an index `t` with a neighbor off `R 0` still equals `F`. -/
 private theorem interior_slice_eq_of_minimal {G : SimpleGraph V} {R : Fin 3 → List V} {K F : Set V}
     {x₁ yv yw : V} (hx₁ : IsAttachment G F K x₁)
@@ -95,7 +94,6 @@ private theorem interior_slice_eq_of_minimal {G : SimpleGraph V} {R : Fin 3 → 
   have hadj := path_adj_succ hp.1 (show 0 + 1 < p.length by omega)
   rwa [h0] at hadj
 
-omit [Fintype V] [DecidableEq V] in
 /-- If `F` is minimal among connected sets attaching to the interior vertex `x₁` of the first path
 and to a vertex off that path, then any two vertices of `F` with neighbours on the second or third
 path are equal. -/
@@ -171,7 +169,7 @@ theorem eq_of_adj_other_paths_of_minimal (G : SimpleGraph V)
   have hmv : p[1 + k]'(by omega) = v :=
     (getElem_slice p (by rw [hqlen]; omega)).symm.trans hkv
   have hms : 1 + k = s :=
-    (List.Nodup.getElem_inj_iff (path_nodup hp.1)).mp (hmv.trans hsv.symm)
+    (List.Nodup.getElem_inj_iff hp.1.nodup).mp (hmv.trans hsv.symm)
   have hts : s = t := by omega
   rw [← hsv, ← htw]
   exact gidx p hts hs ht

@@ -39,12 +39,11 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Builds the odd cut path `x₀ :: x₂ :: P.drop i` of length at least five when `pᵢ` is the last
 neighbour of `x₂` on `P`. -/
-private theorem isPathFrom_odd_cut [Finite V] {G : SimpleGraph V} (hG : InF7 G)
+private theorem isPathFrom_odd_cut {G : SimpleGraph V} (hG : InF7 G)
     {z : V} {A₀ : Set V} {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2)
     {P : List V} (hP : IsPathFrom G P (x 0) (x 1))
     (hPint : ∀ w ∈ interior P, w ∈ wheelSystemA G z A₀ x 1) (hPlen : 3 ≤ P.length)
@@ -55,7 +54,6 @@ private theorem isPathFrom_odd_cut [Finite V] {G : SimpleGraph V} (hG : InF7 G)
       Odd (pathLength (x 0 :: x 2 :: P.drop i)) ∧
       z ∉ P ∧
       (∀ a ∈ P.drop i, a ∈ P ∧ a ≠ x 0 ∧ ¬ G.Adj (x 0) a) := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨hF5, _⟩, _⟩ := hG
   have ⟨⟨⟨hBerge, _⟩, _⟩, _⟩ := hF5
@@ -112,7 +110,6 @@ private theorem isPathFrom_odd_cut [Finite V] {G : SimpleGraph V} (hG : InF7 G)
   refine ⟨hT, by simp only [List.length_cons, List.length_drop]; omega,
     ⟨k - 1, by simp only [pathLength, List.length_cons, List.length_drop]; omega⟩, hzP, hSmem⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system, and let `Y` satisfy the hypotheses of
 the height-two theorem while its conclusion fails. Let `P = x₀-p₁-⋯-pₙ-x₁` be a path with interior
 in `A₁` and at least three vertices, and suppose `x₀` is adjacent to `x₂`. Then the last neighbour
@@ -126,7 +123,6 @@ theorem false_of_late_last_neighbour [Finite V] {G : SimpleGraph V} (hG : InF7 G
     (h02 : G.Adj (x 0) (x 2)) {i : ℕ} (hi : 2 ≤ i) (hil : i + 2 < P.length)
     (hmax : ∀ (j : ℕ) (hj : j < P.length), i ≤ j → (G.Adj (x 2) (P[j]'hj) ↔ j = i)) :
     False := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨hF5, _⟩, _⟩ := hG
   have ⟨⟨⟨hBerge, _⟩, _⟩, _⟩ := hF5

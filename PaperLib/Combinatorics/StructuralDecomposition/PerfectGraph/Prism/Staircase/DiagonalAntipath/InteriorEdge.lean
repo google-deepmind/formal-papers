@@ -41,9 +41,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Dropping `k` vertices from a path yields a path starting at the `k`-th vertex. -/
 private theorem drop_pathFrom {G : SimpleGraph V} {p : List V} {u w : V}
     (hp : IsPathFrom G p u w) {k : ℕ} (hk : k < p.length) :
@@ -65,7 +64,6 @@ private theorem getElem_mem_drop_take {alpha : Type*} (l : List alpha)
     getElem_eq_index l _ _ (Nat.add_sub_of_le hdr)
   rwa [he] at hm
 
-omit [Fintype V] [DecidableEq V] in
 /-- If an interior vertex of a banister is complete to `Q` and `b₀` is not, there is a last
 `Q`-complete index `i` in the interior of `R₀`. -/
 private theorem exists_last_complete_index
@@ -130,7 +128,6 @@ private theorem exists_last_complete_index
     exact hkx.symm.trans (by simpa only [Nat.add_zero] using hget)
   · exact (hiMax (i + k) hik (by omega) (by rw [← hget, hkx]; exact hxQ)).elim
 
-omit [Fintype V] [DecidableEq V] in
 /-- Gluing a proper suffix of a banister avoiding `a₀` with the reverse of a step rung forms a
 path from the start of the suffix to `a₁`. -/
 private theorem isPathFrom_suffix_append_rung_reverse
@@ -159,7 +156,6 @@ private theorem isPathFrom_suffix_append_rung_reverse
       exact Or.inr ⟨rfl, rfl⟩
   exact glue_path hT hR₁rev hTRdisj hTRcross
 
-omit [Fintype V] [DecidableEq V] in
 /-- Prepending `b₀` and appending `b₁` to the reverse of the diagonal antipath `q` gives an
 antipath from `b₀` to `b₁`. -/
 private theorem isAntipathFrom_diagonal_bridge
@@ -199,7 +195,6 @@ private theorem isAntipathFrom_diagonal_bridge
   exact isPathFrom_cons_concat hqr hb₀qkc hb₁q₁c
     (fun hc => hc.2 hb₀b₁) hb₀b₁.ne hb₀qr hb₁qr hb₀other hb₁other
 
-omit [Fintype V] [DecidableEq V] in
 /-- A vertex `p[r]` in the left five-vertex window whose index differs from `s - 2`, `s - 1`, and
 `s` is complete to `q`. -/
 private theorem vertexComplete_of_left_window_ne
@@ -225,7 +220,6 @@ private theorem vertexComplete_of_left_window_ne
   · exact hrne.2.1 (hp.nodup.getElem_inj_iff.mp h.1)
   · exact hrne.2.2 (hp.nodup.getElem_inj_iff.mp h.1)
 
-omit [Fintype V] [DecidableEq V] in
 /-- In the left-window outcome, the vertex right after `b₁` is `q`-complete, forcing `R₁` to have
 length two. -/
 private theorem length_R1_eq_two_of_left_window
@@ -277,7 +271,6 @@ private theorem length_R1_eq_two_of_left_window
   have hlastIdx : s + 1 = p.length - 1 := hp.nodup.getElem_inj_iff.mp (hx₄a₁.trans hplast.symm)
   simp only [p, s, List.length_append, List.length_reverse] at hlastIdx; omega
 
-omit [Fintype V] [DecidableEq V] in
 /-- The left-shifted window outcome of the antipath-across-path theorem produces the interior edge
 `t-u` and shows `pathLength R₁ = 1`. -/
 private theorem exists_interior_edge_of_left_window
@@ -365,7 +358,6 @@ private theorem exists_interior_edge_of_left_window
     rwa [hT0, hTlast] at hn
   exact ⟨t, u, htint, huit, htu, hub₀, htb₀, htQ, huQ, huq₁, by rw [pathLength.eq_1, hR₁len]⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- The right-shifted window outcome of the antipath-across-path theorem is impossible because
 `q₁` is a left-star and cannot see an interior vertex of `R₁`. -/
 private theorem false_of_right_window
@@ -429,7 +421,6 @@ private theorem false_of_right_window
     · exact hne (h.2.trans hqr0)
   exact hleft.anticomplete x (Or.inr hxC) hxq₁.symm
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge and the staircase strongly maximal. Let `q` be an antipath from `q₁` to `q_k`
 with the diagonal pattern, with `q₁` adjacent to `a₀` and `q_k` not adjacent to `b₀`, and let `q_k`
 see `a₁` for a step `a₁-R₁-b₁`, `a₂-R₂-b₂`. Then there are adjacent vertices `t, u` in the interior
@@ -460,7 +451,6 @@ theorem exists_interior_edge_of_diagonal_antipath [Finite V]
       ¬ G.Adj t b₀ ∧ VertexComplete G t {z : V | z ∈ q} ∧
       VertexComplete G u {z : V | z ∈ q ∧ z ≠ q₁} ∧ ¬ G.Adj u q₁ ∧
       pathLength R₁ = 1 := by
-  have := Fintype.ofFinite V
   classical
   let Q : Set V := {z : V | z ∈ q}
   have hS := hK.1.1.stepConnected

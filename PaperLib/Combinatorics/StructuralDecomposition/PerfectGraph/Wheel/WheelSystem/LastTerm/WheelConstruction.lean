@@ -45,9 +45,8 @@ result on paths with complete ends to get a wheel with hub `Y`.
 public section
 namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- The return path `x t :: (p.drop J).take (k - J)` has an odd number of `Y`-complete edges when
 `k - J` is odd and `x t` has no later neighbour before `k`. -/
 private theorem odd_completeEdgeCount_return_path [Finite V] {G : SimpleGraph V} {Y : Set V}
@@ -59,7 +58,6 @@ private theorem odd_completeEdgeCount_return_path [Finite V] {G : SimpleGraph V}
     (hJodd : Odd (k - J)) :
     Odd (completeEdgeCount G Y (x t :: (p.drop J).take (k - 1 - J + 1))
       ((x t :: (p.drop J).take (k - 1 - J + 1)).length - 1)) := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hGF, _, _, ht, hhub, _, _, _⟩ := h
   have ⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩ := hGF
@@ -131,7 +129,6 @@ private theorem odd_completeEdgeCount_return_path [Finite V] {G : SimpleGraph V}
       · exact hE.1.ne rfl
   rwa [ncard_completeEdges_eq_completeEdgeCount hQpath.1] at hQcount
 
-omit [DecidableEq V] [Fintype V] in
 /-- An even wheel path with `Y`-complete ends has an even number of `Y`-complete edges. -/
 private theorem even_runEdges_wheelPath [Finite V] {G : SimpleGraph V} {Y : Set V} {z : V}
     {A₀ : Set V} {x : ℕ → V} {t : ℕ} (h : LastTermHypothesis G Y z A₀ x t) {p : List V} {k : ℕ}
@@ -141,7 +138,6 @@ private theorem even_runEdges_wheelPath [Finite V] {G : SimpleGraph V} {Y : Set 
     (hkeven : Even (pathLength (z :: x (t + 1) :: p.take k)))
     (hkcY : VertexComplete G p[k - 1] Y) :
     Even (runEdges (IsCompleteAt G Y (z :: x (t + 1) :: p.take k)) (k + 1)) := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hGF, _, _, _, hhub, _, _, _⟩ := h
   have ⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩ := hGF
@@ -150,16 +146,16 @@ private theorem even_runEdges_wheelPath [Finite V] {G : SimpleGraph V} {Y : Set 
   have hPlen : P.length = k + 2 := by
     simp only [hPdef, List.length_cons, List.length_take]; omega
   have hP0 : P[0]'(by omega) = z := rfl
-  have hnotY : ∀ w ∈ P, w ∉ Y := fun w hw => (hP.outside w hw).2
+  have hnotY : ∀ w ∈ P, w ∉ Y := fun w hw => (hP.notMem w hw).2
   have hPlast : P[P.length - 1]'(by omega) = p[k - 1] :=
-    getElem_last_of_getLast? hP.path.2.2 (by omega)
-  have hlen4 : 4 ≤ pathLength P := hP.length
+    getElem_last_of_getLast? hP.isPathFrom.2.2 (by omega)
+  have hlen4 : 4 ≤ pathLength P := hP.four_le_pathLength
   have hzp : ¬ G.Adj z p[k - 1] := by
-    have hh := path_ends_not_adj hP.path.1 (by simp only [pathLength] at hlen4; omega)
+    have hh := path_ends_not_adj hP.isPathFrom.1 (by simp only [pathLength] at hlen4; omega)
     rwa [hP0, hPlast] at hh
   have hyEven : Even {e : Sym2 V | ∃ u ∈ P, ∃ v ∈ P, e = s(u, v) ∧ EdgeComplete G Y u v}.ncard := by
     rcases (completeEdge_parity G hBerge Y hAY P hnotY).1 P z p[k - 1]
-        (Or.inl ⟨hP.path.1, List.infix_refl P⟩) hP.path hzY hkcY with hpar | honly
+        (Or.inl ⟨hP.isPathFrom.1, List.infix_refl P⟩) hP.isPathFrom hzY hkcY with hpar | honly
     · rw [Nat.even_iff, hpar, ← Nat.even_iff]
       exact hkeven
     · have hempty : {e : Sym2 V | ∃ u ∈ P, ∃ v ∈ P, e = s(u, v) ∧ EdgeComplete G Y u v} = ∅ := by
@@ -173,10 +169,9 @@ private theorem even_runEdges_wheelPath [Finite V] {G : SimpleGraph V} {Y : Set 
         · exact hE.1.ne rfl
       rw [hempty, Set.ncard_empty]
       exact Even.zero
-  rwa [ncard_completeEdges_eq_completeEdgeCount hP.path.1, completeEdgeCount, hPlen,
+  rwa [ncard_completeEdges_eq_completeEdgeCount hP.isPathFrom.1, completeEdgeCount, hPlen,
     (by omega : k + 2 - 1 = k + 1)] at hyEven
 
-omit [DecidableEq V] [Fintype V] in
 /-- Comparing complete-edge parity on `P` and on the return path from `x t` yields an odd
 `Y`-complete run on `P`. -/
 private theorem parity_oddRun_gap [Finite V] {G : SimpleGraph V} {Y : Set V} {z : V} {A₀ : Set V}
@@ -190,7 +185,6 @@ private theorem parity_oddRun_gap [Finite V] {G : SimpleGraph V} {Y : Set V} {z 
     (hJmax : ∀ l (hl : l < p.length), J < l → l < k → ¬ G.Adj (x t) p[l])
     (hJodd : Odd (k - J)) (hJnY : ¬ VertexComplete G p[J] Y) :
     OddRun G Y (z :: x (t + 1) :: p.take k) := by
-  have := Fintype.ofFinite V
   classical
   have ⟨_, _, _, _, hhub, _, _, _⟩ := h
   have ⟨_, _, _, _, _, _, hxt1notY⟩ := hhub
@@ -279,10 +273,9 @@ private theorem parity_oddRun_gap [Finite V] {G : SimpleGraph V} {Y : Set V} {z 
   · intro hc
     exact hright ((hfget (r + 1) (by rw [hPlen]; omega)).mpr hc)
 
-omit [DecidableEq V] [Fintype V] in
 /-- When the last neighbour `p[J]` of `x t` on `p.take k` is `Y`-complete, `z :: x t :: S` yields
 a wheel path between `wheelSystemX x (t - 1)` and `Y`. -/
-private theorem hasWheelPath_of_last_adj_complete [Finite V] {G : SimpleGraph V} {Y : Set V}
+private theorem hasWheelPath_of_last_adj_complete {G : SimpleGraph V} {Y : Set V}
     {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ} (h : LastTermHypothesis G Y z A₀ x t) {p : List V}
     {k J : ℕ} (hp : IsAttachingPath G z A₀ x t p) (hkm : k ≤ p.length)
     (hJk : J + 2 ≤ k) (hJp : J < p.length) (hJY : VertexComplete G p[J] Y)
@@ -291,7 +284,6 @@ private theorem hasWheelPath_of_last_adj_complete [Finite V] {G : SimpleGraph V}
       VertexComplete G v (wheelSystemX x (t - 1)) ↔ v = p[k - 1])
     (hlenR : 3 ≤ k - J) :
     HasWheelPath G (wheelSystemX x (t - 1)) Y := by
-  have := Fintype.ofFinite V
   classical
   have ⟨_, _, _, ht, hhub, _, _, _⟩ := h
   have ⟨hws, hYne, hAY, _, hzY, hxY, _⟩ := hhub
@@ -374,7 +366,6 @@ private theorem hasWheelPath_of_last_adj_complete [Finite V] {G : SimpleGraph V}
     · exact hxtY
     · exact hJY
 
-omit [DecidableEq V] [Fintype V] in
 /-- The last neighbour of `x t` in `p.take k` cannot be `p[k - 1]` because return paths have
 length at least 3. -/
 private theorem exists_last_adj_before_end {G : SimpleGraph V} {z : V} {A₀ : Set V}
@@ -429,7 +420,6 @@ private theorem exists_last_adj_before_end {G : SimpleGraph V} {z : V} {A₀ : S
     norm_num [pathLength] at hlen
   exact ⟨J, hJp, hJne, hJadj, hJmax⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- A neighbour of `x t` in `p.take k` gives either a wheel path through `z, x t` or an odd
 `Y`-complete run on `z :: x (t + 1) :: p.take k`. -/
 private theorem endgame_segment_parity_gap [Finite V] {G : SimpleGraph V} {Y : Set V} {z : V}
@@ -443,14 +433,13 @@ private theorem endgame_segment_parity_gap [Finite V] {G : SimpleGraph V} {Y : S
     (hc5 : OddReturnPaths G z A₀ x t p) :
     HasWheelPath G (wheelSystemX x (t - 1)) Y ∨
       OddRun G Y (z :: x (t + 1) :: p.take k) := by
-  have := Fintype.ofFinite V
   classical
   have ⟨_, _, _, ht, hhub, _, _, _⟩ := h
   have hws : IsWheelSystem G z A₀ x (t + 1) := hhub.isWheelSystem
   have hppath : IsPathList G p := by
     have := isPathList_drop hp.1 (k := 1) (by simp only [List.length_cons]; omega)
     simpa using this
-  have hnd : p.Nodup := path_nodup hppath
+  have hnd : p.Nodup := hppath.nodup
   have ⟨_, _, hpAboth, _⟩ := hp
   have hpA : ∀ v ∈ p, v ∈ wheelSystemA G z A₀ x t := fun v hv => (hpAboth v hv).1
   have hk1p : k - 1 < p.length := by omega
@@ -468,7 +457,7 @@ private theorem endgame_segment_parity_gap [Finite V] {G : SimpleGraph V} {Y : S
     intro l hl hlk
     have hmem : p[l] ∈ z :: x (t + 1) :: p.take k :=
       List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (hmemtake l hl hlk))
-    rw [hP.completeEnds p[l] hmem]
+    rw [hP.vertexComplete_iff p[l] hmem]
     constructor
     · rintro (he | he)
       · exfalso
@@ -519,7 +508,6 @@ private theorem endgame_segment_parity_gap [Finite V] {G : SimpleGraph V} {Y : S
   · exact Or.inl (hasWheelPath_of_last_adj_complete h hp hkm hJne hJp hJY hR huniqR hlenR)
   · exact Or.inr (parity_oddRun_gap h hp hk3 hkm hP hkeven hkcY hJne hJp hJadj hJmax hoddR hJY)
 
-omit [DecidableEq V] [Fintype V] in
 /-- An extended path witness supplies a common non-neighbour of `x (t + 1)` and `p[0]` below `t`. -/
 private theorem hasCommonNonneighbour_of_isExtendedPath {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} {t : ℕ} {p q : List V} {i s : ℕ} (hp : IsAttachingPath G z A₀ x t p)
@@ -541,16 +529,14 @@ private theorem hasCommonNonneighbour_of_isExtendedPath {G : SimpleGraph V} {z :
     simpa only [List.getElem_take, List.getElem_cons_succ, List.getElem_cons_zero, heq]
       using List.getElem_mem ht1
 
-omit [DecidableEq V] [Fintype V] in
 /-- An extended path from an attaching path yields a wheel path between `wheelSystemX x (t - 1)`
 and `Y`. -/
-private theorem endgame_thm211_witness_gap [Finite V] {G : SimpleGraph V} {Y : Set V} {z : V}
+private theorem hasWheelPath_of_isExtendedPath [Finite V] {G : SimpleGraph V} {Y : Set V} {z : V}
     {A₀ : Set V} {x : ℕ → V} {t : ℕ} (h : LastTermHypothesis G Y z A₀ x t) {p q : List V}
     {i s : ℕ} (hp : IsAttachingPath G z A₀ x t p)
     (hc3 : HubHasNeighbours G z A₀ x t Y p)
     (hext : IsExtendedPath G z A₀ x t p q i s) :
     HasWheelPath G (wheelSystemX x (t - 1)) Y := by
-  have := Fintype.ofFinite V
   classical
   have hc2 : HasCommonNonneighbour G x t p := hasCommonNonneighbour_of_isExtendedPath hp hext
   obtain ⟨q, i, s, hext, hsupport⟩ := exists_isExtendedPath_subset h hp hc2
@@ -623,11 +609,11 @@ private theorem endgame_thm211_witness_gap [Finite V] {G : SimpleGraph V} {Y : S
   have hnbr := exists_adj_prefix_of_even h hp hext hik hk3 hkm hP hkeven hc5
   rcases endgame_segment_parity_gap h hp hk3 hkm hP hkeven hkcY hnbr hc5 with hw | hrun
   · exact hw
-  · exact ⟨_, _, _, hP.disjoint, hP.nonemptyX, hP.nonemptyY, hP.antiX, hP.antiY,
-      hP.completeXY, hP.path.1, hP.outside, hP.length, hP.path.2.1, hP.path.2.2,
-      hP.completeEnds, Or.inr (alternatives_of_oddRun hrun)⟩
+  · exact ⟨_, _, _, hP.disjoint, hP.nonempty_X, hP.nonempty_Y, hP.anticonnectedSet_X,
+      hP.anticonnectedSet_Y, hP.isCompleteBetween, hP.isPathFrom.1, hP.notMem,
+      hP.four_le_pathLength, hP.isPathFrom.2.1, hP.isPathFrom.2.2, hP.vertexComplete_iff,
+      Or.inr (alternatives_of_oddRun hrun)⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Assume the hypotheses of the last-term theorem: `G` is in `F₇` with no pseudowheel with hub `Y`,
 `x₀, …, x_{t+1}` is a wheel system with hub `Y` and `t ≥ 2`, `x_{t+1}` has no neighbour in
 `A_{t−1}`, at most one member of `Y` has no neighbour in `A_{t−1} ∪ {x_{t+1}}`, and any such member
@@ -642,11 +628,10 @@ theorem hasWheelWithHub_of_isExtendedPath [Finite V] {G : SimpleGraph V} {Y : Se
     (hext : IsExtendedPath G z A₀ x t p q i s) :
     HasWheelWithHub G Y := by
   classical
-  have := Fintype.ofFinite V
   have hG : InF7 G := h.1
   obtain ⟨P, p₁, pₙ, hXY, hXne, hYne, hXanti, hYanti, hcomplete,
     hP, hPXY, hlen, hhead, hlast, hXcomplete, halt⟩ :=
-    endgame_thm211_witness_gap h hp hc3 hext
+    hasWheelPath_of_isExtendedPath h hp hc3 hext
   exact exists_wheel_of_path_with_complete_ends G hG
     (wheelSystemX x (t - 1)) Y hXY hYne hXanti hYanti hcomplete
     P p₁ pₙ hP hPXY hlen hhead hlast hXcomplete halt

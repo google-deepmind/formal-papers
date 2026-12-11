@@ -41,9 +41,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Rules out a reflection of `{z, x 2, x 0}` into `A ∪ {x 1}` by showing its six-antihole meets the
 hole `z :: P` in `{z, x 0, x 1}`. -/
 private theorem false_of_reflection_meets_rim [Finite V] {G : SimpleGraph V} (hF6 : InF6 G)
@@ -55,7 +54,6 @@ private theorem false_of_reflection_meets_rim [Finite V] {G : SimpleGraph V} (hF
     {a₀ a₁ a₂ b₀ b₁ b₂ : V} (hTeq : ({z, x 2, x 0} : Set V) = {a₀, a₁, a₂})
     (hBsub : ({b₀, b₁, b₂} : Set V) ⊆ A ∪ {x 1})
     (hreff : IsReflectionOfTriangle G a₀ a₁ a₂ b₀ b₁ b₂) : False := by
-  have := Fintype.ofFinite V
   classical
   have hzx : ∀ i ≤ 2, G.Adj z (x i) := hws.adj
   have hxne : ∀ i ≤ 2, x i ≠ z := fun i hi => (hws.notMem_and_ne i hi).2
@@ -127,15 +125,13 @@ private theorem false_of_reflection_meets_rim [Finite V] {G : SimpleGraph V} (hF
   have hle := Set.ncard_le_ncard hsub (Set.toFinite _)
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- The set `A ∪ {x 1}` catches the triangle `{z, x 2, x 0}` when `x 2` is adjacent to `x 0` and
 has a neighbour `f` in `A`. -/
-private theorem catches_z_x2_x0 [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+private theorem catches_z_x2_x0 {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2) {Y : Set V} {y : V} {A : Set V}
     (hA : IsGoodSet G z A₀ x Y y A) {f : V} (hfA : f ∈ A) (hfadj : G.Adj (x 2) f)
     (hx20 : G.Adj (x 2) (x 0)) (hznotA : z ∉ A) (hxiA : ∀ i ≤ 2, x i ∉ A) :
     IsTriangle G ({z, x 2, x 0} : Set V) ∧ Catches G (A ∪ {x 1}) ({z, x 2, x 0} : Set V) := by
-  have := Fintype.ofFinite V
   classical
   have ⟨_, hAconn, hA0, hA1, _, _, _⟩ := hA
   have hzx : ∀ i ≤ 2, G.Adj z (x i) := hws.adj
@@ -181,7 +177,6 @@ private theorem catches_z_x2_x0 [Finite V] {G : SimpleGraph V} {z : V} {A₀ : S
   · obtain ⟨a, haA, h0a⟩ := hA0
     exact ⟨a, Or.inl haA, h0a⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system, and let `A` be a good set for `y`. Let
 `P` be a path from `x₀` to `x₁` with interior in `A` and at least three vertices, and let `f` be the
 only neighbour of `x₂` in `A`. If `x₂` is adjacent to `x₀`, then `x₀` is adjacent to `f`. -/
@@ -194,7 +189,6 @@ theorem adj_first_term_of_reflection [Finite V] (G : SimpleGraph V) (hG : InF7 G
     (hfuniq : ∀ a ∈ A, G.Adj (x 2) a → a = f)
     (hx20 : G.Adj (x 2) (x 0)) :
     G.Adj (x 0) f := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hF6, _⟩ := hG
   have ⟨hAA1, _, _, _, _, _, _⟩ := id hA
@@ -255,7 +249,6 @@ theorem adj_first_term_of_reflection [Finite V] (G : SimpleGraph V) (hG : InF7 G
     exact false_of_reflection_meets_rim hF6 hws hAA1 hP hPint hPlen hzA hznotA hTeq hBsub hreff
   · exact hnoTwo htwo
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system for the frame `(z, A₀)`, and let `Y`
 satisfy the hypotheses of the height-two theorem. Assume the theorem holds for every smaller hub,
 also inside induced subgraphs. Let `y ∈ Y` be adjacent to `z` with `Y₀ = Y \ {y}` empty or
@@ -289,7 +282,6 @@ theorem false_of_third_term_adj_first [Finite V] (G : SimpleGraph V) (hG : InF7 
     (h0f : G.Adj (x 0) f)
     (h2y : G.Adj (x 2) y) (h2Y0 : ¬ VertexComplete G (x 2) (Y \ {y})) :
     False :=
-  haveI := Fintype.ofFinite V
   open scoped Classical in
   false_of_third_term_adj_first_and_y G hG z A₀ hframe x hws Y hHyp ih y hyY hyz hY0 A hA
     hAmin hcex P hP hPint hPlen hchoice f hfA hfC hfadj hfuniq hx21

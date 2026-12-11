@@ -35,13 +35,12 @@ namespace PaperLib.PerfectGraph
 /-- If the chromatic number of a finite graph equals its clique number, then every vertex `x` lies
 in an independent set that meets every maximum clique. The colour class of `x` in an optimal
 colouring works. -/
-theorem exists_indepSet_meets_maximum_cliques {W : Type*} [Finite W]
+theorem exists_indepSet_meets_maximum_cliques {W : Type*}
     (K : SimpleGraph W) (x : W)
     (hχ : K.chromaticNumber = (K.cliqueNum : ℕ∞)) :
     ∃ S : Set W, x ∈ S ∧ K.IsIndepSet S ∧
       ∀ Q : Finset W, K.IsClique (↑Q : Set W) → Q.card = K.cliqueNum →
         ∃ q : W, q ∈ Q ∧ q ∈ S := by
-  have := Fintype.ofFinite W
   classical
   have hcolor : K.Colorable K.cliqueNum := by
     rw [← SimpleGraph.chromaticNumber_le_iff_colorable, hχ]

@@ -41,7 +41,7 @@ variable {V : Type*}
 from `z` to another rim vertex, avoiding `x₀` and `x₁`. Then there is a path `P` from `z` to a rim
 vertex `b ≠ z` not adjacent to `z`, with at least three vertices, whose interior lies in the
 interior of `T` and off the rim. -/
-theorem exists_first_rim_path [Finite V] {G : SimpleGraph V} {C T : List V} {z w x₀ x₁ : V}
+theorem exists_first_rim_path {G : SimpleGraph V} {C T : List V} {z w x₀ x₁ : V}
     (hnb : IsRimNeighbours G C z x₀ x₁)
     (hT : IsPathFrom G T z w) (hwC : w ∈ C) (hwz : w ≠ z)
     (havoid : ∀ v ∈ T, v ≠ x₀ ∧ v ≠ x₁) :
@@ -50,7 +50,6 @@ theorem exists_first_rim_path [Finite V] {G : SimpleGraph V} {C T : List V} {z w
       (∀ v ∈ interior P, v ∈ interior T) ∧
       (∀ v ∈ interior P, v ∉ C) := by
   classical
-  have := Fintype.ofFinite V
   have hzT := mem_of_head?_eq_some hT.2.1
   have hwT := mem_of_getLast?_eq_some hT.2.2
   have hpos := path_length_pos hT.1
@@ -59,7 +58,7 @@ theorem exists_first_rim_path [Finite V] {G : SimpleGraph V} {C T : List V} {z w
     have hlast := getElem_last_of_getLast? hT.2.2 hpos
     have hfirst := getElem_zero_of_head? hT.2.1 hpos
     have he : T.length - 1 = 0 := by omega
-    exact hwz (hlast.symm.trans (((path_nodup hT.1).getElem_inj_iff.mpr he).trans hfirst))
+    exact hwz (hlast.symm.trans (((hT.1.nodup).getElem_inj_iff.mpr he).trans hfirst))
   have hza : ∃ a ∈ ({v : V | v ∈ T} : Set V), G.Adj z a := by
     refine ⟨T[1]'(by omega), List.getElem_mem _, ?_⟩
     have hadj := path_adj_succ hT.1 (i := 0) (by omega)

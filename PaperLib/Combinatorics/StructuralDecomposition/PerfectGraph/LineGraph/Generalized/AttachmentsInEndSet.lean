@@ -50,7 +50,7 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V U : Type*} [Fintype V] [DecidableEq V] [Fintype U]
+variable {V U : Type*}
   {G : SimpleGraph V} {J : SimpleGraph U} {S : U → U → Set V} {N : U → Set V}
 
 /-! ## Two small utilities -/
@@ -72,7 +72,6 @@ theorem exists_mem_ne_two {α : Type*} [Finite α] {s : Set α} (hs : 3 ≤ s.nc
     omega
   omega
 
-omit [Fintype V] [DecidableEq V] in
 /-- Reachability inside an induced subgraph is monotone in the vertex set. -/
 private theorem reachable_mono {A B : Set V} (hAB : A ⊆ B) {x y : V} (hx : x ∈ A) (hy : y ∈ A)
     (hr : (G.induce A).Reachable ⟨x, hx⟩ ⟨y, hy⟩) :
@@ -83,7 +82,6 @@ private theorem reachable_mono {A B : Set V} (hAB : A ⊆ B) {x y : V} (hx : x �
 
 /-! ## Attachments inside one end set -/
 
-omit [Fintype U] [DecidableEq V] [Fintype V] in
 /-- A `vu₁`-rung splits as `a :: l` where `a` is its unique vertex in `N v`, `l` is connected in
 `K = {n₁} ∪ (S v u₁ \ stripSystemNuv S N v u₁)`, and `n₁` is adjacent to the `u₁`-end. -/
 private theorem vu_rung_decomposition (h : IsJStripSystem G J S N)
@@ -131,11 +129,10 @@ private theorem vu_rung_decomposition (h : IsJStripSystem G J S N)
   · rintro b l' rfl
     simpa using path_adj_succ hpl (show (0 : ℕ) + 1 < (a :: b :: l').length by simp)
 
-omit [Fintype U] [DecidableEq V] [Fintype V] in
 /-- The set `K = {n₁} ∪ (S v u₁ \ Y)` is connected inside `stripSystemVertices J S`, misses `N v`,
 covers every vertex of `Y = stripSystemNuv S N v u₁` by an edge, and forms a balanced pair `(K, Y)`
 witnessed by `n₂`. -/
-private theorem connected_and_balanced_strip_complement [Finite V]
+private theorem connected_and_balanced_strip_complement
     (hG : IsBerge G) (h : IsJStripSystem G J S N)
     {v u₁ u₂ w : U} (hvu₁ : J.Adj v u₁) (hvu₂ : J.Adj v u₂) (hu₂u₁ : u₂ ≠ u₁)
     (hu₁w : J.Adj u₁ w) (hwv : w ≠ v)
@@ -145,7 +142,6 @@ private theorem connected_and_balanced_strip_complement [Finite V]
     let K : Set V := {n₁} ∪ (S v u₁ \ Y)
     K ⊆ stripSystemVertices J S ∧ (∀ x ∈ K, x ∉ N v) ∧ ConnectedSet G K ∧
       (∀ y ∈ Y, ∃ x ∈ K, G.Adj y x) ∧ Balanced G K Y ∧ n₂ ∉ S v u₁ := by
-  have := Fintype.ofFinite V
   classical
   let Y : Set V := stripSystemNuv S N v u₁
   let K : Set V := {n₁} ∪ (S v u₁ \ Y)
@@ -206,7 +202,6 @@ private theorem connected_and_balanced_strip_complement [Finite V]
   exact ⟨hKsub, hKNv, hKconn, hYnbr,
     balanced_of_complete_anticomplete_vertex G hG K Y n₂ hn₂notin hn₂compl hn₂anti, hn₂notS⟩
 
-omit [Fintype U] [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with a `J`-strip system `(S, N)`, where `J` is 3-connected. Let `F` be a
 nonempty connected set disjoint from the system, whose attachments in the system lie in `N v`, and
 suppose `F` is anticomplete to the vertices outside `F ∪ N v`. Then `G` admits a balanced skew
@@ -219,8 +214,6 @@ theorem admitsBalancedSkewPartition_of_attachments_in_N [Finite U] [Finite V]
     (hFattach : attachments G F (stripSystemVertices J S) ⊆ N v)
     (hFsep : G.IsAntiCompleteBetween F ((F ∪ N v)ᶜ)) :
     AdmitsBalancedSkewPartition G := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   have hFdisj' : ∀ x ∈ F, x ∉ stripSystemVertices J S := fun x hx => Set.disjoint_left.mp hFdisj hx
   have hNv : N v ⊆ stripSystemVertices J S := N_subset_vertices h v

@@ -41,7 +41,7 @@ namespace PaperLib.PerfectGraph
 variable {V : Type*}
 
 /-- Assemble the lower-height frame and wheel system around `y` from the descent vertex `v`. -/
-private theorem lower_height_config_of_descent_vertex [Finite V] {G : SimpleGraph V}
+private theorem lower_height_config_of_descent_vertex {G : SimpleGraph V}
     {z y v a₀ b : V} {A₀ : Set V} {x : ℕ → V} {s r : ℕ}
     (hframe : IsFrame G z A₀) (hws : IsWheelSystem G z A₀ x s)
     (hyz : y ≠ z) (hyx : ∀ i ≤ s, y ≠ x i)
@@ -129,7 +129,6 @@ theorem exists_lower_height_configuration [Finite V] (G : SimpleGraph V) (hG : I
       z ∉ insert y (wheelSystemX x r) ∧
       VertexComplete G z (insert y (wheelSystemX x r)) ∧
       (∃ a ∈ wheelSystemA G y A₀ x r, G.Adj z a) := by
-  have := Fintype.ofFinite V
   classical
   have hcond1 := hws.start
   have hyz : y ≠ z := fun h => hy₁ (by rw [h]; exact Set.mem_insert _ _)

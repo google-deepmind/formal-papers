@@ -98,7 +98,6 @@ Chudnovsky, Robertson, Seymour and Thomas (2006). -/
 theorem not_admitsBalancedSkewPartition_of_minimumImperfect [Finite V] (G : SimpleGraph V) (hG :
     MinimumImperfect G) :
     ¬ AdmitsBalancedSkewPartition G := by
-  have := Fintype.ofFinite V
   classical
   -- let `(A, B)` be a balanced skew partition of `G`
   rintro ⟨A, B, hAB⟩

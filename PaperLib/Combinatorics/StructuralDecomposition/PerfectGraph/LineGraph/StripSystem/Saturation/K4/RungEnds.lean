@@ -167,21 +167,17 @@ theorem rungEnds_head_eq_of_eq {R' : U → U → List V} {r' : U → U → V}
   exact (Option.some_injective _ hh).symm
 
 section Parity
-variable [Fintype V] [DecidableEq V] [Fintype U]
 
-omit [Fintype U] [DecidableEq V] [Fintype V] in
 /-- For every choice of rungs, the rung lengths around a cycle of `J` have the parity of the cycle
 length, as for the special rungs of the strip system. -/
-private theorem cycle_parity [Finite U] [Finite V] (hG : IsBerge G) (hJ : IsKConnected J 3)
+private theorem cycle_parity [Finite U] (hG : IsBerge G) (hJ : IsKConnected J 3)
     (hSN : IsJStripSystem G J S N)
     (hR : ∀ u v, J.Adj u v → IsUVRung G J S N u v (R u v))
     (c : List U) (hlen : 3 ≤ c.length) (hnd : c.Nodup)
     (hadj : ∀ p ∈ c.zip (c.rotate 1), J.Adj p.1 p.2) :
     ((c.zip (c.rotate 1)).map (fun p => pathLength (R p.1 p.2))).sum
       ≡ c.length [MOD 2] := by
-  have := Fintype.ofFinite U
   classical
-  have := Fintype.ofFinite V
   obtain ⟨R₀, hR₀, hcycle₀⟩ := exists_special_rungs hSN
   apply (Nat.ModEq.listSum_map (l := c.zip (c.rotate 1))
     (f := fun p => pathLength (R p.1 p.2))
@@ -195,16 +191,13 @@ private theorem cycle_parity [Finite U] [Finite V] (hG : IsBerge G) (hJ : IsKCon
   change pathLength (R p.1 p.2) % 2 = pathLength (R₀ p.1 p.2) % 2
   omega
 
-omit [Fintype U] [DecidableEq V] [Fintype V] in
 /-- In a Berge graph, the lengths of the three rungs around a triangle `abc` of `J` have odd sum. -/
-theorem odd_sum_rung_lengths_triangle [Finite U] [Finite V] (hG : IsBerge G) (hJ : IsKConnected J 3)
+theorem odd_sum_rung_lengths_triangle [Finite U] (hG : IsBerge G) (hJ : IsKConnected J 3)
     (hSN : IsJStripSystem G J S N)
     (hR : ∀ u v, J.Adj u v → IsUVRung G J S N u v (R u v))
     {a b c : U} (hab : J.Adj a b) (hbc : J.Adj b c) (hca : J.Adj c a) :
     Odd (pathLength (R a b) + pathLength (R b c) + pathLength (R c a)) := by
-  have := Fintype.ofFinite U
   classical
-  have := Fintype.ofFinite V
   have hnd : [a, b, c].Nodup := by simp [hab.ne, hbc.ne, hca.ne']
   have hh := cycle_parity hG hJ hSN hR [a, b, c] (by simp) hnd (by
     intro p hp

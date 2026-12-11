@@ -73,7 +73,6 @@ private theorem ncard_triple_le (a b c : V) : ({a, b, c} : Set V).ncard ≤ 3 :=
 private theorem exists_of_four_notMem [Finite V] {a b c d : V} (S : Set V) (hS : S.ncard ≤ 3)
     (hab : a ≠ b) (hac : a ≠ c) (had : a ≠ d) (hbc : b ≠ c) (hbd : b ≠ d) (hcd : c ≠ d) :
     ∃ v : V, (v = a ∨ v = b ∨ v = c ∨ v = d) ∧ v ∉ S := by
-  have := Fintype.ofFinite V
   by_contra hcon
   have hsub : ({a, b, c, d} : Set V) ⊆ S := by
     intro v hv
@@ -137,7 +136,7 @@ private theorem hole_no_triangle (hC : IsHoleList G C) {a b c : V}
   obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem ha
   obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hb
   obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem hc
-  have hnd := hole_nodup hC
+  have hnd := hC.nodup
   have h4 : 4 ≤ C.length := hC.1
   have d1 : i ≠ j := fun e => hab (hnd.getElem_inj_iff.mpr e)
   have d2 : i ≠ k := fun e => hac (hnd.getElem_inj_iff.mpr e)
@@ -157,7 +156,7 @@ theorem hole_no_four_cycle (hC : IsHoleList G C) (hlen : 5 ≤ C.length) {a b c 
   obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hb
   obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem hc
   obtain ⟨l, hl, rfl⟩ := List.getElem_of_mem hd
-  have hnd := hole_nodup hC
+  have hnd := hC.nodup
   have d1 : i ≠ j := fun e => hab (hnd.getElem_inj_iff.mpr e)
   have d2 : i ≠ k := fun e => hac (hnd.getElem_inj_iff.mpr e)
   have d3 : i ≠ l := fun e => had (hnd.getElem_inj_iff.mpr e)
@@ -190,9 +189,8 @@ private theorem isRimNeighbours_rotate {k : ℕ} :
   simp only [IsRimNeighbours, List.mem_rotate]
 
 /-- The two neighbours of a rim vertex are non-adjacent (a hole has no triangle). -/
-theorem rimNeighbours_not_adj [Finite V] (hC : IsHoleList G C) (hz : z ∈ C)
+theorem rimNeighbours_not_adj (hC : IsHoleList G C) (hz : z ∈ C)
     (h : IsRimNeighbours G C z x₀ x₁) : ¬ G.Adj x₀ x₁ := by
-  have := Fintype.ofFinite V
   open scoped Classical in
   obtain ⟨hne, hx0, hx1, hz0, hz1, -⟩ := h
   exact hole_no_triangle hC hx0 hz hx1 hz0.ne' hne hz1.ne hz0.symm hz1
@@ -254,11 +252,10 @@ private theorem isRimNeighbours_head_triple {a b c : V} {r : List V}
 
 /-- If `[a, b, c]` is a prefix of some rotation of a hole `C`, then `a`, `b` and `c` lie on `C` and
 `a` and `c` are the two rim neighbours of `b`. -/
-theorem hole_triple [Finite V] (hC : IsHoleList G C) {a b c : V}
+theorem hole_triple (hC : IsHoleList G C) {a b c : V}
     (hpre : ∃ k : ℕ, [a, b, c] <+: C.rotate k) :
     a ∈ C ∧ b ∈ C ∧ c ∈ C ∧ IsRimNeighbours G C b a c := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨k, r, hr⟩ := hpre
   have hrot : C.rotate k = a :: b :: c :: r := hr.symm
   have hD := isHoleList_of_prefix_triple hC hrot
@@ -276,10 +273,9 @@ theorem hole_triple [Finite V] (hC : IsHoleList G C) {a b c : V}
 
 /-- Rotate the rim so that `z` occupies position `1`; its two neighbours are then the entries
 on either side of it. -/
-theorem exists_rim_normal_form [Finite V] (hC : IsHoleList G C) (hz : z ∈ C) :
+theorem exists_rim_normal_form (hC : IsHoleList G C) (hz : z ∈ C) :
     ∃ (a c : V) (r : List V) (k : ℕ), C.rotate k = a :: z :: c :: r := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨i, hi, hzi⟩ := List.getElem_of_mem hz
   have h4 : 4 ≤ C.length := hC.1
   obtain ⟨k, hk⟩ : ∃ k : ℕ, k = (i + (C.length - 1)) % C.length := ⟨_, rfl⟩
@@ -293,7 +289,7 @@ theorem exists_rim_normal_form [Finite V] (hC : IsHoleList G C) (hz : z ∈ C) :
   have e2 : (C.rotate k)[1]'hlt1 = C[(1 + k) % C.length]'(Nat.mod_lt _ (by omega)) :=
     List.getElem_rotate C k 1 hlt1
   have e3 : C[(1 + k) % C.length]'(Nat.mod_lt _ (by omega)) = C[i]'hi :=
-    (hole_nodup hC).getElem_inj_iff.mpr hkey
+    (hC.nodup).getElem_inj_iff.mpr hkey
   have e4 : (C.rotate k)[1]'hlt1 = z := by rw [e2, e3, hzi]
   -- `getElem?` carries no proof term, so rewriting the list under it is safe
   have e5 : (C.rotate k)[1]? = some z := by rw [List.getElem?_eq_getElem hlt1, e4]
@@ -305,7 +301,7 @@ theorem exists_rim_normal_form [Finite V] (hC : IsHoleList G C) (hz : z ∈ C) :
 private theorem rim_minus_eq_arc {a c : V} {r : List V} {k : ℕ}
     (hD : IsHoleList G (a :: z :: c :: r)) (hrot : C.rotate k = a :: z :: c :: r) :
     {v : V | v ∈ C} \ ({z, a, c} : Set V) = {v : V | v ∈ r} := by
-  have hnd := hole_nodup hD
+  have hnd := hD.nodup
   have hat : a ∉ r := fun h =>
     (List.nodup_cons.mp hnd).1 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h))
   have hzt : z ∉ r := fun h =>
@@ -333,20 +329,18 @@ private theorem rim_minus_eq_arc {a c : V} {r : List V} {k : ℕ}
     · rintro rfl; exact hct hv
 
 /-- The arc left over after deleting a rim vertex and its two rim neighbours is connected. -/
-private theorem connectedSet_arc [Finite V] {a c : V} {r : List V}
+private theorem connectedSet_arc {a c : V} {r : List V}
     (hD : IsHoleList G (a :: z :: c :: r)) : ConnectedSet G {v : V | v ∈ r} := by
   classical
-  have := Fintype.ofFinite V
   refine connectedSet_of_consecutive_adj r (fun i hi => ?_)
   have h1 : i + 3 + 1 < (a :: z :: c :: r).length := by
     simp only [List.length_cons]; omega
   exact hole_adj_succ hD h1
 
 /-- Every vertex on a hole has two rim neighbours. -/
-private theorem exists_rimNeighbours [Finite V] (hC : IsHoleList G C) (hz : z ∈ C) :
+private theorem exists_rimNeighbours (hC : IsHoleList G C) (hz : z ∈ C) :
     ∃ a c : V, IsRimNeighbours G C z a c := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨a, c, r, k, hrot⟩ := exists_rim_normal_form hC hz
   have hD := isHoleList_of_prefix_triple hC hrot
   have h := isRimNeighbours_head_triple hD
@@ -354,10 +348,9 @@ private theorem exists_rimNeighbours [Finite V] (hC : IsHoleList G C) (hz : z �
   exact ⟨a, c, isRimNeighbours_rotate.mp h⟩
 
 /-- Every rim vertex has a rim neighbour other than a prescribed one. -/
-private theorem exists_other_rim_nbr [Finite V] (hC : IsHoleList G C) {u : V} (hu : u ∈ C)
+private theorem exists_other_rim_nbr (hC : IsHoleList G C) {u : V} (hu : u ∈ C)
     (hz : z ∈ C) (hadj : G.Adj u z) : ∃ v ∈ C, G.Adj u v ∧ v ≠ z := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨a, c, hne, haC, hcC, hua, huc, huonly⟩ := exists_rimNeighbours hC hu
   rcases huonly z hz hadj with rfl | rfl
   · exact ⟨c, hcC, huc, Ne.symm hne⟩
@@ -370,11 +363,10 @@ theorem mem_rim_minus {v : V} :
   simp only [Set.mem_sdiff, Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
 
 /-- `V(C) \ {z, x₀, x₁}` is connected. -/
-theorem connectedSet_rim_minus [Finite V] (hC : IsHoleList G C) (hz : z ∈ C)
+theorem connectedSet_rim_minus (hC : IsHoleList G C) (hz : z ∈ C)
     (hnb : IsRimNeighbours G C z x₀ x₁) :
     ConnectedSet G ({v : V | v ∈ C} \ ({z, x₀, x₁} : Set V)) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨a, c, r, k, hrot⟩ := exists_rim_normal_form hC hz
   have hD := isHoleList_of_prefix_triple hC hrot
   have hnb' : IsRimNeighbours G C z a c := by
@@ -386,11 +378,10 @@ theorem connectedSet_rim_minus [Finite V] (hC : IsHoleList G C) (hz : z ∈ C)
 
 /-- On a hole `C` through `z` with rim neighbours `x₀, x₁`, the set `V(C) \ {z, x₀, x₁}` is a frame
 at `z`. -/
-theorem isFrame_rim_minus [Finite V] (hC : IsHoleList G C) (hz : z ∈ C)
+theorem isFrame_rim_minus (hC : IsHoleList G C) (hz : z ∈ C)
     (hnb : IsRimNeighbours G C z x₀ x₁) :
     IsFrame G z ({v : V | v ∈ C} \ ({z, x₀, x₁} : Set V)) := by
   classical
-  have := Fintype.ofFinite V
   have ⟨_, _, _, _, _, hzonly⟩ := hnb
   obtain ⟨a, c, r, k, hrot⟩ := exists_rim_normal_form hC hz
   have hD := isHoleList_of_prefix_triple hC hrot
@@ -421,12 +412,11 @@ theorem isFrame_rim_minus [Finite V] (hC : IsHoleList G C) (hz : z ∈ C)
 
 /-- On a hole of length at least five, no vertex of `V(C) \ {z, x₀, x₁}` is complete to `{x₀, x₁}`.
 -/
-theorem no_pair_complete_rim_minus [Finite V] (hC : IsHoleList G C) (hlen : 5 ≤ C.length)
+theorem no_pair_complete_rim_minus (hC : IsHoleList G C) (hlen : 5 ≤ C.length)
     (hz : z ∈ C)
     (hnb : IsRimNeighbours G C z x₀ x₁) :
     ∀ v ∈ ({v : V | v ∈ C} \ ({z, x₀, x₁} : Set V)), ¬ VertexComplete G v ({x₀, x₁} : Set V) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hne, hx0, hx1, hz0, hz1, -⟩ := hnb
   intro v hvm hvc
   obtain ⟨hvC, hvz, hv0, hv1⟩ := mem_rim_minus.mp hvm
@@ -438,11 +428,10 @@ theorem no_pair_complete_rim_minus [Finite V] (hC : IsHoleList G C) (hlen : 5 �
 
 /-- On a hole `C` of length at least five through `z`, the two rim neighbours `x 0, x 1` of `z` form
 a wheel system of height one with respect to `z` and `V(C) \ {z, x 0, x 1}`. -/
-theorem isWheelSystem_rim_pair [Finite V] (hC : IsHoleList G C) (hlen : 5 ≤ C.length) (hz : z ∈ C)
+theorem isWheelSystem_rim_pair (hC : IsHoleList G C) (hlen : 5 ≤ C.length) (hz : z ∈ C)
     (x : ℕ → V) (hnb : IsRimNeighbours G C z (x 0) (x 1)) :
     IsWheelSystem G z ({v : V | v ∈ C} \ ({z, x 0, x 1} : Set V)) x 1 := by
   classical
-  have := Fintype.ofFinite V
   have ⟨hne, hx0, hx1, hz0, hz1, hzonly⟩ := hnb
   have hnadj : ¬ G.Adj (x 0) (x 1) := rimNeighbours_not_adj hC hz hnb
   -- a neighbour of `x 0` (resp. `x 1`) inside `A₀`
@@ -530,10 +519,9 @@ theorem ssubset_union_singleton (hy : y ∉ Y) : Y ⊂ Y ∪ ({y} : Set V) :=
 theorem optimalWheel_isWheel (h : OptimalWheel G C Y) : IsWheel G C Y := h.1
 
 /-- If `(C, Y)` is an optimal wheel and `y ∉ Y`, then no wheel has hub `Y ∪ {y}`. -/
-theorem no_wheel_hub_union_singleton [Finite V] (h : OptimalWheel G C Y) (hy : y ∉ Y) :
+theorem no_wheel_hub_union_singleton (h : OptimalWheel G C Y) (hy : y ∉ Y) :
     ¬ ∃ C' : List V, IsWheel G C' (Y ∪ ({y} : Set V)) := by
   classical
-  have := Fintype.ofFinite V
   rintro ⟨C', hw'⟩
   exact h.2 ⟨C', Y ∪ {y}, hw', ssubset_union_singleton hy⟩
 
@@ -560,7 +548,6 @@ theorem exists_hub_nbr_outside [Finite V] (hw : IsWheel G C Y) {w : V} (hwY : w 
     (u₁ u₂ u₃ : V) :
     ∃ v ∈ C, G.Adj w v ∧ v ≠ u₁ ∧ v ≠ u₂ ∧ v ≠ u₃ := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨a, b, c, d, haC, hbC, hcC, hdC, hab, hcd, hac, had, hbc, hbd⟩ := hw.exists_edges
   obtain ⟨v, hv, hvS⟩ :=
     exists_of_four_notMem (a := a) (b := b) (c := c) (d := d) ({u₁, u₂, u₃} : Set V)
@@ -582,7 +569,6 @@ theorem exists_hub_nbr_outside [Finite V] (hw : IsWheel G C Y) {w : V} (hwY : w 
 theorem hub_exists_nbr_rim_minus [Finite V] (hw : IsWheel G C Y) {w : V} (hwY : w ∈ Y) :
     ∃ a ∈ ({v : V | v ∈ C} \ ({z, x₀, x₁} : Set V)), G.Adj w a := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨v, hvC, hadj, h1, h2, h3⟩ := exists_hub_nbr_outside hw hwY z x₀ x₁
   exact ⟨v, mem_rim_minus.mpr ⟨hvC, h1, h2, h3⟩, hadj⟩
 
@@ -609,7 +595,6 @@ theorem isKite_of_triple_and_fourth [Finite V] (hw : IsWheel G C Y) (hyY : y ∉
     (hdC : d ∈ C) (hyd : G.Adj y d) (hda : d ≠ a) (hdb : d ≠ b) (hdc : d ≠ c) :
     IsKite G C Y y := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨haC, hbC, hcC, hac, -, -, hba, hbc, -⟩ := hole_triple (wheel_isHoleList hw) hcons
   have hab : a ≠ b := hba.ne'
   have hbcne : b ≠ c := hbc.ne
@@ -654,12 +639,11 @@ private theorem kite_exists_triple (h : IsKite G C Y y) :
 
 /-- A kite `y` has a rim vertex `w` with rim neighbours `x₀, x₁` such that `x₀, w, x₁` are
 `Y`-complete and adjacent to `y`. -/
-theorem kite_spec [Finite V] (h : IsKite G C Y y) :
+theorem kite_spec (h : IsKite G C Y y) :
     ∃ x₀ w x₁ : V, w ∈ C ∧ IsRimNeighbours G C w x₀ x₁ ∧
       VertexComplete G x₀ Y ∧ VertexComplete G w Y ∧ VertexComplete G x₁ Y ∧
       G.Adj y x₀ ∧ G.Adj y w ∧ G.Adj y x₁ := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨a, b, c, hcons, hya, hyb, hyc, haY, hbY, hcY⟩ := kite_exists_triple h
   obtain ⟨haC, hbC, hcC, hnb⟩ := hole_triple (wheel_isHoleList (kite_isWheel h)) hcons
   exact ⟨a, b, c, hbC, hnb, haY, hbY, hcY, hya, hyb, hyc⟩
@@ -669,7 +653,6 @@ four rim neighbours. -/
 theorem kite_exists_nbr_outside [Finite V] (h : IsKite G C Y y) (u₁ u₂ u₃ : V) :
     ∃ v ∈ C, G.Adj y v ∧ v ≠ u₁ ∧ v ≠ u₂ ∧ v ≠ u₃ := by
   classical
-  have := Fintype.ofFinite V
   by_contra hcon
   have hsub : {v : V | v ∈ C ∧ G.Adj y v} ⊆ ({u₁, u₂, u₃} : Set V) := by
     intro v hv
@@ -742,13 +725,12 @@ theorem tail_isPathList (h : IsTail G C Y z x₀ x₁ T) : IsPathList G T :=
 
 /-- The second vertex `u` of a tail at `z` is an interior vertex of the tail, is off the rim, lies
 outside `Y`, is not `Y`-complete, and is adjacent to `z`, `x₀` and `x₁`. -/
-theorem tail_snd_spec [Finite V] (h : IsTail G C Y z x₀ x₁ T) :
+theorem tail_snd_spec (h : IsTail G C Y z x₀ x₁ T) :
     ∃ (u : V) (R : List V), T = z :: u :: R ∧ R ≠ [] ∧
       G.Adj z u ∧ G.Adj u x₀ ∧ G.Adj u x₁ ∧
       u ∉ C ∧ u ≠ z ∧ u ≠ x₀ ∧ u ≠ x₁ ∧
       u ∈ interior T ∧ u ∉ Y ∧ ¬ VertexComplete G u Y := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨u, R, hTeq, hux₀, hux₁⟩ := tail_shape h
   obtain ⟨w, hpath, hwC, hwz, hwx₀, hwx₁⟩ := tail_exists_end h
   obtain ⟨-, -, -, -, -, hzonly⟩ := tail_rimNeighbours h
@@ -767,7 +749,7 @@ theorem tail_snd_spec [Finite V] (h : IsTail G C Y z x₀ x₁ T) :
     · exact hu0 he
     · exact hu1 he
   have huz : u ≠ z := by
-    have hnd : (z :: u :: R).Nodup := path_nodup hpath.1
+    have hnd : (z :: u :: R).Nodup := hpath.1.nodup
     exact Ne.symm (List.ne_of_not_mem_cons (List.nodup_cons.mp hnd).1)
   have hRne : R ≠ [] := by
     rintro rfl
@@ -793,13 +775,12 @@ theorem tail_notYComplete_of_mem (h : IsTail G C Y z x₀ x₁ T) {w : V}
 
 /-- On a hole through `z` with rim neighbours `x 0, x 1`, the set `V(C) \ {z, x 0, x 1}` lies in the
 set `A₁` of the wheel system `x 0, x 1`. -/
-theorem rim_minus_subset_wheelSystemA [Finite V] (hC : IsHoleList G C) (hlen : 5 ≤ C.length)
+theorem rim_minus_subset_wheelSystemA (hC : IsHoleList G C) (hlen : 5 ≤ C.length)
     (hz : z ∈ C)
     (x : ℕ → V) (hnb : IsRimNeighbours G C z (x 0) (x 1)) :
     ({v : V | v ∈ C} \ ({z, x 0, x 1} : Set V)) ⊆
       wheelSystemA G z ({v : V | v ∈ C} \ ({z, x 0, x 1} : Set V)) x 1 := by
   classical
-  have := Fintype.ofFinite V
   refine A₀_subset_wheelSystemA (isFrame_rim_minus hC hz hnb) ?_
   intro v hv hvc
   refine no_pair_complete_rim_minus hC hlen hz hnb v hv ?_
@@ -826,7 +807,6 @@ theorem exists_wheelSystem_of_tail [Finite V] (h : IsTail G C Y z x₀ x₁ T) (
         w ∉ ({v : V | v ∈ C} \ ({z, x 0, x 1} : Set V)) ∧ w ≠ z ∧ ∀ i ≤ 1, w ≠ x i) ∧
       (∀ w ∈ Y, ∃ a ∈ ({v : V | v ∈ C} \ ({z, x 0, x 1} : Set V)), G.Adj w a) := by
   classical
-  have := Fintype.ofFinite V
   have hw := tail_isWheel h
   have hC := wheel_isHoleList hw
   have hlen5 : 5 ≤ C.length := by have := wheel_six_le_length hw; omega
@@ -870,10 +850,9 @@ The sets `Xᵢ` and `Aᵢ` of a wheel system depend only on the first `i + 1` en
 which allows truncating and extending a wheel system without changing earlier sets. -/
 
 /-- The set `Xᵢ` of a wheel system depends only on its first `i + 1` terms. -/
-theorem wheelSystemX_congr [Finite V] {x x' : ℕ → V} {i : ℕ} (h : ∀ j ≤ i, x j = x' j) :
+theorem wheelSystemX_congr {x x' : ℕ → V} {i : ℕ} (h : ∀ j ≤ i, x j = x' j) :
     wheelSystemX x i = wheelSystemX x' i := by
   classical
-  have := Fintype.ofFinite V
   ext v
   simp only [mem_wheelSystemX]
   constructor
@@ -881,19 +860,17 @@ theorem wheelSystemX_congr [Finite V] {x x' : ℕ → V} {i : ℕ} (h : ∀ j �
   · rintro ⟨j, hj, rfl⟩; exact ⟨j, hj, (h j hj).symm⟩
 
 /-- The set `Aᵢ` of a wheel system depends only on its first `i + 1` terms. -/
-theorem wheelSystemA_congr [Finite V] {x x' : ℕ → V} {i : ℕ} {w : V} {A₀ : Set V}
+theorem wheelSystemA_congr {x x' : ℕ → V} {i : ℕ} {w : V} {A₀ : Set V}
     (h : ∀ j ≤ i, x j = x' j) :
     wheelSystemA G w A₀ x i = wheelSystemA G w A₀ x' i := by
   classical
-  have := Fintype.ofFinite V
   simp only [wheelSystemA, wheelSystemX_congr h]
 
 /-- The last vertex of a wheel system with hub `Y` is not in `Y`. Otherwise it would be complete to
 all earlier terms, which a wheel system forbids. -/
-theorem hub_last_notMem [Finite V] {w : V} {A₀ : Set V} {x : ℕ → V} {n : ℕ} {Y : Set V}
+theorem hub_last_notMem {w : V} {A₀ : Set V} {x : ℕ → V} {n : ℕ} {Y : Set V}
     (hhub : IsHubForWheelSystem G w A₀ x (n + 1) Y) : x (n + 1) ∉ Y := by
   classical
-  have := Fintype.ofFinite V
   intro hmem
   refine hhub.isWheelSystem.not_vertexComplete (n + 1) (by omega) (le_refl _) ?_
   intro c hc
@@ -909,11 +886,10 @@ theorem hub_last_ne {w : V} {A₀ : Set V} {x : ℕ → V} {n i : ℕ} {Y : Set 
   omega
 
 /-- No vertex of `A₀` is `X_t`-complete in a wheel system of height `t`. -/
-private theorem no_wheelSystemX_complete_A₀ [Finite V] {w : V} {A₀ : Set V} {x : ℕ → V} {n : ℕ}
+private theorem no_wheelSystemX_complete_A₀ {w : V} {A₀ : Set V} {x : ℕ → V} {n : ℕ}
     (hws : IsWheelSystem G w A₀ x n) :
     ∀ v ∈ A₀, ¬ VertexComplete G v (wheelSystemX x n) := by
   classical
-  have := Fintype.ofFinite V
   intro v hv hvc
   rcases eq_or_lt_of_le hws.one_le with hn | hn
   · -- `n = 1`: condition 1
@@ -929,10 +905,9 @@ private theorem no_wheelSystemX_complete_A₀ [Finite V] {w : V} {A₀ : Set V} 
 
 /-- For a wheel system of height `t` with respect to a frame `(w, A₀)`, the set `A₀` lies in `A_t`.
 -/
-theorem A₀_subset_wheelSystemA_of_wheelSystem [Finite V] {w : V} {A₀ : Set V} {x : ℕ → V} {n : ℕ}
+theorem A₀_subset_wheelSystemA_of_wheelSystem {w : V} {A₀ : Set V} {x : ℕ → V} {n : ℕ}
     (hframe : IsFrame G w A₀) (hws : IsWheelSystem G w A₀ x n) :
     A₀ ⊆ wheelSystemA G w A₀ x n :=
-  haveI := Fintype.ofFinite V
   open scoped Classical in
   A₀_subset_wheelSystemA hframe (no_wheelSystemX_complete_A₀ hws)
 

@@ -52,13 +52,13 @@ variable {V : Type*}
 theorem not_adj_of_isSquare {G : SimpleGraph V} {A B : Set V} {a₁ b₁ b₂ a₂ : V}
     (h : IsSquare G A B a₁ b₁ b₂ a₂) : ¬ G.Adj a₁ b₂ := by
   obtain ⟨hhole, -, -, -, -⟩ := h
-  simpa using hole_adj_iff hhole (i := 0) (j := 2) (by simp) (by simp)
+  simpa using hhole.adj_iff (i := 0) (j := 2) (by simp) (by simp)
 
 /-- In a square `a₁-b₁-b₂-a₂-a₁`, the vertices `a₁` and `b₁` are adjacent. -/
 theorem adj_of_isSquare {G : SimpleGraph V} {A B : Set V} {a₁ b₁ b₂ a₂ : V}
     (h : IsSquare G A B a₁ b₁ b₂ a₂) : G.Adj a₁ b₁ := by
   obtain ⟨hhole, -, -, -, -⟩ := h
-  have h2 := hole_adj_iff hhole (i := 0) (j := 1) (by simp) (by simp)
+  have h2 := hhole.adj_iff (i := 0) (j := 1) (by simp) (by simp)
   simpa using h2.mpr (Or.inl (by simp))
 
 /-- A square-connected pair contains a non-adjacent cross pair. -/
@@ -157,7 +157,6 @@ theorem false_of_component_and_anticomponent_ab [Finite V] {G : SimpleGraph V} {
     (Y₁ : Set V) (hY₁ : IsAnticomponent G Y Y₁) (hY₁ne : Y₁.Nonempty)
     (hcomp : G.IsCompleteBetween Y₁ (A ∪ B)) :
     False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨⟨⟨hBerge, -⟩, -⟩, -⟩ := id hG
   obtain ⟨⟨⟨-, dAC, dAD, dBC, dBD, -⟩, ⟨a', ha'⟩, -, ⟨c', hc'⟩, -⟩, -, hsqAB, -⟩ := hcube.1

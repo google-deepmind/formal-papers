@@ -52,7 +52,6 @@ theorem saturatesPrism_of_major_anticonnected [Finite V] (G : SimpleGraph V) (hG
     (hlen₁ : 1 < pathLength P₁) (hlen₂ : 1 < pathLength P₂) (hlen₃ : 1 < pathLength P₃)
     (hYmajor : ∀ y ∈ Y, MajorForPrism G a b y) :
     SaturatesPrism a b {v : V | VertexComplete G v Y} := by
-  have := Fintype.ofFinite V
   classical
   by_contra hunsaturated
   let P : Fin 3 → List V := ![P₁, P₂, P₃]

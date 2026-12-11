@@ -160,7 +160,7 @@ theorem edgeComplete_symm {u v : V} (h : EdgeComplete G Y u v) : EdgeComplete G 
 theorem hole_adj_index (hC : IsHoleList G C) {i j : ℕ} (hi : i < C.length) (hj : j < C.length)
     (h : G.Adj (C[i]'hi) (C[j]'hj)) :
     j = i + 1 ∨ i = j + 1 ∨ (i = 0 ∧ j = C.length - 1) ∨ (j = 0 ∧ i = C.length - 1) := by
-  have hres := (hole_adj_iff hC hi hj).mp h
+  have hres := (hC.adj_iff hi hj).mp h
   have e1 : (i + 1) % C.length = if i + 1 = C.length then 0 else i + 1 := by
     by_cases h' : i + 1 = C.length
     · simp [h']
@@ -388,12 +388,12 @@ private theorem sameWheelParity_mp (hC : IsHoleList G C)
     have i0 : (0 : ℕ) < (C.rotate k).length := by omega
     have i1 : P.length - 1 < (C.rotate k).length := by omega
     have hadjC : G.Adj ((C.rotate k)[0]'i0) ((C.rotate k)[P.length - 1]'i1) :=
-      (hole_adj_iff hCr i0 i1).mpr (Or.inr (by
+      (hCr.adj_iff i0 i1).mpr (Or.inr (by
         rw [show P.length - 1 + 1 = (C.rotate k).length by omega, Nat.mod_self]))
     have hadj : G.Adj (P[0]'hpos) (P[P.length - 1]'h1) := by
       rw [hpre.getElem hpos, hpre.getElem h1]
       exact hadjC
-    have := (path_adj_iff hpath hpos h1).mp hadj
+    have := (hpath.adj_iff hpos h1).mp hadj
     omega
   have hPlen : 2 ≤ P.length := by
     by_contra hcon

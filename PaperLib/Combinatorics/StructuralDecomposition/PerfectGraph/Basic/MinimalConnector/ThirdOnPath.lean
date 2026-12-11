@@ -87,7 +87,6 @@ theorem throughPath_of_third_mem_path
     (Q : List V) (hQ : IsPathFrom G Q (v 0) (v 1))
     (hQF : ∀ w ∈ Q, w ∈ F) (hv2Q : v 2 ∈ Q) :
     ThroughPath G F N 0 1 2 Q (v 0) (v 1) := by
-  have := Fintype.ofFinite V
   classical
   have hQconn : ConnectedSet G {w : V | w ∈ Q} :=
     connectedSet_setOf_mem_of_isPathList hQ.isPathList

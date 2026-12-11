@@ -36,9 +36,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
-omit [Fintype W] [DecidableEq W] in
 /-- A subtrack uses only edges of the original track. -/
 private theorem trackEdges_slice_subset (B : List W) {i j : ℕ} (hj : j < B.length) (hij : i ≤ j) :
     trackEdges (trackSlice B i j) ⊆ trackEdges B := by
@@ -50,7 +49,6 @@ private theorem trackEdges_slice_subset (B : List W) {i j : ℕ} (hj : j < B.len
   rw [getElem_trackSlice B hk' (by omega), getElem_trackSlice B hk (by omega),
     getElem_eq_of_index_eq B hidx _ _]
 
-omit [Fintype W] [DecidableEq W] in
 /-- Reversing a branch gives a branch. -/
 theorem isBranch_list_reverse {H : SimpleGraph W} {q : List W} (hq : IsBranch H q) :
     IsBranch H q.reverse := by
@@ -66,7 +64,6 @@ theorem isBranch_list_reverse {H : SimpleGraph W} {q : List W} (hq : IsBranch H 
     have heq := hq.2.2 q' hq' hq'int hsub' hverts'
     simpa [trackEdges_reverse] using heq
 
-omit [Fintype W] [DecidableEq W] in
 /-- A branch with at least one edge, named from its first to its last vertex. -/
 theorem branch_from_ends {H : SimpleGraph W} {B : List W} (hB : IsBranch H B)
     (h2 : 2 ≤ B.length) :
@@ -75,13 +72,11 @@ theorem branch_from_ends {H : SimpleGraph W} {B : List W} (hB : IsBranch H B)
   · rw [List.head?_eq_getElem?, List.getElem?_eq_getElem (by omega)]
   · rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)]
 
-omit [DecidableEq W] [Fintype W] in
 /-- Every edge at a non-end vertex of a branch belongs to that branch. -/
 theorem incidentEdges_internal_subset [Finite W] {H : SimpleGraph W} {B : List W}
     (hB : IsBranch H B) {k : ℕ} (hk₀ : 0 < k) (hkL : k + 1 < B.length) :
     incidentEdges H B[k] ⊆ trackEdges B := by
   classical
-  have := Fintype.ofFinite W
   obtain ⟨⟨_, hnd, hadjB⟩, _, _⟩ := id hB
   intro e he
   by_contra heB
@@ -108,7 +103,6 @@ theorem incidentEdges_internal_subset [Finite W] {H : SimpleGraph W} {B : List W
   · have hi := hnd.getElem_inj_iff.mp h
     omega
 
-omit [DecidableEq W] [Fintype W] in
 /-- If every edge of `X` has an end on the stretch `C` of a branch, then every edge of `X` that is
 not in `C` is at one of the two ends of `C`. An edge at an internal vertex of `C` is an edge of `C`.
 -/
@@ -118,7 +112,6 @@ theorem edges_outside_window_meet_an_end [Finite W] (H : SimpleGraph W) (X : Set
     X \ trackEdges (trackSlice B i j) ⊆
       incidentEdges H B[i] ∪ incidentEdges H B[j] := by
   classical
-  have := Fintype.ofFinite W
   intro e he
   obtain ⟨w, hwC, hwe⟩ := hmeet e he.1
   by_cases hwi : w = B[i]'(by omega)
@@ -159,7 +152,6 @@ theorem edges_outside_window_meet_an_end [Finite W] (H : SimpleGraph W) (X : Set
     getElem_eq_of_index_eq B hidx1 _ _, getElem_eq_of_index_eq B hidx2 _ _]
   exact hel
 
-omit [DecidableEq W] [Fintype W] in
 /-- Suppose the ends of the window `C` lie on different sides of the bipartition, every edge of `X`
 outside `C` is at an end of `C`, and every edge at an end of `C` outside `C` is in `X`. Then
 `EdgesInBranch`, `EdgesAtBranchEnd` or `EdgesAtOddBranchEnds` holds, depending on where `C` sits
@@ -172,7 +164,6 @@ theorem classify_after_exhaustion [Finite W] (H : SimpleGraph W) (X : Set (Sym2 
     (hempty : unmarkedEdgesOffTrack H X (trackSlice B i j) B[i] ∪
       unmarkedEdgesOffTrack H X (trackSlice B i j) B[j] = ∅) :
     EdgesInBranch H X ∨ EdgesAtBranchEnd H X ∨ EdgesAtOddBranchEnds H X := by
-  have := Fintype.ofFinite W
   classical
   have hB₂ : 2 ≤ B.length := by omega
   have hBfrom : IsTrackFrom H B B[0] B[B.length - 1] := branch_from_ends hB hB₂

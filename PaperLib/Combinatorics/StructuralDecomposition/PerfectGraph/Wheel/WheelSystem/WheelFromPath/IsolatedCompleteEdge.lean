@@ -36,9 +36,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge, let `Y` be nonempty and anticonnected, and let `C` be a hole off `Y` of length
 at least six. Let `uv` be a `Y`-complete edge of `C` such that no other `Y`-complete vertex of `C`
 is adjacent to `u` or `v`. If some vertex `z ≠ u, v` of `C` is `Y`-complete, then `(C, Y)` is a
@@ -53,7 +52,6 @@ theorem wheel_of_isolated_complete_edge [Finite V] {G : SimpleGraph V} (hG : IsB
     (hsole : ∀ w ∈ C, VertexComplete G w Y →
       (G.Adj u w → w = v) ∧ (G.Adj v w → w = u)) :
     IsWheel G C Y := by
-  have := Fintype.ofFinite V
   classical
   have heven : Even (yEdges G Y C).ncard := by
     rcases (completeEdge_parity G hG Y hYanti C

@@ -34,13 +34,12 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
-omit [DecidableEq W] [Fintype W] in
 /-- Let `C` be a track from `c₁` to `c₂` with at least two edges, which has an edge in `X` but whose
 last edge is not in `X`. Then there is a track `P` inside `C` that ends at `c₁`, avoids `c₂`, has at
 least one edge, and whose first edge is its only edge in `X`. -/
-theorem exists_initial_clean [Finite W] {H : SimpleGraph W} {X : Set (Sym2 W)}
+theorem exists_initial_clean {H : SimpleGraph W} {X : Set (Sym2 W)}
     {C : List W} {c₁ c₂ : W} (hC : IsTrackFrom H C c₁ c₂) (hlen : 3 ≤ C.length)
     (hX : ∃ e ∈ trackEdges C, e ∈ X)
     (hlast : s(C[C.length - 2], C[C.length - 1]) ∉ X) :
@@ -48,7 +47,6 @@ theorem exists_initial_clean [Finite W] {H : SimpleGraph W} {X : Set (Sym2 W)}
       IsTrackFrom H P d c₁ ∧ (∀ w ∈ P, w ∈ C) ∧ c₂ ∉ P ∧
       s(P[0], P[1]) ∈ X ∧
       ∀ e ∈ trackEdges P, e ∈ X → e = s(P[0], P[1]) := by
-  have := Fintype.ofFinite W
   classical
   have hex : ∃ k, ∃ hk : k + 1 < C.length, s(C[k]'(by omega), C[k + 1]'hk) ∈ X := by
     obtain ⟨e, ⟨k, hk, rfl⟩, he⟩ := hX
@@ -93,8 +91,8 @@ theorem exists_initial_clean [Finite W] {H : SimpleGraph W} {X : Set (Sym2 W)}
   have hfirst : s(P[0]'(by omega), P[1]'(by omega)) = s(C[k + 1]'hk, C[k]'(by omega)) := by
     dsimp only [P]
     simp only [List.getElem_reverse]
-    rw [getElem_trackSlice C (i := 0) (j :=
-        k + 1) (by omega) (by omega), getElem_trackSlice C (i := 0)
+    rw [getElem_trackSlice C (i := 0)
+        (j := k + 1) (by omega) (by omega), getElem_trackSlice C (i := 0)
         (j := k + 1) (by omega) (by omega),
       getElem_eq_of_index_eq C (by omega : 0 + (Q.length - 1 - 0) = k + 1)
         (by omega) (by omega),
@@ -108,8 +106,8 @@ theorem exists_initial_clean [Finite W] {H : SimpleGraph W} {X : Set (Sym2 W)}
     obtain ⟨l, hl, hel⟩ := heQ
     have hlC : l + 1 < C.length := by omega
     have heq : e = s(C[l]'(by omega), C[l + 1]'hlC) := by
-      rw [getElem_trackSlice C (i := 0) (j :=
-          k + 1) (by omega) (by omega), getElem_trackSlice C (i := 0)
+      rw [getElem_trackSlice C (i := 0)
+          (j := k + 1) (by omega) (by omega), getElem_trackSlice C (i := 0)
           (j := k + 1) (by omega) (by omega)] at hel
       simpa only [Nat.zero_add] using hel
     have hlk : l = k := by

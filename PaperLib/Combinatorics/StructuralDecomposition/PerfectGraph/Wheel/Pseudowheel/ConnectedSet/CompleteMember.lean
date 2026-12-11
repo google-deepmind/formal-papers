@@ -120,7 +120,7 @@ private theorem straddle_absurd_of_minimal {G : SimpleGraph V} {X Y : Set V} {P 
     rw [← hst]
     simp [hz]
   obtain ⟨r, hrle, hmemq, hor⟩ := exists_index_of_subpath hP hq hqsub
-  have hnd : P.Nodup := path_nodup hP
+  have hnd : P.Nodup := hP.nodup
   have hidx : ∀ (t : ℕ) (ht : t < P.length), (P[t]'ht) ∈ q → r ≤ t ∧ t < r + q.length := by
     intro t ht htq
     obtain ⟨k, hk, h1, h2, h3⟩ := (hmemq _).mp htq
@@ -151,7 +151,6 @@ private theorem exists_attachment_path_of_minimal [Finite V] {G : SimpleGraph V}
       a < b ∧ b < c ∧ VertexComplete G (P[b]'hb) Y ∧
       IsPathFrom G Q (P[a]'ha) (P[c]'hc) ∧ 4 ≤ Q.length ∧ F = {z : V | z ∈ interior Q} ∧
       ∀ (j : ℕ) (hj : j < P.length) (f : V), f ∈ F → G.Adj (P[j]'hj) f → a ≤ j ∧ j ≤ c := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨-, _, _, _, ⟨hPfrom, -, -, -⟩, -, -, -, -, -⟩ := hopt.1
   have hP : IsPathList G P := hPfrom.1
@@ -253,8 +252,8 @@ private theorem replaced_path_isPathFrom {G : SimpleGraph V} {P Q : List V} {F :
       (interior Q ++ (P.drop c).take (P.length - 1 - c + 1)))
       (P[0]'(by omega)) (P[P.length - 1]'(by omega)) := by
   have hQl : IsPathList G Q := hQfrom.1
-  have hQnd : Q.Nodup := path_nodup hQl
-  have hnd : P.Nodup := path_nodup hP
+  have hQnd : Q.Nodup := hQl.nodup
+  have hnd : P.Nodup := hP.nodup
   have h0lt : 0 < P.length := by omega
   have hnlt : P.length - 1 < P.length := by omega
   have hQpos : 0 < Q.length := by omega
@@ -265,10 +264,10 @@ private theorem replaced_path_isPathFrom {G : SimpleGraph V} {P Q : List V} {F :
   have hQint : ∀ z ∈ interior Q, z ∈ F := fun z hz => by rw [hFeq]; exact hz
   have hf1F : Q[1]'hQ1lt ∈ F := hQint _ (getElem_mem_interior hQl hQ1lt le_rfl (by omega))
   have hadj_af1 : G.Adj (P[a]'ha) (Q[1]'hQ1lt) := by
-    rw [← hQ0]; exact (path_adj_iff hQl hQpos hQ1lt).mpr (Or.inl rfl)
+    rw [← hQ0]; exact (hQl.adj_iff hQpos hQ1lt).mpr (Or.inl rfl)
   have hadj_cfk : G.Adj (P[c]'hc) (Q[Q.length - 2]'hQklt) := by
     rw [← hQlast]
-    exact (path_adj_iff hQl (show Q.length - 1 < Q.length by omega) hQklt).mpr (Or.inr (by omega))
+    exact (hQl.adj_iff (show Q.length - 1 < Q.length by omega) hQklt).mpr (Or.inr (by omega))
   have hLfrom := isPathFrom_slice_le' hP (Nat.zero_le a) ha
   have hRfrom := isPathFrom_slice_le' hP (show c ≤ P.length - 1 by omega) hnlt
   have hIQ : IsPathFrom G (interior Q) (Q[1]'hQ1lt) (Q[Q.length - 2]'hQklt) :=
@@ -304,7 +303,7 @@ private theorem replaced_path_isPathFrom {G : SimpleGraph V} {P Q : List V} {F :
         subst hjeq
         have hadjQ : G.Adj (Q[Q.length - 1]'(by omega)) (Q[m]'hm) := by
           rw [hQlast]; exact hadj.symm
-        have hidx := (path_adj_iff hQl (show Q.length - 1 < Q.length by omega) hm).mp hadjQ
+        have hidx := (hQl.adj_iff (show Q.length - 1 < Q.length by omega) hm).mp hadjQ
         have hmeq : m = Q.length - 2 := by omega
         subst hmeq; exact ⟨rfl, rfl⟩
       · rintro ⟨h1, h2⟩
@@ -332,7 +331,7 @@ private theorem replaced_path_isPathFrom {G : SimpleGraph V} {P Q : List V} {F :
         have hieq : i = a := by omega
         subst hieq
         have hadjQ : G.Adj (Q[0]'hQpos) (Q[m]'hm) := by rw [hQ0]; exact hadj
-        have hidx := (path_adj_iff hQl hQpos hm).mp hadjQ
+        have hidx := (hQl.adj_iff hQpos hm).mp hadjQ
         have hmeq : m = 1 := by omega
         subst hmeq; exact ⟨rfl, rfl⟩
       · rintro ⟨h1, h2⟩
@@ -362,11 +361,10 @@ private theorem yComplete_eq_zero_of_outside_slice [Finite V] {G : SimpleGraph V
       a ≤ j ∧ j ≤ c)
     {j : ℕ} (hj : j < P.length) (hjor : j ≤ a ∨ c ≤ j) (hjY : VertexComplete G (P[j]'hj) Y) :
     j = 0 := by
-  have := Fintype.ofFinite V
   obtain ⟨⟨hXY, hXne, hYne, hXanti, hYanti, hcompl⟩, q₁, q₂, qₙ,
     ⟨hPfrom, hq₂h, hPXY, hPlen⟩, hXuniq0, hq₁Y, -, hq₂Y, hqₙY0⟩ := hopt.1
   have hP : IsPathList G P := hPfrom.1
-  have hnd : P.Nodup := path_nodup hP
+  have hnd : P.Nodup := hP.nodup
   have hq₁ : q₁ = p₁ := Option.some_injective _ (hPfrom.2.1.symm.trans hhead)
   have hqn : qₙ = pₙ := Option.some_injective _ (hPfrom.2.2.symm.trans hlast)
   have hXuniq : ∀ v ∈ P, VertexComplete G v X ↔ (v = p₁ ∨ v = pₙ) := fun v hv => by
@@ -413,11 +411,11 @@ private theorem yComplete_eq_zero_of_outside_slice [Finite V] {G : SimpleGraph V
   have hP'0 : P'[0]'(by omega) = P[0]'h0lt := by
     rw [getElem_zero_of_head? hP'from.2.1 (by omega), hp0]
   have hadj01 : G.Adj (P'[0]'(by omega : 0 < P'.length)) (P'[1]'hP'1lt) :=
-    (path_adj_iff hP'l (by omega) hP'1lt).mpr (Or.inl rfl)
+    (hP'l.adj_iff (by omega) hP'1lt).mpr (Or.inl rfl)
   have hP'2 : ¬ VertexComplete G (P'[1]'hP'1lt) Y := by
     rcases (hmemP' _).mp (List.getElem_mem hP'1lt) with ⟨k, hk, -, hkeq⟩ | hint
     · have hadj' : G.Adj (P[0]'h0lt) (P[k]'hk) := by rw [← hP'0, hkeq]; exact hadj01
-      have hidx := (path_adj_iff hP h0lt hk).mp hadj'
+      have hidx := (hP.adj_iff h0lt hk).mp hadj'
       have hk1 : k = 1 := by omega
       subst hk1; rw [← hkeq, hp1]; exact hq₂Y
     · exact hFY _ (hQint _ hint)
@@ -474,8 +472,8 @@ private theorem hole_through_interior_absurd [Finite V] {G : SimpleGraph V} (hBe
     (hloc : ∀ (j : ℕ) (hj : j < P.length), VertexComplete G (P[j]'hj) Y →
       j = 0 ∨ (b₁ ≤ j ∧ j ≤ a₂))
     (hoddP : Odd (yEdges G Y P).ncard) (h3 : 3 ≤ (yEdges G Y P).ncard) : False := by
-  have hQnd : Q.Nodup := path_nodup hQl
-  have hnd : P.Nodup := path_nodup hP
+  have hQnd : Q.Nodup := hQl.nodup
+  have hnd : P.Nodup := hP.nodup
   have hQ1lt : 1 < Q.length := by omega
   have hQklt : Q.length - 2 < Q.length := by omega
   have hQint : ∀ z ∈ interior Q, z ∈ F := fun z hz => by rw [hFeq]; exact hz
@@ -536,7 +534,7 @@ private theorem hole_through_interior_absurd [Finite V] {G : SimpleGraph V} (hBe
     intro i hi hiY j hj hadj hjY
     rcases hloc i hi hiY with hi0 | hib
     · exfalso; subst hi0
-      have hidx := (path_adj_iff hP hi hj).mp hadj
+      have hidx := (hP.adj_iff hi hj).mp hadj
       have hj1 : j = 1 := by omega
       subst hj1; exact hP1Y hjY
     · rw [hHdef, List.mem_append]
@@ -650,7 +648,7 @@ private theorem false_of_attachment_bounds [Finite V] {G : SimpleGraph V} {X Y F
       obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hv
       have hI := hloc i hi huY
       have hJ := hloc j hj hvY
-      have hidx := (path_adj_iff hP hi hj).mp hadj
+      have hidx := (hP.adj_iff hi hj).mp hadj
       rcases hI with hI | hI <;> rcases hJ with hJ | hJ <;> omega
     rw [hempty, Set.ncard_empty] at h3
     omega
@@ -691,7 +689,6 @@ theorem exists_xComplete_mem_of_minimal [Finite V] (G : SimpleGraph V) (hG : InF
     (hhead : P.head? = some p₁) (hlast : P.getLast? = some pₙ)
     (F : Set V) (hmin : IsMinimalUncoveredSet G X Y P p₁ pₙ F) :
     ∃ f ∈ F, VertexComplete G f X := by
-  have := Fintype.ofFinite V
   classical
   by_contra hcon0
   push Not at hcon0
@@ -730,11 +727,11 @@ theorem exists_xComplete_mem_of_minimal [Finite V] (G : SimpleGraph V) (hG : InF
     Set.ncard_sdiff_singleton_lt_of_mem hf1F (Set.toFinite F)
   have hattA_a : P[a]'halen ∈ attachments G (F \ {Q[Q.length - 2]'hQklt}) {z : V | z ∈ P} :=
     ⟨List.getElem_mem halen, Q[1]'hQ1lt, ⟨hf1F, hf1fk⟩,
-      by rw [← hQ0]; exact (path_adj_iff hQl hQpos hQ1lt).mpr (Or.inl rfl)⟩
+      by rw [← hQ0]; exact (hQl.adj_iff hQpos hQ1lt).mpr (Or.inl rfl)⟩
   have hattB_c : P[c]'hclen ∈ attachments G (F \ {Q[1]'hQ1lt}) {z : V | z ∈ P} :=
     ⟨List.getElem_mem hclen, Q[Q.length - 2]'hQklt, ⟨hfkF, fun h => hf1fk h.symm⟩,
       by rw [← hQlast]
-         exact (path_adj_iff hQl (by omega : Q.length - 1 < Q.length) hQklt).mpr
+         exact (hQl.adj_iff (by omega : Q.length - 1 < Q.length) hQklt).mpr
            (Or.inr (by omega))⟩
   obtain ⟨b₁, -, ⟨hb₁lt, hb₁att⟩, hb₁max⟩ := exists_greatest
     (Q := fun k => ∃ h : k < P.length,

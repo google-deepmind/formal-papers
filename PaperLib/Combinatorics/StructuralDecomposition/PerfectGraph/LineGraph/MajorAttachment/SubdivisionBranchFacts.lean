@@ -115,7 +115,7 @@ theorem meeting_edges_at_vertex_subsingleton {W : Type*} {H : SimpleGraph W}
 
 /-- Every branch-vertex in the minimal setup has an incident `Y`-complete edge. -/
 theorem exists_complete_incident
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (φ : H.lineGraph ≃g G.induce K) (Y : Set V)
     (hmin : ∀ Y₁ : Set V, Y₁ ⊂ Y → AnticonnectedSet G Y₁ →
@@ -124,7 +124,6 @@ theorem exists_complete_incident
     (hQY : ∀ v : V, v ∈ Q ↔ v ∈ Y) (hy : y₁ ≠ y₂)
     (v : Fin n) (hv : v ∈ branchVertices H) :
     ∃ e : Sym2 (Fin n), e ∈ incidentEdges H v ∧ e ∈ completeEdges G H K φ Y := by
-  have := Fintype.ofFinite V
   classical
   by_cases htri : (incidentEdges H v ∩ completeEdges G H K φ Y).Subsingleton
   · obtain ⟨-, hX, -, -⟩ :=
@@ -250,7 +249,7 @@ theorem edge_track_from_incident {W : Type*} {H : SimpleGraph W} {a : W}
 
 /-- The endpoint, length, and distinctness facts used throughout the endgame. -/
 theorem branchChoice_basic
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H) (φ : H.lineGraph ≃g G.induce K)
@@ -266,7 +265,6 @@ theorem branchChoice_basic
     b ∈ branchVertices H ∧ b₁ ∈ branchVertices H ∧ b₂ ∈ branchVertices H ∧
     b₃ ∈ branchVertices H ∧ b ≠ b₁ ∧ b ≠ b₂ ∧ b ≠ b₃ ∧
     b₁ ≠ b₂ ∧ b₁ ≠ b₃ ∧ b₂ ≠ b₃ := by
-  have := Fintype.ofFinite V
   classical
   rcases hbc with ⟨hb, -, he₁inc, he₁X₁, he₂inc, he₂X₂, he₃inc, he₃e₁, he₃e₂,
     hB₁, he₁B₁, hfrom₁, hB₂, he₂B₂, hfrom₂, hB₃, he₃B₃, hfrom₃⟩
@@ -341,8 +339,6 @@ theorem branch_length_one_of_adj
     (H : SimpleGraph W) (hsub : IsSubdivision J H) {B : List W} {a b : W}
     (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B a b)
     (hpos : 1 ≤ trackLength B) (hab : H.Adj a b) : trackLength B = 1 := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite W
   rcases Nat.eq_or_lt_of_le hpos with h | h
   · exact h.symm
   · obtain ⟨-, -, -, hna⟩ := branchEnds_ne_and_not_adj J hJ H hsub B a b hbranch hfrom h
@@ -483,8 +479,6 @@ theorem identify_cross_meeting
     (hfE : f ∈ H.edgeSet) (hfc : c ∈ f) (hfd : f ≠ d)
     (hmeet : MeetEdges f e) :
     trackLength B = 1 ∧ e = s(a, z) ∧ f = s(c, z) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite W
   have hfout : f ∉ trackEdges B := by
     intro hfB
     exact branch_edge_avoids_other_branchVertex hB hBfrom hfB hc hca hcz hfc
@@ -522,7 +516,7 @@ theorem identify_cross_meeting
 /-- Suppose every `Y`-complete edge at `b₁` meets `e₃`. Then the only such edge is `b₁b₃`, the
 branch `B₃` has length one, and `B₁` has length at least two. -/
 theorem branch_shape_of_complete_edges_meet_third_edge
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H) (φ : H.lineGraph ≃g G.induce K)
@@ -540,7 +534,6 @@ theorem branch_shape_of_complete_edges_meet_third_edge
       f ∈ completeEdges G H K φ Y ∧ f ∈ incidentEdges H b₁ ∧
       f = s(b₁, b₃) ∧ Triad G H K φ Y b₁ ∧
       trackLength B₃ = 1 ∧ e₃ = s(b, b₃) ∧ 2 ≤ trackLength B₁ := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hlen₁, hlen₂, hlen₃, hbV, hb₁V, hb₂V, hb₃V,
     hbb₁, hbb₂, hbb₃, hb₁b₂, hb₁b₃, hb₂b₃⟩ :=
@@ -802,7 +795,6 @@ theorem four_vertices_of_two_degree_three
     (hdeg0 : (J.neighborSet u₀).ncard = 3)
     (hdeg1 : (J.neighborSet u₁).ncard = 3) :
     ∀ x : U, x = u₀ ∨ x = u₁ ∨ x = u₂ ∨ x = u₃ := by
-  have := Fintype.ofFinite U
   classical
   have h01ne : u₀ ≠ u₁ := h01.ne
   have h02ne : u₀ ≠ u₂ := h02.ne
@@ -941,14 +933,13 @@ theorem isBranch_reverse {W : Type*} {H : SimpleGraph W} {q : List W}
 /-- Four explicitly listed vertices which exhaust a graph and are pairwise adjacent identify
 that graph with `K₄`. -/
 theorem iso_top_of_four_vertices
-    {U : Type*} [Finite U] {J : SimpleGraph U} {a b c d : U}
+    {U : Type*} {J : SimpleGraph U} {a b c d : U}
     (hab : a ≠ b) (hac : a ≠ c) (had : a ≠ d)
     (hbc : b ≠ c) (hbd : b ≠ d) (hcd : c ≠ d)
     (hall : ∀ x : U, x = a ∨ x = b ∨ x = c ∨ x = d)
     (hAB : J.Adj a b) (hAC : J.Adj a c) (hAD : J.Adj a d)
     (hBC : J.Adj b c) (hBD : J.Adj b d) (hCD : J.Adj c d) :
     Nonempty (J ≃g (⊤ : SimpleGraph (Fin 4))) := by
-  have := Fintype.ofFinite U
   let f : Fin 4 → U := fun i =>
     if i = 0 then a else if i = 1 then b else if i = 2 then c else d
   have hf0 : f 0 = a := rfl
@@ -994,7 +985,6 @@ theorem six_vertices_of_alternating_degree_three_cycle
     (hdegc : (J.neighborSet c).ncard = 3)
     (hdegd : (J.neighborSet d).ncard = 3) :
     ∀ x : U, x = a ∨ x = b ∨ x = c ∨ x = d ∨ x = p ∨ x = q := by
-  have := Fintype.ofFinite U
   classical
   have hNa : ∀ {x : U}, J.Adj a x → x = b ∨ x = d ∨ x = p := by
     intro x hx
@@ -1066,7 +1056,7 @@ theorem six_vertices_of_alternating_degree_three_cycle
 /-- An exhaustive labelled bipartition with all and only the cross edges identifies a graph
 with `K₃,₃`. -/
 theorem iso_completeBipartite_three_three
-    {U : Type*} [Finite U] {J : SimpleGraph U}
+    {U : Type*} {J : SimpleGraph U}
     (a b : Fin 3 → U) (ha : Function.Injective a) (hb : Function.Injective b)
     (habne : ∀ i j, a i ≠ b j)
     (hall : ∀ x : U, (∃ i, x = a i) ∨ ∃ j, x = b j)
@@ -1074,7 +1064,6 @@ theorem iso_completeBipartite_three_three
     (hleft : ∀ i j, ¬ J.Adj (a i) (a j))
     (hright : ∀ i j, ¬ J.Adj (b i) (b j)) :
     Nonempty (J ≃g completeBipartiteGraph (Fin 3) (Fin 3)) := by
-  have := Fintype.ofFinite U
   let f : Fin 3 ⊕ Fin 3 → U
     | Sum.inl i => a i
     | Sum.inr j => b j
@@ -1123,7 +1112,6 @@ theorem branches_from_common_end_meet_only
     (ha : a ∈ branchVertices H) (hb : b ∈ branchVertices H)
     (hc : c ∈ branchVertices H) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
     ∀ w ∈ B, w ∈ C → w = a := by
-  have := Fintype.ofFinite U
   obtain ⟨ι, T, hι, htrack, hlen, hrev, hdisj, hnew, hcover, hedges⟩ := hsub
   have hdeg : ∀ u : U, 3 ≤ (J.neighborSet u).ncard :=
     three_le_degree_of_three_connected J hJ

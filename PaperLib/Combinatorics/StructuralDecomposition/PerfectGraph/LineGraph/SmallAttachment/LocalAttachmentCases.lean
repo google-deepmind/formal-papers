@@ -53,7 +53,7 @@ variable
 
 /-- If the attachments of `F \ {p₂}` lie at the branch-vertex `c₁` and those of `F \ {p₁}` lie at
 the branch-vertex `c₂`, then `PathAttachmentOutcome` holds for `P` or for `P` reversed. -/
-theorem pathAttachmentOutcome_of_both_at_branch_vertices [Finite V]
+theorem pathAttachmentOutcome_of_both_at_branch_vertices
     (hready : IsNonlocalAttachmentPath G m J n H K φ N F P p₁ p₂)
     (c₁ c₂ : Fin n) (hc₁ : c₁ ∈ branchVertices H) (hc₂ : c₂ ∈ branchVertices H)
     (hX₁ : {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,
@@ -66,7 +66,7 @@ theorem pathAttachmentOutcome_of_both_at_branch_vertices [Finite V]
 
 /-- If the attachments of `F \ {p₂}` lie at the branch-vertex `c` and those of `F \ {p₁}` lie in the
 branch `q`, then `PathAttachmentOutcome` holds for `P`. -/
-theorem pathAttachmentOutcome_of_branch_vertex_and_branch [Finite V]
+theorem pathAttachmentOutcome_of_branch_vertex_and_branch
     (hready : IsNonlocalAttachmentPath G m J n H K φ N F P p₁ p₂)
     (c : Fin n) (hc : c ∈ branchVertices H) (q : List (Fin n)) (hq : IsBranch H q)
     (hX₁ : {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,
@@ -79,7 +79,7 @@ theorem pathAttachmentOutcome_of_branch_vertex_and_branch [Finite V]
 /-- If the attachments of `F \ {p₂}` lie in the branch `q` and those of `F \ {p₁}` lie at the
 branch-vertex `c`, then `PathAttachmentOutcome` holds for `P` or for `P` reversed. This is the
 previous case with the path reversed. -/
-theorem pathAttachmentOutcome_of_branch_and_branch_vertex [Finite V]
+theorem pathAttachmentOutcome_of_branch_and_branch_vertex
     (hready : IsNonlocalAttachmentPath G m J n H K φ N F P p₁ p₂)
     (q : List (Fin n)) (hq : IsBranch H q) (c : Fin n) (hc : c ∈ branchVertices H)
     (hX₁ : {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,
@@ -93,7 +93,7 @@ theorem pathAttachmentOutcome_of_branch_and_branch_vertex [Finite V]
 
 /-- If the attachments of `F \ {p₂}` lie in the branch `q₁` and those of `F \ {p₁}` lie in the
 branch `q₂`, then `PathAttachmentOutcome` holds for `P`. -/
-theorem pathAttachmentOutcome_of_both_in_branches [Finite V]
+theorem pathAttachmentOutcome_of_both_in_branches
     (hready : IsNonlocalAttachmentPath G m J n H K φ N F P p₁ p₂)
     (q₁ q₂ : List (Fin n)) (hq₁ : IsBranch H q₁) (hq₂ : IsBranch H q₂)
     (hX₁ : {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,

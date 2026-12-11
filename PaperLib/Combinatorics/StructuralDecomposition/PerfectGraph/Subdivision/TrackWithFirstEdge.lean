@@ -40,9 +40,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {U W : Type*} [Fintype U] [DecidableEq U] [Fintype W] [DecidableEq W]
+variable {U W : Type*}
 
-omit [Fintype W] [DecidableEq W] in
 /-- The second vertex of a subdividing track is either an internal vertex of it or the image
 of the far end. -/
 private theorem second_vertex_cases {t : List W} (h2 : 2 ≤ t.length) :
@@ -53,14 +52,12 @@ private theorem second_vertex_cases {t : List W} (h2 : 2 ≤ t.length) :
     congr 1
     omega
 
-omit [Fintype W] [DecidableEq W] in
 /-- A vertex of an edge of a track is a vertex of the track. -/
 private theorem mem_of_mem_edge {t : List W} {g : Sym2 W} (hg : g ∈ trackEdges t) {w : W}
     (hw : w ∈ g) : w ∈ t := by
   obtain ⟨i, hi, rfl⟩ := hg
   rcases Sym2.mem_iff.mp hw with hh | hh <;> rw [hh] <;> exact List.getElem_mem _
 
-omit [Fintype U] [DecidableEq W] [Fintype W] [DecidableEq U] in
 /-- An edge of `H` at one end of a branch, which is not an edge of that branch, does not
 contain the other end.  (In a subdivision, two branch-vertices are joined by at most one
 branch, because `J` is simple.) -/
@@ -69,8 +66,6 @@ theorem end_not_mem_edge [Finite U] [Finite W] {J : SimpleGraph U} {H : SimpleGr
     {c v : W} {q : List W} (hq : IsBranch H q) (hqfrom : IsTrackFrom H q c v)
     (hq2 : 2 ≤ q.length) (hbc : c ∈ branchVertices H) (hbv : v ∈ branchVertices H)
     {e : Sym2 W} (he : e ∈ H.edgeSet) (hce : c ∈ e) (heq : e ∉ trackEdges q) : v ∉ e := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite W
   classical
   obtain ⟨ι, T, hι, htrack, hlen, hrev, hdisj, hnew, hcover, hedges⟩ := hsub
   have hS : SubdivWitness J H ι T := ⟨hι, htrack, hlen, hrev, hdisj, hnew⟩
@@ -98,7 +93,6 @@ theorem end_not_mem_edge [Finite U] [Finite W] {J : SimpleGraph U} {H : SimpleGr
     subst this
     exact heq (hEq ▸ heT)
 
-omit [Fintype U] [DecidableEq U] [Fintype W] [DecidableEq W] in
 /-- The first edge of an expanded track starting with `α, ξe` equals the first edge of `T α ξe`. -/
 private theorem firstTrackEdge_expandTracks {J : SimpleGraph U} {H : SimpleGraph W}
     {ι : U → W} {T : U → U → List W} (hS : SubdivWitness J H ι T)
@@ -139,7 +133,6 @@ private theorem firstTrackEdge_expandTracks {J : SimpleGraph U} {H : SimpleGraph
   rw [List.getElem?_eq_getElem ht1, List.getElem?_eq_getElem hT1] at hq1
   simp only [firstTrackEdge, Option.some_injective _ hq0, Option.some_injective _ hq1]
 
-omit [Fintype U] [DecidableEq U] [Fintype W] [DecidableEq W] in
 /-- If a skeleton track from `α` to `β` avoids the edge `αβ`, its expansion uses no edge of
 `T α β`. -/
 private theorem expandTracks_disjoint_branch {J : SimpleGraph U} {H : SimpleGraph W}
@@ -184,7 +177,6 @@ private theorem expandTracks_disjoint_branch {J : SimpleGraph U} {H : SimpleGrap
     · exact absurd (h1.trans h2.symm) hne
   exact ends_edge_not_mem htfrom (by omega) (habs ▸ hgt)
 
-omit [Fintype U] [DecidableEq U] [Fintype W] [DecidableEq W] in
 /-- If a skeleton track `p` starting at `α` avoids `ξf`, then no edge of `expandTracks ι T p`
 other than its first edge shares a vertex with the first edge of `T α ξf`. -/
 private theorem expandTracks_tail_avoids_edge {J : SimpleGraph U} {H : SimpleGraph W}
@@ -239,7 +231,6 @@ private theorem expandTracks_tail_avoids_edge {J : SimpleGraph U} {H : SimpleGra
   subst hi0
   exact hfe
 
-omit [Fintype U] [DecidableEq U] [DecidableEq W] [Fintype W] in
 /-- Let `H` be a subdivision of a 3-connected graph, `q` a branch from `c` to `v`, and `e, f`
 distinct edges at `c` that are not edges of `q`. Then there is a track of `H` from `c` to `v` whose
 first edge is `e`, which uses no edge of `q`, and which meets `f` only at `c`. -/
@@ -254,8 +245,6 @@ theorem exists_side_track [Finite U] [Finite W] {J : SimpleGraph U} {H : SimpleG
       IsTrackFrom H t c v ∧ firstTrackEdge t h2 = e ∧
       (∀ g ∈ trackEdges t, g ∉ trackEdges q) ∧
       (∀ g ∈ trackEdges t, g ≠ e → ∀ w : W, w ∈ g → w ∉ f) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite W
   classical
   obtain ⟨ι, T, hι, htrack, hlen, hrev, hdisj, hnew, hcover, hedges⟩ := hsub
   have hS : SubdivWitness J H ι T := ⟨hι, htrack, hlen, hrev, hdisj, hnew⟩

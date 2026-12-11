@@ -47,9 +47,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 private theorem reachable_induce_mono {G : SimpleGraph V} {A B : Set V} (hAB : A ⊆ B)
     {u v : V} (hu : u ∈ A) (hv : v ∈ A)
     (hr : (G.induce A).Reachable ⟨u, hu⟩ ⟨v, hv⟩) :
@@ -58,7 +57,6 @@ private theorem reachable_induce_mono {G : SimpleGraph V} {A B : Set V} (hAB : A
   exact ⟨SimpleGraph.Walk.map
     (⟨fun w => ⟨w.1, hAB w.2⟩, fun {_ _} h => h⟩ : (G.induce A) →g (G.induce B)) p⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `F ⊆ A` be connected sets with `F` nonempty and `F ≠ A`. Then some `f ∈ A \ F` leaves `A \
 {f}` connected. -/
 theorem exists_noncut_outside [Finite V] {G : SimpleGraph V} {A F : Set V}
@@ -66,7 +64,6 @@ theorem exists_noncut_outside [Finite V] {G : SimpleGraph V} {A F : Set V}
     (hFne : F.Nonempty) :
     ∃ f ∈ A \ F, ConnectedSet G (A \ {f}) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨r, hrF⟩ := hFne
   have hrA : r ∈ A := hFA hrF
   have hAFne : (A \ F).Nonempty := by
@@ -151,7 +148,6 @@ theorem exists_noncut_outside [Finite V] {G : SimpleGraph V} {A F : Set V}
     · exact key ((G.induce A).dist ⟨r, hrA⟩ ⟨z, hzA⟩) z hzA hzF hzf le_rfl
   exact (hall p).symm.trans (hall q)
 
-omit [Fintype V] [DecidableEq V] in
 /-- Let `P` be a path from `a` to `b` with interior in `A`, and let `z` and `u` be vertices off `P`.
 Suppose `z` is adjacent to `b` and `u` and to no vertex of `A`. If `0 < i ≤ |P| - 2` and, among the
 vertices of `P` from position `i` on, `u` is adjacent only to the one at position `i`, then `z`, `u`
@@ -202,7 +198,6 @@ theorem isHoleList_cons_cons_drop {G : SimpleGraph V} {A : Set V} {P : List V} {
     obtain ⟨k, hk, hk1, hk2, rfl⟩ := (mem_interior_slice_iff hPl hin hn).mp hx
     exact hzA _ (hPint _ (getElem_mem_interior hPl hk (by omega) (by omega)))
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₆`, let `u` and `v` be adjacent, let `Q` be an antipath from `u` to `v` with
 interior in `W`, and let `R` be an antipath from `v` to `u` with at least four vertices whose
 internal vertices are `W`-complete. Then `Q` and the interior of `R` form an antihole, and three
@@ -219,7 +214,6 @@ theorem false_of_antihole_meets_hole [Finite V] {G : SimpleGraph V} (hG : InF6 G
     (hd₀ : c₀ ∈ Q ++ interior R) (hd₁ : c₁ ∈ Q ++ interior R)
     (hd₂ : c₂ ∈ Q ++ interior R) :
     False := by
-  have := Fintype.ofFinite V
   classical
   have hQ3 : 3 ≤ Q.length := three_le_length_of_antipath hQ hadjuv
   have hQp : IsPathFrom Gᶜ Q u v := hQ
@@ -253,7 +247,7 @@ theorem false_of_antihole_meets_hole [Finite V] {G : SimpleGraph V} (hG : InF6 G
       · refine Or.inr ⟨hxu, ?_⟩
         have hadj' : Gᶜ.Adj (R[R.length - 1]'(show R.length - 1 < R.length by omega))
             (R[k]'hk) := by rw [hulast, hkv, ← hxu]; exact hadj
-        have hidx := (path_adj_iff hRl
+        have hidx := (hRl.adj_iff
           (show R.length - 1 < R.length by omega) hk).mp hadj'
         have hkeq : k = R.length - 2 := by omega
         subst hkeq
@@ -262,7 +256,7 @@ theorem false_of_antihole_meets_hole [Finite V] {G : SimpleGraph V} (hG : InF6 G
         · refine Or.inl ⟨hxv, ?_⟩
           have hadj' : Gᶜ.Adj (R[0]'(show 0 < R.length by omega)) (R[k]'hk) := by
             rw [hv0, hkv, ← hxv]; exact hadj
-          have hidx := (path_adj_iff hRl
+          have hidx := (hRl.adj_iff
             (show 0 < R.length by omega) hk).mp hadj'
           have hkeq : k = 1 := by omega
           subst hkeq
@@ -273,9 +267,9 @@ theorem false_of_antihole_meets_hole [Finite V] {G : SimpleGraph V} (hG : InF6 G
           exact hadj.2 (((hRint y hy) x (hQint x hxint)).symm)
     · rintro (⟨hxv, hyw⟩ | ⟨hxu, hyw⟩)
       · rw [hxv, hyw, ← hw₀eq, ← hv0]
-        exact (path_adj_iff hRl (by omega) (by omega)).mpr (Or.inl (by omega))
+        exact (hRl.adj_iff (by omega) (by omega)).mpr (Or.inl (by omega))
       · rw [hxu, hyw, ← hw₁eq, ← hulast]
-        exact (path_adj_iff hRl (by omega) (by omega)).mpr (Or.inr (by omega))
+        exact (hRl.adj_iff (by omega) (by omega)).mpr (Or.inr (by omega))
   have hlen : 4 ≤ Q.length + (interior R).length := by
     rw [length_interior]; omega
   have hD : IsAntiholeList G (Q ++ interior R) :=
@@ -299,7 +293,6 @@ theorem false_of_antihole_meets_hole [Finite V] {G : SimpleGraph V} (hG : InF6 G
   have hle := Set.ncard_le_ncard hsub (Set.toFinite _)
   omega
 
-omit [Fintype V] [DecidableEq V] in
 /-- The set of neighbours of `v` in `F` is `{a}` if and only if `a ∈ F` is adjacent to `v` and is
 the only neighbour of `v` in `F`. -/
 theorem setOf_adj_eq_singleton_iff {G : SimpleGraph V} {F : Set V} {v a : V} :
@@ -319,7 +312,6 @@ theorem setOf_adj_eq_singleton_iff {G : SimpleGraph V} {F : Set V} {v a : V} :
     · rintro ⟨hb, hvb⟩; exact huniq b hb hvb
     · rintro rfl; exact ⟨haF, hva⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇` and `(C, W)` a wheel. Two rim vertices that are not `W`-complete cannot have
 opposite wheel parity. -/
 theorem false_of_oppositeWheelParity [Finite V] {G : SimpleGraph V} (hG : InF7 G) {C : List V} {W :
@@ -328,7 +320,6 @@ theorem false_of_oppositeWheelParity [Finite V] {G : SimpleGraph V} (hG : InF7 G
     (hu : ¬ VertexComplete G u W) (hv : ¬ VertexComplete G v W)
     (hpar : OppositeWheelParity G C W u v) :
     False := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hF6, hnoOdd, _⟩ := hG
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hF6
@@ -402,7 +393,6 @@ theorem false_of_oppositeWheelParity [Finite V] {G : SimpleGraph V} (hG : InF7 G
 
 /-! ### Two `W`-complete vertices in the interior of an `x₀`–`x₁` path -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `A ⊆ A₁` and let `P` be a path from `x₀` to `x₁` with interior in `A`. If `P` has at least
 two `W`-complete edges, then two distinct internal vertices of `P` are `W`-complete. This uses that
 no vertex of `A₁` is adjacent to both `x₀` and `x₁`. -/
@@ -413,7 +403,6 @@ theorem exists_two_complete_interior [Finite V] {G : SimpleGraph V} {z : V} {A�
     (hcard : 2 ≤ {e : Sym2 V | ∃ u ∈ P, ∃ v ∈ P, e = s(u, v) ∧ EdgeComplete G W u v}.ncard) :
     ∃ c ∈ interior P, ∃ d ∈ interior P, c ≠ d ∧
       VertexComplete G c W ∧ VertexComplete G d W := by
-  have := Fintype.ofFinite V
   classical
   -- the vertices of `P` other than `x₀, x₁` are exactly the interior ones
   have hmemI : ∀ u : V, u ∈ P → u ≠ x 0 → u ≠ x 1 → u ∈ interior P := fun u hu h0 h1 =>

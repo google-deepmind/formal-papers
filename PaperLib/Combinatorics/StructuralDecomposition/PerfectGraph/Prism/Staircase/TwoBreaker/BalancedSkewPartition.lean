@@ -52,7 +52,6 @@ theorem balancedSkewPartition_of_twoBreaker [Finite V] (G : SimpleGraph V) (hG :
     (h2breaker : ∃ (A C B : Set V) (a₀ : V) (R₀ : List V) (b₀ : V) (Q : Set V),
       IsTwoBreaker G A C B a₀ R₀ b₀ Q) :
     AdmitsBalancedSkewPartition G := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨A, C, B, a₀, R₀, b₀, Q, h⟩ :=
     exists_twoBreakerSetup

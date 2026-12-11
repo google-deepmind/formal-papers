@@ -22,7 +22,7 @@ copy of it has a complement with no induced copy either.
 
 ## Main definitions
 
-* `K33`: the graph `K₃,₃`
+* `k33`: the graph `K₃,₃`
 * `k33CellEdge`: the edge of `K₃,₃` for a cell of the board
 * `k33CellEdgeSet`: that edge as an element of the edge set
 * `RookAdj`: the rook's move relation
@@ -45,25 +45,25 @@ namespace PaperLib.PerfectGraph
 /-! ### `K₃,₃` and its nine edges -/
 
 /-- `K₃,₃`, i.e. Mathlib's `completeBipartiteGraph (Fin 3) (Fin 3)`, on `Fin 3 ⊕ Fin 3`. -/
-abbrev K33 : SimpleGraph (Fin 3 ⊕ Fin 3) := completeBipartiteGraph (Fin 3) (Fin 3)
+abbrev k33 : SimpleGraph (Fin 3 ⊕ Fin 3) := completeBipartiteGraph (Fin 3) (Fin 3)
 
 /-- Mathlib does not register this; `decide` needs it (and, through
-`SimpleGraph.fintypeEdgeSet`, so does `Fintype ↥K33.edgeSet`).
+`SimpleGraph.fintypeEdgeSet`, so does `Fintype ↥k33.edgeSet`).
 
 Written with `inferInstanceAs` rather than `by simp; infer_instance` on purpose: the latter
 produces an `Eq.mpr` cast, which the kernel cannot reduce, and every `decide` below would get
 stuck on it. -/
-instance instDecidableK33Adj : DecidableRel K33.Adj := fun v w =>
+instance instDecidableK33Adj : DecidableRel k33.Adj := fun v w =>
   inferInstanceAs (Decidable ((v.isLeft ∧ w.isRight) ∨ (v.isRight ∧ w.isLeft)))
 
 /-- The edge `xᵢyⱼ` of `K₃,₃` for the cell `(i, j)`. -/
 @[expose] def k33CellEdge (p : Fin 3 × Fin 3) : Sym2 (Fin 3 ⊕ Fin 3) := s(Sum.inl p.1, Sum.inr p.2)
 
 /-- The edge for a cell is an edge of `K₃,₃`. -/
-theorem k33CellEdge_mem (p : Fin 3 × Fin 3) : k33CellEdge p ∈ K33.edgeSet := by revert p; decide
+theorem k33CellEdge_mem (p : Fin 3 × Fin 3) : k33CellEdge p ∈ k33.edgeSet := by revert p; decide
 
 /-- The edge for a cell, as a vertex of the line graph of `K₃,₃`. -/
-@[expose] def k33CellEdgeSet (p : Fin 3 × Fin 3) : K33.edgeSet := ⟨k33CellEdge p, k33CellEdge_mem p⟩
+@[expose] def k33CellEdgeSet (p : Fin 3 × Fin 3) : k33.edgeSet := ⟨k33CellEdge p, k33CellEdge_mem p⟩
 
 private theorem psiE_inj : Function.Injective k33CellEdgeSet := by decide
 
@@ -104,7 +104,7 @@ private theorem rook33_compl_adj_iff (p q : Fin 3 × Fin 3) :
   decide
 
 /-- **The `3 × 3` rook's graph is the line graph of `K₃,₃`.** -/
-private noncomputable def rookIsoLine : rook33 ≃g K33.lineGraph where
+private noncomputable def rookIsoLine : rook33 ≃g k33.lineGraph where
   toEquiv := Equiv.ofBijective k33CellEdgeSet psiE_bij
   map_rel_iff' := by
     intro p q
@@ -138,7 +138,7 @@ private noncomputable def l33SelfCompl :
   rookIsoLine.symm.trans (rookSelfCompl.trans (SimpleGraph.Iso.compl rookIsoLine))
 
 /-- The line graph of `K₃,₃` is isomorphic to its complement, stated with `Nonempty`. -/
-private theorem lineGraph_K33_self_compl :
+private theorem lineGraph_k33_self_compl :
     Nonempty ((completeBipartiteGraph (Fin 3) (Fin 3)).lineGraph ≃g
               ((completeBipartiteGraph (Fin 3) (Fin 3)).lineGraph)ᶜ) :=
   ⟨l33SelfCompl⟩

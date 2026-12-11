@@ -23,8 +23,8 @@ import Mathlib.Tactic.TypeStar
 This file proves the max-flow min-cut theorem for integral flows in a finite network whose arcs are
 given by labels with a tail and a head. There is an integral flow of some value `k` and a set
 containing the source but not the sink whose cut has capacity `k`. Every flow has value at most `k`,
-and every cut has capacity at least `k`. It is used to find disjoint paths in the proof that line
-graphs of bipartite graphs are perfect.
+and every cut has capacity at least `k`. It is used to find two internally disjoint paths in a
+version of Menger's theorem.
 
 ## Main definitions
 
@@ -134,7 +134,6 @@ private theorem exists_maximal_feasible_flow
       IsFeasibleIntegralFlow tail head cap f s t k ∧
       ∀ (g : A → Nat) (m : Nat),
         IsFeasibleIntegralFlow tail head cap g s t m → m ≤ k := by
-  have := Fintype.ofFinite V
   classical
   let C := cutCapacity tail head cap ({s} : Set V)
   let P : Nat → Prop := fun n => ∃ f : A → Nat,
@@ -167,7 +166,6 @@ theorem exists_maxFlow_eq_minCut
       (∀ (g : A → Nat) (m : Nat),
         IsFeasibleIntegralFlow tail head cap g s t m → m ≤ k) ∧
       ∀ X : Set V, s ∈ X → t ∉ X → k ≤ cutCapacity tail head cap X := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨k, f, hf, hmax⟩ := exists_maximal_feasible_flow tail head cap s t hst
   have hR : ∃ R : Set V, s ∈ R ∧ t ∉ R ∧

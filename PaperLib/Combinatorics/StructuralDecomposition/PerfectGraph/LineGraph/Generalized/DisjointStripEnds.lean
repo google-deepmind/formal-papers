@@ -74,8 +74,6 @@ theorem proper2Join_of_disjoint_strip_ends
     let _A₂ : Set V := N b₂ ∩ S b₁ b₂
     IsProper2Join G A B ∧
       ¬ Nonempty (H₀ ≃g completeBipartiteGraph (Fin 3) (Fin 3)) := by
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   classical
   intro A B A₁ A₂
   obtain ⟨hunion, hdisj, hA₁ne, hA₁sub, hA₂ne, hA₂sub,

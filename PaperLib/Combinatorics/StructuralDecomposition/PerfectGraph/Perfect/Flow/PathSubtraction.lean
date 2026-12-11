@@ -113,7 +113,7 @@ subtracting from each arc the number of times it occurs in `ρ` gives a feasible
 1`. -/
 theorem isFeasibleIntegralFlow_sub_route
     {V A : Type*}
-    [Finite V] [Fintype A] [DecidableEq A]
+ [Fintype A] [DecidableEq A]
     (tail head : A → V) (cap f : A → ℕ) (s t : V) (k : ℕ)
     (hst : s ≠ t)
     (hk : 0 < k)
@@ -126,7 +126,6 @@ theorem isFeasibleIntegralFlow_sub_route
     (hρload : ∀ a, ρ.count a ≤ f a) :
     IsFeasibleIntegralFlow tail head cap
       (fun a => f a - ρ.count a) s t (k - 1) := by
-  have := Fintype.ofFinite V
   classical
   rcases hflow with ⟨hcap, hcons, hsource, hsink⟩
   let g : A → ℕ := fun a => f a - ρ.count a

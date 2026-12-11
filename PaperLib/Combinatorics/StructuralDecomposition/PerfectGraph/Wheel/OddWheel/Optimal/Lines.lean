@@ -741,7 +741,7 @@ private theorem line_length_add_two_le
       (c + (C.length - 1)) % C.length = u₂ % C.length →
       G.Adj (C[u₂]'hu₂) (C[u₁]'hu₁) := by
     intro u₁ u₂ hu₁ hu₂ e₁ e₂
-    refine (hole_adj_iff hhole hu₂ hu₁).mpr (Or.inl ?_)
+    refine (hhole.adj_iff hu₂ hu₁).mpr (Or.inl ?_)
     have hstep : (u₂ + 1) % C.length = u₁ % C.length := by
       have hadd : c + (C.length - 1) + 1 = c + C.length := by omega
       rw [← Nat.mod_add_mod u₂ C.length 1, ← e₂, Nat.mod_add_mod, hadd, Nat.add_mod_right]
@@ -784,7 +784,6 @@ private theorem even_yEdges_on_line [Finite V]
       (x = C[(c + M) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_holeLength; omega)) ∨
         x = C[c % C.length]'(Nat.mod_lt _ (by have := hw.six_le_holeLength; omega)))) :
     Even (∑ t ∈ Finset.Ico c (c + M), (if CycEdge G Y C t then 1 else 0)) := by
-  have := Fintype.ofFinite V
   classical
   have hhole : IsHoleList G C := hw.isHoleList
   have hn6 : 6 ≤ C.length := hw.six_le_holeLength
@@ -851,7 +850,6 @@ private theorem isWheel_line_hole [Finite V]
         x = C[c % C.length]'(Nat.mod_lt _ (by have := hw.six_le_holeLength; omega))))
     (hHhole : IsHoleList G ((C.rotate c).take (M + 1) ++ [v])) :
     IsWheel G ((C.rotate c).take (M + 1) ++ [v]) Y := by
-  have := Fintype.ofFinite V
   classical
   have hhole : IsHoleList G C := hw.isHoleList
   have hn6 : 6 ≤ C.length := hw.six_le_holeLength
@@ -1081,7 +1079,7 @@ private theorem isPathFrom_arc_between_nonadj {G : SimpleGraph V} {C : List V} {
     rw [hdd] at hcon
     refine hnadj ?_
     rw [← hia_eq, ← hib_eq]
-    refine (hole_adj_iff hhole hia_lt hib_lt).mpr (Or.inr ?_)
+    refine (hhole.adj_iff hia_lt hib_lt).mpr (Or.inr ?_)
     split_ifs at hcon with h
     · have hia0 : ia = 0 := by omega
       have hibn : ib = C.length - 1 := by omega
@@ -1114,7 +1112,6 @@ private theorem yEdgeCount_line_hole_lt [Finite V]
       (x = C[(c + M) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_holeLength; omega)) ∨
         x = C[c % C.length]'(Nat.mod_lt _ (by have := hw.six_le_holeLength; omega)))) :
     yEdgeCount G Y ((C.rotate c).take (M + 1) ++ [v]) < yEdgeCount G Y C := by
-  have := Fintype.ofFinite V
   classical
   have hhole : IsHoleList G C := hw.isHoleList
   have hn6 : 6 ≤ C.length := hw.six_le_holeLength
@@ -1225,7 +1222,6 @@ theorem no_bad_vertex_of_no_odd_ext_segment [Finite V]
     (hva : G.Adj v a) (hvb : G.Adj v b) (hnadj : ¬ G.Adj a b)
     (hab : OppositeWheelParity G C Y a b)
     (hnoseg : ¬ ∃ S, IsSegment G C (Y ∪ {v}) S ∧ Odd (pathLength S)) : False := by
-  have := Fintype.ofFinite V
   classical
   have hhole : IsHoleList G C := hw.isHoleList
   have hn6 : 6 ≤ C.length := hw.six_le_holeLength

@@ -43,7 +43,6 @@ Sbihi. -/
 theorem not_admitsProperHomogeneousPair_of_minimumImperfect [Finite V]
     (G : SimpleGraph V) (hG : MinimumImperfect G) :
     ¬ AdmitsProperHomogeneousPair G := by
-  have := Fintype.ofFinite V
   classical
   rintro ⟨A, B, hAB⟩
   exact false_of_properHomogeneousPair_of_minimumImperfect G hG A B hAB

@@ -37,7 +37,7 @@ variable {V : Type*}
 
 /-- A strictly shorter sub-interval with unique `A`-mark at `a` and unique `B`-mark at `b` has
 even length in an optimal counterexample. -/
-private theorem even_short_slice [Finite V] (G : SimpleGraph V) (z : V)
+private theorem even_short_slice (G : SimpleGraph V) (z : V)
     (c : EvenEdgeCounterexample G z) (hopt : IsOptimalCounterexample c)
     (A B : Set V) (hA : AnticonnectedSet G A) (hB : AnticonnectedSet G B)
     (hAB : AnticonnectedSet G (A ∪ B))
@@ -48,10 +48,9 @@ private theorem even_short_slice [Finite V] (G : SimpleGraph V) (z : V)
     (honlyB : ∀ k, a ≤ k → k ≤ b → CompleteAtIndex G B c.core.p k → k = b) :
     Even (b - a) := by
   classical
-  have := Fintype.ofFinite V
   have hal : a < c.core.p.length := by omega
   let q := (c.core.p.drop a).take (b - a + 1)
-  have hq := isPathFrom_slice c.core.hp.isPathList (by omega : a < b) hb
+  have hq := isPathFrom_slice c.core.isPathFrom.isPathList (by omega : a < b) hb
   have hlen : q.length = b - a + 1 :=
     length_slice c.core.p (by omega) hb
   have hplen : pathLength q = b - a := by rw [pathLength, hlen]; omega
@@ -60,8 +59,8 @@ private theorem even_short_slice [Finite V] (G : SimpleGraph V) (z : V)
   have hout : ∀ w ∈ q, w ∉ c.X ∪ c.Y := by
     intro w hw
     rintro (hx | hy)
-    · exact c.core.houtX w (hsub w hw) hx
-    · exact c.core.houtY w (hsub w hw) hy
+    · exact c.core.notMem_X w (hsub w hw) hx
+    · exact c.core.notMem_Y w (hsub w hw) hy
   have huniqA : ∀ w ∈ q, VertexComplete G w A → w = c.core.p[a]'hal := by
     intro w hw hc
     obtain ⟨k, hk, hka, hkb, rfl⟩ :=
@@ -88,16 +87,16 @@ private theorem even_short_slice [Finite V] (G : SimpleGraph V) (z : V)
     (fun w hw hwA => hout w hw (hAsub hwA))
     (fun w hw hwB => hout w hw (hBsub hwB))
     hAa.2 huniqA huniqB
-    (fun hz => c.hz (hz.elim (fun h => hAsub h) (fun h => hBsub h)))
-    (fun w hw => c.hzXY w (hw.elim (fun h => hAsub h) (fun h => hBsub h)))
-    (fun hz => c.core.hzP (hsub z hz))
-    (fun w hw => c.core.hzanti w (hsub w hw))
+    (fun hz => c.z_notMem_union (hz.elim (fun h => hAsub h) (fun h => hBsub h)))
+    (fun w hw => c.vertexComplete_z w (hw.elim (fun h => hAsub h) (fun h => hBsub h)))
+    (fun hz => c.core.z_notMem (hsub z hz))
+    (fun w hw => c.core.vertexAnticomplete_z w (hsub w hw))
   rwa [hplen]
 
 /-- Let `c` be an optimal counterexample, and let `A ⊆ X` be anticonnected with `A ∪ Y`
 anticonnected. If `i > 0` is the last index of an `A`-complete vertex and `i + 2` is at most the
 path length, then the path length minus `i` is even. -/
-theorem even_tail_of_last_complete [Finite V] (G : SimpleGraph V) (z : V) (c :
+theorem even_tail_of_last_complete (G : SimpleGraph V) (z : V) (c :
     EvenEdgeCounterexample G z)
     (hopt : IsOptimalCounterexample c) (A : Set V) (hA : AnticonnectedSet G A)
     (hAY : AnticonnectedSet G (A ∪ c.Y)) (hAsub : A ⊆ c.X)
@@ -106,28 +105,28 @@ theorem even_tail_of_last_complete [Finite V] (G : SimpleGraph V) (z : V) (c :
     (hlast : ∀ k, i < k → ¬ CompleteAtIndex G A c.core.p k) :
     Even (pathLength c.core.p - i) := by
   classical
-  have := Fintype.ofFinite V
-  have hpos := path_length_pos c.core.hp.isPathList
+  have hpos := path_length_pos c.core.isPathFrom.isPathList
   have hlastidx : c.core.p[c.core.p.length - 1]'(by omega) = c.core.pₙ :=
-    getElem_last_of_getLast? c.core.hp.getLast?_eq hpos
-  apply even_short_slice G z c hopt A c.Y hA c.hYa hAY
+    getElem_last_of_getLast? c.core.isPathFrom.getLast?_eq hpos
+  apply even_short_slice G z c hopt A c.Y hA c.anticonnectedSet_Y hAY
     (fun _ h => Or.inl (hAsub h)) (fun _ h => Or.inr h)
     i (c.core.p.length - 1) hi (by simp only [pathLength] at hin; omega) (by omega) hAi
   · refine ⟨by omega, ?_⟩
     rw [hlastidx]
-    exact (c.core.hYuniq _ (mem_of_getLast?_eq_some c.core.hp.getLast?_eq)).mpr rfl
+    exact (c.core.vertexComplete_Y_iff _
+      (mem_of_getLast?_eq_some c.core.isPathFrom.getLast?_eq)).mpr rfl
   · intro k hik _ hk
     by_contra hn
     exact hlast k (by omega) hk
   · intro k _ _ hk
     obtain ⟨hkl, hkc⟩ := hk
-    have he := (c.core.hYuniq _ (List.getElem_mem hkl)).mp hkc
-    exact c.core.hp.nodup.getElem_inj_iff.mp (he.trans hlastidx.symm)
+    have he := (c.core.vertexComplete_Y_iff _ (List.getElem_mem hkl)).mp hkc
+    exact c.core.isPathFrom.nodup.getElem_inj_iff.mp (he.trans hlastidx.symm)
 
 /-- Let `c` be an optimal counterexample, and let `A, B ⊆ X ∪ Y` be anticonnected with `A ∪ B`
 anticonnected and no common mark away from zero. If the interval from `a` to `b` is a line with an
 `A`-mark at `a`, a `B`-mark at `b`, and nonadjacent ends, then `b - a` is even. -/
-theorem oriented_line_even [Finite V] (G : SimpleGraph V) (z : V)
+theorem oriented_line_even (G : SimpleGraph V) (z : V)
     (c : EvenEdgeCounterexample G z) (hopt : IsOptimalCounterexample c)
     (A B : Set V) (hA : AnticonnectedSet G A) (hB : AnticonnectedSet G B)
     (hAB : AnticonnectedSet G (A ∪ B))
@@ -138,12 +137,11 @@ theorem oriented_line_even [Finite V] (G : SimpleGraph V) (z : V)
     (hnadj : ¬ G.Adj (c.core.p[a]'haA.1) (c.core.p[b]'hbB.1)) :
     Even (b - a) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨ha, hab, -, hclean⟩ := hl
   have hablong : a + 1 < b := by
     by_contra hn
     have he : a + 1 = b := by omega
-    exact hnadj ((path_adj_iff c.core.hp.isPathList haA.1 hbB.1).mpr (Or.inl he))
+    exact hnadj ((c.core.isPathFrom.isPathList.adj_iff haA.1 hbB.1).mpr (Or.inl he))
   apply even_short_slice G z c hopt A B hA hB hAB hAsub hBsub
     a b ha hablong hbB.1 haA hbB
   · intro k hka hkb hk

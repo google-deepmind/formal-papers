@@ -75,7 +75,6 @@ theorem paths_or_antipaths_of_complete_pair [Finite V] (G : SimpleGraph V) (hG :
           Xor (Odd (pathLength Q)) (Odd (pathLength R)))) ∧
     (¬ Balanced G ({w : V | w ∈ p} \ {p₁}) X ∨
       ¬ Balanced G ({w : V | w ∈ p} \ {pn}) Y) := by
-  have := Fintype.ofFinite V
   classical
   have hpX : ∀ w ∈ p, w ∉ X := fun w hw hc => hpXY w hw (Or.inl hc)
   have hplen : p.length = pathLength p + 1 := length_eq_pathLength_add_one hp
@@ -118,7 +117,7 @@ theorem paths_or_antipaths_of_complete_pair [Finite V] (G : SimpleGraph V) (hG :
           rw [Classical.not_imp] at hCimp
           obtain ⟨hC, hCne⟩ := hCimp
           have hCodd : Odd (holeLength C) := Nat.not_even_iff_odd.mp hCne
-          have hC4 : 4 ≤ holeLength C := hole_length_ge_four hC
+          have hC4 : 4 ≤ holeLength C := hC.four_le_length
           obtain ⟨k, hk⟩ := hCodd
           rcases (by omega : holeLength C = 5 ∨ 7 ≤ holeLength C) with h5 | h7
           · -- an odd hole of length five is also an odd antihole

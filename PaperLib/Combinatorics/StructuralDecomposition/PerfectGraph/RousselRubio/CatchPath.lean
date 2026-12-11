@@ -159,7 +159,6 @@ private theorem oddWheel_of_three_colored_path
     (hcends : ¬ G.Adj c x ∧ ¬ G.Adj c y)
     (hcmid : ∃ z ∈ interior Q, G.Adj c z) : False := by
   classical
-  have := Fintype.ofFinite V
   have hQlength : 1 ≤ pathLength Q := by simp only [pathLength]; omega
   have hxy : x ≠ y := isPathFrom_ends_ne hQ hQlength
   have hxQ : x ∈ Q := mem_of_head?_eq_some hQ.head?_eq
@@ -234,7 +233,6 @@ private theorem exists_minimal_three_colored_subpath {V : Type*} [Finite V]
       ¬ G.Adj (av k) x ∧ ¬ G.Adj (av k) y ∧
       ∃ z ∈ interior Q, G.Adj (av k) z := by
   classical
-  have := Fintype.ofFinite V
   let Meets : List V → Fin 3 → Prop := fun Q i => ∃ q ∈ Q, G.Adj (av i) q
   let Good : List V → Prop := fun Q => Q <:+: P ∧ ∀ i : Fin 3, Meets Q i
   have hex : ∃ n : ℕ, ∃ Q : List V, Good Q ∧ Q.length = n :=
@@ -324,7 +322,6 @@ theorem not_exists_path_through_catch_neighbours
       (∃ b₁ ∈ P, b₁ ∈ F ∧ G.Adj a₁ b₁) ∧
       (∃ b₂ ∈ P, b₂ ∈ F ∧ G.Adj a₂ b₂) ∧
       (∃ b₃ ∈ P, b₃ ∈ F ∧ G.Adj a₃ b₃) := by
-  have := Fintype.ofFinite V
   classical
   rintro ⟨P, hP, hPF, ⟨b₁, hb₁P, -, ha₁b₁⟩, ⟨b₂, hb₂P, -, ha₂b₂⟩, ⟨b₃, hb₃P, -, ha₃b₃⟩⟩
   obtain ⟨_, _, hdisjFA, _⟩ := hcatch

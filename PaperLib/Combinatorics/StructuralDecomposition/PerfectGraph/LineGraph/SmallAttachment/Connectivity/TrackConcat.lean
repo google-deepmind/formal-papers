@@ -33,26 +33,22 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [DecidableEq W] {H : SimpleGraph W}
+variable {W : Type*} {H : SimpleGraph W}
 
-omit [DecidableEq W] in
 /-- The list `T₁ ++ T₂.tail` has length `|T₁| + |T₂| - 1`. -/
 theorem length_append_tail (T₁ T₂ : List W) :
     (T₁ ++ T₂.tail).length = T₁.length + (T₂.length - 1) := by
   simp only [List.length_append, List.length_tail]
 
-omit [DecidableEq W] in
 /-- A vertex lies in `T₁ ++ T₂.tail` exactly when it lies in `T₁` or in `T₂.tail`. -/
 theorem mem_append_tail {T₁ T₂ : List W} {z : W} :
     z ∈ T₁ ++ T₂.tail ↔ z ∈ T₁ ∨ z ∈ T₂.tail := List.mem_append
 
-omit [DecidableEq W] in
 /-- The first `|T₁|` entries of `T₁ ++ T₂.tail` are those of `T₁`. -/
 theorem getElem_append_tail_left (T₁ T₂ : List W) (i : ℕ) (hi : i < T₁.length)
     (h : i < (T₁ ++ T₂.tail).length) : (T₁ ++ T₂.tail)[i] = T₁[i] :=
   List.getElem_append_left hi
 
-omit [DecidableEq W] in
 /-- If `T₁` is a track ending at `b` and `T₂` a track starting at `b`, then entry `|T₁| - 1 + k` of
 `T₁ ++ T₂.tail` is entry `k` of `T₂`. For `k = 0` this is the common vertex `b`. -/
 theorem getElem_append_tail_right {T₁ T₂ : List W} {a b d : W}
@@ -81,7 +77,6 @@ theorem getElem_append_tail_right {T₁ T₂ : List W} {a b d : W}
     rw [List.getElem_tail]
     exact getElem_eq_of_index_eq T₂ (by omega) _ _
 
-omit [DecidableEq W] in
 /-- **Two tracks meeting only at a common end concatenate to a track.** -/
 theorem isTrackFrom_append {T₁ T₂ : List W} {a b d : W}
     (h₁ : IsTrackFrom H T₁ a b) (h₂ : IsTrackFrom H T₂ b d)

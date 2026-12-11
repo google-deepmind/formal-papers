@@ -45,9 +45,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
-omit [DecidableEq W] [Fintype W] in
 /-- A track in `H \ X` joining the two ends of a marked edge has at least three vertices. -/
 private theorem length_ge_three_of_kAdj_marked {H : SimpleGraph W} {X : Set (Sym2 W)}
     {P3 : List W} {u v : W} (hP3t : IsTrackFrom (H.deleteEdges X) P3 u v)
@@ -68,19 +67,17 @@ private theorem length_ge_three_of_kAdj_marked {H : SimpleGraph W} {X : Set (Sym
     rw [hP30, e1]
     exact hX
 
-omit [DecidableEq W] [Fintype W] in
 /-- The component `S` of `A \ {a k, b k}` containing the interior of `P3` contains no terminal. -/
-private theorem notMem_terminals_of_mem_interior_component [Finite W]
+private theorem notMem_terminals_of_mem_interior_component
     {H : SimpleGraph W} {X : Set (Sym2 W)} {A S : Set W} {x : Fin 3 → Sym2 W}
     {a b : Fin 3 → W} (hs : EndGraphFacts H X A x a b) {k : Fin 3}
     {P3 : List W} (hP3t : IsTrackFrom (H.deleteEdges X) P3 (a k) (b k))
     (hP3A : ∀ z ∈ P3, z ∈ A)
-    (hP3T : ∀ z ∈ P3, z ∈ Terminals x → z = a k ∨ z = b k)
+    (hP3T : ∀ z ∈ P3, z ∈ terminals x → z = a k ∨ z = b k)
     (hlen3 : 3 ≤ P3.length)
     (hSconn : ConnectedSet (H.deleteEdges X) S) (hs0S : P3[1]'(by omega) ∈ S)
     (hSA : ∀ z ∈ S, z ∈ A) (hakS : a k ∉ S) (hbkS : b k ∉ S) :
-    ∀ z ∈ S, z ∉ Terminals x := by
-  have := Fintype.ofFinite W
+    ∀ z ∈ S, z ∉ terminals x := by
   classical
   obtain ⟨⟨hP3ne_nil, hP3nd, -⟩, hP3head, hP3last⟩ := id hP3t
   have hP3ne : 0 < P3.length := List.length_pos_of_ne_nil hP3ne_nil
@@ -90,7 +87,7 @@ private theorem notMem_terminals_of_mem_interior_component [Finite W]
   intro t0 ht0S ht0T
   obtain ⟨p, ⟨hpP3, hpS⟩, t, ⟨htS, htT⟩, R, hRt, hRS, hRcleanA, hRcleanB⟩ :=
     exists_track_meeting_sets_only_at_ends (H.deleteEdges X) S
-      {z | z ∈ P3 ∧ z ∈ S} {z | z ∈ S ∧ z ∈ Terminals x} hSconn
+      {z | z ∈ P3 ∧ z ∈ S} {z | z ∈ S ∧ z ∈ terminals x} hSconn
       ⟨P3[1]'(by omega), List.getElem_mem (by omega), hs0S⟩ ⟨t0, ht0S, ht0T⟩
       (fun _ hz => hz.2) (fun _ hz => hz.1)
   obtain ⟨n, hn, hpn⟩ := List.mem_iff_getElem.mp hpP3
@@ -163,18 +160,17 @@ private theorem notMem_terminals_of_mem_interior_component [Finite W]
         · exact absurd (h' ▸ h) hakSuf
         · exact Or.inr h'
   obtain ⟨m, rfl | rfl⟩ := terminal_cases hs htT
-  · exact hs.hnoaa k m (Ne.symm fun h => hakS (h ▸ htS)) hKleft
-  · exact hs.hnobb m k (fun h => hbkS (h ▸ htS)) hKright
+  · exact hs.not_kAdj_a k m (Ne.symm fun h => hakS (h ▸ htS)) hKleft
+  · exact hs.not_kAdj_b m k (fun h => hbkS (h ▸ htS)) hKright
 
-omit [Fintype W] [DecidableEq W] in
 /-- A track in `H \ X` inside `A` from a terminal `u` to one cut end `v`, avoiding the other cut
 end `w`, is disjoint from any closed component `S ⊆ A \ {v, w}` that contains no terminal. -/
 private theorem notMem_component_of_track_to_cut_end
     {H : SimpleGraph W} {X : Set (Sym2 W)} {A S : Set W} {x : Fin 3 → Sym2 W}
     {P : List W} {u v w : W}
     (hPt : IsTrackFrom (H.deleteEdges X) P u v) (hPA : ∀ z ∈ P, z ∈ A)
-    (huT : u ∈ Terminals x) (hvT : v ∈ Terminals x) (hwP : w ∉ P)
-    (hnoterm : ∀ z ∈ S, z ∉ Terminals x)
+    (huT : u ∈ terminals x) (hvT : v ∈ terminals x) (hwP : w ∉ P)
+    (hnoterm : ∀ z ∈ S, z ∉ terminals x)
     (hSclose : ∀ p, p ∈ S → ∀ q, (q ∈ A ∧ q ≠ v ∧ q ≠ w) → (H.deleteEdges X).Adj p q → q ∈ S) :
     ∀ z ∈ P, z ∉ S := by
   obtain ⟨⟨hPne_nil, hPnd, -⟩, hPhead, hPlast⟩ := id hPt
@@ -210,7 +206,6 @@ private theorem notMem_component_of_track_to_cut_end
         exact (mem_trackSlice_iff hm (Nat.zero_le m)).mpr ⟨0, hPne, le_rfl, Nat.zero_le m, hP0⟩)
   exact hnoterm _ huS huT
 
-omit [DecidableEq W] [Fintype W] in
 /-- Builds the maximal connected component `S` of `A \ {a k, b k}` containing the interior of
 `P3`. -/
 private theorem exists_interior_component_of_track [Finite W]
@@ -223,7 +218,6 @@ private theorem exists_interior_component_of_track [Finite W]
       P3[1]'(by omega) ∈ S ∧
       (∀ p ∈ S, ∀ q, q ∈ A ∧ q ≠ a k ∧ q ≠ b k → (H.deleteEdges X).Adj p q → q ∈ S) ∧
       (∀ z ∈ P3, z = a k ∨ z = b k ∨ z ∈ S) := by
-  have := Fintype.ofFinite W
   classical
   obtain ⟨⟨hP3ne_nil, hP3nd, -⟩, hP3head, hP3last⟩ := id hP3t
   have hP3ne : 0 < P3.length := List.length_pos_of_ne_nil hP3ne_nil
@@ -264,9 +258,8 @@ private theorem exists_interior_component_of_track [Finite W]
         ((mem_trackSlice_iff hr (by omega)).mpr ⟨r, hr, by omega, le_rfl, rfl⟩)
   exact ⟨S, hSB, hSconn, hs0S, hSclose, hP3S⟩
 
-omit [DecidableEq W] [Fintype W] in
 /-- A marked crossing edge `s(sw, v)` leaving `S` contradicts the absence of three marked tracks. -/
-private theorem false_of_crossing_edge_from_component [Finite W]
+private theorem false_of_crossing_edge_from_component
     {H : SimpleGraph W} {X : Set (Sym2 W)} {A S : Set W} {x : Fin 3 → Sym2 W}
     {a b : Fin 3 → W} (hxX : ∀ i, x i ∈ X) (hxE : ∀ i, x i ∈ H.edgeSet)
     (hs : EndGraphFacts H X A x a b)
@@ -288,39 +281,38 @@ private theorem false_of_crossing_edge_from_component [Finite W]
     (hP1t : IsTrackFrom (H.deleteEdges X) P1 (a i) (b k))
     (hP2t : IsTrackFrom (H.deleteEdges X) P2 (a k) (b j))
     (hP3t : IsTrackFrom (H.deleteEdges X) P3 (a k) (b k))
-    (hP1T : ∀ z ∈ P1, z ∈ Terminals x → z = a i ∨ z = b k)
-    (hP2T : ∀ z ∈ P2, z ∈ Terminals x → z = a k ∨ z = b j)
+    (hP1T : ∀ z ∈ P1, z ∈ terminals x → z = a i ∨ z = b k)
+    (hP2T : ∀ z ∈ P2, z ∈ terminals x → z = a k ∨ z = b j)
     (hlen3 : 3 ≤ P3.length) (hSconn : ConnectedSet (H.deleteEdges X) S)
     (hs0S : P3[1]'(by omega) ∈ S) (hakS : a k ∉ S) (hbkS : b k ∉ S)
     (hP3S : ∀ z ∈ P3, z = a k ∨ z = b k ∨ z ∈ S)
-    (hnoterm : ∀ z ∈ S, z ∉ Terminals x) (hP1S : ∀ z ∈ P1, z ∉ S) (hP2S : ∀ z ∈ P2, z ∉ S)
+    (hnoterm : ∀ z ∈ S, z ∉ terminals x) (hP1S : ∀ z ∈ P1, z ∉ S) (hP2S : ∀ z ∈ P2, z ∉ S)
     {sw v : W} (hswS : sw ∈ S) (hvS : v ∉ S) (hvak : v ≠ a k) (hvbk : v ≠ b k)
     (hadjsv : H.Adj sw v) (hXsv : s(sw, v) ∈ X) : False := by
-  have := Fintype.ofFinite W
   classical
-  have hadjk : H.Adj (a k) (b k) := by have h := hxE k; rw [hs.hab k] at h; exact h
-  have hXk : s(a k, b k) ∈ X := by rw [← hs.hab k]; exact hxX k
+  have hadjk : H.Adj (a k) (b k) := by have h := hxE k; rw [hs.x_eq k] at h; exact h
+  have hXk : s(a k, b k) ∈ X := by rw [← hs.x_eq k]; exact hxX k
   have hXk' : s(b k, a k) ∈ X := by rw [Sym2.eq_swap]; exact hXk
-  obtain ⟨haa_ik, hab_ik, hba_ik, hbb_ik⟩ := hs.hdist i k hik
-  obtain ⟨haa_jk, hab_jk, hba_jk, hbb_jk⟩ := hs.hdist j k hjk
-  obtain ⟨haa_ij, hab_ij, hba_ij, hbb_ij⟩ := hs.hdist i j hij
-  have hnotP1 : ∀ z : W, z ∈ Terminals x → z ≠ a i → z ≠ b k → z ∉ P1 := fun z hzT h1 h2 hzP =>
+  obtain ⟨haa_ik, hab_ik, hba_ik, hbb_ik⟩ := hs.ends_ne_of_ne i k hik
+  obtain ⟨haa_jk, hab_jk, hba_jk, hbb_jk⟩ := hs.ends_ne_of_ne j k hjk
+  obtain ⟨haa_ij, hab_ij, hba_ij, hbb_ij⟩ := hs.ends_ne_of_ne i j hij
+  have hnotP1 : ∀ z : W, z ∈ terminals x → z ≠ a i → z ≠ b k → z ∉ P1 := fun z hzT h1 h2 hzP =>
     (hP1T z hzP hzT).elim h1 h2
-  have hnotP2 : ∀ z : W, z ∈ Terminals x → z ≠ a k → z ≠ b j → z ∉ P2 := fun z hzT h1 h2 hzP =>
+  have hnotP2 : ∀ z : W, z ∈ terminals x → z ≠ a k → z ≠ b j → z ∉ P2 := fun z hzT h1 h2 hzP =>
     (hP2T z hzP hzT).elim h1 h2
-  have hakP1 : a k ∉ P1 := hnotP1 (a k) (term_a hs k) haa_ik.symm (hs.hab_ne k)
-  have hbiP1 : b i ∉ P1 := hnotP1 (b i) (term_b hs i) (hs.hab_ne i).symm hbb_ik
-  have hbkP2 : b k ∉ P2 := hnotP2 (b k) (term_b hs k) (hs.hab_ne k).symm hbb_jk.symm
-  have hajP2 : a j ∉ P2 := hnotP2 (a j) (term_a hs j) haa_jk (hs.hab_ne j)
+  have hakP1 : a k ∉ P1 := hnotP1 (a k) (term_a hs k) haa_ik.symm (hs.a_ne_b k)
+  have hbiP1 : b i ∉ P1 := hnotP1 (b i) (term_b hs i) (hs.a_ne_b i).symm hbb_ik
+  have hbkP2 : b k ∉ P2 := hnotP2 (b k) (term_b hs k) (hs.a_ne_b k).symm hbb_jk.symm
+  have hajP2 : a j ∉ P2 := hnotP2 (a j) (term_a hs j) haa_jk (hs.a_ne_b j)
   have hbiS : b i ∉ S := fun h => hnoterm _ h (term_b hs i)
-  have hXi : s(a i, b i) ∈ X := by rw [← hs.hab i]; exact hxX i
-  have hXj : s(b j, a j) ∈ X := by rw [Sym2.eq_swap, ← hs.hab j]; exact hxX j
-  have hadji : H.Adj (a i) (b i) := by have h := hxE i; rw [hs.hab i] at h; exact h
-  have hadjj : H.Adj (b j) (a j) := by have h := hxE j; rw [hs.hab j] at h; exact h.symm
+  have hXi : s(a i, b i) ∈ X := by rw [← hs.x_eq i]; exact hxX i
+  have hXj : s(b j, a j) ∈ X := by rw [Sym2.eq_swap, ← hs.x_eq j]; exact hxX j
+  have hadji : H.Adj (a i) (b i) := by have h := hxE i; rw [hs.x_eq i] at h; exact h
+  have hadjj : H.Adj (b j) (a j) := by have h := hxE j; rw [hs.x_eq j] at h; exact h.symm
   by_cases hvi : v = a i ∨ v = b i
   · have hvaj : v ≠ a j := by
       rcases hvi with rfl | rfl; exacts [haa_ij, hba_ij]
-    have hvT : v ∈ Terminals x := by
+    have hvT : v ∈ terminals x := by
       rcases hvi with rfl | rfl; exacts [term_a hs i, term_b hs i]
     have hvP2 : v ∉ P2 := hnotP2 v hvT hvak (by rcases hvi with rfl | rfl; exacts [hab_ij, hbb_ij])
     exact false_of_marked_edge_off_track H X hno_three_tracks
@@ -359,7 +351,6 @@ private theorem false_of_crossing_edge_from_component [Finite W]
         hbkS hakS hbiP1 hbiS hbb_ik hba_ik hvinP1 hvS hvbk hvak hvbi hakP1 hab_ik
         hXi hXk' hXsv hadji hadjk.symm hadjsv
 
-omit [DecidableEq W] [Fintype W] in
 /-- Let `A` be a maximal connected set of `H` with the edges of `X` deleted, and let `x` be three
 disjoint edges of `X` with ends as in `EndGraphFacts`. Suppose `K` has the edges `a k b k`, `a k b
 j` and `a i b k`, and no other edge at `a k` or `b k`. If there are no three tracks as in
@@ -389,16 +380,15 @@ theorem false_of_endGraph_configuration [Finite W]
     (hP₂ : KAdj H X A x (a k) (b j))
     (hP₁ : KAdj H X A x (a i) (b k)) :
     False := by
-  have := Fintype.ofFinite W
   classical
-  have hadjk : H.Adj (a k) (b k) := by have h := hxE k; rw [hs.hab k] at h; exact h
-  have hXk : s(a k, b k) ∈ X := by rw [← hs.hab k]; exact hxX k
-  obtain ⟨haa_ik, -, hba_ik, hbb_ik⟩ := hs.hdist i k hik
-  obtain ⟨-, -, -, hbb_jk⟩ := hs.hdist j k hjk
+  have hadjk : H.Adj (a k) (b k) := by have h := hxE k; rw [hs.x_eq k] at h; exact h
+  have hXk : s(a k, b k) ∈ X := by rw [← hs.x_eq k]; exact hxX k
+  obtain ⟨haa_ik, -, hba_ik, hbb_ik⟩ := hs.ends_ne_of_ne i k hik
+  obtain ⟨-, -, -, hbb_jk⟩ := hs.ends_ne_of_ne j k hjk
   obtain ⟨P3, hP3t, hP3A, hP3T⟩ := hP₃
   obtain ⟨P2, hP2t, hP2A, hP2T⟩ := hP₂
   obtain ⟨P1, hP1t, hP1A, hP1T⟩ := hP₁
-  have hlen3 : 3 ≤ P3.length := length_ge_three_of_kAdj_marked hP3t (hs.hab_ne k) hXk
+  have hlen3 : 3 ≤ P3.length := length_ge_three_of_kAdj_marked hP3t (hs.a_ne_b k) hXk
   obtain ⟨S, hSB, hSconn, hs0S, hSclose, hP3S⟩ :=
     exists_interior_component_of_track hP3t hP3A hlen3
   have hSA : ∀ z ∈ S, z ∈ A := fun z hz => (hSB hz).1
@@ -406,12 +396,12 @@ theorem false_of_endGraph_configuration [Finite W]
   have hSbk : ∀ z ∈ S, z ≠ b k := fun z hz => (hSB hz).2.2
   have hakS : a k ∉ S := fun h => hSak _ h rfl
   have hbkS : b k ∉ S := fun h => hSbk _ h rfl
-  have hnoterm : ∀ z ∈ S, z ∉ Terminals x :=
+  have hnoterm : ∀ z ∈ S, z ∉ terminals x :=
     notMem_terminals_of_mem_interior_component hs hP3t hP3A hP3T hlen3 hSconn hs0S hSA hakS hbkS
   have hakP1 : a k ∉ P1 := fun hzP =>
-    (hP1T (a k) hzP (term_a hs k)).elim haa_ik.symm (hs.hab_ne k)
+    (hP1T (a k) hzP (term_a hs k)).elim haa_ik.symm (hs.a_ne_b k)
   have hbkP2 : b k ∉ P2 := fun hzP =>
-    (hP2T (b k) hzP (term_b hs k)).elim (hs.hab_ne k).symm hbb_jk.symm
+    (hP2T (b k) hzP (term_b hs k)).elim (hs.a_ne_b k).symm hbb_jk.symm
   have hP1S : ∀ z ∈ P1, z ∉ S :=
     notMem_component_of_track_to_cut_end hP1t hP1A (term_a hs i) (term_b hs k) hakP1 hnoterm
       (fun p hp q ⟨hqA, hqbk, hqak⟩ => hSclose p hp q ⟨hqA, hqak, hqbk⟩)

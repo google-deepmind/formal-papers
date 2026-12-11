@@ -48,7 +48,6 @@ theorem false_of_antipathPair_balanced [Finite V] {G : SimpleGraph V} (hG : IsBe
     (hpair : IsAntipathPair G A B A₁ B₂)
     (hcon : ¬ AdmitsBalancedSkewPartition G) :
     False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨-, -, hB₂, q₁, u, v, hu, hv, huv, hq₁, hq₁int, hq₁odd⟩ := hpair
   have huW : u ∉ W := by

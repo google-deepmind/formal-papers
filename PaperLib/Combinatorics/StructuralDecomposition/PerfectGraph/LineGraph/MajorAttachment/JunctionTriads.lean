@@ -207,7 +207,7 @@ private theorem not_adj_of_meetEdges_bipartite
   exact no_triangle_of_bipartite hbip h1u hu2adj hadj
 
 private theorem branches_disjoint_complete_of_missing_pair
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H)
@@ -230,7 +230,6 @@ private theorem branches_disjoint_complete_of_missing_pair
     Disjoint (trackEdges B₁) (completeEdges G H K φ Y) ∧
       Disjoint (trackEdges B₂) (completeEdges G H K φ Y) ∧
       MeetEdges f₁ f₂ ∧ ¬ H.Adj b₁ b₂ := by
-  have := Fintype.ofFinite V
   classical
   rcases hbc with ⟨hbV, hnon, he₁inc, he₁X₁, he₂inc, he₂X₂, he₃inc,
     he₃e₁, he₃e₂, hB₁, he₁B₁, hfrom₁, hB₂, he₂B₂, hfrom₂,
@@ -396,7 +395,7 @@ private theorem false_of_even_branch_and_missing_pair
   · exact hb₁f₂ (hplast ▸ hc)
 
 private theorem existsUnique_complete_edge_left
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H)
@@ -418,7 +417,6 @@ private theorem existsUnique_complete_edge_left
     (hf₁ne : f₁ ≠ s(b₁, b₂)) (hf₂ne : f₂ ≠ s(b₁, b₂)) :
     ∃! f : Sym2 (Fin n), f ∈ incidentEdges H b₁ ∧
       f ∈ completeEdges G H K φ Y := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hnoB₁, hnoB₂, hf₁f₂, hb₁b₂nadj⟩ :=
     branches_disjoint_complete_of_missing_pair G m J hJ n H K hsub φ Y hmin y₁ y₂ Q hQ
@@ -506,7 +504,7 @@ private theorem existsUnique_complete_edge_left
 /-- The ends `b₁` and `b₂` are triads, and `B₁` and `B₂` are single edges. This uses
 `ExtraEdgesMeet` and the nonadjacency forced by `CompleteAtTripleJunction`. -/
 theorem triads_and_short_branches_of_junction
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H) (φ : H.lineGraph ≃g G.induce K)
@@ -528,7 +526,6 @@ theorem triads_and_short_branches_of_junction
     (hf₁ne : f₁ ≠ s(b₁, b₂)) (hf₂ne : f₂ ≠ s(b₁, b₂)) :
     Triad G H K φ Y b₁ ∧ Triad G H K φ Y b₂ ∧
       trackLength B₁ = 1 ∧ trackLength B₂ = 1 := by
-  have := Fintype.ofFinite V
   classical
   have hu₁ := existsUnique_complete_edge_left G m J hJ n H K hsub φ Y hmin y₁ y₂ Q hQ hQY hy
     h9 h10 b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃ hbc f₁ f₂ hf₁X hf₁b hf₁e
@@ -622,7 +619,7 @@ theorem triads_and_short_branches_of_junction
     branch_length_one_of_adj J hJ H hsub.1 hB₂ hfrom₂ hB₂pos hadj₂⟩
 
 private theorem exists_crossing_edges_of_missing_pair
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H) (φ : H.lineGraph ≃g G.induce K)
@@ -648,7 +645,6 @@ private theorem exists_crossing_edges_of_missing_pair
       f₁ = s(b₁, u) ∧ f₂ = s(b₂, u) ∧
       d₁ = s(b₁, v) ∧ d₂ = s(b₂, v) ∧
       u ≠ b₁ ∧ u ≠ b₂ ∧ v ≠ b₁ ∧ v ≠ b₂ ∧ u ≠ v := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨htri₁, htri₂, hB₁one, hB₂one⟩ :=
     triads_and_short_branches_of_junction G m J hJ n H K hsub φ Y hmin y₁ y₂ Q hQ hQY hy
@@ -814,7 +810,7 @@ private theorem meetEdges_of_junction_other_edge
 /-- Every edge at the junction `v` other than `d₁` and `d₂` is `Y`-complete and meets `e₃`. This
 applies `PenultimateIncidence` to a track with four edges. -/
 theorem junction_other_edge_complete
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : H.IsBipartite) (φ : H.lineGraph ≃g G.induce K) (Y : Set V)
     (hmin : ∀ Y₁ : Set V, Y₁ ⊂ Y → AnticonnectedSet G Y₁ →
@@ -837,7 +833,6 @@ theorem junction_other_edge_complete
     (hbf₁ : b ∉ f₁) :
     ∀ g ∈ incidentEdges H v, g ≠ d₁ → g ≠ d₂ →
       g ∈ completeEdges G H K φ Y ∧ MeetEdges g e₃ := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨-, -, -, hXX₁, hXX₂, hX₁X₂, hsat₁, hsat₂⟩ :=
     completeEdges_extraEdges_disjoint_saturate G H K φ Y hmin y₁ y₂ Q hQ hQY hy
@@ -917,7 +912,7 @@ private theorem degree_eq_two_or_three_of_diff_pair_subsingleton {n : ℕ} {H : 
 
 /-- The junction `v` has degree two or three, and the displayed edges around it are as described. -/
 theorem junction_degree_two_or_three
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H) (φ : H.lineGraph ≃g G.induce K)
@@ -944,7 +939,6 @@ theorem junction_degree_two_or_three
       d₁ = s(b₁, v) ∧ d₂ = s(b₂, v) ∧
       u ≠ b₁ ∧ u ≠ b₂ ∧ v ≠ b₁ ∧ v ≠ b₂ ∧ u ≠ v ∧
       ((H.neighborSet v).ncard = 2 ∨ (H.neighborSet v).ncard = 3) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨d₁, d₂, u, v, hd₁, hd₁X, hd₂, hd₂X, hf₁eq, hf₂eq,
       hd₁eq, hd₂eq, hu₁, hu₂, hv₁, hv₂, huv⟩ :=

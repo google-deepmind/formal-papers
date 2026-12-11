@@ -194,7 +194,6 @@ private theorem c_odd [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
     (hlow : ∀ t, t < c → VertexComplete G (D t) Y' → (t = s ∨ t = s + 1)) :
     ¬ Even c := by
   classical
-  have := Fintype.ofFinite V
   have hn2 : 4 ≤ n := by have := hC.1; omega
   have hq : IsPathFrom G (rimArc C k (s + 1) c) (D (s + 1)) (D c) :=
     rimArc_isPathFrom_of_le hC hn hD hnn (by omega) (by omega)
@@ -254,7 +253,6 @@ private theorem adj_v_succ [Finite V] {G : SimpleGraph V} (hG : InF6 G)
     (hno : ∀ t, L + 2 ≤ t → t ≤ n - 2 → ¬ G.Adj v (D t)) :
     G.Adj v (D (L + 1)) := by
   classical
-  have := Fintype.ofFinite V
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hG
   have hs2 : s % 2 = 0 := Nat.even_iff.mp hseven
   have hL2' : L % 2 = 0 := Nat.even_iff.mp hLeven
@@ -395,7 +393,6 @@ private theorem d_le [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
     (hno : ∀ t, L + 2 ≤ t → t ≤ n - 2 → ¬ G.Adj v (D t)) :
     d ≤ n - 2 := by
   classical
-  have := Fintype.ofFinite V
   have hs2 : s % 2 = 0 := Nat.even_iff.mp hseven
   have hL2' : L % 2 = 0 := Nat.even_iff.mp hLeven
   by_contra hcon
@@ -459,7 +456,6 @@ private theorem d_even [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
     (hhigh : ∀ t, d < t → t ≤ n - 1 → ¬ VertexComplete G (D t) Y') :
     Even d := by
   classical
-  have := Fintype.ofFinite V
   have hs2 : s % 2 = 0 := Nat.even_iff.mp hseven
   have hn2' : n % 2 = 0 := Nat.even_iff.mp hneven
   have hD₃ : ∀ t : ℕ, C[(k + d + t) % C.length]? = some ((fun t => D (d + t)) t) := by
@@ -552,7 +548,6 @@ private theorem d_eq [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
     (hhigh : ∀ t, d < t → t ≤ n - 1 → ¬ VertexComplete G (D t) Y') :
     d = c + 1 := by
   classical
-  have := Fintype.ofFinite V
   have hs2 : s % 2 = 0 := Nat.even_iff.mp hseven
   have hL2' : L % 2 = 0 := Nat.even_iff.mp hLeven
   have hn2' : n % 2 = 0 := Nat.even_iff.mp hneven
@@ -636,7 +631,6 @@ theorem exists_layout_of_no_far_neighbour [Finite V] {G : SimpleGraph V} (hG : I
       (∀ t, t < n → (VertexComplete G (D t) Y' ↔
         (t = s ∨ t = s + 1 ∨ t = c ∨ t = c + 1))) := by
   classical
-  have := Fintype.ofFinite V
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hG
   obtain ⟨c, hcL, hcn, hcc, hlow⟩ := exists_c hsL honly hfar
   have hcodd : ¬ Even c :=

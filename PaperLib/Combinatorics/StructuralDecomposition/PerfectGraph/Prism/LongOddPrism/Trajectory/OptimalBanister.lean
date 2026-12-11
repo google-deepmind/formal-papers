@@ -46,9 +46,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- One step of the strong induction on the length of the right-sequence. -/
 private theorem trajectoryConclusion_step [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
     (hK4 : ¬ Appears G (⊤ : SimpleGraph (Fin 4)))
@@ -67,7 +66,6 @@ private theorem trajectoryConclusion_step [Finite V] {G : SimpleGraph V} (hG : I
       ∀ (z' : List V), IsTrajectoryOfVertex G A q c' (c' :: z') →
         TrajectoryConclusion G c' Q d' z') :
     TrajectoryConclusion G c P d z := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨hKstair, _⟩, _⟩ := hK
   have hS : StepConnected G A C B := hKstair.stepConnected
@@ -119,7 +117,6 @@ private theorem trajectoryConclusion_step [Finite V] {G : SimpleGraph V} (hG : I
           intro r hr hc
           exact if hrd : r = d then hdW (hrd ▸ hc) else hother r hr hrd hc
 
-omit [DecidableEq V] [Fintype V] in
 /-- Suppose `G` is Berge with no appearance of `K₄`, no even prism and no 1-breaker. Let the
 staircase be strongly maximal, let `x` be a right-sequence, let `b` be a right star with a
 `b`-optimal banister `a-R-b`, and let `a :: w` be the trajectory of `a`. Then `w` has odd length,

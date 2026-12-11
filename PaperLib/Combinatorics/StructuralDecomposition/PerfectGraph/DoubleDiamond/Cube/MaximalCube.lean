@@ -168,7 +168,6 @@ theorem isCube_of_doubleDiamond {G : SimpleGraph V} {a₁ a₂ a₃ a₄ b₁ b�
 theorem exists_maximalCube [Finite V] (G : SimpleGraph V)
     (hex : ∃ A B C D : Set V, IsCube G A B C D) :
     ∃ A B C D : Set V, MaximalCube G A B C D := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨⟨A, B, C, D⟩, hcube, hmax⟩ :=
     exists_max_nat
@@ -176,7 +175,7 @@ theorem exists_maximalCube [Finite V] (G : SimpleGraph V)
         let (A, B, C, D) := t; IsCube G A B C D)
       (fun (t : Set V × Set V × Set V × Set V) =>
         let (A, B, C, D) := t; (A ∪ B ∪ C ∪ D).ncard) (Nat.card V)
-      (fun _ _ => ncard_le_card _)
+      (fun _ _ => Set.ncard_le_card _)
       (by obtain ⟨A, B, C, D, h⟩ := hex; exact ⟨⟨A, B, C, D⟩, h⟩)
   simp only at hcube hmax
   refine ⟨A, B, C, D, hcube, ?_⟩
@@ -227,11 +226,10 @@ theorem exists_maximalCube [Finite V] (G : SimpleGraph V)
 
 /-- Let `G` be in `F₅` and let `(A, B, C, D)` be a maximal cube. Then every vertex outside the cube
 is minor or major for it. -/
-theorem minor_or_major [Finite V] (G : SimpleGraph V) (hG : InF5 G)
+theorem minor_or_major (G : SimpleGraph V) (hG : InF5 G)
     {A B C D : Set V} (hcube : MaximalCube G A B C D) {v : V} (hv : v ∉ A ∪ B ∪ C ∪ D) :
     MinorForCube G A B C D v ∨ MajorForCube G A B C D v := by
   classical
-  have := Fintype.ofFinite V
   rcases minor_or_major_of_maximalCube G hG A B C D hcube v hv
     (G.neighborSet v ∩ (A ∪ B ∪ C ∪ D)) rfl with h | h
   · exact Or.inl ⟨hv, h.1, h.2⟩

@@ -49,25 +49,24 @@ variable {L : List V}
 private theorem hole_cycle (hL : IsHoleList G L) :
     ∀ (a b : ℕ) (ha : a < L.length) (hb : b < L.length),
       (b = (a + 1) % L.length ∨ a = (b + 1) % L.length) → G.Adj L[a] L[b] :=
-  fun a b ha hb hab => (hL.adj_iff a b ha hb).mpr hab
+  fun _ _ ha hb hab => (hL.adj_iff ha hb).mpr hab
 
 private theorem hole_induced (hL : IsHoleList G L) :
     ∀ (a b : ℕ) (ha : a < L.length) (hb : b < L.length),
       G.Adj L[a] L[b] →
         ((b = (a + 1) % L.length ∨ a = (b + 1) % L.length) ∨
           ((a = 0 ∧ b = 0) ∨ (a = 0 ∧ b = 0))) :=
-  fun a b ha hb hab => Or.inl ((hL.adj_iff a b ha hb).mp hab)
+  fun _ _ ha hb hab => Or.inl ((hL.adj_iff ha hb).mp hab)
 
 /-- Cutting a hole `L` at the vertex `L[0]` and at the edge `L[k] L[k+1]` leaves two induced paths,
 one from `L[1]` to `L[k]` and one from the last vertex of `L` back to `L[k+1]`. -/
-theorem arcs_of_hole [Finite V] (hL : IsHoleList G L) {k : ℕ} (hk1 : 1 ≤ k)
+theorem arcs_of_hole (hL : IsHoleList G L) {k : ℕ} (hk1 : 1 ≤ k)
     (hk2 : k + 2 ≤ L.length) (x₀ : V) :
     ∃ T₁ T₂ : List V,
       IsPathFrom G T₁ (L[1]'(by have := hL.four_le_length; omega)) (L[k]'(by omega)) ∧
       IsPathFrom G T₂ (L[L.length - 1]'(by have := hL.four_le_length; omega)) (L[k+1]'(by omega)) ∧
       (∀ x ∈ T₁, ∃ i, 1 ≤ i ∧ i ≤ k ∧ ∃ hi : i < L.length, L[i]'hi = x) ∧
       (∀ x ∈ T₂, ∃ i, k + 1 ≤ i ∧ i < L.length ∧ ∃ hi : i < L.length, L[i]'hi = x) := by
-  have := Fintype.ofFinite V
   classical
   have hn4 : 4 ≤ L.length := hL.four_le_length
   have hnd : L.Nodup := hL.nodup

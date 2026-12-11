@@ -58,7 +58,7 @@ private theorem no_complete_edge_of_no_complete_interior {G : SimpleGraph V} {X 
   have hlenP : 3 ≤ P.length := by
     rw [pathLength] at hlen
     omega
-  rcases (path_adj_iff hP.isPathList hi hj).mp hab with hij | hji
+  rcases (hP.isPathList.adj_iff hi hj).mp hab with hij | hji
   · by_cases hi0 : i = 0
     · apply hint (P[j]'hj)
         (getElem_mem_interior hP.isPathList hj (by omega) (by omega)) hbX
@@ -83,7 +83,6 @@ private theorem even_path_of_complete_ends [Finite V] {G : SimpleGraph V} (hG : 
     (hzint : ∀ w ∈ interior P, ¬ G.Adj z w) :
     Even (pathLength P) := by
   classical
-  have := Fintype.ofFinite V
   rcases Nat.even_or_odd (pathLength P) with heven | hodd
   · exact heven
   · obtain ⟨w, hw, hzw⟩ := exists_interior_adj_of_vertexComplete
@@ -99,14 +98,13 @@ private theorem not_adj_of_compl_adj {G : SimpleGraph V} {u v : V} (h : Gᶜ.Adj
 
 /-- An odd antipath with a vertex attached in the complement at both ends closes
 to an odd antihole. -/
-private theorem odd_antihole_absurd [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
+private theorem odd_antihole_absurd {G : SimpleGraph V} (hG : IsBerge G)
     {R : List V} {u v w : V} (hR : IsAntipathFrom G R u v)
     (hlen : 2 ≤ pathLength R) (hwune : w ≠ u) (hwu : ¬ G.Adj w u)
     (hwvne : w ≠ v) (hwv : ¬ G.Adj w v) (hwR : w ∉ R)
     (hwint : ∀ y ∈ interior R, G.Adj w y)
     (hodd : Odd (pathLength R)) : False := by
   classical
-  have := Fintype.ofFinite V
   have hhole : IsHoleList Gᶜ (w :: R) :=
     isHoleList_of_path_add_vertex (G := Gᶜ) hR hlen
       (by rw [SimpleGraph.compl_adj]; exact ⟨hwune, hwu⟩)
@@ -120,7 +118,7 @@ private theorem odd_antihole_absurd [Finite V] {G : SimpleGraph V} (hG : IsBerge
 
 /-- An even antipath with one additional complement-edge at either end closes
 to an odd antihole. -/
-private theorem odd_antihole_absurd_two [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
+private theorem odd_antihole_absurd_two {G : SimpleGraph V} (hG : IsBerge G)
     {R : List V} {u v s t : V} (hR : IsAntipathFrom G R u v)
     (hlen : 1 ≤ pathLength R)
     (hsune : s ≠ u) (hsu : ¬ G.Adj s u)
@@ -132,7 +130,6 @@ private theorem odd_antihole_absurd_two [Finite V] {G : SimpleGraph V} (hG : IsB
     (htint : ∀ y ∈ interior R, G.Adj t y)
     (hpar : Even (pathLength R)) : False := by
   classical
-  have := Fintype.ofFinite V
   have hhole : IsHoleList Gᶜ (t :: s :: R) :=
     isHoleList_of_path_add_two_vertices (G := Gᶜ) hR hlen
       (by rw [SimpleGraph.compl_adj]; exact ⟨hsune, hsu⟩)
@@ -184,9 +181,8 @@ private theorem AntipathOnHoleCtx.hnodd (ctx : AntipathOnHoleCtx G C q Q m n D z
   exact ⟨k - 1, by omega⟩
 
 /-- The hole length `m` is even. -/
-private theorem AntipathOnHoleCtx.hmeven [Finite V] (ctx : AntipathOnHoleCtx G C q Q m n D z) :
+private theorem AntipathOnHoleCtx.hmeven (ctx : AntipathOnHoleCtx G C q Q m n D z) :
     Even m := by
-  have := Fintype.ofFinite V
   have h := ctx.hG.even_of_isHoleList ctx.hC
   simpa only [holeLength, ctx.hCm] using h
 
@@ -266,14 +262,14 @@ private theorem AntipathOnHoleCtx.Q_adj (ctx : AntipathOnHoleCtx G C q Q m n D z
     (i j : ℕ) (hi : i < Q.length) (hj : j < Q.length)
     (hij : i ≠ j) (h1 : i + 1 ≠ j) (h2 : j + 1 ≠ i) : G.Adj (Q[i]'hi) (Q[j]'hj) := by
   by_contra hc
-  exact absurd ((ctx.hQp.adj_iff i j hi hj).mp
+  exact absurd ((ctx.hQp.adj_iff hi hj).mp
     (by rw [SimpleGraph.compl_adj]; exact ⟨ctx.Q_ne i j hi hj hij, hc⟩)) (by omega)
 
 /-- Consecutive vertices of `Q` are nonadjacent in `G`. -/
 private theorem AntipathOnHoleCtx.Q_not_adj (ctx : AntipathOnHoleCtx G C q Q m n D z)
     (i j : ℕ) (hi : i < Q.length) (hj : j < Q.length) (hc : i + 1 = j ∨ j + 1 = i) :
     ¬ G.Adj (Q[i]'hi) (Q[j]'hj) :=
-  not_adj_of_compl_adj ((ctx.hQp.adj_iff i j hi hj).mpr hc)
+  not_adj_of_compl_adj ((ctx.hQp.adj_iff hi hj).mpr hc)
 
 /-- The interior of `Q` is `q`. -/
 private theorem AntipathOnHoleCtx.interior_Q (ctx : AntipathOnHoleCtx G C q Q m n D z) :
@@ -572,7 +568,7 @@ private theorem AntipathOnHoleCtx.even_rimArc [Finite V]
 
 /-- Any rim vertex complete to `q.dropLast` is also complete to `q.tail`,
 unless it is `D (m - 1)`. -/
-private theorem AntipathOnHoleCtx.complete_tail_or_last [Finite V]
+private theorem AntipathOnHoleCtx.complete_tail_or_last
     (ctx : AntipathOnHoleCtx G C q Q m n D z)
     (t : ℕ) (ht2 : 2 ≤ t) (htm : t < m)
     (ht1 : VertexComplete G (D t) {x : V | x ∈ q.dropLast}) :
@@ -615,7 +611,7 @@ private theorem AntipathOnHoleCtx.complete_tail_or_last [Finite V]
     exact (ctx.vc_dropLast_iff _).mp ht1 k hk (by omega) (by omega)
 
 /-- Any rim vertex complete to `q.tail` is also complete to `q.dropLast`, unless it is `D 2`. -/
-private theorem AntipathOnHoleCtx.complete_dropLast_or_two [Finite V]
+private theorem AntipathOnHoleCtx.complete_dropLast_or_two
     (ctx : AntipathOnHoleCtx G C q Q m n D z)
     (t : ℕ) (ht2 : 2 ≤ t) (htm : t < m)
     (ht2c : VertexComplete G (D t) {x : V | x ∈ q.tail}) :
@@ -658,7 +654,7 @@ private theorem AntipathOnHoleCtx.complete_dropLast_or_two [Finite V]
     exact (ctx.vc_tail_iff _).mp ht2c k hk (by omega) (by omega)
 
 /-- `D 2` and `D (m - 1)` cannot both be complete to `q.dropLast` and `q.tail`. -/
-private theorem AntipathOnHoleCtx.not_both_ends_full [Finite V]
+private theorem AntipathOnHoleCtx.not_both_ends_full
     (ctx : AntipathOnHoleCtx G C q Q m n D z) :
     ¬ ((VertexComplete G (D 2) {x : V | x ∈ q.dropLast} ∧
           VertexComplete G (D 2) {x : V | x ∈ q.tail}) ∧
@@ -684,7 +680,7 @@ private theorem AntipathOnHoleCtx.not_both_ends_full [Finite V]
   · intro y hy; rw [ctx.interior_Q] at hy; exact hmq y hy
 
 /-- `D 2` cannot be complete only to `q.tail` while `D (m - 1)` is complete only to `q.dropLast`. -/
-private theorem AntipathOnHoleCtx.false_of_opposite_ends [Finite V]
+private theorem AntipathOnHoleCtx.false_of_opposite_ends
     (ctx : AntipathOnHoleCtx G C q Q m n D z)
     (h2VC2 : VertexComplete G (D 2) {x : V | x ∈ q.tail})
     (h2nVC1 : ¬ VertexComplete G (D 2) {x : V | x ∈ q.dropLast})

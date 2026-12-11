@@ -50,7 +50,6 @@ theorem no_complete_vertex_adj_wheelSystemA [Finite V] (G : SimpleGraph V) (hG :
         VertexComplete G y (insert z (wheelSystemX x s)) ∧
         (∃ a ∈ wheelSystemA G z A₀ x s, G.Adj y a) := by
   classical
-  have := Fintype.ofFinite V
   -- Strong induction on the height over all frames and wheel systems.
   have main : ∀ n : ℕ, ∀ (z' : V) (A' : Set V) (x' : ℕ → V),
       IsFrame G z' A' → IsWheelSystem G z' A' x' n →

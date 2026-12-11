@@ -44,13 +44,13 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 variable {G : SimpleGraph V} {z : V} {c : EvenEdgeCounterexample G z}
 
 /-- For a counterexample `c`, an antipath `qX ++ qY` from `x₁` to `y_t` whose two parts have more
 than one vertex and list exactly `X` and `Y`, together with the index `t₀` of the first vertex of
 `qY` not adjacent to `p₁`. Indices start at zero. -/
-structure FirstMissBlocks (c : EvenEdgeCounterexample G z) where
+@[ext] structure FirstMissBlocks (c : EvenEdgeCounterexample G z) where
   /-- The `X`-block of the antipath `qX ++ qY`, listing the vertices of `c.X`. -/
   qX : List V
   /-- The `Y`-block of the antipath `qX ++ qY`, listing the vertices of `c.Y`. -/
@@ -59,19 +59,29 @@ structure FirstMissBlocks (c : EvenEdgeCounterexample G z) where
   x₁ : V
   /-- The last vertex of `qY` and ending vertex of the antipath `qX ++ qY`. -/
   yₜ : V
-  hXlong : 1 < qX.length
-  hYlong : 1 < qY.length
-  hxhead : qX.head? = some x₁
-  hylast : qY.getLast? = some yₜ
-  hanti : IsAntipathFrom G (qX ++ qY) x₁ yₜ
-  hXverts : ∀ x : V, x ∈ qX ↔ x ∈ c.X
-  hYverts : ∀ y : V, y ∈ qY ↔ y ∈ c.Y
+  /-- The block `qX` has more than one vertex. -/
+  one_lt_length_qX : 1 < qX.length
+  /-- The block `qY` has more than one vertex. -/
+  one_lt_length_qY : 1 < qY.length
+  /-- The block `qX` starts at `x₁`. -/
+  head?_qX_eq : qX.head? = some x₁
+  /-- The block `qY` ends at `yₜ`. -/
+  getLast?_qY_eq : qY.getLast? = some yₜ
+  /-- The list `qX ++ qY` is an antipath from `x₁` to `yₜ`. -/
+  isAntipathFrom : IsAntipathFrom G (qX ++ qY) x₁ yₜ
+  /-- The block `qX` lists exactly the vertices of `c.X`. -/
+  mem_qX_iff : ∀ x : V, x ∈ qX ↔ x ∈ c.X
+  /-- The block `qY` lists exactly the vertices of `c.Y`. -/
+  mem_qY_iff : ∀ y : V, y ∈ qY ↔ y ∈ c.Y
   /-- The zero-based index in `qY` of the first vertex of `Y` nonadjacent to `p₁`. -/
   t₀ : ℕ
-  ht₀ : t₀ < qY.length
-  hmiss : ¬ G.Adj c.core.p₁ (qY[t₀]'ht₀)
-  hbefore : ∀ j (hj : j < t₀),
-    G.Adj c.core.p₁ (qY[j]'(lt_trans hj ht₀))
+  /-- The index `t₀` is a valid index of `qY`. -/
+  t₀_lt_length : t₀ < qY.length
+  /-- The vertex of `qY` at index `t₀` is not adjacent to `p₁`. -/
+  not_adj_getElem_t₀ : ¬ G.Adj c.core.p₁ (qY[t₀]'t₀_lt_length)
+  /-- Every vertex of `qY` before index `t₀` is adjacent to `p₁`. -/
+  adj_getElem_of_lt : ∀ j (hj : j < t₀),
+    G.Adj c.core.p₁ (qY[j]'(lt_trans hj t₀_lt_length))
 
 /-- The set `W = (X \ {x₁}) ∪ {y₁, …, y_{t₀-1}}`. -/
 @[expose] def FirstMissBlocks.missSet (s : FirstMissBlocks c) : Set V :=
@@ -81,72 +91,59 @@ structure FirstMissBlocks (c : EvenEdgeCounterexample G z) where
 @[expose] def listCompleteEdges (G : SimpleGraph V) (A : Set V) (p : List V) : Set (Sym2 V) :=
   {e | ∃ u ∈ p, ∃ v ∈ p, e = s(u, v) ∧ EdgeComplete G A u v}
 
-omit [Fintype V] [DecidableEq V] in
 /-- The vertex `x₁` lies in `X`. -/
 theorem FirstMissBlocks.x₁_mem (s : FirstMissBlocks c) : s.x₁ ∈ c.X :=
-  (s.hXverts _).mp (List.mem_of_mem_head? s.hxhead)
+  (s.mem_qX_iff _).mp (List.mem_of_mem_head? s.head?_qX_eq)
 
-omit [DecidableEq V] [Fintype V] in
 /-- The vertex `x₁` is not on the path. -/
-theorem FirstMissBlocks.x₁_notMem_path [Finite V] (s : FirstMissBlocks c)
+theorem FirstMissBlocks.x₁_notMem_path (s : FirstMissBlocks c)
     : s.x₁ ∉ c.core.p := by
-  have := Fintype.ofFinite V
-  exact fun h => c.core.houtX _ h (FirstMissBlocks.x₁_mem s)
+  exact fun h => c.core.notMem_X _ h (FirstMissBlocks.x₁_mem s)
 
-omit [Fintype V] [DecidableEq V] in
 /-- The sets `X` and `Y` are disjoint. -/
 theorem FirstMissBlocks.disjoint_X_Y (s : FirstMissBlocks c) : Disjoint c.X c.Y := by
-  have hd := (List.nodup_append.mp s.hanti.nodup).2.2
+  have hd := (List.nodup_append.mp s.isAntipathFrom.nodup).2.2
   refine Set.disjoint_left.mpr ?_
   intro v hvX hvY
-  exact hd v ((s.hXverts v).mpr hvX) v ((s.hYverts v).mpr hvY) rfl
+  exact hd v ((s.mem_qX_iff v).mpr hvX) v ((s.mem_qY_iff v).mpr hvY) rfl
 
-omit [DecidableEq V] [Fintype V] in
 /-- The vertex `x₁` is not in `W`. -/
-theorem FirstMissBlocks.x₁_notMem_missSet [Finite V] (s : FirstMissBlocks c) : s.x₁ ∉
+theorem FirstMissBlocks.x₁_notMem_missSet (s : FirstMissBlocks c) : s.x₁ ∉
     FirstMissBlocks.missSet s := by
   classical
-  have := Fintype.ofFinite V
   rintro (hx | hy)
   · exact hx.2 rfl
   · exact Set.disjoint_left.mp (FirstMissBlocks.disjoint_X_Y s) (FirstMissBlocks.x₁_mem s)
-      ((s.hYverts _).mp (List.take_subset _ _ hy))
+      ((s.mem_qY_iff _).mp (List.take_subset _ _ hy))
 
-omit [Fintype V] [DecidableEq V] in
 private theorem wSet_subset (s : FirstMissBlocks c) : FirstMissBlocks.missSet s ⊆ c.X ∪ c.Y := by
   rintro v (hv | hv)
   · exact Or.inl hv.1
-  · exact Or.inr ((s.hYverts v).mp (List.take_subset _ _ hv))
+  · exact Or.inr ((s.mem_qY_iff v).mp (List.take_subset _ _ hv))
 
-omit [DecidableEq V] [Fintype V] in
 /-- No vertex of the path lies in `W`. -/
-theorem FirstMissBlocks.notMem_missSet_of_mem_path [Finite V] (s : FirstMissBlocks c) : ∀ v ∈
+theorem FirstMissBlocks.notMem_missSet_of_mem_path (s : FirstMissBlocks c) : ∀ v ∈
     c.core.p, v ∉ FirstMissBlocks.missSet s := by
   classical
-  have := Fintype.ofFinite V
   intro v hv hw
   rcases wSet_subset s hw with hx | hy
-  · exact c.core.houtX v hv hx
-  · exact c.core.houtY v hv hy
+  · exact c.core.notMem_X v hv hx
+  · exact c.core.notMem_Y v hv hy
 
-omit [Fintype V] [DecidableEq V] in
 /-- The vertex `p₁` is complete to `W`. -/
 theorem FirstMissBlocks.vertexComplete_p₁_missSet (s : FirstMissBlocks c) : VertexComplete G
     c.core.p₁ (FirstMissBlocks.missSet s) := by
   rintro v (hv | hv)
-  · exact c.core.hp₁X v hv.1
+  · exact c.core.vertexComplete_p₁ v hv.1
   · obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hv
     have hjt : j < s.t₀ := lt_of_lt_of_le hj (List.length_take_le _ _)
-    simpa using s.hbefore j hjt
+    simpa using s.adj_getElem_of_lt j hjt
 
-omit [DecidableEq V] [Fintype V] in
 /-- The vertex `z` is complete to `W`. -/
-theorem FirstMissBlocks.vertexComplete_z_missSet [Finite V] (s : FirstMissBlocks c) :
+theorem FirstMissBlocks.vertexComplete_z_missSet (s : FirstMissBlocks c) :
     VertexComplete G z (FirstMissBlocks.missSet s) := by
-  have := Fintype.ofFinite V
-  exact fun v hv => c.hzXY v (wSet_subset s hv)
+  exact fun v hv => c.vertexComplete_z v (wSet_subset s hv)
 
-omit [DecidableEq V] [Fintype V] in
 /-- A vertex complete to `W` and adjacent to `x₁` is complete to `X`. -/
 theorem FirstMissBlocks.vertexComplete_X_of_missSet (s : FirstMissBlocks c) {v : V}
     (hv : VertexComplete G v (FirstMissBlocks.missSet s)) (hx : G.Adj s.x₁ v) :
@@ -157,17 +154,16 @@ theorem FirstMissBlocks.vertexComplete_X_of_missSet (s : FirstMissBlocks c) {v :
   · simpa [he] using hx.symm
   · exact hv x (Or.inl ⟨hxX, he⟩)
 
-omit [Fintype V] [DecidableEq V] in
 /-- The set `W` is the set of vertices of `qX.tail ++ qY.take t₀`. -/
 theorem FirstMissBlocks.missSet_eq_list (s : FirstMissBlocks c) :
     FirstMissBlocks.missSet s = {v | v ∈ s.qX.tail ++ s.qY.take s.t₀} := by
   have hxshape : s.qX = s.x₁ :: s.qX.tail := by
     cases he : s.qX with
-    | nil => have hh := s.hXlong; simp [he] at hh
+    | nil => have hh := s.one_lt_length_qX; simp [he] at hh
     | cons a L =>
-      have ha : a = s.x₁ := by simpa [he] using s.hxhead
+      have ha : a = s.x₁ := by simpa [he] using s.head?_qX_eq
       simp [ha]
-  have hnd : s.qX.Nodup := (List.nodup_append.mp s.hanti.nodup).1
+  have hnd : s.qX.Nodup := (List.nodup_append.mp s.isAntipathFrom.nodup).1
   have hxnt : s.x₁ ∉ s.qX.tail := by
     rw [hxshape] at hnd
     exact (List.nodup_cons.mp hnd).1
@@ -175,7 +171,7 @@ theorem FirstMissBlocks.missSet_eq_list (s : FirstMissBlocks c) :
   simp only [FirstMissBlocks.missSet, Set.mem_union, Set.mem_sdiff, Set.mem_singleton_iff,
     Set.mem_ofPred_eq, List.mem_append]
   apply or_congr _ Iff.rfl
-  rw [← s.hXverts v]
+  rw [← s.mem_qX_iff v]
   conv_lhs => rw [hxshape, List.mem_cons]
   constructor
   · rintro ⟨he | hv, hn⟩
@@ -184,18 +180,16 @@ theorem FirstMissBlocks.missSet_eq_list (s : FirstMissBlocks c) :
   · intro hv
     exact ⟨Or.inr hv, fun he => hxnt (he ▸ hv)⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- The set `W` is anticonnected. -/
-theorem FirstMissBlocks.anticonnectedSet_missSet [Finite V] (s : FirstMissBlocks c) :
+theorem FirstMissBlocks.anticonnectedSet_missSet (s : FirstMissBlocks c) :
     AnticonnectedSet G (FirstMissBlocks.missSet s) := by
   classical
-  have := Fintype.ofFinite V
   have hdrop : IsPathList Gᶜ ((s.qX ++ s.qY).drop 1) :=
-    isPathList_drop s.hanti.isAntipathList.isPathList
-      (by simp only [List.length_append]; have := s.hXlong; omega)
+    isPathList_drop s.isAntipathFrom.isAntipathList.isPathList
+      (by simp only [List.length_append]; have := s.one_lt_length_qX; omega)
   have heq : ((s.qX ++ s.qY).drop 1).take (s.qX.length - 1 + s.t₀) =
       s.qX.tail ++ s.qY.take s.t₀ := by
-    rw [List.drop_append_of_le_length (by have := s.hXlong; omega), List.drop_one]
+    rw [List.drop_append_of_le_length (by have := s.one_lt_length_qX; omega), List.drop_one]
     rw [List.take_append]
     simp only [List.length_tail]
     rw [List.take_of_length_le (by simp)]
@@ -203,39 +197,35 @@ theorem FirstMissBlocks.anticonnectedSet_missSet [Finite V] (s : FirstMissBlocks
     omega
   rw [FirstMissBlocks.missSet_eq_list, ← heq]
   exact connectedSet_setOf_mem_of_isPathList
-    (isPathList_take hdrop (by have := s.hXlong; omega))
+    (isPathList_take hdrop (by have := s.one_lt_length_qX; omega))
 
-omit [DecidableEq V] [Fintype V] in
 private theorem wSet_union_Y (s : FirstMissBlocks c) :
     FirstMissBlocks.missSet s ∪ c.Y = {v | v ∈ (s.qX ++ s.qY).tail} := by
   rw [FirstMissBlocks.missSet_eq_list, List.tail_append_of_ne_nil (by
-    intro he; have := s.hXlong; simp [he] at this)]
+    intro he; have := s.one_lt_length_qX; simp [he] at this)]
   ext v
   simp only [Set.mem_union, Set.mem_ofPred_eq, List.mem_append]
   constructor
   · rintro ((hx | hy) | hy)
     · exact Or.inl hx
     · exact Or.inr (List.take_subset _ _ hy)
-    · exact Or.inr ((s.hYverts v).mpr hy)
+    · exact Or.inr ((s.mem_qY_iff v).mpr hy)
   · rintro (hx | hy)
     · exact Or.inl (Or.inl hx)
-    · exact Or.inr ((s.hYverts v).mp hy)
+    · exact Or.inr ((s.mem_qY_iff v).mp hy)
 
-omit [DecidableEq V] [Fintype V] in
 private theorem wSet_union_Y_anticonnected (s : FirstMissBlocks c) :
     AnticonnectedSet G (FirstMissBlocks.missSet s ∪ c.Y) := by
   rw [wSet_union_Y, ← List.drop_one]
   exact connectedSet_setOf_mem_of_isPathList
-    (isPathList_drop s.hanti.isAntipathList.isPathList
-      (by simp only [List.length_append]; have := s.hXlong; omega))
+    (isPathList_drop s.isAntipathFrom.isAntipathList.isPathList
+      (by simp only [List.length_append]; have := s.one_lt_length_qX; omega))
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `c` is optimal, the path has an odd number of `W`-complete edges. Otherwise the path with `W`
 and `Y` would be a smaller counterexample. -/
 theorem FirstMissBlocks.odd_listCompleteEdges_missSet [Finite V] (s : FirstMissBlocks c) (hopt :
     IsOptimalCounterexample c) :
     Odd (listCompleteEdges G (FirstMissBlocks.missSet s) c.core.p).ncard := by
-  have := Fintype.ofFinite V
   classical
   by_contra hodd
   have heven := Nat.not_odd_iff_even.mp hodd
@@ -246,23 +236,23 @@ theorem FirstMissBlocks.odd_listCompleteEdges_missSet [Finite V] (s : FirstMissB
         { p := c.core.p
           p₁ := c.core.p₁
           pₙ := c.core.pₙ
-          hp := c.core.hp
-          hodd := c.core.hodd
-          hlong := c.core.hlong
-          houtX := FirstMissBlocks.notMem_missSet_of_mem_path s
-          houtY := c.core.houtY
-          hp₁X := FirstMissBlocks.vertexComplete_p₁_missSet s
-          hYuniq := c.core.hYuniq
-          hzP := c.core.hzP
-          hzanti := c.core.hzanti
-          heven := heven }
-      hXa := FirstMissBlocks.anticonnectedSet_missSet s
-      hYa := c.hYa
-      hXYa := wSet_union_Y_anticonnected s
-      hz := fun h => h.elim (fun hw => c.hz (wSet_subset s hw))
-        (fun hy => c.hz (Or.inr hy))
-      hzXY := fun v hv => hv.elim (FirstMissBlocks.vertexComplete_z_missSet s v)
-        (fun hy => c.hzXY v (Or.inr hy)) }
+          isPathFrom := c.core.isPathFrom
+          odd_pathLength := c.core.odd_pathLength
+          one_lt_pathLength := c.core.one_lt_pathLength
+          notMem_X := FirstMissBlocks.notMem_missSet_of_mem_path s
+          notMem_Y := c.core.notMem_Y
+          vertexComplete_p₁ := FirstMissBlocks.vertexComplete_p₁_missSet s
+          vertexComplete_Y_iff := c.core.vertexComplete_Y_iff
+          z_notMem := c.core.z_notMem
+          vertexAnticomplete_z := c.core.vertexAnticomplete_z
+          even_ncard := heven }
+      anticonnectedSet_X := FirstMissBlocks.anticonnectedSet_missSet s
+      anticonnectedSet_Y := c.anticonnectedSet_Y
+      anticonnectedSet_union := wSet_union_Y_anticonnected s
+      z_notMem_union := fun h => h.elim (fun hw => c.z_notMem_union (wSet_subset s hw))
+        (fun hy => c.z_notMem_union (Or.inr hy))
+      vertexComplete_z := fun v hv => hv.elim (FirstMissBlocks.vertexComplete_z_missSet s v)
+        (fun hy => c.vertexComplete_z v (Or.inr hy)) }
   apply hopt.2.1 d rfl
   apply Set.ncard_lt_ncard _ (Set.toFinite _)
   refine Set.ssubset_iff_subset_ne.mpr ⟨?_, ?_⟩
@@ -279,61 +269,55 @@ theorem FirstMissBlocks.odd_listCompleteEdges_missSet [Finite V] (s : FirstMissB
 @[expose] def FirstMissBlocks.antiPrefix (s : FirstMissBlocks c) : List V :=
     s.qX ++ s.qY.take (s.t₀ + 1)
 
-omit [Fintype V] [DecidableEq V] in
 private theorem prefix_eq_take (s : FirstMissBlocks c) :
     FirstMissBlocks.antiPrefix s = (s.qX ++ s.qY).take (s.qX.length + s.t₀ + 1) := by
   rw [List.take_append, List.take_of_length_le (by omega)]
   simp [FirstMissBlocks.antiPrefix, Nat.add_assoc]
 
-omit [DecidableEq V] [Fintype V] in
 /-- The prefix is an antipath from `x₁` to the first missed vertex. -/
-theorem FirstMissBlocks.isAntipathFrom_antiPrefix [Finite V] (s : FirstMissBlocks c) :
-    IsAntipathFrom G (FirstMissBlocks.antiPrefix s) s.x₁ (s.qY[s.t₀]'s.ht₀) := by
+theorem FirstMissBlocks.isAntipathFrom_antiPrefix (s : FirstMissBlocks c) :
+    IsAntipathFrom G (FirstMissBlocks.antiPrefix s) s.x₁ (s.qY[s.t₀]'s.t₀_lt_length) := by
   classical
-  have := Fintype.ofFinite V
-  have hX := s.hXlong
-  have ht := s.ht₀
+  have hX := s.one_lt_length_qX
+  have ht := s.t₀_lt_length
   have hk : s.qX.length + s.t₀ < (s.qX ++ s.qY).length := by
     simp only [List.length_append]; omega
-  have hpath := isPathFrom_slice s.hanti.isAntipathList.isPathList
+  have hpath := isPathFrom_slice s.isAntipathFrom.isAntipathList.isPathList
     (show 0 < s.qX.length + s.t₀ by omega) hk
-  have h0 := getElem_zero_of_head? s.hanti.head?_eq
+  have h0 := getElem_zero_of_head? s.isAntipathFrom.head?_eq
     (show 0 < (s.qX ++ s.qY).length by simp only [List.length_append]; omega)
   have hkval : (s.qX ++ s.qY)[s.qX.length + s.t₀]'hk =
       s.qY[s.t₀]'ht := by simp
   simpa only [IsAntipathFrom, List.drop_zero, Nat.sub_zero, ← prefix_eq_take s, h0, hkval]
     using hpath
 
-omit [Fintype V] [DecidableEq V] in
 /-- Every vertex of the prefix lies in `X ∪ Y`. -/
 theorem FirstMissBlocks.antiPrefix_subset (s : FirstMissBlocks c) : ∀ v ∈
     FirstMissBlocks.antiPrefix s, v ∈ c.X ∪ c.Y := by
   intro v hv
   rcases List.mem_append.mp hv with hx | hy
-  · exact Or.inl ((s.hXverts v).mp hx)
-  · exact Or.inr ((s.hYverts v).mp (List.take_subset _ _ hy))
+  · exact Or.inl ((s.mem_qX_iff v).mp hx)
+  · exact Or.inr ((s.mem_qY_iff v).mp (List.take_subset _ _ hy))
 
-omit [DecidableEq V] [Fintype V] in
 /-- Adding `p₁` at the end of the prefix gives an antipath from `x₁` to `p₁`. -/
-theorem FirstMissBlocks.isAntipathFrom_antiPrefix_append [Finite V] (s : FirstMissBlocks c) :
+theorem FirstMissBlocks.isAntipathFrom_antiPrefix_append (s : FirstMissBlocks c) :
     IsAntipathFrom G (FirstMissBlocks.antiPrefix s ++ [c.core.p₁]) s.x₁ c.core.p₁ := by
   classical
-  have := Fintype.ofFinite V
-  have hp₁ : c.core.p₁ ∈ c.core.p := mem_of_head?_eq_some c.core.hp.head?_eq
+  have hp₁ : c.core.p₁ ∈ c.core.p := mem_of_head?_eq_some c.core.isPathFrom.head?_eq
   have hout : c.core.p₁ ∉ FirstMissBlocks.antiPrefix s := by
     intro hp
     rcases FirstMissBlocks.antiPrefix_subset s _ hp with hx | hy
-    · exact c.core.houtX _ hp₁ hx
-    · exact c.core.houtY _ hp₁ hy
+    · exact c.core.notMem_X _ hp₁ hx
+    · exact c.core.notMem_Y _ hp₁ hy
   apply isPathFrom_concat (FirstMissBlocks.isAntipathFrom_antiPrefix s)
   · apply (SimpleGraph.compl_adj G _ _).mpr
-    exact ⟨fun he => c.core.houtY _ hp₁ (he ▸
-      ((s.hYverts _).mp (List.getElem_mem s.ht₀))), s.hmiss⟩
+    exact ⟨fun he => c.core.notMem_Y _ hp₁ (he ▸
+      ((s.mem_qY_iff _).mp (List.getElem_mem s.t₀_lt_length))), s.not_adj_getElem_t₀⟩
   · exact hout
   · intro v hv hne hvadj
     apply ((SimpleGraph.compl_adj G _ _).mp hvadj).2
     rcases List.mem_append.mp hv with hx | hy
-    · exact c.core.hp₁X v ((s.hXverts v).mp hx)
+    · exact c.core.vertexComplete_p₁ v ((s.mem_qX_iff v).mp hx)
     · obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hy
       have hjt : j < s.t₀ + 1 := lt_of_lt_of_le hj (List.length_take_le _ _)
       have hjne : j ≠ s.t₀ := by
@@ -342,6 +326,6 @@ theorem FirstMissBlocks.isAntipathFrom_antiPrefix_append [Finite V] (s : FirstMi
         simp only [List.getElem_take]
         subst j
         rfl
-      simpa using s.hbefore j (by omega)
+      simpa using s.adj_getElem_of_lt j (by omega)
 
 end PaperLib.PerfectGraph

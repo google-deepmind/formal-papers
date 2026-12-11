@@ -40,11 +40,10 @@ namespace PaperLib.PerfectGraph
 
 /-- An anticomponent `B₁` of `B` is complete to `B \ B₁`: every vertex of `B₁` is adjacent to every
 vertex of `B \ B₁`. -/
-theorem complete_sdiff_of_isAnticomponent {V : Type*} [Finite V] (G : SimpleGraph V)
+theorem complete_sdiff_of_isAnticomponent {V : Type*} (G : SimpleGraph V)
     {B B₁ : Set V} (hB₁ : IsAnticomponent G B B₁) :
     G.IsCompleteBetween B₁ (B \ B₁) := by
   classical
-  have := Fintype.ofFinite V
   intro x hx y hy
   by_contra hadj
   -- otherwise `y` is a `Gᶜ`-neighbour of `x ∈ B₁`, so `B₁ ∪ {y}` is anticonnected
@@ -60,11 +59,10 @@ theorem complete_sdiff_of_isAnticomponent {V : Type*} [Finite V] (G : SimpleGrap
   exact hy.2 (heq ▸ (Set.mem_union_right _ rfl))
 
 /-- If `B` is not anticonnected, then an anticomponent `B₁` of `B` is a proper subset of `B`. -/
-theorem sdiff_nonempty_of_isAnticomponent {V : Type*} [Finite V] (G : SimpleGraph V)
+theorem sdiff_nonempty_of_isAnticomponent {V : Type*} (G : SimpleGraph V)
     {B B₁ : Set V} (hB₁ : IsAnticomponent G B B₁) (hB : ¬ AnticonnectedSet G B) :
     (B \ B₁).Nonempty := by
   classical
-  have := Fintype.ofFinite V
   rw [Set.nonempty_iff_ne_empty]
   intro h
   rw [Set.sdiff_eq_empty] at h
@@ -72,11 +70,10 @@ theorem sdiff_nonempty_of_isAnticomponent {V : Type*} [Finite V] (G : SimpleGrap
   exact hB (Set.Subset.antisymm h hB₁.1 ▸ hB₁.2.1)
 
 /-- If `B` is not anticonnected, then every anticomponent of `B` is nonempty. -/
-theorem nonempty_of_isAnticomponent {V : Type*} [Finite V] (G : SimpleGraph V)
+theorem nonempty_of_isAnticomponent {V : Type*} (G : SimpleGraph V)
     {B B₁ : Set V} (hB₁ : IsAnticomponent G B B₁) (hB : ¬ AnticonnectedSet G B) :
     B₁.Nonempty := by
   classical
-  have := Fintype.ofFinite V
   refine nonempty_of_isComponent Gᶜ ?_ hB₁
   -- `B` is nonempty, since `∅` is anticonnected
   rw [Set.nonempty_iff_ne_empty]
@@ -86,7 +83,6 @@ theorem nonempty_of_isAnticomponent {V : Type*} [Finite V] (G : SimpleGraph V)
 private theorem one_le_cliqueNum {V : Type*} [Finite V] (G : SimpleGraph V)
     {B B₁ : Set V} (hB₁ : IsAnticomponent G B B₁) (hB : ¬ AnticonnectedSet G B) :
     1 ≤ (G.induce B₁).cliqueNum := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨v, hv⟩ := nonempty_of_isAnticomponent G hB₁ hB
   have := card_le_cliqueNum_induce
@@ -98,7 +94,6 @@ this, add to a largest clique of `B₁` any vertex of `B \ B₁`, which is compl
 theorem cliqueNum_lt_of_isAnticomponent {V : Type*} [Finite V] (G : SimpleGraph V)
     {B B₁ : Set V} (hB₁ : IsAnticomponent G B B₁) (hB : ¬ AnticonnectedSet G B) :
     (G.induce B₁).cliqueNum < (G.induce B).cliqueNum := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨y, hy⟩ := sdiff_nonempty_of_isAnticomponent G hB₁ hB
   obtain ⟨K, hKB₁, hK, hcard⟩ :=

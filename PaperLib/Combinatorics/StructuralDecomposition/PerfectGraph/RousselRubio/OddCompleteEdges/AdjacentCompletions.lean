@@ -46,34 +46,33 @@ private theorem gap_first_other_complete [Finite V] (hG : InF7 G) (s : FirstMiss
     (hp₂W : VertexComplete G (c.core.p[1]'h1) (FirstMissBlocks.missSet s)) :
     ∃ k, ∃ hk : k < c.core.p.length, 2 ≤ k ∧ Even k ∧
       VertexComplete G (c.core.p[k]'hk)
-        (c.X \ {s.qX[s.qX.length - 1]'(by have := s.hXlong; omega)}) ∧
+        (c.X \ {s.qX[s.qX.length - 1]'(by have := s.one_lt_length_qX; omega)}) ∧
       ∀ i (hi : i < c.core.p.length), 0 < i → i < k →
         ¬ VertexComplete G (c.core.p[i]'hi)
-          (c.X \ {s.qX[s.qX.length - 1]'(by have := s.hXlong; omega)}) := by
+          (c.X \ {s.qX[s.qX.length - 1]'(by have := s.one_lt_length_qX; omega)}) := by
   classical
-  have := Fintype.ofFinite V
   exact first_other_complete hG s hfirst ht0 h1 hp₂W
 
 /-- Deleting the last vertex `xs` of the `X`-antipath leaves an anticonnected set `U` whose union
 with `missSet s` is all of `c.X`. -/
 private theorem anticonnectedSet_diff_last_and_union (s : FirstMissBlocks c) (ht0 : s.t₀ = 0) :
-    let xs := s.qX[s.qX.length - 1]'(by have := s.hXlong; omega)
+    let xs := s.qX[s.qX.length - 1]'(by have := s.one_lt_length_qX; omega)
     AnticonnectedSet G (c.X \ {xs}) ∧ FirstMissBlocks.missSet s ∪ (c.X \ {xs}) = c.X := by
   intro xs
-  have hs := s.hXlong
+  have hs := s.one_lt_length_qX
   have hW : FirstMissBlocks.missSet s = c.X \ {s.x₁} := by
     simp [FirstMissBlocks.missSet, ht0]
   have hqpath : IsPathList Gᶜ s.qX := by
-    have ht := isPathList_take s.hanti.isAntipathList (k := s.qX.length) (by omega)
+    have ht := isPathList_take s.isAntipathFrom.isAntipathList (k := s.qX.length) (by omega)
     simpa only [List.take_left] using ht
   have hq : IsAntipathFrom G s.qX s.x₁ xs := by
-    refine ⟨hqpath, s.hxhead, ?_⟩
+    refine ⟨hqpath, s.head?_qX_eq, ?_⟩
     rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)]
   have hxne : s.x₁ ≠ xs := isPathFrom_ends_ne hq (by dsimp only [pathLength]; omega)
   have hUlist : c.X \ {xs} = {v | v ∈ s.qX.dropLast} := by
     ext v
     simp only [Set.mem_sdiff, Set.mem_singleton_iff, Set.mem_ofPred_eq]
-    rw [mem_dropLast_iff hqpath.nodup hqpath.ne_nil, s.hXverts]
+    rw [mem_dropLast_iff hqpath.nodup hqpath.ne_nil, s.mem_qX_iff]
     have he : s.qX.getLast hqpath.ne_nil = xs := by simp only [xs, List.getLast_eq_getElem]
     rw [he]
   have hUa : AnticonnectedSet G (c.X \ {xs}) := by
@@ -94,25 +93,25 @@ private theorem anticonnectedSet_diff_last_and_union (s : FirstMissBlocks c) (ht
 
 /-- If the distance between `b` and `k` is more than one, the subpath from `p[b]` to `p[k]` gives a
 strictly shorter counterexample, contradicting optimality of `c`. -/
-private theorem eq_one_sub_of_optimal [Finite V] (s : FirstMissBlocks c)
+private theorem eq_one_sub_of_optimal (s : FirstMissBlocks c)
     (hopt : IsOptimalCounterexample c)
     (ht0 : s.t₀ = 0) {b k : ℕ} (hb : b < c.core.p.length) (hk : k < c.core.p.length)
     (hbpos : 0 < b) (hbk : b < k) (hbodd : Odd b) (hkeven : Even k)
     (hbW : VertexComplete G (c.core.p[b]'hb) (FirstMissBlocks.missSet s))
     (hkU : VertexComplete G (c.core.p[k]'hk)
-      (c.X \ {s.qX[s.qX.length - 1]'(by have := s.hXlong; omega)}))
+      (c.X \ {s.qX[s.qX.length - 1]'(by have := s.one_lt_length_qX; omega)}))
     (hmaxW : ∀ i (hi : i < c.core.p.length), i ≤ k →
       VertexComplete G (c.core.p[i]'hi) (FirstMissBlocks.missSet s) → i ≤ b)
     (hkfirst : ∀ i (hi : i < c.core.p.length), 0 < i → i < k →
       ¬ VertexComplete G (c.core.p[i]'hi)
-        (c.X \ {s.qX[s.qX.length - 1]'(by have := s.hXlong; omega)})) :
+        (c.X \ {s.qX[s.qX.length - 1]'(by have := s.one_lt_length_qX; omega)})) :
     k - b = 1 := by
   by_contra hne
-  let xs := s.qX[s.qX.length - 1]'(by have := s.hXlong; omega)
+  let xs := s.qX[s.qX.length - 1]'(by have := s.one_lt_length_qX; omega)
   let U := c.X \ {xs}
   obtain ⟨hUa, hWU⟩ := anticonnectedSet_diff_last_and_union s ht0
   let Q := (c.core.p.drop b).take (k - b + 1)
-  have hQ := isPathFrom_slice c.core.hp.isPathList hbk hk
+  have hQ := isPathFrom_slice c.core.isPathFrom.isPathList hbk hk
   have hQlen : Q.length = k - b + 1 := length_slice c.core.p (by omega) hk
   have hQsub : ∀ v ∈ Q, v ∈ c.core.p := fun v hv => List.drop_subset _ _ (List.take_subset _ _ hv)
   have hQW : ∀ v ∈ Q, VertexComplete G v (FirstMissBlocks.missSet s) ↔ v = c.core.p[b]'hb := by
@@ -140,26 +139,26 @@ private theorem eq_one_sub_of_optimal [Finite V] (s : FirstMissBlocks c)
         { p := Q
           p₁ := c.core.p[b]'hb
           pₙ := c.core.p[k]'hk
-          hp := hQ
-          hodd := by
+          isPathFrom := hQ
+          odd_pathLength := by
             rw [pathLength, hQlen, Nat.odd_iff]
             rw [Nat.even_iff] at hkeven; rw [Nat.odd_iff] at hbodd; omega
-          hlong := by rw [pathLength, hQlen]; omega
-          houtX := fun v hv => FirstMissBlocks.notMem_missSet_of_mem_path s v (hQsub v hv)
-          houtY := fun v hv hu => c.core.houtX v (hQsub v hv) hu.1
-          hp₁X := hbW
-          hYuniq := hQU
-          hzP := fun hz => c.core.hzP (hQsub z hz)
-          hzanti := fun v hv => c.core.hzanti v (hQsub v hv)
-          heven := by
+          one_lt_pathLength := by rw [pathLength, hQlen]; omega
+          notMem_X := fun v hv => FirstMissBlocks.notMem_missSet_of_mem_path s v (hQsub v hv)
+          notMem_Y := fun v hv hu => c.core.notMem_X v (hQsub v hv) hu.1
+          vertexComplete_p₁ := hbW
+          vertexComplete_Y_iff := hQU
+          z_notMem := fun hz => c.core.z_notMem (hQsub z hz)
+          vertexAnticomplete_z := fun v hv => c.core.vertexAnticomplete_z v (hQsub v hv)
+          even_ncard := by
             simp only [listCompleteEdges] at hE
             rw [hE, Set.ncard_empty]
             exact ⟨0, rfl⟩ }
-      hXa := FirstMissBlocks.anticonnectedSet_missSet s
-      hYa := hUa
-      hXYa := by rw [hWU]; exact c.hXa
-      hz := by rw [hWU]; exact fun hz => c.hz (Or.inl hz)
-      hzXY := by rw [hWU]; exact fun v hv => c.hzXY v (Or.inl hv) }
+      anticonnectedSet_X := FirstMissBlocks.anticonnectedSet_missSet s
+      anticonnectedSet_Y := hUa
+      anticonnectedSet_union := by rw [hWU]; exact c.anticonnectedSet_X
+      z_notMem_union := by rw [hWU]; exact fun hz => c.z_notMem_union (Or.inl hz)
+      vertexComplete_z := by rw [hWU]; exact fun v hv => c.vertexComplete_z v (Or.inl hv) }
   apply hopt.1 cc
   dsimp only [cc]
   rw [hQlen]
@@ -180,8 +179,8 @@ theorem adjacent_completions [Finite V] (hG : InF7 G) (s : FirstMissBlocks c) (h
       VertexComplete G (c.core.p[i]'hi) (FirstMissBlocks.missSet s) → i = 0 ∨ i = 1 ∨ i = 3) :
     ∃ u v, u ∈ c.core.p ∧ v ∈ c.core.p ∧ u ≠ c.core.p₁ ∧ v ≠ c.core.p₁ ∧
       G.Adj u v ∧ VertexComplete G u (FirstMissBlocks.missSet s) ∧
-      VertexComplete G v (c.X \ {s.qX[s.qX.length - 1]'(by have := s.hXlong; omega)}) := by
-  have := Fintype.ofFinite V
+      VertexComplete G v
+        (c.X \ {s.qX[s.qX.length - 1]'(by have := s.one_lt_length_qX; omega)}) := by
   classical
   obtain ⟨k, hk, hk2, hkeven, hkV, hkfirst⟩ := gap_first_other_complete hG s hfirst ht0 h1 hp₂W
   have hknotW : ¬ VertexComplete G (c.core.p[k]'hk) (FirstMissBlocks.missSet s) := fun hc => by
@@ -206,12 +205,12 @@ theorem adjacent_completions [Finite V] (hG : InF7 G) (s : FirstMissBlocks c) (h
     hbmax ⟨i, hi⟩ (by simp only [S, Finset.mem_filter, Finset.mem_univ, true_and]; exact ⟨hik, hc⟩)
   have hdiff := eq_one_sub_of_optimal s hopt ht0 b.isLt hk hbpos hbk hbodd hkeven hbdata.2 hkV
     hmaxW hkfirst
-  have hp0 := getElem_zero_of_head? c.core.hp.head?_eq (by omega)
+  have hp0 := getElem_zero_of_head? c.core.isPathFrom.head?_eq (by omega)
   refine ⟨_, _, List.getElem_mem b.isLt, List.getElem_mem hk, ?_, ?_, ?_, hbdata.2, hkV⟩
   · intro he
-    have := c.core.hp.nodup.getElem_inj_iff.mp (he.trans hp0.symm); omega
+    have := c.core.isPathFrom.nodup.getElem_inj_iff.mp (he.trans hp0.symm); omega
   · intro he
-    have := c.core.hp.nodup.getElem_inj_iff.mp (he.trans hp0.symm); omega
-  · exact (path_adj_iff c.core.hp.isPathList b.isLt hk).mpr (Or.inl (by omega))
+    have := c.core.isPathFrom.nodup.getElem_inj_iff.mp (he.trans hp0.symm); omega
+  · exact (c.core.isPathFrom.isPathList.adj_iff b.isLt hk).mpr (Or.inl (by omega))
 
 end PaperLib.PerfectGraph

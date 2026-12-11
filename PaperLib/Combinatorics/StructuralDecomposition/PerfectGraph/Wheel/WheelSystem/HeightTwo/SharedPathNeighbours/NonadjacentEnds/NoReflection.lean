@@ -43,9 +43,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₆` and let `C` be a hole of length more than four. Let `a`, `b` and `q` be
 distinct vertices of `C`, where `q` is the only neighbour of `b` in `F`. Then `F` contains no
 reflection of the triangle `{a, b, y}`. -/
@@ -57,7 +56,6 @@ theorem not_exists_reflection_of_hole [Finite V] {G : SimpleGraph V} (hG : InF6 
     ¬ ∃ a₁ a₂ a₃ b₁ b₂ b₃ : V, ({a,b,y} : Set V) = {a₁,a₂,a₃} ∧
       ({b₁,b₂,b₃} : Set V) ⊆ F ∧ IsReflectionOfTriangle G a₁ a₂ a₃ b₁ b₂ b₃ := by
   classical
-  have := Fintype.ofFinite V
   rintro ⟨a₁, a₂, a₃, b₁, b₂, b₃, hT, hBF, hR⟩
   have hD := isAntiholeList_of_reflection hR
   have hmemT : ∀ v ∈ ({a₁,a₂,a₃} : Set V), v ∈ [a₁,b₂,a₃,b₁,a₂,b₃] := by
@@ -94,7 +92,6 @@ theorem not_exists_reflection_of_hole [Finite V] {G : SimpleGraph V} (hG : InF6 
   have hle := Set.ncard_le_ncard hsub (Set.toFinite _)
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇` and let `F` catch the triangle `{a, b, y}` with no reflection of it. If `u ≠
 q` are the unique neighbours in `F` of `a` and of `b`, then `y` is adjacent to `u` or to `q`. -/
 theorem adj_unique_neighbour_of_catches [Finite V] {G : SimpleGraph V} (hG : InF7 G)
@@ -105,7 +102,6 @@ theorem adj_unique_neighbour_of_catches [Finite V] {G : SimpleGraph V} (hG : InF
       ({b₁,b₂,b₃} : Set V) ⊆ F ∧ IsReflectionOfTriangle G a₁ a₂ a₃ b₁ b₂ b₃) :
     G.Adj y u ∨ G.Adj y q := by
   classical
-  have := Fintype.ofFinite V
   rcases reflection_or_two_neighbours_of_catches G hG _ hcatch.1 F
     hcatch with hR | ⟨v, hv, htwo⟩
   · exact (hnoR hR).elim
@@ -128,7 +124,6 @@ theorem adj_unique_neighbour_of_catches [Finite V] {G : SimpleGraph V} (hG : InF
       | exact hn.2 (huniqB v hv hrv ▸ hsv)
       | exact hn.2 (huniqB v hv hsv ▸ hrv)
 
-omit [DecidableEq V] [Fintype V] in
 /-- In the setting of the height-two theorem, let `y ∈ Y`, and let `P = x₀-p₁-⋯-pₙ-x₁` be a path
 with interior in `A₁` and at least five vertices. Suppose `y` is adjacent to `z`, `x₂` is not
 adjacent to `x₁`, and `x₂` and `y` both have neighbours in the interior of `P`. Then `y` is adjacent
@@ -143,7 +138,6 @@ theorem adj_third_term_or_last [Finite V] {G : SimpleGraph V} (hG : InF7 G)
       (∃ w ∈ interior P, G.Adj y w)) :
     G.Adj y (x 2) ∨ G.Adj y (P[P.length - 2]'(by omega)) := by
   classical
-  have := Fintype.ofFinite V
   have ⟨hF6, _⟩ := hG
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hF6
   have ⟨hYsub, _, _, hYx1, _, _⟩ := hHyp
@@ -161,7 +155,7 @@ theorem adj_third_term_or_last [Finite V] {G : SimpleGraph V} (hG : InF7 G)
   have hbq : G.Adj (x 1) q := by
     dsimp only [q]
     rw [← getElem_last_of_getLast? hPlast (by omega)]
-    exact (path_adj_iff hPl (by omega) (by omega)).mpr (by omega)
+    exact (hPl.adj_iff (by omega) (by omega)).mpr (by omega)
   let F : Set V := {v | v ∈ interior P} ∪ {x 2}
   have hIconn : ConnectedSet G {v | v ∈ interior P} := by
     rw [interior_eq_drop_take]
@@ -215,7 +209,7 @@ theorem adj_third_term_or_last [Finite V] {G : SimpleGraph V} (hG : InF7 G)
       have hlast := getElem_last_of_getLast? hPlast (by omega)
       have hadj : G.Adj (P[P.length-1]'(by omega)) (P[k]'hk) := by rwa [hlast, hkv]
       have hkq : k = P.length - 2 := by
-        have := (path_adj_iff hPl (by omega) hk).mp hadj
+        have := (hPl.adj_iff (by omega) hk).mp hadj
         omega
       exact hkv.symm.trans (hPnd.getElem_inj_iff.mpr hkq)
     · exact (hx21 (hv ▸ hbv.symm)).elim

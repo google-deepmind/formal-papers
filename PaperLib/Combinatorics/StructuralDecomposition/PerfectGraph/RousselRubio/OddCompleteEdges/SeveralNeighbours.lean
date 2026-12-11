@@ -49,15 +49,14 @@ private theorem antiPrefix_eq_triple_of_unique_neighbor [Finite V] (hG : InF7 G)
     {h1 : 1 < c.core.p.length}
     (hp₂W : VertexComplete G (c.core.p[1]'h1) (FirstMissBlocks.missSet s))
     {d : ℕ} (hd : d < c.core.p.length) (hd2 : 2 ≤ d)
-    (hdy : G.Adj (s.qY[s.t₀]'s.ht₀) (c.core.p[d]'hd))
+    (hdy : G.Adj (s.qY[s.t₀]'s.t₀_lt_length) (c.core.p[d]'hd))
     (hybefore : ∀ i (hi : i < c.core.p.length), i < d →
-      ¬ G.Adj (s.qY[s.t₀]'s.ht₀) (c.core.p[i]'hi)) :
-    let y := s.qY[s.t₀]'s.ht₀
+      ¬ G.Adj (s.qY[s.t₀]'s.t₀_lt_length) (c.core.p[i]'hi)) :
+    let y := s.qY[s.t₀]'s.t₀_lt_length
     ∃ x₂ ∈ c.X, s.qX = [s.x₁, x₂] ∧ s.t₀ = 0 ∧
       FirstMissBlocks.antiPrefix s = [s.x₁, x₂, y] ∧
       IsPathList Gᶜ [s.x₁, x₂, y] ∧ ¬ G.Adj s.x₁ x₂ ∧ ¬ G.Adj x₂ y := by
   classical
-  have := Fintype.ofFinite V
   intro y
   let p₂ := c.core.p[1]'h1
   let C := s.x₁ :: (c.core.p.take (d + 1) ++ [y])
@@ -66,8 +65,8 @@ private theorem antiPrefix_eq_triple_of_unique_neighbor [Finite V] (hG : InF7 G)
   have hD := second_prefix_antihole hG s hfirst hxonly h1 hp₂W
   have hxy := FirstMissBlocks.x₁_adj_missed s
   have hp₂P : p₂ ∈ c.core.p := List.getElem_mem h1
-  have hyY : y ∈ c.Y := (s.hYverts _).mp (List.getElem_mem s.ht₀)
-  have hyP : y ∉ c.core.p := fun hm => c.core.houtY y hm hyY
+  have hyY : y ∈ c.Y := (s.mem_qY_iff _).mp (List.getElem_mem s.t₀_lt_length)
+  have hyP : y ∉ c.core.p := fun hm => c.core.notMem_Y y hm hyY
   have hxp₂ : s.x₁ ≠ p₂ := fun he => FirstMissBlocks.x₁_notMem_path s (he ▸ hp₂P)
   have hyp₂ : y ≠ p₂ := fun he => hyP (he ▸ hp₂P)
   have hxD : s.x₁ ∈ D := List.mem_cons_of_mem _
@@ -83,14 +82,14 @@ private theorem antiPrefix_eq_triple_of_unique_neighbor [Finite V] (hG : InF7 G)
     simp only [D, FirstMissBlocks.antiPrefix, List.length_cons, List.length_append,
       List.length_take] at hDlen
     omega
-  have hs2 : s.qX.length = 2 := by have := s.hXlong; have := s.ht₀; omega
-  have ht0 : s.t₀ = 0 := by have := s.hXlong; have := s.ht₀; omega
+  have hs2 : s.qX.length = 2 := by have := s.one_lt_length_qX; have := s.t₀_lt_length; omega
+  have ht0 : s.t₀ = 0 := by have := s.one_lt_length_qX; have := s.t₀_lt_length; omega
   obtain ⟨a, x₂, hq⟩ := exists_eq_pair_of_length_eq_two hs2
-  have ha : a = s.x₁ := by have hh := s.hxhead; rw [hq] at hh; simpa using hh
+  have ha : a = s.x₁ := by have hh := s.head?_qX_eq; rw [hq] at hh; simpa using hh
   have hqX : s.qX = [s.x₁, x₂] := by simpa only [ha] using hq
-  have hx₂X : x₂ ∈ c.X := (s.hXverts x₂).mp (by rw [hqX]; simp)
+  have hx₂X : x₂ ∈ c.X := (s.mem_qX_iff x₂).mp (by rw [hqX]; simp)
   have htake : s.qY.take (s.t₀ + 1) = [y] := by
-    have h0lt : 0 < s.qY.length := by have := s.ht₀; omega
+    have h0lt : 0 < s.qY.length := by have := s.t₀_lt_length; omega
     have hy0 : s.qY[0]'h0lt = y := by dsimp only [y]; congr 1; omega
     rw [ht0]
     simp [List.take_one, List.head?_eq_getElem?, List.getElem?_eq_getElem h0lt, hy0]
@@ -113,43 +112,42 @@ theorem not_unique_neighbor [Finite V] (hG : InF7 G) (s : FirstMissBlocks c) (ho
     (hfirst : ∀ v ∈ c.core.p, (VertexComplete G v c.X ↔ v = c.core.p₁))
     (hxonly : ∀ v ∈ c.core.p, G.Adj s.x₁ v → v = c.core.p₁) : False := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨h1, hp₂W, hmax⟩ := last_complete_is_second hG s hopt hxonly
   obtain ⟨d, hd, hd2, hdy, hybefore⟩ := exists_first_neighbour_of_missed hG s hfirst
   let p₂ := c.core.p[1]'h1
-  let y := s.qY[s.t₀]'s.ht₀
+  let y := s.qY[s.t₀]'s.t₀_lt_length
   obtain ⟨x₂, hx₂X, hqX, ht0, hprefix, hpref, hx₁x₂, hx₂y⟩ :=
     antiPrefix_eq_triple_of_unique_neighbor hG s hfirst hxonly hp₂W hd hd2 hdy hybefore
   have hxy := FirstMissBlocks.x₁_adj_missed s
-  have hyY : y ∈ c.Y := (s.hYverts _).mp (List.getElem_mem s.ht₀)
-  have hyP : y ∉ c.core.p := fun hm => c.core.houtY y hm hyY
-  have hz₁ : G.Adj z s.x₁ := c.hzXY _ (Or.inl (FirstMissBlocks.x₁_mem s))
-  have hz₂ : G.Adj z x₂ := c.hzXY _ (Or.inl hx₂X)
-  have hzy : G.Adj z y := c.hzXY _ (Or.inr hyY)
+  have hyY : y ∈ c.Y := (s.mem_qY_iff _).mp (List.getElem_mem s.t₀_lt_length)
+  have hyP : y ∉ c.core.p := fun hm => c.core.notMem_Y y hm hyY
+  have hz₁ : G.Adj z s.x₁ := c.vertexComplete_z _ (Or.inl (FirstMissBlocks.x₁_mem s))
+  have hz₂ : G.Adj z x₂ := c.vertexComplete_z _ (Or.inl hx₂X)
+  have hzy : G.Adj z y := c.vertexComplete_z _ (Or.inr hyY)
   have hnodup : [s.x₁, x₂, y, z].Nodup :=
     (List.nodup_append.mpr ⟨hpref.nodup, List.nodup_singleton z, by
       intro v hv w hw he
       have hvz : v = z := he.trans (List.mem_singleton.mp hw)
       have hvR : v ∈ FirstMissBlocks.antiPrefix s := by rw [hprefix]; exact hv
-      exact c.hz ((congrArg (fun u => u ∈ c.X ∪ c.Y) hvz).mp
+      exact c.z_notMem_union ((congrArg (fun u => u ∈ c.X ∪ c.Y) hvz).mp
         (FirstMissBlocks.antiPrefix_subset s v hvR))⟩ : ([s.x₁, x₂, y] ++ [z]).Nodup)
   have hW : FirstMissBlocks.missSet s = {x₂} := by
     rw [FirstMissBlocks.missSet_eq_list, hqX, ht0]; ext v; simp
   have hx₁iff : ∀ v ∈ c.core.p, G.Adj s.x₁ v ↔ v = c.core.p₁ := fun v hv =>
-    ⟨hxonly v hv, fun he => he ▸ (c.core.hp₁X s.x₁ (FirstMissBlocks.x₁_mem s)).symm⟩
+    ⟨hxonly v hv, fun he => he ▸ (c.core.vertexComplete_p₁ s.x₁ (FirstMissBlocks.x₁_mem s)).symm⟩
   have hx₂iff : ∀ v ∈ c.core.p, G.Adj x₂ v ↔ v = c.core.p₁ ∨ v = p₂ := by
     intro v hv
-    refine ⟨fun ha => ?_, fun h => h.elim (fun he => he ▸ (c.core.hp₁X x₂ hx₂X).symm)
+    refine ⟨fun ha => ?_, fun h => h.elim (fun he => he ▸ (c.core.vertexComplete_p₁ x₂ hx₂X).symm)
       (fun he => he ▸ (hp₂W x₂ (by rw [hW]; rfl)).symm)⟩
     have hvW : VertexComplete G v (FirstMissBlocks.missSet s) := by
       rw [hW]; intro w hw; have he : w = x₂ := hw; simpa only [he] using ha.symm
     obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem hv
     have hk1 := hmax k hk hvW
     rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
-    · exact Or.inl (getElem_zero_of_head? c.core.hp.head?_eq hk)
+    · exact Or.inl (getElem_zero_of_head? c.core.isPathFrom.head?_eq hk)
     · exact Or.inr rfl
   exact false_of_long_prism_paths G hG.1.1 c.core.p c.core.p₁ c.core.pₙ
-    s.x₁ x₂ y z c.core.hp h1 (FirstMissBlocks.x₁_notMem_path s) hyP c.core.hzP hnodup
-    hx₁x₂ hx₂y hxy hz₁ hz₂ hzy hx₁iff hx₂iff c.core.hzanti d hd hd2 hdy hybefore
+    s.x₁ x₂ y z c.core.isPathFrom h1 (FirstMissBlocks.x₁_notMem_path s) hyP c.core.z_notMem hnodup
+    hx₁x₂ hx₂y hxy hz₁ hz₂ hzy hx₁iff hx₂iff c.core.vertexAnticomplete_z d hd hd2 hdy hybefore
 
 end PaperLib.PerfectGraph

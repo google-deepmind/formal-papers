@@ -35,9 +35,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V]
+variable {V : Type*}
 
-omit [Fintype V] in
 /-- Let `S` and `T` be disjoint sets outside `Z`, and suppose no connected set outside `Z` has a
 neighbour in `S` and a neighbour in `T`. Then the complement of `Z` is the union of two disjoint
 anticomplete sets `L` and `M` with `S ⊆ L` and `T ⊆ M`. -/
@@ -46,7 +45,6 @@ theorem exists_anticomplete_partition_of_no_link [Finite V] (G : SimpleGraph V) 
     (hno : ∀ F : Set V, ConnectedSet G F → (∀ x ∈ F, x ∉ Z) →
       (∃ s ∈ S, ∃ f ∈ F, G.Adj s f) → (∃ t ∈ T, ∃ f ∈ F, G.Adj t f) → False) :
     ∃ L M : Set V, L ∪ M = Zᶜ ∧ Disjoint L M ∧ G.IsAntiCompleteBetween L M ∧ S ⊆ L ∧ T ⊆ M := by
-  have := Fintype.ofFinite V
   classical
   -- `L` is the union of the components of `Zᶜ` that meet `S`.
   set L : Set V := {x : V | ∃ C : Set V, IsComponent G Zᶜ C ∧ (C ∩ S).Nonempty ∧ x ∈ C} with hL

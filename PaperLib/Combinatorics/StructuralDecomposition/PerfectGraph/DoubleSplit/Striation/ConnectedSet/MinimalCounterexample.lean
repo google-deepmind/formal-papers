@@ -66,7 +66,7 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-! ### The hypothesis packages -/
 
@@ -100,7 +100,6 @@ to the striation. -/
   ∀ F' : Set V, F' ⊆ F → F'.ncard < F.ncard → ConnectedLocalSet Gx S T F' →
     LocalForStriation Gx S T (attachments Gx F' (striationVertices S T))
 
-omit [Fintype V] [DecidableEq V] in
 /-- Let `(S, T)` be a striation, and let `F` satisfy `ConnectedLocalSet` and `SmallerSubsetsLocal`.
 If `u` is an attachment of `F` on a strip and `w` is a nonadjacent attachment of `F` on an
 antistrip, then `F` is the interior of an induced path from `u` to `w` with at least three vertices.
@@ -115,7 +114,6 @@ theorem minimal_path_between_attachments [Finite V] {Gx : SimpleGraph V} {m n : 
     (hwT : w ∈ ⋃ j : Fin n, stripVertices (T j)) (huw : ¬ Gx.Adj u w) :
     ∃ p : List V, IsPathFrom Gx p u w ∧ 3 ≤ p.length ∧
       {z : V | z ∈ interior p} = F := by
-  have := Fintype.ofFinite V
   obtain ⟨huL, fu, hfuF, hufu⟩ := hu
   obtain ⟨hwL, fw, hfwF, hwfw⟩ := hw
   have huF : u ∉ F := fun h => hF.1 h huL
@@ -150,7 +148,6 @@ theorem minimal_path_between_attachments [Finite V] {Gx : SimpleGraph V} {m n : 
 
 /-! ### Attachments meet at most one strip -/
 
-omit [Fintype V] [DecidableEq V] in
 /-- Every vertex of a strip lies on a rung of it. -/
 theorem exists_sRung_mem_of_isStrip {G : SimpleGraph V} {Sx : Set V × Set V × Set V}
     (h : IsStrip G Sx) {v : V} (hv : v ∈ stripVertices Sx) :
@@ -159,7 +156,6 @@ theorem exists_sRung_mem_of_isStrip {G : SimpleGraph V} {Sx : Set V × Set V × 
   obtain ⟨-, -, -, -, -, hcov⟩ := h
   exact hcov v hv
 
-omit [Fintype V] [DecidableEq V] in
 /-- Every strip has a rung. -/
 theorem exists_sRung_of_isStrip {G : SimpleGraph V} {Sx : Set V × Set V × Set V}
     (h : IsStrip G Sx) : ∃ p : List V, IsSRung G Sx p := by
@@ -168,7 +164,6 @@ theorem exists_sRung_of_isStrip {G : SimpleGraph V} {Sx : Set V × Set V × Set 
   obtain ⟨p, hp, -⟩ := hcov a (Set.mem_union_left _ (Set.mem_union_left _ ha))
   exact ⟨p, hp⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- In a striation, every strip `Sᵢ` and every antistrip `Tⱼ` lie in a twist `(Sᵢ, Sᵢ', Tⱼ, Tⱼ')`
 with some other strip `Sᵢ'` and some other antistrip `Tⱼ'`. -/
 theorem exists_twist_through {G : SimpleGraph V} {m n : ℕ}
@@ -226,7 +221,6 @@ theorem exists_twist_through {G : SimpleGraph V} {m n : ℕ}
   refine ⟨i', j', hii', hjj', ?_⟩
   simpa only [IsTwist, Ag, Ds] using htwj
 
-omit [Fintype V] [DecidableEq V] in
 /-- Reversal does not change the vertex set of a list. -/
 theorem mem_iff_of_eq_or_reverse {p q : List V} (h : q = p ∨ q = p.reverse) (v : V) :
     v ∈ q ↔ v ∈ p := by
@@ -234,7 +228,6 @@ theorem mem_iff_of_eq_or_reverse {p q : List V} (h : q = p ∨ q = p.reverse) (v
   · exact Iff.rfl
   · exact List.mem_reverse
 
-omit [Fintype V] [DecidableEq V] in
 /-- From a knot edge clause between `P` and `{c, c'}`, the only vertex of `P` adjacent to `c` is
 the end `a`. -/
 private theorem edge_end {G : SimpleGraph V} {P : List V} {a a' c c' : V} (hcc : c ≠ c')
@@ -246,7 +239,6 @@ private theorem edge_end {G : SimpleGraph V} {P : List V} {a a' c c' : V} (hcc :
   · exact hua h1
   · exact hcc h2
 
-omit [DecidableEq V] [Fintype V] in
 /-- The third bullet of `IsKnot` with the two ends of the antipath exchanged. -/
 private theorem swap_E {G : SimpleGraph V} {P : List V} {a a' c c' : V}
     (E : ∀ u ∈ P, ∀ w ∈ ({c, c'} : Set V),
@@ -259,7 +251,6 @@ private theorem swap_E {G : SimpleGraph V} {P : List V} {a a' c c' : V}
   have h := E u hu w (by simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto)
   tauto
 
-omit [DecidableEq V] [Fintype V] in
 /-- Suppose the only vertex of `Q` not adjacent to `a` is `x'`, and the only vertex of `Q` not
 adjacent to `a'` is `x`. The same statement holds with `a, a'` exchanged and `x, x'` exchanged. -/
 theorem knotNonadj_swap {G : SimpleGraph V} {Q : List V} {a a' x x' : V}
@@ -273,7 +264,6 @@ theorem knotNonadj_swap {G : SimpleGraph V} {Q : List V} {a a' x x' : V}
   have h := N u hu w (by simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto)
   tauto
 
-omit [Fintype V] [DecidableEq V] in
 /-- Suppose the only vertex of `Q` not adjacent to `a` is `x'`, and the only vertex of `Q` not
 adjacent to `a'` is `x`. If `a ≠ a'`, `x ≠ x'` and `x ∈ Q`, then `x` is adjacent to `a`. -/
 theorem adj_of_knotNonadj {G : SimpleGraph V} {Q : List V} {a a' x x' : V}
@@ -286,7 +276,6 @@ theorem adj_of_knotNonadj {G : SimpleGraph V} {Q : List V} {a a' x x' : V}
   · exact hxx h2
   · exact haa h1
 
-omit [Fintype V] [DecidableEq V] in
 /-- Suppose the only vertex of `Q` not adjacent to `a` is `x'`, and the only vertex of `Q` not
 adjacent to `a'` is `x`. If `a ≠ a'` and `x ≠ x'`, then every vertex of `Q` is adjacent to `a` or to
 `a'`. -/
@@ -305,7 +294,6 @@ theorem adj_or_adj_of_knotNonadj {G : SimpleGraph V} {Q : List V} {a a' x x' : V
     · exact hxx (e2.symm.trans e1)
   · exact haa e1
 
-omit [Fintype V] [DecidableEq V] in
 /-- Minimality identifies any connected subset whose attachments are already non-local. -/
 private theorem minimal_eq_of_nonlocal_subset [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
     {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V}
@@ -313,13 +301,11 @@ private theorem minimal_eq_of_nonlocal_subset [Finite V] {Gx : SimpleGraph V} {m
     (hsub : F' ⊆ F) (hconn : ConnectedSet Gx F')
     (hnot : ¬ LocalForStriation Gx S T (attachments Gx F' (striationVertices S T))) :
     F' = F := by
-  have := Fintype.ofFinite V
   apply Set.eq_of_subset_of_ncard_le hsub _ (Set.toFinite F)
   by_contra hcard
   exact hnot (hmin F' hsub (by omega)
     ⟨fun v hv => hF.1 (hsub hv), hconn, fun v hv => hF.2.2 v (hsub hv)⟩)
 
-omit [DecidableEq V] [Fintype V] in
 /-- If no vertex of `F` sees both `P₁` and `P₂`, then no vertex of `F` can copy an antipath end of
 the knot on `P₁ ∪ P₂`. -/
 private lemma false_of_knot_copy_antipath_end {Gx : SimpleGraph V} {P₁ P₂ Q₁ Q₂ : List V}
@@ -365,7 +351,6 @@ private lemma false_of_knot_copy_antipath_end {Gx : SimpleGraph V} {P₁ P₂ Q�
       (h.1 ▸ adj_of_knotNonadj hab₁.symm hxy₂.symm hy₂Q (knotNonadj_swap N12))
       (h.1 ▸ adj_of_knotNonadj hab₂ hxy₂.symm hy₂Q N22)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Outcome 2 of the knot attachment theorem cannot occur when `F` has attachments on both `P₁'`
 and `P₂'`. -/
 private lemma false_of_two_strips_out2 [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
@@ -415,7 +400,6 @@ private lemma false_of_two_strips_out2 [Finite V] {Gx : SimpleGraph V} {m n : �
   · obtain ⟨-, f, hfF, hadj⟩ := hv₁X
     exact hnoedge f (heq.symm.subset hfF) v₁ hv₁P hadj.symm
 
-omit [DecidableEq V] [Fintype V] in
 /-- Outcome 3 of the knot attachment theorem cannot occur when `F` has attachments on both `P₁'`
 and `P₂'`. -/
 private lemma false_of_two_strips_out3 [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
@@ -467,7 +451,6 @@ private lemma false_of_two_strips_out3 [Finite V] {Gx : SimpleGraph V} {m n : �
   · obtain ⟨-, f, hfF, hadj⟩ := hv₁X
     exact hnoedge f (heq.symm.subset hfF) v₁ hv₁P hadj.symm
 
-omit [DecidableEq V] [Fintype V] in
 /-- A minimal nonlocal connected set cannot have attachments on two distinct strips `S i` and
 `S i'` with `i < i'`. -/
 private theorem false_of_attachments_meet_two_strips [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
@@ -479,7 +462,6 @@ private theorem false_of_attachments_meet_two_strips [Finite V] {Gx : SimpleGrap
     (hi' : (attachments Gx F (striationVertices S T) ∩ stripVertices (S i')).Nonempty) :
     False := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hberge, hnoenl, hnoover, hnoovercompl, hmax⟩ := id hs
   have hL : IsStriation Gx S T := hmax.1
   have hne : i ≠ i' := ne_of_lt hlt
@@ -573,7 +555,6 @@ private theorem false_of_attachments_meet_two_strips [Finite V] {Gx : SimpleGrap
     exact false_of_knot_copy_antipath_end hp1 hp2 hq1 hq2 l1 l2 l3 l4 N11 N12 N21 N22
       key hfF hcase hcopy
 
-omit [DecidableEq V] [Fintype V] in
 /-- Under `MaximalStriationHypotheses`, let `F` satisfy `ConnectedLocalSet` and
 `SmallerSubsetsLocal`, with attachments that are not local. If the attachments of `F` meet the
 strips `Sᵢ` and `Sᵢ'`, then `i = i'`. -/
@@ -586,7 +567,6 @@ theorem eq_of_attachments_meet_strips [Finite V] {Gx : SimpleGraph V} {m n : ℕ
     (hi' : (attachments Gx F (striationVertices S T) ∩ stripVertices (S i')).Nonempty) :
     i = i' := by
   classical
-  have := Fintype.ofFinite V
   rcases lt_trichotomy i i' with h | h | h
   · exact (false_of_attachments_meet_two_strips hs hF hmin i i' h hi hi').elim
   · exact h
@@ -594,7 +574,6 @@ theorem eq_of_attachments_meet_strips [Finite V] {Gx : SimpleGraph V} {m n : ℕ
 
 /-! ### No antirung lies inside the attachments -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `F` has no neighbours on any strip and covers an antirung `Q`, then `F` is the vertex set
 of an odd path. -/
 private theorem no_strip_attachment_path [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
@@ -607,7 +586,6 @@ private theorem no_strip_attachment_path [Finite V] {Gx : SimpleGraph V} {m n : 
     ∃ R : List V, ∃ r s : V, IsPathFrom Gx R r s ∧ Odd (pathLength R) ∧
       {v : V | v ∈ R} = F := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hberge, hnoenl, hnoover, hnoovercompl, hmax⟩ := id hs
   have hL := hmax.1
   obtain ⟨hstrips, hantis, -, -, -, -, -, hm, -⟩ := id hL
@@ -677,7 +655,6 @@ private theorem no_strip_attachment_path [Finite V] {Gx : SimpleGraph V} {m n : 
     exact (false_of_knot_copy_antipath_end hp₁ hp₂ hq₁ hq₂ l1 l2 l3 l4 N11 N12 N21 N22
       (fun f hf u hu _ _ hfu _ => hno₁ f hf u hu hfu) hf hcase hcopy).elim
 
-omit [DecidableEq V] [Fintype V] in
 /-- If every vertex of an antirung is an attachment of `F`, then `F` also has an attachment on
 some strip. -/
 private theorem exists_strip_attachment_of_antirung [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
@@ -689,7 +666,6 @@ private theorem exists_strip_attachment_of_antirung [Finite V] {Gx : SimpleGraph
     ∃ i : Fin m,
       (attachments Gx F (striationVertices S T) ∩ stripVertices (S i)).Nonempty := by
   classical
-  have := Fintype.ofFinite V
   by_contra hhit
   have hno : ∀ i, Gx.IsAntiCompleteBetween F (stripVertices (S i)) := by
     intro i f hf v hv hadj
@@ -705,7 +681,6 @@ private theorem exists_strip_attachment_of_antirung [Finite V] {Gx : SimpleGraph
   rw [hvertices]
   exact ⟨Set.subset_union_left, fun hback => hF.1 hrF (hback (Or.inr hrF))⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- If attachments meet at most one strip and meet strip `i`, then `F` is anticomplete to every
 other strip. -/
 private theorem anticomplete_other_strips {Gx : SimpleGraph V} {m n : ℕ}
@@ -720,7 +695,6 @@ private theorem anticomplete_other_strips {Gx : SimpleGraph V} {m n : ℕ}
   exact hki (hone k i
     ⟨v, ⟨stripVertices_S_subset S T k hv, f, hf, hadj.symm⟩, hv⟩ hi)
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `F` meets strip `i` and covers an antirung `Q`, we obtain an odd path on `F` copying both
 ends of `S i`, contradicting maximality of the striation. -/
 private theorem false_of_strip_and_covered_antirung [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
@@ -734,7 +708,6 @@ private theorem false_of_strip_and_covered_antirung [Finite V] {Gx : SimpleGraph
     (hi : (attachments Gx F (striationVertices S T) ∩ stripVertices (S i)).Nonempty)
     (hQall : ∀ v ∈ Q₀, v ∈ attachments Gx F (striationVertices S T)) : False := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hberge, hnoenl, hnoover, hnoovercompl, hmax⟩ := id hs
   obtain ⟨R, r, s, a, b, hR, hodd, hRF, ha, hb, hra, hsb, hantiT⟩ :=
     oddPath_copying_rung_ends_of_strip_attachment hberge hnoenl hnoover hnoovercompl hmax.1 hF.1
@@ -743,7 +716,6 @@ private theorem false_of_strip_and_covered_antirung [Finite V] {Gx : SimpleGraph
   exact false_of_path_copying_both_rung_ends hberge hmax hF.1 i
     (anticomplete_other_strips hone hi) hR hrs (fun _ hv => hRF.subset hv) ha hb hra hsb hantiT
 
-omit [DecidableEq V] [Fintype V] in
 /-- Outcome 2 of the knot attachment theorem cannot occur when every vertex of `Q` is an attachment
 of `F`. -/
 private lemma false_of_covered_antirung_out2 [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
@@ -779,7 +751,6 @@ private lemma false_of_covered_antirung_out2 [Finite V] {Gx : SimpleGraph V} {m 
     by_contra hne; exact hantic ⟨hfR, hne⟩ (Or.inl (Or.inr hdQ)) hdf.symm
   exact hnad ((hcopy d (Or.inl (Or.inr hdQ))).mp (hfr₁ ▸ hdf.symm))
 
-omit [DecidableEq V] [Fintype V] in
 /-- Under `MaximalStriationHypotheses`, let `F` satisfy `ConnectedLocalSet` and
 `SmallerSubsetsLocal`. Then every antirung has a vertex that is not an attachment of `F`. -/
 theorem exists_not_attachment_of_antirung [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
@@ -789,7 +760,6 @@ theorem exists_not_attachment_of_antirung [Finite V] {Gx : SimpleGraph V} {m n :
     (j : Fin n) (Q : List V) (hQ : IsSRung Gxᶜ (T j) Q) :
     ∃ v ∈ Q, v ∉ attachments Gx F (striationVertices S T) := by
   classical
-  have := Fintype.ofFinite V
   by_contra hcon
   push Not at hcon
   obtain ⟨hberge, hnoenl, hnoover, hnoovercompl, hmax⟩ := id hs
@@ -885,7 +855,6 @@ neighbours in `P` other than `a`. -/
       (∃ w ∈ ({v : V | v ∈ P} \ {a} : Set V), Gx.Adj r₂ w) ∧
       Gx.IsAntiCompleteBetween ({v : V | v ∈ R} \ {r₂}) ({v : V | v ∈ P} \ {a})
 
-omit [DecidableEq V] [Fintype V] in
 /-- A pair of nonadjacent attachments on a strip and an antistrip yields a path on `F` copying one
 rung end on all antistrips. -/
 private theorem closing_global_path_gap [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
@@ -910,7 +879,6 @@ private theorem closing_global_path_gap [Finite V] {Gx : SimpleGraph V} {m n : �
       (∀ j w, w ∈ stripVertices (T j) → (Gx.Adj r w ↔ Gx.Adj a w)) ∧
       (∀ j, Gx.IsAntiCompleteBetween ({v | v ∈ R} \ {r}) (stripVertices (T j))) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hberge, hnoenl, hnoover, hnoovercompl, hmax⟩ := id hs
   have hanti' : ∀ (k : Fin n) (Qx : List V), IsSRung Gxᶜ (T k) Qx →
       ∃ v ∈ Qx, ¬ ∃ f ∈ F, Gx.Adj v f := by
@@ -924,7 +892,6 @@ private theorem closing_global_path_gap [Finite V] {Gx : SimpleGraph V} {m n : �
     (fun F' h1 h2 h3 => minimal_eq_of_nonlocal_subset hF hmin h1 h2 h3) hone hanti'
     hu.2 hw.2 huS hwT huw
 
-omit [DecidableEq V] [Fintype V] in
 /-- Under `MaximalStriationHypotheses`, let `F` satisfy `ConnectedLocalSet` and
 `SmallerSubsetsLocal`, with attachments that meet at most one strip and contain no whole antirung.
 Then no attachment `u` on a rung of `Sᵢ` is nonadjacent to an attachment `w` on an antirung of `Tⱼ`.
@@ -945,7 +912,6 @@ theorem false_of_knotOneEndCopyOutcome [Finite V] {Gx : SimpleGraph V} {m n : �
     (hw : w ∈ attachments Gx F (striationVertices S T)) (huP : u ∈ P₀) (hwQ : w ∈ Q₀)
     (huw : ¬ Gx.Adj u w) : False := by
   classical
-  have := Fintype.ofFinite V
   have huS : u ∈ stripVertices (S i) := mem_stripVertices_of_isSRung hP₀ huP
   have hwT : w ∈ stripVertices (T j) := mem_stripVertices_of_isSRung hQ₀ hwQ
   obtain ⟨S₀, P, R, a, b, r, s, hor, hP, hPend, hR, hRF, hattach, hantiR, hra, hantiT⟩ :=

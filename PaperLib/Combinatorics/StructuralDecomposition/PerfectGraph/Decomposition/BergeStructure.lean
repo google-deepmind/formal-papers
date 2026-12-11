@@ -47,7 +47,6 @@ theorem isBasic_or_decomposition_of_isBerge [Finite V] (G : SimpleGraph V) (hG :
       AdmitsProperHomogeneousPair G ∨
       AdmitsBalancedSkewPartition G := by
   classical
-  have := Fintype.ofFinite V
   by_contra hcon
   push Not at hcon
   obtain ⟨hbasic, ⟨h2j, h2jc⟩, hhp, hskew⟩ := hcon

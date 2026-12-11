@@ -52,7 +52,7 @@ private theorem antipath_concat_y {V : Type*} {G : SimpleGraph V}
     IsPathFrom Gᶜ (L ++ [y]) u₁ y ∧ Odd (pathLength (L ++ [y])) := by
   have hyL : y ∉ L := by
     intro hyL
-    have hndtail : (L ++ [y]).Nodup := (List.nodup_cons.mp (path_nodup hext.1)).2
+    have hndtail : (L ++ [y]).Nodup := (List.nodup_cons.mp hext.1.nodup).2
     exact (List.nodup_append.mp hndtail).2.2 y hyL y (by simp) rfl
   have hyq : Gᶜ.Adj y q := (G.compl_adj y q).mpr ⟨hqy.symm, hcon q (Or.inr rfl)⟩
   have hyother : ∀ w ∈ L, w ≠ q → ¬ Gᶜ.Adj y w := by
@@ -129,7 +129,6 @@ theorem false_of_antipath_from_first_vertex
     (heven : Even (pathLength (z :: (L ++ [y]))))
     (havoid : wheelSystemA G z A₀ x t ⊆ {w : V | w ∈ z :: (L ++ [y])}ᶜ) :
     False := by
-  have := Fintype.ofFinite V
   classical
   have hcons := wheel_system_tail_facts hT hTshape hA₀ hhub hu
   obtain ⟨-, -, -, -, hAconn, hzA, -, hxNbr, -, -, -, -, -, hqYy,

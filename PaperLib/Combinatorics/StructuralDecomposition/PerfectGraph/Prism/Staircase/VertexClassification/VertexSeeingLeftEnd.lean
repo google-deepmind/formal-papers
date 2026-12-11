@@ -60,7 +60,6 @@ theorem staircase_vertex_cases_of_adj_left_end_only {V : Type*} [Finite V]
       ((IsLeftStar G A C B v ∧ ∃ x ∈ R₀, x ≠ a₀ ∧ G.Adj v x) ∨
         (IsRightStar G A C B v ∧ ∃ x ∈ R₀, x ≠ b₀ ∧ G.Adj v x)) := by
   classical
-  have := Fintype.ofFinite V
   have hS : StepConnected G A C B := hK.1.stepConnected
   have hban : IsBanister G A C B a₀ R₀ b₀ := hK.1.isBanister
   have hlen : 3 ≤ pathLength R₀ := hK.1.three_le_length

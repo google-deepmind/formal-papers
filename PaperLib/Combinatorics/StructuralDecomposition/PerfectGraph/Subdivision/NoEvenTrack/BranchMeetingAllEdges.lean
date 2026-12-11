@@ -34,9 +34,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
-omit [DecidableEq W] [Fintype W] in
 /-- Let `H` be bipartite and cyclically 3-connected, and suppose there is no even track between
 edges of `X`. If `X` has two disjoint edges and some branch of `H` meets every edge of `X`, then one
 of the outcomes in `NoEvenTrackOutcome` holds. -/
@@ -46,7 +45,6 @@ theorem noEvenTrackOutcome_of_someBranchMeetsAll [Finite W] (H : SimpleGraph W) 
     (hnotrack : NoEvenTrackBetweenEdges H X) (hdisj : TwoDisjointEdges X)
     (hB : SomeBranchMeetsAll H X) :
     NoEvenTrackOutcome H X := by
-  have := Fintype.ofFinite W
   classical
   obtain ⟨B, i, j, hi, hj, hbranch, hij, hmeet, hA₁, hA₂, -⟩ :=
     exists_minimal_window H X hXE hdisj hB

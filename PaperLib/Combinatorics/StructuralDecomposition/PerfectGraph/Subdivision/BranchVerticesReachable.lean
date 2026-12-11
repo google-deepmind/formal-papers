@@ -24,8 +24,8 @@ only one original edge.
 
 ## Main results
 
-* `branch_rchIn_compl_of_ncard_le_two`: surviving branch-vertices stay connected after deleting at
-  most two vertices
+* `branch_reachableIn_compl_of_ncard_le_two`: surviving branch-vertices stay connected after
+  deleting at most two vertices
 
 ## References
 
@@ -37,11 +37,10 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
-omit [Fintype W] [DecidableEq W] in
 /-- A subdividing track avoiding `S` connects its two endpoints inside `Sᶜ`. -/
-private theorem track_rchIn_of_avoids {H : SimpleGraph W} {n : ℕ}
+private theorem track_reachableIn_of_avoids {H : SimpleGraph W} {n : ℕ}
     {J : SimpleGraph (Fin n)} {S : Set W} {ι : Fin n → W}
     {T : Fin n → Fin n → List W}
     (hD : IsSubdivisionWith J H ι T)
@@ -53,7 +52,6 @@ private theorem track_rchIn_of_avoids {H : SimpleGraph W} {n : ℕ}
   intro z hz hzS
   exact havoid z hz hzS
 
-omit [Fintype W] [DecidableEq W] in
 /-- A subdividing track for an edge distinct from `ab` and `cd` avoids internal vertices of both. -/
 private theorem track_avoids_two_internal {H : SimpleGraph W} {n : ℕ}
     {J : SimpleGraph (Fin n)} {ι : Fin n → W} {T : Fin n → Fin n → List W}
@@ -67,7 +65,6 @@ private theorem track_avoids_two_internal {H : SimpleGraph W} {n : ℕ}
   · exact hD.disj a b z w hab hzw (Ne.symm hza) x hx (htx ▸ ht)
   · exact hD.disj c d z w hcd hzw (Ne.symm hzc) y hy (hty ▸ ht)
 
-omit [DecidableEq W] [Fintype W] in
 /-- A track avoiding `r` and `ab` avoids `ι r` and any internal vertex of `T a b`. -/
 private theorem track_avoids_branch_internal {H : SimpleGraph W} {n : ℕ}
     {J : SimpleGraph (Fin n)} {ι : Fin n → W} {T : Fin n → Fin n → List W}
@@ -96,9 +93,8 @@ private theorem subtype_edge_ne {U : Type*} {S : Set U} {z w a b : ↑S}
   · exact Sym2.eq_iff.mpr (Or.inl ⟨Subtype.ext hza, Subtype.ext hwb⟩)
   · exact Sym2.eq_iff.mpr (Or.inr ⟨Subtype.ext hzb, Subtype.ext hwa⟩)
 
-omit [DecidableEq W] [Fintype W] in
 /-- Deleting a branch vertex and an internal vertex leaves surviving branch vertices connected. -/
-private theorem branch_rchIn_compl_branch_internal {H : SimpleGraph W} {n : ℕ}
+private theorem branch_reachableIn_compl_branch_internal {H : SimpleGraph W} {n : ℕ}
     {J : SimpleGraph (Fin n)} (hJ : IsKConnected J 3) {ι : Fin n → W}
     {T : Fin n → Fin n → List W} (hD : IsSubdivisionWith J H ι T)
     {r a b p q : Fin n} (hab : J.Adj a b) {y : W} (hy : y ∈ trackInterior (T a b))
@@ -126,7 +122,7 @@ private theorem branch_rchIn_compl_branch_internal {H : SimpleGraph W} {n : ℕ}
         rcases Sym2.mem_iff.mp hrmem with h | h
         · exact z.2 (by simpa using h.symm)
         · exact w.2 (by simpa using h.symm)
-      exact track_rchIn_of_avoids hD hzw
+      exact track_reachableIn_of_avoids hD hzw
         (track_avoids_branch_internal hD hab hzw hy z.2 w.2 hne)
   · have har : a ≠ r := fun h => hrab (Or.inl h.symm)
     have hbr' : b ≠ r := fun h => hrab (Or.inr h.symm)
@@ -144,19 +140,17 @@ private theorem branch_rchIn_compl_branch_internal {H : SimpleGraph W} {n : ℕ}
       rw [SimpleGraph.deleteEdges_adj] at hzw
       have hne : s((z : Fin n), (w : Fin n)) ≠ s(a, b) := by
         simpa [a', b'] using subtype_edge_ne hzw.2
-      exact track_rchIn_of_avoids hD hzw.1
+      exact track_reachableIn_of_avoids hD hzw.1
         (track_avoids_branch_internal hD hab hzw.1 hy z.2 w.2 hne)
 
-omit [DecidableEq W] [Fintype W] in
 /-- Any two surviving branch vertices of a cyclically 3-connected graph remain joined after
 deleting two specified vertices. -/
-theorem branch_rchIn_compl_pair [Finite W] {H : SimpleGraph W}
+theorem branch_reachableIn_compl_pair [Finite W] {H : SimpleGraph W}
     (hc3 : CyclicallyThreeConnected H) {x y u v : W}
     (hub : u ∈ branchVertices H) (hvb : v ∈ branchVertices H)
     (hu : u ∈ ({x, y} : Set W)ᶜ) (hv : v ∈ ({x, y} : Set W)ᶜ) :
     ReachableIn H ({x, y} : Set W)ᶜ u v := by
   classical
-  have := Fintype.ofFinite W
   obtain ⟨n, J, hJ, hsub⟩ := hc3
   have hc3' : CyclicallyThreeConnected H := ⟨n, J, hJ, hsub⟩
   obtain ⟨ι, T, hD⟩ := hsub
@@ -176,12 +170,12 @@ theorem branch_rchIn_compl_pair [Finite W] {H : SimpleGraph W}
       exact branch_reachableIn_of_two hc3' hrb hsb
         hpb hqb hu hv
     · subst x
-      exact branch_rchIn_compl_branch_internal hJ hD hab hy hu hv
+      exact branch_reachableIn_compl_branch_internal hJ hD hab hy hu hv
   · rcases hD.cover y with ⟨r, hy⟩ | ⟨c, d, hcd, hy⟩
     · subst y
       have hswap : ({x, ι r} : Set W) = {ι r, x} := by ext z; simp [or_comm]
       rw [hswap] at hu hv ⊢
-      exact branch_rchIn_compl_branch_internal hJ hD hab hx hu hv
+      exact branch_reachableIn_compl_branch_internal hJ hD hab hx hu hv
     · by_cases hedge : s(a, b) = s(c, d)
       · have hconn := connected_delete_edge hJ a b
         obtain ⟨walk⟩ := hconn.preconnected p q
@@ -192,7 +186,7 @@ theorem branch_rchIn_compl_pair [Finite W] {H : SimpleGraph W}
           · exact hD.new c d hcd y hy ⟨z, hz⟩
         · intro z w hzw
           rw [SimpleGraph.deleteEdges_adj] at hzw
-          exact track_rchIn_of_avoids hD hzw.1
+          exact track_reachableIn_of_avoids hD hzw.1
             (track_avoids_two_internal hD hab hcd hzw.1 hx hy hzw.2
               (fun h => hzw.2 (h.trans hedge.symm)))
       · have hconn := connected_delete_two_edges hJ a b c d
@@ -204,23 +198,21 @@ theorem branch_rchIn_compl_pair [Finite W] {H : SimpleGraph W}
           · exact hD.new c d hcd y hy ⟨z, hz⟩
         · intro z w hzw
           rw [SimpleGraph.deleteEdges_adj, SimpleGraph.deleteEdges_adj] at hzw
-          exact track_rchIn_of_avoids hD hzw.1.1
+          exact track_reachableIn_of_avoids hD hzw.1.1
             (track_avoids_two_internal hD hab hcd hzw.1.1 hx hy hzw.1.2 hzw.2)
 
-omit [DecidableEq W] [Fintype W] in
 /-- A separator of at most two vertices leaves all surviving branch vertices mutually
 reachable. -/
-theorem branch_rchIn_compl_of_ncard_le_two [Finite W] {H : SimpleGraph W}
+theorem branch_reachableIn_compl_of_ncard_le_two [Finite W] {H : SimpleGraph W}
     (hc3 : CyclicallyThreeConnected H) (S : Set W) (hcard : S.ncard ≤ 2)
     {u v : W} (hub : u ∈ branchVertices H) (hvb : v ∈ branchVertices H)
     (hu : u ∈ Sᶜ) (hv : v ∈ Sᶜ) : ReachableIn H Sᶜ u v := by
   classical
-  have := Fintype.ofFinite W
   by_cases hsmall : S.ncard ≤ 1
   · have hconn := connectedSet_compl_of_ncard_le_one hc3 hsmall
     exact ⟨hu, hv, hconn ⟨u, hu⟩ ⟨v, hv⟩⟩
   · have heq : S.ncard = 2 := by omega
     obtain ⟨x, y, -, rfl⟩ := Set.ncard_eq_two.mp heq
-    exact branch_rchIn_compl_pair hc3 hub hvb hu hv
+    exact branch_reachableIn_compl_pair hc3 hub hvb hu hv
 
 end PaperLib.PerfectGraph

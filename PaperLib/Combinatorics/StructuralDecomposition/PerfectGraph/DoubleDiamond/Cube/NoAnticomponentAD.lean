@@ -100,7 +100,6 @@ nonempty pieces there is a square crossing it, and the middle edge `b₁b₂` of
 edge of `T` across the splitting. -/
 private theorem connectedSet_right_of_squareConnected [Finite V] {G : SimpleGraph V}
     {S T : Set V} (h : SquareConnected G S T) (hT : T.Nonempty) : ConnectedSet G T := by
-  have := Fintype.ofFinite V
   by_contra hcon
   obtain ⟨P, Q, hP, hQ, hPQ⟩ := exists_two_isComponent G hcon
   obtain ⟨q, hq⟩ := nonempty_of_isComponent G hT hQ
@@ -210,7 +209,7 @@ the second vertex of the path. -/
 private theorem adj_head_interior {H : SimpleGraph V} {r : List V} {a b x : V}
     (hr : IsPathFrom H r a b) (h3 : 3 ≤ r.length) (hx : x ∈ interior r) :
     (H.Adj a x ↔ x = r[1]'(by omega)) := by
-  have hnd : r.Nodup := path_nodup hr.1
+  have hnd : r.Nodup := hr.1.nodup
   have hpos : 0 < r.length := by omega
   have h0 : r[0]'hpos = a := getElem_zero_of_head? hr.2.1 hpos
   obtain ⟨hxr, hxa, -⟩ := (mem_interior_iff_of_pathFrom hr).mp hx
@@ -218,20 +217,20 @@ private theorem adj_head_interior {H : SimpleGraph V} {r : List V} {a b x : V}
   constructor
   · intro hadj
     have hadj' : H.Adj (r[0]'hpos) (r[i]'hi) := by rw [h0, hri]; exact hadj
-    have hd := (path_adj_iff hr.1 hpos hi).mp hadj'
+    have hd := (hr.1.adj_iff hpos hi).mp hadj'
     have hi1 : i = 1 := by omega
     rw [← hri]
     exact hnd.getElem_inj_iff.mpr hi1
   · intro hxe
     rw [hxe, ← h0]
-    exact (path_adj_iff hr.1 hpos (by omega)).mpr (Or.inl rfl)
+    exact (hr.1.adj_iff hpos (by omega)).mpr (Or.inl rfl)
 
 /-- On an induced path, the last vertex is adjacent to exactly one interior vertex, namely the
 second-from-last vertex of the path. -/
 private theorem adj_last_interior {H : SimpleGraph V} {r : List V} {a b x : V}
     (hr : IsPathFrom H r a b) (h3 : 3 ≤ r.length) (hx : x ∈ interior r) :
     (H.Adj b x ↔ x = r[r.length - 2]'(by omega)) := by
-  have hnd : r.Nodup := path_nodup hr.1
+  have hnd : r.Nodup := hr.1.nodup
   have hpos : 0 < r.length := by omega
   have hlt : r.length - 1 < r.length := by omega
   have h0 : r[r.length - 1]'hlt = b := getElem_last_of_getLast? hr.2.2 hpos
@@ -240,13 +239,13 @@ private theorem adj_last_interior {H : SimpleGraph V} {r : List V} {a b x : V}
   constructor
   · intro hadj
     have hadj' : H.Adj (r[r.length - 1]'hlt) (r[i]'hi) := by rw [h0, hri]; exact hadj
-    have hd := (path_adj_iff hr.1 hlt hi).mp hadj'
+    have hd := (hr.1.adj_iff hlt hi).mp hadj'
     have hi1 : i = r.length - 2 := by omega
     rw [← hri]
     exact hnd.getElem_inj_iff.mpr hi1
   · intro hxe
     rw [hxe, ← h0]
-    exact (path_adj_iff hr.1 hlt (by omega)).mpr (Or.inr (by omega))
+    exact (hr.1.adj_iff hlt (by omega)).mpr (Or.inr (by omega))
 
 /-! ## No anticomponent of major vertices is complete to `A ∪ D` -/
 
@@ -259,7 +258,6 @@ private theorem component_no_adj_B_and_A [Finite V] {G : SimpleGraph V} (hG : In
       ∀ b ∈ B, ∀ f ∈ P, ¬ G.Adj b f) ∧
     (∀ P, IsComponent G Fs P → (∃ c ∈ C, ∃ f ∈ P, G.Adj c f) →
       (∃ d ∈ D, ∃ f ∈ P, G.Adj d f) → ∀ a ∈ A, ∀ f ∈ P, ¬ G.Adj a f) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨⟨⟨dAB, dAC, dAD, dBC, dBD, dCD⟩, -⟩, -, -⟩ := hcube.1
   have hFsmin : ∀ v ∈ Fs, MinorForCube G A B C D v := by intro v hv; rw [hFs] at hv; exact hv
@@ -300,7 +298,7 @@ private theorem component_no_adj_B_and_A [Finite V] {G : SimpleGraph V} (hG : In
 
 /-- No odd antipath with interior in `Y₁` joins adjacent vertices `u, v ∈ L` when `u` is complete
 to `D`. -/
-private theorem no_odd_antipath_of_complete_D [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
+private theorem no_odd_antipath_of_complete_D {G : SimpleGraph V} (hBerge : IsBerge G)
     {A B C D Fs L Y₁ : Set V}
     (hL : L = C ∪ {v : V | ∃ P : Set V, IsComponent G Fs P ∧
       (∃ c ∈ C, ∃ f ∈ P, G.Adj c f) ∧ v ∈ P})
@@ -314,7 +312,6 @@ private theorem no_odd_antipath_of_complete_D [Finite V] {G : SimpleGraph V} (hB
     {u v : V} {q : List V} (huL : u ∈ L) (hvL : v ∈ L) (huv : G.Adj u v)
     (hq : IsAntipathFrom G q u v) (hint : ∀ x ∈ interior q, x ∈ Y₁)
     (hDu : VertexComplete G u D) (hodd : Odd (pathLength q)) : False := by
-  have := Fintype.ofFinite V
   have huC : u ∉ C := fun hcU =>
     let ⟨d, hd, hnd⟩ := hCnotD u hcU; hnd (hDu d hd)
   rcases (hL ▸ huL) with hu' | ⟨P, hP, hPatt, huP⟩
@@ -342,7 +339,7 @@ private theorem no_odd_antipath_of_complete_D [Finite V] {G : SimpleGraph V} (hB
     · exact hnoAu a₀ ha₀ x hvP
 
 /-- No odd antipath with interior in `Y₁` joins two adjacent vertices of `L`. -/
-private theorem no_odd_antipath_between_L [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
+private theorem no_odd_antipath_between_L {G : SimpleGraph V} (hBerge : IsBerge G)
     {A B C D Fs L Y₁ : Set V}
     (hL : L = C ∪ {v : V | ∃ P : Set V, IsComponent G Fs P ∧
       (∃ c ∈ C, ∃ f ∈ P, G.Adj c f) ∧ v ∈ P})
@@ -447,7 +444,6 @@ private theorem no_odd_path_between_Y1 [Finite V] {G : SimpleGraph V} (hG : InF5
       IsAntipathFrom G q u v → (∀ x ∈ interior q, x ∈ Y₁) → ¬ Odd (pathLength q)) :
     ∀ (u v : V) (p : List V), u ∈ Y₁ → v ∈ Y₁ → ¬ G.Adj u v →
       IsPathFrom G p u v → (∀ x ∈ interior p, x ∈ L) → ¬ Odd (pathLength p) := by
-  have := Fintype.ofFinite V
   classical
   intro u v p hu hv hnadj hp hint hodd
   have hplen : p.length = pathLength p + 1 := length_eq_pathLength_add_one hp.1
@@ -456,24 +452,24 @@ private theorem no_odd_path_between_Y1 [Finite V] {G : SimpleGraph V} (hG : InF5
     intro h3
     obtain ⟨x0, x1, x2, x3, rfl⟩ := length_eq_four (by omega : p.length = 4)
     have hpl := hp.1
-    have hnd : ([x0, x1, x2, x3] : List V).Nodup := path_nodup hpl
+    have hnd : ([x0, x1, x2, x3] : List V).Nodup := hpl.nodup
     simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or, ← ne_eq,
       List.nodup_nil, not_false_eq_true, and_true] at hnd
     obtain ⟨⟨d01, d02, d03⟩, ⟨d12, d13⟩, d23⟩ := hnd
     have hu0 : x0 = u := by simpa using hp.2.1
     have hv3 : x3 = v := by simpa using hp.2.2
     have e01 : G.Adj x0 x1 :=
-      (path_adj_iff hpl (i := 0) (j := 1) (by simp) (by simp)).mpr (Or.inl rfl)
+      (hpl.adj_iff (i := 0) (j := 1) (by simp) (by simp)).mpr (Or.inl rfl)
     have e12 : G.Adj x1 x2 :=
-      (path_adj_iff hpl (i := 1) (j := 2) (by simp) (by simp)).mpr (Or.inl rfl)
+      (hpl.adj_iff (i := 1) (j := 2) (by simp) (by simp)).mpr (Or.inl rfl)
     have e23 : G.Adj x2 x3 :=
-      (path_adj_iff hpl (i := 2) (j := 3) (by simp) (by simp)).mpr (Or.inl rfl)
+      (hpl.adj_iff (i := 2) (j := 3) (by simp) (by simp)).mpr (Or.inl rfl)
     have n02 : ¬ G.Adj x0 x2 := fun h => by
-      have := (path_adj_iff hpl (i := 0) (j := 2) (by simp) (by simp)).mp h; omega
+      have := (hpl.adj_iff (i := 0) (j := 2) (by simp) (by simp)).mp h; omega
     have n03 : ¬ G.Adj x0 x3 := fun h => by
-      have := (path_adj_iff hpl (i := 0) (j := 3) (by simp) (by simp)).mp h; omega
+      have := (hpl.adj_iff (i := 0) (j := 3) (by simp) (by simp)).mp h; omega
     have n13 : ¬ G.Adj x1 x3 := fun h => by
-      have := (path_adj_iff hpl (i := 1) (j := 3) (by simp) (by simp)).mp h; omega
+      have := (hpl.adj_iff (i := 1) (j := 3) (by simp) (by simp)).mp h; omega
     have hpl4 : IsPathList Gᶜ [x1, x3, x0, x2] :=
       isPathList_four (by simp [d13, d12, d02, d01.symm, d03.symm, d23.symm])
         ⟨d13, n13⟩ ⟨d03.symm, fun h => n03 h.symm⟩ ⟨d02, n02⟩
@@ -572,7 +568,6 @@ theorem false_of_anticomponent_complete_ad [Finite V] {G : SimpleGraph V} {A B C
     (hYdef : Y = {v : V | MajorForCube G A B C D v}) (hYne : Y.Nonempty)
     (Y₁ : Set V) (hY₁ : IsAnticomponent G Y Y₁) (hcomp : G.IsCompleteBetween Y₁ (A ∪ D)) :
     False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨⟨⟨hBerge, -⟩, -⟩, -⟩ := id hG
   obtain ⟨⟨⟨dAB, dAC, dAD, dBC, dBD, dCD⟩, ⟨a₀, ha₀⟩, ⟨b₀, hb₀⟩, ⟨c₀, hc₀⟩, ⟨d₀, hd₀⟩⟩,

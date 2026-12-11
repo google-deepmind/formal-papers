@@ -44,7 +44,6 @@ theorem isPerfect_of_isDoubleSplitGraph
     (K : SimpleGraph W)
     (hK : IsDoubleSplitGraph K) :
     K.IsPerfect := by
-  have := Fintype.ofFinite W
   classical
   rcases hK with ⟨m, n, a, b, c, d, -, -, hbij, hab, hcd, hleft, hright, hcross⟩
   intro X _

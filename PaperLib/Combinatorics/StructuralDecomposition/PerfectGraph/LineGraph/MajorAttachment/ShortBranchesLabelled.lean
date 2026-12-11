@@ -40,7 +40,7 @@ open PaperLib.SimpleGraph (IsBerge)
 /-- In the final odd configuration, `b₁` is adjacent to `x₂` and `x₁` is adjacent to `b₂`. This
 gives two triples of triads with all nine cross edges between them. -/
 theorem k33_labelling_of_short_branches
-    {V : Type*} [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
+    {V : Type*} (G : SimpleGraph V) (hG : IsBerge G)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H)
@@ -69,7 +69,6 @@ theorem k33_labelling_of_short_branches
     Function.Injective a ∧ Function.Injective c ∧
     (∀ i j, H.Adj (a i) (c j)) ∧
     (∀ i, Triad G H K φ Y (a i)) ∧ (∀ i, Triad G H K φ Y (c i)) := by
-  have := Fintype.ofFinite V
   classical
   dsimp only
   have hbc' := hbc

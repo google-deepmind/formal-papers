@@ -78,7 +78,7 @@ private theorem cycVert_of_cycEdge_right {m : ℕ}
 
 private theorem hole_adj_cyc (hC : IsHoleList G C) (hn : 0 < C.length) (m : ℕ) :
     G.Adj (C[m % C.length]'(Nat.mod_lt _ hn)) (C[(m + 1) % C.length]'(Nat.mod_lt _ hn)) := by
-  refine (hole_adj_iff hC (Nat.mod_lt _ hn) (Nat.mod_lt _ hn)).mpr (Or.inl ?_)
+  refine (hC.adj_iff (Nat.mod_lt _ hn) (Nat.mod_lt _ hn)).mpr (Or.inl ?_)
   rw [Nat.mod_add_mod]
 
 private theorem cycEdge_of_cycVert (hC : IsHoleList G C) (hn : 0 < C.length) {m : ℕ}
@@ -193,14 +193,13 @@ private theorem leap_nbrs_pair {u₁ u₂ a' b' : V}
 
 /-- If `(C, W)` is not a wheel but `C` has an odd `W`-segment, then `C` has an odd number of
 `W`-complete edges. -/
-private theorem not_even_cycCount_of_odd_segment [Finite V]
+private theorem not_even_cycCount_of_odd_segment
     {W : Set V} {S : List V}
     (hhole : IsHoleList G C) (hlen6 : 6 ≤ holeLength C)
     (hWne : W.Nonempty) (hWanti : AnticonnectedSet G W) (hCW : ∀ u ∈ C, u ∉ W)
     (hnotW : ¬ IsWheel G C W)
     (hS : IsSegment G C W S) (hSodd : Odd (pathLength S)) :
     ¬ Even (cycCount G W C C.length) := by
-  have := Fintype.ofFinite V
   classical
   have hn6 : 6 ≤ C.length := hlen6
   have hn : 0 < C.length := by omega
@@ -287,7 +286,6 @@ private theorem false_of_odd_ext_cycCount [Finite V]
     (hWanti : AnticonnectedSet G (Y ∪ {v} : Set V))
     (hCW : ∀ u ∈ C, u ∉ (Y ∪ {v} : Set V))
     (hnoteven : ¬ Even (cycCount G (Y ∪ {v} : Set V) C C.length)) : False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hhole, hlen6, -, -, -, p, q, r, t, hpC, hqC, hrC, htC, hpq, hrt,
     hpr, hpt, hqr, hqt⟩ := hw

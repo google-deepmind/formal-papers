@@ -118,7 +118,7 @@ private theorem isPathFrom_cons {V : Type*} {G : SimpleGraph V} {p : List V}
   have hpos : 0 < p.length := path_length_pos hp.1
   have hzero : p[0]'hpos = b := getElem_zero_of_head? hp.2.1 hpos
   refine ⟨?_, rfl, ?_⟩
-  · refine ⟨by simp, List.nodup_cons.mpr ⟨ha, path_nodup hp.1⟩, ?_⟩
+  · refine ⟨by simp, List.nodup_cons.mpr ⟨ha, hp.1.nodup⟩, ?_⟩
     intro i j hi hj
     cases i with
     | zero =>
@@ -127,20 +127,20 @@ private theorem isPathFrom_cons {V : Type*} {G : SimpleGraph V} {p : List V}
         | succ j =>
             simp only [List.getElem_cons_zero, List.getElem_cons_succ]
             rw [hadj _ (List.getElem_mem _), ← hzero,
-              List.Nodup.getElem_inj_iff (path_nodup hp.1)]
+              List.Nodup.getElem_inj_iff hp.1.nodup]
             omega
     | succ i =>
         cases j with
         | zero =>
             simp only [List.getElem_cons_zero, List.getElem_cons_succ]
             rw [SimpleGraph.adj_comm, hadj _ (List.getElem_mem _), ← hzero,
-              List.Nodup.getElem_inj_iff (path_nodup hp.1)]
+              List.Nodup.getElem_inj_iff hp.1.nodup]
             omega
         | succ j =>
             simp only [List.getElem_cons_succ]
-            rw [path_adj_iff hp.1]
+            rw [hp.1.adj_iff]
             omega
-  · rw [List.getLast?_cons_of_ne_nil (path_ne_nil hp.1)]
+  · rw [List.getLast?_cons_of_ne_nil hp.1.ne_nil]
     exact hp.2.2
 
 private theorem cross_cons {V : Type*} {G : SimpleGraph V} {L M : List V}
@@ -255,7 +255,7 @@ private theorem three_paths_of_double_attachment {V : Type*} {G : SimpleGraph V}
   · intro u hu v hv
     obtain ⟨m, hm, hmle, rfl⟩ := mem_take_iff.mp hu
     obtain ⟨n, hn, hnge, rfl⟩ := mem_drop_iff.mp (List.mem_reverse.mp hv)
-    rw [hP.adj_iff m n hm hn]
+    rw [hP.adj_iff hm hn]
     refine ⟨fun hmn => ⟨hy.symm ▸ getElem_congr_idx _ _ (by omega),
       hz.symm ▸ getElem_congr_idx _ _ (by omega)⟩, fun ⟨hmy, hnz⟩ => ?_⟩
     have := hPnd.getElem_inj_iff.mp (hmy.trans hy)
@@ -400,7 +400,7 @@ the result on catching a triangle, where the vertex of `R` before its last verte
 exactly to two consecutive vertices `y` and `z`. Then `b₁, b₂, b₃` lie in `F` and `{b₁, b₂, b₃}` is
 a reflection of the triangle. -/
 theorem isReflectionOfTriangle_of_double_attachment
-    {V : Type*} [Finite V]
+    {V : Type*}
     (G : SimpleGraph V) (hG : InF7 G)
     (A F : Set V) (a₁ a₂ a₃ b₁ b₂ b₃ : V)
     (hA : IsTriangle G A)
@@ -430,7 +430,6 @@ theorem isReflectionOfTriangle_of_double_attachment
       G.Adj (R[R.length - 2]'(by omega)) p ↔ p = y ∨ p = z) :
     ({b₁, b₂, b₃} : Set V) ⊆ F ∧
       IsReflectionOfTriangle G a₁ a₂ a₃ b₁ b₂ b₃ := by
-  have := Fintype.ofFinite V
   classical
   set x : V := R[R.length - 2]'(by omega)
   set L₁ : List V := P.take (s + 1)

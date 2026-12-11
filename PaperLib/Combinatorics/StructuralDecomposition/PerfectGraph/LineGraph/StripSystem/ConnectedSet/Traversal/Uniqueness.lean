@@ -61,8 +61,6 @@ theorem traversal_unique {V U : Type*} [Finite V] [Finite U]
     (htrav : IsTraversal G J N F f₁ fn R i j)
     (htrav' : IsTraversal G J N F f₁ fn R i' j') :
     i' = i ∧ j' = j := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   have hij : J.Adj i j := htrav.1
   have hij' : J.Adj i' j' := htrav'.1

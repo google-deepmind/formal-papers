@@ -47,9 +47,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Truncating a wheel system: `x₀,…,x_s` is a wheel system whenever `x₀,…,x_t`
 is and `1 ≤ s ≤ t`. -/
 private theorem wheelSystem_truncate {G : SimpleGraph V} {z : V} {A₀ : Set V}
@@ -62,9 +61,8 @@ private theorem wheelSystem_truncate {G : SimpleGraph V} {z : V} {A₀ : Set V}
     fun i hi hit => h3 i hi (by omega),
     fun j hj => h4 j (by omega)⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- A vertex in `A₂ \ A₁` with a neighbour in `A₁` is `X₁`-complete and nonadjacent to `x 2`. -/
-private theorem vertexComplete_wheelSystemX_one_and_not_adj_x2 [Finite V] {G : SimpleGraph V}
+private theorem vertexComplete_wheelSystemX_one_and_not_adj_x2 {G : SimpleGraph V}
     {z : V} {A₀ : Set V} (hframe : IsFrame G z A₀) {x : ℕ → V} {t : ℕ}
     (hws : IsWheelSystem G z A₀ x t) {q : V}
     (hqA2 : q ∈ wheelSystemA G z A₀ x 2)
@@ -72,7 +70,6 @@ private theorem vertexComplete_wheelSystemX_one_and_not_adj_x2 [Finite V] {G : S
     (hqb : ∃ b ∈ wheelSystemA G z A₀ x 1, G.Adj q b) :
     VertexComplete G q (wheelSystemX x 1) ∧ ¬ G.Adj q (x 2) := by
   classical
-  have := Fintype.ofFinite V
   have hX1 : wheelSystemX x 1 = ({x 0, x 1} : Set V) := wheelSystemX_one x
   have hA0nc1 : ∀ v ∈ A₀, ¬ VertexComplete G v (wheelSystemX x 1) := by
     intro v hv; rw [hX1]; exact hws.start.2.2 v hv
@@ -108,9 +105,8 @@ private theorem vertexComplete_wheelSystemX_one_and_not_adj_x2 [Finite V] {G : S
   · exact hqX1 (x 1) (self_mem_wheelSystemX x (by omega))
   · exact hadj
 
-omit [DecidableEq V] [Fintype V] in
 /-- A path from `q` to `x 2` through `A₁` extends by `z` to an odd path from `q` to `z`. -/
-private theorem exists_odd_path_via_A1 [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
+private theorem exists_odd_path_via_A1 {G : SimpleGraph V} (hBerge : IsBerge G)
     {z : V} {A₀ : Set V} (hframe : IsFrame G z A₀) {x : ℕ → V} {t : ℕ}
     (hws : IsWheelSystem G z A₀ x t) (ht : 2 ≤ t) {w q : V}
     (hzw : G.Adj z w) (hwq : G.Adj w q) (hwx2 : G.Adj w (x 2))
@@ -123,7 +119,6 @@ private theorem exists_odd_path_via_A1 [Finite V] {G : SimpleGraph V} (hBerge : 
       IsPathFrom G (Q ++ [z]) q z ∧ Odd (pathLength (Q ++ [z])) ∧
       pathLength (Q ++ [z]) = pathLength Q + 1 := by
   classical
-  have := Fintype.ofFinite V
   have hA1conn : ConnectedSet G (wheelSystemA G z A₀ x 1) :=
     connectedSet_wheelSystemA hframe.nonempty
   have hzq : ¬ G.Adj z q := wheelSystemA_no_nbr hqA2
@@ -192,7 +187,6 @@ private theorem exists_odd_path_via_A1 [Finite V] {G : SimpleGraph V} (hBerge : 
     omega
   exact ⟨Q, hQ, hQmem, hP', hP'len ▸ Even.add_one hQeven, hP'len⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- The odd path `Q ++ [z]` yields an odd antipath from a common neighbour of `q` and `x 2` in `A₁`
 to `x 2` with interior in `X₁`. -/
 private theorem exists_antipath_from_A1_to_x2 [Finite V] {G : SimpleGraph V} (hF5 : InF5 G)
@@ -207,7 +201,6 @@ private theorem exists_antipath_from_A1_to_x2 [Finite V] {G : SimpleGraph V} (hF
       ∃ qa : List V, IsAntipathFrom G qa a1 (x 2) ∧ Odd (pathLength qa) ∧
         ∀ y ∈ interior qa, y ∈ wheelSystemX x 1 := by
   classical
-  have := Fintype.ofFinite V
   have hX1 : wheelSystemX x 1 = ({x 0, x 1} : Set V) := wheelSystemX_one x
   have hzq : ¬ G.Adj z q := wheelSystemA_no_nbr hqA2
   have hzX1 : VertexComplete G z (wheelSystemX x 1) := by
@@ -295,10 +288,9 @@ private theorem exists_antipath_from_A1_to_x2 [Finite V] {G : SimpleGraph V} (hF
   rw [hc, hd] at hqa
   exact ⟨a1, ha1A1, hQadj01, hQadj12, qa, hqa, hqaodd, hqaint⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- An odd antipath from `a1 ∈ A₁` to `x 2` with interior in `X₁` extends by `q` and `z` to a
 6-antihole containing `x 0`, `x 1`, and `z`. -/
-private theorem exists_six_antihole_of_antipath [Finite V] {G : SimpleGraph V}
+private theorem exists_six_antihole_of_antipath {G : SimpleGraph V}
     {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ} (hws : IsWheelSystem G z A₀ x t) (ht : 2 ≤ t)
     {q a1 : V} (hqA2 : q ∈ wheelSystemA G z A₀ x 2)
     (hqX1 : VertexComplete G q (wheelSystemX x 1)) (hqx2 : ¬ G.Adj q (x 2))
@@ -307,7 +299,6 @@ private theorem exists_six_antihole_of_antipath [Finite V] {G : SimpleGraph V}
     (hqaint : ∀ y ∈ interior qa, y ∈ wheelSystemX x 1) :
     ∃ D : List V, IsAntiholeList G D ∧ holeLength D = 6 ∧ x 0 ∈ D ∧ x 1 ∈ D ∧ z ∈ D := by
   classical
-  have := Fintype.ofFinite V
   have hX1 : wheelSystemX x 1 = ({x 0, x 1} : Set V) := wheelSystemX_one x
   have hzq : ¬ G.Adj z q := wheelSystemA_no_nbr hqA2
   have hqnex2 : q ≠ x 2 := fun h => hzq (h ▸ hws.adj 2 ht)
@@ -400,15 +391,13 @@ private theorem exists_six_antihole_of_antipath [Finite V] {G : SimpleGraph V}
   · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (interior_subset hx1mem))
   · exact List.mem_cons_of_mem _ (List.mem_cons_self ..)
 
-omit [DecidableEq V] [Fintype V] in
 /-- A path from `x 0` to `x 1` through `A₀` closes via `z` to a hole of length greater than four
 containing `x 0`, `x 1`, and `z`. -/
-private theorem exists_long_hole_containing_X1_z [Finite V] {G : SimpleGraph V}
+private theorem exists_long_hole_containing_X1_z {G : SimpleGraph V}
     {z : V} {A₀ : Set V} (hframe : IsFrame G z A₀) {x : ℕ → V} {t : ℕ}
     (hws : IsWheelSystem G z A₀ x t) (ht : 1 ≤ t) :
     ∃ C : List V, IsHoleList G C ∧ 4 < holeLength C ∧ x 0 ∈ C ∧ x 1 ∈ C ∧ z ∈ C := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hnb0, hnb1, hA0nc⟩ := hws.start
   have hx0nex1 : x 0 ≠ x 1 := fun h => absurd (hws.inj 0 (by omega) 1 ht h) (by omega)
   have hnadj01 : ¬ G.Adj (x 0) (x 1) := by
@@ -470,7 +459,6 @@ private theorem exists_long_hole_containing_X1_z [Finite V] {G : SimpleGraph V}
   · exact List.mem_cons_of_mem _ (mem_of_head?_eq_some hP.head?_eq)
   · exact List.mem_cons_of_mem _ (mem_of_getLast?_eq_some hP.getLast?_eq)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Common contradiction ruling out both a height-3 square and a height-4 polished diamond. -/
 private theorem square_core [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {A₀ : Set V}
     (hframe : IsFrame G z A₀) {x : ℕ → V} {t : ℕ} (hws : IsWheelSystem G z A₀ x t)
@@ -481,7 +469,6 @@ private theorem square_core [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V}
     (hqb : ∃ b ∈ wheelSystemA G z A₀ x 1, G.Adj q b) :
     False := by
   classical
-  have := Fintype.ofFinite V
   have hF6 : InF6 G := hG.1
   have hF5 : InF5 G := hF6.1
   have hF4 : InF4 G := hF5.1
@@ -512,7 +499,6 @@ private theorem square_core [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V}
   have := Set.ncard_le_ncard hsub3 (Set.toFinite _)
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- A `Y`-diamond of height three yields a wheel with hub `Y ∪ {x 3}` and shows `z` is
 `Y`-complete. -/
 private theorem wheel_of_height_three_yDiamond [Finite V] {G : SimpleGraph V} (hG : InF7 G)
@@ -520,7 +506,6 @@ private theorem wheel_of_height_three_yDiamond [Finite V] {G : SimpleGraph V} (h
     (hdia : IsYDiamond G z A₀ x 3 Y) :
     VertexComplete G z Y ∧ ∃ C : List V, IsWheel G C (Y ∪ {x 3}) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hws, -, hYanti', ⟨hzY, hxY⟩, hVC, hnVC, -, hx3X1, hx3A1⟩ := hdia
   have h32 : (3 : ℕ) - 2 = 1 := rfl
   rw [h32] at hx3X1 hx3A1
@@ -583,7 +568,6 @@ private theorem wheel_of_height_three_yDiamond [Finite V] {G : SimpleGraph V} (h
       hsub hanti hc0 hc1 hc2 hnb
   exact ⟨fun y hy => hzc y (Or.inl hy), C, hC⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `(z, A₀)` be a frame, and let `Y` be a nonempty anticonnected set
 avoiding `A₀ ∪ {z}`. There is no `Y`-square of height three and no polished `Y`-diamond of height
 four. If `x₀, …, x₃` is a `Y`-diamond of height three, then `z` is `Y`-complete and there is a wheel
@@ -596,7 +580,6 @@ theorem no_low_ySquare_and_wheel_of_low_yDiamond [Finite V] (G : SimpleGraph V) 
     (∀ x : ℕ → V, IsYDiamond G z A₀ x 3 Y →
       VertexComplete G z Y ∧ ∃ C : List V, IsWheel G C (Y ∪ {x 3})) := by
   classical
-  have := Fintype.ofFinite V
   refine ⟨?_, ?_, fun _ hdia => wheel_of_height_three_yDiamond hG hframe hdia⟩
   · -- No `Y`-square has height three.
     rintro ⟨x, hws, -, -, -, -, -, -, hadj32, hnoA1, a, haA2, haw, b, hbA1, hab⟩

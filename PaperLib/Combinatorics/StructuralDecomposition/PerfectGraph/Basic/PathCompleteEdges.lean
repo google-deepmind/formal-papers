@@ -44,7 +44,6 @@ private theorem bijOn_completeEdgeIndices
         ∃ u v : V, P[i]? = some u ∧ P[i + 1]? = some v ∧ EdgeComplete G T u v}
       {e | ∃ u ∈ P, ∃ v ∈ P, e = s(u, v) ∧ EdgeComplete G T u v} := by
   have hnd : P.Nodup := hP.nodup
-  have hadj := hP.adj_iff
   set F : ℕ → Sym2 V := fun i => s(P.getD i r, P.getD (i + 1) r) with hFdef
   have hFval : ∀ (i : ℕ) (h : i + 1 < P.length),
       F i = s(P[i]'(by omega), P[i + 1]'h) := by
@@ -79,7 +78,7 @@ private theorem bijOn_completeEdgeIndices
     obtain ⟨a, ha, hau⟩ := List.mem_iff_getElem.mp hu
     obtain ⟨b, hb, hbv⟩ := List.mem_iff_getElem.mp hv
     have hAdj : G.Adj (P[a]'ha) (P[b]'hb) := by rw [hau, hbv]; exact hE.1
-    rcases (hadj a b ha hb).mp hAdj with hab | hab
+    rcases (hP.adj_iff ha hb).mp hAdj with hab | hab
     · subst hab
       refine ⟨a, ⟨hb, u, v, ?_, ?_, hE⟩, ?_⟩
       · rw [List.getElem?_eq_getElem ha, hau]

@@ -39,9 +39,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V U W : Type*} [Fintype V] [DecidableEq V] [Fintype U] [Fintype W]
+variable {V U W : Type*}
 
-omit [Fintype U] [DecidableEq V] [Fintype V] [Fintype W] in
 /-- Once `{z | z ∈ P} = F` and `a1` is the centre, the attachments on every rung `a1 w` with
 `w ≠ a2` are exactly the vertices in `N a1`. -/
 private theorem mem_attachments_iff_mem_N_on_rung
@@ -101,7 +100,6 @@ private theorem mem_attachments_iff_mem_N_on_rung
     rw [hzs0]
     exact ⟨strip_subset_vertices hvw hs0S, p1, hp1F, hadj.symm⟩
 
-omit [Fintype U] [DecidableEq V] [Fintype V] [Fintype W] in
 /-- Let `(S, N)` be a `J`-strip system with `J` 3-connected, and let `F` be a set such that every
 connected subset of `F` whose attachments are not local equals `F`. Suppose the attachments of `F`
 lie in the strips at `v`. Let a choice of rungs form `L(H)` through `phi`, and suppose the first
@@ -109,7 +107,7 @@ subcase of the branch outcome of the result on paths with nonlocal attachments h
 of `F` from `p1` to `p2` and a branch `q` of `H` from `b1` to `b2`. Then there is a neighbour `u0`
 of `v` such that, for every other neighbour `w` of `v`, a vertex of the rung on `vw` is an
 attachment of `F` exactly when it lies in `N v`. -/
-theorem exists_attachments_iff_mem_N_of_first_subcase [Finite U] [Finite V] [Finite W]
+theorem exists_attachments_iff_mem_N_of_first_subcase [Finite U] [Finite W]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
     (F : Set V)
@@ -146,9 +144,6 @@ theorem exists_attachments_iff_mem_N_of_first_subcase [Finite U] [Finite V] [Fin
     ∃ u0 : U, J.Adj v u0 ∧
       ∀ w : U, J.Adj v w → w ≠ u0 → ∀ z ∈ Rchoice v w,
         (z ∈ attachments G F (stripSystemVertices J S) ↔ z ∈ N v) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   classical
   obtain ⟨hcomp1, ⟨x0, hx0R, hx0adj⟩, hall⟩ := hfirst
   obtain ⟨iota, E, -, hrange, hEedge, hincident, hEinj, hEphi⟩ :=

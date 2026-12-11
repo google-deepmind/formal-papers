@@ -127,7 +127,7 @@ private theorem throughPath_of_attach_end
         · subst w
           exact Or.inr hzQ
         · refine Or.inl (List.mem_dropLast_of_mem_of_ne_getLast hwR ?_)
-          have hget : R.getLast (path_ne_nil hR.1) = z := by
+          have hget : R.getLast hR.1.ne_nil = z := by
             rw [← Option.some_inj, ← List.getLast?_eq_some_getLast]
             exact hR.2.2
           simpa [hget] using hwz
@@ -191,7 +191,7 @@ private theorem sep_take_drop {V : Type*} {G : SimpleGraph V} {Q : List V} {u w 
   · intro hadj
     have hadj' : G.Adj (Q[ia]'hiaQ) (Q[s + ib]'hibQ) := by
       simpa [heaQ, hebQ] using hadj
-    rcases (path_adj_iff hQ.1 hiaQ hibQ).mp hadj'
+    rcases (hQ.1.adj_iff hiaQ hibQ).mp hadj'
         with h | h
     · omega
     · omega
@@ -402,7 +402,6 @@ theorem spider_or_throughPath_of_unique_attachment
       G.Adj (R[R.length - 2]'(by omega)) (Q[d]'hd) ↔ d = s) :
     (∃ u : V, ∃ P : Fin 3 → List V, Spider G F N v u P) ∨
     (∃ i j k : Fin 3, ∃ P : List V, ∃ a b : V, ThroughPath G F N i j k P a b) := by
-  have := Fintype.ofFinite V
   classical
   have hQlen : 2 ≤ Q.length := by
     have hne := hpair 0 1 (by decide)

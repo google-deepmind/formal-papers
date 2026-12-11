@@ -39,11 +39,10 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-! ## `Xᵢ` -/
 
-omit [Fintype V] [DecidableEq V] in
 private theorem wheelSystemX_succ (x : ℕ → V) (i : ℕ) :
     wheelSystemX x (i + 1) = wheelSystemX x i ∪ {x (i + 1)} := by
   ext v
@@ -58,14 +57,12 @@ private theorem wheelSystemX_succ (x : ℕ → V) (i : ℕ) :
     · exact ⟨k, by omega, rfl⟩
     · exact ⟨i + 1, le_rfl, rfl⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- **Every `Xᵢ` is anticonnected.**  Induction on `i`: `X₀ = {x₀}` is a singleton, and
 `xᵢ₊₁` is not `Xᵢ`-complete, so it has a `Ḡ`-neighbour in `Xᵢ`. -/
-theorem anticonnected_wheelSystemX [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+theorem anticonnected_wheelSystemX {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} {t : ℕ} (hws : IsWheelSystem G z A₀ x t) :
     ∀ i ≤ t, AnticonnectedSet G (wheelSystemX x i) := by
   classical
-  have := Fintype.ofFinite V
   intro i
   induction i with
   | zero =>
@@ -94,14 +91,12 @@ theorem anticonnected_wheelSystemX [Finite V] {G : SimpleGraph V} {z : V} {A₀ 
 
 /-! ## `Aᵢ` -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- No vertex of `A₀` is `Xᵢ`-complete, for `i ≥ 1`. -/
-private theorem A₀_no_complete [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
+private theorem A₀_no_complete {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
     {t : ℕ}
     (hws : IsWheelSystem G z A₀ x t) {i : ℕ} (hi : 1 ≤ i) :
     ∀ v ∈ A₀, ¬ VertexComplete G v (wheelSystemX x i) := by
   classical
-  have := Fintype.ofFinite V
   intro v hv hcon
   have ⟨_, _, hA₀nc⟩ := hws.start
   refine hA₀nc v hv ?_
@@ -111,23 +106,19 @@ private theorem A₀_no_complete [Finite V] {G : SimpleGraph V} {z : V} {A₀ : 
   · rw [Set.mem_singleton_iff] at hw
     exact hcon w (mem_wheelSystemX.2 ⟨1, by omega, hw⟩)
 
-omit [DecidableEq V] [Fintype V] in
 /-- `A₀ ⊆ Aᵢ` for every `i ≥ 1`. -/
-theorem subset_wheelSystemA_of_one_le [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x :
+theorem subset_wheelSystemA_of_one_le {G : SimpleGraph V} {z : V} {A₀ : Set V} {x :
     ℕ → V}
     {t : ℕ} (hframe : IsFrame G z A₀) (hws : IsWheelSystem G z A₀ x t) {i : ℕ}
     (hi : 1 ≤ i) : A₀ ⊆ wheelSystemA G z A₀ x i :=
-  haveI := Fintype.ofFinite V
   open scoped Classical in
   A₀_subset_wheelSystemA hframe (A₀_no_complete hws hi)
 
-omit [DecidableEq V] [Fintype V] in
 /-- A neighbour of `z` never lies in `Aᵢ`. -/
 private theorem notMem_wheelSystemA_of_adj_z {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} {i : ℕ} {v : V} (h : G.Adj z v) : v ∉ wheelSystemA G z A₀ x i :=
   fun hv => wheelSystemA_no_nbr hv h
 
-omit [DecidableEq V] [Fintype V] in
 /-- No `xⱼ` lies in any `Aᵢ`: `z` is adjacent to every `xⱼ`. -/
 theorem x_notMem_wheelSystemA {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
     {t : ℕ} (hws : IsWheelSystem G z A₀ x t) {i j : ℕ} (hj : j ≤ t) :
@@ -135,28 +126,24 @@ theorem x_notMem_wheelSystemA {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : �
   open scoped Classical in
   notMem_wheelSystemA_of_adj_z (hws.adj j hj)
 
-omit [DecidableEq V] [Fintype V] in
 /-- `z ∉ Aᵢ` for `i ≤ t`, since `z` is `Xᵢ`-complete and `Aᵢ` has no `Xᵢ`-complete vertex. -/
-theorem z_notMem_wheelSystemA_of_le [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
+theorem z_notMem_wheelSystemA_of_le {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
     {t : ℕ} (hws : IsWheelSystem G z A₀ x t) {i : ℕ} (hi : i ≤ t) :
     z ∉ wheelSystemA G z A₀ x i := by
   classical
-  have := Fintype.ofFinite V
   intro hz
   refine wheelSystemA_no_complete hz ?_
   rintro w ⟨j, hj, rfl⟩
   exact hws.adj j (by omega)
 
-omit [DecidableEq V] [Fintype V] in
 /-- **Condition 2 of the wheel-system definition, in `Aᵢ` form.**  `xᵢ` has a neighbour in
 `A_{i−1}`, hence in every `A_k` with `k ≥ i − 1` (and `k ≥ 1`).  For `i = 0, 1` the
 neighbour is supplied by the frame clause and `A₀ ⊆ A_k`. -/
-theorem exists_nbr_wheelSystemA [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
+theorem exists_nbr_wheelSystemA {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
     {t : ℕ} (hframe : IsFrame G z A₀) (hws : IsWheelSystem G z A₀ x t)
     {i k : ℕ} (hi : i ≤ t) (hk : 1 ≤ k) (hik : i ≤ k + 1) :
     ∃ a ∈ wheelSystemA G z A₀ x k, G.Adj (x i) a := by
   classical
-  have := Fintype.ofFinite V
   have hA₀ : A₀ ⊆ wheelSystemA G z A₀ x k := subset_wheelSystemA_of_one_le hframe hws hk
   have ⟨hstart0, hstart1, _⟩ := hws.start
   rcases Nat.lt_or_ge i 2 with hlt | hge
@@ -169,32 +156,28 @@ theorem exists_nbr_wheelSystemA [Finite V] {G : SimpleGraph V} {z : V} {A₀ : S
     exact ⟨b, wheelSystemA_mono (by omega)
       (mem_wheelSystemA_of_witness hB0 hBc hBz hBnc hb), hadj⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `x₀, …, x_{t−1}` are `Y`-complete, then no member of `Y` lies in `Aⱼ` for `j < t`. Every
 member of `Y` is `Xⱼ`-complete, and `Aⱼ` has no `Xⱼ`-complete vertex. -/
-theorem not_mem_wheelSystemA_of_mem_hub [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x :
+theorem not_mem_wheelSystemA_of_mem_hub {G : SimpleGraph V} {z : V} {A₀ : Set V} {x :
     ℕ → V}
     {t : ℕ} {Y : Set V} (hVC : ∀ i < t, VertexComplete G (x i) Y) {j : ℕ} (hj : j < t)
     {y : V} (hy : y ∈ Y) : y ∉ wheelSystemA G z A₀ x j := by
   classical
-  have := Fintype.ofFinite V
   intro hmem
   refine wheelSystemA_no_complete hmem ?_
   rintro w ⟨k, hk, rfl⟩
   exact (hVC k (by omega) y hy).symm
 
-omit [DecidableEq V] [Fintype V] in
 /-- The maximality of `Aᵢ`. Let `i ≥ 1`. If `v ∉ Aᵢ` is not adjacent to `z` and has a neighbour in
 `Aᵢ`, then `v` is `Xᵢ`-complete. Otherwise `Aᵢ ∪ {v}` would belong to the family whose union is
 `Aᵢ`. -/
-theorem vertexComplete_of_nbr_of_notMem [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+theorem vertexComplete_of_nbr_of_notMem {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} {t : ℕ} (hframe : IsFrame G z A₀) (hws : IsWheelSystem G z A₀ x t)
     {i : ℕ} (hi : 1 ≤ i) {v : V} (hz : ¬ G.Adj z v)
     (hnot : v ∉ wheelSystemA G z A₀ x i)
     (hnbr : ∃ a ∈ wheelSystemA G z A₀ x i, G.Adj v a) :
     VertexComplete G v (wheelSystemX x i) := by
   classical
-  have := Fintype.ofFinite V
   by_contra hcon
   refine hnot ?_
   refine mem_wheelSystemA_of_witness

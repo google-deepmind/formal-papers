@@ -38,7 +38,7 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 variable {G : SimpleGraph V} {n : ℕ} {H : SimpleGraph (Fin n)} {K : Set V}
   {φ : H.lineGraph ≃g G.induce K}
 
@@ -90,7 +90,6 @@ private theorem trackEdges_disjoint' (hp : IsTrackFrom H p a bp)
   have : i = i + 1 := hp.nodup.getElem_inj_iff.mp (by rw [e1, e2])
   omega
 
-omit [Fintype V] [DecidableEq V] in
 /-- Two rungs of tracks meeting only at `a` are disjoint sets of vertices of `G`. -/
 private theorem edgeImage_disjoint (hp : IsTrackFrom H p a bp)
     (hmeet : ∀ z ∈ p, z ∈ q → z = a) :
@@ -99,7 +98,6 @@ private theorem edgeImage_disjoint (hp : IsTrackFrom H p a bp)
   have hef : e = f := congrArg Subtype.val (φ.injective (Subtype.ext hxf))
   exact trackEdges_disjoint' hp hmeet hep (hef ▸ hfq)
 
-omit [Fintype V] [DecidableEq V] in
 /-- The two edges at `a` are adjacent in the line graph, hence in `G`. -/
 private theorem firstRungVertex_adj (hp : IsTrackFrom H p a bp) (hq : IsTrackFrom H q a bq)
     (hp2 : 2 ≤ p.length) (hq2 : 2 ≤ q.length)
@@ -110,7 +108,6 @@ private theorem firstRungVertex_adj (hp : IsTrackFrom H p a bp) (hq : IsTrackFro
   · exact firstTrackEdge_contains hp hp2
   · exact firstTrackEdge_contains hq hq2
 
-omit [Fintype V] [DecidableEq V] in
 /-- The only `G`-edge between two such rungs joins the two edges at `a`. -/
 private theorem edgeImage_cross (hp : IsTrackFrom H p a bp) (hq : IsTrackFrom H q a bq)
     (hp2 : 2 ≤ p.length) (hq2 : 2 ≤ q.length)
@@ -136,13 +133,12 @@ private theorem edgeImage_cross (hp : IsTrackFrom H p a bp) (hq : IsTrackFrom H 
 
 end Tracks
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `S i` be three tracks of `H` from `w` meeting only at `w`. Let `T i` be paths that start at
 the edge of `S i` at `w` and run inside part of the rung of `S i` together with an extra region `E
 i`, which avoids and has no edges to everything outside the `i`-th part. If `v` has the required
 neighbours on the `T i`, then `v` can be linked onto the triangle formed by the three edges at `w`.
 -/
-theorem canBeLinked_of_star_tracks [Finite V] (v : V) {w : Fin n} {b : Fin 3 → Fin n}
+theorem canBeLinked_of_star_tracks (v : V) {w : Fin n} {b : Fin 3 → Fin n}
     {S : Fin 3 → List (Fin n)} (hS : ∀ i, IsTrackFrom H (S i) w (b i))
     (hlen : ∀ i, 2 ≤ (S i).length)
     (hmeet : ∀ i j : Fin 3, i ≠ j → ∀ z ∈ S i, z ∈ S j → z = w)
@@ -160,7 +156,6 @@ theorem canBeLinked_of_star_tracks [Finite V] (v : V) {w : Fin n} {b : Fin 3 →
       (firstRungVertex φ (S 0) (hS 0).1 (hlen 0))
       (firstRungVertex φ (S 1) (hS 1).1 (hlen 1))
       (firstRungVertex φ (S 2) (hS 2).1 (hlen 2)) := by
-  have := Fintype.ofFinite V
   classical
   refine canBeLinkedOntoTriangle_of_sectors G v
     (fun i => firstRungVertex φ (S i) (hS i).1 (hlen i)) T

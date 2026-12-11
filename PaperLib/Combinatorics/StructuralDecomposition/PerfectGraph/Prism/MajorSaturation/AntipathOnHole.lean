@@ -78,7 +78,7 @@ private theorem antipath_ends_complete_to_truncated_interior
       have hind := hQnd.getElem_inj_iff.mp hc
       omega
     have hncomp : ¬ Gᶜ.Adj a x := by
-      rw [← h0, ← he, path_adj_iff hQpath (by omega) hpos]
+      rw [← h0, ← he, hQpath.adj_iff (by omega) hpos]
       omega
     by_contra hn
     exact hncomp ((G.compl_adj a x).mpr ⟨hne, hn⟩)
@@ -99,7 +99,7 @@ private theorem antipath_ends_complete_to_truncated_interior
       have hind := hQnd.getElem_inj_iff.mp hc
       omega
     have hncomp : ¬ Gᶜ.Adj b x := by
-      rw [← hb, ← he, path_adj_iff hQpath hlastpos hpos]
+      rw [← hb, ← he, hQpath.adj_iff hlastpos hpos]
       omega
     by_contra hn
     exact hncomp ((G.compl_adj b x).mpr ⟨hne, hn⟩)
@@ -242,7 +242,6 @@ private theorem long_prism_forbids_opposite_ends
     (ha2q : VertexComplete G (a 2) {x : V | x ∈ q}) :
     ¬ truncated_interior_candidate G (b 0) q ∧
       ¬ truncated_interior_candidate G (b 1) q := by
-  have := Fintype.ofFinite V
   classical
   have hpath : ∀ i, IsPathFrom G (R i) (a i) (b i) := formPrism_path hp
   have hlen : ∀ i, 3 ≤ (R i).length := fun i => by
@@ -309,7 +308,7 @@ private theorem long_prism_forbids_opposite_ends
 /-- If `beta 0` and `beta 1` each miss a vertex of `q ⊆ Y`, there is a closest pair of misses on
 `q` by two distinct vertices of `beta`, with no vertex of `beta` missing any entry between them. -/
 private theorem exists_closest_opposite_misses_of_two
-    {V : Type*} [Finite V] {G : SimpleGraph V} {Y : Set V}
+    {V : Type*} {G : SimpleGraph V} {Y : Set V}
     {alpha beta : Fin 3 → V} {q : List V}
     (hYmajor : ∀ y ∈ Y, MajorForPrism G alpha beta y)
     (hqY : ∀ x ∈ q, x ∈ Y)
@@ -360,7 +359,7 @@ private theorem exists_closest_opposite_misses_of_two
 /-- A closest pair of misses on `q` by `beta i` and `beta j` yields an antipath between them
 with interior in `Y`. -/
 private theorem isAntipathFrom_slice_of_closest_pair
-    {V : Type*} [Finite V] {G : SimpleGraph V} {Y : Set V}
+    {V : Type*} {G : SimpleGraph V} {Y : Set V}
     {alpha beta : Fin 3 → V} {R : Fin 3 → List V} {q Q : List V}
     (hprism : FormPrism G alpha beta (R 0) (R 1) (R 2))
     (hRoutside : ∀ i v, v ∈ R i → v ∉ Y)
@@ -460,7 +459,6 @@ theorem false_of_shortest_major_antipath_of_hole
       (∀ x ∈ interior S, x ∈ Y) →
       pathLength Q ≤ pathLength S) :
     False := by
-  have := Fintype.ofFinite V
   classical
   have ha2q := vertexComplete_third_of_shortest_antipath G Y alpha beta R q Q
     hprism hRoutside hYmajor hQ hQantipath hqY halpha0 hminimal

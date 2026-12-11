@@ -159,15 +159,13 @@ private theorem cycle_rungs_nonconsecutive_not_adj {V U : Type*} {G : SimpleGrap
 /-- Let `(S, N)` be a `J`-strip system in a Berge graph, and let `C` be a list of at least four
 distinct vertices of `J`. If `R x y` is an `xy`-rung for each cyclically consecutive pair `x, y` of
 `C`, then the sum of the lengths of these rungs plus the length of `C` is even. -/
-theorem even_cycle_sum {V U : Type*} [Finite V] [Finite U]
+theorem even_cycle_sum {V U : Type*}
     (G : SimpleGraph V) (hG : IsBerge G) (J : SimpleGraph U)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
     (C : List U) (hlen : 4 ≤ C.length) (hnd : C.Nodup)
     (R : U → U → List V)
     (hR : ∀ p ∈ C.zip (C.rotate 1), IsUVRung G J S N p.1 p.2 (R p.1 p.2)) :
     Even (((C.zip (C.rotate 1)).map (fun p => pathLength (R p.1 p.2))).sum + C.length) := by
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite U
   classical
   have hcpos : 0 < C.length := by omega
   let E : List (U × U) := C.zip (C.rotate 1)

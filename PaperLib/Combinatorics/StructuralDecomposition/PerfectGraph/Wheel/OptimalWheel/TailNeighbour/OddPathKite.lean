@@ -83,7 +83,7 @@ private theorem spliced_tail_isPathFrom {V : Type*} {G : SimpleGraph V} {u P : L
   have hyNotA : y ∉ A := notMem_of_connected_anticomplete_pair hAconn ha hb hab hcon
   have hlast : u.getLast huNonnil = un :=
     Option.some.inj (by rw [← List.getLast?_eq_some_getLast huNonnil, hun])
-  have hund : u.Nodup := (List.nodup_cons.mp (List.nodup_cons.mp (path_nodup hpath)).2).2
+  have hund : u.Nodup := (List.nodup_cons.mp (List.nodup_cons.mp hpath.nodup).2).2
   have hdrop_of_mem_ne {v : V} (hvu : v ∈ u) (hvun : v ≠ un) : v ∈ u.dropLast :=
     (mem_dropLast_iff hund huNonnil).mpr ⟨hvu, by simpa [hlast] using hvun⟩
   have hdropNotA : ∀ v ∈ u.dropLast, v ∉ A := fun v hv =>
@@ -112,7 +112,7 @@ private theorem spliced_tail_isPathFrom {V : Type*} {G : SimpleGraph V} {u P : L
 
 /-- Splicing `z :: y :: u` with `P` yields a path `Q = [z, y] ++ u ++ P.tail` from `z` to `p`
 off `Y` with no `Y`-complete edge and length `1 + u.length + pathLength P`. -/
-private theorem spliced_tail_path_facts {V : Type*} [Finite V] {G : SimpleGraph V}
+private theorem spliced_tail_path_facts {V : Type*} {G : SimpleGraph V}
     {C T R u P : List V} {Y A : Set V} {z y un p a b : V} {x : ℕ → V}
     (hT : IsTail G C Y z (x 0) (x 1) T) (hTshape : T = z :: y :: R)
     (hAconn : ConnectedSet G A) (ha : a ∈ A) (hb : b ∈ A) (hab : a ≠ b)
@@ -130,14 +130,13 @@ private theorem spliced_tail_path_facts {V : Type*} [Finite V] {G : SimpleGraph 
       Y ⊆ {v : V | v ∈ Q}ᶜ ∧
       (¬ ∃ r ∈ Q, ∃ s ∈ Q, EdgeComplete G Y r s) ∧
       pathLength Q = 1 + u.length + pathLength P := by
-  have := Fintype.ofFinite V
   classical
   have hQpath : IsPathFrom G ([z, y] ++ u ++ P.tail) z p :=
     spliced_tail_isPathFrom hAconn ha hb hab hzA hcon hpath huNonnil hun huAanti hP hPsub
   obtain ⟨S, hpre⟩ := huPre
   obtain ⟨w, hTfrom, hwC, -⟩ := tail_exists_end hT
   have hznotu : z ∉ u := fun h =>
-    (List.nodup_cons.mp (path_nodup hpath)).1 (List.mem_cons_of_mem _ h)
+    (List.nodup_cons.mp hpath.nodup).1 (List.mem_cons_of_mem _ h)
   have huNotYMem : ∀ v ∈ u, v ∉ Y := by
     intro v hv hvY
     have hvT : v ∈ T := by rw [← hpre]; simp [hv]
@@ -230,7 +229,6 @@ private theorem kite_of_length_three_tail_path {V : Type*} [Finite V] {G : Simpl
     (habAdj : G.Adj a b) (haY : VertexComplete G a Y) (hbY : VertexComplete G b Y)
     (hL : IsAntipathFrom G L y un) (hLodd : Odd (pathLength L))
     (hLint : ∀ w ∈ interior L, w ∈ Y) : False := by
-  have := Fintype.ofFinite V
   classical
   have hw : IsWheel G C Y := tail_isWheel hT
   have hyun : G.Adj y un := by have h := path_adj_succ hpath (i := 1) (by simp); simpa using h
@@ -248,7 +246,7 @@ private theorem kite_of_length_three_tail_path {V : Type*} [Finite V] {G : Simpl
   have hun1 : G.Adj un (x 1) := hunX (x 1) (self_mem_wheelSystemX x (by omega))
   obtain ⟨S, hpre⟩ := huPre
   have hunT : un ∈ T := by rw [← hpre]; simp
-  have hunz : un ≠ z := fun huz => (List.nodup_cons.mp (path_nodup hpath)).1 (by simp [huz])
+  have hunz : un ≠ z := fun huz => (List.nodup_cons.mp hpath.nodup).1 (by simp [huz])
   obtain ⟨hun0avoid, hun1avoid⟩ := tail_avoids hT un hunT
   have hunNotC : un ∉ C := fun hunC => by
     have hunA₀ : un ∈ A₀ := by

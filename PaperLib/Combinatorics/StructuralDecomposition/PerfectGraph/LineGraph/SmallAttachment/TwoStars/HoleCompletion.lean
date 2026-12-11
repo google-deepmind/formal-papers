@@ -79,14 +79,13 @@ theorem star_adj (hstar : ∀ d : Fin n, N d = edgeImage φ (incidentEdges H d))
 
 /-- A vertex of the appearance off the rung of a branch from `c₁` to `c₂` that is adjacent to a
 vertex of the rung shares with it the clique at `c₁` or the clique at `c₂`. -/
-theorem mem_end_star_of_adj_rung [Finite V] (hstar : ∀ d : Fin n, N d = edgeImage φ
+theorem mem_end_star_of_adj_rung (hstar : ∀ d : Fin n, N d = edgeImage φ
     (incidentEdges H d))
     {q : List (Fin n)} (hq : IsBranch H q) (hfrom : IsTrackFrom H q c₁ c₂)
     {x y : V} (hxK : x ∈ K) (hxR : x ∉ edgeImage φ (trackEdges q))
     (hy : y ∈ edgeImage φ (trackEdges q)) (hadj : G.Adj x y) :
     (x ∈ N c₁ ∧ y ∈ N c₁) ∨ (x ∈ N c₂ ∧ y ∈ N c₂) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨e, he, rfl⟩ := exists_edge (φ := φ) hxK
   obtain ⟨f, hf, hfq, rfl⟩ := hy
   have heq : e ∉ trackEdges q := fun hc => hxR ⟨e, he, hc, rfl⟩
@@ -108,7 +107,7 @@ vertex of `S`, `p₂` is adjacent to `a₂` and to no other vertex of `S`, and `
 structure PathCompletion (G : SimpleGraph V) (K E : Set V) (p₁ p₂ : V) (S : List V) (a₁ a₂ : V) :
     Prop where
   path : IsPathFrom G S a₁ a₂
-  subK : ∀ x ∈ S, x ∈ K
+  subset_K : ∀ x ∈ S, x ∈ K
   adj₁ : G.Adj p₁ a₁
   adj₂ : G.Adj p₂ a₂
   only₁ : ∀ x ∈ S, G.Adj p₁ x → x = a₁
@@ -141,7 +140,7 @@ theorem isHoleList_of_pathCompletion {S : List V} {a₁ a₂ : V}
   refine hole_of_two_paths hc.path (StarStarContext.isPathFrom_ends h) ?_ ?_ ?_
   · intro x hx hxP
     have hxF : x ∈ F := by rw [← StarStarContext.vertexSet_eq h]; exact hxP
-    exact hFK hxF (hc.subK x hx)
+    exact hFK hxF (hc.subset_K x hx)
   · intro x hx y hy
     constructor
     · intro hadj
@@ -149,7 +148,7 @@ theorem isHoleList_of_pathCompletion {S : List V} {a₁ a₂ : V}
       · exact Or.inr ⟨hc.only₁ x hx (hy₁ ▸ hadj.symm), hy₁⟩
       by_cases hy₂ : y = p₂
       · exact Or.inl ⟨hc.only₂ x hx (hy₂ ▸ hadj.symm), hy₂⟩
-      · exact absurd (StarStarContext.mid_adj_mem h hy hy₁ hy₂ (hc.subK x hx) hadj.symm)
+      · exact absurd (StarStarContext.mid_adj_mem h hy hy₁ hy₂ (hc.subset_K x hx) hadj.symm)
           (hc.avoid x hx)
     · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
       · exact hc.adj₂.symm

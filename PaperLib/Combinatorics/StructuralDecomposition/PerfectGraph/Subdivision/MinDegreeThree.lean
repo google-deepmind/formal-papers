@@ -44,7 +44,6 @@ theorem exists_k4_subdivision_subgraph_of_min_degree_three
     {U : Type*} [Finite U] [Nonempty U] (J : SimpleGraph U)
     (hdeg : ∀ u : U, 3 ≤ (J.neighborSet u).ncard) :
     ∃ S : J.Subgraph, IsSubdivision (⊤ : SimpleGraph (Fin 4)) S.coe := by
-  have := Fintype.ofFinite U
   classical
   let root : U := Classical.choice (inferInstance : Nonempty U)
   have hcard : 2 ≤ Nat.card U := by

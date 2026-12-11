@@ -77,8 +77,6 @@ theorem exists_disjoint_edges_meeting_attachments {V U : Type*} [Finite V] [Fini
     ∃ u v u' v' : U, J.Adj u v ∧ J.Adj u' v' ∧ [u, v, u', v'].Nodup ∧
       (attachments G F (stripSystemVertices J S) ∩ S u v).Nonempty ∧
       (attachments G F (stripSystemVertices J S) ∩ S u' v').Nonempty := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   by_contra hcon
   let X : Set V := attachments G F (stripSystemVertices J S)

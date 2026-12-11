@@ -44,7 +44,7 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-- The number of triangle vertices of a labelled prism that are `Y`-complete. -/
 noncomputable def triangleCompleteCount (G : SimpleGraph V) (a b : Fin 3 → V)
@@ -59,12 +59,10 @@ noncomputable def triangleCompleteCount (G : SimpleGraph V) (a b : Fin 3 → V)
   IsEvenPrism G a b (R 0) (R 1) (R 2) ∧ Y.Nonempty ∧
     AnticonnectedSet G Y ∧ ∀ y ∈ Y, MajorForPrism G a b y
 
-omit [Fintype V] [DecidableEq V] in
 /-- Completeness to a larger set can only lower the number of complete triangle vertices. -/
 private theorem triangleCompleteCount_mono [Finite V] (G : SimpleGraph V) (a b : Fin 3 → V)
     {Y Y' : Set V} (hYY' : Y ⊆ Y') :
     triangleCompleteCount G a b Y' ≤ triangleCompleteCount G a b Y := by
-  have := Fintype.ofFinite V
   unfold triangleCompleteCount
   have hcomplete : {x : V | VertexComplete G x Y'} ⊆ {x : V | VertexComplete G x Y} := by
     intro x hx y hy
@@ -79,7 +77,6 @@ private theorem triangleCompleteCount_mono [Finite V] (G : SimpleGraph V) (a b :
     Set.ncard_le_ncard (Set.inter_subset_inter_right _ hcomplete) (Set.toFinite _)
   omega
 
-omit [Fintype V] [DecidableEq V] in
 /-- Relabelling the three rungs does not change the number being minimised. -/
 theorem triangleCompleteCount_perm (G : SimpleGraph V) (a b : Fin 3 → V) (Y : Set V)
     (sigma : Equiv.Perm (Fin 3)) :
@@ -89,20 +86,17 @@ theorem triangleCompleteCount_perm (G : SimpleGraph V) (a b : Fin 3 → V) (Y : 
   rw [triple_perm a sigma,
     triple_perm b sigma]
 
-omit [Fintype V] [DecidableEq V] in
 /-- Exchanging the two triangles does not change the number being minimised. -/
 theorem triangleCompleteCount_swap (G : SimpleGraph V) (a b : Fin 3 → V) (Y : Set V) :
     triangleCompleteCount G b a Y = triangleCompleteCount G a b Y := by
   unfold triangleCompleteCount
   omega
 
-omit [Fintype V] [DecidableEq V] in
 /-- A saturated three-element set contains one of its three pairs. -/
 theorem two_members_of_saturated_triple [Finite V] (c : Fin 3 → V) (X : Set V)
     (hsat : 2 ≤ (({c 0, c 1, c 2} : Set V) ∩ X).ncard) :
     (c 0 ∈ X ∧ c 1 ∈ X) ∨ (c 0 ∈ X ∧ c 2 ∈ X) ∨
       (c 1 ∈ X ∧ c 2 ∈ X) := by
-  have := Fintype.ofFinite V
   classical
   have hnot_sub : ∀ u : V, ¬ (({c 0, c 1, c 2} : Set V) ∩ X ⊆ {u}) := by
     intro u hsub
@@ -135,14 +129,12 @@ theorem two_members_of_saturated_triple [Finite V] (c : Fin 3 → V) (X : Set V)
       · exact False.elim (h1 hxX)
       · exact rfl
 
-omit [Fintype V] [DecidableEq V] in
 /-- Replacing one complete triangle vertex by a non-complete vertex lowers the count by one. -/
 theorem triangleCompleteCount_replace_left [Finite V] (G : SimpleGraph V) (a₀ a₁ a₂ f : V)
     (b : Fin 3 → V) (Y : Set V) (ha₀ : VertexComplete G a₀ Y)
     (hf : ¬ VertexComplete G f Y) (ha₀a₁ : a₀ ≠ a₁) (ha₀a₂ : a₀ ≠ a₂) :
     triangleCompleteCount G ![f, a₁, a₂] b Y + 1 =
       triangleCompleteCount G ![a₀, a₁, a₂] b Y := by
-  have := Fintype.ofFinite V
   unfold triangleCompleteCount
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
     Matrix.cons_val_two, Matrix.tail_cons]
@@ -178,13 +170,11 @@ theorem triangleCompleteCount_replace_left [Finite V] (G : SimpleGraph V) (a₀ 
   rw [hold, hnew, Set.ncard_insert_of_notMem hnot]
   omega
 
-omit [Fintype V] [DecidableEq V] in
 /-- A maximal anticonnected superset of a given finite anticonnected set exists. -/
 private theorem exists_maximal_anticonnected_superset [Finite V] (G : SimpleGraph V) (P : V → Prop)
     (Y : Set V) (hYanti : AnticonnectedSet G Y) (hYP : ∀ y ∈ Y, P y) :
     ∃ Y' : Set V, Y ⊆ Y' ∧ AnticonnectedSet G Y' ∧ (∀ y ∈ Y', P y) ∧
       ∀ Z : Set V, Y' ⊆ Z → AnticonnectedSet G Z → (∀ z ∈ Z, P z) → Z = Y' := by
-  have := Fintype.ofFinite V
   classical
   let C : Set (Set V) :=
     {Z : Set V | Y ⊆ Z ∧ AnticonnectedSet G Z ∧ ∀ z ∈ Z, P z}
@@ -196,7 +186,6 @@ private theorem exists_maximal_anticonnected_superset [Finite V] (G : SimpleGrap
   have hZC : Z ∈ C := ⟨hYY'.trans hsub, hanti, hP⟩
   exact Set.Subset.antisymm (hY'max.2 hZC hsub) hsub
 
-omit [DecidableEq V] [Fintype V] in
 /-- If an even prism has a major vertex, then there is a choice of an even prism and a set `Y` that
 minimises the number of `Y`-complete triangle vertices, and in which `Y` is maximal among
 anticonnected sets of major vertices for that prism. -/
@@ -211,7 +200,6 @@ theorem exists_optimal_evenPrismMajorChoice [Finite V] (G : SimpleGraph V) (a₀
           triangleCompleteCount G a b Y ≤ triangleCompleteCount G a' b' Y') ∧
       (∀ Z : Set V, Y ⊆ Z → AnticonnectedSet G Z →
         (∀ z ∈ Z, MajorForPrism G a b z) → Z = Y) := by
-  have := Fintype.ofFinite V
   classical
   let P : ℕ → Prop := fun n ↦
     ∃ (a b : Fin 3 → V) (R : Fin 3 → List V) (Y : Set V),
@@ -245,13 +233,11 @@ theorem exists_optimal_evenPrismMajorChoice [Finite V] (G : SimpleGraph V) (a₀
   rw [heq]
   exact hmin₁ a' b' R' Y' hgood'
 
-omit [DecidableEq V] [Fintype V] in
 /-- A major vertex cannot lie on an even prism. -/
 theorem major_not_mem_evenPrism [Finite V] (G : SimpleGraph V) (a b : Fin 3 → V)
     (R : Fin 3 → List V) (hprism : IsEvenPrism G a b (R 0) (R 1) (R 2))
     (y : V) (hymajor : MajorForPrism G a b y) :
     y ∉ {x : V | x ∈ R 0} ∪ {x : V | x ∈ R 1} ∪ {x : V | x ∈ R 2} := by
-  have := Fintype.ofFinite V
   classical
   intro hyK
   obtain ⟨i, hyRi⟩ : ∃ i : Fin 3, y ∈ R i := by

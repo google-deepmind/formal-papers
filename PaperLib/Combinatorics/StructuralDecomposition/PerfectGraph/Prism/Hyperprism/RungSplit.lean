@@ -51,8 +51,8 @@ variable {V : Type*} {G : SimpleGraph V} {A B C P Q : Fin 3 → Set V}
 /-- `P i ⊆ Aᵢ`, `Q i ⊆ Bᵢ`, and every `i`-rung runs from `P i` to `Q i` or from `A i \ P i` to `B i
 \ Q i`. -/
 structure IsRungSplit (G : SimpleGraph V) (A B C P Q : Fin 3 → Set V) : Prop where
-  PA : ∀ m : Fin 3, P m ⊆ A m
-  QB : ∀ m : Fin 3, Q m ⊆ B m
+  P_subset_A : ∀ m : Fin 3, P m ⊆ A m
+  Q_subset_B : ∀ m : Fin 3, Q m ⊆ B m
   dich : ∀ (m : Fin 3) (p : List V) (a b : V), IsRungFrom G A B C m p a b →
       (a ∈ P m ∧ b ∈ Q m) ∨ (a ∉ P m ∧ b ∉ Q m)
 
@@ -72,7 +72,7 @@ structure IsRungSplit (G : SimpleGraph V) (A B C P Q : Fin 3 → Set V) : Prop w
 theorem exists_rung_prime_of_mem_P (hH : IsHyperprism G A B C) (hs : IsRungSplit G A B C P Q)
     {m : Fin 3} {a : V} (ha : a ∈ P m) :
     ∃ (p : List V) (b : V), IsRungFrom G A B C m p a b ∧ b ∈ Q m := by
-  obtain ⟨p, b, hp⟩ := exists_rung_from_A hH m (hs.PA m ha)
+  obtain ⟨p, b, hp⟩ := exists_rung_from_A hH m (hs.P_subset_A m ha)
   rcases hs.dich m p a b hp with ⟨-, hb⟩ | ⟨hcon, -⟩
   · exact ⟨p, b, hp, hb⟩
   · exact absurd ha hcon
@@ -81,7 +81,7 @@ theorem exists_rung_prime_of_mem_P (hH : IsHyperprism G A B C) (hs : IsRungSplit
 theorem exists_rung_prime_of_mem_Q (hH : IsHyperprism G A B C) (hs : IsRungSplit G A B C P Q)
     {m : Fin 3} {b : V} (hb : b ∈ Q m) :
     ∃ (p : List V) (a : V), IsRungFrom G A B C m p a b ∧ a ∈ P m := by
-  obtain ⟨p, a, hp⟩ := exists_rung_from_B hH m (hs.QB m hb)
+  obtain ⟨p, a, hp⟩ := exists_rung_from_B hH m (hs.Q_subset_B m hb)
   rcases hs.dich m p a b hp with ⟨ha, -⟩ | ⟨-, hcon⟩
   · exact ⟨p, a, hp, ha⟩
   · exact absurd hb hcon

@@ -45,9 +45,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge, let `J` be 3-connected, and let `L(H)` be an appearance of `J` in `G` with
 cliques `N c` at the vertices of `H`. Let `F` be a connected set outside the appearance whose
 attachments are not local and which has no major vertex. Then there is an induced path `P` in `F`
@@ -98,7 +97,6 @@ theorem exists_path_of_nonlocal_attachments [Finite V] (G : SimpleGraph V) (hG :
             (∀ x ∈ P, ∀ y ∈ K, y ≠ r₁ → G.Adj x y →
               (x = p₁ ∧ y ∈ N b₁ \ {r₁}) ∨ (x = p₂ ∧ y ∈ N b₂ \ {r₂})) ∧
             Even (pathLength P))))) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨F₀, hF₀F, hF₀ne, hF₀conn, hF₀notlocal, hF₀min⟩ :=
     exists_minimal_nonlocal_connected_subset

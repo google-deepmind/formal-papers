@@ -44,7 +44,6 @@ of Chudnovsky, Robertson, Seymour and Thomas (2006). -/
 theorem inF10_of_recalcitrant [Finite V] (G : SimpleGraph V) (hG : Recalcitrant G) :
     InF10 G := by
   classical
-  have := Fintype.ofFinite V
   have hole_no3 : ∀ (H : SimpleGraph V) (C : List V), IsHoleList H C →
       6 ≤ holeLength C → ∀ v : V, v ∈ C →
       ¬ ∃ x y z : V, (∃ k : ℕ, [x, y, z] <+: C.rotate k) ∧
@@ -68,8 +67,8 @@ theorem inF10_of_recalcitrant [Finite V] (G : SimpleGraph V) (hG : Recalcitrant 
       rw [hvi, hx0]; exact hvx
     have hay : H.Adj ((x :: y :: z :: t)[i]'hi) ((x :: y :: z :: t)[1]'h1) := by
       rw [hvi, hy1]; exact hvy
-    have hix := (hole_adj_iff hD hi h0).mp hax
-    have hiy := (hole_adj_iff hD hi h1).mp hay
+    have hix := (hD.adj_iff hi h0).mp hax
+    have hiy := (hD.adj_iff hi h1).mp hay
     have e2 : (0 + 1) % (x :: y :: z :: t).length = 1 := Nat.mod_eq_of_lt (by omega)
     have e3 : (1 + 1) % (x :: y :: z :: t).length = 2 := Nat.mod_eq_of_lt (by omega)
     by_cases hc : i + 1 = (x :: y :: z :: t).length

@@ -41,16 +41,14 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Translate the neighbour count on a triangle into its three possible pairs. -/
 private theorem two_neighbors_iff [Finite V] {G : SimpleGraph V} {x z w y : V}
     (hxz : x ≠ z) (hxw : x ≠ w) (hzw : z ≠ w) :
     2 ≤ (({x, z, w} : Set V) ∩ G.neighborSet y).ncard ↔
       (G.Adj y x ∧ G.Adj y z) ∨ (G.Adj y x ∧ G.Adj y w) ∨
         (G.Adj y z ∧ G.Adj y w) := by
-  have := Fintype.ofFinite V
   constructor
   · intro hc
     obtain ⟨u, ⟨hu, huy⟩, v, ⟨hv, hvy⟩, huv⟩ :=
@@ -63,8 +61,7 @@ private theorem two_neighbors_iff [Finite V] {G : SimpleGraph V} {x z w y : V}
     · exact ⟨x, ⟨by simp, hyx⟩, w, ⟨by simp, hyw⟩, hxw⟩
     · exact ⟨z, ⟨by simp, hyz⟩, w, ⟨by simp, hyw⟩, hzw⟩
 
-omit [DecidableEq V] [Fintype V] in
-private theorem oriented_contradiction [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
+private theorem oriented_contradiction {G : SimpleGraph V} (hG : IsBerge G)
     {a b : Fin 3 → V} {R : Fin 3 → List V}
     (h : FormPrism G a b (R 0) (R 1) (R 2))
     (heven1 : Even (pathLength (R 1))) (heven2 : Even (pathLength (R 2)))
@@ -77,7 +74,6 @@ private theorem oriented_contradiction [Finite V] {G : SimpleGraph V} (hG : IsBe
       (G.Adj y (b 0) ∧ G.Adj y (b 2)) ∨ (G.Adj y (b 1) ∧ G.Adj y (b 2))) :
     False := by
   classical
-  have := Fintype.ofFinite V
   let R' : Fin 3 → List V := ![P', R 1, R 2]
   have hnew : FormPrism G ![a', a 1, a 2] b (R' 0) (R' 1) (R' 2) := h'
   have hlen1' : 3 ≤ (R' 1).length := by
@@ -128,7 +124,6 @@ private theorem oriented_contradiction [Finite V] {G : SimpleGraph V} (hG : IsBe
   obtain ⟨x, hx, hyx⟩ := hneighbor
   exact hforbid x hx hyx
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let a prism in a Berge graph have even second and third rungs of length at least two, and let
 its first rung be replaced to give another prism. Then every major vertex of the old prism has at
 least two neighbours in the new top triangle. -/
@@ -142,7 +137,6 @@ theorem replacement_neighbors [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
     {y : V} (hy : MajorForPrism G a b y) :
     2 ≤ (({a', a 1, a 2} : Set V) ∩ G.neighborSet y).ncard := by
   classical
-  have := Fintype.ofFinite V
   have hA := (two_neighbors_iff (h.1 0 1 (by decide)).ne
     (h.1 0 2 (by decide)).ne (h.1 1 2 (by decide)).ne).mp hy.1
   have hB := (two_neighbors_iff (h.2.1 0 1 (by decide)).ne

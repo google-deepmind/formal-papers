@@ -36,9 +36,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 private theorem path_length_two_of_star_ends
     {G : SimpleGraph V} {A C B : Set V} {a b : V} {R : List V}
     (hA : A.Nonempty) (hR : IsBanister G A C B a R b) : 2 ≤ R.length := by
@@ -54,7 +53,6 @@ private theorem path_length_two_of_star_ends
   have hzb : z = b := Option.some.inj hR.isPathFrom.2.2
   exact hab (hza.symm.trans hzb)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `a-E-b` be `b`-optimal, let `a₀-P-b` be a banister, and let `r-Q-v` be a banister whose left
 end is born earlier than `a`. Then the tail of `P` and `Q` without its last vertex share no vertex
 and have no edge between them. -/

@@ -37,9 +37,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 private theorem step_symm {G : SimpleGraph V} {A C B : Set V}
     {a₁ b₁ a₂ b₂ : V} {R₁ R₂ : List V}
     (h : IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂) :
@@ -49,7 +48,6 @@ private theorem step_symm {G : SimpleGraph V} {A C B : Set V}
   rw [G.adj_comm, h.adj_iff v hv u hu]
   tauto
 
-omit [DecidableEq V] [Fintype V] in
 /-- An old rung remains a rung after adjoining a banister `r-Q-v` to the strip. -/
 private theorem rung_adjoin_banister {G : SimpleGraph V} {A C B : Set V}
     {r v a b : V} {Q R : List V} (hQ : IsBanister G A C B r Q v)
@@ -68,7 +66,6 @@ private theorem rung_adjoin_banister {G : SimpleGraph V} {A C B : Set V}
     · rw [Set.mem_singleton_iff.mp hzv] at hz
       exact absurd (rung_mem_strip hR v hz) (hQ.notMem v hvQ)
 
-omit [DecidableEq V] [Fintype V] in
 /-- A banister `r-Q-v` becomes a rung of the strip enlarged by `r`, `v`, and `interior Q`. -/
 private theorem isRungOfStrip_of_banister {G : SimpleGraph V} {A C B : Set V}
     {r v : V} {Q : List V} (hQ : IsBanister G A C B r Q v) :
@@ -81,7 +78,6 @@ private theorem isRungOfStrip_of_banister {G : SimpleGraph V} {A C B : Set V}
     · exact absurd (Or.inl (Or.inr hzB)) (hQ.notMem z hz)
     · exact hzv
 
-omit [DecidableEq V] [Fintype V] in
 /-- A banister `r-Q-v` and any old rung `a₁-R-b` form a step in the enlarged strip. -/
 private theorem isStep_of_banister_rung {G : SimpleGraph V} {A C B : Set V}
     {r v a₁ b : V} {Q R : List V} (hQ : IsBanister G A C B r Q v)
@@ -112,7 +108,6 @@ private theorem isStep_of_banister_rung {G : SimpleGraph V} {A C B : Set V}
     · exact hQ.isLeftStar.complete _ hR.left_mem
     · exact hQ.isRightStar.complete _ hR.right_mem
 
-omit [DecidableEq V] [Fintype V] in
 /-- A partition of `S ∪ {w}` (with `w ∉ S`) either restricts to a partition of `S` after deleting
 `w` from the part containing it, or separates `{w}` from `S`. -/
 private theorem partition_union_singleton_cases {S X Y : Set V} {w : V}
@@ -160,7 +155,6 @@ private theorem partition_union_singleton_cases {S X Y : Set V} {w : V}
       · exact hzX
       · exact absurd ⟨z, hzY, fun h => hwS (h ▸ hzS)⟩ hYd
 
-omit [DecidableEq V] [Fintype V] in
 /-- Adding all vertices of one outside banister as one new rung preserves
 step-connectedness. -/
 private theorem stepConnected_adjoin_banister
@@ -255,7 +249,6 @@ private theorem stepConnected_adjoin_banister
       · exact ⟨r, Q, v, a₁, R, b, hnewstep, Or.inr hvX, Or.inr (hBY hR.right_mem)⟩
       · exact ⟨a₁, R, b, r, Q, v, step_symm hnewstep, Or.inr (hBX hR.right_mem), Or.inr hvY⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `a-P-b` and `r-Q-v` are separated banisters whose only end-attachments are `a-r` and `b-v`,
 then `a-P-b` remains a banister for the strip enlarged by `r-Q-v`. -/
 private theorem isBanister_adjoin_banister
@@ -329,7 +322,6 @@ private theorem isBanister_adjoin_banister
     · exact hP.interior_anticomplete hz (Or.inr hyC)
     · exact hcross z hzTail y (hDdrop y hyD)
 
-omit [DecidableEq V] [Fintype V] in
 /-- If the old banister and the new rung have precisely the endpoint
 attachments supplied by the parity lemma, the construction is a strict
 staircase enlargement and contradicts maximality. -/

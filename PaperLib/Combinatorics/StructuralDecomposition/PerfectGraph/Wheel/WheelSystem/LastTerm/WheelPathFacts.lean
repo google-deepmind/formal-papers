@@ -41,53 +41,60 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-- The common hypotheses of the result on paths with complete ends: `X` and `Y` are disjoint,
 nonempty, anticonnected and complete to each other, and `P` is a path from `a` to `b` off `X ∪ Y` of
 length at least four whose only `X`-complete vertices are `a` and `b`. -/
 structure WheelPathHypotheses (G : SimpleGraph V) (X Y : Set V) (P : List V) (a b : V) : Prop where
+  /-- `X` and `Y` are disjoint. -/
   disjoint : Disjoint X Y
-  nonemptyX : X.Nonempty
-  nonemptyY : Y.Nonempty
-  antiX : AnticonnectedSet G X
-  antiY : AnticonnectedSet G Y
-  completeXY : G.IsCompleteBetween X Y
-  path : IsPathFrom G P a b
-  outside : ∀ v ∈ P, v ∉ X ∧ v ∉ Y
-  length : 4 ≤ pathLength P
-  completeEnds : ∀ v ∈ P, VertexComplete G v X ↔ (v = a ∨ v = b)
+  /-- `X` is nonempty. -/
+  nonempty_X : X.Nonempty
+  /-- `Y` is nonempty. -/
+  nonempty_Y : Y.Nonempty
+  /-- `X` is anticonnected. -/
+  anticonnectedSet_X : AnticonnectedSet G X
+  /-- `Y` is anticonnected. -/
+  anticonnectedSet_Y : AnticonnectedSet G Y
+  /-- `X` is complete to `Y`. -/
+  isCompleteBetween : G.IsCompleteBetween X Y
+  /-- `P` is a path from `a` to `b`. -/
+  isPathFrom : IsPathFrom G P a b
+  /-- `P` avoids `X ∪ Y`. -/
+  notMem : ∀ v ∈ P, v ∉ X ∧ v ∉ Y
+  /-- `P` has length at least four. -/
+  four_le_pathLength : 4 ≤ pathLength P
+  /-- The only `X`-complete vertices of `P` are its ends. -/
+  vertexComplete_iff : ∀ v ∈ P, VertexComplete G v X ↔ (v = a ∨ v = b)
 
-omit [DecidableEq V] [Fintype V] in
 /-- In `F₅`, a path with the common hypotheses has even length, by the result on odd paths with
 complete ends. -/
 theorem WheelPathHypotheses.even [Finite V] {G : SimpleGraph V} {X Y : Set V} {P : List V} {a b : V}
     (h : WheelPathHypotheses G X Y P a b) (hG : InF5 G) : Even (pathLength P) := by
   classical
-  have := Fintype.ofFinite V
   apply Nat.not_odd_iff_even.mp
   intro hodd
-  have hlen : 5 ≤ P.length := by have := h.length; simp only [pathLength] at this; omega
+  have hlen : 5 ≤ P.length := by have := h.four_le_pathLength; simp only [pathLength] at this; omega
   have hna : ¬ G.Adj a b := by
-    have hh := path_ends_not_adj h.path.1 (by omega)
-    have hfirst := getElem_zero_of_head? h.path.2.1 (by omega)
-    have hlast := getElem_last_of_getLast? h.path.2.2 (by omega)
+    have hh := path_ends_not_adj h.isPathFrom.1 (by omega)
+    have hfirst := getElem_zero_of_head? h.isPathFrom.2.1 (by omega)
+    have hlast := getElem_last_of_getLast? h.isPathFrom.2.2 (by omega)
     simpa only [hfirst, hlast] using hh
-  rcases complete_edge_or_short_of_odd_path G hG P a b h.path hodd X
-      (fun v hv hvP => (h.outside v hvP).1 hv) h.antiX
-      ((h.completeEnds a (mem_of_head?_eq_some h.path.2.1)).mpr (Or.inl rfl))
-      ((h.completeEnds b (mem_of_getLast?_eq_some h.path.2.2)).mpr (Or.inr rfl)) with
+  rcases complete_edge_or_short_of_odd_path G hG P a b h.isPathFrom hodd X
+      (fun v hv hvP => (h.notMem v hvP).1 hv) h.anticonnectedSet_X
+      ((h.vertexComplete_iff a (mem_of_head?_eq_some h.isPathFrom.2.1)).mpr (Or.inl rfl))
+      ((h.vertexComplete_iff b (mem_of_getLast?_eq_some h.isPathFrom.2.2)).mpr (Or.inr rfl)) with
     ⟨u, hu, v, hv, huv, huX, hvX⟩ | hshort
-  · rcases (h.completeEnds u hu).mp huX with rfl | rfl <;>
-      rcases (h.completeEnds v hv).mp hvX with he | he
+  · rcases (h.vertexComplete_iff u hu).mp huX with rfl | rfl <;>
+      rcases (h.vertexComplete_iff v hv).mp hvX with he | he
     · exact G.irrefl (he ▸ huv)
     · exact hna (he ▸ huv)
     · exact hna (he ▸ huv.symm)
     · exact G.irrefl (he ▸ huv)
-  · have := h.length
+  · have := h.four_le_pathLength
     omega
 
-omit [Fintype V] [DecidableEq V] in
 /-- Suppose there is no pseudowheel with hub `Y`. If a path with the common hypotheses has `a`
 `Y`-complete, its second vertex not `Y`-complete, and some other vertex `Y`-complete, then `b` is
 `Y`-complete. Otherwise the path would give a pseudowheel. -/
@@ -99,9 +106,10 @@ theorem WheelPathHypotheses.last_complete {G : SimpleGraph V} {X Y : Set V} {P :
     (hother : ∃ v ∈ P, v ≠ a ∧ VertexComplete G v Y) : VertexComplete G b Y := by
   by_contra hb
   apply hno
-  refine ⟨X, P, ⟨h.disjoint, h.nonemptyX, h.nonemptyY, h.antiX, h.antiY, h.completeXY⟩,
-    a, u, b, ⟨h.path, hsecond, h.outside, ?_⟩, h.completeEnds, ha, hother, hu, hb⟩
-  have := h.length
+  refine ⟨X, P, ⟨h.disjoint, h.nonempty_X, h.nonempty_Y, h.anticonnectedSet_X,
+      h.anticonnectedSet_Y, h.isCompleteBetween⟩,
+    a, u, b, ⟨h.isPathFrom, hsecond, h.notMem, ?_⟩, h.vertexComplete_iff, ha, hother, hu, hb⟩
+  have := h.four_le_pathLength
   simp only [pathLength] at this
   omega
 
@@ -113,7 +121,6 @@ position `r` with `r + 1 < |P|`, such that `r - l` is odd. -/
     (∀ j (hj : j < P.length), l ≤ j → j ≤ r → VertexComplete G P[j] Y) ∧
     ¬ VertexComplete G P[l - 1] Y ∧ ¬ VertexComplete G P[r + 1] Y
 
-omit [Fintype V] [DecidableEq V] in
 /-- An internal maximal run of `Y`-complete vertices with odd length gives either four consecutive
 `Y`-complete vertices or two adjacent `Y`-complete vertices whose other neighbours on the path are
 not `Y`-complete. -/

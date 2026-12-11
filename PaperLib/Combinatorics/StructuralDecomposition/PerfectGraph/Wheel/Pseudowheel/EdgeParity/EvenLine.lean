@@ -99,7 +99,7 @@ private theorem false_of_length_three_line
     rcases (hXuniq _ (List.getElem_mem hm)).mp hcon with h | h
     · exact path_ne_of_ne_index hp hm h0lt (by omega) (h.trans hp0.symm)
     · exact path_ne_of_ne_index hp hm hLlt (by omega) (h.trans hpL.symm)
-  have hSnd : ((p.drop i).take (j - i + 1)).Nodup := path_nodup (isPathFrom_slice hp hij' hj).1
+  have hSnd : ((p.drop i).take (j - i + 1)).Nodup := (isPathFrom_slice hp hij' hj).1.nodup
   have hInd : (interior ((p.drop i).take (j - i + 1))).Nodup := by
     rw [interior]
     exact List.Nodup.sublist ((List.dropLast_sublist _).trans (List.tail_sublist _)) hSnd
@@ -109,7 +109,7 @@ private theorem false_of_length_three_line
   obtain ⟨k, hk, hk1, hk2, rfl⟩ := (mem_interior_slice_iff hp hij' hj).mp hcmem
   obtain ⟨k', hk', hk'1, hk'2, rfl⟩ := (mem_interior_slice_iff hp hij' hj).mp hdmem
   have hkne : k ≠ k' := by rintro rfl; exact hcd rfl
-  have hadjcd : G.Adj (p[k]'hk) (p[k']'hk') := (path_adj_iff hp hk hk').mpr (by omega)
+  have hadjcd : G.Adj (p[k]'hk) (p[k']'hk') := (hp.adj_iff hk hk').mpr (by omega)
   have hcnX : ¬ VertexComplete G (p[k]'hk) X := hnotend k hk (by omega) (by omega)
   have hdnX : ¬ VertexComplete G (p[k']'hk') X := hnotend k' hk' (by omega) (by omega)
   -- Since `p.length ≥ 5`, either `0 < i` (use `p₁`) or `j < p.length - 1` (use `pₙ`).
@@ -118,15 +118,15 @@ private theorem false_of_length_three_line
   · refine endgame (z := p[0]'h0lt) hBerge hXY hcompl hXa hadjcd (hnX k hk) (hnX k' hk')
       hcnX hdnX ?_ ?_ ?_ ?_ ?_ hq hqodd hqint
     · exact (hXuniq _ (List.getElem_mem h0lt)).mpr (Or.inl hp0)
-    · rw [path_adj_iff hp h0lt hk]; omega
-    · rw [path_adj_iff hp h0lt hk']; omega
+    · rw [hp.adj_iff h0lt hk]; omega
+    · rw [hp.adj_iff h0lt hk']; omega
     · exact path_ne_of_ne_index hp h0lt hk (by omega)
     · exact path_ne_of_ne_index hp h0lt hk' (by omega)
   · refine endgame (z := p[p.length - 1]'hLlt) hBerge hXY hcompl hXa hadjcd (hnX k hk)
       (hnX k' hk') hcnX hdnX ?_ ?_ ?_ ?_ ?_ hq hqodd hqint
     · exact (hXuniq _ (List.getElem_mem hLlt)).mpr (Or.inr hpL)
-    · rw [path_adj_iff hp hLlt hk]; omega
-    · rw [path_adj_iff hp hLlt hk']; omega
+    · rw [hp.adj_iff hLlt hk]; omega
+    · rw [hp.adj_iff hLlt hk']; omega
     · exact path_ne_of_ne_index hp hLlt hk (by omega)
     · exact path_ne_of_ne_index hp hLlt hk' (by omega)
 
@@ -150,7 +150,6 @@ theorem line_even_of_both_ends_YComplete [Finite V]
     (hcj : VertexComplete G (p[j]'hj) Y) :
     Even (j - i) := by
   classical
-  have := Fintype.ofFinite V
   rcases Nat.even_or_odd (j - i) with hev | hodd
   · exact hev
   exfalso
@@ -177,7 +176,7 @@ theorem line_even_of_both_ends_YComplete [Finite V]
       by_contra hcon; push Not at hcon; exact hint a ha (by omega) (by omega) hcu
     have hEb : b = i ∨ b = j := by
       by_contra hcon; push Not at hcon; exact hint b hb (by omega) (by omega) hcv
-    have hidx := (path_adj_iff hp ha hb).mp hadjuv
+    have hidx := (hp.adj_iff ha hb).mp hadjuv
     omega
   · obtain ⟨h3, c, d, hIeq, q, hq, hqodd, hqint⟩ := hthree
     have hji : j = i + 3 := by rw [hSpl] at h3; omega

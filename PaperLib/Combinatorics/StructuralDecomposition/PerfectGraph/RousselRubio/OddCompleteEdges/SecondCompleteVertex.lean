@@ -43,8 +43,8 @@ variable {G : SimpleGraph V} {z : V} {c : EvenEdgeCounterexample G z}
 
 /-- The path of a counterexample has at least four vertices. -/
 theorem four_le_length_path (c : EvenEdgeCounterexample G z) : 4 ≤ c.core.p.length := by
-  have ho := c.core.hodd
-  have hl := c.core.hlong
+  have ho := c.core.odd_pathLength
+  have hl := c.core.one_lt_pathLength
   rw [Nat.odd_iff, pathLength] at ho
   rw [pathLength] at hl
   omega
@@ -60,11 +60,10 @@ theorem last_complete_is_second [Finite V] (hG : InF7 G) (s : FirstMissBlocks c)
       VertexComplete G (c.core.p[1]'h1) (FirstMissBlocks.missSet s) ∧
       ∀ k (hk : k < c.core.p.length),
         VertexComplete G (c.core.p[k]'hk) (FirstMissBlocks.missSet s) → k ≤ 1 := by
-  have := Fintype.ofFinite V
   classical
   have hlen := four_le_length_path c
   have hp0 : c.core.p[0]'(by omega) = c.core.p₁ :=
-    getElem_zero_of_head? c.core.hp.head?_eq (by omega)
+    getElem_zero_of_head? c.core.isPathFrom.head?_eq (by omega)
   obtain ⟨j, hj, hjC, hjmax⟩ := exists_max_complete_index
     G (FirstMissBlocks.missSet s) c.core.p (by omega) (by
         rw [hp0]; exact FirstMissBlocks.vertexComplete_p₁_missSet s)
@@ -88,28 +87,28 @@ theorem last_complete_is_second [Finite V] (hG : InF7 G) (s : FirstMissBlocks c)
   have hSl : 4 ≤ S.length := by
     dsimp [S, FirstMissBlocks.antiPrefix]
     simp only [List.length_append, List.length_singleton, List.length_take]
-    have := s.hXlong
-    have := s.ht₀
+    have := s.one_lt_length_qX
+    have := s.t₀_lt_length
     omega
   have hSP : ∀ v ∈ S, v ∈ c.core.p → v = c.core.p₁ := by
     intro v hv hvP
     rcases List.mem_append.mp hv with hv | hv
     · rcases FirstMissBlocks.antiPrefix_subset s v hv with hx | hy
-      · exact (c.core.houtX v hvP hx).elim
-      · exact (c.core.houtY v hvP hy).elim
+      · exact (c.core.notMem_X v hvP hx).elim
+      · exact (c.core.notMem_Y v hvP hy).elim
     · simpa using hv
   have hzS : z ∉ S := by
     intro hz
     rcases List.mem_append.mp hz with hz | hz
-    · exact c.hz (FirstMissBlocks.antiPrefix_subset s z hz)
-    · apply c.core.hzP
+    · exact c.z_notMem_union (FirstMissBlocks.antiPrefix_subset s z hz)
+    · apply c.core.z_notMem
       have he : z = c.core.p₁ := by simpa using hz
       exact (congrArg (fun v => v ∈ c.core.p) he).mpr
-        (mem_of_head?_eq_some c.core.hp.head?_eq)
+        (mem_of_head?_eq_some c.core.isPathFrom.head?_eq)
   have hzcomp : ∀ v ∈ S, v ≠ c.core.p₁ → G.Adj z v := by
     intro v hv hne
     rcases List.mem_append.mp hv with hv | hv
-    · exact c.hzXY v (FirstMissBlocks.antiPrefix_subset s v hv)
+    · exact c.vertexComplete_z v (FirstMissBlocks.antiPrefix_subset s v hv)
     · exact (hne (by simpa using hv)).elim
   have hint : ∀ v ∈ interior S,
       G.Adj v (c.core.p[j]'hj) ∨ G.Adj v c.core.pₙ := by
@@ -121,23 +120,22 @@ theorem last_complete_is_second [Finite V] (hG : InF7 G) (s : FirstMissBlocks c)
       · exact (hparts.2.2 (by simpa using hv)).elim
     rcases FirstMissBlocks.antiPrefix_subset s v hvR with hx | hy
     · exact Or.inl (hjC v (Or.inl ⟨hx, hparts.2.1⟩)).symm
-    · exact Or.inr (((c.core.hYuniq c.core.pₙ
-        (mem_of_getLast?_eq_some c.core.hp.getLast?_eq)).mpr rfl) v hy).symm
+    · exact Or.inr (((c.core.vertexComplete_Y_iff c.core.pₙ
+        (mem_of_getLast?_eq_some c.core.isPathFrom.getLast?_eq)).mpr rfl) v hy).symm
   have hj1 := complete_index_eq_one G hG.1.1 c.core.p
-    c.core.p₁ c.core.pₙ s.x₁ z c.core.hp hlen (FirstMissBlocks.x₁_notMem_path s) c.core.hzP
-    hxonly c.core.hzanti S hS hSl hSP hzS hzcomp j hj hjpos hint
+    c.core.p₁ c.core.pₙ s.x₁ z c.core.isPathFrom hlen (FirstMissBlocks.x₁_notMem_path s)
+    c.core.z_notMem hxonly c.core.vertexAnticomplete_z S hS hSl hSP hzS hzcomp j hj hjpos hint
   subst j
   exact ⟨hj, hjC, hjmax⟩
 
 /-- The interior of the antipath prefix lies in `W`. -/
-theorem FirstMissBlocks.interior_antiPrefix_subset_missSet [Finite V] (s : FirstMissBlocks c) :
+theorem FirstMissBlocks.interior_antiPrefix_subset_missSet (s : FirstMissBlocks c) :
     ∀ v ∈ interior (FirstMissBlocks.antiPrefix s), v ∈ FirstMissBlocks.missSet s := by
   classical
-  have := Fintype.ofFinite V
   intro v hv
   have hparts := (mem_interior_iff_of_pathFrom (FirstMissBlocks.isAntipathFrom_antiPrefix s)).mp hv
   rcases List.mem_append.mp hparts.1 with hx | hy
-  · exact Or.inl ⟨(s.hXverts v).mp hx, hparts.2.1⟩
+  · exact Or.inl ⟨(s.mem_qX_iff v).mp hx, hparts.2.1⟩
   · right
     obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hy
     have hit : i < s.t₀ + 1 := lt_of_lt_of_le hi (List.length_take_le _ _)
@@ -149,7 +147,7 @@ theorem FirstMissBlocks.interior_antiPrefix_subset_missSet [Finite V] (s : First
       rfl
     have hi' : i < (s.qY.take s.t₀).length := by
       simp only [List.length_take]
-      have := s.ht₀
+      have := s.t₀_lt_length
       omega
     simpa using (List.getElem_mem hi' : (s.qY.take s.t₀)[i]'hi' ∈ s.qY.take s.t₀)
 
@@ -164,29 +162,28 @@ theorem second_prefix_antihole [Finite V] (hG : InF7 G) (s : FirstMissBlocks c)
     (hp₂W : VertexComplete G (c.core.p[1]'h1) (FirstMissBlocks.missSet s)) :
     IsAntiholeList G ((c.core.p[1]'h1) :: FirstMissBlocks.antiPrefix s) := by
   classical
-  have := Fintype.ofFinite V
   have hp₂mem : c.core.p[1]'h1 ∈ c.core.p := List.getElem_mem h1
-  have hp0 := getElem_zero_of_head? c.core.hp.head?_eq (by omega)
+  have hp0 := getElem_zero_of_head? c.core.isPathFrom.head?_eq (by omega)
   have hx : ¬ G.Adj (c.core.p[1]'h1) s.x₁ := by
     intro ha
     have he := hxonly _ hp₂mem ha.symm
-    have := c.core.hp.nodup.getElem_inj_iff.mp (he.trans hp0.symm)
+    have := c.core.isPathFrom.nodup.getElem_inj_iff.mp (he.trans hp0.symm)
     omega
   have hout : c.core.p[1]'h1 ∉ FirstMissBlocks.antiPrefix s := by
     intro hm
     rcases FirstMissBlocks.antiPrefix_subset s _ hm with hX | hY
-    · exact c.core.houtX _ hp₂mem hX
-    · exact c.core.houtY _ hp₂mem hY
+    · exact c.core.notMem_X _ hp₂mem hX
+    · exact c.core.notMem_Y _ hp₂mem hY
   apply isAntiholeList_of_antipath_add_vertex (FirstMissBlocks.isAntipathFrom_antiPrefix s)
   · simp only [pathLength, FirstMissBlocks.antiPrefix, List.length_append, List.length_take]
-    have := s.hXlong
-    have := s.ht₀
+    have := s.one_lt_length_qX
+    have := s.t₀_lt_length
     omega
   · exact (SimpleGraph.compl_adj G _ _).mpr
-      ⟨fun he => c.core.houtX _ hp₂mem (he ▸ FirstMissBlocks.x₁_mem s), hx⟩
+      ⟨fun he => c.core.notMem_X _ hp₂mem (he ▸ FirstMissBlocks.x₁_mem s), hx⟩
   · exact (SimpleGraph.compl_adj G _ _).mpr
-      ⟨fun he => c.core.houtY _ hp₂mem (he ▸
-        ((s.hYverts _).mp (List.getElem_mem s.ht₀))),
+      ⟨fun he => c.core.notMem_Y _ hp₂mem (he ▸
+        ((s.mem_qY_iff _).mp (List.getElem_mem s.t₀_lt_length))),
        second_not_adj_missed hG s hfirst h1⟩
   · exact hout
   · intro v hv hanti

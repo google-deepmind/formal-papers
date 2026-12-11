@@ -134,7 +134,6 @@ private theorem exists_first_transitionArc [Finite V] {G : SimpleGraph V} {C : L
     (hdisj : ∀ z : V, z ∈ Z₁ → z ∈ Z₂ → False)
     (h₁ : 2 ≤ Z₁.ncard) (h₂ : 2 ≤ Z₂.ncard) :
     ∃ b s : ℕ, IsTransitionArc C hpos Z₁ Z₂ b s := by
-  have := Fintype.ofFinite V
   classical
   have hn4 : 4 ≤ C.length := hC.1
   obtain ⟨x, hx, x', hx', hxx'⟩ := (Set.one_lt_ncard (Set.toFinite Z₁)).mp (by omega)
@@ -198,7 +197,7 @@ private theorem exists_first_transitionArc [Finite V] {G : SimpleGraph V} {C : L
 
 /-- Given one transition arc between two disjoint sets of rim vertices of size at least two, there
 is a second transition arc strictly inside the complementary arc. -/
-private theorem exists_second_transitionArc [Finite V] {C : List V}
+private theorem exists_second_transitionArc {C : List V}
     (hpos : 0 < C.length) {Z₁ Z₂ : Set V}
     (hZ₁C : ∀ z ∈ Z₁, z ∈ C) (hZ₂C : ∀ z ∈ Z₂, z ∈ C)
     (hdisj : ∀ z : V, z ∈ Z₁ → z ∈ Z₂ → False)
@@ -206,7 +205,6 @@ private theorem exists_second_transitionArc [Finite V] {C : List V}
     {b s : ℕ} (harc1 : IsTransitionArc C hpos Z₁ Z₂ b s) :
     ∃ b' s' : ℕ, IsTransitionArc C hpos Z₁ Z₂ b' s' ∧
       b + s < b' ∧ b' + s' < b + C.length := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hs1, hs2, hends, hclean⟩ := harc1
   obtain ⟨e₁, e₂, he₁, he₂, hoff⟩ :

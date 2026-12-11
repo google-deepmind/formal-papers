@@ -51,12 +51,11 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
 /-- Every vertex of a step-connected strip lies on the first rung of some step. -/
-private theorem exists_step_first [Finite V] {G : SimpleGraph V} {A C B : Set V}
+private theorem exists_step_first {G : SimpleGraph V} {A C B : Set V}
     (hS : StepConnected G A C B) {v : V} (hv : v ∈ A ∪ B ∪ C) :
     ∃ (a₁ : V) (R₁ : List V) (b₁ : V) (a₂ : V) (R₂ : List V) (b₂ : V),
       IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂ ∧ v ∈ R₁ := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hs, hv₁ | hv₂⟩ := hS.exists_step v hv
   · exact ⟨a₁, R₁, b₁, a₂, R₂, b₂, hs, hv₁⟩
   · exact ⟨a₂, R₂, b₂, a₁, R₁, b₁, isStep_symm hs, hv₂⟩
@@ -79,7 +78,6 @@ private theorem vertexComplete_left_of_not_rightStar [Finite V]
     (hnright : ¬ IsRightStar G A C B qk) :
     VertexComplete G qk A := by
   classical
-  have := Fintype.ofFinite V
   have hS := hK.1.1.stepConnected
   have hban := hK.1.1.isBanister
   have hne : q₁ ≠ qk := endpoint_ne hq₁ hqk
@@ -155,7 +153,7 @@ private theorem vertexComplete_left_of_not_rightStar [Finite V]
 
 /-- When `C` is empty and `q_k` is complete to `A`, adjoining `u` and `t` produces a larger
 staircase in the complement `Gᶜ`. -/
-private theorem exists_larger_compl_staircase [Finite V] {G : SimpleGraph V}
+private theorem exists_larger_compl_staircase {G : SimpleGraph V}
     {A B : Set V} {a₀ b₀ : V} {R₀ : List V}
     (hK : StronglyMaximalStaircase G A (∅ : Set V) B a₀ R₀ b₀)
     {q : List V} {q₁ qk : V} (hq : IsAntipathFrom G q q₁ qk)
@@ -259,7 +257,6 @@ theorem stars_of_diagonal_antipath_of_adj_left_end [Finite V]
       ¬ LeftDiagonal G A C B R₀ b₀ qk)
     (hqa₀ : G.Adj q₁ a₀) (hqkb₀ : ¬ G.Adj qk b₀) :
     IsLeftStar G A C B q₁ ∧ IsRightStar G A C B qk := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hqodd, t₀, ht₀int, ht₀Q⟩ :=
     odd_and_exists_complete_interior_vertex G hG hprism

@@ -38,9 +38,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
-omit [DecidableEq W] [Fintype W] in
 /-- A branch cannot contain two distinct neighbours of one of its branch vertices. -/
 private theorem no_branch_two_neighbours [Finite W] (H : SimpleGraph W)
     (hc3 : CyclicallyThreeConnected H)
@@ -48,7 +47,6 @@ private theorem no_branch_two_neighbours [Finite W] (H : SimpleGraph W)
     (hac : a ≠ c) {q : List W} (hq : IsBranch H q) (haq : a ∈ q) (hbq : b ∈ q)
     (hcq : c ∈ q) : False := by
   classical
-  have := Fintype.ofFinite W
   have hlen : 2 ≤ q.length := by
     by_contra h
     obtain ⟨i, hi, hia⟩ := List.mem_iff_getElem.mp haq
@@ -85,7 +83,6 @@ private theorem no_branch_two_neighbours [Finite W] (H : SimpleGraph W)
   have hbint : b ∈ trackInterior (T u v) := hjb ▸ hjint
   exact hS.new u v huv b hbint ((branch_eq_range hJ hS) ▸ hb)
 
-omit [DecidableEq W] [Fintype W] in
 /-- If some branch-vertex of a cyclically 3-connected graph `H` has two edges not in `X`, then some
 set `A`, connected in `H` with the edges of `X` deleted, has at least three vertices, lies in no
 branch, and has only edges of `X` leaving it. -/
@@ -94,7 +91,6 @@ theorem exists_component [Finite W] (H : SimpleGraph W) (hc3 : CyclicallyThreeCo
     ∃ A : Set W, ConnectedSet (H.deleteEdges X) A ∧ 3 ≤ A.ncard ∧
       (¬ ∃ q : List W, IsBranch H q ∧ A ⊆ {v | v ∈ q}) ∧
       (∀ u ∈ A, ∀ v ∉ A, H.Adj u v → s(u, v) ∈ X) := by
-  have := Fintype.ofFinite W
   classical
   have hex : ∃ b ∈ branchVertices H, ¬ (incidentEdges H b \ X).Subsingleton := by
     simpa only [SaturatesLineGraph, not_forall, exists_prop] using hnotsat

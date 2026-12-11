@@ -270,7 +270,7 @@ private theorem eq_b₁_of_adj_b₀_last [Finite V] {G : SimpleGraph V} (hG : Is
 /-- In the setting of `false_of_adj_b₀_last`, the path `f` has an odd number of vertices. The path
 `f₁-⋯-f_k-b₀` followed by `R₂` back to `a₂` closes a hole, which is even since `G` is Berge, and
 `R₂` has odd length. -/
-private theorem odd_length_of_adj_b₀_last [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
+private theorem odd_length_of_adj_b₀_last {G : SimpleGraph V} (hG : IsBerge G)
     (hprism : ¬ ∃ (a b : Fin 3 → V) (R₁ R₂ R₃ : List V), IsEvenPrism G a b R₁ R₂ R₃) {A C B : Set V}
     {a₀ b₀ : V} {R₀ : List V} (hK : MaximalStaircase G A C B a₀ R₀ b₀) {F : Set V} {f : List V}
     {f₁ fk : V} (hdisj : ∀ w ∈ f, w ∉ R₀) {a₂ : V} {R₂ : List V} {b₂ : V}
@@ -782,7 +782,6 @@ theorem exists_adj_b₀_of_minimalLeftStarPath [Finite V]
     (hfk₁ : ∃ x ∈ R₁, x ≠ a₁ ∧ G.Adj fk x) (hfkb₂ : ¬ G.Adj fk b₂)
     (hfR₂ : ∀ u ∈ f, ∀ v ∈ R₂, (G.Adj u v ↔ (u = f₁ ∧ v = a₂))) :
     ∃ w ∈ f, w ≠ fk ∧ G.Adj b₀ w := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨⟨hFout, hFconn, -, -⟩, -, hFeq, hfpath, hflen, hf₁left, hf₁uniq,
     hfkatt, hattuniq, hnomajor⟩ := hS
@@ -1280,7 +1279,6 @@ private theorem endgame [Finite V]
     (hfR₂ : ∀ u ∈ f, ∀ v ∈ R₂, (G.Adj u v ↔ (u = f₁ ∧ v = a₂)))
     (hb₀_other : ∃ w ∈ f, w ≠ fk ∧ G.Adj b₀ w) :
     False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨⟨hFout, hFconn, -, -⟩, -, hFeq, hfpath, hflen, hf₁left, hf₁uniq,
     -, hattuniq, hnomajor⟩ := hS
@@ -1345,7 +1343,6 @@ theorem exists_banister_of_minimalLeftStarPath [Finite V]
     (hS : MinimalLeftStarPath G A C B R₀ F f f₁ fk) :
     ∃ (u v : V) (R : List V), (∀ w ∈ R, w ∈ F) ∧ IsBanister G A C B u R v := by
   classical
-  have := Fintype.ofFinite V
   -- a banister vertex, or no right star on the path
   rcases exists_banister_or_no_rightStar G hG hK4 hprism hbreaker A C B a₀ b₀ R₀ hK F f f₁ fk
       hS with

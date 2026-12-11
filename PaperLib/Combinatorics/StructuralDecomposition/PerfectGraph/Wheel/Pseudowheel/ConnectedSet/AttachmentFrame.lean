@@ -188,16 +188,16 @@ private theorem leap_vertices_outside_and_adj {G : SimpleGraph V} {p : List V} {
     obtain ⟨k, hk, hka⟩ := List.getElem_of_mem haP
     have h0 : (G.deleteEdges {s(u, v)}).Adj (p[k]'hk) (p[0]'hpos) :=
       hka.symm ▸ (hAdp 0 hpos).mpr (Or.inl rfl)
-    have hk1 : k = 1 := by rcases (path_adj_iff hdelPath hk hpos).mp h0 with h | h <;> omega
+    have hk1 : k = 1 := by rcases (hdelPath.adj_iff hk hpos).mp h0 with h | h <;> omega
     exact (G.deleteEdges {s(u, v)}).irrefl (hka ▸ (hAdp k hk).mpr (Or.inr (Or.inl hk1)))
   have hbnot : b ∉ p := fun hbP => by
     obtain ⟨k, hk, hkb⟩ := List.getElem_of_mem hbP
     have h0 : (G.deleteEdges {s(u, v)}).Adj (p[k]'hk) (p[0]'hpos) :=
       hkb.symm ▸ (hBdp 0 hpos).mpr (Or.inl rfl)
-    have hk1 : k = 1 := by rcases (path_adj_iff hdelPath hk hpos).mp h0 with h | h <;> omega
+    have hk1 : k = 1 := by rcases (hdelPath.adj_iff hk hpos).mp h0 with h | h <;> omega
     have hlastAdj : (G.deleteEdges {s(u, v)}).Adj (p[k]'hk) (p[p.length - 1]'(by omega)) :=
       hkb.symm ▸ (hBdp (p.length - 1) (by omega)).mpr (Or.inr (Or.inr rfl))
-    rcases (path_adj_iff hdelPath hk (by omega)).mp hlastAdj with h | h <;> omega
+    rcases (hdelPath.adj_iff hk (by omega)).mp hlastAdj with h | h <;> omega
   have htrans : ∀ z ∈ p, ∀ w : V, w ∉ p → ((G.deleteEdges {s(u, v)}).Adj w z ↔ G.Adj w z) := by
     intro z _ w hw
     rw [SimpleGraph.deleteEdges_adj]
@@ -343,19 +343,27 @@ theorem false_of_two_caps {G : SimpleGraph V} (hG : InF7 G)
 path `Q` from the vertex at position `a` through `F` to the unique `X`-complete vertex `f_k` of `F`,
 and the first and last positions of the subpaths of `P` that cover the attachments of `F \ {f_k}`
 and of `F \ {f₁}`. -/
+@[ext]
 structure AttachmentFrame (G : SimpleGraph V) (X Y : Set V) (P : List V) (F : Set V)
     (a b : ℕ) (halen : a < P.length) where
   /-- The path `p_a-f₁-⋯-f_k` from `P[a]` through `F` ending at the unique `X`-complete vertex
   in `F`. -/
   Q : List V
-  hQl : IsPathList G Q
-  hQlen3 : 3 ≤ Q.length
-  hQfrom : IsPathFrom G Q (P[a]'halen) (Q[Q.length - 1]'(by omega))
-  htailF : ∀ z : V, z ∈ Q.tail ↔ z ∈ F
-  hFmem : ∀ z : V, z ∈ F ↔
+  /-- `Q` is a path. -/
+  isPathList : IsPathList G Q
+  /-- `Q` has at least three vertices. -/
+  three_le_length : 3 ≤ Q.length
+  /-- `Q` runs from `P[a]` to its last vertex `f_k`. -/
+  isPathFrom : IsPathFrom G Q (P[a]'halen) (Q[Q.length - 1]'(by omega))
+  /-- The vertices of `Q` after the first are exactly those of `F`. -/
+  mem_tail_iff : ∀ z : V, z ∈ Q.tail ↔ z ∈ F
+  /-- The vertices of `F` are the vertices of `Q` at positions at least `1`. -/
+  mem_F_iff : ∀ z : V, z ∈ F ↔
     ∃ (i : ℕ) (hi : i < Q.length), 1 ≤ i ∧ Q[i]'hi = z
-  hfkX : VertexComplete G (Q[Q.length - 1]'(by omega)) X
-  huniqueX : ∀ z ∈ F, VertexComplete G z X → z = Q[Q.length - 1]'(by omega)
+  /-- The last vertex `f_k` of `Q` is `X`-complete. -/
+  vertexComplete_last : VertexComplete G (Q[Q.length - 1]'(by omega)) X
+  /-- `f_k` is the only `X`-complete vertex of `F`. -/
+  eq_last_of_vertexComplete : ∀ z ∈ F, VertexComplete G z X → z = Q[Q.length - 1]'(by omega)
   /-- The first index on `P` of the subpath `P₁` covering the attachments of `F \ {f_k}`. -/
   α : ℕ
   /-- The last index on `P` of the subpath `P₁` covering the attachments of `F \ {f_k}`. -/
@@ -366,26 +374,41 @@ structure AttachmentFrame (G : SimpleGraph V) (X Y : Set V) (P : List V) (F : Se
   /-- The last index (0-indexed) on `P` of the subpath `P₂` covering the attachments of
   `F \ {f₁}`. -/
   b₂ : ℕ
-  hαlt : α < P.length
-  hβlt : β < P.length
-  ha₂lt : a₂ < P.length
-  hb₂lt : b₂ < P.length
-  hαa : α ≤ a
-  haβ : a ≤ β
-  hβb : β ≤ b
-  hαatt : P[α]'hαlt ∈
+  /-- `α` is a position of `P`. -/
+  α_lt_length : α < P.length
+  /-- `β` is a position of `P`. -/
+  β_lt_length : β < P.length
+  /-- `a₂` is a position of `P`. -/
+  a₂_lt_length : a₂ < P.length
+  /-- `b₂` is a position of `P`. -/
+  b₂_lt_length : b₂ < P.length
+  /-- `α` is at most `a`. -/
+  α_le_a : α ≤ a
+  /-- `a` is at most `β`. -/
+  a_le_β : a ≤ β
+  /-- `β` is at most `b`. -/
+  β_le_b : β ≤ b
+  /-- The vertex of `P` at position `α` is an attachment of the interior of `Q`. -/
+  getElem_α_mem_attachments : P[α]'α_lt_length ∈
     attachments G {z : V | z ∈ interior Q} {z : V | z ∈ P}
-  hβatt : P[β]'hβlt ∈
+  /-- The vertex of `P` at position `β` is an attachment of the interior of `Q`. -/
+  getElem_β_mem_attachments : P[β]'β_lt_length ∈
     attachments G {z : V | z ∈ interior Q} {z : V | z ∈ P}
-  hW₁range : ∀ (j : ℕ) (hj : j < P.length),
+  /-- Every attachment of the interior of `Q` on `P` lies between positions `α` and `β`. -/
+  α_le_and_le_β_of_mem_attachments : ∀ (j : ℕ) (hj : j < P.length),
     P[j]'hj ∈ attachments G {z : V | z ∈ interior Q} {z : V | z ∈ P} →
       α ≤ j ∧ j ≤ β
-  hαβnoY : ∀ (j : ℕ) (hj : j < P.length), α < j → j < β →
+  /-- No vertex of `P` strictly between positions `α` and `β` is `Y`-complete. -/
+  not_vertexComplete_of_α_lt_of_lt_β : ∀ (j : ℕ) (hj : j < P.length), α < j → j < β →
     ¬ VertexComplete G (P[j]'hj) Y
-  hP₂noY : ∀ (j : ℕ) (hj : j < P.length), a₂ < j → j < b₂ →
+  /-- No vertex of `P` strictly between positions `a₂` and `b₂` is `Y`-complete. -/
+  not_vertexComplete_of_a₂_lt_of_lt_b₂ : ∀ (j : ℕ) (hj : j < P.length), a₂ < j → j < b₂ →
     ¬ VertexComplete G (P[j]'hj) Y
-  hP₂ends : (a₂ = 0 ∧ b₂ = 0) ∨ b₂ = P.length - 1
-  hW₂range : ∀ (j : ℕ) (hj : j < P.length),
+  /-- Either `P₂` is the first vertex of `P`, or it ends at the last vertex of `P`. -/
+  a₂_eq_zero_and_b₂_eq_zero_or_b₂_eq : (a₂ = 0 ∧ b₂ = 0) ∨ b₂ = P.length - 1
+  /-- Every attachment on `P` of `Q` without its first two vertices lies between positions `a₂`
+  and `b₂`. -/
+  a₂_le_and_le_b₂_of_mem_attachments : ∀ (j : ℕ) (hj : j < P.length),
     P[j]'hj ∈ attachments G {z : V | z ∈ Q.drop 2} {z : V | z ∈ P} →
       a₂ ≤ j ∧ j ≤ b₂
 

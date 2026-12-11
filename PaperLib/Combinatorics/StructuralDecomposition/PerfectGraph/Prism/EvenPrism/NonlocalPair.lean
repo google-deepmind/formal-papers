@@ -34,9 +34,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- The three paths of a prism are pairwise disjoint. -/
 private lemma prism_rungs_pairwise_disjoint (G : SimpleGraph V) (a b : Fin 3 → V)
     (R : Fin 3 → List V) (hprism : FormPrism G a b (R 0) (R 1) (R 2)) :
@@ -77,17 +76,16 @@ private lemma prism_rungs_pairwise_disjoint (G : SimpleGraph V) (a b : Fin 3 →
     have hL := hlen j
     by_cases hc : t + 1 < (R j).length
     · refine ⟨(R j)[t + 1], List.getElem_mem _, ?_⟩
-      have h := (path_adj_iff (hp j).1 ht hc).mpr (Or.inl rfl)
+      have h := ((hp j).1.adj_iff ht hc).mpr (Or.inl rfl)
       rwa [hxt] at h
     · have hlt : t - 1 < (R j).length := by omega
       refine ⟨(R j)[t - 1], List.getElem_mem _, ?_⟩
-      have h := (path_adj_iff (hp j).1 ht hlt).mpr (Or.inr (by omega))
+      have h := ((hp j).1.adj_iff ht hlt).mpr (Or.inr (by omega))
       rwa [hxt] at h
   rcases (hedge i j hij x hxi z hzj).mp hxz with ⟨h1, -⟩ | ⟨h1, -⟩
   · exact hij (haR j i (h1 ▸ hxj))
   · exact hij (hbR j i (h1 ▸ hxj))
 
-omit [DecidableEq V] [Fintype V] in
 /-- Two vertices on distinct paths of a prism that are neither both in the `a`-triangle nor both in
 the `b`-triangle are distinct, nonadjacent, and form a nonlocal pair. -/
 private lemma nonlocal_nonadjacent_pair_of_diff_rungs (G : SimpleGraph V) (a b : Fin 3 → V)
@@ -137,10 +135,9 @@ private lemma nonlocal_nonadjacent_pair_of_diff_rungs (G : SimpleGraph V) (a b :
   · exact hna ⟨keyA x i hxi (h hxmem), keyA y j hyj (h hymem)⟩
   · exact hnb ⟨keyB x i hxi (h hxmem), keyB y j hyj (h hymem)⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- If a set `X` of vertices of a prism is not local, then there are distinct nonadjacent `x₁, x₂`
 in `X` such that `{x₁, x₂}` is not local. -/
-theorem exists_nonlocal_nonadjacent_pair_of_prism [Finite V] (G : SimpleGraph V) (a b : Fin 3 → V)
+theorem exists_nonlocal_nonadjacent_pair_of_prism (G : SimpleGraph V) (a b : Fin 3 → V)
     (R : Fin 3 → List V)
     (K X : Set V)
     (hprism : FormPrism G a b (R 0) (R 1) (R 2))
@@ -150,7 +147,6 @@ theorem exists_nonlocal_nonadjacent_pair_of_prism [Finite V] (G : SimpleGraph V)
     ∃ x₁ ∈ X, ∃ x₂ ∈ X, x₁ ≠ x₂ ∧ ¬ G.Adj x₁ x₂ ∧
       ¬ LocalForPrism a b (R 0) (R 1) (R 2) ({x₁, x₂} : Set V) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨_, _, hAB, _, _⟩ := formPrism_family.mp hprism
   have hfin : ∀ k : Fin 3, k = 0 ∨ k = 1 ∨ k = 2 := by decide
   have hmem_triple : ∀ (c : Fin 3 → V) (k : Fin 3), c k ∈ ({c 0, c 1, c 2} : Set V) := by

@@ -49,12 +49,11 @@ variable {H : SimpleGraph (Fin n)} {K : Set V}
 variable {φ : H.lineGraph ≃g G.induce K} {N : Fin n → Set V}
 variable {F : Set V} {P : List V} {p₁ p₂ : V}
 
-private theorem absurd_of_link [Finite V] (hG : IsBerge G) {v α β t : V}
+private theorem absurd_of_link (hG : IsBerge G) {v α β t : V}
     (hlink : VertexCanBeLinkedOntoTriangle G v α β t)
     (h1 : ¬ (G.Adj v α ∧ G.Adj v β)) (h2 : ¬ (G.Adj v α ∧ G.Adj v t))
     (h3 : ¬ (G.Adj v β ∧ G.Adj v t)) : False := by
   classical
-  have := Fintype.ofFinite V
   rcases adj_two_of_linked_onto_triangle G hG v α β t hlink with hh | hh | hh
   · exact h1 hh
   · exact h2 hh
@@ -65,10 +64,9 @@ private theorem symm_val {y : V} (hy : y ∈ K) : (↑(φ (φ.symm ⟨y, hy⟩))
   congrArg Subtype.val (φ.apply_symm_apply ⟨y, hy⟩)
 
 /-- Distinct vertices of the appearance read off distinct edges. -/
-private theorem symm_edge_ne [Finite V] {x y : V} (hx : x ∈ K) (hy : y ∈ K) (hxy : x ≠ y) :
+private theorem symm_edge_ne {x y : V} (hx : x ∈ K) (hy : y ∈ K) (hxy : x ≠ y) :
     (φ.symm ⟨x, hx⟩).1 ≠ (φ.symm ⟨y, hy⟩).1 := by
   classical
-  have := Fintype.ofFinite V
   intro hh
   exact hxy (((symm_val (φ := φ) hx).symm.trans
     (congrArg (fun d : H.edgeSet => (↑(φ d) : V)) (Subtype.ext hh))).trans (symm_val (φ := φ) hy))
@@ -118,7 +116,7 @@ private theorem not_adj_two_of_star (h : IsNonlocalAttachmentPath G m J n H K φ
 branch `q₂`, then `p₁` does not have a unique neighbour `r` in the appearance whose edge of `H` has
 no branch-vertex end. Otherwise `r` could be linked onto a triangle while missing two of its
 vertices. -/
-theorem interior_singleton_absurd [Finite V]
+theorem interior_singleton_absurd
     (h : IsNonlocalAttachmentPath G m J n H K φ N F P p₁ p₂)
     {q₁ q₂ : List (Fin n)} (hq₁ : IsBranch H q₁) (hq₂ : IsBranch H q₂)
     (hX₁ : edgeAttachments φ (F \ {p₂}) ⊆ trackEdges q₁)
@@ -140,8 +138,8 @@ theorem interior_singleton_absurd [Finite V]
     rw [← h.vertexSet_eq]
     exact mem_of_head?_eq_some h.isPathFrom.head?_eq
   have hp₁K : p₁ ∉ K := h.subset_compl hp₁F
-  have hp₁Z : p₁ ∉ Z := fun hh => hp₁K (cfg.subK p₁ hh)
-  have htK : t ∈ K := star_subset_K h u cfg.tN
+  have hp₁Z : p₁ ∉ Z := fun hh => hp₁K (cfg.subset_K p₁ hh)
+  have htK : t ∈ K := star_subset_K h u cfg.t_mem_N
   have hp₁t : p₁ ≠ t := fun hh => hp₁K (hh ▸ htK)
   -- the third path, extended by `p₁`
   obtain ⟨z, hzlast, hzadj⟩ := cfg.plast
@@ -175,7 +173,8 @@ theorem interior_singleton_absurd [Finite V]
   -- the link
   have hlink : VertexCanBeLinkedOntoTriangle G r α β t := by
     refine link_of_hole_cut ⟨h4, hnd, hZadj⟩ cfg.jpos cfg.jlt
-      cfg.alphaZ cfg.betaZ hR'.isPathList hR'.head?_eq ?_ ?_ ?_ ?_ ⟨p₁, by simp, hpr.symm⟩
+      cfg.Z_getElem?_j cfg.Z_getElem?_j_add_one hR'.isPathList hR'.head?_eq ?_ ?_ ?_ ?_
+      ⟨p₁, by simp, hpr.symm⟩
     · intro x hx
       rcases List.mem_append.mp hx with hx' | hx'
       · exact cfg.rdisj x hx'
@@ -189,7 +188,7 @@ theorem interior_singleton_absurd [Finite V]
         subst hx'
         constructor
         · intro hadj
-          exact absurd (hunique zz (cfg.subK zz hzzZ) hadj ▸ hzz) hrnot
+          exact absurd (hunique zz (cfg.subset_K zz hzzZ) hadj ▸ hzz) hrnot
         · rintro ⟨hh, -⟩
           exact absurd hh hp₁t
     · refine ⟨1, le_refl 1, cfg.jpos, Z[1]'(by omega), List.getElem?_eq_getElem (by omega), ?_⟩
@@ -204,30 +203,30 @@ theorem interior_singleton_absurd [Finite V]
       have := (hZadj 0 (Z.length - 1) (by omega) (by omega)).mpr (Or.inr hmod.symm)
       rwa [hr0] at this
   -- `r` sees at most one vertex of the triangle
-  have hαK : α ∈ K := star_subset_K h u cfg.alphaN
-  have hβK : β ∈ K := star_subset_K h u cfg.betaN
+  have hαK : α ∈ K := star_subset_K h u cfg.α_mem_N
+  have hβK : β ∈ K := star_subset_K h u cfg.β_mem_N
   have hαZ : α ∈ Z := by
-    obtain ⟨hlt, hh⟩ := List.getElem?_eq_some_iff.mp cfg.alphaZ
+    obtain ⟨hlt, hh⟩ := List.getElem?_eq_some_iff.mp cfg.Z_getElem?_j
     exact hh ▸ List.getElem_mem hlt
   have hβZ : β ∈ Z := by
-    obtain ⟨hlt, hh⟩ := List.getElem?_eq_some_iff.mp cfg.betaZ
+    obtain ⟨hlt, hh⟩ := List.getElem?_eq_some_iff.mp cfg.Z_getElem?_j_add_one
     exact hh ▸ List.getElem_mem hlt
   have htZ : t ∉ Z := cfg.rdisj t (mem_of_head?_eq_some cfg.rhead)
   have hαβ : α ≠ β := by
     intro hh
-    have := hinj j (j + 1) α cfg.alphaZ (hh ▸ cfg.betaZ)
+    have := hinj j (j + 1) α cfg.Z_getElem?_j (hh ▸ cfg.Z_getElem?_j_add_one)
     omega
   have hαt : α ≠ t := fun hh => htZ (hh ▸ hαZ)
   have hβt : β ≠ t := fun hh => htZ (hh ▸ hβZ)
   have hune : u ∉ (φ.symm ⟨r, hrK⟩).1 := hinternal u cfg.ubranch
-  exact absurd_of_link h.isBerge hlink (not_adj_two_of_star h hrK hune cfg.alphaN cfg.betaN hαβ)
-    (not_adj_two_of_star h hrK hune cfg.alphaN cfg.tN hαt)
-    (not_adj_two_of_star h hrK hune cfg.betaN cfg.tN hβt)
+  exact absurd_of_link h.isBerge hlink (not_adj_two_of_star h hrK hune cfg.α_mem_N cfg.β_mem_N hαβ)
+    (not_adj_two_of_star h hrK hune cfg.α_mem_N cfg.t_mem_N hαt)
+    (not_adj_two_of_star h hrK hune cfg.β_mem_N cfg.t_mem_N hβt)
 
 /-- If the attachments of `F \ {p₂}` lie in the branch `q₁` and those of `F \ {p₁}` lie in the
 branch `q₂`, then `p₁` does not have two distinct nonadjacent neighbours in the appearance.
 Otherwise `p₁` could be linked onto a triangle while missing two of its vertices. -/
-theorem nonadjacent_neighbors_absurd [Finite V]
+theorem nonadjacent_neighbors_absurd
     (h : IsNonlocalAttachmentPath G m J n H K φ N F P p₁ p₂)
     {q₁ q₂ : List (Fin n)} (hq₁ : IsBranch H q₁) (hq₂ : IsBranch H q₂)
     (hX₁ : edgeAttachments φ (F \ {p₂}) ⊆ trackEdges q₁)
@@ -249,7 +248,7 @@ theorem nonadjacent_neighbors_absurd [Finite V]
   have hzR : z ∈ R := mem_of_getLast?_eq_some hzlast
   have hlink : VertexCanBeLinkedOntoTriangle G p₁ α β t := by
     refine link_of_hole_cut ⟨h4, hnd, hZadj⟩ cfg.jpos cfg.jlt
-      cfg.alphaZ cfg.betaZ cfg.rpath cfg.rhead cfg.rdisj ?_ ?_ ?_
+      cfg.Z_getElem?_j cfg.Z_getElem?_j_add_one cfg.rpath cfg.rhead cfg.rdisj ?_ ?_ ?_
       ⟨z, hzR, (hzadj z hzR).mpr rfl⟩
     · intro x hx zz hzz
       exact cfg.rcross x hx zz (List.mem_of_mem_drop hzz)
@@ -260,15 +259,15 @@ theorem nonadjacent_neighbors_absurd [Finite V]
       · exact ⟨k, hk1, hk2, b, hB, hpb⟩
       · exact ⟨k, hk1, hk2, a, hB, hpa⟩
   have hαZ : α ∈ Z := by
-    obtain ⟨hlt, hh⟩ := List.getElem?_eq_some_iff.mp cfg.alphaZ
+    obtain ⟨hlt, hh⟩ := List.getElem?_eq_some_iff.mp cfg.Z_getElem?_j
     exact hh ▸ List.getElem_mem hlt
   have hβZ : β ∈ Z := by
-    obtain ⟨hlt, hh⟩ := List.getElem?_eq_some_iff.mp cfg.betaZ
+    obtain ⟨hlt, hh⟩ := List.getElem?_eq_some_iff.mp cfg.Z_getElem?_j_add_one
     exact hh ▸ List.getElem_mem hlt
   have htZ : t ∉ Z := cfg.rdisj t (mem_of_head?_eq_some cfg.rhead)
   have hαβ : α ≠ β := by
     intro hh
-    have := hinj j (j + 1) α cfg.alphaZ (hh ▸ cfg.betaZ)
+    have := hinj j (j + 1) α cfg.Z_getElem?_j (hh ▸ cfg.Z_getElem?_j_add_one)
     omega
   have hαt : α ≠ t := fun hh => htZ (hh ▸ hαZ)
   have hβt : β ≠ t := fun hh => htZ (hh ▸ hβZ)
@@ -279,7 +278,7 @@ theorem nonadjacent_neighbors_absurd [Finite V]
     exact no_two_star_edges_on_branch hq₁ cfg.ubranch
       (edge_mem_trackEdges_of_adj h hX₁ hxK h1) (edge_mem_trackEdges_of_adj h hX₁ hyK h2)
       (symm_edge_ne hxK hyK hxy) (star_edge h hx hxK) (star_edge h hy hyK)
-  exact absurd_of_link h.1 hlink (hpair α β cfg.alphaN cfg.betaN hαβ)
-    (hpair α t cfg.alphaN cfg.tN hαt) (hpair β t cfg.betaN cfg.tN hβt)
+  exact absurd_of_link h.1 hlink (hpair α β cfg.α_mem_N cfg.β_mem_N hαβ)
+    (hpair α t cfg.α_mem_N cfg.t_mem_N hαt) (hpair β t cfg.β_mem_N cfg.t_mem_N hβt)
 
 end PaperLib.PerfectGraph

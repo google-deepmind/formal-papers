@@ -56,11 +56,10 @@ theorem exists_optimal_wheel [Finite V] (G : SimpleGraph V)
     (hex : ∃ (C : List V) (Y : Set V), IsWheel G C Y) :
     ∃ (C : List V) (Y : Set V), OptimalWheel G C Y ∧
       ∀ C' : List V, IsWheel G C' Y → yEdgeCount G Y C ≤ yEdgeCount G Y C' := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨⟨C₁, Y₁⟩, hw₁, hmaxY⟩ :=
     exists_max_nat (fun t : List V × Set V => IsWheel G t.1 t.2) (fun t => t.2.ncard)
-      (Nat.card V) (fun t _ => ncard_le_card t.2)
+      (Nat.card V) (fun t _ => Set.ncard_le_card t.2)
       (by obtain ⟨C, Y, h⟩ := hex; exact ⟨⟨C, Y⟩, h⟩)
   obtain ⟨C, hwC, hminC⟩ :=
     exists_min_nat (fun C' : List V => IsWheel G C' Y₁) (fun C' => yEdgeCount G Y₁ C')

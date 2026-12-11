@@ -40,21 +40,19 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- A vertex outside an odd-tail antipath `a :: w` that is complete to `w.dropLast` and nonadjacent
 to `last` must be adjacent to `a`. -/
-private theorem adj_left_end_of_complete_dropLast [Finite V]
+private theorem adj_left_end_of_complete_dropLast
     {G : SimpleGraph V} (hG : IsBerge G)
     {a last u : V} {w : List V} (hanti : IsAntipathFrom G (a :: w) a last)
     (hodd : Odd w.length) (hwlong : 1 < w.length)
     (hune : u ≠ a) (hunotw : u ∉ w) (hulast : ¬ G.Adj u last)
     (huW : VertexComplete G u {z : V | z ∈ w.dropLast}) : G.Adj a u := by
-  have := Fintype.ofFinite V
   classical
   have hwne : w ≠ [] := List.ne_nil_of_length_pos (by omega)
-  have hwnodup : w.Nodup := (List.nodup_cons.mp (path_nodup hanti.1)).2
+  have hwnodup : w.Nodup := (List.nodup_cons.mp hanti.1.nodup).2
   have hlastW : w.getLast? = some last := by
     have h := hanti.2.2
     rw [List.getLast?_cons_of_ne_nil hwne] at h
@@ -96,7 +94,6 @@ private theorem adj_left_end_of_complete_dropLast [Finite V]
   rw [Nat.even_iff] at hev
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- The starting vertex of an induced path has at most one neighbour on the path. -/
 private theorem eq_of_adj_start_on_path
     {G : SimpleGraph V} {a b z z' : V} {R : List V}
@@ -108,14 +105,13 @@ private theorem eq_of_adj_start_on_path
     intro u hu hau
     obtain ⟨k, hk, hku⟩ := List.mem_iff_getElem.mp hu
     have h1 : G.Adj (R[0]'hRpos) (R[k]'hk) := by rw [hR0, hku]; exact hau
-    have hcase := (path_adj_iff hR.1 hRpos hk).1 h1
+    have hcase := (hR.1.adj_iff hRpos hk).1 h1
     have hk1 : k = 1 := by omega
     exact ⟨by omega, hku ▸ getElem_congr rfl hk1 hk⟩
   obtain ⟨_, hz1⟩ := key z hz haz
   obtain ⟨_, hz1'⟩ := key z' hz' haz'
   rw [hz1, hz1']
 
-omit [DecidableEq V] [Fintype V] in
 /-- In the setting of the trajectory theorem, if the last tail vertex is a right star and no vertex
 of `R` is complete to the tail, then the conclusion about trajectories holds. -/
 theorem trajectoryConclusion_of_no_complete_vertex [Finite V]
@@ -137,13 +133,12 @@ theorem trajectoryConclusion_of_no_complete_vertex [Finite V]
     (hlast : IsRightStar G A C B last)
     (hnoW : ∀ r ∈ R, ¬ VertexComplete G r {u : V | u ∈ w}) :
     TrajectoryConclusion G a R b w := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨hKstair, _⟩, _⟩ := hK
   have hS : StepConnected G A C B := hKstair.stepConnected
   have hR : IsBanister G A C B a R b := hopt.1
   have hwne : w ≠ [] := List.ne_nil_of_length_pos (by omega)
-  have hwnodup : w.Nodup := (List.nodup_cons.mp (path_nodup hanti.1)).2
+  have hwnodup : w.Nodup := (List.nodup_cons.mp hanti.1.nodup).2
   have hlastW : w.getLast? = some last := by
     have h := hanti.2.2
     rw [List.getLast?_cons_of_ne_nil hwne] at h
@@ -178,7 +173,7 @@ theorem trajectoryConclusion_of_no_complete_vertex [Finite V]
     intro u huR hmem
     obtain ⟨b', hb'B⟩ := hS.nonempty.2
     by_cases hua : u = a
-    · exact (List.nodup_cons.mp (path_nodup hanti.1)).1 (hua ▸ hmem)
+    · exact (List.nodup_cons.mp hanti.1.nodup).1 (hua ▸ hmem)
     by_cases hub : u = b
     · exact hbnotw (hub ▸ hmem)
     · exact hR.interior_anticomplete
@@ -197,7 +192,7 @@ theorem trajectoryConclusion_of_no_complete_vertex [Finite V]
     · subst hvb
       have hRone : pathLength R = 1 := by
         have h1 : G.Adj (R[0]'hRpos) (R[R.length - 1]'(by omega)) := by rw [hR0, hRb]; exact hva
-        have hcase := (path_adj_iff hR.isPathFrom.1 hRpos (by omega)).1 h1
+        have hcase := (hR.isPathFrom.1.adj_iff hRpos (by omega)).1 h1
         have hRlen : R.length = 2 := by omega
         simp only [pathLength, hRlen]
       have hbBefore : ∀ z ∈ w, z ≠ last → G.Adj v z := fun z hz hzl =>

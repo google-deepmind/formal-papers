@@ -33,21 +33,19 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- A right-star which is the sole term of the first trajectory has an
 optimal banister whose left end is born strictly before the first left end. -/
-theorem exists_second_optimal [Finite V]
-    {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V} {R₀ x : List V} {i : ℕ}
+theorem exists_second_optimal
+    {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V} {x : List V} {i : ℕ}
     (hx : IsRightSequence G A C B x)
-    (d : OptimalTrajectoryData G A C B a₀ b₀ R₀ x i)
+    (d : OptimalTrajectoryData G A C B a₀ b₀ x i)
     (hlast : IsRightStar G A C B d.last)
     (hwone : d.w.length = 1) :
     ∃ (r' : V) (R' : List V) (j : ℕ) (hj : j < x.length),
       BOptimalBanister G A C B x r' R' d.last ∧
       IsBirth G A C B x r' x[j] ∧ j < d.birthIndex := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨⟨hnd, -⟩, -, hantiBan⟩ := id hx
   have hwne : d.w ≠ [] := by rw [List.ne_nil_iff_length_pos, hwone]; omega

@@ -41,15 +41,13 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- The rim of a wheel carries an even number of `Y`-complete edges. -/
 theorem even_ncard_yEdges_of_wheel [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
     {C : List V} {Y : Set V} (hw : IsWheel G C Y) :
     Even {e : Sym2 V | ∃ u ∈ C, ∃ v ∈ C, e = s(u, v) ∧ EdgeComplete G Y u v}.ncard := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hhole, -, -, hYanti, hCY, a, b, c, d, haC, hbC, hcC, hdC, hab, hcd,
     hac, had, hbc, hbd⟩ := hw
   have h23 := (completeEdge_parity G hBerge Y hYanti C
@@ -81,17 +79,14 @@ theorem even_ncard_yEdges_of_wheel [Finite V] {G : SimpleGraph V} (hBerge : IsBe
     have hle := Set.ncard_le_ncard hsub (Set.toFinite _)
     omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- In a Berge graph, the running count of `Y`-complete edges around the rim of a wheel is even. -/
 theorem even_cycCount_of_wheel [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
     {C : List V} {Y : Set V} (hw : IsWheel G C Y) :
     Even (cycCount G Y C C.length) := by
   classical
-  have := Fintype.ofFinite V
   rw [← ncard_yEdges_eq_cycCount hw.isHoleList]
   exact even_ncard_yEdges_of_wheel hBerge hw
 
-omit [Fintype V] [DecidableEq V] in
 /-- If `G` has an odd wheel, then it has an odd wheel `(C, Y)` such that `Y` is not strictly
 contained in the hub of another odd wheel, and every odd wheel `(C', Y)` with the same hub has at
 least as many `Y`-complete edges as `C`. -/
@@ -102,11 +97,10 @@ theorem exists_optimal_odd_wheel [Finite V] (G : SimpleGraph V)
       (∀ C' : List V, IsOddWheel G C' Y →
         {e : Sym2 V | ∃ u ∈ C, ∃ v ∈ C, e = s(u, v) ∧ EdgeComplete G Y u v}.ncard ≤
           {e : Sym2 V | ∃ u ∈ C', ∃ v ∈ C', e = s(u, v) ∧ EdgeComplete G Y u v}.ncard) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨⟨C₁, Y₁⟩, hw₁, hmaxY⟩ :=
     exists_max_nat (fun t : List V × Set V => IsOddWheel G t.1 t.2) (fun t => t.2.ncard)
-      (Nat.card V) (fun t _ => ncard_le_card t.2)
+      (Nat.card V) (fun t _ => Set.ncard_le_card t.2)
       (by obtain ⟨C, Y, h⟩ := hex; exact ⟨⟨C, Y⟩, h⟩)
   obtain ⟨C, hwC, hminC⟩ :=
     exists_min_nat (fun C' : List V => IsOddWheel G C' Y₁)

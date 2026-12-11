@@ -43,16 +43,14 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- `Ḡ`-anticonnectedness is `G`-connectedness. -/
 private theorem anticonnected_compl {G : SimpleGraph V} {S : Set V} (h : ConnectedSet G S) :
     AnticonnectedSet Gᶜ S := by
   unfold AnticonnectedSet
   rwa [compl_compl]
 
-omit [Fintype V] [DecidableEq V] in
 /-- Being `Ḡ`-complete to `S` means being distinct from and nonadjacent to every vertex
 of `S`. -/
 private theorem vertexComplete_compl_iff {G : SimpleGraph V} {v : V} {S : Set V} :
@@ -66,15 +64,13 @@ private theorem vertexComplete_compl_iff {G : SimpleGraph V} {v : V} {S : Set V}
     rw [SimpleGraph.compl_adj]
     exact h s hs
 
-omit [DecidableEq V] [Fintype V] in
 /-- Only the ends of the antipath can be `Ḡ`-complete to `T`, and they are `G`-adjacent, so
 there is no `T`-complete edge of `Ḡ` inside the antipath. -/
-private theorem noedge [Finite V] {G : SimpleGraph V} {T : Set V} {Q : List V} {u v : V}
+private theorem noedge {G : SimpleGraph V} {T : Set V} {Q : List V} {u v : V}
     (hQ : IsAntipathFrom G Q u v) (huvadj : G.Adj u v)
     (hintT : ∀ w ∈ interior Q, ∃ a ∈ T, G.Adj w a) :
     ¬ ∃ a ∈ Q, ∃ b ∈ Q, EdgeComplete Gᶜ T a b := by
   classical
-  have := Fintype.ofFinite V
   have hQp : IsPathFrom Gᶜ Q u v := hQ
   have hends : ∀ w ∈ Q, VertexComplete Gᶜ w T → w = u ∨ w = v := by
     intro w hw hwC
@@ -95,7 +91,6 @@ private theorem noedge [Finite V] {G : SimpleGraph V} {T : Set V} {Q : List V} {
     exact hadj.2 huvadj.symm
   · exact Gᶜ.irrefl (hb' ▸ hadj)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge, `T` connected, and `z ∉ T` with no neighbour in `T`. Let `Q` be an odd
 antipath off `T` between adjacent vertices `u` and `v`, whose internal vertices all have neighbours
 in `T` and are adjacent to `z`. Then `u` or `v` has a neighbour in `T`. -/
@@ -108,7 +103,6 @@ theorem exists_adj_end_of_odd_antipath [Finite V] {G : SimpleGraph V} (hBerge : 
     (hintz : ∀ w ∈ interior Q, G.Adj z w) :
     (∃ a ∈ T, G.Adj u a) ∨ (∃ a ∈ T, G.Adj v a) := by
   classical
-  have := Fintype.ofFinite V
   by_contra hcon
   push Not at hcon
   obtain ⟨hu, hv⟩ := hcon
@@ -127,7 +121,6 @@ theorem exists_adj_end_of_odd_antipath [Finite V] {G : SimpleGraph V} (hBerge : 
   rw [SimpleGraph.compl_adj] at hzw
   exact hzw.2 (hintz w hwint)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₅` and `T` connected. Let `Q` be an odd antipath off `T` between adjacent
 vertices `u` and `v`, where `u` and `v` have no neighbours in `T` and every internal vertex does.
 Then `Q` has length three, and its two internal vertices are joined by an odd path with interior in
@@ -142,7 +135,6 @@ theorem antipath_length_three_and_odd_path [Finite V] {G : SimpleGraph V} (hF5 :
       ∃ P : List V, IsPathFrom G P c d ∧ Odd (pathLength P) ∧
         ∀ y ∈ interior P, y ∈ T := by
   classical
-  have := Fintype.ofFinite V
   have hQp : IsPathFrom Gᶜ Q u v := hQ
   obtain ⟨humem, hvmem⟩ := isPathFrom_ends_mem hQp
   have huC : VertexComplete Gᶜ u T :=
@@ -157,7 +149,6 @@ theorem antipath_length_three_and_odd_path [Finite V] {G : SimpleGraph V} (hF5 :
   · obtain ⟨hlen, c, d, hcd, P, hP, hPodd, hPint⟩ := h2
     exact ⟨hlen, c, d, hcd, P, isAntipathFrom_compl.mp hP, hPodd, hPint⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- In the same setting, the antipath `Q` has length three. -/
 theorem antipath_length_three_of_odd [Finite V] {G : SimpleGraph V} (hF5 : InF5 G)
     {T : Set V} (hTcon : ConnectedSet G T)
@@ -166,15 +157,13 @@ theorem antipath_length_three_of_odd [Finite V] {G : SimpleGraph V} (hF5 : InF5 
     (huT : ∀ a ∈ T, ¬ G.Adj u a) (hvT : ∀ a ∈ T, ¬ G.Adj v a)
     (hintT : ∀ w ∈ interior Q, ∃ a ∈ T, G.Adj w a) :
     pathLength Q = 3 :=
-  haveI := Fintype.ofFinite V
   open scoped Classical in
   (antipath_length_three_and_odd_path hF5 hTcon hQ hodd huvadj hQT huT hvT hintT).1
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `x₀, …, x_t` be a `Y`-diamond with `t ≥ 4`. Suppose `x_{t−1}` is adjacent to `x_{t−2}` and
 has no neighbour in `A_{t−3}`, and some vertex of `A_{t−2}` adjacent to `x_{t−1}` has a neighbour in
 `A_{t−3}`. Then `x₀, …, x_{t−1}` is a `Y ∪ {x_t}`-square of height `t − 1`. -/
-theorem isYSquare_union_of_isYDiamond [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+theorem isYSquare_union_of_isYDiamond {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} {t : ℕ} {Y : Set V} (hd : IsYDiamond G z A₀ x t Y) (ht : 4 ≤ t)
     (hadj : G.Adj (x (t - 1)) (x (t - 2)))
     (hno : ∀ a ∈ wheelSystemA G z A₀ x (t - 3), ¬ G.Adj (x (t - 1)) a)
@@ -182,7 +171,6 @@ theorem isYSquare_union_of_isYDiamond [Finite V] {G : SimpleGraph V} {z : V} {A�
       ∃ b ∈ wheelSystemA G z A₀ x (t - 3), G.Adj a b) :
     IsYSquare G z A₀ x (t - 1) (Y ∪ {x t}) := by
   classical
-  have := Fintype.ofFinite V
   have hnonadj : ¬ G.Adj (x t) (x (t - 1)) := ydiamond_top_nonadj hd
   obtain ⟨hws, hYne, hYanti, ⟨hzY, hxY⟩, hVC, hnVC, ht3, hXc, hA⟩ := hd
   obtain ⟨-, hinj, hout, -, -, -, -⟩ := id hws

@@ -61,7 +61,6 @@ theorem spider_or_triangleLegs_or_throughPath
     (∃ v : Fin 3 → V, ∃ u : V, ∃ P : Fin 3 → List V, Spider G F N v u P) ∨
     (∃ v u : Fin 3 → V, ∃ P : Fin 3 → List V, TriangleLegs G F N v u P) ∨
     (∃ i j k : Fin 3, ∃ P : List V, ∃ a b : V, ThroughPath G F N i j k P a b) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨v, hv, hpair, hfixed⟩ :=
     exists_witnesses_of_minimal_connected

@@ -44,18 +44,16 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `x₀, …, x_t` be a wheel system with `t ≥ 4`. For every `w ∈ A_{t−2}` there is an antipath
 between `x_{t−1}` and `w` with interior in `X_{t−2}`. -/
-theorem exists_antipath_to_wheelSystemA [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+theorem exists_antipath_to_wheelSystemA {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} {t : ℕ} (hws : IsWheelSystem G z A₀ x t) (ht : 4 ≤ t)
     {w : V} (hwA2 : w ∈ wheelSystemA G z A₀ x (t - 2)) :
     ∃ Q : List V, IsAntipathFrom G Q (x (t - 1)) w ∧
       ∀ y ∈ interior Q, y ∈ wheelSystemX x (t - 2) := by
   classical
-  have := Fintype.ofFinite V
   have ⟨_, hinj, _, _, _, hcond3, _⟩ := hws
   have hwX2 : w ∉ wheelSystemX x (t - 2) := by
     rintro ⟨j, hj, rfl⟩
@@ -81,7 +79,6 @@ theorem exists_antipath_to_wheelSystemA [Finite V] {G : SimpleGraph V} {z : V} {
   exact exists_antipath_interior_in
     (anticonnected_wheelSystemX hws (t - 2) (by omega)) hx1X2 hwX2 hx1nn hwnn
 
-omit [DecidableEq V] [Fintype V] in
 private theorem square_from_all_odd [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V}
     {A₀ : Set V}
     (hframe : IsFrame G z A₀) {x : ℕ → V} {t : ℕ} {Y : Set V}
@@ -94,7 +91,6 @@ private theorem square_from_all_odd [Finite V] {G : SimpleGraph V} (hG : InF7 G)
     ∃ Y' : Set V, AnticonnectedSet G Y' ∧ Y ⊆ Y' ∧
       ∃ x' : ℕ → V, IsYSquare G z A₀ x' (t - 1) Y' := by
   classical
-  have := Fintype.ofFinite V
   have ⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
   obtain ⟨hws, _, hYanti, ⟨_, hxY⟩, _, hnVC, _, _, _⟩ := id hd
   have ⟨_, hinj, _, _, _, _, hzadj⟩ := hws
@@ -179,7 +175,6 @@ private theorem square_from_all_odd [Finite V] {G : SimpleGraph V} (hG : InF7 G)
       ⟨w, hwA2, hw1.symm, hwnbr⟩⟩
   exact anticonnectedSet_union_singleton_of_not_complete hYanti (hxY t le_rfl) hnVC
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `(z, A₀)` be a frame, and let `x₀, …, x_t` be a `Y`-diamond with `t ≥
 4`. Suppose `x_{t−1}` has no neighbour in `A_{t−3}`, and no anticonnected `Y' ⊇ Y` has a `Y'`-square
 of height `t − 1`. If `w ∈ A_{t−2}` is adjacent to `x_{t−1}`, then some antipath between `x_{t−1}`
@@ -196,7 +191,6 @@ theorem exists_even_antipath_to_wheelSystemA [Finite V] {G : SimpleGraph V} (hG 
     ∃ Q : List V, IsAntipathFrom G Q (x (t - 1)) w ∧
       (∀ y ∈ interior Q, y ∈ wheelSystemX x (t - 2)) ∧ Even (pathLength Q) := by
   classical
-  have := Fintype.ofFinite V
   by_contra hcon
   push Not at hcon
   refine hnone (square_from_all_odd hG hframe hd ht hno1 hwA2 hw1 ?_)

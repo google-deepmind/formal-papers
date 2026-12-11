@@ -439,25 +439,28 @@ structure PathConfig (G : SimpleGraph V) (A B C D : Set V) (f : List V) (a d : V
   /-- The path avoids the cube. -/
   outside : ∀ z ∈ f, z ∉ A ∪ B ∪ C ∪ D
   /-- The vertex `a` lies in `A`. -/
-  memA : a ∈ A
+  a_mem_A : a ∈ A
   /-- The vertex `d` lies in `D`. -/
-  memD : d ∈ D
+  d_mem_D : d ∈ D
   /-- The only neighbour of `a` on the path is its first vertex. -/
-  adjA : ∀ (i : ℕ) (hi : i < f.length), G.Adj a (f[i]'hi) ↔ i = 0
+  adj_a_iff : ∀ (i : ℕ) (hi : i < f.length), G.Adj a (f[i]'hi) ↔ i = 0
   /-- The only neighbour of `d` on the path is its last vertex. -/
-  adjD : ∀ (i : ℕ) (hi : i < f.length), G.Adj d (f[i]'hi) ↔ i = f.length - 1
+  adj_d_iff : ∀ (i : ℕ) (hi : i < f.length), G.Adj d (f[i]'hi) ↔ i = f.length - 1
   /-- Only the first vertex of the path has a neighbour in `A`. -/
-  uniqA : ∀ (i : ℕ) (hi : i < f.length), (∃ x ∈ A, G.Adj x (f[i]'hi)) → i = 0
+  eq_zero_of_adj_A : ∀ (i : ℕ) (hi : i < f.length), (∃ x ∈ A, G.Adj x (f[i]'hi)) → i = 0
   /-- Only the last vertex of the path has a neighbour in `D`. -/
-  uniqD : ∀ (i : ℕ) (hi : i < f.length), (∃ x ∈ D, G.Adj x (f[i]'hi)) → i = f.length - 1
+  eq_length_sub_one_of_adj_D : ∀ (i : ℕ) (hi : i < f.length),
+    (∃ x ∈ D, G.Adj x (f[i]'hi)) → i = f.length - 1
   /-- Every vertex of the path is minor for the cube. -/
   minor : ∀ z ∈ f, MinorForCube G A B C D z
   /-- The attachments of the path without its last vertex lie in `A ∪ B` or in `A ∪ C`. -/
-  locX1 : attachments G {z : V | z ∈ f.dropLast} (A ∪ B ∪ C ∪ D) ⊆ A ∪ B ∨
-          attachments G {z : V | z ∈ f.dropLast} (A ∪ B ∪ C ∪ D) ⊆ A ∪ C
+  attachments_dropLast_subset :
+    attachments G {z : V | z ∈ f.dropLast} (A ∪ B ∪ C ∪ D) ⊆ A ∪ B ∨
+      attachments G {z : V | z ∈ f.dropLast} (A ∪ B ∪ C ∪ D) ⊆ A ∪ C
   /-- The attachments of the path without its first vertex lie in `B ∪ D` or in `C ∪ D`. -/
-  locX2 : attachments G {z : V | z ∈ f.tail} (A ∪ B ∪ C ∪ D) ⊆ B ∪ D ∨
-          attachments G {z : V | z ∈ f.tail} (A ∪ B ∪ C ∪ D) ⊆ C ∪ D
+  attachments_tail_subset :
+    attachments G {z : V | z ∈ f.tail} (A ∪ B ∪ C ∪ D) ⊆ B ∪ D ∨
+      attachments G {z : V | z ∈ f.tail} (A ∪ B ∪ C ∪ D) ⊆ C ∪ D
 
 /-- Let `A, B, C, D` be pairwise disjoint, apart from `B` and `C`. A set that meets both `A` and `D`
 lies in none of `A ∪ B`, `C ∪ D`, `A ∪ C` and `B ∪ D`. -/
@@ -692,7 +695,7 @@ theorem exists_pathConfig {G : SimpleGraph V} {A B C D : Set V}
   have hfpath : IsPathList G f := by
     rw [hfdef, interior_eq_drop_take]
     exact isPathList_take (isPathList_drop hpl (by omega)) (by omega)
-  have hfnd : f.Nodup := path_nodup hfpath
+  have hfnd : f.Nodup := hfpath.nodup
   have hfget : ∀ (i : ℕ) (hi : i < f.length), f[i]'hi = p[i + 1]'(by omega) := by
     intro i hi
     exact interior_getElem p i hi
@@ -701,11 +704,11 @@ theorem exists_pathConfig {G : SimpleGraph V} {A B C D : Set V}
     getElem_last_of_getLast? hp.2.2 (by omega)
   have hadjA : ∀ (i : ℕ) (hi : i < f.length), (G.Adj a (f[i]'hi) ↔ i = 0) := by
     intro i hi
-    rw [hfget i hi, ← h0, path_adj_iff hpl (by omega) (by omega)]
+    rw [hfget i hi, ← h0, hpl.adj_iff (by omega) (by omega)]
     omega
   have hadjD : ∀ (i : ℕ) (hi : i < f.length), (G.Adj d (f[i]'hi) ↔ i = f.length - 1) := by
     intro i hi
-    rw [hfget i hi, ← hlastp, path_adj_iff hpl (by omega) (by omega)]
+    rw [hfget i hi, ← hlastp, hpl.adj_iff (by omega) (by omega)]
     omega
   -- every proper connected subset of `f` has a local attachment set
   have hlocal_of_proper : ∀ F' : Set V, F' ⊆ {z : V | z ∈ f} → F' ≠ {z : V | z ∈ f} →
@@ -902,11 +905,11 @@ theorem PathConfig.isPathFrom_append {G : SimpleGraph V} {A B C D : Set V} {f : 
   · intro x hx hmem
     rw [List.mem_singleton] at hmem
     rw [hmem] at hx
-    exact hcfg.outside d hx (Or.inr hcfg.memD)
+    exact hcfg.outside d hx (Or.inr hcfg.d_mem_D)
   · intro x hx y hy
     obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hx
     rw [List.mem_singleton] at hy
-    rw [hy, getElem_eq_iff hcfg.path.nodup hi (by omega), ← hcfg.adjD i hi, G.adj_comm]
+    rw [hy, getElem_eq_iff hcfg.path.nodup hi (by omega), ← hcfg.adj_d_iff i hi, G.adj_comm]
     simp
 
 /-- If `C` and `D` are disjoint and `(C, D)` is antisquare-connected, then every vertex of `D` has a
@@ -1055,7 +1058,7 @@ private theorem adj_iff_of_pair_append {G : SimpleGraph V} {A B C D : Set V}
   have hfpos : 0 < f.length := by have := hcfg.len; omega
   have hxy : x ≠ y := fun h => Set.disjoint_left.mp hcube.disjoint_A_B hx (h ▸ hy)
   have hfd : ∀ (i : ℕ) (hi : i < f.length), f[i]'hi ≠ d := fun i hi h =>
-    hcfg.outside _ (List.getElem_mem hi) (h ▸ Or.inr hcfg.memD)
+    hcfg.outside _ (List.getElem_mem hi) (h ▸ Or.inr hcfg.d_mem_D)
   intro u hu v hv
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
   rcases List.mem_append.mp hv with hvf | hvd
@@ -1064,7 +1067,7 @@ private theorem adj_iff_of_pair_append {G : SimpleGraph V} {A B C D : Set V}
     · rw [getElem_eq_iff hcfg.path.nodup hi hfpos]
       constructor
       · intro hadj
-        exact Or.inl ⟨rfl, hcfg.uniqA i hi ⟨_, hx, hadj⟩⟩
+        exact Or.inl ⟨rfl, hcfg.eq_zero_of_adj_A i hi ⟨_, hx, hadj⟩⟩
       · rintro (⟨-, rfl⟩ | ⟨h, -⟩)
         · exact hxf.symm
         · exact absurd h hxy
@@ -1074,10 +1077,10 @@ private theorem adj_iff_of_pair_append {G : SimpleGraph V} {A B C D : Set V}
   · rw [List.mem_singleton] at hvd
     subst hvd
     rcases hu with rfl | rfl
-    · refine iff_of_false (hcube.anticomplete_A_D hx hcfg.memD) ?_
+    · refine iff_of_false (hcube.anticomplete_A_D hx hcfg.d_mem_D) ?_
       rintro (⟨-, h⟩ | ⟨h, -⟩)
       exacts [hfd 0 hfpos h.symm, hxy h]
-    · exact iff_of_true (hcube.complete_B_D hy hcfg.memD) (Or.inr ⟨rfl, rfl⟩)
+    · exact iff_of_true (hcube.complete_B_D hy hcfg.d_mem_D) (Or.inr ⟨rfl, rfl⟩)
 
 /-- Let `f` be a path as in `PathConfig` with no edges between `B` and `f`, and let `a₁ b₁ b₂ a₂`
 be a square of `(A, B)` such that `a₁` and `a₂` are adjacent to the first vertex of `f`. Then `G` is
@@ -1090,7 +1093,7 @@ theorem false_of_pathConfig_square_front {G : SimpleGraph V} {A B C D : Set V}
     (ha₂f : G.Adj (f[0]'(by have := hcfg.len; omega)) a₂)
     (hnoB : ∀ b ∈ B, ∀ (i : ℕ) (hi : i < f.length), ¬ G.Adj b (f[i]'hi)) : False := by
   have hfpos : 0 < f.length := by have := hcfg.len; omega
-  have hdD := hcfg.memD
+  have hdD := hcfg.d_mem_D
   have hfne : ∀ (i : ℕ) (hi : i < f.length), ∀ w ∈ A ∪ B ∪ C ∪ D, f[i]'hi ≠ w := by
     rintro i hi w hw h
     exact hcfg.outside _ (List.getElem_mem hi) (h ▸ hw)
@@ -1126,8 +1129,8 @@ theorem false_of_pathConfig_complete_A_no_B {G : SimpleGraph V} {A B C D : Set V
     {f : List V} {a d : V} (hcfg : PathConfig G A B C D f a d)
     (hAcomp : ∀ x ∈ A, ∀ (h0 : 0 < f.length), G.Adj (f[0]'h0) x)
     (hnoB : ∀ b ∈ B, ∀ (i : ℕ) (hi : i < f.length), ¬ G.Adj b (f[i]'hi)) : False := by
-  obtain ⟨b₁, b₂, a₂, hsq⟩ := exists_square_of_mem_left hcube.squareConnected hcfg.memA
-  exact false_of_pathConfig_square_front hG hcube hcfg hsq (hAcomp _ hcfg.memA _)
+  obtain ⟨b₁, b₂, a₂, hsq⟩ := exists_square_of_mem_left hcube.squareConnected hcfg.a_mem_A
+  exact false_of_pathConfig_square_front hG hcube hcfg hsq (hAcomp _ hcfg.a_mem_A _)
     (hAcomp _ hsq.a₂_mem _) hnoB
 
 /-- A step of `false_of_pathConfig_complete_A_partial_B`. Let the first vertex `f₁` of the path be

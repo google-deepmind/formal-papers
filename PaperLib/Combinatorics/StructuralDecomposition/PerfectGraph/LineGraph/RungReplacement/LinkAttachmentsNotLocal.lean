@@ -56,7 +56,7 @@ private theorem branchVertex_on_branch_edge_is_end {W : Type*} {H : SimpleGraph 
 
 /-- The attachments of `F` in `L(H)` are not local, since they include a vertex of the rung of the
 branch and a vertex of the rest of the appearance outside the two end cliques. -/
-theorem link_attachments_not_local {V U W : Type*} [Finite V] [Finite U]
+theorem link_attachments_not_local {V U W : Type*} [Finite U]
     [Finite W]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (H : SimpleGraph W) (K : Set V)
@@ -66,17 +66,14 @@ theorem link_attachments_not_local {V U W : Type*} [Finite V] [Finite U]
     (X X₁ Rset S T : Set V)
     (hRset : Rset = {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
       e ∈ trackEdges B ∧ x = (↑(φ ⟨e, he⟩) : V)})
-    (hX₁ : X₁ = X ∩ (NSet G H K φ c₁ ∪ NSet G H K φ c₂))
+    (hX₁ : X₁ = X ∩ (vertexStar G H K φ c₁ ∪ vertexStar G H K φ c₂))
     (hS : S = Rset \ X₁) (hT : T = (K \ Rset) \ X₁)
-    (hsmall : (NSet G H K φ c₁ \ X).Subsingleton ∧
-      (NSet G H K φ c₂ \ X).Subsingleton)
+    (hsmall : (vertexStar G H K φ c₁ \ X).Subsingleton ∧
+      (vertexStar G H K φ c₂ \ X).Subsingleton)
     (F : Set V)
     (hSF : ∃ s ∈ S, ∃ f ∈ F, G.Adj s f) (hTF : ∃ t ∈ T, ∃ f ∈ F, G.Adj t f) :
     ¬ LocalForLineGraph H
       {e : Sym2 W | ∃ he : e ∈ H.edgeSet, (↑(φ ⟨e, he⟩) : V) ∈ attachments G F K} := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   classical
   let A : Set (Sym2 W) :=
     {e : Sym2 W | ∃ he : e ∈ H.edgeSet, (↑(φ ⟨e, he⟩) : V) ∈ attachments G F K}
@@ -115,14 +112,14 @@ theorem link_attachments_not_local {V U W : Type*} [Finite V] [Finite U]
     have heₜv := hAv heₜA
     rcases branchVertex_on_branch_edge_is_end hbranch hfrom heₛB heₛv.2 hv with hv₁ | hv₂
     · subst v
-      have hsN : s ∈ NSet G H K φ c₁ := ⟨eₛ, heₛE, heₛv, hsφ⟩
-      have htN : t ∈ NSet G H K φ c₁ := ⟨eₜ, eₜ.2, heₜv, heₜφ.symm⟩
+      have hsN : s ∈ vertexStar G H K φ c₁ := ⟨eₛ, heₛE, heₛv, hsφ⟩
+      have htN : t ∈ vertexStar G H K φ c₁ := ⟨eₜ, eₜ.2, heₜv, heₜφ.symm⟩
       have hsX : s ∉ X := fun hsx => hsS'.2 (by rw [hX₁]; exact ⟨hsx, Or.inl hsN⟩)
       have htX : t ∉ X := fun htx => htT'.2 (by rw [hX₁]; exact ⟨htx, Or.inl htN⟩)
       exact hst (hsmall.1 ⟨hsN, hsX⟩ ⟨htN, htX⟩)
     · subst v
-      have hsN : s ∈ NSet G H K φ c₂ := ⟨eₛ, heₛE, heₛv, hsφ⟩
-      have htN : t ∈ NSet G H K φ c₂ := ⟨eₜ, eₜ.2, heₜv, heₜφ.symm⟩
+      have hsN : s ∈ vertexStar G H K φ c₂ := ⟨eₛ, heₛE, heₛv, hsφ⟩
+      have htN : t ∈ vertexStar G H K φ c₂ := ⟨eₜ, eₜ.2, heₜv, heₜφ.symm⟩
       have hsX : s ∉ X := fun hsx => hsS'.2 (by rw [hX₁]; exact ⟨hsx, Or.inr hsN⟩)
       have htX : t ∉ X := fun htx => htT'.2 (by rw [hX₁]; exact ⟨htx, Or.inr htN⟩)
       exact hst (hsmall.2 ⟨hsN, hsX⟩ ⟨htN, htX⟩)

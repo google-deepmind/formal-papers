@@ -41,13 +41,12 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `(S, N)` be a `J`-strip system with `J` 3-connected, and let a choice of rungs `R` form
 `L(H)` through `φ`. Then `X` saturates `L(H)` exactly when, for every vertex `u` of `J`, at most one
 neighbour `v` of `u` has the first vertex of `R u v` outside `X`. -/
-theorem saturatesLineGraph_iff_rung_ends [Finite V] {U W : Type*} [Finite U] [Finite W]
+theorem saturatesLineGraph_iff_rung_ends {U W : Type*} [Finite U] [Finite W]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
     (H : SimpleGraph W) (R : U → U → List V) (hForms : FormsLineGraph G J S N R H)
@@ -57,9 +56,6 @@ theorem saturatesLineGraph_iff_rung_ends [Finite V] {U W : Type*} [Finite U] [Fi
       ↔ ∀ u v v' : U, J.Adj u v → J.Adj u v' →
           (∀ s : V, (R u v).head? = some s → s ∉ X) →
           (∀ s : V, (R u v').head? = some s → s ∉ X) → v = v' := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   classical
   obtain ⟨ι, E, hιinj, hrange, hEedge, hincid, hEinj, hEφ⟩ :=
     exists_rung_end_dictionary_of_iso G J hJ S N hSN H R hForms φ
@@ -106,7 +102,6 @@ theorem saturatesLineGraph_iff_rung_ends [Finite V] {U W : Type*} [Finite U] [Fi
     obtain ⟨v', huv', rfl⟩ := h2
     rw [hfam u v v' huv huv' ((hmemX u v huv).mpr he₁.2) ((hmemX u v' huv').mpr he₂.2)]
 
-omit [DecidableEq V] [Fintype V] in
 /-- Interpolating edge-by-edge between a saturated and an unsaturated symmetric choice of rungs
 produces two symmetric choices differing on one edge `ab` of `J`, the first saturated and the
 second not. -/
@@ -191,7 +186,6 @@ private theorem exists_adjacent_rung_families [Finite V] {U : Type*} [Finite U]
   exact ⟨a, b, F k, F (k + 1), hJab, hFrung k, hFsym k, hFrung (k + 1), hFsym (k + 1),
     hSatk, hnSatk, fun u v _ hne => hFstep k hklt u v (fun hcon => hne (hab ▸ hcon))⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `(S, N)` be a `J`-strip system in a Berge graph, with `J` 3-connected. Suppose a symmetric
 choice of rungs forms a line graph that `X` saturates, and another symmetric choice forms a line
 graph that `X` does not saturate. Then there are an edge `ab` of `J` and two symmetric choices of

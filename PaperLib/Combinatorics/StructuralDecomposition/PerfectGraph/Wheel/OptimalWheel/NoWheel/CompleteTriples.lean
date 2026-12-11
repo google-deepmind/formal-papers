@@ -197,7 +197,6 @@ theorem exists_two_complete_triples [Finite V] (G : SimpleGraph V) (hG : InF8 G)
       (∀ u v : V, u ∈ C → v ∈ C → EdgeComplete G Y u v →
         ({u, v} : Set V) = {x₀, z} ∨ ({u, v} : Set V) = {z, x₁} ∨
         ({u, v} : Set V) = {c₁, c₂} ∨ ({u, v} : Set V) = {c₂, c₃}) := by
-  have := Fintype.ofFinite V
   classical
   have hw : IsWheel G C Y := hopt.1
   have hC : IsHoleList G C := hw.isHoleList

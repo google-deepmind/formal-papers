@@ -138,7 +138,6 @@ private theorem hat_catching_set_le_one_nbr {V : Type*} [Finite V] {G : SimpleGr
     (hyu : ∀ v ∈ u, G.Adj y v ↔ u.head? = some v) (hu₁head : u.head? = some u₁)
     (hhu₁ : ¬ G.Adj h u₁) (hhq : ¬ G.Adj h q) :
     ∀ f ∈ (A ∪ {v : V | v ∈ u}) ∪ {q}, (G.neighborSet f ∩ ({z, y, h} : Set V)).ncard ≤ 1 := by
-  have := Fintype.ofFinite V
   classical
   have bound : ∀ (f w : V), (G.neighborSet f ∩ ({z, y, h} : Set V)) ⊆ ({w} : Set V) →
       (G.neighborSet f ∩ ({z, y, h} : Set V)).ncard ≤ 1 := fun _ w hsub => by
@@ -209,13 +208,13 @@ private theorem hat_catching_set_catches {V : Type*} {G : SimpleGraph V}
     exact connectedSet_union_singleton hAUconn ⟨c, Or.inl hcA, hqeq.symm ▸ hqc⟩
   have hzNotF : z ∉ (A ∪ {v : V | v ∈ u}) ∪ {q} := by
     have hzA' := notMem_of_connected_anticomplete_pair hAconn ha hb hab hzA
-    have hzU' : z ∉ u := fun hzU => (List.nodup_cons.mp (path_nodup hpath)).1
+    have hzU' : z ∉ u := fun hzU => (List.nodup_cons.mp hpath.nodup).1
       (List.mem_cons_of_mem y hzU)
     simp [hzA', hzU', hzq.ne]
   have hyNotF : y ∉ (A ∪ {v : V | v ∈ u}) ∪ {q} := by
     have hyA' := notMem_of_connected_anticomplete_pair hAconn ha hb hab
       (fun v hv => hcon v (Or.inl hv))
-    have hyU' : y ∉ u := (List.nodup_cons.mp (List.nodup_cons.mp (path_nodup hpath)).2).1
+    have hyU' : y ∉ u := (List.nodup_cons.mp (List.nodup_cons.mp hpath.nodup).2).1
     simp [hyA', hyU', hqneY.symm]
   have hhNotF : h ∉ (A ∪ {v : V | v ∈ u}) ∪ {q} := by
     have hhA' : h ∉ A := fun hhA => hzA h hhA hhz.symm
@@ -279,7 +278,6 @@ theorem false_of_hat_on_least_hole
     let H := [z, y] ++ u.take (k + 1) ++
         [x (t + 1)]
     ∀ h ∈ wheelSystemX x t, IsHatForHole G H z y h → False := by
-  have := Fintype.ofFinite V
   classical
   dsimp only
   intro h hhX hhat
@@ -313,9 +311,9 @@ theorem false_of_hat_on_least_hole
   have hzq : G.Adj z q := hzXq q (Or.inr rfl)
   have hqneY : q ≠ y := fun he => hqYy (by simp [q, he])
   have hu₁neZ : u₁ ≠ z := fun he =>
-    (List.nodup_cons.mp (path_nodup hpath)).1 (List.mem_cons_of_mem y (he ▸ hu₁u))
+    (List.nodup_cons.mp hpath.nodup).1 (List.mem_cons_of_mem y (he ▸ hu₁u))
   have hu₁neY : u₁ ≠ y := fun he =>
-    (List.nodup_cons.mp (List.nodup_cons.mp (path_nodup hpath)).2).1 (he ▸ hu₁u)
+    (List.nodup_cons.mp (List.nodup_cons.mp hpath.nodup).2).1 (he ▸ hu₁u)
   have hhu₁ : ¬ G.Adj h u₁ := hhonly u₁ (by simp [hu₁take]) hu₁neZ hu₁neY
   have hhq : ¬ G.Adj h q := hhonly q (by simp [q]) hzq.ne.symm hqneY
   have hqneH : q ≠ h := fun he => hqX (by simpa [q, he] using hhX)

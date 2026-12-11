@@ -51,7 +51,6 @@ private theorem exists_strictly_between_complete [Finite V]
     (hsQ : VertexComplete G (R₀[iS]'hiS) Q) (htQ : VertexComplete G (R₀[iT]'hiT) Q)
     (hoddS : Odd iS) (hoddT : Odd (R₀.length - 1 - iT)) (hoddR₀ : Odd (pathLength R₀)) :
     ∃ (m : ℕ) (hm : m < R₀.length), iS < m ∧ m < iT ∧ VertexComplete G (R₀[m]'hm) Q := by
-  have := Fintype.ofFinite V
   classical
   have hoddD : Odd (iT - iS) := by
     obtain ⟨p, hp⟩ := hoddS
@@ -78,7 +77,7 @@ private theorem exists_strictly_between_complete [Finite V]
   obtain ⟨u, huM, v, hvM, hadjuv, huQ, hvQ⟩ := hMedge
   obtain ⟨p, hp, hp1, hp2, rfl⟩ := hMmem u huM
   obtain ⟨q, hq, hq1, hq2, rfl⟩ := hMmem v hvM
-  have hpq : p + 1 = q ∨ q + 1 = p := (path_adj_iff hR₀.isPathList hp hq).mp hadjuv
+  have hpq : p + 1 = q ∨ q + 1 = p := (hR₀.isPathList.adj_iff hp hq).mp hadjuv
   by_cases hp' : iS < p ∧ p < iT
   · exact ⟨p, hp, hp'.1, hp'.2, huQ⟩
   · exact ⟨q, hq, by omega, by omega, hvQ⟩
@@ -133,7 +132,7 @@ private theorem isPathFrom_detour_via_second_rung
     obtain ⟨l, hl, hlT, rfl⟩ := hW₃mem y hy
     rcases List.mem_append.mp hx with hx1 | hx2
     · obtain ⟨k, hk, hkS, rfl⟩ := hW₁mem x hx1
-      refine ⟨fun hadj => by have := (path_adj_iff hR₀.isPathList hk hl).mp hadj; omega,
+      refine ⟨fun hadj => by have := (hR₀.isPathList.adj_iff hk hl).mp hadj; omega,
         fun ⟨h1, _⟩ => absurd (h1.trans h2last.symm)
           (fun he => hdisj _ (List.getElem_mem hk) (he ▸ List.getElem_mem (by omega)))⟩
     · refine ⟨fun hadj => ?_,
@@ -164,7 +163,6 @@ theorem adj_first_last_complete [Finite V]
     (hoddS : Odd iS) (hoddT : Odd (R₀.length - 1 - iT)) (hoddR₀ : Odd (pathLength R₀))
     (hoddR₂ : Odd (pathLength R₂)) :
     G.Adj (R₀[iS]'hiS) (R₀[iT]'hiT) := by
-  have := Fintype.ofFinite V
   classical
   by_contra hst
   have hlen0 : 0 < R₀.length := path_length_pos hR₀.isPathList
@@ -230,14 +228,14 @@ theorem adj_first_last_complete [Finite V]
   obtain ⟨hwW, hws, hwt⟩ := (mem_interior_iff_of_pathFrom hW).mp hwint
   rcases hWmem w hwW with h | h | h
   · obtain ⟨k, hk, hkS, rfl⟩ := hW₁mem w h
-    have := (path_adj_iff hR₀.isPathList hm hk).mp hadjw
+    have := (hR₀.isPathList.adj_iff hm hk).mp hadjw
     exact hws (hget0 k iS hk hiS (by omega))
   · rcases (hc02 _ (List.getElem_mem hm) w h).mp hadjw with ⟨h1, -⟩ | ⟨h1, -⟩
     · exact absurd (h1.trans h00.symm) (path_ne_of_ne_index hR₀.isPathList hm hlen0 (by omega))
     · exact absurd (h1.trans h0last.symm)
         (path_ne_of_ne_index hR₀.isPathList hm (by omega) (by omega))
   · obtain ⟨k, hk, hkT, rfl⟩ := hW₃mem w h
-    have := (path_adj_iff hR₀.isPathList hm hk).mp hadjw
+    have := (hR₀.isPathList.adj_iff hm hk).mp hadjw
     exact hwt (hget0 k iT hk hiT (by omega))
 
 end PaperLib.PerfectGraph

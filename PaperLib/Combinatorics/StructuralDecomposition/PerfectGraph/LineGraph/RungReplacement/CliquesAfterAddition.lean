@@ -88,7 +88,7 @@ theorem index_of_rho (hext : IsBranchExtension H₀ c₁ c₂ D rho q') (c : W) 
       have hint : q'[k + 1]'hj ∈ trackInterior q' :=
         mem_trackInterior_getElem q' k
             (by omega)
-      exact hext.newInterior _ (hjc ▸ hint) ⟨c, rfl⟩
+      exact hext.notMem_range _ (hjc ▸ hint) ⟨c, rfl⟩
     · have hjeq : j = q'.length - 1 := by omega
       subst hjeq
       exact Or.inr ⟨rfl, hext.inj (by rw [← hL, hjc])⟩
@@ -142,7 +142,7 @@ theorem nset_other (hext : IsBranchExtension H₀ c₁ c₂ D rho q')
     (hold : ∀ (e : Sym2 W) (he : e ∈ H₀.edgeSet) (he' : Sym2.map rho e ∈ D.edgeSet),
       (↑(psi ⟨Sym2.map rho e, he'⟩) : V) = (↑(φ₀ ⟨e, he⟩) : V))
     (c : W) (hc₁ : c ≠ c₁) (hc₂ : c ≠ c₂) :
-    NSet G D K' psi (rho c) = NSet G H₀ K₀ φ₀ c := by
+    vertexStar G D K' psi (rho c) = vertexStar G H₀ K₀ φ₀ c := by
   ext x
   constructor
   · rintro ⟨e, he, ⟨-, hce⟩, rfl⟩
@@ -172,7 +172,7 @@ theorem nset_left (hext : IsBranchExtension H₀ c₁ c₂ D rho q')
     (hnew : ∀ (i : ℕ) (hi : i + 1 < q'.length) (hiP : i < P.length)
       (he : s(q'[i]'(by omega), q'[i + 1]'hi) ∈ D.edgeSet),
       (↑(psi ⟨s(q'[i]'(by omega), q'[i + 1]'hi), he⟩) : V) = P[i]'hiP) :
-    NSet G D K' psi (rho c₁) = NSet G H₀ K₀ φ₀ c₁ ∪ {P[0]'hPlen} := by
+    vertexStar G D K' psi (rho c₁) = vertexStar G H₀ K₀ φ₀ c₁ ∪ {P[0]'hPlen} := by
   have hlen := hext.length
   have hnd : q'.Nodup := hext.track.1.2.1
   have h0 : q'[0]'(by omega) = rho c₁ :=
@@ -221,7 +221,7 @@ theorem nset_right (hext : IsBranchExtension H₀ c₁ c₂ D rho q')
     (hnew : ∀ (i : ℕ) (hi : i + 1 < q'.length) (hiP : i < P.length)
       (he : s(q'[i]'(by omega), q'[i + 1]'hi) ∈ D.edgeSet),
       (↑(psi ⟨s(q'[i]'(by omega), q'[i + 1]'hi), he⟩) : V) = P[i]'hiP) :
-    NSet G D K' psi (rho c₂) = NSet G H₀ K₀ φ₀ c₂ ∪ {P[P.length - 1]'(by omega)} := by
+    vertexStar G D K' psi (rho c₂) = vertexStar G H₀ K₀ φ₀ c₂ ∪ {P[P.length - 1]'(by omega)} := by
   have hlen := hext.length
   have hnd : q'.Nodup := hext.track.1.2.1
   have hL : q'[q'.length - 1]'(by omega) = rho c₂ := by

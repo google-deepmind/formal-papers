@@ -11,6 +11,7 @@ module
 public import PaperLib.Combinatorics.SimpleGraph.Chordal.Defs
 import PaperLib.Combinatorics.HereditaryGraph.ChiBounded
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Perfect.CliqueNumber
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Perfect.MinimumImperfect.NotColourable
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.Tactic.TypeStar
 import Cslib.Tactic.Membership
@@ -36,40 +37,10 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-/-- A graph that is not perfect, but whose proper induced subgraphs are all perfect, cannot be
-coloured with as many colours as its clique number. Otherwise the whole graph would also have
-chromatic number equal to clique number, and so it would be perfect. -/
-private theorem not_colorable_cliqueNum_of_minimal {W : Type*} [Finite W] (K : SimpleGraph W)
-    (hKnonperfect : ¬ K.IsPerfect)
-    (hKproper : ∀ X : Set W, X ≠ Set.univ → (K.induce X).IsPerfect) :
-    ¬ K.Colorable K.cliqueNum := by
-  have := Fintype.ofFinite W
-  classical
-  set ω := K.cliqueNum with hω
-  intro hcolor
-  apply hKnonperfect
-  intro X _
-  by_cases hX : X = Set.univ
-  · subst X
-    have htransport : (K.induce Set.univ).Colorable ω :=
-      SimpleGraph.Colorable.of_hom (SimpleGraph.induceUnivIso K).toHom hcolor
-    have homega : (K.induce Set.univ).cliqueNum = ω := by
-      simpa [ω] using
-        SimpleGraph.cliqueNum_congr
-          (SimpleGraph.induceUnivIso K)
-    have hIcolor : (K.induce Set.univ).Colorable
-        (K.induce Set.univ).cliqueNum := by
-      simpa only [homega] using htransport
-    exact le_antisymm hIcolor.chromaticNumber_le
-      SimpleGraph.cliqueNum_le_chromaticNumber
-  · exact chromaticNumber_eq_cliqueNum_of_isPerfect
-      (K.induce X) (hKproper X hX)
-
 /-- A nonempty graph that cannot be coloured with as many colours as its clique number has clique
 number at least two. With clique number one there are no edges, so one colour is enough. -/
 private theorem two_le_cliqueNum_of_not_colorable {W : Type*} [Finite W] {K : SimpleGraph W}
     (hnotcolor : ¬ K.Colorable K.cliqueNum) (u : W) : 2 ≤ K.cliqueNum := by
-  have := Fintype.ofFinite W
   classical
   set ω := K.cliqueNum with hω
   have hωpos : 0 < ω := by
@@ -100,17 +71,13 @@ private theorem cliqueNum_compl_eq_of_stable {W : Type*} [Finite W] {K : SimpleG
     (hnotcolor : ¬ K.Colorable K.cliqueNum) {T : Set W}
     (hTstable : ∀ a ∈ T, ∀ b ∈ T, a ≠ b → ¬ K.Adj a b) (hperf : (K.induce Tᶜ).IsPerfect)
     (hωpos : 1 ≤ K.cliqueNum) : (K.induce Tᶜ).cliqueNum = K.cliqueNum := by
-  have := Fintype.ofFinite W
   classical
   set ω := K.cliqueNum with hω
   have hTcolor : (K.induce T).Colorable 1 := by
     refine ⟨SimpleGraph.Coloring.mk (fun _ => (0 : Fin 1)) ?_⟩
     intro a b hab
     exact (hTstable a a.2 b b.2 (K.ne_of_adj hab) hab).elim
-  have hle : (K.induce Tᶜ).cliqueNum ≤ ω := by
-    obtain ⟨Q, -, hQclique, hQcard⟩ := exists_clique_card_eq_cliqueNum K Tᶜ
-    rw [← hQcard]
-    simpa [ω] using hQclique.card_le_cliqueNum
+  have hle : (K.induce Tᶜ).cliqueNum ≤ ω := K.cliqueNum_induce_le Tᶜ
   have hnotlow : ¬ (K.induce Tᶜ).Colorable (ω - 1) := by
     intro hlow
     have hcov : T ∪ Tᶜ = Set.univ := by simp
@@ -219,7 +186,6 @@ theorem exists_maximal_clique_of_antitwins
         z ∈ (({x : W | x ≠ u ∧ x ≠ v ∧ K.Adj x u} ∪
           {x : W | x ≠ u ∧ x ≠ v ∧ K.Adj x v}) \ D) →
         ∃ d ∈ D, ¬ K.Adj z d := by
-  have := Fintype.ofFinite W
   classical
   let ω := K.cliqueNum
   have hnotcolor : ¬ K.Colorable ω := not_colorable_cliqueNum_of_minimal K hKnonperfect hKproper
@@ -230,14 +196,7 @@ theorem exists_maximal_clique_of_antitwins
     have : v ∈ Xv := h.symm ▸ Set.mem_univ v
     exact this rfl
   have hXvperfect : (K.induce Xv).IsPerfect := hKproper Xv hXvproper
-  have hinduce_le : ∀ X : Set W, (K.induce X).cliqueNum ≤ ω := by
-    intro X
-    obtain ⟨Q, hQX, hQclique, hQcard⟩ :=
-      exists_clique_card_eq_cliqueNum K X
-    rw [← hQcard]
-    simpa [ω] using hQclique.card_le_cliqueNum
-  have hXvomega : (K.induce Xv).cliqueNum ≤ ω := by
-    exact hinduce_le Xv
+  have hXvomega : (K.induce Xv).cliqueNum ≤ ω := K.cliqueNum_induce_le Xv
   obtain ⟨c⟩ :=
     (colorable_cliqueNum_of_isPerfect
       (K.induce Xv) hXvperfect).mono hXvomega

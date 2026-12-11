@@ -50,47 +50,47 @@ neighbour on `P`, and its first neighbour has index at least two. -/
 theorem exists_first_neighbour_of_missed [Finite V] (hG : InF7 G) (s : FirstMissBlocks c)
     (hfirst : ∀ v ∈ c.core.p, (VertexComplete G v c.X ↔ v = c.core.p₁)) :
     ∃ d, ∃ hd : d < c.core.p.length, 2 ≤ d ∧
-      G.Adj (s.qY[s.t₀]'s.ht₀) (c.core.p[d]'hd) ∧
+      G.Adj (s.qY[s.t₀]'s.t₀_lt_length) (c.core.p[d]'hd) ∧
       ∀ i (hi : i < c.core.p.length), i < d →
-        ¬ G.Adj (s.qY[s.t₀]'s.ht₀) (c.core.p[i]'hi) := by
-  have := Fintype.ofFinite V
+        ¬ G.Adj (s.qY[s.t₀]'s.t₀_lt_length) (c.core.p[i]'hi) := by
   classical
-  have hpₙY := (c.core.hYuniq c.core.pₙ (mem_of_getLast?_eq_some c.core.hp.getLast?_eq)).mpr rfl
-  have hyY : s.qY[s.t₀]'s.ht₀ ∈ c.Y := (s.hYverts _).mp (List.getElem_mem s.ht₀)
-  have hpos := path_length_pos c.core.hp.isPathList
-  have hlast := getElem_last_of_getLast? c.core.hp.getLast?_eq hpos
+  have hpₙY := (c.core.vertexComplete_Y_iff c.core.pₙ
+    (mem_of_getLast?_eq_some c.core.isPathFrom.getLast?_eq)).mpr rfl
+  have hyY : s.qY[s.t₀]'s.t₀_lt_length ∈ c.Y := (s.mem_qY_iff _).mp
+    (List.getElem_mem s.t₀_lt_length)
+  have hpos := path_length_pos c.core.isPathFrom.isPathList
+  have hlast := getElem_last_of_getLast? c.core.isPathFrom.getLast?_eq hpos
   let Good : ℕ → Prop := fun i => ∃ hi : i < c.core.p.length,
-    G.Adj (s.qY[s.t₀]'s.ht₀) (c.core.p[i]'hi)
+    G.Adj (s.qY[s.t₀]'s.t₀_lt_length) (c.core.p[i]'hi)
   have hex : ∃ i, Good i :=
     ⟨c.core.p.length - 1, by omega, by rw [hlast]; exact (hpₙY _ hyY).symm⟩
   obtain ⟨hd, hda⟩ := Nat.find_spec hex
   have hbefore : ∀ i (hi : i < c.core.p.length), i < Nat.find hex →
-      ¬ G.Adj (s.qY[s.t₀]'s.ht₀) (c.core.p[i]'hi) := by
+      ¬ G.Adj (s.qY[s.t₀]'s.t₀_lt_length) (c.core.p[i]'hi) := by
     intro i hi him ha
     exact Nat.find_min hex him ⟨hi, ha⟩
   refine ⟨Nat.find hex, hd, ?_, hda, hbefore⟩
   have hne0 : Nat.find hex ≠ 0 := by
     intro he
-    have h0 := getElem_zero_of_head? c.core.hp.head?_eq hpos
-    have ha : G.Adj (s.qY[s.t₀]'s.ht₀) (c.core.p[0]'hpos) := by simpa [he] using hda
+    have h0 := getElem_zero_of_head? c.core.isPathFrom.head?_eq hpos
+    have ha : G.Adj (s.qY[s.t₀]'s.t₀_lt_length) (c.core.p[0]'hpos) := by simpa [he] using hda
     rw [h0] at ha
-    exact s.hmiss ha.symm
+    exact s.not_adj_getElem_t₀ ha.symm
   have hne1 : Nat.find hex ≠ 1 := by
     intro he
     have h1 : 1 < c.core.p.length := by omega
-    have ha : G.Adj (s.qY[s.t₀]'s.ht₀) (c.core.p[1]'h1) := by simpa [he] using hda
+    have ha : G.Adj (s.qY[s.t₀]'s.t₀_lt_length) (c.core.p[1]'h1) := by simpa [he] using hda
     exact second_not_adj_missed hG s hfirst h1 ha.symm
   omega
 
 /-- The vertex `x₁` is adjacent to the first missed vertex. -/
-theorem FirstMissBlocks.x₁_adj_missed [Finite V] (s : FirstMissBlocks c) : G.Adj s.x₁
-    (s.qY[s.t₀]'s.ht₀) := by
+theorem FirstMissBlocks.x₁_adj_missed (s : FirstMissBlocks c) : G.Adj s.x₁
+    (s.qY[s.t₀]'s.t₀_lt_length) := by
   classical
-  have := Fintype.ofFinite V
   have hlen : 3 ≤ (FirstMissBlocks.antiPrefix s).length := by
     simp only [FirstMissBlocks.antiPrefix, List.length_append, List.length_take]
-    have := s.hXlong
-    have := s.ht₀
+    have := s.one_lt_length_qX
+    have := s.t₀_lt_length
     omega
   have hp := FirstMissBlocks.isAntipathFrom_antiPrefix s
   have hnon := path_ends_not_adj hp.isAntipathList hlen
@@ -100,27 +100,26 @@ theorem FirstMissBlocks.x₁_adj_missed [Finite V] (s : FirstMissBlocks c) : G.A
   apply hnon
   exact (SimpleGraph.compl_adj G _ _).mpr
     ⟨fun he => Set.disjoint_left.mp (FirstMissBlocks.disjoint_X_Y s) (FirstMissBlocks.x₁_mem s)
-      (he ▸ (s.hYverts _).mp (List.getElem_mem s.ht₀)), ha⟩
+      (he ▸ (s.mem_qY_iff _).mp (List.getElem_mem s.t₀_lt_length)), ha⟩
 
 /-- In the setting of `FirstMissBlocks`, if `p₁` is the only neighbour of `x₁` on `P` and `p_d` is
 the first neighbour of the missed vertex on `P`, with `d ≥ 2`, then `x₁-p₁-⋯-p_d-y-x₁` is a hole,
 where `y` is the missed vertex. -/
-theorem first_neighbor_hole [Finite V] (s : FirstMissBlocks c)
+theorem first_neighbor_hole (s : FirstMissBlocks c)
     (hxonly : ∀ v ∈ c.core.p, G.Adj s.x₁ v → v = c.core.p₁)
     (d : ℕ) (hd : d < c.core.p.length) (hd2 : 2 ≤ d)
-    (hda : G.Adj (s.qY[s.t₀]'s.ht₀) (c.core.p[d]'hd))
+    (hda : G.Adj (s.qY[s.t₀]'s.t₀_lt_length) (c.core.p[d]'hd))
     (hbefore : ∀ i (hi : i < c.core.p.length), i < d →
-      ¬ G.Adj (s.qY[s.t₀]'s.ht₀) (c.core.p[i]'hi)) :
-    IsHoleList G (s.x₁ :: (c.core.p.take (d + 1) ++ [s.qY[s.t₀]'s.ht₀])) := by
+      ¬ G.Adj (s.qY[s.t₀]'s.t₀_lt_length) (c.core.p[i]'hi)) :
+    IsHoleList G (s.x₁ :: (c.core.p.take (d + 1) ++ [s.qY[s.t₀]'s.t₀_lt_length])) := by
   classical
-  have := Fintype.ofFinite V
-  let y := s.qY[s.t₀]'s.ht₀
-  have hyY : y ∈ c.Y := (s.hYverts _).mp (List.getElem_mem s.ht₀)
-  have hyP : y ∉ c.core.p := fun hy => c.core.houtY y hy hyY
-  have hp0 := getElem_zero_of_head? c.core.hp.head?_eq (by omega)
+  let y := s.qY[s.t₀]'s.t₀_lt_length
+  have hyY : y ∈ c.Y := (s.mem_qY_iff _).mp (List.getElem_mem s.t₀_lt_length)
+  have hyP : y ∉ c.core.p := fun hy => c.core.notMem_Y y hy hyY
+  have hp0 := getElem_zero_of_head? c.core.isPathFrom.head?_eq (by omega)
   have hpre : IsPathFrom G (c.core.p.take (d + 1)) c.core.p₁ (c.core.p[d]'hd) := by
     simpa only [List.drop_zero, Nat.sub_zero, hp0] using
-      isPathFrom_slice c.core.hp.isPathList (by omega : 0 < d) hd
+      isPathFrom_slice c.core.isPathFrom.isPathList (by omega : 0 < d) hd
   have hyonly : ∀ v ∈ c.core.p.take (d + 1), v ≠ c.core.p[d]'hd → ¬ G.Adj y v := by
     intro v hv hne ha
     obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hv
@@ -139,7 +138,7 @@ theorem first_neighbor_hole [Finite V] (s : FirstMissBlocks c)
   apply isHoleList_of_path_add_vertex hprey
   · simp only [pathLength, List.length_append, List.length_take, List.length_singleton]
     omega
-  · exact (c.core.hp₁X s.x₁ (FirstMissBlocks.x₁_mem s)).symm
+  · exact (c.core.vertexComplete_p₁ s.x₁ (FirstMissBlocks.x₁_mem s)).symm
   · exact FirstMissBlocks.x₁_adj_missed s
   · exact hxout
   · intro v hv ha
@@ -156,7 +155,6 @@ theorem length_eq_four_of_three_shared [Finite V] (hG : InF6 G) (C D : List V)
     (huC : u ∈ C) (hvC : v ∈ C) (hwC : w ∈ C)
     (huD : u ∈ D) (hvD : v ∈ D) (hwD : w ∈ D) : D.length = 4 := by
   classical
-  have := Fintype.ofFinite V
   have hD4 : 4 ≤ D.length := hD.four_le_length
   by_contra hne
   have hle := ncard_hole_inter_antihole_le_two G hG C D hC hCl hD

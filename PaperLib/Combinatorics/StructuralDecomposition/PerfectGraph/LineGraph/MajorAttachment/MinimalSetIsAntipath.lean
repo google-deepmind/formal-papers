@@ -66,7 +66,8 @@ private theorem three_le_length {V : Type*} {G : SimpleGraph V} {q : List V} {u 
   · simp only [List.head?_cons, Option.some.injEq] at hh
     simp only [List.getLast?_cons_cons, List.getLast?_singleton, Option.some.injEq] at hl
     subst hh; subst hl
-    exact absurd (by simpa using (hp.adj_iff 0 1 (by simp) (by simp)).mpr (Or.inl rfl)) hnadj
+    exact absurd (by
+        simpa using (hp.adj_iff (i := 0) (j := 1) (by simp) (by simp)).mpr (Or.inl rfl)) hnadj
   · simp
 
 /-- Two distinct edges `e, f` incident to the same branch vertex that are not `Y`-complete yield an
@@ -117,12 +118,13 @@ private theorem exists_antipath_interior_notsat
     List.mem_of_mem_getLast? hintpath.getLast?_eq
   have hnadj1 : ¬ G.Adj u (q[1]'(by omega)) := by
     have hadj : Gᶜ.Adj (q[0]'hpos) (q[1]'(by omega)) :=
-      (hq.adj_iff 0 1 hpos (by omega)).mpr (Or.inl rfl)
+      (hq.adj_iff (i := 0) (j := 1) hpos (by omega)).mpr (Or.inl rfl)
     rw [hu0] at hadj
     exact ((G.compl_adj _ _).mp hadj).2
   have hnadj2 : ¬ G.Adj w (q[q.length - 2]'(by omega)) := by
     have hadj : Gᶜ.Adj (q[q.length - 2]'(by omega)) (q[q.length - 1]'(by omega)) :=
-      (hq.adj_iff (q.length - 2) (q.length - 1) (by omega) (by omega)).mpr (Or.inl (by omega))
+      (hq.adj_iff (i := q.length - 2)
+          (j := q.length - 1) (by omega) (by omega)).mpr (Or.inl (by omega))
     rw [hwl] at hadj
     exact fun hcon => ((G.compl_adj _ _).mp hadj).2 hcon.symm
   refine ⟨q, hq, h3, hqint, fun hsat => hef (hsat v hv ⟨⟨heE, hve⟩, ?_⟩ ⟨⟨hfE, hvf⟩, ?_⟩)⟩
@@ -132,7 +134,7 @@ private theorem exists_antipath_interior_notsat
 /-- A minimal anticonnected set `Y` of major vertices whose complete edges do not saturate `L(H)` is
 the vertex set of an antipath with two distinct ends. -/
 theorem exists_antipath_of_minimal_major_set
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     {n : ℕ} (H : SimpleGraph (Fin n)) (K : Set V) (φ : H.lineGraph ≃g G.induce K)
     (Y : Set V) (hYanti : AnticonnectedSet G Y)
     (hYmajor : ∀ y ∈ Y, MajorForLineGraph G H K φ y)
@@ -144,7 +146,6 @@ theorem exists_antipath_of_minimal_major_set
           VertexComplete G (↑(φ ⟨e, he⟩) : V) Y₁}) :
     ∃ (y₁ y₂ : V) (Q : List V),
       IsAntipathFrom G Q y₁ y₂ ∧ (∀ v : V, v ∈ Q ↔ v ∈ Y) ∧ y₁ ≠ y₂ := by
-  have := Fintype.ofFinite V
   classical
   replace hnotsat : ¬ SaturatesLineGraph H (completeEdges G H K φ Y) := hnotsat
   replace hmin : ∀ Y₁ : Set V, Y₁ ⊂ Y → AnticonnectedSet G Y₁ →

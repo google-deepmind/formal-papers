@@ -75,8 +75,8 @@ private theorem glue_path' {G : SimpleGraph V} {R S : List V} {u₀ u₁ w₀ w�
   obtain ⟨hSl, hSh, hSt⟩ := hS
   have hm : 0 < R.length := path_length_pos hRl
   have hn : 0 < S.length := path_length_pos hSl
-  have hRne : R ≠ [] := path_ne_nil hRl
-  have hSne : S ≠ [] := path_ne_nil hSl
+  have hRne : R ≠ [] := hRl.ne_nil
+  have hSne : S ≠ [] := hSl.ne_nil
   have hRm : R[R.length - 1]'(by omega) = u₁ := getElem_last_of_getLast? hRt hm
   have hS0 : S[0]'hn = w₀ := getElem_zero_of_head? hSh hn
   have hRnd : R.Nodup := hRl.nodup
@@ -105,7 +105,7 @@ private theorem glue_path' {G : SimpleGraph V} {R S : List V} {u₀ u₁ w₀ w�
     rcases lt_or_ge i R.length with hiR | hiR
     · rcases lt_or_ge j R.length with hjR | hjR
       · rw [List.getElem_append_left hiR, List.getElem_append_left hjR,
-          path_adj_iff hRl hiR hjR]
+          hRl.adj_iff hiR hjR]
       · exact cross i j hiR hjR hi hj
     · rcases lt_or_ge j R.length with hjR | hjR
       · rw [SimpleGraph.adj_comm, cross j i hjR hiR hj hi]
@@ -113,7 +113,7 @@ private theorem glue_path' {G : SimpleGraph V} {R S : List V} {u₀ u₁ w₀ w�
       · have hiS : i - R.length < S.length := by omega
         have hjS : j - R.length < S.length := by omega
         rw [List.getElem_append_right hiR, List.getElem_append_right hjR,
-          path_adj_iff hSl hiS hjS]
+          hSl.adj_iff hiS hjS]
         omega
   · rw [List.head?_append, hRh]; rfl
   · rw [List.getLast?_append_of_ne_nil _ hSne]; exact hSt
@@ -163,7 +163,6 @@ private theorem no_long [Finite V] {G : SimpleGraph V} {X : Set V} (hG : IsBerge
     (hzt₁ : G.Adj z t₁) (hzt₂ : G.Adj z t₂) (hne : t₁ ≠ t₂) :
     False := by
   classical
-  have := Fintype.ofFinite V
   have hQlen : Q.length = pathLength Q + 1 := length_eq_pathLength_add_one hQ.isPathList
   obtain ⟨q1, Q', hQ'⟩ : ∃ x l, Q = x :: l := by
     cases Q with
@@ -218,7 +217,6 @@ private theorem long_contra [Finite V] {G : SimpleGraph V} {X : Set V} (hG : IsB
     (hpar : pathLength P₁ % 2 = pathLength P₂ % 2) :
     False := by
   classical
-  have := Fintype.ofFinite V
   have hP₁l : IsPathList G P₁ := he₁.isPathList
   have hP₂l : IsPathList G P₂ := he₂.isPathList
   have hlen₁ : P₁.length = pathLength P₁ + 1 := length_eq_pathLength_add_one hP₁l
@@ -292,7 +290,6 @@ private theorem core [Finite V] {G : SimpleGraph V} {X : Set V} (hG : IsBerge G)
     (pathLength P₃ = 0 ∧ pathLength P₁ = 1 ∧ pathLength P₂ = 1 ∧
       ∀ v : V, VertexComplete G v X → G.Adj v a₁ ∨ G.Adj v a₂) := by
   classical
-  have := Fintype.ofFinite V
   by_cases hz : pathLength P₁ = 0 ∧ pathLength P₂ = 0
   · exact Or.inl hz
   have hb₁c : VertexComplete G b₁ X := (hu₁ b₁ (isPathFrom_ends_mem he₁).2).mpr rfl
@@ -399,7 +396,6 @@ theorem short_paths_of_set_linked_onto_triangle [Finite V] (G : SimpleGraph V) (
       (pathLength P₁ = 0 ∧ pathLength P₂ = 1 ∧ pathLength P₃ = 1 ∧
         ∀ v : V, VertexComplete G v X → G.Adj v a₂ ∨ G.Adj v a₃)) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨-, ⟨hd12, hd13, hd23⟩, -, ⟨hc12, hc13, hc23⟩, -⟩ := hlink
   have hb₁c : VertexComplete G b₁ X := (hu₁ b₁ (isPathFrom_ends_mem he₁).2).mpr rfl
   have hb₂c : VertexComplete G b₂ X := (hu₂ b₂ (isPathFrom_ends_mem he₂).2).mpr rfl

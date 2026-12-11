@@ -44,9 +44,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {U : Type*} [Fintype U] [DecidableEq U]
+variable {U : Type*}
 
-omit [Fintype U] [DecidableEq U] in
 /-- A vertex is not its own neighbour, so it has fewer neighbours than there are vertices. -/
 theorem ncard_neighborSet_lt_card [Finite U] (G : SimpleGraph U) (x : U) :
     (G.neighborSet x).ncard < Nat.card U := by
@@ -55,7 +54,6 @@ theorem ncard_neighborSet_lt_card [Finite U] (G : SimpleGraph U) (x : U) :
   have h := Set.ncard_lt_ncard hs (Set.toFinite _)
   rwa [Set.ncard_univ] at h
 
-omit [Fintype U] [DecidableEq U] in
 /-- Deleting one vertex lowers the number of vertices by one. -/
 theorem card_without [Finite U] (u : U) :
     Nat.card (Without u) = Nat.card U - 1 := by
@@ -64,14 +62,12 @@ theorem card_without [Finite U] (u : U) :
   simp only [Nat.card_eq_fintype_card]
   simp [Without, Fintype.card_subtype_compl]
 
-omit [Fintype U] [DecidableEq U] in
 /-- A graph with at least three vertices keeps at least two after one vertex is deleted. -/
 private theorem two_le_card_without [Finite U] (u : U) (h : 3 ≤ Nat.card U) :
     2 ≤ Nat.card (Without u) := by
   rw [card_without]
   omega
 
-omit [Fintype U] [DecidableEq U] in
 /-- The neighbours of `x` after deleting `u` are the neighbours of `x` in `G` other than `u`. -/
 private theorem image_val_neighborSet_induce_compl_singleton (G : SimpleGraph U) (u : U)
     (x : Without u) :
@@ -85,7 +81,6 @@ private theorem image_val_neighborSet_induce_compl_singleton (G : SimpleGraph U)
     have hzu' : z ≠ u := by simpa using hzu
     exact ⟨⟨z, hzu'⟩, hz, rfl⟩
 
-omit [Fintype U] [DecidableEq U] in
 /-- Deleting a neighbour `u` of `x` lowers the degree of `x` by one. -/
 theorem ncard_neighborSet_induce_compl_singleton_of_adj (G : SimpleGraph U) (u : U)
     (x : Without u) (hxu : G.Adj x u) :
@@ -95,7 +90,6 @@ theorem ncard_neighborSet_induce_compl_singleton_of_adj (G : SimpleGraph U) (u :
     image_val_neighborSet_induce_compl_singleton]
   exact Set.ncard_sdiff_singleton_of_mem hxu
 
-omit [Fintype U] [DecidableEq U] in
 /-- Deleting a vertex `u` not adjacent to `x` keeps the degree of `x`. -/
 theorem ncard_neighborSet_induce_compl_singleton_of_not_adj (G : SimpleGraph U) (u : U)
     (x : Without u) (hxu : ¬ G.Adj x u) :
@@ -108,13 +102,11 @@ theorem ncard_neighborSet_induce_compl_singleton_of_not_adj (G : SimpleGraph U) 
     simp [hxu]
   rw [heq]
 
-omit [Fintype U] [DecidableEq U] in
 /-- Adding a new edge `ab` raises the degree of `a` by one. -/
 theorem ncard_neighborSet_sup_edge_left [Finite U] (G : SimpleGraph U) {a b : U}
     (hab : ¬ G.Adj a b) (hne : a ≠ b) :
     ((G ⊔ SimpleGraph.edge a b).neighborSet a).ncard =
       (G.neighborSet a).ncard + 1 := by
-  have := Fintype.ofFinite U
   have hs : (G ⊔ SimpleGraph.edge a b).neighborSet a = insert b (G.neighborSet a) := by
     ext z
     simp only [SimpleGraph.mem_neighborSet, SimpleGraph.sup_adj, SimpleGraph.edge_adj,
@@ -123,18 +115,15 @@ theorem ncard_neighborSet_sup_edge_left [Finite U] (G : SimpleGraph U) {a b : U}
   rw [hs, Set.ncard_insert_of_notMem]
   exact fun h ↦ hab ((G.mem_neighborSet a b).1 h)
 
-omit [DecidableEq U] [Fintype U] in
 /-- Adding a new edge `ab` raises the degree of `b` by one. -/
 theorem ncard_neighborSet_sup_edge_right [Finite U] (G : SimpleGraph U) {a b : U}
     (hab : ¬ G.Adj a b) (hne : a ≠ b) :
     ((G ⊔ SimpleGraph.edge a b).neighborSet b).ncard =
       (G.neighborSet b).ncard + 1 := by
   classical
-  have := Fintype.ofFinite U
   rw [SimpleGraph.edge_comm]
   exact ncard_neighborSet_sup_edge_left G (fun h ↦ hab h.symm) hne.symm
 
-omit [Fintype U] [DecidableEq U] in
 /-- Adding the edge `ab` keeps the degree of every vertex other than `a` and `b`. -/
 theorem ncard_neighborSet_sup_edge_other (G : SimpleGraph U) {a b x : U}
     (hxa : x ≠ a) (hxb : x ≠ b) :
@@ -145,7 +134,6 @@ theorem ncard_neighborSet_sup_edge_other (G : SimpleGraph U) {a b x : U}
     aesop
   rw [hs]
 
-omit [DecidableEq U] [Fintype U] in
 /-- If `x` has degree at least three and is not adjacent to `u`, it still has degree at least three
 after deleting `u`. -/
 theorem three_le_neighborSet_induce_compl_singleton_of_not_adj
@@ -155,7 +143,6 @@ theorem three_le_neighborSet_induce_compl_singleton_of_not_adj
   rw [ncard_neighborSet_induce_compl_singleton_of_not_adj G u x hxu]
   exact hdeg
 
-omit [DecidableEq U] [Fintype U] in
 /-- If `x` has degree at least three and is adjacent to `u`, it has degree at least two after
 deleting `u`. -/
 theorem two_le_neighborSet_induce_compl_singleton_of_adj
@@ -165,7 +152,6 @@ theorem two_le_neighborSet_induce_compl_singleton_of_adj
   rw [ncard_neighborSet_induce_compl_singleton_of_adj G u x hxu]
   omega
 
-omit [DecidableEq U] [Fintype U] in
 /-- If `a` is adjacent to `u` and has degree at least three, then after deleting `u` and adding a
 new edge `ab`, the vertex `a` has degree at least three. -/
 theorem three_le_neighborSet_sup_edge_left_after_induce [Finite U]
@@ -174,12 +160,10 @@ theorem three_le_neighborSet_sup_edge_left_after_induce [Finite U]
     (hau : G.Adj a u) (hdeg : 3 ≤ (G.neighborSet (a : U)).ncard) :
     3 ≤ ((G.induce ({u} : Set U)ᶜ ⊔ SimpleGraph.edge a b).neighborSet a).ncard := by
   classical
-  have := Fintype.ofFinite U
   rw [ncard_neighborSet_sup_edge_left _ hab hne,
     ncard_neighborSet_induce_compl_singleton_of_adj G u a hau]
   omega
 
-omit [DecidableEq U] [Fintype U] in
 /-- If `b` is adjacent to `u` and has degree at least three, then after deleting `u` and adding a
 new edge `ab`, the vertex `b` has degree at least three. -/
 theorem three_le_neighborSet_sup_edge_right_after_induce [Finite U]
@@ -188,21 +172,18 @@ theorem three_le_neighborSet_sup_edge_right_after_induce [Finite U]
     (hbu : G.Adj b u) (hdeg : 3 ≤ (G.neighborSet (b : U)).ncard) :
     3 ≤ ((G.induce ({u} : Set U)ᶜ ⊔ SimpleGraph.edge a b).neighborSet b).ncard := by
   classical
-  have := Fintype.ofFinite U
   rw [ncard_neighborSet_sup_edge_right _ hab hne,
     ncard_neighborSet_induce_compl_singleton_of_adj G u b hbu]
   omega
 
-omit [DecidableEq U] [Fintype U] in
 /-- If `x` is not adjacent to `u` and has degree at least three, then after deleting `u` and adding
 an edge `ab` not at `x`, the vertex `x` has degree at least three. -/
-theorem three_le_neighborSet_sup_edge_other_after_induce [Finite U]
+theorem three_le_neighborSet_sup_edge_other_after_induce
     (G : SimpleGraph U) (u : U) {a b x : Without u}
     (hxa : x ≠ a) (hxb : x ≠ b) (hxu : ¬ G.Adj x u)
     (hdeg : 3 ≤ (G.neighborSet (x : U)).ncard) :
     3 ≤ ((G.induce ({u} : Set U)ᶜ ⊔ SimpleGraph.edge a b).neighborSet x).ncard := by
   classical
-  have := Fintype.ofFinite U
   rw [ncard_neighborSet_sup_edge_other (G.induce ({u} : Set U)ᶜ)
       (a := a) (b := b) (x := x) hxa hxb,
     ncard_neighborSet_induce_compl_singleton_of_not_adj G u x hxu]
@@ -212,7 +193,6 @@ theorem three_le_neighborSet_sup_edge_other_after_induce [Finite U]
 @[expose] def deleteEdge (G : SimpleGraph U) (a b : U) : SimpleGraph U :=
   G.deleteEdges {s(a, b)}
 
-omit [Fintype U] [DecidableEq U] in
 /-- Deleting an edge `ab` lowers the degree of `a` by one. -/
 theorem ncard_neighborSet_deleteEdge_left (G : SimpleGraph U) {a b : U}
     (hab : G.Adj a b) :
@@ -223,7 +203,6 @@ theorem ncard_neighborSet_deleteEdge_left (G : SimpleGraph U) {a b : U}
   rw [hs, Set.ncard_sdiff_singleton_of_mem]
   exact hab
 
-omit [DecidableEq U] [Fintype U] in
 /-- Deleting an edge `ab` lowers the degree of `b` by one. -/
 private theorem ncard_neighborSet_deleteEdge_right (G : SimpleGraph U) {a b : U}
     (hab : G.Adj a b) :
@@ -232,7 +211,6 @@ private theorem ncard_neighborSet_deleteEdge_right (G : SimpleGraph U) {a b : U}
   rw [hswap]
   exact ncard_neighborSet_deleteEdge_left G hab.symm
 
-omit [Fintype U] [DecidableEq U] in
 /-- Deleting the edge `ab` keeps the degree of every vertex other than `a` and `b`. -/
 theorem ncard_neighborSet_deleteEdge_other (G : SimpleGraph U) {a b x : U}
     (hxa : x ≠ a) (hxb : x ≠ b) :
@@ -250,19 +228,16 @@ theorem ncard_neighborSet_deleteEdge_other (G : SimpleGraph U) {a b x : U}
       · exact hxb h1
   rw [hs]
 
-omit [Fintype U] [DecidableEq U] in
 /-- A subdivision of `K₄` in a subgraph is a subdivision of `K₄` in the larger graph. -/
 theorem hasK4Datum_mono {G H : SimpleGraph U} (hGH : G ≤ H) (h : HasK4Datum G) :
     HasK4Datum H :=
   hasK4Datum_of_injHom id Function.injective_id (fun _ _ hxy ↦ hGH hxy) h
 
-omit [Fintype U] [DecidableEq U] in
 /-- A subdivision of `K₄` in `G` with one vertex deleted is a subdivision of `K₄` in `G`. -/
 theorem hasK4Datum_of_induce_compl_singleton {G : SimpleGraph U} {u : U}
     (h : HasK4Datum (G.induce ({u} : Set U)ᶜ)) : HasK4Datum G :=
   hasK4Datum_of_injHom Subtype.val Subtype.val_injective (fun _ _ hxy ↦ hxy) h
 
-omit [Fintype U] [DecidableEq U] in
 /-- Let `u` have neighbours `a` and `b`, which are adjacent. A subdivision of `K₄` in the graph
 obtained by suppressing `u` gives one in `G`. -/
 theorem hasK4Datum_of_suppress_vertex_of_adj {G : SimpleGraph U} {u a b : U}
@@ -299,7 +274,6 @@ private theorem hasK4Datum_top : HasK4Datum (⊤ : SimpleGraph (Fin 4)) := by
   · intro a b hab w hw
     simp [topTrack, trackInterior] at hw
 
-omit [Fintype U] [DecidableEq U] in
 /-- Four pairwise adjacent vertices give a subdivision of `K₄`. -/
 theorem hasK4Datum_of_four_clique {G : SimpleGraph U} (kappa : Fin 4 → U)
     (hinj : Function.Injective kappa)

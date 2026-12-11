@@ -93,7 +93,7 @@ private theorem linked_onto_triangle_of_leap {G : SimpleGraph V} {X : Set V}
     · rw [List.mem_singleton.mp hx']
       have hEq : p[m]'hm = p₂ ↔ m = 1 := by rw [← hp1]; exact hp.nodup.getElem_inj_iff
       have hAdj : G.Adj p₁ (p[m]'hm) ↔ m = 1 := by
-        rw [← hp0, hp.adj_iff 0 m (by omega) hm]; omega
+        rw [← hp0, hp.adj_iff (i := 0) (j := m) (by omega) hm]; omega
       rw [hAdj, hEq]; simp
   · intro x hx y hy
     rw [List.mem_singleton.mp hy]
@@ -128,7 +128,6 @@ theorem adj_first_two_or_only_penultimate [Finite V] (G : SimpleGraph V) (hG : I
     (G.Adj v p₁ ∨ G.Adj v p₂) ∨
     {w : V | w ∈ interior p ∧ G.Adj v w} = {pn1} := by
   classical
-  have := Fintype.ofFinite V
   have hlen2 : 2 ≤ p.length := by rw [hpdef]; simp
   have hhead : p.head? = some p₁ := by rw [hpdef]; rfl
   have hPF : IsPathFrom G p p₁ pn := ⟨hp, hhead, hpnlast⟩

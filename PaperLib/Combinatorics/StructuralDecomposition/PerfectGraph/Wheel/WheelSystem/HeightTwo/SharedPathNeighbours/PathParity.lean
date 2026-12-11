@@ -18,7 +18,7 @@ import Mathlib.Tactic.TypeStar
 import Cslib.Tactic.Membership
 
 /-!
-# List and parity tools
+# Path extensions and parity
 
 Nothing here is specific to the height-two theorem. These are small facts about lists, paths and
 parity used in the step on shared path neighbours. They attach a vertex to an end of a path, take
@@ -41,9 +41,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Attach a vertex `s` at the front of a path `p` from `u` to `v`, when `s` is adjacent to `u` and
 to no other vertex of `p`. -/
 theorem isPathFrom_cons_of_only_adj_start {G : SimpleGraph V} {p : List V} {u v s : V}
@@ -88,26 +87,23 @@ theorem isPathFrom_cons_of_only_adj_start {G : SimpleGraph V} {p : List V} {u v 
       · obtain ⟨j', rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega⟩
         have hjp : j' < p.length := by omega
         simp only [List.getElem_cons_succ]
-        rw [path_adj_iff hpl hip hjp]
+        rw [hpl.adj_iff hip hjp]
         omega
-  · rw [List.getLast?_cons_of_ne_nil (path_ne_nil hpl)]
+  · rw [List.getLast?_cons_of_ne_nil hpl.ne_nil]
     exact hlst
 
-omit [DecidableEq V] [Fintype V] in
 /-- Attach a vertex `t` at the end of a path `p` from `u` to `v`, when `t` is
 adjacent to `v` and to no other vertex of `p`. -/
-theorem isPathFrom_snoc [Finite V] {G : SimpleGraph V} {p : List V} {u v t : V}
+theorem isPathFrom_snoc {G : SimpleGraph V} {p : List V} {u v t : V}
     (hp : IsPathFrom G p u v) (htv : G.Adj t v) (ht : t ∉ p)
     (htint : ∀ w ∈ p, w ≠ v → ¬ G.Adj t w) :
     IsPathFrom G (p ++ [t]) u t := by
   classical
-  have := Fintype.ofFinite V
   have hr := isPathFrom_reverse hp
   have h := isPathFrom_cons_of_only_adj_start hr htv (by simpa using ht)
     (fun w hw hwv => htint w (List.mem_reverse.mp hw) hwv)
   simpa using isPathFrom_reverse h
 
-omit [Fintype V] [DecidableEq V] in
 /-- The tail of a path from position `i` is a path from its vertex at position `i` to its last
 vertex. -/
 theorem isPathFrom_drop_getElem {G : SimpleGraph V} {P : List V} (hP : IsPathList G P)
@@ -120,7 +116,6 @@ theorem isPathFrom_drop_getElem {G : SimpleGraph V} {P : List V} (hP : IsPathLis
     omega
   rwa [he] at hsl
 
-omit [Fintype V] [DecidableEq V] in
 /-- Every vertex of `P.drop i` is `P[k]` for some `k ≥ i`. -/
 theorem mem_drop_index {P : List V} {i : ℕ} {w : V} (hw : w ∈ P.drop i) :
     ∃ k, ∃ hk : k < P.length, i ≤ k ∧ (P[k]'hk) = w := by
@@ -129,7 +124,6 @@ theorem mem_drop_index {P : List V} {i : ℕ} {w : V} (hw : w ∈ P.drop i) :
     simp only [List.length_drop] at hk; omega
   exact ⟨i + k, hik, by omega, by simpa only [List.getElem_drop] using hkw⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- Two distinct nonadjacent vertices form an anticonnected set. -/
 theorem anticonnectedSet_pair {G : SimpleGraph V} {u v : V} (hne : u ≠ v) (huv : ¬ G.Adj u v) :
     AnticonnectedSet G ({u, v} : Set V) := by
@@ -138,30 +132,25 @@ theorem anticonnectedSet_pair {G : SimpleGraph V} {u v : V} (hne : u ≠ v) (huv
   exact connectedSet_union_singleton
     (connectedSet_singleton Gᶜ v) ⟨v, rfl, ⟨hne, huv⟩⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- Two equal indices give the same entry. -/
 theorem getElem_idx_congr {l : List V} {a b : ℕ} (h : a = b)
     (ha : a < l.length) (hb : b < l.length) : l[a]'ha = l[b]'hb := by
   subst h; rfl
 
-omit [Fintype V] [DecidableEq V] in
 /-- The head of a rotation, in `getElem?` form. -/
 private theorem head?_rotate {H : List V} (hn : 0 < H.length) (k : ℕ) :
     (H.rotate k).head? = H[k % H.length]? := by
   rw [List.head?_eq_getElem?, List.getElem?_rotate hn, Nat.zero_add]
 
-omit [DecidableEq V] [Fintype V] in
 /-- A rotation of a duplicate-free list is determined by its first entry. -/
-theorem rotate_index [Finite V] {H : List V} (hnd : H.Nodup) {k j : ℕ} (hj : j < H.length)
+theorem rotate_index {H : List V} (hnd : H.Nodup) {k j : ℕ} (hj : j < H.length)
     (hhead : (H.rotate k).head? = some (H[j]'hj)) : H.rotate k = H.rotate j := by
   classical
-  have := Fintype.ofFinite V
   have hn : 0 < H.length := by omega
   rw [head?_rotate hn, List.getElem?_eq_getElem (Nat.mod_lt _ hn)] at hhead
   have he := hnd.getElem_inj_iff.mp (Option.some.inj hhead)
   rw [← List.rotate_mod H k, he]
 
-omit [Fintype V] [DecidableEq V] in
 /-- If the running count of `Y`-complete rim edges strictly increases from `a` to `b`, then there is
 a `Y`-complete rim edge at some position `m` with `a ≤ m < b`. -/
 theorem exists_cycEdge_of_cycCount_lt {G : SimpleGraph V} {Y : Set V} {C : List V}
@@ -188,7 +177,6 @@ theorem exists_cycEdge_of_cycCount_lt {G : SimpleGraph V} {Y : Set V} {C : List 
   rw [show a + (b - a) = b by omega] at this
   omega
 
-omit [Fintype V] [DecidableEq V] in
 /-- A vertex of an anticonnected set with at least two elements has a nonneighbour in
 the set: otherwise it would be isolated in the complement, which is connected. -/
 theorem exists_nonneighbour_of_anticonnected {G : SimpleGraph V} {Y : Set V}
@@ -208,7 +196,6 @@ theorem exists_nonneighbour_of_anticonnected {G : SimpleGraph V} {Y : Set V}
     exact Gᶜ.irrefl (he ▸ hadj')
   exact ((SimpleGraph.compl_adj G _ _).mp hadj').2 (hc _ h2)
 
-omit [Fintype V] [DecidableEq V] in
 /-- For a path, the set of `Y`-complete edges and the set of positions that carry a `Y`-complete
 edge have the same size. The map `i ↦ {Qᵢ, Qᵢ₊₁}` is a bijection between them. This lets results
 that count edges be used together with counts by position. -/
@@ -229,7 +216,7 @@ theorem ncard_pathEdges {G : SimpleGraph V} {Y : Set V} {Q : List V} (hQ : IsPat
     · rintro ⟨u, hu, v, hv, rfl, hE⟩
       obtain ⟨a, ha, rfl⟩ := List.getElem_of_mem hu
       obtain ⟨b, hb, rfl⟩ := List.getElem_of_mem hv
-      rcases (path_adj_iff hQ ha hb).mp hE.1 with h | h
+      rcases (hQ.adj_iff ha hb).mp hE.1 with h | h
       · subst h
         refine ⟨a, ⟨hb, hE⟩, ?_⟩
         dsimp only
@@ -257,7 +244,6 @@ theorem ncard_pathEdges {G : SimpleGraph V} {Y : Set V} {Q : List V} (hQ : IsPat
       omega
   rw [himg, hinj.ncard_image]
 
-omit [DecidableEq V] [Fintype V] in
 private theorem even_cycCount_of_three_complete [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
     {C : List V} {Y : Set V} (hY : AnticonnectedSet G Y) (hC : IsHoleList G C)
     (hCY : ∀ w ∈ C, w ∉ Y) {a b c : V} (haC : a ∈ C) (hbC : b ∈ C) (hcC : c ∈ C)
@@ -266,7 +252,6 @@ private theorem even_cycCount_of_three_complete [Finite V] {G : SimpleGraph V} (
     (hcc : VertexComplete G c Y) :
     Even (cycCount G Y C C.length) := by
   classical
-  have := Fintype.ofFinite V
   rw [← ncard_yEdges_eq_cycCount hC]
   rcases (completeEdge_parity G hBerge Y hY C hCY).2 hC
     with h | ⟨u, v, hset, huv, -⟩

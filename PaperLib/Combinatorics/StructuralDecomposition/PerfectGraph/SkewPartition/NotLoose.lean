@@ -54,11 +54,10 @@ theorem nonempty_of_not_anticonnected {G : SimpleGraph V} {B : Set V}
   · exact hne
 
 /-- Two vertices of `B` that are nonadjacent in `G` lie in the same anticomponent of `B`. -/
-theorem same_anticomponent [Finite V] {G : SimpleGraph V} {B B₁ B₂ : Set V}
+theorem same_anticomponent {G : SimpleGraph V} {B B₁ B₂ : Set V}
     (h₁ : IsAnticomponent G B B₁) (h₂ : IsAnticomponent G B B₂)
     {u v : V} (hu : u ∈ B₁) (hv : v ∈ B₂) (hne : u ≠ v) (hadj : ¬ G.Adj u v) :
     B₁ = B₂ := by
-  have := Fintype.ofFinite V
   by_contra hB
   exact (anticomplete_of_isComponent Gᶜ h₁ h₂ hB) hu hv ⟨hne, hadj⟩
 
@@ -66,7 +65,6 @@ theorem same_anticomponent [Finite V] {G : SimpleGraph V} {B B₁ B₂ : Set V}
 theorem vertexComplete_of_notMem_anticomponent [Finite V] {G : SimpleGraph V} {B B₂ : Set V}
     (h₂ : IsAnticomponent G B B₂) {u : V} (hu : u ∈ B) (hnu : u ∉ B₂) :
     VertexComplete G u B₂ := by
-  have := Fintype.ofFinite V
   obtain ⟨B₁, h₁, hu₁⟩ := exists_isComponent_mem Gᶜ B hu
   have hne : B₁ ≠ B₂ := fun h => hnu (h ▸ hu₁)
   intro y hy
@@ -109,7 +107,6 @@ theorem no_long_odd_path [Finite V] {G : SimpleGraph V} (hG : InF6 G) {A B : Set
     (hP : IsPathFrom G P u v) (hint : ∀ x ∈ interior P, x ∈ A)
     (hodd : Odd (pathLength P)) : pathLength P < 5 := by
   classical
-  have := Fintype.ofFinite V
   by_contra hge
   push Not at hge
   have hberge : IsBerge G := hG.isBerge
@@ -198,7 +195,6 @@ theorem no_long_odd_antipath [Finite V] {G : SimpleGraph V} (hG : InF6 G) {A B :
     {Q : List V} {u v : V} (hu : u ∈ A) (hv : v ∈ A) (huv : G.Adj u v)
     (hQ : IsAntipathFrom G Q u v) (hint : ∀ x ∈ interior Q, x ∈ B)
     (hodd : Odd (pathLength Q)) : pathLength Q < 5 :=
-  haveI := Fintype.ofFinite V
   open scoped Classical in
   no_long_odd_path (inF6_compl.mpr hG)
     (isSkewPartition_compl.mpr hAB)

@@ -55,12 +55,12 @@ private theorem adj_head_interior {H : SimpleGraph V} {r : List V} {a b : V}
   constructor
   · intro hadj
     rw [← h0] at hadj
-    have hcc := (hr.adj_iff 0 k hpos hk).mp hadj
+    have hcc := (hr.adj_iff hpos hk).mp hadj
     exact hr.nodup.getElem_inj_iff.mpr (by omega)
   · intro heq
     have hk' : k = 1 := hr.nodup.getElem_inj_iff.mp heq
     rw [← h0]
-    exact (hr.adj_iff 0 k hpos hk).mpr (by omega)
+    exact (hr.adj_iff hpos hk).mpr (by omega)
 
 /-- On an induced path the last end is adjacent to exactly one interior vertex, namely
 `r[|r| - 2]`. -/
@@ -75,12 +75,12 @@ private theorem adj_last_interior {H : SimpleGraph V} {r : List V} {a b : V}
   constructor
   · intro hadj
     rw [← hn] at hadj
-    have hcc := (hr.adj_iff (r.length - 1) k hlt hk).mp hadj
+    have hcc := (hr.adj_iff hlt hk).mp hadj
     exact hr.nodup.getElem_inj_iff.mpr (by omega)
   · intro heq
     have hk' : k = r.length - 2 := hr.nodup.getElem_inj_iff.mp heq
     rw [← hn]
-    exact (hr.adj_iff (r.length - 1) k hlt hk).mpr (by omega)
+    exact (hr.adj_iff hlt hk).mpr (by omega)
 
 /-- The hole is `Q ++ (R*)ᵣₑᵥ`, so its length is exactly `pathLength Q + pathLength R`; the only
 input beyond disjointness is that the two interiors are `G`-complete to each other (which in
@@ -215,7 +215,7 @@ private theorem three_le_length_of_antipath_adj {G : SimpleGraph V} {R : List V}
 /-- From an odd antihole in the auxiliary graph `completePairAuxGraph G p X pn`, extracts two
 adjacent vertices `u, v ∈ p \ {pn}` outside `X` and an odd antipath `Q` in `G` between them with
 vertices in `p ∪ X` and interior in `X ∪ {pn}`. -/
-private theorem exists_odd_antipath_of_aux_antihole [Finite V] {G : SimpleGraph V}
+private theorem exists_odd_antipath_of_aux_antihole {G : SimpleGraph V}
     (hG : IsBerge G) {X : Set V} {p : List V} {pn : V} (hpnmem : pn ∈ p)
     {D : List (V ⊕ Unit)} (hD : IsHoleList (completePairAuxGraph G p X pn)ᶜ D)
     (hDodd : Odd (holeLength D)) :
@@ -224,7 +224,6 @@ private theorem exists_odd_antipath_of_aux_antihole [Finite V] {G : SimpleGraph 
       IsAntipathFrom G Q u v ∧ 3 ≤ Q.length ∧ Odd (pathLength Q) ∧
       (∀ z ∈ Q, z ∈ p ∨ z ∈ X) ∧ (∀ z ∈ interior Q, z ∈ X ∨ z = pn) := by
   classical
-  have := Fintype.ofFinite V
   have hoddD : Odd D.length := hDodd
   have hy : (Sum.inr () : V ⊕ Unit) ∈ D := by
     by_contra hyD
@@ -247,9 +246,9 @@ private theorem exists_odd_antipath_of_aux_antihole [Finite V] {G : SimpleGraph 
   have hE : IsHoleList (completePairAuxGraph G p X pn)ᶜ E := isHoleList_rotate hD r
   have hEodd : Odd E.length := by simpa only [E, List.length_rotate] using hoddD
   have hE5 : 5 ≤ E.length := by
-    have := hole_length_ge_four hE; obtain ⟨k, hk⟩ := hEodd; omega
+    have := hE.four_le_length; obtain ⟨k, hk⟩ := hEodd; omega
   have hEy : E[0]'(by omega) = Sum.inr () := hE0fun (by omega)
-  have hEnd : E.Nodup := hole_nodup hE
+  have hEnd : E.Nodup := hE.nodup
   have htail : IsPathFrom (completePairAuxGraph G p X pn)ᶜ E.tail
       (E[1]'(by omega)) (E[E.length - 1]'(by omega)) := isPathFrom_tail_of_isHoleList hE hE5
   have hE1ne : E[1]'(by omega) ≠ Sum.inr () := fun hcon => by
@@ -319,22 +318,28 @@ private theorem ends_far_from_head_of_adj_last {G : SimpleGraph V} {p : List V} 
   have hplast : p[p.length - 1]'(by omega) = pn := getElem_last_of_getLast? hlast (by omega)
   obtain ⟨i, hi, hieq⟩ := List.getElem_of_mem hup
   obtain ⟨j, hj, hjeq⟩ := List.getElem_of_mem hvp
-  have hij : i + 1 = j ∨ j + 1 = i := (hp.adj_iff i j hi hj).mp (by rw [hieq, hjeq]; exact hadjuv)
+  have hij : i + 1 = j ∨ j + 1 = i := (hp.adj_iff hi hj).mp (by rw [hieq, hjeq]; exact hadjuv)
   have hine : i ≠ p.length - 1 := fun hc =>
     hupn (by rw [← hieq, ← hplast]; exact hp.nodup.getElem_inj_iff.mpr hc)
   have hjne : j ≠ p.length - 1 := fun hc =>
     hvpn (by rw [← hjeq, ← hplast]; exact hp.nodup.getElem_inj_iff.mpr hc)
   have hpn2 : i = p.length - 2 ∨ j = p.length - 2 := by
     rcases hpnuv with h | h
-    · left; have := (hp.adj_iff (p.length - 1) i (by omega) hi).mp (by rw [hplast, hieq]; exact h)
+    · left;
+        have := (hp.adj_iff (i := p.length - 1)
+            (j := i) (by omega) hi).mp (by rw [hplast, hieq]; exact h)
       omega
-    · right; have := (hp.adj_iff (p.length - 1) j (by omega) hj).mp (by rw [hplast, hjeq]; exact h)
+    · right;
+        have := (hp.adj_iff (i := p.length - 1)
+            (j := j) (by omega) hj).mp (by rw [hplast, hjeq]; exact h)
       omega
   refine ⟨?_, ?_, ?_, ?_⟩
   · rw [← hieq, ← hp0]; intro hc; exact absurd (hp.nodup.getElem_inj_iff.mp hc) (by omega)
   · rw [← hjeq, ← hp0]; intro hc; exact absurd (hp.nodup.getElem_inj_iff.mp hc) (by omega)
-  · rw [← hp0, ← hieq]; intro hadj; have := (hp.adj_iff 0 i (by omega) hi).mp hadj; omega
-  · rw [← hp0, ← hjeq]; intro hadj; have := (hp.adj_iff 0 j (by omega) hj).mp hadj; omega
+  · rw [← hp0, ← hieq];
+      intro hadj; have := (hp.adj_iff (i := 0) (j := i) (by omega) hi).mp hadj; omega
+  · rw [← hp0, ← hjeq];
+      intro hadj; have := (hp.adj_iff (i := 0) (j := j) (by omega) hj).mp hadj; omega
 
 end Helpers
 
@@ -344,7 +349,7 @@ section Main
 other, and let `P = p₁-⋯-pₙ` be a path off `X ∪ Y`, such that `p₁` is the only
 `X`-complete vertex of `P` and `pₙ` is the only `Y`-complete vertex of `P`. If `P` has length at
 least four, the auxiliary graph has no odd antihole. -/
-theorem false_of_odd_antihole_auxGraph {V : Type*} [Finite V]
+theorem false_of_odd_antihole_auxGraph {V : Type*}
     {G : SimpleGraph V} (hG : IsBerge G) {X Y : Set V}
     (hXY : Disjoint X Y) (hXa : AnticonnectedSet G X) (hYa : AnticonnectedSet G Y)
     (hcompl : G.IsCompleteBetween X Y)
@@ -356,7 +361,6 @@ theorem false_of_odd_antihole_auxGraph {V : Type*} [Finite V]
     {D : List (V ⊕ Unit)} (hD : IsHoleList (completePairAuxGraph G p X pn)ᶜ D)
     (hDodd : Odd (holeLength D)) :
     False := by
-  have := Fintype.ofFinite V
   classical
   have hm5 : 5 ≤ p.length := by have := length_eq_pathLength_add_one hp; omega
   have hpX : ∀ w ∈ p, w ∉ X := fun w hw hc => hpXY w hw (Or.inl hc)

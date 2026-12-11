@@ -65,50 +65,55 @@ structure SingleFirstAttachmentConfig (G : SimpleGraph V) (C : List V) (Y : Set 
   /-- `G ∈ F₆`. -/
   inF6 : InF6 G
   /-- `(C, Y)` is a wheel. -/
-  wheel : IsWheel G C Y
+  isWheel : IsWheel G C Y
   /-- The base offset is a genuine position of the rim. -/
-  blt : b < C.length
+  b_lt_length : b < C.length
   /-- `q d` is the rim vertex at cyclic position `b + d`. -/
-  qdef : ∀ t : ℕ, C[(b + t) % C.length]? = some (q t)
+  getElem?_eq_q : ∀ t : ℕ, C[(b + t) % C.length]? = some (q t)
   /-- `P` is the path `p₁-f₁-⋯-f_k-p_m`. -/
-  path : IsPathList G P
+  isPathList : IsPathList G P
   /-- `k = |P| - 2 = |F|`. -/
-  plen : P.length = k + 2
+  length_eq : P.length = k + 2
   /-- The standing assumption `|F| ≥ 2` of this line of the proof. -/
-  klb : 2 ≤ k
+  two_le_k : 2 ≤ k
   /-- `f t` is the `t`-th vertex of `P`. -/
-  fdef : ∀ t : ℕ, t < P.length → P[t]? = some (f t)
+  getElem?_eq_f : ∀ t : ℕ, t < P.length → P[t]? = some (f t)
   /-- `p₁` is both the first vertex of `P` and the base point of the rim. -/
-  base : f 0 = q 0
+  f_zero_eq : f 0 = q 0
   /-- No `f_t` lies on the rim. -/
-  fnotC : ∀ t : ℕ, 1 ≤ t → t ≤ k → f t ∉ C
+  f_notMem_C : ∀ t : ℕ, 1 ≤ t → t ≤ k → f t ∉ C
   /-- No `f_t` lies in the hub. -/
-  fnotY : ∀ t : ℕ, 1 ≤ t → t ≤ k → f t ∉ Y
+  f_notMem_Y : ∀ t : ℕ, 1 ≤ t → t ≤ k → f t ∉ Y
   /-- No `f_t` is `Y`-complete. -/
-  fnotComplete : ∀ t : ℕ, 1 ≤ t → t ≤ k → ¬ VertexComplete G (f t) Y
+  not_vertexComplete_f : ∀ t : ℕ, 1 ≤ t → t ≤ k → ¬ VertexComplete G (f t) Y
   /-- `X₁ = {p₁}`: the only rim neighbour of `f₁` is `p₁`. -/
-  adjFst : ∀ u : V, u ∈ C → (G.Adj (f 1) u ↔ u = q 0)
+  adj_f_one_iff : ∀ u : V, u ∈ C → (G.Adj (f 1) u ↔ u = q 0)
   /-- The intermediate `f_t` have no rim neighbours at all. -/
-  adjMid : ∀ t : ℕ, 2 ≤ t → t + 1 ≤ k → ∀ u : V, u ∈ C → ¬ G.Adj (f t) u
+  not_adj_f : ∀ t : ℕ, 2 ≤ t → t + 1 ≤ k → ∀ u : V, u ∈ C → ¬ G.Adj (f t) u
   /-- `p₁` is not a neighbour of `f_k` (it lies in `X₁`, and `X₁ ∩ X₂ = ∅`). -/
-  notAdjLstBase : ¬ G.Adj (f k) (q 0)
+  not_adj_f_k_q_zero : ¬ G.Adj (f k) (q 0)
   /-- `p_i` is a neighbour of `f_k`. -/
-  adjLstMin : G.Adj (f k) (q a)
+  adj_f_k_q_a : G.Adj (f k) (q a)
   /-- `p_j` is a neighbour of `f_k`. -/
-  adjLstMax : G.Adj (f k) (q c)
+  adj_f_k_q_c : G.Adj (f k) (q c)
   /-- `i` is minimum. -/
-  minSpec : ∀ d : ℕ, 1 ≤ d → d < a → ¬ G.Adj (f k) (q d)
+  not_adj_f_k_of_lt_a : ∀ d : ℕ, 1 ≤ d → d < a → ¬ G.Adj (f k) (q d)
   /-- `j` is maximum. -/
-  maxSpec : ∀ d : ℕ, c < d → d < C.length → ¬ G.Adj (f k) (q d)
-  alb : 1 ≤ a
-  aub : a + 2 ≤ C.length
-  clb : 2 ≤ c
-  cub : c + 1 ≤ C.length
-  ac : a ≤ c
+  not_adj_f_k_of_c_lt : ∀ d : ℕ, c < d → d < C.length → ¬ G.Adj (f k) (q d)
+  /-- The first offset `a` is positive. -/
+  one_le_a : 1 ≤ a
+  /-- The first offset `a` is at most `|C| - 2`. -/
+  a_add_two_le_length : a + 2 ≤ C.length
+  /-- The last offset `c` is at least `2`. -/
+  two_le_c : 2 ≤ c
+  /-- The last offset `c` is at most `|C| - 1`. -/
+  c_add_one_le_length : c + 1 ≤ C.length
+  /-- The first offset is at most the last. -/
+  a_le_c : a ≤ c
   /-- `f_k` has a rim neighbour nonadjacent to `q 0`, at some offset `2 ≤ d ≤ |C| - 2`. -/
-  midNbr : ∃ d : ℕ, 2 ≤ d ∧ d + 2 ≤ C.length ∧ G.Adj (f k) (q d)
+  exists_adj_f_k : ∃ d : ℕ, 2 ≤ d ∧ d + 2 ≤ C.length ∧ G.Adj (f k) (q d)
   /-- Every rim neighbour of `f_k` has wheel-parity opposite to `p₁`. -/
-  oppLst : ∀ d : ℕ, G.Adj (f k) (q d) → OppositeWheelParity G C Y (q 0) (q d)
+  oppositeWheelParity_q : ∀ d : ℕ, G.Adj (f k) (q d) → OppositeWheelParity G C Y (q 0) (q d)
 
 /-! ### The contradiction, packaged
 

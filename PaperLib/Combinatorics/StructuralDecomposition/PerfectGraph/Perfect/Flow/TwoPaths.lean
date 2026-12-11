@@ -55,7 +55,6 @@ theorem exists_two_paths_of_flow
         (∀ ab ∈ ρ.zip ρ.tail, head ab.1 = tail ab.2) ∧
         (s :: ρ.map head).Nodup) ∧
       ∀ a, ρ₁.count a + ρ₂.count a ≤ f a := by
-  have := Fintype.ofFinite V
   classical
   have hkpos : 0 < k := by omega
   obtain ⟨ρ₁, hρ₁ne, hρ₁head, hρ₁last, hρ₁link, hρ₁nodup,

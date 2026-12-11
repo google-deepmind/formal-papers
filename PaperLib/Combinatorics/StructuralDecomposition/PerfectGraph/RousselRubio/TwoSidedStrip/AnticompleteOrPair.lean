@@ -55,7 +55,6 @@ theorem anticomplete_or_opposite_pair_of_strip [Finite V] (G : SimpleGraph V) (h
     (∃ y₁ ∈ Y, ∃ y₂ ∈ Y, ¬ G.Adj y₁ y₂ ∧
       {f ∈ F | G.Adj y₁ f} = {a} ∧ {f ∈ F | G.Adj y₂ f} = {b}) := by
   classical
-  have := Fintype.ofFinite V
   exact exists_anticomplete_or_opposite_pair G hG F Y hFY hF hY a₀ b₀ a b
     ha₀ hb₀ ha hb hpath ha₀Y hb₀Y haY hbY ha₀F hb₀F hFa hFb
 

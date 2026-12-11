@@ -58,22 +58,21 @@ theorem false_of_two_deletable_vertices [Finite V] (G : SimpleGraph V) (hG : InF
     (hodd₂ : Odd {e : Sym2 V | ∃ u ∈ c.core.p, ∃ v ∈ c.core.p,
       e = s(u, v) ∧ EdgeComplete G (c.X \ {x₂}) u v}.ncard) : False := by
   classical
-  have := Fintype.ofFinite V
   let A := c.X \ {x₁}
   let B := c.X \ {x₂}
   let W₁ := CompleteAtIndex G A c.core.p
   let W₂ := CompleteAtIndex G B c.core.p
   have hBerge : IsBerge G := hG.isBerge
-  have hpos := path_length_pos c.core.hp.isPathList
-  have h0 := getElem_zero_of_head? c.core.hp.head?_eq hpos
+  have hpos := path_length_pos c.core.isPathFrom.isPathList
+  have h0 := getElem_zero_of_head? c.core.isPathFrom.head?_eq hpos
   have hW₁0 : W₁ 0 := by
     refine ⟨hpos, ?_⟩
     rw [h0]
-    exact fun w hw => c.core.hp₁X w hw.1
+    exact fun w hw => c.core.vertexComplete_p₁ w hw.1
   have hW₂0 : W₂ 0 := by
     refine ⟨hpos, ?_⟩
     rw [h0]
-    exact fun w hw => c.core.hp₁X w hw.1
+    exact fun w hw => c.core.vertexComplete_p₁ w hw.1
   have hsep : ∀ i, W₁ i → W₂ i → i = 0 :=
     marks_disjoint G c hfirst x₁ x₂ hne
   have hnonadj := cross_nonadjacent G hBerge z c hfirst
@@ -85,7 +84,7 @@ theorem false_of_two_deletable_vertices [Finite V] (G : SimpleGraph V) (hG : InF
       by_cases he : w = x₁
       · exact Or.inr ⟨hw, fun he₂ => hne (he.symm.trans he₂)⟩
       · exact Or.inl ⟨hw, he⟩
-  have hAB : AnticonnectedSet G (A ∪ B) := by rw [hABeq]; exact c.hXa
+  have hAB : AnticonnectedSet G (A ∪ B) := by rw [hABeq]; exact c.anticonnectedSet_X
   have hBA : AnticonnectedSet G (B ∪ A) := by simpa [Set.union_comm] using hAB
   have hAsub : A ⊆ c.X ∪ c.Y := fun _ hw => Or.inl hw.1
   have hBsub : B ⊆ c.X ∪ c.Y := fun _ hw => Or.inl hw.1
@@ -101,24 +100,24 @@ theorem false_of_two_deletable_vertices [Finite V] (G : SimpleGraph V) (hG : InF
         hBA hBsub hAsub (fun i hiB hiA => hsep i hiA hiB) a b
         (IsMixedLine.symm hl) h.1 h.2
         (fun hadj => hnonadj b a (by omega) ha h.2.1 h.1.1 h.2 h.1 hadj.symm)
-  obtain ⟨i, _, hi⟩ := exists_edge_index G A c.core.p c.core.hp.isPathList hodd₁
-  obtain ⟨j, _, hj⟩ := exists_edge_index G B c.core.p c.core.hp.isPathList hodd₂
+  obtain ⟨i, _, hi⟩ := exists_edge_index G A c.core.p c.core.isPathFrom.isPathList hodd₁
+  obtain ⟨j, _, hj⟩ := exists_edge_index G B c.core.p c.core.isPathFrom.isPathList hodd₂
   apply even_lines_absurd W₁ W₂ (pathLength c.core.p)
-    c.core.hodd hW₁0 hW₂0
+    c.core.odd_pathLength hW₁0 hW₂0
     (fun k hk => by
       have hkl : k < c.core.p.length := hk.elim (fun h => h.1) (fun h => h.1)
       simp only [pathLength]
       omega)
     hsep ⟨i + 1, by omega, hi⟩ ⟨j + 1, by omega, hj⟩
   · intro a b hab ha hb hclean
-    exact clean_interval_even G hBerge A hdel₁ c.core.p c.core.hp.isPathList
-      (fun w hw hA => c.core.houtX w hw hA.1) z
-      (fun w hw => c.hzXY w (Or.inl hw.1)) c.core.hzanti
+    exact clean_interval_even G hBerge A hdel₁ c.core.p c.core.isPathFrom.isPathList
+      (fun w hw hA => c.core.notMem_X w hw hA.1) z
+      (fun w hw => c.vertexComplete_z w (Or.inl hw.1)) c.core.vertexAnticomplete_z
       a b hab hb.1 ha hb hclean
   · intro a b hab ha hb hclean
-    exact clean_interval_even G hBerge B hdel₂ c.core.p c.core.hp.isPathList
-      (fun w hw hB => c.core.houtX w hw hB.1) z
-      (fun w hw => c.hzXY w (Or.inl hw.1)) c.core.hzanti
+    exact clean_interval_even G hBerge B hdel₂ c.core.p c.core.isPathFrom.isPathList
+      (fun w hw hB => c.core.notMem_X w hw hB.1) z
+      (fun w hw => c.vertexComplete_z w (Or.inl hw.1)) c.core.vertexAnticomplete_z
       a b hab hb.1 ha hb hclean
   · exact even_tail_of_last_complete G z c hopt A hdel₁ hunion₁ (fun _ h => h.1)
   · exact even_tail_of_last_complete G z c hopt B hdel₂ hunion₂ (fun _ h => h.1)

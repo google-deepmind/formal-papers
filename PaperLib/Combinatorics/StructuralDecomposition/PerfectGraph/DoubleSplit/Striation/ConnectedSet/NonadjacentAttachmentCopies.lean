@@ -47,9 +47,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Propagates the copying and anticompleteness of `R` from a base antirung `Qb` to any antirung
 `Qk` of a different antistrip. -/
 private theorem propagate_copy_rung_end [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
@@ -83,7 +82,6 @@ private theorem propagate_copy_rung_end [Finite V] {Gx : SimpleGraph V} {m n : �
       ¬ Gx.Adj u' w') :
     (∀ z ∈ Qk, (Gx.Adj r z ↔ Gx.Adj c z)) ∧
       Gx.IsAntiCompleteBetween ({v : V | v ∈ R} \ {r}) {v : V | v ∈ Qk} := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, hparall, -⟩ := id hL
   obtain ⟨u', hu'P, w', hw'Q, hu'X, hw'X, hu'w'⟩ := hpair
@@ -111,7 +109,6 @@ private theorem propagate_copy_rung_end [Finite V] {Gx : SimpleGraph V} {m n : �
   refine ⟨fun z hz => by rw [← hc₂c, ← hr₂r]; exact hcopy₂ z (Or.inr hz), fun v hv z hz => ?_⟩
   exact hantic₂ ⟨by rw [hRset₂, ← hRset]; exact hv.1, hr₂r.symm ▸ hv.2⟩ (Or.inr hz)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with no appearance of a `K₄`-enlargement in `G` or its complement and no
 overshadowed appearance of `K₄` in either, and let `(S, T)` be a striation. Let `F` be a connected
 set off the striation such that every connected subset of `F` whose attachments are not local equals
@@ -152,7 +149,6 @@ theorem path_copying_rung_end_of_nonadj_attachments [Finite V] {Gx : SimpleGraph
       Gx.IsAntiCompleteBetween ({v : V | v ∈ R} \ {s}) ({v : V | v ∈ P} \ {a}) ∧
       (∀ (k : Fin n) (z : V), z ∈ stripVertices (T k) → (Gx.Adj r z ↔ Gx.Adj a z)) ∧
       (∀ k : Fin n, Gx.IsAntiCompleteBetween ({v : V | v ∈ R} \ {r}) (stripVertices (T k))) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hstrips, hantis, -, -, -, -, -, -, hn2, -, -, hparall, -⟩ := id hL
   obtain ⟨P₀, hP₀, huP⟩ := IsStrip.exists_sRung_mem (hstrips i) huS

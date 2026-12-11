@@ -38,9 +38,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- **If `f` copies `x` on the two paths and on the far antipath, and in addition is complete
 to the near antipath except at `x`, then the neighbour set of `f` in `K` resolves the knot.**
 
@@ -93,11 +92,10 @@ private theorem resolves_of_complete {G : SimpleGraph V} {P₁ P₂ Q₁ Q₂ Qx
       · exact Or.inr ⟨hcompl w hwx hwe, hQxK w hwx⟩
     · exact Or.inr (hQ'X w hwQ')
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `f ∈ F`, let `x` be an end of the antipath `Qx`, and let `Q'` be the other antipath. If `f`
 has the same neighbours as `x` in `P₁ ∪ P₂ ∪ Q'`, then the neighbours in `K` of some vertex of `F`
 resolve the knot, or some vertex of `Qx` other than `x` is not adjacent to `f`. -/
-theorem resolves_or_nonneighbour [Finite V]
+theorem resolves_or_nonneighbour
     (G : SimpleGraph V)
     (P₁ P₂ Q₁ Q₂ : List V) (a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ : V)
     (hknot : IsKnot G P₁ P₂ Q₁ Q₂)
@@ -112,7 +110,6 @@ theorem resolves_or_nonneighbour [Finite V]
       (G.Adj f w ↔ G.Adj x w)) :
     (∃ g ∈ F, ResolvesKnot G P₁ P₂ Q₁ Q₂ (G.neighborSet g ∩ K)) ∨
       (∃ w ∈ Qx, w ≠ x ∧ ¬ G.Adj f w) := by
-  have := Fintype.ofFinite V
   classical
   by_cases hc : ∀ w ∈ Qx, w ≠ x → G.Adj f w
   · refine Or.inl ⟨f, hfF, ?_⟩

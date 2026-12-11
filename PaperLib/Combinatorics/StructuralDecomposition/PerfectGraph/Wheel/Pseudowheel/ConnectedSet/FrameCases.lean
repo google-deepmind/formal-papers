@@ -63,7 +63,7 @@ private theorem exists_covering_subpath_indices {G : SimpleGraph V} {Y : Set V}
     ∃ (a₁ b₁ : ℕ), a₁ < P.length ∧ b₁ < P.length ∧ a₁ ≤ b₁ ∧
       (∀ (j : ℕ) (hj : j < P.length), P[j]'hj ∈ R ↔ a₁ ≤ j ∧ j ≤ b₁) ∧
       (∀ (j : ℕ) (hj : j < P.length), a₁ < j → j < b₁ → ¬ VertexComplete G (P[j]'hj) Y) := by
-  have hnd : P.Nodup := path_nodup hP
+  have hnd : P.Nodup := hP.nodup
   have hRsub : ∀ z ∈ R, z ∈ P := by
     obtain ⟨s, t, hst⟩ := hRinf
     intro z hz; rw [← hst]; simp [hz]
@@ -129,8 +129,7 @@ private theorem minimal_path_tail_eq [Finite V] {G : SimpleGraph V}
     (hQhead : Q.head? = some (P[a]'halen)) (hQtailSub : {z : V | z ∈ Q.tail} ⊆ F)
     (hfXmem : fX ∈ Q.tail) (hfXX : VertexComplete G fX X) :
     F = {z : V | z ∈ Q.tail} := by
-  have := Fintype.ofFinite V
-  have hnd : P.Nodup := path_nodup hP
+  have hnd : P.Nodup := hP.nodup
   have h0lt : 0 < P.length := by omega
   have hnlt : P.length - 1 < P.length := by omega
   have hp0 : P[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
@@ -184,7 +183,6 @@ private theorem exists_minimal_xComplete_path [Finite V] {G : SimpleGraph V} (hG
       (∀ z : V, z ∈ F ↔ ∃ (i : ℕ) (hi : i < Q.length), 1 ≤ i ∧ Q[i]'hi = z) ∧
       VertexComplete G (Q[Q.length - 1]'(by omega)) X ∧
       (∀ z ∈ F, VertexComplete G z X → z = Q[Q.length - 1]'(by omega)) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨-, _, _, qₙ, ⟨hPfrom, -, -, hPlen⟩, -, -, -, -, hqₙY0⟩ := hopt.1
   have hP : IsPathList G P := hPfrom.1
@@ -232,7 +230,7 @@ private theorem exists_minimal_xComplete_path [Finite V] {G : SimpleGraph V} (hG
     · exact hzF
     · have hza' : z = P[a]'halen := by simpa using hza
       obtain ⟨l, hQlcons⟩ := List.head?_eq_some_iff.mp hQfrom.2.1
-      have hQnd := path_nodup hQl
+      have hQnd := hQl.nodup
       rw [hQlcons, List.nodup_cons] at hQnd
       exact absurd (by simpa [hQlcons, hza'] using hz) hQnd.1
   have hQlastEq : Q[Q.length - 1]'(by omega) = T[k]'hklen := by
@@ -284,11 +282,11 @@ private theorem path_tail_subparts {G : SimpleGraph V} {Q : List V} {F : Set V} 
     exact (hQtailF z).mp (List.mem_of_mem_tail (by rw [← hdrop]; exact hz))
   have hfknotF₁ : Q[Q.length - 1]'(by omega) ∉ F₁ := fun hz => by
     obtain ⟨i, hi, -, hi2, he⟩ := exists_getElem_of_mem_interior hQl hz
-    have hieq : i = Q.length - 1 := (List.Nodup.getElem_inj_iff (path_nodup hQl)).mp he
+    have hieq : i = Q.length - 1 := (List.Nodup.getElem_inj_iff hQl.nodup).mp he
     omega
   have hf1notF₂ : Q[1]'hQ1lt ∉ F₂ := fun hz => by
     obtain ⟨i, hi, hi2, he⟩ := (mem_drop_iff_getElem Q 2 _).mp hz
-    have := (List.Nodup.getElem_inj_iff (path_nodup hQl)).mp he
+    have := (List.Nodup.getElem_inj_iff hQl.nodup).mp he
     omega
   refine ⟨Set.ssubset_iff_subset_ne.2 ⟨hF₁sub, fun he => hfknotF₁ (he ▸ hfkF)⟩,
     Set.ssubset_iff_subset_ne.2 ⟨hF₂sub, fun he => hf1notF₂ (he ▸ hf1F)⟩,
@@ -309,12 +307,11 @@ theorem exists_attachmentFrame [Finite V] (G : SimpleGraph V) (hG : InF7 G) (X Y
     (ha0 : 0 < a) (hab : a < b)
     (haatt : (P[a]'halen) ∈ attachments G F {w : V | w ∈ P})
     (hbY : VertexComplete G (P[b]'hblen) Y) :
-    ∃ _fr : AttachmentFrame G X Y P F a b halen, True := by
-  have := Fintype.ofFinite V
+    Nonempty (AttachmentFrame G X Y P F a b halen) := by
   classical
   obtain ⟨-, _, _, _, ⟨hPfrom, -, -, hPlen⟩, -, -, -, -, -⟩ := hopt.1
   have hP : IsPathList G P := hPfrom.1
-  have hnd : P.Nodup := path_nodup hP
+  have hnd : P.Nodup := hP.nodup
   have h0lt : 0 < P.length := by omega
   have hnlt : P.length - 1 < P.length := by omega
   have hp0 : P[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
@@ -377,15 +374,21 @@ theorem exists_attachmentFrame [Finite V] (G : SimpleGraph V) (hG : InF7 G) (X Y
   have hβb : β ≤ b := by
     by_contra hlt
     exact hαβnoY b hblen (lt_of_le_of_lt hαa hab) (by omega) hbY
-  let fr : AttachmentFrame G X Y P F a b halen :=
-    { Q := Q, hQl := hQl, hQlen3 := hQlen3, hQfrom := hQfrom, htailF := hQtailF,
-      hFmem := hFmem, hfkX := hfkX, huniqueX := huniqueX, α := α, β := β, a₂ := a₂, b₂ := b₂,
-      hαlt := hαlt, hβlt := hβlt, ha₂lt := ha₂lt, hb₂lt := hb₂lt, hαa := hαa, haβ := haβ,
-      hβb := hβb, hαatt := by simpa [F₁] using hαatt, hβatt := by simpa [F₁] using hβatt,
-      hW₁range := fun j hj hatt => hW₁range j hj (by simpa [F₁] using hatt),
-      hαβnoY := hαβnoY, hP₂noY := hP₂noY, hP₂ends := hP₂ends,
-      hW₂range := fun j hj hatt => (hP₂range j hj).mp (hP₂att _ (by simpa [F₂] using hatt)) }
-  exact ⟨fr, trivial⟩
+  exact ⟨{
+    Q := Q, isPathList := hQl, three_le_length := hQlen3, isPathFrom := hQfrom
+    mem_tail_iff := hQtailF, mem_F_iff := hFmem, vertexComplete_last := hfkX
+    eq_last_of_vertexComplete := huniqueX, α := α, β := β, a₂ := a₂, b₂ := b₂
+    α_lt_length := hαlt, β_lt_length := hβlt, a₂_lt_length := ha₂lt, b₂_lt_length := hb₂lt
+    α_le_a := hαa, a_le_β := haβ, β_le_b := hβb
+    getElem_α_mem_attachments := by simpa [F₁] using hαatt
+    getElem_β_mem_attachments := by simpa [F₁] using hβatt
+    α_le_and_le_β_of_mem_attachments := fun j hj hatt =>
+      hW₁range j hj (by simpa [F₁] using hatt)
+    not_vertexComplete_of_α_lt_of_lt_β := hαβnoY
+    not_vertexComplete_of_a₂_lt_of_lt_b₂ := hP₂noY
+    a₂_eq_zero_and_b₂_eq_zero_or_b₂_eq := hP₂ends
+    a₂_le_and_le_b₂_of_mem_attachments := fun j hj hatt =>
+      (hP₂range j hj).mp (hP₂att _ (by simpa [F₂] using hatt)) }⟩
 
 /-- In the zero-exception case, `P.take (α + 1) ++ Q.tail` is a hole of length at least `6`,
 containing `P[0]` and `Q.getLast` as its only `X`-complete vertices, with `Q[1]` adjacent to both
@@ -412,8 +415,8 @@ private theorem zero_exception_hole {G : SimpleGraph V} (hBerge : IsBerge G)
     IsHoleList G C ∧ 6 ≤ C.length ∧ (∀ z ∈ C, z ∉ X) ∧
       (∀ z ∈ C, VertexComplete G z X →
         z = P[0]'(by omega) ∨ z = Q[Q.length - 1]'(by omega)) := by
-  have hPnd : P.Nodup := path_nodup hP
-  have hQnd : Q.Nodup := path_nodup hQl
+  have hPnd : P.Nodup := hP.nodup
+  have hQnd : Q.Nodup := hQl.nodup
   have h0lt : 0 < P.length := by omega
   have hnlt : P.length - 1 < P.length := by omega
   have hp0 : P[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
@@ -510,8 +513,8 @@ private theorem zero_exception_hat_absurd {G : SimpleGraph V} (hG : InF7 G)
       (Q[Q.length - 1]'(by omega)) hh) :
     False := by
   classical
-  have hPnd : P.Nodup := path_nodup hP
-  have hQnd : Q.Nodup := path_nodup hQl
+  have hPnd : P.Nodup := hP.nodup
+  have hQnd : Q.Nodup := hQl.nodup
   have h0lt : 0 < P.length := by omega
   have hnlt : P.length - 1 < P.length := by omega
   set C : List V := P.take (α + 1) ++ Q.tail
@@ -555,7 +558,7 @@ private theorem zero_exception_hat_absurd {G : SimpleGraph V} (hG : InF7 G)
       constructor
       · intro hadj; right
         rcases (hmemC w).mp hwC with ⟨i, hi, hiα, rfl⟩ | hwQ
-        · have hidx := (path_adj_iff hP hj hi).mp hadj
+        · have hidx := (hP.adj_iff hj hi).mp hadj
           exact ⟨getElem_index_congr P (by omega) hj hβlt,
             Or.inl (getElem_index_congr P (by omega) hi hαlt)⟩
         · obtain ⟨m, hm, hm1, he⟩ := (hmemTail w).mp hwQ
@@ -574,7 +577,7 @@ private theorem zero_exception_hat_absurd {G : SimpleGraph V} (hG : InF7 G)
         · exact absurd hzH hjNotH
         · have hjEq : j = β := hPnd.getElem_inj_iff.mp hzβ; subst j
           rcases hw with rfl | rfl
-          · exact (path_adj_iff hP hβlt hαlt).mpr (Or.inr (by omega))
+          · exact (hP.adj_iff hβlt hαlt).mpr (Or.inr (by omega))
           · exact hβf1
     · have hzEq : z = hh := by simpa using hzH
       subst z
@@ -628,7 +631,7 @@ private theorem zero_exception_leap_absurd {G : SimpleGraph V} (hBerge : IsBerge
       IsLeapForHole G (P.take (α + 1) ++ Q.tail) (Q[Q.length - 1]'(by omega))
         (P[0]'(by omega)) aa bb) :
     False := by
-  have hPnd : P.Nodup := path_nodup hP
+  have hPnd : P.Nodup := hP.nodup
   have hnlt : P.length - 1 < P.length := by omega
   have hmemPrefix : ∀ z : V, z ∈ P.take (α + 1) ↔
       ∃ (j : ℕ) (hj : j < P.length), j ≤ α ∧ P[j]'hj = z := fun z => by
@@ -644,7 +647,7 @@ private theorem zero_exception_leap_absurd {G : SimpleGraph V} (hBerge : IsBerge
     intro z hzC hadj
     rcases List.mem_append.mp hzC with hzP | hzQ
     · obtain ⟨j, hj, hjα, rfl⟩ := (hmemPrefix z).mp hzP
-      have hidx := (path_adj_iff hP hnlt hj).mp hadj; omega
+      have hidx := (hP.adj_iff hnlt hj).mp hadj; omega
     · obtain ⟨m, hm, hm1, he⟩ := (hFmem z).mp ((htailF z).mp hzQ)
       by_cases hmOne : m = 1
       · have hr := hW₁range (P.length - 1) hnlt ⟨List.getElem_mem hnlt, Q[m]'hm,
@@ -715,31 +718,30 @@ theorem false_of_zero_exception [Finite V] (G : SimpleGraph V) (hG : InF7 G) (X 
     (hzero : fr.a₂ = 0 ∧ fr.b₂ = 0)
     (hW₂ex : ∃ j, ∃ hj : j < P.length,
       P[j]'hj ∈ attachments G {z : V | z ∈ fr.Q.drop 2} {z : V | z ∈ P})
-    (hαY : VertexComplete G (P[fr.α]'fr.hαlt) Y)
-    (hβY : VertexComplete G (P[fr.β]'fr.hβlt) Y)
+    (hαY : VertexComplete G (P[fr.α]'fr.α_lt_length) Y)
+    (hβY : VertexComplete G (P[fr.β]'fr.β_lt_length) Y)
     (hstep : fr.β = fr.α + 1) : False := by
-  have := Fintype.ofFinite V
   classical
   let Q : List V := fr.Q
   let α : ℕ := fr.α
   let β : ℕ := fr.β
-  have hQl : IsPathList G Q := fr.hQl
-  have hQlen3 : 3 ≤ Q.length := fr.hQlen3
-  have hαlt : α < P.length := fr.hαlt
-  have hβlt : β < P.length := fr.hβlt
-  have hβb : β ≤ b := fr.hβb
+  have hQl : IsPathList G Q := fr.isPathList
+  have hQlen3 : 3 ≤ Q.length := fr.three_le_length
+  have hαlt : α < P.length := fr.α_lt_length
+  have hβlt : β < P.length := fr.β_lt_length
+  have hβb : β ≤ b := fr.β_le_b
   have hstep' : β = α + 1 := by simpa [α, β] using hstep
   have hαY' : VertexComplete G (P[α]'hαlt) Y := by simpa [α] using hαY
   have hβY' : VertexComplete G (P[β]'hβlt) Y := by simpa [β] using hβY
   have hW₁range : ∀ (j : ℕ) (hj : j < P.length),
       P[j]'hj ∈ attachments G {z : V | z ∈ interior Q} {z : V | z ∈ P} → α ≤ j ∧ j ≤ β := by
-    simpa [Q, α, β] using fr.hW₁range
+    simpa [Q, α, β] using fr.α_le_and_le_β_of_mem_attachments
   have hW₂range : ∀ (j : ℕ) (hj : j < P.length),
       P[j]'hj ∈ attachments G {z : V | z ∈ Q.drop 2} {z : V | z ∈ P} → j = 0 := fun j hj hatt => by
-    have hr := fr.hW₂range j hj (by simpa [Q] using hatt); omega
-  have htailF : ∀ z : V, z ∈ Q.tail ↔ z ∈ F := by simpa [Q] using fr.htailF
+    have hr := fr.a₂_le_and_le_b₂_of_mem_attachments j hj (by simpa [Q] using hatt); omega
+  have htailF : ∀ z : V, z ∈ Q.tail ↔ z ∈ F := by simpa [Q] using fr.mem_tail_iff
   have hFmem : ∀ z : V, z ∈ F ↔ ∃ (m : ℕ) (hm : m < Q.length), 1 ≤ m ∧ Q[m]'hm = z := by
-    simpa [Q] using fr.hFmem
+    simpa [Q] using fr.mem_F_iff
   obtain ⟨⟨-, -, -, hXanti, -, -⟩, q₁, q₂, qₙ,
     ⟨hPfrom, hq₂h, hPXY, hPlen⟩, hXuniq0, -, -, hq₂Y, hqₙY⟩ := hopt.1
   have hP : IsPathList G P := hPfrom.1
@@ -771,9 +773,11 @@ theorem false_of_zero_exception [Finite V] (G : SimpleGraph V) (hG : InF7 G) (X 
     exact (hqₙ ▸ hqₙY)
       (hpn ▸ (getElem_index_congr P (by omega : b = P.length - 1) hblen hnlt ▸ hbY))
   obtain ⟨hαf1, hβf1, hp0fk⟩ := zero_exception_key_edges hQl hQlen3 hαlt hβlt hαtwo hstep'
-    (by simpa [Q, α] using fr.hαatt) (by simpa [Q, β] using fr.hβatt) hW₁range hW₂range hW₂ex
+    (by simpa [Q, α] using fr.getElem_α_mem_attachments)
+    (by simpa [Q, β] using fr.getElem_β_mem_attachments) hW₁range hW₂range hW₂ex
   obtain ⟨hC, hC6, hCX, hOnlyX⟩ := zero_exception_hole hBerge hP hPlen hPXY hhead hlast hXuniq
-    hQl hQlen3 htailF hFmem hFP hFXY (by simpa [Q] using fr.huniqueX) hαlt hβlt hαtwo (by omega)
+    hQl hQlen3 htailF hFmem hFP hFXY (by simpa [Q] using fr.eq_last_of_vertexComplete) hαlt hβlt
+    hαtwo (by omega)
     hstep' hW₁range hW₂range hαf1 hp0fk
   have hp0C : P[0]'h0lt ∈ P.take (α + 1) ++ Q.tail := List.mem_append_left _ (by
     have h := (mem_slice_iff P (i := 0) (j := α) (Nat.zero_le α) hαlt (x := P[0]'h0lt)).mpr
@@ -783,7 +787,7 @@ theorem false_of_zero_exception [Finite V] (G : SimpleGraph V) (hG : InF7 G) (X 
     List.mem_append_right _ ((htailF _).mpr ((hFmem _).mpr ⟨Q.length - 1, by omega, by omega, rfl⟩))
   rcases hat_or_leap_of_complete_edge G hBerge X hXanti _ hC hCX
       (by simp only [holeLength]; omega) (P[0]'h0lt) (Q[Q.length - 1]'(by omega))
-      hp0C hfkC hp0fk hp0X (by simpa [Q] using fr.hfkX) hOnlyX with
+      hp0C hfkC hp0fk hp0X (by simpa [Q] using fr.vertexComplete_last) hOnlyX with
       ⟨hh, hhX, hhat⟩ | ⟨aa, haaX, bb, hbbX, hleap⟩
   · exact zero_exception_hat_absurd hG hP hPXY hQl hQlen3 htailF hFmem hFP hαlt hβlt hαtwo hstep'
       hW₁range hW₂range hpnX hαf1 hβf1 hp0fk hC hC6 hCX hhX hhat

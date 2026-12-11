@@ -54,7 +54,7 @@ variable {G : SimpleGraph V} {C : List V} {Y : Set V} {P : List V} {q f : ℕ �
 theorem rimReader_eq_cyc (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) (hp : 0 < C.length)
     (t : ℕ) :
     q t = cyc C hp (b + t) := by
-  have h := hs.qdef t
+  have h := hs.getElem?_eq_q t
   rw [List.getElem?_eq_getElem (Nat.mod_lt _ hp)] at h
   simp only [cyc]
   exact (Option.some_injective _ h).symm
@@ -63,18 +63,17 @@ theorem rimReader_eq_cyc (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) 
 private theorem f_eq (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) (t : ℕ) (ht : t <
     P.length) :
     P[t]'ht = f t := by
-  have h := hs.fdef t ht
+  have h := hs.getElem?_eq_f t ht
   rw [List.getElem?_eq_getElem ht] at h
   exact Option.some_injective _ h
 
 /-- The map `f` is injective on the positions of `P`. -/
-theorem pathReader_inj [Finite V] (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) {s t : ℕ}
+theorem pathReader_inj (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) {s t : ℕ}
     (hsl : s < P.length)
     (htl : t < P.length)
     (h : f s = f t) : s = t := by
   classical
-  have := Fintype.ofFinite V
-  have hnd : P.Nodup := path_nodup hs.path
+  have hnd : P.Nodup := hs.isPathList.nodup
   have : P[s]'hsl = P[t]'htl := by rw [f_eq hs s hsl, f_eq hs t htl]; exact h
   exact (List.Nodup.getElem_inj_iff hnd).mp this
 
@@ -84,31 +83,29 @@ noncomputable def attachingPath (P : List V) (k : ℕ) : List V := (P.drop 1).ta
 /-- The path `f₁-⋯-f_k` has `k` vertices. -/
 theorem attachingPath_length (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) :
     (attachingPath P k).length = k := by
-  have hk := hs.klb
-  have hlen := hs.plen
+  have hk := hs.two_le_k
+  have hlen := hs.length_eq
   rw [attachingPath, length_slice P (show (1:ℕ) ≤ k by omega) (show k < P.length by omega)]
   omega
 
 /-- The list `f₁-⋯-f_k` is a path from `f 1` to `f k`. -/
-theorem attachingPath_isPathFrom [Finite V] (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) :
+theorem attachingPath_isPathFrom (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) :
     IsPathFrom G (attachingPath P k) (f 1) (f k) := by
   classical
-  have := Fintype.ofFinite V
-  have hk := hs.klb
-  have hlen := hs.plen
-  have h := isPathFrom_slice hs.path (show (1:ℕ) < k by omega)
+  have hk := hs.two_le_k
+  have hlen := hs.length_eq
+  have h := isPathFrom_slice hs.isPathList (show (1:ℕ) < k by omega)
     (show k < P.length by omega)
   rw [f_eq hs 1 (by omega), f_eq hs k (by omega)] at h
   exact h
 
 /-- A vertex lies on `f₁-⋯-f_k` if and only if it is `f t` for some `t` with `1 ≤ t ≤ k`. -/
-theorem mem_attachingPath [Finite V] (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) {x
+theorem mem_attachingPath (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) {x
     : V} :
     x ∈ attachingPath P k ↔ ∃ t : ℕ, 1 ≤ t ∧ t ≤ k ∧ f t = x := by
   classical
-  have := Fintype.ofFinite V
-  have hk := hs.klb
-  have hlen := hs.plen
+  have hk := hs.two_le_k
+  have hlen := hs.length_eq
   rw [attachingPath, mem_slice_iff P (show (1:ℕ) ≤ k by omega) (show k < P.length by omega)]
   constructor
   · rintro ⟨t, ht, h1, h2, rfl⟩
@@ -118,48 +115,44 @@ theorem mem_attachingPath [Finite V] (hs : SingleFirstAttachmentConfig G C Y P q
 
 /-- The rim is a hole. -/
 theorem rim_isHoleList (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) : IsHoleList G C :=
-    hs.wheel.isHoleList
+    hs.isWheel.isHoleList
 
 /-- The rim has at least six vertices. -/
 theorem six_le_rim_length (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) : 6 ≤ C.length :=
-    hs.wheel.six_le_holeLength
+    hs.isWheel.six_le_holeLength
 
 /-- Every `q t` is a vertex of the rim. -/
-theorem rimReader_mem [Finite V] (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) (hp : 0 <
+theorem rimReader_mem (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) (hp : 0 <
     C.length) (t : ℕ) : q t ∈ C :=
     by
   classical
-  have := Fintype.ofFinite V
   rw [rimReader_eq_cyc hs hp t]; exact cyc_mem hp _
 
 /-- The vertices `q s` and `q t` are equal when `s` and `t` agree modulo the rim length. -/
-theorem rimReader_congr [Finite V] (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) (hp : 0 <
+theorem rimReader_congr (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) (hp : 0 <
     C.length) {s t : ℕ}
     (h : s % C.length = t % C.length) : q s = q t := by
   classical
-  have := Fintype.ofFinite V
   rw [rimReader_eq_cyc hs hp s, rimReader_eq_cyc hs hp t]
   refine cyc_congr hp ?_
   exact Nat.ModEq.add_left b h
 
 /-- The map `q` is injective on positions below the rim length. -/
-theorem rimReader_inj [Finite V] (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) (hp : 0 <
+theorem rimReader_inj (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) (hp : 0 <
     C.length) {s t : ℕ}
     (hsn : s < C.length) (htn : t < C.length) (h : q s = q t) : s = t := by
   classical
-  have := Fintype.ofFinite V
   rw [rimReader_eq_cyc hs hp s, rimReader_eq_cyc hs hp t] at h
   have h' : s % C.length = t % C.length :=
     Nat.ModEq.add_left_cancel' b (cyc_inj (rim_isHoleList hs) hp h)
   rwa [Nat.mod_eq_of_lt hsn, Nat.mod_eq_of_lt htn] at h'
 
 /-- `q 0` is the only rim neighbour of `f 1`. -/
-private theorem f1_adj_iff [Finite V] (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) (hp :
+private theorem f1_adj_iff (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) (hp :
     0 < C.length) {d : ℕ}
     (hd : d < C.length) : G.Adj (f 1) (q d) ↔ d = 0 := by
   classical
-  have := Fintype.ofFinite V
-  rw [hs.adjFst (q d) (rimReader_mem hs hp d)]
+  rw [hs.adj_f_one_iff (q d) (rimReader_mem hs hp d)]
   constructor
   · intro h; exact rimReader_inj hs hp hd hp h
   · rintro rfl; rfl
@@ -171,40 +164,38 @@ theorem last_adj_index_range (hs : SingleFirstAttachmentConfig G C Y P q f b a c
   · by_contra hcon
     push Not at hcon
     rcases Nat.eq_zero_or_pos d with rfl | hd0
-    · exact hs.notAdjLstBase hadj
-    · exact hs.minSpec d hd0 hcon hadj
+    · exact hs.not_adj_f_k_q_zero hadj
+    · exact hs.not_adj_f_k_of_lt_a d hd0 hcon hadj
   · by_contra hcon
     push Not at hcon
-    exact hs.maxSpec d hcon hd hadj
+    exact hs.not_adj_f_k_of_c_lt d hcon hd hadj
 
 /-- Distinct positions of `P` carry distinct vertices. -/
-theorem pathReader_ne [Finite V] (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) {s t : ℕ}
+theorem pathReader_ne (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) {s t : ℕ}
     (hsl : s < P.length)
     (htl : t < P.length)
     (h : s ≠ t) : f s ≠ f t := by
   classical
-  have := Fintype.ofFinite V
   exact fun he =>
         h (pathReader_inj hs hsl htl he)
 
 /-! ### The two holes `H₁` and `H₂` -/
 
 /-- The cycle made of `f₁-⋯-f_k` and the rim arc from `q a` back to `q 0` is a hole. -/
-theorem first_side_isHoleList [Finite V] (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) (hp
+theorem first_side_isHoleList (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) (hp
     : 0 < C.length) :
     IsHoleList G (attachingPath P k ++ (cycArc C hp b (a + 1)).reverse) := by
   classical
-  have := Fintype.ofFinite V
-  have hk := hs.klb
-  have hlen := hs.plen
-  refine hole_of_path_and_arc (rim_isHoleList hs) hp hs.alb hs.aub
-    (attachingPath_isPathFrom hs) (by rw [attachingPath_length hs]; exact hs.klb) ?_ ?_
+  have hk := hs.two_le_k
+  have hlen := hs.length_eq
+  refine hole_of_path_and_arc (rim_isHoleList hs) hp hs.one_le_a hs.a_add_two_le_length
+    (attachingPath_isPathFrom hs) (by rw [attachingPath_length hs]; exact hs.two_le_k) ?_ ?_
   · intro z hz
     obtain ⟨t, h1, h2, rfl⟩ := (mem_attachingPath hs).mp hz
-    exact hs.fnotC t h1 h2
+    exact hs.f_notMem_C t h1 h2
   · intro z hz t ht
     obtain ⟨m, hm1, hm2, rfl⟩ := (mem_attachingPath hs).mp hz
-    have haub := hs.aub
+    have haub := hs.a_add_two_le_length
     have htn : t < C.length := by omega
     rw [← rimReader_eq_cyc hs hp t]
     have h1k : (1 : ℕ) ≠ k := by omega
@@ -223,39 +214,38 @@ theorem first_side_isHoleList [Finite V] (hs : SingleFirstAttachmentConfig G C Y
           refine Or.inr ⟨rfl, ?_⟩
           by_contra hne
           rcases Nat.eq_zero_or_pos t with rfl | ht0
-          · exact hs.notAdjLstBase hadj
-          · exact hs.minSpec t ht0 (by omega) hadj
+          · exact hs.not_adj_f_k_q_zero hadj
+          · exact hs.not_adj_f_k_of_lt_a t ht0 (by omega) hadj
         · rintro (⟨he, -⟩ | ⟨-, rfl⟩)
           · exact absurd (pathReader_inj hs (by omega) (by omega) he) (fun h => h1k h.symm)
-          · exact hs.adjLstMin
+          · exact hs.adj_f_k_q_a
       · constructor
         · intro hadj
-          exact absurd hadj (hs.adjMid m (by omega) (by omega) _ (rimReader_mem hs hp t))
+          exact absurd hadj (hs.not_adj_f m (by omega) (by omega) _ (rimReader_mem hs hp t))
         · rintro (⟨he, -⟩ | ⟨he, -⟩)
           · exact absurd (pathReader_inj hs (by omega) (by omega) he) hm
           · exact absurd (pathReader_inj hs (by omega) (by omega) he) hmk
 
 /-- The cycle made of `f_k-⋯-f₁` and the rim arc from `q 0` back to `q c`, going the other way round
 the rim, is a hole. -/
-theorem second_side_isHoleList [Finite V] (hs : SingleFirstAttachmentConfig G C Y P q f b a c k)
+theorem second_side_isHoleList (hs : SingleFirstAttachmentConfig G C Y P q f b a c k)
     (hp : 0 < C.length) :
     IsHoleList G ((attachingPath P k).reverse ++ (cycArc C hp (b + c) (C.length - c +
         1)).reverse) := by
   classical
-  have := Fintype.ofFinite V
-  have hk := hs.klb
-  have hlen := hs.plen
-  have hclb := hs.clb
-  have hcub := hs.cub
+  have hk := hs.two_le_k
+  have hlen := hs.length_eq
+  have hclb := hs.two_le_c
+  have hcub := hs.c_add_one_le_length
   have hn := six_le_rim_length hs
   refine hole_of_path_and_arc (rim_isHoleList hs) hp
     (show 1 ≤ C.length - c by omega) (show C.length - c + 2 ≤ C.length by omega)
     (isPathFrom_reverse (attachingPath_isPathFrom hs))
-    (by rw [List.length_reverse, attachingPath_length hs]; exact hs.klb) ?_ ?_
+    (by rw [List.length_reverse, attachingPath_length hs]; exact hs.two_le_k) ?_ ?_
   · intro z hz
     rw [List.mem_reverse] at hz
     obtain ⟨t, h1, h2, rfl⟩ := (mem_attachingPath hs).mp hz
-    exact hs.fnotC t h1 h2
+    exact hs.f_notMem_C t h1 h2
   · intro z hz t ht
     rw [List.mem_reverse] at hz
     obtain ⟨m, hm1, hm2, rfl⟩ := (mem_attachingPath hs).mp hz
@@ -287,25 +277,24 @@ theorem second_side_isHoleList [Finite V] (hs : SingleFirstAttachmentConfig G C 
           by_cases hfull : c + t = C.length
           · rw [hfull, rimReader_congr hs hp (show C.length % C.length = 0 % C.length by simp)]
               at hadj
-            exact hs.notAdjLstBase hadj
-          · exact hs.maxSpec (c + t) (by omega) (by omega) hadj
+            exact hs.not_adj_f_k_q_zero hadj
+          · exact hs.not_adj_f_k_of_c_lt (c + t) (by omega) (by omega) hadj
         · rintro (⟨-, rfl⟩ | ⟨he, -⟩)
-          · rw [Nat.add_zero]; exact hs.adjLstMax
+          · rw [Nat.add_zero]; exact hs.adj_f_k_q_c
           · exact absurd (pathReader_inj hs (by omega) (by omega) he) (fun h => h1k h.symm)
       · constructor
         · intro hadj
-          exact absurd hadj (hs.adjMid m (by omega) (by omega) _ (rimReader_mem hs hp (c + t)))
+          exact absurd hadj (hs.not_adj_f m (by omega) (by omega) _ (rimReader_mem hs hp (c + t)))
         · rintro (⟨he, -⟩ | ⟨he, -⟩)
           · exact absurd (pathReader_inj hs (by omega) (by omega) he) hmk
           · exact absurd (pathReader_inj hs (by omega) (by omega) he) hm
 
 /-- The vertices of the first hole are the `f t` with `1 ≤ t ≤ k` and the `q d` with `d ≤ a`. -/
-theorem mem_first_side_hole [Finite V] (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) (hp :
+theorem mem_first_side_hole (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) (hp :
     0 < C.length) {x : V} :
     x ∈ (attachingPath P k ++ (cycArc C hp b (a + 1)).reverse) ↔
       (∃ t : ℕ, 1 ≤ t ∧ t ≤ k ∧ f t = x) ∨ (∃ d : ℕ, d ≤ a ∧ q d = x) := by
   classical
-  have := Fintype.ofFinite V
   rw [List.mem_append, List.mem_reverse, mem_attachingPath hs, mem_cycArc hp]
   constructor
   · rintro (h | ⟨t, ht, hte⟩)
@@ -317,13 +306,12 @@ theorem mem_first_side_hole [Finite V] (hs : SingleFirstAttachmentConfig G C Y P
 
 /-- The vertices of the second hole are the `f t` with `1 ≤ t ≤ k` and the `q d` with `c ≤ d` up to
 the rim length. -/
-theorem mem_second_side_hole [Finite V] (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) (hp
+theorem mem_second_side_hole (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) (hp
     : 0 < C.length) {x : V} :
     x ∈ ((attachingPath P k).reverse ++ (cycArc C hp (b + c) (C.length - c + 1)).reverse) ↔
       (∃ t : ℕ, 1 ≤ t ∧ t ≤ k ∧ f t = x) ∨ (∃ d : ℕ, c ≤ d ∧ d ≤ C.length ∧ q d = x) := by
   classical
-  have := Fintype.ofFinite V
-  have hcub := hs.cub
+  have hcub := hs.c_add_one_le_length
   rw [List.mem_append, List.mem_reverse, List.mem_reverse, mem_attachingPath hs, mem_cycArc hp]
   constructor
   · rintro (h | ⟨t, ht, hte⟩)
@@ -338,12 +326,11 @@ theorem mem_second_side_hole [Finite V] (hs : SingleFirstAttachmentConfig G C Y 
       exact hde
 
 /-- Two rim vertices are adjacent only when their cyclic positions are consecutive. -/
-theorem rimReader_consecutive_of_adj [Finite V] (hs : SingleFirstAttachmentConfig G C Y P q f b a c
+theorem rimReader_consecutive_of_adj (hs : SingleFirstAttachmentConfig G C Y P q f b a c
     k) (hp : 0 < C.length) {d e : ℕ}
     (hd : d < C.length) (he : e < C.length) (hadj : G.Adj (q d) (q e)) :
     e = (d + 1) % C.length ∨ d = (e + 1) % C.length := by
   classical
-  have := Fintype.ofFinite V
   rw [rimReader_eq_cyc hs hp d, rimReader_eq_cyc hs hp e, cyc_adj (rim_isHoleList hs) hp] at hadj
   rcases hadj with h | h
   · left
@@ -358,12 +345,11 @@ theorem rimReader_consecutive_of_adj [Finite V] (hs : SingleFirstAttachmentConfi
     exact h2
 
 /-- Every rim vertex is `q d` for some `d` below the rim length. -/
-theorem exists_rimReader_eq [Finite V] (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) (hp :
+theorem exists_rimReader_eq (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) (hp :
     0 < C.length) {w : V}
     (hw : w ∈ C) :
     ∃ d : ℕ, d < C.length ∧ q d = w := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨t, ht, hte⟩ := exists_offset_cyc hp b hw
   exact ⟨t, ht, by rw [rimReader_eq_cyc hs hp t]; exact hte⟩
 
@@ -388,23 +374,21 @@ theorem false_of_four_distinct_in_three {A B D E u v w : V}
     rcases hD with rfl | rfl | rfl <;> rcases hE with rfl | rfl | rfl <;> simp_all
 
 /-- The first hole has `k + a + 1` vertices. -/
-theorem first_side_hole_length [Finite V] (hs : SingleFirstAttachmentConfig G C Y P q f b a c k)
+theorem first_side_hole_length (hs : SingleFirstAttachmentConfig G C Y P q f b a c k)
     (hp : 0 < C.length) :
     (attachingPath P k ++ (cycArc C hp b (a + 1)).reverse).length = k + a + 1 := by
   classical
-  have := Fintype.ofFinite V
   rw [List.length_append, List.length_reverse, cycArc_length, attachingPath_length hs]
   omega
 
 /-- For `t < k`, position `t` of the first hole holds `f (t + 1)`. -/
-theorem first_side_hole_getElem_path [Finite V] (hs : SingleFirstAttachmentConfig G C Y P q f b a c
+theorem first_side_hole_getElem_path (hs : SingleFirstAttachmentConfig G C Y P q f b a c
     k) (hp : 0 < C.length) {t : ℕ}
     (ht : t < k) (hlt : t < (attachingPath P k ++ (cycArc C hp b (a + 1)).reverse).length) :
     (attachingPath P k ++ (cycArc C hp b (a + 1)).reverse)[t]'hlt = f (t + 1) := by
   classical
-  have := Fintype.ofFinite V
-  have hlen := hs.plen
-  have hk := hs.klb
+  have hlen := hs.length_eq
+  have hk := hs.two_le_k
   have hft : t < (attachingPath P k).length := by rw [attachingPath_length hs]; exact ht
   rw [List.getElem_append_left hft]
   simp only [attachingPath] at hft ⊢
@@ -412,12 +396,11 @@ theorem first_side_hole_getElem_path [Finite V] (hs : SingleFirstAttachmentConfi
   exact f_eq hs (t + 1) _
 
 /-- For `s ≤ a`, position `k + s` of the first hole holds `q (a - s)`. -/
-theorem first_side_hole_getElem_rim [Finite V] (hs : SingleFirstAttachmentConfig G C Y P q f b a c
+theorem first_side_hole_getElem_rim (hs : SingleFirstAttachmentConfig G C Y P q f b a c
     k) (hp : 0 < C.length) {s : ℕ}
     (hsa : s ≤ a) (hlt : k + s < (attachingPath P k ++ (cycArc C hp b (a + 1)).reverse).length) :
     (attachingPath P k ++ (cycArc C hp b (a + 1)).reverse)[k + s]'hlt = q (a - s) := by
   classical
-  have := Fintype.ofFinite V
   have hfl : (attachingPath P k).length = k := attachingPath_length hs
   have hge : ¬ (k + s < (attachingPath P k).length) := by rw [hfl]; omega
   rw [List.getElem_append_right (by omega)]

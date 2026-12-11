@@ -76,7 +76,7 @@ private theorem banister_rung_edges_2
 and let `a₁-R₁-b₁, a₂-R₂-b₂` be a step. Then `R₀, R₁, R₂` form a prism with triangles `{a₀, a₁, a₂}`
 and `{b₀, b₁, b₂}`, and all three paths have odd length. -/
 theorem formPrism_odd_of_step_banister
-    {V : Type*} [Finite V]
+    {V : Type*}
     (G : SimpleGraph V) (A C B : Set V)
     (a₀ b₀ a₁ b₁ a₂ b₂ : V) (R₀ R₁ R₂ : List V)
     (hStaircase : IsStaircase G A C B a₀ R₀ b₀)
@@ -88,7 +88,6 @@ theorem formPrism_odd_of_step_banister
     FormPrism G ![a₀, a₁, a₂] ![b₀, b₁, b₂] R₀ R₁ R₂ ∧
       Odd (pathLength R₀) ∧ Odd (pathLength R₁) ∧ Odd (pathLength R₂) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hSC, hban, _⟩ := hStaircase
   obtain ⟨⟨hdAB, _, _⟩, _, _, _, _⟩ := hSC
   have hban' := hban

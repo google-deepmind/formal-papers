@@ -123,7 +123,7 @@ private theorem rung_odd_of_banister_odd {G : SimpleGraph V} {A C B : Set V}
 
 /-- A banister together with any step of a strip forms a prism, so the banister has odd length
 when the graph is Berge with no even prism. -/
-private theorem banister_odd [Finite V] {G : SimpleGraph V} {A C B : Set V}
+private theorem banister_odd {G : SimpleGraph V} {A C B : Set V}
     {a₀ b₀ a₁ b₁ a₂ b₂ : V} {R₀ R₁ R₂ : List V}
     (hdAB : Disjoint A B)
     (hban : IsBanister G A C B a₀ R₀ b₀)
@@ -133,7 +133,6 @@ private theorem banister_odd [Finite V] {G : SimpleGraph V} {A C B : Set V}
       IsEvenPrism G alpha beta P₁ P₂ P₃) :
     Odd (pathLength R₀) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hR₀path, -, hLS, hRS, -⟩ := id hban
   obtain ⟨hr₁, hr₂, -, hcross12⟩ := hStep
   have ha₁A : a₁ ∈ A := hr₁.left_mem
@@ -171,20 +170,18 @@ private theorem banister_odd [Finite V] {G : SimpleGraph V} {A C B : Set V}
 
 end Helpers
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with no even prism, let `(A, C, B)` be a step-connected strip, and let
 `a₀-R₀-b₀` be a banister. Then every rung of the strip has odd length, and `R₀` has odd length. This
 is statement 11.3 of Chudnovsky, Robertson, Seymour and Thomas (2006). -/
-theorem odd_rungs_and_odd_banister [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
+theorem odd_rungs_and_odd_banister (G : SimpleGraph V) (hG : IsBerge G)
     (hprism : ¬ ∃ (a b : Fin 3 → V) (R₁ R₂ R₃ : List V), IsEvenPrism G a b R₁ R₂ R₃)
     (A C B : Set V) (hS : StepConnected G A C B)
     (a₀ b₀ : V) (R₀ : List V) (hban : IsBanister G A C B a₀ R₀ b₀) :
     (∀ (a : V) (p : List V) (b : V), IsRungOfStrip G A C B a p b → Odd (pathLength p)) ∧
       Odd (pathLength R₀) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨⟨hdAB, -, -⟩, ⟨hAne, -⟩, -, hinstep, -⟩ := hS
   obtain ⟨x, hx⟩ := hAne
   obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hStep, -⟩ := hinstep x (Or.inl (Or.inl hx))

@@ -39,9 +39,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V U W : Type*} [Fintype V] [DecidableEq V] [Fintype U] [Fintype W]
+variable {V U W : Type*}
 
-omit [Fintype U] [Fintype W] [Fintype V] [DecidableEq V] in
 /-- Every vertex of the subdivision `H` has a neighbour. -/
 private theorem exists_adj_in_subdivision [Finite U] [Finite W]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
@@ -49,8 +48,6 @@ private theorem exists_adj_in_subdivision [Finite U] [Finite W]
     (H : SimpleGraph W) (Rchoice : U → U → List V)
     (hForms : FormsLineGraph G J S N Rchoice H) :
     ∀ w : W, ∃ x : W, H.Adj w x := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite W
   classical
   obtain ⟨-, ⟨hsub, -⟩, -⟩ := hForms
   obtain ⟨ι₀, T, hι₀, htrack, hlen, -, hdisjint, hnew, hcover, -⟩ := hsub
@@ -71,18 +68,14 @@ private theorem exists_adj_in_subdivision [Finite U] [Finite W]
     rw [← hkw]
     exact (htrack a b hab).adj (k + 1) (by omega)
 
-omit [Fintype U] [DecidableEq V] [Fintype V] [Fintype W] in
 /-- The two ends of a branch are different. -/
-private theorem ends_ne_of_branch [Finite U] [Finite V] [Finite W]
+private theorem ends_ne_of_branch [Finite U] [Finite W]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (S : U → U → Set V) (N : U → Set V)
     (H : SimpleGraph W) (Rchoice : U → U → List V)
     (hForms : FormsLineGraph G J S N Rchoice H)
     {b1 b2 : W} {q : List W} (hq : IsBranch H q) (hqfrom : IsTrackFrom H q b1 b2) :
     b1 ≠ b2 := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   classical
   have hnbr := exists_adj_in_subdivision G J hJ S N H Rchoice hForms
   have hq2 :=
@@ -98,14 +91,13 @@ private theorem ends_ne_of_branch [Finite U] [Finite V] [Finite W]
   have hi := hq.1.nodup.getElem_inj_iff.mp he
   omega
 
-omit [Fintype U] [DecidableEq V] [Fintype V] [Fintype W] in
 /-- Let a symmetric choice of rungs `Rchoice` form `L(H)` through `φ`, where `J` is 3-connected. Let
 `q` be a branch of `H` from `b1` to `b2` whose edges `φ` sends onto the vertices of `Rline`, where
 `r1` and `r2` are the only vertices of `Rline` in the cliques `Nc b1` and `Nc b2`. Then there is an
 edge `ij` of `J` with these properties. The clique `Nc b1` lies in `N i`, and `Nc b2` lies in `N j`.
 Every rung at `i` has its end in `N i` inside `Nc b1`, and every rung at `j` has its end in `N j`
 inside `Nc b2`. The list `Rline` has the same vertices as `Rchoice i j`. -/
-theorem exists_edge_of_branch_outcome [Finite U] [Finite V] [Finite W]
+theorem exists_edge_of_branch_outcome [Finite U] [Finite W]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
     (H : SimpleGraph W) (Rchoice : U → U → List V)
@@ -130,9 +122,6 @@ theorem exists_edge_of_branch_outcome [Finite U] [Finite V] [Finite W]
       (∀ w : U, J.Adj i w → ∃ r : V, r ∈ Rchoice i w ∧ r ∈ N i ∧ r ∈ Nc b1) ∧
       (∀ w : U, J.Adj j w → ∃ r : V, r ∈ Rchoice j w ∧ r ∈ N j ∧ r ∈ Nc b2) ∧
       {x : V | x ∈ Rline} = {x : V | x ∈ Rchoice i j} := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   classical
   obtain ⟨ι, E, -, hrange, hEedge, hincid, -, hEφ⟩ :=
     exists_rung_end_dictionary_of_iso G J hJ S N hSN H Rchoice hForms φ

@@ -166,8 +166,6 @@ private theorem false_of_traversal_jk [Finite V] [Finite U]
     (hRceq : ∀ u v : U, J.Adj u v → s(u, v) ≠ s(h, j) → Rc u v = R u v)
     (htrav : IsTraversal G J N F f₁ f₁ R h i)
     (htrav₃ : IsTraversal G J N F f₁ f₁ Rc j k) : False := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   obtain ⟨-, htravL, htravR, -⟩ := htrav
   obtain ⟨-, htrav3L, htrav3R, -⟩ := htrav₃
@@ -280,8 +278,6 @@ theorem cross_rung_end [Finite V] [Finite U]
     (htrav : IsTraversal G J N F f₁ f₁ R h i)
     (L : List V) (hL : IsUVRung G J S N h j L) :
     ∃ r : V, r ∈ L ∧ r ∈ N h ∧ UniqueEdgeBetween G {x : V | x ∈ L} F r f₁ := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, List.nodup_nil,
     not_false_eq_true, and_true, not_or, or_false] at hnd

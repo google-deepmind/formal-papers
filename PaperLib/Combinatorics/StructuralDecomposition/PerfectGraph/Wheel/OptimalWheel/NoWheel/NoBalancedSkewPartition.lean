@@ -46,7 +46,6 @@ theorem not_exists_wheel_of_no_balancedSkewPartition [Finite V] (G : SimpleGraph
     (hbsp : ¬ AdmitsBalancedSkewPartition G) :
     ¬ ∃ (C : List V) (Y : Set V), IsWheel G C Y := by
   classical
-  have := Fintype.ofFinite V
   intro hex
   obtain ⟨C, Y, hopt, hmin⟩ := exists_optimal_wheel G hex
   obtain ⟨x₀, z, x₁, c₁, c₂, c₃, k, d, hd2, hdn, hpre1, hpre2,

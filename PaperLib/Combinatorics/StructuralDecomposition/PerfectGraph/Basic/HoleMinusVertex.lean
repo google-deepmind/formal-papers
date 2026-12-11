@@ -71,7 +71,7 @@ the second and the last vertex. -/
 theorem hole_adj_head_iff (hc : IsHoleList K c) (hlen : 5 ≤ c.length)
     {i : ℕ} (hi : i < c.length) :
     K.Adj ((c)[0]'(by omega)) ((c)[i]'hi) ↔ (i = 1 ∨ i = c.length - 1) := by
-  rw [hole_adj_iff hc (show 0 < c.length by omega) hi,
+  rw [hc.adj_iff (show 0 < c.length by omega) hi,
     succ_mod (show (0 : ℕ) < c.length by omega), succ_mod hi]
   split_ifs <;> simp_all <;> omega
 
@@ -84,12 +84,12 @@ theorem isPathFrom_tail_of_isHoleList (hc : IsHoleList K c) (hlen : 5 ≤ c.leng
   · intro h
     have h0 : c.tail.length = 0 := by rw [h]; rfl
     omega
-  · exact List.Nodup.sublist (List.tail_sublist c) (hole_nodup hc)
+  · exact List.Nodup.sublist (List.tail_sublist c) hc.nodup
   · intro i j hi hj
     have hi' : i + 1 < c.length := by omega
     have hj' : j + 1 < c.length := by omega
     simp only [List.getElem_tail]
-    rw [hole_adj_iff hc hi' hj', succ_mod hi', succ_mod hj']
+    rw [hc.adj_iff hi' hj', succ_mod hi', succ_mod hj']
     split_ifs <;> simp_all <;> omega
   · rw [← List.drop_one, List.head?_drop,
       List.getElem?_eq_getElem (show (1 : ℕ) < c.length by omega)]

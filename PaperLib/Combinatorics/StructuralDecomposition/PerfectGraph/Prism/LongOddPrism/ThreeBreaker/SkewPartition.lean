@@ -37,9 +37,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- If every path from `A ∪ C` to `b₀` has an interior vertex in `breakerSide`, then `breakerSide`
 and its complement form a skew partition of the complement of `G`, `A ∪ C` is a kernel for it, and
 some component of `breakerSide` in the complement lies in `breakerCompleteSet ∪ B`. -/
@@ -53,7 +52,6 @@ theorem ThreeBreakerContext.exists_skew_partition_compl [Finite V] {G : SimpleGr
       IsKernel Gᶜ (breakerSide G A C B x) (breakerSide G A C B x)ᶜ (A ∪ C) ∧
       IsComponent Gᶜ (breakerSide G A C B x) A₁ ∧
       A₁ ⊆ breakerCompleteSet G A C B x ∪ B := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨a, haA⟩ := c.A_nonempty
   have ha₀Y : a₀ ∈ breakerCompleteSet G A C B x := c.a₀_mem_Y

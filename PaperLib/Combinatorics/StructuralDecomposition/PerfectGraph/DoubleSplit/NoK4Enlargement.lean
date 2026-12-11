@@ -87,7 +87,6 @@ theorem no_k4_enlargement_appears (Gx : SimpleGraph V)
       Set.ncard_le_ncard (SimpleGraph.edgeSet_mono le_top) (Set.toFinite _)
     omega
   · -- (c) a nondegenerate `K₄`-subdivision inside `H'`, hence an appearance of `K₄` in `Gx`.
-    have : Fintype ↥Ssub.verts := Fintype.ofFinite _
     obtain ⟨K'', -, θ⟩ := exists_lineGraph_iso_induce_of_subgraph φ' Ssub
     obtain ⟨θ⟩ := θ
     obtain ⟨H'', ψ⟩ : ∃ H'' : SimpleGraph (Fin (Fintype.card ↥Ssub.verts)),

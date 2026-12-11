@@ -216,10 +216,9 @@ theorem connectedSet_far_side {A C B : Set V} (h : StepConnected G A C B) :
   exact (key u hu).trans (key v hv).symm
 
 /-- No vertex of `S` outside a component `F` of `S` has a neighbour in `F`. -/
-theorem component_no_outside_neighbour [Finite V] {S F : Set V}
+theorem component_no_outside_neighbour {S F : Set V}
     (hF : IsComponent G S F) {v : V} (hvS : v ∈ S) (hvF : v ∉ F) :
     ∀ f ∈ F, ¬ G.Adj v f := by
-  have := Fintype.ofFinite V
   intro f hf hadj
   have hconn : ConnectedSet G (F ∪ {v}) :=
     connectedSet_union_singleton hF.2.1 ⟨f, hf, hadj⟩

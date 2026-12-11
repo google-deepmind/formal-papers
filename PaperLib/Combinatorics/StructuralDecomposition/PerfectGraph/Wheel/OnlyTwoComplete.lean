@@ -63,7 +63,7 @@ private theorem exists_consecutive_index {G : SimpleGraph V} {C : List V}
   obtain ⟨a, ha, hau⟩ := List.getElem_of_mem hu
   obtain ⟨b, hb, hbv⟩ := List.getElem_of_mem hv
   have hcyc : b = (a + 1) % C.length ∨ a = (b + 1) % C.length :=
-    (hole_adj_iff hC ha hb).mp (by rw [hau, hbv]; exact huv)
+    (hC.adj_iff ha hb).mp (by rw [hau, hbv]; exact huv)
   rcases hcyc with hcyc | hcyc
   · refine ⟨a, by rwa [Nat.mod_eq_of_lt ha], Nat.mod_lt _ hn, Or.inl ⟨?_, ?_⟩⟩
     · exact (getElem_congr_idx C _ ha (Nat.mod_eq_of_lt ha)).trans hau
@@ -83,7 +83,6 @@ private theorem false_of_even_complete_edges [Finite V] {G : SimpleGraph V}
     (hnbr : ∀ w ∈ C, (G.Adj w u ∨ G.Adj w v) → VertexComplete G w Y → w = u ∨ w = v)
     (heven : Even {e : Sym2 V | ∃ u' ∈ C, ∃ v' ∈ C, e = s(u', v') ∧
       EdgeComplete G Y u' v'}.ncard) : False := by
-  have := Fintype.ofFinite V
   classical
   have hn : 0 < C.length := by omega
   set E : Set (Sym2 V) :=
@@ -180,7 +179,6 @@ theorem only_two_complete [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
     (hcu : VertexComplete G u Y) (hcv : VertexComplete G v Y)
     (hnbr : ∀ w ∈ C, (G.Adj w u ∨ G.Adj w v) → VertexComplete G w Y → w = u ∨ w = v) :
     ∀ w ∈ C, VertexComplete G w Y → w = u ∨ w = v := by
-  have := Fintype.ofFinite V
   classical
   rcases (completeEdge_parity G hBerge Y hYanti C hCY).2 hC with
     heven | ⟨a, b, hset, _, _⟩

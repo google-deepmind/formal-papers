@@ -39,7 +39,7 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
 /-- The ends different from the named center of edges in `A`.  Loops cannot occur in a simple
 graph, so membership in an incident-edge part later implies that these ends are different from
@@ -54,7 +54,6 @@ with last edge in `C`. -/
     s(q[0], q[1]) ∈ A ∧ s(q[1], q[2]) ∈ B ∧
     q.getLast? = some d ∧ s(q[q.length - 2], q[q.length - 1]) ∈ C
 
-omit [Fintype W] [DecidableEq W] in
 /-- A part of a partition of the edges at `c` consists of edges at `c`. -/
 theorem part_subset_incident {H : SimpleGraph W} {c : W} {A B : Set (Sym2 W)}
     (hpart : A ∪ B = incidentEdges H c) : A ⊆ incidentEdges H c := by
@@ -62,46 +61,37 @@ theorem part_subset_incident {H : SimpleGraph W} {c : W} {A B : Set (Sym2 W)}
   rw [← hpart]
   exact Or.inl he
 
-omit [DecidableEq W] [Fintype W] in
 /-- A nonempty part has a nonempty set of far ends. -/
-theorem endpoints_nonempty [Finite W] {H : SimpleGraph W} {c : W} {A B : Set (Sym2 W)}
+theorem endpoints_nonempty {H : SimpleGraph W} {c : W} {A B : Set (Sym2 W)}
     (hpart : A ∪ B = incidentEdges H c) (hA : A.Nonempty) : (endsAt c A).Nonempty := by
   classical
-  have := Fintype.ofFinite W
   obtain ⟨e, heA⟩ := hA
   have heI := part_subset_incident hpart heA
   obtain ⟨x, hex⟩ := Sym2.mem_iff_exists.mp heI.2
   exact ⟨x, by simpa [endsAt] using hex.symm ▸ heA⟩
 
-omit [DecidableEq W] [Fintype W] in
 /-- A far end of a part is adjacent to `c`. -/
-theorem adj_of_mem_endpoints [Finite W] {H : SimpleGraph W} {c : W} {A B : Set (Sym2 W)}
+theorem adj_of_mem_endpoints {H : SimpleGraph W} {c : W} {A B : Set (Sym2 W)}
     (hpart : A ∪ B = incidentEdges H c) {x : W} (hx : x ∈ endsAt c A) : H.Adj c x := by
   classical
-  have := Fintype.ofFinite W
   rw [← SimpleGraph.mem_edgeSet]
   exact (part_subset_incident hpart hx).1
 
-omit [DecidableEq W] [Fintype W] in
 /-- A far end of a part is different from `c`. -/
-theorem ne_center_of_mem_endpoints [Finite W] {H : SimpleGraph W} {c : W} {A B : Set (Sym2 W)}
+theorem ne_center_of_mem_endpoints {H : SimpleGraph W} {c : W} {A B : Set (Sym2 W)}
     (hpart : A ∪ B = incidentEdges H c) {x : W} (hx : x ∈ endsAt c A) : x ≠ c := by
   classical
-  have := Fintype.ofFinite W
   exact (adj_of_mem_endpoints hpart hx).ne'
 
-omit [DecidableEq W] [Fintype W] in
 /-- Every edge of a part is the center joined to a member of its endpoint set. -/
-theorem exists_endpoint_of_mem [Finite W] {H : SimpleGraph W} {c : W} {A B : Set (Sym2 W)}
+theorem exists_endpoint_of_mem {H : SimpleGraph W} {c : W} {A B : Set (Sym2 W)}
     (hpart : A ∪ B = incidentEdges H c) {e : Sym2 W} (he : e ∈ A) :
     ∃ x ∈ endsAt c A, e = s(c, x) := by
   classical
-  have := Fintype.ofFinite W
   have heI := part_subset_incident hpart he
   obtain ⟨x, hx⟩ := Sym2.mem_iff_exists.mp heI.2
   exact ⟨x, by simpa [endsAt, hx] using he, hx⟩
 
-omit [Fintype W] [DecidableEq W] in
 /-- Adding `x-c` at the front and `y-d` at the back of a track from `p` to `y` gives a track as in
 `PartitionedEndTrack`. -/
 theorem partitionedEndTrack_of_middle_track {H : SimpleGraph W} {c d x p y : W}

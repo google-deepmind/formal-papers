@@ -361,8 +361,8 @@ private theorem false_of_pathConfig_ab_cd
   have h2 := hcfg.len
   have hfpos : 0 < f.length := by omega
   have hlast : f.length - 1 < f.length := by omega
-  have haA := hcfg.memA
-  have hdD := hcfg.memD
+  have haA := hcfg.a_mem_A
+  have hdD := hcfg.d_mem_D
   have hmA : ∀ {u : V}, u ∈ A → u ∈ A ∪ B ∪ C ∪ D := fun h => Or.inl (Or.inl (Or.inl h))
   have hmB : ∀ {u : V}, u ∈ B → u ∈ A ∪ B ∪ C ∪ D := fun h => Or.inl (Or.inl (Or.inr h))
   have hmC : ∀ {u : V}, u ∈ C → u ∈ A ∪ B ∪ C ∪ D := fun h => Or.inl (Or.inr h)
@@ -370,9 +370,9 @@ private theorem false_of_pathConfig_ab_cd
   have hnotX1 : ∀ x ∈ C ∪ D, x ∉ X1 := fun x hx h => Set.disjoint_left.mp hABCD (hX1sub h) hx
   have hnotX2 : ∀ x ∈ A ∪ B, x ∉ X2 := fun x hx h => Set.disjoint_left.mp hABCD hx (hX2sub h)
   have haX1 : a ∈ X1 :=
-    hE.mem_left a (hmA haA) 0 hfpos (by omega) ((hcfg.adjA 0 hfpos).mpr rfl)
+    hE.mem_left a (hmA haA) 0 hfpos (by omega) ((hcfg.adj_a_iff 0 hfpos).mpr rfl)
   have hdX2 : d ∈ X2 :=
-    hE.mem_right d (hmD hdD) _ hlast (by omega) ((hcfg.adjD _ hlast).mpr rfl)
+    hE.mem_right d (hmD hdD) _ hlast (by omega) ((hcfg.adj_d_iff _ hlast).mpr rfl)
   -- Some `c₀ ∈ C` lies in `X2`, and some `b₀ ∈ B` lies in `X1`, by
   -- `false_of_pathConfig_ab_bd` and `false_of_pathConfig_ac_cd`.
   obtain ⟨c₀, hc₀X2, hc₀not⟩ := Set.not_subset.mp fun h =>
@@ -501,7 +501,7 @@ private theorem false_of_ac_bd_complete_C {G : SimpleGraph V} {A B C D : Set V}
     (hCin_Dout : G.IsAntiCompleteBetween (C ∩ X1) (D \ X2))
     (hCcomp : ∀ c ∈ C, G.Adj (f[0]'hfpos) c) : False := by
   obtain ⟨⟨⟨-, -, -, dBC, -, dCD⟩, -, -, -, -⟩, -, -, sCD⟩ := hcube.isCube
-  have haA := hcfg.memA
+  have haA := hcfg.a_mem_A
   have hmA : ∀ {u : V}, u ∈ A → u ∈ A ∪ B ∪ C ∪ D := fun h => Or.inl (Or.inl (Or.inl h))
   have hmB : ∀ {u : V}, u ∈ B → u ∈ A ∪ B ∪ C ∪ D := fun h => Or.inl (Or.inl (Or.inr h))
   have hmC : ∀ {u : V}, u ∈ C → u ∈ A ∪ B ∪ C ∪ D := fun h => Or.inl (Or.inr h)
@@ -515,11 +515,11 @@ private theorem false_of_ac_bd_complete_C {G : SimpleGraph V} {A B C D : Set V}
   have hf1 : ∀ x ∈ X2, G.Adj (f[1]'h1) x := fun x hx =>
     ((hE.adj_right_iff x hx 1 h1).mpr (by omega)).symm
   have hf01 : G.Adj (f[0]'hfpos) (f[1]'h1) := by
-    rw [path_adj_iff hE.path hfpos h1]
+    rw [hE.path.adj_iff hfpos h1]
     omega
   have hnoD0 : ∀ d₀ ∈ D, ¬ G.Adj (f[0]'hfpos) d₀ := by
     intro d₀ hd₀D hadj
-    have := hcfg.uniqD 0 hfpos ⟨d₀, hd₀D, hadj.symm⟩
+    have := hcfg.eq_length_sub_one_of_adj_D 0 hfpos ⟨d₀, hd₀D, hadj.symm⟩
     omega
   have hnoC1 : ∀ c ∈ C, ¬ G.Adj (f[1]'h1) c := fun c hcC hadj =>
     (hX2sub (hE.mem_right c (hmC hcC) 1 h1 le_rfl hadj.symm)).elim
@@ -567,7 +567,7 @@ private theorem false_of_ac_bd_complete_A {G : SimpleGraph V} {A B C D : Set V}
     by_contra hb₀not
     exact hAin_Bout ⟨ha₀A, hAX1 a₀ ha₀A⟩ ⟨hb₀B, hb₀not⟩ hb₀a₀.symm
   have hf01 : G.Adj (f[0]'hfpos) (f[1]'h1) := by
-    rw [path_adj_iff hE.path hfpos h1]
+    rw [hE.path.adj_iff hfpos h1]
     omega
   have hd₁notX1 : d₁ ∉ X1 := fun h =>
     (hX1sub h).elim (fun hA => Set.disjoint_left.mp dAD hA hd₁D)
@@ -656,8 +656,8 @@ private theorem false_of_pathConfig_ac_bd_even {G : SimpleGraph V} {A B C D : Se
     (hb₀X2 : b₀ ∈ X2) (hb₀B : b₀ ∈ B) (hfeven : Even f.length) : False := by
   obtain ⟨⟨⟨dAB, dAC, dAD, dBC, dBD, dCD⟩, -, -, -, -⟩,
     ⟨cAC, cBD, aAD, aBC⟩, sAB, sCD⟩ := hcube.1
-  have haA := hcfg.memA
-  have hdD := hcfg.memD
+  have haA := hcfg.a_mem_A
+  have hdD := hcfg.d_mem_D
   have h2 := hE.two_le
   have hfpos : 0 < f.length := by omega
   have hmA : ∀ {u : V}, u ∈ A → u ∈ A ∪ B ∪ C ∪ D := fun h => Or.inl (Or.inl (Or.inl h))
@@ -828,8 +828,8 @@ private theorem false_of_pathConfig_ac_bd_odd {G : SimpleGraph V} {A B C D : Set
     (haX1 : a ∈ X1) (hdX2 : d ∈ X2) {b₀ c₀ : V} (hc₀X1 : c₀ ∈ X1) (hc₀C : c₀ ∈ C)
     (hb₀X2 : b₀ ∈ X2) (hb₀B : b₀ ∈ B) (hfodd : Odd f.length) : False := by
   obtain ⟨⟨⟨dAB, -, dAD, dBC, dBD, dCD⟩, -, -, -, -⟩, ⟨-, cBD, aAD, -⟩, sAB, sCD⟩ := hcube.1
-  have haA := hcfg.memA
-  have hdD := hcfg.memD
+  have haA := hcfg.a_mem_A
+  have hdD := hcfg.d_mem_D
   have hmA : ∀ {u : V}, u ∈ A → u ∈ A ∪ B ∪ C ∪ D := fun h => Or.inl (Or.inl (Or.inl h))
   have hmB : ∀ {u : V}, u ∈ B → u ∈ A ∪ B ∪ C ∪ D := fun h => Or.inl (Or.inl (Or.inr h))
   have hmC : ∀ {u : V}, u ∈ C → u ∈ A ∪ B ∪ C ∪ D := fun h => Or.inl (Or.inr h)
@@ -925,10 +925,10 @@ private theorem false_of_pathConfig_ac_bd
   have h2 := hcfg.len
   have hfpos : 0 < f.length := by omega
   have hlast : f.length - 1 < f.length := by omega
-  have haX1 : a ∈ X1 := hE.mem_left a (Or.inl (Or.inl (Or.inl hcfg.memA))) 0 hfpos (by omega)
-    ((hcfg.adjA 0 hfpos).mpr rfl)
-  have hdX2 : d ∈ X2 := hE.mem_right d (Or.inr hcfg.memD) _ hlast (by omega)
-    ((hcfg.adjD _ hlast).mpr rfl)
+  have haX1 : a ∈ X1 := hE.mem_left a (Or.inl (Or.inl (Or.inl hcfg.a_mem_A))) 0 hfpos (by omega)
+    ((hcfg.adj_a_iff 0 hfpos).mpr rfl)
+  have hdX2 : d ∈ X2 := hE.mem_right d (Or.inr hcfg.d_mem_D) _ hlast (by omega)
+    ((hcfg.adj_d_iff _ hlast).mpr rfl)
   -- Some `c₀ ∈ C` lies in `X1`, and some `b₀ ∈ B` lies in `X2`, by
   -- `false_of_pathConfig_ab_bd` and `false_of_pathConfig_ac_cd`.
   obtain ⟨c₀, hc₀X1, hc₀not⟩ := Set.not_subset.mp fun h =>
@@ -956,7 +956,6 @@ theorem minor_attachments_subset_of_maximalCube
     (hFminor : ∀ v ∈ F, MinorForCube G A B C D v)
     (X : Set V) (hX : X = attachments G F (A ∪ B ∪ C ∪ D)) :
     X ⊆ A ∪ B ∨ X ⊆ C ∪ D ∨ X ⊆ A ∪ C ∨ X ⊆ B ∪ D := by
-  have := Fintype.ofFinite V
   classical
   subst X
   by_contra hlocal
@@ -975,11 +974,11 @@ theorem minor_attachments_subset_of_maximalCube
   · obtain ⟨⟨a, haX, haA⟩, ⟨d, hdX, hdD⟩⟩ := hAD
     obtain ⟨f, hF₀, hcfg⟩ :=
       exists_pathConfig hcube.1 F₀ hbad₀ hmin a d haX haA hdX hdD
-    rcases hcfg.locX1 with hAB | hAC
-    · rcases hcfg.locX2 with hBD | hCD
+    rcases hcfg.attachments_dropLast_subset with hAB | hAC
+    · rcases hcfg.attachments_tail_subset with hBD | hCD
       · exact false_of_pathConfig_ab_bd hG hcube hcfg hAB hBD
       · exact false_of_pathConfig_ab_cd hG hcube hcfg hAB hCD
-    · rcases hcfg.locX2 with hBD | hCD
+    · rcases hcfg.attachments_tail_subset with hBD | hCD
       · exact false_of_pathConfig_ac_bd hG hcube hcfg hAC hBD
       · exact false_of_pathConfig_ac_cd hG hcube hcfg hAC hCD
   · obtain ⟨⟨b, hbX, hbB⟩, ⟨c, hcX, hcC⟩⟩ := hBC
@@ -997,11 +996,11 @@ theorem minor_attachments_subset_of_maximalCube
       exact hcX
     obtain ⟨f, hF₀, hcfg⟩ :=
       exists_pathConfig hcube'.1 F₀ hbad₀' hmin' b c hbX' hbB hcX' hcC
-    rcases hcfg.locX1 with hBA | hBD
-    · rcases hcfg.locX2 with hAC | hDC
+    rcases hcfg.attachments_dropLast_subset with hBA | hBD
+    · rcases hcfg.attachments_tail_subset with hAC | hDC
       · exact false_of_pathConfig_ab_bd hG hcube' hcfg hBA hAC
       · exact false_of_pathConfig_ab_cd hG hcube' hcfg hBA hDC
-    · rcases hcfg.locX2 with hAC | hDC
+    · rcases hcfg.attachments_tail_subset with hAC | hDC
       · exact false_of_pathConfig_ac_bd hG hcube' hcfg hBD hAC
       · exact false_of_pathConfig_ac_cd hG hcube' hcfg hBD hDC
 

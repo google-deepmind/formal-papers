@@ -43,9 +43,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with no appearance of a `K₄`-enlargement in `G` or its complement and no
 overshadowed appearance of `K₄` in either. Let `f` be a vertex outside a knot. Suppose `f` has
 neighbours `p ∈ P₁` and `q ∈ Q₁` that are not adjacent, has no neighbour in `P₂`, and has a
@@ -78,7 +77,6 @@ theorem singleton_forces_end_copy [Finite V] {G : SimpleGraph V}
       ∀ q ∈ ({v : V | v ∈ Q₁} ∪ {v : V | v ∈ Q₂} : Set V),
         (G.Adj f q ↔ G.Adj b₁ q)) := by
   classical
-  have := Fintype.ofFinite V
   let K : Set V :=
     {v : V | v ∈ P₁} ∪ {v : V | v ∈ P₂} ∪ {v : V | v ∈ Q₁} ∪ {v : V | v ∈ Q₂}
   have hK : KnotInduces P₁ P₂ Q₁ Q₂ K := rfl

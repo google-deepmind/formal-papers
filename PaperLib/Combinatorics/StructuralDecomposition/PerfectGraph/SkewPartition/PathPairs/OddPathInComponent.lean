@@ -50,7 +50,6 @@ theorem exists_odd_path_in_component [Finite V] {G : SimpleGraph V} (hG : IsBerg
     ∃ R : List V, IsPathFrom G R u v ∧ (∀ x ∈ interior R, x ∈ A') ∧
       Odd (pathLength R) := by
   classical
-  have := Fintype.ofFinite V
   have hnb : ∀ b ∈ B, ∀ C : Set V, IsComponent G A C → ∃ x ∈ C, G.Adj b x := by
     intro b hb C hC
     by_contra hcon

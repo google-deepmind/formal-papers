@@ -52,7 +52,6 @@ theorem not_exists_tail_of_optimalWheel [Finite V] (G : SimpleGraph V) (hG : InF
     (C : List V) (Y : Set V) (hopt : OptimalWheel G C Y) :
     ∀ z ∈ C, ¬ ∃ (x₀ x₁ : V) (T : List V), IsTail G C Y z x₀ x₁ T := by
   classical
-  have := Fintype.ofFinite V
   rintro z hzC ⟨x₀, x₁, T, hT⟩
   -- Basic data of the wheel and of the rim neighbours.
   have hwheel : IsWheel G C Y := tail_isWheel hT

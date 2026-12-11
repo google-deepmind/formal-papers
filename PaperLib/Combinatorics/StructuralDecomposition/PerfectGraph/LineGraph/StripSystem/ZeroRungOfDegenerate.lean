@@ -133,7 +133,7 @@ section Core
 and branches `B u v` from `ι u` to `ι v` for the edges `uv` of `J`, with two properties. The rung `R
 u v` has length zero exactly when `B u v` is the single edge `[ι u, ι v]`. Every branch of `H` has
 the same edges as some `B u v`. -/
-theorem exists_branch_dictionary_of_formsLineGraph {V U W : Type*} [Finite V] [Finite U] [Finite W]
+theorem exists_branch_dictionary_of_formsLineGraph {V U W : Type*} [Finite U] [Finite W]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
     (H : SimpleGraph W) (R : U → U → List V) (hForms : FormsLineGraph G J S N R H) :
@@ -143,9 +143,6 @@ theorem exists_branch_dictionary_of_formsLineGraph {V U W : Type*} [Finite V] [F
       (∀ u v : U, J.Adj u v → (pathLength (R u v) = 0 ↔ B u v = [ι u, ι v])) ∧
       (∀ q : List W, IsBranch H q →
         ∃ u v : U, J.Adj u v ∧ trackEdges q = trackEdges (B u v)) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   classical
   obtain ⟨φ⟩ := hForms.2.2
   obtain ⟨ι, B, hιinj, hrange, hbranch, himg, hsurj⟩ :=
@@ -396,7 +393,7 @@ private theorem iso_k33_of_zero_rungs {V U : Type*} [Finite U]
 nondegenerate appearance of `J` and another choice forms a degenerate appearance, then for some edge
 `uv` of `J` the second choice has a rung of length zero and the first has a rung of length at least
 one. -/
-theorem exists_zero_rung_of_degenerate {V U : Type*} [Finite V] [Finite U]
+theorem exists_zero_rung_of_degenerate {V U : Type*} [Finite U]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
     {n n' : ℕ} {H : SimpleGraph (Fin n)} {H' : SimpleGraph (Fin n')}
@@ -404,8 +401,6 @@ theorem exists_zero_rung_of_degenerate {V U : Type*} [Finite V] [Finite U]
     (hforms : FormsLineGraph G J S N Rn H) (hnondeg : NondegenerateAppearance J H)
     (hforms' : FormsLineGraph G J S N Rd H') (hdeg : DegenerateAppearance J H') :
     ∃ u v : U, J.Adj u v ∧ pathLength (Rd u v) = 0 ∧ 1 ≤ pathLength (Rn u v) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   by_contra hcontra
   push Not at hcontra

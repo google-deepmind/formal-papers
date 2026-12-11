@@ -52,7 +52,7 @@ variable {G : SimpleGraph V} {m n : ℕ} {J : SimpleGraph (Fin m)}
 `c`. If `p₁` is adjacent to `s₁` but not to `s₂`, two other vertices of that clique, then there are
 two holes of different parity. They come from two paths of the same parity, one completed through
 `s₁` and the other through `s₁` and `s₂`. -/
-theorem exists_holes_of_different_parity_of_branch_vertex_on_branch [Finite V]
+theorem exists_holes_of_different_parity_of_branch_vertex_on_branch
     (h : StarBranchContext G m J n H K φ N F P p₁ p₂ c q)
     (hcq : c ∈ q) (R : List V) (r t : V)
     (hR : IsPathFrom G R r t)
@@ -68,7 +68,7 @@ theorem exists_holes_of_different_parity_of_branch_vertex_on_branch [Finite V]
 
 /-- Suppose `c` is not on `q`. If `p₂` has a unique neighbour `r` in the rung of `q`, then `r` can
 be linked onto a triangle with two vertices that are not adjacent to `r`. -/
-theorem exists_link_of_last_end_unique_neighbour [Finite V]
+theorem exists_link_of_last_end_unique_neighbour
     (h : StarBranchContext G m J n H K φ N F P p₁ p₂ c q) (hcq : c ∉ q)
     (r : V) (hr : r ∈ edgeImage φ (trackEdges q)) (ha : G.Adj p₂ r)
     (hunique : ∀ x ∈ edgeImage φ (trackEdges q), G.Adj p₂ x → x = r) :
@@ -80,7 +80,7 @@ theorem exists_link_of_last_end_unique_neighbour [Finite V]
 
 /-- Suppose `c` is not on `q`. If `p₂` has two distinct nonadjacent neighbours in the rung of `q`,
 then `p₂` can be linked onto a triangle with two vertices that are not adjacent to `p₂`. -/
-theorem exists_link_of_last_end_nonadjacent_neighbours [Finite V]
+theorem exists_link_of_last_end_nonadjacent_neighbours
     (h : StarBranchContext G m J n H K φ N F P p₁ p₂ c q) (hcq : c ∉ q)
     (r s : V) (hr : r ∈ edgeImage φ (trackEdges q))
     (hs : s ∈ edgeImage φ (trackEdges q)) (hrs : r ≠ s)
@@ -95,7 +95,7 @@ theorem exists_link_of_last_end_nonadjacent_neighbours [Finite V]
 /-- Suppose `c` is not on `q`, the neighbours of `p₂` in the appearance are exactly the adjacent
 pair `r, s` of the rung, and `p₁` is adjacent to some but not all of the clique at `c`. Then some
 neighbour `a` of `p₁` in that clique can be linked onto the triangle `{p₂, r, s}`. -/
-theorem exists_link_of_mixed_clique [Finite V]
+theorem exists_link_of_mixed_clique
     (h : StarBranchContext G m J n H K φ N F P p₁ p₂ c q) (hcq : c ∉ q)
     (r s : V) (hr : r ∈ edgeImage φ (trackEdges q))
     (hs : s ∈ edgeImage φ (trackEdges q)) (hrs : G.Adj r s)
@@ -106,6 +106,6 @@ theorem exists_link_of_mixed_clique [Finite V]
   have hps : G.Adj p₂ s := (hneighbors s (image_subset hs)).mpr (Or.inr rfl)
   obtain ⟨a, D₁, D₂, T₁, T₂, hM⟩ :=
     exists_mixedSectors h hcq r s hr hs hrs hneighbors hA hB
-  exact ⟨a, hM.aStar, hM.aAdj, mixed_link_of_sectors h hcq hrs hpr hps hM⟩
+  exact ⟨a, hM.a_mem_N, hM.p₁_adj_a, mixed_link_of_sectors h hcq hrs hpr hps hM⟩
 
 end PaperLib.PerfectGraph

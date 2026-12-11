@@ -44,13 +44,13 @@ variable {V : Type*}
 
 /-- If `P` is a path of length at least three from `z` to `a ∈ A_t` whose interior vertices are not
 `X_t`-complete, then `P[2]` belongs to `A_t`. -/
-private theorem third_vertex_mem_wheelSystemA [Finite V] {G : SimpleGraph V} {z a : V}
+private theorem third_vertex_mem_wheelSystemA {G : SimpleGraph V} {z a : V}
     {A₀ : Set V} (hframe : IsFrame G z A₀) {f : ℕ → V} {t : ℕ} {P : List V}
     (hA₀At : A₀ ⊆ wheelSystemA G z A₀ f t) (haA : a ∈ wheelSystemA G z A₀ f t)
     (hPfrom : IsPathFrom G P z a) (hPlen3 : 3 ≤ P.length)
     (hPint : ∀ w ∈ interior P, ¬ VertexComplete G w (wheelSystemX f t)) :
     P[2]'(by omega) ∈ wheelSystemA G z A₀ f t := by
-  have hnd : P.Nodup := path_nodup hPfrom.1
+  have hnd : P.Nodup := hPfrom.1.nodup
   have hAnoz : ∀ w ∈ wheelSystemA G z A₀ f t, ¬ G.Adj z w := fun _ hw => wheelSystemA_no_nbr hw
   have hAnoc : ∀ w ∈ wheelSystemA G z A₀ f t, ¬ VertexComplete G w (wheelSystemX f t) :=
     fun _ hw => wheelSystemA_no_complete hw
@@ -82,7 +82,7 @@ private theorem third_vertex_mem_wheelSystemA [Finite V] {G : SimpleGraph V} {z 
     · obtain ⟨k, hk, hk2, rfl⟩ := hdropmem w hw
       intro hadj
       rw [← hhead (by omega)] at hadj
-      have := (path_adj_iff hPfrom.1 (by omega) hk).mp hadj
+      have := (hPfrom.1.adj_iff (by omega) hk).mp hadj
       omega
   have hBX : ∀ w ∈ (wheelSystemA G z A₀ f t ∪ {w : V | w ∈ P.drop 2}),
       ¬ VertexComplete G w (wheelSystemX f t) := by
@@ -100,14 +100,13 @@ private theorem third_vertex_mem_wheelSystemA [Finite V] {G : SimpleGraph V} {z 
 /-- In a graph with no skew partition, given a wheel system `f` of height `t` and a vertex `y₀ ≠ z`
 complete to `X_t`, there exists a vertex `v ∉ X_t` adjacent to `z`, adjacent to `A_t`, and not
 `X_t`-complete. -/
-private theorem exists_extension_vertex [Finite V] {G : SimpleGraph V}
+private theorem exists_extension_vertex {G : SimpleGraph V}
     (hnoskew : ¬ AdmitsSkewPartition G) {z : V} {A₀ : Set V} (hframe : IsFrame G z A₀)
     {f : ℕ → V} {t : ℕ} (hwsf : IsWheelSystem G z A₀ f t)
     {y₀ : V} (hy₀Xt : VertexComplete G y₀ (wheelSystemX f t)) (hy₀z : y₀ ≠ z) :
     ∃ v : V, v ∉ wheelSystemX f t ∧ G.Adj z v ∧
       (∃ b ∈ wheelSystemA G z A₀ f t, G.Adj v b) ∧
       ¬ VertexComplete G v (wheelSystemX f t) := by
-  have := Fintype.ofFinite V
   classical
   have hA₀At : A₀ ⊆ wheelSystemA G z A₀ f t :=
     A₀_subset_wheelSystemA_of_wheelSystem hframe hwsf
@@ -138,7 +137,7 @@ private theorem exists_extension_vertex [Finite V] {G : SimpleGraph V}
   obtain ⟨P, hPfrom, hPX, hPint⟩ :=
     exists_path_interior_avoiding_of_no_skew_partition
       hnoskew hB hzXtnot hanotX (Or.inr hua) (Or.inl haCompl)
-  have hnd : P.Nodup := path_nodup hPfrom.1
+  have hnd : P.Nodup := hPfrom.1.nodup
   have hza : z ≠ a := by rintro rfl; exact hAnoc z haA hzXt
   have hPpos : 0 < P.length := List.length_pos_of_ne_nil hPfrom.1.1
   have hhead : ∀ h : 0 < P.length, P[0]'h = z := fun h => getElem_zero_of_head? hPfrom.2.1 h
@@ -170,13 +169,12 @@ private def extendSeq (f : ℕ → V) (t : ℕ) (v : V) (j : ℕ) : V :=
 
 /-- Appending a vertex `v ∉ X_t` adjacent to `z`, adjacent to `A_t`, and not `X_t`-complete extends
 a wheel system of height `t` to height `t + 1`. -/
-private theorem isWheelSystem_extend [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+private theorem isWheelSystem_extend {G : SimpleGraph V} {z : V} {A₀ : Set V}
     (hframe : IsFrame G z A₀) {f : ℕ → V} {t : ℕ} (hwsf : IsWheelSystem G z A₀ f t)
     {v : V} (hvnotXt : v ∉ wheelSystemX f t) (hzv : G.Adj z v)
     (hvnbr : ∃ b ∈ wheelSystemA G z A₀ f t, G.Adj v b)
     (hvnotc : ¬ VertexComplete G v (wheelSystemX f t)) :
     IsWheelSystem G z A₀ (extendSeq f t v) (t + 1) := by
-  have := Fintype.ofFinite V
   classical
   have ht1 : 1 ≤ t := hwsf.one_le
   have hA₀At : A₀ ⊆ wheelSystemA G z A₀ f t := A₀_subset_wheelSystemA_of_wheelSystem hframe hwsf

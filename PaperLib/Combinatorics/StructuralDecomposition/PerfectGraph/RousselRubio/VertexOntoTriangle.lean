@@ -89,7 +89,7 @@ private theorem isPathList_cons {G : SimpleGraph V} {r : List V} {v x : V}
   · have hs : s < r.length := by simpa using hi
     have ht : t < r.length := by simpa using hj
     simp only [List.getElem_cons_succ]
-    rw [path_adj_iff hr hs ht]
+    rw [hr.adj_iff hs ht]
     omega
 
 /-- Given a path `p` ending at `a` and a vertex `v ∉ p` with a neighbour on `p`, taking the suffix

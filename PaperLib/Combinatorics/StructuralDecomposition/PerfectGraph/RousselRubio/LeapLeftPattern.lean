@@ -122,7 +122,7 @@ private theorem left_ends_eq_prev_two {G : SimpleGraph V} {p q : List V} {s : �
   have hpsv : G.Adj (p[s - 1]'hsm1lt) v := adj_of_not_compl_adj hpsv_ne hpsv_nc
   have hiv_eq : iv = s - 2 := by
     rw [← hiveq] at hpsv
-    rcases (path_adj_iff hp hsm1lt hiv).mp hpsv with h | h <;> omega
+    rcases (hp.adj_iff hsm1lt hiv).mp hpsv with h | h <;> omega
   subst iv
   have huv_ne : u ≠ v := fun he =>
     path_ne_of_ne_index hW' (i := 0) (j := q.length + 2) (by omega) (by omega) (by omega)
@@ -132,7 +132,7 @@ private theorem left_ends_eq_prev_two {G : SimpleGraph V} {p q : List V} {s : �
   have hs3 : 3 ≤ s := by omega
   have hiu_eq : iu = s - 3 := by
     rw [← hiueq, ← hiveq] at huvG
-    rcases (path_adj_iff hp hiu hiv).mp huvG with h | h <;> omega
+    rcases (hp.adj_iff hiu hiv).mp huvG with h | h <;> omega
   subst iu
   exact ⟨hs3, hiueq, hiveq⟩
 
@@ -163,7 +163,7 @@ private theorem left_path_vs_suffix {G : SimpleGraph V} {p q : List V} {s : ℕ}
       obtain ⟨zL, hzL, hzzL⟩ := hqleft z hz
       obtain ⟨j, hj, hjs, hjz⟩ := mem_take_index hzL
       rw [← hiz, ← hjz] at hzzL
-      rcases (path_adj_iff hp hi hj).mp hzzL with h | h <;> omega
+      rcases (hp.adj_iff hi hj).mp hzzL with h | h <;> omega
     · exact hnotT (s - 2) (by omega) (by omega) (hiveq.symm ▸ hzT)
   have hcomp_of_gap : ∀ (k : ℕ) (hk : k < p.length), k + 2 ≤ s → VertexComplete Gᶜ (p[k]'hk) T := by
     intro k hk hks z hzT
@@ -204,7 +204,6 @@ private theorem exists_leap_right_pair [Finite V] {G : SimpleGraph V} (hG : IsBe
     (hW : IsPathList Gᶜ (u :: ((p[s - 1]'(by omega) :: q) ++ [v]))) :
     IsLeapForPath Gᶜ (u :: ((p[s - 1]'(by omega) :: q) ++ [v]))
       (p[s + 1]'(by omega)) (p[s]'(by omega)) := by
-  have := Fintype.ofFinite V
   classical
   let T : Set V := {z : V | z ∈ p.drop s}
   let W : List V := u :: ((p[s - 1]'(by omega) :: q) ++ [v])
@@ -255,12 +254,12 @@ private theorem exists_leap_right_pair [Finite V] {G : SimpleGraph V} (hG : IsBe
   have hbps : G.Adj b (p[s - 1]'(by omega)) := adj_of_not_compl_adj hbps_ne hbps_nc
   have hib_eq : ib = s := by
     rw [← hibeq] at hbps
-    rcases (path_adj_iff hp hib (by omega)).mp hbps with h | h <;> omega
+    rcases (hp.adj_iff hib (by omega)).mp hbps with h | h <;> omega
   subst ib
   have habG : G.Adj a b := adj_of_not_compl_adj habne habnc
   have hia_eq : ia = s + 1 := by
     rw [← hiaeq, ← hibeq] at habG
-    rcases (path_adj_iff hp hia hib).mp habG with h | h <;> omega
+    rcases (hp.adj_iff hia hib).mp habG with h | h <;> omega
   subst ia
   exact hiaeq.symm ▸ hibeq.symm ▸ hleap'
 
@@ -320,18 +319,18 @@ private theorem nonedge_pattern_of_left_leap {G : SimpleGraph V} {p q : List V} 
       have hpath : Gᶜ.Adj (p[s - 3]'(by omega)) (q[j]'hj) ↔
           (0 + 1 = j + 2 ∨ j + 2 + 1 = 0) := by
         simpa only [hW0, hWq j hj, hiueq] using
-          path_adj_iff hW' (i := 0) (j := j + 2) (by omega) hjW
+          hW'.adj_iff (i := 0) (j := j + 2) (by omega) hjW
       rw [hpath]; omega
     · rw [hnonedge]
       have hpath : Gᶜ.Adj (p[s - 2]'(by omega)) (q[j]'hj) ↔
           (q.length + 2 + 1 = j + 2 ∨ j + 2 + 1 = q.length + 2) := by
         simpa only [hWlast, hWq j hj, hiveq] using
-          path_adj_iff hW' (i := q.length + 2) (j := j + 2) (by omega) hjW
+          hW'.adj_iff (i := q.length + 2) (j := j + 2) (by omega) hjW
       rw [hpath]; omega
     · rw [hnonedge]
       have hpath : Gᶜ.Adj (p[s - 1]'(by omega)) (q[j]'hj) ↔
           (1 + 1 = j + 2 ∨ j + 2 + 1 = 1) := by
-        simpa only [hW1, hWq j hj] using path_adj_iff hW' (i := 1) (j := j + 2) (by omega) hjW
+        simpa only [hW1, hWq j hj] using hW'.adj_iff (i := 1) (j := j + 2) (by omega) hjW
       rw [hpath]; omega
     · subst k
       rw [hnonedge]

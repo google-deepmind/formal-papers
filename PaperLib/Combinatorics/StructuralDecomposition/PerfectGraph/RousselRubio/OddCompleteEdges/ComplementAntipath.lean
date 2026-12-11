@@ -66,7 +66,6 @@ private theorem odd_pathLength_of_antipath_concat_z [Finite V]
     (hint : ∀ v ∈ interior S, G.Adj v (P[j]'hj) ∨ G.Adj v pₙ) :
     Odd (pathLength S) := by
   classical
-  have := Fintype.ofFinite V
   have hp₁P := mem_of_head?_eq_some hP.head?_eq
   have hp0 : P[0]'(by omega) = p₁ := getElem_zero_of_head? hP.head?_eq (by omega)
   have hQ : IsAntipathFrom G (S ++ [z]) x z := by
@@ -128,7 +127,6 @@ theorem complete_index_eq_one [Finite V]
     (hint : ∀ v ∈ interior S, G.Adj v (P[j]'hj) ∨ G.Adj v pₙ) :
     j = 1 := by
   classical
-  have := Fintype.ofFinite V
   have hp₁P := mem_of_head?_eq_some hP.head?_eq
   have hp0 : P[0]'(by omega) = p₁ := getElem_zero_of_head? hP.head?_eq (by omega)
   have hpn : P[P.length - 1]'(by omega) = pₙ := getElem_last_of_getLast? hP.getLast?_eq (by omega)
@@ -157,7 +155,7 @@ theorem complete_index_eq_one [Finite V]
     intro v hv ha
     obtain ⟨i, hi, h2i, rfl⟩ := mem_drop_iff.mp hv
     rw [← hp0] at ha
-    have := (path_adj_iff hP.isPathList (by omega) hi).mp ha
+    have := (hP.isPathList.adj_iff (by omega) hi).mp ha
     omega
   have hint2 : ∀ v ∈ interior S, ∃ a ∈ P.drop 2, G.Adj v a := by
     intro v hv

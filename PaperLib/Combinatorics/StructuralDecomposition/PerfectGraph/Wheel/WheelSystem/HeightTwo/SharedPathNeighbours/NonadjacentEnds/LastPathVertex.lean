@@ -42,9 +42,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Finds the largest interior index `i` of `P` whose vertex is adjacent to `u`, given that `u`
 misses the end `b` and has some interior neighbour on `P`. -/
 private theorem last_neighbour {G : SimpleGraph V} {P : List V} {a b u : V}
@@ -75,7 +74,6 @@ private theorem last_neighbour {G : SimpleGraph V} {P : List V} {a b u : V}
   · rintro rfl
     exact hiadj
 
-omit [DecidableEq V] [Fintype V] in
 /-- In the setting of the height-two theorem, let `y ∈ Y`, and let `P = x₀-p₁-⋯-pₙ-x₁` be a path
 with interior in `A₁` and at least five vertices. Suppose `x₂` is `Y₀`-complete and adjacent to none
 of `y`, `x₀` and `x₁`, and that `x₂` and `y` both have neighbours in the interior of `P`. Assume the
@@ -96,7 +94,6 @@ theorem penultimate_adj_of_complete_case [Finite V] {G : SimpleGraph V} (hG : In
       (∃ w ∈ interior P, G.Adj y w)) :
     G.Adj (P[P.length - 2]'(by omega)) (x 2) ∧ G.Adj (P[P.length - 2]'(by omega)) y := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨i, hin, hi, hxI, hlast⟩ := last_neighbour hP hx21 hboth.1
   have hyI := adj_last_neighbour_of_complete_case hG hws hHyp hyY hyz
     hY0 hP hPI hP5 hx2c hx2y hx20 hx21 hno hboth.2 hi hin hxI hlast
@@ -172,7 +169,6 @@ theorem penultimate_adj_of_complete_case [Finite V] {G : SimpleGraph V} (hG : In
   subst i
   exact ⟨hxI.symm, hyI.symm⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- In the setting of the height-two theorem, let `y ∈ Y`, and let `P = x₀-p₁-⋯-pₙ-x₁` be a path
 with interior in `A₁` and at least five vertices. Suppose `z-P` is the rim of a wheel with hub `Y₀`,
 `x₂` is not `Y₀`-complete and is adjacent to neither `x₀` nor `x₁`, `z` is `Y`-complete, and `P` has
@@ -194,7 +190,6 @@ theorem penultimate_facts_of_wheel_case [Finite V] {G : SimpleGraph V} (hG : InF
     VertexComplete G (P[P.length - 2]'(by omega)) (Y \ {y}) ∧
     ¬ G.Adj (P[P.length - 2]'(by omega)) y ∧ G.Adj y (x 2) := by
   classical
-  have := Fintype.ofFinite V
   have ⟨_, _, _, hYx1, _, _⟩ := hHyp
   obtain ⟨i, hin, hi, hxI, hlast⟩ := last_neighbour hP hx21 hboth.1
   obtain ⟨hiend, hpc, hyx⟩ := last_neighbour_eq_last_of_wheel_case hG hws hHyp hyY
@@ -214,7 +209,6 @@ theorem penultimate_facts_of_wheel_case [Finite V] {G : SimpleGraph V} (hG : InF
     rw [he]
     exact hYx1
 
-omit [Fintype V] [DecidableEq V] in
 /-- The second to last entry of the reverse of a list with at least three entries is its second
 entry. -/
 theorem penultimate_reverse (P : List V) (hP : 3 ≤ P.length) :
@@ -223,16 +217,14 @@ theorem penultimate_reverse (P : List V) (hP : 3 ≤ P.length) :
   congr 1
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- If no two consecutive vertices of a path form a `Y`-complete edge, the same holds for the
 reversed path. -/
-theorem no_edge_reverse [Finite V] {G : SimpleGraph V} {Y : Set V} {P : List V}
+theorem no_edge_reverse {G : SimpleGraph V} {Y : Set V} {P : List V}
     (hP : IsPathList G P)
     (hno : ∀ k (hk : k + 1 < P.length), ¬ EdgeComplete G Y (P[k]'(by omega)) (P[k+1]'hk)) :
     ∀ k (hk : k + 1 < P.reverse.length),
       ¬ EdgeComplete G Y (P.reverse[k]'(by omega)) (P.reverse[k+1]'hk) := by
   classical
-  have := Fintype.ofFinite V
   intro k hk hE
   exact not_edgeComplete_of_no_consecutive hP hno _
     (List.mem_reverse.mp (List.getElem_mem (by omega))) _

@@ -45,9 +45,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Every `A`-vertex of a step-connected strip has a nonneighbour in `B`. -/
 private theorem exists_B_nonneighbor {G : SimpleGraph V} {A C B : Set V}
     (hS : StepConnected G A C B) {a : V} (ha : a ∈ A) :
@@ -73,14 +72,13 @@ private theorem exists_B_nonneighbor {G : SimpleGraph V} {A C B : Set V}
     · exact hne a₁ hr₁.left_mem b₁ hr₁.right_mem h1.symm
     · exact hne a ha b₂ hr₂.right_mem h2
 
-omit [DecidableEq V] [Fintype V] in
 /-- The unique-complete outcome for the second optimal banister contradicts the Roussel-Rubio
 lemma on the 4-vertex path `[d.last, r', a₁, d.r]`. -/
 private theorem false_of_unique_complete_second_banister [Finite V]
     {G : SimpleGraph V} (hG : IsBerge G)
-    {A C B : Set V} {a₀ b₀ r' : V} {R₀ x R' w : List V} {i : ℕ}
+    {A C B : Set V} {a₀ b₀ r' : V} {x R' w : List V} {i : ℕ}
     (hS : StepConnected G A C B)
-    (d : OptimalTrajectoryData G A C B a₀ b₀ R₀ x i)
+    (d : OptimalTrajectoryData G A C B a₀ b₀ x i)
     (hlast : IsRightStar G A C B d.last)
     (hopt'Ban : IsBanister G A C B r' R' d.last)
     (htraj : IsTrajectoryOfVertex G A x r' (r' :: w))
@@ -92,7 +90,6 @@ private theorem false_of_unique_complete_second_banister [Finite V]
     (hrw : ¬ G.Adj d.r d.last) (hnrr' : ¬ G.Adj d.r r')
     (hunique : ∀ u ∈ R', VertexComplete G u {z : V | z ∈ w} ↔ u = d.last) :
     False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hoptBan, -, -⟩ := d.optimal
   let W : Set V := {z : V | z ∈ w}
@@ -160,7 +157,6 @@ private theorem false_of_unique_complete_second_banister [Finite V]
   · exact hopt'Ban.isLeftStar.anticomplete b₁ (Or.inl hb₁B) hb₁z.symm
   · exact ha₁b₁ hb₁z.symm
 
-omit [DecidableEq V] [Fintype V] in
 /-- The antipath outcome for the second optimal banister closes through `r` to an odd antihole. -/
 private theorem false_of_antipath_second_banister
     {G : SimpleGraph V} (hG : IsBerge G)
@@ -212,7 +208,6 @@ private theorem false_of_antipath_second_banister
       · exact (SimpleGraph.compl_adj G _ _).mpr ⟨hrneLast.symm, fun h => hrw h.symm⟩
   exact no_odd_path_closer hG.compl hQ hQodd hQ3 hrnotQ hcross
 
-omit [DecidableEq V] [Fintype V] in
 /-- In the final configuration, with the second optimal banister and the odd path `P` from `r` to
 the last trajectory vertex, and with the result known for shorter right-sequences, we get a
 contradiction. -/
@@ -225,7 +220,7 @@ theorem false_of_second_optimal_banister [Finite V]
     {A C B : Set V} {a₀ b₀ : V} {R₀ x : List V} {i : ℕ}
     (hK : StronglyMaximalStaircase G A C B a₀ R₀ b₀)
     (hx : IsRightSequence G A C B x)
-    (d : OptimalTrajectoryData G A C B a₀ b₀ R₀ x i)
+    (d : OptimalTrajectoryData G A C B a₀ b₀ x i)
     (hlast : IsRightStar G A C B d.last)
     (hwone : d.w.length = 1)
     (P : List V) (hP : IsPathFrom G P d.r d.last)
@@ -234,7 +229,6 @@ theorem false_of_second_optimal_banister [Finite V]
     (hIH : ∀ y : List V, y.length < x.length → IsRightSequence G A C B y →
       ∀ (a' b' : V) (R' : List V), StronglyMaximalStaircase G A C B a' R' b' →
       ∀ v ∈ y, G.Adj v a') : False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨⟨hStair, -⟩, -⟩ := id hK
   obtain ⟨⟨hnd, hB⟩, -, -⟩ := id hx

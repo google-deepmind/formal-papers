@@ -75,13 +75,11 @@ theorem odd_of_two_attachments {G : SimpleGraph V} (hG : IsBerge G)
   have hhole := isHoleList_of_path_add_two_vertices hp hlen hsu htv hst hs ht
     hsv htu hsint htint
   have heven := hG.even_of_isHoleList hhole
-  rw [holeLength_cons_cons s t (path_ne_nil hp.1)] at heven
+  rw [holeLength_cons_cons s t hp.1.ne_nil] at heven
   obtain ⟨k, hk⟩ := heven
   exact ⟨k - 2, by omega⟩
 
-variable [Fintype V] [DecidableEq V]
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `c` is `Y`-complete with no neighbour inside an odd path `P` whose ends are `Y`-complete,
 then some internal vertex of `P` is `Y`-complete. -/
 private theorem exists_interior_complete_of_odd_path [Finite V] {G : SimpleGraph V}
@@ -91,7 +89,6 @@ private theorem exists_interior_complete_of_odd_path [Finite V] {G : SimpleGraph
     (ha : VertexComplete G a Y) (hb : VertexComplete G b Y)
     (hc : VertexComplete G c Y) (hcP : ∀ w ∈ interior P, ¬ G.Adj c w) :
     ∃ w ∈ interior P, VertexComplete G w Y := by
-  have := Fintype.ofFinite V
   classical
   have hPlen : P.length = pathLength P + 1 := length_eq_pathLength_add_one hP.1
   by_contra hcon
@@ -100,7 +97,7 @@ private theorem exists_interior_complete_of_odd_path [Finite V] {G : SimpleGraph
     rintro ⟨u, hu, w, hw, hadj, hcu, hcw⟩
     obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hu
     obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hw
-    have hcons := (path_adj_iff hP.1 hi hj).mp hadj
+    have hcons := (hP.1.adj_iff hi hj).mp hadj
     have hmid : (1 ≤ i ∧ i + 2 ≤ P.length) ∨ (1 ≤ j ∧ j + 2 ≤ P.length) := by omega
     rcases hmid with ⟨h1, h2⟩ | ⟨h1, h2⟩
     · exact hcon _ (getElem_mem_interior hP.1 hi h1 h2) hcu
@@ -109,7 +106,6 @@ private theorem exists_interior_complete_of_odd_path [Finite V] {G : SimpleGraph
     Y hYconn P a b hP hPY hPodd ha hb hnoedge c hc
   exact hcP w hw hadj
 
-omit [DecidableEq V] [Fintype V] in
 /-- A `Y`-complete vertex `v` nonadjacent to `x` and `y` contradicts the four-vertex path
 `a-x-y-b` when `a, b` are `Y`-complete and `x, y` are not. -/
 private theorem false_of_four_vertex_path_complete [Finite V] {G : SimpleGraph V}
@@ -121,7 +117,6 @@ private theorem false_of_four_vertex_path_complete [Finite V] {G : SimpleGraph V
     (hax : G.Adj a x) (hxy : G.Adj x y) (hby : G.Adj b y)
     (hay : ¬ G.Adj a y) (hxb : ¬ G.Adj x b) (hnab : ¬ G.Adj a b)
     (hvx : ¬ G.Adj v x) (hvy : ¬ G.Adj v y) : False := by
-  have := Fintype.ofFinite V
   classical
   have hax' : G.Adj x a := hax.symm
   have hxy' : G.Adj y x := hxy.symm
@@ -160,7 +155,6 @@ private theorem false_of_four_vertex_path_complete [Finite V] {G : SimpleGraph V
   rcases hwxy with rfl | rfl
   exacts [hvx hadj, hvy hadj]
 
-omit [DecidableEq V] [Fintype V] in
 /-- In a Berge graph, let `P` be a path from `a` to `b` of odd length at least three, and let `Q` be
 an antipath from `x` to `y` of length at least three, disjoint from `P`. Suppose `a`, `b` and a
 vertex `c` with no neighbour inside `P` are all complete to the interior of `Q`. Suppose also that
@@ -181,7 +175,6 @@ theorem no_long_path_and_antipath [Finite V] {G : SimpleGraph V} (hG : IsBerge G
     (hPy : ∀ w ∈ interior P, ¬ G.Adj w y) :
     False := by
   classical
-  have := Fintype.ofFinite V
   have hQlen : Q.length = pathLength Q + 1 := length_eq_pathLength_add_one hQ.1
   have hxQ : x ∈ Q := (isPathFrom_ends_mem hQ).1
   have hyQ : y ∈ Q := (isPathFrom_ends_mem hQ).2
@@ -196,13 +189,13 @@ theorem no_long_path_and_antipath [Finite V] {G : SimpleGraph V} (hG : IsBerge G
     exact hne ((SimpleGraph.compl_adj G x y).mpr ⟨hxney, h⟩)
   have hxnc : ¬ VertexComplete G x {z : V | z ∈ interior Q} := fun hcx => by
     have hc1 : Gᶜ.Adj (Q[0]'(by omega)) (Q[1]'(by omega)) :=
-      (path_adj_iff hQ.1 (by omega) (by omega)).mpr (Or.inl rfl)
+      (hQ.1.adj_iff (by omega) (by omega)).mpr (Or.inl rfl)
     rw [hQ0] at hc1
     exact ((SimpleGraph.compl_adj G _ _).mp hc1).2
       (hcx _ (getElem_mem_interior hQ.1 (by omega) le_rfl (by omega)))
   have hync : ¬ VertexComplete G y {z : V | z ∈ interior Q} := fun hcy => by
     have hc1 : Gᶜ.Adj (Q[Q.length - 1]'(by omega)) (Q[Q.length - 2]'(by omega)) :=
-      (path_adj_iff hQ.1 (by omega) (by omega)).mpr (Or.inr (by omega))
+      (hQ.1.adj_iff (by omega) (by omega)).mpr (Or.inr (by omega))
     rw [hQl] at hc1
     exact ((SimpleGraph.compl_adj G _ _).mp hc1).2
       (hcy _ (getElem_mem_interior hQ.1 (by omega) (by omega) (by omega)))

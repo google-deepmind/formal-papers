@@ -223,7 +223,7 @@ first vertex in `A₁`, second vertex in `B₁`, last vertex in `A₂`, and othe
 `N_{c₁} ∪ N_{c₂}` and the rung. The second track comes from `exists_track_through_edge_parts`,
 applied after deleting the edges and internal vertices of the branch, and it may start at either
 end. This gives the two cases of the disjunction. -/
-private theorem exists_tracks [Finite V]
+private theorem exists_tracks
     (hq : IsBranch H q) (hfrom : IsTrackFrom H q c₁ c₂) (hq2 : 2 ≤ q.length)
     (hRset : {x : V | x ∈ R} = edgeImage φ (trackEdges q))
     (hi₁ : N c₁ ∩ {x : V | x ∈ R} = {r₁}) (hi₂ : N c₂ ∩ {x : V | x ∈ R} = {r₂})
@@ -332,7 +332,7 @@ private theorem exists_tracks [Finite V]
 /-- Suppose each `pᵢ` has a neighbour in the clique at `cᵢ` minus `rᵢ`, some `pᵢ` is not complete to
 it, and no single clique `N w` contains all these neighbours. Then there are two holes of different
 parity. -/
-theorem holes_of_not_covered [Finite V]
+theorem holes_of_not_covered
     (hq : IsBranch H q) (hfrom : IsTrackFrom H q c₁ c₂) (hq2 : 2 ≤ q.length)
     (hRset : {x : V | x ∈ R} = edgeImage φ (trackEdges q))
     (hi₁ : N c₁ ∩ {x : V | x ∈ R} = {r₁}) (hi₂ : N c₂ ∩ {x : V | x ∈ R} = {r₂})
@@ -348,7 +348,7 @@ theorem holes_of_not_covered [Finite V]
 it, and some clique `N w` contains all these neighbours. Then there are two holes of different
 parity. Here the branch from `c₁` to `c₂` is even, each `pᵢ` has a single neighbour in its clique,
 and some vertex of `R` is an attachment. -/
-theorem covered_holes [Finite V]
+theorem covered_holes
     (hq : IsBranch H q) (hfrom : IsTrackFrom H q c₁ c₂) (hq2 : 2 ≤ q.length)
     (hR : IsPathFrom G R r₁ r₂)
     (hRset : {x : V | x ∈ R} = edgeImage φ (trackEdges q))

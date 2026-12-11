@@ -47,7 +47,7 @@ open PaperLib.SimpleGraph (IsBerge)
 path `R'` from `p₁` to `r₂`. The result is a branch appearance whose left clique is
 `N(c₁) \ {r₁} ∪ {p₁}` and whose right clique is `N(c₂)`. It keeps the rest of `K`, and its new rung
 contains `p₁`. -/
-private theorem distinguished_outcome_of_replacement {V U : Type*} [Finite V] [Finite U]
+private theorem distinguished_outcome_of_replacement {V U : Type*} [Finite U]
     {G : SimpleGraph V} {J : SimpleGraph U} (hJ : IsKConnected J 3) {m : ℕ}
     {H : SimpleGraph (Fin m)} {K : Set V} {φ : H.lineGraph ≃g SimpleGraph.induce K G}
     (happ : IsAppearance G J H K) {B : List (Fin m)} {c₁ c₂ : Fin m} (hbranch : IsBranch H B)
@@ -55,50 +55,48 @@ private theorem distinguished_outcome_of_replacement {V U : Type*} [Finite V] [F
     {R : List V} {r₁ r₂ p₁ : V} (hb₁ : c₁ ∈ branchVertices H) (hb₂ : c₂ ∈ branchVertices H)
     (Q : List V) (hQdef : Q = trackRung φ B hbranch.1) (hQset : {x : V | x ∈ Q} = {x : V | x ∈ R})
     (hQrung : {x : V | x ∈ Q} = rungSet G H K φ B) (hQK : ∀ x ∈ Q, x ∈ K)
-    (hr₁Q : NSet G H K φ c₁ ∩ {x : V | x ∈ Q} = {r₁})
-    (hr₂Q : NSet G H K φ c₂ ∩ {x : V | x ∈ Q} = {r₂}) (hQfrom : IsPathFrom G Q r₁ r₂)
-    (hbdry : ∀ x ∈ Q, ∀ y ∈ K, y ∉ Q → (G.Adj x y ↔ x = r₁ ∧ y ∈ NSet G H K φ c₁ ∨ x = r₂ ∧
-      y ∈ NSet G H K φ c₂)) {R' : List V} (hR'from : IsPathFrom G R' p₁ r₂)
+    (hr₁Q : vertexStar G H K φ c₁ ∩ {x : V | x ∈ Q} = {r₁})
+    (hr₂Q : vertexStar G H K φ c₂ ∩ {x : V | x ∈ Q} = {r₂}) (hQfrom : IsPathFrom G Q r₁ r₂)
+    (hbdry : ∀ x ∈ Q, ∀ y ∈ K, y ∉ Q → (G.Adj x y ↔ x = r₁ ∧ y ∈ vertexStar G H K φ c₁ ∨ x = r₂ ∧
+      y ∈ vertexStar G H K φ c₂)) {R' : List V} (hR'from : IsPathFrom G R' p₁ r₂)
     (hR'disj : ∀ x ∈ R', x ∈ K → x ∈ Q) (hp₁R' : p₁ ∈ R')
-    (hR'bdry : ∀ x ∈ R', ∀ y ∈ K, y ∉ Q → (G.Adj x y ↔ x = p₁ ∧ y ∈ NSet G H K φ c₁ \ {r₁} ∨
-      x = r₂ ∧ y ∈ NSet G H K φ c₂ \ {r₂})) (hp₁K : p₁ ∉ K) (hQeven : Even (pathLength Q))
+    (hR'bdry : ∀ x ∈ R', ∀ y ∈ K, y ∉ Q → (G.Adj x y ↔ x = p₁ ∧ y ∈ vertexStar G H K φ c₁ \ {r₁} ∨
+      x = r₂ ∧ y ∈ vertexStar G H K φ c₂ \ {r₂})) (hp₁K : p₁ ∉ K) (hQeven : Even (pathLength Q))
     (hpar : Even (pathLength R') ↔ Even (pathLength Q)) (hR'even : Even (pathLength R'))
     (hR'len : 2 ≤ pathLength R') :
-    ∃ (a : BranchAppearance G J), a.leftClique = NSet G H K φ c₁ \ {r₁} ∪ {p₁} ∧
-      a.rightClique = NSet G H K φ c₂ ∧
-      SingleCliqueSwap G (NSet G H K φ c₁) (NSet G H K φ c₂) a.leftClique ∧ K \ {x :
+    ∃ (a : BranchAppearance G J), a.leftClique = vertexStar G H K φ c₁ \ {r₁} ∪ {p₁} ∧
+      a.rightClique = vertexStar G H K φ c₂ ∧
+      SingleCliqueSwap G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) a.leftClique ∧ K \ {x :
       V | x ∈ R} ⊆ a.K ∧ a.rung ∩ K ⊆ {x : V | x ∈ R} ∧ p₁ ∈ a.rung := by
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite U
   subst hQdef
   set Q : List V := trackRung φ B hbranch.1 with hQdef
   -- the replacement
-  obtain ⟨res⟩ := exists_rungReplacementResult
+  obtain ⟨m', H', K', φ', ι, q', res⟩ := exists_isRungReplacement
     G J hJ H K φ happ B c₁ c₂ hb₁ hb₂ hbranch hfrom Q hQfrom.isPathList hQrung r₁ r₂ hr₁Q hr₂Q
     R' p₁ r₂ hR'from hR'disj hR'bdry hpar
-  have hr₂N : r₂ ∈ NSet G H K φ c₂ := by
-    have : r₂ ∈ NSet G H K φ c₂ ∩ {x : V | x ∈ Q} := by rw [hr₂Q]; rfl
+  have hr₂N : r₂ ∈ vertexStar G H K φ c₂ := by
+    have : r₂ ∈ vertexStar G H K φ c₂ ∩ {x : V | x ∈ Q} := by rw [hr₂Q]; rfl
     exact this.1
-  refine ⟨{ m := res.m
-            H := res.H'
-            K := res.K'
-            φ := res.φ'
-            happ := res.happ
-            B := res.q'
-            c₁ := res.ι c₁
-            c₂ := res.ι c₂
-            hbranch := res.hq'
-            hfrom := res.hq'from
-            hodd := ?_
-            hlen := ?_ }, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [res.hq'len]; exact hR'even.add_one
-  · rw [res.hq'len]; omega
+  refine ⟨{ m := m'
+            H := H'
+            K := K'
+            φ := φ'
+            isAppearance := res.isAppearance
+            B := q'
+            c₁ := ι c₁
+            c₂ := ι c₂
+            isBranch := res.isBranch
+            isTrackFrom := res.isTrackFrom
+            odd_trackLength := ?_
+            three_le_trackLength := ?_ }, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [res.trackLength_eq]; exact hR'even.add_one
+  · rw [res.trackLength_eq]; omega
   · -- unfold the goal: the steps below need this form
-    change NSet G res.H' res.K' res.φ' (res.ι c₁) = _
-    rw [res.hleft]
+    change vertexStar G H' K' φ' (ι c₁) = _
+    rw [res.vertexStar_left]
   · -- unfold the goal: the steps below need this form
-    change NSet G res.H' res.K' res.φ' (res.ι c₂) = _
-    rw [res.hright]
+    change vertexStar G H' K' φ' (ι c₂) = _
+    rw [res.vertexStar_right]
     ext x
     constructor
     · rintro (hx | hx)
@@ -108,37 +106,37 @@ private theorem distinguished_outcome_of_replacement {V U : Type*} [Finite V] [F
       by_cases hxr : x = r₂
       · exact Or.inr hxr
       · exact Or.inl ⟨hx, hxr⟩
-  · have hleft : NSet G res.H' res.K' res.φ' (res.ι c₁) = (NSet G H K φ c₁ \ {r₁}) ∪ {p₁} :=
-      res.hleft
+  · have hleft : vertexStar G H' K' φ' (ι c₁) = (vertexStar G H K φ c₁ \ {r₁}) ∪ {p₁} :=
+      res.vertexStar_left
     -- unfold the goal: the steps below need this form
-    change SingleCliqueSwap G _ _ (NSet G res.H' res.K' res.φ' (res.ι c₁))
+    change SingleCliqueSwap G _ _ (vertexStar G H' K' φ' (ι c₁))
     rw [hleft]
     exact distinguished_branch_single_clique_swap
       G J hJ H K φ happ B c₁ c₂ hbranch hfrom hodd hlen r₁ r₂ p₁ hr₁Q hr₂Q hp₁K
       R' hR'from hR'bdry hR'even hR'len
   · rintro x ⟨hxK, hxR⟩
     -- unfold the goal: the steps below need this form
-    change x ∈ res.K'
-    rw [res.hK']
+    change x ∈ K'
+    rw [res.K'_eq]
     refine Or.inl ⟨hxK, ?_⟩
     intro hcon
     exact hxR (by rw [← hQset]; exact hcon)
   · rintro x ⟨hxrung, hxK⟩
     have hx' : x ∈ R' := by
-      have hx0 : x ∈ rungSet G res.H' res.K' res.φ' res.q' := hxrung
-      rw [res.hrung'] at hx0
+      have hx0 : x ∈ rungSet G H' K' φ' q' := hxrung
+      rw [res.rungSet_eq] at hx0
       exact hx0
     rw [← hQset]
     exact hR'disj x hx' hxK
   · -- unfold the goal: the steps below need this form
-    change p₁ ∈ rungSet G res.H' res.K' res.φ' res.q'
-    rw [res.hrung']
+    change p₁ ∈ rungSet G H' K' φ' q'
+    rw [res.rungSet_eq]
     exact hp₁R'
 
 /-- Replacing the distinguished rung by a path attached in the first pattern gives a new appearance
 of `J`. Its end cliques are described, the new clique at `c₁` is related to the old one by rung
 replacement, and the location of the new rung is recorded. -/
-theorem distinguished_rung_replacement_outcome {V U : Type*} [Finite V] [Finite U]
+theorem distinguished_rung_replacement_outcome {V U : Type*} [Finite U]
     (G : SimpleGraph V) (hG : IsBerge G) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (m : ℕ) (H : SimpleGraph (Fin m)) (K : Set V) (φ : H.lineGraph ≃g G.induce K)
     (happ : IsAppearance G J H K)
@@ -146,23 +144,21 @@ theorem distinguished_rung_replacement_outcome {V U : Type*} [Finite V] [Finite 
     (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B)
     (R : List V) (hRs : {x : V | x ∈ R} = rungSet G H K φ B)
     (r₁ r₂ : V)
-    (hr₁ : NSet G H K φ c₁ ∩ {x : V | x ∈ R} = {r₁})
-    (hr₂ : NSet G H K φ c₂ ∩ {x : V | x ∈ R} = {r₂})
+    (hr₁ : vertexStar G H K φ c₁ ∩ {x : V | x ∈ R} = {r₁})
+    (hr₂ : vertexStar G H K φ c₂ ∩ {x : V | x ∈ R} = {r₂})
     (P : List V) (p₁ p₂ : V) (hP : IsPathFrom G P p₁ p₂) (hPK : ∀ x ∈ P, x ∉ K)
-    (hcase : (∀ x ∈ NSet G H K φ c₁ \ {r₁}, G.Adj p₁ x) ∧
+    (hcase : (∀ x ∈ vertexStar G H K φ c₁ \ {r₁}, G.Adj p₁ x) ∧
       (∃ x ∈ {y : V | y ∈ R} \ {r₁}, G.Adj p₂ x) ∧
       (∀ x ∈ P, ∀ y ∈ K, y ≠ r₁ → G.Adj x y →
-        (x = p₁ ∧ y ∈ NSet G H K φ c₁ \ {r₁}) ∨
+        (x = p₁ ∧ y ∈ vertexStar G H K φ c₁ \ {r₁}) ∨
         (x = p₂ ∧ y ∈ {z : V | z ∈ R} \ {r₁}))) :
     ∃ a : BranchAppearance G J,
-      a.leftClique = (NSet G H K φ c₁ \ {r₁}) ∪ {p₁} ∧
-      a.rightClique = NSet G H K φ c₂ ∧
-      SingleCliqueSwap G (NSet G H K φ c₁) (NSet G H K φ c₂) a.leftClique ∧
+      a.leftClique = (vertexStar G H K φ c₁ \ {r₁}) ∪ {p₁} ∧
+      a.rightClique = vertexStar G H K φ c₂ ∧
+      SingleCliqueSwap G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) a.leftClique ∧
       K \ {x : V | x ∈ R} ⊆ a.K ∧
       a.rung ∩ K ⊆ {x : V | x ∈ R} ∧
       p₁ ∈ a.rung := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   -- the canonical oriented rung of the distinguished branch
   have h2 : 2 ≤ B.length := by simp only [trackLength] at hlen; omega
@@ -176,11 +172,11 @@ theorem distinguished_rung_replacement_outcome {V U : Type*} [Finite V] [Finite 
     exact mem_trackRung_iff φ hbranch.1
   have hQrung : {x : V | x ∈ Q} = rungSet G H K φ B := by rw [hQset, hRs]
   have hQK : ∀ x ∈ Q, x ∈ K := trackRung_subset_K φ B hbranch.1
-  have hr₁Q : NSet G H K φ c₁ ∩ {x : V | x ∈ Q} = {r₁} := by rw [hQset]; exact hr₁
-  have hr₂Q : NSet G H K φ c₂ ∩ {x : V | x ∈ Q} = {r₂} := by rw [hQset]; exact hr₂
+  have hr₁Q : vertexStar G H K φ c₁ ∩ {x : V | x ∈ Q} = {r₁} := by rw [hQset]; exact hr₁
+  have hr₂Q : vertexStar G H K φ c₂ ∩ {x : V | x ∈ Q} = {r₂} := by rw [hQset]; exact hr₂
   -- the ends of the canonical rung are `r₁` and `r₂`
   have hfirst : firstRungVertex φ B hbranch.1 h2 = r₁ := by
-    have hmem : firstRungVertex φ B hbranch.1 h2 ∈ NSet G H K φ c₁ ∩ {x : V | x ∈ Q} :=
+    have hmem : firstRungVertex φ B hbranch.1 h2 ∈ vertexStar G H K φ c₁ ∩ {x : V | x ∈ Q} :=
       ⟨by
         refine ⟨firstTrackEdge B h2, firstTrackEdge_mem hbranch.1 h2, ?_, rfl⟩
         exact ⟨firstTrackEdge_mem hbranch.1 h2, firstTrackEdge_contains hfrom h2⟩,
@@ -188,7 +184,7 @@ theorem distinguished_rung_replacement_outcome {V U : Type*} [Finite V] [Finite 
     rw [hr₁Q] at hmem
     exact hmem
   have hlast : lastRungVertex φ B hbranch.1 h2 = r₂ := by
-    have hmem : lastRungVertex φ B hbranch.1 h2 ∈ NSet G H K φ c₂ ∩ {x : V | x ∈ Q} :=
+    have hmem : lastRungVertex φ B hbranch.1 h2 ∈ vertexStar G H K φ c₂ ∩ {x : V | x ∈ Q} :=
       ⟨by
         refine ⟨lastTrackEdge B h2, lastTrackEdge_mem hbranch.1 h2, ?_, rfl⟩
         exact ⟨lastTrackEdge_mem hbranch.1 h2, lastTrackEdge_contains hfrom h2⟩,
@@ -200,7 +196,8 @@ theorem distinguished_rung_replacement_outcome {V U : Type*} [Finite V] [Finite 
     rwa [hfirst, hlast] at this
   -- the boundary dictionary of the old rung
   have hbdry : ∀ x ∈ Q, ∀ y ∈ K, y ∉ Q →
-      (G.Adj x y ↔ (x = r₁ ∧ y ∈ NSet G H K φ c₁) ∨ (x = r₂ ∧ y ∈ NSet G H K φ c₂)) := by
+      (G.Adj x y ↔ (x = r₁ ∧ y ∈ vertexStar G H K φ c₁) ∨ (x = r₂ ∧ y ∈ vertexStar G H K φ
+          c₂)) := by
     intro x hx y hyK hyQ
     have := rung_boundary
       φ hbranch hfrom h2 (x := x) (y := y) hx hyK hyQ
@@ -208,7 +205,7 @@ theorem distinguished_rung_replacement_outcome {V U : Type*} [Finite V] [Finite 
   -- the splice
   obtain ⟨R', hR'from, hR'disj, hp₁R', hr₂R', hR'bdry⟩ :=
     rung_splice_replacement_path
-      (G := G) K (NSet G H K φ c₁) (NSet G H K φ c₂) Q r₁ r₂ hQfrom hQK hr₁Q hbdry
+      (G := G) K (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) Q r₁ r₂ hQfrom hQK hr₁Q hbdry
       P p₁ p₂ hP hPK hcase.1 (by
         obtain ⟨x, hx, hadj⟩ := hcase.2.1
         exact ⟨x, ⟨by rw [hQset]; exact hx.1, hx.2⟩, hadj⟩)

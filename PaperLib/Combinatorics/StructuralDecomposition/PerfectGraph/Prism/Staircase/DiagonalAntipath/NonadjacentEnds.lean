@@ -54,12 +54,11 @@ private theorem staircaseVertices_swap (A C B : Set V) (R : List V) :
 
 /-- A vertex is left-diagonal for a staircase if and only if it is right-diagonal for the staircase
 with the two ends exchanged. -/
-theorem leftDiagonal_swap [Finite V]
+theorem leftDiagonal_swap
     {G : SimpleGraph V} {A C B : Set V} {b₀ v : V} {R₀ : List V} :
     LeftDiagonal G A C B R₀ b₀ v ↔
       RightDiagonal G B C A b₀ R₀.reverse v := by
   classical
-  have := Fintype.ofFinite V
   constructor
   · rintro ⟨hout, hc⟩
     exact ⟨by rwa [staircaseVertices_swap], hc⟩
@@ -68,12 +67,11 @@ theorem leftDiagonal_swap [Finite V]
 
 /-- A vertex is right-diagonal for a staircase if and only if it is left-diagonal for the staircase
 with the two ends exchanged. -/
-theorem rightDiagonal_swap [Finite V]
+theorem rightDiagonal_swap
     {G : SimpleGraph V} {A C B : Set V} {a₀ v : V} {R₀ : List V} :
     RightDiagonal G A C B a₀ R₀ v ↔
       LeftDiagonal G B C A R₀.reverse a₀ v := by
   classical
-  have := Fintype.ofFinite V
   constructor
   · rintro ⟨hout, hc⟩
     exact ⟨by rwa [staircaseVertices_swap], hc⟩
@@ -99,7 +97,6 @@ private theorem oriented_contra [Finite V]
     (hqa₀ : ¬ G.Adj q₁ a₀) (hqkb₀ : ¬ G.Adj qk b₀)
     (aneigh : V) (haneighA : aneigh ∈ A) (hqkaneigh : G.Adj qk aneigh) : False := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨a₁, ha₁A, b₁, hb₁B, hqka₁, hq₁b₁, ha₁b₁, hqshape,
       hq₁int, hqkint⟩ :=
     exists_crossed_pair_of_adj_A G hG hprism h2breaker
@@ -158,7 +155,6 @@ theorem stars_of_diagonal_antipath_of_nonadj_ends [Finite V]
       ¬ LeftDiagonal G A C B R₀ b₀ qk)
     (hqa₀ : ¬ G.Adj q₁ a₀) (hqkb₀ : ¬ G.Adj qk b₀) :
     IsLeftStar G A C B q₁ ∧ IsRightStar G A C B qk := by
-  have := Fintype.ofFinite V
   classical
   by_cases hkA : ∃ a ∈ A, G.Adj qk a
   · obtain ⟨a, haA, hka⟩ := hkA

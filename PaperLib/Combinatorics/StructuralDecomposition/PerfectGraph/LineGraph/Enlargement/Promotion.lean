@@ -67,14 +67,12 @@ private theorem split_internal_tracks_gap {U W : Type*} [Finite U] [Finite W]
     (hnb : ¬ ∃ q, IsBranch H q ∧ c₁ ∈ q ∧ c₂ ∈ q)
     (hint : c₁ ∉ branchVertices H ∨ c₂ ∉ branchVertices H) :
     Promotion J H c₁ c₂ :=
-  haveI := Fintype.ofFinite W
   promotionData_of_no_common_branch
     J hJ H hsub c₁ c₂ hnb hint
 
 private theorem adjacent_of_common_branch {X : Type*} [Finite X]
     {B : SimpleGraph X} (hB : IsKConnected B 3) {a b : X} (hab : a ≠ b)
     {q : List X} (hq : IsBranch B q) (ha : a ∈ q) (hb : b ∈ q) : B.Adj a b := by
-  have := Fintype.ofFinite X
   have hlen : q.length ≤ 2 := by
     by_contra hh
     have hm := mem_trackInterior_getElem q 0 (by omega)

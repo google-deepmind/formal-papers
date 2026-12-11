@@ -111,7 +111,6 @@ private theorem exists_tailRimPathData [Finite V] (G : SimpleGraph V) (hG : InF8
       VertexAnticomplete G (T[i]'(by omega))
         ({v : V | v ∈ C} \ ({z, x₀, x₁} : Set V))) :
     Nonempty (TailRimPathData G C Y x₀ z x₁ y T) := by
-  have := Fintype.ofFinite V
   classical
   have hw : IsWheel G C Y := hopt.1
   have hC : IsHoleList G C := hw.isHoleList
@@ -188,7 +187,6 @@ private theorem even_pathLength_tailRimPath [Finite V] (G : SimpleGraph V) (hG :
     (C : List V) (Y : Set V) (hopt : OptimalWheel G C Y)
     (x₀ z x₁ y : V) (T : List V) (data : TailRimPathData G C Y x₀ z x₁ y T) :
     Even (pathLength data.P) := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨⟨hF5, _⟩, _⟩, _⟩ := hG
   rcases Nat.even_or_odd (pathLength data.P) with heven | hodd
@@ -266,7 +264,6 @@ theorem end_anticomplete_tail_interior [Finite V] (G : SimpleGraph V) (hG : InF8
         ({v : V | v ∈ C} \ ({z, x₀, x₁} : Set V))) :
     VertexAnticomplete G x₀ {v : V | v ∈ interior T} ∨
       VertexAnticomplete G x₁ {v : V | v ∈ interior T} := by
-  have := Fintype.ofFinite V
   classical
   let pair : Set V := {x₀, x₁}
   have hwheel : IsWheel G C Y := hopt.1
@@ -353,35 +350,61 @@ theorem end_anticomplete_tail_interior [Finite V] (G : SimpleGraph V) (hG : InF8
 /-- All hypotheses available in the no-wheel argument once `y` is known to have no rim neighbour
 outside `{z, x₀, x₁}`: the optimal wheel, the two triples, the path `T` and the facts about `y`. -/
 structure TwoTriplesContext (G : SimpleGraph V) (C : List V) (Y : Set V)
-    (x₀ z x₁ c₁ c₂ c₃ : V) (k d : ℕ) (T R : List V) (y w : V) where
-  hG : InF8 G
-  hbsp : ¬ AdmitsBalancedSkewPartition G
-  hopt : OptimalWheel G C Y
-  hd2 : 2 ≤ d
-  hdn : d + 2 ≤ C.length
-  hpre1 : [x₀, z, x₁] <+: C.rotate k
-  hpre2 : [c₁, c₂, c₃] <+: C.rotate (k + d)
-  h0Y : VertexComplete G x₀ Y
-  hzY : VertexComplete G z Y
-  h1Y : VertexComplete G x₁ Y
-  hc1Y : VertexComplete G c₁ Y
-  hc2Y : VertexComplete G c₂ Y
-  hc3Y : VertexComplete G c₃ Y
-  hnb : IsRimNeighbours G C z x₀ x₁
-  hnbc : IsRimNeighbours G C c₂ c₁ c₃
-  hexh : ∀ u v : V, u ∈ C → v ∈ C → EdgeComplete G Y u v →
+    (x₀ z x₁ c₁ c₂ c₃ : V) (k d : ℕ) (T R : List V) (y w : V) : Prop where
+  /-- `G` is in `F₈`. -/
+  inF8 : InF8 G
+  /-- `G` admits no balanced skew partition. -/
+  not_admitsBalancedSkewPartition : ¬ AdmitsBalancedSkewPartition G
+  /-- `(C, Y)` is an optimal wheel. -/
+  optimalWheel : OptimalWheel G C Y
+  /-- The two triples are at distance at least two. -/
+  two_le_d : 2 ≤ d
+  /-- The two triples are at distance at least two going the other way round. -/
+  d_add_two_le_length : d + 2 ≤ C.length
+  /-- `x₀, z, x₁` are consecutive on the rim. -/
+  isPrefix_rotate_k : [x₀, z, x₁] <+: C.rotate k
+  /-- `c₁, c₂, c₃` are consecutive on the rim. -/
+  isPrefix_rotate_k_add_d : [c₁, c₂, c₃] <+: C.rotate (k + d)
+  /-- `x₀` is `Y`-complete. -/
+  vertexComplete_x₀ : VertexComplete G x₀ Y
+  /-- `z` is `Y`-complete. -/
+  vertexComplete_z : VertexComplete G z Y
+  /-- `x₁` is `Y`-complete. -/
+  vertexComplete_x₁ : VertexComplete G x₁ Y
+  /-- `c₁` is `Y`-complete. -/
+  vertexComplete_c₁ : VertexComplete G c₁ Y
+  /-- `c₂` is `Y`-complete. -/
+  vertexComplete_c₂ : VertexComplete G c₂ Y
+  /-- `c₃` is `Y`-complete. -/
+  vertexComplete_c₃ : VertexComplete G c₃ Y
+  /-- `x₀` and `x₁` are the rim neighbours of `z`. -/
+  isRimNeighbours_z : IsRimNeighbours G C z x₀ x₁
+  /-- `c₁` and `c₃` are the rim neighbours of `c₂`. -/
+  isRimNeighbours_c₂ : IsRimNeighbours G C c₂ c₁ c₃
+  /-- The only `Y`-complete rim edges are the four edges of the two triples. -/
+  edgeComplete_cases : ∀ u v : V, u ∈ C → v ∈ C → EdgeComplete G Y u v →
     ({u, v} : Set V) = {x₀, z} ∨ ({u, v} : Set V) = {z, x₁} ∨
     ({u, v} : Set V) = {c₁, c₂} ∨ ({u, v} : Set V) = {c₂, c₃}
-  hTeq : T = z :: y :: R
-  hpath : IsPathFrom G T z w
-  hwC : w ∈ C
-  hwz : w ≠ z
-  hw0 : w ≠ x₀
-  hw1 : w ≠ x₁
-  havoid : ∀ v ∈ T, v ≠ x₀ ∧ v ≠ x₁
-  hint : ∀ v ∈ interior T, v ∉ Y ∧ ¬ VertexComplete G v Y
-  h2 : ¬ (G.Adj y x₀ ∧ G.Adj y x₁)
-  h3 : VertexAnticomplete G y ({v : V | v ∈ C} \ ({z, x₀, x₁} : Set V))
+  /-- The path `T` starts with `z` and then `y`. -/
+  T_eq : T = z :: y :: R
+  /-- `T` is a path from `z` to `w`. -/
+  isPathFrom : IsPathFrom G T z w
+  /-- The end `w` lies on the rim. -/
+  w_mem_C : w ∈ C
+  /-- The end `w` is not `z`. -/
+  w_ne_z : w ≠ z
+  /-- The end `w` is not `x₀`. -/
+  w_ne_x₀ : w ≠ x₀
+  /-- The end `w` is not `x₁`. -/
+  w_ne_x₁ : w ≠ x₁
+  /-- `T` avoids `x₀` and `x₁`. -/
+  ne_x₀_and_ne_x₁ : ∀ v ∈ T, v ≠ x₀ ∧ v ≠ x₁
+  /-- The interior of `T` avoids `Y` and has no `Y`-complete vertex. -/
+  notMem_Y_and_not_vertexComplete : ∀ v ∈ interior T, v ∉ Y ∧ ¬ VertexComplete G v Y
+  /-- `y` is not adjacent to both `x₀` and `x₁`. -/
+  not_adj_y_x₀_and_adj_y_x₁ : ¬ (G.Adj y x₀ ∧ G.Adj y x₁)
+  /-- `y` has no rim neighbour outside `{z, x₀, x₁}`. -/
+  vertexAnticomplete_y : VertexAnticomplete G y ({v : V | v ∈ C} \ ({z, x₀, x₁} : Set V))
 
 /-- In the context of the no-wheel argument, if `x₀` or `x₁` has no neighbour in the interior of
 `T`, then either `x₀` has none, `x₀ = c₃` and `x₁` has one, or `x₁` has none, `x₁ = c₁` and `x₀` has
@@ -396,12 +419,11 @@ theorem orientation_of_context [Finite V] (G : SimpleGraph V) (C : List V) (Y : 
       (VertexAnticomplete G x₁ {v : V | v ∈ interior T} ∧ x₁ = c₁ ∧
         ∃ v ∈ interior T, G.Adj x₀ v) := by
   classical
-  have := Fintype.ofFinite V
-  exact orientation_of_anticomplete_end G ctx.hG C Y
-      ctx.hopt.1
-    x₀ z x₁ c₁ c₂ c₃ k d ctx.hd2 ctx.hdn ctx.hpre1 ctx.hpre2
-    ctx.h0Y ctx.hzY ctx.h1Y ctx.hnb ctx.hexh T R y w ctx.hTeq ctx.hpath
-    ctx.hwC ctx.hwz ctx.havoid ctx.hint ctx.h3 hF
+  obtain ⟨hG, -, hopt, hd2, hdn, hpre1, hpre2, h0Y, hzY, h1Y, -, -, -, hnb, -, hexh, hTeq, hpath,
+    hwC, hwz, -, -, havoid, hint, -, h3⟩ := ctx
+  exact orientation_of_anticomplete_end G hG C Y hopt.1
+    x₀ z x₁ c₁ c₂ c₃ k d hd2 hdn hpre1 hpre2 h0Y hzY h1Y hnb hexh T R y w hTeq hpath
+    hwC hwz havoid hint h3 hF
 
 /-- In the context of the no-wheel argument, after the triples are oriented, there is a path `Q`
 from `z` to `c₂` with interior in the interior of `T`, such that no rim vertex other than `z` and
@@ -419,12 +441,12 @@ theorem exists_clean_path_to_middle_of_context [Finite V] (G : SimpleGraph V) (C
       (∀ v ∈ interior Q, v ∈ interior T) ∧
       (∀ c ∈ C, ∀ v ∈ interior Q, G.Adj c v → c = z ∨ c = c₂) := by
   classical
-  have := Fintype.ofFinite V
-  exact exists_clean_path_to_middle G ctx.hG C Y
-      ctx.hopt
-    x₀ z x₁ c₁ c₂ c₃ k d ctx.hd2 ctx.hdn ctx.hpre1 ctx.hpre2
-    ctx.h0Y ctx.hzY ctx.h1Y ctx.hc1Y ctx.hc2Y ctx.hc3Y ctx.hnb ctx.hnbc ctx.hexh
-    T w ctx.hpath ctx.hwC ctx.hwz ctx.havoid ctx.hint
+  obtain ⟨hG, -, hopt, hd2, hdn, hpre1, hpre2, h0Y, hzY, h1Y, hc1Y, hc2Y, hc3Y, hnb, hnbc, hexh,
+    -, hpath, hwC, hwz, -, -, havoid, hint, -, -⟩ := ctx
+  exact exists_clean_path_to_middle G hG C Y hopt
+    x₀ z x₁ c₁ c₂ c₃ k d hd2 hdn hpre1 hpre2
+    h0Y hzY h1Y hc1Y hc2Y hc3Y hnb hnbc hexh
+    T w hpath hwC hwz havoid hint
     (horient.elim (fun h => Or.inl ⟨h.1, h.2.1⟩) (fun h => Or.inr ⟨h.1, h.2.1⟩))
 
 /-- In the context of the no-wheel argument, after the triples are oriented, a path from `z` to `c₂`
@@ -444,12 +466,13 @@ theorem false_of_context_clean_path [Finite V] (G : SimpleGraph V) (C : List V) 
     (hQiso : ∀ c ∈ C, ∀ v ∈ interior Q, G.Adj c v → c = z ∨ c = c₂) :
     False := by
   classical
-  have := Fintype.ofFinite V
-  exact false_of_clean_path_to_middle G ctx.hG C Y ctx.hopt.1
-    x₀ z x₁ c₁ c₂ c₃ k d ctx.hd2 ctx.hdn ctx.hpre1 ctx.hpre2
-    ctx.h0Y ctx.hzY ctx.h1Y ctx.hc1Y ctx.hc2Y ctx.hc3Y ctx.hexh ctx.hnb ctx.hnbc
+  obtain ⟨hG, -, hopt, hd2, hdn, hpre1, hpre2, h0Y, hzY, h1Y, hc1Y, hc2Y, hc3Y, hnb, hnbc, hexh,
+    -, -, -, -, -, -, -, hint, -, -⟩ := ctx
+  exact false_of_clean_path_to_middle G hG C Y hopt.1
+    x₀ z x₁ c₁ c₂ c₃ k d hd2 hdn hpre1 hpre2
+    h0Y hzY h1Y hc1Y hc2Y hc3Y hexh hnb hnbc
     (horient.elim (fun h => Or.inl h.2.1) (fun h => Or.inr h.2.1))
-    Q hQ (fun v hv => (ctx.hint v (hQF v hv)).1)
-    (fun v hv => (ctx.hint v (hQF v hv)).2) hQiso
+    Q hQ (fun v hv => (hint v (hQF v hv)).1)
+    (fun v hv => (hint v (hQF v hv)).2) hQiso
 
 end PaperLib.PerfectGraph

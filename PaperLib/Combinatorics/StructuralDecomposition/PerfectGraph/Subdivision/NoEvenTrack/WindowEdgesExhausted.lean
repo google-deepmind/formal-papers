@@ -38,9 +38,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
-omit [Fintype W] [DecidableEq W] in
 /-- Deleting two vertices after taking an induced graph gives the same connectivity condition. -/
 private theorem connected_pair_induce {G : SimpleGraph W} {S : Set W} (u v : S)
     (h : ConnectedSet G (S \ {u.val, v.val})) :
@@ -62,21 +61,20 @@ private theorem connected_pair_induce {G : SimpleGraph W} {S : Set W} (u v : S)
       G.induce (S \ {u.val, v.val}) →g
         (G.induce S).induce (({u, v} : Set S)ᶜ))
 
-omit [DecidableEq W] [Fintype W] in
 /-- No track in the outside graph has marked first and last edges at `a, b` and unmarked second
 edge at `a` when `a` and `b` have different biparity. -/
-private theorem not_exists_first_second_last_outside [Finite W] {H : SimpleGraph W}
-    {X : Set (Sym2 W)} {C : List W} (hnotrack : NoEvenTrackBetweenEdges H X) {a b : Outside C}
+private theorem not_exists_first_second_last_outside {H : SimpleGraph W}
+    {X : Set (Sym2 W)} {C : List W} (hnotrack : NoEvenTrackBetweenEdges H X) {a b : trackExterior C}
     (hdiff : DifferentBiparity H a.val b.val)
     (hout : X \ trackEdges C ⊆ incidentEdges H a.val ∪ incidentEdges H b.val) :
-    ¬ ∃ (q : List (Outside C)) (_hlen : 3 ≤ q.length),
+    ¬ ∃ (q : List (trackExterior C)) (_hlen : 3 ≤ q.length),
       IsTrackList (outsideGraph H C) q ∧
-      Sym2.map (Subtype.val : Outside C → W) s(q[0], q[1]) ∈ markedEdgesOffTrack H X C a.val ∧
-      Sym2.map (Subtype.val : Outside C → W) s(q[1], q[2]) ∈ unmarkedEdgesOffTrack H X C a.val ∧
+      Sym2.map (Subtype.val : trackExterior C → W) s(q[0], q[1]) ∈ markedEdgesOffTrack H X C a.val ∧
+      Sym2.map (Subtype.val : trackExterior C → W) s(q[1], q[2]) ∈ unmarkedEdgesOffTrack H X C
+          a.val ∧
       q.getLast? = some b ∧
-      Sym2.map (Subtype.val : Outside C → W) s(q[q.length - 2], q[q.length - 1]) ∈
+      Sym2.map (Subtype.val : trackExterior C → W) s(q[q.length - 2], q[q.length - 1]) ∈
           markedEdgesOffTrack H X C b.val := by
-  have := Fintype.ofFinite W
   classical
   rintro ⟨q, hlen, hq, hf, hs, hl, he⟩
   obtain ⟨hqt, havoid⟩ := lift_track hq
@@ -87,7 +85,6 @@ private theorem not_exists_first_second_last_outside [Finite W] {H : SimpleGraph
     rfl
   · simpa only [List.length_map, List.getElem_map, Sym2.map_mk] using he
 
-omit [DecidableEq W] [Fintype W] in
 /-- Suppose the ends of the window `C` lie on different sides of the bipartition, every edge of `X`
 outside `C` is at an end of `C`, and both ends have an edge of `X` outside `C`. Given the two
 connectivity facts for the graph with `C` removed, every edge at an end of `C` that is not in `C` is
@@ -102,31 +99,32 @@ theorem exhaustion_of_connectivity [Finite W] (H : SimpleGraph W) (hbip : H.IsBi
       incidentEdges H B[i] ∪ incidentEdges H B[j])
     (hdiff : DifferentBiparity H B[i] B[j])
     (hconn : ConnectedSet (H.deleteEdges (trackEdges (trackSlice B i j)))
-      (Outside (trackSlice B i j) \ {B[i], B[j]}))
+      (trackExterior (trackSlice B i j) \ {B[i], B[j]}))
     (hAconn : ∀ e ∈ markedEdgesOffTrack H X (trackSlice B i j) B[i] ∪ markedEdgesOffTrack H X
         (trackSlice B i j) B[j],
       ∀ u v : W, e = s(u, v) →
         ConnectedSet (H.deleteEdges (trackEdges (trackSlice B i j)))
-          (Outside (trackSlice B i j) \ {u, v})) :
+          (trackExterior (trackSlice B i j) \ {u, v})) :
     unmarkedEdgesOffTrack H X (trackSlice B i j) B[i] ∪ unmarkedEdgesOffTrack H X (trackSlice B i
         j) B[j] = ∅ := by
-  have := Fintype.ofFinite W
   classical
   let C := trackSlice B i j
   have hC : IsTrackFrom H C B[i] B[j] := isTrackFrom_trackSlice hB.1 hj (by omega)
-  let u : Outside C := ⟨B[i], (ends_outside hC).1⟩
-  let v : Outside C := ⟨B[j], (ends_outside hC).2⟩
-  let A₁ : Set (Sym2 (Outside C)) := Sym2.map (Subtype.val : Outside C → W) ⁻¹' markedEdgesOffTrack
+  let u : trackExterior C := ⟨B[i], (ends_outside hC).1⟩
+  let v : trackExterior C := ⟨B[j], (ends_outside hC).2⟩
+  let A₁ : Set (Sym2 (trackExterior C)) :=
+      Sym2.map (Subtype.val : trackExterior C → W) ⁻¹' markedEdgesOffTrack
       H X C u.val
-  let A₂ : Set (Sym2 (Outside C)) := Sym2.map (Subtype.val : Outside C → W) ⁻¹' markedEdgesOffTrack
+  let A₂ : Set (Sym2 (trackExterior C)) :=
+      Sym2.map (Subtype.val : trackExterior C → W) ⁻¹' markedEdgesOffTrack
       H X C v.val
-  let B₁ : Set (Sym2 (Outside C)) := Sym2.map (Subtype.val : Outside C → W) ⁻¹'
+  let B₁ : Set (Sym2 (trackExterior C)) := Sym2.map (Subtype.val : trackExterior C → W) ⁻¹'
       unmarkedEdgesOffTrack H X C u.val
-  let B₂ : Set (Sym2 (Outside C)) := Sym2.map (Subtype.val : Outside C → W) ⁻¹'
+  let B₂ : Set (Sym2 (trackExterior C)) := Sym2.map (Subtype.val : trackExterior C → W) ⁻¹'
       unmarkedEdgesOffTrack H X C v.val
-  have hpart : ∀ c : Outside C,
-      (Sym2.map (Subtype.val : Outside C → W) ⁻¹' markedEdgesOffTrack H X C c.val) ∪
-        (Sym2.map (Subtype.val : Outside C → W) ⁻¹' unmarkedEdgesOffTrack H X C c.val) =
+  have hpart : ∀ c : trackExterior C,
+      (Sym2.map (Subtype.val : trackExterior C → W) ⁻¹' markedEdgesOffTrack H X C c.val) ∪
+        (Sym2.map (Subtype.val : trackExterior C → W) ⁻¹' unmarkedEdgesOffTrack H X C c.val) =
             incidentEdges (outsideGraph H C) c := by
     intro c
     ext e
@@ -134,13 +132,14 @@ theorem exhaustion_of_connectivity [Finite W] (H : SimpleGraph W) (hbip : H.IsBi
     simp only [Set.mem_union, Set.mem_preimage, markedEdgesOffTrack, unmarkedEdgesOffTrack,
       Set.mem_sdiff, Set.mem_inter_iff]
     tauto
-  have hdisjoint : ∀ c : Outside C,
-      Disjoint (Sym2.map (Subtype.val : Outside C → W) ⁻¹' markedEdgesOffTrack H X C c.val)
-        (Sym2.map (Subtype.val : Outside C → W) ⁻¹' unmarkedEdgesOffTrack H X C c.val) := by
+  have hdisjoint : ∀ c : trackExterior C,
+      Disjoint (Sym2.map (Subtype.val : trackExterior C → W) ⁻¹' markedEdgesOffTrack H X C c.val)
+        (Sym2.map (Subtype.val : trackExterior C → W) ⁻¹' unmarkedEdgesOffTrack H X C c.val) := by
     intro c
     exact Set.disjoint_left.mpr (fun _ ha hb => hb.1.2 ha.1.2)
-  have hAlift : ∀ c : Outside C, (markedEdgesOffTrack H X C c.val).Nonempty →
-      (Sym2.map (Subtype.val : Outside C → W) ⁻¹' markedEdgesOffTrack H X C c.val).Nonempty := by
+  have hAlift : ∀ c : trackExterior C, (markedEdgesOffTrack H X C c.val).Nonempty →
+      (Sym2.map (Subtype.val : trackExterior C → W) ⁻¹' markedEdgesOffTrack H X C
+          c.val).Nonempty := by
     rintro c ⟨e, he⟩
     obtain ⟨⟨⟨heE, _⟩, _⟩, heC⟩ := id he
     obtain ⟨e', he'⟩ := lift_edge (outside_edge_ends hB hij hj heE heC)
@@ -162,13 +161,13 @@ theorem exhaustion_of_connectivity [Finite W] (H : SimpleGraph W) (hbip : H.IsBi
   have hnocover := no_common_end col' hnadj hcols huA hvA
     (fun _ h => (incident_lift_iff u _).2 ⟨h.1.1, h.2⟩)
     (fun _ h => (incident_lift_iff v _).2 ⟨h.1.1, h.2⟩)
-  have hconn' : ConnectedSet (outsideGraph H C) (({u, v} : Set (Outside C))ᶜ) :=
+  have hconn' : ConnectedSet (outsideGraph H C) (({u, v} : Set (trackExterior C))ᶜ) :=
     connected_pair_induce u v hconn
-  have hAconn' : ∀ e ∈ A₁ ∪ A₂, ∀ a b : Outside C, e = s(a, b) →
-      ConnectedSet (outsideGraph H C) (({a, b} : Set (Outside C))ᶜ) := by
+  have hAconn' : ∀ e ∈ A₁ ∪ A₂, ∀ a b : trackExterior C, e = s(a, b) →
+      ConnectedSet (outsideGraph H C) (({a, b} : Set (trackExterior C))ᶜ) := by
     intro e he a b hab
     apply connected_pair_induce
-    apply hAconn (Sym2.map (Subtype.val : Outside C → W) e)
+    apply hAconn (Sym2.map (Subtype.val : trackExterior C → W) e)
     · exact he
     · rw [hab]
       rfl

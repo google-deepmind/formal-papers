@@ -64,7 +64,6 @@ Applied in `Gᶜ` this is the existence of an anticomponent of a nonempty set. -
 theorem exists_isComponent_mem {V : Type*} [Finite V] (G : SimpleGraph V)
     (A : Set V) {v : V} (hv : v ∈ A) :
     ∃ C : Set V, IsComponent G A C ∧ v ∈ C := by
-  have := Fintype.ofFinite V
   classical
   -- `Set V` is finite, so the family of connected subsets of `A` has a maximal
   -- member above the connected set `{v}`.
@@ -108,7 +107,6 @@ theorem anticomplete_of_isComponent {V : Type*} (G : SimpleGraph V)
 /-- **(iv)** `A` is the union of its components. -/
 private theorem eq_iUnion_isComponent {V : Type*} [Finite V] (G : SimpleGraph V) (A : Set V) :
     A = ⋃ C ∈ {D : Set V | IsComponent G A D}, C := by
-  have := Fintype.ofFinite V
   ext v
   simp only [Set.mem_iUnion, Set.mem_ofPred_eq, exists_prop]
   constructor
@@ -122,7 +120,6 @@ private theorem eq_iUnion_isComponent {V : Type*} [Finite V] (G : SimpleGraph V)
 theorem exists_two_isComponent {V : Type*} [Finite V] (G : SimpleGraph V) {A : Set V}
     (hcon : ¬ ConnectedSet G A) :
     ∃ P Q : Set V, IsComponent G A P ∧ IsComponent G A Q ∧ P ≠ Q := by
-  have := Fintype.ofFinite V
   -- `A` not connected gives two vertices of `A` not joined inside `A`
   simp only [ConnectedSet, SimpleGraph.Preconnected] at hcon
   push Not at hcon

@@ -132,7 +132,7 @@ private theorem exists_odd_antipath (hBerge : IsBerge G) (Y : Set V) (hYanti : A
 /-- Let `G` be Berge and `Y` anticonnected. Let `z-y-v₁-u` be a path with `z` and `u` outside `Y`
 and `Y`-complete, and `y`, `v₁` outside `Y` and not `Y`-complete. Then every `Y`-complete vertex is
 adjacent to `y` or to `v₁`. -/
-theorem adj_left_or_right_of_vertexComplete [Finite V] (hBerge : IsBerge G) (Y : Set V)
+theorem adj_left_or_right_of_vertexComplete (hBerge : IsBerge G) (Y : Set V)
     (hYanti : AnticonnectedSet G Y)
     (y v₁ z u : V)
     (hyv : G.Adj y v₁) (hzy : G.Adj z y) (hvu : G.Adj v₁ u)
@@ -144,7 +144,6 @@ theorem adj_left_or_right_of_vertexComplete [Finite V] (hBerge : IsBerge G) (Y :
     (t : V) (htC : VertexComplete G t Y) :
     G.Adj t y ∨ G.Adj t v₁ := by
   classical
-  have := Fintype.ofFinite V
   by_contra hcon
   push Not at hcon
   obtain ⟨hty, htv⟩ := hcon

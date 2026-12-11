@@ -178,7 +178,6 @@ theorem neighborSet_ncard_ne_two
     (G : SimpleGraph V)
     (hG : MinimumImperfect G) :
     ∀ v : V, (G.neighborSet v).ncard ≠ 2 := by
-  have := Fintype.ofFinite V
   classical
   intro v hv
   obtain ⟨a, b, hab, hN⟩ := Set.ncard_eq_two.mp hv
@@ -218,13 +217,8 @@ theorem neighborSet_ncard_ne_two
     exact this rfl
   have hperfX : (G.induce X).IsPerfect :=
     isPerfect_induce_of_ne_univ hG hXproper
-  have homegaX : (G.induce X).cliqueNum ≤ G.cliqueNum := by
-    calc
-      (G.induce X).cliqueNum ≤ (G.induce Set.univ).cliqueNum :=
-        cliqueNum_induce_mono G (Set.subset_univ X)
-      _ = G.cliqueNum := SimpleGraph.cliqueNum_congr (SimpleGraph.induceUnivIso G)
   obtain ⟨cX⟩ : (G.induce X).Colorable G.cliqueNum :=
-    SimpleGraph.Colorable.mono homegaX
+    SimpleGraph.Colorable.mono (G.cliqueNum_induce_le X)
       (colorable_cliqueNum_of_isPerfect (G.induce X) hperfX)
   have hav : a ≠ v := fun h => G.irrefl (h ▸ hva.symm)
   have hbv : b ≠ v := fun h => G.irrefl (h ▸ hvb.symm)

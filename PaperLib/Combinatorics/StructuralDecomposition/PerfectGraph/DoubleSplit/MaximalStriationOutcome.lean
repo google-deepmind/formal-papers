@@ -79,7 +79,6 @@ theorem outcome_of_maximalStriation
       (¬ Appears G (⊤ : SimpleGraph (Fin 4)) ∧
         ¬ Appears Gᶜ (⊤ : SimpleGraph (Fin 4))) := by
   classical
-  have := Fintype.ofFinite V
   have hsetup : MaximalStriationPartition G S T M N :=
     ⟨hG, hnoenl, hnoover, hnoovercompl, hcard, hmax, hpartition, hdisjoint,
       hMlocal, hNresolves⟩

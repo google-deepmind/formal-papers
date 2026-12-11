@@ -77,7 +77,7 @@ private theorem extended_tail_isPathFrom {V : Type*} {G : SimpleGraph V} {u P : 
     IsPathFrom G ([z, y] ++ u ++ P.tail) z p := by
   have hzNotA : z ∉ A := notMem_of_connected_anticomplete_pair hAconn ha hb hab hzA
   have hyNotA : y ∉ A := notMem_of_connected_anticomplete_pair hAconn ha hb hab hyAanti
-  have hund : u.Nodup := (List.nodup_cons.mp (List.nodup_cons.mp (path_nodup hpath)).2).2
+  have hund : u.Nodup := (List.nodup_cons.mp (List.nodup_cons.mp hpath.nodup).2).2
   have hlast : u.getLast huNonnil = un :=
     Option.some.inj (by rw [← List.getLast?_eq_some_getLast huNonnil, hun])
   have hdrop_of_mem_ne {v : V} (hvu : v ∈ u) (hvun : v ≠ un) : v ∈ u.dropLast :=
@@ -108,7 +108,7 @@ private theorem extended_tail_isPathFrom {V : Type*} {G : SimpleGraph V} {u P : 
 
 /-- Splicing `z :: y :: u` with the path `P` from `un` to `p` gives a path `Q = [z, y] ++ u ++
 P.tail` outside `Y` and `X ∪ {q}` whose only `Y`-complete vertices are `z` and `p`. -/
-private theorem extended_tail_path_properties [Finite V] {G : SimpleGraph V}
+private theorem extended_tail_path_properties {G : SimpleGraph V}
     {C T R u P : List V} {Y A X : Set V} {z y q un p a b : V} {x : ℕ → V}
     (hT : IsTail G C Y z (x 0) (x 1) T) (hTshape : T = z :: y :: R)
     (hAconn : ConnectedSet G A) (ha : a ∈ A) (hb : b ∈ A) (hab : a ≠ b)
@@ -124,7 +124,6 @@ private theorem extended_tail_path_properties [Finite V] {G : SimpleGraph V}
     let Q : List V := [z, y] ++ u ++ P.tail
     IsPathFrom G Q z p ∧ (∀ v ∈ Q, v ∉ Y) ∧ (∀ v ∈ Q, v ∉ X ∪ {q}) ∧
       (∀ v ∈ Q, VertexComplete G v Y ↔ v = z ∨ v = p) := by
-  have := Fintype.ofFinite V
   classical
   have hunmem : un ∈ u := mem_of_getLast?_eq_some hun
   have hyAanti : VertexAnticomplete G y A := fun v hv => hcon v (Or.inl hv)
@@ -136,7 +135,7 @@ private theorem extended_tail_path_properties [Finite V] {G : SimpleGraph V}
   obtain ⟨S, hpre⟩ := huPre
   obtain ⟨wlast, hTfrom, hwlastC, -⟩ := tail_exists_end hT
   have hznotu : z ∉ u := fun h =>
-    (List.nodup_cons.mp (path_nodup hpath)).1 (List.mem_cons_of_mem _ h)
+    (List.nodup_cons.mp hpath.nodup).1 (List.mem_cons_of_mem _ h)
   have huNotYMem : ∀ v ∈ u, v ∉ Y := by
     intro v hv hvY
     have hvT : v ∈ T := by rw [← hpre]; simp [hv]
@@ -205,7 +204,7 @@ private theorem false_of_extended_tail_path {G : SimpleGraph V}
         List.getLast?_append_of_ne_nil _ (by simp : [x₂] ≠ [])]; rfl
     have hadjL : G.Adj (L[1]'(by omega)) (L[L.length - 1]'(by omega)) := by
       rw [hLone, hLlast]; exact hyX x₂ hx₂X
-    have hidx := (path_adj_iff hL (i := 1) (j := L.length - 1) (by omega) (by omega)).mp hadjL
+    have hidx := (hL.adj_iff (i := 1) (j := L.length - 1) (by omega) (by omega)).mp hadjL
     rcases hidx with hidx | hidx <;> omega
   have hx₂q : x₂ = q := hx₂.elim (fun h => (hx₂notX h).elim) Set.mem_singleton_iff.mp
   subst x₂
@@ -234,7 +233,7 @@ private theorem false_of_extended_tail_path {G : SimpleGraph V}
       List.getLast?_append_of_ne_nil _ (by simp : [q] ≠ [])]; rfl
   have hadjL : G.Adj (L[j + 2]'(by omega)) (L[L.length - 1]'(by omega)) := by
     rw [hLv, hLq]; exact hqv.symm
-  have hidx := (path_adj_iff hL (i := j + 2) (j := L.length - 1) (by omega) (by omega)).mp hadjL
+  have hidx := (hL.adj_iff (i := j + 2) (j := L.length - 1) (by omega) (by omega)).mp hadjL
   have hPtailpos : 0 < P.tail.length := by simp only [List.length_tail]; omega
   rcases hidx with hidx | hidx <;> omega
 
@@ -252,7 +251,6 @@ theorem not_vertexComplete_next_term [Finite V] {G : SimpleGraph V} (hG : InF8 G
     {u : List V} (hu : IsMinimalTailSegment G z A₀ x t Y T y u) (hlen : Even u.length)
     (hadj : ∃ v ∈ u.dropLast, G.Adj (x (t + 1)) v) :
     ¬ VertexComplete G (x (t + 1)) Y := by
-  have := Fintype.ofFinite V
   classical
   intro hqY
   let A := wheelSystemA G z A₀ x t

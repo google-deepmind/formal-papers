@@ -14,7 +14,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Decomposition.MinimumImperfect.TwoJoin.ChainBlowup
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Perfect.CliqueNumber
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Perfect.Replication.EdgeDeleted
-import Mathlib.Basic.Finite.Sum
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Lemma
 import Mathlib.Tactic.TypeStar
@@ -49,7 +48,7 @@ namespace PaperLib.PerfectGraph
 
 /-- Clique numbers transfer along a map that is a bijection between the two
 vertex sets and preserves adjacency on them. -/
-private theorem cliqueNum_map {V₁ V₂ : Type*} [Finite V₁] [Finite V₂]
+private theorem cliqueNum_map {V₁ V₂ : Type*}
     (G₁ : SimpleGraph V₁) (G₂ : SimpleGraph V₂)
     (S₁ : Set V₁) (S₂ : Set V₂) (φ : V₁ → V₂)
     (hmaps : ∀ p, p ∈ S₁ → φ p ∈ S₂)
@@ -57,8 +56,6 @@ private theorem cliqueNum_map {V₁ V₂ : Type*} [Finite V₁] [Finite V₂]
     (hsurj : ∀ z ∈ S₂, ∃ p ∈ S₁, φ p = z)
     (hadj : ∀ p ∈ S₁, ∀ q ∈ S₁, (G₂.Adj (φ p) (φ q) ↔ G₁.Adj p q)) :
     (G₁.induce S₁).cliqueNum = (G₂.induce S₂).cliqueNum := by
-  have := Fintype.ofFinite V₁
-  have := Fintype.ofFinite V₂
   classical
   have hbij : Set.BijOn φ S₁ S₂ :=
     ⟨hmaps, hinj, fun z hz => by obtain ⟨p, hp, hpz⟩ := hsurj z hz; exact ⟨p, hp, hpz⟩⟩
@@ -153,45 +150,26 @@ example : MarkerChain (SimpleGraph.pathGraph 4) {0, 3} {0} {3} 2
 
 /-- In `L` with a twin of `v` added and the edge between `u` and the twin deleted, two old vertices
 are adjacent exactly when they are adjacent in `L`. -/
-private theorem replicate_deleteEdges_adj_inl {U : Type*} (L : SimpleGraph U) (u v p q : U) :
-    ((replicateVertex L v).deleteEdges {s(Sum.inl u, Sum.inr ())}).Adj (Sum.inl p) (Sum.inl q) ↔
-      L.Adj p q := by
-  rw [SimpleGraph.deleteEdges_adj]
-  constructor
-  · rintro ⟨h1, -⟩
-    exact h1
-  · intro h
-    refine ⟨h, ?_⟩
-    simp
+private theorem addTrueTwin_deleteEdges_adj_some_some {U : Type*} (L : SimpleGraph U)
+    (u v p q : U) :
+    ((L.addTrueTwin v).deleteEdges {s(some u, none)}).Adj (some p) (some q) ↔ L.Adj p q := by
+  simp [SimpleGraph.deleteEdges_adj]
 
 /-- In `L` with a twin of `v` added and the edge between `u` and the twin deleted, an old vertex `p`
 is adjacent to the twin exactly when `p` is `v` or adjacent to `v`, and `p ≠ u`. -/
-private theorem replicate_deleteEdges_adj_inr {U : Type*} (L : SimpleGraph U) (u v p : U) :
-    ((replicateVertex L v).deleteEdges {s(Sum.inl u, Sum.inr ())}).Adj (Sum.inl p) (Sum.inr ()) ↔
+private theorem addTrueTwin_deleteEdges_adj_some_none {U : Type*} (L : SimpleGraph U)
+    (u v p : U) :
+    ((L.addTrueTwin v).deleteEdges {s(some u, none)}).Adj (some p) none ↔
       ((p = v ∨ L.Adj p v) ∧ p ≠ u) := by
-  rw [SimpleGraph.deleteEdges_adj]
-  constructor
-  · rintro ⟨h1, h2⟩
-    refine ⟨h1, ?_⟩
-    intro hc
-    exact h2 (by rw [hc]; rfl)
-  · rintro ⟨h1, h2⟩
-    refine ⟨h1, ?_⟩
-    intro hc
-    apply h2
-    have hc' : s(Sum.inl p, (Sum.inr () : U ⊕ Unit)) = s(Sum.inl u, Sum.inr ()) := hc
-    rw [Sym2.eq_iff] at hc'
-    rcases hc' with ⟨e1, -⟩ | ⟨e1, -⟩
-    · exact Sum.inl_injective e1
-    · exact absurd e1 (by simp)
+  simp [SimpleGraph.deleteEdges_adj, L.adj_comm v p]
 
 /-- Extending a marker chain `x` by a twin of its last vertex, with the edge from the twin to
 `x (M - 2)` deleted, gives an induced path `y 0, …, y M`. -/
 private theorem replicate_chain_adj_iff {U : Type*} {L : SimpleGraph U} {T AA BB : Set U} {M : ℕ}
-    {x : ℕ → U} (hx : MarkerChain L T AA BB M x) (y : ℕ → U ⊕ Unit)
-    (hy1 : ∀ i, i < M → y i = Sum.inl (x i)) (hy2 : y M = Sum.inr ()) :
+    {x : ℕ → U} (hx : MarkerChain L T AA BB M x) (y : ℕ → Option U)
+    (hy1 : ∀ i, i < M → y i = some (x i)) (hy2 : y M = none) :
     ∀ i, i < M + 1 → ∀ j, j < M + 1 →
-      (((replicateVertex L (x (M - 1))).deleteEdges {s(Sum.inl (x (M - 2)), Sum.inr ())}).Adj
+      (((L.addTrueTwin (x (M - 1))).deleteEdges {s(some (x (M - 2)), none)}).Adj
         (y i) (y j) ↔ (i + 1 = j ∨ j + 1 = i)) := by
   have hM2 := hx.two_le
   have hM1lt : M - 1 < M := by omega
@@ -199,9 +177,9 @@ private theorem replicate_chain_adj_iff {U : Type*} {L : SimpleGraph U} {T AA BB
   intro i hi j hj
   by_cases hiM : i < M
   · by_cases hjM : j < M
-    · rw [hy1 i hiM, hy1 j hjM, replicate_deleteEdges_adj_inl]
+    · rw [hy1 i hiM, hy1 j hjM, addTrueTwin_deleteEdges_adj_some_some]
       exact hx.adj_iff i hiM j hjM
-    · rw [hy1 i hiM, show j = M by omega, hy2, replicate_deleteEdges_adj_inr]
+    · rw [hy1 i hiM, show j = M by omega, hy2, addTrueTwin_deleteEdges_adj_some_none]
       constructor
       · rintro ⟨h1, h2⟩
         left
@@ -219,7 +197,7 @@ private theorem replicate_chain_adj_iff {U : Type*} {L : SimpleGraph U} {T AA BB
         omega
   · rw [show i = M by omega]
     by_cases hjM : j < M
-    · rw [hy2, hy1 j hjM, SimpleGraph.adj_comm, replicate_deleteEdges_adj_inr]
+    · rw [hy2, hy1 j hjM, SimpleGraph.adj_comm, addTrueTwin_deleteEdges_adj_some_none]
       constructor
       · rintro ⟨h1, h2⟩
         right
@@ -245,17 +223,17 @@ private theorem replicate_chain_adj_iff {U : Type*} {L : SimpleGraph U} {T AA BB
 /-- In the extended chain `y` of `replicate_chain_adj_iff`, the first vertex sees exactly `AA` in
 `T`, the last two see exactly `BB` in `T`, and the others have no neighbour in `T`. -/
 private theorem replicate_chain_adj_iff_mem {U : Type*} {L : SimpleGraph U} {T AA BB : Set U}
-    {M : ℕ} {x : ℕ → U} (hx : MarkerChain L T AA BB M x) (y : ℕ → U ⊕ Unit)
-    (hy1 : ∀ i, i < M → y i = Sum.inl (x i)) (hy2 : y M = Sum.inr ()) :
+    {M : ℕ} {x : ℕ → U} (hx : MarkerChain L T AA BB M x) (y : ℕ → Option U)
+    (hy1 : ∀ i, i < M → y i = some (x i)) (hy2 : y M = none) :
     ∀ i, i < M + 1 → ∀ w, w ∈ T →
-      (((replicateVertex L (x (M - 1))).deleteEdges {s(Sum.inl (x (M - 2)), Sum.inr ())}).Adj
-        (y i) (Sum.inl w) ↔ ((i = 0 ∧ w ∈ AA) ∨ (i ∈ ({M - 1, M} : Set ℕ) ∧ w ∈ BB))) := by
+      (((L.addTrueTwin (x (M - 1))).deleteEdges {s(some (x (M - 2)), none)}).Adj
+        (y i) (some w) ↔ ((i = 0 ∧ w ∈ AA) ∨ (i ∈ ({M - 1, M} : Set ℕ) ∧ w ∈ BB))) := by
   have hM2 := hx.two_le
   have hM1lt : M - 1 < M := by omega
   have hM2lt : M - 2 < M := by omega
   intro i hi w hw
   by_cases hiM : i < M
-  · rw [hy1 i hiM, replicate_deleteEdges_adj_inl, hx.adj_iff_mem i hiM w hw]
+  · rw [hy1 i hiM, addTrueTwin_deleteEdges_adj_some_some, hx.adj_iff_mem i hiM w hw]
     constructor
     · rintro (h | ⟨e, hb⟩)
       · exact Or.inl h
@@ -278,7 +256,7 @@ private theorem replicate_chain_adj_iff_mem {U : Type*} {L : SimpleGraph U} {T A
       apply hx.not_mem (M - 2) hM2lt
       rw [← hc]
       exact hw
-    rw [hy2, SimpleGraph.adj_comm, replicate_deleteEdges_adj_inr]
+    rw [hy2, SimpleGraph.adj_comm, addTrueTwin_deleteEdges_adj_some_none]
     constructor
     · rintro ⟨h1 | h1, -⟩
       · exact absurd h1 hwv
@@ -295,14 +273,14 @@ private theorem replicate_chain_adj_iff_mem {U : Type*} {L : SimpleGraph U} {T A
 private theorem replicate_last_isPerfect {U : Type*} [Finite U] {L : SimpleGraph U}
     (hL : L.IsPerfect) {T AA BB : Set U} (hABd : Disjoint AA BB) {M : ℕ} {x : ℕ → U}
     (hx : MarkerChain L T AA BB M x) :
-    ((replicateVertex L (x (M - 1))).deleteEdges
-      {s(Sum.inl (x (M - 2)), Sum.inr ())}).IsPerfect := by
+    ((L.addTrueTwin (x (M - 1))).deleteEdges
+      {s(some (x (M - 2)), none)}).IsPerfect := by
   have hM2 := hx.two_le
   have hM1lt : M - 1 < M := by omega
   have hM2lt : M - 2 < M := by omega
   have huv : L.Adj (x (M - 2)) (x (M - 1)) :=
     (hx.adj_iff (M - 2) hM2lt (M - 1) hM1lt).mpr (Or.inl (by omega))
-  refine isPerfect_replicate_deleteEdge L (x (M - 2)) (x (M - 1)) huv (fun w hwu hwv => ?_) hL
+  refine isPerfect_addTrueTwin_deleteEdges L (x (M - 2)) (x (M - 1)) huv (fun w hwu hwv => ?_) hL
   rcases hx.cover w with hwT | ⟨j, hj, rfl⟩
   · have h1 := (hx.adj_iff_mem (M - 2) hM2lt w hwT).mp hwu.symm
     have h2 := (hx.adj_iff_mem (M - 1) hM1lt w hwT).mp hwv.symm
@@ -315,25 +293,25 @@ private theorem replicate_last_isPerfect {U : Type*} [Finite U] {L : SimpleGraph
     have h2 := (hx.adj_iff j hj (M - 1) hM1lt).mp hwv
     omega
 
-/-- Pulls a colouring on `Sum.inl '' T` in a graph `L2` back to `L.induce T` while preserving
+/-- Pulls a colouring on `some '' T` in a graph `L2` back to `L.induce T` while preserving
 boundary colour images. -/
-private theorem transport_coloring_inl {U : Type*} {L : SimpleGraph U}
-    {L2 : SimpleGraph (U ⊕ Unit)} {T : Set U} {n : ℕ}
-    (hinl : ∀ p q : U, L2.Adj (Sum.inl p) (Sum.inl q) ↔ L.Adj p q)
-    (col : (L2.induce (Sum.inl '' T)).Coloring (Fin n)) :
+private theorem transport_coloring_some {U : Type*} {L : SimpleGraph U}
+    {L2 : SimpleGraph (Option U)} {T : Set U} {n : ℕ}
+    (hinl : ∀ p q : U, L2.Adj (some p) (some q) ↔ L.Adj p q)
+    (col : (L2.induce (some '' T)).Coloring (Fin n)) :
     ∃ colT : (L.induce T).Coloring (Fin n),
       ∀ C : Set U, colT '' {v : T | (v : U) ∈ C} =
-        col '' {z : Sum.inl '' T | (z : U ⊕ Unit) ∈ Sum.inl '' C} := by
+        col '' {z : some '' T | (z : Option U) ∈ some '' C} := by
   let colT : (L.induce T).Coloring (Fin n) :=
-    SimpleGraph.Coloring.mk (fun t => col ⟨Sum.inl t, (t : U), t.2, rfl⟩)
+    SimpleGraph.Coloring.mk (fun t => col ⟨some t, (t : U), t.2, rfl⟩)
       (fun hst => col.valid ((hinl _ _).mpr hst))
   refine ⟨colT, fun C => ?_⟩
   ext c
   constructor
   · rintro ⟨t, ht, rfl⟩
-    exact ⟨⟨Sum.inl t, (t : U), t.2, rfl⟩, ⟨t, ht, rfl⟩, rfl⟩
+    exact ⟨⟨some t, (t : U), t.2, rfl⟩, ⟨t, ht, rfl⟩, rfl⟩
   · rintro ⟨⟨_, w, hwT, rfl⟩, ⟨w', hw'C, hw'⟩, rfl⟩
-    have hww : w' = w := Sum.inl_injective hw'
+    have hww : w' = w := Option.some_injective _ hw'
     subst hww
     exact ⟨⟨w', hwT⟩, hw'C, rfl⟩
 
@@ -356,44 +334,44 @@ private theorem exists_colouring_replicate_last {U : Type*} [Finite U] {L : Simp
       Disjoint (col '' {v : T | (v : U) ∈ BB}) (Pal (M - 1)) ∧
       Disjoint (col '' {v : T | (v : U) ∈ BB}) (Pal M) := by
   have hM2 := hx.two_le
-  set L2 : SimpleGraph (U ⊕ Unit) :=
-    (replicateVertex L (x (M - 1))).deleteEdges {s(Sum.inl (x (M - 2)), Sum.inr ())}
+  set L2 : SimpleGraph (Option U) :=
+    (L.addTrueTwin (x (M - 1))).deleteEdges {s(some (x (M - 2)), none)}
   have hLperf2 : L2.IsPerfect := replicate_last_isPerfect hL hABd hx
-  obtain ⟨y, hy1, hy2⟩ : ∃ y : ℕ → (U ⊕ Unit),
-      (∀ i, i < M → y i = Sum.inl (x i)) ∧ y M = Sum.inr () :=
-    ⟨fun i => if i < M then Sum.inl (x i) else Sum.inr (),
+  obtain ⟨y, hy1, hy2⟩ : ∃ y : ℕ → (Option U),
+      (∀ i, i < M → y i = some (x i)) ∧ y M = none :=
+    ⟨fun i => if i < M then some (x i) else none,
       fun i hi => by dsimp only; rw [ite_eq_left hi], by dsimp only; rw [ite_eq_right (by omega)]⟩
-  have hinl : ∀ p q : U, L2.Adj (Sum.inl p) (Sum.inl q) ↔ L.Adj p q :=
-    replicate_deleteEdges_adj_inl L _ _
-  have hcn : ∀ S : Set U, (L2.induce (Sum.inl '' S)).cliqueNum = (L.induce S).cliqueNum := fun S =>
-    (cliqueNum_map L L2 S (Sum.inl '' S) Sum.inl (fun p hp => ⟨p, hp, rfl⟩)
-      (fun _ _ _ _ h => Sum.inl_injective h) (by rintro _ ⟨w, hw, rfl⟩; exact ⟨w, hw, rfl⟩)
+  have hinl : ∀ p q : U, L2.Adj (some p) (some q) ↔ L.Adj p q :=
+    addTrueTwin_deleteEdges_adj_some_some L _ _
+  have hcn : ∀ S : Set U, (L2.induce (some '' S)).cliqueNum = (L.induce S).cliqueNum := fun S =>
+    (cliqueNum_map L L2 S (some '' S) some (fun p hp => ⟨p, hp, rfl⟩)
+      (fun _ _ _ _ h => Option.some_injective _ h) (by rintro _ ⟨w, hw, rfl⟩; exact ⟨w, hw, rfl⟩)
       (fun p _ q _ => hinl p q)).symm
-  have hxT2 : ∀ i, i < M + 1 → y i ∉ Sum.inl '' T := fun i hi hmem => by
+  have hxT2 : ∀ i, i < M + 1 → y i ∉ some '' T := fun i hi hmem => by
     by_cases hiM : i < M
-    · rw [hy1 i hiM, Sum.inl_injective.mem_set_image] at hmem; exact hx.not_mem i hiM hmem
+    · rw [hy1 i hiM, (Option.some_injective _).mem_set_image] at hmem; exact hx.not_mem i hiM hmem
     · rw [show i = M by omega, hy2] at hmem; simp at hmem
   have hxinj2 : ∀ i, i < M + 1 → ∀ j, j < M + 1 → y i = y j → i = j := fun i hi j hj h => by
     by_cases hiM : i < M <;> by_cases hjM : j < M
-    · rw [hy1 i hiM, hy1 j hjM] at h; exact hx.inj i hiM j hjM (Sum.inl_injective h)
+    · rw [hy1 i hiM, hy1 j hjM] at h; exact hx.inj i hiM j hjM (Option.some_injective _ h)
     · rw [hy1 i hiM, show j = M by omega, hy2] at h; exact absurd h (by simp)
     · rw [show i = M by omega, hy2, hy1 j hjM] at h; exact absurd h (by simp)
     · omega
-  have hcover2 : ∀ z : U ⊕ Unit, z ∈ Sum.inl '' T ∨ ∃ i, i < M + 1 ∧ z = y i := by
-    rintro (w | ⟨⟩)
+  have hcover2 : ∀ z : Option U, z ∈ some '' T ∨ ∃ i, i < M + 1 ∧ z = y i := by
+    rintro (_ | w)
+    · exact Or.inr ⟨M, by omega, by rw [hy2]⟩
     · rcases hx.cover w with h | ⟨i, hi, rfl⟩
       · exact Or.inl ⟨w, h, rfl⟩
       · exact Or.inr ⟨i, by omega, by rw [hy1 i hi]⟩
-    · exact Or.inr ⟨M, by omega, by rw [hy2]⟩
-  have hcross2 : ∀ i, i < M + 1 → ∀ t, t ∈ Sum.inl '' T →
-      (L2.Adj (y i) t ↔ ((i = 0 ∧ t ∈ Sum.inl '' AA) ∨
-        (i ∈ ({M - 1, M} : Set ℕ) ∧ t ∈ Sum.inl '' BB))) := by
+  have hcross2 : ∀ i, i < M + 1 → ∀ t, t ∈ some '' T →
+      (L2.Adj (y i) t ↔ ((i = 0 ∧ t ∈ some '' AA) ∨
+        (i ∈ ({M - 1, M} : Set ℕ) ∧ t ∈ some '' BB))) := by
     rintro i hi _ ⟨w, hw, rfl⟩
-    rw [Sum.inl_injective.mem_set_image, Sum.inl_injective.mem_set_image]
+    rw [(Option.some_injective _).mem_set_image, (Option.some_injective _).mem_set_image]
     exact replicate_chain_adj_iff_mem hx y hy1 hy2 i hi w hw
   obtain ⟨col, Pal, hsize, hdisjP, hdisjA, hdisjB⟩ :=
-    exists_colouring_chain_blowup L2 hLperf2 (Sum.inl '' T) (Sum.inl '' AA) (Sum.inl '' BB)
-      ((Set.disjoint_image_iff Sum.inl_injective).mpr hABd) (M + 1) (by omega) y
+    exists_colouring_chain_blowup L2 hLperf2 (some '' T) (some '' AA) (some '' BB)
+      ((Set.disjoint_image_iff (Option.some_injective _)).mpr hABd) (M + 1) (by omega) y
       ({M - 1, M} : Set ℕ)
       (fun hc => by have : (0 : ℕ) = M - 1 ∨ (0 : ℕ) = M := hc; omega)
       (fun i hi => by have : i = M - 1 ∨ i = M := hi; omega)
@@ -409,7 +387,7 @@ private theorem exists_colouring_replicate_last {U : Type*} [Finite U] {L : Simp
         rcases hi' with h | h
         · rw [h, show M - 1 + 1 = M from by omega]; exact hgB12
         · omega)
-  obtain ⟨colT, himg⟩ := transport_coloring_inl hinl col
+  obtain ⟨colT, himg⟩ := transport_coloring_some hinl col
   exact ⟨colT, Pal, hsize, hdisjP, by rw [himg]; exact hdisjA,
     by rw [himg]; exact hdisjB (M - 1) (Or.inl rfl), by rw [himg]; exact hdisjB M (Or.inr rfl)⟩
 
@@ -634,7 +612,7 @@ theorem exists_markerChain {W : Type*} (K : SimpleGraph W) (X A B : Set W)
       ((K.induce Y).Adj (x i) (x j) ↔ (i + 1 = j ∨ j + 1 = i)) := by
     intro i hi j hj
     rw [SimpleGraph.induce_adj, hx i hi, hx j hj]
-    exact hP.adj_iff i j hi hj
+    exact hP.adj_iff hi hj
   have hcover : ∀ v : ↥Y, v ∈ T' ∨ ∃ i, i < M ∧ v = x i := by
     intro v
     rcases hYcases v with h | h
@@ -725,10 +703,8 @@ theorem exists_colouring_odd_marker
       (col '' {v : T | (v : W) ∈ B}).ncard = (K.induce (B ∩ T)).cliqueNum ∧
       ((col '' {v : T | (v : W) ∈ A}) ∩ (col '' {v : T | (v : W) ∈ B})).ncard
         = (K.induce (A ∩ T)).cliqueNum + (K.induce (B ∩ T)).cliqueNum - n := by
-  have := Fintype.ofFinite W
   classical
   set Y : Set W := T ∪ {v : W | v ∈ P} with hY
-  have : Fintype ↥Y := Fintype.ofFinite _
   have : DecidableEq ↥Y := Classical.decEq _
   have hYcases : ∀ v : ↥Y, (v : W) ∈ T ∨ (v : W) ∈ P := by
     intro v
@@ -740,7 +716,7 @@ theorem exists_colouring_odd_marker
     · exact Or.inl (hT h)
     · exact Or.inr h
   have hLperf : (K.induce Y).IsPerfect :=
-    isPerfect_induce_of_subset K hYsub hperfect
+    (SimpleGraph.induceHomOfLE (G := K) hYsub).isPerfect hperfect
   have hlen : pathLength P = P.length - 1 := rfl
   obtain ⟨x, hxc⟩ := exists_markerChain K X A B P pA pB hP hPX hpA hpB hinternal T hT
     (by obtain ⟨r, hr⟩ := hodd; omega)

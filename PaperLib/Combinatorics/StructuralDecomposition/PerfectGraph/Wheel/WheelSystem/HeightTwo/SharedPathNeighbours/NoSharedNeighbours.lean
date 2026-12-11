@@ -41,9 +41,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system for the frame `(z, A₀)`, and let `Y`
 satisfy the hypotheses of the height-two theorem. Assume the theorem holds for every smaller hub,
 also inside induced subgraphs. Let `y ∈ Y` be adjacent to `z` with `Y₀ = Y \ {y}` empty or
@@ -70,7 +69,6 @@ theorem not_both_adj_path_interior [Finite V] (G : SimpleGraph V) (hG : InF7 G) 
           VertexComplete G c (Y \ {y}) ∧ VertexComplete G d (Y \ {y}))) :
     ¬ ((∃ w ∈ interior P, G.Adj (x 2) w) ∧ (∃ w ∈ interior P, G.Adj y w)) := by
   classical
-  have := Fintype.ofFinite V
   intro hboth
   by_cases h02 : G.Adj (x 0) (x 2)
   · exact not_both_adj_path_interior_of_adj_first G hG z A₀ hframe x hws Y hHyp ih y hyY hyz

@@ -44,7 +44,6 @@ private theorem strip_two [Finite V] {G : SimpleGraph V} {Sv : Set V × Set V ×
     (hstrip : IsStrip G Sv) (hcard : (stripVertices Sv).ncard = 2)
     (hodd : ∀ p : List V, IsSRung G Sv p → Odd (pathLength p)) :
     ∃ x y : V, G.Adj x y ∧ Sv = ({x}, (∅ : Set V), {y}) := by
-  have := Fintype.ofFinite V
   obtain ⟨A, C, B⟩ := Sv
   obtain ⟨hAB, hAC, hBC, ⟨x, hx⟩, ⟨y, hy⟩, hcov⟩ := hstrip
   have hxy : x ≠ y := by
@@ -137,7 +136,6 @@ theorem isDoubleSplitGraph_of_striation_two_vertices [Finite V]
     (hT : ∀ j : Fin n, (stripVertices (T j)).ncard = 2) :
     IsDoubleSplitGraph G := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hL1, hL2, hL3, hL4, hL5, hL6, hL7, hLm, hLn, hL10, hL11, hL12, -, -⟩ := hL
   -- every strip is `({aᵢ}, ∅, {bᵢ})` with `aᵢbᵢ` an edge
   have hSsplit : ∀ i : Fin m, ∃ x y : V, G.Adj x y ∧ S i = ({x}, (∅ : Set V), {y}) :=

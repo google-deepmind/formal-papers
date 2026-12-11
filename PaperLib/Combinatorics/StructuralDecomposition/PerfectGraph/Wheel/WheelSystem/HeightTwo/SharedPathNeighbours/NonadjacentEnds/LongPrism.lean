@@ -35,9 +35,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Complement edges between a two-vertex rung `[r, s]` and an antipath `Q` occur only at the
 matching ends. -/
 private theorem cross_pair {G : SimpleGraph V} {W : Set V} {Q : List V}
@@ -79,13 +78,12 @@ private theorem cross_pair {G : SimpleGraph V} {W : Set V} {Q : List V}
       · exact (hrs heq.symm).elim
       · rw [hvu]; exact hsu
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `Q` be an antipath from `y` to `u` with interior in `W`, and let `p`,
 `q`, `a` and `b` be `W`-complete. Suppose `{p, q, y}` and `{a, b, u}` are triangles of the
 complement, `pb` and `qa` are edges of the complement, and `pa`, `pu`, `qb`, `qu`, `by`, `ay` and
 `yu` are edges of `G`. Then we get a contradiction, since these form a long prism in the complement.
 -/
-theorem false_of_complement_long_prism [Finite V] {G : SimpleGraph V} (hG : InF7 G) {W : Set V}
+theorem false_of_complement_long_prism {G : SimpleGraph V} (hG : InF7 G) {W : Set V}
     {p q a b y u : V} {Q : List V}
     (hQ : IsAntipathFrom G Q y u) (hQI : ∀ v ∈ interior Q, v ∈ W)
     (hpW : VertexComplete G p W) (hqW : VertexComplete G q W)
@@ -96,7 +94,6 @@ theorem false_of_complement_long_prism [Finite V] {G : SimpleGraph V} (hG : InF7
     (hpa : G.Adj p a) (hpu : G.Adj p u) (hqb : G.Adj q b) (hqu : G.Adj q u)
     (hby : G.Adj b y) (hay : G.Adj a y) (hyu : G.Adj y u) : False := by
   classical
-  have := Fintype.ofFinite V
   have hcross : ∀ r ∈ [p, b], ∀ s ∈ [q, a],
       (Gᶜ.Adj r s ↔ (r = p ∧ s = q) ∨ (r = b ∧ s = a)) := by
     intro r hr s hs

@@ -67,7 +67,7 @@ theorem rung_mem_strip {G : SimpleGraph V} {A C B : Set V}
 /-- Let the strip `(A, C, B)` be step-connected, and let `f₁` have a neighbour in `A ∪ C` without
 being complete to `A`. Then there is a step `a₁-R₁-b₁, a₂-R₂-b₂` such that `f₁` has a neighbour in
 `R₁ \ {b₁}` and is not adjacent to `a₂`. -/
-theorem exists_selected_step [Finite V]
+theorem exists_selected_step
     (G : SimpleGraph V) (A C B : Set V) (f₁ : V)
     (hS : StepConnected G A C B)
     (hattach : ∃ u ∈ A ∪ C, G.Adj f₁ u)
@@ -76,7 +76,6 @@ theorem exists_selected_step [Finite V]
       IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂ ∧
       (∃ y ∈ R₁, y ≠ b₁ ∧ G.Adj f₁ y) ∧
       ¬ G.Adj f₁ a₂ := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨y, hyAC, hf₁y⟩ := hattach
   have hyS : y ∈ A ∪ B ∪ C := hyAC.elim

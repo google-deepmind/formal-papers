@@ -135,13 +135,12 @@ private theorem not_subset_left_of_complete_ab {A B C D : Set V}
 /-- Let `G` be Berge, let `(A, B, C, D)` be a maximal cube, and let `v` be a vertex outside it with
 neighbour set `X` in the cube. Then it is impossible that `X` meets `A` and `D`, does not contain
 `B`, and does not contain `D`. -/
-theorem false_of_major_neighbourhood [Finite V] (hB : IsBerge G) {A B C D : Set V}
+theorem false_of_major_neighbourhood (hB : IsBerge G) {A B C D : Set V}
     (hcube : MaximalCube G A B C D) {v : V} (hv : v ∉ A ∪ B ∪ C ∪ D)
     {X : Set V} (hX : X = G.neighborSet v ∩ (A ∪ B ∪ C ∪ D))
     (hA1 : (A ∩ X).Nonempty) (hD1 : (D ∩ X).Nonempty)
     (hB2 : ¬ (B ⊆ X)) (hD2 : ¬ (D ⊆ X)) : False := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨⟨⟨dAB, dAC, dAD, dBC, dBD, dCD⟩, -⟩, ⟨cAC, cBD, aAD, aBC⟩, sAB, sCD⟩ := hcube.1
   have memA : ∀ {u : V}, u ∈ A → u ∈ A ∪ B ∪ C ∪ D := fun hu => Or.inl (Or.inl (Or.inl hu))
   have memB : ∀ {u : V}, u ∈ B → u ∈ A ∪ B ∪ C ∪ D := fun hu => Or.inl (Or.inl (Or.inr hu))

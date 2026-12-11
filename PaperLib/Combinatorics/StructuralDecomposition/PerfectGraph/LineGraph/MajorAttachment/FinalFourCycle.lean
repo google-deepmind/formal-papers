@@ -67,7 +67,6 @@ theorem majorAttachmentOutcome_of_final_four_cycle
     (hJiso : Nonempty (J ≃g (⊤ : SimpleGraph (Fin 4))))
     :
     MajorAttachmentOutcome G m J n H K φ Y := by
-  have := Fintype.ofFinite V
   classical
   have htri₂ := second_far_end_triad G m J hJ n H K hsub φ Y hmin y₁ y₂ Q hQ hQY hy h10
     b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃ hbc h9 hadj hXb hB₁even

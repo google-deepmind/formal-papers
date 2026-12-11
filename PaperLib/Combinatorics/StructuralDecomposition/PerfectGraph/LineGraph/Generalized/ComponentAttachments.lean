@@ -52,8 +52,6 @@ theorem not_attachments_subset_N
     (hOutside : ∀ f ∈ F, ∀ x : V, x ∉ F → G.Adj f x → x ∈ stripSystemVertices J S)
     (v : U) (hFattach : attachments G F (stripSystemVertices J S) ⊆ N v) :
     AdmitsBalancedSkewPartition G := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   -- `F ⊆ Z`, and `Z` is disjoint from `V(S,N)`.
   have hFdisj : Disjoint F (stripSystemVertices J S) :=

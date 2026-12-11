@@ -31,9 +31,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Let `x` have no repeated term, and let `u` and `v` both be births of the left-star `a`. If `u =
 x[i]` and `v = x[j]`, and `a` is adjacent to neither, then `i = j`. -/
 theorem isBirth_index_unique {G : SimpleGraph V} {A C B : Set V} {x : List V}
@@ -56,7 +55,6 @@ theorem isBirth_index_unique {G : SimpleGraph V} {A C B : Set V} {x : List V}
   · exact hij
   · exact absurd (hbeforei j hij) hjv
 
-omit [Fintype V] [DecidableEq V] in
 /-- A left-star that is not complete to the terms of `x` has a birth among the terms of `x`. -/
 theorem exists_isBirth {G : SimpleGraph V} {A C B : Set V} {x : List V} {a : V}
     (ha : IsLeftStar G A C B a)
@@ -82,7 +80,6 @@ theorem exists_isBirth {G : SimpleGraph V} {A C B : Set V} {x : List V} {a : V}
   intro k hk
   exact hbefore k hk (by omega)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Among all banisters ending in `b` whose left end is not complete to the
 right-sequence, one has minimum birth index and is therefore `b`-optimal.  The
 minimum-index clause is retained for later comparisons. -/

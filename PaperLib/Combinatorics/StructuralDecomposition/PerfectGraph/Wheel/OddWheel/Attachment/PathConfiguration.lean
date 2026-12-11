@@ -117,9 +117,8 @@ private theorem interior_nodup {P : List V} (hnd : P.Nodup) : (interior P).Nodup
   List.Nodup.sublist ((List.dropLast_sublist P.tail).trans (List.tail_sublist P)) hnd
 
 /-- The cardinality of the interior of a duplicate-free list is its length minus two. -/
-private theorem ncard_interior [Finite V] {P : List V} (hnd : P.Nodup) :
+private theorem ncard_interior {P : List V} (hnd : P.Nodup) :
     {z : V | z ∈ interior P}.ncard = P.length - 2 := by
-  have := Fintype.ofFinite V
   classical
   rw [← List.coe_toFinset, Set.ncard_coe_finset,
     List.toFinset_card_of_nodup (interior_nodup hnd), length_interior]
@@ -139,11 +138,11 @@ private theorem sdiff_last_eq {G : SimpleGraph V} {P : List V} (hP : IsPathList 
     refine ⟨k, hk, by omega, ?_, rfl⟩
     by_contra hcon
     have hke : k = P.length - 2 := by omega
-    exact hzne ((List.Nodup.getElem_inj_iff (path_nodup hP)).mpr hke)
+    exact hzne ((List.Nodup.getElem_inj_iff hP.nodup).mpr hke)
   · rintro ⟨k, hk, h1, h2, rfl⟩
     refine ⟨getElem_mem_interior hP hk (by omega) (by omega), ?_⟩
     intro hcon
-    have := (List.Nodup.getElem_inj_iff (path_nodup hP)).mp hcon
+    have := (List.Nodup.getElem_inj_iff hP.nodup).mp hcon
     omega
 
 /-- Dropping the first interior vertex of `P` leaves the interior of the suffix starting there. -/
@@ -161,11 +160,11 @@ private theorem sdiff_first_eq {G : SimpleGraph V} {P : List V} (hP : IsPathList
     refine ⟨k, hk, ?_, by omega, rfl⟩
     by_contra hcon
     have hke : k = 1 := by omega
-    exact hzne ((List.Nodup.getElem_inj_iff (path_nodup hP)).mpr hke)
+    exact hzne ((List.Nodup.getElem_inj_iff hP.nodup).mpr hke)
   · rintro ⟨k, hk, h1, h2, rfl⟩
     refine ⟨getElem_mem_interior hP hk (by omega) (by omega), ?_⟩
     intro hcon
-    have := (List.Nodup.getElem_inj_iff (path_nodup hP)).mp hcon
+    have := (List.Nodup.getElem_inj_iff hP.nodup).mp hcon
     omega
 
 /-- `F \ {f_k}` is connected: it is the interior of the path `p₁-f₁-⋯-f_k`. -/
@@ -213,7 +212,7 @@ private theorem attachments_union {G : SimpleGraph V} {C : List V} {P : List V}
             {u : V | u ∈ C}
         ∪ attachments G ({z : V | z ∈ interior P} \ {P[1]'(by omega)})
             {u : V | u ∈ C} := by
-  have hnd := path_nodup hP
+  have hnd := hP.nodup
   ext u
   constructor
   · rintro ⟨huC, f, hf, hadj⟩
@@ -274,25 +273,45 @@ four vertices, whose second vertex is `f₁` and second to last is `f_k`. The ri
 both mixed and with a nonadjacent pair, and together they make up all attachments of `F`. -/
 structure AttachmentPathConfig (G : SimpleGraph V) (C : List V) (Y : Set V) (F : Set V) (P : List V)
     (x₁ x₂ f₁ fk : V) : Prop where
+  /-- `G` is in `F₆`. -/
   inF6 : InF6 G
-  wheel : IsWheel G C Y
-  notC : ∀ f ∈ F, f ∉ C
-  notY : ∀ f ∈ F, f ∉ Y
-  notComplete : ∀ f ∈ F, ¬ VertexComplete G f Y
-  path : IsPathFrom G P x₁ x₂
-  len : 4 ≤ P.length
-  interiorEq : F = {z : V | z ∈ interior P}
-  fstEq : P[1]? = some f₁
-  lstEq : P[P.length - 2]? = some fk
-  dich₁ : ¬ (HasOppositeParityPair G C Y (rimAttachments G C (F \ {fk})) ∧ HasNonadjacentPair G
-      (rimAttachments G C (F \ {fk})))
-  dich₂ : ¬ (HasOppositeParityPair G C Y (rimAttachments G C (F \ {f₁})) ∧ HasNonadjacentPair G
-      (rimAttachments G C (F \ {f₁})))
-  union : rimAttachments G C F = rimAttachments G C (F \ {fk}) ∪ rimAttachments G C (F \ {f₁})
-  att₁ : x₁ ∈ rimAttachments G C F
-  att₂ : x₂ ∈ rimAttachments G C F
-  opp : OppositeWheelParity G C Y x₁ x₂
-  nadj : ¬ G.Adj x₁ x₂
+  /-- `(C, Y)` is a wheel. -/
+  isWheel : IsWheel G C Y
+  /-- `F` is off the rim. -/
+  notMem_C : ∀ f ∈ F, f ∉ C
+  /-- `F` is off the hub. -/
+  notMem_Y : ∀ f ∈ F, f ∉ Y
+  /-- No vertex of `F` is `Y`-complete. -/
+  not_vertexComplete : ∀ f ∈ F, ¬ VertexComplete G f Y
+  /-- `P` is a path from `x₁` to `x₂`. -/
+  isPathFrom : IsPathFrom G P x₁ x₂
+  /-- `P` has at least four vertices. -/
+  four_le_length : 4 ≤ P.length
+  /-- `F` is the interior of `P`. -/
+  eq_interior : F = {z : V | z ∈ interior P}
+  /-- The second vertex of `P` is `f₁`. -/
+  getElem?_one : P[1]? = some f₁
+  /-- The second to last vertex of `P` is `f_k`. -/
+  getElem?_length_sub_two : P[P.length - 2]? = some fk
+  /-- `X₁` does not both have two vertices of opposite parity and two nonadjacent vertices. -/
+  not_hasOppositeParityPair_and_hasNonadjacentPair₁ :
+    ¬ (HasOppositeParityPair G C Y (rimAttachments G C (F \ {fk})) ∧
+      HasNonadjacentPair G (rimAttachments G C (F \ {fk})))
+  /-- `X₂` does not both have two vertices of opposite parity and two nonadjacent vertices. -/
+  not_hasOppositeParityPair_and_hasNonadjacentPair₂ :
+    ¬ (HasOppositeParityPair G C Y (rimAttachments G C (F \ {f₁})) ∧
+      HasNonadjacentPair G (rimAttachments G C (F \ {f₁})))
+  /-- The attachments of `F` are those of `F \ {f_k}` and those of `F \ {f₁}`. -/
+  rimAttachments_eq_union :
+    rimAttachments G C F = rimAttachments G C (F \ {fk}) ∪ rimAttachments G C (F \ {f₁})
+  /-- `x₁` is an attachment of `F`. -/
+  x₁_mem_rimAttachments : x₁ ∈ rimAttachments G C F
+  /-- `x₂` is an attachment of `F`. -/
+  x₂_mem_rimAttachments : x₂ ∈ rimAttachments G C F
+  /-- `x₁` and `x₂` have opposite wheel parity. -/
+  oppositeWheelParity : OppositeWheelParity G C Y x₁ x₂
+  /-- `x₁` and `x₂` are not adjacent. -/
+  not_adj : ¬ G.Adj x₁ x₂
 
 /-- In every attachment path configuration of `G`, the sets `X₁` and `X₂` do not both contain two
 vertices of opposite wheel parity. -/
@@ -322,7 +341,7 @@ vertices of opposite wheel parity. -/
     {u : V | u ∈ C ∧ G.Adj f₁ u}.ncard = 1 ∨ {u : V | u ∈ C ∧ G.Adj fk u}.ncard = 1
 
 /-- Build an attachment path configuration from a minimal connected set of size at least two. -/
-private theorem exists_config [Finite V] {G : SimpleGraph V} (hG : InF6 G)
+private theorem exists_config {G : SimpleGraph V} (hG : InF6 G)
     {C : List V} {Y : Set V} (hw : IsWheel G C Y)
     {F : Set V} (hFC : ∀ f ∈ F, f ∉ C) (hFY : ∀ f ∈ F, f ∉ Y)
     (hFconn : ConnectedSet G F) (hFnc : ∀ f ∈ F, ¬ VertexComplete G f Y)
@@ -331,11 +350,10 @@ private theorem exists_config [Finite V] {G : SimpleGraph V} (hG : InF6 G)
     {x₁ x₂ : V} (hx₁ : x₁ ∈ rimAttachments G C F) (hx₂ : x₂ ∈ rimAttachments G C F)
     (hopp : OppositeWheelParity G C Y x₁ x₂) (hnadj : ¬ G.Adj x₁ x₂) :
     ∃ (P : List V) (f₁ fk : V), AttachmentPathConfig G C Y F P x₁ x₂ f₁ fk := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨P, hP, h3, hFP⟩ :=
     exists_min_path hFC hFY hFconn hFnc hmin hx₁ hx₂ hopp hnadj
-  have hnd : P.Nodup := path_nodup hP.1
+  have hnd : P.Nodup := hP.1.nodup
   have hcard : F.ncard = P.length - 2 := by rw [hFP]; exact ncard_interior hnd
   have h4 : 4 ≤ P.length := by omega
   refine ⟨P, P[1]'(by omega), P[P.length - 2]'(by omega), ?_⟩
@@ -354,33 +372,36 @@ private theorem exists_config [Finite V] {G : SimpleGraph V} (hG : InF6 G)
 private theorem config_reverse {G : SimpleGraph V} {C : List V} {Y : Set V} {F : Set V} {P : List V}
     {x₁ x₂ f₁ fk : V} (h : AttachmentPathConfig G C Y F P x₁ x₂ f₁ fk) :
     AttachmentPathConfig G C Y F P.reverse x₂ x₁ fk f₁ := by
-  have hL : 4 ≤ P.length := h.len
+  have hL : 4 ≤ P.length := h.four_le_length
   have hlen : P.reverse.length = P.length := List.length_reverse
   have hint : {z : V | z ∈ interior P.reverse} = {z : V | z ∈ interior P} := by
     ext z; exact mem_interior_reverse
-  refine ⟨h.inF6, h.wheel, h.notC, h.notY, h.notComplete,
-    isPathFrom_reverse h.path, by omega, by rw [hint]; exact h.interiorEq,
-    ?_, ?_, h.dich₂, h.dich₁, by rw [h.union, Set.union_comm], h.att₂, h.att₁, ?_,
-    fun hadj => h.nadj hadj.symm⟩
+  refine ⟨h.inF6, h.isWheel, h.notMem_C, h.notMem_Y, h.not_vertexComplete,
+    isPathFrom_reverse h.isPathFrom, by omega, by rw [hint]; exact h.eq_interior,
+    ?_, ?_, h.not_hasOppositeParityPair_and_hasNonadjacentPair₂,
+    h.not_hasOppositeParityPair_and_hasNonadjacentPair₁,
+    by rw [h.rimAttachments_eq_union, Set.union_comm], h.x₂_mem_rimAttachments,
+    h.x₁_mem_rimAttachments, ?_,
+    fun hadj => h.not_adj hadj.symm⟩
   · have h1 : P.reverse[1]? = P[P.length - 2]? := by
       rw [List.getElem?_eq_getElem (show 1 < P.reverse.length by omega),
-        List.getElem?_eq_getElem (show P.length - 2 < P.length by have := h.len; omega)]
-      have := h.len
+        List.getElem?_eq_getElem (show P.length - 2 < P.length by have := h.four_le_length; omega)]
+      have := h.four_le_length
       exact congrArg some (by
         simp only [List.getElem_reverse]
         exact getElem_congr_idx P _ _ (by omega))
-    rw [h1]; exact h.lstEq
+    rw [h1]; exact h.getElem?_length_sub_two
   · have h1 : P.reverse[P.reverse.length - 2]? = P[1]? := by
       rw [List.getElem?_eq_getElem (show P.reverse.length - 2 < P.reverse.length by
-          have := h.len; omega),
-        List.getElem?_eq_getElem (show 1 < P.length by have := h.len; omega)]
-      have := h.len
+          have := h.four_le_length; omega),
+        List.getElem?_eq_getElem (show 1 < P.length by have := h.four_le_length; omega)]
+      have := h.four_le_length
       exact congrArg some (by
         simp only [List.getElem_reverse]
         exact getElem_congr_idx P _ _ (by omega))
-    rw [h1]; exact h.fstEq
-  · exact ⟨h.opp.ne.symm, h.opp.right_mem, h.opp.left_mem,
-      fun hs => h.opp.not_same (sameWheelParity_symm hs)⟩
+    rw [h1]; exact h.getElem?_one
+  · have ho := h.oppositeWheelParity
+    exact ⟨ho.ne.symm, ho.right_mem, ho.left_mem, fun hs => ho.not_same (sameWheelParity_symm hs)⟩
 
 /-! ### `f₁` and `f_k` as members of `F` -/
 
@@ -388,45 +409,47 @@ private theorem config_reverse {G : SimpleGraph V} {C : List V} {Y : Set V} {F :
 theorem AttachmentPathConfig.getElem_one {G : SimpleGraph V} {C : List V} {Y : Set V} {F : Set V}
     {P : List V}
     {x₁ x₂ f₁ fk : V} (h : AttachmentPathConfig G C Y F P x₁ x₂ f₁ fk) :
-    (P[1]'(by have := h.len; omega)) = f₁ :=
+    (P[1]'(by have := h.four_le_length; omega)) = f₁ :=
   Option.some_injective _
-    ((List.getElem?_eq_getElem (show 1 < P.length by have := h.len; omega)).symm.trans h.fstEq)
+    ((List.getElem?_eq_getElem (show 1 < P.length by have := h.four_le_length; omega)).symm.trans
+      h.getElem?_one)
 
 /-- In an attachment path configuration, `f_k` is the second to last vertex of `P`. -/
 theorem AttachmentPathConfig.getElem_length_sub_two {G : SimpleGraph V} {C : List V} {Y : Set V} {F
     : Set V} {P : List V}
     {x₁ x₂ f₁ fk : V} (h : AttachmentPathConfig G C Y F P x₁ x₂ f₁ fk) :
-    (P[P.length - 2]'(by have := h.len; omega)) = fk :=
+    (P[P.length - 2]'(by have := h.four_le_length; omega)) = fk :=
   Option.some_injective _
     ((List.getElem?_eq_getElem
-      (show P.length - 2 < P.length by have := h.len; omega)).symm.trans h.lstEq)
+      (show P.length - 2 < P.length by have := h.four_le_length; omega)).symm.trans
+      h.getElem?_length_sub_two)
 
 /-- In an attachment path configuration, `f₁` lies in `F`. -/
 theorem AttachmentPathConfig.first_mem {G : SimpleGraph V} {C : List V} {Y : Set V} {F : Set V} {P
     : List V}
     {x₁ x₂ f₁ fk : V} (h : AttachmentPathConfig G C Y F P x₁ x₂ f₁ fk) : f₁ ∈ F := by
-  have hl := h.len
-  rw [h.interiorEq, ← AttachmentPathConfig.getElem_one h]
-  exact getElem_mem_interior h.path.1 (by omega) (by omega) (by omega)
+  have hl := h.four_le_length
+  rw [h.eq_interior, ← AttachmentPathConfig.getElem_one h]
+  exact getElem_mem_interior h.isPathFrom.1 (by omega) (by omega) (by omega)
 
 /-- In an attachment path configuration, `f_k` lies in `F`. -/
 theorem AttachmentPathConfig.last_mem {G : SimpleGraph V} {C : List V} {Y : Set V} {F : Set V} {P :
     List V}
     {x₁ x₂ f₁ fk : V} (h : AttachmentPathConfig G C Y F P x₁ x₂ f₁ fk) : fk ∈ F := by
-  have hl := h.len
-  rw [h.interiorEq, ← AttachmentPathConfig.getElem_length_sub_two h]
-  exact getElem_mem_interior h.path.1 (by omega) (by omega) (by omega)
+  have hl := h.four_le_length
+  rw [h.eq_interior, ← AttachmentPathConfig.getElem_length_sub_two h]
+  exact getElem_mem_interior h.isPathFrom.1 (by omega) (by omega) (by omega)
 
 /-- In an attachment path configuration, `f₁ ≠ f_k`, since `F` has at least two vertices. -/
 theorem AttachmentPathConfig.first_ne_last {G : SimpleGraph V} {C : List V} {Y : Set V} {F : Set V}
     {P : List V}
     {x₁ x₂ f₁ fk : V} (h : AttachmentPathConfig G C Y F P x₁ x₂ f₁ fk) : f₁ ≠ fk := by
-  have hl := h.len
+  have hl := h.four_le_length
   intro he
   have e1 := AttachmentPathConfig.getElem_one h
   have e2 := AttachmentPathConfig.getElem_length_sub_two h
   have hidx : (P[1]'(by omega)) = (P[P.length - 2]'(by omega)) := by rw [e1, e2]; exact he
-  have := (List.Nodup.getElem_inj_iff (path_nodup h.path.1)).mp hidx
+  have := (List.Nodup.getElem_inj_iff h.isPathFrom.1.nodup).mp hidx
   omega
 
 /-! ### Separated parity classes -/
@@ -441,12 +464,11 @@ private theorem cross_parity [Finite V] {G : SimpleGraph V} {C : List V} {Y : Se
         G C Y a b) ∧
       rimAttachments G C (F \ {fk}) = {u : V | u ∈ C ∧ G.Adj f₁ u} ∧
       rimAttachments G C (F \ {f₁}) = {u : V | u ∈ C ∧ G.Adj fk u} := by
-  have := Fintype.ofFinite V
   classical
-  have hC : IsHoleList G C := h.wheel.isHoleList
+  have hC : IsHoleList G C := h.isWheel.isHoleList
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := h.inF6
   have heven : Even (cycCount G Y C C.length) :=
-    even_cycCount_of_wheel hBerge h.wheel
+    even_cycCount_of_wheel hBerge h.isWheel
   obtain ⟨π, hπ2, hπ⟩ := exists_parity_function hC heven
   -- a mono-parity class has a single `π`-value
   have hmono : ∀ Z : Set V, ¬ HasOppositeParityPair G C Y Z → (∀ z ∈ Z, z ∈ C) →
@@ -464,10 +486,13 @@ private theorem cross_parity [Finite V] {G : SimpleGraph V} {C : List V} {Y : Se
   have hm₁ := hmono _ h1 hC₁
   have hm₂ := hmono _ h2 hC₂
   -- `x₁` and `x₂` cannot lie in the same class
-  have hx₁' : x₁ ∈ rimAttachments G C (F \ {fk}) ∪ rimAttachments G C (F \ {f₁}) := h.union ▸ h.att₁
-  have hx₂' : x₂ ∈ rimAttachments G C (F \ {fk}) ∪ rimAttachments G C (F \ {f₁}) := h.union ▸ h.att₂
+  have hx₁' : x₁ ∈ rimAttachments G C (F \ {fk}) ∪ rimAttachments G C (F \ {f₁}) :=
+    h.rimAttachments_eq_union ▸ h.x₁_mem_rimAttachments
+  have hx₂' : x₂ ∈ rimAttachments G C (F \ {fk}) ∪ rimAttachments G C (F \ {f₁}) :=
+    h.rimAttachments_eq_union ▸ h.x₂_mem_rimAttachments
+  have ho := h.oppositeWheelParity
   have hπx : π x₁ ≠ π x₂ := fun he =>
-    h.opp.not_same ((hπ x₁ x₂ h.opp.left_mem h.opp.right_mem h.opp.ne).mpr he)
+    ho.not_same ((hπ x₁ x₂ ho.left_mem ho.right_mem ho.ne).mpr he)
   -- so there are `u ∈ X₁` and `v ∈ X₂` of different `π`-value
   obtain ⟨u, hu, v, hv, huv⟩ :
       ∃ u ∈ rimAttachments G C (F \ {fk}), ∃ v ∈ rimAttachments G C (F \ {f₁}), π u ≠ π v := by
@@ -557,7 +582,6 @@ theorem false_of_minimal_mixed_attachments [Finite V] {G : SimpleGraph V} (hG : 
     (hopp : OppositeWheelParity G C Y x₁ x₂) (hnadj : ¬ G.Adj x₁ x₂) :
     False := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨P, f₁, fk, hcfg⟩ :=
     exists_config hG hw hFC hFY hFconn hFnc hFcard hmin hx₁ hx₂ hopp hnadj
   have h3 : ¬ HasOppositeParityPair G C Y (rimAttachments G C (F \ {fk})) :=

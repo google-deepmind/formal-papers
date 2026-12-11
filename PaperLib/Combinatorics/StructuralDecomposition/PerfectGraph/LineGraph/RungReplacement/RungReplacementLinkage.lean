@@ -40,9 +40,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- A vertex lies on a path with its last vertex dropped exactly when it lies on the path and is not
 the last vertex. -/
 theorem mem_dropLast {G : SimpleGraph V} {P : List V} {a b x : V}
@@ -51,7 +50,6 @@ theorem mem_dropLast {G : SimpleGraph V} {P : List V} {a b x : V}
     ((List.getLast?_eq_some_getLast hP.ne_nil).symm.trans hP.getLast?_eq)
   rw [mem_dropLast_iff hP.nodup hP.ne_nil, he]
 
-omit [Fintype V] [DecidableEq V] in
 /-- The two ends of an induced path with at least three vertices are not adjacent. -/
 theorem ends_nonadj {G : SimpleGraph V} {P : List V} {a b : V}
     (hP : IsPathFrom G P a b) (hlen : 3 ≤ P.length) : ¬ G.Adj a b := by
@@ -59,15 +57,13 @@ theorem ends_nonadj {G : SimpleGraph V} {P : List V} {a b : V}
   rwa [getElem_zero_of_head? hP.head?_eq (by omega),
     getElem_last_of_getLast? hP.getLast?_eq (by omega)] at h
 
-omit [DecidableEq V] [Fintype V] in
-private theorem link_extended [Finite V] {G : SimpleGraph V} {a b : Fin 3 → V} {R : Fin 3 → List V}
+private theorem link_extended {G : SimpleGraph V} {a b : Fin 3 → V} {R : Fin 3 → List V}
     (h : FormPrism G a b (R 0) (R 1) (R 2))
     (hlen : 3 ≤ (R 1).length) (y : V) (hya : G.Adj y (a 1))
     (hy0 : ∃ x ∈ (R 0).dropLast, G.Adj y x)
     (hy2 : (∃ x ∈ R 2, G.Adj y x) ∨ G.Adj y (b 1)) :
     VertexCanBeLinkedOntoTriangle G y (a 0) (a 1) (a 2) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hA, hB, hAB, hp, hc⟩ := formPrism_family.mp h
   have ha (i : Fin 3) : a i ∈ R i := mem_of_head?_eq_some (hp i).2.1
   have hb (i : Fin 3) : b i ∈ R i := mem_of_getLast?_eq_some (hp i).2.2
@@ -134,11 +130,10 @@ private theorem link_extended [Finite V] {G : SimpleGraph V} {a b : Fin 3 → V}
     · exact ⟨x, List.mem_append_left _ hx, hyx⟩
     · exact ⟨b 1, by simp, hyb⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- In a prism in a Berge graph, a vertex adjacent to the second top vertex but not to the first or
 third, with a neighbour in the third rung or at the second bottom vertex, has no neighbour in the
 first rung before its last vertex. -/
-theorem no_neighbor_before_end [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
+theorem no_neighbor_before_end {G : SimpleGraph V} (hG : IsBerge G)
     {a b : Fin 3 → V} {R : Fin 3 → List V}
     (h : FormPrism G a b (R 0) (R 1) (R 2)) (hlen : 3 ≤ (R 1).length)
     {y : V} (hy0 : ¬ G.Adj y (a 0)) (hy1 : G.Adj y (a 1))
@@ -146,7 +141,6 @@ theorem no_neighbor_before_end [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
     (hyb : (∃ x ∈ R 2, G.Adj y x) ∨ G.Adj y (b 1)) :
     ∀ x ∈ (R 0).dropLast, ¬ G.Adj y x := by
   classical
-  have := Fintype.ofFinite V
   intro x hx hyx
   have hlink := link_extended h hlen y hy1 ⟨x, hx, hyx⟩ hyb
   rcases adj_two_of_linked_onto_triangle G hG y _ _ _ hlink with hh | hh | hh

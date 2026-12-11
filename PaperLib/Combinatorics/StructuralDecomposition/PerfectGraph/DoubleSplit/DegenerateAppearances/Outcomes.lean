@@ -44,9 +44,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with no induced subgraph isomorphic to the line graph of `K₃,₃`, and suppose
 every appearance of `K₄` in `G` or in its complement is degenerate. Then `G` is a double split
 graph, or `G` admits a balanced skew partition, or `G` or its complement admits a proper 2-join, or
@@ -67,7 +66,6 @@ theorem doubleSplit_or_decomposition_of_degenerate_k4 [Finite V] (G : SimpleGrap
     (AdmitsProper2Join G ∨ AdmitsProper2Join Gᶜ) ∨
     (¬ Appears G (⊤ : SimpleGraph (Fin 4)) ∧ ¬ Appears Gᶜ (⊤ : SimpleGraph (Fin 4))) := by
   classical
-  have := Fintype.ofFinite V
   exact doubleSplitOutcome_of_steps G hG hdegG hdegGc hnoL33
     (fun Gx =>
       exists_striation_of_degenerate_k4 Gx)

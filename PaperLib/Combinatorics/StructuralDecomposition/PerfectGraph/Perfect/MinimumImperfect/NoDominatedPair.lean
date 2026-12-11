@@ -10,6 +10,8 @@ module
 
 public import PaperLib.Combinatorics.SimpleGraph.Chordal.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Perfect.MinimumImperfect.Complement
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Perfect.CliqueNumber
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Perfect.MinimumImperfect.NotColourable
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.Tactic.TypeStar
 import Cslib.Tactic.Membership
@@ -35,61 +37,6 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-universe u v
-
-private theorem cliqueNum_le_of_embedding_attempt_4
-    {U : Type u} {V : Type v} [Finite U] [Finite V]
-    {G : SimpleGraph U} {H : SimpleGraph V} (f : G ↪g H) :
-    G.cliqueNum ≤ H.cliqueNum := by
-  classical
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  obtain ⟨s, hs⟩ := G.exists_isNClique_cliqueNum
-  rw [← hs.card_eq]
-  have hclique : H.IsClique (s.map f.toEmbedding) := by
-    intro x hx y hy hxy
-    rcases Finset.mem_map.1 hx with ⟨x', hx', rfl⟩
-    rcases Finset.mem_map.1 hy with ⟨y', hy', rfl⟩
-    exact f.map_adj_iff.mpr
-      (hs.isClique hx' hy' (fun h => hxy (congrArg f h)))
-  simpa using hclique.card_le_cliqueNum
-
-private theorem cliqueNum_eq_of_iso_attempt_4
-    {U : Type u} {V : Type v} [Finite U] [Finite V]
-    {G : SimpleGraph U} {H : SimpleGraph V} (e : G ≃g H) :
-    G.cliqueNum = H.cliqueNum := by
-  classical
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  exact le_antisymm
-    (cliqueNum_le_of_embedding_attempt_4 e.toEmbedding)
-    (cliqueNum_le_of_embedding_attempt_4 e.symm.toEmbedding)
-
-private theorem perfect_colorable_cliqueNum_attempt_4
-    {U : Type u} [Finite U]
-    (G : SimpleGraph U) (hGperfect : G.IsPerfect) :
-    G.Colorable G.cliqueNum := by
-  classical
-  have := Fintype.ofFinite U
-  have hIcolor : (G.induce Set.univ).Colorable (G.induce Set.univ).cliqueNum := by
-    apply SimpleGraph.chromaticNumber_le_iff_colorable.mp
-    exact le_of_eq (hGperfect Set.finite_univ)
-  have htransport : G.Colorable (G.induce Set.univ).cliqueNum :=
-    SimpleGraph.Colorable.of_hom (SimpleGraph.induceUnivIso G).symm.toHom hIcolor
-  have homega : (G.induce Set.univ).cliqueNum = G.cliqueNum :=
-    cliqueNum_eq_of_iso_attempt_4 (SimpleGraph.induceUnivIso G)
-  simpa only [homega] using htransport
-
-private theorem perfect_chromaticNumber_eq_cliqueNum_attempt_4
-    {U : Type u} [Finite U]
-    (G : SimpleGraph U) (hGperfect : G.IsPerfect) :
-    G.chromaticNumber = (G.cliqueNum : ℕ∞) := by
-  classical
-  have := Fintype.ofFinite U
-  exact le_antisymm
-    (perfect_colorable_cliqueNum_attempt_4 G hGperfect).chromaticNumber_le
-    SimpleGraph.cliqueNum_le_chromaticNumber
-
 /-- A graph that is not perfect, while all its proper induced subgraphs are perfect, has no
 nonadjacent dominated pair. -/
 private theorem not_dominated_nonadjacent
@@ -99,7 +46,6 @@ private theorem not_dominated_nonadjacent
     (hGproper : ∀ X : Set W, X ≠ Set.univ → (G.induce X).IsPerfect)
     (a b : W) (hab : a ≠ b) (hnonadj : ¬ G.Adj a b)
     (hdom : (G.neighborSet b \ ({a} : Set W)) ⊆ (G.neighborSet a \ ({b} : Set W))) : False := by
-  have := Fintype.ofFinite W
   classical
   let S : Set W := ({b} : Set W)ᶜ
   have hSproper : S ≠ Set.univ := by
@@ -107,9 +53,8 @@ private theorem not_dominated_nonadjacent
     have hbS : b ∈ S := hS ▸ Set.mem_univ b
     simp [S] at hbS
   have hSperfect : (G.induce S).IsPerfect := hGproper S hSproper
-  have hSclique : (G.induce S).cliqueNum ≤ G.cliqueNum :=
-    cliqueNum_le_of_embedding_attempt_4 (SimpleGraph.Embedding.induce S)
-  obtain ⟨C⟩ := (perfect_colorable_cliqueNum_attempt_4 (G.induce S) hSperfect).mono hSclique
+  obtain ⟨C⟩ :=
+    (colorable_cliqueNum_of_isPerfect (G.induce S) hSperfect).mono (G.cliqueNum_induce_le S)
   let aS : S := ⟨a, by simpa [S] using hab⟩
   let color : W → Fin G.cliqueNum := fun x =>
     if hx : x = b then C aS else C ⟨x, by simpa [S] using hx⟩
@@ -132,18 +77,7 @@ private theorem not_dominated_nonadjacent
           (G.induce S).Adj aS ⟨x, by simpa [S] using hxb⟩)).symm
       · simpa [color, hxb, hyb] using C.valid ((SimpleGraph.induce_adj).mpr hxy :
           (G.induce S).Adj ⟨x, by simpa [S] using hxb⟩ ⟨y, by simpa [S] using hyb⟩)
-  apply hGnonperfect
-  intro X _
-  by_cases hX : X = Set.univ
-  · subst X
-    have htransport : (G.induce Set.univ).Colorable G.cliqueNum :=
-      SimpleGraph.Colorable.of_hom (SimpleGraph.induceUnivIso G).toHom hGcolor
-    have homega : (G.induce Set.univ).cliqueNum = G.cliqueNum :=
-      cliqueNum_eq_of_iso_attempt_4 (SimpleGraph.induceUnivIso G)
-    have hIcolor : (G.induce Set.univ).Colorable (G.induce Set.univ).cliqueNum := by
-      simpa only [homega] using htransport
-    exact le_antisymm hIcolor.chromaticNumber_le SimpleGraph.cliqueNum_le_chromaticNumber
-  · exact perfect_chromaticNumber_eq_cliqueNum_attempt_4 (G.induce X) (hGproper X hX)
+  exact not_colorable_cliqueNum_of_minimal G hGnonperfect hGproper hGcolor
 
 /-- If `K` is not perfect but every proper induced subgraph is perfect, then for distinct `p, q` the
 neighbours of `q` other than `p` are not all neighbours of `p`. -/

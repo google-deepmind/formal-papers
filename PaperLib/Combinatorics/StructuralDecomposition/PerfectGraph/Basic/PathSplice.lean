@@ -101,7 +101,7 @@ theorem isPathList_append_at_end {G : SimpleGraph V} {p q : List V} {a b c : V}
     by_cases hilast : i = p.length - 1
     · have hpi : p[i]'hip = c := by
         rw [getElem_eq_of_eq hip (by omega) hilast]; exact hpc
-      rw [hpi, ← hq0, path_adj_iff hql hnq hkq]
+      rw [hpi, ← hq0, hql.adj_iff hnq hkq]
       constructor
       · rintro (h | h) <;> omega
       · intro h; left; omega
@@ -126,7 +126,7 @@ theorem isPathList_append_at_end {G : SimpleGraph V} {p q : List V} {a b c : V}
     rcases lt_or_ge i p.length with hip | hip
     · rcases lt_or_ge j p.length with hjp | hjp
       · rw [List.getElem_append_left hip, List.getElem_append_left hjp,
-          path_adj_iff hpl hip hjp]
+          hpl.adj_iff hip hjp]
       · exact cross i j hip hjp hi hj
     · rcases lt_or_ge j p.length with hjp | hjp
       · rw [SimpleGraph.adj_comm, cross j i hjp hip hj hi]
@@ -134,7 +134,7 @@ theorem isPathList_append_at_end {G : SimpleGraph V} {p q : List V} {a b c : V}
       · have hit : i - p.length < q.tail.length := by omega
         have hjt : j - p.length < q.tail.length := by omega
         rw [List.getElem_append_right hip, List.getElem_append_right hjp, hget _ hit,
-          hget _ hjt, path_adj_iff hql (by omega) (by omega)]
+          hget _ hjt, hql.adj_iff (by omega) (by omega)]
         omega
   · rw [List.head?_append, hph]; rfl
   · rcases eq_or_ne q.tail [] with hte | hte

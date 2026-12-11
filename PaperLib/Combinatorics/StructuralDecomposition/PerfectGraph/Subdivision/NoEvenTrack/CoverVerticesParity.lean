@@ -36,9 +36,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
-omit [Fintype W] [DecidableEq W] in
 /-- The first element of a list equals its `head?` value. -/
 private theorem head_getElem {l : List W} {a : W} (h : l.head? = some a)
     (h0 : 0 < l.length) : l[0]'h0 = a := by
@@ -46,7 +45,6 @@ private theorem head_getElem {l : List W} {a : W} (h : l.head? = some a)
   | nil => simp at h0
   | cons x t => simp only [List.head?_cons, Option.some.injEq] at h; simpa using h
 
-omit [Fintype W] [DecidableEq W] in
 /-- The last element of a nonempty list equals its `getLast?` value. -/
 private theorem last_getElem {l : List W} {b : W} (h : l.getLast? = some b)
     (h0 : 0 < l.length) : l[l.length - 1]'(by omega) = b := by
@@ -57,14 +55,12 @@ private theorem last_getElem {l : List W} {b : W} (h : l.getLast? = some b)
   rw [h2]
   exact (List.getLast_eq_getElem hne).symm
 
-omit [Fintype W] [DecidableEq W] in
 /-- Equal list indices give equal elements. -/
 private theorem getElem_idx_eq {l : List W} {i j : ℕ} (hij : i = j)
     (hi : i < l.length) (hj : j < l.length) : l[i]'hi = l[j]'hj := by
   subst hij
   rfl
 
-omit [Fintype W] [DecidableEq W] in
 /-- Extending a track `P` outside `{c₁, c₂}` by the marked edges `c₁a₁` and `c₂a₂` gives an odd
 track between `c₁` and `c₂`. -/
 private theorem exists_odd_track_between_cover {H : SimpleGraph W} {X : Set (Sym2 W)}
@@ -155,17 +151,15 @@ private theorem exists_odd_track_between_cover {H : SimpleGraph W} {X : Set (Sym
     omega
   exact hnotrack ⟨Q, h5, hQ.1, heven, hfirstX, hlastX, hclean⟩
 
-omit [DecidableEq W] [Fintype W] in
 /-- Let `H` be bipartite and suppose there is no even track between edges of `X`. If `X` has two
 disjoint edges, every edge of `X` is at `c₁` or `c₂`, and the vertices other than `c₁, c₂` form a
 connected set, then `c₁` and `c₂` lie on different sides of the bipartition. -/
-theorem differentBiparity_of_two_vertex_cover [Finite W] (H : SimpleGraph W) (hbip : H.IsBipartite)
+theorem differentBiparity_of_two_vertex_cover (H : SimpleGraph W) (hbip : H.IsBipartite)
     (X : Set (Sym2 W)) (hnotrack : NoEvenTrackBetweenEdges H X)
     (c₁ c₂ : W) (hconn : ConnectedSet H (({c₁, c₂} : Set W)ᶜ))
     (hcover : X ⊆ incidentEdges H c₁ ∪ incidentEdges H c₂)
     (hdisj : TwoDisjointEdges X) :
     DifferentBiparity H c₁ c₂ := by
-  have := Fintype.ofFinite W
   classical
   obtain ⟨e, heX, f, hfX, hef⟩ := hdisj
   obtain ⟨e₁, ⟨⟨he₁E, he₁c⟩, he₁X⟩, e₂, ⟨⟨he₂E, he₂c⟩, he₂X⟩, he₁e₂⟩ :

@@ -45,7 +45,6 @@ theorem attachments_subset_of_connected_minor
     (X : Set V) (hX : X = attachments G F (A ∪ B ∪ C ∪ D)) :
     X ⊆ A ∪ B ∨ X ⊆ C ∪ D ∨ X ⊆ A ∪ C ∨ X ⊆ B ∪ D := by
   classical
-  have := Fintype.ofFinite V
   exact
     minor_attachments_subset_of_maximalCube
       G hG A B C D hcube F hF hFconn hFminor X hX

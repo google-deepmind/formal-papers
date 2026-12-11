@@ -63,7 +63,6 @@ imperfect Berge graph. It admits no proper homogeneous pair and no balanced skew
 contradicts the decomposition theorem `isBasic_or_decomposition_of_isBerge`. -/
 private theorem no_minimumImperfect {W : Type*} [Finite W]
     (G : SimpleGraph W) (hG : MinimumImperfect G) : False := by
-  have := Fintype.ofFinite W
   classical
   have hGc : MinimumImperfect Gᶜ := minimumImperfect_compl hG
   rcases isBasic_or_decomposition_of_isBerge G (minimumImperfect_berge hG) with h | (h | h) | h | h

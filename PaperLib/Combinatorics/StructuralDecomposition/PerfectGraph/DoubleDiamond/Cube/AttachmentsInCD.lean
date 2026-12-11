@@ -138,14 +138,13 @@ private theorem false_of_square_and_cd_path {V : Type*} {G : SimpleGraph V} (hG 
 
 /-- Let `(A, B, C, D)` be a cube in a graph in `F₅`, and let `F` be a connected set outside the cube
 whose set `X` of attachments lies in `C ∪ D`. Then `X ∩ C` is complete to `X ∩ D`. -/
-theorem complete_attachments_of_subset_cd {V : Type*} [Finite V]
+theorem complete_attachments_of_subset_cd {V : Type*}
     (G : SimpleGraph V) (hG : InF5 G)
     (A B C D : Set V) (hcube : IsCube G A B C D)
     (F : Set V) (hF : F ⊆ (A ∪ B ∪ C ∪ D)ᶜ) (hFconn : ConnectedSet G F)
     (X : Set V) (hX : X = attachments G F (A ∪ B ∪ C ∪ D))
     (hXCD : X ⊆ C ∪ D) :
     G.IsCompleteBetween (X ∩ C) (X ∩ D) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨⟨⟨-, dAC, dAD, dBC, dBD, -⟩, -⟩, -, sAB, -⟩ := id hcube
   -- No vertex of `F` has a neighbour in `A ∪ B`, since every attachment lies in `C ∪ D`.

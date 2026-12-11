@@ -88,7 +88,6 @@ private theorem k4_neighbourhoods [Finite U] {G : SimpleGraph V} {J : SimpleGrap
       (∀ w : U, J.Adj i w ↔ (w = h ∨ w = j ∨ w = k)) ∧
       (∀ w : U, J.Adj j w ↔ (w = h ∨ w = i ∨ w = k)) ∧
       (∀ w : U, J.Adj k w ↔ (w = h ∨ w = i ∨ w = j)) := by
-  have := Fintype.ofFinite U
   classical
   have hhi : J.Adj h i := htrav.1
   have hjk : J.Adj j k := htrav'.1
@@ -162,8 +161,6 @@ private theorem optimal_with_same_traversal [Finite V] [Finite U]
     ∃ R' : U → U → List V,
       OptimalChoice G J S N (attachments G F (stripSystemVertices J S)) R' ∧
       IsTraversal G J N F f₁ fn R' i j := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   have hij : J.Adj i j := htrav.1
   have hijne : i ≠ j := hij.ne
@@ -285,8 +282,6 @@ private theorem k4_endgame [Finite V] [Finite U]
     (htrav : IsTraversal G J N F f₁ fn R h i)
     (htrav' : IsTraversal G J N F f₁ fn R' j k) :
     False := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   -- the six edges of `K₄`
   have hhi : J.Adj h i := (hNh i).mpr (Or.inl rfl)
@@ -418,8 +413,6 @@ theorem false_of_hasDifferentTraversals [Finite V] [Finite U]
       BroadChoice G J S N (attachments G F (stripSystemVertices J S)) Rc)
     (hdiffTrav : HasDifferentTraversals G J S N F f₁ fn) :
     False := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   obtain ⟨R₀, R₀', a, b, a', b', hR₀, hR₀', htrav₀, htrav₀', hdiff⟩ := hdiffTrav
   obtain ⟨R, hopt, htrav⟩ := optimal_with_same_traversal G hG J hJ S N hSN F

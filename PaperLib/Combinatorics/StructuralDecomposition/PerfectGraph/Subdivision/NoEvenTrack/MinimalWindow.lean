@@ -41,7 +41,7 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
 /-- Every edge in `X` has an end on the list `C`. -/
 @[expose] def MeetsEveryEdge (X : Set (Sym2 W)) (C : List W) : Prop :=
@@ -57,7 +57,6 @@ variable {W : Type*} [Fintype W] [DecidableEq W]
     Set (Sym2 W) :=
   (incidentEdges H c \ X) \ trackEdges C
 
-omit [DecidableEq W] [Fintype W] in
 /-- The only edge of a track incident with its first vertex is its first edge. -/
 theorem head_edge_unique {H : SimpleGraph W} {q : List W} (hq : IsTrackList H q)
     (h2 : 2 ≤ q.length) {e : Sym2 W} (he : e ∈ trackEdges q)
@@ -72,7 +71,6 @@ theorem head_edge_unique {H : SimpleGraph W} {q : List W} (hq : IsTrackList H q)
   · have hki : (0 : ℕ) = k + 1 := hq.2.1.getElem_inj_iff.mp h
     omega
 
-omit [DecidableEq W] [Fintype W] in
 /-- The only edge of a track incident with its last vertex is its last edge. -/
 theorem last_edge_unique {H : SimpleGraph W} {q : List W} (hq : IsTrackList H q)
     (h2 : 2 ≤ q.length) {e : Sym2 W} (he : e ∈ trackEdges q)
@@ -88,7 +86,6 @@ theorem last_edge_unique {H : SimpleGraph W} {q : List W} (hq : IsTrackList H q)
     subst k
     rfl
 
-omit [DecidableEq W] [Fintype W] in
 /-- If a shortest window has length at least two, its left end meets a marked edge outside it. -/
 private theorem markedEdgesOffTrack_left_nonempty {H : SimpleGraph W} {X : Set (Sym2 W)}
     (hXE : X ⊆ H.edgeSet) {B : List W} (hbranch : IsBranch H B) {i j : ℕ}
@@ -128,7 +125,6 @@ private theorem markedEdgesOffTrack_left_nonempty {H : SimpleGraph W} {X : Set (
   rw [hClen, hnewlen] at hm
   omega
 
-omit [DecidableEq W] [Fintype W] in
 /-- If a shortest window has length at least two, its right end meets a marked edge outside it. -/
 private theorem markedEdgesOffTrack_right_nonempty {H : SimpleGraph W} {X : Set (Sym2 W)}
     (hXE : X ⊆ H.edgeSet) {B : List W} (hbranch : IsBranch H B) {i j : ℕ}
@@ -174,9 +170,8 @@ private theorem markedEdgesOffTrack_right_nonempty {H : SimpleGraph W} {X : Set 
   rw [hClen, hnewlen] at hm
   omega
 
-omit [DecidableEq W] [Fintype W] in
 /-- A shortest interval of `B` which meets every edge of `X`. -/
-theorem exists_minimal_window [Finite W] (H : SimpleGraph W) (X : Set (Sym2 W))
+theorem exists_minimal_window (H : SimpleGraph W) (X : Set (Sym2 W))
     (hXE : X ⊆ H.edgeSet) (hdisj : TwoDisjointEdges X)
     (hB : SomeBranchMeetsAll H X) :
     ∃ (B : List W) (i j : ℕ), ∃ (hi : i < B.length) (hj : j < B.length),
@@ -187,7 +182,6 @@ theorem exists_minimal_window [Finite W] (H : SimpleGraph W) (X : Set (Sym2 W))
       ∀ (i' j' : ℕ), i' ≤ j' → j' < B.length →
         MeetsEveryEdge X (trackSlice B i' j') →
         (trackSlice B i j).length ≤ (trackSlice B i' j').length := by
-  have := Fintype.ofFinite W
   classical
   obtain ⟨B, hbranch, hmeetB⟩ := hB
   have hBpos : 0 < B.length := List.length_pos_of_ne_nil hbranch.1.1

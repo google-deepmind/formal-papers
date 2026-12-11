@@ -46,26 +46,25 @@ open PaperLib.SimpleGraph (IsBerge)
 /-- The last step of `exists_prism_through_branch`. The tracks `P₁`, `P₂` and `B` from `c₁` to `c₂`
 have odd length, at least three, and meet only at their ends. So their rungs form the required
 prism. -/
-private theorem prism_of_three_odd_tracks {V W : Type*} [Finite V] [Finite W] {G : SimpleGraph V}
+private theorem prism_of_three_odd_tracks {V W : Type*} {G : SimpleGraph V}
     {H : SimpleGraph W} {K : Set V} {φ : H.lineGraph ≃g SimpleGraph.induce K G} {B : List W}
     {hBtwo : 2 ≤ B.length} {c₁ c₂ : W} (hfrom : IsTrackFrom H B c₁ c₂) (hodd : Odd (trackLength B))
     (hlen : 3 ≤ trackLength B) (hcne : c₁ ≠ c₂) (hcnadj : ¬H.Adj c₁ c₂) {col : H.Coloring Bool}
     (hcolne : col c₁ ≠ col c₂) (r₁ : V) (hdef_r₁ : r₁ = firstRungVertex φ B hfrom.isTrackList hBtwo)
     (r₂ : V) (hdef_r₂ : r₂ = lastRungVertex φ B hfrom.isTrackList hBtwo)
-    (hr₁ : r₁ ∈ NSet G H K φ c₁) (hr₂ : r₂ ∈ NSet G H K φ c₂) {a₁ a₂ : V} (ha₁r : a₁ ≠ r₁)
+    (hr₁ : r₁ ∈ vertexStar G H K φ c₁) (hr₂ : r₂ ∈ vertexStar G H K φ c₂) {a₁ a₂ : V} (ha₁r :
+        a₁ ≠ r₁)
     (ha₂r : a₂ ≠ r₁) {P₁ : List W} {hP₁two : 2 ≤ P₁.length} {P₂ : List W} {hP₂two : 2 ≤ P₂.length}
     (hP₁ : IsTrackFrom H P₁ c₁ c₂) (hP₂ : IsTrackFrom H P₂ c₁ c₂)
     (ha₁first : firstRungVertex φ P₁ (IsTrackFrom.isTrackList hP₁) hP₁two = a₁)
     (ha₂first : firstRungVertex φ P₂ (IsTrackFrom.isTrackList hP₂) hP₂two = a₂)
     (hdB₁ : ∀ z ∈ B, z ∈ P₁ → z = c₁ ∨ z = c₂) (hdB₂ : ∀ z ∈ B, z ∈ P₂ → z = c₁ ∨ z = c₂)
     (hdP₁P₂ : ∀ z ∈ P₁, z ∈ P₂ → z = c₁ ∨ z = c₂) :
-    ∃ (b₁ : V) (b₂ : V) (P₁ : List V) (P₂ : List V) (R : List V), b₁ ∈ NSet G H K φ c₂ ∧
-      b₂ ∈ NSet G H K φ c₂ ∧ FormPrism G ![a₁, a₂, r₁] ![b₁, b₂, r₂] P₁ P₂ R ∧
+    ∃ (b₁ : V) (b₂ : V) (P₁ : List V) (P₂ : List V) (R : List V), b₁ ∈ vertexStar G H K φ c₂ ∧
+      b₂ ∈ vertexStar G H K φ c₂ ∧ FormPrism G ![a₁, a₂, r₁] ![b₁, b₂, r₂] P₁ P₂ R ∧
       Even (pathLength P₁) ∧ Even (pathLength P₂) ∧ Even (pathLength R) ∧ 2 ≤ pathLength P₁ ∧
       2 ≤ pathLength P₂ ∧ 2 ≤ pathLength R ∧ (∀ v ∈ P₁, v ∈ K) ∧ (∀ v ∈ P₂, v ∈ K) ∧ ∀ v ∈ R,
       v ∈ K := by
-  have := Fintype.ofFinite W
-  have := Fintype.ofFinite V
   subst hdef_r₁
   set r₁ : V := firstRungVertex φ B hfrom.isTrackList hBtwo with hdef_r₁
   subst hdef_r₂
@@ -82,10 +81,10 @@ private theorem prism_of_three_odd_tracks {V W : Type*} [Finite V] [Finite W] {G
   have hP₂three := three_le_trackLength_of_odd_of_nonadj hP₂ hP₂odd hcnadj
   let b₁ : V := lastRungVertex φ P₁ hP₁.isTrackList hP₁two
   let b₂ : V := lastRungVertex φ P₂ hP₂.isTrackList hP₂two
-  have hb₁ : b₁ ∈ NSet G H K φ c₂ := by
+  have hb₁ : b₁ ∈ vertexStar G H K φ c₂ := by
     refine ⟨lastTrackEdge P₁ hP₁two, lastTrackEdge_mem hP₁.isTrackList hP₁two, ?_, rfl⟩
     exact ⟨lastTrackEdge_mem hP₁.isTrackList hP₁two, lastTrackEdge_contains hP₁ hP₁two⟩
-  have hb₂ : b₂ ∈ NSet G H K φ c₂ := by
+  have hb₂ : b₂ ∈ vertexStar G H K φ c₂ := by
     refine ⟨lastTrackEdge P₂ hP₂two, lastTrackEdge_mem hP₂.isTrackList hP₂two, ?_, rfl⟩
     exact ⟨lastTrackEdge_mem hP₂.isTrackList hP₂two, lastTrackEdge_contains hP₂ hP₂two⟩
   have hform := formPrism_of_three_tracks φ hP₁ hP₂ hfrom hP₁two hP₂two hBtwo
@@ -122,7 +121,7 @@ private theorem prism_of_three_odd_tracks {V W : Type*} [Finite V] [Finite W] {G
 /-- The middle step of `exists_prism_through_branch`. Expand the tracks `Q₁` and `Q₂` of `J` into
 tracks `P₁` and `P₂` of `H` from `c₁` to `c₂`. These and `B` meet only at their ends, and `P₁` and
 `P₂` start with the edges of `a₁` and `a₂`. Then the last step applies. -/
-private theorem prism_of_three_tracks_in_J {V U W : Type*} [Finite V] [Finite U] [Finite W]
+private theorem prism_of_three_tracks_in_J {V U W : Type*}
     {G : SimpleGraph V} {J : SimpleGraph U} {H : SimpleGraph W} {K : Set V}
     {φ : H.lineGraph ≃g SimpleGraph.induce K G} {B : List W} {hBtwo : 2 ≤ B.length} {c₁ c₂ : W}
     (hfrom : IsTrackFrom H B c₁ c₂) (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B)
@@ -132,7 +131,8 @@ private theorem prism_of_three_tracks_in_J {V U W : Type*} [Finite V] [Finite U]
     {col : H.Coloring Bool} (hcolne : col c₁ ≠ col c₂) {r₁ : V}
     (hr₁def : r₁ = firstRungVertex φ B (IsTrackFrom.isTrackList hfrom) hBtwo) {r₂ : V}
     (hr₂def : r₂ = lastRungVertex φ B (IsTrackFrom.isTrackList hfrom) hBtwo)
-    (hr₁ : r₁ ∈ NSet G H K φ c₁) (hr₂ : r₂ ∈ NSet G H K φ c₂) {a₁ a₂ : V} (ha₁r : a₁ ≠ r₁)
+    (hr₁ : r₁ ∈ vertexStar G H K φ c₁) (hr₂ : r₂ ∈ vertexStar G H K φ c₂) {a₁ a₂ : V} (ha₁r :
+        a₁ ≠ r₁)
     (ha₂r : a₂ ≠ r₁) {e₁ : Sym2 W} {he₁E : e₁ ∈ H.edgeSet} (he₁inc : e₁ ∈ incidentEdges H c₁)
     (ha₁eq : a₁ = ↑(φ ⟨e₁, he₁E⟩)) {e₂ : Sym2 W} {he₂E : e₂ ∈ H.edgeSet}
     (he₂inc : e₂ ∈ incidentEdges H c₁) (ha₂eq : a₂ = ↑(φ ⟨e₂, he₂E⟩)) {x₁ : U} (hux₁ : J.Adj u x₁)
@@ -142,14 +142,11 @@ private theorem prism_of_three_tracks_in_J {V U W : Type*} [Finite V] [Finite U]
     (hd₁₂ : ∀ v_1 ∈ Q₁, v_1 ∈ Q₂ → v_1 = u ∨ v_1 = v) {rest₁ rest₂ : List U}
     (hQ₁shape : Q₁ = u :: x₁ :: rest₁) (hQ₂shape : Q₂ = u :: x₂ :: rest₂)
     (havoid₁ : s(u, v) ∉ trackEdges Q₁) (havoid₂ : s(u, v) ∉ trackEdges Q₂) :
-    ∃ (b₁ : V) (b₂ : V) (P₁ : List V) (P₂ : List V) (R : List V), b₁ ∈ NSet G H K φ c₂ ∧
-      b₂ ∈ NSet G H K φ c₂ ∧ FormPrism G ![a₁, a₂, r₁] ![b₁, b₂, r₂] P₁ P₂ R ∧
+    ∃ (b₁ : V) (b₂ : V) (P₁ : List V) (P₂ : List V) (R : List V), b₁ ∈ vertexStar G H K φ c₂ ∧
+      b₂ ∈ vertexStar G H K φ c₂ ∧ FormPrism G ![a₁, a₂, r₁] ![b₁, b₂, r₂] P₁ P₂ R ∧
       Even (pathLength P₁) ∧ Even (pathLength P₂) ∧ Even (pathLength R) ∧ 2 ≤ pathLength P₁ ∧
       2 ≤ pathLength P₂ ∧ 2 ≤ pathLength R ∧ (∀ v ∈ P₁, v ∈ K) ∧ (∀ v ∈ P₂, v ∈ K) ∧ ∀ v ∈ R,
       v ∈ K := by
-  have := Fintype.ofFinite W
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite U
   let P₁ : List W := expandTracks ι T Q₁
   let P₂ : List W := expandTracks ι T Q₂
   have hP₁ : IsTrackFrom H P₁ c₁ c₂ := by
@@ -220,7 +217,7 @@ private theorem prism_of_three_tracks_in_J {V U W : Type*} [Finite V] [Finite U]
 tracks of the subdivision from `u` to two neighbours `x₁` and `x₂` of `u`, which differ from each
 other and from `v`. Since `J` is 3-connected, there are three tracks from `u` to `v` that meet only
 at their ends and start with the edges `u v`, `u x₁` and `u x₂`. Then the middle step applies. -/
-private theorem prism_of_two_star_edges {V U W : Type*} [Finite V] [Finite U] [Finite W]
+private theorem prism_of_two_star_edges {V U W : Type*} [Finite U]
     {G : SimpleGraph V} {J : SimpleGraph U} (hJ : IsKConnected J 3) {H : SimpleGraph W} {K : Set V}
     {φ : H.lineGraph ≃g SimpleGraph.induce K G} {B : List W} {hBtwo : 2 ≤ B.length} {c₁ c₂ : W}
     (hfrom : IsTrackFrom H B c₁ c₂) (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B)
@@ -233,16 +230,14 @@ private theorem prism_of_two_star_edges {V U W : Type*} [Finite V] [Finite U] [F
     {col : H.Coloring Bool} (hcolne : col c₁ ≠ col c₂) {r₁ : V}
     (hr₁def : r₁ = firstRungVertex φ B (IsTrackFrom.isTrackList hfrom) hBtwo) {r₂ : V}
     (hr₂def : r₂ = lastRungVertex φ B (IsTrackFrom.isTrackList hfrom) hBtwo)
-    (hr₁ : r₁ ∈ NSet G H K φ c₁) (hr₂ : r₂ ∈ NSet G H K φ c₂) :
-    ∀ (a₁ a₂ : V), a₁ ∈ NSet G H K φ c₁ → a₂ ∈ NSet G H K φ c₁ → a₁ ≠ r₁ → a₂ ≠ r₁ → a₁ ≠ a₂ →
-      ∃ (b₁ : V) (b₂ : V) (P₁ : List V) (P₂ : List V) (R : List V), b₁ ∈ NSet G H K φ c₂ ∧
-      b₂ ∈ NSet G H K φ c₂ ∧ FormPrism G ![a₁, a₂, r₁] ![b₁, b₂, r₂] P₁ P₂ R ∧
+    (hr₁ : r₁ ∈ vertexStar G H K φ c₁) (hr₂ : r₂ ∈ vertexStar G H K φ c₂) :
+    ∀ (a₁ a₂ : V), a₁ ∈ vertexStar G H K φ c₁ → a₂ ∈ vertexStar G H K φ c₁ → a₁ ≠ r₁ → a₂ ≠ r₁ → a₁
+        ≠ a₂ →
+      ∃ (b₁ : V) (b₂ : V) (P₁ : List V) (P₂ : List V) (R : List V), b₁ ∈ vertexStar G H K φ c₂ ∧
+      b₂ ∈ vertexStar G H K φ c₂ ∧ FormPrism G ![a₁, a₂, r₁] ![b₁, b₂, r₂] P₁ P₂ R ∧
       Even (pathLength P₁) ∧ Even (pathLength P₂) ∧ Even (pathLength R) ∧ 2 ≤ pathLength P₁ ∧
       2 ≤ pathLength P₂ ∧ 2 ≤ pathLength R ∧ (∀ v ∈ P₁, v ∈ K) ∧ (∀ v ∈ P₂, v ∈ K) ∧ ∀ v ∈ R,
       v ∈ K := by
-  have := Fintype.ofFinite W
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite U
   intro a₁ a₂ ha₁ ha₂ ha₁r ha₂r ha₁₂
   obtain ⟨e₁, he₁E, he₁inc, ha₁eq⟩ := ha₁
   obtain ⟨e₂, he₂E, he₂inc, ha₂eq⟩ := ha₂
@@ -324,7 +319,7 @@ private theorem prism_of_two_star_edges {V U W : Type*} [Finite V] [Finite U] [F
 any two distinct vertices `a₁, a₂` of the clique at `c₁` other than `r₁`, there is a prism in `G[K]`
 formed by the rung and two other paths, with triangles `{a₁, a₂, r₁}` and a triangle in the clique
 at `c₂`, and all three paths even of length at least two. -/
-theorem exists_prism_through_branch {V U W : Type*} [Finite V] [Finite U]
+theorem exists_prism_through_branch {V U W : Type*} [Finite U]
     [Finite W]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (H : SimpleGraph W) (K : Set V) (φ : H.lineGraph ≃g G.induce K)
@@ -332,19 +327,16 @@ theorem exists_prism_through_branch {V U W : Type*} [Finite V] [Finite U]
     (B : List W) (c₁ c₂ : W)
     (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
     (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B) :
-    ∃ r₁ r₂ : V, r₁ ∈ NSet G H K φ c₁ ∧ r₂ ∈ NSet G H K φ c₂ ∧
+    ∃ r₁ r₂ : V, r₁ ∈ vertexStar G H K φ c₁ ∧ r₂ ∈ vertexStar G H K φ c₂ ∧
       r₁ ∈ trackRung φ B hfrom.isTrackList ∧ r₂ ∈ trackRung φ B hfrom.isTrackList ∧
-      ∀ a₁ a₂ : V, a₁ ∈ NSet G H K φ c₁ → a₂ ∈ NSet G H K φ c₁ →
+      ∀ a₁ a₂ : V, a₁ ∈ vertexStar G H K φ c₁ → a₂ ∈ vertexStar G H K φ c₁ →
         a₁ ≠ r₁ → a₂ ≠ r₁ → a₁ ≠ a₂ →
         ∃ (b₁ b₂ : V) (P₁ P₂ R : List V),
-          b₁ ∈ NSet G H K φ c₂ ∧ b₂ ∈ NSet G H K φ c₂ ∧
+          b₁ ∈ vertexStar G H K φ c₂ ∧ b₂ ∈ vertexStar G H K φ c₂ ∧
           FormPrism G ![a₁, a₂, r₁] ![b₁, b₂, r₂] P₁ P₂ R ∧
           Even (pathLength P₁) ∧ Even (pathLength P₂) ∧ Even (pathLength R) ∧
           2 ≤ pathLength P₁ ∧ 2 ≤ pathLength P₂ ∧ 2 ≤ pathLength R ∧
           (∀ v ∈ P₁, v ∈ K) ∧ (∀ v ∈ P₂, v ∈ K) ∧ (∀ v ∈ R, v ∈ K) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   classical
   have hsub : IsSubdivision J H := happ.isBipartiteSubdivision.1
   have hbip : H.IsBipartite := happ.isBipartiteSubdivision.2
@@ -407,11 +399,11 @@ theorem exists_prism_through_branch {V U W : Type*} [Finite V] [Finite U]
     exact (Nat.not_even_iff_odd.mpr hodd) heven
   obtain ⟨r₁, hr₁def⟩ : ∃ r, r = firstRungVertex φ B hfrom.isTrackList hBtwo := ⟨_, rfl⟩
   obtain ⟨r₂, hr₂def⟩ : ∃ r, r = lastRungVertex φ B hfrom.isTrackList hBtwo := ⟨_, rfl⟩
-  have hr₁ : r₁ ∈ NSet G H K φ c₁ := by
+  have hr₁ : r₁ ∈ vertexStar G H K φ c₁ := by
     rw [hr₁def]
     refine ⟨firstTrackEdge B hBtwo, firstTrackEdge_mem hfrom.isTrackList hBtwo, ?_, rfl⟩
     exact ⟨firstTrackEdge_mem hfrom.isTrackList hBtwo, firstTrackEdge_contains hfrom hBtwo⟩
-  have hr₂ : r₂ ∈ NSet G H K φ c₂ := by
+  have hr₂ : r₂ ∈ vertexStar G H K φ c₂ := by
     rw [hr₂def]
     refine ⟨lastTrackEdge B hBtwo, lastTrackEdge_mem hfrom.isTrackList hBtwo, ?_, rfl⟩
     exact ⟨lastTrackEdge_mem hfrom.isTrackList hBtwo, lastTrackEdge_contains hfrom hBtwo⟩

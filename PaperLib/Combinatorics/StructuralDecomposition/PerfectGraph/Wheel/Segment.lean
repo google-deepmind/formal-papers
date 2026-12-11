@@ -148,12 +148,12 @@ theorem length_le_of_path_prefix (hC : IsHoleList G C) {T : List V} {k : ℕ}
   have i0 : (0 : ℕ) < (C.rotate k).length := by omega
   have i1 : T.length - 1 < (C.rotate k).length := by omega
   have hadjC : G.Adj ((C.rotate k)[0]'i0) ((C.rotate k)[T.length - 1]'i1) :=
-    (hole_adj_iff hCr i0 i1).mpr (Or.inr (by
+    (hCr.adj_iff i0 i1).mpr (Or.inr (by
       rw [show T.length - 1 + 1 = (C.rotate k).length by omega, Nat.mod_self]))
   have hadj : G.Adj (T[0]'hpos) (T[T.length - 1]'h1) := by
     rw [hpre.getElem hpos, hpre.getElem h1]
     exact hadjC
-  have := (path_adj_iff hT hpos h1).mp hadj
+  have := (hT.adj_iff hpos h1).mp hadj
   omega
 
 /-- Positions of the vertices of a prefix of a rotation. -/

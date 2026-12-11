@@ -53,13 +53,13 @@ theorem CommonNeighbourCase.mem_rung_iff (y : V) : y ∈ R ↔ y ∈ edgeImage �
   constructor
   · intro hy
     have h : y ∈ {x : V | x ∈ R} := hy
-    rw [hc.rungSet] at h
+    rw [hc.setOf_mem_R_eq] at h
     exact h
   · intro hy
-    have h : y ∈ {x : V | x ∈ R} := by rw [hc.rungSet]; exact hy
+    have h : y ∈ {x : V | x ∈ R} := by rw [hc.setOf_mem_R_eq]; exact hy
     exact h
 
-private theorem a₂_adj_rung [Finite V] {y : V} (hy : y ∈ R) (hne : y ≠ r₂) : ¬ G.Adj hc.a₂ y := by
+private theorem a₂_adj_rung {y : V} (hy : y ∈ R) (hne : y ≠ r₂) : ¬ G.Adj hc.a₂ y := by
   intro hadj
   have hxR : hc.a₂ ∉ edgeImage φ (trackEdges q) := fun hcon =>
     CommonNeighbourCase.a₂_not_mem_rung hc ((CommonNeighbourCase.mem_rung_iff hc _).mpr hcon)
@@ -71,7 +71,7 @@ private theorem a₂_adj_rung [Finite V] {y : V} (hy : y ∈ R) (hne : y ≠ r�
     rw [hc.int₂] at this
     exact hne this
 
-private theorem a₂_adj_path [Finite V] {y : V} (hy : y ∈ P) (hne : y ≠ p₂) : ¬ G.Adj hc.a₂ y := by
+private theorem a₂_adj_path {y : V} (hy : y ∈ P) (hne : y ≠ p₂) : ¬ G.Adj hc.a₂ y := by
   intro hadj
   by_cases hy₁ : y = p₁
   · subst hy₁
@@ -81,7 +81,7 @@ private theorem a₂_adj_path [Finite V] {y : V} (hy : y ∈ P) (hne : y ≠ p�
       (StarStarContext.mid_adj_mem hc.ctx hy hy₁ hne (CommonNeighbourCase.a₂_mem_K hc) hadj.symm).1
 
 /-- `a₂` lies off `T` and is adjacent on `T` precisely to `a₃`. -/
-private theorem a₂_adj_T_facts [Finite V] {T : List V} {a₃ : V}
+private theorem a₂_adj_T_facts {T : List V} {a₃ : V}
     (hT : IsPathFrom G T a₃ r₁) (hTK : ∀ x ∈ T, x ∈ K)
     (ha₃w : a₃ ∈ N w) (hTN₂ : ∀ x ∈ T, x ∉ N c₂)
     (hTw : ∀ x ∈ T, x ∈ N w → x = a₃) :
@@ -103,7 +103,7 @@ private theorem a₂_adj_T_facts [Finite V] {T : List V} {a₃ : V}
     exact hTw _ hx ((mem_star_iff (StarStarContext.star_eq hc.ctx) he).mpr (hvw ▸ hv2))
 
 /-- Gluing `T` with the tail of the rung and `a₂` yields a hole of length `T.length + R.length`. -/
-private theorem hole_through_rung [Finite V] {T : List V} {a₃ : V}
+private theorem hole_through_rung {T : List V} {a₃ : V}
     (hT : IsPathFrom G T a₃ r₁) (hT2 : 2 ≤ T.length) (hTK : ∀ x ∈ T, x ∈ K)
     (hTN₂ : ∀ x ∈ T, x ∉ N c₂) (hTR : ∀ x ∈ T, x ∈ R → x = r₁)
     (ha₂T : hc.a₂ ∉ T) (ha₂a₃ : G.Adj hc.a₂ a₃) (ha₂T' : ∀ x ∈ T, G.Adj hc.a₂ x → x = a₃) :
@@ -131,7 +131,7 @@ private theorem hole_through_rung [Finite V] {T : List V} {a₃ : V}
     obtain ⟨j, hj, hjy⟩ := List.mem_iff_getElem.mp (List.mem_cons_of_mem r₁ hy)
     have hadj' : G.Adj ((r₁ :: x1 :: t1)[0]'(by simp)) ((r₁ :: x1 :: t1)[j]'hj) := by
       simpa [hjy] using hadj
-    have := (path_adj_iff hc.rung.isPathList (by simp) hj).mp hadj'
+    have := (hc.rung.isPathList.adj_iff (by simp) hj).mp hadj'
     have hj1 : j = 1 := by omega
     subst hj1
     exact hjy.symm
@@ -191,7 +191,7 @@ private theorem hole_through_rung [Finite V] {T : List V} {a₃ : V}
     omega
 
 /-- Gluing `T` with `P` and `a₂` yields a hole when `p₁` is adjacent to `r₁`. -/
-private theorem hole_through_path [Finite V] {T : List V} {a₃ : V}
+private theorem hole_through_path {T : List V} {a₃ : V}
     (hp₁r₁ : G.Adj p₁ r₁) (hT : IsPathFrom G T a₃ r₁) (hT2 : 2 ≤ T.length)
     (hTK : ∀ x ∈ T, x ∈ K) (hTN₂ : ∀ x ∈ T, x ∉ N c₂) (ha₁T : hc.a₁ ∉ T)
     (ha₂T : hc.a₂ ∉ T) (ha₂a₃ : G.Adj hc.a₂ a₃) (ha₂T' : ∀ x ∈ T, G.Adj hc.a₂ x → x = a₃) :
@@ -251,7 +251,7 @@ private theorem hole_through_path [Finite V] {T : List V} {a₃ : V}
         · exact absurd hx (hdisjTP _ (isPathFrom_ends_mem hT).1)
 
 /-- If `p₁` is adjacent to `r₁`, then `G` has two holes of different parity. -/
-theorem CommonNeighbourCase.holes_of_adj_rung_end [Finite V] (hp₁r₁ : G.Adj p₁ r₁) :
+theorem CommonNeighbourCase.holes_of_adj_rung_end (hp₁r₁ : G.Adj p₁ r₁) :
     ∃ C D : List V, IsHoleList G C ∧ IsHoleList G D ∧ C.length % 2 ≠ D.length % 2 := by
   classical
   obtain ⟨T, a₃, hT, hT2, hTK, ha₃w, hTN₂, ha₁T, hTR, hTw⟩ :=

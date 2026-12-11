@@ -14,7 +14,7 @@ import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Prism.LongOdd
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.RousselRubio.HatOrLeap
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.WheelSystem.HeightTwo.CommonFacts
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.NonadjacentEnds.UniqueCompleteEdge
-import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.ParityTools
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.PathParity
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.PathFacts
 import Mathlib.Tactic.TypeStar
 import Cslib.Tactic.Membership
@@ -42,9 +42,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- The entries of the list `z-u-pᵢ-⋯-pₙ-x₁` beyond its first two are the entries of `P` from
 position `i`. -/
 theorem getElem_shorter_hole {z u : V} {P : List V} {i m : ℕ} (hm : m < P.length) (him : i ≤ m)
@@ -53,10 +52,9 @@ theorem getElem_shorter_hole {z u : V} {P : List V} {i m : ℕ} (hm : m < P.leng
   have he : i + (m - i) = m := by omega
   simp only [List.getElem_cons_succ, List.getElem_drop, he]
 
-omit [DecidableEq V] [Fintype V] in
 /-- Extracts the adjacency pattern of a leap `(a, b)` for `C₁ = z :: x 2 :: P.drop i` across the
 edge `x 1 - z`. -/
-private theorem leap_adj_facts_of_shorter_hole [Finite V] {G : SimpleGraph V}
+private theorem leap_adj_facts_of_shorter_hole {G : SimpleGraph V}
     {z : V} {A₀ : Set V} {x : ℕ → V} {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y)
     {P : List V} (hP : IsPathFrom G P (x 0) (x 1)) (hzP : z ∉ P)
     {i : ℕ} (hi3 : i + 2 < P.length)
@@ -68,7 +66,6 @@ private theorem leap_adj_facts_of_shorter_hole [Finite V] {G : SimpleGraph V}
       G.Adj b (P[P.length - 2]'(by omega)) ∧
       (∀ m (hm : m < P.length), i ≤ m → m + 1 < P.length → ¬ G.Adj a (P[m]'hm)) ∧
       (∀ m (hm : m < P.length), i ≤ m → m + 2 < P.length → ¬ G.Adj b (P[m]'hm)) := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hYsub, _, _, _, _, _⟩ := hHyp
   have ⟨_, hC₁nd, _⟩ := hC₁
@@ -135,10 +132,9 @@ private theorem leap_adj_facts_of_shorter_hole [Finite V] {G : SimpleGraph V}
     have := (hbadj (m - i + 2) (by omega)).mp hadj
     omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Builds the induced path `(a :: x 2 :: T) ++ [b]` from `a` to `b` for a leap `(a, b)` on the
 shorter hole `z :: x 2 :: P.drop i`. -/
-private theorem isPathFrom_leap_shorter_hole [Finite V] {G : SimpleGraph V}
+private theorem isPathFrom_leap_shorter_hole {G : SimpleGraph V}
     {z : V} {A₀ : Set V} {x : ℕ → V} {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y)
     {P : List V} (hP : IsPathFrom G P (x 0) (x 1))
     (hPI : ∀ w ∈ interior P, w ∈ wheelSystemA G z A₀ x 1) (hx2P : x 2 ∉ P)
@@ -152,7 +148,6 @@ private theorem isPathFrom_leap_shorter_hole [Finite V] {G : SimpleGraph V}
     let T : List V := (P.drop i).take (P.length - 2 - i + 1)
     IsPathFrom G ((a :: x 2 :: T) ++ [b]) a b ∧
       ((a :: x 2 :: T) ++ [b]).length = (z :: x 2 :: P.drop i).length := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hYsub, _, _, _, _, _⟩ := hHyp
   have ⟨hPl, _, _⟩ := hP
@@ -205,7 +200,6 @@ private theorem isPathFrom_leap_shorter_hole [Finite V] {G : SimpleGraph V}
       List.length_nil]
     omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Derives a contradiction from a leap `(a, b)` for `C₁ = z :: x 2 :: P.drop i` by building the odd
 path `a - x 2 - pᵢ - ⋯ - pₙ - b` with `{x 0, x 1}`-complete ends. -/
 private theorem false_of_leap_path_shorter_hole [Finite V] {G : SimpleGraph V} (hF5 : InF5 G)
@@ -224,7 +218,6 @@ private theorem false_of_leap_path_shorter_hole [Finite V] {G : SimpleGraph V} (
     (hanot : ∀ m (hm : m < P.length), i ≤ m → m + 1 < P.length → ¬ G.Adj a (P[m]'hm))
     (hbnot : ∀ m (hm : m < P.length), i ≤ m → m + 2 < P.length → ¬ G.Adj b (P[m]'hm)) :
     False := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hYsub, _, hYx0, hYx1, _, _⟩ := hHyp
   have ⟨hPl, hPhead, hPlast⟩ := hP
@@ -294,7 +287,6 @@ private theorem false_of_leap_path_shorter_hole [Finite V] {G : SimpleGraph V} (
     obtain ⟨r, hr⟩ := hC₁even
     simp only [List.length_cons, List.length_drop] at h3 hr; omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- In the setting of the height-two theorem, let `y ∈ Y`, and let `P = x₀-p₁-⋯-pₙ-x₁` be a path
 with interior in `A₁` and at least five vertices. Suppose `x₂` is adjacent to neither `x₀` nor `x₁`,
 `z` is `Y`-complete, and `P` has no `Y`-complete edge. Let `pᵢ` be the last neighbour of `x₂` on
@@ -316,7 +308,6 @@ theorem last_neighbour_eq_last_of_complete [Finite V] {G : SimpleGraph V} (hG : 
     {k : ℕ} (hk : k + 1 < P.length) (hik : i ≤ k)
     (hkc : VertexComplete G (P[k]'(by omega)) (Y \ {y})) :
     i = P.length - 2 := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨hF5, _⟩, _⟩ := hG
   have ⟨⟨⟨hBerge, _⟩, _⟩, _⟩ := hF5

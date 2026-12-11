@@ -177,7 +177,6 @@ theorem isPerfect_innerGadget
       | Sum.inr i, Sum.inr j =>
           (i = 0 ∧ j = 1) ∨ (i = 1 ∧ j = 0)) :
     F.IsPerfect := by
-  have := Fintype.ofFinite V
   classical
   rcases hAB with
     ⟨hABdisj, hAne, hBne, hAcover, hBcover, hCC, hCA, hAC, hAA⟩

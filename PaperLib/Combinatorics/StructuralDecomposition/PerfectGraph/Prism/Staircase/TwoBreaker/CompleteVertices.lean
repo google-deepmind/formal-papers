@@ -107,7 +107,6 @@ private theorem exists_Q_anticomplete_second_rung [Finite V] {G : SimpleGraph V}
     (hminS : ∀ (k : ℕ) (hk : k < R₀.length), k < iS → ¬ VertexComplete G (R₀[k]'hk) Q)
     (hmaxT : ∀ (k : ℕ) (hk : k < R₀.length), iT < k → ¬ VertexComplete G (R₀[k]'hk) Q) :
     ∃ q ∈ Q, ∀ x ∈ R₂, ¬ G.Adj q x := by
-  have := Fintype.ofFinite V
   classical
   have hlenGe := h.four_le_length
   have hR₂len : 2 ≤ R₂.length := by
@@ -127,7 +126,7 @@ private theorem exists_Q_anticomplete_second_rung [Finite V] {G : SimpleGraph V}
     have : holeLength (R₀ ++ R₂.reverse) = R₀.length + R₂.length := by simp [holeLength]
     omega
   have hiTeq : iT = iS + 1 := by
-    have := (path_adj_iff h.isPathList_banister hiS hiT).mp hst; omega
+    have := (h.isPathList_banister.adj_iff hiS hiT).mp hst; omega
   have hsR₀ : (R₀[iS]'hiS) ∈ R₀ := List.getElem_mem hiS
   have htR₀ : (R₀[iT]'hiT) ∈ R₀ := List.getElem_mem hiT
   have honly : ∀ w ∈ R₀ ++ R₂.reverse, VertexComplete G w Q →
@@ -153,7 +152,7 @@ private theorem exists_Q_anticomplete_second_rung [Finite V] {G : SimpleGraph V}
       exact path_ne_of_ne_index h.isPathList_banister hiT h.length_pos (by omega)
     · rw [← h.getElem_last]
       exact path_ne_of_ne_index h.isPathList_banister hiT (by omega) (by omega)
-  rcases hat_or_leap_of_complete_edge G h.berge Q h.anticonnectedSet_Q (R₀ ++ R₂.reverse)
+  rcases hat_or_leap_of_complete_edge G h.isBerge Q h.anticonnectedSet_Q (R₀ ++ R₂.reverse)
       hhole hcQ hclen (R₀[iS]'hiS) (R₀[iT]'hiT) ((hmemc _).mpr (Or.inl hsR₀))
       ((hmemc _).mpr (Or.inl htR₀)) hst hsQ htQ honly with
     ⟨hh, hhQ, hhat⟩ | ⟨aa, haaQ, bb, _, hleap⟩
@@ -177,7 +176,6 @@ private theorem false_of_Q_anticomplete_second_rung [Finite V] {G : SimpleGraph 
     {iS : ℕ} (hiS : iS < R₀.length) (hiS0 : 0 < iS) (hiSlast : iS < R₀.length - 1)
     (hsQ : VertexComplete G (R₀[iS]'hiS) Q) (ha₁Q : VertexComplete G a₁ Q)
     {q : V} (hqQ : q ∈ Q) (hqR₂ : ∀ x ∈ R₂, ¬ G.Adj q x) : False := by
-  have := Fintype.ofFinite V
   classical
   have hrung₁ := hstep.rung₁
   have hrung₂ := hstep.rung₂
@@ -233,19 +231,18 @@ private theorem false_of_Q_anticomplete_second_rung [Finite V] {G : SimpleGraph 
   have hqconn : ConnectedSet G ({q} : Set V) := fun ⟨_, hu⟩ ⟨_, hv⟩ => by
     simp only [Set.mem_singleton_iff] at hu hv; subst hu; subst hv
     exact SimpleGraph.Reachable.refl _
-  have h104 := attachments_eq_rung_ends_of_none_in_third G h.berge
-    (fun ⟨n, H, K', happ, _⟩ => h.noK4 ⟨n, H, K', happ⟩)
+  have h104 := attachments_eq_rung_ends_of_none_in_third G h.isBerge
+    (fun ⟨n, H, K', happ, _⟩ => h.not_appears_K4 ⟨n, H, K', happ⟩)
     (![a₀, a₁, a₂] : Fin 3 → V) (![b₀, b₁, b₂] : Fin 3 → V)
     (![R₀, R₁, R₂] : Fin 3 → List V) K ({q} : Set V)
     (by simpa using hprism) (by simp [hKdef]) hFK hqconn
-    (fun hev => absurd ⟨_, _, _, _, _, hev⟩ h.noPrism) (by simpa using hFloc) hR₃
+    (fun hev => absurd ⟨_, _, _, _, _, hev⟩ h.not_exists_isEvenPrism) (by simpa using hFloc) hR₃
   exact absurd h104.1 Set.not_nontrivial_singleton
 
 /-- Every vertex of `A` is complete to `Q`. -/
 private theorem vertexComplete_of_mem_A [Finite V] {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V}
     {R₀ : List V} {Q : Set V} (h : TwoBreakerSetup G A C B a₀ R₀ b₀ Q) :
     ∀ v ∈ A, VertexComplete G v Q := by
-  have := Fintype.ofFinite V
   classical
   by_contra hcon
   have hex : ∃ a' ∈ A, ¬ VertexComplete G a' Q := by
@@ -272,7 +269,7 @@ private theorem vertexComplete_of_mem_A [Finite V] {G : SimpleGraph V} {A C B : 
   have hR₁path := hstep.rung₁.isPathFrom
   have hR₂path := hstep.rung₂.isPathFrom
   obtain ⟨hprism, _, _, hoddR₂⟩ := formPrism_odd_of_step_banister G A C B a₀ b₀ a₁ b₁ a₂ b₂
-    R₀ R₁ R₂ h.staircase hstep h.berge h.noPrism
+    R₀ R₁ R₂ h.staircase hstep h.isBerge h.not_exists_isEvenPrism
   obtain ⟨_, _, _, _, _, _, _, hc02', hc12'⟩ := id hprism
   have hc02 : ∀ u ∈ R₀, ∀ v ∈ R₂, (G.Adj u v ↔ (u = a₀ ∧ v = a₂) ∨ (u = b₀ ∧ v = b₂)) := by
     simpa using hc02'
@@ -298,12 +295,12 @@ private theorem vertexComplete_of_mem_A [Finite V] {G : SimpleGraph V} {A C B : 
     have := (h.adj_mem_A_iff ha₁A iT hiT).mp hadj.symm; omega
   have hta₂ : ¬ G.Adj (R₀[iT]'hiT) a₂ := fun hadj => by
     have := (h.adj_mem_A_iff ha₂A iT hiT).mp hadj.symm; omega
-  have hR₂nc := not_vertexComplete_of_mem_second_rung G h.berge Q h.anticonnectedSet_Q
+  have hR₂nc := not_vertexComplete_of_mem_second_rung G h.isBerge Q h.anticonnectedSet_Q
     a₀ a₁ a₂ b₀ b₂ R₀ R₂ h.isPathFrom_banister hR₂path hc02 (h.adj_mem_A_iff ha₁A) ha₁R₂
     (h.not_mem_banister_of_mem_strip a₁ (Or.inl (Or.inl ha₁A))) (hstep.disjoint a₁ ha₁R₁) hdisj
     (h.not_mem_Q_of_mem_strip a₁ (Or.inl (Or.inl ha₁A))) iS iT hiS hiT hiS0 (by omega) (by omega)
     hminS hsQ htQ hta₁ hta₂ ha₁Q ha₂Q
-  have hst := adj_first_last_complete G h.berge Q h.anticonnectedSet_Q a₀ a₁ a₂ b₀ b₂ R₀ R₂
+  have hst := adj_first_last_complete G h.isBerge Q h.anticonnectedSet_Q a₀ a₁ a₂ b₀ b₂ R₀ R₂
     h.isPathFrom_banister hR₂path hc02 (h.adj_mem_A_iff ha₁A) hdisj h.not_mem_Q_of_mem_banister
     hR₂Q hR₂nc ha₁Q iS iT hiS hiT hiS0 hiTlast hlt hminS hmaxT hsQ htQ hoddS hoddT
     h.odd_banister hoddR₂
@@ -318,7 +315,6 @@ theorem vertexComplete_of_mem_end_classes [Finite V] {G : SimpleGraph V} {A C B 
     (h : TwoBreakerSetup G A C B a₀ R₀ b₀ Q) :
     ∀ v ∈ A ∪ B, VertexComplete G v Q := by
   classical
-  have := Fintype.ofFinite V
   rintro v (hv | hv)
   · exact vertexComplete_of_mem_A h v hv
   · exact vertexComplete_of_mem_A (TwoBreakerSetup.swap h) v hv
@@ -326,12 +322,11 @@ theorem vertexComplete_of_mem_end_classes [Finite V] {G : SimpleGraph V} {A C B 
 /-! ### Ingredients for the third claim -/
 
 /-- From step-connectedness: every vertex of `B` has a nonneighbour in `A`. -/
-private theorem exists_A_nonadj [Finite V] {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V}
+private theorem exists_A_nonadj {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V}
     {R₀ : List V}
     {Q : Set V} (h : TwoBreakerSetup G A C B a₀ R₀ b₀ Q) (b : V) (hb : b ∈ B) :
     ∃ a ∈ A, ¬ G.Adj a b := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hstep, hmem⟩ :=
     h.strip_stepConnected.exists_step b (Or.inl (Or.inr hb))
   have hABd : Disjoint A B := h.strip_stepConnected.disjoint.1
@@ -360,12 +355,11 @@ private theorem exists_A_nonadj [Finite V] {G : SimpleGraph V} {A C B : Set V} {
     · exact ha₁b₁ he
 
 /-- From step-connectedness: every vertex of `A` has a nonneighbour in `B`. -/
-private theorem exists_B_nonadj [Finite V] {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V}
+private theorem exists_B_nonadj {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V}
     {R₀ : List V}
     {Q : Set V} (h : TwoBreakerSetup G A C B a₀ R₀ b₀ Q) (a : V) (ha : a ∈ A) :
     ∃ b ∈ B, ¬ G.Adj a b := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨b, hb, hnadj⟩ := exists_A_nonadj (TwoBreakerSetup.swap h) a ha
   exact ⟨b, hb, fun hadj => hnadj hadj.symm⟩
 
@@ -374,12 +368,11 @@ private theorem exists_nonadj_ends_of_major [Finite V] {G : SimpleGraph V} {A C 
     {a₀ b₀ : V} {R₀ : List V} {Q : Set V} (h : TwoBreakerSetup G A C B a₀ R₀ b₀ Q)
     {v : V} (hvmaj : MajorForStaircase G A C B R₀ v) :
     ∃ a₁ ∈ A, ∃ b₁ ∈ B, G.Adj v a₁ ∧ G.Adj v b₁ ∧ ¬ G.Adj a₁ b₁ := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hvK, ⟨xA, hxA, hvxA⟩, ⟨yB, hyB, hvyB⟩, ⟨zR, hzR, hvzR⟩⟩ := hvmaj
   have hABd := h.strip_stepConnected.disjoint.1
-  obtain ⟨i, hi, -⟩ := existsUnique_staircase_vertex_case G h.berge h.noK4 h.noPrism
-    h.noBreaker A C B a₀ b₀ R₀ h.staircase_maximal v hvK
+  obtain ⟨i, hi, -⟩ := existsUnique_staircase_vertex_case G h.isBerge h.not_appears_K4
+    h.not_exists_isEvenPrism h.not_exists_isOneBreaker A C B a₀ b₀ R₀ h.staircase_maximal v hvK
   have hdiag : LeftDiagonal G A C B R₀ b₀ v ∨ RightDiagonal G A C B a₀ R₀ v ∨
       CentralForStaircase G A C B a₀ R₀ b₀ v := by
     fin_cases i
@@ -416,13 +409,12 @@ private theorem exists_nonadj_ends_of_major [Finite V] {G : SimpleGraph V} {A C 
 
 /-- Extending the banister `R₀` by nonadjacent vertices `a₁ ∈ A` and `b₁ ∈ B` yields an odd induced
 path `a₁ :: (R₀ ++ [b₁])` of length at least five. -/
-private theorem isPathFrom_extend_banister [Finite V] {G : SimpleGraph V} {A C B : Set V}
+private theorem isPathFrom_extend_banister {G : SimpleGraph V} {A C B : Set V}
     {a₀ b₀ : V} {R₀ : List V} {Q : Set V} (h : TwoBreakerSetup G A C B a₀ R₀ b₀ Q)
     {a₁ b₁ : V} (ha₁A : a₁ ∈ A) (hb₁B : b₁ ∈ B) (hnab : ¬ G.Adj a₁ b₁) :
     IsPathFrom G (a₁ :: (R₀ ++ [b₁])) a₁ b₁ ∧
       Odd (pathLength (a₁ :: (R₀ ++ [b₁]))) ∧
       5 ≤ pathLength (a₁ :: (R₀ ++ [b₁])) := by
-  have := Fintype.ofFinite V
   classical
   have ha₁b₁ne : a₁ ≠ b₁ := fun he =>
     Set.disjoint_left.mp h.strip_stepConnected.disjoint.1 ha₁A (he ▸ hb₁B)
@@ -452,7 +444,6 @@ theorem mem_or_vertexComplete_of_major [Finite V] {G : SimpleGraph V} {A C B : S
     (h : TwoBreakerSetup G A C B a₀ R₀ b₀ Q) (v : V)
     (hvmaj : MajorForStaircase G A C B R₀ v) :
     v ∈ Q ∨ VertexComplete G v Q := by
-  have := Fintype.ofFinite V
   classical
   by_contra hcon
   obtain ⟨hvQ, hvnc⟩ := not_or.mp hcon
@@ -492,7 +483,7 @@ theorem mem_or_vertexComplete_of_major [Finite V] {G : SimpleGraph V} {A C B : S
         ⟨fun hc => h.not_vertexComplete_a₀ fun x hx => hc x (Or.inl hx),
           fun hc => h.not_vertexComplete_b₀ fun x hx => hc x (Or.inl hx)⟩,
         ⟨w, hw, hwc⟩⟩
-    have heq := h.qmax (Q ∪ {v}) Set.subset_union_left h2b
+    have heq := h.maximal (Q ∪ {v}) Set.subset_union_left h2b
     exact hvQ (heq ▸ Or.inr rfl)
   have hnoedge : ¬ ∃ u ∈ (a₁ :: (R₀ ++ [b₁])), ∃ w ∈ (a₁ :: (R₀ ++ [b₁])),
       EdgeComplete G (Q ∪ {v}) u w := by
@@ -509,7 +500,7 @@ theorem mem_or_vertexComplete_of_major [Finite V] {G : SimpleGraph V} {A C B : S
     · exact G.irrefl hadj
   obtain ⟨iS, iT, hiS, hiT, hiS0, hiTlast, hlt, hsQ, _, _, _, _, _⟩ :=
     exists_first_last_complete_of_twoBreakerSetup h
-  rcases completeEdge_or_leap_or_short_antipath G h.berge (Q ∪ {v}) hQ₀anti
+  rcases completeEdge_or_leap_or_short_antipath G h.isBerge (Q ∪ {v}) hQ₀anti
       (a₁ :: (R₀ ++ [b₁])) a₁ b₁ hpath hpQ₀ hodd ha₁Q₀ hb₁Q₀ with
     hcase | ⟨-, aa, haaQ₀, bb, hbbQ₀, -, -, hne, -, hadja, hadjb⟩ | ⟨h3, -⟩
   · exact hnoedge hcase

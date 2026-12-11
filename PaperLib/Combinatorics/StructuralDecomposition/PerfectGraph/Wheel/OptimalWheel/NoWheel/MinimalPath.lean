@@ -49,7 +49,7 @@ private theorem shorten_clean_path {Y A F : Set V} {z v : V} (hzA : z ∉ A)
     IsPathFrom G S' z a ∧ 2 ≤ S'.length ∧ S'.length < S.length ∧
       (∀ u ∈ S', u ∉ F) ∧ (∀ u ∈ interior S', u ∉ Y ∧ ¬ VertexComplete G u Y) := by
   have hS0 : S[0]'(by omega) = z := getElem_zero_of_head? hSpath.2.1 (by omega)
-  have hnd : S.Nodup := path_nodup hSpath.1
+  have hnd : S.Nodup := hSpath.1.nodup
   have htake : IsPathFrom G (S.take (i + 1)) z (S[i]'(by omega)) := by
     refine ⟨isPathList_take hSpath.1 (by omega), ?_, ?_⟩
     · rw [List.head?_take, ite_eq_right (by omega)]

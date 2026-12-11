@@ -39,9 +39,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system for the frame `(z, A₀)`, and let `Y`
 satisfy the hypotheses of the height-two theorem. Assume the theorem holds for every smaller hub,
 also inside induced subgraphs. Let `y ∈ Y` be adjacent to `z` with `Y₀ = Y \ {y}` empty or
@@ -68,7 +67,6 @@ theorem false_of_wheel_case_nonadjacent_ends [Finite V] (G : SimpleGraph V) (hG 
     (hboth : (∃ w ∈ interior P, G.Adj (x 2) w) ∧
       (∃ w ∈ interior P, G.Adj y w)) : False := by
   classical
-  have := Fintype.ofFinite V
   have ⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
   obtain ⟨_, hnoEdge, _, _⟩ := rim_path_complete_vertices G hG z A₀ x hws Y hHyp ih y hyY
     hyz hY0 A hA hcex P hP hPint hPlen
@@ -104,7 +102,6 @@ theorem false_of_wheel_case_nonadjacent_ends [Finite V] (G : SimpleGraph V) (hG 
   exact false_of_wheel_case_ends hG hws hHyp hyY hP hP5 hx2nc
     hx20 hx21 hp2 hq2 hpny hqny hpc hqc hy2
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system for the frame `(z, A₀)`, and let `Y`
 satisfy the hypotheses of the height-two theorem. Assume the theorem holds for every smaller hub,
 also inside induced subgraphs. Let `y ∈ Y` be adjacent to `z` with `Y₀ = Y \ {y}` empty or
@@ -130,7 +127,6 @@ theorem false_of_complete_case_nonadjacent_ends [Finite V] (G : SimpleGraph V) (
     (hboth : (∃ w ∈ interior P, G.Adj (x 2) w) ∧
       (∃ w ∈ interior P, G.Adj y w)) : False := by
   classical
-  have := Fintype.ofFinite V
   have ⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
   obtain ⟨hfirst, hnoEdge, hp1nc, hpnnc⟩ := rim_path_complete_vertices G hG z A₀ x hws Y
     hHyp ih y hyY hyz hY0 A hA hcex P hP hPint hPlen

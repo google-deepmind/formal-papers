@@ -40,7 +40,7 @@ namespace PaperLib.PerfectGraph
 proof applies `PenultimateIncidence` to a track of four edges with `b` and `v` exchanged, and
 bipartiteness makes the complete edge at `b` unique. -/
 theorem triad_of_four_edge_track
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hbip : H.IsBipartite) (φ : H.lineGraph ≃g G.induce K) (Y : Set V)
     (hmin : ∀ Y₁ : Set V, Y₁ ⊂ Y → AnticonnectedSet G Y₁ →
@@ -62,7 +62,6 @@ theorem triad_of_four_edge_track
     (hv₁ : v ≠ b₁) (hv₂ : v ≠ b₂) (hub : u ≠ b) (huv : u ≠ v)
     (hg : g ∈ incidentEdges H v) (hgd₁ : g ≠ d₁) (hgd₂ : g ≠ d₂) :
     Triad G H K φ Y b := by
-  have := Fintype.ofFinite V
   classical
   have h9swap : PenultimateIncidence G H K φ Y y₂ y₁ := by
     intro Z hZ P hP hlen heven hfirst hlast hint f hf

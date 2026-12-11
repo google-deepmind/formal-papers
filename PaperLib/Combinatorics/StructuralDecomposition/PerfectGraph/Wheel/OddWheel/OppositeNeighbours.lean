@@ -62,7 +62,6 @@ theorem rim_neighbours_of_opposite_parity [Finite V] (G : SimpleGraph V) (hG : I
           ∀ u ∈ C, G.Adj v u → u ≠ p₁ → u ≠ p₂ → u ≠ p₃ → SameWheelParity G C Y u p₁) ∨
       IsWheel G C (Y ∪ {v})) := by
   classical
-  have := Fintype.ofFinite V
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hG
   exact outcomes_of_arcHasInteriorNeighbour hBerge hwheel
       hvC hvY hv

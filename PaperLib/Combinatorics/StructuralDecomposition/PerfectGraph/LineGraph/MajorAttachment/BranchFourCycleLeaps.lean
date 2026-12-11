@@ -363,7 +363,7 @@ private theorem short_antipath_pair
     path_adj_succ hQ.isAntipathList (i := 0) (by simp)
   have hqbNotC : ¬ Gᶜ.Adj q beta := by
     intro h
-    have hc := (path_adj_iff hQ.isAntipathList (i := 0) (j := 2)
+    have hc := (hQ.isAntipathList.adj_iff (i := 0) (j := 2)
       (by simp) (by simp)).mp h
     omega
   refine ⟨fun h => hqaC.2 h.symm, ?_⟩
@@ -512,7 +512,6 @@ theorem second_hung_track_edges
     (∀ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet), e ∈ trackEdges B →
       (G.Adj beta (↑(phi ⟨e, he⟩) : V) ↔
         e = s(B[0]'(by omega), B[1]'(by omega)))) := by
-  have := Fintype.ofFinite V
   classical
   have hZK : ∀ z ∈ ({alpha, beta} : Set V), z ∉ K := by
     intro z hz

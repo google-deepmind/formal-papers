@@ -62,7 +62,6 @@ theorem majorAttachmentOutcome_of_long_side_branch
     -- One of `B₁` and `B₂` has length greater than one.
     (hcase : 1 < trackLength B₁ ∨ 1 < trackLength B₂) :
     MajorAttachmentOutcome G m J n H K φ Y := by
-  have := Fintype.ofFinite V
   classical
   rcases hbc with ⟨hbV, hnon, he₁inc, he₁X₁, he₂inc, he₂X₂, he₃inc,
     he₃e₁, he₃e₂, hB₁, he₁B₁, hfrom₁, hB₂, he₂B₂, hfrom₂,

@@ -55,7 +55,6 @@ theorem false_of_hat_catching_triangle [Finite V] {G : SimpleGraph V} (hG : InF7
     (hYattach : ∀ h ∈ Y, ∃ w ∈ B, G.Adj h w)
     {h : V} (hhY : h ∈ Y) (hhat : IsHatForHole G D z p h) : False := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨-, -, -, hzp, hhz, hhp, hnoother⟩ := hhat
   have htri : IsTriangle G ({z,p,h} : Set V) := by
     refine ⟨?_, ?_⟩

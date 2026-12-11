@@ -37,9 +37,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system for the frame `(z, A₀)`, and let `Y`
 satisfy the hypotheses of the height-two theorem. Assume the theorem holds for every smaller hub,
 also inside induced subgraphs. Let `y ∈ Y` be adjacent to `z` with `Y₀ = Y \ {y}` empty or
@@ -62,7 +61,6 @@ theorem third_term_complete_or_rim_path [Finite V] (G : SimpleGraph V) (hG : InF
         (∀ w ∈ interior P, w ∈ A) ∧
         2 ≤ {e : Sym2 V | ∃ u ∈ P, ∃ v ∈ P, e = s(u, v) ∧
               EdgeComplete G (Y \ {y}) u v}.ncard) := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hYsub, _, hYx0, hYx1, hYx2, hYnb⟩ := hHyp
   have ⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩ := hG

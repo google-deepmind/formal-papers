@@ -42,9 +42,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with no appearance of a `K₄`-enlargement in `G` or its complement and no
 overshadowed appearance of `K₄` in either. Let `(S, T)` be a maximal striation, let `f` be a vertex
 off it, and let `X` be the set of neighbours of `f` in the striation. Then `X` is local for the
@@ -65,7 +64,6 @@ theorem local_or_resolves_of_maximalStriation [Finite V] (G : SimpleGraph V) (hG
     (X : Set V) (hX : X = G.neighborSet f ∩ striationVertices S T) :
     LocalForStriation G S T X ∨ ResolvesStriation G S T X := by
   classical
-  have := Fintype.ofFinite V
   subst hX
   have hsetup : MaximalStriationVertexHypotheses G S T f :=
       ⟨hG, hnoenl, hnoover, hnoovercompl, hL, hf⟩

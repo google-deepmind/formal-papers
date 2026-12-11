@@ -58,7 +58,6 @@ private theorem singleton_connected (H : SimpleGraph V) (v : V) :
 /-- Every vertex lies in a maximal anticonnected set of `G`. -/
 private theorem exists_anticomponent [Finite V] (G : SimpleGraph V) (v : V) :
     ∃ B : Set V, IsAnticomponent G Set.univ B ∧ v ∈ B := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨B, hB⟩ := Set.Finite.exists_maximal
     (s := {B : Set V | AnticonnectedSet G B ∧ v ∈ B}) (Set.toFinite _)
@@ -331,7 +330,7 @@ theorem exists_opposite_attachments_set [Finite V] (G : SimpleGraph V) (hG : InF
         omega
       rw [Set.ncard_univ] at h4
       have hcard' : Nat.card V = Fintype.card V := Nat.card_eq_fintype_card
-      have hle : C.length ≤ Fintype.card V := List.Nodup.length_le_card (hole_nodup hCh)
+      have hle : C.length ≤ Fintype.card V := List.Nodup.length_le_card hCh.nodup
       omega
   obtain ⟨hNconn, hXnbr⟩ := h152.2 hXYne
   have hXnt : ({v : V | VertexComplete G v Y}).Nontrivial := ⟨a, haY, b, hbY, hab⟩

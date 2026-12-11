@@ -83,7 +83,6 @@ private theorem common_end_of_first_subcase
     ∃ d : U, ∀ a b : U, J.Adj a b →
       (attachments G F (stripSystemVertices J S) ∩ S a b).Nonempty →
       d = a ∨ d = b := by
-  have := Fintype.ofFinite U
   obtain ⟨w, hwmem⟩ : (J.neighborSet a1 \ {a2}).Nonempty := by
     rw [← Set.ncard_pos (Set.toFinite _)]
     have := two_le_ncard_diff (a := a2) (three_le_degree_of_three_connected J hJ a1)
@@ -183,7 +182,6 @@ private theorem false_of_both_ends_complete
     (hexc2 : ∀ (w : U) (hw : J.Adj a2 w), w ≠ a1 →
       (↑(phi ⟨E a2 w, hEedge a2 w hw⟩) : V) ≠ r2)
     (hc1 : ∀ x ∈ Nc b1 \ {r1}, G.Adj p1 x) (hc2 : ∀ x ∈ Nc b2 \ {r2}, G.Adj p2 x) : False := by
-  have := Fintype.ofFinite U
   have hc1' : ∀ x ∈ {z : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
       e ∈ incidentEdges H (iota a1) ∧ z = (↑(phi ⟨e, he⟩) : V)} \ {r1}, G.Adj p1 x :=
     fun x hx => hc1 x (by rw [hNc b1, ← ha1]; exact hx)
@@ -227,7 +225,7 @@ of the four subcases of the branch outcome of the result on paths with nonlocal 
 for a path `P` of `F` and a branch `q` of `H`. Then some vertex `d` of `J` is an end of every edge
 whose strip meets the attachments of `F`. -/
 theorem common_end_of_branch_outcome
-    {V U W : Type*} [Finite V] [Finite U] [Finite W]
+    {V U W : Type*} [Finite U] [Finite W]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
     (F : Set V)
@@ -288,9 +286,6 @@ theorem common_end_of_branch_outcome
     ∃ d : U, ∀ a b : U, J.Adj a b →
       (attachments G F (stripSystemVertices J S) ∩ S a b).Nonempty →
       d = a ∨ d = b := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   classical
   obtain ⟨iota, E, -, hrange, hEedge, hincident, -, hEphi⟩ :=
     exists_rung_end_dictionary_of_iso G J hJ S N hSN H Rchoice hForms phi

@@ -42,7 +42,7 @@ open PaperLib.SimpleGraph (IsBerge)
 
 /-- If `Q` is odd, then `B₁` and `B₂` do not both have length more than one. -/
 theorem side_branches_not_both_long
-    {V : Type*} [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
+    {V : Type*} (G : SimpleGraph V) (hG : IsBerge G)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H)
@@ -59,7 +59,6 @@ theorem side_branches_not_both_long
     (f₁ f₂ f₃ : Sym2 (Fin n))
     (hf : BranchEndEdgeChoice G H K φ Y B₁ B₂ B₃ b₁ b₂ b₃ f₁ f₂ f₃)
     (hB₁long : 1 < trackLength B₁) (hB₂long : 1 < trackLength B₂) : False := by
-  have := Fintype.ofFinite V
   classical
   rcases hbc with ⟨hbV, hnon, he₁inc, he₁X₁, he₂inc, he₂X₂, he₃inc,
     he₃e₁, he₃e₂, hB₁, he₁B₁, hfrom₁, hB₂, he₂B₂, hfrom₂,

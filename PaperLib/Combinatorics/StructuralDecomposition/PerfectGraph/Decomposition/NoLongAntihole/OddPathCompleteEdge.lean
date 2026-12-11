@@ -49,7 +49,7 @@ private theorem false_of_four_path_and_odd_antipath {G : SimpleGraph V} (hG : In
     (hQint : ∀ w ∈ interior Q, w ∈ X) : False := by
   have hadj : ∀ (i j : ℕ) (hi : i < 4) (hj : j < 4),
       G.Adj ([p1, p2, p3, p4][i]'hi) ([p1, p2, p3, p4][j]'hj) ↔ (i + 1 = j ∨ j + 1 = i) :=
-    fun i j hi hj => path_adj_iff hpl hi hj
+    fun i j hi hj => hpl.adj_iff hi hj
   have e01 : G.Adj p1 p2 := (hadj 0 1 (by omega) (by omega)).mpr (Or.inl rfl)
   have e12 : G.Adj p2 p3 := (hadj 1 2 (by omega) (by omega)).mpr (Or.inl rfl)
   have e23 : G.Adj p3 p4 := (hadj 2 3 (by omega) (by omega)).mpr (Or.inl rfl)
@@ -87,7 +87,7 @@ private theorem false_of_four_path_and_odd_antipath {G : SimpleGraph V} (hG : In
       hp4Q hp1Q (fun h => h.2 e23.symm) (fun h => h.2 e01)
       (fun x hx h => h.2 (hp4c x (hQint x hx))) (fun x hx h => h.2 (hp1c x (hQint x hx)))
   have h4 := hG.2 (p1 :: p4 :: Q) hhole
-  rw [holeLength_cons_cons p4 p1 (path_ne_nil hQ'.isPathList)] at h4
+  rw [holeLength_cons_cons p4 p1 hQ'.isPathList.ne_nil] at h4
   omega
 
 /-- Let `G` be in `F₁₁`, let `X` be anticonnected, and let `P` be a path of odd length whose ends
@@ -99,7 +99,6 @@ theorem exists_edgeComplete_of_odd_path [Finite V] (G : SimpleGraph V) (hG : InF
     (huX : VertexComplete G u X) (hvX : VertexComplete G v X) :
     ∃ a ∈ P, ∃ b ∈ P, EdgeComplete G X a b := by
   classical
-  have := Fintype.ofFinite V
   by_contra hcon
   have hpl : IsPathList G P := hP.isPathList
   have hlenP : 2 ≤ P.length := by
@@ -110,8 +109,8 @@ theorem exists_edgeComplete_of_odd_path [Finite V] (G : SimpleGraph V) (hG : InF
   have hPn : (P[P.length - 1]'hnlt) = v := getElem_last_of_getLast? hP.getLast?_eq h0lt
   have hXP : X ⊆ {w : V | w ∈ P}ᶜ := fun x hxX hxP => by
     obtain ⟨k, hk, hkx⟩ := List.getElem_of_mem hxP
-    have hux := (path_adj_iff hpl h0lt hk).mp (by rw [hP0, hkx]; exact huX x hxX)
-    have hvx := (path_adj_iff hpl hnlt hk).mp (by rw [hPn, hkx]; exact hvX x hxX)
+    have hux := (hpl.adj_iff h0lt hk).mp (by rw [hP0, hkx]; exact huX x hxX)
+    have hvx := (hpl.adj_iff hnlt hk).mp (by rw [hPn, hkx]; exact hvX x hxX)
     have hpe := pathLength.eq_1 P; rcases hodd with ⟨m, hm⟩; omega
   rcases complete_edge_or_short_of_odd_path G hG.inF10.inF9.inF8.inF7.inF6.inF5 P u v hP hodd
       X hXP hX huX hvX with h1 | ⟨hlen3, c, d, hcd, Q, hQ, hQodd, hQint⟩

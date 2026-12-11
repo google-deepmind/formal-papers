@@ -197,20 +197,22 @@ private theorem knotLabel_adj_iff {V : Type*} {G : SimpleGraph V}
     fin_cases k <;> simp [h1, h2, h3, h4, hx1y1, hx1y1.symm, hx2y2, hx2y2.symm,
       (ends₂ i).1, (ends₂ i).2]
   have n1 : ¬ G.Adj x₁ y₁ :=
-    ((SimpleGraph.compl_adj G x₁ y₁).mp ((hQ₁.adj_iff 0 1 (by simp) (by simp)).mpr (by simp))).2
+    ((SimpleGraph.compl_adj G x₁ y₁).mp ((hQ₁.adj_iff (i := 0)
+        (j := 1) (by simp) (by simp)).mpr (by simp))).2
   have n2 : ¬ G.Adj x₂ y₂ :=
-    ((SimpleGraph.compl_adj G x₂ y₂).mp ((hQ₂.adj_iff 0 1 (by simp) (by simp)).mpr (by simp))).2
+    ((SimpleGraph.compl_adj G x₂ y₂).mp ((hQ₂.adj_iff (i := 0)
+        (j := 1) (by simp) (by simp)).mpr (by simp))).2
   have cc₁ : G.Adj x₁ x₂ := hcomp (by simp) (by simp)
   have cc₂ : G.Adj x₁ y₂ := hcomp (by simp) (by simp)
   have cc₃ : G.Adj y₁ x₂ := hcomp (by simp) (by simp)
   have cc₄ : G.Adj y₁ y₂ := hcomp (by simp) (by simp)
   rintro (i | i | i) (j | j | j)
-  · exact hP₁.adj_iff i j i.isLt j.isLt
+  · exact hP₁.adj_iff i.isLt j.isLt
   · exact iff_false_intro (hanti (List.getElem_mem i.isLt) (List.getElem_mem j.isLt))
   · exact ec₁ i j
   · exact iff_false_intro (fun h =>
       hanti (List.getElem_mem j.isLt) (List.getElem_mem i.isLt) h.symm)
-  · exact hP₂.adj_iff i j i.isLt j.isLt
+  · exact hP₂.adj_iff i.isLt j.isLt
   · exact ec₂ i j
   · simpa only [knotLabel, knotGraph, KnotAdj, SimpleGraph.adj_comm] using ec₁ j i
   · simpa only [knotLabel, knotGraph, KnotAdj, SimpleGraph.adj_comm] using ec₂ j i

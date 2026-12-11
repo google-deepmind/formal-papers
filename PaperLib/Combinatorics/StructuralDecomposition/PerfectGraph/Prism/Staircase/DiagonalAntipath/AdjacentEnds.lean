@@ -43,7 +43,7 @@ staircase be strongly maximal, and let `q₁-⋯-q_k` be an antipath whose inter
 left-diagonal and right-diagonal, with `q₁` left-diagonal and not right-diagonal and `q_k`
 right-diagonal and not left-diagonal. If `q₁` sees `a₀` and `q_k` sees `b₀`, then `q₁` is a left
 star and `q_k` is a right star. -/
-theorem stars_of_diagonal_antipath_of_adj_ends [Finite V]
+theorem stars_of_diagonal_antipath_of_adj_ends
     (G : SimpleGraph V) (hG : IsBerge G)
     (hprism : ¬ ∃ (a b : Fin 3 → V) (R₁ R₂ R₃ : List V), IsEvenPrism G a b R₁ R₂ R₃)
     (hbreaker : ¬ ∃ A' C' B' F' Q' : Set V, IsOneBreaker G A' C' B' F' Q')
@@ -58,7 +58,6 @@ theorem stars_of_diagonal_antipath_of_adj_ends [Finite V]
       ¬ LeftDiagonal G A C B R₀ b₀ qk)
     (hqa₀ : G.Adj q₁ a₀) (hqkb₀ : G.Adj qk b₀) :
     IsLeftStar G A C B q₁ ∧ IsRightStar G A C B qk := by
-  have := Fintype.ofFinite V
   classical
   have hstair : IsStaircase G A C B a₀ R₀ b₀ := hK.1.1
   have hban := hstair.isBanister

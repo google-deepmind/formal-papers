@@ -542,8 +542,6 @@ theorem majorForStripSystem_eq_empty
     (R : U → U → List V)
     (hOldRungs : FormsLineGraph G J S N R H₀) :
     {y : V | MajorForStripSystem G J S N y} = ∅ := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   let Y : Set V := {y : V | MajorForStripSystem G J S N y}
   by_contra hYempty

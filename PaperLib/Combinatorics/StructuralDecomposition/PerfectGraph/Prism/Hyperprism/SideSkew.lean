@@ -148,7 +148,7 @@ private theorem exists_adj_mem_BC (hH : IsHyperprism G A B C) {i : Fin 3}
   rcases eq_or_lt_of_le h2 with hlen | hlen
   · have hlast : p[p.length - 1]'(by omega) = y := getElem_last_of_getLast? hpLast hpos
     have he : p[1]'h1 = p[p.length - 1]'(by omega) :=
-      (path_nodup hpPath).getElem_inj_iff.mpr (by omega)
+      (hpPath.nodup).getElem_inj_iff.mpr (by omega)
     exact ⟨y, Or.inl hyB, by rw [← hlast, ← he]; exact hadja⟩
   · have hint : p[1]'h1 ∈ interior p := getElem_mem_interior hpPath h1 (by omega) (by omega)
     exact ⟨_, Or.inr (hpC _ hint), hadja⟩

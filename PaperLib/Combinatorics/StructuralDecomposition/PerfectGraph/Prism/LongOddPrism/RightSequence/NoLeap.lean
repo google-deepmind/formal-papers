@@ -46,9 +46,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- The path between the two vertices of a leap, whose interior is the
 interior of the path on which the leap sits. -/
 theorem leap_path {G : SimpleGraph V} {T : Set V}
@@ -90,7 +89,6 @@ theorem leap_path {G : SimpleGraph V} {T : Set V}
     pathLength.eq_1]
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- An odd induced path cannot be closed by a vertex whose only neighbours on
 the path are its two ends. -/
 theorem no_odd_path_closer {G : SimpleGraph V} (hG : IsBerge G)
@@ -120,24 +118,22 @@ theorem no_odd_path_closer {G : SimpleGraph V} (hG : IsBerge G)
   simp only [holeLength, List.length_append, List.length_singleton] at hke
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let the staircase `(A, C, B)` with banister `a₀-R₀-b₀` be strongly maximal, let `x` be a
 right-sequence, and let `x[i]` be its first term not adjacent to `a₀`, with the data of
 `OptimalTrajectoryData`. If `a₀` sees `r`, the tail has more than one vertex, and `R₀` has length at
 least five, then no two vertices of `r :: w` form a leap for `R₀`. -/
-theorem no_leap_of_long_trajectory [Finite V]
+theorem no_leap_of_long_trajectory
     {G : SimpleGraph V} (hG : IsBerge G)
     (heven : ¬ ∃ (s t : Fin 3 → V) (R₁ R₂ R₃ : List V),
       IsEvenPrism G s t R₁ R₂ R₃)
     {A C B : Set V} {a₀ b₀ : V} {R₀ x : List V} {i : ℕ}
     (hK : StronglyMaximalStaircase G A C B a₀ R₀ b₀)
-    (d : OptimalTrajectoryData G A C B a₀ b₀ R₀ x i)
+    (d : OptimalTrajectoryData G A C B a₀ b₀ x i)
     (hra : G.Adj a₀ d.r)
     (hwlong : 1 < d.w.length)
     (hR5 : 5 ≤ pathLength R₀)
     {u v : V} (huT : u ∈ d.r :: d.w) (hvT : v ∈ d.r :: d.w)
     (hleap : IsLeapForPath G R₀ u v) : False := by
-  have := Fintype.ofFinite V
   classical
   have hStair := hK.1.1
   have hS : StepConnected G A C B := hStair.stepConnected

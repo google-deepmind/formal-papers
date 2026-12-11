@@ -102,7 +102,6 @@ private theorem exists_unique_catch_tuple
       (∀ i, v i ∈ F ∧ G.Adj (![a₁, a₂, a₃] i) (v i)) ∧
       (∀ i j, i ≠ j → v i ≠ v j) ∧
       (∀ i, ∀ w ∈ F, G.Adj (![a₁, a₂, a₃] i) w → w = v i) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨-, hFconn, hFAdisj, hFsees⟩ := id hcatch
   let a : Fin 3 → V := ![a₁, a₂, a₃]
@@ -167,7 +166,6 @@ theorem exists_unique_neighbours_of_minimal_catch
         IsPathList G P ∧
         (∀ x ∈ P, x ∈ F) ∧
         b₁ ∈ P ∧ b₂ ∈ P ∧ b₃ ∈ P := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨-, -, hFAdisj, -⟩ := id hcatch
   let a : Fin 3 → V := ![a₁, a₂, a₃]

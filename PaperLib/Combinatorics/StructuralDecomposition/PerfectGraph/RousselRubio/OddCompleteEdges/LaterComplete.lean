@@ -44,26 +44,25 @@ private theorem odd_W_edges [Finite V] {G : SimpleGraph V} {z : V} (c : EvenEdge
     (hopt : IsOptimalCounterexample c) (b : AntipathBlocks G c.X c.Y)
     (t : FirstMissContext c.core.p₁ b) :
     Odd (completePathEdges G (firstMissSet b t) c.core.p).ncard := by
-  have := Fintype.ofFinite V
   classical
   have hWsub : firstMissSet b t ⊆ c.X ∪ c.Y := by
     rintro v (hv | hv)
     · exact Or.inl hv.1
-    · exact Or.inr ((b.hYverts v).mp (List.take_subset _ _ hv))
+    · exact Or.inr ((b.mem_qY_iff v).mp (List.take_subset _ _ hv))
   have hpW : VertexComplete G c.core.p₁ (firstMissSet b t) := by
     rintro v (hv | hv)
-    · exact c.core.hp₁X v hv.1
+    · exact c.core.vertexComplete_p₁ v hv.1
     · obtain ⟨i, hi, he⟩ := List.getElem_of_mem hv
       have hit : i < t.t₀ := by have := hi; simp only [List.length_take] at this; omega
-      have hiv : b.qY[i]'(lt_trans hit t.ht₀) = v := by
+      have hiv : b.qY[i]'(lt_trans hit t.t₀_lt_length) = v := by
         simpa only [List.getElem_take] using he
-      exact hiv ▸ t.hbefore i hit
-  have hxX : b.x₁ ∈ c.X := (b.hXverts _).mp (mem_of_head?_eq_some b.hxhead)
+      exact hiv ▸ t.adj_getElem_of_lt i hit
+  have hxX : b.x₁ ∈ c.X := (b.mem_qX_iff _).mp (mem_of_head?_eq_some b.head?_qX_eq)
   have hxY : b.x₁ ∉ c.Y := fun hy => Set.disjoint_left.mp (AntipathBlocks.disjoint b) hxX hy
   have hxW : b.x₁ ∉ firstMissSet b t := by
     rintro (hx | hx)
     · exact hx.2 rfl
-    · exact hxY ((b.hYverts _).mp (List.take_subset _ _ hx))
+    · exact hxY ((b.mem_qY_iff _).mp (List.take_subset _ _ hx))
   obtain ⟨hWa, hWYa⟩ := anticonnectedSet_firstMissSet b t
   by_contra hnot
   let d : EvenEdgeCounterexample G z :=
@@ -73,31 +72,31 @@ private theorem odd_W_edges [Finite V] {G : SimpleGraph V} {z : V} (c : EvenEdge
         { p := c.core.p
           p₁ := c.core.p₁
           pₙ := c.core.pₙ
-          hp := c.core.hp
-          hodd := c.core.hodd
-          hlong := c.core.hlong
-          houtX := by
+          isPathFrom := c.core.isPathFrom
+          odd_pathLength := c.core.odd_pathLength
+          one_lt_pathLength := c.core.one_lt_pathLength
+          notMem_X := by
             intro v hv hW
             rcases hWsub hW with hx | hy
-            · exact c.core.houtX v hv hx
-            · exact c.core.houtY v hv hy
-          houtY := c.core.houtY
-          hp₁X := hpW
-          hYuniq := c.core.hYuniq
-          hzP := c.core.hzP
-          hzanti := c.core.hzanti
-          heven := Nat.not_odd_iff_even.mp hnot }
-      hXa := hWa
-      hYa := c.hYa
-      hXYa := hWYa
-      hz := by
+            · exact c.core.notMem_X v hv hx
+            · exact c.core.notMem_Y v hv hy
+          notMem_Y := c.core.notMem_Y
+          vertexComplete_p₁ := hpW
+          vertexComplete_Y_iff := c.core.vertexComplete_Y_iff
+          z_notMem := c.core.z_notMem
+          vertexAnticomplete_z := c.core.vertexAnticomplete_z
+          even_ncard := Nat.not_odd_iff_even.mp hnot }
+      anticonnectedSet_X := hWa
+      anticonnectedSet_Y := c.anticonnectedSet_Y
+      anticonnectedSet_union := hWYa
+      z_notMem_union := by
         rintro (hW | hy)
-        · exact c.hz (hWsub hW)
-        · exact c.hz (Or.inr hy)
-      hzXY := by
+        · exact c.z_notMem_union (hWsub hW)
+        · exact c.z_notMem_union (Or.inr hy)
+      vertexComplete_z := by
         rintro v (hW | hy)
-        · exact c.hzXY v (hWsub hW)
-        · exact c.hzXY v (Or.inr hy) }
+        · exact c.vertexComplete_z v (hWsub hW)
+        · exact c.vertexComplete_z v (Or.inr hy) }
   apply hopt.2.1 d rfl
   apply Set.ncard_lt_ncard _ (Set.toFinite _)
   refine Set.ssubset_iff_subset_ne.mpr ⟨?_, ?_⟩
@@ -117,17 +116,18 @@ theorem not_vertexComplete_last_neighbour {G : SimpleGraph V} {z : V} (c :
     (hfirst : ∀ w ∈ c.core.p, VertexComplete G w c.X ↔ w = c.core.p₁)
     (b : AntipathBlocks G c.X c.Y) (last : LastNeighborContext c b)
     (h5 : 0 < last.h) :
-    ¬ VertexComplete G (c.core.p[last.h]'last.hlt) (c.X \ {b.x₁}) := by
+    ¬ VertexComplete G (c.core.p[last.h]'last.h_lt_length) (c.X \ {b.x₁}) := by
   classical
   intro hc
-  have hcomp : VertexComplete G (c.core.p[last.h]'last.hlt) c.X := by
+  have hcomp : VertexComplete G (c.core.p[last.h]'last.h_lt_length) c.X := by
     intro x hx
     by_cases he : x = b.x₁
-    · exact he ▸ last.hadj.symm
+    · exact he ▸ last.adj_getElem_h.symm
     · exact hc x ⟨hx, he⟩
   have he := (hfirst _ (List.getElem_mem _) ).mp hcomp
-  have h0 := getElem_zero_of_head? c.core.hp.head?_eq (path_length_pos c.core.hp.isPathList)
-  have hi := c.core.hp.nodup.getElem_inj_iff.mp (he.trans h0.symm)
+  have h0 := getElem_zero_of_head? c.core.isPathFrom.head?_eq
+    (path_length_pos c.core.isPathFrom.isPathList)
+  have hi := c.core.isPathFrom.nodup.getElem_inj_iff.mp (he.trans h0.symm)
   omega
 
 /-- Let `c` be a counterexample to the odd edge count theorem, with path `P = p₁-⋯-pₙ`,
@@ -144,18 +144,18 @@ theorem exists_later_complete_vertex [Finite V] {G : SimpleGraph V} {z : V} (c :
     (h5 : 0 < last.h) :
     ∃ j, ∃ hj : j < c.core.p.length,
       last.h + 1 < j ∧ VertexComplete G (c.core.p[j]'hj) (firstMissSet b t) := by
-  have := Fintype.ofFinite V
   classical
   have hodd := odd_W_edges c hopt b t
   have hnot := not_vertexComplete_last_neighbour c hfirst b last h5
-  have hnotW : ¬ VertexComplete G (c.core.p[last.h]'last.hlt) (firstMissSet b t) :=
+  have hnotW : ¬ VertexComplete G (c.core.p[last.h]'last.h_lt_length) (firstMissSet b t) :=
     fun h => hnot (fun v hv => h v (Or.inl hv))
-  have hxX : b.x₁ ∈ c.X := (b.hXverts _).mp (mem_of_head?_eq_some b.hxhead)
-  have hp0 := getElem_zero_of_head? c.core.hp.head?_eq (path_length_pos c.core.hp.isPathList)
+  have hxX : b.x₁ ∈ c.X := (b.mem_qX_iff _).mp (mem_of_head?_eq_some b.head?_qX_eq)
+  have hp0 := getElem_zero_of_head? c.core.isPathFrom.head?_eq
+    (path_length_pos c.core.isPathFrom.isPathList)
   have heven : Even (completePathEdges G (firstMissSet b t)
       (c.core.p.take (last.h + 1))).ncard := by
-    have hh := h4 0 last.h h5 last.hlt
-      (by simpa only [hp0] using (c.core.hp₁X b.x₁ hxX).symm) last.hadj
+    have hh := h4 0 last.h h5 last.h_lt_length
+      (by simpa only [hp0] using (c.core.vertexComplete_p₁ b.x₁ hxX).symm) last.adj_getElem_h
     simpa only [List.drop_zero, Nat.sub_zero] using hh
   by_contra hn
   have hbound (i : ℕ) (hi : i < c.core.p.length)
@@ -173,7 +173,7 @@ theorem exists_later_complete_vertex [Finite V] {G : SimpleGraph V} {z : V} (c :
       have hbj := hbound j hj hE.2.2
       have hni : i ≠ last.h := by intro he; subst i; exact hnotW hE.2.1
       have hnj : j ≠ last.h := by intro he; subst j; exact hnotW hE.2.2
-      have hadj := (path_adj_iff c.core.hp.isPathList hi hj).mp hE.1
+      have hadj := (c.core.isPathFrom.isPathList.adj_iff hi hj).mp hE.1
       have hil : i ≤ last.h := by omega
       have hjl : j ≤ last.h := by omega
       exact ⟨_, getElem_mem_take _ hi hil,

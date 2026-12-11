@@ -49,9 +49,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- A vertex that sees some vertex of `A` and misses another is split by a step of the strip. -/
 private theorem exists_step_splitting_left_neighbours
     {G : SimpleGraph V} {A C B : Set V} (hS : StepConnected G A C B) {last : V}
@@ -75,7 +74,6 @@ private theorem exists_step_splitting_left_neighbours
     absurd hb₂Y.1 (Set.disjoint_right.mp hS.disjoint.1 hs.rung₂.right_mem)
   exact ⟨a₁, R₁, b₁, a₂, R₂, b₂, hs, ha₁X.2, ha₂Y.2⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- A path whose start is not `W`-complete but which contains a `W`-complete vertex has a prefix
 ending at its first `W`-complete vertex. -/
 private theorem exists_first_complete_prefix
@@ -115,7 +113,6 @@ private theorem exists_first_complete_prefix
   · exact absurd (hkz ▸ hc) (hmmin k hkP hlt)
   · rw [← hkz]; exact getElem_congr rfl heq hkP
 
-omit [DecidableEq V] [Fintype V] in
 /-- The prefixes of `R` and `R₂` up to their first `W`-complete vertices, together with `[a₁]`,
 link `W` onto the triangle `{a, a₁, a₂}`. -/
 private theorem setLinkedOntoTriangle_of_first_complete_prefixes
@@ -135,7 +132,7 @@ private theorem setLinkedOntoTriangle_of_first_complete_prefixes
   have ha₁R₁ : a₁ ∈ R₁ := mem_of_head?_eq_some hstep.rung₁.isPathFrom.2.1
   have hRpos : 0 < R.length := path_length_pos hR.isPathFrom.1
   have hRb : R[R.length - 1]'(by omega) = b := getElem_last_of_getLast? hR.isPathFrom.2.2 hRpos
-  have hRnodup : R.Nodup := path_nodup hR.isPathFrom.1
+  have hRnodup : R.Nodup := hR.isPathFrom.1.nodup
   have ha₁a : G.Adj a₁ a := (hR.isLeftStar.complete a₁ ha₁A).symm
   have ha₁notR : a₁ ∉ R := fun h => hR.notMem a₁ h (Or.inl (Or.inl ha₁A))
   have hP₁notb : ∀ x ∈ R.take (m + 1), x ≠ b := by
@@ -190,7 +187,6 @@ private theorem setLinkedOntoTriangle_of_first_complete_prefixes
     · exact h.2
     · exact absurd h.1.symm (fun he => Set.disjoint_left.mp hS.disjoint.1 ha₁A (he ▸ hb₁B))
 
-omit [DecidableEq V] [Fintype V] in
 /-- If a step splits the neighbours of `last` in `A`, no vertex of `R` other than `b` can be
 complete to `w`. -/
 private theorem false_of_complete_vertex_off_right_end_with_step [Finite V]
@@ -203,7 +199,6 @@ private theorem false_of_complete_vertex_off_right_end_with_step [Finite V]
     (ha₁W : VertexComplete G a₁ W) (hb₁W : VertexComplete G b₁ W)
     (hb₂W : VertexComplete G b₂ W) (ha₂NotW : ¬ VertexComplete G a₂ W)
     (hother : ∃ r ∈ R, r ≠ b ∧ VertexComplete G r W) : False := by
-  have := Fintype.ofFinite V
   classical
   have ha₁A : a₁ ∈ A := hstep.rung₁.left_mem
   have hb₁B : b₁ ∈ B := hstep.rung₁.right_mem
@@ -256,10 +251,9 @@ private theorem false_of_complete_vertex_off_right_end_with_step [Finite V]
     · exact (hall b₁ hb₁W).elim hb₁a hb₁a₂
     · omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- A leap in `w` for the extended banister `a₁ :: (R ++ [b₂])` enlarges the staircase and
 contradicts maximality. -/
-private theorem false_of_leap_on_extended_banister [Finite V]
+private theorem false_of_leap_on_extended_banister
     {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V} {R₀ : List V}
     (hK : MaximalStaircase G A C B a₀ R₀ b₀)
     {a b last a₁ b₂ : V} {R w : List V}
@@ -269,12 +263,11 @@ private theorem false_of_leap_on_extended_banister [Finite V]
     (h5 : 5 ≤ pathLength (a₁ :: (R ++ [b₂])))
     {x y : V} (hxw : x ∈ w) (hyw : y ∈ w)
     (hleapxy : IsLeapForPath G (a₁ :: (R ++ [b₂])) x y) : False := by
-  have := Fintype.ofFinite V
   classical
   have hS : StepConnected G A C B := hK.1.stepConnected
   have hwpos : 0 < w.length := by obtain ⟨k, hk⟩ := hodd; omega
   have hwne : w ≠ [] := List.ne_nil_of_length_pos hwpos
-  have hanodup : (a :: w).Nodup := path_nodup hanti.1
+  have hanodup : (a :: w).Nodup := hanti.1.nodup
   have hwnodup : w.Nodup := (List.nodup_cons.mp hanodup).2
   have hlastW : w.getLast? = some last := by
     have h := hanti.2.2
@@ -295,7 +288,7 @@ private theorem false_of_leap_on_extended_banister [Finite V]
     have h1 : (a :: w)[0]'(by simp only [List.length_cons]; omega) = a := rfl
     have h2 : (a :: w)[j + 1]'(by simp only [List.length_cons]; omega) = w[j]'hj := rfl
     have hnadj : ¬ Gᶜ.Adj a (w[j]'hj) := fun hadj => by
-      have := (path_adj_iff hanti.1 (by simp only [List.length_cons]; omega)
+      have := (hanti.1.adj_iff (by simp only [List.length_cons]; omega)
         (by simp only [List.length_cons]; omega)).1 (h1.symm ▸ h2.symm ▸ hadj)
       omega
     have hne : a ≠ w[j]'hj := fun he => by
@@ -318,7 +311,7 @@ private theorem false_of_leap_on_extended_banister [Finite V]
   have hkx1 : kx = 1 := by
     have h1 : (a :: w)[kx + 1]'(by simp only [List.length_cons]; omega) = x := hkxx
     have h2 : (a :: w)[0 + 1]'(by simp only [List.length_cons]; omega) = y := hy0.symm
-    have := (path_adj_iff hanti.1 (by simp only [List.length_cons]; omega)
+    have := (hanti.1.adj_iff (by simp only [List.length_cons]; omega)
       (by simp only [List.length_cons]; omega)).1 (h1.symm ▸ h2.symm ▸ hxyc)
     omega
   have hwlen3 : 3 ≤ w.length := by obtain ⟨kk, hkk⟩ := hodd; omega
@@ -361,7 +354,6 @@ private theorem false_of_leap_on_extended_banister [Finite V]
     (staircase_adjoin_complete_pair hS hxout hyout hxAB hyAB hxyne hxynadj
       hR hxa hyb hxother hyother hR3)
 
-omit [DecidableEq V] [Fintype V] in
 /-- A short odd antipath across `a₁ :: (R ++ [b₂])` with interior in `w` yields the second
 trajectory outcome. -/
 private theorem trajectoryConclusion_of_short_antipath
@@ -408,7 +400,6 @@ private theorem trajectoryConclusion_of_short_antipath
     · exfalso; obtain ⟨kk, hkk⟩ := hQodd; obtain ⟨ll, hll⟩ := hodd; omega
   exact ⟨hodd, Or.inr ⟨hRone, mm, hmmeven, hmm1, hmmlt, hQeq ▸ hQ.1⟩⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- When no vertex of `R` is complete to `w`, extending `R` by `a₁` and `b₂` from a splitting step
 yields the trajectory conclusion via the Roussel-Rubio odd-path lemma. -/
 private theorem trajectoryConclusion_of_no_complete_on_banister [Finite V]
@@ -427,7 +418,6 @@ private theorem trajectoryConclusion_of_no_complete_on_banister [Finite V]
     (hb₂W : VertexComplete G b₂ {u : V | u ∈ w})
     (hcomp : ∀ r ∈ R, ¬ VertexComplete G r {u : V | u ∈ w}) :
     TrajectoryConclusion G a R b w := by
-  have := Fintype.ofFinite V
   classical
   have hS : StepConnected G A C B := hK.1.1.stepConnected
   have ha₁A : a₁ ∈ A := hstep.rung₁.left_mem
@@ -473,7 +463,7 @@ private theorem trajectoryConclusion_of_no_complete_on_banister [Finite V]
     intro z hz hzw
     obtain ⟨b', hb'B⟩ := hS.nonempty.2
     by_cases hza : z = a
-    · exact (List.nodup_cons.mp (path_nodup hanti.1)).1 (hza ▸ hzw)
+    · exact (List.nodup_cons.mp hanti.1.nodup).1 (hza ▸ hzw)
     by_cases hzb : z = b
     · exact hbnotw (hzb ▸ hzw)
     · exact hR.interior_anticomplete
@@ -503,7 +493,6 @@ private theorem trajectoryConclusion_of_no_complete_on_banister [Finite V]
       hxW hyW hleapxy).elim
   · exact trajectoryConclusion_of_short_antipath hR hanti hodd hshort
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let the staircase be strongly maximal, `a-R-b` a banister, and `a-w` an odd antipath trajectory
 as in the setting. If the last vertex of `w` has a neighbour in `A` and also misses a vertex of `A`,
 then the conclusion about trajectories holds. -/
@@ -522,7 +511,6 @@ theorem trajectoryConclusion_of_last_has_left_neighbour [Finite V]
     (hnbA : ∃ z ∈ A, G.Adj last z)
     (hmissA : ∃ z ∈ A, ¬ G.Adj last z) :
     TrajectoryConclusion G a R b w := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨hKstair, _⟩, _⟩ := hK
   have hS : StepConnected G A C B := hKstair.stepConnected

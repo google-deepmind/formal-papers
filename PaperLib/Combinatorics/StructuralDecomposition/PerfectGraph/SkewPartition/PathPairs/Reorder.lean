@@ -51,31 +51,31 @@ theorem antipath_of_path_three {G : SimpleGraph V} {p : List V} {u v : V}
   have hd : d = v := by simpa using hp.getLast?_eq
   -- the three edges of the path
   have e01 : G.Adj a b := by
-    have h := (path_adj_iff hl (i := 0) (j := 1)
+    have h := (hl.adj_iff (i := 0) (j := 1)
       (by simp) (by simp)).mpr (Or.inl rfl)
     simpa using h
   have e12 : G.Adj b c := by
-    have h := (path_adj_iff hl (i := 1) (j := 2)
+    have h := (hl.adj_iff (i := 1) (j := 2)
       (by simp) (by simp)).mpr (Or.inl rfl)
     simpa using h
   have e23 : G.Adj c d := by
-    have h := (path_adj_iff hl (i := 2) (j := 3)
+    have h := (hl.adj_iff (i := 2) (j := 3)
       (by simp) (by simp)).mpr (Or.inl rfl)
     simpa using h
   -- the three non-edges of the path
   have n02 : ¬ G.Adj a c := by
     intro h
-    have h' := (path_adj_iff hl (i := 0) (j := 2)
+    have h' := (hl.adj_iff (i := 0) (j := 2)
       (by simp) (by simp)).mp (by simpa using h)
     omega
   have n03 : ¬ G.Adj a d := by
     intro h
-    have h' := (path_adj_iff hl (i := 0) (j := 3)
+    have h' := (hl.adj_iff (i := 0) (j := 3)
       (by simp) (by simp)).mp (by simpa using h)
     omega
   have n13 : ¬ G.Adj b d := by
     intro h
-    have h' := (path_adj_iff hl (i := 1) (j := 3)
+    have h' := (hl.adj_iff (i := 1) (j := 3)
       (by simp) (by simp)).mp (by simpa using h)
     omega
   have hnd : ([a, b, c, d] : List V).Nodup := hl.nodup

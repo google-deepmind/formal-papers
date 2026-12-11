@@ -41,9 +41,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Swapping the first two paths of a prism preserves `FormPrism` and `MajorForPrism`. -/
 private lemma formPrism_swap_first_two (G : SimpleGraph V) (a b : Fin 3 → V) (R : Fin 3 → List V)
     (hprism : FormPrism G a b (R 0) (R 1) (R 2)) :
@@ -65,7 +64,6 @@ private lemma formPrism_swap_first_two (G : SimpleGraph V) (a b : Fin 3 → V) (
     · simpa only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
         Matrix.cons_val_two, Matrix.tail_cons, Set.insert_comm] using hB
 
-omit [DecidableEq V] [Fintype V] in
 /-- Suppose there is no nondegenerate appearance of `K₄` in `G`, `F` is connected with no major
 vertex, its attachments to the prism are not local, and none lie on the third path. Then no
 attachment is internal to the first or second path, and every attachment is one of `a 0, b 0, a 1, b
@@ -85,7 +83,6 @@ theorem attachments_rung_ends_of_none_in_third [Finite V] (G : SimpleGraph V) (h
       (∀ x ∈ attachments G F K, x ∉ interior (R 1)) ∧
       (∀ x ∈ attachments G F K, x = a 0 ∨ x = b 0 ∨ x = a 1 ∨ x = b 1) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨_, _, _, hP0, hP1, hP2, _⟩ := id hprism
   have ha2mem : a 2 ∈ R 2 := List.mem_of_mem_head? hP2.2.1
   have hb2mem : b 2 ∈ R 2 := List.mem_of_mem_getLast? hP2.2.2

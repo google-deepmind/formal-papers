@@ -55,12 +55,11 @@ private theorem wheelSystemX_succ {V : Type*} (x : ℕ → V) (k : ℕ) :
 
 /-- Every prefix set `X_k` of a wheel system is anticonnected. -/
 private theorem anticonnected_wheelSystemX_prefix
-    {V : Type*} [Finite V]
+    {V : Type*}
     {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {n k : ℕ}
     (hws : IsWheelSystem G z A₀ x n) (hk : k ≤ n) :
     AnticonnectedSet G (wheelSystemX x k) := by
   classical
-  have := Fintype.ofFinite V
   revert hk
   induction k with
   | zero =>
@@ -102,7 +101,7 @@ private theorem tail_prefix_path_facts {V : Type*} {G : SimpleGraph V}
       rw [← hjv]
       simpa only [List.getElem_cons_zero, List.getElem_cons_succ] using hnot
   have hanotus : u₁ ∉ us := by
-    have hnd1 : (y :: u₁ :: us).Nodup := (List.nodup_cons.mp (path_nodup hpath)).2
+    have hnd1 : (y :: u₁ :: us).Nodup := (List.nodup_cons.mp hpath.nodup).2
     have hnd2 : (u₁ :: us).Nodup := (List.nodup_cons.mp hnd1).2
     exact (List.nodup_cons.mp hnd2).1
   have hyu : ∀ v ∈ u₁ :: us, G.Adj y v ↔ (u₁ :: us).head? = some v := by
@@ -122,7 +121,7 @@ private theorem tail_prefix_path_facts {V : Type*} {G : SimpleGraph V}
 
 /-- Elementary frame, connectivity, and completeness facts for `A_t`, `X_t`, and `x_{t+1}` in a
 wheel system built on a tail. -/
-private theorem wheel_system_set_facts {V : Type*} [Finite V] {G : SimpleGraph V}
+private theorem wheel_system_set_facts {V : Type*} {G : SimpleGraph V}
     {C R : List V} {Y A₀ : Set V} {z y : V} {x : ℕ → V} {t : ℕ}
     (hT : IsTail G C Y z (x 0) (x 1) (z :: y :: R))
     (hA₀ : A₀ = {v : V | v ∈ C} \ {z, x 0, x 1})
@@ -137,7 +136,6 @@ private theorem wheel_system_set_facts {V : Type*} [Finite V] {G : SimpleGraph V
     q ∉ X ∧ q ∉ Y ∪ {y} ∧ ¬ VertexComplete G q X ∧
     VertexComplete G z (X ∪ {q}) ∧ VertexComplete G z (Y ∪ {y}) ∧
     G.IsCompleteBetween X Y ∧ VertexComplete G y X ∧ Disjoint A Y := by
-  have := Fintype.ofFinite V
   classical
   have hw : IsWheel G C Y := tail_isWheel hT
   have hC : IsHoleList G C := wheel_isHoleList hw
@@ -202,7 +200,7 @@ complete to `X ∪ {q}` and to `Y ∪ {y}`. Also `X` is complete to `Y`, `y` is 
 disjoint from `Y`. The list `z-y-u₁-⋯-uₙ` is a path, `z` has no neighbour in `u`, and `u₁` is the
 only neighbour of `y` in `u`. Finally `A₀` contains two adjacent `Y`-complete rim vertices. -/
 theorem wheel_system_tail_facts
-    {V : Type*} [Finite V]
+    {V : Type*}
     {G : SimpleGraph V}
     {C T R u : List V} {Y A₀ : Set V} {z y : V} {x : ℕ → V} {t : ℕ}
     (hT : IsTail G C Y z (x 0) (x 1) T)
@@ -239,7 +237,6 @@ theorem wheel_system_tail_facts
     ∃ a ∈ A₀, ∃ b ∈ A₀,
       a ≠ b ∧ a ∈ C ∧ b ∈ C ∧ G.Adj a b ∧
       VertexComplete G a Y ∧ VertexComplete G b Y := by
-  have := Fintype.ofFinite V
   classical
   subst hTshape
   rcases u with _ | ⟨u₁, us⟩

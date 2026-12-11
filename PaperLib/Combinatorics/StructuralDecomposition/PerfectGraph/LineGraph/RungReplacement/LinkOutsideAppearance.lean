@@ -106,7 +106,7 @@ private theorem minimal_connected_avoids_left {V : Type*} (G : SimpleGraph V)
     ⟨b, hbB, f, hfTail, hbf⟩
 
 /-- If `F` is a minimal connected set linking `S` and `T`, then `F` is disjoint from `K`. -/
-theorem minimal_link_disjoint_lineGraph {V : Type*} [Finite V] (G : SimpleGraph V) (K : Set V)
+theorem minimal_link_disjoint_lineGraph {V : Type*} (G : SimpleGraph V) (K : Set V)
     (Y X₀ X₁ Rset S T : Set V)
     (hS : S = Rset \ X₁) (hT : T = (K \ Rset) \ X₁)
     (F : Set V) (hFconn : ConnectedSet G F) (hFdisj : ∀ x ∈ F, x ∉ X₀ ∪ X₁ ∪ Y)
@@ -117,7 +117,6 @@ theorem minimal_link_disjoint_lineGraph {V : Type*} [Finite V] (G : SimpleGraph 
       (∃ t ∈ T, ∃ f ∈ F', G.Adj t f) → False) :
     ∀ x ∈ F, x ∉ K := by
   classical
-  have := Fintype.ofFinite V
   have hnoS : ∀ x ∈ F, x ∉ S :=
     minimal_connected_avoids_left G S T F (X₀ ∪ X₁ ∪ Y) hFconn hSTanti hFdisj hTF hmin
   have hTSanti : G.IsAntiCompleteBetween T S := by

@@ -35,9 +35,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
-omit [DecidableEq W] [Fintype W] in
 /-- The two edges on either side of an internal track vertex have only that vertex in common. -/
 private theorem second_vertex_of_incident_edges {H : SimpleGraph W} {q : List W}
     (hq : IsTrackList H q) (hlen : 3 ≤ q.length) {c : W}
@@ -50,7 +49,6 @@ private theorem second_vertex_of_incident_edges {H : SimpleGraph W} {q : List W}
       omega
   · exact h.symm
 
-omit [DecidableEq W] [Fintype W] in
 /-- This is the edge bookkeeping for a track outside `C` between its two ends. -/
 private theorem clean_outside_track {H : SimpleGraph W} {X : Set (Sym2 W)} {C q : List W}
     {c₁ c₂ : W} (hq : IsTrackFrom H q c₁ c₂) (hlen : 2 ≤ q.length)
@@ -72,7 +70,6 @@ private theorem clean_outside_track {H : SimpleGraph W} {X : Set (Sym2 W)} {C q 
     rw [getElem_eq_of_index_eq q (by omega : q.length - 2 + 1 = q.length - 1)] at heq
     exact heq
 
-omit [DecidableEq W] [Fintype W] in
 /-- A track outside `C` between same-side ends with both end edges in `X` has length two. -/
 private theorem same_biparity_track_short {H : SimpleGraph W} {X : Set (Sym2 W)}
     {C q : List W} {c₁ c₂ : W} (hnotrack : NoEvenTrackBetweenEdges H X)
@@ -90,12 +87,11 @@ private theorem same_biparity_track_short {H : SimpleGraph W} {X : Set (Sym2 W)}
   rw [trackLength, Nat.even_iff] at heven
   omega
 
-omit [DecidableEq W] [Fintype W] in
 /-- Let `c₁, c₂` lie on different sides of the bipartition, and suppose every edge of `X` outside
 `C` is at `c₁` or `c₂`. Then no track avoiding the edges of `C` has its first edge in `X` at `c₁`,
 its second edge at `c₁` outside `X`, and its last edge in `X` ending at `c₂`. Such a track would be
 an even track between edges of `X`. -/
-theorem no_first_second_last_track [Finite W] {H : SimpleGraph W} {X : Set (Sym2 W)}
+theorem no_first_second_last_track {H : SimpleGraph W} {X : Set (Sym2 W)}
     {C : List W} {c₁ c₂ : W} (hnotrack : NoEvenTrackBetweenEdges H X)
     (hdiff : DifferentBiparity H c₁ c₂)
     (houtside : X \ trackEdges C ⊆ incidentEdges H c₁ ∪ incidentEdges H c₂)
@@ -106,7 +102,6 @@ theorem no_first_second_last_track [Finite W] {H : SimpleGraph W} {X : Set (Sym2
     (hlast : q.getLast? = some c₂)
     (hend : s(q[q.length - 2], q[q.length - 1]) ∈ markedEdgesOffTrack H X C c₂) : False := by
   classical
-  have := Fintype.ofFinite W
   obtain ⟨⟨⟨-, hfirst_mem⟩, hfirst_X⟩, -⟩ := hfirst
   obtain ⟨⟨⟨-, hsecond_mem⟩, hsecond_nX⟩, -⟩ := hsecond
   obtain ⟨⟨-, hend_X⟩, -⟩ := hend

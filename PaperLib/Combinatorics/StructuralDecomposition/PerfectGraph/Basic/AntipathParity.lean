@@ -129,7 +129,7 @@ theorem even_add_pathLength_of_two_antipaths {G : SimpleGraph V} (hBerge : IsBer
   have hRm1 : R.length - 1 < R.length := by omega
   have hR0 : R[0]'hRpos = u := getElem_zero_of_head? hR.2.1 hRpos
   have hRL : R[R.length - 1]'hRm1 = v := getElem_last_of_getLast? hR.2.2 hRpos
-  have hRnd : R.Nodup := path_nodup hR.1
+  have hRnd : R.Nodup := hR.1.nodup
   have hIpath : IsPathFrom Gᶜ (interior R) (R[1]'hR1lt) (R[R.length - 2]'hRm2) :=
     isPathFrom_interior hR.1 hR3
   have hIrev : IsPathFrom Gᶜ (interior R).reverse (R[R.length - 2]'hRm2) (R[1]'hR1lt) :=
@@ -162,9 +162,9 @@ theorem even_add_pathLength_of_two_antipaths {G : SimpleGraph V} (hBerge : IsBer
       exact List.Nodup.getElem_inj_iff hRnd
     have huv : u ≠ v := hadjuv.ne
     have hadju : Gᶜ.Adj u (R[k]'hk) ↔ k = 1 := by
-      rw [← hR0, path_adj_iff hR.1 hRpos hk]; omega
+      rw [← hR0, hR.1.adj_iff hRpos hk]; omega
     have hadjv : Gᶜ.Adj v (R[k]'hk) ↔ k = R.length - 2 := by
-      rw [← hRL, path_adj_iff hR.1 hRm1 hk]; omega
+      rw [← hRL, hR.1.adj_iff hRm1 hk]; omega
     have hik1 : ((R[k]'hk) = (R[1]'hR1lt)) ↔ k = 1 := hinjR 1 hR1lt
     have hikm : ((R[k]'hk) = (R[R.length - 2]'hRm2)) ↔ k = R.length - 2 := hinjR _ hRm2
     by_cases hxu : x = u

@@ -35,20 +35,18 @@ public section
 namespace PaperLib.PerfectGraph
 
 /-- If each end clique has at most one vertex outside `X`, then `S` and `T` are anticomplete. -/
-theorem rung_side_anticomplete_other_side {V W : Type*} [Finite V] [Finite W]
+theorem rung_side_anticomplete_other_side {V W : Type*} [Finite W]
     (G : SimpleGraph V) (H : SimpleGraph W) (K : Set V)
     (φ : H.lineGraph ≃g G.induce K)
     (B : List W) (c₁ c₂ : W) (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
     (X X₁ Rset S T : Set V)
     (hRset : Rset = {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
       e ∈ trackEdges B ∧ x = (↑(φ ⟨e, he⟩) : V)})
-    (hX₁ : X₁ = X ∩ (NSet G H K φ c₁ ∪ NSet G H K φ c₂))
+    (hX₁ : X₁ = X ∩ (vertexStar G H K φ c₁ ∪ vertexStar G H K φ c₂))
     (hS : S = Rset \ X₁) (hT : T = (K \ Rset) \ X₁)
-    (hsmall : (NSet G H K φ c₁ \ X).Subsingleton ∧
-      (NSet G H K φ c₂ \ X).Subsingleton) :
+    (hsmall : (vertexStar G H K φ c₁ \ X).Subsingleton ∧
+      (vertexStar G H K φ c₂ \ X).Subsingleton) :
     G.IsAntiCompleteBetween S T := by
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   classical
   intro s hsS t htT hst
   have hsS' : s ∈ Rset \ X₁ := by rwa [← hS]
@@ -79,14 +77,14 @@ theorem rung_side_anticomplete_other_side {V W : Type*} [Finite V] [Finite W]
   have hne : s ≠ t := fun h => htT'.1.2 (h ▸ hsS'.1)
   rcases hwends with hw₁ | hw₂
   · subst w
-    have hsN : s ∈ NSet G H K φ c₁ := ⟨eₛ, heₛE, ⟨heₛE, hweₛ⟩, hsφ⟩
-    have htN : t ∈ NSet G H K φ c₁ := ⟨eₜ, eₜ.2, ⟨eₜ.2, hweₜ⟩, heₜφ.symm⟩
+    have hsN : s ∈ vertexStar G H K φ c₁ := ⟨eₛ, heₛE, ⟨heₛE, hweₛ⟩, hsφ⟩
+    have htN : t ∈ vertexStar G H K φ c₁ := ⟨eₜ, eₜ.2, ⟨eₜ.2, hweₜ⟩, heₜφ.symm⟩
     have hsX : s ∉ X := fun hsx => hsS'.2 (by rw [hX₁]; exact ⟨hsx, Or.inl hsN⟩)
     have htX : t ∉ X := fun htx => htT'.2 (by rw [hX₁]; exact ⟨htx, Or.inl htN⟩)
     exact hne (hsmall.1 ⟨hsN, hsX⟩ ⟨htN, htX⟩)
   · subst w
-    have hsN : s ∈ NSet G H K φ c₂ := ⟨eₛ, heₛE, ⟨heₛE, hweₛ⟩, hsφ⟩
-    have htN : t ∈ NSet G H K φ c₂ := ⟨eₜ, eₜ.2, ⟨eₜ.2, hweₜ⟩, heₜφ.symm⟩
+    have hsN : s ∈ vertexStar G H K φ c₂ := ⟨eₛ, heₛE, ⟨heₛE, hweₛ⟩, hsφ⟩
+    have htN : t ∈ vertexStar G H K φ c₂ := ⟨eₜ, eₜ.2, ⟨eₜ.2, hweₜ⟩, heₜφ.symm⟩
     have hsX : s ∉ X := fun hsx => hsS'.2 (by rw [hX₁]; exact ⟨hsx, Or.inr hsN⟩)
     have htX : t ∉ X := fun htx => htT'.2 (by rw [hX₁]; exact ⟨htx, Or.inr htN⟩)
     exact hne (hsmall.2 ⟨hsN, hsX⟩ ⟨htN, htX⟩)

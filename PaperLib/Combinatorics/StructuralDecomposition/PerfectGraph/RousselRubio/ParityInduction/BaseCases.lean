@@ -70,7 +70,7 @@ private theorem mem_completeEdgeIndices_iff {V : Type*}
     have eb : P[i + 1]'hi1 = b := by
       rw [List.getElem?_eq_getElem hi1] at hb; exact Option.some_injective _ hb
     rw [← ea, ← eb]
-    exact (hpath.adj_iff i (i + 1) hai hi1).mpr (Or.inl rfl)
+    exact (hpath.adj_iff hai hi1).mpr (Or.inl rfl)
 
 /-- On a path of length at most two with `T`-complete ends, the number of `T`-complete edges has
 the same parity as the path length. -/
@@ -146,7 +146,7 @@ private theorem completeEdge_parity_of_short {V : Type*}
 length at most two, then the number of `T`-complete edges of `P` has the same parity as the length
 of `P`. -/
 theorem completeEdge_parity_base
-    {V : Type*} [Finite V]
+    {V : Type*}
     (G : SimpleGraph V) (T : Set V) (P : List V) (r s : V)
     (hP : IsPathFrom G P r s)
     (hr : VertexComplete G r T) (hs : VertexComplete G s T)
@@ -156,7 +156,6 @@ theorem completeEdge_parity_base
         ∃ u v : V, P[i]? = some u ∧ P[i + 1]? = some v ∧
           EdgeComplete G T u v}
     completeEdgeIndices.ncard % 2 = pathLength P % 2 := by
-  have := Fintype.ofFinite V
   intro CEI
   rcases hbase with rfl | hm
   · have hall : CEI = Set.Iio (P.length - 1) := by

@@ -35,12 +35,11 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Two distinct nonadjacent vertices of `Y ∪ B` that are both adjacent to `b₀` are joined by an
 even path with interior in `A ∪ C`. -/
-private theorem exists_even_path_of_both_adj_b₀ [Finite V] {G : SimpleGraph V} {A C B : Set V}
+private theorem exists_even_path_of_both_adj_b₀ {G : SimpleGraph V} {A C B : Set V}
     {a₀ b₀ : V} {R₀ x : List V} (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x)
     {s t : V} (hs : s ∈ breakerCompleteSet G A C B x ∪ B)
     (ht : t ∈ breakerCompleteSet G A C B x ∪ B) (hst : ¬ G.Adj s t) (hsne : s ≠ t)
@@ -77,7 +76,7 @@ private theorem exists_even_path_of_both_adj_b₀ [Finite V] {G : SimpleGraph V}
     · exfalso
       apply hst
       rw [← h0, ← hl]
-      exact (path_adj_iff hp.1 hpos (by omega)).mpr (by omega)
+      exact (hp.1.adj_iff hpos (by omega)).mpr (by omega)
     · rw [pathLength]
       omega
   have heven : Even (pathLength p) := by
@@ -94,17 +93,15 @@ private theorem exists_even_path_of_both_adj_b₀ [Finite V] {G : SimpleGraph V}
         exact c.rightStar_b₀.notMem ((hpint b₀ hbint).elim (fun h => Or.inl (Or.inl h)) Or.inr)
       have hbanti : ∀ z ∈ interior p, ¬ G.Adj b₀ z := fun z hz =>
         c.rightStar_b₀.anticomplete z (hpint z hz)
-      obtain ⟨k, hk⟩ := even_of_path_closed_by_vertex c.berge hp h4 hb₀p hsb.symm htb.symm hbanti
+      obtain ⟨k, hk⟩ := even_of_path_closed_by_vertex c.isBerge hp h4 hb₀p hsb.symm htb.symm hbanti
       exact ⟨k - 1, by omega⟩
   exact ⟨p, hp, hpint, heven⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- A vertex of `Y` that misses `b₀` and some vertex of `B` is a left star. -/
 private theorem isLeftStar_of_mem_Y_nonadj_b₀ [Finite V] {G : SimpleGraph V} {A C B : Set V}
     {a₀ b₀ : V} {R₀ x : List V} (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x)
     {s t : V} (hsY : s ∈ breakerCompleteSet G A C B x) (htB : t ∈ B)
     (hsb : ¬ G.Adj s b₀) (hst : ¬ G.Adj s t) : IsLeftStar G A C B s := by
-  have := Fintype.ofFinite V
   classical
   have hsA : VertexComplete G s A := fun z hz => hsY.2 z (Or.inl hz)
   by_cases hsR : s ∈ R₀
@@ -119,8 +116,8 @@ private theorem isLeftStar_of_mem_Y_nonadj_b₀ [Finite V] {G : SimpleGraph V} {
         exact False.elim
           (c.R₀_isBanister.interior_anticomplete hsint (Or.inl (Or.inl ha)) (hsA a ha))
   · have hsK : s ∉ staircaseVertices A C B R₀ := fun h => h.elim hsR hsY.1
-    obtain ⟨i, hi, -⟩ := existsUnique_staircase_vertex_case G c.berge c.noK4 c.noPrism c.no1br
-      A C B a₀ b₀ R₀ c.staircase_maximal s hsK
+    obtain ⟨i, hi, -⟩ := existsUnique_staircase_vertex_case G c.isBerge c.not_appears_K4
+      c.not_exists_isEvenPrism c.not_exists_isOneBreaker A C B a₀ b₀ R₀ c.staircase_maximal s hsK
     fin_cases i
     · simp only at hi
       exact hi.2.1.resolve_right (fun hn => hn hsA)
@@ -134,7 +131,6 @@ private theorem isLeftStar_of_mem_Y_nonadj_b₀ [Finite V] {G : SimpleGraph V} {
       · exact hls.1
       · exact False.elim (hst (hrs.1.complete t htB))
 
-omit [DecidableEq V] [Fintype V] in
 /-- Two distinct nonadjacent vertices of `Y ∪ B`, the first nonadjacent to `b₀`, are joined by an
 even path with interior in `A ∪ C`. -/
 private theorem exists_even_path_of_nonadj_b₀ [Finite V] {G : SimpleGraph V} {A C B : Set V}
@@ -144,7 +140,6 @@ private theorem exists_even_path_of_nonadj_b₀ [Finite V] {G : SimpleGraph V} {
     (hsb : ¬ G.Adj s b₀) :
     ∃ p : List V, IsPathFrom G p s t ∧
       (∀ z ∈ interior p, z ∈ A ∪ C) ∧ Even (pathLength p) := by
-  have := Fintype.ofFinite V
   classical
   have hsY : s ∈ breakerCompleteSet G A C B x :=
     hs.resolve_right (fun hsB => hsb (c.rightStar_b₀.complete s hsB).symm)
@@ -202,14 +197,13 @@ private theorem exists_even_path_of_nonadj_b₀ [Finite V] {G : SimpleGraph V} {
       · exact Or.inl (hza ▸ hR.left_mem)
       · exact Or.inr (hR.interior_mem z
           ((mem_interior_iff_of_pathFrom hR.isPathFrom).mpr ⟨hzR, hza, hzt⟩))
-    have hRodd := (odd_rungs_and_odd_banister G c.berge c.noPrism A C B
+    have hRodd := (odd_rungs_and_odd_banister G c.isBerge c.not_exists_isEvenPrism A C B
       c.strip_stepConnected a₀ b₀ R₀ c.R₀_isBanister).1 a R t hR
     obtain ⟨k, hk⟩ := hRodd
     have hRlen := length_eq_pathLength_add_one hR.isPathFrom.1
     have hplen : pathLength (s :: R) = R.length := pathLength_cons s R
     exact ⟨s :: R, hp, hpint, ⟨k + 1, by omega⟩⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Any two distinct nonadjacent vertices of `breakerCompleteSet ∪ B` are joined by an even path
 with interior in `A ∪ C`. -/
 theorem ThreeBreakerContext.exists_even_path [Finite V] {G : SimpleGraph V} {A C B : Set V} {a₀ b₀
@@ -220,7 +214,6 @@ theorem ThreeBreakerContext.exists_even_path [Finite V] {G : SimpleGraph V} {A C
     (huv : ¬ G.Adj u v) (hne : u ≠ v) :
     ∃ p : List V, IsPathFrom G p u v ∧ (∀ z ∈ interior p, z ∈ A ∪ C) ∧
       Even (pathLength p) := by
-  have := Fintype.ofFinite V
   classical
   by_cases hub : G.Adj u b₀
   · by_cases hvb : G.Adj v b₀

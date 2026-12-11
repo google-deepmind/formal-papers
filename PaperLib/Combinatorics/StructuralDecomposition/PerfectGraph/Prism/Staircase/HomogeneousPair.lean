@@ -141,7 +141,7 @@ are pairwise disjoint and cover the vertices, every component inside `M` has no 
 strip, the interior of `R₀` is nonempty and lies in `M`, `N` is nonempty, and `C ∪ D` is empty, then
 `(A, B)` is a proper homogeneous pair. -/
 theorem isProperHomogeneousPair_of_staircase_classes
-    {V : Type*} [Finite V]
+    {V : Type*}
     (H : SimpleGraph V) (A C B : Set V) (a₀ b₀ : V) (R₀ : List V)
     (hstairs : StronglyMaximalStaircase H A C B a₀ R₀ b₀) :
     let VS : Set V := A ∪ B ∪ C
@@ -166,7 +166,6 @@ theorem isProperHomogeneousPair_of_staircase_classes
     N.Nonempty → C ∪ D = ∅ →
     IsProperHomogeneousPair H A B := by
   classical
-  have := Fintype.ofFinite V
   intro VS A₀ B₀ N H₀ M D hpart _hMatt hRne hRsub hN hCD
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
     huniv⟩ := hpart

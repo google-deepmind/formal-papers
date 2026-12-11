@@ -103,13 +103,12 @@ theorem getElem_of_prefix_rotate {C L : List V} (hn : 0 < C.length) {m i j : ℕ
   omega
 
 /-- A cyclic position outside the index range of an arc does not carry a vertex of that arc. -/
-theorem getElem_not_mem_arc [Finite V] {C : List V} (hnd : C.Nodup) (hn : 0 < C.length) (k lo hi
+theorem getElem_not_mem_arc {C : List V} (hnd : C.Nodup) (hn : 0 < C.length) (k lo hi
     m : ℕ)
     (hlohi : lo ≤ hi) (hle : hi - lo + 1 ≤ C.length)
     (hne : ∀ j, lo ≤ j → j ≤ hi → m % C.length ≠ j % C.length) :
     C[(k + m) % C.length]'(Nat.mod_lt _ hn) ∉ (C.rotate (k + lo)).take (hi - lo + 1) := by
   classical
-  have := Fintype.ofFinite V
   intro hmem
   obtain ⟨t, ht, htv⟩ := (mem_rotate_take hn hle).mp hmem
   have heq : k + lo + t = k + (lo + t) := by omega
@@ -129,7 +128,6 @@ theorem even_length_arc_without_complete_edge [Finite V] {C : List V} {Y : Set V
     (hempty : ∀ p ∈ A, ∀ q ∈ A, ¬ EdgeComplete G Y p q) :
     Even (pathLength A) := by
   classical
-  have := Fintype.ofFinite V
   have h23 := (completeEdge_parity G hBerge Y hYanti C
     hCY).1 A u v (Or.inr ⟨hC, ⟨m, hpre⟩⟩) hA huC hvC
   rcases h23 with h | h
@@ -147,7 +145,7 @@ Suppose the `Y`-complete edges of the rim are exactly the edges of two triples `
 `Q` is the arc of `C \ z` from `f` to `a`. Let `y` be a vertex off the wheel, adjacent to `z` and
 `c₂`, not `Y`-complete, with no rim neighbour other than `z`, `a`, `b` and `c₂`. Then we get a
 contradiction. -/
-private theorem false_of_middle_adj_one_side [Finite V] (hG : InF8 G) (C : List V) (Y : Set V)
+private theorem false_of_middle_adj_one_side (hG : InF8 G) (C : List V) (Y : Set V)
     (hCY : ∀ v ∈ C, v ∉ Y) (hYne : Y.Nonempty) (hYanti : AnticonnectedSet G Y)
     (a z b e c₂ f y : V) (Q : List V)
     (hQ : IsPathFrom G Q f a) (hQsub : ∀ v ∈ Q, v ∈ C)
@@ -166,7 +164,6 @@ private theorem false_of_middle_adj_one_side [Finite V] (hG : InF8 G) (C : List 
     (hyc2 : G.Adj y c₂) :
     False := by
   classical
-  have := Fintype.ofFinite V
   have ⟨⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
   obtain ⟨hab, -, -, hza, -, hzonly⟩ := hnb
   obtain ⟨-, -, -, hc2f, -, hc2only⟩ := hnbc
@@ -241,7 +238,7 @@ private theorem false_of_middle_adj_one_side [Finite V] (hG : InF8 G) (C : List 
 
 /-- The rim arc `A0 = (C.rotate (k + 2)).take (d - 2 + 1)` avoids `z`, `x₀`, `c₃`, `c₂` and
 contains no `Y`-complete edge. -/
-private theorem shared_end_arc_avoids_and_no_edge [Finite V] {C : List V} {Y : Set V}
+private theorem shared_end_arc_avoids_and_no_edge {C : List V} {Y : Set V}
     {x₀ z c₂ c₃ : V} {k d : ℕ} (hnd : C.Nodup) (hn6 : 6 ≤ C.length) (hde : d + 2 = C.length)
     (p0 : C[(k + 0) % C.length]'(Nat.mod_lt _ (by omega)) = x₀)
     (p1 : C[(k + 1) % C.length]'(Nat.mod_lt _ (by omega)) = z)
@@ -303,7 +300,6 @@ private theorem false_of_middle_adj_shared_end [Finite V] (hG : InF8 G) (C : Lis
     (hnone : ∀ c : V, c ∈ C → c ≠ z → c ≠ x₀ → c ≠ x₁ → c ≠ c₂ → ¬ G.Adj y c)
     (hyc2 : G.Adj y c₂) (hx0c3 : x₀ = c₃) : False := by
   classical
-  have := Fintype.ofFinite V
   have ⟨⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
   have hC := hw.isHoleList
   have hn6 : 6 ≤ C.length := hw.six_le_holeLength
@@ -377,7 +373,6 @@ private theorem false_of_middle_adj_disjoint_end [Finite V] (hG : InF8 G) (C : L
     (hnone : ∀ c : V, c ∈ C → c ≠ z → c ≠ x₀ → c ≠ x₁ → c ≠ c₂ → ¬ G.Adj y c)
     (hyc2 : G.Adj y c₂) (hx0c3 : x₀ ≠ c₃) : False := by
   classical
-  have := Fintype.ofFinite V
   have ⟨⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
   have hC := hw.isHoleList
   have hn6 : 6 ≤ C.length := hw.six_le_holeLength
@@ -470,7 +465,6 @@ theorem not_adj_second_vertex_middle [Finite V] (hG : InF8 G) (C : List V) (Y : 
     (hnone : ∀ c : V, c ∈ C → c ≠ z → c ≠ x₀ → c ≠ x₁ → c ≠ c₂ → ¬ G.Adj y c) :
     ¬ G.Adj y c₂ := by
   classical
-  have := Fintype.ofFinite V
   intro hyc2
   have hw : IsWheel G C Y := hopt.1
   have hC : IsHoleList G C := hw.isHoleList

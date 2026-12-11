@@ -112,7 +112,7 @@ theorem IsPathList.ne_nil (h : IsPathList G p) : p ≠ [] := h.1
 theorem IsPathList.nodup (h : IsPathList G p) : p.Nodup := h.2.1
 
 /-- Two entries of a path are adjacent exactly when they are consecutive. -/
-theorem IsPathList.adj_iff (h : IsPathList G p) (i j : ℕ) (hi : i < p.length)
+theorem IsPathList.adj_iff (h : IsPathList G p) {i j : ℕ} (hi : i < p.length)
     (hj : j < p.length) : G.Adj (p[i]'hi) (p[j]'hj) ↔ (i + 1 = j ∨ j + 1 = i) :=
   h.2.2 i j hi hj
 
@@ -132,9 +132,9 @@ theorem IsPathFrom.ne_nil (h : IsPathFrom G p u v) : p ≠ [] := h.1.1
 theorem IsPathFrom.nodup (h : IsPathFrom G p u v) : p.Nodup := h.1.nodup
 
 /-- Two entries of a path from `u` to `v` are adjacent exactly when they are consecutive. -/
-theorem IsPathFrom.adj_iff (h : IsPathFrom G p u v) (i j : ℕ) (hi : i < p.length)
+theorem IsPathFrom.adj_iff (h : IsPathFrom G p u v) {i j : ℕ} (hi : i < p.length)
     (hj : j < p.length) : G.Adj (p[i]'hi) (p[j]'hj) ↔ (i + 1 = j ∨ j + 1 = i) :=
-  h.1.adj_iff i j hi hj
+  h.1.adj_iff hi hj
 
 /-- An antipath of `G` is a path of the complement of `G`. -/
 theorem IsAntipathList.isPathList (h : IsAntipathList G p) : IsPathList Gᶜ p := h
@@ -147,7 +147,7 @@ theorem IsAntipathList.nodup (h : IsAntipathList G p) : p.Nodup := h.2.1
 
 /-- Two entries of an antipath of `G` are adjacent in the complement of `G` exactly when they are
 consecutive. -/
-theorem IsAntipathList.adj_iff (h : IsAntipathList G p) (i j : ℕ) (hi : i < p.length)
+theorem IsAntipathList.adj_iff (h : IsAntipathList G p) {i j : ℕ} (hi : i < p.length)
     (hj : j < p.length) : Gᶜ.Adj (p[i]'hi) (p[j]'hj) ↔ (i + 1 = j ∨ j + 1 = i) :=
   h.2.2 i j hi hj
 
@@ -171,9 +171,9 @@ theorem IsAntipathFrom.nodup (h : IsAntipathFrom G p u v) : p.Nodup := h.1.nodup
 
 /-- Two entries of an antipath of `G` from `u` to `v` are adjacent in the complement of `G`
 exactly when they are consecutive. -/
-theorem IsAntipathFrom.adj_iff (h : IsAntipathFrom G p u v) (i j : ℕ) (hi : i < p.length)
+theorem IsAntipathFrom.adj_iff (h : IsAntipathFrom G p u v) {i j : ℕ} (hi : i < p.length)
     (hj : j < p.length) : Gᶜ.Adj (p[i]'hi) (p[j]'hj) ↔ (i + 1 = j ∨ j + 1 = i) :=
-  h.1.adj_iff i j hi hj
+  h.1.adj_iff hi hj
 
 /-- A hole has at least four vertices. -/
 theorem IsHoleList.four_le_length (h : IsHoleList G p) : 4 ≤ p.length := h.1
@@ -182,7 +182,7 @@ theorem IsHoleList.four_le_length (h : IsHoleList G p) : 4 ≤ p.length := h.1
 theorem IsHoleList.nodup (h : IsHoleList G p) : p.Nodup := h.2.1
 
 /-- Two entries of a hole are adjacent exactly when they are cyclically consecutive. -/
-theorem IsHoleList.adj_iff (h : IsHoleList G p) (i j : ℕ) (hi : i < p.length)
+theorem IsHoleList.adj_iff (h : IsHoleList G p) {i j : ℕ} (hi : i < p.length)
     (hj : j < p.length) :
     G.Adj (p[i]'hi) (p[j]'hj) ↔ (j = (i + 1) % p.length ∨ i = (j + 1) % p.length) :=
   h.2.2 i j hi hj
@@ -198,7 +198,7 @@ theorem IsAntiholeList.nodup (h : IsAntiholeList G p) : p.Nodup := h.2.1
 
 /-- Two entries of an antihole of `G` are adjacent in the complement of `G` exactly when they are
 cyclically consecutive. -/
-theorem IsAntiholeList.adj_iff (h : IsAntiholeList G p) (i j : ℕ) (hi : i < p.length)
+theorem IsAntiholeList.adj_iff (h : IsAntiholeList G p) {i j : ℕ} (hi : i < p.length)
     (hj : j < p.length) :
     Gᶜ.Adj (p[i]'hi) (p[j]'hj) ↔ (j = (i + 1) % p.length ∨ i = (j + 1) % p.length) :=
   h.2.2 i j hi hj

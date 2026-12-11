@@ -35,7 +35,7 @@ namespace PaperLib.PerfectGraph
 
 /-- If `J` is 3-connected and `B` is a branch of length at least three with ends `c₁, c₂`, then no
 vertex of `K` is dominant for the two end cliques. -/
-theorem dominant_not_mem_appearance {V U W : Type*} [Finite V] [Finite U]
+theorem dominant_not_mem_appearance {V U W : Type*} [Finite U]
     [Finite W]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (H : SimpleGraph W) (K : Set V) (φ : H.lineGraph ≃g G.induce K)
@@ -43,11 +43,8 @@ theorem dominant_not_mem_appearance {V U W : Type*} [Finite V] [Finite U]
     (B : List W) (c₁ c₂ : W)
     (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
     (hlen : 3 ≤ trackLength B)
-    (y : V) (hy : IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) y) :
+    (y : V) (hy : IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y) :
     y ∉ K := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   classical
   intro hyK
   obtain ⟨hne, hc₁b, hc₂b, hnadj⟩ :=
@@ -65,7 +62,7 @@ theorem dominant_not_mem_appearance {V U W : Type*} [Finite V] [Finite U]
     exact φ.map_adj_iff
   -- the counting step, applied to whichever of `c₁, c₂` is not an end of `e₀`
   have key : ∀ c : W, c ∈ branchVertices H → c ∉ (↑e₀ : Sym2 W) →
-      ¬ (NSet G H K φ c \ G.neighborSet y).Subsingleton := by
+      ¬ (vertexStar G H K φ c \ G.neighborSet y).Subsingleton := by
     intro c hcb hce hsubs
     -- at most one neighbour of `c` lies on `e₀`, else `H` has a triangle
     have hbad : {w : W | w ∈ H.neighborSet c ∧ w ∈ (↑e₀ : Sym2 W)}.Subsingleton := by
@@ -112,7 +109,7 @@ theorem dominant_not_mem_appearance {V U W : Type*} [Finite V] [Finite U]
     have hf₁ : s(c, w₁) ∈ H.edgeSet := hw₁n
     have hf₂ : s(c, w₂) ∈ H.edgeSet := hw₂n
     have hmemN : ∀ (w : W) (hw : s(c, w) ∈ H.edgeSet),
-        (↑(φ ⟨s(c, w), hw⟩) : V) ∈ NSet G H K φ c :=
+        (↑(φ ⟨s(c, w), hw⟩) : V) ∈ vertexStar G H K φ c :=
       fun w hw => ⟨s(c, w), hw, ⟨hw, by simp⟩, rfl⟩
     have hnotadj : ∀ (w : W) (hw : s(c, w) ∈ H.edgeSet), w ∉ (↑e₀ : Sym2 W) →
         (↑(φ ⟨s(c, w), hw⟩) : V) ∉ G.neighborSet y := by

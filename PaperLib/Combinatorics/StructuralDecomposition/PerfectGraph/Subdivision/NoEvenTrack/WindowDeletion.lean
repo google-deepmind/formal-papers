@@ -13,7 +13,7 @@ public import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Subdiv
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Subdivision.BranchEnds
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Subdivision.NoEvenTrack.DeleteEdgeEndsConnected
-import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Subdivision.NoEvenTrack.WindowConnectivityTools
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Subdivision.NoEvenTrack.WindowConnectivity
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Subdivision.NoEvenTrack.WindowEdgeStructure
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
@@ -43,11 +43,10 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
 /-! ### Reading the window off the branch -/
 
-omit [Fintype W] [DecidableEq W] in
 /-- A vertex of the window which is not internal to it is one of its two ends. -/
 private theorem end_of_mem_slice {B : List W} {i j : ℕ} (hij : i < j)
     (hj : j < B.length) {w : W} (hw : w ∈ trackSlice B i j)
@@ -60,7 +59,6 @@ private theorem end_of_mem_slice {B : List W} {i j : ℕ} (hij : i < j)
     · exact Or.inr (getElem_eq_of_index_eq B (by omega) _ _)
   · exact Or.inl (getElem_eq_of_index_eq B (by omega) _ _)
 
-omit [Fintype W] [DecidableEq W] in
 /-- Both ends of an edge of the window lie on the window. -/
 private theorem mem_slice_of_mem_trackEdges {B : List W} {i j : ℕ} {e : Sym2 W}
     (he : e ∈ trackEdges (trackSlice B i j)) {w : W} (hw : w ∈ e) : w ∈ trackSlice B i j := by
@@ -69,7 +67,6 @@ private theorem mem_slice_of_mem_trackEdges {B : List W} {i j : ℕ} {e : Sym2 W
 
 /-! ### Collapsing an excursion into the window -/
 
-omit [DecidableEq W] [Fintype W] in
 /-- **Transporting a connection past the window.**
 
 If every end of the window that survives the deletion of `P` is the same vertex `w₀`, then a
@@ -77,21 +74,22 @@ walk of `H` avoiding `P` collapses to a walk avoiding the whole window, in the g
 window's edges deleted. -/
 private theorem window_transport [Finite W] (H : SimpleGraph W) {B : List W} (hB : IsBranch H B)
     {i j : ℕ} (hij : i < j) (hj : j < B.length) (P : Set W) (w₀ : W)
-    (hw₀ : w₀ ∈ Outside (trackSlice B i j) \ P)
+    (hw₀ : w₀ ∈ trackExterior (trackSlice B i j) \ P)
     (hends : ∀ t : W, (t = B[i]'(by omega) ∨ t = B[j]'hj) → t ∉ P → t = w₀)
-    {a b : W} (ha : a ∈ Outside (trackSlice B i j) \ P) (hb : b ∈ Outside (trackSlice B i j) \ P)
+    {a b : W} (ha : a ∈ trackExterior (trackSlice B i j) \ P) (hb : b ∈ trackExterior (trackSlice B
+        i j) \ P)
     (h : ReachableIn H Pᶜ a b) :
-    ReachableIn (H.deleteEdges (trackEdges (trackSlice B i j))) (Outside (trackSlice B i j) \ P) a
+    ReachableIn (H.deleteEdges (trackEdges (trackSlice B i j))) (trackExterior (trackSlice B i j)
+        \ P) a
         b := by
-  have := Fintype.ofFinite W
   classical
   set C := trackSlice B i j with hC
   set π : W → W := fun t => if t ∈ trackInterior C then w₀ else t with hπ
-  have hmem : ∀ t ∈ Pᶜ, π t ∈ Outside C \ P := by
+  have hmem : ∀ t ∈ Pᶜ, π t ∈ trackExterior C \ P := by
     intro t ht
     by_cases hti : t ∈ trackInterior C
     · simpa only [hπ, ite_eq_left hti] using hw₀
-    · exact ⟨by simpa only [hπ, ite_eq_right hti, Outside, Set.mem_ofPred_eq] using hti,
+    · exact ⟨by simpa only [hπ, ite_eq_right hti, trackExterior, Set.mem_ofPred_eq] using hti,
         by simpa only [hπ, ite_eq_right hti, Set.mem_compl_iff] using ht⟩
   have hstep : ∀ c ∈ Pᶜ, ∀ t ∈ Pᶜ, H.Adj c t →
       π c = π t ∨ (H.deleteEdges (trackEdges C)).Adj (π c) (π t) := by
@@ -124,14 +122,13 @@ private theorem window_transport [Finite W] (H : SimpleGraph W) {B : List W} (hB
         have h1 := hends c (end_of_mem_slice hij hj hcC hci) hc
         have h2 := hends t (end_of_mem_slice hij hj htC hti) ht
         exact hadj.ne (h1.trans h2.symm)
-  have hrun := rchIn_map (H := H) (G := H.deleteEdges (trackEdges C)) π hmem hstep h
+  have hrun := reachableIn_map (H := H) (G := H.deleteEdges (trackEdges C)) π hmem hstep h
   have hai : a ∉ trackInterior C := ha.1
   have hbi : b ∉ trackInterior C := hb.1
   simpa only [hπ, ite_eq_right hai, ite_eq_right hbi] using hrun
 
 /-! ### The exceptional piece lies inside the window -/
 
-omit [DecidableEq W] [Fintype W] in
 /-- If a branch-free piece survives the deletion of the two ends of the window, then it lies on
 the branch `B` (there is only one branch through those two vertices) and, walking along `B`
 away from the window, it would reach an end of `B`, which is a branch-vertex. -/
@@ -144,7 +141,6 @@ private theorem exceptional_subset [Finite W] (H : SimpleGraph W) (hc3 : Cyclica
     (hEq : E.Nonempty → ∃ q : List W, IsBranch H q ∧
       E ∪ ({B[i]'(by omega), B[j]'hj} : Set W) ⊆ {v : W | v ∈ q}) :
     ∀ w ∈ E, w ∈ trackInterior (trackSlice B i j) := by
-  have := Fintype.ofFinite W
   classical
   have hB2 : 2 ≤ B.length := by omega
   obtain ⟨⟨_, hnd, hadjB⟩, _, _⟩ := id hB
@@ -231,20 +227,18 @@ private theorem exceptional_subset [Finite W] (H : SimpleGraph W) (hc3 : Cyclica
 
 /-! ### The two connectivity statements -/
 
-omit [DecidableEq W] [Fintype W] in
 /-- In `H` with the edges of a stretch `C` of a branch deleted, the vertices not on `C` form a
 connected set. -/
 theorem complement_connected [Finite W] (H : SimpleGraph W) (hc3 : CyclicallyThreeConnected H)
     {B : List W} (hB : IsBranch H B) {i j : ℕ} (hij : i < j) (hj : j < B.length) :
     ConnectedSet (H.deleteEdges (trackEdges (trackSlice B i j)))
-      (Outside (trackSlice B i j) \ {B[i]'(by omega), B[j]'hj}) := by
-  have := Fintype.ofFinite W
+      (trackExterior (trackSlice B i j) \ {B[i]'(by omega), B[j]'hj}) := by
   classical
   intro a b
   obtain ⟨E, hEsub, hEcl, hEnb, hEconn, hEbranch⟩ :=
     exists_exceptional hc3 (B[i]'(by omega)) (B[j]'hj)
   have hEint := exceptional_subset H hc3 hB hij hj hEsub hEcl hEnb hEbranch
-  have hmem : ∀ z : W, z ∈ Outside (trackSlice B i j) \ ({B[i]'(by omega), B[j]'hj} : Set W) →
+  have hmem : ∀ z : W, z ∈ trackExterior (trackSlice B i j) \ ({B[i]'(by omega), B[j]'hj} : Set W) →
       z ∈ ({B[i]'(by omega), B[j]'hj} : Set W)ᶜ \ E := by
     intro z hz
     exact ⟨hz.2, fun hzE => hz.1 (hEint z hzE)⟩
@@ -260,11 +254,11 @@ theorem complement_connected [Finite W] (H : SimpleGraph W) (hc3 : CyclicallyThr
     a.2 b.2 hrch
   exact this.choose_spec.choose_spec
 
-omit [Fintype W] [DecidableEq W] in
 /-- Neither end of the window is internal to it. -/
 private theorem ends_outside_slice {B : List W} (hnd : B.Nodup) {i j : ℕ} (hij : i < j)
     (hj : j < B.length) :
-    B[i]'(by omega) ∈ Outside (trackSlice B i j) ∧ B[j]'hj ∈ Outside (trackSlice B i j) := by
+    B[i]'(by omega) ∈ trackExterior (trackSlice B i j) ∧ B[j]'hj ∈ trackExterior (trackSlice B i
+        j) := by
   constructor
   · intro hc
     obtain ⟨k, hk, hik, hkj, hkb⟩ := (mem_trackInterior_trackSlice_iff hj (by omega)).mp hc
@@ -273,7 +267,6 @@ private theorem ends_outside_slice {B : List W} (hnd : B.Nodup) {i j : ℕ} (hij
     obtain ⟨k, hk, hik, hkj, hkb⟩ := (mem_trackInterior_trackSlice_iff hj (by omega)).mp hc
     exact absurd (hnd.getElem_inj_iff.mp hkb) (by omega)
 
-omit [DecidableEq W] [Fintype W] in
 /-- In `H` with the edges of a stretch `C` of a branch deleted, the vertices outside the interior of
 `C`, other than the ends of an edge at an end of `C`, form a connected set. -/
 theorem complement_delete_incident_connected [Finite W] (H : SimpleGraph W)
@@ -281,8 +274,7 @@ theorem complement_delete_incident_connected [Finite W] (H : SimpleGraph W)
     {i j : ℕ} (hij : i < j) (hj : j < B.length) {u v : W}
     (hedge : s(u, v) ∈ incidentEdges H (B[i]'(by omega)) ∪ incidentEdges H (B[j]'hj)) :
     ConnectedSet (H.deleteEdges (trackEdges (trackSlice B i j)))
-      (Outside (trackSlice B i j) \ {u, v}) := by
-  have := Fintype.ofFinite W
+      (trackExterior (trackSlice B i j) \ {u, v}) := by
   classical
   have hadj : H.Adj u v := by
     rcases hedge with h | h <;> exact h.1
@@ -302,7 +294,7 @@ theorem complement_delete_incident_connected [Finite W] (H : SimpleGraph W)
   have hrch : ReachableIn H (({u, v} : Set W)ᶜ) (a : W) (b : W) :=
     ⟨a.2.2, b.2.2, hconn ⟨a, a.2.2⟩ ⟨b, b.2.2⟩⟩
   -- choose the surviving end of the window, if there is one
-  have hchoice : ∃ w₀ : W, w₀ ∈ Outside (trackSlice B i j) \ ({u, v} : Set W) ∧
+  have hchoice : ∃ w₀ : W, w₀ ∈ trackExterior (trackSlice B i j) \ ({u, v} : Set W) ∧
       ∀ t : W, (t = B[i]'(by omega) ∨ t = B[j]'hj) → t ∉ ({u, v} : Set W) → t = w₀ := by
     by_cases hi : B[i]'(by omega) ∈ ({u, v} : Set W)
     · by_cases hj' : B[j]'hj ∈ ({u, v} : Set W)

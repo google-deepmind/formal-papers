@@ -185,18 +185,19 @@ private theorem ie_mod_two {ι : Type*} [DecidableEq ι] (Tf : Finset ι) (R : F
 variable {V : Type*}
 
 /-- Indices of consecutive edges of `P` that are `S`-complete. -/
-private def EIdx (G : SimpleGraph V) (S : Set V) (P : List V) : Set ℕ :=
+private def edgeCompleteIndices (G : SimpleGraph V) (S : Set V) (P : List V) : Set ℕ :=
   {i | i + 1 < P.length ∧ ∃ a b : V, P[i]? = some a ∧ P[i + 1]? = some b ∧
     EdgeComplete G S a b}
 
-/-- An index in `EIdx G S P` satisfies `i + 1 < P.length`. -/
-private theorem EIdx_lt {G : SimpleGraph V} {S : Set V} {P : List V} {i : ℕ}
-    (h : i ∈ EIdx G S P) : i + 1 < P.length := h.1
+/-- An index in `edgeCompleteIndices G S P` satisfies `i + 1 < P.length`. -/
+private theorem edgeCompleteIndices_lt {G : SimpleGraph V} {S : Set V} {P : List V} {i : ℕ}
+    (h : i ∈ edgeCompleteIndices G S P) : i + 1 < P.length := h.1
 
-/-- On an induced path, `i ∈ EIdx G S P` iff both `P[i]` and `P[i + 1]` are `S`-complete. -/
-private theorem mem_EIdx_iff {G : SimpleGraph V} {S : Set V} {P : List V} {i : ℕ}
+/-- On an induced path, `i ∈ edgeCompleteIndices G S P` iff both `P[i]` and `P[i + 1]` are
+`S`-complete. -/
+private theorem mem_edgeCompleteIndices_iff {G : SimpleGraph V} {S : Set V} {P : List V} {i : ℕ}
     (hP : IsPathList G P) (hi : i + 1 < P.length) :
-    i ∈ EIdx G S P ↔
+    i ∈ edgeCompleteIndices G S P ↔
       (VertexComplete G (P[i]'(by omega)) S ∧ VertexComplete G (P[i + 1]'hi) S) := by
   constructor
   · rintro ⟨-, a, b, ha, hb, hab⟩
@@ -475,7 +476,7 @@ private theorem ie_mod_two_top {α : Type*} [DecidableEq α]
   omega
 
 /-- In the stable-set case with no leap, inclusion-exclusion modulo two combined with the induction
-hypothesis gives `(EIdx G T P).ncard % 2 = pathLength P % 2`. -/
+hypothesis gives `(edgeCompleteIndices G T P).ncard % 2 = pathLength P % 2`. -/
 private theorem stableParity [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
     {T : Set V} (hTne : T.Nonempty) (hstable : Set.Pairwise T (fun x y => ¬ G.Adj x y))
     {P : List V} {r s : V} (hP : IsPathFrom G P r s) (hPT : ∀ x ∈ P, x ∉ T)
@@ -483,9 +484,8 @@ private theorem stableParity [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
     (hnoLeap : ¬ (Odd (pathLength P) ∧ 3 ≤ pathLength P ∧
         ∃ a ∈ T, ∃ b ∈ T, IsLeapForPath G P a b))
     (hIH : ∀ S : Set V, S.Nonempty → S ⊂ T →
-      (EIdx G S P).ncard % 2 = pathLength P % 2) :
-    (EIdx G T P).ncard % 2 = pathLength P % 2 := by
-  have := Fintype.ofFinite V
+      (edgeCompleteIndices G S P).ncard % 2 = pathLength P % 2) :
+    (edgeCompleteIndices G T P).ncard % 2 = pathLength P % 2 := by
   classical
   have hPl : P.length = pathLength P + 1 := length_eq_pathLength_add_one hP.isPathList
   obtain ⟨t₀, ht₀⟩ := hTne
@@ -530,21 +530,21 @@ private theorem stableParity [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
       exact ⟨him, t, (hNmem i hi t).mpr ⟨htT, h1, h2⟩⟩
   have hfS : ∀ S : Finset V, S ⊆ Tf →
       ((Finset.range (pathLength P)).filter (fun i => S ⊆ N i)).card =
-        (EIdx G (↑S : Set V) P).ncard := by
+        (edgeCompleteIndices G (↑S : Set V) P).ncard := by
     intro S hSsub
-    have hset : EIdx G (↑S : Set V) P =
+    have hset : edgeCompleteIndices G (↑S : Set V) P =
         ↑((Finset.range (pathLength P)).filter (fun i => S ⊆ N i)) := by
       ext i
       simp only [Finset.coe_filter, Set.mem_ofPred_eq, Finset.mem_range]
       constructor
       · intro hmem
-        have hi := EIdx_lt hmem
-        obtain ⟨h1, h2⟩ := (mem_EIdx_iff hP.isPathList hi).mp hmem
+        have hi := edgeCompleteIndices_lt hmem
+        obtain ⟨h1, h2⟩ := (mem_edgeCompleteIndices_iff hP.isPathList hi).mp hmem
         exact ⟨by omega, fun t htS => (hNmem i hi t).mpr
           ⟨(hTfmem t).mp (hSsub htS), h1 t htS, h2 t htS⟩⟩
       · rintro ⟨him, hsub⟩
         have hi : i + 1 < P.length := by omega
-        exact (mem_EIdx_iff hP.isPathList hi).mpr
+        exact (mem_edgeCompleteIndices_iff hP.isPathList hi).mpr
           ⟨fun t htS => ((hNmem i hi t).mp (hsub htS)).2.1,
            fun t htS => ((hNmem i hi t).mp (hsub htS)).2.2⟩
     rw [hset, Set.ncard_coe_finset]
@@ -563,7 +563,7 @@ private theorem stableParity [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
 
 /-- The three-way conclusion of the parity form of the Roussel-Rubio lemma. -/
 private def RR (G : SimpleGraph V) (T : Set V) (P : List V) : Prop :=
-  ((EIdx G T P).ncard % 2 = pathLength P % 2) ∨
+  ((edgeCompleteIndices G T P).ncard % 2 = pathLength P % 2) ∨
   (Odd (pathLength P) ∧ 3 ≤ pathLength P ∧
     ∃ a ∈ T, ∃ b ∈ T, IsLeapForPath G P a b) ∨
   (pathLength P = 3 ∧
@@ -573,13 +573,13 @@ private def RR (G : SimpleGraph V) (T : Set V) (P : List V) : Prop :=
 
 /-- Splits `P` at a `T`-complete interior vertex `z` and applies the induction hypothesis to both
 halves to obtain the parity conclusion. -/
-private theorem parity_of_complete_interior [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
+private theorem parity_of_complete_interior {G : SimpleGraph V} (hG : IsBerge G)
     {T : Set V} {P : List V} {r s : V} (hP : IsPathFrom G P r s) (hPT : ∀ w ∈ P, w ∉ T)
     (hr : VertexComplete G r T) (hs : VertexComplete G s T)
     {z : V} (hzint : z ∈ interior P) (hzc : VertexComplete G z T)
     (hsub : ∀ (Q : List V) (a b : V), Q.length < P.length → IsPathFrom G Q a b →
       (∀ w ∈ Q, w ∉ T) → VertexComplete G a T → VertexComplete G b T → RR G T Q) :
-    (EIdx G T P).ncard % 2 = pathLength P % 2 := by
+    (edgeCompleteIndices G T P).ncard % 2 = pathLength P % 2 := by
   have hPl : P.length = pathLength P + 1 := length_eq_pathLength_add_one hP.isPathList
   have hr0 : (P[0]'(path_length_pos hP.isPathList)) = r :=
     getElem_zero_of_head? hP.head?_eq (path_length_pos hP.isPathList)
@@ -610,7 +610,6 @@ private theorem parityFormAux [Finite V]
     ∀ (n : ℕ) (T : Set V) (P : List V) (r s : V), P.length + T.ncard ≤ n →
       AnticonnectedSet G T → IsPathFrom G P r s → (∀ w ∈ P, w ∉ T) →
       VertexComplete G r T → VertexComplete G s T → RR G T P := by
-  have := Fintype.ofFinite V
   classical
   intro n
   induction n with
@@ -644,7 +643,7 @@ private theorem parityFormAux [Finite V]
             · exact SimpleGraph.Adj.reachable
                 ((SimpleGraph.compl_adj ..).mpr ⟨hxy, hstable (hsub x.2) (hsub y.2) hxy⟩)
           have hIH : ∀ S : Set V, S.Nonempty → S ⊂ T →
-              (EIdx G S P).ncard % 2 = pathLength P % 2 := by
+              (edgeCompleteIndices G S P).ncard % 2 = pathLength P % 2 := by
             intro S _ hSss
             have hcard : S.ncard < T.ncard := Set.ncard_lt_ncard hSss hTfin
             rcases ih S P r s (by omega) (hsubAnti S hSss.1) hP
@@ -688,7 +687,6 @@ theorem completeEdge_parity_or_leap_or_antipath
         ∃ Q : List V, IsAntipathFrom G Q c d ∧ Odd (pathLength Q) ∧
           ∀ w ∈ interior Q, w ∈ T) := by
   classical
-  have := Fintype.ofFinite V
   exact parityFormAux G hG (P.length + T.ncard) T P r s le_rfl hT hP hPT hr hs
 
 end PaperLib.PerfectGraph

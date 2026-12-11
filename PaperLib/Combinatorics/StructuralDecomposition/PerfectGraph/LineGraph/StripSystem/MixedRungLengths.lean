@@ -42,9 +42,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `(S, N)` be a `J`-strip system in a Berge graph `G`, where `J` is 3-connected. If for some
 edge `uv` of `J` one `uv`-rung has length zero and another `uv`-rung has positive length, then some
 appearance of `J` in `G` is overshadowed. This is statement 8.2 of Chudnovsky, Robertson, Seymour
@@ -58,9 +57,7 @@ theorem exists_overshadowed_of_mixed_rungs [Finite V] {U : Type*} [Finite U] (G 
       IsUVRung G J S N u v R' ∧ 1 ≤ pathLength R') :
     ∃ (n : ℕ) (H : SimpleGraph (Fin n)) (K' : Set V) (φ : H.lineGraph ≃g G.induce K'),
       IsAppearance G J H K' ∧ IsOvershadowedAppearance G H K' φ := by
-  have := Fintype.ofFinite U
   classical
-  have := Fintype.ofFinite V
   obtain ⟨u, v, huv, R₀, R₁, hR₀, hR₀len, hR₁, hR₁len⟩ := hmixed
   obtain ⟨-, s, t, hpf, hSsub, hNu, hNv⟩ := id hR₀
   have hne : R₀ ≠ [] := hpf.1.1

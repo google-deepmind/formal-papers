@@ -53,7 +53,7 @@ variable {V : Type*}
 @[expose] def nonAttachments (G : SimpleGraph V) (K F : Set V) : Set V :=
   {v ∈ K | VertexComplete Gᶜ v F}
 
-/-- Outside `F`, being complete to `F` in the complement means having no neighbour in `F`. -/
+/-- trackExterior `F`, being complete to `F` in the complement means having no neighbour in `F`. -/
 private theorem mem_common_iff {G : SimpleGraph V} {K F : Set V} (hF : F ⊆ Kᶜ) {v : V} :
     v ∈ nonAttachments G K F ↔ v ∈ K ∧ ∀ f ∈ F, ¬ G.Adj v f := by
   constructor
@@ -139,21 +139,19 @@ theorem no_complete_edge {G : SimpleGraph V} {p : List V} {a b : V} {F : Set V}
   rintro ⟨u, hu, v, hv, hadj, huc, hvc⟩
   obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hu
   obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hv
-  have hc := (path_adj_iff hp.1 hi hj).mp hadj
+  have hc := (hp.1.adj_iff hi hj).mp hadj
   have hl := length_eq_pathLength_add_one hp.1
   have hmid : (1 ≤ i ∧ i + 2 ≤ p.length) ∨ (1 ≤ j ∧ j + 2 ≤ p.length) := by omega
   rcases hmid with h | h
   · exact hinterior _ (getElem_mem_interior hp.1 hi h.1 h.2) huc
   · exact hinterior _ (getElem_mem_interior hp.1 hj h.1 h.2) hvc
 
-variable [Fintype V] [DecidableEq V]
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let a knot have paths of length one, and let `F` lie outside its vertex set `K`, with
 attachments that are not local for the knot. Let `L(H)` be an appearance of `K₄` in the complement
 carried by `K`. If `nonAttachments G K F` saturates `L(H)`, then it is disjoint from `Q₁` or from
 `Q₂`. -/
-theorem disjoint_nonAttachments_antipath [Finite V] {G : SimpleGraph V} {P₁ P₂ Q₁ Q₂ : List V}
+theorem disjoint_nonAttachments_antipath {G : SimpleGraph V} {P₁ P₂ Q₁ Q₂ : List V}
     (hknot : IsKnot G P₁ P₂ Q₁ Q₂) {K F : Set V}
     (hK : KnotInduces P₁ P₂ Q₁ Q₂ K) (hF : F ⊆ Kᶜ)
     (hP₁len : pathLength P₁ = 1) (hP₂len : pathLength P₂ = 1)
@@ -165,7 +163,6 @@ theorem disjoint_nonAttachments_antipath [Finite V] {G : SimpleGraph V} {P₁ P�
     Disjoint (nonAttachments G K F) {v | v ∈ Q₁} ∨ Disjoint (nonAttachments G K F) {v | v ∈
         Q₂} := by
   classical
-  have := Fintype.ofFinite V
   have hnres := common_not_resolves hknot hK hF hlocal
   have h92 := (knot_local_iff_and_resolves_iff Gᶜ Q₁ Q₂ P₁.reverse P₂.reverse
     (isKnot_compl hknot) K (knotInduces_compl hK)

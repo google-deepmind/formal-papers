@@ -220,7 +220,7 @@ private theorem exists_maximal_hyperprism [Finite V]
       (fun t : (Fin 3 → Set V) × (Fin 3 → Set V) × (Fin 3 → Set V) =>
         IsHyperprism G t.1 t.2.1 t.2.2)
       (fun t => (hyperVerts t.1 t.2.1 t.2.2).ncard) (Nat.card V)
-      (fun t _ => ncard_le_card _) ⟨(A, B, C), hABC⟩
+      (fun t _ => Set.ncard_le_card _) ⟨(A, B, C), hABC⟩
   exact ⟨A₀, B₀, C₀, hp, fun A' B' C' h' => hmax (A', B', C') h'⟩
 
 /-- If `G` contains an even prism, then `G` has a hyperprism whose vertex set is at least as large

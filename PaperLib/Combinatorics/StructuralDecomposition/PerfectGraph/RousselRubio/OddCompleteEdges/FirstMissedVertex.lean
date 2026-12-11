@@ -43,62 +43,60 @@ variable {V : Type*}
 variable {G : SimpleGraph V} {z : V} {c : EvenEdgeCounterexample G z}
 
 /-- The first vertex of `Y` missed by `p₁` is not complete to `W`. -/
-theorem FirstMissBlocks.missed_not_complete [Finite V] (s : FirstMissBlocks c) :
-    ¬ VertexComplete G (s.qY[s.t₀]'s.ht₀) (FirstMissBlocks.missSet s) := by
+theorem FirstMissBlocks.missed_not_complete (s : FirstMissBlocks c) :
+    ¬ VertexComplete G (s.qY[s.t₀]'s.t₀_lt_length) (FirstMissBlocks.missSet s) := by
   classical
-  have := Fintype.ofFinite V
   have hp := FirstMissBlocks.isAntipathFrom_antiPrefix s
   have hl : 3 ≤ (FirstMissBlocks.antiPrefix s).length := by
     simp only [FirstMissBlocks.antiPrefix, List.length_append, List.length_take]
-    have := s.hXlong
-    have := s.ht₀
+    have := s.one_lt_length_qX
+    have := s.t₀_lt_length
     omega
   let i := (FirstMissBlocks.antiPrefix s).length - 2
   have hi : i < (FirstMissBlocks.antiPrefix s).length := by dsimp [i]; omega
   have hvW := FirstMissBlocks.interior_antiPrefix_subset_missSet s _
     (getElem_mem_interior hp.isAntipathList hi
       (by dsimp only [i]; omega) (by dsimp only [i]; omega))
-  have ha : Gᶜ.Adj ((FirstMissBlocks.antiPrefix s)[i]'hi) (s.qY[s.t₀]'s.ht₀) := by
+  have ha : Gᶜ.Adj ((FirstMissBlocks.antiPrefix s)[i]'hi) (s.qY[s.t₀]'s.t₀_lt_length) := by
     rw [← getElem_last_of_getLast? hp.getLast?_eq (by omega)]
-    exact (path_adj_iff hp.isAntipathList hi (by omega)).mpr (Or.inl (by dsimp only [i]; omega))
+    exact (hp.isAntipathList.adj_iff hi (by omega)).mpr (Or.inl (by dsimp only [i]; omega))
   intro hc
   exact ((SimpleGraph.compl_adj G _ _).mp ha).2 (hc _ hvW).symm
 
 /-- The prefix `A = X ∪ {qY[0], …, qY[t₀ - 1]}` is anticonnected, avoids the first missed vertex
 `y = qY[t₀]`, and is complete to `p₁`. -/
-private theorem anticonnectedSet_X_union_prefix [Finite V] (s : FirstMissBlocks c) :
-    let y := s.qY[s.t₀]'s.ht₀
+private theorem anticonnectedSet_X_union_prefix (s : FirstMissBlocks c) :
+    let y := s.qY[s.t₀]'s.t₀_lt_length
     let A : Set V := c.X ∪ {v | v ∈ s.qY.take s.t₀}
     AnticonnectedSet G A ∧ y ∉ A ∧ VertexComplete G c.core.p₁ A := by
   classical
-  have := Fintype.ofFinite V
   intro y A
   have hAc : AnticonnectedSet G A := by
-    have ht := isPathList_take s.hanti.isAntipathList
-      (k := s.qX.length + s.t₀) (by have := s.hXlong; omega)
+    have ht := isPathList_take s.isAntipathFrom.isAntipathList
+      (k := s.qX.length + s.t₀) (by have := s.one_lt_length_qX; omega)
     have hlist : (s.qX ++ s.qY).take (s.qX.length + s.t₀) = s.qX ++ s.qY.take s.t₀ := by
       rw [List.take_append, List.take_of_length_le (by omega)]
       simp only [Nat.add_sub_cancel_left]
     rw [hlist] at ht
     have he : A = {v | v ∈ s.qX ++ s.qY.take s.t₀} := by
       ext v
-      simp only [A, Set.mem_union, Set.mem_ofPred_eq, List.mem_append, s.hXverts]
+      simp only [A, Set.mem_union, Set.mem_ofPred_eq, List.mem_append, s.mem_qX_iff]
     rw [he]
     exact connectedSet_setOf_mem_of_isPathList ht
-  have hyY : y ∈ c.Y := (s.hYverts _).mp (List.getElem_mem s.ht₀)
+  have hyY : y ∈ c.Y := (s.mem_qY_iff _).mp (List.getElem_mem s.t₀_lt_length)
   have hyX : y ∉ c.X := fun hx => Set.disjoint_left.mp (FirstMissBlocks.disjoint_X_Y s) hx hyY
   have hyA : y ∉ A := by
     rintro (hx | hy)
     · exact hyX hx
     · obtain ⟨i, hi, hei⟩ := List.getElem_of_mem hy
       have hit : i < s.t₀ := lt_of_lt_of_le hi (List.length_take_le _ _)
-      have he : s.qY[i]'(by have := s.ht₀; omega) = s.qY[s.t₀]'s.ht₀ := by
+      have he : s.qY[i]'(by have := s.t₀_lt_length; omega) = s.qY[s.t₀]'s.t₀_lt_length := by
         simpa only [List.getElem_take] using hei
-      have := (List.nodup_append.mp s.hanti.nodup).2.1.getElem_inj_iff.mp he
+      have := (List.nodup_append.mp s.isAntipathFrom.nodup).2.1.getElem_inj_iff.mp he
       omega
   have hp₁A : VertexComplete G c.core.p₁ A := by
     rintro v (hx | hy)
-    · exact c.core.hp₁X v hx
+    · exact c.core.vertexComplete_p₁ v hx
     · exact FirstMissBlocks.vertexComplete_p₁_missSet s v (Or.inr hy)
   exact ⟨hAc, hyA, hp₁A⟩
 
@@ -108,27 +106,26 @@ private theorem missed_not_complete_X_of_first_neighbour [Finite V] (hG : InF7 G
     (s : FirstMissBlocks c)
     (hfirst : ∀ v ∈ c.core.p, (VertexComplete G v c.X ↔ v = c.core.p₁))
     {d : ℕ} (hd : d < c.core.p.length) (hd2 : 2 ≤ d)
-    (hdy : G.Adj (s.qY[s.t₀]'s.ht₀) (c.core.p[d]'hd))
+    (hdy : G.Adj (s.qY[s.t₀]'s.t₀_lt_length) (c.core.p[d]'hd))
     (hybefore : ∀ i (hi : i < c.core.p.length), i < d →
-      ¬ G.Adj (s.qY[s.t₀]'s.ht₀) (c.core.p[i]'hi)) :
-    ¬ VertexComplete G (s.qY[s.t₀]'s.ht₀) c.X := by
+      ¬ G.Adj (s.qY[s.t₀]'s.t₀_lt_length) (c.core.p[i]'hi)) :
+    ¬ VertexComplete G (s.qY[s.t₀]'s.t₀_lt_length) c.X := by
   classical
-  have := Fintype.ofFinite V
-  let y := s.qY[s.t₀]'s.ht₀
+  let y := s.qY[s.t₀]'s.t₀_lt_length
   let A : Set V := c.X ∪ {v | v ∈ s.qY.take s.t₀}
   let T := c.core.p.take (d + 1)
   let R := T ++ [y]
   have hAxy : A ⊆ c.X ∪ c.Y := fun v hv => hv.elim Or.inl
-    (fun hy => Or.inr ((s.hYverts v).mp (List.take_subset _ _ hy)))
+    (fun hy => Or.inr ((s.mem_qY_iff v).mp (List.take_subset _ _ hy)))
   have hWA : FirstMissBlocks.missSet s ⊆ A := fun v hv => hv.elim (fun hx => Or.inl hx.1) Or.inr
   obtain ⟨hAc, hyA, hp₁A⟩ := anticonnectedSet_X_union_prefix s
-  have hzA : VertexComplete G z A := fun v hv => c.hzXY v (hAxy hv)
-  have hyY : y ∈ c.Y := (s.hYverts _).mp (List.getElem_mem s.ht₀)
-  have hyP : y ∉ c.core.p := fun hy => c.core.houtY y hy hyY
-  have hp0 := getElem_zero_of_head? c.core.hp.head?_eq (by omega)
+  have hzA : VertexComplete G z A := fun v hv => c.vertexComplete_z v (hAxy hv)
+  have hyY : y ∈ c.Y := (s.mem_qY_iff _).mp (List.getElem_mem s.t₀_lt_length)
+  have hyP : y ∉ c.core.p := fun hy => c.core.notMem_Y y hy hyY
+  have hp0 := getElem_zero_of_head? c.core.isPathFrom.head?_eq (by omega)
   have hT : IsPathFrom G T c.core.p₁ (c.core.p[d]'hd) := by
     simpa only [List.drop_zero, Nat.sub_zero, hp0] using
-      isPathFrom_slice c.core.hp.isPathList (by omega : 0 < d) hd
+      isPathFrom_slice c.core.isPathFrom.isPathList (by omega : 0 < d) hd
   have hTsub : ∀ v ∈ T, v ∈ c.core.p := fun v hv => List.take_subset _ _ hv
   have hR : IsPathFrom G R c.core.p₁ y := by
     apply isPathFrom_concat hT hdy (fun hy => hyP (hTsub y hy))
@@ -140,23 +137,24 @@ private theorem missed_not_complete_X_of_first_neighbour [Finite V] (hG : InF7 G
     have hine : i ≠ d := fun he => hne (by simp [T, he])
     exact hybefore i hip (by omega) (by simpa [T] using ha)
   have hzR : z ∉ R := fun hz => (List.mem_append.mp hz).elim
-    (fun h => c.core.hzP (hTsub z h))
-    (fun h => (c.hzXY y (Or.inr hyY)).ne (List.mem_singleton.mp h))
+    (fun h => c.core.z_notMem (hTsub z h))
+    (fun h => (c.vertexComplete_z y (Or.inr hyY)).ne (List.mem_singleton.mp h))
   have hQ : IsPathFrom G (R ++ [z]) c.core.p₁ z := by
-    apply isPathFrom_concat hR (c.hzXY y (Or.inr hyY)) hzR
+    apply isPathFrom_concat hR (c.vertexComplete_z y (Or.inr hyY)) hzR
     intro v hv hne
     rcases List.mem_append.mp hv with hv | hv
-    · exact c.core.hzanti v (hTsub v hv)
+    · exact c.core.vertexAnticomplete_z v (hTsub v hv)
     · exact (hne (List.mem_singleton.mp hv)).elim
   have hQout : ∀ v ∈ R ++ [z], v ∉ A := by
     intro v hv
     rcases List.mem_append.mp hv with hv | hv
     · rcases List.mem_append.mp hv with hv | hv
-      · exact fun ha => (hAxy ha).elim (c.core.houtX v (hTsub v hv)) (c.core.houtY v (hTsub v hv))
+      · exact fun ha => (hAxy ha).elim (c.core.notMem_X v (hTsub v hv))
+          (c.core.notMem_Y v (hTsub v hv))
       · exact fun ha => by
-          have he : v = s.qY[s.t₀]'s.ht₀ := List.mem_singleton.mp hv
+          have he : v = s.qY[s.t₀]'s.t₀_lt_length := List.mem_singleton.mp hv
           exact hyA (he ▸ ha)
-    · exact fun ha => c.hz (List.mem_singleton.mp hv ▸ hAxy ha)
+    · exact fun ha => c.z_notMem_union (List.mem_singleton.mp hv ▸ hAxy ha)
   have hcleanQ : ∀ v ∈ interior (R ++ [z]), ¬ VertexComplete G v A := by
     intro v hv hc
     have hparts := (mem_interior_iff_of_pathFrom hQ).mp hv
@@ -189,10 +187,11 @@ private theorem missed_not_complete_X_of_first_neighbour [Finite V] (hG : InF7 G
   have hzantiR : ∀ v ∈ interior R, ¬ G.Adj z v := fun v hv => by
     have hparts := (mem_interior_iff_of_pathFrom hR).mp hv
     rcases List.mem_append.mp hparts.1 with hv | hv
-    · exact c.core.hzanti v (hTsub v hv)
+    · exact c.core.vertexAnticomplete_z v (hTsub v hv)
     · exact (hparts.2.2 (List.mem_singleton.mp hv)).elim
-  have he := even_of_clean_path hG.isBerge c.hXa hR (by rw [hRl]; omega)
-    hRout c.core.hp₁X hyc hcleanR z (fun x hx => c.hzXY x (Or.inl hx)) hzantiR
+  have he := even_of_clean_path hG.isBerge c.anticonnectedSet_X hR (by rw [hRl]; omega)
+    hRout c.core.vertexComplete_p₁ hyc hcleanR z
+    (fun x hx => c.vertexComplete_z x (Or.inl hx)) hzantiR
   exact Nat.not_odd_iff_even.mpr he hRodd
 
 /-- Let `G` be in `F₇`, and let `c` be a counterexample to the odd edge count theorem, with path `P
@@ -203,21 +202,20 @@ theorem first_miss_index_eq_zero [Finite V] (hG : InF7 G) (s : FirstMissBlocks c
     (hfirst : ∀ v ∈ c.core.p, (VertexComplete G v c.X ↔ v = c.core.p₁)) :
     s.t₀ = 0 := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨d, hd, hd2, hdy, hybefore⟩ := exists_first_neighbour_of_missed hG s hfirst
   have hyNotX := missed_not_complete_X_of_first_neighbour hG s hfirst hd hd2 hdy hybefore
-  let y := s.qY[s.t₀]'s.ht₀
+  let y := s.qY[s.t₀]'s.t₀_lt_length
   have hyX : y ∉ c.X := fun hx =>
     Set.disjoint_left.mp (FirstMissBlocks.disjoint_X_Y s) hx
-      ((s.hYverts _).mp (List.getElem_mem s.ht₀))
+      ((s.mem_qY_iff _).mp (List.getElem_mem s.t₀_lt_length))
   by_contra htne
   apply hyNotX
   intro x hx
-  obtain ⟨i, hi, hix⟩ := List.getElem_of_mem ((s.hXverts x).mpr hx)
-  have ht := s.ht₀
+  obtain ⟨i, hi, hix⟩ := List.getElem_of_mem ((s.mem_qX_iff x).mpr hx)
+  have ht := s.t₀_lt_length
   have hij : s.qX.length + s.t₀ < (s.qX ++ s.qY).length := by rw [List.length_append]; omega
   have hii : i < (s.qX ++ s.qY).length := by rw [List.length_append]; omega
-  have hn := path_not_adj_of_gap s.hanti.isAntipathList hii hij (by omega) (by omega)
+  have hn := path_not_adj_of_gap s.isAntipathFrom.isAntipathList hii hij (by omega) (by omega)
   have hxget : (s.qX ++ s.qY)[i]'hii = x := by rw [List.getElem_append_left hi]; exact hix
   have hyget : (s.qX ++ s.qY)[s.qX.length + s.t₀]'hij = y := by
     rw [List.getElem_append_right (le_add_right le_rfl)]

@@ -58,16 +58,16 @@ private theorem leap_ends_ne_path {G : SimpleGraph V} {p : List V} {a b : V}
   refine ⟨fun i hi he => ?_, fun i hi he => ?_⟩
   · have h0 : G.Adj (p[i]'hi) (p[0]'(by omega)) := he ▸ (hA 0 (by omega)).mpr (Or.inl rfl)
     have hi1 : i = 1 := by
-      rcases (path_adj_iff hp hi (by omega)).mp h0 with h | h <;> omega
+      rcases (hp.adj_iff hi (by omega)).mp h0 with h | h <;> omega
     subst hi1
     exact G.irrefl (he ▸ (hA 1 (by omega)).mpr (Or.inr (Or.inl rfl)))
   · have h0 : G.Adj (p[i]'hi) (p[0]'(by omega)) := he ▸ (hB 0 (by omega)).mpr (Or.inl rfl)
     have hi1 : i = 1 := by
-      rcases (path_adj_iff hp hi (by omega)).mp h0 with h | h <;> omega
+      rcases (hp.adj_iff hi (by omega)).mp h0 with h | h <;> omega
     subst hi1
     have hlast : G.Adj (p[1]'(by omega)) (p[p.length - 1]'(by omega)) :=
       he ▸ (hB (p.length - 1) (by omega)).mpr (Or.inr (Or.inr rfl))
-    rcases (path_adj_iff hp (by omega) (by omega)).mp hlast with h | h <;> omega
+    rcases (hp.adj_iff (by omega) (by omega)).mp hlast with h | h <;> omega
 
 /-- Cross-edges between the two length-one rungs `[a, p_{k}]`, `[p₀, b]` and the interior path
 `p₁-⋯-p_{k-1}` of a leap match the prism requirements. -/
@@ -101,7 +101,7 @@ private theorem leap_prism_cross_edges {G : SimpleGraph V} {p : List V} {a b : V
       · exact hbnot 0 (by omega) h
       · exact hanot _ (by omega) h
     · refine iff_of_false (fun h => by
-        rcases (path_adj_iff hp (by omega) (by omega)).mp h with h' | h' <;> omega) ?_
+        rcases (hp.adj_iff (by omega) (by omega)).mp h with h' | h' <;> omega) ?_
       rintro (⟨h, -⟩ | ⟨-, h⟩)
       · exact hanot _ (by omega) h.symm
       · exact hbnot 0 (by omega) h.symm
@@ -115,7 +115,7 @@ private theorem leap_prism_cross_edges {G : SimpleGraph V} {p : List V} {a b : V
       rintro (⟨-, h⟩ | ⟨h, -⟩)
       · exact Or.inr (Or.inl (hp.nodup.getElem_inj_iff.mp h))
       · exact absurd h (hanot _ (by omega))
-    · rw [path_adj_iff hp (by omega) hc]
+    · rw [hp.adj_iff (by omega) hc]
       refine ⟨fun h => Or.inr ⟨rfl, hp.nodup.getElem_inj_iff.mpr (by omega)⟩, ?_⟩
       rintro (⟨h, -⟩ | ⟨-, h⟩)
       · exact absurd h.symm (hanot _ (by omega))
@@ -124,7 +124,7 @@ private theorem leap_prism_cross_edges {G : SimpleGraph V} {p : List V} {a b : V
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
     obtain ⟨c, hc, hc1, hc2, rfl⟩ := (mem_slice_iff p h1le (by omega)).mp hv
     rcases hu with rfl | rfl
-    · rw [path_adj_iff hp (by omega) hc]
+    · rw [hp.adj_iff (by omega) hc]
       refine ⟨fun h => Or.inl ⟨rfl, hp.nodup.getElem_inj_iff.mpr (by omega)⟩, ?_⟩
       rintro (⟨-, h⟩ | ⟨h, -⟩)
       · have := hp.nodup.getElem_inj_iff.mp h; omega
@@ -157,8 +157,8 @@ theorem longPrism_of_leap {G : SimpleGraph V} {p : List V} {a b : V}
       getLast?_slice p (by omega) (by omega)⟩
   refine exists_isLongPrism_of_data (P₁ := [a, p[p.length - 1]'(by omega)])
     (P₂ := [p[0]'(by omega), b]) (P₃ := (p.drop 1).take (p.length - 2 - 1 + 1))
-    haa0 haa1 ((path_adj_iff hp (by omega) (by omega)).mpr (Or.inl rfl))
-    hbbn1.symm ((path_adj_iff hp (by omega) (by omega)).mpr (Or.inr (by omega))) hbbn2
+    haa0 haa1 ((hp.adj_iff (by omega) (by omega)).mpr (Or.inl rfl))
+    hbbn1.symm ((hp.adj_iff (by omega) (by omega)).mpr (Or.inr (by omega))) hbbn2
     (hanot _ (by omega)) hab_ne (hanot _ (by omega))
     (fun h => absurd (hp.nodup.getElem_inj_iff.mp h) (by omega))
     (fun h => hbnot 0 (by omega) h.symm)

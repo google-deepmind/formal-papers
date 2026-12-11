@@ -79,7 +79,6 @@ theorem ne_and_not_adj_of_no_common_branch [Finite U] [Finite W]
     (hsub : IsSubdivision J H) (c₁ c₂ : W)
     (hnb : ¬ ∃ q : List W, IsBranch H q ∧ c₁ ∈ q ∧ c₂ ∈ q) :
     c₁ ≠ c₂ ∧ ¬ H.Adj c₁ c₂ := by
-  have := Fintype.ofFinite U
   obtain ⟨ι, T, hι, htrack, hlen, hrev, hdisj, hnew, hcover, hedges⟩ := hsub
   have hdeg : ∀ u : U, 3 ≤ (J.neighborSet u).ncard :=
     three_le_degree_of_three_connected J hJ
@@ -255,11 +254,10 @@ private theorem enlargementNotK4 [Finite U] {m : ℕ} (J : SimpleGraph U)
   omega
 
 /-- A bipartite subdivision of `K₄` has at least six vertices. -/
-private theorem six_le_card_of_bipartite_k4_subdivision [Finite U] [Fintype W]
+private theorem six_le_card_of_bipartite_k4_subdivision [Fintype W]
     (J : SimpleGraph U) (H : SimpleGraph W)
     (hJ4 : Nonempty (J ≃g (⊤ : SimpleGraph (Fin 4))))
     (hH : IsBipartiteSubdivision J H) : 6 ≤ Fintype.card W := by
-  have := Fintype.ofFinite U
   classical
   obtain ⟨e⟩ := hJ4
   have hsub4 : IsSubdivision (⊤ : SimpleGraph (Fin 4)) H :=
@@ -400,9 +398,6 @@ theorem nondegenerate_of_branchExtension [Finite U] [Finite W] [Finite Z] {m : �
     (hnd : Nonempty (J ≃g (⊤ : SimpleGraph (Fin 4))) →
       NondegenerateAppearance J H) :
     NondegenerateAppearance J' D := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite W
-  have := Fintype.ofFinite Z
   intro hdeg
   rcases hdeg with h4 | h33
   · exact enlargementNotK4 J hJ J' henl h4.1
@@ -412,7 +407,7 @@ theorem nondegenerate_of_branchExtension [Finite U] [Finite W] [Finite Z] {m : �
         SimpleGraph.Colorable.of_hom
           ({ toFun := rho, map_rel' := by
               intro a b hab
-              exact hext.oldAdj a b hab } : H →g D)
+              exact hext.map_adj a b hab } : H →g D)
           (by
             obtain ⟨isoD33⟩ := h33.2.2
             exact SimpleGraph.Colorable.of_hom isoD33.toHom

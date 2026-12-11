@@ -81,8 +81,6 @@ theorem saturatesLineGraph_of_major_anticomponent
     SaturatesLineGraph H
       {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,
         (↑(φ ⟨e, he⟩) : V) ∈ X} := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   let K : Set V :=
     ⋃ (u : U) (v : U) (_ : J.Adj u v), {x : V | x ∈ R u v}

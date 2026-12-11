@@ -72,7 +72,7 @@ theorem formPrism_swap_second_third {V : Type*} {G : SimpleGraph V} {a b : Fin 3
 
 /-- Replacing the prefix rung of an even-length track rung by a same-parity path keeps parity and
 length at least two. -/
-private theorem swapped_path_even_and_two_le {V W : Type*} [Finite V] [Finite W]
+private theorem swapped_path_even_and_two_le {V W : Type*}
     {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V}
     {φ : H.lineGraph ≃g SimpleGraph.induce K G} {t LT : List W} (ht2 : 2 ≤ t.length)
     (ht : IsBranch H t) {Rt R' S : List V} (hRt : IsPathList G Rt)
@@ -82,8 +82,6 @@ private theorem swapped_path_even_and_two_le {V W : Type*} [Finite V] [Finite W]
     (hP₁even : Even (pathLength (trackRung φ LT hLT.isTrackList)))
     (hsplit : trackRung φ LT hLT.isTrackList = trackRung φ t ht.1 ++ S) (hSne : S ≠ []) :
     Even (pathLength (R' ++ S)) ∧ 2 ≤ pathLength (R' ++ S) := by
-  have := Fintype.ofFinite W
-  have := Fintype.ofFinite V
   have hRtlen : Rt.length = trackLength t :=
     rung_length_eq_trackLength φ t ht.1 (by simp only [trackLength]; omega) Rt hRt hRtset
   have htrlen : (trackRung φ t ht.1).length = trackLength t := trackRung_length φ t ht.1
@@ -127,14 +125,15 @@ private theorem swapped_path_cross_adj_iff {V W : Type*} {G : SimpleGraph V} {H 
     {Rt R' S P₁ : List V} {Q : List W} (hQ : IsTrackList H Q)
     {r r₂ p s₂ β0 qFirst qLast : V} (hpK : p ∉ K)
     (hbdry : ∀ a ∈ R', ∀ y ∈ K, y ∉ Rt →
-      (G.Adj a y ↔ a = p ∧ y ∈ NSet G H K φ c₁ \ {r} ∨ a = s₂ ∧ y ∈ NSet G H K φ b₂ \ {r₂}))
+      (G.Adj a y ↔ a = p ∧ y ∈ vertexStar G H K φ c₁ \ {r} ∨ a = s₂ ∧ y ∈ vertexStar G H K φ b₂ \
+          {r₂}))
     (hrmem : r ∈ Rt) (hSRt : ∀ ww ∈ S, ww ∉ Rt) (hSK : ∀ ww ∈ S, ww ∈ K)
     (hSsub : ∀ a ∈ S, a ∈ P₁) (hnotβ0 : ∀ a ∈ R', a ≠ β0)
     (hE : ∀ a ∈ P₁, ∀ b ∈ trackRung φ Q hQ, G.Adj a b ↔ (a = r ∧ b = qFirst) ∨ (a = β0 ∧ b = qLast))
     (hqFirst_ne : qFirst ≠ r)
     (hQRt : ∀ ww ∈ trackRung φ Q hQ, ww ∉ Rt)
-    (hQNb₂ : ∀ ww ∈ trackRung φ Q hQ, ww ∉ NSet G H K φ b₂)
-    (hQNc₁ : ∀ ww ∈ trackRung φ Q hQ, ww ∈ NSet G H K φ c₁ ↔ ww = qFirst) :
+    (hQNb₂ : ∀ ww ∈ trackRung φ Q hQ, ww ∉ vertexStar G H K φ b₂)
+    (hQNc₁ : ∀ ww ∈ trackRung φ Q hQ, ww ∈ vertexStar G H K φ c₁ ↔ ww = qFirst) :
     ∀ a ∈ R' ++ S, ∀ b ∈ trackRung φ Q hQ,
       G.Adj a b ↔ (a = p ∧ b = qFirst) ∨ (a = β0 ∧ b = qLast) := by
   intro a ha b hb
@@ -160,18 +159,20 @@ private theorem swapped_path_cross_adj_iff {V W : Type*} {G : SimpleGraph V} {H 
 
 /-- The last step: unpack the old prism, glue the replacement path onto the continuation `S`, and
 assemble the two prisms. -/
-private theorem prism_pair_of_tracks {V W : Type*} [Finite V] [Finite W] {G : SimpleGraph V}
+private theorem prism_pair_of_tracks {V W : Type*} {G : SimpleGraph V}
     {H : SimpleGraph W} {K : Set V} {φ : H.lineGraph ≃g SimpleGraph.induce K G} {B : List W}
     {hB2 : 2 ≤ B.length} {c₁ c₂ : W} (hfrom : IsTrackFrom H B c₁ c₂) {t : List W}
     (ht2 : 2 ≤ t.length) {b₂ : W} (ht : IsBranch H t) {Rt : List V} (hRt : IsPathList G Rt)
     (hRtset : {x : V | x ∈ Rt} = rungSet G H K φ t) {r r₂ : V}
-    (hr : NSet G H K φ c₁ ∩ {x : V | x ∈ Rt} = {r}) {R' : List V} {p s₂ : V}
+    (hr : vertexStar G H K φ c₁ ∩ {x : V | x ∈ Rt} = {r}) {R' : List V} {p s₂ : V}
     (hR' : IsPathFrom G R' p s₂) (hpK : p ∉ K) (hdisj : ∀ x ∈ R', x ∈ K → x ∈ Rt)
-    (hbdry : ∀ x ∈ R', ∀ y ∈ K, y ∉ Rt → (G.Adj x y ↔ x = p ∧ y ∈ NSet G H K φ c₁ \ {r} ∨ x = s₂ ∧
-      y ∈ NSet G H K φ b₂ \ {r₂})) (hpar : Even (pathLength R') ↔ Even (pathLength Rt)) {x : V}
-    (hx : x ∈ NSet G H K φ c₁ \ {r})
-    (hz : firstRungVertex φ B (IsTrackFrom.isTrackList hfrom) hB2 ∈ NSet G H K φ c₁ \ {r})
-    (hrmem : r ∈ NSet G H K φ c₁ ∩ {y : V | y ∈ Rt}) {LT : List W} {hLT2 : 2 ≤ LT.length}
+    (hbdry : ∀ x ∈ R', ∀ y ∈ K, y ∉ Rt → (G.Adj x y ↔ x = p ∧ y ∈ vertexStar G H K φ c₁ \ {r} ∨ x
+        = s₂ ∧
+      y ∈ vertexStar G H K φ b₂ \ {r₂})) (hpar : Even (pathLength R') ↔ Even (pathLength Rt))
+          {x : V}
+    (hx : x ∈ vertexStar G H K φ c₁ \ {r})
+    (hz : firstRungVertex φ B (IsTrackFrom.isTrackList hfrom) hB2 ∈ vertexStar G H K φ c₁ \ {r})
+    (hrmem : r ∈ vertexStar G H K φ c₁ ∩ {y : V | y ∈ Rt}) {LT : List W} {hLT2 : 2 ≤ LT.length}
     {OT : List W} {hOT2 : 2 ≤ OT.length} (hLT : IsTrackFrom H LT c₁ c₂)
     (hOT : IsTrackFrom H OT c₁ c₂)
     (hform : FormPrism G ![r, x,
@@ -188,18 +189,22 @@ private theorem prism_pair_of_tracks {V W : Type*} [Finite V] [Finite W] {G : Si
     (hP₂len : 2 ≤ pathLength (trackRung φ OT (IsTrackFrom.isTrackList hOT)))
     (hP₃len : 2 ≤ pathLength (trackRung φ B (IsTrackFrom.isTrackList hfrom))) {S : List V}
     (hsplit : trackRung φ LT (IsTrackFrom.isTrackList hLT) = trackRung φ t ht.left ++ S)
-    (hSRt : ∀ ww ∈ S, ww ∉ Rt) (hSK : ∀ ww ∈ S, ww ∈ K) (hSNc₁ : ∀ ww ∈ S, ww ∉ NSet G H K φ c₁)
-    {m₁ ll : V} (hSpath : IsPathFrom G S m₁ ll) (hSNb₂ : ∀ ww ∈ S, ww ∈ NSet G H K φ b₂ ↔ ww = m₁)
+    (hSRt : ∀ ww ∈ S, ww ∉ Rt) (hSK : ∀ ww ∈ S, ww ∈ K) (hSNc₁ : ∀ ww ∈ S, ww ∉ vertexStar G H
+        K φ c₁)
+    {m₁ ll : V} (hSpath : IsPathFrom G S m₁ ll) (hSNb₂ : ∀ ww ∈ S, ww ∈ vertexStar G H K φ b₂ ↔
+        ww = m₁)
     (hllS : ll ∈ S) (hm₁r₂ : m₁ ≠ r₂)
     (hP₂Rt : ∀ ww ∈ trackRung φ OT (IsTrackFrom.isTrackList hOT), ww ∉ Rt)
     (hP₃Rt : ∀ ww ∈ trackRung φ B (IsTrackFrom.isTrackList hfrom), ww ∉ Rt)
-    (hP₂Nb₂ : ∀ ww ∈ trackRung φ OT (IsTrackFrom.isTrackList hOT), ww ∉ NSet G H K φ b₂)
-    (hP₃Nb₂ : ∀ ww ∈ trackRung φ B (IsTrackFrom.isTrackList hfrom), ww ∉ NSet G H K φ b₂)
-    (hP₂Nc₁ : ∀ ww ∈ trackRung φ OT (IsTrackFrom.isTrackList hOT), ww ∈ NSet G H K φ c₁ ↔ ww = x)
-    (hP₃Nc₁ : ∀ ww ∈ trackRung φ B (IsTrackFrom.isTrackList hfrom), ww ∈ NSet G H K φ c₁ ↔
+    (hP₂Nb₂ : ∀ ww ∈ trackRung φ OT (IsTrackFrom.isTrackList hOT), ww ∉ vertexStar G H K φ b₂)
+    (hP₃Nb₂ : ∀ ww ∈ trackRung φ B (IsTrackFrom.isTrackList hfrom), ww ∉ vertexStar G H K φ b₂)
+    (hP₂Nc₁ : ∀ ww ∈ trackRung φ OT (IsTrackFrom.isTrackList hOT), ww ∈ vertexStar G H K φ c₁ ↔
+        ww = x)
+    (hP₃Nc₁ : ∀ ww ∈ trackRung φ B (IsTrackFrom.isTrackList hfrom), ww ∈ vertexStar G H K φ c₁ ↔
       ww = firstRungVertex φ B (IsTrackFrom.isTrackList hfrom) hB2) :
     ∃ (bb : Fin 3 → V) (P₁ : List V) (P₂ : List V) (P₃ : List V) (P₁' : List V),
-      bb 0 ∈ NSet G H K φ c₂ ∧ bb 1 ∈ NSet G H K φ c₂ ∧ bb 2 ∈ NSet G H K φ c₂ ∧ bb 0 ≠ bb 1 ∧
+      bb 0 ∈ vertexStar G H K φ c₂ ∧ bb 1 ∈ vertexStar G H K φ c₂ ∧ bb 2 ∈ vertexStar G H K φ c₂ ∧
+          bb 0 ≠ bb 1 ∧
       bb 0 ≠ bb 2 ∧ bb 1 ≠ bb 2 ∧ FormPrism G ![r, x,
       firstRungVertex φ B (IsTrackFrom.isTrackList hfrom) hB2] bb P₁ P₂ P₃ ∧
       Even (pathLength P₁) ∧ Even (pathLength P₂) ∧ Even (pathLength P₃) ∧ 2 ≤ pathLength P₁ ∧
@@ -220,24 +225,24 @@ private theorem prism_pair_of_tracks {V W : Type*} [Finite V] [Finite W] {G : Si
   have E13 : ∀ a ∈ trackRung φ LT hLT.isTrackList, ∀ b ∈ trackRung φ B hfrom.isTrackList,
       (G.Adj a b ↔ (a = r ∧ b = firstRungVertex φ B hfrom.isTrackList hB2) ∨ (a = β0 ∧ b = β2)) :=
     by simpa using e13
-  have hβ0N : β0 ∈ NSet G H K φ c₂ :=
+  have hβ0N : β0 ∈ vertexStar G H K φ c₂ :=
     ⟨lastTrackEdge LT hLT2, lastTrackEdge_mem hLT.isTrackList hLT2,
       ⟨lastTrackEdge_mem hLT.isTrackList hLT2, lastTrackEdge_contains hLT hLT2⟩, rfl⟩
-  have hβ1N : β1 ∈ NSet G H K φ c₂ :=
+  have hβ1N : β1 ∈ vertexStar G H K φ c₂ :=
     ⟨lastTrackEdge OT hOT2, lastTrackEdge_mem hOT.isTrackList hOT2,
       ⟨lastTrackEdge_mem hOT.isTrackList hOT2, lastTrackEdge_contains hOT hOT2⟩, rfl⟩
-  have hβ2N : β2 ∈ NSet G H K φ c₂ :=
+  have hβ2N : β2 ∈ vertexStar G H K φ c₂ :=
     ⟨lastTrackEdge B hB2, lastTrackEdge_mem hfrom.isTrackList hB2,
       ⟨lastTrackEdge_mem hfrom.isTrackList hB2, lastTrackEdge_contains hfrom hB2⟩, rfl⟩
-  have hSne : S ≠ [] := path_ne_nil hSpath.isPathList
+  have hSne : S ≠ [] := hSpath.isPathList.ne_nil
   have hβ0ll : β0 = ll := by
     have h1 : (trackRung φ LT hLT.isTrackList).getLast? = some β0 := hq1'.getLast?_eq
     rw [hsplit, List.getLast?_append_of_ne_nil _ hSne, hSpath.getLast?_eq] at h1
     exact (Option.some_injective _ h1).symm
   have hβ0Rt : β0 ∉ Rt := hSRt β0 (hβ0ll ▸ hllS)
-  have hoffRt : ∀ ww ∈ NSet G H K φ c₁, ww ≠ r → ww ∉ Rt := by
+  have hoffRt : ∀ ww ∈ vertexStar G H K φ c₁, ww ≠ r → ww ∉ Rt := by
     intro ww hw hwr hcon
-    have hmem : ww ∈ NSet G H K φ c₁ ∩ {q : V | q ∈ Rt} := ⟨hw, hcon⟩
+    have hmem : ww ∈ vertexStar G H K φ c₁ ∩ {q : V | q ∈ Rt} := ⟨hw, hcon⟩
     rw [hr] at hmem
     exact hwr hmem
   have hpR' : p ∈ R' := (isPathFrom_ends_mem hR').1
@@ -286,7 +291,7 @@ private theorem prism_pair_of_tracks {V W : Type*} [Finite V] [Finite W] {G : Si
 
 /-- In a bipartite subdivision where `B` is an odd-length track between nonadjacent vertices
 `c₁` and `c₂`, every track between `c₁` and `c₂` yields an even-length rung of length at least 2. -/
-private theorem trackRung_even_and_two_le_of_bipartite {V U W : Type*} [Finite W]
+private theorem trackRung_even_and_two_le_of_bipartite {V U W : Type*}
     {G : SimpleGraph V} {J : SimpleGraph U} {H : SimpleGraph W} {K : Set V}
     {φ : H.lineGraph ≃g SimpleGraph.induce K G} (happ : IsAppearance G J H K)
     {B LT OT : List W} {c₁ c₂ : W} (hfrom : IsTrackFrom H B c₁ c₂) (hodd : Odd (trackLength B))
@@ -298,7 +303,6 @@ private theorem trackRung_even_and_two_le_of_bipartite {V U W : Type*} [Finite W
     2 ≤ pathLength (trackRung φ LT hLT.isTrackList) ∧
     2 ≤ pathLength (trackRung φ OT hOT.isTrackList) ∧
     2 ≤ pathLength (trackRung φ B hfrom.isTrackList) := by
-  have := Fintype.ofFinite W
   obtain ⟨col⟩ := exists_boolColoring_of_isBipartite happ.isBipartiteSubdivision.2
   have hcolne : col c₁ ≠ col c₂ := fun heq =>
     (Nat.not_even_iff_odd.mpr hodd) ((even_trackLength_iff col hfrom).2 heq)
@@ -319,12 +323,12 @@ private theorem trackRung_even_and_two_le_of_bipartite {V U W : Type*} [Finite W
   · rw [trackRung_pathLength]; omega
 
 /-- Splitting the expanded track `LT` after its initial branch `t` yields a continuation rung `S`
-disjoint from `Rt` and `NSet c₁` with a unique vertex in `NSet b₂`. -/
+disjoint from `Rt` and `vertexStar c₁` with a unique vertex in `vertexStar b₂`. -/
 private theorem split_track_continuation_facts {V U W : Type*} {G : SimpleGraph V}
     {J : SimpleGraph U} {H : SimpleGraph W} {K : Set V}
     {φ : H.lineGraph ≃g SimpleGraph.induce K G} {c₁ c₂ b₂ : W} {t : List W} (ht : IsBranch H t)
     (htf : IsTrackFrom H t c₁ b₂) {Rt : List V} {r₂ : V}
-    (hr₂ : NSet G H K φ b₂ ∩ {x : V | x ∈ Rt} = {r₂})
+    (hr₂ : vertexStar G H K φ b₂ ∩ {x : V | x ∈ Rt} = {r₂})
     (hRtTr : {y : V | y ∈ Rt} = {y : V | y ∈ trackRung φ t ht.left})
     {ι : U → W} {T : U → U → List W} (hS : SubdivWitness J H ι T)
     {u v w : U} (hvc₂ : ι v = c₂) (huw : J.Adj u w) (hwb₂ : ι w = b₂) (htT : t = T u w)
@@ -335,8 +339,8 @@ private theorem split_track_continuation_facts {V U W : Type*} {G : SimpleGraph 
       LT = t ++ M' ∧
       trackRung φ LT hLT.isTrackList = trackRung φ t ht.left ++ S ∧
       (∀ ww ∈ S, ww ∉ Rt) ∧ (∀ ww ∈ S, ww ∈ K) ∧
-      (∀ ww ∈ S, ww ∉ NSet G H K φ c₁) ∧
-      IsPathFrom G S m₁ ll ∧ (∀ ww ∈ S, ww ∈ NSet G H K φ b₂ ↔ ww = m₁) ∧
+      (∀ ww ∈ S, ww ∉ vertexStar G H K φ c₁) ∧
+      IsPathFrom G S m₁ ll ∧ (∀ ww ∈ S, ww ∈ vertexStar G H K φ b₂ ↔ ww = m₁) ∧
       ll ∈ S ∧ m₁ ≠ r₂ := by
   obtain ⟨M, hMdef⟩ : ∃ M : List W, M = expandTracks ι T (w :: restt) := ⟨_, rfl⟩
   have hMtrack : IsTrackFrom H M b₂ c₂ := by
@@ -391,16 +395,16 @@ private theorem split_track_continuation_facts {V U W : Type*} {G : SimpleGraph 
     intro hc
     refine hSRt m₁ (firstRungVertex_mem φ hMtrack'.isTrackList hM2) ?_
     rw [hc]
-    have hmem : r₂ ∈ NSet G H K φ b₂ ∩ {q : V | q ∈ Rt} := by rw [hr₂]; exact rfl
+    have hmem : r₂ ∈ vertexStar G H K φ b₂ ∩ {q : V | q ∈ Rt} := by rw [hr₂]; exact rfl
     exact hmem.2
   exact ⟨M', S, m₁, ll, hLTsplit, hsplit, hSRt, trackRung_subset_K φ _ hMtrack'.isTrackList,
     notMem_nset_of_notMem_track φ hMtrack'.isTrackList hc₁M,
     trackRung_isPathFrom_ends φ hMtrack' hM2, mem_nset_trackRung_iff φ hMtrack' hM2,
     lastRungVertex_mem φ hMtrack'.isTrackList hM2, hm₁r₂⟩
 
-/-- The other two prism tracks `OT` and `B` avoid `Rt` and `NSet b₂`, and each meets `NSet c₁`
-only at its first rung vertex. -/
-private theorem other_tracks_avoid_replaced_branch {V U W : Type*} [Finite V] [Finite U] [Finite W]
+/-- The other two prism tracks `OT` and `B` avoid `Rt` and `vertexStar b₂`, and each meets
+`vertexStar c₁` only at its first rung vertex. -/
+private theorem other_tracks_avoid_replaced_branch {V U W : Type*} [Finite U] [Finite W]
     {G : SimpleGraph V} {J : SimpleGraph U} (hJ : IsKConnected J 3) {H : SimpleGraph W} {K : Set V}
     {φ : H.lineGraph ≃g SimpleGraph.induce K G} (happ : IsAppearance G J H K)
     {B : List W} {hB2 : 2 ≤ B.length} {c₁ c₂ b₂ : W} (hbranch : IsBranch H B)
@@ -417,14 +421,11 @@ private theorem other_tracks_avoid_replaced_branch {V U W : Type*} [Finite V] [F
     {x : V} (hOTfirst : firstRungVertex φ OT hOT.isTrackList hOT2 = x) :
     (∀ ww ∈ trackRung φ OT hOT.isTrackList, ww ∉ Rt) ∧
     (∀ ww ∈ trackRung φ B hfrom.isTrackList, ww ∉ Rt) ∧
-    (∀ ww ∈ trackRung φ OT hOT.isTrackList, ww ∉ NSet G H K φ b₂) ∧
-    (∀ ww ∈ trackRung φ B hfrom.isTrackList, ww ∉ NSet G H K φ b₂) ∧
-    (∀ ww ∈ trackRung φ OT hOT.isTrackList, ww ∈ NSet G H K φ c₁ ↔ ww = x) ∧
+    (∀ ww ∈ trackRung φ OT hOT.isTrackList, ww ∉ vertexStar G H K φ b₂) ∧
+    (∀ ww ∈ trackRung φ B hfrom.isTrackList, ww ∉ vertexStar G H K φ b₂) ∧
+    (∀ ww ∈ trackRung φ OT hOT.isTrackList, ww ∈ vertexStar G H K φ c₁ ↔ ww = x) ∧
     (∀ ww ∈ trackRung φ B hfrom.isTrackList,
-      ww ∈ NSet G H K φ c₁ ↔ ww = firstRungVertex φ B hfrom.isTrackList hB2) := by
-  have := Fintype.ofFinite W
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite U
+      ww ∈ vertexStar G H K φ c₁ ↔ ww = firstRungVertex φ B hfrom.isTrackList hB2) := by
   have hc₂t : c₂ ∉ t := by
     intro hcon
     rw [htT] at hcon
@@ -471,25 +472,27 @@ private theorem other_tracks_avoid_replaced_branch {V U W : Type*} [Finite V] [F
 
 /-- The middle step: from the three tracks of `H` and their prism, split the first track at `b₂`,
 build the continuation `S`, and check that the other two tracks avoid the replaced branch. -/
-private theorem prism_pair_of_three_tracks {V U W : Type*} [Finite V] [Finite U] [Finite W]
+private theorem prism_pair_of_three_tracks {V U W : Type*} [Finite U] [Finite W]
     {G : SimpleGraph V} {J : SimpleGraph U} (hJ : IsKConnected J 3) {H : SimpleGraph W} {K : Set V}
     {φ : H.lineGraph ≃g SimpleGraph.induce K G} (happ : IsAppearance G J H K) {B : List W}
     {hB2 : 2 ≤ B.length} {c₁ c₂ : W} (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
     (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B) {t : List W} (ht2 : 2 ≤ t.length)
     {b₂ : W} (ht : IsBranch H t) (htf : IsTrackFrom H t c₁ b₂) (hne : trackEdges t ≠ trackEdges B)
     {Rt : List V} (hRt : IsPathList G Rt) (hRtset : {x : V | x ∈ Rt} = rungSet G H K φ t) {r r₂ : V}
-    (hr : NSet G H K φ c₁ ∩ {x : V | x ∈ Rt} = {r})
-    (hr₂ : NSet G H K φ b₂ ∩ {x : V | x ∈ Rt} = {r₂}) {R' : List V} {p s₂ : V}
+    (hr : vertexStar G H K φ c₁ ∩ {x : V | x ∈ Rt} = {r})
+    (hr₂ : vertexStar G H K φ b₂ ∩ {x : V | x ∈ Rt} = {r₂}) {R' : List V} {p s₂ : V}
     (hR' : IsPathFrom G R' p s₂) (hpK : p ∉ K) (hdisj : ∀ x ∈ R', x ∈ K → x ∈ Rt)
-    (hbdry : ∀ x ∈ R', ∀ y ∈ K, y ∉ Rt → (G.Adj x y ↔ x = p ∧ y ∈ NSet G H K φ c₁ \ {r} ∨ x = s₂ ∧
-      y ∈ NSet G H K φ b₂ \ {r₂})) (hpar : Even (pathLength R') ↔ Even (pathLength Rt)) {x : V}
-    (hx : x ∈ NSet G H K φ c₁ \ {r})
-    (hz : firstRungVertex φ B (IsTrackFrom.isTrackList hfrom) hB2 ∈ NSet G H K φ c₁ \ {r})
+    (hbdry : ∀ x ∈ R', ∀ y ∈ K, y ∉ Rt → (G.Adj x y ↔ x = p ∧ y ∈ vertexStar G H K φ c₁ \ {r} ∨ x
+        = s₂ ∧
+      y ∈ vertexStar G H K φ b₂ \ {r₂})) (hpar : Even (pathLength R') ↔ Even (pathLength Rt))
+          {x : V}
+    (hx : x ∈ vertexStar G H K φ c₁ \ {r})
+    (hz : firstRungVertex φ B (IsTrackFrom.isTrackList hfrom) hB2 ∈ vertexStar G H K φ c₁ \ {r})
     {ι : U → W} {T : U → U → List W}
     (htrack : ∀ (u v : U), J.Adj u v → IsTrackFrom H (T u v) (ι u) (ι v))
     (hnew : ∀ (u v : U), J.Adj u v → ∀ w ∈ trackInterior (T u v), w ∉ Set.range ι)
     (hS : SubdivWitness J H ι T) (hcne : c₁ ≠ c₂) (hcnadj : ¬H.Adj c₁ c₂)
-    (hrmem : r ∈ NSet G H K φ c₁ ∩ {y : V | y ∈ Rt})
+    (hrmem : r ∈ vertexStar G H K φ c₁ ∩ {y : V | y ∈ Rt})
     (hRtTr : {y : V | y ∈ Rt} = {y : V | y ∈ trackRung φ t ht.left}) {u v : U} (huv : J.Adj u v)
     (huc₁ : ι u = c₁) (hvc₂ : ι v = c₂) (hBT : B = T u v) {w : U} (huw : J.Adj u w)
     (hwb₂ : ι w = b₂) (htT : t = T u w) (hb₂c₂ : b₂ ≠ c₂) (hc₁b₂ : c₁ ≠ b₂) {Qt : List U}
@@ -506,7 +509,8 @@ private theorem prism_pair_of_three_tracks {V U W : Type*} [Finite V] [Finite U]
       (IsTrackFrom.isTrackList hLT)) (trackRung φ OT (IsTrackFrom.isTrackList hOT)) (trackRung φ B
       (IsTrackFrom.isTrackList hfrom))) :
     ∃ (bb : Fin 3 → V) (P₁ : List V) (P₂ : List V) (P₃ : List V) (P₁' : List V),
-      bb 0 ∈ NSet G H K φ c₂ ∧ bb 1 ∈ NSet G H K φ c₂ ∧ bb 2 ∈ NSet G H K φ c₂ ∧ bb 0 ≠ bb 1 ∧
+      bb 0 ∈ vertexStar G H K φ c₂ ∧ bb 1 ∈ vertexStar G H K φ c₂ ∧ bb 2 ∈ vertexStar G H K φ c₂ ∧
+          bb 0 ≠ bb 1 ∧
       bb 0 ≠ bb 2 ∧ bb 1 ≠ bb 2 ∧ FormPrism G ![r, x,
       firstRungVertex φ B (IsTrackFrom.isTrackList hfrom) hB2] bb P₁ P₂ P₃ ∧
       Even (pathLength P₁) ∧ Even (pathLength P₂) ∧ Even (pathLength P₃) ∧ 2 ≤ pathLength P₁ ∧
@@ -559,7 +563,7 @@ private theorem exists_subdiv_edge_of_branch {U W : Type*} [Finite W] {J : Simpl
 
 /-- Given three distinct edges of `J` leaving `u`, expand the resulting three internally disjoint
 `u`-`v` tracks of `J` into a prism in `G` whose triangle at `c₁` is `![r, x, firstRungVertex B]`. -/
-private theorem three_tracks_prism_from_J_edges {V U W : Type*} [Finite V] [Finite U] [Finite W]
+private theorem three_tracks_prism_from_J_edges {V U W : Type*} [Finite U]
     {G : SimpleGraph V} {J : SimpleGraph U} (hJ : IsKConnected J 3) {H : SimpleGraph W} {K : Set V}
     {φ : H.lineGraph ≃g G.induce K} {B : List W} {c₁ c₂ : W} (hfrom : IsTrackFrom H B c₁ c₂)
     (hB2 : 2 ≤ B.length) {t : List W} {b₂ : W} (ht : IsBranch H t) (ht2 : 2 ≤ t.length)
@@ -580,9 +584,6 @@ private theorem three_tracks_prism_from_J_edges {V U W : Type*} [Finite V] [Fini
           lastRungVertex φ B hfrom.isTrackList hB2]
         (trackRung φ LT hLT.isTrackList) (trackRung φ OT hOT.isTrackList)
         (trackRung φ B hfrom.isTrackList) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   have hew : s(u, w) ≠ s(u, v) := fun hc => hwv (Sym2.congr_right.mp hc)
   have hey : s(u, y) ≠ s(u, v) := fun hc => hyv (Sym2.congr_right.mp hc)
   have hewy : s(u, w) ≠ s(u, y) := fun hc => hyw (Sym2.congr_right.mp hc).symm
@@ -665,7 +666,7 @@ private theorem three_tracks_prism_from_J_edges {V U W : Type*} [Finite V] [Fini
 /-- **The matched prisms of the shared-end case, with the distinguished rung end in the third
 slot of the triangle.**  This is the geometric heart; the general statement follows by
 exchanging the two non-`r` triangle vertices. -/
-theorem shared_end_prism_pair_core {V U W : Type*} [Finite V] [Finite U]
+theorem shared_end_prism_pair_core {V U W : Type*} [Finite U]
     [Finite W]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (H : SimpleGraph W) (K : Set V) (φ : H.lineGraph ≃g G.induce K)
@@ -676,19 +677,20 @@ theorem shared_end_prism_pair_core {V U W : Type*} [Finite V] [Finite U]
     (hne : trackEdges t ≠ trackEdges B)
     (Rt : List V) (hRt : IsPathList G Rt) (hRtset : {x : V | x ∈ Rt} = rungSet G H K φ t)
     (r r₂ : V)
-    (hr : NSet G H K φ c₁ ∩ {x : V | x ∈ Rt} = {r})
-    (hr₂ : NSet G H K φ b₂ ∩ {x : V | x ∈ Rt} = {r₂})
+    (hr : vertexStar G H K φ c₁ ∩ {x : V | x ∈ Rt} = {r})
+    (hr₂ : vertexStar G H K φ b₂ ∩ {x : V | x ∈ Rt} = {r₂})
     (R' : List V) (p s₂ : V) (hR' : IsPathFrom G R' p s₂) (hpK : p ∉ K)
     (hdisj : ∀ x ∈ R', x ∈ K → x ∈ Rt)
     (hbdry : ∀ x ∈ R', ∀ y ∈ K, y ∉ Rt →
-      (G.Adj x y ↔ (x = p ∧ y ∈ NSet G H K φ c₁ \ {r}) ∨
-        (x = s₂ ∧ y ∈ NSet G H K φ b₂ \ {r₂})))
+      (G.Adj x y ↔ (x = p ∧ y ∈ vertexStar G H K φ c₁ \ {r}) ∨
+        (x = s₂ ∧ y ∈ vertexStar G H K φ b₂ \ {r₂})))
     (hpar : Even (pathLength R') ↔ Even (pathLength Rt))
     (hB2 : 2 ≤ B.length)
-    (x z : V) (hx : x ∈ NSet G H K φ c₁ \ {r}) (hz : z ∈ NSet G H K φ c₁ \ {r}) (hxz : x ≠ z)
+    (x z : V) (hx : x ∈ vertexStar G H K φ c₁ \ {r}) (hz : z ∈ vertexStar G H K φ c₁ \ {r}) (hxz :
+        x ≠ z)
     (hanchor : z = firstRungVertex φ B hfrom.isTrackList hB2) :
     ∃ (bb : Fin 3 → V) (P₁ P₂ P₃ P₁' : List V),
-      bb 0 ∈ NSet G H K φ c₂ ∧ bb 1 ∈ NSet G H K φ c₂ ∧ bb 2 ∈ NSet G H K φ c₂ ∧
+      bb 0 ∈ vertexStar G H K φ c₂ ∧ bb 1 ∈ vertexStar G H K φ c₂ ∧ bb 2 ∈ vertexStar G H K φ c₂ ∧
       bb 0 ≠ bb 1 ∧ bb 0 ≠ bb 2 ∧ bb 1 ≠ bb 2 ∧
       FormPrism G ![r, x, z] bb P₁ P₂ P₃ ∧
       Even (pathLength P₁) ∧ Even (pathLength P₂) ∧ Even (pathLength P₃) ∧
@@ -696,9 +698,6 @@ theorem shared_end_prism_pair_core {V U W : Type*} [Finite V] [Finite U]
       Even (pathLength P₁') ∧ 2 ≤ pathLength P₁' ∧
       IsPathFrom G P₁ r (bb 0) ∧ IsPathFrom G P₁' p (bb 0) ∧
       FormPrism G ![p, x, z] bb P₁' P₂ P₃ := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   classical
   subst hanchor
   obtain ⟨ι, T, hι, htrack, hlenT, hrev, hdisjT, hnew, hcover, hedges⟩ :=
@@ -709,7 +708,7 @@ theorem shared_end_prism_pair_core {V U W : Type*} [Finite V] [Finite U]
   obtain ⟨hcne, hc₁branch, hc₂branch, hcnadj⟩ :=
     branchEnds_ne_and_not_adj J hJ H happ.isBipartiteSubdivision.1 B c₁ c₂
       hbranch hfrom (by omega)
-  have hrmem : r ∈ NSet G H K φ c₁ ∩ {y : V | y ∈ Rt} := by rw [hr]; exact rfl
+  have hrmem : r ∈ vertexStar G H K φ c₁ ∩ {y : V | y ∈ Rt} := by rw [hr]; exact rfl
   have hrRt : r ∈ rungSet G H K φ t := by rw [← hRtset]; exact hrmem.2
   have ht2 : 2 ≤ t.length := by
     obtain ⟨e, -, ⟨i, hi, -⟩, -⟩ := hrRt
@@ -720,7 +719,7 @@ theorem shared_end_prism_pair_core {V U W : Type*} [Finite V] [Finite U]
   have hRtTr : {y : V | y ∈ Rt} = {y : V | y ∈ trackRung φ t ht.1} :=
     hRtset.trans (rungSet_eq_trackRung φ t ht.1)
   have hrfirst : firstRungVertex φ t ht.1 ht2 = r := by
-    have hmem : firstRungVertex φ t ht.1 ht2 ∈ NSet G H K φ c₁ ∩ {y : V | y ∈ Rt} := by
+    have hmem : firstRungVertex φ t ht.1 ht2 ∈ vertexStar G H K φ c₁ ∩ {y : V | y ∈ Rt} := by
       refine ⟨⟨firstTrackEdge t ht2, firstTrackEdge_mem ht.1 ht2,
         ⟨firstTrackEdge_mem ht.1 ht2, firstTrackEdge_contains htf ht2⟩, rfl⟩, ?_⟩
       rw [hRtTr]

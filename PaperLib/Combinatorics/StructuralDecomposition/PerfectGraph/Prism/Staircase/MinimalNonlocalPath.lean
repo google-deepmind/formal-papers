@@ -39,7 +39,7 @@ namespace PaperLib.PerfectGraph
 /-- A subset `D` with an attachment in `A ∪ C` and an attachment in `R₀ \ {a₀}` has nonlocal
 attachments for the staircase. -/
 private theorem nonlocal_of_left_obstruction
-    {V : Type*} [Finite V]
+    {V : Type*}
     (G : SimpleGraph V) (A C B : Set V) (a₀ b₀ : V) (R₀ : List V)
     (D : Set V) (hK : IsStaircase G A C B a₀ R₀ b₀)
     (hleft : ∃ x ∈ D, ∃ u ∈ A ∪ C, G.Adj x u)
@@ -47,7 +47,6 @@ private theorem nonlocal_of_left_obstruction
     ¬ LocalForStaircase A C B a₀ R₀ b₀
       (attachments G D (staircaseVertices A C B R₀)) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨x, hxD, u, hu, hxu⟩ := hleft
   obtain ⟨y, hyD, r, hrR, hrne, hyr⟩ := hrung
   have hban := hK.isBanister
@@ -85,7 +84,7 @@ private theorem nonlocal_of_left_obstruction
 /-- A subset `D` with an attachment in `B ∪ C` and an attachment in `R₀ \ {b₀}` has nonlocal
 attachments for the staircase. -/
 private theorem nonlocal_of_right_obstruction
-    {V : Type*} [Finite V]
+    {V : Type*}
     (G : SimpleGraph V) (A C B : Set V) (a₀ b₀ : V) (R₀ : List V)
     (D : Set V) (hK : IsStaircase G A C B a₀ R₀ b₀)
     (hright : ∃ x ∈ D, ∃ u ∈ B ∪ C, G.Adj x u)
@@ -93,7 +92,6 @@ private theorem nonlocal_of_right_obstruction
     ¬ LocalForStaircase A C B a₀ R₀ b₀
       (attachments G D (staircaseVertices A C B R₀)) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨x, hxD, u, hu, hxu⟩ := hright
   obtain ⟨y, hyD, r, hrR, hrne, hyr⟩ := hrung
   have hban := hK.isBanister
@@ -131,7 +129,7 @@ private theorem nonlocal_of_right_obstruction
 /-- If every connected subset of `F` meeting both `L` and `R` equals `F`, then `F` is the vertex
 set of a path `f₁-⋯-fk` in which `f₁` is the unique `L`-vertex and `fk` the unique `R`-vertex. -/
 private theorem exists_endpoint_clean_path
-    {V : Type*} [Finite V]
+    {V : Type*}
     (G : SimpleGraph V) (F : Set V) (L R : V → Prop)
     (hFconn : ConnectedSet G F)
     (hL : ∃ x ∈ F, L x) (hR : ∃ x ∈ F, R x)
@@ -140,7 +138,6 @@ private theorem exists_endpoint_clean_path
     ∃ (p : List V) (f₁ fk : V),
       F = {v : V | v ∈ p} ∧ IsPathFrom G p f₁ fk ∧
       (∀ x ∈ F, L x → x = f₁) ∧ (∀ x ∈ F, R x → x = fk) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨l, hlF, hl⟩ := hL
   obtain ⟨r, hrF, hr⟩ := hR
@@ -286,7 +283,6 @@ theorem exists_minimal_nonlocal_path
           (∀ x ∈ F, (∃ u ∈ B ∪ C, G.Adj x u) → x = f₁) ∧
           (∃ r ∈ R₀, r ≠ b₀ ∧ G.Adj fk r) ∧
           (∀ x ∈ F, (∃ r ∈ R₀, r ≠ b₀ ∧ G.Adj x r) → x = fk))) := by
-  have := Fintype.ofFinite V
   classical
   let Good : Set V → Prop := fun D =>
     D ⊆ F_orig ∧ ConnectedSet G D ∧

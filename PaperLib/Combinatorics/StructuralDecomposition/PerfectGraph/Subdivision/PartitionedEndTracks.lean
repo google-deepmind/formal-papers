@@ -39,9 +39,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
-omit [Fintype W] [DecidableEq W] in
 /-- Every neighbour of `c` lies in the union of the endpoint sets of a partition of its star. -/
 private theorem mem_endpoint_union_of_adj {H : SimpleGraph W} {c z : W}
     {A B : Set (Sym2 W)} (hpart : A ∪ B = incidentEdges H c) (hcz : H.Adj c z) :
@@ -52,15 +51,13 @@ private theorem mem_endpoint_union_of_adj {H : SimpleGraph W} {c z : W}
   have hu : s(c, z) ∈ A ∪ B := by rw [hpart]; exact hi
   exact hu
 
-omit [DecidableEq W] [Fintype W] in
 /-- A track meeting the neighbours of `c` only at its last vertex cannot pass through `c`. -/
-private theorem center_not_mem_endpoint_clean_track [Finite W] {H : SimpleGraph W} {c p q : W}
+private theorem center_not_mem_endpoint_clean_track {H : SimpleGraph W} {c p q : W}
     {A B : Set (Sym2 W)} {P : List W}
     (hpart : A ∪ B = incidentEdges H c) (hP : IsTrackFrom H P p q)
     (hpc : p ≠ c) (hqc : q ≠ c)
     (hclean : ∀ z ∈ P, z ∈ endsAt c A ∪ endsAt c B → z = q) : c ∉ P := by
   classical
-  have := Fintype.ofFinite W
   obtain ⟨⟨hPne, hPnd, hPadj⟩, hPhead, hPlast⟩ := hP
   intro hcP
   obtain ⟨i, hi, hic⟩ := List.mem_iff_getElem.mp hcP
@@ -93,10 +90,9 @@ private theorem center_not_mem_endpoint_clean_track [Finite W] {H : SimpleGraph 
   have hidx := hPnd.getElem_inj_iff.mp heq
   omega
 
-omit [DecidableEq W] [Fintype W] in
 /-- If no single vertex covers `A₁ ∪ A₂`, then their endpoint sets at `c₁` and `c₂` have at least
 two vertices in total. -/
-private theorem endpoint_union_not_subsingleton [Finite W] {H : SimpleGraph W} {c₁ c₂ : W}
+private theorem endpoint_union_not_subsingleton {H : SimpleGraph W} {c₁ c₂ : W}
     {A₁ B₁ A₂ B₂ : Set (Sym2 W)}
     (hpart₁ : A₁ ∪ B₁ = incidentEdges H c₁)
     (hpart₂ : A₂ ∪ B₂ = incidentEdges H c₂)
@@ -104,7 +100,6 @@ private theorem endpoint_union_not_subsingleton [Finite W] {H : SimpleGraph W} {
     (hnocover : ¬ ∃ w : W, ∀ e ∈ A₁ ∪ A₂, w ∈ e) :
     ¬ (endsAt c₁ A₁ ∪ endsAt c₂ A₂).Subsingleton := by
   classical
-  have := Fintype.ofFinite W
   intro hsub
   obtain ⟨x, hx⟩ := endpoints_nonempty hpart₁ hA₁
   apply hnocover
@@ -118,7 +113,6 @@ private theorem endpoint_union_not_subsingleton [Finite W] {H : SimpleGraph W} {
     have hzx := hsub (Or.inr hz) (Or.inl hx)
     simp [hzx]
 
-omit [Fintype W] [DecidableEq W] in
 /-- Given two nonempty sets whose union has at least two elements, some element of the first does
 not cover the second. -/
 private theorem choose_left_not_cover_right {X₁ X₂ : Set W}
@@ -142,7 +136,6 @@ private theorem choose_left_not_cover_right {X₁ X₂ : Set W}
     · exact Set.mem_singleton_iff.mp (h a ha hy)
   exact hxa.trans hya.symm
 
-omit [DecidableEq W] [Fintype W] in
 /-- Any element of a non-subsingleton union of two nonempty sets lies in one set while the other
 contains a different element. -/
 private theorem choose_opposite {X₁ X₂ : Set W} {q : W}
@@ -177,7 +170,6 @@ private theorem choose_opposite {X₁ X₂ : Set W} {q : W}
     obtain ⟨x, hx⟩ := hX₁
     exact ⟨x, hx, fun h => hq₁ (h ▸ hx)⟩
 
-omit [Fintype W] [DecidableEq W] in
 /-- Gluing a track `Q` ending at a first meeting point `r ∈ P` to the suffix of `P` gives a track
 to the last vertex of `P`. -/
 private theorem glue_to_last {H : SimpleGraph W} {P Q : List W} {p last q r : W}
@@ -204,7 +196,6 @@ private theorem glue_to_last {H : SimpleGraph W} {P Q : List W} {p last q r : W}
   · exact Or.inl hz
   · exact Or.inr (mem_of_mem_trackSlice hz)
 
-omit [Fintype W] [DecidableEq W] in
 /-- Gluing the prefix of `P` up to `r` to the reverse of `Q` gives a track from the first vertex
 of `P` to the start of `Q`. -/
 private theorem glue_from_first {H : SimpleGraph W} {P Q : List W} {first last q r : W}
@@ -233,7 +224,6 @@ private theorem glue_from_first {H : SimpleGraph W} {P Q : List W} {first last q
   · exact Or.inl (mem_of_mem_trackSlice hz)
   · exact Or.inr (by simpa using hz)
 
-omit [Fintype W] [DecidableEq W] in
 /-- Reversing the suffix of `P` starting at `r ∈ P` gives a track from the last vertex of `P` to
 `r`. -/
 private theorem reverse_suffix {H : SimpleGraph W} {P : List W} {first last r : W}
@@ -253,10 +243,9 @@ private theorem reverse_suffix {H : SimpleGraph W} {P : List W} {first last r : 
   apply mem_of_mem_trackSlice (R := P)
   simpa using hz
 
-omit [DecidableEq W] [Fintype W] in
 /-- A track from `endsAt c₁ B₁` to `endsAt c₂ B₂` that avoids `c₁, c₂` and
 `endsAt c₁ A₁ ∪ endsAt c₂ A₂` yields a partitioned end track. -/
-private theorem partitionedEndTrack_of_avoiding_track [Finite W] (H : SimpleGraph W) (c₁ c₂ : W)
+private theorem partitionedEndTrack_of_avoiding_track (H : SimpleGraph W) (c₁ c₂ : W)
     (hcne : c₁ ≠ c₂) (hnadj : ¬ H.Adj c₁ c₂) (hconn : ConnectedSet H (({c₁, c₂} : Set W)ᶜ))
     {A₁ B₁ A₂ B₂ : Set (Sym2 W)}
     (hpart₁ : A₁ ∪ B₁ = incidentEdges H c₁) (hpart₂ : A₂ ∪ B₂ = incidentEdges H c₂)
@@ -268,7 +257,6 @@ private theorem partitionedEndTrack_of_avoiding_track [Finite W] (H : SimpleGrap
     (hPavoidX : ∀ z ∈ P, z ∉ endsAt c₁ A₁ ∪ endsAt c₂ A₂) :
     PartitionedEndTrack H c₂ A₁ B₁ A₂ ∨ PartitionedEndTrack H c₁ A₂ B₂ A₁ := by
   classical
-  have := Fintype.ofFinite W
   have hpart₁' : B₁ ∪ A₁ = incidentEdges H c₁ := by rw [Set.union_comm, hpart₁]
   have hpart₂' : B₂ ∪ A₂ = incidentEdges H c₂ := by rw [Set.union_comm, hpart₂]
   let VP : Set W := {z | z ∈ P}
@@ -330,9 +318,8 @@ private theorem partitionedEndTrack_of_avoiding_track [Finite W] (H : SimpleGrap
     · exact hp₁Y
     · simpa only [Sym2.eq_swap, endsAt, Set.mem_ofPred_eq] using hqX₂
 
-omit [DecidableEq W] [Fintype W] in
 /-- Asymmetric case of `exists_partitionedEndTrack` where `B₁` is nonempty. -/
-private theorem core_of_B₁_nonempty [Finite W] (H : SimpleGraph W) (c₁ c₂ : W)
+private theorem core_of_B₁_nonempty (H : SimpleGraph W) (c₁ c₂ : W)
     (hnadj : ¬ H.Adj c₁ c₂)
     (hconn : ConnectedSet H (({c₁, c₂} : Set W)ᶜ))
     (A₁ B₁ A₂ B₂ : Set (Sym2 W))
@@ -344,7 +331,6 @@ private theorem core_of_B₁_nonempty [Finite W] (H : SimpleGraph W) (c₁ c₂ 
     (hnocover : ¬ ∃ w : W, ∀ e ∈ A₁ ∪ A₂, w ∈ e) :
     PartitionedEndTrack H c₂ A₁ B₁ A₂ ∨ PartitionedEndTrack H c₁ A₂ B₂ A₁ := by
   classical
-  have := Fintype.ofFinite W
   let X₁ := endsAt c₁ A₁
   let Y₁ := endsAt c₁ B₁
   let X₂ := endsAt c₂ A₂
@@ -423,13 +409,12 @@ private theorem core_of_B₁_nonempty [Finite W] (H : SimpleGraph W) (c₁ c₂ 
   exact partitionedEndTrack_of_avoiding_track H c₁ c₂ hcne hnadj hconn hpart₁ hpart₂
     hX₁ hX₂ hlarge hP hp₁Y hpₙY₂ (fun h => hPS c₁ h (Or.inl rfl)) hc₂P hPavoidX
 
-omit [DecidableEq W] [Fintype W] in
 /-- Let `c₁, c₂` be nonadjacent with `H - {c₁, c₂}` connected, and split the edges at `cᵢ` into `Aᵢ`
 and `Bᵢ` with `A₁, A₂` nonempty, some `Bᵢ` nonempty, no vertex meeting all edges of `A₁ ∪ A₂`, and
 `H` minus the ends of each edge of `A₁ ∪ A₂` connected. Then there is a track whose first two edges
 are in `A₁` and `B₁` and which ends at `c₂` with last edge in `A₂`, or the same with `1` and `2`
 exchanged. -/
-theorem exists_partitionedEndTrack [Finite W] (H : SimpleGraph W) (c₁ c₂ : W)
+theorem exists_partitionedEndTrack (H : SimpleGraph W) (c₁ c₂ : W)
     (hnadj : ¬ H.Adj c₁ c₂)
     (hconn : ConnectedSet H (({c₁, c₂} : Set W)ᶜ))
     (A₁ B₁ A₂ B₂ : Set (Sym2 W))
@@ -441,7 +426,6 @@ theorem exists_partitionedEndTrack [Finite W] (H : SimpleGraph W) (c₁ c₂ : W
     (hnocover : ¬ ∃ w : W, ∀ e ∈ A₁ ∪ A₂, w ∈ e) :
     PartitionedEndTrack H c₂ A₁ B₁ A₂ ∨ PartitionedEndTrack H c₁ A₂ B₂ A₁ := by
   classical
-  have := Fintype.ofFinite W
   rcases hB with hB₁ | hB₂
   · exact core_of_B₁_nonempty H c₁ c₂ hnadj hconn A₁ B₁ A₂ B₂ hpart₁ hdisj₁
       hpart₂ hA₁ hA₂ hB₁ hAconn hnocover

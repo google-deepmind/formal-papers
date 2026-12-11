@@ -41,9 +41,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `(S, T)` be a maximal striation of a Berge graph and `f` a vertex off it. Let `P` be a rung
 from `a` to `b` of the strip `Sᵢ = (A, C, B)`, with `a ∈ A`. Suppose `f` has a neighbour in `P`
 other than `a`, has the same neighbours as `a` on every antistrip, and has no neighbour in any other
@@ -58,7 +57,6 @@ theorem adjoin_left_contradiction [Finite V] {G : SimpleGraph V} {m n : ℕ}
     (hcopy : ∀ j : Fin n, ∀ z ∈ stripVertices (T j), G.Adj f z ↔ G.Adj a z)
     (hfanti : ∀ k : Fin m, i ≠ k → VertexAnticomplete G f (stripVertices (S k))) : False := by
   classical
-  have := Fintype.ofFinite V
   let R : Set V × Set V × Set V := (A ∪ {f}, C, B)
   have hSold : IsStrip G (A, C, B) := by rw [← hSi]; exact hmax.1.1 i
   have hfstrip : f ∉ stripVertices ((A, C, B) : Set V × Set V × Set V) := by
@@ -87,7 +85,6 @@ theorem adjoin_left_contradiction [Finite V] {G : SimpleGraph V} {m n : ℕ}
   exact replacement_contradicts_maximality hmax hfL i R hR hverts hodd
     hfanti hpar hco
 
-omit [DecidableEq V] [Fintype V] in
 /-- The last-end mirror of `adjoin_left_contradiction`. -/
 theorem adjoin_right_contradiction [Finite V] {G : SimpleGraph V} {m n : ℕ}
     {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V}
@@ -99,7 +96,6 @@ theorem adjoin_right_contradiction [Finite V] {G : SimpleGraph V} {m n : ℕ}
     (hcopy : ∀ j : Fin n, ∀ z ∈ stripVertices (T j), G.Adj f z ↔ G.Adj b z)
     (hfanti : ∀ k : Fin m, i ≠ k → VertexAnticomplete G f (stripVertices (S k))) : False := by
   classical
-  have := Fintype.ofFinite V
   let R : Set V × Set V × Set V := (A, C, B ∪ {f})
   have hSold : IsStrip G (A, C, B) := by rw [← hSi]; exact hmax.1.1 i
   have hfstrip : f ∉ stripVertices ((A, C, B) : Set V × Set V × Set V) := by

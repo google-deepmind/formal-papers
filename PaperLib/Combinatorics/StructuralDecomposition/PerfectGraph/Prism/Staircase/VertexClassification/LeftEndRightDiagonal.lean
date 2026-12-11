@@ -160,7 +160,6 @@ theorem exists_neighbour_on_second_rung {V : Type*} [Finite V]
     (a₁ b₁ a₂ b₂ : V) (R₁ R₂ : List V) (hstep : IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂)
     (w : V) (hwR₁ : w ∈ R₁) (hwa₁ : w ≠ a₁) (hvw : G.Adj v w) :
     ∃ y ∈ R₂, G.Adj v y := by
-  have := Fintype.ofFinite V
   classical
   by_contra hcon
   push Not at hcon
@@ -223,7 +222,7 @@ private theorem banister_step_edges {V : Type*} {G : SimpleGraph V} {A C B : Set
 
 /-- Linking `v` onto `{b₀, b₁, b₂}` via `R₀` and suffixes of `R₁, R₂` forces `v` to see both `b₁`
 and `b₂` when `v` misses `b₀`. -/
-private theorem adj_b1_b2 {V : Type*} [Finite V]
+private theorem adj_b1_b2 {V : Type*}
     (G : SimpleGraph V) (hG : IsBerge G)
     (A C B : Set V) (a₀ b₀ : V) (R₀ : List V)
     (hban : IsBanister G A C B a₀ R₀ b₀)
@@ -232,7 +231,6 @@ private theorem adj_b1_b2 {V : Type*} [Finite V]
     (hn1 : ∃ y ∈ R₁, y ≠ a₁ ∧ G.Adj v y)
     (hn2 : ∃ y ∈ R₂, y ≠ a₂ ∧ G.Adj v y) :
     G.Adj v b₁ ∧ G.Adj v b₂ := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hr1, hr2, hdis, hedge⟩ := id hstep
   obtain ⟨e10, e20⟩ := banister_step_edges hban hstep
@@ -455,7 +453,6 @@ private theorem body {V : Type*} [Finite V]
     (hint : ∀ x ∈ interior R₀, ¬ G.Adj v x)
     (hBC : ∃ x ∈ B ∪ C, G.Adj v x) :
     RightDiagonal G A C B a₀ R₀ v := by
-  have := Fintype.ofFinite V
   classical
   have hS := hK.1.stepConnected
   have hban := hK.1.isBanister
@@ -520,7 +517,6 @@ theorem rightDiagonal_of_adj_left_end_off_banister {V : Type*} [Finite V]
     (hint : ∀ x ∈ interior R₀, ¬ G.Adj v x)
     (hBC : ∃ x ∈ B ∪ C, G.Adj v x) :
     RightDiagonal G A C B a₀ R₀ v :=
-  haveI := Fintype.ofFinite V
   open scoped Classical in
   body G hG hK4 hprism A C B a₀ b₀ R₀ hK v hv ha hb hint hBC
 

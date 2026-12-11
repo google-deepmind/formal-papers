@@ -45,9 +45,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let the staircase `(A, C, B)` with banister `a₀-R₀-b₀` be strongly maximal, let `x` be a
 right-sequence, and let `x[i]` be its first term not adjacent to `a₀`, with the data of
 `OptimalTrajectoryData`. If `b₀` is complete to the tail, `a₀` sees `r`, and the last trajectory
@@ -58,11 +57,10 @@ theorem trajectory_length_one [Finite V]
       IsEvenPrism G s t R₁ R₂ R₃)
     {A C B : Set V} {a₀ b₀ : V} {R₀ x : List V} {i : ℕ}
     (hK : StronglyMaximalStaircase G A C B a₀ R₀ b₀)
-    (d : OptimalTrajectoryData G A C B a₀ b₀ R₀ x i)
+    (d : OptimalTrajectoryData G A C B a₀ b₀ x i)
     (hbW : VertexComplete G b₀ {z : V | z ∈ d.w})
     (hra : G.Adj a₀ d.r)
     (hlast : IsRightStar G A C B d.last) : d.w.length = 1 := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨⟨hStair, -⟩, -⟩ := id hK
   obtain ⟨hoptBan, -, -⟩ := d.optimal

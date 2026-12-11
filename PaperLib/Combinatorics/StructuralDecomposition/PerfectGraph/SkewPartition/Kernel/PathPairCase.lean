@@ -129,7 +129,7 @@ theorem false_of_pathPair_balanced [Finite V] {G : SimpleGraph V} (hG : IsBerge 
     have hIpath : IsPathList G [c, d] := by
       have h := isPathFrom_interior hP.isPathList (by omega); rw [hInt] at h; exact h.isPathList
     have hcd : G.Adj c d := by
-      simpa using (path_adj_iff hIpath (i := 0) (j := 1) (by simp) (by simp)).mpr (Or.inl rfl)
+      simpa using (hIpath.adj_iff (i := 0) (j := 1) (by simp) (by simp)).mpr (Or.inl rfl)
     exact hbal1.2 c d q hc hd hcd hq hqint hqodd
 
 end PaperLib.PerfectGraph

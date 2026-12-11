@@ -266,7 +266,6 @@ theorem all_rungs_one_of_long_antirung
     (hQ : IsSRung Gᶜ (T j) Q) (hQlong : pathLength Q ≠ 1) :
     ∀ (i : Fin m) (P : List V), IsSRung G (S i) P → pathLength P = 1 := by
   classical
-  have := Fintype.ofFinite V
   intro i P hP
   obtain ⟨i', j', hii, hjj, htw⟩ := exists_twist_at_corner hL i j
   obtain ⟨P', hP'⟩ := exists_rung_of_isStrip (hL.1 i')
@@ -294,7 +293,6 @@ private theorem all_antirungs_one_of_long_rung
     (hP : IsSRung G (S i) P) (hPlong : pathLength P ≠ 1) :
     ∀ (j : Fin n) (Q : List V), IsSRung Gᶜ (T j) Q → pathLength Q = 1 := by
   classical
-  have := Fintype.ofFinite V
   have hGc : IsBerge Gᶜ := hG.compl
   have hLc : IsStriation Gᶜ T S :=
       isStriation_compl hL
@@ -310,7 +308,6 @@ theorem rung_one_of_strip_ncard_two [Finite V] {G : SimpleGraph V}
     (hodd : ∀ p : List V, IsSRung G S₀ p → Odd (pathLength p))
     {p : List V} (hp : IsSRung G S₀ p) : pathLength p = 1 := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨A, C, B⟩ := S₀
   obtain ⟨hAB, hAC, hBC, ⟨x, hx⟩, ⟨y, hy⟩, -⟩ := hS
   have hxy : x ≠ y := by
@@ -362,7 +359,6 @@ theorem middle_vertex_complete_strip
     {z : V} (hz : z ∈ middlePart (T j)) :
     ∀ v ∈ stripVertices (S i), G.Adj z v := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hstrips, hantis, -, -, -, -, -, -, -, -, -, hpar, -⟩ := id hL
   obtain ⟨Q, hQ, hzQ⟩ := exists_rung_mem_of_isStrip (hantis j)
     (middlePart_subset_stripVertices _ hz)

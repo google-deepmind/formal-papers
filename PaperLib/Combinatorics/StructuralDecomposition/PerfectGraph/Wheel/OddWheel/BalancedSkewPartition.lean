@@ -43,7 +43,6 @@ statement 16.3 of Chudnovsky, Robertson, Seymour and Thomas (2006). -/
 theorem balancedSkewPartition_of_oddWheel [Finite V] (G : SimpleGraph V) (hG : InF6 G) :
     (∃ (C : List V) (Y : Set V), IsOddWheel G C Y) → AdmitsBalancedSkewPartition G := by
   classical
-  have := Fintype.ofFinite V
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hG
   refine admitsBalancedSkewPartition_of_noRebuildConfig G hG ?_
   intro C Y hw hodd hmin F hFC hFY hFconn hFnc p₁ p₂ p₃ hblock hY1 hY2 hY3 P hP hPF hPno

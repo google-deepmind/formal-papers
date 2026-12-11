@@ -40,7 +40,7 @@ public section
 namespace PaperLib.PerfectGraph
 
 /-- A minimal path whose endpoints satisfy both fullness conditions leads to a contradiction. -/
-private theorem both_full_false {V : Type*} [Finite V]
+private theorem both_full_false {V : Type*}
     {G : SimpleGraph V} {A B C D F : Set V} (hG : InF5 G)
     (hcube : MaximalCube G A B C D) {f : List V} {a b : V}
     (hcfg : ABPathConfig G A B C D F f a b)
@@ -51,7 +51,6 @@ private theorem both_full_false {V : Type*} [Finite V]
       ∃ a' ∈ A, ¬ G.Adj a' b' ∧ G.Adj a' (f[0]'(by have := hcfg.len; omega)))
     (hCD : G.IsAntiCompleteBetween (C ∪ D) {z : V | z ∈ f}) : False := by
   classical
-  have := Fintype.ofFinite V
   exact false_of_path_ends_complete_ab G hG A B C D hcube hcfg.path hcfg.len hcfg.outside
     (fun a' ha' _ => (hleft a' ha').1.symm)
     (fun b' hb' _ => (hright b' hb').1.symm)
@@ -69,7 +68,6 @@ theorem complete_attachments_of_subset_ab {V : Type*} [Finite V]
     (X : Set V) (hX : X = attachments G F (A ∪ B ∪ C ∪ D))
     (hXAB : X ⊆ A ∪ B) :
     G.IsCompleteBetween (X ∩ A) (X ∩ B) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨⟨⟨dAB, -, -, -, -, -⟩, -, -, -, -⟩, -, -, -⟩ := hcube.1
   intro a₀ ha₀ b₀ hb₀

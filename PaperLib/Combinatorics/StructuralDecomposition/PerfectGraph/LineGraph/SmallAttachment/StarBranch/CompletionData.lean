@@ -98,13 +98,12 @@ private theorem lastRungVertex_eq {tk : List (Fin n)} (htk : IsTrackList H tk)
   congrArg (fun z : H.edgeSet => (φ z : V)) (Subtype.ext hfe)
 
 /-- The branch `Q` has at least three vertices, since its rung has two distinct ends. -/
-private theorem three_le_length_branch {V : Type*} [Finite V] {G : SimpleGraph V} {n : ℕ}
+private theorem three_le_length_branch {V : Type*} {G : SimpleGraph V} {n : ℕ}
     {H : SimpleGraph (Fin n)} {K : Set V} {φ : H.lineGraph ≃g SimpleGraph.induce K G}
     {N : Fin n → Set V} {c : Fin n} {r t : V} {b : Fin n} {Q : List (Fin n)} (hQ2 : 2 ≤ Q.length)
     {R' : List V} (hR'set : {x : V | x ∈ R'} = edgeImage φ (trackEdges Q))
     (hNcR : N c ∩ {x : V | x ∈ R'} = {r}) (hrt : r ≠ t) (hNbt : N b ∩ {x : V | x ∈ R'} = {t}) :
     3 ≤ Q.length := by
-  have := Fintype.ofFinite V
   classical
   by_contra hcon
   have hQlen : Q.length = 2 := by omega
@@ -130,7 +129,7 @@ private theorem three_le_length_branch {V : Type*} [Finite V] {G : SimpleGraph V
   exact congrArg (fun z : H.edgeSet => (φ z : V)) (Subtype.ext (hgi.trans hgi'.symm))
 
 /-- A vertex of the appearance off the rung of `q` meets the rung only in `r` or in `t`. -/
-private theorem mem_rung_of_adj_of_not_mem {V : Type*} [Finite V] {G : SimpleGraph V} {n : ℕ}
+private theorem mem_rung_of_adj_of_not_mem {V : Type*} {G : SimpleGraph V} {n : ℕ}
     {H : SimpleGraph (Fin n)} {K : Set V} {φ : H.lineGraph ≃g SimpleGraph.induce K G}
     {N : Fin n → Set V} {c : Fin n} {q : List (Fin n)} {r t : V}
     (hstar : ∀ (d : Fin n), N d = edgeImage φ (incidentEdges H d)) {b : Fin n} {Q : List (Fin n)}
@@ -139,7 +138,6 @@ private theorem mem_rung_of_adj_of_not_mem {V : Type*} [Finite V] {G : SimpleGra
     (hNcR : N c ∩ {x : V | x ∈ R'} = {r}) (hNbt : N b ∩ {x : V | x ∈ R'} = {t}) :
     ∀ x ∈ K, x ∉ edgeImage φ (trackEdges q) → ∀ y ∈ edgeImage φ (trackEdges q), G.Adj x y →
       x ∈ N c ∧ y = r ∨ x ∈ N b ∧ y = t := by
-  have := Fintype.ofFinite V
   classical
   intro x hxK hxR y hy hadj
   have hy' : y ∈ edgeImage φ (trackEdges Q) := by rw [hQeq]; exact hy
@@ -426,12 +424,12 @@ private theorem exists_middle_path_from_far_end {V : Type*} {G : SimpleGraph V} 
     constructor
     · intro hadj
       rw [← hCt0, ← hiy] at hadj
-      have hidx := (path_adj_iff hCtpath.isPathList (by omega) hi).mp hadj
+      have hidx := (hCtpath.isPathList.adj_iff (by omega) hi).mp hadj
       have hi1 : i = 1 := by omega
       subst hi1; exact hiy.symm.trans hy₀def.symm
     · intro hyy
       rw [hyy, hy₀def, ← hCt0]
-      exact (path_adj_iff hCtpath.isPathList (by omega) (by omega : 1 < Ct.length)).mpr (by omega)
+      exact (hCtpath.isPathList.adj_iff (by omega) (by omega : 1 < Ct.length)).mpr (by omega)
   exact ⟨Bfull, Ct, y₀, hBrung, hBne_r, hCtmem, hCtpath, hCtlen, ⟨lt, hCtl⟩, hCttail,
     hy₀def ▸ List.getElem_mem _, hy0adj,
     hy₀def ▸ isPathFrom_tail_of_two_le_length hCtpath (by omega), fun _ => hy₀def.symm⟩
@@ -583,7 +581,7 @@ private theorem completion_data_of_tracks {V : Type*}
 
 /-- Align the rung `R'` of the oriented branch `Q` with the given path `R` so both run from `r`
 to `t`, with `r ≠ t`. -/
-private theorem rung_ends_match_branch {V : Type*} [Finite V] {G : SimpleGraph V} {m n : ℕ}
+private theorem rung_ends_match_branch {V : Type*} {G : SimpleGraph V} {m n : ℕ}
     {J : SimpleGraph (Fin m)} {H : SimpleGraph (Fin n)} {K : Set V}
     {φ : H.lineGraph ≃g SimpleGraph.induce K G} {N : Fin n → Set V} {F : Set V} {P : List V}
     {p₁ p₂ : V} {c : Fin n} {q : List (Fin n)} (h : StarBranchContext G m J n H K φ N F P p₁ p₂ c q)
@@ -595,7 +593,6 @@ private theorem rung_ends_match_branch {V : Type*} [Finite V] {G : SimpleGraph V
       IsPathFrom G R' r t ∧ {x : V | x ∈ R'} = edgeImage φ (trackEdges q) ∧
       N c ∩ {x : V | x ∈ R'} = {r} ∧ N b ∩ {x : V | x ∈ R'} = {t} ∧
       r ∈ N c ∧ R'[0]'hR'pos = r ∧ R'[R'.length - 1]'(by omega) = t ∧ r ≠ t := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨R', r', s', hR'path, hR'set, hNc', hNb'⟩ := rung_intersections h hQfrom hQ2
   have hR'q : {x : V | x ∈ R'} = edgeImage φ (trackEdges q) := by rw [hR'set, hQeq]
@@ -692,7 +689,7 @@ private theorem side_track_rung_to_far_end {V : Type*} {G : SimpleGraph V} {n : 
 /-- In the setting of `exists_twoTrackCompletion`, there are paths `S₁` from `s₁` to `t` and `S₂`
 from `s₂` to `t` of the same parity, and a path through `F` and the rung, with the disjointness and
 edge conditions that make up `TwoTrackCompletion`. -/
-theorem exists_completion_data [Finite V] (h : StarBranchContext G m J n H K φ N F P p₁ p₂ c q)
+theorem exists_completion_data (h : StarBranchContext G m J n H K φ N F P p₁ p₂ c q)
     (hcq : c ∈ q) (R : List V) (r t : V)
     (hR : IsPathFrom G R r t)
     (hRset : {x : V | x ∈ R} = edgeImage φ (trackEdges q))
@@ -709,7 +706,6 @@ theorem exists_completion_data [Finite V] (h : StarBranchContext G m J n H K φ 
       4 ≤ S₁.length + Qm.length ∧ 4 ≤ S₂.length + (Qm ++ [s₁]).length ∧
       S₁.length % 2 = S₂.length % 2 := by
   classical
-  have := Fintype.ofFinite V
   have hstar := StarBranchContext.star_eq h
   obtain ⟨-, hJ, ⟨hsub, -⟩, -, hFK, -⟩ := h.ready
   have hPnotK : ∀ x ∈ P, x ∉ K := fun x hx =>

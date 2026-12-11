@@ -136,7 +136,6 @@ theorem exists_yComplete_neighbour
       v ∉ X ∧ ¬ VertexComplete G v X) :
     ∃ f ∈ (({v : V | v ∈ Q} \ {z}) ∪ {v : V | v ∈ p}),
       VertexComplete G f Y ∧ G.Adj f z := by
-  have := Fintype.ofFinite V
   classical
   have hp₁mem : p₁ ∈ p := mem_of_head?_eq_some hhead
   have hpₙmem : pₙ ∈ p := mem_of_getLast?_eq_some hlast

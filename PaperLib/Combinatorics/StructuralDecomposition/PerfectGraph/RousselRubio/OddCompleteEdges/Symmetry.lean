@@ -37,7 +37,7 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-- The counterexample obtained by reversing the path and exchanging `X` and `Y`. It has no
 `Y`-complete edge, since `pₙ` was the only `Y`-complete vertex. -/
@@ -48,9 +48,9 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
     EvenEdgeCounterexample G z := by
   classical
   have hpₙmem : c.core.pₙ ∈ c.core.p :=
-    mem_of_getLast?_eq_some c.core.hp.getLast?_eq
+    mem_of_getLast?_eq_some c.core.isPathFrom.getLast?_eq
   have hpₙY : VertexComplete G c.core.pₙ c.Y :=
-    (c.core.hYuniq c.core.pₙ hpₙmem).mpr rfl
+    (c.core.vertexComplete_Y_iff c.core.pₙ hpₙmem).mpr rfl
   have hEmpty : {e : Sym2 V | ∃ u ∈ c.core.p.reverse,
       ∃ v ∈ c.core.p.reverse,
         e = s(u, v) ∧ EdgeComplete G c.Y u v} = ∅ := by
@@ -60,9 +60,9 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
       have huP : u ∈ c.core.p := List.mem_reverse.mp hu
       have hvP : v ∈ c.core.p := List.mem_reverse.mp hv
       have hueq : u = c.core.pₙ :=
-        (c.core.hYuniq u huP).mp hE.2.1
+        (c.core.vertexComplete_Y_iff u huP).mp hE.2.1
       have hveq : v = c.core.pₙ :=
-        (c.core.hYuniq v hvP).mp hE.2.2
+        (c.core.vertexComplete_Y_iff v hvP).mp hE.2.2
       rw [hueq, hveq] at hE
       exact (G.irrefl hE.1).elim
     · simp
@@ -78,27 +78,26 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
         { p := c.core.p.reverse
           p₁ := c.core.pₙ
           pₙ := c.core.p₁
-          hp := isPathFrom_reverse c.core.hp
-          hodd := by
+          isPathFrom := isPathFrom_reverse c.core.isPathFrom
+          odd_pathLength := by
             rw [pathLength_reverse]
-            exact c.core.hodd
-          hlong := by
+            exact c.core.odd_pathLength
+          one_lt_pathLength := by
             rw [pathLength_reverse]
-            exact c.core.hlong
-          houtX := fun w hw => c.core.houtY w (List.mem_reverse.mp hw)
-          houtY := fun w hw => c.core.houtX w (List.mem_reverse.mp hw)
-          hp₁X := hpₙY
-          hYuniq := fun w hw => hfirst w (List.mem_reverse.mp hw)
-          hzP := fun hw => c.core.hzP (List.mem_reverse.mp hw)
-          hzanti := fun w hw => c.core.hzanti w (List.mem_reverse.mp hw)
-          heven := hEven }
-      hXa := c.hYa
-      hYa := c.hXa
-      hXYa := by simpa [Set.union_comm] using c.hXYa
-      hz := by simpa [Set.union_comm] using c.hz
-      hzXY := by simpa [Set.union_comm] using c.hzXY }
+            exact c.core.one_lt_pathLength
+          notMem_X := fun w hw => c.core.notMem_Y w (List.mem_reverse.mp hw)
+          notMem_Y := fun w hw => c.core.notMem_X w (List.mem_reverse.mp hw)
+          vertexComplete_p₁ := hpₙY
+          vertexComplete_Y_iff := fun w hw => hfirst w (List.mem_reverse.mp hw)
+          z_notMem := fun hw => c.core.z_notMem (List.mem_reverse.mp hw)
+          vertexAnticomplete_z := fun w hw => c.core.vertexAnticomplete_z w (List.mem_reverse.mp hw)
+          even_ncard := hEven }
+      anticonnectedSet_X := c.anticonnectedSet_Y
+      anticonnectedSet_Y := c.anticonnectedSet_X
+      anticonnectedSet_union := by simpa [Set.union_comm] using c.anticonnectedSet_union
+      z_notMem_union := by simpa [Set.union_comm] using c.z_notMem_union
+      vertexComplete_z := by simpa [Set.union_comm] using c.vertexComplete_z }
 
-omit [Fintype V] [DecidableEq V] in
 /-- Reversing the path and exchanging `X` and `Y` keeps an optimal counterexample optimal. -/
 theorem isOptimalCounterexample_swap
     (G : SimpleGraph V) (z : V) (c : EvenEdgeCounterexample G z)

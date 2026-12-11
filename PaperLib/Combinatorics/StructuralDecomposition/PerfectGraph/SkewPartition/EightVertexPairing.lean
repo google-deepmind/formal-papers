@@ -149,14 +149,13 @@ theorem doubleDiamond_of_pairing_one {G : SimpleGraph V} {b₁ b₁' a₁ a₁' 
 /-- If the two matching edges are `a₂b₂'` and `a₂'b₂`, the eight vertices induce the line graph of
 `K₃,₃` minus an edge. That graph is the line graph of a bipartite subdivision of `K₄`, so `G` is not
 in `F₃`. -/
-theorem not_inF3_of_pairing_two {V : Type*} [Finite V] {G : SimpleGraph V}
+theorem not_inF3_of_pairing_two {V : Type*} {G : SimpleGraph V}
     {b₁ b₁' a₁ a₁' a₂ a₂' b₂ b₂' : V}
     (h : EightVertexConfig G b₁ b₁' a₁ a₁' a₂ a₂' b₂ b₂')
     (ha₂b₂' : G.Adj a₂ b₂') (ha₂'b₂ : G.Adj a₂' b₂)
     (hna₂b₂ : ¬ G.Adj a₂ b₂) (hna₂'b₂' : ¬ G.Adj a₂' b₂') :
     ¬ InF3 G := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14, d15, d16, d17, d18,
     d19, d20, d21, d22, d23, d24, d25, d26, d27, d28⟩ := eightVertexConfig_ne h
   -- both orientations of every disequality, so that `assumption` closes each case
@@ -196,7 +195,7 @@ theorem not_inF3_of_pairing_two {V : Type*} [Finite V] {G : SimpleGraph V}
   have q12 := h.na₁'a₂'; have q12' : ¬ G.Adj a₂' a₁' := fun hc => h.na₁'a₂' hc.symm
   have q13 := hna₂b₂; have q13' : ¬ G.Adj b₂ a₂ := fun hc => hna₂b₂ hc.symm
   have q14 := hna₂'b₂'; have q14' : ¬ G.Adj b₂' a₂' := fun hc => hna₂'b₂' hc.symm
-  refine not_inF3_of_LK33e
+  refine not_inF3_of_lineK33MinusEdge
     (fun p => (![![b₁, b₂, a₁], ![b₂', b₁', a₁'], ![a₂, a₂', b₁]] : Fin 3 → Fin 3 → V)
       p.1 p.2) ?_ ?_ <;>
   · rintro ⟨p1, p2⟩ ⟨q1, q2⟩ hp hq hpq

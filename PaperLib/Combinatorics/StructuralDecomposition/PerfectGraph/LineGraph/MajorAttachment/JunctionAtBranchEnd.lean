@@ -43,7 +43,7 @@ open PaperLib.SimpleGraph (IsBerge)
 /-- If the common end `v` of `d₁` and `d₂` is `b₃`, then `MajorAttachmentOutcome` holds. In this
 case `B₃` has length two and `H` is a six-vertex subdivision of `K₄`. -/
 theorem majorAttachmentOutcome_of_junction_at_branch_end
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H) (φ : H.lineGraph ≃g G.induce K)
@@ -71,7 +71,6 @@ theorem majorAttachmentOutcome_of_junction_at_branch_end
     (huv : u ≠ v) (hvdeg : (H.neighborSet v).ncard = 2 ∨
       (H.neighborSet v).ncard = 3) (hvb₃ : v = b₃) :
     MajorAttachmentOutcome G m J n H K φ Y := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hB₁pos, hB₂pos, hB₃pos, -, hb₁V, hb₂V, hb₃V, hbb₁, hbb₂, hbb₃,
       hb₁b₂, hb₁b₃, hb₂b₃⟩ :=

@@ -36,9 +36,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V]
+variable {V : Type*}
 
-omit [Fintype V] in
 /-- Let `K \ Z = S ∪ T` with `S` and `T` disjoint and anticomplete. If no component outside `K ∪ Z`
 attaches to both `S` and `T`, then there are disjoint anticomplete sets `L ⊇ S` and `M ⊇ T` whose
 union is the complement of `Z`. -/
@@ -50,7 +49,6 @@ theorem exists_anticomplete_split_of_components [Finite V] (G : SimpleGraph V) (
       (∃ t ∈ T, ∃ c ∈ C, G.Adj t c) → False) :
     ∃ L M : Set V, L ∪ M = Zᶜ ∧ Disjoint L M ∧ G.IsAntiCompleteBetween L M ∧
       S ⊆ L ∧ T ⊆ M := by
-  have := Fintype.ofFinite V
   classical
   let L : Set V := S ∪ {x : V | ∃ C : Set V, IsComponent G (K ∪ Z)ᶜ C ∧
     (∃ s ∈ S, ∃ c ∈ C, G.Adj s c) ∧ x ∈ C}

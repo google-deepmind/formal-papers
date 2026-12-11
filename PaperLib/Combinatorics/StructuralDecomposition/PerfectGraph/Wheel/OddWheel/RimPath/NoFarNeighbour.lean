@@ -72,7 +72,6 @@ private theorem hat_of_hole [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
     (hwH : ∀ z ∈ rimArcHole C k L v, ¬ G.Adj w z) :
     ∃ y ∈ Y', (∀ t, t ≤ L → (G.Adj y (D t) ↔ (t = s ∨ t = s + 1))) ∧ ¬ G.Adj y v := by
   classical
-  have := Fintype.ofFinite V
   have hH : IsHoleList G (rimArcHole C k L v) :=
     rimArcHole_isHoleList hC hn hD hnn (by omega) hL2 hvC hvD
   have hmem : ∀ z : V, z ∈ rimArcHole C k L v ↔ ((∃ t, t ≤ L ∧ z = D t) ∨ z = v) :=
@@ -169,7 +168,6 @@ private theorem false_of_short_arc_c_eq_three [Finite V] {G : SimpleGraph V} (hG
     (hcomplete : ∀ t, t < n →
       (VertexComplete G (D t) Y' ↔ (t = 0 ∨ t = 1 ∨ t = 3 ∨ t = 4))) : False := by
   classical
-  have := Fintype.ofFinite V
   let W : Set V := Y' ∪ {v}
   have hWanti : AnticonnectedSet G W := anticonnectedSet_union_singleton hY'anti hvZ
   have hWC : ∀ z ∈ W, z ∉ C := fun z hzw hz =>
@@ -214,7 +212,6 @@ private theorem not_adj_hat_second_vertex [Finite V] {G : SimpleGraph V} (hBerge
     (hyOther : ∀ t, t ≤ n - 4 → (G.Adj y (D (3 + t)) ↔ (t = c - 3 ∨ t = c - 3 + 1)))
     (hy0 : G.Adj y (D 0)) (hyc : G.Adj y (D c)) : ¬ G.Adj y (D 2) := by
   classical
-  have := Fintype.ofFinite V
   intro hy2adj
   let Q : List V := rimArc C k 2 c
   have hQ : IsPathFrom G Q (D 2) (D c) :=
@@ -272,7 +269,6 @@ private theorem exists_hat_short_arc [Finite V] {G : SimpleGraph V} (hBerge : Is
       (VertexComplete G (D t) Y' ↔ (t = 0 ∨ t = 1 ∨ t = c ∨ t = c + 1))) :
     ∃ y ∈ Y', (∀ t, t ≤ 2 → (G.Adj y (D t) ↔ (t = 0 ∨ t = 1))) ∧ ¬ G.Adj y v := by
   classical
-  have := Fintype.ofFinite V
   let D' : ℕ → V := fun t => D (3 + t)
   have hD' : ∀ t : ℕ, C[((k + 3) + t) % C.length]? = some (D' t) := fun t => by
     simpa [D', show k + 3 + t = k + (3 + t) by omega] using hD (3 + t)
@@ -333,7 +329,6 @@ private theorem exists_hat [Finite V] {G : SimpleGraph V} (hG : InF6 G)
       (VertexComplete G (D t) Y' ↔ (t = s ∨ t = s + 1 ∨ t = c ∨ t = c + 1))) :
     ∃ y ∈ Y', (∀ t, t ≤ L → (G.Adj y (D t) ↔ (t = s ∨ t = s + 1))) ∧ ¬ G.Adj y v := by
   classical
-  have := Fintype.ofFinite V
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hG
   rcases lt_or_ge L 4 with hLlt | hL4
   · have hL : L = 2 := by rw [Nat.even_iff] at hLeven; omega
@@ -390,7 +385,6 @@ theorem false_of_no_far_neighbour [Finite V] {G : SimpleGraph V} (hG : InF6 G)
     (hno : ∀ t, L + 2 ≤ t → t ≤ n - 2 → ¬ G.Adj v (D t)) :
     False := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨c, hcodd, hcL, hcn, hvfull, hcomplete⟩ :=
     exists_layout_of_no_far_neighbour hG hC hn hnn hneven hD hvC hL1 hLeven hn4 hvD hY'anti hvY'
       hvZ hCY' hseven hsL hcs hcs1 honly hfar hno

@@ -53,7 +53,7 @@ private theorem sym2_pair {W : Type*} (e : Sym2 W) : ∃ a b : W, e = s(a, b) :=
 
 /-- A path whose only edges to `K` are from its ends to two cliques `N d₁, N d₂` is disjoint from
 `K`. -/
-private theorem path_disjoint {V : Type*} [Finite V] (G : SimpleGraph V) {n : ℕ}
+private theorem path_disjoint {V : Type*} (G : SimpleGraph V) {n : ℕ}
     (H : SimpleGraph (Fin n)) (K : Set V) (phi : H.lineGraph ≃g G.induce K)
     (happ : IsAppearance G (⊤ : SimpleGraph (Fin 4)) H K) (N : Fin n → Set V)
     (hN : ∀ c, N c = {v : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
@@ -63,7 +63,6 @@ private theorem path_disjoint {V : Type*} [Finite V] (G : SimpleGraph V) {n : �
     (hno : ∀ x ∈ P, ∀ y ∈ K, G.Adj x y →
       (x = p₁ ∧ y ∈ N d₁) ∨ (x = p₂ ∧ y ∈ N d₂)) :
     ∀ x ∈ P, x ∉ K := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨col⟩ := happ.isBipartiteSubdivision.2
   have hdeg2 : ∀ w : Fin n, 2 ≤ (H.neighborSet w).ncard := fun w =>
@@ -174,7 +173,6 @@ theorem exists_enlargement_of_clique_attachment_path {V : Type*} [Finite V]
       (x = p₁ ∧ y ∈ N d₁) ∨ (x = p₂ ∧ y ∈ N d₂)) :
     ∃ (m : ℕ) (J' : SimpleGraph (Fin m)),
       IsJEnlargement (⊤ : SimpleGraph (Fin 4)) J' ∧ Appears G J' := by
-  have := Fintype.ofFinite V
   classical
   have hPK := path_disjoint G H K phi happ N hN P p₁ p₂ d₁ d₂ h₁ h₂ hno
   have hc :=

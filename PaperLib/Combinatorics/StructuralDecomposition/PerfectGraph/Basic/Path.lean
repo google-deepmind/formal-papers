@@ -23,7 +23,6 @@ positions, and the interior of a path.
 
 ## Main results
 
-* `path_adj_iff`: adjacency by position
 * `isPathFrom_reverse`: reversing a path
 * `isPathFrom_slice`: the piece between two positions
 * `mem_interior_iff_of_pathFrom`: the interior of a path
@@ -43,32 +42,21 @@ variable {G : SimpleGraph V} {p : List V} {u v : V}
 
 /-! ### Basic projections and adjacency -/
 
-/-- A path is a non-empty list. -/
-theorem path_ne_nil (h : IsPathList G p) : p ≠ [] := h.1
-
-/-- A path has no repeated vertex. -/
-theorem path_nodup (h : IsPathList G p) : p.Nodup := h.2.1
-
 /-- A path has at least one vertex. -/
 theorem path_length_pos (h : IsPathList G p) : 0 < p.length :=
-  List.length_pos_of_ne_nil (path_ne_nil h)
-
-/-- Two vertices of a path are adjacent exactly when their positions differ by one. -/
-theorem path_adj_iff (h : IsPathList G p) {i j : ℕ} (hi : i < p.length) (hj : j < p.length) :
-    G.Adj (p[i]'hi) (p[j]'hj) ↔ (i + 1 = j ∨ j + 1 = i) :=
-  h.2.2 i j hi hj
+  List.length_pos_of_ne_nil h.ne_nil
 
 /-- Consecutive vertices of a path are adjacent. -/
 theorem path_adj_succ (h : IsPathList G p) {i : ℕ} (hi : i + 1 < p.length) :
     G.Adj (p[i]'(Nat.lt_of_succ_lt hi)) (p[i + 1]'hi) :=
-  (path_adj_iff h (Nat.lt_of_succ_lt hi) hi).mpr (Or.inl rfl)
+  (h.adj_iff (Nat.lt_of_succ_lt hi) hi).mpr (Or.inl rfl)
 
 /-- Vertices of a path at positions that are not consecutive are nonadjacent. -/
 theorem path_not_adj_of_gap (h : IsPathList G p) {i j : ℕ} (hi : i < p.length)
     (hj : j < p.length) (h1 : i + 1 ≠ j) (h2 : j + 1 ≠ i) :
     ¬ G.Adj (p[i]'hi) (p[j]'hj) := by
   intro hadj
-  rcases (path_adj_iff h hi hj).mp hadj with h' | h'
+  rcases (h.adj_iff hi hj).mp hadj with h' | h'
   · exact h1 h'
   · exact h2 h'
 
@@ -80,7 +68,7 @@ theorem path_ends_not_adj (h : IsPathList G p) (hlen : 3 ≤ p.length) :
 /-- Distinct positions of a path carry distinct vertices. -/
 theorem path_ne_of_ne_index (h : IsPathList G p) {i j : ℕ} (hi : i < p.length)
     (hj : j < p.length) (hij : i ≠ j) : (p[i]'hi) ≠ (p[j]'hj) := fun he =>
-  hij ((List.Nodup.getElem_inj_iff (path_nodup h)).mp he)
+  hij ((List.Nodup.getElem_inj_iff h.nodup).mp he)
 
 /-! ### Small paths -/
 
@@ -315,7 +303,7 @@ theorem mem_interior_iff (hnd : p.Nodup) {x : V} :
 /-- Interior membership for a path with named ends. -/
 theorem mem_interior_iff_of_pathFrom (h : IsPathFrom G p u v) {x : V} :
     x ∈ interior p ↔ (x ∈ p ∧ x ≠ u ∧ x ≠ v) := by
-  rw [mem_interior_iff (path_nodup h.1), h.2.1, h.2.2]
+  rw [mem_interior_iff h.1.nodup, h.2.1, h.2.2]
   simp only [ne_eq, Option.some.injEq]
   constructor
   · rintro ⟨ha, hb, hc⟩; exact ⟨ha, fun e => hb e.symm, fun e => hc e.symm⟩
@@ -347,7 +335,7 @@ subtraction.) -/
 theorem getElem_mem_interior (h : IsPathList G p) {k : ℕ} (hk : k < p.length)
     (h1 : 1 ≤ k) (h2 : k + 2 ≤ p.length) : (p[k]'hk) ∈ interior p := by
   have hpos : 0 < p.length := path_length_pos h
-  rw [mem_interior_iff (path_nodup h)]
+  rw [mem_interior_iff h.nodup]
   refine ⟨List.getElem_mem hk, ?_, ?_⟩
   · rw [List.head?_eq_getElem?, List.getElem?_eq_getElem hpos]
     simp only [ne_eq, Option.some.injEq]
@@ -364,7 +352,7 @@ theorem exists_getElem_of_mem_interior (h : IsPathList G p) {x : V}
     (hx : x ∈ interior p) :
     ∃ (k : ℕ) (hk : k < p.length), 1 ≤ k ∧ k + 2 ≤ p.length ∧ (p[k]'hk) = x := by
   have hpos : 0 < p.length := path_length_pos h
-  rw [mem_interior_iff (path_nodup h)] at hx
+  rw [mem_interior_iff h.nodup] at hx
   obtain ⟨hxp, hhd, hlt⟩ := hx
   obtain ⟨k, hk, hkx⟩ := List.mem_iff_getElem.mp hxp
   refine ⟨k, hk, ?_, ?_, hkx⟩
@@ -407,9 +395,9 @@ theorem isAntipathFrom_reverse (h : IsAntipathFrom G p u v) : IsAntipathFrom G p
   isPathFrom_reverse h
 
 /-- An antipath has no repeated vertex. -/
-theorem antipath_nodup (h : IsAntipathList G p) : p.Nodup := path_nodup h
+theorem antipath_nodup (h : IsAntipathList G p) : p.Nodup := h.nodup
 
-private theorem antipath_ne_nil (h : IsAntipathList G p) : p ≠ [] := path_ne_nil h
+private theorem antipath_ne_nil (h : IsAntipathList G p) : p ≠ [] := h.ne_nil
 
 /-! ### Ends -/
 
@@ -445,7 +433,7 @@ theorem isPathFrom_ends_adj_of_length_one (h : IsPathFrom G p u v) (hl : pathLen
   have h0 : p[0]'hpos = u := getElem_zero_of_head? hu hpos
   have h1 : p[p.length - 1]'(by omega) = v := getElem_last_of_getLast? hv hpos
   rw [← h0, ← h1]
-  exact (path_adj_iff hp hpos (by omega)).mpr (by omega)
+  exact (hp.adj_iff hpos (by omega)).mpr (by omega)
 
 /-- The ends of a path of length `≥ 1` are distinct. -/
 theorem isPathFrom_ends_ne (h : IsPathFrom G p u v) (hl : 1 ≤ pathLength p) : u ≠ v := by

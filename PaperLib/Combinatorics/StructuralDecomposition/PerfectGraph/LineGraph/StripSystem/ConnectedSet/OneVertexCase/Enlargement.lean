@@ -47,9 +47,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V U : Type*} [Fintype V] [DecidableEq V] [Fintype U]
+variable {V U : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- A stretch of a path, with named ends, allowing the one-vertex stretch `i = j`. -/
 private theorem isPathFrom_slice' {G : SimpleGraph V} {p : List V} (h : IsPathList G p) {i j : ℕ}
     (hij : i ≤ j) (hj : j < p.length) :
@@ -57,7 +56,6 @@ private theorem isPathFrom_slice' {G : SimpleGraph V} {p : List V} (h : IsPathLi
   ⟨isPathList_take (isPathList_drop h (by omega)) (by omega),
     head?_slice p hij hj, getLast?_slice p hij hj⟩
 
-omit [Fintype V] [DecidableEq V] [Fintype U] in
 /-- **A vertex of `S_uv \ N_v` and a vertex of `N_v \ S_uv` never form a local pair.**  The
 first lies in `N_w` only for `w = u`, and `N_u ∩ N_v ⊆ S_uv`; and the two lie in different
 strips. -/
@@ -84,13 +82,12 @@ private theorem pair_not_local {G : SimpleGraph V} {J : SimpleGraph U} {S : U �
       · exact strip_symm hSN hcd
     exact hwS (h2 ▸ hsub (by simp))
 
-omit [DecidableEq V] [Fintype V] [Fintype U] in
 /-- **Minimality forbids a proper stretch of the path from carrying a non-local pair.**
 
 If `F` is the vertex set of the path `P` and two vertices `a`, `b` forming a non-local pair
 attach to the stretch of `P` between positions `i` and `j`, then that stretch is all of `P`; so
 no position outside `[i,j]` can exist. -/
-private theorem subpath_not_all [Finite V] (G : SimpleGraph V) (J : SimpleGraph U)
+private theorem subpath_not_all (G : SimpleGraph V) (J : SimpleGraph U)
     (S : U → U → Set V)
     (N : U → Set V) (F : Set V)
     (hFmin : ∀ F₁ : Set V, F₁ ⊆ F → ConnectedSet G F₁ →
@@ -101,7 +98,6 @@ private theorem subpath_not_all [Finite V] (G : SimpleGraph V) (J : SimpleGraph 
     (a b : V) (haV : a ∈ stripSystemVertices J S) (hbV : b ∈ stripSystemVertices J S)
     (hpair : ¬ LocalForStripSystem J S N ({a, b} : Set V))
     (hai : G.Adj a (P[i]'(by omega))) (hbj : G.Adj b (P[j]'hj)) : False := by
-  have := Fintype.ofFinite V
   classical
   set F₁ : Set V := {z : V | z ∈ (P.drop i).take (j - i + 1)} with hF₁
   have hslice : IsPathList G ((P.drop i).take (j - i + 1)) :=
@@ -138,11 +134,10 @@ private theorem gidx {W : Type*} (q : List W) {a b : ℕ} (h : a = b)
     (ha : a < q.length) (hb : b < q.length) : q[a]'ha = q[b]'hb := by
   subst h; rfl
 
-omit [DecidableEq V] [Fintype V] [Fintype U] in
 /-- By the minimality of `F`, there is a path `P` with `V(P) = F` and ends `p₁` and `p₂` such that
 `p₁` is complete to `N_v \ N_vu`, no other vertex of `P` has a neighbour in `N_v \ N_vu`, `p₂` is
 adjacent to `x`, and no other vertex of `P` has a neighbour in `S_uv \ N_v`. -/
-private theorem path_structure [Finite V] [Finite U]
+private theorem path_structure
     (G : SimpleGraph V) (J : SimpleGraph U) (S : U → U → Set V) (N : U → Set V)
     (hSN : IsJStripSystem G J S N)
     (F : Set V) (hFconn : ConnectedSet G F)
@@ -155,8 +150,6 @@ private theorem path_structure [Finite V] [Finite U]
     ∃ (P : List V) (p1 p2 : V), IsPathFrom G P p2 p1 ∧ F = {z : V | z ∈ P} ∧
       (∀ z : V, z ∈ S u v → z ∉ N v → ∀ f ∈ F, G.Adj z f → f = p2) ∧
       (∀ y : V, y ∈ N v → y ∉ S u v → ∀ f ∈ F, G.Adj y f → f = p1) := by
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite U
   classical
   have hxV : x ∈ stripSystemVertices J S :=
     strip_subset_vertices huv hxS
@@ -232,7 +225,6 @@ private theorem path_structure [Finite V] [Finite U]
       (pair_not_local hSN huv hxS hxNv hyN hyS)
       (by rw [hP0]; exact hxp2) (by rw [hif]; exact hadj)
 
-omit [Fintype U] [DecidableEq V] [Fintype V] in
 /-- Truncating a `u`-`v` rung at its first neighbour of `p2` and gluing `P` onto it yields a
 `u`-`v` rung in the enlarged strip system that covers all of `F`. -/
 private theorem exists_enlarged_uvRung_covering_F
@@ -325,12 +317,11 @@ private theorem exists_enlarged_uvRung_covering_F
     · exact ⟨fun hh => hh.elim
         (fun hN => absurd (N_subset_vertices hSN v hN) (hFV y (hPsubF y h))) id, Or.inr⟩
 
-omit [Fintype U] [DecidableEq V] [Fintype V] in
 /-- Let `(S, N)` be a maximal `J`-strip system, where `J` is 3-connected, and let `F` be a nonempty
 connected set outside it such that every connected subset of `F` whose attachments are not local
 equals `F`. Let `x` be an attachment of `F` in `S u v` but not in `N v`. If the attachments of `F`
 outside `S u v` are exactly the vertices of `N v` outside `S u v`, then we get a contradiction. -/
-theorem false_of_attachments_diff_strip_eq [Finite U] [Finite V]
+theorem false_of_attachments_diff_strip_eq [Finite U]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
     (hmax : MaximalStripSystem G J S N)
@@ -343,8 +334,6 @@ theorem false_of_attachments_diff_strip_eq [Finite U] [Finite V]
     (hxS : x ∈ S u v) (hxNv : x ∉ N v)
     (hidentity : attachments G F (stripSystemVertices J S) \ S u v = N v \ S u v) :
     False := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   have hXtoN : ∀ z : V, z ∈ attachments G F (stripSystemVertices J S) → z ∉ S u v → z ∈ N v :=
     fun z hz hzS => (by rw [← hidentity]; exact ⟨hz, hzS⟩ : z ∈ N v \ S u v).1

@@ -76,7 +76,6 @@ private theorem false_of_first_hit_at_end {V : Type*} [Finite V] {G : SimpleGrap
     (hQmem : ∀ w ∈ Pr₂.reverse ++ [r₂], w ∈ K) (hα₂r₂adj : ¬G.Adj α₂ r₂)
     (hkcase : k = Pr₂.length - 1) :
     False := by
-  have := Fintype.ofFinite V
   have honly : ∀ u ∈ Pr₂, u ∈ X → u = α₂ := by
     intro u hu huX
     obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hu
@@ -267,7 +266,6 @@ private theorem false_of_first_hit_before_end {V : Type*} [Finite V] {G : Simple
     (hkmin : ∀ i < k, ¬∃ (h : i < Pr₂.length), Pr₂[i]'h ∈ X) (hkL : k < Pr₂.length)
     (hkX : Pr₂[k]'hkL ∈ X) (hk0 : 0 < k) (hkcase : k < Pr₂.length - 1) :
     False := by
-  have := Fintype.ofFinite V
   have hβ₁nPr₂ : β₁ ∉ Pr₂ := fun h => hβ₁n (hPr₂N₂ β₁ h hβ₁N)
   have hα₁nPr₂ : α₁ ∉ Pr₂ := fun h => hα₁α₂ (hPr₂N₁ α₁ h hα₁N)
   obtain ⟨hP₃path, c23⟩ :=
@@ -339,22 +337,20 @@ private theorem reversed_branch_prism_facts {V U W : Type*} [Finite V] [Finite U
     (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B) (hc₂b : c₂ ∈ branchVertices H)
     {Rset : Set V} (hRset : Rset = {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
       e ∈ trackEdges B ∧ x = (↑(φ ⟨e, he⟩) : V)})
-    {r₁ r₂ n₂ : V} (hr₁ : NSet G H K φ c₁ ∩ Rset = {r₁})
-    (hr₂ : NSet G H K φ c₂ ∩ Rset = {r₂}) (hr₁N : r₁ ∈ NSet G H K φ c₁)
-    (hr₂N : r₂ ∈ NSet G H K φ c₂) (hn₂N : n₂ ∈ NSet G H K φ c₂) (hn₂rne : n₂ ≠ r₂) :
+    {r₁ r₂ n₂ : V} (hr₁ : vertexStar G H K φ c₁ ∩ Rset = {r₁})
+    (hr₂ : vertexStar G H K φ c₂ ∩ Rset = {r₂}) (hr₁N : r₁ ∈ vertexStar G H K φ c₁)
+    (hr₂N : r₂ ∈ vertexStar G H K φ c₂) (hn₂N : n₂ ∈ vertexStar G H K φ c₂) (hn₂rne : n₂ ≠ r₂) :
     ∃ (β₁ α₁ α₂ : V) (Pr₁ Pr₂ Pr₃ : List V),
-      β₁ ∈ NSet G H K φ c₂ ∧ β₁ ≠ r₂ ∧ β₁ ≠ n₂ ∧ α₁ ∈ NSet G H K φ c₁ ∧ α₂ ∈ NSet G H K φ c₁ ∧
+      β₁ ∈ vertexStar G H K φ c₂ ∧ β₁ ≠ r₂ ∧ β₁ ≠ n₂ ∧ α₁ ∈ vertexStar G H K φ c₁ ∧ α₂ ∈ vertexStar
+          G H K φ c₁ ∧
       Even (pathLength Pr₂) ∧ 2 ≤ pathLength Pr₁ ∧ 2 ≤ pathLength Pr₂ ∧ (∀ v ∈ Pr₂, v ∈ K) ∧
       IsPathFrom G Pr₁ β₁ α₁ ∧ IsPathFrom G Pr₂ n₂ α₂ ∧ IsPathFrom G Pr₃ r₂ r₁ ∧
       (∀ u ∈ Pr₁, ∀ v ∈ Pr₂, G.Adj u v ↔ (u = β₁ ∧ v = n₂) ∨ (u = α₁ ∧ v = α₂)) ∧
       (∀ u ∈ Pr₂, ∀ v ∈ Pr₃, G.Adj u v ↔ (u = n₂ ∧ v = r₂) ∨ (u = α₂ ∧ v = r₁)) ∧
       α₁ ≠ α₂ ∧ α₁ ≠ r₁ ∧ α₂ ≠ r₁ ∧ β₁ ≠ α₁ ∧ r₂ ≠ r₁ ∧
-      (∀ u ∈ Pr₂, u ∈ NSet G H K φ c₁ → u = α₂) ∧
-      (∀ u ∈ Pr₂, u ∈ NSet G H K φ c₂ → u = n₂) ∧
+      (∀ u ∈ Pr₂, u ∈ vertexStar G H K φ c₁ → u = α₂) ∧
+      (∀ u ∈ Pr₂, u ∈ vertexStar G H K φ c₂ → u = n₂) ∧
       r₁ ∉ Pr₂ ∧ r₂ ∉ Pr₂ ∧ (∀ v ∈ Pr₂, G.Adj α₁ v ↔ v = α₂) ∧ ¬ G.Adj α₂ r₂ := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   classical
   have hbranchR : IsBranch H B.reverse := isBranch_list_reverse hbranch
   have hfromR : IsTrackFrom H B.reverse c₂ c₁ := isTrackFrom_reverse hfrom
@@ -367,20 +363,20 @@ private theorem reversed_branch_prism_facts {V U W : Type*} [Finite V] [Finite U
     obtain ⟨e, he, heB, rfl⟩ := (mem_trackRung_iff φ hfromR.isTrackList).mp hx
     exact hRset.symm ▸ ⟨e, he, by rwa [trackEdges_reverse] at heB, rfl⟩
   have hρ₂eq : ρ₂ = r₂ := by
-    have hm : ρ₂ ∈ NSet G H K φ c₂ ∩ Rset := ⟨hρ₂N, hrungRset ρ₂ hρ₂R⟩
+    have hm : ρ₂ ∈ vertexStar G H K φ c₂ ∩ Rset := ⟨hρ₂N, hrungRset ρ₂ hρ₂R⟩
     rwa [hr₂] at hm
   have hρ₁eq : ρ₁ = r₁ := by
-    have hm : ρ₁ ∈ NSet G H K φ c₁ ∩ Rset := ⟨hρ₁N, hrungRset ρ₁ hρ₁R⟩
+    have hm : ρ₁ ∈ vertexStar G H K φ c₁ ∩ Rset := ⟨hρ₁N, hrungRset ρ₁ hρ₁R⟩
     rwa [hr₁] at hm
   rw [hρ₂eq, hρ₁eq] at hmain
-  have hN₂card : 3 ≤ (NSet G H K φ c₂).ncard := three_le_nset_ncard G H K φ c₂ hc₂b
-  obtain ⟨β₁, hβ₁⟩ : (NSet G H K φ c₂ \ ({r₂, n₂} : Set V)).Nonempty := by
+  have hN₂card : 3 ≤ (vertexStar G H K φ c₂).ncard := three_le_nset_ncard G H K φ c₂ hc₂b
+  obtain ⟨β₁, hβ₁⟩ : (vertexStar G H K φ c₂ \ ({r₂, n₂} : Set V)).Nonempty := by
     rw [Set.sdiff_nonempty]
     intro hsub
     have hle := Set.ncard_le_ncard hsub (Set.toFinite _)
     have hpair := Set.ncard_pair hn₂rne.symm
     omega
-  have hβ₁N : β₁ ∈ NSet G H K φ c₂ := hβ₁.1
+  have hβ₁N : β₁ ∈ vertexStar G H K φ c₂ := hβ₁.1
   have hβ₁r : β₁ ≠ r₂ := fun h => hβ₁.2 (Or.inl h)
   have hβ₁n : β₁ ≠ n₂ := fun h => hβ₁.2 (Or.inr h)
   obtain ⟨α₁, α₂, Pr₁, Pr₂, Pr₃, hα₁N, hα₂N, ⟨-, htriB, hAB, hpath1, hpath2, hpath3, e12, -, e23⟩,
@@ -403,7 +399,7 @@ private theorem reversed_branch_prism_facts {V U W : Type*} [Finite V] [Finite U
   have hβ₁mem : β₁ ∈ Pr₁ := (isPathFrom_ends_mem hp1).1
   have hα₁mem : α₁ ∈ Pr₁ := (isPathFrom_ends_mem hp1).2
   have hPr₁len : 2 ≤ Pr₁.length := by have := hlA; simp only [pathLength] at this; omega
-  have hPr₂N₁ : ∀ u ∈ Pr₂, u ∈ NSet G H K φ c₁ → u = α₂ := by
+  have hPr₂N₁ : ∀ u ∈ Pr₂, u ∈ vertexStar G H K φ c₁ → u = α₂ := by
     intro u hu huN
     by_cases hcase : u = α₁
     · subst hcase
@@ -415,7 +411,7 @@ private theorem reversed_branch_prism_facts {V U W : Type*} [Finite V] [Finite U
           (nset_clique G H K φ c₁ α₁ hα₁N u huN (fun h => hcase h.symm)) with ⟨h, -⟩ | ⟨-, h⟩
       · exact absurd h.symm hβ₁α₁
       · exact h
-  have hPr₂N₂ : ∀ u ∈ Pr₂, u ∈ NSet G H K φ c₂ → u = n₂ := by
+  have hPr₂N₂ : ∀ u ∈ Pr₂, u ∈ vertexStar G H K φ c₂ → u = n₂ := by
     intro u hu huN
     by_cases hcase : u = β₁
     · subst hcase
@@ -452,7 +448,7 @@ theorem secondClique_diff_subset_of_firstClique_diff_subset {V U W : Type*} [Fin
     (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
     (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B)
     (Y : Set V) (hYanti : AnticonnectedSet G Y)
-    (hYdom : ∀ y ∈ Y, IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) y)
+    (hYdom : ∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y)
     (X Rset F : Set V)
     (hX : X = {x : V | VertexComplete G x Y})
     (hRset : Rset = {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
@@ -460,20 +456,17 @@ theorem secondClique_diff_subset_of_firstClique_diff_subset {V U W : Type*} [Fin
     (hFX : ∀ x ∈ F, x ∉ X) (hFK : ∀ x ∈ F, x ∉ K)
     (r₁ r₂ p₁ p₂ : V) (P : List V)
     (hP : IsPathFrom G P p₁ p₂) (hPF : ∀ x ∈ P, x ∈ F) (hp₁₂ : p₁ ≠ p₂)
-    (hr₁ : NSet G H K φ c₁ ∩ Rset = {r₁}) (hr₂ : NSet G H K φ c₂ ∩ Rset = {r₂})
-    (h₁ : ∀ x ∈ NSet G H K φ c₁ \ {r₁}, G.Adj p₁ x)
-    (h₂ : ∀ x ∈ NSet G H K φ c₂ \ {r₂}, G.Adj p₂ x)
+    (hr₁ : vertexStar G H K φ c₁ ∩ Rset = {r₁}) (hr₂ : vertexStar G H K φ c₂ ∩ Rset = {r₂})
+    (h₁ : ∀ x ∈ vertexStar G H K φ c₁ \ {r₁}, G.Adj p₁ x)
+    (h₂ : ∀ x ∈ vertexStar G H K φ c₂ \ {r₂}, G.Adj p₂ x)
     (hno : ∀ x ∈ P, ∀ y ∈ K, G.Adj x y →
-      (x = p₁ ∧ y ∈ NSet G H K φ c₁ \ {r₁}) ∨ (x = p₂ ∧ y ∈ NSet G H K φ c₂ \ {r₂}) ∨
+      (x = p₁ ∧ y ∈ vertexStar G H K φ c₁ \ {r₁}) ∨ (x = p₂ ∧ y ∈ vertexStar G H K φ c₂ \ {r₂}) ∨
       (x = p₁ ∧ y = r₁) ∨ (x = p₂ ∧ y = r₂))
-    (hN₁X : NSet G H K φ c₁ \ {r₁} ⊆ X) :
-    NSet G H K φ c₂ \ {r₂} ⊆ X := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
+    (hN₁X : vertexStar G H K φ c₁ \ {r₁} ⊆ X) :
+    vertexStar G H K φ c₂ \ {r₂} ⊆ X := by
   classical
-  set N₁ := NSet G H K φ c₁ with hN₁def
-  set N₂ := NSet G H K φ c₂ with hN₂def
+  set N₁ := vertexStar G H K φ c₁ with hN₁def
+  set N₂ := vertexStar G H K φ c₂ with hN₂def
   obtain ⟨hcne, -, hc₂b, hcnadj⟩ :=
     branchEnds_ne_and_not_adj J hJ H happ.isBipartiteSubdivision.1 B c₁ c₂ hbranch hfrom (by omega)
   have hdisj12 : ∀ x, x ∈ N₁ → x ∉ N₂ := nset_disjoint G K φ hcne hcnadj

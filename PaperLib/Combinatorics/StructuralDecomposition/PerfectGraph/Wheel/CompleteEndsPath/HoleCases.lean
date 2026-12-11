@@ -44,9 +44,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- A path of length more than one along a hole of length four has length two, so its length is
 even. -/
 theorem even_of_holeLength_four (G : SimpleGraph V)
@@ -80,7 +79,6 @@ theorem even_of_holeLength_four (G : SimpleGraph V)
   rw [h2]
   exact even_two
 
-omit [DecidableEq V] [Fintype V] in
 private theorem no_complete_edge_of_interior_not_complete {G : SimpleGraph V}
     {P : List V} {u v : V} {X : Set V} (hP : IsPathFrom G P u v)
     (hPlen : 1 < pathLength P)
@@ -116,7 +114,6 @@ private theorem no_complete_edge_of_interior_not_complete {G : SimpleGraph V}
   · exact hends hab.symm
   · exact G.irrefl hab
 
-omit [DecidableEq V] [Fintype V] in
 /-- On a hole `D = [p₀, p₁, p₂, p₃] ++ T` with at least two vertices in `T`, no vertex of `T` is
 adjacent to `p₁` or `p₂`. -/
 private theorem not_adj_internal_of_complementary_arc {G : SimpleGraph V}
@@ -141,7 +138,7 @@ private theorem not_adj_internal_of_complementary_arc {G : SimpleGraph V}
   have hnot : ∀ idx : ℕ, (hidx : idx < D.length) → (idx = 1 ∨ idx = 2) →
       ¬ G.Adj (T[j]'hj) (D[idx]'hidx) := by
     intro idx hidx h12 ha
-    have hh := (hole_adj_iff hD hi hidx).mp (by rw [hget]; exact ha)
+    have hh := (hD.adj_iff hi hidx).mp (by rw [hget]; exact ha)
     by_cases he : 4 + j + 1 = D.length
     · rw [he, Nat.mod_self, Nat.mod_eq_of_lt (by omega)] at hh
       omega
@@ -154,7 +151,6 @@ private theorem not_adj_internal_of_complementary_arc {G : SimpleGraph V}
   exact ⟨by simpa [hp1get] using hnot 1 h1 (Or.inl rfl),
     by simpa [hp2get] using hnot 2 h2 (Or.inr rfl)⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- For an even-length hole `D = [p₀, p₁, p₂, p₃] ++ T` with at least two vertices in `T`, the
 complementary arc `p₃ :: (T ++ [p₀])` is an odd-length path from `p₃` to `p₀` with interior `T`
 contained in `D`. -/
@@ -199,10 +195,9 @@ private theorem complementary_arc_isPathFrom {G : SimpleGraph V}
     exact List.mem_rotate.mp (List.mem_of_mem_take hx)
   exact ⟨hR, hRint, hRodd, hRsub⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- A six-vertex hole `[p₀, p₁, p₂, p₃, p₄, p₅]` in `F₆` with `p₀, p₃` complete to an anticonnected
 set `X` off the hole cannot have an antipath through `X` connecting `p₁` and `p₂`. -/
-private theorem false_of_six_hole_from_list [Finite V] {G : SimpleGraph V} (hG : InF6 G)
+private theorem false_of_six_hole_from_list {G : SimpleGraph V} (hG : InF6 G)
     {D : List V} {p₀ p₁ p₂ p₃ p₄ p₅ : V} (hD : IsHoleList G D)
     (hDshape : D = [p₀, p₁, p₂, p₃] ++ [p₄, p₅])
     {X : Set V} (hXD : ∀ x ∈ X, x ∉ D)
@@ -210,7 +205,6 @@ private theorem false_of_six_hole_from_list [Finite V] {G : SimpleGraph V} (hG :
     {Q₁ : List V}
     (hQ₁ : IsAntipathFrom G Q₁ p₁ p₂) (hQ₁int : ∀ w ∈ interior Q₁, w ∈ X) :
     False := by
-  have := Fintype.ofFinite V
   classical
   have hD6 : D.length = 6 := by simp [hDshape]
   let p : Fin 6 → V := fun i => D[i.val]'(by omega)
@@ -234,7 +228,6 @@ private theorem false_of_six_hole_from_list [Finite V] {G : SimpleGraph V} (hG :
     (by simpa [hp0] using hp₀X) (by simpa [hp3] using hp₃X)
     ⟨Q₁, by simpa [hp1, hp2] using hQ₁, hQ₁int⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- The main argument after choosing the orientation of the hole for which `P`
 is an initial segment. -/
 private theorem even_of_prefix_ge_six [Finite V] (G : SimpleGraph V) (hG : InF6 G)
@@ -245,7 +238,6 @@ private theorem even_of_prefix_ge_six [Finite V] (G : SimpleGraph V) (hG : InF6 
     (hu : VertexComplete G u X) (hv : VertexComplete G v X)
     (hint : ∀ w ∈ interior P, ¬ VertexComplete G w X) :
     Even (pathLength P) := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hG
   by_contra hnotEven
@@ -320,7 +312,6 @@ private theorem even_of_prefix_ge_six [Finite V] (G : SimpleGraph V) (hG : InF6 
   exact false_of_six_hole_from_list hG hD (by rwa [hTeq] at hDshape) hXD hp₀X hp₃X
     hQ₁ hQ₁int
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₆`, let `C` be a hole of length at least six, and let `X` be anticonnected and
 disjoint from `C`. If a path `P` from `u` to `v` along `C` has length more than one, `u` and `v` are
 `X`-complete, and no internal vertex of `P` is `X`-complete, then `P` has even length. -/
@@ -334,7 +325,6 @@ theorem even_of_holeLength_ge_six [Finite V] (G : SimpleGraph V) (hG : InF6 G)
     (hint : ∀ w ∈ interior P, ¬ VertexComplete G w X) :
     Even (pathLength P) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨k, hpre | hpre⟩ := hPC
   · exact even_of_prefix_ge_six G hG (C.rotate k)
       (isHoleList_rotate hC k)

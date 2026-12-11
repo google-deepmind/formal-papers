@@ -96,7 +96,7 @@ private theorem isStep_adjoin_rung_suffix
 from `p₁` to `p₂`. Suppose `p₁` sees `a₀` and `a₂`, `p₂` has a neighbour in `R₁ \ {a₁}`, and apart
 from `a₁` the only edges between `q` and the three rungs go from `p₁` to `a₀, a₂` or from `p₂` to
 `R₁`. Then we get a contradiction. -/
-theorem false_of_path_from_left_ends [Finite V]
+theorem false_of_path_from_left_ends
     {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V} {R₀ : List V}
     (hMax : MaximalStaircase G A C B a₀ R₀ b₀)
     {a₁ b₁ a₂ b₂ : V} {R₁ R₂ : List V}
@@ -109,7 +109,6 @@ theorem false_of_path_from_left_ends [Finite V]
       ({z : V | z ∈ R₁} ∪ {z : V | z ∈ R₂} ∪ {z : V | z ∈ R₀}),
       z ≠ a₁ → G.Adj x z →
         (x = p₁ ∧ (z = a₀ ∨ z = a₂)) ∨ (x = p₂ ∧ z ∈ R₁)) : False := by
-  have := Fintype.ofFinite V
   classical
   have hban := hMax.1.isBanister
   have hpq := mem_of_head?_eq_some hq.head?_eq
@@ -175,7 +174,7 @@ theorem false_of_path_from_left_ends [Finite V]
 /-- The version of `false_of_path_from_left_ends` with `A` and `B` exchanged: `p₁` sees `b₀` and
 `b₂`, and `p₂` has a neighbour in `R₁ \ {b₁}`. It follows by reversing both rungs and the banister.
 -/
-theorem false_of_path_from_right_ends [Finite V]
+theorem false_of_path_from_right_ends
     {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V} {R₀ : List V}
     (hMax : MaximalStaircase G A C B a₀ R₀ b₀)
     {a₁ b₁ a₂ b₂ : V} {R₁ R₂ : List V}
@@ -189,7 +188,6 @@ theorem false_of_path_from_right_ends [Finite V]
       z ≠ b₁ → G.Adj x z →
         (x = p₁ ∧ (z = b₀ ∨ z = b₂)) ∨ (x = p₂ ∧ z ∈ R₁)) : False := by
   classical
-  have := Fintype.ofFinite V
   have rung_rev : ∀ {a b : V} {R : List V}, IsRungOfStrip G A C B a R b →
       IsRungOfStrip G B C A b R.reverse a := by
     intro a b R h

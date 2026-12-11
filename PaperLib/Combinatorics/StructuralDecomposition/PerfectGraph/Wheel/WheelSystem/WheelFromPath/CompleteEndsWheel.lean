@@ -39,9 +39,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- When a central `Y`-complete edge `p[i] - p[i + 1]` on the hole `C ⊆ {x} ∪ p` has non-complete
 flanking vertices on `p` and `x` is non-adjacent to both endpoints, `C` is the rim of a wheel with
 hub `Y`. -/
@@ -67,17 +66,16 @@ private theorem isWheel_of_isolated_gap_edge [Finite V] {G : SimpleGraph V} (hBe
   obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.mp hwp
   constructor
   · intro hadj
-    rcases (path_adj_iff hp (by omega) hk).mp hadj with he | he
+    rcases (hp.adj_iff (by omega) hk).mp hadj with he | he
     · exact hp.2.1.getElem_inj_iff.mpr he.symm
     · have hkleft : p[k] = p[i - 1] := hp.2.1.getElem_inj_iff.mpr (by omega)
       exact (hleftY (hkleft ▸ hwY)).elim
   · intro hadj
-    rcases (path_adj_iff hp (by omega) hk).mp hadj with he | he
+    rcases (hp.adj_iff (by omega) hk).mp hadj with he | he
     · have hkright : p[k] = p[i + 2] := hp.2.1.getElem_inj_iff.mpr (by omega)
       exact (hrightY (hkright ▸ hwY)).elim
     · exact hp.2.1.getElem_inj_iff.mpr (by omega)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, and let `X` and `Y` be disjoint nonempty anticonnected sets complete to each
 other. Let `p₁-⋯-pₙ` be a path off `X ∪ Y` of length at least four whose only `X`-complete vertices
 are `p₁` and `pₙ`. Suppose that `p₁`, `p₂` and `p₃` are `Y`-complete, or some four consecutive
@@ -104,7 +102,6 @@ theorem exists_wheel_of_path_with_complete_ends [Finite V] (G : SimpleGraph V) (
           ¬ VertexComplete G (p[i - 1]'(by omega)) Y ∧ ¬ VertexComplete G (p[i + 2]'(by omega)) Y))
               :
     ∃ C : List V, IsWheel G C Y := by
-  have := Fintype.ofFinite V
   classical
   have hn : 5 ≤ p.length := by unfold pathLength at hlen; omega
   have h0 : p[0]'(by omega) = p₁ :=
@@ -178,7 +175,7 @@ theorem exists_wheel_of_path_with_complete_ends [Finite V] (G : SimpleGraph V) (
       hne 0 2 (by omega) (by omega) (by omega)⟩
   · -- The first and third edges of `pᵢ-pᵢ₊₁-pᵢ₊₂-pᵢ₊₃` are disjoint.
     have hleftadj : G.Adj p[i - 1] p[i] :=
-      (path_adj_iff hp (by omega) (by omega)).mpr
+      (hp.adj_iff (by omega) (by omega)).mpr
         (Or.inl (by omega))
     exact ⟨hC, hC6, hYne, hYanti, hCY, p[i - 1], p[i], p[i + 1], p[i + 2],
       hleftC, hiC, hi1C, hrightC, ⟨hleftadj, hleftY, hiY⟩,

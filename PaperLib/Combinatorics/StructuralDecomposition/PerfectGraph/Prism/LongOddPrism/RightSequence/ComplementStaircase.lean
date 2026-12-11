@@ -34,9 +34,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 private theorem step_symm {G : SimpleGraph V} {A C B : Set V}
     {a₁ b₁ a₂ b₂ : V} {R₁ R₂ : List V}
     (h : IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂) :
@@ -49,7 +48,6 @@ private theorem step_symm {G : SimpleGraph V} {A C B : Set V}
     rw [G.adj_comm, h.adj_iff v hv u hu]
     tauto
 
-omit [Fintype V] [DecidableEq V] in
 private theorem rung_edge_of_empty
     {G : SimpleGraph V} {A B : Set V} {a b : V} {P : List V}
     (hAB : Disjoint A B) (hP : IsRungOfStrip G A (∅ : Set V) B a P b) :
@@ -82,7 +80,6 @@ private theorem rung_edge_of_empty
     exact Set.notMem_empty _ hm
   exact isPathFrom_ends_adj_of_length_one hP.isPathFrom hlen
 
-omit [DecidableEq V] [Fintype V] in
 /-- Each edge `a b` between `A` and `B` yields a step `b-[b,y]-y`, `x-[x,a]-a` in the complement
 strip `(B ∪ {x}, ∅, A ∪ {y})`. -/
 private theorem step_compl_of_edge
@@ -164,10 +161,9 @@ private theorem step_compl_of_edge
         (fun h => h.elim (fun ⟨h, _⟩ => hbneY h.symm) (fun ⟨_, h⟩ => hxneA h))
     · exact iff_of_true hy_a (Or.inr ⟨rfl, rfl⟩)
 
-omit [DecidableEq V] [Fintype V] in
 /-- If the middle class is empty and `x, y` are adjacent vertices off the strip, both anticomplete
 to `A ∪ B`, then adding `x` to `B` and `y` to `A` gives a step-connected strip of the complement. -/
-theorem stepConnected_compl_adjoin_pair [Finite V]
+theorem stepConnected_compl_adjoin_pair
     (G : SimpleGraph V) (A B : Set V) (x y : V)
     (hS : StepConnected G A (∅ : Set V) B)
     (hxout : x ∉ A ∪ B) (hyout : y ∉ A ∪ B)
@@ -175,7 +171,6 @@ theorem stepConnected_compl_adjoin_pair [Finite V]
     (hxanti : VertexAnticomplete G x (A ∪ B))
     (hyanti : VertexAnticomplete G y (A ∪ B)) :
     StepConnected Gᶜ (B ∪ {x}) (∅ : Set V) (A ∪ {y}) := by
-  have := Fintype.ofFinite V
   classical
   have hAB : Disjoint A B := hS.disjoint.1
   have hxA : x ∉ A := fun h => hxout (Or.inl h)
@@ -267,7 +262,6 @@ theorem stepConnected_compl_adjoin_pair [Finite V]
         exact ⟨x, [x, a], a, b, [b, y], y, step_symm (new_step a b haA hb hab),
           Or.inr haX, Or.inr hyY⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- Step-by-step alignment of an outer induced path `Q` with an inner induced path `T` starting at
 index `1` and stopping at the index `is` of the far end `s`. -/
 private theorem inner_path_index_map
@@ -319,7 +313,7 @@ private theorem inner_path_index_map
           have hnlast : n + 1 = T.length - 1 := by
             have hadj : H.Adj (T[n]'hnT) (T[T.length - 1]'(by omega)) := by
               simpa [hTlast] using hnadjS
-            rcases (path_adj_iff hT.1 hnT (by omega)).mp hadj with h | h <;> omega
+            rcases (hT.1.adj_iff hnT (by omega)).mp hadj with h | h <;> omega
           refine ⟨hqcur, ?_, by omega⟩
           calc
             Q[n + 2]'hqcur = Q[is]'his := hQnd.getElem_inj_iff.mpr hcur
@@ -333,7 +327,7 @@ private theorem inner_path_index_map
           obtain ⟨j, hj, hej⟩ := List.mem_iff_getElem.mp (hinner _ hqint)
           have hTadj : H.Adj (T[n]'hnT) (T[j]'hj) := by
             rw [← heqn, hej]; exact hqadj
-          rcases (path_adj_iff hT.1 hnT hj).mp hTadj with hfwd | hback
+          rcases (hT.1.adj_iff hnT hj).mp hTadj with hfwd | hback
           · refine ⟨hqcur, ?_, by omega⟩
             calc
               Q[n + 2]'hqcur = T[j]'hj := hej.symm
@@ -348,7 +342,6 @@ private theorem inner_path_index_map
                 _ = Q[n + 2]'hqcur := hej
             exact absurd (hQnd.getElem_inj_iff.mp hrepeat) (by omega)
 
-omit [Fintype V] [DecidableEq V] in
 /-- An induced path whose interior lies in another induced path and which contains both ends of that
 inner path must traverse it in order. The two displayed end adjacencies choose the orientation. -/
 private theorem path_eq_cons_append_of_inner_path
@@ -372,11 +365,11 @@ private theorem path_eq_cons_append_of_inner_path
   obtain ⟨is, his, heis⟩ := List.mem_iff_getElem.mp hsQ
   have hir1 : ir = 1 := by
     have hadj : H.Adj (Q[0]'hQpos) (Q[ir]'hir) := by simpa [hQ0, heir] using hxr
-    rcases (path_adj_iff hQ.1 hQpos hir).mp hadj with h | h <;> omega
+    rcases (hQ.1.adj_iff hQpos hir).mp hadj with h | h <;> omega
   have hisLast : is = Q.length - 2 := by
     have hadj : H.Adj (Q[Q.length - 1]'(by omega)) (Q[is]'his) := by
       simpa [hQlast, heis] using hys
-    rcases (path_adj_iff hQ.1 (by omega) his).mp hadj with h | h <;> omega
+    rcases (hQ.1.adj_iff (by omega) his).mp hadj with h | h <;> omega
   have his0 : is ≠ 0 := by
     intro hz
     have hxs : x = s := hQ0.symm.trans ((hQnd.getElem_inj_iff.mpr (by omega)).trans heis)
@@ -408,7 +401,6 @@ private theorem path_eq_cons_append_of_inner_path
         simp only [Nat.sub_self, List.getElem_cons_zero]
         simpa [hlen] using hQlast
 
-omit [Fintype V] [DecidableEq V] in
 private theorem path_head_neighbor_unique
     {H : SimpleGraph V} {T : List V} {r s z : V}
     (hT : IsPathFrom H T r s) (hT2 : 2 ≤ T.length)
@@ -419,13 +411,12 @@ private theorem path_head_neighbor_unique
   obtain ⟨j, hj, hej⟩ := List.mem_iff_getElem.mp hz
   have hadj : H.Adj (T[0]'hpos) (T[j]'hj) := by simpa only [h0, hej] using hrz
   have hj1 : j = 1 := by
-    rcases (path_adj_iff hT.1 hpos hj).mp hadj with h | h <;> omega
+    rcases (hT.1.adj_iff hpos hj).mp hadj with h | h <;> omega
   exact hej.symm.trans (hTnd.getElem_inj_iff.mpr hj1)
 
-omit [DecidableEq V] [Fintype V] in
 /-- If an outer induced path has all of its internal vertices in `T`, and contains the first end of
 `T`, then that end is adjacent to one of the two outer ends. -/
-private theorem inner_head_adj_outer_end [Finite V]
+private theorem inner_head_adj_outer_end
     {H : SimpleGraph V} {T Q : List V} {r s x y : V}
     (hT : IsPathFrom H T r s) (hT2 : 2 ≤ T.length)
     (hQ : IsPathFrom H Q x y)
@@ -433,7 +424,6 @@ private theorem inner_head_adj_outer_end [Finite V]
     (hinner : ∀ z ∈ interior Q, z ∈ T)
     (hrQ : r ∈ Q) : H.Adj x r ∨ H.Adj y r := by
   classical
-  have := Fintype.ofFinite V
   have ⟨⟨_, hQnd, _⟩, hQhead, hQgetLast⟩ := hQ
   have hrT : r ∈ T := mem_of_head?_eq_some hT.2.1
   have hrx : r ≠ x := fun he => hxT (he.symm ▸ hrT)
@@ -446,29 +436,28 @@ private theorem inner_head_adj_outer_end [Finite V]
   by_cases hfirst : i = 1
   · left
     have hadj : H.Adj (Q[0]'hQpos) (Q[i]'hi) :=
-      (path_adj_iff hQ.1 hQpos hi).mpr (Or.inl (by omega))
+      (hQ.1.adj_iff hQpos hi).mpr (Or.inl (by omega))
     simpa only [hQ0, hei] using hadj
   by_cases hlast : i + 2 = Q.length
   · right
     have hadj : H.Adj (Q[Q.length - 1]'(by omega)) (Q[i]'hi) :=
-      (path_adj_iff hQ.1 (by omega) hi).mpr (Or.inr (by omega))
+      (hQ.1.adj_iff (by omega) hi).mpr (Or.inr (by omega))
     simpa only [hQlast, hei] using hadj
   · have hprev : i - 1 < Q.length := by omega
     have hnext : i + 1 < Q.length := by omega
     have hprevT := hinner _ (getElem_mem_interior hQ.1 hprev (by omega) (by omega))
     have hnextT := hinner _ (getElem_mem_interior hQ.1 hnext (by omega) (by omega))
     have hadjPrev : H.Adj r (Q[i - 1]'hprev) := by
-      have hadj := (path_adj_iff hQ.1 hi hprev).mpr (Or.inr (by omega))
+      have hadj := (hQ.1.adj_iff hi hprev).mpr (Or.inr (by omega))
       simpa only [hei] using hadj
     have hadjNext : H.Adj r (Q[i + 1]'hnext) := by
-      have hadj := (path_adj_iff hQ.1 hi hnext).mpr (Or.inl rfl)
+      have hadj := (hQ.1.adj_iff hi hnext).mpr (Or.inl rfl)
       simpa only [hei] using hadj
     have heq : Q[i - 1]'hprev = Q[i + 1]'hnext :=
       (path_head_neighbor_unique hT hT2 hprevT hadjPrev).trans
         (path_head_neighbor_unique hT hT2 hnextT hadjNext).symm
     exact absurd (hQnd.getElem_inj_iff.mp heq) (by omega)
 
-omit [Fintype V] [DecidableEq V] in
 private theorem path_head_adjacent_members_eq
     {H : SimpleGraph V} {Q : List V} {x y u v : V}
     (hQ : IsPathFrom H Q x y) (hu : u ∈ Q) (hv : v ∈ Q)
@@ -480,17 +469,16 @@ private theorem path_head_adjacent_members_eq
   obtain ⟨j, hj, hej⟩ := List.mem_iff_getElem.mp hv
   have hi1 : i = 1 := by
     have hadj : H.Adj (Q[0]'hpos) (Q[i]'hi) := by simpa only [h0, hei] using hxu
-    rcases (path_adj_iff hQ.1 hpos hi).mp hadj with h | h <;> omega
+    rcases (hQ.1.adj_iff hpos hi).mp hadj with h | h <;> omega
   have hj1 : j = 1 := by
     have hadj : H.Adj (Q[0]'hpos) (Q[j]'hj) := by simpa only [h0, hej] using hxv
-    rcases (path_adj_iff hQ.1 hpos hj).mp hadj with h | h <;> omega
+    rcases (hQ.1.adj_iff hpos hj).mp hadj with h | h <;> omega
   exact hei.symm.trans ((hQnd.getElem_inj_iff.mpr (by omega)).trans hej)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `T` be a path from `r` to `s` and `Q` a path from `x` to `y` with `x, y` off `T` and
 interior inside `T`, passing through `r` and `s`. Then `Q` is `x`, then all of `T` in one of its two
 directions, then `y`. -/
-theorem path_orientation_of_inner_subset [Finite V]
+theorem path_orientation_of_inner_subset
     {H : SimpleGraph V} {T Q : List V} {r s x y : V}
     (hT : IsPathFrom H T r s) (hT2 : 2 ≤ T.length)
     (hQ : IsPathFrom H Q x y)
@@ -499,7 +487,6 @@ theorem path_orientation_of_inner_subset [Finite V]
     (hrQ : r ∈ Q) (hsQ : s ∈ Q) :
     Q = x :: (T ++ [y]) ∨ Q = x :: (T.reverse ++ [y]) := by
   classical
-  have := Fintype.ofFinite V
   have hrend := inner_head_adj_outer_end hT hT2 hQ hxT hyT hinner hrQ
   have hTrev : IsPathFrom H T.reverse s r := isPathFrom_reverse hT
   have hinnerRev : ∀ z ∈ interior Q.reverse, z ∈ T.reverse := by
@@ -521,7 +508,6 @@ theorem path_orientation_of_inner_subset [Finite V]
   · exact Or.inr (path_eq_cons_append_of_inner_path hTrev (by simpa using hT2)
       hQ (by simpa using hxT) (fun z hz => by simpa using hinner z hz) hsQ hrQ hxs hyr)
 
-omit [Fintype V] [DecidableEq V] in
 /-- In an induced path of the form `x :: (T ++ [y])`, the head `x` is adjacent to a vertex of `T`
 if and only if that vertex is the head of `T`. -/
 private theorem head_adj_iff_of_cons_append
@@ -542,19 +528,18 @@ private theorem head_adj_iff_of_cons_append
     simp only [List.getElem_cons_succ, List.getElem_append_left hk]
   constructor
   · intro hadj
-    have hi := (path_adj_iff hQ.1 hq0 hqk).mp (by
+    have hi := (hQ.1.adj_iff hq0 hqk).mp (by
       simpa only [List.getElem_cons_zero, helem, hek] using hadj)
     have hk0 : k = 0 := by rcases hi with h | h <;> omega
     exact hek.symm.trans ((hTnd.getElem_inj_iff.mpr hk0).trans hT0)
   · intro hzr
     have hk0 : k = 0 := hTnd.getElem_inj_iff.mp (hek.trans (hzr.trans hT0.symm))
-    have hadj := (path_adj_iff hQ.1 hq0 hqk).mpr (Or.inl (by omega))
+    have hadj := (hQ.1.adj_iff hq0 hqk).mpr (Or.inl (by omega))
     simpa only [List.getElem_cons_zero, helem, hek] using hadj
 
-omit [DecidableEq V] [Fintype V] in
 /-- The complementary staircase used when the outer path is `x :: (T ++ [y])`. The path records that
 `x` attaches only to the left end of the complement banister and `y` only to its right end. -/
-theorem staircase_compl_of_outer_path [Finite V]
+theorem staircase_compl_of_outer_path
     (G : SimpleGraph V) (A B : Set V) (x y r s : V) (T Q : List V)
     (hS : StepConnected G A (∅ : Set V) B)
     (hleft : IsLeftStar G A (∅ : Set V) B r)
@@ -569,7 +554,6 @@ theorem staircase_compl_of_outer_path [Finite V]
     (hyanti : VertexAnticomplete G y (A ∪ B))
     (hQ : IsPathFrom Gᶜ Q x y) (hQeq : Q = x :: (T ++ [y])) :
     IsStaircase Gᶜ (B ∪ {x}) (∅ : Set V) (A ∪ {y}) r T s := by
-  have := Fintype.ofFinite V
   classical
   have hSnew := stepConnected_compl_adjoin_pair G A B x y hS hxout hyout hxy hxanti hyanti
   have hQ' : IsPathFrom Gᶜ (x :: (T ++ [y])) x y := hQeq ▸ hQ

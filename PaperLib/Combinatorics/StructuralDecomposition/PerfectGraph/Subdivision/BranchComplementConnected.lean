@@ -14,7 +14,7 @@ import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Subdivision.B
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Subdivision.Datum.Compose
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Subdivision.DegenerateK4.TwoOddTracks
-import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Subdivision.NoEvenTrack.WindowConnectivityTools
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Subdivision.NoEvenTrack.WindowConnectivity
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -39,16 +39,14 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
-omit [Fintype W] [DecidableEq W] in
 /-- An element at an interior index of a list belongs to `trackInterior`. -/
 private theorem mem_interior_of_index {l : List W} {j : ℕ} (hj : j + 1 < l.length)
     (h0 : 0 < j) : l[j]'(by omega) ∈ trackInterior l := by
   refine (mem_trackInterior_iff l _).mpr ⟨j - 1, by omega, ?_⟩
   exact getElem_eq_of_index_eq l (by omega) (by omega) (by omega)
 
-omit [Fintype W] [DecidableEq W] in
 /-- Every vertex surviving outside the branch `T a b` reaches the image of a surviving vertex of
 `J`. -/
 private theorem reachableIn_image_of_mem_compl {M : ℕ} {J : SimpleGraph (Fin M)} {H : SimpleGraph W}
@@ -135,14 +133,12 @@ private theorem reachableIn_image_of_mem_compl {M : ℕ} {J : SimpleGraph (Fin M
           getElem_eq_of_index_eq (T c d) (by omega) (by omega) (by omega)
         rw [← track_getLast (hS.track c d hcd) (by omega), ← h1, ← h0]; exact List.getElem_mem _
 
-omit [DecidableEq W] [Fintype W] in
 /-- In a cyclically 3-connected graph, the vertices that are not on a given branch with at least two
 vertices form a connected set. -/
 theorem branch_complement_connected [Finite W] {H : SimpleGraph W}
     (hc3 : CyclicallyThreeConnected H)
     {q : List W} (hq : IsBranch H q) (hq2 : 2 ≤ q.length) :
     ConnectedSet H ({x : W | x ∈ q}ᶜ) := by
-  have := Fintype.ofFinite W
   classical
   obtain ⟨M, J, hJ, hsub⟩ := hc3
   obtain ⟨ι, T, hS⟩ := hsub

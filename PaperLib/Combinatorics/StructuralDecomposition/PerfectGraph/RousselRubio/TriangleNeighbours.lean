@@ -63,7 +63,7 @@ private theorem isPathList_cons {V : Type*} {G : SimpleGraph V} {r : List V} {v 
   · have hs : s < r.length := by simpa using hi
     have ht : t < r.length := by simpa using hj
     simp only [List.getElem_cons_succ]
-    rw [path_adj_iff hr hs ht]
+    rw [hr.adj_iff hs ht]
     omega
 
 /-- An element of `l.take k` occurs in `l` at an index strictly less than `k`. -/
@@ -286,7 +286,7 @@ private theorem triangle_link_disjoint_and_cross {V : Type*} {G : SimpleGraph V}
     obtain ⟨i, hi, his, hix⟩ := mem_take_index hx
     obtain ⟨j, hj, hsj, hjz⟩ := mem_drop_index (List.mem_reverse.mp hz)
     have hpAdj : G.Adj (P[i]'hi) (P[j]'hj) := by simpa [hix, hjz] using had
-    rcases (path_adj_iff hP.isPathList hi hj).mp hpAdj with h | h <;> omega
+    rcases (hP.isPathList.adj_iff hi hj).mp hpAdj with h | h <;> omega
   have hPTno : ∀ p ∈ P, p ≠ y → ∀ z ∈ T, ¬ G.Adj p z := by
     intro p hp hpy z hz had
     obtain ⟨d, hd, hdp⟩ := List.getElem_of_mem hp

@@ -38,9 +38,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge and let `J` be 3-connected, such that no `J`-enlargement has a nondegenerate
 appearance in `G`. Let `L(H₀)` be an appearance of `J` in `G`, and if it is degenerate assume that
 `H₀` and `J` are `K₃,₃` and no `J`-enlargement appears in the complement of `G`. Then `G` is
@@ -64,7 +63,6 @@ theorem eq_lineGraph_or_proper2Join_or_balancedSkewPartition_of_no_enlargement [
     (¬ Nonempty (H₀ ≃g completeBipartiteGraph (Fin 3) (Fin 3)) ∧ AdmitsProper2Join G) ∨
     AdmitsBalancedSkewPartition G := by
   classical
-  have := Fintype.ofFinite V
   exact lineGraph_or_proper2Join_or_balancedSkewPartition (U := Fin m) G hG J hJ hnoenl n H₀
       K₀
     happ hdeg

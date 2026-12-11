@@ -42,7 +42,7 @@ namespace PaperLib.PerfectGraph
 `B₃`. It misses `b`, `b₁`, `b₂` and `v`, so it is disjoint from `e₁`, `e₂`, `d₁` and `d₂`. Then
 these edges give an overshadowed appearance of `K₄` in the complement, which is one of the outcomes.
 -/
-private theorem outcome_of_last_edge_of_B₃ {V : Type*} [Finite V] {G : SimpleGraph V} {m : ℕ}
+private theorem outcome_of_last_edge_of_B₃ {V : Type*} {G : SimpleGraph V} {m : ℕ}
     {J : SimpleGraph (Fin m)} {n : ℕ} {H : SimpleGraph (Fin n)} {K : Set V}
     {φ : H.lineGraph ≃g SimpleGraph.induce K G} {Y : Set V}
     (hYmajor : ∀ y ∈ Y, MajorForLineGraph G H K φ y) {y₁ y₂ : V} {Q : List V}
@@ -91,7 +91,6 @@ private theorem outcome_of_last_edge_of_B₃ {V : Type*} [Finite V] {G : SimpleG
       Sym2 (Fin n) | ∃ (he : e ∈ H.edgeSet), G.Adj y ↑(φ ⟨e, he⟩)} ⊆ {a, b, c, d, q, r} ∧ {b, c,
       d, p, s} ⊆ {e : Sym2 (Fin n) | ∃ (he : e ∈ H.edgeSet), G.Adj y' ↑(φ ⟨e, he⟩)} ∧ {e :
       Sym2 (Fin n) | ∃ (he : e ∈ H.edgeSet), G.Adj y' ↑(φ ⟨e, he⟩)} ⊆ {a, b, c, d, p, s} := by
-  have := Fintype.ofFinite V
   have hB₃len : 3 ≤ B₃.length := by simp only [trackLength] at hB₃two; omega
   let g : Sym2 (Fin n) := s(B₃[B₃.length - 2]'(by omega), B₃[B₃.length - 1]'(by omega))
   have hgB : g ∈ trackEdges B₃ := by
@@ -158,7 +157,7 @@ private theorem outcome_of_last_edge_of_B₃ {V : Type*} [Finite V] {G : SimpleG
 /-- The step of `majorAttachmentOutcome_of_degree_two_junction` once `J` is `K₄` and `u = b₃`. The
 edge `e₃` misses `b₁`, `b₂` and `v`, so it is disjoint from `f₁`, `f₂`, `d₁` and `d₂`. The branch
 `B₃` has at least two edges, since `H` has no triangles. Then the last step applies. -/
-private theorem outcome_of_k4_junction {V : Type*} [Finite V] {G : SimpleGraph V} {m : ℕ}
+private theorem outcome_of_k4_junction {V : Type*} {G : SimpleGraph V} {m : ℕ}
     {J : SimpleGraph (Fin m)} {n : ℕ} {H : SimpleGraph (Fin n)} {K : Set V}
     (hsub : IsBipartiteSubdivision J H) {φ : H.lineGraph ≃g SimpleGraph.induce K G} {Y : Set V}
     (hYmajor : ∀ y ∈ Y, MajorForLineGraph G H K φ y) {y₁ y₂ : V} {Q : List V}
@@ -207,7 +206,6 @@ private theorem outcome_of_k4_junction {V : Type*} [Finite V] {G : SimpleGraph V
       Sym2 (Fin n) | ∃ (he : e ∈ H.edgeSet), G.Adj y ↑(φ ⟨e, he⟩)} ⊆ {a, b, c, d, q, r} ∧ {b, c,
       d, p, s} ⊆ {e : Sym2 (Fin n) | ∃ (he : e ∈ H.edgeSet), G.Adj y' ↑(φ ⟨e, he⟩)} ∧ {e :
       Sym2 (Fin n) | ∃ (he : e ∈ H.edgeSet), G.Adj y' ↑(φ ⟨e, he⟩)} ⊆ {a, b, c, d, p, s} := by
-  have := Fintype.ofFinite V
   have hsymm : ∀ {a c : Sym2 (Fin n)}, DisjointEdges a c → DisjointEdges c a := by
     intro a c h x hx
     exact h x ⟨hx.2, hx.1⟩
@@ -282,7 +280,7 @@ private theorem outcome_of_k4_junction {V : Type*} [Finite V] {G : SimpleGraph V
 /-- If the common end `v` of `d₁` and `d₂` has degree two, then `MajorAttachmentOutcome` holds. In
 this case `J` is `K₄` and the complement has an overshadowed appearance. -/
 theorem majorAttachmentOutcome_of_degree_two_junction
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H) (φ : H.lineGraph ≃g G.induce K)
@@ -310,7 +308,6 @@ theorem majorAttachmentOutcome_of_degree_two_junction
     (hu₁ : u ≠ b₁) (hu₂ : u ≠ b₂) (hv₁ : v ≠ b₁) (hv₂ : v ≠ b₂)
     (huv : u ≠ v) (hvdeg : (H.neighborSet v).ncard = 2) :
     MajorAttachmentOutcome G m J n H K φ Y := by
-  have := Fintype.ofFinite V
   classical
   rcases hbc with ⟨hbV, hnon, he₁, he₁X, he₂, he₂X, he₃, he₃ne₁, he₃ne₂,
     hB₁, he₁B₁, hfrom₁, hB₂, he₂B₂, hfrom₂, hB₃, he₃B₃, hfrom₃⟩

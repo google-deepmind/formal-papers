@@ -94,7 +94,7 @@ theorem subsingleton_diff_iff_triangles {G : SimpleGraph V} {N : Set V} {y : V}
 theorem three_le_nset_ncard [Finite V] {W : Type*} [Finite W] (G : SimpleGraph V)
     (H : SimpleGraph W)
     (K : Set V) (φ : H.lineGraph ≃g G.induce K) (c : W) (hc : c ∈ branchVertices H) :
-    3 ≤ (NSet G H K φ c).ncard := by
+    3 ≤ (vertexStar G H K φ c).ncard := by
   classical
   have hcard : 3 ≤ (H.neighborSet c).ncard := mem_branchVertices_iff.mp hc
   obtain ⟨w₁, hw₁⟩ : (H.neighborSet c).Nonempty := by
@@ -121,7 +121,7 @@ theorem three_le_nset_ncard [Finite V] {W : Type*} [Finite W] (G : SimpleGraph V
     intro u v hu hv huv hcon
     exact huv (Sym2.congr_right.mp
       (phi_inj φ hu hv hcon))
-  have hsub : ({x₁, x₂, x₃} : Set V) ⊆ NSet G H K φ c := by
+  have hsub : ({x₁, x₂, x₃} : Set V) ⊆ vertexStar G H K φ c := by
     rintro t (rfl | rfl | rfl)
     · exact ⟨_, he₁, ⟨he₁, by simp⟩, rfl⟩
     · exact ⟨_, he₂, ⟨he₂, by simp⟩, rfl⟩
@@ -137,10 +137,10 @@ neighbours in every triangle inside each of the two cliques. -/
 theorem isDominantFor_iff_triangles [Finite V] {W : Type*} [Finite W] {G : SimpleGraph V}
     {H : SimpleGraph W} {K : Set V} (φ : H.lineGraph ≃g G.induce K) {c₁ c₂ : W}
     (hc₁ : c₁ ∈ branchVertices H) (hc₂ : c₂ ∈ branchVertices H) (y : V) :
-    IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) y ↔
-      ((∀ x ∈ NSet G H K φ c₁, ∀ z ∈ NSet G H K φ c₁, ∀ w ∈ NSet G H K φ c₁,
+    IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y ↔
+      ((∀ x ∈ vertexStar G H K φ c₁, ∀ z ∈ vertexStar G H K φ c₁, ∀ w ∈ vertexStar G H K φ c₁,
           x ≠ z → x ≠ w → z ≠ w → 2 ≤ (({x, z, w} : Set V) ∩ G.neighborSet y).ncard) ∧
-       (∀ x ∈ NSet G H K φ c₂, ∀ z ∈ NSet G H K φ c₂, ∀ w ∈ NSet G H K φ c₂,
+       (∀ x ∈ vertexStar G H K φ c₂, ∀ z ∈ vertexStar G H K φ c₂, ∀ w ∈ vertexStar G H K φ c₂,
           x ≠ z → x ≠ w → z ≠ w → 2 ≤ (({x, z, w} : Set V) ∩ G.neighborSet y).ncard)) := by
   constructor
   · rintro ⟨h1, h2⟩
@@ -169,9 +169,8 @@ section DominanceSwap
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 private theorem dominance_after_single_swap [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
     (N₁ N₂ : Set V)
     (t t' : V) (ht : t ∈ N₁) (h3 : 3 ≤ (N₁ \ {t}).ncard) (h3N₂ : 3 ≤ N₂.ncard)
@@ -184,7 +183,6 @@ private theorem dominance_after_single_swap [Finite V] (G : SimpleGraph V) (hG :
         IsPathFrom G P₁' t' (b 0) ∧ FormPrism G ![t', x, z] b P₁' P₂ P₃)
     (y : V) (hy : IsDominantFor G N₁ N₂ y) :
     ((((N₁ \ {t}) ∪ {t'}) \ G.neighborSet y).Subsingleton) := by
-  have := Fintype.ofFinite V
   classical
   have hsub1 : N₁ \ {t} ⊆ N₁ := Set.sdiff_subset
   have h3N₁ : 3 ≤ N₁.ncard := le_trans h3 (Set.ncard_le_ncard hsub1 (Set.toFinite _))

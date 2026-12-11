@@ -46,9 +46,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- An edge at a corner vertex distinct from its two cycle edges maps to the third vertex of that
 corner triangle. -/
 private theorem image_third_edge {n : ℕ} {G : SimpleGraph V} {H : SimpleGraph (Fin n)} {K : Set V}
@@ -71,7 +70,6 @@ private theorem image_third_edge {n : ℕ} {G : SimpleGraph V} {H : SimpleGraph 
   · exact absurd (edge_eq_of_lineGraphIso_eq phi he he₂ (h.trans hi₂.symm)) hne₂
   · exact h
 
-omit [DecidableEq V] [Fintype V] in
 /-- If five edges of `H` lie in the prescribed lower bound for `f` in `Gᶜ`, then `f` is adjacent in
 `Gᶜ` to their five images. -/
 private theorem compl_adj_of_five_edges {n : ℕ} {G : SimpleGraph V} {H : SimpleGraph (Fin n)}
@@ -93,7 +91,6 @@ private theorem compl_adj_of_five_edges {n : ℕ} {G : SimpleGraph V} {H : Simpl
   · rw [← hw₄]; exact adj_of_edge_mem phi hsup he₄ hm₄
   · rw [← hw₅]; exact adj_of_edge_mem phi hsup he₅ hm₅
 
-omit [DecidableEq V] [Fintype V] in
 /-- If every `Gᶜ`-neighbour of `f` in `K` comes from one of six prescribed edges, then every
 `Gᶜ`-neighbour of `f` in `K` lies in the set of their images. -/
 private theorem mem_six_of_compl_adj {n : ℕ} {G : SimpleGraph V} {H : SimpleGraph (Fin n)}
@@ -114,7 +111,6 @@ private theorem mem_six_of_compl_adj {n : ℕ} {G : SimpleGraph V} {H : SimpleGr
   rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl
   exacts [h1 he, h2 he, h3 he, h4 he, h5 he, h6 he]
 
-omit [DecidableEq V] [Fintype V] in
 /-- Package a pair of adjacent vertices `(f₁, f₂)` from the last major outcome into the first
 `AdjacentCopyPair` pattern. -/
 private theorem first_pattern_of_edges {n : ℕ} (G : SimpleGraph V)
@@ -159,7 +155,6 @@ private theorem first_pattern_of_edges {n : ℕ} (G : SimpleGraph V)
       (fun _ => by rw [hi34]; simp) (fun _ => by rw [hi41]; simp)
       (fun _ => by rw [hiy₁]; simp) (fun _ => by rw [hiy₂]; simp))
 
-omit [DecidableEq V] [Fintype V] in
 /-- Package a pair of adjacent vertices `(f₁, f₂)` from the last major outcome into the second
 `AdjacentCopyPair` pattern. -/
 private theorem second_pattern_of_edges {n : ℕ} (G : SimpleGraph V)
@@ -204,7 +199,6 @@ private theorem second_pattern_of_edges {n : ℕ} (G : SimpleGraph V)
       (fun _ => by rw [hi34]; simp) (fun _ => by rw [hi41]; simp)
       (fun _ => by rw [hiy₁]; simp) (fun _ => by rw [hix₂]; simp))
 
-omit [DecidableEq V] [Fintype V] in
 /-- Dispatch the eight orientations of the four-cycle of branch-vertices in the last major
 attachment outcome to produce an `AdjacentCopyPair`. -/
 private theorem adjacentCopyPair_of_cycle_case {n : ℕ} (G : SimpleGraph V)
@@ -311,7 +305,6 @@ private theorem adjacentCopyPair_of_cycle_case {n : ℕ} (G : SimpleGraph V)
       (hysub.trans (by rintro e (rfl | rfl | rfl | rfl | rfl | rfl) <;> simp)) hy'sup (by simp)
       (hy'sub.trans (by rintro e (rfl | rfl | rfl | rfl | rfl | rfl) <;> simp))
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with no overshadowed appearance of `K₄` in `G` or its complement. Let a knot
 have paths of length one and antipaths not both of length one, and let `F` be a connected set
 outside its vertex set `K`. Let `L(H)` be the appearance of `K₄` in the complement carried by `K`,
@@ -344,7 +337,6 @@ theorem adjacentCopyPair_of_not_saturates [Finite V]
       VertexComplete Gᶜ (↑(phi ⟨e, he⟩) : V) F}) :
     AdjacentCopyPair G P₁ P₂ Q₁ Q₂ a₁ b₁ a₂ b₂ F := by
   classical
-  have := Fintype.ofFinite V
   have hGc : IsBerge Gᶜ := hG.compl
   have hYanti : AnticonnectedSet Gᶜ F := by
     unfold AnticonnectedSet

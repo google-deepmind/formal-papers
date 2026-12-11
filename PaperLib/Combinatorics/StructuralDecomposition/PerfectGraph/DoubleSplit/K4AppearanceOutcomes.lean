@@ -44,7 +44,7 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-- `K₃,₃` is bipartite: colour the left half `0` and the right half `1`. -/
 private theorem completeBipartite_isBipartite (m n : ℕ) :
@@ -68,7 +68,6 @@ private theorem isLineGraphOfBipartite_of_iso_L33 {W : Type*} (X : SimpleGraph W
   · exact SimpleGraph.Colorable.of_hom eo.symm.toHom (completeBipartite_isBipartite 3 3)
   · exact ⟨e.trans (SimpleGraph.Iso.lineGraph eo)⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with an appearance of `K₄`. Then `G` or its complement is the line graph of a
 bipartite graph, or `G` is a double split graph, or `G` or its complement admits a proper 2-join, or
 `G` admits a balanced skew partition. This is statement 9.7 of Chudnovsky, Robertson, Seymour and
@@ -81,7 +80,6 @@ theorem lineGraph_or_doubleSplit_or_decomposition_of_k4_appearance [Finite V] (G
     (AdmitsProper2Join G ∨ AdmitsProper2Join Gᶜ) ∨
     AdmitsBalancedSkewPartition G := by
   classical
-  have := Fintype.ofFinite V
   have hGc : IsBerge Gᶜ := hG.compl
   by_cases hndG : ∃ (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V),
       IsAppearance G (⊤ : SimpleGraph (Fin 4)) H K ∧

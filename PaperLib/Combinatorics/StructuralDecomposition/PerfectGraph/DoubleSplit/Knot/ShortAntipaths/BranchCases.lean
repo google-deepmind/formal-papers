@@ -74,7 +74,7 @@ abbrev ShortBranchCase {V : Type*} (G : SimpleGraph V)
 from `d₁` to `d₂`, carried by the path `R` of `G` whose ends `r₁` and `r₂` carry edges at `d₁` and
 `d₂`. Then the branch is long or short: `R` runs along `P₁` or `P₂`, or `R` is one of the single
 vertices `x₁, y₁, x₂, y₂`. -/
-theorem longBranchCase_or_shortBranchCase {V : Type*} [Finite V]
+theorem longBranchCase_or_shortBranchCase {V : Type*}
     (G : SimpleGraph V) (P₁ P₂ Q₁ Q₂ : List V) (a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ : V)
     (hknot : IsKnot G P₁ P₂ Q₁ Q₂)
     (hP₁ : IsPathFrom G P₁ a₁ b₁) (hP₂ : IsPathFrom G P₂ a₂ b₂)
@@ -95,7 +95,6 @@ theorem longBranchCase_or_shortBranchCase {V : Type*} [Finite V]
     (hR₁ : N d₁ ∩ {x | x ∈ R} = {r₁}) (hR₂ : N d₂ ∩ {x | x ∈ R} = {r₂}) :
     LongBranchCase G P₁ P₂ Q₁ Q₂ a₁ b₁ a₂ b₂ K (N d₁) (N d₂) R r₁ r₂ ∨
     ShortBranchCase G P₁ P₂ Q₁ Q₂ x₁ y₁ x₂ y₂ K (N d₁) (N d₂) R r₁ r₂ :=
-  haveI := Fintype.ofFinite V
   open scoped Classical in
   long_or_short_of_branch G P₁ P₂ Q₁ Q₂ a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ hknot hP₁ hP₂ hQ₁ hQ₂
     hlen₁ hlen₂ hodd₁ hodd₂ K hK H phi happ c₁ c₂ c₃ c₄ N hdict d₁ d₂ q R r₁ r₂ hd₁ hd₂ hq hqt
@@ -121,14 +120,13 @@ theorem exists_enlargement_of_path_off_branches {V : Type*} [Finite V]
       (x = p₁ ∧ y ∈ N d₁) ∨ (x = p₂ ∧ y ∈ N d₂)) :
     ∃ (m : ℕ) (J' : SimpleGraph (Fin m)),
       IsJEnlargement (⊤ : SimpleGraph (Fin 4)) J' ∧ Appears G J' :=
-  haveI := Fintype.ofFinite V
   open scoped Classical in
   exists_enlargement_of_clique_attachment_path G hG H K phi happ N hN P p₁ p₂ hP
     d₁ d₂ hnb h₁ h₂ hno
 
 /-- An even path with distinct ends attaching around a single-edge branch produces an overshadowed
 appearance of `K₄`. -/
-private theorem even_short_path_overshadowed_gap {V : Type*} [Finite V]
+private theorem even_short_path_overshadowed_gap {V : Type*}
     (G : SimpleGraph V) {n : ℕ}
     (H : SimpleGraph (Fin n)) (K : Set V) (phi : H.lineGraph ≃g G.induce K)
     (happ : IsAppearance G (⊤ : SimpleGraph (Fin 4)) H K)
@@ -150,7 +148,6 @@ private theorem even_short_path_overshadowed_gap {V : Type*} [Finite V]
     ∃ (n' : ℕ) (H' : SimpleGraph (Fin n')) (K' : Set V)
       (psi : H'.lineGraph ≃g G.induce K'),
       IsAppearance G (⊤ : SimpleGraph (Fin 4)) H' K' ∧ IsOvershadowedAppearance G H' K' psi :=
-  haveI := Fintype.ofFinite V
   open scoped Classical in
   exists_overshadowed_of_even_path_at_edge_branch G H K phi happ N hN d₁ d₂ q R x hd₁ hd₂ hqt hRset
     hR₁ hR₂ P p₁ p₂ hP hne hfirst hlast hno heven
@@ -159,7 +156,7 @@ private theorem even_short_path_overshadowed_gap {V : Type*} [Finite V]
 `d₁` to `d₂` be carried by a single vertex `x` of `G`. Let `P` be a path with distinct ends that
 attaches to this branch in one of the patterns of the result on paths with nonlocal attachments to a
 line graph. Then `G` has an overshadowed appearance of `K₄`. -/
-theorem exists_overshadowed_of_short_branch {V : Type*} [Finite V]
+theorem exists_overshadowed_of_short_branch {V : Type*}
     (G : SimpleGraph V) {n : ℕ}
     (H : SimpleGraph (Fin n)) (K : Set V) (phi : H.lineGraph ≃g G.induce K)
     (happ : IsAppearance G (⊤ : SimpleGraph (Fin 4)) H K)
@@ -179,7 +176,6 @@ theorem exists_overshadowed_of_short_branch {V : Type*} [Finite V]
       (psi : H'.lineGraph ≃g G.induce K'),
       IsAppearance G (⊤ : SimpleGraph (Fin 4)) H' K' ∧ IsOvershadowedAppearance G H' K' psi := by
   classical
-  have := Fintype.ofFinite V
   have hlenR : pathLength R = 0 :=
     pathLength_eq_of_support (isPathList_singleton G x) hR (by simpa using hshort)
   have heR : Even (pathLength R) := by simp [hlenR]

@@ -50,33 +50,27 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-! ### Bookkeeping about the frame and `A₁` -/
 
-omit [Fintype V] [DecidableEq V] in
 private theorem adj_z_x {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ}
     (hws : IsWheelSystem G z A₀ x t) {j : ℕ} (hj : j ≤ t) : G.Adj z (x j) :=
   hws.adj j hj
 
-omit [Fintype V] [DecidableEq V] in
 private theorem x_ne_z {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ}
     (hws : IsWheelSystem G z A₀ x t) {j : ℕ} (hj : j ≤ t) : x j ≠ z :=
   (hws.notMem_and_ne j hj).2
 
-omit [DecidableEq V] [Fintype V] in
-private theorem x_notMem_A1 [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ}
+private theorem x_notMem_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ}
     (hws : IsWheelSystem G z A₀ x t) {j : ℕ} (hj : j ≤ t) :
     x j ∉ wheelSystemA G z A₀ x 1 :=
-  haveI := Fintype.ofFinite V
   open scoped Classical in
   fun h => wheelSystemA_no_z _ h (adj_z_x hws hj)
 
-omit [DecidableEq V] [Fintype V] in
-private theorem z_notMem_A1 [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ}
+private theorem z_notMem_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ}
     (hws : IsWheelSystem G z A₀ x t) : z ∉ wheelSystemA G z A₀ x 1 := by
   classical
-  have := Fintype.ofFinite V
   intro h
   refine not_vertexComplete_of_mem_wheelSystemA _ h ?_
   rw [wheelSystemX_one_eq_pair]
@@ -86,13 +80,11 @@ private theorem z_notMem_A1 [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V
   · exact adj_z_x hws (Nat.zero_le t)
   · exact adj_z_x hws hws.one_le
 
-omit [DecidableEq V] [Fintype V] in
-private theorem Y_notMem_A1 [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
+private theorem Y_notMem_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
     {Y : Set V}
     (hx0 : VertexComplete G (x 0) Y) (hx1 : VertexComplete G (x 1) Y) {w : V} (hw : w ∈ Y) :
     w ∉ wheelSystemA G z A₀ x 1 := by
   classical
-  have := Fintype.ofFinite V
   intro h
   refine not_vertexComplete_of_mem_wheelSystemA _ h ?_
   rw [wheelSystemX_one_eq_pair]
@@ -102,15 +94,13 @@ private theorem Y_notMem_A1 [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V
   · exact (hx0 w hw).symm
   · exact (hx1 w hw).symm
 
-omit [DecidableEq V] [Fintype V] in
 /-- The three vertices of the wheel system, and `z`, all lie outside `A₁`, hence outside
 any `A ⊆ A₁`. -/
-private theorem z_notMem_path [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
+private theorem z_notMem_path {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
     (hws : IsWheelSystem G z A₀ x 2) {A : Set V} (hAsub : A ⊆ wheelSystemA G z A₀ x 1)
     {P : List V} (hP : IsPathFrom G P (x 0) (x 1))
     (hPint : ∀ w ∈ interior P, w ∈ A) : z ∉ P := by
   classical
-  have := Fintype.ofFinite V
   intro hz
   by_cases h0 : z = x 0
   · exact x_ne_z hws (Nat.zero_le 2) h0.symm
@@ -119,31 +109,27 @@ private theorem z_notMem_path [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set
   · exact z_notMem_A1 hws
       (hAsub (hPint z ((mem_interior_iff_of_pathFrom hP).mpr ⟨hz, h0, h1⟩)))
 
-omit [DecidableEq V] [Fintype V] in
 /-- Adding `z` to a path `P` from `x 0` to `x 1` with interior in `A ⊆ A₁` forms a hole. -/
-private theorem hole_zP [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
+private theorem hole_zP {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
     (hws : IsWheelSystem G z A₀ x 2) {A : Set V} (hAsub : A ⊆ wheelSystemA G z A₀ x 1)
     {P : List V} (hP : IsPathFrom G P (x 0) (x 1))
     (hPint : ∀ w ∈ interior P, w ∈ A) (hPlen : 3 ≤ P.length) :
     IsHoleList G (z :: P) := by
   classical
-  have := Fintype.ofFinite V
   refine isHoleList_of_path_add_vertex hP ?_ (adj_z_x hws (Nat.zero_le 2))
     (adj_z_x hws (by omega)) (z_notMem_path hws hAsub hP hPint) ?_
   · have := pathLength.eq_1 P; omega
   · intro w hw
     exact wheelSystemA_no_z _ (hAsub (hPint w hw))
 
-omit [DecidableEq V] [Fintype V] in
 /-- The hole `z-x₀-p₁-⋯-pₙ-x₁-z` has at least six vertices: `n = 1` would make `p₁`
 an `{x₀,x₁}`-complete vertex of `A₁`, and `n = 2` would make the hole odd. -/
-private theorem P_len_ge_five [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {A₀ : Set V}
+private theorem P_len_ge_five {G : SimpleGraph V} (hG : InF7 G) {z : V} {A₀ : Set V}
     {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2) {A : Set V}
     (hAsub : A ⊆ wheelSystemA G z A₀ x 1)
     {P : List V} (hP : IsPathFrom G P (x 0) (x 1))
     (hPint : ∀ w ∈ interior P, w ∈ A) (hPlen : 3 ≤ P.length) : 5 ≤ P.length := by
   classical
-  have := Fintype.ofFinite V
   have ⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
   have hhole := hole_zP hws hAsub hP hPint hPlen
   have heven : Even (holeLength (z :: P)) := hBerge.even_of_isHoleList hhole
@@ -180,16 +166,14 @@ private theorem P_len_ge_five [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : 
 
 /-! ### Choosing the path `P` and hole `C` -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- There is a path from `x 0` to `x 1` with interior in `A`, since `A` is connected and both `x 0`
 and `x 1` have neighbours in `A`. -/
-private theorem exists_pathA [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
+private theorem exists_pathA {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
     (hws : IsWheelSystem G z A₀ x 2) {Y : Set V} {y : V} {A : Set V}
     (hA : IsGoodSet G z A₀ x Y y A) :
     ∃ P : List V, IsPathFrom G P (x 0) (x 1) ∧ 3 ≤ P.length ∧
       (∀ w ∈ interior P, w ∈ A) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hAsub, hAconn, hA0, hA1, hA2, hAY, hAy⟩ := hA
   have hx0A : x 0 ∉ A := fun h => x_notMem_A1 hws (Nat.zero_le 2) (hAsub h)
   have hx1A : x 1 ∉ A := fun h => x_notMem_A1 hws (by omega) (hAsub h)
@@ -200,7 +184,6 @@ private theorem exists_pathA [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set 
     exists_path_interior_attached hAconn hne hnadj hA0 hA1
   exact ⟨P, hP, hPlen, hPint⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- Transport of `IsWheel` along a re-listing of the rim with the same vertices and the
 same length (used for the `x₀ ↔ x₁` symmetry, where the rim `z-x₀-P-x₁-z` is read backwards
 as `z-x₁-P̄-x₀-z`). -/
@@ -215,7 +198,6 @@ private theorem isWheel_congr' {G : SimpleGraph V} {W : Set V} {C D : List V}
   · intro v hv
     exact hWdisj v ((hmem v).mp hv)
 
-omit [DecidableEq V] [Fintype V] in
 /-- There is a path `P` from `x 0` to `x 1` with interior in `A` such that either `x 2` is
 `Y \ {y}`-complete, or `(z :: P, Y \ {y})` is a wheel with two distinct `Y \ {y}`-complete vertices
 in `interior P`. -/
@@ -235,7 +217,6 @@ private theorem interludeChoice [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z 
           ∃ c ∈ interior P, ∃ d ∈ interior P, c ≠ d ∧
             VertexComplete G c (Y \ {y}) ∧ VertexComplete G d (Y \ {y}))) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨P₀, hP₀, hP₀len, hP₀int⟩ := exists_pathA hws hA
   have hAsub : A ⊆ wheelSystemA G z A₀ x 1 := hA.1
   have hne : x 0 ≠ x 1 := fun h => by
@@ -315,7 +296,6 @@ private theorem interludeChoice [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z 
 
 /-! ### The unique neighbour `f` of `x 2` in `A` -/
 
-omit [Fintype V] [DecidableEq V] in
 /-- The two ends of the path `x₀-p₁-⋯-pₙ-x₁` are attached to its interior. -/
 private theorem path_ends_attached {G : SimpleGraph V} {P : List V} {u v : V}
     (hP : IsPathFrom G P u v) (hPlen : 3 ≤ P.length) :
@@ -334,7 +314,6 @@ private theorem path_ends_attached {G : SimpleGraph V} {P : List V} {u v : V}
     rw [he] at this
     exact this.symm
 
-omit [DecidableEq V] [Fintype V] in
 /-- The vertex `x 2` has no neighbour in the interior of `P`. -/
 private theorem hx2_noP [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {A₀ : Set V}
     (hframe : IsFrame G z A₀) {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2)
@@ -356,7 +335,6 @@ private theorem hx2_noP [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {A�
     (h2y : ¬ G.Adj (x 2) y) :
     ∀ w ∈ interior P, ¬ G.Adj (x 2) w := by
   classical
-  have := Fintype.ofFinite V
   intro w hw hadj
   obtain ⟨hnb0, hnb1⟩ := path_ends_attached hP hPlen
   have hEq : {v : V | v ∈ interior P} = A :=
@@ -369,7 +347,6 @@ private theorem hx2_noP [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {A�
   exact not_both_adj_path_interior G hG z A₀ hframe x hws Y hHyp ih y hyY hyz hY0 A hA hAmin hcex
     P hP hPint hPlen hchoice ⟨⟨w, hw, hadj⟩, ⟨a, haA, hya⟩⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- Membership in `R.drop 1` for a path `R` starting at `u` excludes `u`. -/
 private theorem mem_drop_one_of_pathFrom {G : SimpleGraph V} {R : List V} {u v : V}
     (hR : IsPathFrom G R u v) (a : V) : a ∈ R.drop 1 ↔ a ∈ R ∧ a ≠ u := by
@@ -378,7 +355,7 @@ private theorem mem_drop_one_of_pathFrom {G : SimpleGraph V} {R : List V} {u v :
   constructor
   · intro ha
     have hdisj : ∀ w ∈ R.take 1, ∀ z ∈ R.drop 1, w ≠ z := by
-      have hnd := path_nodup hR.1
+      have hnd := hR.1.nodup
       rw [← List.take_append_drop 1 R] at hnd
       exact (List.nodup_append.mp hnd).2.2
     refine ⟨(List.drop_sublist 1 R).subset ha, fun hc => ?_⟩
@@ -389,7 +366,6 @@ private theorem mem_drop_one_of_pathFrom {G : SimpleGraph V} {R : List V} {u v :
     · rw [htake1] at h; exact absurd (List.mem_singleton.mp h) hane
     · exact h
 
-omit [Fintype V] [DecidableEq V] in
 /-- Membership in `R.drop 2` for a path `R` starting at `u` excludes `u` and `R[1]`. -/
 private theorem mem_drop_two_of_pathFrom {G : SimpleGraph V} {R : List V} {u v : V}
     (hR : IsPathFrom G R u v) (hRlen : 2 ≤ R.length) (a : V) :
@@ -403,7 +379,7 @@ private theorem mem_drop_two_of_pathFrom {G : SimpleGraph V} {R : List V} {u v :
   constructor
   · intro ha
     have hdisj : ∀ w ∈ R.take 2, ∀ z ∈ R.drop 2, w ≠ z := by
-      have hnd := path_nodup hR.1
+      have hnd := hR.1.nodup
       rw [← List.take_append_drop 2 R] at hnd
       exact (List.nodup_append.mp hnd).2.2
     refine ⟨(List.drop_sublist 2 R).subset ha, fun hc => ?_, fun hc => ?_⟩
@@ -420,11 +396,10 @@ private theorem mem_drop_two_of_pathFrom {G : SimpleGraph V} {R : List V} {u v :
       · exact absurd h hf
     · exact h
 
-omit [DecidableEq V] [Fintype V] in
 /-- When `A = B ∪ (R.drop 1)` for a path `R` from `x 2` to `p ∈ B` and `x 2` has no neighbour in
 `B`, the vertex `f = R[1]` is the unique neighbour of `x 2` in `A`, misses `P`, and leaves
 `A \ {f}` connected. -/
-private theorem unique_nbr_and_connected_diff_of_eq [Finite V] {G : SimpleGraph V} {z : V}
+private theorem unique_nbr_and_connected_diff_of_eq {G : SimpleGraph V} {z : V}
     {A₀ : Set V} {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2) {A : Set V}
     (hAsub : A ⊆ wheelSystemA G z A₀ x 1) {P R : List V} {p : V}
     (hP : IsPathFrom G P (x 0) (x 1)) (hR : IsPathFrom G R (x 2) p) (hRlen3 : 3 ≤ R.length)
@@ -454,7 +429,7 @@ private theorem unique_nbr_and_connected_diff_of_eq [Finite V] {G : SimpleGraph 
       obtain ⟨k, hk, hka⟩ := List.mem_iff_getElem.mp haR
       have hadj' : G.Adj (R[0]'(by omega)) (R[k]'hk) := by rw [hR0, hka]; exact hadj
       have hk1 : k = 1 := by
-        rcases (path_adj_iff hR.1 (show 0 < R.length by omega) hk).mp hadj' with h | h
+        rcases (hR.1.adj_iff (show 0 < R.length by omega) hk).mp hadj' with h | h
         · omega
         · omega
       rw [hfdef, ← hka]
@@ -480,7 +455,6 @@ private theorem unique_nbr_and_connected_diff_of_eq [Finite V] {G : SimpleGraph 
     have hf1 : f ≠ x 1 := fun h => x_notMem_A1 hws (by omega) (h ▸ hAsub hfA)
     exact hfB ((mem_interior_iff_of_pathFrom hP).mpr ⟨hfP, hf0, hf1⟩)
 
-omit [DecidableEq V] [Fintype V] in
 /-- There is a vertex `f ∈ A` outside `P` such that `A \ {f}` is connected and `f` is the unique
 neighbour of `x 2` in `A`. -/
 private theorem interludeF [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {A₀ : Set V}
@@ -501,7 +475,6 @@ private theorem interludeF [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} 
     ∃ f : V, f ∈ A ∧ ConnectedSet G (A \ {f}) ∧ f ∉ P ∧ G.Adj (x 2) f ∧
       (∀ a ∈ A, G.Adj (x 2) a → a = f) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hAsub, hAconn, hA0, hA1, hA2, hAY, hAy⟩ := hA
   set B : Set V := {v : V | v ∈ interior P} with hBdef
   have hBsub : B ⊆ A := fun v hv => hPint v hv
@@ -565,7 +538,6 @@ private theorem interludeF [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} 
 
 /-! ### Unique neighbour of `x 0` or `x 1` in `A` -/
 
-omit [DecidableEq V] [Fintype V] in
 private theorem interludeUnique [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {A₀ : Set V}
     (hframe : IsFrame G z A₀) {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2)
     {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y)
@@ -584,7 +556,6 @@ private theorem interludeUnique [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z 
     (∃ f₁, f₁ ∈ A ∧ G.Adj (x 0) f₁ ∧ ∀ a ∈ A, G.Adj (x 0) a → a = f₁) ∨
     (∃ f₁, f₁ ∈ A ∧ G.Adj (x 1) f₁ ∧ ∀ a ∈ A, G.Adj (x 1) a → a = f₁) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hnb0, hnb1⟩ := path_ends_attached hP hPlen
   -- `A` has at least two vertices: `f ∉ P`, while `p₁ ∈ P`
   have hAns : ¬ A.Subsingleton := by
@@ -640,7 +611,6 @@ private theorem interludeUnique [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z 
 
 /-! ### Non-completeness of `z` when `x 1` has a unique neighbour `f₁` in `A` -/
 
-omit [DecidableEq V] [Fintype V] in
 private theorem endgameAt [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {A₀ : Set V}
     (hframe : IsFrame G z A₀) {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2)
     {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y)
@@ -660,7 +630,6 @@ private theorem endgameAt [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {
     (hf₁uniq : ∀ a ∈ A, G.Adj (x 1) a → a = f₁)
     (h2y : ¬ G.Adj (x 2) y) : ¬ VertexComplete G z (Y \ {y}) := by
   classical
-  have := Fintype.ofFinite V
   have hAsub : A ⊆ wheelSystemA G z A₀ x 1 := hA.1
   -- In particular `f ≠ f₁`, since `f₁ ∈ P` while `f ∉ P`.
   obtain ⟨-, hnb1⟩ := path_ends_attached hP hPlen
@@ -708,24 +677,18 @@ private theorem endgameAt [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {
 private def sw (x : ℕ → V) : ℕ → V :=
   fun n => if n = 0 then x 1 else if n = 1 then x 0 else x n
 
-omit [Fintype V] [DecidableEq V] in
 private theorem sw_zero (x : ℕ → V) : sw x 0 = x 1 := by simp [sw]
 
-omit [Fintype V] [DecidableEq V] in
 private theorem sw_one (x : ℕ → V) : sw x 1 = x 0 := by simp [sw]
 
-omit [Fintype V] [DecidableEq V] in
 private theorem sw_two (x : ℕ → V) : sw x 2 = x 2 := by simp [sw]
 
-omit [Fintype V] [DecidableEq V] in
 private theorem sw_apply (x : ℕ → V) (n : ℕ) :
     sw x n = x (if n = 0 then 1 else if n = 1 then 0 else n) := by
   simp only [sw]; split_ifs <;> rfl
 
-omit [DecidableEq V] [Fintype V] in
-private theorem sw_sw [Finite V] (x : ℕ → V) : sw (sw x) = x := by
+private theorem sw_sw (x : ℕ → V) : sw (sw x) = x := by
   classical
-  have := Fintype.ofFinite V
   funext n
   by_cases h0 : n = 0
   · subst h0; rw [sw_zero, sw_one]
@@ -734,25 +697,19 @@ private theorem sw_sw [Finite V] (x : ℕ → V) : sw (sw x) = x := by
   · rw [sw_apply, sw_apply]
     simp [h0, h1]
 
-omit [DecidableEq V] [Fintype V] in
-private theorem sw_X1 [Finite V] (x : ℕ → V) : wheelSystemX (sw x) 1 = wheelSystemX x 1 := by
+private theorem sw_X1 (x : ℕ → V) : wheelSystemX (sw x) 1 = wheelSystemX x 1 := by
   classical
-  have := Fintype.ofFinite V
   rw [wheelSystemX_one_eq_pair, wheelSystemX_one_eq_pair, sw_zero, sw_one]
   exact Set.pair_comm _ _
 
-omit [DecidableEq V] [Fintype V] in
-private theorem sw_A1 [Finite V] (G : SimpleGraph V) (z : V) (A₀ : Set V) (x : ℕ → V) :
+private theorem sw_A1 (G : SimpleGraph V) (z : V) (A₀ : Set V) (x : ℕ → V) :
     wheelSystemA G z A₀ (sw x) 1 = wheelSystemA G z A₀ x 1 := by
   classical
-  have := Fintype.ofFinite V
   simp only [wheelSystemA, sw_X1]
 
-omit [DecidableEq V] [Fintype V] in
-private theorem sw_ws [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
+private theorem sw_ws {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
     (hws : IsWheelSystem G z A₀ x 2) : IsWheelSystem G z A₀ (sw x) 2 := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨h1, hinj, hout, ⟨he0, he1, hnc⟩, hcond2, hcond3, hz⟩ := hws
   refine ⟨h1, ?_, ?_, ⟨?_, ?_, ?_⟩, ?_, ?_, ?_⟩
   · intro j hj k hk hjk
@@ -794,11 +751,9 @@ private theorem sw_ws [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x :
     rw [sw_apply]
     exact hz _ (by split_ifs <;> omega)
 
-omit [DecidableEq V] [Fintype V] in
-private theorem sw_hyp [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {Y : Set V}
+private theorem sw_hyp {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {Y : Set V}
     (h : HeightTwoHypothesis G z A₀ x Y) : HeightTwoHypothesis G z A₀ (sw x) Y := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hsub, hanti, h0, h1, h2, hnb⟩ := h
   refine ⟨?_, hanti, ?_, ?_, ?_, ?_⟩
   · intro w hw
@@ -812,11 +767,9 @@ private theorem sw_hyp [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x 
     rw [sw_A1]
     exact hnb w hw hnadj
 
-omit [DecidableEq V] [Fintype V] in
-private theorem sw_concl [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {Y : Set V}
+private theorem sw_concl {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {Y : Set V}
     (h : HeightTwoConclusion G z A₀ x Y) : HeightTwoConclusion G z A₀ (sw x) Y := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hz, C, hW, h0, h1, hzC, hCsub⟩ := h
   refine ⟨hz, C, hW, by rw [sw_zero]; exact h1, by rw [sw_one]; exact h0, hzC, ?_⟩
   rw [sw_zero, sw_one, sw_A1]
@@ -827,11 +780,9 @@ private theorem sw_concl [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {
     tauto
   · exact Or.inr hh
 
-omit [DecidableEq V] [Fintype V] in
-private theorem sw_goodA [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {Y : Set V}
+private theorem sw_goodA {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {Y : Set V}
     {y : V} {A : Set V} (h : IsGoodSet G z A₀ x Y y A) : IsGoodSet G z A₀ (sw x) Y y A := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hsub, hconn, h0, h1, h2, hY, hy⟩ := h
   exact ⟨by rw [sw_A1]; exact hsub, hconn, by rw [sw_zero]; exact h1,
     by rw [sw_one]; exact h0, by rw [sw_two]; exact h2,
@@ -839,7 +790,6 @@ private theorem sw_goodA [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {
 
 /-! ### Main result for a hub vertex nonadjacent to `x 2` -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system for the frame `(z, A₀)`, and let `Y`
 satisfy the hypotheses of the height-two theorem. Assume the theorem holds for every smaller hub,
 also inside induced subgraphs. Let `y ∈ Y` be adjacent to `z` with `Y₀ = Y \ {y}` empty or
@@ -860,7 +810,6 @@ theorem not_vertexComplete_z_of_not_adj_third_term [Finite V] {G : SimpleGraph V
     (h2y : ¬ G.Adj (x 2) y) :
     ¬ VertexComplete G z (Y \ {y}) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨P, hP, hPint, hPlen, hchoice⟩ :=
     interludeChoice hG hframe hws hHyp ih hyY hyz hY0 hA
   have hx2noP :=

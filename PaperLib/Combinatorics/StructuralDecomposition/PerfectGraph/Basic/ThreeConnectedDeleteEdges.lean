@@ -60,7 +60,6 @@ private theorem connected_of_three_connected {J : SimpleGraph U}
 private theorem reachable_delete_edge [Finite U] {J : SimpleGraph U} (hJ : IsKConnected J 3)
     {a b : U} (hab : J.Adj a b) :
     (J.deleteEdges {s(a, b)}).Reachable a b := by
-  have := Fintype.ofFinite U
   have hdeg :=
       three_le_degree_of_three_connected J hJ
       a
@@ -99,7 +98,6 @@ private theorem reachable_delete_edge [Finite U] {J : SimpleGraph U} (hJ : IsKCo
 /-- Deleting one edge from a 3-connected graph leaves it connected. -/
 theorem connected_delete_edge [Finite U] {J : SimpleGraph U} (hJ : IsKConnected J 3) (a b : U) :
     (J.deleteEdges {s(a, b)}).Connected := by
-  have := Fintype.ofFinite U
   classical
   have hconn := connected_of_three_connected hJ
   apply hconn.preconnected.connected_deleteEdges_of_not_isBridge
@@ -113,7 +111,6 @@ connected graph. -/
 theorem connected_induce_compl_singleton_delete_edge [Finite U] {J : SimpleGraph U}
     (hJ : IsKConnected J 3) (r : U) (a b : ↑(({r} : Set U)ᶜ)) :
     ((J.induce ({r} : Set U)ᶜ).deleteEdges {s(a, b)}).Connected := by
-  have := Fintype.ofFinite U
   have hconn : (J.induce ({r} : Set U)ᶜ).Connected := hJ.2 {r} (by simp)
   apply hconn.preconnected.connected_deleteEdges_of_not_isBridge
   intro hbri
@@ -175,7 +172,6 @@ private theorem reachable_delete_two_edges [Finite U] {J : SimpleGraph U} (hJ : 
     {a b c d : U} (hab : J.Adj a b) (hcd : J.Adj c d)
     (hne : s(a, b) ≠ s(c, d)) :
     ((J.deleteEdges {s(a, b)}).deleteEdges {s(c, d)}).Reachable c d := by
-  have := Fintype.ofFinite U
   classical
   obtain ⟨t, hte, htc, htd⟩ : ∃ t : U, t ∈ s(a, b) ∧ t ≠ c ∧ t ≠ d := by
     by_cases hac : a = c
@@ -246,7 +242,6 @@ private theorem reachable_delete_two_edges [Finite U] {J : SimpleGraph U} (hJ : 
 theorem connected_delete_two_edges [Finite U] {J : SimpleGraph U} (hJ : IsKConnected J 3)
     (a b c d : U) :
     ((J.deleteEdges {s(a, b)}).deleteEdges {s(c, d)}).Connected := by
-  have := Fintype.ofFinite U
   classical
   have hconn₁ := connected_delete_edge hJ a b
   apply hconn₁.preconnected.connected_deleteEdges_of_not_isBridge

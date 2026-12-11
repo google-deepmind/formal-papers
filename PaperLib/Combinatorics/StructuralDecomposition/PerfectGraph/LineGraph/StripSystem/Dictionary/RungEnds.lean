@@ -256,7 +256,7 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 omit [Fintype V] [DecidableEq V] in
 /-- Each vertex `u` of `J` has a common vertex `ι u` belonging to every edge `Emap u v` for
 neighbours `v` of `u`, and distinct neighbours give distinct edges. -/
-private theorem exists_common_vertex_of_rung_edges {U W : Type*} [Finite U] [Finite W]
+private theorem exists_common_vertex_of_rung_edges {U W : Type*} [Finite U]
     {G : SimpleGraph V} {J : SimpleGraph U} {S : U → U → Set V} {N : U → Set V}
     (hSN : IsJStripSystem G J S N) {H : SimpleGraph W} (hbip : H.IsBipartite)
     {R : U → U → List V}
@@ -272,8 +272,6 @@ private theorem exists_common_vertex_of_rung_edges {U W : Type*} [Finite U] [Fin
     (hEedge : ∀ u v : U, J.Adj u v → Emap u v ∈ H.edgeSet) :
     (∀ u v v' : U, J.Adj u v → J.Adj u v' → v ≠ v' → Emap u v ≠ Emap u v') ∧
       ∃ ι : U → W, ∀ u v : U, J.Adj u v → ι u ∈ Emap u v := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite W
   classical
   have hEdgeNe : ∀ u v v' : U, J.Adj u v → J.Adj u v' → v ≠ v' → s(u, v) ≠ s(u, v') := by
     intro u v v' huv huv' hne hcon
@@ -348,8 +346,6 @@ private theorem branch_and_injective_of_rung_map {U W : Type*} [Finite U] [Finit
     (hEne : ∀ u v v' : U, J.Adj u v → J.Adj u v' → v ≠ v' → Emap u v ≠ Emap u v')
     {ι : U → W} (hιmem : ∀ u v : U, J.Adj u v → ι u ∈ Emap u v) :
     (∀ u : U, ι u ∈ branchVertices H) ∧ Function.Injective ι := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite W
   classical
   constructor
   · intro u
@@ -505,8 +501,6 @@ theorem exists_rung_end_dictionary_of_iso {U W : Type*} [Finite U] [Finite W]
       (∀ u v v' : U, J.Adj u v → J.Adj u v' → E u v = E u v' → v = v') ∧
       (∀ u v : U, J.Adj u v → ∀ he : E u v ∈ H.edgeSet, ∀ s t : V,
         IsPathFrom G (R u v) s t → (↑(φ ⟨E u v, he⟩) : V) = s) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite W
   classical
   obtain ⟨hR, ⟨hsub, hbip⟩, -⟩ := hForms
   have hdeg : ∀ u : U, 3 ≤ (J.neighborSet u).ncard :=

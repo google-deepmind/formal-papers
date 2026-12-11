@@ -38,9 +38,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system, and let `Y` satisfy the hypotheses of
 the height-two theorem. Let `P = x₀-p₁-⋯-pₙ-x₁` be a path with interior in `A₁` and at least three
 vertices, and suppose `x₀` is adjacent to `x₂`. If `pₙ` is not `Y ∪ {x₂}`-complete, then `x₂` is not
@@ -53,7 +52,6 @@ theorem not_adj_third_term_last_of_adj_first [Finite V] {G : SimpleGraph V} (hG 
     (h02 : G.Adj (x 0) (x 2))
     (hpn : ¬ VertexComplete G (P[P.length - 2]'(by omega)) (Y ∪ {x 2})) :
     ¬ G.Adj (x 2) (P[P.length - 2]'(by omega)) := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hF6, _⟩ := hG
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hF6
@@ -93,7 +91,7 @@ theorem not_adj_third_term_last_of_adj_first [Finite V] {G : SimpleGraph V} (hG 
     · exact he
   have hp1 : G.Adj p (x 1) := by
     rw [← getElem_last_of_getLast? hP.2.2 (by omega)]
-    exact (path_adj_iff hP.1 (by omega) (by omega)).mpr (Or.inl (by omega))
+    exact (hP.1.adj_iff (by omega) (by omega)).mpr (Or.inl (by omega))
   have hp0 : ¬ G.Adj p (x 0) := by
     rw [← getElem_zero_of_head? hP.2.1 (by omega)]
     exact path_not_adj_of_gap hP.1 (by omega) (by omega) (by omega) (by omega)

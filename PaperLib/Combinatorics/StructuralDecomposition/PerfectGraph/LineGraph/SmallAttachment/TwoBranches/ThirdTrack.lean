@@ -35,9 +35,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V W : Type*} [DecidableEq W] {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V}
+variable {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V}
 
-omit [DecidableEq W] in
 /-- Truncating a track at the first edge whose image in `L(H)` is adjacent to `p₂` gives a prefix
 track whose rung has `p₂` adjacent only to its last vertex. -/
 private theorem truncate_track_at_first_adj (φ : H.lineGraph ≃g G.induce K) {p₂ : V}
@@ -105,7 +104,6 @@ private theorem truncate_track_at_first_adj (φ : H.lineGraph ≃g G.induce K) {
       rw [heq]
       exact hi₀adj
 
-omit [DecidableEq W] in
 /-- Prolonging `S` along the branch `q` from `q[r]` and stopping at the first edge seen by `p₂`
 yields a track leaving `cy` at `w` whose rung sees `p₂` only at its last vertex. -/
 private theorem exists_third_track (φ : H.lineGraph ≃g G.induce K) {p₂ : V}
@@ -182,7 +180,6 @@ private theorem exists_third_track (φ : H.lineGraph ≃g G.induce K) {p₂ : V}
     truncate_track_at_first_adj φ hTffrom.isTrackList hTffrom.head?_eq ⟨_, hiw, hQw⟩
   exact ⟨T, hT, hT2, hTw, fun z hz hzcy => hTfcy z (hTsub z hz) hzcy, zl, hzl, hzad⟩
 
-omit [DecidableEq W] in
 /-- **The third track, either way along the branch.**  The attachment of `p₂` may lie on either
 side of the point where `S` meets the branch; running along the branch in the right direction is
 the same statement for the reversed branch. -/

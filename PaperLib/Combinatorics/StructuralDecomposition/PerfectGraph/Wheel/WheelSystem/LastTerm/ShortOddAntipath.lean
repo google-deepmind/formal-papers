@@ -36,9 +36,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₅` and `X` anticonnected. Let `z-a-b-c` be a path off `X` with `z` and `c`
 `X`-complete and `a` and `b` not. Then there is an odd antipath of length at least three between `a`
 and `b` with interior in `X`. Its length is at least three because `a` and `b` are adjacent. -/
@@ -53,7 +52,6 @@ theorem exists_odd_antipath_of_four_vertex_path [Finite V] {G : SimpleGraph V} (
     (hzmem : z ∉ X) (hamem : a ∉ X) (hbmem : b ∉ X) (hcmem : c ∉ X) :
     ∃ Q : List V, IsAntipathFrom G Q a b ∧ Odd (pathLength Q) ∧ 3 ≤ pathLength Q ∧
       ∀ u ∈ interior Q, u ∈ X := by
-  have := Fintype.ofFinite V
   classical
   have hzane : z ≠ a := hza.ne
   have habne : a ≠ b := hab.ne

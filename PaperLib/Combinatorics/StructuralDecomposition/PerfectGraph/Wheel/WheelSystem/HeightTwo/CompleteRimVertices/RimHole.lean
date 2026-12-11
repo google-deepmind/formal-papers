@@ -38,16 +38,14 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- No vertex of `A₁` is adjacent to both `x₀` and `x₁`. -/
-theorem not_adj_both_of_mem_wheelSystemA [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x :
+theorem not_adj_both_of_mem_wheelSystemA {G : SimpleGraph V} {z : V} {A₀ : Set V} {x :
     ℕ → V}
     {a : V} (ha : a ∈ wheelSystemA G z A₀ x 1) :
     ¬ (G.Adj a (x 0) ∧ G.Adj a (x 1)) := by
   classical
-  have := Fintype.ofFinite V
   rintro ⟨h0, h1⟩
   apply not_vertexComplete_of_mem_wheelSystemA a ha
   rw [wheelSystemX_one_eq_pair]
@@ -55,31 +53,27 @@ theorem not_adj_both_of_mem_wheelSystemA [Finite V] {G : SimpleGraph V} {z : V} 
   · exact h0
   · exact h1
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `Y` satisfies the hypotheses of the height-two theorem, then no vertex of `A₁` lies in `Y`,
 since every vertex of `Y` is adjacent to both `x₀` and `x₁`. -/
-theorem not_mem_hub_of_mem_wheelSystemA [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x :
+theorem not_mem_hub_of_mem_wheelSystemA {G : SimpleGraph V} {z : V} {A₀ : Set V} {x :
     ℕ → V}
     {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y) {a : V}
     (ha : a ∈ wheelSystemA G z A₀ x 1) : a ∉ Y := by
   classical
-  have := Fintype.ofFinite V
   intro haY
   have ⟨_, _, hYx0, hYx1, _, _⟩ := hHyp
   exact not_adj_both_of_mem_wheelSystemA ha ⟨(hYx0 a haY).symm, (hYx1 a haY).symm⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge and let `P` be a path from `x₀` to `x₁` with interior in `A₁` and at least
 three vertices. Then `z-P` is a hole of length at least six. A hole of length four would give a
 common neighbour of `x₀` and `x₁` in `A₁`, and the length is even because `G` is Berge. -/
-theorem isHoleList_rim_of_path [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {z : V} {A₀ : Set V}
+theorem isHoleList_rim_of_path {G : SimpleGraph V} (hG : IsBerge G) {z : V} {A₀ : Set V}
     {x : ℕ → V}
     (hws : IsWheelSystem G z A₀ x 2) {P : List V}
     (hP : IsPathFrom G P (x 0) (x 1))
     (hPint : ∀ w ∈ interior P, w ∈ wheelSystemA G z A₀ x 1) (hPlen : 3 ≤ P.length) :
     IsHoleList G (z :: P) ∧ 6 ≤ holeLength (z :: P) := by
   classical
-  have := Fintype.ofFinite V
   have hz0 := hws.adj 0 (by omega)
   have hz1 := hws.adj 1 (by omega)
   have hzP : z ∉ P := by
@@ -100,17 +94,16 @@ theorem isHoleList_rim_of_path [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {
     · rw [← h0]
       exact (path_adj_succ hP.1 (i := 0) (by omega)).symm
     · rw [← h1]
-      exact (path_adj_iff hP.1 (by omega) (by omega)).mpr (Or.inl (by omega))
+      exact (hP.1.adj_iff (by omega) (by omega)).mpr (Or.inl (by omega))
   obtain ⟨k, hk⟩ := hG.even_of_isHoleList hC
   simp only [holeLength, List.length_cons] at hk ⊢
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge, let `Y` satisfy the hypotheses of the height-two theorem with `z`
 `Y`-complete, and let `P` be a path from `x₀` to `x₁` with interior in `A₁` and at least three
 vertices. If `P` has a `Y`-complete edge, then the conclusion of the theorem holds for `Y`. Such an
 edge is disjoint from one of `zx₀` and `zx₁`, so `(z-P, Y)` is a wheel. -/
-theorem heightTwoConclusion_of_completeEdge [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
+theorem heightTwoConclusion_of_completeEdge {G : SimpleGraph V} (hG : IsBerge G)
     {z : V} {A₀ : Set V} {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2)
     {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y) (hzY : VertexComplete G z Y)
     {P : List V} (hP : IsPathFrom G P (x 0) (x 1))
@@ -118,7 +111,6 @@ theorem heightTwoConclusion_of_completeEdge [Finite V] {G : SimpleGraph V} (hG :
     {u v : V} (hu : u ∈ P) (hv : v ∈ P) (he : EdgeComplete G Y u v) :
     HeightTwoConclusion G z A₀ x Y := by
   classical
-  have := Fintype.ofFinite V
   have ⟨hYsub, hYanti, hYx0, hYx1, _, _⟩ := hHyp
   obtain ⟨hC, hC6⟩ := isHoleList_rim_of_path hG hws hP hPint hPlen
   have ⟨_, hCnd, _⟩ := hC

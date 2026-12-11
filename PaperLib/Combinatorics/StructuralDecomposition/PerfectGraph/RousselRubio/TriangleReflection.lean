@@ -62,7 +62,6 @@ private theorem penultimate_cases_of_minimal_catch [Finite V]
           G.Adj (R[R.length - 2]'(by omega)) (P[d]'hd) ↔ d = s) ∨
         s + 1 < P.length ∧ ∀ (d : ℕ) (hd : d < P.length),
           G.Adj (R[R.length - 2]'(by omega)) (P[d]'hd) ↔ d = s ∨ d = s + 1) := by
-  have := Fintype.ofFinite V
   classical
   have hb₁P : b₁ ∈ P := mem_of_head?_eq_some hP.head?_eq
   have hb₂P : b₂ ∈ P := mem_of_getLast?_eq_some hP.getLast?_eq
@@ -104,7 +103,6 @@ theorem reflection_or_two_neighbours_of_catches [Finite V] (G : SimpleGraph V) (
     (∃ a₁ a₂ a₃ b₁ b₂ b₃ : V, A = {a₁, a₂, a₃} ∧ ({b₁, b₂, b₃} : Set V) ⊆ F ∧
         IsReflectionOfTriangle G a₁ a₂ a₃ b₁ b₂ b₃) ∨
     (∃ f ∈ F, 2 ≤ (G.neighborSet f ∩ A).ncard) := by
-  have := Fintype.ofFinite V
   classical
   by_contra hconcl
   have hnoReflection : ¬ ∃ a₁ a₂ a₃ b₁ b₂ b₃ : V,

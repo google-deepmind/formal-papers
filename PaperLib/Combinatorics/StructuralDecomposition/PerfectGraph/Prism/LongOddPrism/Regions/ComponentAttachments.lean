@@ -67,7 +67,6 @@ private theorem noOneSidedComponent {V : Type*} [Finite V]
       v ∈ A ∨ IsLeftStar H A C B v ∨ VertexComplete H v (A ∪ B)) :
     False := by
   classical
-  have := Fintype.ofFinite V
   have hK : IsStaircase H A C B a₀ R₀ b₀ := hstairs.1.1
   have hsc : StepConnected H A C B := hK.stepConnected
   have hban : IsBanister H A C B a₀ R₀ b₀ := hK.isBanister
@@ -164,7 +163,6 @@ private theorem noOneSidedComponent' {V : Type*} [Finite V]
       v ∈ B ∨ IsRightStar H A C B v ∨ VertexComplete H v (A ∪ B)) :
     False := by
   classical
-  have := Fintype.ofFinite V
   refine noOneSidedComponent H hBerge hskew B C A b₀ a₀ R₀.reverse
     (stronglyMaximalStaircase_swap.mp hstairs) ?_ F hFne ?_ ?_ ?_ ?_ ?_
   · intro v hv hc
@@ -204,7 +202,6 @@ private theorem starDisjoint {V : Type*} [Finite V]
     (w : V) (hw : IsLeftStar H A C B w) (hwF : ∃ f ∈ F, H.Adj w f) :
     False := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨aw, haw⟩ := hAne
   obtain ⟨x, hxBC, f₀, hf₀, hadj₀⟩ := hatt
   have hF'VS : ∀ f ∈ F ∪ ({w} : Set V), f ∉ A ∪ B ∪ C := by
@@ -242,7 +239,7 @@ private theorem starDisjoint {V : Type*} [Finite V]
 
 /-- A vertex outside a component `F` of `H₀` with a neighbour in `F` lies in the strip, a star
 class, or the `A ∪ B`-complete class. -/
-private theorem outside_neighbour_class {V : Type*} [Finite V]
+private theorem outside_neighbour_class {V : Type*}
     {H : SimpleGraph V} {A C B F : Set V}
     (hFcomp : IsComponent H
       (Set.univ \ (A ∪ B ∪ C ∪ {v : V | IsLeftStar H A C B v} ∪
@@ -322,7 +319,6 @@ theorem component_attachments_dichotomy
         (attachments H F (VS ∪ A₀ ∪ B₀) ∩ (A ∪ C)).Nonempty ∧
         (attachments H F (VS ∪ A₀ ∪ B₀) ∩ (B ∪ C)).Nonempty := by
   classical
-  have := Fintype.ofFinite V
   intro VS A₀ B₀ N H₀ F hFne hFcomp hmeet
   have hK : IsStaircase H A C B a₀ R₀ b₀ := hstairs.1.1
   have hsc : StepConnected H A C B := hK.stepConnected
@@ -431,7 +427,6 @@ theorem banister_component_no_strip_attachment
     ∀ F : Set V, IsComponent H H₀ F → ({v : V | v ∈ interior R₀} ∩ F).Nonempty →
       attachments H F VS = ∅ := by
   classical
-  have := Fintype.ofFinite V
   intro VS A₀ B₀ N H₀ F hFcomp hmeetInt
   obtain ⟨z, hzint, hzF⟩ := hmeetInt
   have hFne : F.Nonempty := ⟨z, hzF⟩
@@ -493,7 +488,6 @@ theorem component_attaches_both_stars
     ∀ F : Set V, F.Nonempty → IsComponent H H₀ F → attachments H F VS = ∅ →
       (attachments H F A₀).Nonempty ∧ (attachments H F B₀).Nonempty := by
   classical
-  have := Fintype.ofFinite V
   intro VS A₀ B₀ N H₀ F hFne hFcomp hnoatt
   obtain ⟨-, ⟨-, -, hNVSd⟩, -, -, -, -, -⟩ :=
     vertex_classes_of_stronglyMaximalStaircase

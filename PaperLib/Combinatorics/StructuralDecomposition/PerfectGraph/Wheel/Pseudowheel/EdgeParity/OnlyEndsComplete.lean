@@ -66,7 +66,6 @@ theorem completeEdge_parity_of_only_ends_complete [Finite V] (G : SimpleGraph V)
         {e : Sym2 V | ∃ u ∈ p, ∃ v ∈ p, e = s(u, v) ∧ EdgeComplete G Y u v}.ncard % 2 =
           {w : V | (w = p₁ ∨ w = pₙ) ∧ VertexComplete G w Y}.ncard % 2)) := by
   classical
-  have := Fintype.ofFinite V
   exact even_pathLength_and_completeEdge_parity G hG X Y hXY hXa hYa
     hcompl p p₁ pₙ hp hpXY hn hhead hlast hXuniq
 

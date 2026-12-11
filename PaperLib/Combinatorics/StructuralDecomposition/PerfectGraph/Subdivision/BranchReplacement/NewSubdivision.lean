@@ -150,7 +150,7 @@ private lemma replTrack_interior_disjoint {J : SimpleGraph U} {H : SimpleGraph W
     · have h' : s(u', v') ≠ s(a, b) := fun hc => hne (h.trans hc.symm)
       rw [hRo u' v' h'] at hz'
       obtain ⟨w, _, hw⟩ := List.mem_map.mp hz'
-      exact hext.newInterior z (hRab_int u v h z hz) ⟨resEmb q b₁ hb₁ w, (hρdef w).symm.trans hw⟩
+      exact hext.notMem_range z (hRab_int u v h z hz) ⟨resEmb q b₁ hb₁ w, (hρdef w).symm.trans hw⟩
     · rw [hRo u v h, trackInterior_map] at hz
       obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hz
       have hwq : w ∉ trackInterior q :=
@@ -163,7 +163,7 @@ private lemma replTrack_interior_disjoint {J : SimpleGraph U} {H : SimpleGraph W
           ((hρinj _ _ hwq (hmemq u' v' hu'v' h' w' hw') he.symm) ▸ hw')
   · intro u v huv z hz ⟨u', hu'⟩
     by_cases h : s(u, v) = s(a, b)
-    · exact hext.newInterior z (hRab_int u v h z hz)
+    · exact hext.notMem_range z (hRab_int u v h z hz)
         ⟨resEmb q b₁ hb₁ (ι u'), (hρdef (ι u')).symm.trans hu'⟩
     · rw [hRo u v h, trackInterior_map] at hz
       obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hz
@@ -231,7 +231,7 @@ theorem subdivision_of_replacement [Finite U] [Finite W]
   have holdAdj : ∀ x y : W, H.Adj x y → s(x, y) ∉ trackEdges q → D.Adj (ρ x) (ρ y) := by
     intro x y hxy hne
     rw [hρe x (hclosed _ hxy hne x (by simp)), hρe y (hclosed _ hxy hne y (by simp))]
-    exact hext.oldAdj _ _ ⟨hxy, hne⟩
+    exact hext.map_adj _ _ ⟨hxy, hne⟩
   have hmemq : ∀ u v : U, J.Adj u v → s(u, v) ≠ s(a, b) → ∀ w ∈ T u v, w ∉ trackInterior q :=
     fun u v huv hne w hw hwi => hdisj a b u v hab huv (Ne.symm hne) w (hqT ▸ hwi) hw
   have hedgeq : ∀ u v : U, J.Adj u v → s(u, v) ≠ s(a, b) →
@@ -328,7 +328,7 @@ private lemma color_along_track {H : SimpleGraph W} (C : H.Coloring (Fin 2))
 
 /-- If `H` is bipartite and the new track has the parity of the old branch, then the new graph is
 bipartite. Colour the kept vertices as in `H` and colour the new track alternately from `b₁`. -/
-theorem bipartite_of_replacement [Finite W] {H : SimpleGraph W}
+theorem bipartite_of_replacement {H : SimpleGraph W}
     (hbip : H.IsBipartite)
     {q : List W} {b₁ b₂ : W} (hq : IsBranch H q) (hqf : IsTrackFrom H q b₁ b₂)
     (hq2 : 2 ≤ q.length) (hb₁ : b₁ ∉ trackInterior q) (hb₂ : b₂ ∉ trackInterior q)
@@ -336,7 +336,6 @@ theorem bipartite_of_replacement [Finite W] {H : SimpleGraph W}
     (hext : IsBranchExtension (resGraph H q) ⟨b₁, hb₁⟩ ⟨b₂, hb₂⟩ D rho q')
     (hpar : Even (trackLength q') ↔ Even (trackLength q)) :
     D.IsBipartite := by
-  have := Fintype.ofFinite W
   classical
   obtain ⟨C⟩ := hbip
   have hlen' := hext.length
@@ -373,7 +372,7 @@ theorem bipartite_of_replacement [Finite W] {H : SimpleGraph W}
     · rcases Nat.lt_or_ge j (q'.length - 1) with hlt | hge
       · obtain ⟨k, rfl⟩ : ∃ k, j = k + 1 := ⟨j - 1, by omega⟩
         have hnr : ¬ ∃ w : resVerts q, rho w = q'[k + 1]'hj := fun ⟨w, hw⟩ =>
-          hext.newInterior _ (mem_trackInterior_getElem q' k (by omega)) ⟨w, hw⟩
+          hext.notMem_range _ (mem_trackInterior_getElem q' k (by omega)) ⟨w, hw⟩
         dsimp only [col]; rw [dite_eq_right hnr, hnd'.idxOf_getElem (k + 1) hj]
       · have hjeq : j = q'.length - 1 := by omega
         subst hjeq; rw [hq'L, hcol_rho]; exact hCb₂'
@@ -426,7 +425,7 @@ private lemma branchVertex_first_end [Finite U] [Finite W]
         rw [getElem_eq_of_index_eq q' (by omega : (1 : ℕ) = q'.length - 1) (by omega) (by omega)]
         exact hq'L
       rw [h1] at hcon; rw [hext.inj hcon] at hy₀; exact hnadj hy₀
-    · exact hext.newInterior _ (mem_trackInterior_getElem q' 0 (by omega)) ⟨y₀, hcon⟩
+    · exact hext.notMem_range _ (mem_trackInterior_getElem q' 0 (by omega)) ⟨y₀, hcon⟩
   exact branchVertex_end hext hclosed hb₁
     huniq₁ (hq'0 ▸ hq'adj 0 (by omega)) hznot₁ hb₁v
 
@@ -477,7 +476,7 @@ private lemma branchVertex_last_end [Finite U] [Finite W]
         rw [getElem_eq_of_index_eq q' (by omega : q'.length - 2 = 0) (by omega) (by omega)]
         exact hq'0
       rw [h0] at hcon; rw [hext.inj hcon] at hy₀; exact hnadj hy₀.symm
-    · refine hext.newInterior _ ?_ ⟨y₀, hcon⟩
+    · refine hext.notMem_range _ ?_ ⟨y₀, hcon⟩
       have := mem_trackInterior_getElem q' (q'.length - 3) (by omega)
       rwa [getElem_eq_of_index_eq q'
         (by omega : q'.length - 3 + 1 = q'.length - 2) (by omega) (by omega)] at this
@@ -513,8 +512,6 @@ private theorem branchVertex_map [Finite U] [Finite W] [Finite Z]
     (hext : IsBranchExtension (resGraph H q) ⟨b₁, hb₁⟩ ⟨b₂, hb₂⟩ D rho q')
     {w : W} (hw : w ∉ trackInterior q) (hwb : w ∈ branchVertices H) :
     rho ⟨w, hw⟩ ∈ branchVertices D := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite W
   have hclosed :=
     edges_off_branch_avoid_interior
       hJ hsub hq hq2
@@ -550,8 +547,6 @@ private theorem not_branchVertex_map [Finite U] [Finite W] [Finite Z]
     (hext : IsBranchExtension (resGraph H q) ⟨b₁, hb₁⟩ ⟨b₂, hb₂⟩ D rho q')
     {w : W} (hw : w ∉ trackInterior q) (hwq : w ∉ q) (hwb : w ∉ branchVertices H) :
     rho ⟨w, hw⟩ ∉ branchVertices D := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite W
   have hclosed := edges_off_branch_avoid_interior hJ hsub hq hq2
   have hb₁q : b₁ ∈ q := List.mem_of_mem_head? hqf.2.1
   have hb₂q : b₂ ∈ q := List.mem_of_mem_getLast? hqf.2.2
@@ -571,8 +566,6 @@ theorem isBranch_new [Finite U] [Finite W]
     {D : SimpleGraph Z} {q' : List Z} {rho : resVerts q → Z}
     (hext : IsBranchExtension (resGraph H q) ⟨b₁, hb₁⟩ ⟨b₂, hb₂⟩ D rho q') :
     IsBranch D q' := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite W
   obtain ⟨hu, hv⟩ := branchVertex_ends hJ hsub hq hqf hq2 hb₁ hb₂ hext
   exact isBranch_of_ends hext.track
       hext.length
@@ -594,8 +587,6 @@ theorem branch_survives [Finite U] [Finite W] [Finite Z]
     IsBranch D (p.map (fun w => rho (resEmb q b₁ hb₁ w))) ∧
       IsTrackFrom D (p.map (fun w => rho (resEmb q b₁ hb₁ w)))
         (rho (resEmb q b₁ hb₁ u)) (rho (resEmb q b₁ hb₁ v)) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite W
   have hpin :=
       other_branch_avoids_interior
     hJ hsub hq hq2 hp hp2 hpq
@@ -617,7 +608,7 @@ theorem branch_survives [Finite U] [Finite W] [Finite Z]
     have hi' : i + 1 < p.length := by simpa using hi
     simp only [List.getElem_map]
     rw [hρ _ (List.getElem_mem _), hρ _ (List.getElem_mem _)]
-    exact hext.oldAdj _ _ ⟨hpadj i hi', hpqe _ ⟨i, hi', rfl⟩⟩
+    exact hext.map_adj _ _ ⟨hpadj i hi', hpqe _ ⟨i, hi', rfl⟩⟩
   have htf : IsTrackFrom D (p.map (fun w => rho (resEmb q b₁ hb₁ w)))
       (rho (resEmb q b₁ hb₁ u)) (rho (resEmb q b₁ hb₁ v)) := by
     refine ⟨htl, ?_, ?_⟩

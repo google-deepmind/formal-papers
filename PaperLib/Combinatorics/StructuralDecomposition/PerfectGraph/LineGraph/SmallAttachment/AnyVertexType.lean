@@ -134,9 +134,7 @@ theorem exists_path_of_nonlocal_attachments_of_fintype {V U : Type*} [Finite V] 
             (∀ x ∈ P, ∀ y ∈ K, y ≠ r₁ → G.Adj x y →
               (x = p₁ ∧ y ∈ N b₁ \ {r₁}) ∨ (x = p₂ ∧ y ∈ N b₂ \ {r₂})) ∧
             Even (pathLength P))))) := by
-  have := Fintype.ofFinite U
   classical
-  have := Fintype.ofFinite V
   obtain ⟨J', ⟨e⟩⟩ := exists_iso_fin J
   exact exists_path_of_nonlocal_attachments G hG (Nat.card U) J'
     (isKConnected_of_iso e hJ) n H K

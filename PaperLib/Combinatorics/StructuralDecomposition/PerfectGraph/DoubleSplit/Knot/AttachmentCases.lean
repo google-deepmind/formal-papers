@@ -40,9 +40,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Let `F` be a set outside the vertex set `K` of a knot in a Berge graph. Suppose
 `KnotAttachmentOutcome` holds for `F` in two cases. The first is when `Q₁` and `Q₂` have length one
 and no vertex of `F` has neighbours in all but at most one vertex of each of the triangles `{x₁, x₂,
@@ -157,7 +156,6 @@ theorem knot_attachment_outcomes_of_cases [Finite V] (G : SimpleGraph V) (hG : I
         (∀ w ∈ ({v : V | v ∈ P₁} ∪ {v : V | v ∈ P₂} ∪ {v : V | v ∈ Q'} : Set V),
           (G.Adj f w ↔ G.Adj x w)) ∧
         (∃ w, (w ∈ Q₁ ∨ w ∈ Q₂) ∧ w ∉ Q' ∧ w ≠ x ∧ ¬ G.Adj f w)) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨⟨hoP₁, hoP₂, -, -⟩, hdich⟩ :=
     odd_and_short_of_isKnot G hG P₁ P₂ Q₁ Q₂ hknot

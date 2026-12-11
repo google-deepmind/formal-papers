@@ -113,7 +113,7 @@ theorem exists_antipath_to_Y_with_interior_in_X
     · rw [Set.mem_singleton_iff] at hiu
       have hieq0 : i = 0 := by
         have heq : r[i]'hi = r[0]'hposr := hiu.trans hr0.symm
-        exact (path_nodup hr.1).getElem_inj_iff.mp heq
+        exact (hr.1.nodup).getElem_inj_iff.mp heq
       omega
   have hqintne : interior q ≠ [] := by
     intro he

@@ -86,7 +86,6 @@ theorem k33_or_k4Subdivision_of_steps [Finite W] (H : SimpleGraph W)
       IsSubdivision (⊤ : SimpleGraph (Fin 4)) S.coe ∧
       NondegenerateAppearance (⊤ : SimpleGraph (Fin 4)) S.coe) := by
   classical
-  have := Fintype.ofFinite W
   by_contra hcon
   have hnoK33 : ¬ Nonempty (H ≃g completeBipartiteGraph (Fin 3) (Fin 3)) :=
     fun h => hcon (Or.inl h)

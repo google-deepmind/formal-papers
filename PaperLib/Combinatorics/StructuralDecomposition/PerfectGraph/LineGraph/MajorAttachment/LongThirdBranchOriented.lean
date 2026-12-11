@@ -53,7 +53,7 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 /-- The branch `B₂` has exactly one edge. -/
-private theorem trackLength_B₂_eq_one {V : Type*} [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
+private theorem trackLength_B₂_eq_one {V : Type*} {G : SimpleGraph V} (hG : IsBerge G)
     {m : ℕ} {J : SimpleGraph (Fin m)} (hJ : IsKConnected J 3) {n : ℕ} {H : SimpleGraph (Fin n)}
     {K : Set V} (hsub : IsBipartiteSubdivision J H) {φ : H.lineGraph ≃g SimpleGraph.induce K G}
     {Y : Set V} (hYmajor : ∀ y ∈ Y, MajorForLineGraph G H K φ y)
@@ -73,7 +73,6 @@ private theorem trackLength_B₂_eq_one {V : Type*} [Finite V] {G : SimpleGraph 
     (hb₃tri : Triad G H K φ Y b₃) (hB₃two : trackLength B₃ = 2) (hf₃eq : f₃ = s(b₃, b₁))
     (hf₃adj : H.Adj b₁ b₃) :
     trackLength B₂ = 1 := by
-  have := Fintype.ofFinite V
   by_contra hne
   have hB₂long : 1 < trackLength B₂ := by omega
   have hm₂ := complete_edge_meets_extra_pair_of_odd_antipath
@@ -142,7 +141,7 @@ private theorem trackLength_B₂_eq_one {V : Type*} [Finite V] {G : SimpleGraph 
       exact hb₂b₃nadj (H.mem_edgeSet.mp (haeq ▸ hainc.1))
 
 /-- The branch-vertex `b` has exactly three neighbours in `H`. -/
-private theorem ncard_neighborSet_b_eq_three {V : Type*} [Finite V] {G : SimpleGraph V}
+private theorem ncard_neighborSet_b_eq_three {V : Type*} {G : SimpleGraph V}
     (hG : IsBerge G) {m : ℕ} {J : SimpleGraph (Fin m)} (hJ : IsKConnected J 3) {n : ℕ}
     {H : SimpleGraph (Fin n)} {K : Set V} (hsub : IsBipartiteSubdivision J H)
     {φ : H.lineGraph ≃g SimpleGraph.induce K G} {Y : Set V}
@@ -165,7 +164,6 @@ private theorem ncard_neighborSet_b_eq_three {V : Type*} [Finite V] {G : SimpleG
     (hd₃inc : d₃ ∈ incidentEdges H b₃) (he₃first : e₃ = s(B₃[0], B₃[1])) (hd₃ne₃ : d₃ ≠ e₃)
     (hd₃X : d₃ ∉ completeEdges G H K φ Y) (had₃ : a ≠ d₃) :
     (H.neighborSet b).ncard = 3 := by
-  have := Fintype.ofFinite V
   by_contra hne
   have hinc4 : 4 ≤ (incidentEdges H b).ncard := by
     rw [incidentEdges_ncard]
@@ -235,7 +233,7 @@ private theorem isBranch_of_four_branchVertices_avoid {n : ℕ} {H : SimpleGraph
   · exact hav.2 h
 
 /-- The branch `D` from `b₂` through `f₂` ends at `b₁` and has length two. -/
-private theorem exists_len_two_diagonal_branch {V : Type*} [Finite V] {G : SimpleGraph V}
+private theorem exists_len_two_diagonal_branch {V : Type*} {G : SimpleGraph V}
     (hG : IsBerge G) {m : ℕ} {J : SimpleGraph (Fin m)} (hJ : IsKConnected J 3) {n : ℕ}
     {H : SimpleGraph (Fin n)} {K : Set V} (hsub : IsBipartiteSubdivision J H)
     {φ : H.lineGraph ≃g SimpleGraph.induce K G} {Y : Set V}
@@ -333,7 +331,7 @@ private theorem exists_len_two_diagonal_branch {V : Type*} [Finite V] {G : Simpl
 
 /-- The final step: the four branch-vertices `b, b₁, b₂, b₃` come from four vertices of `J`, so `J`
 is `K₄`, and the remaining branches give `MajorAttachmentOutcome`. -/
-private theorem outcome_of_four_branchVertices {V : Type*} [Finite V] {G : SimpleGraph V}
+private theorem outcome_of_four_branchVertices {V : Type*} {G : SimpleGraph V}
     (hG : IsBerge G) {m : ℕ} {J : SimpleGraph (Fin m)} (hJ : IsKConnected J 3) {n : ℕ}
     {H : SimpleGraph (Fin n)} {K : Set V} (hsub : IsBipartiteSubdivision J H)
     {φ : H.lineGraph ≃g SimpleGraph.induce K G} {Y : Set V}
@@ -358,7 +356,6 @@ private theorem outcome_of_four_branchVertices {V : Type*} [Finite V] {G : Simpl
     (hd₃inc : d₃ ∈ incidentEdges H b₃) (hd₃X : d₃ ∉ completeEdges G H K φ Y) (had₃ : a ≠ d₃)
     (hbdeg : (H.neighborSet b).ncard = 3) :
     MajorAttachmentOutcome G m J n H K φ Y := by
-  have := Fintype.ofFinite V
   obtain ⟨hb₃deg, -, -, -⟩ := triad_facts G n H K φ Y hmin y₁ y₂ Q hQ hQY hy b₃ hb₃tri
   obtain ⟨hJiso, hbveq⟩ := k4_of_four_branchVertices hJ hsub.1 hbV hb₁V hb₃V hb₂V hbb₁ hbb₃
     hbb₂ hb₁b₃ hb₁b₂ hb₂b₃.symm hB₁ hfrom₁ hB₁pos hB₃ hfrom₃ hB₃pos hB₂ hfrom₂ hB₂pos hf₃adj
@@ -396,7 +393,7 @@ private theorem outcome_of_four_branchVertices {V : Type*} [Finite V] {G : Simpl
 
 /-- When `b₃` is a triad, `B₂ = s(b, b₂)` and `B₃` has length two, there is a non-complete edge
 `a = s(b₂, b₃)` at `b₃`. -/
-private theorem exists_noncomplete_edge_b₂_b₃ {V : Type*} [Finite V] {G : SimpleGraph V}
+private theorem exists_noncomplete_edge_b₂_b₃ {V : Type*} {G : SimpleGraph V}
     (hG : IsBerge G) {n : ℕ} {H : SimpleGraph (Fin n)} (hbip : H.IsBipartite) {K : Set V}
     {φ : H.lineGraph ≃g SimpleGraph.induce K G} {Y : Set V}
     (hYmajor : ∀ y ∈ Y, MajorForLineGraph G H K φ y)
@@ -470,7 +467,7 @@ private theorem exists_second_edge_of_len_two_branch {V : Type*} {G : SimpleGrap
 /-- If `Q` is odd, `B₃` has length more than one, and `f₃` meets `e₁`, then `MajorAttachmentOutcome`
 holds. -/
 theorem majorAttachmentOutcome_of_long_third_branch_oriented
-    {V : Type*} [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
+    {V : Type*} (G : SimpleGraph V) (hG : IsBerge G)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H)
@@ -489,7 +486,6 @@ theorem majorAttachmentOutcome_of_long_third_branch_oriented
     (hf : BranchEndEdgeChoice G H K φ Y B₁ B₂ B₃ b₁ b₂ b₃ f₁ f₂ f₃)
     (hB₃long : 1 < trackLength B₃) (hf₃e₁ : MeetEdges f₃ e₁) :
     MajorAttachmentOutcome G m J n H K φ Y := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hB₁pos, hB₂pos, hB₃pos, -, hb₁V, hb₂V, hb₃V, hbb₁, hbb₂, hbb₃,
     hb₁b₂, hb₁b₃, hb₂b₃⟩ :=

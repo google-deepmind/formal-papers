@@ -41,9 +41,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- If `l'` is `l` or its reverse, then a vertex lies on `l'` exactly when it lies on `l`. -/
 theorem mem_iff_mem_of_eq_or_reverse {l l' : List V} (h : l' = l ∨ l' = l.reverse) (v : V) :
     v ∈ l' ↔ v ∈ l := by
@@ -51,7 +50,6 @@ theorem mem_iff_mem_of_eq_or_reverse {l l' : List V} (h : l' = l ∨ l' = l.reve
   · exact Iff.rfl
   · exact List.mem_reverse
 
-omit [Fintype V] [DecidableEq V] in
 /-- Every strip has a rung. -/
 theorem IsStrip.exists_sRung {G : SimpleGraph V} {R : Set V × Set V × Set V}
     (h : IsStrip G R) : ∃ p : List V, IsSRung G R p := by
@@ -60,7 +58,6 @@ theorem IsStrip.exists_sRung {G : SimpleGraph V} {R : Set V × Set V × Set V}
   obtain ⟨p, hp, -⟩ := hcov a (Set.mem_union_left _ (Set.mem_union_left _ ha))
   exact ⟨p, hp⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- Every vertex of a strip lies on some rung. -/
 theorem IsStrip.exists_sRung_mem {G : SimpleGraph V} {Sx : Set V × Set V × Set V}
     (h : IsStrip G Sx) {v : V} (hv : v ∈ stripVertices Sx) :
@@ -69,13 +66,11 @@ theorem IsStrip.exists_sRung_mem {G : SimpleGraph V} {Sx : Set V × Set V × Set
   obtain ⟨-, -, -, -, -, hcov⟩ := h
   exact hcov v hv
 
-omit [Fintype V] [DecidableEq V] in
 /-- The two ends of a path are determined by the list. -/
 theorem end_eq_of_same_path {G : SimpleGraph V} {p : List V} {a b c d : V}
     (h : IsPathFrom G p a b) (h' : IsPathFrom G p c d) : a = c ∧ b = d :=
   ⟨Option.some.inj (h.2.1.symm.trans h'.2.1), Option.some.inj (h.2.2.symm.trans h'.2.2)⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- Suppose the only edges between the path `P` and the vertices `c ≠ c'` are `ac` and `a'c'`. Then
 no vertex of `P` other than `a` is adjacent to `c`. -/
 theorem not_adj_of_knotEdges {G : SimpleGraph V} {P : List V} {a a' c c' : V} (hcc : c ≠ c')
@@ -87,7 +82,6 @@ theorem not_adj_of_knotEdges {G : SimpleGraph V} {P : List V} {a a' c c' : V} (h
   · exact hua h1
   · exact hcc h2
 
-omit [DecidableEq V] [Fintype V] in
 /-- Suppose the only edges between the path `P` and the vertices `c ≠ c'` are `ac` and `a'c'`. The
 same statement holds with `a, a'` exchanged and `c, c'` exchanged. -/
 theorem knotEdges_swap {G : SimpleGraph V} {P : List V} {a a' c c' : V}
@@ -101,7 +95,6 @@ theorem knotEdges_swap {G : SimpleGraph V} {P : List V} {a a' c c' : V}
   have h := E u hu w (by simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto)
   tauto
 
-omit [DecidableEq V] [Fintype V] in
 /-- Suppose the only vertex of `Q` not adjacent to `a` is `x'`, and the only vertex of `Q` not
 adjacent to `a'` is `x`. The same statement holds with `a, a'` exchanged and `x, x'` exchanged. -/
 theorem knotNonadj_swap_ends {G : SimpleGraph V} {Q : List V} {a a' x x' : V}
@@ -115,7 +108,6 @@ theorem knotNonadj_swap_ends {G : SimpleGraph V} {Q : List V} {a a' x x' : V}
   have h := N u hu w (by simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto)
   tauto
 
-omit [Fintype V] [DecidableEq V] in
 /-- Suppose the only vertex of `Q` not adjacent to `a` is `x'`, and the only vertex of `Q` not
 adjacent to `a'` is `x`. If `a ≠ a'`, `x ≠ x'` and `x` lies on `Q`, then `x` is adjacent to `a`. -/
 theorem adj_end_of_knotNonadj {G : SimpleGraph V} {Q : List V} {a a' x x' : V}
@@ -128,7 +120,6 @@ theorem adj_end_of_knotNonadj {G : SimpleGraph V} {Q : List V} {a a' x x' : V}
   · exact hxx h2
   · exact haa h1
 
-omit [Fintype V] [DecidableEq V] in
 /-- Suppose the only vertex of `Q` not adjacent to `a` is `x'`, and the only vertex of `Q` not
 adjacent to `a'` is `x`. If `a ≠ a'` and `x ≠ x'`, then every vertex of `Q` is adjacent to `a` or to
 `a'`. -/
@@ -147,19 +138,16 @@ theorem adj_or_adj_end_of_knotNonadj {G : SimpleGraph V} {Q : List V} {a a' x x'
     · exact hxx (e2.symm.trans e1)
   · exact haa e1
 
-omit [DecidableEq V] [Fintype V] in
 /-- If a rung of the strip `(A, C, B)` runs from `a` to `b`, then `a ∈ A` and `b ∈ B`. -/
-theorem mem_ends_of_isSRung [Finite V] {G : SimpleGraph V} {Sx : Set V × Set V × Set V} {p : List V}
+theorem mem_ends_of_isSRung {G : SimpleGraph V} {Sx : Set V × Set V × Set V} {p : List V}
     {a b : V}
     (h : IsSRung G Sx p) (hab : IsPathFrom G p a b) : a ∈ Sx.1 ∧ b ∈ Sx.2.2 := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨A, C, B⟩ := Sx
   obtain ⟨a', b', hpath, haA, hbB, -, -, -⟩ := h
   obtain ⟨rfl, rfl⟩ := end_eq_of_same_path hpath hab
   exact ⟨haA, hbB⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- Let the strip `(A, C, B)` be parallel or co-parallel to the antistrip `T`, and let `a ∈ A` and
 `b ∈ B`. Then every vertex of `T` is adjacent to `a` or to `b`. -/
 theorem adj_or_adj_of_parallel_or_coParallel {G : SimpleGraph V} {Sx Tx : Set V × Set V × Set V} {a
@@ -187,7 +175,6 @@ theorem adj_or_adj_of_parallel_or_coParallel {G : SimpleGraph V} {Sx Tx : Set V 
     · exact Or.inl (hA haA (Or.inl h))
     · exact Or.inl (hA haA (Or.inr h))
 
-omit [Fintype V] [DecidableEq V] in
 /-- Let the strip `(A, C, B)` be parallel or co-parallel to the antistrip `T`, and let `a ∈ A` and
 `b ∈ B`. Then every antirung of `T` has a vertex adjacent to `a` and not to `b`, and a vertex
 adjacent to `b` and not to `a`. -/
@@ -210,11 +197,10 @@ theorem exists_separating_pair_on_antirung {G : SimpleGraph V} {Sx Tx : Set V ×
       fun h => hAX hyY (Or.inl hbB) h.symm,
       hB hbB (Or.inl hxX), fun h => hAY hxX (Or.inl haA) h.symm⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let the strip `S` be parallel or co-parallel to the antistrip `T`, let `p` be a rung of `S` from
 `a` to `b`, and let `q` be an antirung of `T`. Then `q` has a vertex adjacent to `a` and to no other
 vertex of `p`, and a vertex adjacent to `b` and to no other vertex of `p`. -/
-theorem exists_rung_end_private_neighbours_on_antirung [Finite V] {G : SimpleGraph V} {Sx Tx : Set
+theorem exists_rung_end_private_neighbours_on_antirung {G : SimpleGraph V} {Sx Tx : Set
     V × Set V × Set V} {p q : List V}
     {a b : V} (hpar : ParallelStripAntistrip G Sx Tx ∨ CoParallel G Sx Tx)
     (hp : IsSRung G Sx p) (hpab : IsPathFrom G p a b) (hq : IsSRung Gᶜ Tx q) :
@@ -222,7 +208,6 @@ theorem exists_rung_end_private_neighbours_on_antirung [Finite V] {G : SimpleGra
       (G.Adj a z ∧ ∀ v ∈ p, v ≠ a → ¬ G.Adj v z) ∧
       (G.Adj b z' ∧ ∀ v ∈ p, v ≠ b → ¬ G.Adj v z') := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨A, C, B⟩ := Sx
   obtain ⟨X, Z, Y⟩ := Tx
   obtain ⟨a2, b2, hpath2, haA0, hbB0, htri0⟩ := isSRung_trichotomy hp
@@ -263,14 +248,12 @@ theorem exists_rung_end_private_neighbours_on_antirung [Finite V] {G : SimpleGra
       · exact hvb h
       · exact hAY hxX (Or.inr h) hadj.symm
 
-omit [Fintype V] [DecidableEq V] in
 /-- The two end sets of a strip are disjoint. -/
 theorem strip_ends_disjoint {G : SimpleGraph V} {Sx : Set V × Set V × Set V}
     (h : IsStrip G Sx) : Disjoint Sx.1 Sx.2.2 := by
   obtain ⟨A, C, B⟩ := Sx
   exact h.1
 
-omit [Fintype V] [DecidableEq V] in
 /-- Let the strip `(A, C, B)` be parallel or co-parallel to the antistrip `(X, Z, Y)`, and let `a ∈
 A` and `b ∈ B`. Then `a` and `b` are both adjacent to every vertex of `Z`, and no vertex of `X ∪ Y`
 is adjacent to both. -/

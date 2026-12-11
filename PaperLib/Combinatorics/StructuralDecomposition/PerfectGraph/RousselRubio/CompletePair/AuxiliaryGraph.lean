@@ -137,7 +137,7 @@ theorem not_balanced_of_cases {G : SimpleGraph V} {X Y : Set V} {p : List V} {p�
       ¬ Balanced G ({w : V | w ∈ p} \ {pn}) Y) := by
   have hplen : p.length = pathLength p + 1 := length_eq_pathLength_add_one hp
   have hnd : p.Nodup := hp.2.1
-  have hne : p ≠ [] := path_ne_nil hp
+  have hne : p ≠ [] := hp.ne_nil
   have hp₁mem : p₁ ∈ p := mem_of_head?_eq_some hhead
   have hpnmem : pn ∈ p := mem_of_getLast?_eq_some hlast
   have hPF : IsPathFrom G p p₁ pn := ⟨hp, hhead, hlast⟩
@@ -270,7 +270,7 @@ private theorem antipath_cross_adj_len_two {G : SimpleGraph V} {X Y : Set V}
     rcases hQsplit x hx with h' | h' | h'
     · rw [h']
       have hA : Gᶜ.Adj b (R[k]'hk) ↔ k = R.length - 2 := by
-        rw [← hRn, hR.adj_iff (R.length - 1) k (by omega) hk]; omega
+        rw [← hRn, hR.adj_iff (i := R.length - 1) (j := k) (by omega) hk]; omega
       have hE : R[k]'hk = R[R.length - 2]'(by omega) ↔ k = R.length - 2 := hR.nodup.getElem_inj_iff
       rw [hA]
       refine ⟨fun hcc => Or.inr ⟨rfl, hE.mpr hcc⟩, ?_⟩
@@ -294,7 +294,7 @@ other, and let `P = p₁-⋯-pₙ` be a path off `X ∪ Y` of even length, such 
 say `P = p₁-c-pₙ`, then there are an antipath from `c` to `pₙ` with interior in `X` and an antipath
 from `p₁` to `c` with interior in `Y`, exactly one of which is odd. Together they form an antihole.
 -/
-theorem antipaths_of_length_two [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {X Y : Set V}
+theorem antipaths_of_length_two {G : SimpleGraph V} (hG : IsBerge G) {X Y : Set V}
     (hXY : Disjoint X Y) (hXa : AnticonnectedSet G X) (hYa : AnticonnectedSet G Y)
     (hcompl : G.IsCompleteBetween X Y)
     {p : List V} {p₁ pn : V} (hp : IsPathList G p) (hpXY : ∀ w ∈ p, w ∉ X ∪ Y)
@@ -306,7 +306,6 @@ theorem antipaths_of_length_two [Finite V] {G : SimpleGraph V} (hG : IsBerge G) 
       (IsAntipathFrom G Q c pn ∧ ∀ w ∈ interior Q, w ∈ X) ∧
       (IsAntipathFrom G R p₁ c ∧ ∀ w ∈ interior R, w ∈ Y) ∧
       Xor (Odd (pathLength Q)) (Odd (pathLength R)) := by
-  have := Fintype.ofFinite V
   classical
   have hpX : ∀ w ∈ p, w ∉ X := fun w hw hc => hpXY w hw (Or.inl hc)
   have hpY : ∀ w ∈ p, w ∉ Y := fun w hw hc => hpXY w hw (Or.inr hc)
@@ -345,12 +344,12 @@ theorem antipaths_of_length_two [Finite V] {G : SimpleGraph V} (hG : IsBerge G) 
   have hR0 : R[0]'(by omega) = p₁ := getElem_zero_of_head? hR.head?_eq (by omega)
   have hR' : IsPathFrom Gᶜ (p₁ :: interior R) p₁ (R[R.length - 2]'(by omega)) := by
     refine isPathFrom_cons (isPathFrom_interior hR.isPathList hR3)
-      (by rw [← hR0]; exact (hR.adj_iff 0 1 (by omega) (by omega)).mpr (Or.inl rfl))
+      (by rw [← hR0]; exact (hR.adj_iff (i := 0) (j := 1) (by omega) (by omega)).mpr (Or.inl rfl))
       (fun h => hpY p₁ hp₁p (hRint p₁ h)) ?_
     intro z hz hzne hadj
     obtain ⟨k, hk, hk1, hk2, rfl⟩ := exists_getElem_of_mem_interior hR.isPathList hz
     rw [← hR0] at hadj
-    have hcc := (hR.adj_iff 0 k (by omega) hk).mp hadj
+    have hcc := (hR.adj_iff (i := 0) (j := k) (by omega) hk).mp hadj
     exact hzne (by congr 1; omega)
   have hdisj : ∀ x ∈ Q, x ∉ p₁ :: interior R := by
     intro x hx hxR
@@ -543,7 +542,6 @@ theorem exists_path_of_auxGraph_berge [Finite V] {G : SimpleGraph V} {X : Set V}
     (heven : Even (pathLength p))
     (hBerge : IsBerge (completePairAuxGraph G p X pn)) :
     ∃ x₁ ∈ X, ∃ x₂ ∈ X, ¬ G.Adj x₁ x₂ ∧ IsPathList G (x₁ :: (p.tail ++ [x₂])) := by
-  have := Fintype.ofFinite V
   classical
   have hX' : AnticonnectedSet (completePairAuxGraph G p X pn) (Sum.inl '' X) :=
     anticonnectedSet_adjoinVertex_restrictTo (fun _ hz => Or.inr hz) hXa

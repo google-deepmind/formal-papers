@@ -33,9 +33,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Swapping the two rungs of a step gives a step. -/
 private theorem step_symm {G : SimpleGraph V} {A C B : Set V}
     {a₁ b₁ a₂ b₂ : V} {R₁ R₂ : List V}
@@ -49,7 +48,6 @@ private theorem step_symm {G : SimpleGraph V} {A C B : Set V}
     rw [G.adj_comm, h.adj_iff v hv u hu]
     tauto
 
-omit [DecidableEq V] [Fintype V] in
 /-- A rung of a strip with empty middle class consists only of its ends. -/
 private theorem mem_rung_of_empty
     {G : SimpleGraph V} {A B : Set V} {a b z : V} {P : List V}
@@ -63,7 +61,6 @@ private theorem mem_rung_of_empty
   have hzint := (mem_interior_iff_of_pathFrom hP.isPathFrom).2 ⟨hz, hza, hzb⟩
   exact absurd (hP.interior_mem z hzint) (Set.notMem_empty z)
 
-omit [DecidableEq V] [Fintype V] in
 /-- A nonadjacent left-star and right-star form a hub rung `[r, b]` in the complementary strip. -/
 private theorem compl_hub_rung {G : SimpleGraph V} {A B : Set V} {r b : V}
     (hS : StepConnected G A (∅ : Set V) B)
@@ -90,7 +87,6 @@ private theorem compl_hub_rung {G : SimpleGraph V} {A B : Set V} {r b : V}
     · exact absurd hzR (fun h => h.elim hrA hr_ne_b)
     · rfl
 
-omit [DecidableEq V] [Fintype V] in
 /-- Any nonedge `ac` between `A` and `B` pairs with the hub rung `[r, b]` to form a step in the
 complementary strip. -/
 private theorem compl_spoke_step {G : SimpleGraph V} {A B : Set V} {r b a c : V}
@@ -145,7 +141,6 @@ private theorem compl_spoke_step {G : SimpleGraph V} {A B : Set V} {r b a c : V}
         (by rintro (⟨h, -⟩ | ⟨-, h⟩); exacts [hr_ne_b h.symm, hca h])
     · exact iff_of_true hba (Or.inr ⟨rfl, rfl⟩)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Every vertex of `A ∪ B` is an endpoint of a spoke step with the hub `[r, b]`. -/
 private theorem exists_compl_spoke_step {G : SimpleGraph V} {A B : Set V} {r b z : V}
     (hS : StepConnected G A (∅ : Set V) B)
@@ -182,7 +177,6 @@ private theorem exists_compl_spoke_step {G : SimpleGraph V} {A B : Set V} {r b z
     · exact ⟨b₁, a₂, compl_spoke_step hS hr hb hrb ha₂A hb₁B hn21, Or.inr hza⟩
     · exact ⟨b₂, a₁, compl_spoke_step hS hr hb hrb ha₁A hb₂B hn12, Or.inl hzb⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Any bipartition of `B ∪ {r}` or `A ∪ {b}` into two nonempty parts is crossed by a spoke step. -/
 private theorem exists_compl_step_of_partition {G : SimpleGraph V} {A B X Y : Set V} {r b : V}
     (hS : StepConnected G A (∅ : Set V) B)
@@ -218,7 +212,6 @@ private theorem exists_compl_step_of_partition {G : SimpleGraph V} {A B X Y : Se
   · exact cross_from B Set.subset_union_right r (Or.inl rfl) hXY
   · exact cross_from A Set.subset_union_left b (Or.inr rfl) hXY
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `r` and `b` are opposite stars and miss one another, adjoining them to
 the two swapped end classes gives a step-connected strip in the complement. -/
 theorem stepConnected_compl_adjoin_stars

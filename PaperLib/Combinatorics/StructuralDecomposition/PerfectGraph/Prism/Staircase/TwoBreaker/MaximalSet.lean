@@ -55,17 +55,17 @@ for this staircase. -/
 structure TwoBreakerSetup (G : SimpleGraph V) (A C B : Set V) (a₀ : V) (R₀ : List V) (b₀ : V)
     (Q : Set V) : Prop where
   /-- The graph is Berge. -/
-  berge : IsBerge G
+  isBerge : IsBerge G
   /-- The graph has no appearance of `K₄`. -/
-  noK4 : ¬ Appears G (⊤ : SimpleGraph (Fin 4))
+  not_appears_K4 : ¬ Appears G (⊤ : SimpleGraph (Fin 4))
   /-- The graph has no even prism. -/
-  noPrism : ¬ ∃ (a b : Fin 3 → V) (R₁ R₂ R₃ : List V), IsEvenPrism G a b R₁ R₂ R₃
+  not_exists_isEvenPrism : ¬ ∃ (a b : Fin 3 → V) (R₁ R₂ R₃ : List V), IsEvenPrism G a b R₁ R₂ R₃
   /-- The graph has no 1-breaker. -/
-  noBreaker : ¬ ∃ A' C' B' F' Q' : Set V, IsOneBreaker G A' C' B' F' Q'
+  not_exists_isOneBreaker : ¬ ∃ A' C' B' F' Q' : Set V, IsOneBreaker G A' C' B' F' Q'
   /-- The staircase and `Q` form a 2-breaker. -/
-  twoBreaker : IsTwoBreaker G A C B a₀ R₀ b₀ Q
+  isTwoBreaker : IsTwoBreaker G A C B a₀ R₀ b₀ Q
   /-- For this staircase, no larger set than `Q` forms a 2-breaker. -/
-  qmax : ∀ Q' : Set V, Q ⊆ Q' → IsTwoBreaker G A C B a₀ R₀ b₀ Q' → Q' = Q
+  maximal : ∀ Q' : Set V, Q ⊆ Q' → IsTwoBreaker G A C B a₀ R₀ b₀ Q' → Q' = Q
 
 namespace TwoBreakerSetup
 
@@ -73,15 +73,15 @@ variable {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V} {R₀ : List V} {Q 
 
 /-- The staircase is strongly maximal. -/
 theorem staircase_stronglyMaximal (h : TwoBreakerSetup G A C B a₀ R₀ b₀ Q) :
-    StronglyMaximalStaircase G A C B a₀ R₀ b₀ := h.twoBreaker.stronglyMaximal
+    StronglyMaximalStaircase G A C B a₀ R₀ b₀ := h.isTwoBreaker.stronglyMaximal
 
 /-- The staircase is maximal. -/
 theorem staircase_maximal (h : TwoBreakerSetup G A C B a₀ R₀ b₀ Q) :
-    MaximalStaircase G A C B a₀ R₀ b₀ := h.twoBreaker.stronglyMaximal.1
+    MaximalStaircase G A C B a₀ R₀ b₀ := h.isTwoBreaker.stronglyMaximal.1
 
 /-- The data form a staircase. -/
 theorem staircase (h : TwoBreakerSetup G A C B a₀ R₀ b₀ Q) :
-    IsStaircase G A C B a₀ R₀ b₀ := h.twoBreaker.stronglyMaximal.1.1
+    IsStaircase G A C B a₀ R₀ b₀ := h.isTwoBreaker.stronglyMaximal.1.1
 
 /-- The strip is step-connected. -/
 theorem strip_stepConnected (h : TwoBreakerSetup G A C B a₀ R₀ b₀ Q) : StepConnected G A C B :=
@@ -123,30 +123,30 @@ private theorem lenR₀ (h : TwoBreakerSetup G A C B a₀ R₀ b₀ Q) : 3 ≤ p
 
 /-- The set `Q` is anticonnected. -/
 theorem anticonnectedSet_Q (h : TwoBreakerSetup G A C B a₀ R₀ b₀ Q) : AnticonnectedSet G Q :=
-  h.twoBreaker.q_spec.2
+  h.isTwoBreaker.q_spec.2
 
 /-- No vertex of `Q` lies in the staircase. -/
 theorem Q_not_mem_staircase (h : TwoBreakerSetup G A C B a₀ R₀ b₀ Q) :
-    ∀ q ∈ Q, q ∉ staircaseVertices A C B R₀ := h.twoBreaker.q_spec.1
+    ∀ q ∈ Q, q ∉ staircaseVertices A C B R₀ := h.isTwoBreaker.q_spec.1
 
 /-- Some vertex of `A` is complete to `Q`. -/
 theorem exists_vertexComplete_mem_A (h : TwoBreakerSetup G A C B a₀ R₀ b₀ Q) :
-    ∃ a ∈ A, VertexComplete G a Q := h.twoBreaker.exists_complete.1
+    ∃ a ∈ A, VertexComplete G a Q := h.isTwoBreaker.exists_complete.1
 
 /-- Some vertex of `B` is complete to `Q`. -/
 theorem exists_vertexComplete_mem_B (h : TwoBreakerSetup G A C B a₀ R₀ b₀ Q) :
-    ∃ b ∈ B, VertexComplete G b Q := h.twoBreaker.exists_complete.2
+    ∃ b ∈ B, VertexComplete G b Q := h.isTwoBreaker.exists_complete.2
 
 /-- The vertex `a₀` is not complete to `Q`. -/
 theorem not_vertexComplete_a₀ (h : TwoBreakerSetup G A C B a₀ R₀ b₀ Q) : ¬ VertexComplete G a₀ Q :=
-  h.twoBreaker.not_complete.1
+  h.isTwoBreaker.not_complete.1
 
 /-- The vertex `b₀` is not complete to `Q`. -/
 theorem not_vertexComplete_b₀ (h : TwoBreakerSetup G A C B a₀ R₀ b₀ Q) : ¬ VertexComplete G b₀ Q :=
-  h.twoBreaker.not_complete.2
+  h.isTwoBreaker.not_complete.2
 
 private theorem existsR₀Complete (h : TwoBreakerSetup G A C B a₀ R₀ b₀ Q) :
-    ∃ r : V, r ∈ R₀ ∧ VertexComplete G r Q := h.twoBreaker.exists_banister_complete
+    ∃ r : V, r ∈ R₀ ∧ VertexComplete G r Q := h.isTwoBreaker.exists_banister_complete
 
 /-! ### Elementary bookkeeping about `R₀` -/
 
@@ -189,10 +189,10 @@ theorem not_mem_banister_of_mem_strip (h : TwoBreakerSetup G A C B a₀ R₀ b�
   fun w hw hwR => h.banister_not_mem_strip w hwR hw
 
 /-- The banister has odd length. -/
-theorem odd_banister [Finite V] (h : TwoBreakerSetup G A C B a₀ R₀ b₀ Q) :
+theorem odd_banister (h : TwoBreakerSetup G A C B a₀ R₀ b₀ Q) :
     Odd (pathLength R₀) :=
-  (odd_rungs_and_odd_banister G h.berge h.noPrism A C B h.strip_stepConnected a₀ b₀ R₀
-    h.banister).2
+  (odd_rungs_and_odd_banister G h.isBerge h.not_exists_isEvenPrism A C B h.strip_stepConnected
+    a₀ b₀ R₀ h.banister).2
 
 /-- The only neighbour of a vertex of `A` on the banister is `a₀`. -/
 theorem adj_mem_A_iff (h : TwoBreakerSetup G A C B a₀ R₀ b₀ Q) {a : V} (ha : a ∈ A)
@@ -261,9 +261,10 @@ private theorem isTwoBreaker_swap {G : SimpleGraph V} {A C B : Set V} {a₀ b₀
 theorem TwoBreakerSetup.swap {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V} {R₀ : List V}
     {Q : Set V} (h : TwoBreakerSetup G A C B a₀ R₀ b₀ Q) :
     TwoBreakerSetup G B C A b₀ R₀.reverse a₀ Q := by
-  refine ⟨h.berge, h.noK4, h.noPrism, h.noBreaker, isTwoBreaker_swap h.twoBreaker, ?_⟩
+  refine ⟨h.isBerge, h.not_appears_K4, h.not_exists_isEvenPrism, h.not_exists_isOneBreaker,
+    isTwoBreaker_swap h.isTwoBreaker, ?_⟩
   intro Q' hsub hQ'
-  refine h.qmax Q' hsub ?_
+  refine h.maximal Q' hsub ?_
   have := isTwoBreaker_swap hQ'
   rwa [List.reverse_reverse] at this
 
@@ -352,13 +353,13 @@ theorem exists_first_last_complete_of_twoBreakerSetup [Finite V] {G : SimpleGrap
     by_contra hcon
     exact hiTmax iS hiS (by omega) hiScomp
   have hoddS : Odd iS :=
-    odd_prefix_of_first_complete G h.berge Q h.anticonnectedSet_Q R₀ h.isPathList_banister iS hiS
+    odd_prefix_of_first_complete G h.isBerge Q h.anticonnectedSet_Q R₀ h.isPathList_banister iS hiS
         hiS0 hiScomp
       hiSmin h.not_mem_Q_of_mem_banister a haR haQ (fun k hk => h.adj_mem_A_iff haA k hk) b hbQ
       (fun k hk hklt => by
         rw [h.adj_mem_B_iff hbB k hk]; omega)
   have hoddT : Odd (R₀.length - 1 - iT) :=
-    odd_suffix_of_last_complete G h.berge Q h.anticonnectedSet_Q R₀ h.isPathList_banister iT hiT
+    odd_suffix_of_last_complete G h.isBerge Q h.anticonnectedSet_Q R₀ h.isPathList_banister iT hiT
         hiTlast hiTcomp
       hiTmax h.not_mem_Q_of_mem_banister b hbR hbQ (fun k hk => h.adj_mem_B_iff hbB k hk) a haQ
       (fun k hk hklt => by

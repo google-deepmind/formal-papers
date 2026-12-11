@@ -275,7 +275,7 @@ private theorem first_edges_mem_of_same_parity {W : Type*} {H : SimpleGraph W} (
 
 /-- When the antipath `Q` is even, `PenultimateIncidence` implies `CompleteAtTripleJunction`. -/
 theorem completeAtTripleJunction_of_penultimateIncidence
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (φ : H.lineGraph ≃g G.induce K)
     (Y : Set V)
@@ -283,7 +283,6 @@ theorem completeAtTripleJunction_of_penultimateIncidence
     (h9 : PenultimateIncidence G H K φ Y y₁ y₂) :
     CompleteAtTripleJunction G H K φ Y := by
   classical
-  have := Fintype.ofFinite V
   intro v v₁ v₂ v₃ P₁ P₂ P₃ hP₁ hP₂ hP₃ hl₁ hl₂ hl₃ h₁₂ h₁₃ h₂₃ hX₁ hX₂ hX₃
   -- `X` is the set of `Y`-complete edges, and we use penultimate incidence with `Y' = Y`.
   have h9' : ∀ P : List (Fin n), IsTrackList H P → ∀ _hlen : 5 ≤ P.length,

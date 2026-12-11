@@ -46,9 +46,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- A rung of the strip `S` runs from a vertex of its first end set to a vertex of its last end set.
 -/
 theorem exists_ends_of_isSRung {G : SimpleGraph V} (Sx : Set V × Set V × Set V) (p : List V)
@@ -57,7 +56,6 @@ theorem exists_ends_of_isSRung {G : SimpleGraph V} (Sx : Set V × Set V × Set V
   obtain ⟨a, b, hpath, ha, hb, -, -, -⟩ := hp
   exact ⟨a, b, hpath, ha, hb⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- The interior of a rung of the strip `S` lies in the middle set of `S`. -/
 theorem mem_middle_of_mem_interior_sRung {G : SimpleGraph V} (Sx : Set V × Set V × Set V) (p :
     List V)
@@ -66,10 +64,9 @@ theorem mem_middle_of_mem_interior_sRung {G : SimpleGraph V} (Sx : Set V × Set 
   obtain ⟨a, b, -, -, -, -, -, hint⟩ := hp
   exact hint
 
-omit [DecidableEq V] [Fintype V] in
 /-- A vertex `t` adjacent to both ends of a length-one antirung `Q` and anticomplete to every strip
 closes an odd hole with a rung of any strip. -/
-private theorem false_of_length_one_antirung_same_end [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
+private theorem false_of_length_one_antirung_same_end {Gx : SimpleGraph V} {m n : ℕ}
     {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V} {F : Set V}
     (hG : IsBerge Gx) (hL : IsStriation Gx S T)
     (hFsub : F ⊆ (striationVertices S T)ᶜ)
@@ -77,7 +74,6 @@ private theorem false_of_length_one_antirung_same_end [Finite V] {Gx : SimpleGra
     (j : Fin n) {Q : List V} {x y t : V}
     (hQ : IsSRung Gxᶜ (T j) Q) (hQxy : IsPathFrom Gxᶜ Q x y)
     (hlen1 : pathLength Q = 1) (htF : t ∈ F) (htx : Gx.Adj t x) (hty : Gx.Adj t y) : False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hstrips, -, -, -, hdisjST, hoddS, -, hm2, -, -, -, hparall, -⟩ := hL
   have hQmemV : ∀ v ∈ Q, v ∈ stripVertices (T j) := fun v hv =>
@@ -159,12 +155,11 @@ private theorem false_of_length_one_antirung_same_end [Finite V] {Gx : SimpleGra
   simp only [List.length_cons, List.length_nil] at heven
   rw [Nat.even_iff] at heven; rw [Nat.odd_iff] at hpodd; omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with a striation, and let `F` lie off it with no neighbours on the strips. Let
 `Q` be an antirung of `Tⱼ` from `x` to `y`, and let `t, t' ∈ F`, where `t'` is adjacent to every
 vertex of the middle set of `Tⱼ`. If `t` is adjacent to `x` and `y` and `t'` is adjacent to neither,
 then we get a contradiction. -/
-theorem false_of_antirung_ends_adj_same_path_end [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
+theorem false_of_antirung_ends_adj_same_path_end {Gx : SimpleGraph V} {m n : ℕ}
     {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V} {F : Set V}
     (hG : IsBerge Gx) (hL : IsStriation Gx S T)
     (hFsub : F ⊆ (striationVertices S T)ᶜ)
@@ -175,7 +170,6 @@ theorem false_of_antirung_ends_adj_same_path_end [Finite V] {Gx : SimpleGraph V}
     (htx : Gx.Adj t x) (hty : Gx.Adj t y)
     (ht'x : ¬ Gx.Adj t' x) (ht'y : ¬ Gx.Adj t' y)
     (ht'z : ∀ z ∈ (T j).2.1, Gx.Adj t' z) : False := by
-  have := Fintype.ofFinite V
   classical
   by_cases hlen1 : pathLength Q = 1
   · exact false_of_length_one_antirung_same_end hG hL hFsub hnoS j hQ hQxy hlen1 htF htx hty

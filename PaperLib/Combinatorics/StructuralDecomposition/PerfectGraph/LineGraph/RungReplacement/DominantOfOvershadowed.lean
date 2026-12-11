@@ -37,7 +37,7 @@ theorem nset_nonneighbours_subsingleton {V W : Type*} (G : SimpleGraph V) (H : S
     (K : Set V) (φ : H.lineGraph ≃g G.induce K) (c : W) (v : V)
     (h : (incidentEdges H c \
       {e : Sym2 W | ∃ he : e ∈ H.edgeSet, G.Adj v (↑(φ ⟨e, he⟩) : V)}).Subsingleton) :
-    (NSet G H K φ c \ G.neighborSet v).Subsingleton := by
+    (vertexStar G H K φ c \ G.neighborSet v).Subsingleton := by
   rintro x ⟨⟨e, he, hec, rfl⟩, hxn⟩ y ⟨⟨f, hf, hfc, rfl⟩, hyn⟩
   have hekey : e ∈ incidentEdges H c \
       {e : Sym2 W | ∃ he : e ∈ H.edgeSet, G.Adj v (↑(φ ⟨e, he⟩) : V)} := by

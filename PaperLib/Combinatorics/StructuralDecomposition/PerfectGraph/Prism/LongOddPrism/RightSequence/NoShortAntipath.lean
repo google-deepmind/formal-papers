@@ -46,9 +46,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- An odd antipath `q` between the two interior vertices `c, e` of `R₀` whose interior lies in the
 trajectory `r :: w` must contain both `r` and `last`, since otherwise a vertex of `B` or `A` closes
 `q` to an odd hole in `Gᶜ`. -/
@@ -56,7 +55,7 @@ private theorem trajectory_ends_mem_antipath
     {G : SimpleGraph V} (hG : IsBerge G)
     {A C B : Set V} {a₀ b₀ c e : V} {R₀ x q : List V} {i : ℕ}
     (hK : StronglyMaximalStaircase G A C B a₀ R₀ b₀)
-    (d : OptimalTrajectoryData G A C B a₀ b₀ R₀ x i)
+    (d : OptimalTrajectoryData G A C B a₀ b₀ x i)
     (hToutK : ∀ z ∈ d.r :: d.w, z ∉ staircaseVertices A C B R₀)
     (hcint : c ∈ interior R₀) (heint : e ∈ interior R₀)
     (hcd : G.Adj c e)
@@ -109,7 +108,6 @@ private theorem trajectory_ends_mem_antipath
     · exact hrLeft.complete a haA
     · exact d.before_last_A_complete z hzw (fun he => hsnot (he ▸ interior_subset hzint)) a haA
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let the staircase `(A, C, B)` with banister `a₀-R₀-b₀` be strongly maximal, let `x` be a
 right-sequence, and let `x[i]` be its first term not adjacent to `a₀`, with the data of
 `OptimalTrajectoryData`. If the tail has more than one vertex and `R₀` has length three with
@@ -120,7 +118,7 @@ theorem no_short_antipath_of_long_trajectory [Finite V]
       IsEvenPrism G s t R₁ R₂ R₃)
     {A C B : Set V} {a₀ b₀ : V} {R₀ x : List V} {i : ℕ}
     (hK : StronglyMaximalStaircase G A C B a₀ R₀ b₀)
-    (d : OptimalTrajectoryData G A C B a₀ b₀ R₀ x i)
+    (d : OptimalTrajectoryData G A C B a₀ b₀ x i)
     (hbW : VertexComplete G b₀ {z : V | z ∈ d.w})
     (hra : G.Adj a₀ d.r)
     (hlast : IsRightStar G A C B d.last)
@@ -130,7 +128,6 @@ theorem no_short_antipath_of_long_trajectory [Finite V]
     {q : List V} (hq : IsAntipathFrom G q c e)
     (hqodd : Odd (pathLength q))
     (hqinner : ∀ z ∈ interior q, z ∈ d.r :: d.w) : False := by
-  have := Fintype.ofFinite V
   classical
   have hStair := hK.1.1
   have hS : StepConnected G A C B := hStair.stepConnected

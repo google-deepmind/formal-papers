@@ -63,7 +63,6 @@ theorem false_of_clean_path_to_middle [Finite V] (G : SimpleGraph V) (hG : InF8 
     (hQiso : ∀ c ∈ C, ∀ v ∈ interior Q, G.Adj c v → c = z ∨ c = c₂) :
     False := by
   classical
-  have := Fintype.ofFinite V
   have hzC := (hole_triple hw.isHoleList ⟨k, hpre1⟩).2.1
   have hcC := (hole_triple hw.isHoleList ⟨k + d, hpre2⟩).2.1
   have hzc := middle_ne_of_two_triples hw.isHoleList hd2 hdn hpre1 hpre2

@@ -48,9 +48,8 @@ namespace PaperLib.PerfectGraph
 
 /-! ## Hanging two vertices on a track of a connected set -/
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
-omit [Fintype W] [DecidableEq W] in
 /-- Hang `c` on the front and `d` on the back of a track of `D` inside `S`.  The two end-edges
 of the result are the prescribed ones, and every internal vertex stays in `S`. -/
 theorem exists_track_hung {D : SimpleGraph W} {S : Set W} (hS : ConnectedSet D S)
@@ -117,7 +116,6 @@ theorem exists_track_hung {D : SimpleGraph W} {S : Set W} (hS : ConnectedSet D S
       · exact Or.inr (Or.inr (hPS z hz))
       · exact Or.inr (Or.inl (List.eq_of_mem_singleton hz))
 
-omit [Fintype W] [DecidableEq W] in
 /-- A track on at least three vertices has no edge joining its two ends. -/
 theorem ends_edge_not_mem {D : SimpleGraph W} {Q : List W} {a b : W}
     (hQ : IsTrackFrom D Q a b) (h3 : 3 ≤ Q.length) : s(a, b) ∉ trackEdges Q := by
@@ -133,7 +131,6 @@ theorem ends_edge_not_mem {D : SimpleGraph W} {Q : List W} {a b : W}
   · have hi0 : Q.length - 1 = i := hnd.getElem_inj_iff.mp (hl.trans e2)
     omega
 
-omit [Fintype W] [DecidableEq W] in
 /-- A vertex on both the first and the second edge of a track with at least three vertices is its
 second vertex. -/
 theorem second_vertex_eq {D : SimpleGraph W} {t : List W} (ht : IsTrackList D t)
@@ -150,7 +147,7 @@ theorem second_vertex_eq {D : SimpleGraph W} {t : List W} (ht : IsTrackList D t)
 
 /-! ## Splitting the edges at a vertex by adjacency to an outside vertex -/
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 variable {G : SimpleGraph V} {n : ℕ} {H : SimpleGraph (Fin n)} {K : Set V}
   {φ : H.lineGraph ≃g G.induce K}
 
@@ -164,31 +161,26 @@ variable {G : SimpleGraph V} {n : ℕ} {H : SimpleGraph (Fin n)} {K : Set V}
     (φ : H.lineGraph ≃g G.induce K) (p : V) (c : Fin n) : Set (Sym2 (Fin n)) :=
   {e | ∃ he : e ∈ H.edgeSet, c ∈ e ∧ ¬ G.Adj p (φ ⟨e, he⟩ : V)}
 
-omit [Fintype V] [DecidableEq V] in
 private theorem mem_adjPart_iff {p : V} {c : Fin n} {e : Sym2 (Fin n)} (he : e ∈ H.edgeSet) :
     e ∈ adjPart G φ p c ↔ (c ∈ e ∧ G.Adj p (φ ⟨e, he⟩ : V)) := by
   constructor
   · rintro ⟨he', hce, hadj⟩; exact ⟨hce, hadj⟩
   · rintro ⟨hce, hadj⟩; exact ⟨he, hce, hadj⟩
 
-omit [Fintype V] [DecidableEq V] in
 private theorem mem_nonAdjPart_iff {p : V} {c : Fin n} {e : Sym2 (Fin n)} (he : e ∈ H.edgeSet) :
     e ∈ nonAdjPart G φ p c ↔ (c ∈ e ∧ ¬ G.Adj p (φ ⟨e, he⟩ : V)) := by
   constructor
   · rintro ⟨he', hce, hadj⟩; exact ⟨hce, hadj⟩
   · rintro ⟨hce, hadj⟩; exact ⟨he, hce, hadj⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- An edge of `adjPart` meets `c`. -/
 theorem mem_incident_of_adjPart {p : V} {c : Fin n} {e : Sym2 (Fin n)}
     (he : e ∈ adjPart G φ p c) : c ∈ e := he.choose_spec.1
 
-omit [Fintype V] [DecidableEq V] in
 /-- An edge of `nonAdjPart` meets `c`. -/
 theorem mem_incident_of_nonAdjPart {p : V} {c : Fin n} {e : Sym2 (Fin n)}
     (he : e ∈ nonAdjPart G φ p c) : c ∈ e := he.choose_spec.1
 
-omit [Fintype V] [DecidableEq V] in
 /-- The two parts together are the edges at `c`. -/
 theorem adjPart_union_nonAdjPart (p : V) (c : Fin n) :
     adjPart G φ p c ∪ nonAdjPart G φ p c = incidentEdges H c := by
@@ -201,28 +193,23 @@ theorem adjPart_union_nonAdjPart (p : V) (c : Fin n) :
     · exact Or.inl ⟨he, hce, hadj⟩
     · exact Or.inr ⟨he, hce, hadj⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- The two parts are disjoint. -/
-theorem disjoint_adjPart_nonAdjPart [Finite V] (p : V) (c : Fin n) :
+theorem disjoint_adjPart_nonAdjPart (p : V) (c : Fin n) :
     Disjoint (adjPart G φ p c) (nonAdjPart G φ p c) := by
   classical
-  have := Fintype.ofFinite V
   rw [Set.disjoint_left]
   rintro e ⟨he, -, hadj⟩ hne
   exact ((mem_nonAdjPart_iff he).mp hne).2 hadj
 
-omit [DecidableEq V] [Fintype V] in
 /-- A vertex of `L(H)` lies in the star of `c` exactly when its edge is incident with `c`. -/
-theorem mem_star_iff [Finite V] {N : Fin n → Set V}
+theorem mem_star_iff {N : Fin n → Set V}
     (hstar : ∀ d : Fin n, N d = edgeImage φ (incidentEdges H d))
     {c : Fin n} {e : Sym2 (Fin n)} (he : e ∈ H.edgeSet) :
     (φ ⟨e, he⟩ : V) ∈ N c ↔ c ∈ e := by
   classical
-  have := Fintype.ofFinite V
   rw [hstar c, image_mem_iff he]
   exact ⟨fun h => h.2, fun h => ⟨he, h⟩⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- A vertex of the star of `c` that is adjacent to `p` comes from an edge of `adjPart`. -/
 theorem exists_adjPart_edge {N : Fin n → Set V}
     (hstar : ∀ d : Fin n, N d = edgeImage φ (incidentEdges H d))
@@ -233,7 +220,6 @@ theorem exists_adjPart_edge {N : Fin n → Set V}
   obtain ⟨e, he, hce, rfl⟩ := hx
   exact ⟨e, he, ⟨he, hce.2, hadj⟩, rfl⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- A vertex of the star of `c` that is not adjacent to `p` comes from an edge of
 `nonAdjPart`. -/
 theorem exists_nonAdjPart_edge {N : Fin n → Set V}

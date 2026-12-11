@@ -46,9 +46,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `(S, N)` be a maximal `J`-strip system in a Berge graph `G`, where `J` is 3-connected, and
 suppose no `J`-enlargement has a nondegenerate appearance in `G`. If `J` is isomorphic to `K₄`,
 suppose the system is nondegenerate and no appearance of `J` in `G` is overshadowed. Let `F` be a
@@ -70,8 +69,6 @@ theorem localForStripSystem_attachments_of_no_major [Finite V] {U : Type*} [Fini
     (F : Set V) (hF : F ⊆ (stripSystemVertices J S)ᶜ) (hFconn : ConnectedSet G F)
     (hFmajor : ∀ f ∈ F, ¬ MajorForStripSystem G J S N f) :
     LocalForStripSystem J S N (attachments G F (stripSystemVertices J S)) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   by_contra hXnotlocal
   obtain ⟨F₀, hF₀sub, hF₀ne, hF₀conn, hF₀notlocal, hF₀min⟩ :=

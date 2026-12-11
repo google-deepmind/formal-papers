@@ -36,9 +36,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₆`, let `X` be anticonnected, and let `p` be a path off `X` with at least five
 vertices whose ends are `X`-complete. If `pᵢ` and `pᵢ₊₁` are internal vertices that are not
 `X`-complete, then some vertex of `X` is adjacent to neither of them. -/
@@ -52,7 +51,6 @@ theorem exists_common_nonneighbour [Finite V] {G : SimpleGraph V} (hG : InF6 G)
     (hiX : ¬ VertexComplete G p[i] X)
     (hi1X : ¬ VertexComplete G p[i + 1] X) :
     ∃ x ∈ X, ¬ G.Adj x p[i] ∧ ¬ G.Adj x p[i + 1] := by
-  have := Fintype.ofFinite V
   classical
   have hni : ∃ x ∈ X, ¬ G.Adj p[i] x := by
     simpa only [VertexComplete, not_forall, exists_prop] using hiX

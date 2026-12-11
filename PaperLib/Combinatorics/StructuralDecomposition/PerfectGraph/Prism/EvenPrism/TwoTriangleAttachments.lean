@@ -45,7 +45,7 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 private theorem perm_of_three : ∀ i j m : Fin 3, i ≠ j → i ≠ m → j ≠ m →
     ∃ σ : Equiv.Perm (Fin 3), σ 0 = i ∧ σ 1 = j ∧ σ 2 = m := by decide
@@ -53,7 +53,6 @@ private theorem perm_of_three : ∀ i j m : Fin 3, i ≠ j → i ≠ m → j ≠
 private theorem fin3_third : ∀ i j : Fin 3, i ≠ j →
     ∃ m : Fin 3, m ≠ i ∧ m ≠ j := by decide
 
-omit [DecidableEq V] [Fintype V] in
 private theorem mem_aTriple_on_path_eq {G : SimpleGraph V} {a b : Fin 3 → V}
     {R : Fin 3 → List V} (hprism : FormPrism G a b (R 0) (R 1) (R 2))
     (i : Fin 3) {x : V} (hxA : x ∈ ({a 0, a 1, a 2} : Set V)) (hxi : x ∈ R i) :
@@ -64,7 +63,6 @@ private theorem mem_aTriple_on_path_eq {G : SimpleGraph V} {a b : Fin 3 → V}
   · exact congrArg a (FormPrism.index_eq_of_a_mem hprism i 1 hxi)
   · exact congrArg a (FormPrism.index_eq_of_a_mem hprism i 2 hxi)
 
-omit [DecidableEq V] [Fintype V] in
 private theorem mem_bTriple_on_path_eq {G : SimpleGraph V} {a b : Fin 3 → V}
     {R : Fin 3 → List V} (hprism : FormPrism G a b (R 0) (R 1) (R 2))
     (i : Fin 3) {x : V} (hxB : x ∈ ({b 0, b 1, b 2} : Set V)) (hxi : x ∈ R i) :
@@ -75,7 +73,6 @@ private theorem mem_bTriple_on_path_eq {G : SimpleGraph V} {a b : Fin 3 → V}
   · exact congrArg b (FormPrism.index_eq_of_b_mem hprism i 1 hxi)
   · exact congrArg b (FormPrism.index_eq_of_b_mem hprism i 2 hxi)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Removing the first vertex of an induced path leaves a path beginning at its unique
 neighbour of the old first vertex. -/
 private theorem drop_one_data {G : SimpleGraph V} {p : List V} {u v : V}
@@ -84,7 +81,7 @@ private theorem drop_one_data {G : SimpleGraph V} {p : List V} {u v : V}
       u ∉ p.drop 1 ∧
       ∀ x ∈ p.drop 1, (G.Adj x u ↔ x = p[1]'(by omega)) := by
   have h0 : p[0]'(by omega) = u := getElem_zero_of_head? hp.2.1 (by omega)
-  have hnd : p.Nodup := path_nodup hp.1
+  have hnd : p.Nodup := hp.1.nodup
   refine ⟨isPathFrom_drop hp (by omega), ?_, ?_⟩
   · intro hu
     obtain ⟨s, hs, heq⟩ := mem_drop_iff_exists_getElem.mp hu
@@ -95,17 +92,16 @@ private theorem drop_one_data {G : SimpleGraph V} {p : List V} {u v : V}
     constructor
     · intro hadj
       have hadj' : G.Adj (p[1 + s]'hs) (p[0]'(by omega)) := by rw [heq, h0]; exact hadj
-      have hi := (path_adj_iff hp.1 hs (by omega)).mp hadj'
+      have hi := (hp.1.adj_iff hs (by omega)).mp hadj'
       have hs0 : s = 0 := by omega
       subst s
       rw [← heq]
     · intro hx1
       have hadj : G.Adj (p[1]'(by omega)) (p[0]'(by omega)) :=
-        (path_adj_iff hp.1 (by omega) (by omega)).mpr (Or.inr rfl)
+        (hp.1.adj_iff (by omega) (by omega)).mpr (Or.inr rfl)
       rw [hx1, ← h0]
       exact hadj
 
-omit [DecidableEq V] [Fintype V] in
 /-- Every edge between `f` and a prism rung joins `fn` to `a i` or `f₁` to `b i`. -/
 private theorem cross_edges_two_triangles {G : SimpleGraph V} {a b : Fin 3 → V}
     {R : Fin 3 → List V} {K F : Set V} {f : List V} {f₁ fn : V}
@@ -162,7 +158,6 @@ private theorem cross_edges_two_triangles {G : SimpleGraph V} {a b : Fin 3 → V
       obtain ⟨j, hj⟩ := hBindex k hkB
       exact hABne i j (hi.symm.trans hj)
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `fn` attaches to `a i` and `f₁` attaches to `b i`, then `R i ++ f` is an even hole. -/
 private theorem even_add_of_adj_same_rung {G : SimpleGraph V} (hG : IsBerge G)
     {a b : Fin 3 → V} {R : Fin 3 → List V} {f : List V} {f₁ fn : V}
@@ -183,7 +178,6 @@ private theorem even_add_of_adj_same_rung {G : SimpleGraph V} (hG : IsBerge G)
     exacts [hfb.symm, hfna.symm]
   simpa only [holeLength, List.length_append] using hG.even_of_isHoleList hhole
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `fn` attaches to `a i` and not `a j`, and `f₁` attaches to `b j` (`i ≠ j`), then
 `a i :: (R j ++ f)` is an even hole. -/
 private theorem even_add_one_of_not_adj_a {G : SimpleGraph V} (hG : IsBerge G)
@@ -227,7 +221,6 @@ private theorem even_add_one_of_not_adj_a {G : SimpleGraph V} (hG : IsBerge G)
   simpa only [holeLength, List.length_cons, List.length_append, Nat.add_assoc] using
     hG.even_of_isHoleList hhole
 
-omit [DecidableEq V] [Fintype V] in
 /-- Symmetric version of `even_add_one_of_not_adj_a`: if `fn` attaches to `a i`, `f₁` attaches to
 `b j` (`i ≠ j`), and `f₁` does not attach to `b i`, then `(R i).length + f.length + 1` is even. -/
 private theorem even_add_one_of_not_adj_b {G : SimpleGraph V} (hG : IsBerge G)
@@ -247,10 +240,9 @@ private theorem even_add_one_of_not_adj_b {G : SimpleGraph V} (hG : IsBerge G)
     hij.symm hfbj hfni hnot
   simpa only [List.length_reverse] using hrev
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `fn` attaches to `a 0`, `f₁` attaches to `b 1`, and neither attaches to `a 2` or `b 2`,
 then `a 0 :: (R 2 ++ (b 1 :: f))` is an even hole. -/
-private theorem even_add_two_of_neither_third [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
+private theorem even_add_two_of_neither_third {G : SimpleGraph V} (hG : IsBerge G)
     {a b : Fin 3 → V} {R : Fin 3 → List V} {f : List V} {f₁ fn : V}
     (hprism : FormPrism G a b (R 0) (R 1) (R 2))
     (hf : IsPathFrom G f f₁ fn) (hn : 2 ≤ f.length)
@@ -313,10 +305,9 @@ private theorem even_add_two_of_neither_third [Finite V] {G : SimpleGraph V} (hG
   simpa only [holeLength, List.length_cons, List.length_append, Nat.add_assoc] using
     hG.even_of_isHoleList hhole
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `f₁` attaches to `b 1`, `fn` attaches to `a 2`, and `f₁` does not attach to `b 2`, then
 `(R 2).drop 1 ++ (b 1 :: (f ++ [a 2]))` is an even hole. -/
-private theorem even_add_one_of_adj_a2_not_b2 [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
+private theorem even_add_one_of_adj_a2_not_b2 {G : SimpleGraph V} (hG : IsBerge G)
     {a b : Fin 3 → V} {R : Fin 3 → List V} {f : List V} {f₁ fn : V}
     (hprism : FormPrism G a b (R 0) (R 1) (R 2))
     (hf : IsPathFrom G f f₁ fn) (hn : 2 ≤ f.length)
@@ -379,10 +370,9 @@ private theorem even_add_one_of_adj_a2_not_b2 [Finite V] {G : SimpleGraph V} (hG
     simp only [List.length_drop, List.length_cons, List.length_append, List.length_nil]; omega
   rwa [holeLength, List.length_append, heq] at hev
 
-omit [DecidableEq V] [Fintype V] in
 /-- Symmetric version of `even_add_one_of_adj_a2_not_b2` for `f₁` attached to `b 2` and `fn` not
 attached to `a 2`. -/
-private theorem even_add_one_of_adj_b2_not_a2 [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
+private theorem even_add_one_of_adj_b2_not_a2 {G : SimpleGraph V} (hG : IsBerge G)
     {a b : Fin 3 → V} {R : Fin 3 → List V} {f : List V} {f₁ fn : V}
     (hprism : FormPrism G a b (R 0) (R 1) (R 2))
     (hf : IsPathFrom G f f₁ fn) (hn : 2 ≤ f.length)
@@ -404,7 +394,6 @@ private theorem even_add_one_of_adj_b2_not_a2 [Finite V] {G : SimpleGraph V} (hG
     (by simpa only [hτ2] using hfn2)
   simpa only [hτ2, List.length_reverse] using hrev
 
-omit [DecidableEq V] [Fintype V] in
 /-- Packaging the two-triangle outcomes when `fn` attaches to `a 0, a 1` and `f₁` attaches to
 `b 0, b 1`. -/
 private theorem outcome_even_two_triangles {G : SimpleGraph V} {a b : Fin 3 → V}
@@ -435,7 +424,6 @@ private theorem outcome_even_two_triangles {G : SimpleGraph V} {a b : Fin 3 → 
       · exact Or.inr hi
       · exact False.elim (hfn2 (by rw [hxn, hi] at hadj; exact hadj))
 
-omit [DecidableEq V] [Fintype V] in
 /-- Packaging the fourth outcome for `f.reverse` or `f` in the odd parity case. -/
 private theorem outcome_odd_two_triangles {G : SimpleGraph V} {a b : Fin 3 → V}
     {R : Fin 3 → List V} {K : Set V} {f : List V} {f₁ fn : V}
@@ -491,10 +479,9 @@ private theorem outcome_odd_two_triangles {G : SimpleGraph V} {a b : Fin 3 → V
       · exact False.elim (hfn1 (by rw [hxn, hi] at hadj; exact hadj))
       · exact False.elim (hfn2 (by rw [hxn, hi] at hadj; exact hadj))
 
-omit [DecidableEq V] [Fintype V] in
 /-- The parity argument after relabelling the two known endpoint attachments to
 `fn-a 0` and `f₁-b 1`. -/
-private theorem prismPathOutcome_or_reverse_of_adj_a0_b1 [Finite V] (G : SimpleGraph V)
+private theorem prismPathOutcome_or_reverse_of_adj_a0_b1 (G : SimpleGraph V)
     (hG : IsBerge G)
     (a b : Fin 3 → V) (R : Fin 3 → List V) (K F : Set V) (f : List V) (f₁ fn : V)
     (hprism : FormPrism G a b (R 0) (R 1) (R 2))
@@ -506,7 +493,6 @@ private theorem prismPathOutcome_or_reverse_of_adj_a0_b1 [Finite V] (G : SimpleG
     (hfn0 : G.Adj fn (a 0)) (hf₁b1 : G.Adj f₁ (b 1)) :
     PrismPathOutcome G a b R K f f₁ fn ∨
       PrismPathOutcome G a b R K f.reverse fn f₁ := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨-, -, -, hp, -⟩ := formPrism_family.mp hprism
   have hfK : ∀ x ∈ f, ∀ i : Fin 3, x ∉ R i := by
@@ -570,7 +556,6 @@ private theorem prismPathOutcome_or_reverse_of_adj_a0_b1 [Finite V] (G : SimpleG
       (hsome.elim (fun h => Or.inl ⟨h, fun hb => hnotBoth ⟨h, hb⟩⟩)
         (fun h => Or.inr ⟨h, fun ha => hnotBoth ⟨ha, h⟩⟩))
 
-omit [DecidableEq V] [Fintype V] in
 /-- Finds distinct indices `i ≠ j` such that `fn` is adjacent to `a i` and `f₁` is adjacent to
 `b j` when attachments are non-local and lie in the two triangles. -/
 private theorem exists_distinct_triangle_attachments {G : SimpleGraph V} {a b : Fin 3 → V}
@@ -643,11 +628,10 @@ private theorem exists_distinct_triangle_attachments {G : SimpleGraph V} {a b : 
     rcases fin3_cases i with rfl | rfl | rfl
     exacts [Or.inl hsub, Or.inr (Or.inl hsub), Or.inr (Or.inr (Or.inl hsub))])
 
-omit [DecidableEq V] [Fintype V] in
 /-- If the attachments of `F \ {f₁}` lie in the triangle `a` and those of `F \ {fn}` lie in the
 triangle `b`, then the outcome holds for `f` or for its reverse. The path may have to be reversed,
 because the outcome fixes which end carries the two triangle neighbours. -/
-theorem prismPathOutcome_or_reverse_of_two_triangles [Finite V] (G : SimpleGraph V) (hG : IsBerge
+theorem prismPathOutcome_or_reverse_of_two_triangles (G : SimpleGraph V) (hG : IsBerge
     G) (a b : Fin 3 → V)
     (R : Fin 3 → List V)
     (K F : Set V) (f : List V) (f₁ fn : V)

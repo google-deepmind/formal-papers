@@ -93,7 +93,6 @@ theorem not_isWheel_union [Finite V] {G : SimpleGraph V}
     {v : V} (hvC : v ∉ C) (hvY : v ∉ Y) (hvnc : ¬ VertexComplete G v Y) :
     ¬ IsWheel G C (Y ∪ {v}) := by
   classical
-  have := Fintype.ofFinite V
   intro hW
   have hhole : IsHoleList G C := hw.isHoleList
   have hn6 : 6 ≤ C.length := hw.six_le_holeLength
@@ -183,7 +182,6 @@ theorem false_of_complete_triple_neighbour [Finite V] {G : SimpleGraph V}
     (hw3 : VertexComplete G p₃ (Y ∪ {v}))
     (hother : ∀ u ∈ C, G.Adj v u → u ≠ p₁ → u ≠ p₂ → u ≠ p₃ → SameWheelParity G C Y u p₁) :
     False := by
-  have := Fintype.ofFinite V
   classical
   have hhole : IsHoleList G C := hw.isHoleList
   have hn6 : 6 ≤ C.length := hw.six_le_holeLength

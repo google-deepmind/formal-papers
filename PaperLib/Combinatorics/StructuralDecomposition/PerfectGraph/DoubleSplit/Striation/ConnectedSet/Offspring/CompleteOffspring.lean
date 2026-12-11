@@ -42,9 +42,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Let the strip `S` be parallel or co-parallel to the antistrip `T`. Two vertices that both lie in
 the first set of `T`, or both lie in its last set, have a common neighbour in `S`. One end set of
 `S` is complete to the first and middle sets of `T`, and the other is complete to the middle and
@@ -67,7 +66,6 @@ theorem exists_strip_common_neighbour_of_same_end {G : SimpleGraph V} {Sx Tx : S
     · exact ⟨b, hB, h.1.2 hb (Or.inl hp), h.1.2 hb (Or.inl hq)⟩
     · exact ⟨a, hA, h.1.1 ha (Or.inl hp), h.1.1 ha (Or.inl hq)⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Unpacks an offspring vertex into its antirung, endpoints, and endpoint adjacencies to `r` and
 `s`. -/
 private lemma offspring_antirung_data {G : SimpleGraph V} {Tx : Set V × Set V × Set V}
@@ -90,14 +88,13 @@ private lemma offspring_antirung_data {G : SimpleGraph V} {Tx : Set V × Set V �
   have hrb : ¬ G.Adj r b := fun h => hXY b (Or.inr hbY) ⟨h, hsb⟩
   exact ⟨Q, a, b, hQ, huQ, hpath, haX, hbY, hrx₁, hsa, hsb, hrb⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge, let `T` be an antistrip, and let `R` be an odd path from `r` to `s` that
 misses `T` and whose interior has no neighbours in `T`. Suppose every antirung of `T` has one end
 adjacent to `r` and the other adjacent to `s`, and no vertex of the end sets of `T` is adjacent to
 both. Suppose also that any two vertices both in the first set of `T`, or both in its last set, have
 a common neighbour off `R` with no neighbour on `R`. Then the offspring vertices of `T` for the
 neighbours of `r` are complete to those for the neighbours of `s`. -/
-theorem offspringVertices_complete_of_common_neighbours [Finite V] {G : SimpleGraph V} (hG :
+theorem offspringVertices_complete_of_common_neighbours {G : SimpleGraph V} (hG :
     IsBerge G)
     {Tx : Set V × Set V × Set V} (hTx : IsAntistrip G Tx)
     {R : List V} {r s : V} (hR : IsPathFrom G R r s) (hodd : Odd (pathLength R))
@@ -110,7 +107,6 @@ theorem offspringVertices_complete_of_common_neighbours [Finite V] {G : SimpleGr
       ∃ d : V, G.Adj d p ∧ G.Adj d q ∧ d ∉ R ∧ ∀ w ∈ R, ¬ G.Adj d w) :
     G.IsCompleteBetween (offspringVertices G Tx {z : V | G.Adj r z})
       (offspringVertices G Tx {z : V | G.Adj s z}) := by
-  have := Fintype.ofFinite V
   classical
   have hdXY : ∀ w, w ∈ Tx.1 → w ∉ Tx.2.2 := by
     obtain ⟨X, Z, Y⟩ := Tx; obtain ⟨h1, -⟩ := hTx; exact fun w hw => Set.disjoint_left.mp h1 hw

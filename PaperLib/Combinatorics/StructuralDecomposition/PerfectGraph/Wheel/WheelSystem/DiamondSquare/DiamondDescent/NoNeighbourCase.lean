@@ -46,12 +46,11 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Closing the odd path `P` from `q` to `m ∈ X_{t - 2}` through `SR` with `z` and `x (t - 1)`
 produces a hole `z :: x (t - 1) :: P` of length at least six avoiding `Y`. -/
-private theorem isHoleList_of_odd_path_q_to_m [Finite V] {G : SimpleGraph V}
+private theorem isHoleList_of_odd_path_q_to_m {G : SimpleGraph V}
     {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ} {Y : Set V}
     (hd : IsYDiamond G z A₀ x t Y) (ht : 4 ≤ t)
     {q m : V} (hqA2 : q ∈ wheelSystemA G z A₀ x (t - 2)) (hqt1 : G.Adj q (x (t - 1)))
@@ -62,7 +61,6 @@ private theorem isHoleList_of_odd_path_q_to_m [Finite V] {G : SimpleGraph V}
     (hPodd : Odd (pathLength P)) (hPint : ∀ y ∈ interior P, y ∈ SR) :
     IsHoleList G (z :: x (t - 1) :: P) ∧
       6 ≤ holeLength (z :: x (t - 1) :: P) ∧ (∀ y ∈ z :: x (t - 1) :: P, y ∉ Y) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hws, _, _, ⟨hzY, hxY⟩, hVC, _, _, _, _⟩ := id hd
   have ⟨_, _, _, _, _, _, hzadj⟩ := hws
@@ -113,7 +111,6 @@ private theorem isHoleList_of_odd_path_q_to_m [Finite V] {G : SimpleGraph V}
   · obtain ⟨j, hj, rfl⟩ := hmX2; exact hxY j (by omega)
   · exact fun hyY => not_mem_wheelSystemA_of_mem_hub hVC (by omega : t - 2 < t) hyY (hSRsub h')
 
-omit [DecidableEq V] [Fintype V] in
 /-- Forces `Q` to have length two (`Q = [x (t - 1), m, q]`) with an odd path `P` from `q` to `m`
 through `SR`, so that `z :: x (t - 1) :: P` is a hole of length at least six off `Y`. -/
 private theorem exists_hole_of_even_antipath_no_adj [Finite V] {G : SimpleGraph V} (hF5 : InF5 G)
@@ -130,7 +127,6 @@ private theorem exists_hole_of_even_antipath_no_adj [Finite V] {G : SimpleGraph 
       m ∈ wheelSystemX x (t - 2) ∧ Gᶜ.Adj (x (t - 1)) m ∧ Gᶜ.Adj m q ∧
       IsPathFrom G P q m ∧ IsHoleList G (z :: x (t - 1) :: P) ∧
       6 ≤ holeLength (z :: x (t - 1) :: P) ∧ (∀ y ∈ z :: x (t - 1) :: P, y ∉ Y) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hws, _, _, _, _, _, _, _, _⟩ := id hd
   have ⟨_, _, _, _, _, _, hzadj⟩ := hws
@@ -220,10 +216,9 @@ private theorem exists_hole_of_even_antipath_no_adj [Finite V] {G : SimpleGraph 
     isHoleList_of_odd_path_q_to_m hd ht hqA2 hqt1 hSRsub hx1SR hmX2 hcompl1 hcompl2 hP hPodd hPint
   exact ⟨m, P, hmX2, hcompl1, hcompl2, hP, hC, hClen6, hCY⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `q` were not `Y`-complete, an antipath from `q` to `x_t` through `Y` would close with
 `x_{t−1}` and `m` to an antihole of length at least six containing `{q, m, x_{t−1}}`. -/
-private theorem vertexComplete_q_of_no_antihole [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
+private theorem vertexComplete_q_of_no_antihole {G : SimpleGraph V} (hBerge : IsBerge G)
     {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ} {Y : Set V}
     (hd : IsYDiamond G z A₀ x t Y) (ht : 4 ≤ t)
     {q m : V} (hqA2 : q ∈ wheelSystemA G z A₀ x (t - 2))
@@ -232,7 +227,6 @@ private theorem vertexComplete_q_of_no_antihole [Finite V] {G : SimpleGraph V} (
     (hno_antihole : ∀ D : List V, IsAntiholeList G D → 4 < holeLength D →
       q ∈ D → m ∈ D → x (t - 1) ∈ D → False) :
     VertexComplete G q Y := by
-  have := Fintype.ofFinite V
   classical
   have hnonadj : ¬ G.Adj (x t) (x (t - 1)) := ydiamond_top_nonadj hd
   obtain ⟨hws, _, hYanti, ⟨_, hxY⟩, hVC, hnVC, _, hXc, _⟩ := id hd
@@ -294,10 +288,9 @@ private theorem vertexComplete_q_of_no_antihole [Finite V] {G : SimpleGraph V} (
   exact hno_antihole (x (t - 1) :: m :: D) hAH hAHlen6
     (by simp [(isPathFrom_ends_mem hDp).1]) (by simp) (by simp)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Closing an antipath `D` from `z` to `x t` through `Y` with `x (t - 1)`, `m`, and `q` gives an
 antihole of length greater than four. -/
-private theorem isAntiholeList_of_z_xt_antipath [Finite V] {G : SimpleGraph V}
+private theorem isAntiholeList_of_z_xt_antipath {G : SimpleGraph V}
     {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ} {Y : Set V}
     (hd : IsYDiamond G z A₀ x t Y) (ht : 4 ≤ t)
     {q m : V} (hqA2 : q ∈ wheelSystemA G z A₀ x (t - 2))
@@ -307,7 +300,6 @@ private theorem isAntiholeList_of_z_xt_antipath [Finite V] {G : SimpleGraph V}
     (hDmem : ∀ y ∈ D, y = z ∨ y = x t ∨ y ∈ Y) (hDlen : 2 ≤ pathLength D) :
     IsAntiholeList G (q :: ((D ++ [x (t - 1)]) ++ [m])) ∧
       4 < holeLength (q :: ((D ++ [x (t - 1)]) ++ [m])) := by
-  have := Fintype.ofFinite V
   classical
   have hnonadj : ¬ G.Adj (x t) (x (t - 1)) := ydiamond_top_nonadj hd
   obtain ⟨hws, _, _, ⟨_, hxY⟩, hVC, _, _, hXc, _⟩ := id hd
@@ -386,10 +378,9 @@ private theorem isAntiholeList_of_z_xt_antipath [Finite V] {G : SimpleGraph V}
   refine ⟨hAH, ?_⟩
   simp only [holeLength, List.length_cons, List.length_append]; omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `z` were not `Y`-complete, an antipath from `z` to `x_t` through `Y` would close with
 `x_{t−1}`, `m`, and `q` to an antihole of length at least six containing `{q, m, x_{t−1}}`. -/
-private theorem vertexComplete_z_of_no_antihole [Finite V] {G : SimpleGraph V}
+private theorem vertexComplete_z_of_no_antihole {G : SimpleGraph V}
     {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ} {Y : Set V}
     (hd : IsYDiamond G z A₀ x t Y) (ht : 4 ≤ t)
     {q m : V} (hqA2 : q ∈ wheelSystemA G z A₀ x (t - 2))
@@ -398,7 +389,6 @@ private theorem vertexComplete_z_of_no_antihole [Finite V] {G : SimpleGraph V}
     (hno_antihole : ∀ D : List V, IsAntiholeList G D → 4 < holeLength D →
       q ∈ D → m ∈ D → x (t - 1) ∈ D → False) :
     VertexComplete G z Y := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hws, _, hYanti, ⟨hzY, hxY⟩, _, hnVC, _, _, _⟩ := id hd
   have ⟨_, _, _, _, _, _, hzadj⟩ := hws
@@ -432,7 +422,6 @@ private theorem vertexComplete_z_of_no_antihole [Finite V] {G : SimpleGraph V}
       (by omega)
   exact hno_antihole _ hAH hAHlen (by simp) (by simp) (by simp)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `(z, A₀)` be a frame, and let `x₀, …, x_t` be a `Y`-diamond with `t ≥
 4`. Let `q ∈ A_{t−2}` be adjacent to `x_t` and `x_{t−1}`, and let `S` be a connected set with
 `A_{t−3} ⊆ S ⊆ A_{t−2}` that contains a neighbour of `q` and no neighbour of `x_{t−1}`. If there is
@@ -452,7 +441,6 @@ theorem exists_wheel_of_no_adj_set [Finite V] {G : SimpleGraph V} (hG : InF7 G) 
     (hQint : ∀ y ∈ interior Q, y ∈ wheelSystemX x (t - 2))
     (hQeven : Even (pathLength Q)) :
     VertexComplete G z Y ∧ ∃ C : List V, IsWheel G C Y := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hF6, _⟩ := hG
   have ⟨hF5, _⟩ := hF6

@@ -46,12 +46,11 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- A leap in `w.dropLast` for the extended banister `a₁ :: (R ++ [b₂])` yields a larger staircase
 and contradicts maximality. -/
-private theorem false_of_leap_in_dropLast [Finite V]
+private theorem false_of_leap_in_dropLast
     {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V} {R₀ : List V}
     (hK : MaximalStaircase G A C B a₀ R₀ b₀)
     {a b last a₁ b₂ : V} {R w : List V}
@@ -61,7 +60,6 @@ private theorem false_of_leap_in_dropLast [Finite V]
     (hwB : ∀ z ∈ w, VertexComplete G z B)
     {x y : V} (hxW : x ∈ w.dropLast) (hyW : y ∈ w.dropLast)
     (hleapxy : IsLeapForPath G (a₁ :: (R ++ [b₂])) x y) : False := by
-  have := Fintype.ofFinite V
   classical
   have hS : StepConnected G A C B := hK.1.stepConnected
   have hRlen : R.length = pathLength R + 1 := length_eq_pathLength_add_one hR.isPathFrom.1
@@ -110,7 +108,6 @@ private theorem false_of_leap_in_dropLast [Finite V]
     (staircase_adjoin_complete_pair hS hxout hyout hxAB hyAB hxyne hxynadj
       hR hxa hyb hxother hyother hR3)
 
-omit [DecidableEq V] [Fintype V] in
 /-- A banister of length at least three cannot avoid complete edges to `w.dropLast` when `b` misses
 a vertex of `w.dropLast`. -/
 private theorem false_of_long_banister_no_complete_edge [Finite V]
@@ -129,7 +126,6 @@ private theorem false_of_long_banister_no_complete_edge [Finite V]
     (hbnotw : b ∉ w)
     (hbmiss : ¬ VertexComplete G b {z : V | z ∈ w.dropLast})
     (hnoedge : ¬ ∃ u ∈ R, ∃ v ∈ R, EdgeComplete G {z : V | z ∈ w.dropLast} u v) : False := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨hKstair, _⟩, _⟩ := hK
   have hS : StepConnected G A C B := hKstair.stepConnected
@@ -171,7 +167,7 @@ private theorem false_of_long_banister_no_complete_edge [Finite V]
     obtain ⟨b', hb'B⟩ := hS.nonempty.2
     have hzw : z ∈ w := (hW'mem z hzW).1
     by_cases hza : z = a
-    · exact (List.nodup_cons.mp (path_nodup hanti.1)).1 (hza ▸ hzw)
+    · exact (List.nodup_cons.mp hanti.1.nodup).1 (hza ▸ hzw)
     by_cases hzb : z = b
     · exact hbnotw (hzb ▸ hzw)
     · exact hR.interior_anticomplete
@@ -212,7 +208,6 @@ private theorem false_of_long_banister_no_complete_edge [Finite V]
   · obtain ⟨h3, -⟩ := hshort
     omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- In the setting of the trajectory theorem with a tail of more than one vertex, if `b` is not
 complete to the tail minus its last vertex and no edge of `R` is complete to it, then the conclusion
 about trajectories holds. -/
@@ -231,11 +226,10 @@ theorem trajectoryConclusion_of_no_complete_edge [Finite V]
     (hbmiss : ¬ VertexComplete G b {z : V | z ∈ w.dropLast})
     (hnoedge : ¬ ∃ u ∈ R, ∃ v ∈ R, EdgeComplete G {z : V | z ∈ w.dropLast} u v) :
     TrajectoryConclusion G a R b w := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨hKstair, _⟩, _⟩ := hK
   have hS : StepConnected G A C B := hKstair.stepConnected
-  have hwnodup : w.Nodup := (List.nodup_cons.mp (path_nodup hanti.1)).2
+  have hwnodup : w.Nodup := (List.nodup_cons.mp hanti.1.nodup).2
   have hwne : w ≠ [] := List.ne_nil_of_length_pos (by omega)
   have hlastW : w.getLast? = some last := by
     have h := hanti.2.2

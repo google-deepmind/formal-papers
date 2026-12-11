@@ -44,9 +44,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Two `IsPathFrom` witnesses for the same list have the same endpoints. -/
 private theorem end_eq_of_same_path {G : SimpleGraph V} {p : List V} {a b c d : V}
     (h : IsPathFrom G p a b) (h' : IsPathFrom G p c d) : a = c ∧ b = d := by
@@ -54,7 +53,6 @@ private theorem end_eq_of_same_path {G : SimpleGraph V} {p : List V} {a b c d : 
   · exact Option.some.inj (h.2.1.symm.trans h'.2.1)
   · exact Option.some.inj (h.2.2.symm.trans h'.2.2)
 
-omit [Fintype V] [DecidableEq V] in
 /-- In a duplicate-free list with head `u`, membership in the tail means membership and `≠ u`. -/
 private theorem mem_tail_iff_of_nodup {l : List V} (hnd : l.Nodup) {x u : V}
     (hh : l.head? = some u) : x ∈ l.tail ↔ (x ∈ l ∧ x ≠ u) := by
@@ -72,7 +70,6 @@ private theorem mem_tail_iff_of_nodup {l : List V} (hnd : l.Nodup) {x u : V}
         · exact absurd hx hne
         · exact hx
 
-omit [Fintype V] [DecidableEq V] in
 /-- An old rung remains a rung after a new vertex is added to its first end class. -/
 private theorem old_rung_left {G : SimpleGraph V} {A C B : Set V} {f : V} {p : List V}
     (hf : f ∉ stripVertices ((A, C, B) : Set V × Set V × Set V))
@@ -85,17 +82,15 @@ private theorem old_rung_left {G : SimpleGraph V} {A C B : Set V} {f : V} {p : L
   · exact hf (mem_stripVertices_of_isSRung
       ⟨a, b, hpath, ha, hb, htail, hdrop, hint⟩ (List.mem_of_mem_tail hz))
 
-omit [DecidableEq V] [Fintype V] in
 /-- A neighbour of `f` away from the first end of a rung gives a new rung beginning at `f`.
 The last neighbour is used so that the resulting suffix is induced after `f` is prepended. -/
-private theorem new_rung_left [Finite V] {G : SimpleGraph V} {A C B : Set V} {f a b : V}
+private theorem new_rung_left {G : SimpleGraph V} {A C B : Set V} {f a b : V}
     {p : List V}
     (hf : f ∉ stripVertices ((A, C, B) : Set V × Set V × Set V))
     (hp : IsSRung G (A, C, B) p) (hpab : IsPathFrom G p a b)
     (hnear : ∃ z ∈ ({z : V | z ∈ p} \ {a} : Set V), G.Adj f z) :
     ∃ q : List V, IsSRung G (A ∪ {f}, C, B) q ∧ f ∈ q := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨a', b', hpath, haA, hbB, htail, hdrop, hint⟩ := hp
   have hend := end_eq_of_same_path hpath hpab
   rw [hend.1] at haA
@@ -151,12 +146,12 @@ private theorem new_rung_left [Finite V] {G : SimpleGraph V} {A C B : Set V} {f 
       dsimp only [stripVertices]
       rw [← hyf]
       exact Or.inl (Or.inr hyB)
-    · have hynlast : y ≠ p.getLast (path_ne_nil hpab.1) := by
-        have hlast : p.getLast (path_ne_nil hpab.1) = b := by
-          have hh := List.getLast?_eq_some_getLast (l := p) (path_ne_nil hpab.1)
+    · have hynlast : y ≠ p.getLast hpab.1.ne_nil := by
+        have hlast : p.getLast hpab.1.ne_nil = b := by
+          have hh := List.getLast?_eq_some_getLast (l := p) hpab.1.ne_nil
           exact Option.some.inj (hh.symm.trans hpab.2.2)
         simpa only [hlast] using hyb
-      exact hdrop y ((mem_dropLast_iff hnd (path_ne_nil hpab.1)).mpr
+      exact hdrop y ((mem_dropLast_iff hnd hpab.1.ne_nil).mpr
         ⟨hsub y hyq, hynlast⟩) hyB
   · intro y hy
     have hyq : y ∈ (p.drop k).dropLast := hy
@@ -173,17 +168,15 @@ private theorem new_rung_left [Finite V] {G : SimpleGraph V} {A C B : Set V} {f 
     exact (mem_interior_iff_of_pathFrom hpab).mpr
       ⟨hsub y hyall, fun hya => hka (haiff.mp (hya ▸ hyall)), hynb⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Adding `f` to the first end class preserves the strip axioms when `f` has a neighbour away
 from that end on one old rung. -/
-theorem isStrip_adjoin_left [Finite V] {G : SimpleGraph V} {A C B : Set V} {f a b : V} {p : List V}
+theorem isStrip_adjoin_left {G : SimpleGraph V} {A C B : Set V} {f a b : V} {p : List V}
     (hS : IsStrip G (A, C, B))
     (hf : f ∉ stripVertices ((A, C, B) : Set V × Set V × Set V))
     (hp : IsSRung G (A, C, B) p) (hpab : IsPathFrom G p a b)
     (hnear : ∃ z ∈ ({z : V | z ∈ p} \ {a} : Set V), G.Adj f z) :
     IsStrip G (A ∪ {f}, C, B) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hAB, hAC, hBC, hA, hB, hcover⟩ := hS
   obtain ⟨q, hq, hfq⟩ := new_rung_left hf hp hpab hnear
   have hfA : f ∉ A := fun h => hf (Or.inl (Or.inl h))
@@ -205,7 +198,6 @@ theorem isStrip_adjoin_left [Finite V] {G : SimpleGraph V} {A C B : Set V} {f a 
     obtain ⟨r, hr, hzr⟩ := hcover z hzold
     exact ⟨r, old_rung_left hf hr, hzr⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- If `f` copies a vertex of the first end class on `V(T)`, adding `f` preserves parallelity. -/
 theorem parallel_adjoin_left {G : SimpleGraph V} {A C B : Set V}
     {T : Set V × Set V × Set V} {f a : V} (ha : a ∈ A)
@@ -228,28 +220,24 @@ theorem parallel_adjoin_left {G : SimpleGraph V} {A C B : Set V}
         ((hcopy y (by dsimp only [stripVertices]; exact Or.inl (Or.inr hy))).mp hyf.symm).symm
     · exact hYAC hy (Or.inr hzC)
 
-omit [DecidableEq V] [Fintype V] in
 /-- The co-parallel version of `parallel_adjoin_left`. -/
-theorem coParallel_adjoin_left [Finite V] {G : SimpleGraph V} {A C B : Set V}
+theorem coParallel_adjoin_left {G : SimpleGraph V} {A C B : Set V}
     {T : Set V × Set V × Set V} {f a : V} (ha : a ∈ A)
     (hcopy : ∀ z ∈ stripVertices T, G.Adj f z ↔ G.Adj a z)
     (h : CoParallel G (A, C, B) T) : CoParallel G (A ∪ {f}, C, B) T := by
   classical
-  have := Fintype.ofFinite V
   apply parallel_adjoin_left ha _ h
   intro z hz
   exact hcopy z (by simpa using hz)
 
-omit [DecidableEq V] [Fintype V] in
 /-- The mirror of `isStrip_adjoin_left`, adding `f` to the last end class. -/
-theorem isStrip_adjoin_right [Finite V] {G : SimpleGraph V} {A C B : Set V} {f a b : V} {p : List V}
+theorem isStrip_adjoin_right {G : SimpleGraph V} {A C B : Set V} {f a b : V} {p : List V}
     (hS : IsStrip G (A, C, B))
     (hf : f ∉ stripVertices ((A, C, B) : Set V × Set V × Set V))
     (hp : IsSRung G (A, C, B) p) (hpab : IsPathFrom G p a b)
     (hnear : ∃ z ∈ ({z : V | z ∈ p} \ {b} : Set V), G.Adj f z) :
     IsStrip G (A, C, B ∪ {f}) := by
   classical
-  have := Fintype.ofFinite V
   have hSr : IsStrip G (B, C, A) := by
     simpa only [reverseStrip] using isStrip_reverseStrip hS
   have hfr : f ∉ stripVertices ((B, C, A) : Set V × Set V × Set V) := by
@@ -270,7 +258,6 @@ theorem isStrip_adjoin_right [Finite V] {G : SimpleGraph V} {A C B : Set V} {f a
   have hrev := isStrip_reverseStrip hnew
   simpa only [reverseStrip] using hrev
 
-omit [Fintype V] [DecidableEq V] in
 /-- If `f` copies a vertex of the last end class on `V(T)`, adding `f` preserves parallelity. -/
 theorem parallel_adjoin_right {G : SimpleGraph V} {A C B : Set V}
     {T : Set V × Set V × Set V} {f b : V} (hb : b ∈ B)
@@ -296,19 +283,16 @@ theorem parallel_adjoin_right {G : SimpleGraph V} {A C B : Set V}
         ((hcopy x (by dsimp only [stripVertices]; exact Or.inl (Or.inl hx))).mp hxf.symm).symm
     · exact hXBC hx (Or.inr hzC)
 
-omit [DecidableEq V] [Fintype V] in
 /-- The co-parallel version of `parallel_adjoin_right`. -/
-theorem coParallel_adjoin_right [Finite V] {G : SimpleGraph V} {A C B : Set V}
+theorem coParallel_adjoin_right {G : SimpleGraph V} {A C B : Set V}
     {T : Set V × Set V × Set V} {f b : V} (hb : b ∈ B)
     (hcopy : ∀ z ∈ stripVertices T, G.Adj f z ↔ G.Adj b z)
     (h : CoParallel G (A, C, B) T) : CoParallel G (A, C, B ∪ {f}) T := by
   classical
-  have := Fintype.ofFinite V
   apply parallel_adjoin_right hb _ h
   intro z hz
   exact hcopy z (by simpa using hz)
 
-omit [Fintype V] [DecidableEq V] in
 /-- The construction behind `KnotFromTwist.exists_knot_of_twist`, with the four structural
 pieces supplied directly instead of through a full striation.  This form is needed while the
 odd-rung clause of an enlarged striation is still being proved. -/
@@ -423,7 +407,6 @@ private theorem exists_knot_of_twist_data {G : SimpleGraph V}
           ((coParallel_reverseStrip_left _ _).mpr
             ((coParallel_reverseStrip_right _ _).mpr b22))⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- Every rung of a strip has length at least one because the two end sets are disjoint. -/
 private theorem one_le_pathLength_of_rung {G : SimpleGraph V}
     {R : Set V × Set V × Set V} {p : List V} (hR : IsStrip G R) (hp : IsSRung G R p) :
@@ -442,7 +425,6 @@ private theorem one_le_pathLength_of_rung {G : SimpleGraph V}
   have hzb : z = b := Option.some.inj (by simpa using hpath.2.2)
   exact Set.disjoint_left.mp hAB ha (hza.symm.trans hzb ▸ hb)
 
-omit [Fintype V] [DecidableEq V] in
 /-- Swapping the two strips preserves being a twist. -/
 private theorem isTwist_swap_strips {G : SimpleGraph V}
     {S₁ S₂ T₁ T₂ : Set V × Set V × Set V}
@@ -457,7 +439,6 @@ private theorem isTwist_swap_strips {G : SimpleGraph V}
   · exact Or.inr ⟨Or.inr ⟨h1.2, h1.1⟩, Or.inr ⟨h2.2, h2.1⟩⟩
   · exact Or.inr ⟨Or.inr ⟨h1.2, h1.1⟩, Or.inl ⟨h2.2, h2.1⟩⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- Replacing the first strip preserves a twist when parallel and co-parallel relations hold. -/
 private theorem isTwist_replace_left {G : SimpleGraph V}
     {S₁ R S₂ T₁ T₂ : Set V × Set V × Set V}
@@ -476,7 +457,6 @@ private theorem isTwist_replace_left {G : SimpleGraph V}
   · exact Or.inr ⟨Or.inr ⟨hc₂ h1.1, h1.2⟩, Or.inl ⟨hp₁ h2.1, h2.2⟩⟩
   · exact Or.inr ⟨Or.inr ⟨hc₂ h1.1, h1.2⟩, Or.inr ⟨hc₁ h2.1, h2.2⟩⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `(S, T)` be a striation of a Berge graph and `f` a vertex off it with no neighbour in strips
 other than `Sᵢ`. Let `R` be a strip with vertex set `V(Sᵢ) ∪ {f}` that is parallel to every
 antistrip that `Sᵢ` is parallel to, and co-parallel to every antistrip that `Sᵢ` is co-parallel to.
@@ -492,7 +472,6 @@ theorem odd_rungs_of_replacement [Finite V] {G : SimpleGraph V} {m n : ℕ}
     (hco : ∀ j : Fin n, CoParallel G (S i) (T j) → CoParallel G R (T j)) :
     ∀ p : List V, IsSRung G R p → Odd (pathLength p) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hstrips, hantis, hdisjS, hdisjT, hdisjST, hoddS, hoddT, hm2, -,
     hantiS, hcompT_L, -, htwS, -⟩ := hL
   intro p hp

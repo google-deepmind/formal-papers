@@ -176,7 +176,6 @@ theorem components_of_stronglyMaximalStaircase
       attachments H F (A₀ ∪ B₀) = ∅ ∧
         (attachments H F (A ∪ C)).Nonempty ∧ (attachments H F (B ∪ C)).Nonempty) := by
   classical
-  have := Fintype.ofFinite V
   intro VS A₀ B₀ N H₀ M D
   have hDichotomy := component_attachments_dichotomy H hBerge hK4 heven
     h1breaker h3breaker hskew A C B a₀ b₀ R₀ hstairs

@@ -47,7 +47,6 @@ variable {V : Type*}
 theorem not_admitsStarCutset_of_minimumImperfect [Finite V]
     (G : SimpleGraph V) (hG : MinimumImperfect G) :
     ¬ AdmitsStarCutset G := by
-  have := Fintype.ofFinite V
   classical
   rintro ⟨A, B, ⟨hAB, hABdisj, hAconn, -⟩, v, hvB, hvcomplete⟩
   obtain ⟨X, Y, hXne, hYne, hXYdisj, hXYA, hXYanti⟩ :=

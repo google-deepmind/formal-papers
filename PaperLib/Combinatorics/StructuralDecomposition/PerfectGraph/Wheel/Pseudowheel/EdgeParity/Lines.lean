@@ -80,7 +80,6 @@ theorem line_odd_of_first_end_not_YComplete [Finite V]
     (hwit : ∃ (h : ℕ) (hh : h < p.length), j < h ∧ VertexComplete G (p[h]'hh) Y) :
     Odd j := by
   classical
-  have := Fintype.ofFinite V
   have hrl : p.reverse.length = p.length := List.length_reverse
   have hFromR : IsPathFrom G p.reverse pₙ p₁ := isPathFrom_reverse ⟨hp, hhead, hlast⟩
   have hpXY' : ∀ w ∈ p.reverse, w ∉ X ∪ Y := fun w hw => hpXY w (List.mem_reverse.mp hw)
@@ -127,11 +126,10 @@ private theorem second_witness {N : ℕ} {c : ℕ → Prop} [DecidablePred c]
   omega
 
 /-- At least two `Y`-complete vertices on `p` give at least two indices satisfying `YIdx`. -/
-private theorem two_le_yIdx_card [Finite V] {G : SimpleGraph V} {Y : Set V}
+private theorem two_le_yIdx_card {G : SimpleGraph V} {Y : Set V}
     {p : List V} {p₁ : V} [DecidablePred (YIdx G Y p)]
     (h2 : 2 ≤ {w : V | w ∈ p ∧ VertexComplete G w Y}.ncard) :
     2 ≤ ((Finset.range p.length).filter (YIdx G Y p)).card := by
-  have := Fintype.ofFinite V
   have h1 : 1 < {w : V | w ∈ p ∧ VertexComplete G w Y}.ncard := by omega
   obtain ⟨u, hu, -⟩ := Set.exists_ne_of_one_lt_ncard h1 p₁
   obtain ⟨v, hv, hvu⟩ := Set.exists_ne_of_one_lt_ncard h1 u
@@ -157,7 +155,6 @@ private theorem yIdx_pair_count_parity [Finite V]
     ((Finset.range (p.length - 1)).filter
         (fun k => YIdx G Y p k ∧ YIdx G Y p (k + 1))).card % 2 =
       ((if YIdx G Y p 0 then 1 else 0) + (if YIdx G Y p (p.length - 1) then 1 else 0)) % 2 := by
-  have := Fintype.ofFinite V
   classical
   have h0lt : 0 < p.length := by omega
   have hLlt : p.length - 1 < p.length := by omega
@@ -223,7 +220,6 @@ theorem completeEdge_count_parity [Finite V]
     (h2 : 2 ≤ {w : V | w ∈ p ∧ VertexComplete G w Y}.ncard) :
     {e : Sym2 V | ∃ u ∈ p, ∃ v ∈ p, e = s(u, v) ∧ EdgeComplete G Y u v}.ncard % 2 =
       {w : V | (w = p₁ ∨ w = pₙ) ∧ VertexComplete G w Y}.ncard % 2 := by
-  have := Fintype.ofFinite V
   classical
   have h0lt : 0 < p.length := by omega
   have hLlt : p.length - 1 < p.length := by omega

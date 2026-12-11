@@ -93,7 +93,7 @@ there are an injective map `ι` from the vertices of `J` onto the branch-vertice
 every edge `uv` of `J` a branch `B u v` of `H` from `ι u` to `ι v`, such that `φ` sends the edges of
 `B u v` onto the vertices of `R u v`. Also, every branch of `H` has the same edges as some `B u v`.
 -/
-theorem exists_branch_dictionary_of_iso {V : Type*} [Finite V] {U W : Type*}
+theorem exists_branch_dictionary_of_iso {V : Type*} {U W : Type*}
     [Finite U] [Finite W] (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
     (H : SimpleGraph W) (R : U → U → List V) (hForms : FormsLineGraph G J S N R H)
@@ -105,9 +105,6 @@ theorem exists_branch_dictionary_of_iso {V : Type*} [Finite V] {U W : Type*}
         {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
           e ∈ trackEdges (B u v) ∧ x = (↑(φ ⟨e, he⟩) : V)} = {x : V | x ∈ R u v}) ∧
       (∀ q : List W, IsBranch H q → ∃ u v : U, J.Adj u v ∧ trackEdges q = trackEdges (B u v)) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   classical
   obtain ⟨ι₀, T, hι₀, htrack, hlen, hrev, hdisjint, hnew, hcover, hedges⟩ := hForms.2.1.1
   have hdeg : ∀ u : U, 3 ≤ (J.neighborSet u).ncard :=

@@ -64,7 +64,6 @@ theorem odd_pathLength_from_next_term [Finite V] {G : SimpleGraph V} (hG : InF8 
     (hr : VertexComplete G r Y)
     (hRnc : ∀ v ∈ Rp, v ≠ r → ¬ VertexComplete G v Y) :
     Odd (pathLength Rp) := by
-  have := Fintype.ofFinite V
   classical
   have hcons :=
     wheel_system_tail_facts

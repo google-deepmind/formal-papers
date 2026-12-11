@@ -40,9 +40,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Let `f` lie outside `K`. Suppose that in the complement `f` is complete to `S` and all
 neighbours of `f` in `K` lie in `T`. Let `a` be a vertex outside `W ⊆ K` whose neighbours in the
 complement inside `W` are exactly the vertices of `W` in `S`. If every vertex of `W` in `T` lies in
@@ -75,7 +74,6 @@ section Neighbourhoods
 
 variable {G : SimpleGraph V} {P₁ P₂ Q₁ Q₂ : List V} {a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ : V} {K : Set V}
 
-omit [Fintype V] [DecidableEq V] in
 /-- From a two-clause non-adjacency description between `Q` and `{a, b}`, `a` is nonadjacent to
 `w ∈ Q` precisely when `w = z`. -/
 private theorem not_adj_left_iff_eq {G : SimpleGraph V} {Q : List V} {a b z z' w : V}
@@ -85,7 +83,6 @@ private theorem not_adj_left_iff_eq {G : SimpleGraph V} {Q : List V} {a b z z' w
   rw [SimpleGraph.adj_comm, hn w hw a (by simp)]
   exact ⟨fun h => h.elim (fun t => t.2) (fun t => absurd t.1 hab), fun h => Or.inl ⟨rfl, h⟩⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- From a two-clause non-adjacency description between `Q` and `{a, b}`, `b` is nonadjacent to
 `w ∈ Q` precisely when `w = z'`. -/
 private theorem not_adj_right_iff_eq {G : SimpleGraph V} {Q : List V} {a b z z' w : V}
@@ -95,7 +92,6 @@ private theorem not_adj_right_iff_eq {G : SimpleGraph V} {Q : List V} {a b z z' 
   rw [SimpleGraph.adj_comm, hn w hw b (by simp)]
   exact ⟨fun h => h.elim (fun t => absurd t.1 hab.symm) (fun t => t.2), fun h => Or.inr ⟨rfl, h⟩⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- The `G̅`-neighbourhoods of the four path ends `b₁, a₁, a₂, b₂` on the rest of a short-path
 knot. -/
 private theorem knot_compl_neighbours_paths
@@ -166,7 +162,6 @@ private theorem knot_compl_neighbours_paths
       have hn := not_adj_right_iff_eq d14 hw hN22
       simp [SimpleGraph.compl_adj, hn, q4.symm, q1, q2, q5]
 
-omit [Fintype V] [DecidableEq V] in
 /-- The `G̅`-neighbourhoods of the first antipath ends `x₁, y₁` on the rest of a short-path knot. -/
 private theorem knot_compl_neighbours_Q₁
     (hknot : IsKnot G P₁ P₂ Q₁ Q₂)
@@ -231,7 +226,6 @@ private theorem knot_compl_neighbours_Q₁
       have e : G.Adj y₁ w := hcomp hL.y₁_mem hw
       simp [SimpleGraph.compl_adj, e, q1, q3]
 
-omit [Fintype V] [DecidableEq V] in
 /-- The `G̅`-neighbourhoods of the second antipath ends `x₂, y₂` on the rest of a short-path
 knot. -/
 private theorem knot_compl_neighbours_Q₂
@@ -298,7 +292,6 @@ private theorem knot_compl_neighbours_Q₂
       have e : G.Adj y₂ w := (hcomp hw hL.y₂_mem).symm
       simp [SimpleGraph.compl_adj, e, q1, q4]
 
-omit [Fintype V] [DecidableEq V] in
 /-- The `G̅`-neighbourhoods of the four antipath ends `x₁, y₁, x₂, y₂` on the rest of a short-path
 knot. -/
 private theorem knot_compl_neighbours_antipaths
@@ -318,7 +311,6 @@ private theorem knot_compl_neighbours_antipaths
   obtain ⟨hx₂, hy₂⟩ := knot_compl_neighbours_Q₂ hknot hP₁ hP₂ hQ₁ hQ₂ hL
   exact ⟨hx₁, hy₁, hx₂, hy₂⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- The `G̅`-neighbourhoods of the eight labelled vertices of a knot whose two paths have
 length `1`, each read off the part of `K` that avoids the label's own path or antipath.
 
@@ -394,7 +386,6 @@ theorem isBranch_and_trackEdges_pair {n : ℕ} {H : SimpleGraph (Fin n)} {u v : 
       simpa using he
   exact ⟨isBranch_of_ends_branch hfrom hadj.ne hint hu hv, hfrom, hedges⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- The image under `φ` of a one-edge branch is a single vertex of `K`. -/
 theorem image_singleton_edge {n : ℕ} {D : SimpleGraph V} {H : SimpleGraph (Fin n)} {K : Set V}
     (phi : H.lineGraph ≃g D.induce K) {e : Sym2 (Fin n)} (he : e ∈ H.edgeSet) :

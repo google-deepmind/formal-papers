@@ -12,6 +12,7 @@ public import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Basic.
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Basic.Anticomponent
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Basic.Hole
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Basic.HoleMinusVertex
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Basic.InducedMap
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -74,8 +75,8 @@ private theorem mem_B_eq_ends_of_adjoinVertex_hole {V : Type*}
       rw [hx0, hjw]; exact hcompl hx0B₁ ⟨hwB, hwB₁⟩
     have hay : (adjoinVertex G B₁).Adj (d[d.length - 1]'(by omega)) (d[j]'hj) := by
       rw [hy0, hjw]; exact hcompl hy0B₁ ⟨hwB, hwB₁⟩
-    have e1 := (hole_adj_iff hd (show 1 < d.length by omega) hj).mp hax
-    have e2 := (hole_adj_iff hd (show d.length - 1 < d.length by omega) hj).mp hay
+    have e1 := (hd.adj_iff (show 1 < d.length by omega) hj).mp hax
+    have e2 := (hd.adj_iff (show d.length - 1 < d.length by omega) hj).mp hay
     have m1 : (1 + 1) % d.length = 2 := Nat.mod_eq_of_lt (by omega)
     have m2 : (d.length - 1 + 1) % d.length = 0 := by
       rw [show d.length - 1 + 1 = d.length from by omega, Nat.mod_self]
@@ -88,14 +89,13 @@ private theorem mem_B_eq_ends_of_adjoinVertex_hole {V : Type*}
 
 /-- Every hole of `G' = adjoinVertex G B₁` that passes through the new vertex `z = Sum.inr ()`
 has even length. -/
-theorem even_holeLength_adjoinVertex {V : Type*} [Finite V]
+theorem even_holeLength_adjoinVertex {V : Type*}
     {G : SimpleGraph V} {A B B₁ : Set V}
     (hAB : A ∪ B = Set.univ) (hbal : Balanced G A B)
     (hB₁ : IsAnticomponent G B B₁)
     {c : List (V ⊕ Unit)} (hc : IsHoleList (adjoinVertex G B₁) c)
     (hz : (Sum.inr () : V ⊕ Unit) ∈ c) :
     Even (holeLength c) := by
-  have := Fintype.ofFinite V
   classical
   by_contra hnoteven
   rw [Nat.not_even_iff_odd, Nat.odd_iff] at hnoteven

@@ -51,13 +51,12 @@ has a neighbour in `A_t`. This file shows that every return path from `x_t` to t
 public section
 namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Reversing an antipath `Q` from `x t` to `qm` with interior in `X_{t - 1}` and appending an
 `X_{t - 1}`-complete vertex `pm ∈ A_t` nonadjacent to `x t` and adjacent to `qm` gives an antipath
 from `qm` to `pm`. -/
-private theorem isAntipathFrom_rev_append_last [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+private theorem isAntipathFrom_rev_append_last {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} {t : ℕ} (ht : 2 ≤ t) (hws : IsWheelSystem G z A₀ x (t + 1)) {pm qm : V}
     {Q : List V} (hpmAt : pm ∈ wheelSystemA G z A₀ x t)
     (hpmc : VertexComplete G pm (wheelSystemX x (t - 1)))
@@ -68,7 +67,6 @@ private theorem isAntipathFrom_rev_append_last [Finite V] {G : SimpleGraph V} {z
     IsPathFrom Gᶜ (Q.reverse ++ [pm]) qm pm ∧
       (∀ w ∈ Q, w = x t ∨ w = qm ∨ w ∈ wheelSystemX x (t - 1)) ∧
       (∀ w ∈ Q.reverse ++ [pm], w = pm ∨ w = x t ∨ w = qm ∨ w ∈ wheelSystemX x (t - 1)) := by
-  have := Fintype.ofFinite V
   classical
   have hpmqmne : pm ≠ qm := fun he => hqmnc (he ▸ hpmc)
   have hpmxt : pm ≠ x t :=
@@ -104,16 +102,14 @@ private theorem isAntipathFrom_rev_append_last [Finite V] {G : SimpleGraph V} {z
     · exact Or.inr (Or.inr (Or.inr he))
   · exact Or.inl (List.mem_singleton.mp hw)
 
-omit [DecidableEq V] [Fintype V] in
 /-- The set `{z, x (t + 1)} ∪ {v | v ∈ p.take n}` is connected and anticomplete to `A_{t - 1}` when
 `n + 2 = p.length`. -/
-private theorem connectedSet_and_sep_prefix_with_z [Finite V] {G : SimpleGraph V} {Y : Set V}
+private theorem connectedSet_and_sep_prefix_with_z {G : SimpleGraph V} {Y : Set V}
     {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ} (h : LastTermHypothesis G Y z A₀ x t) {p : List V}
     (hp : IsAttachingPath G z A₀ x t p) {n : ℕ} (hn : p.length = n + 2) :
     let Yc : Set V := {z, x (t + 1)} ∪ {v : V | v ∈ p.take n}
     ConnectedSet G Yc ∧
       ∀ a ∈ wheelSystemA G z A₀ x (t - 1), ∀ w ∈ Yc, a ≠ w ∧ ¬ G.Adj a w := by
-  have := Fintype.ofFinite V
   classical
   have ⟨_, _, _, ht, hhub, hxt1A, _, _⟩ := h
   have hws : IsWheelSystem G z A₀ x (t + 1) := hhub.isWheelSystem
@@ -161,10 +157,9 @@ private theorem connectedSet_and_sep_prefix_with_z [Finite V] {G : SimpleGraph V
     refine ⟨fun he => hpA1 w (hjw' ▸ List.getElem_mem hjp) (he ▸ ha), fun hadj => ?_⟩
     exact (hpatt j hjp).not.mpr (by omega) ⟨a, ha, by rw [hjw']; exact hadj.symm⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- On `Q.reverse ++ [pm]`, the unique vertex anticomplete to `Yc = {z, x (t + 1)} ∪ p.take n` is
 `pm`. -/
-private theorem vertexComplete_compl_Yc_iff_eq_pm [Finite V] {G : SimpleGraph V} {Y : Set V}
+private theorem vertexComplete_compl_Yc_iff_eq_pm {G : SimpleGraph V} {Y : Set V}
     {z : V} {A₀ : Set V} {x : ℕ → V} {t n l : ℕ} (h : LastTermHypothesis G Y z A₀ x t)
     {p Q : List V} (hp : IsAttachingPath G z A₀ x t p) (hn : p.length = n + 2)
     {pm qm : V} (hMlt : p.length - 1 < p.length) (hpmeq : pm = p[p.length - 1]'hMlt)
@@ -172,7 +167,6 @@ private theorem vertexComplete_compl_Yc_iff_eq_pm [Finite V] {G : SimpleGraph V}
     (hAPmem : ∀ w ∈ Q.reverse ++ [pm], w = pm ∨ w = x t ∨ w = qm ∨ w ∈ wheelSystemX x (t - 1)) :
     ∀ u ∈ Q.reverse ++ [pm],
       VertexComplete Gᶜ u ({z, x (t + 1)} ∪ {v : V | v ∈ p.take n}) ↔ u = pm := by
-  have := Fintype.ofFinite V
   classical
   have ⟨_, _, _, ht, hhub, _, _, _⟩ := h
   have hws : IsWheelSystem G z A₀ x (t + 1) := hhub.isWheelSystem
@@ -181,7 +175,7 @@ private theorem vertexComplete_compl_Yc_iff_eq_pm [Finite V] {G : SimpleGraph V}
     have hh := isPathList_drop hpcons (k := 1) (by simp only [List.length_cons]; omega)
     simpa only [List.drop_succ_cons, List.drop_zero] using hh
   have hxt1p : ∀ (j : ℕ) (hj : j < p.length), G.Adj (x (t + 1)) (p[j]'hj) ↔ j = 0 := fun j hj => by
-    have hh := path_adj_iff hpcons (i := 0) (j := j + 1) (by simp only [List.length_cons]; omega)
+    have hh := hpcons.adj_iff (i := 0) (j := j + 1) (by simp only [List.length_cons]; omega)
       (by simp only [List.length_cons]; omega)
     simp only [List.getElem_cons_zero, List.getElem_cons_succ] at hh; rw [hh]; omega
   have hpmAt : pm ∈ wheelSystemA G z A₀ x t := hpmeq ▸ (hpAboth _ (List.getElem_mem hMlt)).1
@@ -215,10 +209,9 @@ private theorem vertexComplete_compl_Yc_iff_eq_pm [Finite V] {G : SimpleGraph V}
       have hjp : j < p.length := by omega
       have hjw' : (p[j]'hjp) = w := by rw [← hjw, List.getElem_take]
       refine ⟨fun he => ?_, fun hadj => ?_⟩
-      · rw [hpmeq, ← hjw'] at he; have := (path_nodup hppath).getElem_inj_iff.mp he; omega
+      · rw [hpmeq, ← hjw'] at he; have := (hppath.nodup).getElem_inj_iff.mp he; omega
       · rw [hpmeq, ← hjw'] at hadj; have := (hppath.2.2 (p.length - 1) j hMlt hjp).mp hadj; omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- An odd antipath from `x t` to a neighbour `qm ∈ p` of `pm` contradicts `InF5 Gᶜ` via the
 complete pair `(A_{t - 1}, {z, x (t + 1)} ∪ p.take (p.length - 2))`. -/
 private theorem false_of_odd_antipath_to_path_neighbour [Finite V] {G : SimpleGraph V} {Y : Set V}
@@ -231,7 +224,6 @@ private theorem false_of_odd_antipath_to_path_neighbour [Finite V] {G : SimpleGr
     (hQ : IsAntipathFrom G Q (x t) qm) (hQodd : Odd (pathLength Q))
     (hQ3 : 3 ≤ pathLength Q)
     (hQint : ∀ u ∈ interior Q, u ∈ wheelSystemX x (t - 1)) : False := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hGF, _, hframe, ht, hhub, _, _, _⟩ := h
   have hws : IsWheelSystem G z A₀ x (t + 1) := hhub.isWheelSystem
@@ -285,7 +277,6 @@ private theorem false_of_odd_antipath_to_path_neighbour [Finite V] {G : SimpleGr
     hAP.2.1 hAP.2.2 hXuniq hYuniq
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- The vertex `x t` is not adjacent to the penultimate vertex of `p`, and when `p.length = 1` it is
 not adjacent to `x (t + 1)`. -/
 private theorem not_adj_xt_penultimate_and_last_term [Finite V] {G : SimpleGraph V} {Y : Set V}
@@ -295,7 +286,6 @@ private theorem not_adj_xt_penultimate_and_last_term [Finite V] {G : SimpleGraph
     (hpmc : VertexComplete G pm (wheelSystemX x (t - 1))) (hxtpm : ¬ G.Adj (x t) pm) :
     (∀ (j : ℕ) (hj : j < p.length), j + 2 = p.length → ¬ G.Adj (x t) (p[j]'hj)) ∧
       (p.length = 1 → ¬ G.Adj (x t) (x (t + 1))) := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hGF, _, _, ht, hhub, _, _, _⟩ := h
   have hws : IsWheelSystem G z A₀ x (t + 1) := hhub.isWheelSystem
@@ -350,7 +340,6 @@ private theorem not_adj_xt_penultimate_and_last_term [Finite V] {G : SimpleGraph
       by_contra hsne; exact hsp₁ (hpmc (x s) ⟨s, by omega, rfl⟩).symm
     rw [hs] at hsx; exact hsx hadj
 
-omit [DecidableEq V] [Fintype V] in
 /-- For a neighbour `qm ∈ A_{t - 1}` of `pm` and `x t`, there is a hole `[qm] ++ R` of length at
 least `5` through `x t`, `qm`, and `pm`. -/
 private theorem exists_hole_through_qm [Finite V] {G : SimpleGraph V} {Y : Set V} {z : V}
@@ -362,7 +351,6 @@ private theorem exists_hole_through_qm [Finite V] {G : SimpleGraph V} {Y : Set V
     (hqmA : qm ∈ wheelSystemA G z A₀ x (t - 1)) (hxtqm : G.Adj (x t) qm) :
     ∃ R : List V, IsHoleList G ([qm] ++ R) ∧ 4 < holeLength ([qm] ++ R) ∧
       x t ∈ R ∧ pm ∈ R := by
-  have := Fintype.ofFinite V
   classical
   have ⟨_, _, _, ht, hhub, hxt1A, _, _⟩ := h
   have hws : IsWheelSystem G z A₀ x (t + 1) := hhub.isWheelSystem
@@ -378,7 +366,7 @@ private theorem exists_hole_through_qm [Finite V] {G : SimpleGraph V} {Y : Set V
     simpa only [List.drop_succ_cons, List.drop_zero] using hh
   have hpA : ∀ v ∈ p, v ∈ wheelSystemA G z A₀ x t := fun v hv => (hpAboth v hv).1
   have hxt1p : ∀ (j : ℕ) (hj : j < p.length), G.Adj (x (t + 1)) (p[j]'hj) ↔ j = 0 := fun j hj => by
-    have hh := path_adj_iff hpcons (i := 0) (j := j + 1) (by simp only [List.length_cons]; omega)
+    have hh := hpcons.adj_iff (i := 0) (j := j + 1) (by simp only [List.length_cons]; omega)
       (by simp only [List.length_cons]; omega)
     simp only [List.getElem_cons_zero, List.getElem_cons_succ] at hh; rw [hh]; omega
   have hpmA : pm ∈ wheelSystemA G z A₀ x t := hpmeq ▸ hpA _ (List.getElem_mem hMlt)
@@ -433,7 +421,7 @@ private theorem exists_hole_through_qm [Finite V] {G : SimpleGraph V} {Y : Set V
         have hadj := path_adj_succ hR.1 (i := 1) (by omega)
         rwa [getElem_congr_idx R (show 1 + 1 < R.length by omega) hRlt (by omega), hRlast] at hadj
       rcases hRmem _ (List.getElem_mem h1lt) with he | he | he | he
-      · have := (path_nodup hR.1).getElem_inj_iff.mp (by rw [hR0, he] : R[0]'hRpos = R[1]'h1lt)
+      · have := (hR.1.nodup).getElem_inj_iff.mp (by rw [hR0, he] : R[0]'hRpos = R[1]'h1lt)
         omega
       · exact wheelSystemA_no_nbr hpmA (he ▸ hadj2)
       · rw [he] at hadj1 hadj2
@@ -451,7 +439,6 @@ private theorem exists_hole_through_qm [Finite V] {G : SimpleGraph V} {Y : Set V
   refine ⟨R, hhole, by simp only [holeLength, List.length_append, List.length_singleton]; omega,
     by rw [← hR0]; exact List.getElem_mem hRpos, by rw [← hRlast]; exact List.getElem_mem hRlt⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- A hole through `x t`, `qm ∈ A_{t - 1}`, and `pm` meets the antihole `[z] ++ (Q.reverse ++ [pm])`
 in three vertices, contradicting `InF6 G`. -/
 private theorem false_of_odd_antipath_to_A_neighbour [Finite V] {G : SimpleGraph V} {Y : Set V}
@@ -464,7 +451,6 @@ private theorem false_of_odd_antipath_to_A_neighbour [Finite V] {G : SimpleGraph
     (hqmnc : ¬ VertexComplete G qm (wheelSystemX x (t - 1)))
     (hQ : IsAntipathFrom G Q (x t) qm) (hQ3 : 3 ≤ pathLength Q)
     (hQint : ∀ u ∈ interior Q, u ∈ wheelSystemX x (t - 1)) : False := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hGF, _, _, ht, hhub, _, _, _⟩ := h
   have ⟨hInF6, _⟩ := hGF
@@ -538,17 +524,15 @@ private theorem false_of_odd_antipath_to_A_neighbour [Finite V] {G : SimpleGraph
   have := Set.ncard_le_ncard hsub3 (Set.toFinite _)
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `pm ∈ A_t` is `X_{t - 1}`-complete and nonadjacent to `a = x t`, and `Q` is an odd antipath
 from `a` to `b` with interior in `X_{t - 1}`, then `pm` is adjacent to `b`. -/
-private theorem adj_last_of_odd_antipath [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
+private theorem adj_last_of_odd_antipath {G : SimpleGraph V} (hBerge : IsBerge G)
     {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ} (ht : 2 ≤ t) (hws : IsWheelSystem G z A₀ x (t + 1))
     {pm a b : V} {Q : List V} (hax : a = x t) (hpmA : pm ∈ wheelSystemA G z A₀ x t)
     (hpmc : VertexComplete G pm (wheelSystemX x (t - 1))) (hxtpm : ¬ G.Adj a pm)
     (hqmnc : ¬ VertexComplete G b (wheelSystemX x (t - 1)))
     (hQ : IsAntipathFrom G Q a b) (hQodd : Odd (pathLength Q)) (hQ3 : 3 ≤ pathLength Q)
     (hQint : ∀ u ∈ interior Q, u ∈ wheelSystemX x (t - 1)) : G.Adj pm b := by
-  have := Fintype.ofFinite V
   classical
   by_contra hnadj
   have hpmne_a : pm ≠ a := fun he =>
@@ -590,7 +574,6 @@ private theorem adj_last_of_odd_antipath [Finite V] {G : SimpleGraph V} (hBerge 
   have hql := pathLength.eq_1 Q
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- A length-two return path `[a, b, e]` from `x t` to `r` accompanied by an odd antipath `Q` from
 `a` to `b` with interior in `X_{t - 1}` yields a contradiction whether `b` lies in `A_{t - 1}` or
 in `p`. -/
@@ -602,7 +585,6 @@ private theorem false_of_short_return_antipath [Finite V] {G : SimpleGraph V} {Y
     (hin : ∀ v ∈ ([a, b, e] : List V), v ≠ x t → v ∈ wheelSystemA G z A₀ x (t - 1) ∨ v ∈ p)
     {Q : List V} (hQ : IsAntipathFrom G Q a b) (hQodd : Odd (pathLength Q))
     (hQint : ∀ u ∈ interior Q, u ∈ wheelSystemX x (t - 1)) : False := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hGF, _, hframe, ht, hhub, _, _, _⟩ := h
   have hws : IsWheelSystem G z A₀ x (t + 1) := hhub.isWheelSystem
@@ -612,7 +594,7 @@ private theorem false_of_short_return_antipath [Finite V] {G : SimpleGraph V} {Y
   have hax : a = x t := by
     have := getElem_zero_of_head? hR.2.1 (by simp only [List.length_cons, List.length_nil]; omega)
     simpa only [List.getElem_cons_zero] using this
-  have hnd : ([a, b, e] : List V).Nodup := path_nodup hR.1
+  have hnd : ([a, b, e] : List V).Nodup := hR.1.nodup
   simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or] at hnd
   obtain ⟨⟨hab, _⟩, hbe, _⟩ := hnd
   have hre : r = e := by
@@ -661,7 +643,6 @@ private theorem false_of_short_return_antipath [Finite V] {G : SimpleGraph V} {Y
   · exact false_of_odd_antipath_to_path_neighbour h hp hplast hpmc hxtpm hpmb hbp hqmnc hQ hQodd
       hQ3 hQint
 
-omit [DecidableEq V] [Fintype V] in
 /-- Every return path `R` from `x t` to its unique `X_{t - 1}`-complete vertex `r` inside
 `A_{t - 1} ∪ p` has odd length. -/
 private theorem odd_pathLength_of_return_path [Finite V] {G : SimpleGraph V} {Y : Set V} {z : V}
@@ -671,7 +652,6 @@ private theorem odd_pathLength_of_return_path [Finite V] {G : SimpleGraph V} {Y 
     (huniq : ∀ v ∈ R, VertexComplete G v (wheelSystemX x (t - 1)) ↔ v = r)
     (hin : ∀ v ∈ R, v ≠ x t → v ∈ wheelSystemA G z A₀ x (t - 1) ∨ v ∈ p) :
     Odd (pathLength R) := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hGF, _, _, ht, hhub, _, _, _⟩ := h
   have hws : IsWheelSystem G z A₀ x (t + 1) := hhub.isWheelSystem
@@ -718,7 +698,6 @@ private theorem odd_pathLength_of_return_path [Finite V] {G : SimpleGraph V} {Y 
     rw [hca, hdb] at hQ
     exact false_of_short_return_antipath h hp hc2 hR huniq hin hQ hQodd hQint
 
-omit [DecidableEq V] [Fintype V] in
 /-- Assume the hypotheses of the last-term theorem: `G` is in `F₇` with no pseudowheel with hub `Y`,
 `x₀, …, x_{t+1}` is a wheel system with hub `Y` and `t ≥ 2`, `x_{t+1}` has no neighbour in
 `A_{t−1}`, at most one member of `Y` has no neighbour in `A_{t−1} ∪ {x_{t+1}}`, and any such member
@@ -732,7 +711,6 @@ theorem oddReturnPaths_of_isAttachingPath [Finite V] {G : SimpleGraph V} {Y : Se
     (hp : IsAttachingPath G z A₀ x t p) (hc2 : HasCommonNonneighbour G x t p) :
     OddReturnPaths G z A₀ x t p := by
   classical
-  have := Fintype.ofFinite V
   intro R r hR huniq hin
   have hodd := odd_pathLength_of_return_path h hp hc2 hR huniq hin
   refine ⟨hodd, ?_⟩
@@ -752,7 +730,7 @@ theorem oddReturnPaths_of_isAttachingPath [Finite V] {G : SimpleGraph V} {Y : Se
     simpa only [hRlen] using this
   have hrne : r ≠ x t := by
     rw [← hR0, ← hR1]
-    exact fun he => by have := (path_nodup hR.1).getElem_inj_iff.mp he; omega
+    exact fun he => by have := (hR.1.nodup).getElem_inj_iff.mp he; omega
   have hrmem : r ∈ R := mem_of_getLast?_eq_some hR.2.2
   have hrc : VertexComplete G r (wheelSystemX x (t - 1)) := (huniq r hrmem).mpr rfl
   have hadj : G.Adj (x t) r := by
@@ -767,23 +745,21 @@ theorem oddReturnPaths_of_isAttachingPath [Finite V] {G : SimpleGraph V} {Y : Se
   · exact wheelSystemA_no_complete hrA hrc
   · exact wheelSystemA_no_complete (hpAboth r hrp).1 hrct
 
-omit [DecidableEq V] [Fintype V] in
 /-- Odd return paths forbid a non-complete vertex `p[l]` of `p` from being adjacent to both `x t`
 and `p[p.length - 1]`. -/
-private theorem no_short_return_to_last [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+private theorem no_short_return_to_last {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} {t : ℕ} (ht : 2 ≤ t) (hws : IsWheelSystem G z A₀ x (t + 1)) {p : List V}
     (hp : IsAttachingPath G z A₀ x t p) (hMp : p.length - 1 < p.length)
     (hpmc : VertexComplete G (p[p.length - 1]'hMp) (wheelSystemX x (t - 1)))
     (hc5 : OddReturnPaths G z A₀ x t p) {l : ℕ} (hl : l < p.length)
     (hlc : ¬ VertexComplete G (p[l]'hl) (wheelSystemX x (t - 1))) (hlne : l ≠ p.length - 1)
     (hadj : G.Adj (x t) (p[l]'hl)) (hadj2 : G.Adj (p[l]'hl) (p[p.length - 1]'hMp)) : False := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hpcons, _, hpAboth, _⟩ := hp
   have hppath : IsPathList G p := by
     have := isPathList_drop hpcons (k := 1) (by simp only [List.length_cons]; omega)
     simpa only [List.drop_succ_cons, List.drop_zero] using this
-  have hnd : p.Nodup := path_nodup hppath
+  have hnd : p.Nodup := hppath.nodup
   have hxtnotp : x t ∉ p := fun hm =>
     x_notMem_wheelSystemA hws (j := t) (by omega) (hpAboth _ hm).1
   have hxtnotX : ¬ VertexComplete G (x t) (wheelSystemX x (t - 1)) :=
@@ -840,10 +816,9 @@ private theorem no_short_return_to_last [Finite V] {G : SimpleGraph V} {z : V} {
     · exact Or.inr (List.getElem_mem hMp)
   exact Nat.not_odd_iff_even.mpr ⟨1, rfl⟩ (hc5 _ _ htri hu hin).1
 
-omit [DecidableEq V] [Fintype V] in
 /-- Gluing `x (t + 1) :: p.take i` to a return path `R` from `x t` to `p[p.length - 1]` gives an
 induced path from `x (t + 1)` to `p[p.length - 1]` with `x (t + 1) ∉ R`. -/
-private theorem isPathFrom_glued_prefix_return [Finite V] {G : SimpleGraph V} {Y : Set V}
+private theorem isPathFrom_glued_prefix_return {G : SimpleGraph V} {Y : Set V}
     {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ} (h : LastTermHypothesis G Y z A₀ x t)
     {p q R : List V} {i : ℕ} (hp : IsAttachingPath G z A₀ x t p)
     (hpref : p <+: q) (hi3 : 3 ≤ i) (hile : i + 2 ≤ p.length)
@@ -854,7 +829,6 @@ private theorem isPathFrom_glued_prefix_return [Finite V] {G : SimpleGraph V} {Y
     (hRdec : ∀ v ∈ R, v = x t ∨ v = p[p.length - 1]'hMp ∨ v ∈ wheelSystemA G z A₀ x (t - 1)) :
     IsPathFrom G ((x (t + 1) :: p.take i) ++ R) (x (t + 1)) (p[p.length - 1]'hMp) ∧
       x (t + 1) ∉ R := by
-  have := Fintype.ofFinite V
   classical
   have ⟨_, _, _, ht, hhub, hxt1A, _, _⟩ := h
   have hws : IsWheelSystem G z A₀ x (t + 1) := hhub.isWheelSystem
@@ -862,9 +836,9 @@ private theorem isPathFrom_glued_prefix_return [Finite V] {G : SimpleGraph V} {Y
   have hppath : IsPathList G p := by
     have := isPathList_drop hpcons (k := 1) (by simp only [List.length_cons]; omega)
     simpa only [List.drop_succ_cons, List.drop_zero] using this
-  have hnd : p.Nodup := path_nodup hppath
+  have hnd : p.Nodup := hppath.nodup
   have hxtnotp : x t ∉ p := fun hm => x_notMem_wheelSystemA hws (j := t) (by omega) (hpAboth _ hm).1
-  have hxt1notp : x (t + 1) ∉ p := (List.nodup_cons.mp (path_nodup hpcons)).1
+  have hxt1notp : x (t + 1) ∉ p := (List.nodup_cons.mp hpcons.nodup).1
   have hsplit : (x (t + 1) :: q).take i = x (t + 1) :: q.take (i - 1) := by
     obtain ⟨i', rfl⟩ : ∃ i', i = i' + 1 := ⟨i - 1, by omega⟩; rfl
   have hMid : IsPathFrom G (x (t + 1) :: p.take i) (x (t + 1)) (p[i - 1]'hi1p) := by
@@ -923,7 +897,6 @@ private theorem isPathFrom_glued_prefix_return [Finite V] {G : SimpleGraph V} {Y
       fun ⟨h1, h2⟩ => h1 ▸ h2 ▸ hspi'.symm⟩
   exact ⟨glue_path hMid hRpath hdisj hcross, hdisj _ List.mem_cons_self⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Gluing the prefix `x (t + 1) :: p.take i` to a return path `R` from `x t` to `p[p.length - 1]`
 gives an odd path with `X_{t - 1}`-complete ends, contradicting `WheelPathHypotheses.even`. -/
 private theorem false_of_glued_prefix_and_return [Finite V] {G : SimpleGraph V} {Y : Set V}
@@ -941,7 +914,6 @@ private theorem false_of_glued_prefix_and_return [Finite V] {G : SimpleGraph V} 
     (hRdec : ∀ v ∈ R, v = x t ∨ v = p[p.length - 1]'hMp ∨ v ∈ wheelSystemA G z A₀ x (t - 1))
     (hRu : ∀ v ∈ R, VertexComplete G v (wheelSystemX x (t - 1)) ↔ v = p[p.length - 1]'hMp)
     (hRlen : 4 ≤ R.length) (hRlenEven : Even R.length) : False := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hGF, _, _, ht, hhub, _, _, _⟩ := h
   have ⟨hws, hYne, hYanti, _, _, hxY, _⟩ := hhub
@@ -949,9 +921,9 @@ private theorem false_of_glued_prefix_and_return [Finite V] {G : SimpleGraph V} 
   have hppath : IsPathList G p := by
     have := isPathList_drop hpcons (k := 1) (by simp only [List.length_cons]; omega)
     simpa only [List.drop_succ_cons, List.drop_zero] using this
-  have hnd : p.Nodup := path_nodup hppath
+  have hnd : p.Nodup := hppath.nodup
   have hpA : ∀ v ∈ p, v ∈ wheelSystemA G z A₀ x t := fun v hv => (hpAboth v hv).1
-  have hxt1notp : x (t + 1) ∉ p := (List.nodup_cons.mp (path_nodup hpcons)).1
+  have hxt1notp : x (t + 1) ∉ p := (List.nodup_cons.mp hpcons.nodup).1
   have hMiddec : ∀ w ∈ x (t + 1) :: p.take i,
       w = x (t + 1) ∨ ∃ (l : ℕ) (hl : l < p.length), l < i ∧ (p[l]'hl) = w := fun w hw => by
     rcases List.mem_cons.mp hw with he | hw
@@ -1005,7 +977,6 @@ private theorem false_of_glued_prefix_and_return [Finite V] {G : SimpleGraph V} 
   obtain ⟨g, hg⟩ := hev
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Assume the hypotheses of the last-term theorem: `G` is in `F₇` with no pseudowheel with hub `Y`,
 `x₀, …, x_{t+1}` is a wheel system with hub `Y` and `t ≥ 2`, `x_{t+1}` has no neighbour in
 `A_{t−1}`, at most one member of `Y` has no neighbour in `A_{t−1} ∪ {x_{t+1}}`, and any such member
@@ -1021,7 +992,6 @@ theorem not_vertexComplete_last_term_of_extended [Finite V] {G : SimpleGraph V} 
       ¬ VertexComplete G q[l] (wheelSystemX x (t - 1)))
     (hc5 : OddReturnPaths G z A₀ x t p) :
     ¬ VertexComplete G (x (t + 1)) (wheelSystemX x (t - 1)) := by
-  have := Fintype.ofFinite V
   classical
   intro hxc
   have ⟨_, _, hframe, ht, hhub, _, _, _⟩ := h

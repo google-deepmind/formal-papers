@@ -78,8 +78,6 @@ private theorem unique_strip_of_local_outside {V U : Type*} [Finite V] [Finite U
           (attachments G F (stripSystemVertices J S)).Nonempty ∧
           attachments G F (stripSystemVertices J S) ⊆ T ∧
           ∀ v : U, ¬ attachments G F (stripSystemVertices J S) ⊆ N v := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   intro F hF hFne
   have hZdisj : Disjoint (Set.univ \ stripSystemVertices J S) (stripSystemVertices J S) :=
@@ -148,8 +146,6 @@ private theorem majorForStripSystem_eq_empty_of_maximal {V U : Type*} [Finite V]
     {y : V | MajorForStripSystem G J S N y} = ∅ ∧
     ∀ F : Set V, IsComponent G (Set.univ \ stripSystemVertices J S) F →
       LocalForStripSystem J S N (attachments G F (stripSystemVertices J S)) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hNoOvershadowed, hLocalWithMajor⟩ :=
     not_overshadowed_and_local_of_maximal G hG J hJ n H₀ S₀ N₀ hS₀ hS₀nondeg
@@ -172,9 +168,8 @@ private theorem majorForStripSystem_eq_empty_of_maximal {V U : Type*} [Finite V]
   rw [hYempty, Set.union_empty, Set.compl_eq_univ_sdiff]
   exact hF
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge and let `L(J)` appear in `G` through `H₀`, where `J` is 3-connected and no
 `J`-enlargement has a nondegenerate appearance in `G`. Suppose also that if the appearance is
 degenerate then `H₀` and `J` are `K₃,₃` and no `J`-enlargement appears in `Gᶜ`. Then `G` is
@@ -198,8 +193,6 @@ theorem lineGraph_or_proper2Join_or_balancedSkewPartition [Finite V] {U : Type*}
     Nonempty (G ≃g H₀.lineGraph) ∨
     (¬ Nonempty (H₀ ≃g completeBipartiteGraph (Fin 3) (Fin 3)) ∧ AdmitsProper2Join G) ∨
     AdmitsBalancedSkewPartition G := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   by_contra hgoal
   push Not at hgoal

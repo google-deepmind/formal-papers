@@ -43,24 +43,20 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- `V(K)` written in the order the complementary cube `(D, C, A, B)` uses. -/
 private theorem union4_DCAB (A B C D : Set V) : D ∪ C ∪ A ∪ B = A ∪ B ∪ C ∪ D := by
   ext u; simp only [Set.mem_union]; tauto
 
-omit [Fintype V] [DecidableEq V] in
 /-- `V(K)` written in the order the swapped cube `(B, A, D, C)` uses. -/
 private theorem union4_BADC (A B C D : Set V) : B ∪ A ∪ D ∪ C = A ∪ B ∪ C ∪ D := by
   ext u; simp only [Set.mem_union]; tauto
 
-omit [Fintype V] [DecidableEq V] in
 /-- `V(K)` written in the order the swapped complementary cube `(C, D, B, A)` uses. -/
 private theorem union4_CDBA (A B C D : Set V) : C ∪ D ∪ B ∪ A = D ∪ C ∪ A ∪ B := by
   ext u; simp only [Set.mem_union]; tauto
 
-omit [Fintype V] [DecidableEq V] in
 /-- Swapping the two pairs of a maximal cube yields a maximal cube. -/
 private theorem maximalCube_swap' {G : SimpleGraph V} {A B C D : Set V}
     (h : MaximalCube G A B C D) : MaximalCube G B A D C := by
@@ -70,7 +66,6 @@ private theorem maximalCube_swap' {G : SimpleGraph V} {A B C D : Set V}
     (isCube_swap hcube) hAB' hBA' hCD' hDC'
   exact ⟨e2, e1, e4, e3⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- If `X` contains one of the four major two-side unions of a cube in a Berge graph, then
 `(A ∪ D) \ X` is anticomplete to `(B ∪ C) \ X`. -/
 private theorem anticomplete_of_major_sup {G : SimpleGraph V} (hBerge : IsBerge G)
@@ -111,10 +106,9 @@ private theorem anticomplete_of_major_sup {G : SimpleGraph V} (hBerge : IsBerge 
   have hqX' : q ∈ X' ∩ (C ∪ B) := ⟨(hX'mem q hqK).mpr hq.2, hq.1.elim Or.inr Or.inl⟩
   exact (hcompl hpX' hqX').2 hadj
 
-omit [Fintype V] [DecidableEq V] in
 /-- When `X` neither lies in any minor two-side union nor contains any major two-side union, one of
 the four cube symmetries produces a forbidden major neighbourhood. -/
-private theorem false_of_neither_side_condition [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
+private theorem false_of_neither_side_condition {G : SimpleGraph V} (hBerge : IsBerge G)
     {A B C D X X' : Set V} (hcube : MaximalCube G A B C D) {v : V} (hv : v ∉ A ∪ B ∪ C ∪ D)
     (hX : X = G.neighborSet v ∩ (A ∪ B ∪ C ∪ D))
     (hX'def : X' = Gᶜ.neighborSet v ∩ (D ∪ C ∪ A ∪ B))
@@ -188,13 +182,12 @@ private theorem false_of_neither_side_condition [Finite V] {G : SimpleGraph V} (
         (X := X') hX'def (hmeetX' D sD hD2) (hmeetX' B sB hB2)
         (hnotsubX' C hγ) (hnotsubX' B hβ)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₅`, let `(A, B, C, D)` be a maximal cube, and let `X` be the set of neighbours
 in the cube of a vertex `v` outside it. Then either `X` lies in one of `A ∪ B`, `C ∪ D`, `A ∪ C`, `B
 ∪ D` and `X ∩ (A ∪ C)` is complete to `X ∩ (B ∪ D)`, or `X` contains one of `A ∪ B`, `C ∪ D`, `A ∪
 D`, `B ∪ C` and `(A ∪ D) \ X` is anticomplete to `(B ∪ C) \ X`. This is statement 14.1 of
 Chudnovsky, Robertson, Seymour and Thomas (2006). -/
-theorem minor_or_major_of_maximalCube [Finite V] (G : SimpleGraph V) (hG : InF5 G)
+theorem minor_or_major_of_maximalCube (G : SimpleGraph V) (hG : InF5 G)
     (A B C D : Set V) (hcube : MaximalCube G A B C D)
     (v : V) (hv : v ∉ A ∪ B ∪ C ∪ D)
     (X : Set V) (hX : X = G.neighborSet v ∩ (A ∪ B ∪ C ∪ D)) :
@@ -202,7 +195,6 @@ theorem minor_or_major_of_maximalCube [Finite V] (G : SimpleGraph V) (hG : InF5 
         G.IsCompleteBetween (X ∩ (A ∪ C)) (X ∩ (B ∪ D))) ∨
     ((A ∪ B ⊆ X ∨ C ∪ D ⊆ X ∨ A ∪ D ⊆ X ∨ B ∪ C ⊆ X) ∧
         G.IsAntiCompleteBetween ((A ∪ D) \ X) ((B ∪ C) \ X)) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨⟨⟨hBerge, -⟩, -⟩, -⟩ := hG
   have hKeq : D ∪ C ∪ A ∪ B = A ∪ B ∪ C ∪ D := union4_DCAB A B C D

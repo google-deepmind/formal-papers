@@ -51,11 +51,10 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-! ### Helper lemmas for antiholes and anticonnected sets -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- A hole and an antihole of length greater than `4` in a graph of `F₆` cannot share three
 distinct vertices. -/
 private theorem three_common [Finite V] {G : SimpleGraph V} (hG : InF6 G) {C D : List V}
@@ -65,7 +64,6 @@ private theorem three_common [Finite V] {G : SimpleGraph V} (hG : InF6 G) {C D :
     (haC : a ∈ C) (hbC : b ∈ C) (hcC : c ∈ C)
     (haD : a ∈ D) (hbD : b ∈ D) (hcD : c ∈ D) : False := by
   classical
-  have := Fintype.ofFinite V
   have h := ncard_hole_inter_antihole_le_two G hG C D hC hCl hD hDl
   have hsub : ({a, b, c} : Set V) ⊆ {w : V | w ∈ C} ∩ {w : V | w ∈ D} := by
     intro v hv
@@ -79,7 +77,6 @@ private theorem three_common [Finite V] {G : SimpleGraph V} (hG : InF6 G) {C D :
   have hle := Set.ncard_le_ncard hsub (Set.toFinite _)
   omega
 
-omit [Fintype V] [DecidableEq V] in
 /-- In an anticonnected set, a vertex with another vertex beside it has a **non**neighbour
 inside the set (the first step of an antipath out of it). -/
 private theorem exists_nonneighbour_of_anticonnected' {G : SimpleGraph V} {S : Set V}
@@ -99,9 +96,8 @@ private theorem exists_nonneighbour_of_anticonnected' {G : SimpleGraph V} {S : S
         exact ⟨(c' : V), c'.2, fun hc => hcompl.1 hc.symm, hcompl.2⟩
   exact (hS ⟨u, hu⟩ ⟨v, hv⟩).elim (fun p => key _ _ p rfl huv)
 
-omit [DecidableEq V] [Fintype V] in
 /-- The wheel center `z` does not belong to any subset of `A₁`. -/
-private theorem z_notMem_of_subset_A1 [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+private theorem z_notMem_of_subset_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2) {A : Set V}
     (hAsub : A ⊆ wheelSystemA G z A₀ x 1) :
     z ∉ A := fun h => not_vertexComplete_of_mem_wheelSystemA _ (hAsub h) <| by
@@ -110,9 +106,8 @@ private theorem z_notMem_of_subset_A1 [Finite V] {G : SimpleGraph V} {z : V} {A�
   · exact hws.adj 0 (by omega)
   · exact hws.adj 1 (by omega)
 
-omit [DecidableEq V] [Fintype V] in
 /-- No vertex of the hub `Y` belongs to any subset of `A₁`. -/
-private theorem hub_notMem_of_subset_A1 [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+private theorem hub_notMem_of_subset_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y) {A : Set V}
     (hAsub : A ⊆ wheelSystemA G z A₀ x 1) {w : V} (hw : w ∈ Y) :
     w ∉ A := fun h => not_vertexComplete_of_mem_wheelSystemA _ (hAsub h) <| by
@@ -121,9 +116,8 @@ private theorem hub_notMem_of_subset_A1 [Finite V] {G : SimpleGraph V} {z : V} {
   · exact (hHyp.complete_x0 w hw).symm
   · exact (hHyp.complete_x1 w hw).symm
 
-omit [DecidableEq V] [Fintype V] in
 /-- Closing the path `x 2 :: (S ++ [y])` with `z` forms a hole, forcing `i + 4` to be even. -/
-private theorem even_add_four_of_least_neighbour_hole [Finite V] {G : SimpleGraph V}
+private theorem even_add_four_of_least_neighbour_hole {G : SimpleGraph V}
     (hBerge : IsBerge G) {z : V} {A₀ : Set V} {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2)
     {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y)
     {A : Set V} (hAsub : A ⊆ wheelSystemA G z A₀ x 1)
@@ -132,7 +126,6 @@ private theorem even_add_four_of_least_neighbour_hole [Finite V] {G : SimpleGrap
     {S : List V} {i : ℕ} (hSlen' : S.length = i + 1) (hSA : ∀ w ∈ S, w ∈ A)
     (hSy : IsPathFrom G (S ++ [y]) f y) :
     ∃ k : ℕ, i + 4 = k + k := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hyz', _, _, hyx2⟩ := hHyp.1 y hyY
   have hzx : ∀ j : ℕ, j ≤ 2 → G.Adj z (x j) := hws.adj
@@ -167,10 +160,9 @@ private theorem even_add_four_of_least_neighbour_hole [Finite V] {G : SimpleGrap
     simp only [holeLength, List.length_cons, List.length_append, List.length_nil]; omega
   rwa [hlen] at heven
 
-omit [DecidableEq V] [Fintype V] in
 /-- From a least index `i < Q.length - 1` with `G.Adj y Q[i]`, build the prefix `S` of `Q` and the
 odd path `x 2 :: ((S ++ [y]) ++ [x 1])` of length `i + 3`. -/
-private theorem odd_path_of_least_neighbour [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
+private theorem odd_path_of_least_neighbour {G : SimpleGraph V} (hBerge : IsBerge G)
     {z : V} {A₀ : Set V} {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2)
     {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y)
     {A : Set V} (hAsub : A ⊆ wheelSystemA G z A₀ x 1)
@@ -188,7 +180,6 @@ private theorem odd_path_of_least_neighbour [Finite V] {G : SimpleGraph V} (hBer
       Odd (pathLength (x 2 :: ((S ++ [y]) ++ [x 1]))) ∧
       (∀ w ∈ S, w ∈ A) ∧
       (∀ w ∈ x 2 :: ((S ++ [y]) ++ [x 1]), w = x 2 ∨ w ∈ S ∨ w = y ∨ w = x 1) := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hYsub, _, _, hYx1, _, _⟩ := hHyp
   have ⟨_, _, hyx1, hyx2⟩ := hYsub y hyY
@@ -266,7 +257,6 @@ private theorem odd_path_of_least_neighbour [Finite V] {G : SimpleGraph V} (hBer
     · exact Or.inr (Or.inr (Or.inl (List.mem_singleton.mp h)))
   · exact Or.inr (Or.inr (Or.inr (List.mem_singleton.mp h)))
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `y` has a neighbour on `Q` before `f₁`, then `y` is adjacent to `f`. -/
 private theorem adj_y_f_of_exists_neighbour [Finite V] {G : SimpleGraph V} (hInF5 : InF5 G)
     {z : V} {A₀ : Set V} {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2)
@@ -282,7 +272,6 @@ private theorem adj_y_f_of_exists_neighbour [Finite V] {G : SimpleGraph V} (hInF
     (hx2Y0 : VertexComplete G (x 2) (Y \ {y})) (hx2ny : ¬ G.Adj (x 2) y)
     {i0 : ℕ} (hi0 : i0 + 1 < Q.length) (hadj0 : G.Adj y (Q[i0]'(by omega))) :
     G.Adj y f := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨⟨hBerge, _⟩, _⟩, _⟩ := hInF5
   have ⟨hYsub, _, hYx0, hYx1, _, _⟩ := hHyp
@@ -361,9 +350,8 @@ private theorem adj_y_f_of_exists_neighbour [Finite V] {G : SimpleGraph V} (hInF
   have hQif : Q[i]'hilt = f := (getElem_congr_idx Q hilt hQpos hi0').trans hQ0f
   rwa [hQif] at hyqi
 
-omit [DecidableEq V] [Fintype V] in
 /-- Extend an antipath in `Y \ {y}` from `u` to `y` by appending `x 2`. -/
-private theorem exists_antipath_append_third_term [Finite V] {G : SimpleGraph V}
+private theorem exists_antipath_append_third_term {G : SimpleGraph V}
     {z : V} {A₀ : Set V} {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2)
     {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y)
     {y u : V} (hyY : y ∈ Y) (hY0anti : AnticonnectedSet G (Y \ {y}))
@@ -373,7 +361,6 @@ private theorem exists_antipath_append_third_term [Finite V] {G : SimpleGraph V}
     (huy : G.Adj u y) (hux2 : G.Adj (x 2) u) (hux1 : u ≠ x 1) :
     ∃ R : List V, IsPathFrom Gᶜ (R ++ [x 2]) u (x 2) ∧ 3 ≤ R.length ∧ u ∈ R ∧
       x 1 ∉ R ++ [x 2] ∧ (∀ w ∈ R, w = u ∨ w = y ∨ w ∈ Y \ {y}) := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hYsub, _, _, _, _, _⟩ := hHyp
   have ⟨_, _, hyx1, hyx2⟩ := hYsub y hyY
@@ -430,7 +417,6 @@ private theorem exists_antipath_append_third_term [Finite V] {G : SimpleGraph V}
     · exact hx2nex1 (List.mem_singleton.mp h).symm
   exact ⟨R, hR₁, hRlen, mem_of_head?_eq_some hR.2.1, hx1R₁, hRmem⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- An antihole through `f, z, x 2, x 1` contradicts `InF6 G` when `G.Adj y f` and `f` is
 `Y \ {y}`-complete. -/
 private theorem false_of_adj_y_f_complete [Finite V] {G : SimpleGraph V} (hInF6 : InF6 G)
@@ -445,7 +431,6 @@ private theorem false_of_adj_y_f_complete [Finite V] {G : SimpleGraph V} (hInF6 
     (hyNon : ∃ w ∈ Y \ {y}, ¬ G.Adj y w)
     (hx2Y0 : VertexComplete G (x 2) (Y \ {y})) (hx2ny : ¬ G.Adj (x 2) y)
     (hfY0mem : f ∉ Y \ {y}) (hfY0 : VertexComplete G f (Y \ {y})) : False := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hYsub, _, _, hYx1, _, _⟩ := hHyp
   have hzx : ∀ j : ℕ, j ≤ 2 → G.Adj z (x j) := hws.adj
@@ -501,7 +486,6 @@ private theorem false_of_adj_y_f_complete [Finite V] {G : SimpleGraph V} (hInF6 
       (List.mem_append_left _ (List.mem_append_right _ (List.mem_singleton_self _)))
   · exact List.mem_cons_of_mem _ (List.mem_append_right _ (List.mem_singleton_self _))
 
-omit [DecidableEq V] [Fintype V] in
 /-- An antihole through `x 1, f, x 2` contradicts `InF6 G` when `G.Adj y f` and `f` is not
 `Y \ {y}`-complete. -/
 private theorem false_of_adj_y_f_not_complete [Finite V] {G : SimpleGraph V} (hInF6 : InF6 G)
@@ -515,7 +499,6 @@ private theorem false_of_adj_y_f_not_complete [Finite V] {G : SimpleGraph V} (hI
     (hY0anti : AnticonnectedSet G (Y \ {y})) (hyNon : ∃ w ∈ Y \ {y}, ¬ G.Adj y w)
     (hx2Y0 : VertexComplete G (x 2) (Y \ {y})) (hx2ny : ¬ G.Adj (x 2) y)
     (hfY0mem : f ∉ Y \ {y}) (hfY0 : ¬ VertexComplete G f (Y \ {y})) : False := by
-  have := Fintype.ofFinite V
   classical
   have ⟨_, _, _, hYx1, _, _⟩ := hHyp
   have hx2nex1 : x 2 ≠ x 1 := fun h => by
@@ -550,7 +533,6 @@ private theorem false_of_adj_y_f_not_complete [Finite V] {G : SimpleGraph V} (hI
   · exact List.mem_cons_of_mem _ (List.mem_append_right _ (List.mem_singleton_self _))
   · exact List.mem_cons_of_mem _ (List.mem_append_left _ hfR)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system for the frame `(z, A₀)`, and let `Y`
 satisfy the hypotheses of the height-two theorem. Assume the theorem holds for every smaller hub,
 also inside induced subgraphs. Let `y ∈ Y` be adjacent to `z` with `Y₀ = Y \ {y}` empty or
@@ -587,7 +569,6 @@ theorem not_adj_hub_vertex_hole_path [Finite V] (G : SimpleGraph V) (hG : InF7 G
     (Q : List V) (hQ : IsPathFrom G Q f f₁) (hQA : ∀ w ∈ Q, w ∈ A)
     (hC₁ : IsHoleList G (z :: x 2 :: (Q ++ [x 1]))) :
     ∀ (i : ℕ) (hi : i + 1 < Q.length), ¬ G.Adj y (Q[i]'(by omega)) := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hInF6, _⟩ := hG
   have ⟨hInF5, _⟩ := hInF6

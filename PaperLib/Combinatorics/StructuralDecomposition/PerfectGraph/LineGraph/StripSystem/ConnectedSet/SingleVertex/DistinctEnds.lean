@@ -53,7 +53,7 @@ open PaperLib.SimpleGraph (IsBerge)
 /-- Every vertex of `S_ij ∪ F` lies on a rung of the enlarged strip system. A rung of `S_ij` stays a
 rung, since it misses `F`. The vertex `f₁` is a rung by itself, since it lies in `N_i` and `N_j` of
 the enlarged system. -/
-private theorem mem_rung_of_enlarged_strip {V U : Type*} [Finite V] [Finite U] {G : SimpleGraph V}
+private theorem mem_rung_of_enlarged_strip {V U : Type*} {G : SimpleGraph V}
     {J : SimpleGraph U} {S : U → U → Set V} {N : U → Set V} (hSN : IsJStripSystem G J S N)
     {F : Set V} (hFcompl : F ⊆ (stripSystemVertices J S)ᶜ) {P : List V} {f₁ fn : V}
     (hP : IsPathFrom G P f₁ fn) (hfeq : f₁ = fn) (hf₁F : f₁ ∈ F) (hFsingle : F = {f₁})
@@ -75,8 +75,6 @@ private theorem mem_rung_of_enlarged_strip {V U : Type*} [Finite V] [Finite U] {
     ∀ x ∈ S i j ∪ F, ∃ (R : List V), IsUVRung G J (fun (a b : U) => {z : V | z ∈ S a b ∨ s(a,
       b) = s(i, j) ∧ z ∈ F}) (fun (a : U) => {z : V | z ∈ N a ∨ (a = i ∨ a = j) ∧ z ∈ F}) i j R ∧
       x ∈ R := by
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite U
   -- every vertex of `S_ij ∪ F` is on a rung of the enlarged system
   -- old rungs stay rungs
   have hlift : ∀ L : List V, IsUVRung G J S N i j L →
@@ -126,7 +124,7 @@ private theorem mem_rung_of_enlarged_strip {V U : Type*} [Finite V] [Finite U] {
 
 /-- An attachment of `f₁` on a strip other than `S_ij` lies in `N_i` or in `N_j`. On a strip at `i`
 or at `j` this is given, and a strip at neither `i` nor `j` has no neighbour of `f₁`. -/
-private theorem attachments_mem_of_enlarged_strip {V U : Type*} [Finite V] [Finite U]
+private theorem attachments_mem_of_enlarged_strip {V U : Type*}
     {G : SimpleGraph V} {J : SimpleGraph U} {S : U → U → Set V} {N : U → Set V}
     (hSN : IsJStripSystem G J S N)
     (hK₄ : Nonempty (J ≃g (⊤ : SimpleGraph (Fin 4))) → NondegenerateStripSystem G J S N ∧ ¬∃ (n :
@@ -154,8 +152,6 @@ private theorem attachments_mem_of_enlarged_strip {V U : Type*} [Finite V] [Fini
     (hE : ∀ (w : U), w ≠ i → J.Adj j w → ∀ y ∈ N j ∩ S j w, G.Adj f₁ y) (hfmem : ∀ f ∈ F, f = f₁) :
     ∀ f ∈ F, ∀ (w x : U), J.Adj w x → s(w, x) ≠ s(i, j) → ∀ y ∈ S w x, G.Adj f y → f ∈ F ∧
       y ∈ N i ∨ f ∈ F ∧ y ∈ N j := by
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite U
   -- the attachments of `f₁` outside `S_ij` lie in `N_i ∪ N_j`
   intro f hfF w x hwx hne y hyS hadj
   have hfe : f = f₁ := hfmem f hfF
@@ -189,7 +185,7 @@ private theorem attachments_mem_of_enlarged_strip {V U : Type*} [Finite V] [Fini
 /-- The last step of the case of `path_ends_distinct` where every choice of rungs has traversal edge
 `ij`. Adding `F` to the strip `S_ij` and to `N_i` and `N_j` gives a larger strip system, which
 contradicts the maximality of `S`. -/
-private theorem false_of_enlarged_strip {V U : Type*} [Finite V] [Finite U] {G : SimpleGraph V}
+private theorem false_of_enlarged_strip {V U : Type*} {G : SimpleGraph V}
     {J : SimpleGraph U} {S : U → U → Set V} {N : U → Set V} (hSN : IsJStripSystem G J S N)
     (hmax : MaximalStripSystem G J S N)
     (hK₄ : Nonempty (J ≃g (⊤ : SimpleGraph (Fin 4))) → NondegenerateStripSystem G J S N ∧ ¬∃ (n :
@@ -217,8 +213,6 @@ private theorem false_of_enlarged_strip {V U : Type*} [Finite V] [Finite U] {G :
     (hD : ∀ (w : U), w ≠ j → J.Adj i w → ∀ y ∈ N i ∩ S i w, G.Adj f₁ y)
     (hE : ∀ (w : U), w ≠ i → J.Adj j w → ∀ y ∈ N j ∩ S j w, G.Adj f₁ y) :
     False := by
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite U
   -- ## The enlarged strip system
   have hFdisj : Disjoint F (stripSystemVertices J S) :=
     Set.disjoint_left.mpr fun z hz hz' => (hFcompl hz) hz'
@@ -270,7 +264,7 @@ of a strip can be put into a choice of rungs with traversal `(i, j)`. So no stri
 disjoint from `ij` has a neighbour of `f₁`, the attachments of `f₁` on the other strips at `i` and
 `j` lie in `N_i` and `N_j`, and `f₁` is complete to the rest of `N_i` and `N_j`. Then the strip
 system can be enlarged, which is impossible. -/
-private theorem false_of_same_traversal_edge {V U : Type*} [Finite V] [Finite U] {G : SimpleGraph V}
+private theorem false_of_same_traversal_edge {V U : Type*} [Finite U] {G : SimpleGraph V}
     {J : SimpleGraph U} {S : U → U → Set V} {N : U → Set V} (hSN : IsJStripSystem G J S N)
     (hmax : MaximalStripSystem G J S N)
     (hK₄ : Nonempty (J ≃g (⊤ : SimpleGraph (Fin 4))) → NondegenerateStripSystem G J S N ∧ ¬∃ (n :
@@ -295,8 +289,6 @@ private theorem false_of_same_traversal_edge {V U : Type*} [Finite V] [Finite U]
     (hsame : ∀ (R : U → U → List V), RungChoice G J S N R → ∀ (p q : U),
       IsTraversal G J N F f₁ fn R p q → s(p, q) = s(i, j)) :
     False := by
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite U
   -- ## Every choice has traversal edge `ij`: enlarge the strip system
   -- a choice of rungs taking a prescribed rung on one edge, with traversal `(i,j)`
   have hkey : ∀ (u v : U), J.Adj u v → ∀ L : List V, IsUVRung G J S N u v L →
@@ -402,8 +394,6 @@ theorem path_ends_distinct {V U : Type*} [Finite V] [Finite U]
       (attachments G F (stripSystemVertices J S) ∩ S u' v').Nonempty)
     (P : List V) (f₁ fn : V) (hP : IsPathFrom G P f₁ fn) (hPF : F = {x : V | x ∈ P}) :
     f₁ ≠ fn := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   intro hfeq
   -- ## `n = 1`: the path is the single vertex `f₁`

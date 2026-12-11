@@ -43,9 +43,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- In an anticonnected set, a vertex with another vertex in the set has a nonneighbour in the set.
 -/
 theorem exists_nonadj_of_anticonnected {G : SimpleGraph V} {S : Set V}
@@ -63,7 +62,6 @@ theorem exists_nonadj_of_anticonnected {G : SimpleGraph V} {S : Set V}
   · exact fun he => ((SimpleGraph.compl_adj G u _).mp hadj').1 he.symm
   · exact ((SimpleGraph.compl_adj G u _).mp hadj').2
 
-omit [Fintype V] [DecidableEq V] in
 /-- Let `a, b` be a leap for the hole `C` at the edge `uv`, with `a` and `b` off `C`. Then `a` and
 `b` are nonadjacent and both adjacent to `u` and `v`. Also `a` has exactly one more neighbour `s` on
 `C`, adjacent to `v`, and `b` has exactly one more neighbour `t` on `C`, adjacent to `u`. -/
@@ -174,13 +172,11 @@ theorem exists_leap_neighbours {G : SimpleGraph V} {C : List V} {u v a b : V}
 
 /-! ### The rim `z-x₀-P-x₁-z` for a given path -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `A ⊆ A₁`, then `z ∉ A`, because `z` is adjacent to both `x₀` and `x₁`. -/
-theorem z_not_mem_of_subset_wheelSystemA [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ
+theorem z_not_mem_of_subset_wheelSystemA {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ
     → V} {A : Set V}
     (hws : IsWheelSystem G z A₀ x 2) (hAsub : A ⊆ wheelSystemA G z A₀ x 1) : z ∉ A := by
   classical
-  have := Fintype.ofFinite V
   intro hz
   refine not_vertexComplete_of_mem_wheelSystemA _ (hAsub hz) ?_
   rw [wheelSystemX_one_eq_pair]
@@ -190,14 +186,12 @@ theorem z_not_mem_of_subset_wheelSystemA [Finite V] {G : SimpleGraph V} {z : V} 
   · exact hws.adj 0 (by omega)
   · exact hws.adj 1 (by omega)
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `A ⊆ A₁`, then no vertex of `A` is adjacent to both `x₀` and `x₁`. -/
-theorem not_adj_both_of_mem_subset_wheelSystemA [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+theorem not_adj_both_of_mem_subset_wheelSystemA {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} {A : Set V}
     (hAsub : A ⊆ wheelSystemA G z A₀ x 1) :
     ∀ a ∈ A, ¬ (G.Adj a (x 0) ∧ G.Adj a (x 1)) := by
   classical
-  have := Fintype.ofFinite V
   intro a ha hc
   refine not_vertexComplete_of_mem_wheelSystemA _ (hAsub ha) ?_
   rw [wheelSystemX_one_eq_pair]
@@ -207,14 +201,12 @@ theorem not_adj_both_of_mem_subset_wheelSystemA [Finite V] {G : SimpleGraph V} {
   · exact hc.1
   · exact hc.2
 
-omit [DecidableEq V] [Fintype V] in
 /-- `z ∉ P` for any `x₀`--`x₁` path with interior in `A`. -/
-private theorem z_notMem_path [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
+private theorem z_notMem_path {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
     {A : Set V}
     {P : List V} (hws : IsWheelSystem G z A₀ x 2) (hAsub : A ⊆ wheelSystemA G z A₀ x 1)
     (hP : IsPathFrom G P (x 0) (x 1)) (hPint : ∀ w ∈ interior P, w ∈ A) : z ∉ P := by
   classical
-  have := Fintype.ofFinite V
   intro hzP
   by_cases h0 : z = x 0
   · exact (hws.notMem_and_ne 0 (by omega)).2 h0.symm
@@ -223,29 +215,25 @@ private theorem z_notMem_path [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set
   · exact z_not_mem_of_subset_wheelSystemA hws hAsub
       (hPint z ((mem_interior_iff_of_pathFrom hP).mpr ⟨hzP, h0, h1⟩))
 
-omit [DecidableEq V] [Fintype V] in
 /-- Adding `z` to an `x₀`–`x₁` path through `A ⊆ A₁` produces a hole. -/
-private theorem hole_zP [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {A : Set V}
+private theorem hole_zP {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {A : Set V}
     {P : List V} (hws : IsWheelSystem G z A₀ x 2) (hAsub : A ⊆ wheelSystemA G z A₀ x 1)
     (hP : IsPathFrom G P (x 0) (x 1)) (hPint : ∀ w ∈ interior P, w ∈ A)
     (hPlen : 3 ≤ P.length) : IsHoleList G (z :: P) := by
   classical
-  have := Fintype.ofFinite V
   refine isHoleList_of_path_add_vertex hP (by rw [pathLength.eq_1]; omega)
     (hws.adj 0 (by omega)) (hws.adj 1 (by omega))
     (z_notMem_path hws hAsub hP hPint) ?_
   intro w hw
   exact wheelSystemA_no_z _ (hAsub (hPint w hw))
 
-omit [DecidableEq V] [Fintype V] in
 /-- The rim has at least six vertices, so `P` has at least five. -/
-private theorem P_length_ge_five [Finite V] {G : SimpleGraph V} (hB : IsBerge G) {z : V}
+private theorem P_length_ge_five {G : SimpleGraph V} (hB : IsBerge G) {z : V}
     {A₀ : Set V}
     {x : ℕ → V} {A : Set V} {P : List V} (hws : IsWheelSystem G z A₀ x 2)
     (hAsub : A ⊆ wheelSystemA G z A₀ x 1) (hP : IsPathFrom G P (x 0) (x 1))
     (hPint : ∀ w ∈ interior P, w ∈ A) (hPlen : 3 ≤ P.length) : 5 ≤ P.length := by
   classical
-  have := Fintype.ofFinite V
   have hhole := hole_zP hws hAsub hP hPint hPlen
   have heven := hB.even_of_isHoleList hhole
   simp only [holeLength, List.length_cons] at heven
@@ -267,14 +255,12 @@ private theorem P_length_ge_five [Finite V] {G : SimpleGraph V} (hB : IsBerge G)
   rcases heven with ⟨m, hm⟩
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Every vertex on the rim `z :: P` lies outside the hub `Y`. -/
-private theorem rim_notMem_hub [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
+private theorem rim_notMem_hub {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
     {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y) {A : Set V}
     (hAsub : A ⊆ wheelSystemA G z A₀ x 1) {P : List V} (hP : IsPathFrom G P (x 0) (x 1))
     (hPint : ∀ w ∈ interior P, w ∈ A) :
     ∀ v ∈ z :: P, v ∉ Y := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hYsub, _, hYx0, hYx1, _, _⟩ := hHyp
   have hYA1 : ∀ w ∈ Y, w ∉ wheelSystemA G z A₀ x 1 := by
@@ -296,7 +282,6 @@ private theorem rim_notMem_hub [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Se
   · exact hv1 h1
   · exact hYA1 v hvY (hAsub (hPint v ((mem_interior_iff_of_pathFrom hP).mpr ⟨hvP, h0, h1⟩)))
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system for the frame `(z, A₀)`, and let `Y`
 satisfy the hypotheses of the height-two theorem. Assume the theorem holds for every smaller hub,
 also inside induced subgraphs. Let `y ∈ Y` be adjacent to `z` with `Y₀ = Y \ {y}` empty or
@@ -320,7 +305,6 @@ theorem vertexComplete_third_term_or_isWheel [Finite V] (G : SimpleGraph V) (hG 
       (IsWheel G (z :: P) (Y \ {y}) ∧
         ∃ c ∈ interior P, ∃ d ∈ interior P, c ≠ d ∧
           VertexComplete G c (Y \ {y}) ∧ VertexComplete G d (Y \ {y})) := by
-  have := Fintype.ofFinite V
   classical
   have hAsub : A ⊆ wheelSystemA G z A₀ x 1 := hA.1
   have hzx : ∀ j : ℕ, j ≤ 2 → G.Adj z (x j) := fun j hj => hws.adj j hj

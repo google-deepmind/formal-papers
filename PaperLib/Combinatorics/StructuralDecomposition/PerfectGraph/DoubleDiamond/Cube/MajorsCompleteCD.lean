@@ -63,7 +63,6 @@ private theorem loose_of_no_neighbour_in_L [Finite V]
     (v : V) (hv : v ∈ X ∪ Y) (hvL : VertexAnticomplete G v L) :
     AdmitsBalancedSkewPartition G := by
   classical
-  have := Fintype.ofFinite V
   have hantiCompl : Gᶜ.IsAntiCompleteBetween X Y := by
     intro x hx y hy hxy
     exact hxy.2 (hcomplete hx hy)
@@ -285,7 +284,6 @@ theorem false_of_majors_complete_cd [Finite V] {A B C D F Y : Set V}
     (hFatt : ∀ F₁ : Set V, IsComponent G F F₁ →
       ∀ w ∈ attachments G F₁ (A ∪ B ∪ C ∪ D), w ∈ A ∪ B) :
     False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨⟨⟨dAB, dAC, dAD, dBC, dBD, dCD⟩, hAne, hBne, hCne, hDne⟩,
     ⟨cAC, cBD, aAD, aBC⟩, hsqAB, hsqCD⟩ := hcube.1

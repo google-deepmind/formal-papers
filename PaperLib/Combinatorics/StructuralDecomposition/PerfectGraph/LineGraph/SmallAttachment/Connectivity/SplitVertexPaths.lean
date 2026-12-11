@@ -50,7 +50,7 @@ private inductive SplitVertexExtra
   | snk
   deriving DecidableEq
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
 /-- The vertices of the divided graph: those of `H` (the vertex `u` itself playing the role of
 `u_A`) together with the three added ones. -/
@@ -96,34 +96,28 @@ private def splitGraph (H : SimpleGraph W) (u : W) (A : Set W) (v₁ v₂ : W) :
 
 variable {H : SimpleGraph W} {u v₁ v₂ : W} {A : Set W}
 
-omit [Fintype W] [DecidableEq W] in
 private theorem adj_inl_inl {p r : W} :
     (splitGraph H u A v₁ v₂).Adj (Sum.inl p) (Sum.inl r) ↔
       (H.Adj p r ∧ (p = u → r ∈ A) ∧ (r = u → p ∈ A)) := Iff.rfl
 
-omit [Fintype W] [DecidableEq W] in
 private theorem adj_inl_inr {p : W} {k : SplitVertexExtra} :
     (splitGraph H u A v₁ v₂).Adj (Sum.inl p) (Sum.inr k) ↔
       extraAdj H u A v₁ v₂ k p := Iff.rfl
 
-omit [Fintype W] [DecidableEq W] in
 private theorem adj_inr_inl {p : W} {k : SplitVertexExtra} :
     (splitGraph H u A v₁ v₂).Adj (Sum.inr k) (Sum.inl p) ↔
       extraAdj H u A v₁ v₂ k p := Iff.rfl
 
-omit [Fintype W] [DecidableEq W] in
 private theorem adj_inr_inr {k l : SplitVertexExtra} :
     (splitGraph H u A v₁ v₂).Adj (Sum.inr k) (Sum.inr l) ↔
       ((k = SplitVertexExtra.uB ∧ l = SplitVertexExtra.src) ∨ (k = SplitVertexExtra.src ∧ l =
           SplitVertexExtra.uB)) := Iff.rfl
 
-omit [Fintype W] [DecidableEq W] in
 private theorem extra_ne {k l : SplitVertexExtra} (h : k ≠ l) : (Sum.inr k : SV W) ≠ Sum.inr l := by
   intro hc; exact h (Sum.inr_injective hc)
 
 /-! ### The divided graph has no cutvertex -/
 
-omit [DecidableEq W] [Fintype W] in
 /-- Walks of `H` avoiding one vertex lift to the divided graph: an edge at `u` that the
 division has moved to `u_B` is replaced by the two-edge detour through `u_B`. -/
 private theorem lift_reach
@@ -171,15 +165,13 @@ private theorem lift_reach
     · exact ReachableIn.of_adj hzX hz'X
         ⟨hadj, fun hh => absurd hh hzu, fun hh => absurd hh hz'u⟩
 
-omit [DecidableEq W] [Fintype W] in
 /-- Deleting one of the three added vertices leaves the divided graph connected. -/
-private theorem split_nocut_delete_extra [Finite W]
+private theorem split_nocut_delete_extra
     (hcut : ∀ z : W, ConnectedSet H ({z}ᶜ : Set W))
     (ha : ∃ x, H.Adj u x ∧ x ∈ A) (hb : ∃ x, H.Adj u x ∧ x ∉ A)
     (e : SplitVertexExtra) :
     ∃ α : SV W, ∀ V : SV W, V ≠ Sum.inr e →
       ReachableIn (splitGraph H u A v₁ v₂) ({Sum.inr e}ᶜ : Set (SV W)) V α := by
-  have := Fintype.ofFinite W
   classical
   obtain ⟨a₀, ha₀adj, ha₀A⟩ := ha
   obtain ⟨b₀, hb₀adj, hb₀A⟩ := hb
@@ -245,14 +237,12 @@ private theorem split_nocut_delete_extra [Finite W]
         exact ReachableIn.of_adj (hmemX _ (extra_ne (by decide))) huBX hsrcuB
       | SplitVertexExtra.snk => exact absurd rfl hV
 
-omit [DecidableEq W] [Fintype W] in
 /-- The divided graph has no cutvertex. -/
-private theorem split_nocut [Finite W]
+private theorem split_nocut
     (hcut : ∀ z : W, ConnectedSet H ({z}ᶜ : Set W))
     (hv : v₁ ≠ v₂)
     (ha : ∃ x, H.Adj u x ∧ x ∈ A) (hb : ∃ x, H.Adj u x ∧ x ∉ A) :
     NoCutvertex (splitGraph H u A v₁ v₂) := by
-  have := Fintype.ofFinite W
   classical
   obtain ⟨b₀, hb₀adj, hb₀A⟩ := hb
   intro Z Pv Rv hPZ hRZ
@@ -303,13 +293,11 @@ private theorem pick_ne {Y : Type*} {Γ : SimpleGraph Y} {x z₁ z₂ Yv : Y} (h
   · exact ⟨z₂, h2, fun hc => hne (hh.trans hc.symm)⟩
   · exact ⟨z₁, h1, hh⟩
 
-omit [DecidableEq W] [Fintype W] in
 private theorem split_hdeg [Finite W]
     (hdeg2 : ∀ z : W, 2 ≤ (H.neighborSet z).ncard)
     (hv : v₁ ≠ v₂)
     (hb : ∃ x, H.Adj u x ∧ x ∉ A) :
     ∀ Xv Yv : SV W, ∃ p, (splitGraph H u A v₁ v₂).Adj Xv p ∧ p ≠ Yv := by
-  have := Fintype.ofFinite W
   classical
   obtain ⟨b₀, hb₀adj, hb₀A⟩ := hb
   have hb₀u : b₀ ≠ u := hb₀adj.ne'
@@ -317,8 +305,8 @@ private theorem split_hdeg [Finite W]
   rcases Xv with p | k
   · by_cases hp : p = u
     · subst hp
-      refine pick_ne (z₁ := (Sum.inr SplitVertexExtra.uB : SV W)) (z₂ :=
-          (Sum.inr SplitVertexExtra.src : SV W))
+      refine pick_ne (z₁ := (Sum.inr SplitVertexExtra.uB : SV W))
+          (z₂ := (Sum.inr SplitVertexExtra.src : SV W))
         (extra_ne (by decide)) (Or.inl rfl) rfl
     · -- a vertex of `H` other than the divided one keeps its two neighbours
       have hnt : (H.neighborSet p).Nontrivial :=
@@ -375,13 +363,11 @@ private theorem succ_get {α : Type*} (l : List α) {i j : ℕ} (h : i + 1 = j)
     (hi : i + 1 < l.length) (hj : j < l.length) : l[i + 1]'hi = l[j]'hj :=
   getElem_eq_of_index_eq l h hi hj
 
-omit [DecidableEq W] [Fintype W] in
-private theorem four_le_length [Finite W]
+private theorem four_le_length
     (hu1 : u ≠ v₁) (hu2 : u ≠ v₂) {Pp : List (SV W)}
     (hP : IsTrackFrom (splitGraph H u A v₁ v₂) Pp
       (Sum.inr SplitVertexExtra.src) (Sum.inr SplitVertexExtra.snk)) :
     4 ≤ Pp.length := by
-  have := Fintype.ofFinite W
   classical
   have hne : 0 < Pp.length := List.length_pos_of_ne_nil hP.ne_nil
   have hP0 : Pp[0]'hne = Sum.inr SplitVertexExtra.src :=
@@ -423,10 +409,9 @@ private theorem four_le_length [Finite W]
     · exact absurd h (by decide)
     · exact absurd h (by decide)
 
-omit [DecidableEq W] [Fintype W] in
 /-- The second vertex of a source-to-sink track in the divided graph is one of the two halves of
 `u`, and differs from both the source and the sink. -/
-private theorem splitTrack_second_vertex [Finite W]
+private theorem splitTrack_second_vertex
     (hu1 : u ≠ v₁) (hu2 : u ≠ v₂) {Qq : List (SV W)}
     (hQ : IsTrackFrom (splitGraph H u A v₁ v₂) Qq
       (Sum.inr SplitVertexExtra.src) (Sum.inr SplitVertexExtra.snk)) :
@@ -461,7 +446,6 @@ private theorem splitTrack_second_vertex [Finite W]
       (hj := (by omega : Qq.length - 1 < Qq.length))).mp (by rw [hc, hQl])
     omega
 
-omit [DecidableEq W] [Fintype W] in
 /-- Collapsing the interior of a source-to-sink track that avoids at least one half of `u` gives a
 track of `H` from `u` to the penultimate vertex. -/
 private theorem collapse_trackInterior_isTrackFrom
@@ -544,11 +528,10 @@ private theorem collapse_trackInterior_isTrackFrom
   · rw [List.getLast?_eq_getElem?,
       List.getElem?_eq_getElem (by omega : t.length - 1 < t.length), htlast]
 
-omit [DecidableEq W] [Fintype W] in
 /-- A track of the divided graph from the source to the sink that avoids at least one half of `u`
 decodes to a track of `H` out of `u`, leaving into `A` or outside `A` according to which half it
 uses, and ending at `v₁` or `v₂`. -/
-private theorem decode [Finite W]
+private theorem decode
     (hu1 : u ≠ v₁) (hu2 : u ≠ v₂) {Pp : List (SV W)}
     (hP : IsTrackFrom (splitGraph H u A v₁ v₂) Pp
       (Sum.inr SplitVertexExtra.src) (Sum.inr SplitVertexExtra.snk))
@@ -560,7 +543,6 @@ private theorem decode [Finite W]
       ((Sum.inl u : SV W) ∉ Pp → x ∉ A) ∧
       (∀ z ∈ t, z = u ∨ (Sum.inl z : SV W) ∈ Pp) ∧
       (Sum.inl wend : SV W) ∈ Pp := by
-  have := Fintype.ofFinite W
   classical
   have hlen4 : 4 ≤ Pp.length := four_le_length hu1 hu2 hP
   have hnd : Pp.Nodup := hP.nodup
@@ -645,10 +627,9 @@ private theorem decode [Finite W]
 
 /-! ### The two paths -/
 
-omit [DecidableEq W] [Fintype W] in
 /-- Decode an ordered pair of internally disjoint source-to-sink tracks, the first avoiding `uB`
 and the second avoiding `inl u`, into the desired pair of tracks of `H`. -/
-private theorem decode_ordered_pair [Finite W]
+private theorem decode_ordered_pair
     (hu1 : u ≠ v₁) (hu2 : u ≠ v₂) {Q1 Q2 : List (SV W)}
     (hQ1 : IsTrackFrom (splitGraph H u A v₁ v₂) Q1
       (Sum.inr SplitVertexExtra.src) (Sum.inr SplitVertexExtra.snk))
@@ -686,7 +667,6 @@ private theorem decode_ordered_pair [Finite W]
   · exact Or.inr ⟨hh, hh'⟩
   · exact absurd (hh.trans hh'.symm) hwne
 
-omit [DecidableEq W] [Fintype W] in
 /-- Let `H` have no cut vertex and minimum degree at least two, let `v₁ ≠ v₂` differ from `u`, and
 suppose `u` has a neighbour in `A` and a neighbour outside `A`. Then there are two tracks from `u`,
 one leaving along an edge into `A` and the other along an edge to a vertex outside `A`, which meet
@@ -703,7 +683,6 @@ theorem exists_split_paths [Finite W]
       H.Adj u xA ∧ xA ∈ A ∧ H.Adj u xB ∧ xB ∉ A ∧
       (∀ z ∈ tA, z ∈ tB → z = u) ∧
       ((w₁ = v₁ ∧ w₂ = v₂) ∨ (w₁ = v₂ ∧ w₂ = v₁)) := by
-  have := Fintype.ofFinite W
   classical
   obtain ⟨Pp, Rr, hPt, hRt, hdisj⟩ :=
     exists_two_tracks (split_nocut hcut hv ha hb) (split_hdeg hdeg2 hv hb)

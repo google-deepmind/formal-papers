@@ -55,7 +55,6 @@ theorem balancedSkewPartition_of_paths_meet_complete [Finite V] (G : SimpleGraph
     (h5 : ∀ (p : List V) (u v : V), IsPathFrom G p u v → VertexComplete G u A →
       (∃ z ∈ B ∪ C, G.Adj v z) → ∃ w ∈ p, w ∈ Q ∨ VertexComplete G w Q) :
     AdmitsBalancedSkewPartition G := by
-  have := Fintype.ofFinite V
   classical
   set X : Set V := {v : V | VertexComplete G v Q} with hXdef
   set Y : Set V := (Q ∪ X)ᶜ with hYdef

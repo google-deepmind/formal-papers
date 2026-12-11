@@ -40,9 +40,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
-omit [Fintype W] [DecidableEq W] in
 /-- Any two vertices in a bipartite graph have either the same or different biparity. -/
 theorem same_or_different_biparity (H : SimpleGraph W) (hbip : H.IsBipartite) (u v : W) :
     SameBiparity H u v ∨ DifferentBiparity H u v := by
@@ -62,7 +61,6 @@ theorem same_or_different_biparity (H : SimpleGraph W) (hbip : H.IsBipartite) (u
       ((even_trackLength_iff col hq).1
           heven)
 
-omit [DecidableEq W] [Fintype W] in
 /-- Let `C` be a stretch of a branch such that every edge of `X` outside `C` is at an end of `C`,
 and both ends have an edge of `X` outside `C`. If `X` has two disjoint edges and there is no even
 track between edges of `X`, then the ends of `C` do not lie on the same side of the bipartition. -/
@@ -76,7 +74,6 @@ theorem same_biparity_impossible [Finite W] (H : SimpleGraph W) (hc3 : Cyclicall
       incidentEdges H B[i] ∪ incidentEdges H B[j])
     (hsame : SameBiparity H B[i] B[j]) : False := by
   classical
-  have := Fintype.ofFinite W
   obtain ⟨a, hAeq₁, hAeq₂⟩ :=
     common_outer_neighbor
       H hc3 X hnotrack hB hij hj hA₁ hA₂ houtside hsame
@@ -132,7 +129,6 @@ theorem same_biparity_impossible [Finite W] (H : SimpleGraph W) (hc3 : Cyclicall
     hadj₁ hadj₂ he₁X he₂X
     (fun e he => hclean e (Or.inl he)) (fun e he => hclean e (Or.inr he)) hCX
 
-omit [DecidableEq W] [Fintype W] in
 /-- Let `C` be a stretch of a branch such that every edge of `X` outside `C` is at an end of `C`,
 and both ends have an edge of `X` outside `C`. If there is no even track between edges of `X` and
 the ends of `C` lie on different sides of the bipartition, then every edge at an end of `C` that is
@@ -149,7 +145,6 @@ theorem different_biparity_exhaustion [Finite W] (H : SimpleGraph W) (hbip : H.I
     unmarkedEdgesOffTrack H X (trackSlice B i j) B[i] ∪ unmarkedEdgesOffTrack H X (trackSlice B i
         j) B[j] = ∅ := by
   classical
-  have := Fintype.ofFinite W
   apply exhaustion_of_connectivity
     H hbip hc3 X hnotrack hB hij hj hA₁ hA₂ houtside hdiff
   · exact window_complement_connected

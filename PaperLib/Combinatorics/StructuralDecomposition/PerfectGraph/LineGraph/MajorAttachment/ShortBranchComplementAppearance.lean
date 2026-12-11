@@ -42,7 +42,7 @@ namespace PaperLib.PerfectGraph
 overshadowed appearance of `K₃,₃`. The appearance uses the nine displayed edges and the antipath
 `Q`. -/
 theorem exists_overshadowed_k33_appearance_compl
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     {n : ℕ} (H : SimpleGraph (Fin n)) (K Y : Set V) (φ : H.lineGraph ≃g G.induce K)
     (Q : List V) (y₁ y₂ : V) (hQ : IsAntipathFrom G Q y₁ y₂)
     (hQY : ∀ x : V, x ∈ Q ↔ x ∈ Y) (hy : y₁ ≠ y₂)
@@ -61,7 +61,6 @@ theorem exists_overshadowed_k33_appearance_compl
         (φ' : H'.lineGraph ≃g Gᶜ.induce K'),
       IsAppearance Gᶜ (completeBipartiteGraph (Fin 3) (Fin 3)) H' K' ∧
         IsOvershadowedAppearance Gᶜ H' K' φ' := by
-  have := Fintype.ofFinite V
   classical
   have hn := hnd
   simp only [List.nodup_cons, List.mem_cons, List.mem_nil_iff, not_or,

@@ -220,14 +220,13 @@ end Runs
 
 section Path
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 variable {G : SimpleGraph V} {Y : Set V} {q : List V}
 
 /-- The entry of `q` at index `i` exists and is `Y`-complete. -/
 @[expose] def IsCompleteAt (G : SimpleGraph V) (Y : Set V) (q : List V) (i : ℕ) : Prop :=
   ∃ u : V, q[i]? = some u ∧ VertexComplete G u Y
 
-omit [Fintype V] [DecidableEq V] in
 /-- For a valid index, completeness at the index is completeness of the entry. -/
 theorem isCompleteAt_iff_getElem {i : ℕ} (hi : i < q.length) :
     IsCompleteAt G Y q i ↔ VertexComplete G (q[i]'hi) Y := by
@@ -244,24 +243,20 @@ theorem isCompleteAt_iff_getElem {i : ℕ} (hi : i < q.length) :
     : ℕ :=
   runEdges (IsCompleteAt G Y q) n
 
-omit [DecidableEq V] [Fintype V] in
 /-- On a path, consecutive vertices are adjacent, so the edge between `qᵢ` and `qᵢ₊₁` is
 `Y`-complete exactly when both vertices are `Y`-complete. -/
-private theorem edgeComplete_iff_vc [Finite V] (hq : IsPathList G q) {i : ℕ}
+private theorem edgeComplete_iff_vc (hq : IsPathList G q) {i : ℕ}
     (hi : i + 1 < q.length) :
     EdgeComplete G Y (q[i]'(by omega)) (q[i + 1]'hi) ↔ (IsCompleteAt G Y q i ∧ IsCompleteAt G Y q
         (i + 1)) := by
   classical
-  have := Fintype.ofFinite V
   rw [isCompleteAt_iff_getElem (by omega), isCompleteAt_iff_getElem hi]
   exact ⟨fun h => ⟨h.2.1, h.2.2⟩, fun h => ⟨path_adj_succ hq hi, h.1, h.2⟩⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- For a path, the number of `Y`-complete edges equals the count by index. -/
-theorem ncard_completeEdges_eq_completeEdgeCount [Finite V] (hq : IsPathList G q) :
+theorem ncard_completeEdges_eq_completeEdgeCount (hq : IsPathList G q) :
     {e : Sym2 V | ∃ u ∈ q, ∃ v ∈ q, e = s(u, v) ∧ EdgeComplete G Y u v}.ncard
       = completeEdgeCount G Y q (q.length - 1) := by
-  have := Fintype.ofFinite V
   classical
   have hne : q ≠ [] := hq.1
   have hpos : 0 < q.length := List.length_pos_of_ne_nil hne
@@ -287,7 +282,7 @@ theorem ncard_completeEdges_eq_completeEdgeCount [Finite V] (hq : IsPathList G q
     · rintro ⟨u, hu, v, hv, rfl, hE⟩
       obtain ⟨a, ha, rfl⟩ := List.getElem_of_mem hu
       obtain ⟨b, hb, rfl⟩ := List.getElem_of_mem hv
-      rcases (path_adj_iff hq ha hb).mp hE.1 with hab | hab
+      rcases (hq.adj_iff ha hb).mp hE.1 with hab | hab
       · refine ⟨a, (hmemS a).mpr ⟨by omega, ?_⟩, ?_⟩
         · rw [← edgeComplete_iff_vc hq (by omega)]
           have : (q[b]'hb) = q[a + 1]'(by omega) := by
@@ -315,7 +310,7 @@ theorem ncard_completeEdges_eq_completeEdgeCount [Finite V] (hq : IsPathList G q
     rw [Finset.mem_coe, hmemS] at ha hb
     simp only at hab
     rw [hgetD a (by omega), hgetD (a + 1) ha.1, hgetD b (by omega), hgetD (b + 1) hb.1] at hab
-    have hnd : q.Nodup := path_nodup hq
+    have hnd : q.Nodup := hq.nodup
     rcases Sym2.eq_iff.mp hab with ⟨h1, -⟩ | ⟨h1, h2⟩
     · exact hnd.getElem_inj_iff.mp h1
     · have i1 := hnd.getElem_inj_iff.mp h1

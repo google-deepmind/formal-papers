@@ -33,7 +33,7 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-! ## Elementary plumbing -/
 
@@ -53,14 +53,12 @@ private theorem getElem_succ_cons_append {W : Type*} (b₁ a₁ : W) (q : List W
     (b₁ :: (q ++ [a₁]))[i + 1]'h = q[i]'hi := by
   rw [List.getElem_cons_succ, List.getElem_append_left hi]
 
-omit [Fintype V] [DecidableEq V] in
 /-- `¬ Gᶜ.Adj x y` together with `x ≠ y` is `G.Adj x y`. -/
 private theorem adj_of_not_compl_adj {G : SimpleGraph V} {x y : V} (hne : x ≠ y)
     (hc : ¬ Gᶜ.Adj x y) : G.Adj x y := by
   by_contra hcon
   exact hc ((SimpleGraph.compl_adj G x y).mpr ⟨hne, hcon⟩)
 
-omit [DecidableEq V] [Fintype V] in
 /-- An interior vertex of the banister lies outside `Q`. -/
 private theorem leap_vertex_not_mem_Q {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V}
     {R₀ : List V} {Q : Set V} (h : TwoBreakerSetup G A C B a₀ R₀ b₀ Q) {a : V}
@@ -68,12 +66,11 @@ private theorem leap_vertex_not_mem_Q {G : SimpleGraph V} {A C B : Set V} {a₀ 
   open scoped Classical in
   h.not_mem_Q_of_mem_banister a (interior_subset ha)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Suppose `a, b` in the interior of the banister form a leap in the complement for `b₁ :: (q ++
 [a₁])`, where `q` is an antipath from the left star `u` to the right star `v` with interior in `Q`.
 Then `a` sees `u` and not `v`, `b` sees `v` and not `u`, both `a` and `b` see every interior vertex
 of `q`, and neither lies on `q`. -/
-theorem leap_adjacencies [Finite V] {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V}
+theorem leap_adjacencies {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V}
     {R₀ : List V}
     {Q : Set V} (h : TwoBreakerSetup G A C B a₀ R₀ b₀ Q) {u v a₁ b₁ a b : V} {q : List V}
     (hu : IsLeftStar G A C B u) (hv : IsRightStar G A C B v)
@@ -84,7 +81,6 @@ theorem leap_adjacencies [Finite V] {G : SimpleGraph V} {A C B : Set V} {a₀ b�
     (¬ G.Adj a v) ∧ G.Adj b v ∧ (¬ G.Adj b u) ∧ G.Adj a u ∧
       (∀ w ∈ interior q, G.Adj a w ∧ G.Adj b w) ∧
       a ≠ u ∧ a ≠ v ∧ b ≠ u ∧ b ≠ v ∧ (∀ w ∈ q, a ≠ w ∧ b ≠ w) := by
-  have := Fintype.ofFinite V
   classical
   have hpl : pathLength q = q.length - 1 := pathLength.eq_1 q
   have hq4 : 4 ≤ q.length := by omega

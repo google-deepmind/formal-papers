@@ -41,7 +41,7 @@ and let `X` be a set of vertices. Call `j` active if `c j` or `d j` lies in `X`.
 active, then for some `k` the graph induced on `X` is `k`-colourable and has a clique with `k`
 vertices. -/
 theorem exists_coloring_and_clique_of_no_active_pair
-    {W : Type*} [Finite W]
+    {W : Type*}
     (K : SimpleGraph W) (m n : ℕ)
     (a b : Fin m → W) (c d : Fin n → W)
     (hbij : Function.Bijective (Sum.elim (Sum.elim a b) (Sum.elim c d)))
@@ -53,7 +53,6 @@ theorem exists_coloring_and_clique_of_no_active_pair
     (hJ : Finset.univ.filter (fun j : Fin n => c j ∈ X ∨ d j ∈ X) = ∅) :
     ∃ k : ℕ, (K.induce X).Colorable k ∧
       ∃ Q : Finset X, (K.induce X).IsClique (↑Q : Set X) ∧ Q.card = k := by
-  have := Fintype.ofFinite W
   have hab_ne : ∀ i j, a i ≠ b j := fun i j h => by
     simpa using hbij.1 (a₁ := Sum.inl (Sum.inl i)) (a₂ := Sum.inl (Sum.inr j)) h
   have hcd : ∀ j, c j ∉ X ∧ d j ∉ X := by

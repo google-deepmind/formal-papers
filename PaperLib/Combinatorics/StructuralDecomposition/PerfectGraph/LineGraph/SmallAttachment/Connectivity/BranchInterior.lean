@@ -34,16 +34,14 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W] {H : SimpleGraph W}
+variable {W : Type*} {H : SimpleGraph W}
 
-omit [Fintype W] [DecidableEq W] in
 /-- If every vertex of `H` has degree at least two, then a neighbour of an internal vertex `q[j +
 1]` of a branch `q` is `q[j]` or `q[j + 2]`. -/
 theorem nbr_of_branch_interior [Finite W]
     {q : List W} (hq : IsBranch H q) {j : ℕ} (hj : j + 2 < q.length)
     {y : W} (hy : H.Adj (q[j + 1]'(by omega)) y) :
     y = q[j]'(by omega) ∨ y = q[j + 2]'hj := by
-  have := Fintype.ofFinite W
   classical
   have hnd : q.Nodup := hq.1.2.1
   have hint : q[j + 1]'(by omega) ∈ trackInterior q :=
@@ -71,7 +69,6 @@ theorem nbr_of_branch_interior [Finite W]
   · exact Or.inl hh
   · exact Or.inr hh
 
-omit [DecidableEq W] [Fintype W] in
 /-- Let `q` be a branch with at least two vertices, in a graph where every vertex has degree at
 least two. Let `D` be a track whose ends are not internal vertices of `q`. If `D` misses the last
 vertex of `q`, then `D` misses every internal vertex of `q`. -/
@@ -81,7 +78,6 @@ theorem interior_disjoint_of_last_not_mem [Finite W]
     (hends : ∀ x ∈ D, (D.head? = some x ∨ D.getLast? = some x) → x ∉ trackInterior q)
     (hlast : q[q.length - 1]'(by omega) ∉ D) :
     ∀ x ∈ trackInterior q, x ∉ D := by
-  have := Fintype.ofFinite W
   classical
   by_contra hcon
   push Not at hcon
@@ -138,7 +134,6 @@ theorem interior_disjoint_of_last_not_mem [Finite W]
       rw [getElem_eq_of_index_eq q (show q.length - 1 = M + 2 by omega) (by omega) hMlt]
       exact hMem)
 
-omit [DecidableEq W] [Fintype W] in
 /-- **A track missing the far end of a branch uses no edge of the branch.** -/
 private theorem trackEdges_disjoint_of_last_not_mem [Finite W]
     {q : List W} (hq : IsBranch H q) (hq2 : 2 ≤ q.length)
@@ -147,7 +142,6 @@ private theorem trackEdges_disjoint_of_last_not_mem [Finite W]
     (hlast : q[q.length - 1]'(by omega) ∉ D) :
     ∀ e ∈ trackEdges q, e ∉ trackEdges D := by
   classical
-  have := Fintype.ofFinite W
   intro e he heD
   obtain ⟨i, hi, rfl⟩ := he
   obtain ⟨l, hl, hle⟩ := heD

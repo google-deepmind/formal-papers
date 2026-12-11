@@ -78,7 +78,6 @@ theorem major_or_banister_of_leftStar_attachment [Finite V] (G : SimpleGraph V) 
     (∃ w ∈ F, MajorForStaircase G A C B R₀ w) ∨
     (∃ (u v : V) (R : List V), (∀ w ∈ R, w ∈ F) ∧ IsBanister G A C B u R v) := by
   classical
-  have := Fintype.ofFinite V
   by_cases hmaj : ∃ w ∈ F, MajorForStaircase G A C B R₀ w
   · exact Or.inl hmaj
   refine Or.inr ?_

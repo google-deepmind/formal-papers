@@ -38,8 +38,8 @@ variable {V α β : Type*}
 /-- The clique `Nv` of an appearance is unchanged when the subdivision is renamed. -/
 theorem nset_map {A : SimpleGraph α} {B : SimpleGraph β} (χ : A ≃g B)
     {G : SimpleGraph V} {K : Set V} (φ : A.lineGraph ≃g G.induce K) (z : α) :
-    NSet G B K ((lineGraphIso χ).symm.trans φ) (χ z) =
-        NSet G A K φ z := by
+    vertexStar G B K ((lineGraphIso χ).symm.trans φ) (χ z) =
+        vertexStar G A K φ z := by
   ext x
   constructor
   · rintro ⟨e', he', hinc, rfl⟩

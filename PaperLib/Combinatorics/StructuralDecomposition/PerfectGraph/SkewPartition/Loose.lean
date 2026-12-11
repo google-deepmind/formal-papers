@@ -72,7 +72,6 @@ theorem nonempty_of_not_connected {G : SimpleGraph V} {A : Set V}
 /-- A component `C` of `A` is anticomplete to the rest of `A`. -/
 theorem anticomplete_diff [Finite V] {G : SimpleGraph V} {A C : Set V}
     (hC : IsComponent G A C) : G.IsAntiCompleteBetween C (A \ C) := by
-  have := Fintype.ofFinite V
   intro x hx y hy hadj
   obtain ⟨D, hD, hyD⟩ := exists_isComponent_mem G A hy.1
   have hne : C ≠ D := fun he => hy.2 (he ▸ hyD)
@@ -100,7 +99,6 @@ theorem isComponent_of_split {G : SimpleGraph V} {A S C T : Set V}
 theorem not_connectedSet_of_anticomplete_split [Finite V] {G : SimpleGraph V} {A S T : Set V}
     (hA : A = S ∪ T) (hS : S.Nonempty) (hT : T.Nonempty) (hdisj : Disjoint S T)
     (hanti : G.IsAntiCompleteBetween S T) : ¬ ConnectedSet G A := by
-  have := Fintype.ofFinite V
   rw [hA]
   exact (not_connectedSet_union_and_components_of_anticomplete
     G S T hdisj hS hT hanti).1
@@ -461,7 +459,6 @@ theorem balancedSkewPartition_of_loose [Finite V] (G : SimpleGraph V) (hG : IsBe
     (hloose : AdmitsLooseSkewPartition G) :
     AdmitsBalancedSkewPartition G := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨A, B, hAB, hcase⟩ := hloose
   rcases hcase with ⟨b, hb, A', hA', hanti⟩ | ⟨a, ha, B', hB', hcomp⟩
   · exact balancedSkewPartition_of_anticomplete_component hG A B hAB b hb A' hA' hanti

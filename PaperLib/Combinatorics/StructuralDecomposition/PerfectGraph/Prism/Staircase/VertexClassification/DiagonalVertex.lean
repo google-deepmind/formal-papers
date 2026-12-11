@@ -98,14 +98,13 @@ end Helpers
 
 /-- A right-diagonal vertex that has a neighbour in `A ∪ C` also has a neighbour in `A`, by
 linking it onto the triangle `{a₀, a₁, a₂}` of a step containing that neighbour. -/
-private theorem exists_adj_A_of_rightDiagonal_adj_AC {V : Type*} [Finite V]
+private theorem exists_adj_A_of_rightDiagonal_adj_AC {V : Type*}
     (G : SimpleGraph V) (hG : IsBerge G)
     {A C B : Set V} {a₀ b₀ v : V} {R₀ : List V}
     (hS : StepConnected G A C B) (hban : IsBanister G A C B a₀ R₀ b₀)
     (hvB : VertexComplete G v B) (hva₀ : G.Adj v a₀)
     (hAC : ∃ x ∈ A ∪ C, G.Adj v x) : ∃ y ∈ A, G.Adj v y := by
   classical
-  have := Fintype.ofFinite V
   have hls : IsLeftStar G A C B a₀ := hban.isLeftStar
   obtain ⟨x, hxAC, hvx⟩ := hAC
   have hxS : x ∈ A ∪ B ∪ C := hxAC.elim (fun hx => Or.inl (Or.inl hx)) Or.inr
@@ -163,7 +162,7 @@ private theorem exists_adj_A_of_rightDiagonal_adj_AC {V : Type*} [Finite V]
 
 /-- A right-diagonal vertex outside a maximal staircase satisfies the vertex-classification
 dichotomy. -/
-private theorem rightDiagonalCase {V : Type*} [Finite V]
+private theorem rightDiagonalCase {V : Type*}
     (G : SimpleGraph V) (hG : IsBerge G)
     (A C B : Set V) (a₀ b₀ : V) (R₀ : List V)
     (hK : MaximalStaircase G A C B a₀ R₀ b₀)
@@ -178,7 +177,6 @@ private theorem rightDiagonalCase {V : Type*} [Finite V]
       ((IsLeftStar G A C B v ∧ ∃ x ∈ R₀, x ≠ a₀ ∧ G.Adj v x) ∨
         (IsRightStar G A C B v ∧ ∃ x ∈ R₀, x ≠ b₀ ∧ G.Adj v x)) := by
   classical
-  have := Fintype.ofFinite V
   have hS := hK.1.stepConnected
   have hban := hK.1.isBanister
   have hvB : VertexComplete G v B := fun x hx => hrd.2 x (Or.inl hx)
@@ -195,7 +193,7 @@ private theorem rightDiagonalCase {V : Type*} [Finite V]
 
 /-- For a maximal staircase, a vertex outside it that is left-diagonal or right-diagonal is minor,
 or major and diagonal or central, or a star with a neighbour on the banister. -/
-theorem staircase_vertex_cases_of_diagonal {V : Type*} [Finite V]
+theorem staircase_vertex_cases_of_diagonal {V : Type*}
     (G : SimpleGraph V) (hG : IsBerge G)
     (A C B : Set V) (a₀ b₀ : V) (R₀ : List V)
     (hK : MaximalStaircase G A C B a₀ R₀ b₀)
@@ -210,7 +208,6 @@ theorem staircase_vertex_cases_of_diagonal {V : Type*} [Finite V]
       ((IsLeftStar G A C B v ∧ ∃ x ∈ R₀, x ≠ a₀ ∧ G.Adj v x) ∨
         (IsRightStar G A C B v ∧ ∃ x ∈ R₀, x ≠ b₀ ∧ G.Adj v x)) := by
   classical
-  have := Fintype.ofFinite V
   rcases hdiag with hld | hrd
   · -- Exchange the two ends of the strip to reduce to the right-diagonal case.
     refine staircase_vertex_cases_of_swap G A C B a₀ b₀ R₀ v ?_

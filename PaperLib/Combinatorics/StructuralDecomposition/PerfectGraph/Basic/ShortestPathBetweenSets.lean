@@ -38,7 +38,7 @@ namespace PaperLib.PerfectGraph
 that is no longer than any path in `X` from `A` to `B`. Then `a ≠ b`, `P` has length at least one,
 its interior misses `A ∪ B`, and its only vertex in `A` is `a` and its only vertex in `B` is `b`. -/
 theorem shortest_path_meets_ends_only
-    {W : Type*} [Finite W]
+    {W : Type*}
     (K : SimpleGraph W) (X A B : Set W) (a b : W) (P : List W)
     (hAB : Disjoint A B)
     (ha : a ∈ A) (hb : b ∈ B)
@@ -53,7 +53,6 @@ theorem shortest_path_meets_ends_only
           (∀ x ∈ P, x ∈ A ↔ x = a) ∧
             (∀ x ∈ P, x ∈ B ↔ x = b) := by
   classical
-  have := Fintype.ofFinite W
   have hdisj : ∀ x, x ∈ A → x ∈ B → False := by
     intro x hxA hxB
     exact (Set.disjoint_left.mp hAB hxA) hxB

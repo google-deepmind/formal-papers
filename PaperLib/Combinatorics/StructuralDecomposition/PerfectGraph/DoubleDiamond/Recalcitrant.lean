@@ -36,15 +36,13 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Every recalcitrant graph is in `F₆`. This is the last part of statement 14.3 of Chudnovsky,
 Robertson, Seymour and Thomas (2006). -/
 theorem inF6_of_recalcitrant [Finite V] (G : SimpleGraph V)
     (hG : Recalcitrant G) : InF6 G := by
   classical
-  have := Fintype.ofFinite V
   have hF5 : InF5 G := recalcitrant_inF5 G hG
   obtain ⟨-, -, ⟨h2G, h2Gc⟩, -, hno⟩ := hG
   refine ⟨hF5, ?_⟩

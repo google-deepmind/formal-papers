@@ -37,9 +37,8 @@ This file proves the theorem on paths attached to a prism when the connected set
 public section
 namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- A vertex that is not major for a prism has at most one neighbour in at least one of the two
 triangles. -/
 private theorem maj_split [Finite V] {G : SimpleGraph V} {a b : Fin 3 → V} {v : V}
@@ -48,7 +47,6 @@ private theorem maj_split [Finite V] {G : SimpleGraph V} {a b : Fin 3 → V} {v 
     (hmaj : ¬ MajorForPrism G a b v) :
     (∀ i j : Fin 3, i ≠ j → ¬ (G.Adj v (a i) ∧ G.Adj v (a j))) ∨
     (∀ i j : Fin 3, i ≠ j → ¬ (G.Adj v (b i) ∧ G.Adj v (b j))) := by
-  have := Fintype.ofFinite V
   have hmem : ∀ (c : Fin 3 → V) (i : Fin 3), c i ∈ ({c 0, c 1, c 2} : Set V) := fun c i => by
     rcases fin_three_cases i with rfl | rfl | rfl <;>
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff, true_or, or_true]
@@ -70,7 +68,6 @@ private theorem maj_split [Finite V] {G : SimpleGraph V} {a b : Fin 3 → V} {v 
     calc 2 = ({b i, b j} : Set V).ncard := (Set.ncard_pair (hBtri i j hij).ne).symm
       _ ≤ _ := Set.ncard_le_ncard hsub (Set.toFinite _)
 
-omit [Fintype V] [DecidableEq V] in
 /-- If `v` has two distinct neighbours on a duplicate-free list `p`, then the first attachment index
 is strictly smaller than the last attachment index. -/
 private theorem first_lt_last_of_two_neighbours {G : SimpleGraph V} {p : List V} {v : V}
@@ -89,10 +86,9 @@ private theorem first_lt_last_of_two_neighbours {G : SimpleGraph V} {p : List V}
   · exact h
   · exact absurd (hnd.getElem_inj_iff.mpr (by omega : s = t)) hxy
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `v` is off the prism and its neighbours in `K` are consecutive pairs on `R 0` and `R 1`,
 then the first outcome of `PrismPathOutcome` holds for `[v]`. -/
-private theorem prismPathOutcome_of_adjacent_pairs [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
+private theorem prismPathOutcome_of_adjacent_pairs {G : SimpleGraph V} (hG : IsBerge G)
     {a b : Fin 3 → V} {R : Fin 3 → List V} {K : Set V} {v : V}
     (hprism : FormPrism G a b (R 0) (R 1) (R 2))
     (hK : K = {x : V | x ∈ R 0} ∪ {x : V | x ∈ R 1} ∪ {x : V | x ∈ R 2})
@@ -108,7 +104,6 @@ private theorem prismPathOutcome_of_adjacent_pairs [Finite V] {G : SimpleGraph V
     (hno2 : ∀ x ∈ R 2, ¬ G.Adj v x) :
     PrismPathOutcome G a b R K [v] v v := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨-, -, -, hp, -⟩ := formPrism_family.mp hprism
   obtain ⟨⟨-, hnd0, -⟩, -, -⟩ := hp 0
   obtain ⟨⟨-, hnd1, -⟩, -, -⟩ := hp 1
@@ -152,7 +147,6 @@ private theorem prismPathOutcome_of_adjacent_pairs [Finite V] {G : SimpleGraph V
     (List.getElem_mem _) (List.getElem_mem _) (path_adj_succ (hp 0).1 hk0') hc0adj hd0adj
     (List.getElem_mem _) (List.getElem_mem _) (path_adj_succ (hp 1).1 hk1') hc1adj hd1adj hno
 
-omit [DecidableEq V] [Fintype V] in
 /-- When a non-major vertex off the prism has non-local attachments meeting `R 0` and `R 1` and
 avoiding `R 2`, its attachments on each of `R 0` and `R 1` form an adjacent pair. -/
 private theorem case_two_paths [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {a b : Fin 3 → V}
@@ -167,7 +161,6 @@ private theorem case_two_paths [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {
     (hno2 : ∀ x ∈ R 2, ¬ G.Adj v x) :
     PrismPathOutcome G a b R K [v] v v := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hAtri, hBtri, -, hp, -⟩ := formPrism_family.mp hprism
   obtain ⟨⟨-, hnd0, -⟩, -, -⟩ := hp 0
   obtain ⟨⟨-, hnd1, -⟩, -, -⟩ := hp 1
@@ -214,7 +207,6 @@ private theorem case_two_paths [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {
 
 /-! ### Main theorem for a single vertex -/
 
-omit [Fintype V] [DecidableEq V] in
 /-- Exchanging the two triangles and reversing the prism paths preserves `PrismPathOutcome`. -/
 private theorem concl_swap_rev (G : SimpleGraph V) (a b : Fin 3 → V) (R : Fin 3 → List V)
     (K : Set V) (f : List V) (f₁ fn : V)
@@ -261,7 +253,6 @@ private theorem fin3_all_or_perm_two (P : Fin 3 → Prop)
         rcases fin_three_cases j with rfl | rfl | rfl
         exacts [h0, h1, absurd rfl hj]
 
-omit [DecidableEq V] [Fintype V] in
 /-- If the connected set `F` is a single vertex `v` that is not major and whose attachments to the
 prism are not local, then the outcome holds for the one-vertex path `[v]`. -/
 theorem prismPathOutcome_of_single_vertex [Finite V] (G : SimpleGraph V) (hG : IsBerge G) (a b :
@@ -275,7 +266,6 @@ theorem prismPathOutcome_of_single_vertex [Finite V] (G : SimpleGraph V) (hG : I
     (hFmaj : ∀ w ∈ F, ¬ MajorForPrism G a b w)
     (hFsingle : F = {v}) :
     PrismPathOutcome G a b R K [v] v v := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hAtri, hBtri, -, -, -⟩ := formPrism_family.mp hprism
   have hvF : v ∈ F := by rw [hFsingle]; rfl

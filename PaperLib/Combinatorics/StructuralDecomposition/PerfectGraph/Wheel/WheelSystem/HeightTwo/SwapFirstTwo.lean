@@ -38,9 +38,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- A wheel stays a wheel when its rim is replaced by a hole with the same vertices and the same
 length. -/
 theorem isWheel_congr {G : SimpleGraph V} {W : Set V} {C D : List V}
@@ -58,28 +57,22 @@ theorem isWheel_congr {G : SimpleGraph V} {W : Set V} {C D : List V}
 @[expose] def swapFirstTwo (x : ℕ → V) : ℕ → V :=
   fun n => if n = 0 then x 1 else if n = 1 then x 0 else x n
 
-omit [Fintype V] [DecidableEq V] in
 /-- The first term of the swapped sequence is `x₁`. -/
 theorem swapFirstTwo_zero (x : ℕ → V) : swapFirstTwo x 0 = x 1 := by simp [swapFirstTwo]
 
-omit [Fintype V] [DecidableEq V] in
 /-- The second term of the swapped sequence is `x₀`. -/
 theorem swapFirstTwo_one (x : ℕ → V) : swapFirstTwo x 1 = x 0 := by simp [swapFirstTwo]
 
-omit [Fintype V] [DecidableEq V] in
 /-- The swap does not change `x₂`. -/
 theorem swapFirstTwo_two (x : ℕ → V) : swapFirstTwo x 2 = x 2 := by simp [swapFirstTwo]
 
-omit [Fintype V] [DecidableEq V] in
 private theorem sw_apply (x : ℕ → V) (n : ℕ) :
     swapFirstTwo x n = x (if n = 0 then 1 else if n = 1 then 0 else n) := by
   simp only [swapFirstTwo]; split_ifs <;> rfl
 
-omit [DecidableEq V] [Fintype V] in
 /-- Swapping twice gives the original sequence. -/
-theorem swapFirstTwo_swapFirstTwo [Finite V] (x : ℕ → V) : swapFirstTwo (swapFirstTwo x) = x := by
+theorem swapFirstTwo_swapFirstTwo (x : ℕ → V) : swapFirstTwo (swapFirstTwo x) = x := by
   classical
-  have := Fintype.ofFinite V
   funext n
   by_cases h0 : n = 0
   · subst h0; rw [swapFirstTwo_zero, swapFirstTwo_one]
@@ -88,29 +81,23 @@ theorem swapFirstTwo_swapFirstTwo [Finite V] (x : ℕ → V) : swapFirstTwo (swa
   · rw [sw_apply, sw_apply]
     simp [h0, h1]
 
-omit [DecidableEq V] [Fintype V] in
-private theorem sw_X1 [Finite V] (x : ℕ → V) : wheelSystemX (swapFirstTwo x) 1 = wheelSystemX x
+private theorem sw_X1 (x : ℕ → V) : wheelSystemX (swapFirstTwo x) 1 = wheelSystemX x
     1 := by
   classical
-  have := Fintype.ofFinite V
   rw [wheelSystemX_one_eq_pair, wheelSystemX_one_eq_pair, swapFirstTwo_zero, swapFirstTwo_one]
   exact Set.pair_comm _ _
 
-omit [DecidableEq V] [Fintype V] in
 /-- The swap does not change `A₁`. -/
-theorem wheelSystemA_one_swapFirstTwo [Finite V] (G : SimpleGraph V) (z : V) (A₀ : Set V) (x : ℕ
+theorem wheelSystemA_one_swapFirstTwo (G : SimpleGraph V) (z : V) (A₀ : Set V) (x : ℕ
     → V) :
     wheelSystemA G z A₀ (swapFirstTwo x) 1 = wheelSystemA G z A₀ x 1 := by
   classical
-  have := Fintype.ofFinite V
   simp only [wheelSystemA, sw_X1]
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `x₀, x₁, x₂` is a wheel system, so is `x₁, x₀, x₂`. -/
-theorem isWheelSystem_swapFirstTwo [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
+theorem isWheelSystem_swapFirstTwo {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
     (hws : IsWheelSystem G z A₀ x 2) : IsWheelSystem G z A₀ (swapFirstTwo x) 2 := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨h1, hinj, hout, ⟨he0, he1, hnc⟩, hcond2, hcond3, hz⟩ := hws
   refine ⟨h1, ?_, ?_, ⟨?_, ?_, ?_⟩, ?_, ?_, ?_⟩
   · intro j hj k hk hjk
@@ -152,13 +139,11 @@ theorem isWheelSystem_swapFirstTwo [Finite V] {G : SimpleGraph V} {z : V} {A₀ 
     rw [sw_apply]
     exact hz _ (by split_ifs <;> omega)
 
-omit [DecidableEq V] [Fintype V] in
 /-- The hypotheses of the height-two theorem transfer along the swap. -/
-theorem heightTwoHypothesis_swapFirstTwo [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ
+theorem heightTwoHypothesis_swapFirstTwo {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ
     → V} {Y : Set V}
     (h : HeightTwoHypothesis G z A₀ x Y) : HeightTwoHypothesis G z A₀ (swapFirstTwo x) Y := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hsub, hanti, h0, h1, h2, hnb⟩ := h
   refine ⟨?_, hanti, ?_, ?_, ?_, ?_⟩
   · intro w hw
@@ -174,13 +159,11 @@ theorem heightTwoHypothesis_swapFirstTwo [Finite V] {G : SimpleGraph V} {z : V} 
     rw [wheelSystemA_one_swapFirstTwo]
     exact hnb w hw hnadj
 
-omit [DecidableEq V] [Fintype V] in
 /-- The conclusion of the height-two theorem transfers along the swap. -/
-theorem heightTwoConclusion_swapFirstTwo [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ
+theorem heightTwoConclusion_swapFirstTwo {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ
     → V} {Y : Set V}
     (h : HeightTwoConclusion G z A₀ x Y) : HeightTwoConclusion G z A₀ (swapFirstTwo x) Y := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hz, C, hW, h0, h1, hzC, hCsub⟩ := h
   refine ⟨hz, C, hW, by
       rw [swapFirstTwo_zero]; exact h1, by rw [swapFirstTwo_one]; exact h0, hzC, ?_⟩
@@ -192,23 +175,20 @@ theorem heightTwoConclusion_swapFirstTwo [Finite V] {G : SimpleGraph V} {z : V} 
     tauto
   · exact Or.inr hh
 
-omit [DecidableEq V] [Fintype V] in
 /-- A good set stays good after the swap. -/
-theorem isGoodSet_swapFirstTwo [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {Y :
+theorem isGoodSet_swapFirstTwo {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {Y :
     Set V}
     {y : V} {A : Set V} (h : IsGoodSet G z A₀ x Y y A) : IsGoodSet G z A₀ (swapFirstTwo x) Y y
         A := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hsub, hconn, h0, h1, h2, hY, hy⟩ := h
   exact ⟨by
       rw [wheelSystemA_one_swapFirstTwo]; exact hsub, hconn, by rw [swapFirstTwo_zero]; exact h1,
     by rw [swapFirstTwo_one]; exact h0, by rw [swapFirstTwo_two]; exact h2,
     by simpa only [swapFirstTwo_two] using hY, hy⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Both parts of the induction hypothesis of the height-two theorem transfer along the swap. -/
-theorem heightTwoInduction_swapFirstTwo [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ
+theorem heightTwoInduction_swapFirstTwo {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ
     → V} {Y : Set V}
     (ih : (∀ Y' : Set V, Y'.ncard < Y.ncard → HeightTwoHypothesis G z A₀ x Y' → HeightTwoConclusion
         G z A₀ x Y') ∧
@@ -218,7 +198,6 @@ theorem heightTwoInduction_swapFirstTwo [Finite V] {G : SimpleGraph V} {z : V} {
           x) Y') ∧
       HeightTwoInduction G Y.ncard := by
   classical
-  have := Fintype.ofFinite V
   refine ⟨?_, ih.2⟩
   intro Y' hlt hH
   have hH' : HeightTwoHypothesis G z A₀ x Y' := by
@@ -226,15 +205,13 @@ theorem heightTwoInduction_swapFirstTwo [Finite V] {G : SimpleGraph V} {z : V} {
     rwa [swapFirstTwo_swapFirstTwo] at hh
   exact heightTwoConclusion_swapFirstTwo (ih.1 Y' hlt hH')
 
-omit [DecidableEq V] [Fintype V] in
 /-- A good set of minimum size keeps this property after the swap. -/
-theorem isGoodSet_min_swapFirstTwo [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
+theorem isGoodSet_min_swapFirstTwo {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
     {Y : Set V}
     {y : V} {A : Set V}
     (hAmin : ∀ B : Set V, IsGoodSet G z A₀ x Y y B → A.ncard ≤ B.ncard) :
     ∀ B : Set V, IsGoodSet G z A₀ (swapFirstTwo x) Y y B → A.ncard ≤ B.ncard := by
   classical
-  have := Fintype.ofFinite V
   intro B hB
   refine hAmin B ?_
   have hh := isGoodSet_swapFirstTwo hB

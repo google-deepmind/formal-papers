@@ -67,7 +67,7 @@ variable {V : Type*}
 
 /-- By maximality of `A_t`, the first vertex `R[k]` of the tail suffix with a neighbour in `A_t`
 must be `X_t`-complete. -/
-private theorem min_tail_segment_last_complete [Finite V] {G : SimpleGraph V} {z y : V} {A₀ : Set V}
+private theorem min_tail_segment_last_complete {G : SimpleGraph V} {z y : V} {A₀ : Set V}
     {x : ℕ → V} {t : ℕ} {R : List V} (hframe : IsFrame G z A₀)
     (hA₀sub : A₀ ⊆ wheelSystemA G z A₀ x t)
     (hcon : VertexAnticomplete G y (wheelSystemA G z A₀ x t ∪ {x (t + 1)}))
@@ -127,7 +127,7 @@ private theorem min_tail_segment_not_complete_Y {G : SimpleGraph V} {C : List V}
     (hRlastq : R[R.length - 1]? = some w) (hR2 : 2 ≤ R.length)
     {k : ℕ} (hkle : k ≤ R.length - 2) :
     ∀ v ∈ R.take (k + 1), ¬ VertexComplete G v Y := by
-  have hPnodup : (z :: y :: R).Nodup := path_nodup hpath.1
+  have hPnodup : (z :: y :: R).Nodup := hpath.1.nodup
   have hzR : z ∉ R := fun hmem =>
     (List.nodup_cons.mp hPnodup).1 (List.mem_cons_of_mem _ hmem)
   have hRnodup : R.Nodup := (List.nodup_cons.mp (List.nodup_cons.mp hPnodup).2).2
@@ -204,7 +204,7 @@ private theorem exists_tail_nbr_in_wheelSystemA {G : SimpleGraph V}
 with hub `Y ∪ {y}` and height `t + 1`. If `y` has no neighbour in `A_t ∪ {x_{t+1}}`, then a minimal
 segment of the tail after `y` exists. The tail ends on the rim in `A₀ ⊆ A_t`, and the last vertex of
 the segment is `X_t`-complete by the maximality of `A_t`. -/
-theorem exists_isMinimalTailSegment [Finite V] {G : SimpleGraph V} {C : List V} {Y :
+theorem exists_isMinimalTailSegment {G : SimpleGraph V} {C : List V} {Y :
     Set V}
     {z : V} {x : ℕ → V} {T : List V}
     (hT : IsTail G C Y z (x 0) (x 1) T) {y : V} {R : List V} (hTshape : T = z :: y :: R)
@@ -212,7 +212,6 @@ theorem exists_isMinimalTailSegment [Finite V] {G : SimpleGraph V} {C : List V} 
     (hhub : IsHubForWheelSystem G z A₀ x (t + 1) (Y ∪ {y}))
     (hcon : VertexAnticomplete G y (wheelSystemA G z A₀ x t ∪ {x (t + 1)})) :
     ∃ u : List V, IsMinimalTailSegment G z A₀ x t Y T y u := by
-  have := Fintype.ofFinite V
   classical
   subst hTshape
   have hw := tail_isWheel hT
@@ -306,7 +305,6 @@ theorem even_length_of_isMinimalTailSegment [Finite V] {G : SimpleGraph V} (hG :
     (hcon : VertexAnticomplete G y (wheelSystemA G z A₀ x t ∪ {x (t + 1)}))
     {u : List V} (hu : IsMinimalTailSegment G z A₀ x t Y T y u) :
     Even u.length := by
-  have := Fintype.ofFinite V
   classical
   let A := wheelSystemA G z A₀ x t
   let B : Set V := {w | VertexComplete G w Y}
@@ -404,7 +402,7 @@ private theorem cons_path_isPathFrom_of_tail {G : SimpleGraph V}
     intro hzN
     rcases hNmem z hzN with hzq' | hzu' | hzA'
     · exact hqz_ne hzq'.symm
-    · exact (List.nodup_cons.mp (path_nodup hpath)).1
+    · exact (List.nodup_cons.mp hpath.nodup).1
         (List.mem_cons_of_mem y (hzu' ▸ hunmem))
     · exact hzNotA hzA'
   have hzcross : ∀ zz ∈ [z], ∀ w ∈ N, (G.Adj zz w ↔ (zz = z ∧ w = q)) := by
@@ -436,7 +434,7 @@ private theorem odd_pathLength_cons_of_tail_hole {G : SimpleGraph V} (hBerge : I
     (hno : ∀ w ∈ u.dropLast, ¬ G.Adj q w) :
     IsPathFrom G (z :: N) z un ∧ Odd (pathLength (z :: N)) ∧
       ∀ w ∈ interior (z :: N), w = q ∨ w ∈ A := by
-  have hNne : N ≠ [] := path_ne_nil hN.1
+  have hNne : N ≠ [] := hN.1.ne_nil
   obtain ⟨hN2, hZN⟩ :=
     cons_path_isPathFrom_of_tail hpath hun hN hNmem hzq hqz_ne hqu hzu hzA hzNotA
   have htail : IsPathFrom G (z :: y :: u) z un := by
@@ -446,7 +444,7 @@ private theorem odd_pathLength_cons_of_tail_hole {G : SimpleGraph V} (hBerge : I
     apply Option.some_injective
     rw [← List.getLast?_eq_some_getLast hune, hun]
   have hUnodup : u.Nodup :=
-    (List.nodup_cons.mp (List.nodup_cons.mp (path_nodup hpath)).2).2
+    (List.nodup_cons.mp (List.nodup_cons.mp hpath.nodup).2).2
   have htailInt : ∀ w ∈ interior (z :: y :: u), w = y ∨ w ∈ u.dropLast := by
     intro w hw
     have hwi := (mem_interior_iff_of_pathFrom htail).mp hw
@@ -463,7 +461,7 @@ private theorem odd_pathLength_cons_of_tail_hole {G : SimpleGraph V} (hBerge : I
   have hZNInt : ∀ w ∈ interior (z :: N), w = q ∨ w ∈ A := by
     intro w hw
     have hwDrop : w ∈ N.dropLast := by simpa [interior] using hw
-    have hwd := (mem_dropLast_iff (path_nodup hN.1) hNne).mp hwDrop
+    have hwd := (mem_dropLast_iff hN.1.nodup hNne).mp hwDrop
     rw [hNlast] at hwd
     rcases hNmem w hwd.1 with h | h | h
     · exact Or.inl h
@@ -524,7 +522,6 @@ theorem exists_mem_dropLast_adj_next_term [Finite V] {G : SimpleGraph V} (hG : I
     (hcon : VertexAnticomplete G y (wheelSystemA G z A₀ x t ∪ {x (t + 1)}))
     {u : List V} (hu : IsMinimalTailSegment G z A₀ x t Y T y u) (hlen : Even u.length) :
     ∃ v ∈ u.dropLast, G.Adj (x (t + 1)) v := by
-  have := Fintype.ofFinite V
   classical
   by_contra hno
   push Not at hno
@@ -610,7 +607,6 @@ theorem not_complete_of_mem_segment_dropLast [Finite V] {G : SimpleGraph V} (hG 
     (hcon : VertexAnticomplete G y (wheelSystemA G z A₀ x t ∪ {x (t + 1)}))
     {u : List V} (hu : IsMinimalTailSegment G z A₀ x t Y T y u) (hlen : Even u.length) :
     ∀ v ∈ u.dropLast, ¬ VertexComplete G v (wheelSystemX x t) := by
-  have := Fintype.ofFinite V
   classical
   intro v hv hvc
   obtain ⟨-, -, -, -, a, ha, b, hb, hab, haC, hbC, habAdj, haY, hbY,
@@ -680,7 +676,6 @@ theorem false_of_next_term_adj_segment [Finite V] {G : SimpleGraph V} (hG : InF8
     (hadj : ∃ v ∈ u.dropLast, G.Adj (x (t + 1)) v)
     (hXt : ∀ v ∈ u.dropLast, ¬ VertexComplete G v (wheelSystemX x t)) :
     False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨k, hk, hkadj, hkmin, hH⟩ :=
     exists_least_neighbour_hole hG hT hTshape hA₀ hhub hcon hu hlen hadj hXt

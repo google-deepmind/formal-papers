@@ -20,11 +20,14 @@ import Mathlib.Tactic.TypeStar
 
 A minimum imperfect graph is not perfect, but all its proper induced subgraphs are. So the failure
 must happen at the whole graph: its chromatic number exceeds its clique number. This file proves
-that it has no colouring with `ω(G)` colours.
+that it has no colouring with `ω(G)` colours, and more generally that no graph with these two
+properties has one.
 
 ## Main results
 
-* `not_colorable_cliqueNum`: no colouring with `ω(G)` colours
+* `not_colorable_cliqueNum_of_minimal`: a graph that is not perfect, while all its proper induced
+  subgraphs are, has no colouring with `ω(G)` colours
+* `not_colorable_cliqueNum`: the same for a minimum imperfect graph
 
 ## References
 
@@ -36,34 +39,27 @@ public section
 
 namespace PaperLib.PerfectGraph
 
+/-- A graph that is not perfect, while all its proper induced subgraphs are perfect, has no proper
+colouring with `ω(G)` colours. Such a colouring would give `χ(G) = ω(G)`, and together with the
+proper induced subgraphs this would make `G` perfect. -/
+theorem not_colorable_cliqueNum_of_minimal {V : Type*} [Finite V] (G : SimpleGraph V)
+    (hGnonperfect : ¬ G.IsPerfect)
+    (hGproper : ∀ X : Set V, X ≠ Set.univ → (G.induce X).IsPerfect) :
+    ¬ G.Colorable G.cliqueNum := by
+  intro hcol
+  refine hGnonperfect fun X _ ↦ ?_
+  rcases eq_or_ne X Set.univ with rfl | hX
+  · -- the `ω`-colouring of `G` gives `χ(G) = ω(G)`
+    rw [SimpleGraph.chromaticNumber_congr (SimpleGraph.induceUnivIso G),
+      SimpleGraph.cliqueNum_congr (SimpleGraph.induceUnivIso G)]
+    exact le_antisymm (SimpleGraph.chromaticNumber_le_iff_colorable.mpr hcol)
+      SimpleGraph.cliqueNum_le_chromaticNumber
+  · exact chromaticNumber_eq_cliqueNum_of_isPerfect (G.induce X) (hGproper X hX)
+
 /-- A minimum imperfect graph has no proper colouring with `ω(G)` colours. -/
 theorem not_colorable_cliqueNum {V : Type*} [Finite V] {G : SimpleGraph V}
-    (hG : MinimumImperfect G) :
-    ¬ G.Colorable G.cliqueNum := by
-  have := Fintype.ofFinite V
-  classical
-  intro hcol
-  -- `G` is not perfect
-  refine minimumImperfect_not_perfect hG ?_
-  -- but an `ω`-colouring of `G` would make it perfect
-  have hchi : G.chromaticNumber = ((G.cliqueNum : ℕ) : ℕ∞) :=
-    le_antisymm (SimpleGraph.chromaticNumber_le_iff_colorable.mpr hcol)
-      SimpleGraph.cliqueNum_le_chromaticNumber
-  intro X _
-  rcases eq_or_ne X Set.univ with rfl | hX
-  · rw [SimpleGraph.chromaticNumber_congr (SimpleGraph.induceUnivIso G),
-      SimpleGraph.cliqueNum_congr (SimpleGraph.induceUnivIso G)]
-    exact hchi
-  · -- a proper induced subgraph is perfect by minimality
-    exact chromaticNumber_eq_cliqueNum_of_isPerfect (G.induce X)
-      (isPerfect_induce_of_ne_univ hG hX)
-
-/-- Equivalently, `ω(G) < χ(G)` strictly. -/
-private theorem cliqueNum_lt_chromaticNumber {V : Type*} [Finite V] {G : SimpleGraph V}
-    (hG : MinimumImperfect G) :
-    ((G.cliqueNum : ℕ) : ℕ∞) < G.chromaticNumber := by
-  refine not_le.mp ?_
-  rw [SimpleGraph.chromaticNumber_le_iff_colorable]
-  exact not_colorable_cliqueNum hG
+    (hG : MinimumImperfect G) : ¬ G.Colorable G.cliqueNum :=
+  not_colorable_cliqueNum_of_minimal G (minimumImperfect_not_perfect hG)
+    (fun _ hX ↦ isPerfect_induce_of_ne_univ hG hX)
 
 end PaperLib.PerfectGraph

@@ -80,7 +80,7 @@ private theorem adj_head_iff_of_cons_concat {V : Type*} {G : SimpleGraph V} {f :
         ((xA :: (f ++ [xB]))[k + 1]'(by omega)) := by
       simpa only [List.getElem_cons_zero, List.getElem_cons_succ,
         List.getElem_append_left hk] using hadj
-    rcases (path_adj_iff hfpath.1 (by omega) (by omega)).mp hadj' with h | h
+    rcases (hfpath.1.adj_iff (by omega) (by omega)).mp hadj' with h | h
     · have hk0 : k = 0 := by omega
       subst hk0
       rw [List.head?_eq_getElem?, List.getElem?_eq_getElem hflen]
@@ -112,7 +112,7 @@ private theorem adj_last_iff_of_cons_concat {V : Type*} {G : SimpleGraph V} {f :
       rw [List.getElem_cons_succ, List.getElem_concat_length rfl,
         List.getElem_cons_succ, List.getElem_append_left hk]
       exact hadj
-    rcases (path_adj_iff hfpath.1 (by omega) (by omega)).mp hadj' with h | h
+    rcases (hfpath.1.adj_iff (by omega) (by omega)).mp hadj' with h | h
     · omega
     · rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)]
       exact congrArg some (getElem_idx_eq f (by omega) (by omega) hk)
@@ -125,7 +125,7 @@ private theorem adj_last_iff_of_cons_concat {V : Type*} {G : SimpleGraph V} {f :
     have hadj' : G.Adj
         ((xA :: (f ++ [xB]))[f.length + 1]'(by omega))
         ((xA :: (f ++ [xB]))[k + 1]'(by omega)) :=
-      (path_adj_iff hfpath.1 (by omega) (by omega)).mpr (Or.inr (by omega))
+      (hfpath.1.adj_iff (by omega) (by omega)).mpr (Or.inr (by omega))
     rw [List.getElem_cons_succ, List.getElem_concat_length rfl,
       List.getElem_cons_succ, List.getElem_append_left hk] at hadj'
     exact hadj'
@@ -155,7 +155,6 @@ theorem exists_attachment_path_of_minimal
       (∀ v ∈ f, G.Adj xA v ↔ f.head? = some v) ∧
       (∀ v ∈ f, G.Adj xB v ↔ f.getLast? = some v) ∧
       F = {v : V | v ∈ f} := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨-, hABdisj, -, -, -, -, -, -, -, -⟩ := id hH
   obtain ⟨⟨hFconn, hFdisj, -⟩, -⟩ := id hF
@@ -194,7 +193,7 @@ theorem exists_attachment_path_of_minimal
   have hfpath : IsPathFrom G (xA :: (f ++ [xB])) xA xB := by
     dsimp only [f]
     rwa [← hdecomp]
-  have hndf : f.Nodup := path_nodup (isPathFrom_interior hp.1 hplen).1
+  have hndf : f.Nodup := (isPathFrom_interior hp.1 hplen).1.nodup
   refine ⟨f, hneI, fun v hv => hIF ▸ hv, hfpath,
     adj_head_iff_of_cons_concat hfpath hndf (List.length_pos_of_ne_nil hneI),
     adj_last_iff_of_cons_concat hfpath hndf, hIF.symm⟩

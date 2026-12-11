@@ -43,7 +43,7 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-- The index `i` is in range for the path `p` and `p[i]` is complete to `X`. -/
 @[expose] def CompleteAtIndex (G : SimpleGraph V) (X : Set V) (p : List V) (i : ℕ) : Prop :=
@@ -55,7 +55,6 @@ a `B`-mark at the other. Indices start at zero. -/
   0 < a ∧ a < b ∧ ((A a ∧ B b) ∨ (B a ∧ A b)) ∧
     ∀ i, a < i → i < b → ¬ A i ∧ ¬ B i
 
-omit [Fintype V] [DecidableEq V] in
 /-- A path with just one complete vertex has no complete edge. -/
 private theorem edges_empty_of_unique (G : SimpleGraph V) (X : Set V) (p : List V)
     (a : V) (h : ∀ w ∈ p, VertexComplete G w X → w = a) :
@@ -65,12 +64,11 @@ private theorem edges_empty_of_unique (G : SimpleGraph V) (X : Set V) (p : List 
   rw [h u hu huc, h v hv hvc] at hadj
   exact G.irrefl hadj
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `c` be an optimal counterexample, and let `p` be a path shorter than its path. If `A` and
 `B` are anticonnected with `A ∪ B` anticonnected, `a` is the only `A`-complete vertex of `p`, `b` is
 the only `B`-complete vertex of `p`, and `z` is complete to `A ∪ B` with no neighbour on `p`, then
 `p` does not have odd length. -/
-theorem shorter_unique_not_odd [Finite V] (G : SimpleGraph V) (z : V)
+theorem shorter_unique_not_odd (G : SimpleGraph V) (z : V)
     (c : EvenEdgeCounterexample G z) (hopt : IsOptimalCounterexample c)
     (A B : Set V) (hA : AnticonnectedSet G A) (hB : AnticonnectedSet G B)
     (hAB : AnticonnectedSet G (A ∪ B))
@@ -84,17 +82,17 @@ theorem shorter_unique_not_odd [Finite V] (G : SimpleGraph V) (z : V)
     (hzp : z ∉ p) (hzanti : VertexAnticomplete G z {w | w ∈ p}) :
     ¬ Odd (pathLength p) := by
   classical
-  have := Fintype.ofFinite V
   intro hodd
   apply hopt.1
-    { X := A, Y := B, hXa := hA, hYa := hB, hXYa := hAB, hz := hz, hzXY := hzcomp
-      core := { p := p, p₁ := a, pₙ := b, hp := hp, hodd := hodd, hlong := hlen
-                houtX := houtA, houtY := houtB, hp₁X := ha, hYuniq := huniqB
-                hzP := hzp, hzanti := hzanti
-                heven := by rw [edges_empty_of_unique G A p a huniqA]; simp } }
+    { X := A, Y := B, anticonnectedSet_X := hA, anticonnectedSet_Y := hB
+      anticonnectedSet_union := hAB, z_notMem_union := hz, vertexComplete_z := hzcomp
+      core := { p := p, p₁ := a, pₙ := b, isPathFrom := hp, odd_pathLength := hodd
+                one_lt_pathLength := hlen, notMem_X := houtA, notMem_Y := houtB
+                vertexComplete_p₁ := ha, vertexComplete_Y_iff := huniqB
+                z_notMem := hzp, vertexAnticomplete_z := hzanti
+                even_ncard := by rw [edges_empty_of_unique G A p a huniqA]; simp } }
   exact hshort
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge, `X` anticonnected, and `p` a path off `X`. Let `z` be complete to `X` with no
 neighbour on `p`. If `i + 1 < j`, both `p[i]` and `p[j]` are complete to `X`, and no vertex strictly
 between them is, then `j - i` is even. -/
@@ -107,7 +105,6 @@ theorem clean_interval_even [Finite V] (G : SimpleGraph V) (hG : IsBerge G) (X :
     (hclean : ∀ k, i < k → k < j → ¬ CompleteAtIndex G X p k) :
     Even (j - i) := by
   classical
-  have := Fintype.ofFinite V
   have hi : i < p.length := by omega
   let q := (p.drop i).take (j - i + 1)
   have hq := isPathFrom_slice hp (show i < j by omega) hj
@@ -132,9 +129,9 @@ theorem clean_interval_even [Finite V] (G : SimpleGraph V) (hG : IsBerge G) (X :
     rcases hends u hu huc with rfl | rfl <;>
       rcases hends v hv hvc with rfl | rfl
     · exact G.irrefl hadj
-    · have := (path_adj_iff hp hi hj).mp hadj
+    · have := (hp.adj_iff hi hj).mp hadj
       omega
-    · have := (path_adj_iff hp hj hi).mp hadj
+    · have := (hp.adj_iff hj hi).mp hadj
       omega
     · exact G.irrefl hadj
   apply Nat.not_odd_iff_even.mp
@@ -145,14 +142,12 @@ theorem clean_interval_even [Finite V] (G : SimpleGraph V) (hG : IsBerge G) (X :
     (by rwa [hlen]) hiX.2 hjX.2 hnoedge z hzX
   exact hzanti w (List.drop_subset _ _ (List.take_subset _ _ (interior_subset hw))) hzw
 
-omit [Fintype V] [DecidableEq V] in
 /-- A positive complete-edge count supplies an indexed complete edge. -/
 theorem exists_edge_index [Finite V] (G : SimpleGraph V) (X : Set V) (p : List V)
     (hp : IsPathList G p)
     (hodd : Odd {e : Sym2 V | ∃ u ∈ p, ∃ v ∈ p,
       e = s(u, v) ∧ EdgeComplete G X u v}.ncard) :
     ∃ i, CompleteAtIndex G X p i ∧ CompleteAtIndex G X p (i + 1) := by
-  have := Fintype.ofFinite V
   have hpos : 0 < {e : Sym2 V | ∃ u ∈ p, ∃ v ∈ p,
       e = s(u, v) ∧ EdgeComplete G X u v}.ncard := by
     rw [Nat.odd_iff] at hodd
@@ -161,7 +156,7 @@ theorem exists_edge_index [Finite V] (G : SimpleGraph V) (X : Set V) (p : List V
     (Set.ncard_pos (Set.toFinite _)).mp hpos
   obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hu
   obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hv
-  rcases (path_adj_iff hp hi hj).mp hadj with he | he
+  rcases (hp.adj_iff hi hj).mp hadj with he | he
   · subst j
     exact ⟨i, ⟨hi, huc⟩, ⟨hj, hvc⟩⟩
   · subst i

@@ -139,7 +139,7 @@ theorem rim_adj (hC : IsHoleList G C) (hn : 0 < C.length)
     exact this
   · intro hcase
     rw [← hEget a ha', ← hEget b hb']
-    rw [hole_adj_iff hE ha' hb', hElen]
+    rw [hE.adj_iff ha' hb', hElen]
     rcases hcase with h | h | ⟨h1, h2⟩ | ⟨h1, h2⟩
     · exact Or.inl (by rw [h, Nat.mod_eq_of_lt (by omega)])
     · exact Or.inr (by rw [h, Nat.mod_eq_of_lt (by omega)])
@@ -525,7 +525,6 @@ theorem odd_arcCount [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
     (hopp : OppositeWheelParity G C Y x y) :
     Odd (arcCount G Y C k L) := by
   classical
-  have := Fintype.ofFinite V
   have hC : IsHoleList G C := hw.isHoleList
   have heven := even_cycCount_of_wheel hBerge hw
   have hi : k % C.length < C.length := Nat.mod_lt _ hn
@@ -555,7 +554,6 @@ theorem exists_minimal_odd_arcCount [Finite V] {G : SimpleGraph V} {C : List V} 
       ∀ Z : Set V, Z ⊆ Y' → AnticonnectedSet G Z → Odd (arcCount G Z C k L) →
         ¬ VertexComplete G v Z → Z = Y' := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨Y', ⟨h1, h2, h3, h4⟩, hmin⟩ :=
     exists_min_nat
       (fun Z : Set V => Z ⊆ Y ∧ AnticonnectedSet G Z ∧ Odd (arcCount G Z C k L) ∧
@@ -633,7 +631,6 @@ theorem exists_unique_complete_edge_of_minimal [Finite V] {G : SimpleGraph V} (h
     ∃ s, s + 1 ≤ L ∧ VertexComplete G (D s) Y' ∧ VertexComplete G (D (s + 1)) Y' ∧
       ∀ t, t ≤ L → VertexComplete G (D t) Y' → (t = s ∨ t = s + 1) := by
   classical
-  have := Fintype.ofFinite V
   have hH : IsHoleList G (rimArcHole C k L v) := rimArcHole_isHoleList hC hn hD hnn hL1 hL2 hvC hvD
   have hmem : ∀ z : V, z ∈ rimArcHole C k L v ↔ ((∃ t, t ≤ L ∧ z = D t) ∨ z = v) :=
     fun z => mem_rimArcHole_iff (v := v) hn hD hnn (show L + 1 ≤ n by omega)
@@ -688,7 +685,7 @@ theorem exists_unique_complete_edge_of_minimal [Finite V] {G : SimpleGraph V} (h
 `L` even has exactly two `Y'`-complete vertices `D s` and `D (s + 1)` with `s` even. Then `L + 4 ≤
 n`, and some vertex `D q` with `L + 2 ≤ q ≤ n - 2` is `Y'`-complete. The wheel has two disjoint
 `Y'`-complete edges, and one of them lies away from the arc. -/
-theorem exists_far_complete_vertex [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
+theorem exists_far_complete_vertex {G : SimpleGraph V} (hBerge : IsBerge G)
     {C : List V} {Y Y' : Set V} {D : ℕ → V} {k n L s : ℕ}
     (hw : IsWheel G C Y) (hY'Y : Y' ⊆ Y)
     (hC : IsHoleList G C) (hn : 0 < C.length)
@@ -697,7 +694,6 @@ theorem exists_far_complete_vertex [Finite V] {G : SimpleGraph V} (hBerge : IsBe
     (honly : ∀ t, t ≤ L → VertexComplete G (D t) Y' → (t = s ∨ t = s + 1)) :
     L + 4 ≤ n ∧ ∃ q, L + 2 ≤ q ∧ q ≤ n - 2 ∧ VertexComplete G (D q) Y' := by
   classical
-  have := Fintype.ofFinite V
   have hneven : Even n := by
     have := hBerge.even_of_isHoleList hC
     rw [holeLength, hnn] at this

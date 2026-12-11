@@ -173,7 +173,6 @@ private theorem exists_interior_complete_dropLast [Finite V]
     (hqk : RightDiagonal G A C B a₀ R₀ qk ∧ ¬ LeftDiagonal G A C B R₀ b₀ qk)
     (hqa₀ : G.Adj q₁ a₀) :
     ∃ t ∈ interior R₀, VertexComplete G t {z : V | z ∈ q ∧ z ≠ qk} := by
-  have := Fintype.ofFinite V
   classical
   have hq2 : 2 ≤ q.length := two_le_length_of_antipath_ne hq (endpoint_ne hq₁ hqk)
   have ha₀b₀ : ¬ G.Adj a₀ b₀ := banister_ends_nonadjacent hban hR3
@@ -285,7 +284,6 @@ theorem odd_and_exists_complete_interior_vertex [Finite V]
       ¬ LeftDiagonal G A C B R₀ b₀ qk)
     (hqa₀ : G.Adj q₁ a₀) (hqkb₀ : ¬ G.Adj qk b₀) :
     Odd q.length ∧ ∃ t ∈ interior R₀, VertexComplete G t {z : V | z ∈ q} := by
-  have := Fintype.ofFinite V
   classical
   have hstair := hK.1.1
   have hS := hstair.stepConnected

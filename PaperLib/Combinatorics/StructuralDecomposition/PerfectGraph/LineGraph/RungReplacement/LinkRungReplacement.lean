@@ -49,15 +49,15 @@ theorem enlargement_or_balancedSkewPartition_of_link_rung_replacement {V U : Typ
       ∀ (B : List (Fin m)) (c₁ c₂ : Fin m), IsBranch H B → IsTrackFrom H B c₁ c₂ →
         Odd (trackLength B) → 3 ≤ trackLength B →
       ∀ (Y : Set V), Y.Nonempty → AnticonnectedSet G Y →
-        (∀ y ∈ Y, IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) y) →
+        (∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y) →
         (∀ Y' : Set V, Y ⊆ Y' → AnticonnectedSet G Y' →
-          (∀ y ∈ Y', IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) y) → Y' = Y) →
+          (∀ y ∈ Y', IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y) → Y' = Y) →
       ∀ (X X₀ X₁ Rset S T F : Set V),
         X = {x : V | VertexComplete G x Y} →
         Rset = {x : V | ∃ (e : Sym2 (Fin m)) (he : e ∈ H.edgeSet),
           e ∈ trackEdges B ∧ x = (↑(φ ⟨e, he⟩) : V)} →
         X₀ = X \ K →
-        X₁ = X ∩ (NSet G H K φ c₁ ∪ NSet G H K φ c₂) →
+        X₁ = X ∩ (vertexStar G H K φ c₁ ∪ vertexStar G H K φ c₂) →
         S = Rset \ X₁ →
         T = (K \ Rset) \ X₁ →
         F.ncard ≤ n → ConnectedSet G F → (∀ x ∈ F, x ∉ X₀ ∪ X₁ ∪ Y) →
@@ -72,15 +72,15 @@ theorem enlargement_or_balancedSkewPartition_of_link_rung_replacement {V U : Typ
     (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
     (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B)
     (Y : Set V) (hYne : Y.Nonempty) (hYanti : AnticonnectedSet G Y)
-    (hYdom : ∀ y ∈ Y, IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) y)
+    (hYdom : ∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y)
     (hYmax : ∀ Y' : Set V, Y ⊆ Y' → AnticonnectedSet G Y' →
-      (∀ y ∈ Y', IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) y) → Y' = Y)
+      (∀ y ∈ Y', IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y) → Y' = Y)
     (X X₀ X₁ Rset S T : Set V)
     (hX : X = {x : V | VertexComplete G x Y})
     (hRset : Rset = {x : V | ∃ (e : Sym2 (Fin m)) (he : e ∈ H.edgeSet),
       e ∈ trackEdges B ∧ x = (↑(φ ⟨e, he⟩) : V)})
     (hX₀ : X₀ = X \ K)
-    (hX₁ : X₁ = X ∩ (NSet G H K φ c₁ ∪ NSet G H K φ c₂))
+    (hX₁ : X₁ = X ∩ (vertexStar G H K φ c₁ ∪ vertexStar G H K φ c₂))
     (hS : S = Rset \ X₁) (hT : T = (K \ Rset) \ X₁)
     (F : Set V) (hFcard : F.ncard ≤ n + 1) (hFconn : ConnectedSet G F)
     (hFdisj : ∀ x ∈ F, x ∉ X₀ ∪ X₁ ∪ Y) (hFK : ∀ x ∈ F, x ∉ K)
@@ -96,36 +96,37 @@ theorem enlargement_or_balancedSkewPartition_of_link_rung_replacement {V U : Typ
     (hRs : {x : V | x ∈ R} =
       {x : V | ∃ (e : Sym2 (Fin m)) (he : e ∈ H.edgeSet),
         e ∈ trackEdges q ∧ x = (↑(φ ⟨e, he⟩) : V)})
-    (hr₁ : NSet G H K φ b₁ ∩ {x : V | x ∈ R} = {r₁})
-    (hr₂ : NSet G H K φ b₂ ∩ {x : V | x ∈ R} = {r₂})
+    (hr₁ : vertexStar G H K φ b₁ ∩ {x : V | x ∈ R} = {r₁})
+    (hr₂ : vertexStar G H K φ b₂ ∩ {x : V | x ∈ R} = {r₂})
     (hcases :
-      ((∀ x ∈ NSet G H K φ b₁ \ {r₁}, G.Adj p₁ x) ∧
+      ((∀ x ∈ vertexStar G H K φ b₁ \ {r₁}, G.Adj p₁ x) ∧
         (∃ x ∈ {y : V | y ∈ R} \ {r₁}, G.Adj p₂ x) ∧
         (∀ x ∈ P, ∀ y ∈ K, y ≠ r₁ → G.Adj x y →
-          (x = p₁ ∧ y ∈ NSet G H K φ b₁ \ {r₁}) ∨
+          (x = p₁ ∧ y ∈ vertexStar G H K φ b₁ \ {r₁}) ∨
           (x = p₂ ∧ y ∈ {z : V | z ∈ R} \ {r₁}))) ∨
-      ((∀ x ∈ NSet G H K φ b₁ \ {r₁}, G.Adj p₁ x) ∧
-        (∀ x ∈ NSet G H K φ b₂ \ {r₂}, G.Adj p₂ x) ∧
+      ((∀ x ∈ vertexStar G H K φ b₁ \ {r₁}, G.Adj p₁ x) ∧
+        (∀ x ∈ vertexStar G H K φ b₂ \ {r₂}, G.Adj p₂ x) ∧
         (∀ x ∈ P, ∀ y ∈ K, G.Adj x y →
-          (x = p₁ ∧ y ∈ NSet G H K φ b₁ \ {r₁}) ∨ (x = p₂ ∧ y ∈ NSet G H K φ b₂ \ {r₂}) ∨
+          (x = p₁ ∧ y ∈ vertexStar G H K φ b₁ \ {r₁}) ∨ (x = p₂ ∧ y ∈ vertexStar G H K φ b₂ \
+              {r₂}) ∨
           (x = p₁ ∧ y = r₁) ∨ (x = p₂ ∧ y = r₂)) ∧
         (Even (pathLength P) ↔ Even (pathLength R))) ∨
       (p₁ = p₂ ∧
-        (∀ x ∈ (NSet G H K φ b₁ ∪ NSet G H K φ b₂) \ {r₁, r₂}, G.Adj p₁ x) ∧
-        (∀ y ∈ K, G.Adj p₁ y → y ∈ NSet G H K φ b₁ ∪ NSet G H K φ b₂ ∪ {z : V | z ∈ R}) ∧
+        (∀ x ∈ (vertexStar G H K φ b₁ ∪ vertexStar G H K φ b₂) \ {r₁, r₂}, G.Adj p₁ x) ∧
+        (∀ y ∈ K, G.Adj p₁ y → y ∈ vertexStar G H K φ b₁ ∪ vertexStar G H K φ b₂ ∪ {z : V | z
+            ∈ R}) ∧
         Even (pathLength R)) ∨
-      (r₁ = r₂ ∧ (∀ x ∈ NSet G H K φ b₁ \ {r₁}, G.Adj p₁ x) ∧
-        (∀ x ∈ NSet G H K φ b₂ \ {r₂}, G.Adj p₂ x) ∧
+      (r₁ = r₂ ∧ (∀ x ∈ vertexStar G H K φ b₁ \ {r₁}, G.Adj p₁ x) ∧
+        (∀ x ∈ vertexStar G H K φ b₂ \ {r₂}, G.Adj p₂ x) ∧
         (∀ x ∈ P, ∀ y ∈ K, y ≠ r₁ → G.Adj x y →
-          (x = p₁ ∧ y ∈ NSet G H K φ b₁ \ {r₁}) ∨ (x = p₂ ∧ y ∈ NSet G H K φ b₂ \ {r₂})) ∧
+          (x = p₁ ∧ y ∈ vertexStar G H K φ b₁ \ {r₁}) ∨ (x = p₂ ∧ y ∈ vertexStar G H K φ b₂ \
+              {r₂})) ∧
         Even (pathLength P))) :
     ((∃ (m : ℕ) (J' : SimpleGraph (Fin m)), IsJEnlargement J J' ∧
         ∃ (n : ℕ) (H' : SimpleGraph (Fin n)) (K' : Set V),
           IsAppearance G J' H' K' ∧ NondegenerateAppearance J' H') ∨
       AdmitsBalancedSkewPartition G) := by
-  have := Fintype.ofFinite U
   classical
-  have := Fintype.ofFinite V
   by_cases hsmall : F.ncard ≤ n
   · exact ih m H K φ happ B c₁ c₂ hbranch hfrom hodd hlen Y hYne hYanti hYdom hYmax
       X X₀ X₁ Rset S T F hX hRset hX₀ hX₁ hS hT hsmall hFconn hFdisj hSF hTF

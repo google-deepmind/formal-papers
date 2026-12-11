@@ -34,9 +34,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `abc` be a triangle, and let `F` be a connected set disjoint from it.
 Suppose `d`, `e` and `f` are distinct, and are the unique neighbours in `F` of `a`, `b` and `c`.
 Then `d` is adjacent to `f`. -/
@@ -50,7 +49,6 @@ theorem unique_neighbours_adjacent [Finite V] {G : SimpleGraph V} (hG : InF7 G)
     (hfc : ∀ v ∈ F, G.Adj c v → v = f)
     (hde : d ≠ e) (hdf : d ≠ f) (hef : e ≠ f) : G.Adj d f := by
   classical
-  have := Fintype.ofFinite V
   have hT : IsTriangle G ({a, b, c} : Set V) := by
     refine ⟨?_, ?_⟩
     · rw [Set.ncard_insert_of_notMem (by simp [hab.ne, hac.ne]), Set.ncard_pair hbc.ne]

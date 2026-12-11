@@ -242,7 +242,7 @@ private theorem strip_A_facts {G : SimpleGraph V} {p : List V} {p₁ pn1 pₙ : 
       have hew : p[i]'(by omega) = w := (List.getElem_take (i := i)).symm.trans he
       have hadj' : G.Adj (p[p.length - 1]'(by omega)) (p[i]'(by omega)) := by
         simpa only [hpₙidx, hew] using hadj
-      rcases (path_adj_iff hp (by omega) (by omega)).mp hadj' with h | h <;> omega
+      rcases (hp.adj_iff (by omega) (by omega)).mp hadj' with h | h <;> omega
     exact (SimpleGraph.compl_adj G pₙ w).mpr ⟨fun he => hpₙnotA (he ▸ hwA), hpₙw⟩
   have hprevAdj : G.Adj (p[p.length - 3]'(by omega)) pn1 := by
     have hadj := path_adj_succ hp (i := p.length - 3) (by omega)
@@ -306,7 +306,7 @@ private theorem strip_four_path_and_unique_nbrs {G : SimpleGraph V} {p : List V}
     have hqj : j + 1 < (pₙ :: r).length := by rw [List.length_cons]; omega
     have hq0 : 0 < (pₙ :: r).length := by rw [List.length_cons]; omega
     have hadj : Gᶜ.Adj ((pₙ :: r)[0]'hq0) ((pₙ :: r)[j + 1]'hqj) := by simpa using hpf
-    have hrel := (path_adj_iff hq.isAntipathList.isPathList hq0 hqj).mp hadj
+    have hrel := (hq.isAntipathList.isPathList.adj_iff hq0 hqj).mp hadj
     have hj0 : j = 0 := by rcases hrel with h | h <;> omega
     subst j; simp [r]
   have hpₙFunique : {f ∈ F | Gᶜ.Adj pₙ f} = {x₁} := by

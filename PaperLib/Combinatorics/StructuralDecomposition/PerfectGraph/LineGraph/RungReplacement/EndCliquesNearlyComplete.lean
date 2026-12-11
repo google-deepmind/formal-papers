@@ -97,18 +97,15 @@ theorem endCliques_not_complete_subsingleton {V U W : Type*} [Finite V] [Finite 
     (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
     (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B)
     (Y : Set V) (hYanti : AnticonnectedSet G Y)
-    (hYdom : ∀ y ∈ Y, IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) y) :
-    (NSet G H K φ c₁ \ {x : V | VertexComplete G x Y}).Subsingleton ∧
-      (NSet G H K φ c₂ \ {x : V | VertexComplete G x Y}).Subsingleton := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
+    (hYdom : ∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y) :
+    (vertexStar G H K φ c₁ \ {x : V | VertexComplete G x Y}).Subsingleton ∧
+      (vertexStar G H K φ c₂ \ {x : V | VertexComplete G x Y}).Subsingleton := by
   classical
   have side : ∀ (D : List W) (d₁ d₂ : W),
       IsBranch H D → IsTrackFrom H D d₁ d₂ → Odd (trackLength D) →
       3 ≤ trackLength D →
-      (∀ y ∈ Y, IsDominantFor G (NSet G H K φ d₁) (NSet G H K φ d₂) y) →
-      (NSet G H K φ d₁ \ {x : V | VertexComplete G x Y}).Subsingleton := by
+      (∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ d₁) (vertexStar G H K φ d₂) y) →
+      (vertexStar G H K φ d₁ \ {x : V | VertexComplete G x Y}).Subsingleton := by
     intro D d₁ d₂ hD hDf hDodd hDlen hdom
     obtain ⟨hdne, hd₁, hd₂, -⟩ :=
       branchEnds_ne_and_not_adj
@@ -122,10 +119,10 @@ theorem endCliques_not_complete_subsingleton {V U W : Type*} [Finite V] [Finite 
         G J hJ H K φ happ D d₁ d₂ hD hDf hDlen y (hdom y hy)
     rintro x ⟨hxN, hxX⟩ z ⟨hzN, hzX⟩
     by_contra hxz
-    have hextra (u : V) (huN : u ∈ NSet G H K φ d₁) (hur : u ≠ r₁) :
-        ∃ w ∈ NSet G H K φ d₁, w ≠ r₁ ∧ w ≠ u := by
+    have hextra (u : V) (huN : u ∈ vertexStar G H K φ d₁) (hur : u ≠ r₁) :
+        ∃ w ∈ vertexStar G H K φ d₁, w ≠ r₁ ∧ w ≠ u := by
       by_contra hno
-      have hsub : NSet G H K φ d₁ ⊆ ({r₁, u} : Set V) := by
+      have hsub : vertexStar G H K φ d₁ ⊆ ({r₁, u} : Set V) := by
         intro w hw
         by_cases hwr : w = r₁
         · exact Or.inl hwr
@@ -139,7 +136,7 @@ theorem endCliques_not_complete_subsingleton {V U W : Type*} [Finite V] [Finite 
       omega
     obtain ⟨a₁, a₂, ha₁, ha₂, ha₁r, ha₂r, ha₁a₂, hxtri, hztri⟩ :
         ∃ a₁ a₂ : V,
-          a₁ ∈ NSet G H K φ d₁ ∧ a₂ ∈ NSet G H K φ d₁ ∧
+          a₁ ∈ vertexStar G H K φ d₁ ∧ a₂ ∈ vertexStar G H K φ d₁ ∧
           a₁ ≠ r₁ ∧ a₂ ≠ r₁ ∧ a₁ ≠ a₂ ∧
           x ∈ ({a₁, a₂, r₁} : Set V) ∧ z ∈ ({a₁, a₂, r₁} : Set V) := by
       by_cases hxr : x = r₁

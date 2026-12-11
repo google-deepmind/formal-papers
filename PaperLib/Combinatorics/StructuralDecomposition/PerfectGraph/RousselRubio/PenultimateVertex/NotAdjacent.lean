@@ -57,7 +57,6 @@ theorem not_adj_penultimate_of_antipath [Finite V] (G : SimpleGraph V) (hG : InF
     (hx₁ : (interior q).head? = some x₁) :
     ¬ G.Adj pn1 x₁ := by
   classical
-  have := Fintype.ofFinite V
   exact not_adj_penultimate_first_interior G hG p p₁ pn1 pₙ hp hlen hhead hlast
     hlast1 X Y hXP hYP hYa hp₁X hYuniq z hz hzP hzXY hznb
     y x₁ hy q hq hqint hx₁

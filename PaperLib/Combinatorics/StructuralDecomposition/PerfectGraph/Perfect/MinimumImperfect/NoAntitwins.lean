@@ -45,7 +45,6 @@ theorem not_exists_antitwins
     ¬ ∃ u v : W, u ≠ v ∧
       ∀ z : W, z ≠ u → z ≠ v → Xor (K.Adj z u) (K.Adj z v) := by
   classical
-  have := Fintype.ofFinite W
   rintro ⟨u, v, huv, hanti⟩
   obtain ⟨D, hDsub, hDnonempty, hDclique, hDmax⟩ :=
     exists_maximal_clique_of_antitwins K hKnonperfect hKproper u v huv

@@ -38,16 +38,14 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W]
+variable {W : Type*}
 
-omit [Fintype W] in
 /-- Deleting two vertices on no common branch leaves a connected set. The
 branch-free side of any separation would put both deleted vertices in one branch. -/
 private theorem connected_compl_pair [Finite W] {H : SimpleGraph W}
     (hc : CyclicallyThreeConnected H)
     (a b : W) (hnb : ¬ ∃ q, IsBranch H q ∧ a ∈ q ∧ b ∈ q) :
     ConnectedSet H ({a, b} : Set W)ᶜ := by
-  have := Fintype.ofFinite W
   classical
   have hex : ∃ z ∈ branchVertices H, z ∈ ({a, b} : Set W)ᶜ := by
     obtain ⟨n, J, hJ, ι, T, hi, ht, hl, _, hd, hn, _, _⟩ := hc
@@ -76,7 +74,7 @@ private theorem connected_compl_pair [Finite W] {H : SimpleGraph W}
       exact ⟨hw, fun h => hv.2 ((ReachableIn.of_adj hv.1 hw hvw).trans h)⟩
     have hnobranch : ∀ v ∈ E, v ∉ branchVertices H := by
       intro v hv hvb
-      exact hv.2 (branch_rchIn_compl_pair hc hvb hzb hv.1 hz)
+      exact hv.2 (branch_reachableIn_compl_pair hc hvb hzb hv.1 hz)
     obtain ⟨q, hq, hqs, _⟩ := branchless_side_contained H hc
       {a, b} E (by simpa using Set.ncard_insert_le a ({b} : Set W)) ⟨x, hx, hn⟩
       (fun _ h => h.1) hclosed hnobranch
@@ -85,14 +83,12 @@ private theorem connected_compl_pair [Finite W] {H : SimpleGraph W}
   obtain ⟨_, _, h⟩ := (reaches x x.2).trans (reaches y y.2).symm
   exact h
 
-omit [Fintype W] in
 /-- Let `H` be cyclically 3-connected, and let `a ≠ b` be nonadjacent and on no common branch. Then
 there is a track from `a` to `b` of length at least three. -/
 theorem exists_long_track [Finite W] {H : SimpleGraph W} (hc : CyclicallyThreeConnected H)
     (a b : W) (hab : a ≠ b) (hnadj : ¬ H.Adj a b)
     (hnb : ¬ ∃ q, IsBranch H q ∧ a ∈ q ∧ b ∈ q) :
     ∃ q, IsTrackFrom H q a b ∧ 3 ≤ trackLength q := by
-  have := Fintype.ofFinite W
   classical
   have hdeg : ∀ w, 2 ≤ (H.neighborSet w).ncard := by
     obtain ⟨n, J, hJ, hs⟩ := hc

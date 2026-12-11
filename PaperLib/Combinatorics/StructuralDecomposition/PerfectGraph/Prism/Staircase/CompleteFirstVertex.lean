@@ -405,7 +405,7 @@ private theorem odd_length_of_right_star_hole {G : SimpleGraph V} (hG : IsBerge 
 /-- In the second case the last vertex `fk` of `f` is complete to `B`. Otherwise a step splits `B`
 into neighbours and nonneighbours of `fk`, and the two holes through `f` built from its rungs give
 `f` both even and odd length. -/
-private theorem last_vertex_BComplete [Finite V]
+private theorem last_vertex_BComplete
     (G : SimpleGraph V) (hG : IsBerge G)
     (hNoEvenPrism :
       ¬ ∃ (alpha beta : Fin 3 → V) (P₁ P₂ P₃ : List V),
@@ -585,7 +585,7 @@ private theorem index_eq_of_prefix_rung_adj
 /-- A banister `f₁-f-fk` outside a maximal staircase contradicts maximality when its last vertex
 has `b₀` as its only neighbour on `R₀` and is the only vertex of `f` with a neighbour on `R₀` other
 than `a₀`. -/
-private theorem false_of_attached_banister [Finite V]
+private theorem false_of_attached_banister
     (G : SimpleGraph V) (hG : IsBerge G)
     (hNoEvenPrism :
       ¬ ∃ (alpha beta : Fin 3 → V) (P₁ P₂ P₃ : List V),
@@ -621,7 +621,7 @@ private theorem false_of_attached_banister [Finite V]
 `B ∪ C`: this is impossible. The tail of `f` is a proper connected subset of `F`, so its
 attachments are local. Hence `fk` sees `b₀` and no other vertex of `R₀`, and no vertex after `f₁`
 sees `A ∪ C`. Then `fk` is complete to `B`, so `f` is a banister, which contradicts maximality. -/
-private theorem false_of_last_vertex_attached [Finite V]
+private theorem false_of_last_vertex_attached
     (G : SimpleGraph V) (hG : IsBerge G)
     (hNoEvenPrism :
       ¬ ∃ (alpha beta : Fin 3 → V) (P₁ P₂ P₃ : List V),

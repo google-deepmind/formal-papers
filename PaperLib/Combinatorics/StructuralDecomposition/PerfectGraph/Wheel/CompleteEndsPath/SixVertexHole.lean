@@ -78,11 +78,11 @@ private theorem adj_head_interior {H : SimpleGraph V} {P : List V} {a b x : V}
   · intro hadj
     rw [← h0] at hadj
     exact hPnodup.getElem_inj_iff.mpr (by
-      rcases (path_adj_iff hPpath hpos hi).mp hadj with h | h <;> omega)
+      rcases (hPpath.adj_iff hpos hi).mp hadj with h | h <;> omega)
   · intro he
     have hi' : i = 1 := hPnodup.getElem_inj_iff.mp he
     rw [← h0]
-    exact (path_adj_iff hPpath hpos hi).mpr (by omega)
+    exact (hPpath.adj_iff hpos hi).mpr (by omega)
 
 private theorem adj_last_interior {H : SimpleGraph V} {P : List V} {a b x : V}
     (hP : IsPathFrom H P a b) (h3 : 3 ≤ P.length) (hx : x ∈ interior P) :
@@ -97,11 +97,11 @@ private theorem adj_last_interior {H : SimpleGraph V} {P : List V} {a b x : V}
   · intro hadj
     rw [← hlast] at hadj
     exact hPnodup.getElem_inj_iff.mpr (by
-      rcases (path_adj_iff hPpath (by omega) hi).mp hadj with h | h <;> omega)
+      rcases (hPpath.adj_iff (by omega) hi).mp hadj with h | h <;> omega)
   · intro he
     have hi' : i = P.length - 2 := hPnodup.getElem_inj_iff.mp he
     rw [← hlast]
-    exact (path_adj_iff hPpath (by omega) hi).mpr (by omega)
+    exact (hPpath.adj_iff (by omega) hi).mpr (by omega)
 
 /-- Given a minimum-span pair `(i, j)` of attachments of `c₀` and `d₀` to a shortest interior `q`,
 the attachments must be the unique endpoints `q[0]` and `q[q.length - 1]`. -/
@@ -298,7 +298,7 @@ private theorem odd_pathLength_of_six_hole_antipath {G : SimpleGraph V}
 
 /-- The short-antipath pairing with `(c, d) = (p 4, p 5)` induces `L(K₃,₃ \ e)`, contradicting
 `InF3 G`. -/
-private theorem false_of_six_hole_lk33e [Finite V] {G : SimpleGraph V}
+private theorem false_of_six_hole_lk33e {G : SimpleGraph V}
     (hF3 : InF3 G) (p : Fin 6 → V) (hp_inj : Function.Injective p)
     (hp_adj : ∀ i j, G.Adj (p i) (p j) ↔
       (j.val = (i.val + 1) % 6 ∨ i.val = (j.val + 1) % 6))
@@ -314,7 +314,7 @@ private theorem false_of_six_hole_lk33e [Finite V] {G : SimpleGraph V}
   have pnadj (i j : Fin 6)
       (h : ¬ (j.val = (i.val + 1) % 6 ∨ i.val = (j.val + 1) % 6)) :
       ¬ G.Adj (p i) (p j) := fun ha => h ((hp_adj i j).mp ha)
-  have contra := not_inF3_of_LK33e
+  have contra := not_inF3_of_lineK33MinusEdge
     (G := G)
     (fun a => (![![p 0, r, p 5], ![s, p 3, p 4], ![p 1, p 2, p 0]] :
       Fin 3 → Fin 3 → V) a.1 a.2)
@@ -533,7 +533,7 @@ private theorem false_of_long_antipath_cross {G : SimpleGraph V}
 
 /-- When the shortest antipath has two interior vertices, attaching `p 4` and `p 5` yields a
 forbidden `L(K_{3,3} \ e)` or double diamond. -/
-private theorem false_of_short_antipath_cross [Finite V] {G : SimpleGraph V}
+private theorem false_of_short_antipath_cross {G : SimpleGraph V}
     (hF3 : InF3 G)
     (hnoDD : ¬ ∃ a₁ a₂ a₃ a₄ b₁ b₂ b₃ b₄ : V, IsDoubleDiamond G a₁ a₂ a₃ a₄ b₁ b₂ b₃ b₄)
     (p : Fin 6 → V) (hp_inj : Function.Injective p)
@@ -587,7 +587,7 @@ private theorem false_of_short_antipath_cross [Finite V] {G : SimpleGraph V}
       (hp0X r hrX) (hp0X s hsX) (hp3X r hrX) (hp3X s hsX)
 
 /-- A shortest antipath between `(p 1, p 2)` and `(p 4, p 5)` through `X` cannot exist in `F₆`. -/
-private theorem minimal_gap_absurd [Finite V] {G : SimpleGraph V}
+private theorem minimal_gap_absurd {G : SimpleGraph V}
     (hG : InF6 G) (p : Fin 6 → V) (hp_inj : Function.Injective p)
     (hp_adj : ∀ i j, G.Adj (p i) (p j) ↔
       (j.val = (i.val + 1) % 6 ∨ i.val = (j.val + 1) % 6))
@@ -598,7 +598,6 @@ private theorem minimal_gap_absurd [Finite V] {G : SimpleGraph V}
     (hmin : ∀ S : List V,
       ((IsAntipathFrom G S (p 1) (p 2) ∨ IsAntipathFrom G S (p 4) (p 5)) ∧
         (∀ z ∈ interior S, z ∈ X)) → pathLength Q ≤ pathLength S) : False := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨⟨hF3, _⟩, _, hnoLongPrismC⟩, hnoDD⟩ := hG
   have hBerge : IsBerge G := hF3.1
@@ -677,7 +676,7 @@ private theorem minimal_gap_absurd [Finite V] {G : SimpleGraph V}
 /-- Let `G` be in `F₆`, let `p 0, …, p 5` be a hole of length six, and let `X` be disjoint from it,
 with `p 0` and `p 3` both `X`-complete. If an antipath with interior in `X` joins `p 1` to `p 2`,
 then we get a contradiction. -/
-theorem false_of_six_hole_antipaths [Finite V] {G : SimpleGraph V}
+theorem false_of_six_hole_antipaths {G : SimpleGraph V}
     (hG : InF6 G) (p : Fin 6 → V) (hp_inj : Function.Injective p)
     (hp_adj : ∀ i j, G.Adj (p i) (p j) ↔
       (j.val = (i.val + 1) % 6 ∨ i.val = (j.val + 1) % 6))
@@ -685,7 +684,6 @@ theorem false_of_six_hole_antipaths [Finite V] {G : SimpleGraph V}
     (hp0X : VertexComplete G (p 0) X) (hp3X : VertexComplete G (p 3) X)
     (hA : ∃ Q : List V, IsAntipathFrom G Q (p 1) (p 2) ∧
       ∀ z ∈ interior Q, z ∈ X) : False := by
-  have := Fintype.ofFinite V
   classical
   let Good := fun Q : List V =>
     (IsAntipathFrom G Q (p 1) (p 2) ∨ IsAntipathFrom G Q (p 4) (p 5)) ∧

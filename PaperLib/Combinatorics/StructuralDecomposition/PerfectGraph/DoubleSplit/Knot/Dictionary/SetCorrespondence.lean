@@ -37,15 +37,14 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `(P₁, P₂, Q₁, Q₂)` be a knot in `G` with vertex set `K`, where `Q₁` and `Q₂` have length
 one, and let `L(H)` be an appearance of `K₄` on `K` given by `φ`. Let `X ⊆ K`. Then `X` is local for
 the knot exactly when it is local for `L(H)`, and `X` resolves the knot exactly when `X` saturates
 `L(H)` and meets both `P₁` and `P₂`. This is statement 9.2 of Chudnovsky, Robertson, Seymour and
 Thomas (2006). -/
-theorem knot_local_iff_and_resolves_iff [Finite V] (G : SimpleGraph V) (P₁ P₂ Q₁ Q₂ : List V)
+theorem knot_local_iff_and_resolves_iff (G : SimpleGraph V) (P₁ P₂ Q₁ Q₂ : List V)
     (hknot : IsKnot G P₁ P₂ Q₁ Q₂)
     (K : Set V) (hK : KnotInduces P₁ P₂ Q₁ Q₂ K)
     (hQ₁ : pathLength Q₁ = 1) (hQ₂ : pathLength Q₂ = 1)
@@ -59,7 +58,6 @@ theorem knot_local_iff_and_resolves_iff [Finite V] (G : SimpleGraph V) (P₁ P�
       (SaturatesLineGraph H
           {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet, (↑(φ ⟨e, he⟩) : V) ∈ X} ∧
         (X ∩ {v : V | v ∈ P₁}).Nonempty ∧ (X ∩ {v : V | v ∈ P₂}).Nonempty)) := by
-  have := Fintype.ofFinite V
   classical
   let E : Set (Sym2 (Fin n)) :=
     {e | ∃ he : e ∈ H.edgeSet, (↑(φ ⟨e, he⟩) : V) ∈ X}

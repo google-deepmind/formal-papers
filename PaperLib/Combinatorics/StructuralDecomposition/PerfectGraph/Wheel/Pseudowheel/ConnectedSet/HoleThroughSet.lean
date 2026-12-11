@@ -61,7 +61,7 @@ private theorem slice_interior_cross_adj {G : SimpleGraph V} {P Q : List V} {F :
     · intro hadj
       refine Or.inr ⟨rfl, ?_⟩
       have : G.Adj (Q[0]'(by omega)) (Q[m]'hm) := by rw [hQ0]; exact hadj
-      have hidx := (path_adj_iff hQl (by omega : 0 < Q.length) hm).mp this
+      have hidx := (hQl.adj_iff (by omega : 0 < Q.length) hm).mp this
       have hm1' : m = 1 := by omega
       subst hm1'
       rfl
@@ -72,7 +72,7 @@ private theorem slice_interior_cross_adj {G : SimpleGraph V} {P Q : List V} {F :
           exact path_ne_of_ne_index hQl hm (by omega) hcon hy1
         subst hmeq
         rw [← hQ0]
-        exact (path_adj_iff hQl (by omega : 0 < Q.length) hm).mpr (Or.inl rfl)
+        exact (hQl.adj_iff (by omega : 0 < Q.length) hm).mpr (Or.inl rfl)
   rcases Nat.lt_or_ge k c with hklt | hkge
   · constructor
     · intro hadj
@@ -87,7 +87,7 @@ private theorem slice_interior_cross_adj {G : SimpleGraph V} {P Q : List V} {F :
     · intro hadj
       refine Or.inl ⟨rfl, ?_⟩
       have : G.Adj (Q[Q.length - 1]'(by omega)) (Q[m]'hm) := by rw [hQlast]; exact hadj
-      have hidx := (path_adj_iff hQl (by omega : Q.length - 1 < Q.length) hm).mp this
+      have hidx := (hQl.adj_iff (by omega : Q.length - 1 < Q.length) hm).mp this
       have hmeq : m = Q.length - 2 := by omega
       subst hmeq
       rfl
@@ -97,7 +97,7 @@ private theorem slice_interior_cross_adj {G : SimpleGraph V} {P Q : List V} {F :
           exact path_ne_of_ne_index hQl hm (by omega) hcon hy2
         subst hmeq
         rw [← hQlast]
-        exact (path_adj_iff hQl (by omega : Q.length - 1 < Q.length) hm).mpr (Or.inr (by omega))
+        exact (hQl.adj_iff (by omega : Q.length - 1 < Q.length) hm).mpr (Or.inr (by omega))
       · exact absurd hcon hne
 
 /-- Let `P` be a path, let `F` be a set off `P`, and let `c ≥ 2` be a position of `P`. Let `Q` be a

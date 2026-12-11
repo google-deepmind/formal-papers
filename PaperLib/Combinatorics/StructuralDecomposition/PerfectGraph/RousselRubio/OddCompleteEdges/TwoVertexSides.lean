@@ -44,13 +44,12 @@ theorem not_subsingleton_X [Finite V] (G : SimpleGraph V) (hG : InF7 G) (z : V)
     (c : EvenEdgeCounterexample G z)
     (hfirst : ∀ w ∈ c.core.p, (VertexComplete G w c.X ↔ w = c.core.p₁)) :
     ¬ c.X.Subsingleton := by
-  have := Fintype.ofFinite V
   classical
-  have hp₁ := mem_of_head?_eq_some c.core.hp.head?_eq
-  have hpₙ := mem_of_getLast?_eq_some c.core.hp.getLast?_eq
+  have hp₁ := mem_of_head?_eq_some c.core.isPathFrom.head?_eq
+  have hpₙ := mem_of_getLast?_eq_some c.core.isPathFrom.getLast?_eq
   have hends : c.core.p₁ ≠ c.core.pₙ :=
-    isPathFrom_ends_ne c.core.hp (Nat.le_of_lt c.core.hlong)
-  have hpₙY : VertexComplete G c.core.pₙ c.Y := (c.core.hYuniq _ hpₙ).mpr rfl
+    isPathFrom_ends_ne c.core.isPathFrom (Nat.le_of_lt c.core.one_lt_pathLength)
+  have hpₙY : VertexComplete G c.core.pₙ c.Y := (c.core.vertexComplete_Y_iff _ hpₙ).mpr rfl
   have hXne : c.X.Nonempty := by
     by_contra h
     have he := Set.not_nonempty_iff_eq_empty.mp h
@@ -60,7 +59,7 @@ theorem not_subsingleton_X [Finite V] (G : SimpleGraph V) (hG : InF7 G) (z : V)
     by_contra h
     have he := Set.not_nonempty_iff_eq_empty.mp h
     have hcY : VertexComplete G c.core.p₁ c.Y := by simp [he, VertexComplete]
-    exact hends ((c.core.hYuniq _ hp₁).mp hcY)
+    exact hends ((c.core.vertexComplete_Y_iff _ hp₁).mp hcY)
   intro hsmall
   obtain ⟨x, hxX⟩ := hXne
   have hXeq : c.X = {x} := Set.eq_singleton_iff_unique_mem.mpr
@@ -84,9 +83,9 @@ theorem not_subsingleton_X [Finite V] (G : SimpleGraph V) (hG : InF7 G) (z : V)
       apply hn
       simpa [hvx] using hxcomp w hw
     exact (not_connectedSet_union_and_components_of_anticomplete
-      Gᶜ c.X c.Y hd ⟨x, hxX⟩ hYne hanti).1 c.hXYa
-  have hxp : x ∉ c.core.p := fun h => c.core.houtX x h hxX
-  have hxp₁ : G.Adj x c.core.p₁ := (c.core.hp₁X x hxX).symm
+      Gᶜ c.X c.Y hd ⟨x, hxX⟩ hYne hanti).1 c.anticonnectedSet_union
+  have hxp : x ∉ c.core.p := fun h => c.core.notMem_X x h hxX
+  have hxp₁ : G.Adj x c.core.p₁ := (c.core.vertexComplete_p₁ x hxX).symm
   have hother : ∀ w ∈ c.core.p, w ≠ c.core.p₁ → ¬ G.Adj x w := by
     intro w hw hne hadj
     apply hne
@@ -94,31 +93,31 @@ theorem not_subsingleton_X [Finite V] (G : SimpleGraph V) (hG : InF7 G) (z : V)
     intro v hv
     have hvx := hsmall hv hxX
     simpa [hvx] using hadj.symm
-  have hxpPath := isPathFrom_cons c.core.hp hxp₁ hxp hother
-  have hzx : G.Adj z x := c.hzXY x (Or.inl hxX)
+  have hxpPath := isPathFrom_cons c.core.isPathFrom hxp₁ hxp hother
+  have hzx : G.Adj z x := c.vertexComplete_z x (Or.inl hxX)
   have hzp : z ∉ x :: c.core.p := by
     simp only [List.mem_cons, not_or]
-    exact ⟨hzx.ne, c.core.hzP⟩
+    exact ⟨hzx.ne, c.core.z_notMem⟩
   have hzother : ∀ w ∈ x :: c.core.p, w ≠ x → ¬ G.Adj z w := by
     intro w hw hne
     rcases List.mem_cons.mp hw with he | hw
     · exact (hne he).elim
-    · exact c.core.hzanti w hw
+    · exact c.core.vertexAnticomplete_z w hw
   have hpath := isPathFrom_cons hxpPath hzx hzp hzother
   have hlen : pathLength (z :: x :: c.core.p) = pathLength c.core.p + 2 := by
-    have hpos := path_length_pos c.core.hp.isPathList
+    have hpos := path_length_pos c.core.isPathFrom.isPathList
     simp only [pathLength, List.length_cons]
     omega
   have hodd : Odd (pathLength (z :: x :: c.core.p)) := by
     rw [hlen]
-    exact c.core.hodd.add_even (by decide)
+    exact c.core.odd_pathLength.add_even (by decide)
   have hout : c.Y ⊆ {w | w ∈ z :: x :: c.core.p}ᶜ := by
     intro w hw hmem
     rcases List.mem_cons.mp hmem with rfl | hmem
-    · exact c.hz (Or.inr hw)
+    · exact c.z_notMem_union (Or.inr hw)
     rcases List.mem_cons.mp hmem with rfl | hmem
     · exact hxY hw
-    · exact c.core.houtY w hmem hw
+    · exact c.core.notMem_Y w hmem hw
   have hcomplete : ∀ w ∈ z :: x :: c.core.p,
       VertexComplete G w c.Y → w = z ∨ w = c.core.pₙ := by
     intro w hw hc
@@ -126,18 +125,18 @@ theorem not_subsingleton_X [Finite V] (G : SimpleGraph V) (hG : InF7 G) (z : V)
     · exact Or.inl rfl
     rcases List.mem_cons.mp hw with rfl | hw
     · exact (hxnot hc).elim
-    · exact Or.inr ((c.core.hYuniq w hw).mp hc)
+    · exact Or.inr ((c.core.vertexComplete_Y_iff w hw).mp hc)
   rcases complete_edge_or_short_of_odd_path G hG.1.1
-      (z :: x :: c.core.p) z c.core.pₙ hpath hodd c.Y hout c.hYa
-      (fun w hw => c.hzXY w (Or.inr hw)) hpₙY with he | he
+      (z :: x :: c.core.p) z c.core.pₙ hpath hodd c.Y hout c.anticonnectedSet_Y
+      (fun w hw => c.vertexComplete_z w (Or.inr hw)) hpₙY with he | he
   · obtain ⟨u, hu, v, hv, hadj, huc, hvc⟩ := he
     rcases hcomplete u hu huc with rfl | rfl <;>
       rcases hcomplete v hv hvc with rfl | rfl
     · exact G.irrefl hadj
-    · exact c.core.hzanti _ hpₙ hadj
-    · exact c.core.hzanti _ hpₙ hadj.symm
+    · exact c.core.vertexAnticomplete_z _ hpₙ hadj
+    · exact c.core.vertexAnticomplete_z _ hpₙ hadj.symm
     · exact G.irrefl hadj
-  · have hlong := c.core.hlong
+  · have hlong := c.core.one_lt_pathLength
     omega
 
 end PaperLib.PerfectGraph

@@ -72,7 +72,6 @@ private theorem getElem_congr_idx' {α : Type*} (l : List α) {a b : ℕ}
 private theorem not_unique_YComplete [Finite V] {G : SimpleGraph V} {Y : Set V} {p : List V} {z : V}
     (h2 : 2 ≤ {w : V | w ∈ p ∧ VertexComplete G w Y}.ncard)
     (hall : ∀ w ∈ p, VertexComplete G w Y → w = z) : False := by
-  have := Fintype.ofFinite V
   have hsub : {w : V | w ∈ p ∧ VertexComplete G w Y} ⊆ ({z} : Set V) :=
     fun w hw => hall w hw.1 hw.2
   have hle := Set.ncard_le_ncard hsub (Set.toFinite _)
@@ -152,7 +151,6 @@ private theorem line_parity_right_incomplete [Finite V]
     (j - i) % 2 =
       {w : V | (w = p[i]'hi ∨ w = p[j]'hj) ∧ (w = p₁ ∨ w = pₙ) ∧
         ¬ VertexComplete G w Y}.ncard % 2 := by
-  have := Fintype.ofFinite V
   classical
   have h0lt : 0 < p.length := by omega
   have hLlt : p.length - 1 < p.length := by omega
@@ -215,7 +213,6 @@ private theorem line_parity_left_incomplete [Finite V]
     (j - i) % 2 =
       {w : V | (w = p[i]'hi ∨ w = p[j]'hj) ∧ (w = p₁ ∨ w = pₙ) ∧
         ¬ VertexComplete G w Y}.ncard % 2 := by
-  have := Fintype.ofFinite V
   classical
   have h0lt : 0 < p.length := by omega
   have hLlt : p.length - 1 < p.length := by omega
@@ -280,7 +277,6 @@ private theorem line_parity [Finite V]
     pathLength q % 2 =
       {w : V | (w = a ∨ w = b) ∧ (w = p₁ ∨ w = pₙ) ∧
         ¬ VertexComplete G w Y}.ncard % 2 := by
-  have := Fintype.ofFinite V
   classical
   have h0lt : 0 < p.length := by omega
   have hp0 : p[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
@@ -363,7 +359,6 @@ theorem even_pathLength_and_completeEdge_parity [Finite V] (G : SimpleGraph V) (
         {e : Sym2 V | ∃ u ∈ p, ∃ v ∈ p, e = s(u, v) ∧ EdgeComplete G Y u v}.ncard % 2 =
           {w : V | (w = p₁ ∨ w = pₙ) ∧ VertexComplete G w Y}.ncard % 2)) := by
   classical
-  have := Fintype.ofFinite V
   have hG5 : InF5 G := hG.1.1
   have hpX : ∀ w ∈ p, w ∉ X := fun w hw hwX => hpXY w hw (Set.mem_union_left _ hwX)
   have hev : Even (pathLength p) :=

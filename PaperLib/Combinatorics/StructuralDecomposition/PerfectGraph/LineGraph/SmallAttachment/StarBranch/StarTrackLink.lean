@@ -70,13 +70,13 @@ structure StarTrackLink (G : SimpleGraph V) {n : ℕ} {H : SimpleGraph (Fin n)} 
   track : ∀ i, IsTrackFrom H (S i) w (b i)
   len : ∀ i, 2 ≤ (S i).length
   meet : ∀ i j : Fin 3, i ≠ j → ∀ z ∈ S i, z ∈ S j → z = w
-  rungSub : ∀ i, Rg i ⊆ edgeImage φ (trackEdges (S i))
-  extDisj : ∀ i j : Fin 3, i ≠ j → ∀ x ∈ E i, x ∉ E j
-  extRung : ∀ i j : Fin 3, ∀ x ∈ E i, x ∉ Rg j
-  extCross : ∀ i j : Fin 3, i ≠ j → ∀ x ∈ E i, ∀ y ∈ E j, ¬ G.Adj x y
-  extRungCross : ∀ i j : Fin 3, i ≠ j → ∀ x ∈ E i, ∀ y ∈ Rg j, ¬ G.Adj x y
+  Rg_subset : ∀ i, Rg i ⊆ edgeImage φ (trackEdges (S i))
+  E_disjoint : ∀ i j : Fin 3, i ≠ j → ∀ x ∈ E i, x ∉ E j
+  E_disjoint_Rg : ∀ i j : Fin 3, ∀ x ∈ E i, x ∉ Rg j
+  E_not_adj : ∀ i j : Fin 3, i ≠ j → ∀ x ∈ E i, ∀ y ∈ E j, ¬ G.Adj x y
+  E_not_adj_Rg : ∀ i j : Fin 3, i ≠ j → ∀ x ∈ E i, ∀ y ∈ Rg j, ¬ G.Adj x y
   path : ∀ i, IsPathList G (T i)
-  head : ∀ i, (T i).head? = some (firstRungVertex φ (S i) (track i).1 (len i))
+  head?_eq : ∀ i, (T i).head? = some (firstRungVertex φ (S i) (track i).1 (len i))
   sub : ∀ i, ∀ x ∈ T i, x ∈ Rg i ∪ E i
   nbr : ∀ i, ∃ x ∈ T i, G.Adj v x
 
@@ -88,14 +88,13 @@ noncomputable def apex {v : V} {w : Fin n} {b : Fin 3 → Fin n} {S : Fin 3 → 
 
 /-- A `StarTrackLink` for `v` shows that `v` can be linked onto the triangle formed by the three
 edges at `w`. -/
-theorem vertexCanBeLinkedOntoTriangle_apex [Finite V] {v : V} {w : Fin n} {b : Fin 3 → Fin n} {S :
+theorem vertexCanBeLinkedOntoTriangle_apex {v : V} {w : Fin n} {b : Fin 3 → Fin n} {S :
     Fin 3 → List (Fin n)}
     {Rg E : Fin 3 → Set V} {T : Fin 3 → List V} (hL : StarTrackLink G φ v w b S Rg E T) :
     VertexCanBeLinkedOntoTriangle G v (apex hL 0) (apex hL 1) (apex hL 2) :=
-  haveI := Fintype.ofFinite V
   open scoped Classical in
-  canBeLinked_of_star_tracks v hL.track hL.len hL.meet hL.rungSub hL.extDisj hL.extRung
-    hL.extCross hL.extRungCross hL.path hL.head hL.sub hL.nbr
+  canBeLinked_of_star_tracks v hL.track hL.len hL.meet hL.Rg_subset hL.E_disjoint hL.E_disjoint_Rg
+    hL.E_not_adj hL.E_not_adj_Rg hL.path hL.head?_eq hL.sub hL.nbr
 
 /-- The apex vertices are edges of `H` at `w`, so they lie in the appearance. -/
 private theorem apex_mem_star {v : V} {w : Fin n} {b : Fin 3 → Fin n} {S : Fin 3 → List (Fin n)}
@@ -139,11 +138,11 @@ private theorem link_of_tracks (t : Fin 3) {v : V} {w : Fin n} {b : Fin 3 → Fi
     fun j hj => Function.update_of_ne hj _ _
   refine ⟨fun j => {u : V | u ∈ trackRung φ (S j) (hS j).1}, E, T,
     hS, hlen, hmeet, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · -- `rungSub`
+  · -- `Rg_subset`
     intro j u hu
     obtain ⟨e, he, heS, rfl⟩ := (mem_trackRung_iff φ (hS j).1).mp hu
     exact ⟨e, he, heS, rfl⟩
-  · -- `extDisj`
+  · -- `E_disjoint`
     intro i j hij u hu
     by_cases hit : i = t
     · have hjt : j ≠ t := fun hh => hij (hit.trans hh.symm)
@@ -151,7 +150,7 @@ private theorem link_of_tracks (t : Fin 3) {v : V} {w : Fin n} {b : Fin 3 → Fi
       exact fun hh => hh
     · rw [hEn i hit] at hu
       exact absurd hu (Set.notMem_empty u)
-  · -- `extRung`
+  · -- `E_disjoint_Rg`
     intro i j u hu
     by_cases hit : i = t
     · rw [hit, hEt] at hu
@@ -161,7 +160,7 @@ private theorem link_of_tracks (t : Fin 3) {v : V} {w : Fin n} {b : Fin 3 → Fi
       · exact fun hh => (hQout u hu j hjt _ hh).1 rfl
     · rw [hEn i hit] at hu
       exact absurd hu (Set.notMem_empty u)
-  · -- `extCross`
+  · -- `E_not_adj`
     intro i j hij u hu u' hu'
     by_cases hit : i = t
     · have hjt : j ≠ t := fun hh => hij (hit.trans hh.symm)
@@ -169,7 +168,7 @@ private theorem link_of_tracks (t : Fin 3) {v : V} {w : Fin n} {b : Fin 3 → Fi
       exact absurd hu' (Set.notMem_empty u')
     · rw [hEn i hit] at hu
       exact absurd hu (Set.notMem_empty u)
-  · -- `extRungCross`
+  · -- `E_not_adj_Rg`
     intro i j hij u hu u' hu'
     by_cases hit : i = t
     · rw [hit, hEt] at hu
@@ -229,14 +228,14 @@ private theorem link_reorder {v : V} {w : Fin n} {b : Fin 3 → Fin n} {S : Fin 
     { track := fun i => hL.track (σ i)
       len := fun i => hL.len (σ i)
       meet := fun i j hij => hL.meet (σ i) (σ j) fun hh => hij (σ.injective hh)
-      rungSub := fun i => hL.rungSub (σ i)
-      extDisj := fun i j hij => hL.extDisj (σ i) (σ j) fun hh => hij (σ.injective hh)
-      extRung := fun i j => hL.extRung (σ i) (σ j)
-      extCross := fun i j hij => hL.extCross (σ i) (σ j) fun hh => hij (σ.injective hh)
-      extRungCross := fun i j hij =>
-        hL.extRungCross (σ i) (σ j) fun hh => hij (σ.injective hh)
+      Rg_subset := fun i => hL.Rg_subset (σ i)
+      E_disjoint := fun i j hij => hL.E_disjoint (σ i) (σ j) fun hh => hij (σ.injective hh)
+      E_disjoint_Rg := fun i j => hL.E_disjoint_Rg (σ i) (σ j)
+      E_not_adj := fun i j hij => hL.E_not_adj (σ i) (σ j) fun hh => hij (σ.injective hh)
+      E_not_adj_Rg := fun i j hij =>
+        hL.E_not_adj_Rg (σ i) (σ j) fun hh => hij (σ.injective hh)
       path := fun i => hL.path (σ i)
-      head := fun i => hL.head (σ i)
+      head?_eq := fun i => hL.head?_eq (σ i)
       sub := fun i => hL.sub (σ i)
       nbr := fun i => hL.nbr (σ i) }, fun _ => rfl⟩
 
@@ -611,7 +610,7 @@ private theorem dropLast_isPathFrom {p : List V} {u v : V} (hp : IsPathFrom G p 
     getElem_last_of_getLast? hp.getLast?_eq (by omega)
   have hu : p[0]'(by omega) = u := getElem_zero_of_head? hp.head?_eq (by omega)
   have hadj : G.Adj (p[p.length - 2]'(by omega)) v := by
-    have hh := (hp.adj_iff (p.length - 2) (p.length - 1) (by omega) (by omega)).mpr
+    have hh := (hp.adj_iff (i := p.length - 2) (j := p.length - 1) (by omega) (by omega)).mpr
       (Or.inl (by omega))
     rwa [hv] at hh
   refine ⟨⟨⟨?_, ?_, ?_⟩, ?_, ?_⟩, ?_, hadj, fun z hz => (List.dropLast_sublist p).mem hz⟩
@@ -621,7 +620,7 @@ private theorem dropLast_isPathFrom {p : List V} {u v : V} (hp : IsPathFrom G p 
   · exact List.Nodup.sublist (List.dropLast_sublist p) hnd
   · intro t t' ht ht'
     simp only [List.getElem_dropLast]
-    exact hp.adj_iff t t' (by omega) (by omega)
+    exact hp.adj_iff (i := t) (j := t') (by omega) (by omega)
   · rw [List.head?_eq_getElem?,
       List.getElem?_eq_getElem (show 0 < p.dropLast.length by omega)]
     simp only [List.getElem_dropLast]

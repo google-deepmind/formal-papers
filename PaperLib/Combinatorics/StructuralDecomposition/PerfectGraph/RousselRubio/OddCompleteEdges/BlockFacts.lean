@@ -55,11 +55,11 @@ theorem mem_drop_iff_exists_index (p : List V) (k : ℕ) (v : V) :
 theorem AntipathBlocks.exists_qX_eq_cons_cons {G : SimpleGraph V} {X Y : Set V} (b : AntipathBlocks
     G X Y) :
     ∃ x₂ r, b.qX = b.x₁ :: x₂ :: r := by
-  have hlen := b.hXlong
+  have hlen := b.one_lt_length_qX
   cases hx : b.qX with
   | nil => simp [hx] at hlen
   | cons x q =>
-    have he : x = b.x₁ := by simpa [hx] using b.hxhead
+    have he : x = b.x₁ := by simpa [hx] using b.head?_qX_eq
     cases q with
     | nil => simp [hx] at hlen
     | cons x₂ r => exact ⟨x₂, r, by simp [he]⟩
@@ -69,22 +69,21 @@ theorem AntipathBlocks.disjoint {G : SimpleGraph V} {X Y : Set V}
     (b : AntipathBlocks G X Y) : Disjoint X Y := by
   apply Set.disjoint_left.mpr
   intro v hvX hvY
-  exact (List.nodup_append.mp b.hanti.nodup).2.2 v
-    ((b.hXverts v).mpr hvX) v ((b.hYverts v).mpr hvY) rfl
+  exact (List.nodup_append.mp b.isAntipathFrom.nodup).2.2 v
+    ((b.mem_qX_iff v).mpr hvX) v ((b.mem_qY_iff v).mpr hvY) rfl
 
 /-- Removing the first vertex leaves exactly the tail of the whole antipath. -/
-private theorem tail_set [Finite V] {G : SimpleGraph V} {X Y : Set V}
+private theorem tail_set {G : SimpleGraph V} {X Y : Set V}
     (b : AntipathBlocks G X Y) :
     (X \ {b.x₁}) ∪ Y = {v | v ∈ (b.qX ++ b.qY).drop 1} := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨x₂, r, hx⟩ := AntipathBlocks.exists_qX_eq_cons_cons b
-  have hnd := b.hanti.nodup
+  have hnd := b.isAntipathFrom.nodup
   rw [hx] at hnd
   have hn : b.x₁ ∉ x₂ :: (r ++ b.qY) := (List.nodup_cons.mp hnd).1
   ext v
   simp only [Set.mem_union, Set.mem_sdiff, Set.mem_singleton_iff, Set.mem_ofPred_eq]
-  rw [← b.hXverts, ← b.hYverts, hx]
+  rw [← b.mem_qX_iff, ← b.mem_qY_iff, hx]
   simp only [List.cons_append, List.drop_succ_cons, List.drop_zero, List.mem_cons,
     List.mem_append] at hn ⊢
   constructor
@@ -101,18 +100,17 @@ private theorem tail_set [Finite V] {G : SimpleGraph V} {X Y : Set V}
     · exact Or.inr hv
 
 /-- The first-miss set `W` equals the prefix of the dropped antipath up to `t₀`. -/
-private theorem W_set [Finite V] {G : SimpleGraph V} {X Y : Set V} {p₁ : V}
+private theorem W_set {G : SimpleGraph V} {X Y : Set V} {p₁ : V}
     (b : AntipathBlocks G X Y) (t : FirstMissContext p₁ b) :
     firstMissSet b t = {v | v ∈ ((b.qX ++ b.qY).drop 1).take (b.qX.length - 1 + t.t₀)} := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨x₂, r, hx⟩ := AntipathBlocks.exists_qX_eq_cons_cons b
-  have hnd := b.hanti.nodup
+  have hnd := b.isAntipathFrom.nodup
   rw [hx] at hnd
   have hn : b.x₁ ∉ x₂ :: (r ++ b.qY) := (List.nodup_cons.mp hnd).1
   have htail : X \ {b.x₁} = {v | v ∈ x₂ :: r} := by
     ext v
-    rw [Set.mem_sdiff, Set.mem_singleton_iff, ← b.hXverts, hx]
+    rw [Set.mem_sdiff, Set.mem_singleton_iff, ← b.mem_qX_iff, hx]
     simp only [Set.mem_ofPred_eq, List.mem_cons]
     constructor
     · rintro ⟨hv | hv, hne⟩
@@ -135,18 +133,17 @@ private theorem W_set [Finite V] {G : SimpleGraph V} {X Y : Set V} {p₁ : V}
   simp [or_assoc]
 
 /-- Both `W` and `W ∪ Y` are anticonnected. -/
-theorem anticonnectedSet_firstMissSet [Finite V] {G : SimpleGraph V} {X Y : Set V} {p₁ : V}
+theorem anticonnectedSet_firstMissSet {G : SimpleGraph V} {X Y : Set V} {p₁ : V}
     (b : AntipathBlocks G X Y) (t : FirstMissContext p₁ b) :
     AnticonnectedSet G (firstMissSet b t) ∧ AnticonnectedSet G (firstMissSet b t ∪ Y) := by
   classical
-  have := Fintype.ofFinite V
-  have hchain := isChain_of_isPathList b.hanti.isAntipathList
+  have hchain := isChain_of_isPathList b.isAntipathFrom.isAntipathList
   have hunion : firstMissSet b t ∪ Y = (X \ {b.x₁}) ∪ Y := by
     ext v
     constructor
     · rintro ((hv | hv) | hv)
       · exact Or.inl hv
-      · exact Or.inr ((b.hYverts v).mp (List.take_subset _ _ hv))
+      · exact Or.inr ((b.mem_qY_iff v).mp (List.take_subset _ _ hv))
       · exact Or.inr hv
     · rintro (hv | hv)
       · exact Or.inl (Or.inl hv)

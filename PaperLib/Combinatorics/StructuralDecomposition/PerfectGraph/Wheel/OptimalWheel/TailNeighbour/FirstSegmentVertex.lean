@@ -52,7 +52,6 @@ theorem vertexComplete_first_of_adj_next_term [Finite V] {G : SimpleGraph V} (hG
     (hcon : VertexAnticomplete G y (wheelSystemA G z A₀ x t ∪ {x (t + 1)}))
     {u : List V} (hu : IsMinimalTailSegment G z A₀ x t Y T y u) (hlen : Even u.length) :
     ∀ u₁ ∈ u.head?, G.Adj (x (t + 1)) u₁ → VertexComplete G u₁ (wheelSystemX x t) := by
-  have := Fintype.ofFinite V
   classical
   intro u₁ hu₁ hqu₁
   rcases u with _ | ⟨v, vs⟩

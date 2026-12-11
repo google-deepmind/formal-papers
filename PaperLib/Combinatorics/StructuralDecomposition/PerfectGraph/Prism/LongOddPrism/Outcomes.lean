@@ -44,7 +44,7 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-- A proper homogeneous pair in `K` is also a proper homogeneous pair in `Kᶜ`. -/
 private theorem properHomogeneousPair_compl_aux {W : Type*} {K : SimpleGraph W}
@@ -130,7 +130,6 @@ private theorem properHomogeneousPair_compl_aux {W : Type*} {K : SimpleGraph W}
   · obtain ⟨w, hwA, hwB⟩ := h11
     exact ⟨w, hVAc A w hwA, hVAc B w hwB⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- A strongly maximal staircase with odd banister cannot coexist with no `K₄`, no even prism, no
 1- or 3-breaker, no proper 2-join, no balanced skew partition, and no proper homogeneous pair. -/
 private theorem false_of_stronglyMaximalStaircase [Finite V]
@@ -145,7 +144,6 @@ private theorem false_of_stronglyMaximalStaircase [Finite V]
     (hstairs : StronglyMaximalStaircase H A C B a₀ R₀ b₀) (hodd : Odd (pathLength R₀)) :
     False := by
   classical
-  have := Fintype.ofFinite V
   let VS : Set V := A ∪ B ∪ C
   let A₀ : Set V := {v : V | IsLeftStar H A C B v}
   let B₀ : Set V := {v : V | IsRightStar H A C B v}
@@ -190,7 +188,6 @@ private theorem false_of_stronglyMaximalStaircase [Finite V]
   · exact hpair ⟨A, B, isProperHomogeneousPair_of_staircase_classes
       H A C B a₀ b₀ R₀ hstairs hparts hMno hintne hintM hNne hCDempty⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge such that neither `G` nor its complement contains an appearance of `K₄`. If `G`
 contains a long odd prism, then `G` or its complement admits a proper 2-join, or `G` admits a
 balanced skew partition, or `G` admits a proper homogeneous pair. This is statement 13.4 of
@@ -204,7 +201,6 @@ theorem proper2Join_or_balancedSkewPartition_or_homogeneousPair_of_longOddPrism 
     (AdmitsProper2Join G ∨ AdmitsProper2Join Gᶜ) ∨
       AdmitsBalancedSkewPartition G ∨ AdmitsProperHomogeneousPair G := by
   classical
-  have := Fintype.ofFinite V
   by_contra hout
   have h2join : ¬ AdmitsProper2Join G ∧ ¬ AdmitsProper2Join Gᶜ :=
     ⟨fun h => hout (Or.inl (Or.inl h)), fun h => hout (Or.inl (Or.inr h))⟩

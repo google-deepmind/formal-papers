@@ -116,10 +116,10 @@ private theorem antipath_cross_adj_iff {G : SimpleGraph V} {B C : Set V}
   intro x hx y hy
   obtain ⟨k, hk, hk1, hk2, rfl⟩ := exists_getElem_of_mem_interior hQl (List.mem_reverse.mp hy)
   have hA_u : Gᶜ.Adj u (Q[k]'hk) ↔ k = 1 := by
-    rw [← hQ0, hQ.adj_iff 0 k (by omega) hk]
+    rw [← hQ0, hQ.adj_iff (i := 0) (j := k) (by omega) hk]
     omega
   have hA_v : Gᶜ.Adj v (Q[k]'hk) ↔ k = Q.length - 2 := by
-    rw [← hQn, hQ.adj_iff (Q.length - 1) k (by omega) hk]
+    rw [← hQn, hQ.adj_iff (i := Q.length - 1) (j := k) (by omega) hk]
     omega
   have hE1 : Q[k]'hk = Q[1]'(by omega) ↔ k = 1 := hQ.nodup.getElem_inj_iff
   have hE2 : Q[k]'hk = Q[Q.length - 2]'(by omega) ↔ k = Q.length - 2 := hQ.nodup.getElem_inj_iff
@@ -151,7 +151,7 @@ section Transfer
 variable {V : Type*}
 
 /-- No odd antipath joins adjacent vertices of `A` through `C` under the transfer hypotheses. -/
-private theorem not_odd_antipath_transfer [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
+private theorem not_odd_antipath_transfer {G : SimpleGraph V} (hG : IsBerge G)
     {A B C : Set V} (hbal : Balanced G A B) (hCB : ∀ c ∈ C, c ∉ B)
     (hBanti : AnticonnectedSet G B) (hnc : ∀ a ∈ A, ¬ VertexComplete G a B)
     (hBC : G.IsCompleteBetween B C) {u v : V} {P : List V}
@@ -159,7 +159,6 @@ private theorem not_odd_antipath_transfer [Finite V] {G : SimpleGraph V} (hG : I
     (hP : IsAntipathFrom G P u v) (hPint : ∀ x ∈ interior P, x ∈ C)
     (hodd : Odd (pathLength P)) : False := by
   classical
-  have := Fintype.ofFinite V
   have huv' : u ≠ v := G.ne_of_adj huv
   have hPl : IsPathList Gᶜ P := hP.isPathList
   have hlen1 : P.length = pathLength P + 1 := length_eq_pathLength_add_one hPl
@@ -170,12 +169,13 @@ private theorem not_odd_antipath_transfer [Finite V] {G : SimpleGraph V} (hG : I
   have hulast : P[P.length - 1]'(by omega) = v := getElem_last_of_getLast? hP.getLast?_eq (by omega)
   have huB : u ∉ B := fun huB => by
     have hadj : Gᶜ.Adj (P[0]'(by omega)) (P[1]'(by omega)) :=
-      (hP.adj_iff 0 1 (by omega) (by omega)).mpr (Or.inl rfl)
+      (hP.adj_iff (i := 0) (j := 1) (by omega) (by omega)).mpr (Or.inl rfl)
     rw [hu0] at hadj
     exact hadj.2 (hBC huB (hPint _ (getElem_mem_interior hPl (by omega) (by omega) (by omega))))
   have hvB : v ∉ B := fun hvB => by
     have hadj : Gᶜ.Adj (P[P.length - 1]'(by omega)) (P[P.length - 2]'(by omega)) :=
-      (hP.adj_iff (P.length - 1) (P.length - 2) (by omega) (by omega)).mpr (Or.inr (by omega))
+      (hP.adj_iff (i := P.length - 1)
+          (j := P.length - 2) (by omega) (by omega)).mpr (Or.inr (by omega))
     rw [hulast] at hadj
     exact hadj.2 (hBC hvB (hPint _ (getElem_mem_interior hPl (by omega) (by omega) (by omega))))
   have hunb : ∃ x ∈ B, ¬ G.Adj u x := by
@@ -236,13 +236,13 @@ private theorem pathLength_ne_three_of_no_odd_antipath {G : SimpleGraph V} {A C 
     simpa only [List.getLast?_cons_cons, List.getLast?_singleton, Option.some.injEq]
       using hP.getLast?_eq
   have hnd : [x0, x1, x2, x3].Nodup := hP.nodup
-  have e01 : G.Adj x0 x1 := (hP.adj_iff 0 1 (by omega) (by omega)).mpr (Or.inl rfl)
-  have e12 : G.Adj x1 x2 := (hP.adj_iff 1 2 (by omega) (by omega)).mpr (Or.inl rfl)
-  have e23 : G.Adj x2 x3 := (hP.adj_iff 2 3 (by omega) (by omega)).mpr (Or.inl rfl)
+  have e01 : G.Adj x0 x1 := (hP.adj_iff (i := 0) (j := 1) (by omega) (by omega)).mpr (Or.inl rfl)
+  have e12 : G.Adj x1 x2 := (hP.adj_iff (i := 1) (j := 2) (by omega) (by omega)).mpr (Or.inl rfl)
+  have e23 : G.Adj x2 x3 := (hP.adj_iff (i := 2) (j := 3) (by omega) (by omega)).mpr (Or.inl rfl)
   have n02 : ¬ G.Adj x0 x2 := fun h => by
-    have := (hP.adj_iff 0 2 (by omega) (by omega)).mp h; omega
+    have := (hP.adj_iff (i := 0) (j := 2) (by omega) (by omega)).mp h; omega
   have n13 : ¬ G.Adj x1 x3 := fun h => by
-    have := (hP.adj_iff 1 3 (by omega) (by omega)).mp h; omega
+    have := (hP.adj_iff (i := 1) (j := 3) (by omega) (by omega)).mp h; omega
   have n03 : ¬ G.Adj x0 x3 := by rw [hu0, hv3]; exact hnadj
   have hperm : [x0, x1, x2, x3].Perm [x1, x3, x0, x2] :=
     (List.Perm.swap x1 x0 [x2, x3]).trans
@@ -312,7 +312,6 @@ private theorem balanced_transfer' [Finite V] {G : SimpleGraph V} (hG : IsBerge 
     (hBC : G.IsCompleteBetween B C) :
     Balanced G A C := by
   classical
-  have := Fintype.ofFinite V
   have hCB : ∀ c ∈ C, c ∉ B := fun c hc hcB => (hC hc) (Or.inr hcB)
   have part2 : ∀ (u v : V) (p : List V), u ∈ A → v ∈ A → G.Adj u v →
       IsAntipathFrom G p u v → (∀ x ∈ interior p, x ∈ C) → ¬ Odd (pathLength p) :=
@@ -339,8 +338,8 @@ private theorem balanced_transfer' [Finite V] {G : SimpleGraph V} (hG : IsBerge 
       exists_getElem_of_mem_interior hPl ((mem_interior_iff_of_pathFrom hP).mpr ⟨hw, h1, h2⟩)
     have hau : G.Adj (P[k]'hk) (P[0]'(by omega)) := by rw [hu0]; exact hBC hwB huC
     have hav : G.Adj (P[k]'hk) (P[P.length - 1]'(by omega)) := by rw [hulast]; exact hBC hwB hvC
-    have c1 := (hP.adj_iff k 0 hk (by omega)).mp hau
-    have c2 := (hP.adj_iff k (P.length - 1) hk (by omega)).mp hav
+    have c1 := (hP.adj_iff (i := k) (j := 0) hk (by omega)).mp hau
+    have c2 := (hP.adj_iff (i := k) (j := P.length - 1) hk (by omega)).mp hav
     omega
   rcases completeEdge_or_leap_or_short_antipath G hG B hBanti P u v hP hPB hodd
       (fun x hx => (hBC hx huC).symm) (fun x hx => (hBC hx hvC).symm) with hc1 | hc2 | hc3
@@ -372,7 +371,6 @@ theorem balanced_transfer [Finite V] (G : SimpleGraph V) (hG : IsBerge G) (A B :
     (AnticonnectedSet G B → (∀ a ∈ A, ¬ VertexComplete G a B) → G.IsCompleteBetween B C →
       Balanced G A C) := by
   classical
-  have := Fintype.ofFinite V
   constructor
   · -- the first statement is the second one in the complement
     intro hAconn hBnbr hAC

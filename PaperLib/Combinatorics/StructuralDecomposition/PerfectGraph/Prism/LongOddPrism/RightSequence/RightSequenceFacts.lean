@@ -41,9 +41,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- If `S` is an induced path from `w₀` to `w₁` and `z` is off `S` and adjacent on `S` exactly to
 `w₀`, then `z :: S` is an induced path from `z` to `w₁`. -/
 theorem isPathFrom_cons_of_adj_iff_head {G : SimpleGraph V} {S : List V} {w₀ w₁ z : V}
@@ -59,21 +58,19 @@ theorem isPathFrom_cons_of_adj_iff_head {G : SimpleGraph V} {S : List V} {w₀ w
       exact (hadj y hy).trans (and_iff_right rfl).symm)
   exact h
 
-omit [Fintype V] [DecidableEq V] in
 /-- In an induced path on at least two vertices, the only neighbour of the
 last end among the other path vertices is the penultimate vertex. -/
 theorem adj_last_iff_eq_penultimate {G : SimpleGraph V} {p : List V} {u v z : V}
     (hp : IsPathFrom G p u v) (hlen : 2 ≤ p.length) (hz : z ∈ p) :
     G.Adj z v ↔ z = p[p.length - 2]'(by omega) := by
   obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem hz
-  have hnd : p.Nodup := path_nodup hp.1
+  have hnd : p.Nodup := hp.1.nodup
   have hlast : p[p.length - 1]'(by omega) = v := getElem_last_of_getLast? hp.2.2 (by omega)
-  rw [← hlast, path_adj_iff hp.1 hk (by omega)]
+  rw [← hlast, hp.1.adj_iff hk (by omega)]
   have heq : (p[k]'hk = p[p.length - 2]'(by omega)) ↔ k = p.length - 2 := hnd.getElem_inj_iff
   rw [heq]
   omega
 
-omit [Fintype V] [DecidableEq V] in
 /-- Every initial segment of a right-sequence is a right-sequence. -/
 theorem rightSequence_take {G : SimpleGraph V} {A C B : Set V} {x : List V}
     (hx : IsRightSequence G A C B x) (n : ℕ) :
@@ -109,7 +106,6 @@ theorem rightSequence_take {G : SimpleGraph V} {A C B : Set V} {x : List V}
     rw [List.take_take, min_eq_left hin]
     exact hy
 
-omit [Fintype V] [DecidableEq V] in
 /-- Every `B`-complete vertex lies outside the strip of a step-connected strip. -/
 theorem bComplete_not_mem_strip {G : SimpleGraph V} {A C B : Set V}
     (hS : StepConnected G A C B) {v : V} (hv : VertexComplete G v B) :
@@ -130,15 +126,13 @@ theorem bComplete_not_mem_strip {G : SimpleGraph V} {A C B : Set V}
     · exact (Set.disjoint_left.mp hAB hr1.left_mem) (hba ▸ hr1.right_mem)
     · exact G.irrefl (hvb ▸ hv v (hvb ▸ hr2.right_mem))
 
-omit [DecidableEq V] [Fintype V] in
 /-- A `B`-complete vertex different from the right end of a staircase lies
 outside the whole staircase. -/
-theorem bComplete_not_mem_staircase [Finite V] {G : SimpleGraph V} {A C B : Set V}
+theorem bComplete_not_mem_staircase {G : SimpleGraph V} {A C B : Set V}
     {a₀ b₀ v : V} {R₀ : List V} (hK : IsStaircase G A C B a₀ R₀ b₀)
     (hvB : VertexComplete G v B) (hvb : v ≠ b₀) :
     v ∉ staircaseVertices A C B R₀ := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hS, hban, -⟩ := hK
   obtain ⟨b, hbB⟩ := hS.nonempty.2
   rintro (hvR | hvS)
@@ -149,15 +143,13 @@ theorem bComplete_not_mem_staircase [Finite V] {G : SimpleGraph V} {A C B : Set 
       exact hban.interior_anticomplete hvint (Or.inl (Or.inr hbB)) (hvB b hbB)
   · exact bComplete_not_mem_strip hS hvB hvS
 
-omit [DecidableEq V] [Fintype V] in
 /-- A `B`-complete vertex adjacent to the left end is outside the staircase
 (in particular it cannot be the right end). -/
-theorem bComplete_adj_left_not_mem_staircase [Finite V] {G : SimpleGraph V} {A C B : Set V}
+theorem bComplete_adj_left_not_mem_staircase {G : SimpleGraph V} {A C B : Set V}
     {a₀ b₀ v : V} {R₀ : List V} (hK : IsStaircase G A C B a₀ R₀ b₀)
     (hvB : VertexComplete G v B) (hva : G.Adj v a₀) :
     v ∉ staircaseVertices A C B R₀ := by
   classical
-  have := Fintype.ofFinite V
   apply bComplete_not_mem_staircase hK hvB
   rintro rfl
   have hlen : 3 ≤ R₀.length := by
@@ -173,7 +165,6 @@ theorem bComplete_adj_left_not_mem_staircase [Finite V] {G : SimpleGraph V} {A C
   rw [h0, hl]
   exact hva.symm
 
-omit [Fintype V] [DecidableEq V] in
 /-- A major vertex cannot be minor. -/
 private theorem not_minor_of_major {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ v : V}
     {R₀ : List V} (hK : IsStaircase G A C B a₀ R₀ b₀)
@@ -197,7 +188,6 @@ private theorem not_minor_of_major {G : SimpleGraph V} {A C B : Set V} {a₀ b�
     · exact (Set.disjoint_left.mp hS.disjoint.1 ha) haB
     · exact hban.isRightStar.notMem (Or.inl (Or.inl ((Set.mem_singleton_iff.mp hab) ▸ ha)))
 
-omit [DecidableEq V] [Fintype V] in
 /-- A major vertex outside a maximal staircase is left-diagonal, right-diagonal or central. -/
 theorem major_diagonal_or_central [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
     (hK4 : ¬ Appears G (⊤ : SimpleGraph (Fin 4)))
@@ -211,7 +201,6 @@ theorem major_diagonal_or_central [Finite V] {G : SimpleGraph V} (hG : IsBerge G
       RightDiagonal G A C B a₀ R₀ v ∨
       CentralForStaircase G A C B a₀ R₀ b₀ v := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨i, hi, -⟩ :=
     existsUnique_staircase_vertex_case G hG hK4 heven h1br A C B a₀ b₀ R₀ hK v hv
   fin_cases i
@@ -225,7 +214,6 @@ theorem major_diagonal_or_central [Finite V] {G : SimpleGraph V} (hG : IsBerge G
     · obtain ⟨a, ha, hva⟩ := hmaj.exists_adj_left
       exact absurd hva (hrs.anticomplete a (Or.inl ha))
 
-omit [DecidableEq V] [Fintype V] in
 /-- Classification of a `B`-complete vertex outside the staircase: it is a
 right-star or major. -/
 theorem bComplete_rightStar_or_major [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
@@ -238,7 +226,6 @@ theorem bComplete_rightStar_or_major [Finite V] {G : SimpleGraph V} (hG : IsBerg
     (hvB : VertexComplete G v B) :
     IsRightStar G A C B v ∨ MajorForStaircase G A C B R₀ v := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨i, hi, -⟩ :=
     existsUnique_staircase_vertex_case G hG hK4 heven h1br A C B a₀ b₀ R₀ hK v hv
   fin_cases i
@@ -253,14 +240,12 @@ theorem bComplete_rightStar_or_major [Finite V] {G : SimpleGraph V} (hG : IsBerg
       exact absurd (hvB b hb) (hls.anticomplete b (Or.inl hb))
     · exact Or.inl hrs
 
-omit [DecidableEq V] [Fintype V] in
 /-- An `A`-complete term `x[i]` of a right-sequence has a least earlier nonneighbour `x[h]`. -/
-private theorem exists_earliest_nonadj_earlier [Finite V] {G : SimpleGraph V} {A C B : Set V}
+private theorem exists_earliest_nonadj_earlier {G : SimpleGraph V} {A C B : Set V}
     {x : List V} (hx : IsRightSequence G A C B x) {i : ℕ} (hi : i < x.length)
     (hcomp : VertexComplete G (x[i]'hi) A) :
     ∃ (h : ℕ) (hh : h < x.length), h < i ∧ ¬ G.Adj (x[h]'hh) (x[i]'hi) ∧
       ∀ k : ℕ, k < h → ∀ hk : k < x.length, G.Adj (x[k]'hk) (x[i]'hi) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨y, hy, hny⟩ := hx.2.1 i hi hcomp
   have hex : ∃ k : ℕ, ∃ hk : k < x.length, k < i ∧ ¬ G.Adj (x[k]'hk) (x[i]'hi) := by
@@ -281,7 +266,6 @@ private theorem exists_earliest_nonadj_earlier [Finite V] {G : SimpleGraph V} {A
   by_contra hc
   exact hn ⟨hk, by omega, hc⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- Prepending `x[i]` to an antipath starting at its earliest earlier nonneighbour `x[h]` whose
 vertices lie at indices at most `h` gives an antipath from `x[i]`. -/
 private theorem cons_antipath_of_earliest_nonadj {G : SimpleGraph V} {x L' : List V} {v : V}
@@ -317,11 +301,10 @@ private theorem cons_antipath_of_earliest_nonadj {G : SimpleGraph V} {x L' : Lis
          fun hc => hnon hc.symm⟩
   exact isPathFrom_cons_of_adj_iff_head hL' hxinot hcons
 
-omit [DecidableEq V] [Fintype V] in
 /-- Starting at `x[i]`, follow predecessors until the first term that fails a predicate `LD`
 implying `A`-completeness. The chain is an antipath, because each predecessor is the earliest
 nonneighbour. -/
-theorem exists_predecessor_chain [Finite V] {G : SimpleGraph V} {A C B : Set V} {x : List V}
+theorem exists_predecessor_chain {G : SimpleGraph V} {A C B : Set V} {x : List V}
     (hx : IsRightSequence G A C B x) (LD : V → Prop)
     (hLD : ∀ w : V, LD w → VertexComplete G w A) :
     ∀ (i : ℕ) (hi : i < x.length),
@@ -330,7 +313,6 @@ theorem exists_predecessor_chain [Finite V] {G : SimpleGraph V} {A C B : Set V} 
         (∀ w ∈ L, ∃ (k : ℕ) (hk : k < x.length), k ≤ i ∧ x[k]'hk = w) ∧
         (∀ w ∈ L, w ≠ x[j]'hj → LD w) ∧
         ¬ LD (x[j]'hj) := by
-  have := Fintype.ofFinite V
   classical
   have hnd : x.Nodup := hx.1.1
   intro i
@@ -358,17 +340,15 @@ theorem exists_predecessor_chain [Finite V] {G : SimpleGraph V} {A C B : Set V} 
         fun w hw hwne => absurd (List.mem_singleton.mp hw) hwne,
         hLDi⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Every term `x[i]` of a right-sequence has a trajectory forming an antipath through earlier
 terms. -/
-private theorem exists_trajectoryOfIndex [Finite V] {G : SimpleGraph V} {A C B : Set V} {x : List V}
+private theorem exists_trajectoryOfIndex {G : SimpleGraph V} {A C B : Set V} {x : List V}
     (hx : IsRightSequence G A C B x) :
     ∀ (i : ℕ) (hi : i < x.length),
       ∃ (w : List V) (j : ℕ) (hj : j < x.length),
         IsTrajectoryOfIndex G A x i w ∧
         IsAntipathFrom G w (x[i]'hi) (x[j]'hj) ∧
         ∀ z ∈ w, ∃ (k : ℕ) (hk : k < x.length), k ≤ i ∧ x[k]'hk = z := by
-  have := Fintype.ofFinite V
   classical
   have hnd : x.Nodup := hx.1.1
   intro i
@@ -422,11 +402,10 @@ private theorem exists_trajectoryOfIndex [Finite V] {G : SimpleGraph V} {A C B :
       · intro z hz
         exact ⟨i, hi, le_rfl, (List.mem_singleton.mp hz).symm⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `x` be a right-sequence for a step-connected strip, and let `a` be a left-star that is not
 complete to the terms of `x`. Then `a` has a trajectory `a :: w`. It is an antipath from `a` to some
 term of `x`, and every vertex of `w` is a term of `x` that occurs no later than the birth of `a`. -/
-theorem exists_isTrajectoryOfVertex_of_isLeftStar [Finite V]
+theorem exists_isTrajectoryOfVertex_of_isLeftStar
     {G : SimpleGraph V} {A C B : Set V} {x : List V} {a : V}
     (hS : StepConnected G A C B) (hx : IsRightSequence G A C B x)
     (ha : IsLeftStar G A C B a)
@@ -436,7 +415,6 @@ theorem exists_isTrajectoryOfVertex_of_isLeftStar [Finite V]
       IsBirth G A C B x a x[i] ∧
       IsAntipathFrom G (a :: w) a (x[j]'hj) ∧
       (∀ z ∈ w, ∃ (k : ℕ) (hk : k < x.length), k ≤ i ∧ x[k]'hk = z) := by
-  have := Fintype.ofFinite V
   classical
   have hB := hx.1.2
   have hax : a ∉ x := by

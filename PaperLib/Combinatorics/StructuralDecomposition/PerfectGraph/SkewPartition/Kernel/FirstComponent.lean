@@ -53,7 +53,6 @@ theorem balanced_of_kernel_parity [Finite V] {G : SimpleGraph V} (hG : IsBerge G
         Even (pathLength p))
     (hcon : ¬ AdmitsBalancedSkewPartition G) :
     Balanced G A₁ W := by
-  have := Fintype.ofFinite V
   classical
   have hnl : ¬ IsLooseSkewPartition G A B := by
     intro hloose

@@ -52,7 +52,7 @@ private theorem eq_one_of_complete_B {G : SimpleGraph V} {A B C D : Set V}
     (hBcomp : ∀ b ∈ B, G.Adj (f[i₀]'hi₀) b) : i₀ = 1 := by
   have hfpos : 0 < f.length := by omega
   have hfnd : f.Nodup := hcfg.path.nodup
-  have haA := hcfg.memA
+  have haA := hcfg.a_mem_A
   have hfne : ∀ (i : ℕ) (hi : i < f.length), ∀ w ∈ A ∪ B ∪ C ∪ D, f[i]'hi ≠ w := by
     rintro i hi w hw h
     exact hcfg.outside _ (List.getElem_mem hi) (h ▸ hw)
@@ -72,7 +72,7 @@ private theorem eq_one_of_complete_B {G : SimpleGraph V} {A B C D : Set V}
     · rw [getElem_eq_iff hfnd hj hfpos]
       constructor
       · intro hadj
-        exact Or.inl ⟨rfl, hcfg.uniqA j hj ⟨_, hx, hadj⟩⟩
+        exact Or.inl ⟨rfl, hcfg.eq_zero_of_adj_A j hj ⟨_, hx, hadj⟩⟩
       · rintro (⟨-, rfl⟩ | ⟨h, -⟩)
         · exact (hAcomp _ hx hfpos).symm
         · exact absurd h hxy
@@ -121,7 +121,7 @@ private theorem isCube_insert_first_two {G : SimpleGraph V} {A B C D : Set V}
     ⟨cAC, cBD, aAD, aBC⟩, sAB, sCD⟩ := hcube
   have hfpos : 0 < f.length := by omega
   have hfnd : f.Nodup := hcfg.path.nodup
-  have hdD := hcfg.memD
+  have hdD := hcfg.d_mem_D
   have hfout := hcfg.outside
   have hmA : ∀ {u : V}, u ∈ A → u ∈ A ∪ B ∪ C ∪ D :=
     fun h => Or.inl (Or.inl (Or.inl h))
@@ -135,7 +135,7 @@ private theorem isCube_insert_first_two {G : SimpleGraph V} {A B C D : Set V}
     exact hfout z hz hw
   have hi1 : 1 < f.length := by omega
   have hf01 : G.Adj (f[0]'hfpos) (f[1]'hi1) := by
-    rw [path_adj_iff hcfg.path hfpos hi1]
+    rw [hcfg.path.adj_iff hfpos hi1]
     omega
   have hx0 : f[0]'hfpos ∉ A ∪ B ∪ C ∪ D := hfout _ (List.getElem_mem hfpos)
   have hx1 : f[1]'hi1 ∉ A ∪ B ∪ C ∪ D := hfout _ (List.getElem_mem hi1)
@@ -145,11 +145,11 @@ private theorem isCube_insert_first_two {G : SimpleGraph V} {A B C D : Set V}
   obtain ⟨c, hcC, hcd⟩ := exists_adj_of_mem_right dCD sCD hdD
   have hf0D : ∀ z ∈ D, ¬ G.Adj (f[0]'hfpos) z := by
     intro z hz hadj
-    have hz0 := hcfg.uniqD 0 hfpos ⟨z, hz, hadj.symm⟩
+    have hz0 := hcfg.eq_length_sub_one_of_adj_D 0 hfpos ⟨z, hz, hadj.symm⟩
     omega
   have hf1D : ∀ z ∈ D, ¬ G.Adj (f[1]'hi1) z := by
     intro z hz hadj
-    have hz1 := hcfg.uniqD 1 hi1 ⟨z, hz, hadj.symm⟩
+    have hz1 := hcfg.eq_length_sub_one_of_adj_D 1 hi1 ⟨z, hz, hadj.symm⟩
     omega
   have hsquare : IsSquare Gᶜ (C ∪ {f[0]'hfpos}) (D ∪ {f[1]'hi1})
       (f[0]'hfpos) d (f[1]'hi1) c := by
@@ -203,7 +203,7 @@ private theorem isCube_insert_first_two {G : SimpleGraph V} {A B C D : Set V}
   · rintro x hx y (hyD | rfl)
     · exact aAD hx hyD
     · intro hadj
-      have := hcfg.uniqA 1 hi1 ⟨x, hx, hadj⟩
+      have := hcfg.eq_zero_of_adj_A 1 hi1 ⟨x, hx, hadj⟩
       omega
   · rintro x hx y (hyC | rfl)
     · exact aBC hx hyC
@@ -312,7 +312,7 @@ private theorem isHoleList_cons_take_append {G : SimpleGraph V} {A B C D : Set V
     rw [hx, getElem_eq_iff hfnd hi hfpos]
     constructor
     · intro hadj
-      exact ⟨rfl, hcfg.uniqA i hi ⟨a₁, ha₁A, hadj⟩⟩
+      exact ⟨rfl, hcfg.eq_zero_of_adj_A i hi ⟨a₁, ha₁A, hadj⟩⟩
     · rintro ⟨-, rfl⟩
       exact ha₁f
   · intro x hx y hy
@@ -385,9 +385,9 @@ private theorem false_of_square_back {G : SimpleGraph V} {A B C D : Set V}
   have hfpath := hcfg.path
   have hk2 := hcfg.len
   have hfout := hcfg.outside
-  have hdD := hcfg.memD
-  have hadjD := hcfg.adjD
-  have huniqA := hcfg.uniqA
+  have hdD := hcfg.d_mem_D
+  have hadjD := hcfg.adj_d_iff
+  have huniqA := hcfg.eq_zero_of_adj_A
   have hfpos : 0 < f.length := by omega
   have hfnd : f.Nodup := hfpath.nodup
   have hmA : ∀ {u : V}, u ∈ A → u ∈ A ∪ B ∪ C ∪ D :=
@@ -477,7 +477,7 @@ private theorem exists_adj_of_odd_pathConfig {G : SimpleGraph V} {A B C D : Set 
     ∃ (i : ℕ) (hi : i < f.length), G.Adj b₂ (f[i]'hi) := by
   obtain ⟨⟨⟨-, -, dAD, -, dBD, -⟩, -, -, -, -⟩, ⟨-, cBD, aAD, -⟩, -, -⟩ := hcube
   have hk2 := hcfg.len
-  have hdD := hcfg.memD
+  have hdD := hcfg.d_mem_D
   have ha₁A : a₁ ∈ A := hsq.a₁_mem
   have ha₂A : a₂ ∈ A := hsq.a₂_mem
   have hb₂B : b₂ ∈ B := hsq.b₂_mem
@@ -506,7 +506,7 @@ private theorem exists_adj_of_odd_pathConfig {G : SimpleGraph V} {A B C D : Set 
     · intro i hi _ y hy
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hy
       rcases hy with rfl | rfl | rfl
-      · rw [G.adj_comm, hcfg.adjD i hi]
+      · rw [G.adj_comm, hcfg.adj_d_iff i hi]
         simp
       · exact iff_of_false (fun h => hnone i hi h.symm) (fun h => hdb₂ h.2.symm)
       · exact iff_of_false (fun h => hnoa₂ i hi h.symm) (fun h => hda₂ h.2.symm)
@@ -529,7 +529,7 @@ private theorem eq_last_of_isHoleList_take {G : SimpleGraph V} {A B C D : Set V}
     (hhole₂ : IsHoleList G ([a₁] ++ f.take (i₀ + 1) ++ [b₂, a₂])) : i₀ = f.length - 1 := by
   obtain ⟨⟨⟨-, dAC, dAD, dBC, dBD, dCD⟩, -, -, -, -⟩,
     ⟨cAC, cBD, aAD, aBC⟩, -, sCD⟩ := hcube
-  have hdD := hcfg.memD
+  have hdD := hcfg.d_mem_D
   have hda₁ : d ≠ a₁ := fun he => Set.disjoint_left.mp dAD ha₁A (he ▸ hdD)
   have hdb₂ : d ≠ b₂ := fun he => Set.disjoint_left.mp dBD hb₂B (he ▸ hdD)
   by_contra hne
@@ -557,7 +557,7 @@ private theorem eq_last_of_isHoleList_take {G : SimpleGraph V} {A B C D : Set V}
       · rw [hb₂take i hi hii]
         simp
       · refine iff_of_false (fun h => ?_) (fun h => hdb₂ h.2)
-        have := (hcfg.adjD i hi).mp h.symm
+        have := (hcfg.adj_d_iff i hi).mp h.symm
         omega
       · exact iff_of_false (fun h => hnoC _ hcC i hi h.symm) (fun h => hb₂c h.2.symm)
   have hev₂ := no_odd_hole hG.isBerge hhole₂
@@ -586,7 +586,7 @@ private theorem false_of_pathConfig_odd_not_complete_A
   obtain ⟨a', ha'A, h0, ha'non⟩ := hnotAcomp
   obtain ⟨a₁, b₁, b₂, a₂, hsq, ha₁P, ha₂P⟩ :=
     exists_square_cross_left sAB {x : V | G.Adj (f[0]'hfpos) x}
-      ⟨a, hcfg.memA, ((hcfg.adjA 0 hfpos).mpr rfl).symm⟩ ⟨a', ha'A, ha'non⟩
+      ⟨a, hcfg.a_mem_A, ((hcfg.adj_a_iff 0 hfpos).mpr rfl).symm⟩ ⟨a', ha'A, ha'non⟩
   have ha₁f : G.Adj (f[0]'hfpos) a₁ := ha₁P
   have ha₁A : a₁ ∈ A := hsq.a₁_mem
   have ha₂A : a₂ ∈ A := hsq.a₂_mem
@@ -594,7 +594,7 @@ private theorem false_of_pathConfig_odd_not_complete_A
   obtain ⟨-, -, e23, e30, n02, -, -, ne02, ne03, -, -, ne23⟩ := square_adj hsq
   have hnoa₂ : ∀ (i : ℕ) (hi : i < f.length), ¬ G.Adj a₂ (f[i]'hi) := by
     intro i hi hadj
-    have hi0 := hcfg.uniqA i hi ⟨a₂, ha₂A, hadj⟩
+    have hi0 := hcfg.eq_zero_of_adj_A i hi ⟨a₂, ha₂A, hadj⟩
     subst i
     exact ha₂P hadj.symm
   -- `b₂` has a neighbour in `f`: otherwise `a₁-f-d-b₂-a₂-a₁` is an odd hole.
@@ -708,7 +708,7 @@ private theorem vertexLinkedOntoTriangle_of_square {G : SimpleGraph V} {A B C D 
     VertexLinkedOntoTriangle G a b₁ b₂ d [b₁] [a₂, b₂] (f ++ [d]) := by
   obtain ⟨⟨⟨-, -, dAD, -, dBD, -⟩, -, -, -, -⟩, ⟨-, cBD, aAD, -⟩, -, -⟩ := hcube
   have hfpos : 0 < f.length := by have := hcfg.len; omega
-  have hdD := hcfg.memD
+  have hdD := hcfg.d_mem_D
   have hmA : ∀ {u : V}, u ∈ A → u ∈ A ∪ B ∪ C ∪ D :=
     fun h => Or.inl (Or.inl (Or.inl h))
   have hmB : ∀ {u : V}, u ∈ B → u ∈ A ∪ B ∪ C ∪ D :=
@@ -798,7 +798,7 @@ private theorem vertexLinkedOntoTriangle_of_square {G : SimpleGraph V} {A B C D 
   · exact ⟨b₁, by simp, e01⟩
   · exact ⟨a₂, by simp, e30.symm⟩
   · exact ⟨f[0]'hfpos, List.mem_append_left _ (List.getElem_mem hfpos),
-      (hcfg.adjA 0 hfpos).mpr rfl⟩
+      (hcfg.adj_a_iff 0 hfpos).mpr rfl⟩
 
 /-- Let `G` be in `F₅`, let `(A, B, C, D)` be a maximal cube, and let `f` be a path as in
 `PathConfig`. Then the attachments of `f` without its last vertex do not lie in `A ∪ C` while those
@@ -814,14 +814,14 @@ theorem false_of_pathConfig_ac_cd
   have hnoB := not_adj_of_attachments_subset hcfg.len (fun _ h => Or.inl (Or.inl (Or.inr h)))
     hX1 hX2 (Set.disjoint_union_right.mpr ⟨hc.disjoint_A_B.symm, hc.disjoint_B_C⟩)
     (Set.disjoint_union_right.mpr ⟨hc.disjoint_B_C, hc.disjoint_B_D⟩)
-  obtain ⟨b₁, b₂, a₂, hsq⟩ := exists_square_of_mem_left hc.squareConnected hcfg.memA
-  have haf : G.Adj (f[0]'hfpos) a := ((hcfg.adjA 0 hfpos).mpr rfl).symm
+  obtain ⟨b₁, b₂, a₂, hsq⟩ := exists_square_of_mem_left hc.squareConnected hcfg.a_mem_A
+  have haf : G.Adj (f[0]'hfpos) a := ((hcfg.adj_a_iff 0 hfpos).mpr rfl).symm
   by_cases ha₂f : G.Adj (f[0]'hfpos) a₂
   · exact false_of_pathConfig_square_front hG hc hcfg hsq haf ha₂f hnoB
   · -- Then `a` can be linked onto the triangle `b₁ b₂ d`, so it has two neighbours in it.
     have hnoa₂ : ∀ (i : ℕ) (hi : i < f.length), ¬ G.Adj a₂ (f[i]'hi) := by
       intro i hi hadj
-      have hi0 := hcfg.uniqA i hi ⟨a₂, hsq.a₂_mem, hadj⟩
+      have hi0 := hcfg.eq_zero_of_adj_A i hi ⟨a₂, hsq.a₂_mem, hadj⟩
       subst i
       exact ha₂f hadj.symm
     obtain ⟨-, -, -, -, n02, -⟩ := square_adj hsq
@@ -829,7 +829,7 @@ theorem false_of_pathConfig_ac_cd
       ⟨_, _, _, vertexLinkedOntoTriangle_of_square hc hcfg hnoB hsq hnoa₂⟩ with
       ⟨-, hab₂⟩ | ⟨-, had⟩ | ⟨hab₂, -⟩
     · exact n02 hab₂
-    · exact hc.anticomplete_A_D hcfg.memA hcfg.memD had
+    · exact hc.anticomplete_A_D hcfg.a_mem_A hcfg.d_mem_D had
     · exact n02 hab₂
 
 end PaperLib.PerfectGraph

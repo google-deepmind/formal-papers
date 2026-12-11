@@ -461,7 +461,6 @@ statement 24.1 of Chudnovsky, Robertson, Seymour and Thomas (2006). -/
 theorem complete_or_isBipartite_or_admitsBalancedSkewPartition [Finite V] (G : SimpleGraph V) (hG :
     InF11 G) :
     (∀ u v : V, u ≠ v → G.Adj u v) ∨ G.IsBipartite ∨ AdmitsBalancedSkewPartition G := by
-  have := Fintype.ofFinite V
   classical
   by_cases hbip : G.IsBipartite
   · exact Or.inr (Or.inl hbip)

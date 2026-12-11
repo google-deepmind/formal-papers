@@ -23,7 +23,7 @@ anticonnected set of dominant vertices.
 
 ## Main definitions
 
-* `NSet`: the clique of `L(H)` at a vertex of `H`
+* `vertexStar`: the clique of `L(H)` at a vertex of `H`
 * `IsDominantFor`: a vertex missing at most one vertex of each of two cliques
 
 ## Main results
@@ -41,7 +41,7 @@ public section
 namespace PaperLib.PerfectGraph
 
 /-- The clique of `L(H)` formed by the edges of `H` at `c`, as a set of vertices of `G`. -/
-@[expose] def NSet {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W) (K : Set V)
+@[expose] def vertexStar {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W) (K : Set V)
     (φ : H.lineGraph ≃g G.induce K) (c : W) : Set V :=
   {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
     e ∈ incidentEdges H c ∧ x = (↑(φ ⟨e, he⟩) : V)}
@@ -51,16 +51,14 @@ namespace PaperLib.PerfectGraph
 @[expose] def IsDominantFor {V : Type*} (G : SimpleGraph V) (N₁ N₂ : Set V) (v : V) : Prop :=
   (N₁ \ G.neighborSet v).Subsingleton ∧ (N₂ \ G.neighborSet v).Subsingleton
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- If some vertex `v` has the property `P`, then some maximal anticonnected set of vertices with
 property `P` contains `v`. -/
 theorem exists_maximal_anticonnected [Finite V] {G : SimpleGraph V} (P : V → Prop) (v : V)
     (hv : P v) :
     ∃ Y : Set V, v ∈ Y ∧ AnticonnectedSet G Y ∧ (∀ y ∈ Y, P y) ∧
       ∀ Y' : Set V, Y ⊆ Y' → AnticonnectedSet G Y' → (∀ y ∈ Y', P y) → Y' = Y := by
-  have := Fintype.ofFinite V
   classical
   set 𝒞 : Set (Set V) :=
     {Z : Set V | v ∈ Z ∧ AnticonnectedSet G Z ∧ ∀ y ∈ Z, P y} with h𝒞

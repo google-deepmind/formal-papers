@@ -89,11 +89,11 @@ private theorem isSRung_self {G : SimpleGraph V} {p : List V} {a b : V} {C : Set
   · intro v hv hva
     simp only [Set.mem_singleton_iff] at hva
     subst hva
-    exact notMem_tail_head (path_nodup hp.1) hp.2.1 hv
+    exact notMem_tail_head hp.1.nodup hp.2.1 hv
   · intro v hv hvb
     simp only [Set.mem_singleton_iff] at hvb
     subst hvb
-    exact notMem_dropLast_getLast (path_nodup hp.1) hp.2.2 hv
+    exact notMem_dropLast_getLast hp.1.nodup hp.2.2 hv
 
 /-- `V(S) = {a} ∪ {b} ∪ P*` is the whole vertex set of the path. -/
 private theorem stripVertices_pathTriple {G : SimpleGraph V} {p : List V} {a b : V} {C : Set V}
@@ -211,7 +211,7 @@ private theorem rung_index_parity {G : SimpleGraph V} {P p : List V} {a : V}
       have hadj : G.Adj (p[s]'hs) (p[s + 1]'ht) := path_adj_succ hp ht
       have hadj' : G.Adj (P[k]'hk) (P[k']'hk') := by
         rw [hkeq, hk'eq]; exact hadj
-      have hstep := (path_adj_iff hP hk hk').mp hadj'
+      have hstep := (hP.adj_iff hk hk').mp hadj'
       exact ⟨k', hk', hk'eq, by omega⟩
 
 /-- **Every rung of the strip spanned by `P` has the same parity as `P`.**
@@ -241,7 +241,7 @@ private theorem rung_odd {G : SimpleGraph V} {P p : List V} {a b : V}
   have h1 : p[p.length - 1]'(by omega) = b := getElem_last_of_getLast? hpab.2.2 hp0
   have h2 : P[P.length - 1]'(by omega) = b := getElem_last_of_getLast? hP.2.2 hP0
   have h3 : P[k]'hk = P[P.length - 1]'(by omega) := by rw [hkeq, h1, h2]
-  have h4 : k = P.length - 1 := (List.Nodup.getElem_inj_iff (path_nodup hP.1)).mp h3
+  have h4 : k = P.length - 1 := (List.Nodup.getElem_inj_iff hP.1.nodup).mp h3
   rw [Nat.odd_iff] at hoP ⊢
   simp only [pathLength.eq_1] at hoP ⊢
   omega

@@ -36,9 +36,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 private theorem prism_path (G : SimpleGraph V) {a b : Fin 3 → V} {R : Fin 3 → List V}
     (h : FormPrism G a b (R 0) (R 1) (R 2)) (i : Fin 3) :
     IsPathFrom G (R i) (a i) (b i) := by
@@ -46,7 +45,6 @@ private theorem prism_path (G : SimpleGraph V) {a b : Fin 3 → V} {R : Fin 3 �
   fin_cases i
   exacts [hP0, hP1, hP2]
 
-omit [Fintype V] [DecidableEq V] in
 private theorem path_two_le (G : SimpleGraph V) {p : List V} {x y : V}
     (hp : IsPathFrom G p x y) (hxy : x ≠ y) : 2 ≤ p.length := by
   cases p with
@@ -64,7 +62,6 @@ private theorem path_two_le (G : SimpleGraph V) {p : List V} {x y : V}
       simp only [List.length_cons]
       omega
 
-omit [Fintype V] [DecidableEq V] in
 private theorem path_has_neighbor (G : SimpleGraph V) {p : List V}
     (hp : IsPathList G p) (h2 : 2 ≤ p.length) {u : V} (hu : u ∈ p) :
     ∃ w ∈ p, G.Adj u w := by
@@ -78,7 +75,6 @@ private theorem path_has_neighbor (G : SimpleGraph V) {p : List V}
     rw [← hku, SimpleGraph.adj_comm]
     exact (hp.2.2 (k - 1) k (by omega) hk).mpr (Or.inl (by omega))
 
-omit [Fintype V] [DecidableEq V] in
 private theorem flip_cross (G : SimpleGraph V) {P Q : List V} {a₁ a₂ b₁ b₂ : V}
     (hc : ∀ u ∈ P, ∀ w ∈ Q,
       (G.Adj u w ↔ (u = a₁ ∧ w = a₂) ∨ (u = b₁ ∧ w = b₂))) :
@@ -94,7 +90,6 @@ private theorem flip_cross (G : SimpleGraph V) {P Q : List V} {a₁ a₂ b₁ b�
     · exact Or.inl ⟨h2, h1⟩
     · exact Or.inr ⟨h2, h1⟩
 
-omit [DecidableEq V] [Fintype V] in
 private theorem prism_cross (G : SimpleGraph V) {a b : Fin 3 → V} {R : Fin 3 → List V}
     (h : FormPrism G a b (R 0) (R 1) (R 2)) {i j : Fin 3} (hij : i ≠ j) :
     ∀ u ∈ R i, ∀ w ∈ R j,
@@ -111,7 +106,6 @@ private theorem prism_cross (G : SimpleGraph V) {a b : Fin 3 → V} {R : Fin 3 �
   · exact flip_cross G e12
   · exact (hij rfl).elim
 
-omit [DecidableEq V] [Fintype V] in
 private theorem prism_disjoint (G : SimpleGraph V) {a b : Fin 3 → V}
     {R : Fin 3 → List V} (h : FormPrism G a b (R 0) (R 1) (R 2))
     {i j : Fin 3} (hij : i ≠ j) : ∀ u ∈ R i, u ∉ R j := by
@@ -130,7 +124,6 @@ private theorem prism_disjoint (G : SimpleGraph V) {a b : Fin 3 → V}
   · exact hAB j i (e2.symm.trans e1)
   · exact (hBB i j hij).ne (e1.symm.trans e2)
 
-omit [Fintype V] [DecidableEq V] in
 /-- **The three paths of a linkage, presented by sectors.**
 
 `p i` is the `i`-th path and `S i` a set of vertices containing it.  Disjointness of the paths
@@ -172,11 +165,10 @@ private theorem linkedOntoTriangle_of_sectors (G : SimpleGraph V) (v : V)
       · rintro ⟨rfl, rfl⟩
         exact htri 1 2 (by decide)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `c 0, c 1, c 2` form a triangle, and let `p i` be an induced path ending at `c i` inside a
 set `S i`. Suppose the sets are disjoint, the only edges between them join the triangle vertices,
 and `v` has a neighbour on each path. Then `v` can be linked onto the triangle. -/
-theorem canBeLinkedOntoTriangle_of_sectors [Finite V] (G : SimpleGraph V) (v : V)
+theorem canBeLinkedOntoTriangle_of_sectors (G : SimpleGraph V) (v : V)
     (c : Fin 3 → V) (p : Fin 3 → List V) (S : Fin 3 → Set V)
     (htri : ∀ i j : Fin 3, i ≠ j → G.Adj (c i) (c j))
     (hpath : ∀ i : Fin 3, IsPathList G (p i))
@@ -187,12 +179,10 @@ theorem canBeLinkedOntoTriangle_of_sectors [Finite V] (G : SimpleGraph V) (v : V
     (hnbr : ∀ i : Fin 3, ∃ x ∈ p i, G.Adj v x) :
     VertexCanBeLinkedOntoTriangle G v (c 0) (c 1) (c 2) := by
   classical
-  have := Fintype.ofFinite V
   exact ⟨p 0, p 1, p 2,
     linkedOntoTriangle_of_sectors G v c p S htri hpath hend hsub hdisj hcross hnbr⟩
 
-omit [DecidableEq V] [Fintype V] in
-private theorem canBeLinkedOntoTriangle_of_prism_segments [Finite V] (G : SimpleGraph V)
+private theorem canBeLinkedOntoTriangle_of_prism_segments (G : SimpleGraph V)
     (a b : Fin 3 → V) (R : Fin 3 → List V) (v : V) (p : Fin 3 → List V)
     (hprism : FormPrism G a b (R 0) (R 1) (R 2))
     (hpath : ∀ i : Fin 3, IsPathList G (p i))
@@ -202,7 +192,6 @@ private theorem canBeLinkedOntoTriangle_of_prism_segments [Finite V] (G : Simple
     (hnbr : ∀ i : Fin 3, ∃ x ∈ p i, G.Adj v x) :
     VertexCanBeLinkedOntoTriangle G v (a 0) (a 1) (a 2) := by
   classical
-  have := Fintype.ofFinite V
   apply canBeLinkedOntoTriangle_of_sectors G v a p (fun i => {x | x ∈ p i})
   · exact hprism.1
   · exact hpath

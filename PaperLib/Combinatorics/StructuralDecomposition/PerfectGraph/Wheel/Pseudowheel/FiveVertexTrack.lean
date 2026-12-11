@@ -217,7 +217,7 @@ private theorem five_track_ncard_le_one {G : SimpleGraph V} {X Y : Set V}
     exact (h a haA hfa).trans (h b hbA hfb).symm
 
 /-- Builds the triangle `{p₁, p₃, p₅}` and catching set `X ∪ Y ∪ {p₂, p₄}` in `Gᶜ`. -/
-private theorem five_track_catches_triangle [Finite V] {G : SimpleGraph V} {X Y : Set V}
+private theorem five_track_catches_triangle {G : SimpleGraph V} {X Y : Set V}
     (hXa : AnticonnectedSet G X) (hYa : AnticonnectedSet G Y)
     {p₁ p₂ p₃ p₄ p₅ : V} (hndP : [p₁, p₂, p₃, p₄, p₅].Nodup)
     (hout : ∀ w ∈ [p₁, p₂, p₃, p₄, p₅], w ∉ X ∪ Y)
@@ -228,7 +228,6 @@ private theorem five_track_catches_triangle [Finite V] {G : SimpleGraph V} {X Y 
     let A : Set V := {p₁, p₃, p₅}
     let F : Set V := X ∪ Y ∪ {p₂, p₄}
     IsTriangle Gᶜ A ∧ Catches Gᶜ F A := by
-  have := Fintype.ofFinite V
   classical
   have miss : ∀ (z : V) (S : Set V), ¬ VertexComplete G z S → ∃ x ∈ S, ¬ G.Adj z x := by
     intro z S hn; by_contra hc; push Not at hc; exact hn hc
@@ -432,7 +431,6 @@ theorem vertexComplete_second_or_last_of_five_track [Finite V] (G : SimpleGraph 
     (hY1 : VertexComplete G p₁ Y) (hY3 : VertexComplete G p₃ Y)
     (hY4 : VertexComplete G p₄ Y) :
     VertexComplete G p₂ Y ∨ VertexComplete G p₅ Y := by
-  have := Fintype.ofFinite V
   classical
   by_contra hcon
   push Not at hcon

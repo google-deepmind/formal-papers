@@ -39,12 +39,11 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
 variable (H : SimpleGraph W) (X : Set (Sym2 W)) (A : Set W) (x : Fin 3 → Sym2 W)
   (a b : Fin 3 → W)
 
-omit [Fintype W] [DecidableEq W] in
 /-- A component of `K` is closed under `K`-adjacency. -/
 private theorem reach_closed {S : Set W} {u : W} (hu : u ∈ S)
     (hclosed : ∀ p, p ∈ S → ∀ q, KAdjT H X A x p q → q ∈ S)
@@ -65,66 +64,57 @@ marked edge meets `A`, and the ends in `A` lie in one component of `K`. -/
 structure EndGraphFacts (H : SimpleGraph W) (X : Set (Sym2 W)) (A : Set W) (x : Fin 3 → Sym2 W)
     (a b : Fin 3 → W) : Prop where
   /-- `aᵢ, bᵢ` are the two ends of the marked edge `xᵢ`. -/
-  hab : ∀ i, x i = s(a i, b i)
+  x_eq : ∀ i, x i = s(a i, b i)
   /-- The three marked edges are disjoint. -/
-  hdist : ∀ i j : Fin 3, i ≠ j → a i ≠ a j ∧ a i ≠ b j ∧ b i ≠ a j ∧ b i ≠ b j
+  ends_ne_of_ne : ∀ i j : Fin 3, i ≠ j → a i ≠ a j ∧ a i ≠ b j ∧ b i ≠ a j ∧ b i ≠ b j
   /-- A marked edge has two distinct ends. -/
-  hab_ne : ∀ i, a i ≠ b i
+  a_ne_b : ∀ i, a i ≠ b i
   /-- The `a`-ends are pairwise nonadjacent in `K`. -/
-  hnoaa : ∀ i j : Fin 3, i ≠ j → ¬ KAdj H X A x (a i) (a j)
+  not_kAdj_a : ∀ i j : Fin 3, i ≠ j → ¬ KAdj H X A x (a i) (a j)
   /-- The `b`-ends are pairwise nonadjacent in `K`. -/
-  hnobb : ∀ i j : Fin 3, i ≠ j → ¬ KAdj H X A x (b i) (b j)
+  not_kAdj_b : ∀ i j : Fin 3, i ≠ j → ¬ KAdj H X A x (b i) (b j)
   /-- No end of a marked edge is adjacent in `K` to ends of both other marked edges. -/
-  hnd : ∀ i j k : Fin 3, i ≠ j → i ≠ k → j ≠ k → ∀ u v w : W,
+  not_kAdj_both : ∀ i j k : Fin 3, i ≠ j → i ≠ k → j ≠ k → ∀ u v w : W,
       u ∈ x k → v ∈ x i → w ∈ x j → KAdj H X A x u v → KAdj H X A x u w → False
   /-- Each marked edge has at least one end in `A`. -/
-  hmeetA : ∀ i, a i ∈ A ∨ b i ∈ A
+  a_mem_or_b_mem : ∀ i, a i ∈ A ∨ b i ∈ A
   /-- Any two ends in `A` lie in the same component of `K`. -/
-  hreach : ∀ u v : W, u ∈ A → v ∈ A → u ∈ Terminals x → v ∈ Terminals x →
+  reflTransGen_kAdjT : ∀ u v : W, u ∈ A → v ∈ A → u ∈ terminals x → v ∈ terminals x →
       Relation.ReflTransGen (KAdjT H X A x) u v
 
 variable {H X A x a b}
 
-omit [Fintype W] [DecidableEq W] in
 /-- The `a`-end of `x i` belongs to `x i`. -/
 private theorem mem_a (hs : EndGraphFacts H X A x a b) (i : Fin 3) : a i ∈ x i := by
-  rw [hs.hab i]; exact Sym2.mem_mk_left _ _
+  rw [hs.x_eq i]; exact Sym2.mem_mk_left _ _
 
-omit [Fintype W] [DecidableEq W] in
 /-- The `b`-end of `x i` belongs to `x i`. -/
 private theorem mem_b (hs : EndGraphFacts H X A x a b) (i : Fin 3) : b i ∈ x i := by
-  rw [hs.hab i]; exact Sym2.mem_mk_right _ _
+  rw [hs.x_eq i]; exact Sym2.mem_mk_right _ _
 
-omit [DecidableEq W] [Fintype W] in
 /-- Each end `a i` is one of the six ends. -/
-theorem term_a [Finite W] (hs : EndGraphFacts H X A x a b) (i : Fin 3) : a i ∈ Terminals x := by
+theorem term_a (hs : EndGraphFacts H X A x a b) (i : Fin 3) : a i ∈ terminals x := by
   classical
-  have := Fintype.ofFinite W
   exact ⟨i, mem_a hs i⟩
 
-omit [DecidableEq W] [Fintype W] in
 /-- Each end `b i` is one of the six ends. -/
-theorem term_b [Finite W] (hs : EndGraphFacts H X A x a b) (i : Fin 3) : b i ∈ Terminals x := by
+theorem term_b (hs : EndGraphFacts H X A x a b) (i : Fin 3) : b i ∈ terminals x := by
   classical
-  have := Fintype.ofFinite W
   exact ⟨i, mem_b hs i⟩
 
-omit [Fintype W] [DecidableEq W] in
 /-- Each of the six ends is `a m` or `b m` for some index `m`. -/
-theorem terminal_cases (hs : EndGraphFacts H X A x a b) {z : W} (hz : z ∈ Terminals x) :
+theorem terminal_cases (hs : EndGraphFacts H X A x a b) {z : W} (hz : z ∈ terminals x) :
     ∃ m, z = a m ∨ z = b m := by
   obtain ⟨m, hm⟩ := hz
-  rw [hs.hab m] at hm
+  rw [hs.x_eq m] at hm
   exact ⟨m, Sym2.mem_iff.mp hm⟩
 
-omit [DecidableEq W] [Fintype W] in
 /-- No marked edge is isolated in `K`: some other marked edge has an end joined to one of its
 ends.  Otherwise its two ends are a component of `K` on their own, and no component of `K` can
 then meet all three marked edges. -/
-private theorem not_isolated [Finite W] (hs : EndGraphFacts H X A x a b) (m : Fin 3) :
+private theorem not_isolated (hs : EndGraphFacts H X A x a b) (m : Fin 3) :
     ∃ n, n ≠ m ∧ (KAdj H X A x (a m) (b n) ∨ KAdj H X A x (b m) (a n)) := by
   classical
-  have := Fintype.ofFinite W
   by_contra hcon
   push Not at hcon
   obtain ⟨n, hnm⟩ : ∃ n : Fin 3, n ≠ m := exists_ne m
@@ -141,32 +131,30 @@ private theorem not_isolated [Finite W] (hs : EndGraphFacts H X A x a b) (m : Fi
         all_goals first
           | (left; rfl)
           | (right; rfl)
-          | exact absurd hadj (hs.hnoaa _ _ (Ne.symm hnm'))
-          | exact absurd hadj (hs.hnobb _ _ (Ne.symm hnm'))
+          | exact absurd hadj (hs.not_kAdj_a _ _ (Ne.symm hnm'))
+          | exact absurd hadj (hs.not_kAdj_b _ _ (Ne.symm hnm'))
           | exact absurd hadj (hno n' hnm').1
           | exact absurd hadj (hno n' hnm').2
   -- but the component of `K` meets `x n` as well
-  obtain ⟨haa, hab, hba, hbb⟩ := hs.hdist n m hnm
-  obtain htm | htm := hs.hmeetA m <;> obtain htn | htn := hs.hmeetA n
+  obtain ⟨haa, hab, hba, hbb⟩ := hs.ends_ne_of_ne n m hnm
+  obtain htm | htm := hs.a_mem_or_b_mem m <;> obtain htn | htn := hs.a_mem_or_b_mem n
   all_goals
     first
     | (have hmem := reach_closed H X A x (S := ({a m, b m} : Set W)) (by simp) hclosed
-        (hs.hreach _ _ htm htn (by first | exact term_a hs m | exact term_b hs m)
+        (hs.reflTransGen_kAdjT _ _ htm htn (by first | exact term_a hs m | exact term_b hs m)
           (by first | exact term_a hs n | exact term_b hs n))
        rcases hmem with h | h
        · first | exact haa h | exact hba h
        · first | exact hab h | exact hbb h)
 
-omit [DecidableEq W] [Fintype W] in
 /-- When `a k` is joined only to `b i` and `b k` is joined to `a j`, the end `a i` must be joined
 in `K` to `b j`. -/
-private theorem kAdj_ai_bj_of_pair [Finite W] (hs : EndGraphFacts H X A x a b)
+private theorem kAdj_ai_bj_of_pair (hs : EndGraphFacts H X A x a b)
     {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k)
     (h1 : KAdj H X A x (a k) (b i)) (h2 : KAdj H X A x (b k) (a j))
     (hNak : ∀ q : W, KAdjT H X A x (a k) q → q = a k ∨ q = b i) :
     KAdj H X A x (a i) (b j) := by
   classical
-  have := Fintype.ofFinite W
   have hakA : a k ∈ A := kAdj_mem_left h1
   have hbkA : b k ∈ A := kAdj_mem_left h2
   by_contra hno2
@@ -176,13 +164,13 @@ private theorem kAdj_ai_bj_of_pair [Finite W] (hs : EndGraphFacts H X A x a b)
     · subst hn
       by_cases hni : n = i
       · subst hni; exact Or.inr (Or.inr rfl)
-      · exact absurd hadj (hs.hnoaa i n (Ne.symm hni))
+      · exact absurd hadj (hs.not_kAdj_a i n (Ne.symm hni))
     · subst hn
       rcases eq_or_eq_or_eq_of_pairwise_ne i j k n hij hik hjk with hn | hn | hn
       · subst hn; exact Or.inr (Or.inl rfl)
       · subst hn; exact absurd hadj hno2
       · subst hn
-        exact absurd (hs.hnd j i n (Ne.symm hij) hjk hik (b n) (a j) (a i)
+        exact absurd (hs.not_kAdj_both j i n (Ne.symm hij) hjk hik (b n) (a j) (a i)
           (mem_b hs n) (mem_a hs j) (mem_a hs i) h2 (kAdj_symm hadj)) id
   have hclosed : ∀ p, p ∈ ({a k, b i, a i} : Set W) → ∀ q, KAdjT H X A x p q →
       q ∈ ({a k, b i, a i} : Set W) := by
@@ -196,27 +184,26 @@ private theorem kAdj_ai_bj_of_pair [Finite W] (hs : EndGraphFacts H X A x a b)
         rcases eq_or_eq_or_eq_of_pairwise_ne i j k n hij hik hjk with hn | hn | hn
         · subst hn; exact Or.inr (Or.inr rfl)
         · subst hn
-          exact absurd (hs.hnd n k i hjk (Ne.symm hij) (Ne.symm hik) (b i) (a n) (a k)
+          exact absurd (hs.not_kAdj_both n k i hjk (Ne.symm hij) (Ne.symm hik) (b i) (a n) (a k)
             (mem_b hs i) (mem_a hs n) (mem_a hs k) hadj (kAdj_symm h1)) id
         · subst hn; exact Or.inl rfl
       · subst hn
         by_cases hni : n = i
         · subst hni; exact Or.inr (Or.inl rfl)
-        · exact absurd hadj (hs.hnobb i n (Ne.symm hni))
+        · exact absurd hadj (hs.not_kAdj_b i n (Ne.symm hni))
     · exact hNai q hq
   have hmem := reach_closed H X A x (S := ({a k, b i, a i} : Set W)) (by simp) hclosed
-    (hs.hreach (a k) (b k) hakA hbkA (term_a hs k) (term_b hs k))
-  obtain ⟨-, -, hbaki, hbbki⟩ := hs.hdist k i (Ne.symm hik)
+    (hs.reflTransGen_kAdjT (a k) (b k) hakA hbkA (term_a hs k) (term_b hs k))
+  obtain ⟨-, -, hbaki, hbbki⟩ := hs.ends_ne_of_ne k i (Ne.symm hik)
   rcases hmem with h | h | h
-  · exact (hs.hab_ne k) h.symm
+  · exact (hs.a_ne_b k) h.symm
   · exact hbbki h
   · exact hbaki h
 
-omit [DecidableEq W] [Fintype W] in
 /-- Suppose `a k` is joined in `K` to `b i` and `b k` is joined to `a j`, for distinct `i, j, k`.
 Then there are distinct `i', j', k'` such that `a k'` is joined in `K` to `b k'` and to `b j'`, and
 `a i'` is joined to `b k'`. -/
-private theorem exists_config_of_kAdj_pair [Finite W] (hs : EndGraphFacts H X A x a b)
+private theorem exists_config_of_kAdj_pair (hs : EndGraphFacts H X A x a b)
     {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k)
     (hjk : j ≠ k)
     (h1 : KAdj H X A x (a k) (b i)) (h2 : KAdj H X A x (b k) (a j)) :
@@ -224,7 +211,6 @@ private theorem exists_config_of_kAdj_pair [Finite W] (hs : EndGraphFacts H X A 
       KAdj H X A x (a k') (b k') ∧ KAdj H X A x (a k') (b j') ∧
       KAdj H X A x (a i') (b k') := by
   classical
-  have := Fintype.ofFinite W
   have hakA : a k ∈ A := kAdj_mem_left h1
   have hbkA : b k ∈ A := kAdj_mem_left h2
   by_cases hown : KAdj H X A x (a k) (b k)
@@ -236,12 +222,12 @@ private theorem exists_config_of_kAdj_pair [Finite W] (hs : EndGraphFacts H X A 
     · subst hn
       by_cases hnk : n = k
       · subst hnk; exact Or.inl rfl
-      · exact absurd hadj (hs.hnoaa k n (Ne.symm hnk))
+      · exact absurd hadj (hs.not_kAdj_a k n (Ne.symm hnk))
     · subst hn
       rcases eq_or_eq_or_eq_of_pairwise_ne i j k n hij hik hjk with hn | hn | hn
       · subst hn; exact Or.inr rfl
       · subst hn
-        exact absurd (hs.hnd i n k hij hik hjk (a k) (b i) (b n)
+        exact absurd (hs.not_kAdj_both i n k hij hik hjk (a k) (b i) (b n)
           (mem_a hs k) (mem_b hs i) (mem_b hs n) h1 hadj) id
       · subst hn; exact absurd hadj hown
   -- the neighbours of `b i` in `K`, given that `x i` is not an edge of `K`
@@ -254,13 +240,13 @@ private theorem exists_config_of_kAdj_pair [Finite W] (hs : EndGraphFacts H X A 
       rcases eq_or_eq_or_eq_of_pairwise_ne i j k n hij hik hjk with hn | hn | hn
       · subst hn; exact absurd (kAdj_symm hadj) hno
       · subst hn
-        exact absurd (hs.hnd n k i hjk (Ne.symm hij) (Ne.symm hik) (b i) (a n) (a k)
+        exact absurd (hs.not_kAdj_both n k i hjk (Ne.symm hij) (Ne.symm hik) (b i) (a n) (a k)
           (mem_b hs i) (mem_a hs n) (mem_a hs k) hadj (kAdj_symm h1)) id
       · subst hn; exact Or.inl rfl
     · subst hn
       by_cases hni : n = i
       · subst hni; exact Or.inr rfl
-      · exact absurd hadj (hs.hnobb i n (Ne.symm hni))
+      · exact absurd hadj (hs.not_kAdj_b i n (Ne.symm hni))
   -- `x i` is an edge of `K`
   have howni : KAdj H X A x (a i) (b i) := by
     by_contra hno
@@ -270,24 +256,22 @@ private theorem exists_config_of_kAdj_pair [Finite W] (hs : EndGraphFacts H X A 
       · exact hNak q hq
       · exact hNbi hno q hq
     have hmem := reach_closed H X A x (S := ({a k, b i} : Set W)) (by simp) hclosed
-      (hs.hreach (a k) (b k) hakA hbkA (term_a hs k) (term_b hs k))
-    obtain ⟨-, -, -, hbbki⟩ := hs.hdist k i (Ne.symm hik)
+      (hs.reflTransGen_kAdjT (a k) (b k) hakA hbkA (term_a hs k) (term_b hs k))
+    obtain ⟨-, -, -, hbbki⟩ := hs.ends_ne_of_ne k i (Ne.symm hik)
     rcases hmem with h | h
-    · exact (hs.hab_ne k) h.symm
+    · exact (hs.a_ne_b k) h.symm
     · exact hbbki h
   -- `a i` has a `K`-neighbour outside `x i` and outside `x k`
   have hij' : KAdj H X A x (a i) (b j) := kAdj_ai_bj_of_pair hs hij hik hjk h1 h2 hNak
   exact ⟨k, j, i, Ne.symm hjk, Ne.symm hik, Ne.symm hij, howni, hij', h1⟩
 
-omit [DecidableEq W] [Fintype W] in
 /-- There are distinct indices `i, j, k` such that `a k` is joined in `K` to `b k` and to `b j`, and
 `a i` is joined to `b k`. -/
-theorem exists_config [Finite W] (hs : EndGraphFacts H X A x a b) :
+theorem exists_config (hs : EndGraphFacts H X A x a b) :
     ∃ i j k : Fin 3, i ≠ j ∧ i ≠ k ∧ j ≠ k ∧
       KAdj H X A x (a k) (b k) ∧ KAdj H X A x (a k) (b j) ∧
       KAdj H X A x (a i) (b k) := by
   classical
-  have := Fintype.ofFinite W
   -- some marked edge is joined in `K` to both others
   obtain ⟨k, i, j, hij, hik, hjk, hEi, hEj⟩ :
       ∃ k i j : Fin 3, i ≠ j ∧ i ≠ k ∧ j ≠ k ∧
@@ -315,11 +299,11 @@ theorem exists_config [Finite W] (hs : EndGraphFacts H X A x a b) :
       · exact ⟨2, 0, 1, by decide, by decide, by decide, hswap _ _ hE₀, hswap _ _ hE₁⟩
   -- the two `K`-edges leave from different ends of `x k`
   rcases hEi with hi | hi <;> rcases hEj with hj | hj
-  · exact absurd (hs.hnd i j k hij hik hjk (a k) (b i) (b j)
+  · exact absurd (hs.not_kAdj_both i j k hij hik hjk (a k) (b i) (b j)
       (mem_a hs k) (mem_b hs i) (mem_b hs j) hi hj) id
   · exact exists_config_of_kAdj_pair hs hij hik hjk hi hj
   · exact exists_config_of_kAdj_pair hs (Ne.symm hij) hjk hik hj hi
-  · exact absurd (hs.hnd i j k hij hik hjk (b k) (a i) (a j)
+  · exact absurd (hs.not_kAdj_both i j k hij hik hjk (b k) (a i) (a j)
       (mem_b hs k) (mem_a hs i) (mem_a hs j) hi hj) id
 
 end PaperLib.PerfectGraph

@@ -78,8 +78,6 @@ theorem false_of_minimal_nonlocal_path {V U : Type*} [Finite V] [Finite U]
       (attachments G F (stripSystemVertices J S) ∩ S u' v').Nonempty)
     (P : List V) (f₁ fn : V) (hP : IsPathFrom G P f₁ fn) (hPF : F = {x : V | x ∈ P}) :
     False := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
     have hBroadExists : ∃ R : U → U → List V,
         BroadChoice G J S N (attachments G F (stripSystemVertices J S)) R :=

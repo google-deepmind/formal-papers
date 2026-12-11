@@ -184,7 +184,7 @@ right-diagonal, with `q₁` left-diagonal and not right-diagonal and `q_k` right
 left-diagonal. If `a₀` and `b₀` are complete to the antipath, every antipath vertex has a neighbour
 in the interior of the banister, `q₁` misses some vertex of `B`, and `q_k` misses some vertex of
 `A`, then `q₁` is a left star and `q_k` is a right star. -/
-theorem stars_of_complete_ends_and_interior_neighbours [Finite V]
+theorem stars_of_complete_ends_and_interior_neighbours
     (G : SimpleGraph V)
     (hbreaker : ¬ ∃ A' C' B' F' Q' : Set V, IsOneBreaker G A' C' B' F' Q')
     (A C B : Set V) (a₀ b₀ : V) (R₀ : List V)
@@ -202,7 +202,6 @@ theorem stars_of_complete_ends_and_interior_neighbours [Finite V]
     (hmissB : ∃ b ∈ B, ¬ G.Adj q₁ b)
     (hmissA : ∃ a ∈ A, ¬ G.Adj qk a) :
     IsLeftStar G A C B q₁ ∧ IsRightStar G A C B qk := by
-  have := Fintype.ofFinite V
   classical
   let F : Set V := {z : V | z ∈ interior R₀}
   let Q : Set V := {z : V | z ∈ q}

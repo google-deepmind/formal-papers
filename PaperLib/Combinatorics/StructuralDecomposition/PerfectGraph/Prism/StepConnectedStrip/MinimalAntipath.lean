@@ -34,9 +34,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Let `Q` be anticonnected, with some vertex of `Q` not adjacent to `b₀` and some vertex of `Q`
 not adjacent to some vertex of `B`. Then there is an antipath `q₁-⋯-qₙ` inside `Q` such that `q₁`
 misses `b₀`, `qₙ` misses some vertex of `B`, every `qᵢ` with `i ≥ 2` sees `b₀`, and every `qᵢ` with

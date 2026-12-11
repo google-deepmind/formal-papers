@@ -176,7 +176,6 @@ theorem vertex_classes_of_stronglyMaximalStaircase
       ¬ MajorForStaircase H A C B R₀ v) ∧
     {v : V | v ∈ interior R₀} ⊆ H₀ := by
   classical
-  have := Fintype.ofFinite V
   intro VS A₀ B₀ N H₀
   -- the staircase data
   have hmaxst : MaximalStaircase H A C B a₀ R₀ b₀ := hstairs.1

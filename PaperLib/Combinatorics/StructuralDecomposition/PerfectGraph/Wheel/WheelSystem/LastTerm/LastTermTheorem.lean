@@ -37,9 +37,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, and suppose there is no pseudowheel `(X, Y, P)`. Let `(z, A₀)` be a frame,
 and let `x₀, …, x_{t+1}` be a wheel system with hub `Y` and `t ≥ 2`. Suppose `x_{t+1}` has no
 neighbour in `A_{t−1}`, at most one member of `Y` has no neighbour in `A_{t−1} ∪ {x_{t+1}}`, and any
@@ -59,7 +58,6 @@ theorem exists_wheel_of_lastTermHypothesis [Finite V] (G : SimpleGraph V) (hG : 
         ∃ a ∈ wheelSystemA G z A₀ x t, G.Adj y a) :
     ∃ C : List V, IsWheel G C Y := by
   classical
-  have := Fintype.ofFinite V
   have hsetup : LastTermHypothesis G Y z A₀ x t :=
     ⟨hG, hYpw, hframe, ht, hhub, hxt1, hone, hsuch⟩
   -- No odd leap path joins two terms of `X_t`.

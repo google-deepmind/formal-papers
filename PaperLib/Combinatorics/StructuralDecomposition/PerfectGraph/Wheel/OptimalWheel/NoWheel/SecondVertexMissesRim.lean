@@ -213,7 +213,7 @@ private theorem cycCount_offset_of_four_edge_layout {G : SimpleGraph V} {C : Lis
 /-- Let `C` be a hole whose `Y`-complete edges are exactly the edges of the two triples `x₀-z-x₁`
 and `c₁-c₂-c₃`, with an even number of them. Then every rim vertex other than `z`, `x₀`, `x₁` and
 `c₂` has wheel parity opposite to `z`. So `z` and `c₂` are the two vertices of one parity class. -/
-theorem oppositeWheelParity_of_four_edge_layout [Finite V] (G : SimpleGraph V) (C : List V) (Y :
+theorem oppositeWheelParity_of_four_edge_layout (G : SimpleGraph V) (C : List V) (Y :
     Set V)
     (hC : IsHoleList G C)
     (heven : Even (cycCount G Y C C.length))
@@ -230,7 +230,6 @@ theorem oppositeWheelParity_of_four_edge_layout [Finite V] (G : SimpleGraph V) (
     (c : V) (hcC : c ∈ C) (hcz : c ≠ z) (hc0 : c ≠ x₀) (hc1 : c ≠ x₁)
     (hcc2 : c ≠ c₂) :
     OppositeWheelParity G C Y c z := by
-  have := Fintype.ofFinite V
   classical
   have hn4 : 4 ≤ C.length := hC.1
   have hn : 0 < C.length := by omega
@@ -317,7 +316,6 @@ private theorem no_neighbour_except_c2 [Finite V] (G : SimpleGraph V) (hG : InF8
     (havoid : ∀ v ∈ T, v ≠ x₀ ∧ v ≠ x₁)
     (hint : ∀ v ∈ interior T, v ∉ Y ∧ ¬ VertexComplete G v Y) :
     ∀ c : V, c ∈ C → c ≠ z → c ≠ x₀ → c ≠ x₁ → c ≠ c₂ → ¬ G.Adj y c := by
-  have := Fintype.ofFinite V
   classical
   have hw : IsWheel G C Y := hopt.1
   have hC : IsHoleList G C := hw.isHoleList
@@ -362,7 +360,6 @@ theorem vertexAnticomplete_second_vertex_rim [Finite V] (G : SimpleGraph V) (hG 
     (havoid : ∀ v ∈ T, v ≠ x₀ ∧ v ≠ x₁)
     (hint : ∀ v ∈ interior T, v ∉ Y ∧ ¬ VertexComplete G v Y) :
     VertexAnticomplete G y ({v : V | v ∈ C} \ ({z, x₀, x₁} : Set V)) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨-, -, -, -, -, hnbOnly⟩ := id hnb
   have hnone := no_neighbour_except_c2 G hG hbsp C Y hopt x₀ z x₁ c₁ c₂ c₃ k d

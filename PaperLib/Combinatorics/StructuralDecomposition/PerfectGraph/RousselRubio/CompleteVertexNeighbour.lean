@@ -102,10 +102,11 @@ private theorem false_of_leap_no_interior_adj {G : SimpleGraph V} (hG : IsBerge 
     have hkb := (hadjb k hk).mp (by rw [hkv]; exact hvb.symm)
     rcases (by omega : k = 0 ∨ k = p.length - 1) with rfl | rfl
     · exact hcon _ (hmemint 1 (by omega) (by omega) (by omega))
-        (by rw [← hkv]; exact (hp.adj_iff 0 1 hk (by omega)).mpr (Or.inl rfl))
+        (by rw [← hkv]; exact (hp.adj_iff (i := 0) (j := 1) hk (by omega)).mpr (Or.inl rfl))
     · exact hcon _ (hmemint (p.length - 2) (by omega) (by omega) (by omega)) (by
         rw [← hkv]
-        exact (hp.adj_iff (p.length - 1) (p.length - 2) hk (by omega)).mpr (Or.inr (by omega)))
+        exact (hp.adj_iff (i := p.length - 1)
+            (j := p.length - 2) hk (by omega)).mpr (Or.inr (by omega)))
   let f : ℕ → V := fun j =>
     if j = 0 then v else if j = 1 then a else if j = p.length then b else p.getD (j - 1) v
   have hfcases : ∀ j ≤ p.length, (j = 0 ∧ f j = v) ∨ (j = 1 ∧ f j = a) ∨
@@ -169,7 +170,7 @@ private theorem false_of_leap_no_interior_adj {G : SimpleGraph V} (hG : IsBerge 
       · omega
       · omega
       · rw [hfi, hfj, G.adj_comm, hadjb (i - 1) hki]; omega
-      · rw [hfi, hfj, hp.adj_iff (i - 1) (j - 1) hki hkj]; omega
+      · rw [hfi, hfj, hp.adj_iff hki hkj]; omega
   have hfin := hG.even_of_isHoleList hhole
   simp only [holeLength, List.length_map, List.length_range] at hfin
   obtain ⟨r, hr⟩ := hfin; obtain ⟨k, hk⟩ := hodd; have := pathLength.eq_1 p; omega
@@ -189,7 +190,7 @@ private theorem false_of_short_antipath_no_interior_adj {G : SimpleGraph V} (hG 
   have hintv : interior [x0, x1, x2, x3] = [x1, x2] := rfl
   rw [hintv] at hint
   obtain ⟨rfl, rfl⟩ : cc = x1 ∧ dd = x2 := by simpa using hint.symm
-  have hadjcd : G.Adj cc dd := (hp.adj_iff 1 2 (by simp) (by simp)).mpr (Or.inl rfl)
+  have hadjcd : G.Adj cc dd := (hp.adj_iff (i := 1) (j := 2) (by simp) (by simp)).mpr (Or.inl rfl)
   have hnvc : ¬ G.Adj v cc := hcon cc (by rw [hintv]; simp)
   have hnvd : ¬ G.Adj v dd := hcon dd (by rw [hintv]; simp)
   have hvnc : v ≠ cc := by rintro rfl; exact hnvd hadjcd
@@ -240,7 +241,7 @@ private theorem false_of_short_antipath_no_interior_adj {G : SimpleGraph V} (hG 
           rcases (by omega : i = 0 ∨ i = q.length - 1) with rfl | rfl
           · rw [hq0]; exact hcv.symm
           · rw [hqlast]; exact hdv.symm⟩
-      · rw [hei, hej, hq.adj_iff i j hki hkj]; omega
+      · rw [hei, hej, hq.adj_iff hki hkj]; omega
   have hfin := hG.even_of_isHoleList_compl hhole
   simp only [holeLength, List.length_map, List.length_range] at hfin
   obtain ⟨r, hr⟩ := hfin; obtain ⟨k, hk⟩ := hqodd; have := pathLength.eq_1 q; omega
@@ -261,7 +262,6 @@ theorem exists_interior_adj_of_vertexComplete [Finite V] (G : SimpleGraph V) (hG
     (hnoedge : ¬ ∃ u ∈ p, ∃ v ∈ p, EdgeComplete G X u v) :
     ∀ v : V, VertexComplete G v X → ∃ w ∈ interior p, G.Adj v w := by
   classical
-  have := Fintype.ofFinite V
   intro v hvX
   have hvnX : v ∉ X := fun hv => G.irrefl (hvX v hv)
   have hlen1 : pathLength p ≠ 1 := fun h1 =>

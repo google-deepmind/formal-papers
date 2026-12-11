@@ -86,7 +86,6 @@ private theorem pair_not_local {G : SimpleGraph V} {J : SimpleGraph U} {S : U �
 /-- In a 3-connected graph every vertex has a neighbour outside any prescribed pair. -/
 private theorem exists_adj_ne₂ [Finite U] {J : SimpleGraph U} (hJ : IsKConnected J 3) (a b c : U) :
     ∃ w : U, J.Adj a w ∧ w ≠ b ∧ w ≠ c := by
-  have := Fintype.ofFinite U
   classical
   have h3 : 3 ≤ (J.neighborSet a).ncard :=
     three_le_degree_of_three_connected J hJ a
@@ -106,7 +105,7 @@ private theorem exists_adj_ne₂ [Finite U] {J : SimpleGraph U} (hJ : IsKConnect
 
 /-- Off the rung `R i j`, the path `Q` attaches in one of two shapes: its ends see the two end sets,
 or its first end sees `Nc b1` and its second end sees a vertex of the rung other than `r1`. -/
-private theorem attachment_shapes_off_rung {V U : Type*} [Finite V] [Finite U] {G : SimpleGraph V}
+private theorem attachment_shapes_off_rung {V U : Type*} {G : SimpleGraph V}
     {R : U → U → List V} {n : ℕ} {K : Set V} {Nc : Fin n → Set V} {Q : List V} {p1 p2 : V}
     (hQ : IsPathFrom G Q p1 p2) {b1 b2 : Fin n} {Rline : List V} {r1 r2 : V}
     (hcases : ((∀ x ∈ Nc b1 \ {r1}, G.Adj p1 x) ∧ (∃ x ∈ {y : V | y ∈ Rline} \ {r1}, G.Adj p2 x) ∧
@@ -124,8 +123,6 @@ private theorem attachment_shapes_off_rung {V U : Type*} [Finite V] [Finite U] {
       ∀ y ∈ K, y ∉ R i j → G.Adj x y → x = p1 ∧ y ∈ Nc b1 ∨ x = p2 ∧ y ∈ Nc b2) ∨ (∀ x ∈ Nc b1,
       x ∉ R i j → G.Adj p1 x) ∧ (∃ z ∈ R i j, z ≠ r1 ∧ G.Adj p2 z) ∧ ∀ x ∈ Q, ∀ y ∈ K,
       y ≠ r1 → G.Adj x y → x = p1 ∧ y ∈ Nc b1 ∨ x = p2 ∧ y ∈ R i j := by
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite U
   rcases hcases with hA | hB | hC | ⟨-, hDp1, hDp2, hDQ, -⟩
   · refine Or.inr ⟨?_, ?_, ?_⟩
     · intro x hx hxn
@@ -193,7 +190,7 @@ private theorem attachment_shapes_off_rung {V U : Type*} [Finite V] [Finite U] {
 
 /-- The second attachment shape, where the second end of `Q` sees a vertex of the rung `R i j` other
 than `r1`, contradicts broadness. So this case is impossible. -/
-private theorem false_of_second_end_on_rung {V U : Type*} [Finite V] [Finite U] {G : SimpleGraph V}
+private theorem false_of_second_end_on_rung {V U : Type*} {G : SimpleGraph V}
     {J : SimpleGraph U} {S : U → U → Set V} {N : U → Set V} (hSN : IsJStripSystem G J S N)
     {F : Set V} {f₁ fn : V} {R : U → U → List V} {e1 e2 e3 e4 : U} (hE1 : J.Adj e1 e2)
     (hE2 : J.Adj e3 e4) (hnd4 : [e1, e2, e3, e4].Nodup) {x1 : V}
@@ -219,8 +216,6 @@ private theorem false_of_second_end_on_rung {V U : Type*} [Finite V] [Finite U] 
     (hex : ∃ z ∈ R i j, z ≠ r1 ∧ G.Adj p2 z)
     (hedgesA : ∀ x ∈ Q, ∀ y ∈ K, y ≠ r1 → G.Adj x y → x = p1 ∧ y ∈ Nc b1 ∨ x = p2 ∧ y ∈ R i j) :
     ∃ (p : U) (q : U), IsTraversal G J N F f₁ fn R p q := by
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite U
   -- this shape contradicts broadness
   exfalso
   obtain ⟨z, hzij, hzr1, hzadj⟩ := hex
@@ -286,7 +281,7 @@ private theorem false_of_second_end_on_rung {V U : Type*} [Finite V] [Finite U] 
 
 /-- From the surviving symmetric attachment outcome off the rung `R i j`, builds a traversal of
 `R` along either `(i, j)` or `(j, i)`. -/
-private theorem exists_traversal_of_surviving_branch [Finite V] [Finite U]
+private theorem exists_traversal_of_surviving_branch
     {G : SimpleGraph V} {J : SimpleGraph U} {S : U → U → Set V} {N : U → Set V}
     (hSN : IsJStripSystem G J S N) {F : Set V}
     {P Q : List V} {f₁ fn p1 p2 : V}
@@ -310,8 +305,6 @@ private theorem exists_traversal_of_surviving_branch [Finite V] [Finite U]
     (hU3 : ∀ x ∈ Q, ∀ y ∈ (⋃ (a : U) (b : U) (_ : J.Adj a b), {z : V | z ∈ R a b}),
       y ∉ R i j → G.Adj x y → (x = p1 ∧ y ∈ Nc1) ∨ (x = p2 ∧ y ∈ Nc2)) :
     ∃ p q : U, IsTraversal G J N F f₁ fn R p q := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   have hp1Q : p1 ∈ ({z : V | z ∈ Q} : Set V) := List.mem_of_mem_head? hQ.2.1
   have hp2Q : p2 ∈ ({z : V | z ∈ Q} : Set V) := List.mem_of_getLast? hQ.2.2
@@ -410,8 +403,6 @@ private theorem exists_branch_outcome_of_broadChoice [Finite V] [Finite U]
         (∀ x ∈ Q, ∀ y ∈ K, y ≠ r1 → G.Adj x y →
           (x = p1 ∧ y ∈ Nc b1 \ {r1}) ∨ (x = p2 ∧ y ∈ Nc b2 \ {r2})) ∧
         Even (pathLength Q))) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hRchoice, e1, e2, e3, e4, hE1, hE2, hnd4, ⟨x1, hx1X, hx1R⟩, ⟨x2, hx2X, hx2R⟩⟩ := hBroad
   have hRfam := hRchoice.1
@@ -482,8 +473,6 @@ theorem exists_traversal_of_broadChoice [Finite V] [Finite U]
     (hBroad : BroadChoice G J S N
       (attachments G F (stripSystemVertices J S)) R) :
     ∃ p q : U, IsTraversal G J N F f₁ fn R p q := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hRchoice, e1, e2, e3, e4, hE1, hE2, hnd4, ⟨x1, hx1X, hx1R⟩, ⟨x2, hx2X, hx2R⟩⟩ := id hBroad
   have hRfam := hRchoice.1

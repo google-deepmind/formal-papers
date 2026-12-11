@@ -58,7 +58,7 @@ private theorem mem_cW_of_mem_hole {V : Type*} {G : SimpleGraph V} {p : List V} 
   have h4 := hC.four_le_length
   have hpos : 0 < C.length := by omega
   have hj : (i + 1) % C.length < C.length := Nat.mod_lt _ hpos
-  have hadj := (hole_adj_iff hC hi hj).mpr (Or.inl rfl)
+  have hadj := (hC.adj_iff hi hj).mpr (Or.inl rfl)
   rw [hieq] at hadj
   obtain ⟨w, hw⟩ : ∃ w, ((C)[(i + 1) % C.length]'hj) = w := ⟨_, rfl⟩
   rw [hw] at hadj
@@ -237,7 +237,7 @@ private theorem false_of_leap_slice_ge_two {V : Type*} [Finite V] {G : SimpleGra
   have hp₁nonbr : ∀ z ∈ interior Q, ¬ G.Adj p₁ z := by
     intro z hz hadj
     obtain ⟨kz, hkz, hkzeq⟩ := List.getElem_of_mem (hQint z hz)
-    have hcase := (hp.adj_iff 0 kz (by omega) hkz).mp (by rw [hp0, hkzeq]; exact hadj)
+    have hcase := (hp.adj_iff (i := 0) (j := kz) (by omega) hkz).mp (by rw [hp0, hkzeq]; exact hadj)
     exact hp1notM (by rw [(getElem_congr_idx p (by omega) hkz (by omega)).trans hkzeq]; exact hz)
   have hRnotX : ∀ z ∈ y₁ :: (interior Q ++ [y₂]), z ∉ X := fun z hz => by
     rcases mem_cons_append_singleton.mp hz with h | h | h
@@ -284,7 +284,6 @@ theorem exists_path_of_odd_hole_auxGraph {V : Type*} [Finite V]
     {C : List (V ⊕ Unit)} (hC : IsHoleList (completePairAuxGraph G p X pn) C)
     (hCodd : Odd (holeLength C)) (hC7 : 7 ≤ holeLength C) :
     ∃ y₁ ∈ Y, ∃ y₂ ∈ Y, ¬ G.Adj y₁ y₂ ∧ IsPathList G (y₁ :: (p.dropLast ++ [y₂])) := by
-  have := Fintype.ofFinite V
   classical
   have hC7' : 7 ≤ C.length := hC7
   have hCoddm : C.length % 2 = 1 := Nat.odd_iff.mp hCodd
@@ -330,7 +329,7 @@ theorem exists_path_of_odd_hole_auxGraph {V : Type*} [Finite V]
       (hpY pn hpnmem) (fun z hz => (hQint z hz).2) hR (by omega) (by omega)
     obtain ⟨kw, hkw, hkweq⟩ := List.getElem_of_mem (hQint w hwM).1
     have hkwval : kw = p.length - 2 := by
-      have := (hp.adj_iff (p.length - 1) kw (by omega) hkw).mp
+      have := (hp.adj_iff (i := p.length - 1) (j := kw) (by omega) hkw).mp
         (by rw [hplast, hkweq]; exact hadjpnw)
       omega
     have hpn2M : p[p.length - 2]'(by omega) ∈ interior Q := by

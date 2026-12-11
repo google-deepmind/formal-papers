@@ -131,7 +131,6 @@ theorem majorAttachmentOutcome_of_branch_four_cycle
       ({s(w₁, w₂), s(w₂, w₃), s(w₃, w₄), s(w₄, w₁)} : Set (Sym2 (Fin n))))
     (hXcard : (completeEdges G H K φ Y).ncard ≤ 3) :
     MajorAttachmentOutcome G m J n H K φ Y := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hJiso, hsub4⟩ := source_is_k4 m J hJ H hsub.1 w₁ w₂ w₃ w₄ hnd hbv
   set X := completeEdges G H K φ Y

@@ -76,9 +76,9 @@ private theorem hole_no_triangle {G : SimpleGraph V} {C : List V} (hC : IsHoleLi
   obtain ⟨k, hk, hkz⟩ := List.getElem_of_mem hz
   subst hix; subst hjy; subst hkz
   exact no_triangle_index_arith hC.1 hi hj hk
-    ((hole_adj_iff hC hi hj).mp hxy)
-    ((hole_adj_iff hC hj hk).mp hyz)
-    ((hole_adj_iff hC hi hk).mp hxz)
+    ((hC.adj_iff hi hj).mp hxy)
+    ((hC.adj_iff hj hk).mp hyz)
+    ((hC.adj_iff hi hk).mp hxz)
 
 /-! ### Rotating an adjacent pair to the front -/
 
@@ -92,7 +92,7 @@ private theorem exists_rotate_adj_pair {G : SimpleGraph V} {C : List V}
   obtain ⟨i, hi, hix⟩ := List.getElem_of_mem hx
   obtain ⟨j, hj, hjy⟩ := List.getElem_of_mem hy
   subst hix; subst hjy
-  rcases (hole_adj_iff hC hi hj).mp hxy with h | h
+  rcases (hC.adj_iff hi hj).mp hxy with h | h
   · refine ⟨i, fun h0 h1 => Or.inl ⟨?_, ?_⟩⟩
     · simp only [List.getElem_rotate]
       exact getElem_congr_idx C _ hi
@@ -195,7 +195,6 @@ private theorem core [Finite V] (G : SimpleGraph V) (hG : InF6 G) (C D : List V)
     (haz : ¬ G.Adj a z) (hbz : ¬ G.Adj b z)
     (hza : z ≠ a) (hzb : z ≠ b) : False := by
   classical
-  have := Fintype.ofFinite V
   -- `z` is `Gᶜ`-adjacent to both `a` and `b`
   have hcza : Gᶜ.Adj z a := by
     rw [SimpleGraph.compl_adj]; exact ⟨hza, fun h => haz h.symm⟩
@@ -254,7 +253,6 @@ private theorem key [Finite V] (G : SimpleGraph V) (hG : InF6 G) (C D : List V)
     (hab : G.Adj a b) (haz : ¬ G.Adj a z) (hbz : ¬ G.Adj b z)
     (hza : z ≠ a) (hzb : z ≠ b) : False := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨r, hr⟩ := exists_rotate_adj_pair hC haC hbC hab
   have hCr : IsHoleList G (C.rotate r) := isHoleList_rotate hC r
   have hlen : (C.rotate r).length = C.length := by simp
@@ -274,7 +272,6 @@ theorem ncard_hole_inter_antihole_le_two [Finite V] (G : SimpleGraph V) (hG : In
     (hD : IsAntiholeList G D) (hDl : 4 < holeLength D) :
     ({w : V | w ∈ C} ∩ {w : V | w ∈ D}).ncard ≤ 2 := by
   classical
-  have := Fintype.ofFinite V
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hG
   have hCeven : Even C.length := by
     have := hBerge.even_of_isHoleList hC; simpa [holeLength] using this

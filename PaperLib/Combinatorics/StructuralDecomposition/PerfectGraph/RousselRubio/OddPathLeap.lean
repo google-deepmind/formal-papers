@@ -73,11 +73,12 @@ private theorem short_antipath_of_length_three_leap {G : SimpleGraph V} {X : Set
   have hb1 : ¬ G.Adj b x1 := fun h => by have := (hb 1 (by omega)).mp h; omega
   have hb2 : G.Adj b x2 := (hb 2 (by omega)).mpr (Or.inr (Or.inl (by omega)))
   have hb3 : G.Adj b x3 := (hb 3 (by omega)).mpr (Or.inr (Or.inr (by omega)))
-  have hx12 : G.Adj x1 x2 := (hpathlist.adj_iff 1 2 (by omega) (by omega)).mpr (Or.inl rfl)
+  have hx12 : G.Adj x1 x2 := (hpathlist.adj_iff (i := 1)
+      (j := 2) (by omega) (by omega)).mpr (Or.inl rfl)
   have hx02 : ¬ G.Adj x0 x2 := fun h => by
-    have := (hpathlist.adj_iff 0 2 (by omega) (by omega)).mp h; omega
+    have := (hpathlist.adj_iff (i := 0) (j := 2) (by omega) (by omega)).mp h; omega
   have hx13 : ¬ G.Adj x1 x3 := fun h => by
-    have := (hpathlist.adj_iff 1 3 (by omega) (by omega)).mp h; omega
+    have := (hpathlist.adj_iff (i := 1) (j := 3) (by omega) (by omega)).mp h; omega
   have hx1x2 : x1 ≠ x2 := hx12.ne
   have hx1b : x1 ≠ b := fun h => hx13 (h ▸ hb3)
   have hx1a : x1 ≠ a := ha1.ne'
@@ -115,7 +116,6 @@ theorem completeEdge_or_leap_or_short_antipath [Finite V] (G : SimpleGraph V) (h
     (pathLength p = 3 ∧ ∃ c d : V, interior p = [c, d] ∧
       ∃ q : List V, IsAntipathFrom G q c d ∧ Odd (pathLength q) ∧
         ∀ w ∈ interior q, w ∈ X) := by
-  have := Fintype.ofFinite V
   classical
   have hodd2 : pathLength p % 2 = 1 := Nat.odd_iff.mp hodd
   rcases completeEdge_parity_or_leap_or_antipath G hG X hX p p₁ pn hp hpX hp₁ hpn with

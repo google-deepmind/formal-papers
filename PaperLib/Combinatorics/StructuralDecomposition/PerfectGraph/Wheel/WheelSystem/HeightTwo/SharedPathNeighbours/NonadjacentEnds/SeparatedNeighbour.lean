@@ -19,7 +19,7 @@ import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.Pseudow
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.WheelSystem.HeightTwo.CommonFacts
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.NonadjacentEnds.NoReflection
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.NonadjacentEnds.ShorterHole
-import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.ParityTools
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.PathParity
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.PathFacts
 import Mathlib.Tactic.TypeStar
 import Cslib.Tactic.Membership
@@ -47,9 +47,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Proves that `z` is `Y`-complete using the even path `W = (x 2 :: sl) ++ [y]` between
 `(Y \ {y}) ∪ {z}` and `{x 0, x 1}`. -/
 private theorem vertexComplete_z_of_separated [Finite V] {G : SimpleGraph V} (hF5 : InF5 G)
@@ -62,7 +61,6 @@ private theorem vertexComplete_z_of_separated [Finite V] {G : SimpleGraph V} (hF
     {i j : ℕ} (hi : 0 < i) (hj : j + 1 < P.length) (hij : i < j) (hjieven : Even (j - i))
     (hWp : IsPathFrom G ((x 2 :: (P.drop i).take (j - i + 1)) ++ [y]) (x 2) y) :
     VertexComplete G z Y := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hYsub, hYanti, hYx0, hYx1, _, _⟩ := hHyp
   have hzx0 : G.Adj z (x 0) := hws.adj 0 (by omega)
@@ -157,7 +155,6 @@ private theorem vertexComplete_z_of_separated [Finite V] {G : SimpleGraph V} (hF
   obtain ⟨r, hr⟩ := hjieven
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Shows that `Y \ {y}` is nonempty and anticonnected, and none of `y`, `P[j]`, or
 `P[P.length - 2]` is `Y \ {y}`-complete. -/
 private theorem not_vertexComplete_j_and_penultimate [Finite V] {G : SimpleGraph V} (hG : InF7 G)
@@ -176,7 +173,6 @@ private theorem not_vertexComplete_j_and_penultimate [Finite V] {G : SimpleGraph
       ¬ VertexComplete G y (Y \ {y}) ∧
       ¬ VertexComplete G (P[j]'(by omega)) (Y \ {y}) ∧
       ¬ VertexComplete G (P[P.length - 2]'(by omega)) (Y \ {y}) := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
   have ⟨_, hYanti, _, hYx1, _, _⟩ := hHyp
@@ -193,7 +189,7 @@ private theorem not_vertexComplete_j_and_penultimate [Finite V] {G : SimpleGraph
       rintro ⟨u, hu, v, hv, hE⟩
       obtain ⟨a, ha, hja, rfl⟩ := mem_drop_index hu
       obtain ⟨b, hb, hjb, rfl⟩ := mem_drop_index hv
-      rcases (path_adj_iff hPl ha hb).mp hE.1 with rfl | rfl
+      rcases (hPl.adj_iff ha hb).mp hE.1 with rfl | rfl
       · exact hnoP a hb hE
       · exact hnoP b ha (edgeComplete_symm hE)
     obtain ⟨w, hw, hzw⟩ := exists_interior_adj_of_vertexComplete G hBerge Y hYanti
@@ -238,7 +234,6 @@ private theorem not_vertexComplete_j_and_penultimate [Finite V] {G : SimpleGraph
       · exact hc w ⟨hw, hwy⟩
   exact ⟨hY0e, hY0a, hyY0, hpjY0, hpnY0⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Dropping a last vertex `y` that is not `Z`-complete leaves the set of `Z`-complete edge indices
 unchanged. -/
 private theorem completeEdge_indices_append_singleton {G : SimpleGraph V} {Z : Set V}
@@ -267,7 +262,6 @@ private theorem completeEdge_indices_append_singleton {G : SimpleGraph V} {Z : S
     refine ⟨h', ?_⟩
     rwa [List.getElem_append_left (by omega : t < Q.length), List.getElem_append_left h]
 
-omit [DecidableEq V] [Fintype V] in
 /-- Proves that `Q = x 2 :: sl` has an odd number of `(Y \ {y})`-complete edges by applying
 `odd_completeEdges_or_short_antipath` to `W = Q ++ [y]`. -/
 private theorem odd_completeEdges_Q_of_separated [Finite V] {G : SimpleGraph V} (hG : InF7 G)
@@ -283,7 +277,6 @@ private theorem odd_completeEdges_Q_of_separated [Finite V] {G : SimpleGraph V} 
     Odd {t : ℕ | ∃ h : t + 1 < (x 2 :: (P.drop i).take (j - i + 1)).length,
       EdgeComplete G (Y \ {y}) ((x 2 :: (P.drop i).take (j - i + 1))[t]'(by omega))
         ((x 2 :: (P.drop i).take (j - i + 1))[t + 1]'h)}.ncard := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hYsub, _, hYx0, hYx1, _, _⟩ := hHyp
   have hzx0 : G.Adj z (x 0) := hws.adj 0 (by omega)
@@ -366,10 +359,9 @@ private theorem odd_completeEdges_Q_of_separated [Finite V] {G : SimpleGraph V} 
   rw [← hidx, ← ncard_pathEdges (Y := Y \ {y}) hWp.1]
   exact hoddW
 
-omit [DecidableEq V] [Fintype V] in
 /-- Builds the wheel `(z :: x 2 :: P.drop i, Y \ {y})` from the odd count of `(Y \ {y})`-complete
 edges along `x 2 :: (P.drop i).take (j - i + 1)`. -/
-private theorem isWheel_shorter_hole_of_odd_Q [Finite V] {G : SimpleGraph V}
+private theorem isWheel_shorter_hole_of_odd_Q {G : SimpleGraph V}
     {z : V} {A₀ : Set V} {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2)
     {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y) {y : V}
     (hY0e : (Y \ {y}).Nonempty) (hY0a : AnticonnectedSet G (Y \ {y}))
@@ -382,7 +374,6 @@ private theorem isWheel_shorter_hole_of_odd_Q [Finite V] {G : SimpleGraph V}
       EdgeComplete G (Y \ {y}) ((x 2 :: (P.drop i).take (j - i + 1))[t]'(by omega))
         ((x 2 :: (P.drop i).take (j - i + 1))[t + 1]'h)}.ncard) :
     IsWheel G (z :: x 2 :: P.drop i) (Y \ {y}) := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hYsub, _, _, hYx1, _, _⟩ := hHyp
   have ⟨hPl, _, hPlast⟩ := hP
@@ -441,7 +432,6 @@ private theorem isWheel_shorter_hole_of_odd_Q [Finite V] {G : SimpleGraph V}
     fun hc => (hQmem (t + 1) ht).2.1 hc.symm,
     fun hc => (hQmem t (by omega)).2.2 hc.symm, fun hc => (hQmem (t + 1) ht).2.2 hc.symm⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Derives a contradiction from the wheel `(C₁, Y \ {y})` and the odd count of `(Y \ {y})`-complete
 edges along `Q = x 2 :: sl` by comparing the wheel parities of `P[j]` and `P[P.length - 2]`. -/
 private theorem false_of_wheel_parities_separated [Finite V] {G : SimpleGraph V} (hG : InF7 G)
@@ -459,7 +449,6 @@ private theorem false_of_wheel_parities_separated [Finite V] {G : SimpleGraph V}
       EdgeComplete G (Y \ {y}) ((x 2 :: (P.drop i).take (j - i + 1))[t]'(by omega))
         ((x 2 :: (P.drop i).take (j - i + 1))[t + 1]'h)}.ncard) :
     False := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
   have ⟨_, _, _, hYx1, _, _⟩ := hHyp
@@ -543,7 +532,6 @@ private theorem false_of_wheel_parities_separated [Finite V] {G : SimpleGraph V}
     · rw [hC1P j (by omega) (by omega) (by omega)]; exact hpjY0
     · rw [hC1pen]; exact hpnY0
 
-omit [DecidableEq V] [Fintype V] in
 /-- In the setting of the height-two theorem, let `y ∈ Y`, and let `P = x₀-p₁-⋯-pₙ-x₁` be a path
 with interior in `A₁` and at least five vertices. Suppose `y` is adjacent to `z`, `x₂` is
 `Y₀`-complete and adjacent to none of `y`, `x₀` and `x₁`, and if `z` is `Y`-complete then `P` has no
@@ -567,7 +555,6 @@ theorem false_of_separated_neighbour [Finite V] {G : SimpleGraph V} (hG : InF7 G
     {j : ℕ} (hj : j + 1 < P.length) (hij : i < j)
     (hyj : G.Adj y (P[j]'(by omega)))
     (hmin : ∀ k (hk : k < P.length), i ≤ k → k < j → ¬ G.Adj y (P[k]'hk)) : False := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨hF5, _⟩, _⟩ := hG
   have ⟨⟨⟨hBerge, _⟩, _⟩, _⟩ := hF5

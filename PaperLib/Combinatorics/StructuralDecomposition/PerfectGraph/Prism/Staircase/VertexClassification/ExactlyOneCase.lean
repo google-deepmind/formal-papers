@@ -65,7 +65,6 @@ theorem existsUnique_staircase_vertex_case [Finite V] (G : SimpleGraph V) (hG : 
         (IsLeftStar G A C B v ∧ ∃ x ∈ R₀, x ≠ a₀ ∧ G.Adj v x) ∨
           (IsRightStar G A C B v ∧ ∃ x ∈ R₀, x ≠ b₀ ∧ G.Adj v x)] i := by
   classical
-  have := Fintype.ofFinite V
   have hone :=
     staircase_vertex_cases G hG hK4 hprism hbreaker A C B a₀ b₀
         R₀ hK v hv

@@ -39,22 +39,19 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
-omit [Fintype W] [DecidableEq W] in
 /-- Both ends of an edge of a track belong to the track. -/
 private theorem mem_of_mem_trackEdges {q : List W} {e : Sym2 W}
     (he : e ∈ trackEdges q) {w : W} (hw : w ∈ e) : w ∈ q := by
   obtain ⟨i, hi, rfl⟩ := he
   rcases Sym2.mem_iff.mp hw with h | h <;> rw [h] <;> exact List.getElem_mem _
 
-omit [Fintype W] [DecidableEq W] in
 /-- An unordered pair containing two distinct elements equals their pair. -/
 private theorem sym2_eq_of_mem_of_mem {a b : W} {e : Sym2 W}
     (ha : a ∈ e) (hb : b ∈ e) (hab : a ≠ b) : e = s(a, b) := by
   exact (Sym2.mem_and_mem_iff hab).mp ⟨ha, hb⟩
 
-omit [Fintype W] [DecidableEq W] in
 /-- A vertex shared by two distinct edges of a nodup track lies in its interior. -/
 private theorem mem_trackInterior_of_two_edges {q : List W} (hnd : q.Nodup)
     {e f : Sym2 W} (hef : e ≠ f) (he : e ∈ trackEdges q) (hf : f ∈ trackEdges q)
@@ -77,21 +74,18 @@ private theorem mem_trackInterior_of_two_edges {q : List W} (hnd : q.Nodup)
     subst this
     exact hef rfl
 
-omit [DecidableEq W] [Fintype W] in
 /-- A branch-vertex incident to an edge of a branch is one of the ends of the branch. -/
-private theorem branch_vertex_on_edge_is_end [Finite W] {H : SimpleGraph W} {q : List W}
+private theorem branch_vertex_on_edge_is_end {H : SimpleGraph W} {q : List W}
     {b₁ b₂ b : W}
     (hq : IsBranch H q) (hfrom : IsTrackFrom H q b₁ b₂)
     (hb : b ∈ branchVertices H) {e : Sym2 W} (he : e ∈ trackEdges q) (hbe : b ∈ e) :
     b = b₁ ∨ b = b₂ := by
   classical
-  have := Fintype.ofFinite W
   have hbq : b ∈ q := mem_of_mem_trackEdges he hbe
   have hbnot : b ∉ trackInterior q := fun hbin => hq.2.1 b hbin hb
   exact mem_ends_of_mem
     hfrom.2.1 hfrom.2.2 hbq hbnot
 
-omit [Fintype W] [DecidableEq W] in
 /-- The unique edge of a two-vertex track joins its two vertices. -/
 private theorem trackEdges_of_length_two {q : List W} (h2 : q.length = 2) {e : Sym2 W}
     (he : e ∈ trackEdges q) : e = s(q[0]'(by omega), q[1]'(by omega)) := by
@@ -101,7 +95,6 @@ private theorem trackEdges_of_length_two {q : List W} (h2 : q.length = 2) {e : S
   subst this
   rfl
 
-omit [Fintype W] [DecidableEq W] in
 /-- The first element of a list equals its `head?` value. -/
 private theorem head_getElem {l : List W} {a : W} (h : l.head? = some a)
     (h0 : 0 < l.length) : l[0]'h0 = a := by
@@ -109,7 +102,6 @@ private theorem head_getElem {l : List W} {a : W} (h : l.head? = some a)
   | nil => simp at h0
   | cons x t => simp only [List.head?_cons, Option.some.injEq] at h; simpa using h
 
-omit [Fintype W] [DecidableEq W] in
 /-- The last element of a nonempty list equals its `getLast?` value. -/
 private theorem last_getElem {l : List W} {b : W} (h : l.getLast? = some b)
     (h0 : 0 < l.length) : l[l.length - 1]'(by omega) = b := by
@@ -120,12 +112,10 @@ private theorem last_getElem {l : List W} {b : W} (h : l.getLast? = some b)
   rw [h2]
   exact (List.getLast_eq_getElem hne).symm
 
-omit [DecidableEq W] [Fintype W] in
 /-- If every edge of `X` is at `b`, only `b` can meet two edges of `X`. -/
-private theorem big_subset_of_incident [Finite W] (H : SimpleGraph W) (X : Set (Sym2 W))
-    {b : W} (hX : X ⊆ incidentEdges H b) : BigBranchVertices H X ⊆ {b} := by
+private theorem big_subset_of_incident (H : SimpleGraph W) (X : Set (Sym2 W))
+    {b : W} (hX : X ⊆ incidentEdges H b) : bigBranchVertices H X ⊆ {b} := by
   classical
-  have := Fintype.ofFinite W
   intro c hc
   by_contra hcb
   have hcb' : c ≠ b := by simpa using hcb
@@ -134,13 +124,11 @@ private theorem big_subset_of_incident [Finite W] (H : SimpleGraph W) (X : Set (
   have hfq : f = s(c, b) := sym2_eq_of_mem_of_mem hf.1.2 (hX hf.2).2 hcb'
   exact hef (heq.trans hfq.symm)
 
-omit [DecidableEq W] [Fintype W] in
 /-- If every edge of `X` lies on one branch, no branch-vertex meets two edges of `X`. -/
-private theorem big_subset_of_branch [Finite W] (H : SimpleGraph W) (X : Set (Sym2 W))
+private theorem big_subset_of_branch (H : SimpleGraph W) (X : Set (Sym2 W))
     {q : List W} (hq : IsBranch H q) (hX : X ⊆ trackEdges q) :
-    BigBranchVertices H X ⊆ ∅ := by
+    bigBranchVertices H X ⊆ ∅ := by
   classical
-  have := Fintype.ofFinite W
   obtain ⟨⟨-, hqnd, -⟩, hqint, -⟩ := hq
   intro c hc
   obtain ⟨e, he, f, hf, hef⟩ := hc.2
@@ -148,7 +136,6 @@ private theorem big_subset_of_branch [Finite W] (H : SimpleGraph W) (X : Set (Sy
     (hX he.2) (hX hf.2) he.1.2 hf.1.2
   exact (hqint c hcint) hc.1
 
-omit [Fintype W] [DecidableEq W] in
 /-- When `X` outside `q` equals the edges at `b₁` outside `q`, each edge of `X` is on `q` or at
 `b₁`. -/
 private theorem edge_category_one_end (H : SimpleGraph W) (X : Set (Sym2 W))
@@ -163,7 +150,6 @@ private theorem edge_category_one_end (H : SimpleGraph W) (X : Set (Sym2 W))
     rw [hEq] at he
     exact he
 
-omit [DecidableEq W] [Fintype W] in
 /-- When `X` outside `q` equals the edges at `b₁` outside `q`, only `b₁` can meet two edges of
 `X`. -/
 private theorem big_subset_of_one_end [Finite W] (H : SimpleGraph W)
@@ -171,9 +157,8 @@ private theorem big_subset_of_one_end [Finite W] (H : SimpleGraph W)
     (X : Set (Sym2 W)) (hXE : X ⊆ H.edgeSet)
     {q : List W} {b₁ b₂ : W} (hq : IsBranch H q) (hfrom : IsTrackFrom H q b₁ b₂)
     (hEq : X \ trackEdges q = incidentEdges H b₁ \ trackEdges q) :
-    BigBranchVertices H X ⊆ {b₁} := by
+    bigBranchVertices H X ⊆ {b₁} := by
   classical
-  have := Fintype.ofFinite W
   obtain ⟨⟨-, hqnd, -⟩, hqint, -⟩ := id hq
   intro c hc
   by_contra hcb
@@ -226,7 +211,6 @@ private theorem big_subset_of_one_end [Finite W] (H : SimpleGraph W)
     rw [h0, h1, ← heoffEq] at heonEq
     exact heoffnot (heonEq ▸ heon)
 
-omit [Fintype W] [DecidableEq W] in
 /-- When `X` outside `q` equals the edges at `b₁` or `b₂` outside `q`, each edge of `X` is on `q`
 or at `b₁` or `b₂`. -/
 private theorem edge_category_both_ends (H : SimpleGraph W) (X : Set (Sym2 W))
@@ -243,18 +227,16 @@ private theorem edge_category_both_ends (H : SimpleGraph W) (X : Set (Sym2 W))
     rw [hEq] at he
     exact he
 
-omit [DecidableEq W] [Fintype W] in
 /-- When `X` outside an odd branch `q` equals the edges at its ends outside `q`, only those two
 ends can meet two edges of `X`. -/
-private theorem big_subset_of_both_ends [Finite W] (H : SimpleGraph W) (hbip : H.IsBipartite)
+private theorem big_subset_of_both_ends (H : SimpleGraph W) (hbip : H.IsBipartite)
     (X : Set (Sym2 W)) {q : List W} {b₁ b₂ : W}
     (hq : IsBranch H q) (hfrom : IsTrackFrom H q b₁ b₂)
     (hodd : Odd (trackLength q))
     (hEq : X \ trackEdges q =
       (incidentEdges H b₁ ∪ incidentEdges H b₂) \ trackEdges q) :
-    BigBranchVertices H X ⊆ {b₁, b₂} := by
+    bigBranchVertices H X ⊆ {b₁, b₂} := by
   classical
-  have := Fintype.ofFinite W
   obtain ⟨col⟩ :=
     exists_boolColoring_of_isBipartite
         hbip
@@ -313,14 +295,12 @@ private theorem big_subset_of_both_ends [Finite W] (H : SimpleGraph W) (hbip : H
   have hkey : ∀ x y z : Bool, x ≠ y → x ≠ z → y = z := by decide
   exact hcolne (hkey (col c) (col b₁) (col b₂) (col.valid hadj1) (col.valid hadj2))
 
-omit [DecidableEq W] [Fintype W] in
 /-- If one of the outcomes in `NoEvenTrackOutcome` holds, then `NoEvenTrackFinalOutcome` holds. -/
 theorem noEvenTrackFinalOutcome_of_noEvenTrackOutcome [Finite W] (H : SimpleGraph W) (hbip :
     H.IsBipartite)
     (hc3 : CyclicallyThreeConnected H) (X : Set (Sym2 W)) (hXE : X ⊆ H.edgeSet)
     (h : NoEvenTrackOutcome H X) : NoEvenTrackFinalOutcome H X := by
   classical
-  have := Fintype.ofFinite W
   rcases h with h1 | h2 | h3 | h4 | h5 | h6
   · exact Or.inl (Or.inl h1)
   · right

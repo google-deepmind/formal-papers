@@ -39,9 +39,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge such that there is no nondegenerate appearance of `K₄` in `G`. If some vertex
 is major for an even prism of `G`, then `G` admits a balanced skew partition. This is statement 10.5
 of Chudnovsky, Robertson, Seymour and Thomas (2006). -/
@@ -53,7 +52,6 @@ theorem balancedSkewPartition_of_major_evenPrism [Finite V] (G : SimpleGraph V) 
     (hprism : IsEvenPrism G a b R₁ R₂ R₃)
     (hv : MajorForPrism G a b v) :
     AdmitsBalancedSkewPartition G := by
-  have := Fintype.ofFinite V
   classical
   let R₀ : Fin 3 → List V := ![R₁, R₂, R₃]
   obtain ⟨α, β, R, Y, ⟨hchosen, hYne, hYanti, hYmajor⟩, hmin, hmax⟩ :=

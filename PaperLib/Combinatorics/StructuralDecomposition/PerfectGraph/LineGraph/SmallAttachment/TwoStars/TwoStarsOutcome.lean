@@ -60,7 +60,7 @@ variable (h : StarStarContext G m J n H K φ N F P p₁ p₂ c₁ c₂)
 
 include h
 
-private theorem nonadjacent [Finite V]
+private theorem nonadjacent
     (hnb : ¬ ∃ q : List (Fin n), IsBranch H q ∧ c₁ ∈ q ∧ c₂ ∈ q) :
     PathAttachmentOutcome G n H K φ N P p₁ p₂ := by
   classical
@@ -88,7 +88,7 @@ they all equal `r₁`. So the reversed path has the branch-vertex outcome. -/
 private theorem outcome_reverse_of_not_adj_first_end {V : Type*} {G : SimpleGraph V} {m n : ℕ}
     {J : SimpleGraph (Fin m)} {H : SimpleGraph (Fin n)} {K : Set V}
     {φ : H.lineGraph ≃g SimpleGraph.induce K G} {N : Fin n → Set V} {F : Set V} {P : List V}
-    {p₁ p₂ : V} {c₁ c₂ : Fin n} (h : StarStarContext G m J n H K φ N F P p₁ p₂ c₁ c₂) [Finite V]
+    {p₁ p₂ : V} {c₁ c₂ : Fin n} (h : StarStarContext G m J n H K φ N F P p₁ p₂ c₁ c₂)
     {q : List (Fin n)} (hq : IsBranch H q) {R : List V} {r₁ : V}
     (hRset : {x : V | x ∈ R} = edgeImage φ (trackEdges q)) (hinter₁ : ∀ x ∈ N c₁ ∩ N c₂, x = r₁)
     (hr₁R : r₁ ∈ {x : V | x ∈ R}) (hA₁ : ¬∃ x ∈ N c₁ \ {r₁}, G.Adj p₁ x) :
@@ -119,7 +119,7 @@ private theorem outcome_reverse_of_not_adj_first_end {V : Type*} {G : SimpleGrap
       (IsNonlocalAttachmentPath.reverse h.ready)
     h.star₂ hq hX₁ hX₂)
 
-private theorem adjacent [Finite V] {q : List (Fin n)}
+private theorem adjacent {q : List (Fin n)}
     (hq : IsBranch H q) (hfrom : IsTrackFrom H q c₁ c₂) (hq2 : 2 ≤ q.length) :
     PathAttachmentOutcome G n H K φ N P p₁ p₂ ∨
       PathAttachmentOutcome G n H K φ N P.reverse p₂ p₁ := by
@@ -214,7 +214,7 @@ private theorem adjacent [Finite V] {q : List (Fin n)}
 omit h in
 /-- If the attachments of `F \ {p₂}` lie at the branch-vertex `c₁` and those of `F \ {p₁}` lie at
 the branch-vertex `c₂`, then `PathAttachmentOutcome` holds for `P` or for `P` reversed. -/
-theorem pathAttachmentOutcome_or_reverse_of_branch_vertices [Finite V]
+theorem pathAttachmentOutcome_or_reverse_of_branch_vertices
     (hready : IsNonlocalAttachmentPath G m J n H K φ N F P p₁ p₂)
     (hc₁ : c₁ ∈ branchVertices H) (hc₂ : c₂ ∈ branchVertices H)
     (hX₁ : {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,

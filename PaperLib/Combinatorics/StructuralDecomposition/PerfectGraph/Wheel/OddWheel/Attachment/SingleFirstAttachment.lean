@@ -51,7 +51,7 @@ variable {V : Type*}
 
 /-- Two adjacent rim vertices lying strictly inside the index interval `[lo, hi)` occupy
 consecutive indices `α, α + 1` with `lo ≤ α` and `α + 2 ≤ hi`. -/
-private theorem exists_consecutive_indices_of_adj_pair [Finite V] {G : SimpleGraph V}
+private theorem exists_consecutive_indices_of_adj_pair {G : SimpleGraph V}
     {C P : List V} {Y : Set V} {q f : ℕ → V} {b c k lo hi : ℕ}
     (hs : SingleFirstAttachmentConfig G C Y P q f b c c k) (hp : 0 < C.length)
     (hlo : 1 ≤ lo) (hhi : hi ≤ C.length) {y z : V} (hadj : G.Adj y z)
@@ -77,7 +77,7 @@ private theorem exists_consecutive_indices_of_adj_pair [Finite V] {G : SimpleGra
 /-- When `a = c` and each side hole has a unique `Y`-complete edge, neither `q 0` nor `q c` is
 `Y`-complete, and the two `Y`-complete edges lie strictly inside the two arcs between `0`
 and `c`. -/
-private theorem locate_two_complete_edges_of_eq_attachment [Finite V] {G : SimpleGraph V}
+private theorem locate_two_complete_edges_of_eq_attachment {G : SimpleGraph V}
     {C P : List V} {Y : Set V} {q f : ℕ → V} {b c k : ℕ}
     (hs : SingleFirstAttachmentConfig G C Y P q f b c c k) (hp : 0 < C.length)
     {y₁ z₁ y₂ z₂ : V}
@@ -111,7 +111,7 @@ private theorem locate_two_complete_edges_of_eq_attachment [Finite V] {G : Simpl
   have hnotBoth : ∀ v : V, (v = y₁ ∨ v = z₁) → (v = y₂ ∨ v = z₂) → False := by
     intro v h1 h2
     obtain ⟨A, B, D, E, hA, hB, hD, hE, cA, cB, cD, cE, e1, e2, e3, e4, e5, e6⟩ :=
-      exists_four_vertexComplete_of_isWheel hs.wheel
+      exists_four_vertexComplete_of_isWheel hs.isWheel
     have hkey : ∀ u v' w' : V,
         (∀ x ∈ C, VertexComplete G x Y → x = u ∨ x = v' ∨ x = w') → False := fun u v' w' hall =>
       false_of_four_distinct_in_three (hall A hA cA) (hall B hB cB) (hall D hD cD)
@@ -128,14 +128,16 @@ private theorem locate_two_complete_edges_of_eq_attachment [Finite V] {G : Simpl
   have hqn0 : q C.length = q 0 := rimReader_congr hs hp (by simp)
   have hq0nc : ¬ VertexComplete G (q 0) Y := fun hc' =>
     hnotBoth (q 0) (hin1 0 (Nat.zero_le c) hc')
-      (by simpa only [hqn0] using hin2 C.length (by have := hs.cub; omega) le_rfl (hqn0.symm ▸ hc'))
+      (by simpa only [hqn0] using
+        hin2 C.length (by have := hs.c_add_one_le_length; omega) le_rfl (hqn0.symm ▸ hc'))
   have hqanc : ¬ VertexComplete G (q c) Y := fun hc' =>
-    hnotBoth (q c) (hin1 c le_rfl hc') (hin2 c le_rfl (by have := hs.cub; omega) hc')
+    hnotBoth (q c) (hin1 c le_rfl hc')
+      (hin2 c le_rfl (by have := hs.c_add_one_le_length; omega) hc')
   have hposA : ∀ w : V, (w = y₁ ∨ w = z₁) → ∃ d : ℕ, 1 ≤ d ∧ d + 1 ≤ c ∧ q d = w := by
     intro w hw
     have ⟨hmem, hwc⟩ := (Set.ext_iff.mp h1set w).mpr (by rcases hw with rfl | rfl <;> simp)
     rcases (mem_first_side_hole hs hp).mp hmem with ⟨t, ht1, ht2, rfl⟩ | ⟨d, hd, rfl⟩
-    · exact absurd hwc (hs.fnotComplete t ht1 ht2)
+    · exact absurd hwc (hs.not_vertexComplete_f t ht1 ht2)
     · refine ⟨d, ?_, ?_, rfl⟩
       · rcases Nat.eq_zero_or_pos d with rfl | h
         · exact absurd hwc hq0nc
@@ -146,7 +148,7 @@ private theorem locate_two_complete_edges_of_eq_attachment [Finite V] {G : Simpl
     intro w hw
     have ⟨hmem, hwc⟩ := (Set.ext_iff.mp h2set w).mpr (by rcases hw with rfl | rfl <;> simp)
     rcases (mem_second_side_hole hs hp).mp hmem with ⟨t, ht1, ht2, rfl⟩ | ⟨d, hd1, hd2, rfl⟩
-    · exact absurd hwc (hs.fnotComplete t ht1 ht2)
+    · exact absurd hwc (hs.not_vertexComplete_f t ht1 ht2)
     · refine ⟨d, ?_, ?_, rfl⟩
       · rcases Nat.lt_or_ge c d with h | h
         · omega
@@ -154,7 +156,7 @@ private theorem locate_two_complete_edges_of_eq_attachment [Finite V] {G : Simpl
       · by_contra hcon
         rw [show d = C.length by omega, hqn0] at hwc
         exact absurd hwc hq0nc
-  have hcub := hs.cub
+  have hcub := hs.c_add_one_le_length
   obtain ⟨α, hα1, hα2, hαset⟩ :=
     exists_consecutive_indices_of_adj_pair hs hp le_rfl (by omega) h1adj hposA
   obtain ⟨β, hβ1, hβ2, hβset⟩ :=
@@ -185,9 +187,9 @@ private theorem false_of_equal_attachment_and_two_edges [Finite V] {G : SimpleGr
       w = q α ∨ w = q (α + 1) ∨ w = q β ∨ w = q (β + 1)) : False := by
   have hn6 : 6 ≤ C.length := six_le_rim_length hs
   have hC : IsHoleList G C := rim_isHoleList hs
-  have hYanti : AnticonnectedSet G Y := hs.wheel.anticonnected
-  have hCY : ∀ w ∈ C, w ∉ Y := hs.wheel.notMem
-  have hka := hs.klb
+  have hYanti : AnticonnectedSet G Y := hs.isWheel.anticonnected
+  have hCY : ∀ w ∈ C, w ∉ Y := hs.isWheel.notMem
+  have hka := hs.two_le_k
   have hfk : ∀ d < C.length, G.Adj (f k) (q d) → d = c := fun d hd hadj => by
     have := last_adj_index_range hs hd hadj; omega
   have E1 : cyc C hp (b + α + 1 + (C.length - 1)) = q α := by
@@ -261,22 +263,22 @@ private theorem false_of_equal_attachment_and_two_edges [Finite V] {G : SimpleGr
     (fun w hw => by
       rcases hFmem w (List.mem_reverse.mp hw) with rfl | ⟨m, hm1, hm2, rfl⟩ | rfl
       · exact hCY (q 0) (rimReader_mem hs hp 0)
-      · exact hs.fnotY m hm1 hm2
+      · exact hs.f_notMem_Y m hm1 hm2
       · exact hCY (q c) (rimReader_mem hs hp c))
     (by
       rw [E5, E6]
       intro x hx w hw hwa hw0 hadj
       obtain ⟨m, hm1, hm2, rfl⟩ := hFint x (mem_interior_reverse.mp hx)
       by_cases hm : m = 1
-      · subst hm; exact hw0 ((hs.adjFst w hw).mp hadj)
+      · subst hm; exact hw0 ((hs.adj_f_one_iff w hw).mp hadj)
       · by_cases hmk : m = k
         · subst hmk
           obtain ⟨d, hd, rfl⟩ := exists_rimReader_eq hs hp hw
           exact hwa (by rw [hfk d hd hadj])
-        · exact hs.adjMid m (by omega) (by omega) w hw hadj)
+        · exact hs.not_adj_f m (by omega) (by omega) w hw hadj)
   rcases hFmem w (List.mem_reverse.mp hwF) with rfl | ⟨m, hm1, hm2, rfl⟩ | rfl
   · exact hq0nc hwc
-  · exact hs.fnotComplete m hm1 hm2 hwc
+  · exact hs.not_vertexComplete_f m hm1 hm2 hwc
   · exact hqanc hwc
 
 /-- The configuration of the last step of the attachment theorem for odd wheels cannot occur. In it,
@@ -289,50 +291,51 @@ theorem single_first_attachment_impossible [Finite V] (G : SimpleGraph V) :
   have hp : 0 < C.length := by omega
   have hC : IsHoleList G C := rim_isHoleList hs
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hs.inF6
-  have hYanti : AnticonnectedSet G Y := hs.wheel.anticonnected
-  have hCY : ∀ w ∈ C, w ∉ Y := hs.wheel.notMem
+  have hYanti : AnticonnectedSet G Y := hs.isWheel.anticonnected
+  have hCY : ∀ w ∈ C, w ∉ Y := hs.isWheel.notMem
   have hnEven : Even C.length := hBerge.even_of_isHoleList hC
-  have hcyc : Even (cycCount G Y C C.length) := even_cycCount_of_wheel hBerge hs.wheel
+  have hcyc : Even (cycCount G Y C C.length) := even_cycCount_of_wheel hBerge hs.isWheel
   obtain ⟨π, hπ2, hπ⟩ := exists_parity_function hC hcyc
   have hstep : ∀ z w : V, z ∈ C → w ∈ C → G.Adj z w → (π z ≠ π w ↔ EdgeComplete G Y z w) :=
     fun z w hz hw hadj => parity_step hC hcyc hπ hz hw hadj
   have hSY : ∀ z ∈ attachingPath P k, z ∉ Y := fun z hz => by
-    obtain ⟨t, h1, h2, rfl⟩ := (mem_attachingPath hs).mp hz; exact hs.fnotY t h1 h2
+    obtain ⟨t, h1, h2, rfl⟩ := (mem_attachingPath hs).mp hz; exact hs.f_notMem_Y t h1 h2
   have hSnc : ∀ z ∈ attachingPath P k, ¬ VertexComplete G z Y := fun z hz => by
-    obtain ⟨t, h1, h2, rfl⟩ := (mem_attachingPath hs).mp hz; exact hs.fnotComplete t h1 h2
+    obtain ⟨t, h1, h2, rfl⟩ := (mem_attachingPath hs).mp hz; exact hs.not_vertexComplete_f t h1 h2
   have hq0 : q 0 = cyc C hp b := rimReader_eq_cyc hs hp 0
   have hqa : q a = cyc C hp (b + a) := rimReader_eq_cyc hs hp a
   have hqc : q c = cyc C hp (b + c) := rimReader_eq_cyc hs hp c
-  have hπa : π (q 0) ≠ π (q a) := fun he => (hs.oppLst a hs.adjLstMin).not_same
+  have hπa : π (q 0) ≠ π (q a) := fun he => (hs.oppositeWheelParity_q a hs.adj_f_k_q_a).not_same
     ((hπ (q 0) (q a) (rimReader_mem hs hp 0) (rimReader_mem hs hp a)
-      (hs.oppLst a hs.adjLstMin).ne).mpr he)
-  have hπc : π (q 0) ≠ π (q c) := fun he => (hs.oppLst c hs.adjLstMax).not_same
+      (hs.oppositeWheelParity_q a hs.adj_f_k_q_a).ne).mpr he)
+  have hπc : π (q 0) ≠ π (q c) := fun he => (hs.oppositeWheelParity_q c hs.adj_f_k_q_c).not_same
     ((hπ (q 0) (q c) (rimReader_mem hs hp 0) (rimReader_mem hs hp c)
-      (hs.oppLst c hs.adjLstMax).ne).mpr he)
+      (hs.oppositeWheelParity_q c hs.adj_f_k_q_c).ne).mpr he)
   obtain ⟨h1even, _, y₁, z₁, h1set, _, h1adj⟩ :=
-    hole_unique_completeEdge hC hp hBerge hYanti hCY hπ2 hstep hs.alb hs.aub
+    hole_unique_completeEdge hC hp hBerge hYanti hCY hπ2 hstep hs.one_le_a hs.a_add_two_le_length
       hSY hSnc (by rw [← hq0, ← hqa]; exact hπa) (first_side_isHoleList hs hp)
   have hqn : q 0 = cyc C hp (b + c + (C.length - c)) := by
-    rw [show b + c + (C.length - c) = b + C.length by have := hs.cub; omega, hq0]
+    rw [show b + c + (C.length - c) = b + C.length by have := hs.c_add_one_le_length; omega, hq0]
     exact cyc_congr hp (by rw [Nat.add_mod_right])
   obtain ⟨h2even, _, y₂, z₂, h2set, _, h2adj⟩ :=
     hole_unique_completeEdge hC hp hBerge hYanti hCY hπ2 hstep
-      (by have := hs.cub; omega) (by have := hs.clb; omega)
+      (by have := hs.c_add_one_le_length; omega) (by have := hs.two_le_c; omega)
       (fun z hz => hSY z (List.mem_reverse.mp hz))
       (fun z hz => hSnc z (List.mem_reverse.mp hz))
       (by rw [← hqc, ← hqn]; exact fun he => hπc he.symm) (second_side_isHoleList hs hp)
   rw [attachingPath_length hs] at h1even
   rw [List.length_reverse, attachingPath_length hs] at h2even
   rw [Nat.even_iff] at h1even h2even hnEven
-  have hac := hs.ac
-  have hcub := hs.cub
+  have hac := hs.a_le_c
+  have hcub := hs.c_add_one_le_length
   rcases Nat.lt_or_ge a c with hlt | hge
   · obtain ⟨h5a, h5b⟩ := no_far_neighbours_of_path_end hs (by omega : a + 2 ≤ c)
     have ha1 : a = 1 := by
-      by_contra hne; exact h5a a (by have := hs.alb; omega) (by omega) hs.adjLstMin
+      by_contra hne; exact h5a a (by have := hs.one_le_a; omega) (by omega) hs.adj_f_k_q_a
     have hcn : c = C.length - 1 := by
-      by_contra hne; exact h5b c (by omega) (by have := hs.cub; omega) hs.adjLstMax
-    obtain ⟨d, hd1, hd2, hdadj⟩ := hs.midNbr
+      by_contra hne
+      exact h5b c (by omega) (by have := hs.c_add_one_le_length; omega) hs.adj_f_k_q_c
+    obtain ⟨d, hd1, hd2, hdadj⟩ := hs.exists_adj_f_k
     by_cases hdc : d + 2 ≤ c
     · exact h5a d hd1 hdc hdadj
     · exact h5b d (by omega) hd2 hdadj

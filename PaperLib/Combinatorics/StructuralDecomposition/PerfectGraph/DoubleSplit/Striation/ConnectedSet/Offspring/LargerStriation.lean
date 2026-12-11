@@ -55,7 +55,7 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-- The offspring of the `p.1`-th antistrip determined by the path end `p.2`. -/
 private def offAt (Gx : SimpleGraph V) {n : ℕ} (T : Fin n → Set V × Set V × Set V) (r s : V)
@@ -73,7 +73,6 @@ private def stripsWithNew {m : ℕ} (S : Fin m → Set V × Set V × Set V) (R :
   | none => pathStrip R r s
   | some i => S i
 
-omit [DecidableEq V] [Fintype V] in
 /-- Any two distinct nonempty offspring form a twist with two strips of the enlarged family. -/
 private theorem exists_twist_of_ne_offspring {Gx : SimpleGraph V} {m n : ℕ}
     {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V}
@@ -120,7 +119,6 @@ private theorem exists_twist_of_ne_offspring {Gx : SimpleGraph V} {m n : ℕ}
     · obtain ⟨o, o', hoo, htw⟩ := key j' j h b' b
       exact ⟨o, o', hoo, isTwist_swap_antistrips htw⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- The union of the enlarged strip family and all nonempty offspring equals `V(L) ∪ F`. -/
 private theorem vertices_enlarged_striation {Gx : SimpleGraph V} {m n : ℕ}
     {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V} {F : Set V}
@@ -158,9 +156,8 @@ private theorem vertices_enlarged_striation {Gx : SimpleGraph V} {m n : ℕ}
       dsimp only [stripsWithNew]
       rw [hVnew]; exact hv
 
-omit [DecidableEq V] [Fintype V] in
 /-- Any two distinct offspring of the antistrips are disjoint and complete to each other. -/
-private lemma offspring_disjoint_and_complete [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
+private lemma offspring_disjoint_and_complete {Gx : SimpleGraph V} {m n : ℕ}
     {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V} {F : Set V}
     (hG : IsBerge Gx) (hL : IsStriation Gx S T) (hFsub : F ⊆ (striationVertices S T)ᶜ)
     {R : List V} {r s : V} (hR : IsPathFrom Gx R r s) (hodd : Odd (pathLength R))
@@ -196,7 +193,6 @@ private lemma offspring_disjoint_and_complete [Finite V] {Gx : SimpleGraph V} {m
     · exact SimpleGraph.IsCompleteBetween.symm Gx fun _ hx _ hy =>
         hcompT_L j' j h (offspringVertices_subset _ _ hx) (offspringVertices_subset _ _ hy)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Any two distinct strips among `stripsWithNew S R r s` have two distinct nonempty offspring
 forming a twist with them. -/
 private lemma exists_twist_of_ne_stripsWithNew {Gx : SimpleGraph V} {m n : ℕ}
@@ -229,9 +225,8 @@ private lemma exists_twist_of_ne_stripsWithNew {Gx : SimpleGraph V} {m n : ℕ}
     · exact key i i' h
     · obtain ⟨p, q, hpq, htw⟩ := key i' i h; exact ⟨p, q, hpq, isTwist_swap_strips htw⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Assemble a striation on `V(L) ∪ F` when the path strip forms a twist with every old strip. -/
-private theorem striation_of_offspring_twists [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
+private theorem striation_of_offspring_twists {Gx : SimpleGraph V} {m n : ℕ}
     {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V} {F : Set V}
     (hG : IsBerge Gx) (hL : IsStriation Gx S T) (hFsub : F ⊆ (striationVertices S T)ᶜ)
     {R : List V} {r s : V} (hR : IsPathFrom Gx R r s) (hodd : Odd (pathLength R))
@@ -253,7 +248,6 @@ private theorem striation_of_offspring_twists [Finite V] {Gx : SimpleGraph V} {m
     ∃ (m' n' : ℕ) (S' : Fin m' → Set V × Set V × Set V)
       (T' : Fin n' → Set V × Set V × Set V), IsStriation Gx S' T' ∧
       striationVertices S' T' = striationVertices S T ∪ F := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hSstrip, hTanti, hdisjS, -, hdisjST, hoddS, hoddT, hm2, hn2,
     hantiS_L, -, hparL, -, -⟩ := id hL
@@ -332,10 +326,9 @@ private theorem striation_of_offspring_twists [Finite V] {Gx : SimpleGraph V} {m
       (exists_twist_of_ne_offspring hL hS0par hS0cop)
   exact ⟨m', n', S', T', hstr, heq.trans (vertices_enlarged_striation hVnew hcov)⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Either the offspring and the path strip form a larger striation, or the path merges into an
 existing strip. -/
-private theorem offspring_striation [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
+private theorem offspring_striation {Gx : SimpleGraph V} {m n : ℕ}
     {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V} {F : Set V}
     (hG : IsBerge Gx) (hL : IsStriation Gx S T)
     (hFsub : F ⊆ (striationVertices S T)ᶜ)
@@ -351,7 +344,6 @@ private theorem offspring_striation [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
     ∃ (m' n' : ℕ) (S' : Fin m' → Set V × Set V × Set V)
       (T' : Fin n' → Set V × Set V × Set V), IsStriation Gx S' T' ∧
       striationVertices S' T' = striationVertices S T ∪ F := by
-  have := Fintype.ofFinite V
   classical
   have hXsub : ∀ Tx : Set V × Set V × Set V, Tx.1 ⊆ stripVertices Tx := by
     rintro ⟨X, Z, Y⟩ z hz; exact Or.inl (Or.inl hz)
@@ -390,7 +382,6 @@ private theorem offspring_striation [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
       · intro j x hx
         exact hint j (mem_interior_reverse.mp hx)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with no appearance of a `K₄`-enlargement in `G` or its complement and no
 overshadowed appearance of `K₄` in either, and let `(S, T)` be a striation. Let `F` be a connected
 set off the striation such that every connected subset of `F` whose attachments are not local equals
@@ -419,7 +410,6 @@ theorem exists_striation_on_union_of_attached_antirung [Finite V] {Gx : SimpleGr
       (T' : Fin n' → Set V × Set V × Set V), IsStriation Gx S' T' ∧
       striationVertices S' T' = striationVertices S T ∪ F := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨R, r, s, hR, hodd, hRset, hrs, hmatch, hint⟩ :=
     oddPath_copying_ends_of_no_strip_neighbours hG hnoenl hnoover hnoovercompl hL hFsub hFconn
         hminEq

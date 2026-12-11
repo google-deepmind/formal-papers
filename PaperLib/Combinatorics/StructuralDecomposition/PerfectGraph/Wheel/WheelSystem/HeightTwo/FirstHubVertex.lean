@@ -35,9 +35,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system for the frame `(z, A₀)`, and let `Y`
 satisfy the hypotheses of the height-two theorem. Assume the theorem holds for every smaller hub,
 also inside induced subgraphs. Then some `y ∈ Y` is adjacent to `z` and has a neighbour in `A₁`, and
@@ -51,7 +50,6 @@ theorem exists_hub_vertex_adj_z [Finite V] (G : SimpleGraph V) (z : V) (A₀ : S
     ∃ y ∈ Y, G.Adj y z ∧ (∃ a ∈ wheelSystemA G z A₀ x 1, G.Adj y a) ∧
       (Y \ {y} = ∅ ∨ AnticonnectedSet G (Y \ {y})) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hYsub, hYanti, hx0, hx1, hx2, hnb⟩ := hHyp
   have hAY : ∀ w ∈ Y, ¬ G.Adj w (x 2) → ∃ a ∈ wheelSystemA G z A₀ x 1, G.Adj w a :=
     fun w hw hnw => (hnb w hw hnw).1

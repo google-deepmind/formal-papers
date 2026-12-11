@@ -36,7 +36,7 @@ namespace PaperLib.PerfectGraph
 /-- Let `(S, N)` be a `J`-strip system, and let `F` be a connected set whose attachments are not
 local. Then there is a nonempty connected subset `F₀` of `F` whose attachments are not local, such
 that every connected subset of `F₀` whose attachments are not local equals `F₀`. -/
-theorem exists_minimal_subset_not_localForStripSystem {V U : Type*} [Finite V] [Finite U]
+theorem exists_minimal_subset_not_localForStripSystem {V U : Type*} [Finite V]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (S : U → U → Set V) (N : U → Set V)
     (F : Set V) (hFconn : ConnectedSet G F)
@@ -47,8 +47,6 @@ theorem exists_minimal_subset_not_localForStripSystem {V U : Type*} [Finite V] [
       ∀ F₁ : Set V, F₁ ⊆ F₀ → ConnectedSet G F₁ →
         ¬ LocalForStripSystem J S N (attachments G F₁ (stripSystemVertices J S)) →
         F₁ = F₀ := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   set 𝒮 : Set (Set V) :=
     {F' : Set V | F' ⊆ F ∧ ConnectedSet G F' ∧

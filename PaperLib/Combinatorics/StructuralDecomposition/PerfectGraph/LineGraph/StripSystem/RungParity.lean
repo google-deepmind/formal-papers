@@ -40,21 +40,18 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `(S, N)` be a `J`-strip system in a Berge graph `G`, where `J` is 3-connected. Then for
 every edge `uv` of `J`, any two `uv`-rungs `R` and `R'` have lengths of the same parity. This is
 statement 8.1 of Chudnovsky, Robertson, Seymour and Thomas (2006). -/
-theorem even_pathLength_iff_of_isUVRung [Finite V] {U : Type*} [Finite U] (G : SimpleGraph V) (hG :
+theorem even_pathLength_iff_of_isUVRung {U : Type*} [Finite U] (G : SimpleGraph V) (hG :
     IsBerge G)
     (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
     (u v : U) (huv : J.Adj u v) (R R' : List V)
     (hR : IsUVRung G J S N u v R) (hR' : IsUVRung G J S N u v R') :
     (Even (pathLength R) ↔ Even (pathLength R')) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   -- a cycle of `J` through `uv` with at least four vertices, which exists since `J` is 3-connected
   obtain ⟨w, hw2, hnd, hadj⟩ :=

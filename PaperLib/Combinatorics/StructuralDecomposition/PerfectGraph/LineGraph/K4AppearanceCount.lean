@@ -212,8 +212,8 @@ private theorem eight_le_edgeSet_ncard {n : ℕ} {H : SimpleGraph (Fin n)}
 variable {V : Type*}
 
 /-- The vertex set `K` of an appearance of `K₄` in `Gx` has at least eight vertices: it is in
-bijection (through the isomorphism `L(H) ≃g Gx|K`) with the edge set of `H`, and `H` — a
-bipartite subdivision of `K₄` — has at least eight edges. -/
+bijection (through the isomorphism `L(H) ≃g Gx|K`) with the edge set of `H`, and `H`, a
+bipartite subdivision of `K₄`, has at least eight edges. -/
 private theorem eight_le_ncard_of_isAppearance {n : ℕ} {H : SimpleGraph (Fin n)} {K : Set V}
     (Gx : SimpleGraph V) (h : IsAppearance Gx (⊤ : SimpleGraph (Fin 4)) H K) : 8 ≤ K.ncard := by
   obtain ⟨hsub, ⟨φ⟩⟩ := h
@@ -226,7 +226,6 @@ private theorem eight_le_ncard_of_isAppearance {n : ℕ} {H : SimpleGraph (Fin n
 /-- If `K₄` appears in `Gx`, then `Gx` has at least eight vertices. -/
 theorem eight_le_card_of_appears [Finite V] (Gx : SimpleGraph V)
     (h : Appears Gx (⊤ : SimpleGraph (Fin 4))) : 8 ≤ Nat.card V := by
-  have := Fintype.ofFinite V
   obtain ⟨n, H, K, hK⟩ := h
   have h1 : 8 ≤ K.ncard := eight_le_ncard_of_isAppearance Gx hK
   have h2 : K.ncard ≤ (Set.univ : Set V).ncard :=

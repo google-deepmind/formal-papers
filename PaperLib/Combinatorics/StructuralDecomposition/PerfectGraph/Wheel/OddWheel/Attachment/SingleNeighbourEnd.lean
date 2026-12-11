@@ -306,18 +306,24 @@ private theorem attaching_slice_setup [Finite V] {G : SimpleGraph V} {C P : List
     by_contra hne
     rw [Set.not_nonempty_iff_eq_empty] at hne
     have hall : ∀ z ∈ rimAttachments G C F, z ∈ rimAttachments G C (F \ {f₁}) := fun z hz =>
-      (h.union ▸ hz).elim (fun hz₁ => False.elim (by
+      (h.rimAttachments_eq_union ▸ hz).elim (fun hz₁ => False.elim (by
         have : z ∈ Z₁ := hX₁Z₁ ▸ hz₁; rw [hne] at this; exact this)) id
-    exact h.dich₂ ⟨⟨x₁, hall x₁ h.att₁, x₂, hall x₂ h.att₂, h.opp⟩,
-      ⟨x₁, hall x₁ h.att₁, x₂, hall x₂ h.att₂, h.opp.1, h.nadj⟩⟩
+    have hx₁ := hall x₁ h.x₁_mem_rimAttachments
+    have hx₂ := hall x₂ h.x₂_mem_rimAttachments
+    exact h.not_hasOppositeParityPair_and_hasNonadjacentPair₂
+      ⟨⟨x₁, hx₁, x₂, hx₂, h.oppositeWheelParity⟩,
+        ⟨x₁, hx₁, x₂, hx₂, h.oppositeWheelParity.1, h.not_adj⟩⟩
   have hZ₂nonempty : Z₂.Nonempty := by
     by_contra hne
     rw [Set.not_nonempty_iff_eq_empty] at hne
     have hall : ∀ z ∈ rimAttachments G C F, z ∈ rimAttachments G C (F \ {fk}) := fun z hz =>
-      (h.union ▸ hz).elim id (fun hz₂ => False.elim (by
+      (h.rimAttachments_eq_union ▸ hz).elim id (fun hz₂ => False.elim (by
         have : z ∈ Z₂ := hX₂Z₂ ▸ hz₂; rw [hne] at this; exact this))
-    exact h.dich₁ ⟨⟨x₁, hall x₁ h.att₁, x₂, hall x₂ h.att₂, h.opp⟩,
-      ⟨x₁, hall x₁ h.att₁, x₂, hall x₂ h.att₂, h.opp.1, h.nadj⟩⟩
+    have hx₁ := hall x₁ h.x₁_mem_rimAttachments
+    have hx₂ := hall x₂ h.x₂_mem_rimAttachments
+    exact h.not_hasOppositeParityPair_and_hasNonadjacentPair₁
+      ⟨⟨x₁, hx₁, x₂, hx₂, h.oppositeWheelParity⟩,
+        ⟨x₁, hx₁, x₂, hx₂, h.oppositeWheelParity.1, h.not_adj⟩⟩
   have hZ₁two : 2 ≤ Z₁.ncard := by
     have := (Set.ncard_pos (Set.toFinite Z₁)).mpr hZ₁nonempty
     have hn : Z₁.ncard ≠ 1 := hZ₁ne
@@ -326,17 +332,17 @@ private theorem attaching_slice_setup [Finite V] {G : SimpleGraph V} {C P : List
     have := (Set.ncard_pos (Set.toFinite Z₂)).mpr hZ₂nonempty
     have hn : Z₂.ncard ≠ 1 := hZ₂ne
     omega
-  have hPlen : 4 ≤ P.length := h.len
+  have hPlen : 4 ≤ P.length := h.four_le_length
   have hS : IsPathFrom G S f₁ fk := by
-    have hS' := isPathFrom_slice h.path.1 (by omega : 1 < P.length - 2) (by omega)
+    have hS' := isPathFrom_slice h.isPathFrom.1 (by omega : 1 < P.length - 2) (by omega)
     rwa [AttachmentPathConfig.getElem_one h, AttachmentPathConfig.getElem_length_sub_two h] at hS'
   have hSlen : S.length = P.length - 2 := by
     dsimp only [S]
     rw [length_slice P (by omega) (by omega)]; omega
   have hSmemF : ∀ z ∈ S, z ∈ F := fun z hz => by
     obtain ⟨t, ht, ht1, ht2, rfl⟩ := (mem_slice_iff P (by omega) (by omega)).mp hz
-    rw [h.interiorEq]
-    exact getElem_mem_interior h.path.1 ht (by omega) (by omega)
+    rw [h.eq_interior]
+    exact getElem_mem_interior h.isPathFrom.1 ht (by omega) (by omega)
   have hSC : ∀ z ∈ S, ∀ u ∈ C, G.Adj z u ↔ (z = f₁ ∧ u ∈ Z₁) ∨ (z = fk ∧ u ∈ Z₂) := by
     intro z hz u hu
     refine ⟨fun hzu => ?_, by rintro (⟨rfl, hu⟩ | ⟨rfl, hu⟩) <;> exact hu.2⟩
@@ -347,8 +353,8 @@ private theorem attaching_slice_setup [Finite V] {G : SimpleGraph V} {C P : List
       by_contra hzk
       exact hZdisj u (by rw [← hX₁Z₁]; exact ⟨hu, z, ⟨hSmemF z hz, hzk⟩, hzu.symm⟩) hu₂
   exact ⟨hZdisj, hZ₁nonempty, hZ₂nonempty, hZ₁two, hZ₂two, hS, by omega,
-    fun z hz => h.notC z (hSmemF z hz), fun z hz => h.notY z (hSmemF z hz),
-    fun z hz => h.notComplete z (hSmemF z hz), hSC⟩
+    fun z hz => h.notMem_C z (hSmemF z hz), fun z hz => h.notMem_Y z (hSmemF z hz),
+    fun z hz => h.not_vertexComplete z (hSmemF z hz), hSC⟩
 
 /-- In the configuration of the attachment theorem for odd wheels, suppose the attachments of `F \
 {f_k}` on the hole are the neighbours of `f₁`, the attachments of `F \ {f₁}` are the neighbours of
@@ -367,14 +373,14 @@ theorem single_neighbour_end_of_odd_wheel [Finite V] (G : SimpleGraph V) : Singl
   let S : List V := (P.drop 1).take (P.length - 2 - 1 + 1)
   obtain ⟨hZdisj, hZ₁nonempty, hZ₂nonempty, hZ₁two, hZ₂two, hS, hS2, hSnotC, hSnotY, hSnc, hSC⟩ :=
     attaching_slice_setup h hX₁eq hX₂eq hcross hZ₁ne hZ₂ne
-  have hC : IsHoleList G C := h.wheel.isHoleList
+  have hC : IsHoleList G C := h.isWheel.isHoleList
   have hp : 0 < C.length := by have := hC.1; omega
   obtain ⟨b, s, b', s', hs, hs', hsep₁, hsep₂⟩ :=
     exists_two_transitionArcs hC hp hZ₁C hZ₂C hZdisj hZ₁two hZ₂two
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := h.inF6
-  have hYanti : AnticonnectedSet G Y := h.wheel.anticonnected
-  have hCY : ∀ z ∈ C, z ∉ Y := h.wheel.notMem
-  have hcycEven : Even (cycCount G Y C C.length) := even_cycCount_of_wheel hBerge h.wheel
+  have hYanti : AnticonnectedSet G Y := h.isWheel.anticonnected
+  have hCY : ∀ z ∈ C, z ∉ Y := h.isWheel.notMem
+  have hcycEven : Even (cycCount G Y C C.length) := even_cycCount_of_wheel hBerge h.isWheel
   obtain ⟨π, hπ2, hπ⟩ := exists_parity_function hC hcycEven
   have hstep : ∀ z w : V, z ∈ C → w ∈ C → G.Adj z w → (π z ≠ π w ↔ EdgeComplete G Y z w) :=
     fun z w hz hw hzw => parity_step hC hcycEven hπ hz hw hzw
@@ -399,10 +405,10 @@ theorem single_neighbour_end_of_odd_wheel [Finite V] (G : SimpleGraph V) : Singl
   have hR2 : 2 ≤ R.length := by rw [hRlen]; omega
   have hQRnat := separated_arcs_adj_iff hC hp hs.2.1 hsep₁ hsep₂
   have hdisjNat := separated_arcs_disjoint hC hp hs.2.1 hsep₁ hsep₂
-  have hshortNat := separated_short_not_both hC hp h.wheel.six_le_holeLength hsep₁ hsep₂
+  have hshortNat := separated_short_not_both hC hp h.isWheel.six_le_holeLength hsep₁ hsep₂
   have hfinal : S.length = 2 →
       (∀ w : V, VertexComplete G w Y → ∃ z ∈ ([f₁, fk] : List V), G.Adj w z) → False :=
-    fun hSshort hall => false_of_short_attaching_path_covering_YComplete h.inF6 h.wheel hp
+    fun hSshort hall => false_of_short_attaching_path_covering_YComplete h.inF6 h.isWheel hp
       hZ₁C hZ₂C hZdisj hZ₁nonempty hZ₂nonempty (fun _ => Iff.rfl) (fun _ => Iff.rfl)
       hS hS2 hSshort hSnotC hSnotY hSnc hSC hπ2 hstep hπcross hcompleteCross hall
   rcases hQorient with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;>

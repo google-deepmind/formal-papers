@@ -59,7 +59,6 @@ private theorem slice_edges_split [Finite V] (G : SimpleGraph V) (A : Set V) (P 
       (listCompleteEdges G A ((P.drop a).take (m - a + 1))).ncard +
       (listCompleteEdges G A ((P.drop m).take (d - m + 1))).ncard := by
   classical
-  have := Fintype.ofFinite V
   have hmem {i j : ℕ} (hij : i ≤ j) (hj : j < P.length) {v : V} :=
     @mem_slice_iff V P i j hij hj v
   have hunion : listCompleteEdges G A ((P.drop a).take (d - a + 1)) =
@@ -69,7 +68,7 @@ private theorem slice_edges_split [Finite V] (G : SimpleGraph V) (A : Set V) (P 
     · rintro f ⟨u, hu, v, hv, rfl, hE⟩
       obtain ⟨i, hi, hai, hid, rfl⟩ := (hmem (by omega) hd).mp hu
       obtain ⟨j, hj, haj, hjd, rfl⟩ := (hmem (by omega) hd).mp hv
-      have hij := (path_adj_iff hP hi hj).mp hE.1
+      have hij := (hP.adj_iff hi hj).mp hE.1
       by_cases hm : i ≤ m ∧ j ≤ m
       · left
         exact ⟨_, (hmem ham (by omega)).mpr ⟨i, hi, hai, hm.1, rfl⟩,
@@ -88,7 +87,7 @@ private theorem slice_edges_split [Finite V] (G : SimpleGraph V) (A : Set V) (P 
     obtain ⟨j, hj, -, hjm, rfl⟩ := (hmem ham (by omega)).mp hv
     obtain ⟨k, hk, hmk, -, rfl⟩ := (hmem hmd hd).mp hu'
     obtain ⟨l, hl, hml, -, rfl⟩ := (hmem hmd hd).mp hv'
-    have hij := (path_adj_iff hP hi hj).mp hE.1
+    have hij := (hP.adj_iff hi hj).mp hE.1
     rcases Sym2.eq_iff.mp (hf.symm.trans hf') with ⟨hik, hjl⟩ | ⟨hil, hjk⟩
     · have := hP.nodup.getElem_inj_iff.mp hik
       have := hP.nodup.getElem_inj_iff.mp hjl
@@ -111,7 +110,6 @@ theorem parity_of_intervals_without_internal_neighbor [Finite V]
       G.Adj x (P[a]'(lt_trans had hd)) → G.Adj x (P[d]'hd) →
       Even (listCompleteEdges G A ((P.drop a).take (d - a + 1))).ncard := by
   classical
-  have := Fintype.ofFinite V
   intro a d had hd hxa hxd
   generalize hn : d - a = n
   induction n using Nat.strong_induction_on generalizing a d with

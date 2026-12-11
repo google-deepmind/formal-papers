@@ -38,23 +38,28 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-- A counterexample to the odd edge count theorem for a fixed graph and outside vertex `z`:
 anticonnected sets `X` and `Y` with `X ∪ Y` anticonnected, `z` outside `X ∪ Y` and complete to it,
 and an `EvenEdgePathConfig` for them. -/
-structure EvenEdgeCounterexample (G : SimpleGraph V) (z : V) where
+@[ext] structure EvenEdgeCounterexample (G : SimpleGraph V) (z : V) where
   /-- The first anticonnected vertex set `X` of the counterexample. -/
   X : Set V
   /-- The second anticonnected vertex set `Y` of the counterexample. -/
   Y : Set V
   /-- The path and even `X`-complete edge-count data of the counterexample. -/
   core : EvenEdgePathConfig G X Y z
-  hXa : AnticonnectedSet G X
-  hYa : AnticonnectedSet G Y
-  hXYa : AnticonnectedSet G (X ∪ Y)
-  hz : z ∉ X ∪ Y
-  hzXY : VertexComplete G z (X ∪ Y)
+  /-- The set `X` is anticonnected. -/
+  anticonnectedSet_X : AnticonnectedSet G X
+  /-- The set `Y` is anticonnected. -/
+  anticonnectedSet_Y : AnticonnectedSet G Y
+  /-- The set `X ∪ Y` is anticonnected. -/
+  anticonnectedSet_union : AnticonnectedSet G (X ∪ Y)
+  /-- The vertex `z` lies outside `X ∪ Y`. -/
+  z_notMem_union : z ∉ X ∪ Y
+  /-- The vertex `z` is complete to `X ∪ Y`. -/
+  vertexComplete_z : VertexComplete G z (X ∪ Y)
 
 /-- The counterexample is optimal: no counterexample has a shorter path, none with the same path
 length has a smaller `X ∪ Y`, and none with both equal has a smaller `|X| + |Y|`. -/
@@ -67,7 +72,6 @@ length has a smaller `X ∪ Y`, and none with both equal has a smaller `|X| + |Y
     (d.X ∪ d.Y).ncard = (c.X ∪ c.Y).ncard →
     d.X.ncard + d.Y.ncard < c.X.ncard + c.Y.ncard → False)
 
-omit [Fintype V] [DecidableEq V] in
 /-- Every counterexample gives an optimal one. -/
 theorem exists_isOptimalCounterexample {G : SimpleGraph V} {z : V}
     (c₀ : EvenEdgeCounterexample G z) :
@@ -112,7 +116,6 @@ theorem exists_isOptimalCounterexample {G : SimpleGraph V} {z : V}
       Nat.find_min' hexTotal ⟨d, hdpath', hdunion', rfl⟩
     omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`. In an optimal counterexample, `p₁` is the only vertex of the path complete
 to `X`. -/
 theorem first_unique_of_optimal [Finite V]
@@ -120,18 +123,18 @@ theorem first_unique_of_optimal [Finite V]
     (c : EvenEdgeCounterexample G z) (hopt : IsOptimalCounterexample c) :
     ∀ w ∈ c.core.p, (VertexComplete G w c.X ↔ w = c.core.p₁) := by
   classical
-  have := Fintype.ofFinite V
-  apply first_unique_of_shortest G hG c.X c.Y c.hXa c.hYa c.hXYa z c.hz c.hzXY c.core
+  apply first_unique_of_shortest G hG c.X c.Y c.anticonnectedSet_X c.anticonnectedSet_Y
+    c.anticonnectedSet_union z c.z_notMem_union c.vertexComplete_z c.core
   intro d hd
   let d' : EvenEdgeCounterexample G z :=
     { X := c.X
       Y := c.Y
       core := d
-      hXa := c.hXa
-      hYa := c.hYa
-      hXYa := c.hXYa
-      hz := c.hz
-      hzXY := c.hzXY }
+      anticonnectedSet_X := c.anticonnectedSet_X
+      anticonnectedSet_Y := c.anticonnectedSet_Y
+      anticonnectedSet_union := c.anticonnectedSet_union
+      z_notMem_union := c.z_notMem_union
+      vertexComplete_z := c.vertexComplete_z }
   exact hopt.1 d' hd
 
 end PaperLib.PerfectGraph

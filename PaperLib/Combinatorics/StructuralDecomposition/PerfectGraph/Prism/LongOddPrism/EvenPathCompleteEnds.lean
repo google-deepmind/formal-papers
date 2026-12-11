@@ -67,7 +67,7 @@ private theorem extended_path_props
       simp only [List.head?_cons, Option.some.injEq] at hhead
       rw [hhead]
       rfl
-  have hp₁tail : p₁ ∉ p.tail := (List.nodup_cons.mp (hpcons ▸ path_nodup hp)).1
+  have hp₁tail : p₁ ∉ p.tail := (List.nodup_cons.mp (hpcons ▸ hp.nodup)).1
   have hlenP : (x₁ :: (p.tail ++ [x₂])).length = p.length + 1 := by
     simp only [List.length_cons, List.length_append, List.length_tail, List.length_nil]
     omega
@@ -156,9 +156,8 @@ private theorem alt_absurd {W : Type*} [Finite W]
     · exact hadjuv.ne rfl
   · omega
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₅`, let `X, Y` be disjoint anticonnected sets complete to each other,
 and let `p` be an induced path of even positive length whose only `X`-complete vertex is its first
 vertex `p₁` and whose only `Y`-complete vertex is its last vertex `pn`. Then `p = [p₁, c, pn]`,

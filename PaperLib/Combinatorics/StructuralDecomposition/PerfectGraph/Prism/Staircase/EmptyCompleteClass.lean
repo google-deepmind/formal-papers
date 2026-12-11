@@ -104,7 +104,7 @@ private theorem path_subset_of_connected
   have hCP : C ⊆ P := connectedSet_subset_of_anticomplete' hPQ hC hsub h₁ ha₁P
   obtain ⟨k, hk, hki, hak⟩ := hCP h₂
   have : k = p.length - 1 := by
-    have hnd := path_nodup hp.isPathList
+    have hnd := hp.isPathList.nodup
     have heq : p[k]'hk = p[p.length - 1]'(by omega) := by rw [← hak, hlast]
     exact hnd.getElem_inj_iff.mp heq
   omega
@@ -137,7 +137,7 @@ private theorem meet_of_link
 
 /-- Edges between `X₁ = univ \ X₂` and the component `X₂` of `A₀ ∪ B₀ ∪ M` go only between `A` and
 `A₀ ∩ X₂` or between `B` and `B₀ ∩ X₂`. -/
-private theorem cross_adj_iff_of_no_complete_vertex {V : Type*} [Finite V] {H : SimpleGraph V}
+private theorem cross_adj_iff_of_no_complete_vertex {V : Type*} {H : SimpleGraph V}
     {A C B A₀ B₀ N H₀ M D X₂ : Set V}
     (hA₀ : A₀ = {v : V | IsLeftStar H A C B v}) (hB₀ : B₀ = {v : V | IsRightStar H A C B v})
     (hM : M = {v : V | ∃ F : Set V, IsComponent H H₀ F ∧ v ∈ F ∧
@@ -208,7 +208,7 @@ private theorem cross_adj_iff_of_no_complete_vertex {V : Type*} [Finite V] {H : 
     · exact ((hB₀' v hvB₀).complete u huB).symm
 
 /-- Every vertex of `X₁ = univ \ X₂` lies in a connected subset of `X₁` meeting both `A` and `B`. -/
-private theorem exists_link_in_left_side {V : Type*} [Finite V] {H : SimpleGraph V}
+private theorem exists_link_in_left_side {V : Type*} {H : SimpleGraph V}
     {A C B A₀ B₀ N H₀ M D X₂ : Set V}
     (hstep : StepConnected H A C B)
     (hA₀ : A₀ = {v : V | IsLeftStar H A C B v}) (hB₀ : B₀ = {v : V | IsRightStar H A C B v})
@@ -292,14 +292,13 @@ private theorem exists_link_in_left_side {V : Type*} [Finite V] {H : SimpleGraph
       Or.inl (Or.inl huF), ⟨z₁, Or.inr hz₁P, hz₁A⟩, ⟨z₂, Or.inr hz₂P, hz₂B⟩⟩
 
 /-- Any path spanning `X₂` between singleton `A₂` and `B₂` has the same length as `R₀`. -/
-private theorem odd_length_of_right_side_path {V : Type*} [Finite V] {H : SimpleGraph V}
+private theorem odd_length_of_right_side_path {V : Type*} {H : SimpleGraph V}
     {R₀ : List V} {a₀ b₀ : V} {A₂ B₂ X₂ : Set V}
     (hpath : IsPathFrom H R₀ a₀ b₀) (hodd : Odd (pathLength R₀)) (hlen : 3 ≤ pathLength R₀)
     (hRsubX₂ : {v : V | v ∈ R₀} ⊆ X₂) (haA₂ : a₀ ∈ A₂) (hbB₂ : b₀ ∈ B₂)
     {a b : V} (hAeq : A₂ = {a}) (hBeq : B₂ = {b})
     {p : List V} (hp : IsPathFrom H p a b) (hpX : {v : V | v ∈ p} = X₂) :
     Odd (pathLength p) ∧ 3 ≤ pathLength p := by
-  have := Fintype.ofFinite V
   classical
   have haa : a₀ = a := by simpa using (hAeq ▸ haA₂ : a₀ ∈ ({a} : Set V))
   have hbb : b₀ = b := by simpa using (hBeq ▸ hbB₂ : b₀ ∈ ({b} : Set V))
@@ -350,7 +349,6 @@ theorem admitsProper2Join_of_no_complete_vertex
       attachments H F (A₀ ∪ B₀) = ∅ ∧
         (attachments H F (A ∪ C)).Nonempty ∧ (attachments H F (B ∪ C)).Nonempty) →
     N = ∅ → AdmitsProper2Join H := by
-  have := Fintype.ofFinite V
   classical
   intro VS A₀ B₀ N H₀ M D hpart hintNe hintM hMatt hDatt hN
   rcases hpart with ⟨hAB, hAC, hAD, hAA₀, hAB₀, hAN, hAM, hBC, hBD, hBA₀,

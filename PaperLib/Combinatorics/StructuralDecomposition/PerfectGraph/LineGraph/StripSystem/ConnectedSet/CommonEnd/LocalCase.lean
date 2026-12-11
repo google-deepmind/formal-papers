@@ -40,7 +40,7 @@ namespace PaperLib.PerfectGraph
 /-- If the attachments on a rung family are local in the resulting line graph, all strips
 which meet the original attachment set have a common end in `J`. -/
 theorem common_end_of_local_choice
-    {V U W : Type*} [Finite V] [Finite U] [Finite W]
+    {V U W : Type*} [Finite U] [Finite W]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
     (F : Set V) (R : U → U → List V)
@@ -57,9 +57,6 @@ theorem common_end_of_local_choice
     ∃ d : U, ∀ a b : U, J.Adj a b →
       (attachments G F (stripSystemVertices J S) ∩ S a b).Nonempty →
       d = a ∨ d = b := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   classical
   let K : Set V := ⋃ (a : U) (b : U) (_ : J.Adj a b), {x : V | x ∈ R a b}
   rcases hlocal with ⟨c, hcbranch, hsub⟩ | ⟨q, hqbranch, hsub⟩

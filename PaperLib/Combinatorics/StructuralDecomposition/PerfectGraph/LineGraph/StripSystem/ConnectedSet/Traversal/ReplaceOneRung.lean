@@ -56,7 +56,6 @@ theorem exists_rung_choice_replacing [Finite U] {G : SimpleGraph V} {J : SimpleG
     {u v : U} (huv : J.Adj u v) {L : List V} (hL : IsUVRung G J S N u v L) :
     ∃ R₂ : U → U → List V, RungChoice G J S N R₂ ∧ R₂ u v = L ∧
       ∀ a b : U, J.Adj a b → s(a, b) ≠ s(u, v) → R₂ a b = R a b := by
-  have := Fintype.ofFinite U
   classical
   set C : U → U → List V :=
     fun a b => if a = u ∧ b = v then L else if a = v ∧ b = u then L.reverse else R a b with hC
@@ -114,15 +113,13 @@ theorem attachment_at_traversal_end {G : SimpleGraph V} {J : SimpleGraph U}
 /-- The case of `attachment_edges_meet_traversal` where `j` is an end of the new traversal
 `(i₂, j₂)` but `i` is not. Then every neighbour of `i` in `J` is `i₂` or `j₂`. This is impossible,
 since `J` is 3-connected. -/
-private theorem false_of_i_not_traversal_end {V U : Type*} [Finite V] [Finite U] {G : SimpleGraph V}
+private theorem false_of_i_not_traversal_end {V U : Type*} [Finite U] {G : SimpleGraph V}
     {J : SimpleGraph U} (hJ : IsKConnected J 3) {N : U → Set V} {F : Set V} {f₁ fn : V} {i j : U}
     {R₂ : U → U → List V} {i₂ j₂ : U} (htrav₂ : IsTraversal G J N F f₁ fn R₂ i₂ j₂)
     (hi₂j₂ : J.Adj i₂ j₂)
     (hb1 : ∀ (w : U), w ≠ j → J.Adj i w → ∃ r ∈ R₂ i w, r ∈ N i ∧ UniqueEdgeBetween G {z :
       V | z ∈ R₂ i w} F r f₁) (hiT : ¬(i = i₂ ∨ i = j₂)) (hjT : j = i₂ ∨ j = j₂) :
     False := by
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite U
   -- symmetrically, `i` is left with two neighbours
   push Not at hiT
   refine not_two_neighbours hJ i i₂ j₂ ?_
@@ -149,15 +146,13 @@ private theorem false_of_i_not_traversal_end {V U : Type*} [Finite V] [Finite U]
 /-- The case of `attachment_edges_meet_traversal` where `i` is an end of the new traversal
 `(i₂, j₂)` but `j` is not. Then every neighbour of `j` in `J` is `i₂` or `j₂`. This is impossible,
 since `J` is 3-connected. -/
-private theorem false_of_j_not_traversal_end {V U : Type*} [Finite V] [Finite U] {G : SimpleGraph V}
+private theorem false_of_j_not_traversal_end {V U : Type*} [Finite U] {G : SimpleGraph V}
     {J : SimpleGraph U} (hJ : IsKConnected J 3) {N : U → Set V} {F : Set V} {f₁ fn : V} {i j : U}
     {R₂ : U → U → List V} {i₂ j₂ : U} (htrav₂ : IsTraversal G J N F f₁ fn R₂ i₂ j₂)
     (hi₂j₂ : J.Adj i₂ j₂)
     (hb2 : ∀ (w : U), w ≠ i → J.Adj j w → ∃ r ∈ R₂ j w, r ∈ N j ∧ UniqueEdgeBetween G {z :
       V | z ∈ R₂ j w} F r fn) (hiT : i = i₂ ∨ i = j₂) (hjT : ¬(j = i₂ ∨ j = j₂)) :
     False := by
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite U
   -- `i` is an end of the new traversal but `j` is not: `j` is left with two neighbours
   push Not at hjT
   refine not_two_neighbours hJ j i₂ j₂ ?_
@@ -209,8 +204,6 @@ theorem attachment_edges_meet_traversal [Finite V] [Finite U]
     {u v : U} (huv : J.Adj u v)
     (hK : (attachments G F (stripSystemVertices J S) ∩ S u v).Nonempty) :
     u = i ∨ u = j ∨ v = i ∨ v = j := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   by_contra hcon
   push Not at hcon

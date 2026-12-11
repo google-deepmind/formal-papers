@@ -263,7 +263,6 @@ private noncomputable def isoPrism9OfEvenPrism [Finite V] {G : SimpleGraph V}
     (heven : IsEvenPrism G a b (R 0) (R 1) (R 2))
     (hcovset : {v : V | v ∈ R 0} ∪ {v : V | v ∈ R 1} ∪ {v : V | v ∈ R 2} = Set.univ)
     (hcard : Nat.card V = 9) : prism9 ≃g G := by
-  have := Fintype.ofFinite V
   classical
   have hform := heven.1
   obtain ⟨_, _, _, hp0, hp1, hp2, _⟩ := hform
@@ -330,7 +329,7 @@ private noncomputable def isoPrism9OfEvenPrism [Finite V] {G : SimpleGraph V}
     by_cases hij : i = j
     · subst hij
       simp only [↓reduceIte]
-      exact path_adj_iff (hpath i).1 _ _
+      exact (hpath i).1.adj_iff _ _
     · rw [ite_eq_right hij,
         prism_cross_adj heven.1 hij (List.getElem_mem _) (List.getElem_mem _),
         hA i k, hA j l, hB i k, hB j l]

@@ -179,7 +179,7 @@ private theorem isPathFrom_of_min_chain {V : Type*} {G : SimpleGraph V} {F : Set
 from `x` to some `z ∈ Q` with at least two vertices, meeting `Q` only at `z`, such that no vertex of
 `R` except the last two is adjacent to a vertex of `Q`. -/
 theorem exists_nearest_path_attachment
-    {V : Type*} [Finite V]
+    {V : Type*}
     (G : SimpleGraph V) (F : Set V) (Q : List V) (x : V)
     (hF : ConnectedSet G F)
     (hQ : IsPathList G Q)
@@ -193,7 +193,6 @@ theorem exists_nearest_path_attachment
       {w : V | w ∈ R} ∩ {w : V | w ∈ Q} = {z} ∧
       ∀ (t d : ℕ) (ht : t + 2 < R.length) (hd : d < Q.length),
         ¬ G.Adj (R[t]'(by omega)) (Q[d]'hd) := by
-  have := Fintype.ofFinite V
   classical
   have hQne : Q ≠ [] := hQ.ne_nil
   let q : V := Q.head hQne

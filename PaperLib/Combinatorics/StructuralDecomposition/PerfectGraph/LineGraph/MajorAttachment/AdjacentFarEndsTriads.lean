@@ -44,7 +44,7 @@ namespace PaperLib.PerfectGraph
 /-- A complete edge at `b₂`, other than `b₁b₂` and missing `e₃`, forces `B₁` to have no complete
 edge. This uses the result on complete edges at a triple junction. -/
 private theorem no_complete_left
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H)
@@ -62,7 +62,6 @@ private theorem no_complete_left
     (hf₂X : f₂ ∈ completeEdges G H K φ Y) (hf₂b : b₂ ∈ f₂)
     (hf₂e : ¬ MeetEdges f₂ e₃) (hf₂ne : f₂ ≠ s(b₁, b₂)) :
     Disjoint (trackEdges B₁) (completeEdges G H K φ Y) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hB₁pos, hB₂pos, hB₃pos, -, hb₁V, hb₂V, hb₃V, hbb₁, hbb₂, hbb₃,
     hb₁b₂, hb₁b₃, hb₂b₃⟩ :=
@@ -139,7 +138,7 @@ private theorem no_complete_left
 /-- The far end `b₂` is a triad. A second `Y`-complete edge at `b₂` would rule out complete edges on
 `B₁` and then contradict `PenultimateIncidence` on the track formed by `B₁`, `e₃` and `b₁b₂`. -/
 theorem second_far_end_triad
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H)
@@ -156,7 +155,6 @@ theorem second_far_end_triad
     (h9 : PenultimateIncidence G H K φ Y y₁ y₂)
     (hadj : H.Adj b₁ b₂) (hXb : s(b₁, b₂) ∈ completeEdges G H K φ Y)
     (heven : Even (trackLength B₁)) : Triad G H K φ Y b₂ := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hB₁pos, hB₂pos, hB₃pos, hbV, hb₁V, hb₂V, hb₃V,
     hbb₁, hbb₂, hbb₃, hb₁b₂, hb₁b₃, hb₂b₃⟩ :=
@@ -233,7 +231,7 @@ theorem second_far_end_triad
 /-- The branch `B₂` is the single edge `e₂`. This follows from `ExtraEdgesMeet` at the triad `b₂`
 and bipartiteness. -/
 theorem second_branch_single_edge
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H)
@@ -250,7 +248,6 @@ theorem second_branch_single_edge
     (hadj : H.Adj b₁ b₂) (heven : Even (trackLength B₁))
     (htriad : Triad G H K φ Y b₂) : trackLength B₂ = 1 ∧ e₂ = s(b, b₂) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hB₁pos, hB₂pos, hB₃pos, hbV, hb₁V, hb₂V, hb₃V,
     hbb₁, hbb₂, hbb₃, hb₁b₂, hb₁b₃, hb₂b₃⟩ :=
     branchChoice_basic G m J hJ n H K hsub φ Y hmin y₁ y₂ Q hQ hQY hy
@@ -283,7 +280,7 @@ theorem second_branch_single_edge
 
 /-- No edge of `X₂` meets a branch-vertex other than `b`, `b₁` and `b₂`. -/
 theorem no_second_extra_edge_away_from_centre
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H)
@@ -302,7 +299,6 @@ theorem no_second_extra_edge_away_from_centre
     (hcb : c ≠ b) (hcb₁ : c ≠ b₁) (hcb₂ : c ≠ b₂) : ∀ d ∈ incidentEdges H c,
         d ∉ extraEdges G H K φ Y y₂ := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hB₁pos, hB₂pos, hB₃pos, hbV, hb₁V, hb₂V, hb₃V,
     hbb₁, hbb₂, hbb₃, hb₁b₂, hb₁b₃, hb₂b₃⟩ :=
     branchChoice_basic G m J hJ n H K hsub φ Y hmin y₁ y₂ Q hQ hQY hy
@@ -340,7 +336,7 @@ theorem no_second_extra_edge_away_from_centre
 
 /-- A branch-vertex other than `b`, `b₁` and `b₂` is not a triad. -/
 theorem not_triad_of_away_from_centre
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H)

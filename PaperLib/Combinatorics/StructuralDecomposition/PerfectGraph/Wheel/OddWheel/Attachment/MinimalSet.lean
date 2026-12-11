@@ -146,7 +146,6 @@ the case without nonadjacent opposite-parity attachments, and `NoLargeMinimalMix
 private theorem outcome_of_minimal_cases [Finite V] (hG : InF6 G) (hwheel : IsWheel G C Y)
     (hC1 : ClaimOneHolds G C Y) (hD : NoLargeMinimalMixedSet G C Y)
     {F : Set V} (hF : IsMixedAttachmentSet G C Y F) : OddWheelAttachmentOutcome G C Y F := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨F', hsub, hgood, hmin⟩ := exists_minimal hF
   refine concl_mono hsub ?_
@@ -207,7 +206,7 @@ private theorem attachments_subset_triple {F : Set V}
   obtain ⟨iw, hiw, hiwe⟩ := List.getElem_of_mem hwC
   have hidx : ∀ (i j : ℕ) (hi : i < C.length) (hj : j < C.length),
       G.Adj (C[i]'hi) (C[j]'hj) → (j = (i + 1) % C.length ∨ i = (j + 1) % C.length) :=
-    fun i j hi hj h => (hole_adj_iff hC hi hj).mp h
+    fun i j hi hj h => (hC.adj_iff hi hj).mp h
   have hmod : ∀ i : ℕ, i < C.length →
       (i + 1) % C.length = if i + 1 = C.length then 0 else i + 1 := by
     intro i hi
@@ -290,8 +289,8 @@ private theorem exists_rotate_prefix_triple (hC : IsHoleList G C) (hn6 : 6 ≤ C
     exact List.take_prefix _ _
   have hcases : ((iu + 1) % C.length = im ∧ (im + 1) % C.length = iw) ∨
       ((iw + 1) % C.length = im ∧ (im + 1) % C.length = iu) := by
-    have h1 := (hole_adj_iff hC hiu him).mp (by rw [hiue, hime]; exact hum)
-    have h2 := (hole_adj_iff hC him hiw).mp (by rw [hime, hiwe]; exact hmw)
+    have h1 := (hC.adj_iff hiu him).mp (by rw [hiue, hime]; exact hum)
+    have h2 := (hC.adj_iff him hiw).mp (by rw [hime, hiwe]; exact hmw)
     rw [hmod iu hiu, hmod im him] at h1
     rw [hmod im him, hmod iw hiw] at h2
     rw [hmod iu hiu, hmod im him, hmod iw hiw]
@@ -309,7 +308,6 @@ three consecutive `Y`-complete rim vertices, giving the third outcome of
 `OddWheelAttachmentOutcome`. -/
 private theorem claimOneHolds_of_wheel [Finite V] (hG : InF6 G)
     (hwheel : IsWheel G C Y) : ClaimOneHolds G C Y := by
-  have := Fintype.ofFinite V
   classical
   intro F hF hno
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hG
@@ -389,7 +387,6 @@ satisfying `IsMixedAttachmentSet` satisfies one of the outcomes. -/
 theorem outcome_of_noLargeMinimalMixedSet [Finite V] (hG : InF6 G) (hwheel : IsWheel G C Y)
     (hD : NoLargeMinimalMixedSet G C Y) {F : Set V} (hF : IsMixedAttachmentSet G C Y F) :
         OddWheelAttachmentOutcome G C Y F :=
-  haveI := Fintype.ofFinite V
   open scoped Classical in
   outcome_of_minimal_cases hG hwheel (claimOneHolds_of_wheel hG hwheel) hD hF
 

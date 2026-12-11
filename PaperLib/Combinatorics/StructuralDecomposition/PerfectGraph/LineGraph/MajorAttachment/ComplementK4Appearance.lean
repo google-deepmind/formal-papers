@@ -560,7 +560,7 @@ private theorem isBranch_of_shortThetaBranchExtension {n : ℕ} {H : SimpleGraph
 theta produces the odd long branch of an overshadowed `K₄` appearance.  The hypotheses are
 phrased entirely in terms of the seven labelled line-graph vertices, so applications need no
 finite-graph computation. -/
-private theorem shortK4OvershadowedAppearance {V : Type*} [Finite V]
+private theorem shortK4OvershadowedAppearance {V : Type*}
     (G : SimpleGraph V) (m : ℕ) (J : SimpleGraph (Fin m))
     (hJiso : Nonempty (J ≃g (⊤ : SimpleGraph (Fin 4))))
     (w : Fin 7 → V) (hwinj : Function.Injective w)
@@ -578,7 +578,6 @@ private theorem shortK4OvershadowedAppearance {V : Type*} [Finite V]
     ∃ (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
         (ψ : H.lineGraph ≃g G.induce K),
       IsAppearance G J H K ∧ IsOvershadowedAppearance G H K ψ := by
-  have := Fintype.ofFinite V
   classical
   let K₀ : Set V := Set.range w
   let φ₀ : shortTheta.lineGraph ≃g G.induce K₀ :=
@@ -727,7 +726,7 @@ private theorem compl_adj_shortK4EdgePattern_endpoints {V : Type*} {n : ℕ}
 
 /-- In the degree-two junction case, with the displayed edges and the even antipath `Q`, the
 complement `Gᶜ` has an overshadowed appearance of `K₄`. -/
-theorem exists_overshadowed_k4_appearance_compl {V : Type*} [Finite V]
+theorem exists_overshadowed_k4_appearance_compl {V : Type*}
     (G : SimpleGraph V) (m : ℕ) (J : SimpleGraph (Fin m))
     (hJiso : Nonempty (J ≃g (⊤ : SimpleGraph (Fin 4))))
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
@@ -759,7 +758,6 @@ theorem exists_overshadowed_k4_appearance_compl {V : Type*} [Finite V]
     ∃ (n' : ℕ) (H' : SimpleGraph (Fin n')) (K' : Set V)
         (ψ : H'.lineGraph ≃g Gᶜ.induce K'),
       IsAppearance Gᶜ J H' K' ∧ IsOvershadowedAppearance Gᶜ H' K' ψ := by
-  have := Fintype.ofFinite V
   classical
   subst e₁ e₂ f₁ f₂ d₁ d₂
   let edge : Fin 7 → H.edgeSet := fun i =>

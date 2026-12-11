@@ -87,7 +87,7 @@ private theorem sides_complete_and_anticonnected {G : SimpleGraph V} {p : List V
     obtain ⟨i, hi, his, hix⟩ := mem_drop_index hxR
     obtain ⟨j, hj, hjs, hjy⟩ := mem_take_index hyL
     rw [← hix, ← hjy] at hadj
-    rcases (path_adj_iff hp hi hj).mp hadj with h | h <;> omega
+    rcases (hp.adj_iff hi hj).mp hadj with h | h <;> omega
   have hRLcomp : Gᶜ.IsCompleteBetween R L := by
     intro x hx y hy
     refine (G.compl_adj x y).2 ⟨?_, hanti hx hy⟩
@@ -210,7 +210,6 @@ theorem leap_antipath_cases [Finite V]
       (∃ w ∈ p.drop (s + 1), ∃ x ∈ p.drop (s + 1),
         ¬ Gᶜ.Adj w x ∧
           IsPathList Gᶜ (w :: ((q ++ [p[s]]) ++ [x]))) := by
-  have := Fintype.ofFinite V
   classical
   have hn3 : 3 ≤ n := by obtain ⟨k, hk⟩ := hnodd; omega
   let L : Set V := {z : V | z ∈ p.take (s - 1)}

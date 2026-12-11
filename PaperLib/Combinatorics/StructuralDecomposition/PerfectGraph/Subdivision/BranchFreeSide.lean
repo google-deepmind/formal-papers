@@ -38,16 +38,14 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
-omit [Fintype W] [DecidableEq W] in
 /-- In a subdivision of a 3-connected graph, each track is a branch. -/
 theorem isBranch_of_isSubdivisionWith [Finite W]
     {U : Type*} [Finite U] {J : SimpleGraph U} {H : SimpleGraph W}
     {ι : U → W} {T : U → U → List W}
     (hJ : IsKConnected J 3) (hS : IsSubdivisionWith J H ι T)
     {u v : U} (huv : J.Adj u v) : IsBranch H (T u v) := by
-  have := Fintype.ofFinite W
   have hrange : Set.range ι ⊆ branchVertices H :=
     range_subset_branchVertices
       hS.inj hS.track hS.len hS.disj hS.new
@@ -61,7 +59,6 @@ theorem isBranch_of_isSubdivisionWith [Finite W]
     (fun w hw hbranch => hS.new u v huv w hw (hbrsub hbranch))
     (hrange ⟨u, rfl⟩) (hrange ⟨v, rfl⟩)
 
-omit [Fintype W] [DecidableEq W] in
 /-- Two distinct common vertices force two subdividing tracks to represent the same original
 edge. -/
 theorem same_original_edge_of_two_common
@@ -117,7 +114,6 @@ theorem same_original_edge_of_two_common
     apply Sym2.eq_iff.mpr
     exact Or.inl ⟨hS.inj (hya.symm.trans hyc), hS.inj (hxb.symm.trans hxd)⟩
 
-omit [Fintype W] [DecidableEq W] in
 /-- A branch-free closed side meeting the interior of a subdividing track forces two distinct
 separator vertices to occur on that track, one on each side of the chosen vertex. -/
 theorem separator_hits_both_sides [Finite W]
@@ -131,7 +127,6 @@ theorem separator_hits_both_sides [Finite W]
     (hzE : (T a b)[k + 1]'(by omega) ∈ E) :
     ∃ (i j : ℕ) (hi : i < (T a b).length) (hj : j < (T a b).length),
       i < k + 1 ∧ k + 1 < j ∧ (T a b)[i]'hi ∈ S ∧ (T a b)[j]'hj ∈ S := by
-  have := Fintype.ofFinite W
   have hq : IsTrackFrom H (T a b) (ι a) (ι b) := hSdata.track a b hab
   have hbranchA : ι a ∈ branchVertices H := by
     rw [branch_eq_range hJ hSdata]
@@ -220,7 +215,6 @@ theorem separator_hits_both_sides [Finite W]
   obtain ⟨j, hjB, hkj, hjS⟩ := hright
   exact ⟨i, j, hiB, hjB, hi, hkj, hiS, hjS⟩
 
-omit [Fintype W] [DecidableEq W] in
 /-- Any edge of `H` whose endpoints lie in a subset contained in a subdividing track `T a b` belongs
 to `trackEdges (T a b)`. -/
 private theorem edges_subset_trackEdges_of_subset
@@ -254,7 +248,6 @@ private theorem edges_subset_trackEdges_of_subset
     rw [hSdata.rev a b hab, trackEdges_reverse] at hemem
     exact hemem
 
-omit [DecidableEq W] [Fintype W] in
 /-- A nonempty branch-free side which is closed under adjacency outside a separator of size at
 most two is contained, vertices and edges, in one branch. -/
 theorem branchless_side_contained [Finite W]
@@ -266,7 +259,6 @@ theorem branchless_side_contained [Finite W]
     ∃ q : List W, IsBranch H q ∧ E ∪ S ⊆ {v : W | v ∈ q} ∧
       {e ∈ H.edgeSet | ∀ w ∈ e, w ∈ E ∪ S} ⊆ trackEdges q := by
   classical
-  have := Fintype.ofFinite W
   obtain ⟨n, J, hJ, hsub⟩ := hc3
   obtain ⟨ι, T, hSdata⟩ := hsub
   obtain ⟨z, hzE⟩ := hEne

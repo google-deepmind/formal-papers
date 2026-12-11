@@ -75,7 +75,7 @@ theorem pathLength_one_of_ends_adj {G : SimpleGraph V} {p : List V} {a b : V}
   have hpos : 0 < p.length := path_length_pos hp.1
   have h0 : p[0]'hpos = a := getElem_zero_of_head? hp.2.1 hpos
   have hl : p[p.length - 1]'(by omega) = b := getElem_last_of_getLast? hp.2.2 hpos
-  have hkey := (path_adj_iff hp.1 hpos (by omega : p.length - 1 < p.length)).mp
+  have hkey := (hp.1.adj_iff hpos (by omega : p.length - 1 < p.length)).mp
     (by rw [h0, hl]; exact hadj)
   rw [pathLength.eq_1]; omega
 
@@ -205,7 +205,7 @@ theorem even_first_complete_index [Finite V] (G : SimpleGraph V) (hG : InF7 G) (
     have hs0 : s = 0 := by
       rw [hrEq'] at hp0r
       obtain ⟨t, ht, hst, -, heq⟩ := (mem_slice_iff P (by omega) hrend).mp hp0r
-      have := (List.Nodup.getElem_inj_iff (path_nodup hP)).mp heq; omega
+      have := (List.Nodup.getElem_inj_iff hP.nodup).mp heq; omega
     subst hs0
     have hrend0 : r.length - 1 < P.length := by simpa using hrend
     have hrEq0 : r = (P.drop 0).take (r.length - 1 - 0 + 1) := by
@@ -215,7 +215,7 @@ theorem even_first_complete_index [Finite V] (G : SimpleGraph V) (hG : InF7 G) (
     have hirlen : i < r.length := by
       rw [hrEq0] at hpir
       obtain ⟨t, ht, -, htr, heq⟩ := (mem_slice_iff P (by omega) hrend0).mp hpir
-      have := (List.Nodup.getElem_inj_iff (path_nodup hP)).mp heq; omega
+      have := (List.Nodup.getElem_inj_iff hP.nodup).mp heq; omega
     have hrle : r.length ≤ i + 1 := by
       by_contra h
       have hmemint : P[i]'hi ∈ interior r := by
@@ -303,7 +303,7 @@ private theorem crossing_hole_absurd [Finite V] (G : SimpleGraph V) (hG : InF7 G
     · rintro ⟨u, hu, w, hw, rfl, huw, huY, hwY⟩
       obtain ⟨a, ha, rfl⟩ := List.getElem_of_mem hu
       obtain ⟨b, hb, rfl⟩ := List.getElem_of_mem hw
-      have habidx := (path_adj_iff hP ha hb).mp huw
+      have habidx := (hP.adj_iff ha hb).mp huw
       have ha1 : 1 ≤ a := by
         by_contra h
         have ha0 : a = 0 := by omega
@@ -369,7 +369,7 @@ private theorem suffix_path_even_of_left_only [Finite V] {G : SimpleGraph V} (hF
       rcases (hXuniq _ (List.getElem_mem ht)).mp hwX with ht0 | htn
       · have hp0 : P[0]'(by omega) = p₁ := getElem_zero_of_head? hhead (by omega)
         rw [← hp0] at ht0
-        have := (List.Nodup.getElem_inj_iff (path_nodup hP)).mp ht0; omega
+        have := (List.Nodup.getElem_inj_iff hP.nodup).mp ht0; omega
       · exact Or.inr htn
   have hRendsNotAdj : ¬ G.Adj v pₙ := by
     have hna := path_ends_not_adj hRfrom.1 (by rw [pathLength.eq_1] at hRlen; omega)
@@ -456,8 +456,8 @@ private theorem left_only_xcomplete_absurd [Finite V] (G : SimpleGraph V) (hG : 
     · obtain ⟨t, ht, hkt, hti, rfl⟩ := (hTmem w).mp hwB
       rcases (hXuniq _ (List.getElem_mem ht)).mp hwX with ht0 | htn
       · have hp0 : P[0]'(by omega) = p₁ := getElem_zero_of_head? hhead (by omega)
-        rw [← hp0] at ht0; have := (List.Nodup.getElem_inj_iff (path_nodup hP)).mp ht0; omega
-      · rw [← hpn] at htn; have := (List.Nodup.getElem_inj_iff (path_nodup hP)).mp htn; omega
+        rw [← hp0] at ht0; have := (List.Nodup.getElem_inj_iff hP.nodup).mp ht0; omega
+      · rw [← hpn] at htn; have := (List.Nodup.getElem_inj_iff hP.nodup).mp htn; omega
   have hTY : ∀ w ∈ T, VertexComplete G w Y ↔ w = P[i]'hi := fun w hw => by
     refine ⟨fun hwY => ?_, by rintro rfl; exact hYi⟩
     rcases List.mem_cons.mp hw with rfl | hwB
@@ -480,7 +480,7 @@ private theorem left_only_xcomplete_absurd [Finite V] (G : SimpleGraph V) (hG : 
     (fun heq => hvP (heq ▸ List.getElem_mem hj)) (path_ne_of_ne_index hP hj hklt (by omega))
     (hc ▸ hAR) hARint
   have hAQeven : Even (pathLength AQ) := even_pathLength_of_witness hBerge
-    ((path_adj_iff hP hklt hi).mpr (Or.inl hik.symm)) hpnX
+    ((hP.adj_iff hklt hi).mpr (Or.inl hik.symm)) hpnX
     (by rw [← hpn]; exact path_not_adj_of_gap hP hnlt hklt (by omega) (by omega))
     (by rw [← hpn]; exact path_not_adj_of_gap hP hnlt hi (by omega) (by omega))
     (by rw [← hpn]; exact path_ne_of_ne_index hP hnlt hklt (by omega))

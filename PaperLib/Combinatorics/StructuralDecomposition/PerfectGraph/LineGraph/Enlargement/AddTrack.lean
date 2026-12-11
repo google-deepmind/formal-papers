@@ -275,7 +275,7 @@ private theorem isBranchExtension_extGraph (H : SimpleGraph W) {l : ℕ} {c₁ c
     (hc : c₁ ≠ c₂) (hl : 0 < l) :
     IsBranchExtension H c₁ c₂ (extGraph H l c₁ c₂) Sum.inl (newTrack l c₁ c₂) where
   inj := Sum.inl_injective
-  oldAdj x y hxy := by
+  map_adj x y hxy := by
     rw [← SimpleGraph.mem_edgeSet, extGraph_edgeSet H l hc]
     exact Or.inl ⟨s(x, y), hxy, rfl⟩
   track := by
@@ -286,7 +286,7 @@ private theorem isBranchExtension_extGraph (H : SimpleGraph W) {l : ℕ} {c₁ c
   length := by
     rw [newTrack_length c₁ c₂ hl]
     omega
-  newInterior x hx := by
+  notMem_range x hx := by
     rw [newTrack_interior] at hx
     obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hx
     rintro ⟨c, hc'⟩

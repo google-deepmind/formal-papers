@@ -61,7 +61,7 @@ private theorem pathLength_one_of_ends_adj
     getElem_zero_of_head? hP.2.1 hpos
   have hn : P[P.length - 1]'(by omega) = b :=
     getElem_last_of_getLast? hP.2.2 hpos
-  have hidx := (path_adj_iff hP.1 hpos
+  have hidx := (hP.1.adj_iff hpos
     (show P.length - 1 < P.length by omega)).mp (by simpa [h0, hn] using hab)
   rw [pathLength.eq_1]
   omega
@@ -125,11 +125,11 @@ private theorem start_adj_head_of_internal
   have hj1 : j = 1 := by
     have hadj : G.Adj (U[0]'hUpos) (U[j]'hj) := by
       simpa [hU0, hjp] using hpw.symm
-    have := (path_adj_iff hU hUpos hj).mp hadj
+    have := (hU.adj_iff hUpos hj).mp hadj
     omega
   have hk1 : k = 1 := by
     have hadj : G.Adj (U[0]'hUpos) (U[k]'hk) := by simpa [hU0, hkn] using hwn
-    have := (path_adj_iff hU hUpos hk).mp hadj
+    have := (hU.adj_iff hUpos hk).mp hadj
     omega
   have hpn : p = n := by
     subst j
@@ -178,13 +178,12 @@ private theorem odd_pathLength_next_term_to_complete_X
     (hSall : ∀ w ∈ S, w = x (t + 1) ∨ w ∈ u.dropLast)
     (hSuniqX : ∀ w ∈ S, VertexComplete G w (wheelSystemX x t) → w = s) :
     Odd (pathLength S) := by
-  have := Fintype.ofFinite V
   classical
   by_contra hnotOdd
   have hSeven : Even (pathLength S) := Nat.not_odd_iff_even.mp hnotOdd
   have hzq : G.Adj z (x (t + 1)) := hzXq _ (Or.inr rfl)
   have hznotu : z ∉ u :=
-    fun h => (List.nodup_cons.mp (path_nodup hpath)).1 (List.mem_cons_of_mem y h)
+    fun h => (List.nodup_cons.mp hpath.nodup).1 (List.mem_cons_of_mem y h)
   have hznotS : z ∉ S := fun hzS =>
     (hSall z hzS).elim (fun h => G.irrefl (h ▸ hzq)) (fun h => hznotu (List.mem_of_mem_dropLast h))
   have hzsingleton : IsPathFrom G [z] z z := by simp [IsPathFrom, IsPathList]
@@ -254,7 +253,6 @@ private theorem splice_paths_length_one {V : Type*} [Finite V] {G : SimpleGraph 
       ∃ QX LY : List V, (IsAntipathFrom G QX q r ∧ ∀ w ∈ interior QX, w ∈ X) ∧
         (IsAntipathFrom G LY s q ∧ ∀ w ∈ interior LY, w ∈ Y) ∧
         Xor (Odd (pathLength QX)) (Odd (pathLength LY)) := by
-  have := Fintype.ofFinite V
   classical
   let P := S.reverse ++ Rp.tail
   have hP : IsPathFrom G P s r := by
@@ -387,7 +385,6 @@ theorem short_paths_of_complete_segment_vertex
             G.Adj (x (t + 1)) a ∧
             G.Adj (x (t + 1)) b ∧
             G.Adj (x (t + 1)) z := by
-  have := Fintype.ofFinite V
   classical
   have hcons := wheel_system_tail_facts hT hTshape hA₀ hhub hu
   obtain ⟨-, -, hA₀sub, -, hAconn, -, hAnoX, hxNbr, -, hXanti, -, -, hqX, hqYy, hqXnc, hzXq,

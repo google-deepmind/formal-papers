@@ -274,7 +274,6 @@ theorem exists_two_nonComplete_opposite [Finite V] {G : SimpleGraph V}
     ∃ u w : V, u ∈ C ∧ w ∈ C ∧ ¬ VertexComplete G u Y ∧ ¬ VertexComplete G w Y ∧
       OppositeWheelParity G C Y u w := by
   classical
-  have := Fintype.ofFinite V
   have heven := even_cycCount_of_wheel hBerge hw
   have hhole : IsHoleList G C := hw.isHoleList
   have hn6 : 6 ≤ C.length := hw.six_le_holeLength

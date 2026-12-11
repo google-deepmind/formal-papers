@@ -46,9 +46,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `(S, N)` be a `J`-strip system in a Berge graph `G`, where `J` is 3-connected. Let `R u v`
 be a `uv`-rung for every edge `uv` of `J`, with `R v u` the reverse of `R u v`. Then for some `n`
 there is a graph `H` on `Fin n` such that the choice of rungs `R` forms `L(H)`. -/

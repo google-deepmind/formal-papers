@@ -48,7 +48,6 @@ theorem not_connectedSet_union_and_components_of_anticomplete
       ∃ C_S C_T : Set V,
         IsComponent H (S ∪ T) C_S ∧ C_S ⊆ S ∧
         IsComponent H (S ∪ T) C_T ∧ C_T ⊆ T := by
-  have := Fintype.ofFinite V
   obtain ⟨s, hs⟩ := hS
   obtain ⟨t, ht⟩ := hT
   have hnotConnected : ¬ ConnectedSet H (S ∪ T) := by

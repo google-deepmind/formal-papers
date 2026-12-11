@@ -81,11 +81,11 @@ theorem orientation_of_anticomplete_end [Finite V] (G : SimpleGraph V) (hG : InF
   have h1z : x₁ ≠ z := hzx₁.ne'
   have hleft : VertexAnticomplete G x₀ {a : V | a ∈ interior T} → x₀ = c₃ := by
     intro hanti
-    obtain ⟨r⟩ := exists_catchingRegion hw hzC hnb hTeq hT hwC hwz havoid hint h3 hanti
-    have hsY := vertexComplete_other_neighbour_of_inactive hG hw hzC hnb h0Y hzY h1Y r
-    have ⟨hzs, _, _, _, hx₀s, _⟩ := r.pnb
-    have hedge := hexh x₀ r.s hx₀C r.sC ⟨hx₀s, h0Y, hsY⟩
-    have hsz : r.s ≠ z := hzs.symm
+    obtain ⟨s, _, hr⟩ := exists_catchingRegion hw hzC hnb hTeq hT hwC hwz havoid hint h3 hanti
+    have hsY := vertexComplete_other_neighbour_of_inactive hG hw hzC hnb h0Y hzY h1Y hr
+    have ⟨hzs, _, _, _, hx₀s, _⟩ := hr.isRimNeighbours
+    have hedge := hexh x₀ s hx₀C hr.s_mem_C ⟨hx₀s, h0Y, hsY⟩
+    have hsz : s ≠ z := hzs.symm
     simp only [Set.pair_eq_pair_iff] at hedge
     rcases hedge with (⟨_, he⟩ | ⟨he, _⟩) | (⟨he, _⟩ | ⟨he, _⟩) |
         (⟨he, _⟩ | ⟨he, _⟩) | (⟨he, _⟩ | ⟨he, _⟩)
@@ -106,12 +106,12 @@ theorem orientation_of_anticomplete_end [Finite V] (G : SimpleGraph V) (hG : InF
         tauto
       rwa [heq]
     have hnb' := isRimNeighbours_symm hnb
-    obtain ⟨r⟩ := exists_catchingRegion hw hzC hnb' hTeq hT hwC hwz
+    obtain ⟨s, _, hr⟩ := exists_catchingRegion hw hzC hnb' hTeq hT hwC hwz
       (fun a ha => (havoid a ha).symm) hint h3' hanti
-    have hsY := vertexComplete_other_neighbour_of_inactive hG hw hzC hnb' h1Y hzY h0Y r
-    have ⟨hzs, _, _, _, hx₁s, _⟩ := r.pnb
-    have hedge := hexh x₁ r.s hx₁C r.sC ⟨hx₁s, h1Y, hsY⟩
-    have hsz : r.s ≠ z := hzs.symm
+    have hsY := vertexComplete_other_neighbour_of_inactive hG hw hzC hnb' h1Y hzY h0Y hr
+    have ⟨hzs, _, _, _, hx₁s, _⟩ := hr.isRimNeighbours
+    have hedge := hexh x₁ s hx₁C hr.s_mem_C ⟨hx₁s, h1Y, hsY⟩
+    have hsz : s ≠ z := hzs.symm
     simp only [Set.pair_eq_pair_iff] at hedge
     rcases hedge with (⟨he, _⟩ | ⟨he, _⟩) | (⟨he, _⟩ | ⟨_, he⟩) |
         (⟨he, _⟩ | ⟨he, _⟩) | (⟨he, _⟩ | ⟨he, _⟩)

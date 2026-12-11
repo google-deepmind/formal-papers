@@ -94,7 +94,6 @@ private theorem odd_path_endgame [Finite V] {G : SimpleGraph V} (hG : InF6 G)
     (hf₁ : f₁ ∈ interior W) (hfk : fk ∈ interior W) (hne : f₁ ≠ fk)
     (hnbr₁ : ∀ u : V, u ∈ C → G.Adj f₁ u → u = p₁ ∨ pi u ≠ pi p₁)
     (hnbrk : ∀ u : V, u ∈ C → G.Adj fk u → pi u ≠ pi p₁) : False := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hG
   have hYanti := hw.anticonnected
@@ -183,17 +182,17 @@ private theorem FirstEndCtx.isBerge (_ctx : FirstEndCtx h hs D S hpos) : IsBerge
 
 /-- The hub `Y` is anticonnected. -/
 private theorem FirstEndCtx.hYanti (_ctx : FirstEndCtx h hs D S hpos) : AnticonnectedSet G Y := by
-  have hYanti := h.wheel.anticonnected
+  have hYanti := h.isWheel.anticonnected
   exact hYanti
 
 /-- The rim `C` is disjoint from the hub `Y`. -/
 private theorem FirstEndCtx.hCY (_ctx : FirstEndCtx h hs D S hpos) : ∀ z ∈ C, z ∉ Y := by
-  have hCY := h.wheel.notMem
+  have hCY := h.isWheel.notMem
   exact hCY
 
 /-- The reoriented rim `D` has length at least six. -/
 private theorem FirstEndCtx.hD6 (ctx : FirstEndCtx h hs D S hpos) : 6 ≤ D.length := by
-  have : 6 ≤ C.length := h.wheel.six_le_holeLength
+  have : 6 ≤ C.length := h.isWheel.six_le_holeLength
   have := ctx.hDn
   omega
 
@@ -214,20 +213,20 @@ private theorem FirstEndCtx.hcycn (ctx : FirstEndCtx h hs D S hpos) :
 
 /-- The interior path `S` has length at least two. -/
 private theorem FirstEndCtx.hS2 (ctx : FirstEndCtx h hs D S hpos) : 2 ≤ S.length := by
-  have := h.len; have := ctx.hSlen; omega
+  have := h.four_le_length; have := ctx.hSlen; omega
 
 /-- Every vertex of `S` avoids `C`. -/
 private theorem FirstEndCtx.hSnotC (ctx : FirstEndCtx h hs D S hpos) : ∀ z ∈ S, z ∉ C :=
-  fun z hz => h.notC z (ctx.hSmemF z hz)
+  fun z hz => h.notMem_C z (ctx.hSmemF z hz)
 
 /-- Every vertex of `S` avoids `Y`. -/
 private theorem FirstEndCtx.hSnotY (ctx : FirstEndCtx h hs D S hpos) : ∀ z ∈ S, z ∉ Y :=
-  fun z hz => h.notY z (ctx.hSmemF z hz)
+  fun z hz => h.notMem_Y z (ctx.hSmemF z hz)
 
 /-- No vertex of `S` is `Y`-complete. -/
 private theorem FirstEndCtx.hSnc (ctx : FirstEndCtx h hs D S hpos) :
     ∀ z ∈ S, ¬ VertexComplete G z Y :=
-  fun z hz => h.notComplete z (ctx.hSmemF z hz)
+  fun z hz => h.not_vertexComplete z (ctx.hSmemF z hz)
 
 /-- Any edge between `F` and `C` either uses `fk` or hits `p₁` or `p₂`. -/
 private theorem FirstEndCtx.hFCedge (_ctx : FirstEndCtx h hs D S hpos) :
@@ -236,7 +235,7 @@ private theorem FirstEndCtx.hFCedge (_ctx : FirstEndCtx h hs D S hpos) :
   by_cases hffk : f = fk
   · exact Or.inl hffk
   · have huX : u ∈ rimAttachments G C (F \ {fk}) := ⟨hu, f, ⟨hf, hffk⟩, hadj.symm⟩
-    rw [hs.X₁eq] at huX
+    rw [hs.rimAttachments_eq_pair] at huX
     exact Or.inr (by simpa only [Set.mem_insert_iff, Set.mem_singleton_iff] using huX)
 
 /-- The only neighbour of `p₁` in `F` is `f₁`. -/
@@ -244,7 +243,7 @@ private theorem FirstEndCtx.hp₁_unique (_ctx : FirstEndCtx h hs D S hpos) :
     ∀ f ∈ F, G.Adj p₁ f → f = f₁ := by
   intro f hf hadj
   by_contra hne
-  exact hs.p₁notX₂ ⟨hs.p₁C, f, ⟨hf, hne⟩, hadj⟩
+  exact hs.p₁_notMem_rimAttachments ⟨hs.p₁_mem_C, f, ⟨hf, hne⟩, hadj⟩
 
 /-- Every rim neighbour of `fk` has wheel parity different from `p₁`. -/
 private theorem FirstEndCtx.hfkpi (_ctx : FirstEndCtx h hs D S hpos) :
@@ -253,11 +252,11 @@ private theorem FirstEndCtx.hfkpi (_ctx : FirstEndCtx h hs D S hpos) :
   have huX : u ∈ rimAttachments G C (F \ {f₁}) :=
     ⟨hu, fk, ⟨AttachmentPathConfig.last_mem h,
       fun he => AttachmentPathConfig.first_ne_last h he.symm⟩, hadj.symm⟩
-  exact hs.piNe (heq.symm.trans (hs.X₂par u huX))
+  exact hs.parity_ne (heq.symm.trans (hs.parity_eq_of_mem_rimAttachments u huX))
 
 /-- `fk` is not adjacent to `p₁`. -/
 private theorem FirstEndCtx.hfkp₁ (ctx : FirstEndCtx h hs D S hpos) : ¬ G.Adj fk p₁ :=
-  fun hadj => ctx.hfkpi p₁ hs.p₁C hadj rfl
+  fun hadj => ctx.hfkpi p₁ hs.p₁_mem_C hadj rfl
 
 /-- `fk` has a rim neighbour at some cyclic index `r₀i ≥ 2`. -/
 private theorem FirstEndCtx.exists_fk_nbr_outside_edge (ctx : FirstEndCtx h hs D S hpos) :
@@ -274,11 +273,12 @@ private theorem FirstEndCtx.exists_fk_nbr_outside_edge (ctx : FirstEndCtx h hs D
         · exact Or.inl hu1
         · exact Or.inr (hc u huC huf.symm hu1)
       · exact hup
-    rcases hall x₁ h.att₁ with hx | hx <;> rcases hall x₂ h.att₂ with hy | hy
-    · exact h.opp.1 (hx.trans hy.symm)
-    · exact h.nadj (hx ▸ hy ▸ hs.adj12)
-    · exact h.nadj (hx ▸ hy ▸ hs.adj12.symm)
-    · exact h.opp.1 (hx.trans hy.symm)
+    rcases hall x₁ h.x₁_mem_rimAttachments with hx | hx <;>
+      rcases hall x₂ h.x₂_mem_rimAttachments with hy | hy
+    · exact h.oppositeWheelParity.1 (hx.trans hy.symm)
+    · exact h.not_adj (hx ▸ hy ▸ hs.adj_p₁_p₂)
+    · exact h.not_adj (hx ▸ hy ▸ hs.adj_p₁_p₂.symm)
+    · exact h.oppositeWheelParity.1 (hx.trans hy.symm)
   obtain ⟨r₀i, hr₀il, hr₀ie⟩ := cyc_surj hpos ((ctx.hDC r₀).mpr hr₀C)
   have hr₀i2 : 2 ≤ r₀i := by
     by_contra hc
@@ -292,13 +292,12 @@ private theorem FirstEndCtx.exists_fk_nbr_outside_edge (ctx : FirstEndCtx h hs D
 
 /-- If `p₂` sees only `f₁` in `F` and `fk` has a unique rim neighbour `r₀i ≥ 2`, the two holes
 formed on either side of `r₀i` have incompatible parities. -/
-private theorem FirstEndCtx.false_of_unique_fk_nbr [Finite V]
+private theorem FirstEndCtx.false_of_unique_fk_nbr
     (ctx : FirstEndCtx h hs D S hpos)
     (hp₂f₁ : G.Adj p₂ f₁) (hp₂_unique : ∀ g ∈ F, G.Adj p₂ g → g = f₁)
     {r₀i : ℕ} (hr₀i2 : 2 ≤ r₀i) (hr₀il : r₀i < D.length)
     (hfr₀ : G.Adj fk (cyc D hpos r₀i))
     (huniq : ∀ t : ℕ, 2 ≤ t → t < D.length → G.Adj fk (cyc D hpos t) → t = r₀i) : False := by
-  have := Fintype.ofFinite V
   have hD6 := ctx.hD6
   have hfkne := AttachmentPathConfig.first_ne_last h
   have hfkF := AttachmentPathConfig.last_mem h
@@ -352,17 +351,17 @@ private theorem FirstEndCtx.false_of_unique_fk_nbr [Finite V]
           · subst t
             have he : cyc D hpos (r₀i + (D.length - r₀i)) = p₁ := by
               rw [show r₀i + (D.length - r₀i) = D.length by omega, ctx.hcycn]
-            exact absurd (he.symm.trans hu) hs.adj12.ne
+            exact absurd (he.symm.trans hu) hs.adj_p₁_p₂.ne
           · exact absurd (hu.trans ctx.hp₂.symm)
               (cyc_ne ctx.hD hpos (show r₀i + t < D.length by omega) (by omega) (by omega))
     · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
       · rw [Nat.add_zero]; exact hfr₀
       · rw [show r₀i + (D.length - r₀i) = D.length by omega, ctx.hcycn]
-        exact hs.adjp₁f₁.symm
+        exact hs.adj_p₁_f₁.symm
   have heL := ctx.isBerge.even_of_isHoleList hleft
   have heR := ctx.isBerge.even_of_isHoleList hright
-  have heC := ctx.isBerge.even_of_isHoleList h.wheel.isHoleList
-  have hP4 := h.len; have hDn := ctx.hDn
+  have heC := ctx.isBerge.even_of_isHoleList h.isWheel.isHoleList
+  have hP4 := h.four_le_length; have hDn := ctx.hDn
   simp only [holeLength, List.length_append, List.length_reverse, cycArc_length,
     ctx.hSlen] at heL heR heC
   obtain ⟨a, ha⟩ := heL; obtain ⟨b, hb⟩ := heR; obtain ⟨c, hc⟩ := heC
@@ -394,18 +393,17 @@ private theorem FirstEndCtx.complementary_arcs_cross_adj
       have hbound : b + t = b ∧ 1 + s = a ∧ b = a + 1 := by
         rcases hi with h | h | h | h <;> omega
       exact absurd (by rw [← hbound.2.1, ← hbound.1, hsy, htx]; exact hadj.symm) habnadj
-  · rintro ⟨rfl, rfl⟩; exact hs.adj12
+  · rintro ⟨rfl, rfl⟩; exact hs.adj_p₁_p₂
 
 /-- If `p₂` sees only `f₁` in `F` and `fk` has two nonadjacent rim neighbours `a < b`, then `fk`
 can be linked onto the triangle `p₁ p₂ f₁`, contradicting `adj_two_of_linked_onto_triangle`. -/
-private theorem FirstEndCtx.false_of_nonadj_fk_nbrs [Finite V]
+private theorem FirstEndCtx.false_of_nonadj_fk_nbrs
     (ctx : FirstEndCtx h hs D S hpos)
     (hp₂f₁ : G.Adj p₂ f₁) (hp₂_unique : ∀ g ∈ F, G.Adj p₂ g → g = f₁)
     (hp₂no : ∀ g ∈ F \ {f₁}, ¬ G.Adj p₂ g)
     {a b : ℕ} (ha2 : 2 ≤ a) (hablt : a < b) (hbl : b < D.length)
     (hfa : G.Adj fk (cyc D hpos a)) (hfb : G.Adj fk (cyc D hpos b))
     (habnadj : ¬ G.Adj (cyc D hpos a) (cyc D hpos b)) : False := by
-  have := Fintype.ofFinite V
   have hD6 := ctx.hD6; have hS2 := ctx.hS2
   have hfkne := AttachmentPathConfig.first_ne_last h
   have hfkF := AttachmentPathConfig.last_mem h
@@ -424,7 +422,7 @@ private theorem FirstEndCtx.false_of_nonadj_fk_nbrs [Finite V]
   have hTsub : ∀ z ∈ T, z ∈ S := fun z hz => List.mem_of_mem_dropLast hz
   have hfkT : fk ∉ T := by
     intro hmem
-    have hh := (mem_dropLast_iff (path_nodup ctx.hS.1) (path_ne_nil ctx.hS.1)).mp hmem
+    have hh := (mem_dropLast_iff ctx.hS.1.nodup ctx.hS.1.ne_nil).mp hmem
     exact hh.2 (by rw [← Option.some_inj, ← List.getLast?_eq_some_getLast]; exact ctx.hS.2.2.symm)
   have hBT : ∀ z ∈ B, z ∉ T := fun z hzB hzT => ctx.hSnotC z (hTsub z hzT) ((ctx.hDC z).mp (by
     rw [List.mem_reverse] at hzB
@@ -456,11 +454,11 @@ private theorem FirstEndCtx.false_of_nonadj_fk_nbrs [Finite V]
       · rcases hxp with hxp | hxp
         · exact ⟨hxp, ctx.hp₁_unique z (ctx.hSmemF z hzS) (hxp ▸ hadj)⟩
         · by_cases he : b + t = D.length
-          · exact absurd ((htx.symm.trans (by rw [he, ctx.hcycn])).symm.trans hxp) hs.adj12.ne
+          · exact absurd ((htx.symm.trans (by rw [he, ctx.hcycn])).symm.trans hxp) hs.adj_p₁_p₂.ne
           · have hm := cyc_inj ctx.hD hpos (htx.trans (hxp.trans ctx.hp₂.symm))
             rw [Nat.mod_eq_of_lt (by omega : b + t < D.length),
               Nat.mod_eq_of_lt (by omega : 1 < D.length)] at hm; omega
-    · rintro ⟨rfl, rfl⟩; exact hs.adjp₁f₁
+    · rintro ⟨rfl, rfl⟩; exact hs.adj_p₁_f₁
   have hATcross : ∀ x ∈ A, ∀ z ∈ T, (G.Adj x z ↔ x = p₂ ∧ z = f₁) := by
     intro x hx z hz
     have hzS := hTsub z hz
@@ -526,7 +524,7 @@ private theorem FirstEndCtx.false_of_adj_fk_nbrs (ctx : FirstEndCtx h hs D S hpo
         · exact Or.inl ⟨hp₂_unique p hpF (hq2 ▸ hadj.symm), Or.inr (hq2.trans ctx.hp₂.symm)⟩
     · rintro (⟨rfl, hq⟩ | ⟨rfl, hq⟩)
       · rcases hq with rfl | rfl
-        · rw [ctx.hp₁]; exact hs.adjp₁f₁.symm
+        · rw [ctx.hp₁]; exact hs.adj_p₁_f₁.symm
         · rw [ctx.hp₂]; exact hp₂f₁.symm
       · rcases hq with rfl | rfl
         · exact hfa
@@ -537,13 +535,13 @@ private theorem FirstEndCtx.false_of_adj_fk_nbrs (ctx : FirstEndCtx h hs D S hpo
   exact hnoLong hprism
 
 /-- `p₂` has a neighbour in `F \ {f₁}`. -/
-private theorem FirstEndCtx.exists_adj_p2_sdiff_first [Finite V]
+private theorem FirstEndCtx.exists_adj_p2_sdiff_first
     (ctx : FirstEndCtx h hs D S hpos)
     {r₀i : ℕ} (hr₀i2 : 2 ≤ r₀i) (hr₀il : r₀i < D.length) (hfr₀ : G.Adj fk (cyc D hpos r₀i)) :
     ∃ g ∈ F \ {f₁}, G.Adj p₂ g := by
   by_contra hp₂no
   push Not at hp₂no
-  have hp₂X₁ : p₂ ∈ rimAttachments G C (F \ {fk}) := by rw [hs.X₁eq]; simp
+  have hp₂X₁ : p₂ ∈ rimAttachments G C (F \ {fk}) := by rw [hs.rimAttachments_eq_pair]; simp
   obtain ⟨-, g₁, hg₁F, hp₂g₁⟩ := hp₂X₁
   have hg₁f₁ : g₁ = f₁ := by by_contra hne; exact hp₂no g₁ ⟨hg₁F.1, hne⟩ hp₂g₁
   have hp₂f₁ : G.Adj p₂ f₁ := hg₁f₁ ▸ hp₂g₁
@@ -596,7 +594,6 @@ private theorem FirstEndCtx.hole_complete_of_max_fk_nbr [Finite V]
       {w : V | w ∈ (S.reverse ++ (cycArc D hpos j (D.length - j + 1)).reverse) ∧
         VertexComplete G w Y} = {p₁, cyc D hpos (D.length - 1)} ∧
       VertexComplete G (cyc D hpos (D.length - 1)) Y := by
-  have := Fintype.ofFinite V
   have hD6 := ctx.hD6
   have hH₁ : IsHoleList G (S.reverse ++ (cycArc D hpos j (D.length - j + 1)).reverse) := by
     refine hole_of_path_and_arc ctx.hD hpos
@@ -624,22 +621,22 @@ private theorem FirstEndCtx.hole_complete_of_max_fk_nbr [Finite V]
           · subst t
             have he : cyc D hpos (j + (D.length - j)) = p₁ := by
               rw [show j + (D.length - j) = D.length by omega, ctx.hcycn]
-            exact absurd (he.symm.trans hu) hs.adj12.ne
+            exact absurd (he.symm.trans hu) hs.adj_p₁_p₂.ne
           · exact absurd (hu.trans ctx.hp₂.symm)
               (cyc_ne ctx.hD hpos (show j + t < D.length by omega) (by omega) (by omega))
     · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
       · exact hfkj
-      · rw [show j + (D.length - j) = D.length by omega, ctx.hcycn]; exact hs.adjp₁f₁.symm
-  have hcycEven := even_cycCount_of_wheel ctx.isBerge h.wheel
+      · rw [show j + (D.length - j) = D.length by omega, ctx.hcycn]; exact hs.adj_p₁_f₁.symm
+  have hcycEven := even_cycCount_of_wheel ctx.isBerge h.isWheel
   have hstepD : ∀ u v : V, u ∈ D → v ∈ D → G.Adj u v → (pi u ≠ pi v ↔ EdgeComplete G Y u v) :=
-    fun u v hu hv huv => parity_step h.wheel.isHoleList hcycEven hs.piSpec
+    fun u v hu hv huv => parity_step h.isWheel.isHoleList hcycEven hs.sameWheelParity_iff
       ((ctx.hDC u).mp hu) ((ctx.hDC v).mp hv) huv
   have hpij : pi (cyc D hpos j) ≠ pi (cyc D hpos (j + (D.length - j))) := by
     rw [show j + (D.length - j) = D.length by omega, ctx.hcycn]
     exact ctx.hfkpi _ (ctx.hcycC j) hfkj
   obtain ⟨hHpar, -, c₁, d₁, hHset, hc₁d₁, hadjc₁d₁⟩ :=
     hole_unique_completeEdge ctx.hD hpos ctx.isBerge ctx.hYanti
-      (fun z hzD => ctx.hCY z ((ctx.hDC z).mp hzD)) hs.pi2 hstepD
+      (fun z hzD => ctx.hCY z ((ctx.hDC z).mp hzD)) hs.parity_lt_two hstepD
       (show 1 ≤ D.length - j by omega) (show D.length - j + 2 ≤ D.length by omega)
       (fun z hz => ctx.hSnotY z (List.mem_reverse.mp hz))
       (fun z hz => ctx.hSnc z (List.mem_reverse.mp hz)) hpij hH₁
@@ -649,7 +646,8 @@ private theorem FirstEndCtx.hole_complete_of_max_fk_nbr [Finite V]
     exact ⟨D.length - j, by omega, by rw [show j + (D.length - j) = D.length by omega, ctx.hcycn]⟩
   have hp₁pair : p₁ = c₁ ∨ p₁ = d₁ := by
     have hm : p₁ ∈ {w : V | w ∈ (S.reverse ++
-        (cycArc D hpos j (D.length - j + 1)).reverse) ∧ VertexComplete G w Y} := ⟨hp₁H, hs.yc1⟩
+        (cycArc D hpos j (D.length - j + 1)).reverse) ∧ VertexComplete G w Y} :=
+      ⟨hp₁H, hs.vertexComplete_p₁⟩
     rw [hHset] at hm; simpa using hm
   have hother : ∀ q : V, q ∈ (S.reverse ++ (cycArc D hpos j (D.length - j + 1)).reverse) →
       VertexComplete G q Y → q ≠ p₁ → G.Adj p₁ q → q = cyc D hpos (D.length - 1) := by
@@ -694,11 +692,10 @@ private theorem FirstEndCtx.exists_mid_complete_lt [Finite V]
         VertexComplete G w Y} = {p₁, cyc D hpos (D.length - 1)})
     (hpnY : VertexComplete G (cyc D hpos (D.length - 1)) Y) :
     ∃ s : ℕ, 3 ≤ s ∧ s < j ∧ s + 2 ≤ D.length ∧ VertexComplete G (cyc D hpos s) Y := by
-  have := Fintype.ofFinite V
   have hD6 := ctx.hD6
-  have hcycEven := even_cycCount_of_wheel ctx.isBerge h.wheel
+  have hcycEven := even_cycCount_of_wheel ctx.isBerge h.isWheel
   have hstepD : ∀ u v : V, u ∈ D → v ∈ D → G.Adj u v → (pi u ≠ pi v ↔ EdgeComplete G Y u v) :=
-    fun u v hu hv huv => parity_step h.wheel.isHoleList hcycEven hs.piSpec
+    fun u v hu hv huv => parity_step h.isWheel.isHoleList hcycEven hs.sameWheelParity_iff
       ((ctx.hDC u).mp hu) ((ctx.hDC v).mp hv) huv
   obtain ⟨s, hs3, hsn, hsY⟩ :
       ∃ s : ℕ, 3 ≤ s ∧ s + 2 ≤ D.length ∧ VertexComplete G (cyc D hpos s) Y := by
@@ -712,12 +709,13 @@ private theorem FirstEndCtx.exists_mid_complete_lt [Finite V]
       rw [Nat.zero_mod, show D.length - 1 + 1 = D.length by omega, Nat.mod_self]
     have hpi01 : pi (cyc D hpos 0) ≠ pi (cyc D hpos 1) :=
       (hstepD _ _ (cyc_mem hpos _) (cyc_mem hpos _) (hadjsucc 0)).mpr
-        ⟨hadjsucc 0, by simpa only [ctx.hp₁] using hs.yc1, by simpa only [ctx.hp₂] using hs.yc2⟩
+        ⟨hadjsucc 0, by simpa only [ctx.hp₁] using hs.vertexComplete_p₁,
+          by simpa only [ctx.hp₂] using hs.vertexComplete_p₂⟩
     have hpi0n : pi (cyc D hpos 0) ≠ pi (cyc D hpos (D.length - 1)) :=
       (hstepD _ _ (cyc_mem hpos _) (cyc_mem hpos _) hadjwrap).mpr
-        ⟨hadjwrap, by simpa only [ctx.hp₁] using hs.yc1, hpnY⟩
+        ⟨hadjwrap, by simpa only [ctx.hp₁] using hs.vertexComplete_p₁, hpnY⟩
     have htel := parity_telescope (G := G) (C := D) (Y := Y) (π := pi)
-      hs.pi2 hstepD (fun t => cyc D hpos t) 2 (D.length - 1) (by omega)
+      hs.parity_lt_two hstepD (fun t => cyc D hpos t) 2 (D.length - 1) (by omega)
       (fun t _ _ => cyc_mem hpos t) (fun t _ _ => hadjsucc t)
     have hempty : (Finset.Ico 2 (D.length - 1)).filter
         (fun t => EdgeComplete G Y (cyc D hpos t) (cyc D hpos (t + 1))) = ∅ := by
@@ -734,9 +732,10 @@ private theorem FirstEndCtx.exists_mid_complete_lt [Finite V]
       intro hY2
       have hpi12 : pi (cyc D hpos 1) ≠ pi (cyc D hpos 2) :=
         (hstepD _ _ (cyc_mem hpos _) (cyc_mem hpos _) (hadjsucc 1)).mpr
-          ⟨hadjsucc 1, by simpa only [ctx.hp₂] using hs.yc2, hY2⟩
-      have h0 := hs.pi2 (cyc D hpos 0); have h1 := hs.pi2 (cyc D hpos 1)
-      have h2 := hs.pi2 (cyc D hpos 2); have hn := hs.pi2 (cyc D hpos (D.length - 1))
+          ⟨hadjsucc 1, by simpa only [ctx.hp₂] using hs.vertexComplete_p₂, hY2⟩
+      have h0 := hs.parity_lt_two (cyc D hpos 0); have h1 := hs.parity_lt_two (cyc D hpos 1)
+      have h2 := hs.parity_lt_two (cyc D hpos 2)
+      have hn := hs.parity_lt_two (cyc D hpos (D.length - 1))
       omega
     have hall : ∀ z : V, z ∈ C → VertexComplete G z Y →
         z = p₁ ∨ z = p₂ ∨ z = cyc D hpos (D.length - 1) := by
@@ -750,7 +749,7 @@ private theorem FirstEndCtx.exists_mid_complete_lt [Finite V]
       · exact hnotY2 (by rw [← htz] at hzY; simpa only [ht2] using hzY)
       · exact hnoMid t (by omega) (by omega) (htz ▸ hzY)
     obtain ⟨A, B, E, K, hAC, hBC, hEC, hKC, hAY, hBY, hEY, hKY,
-        hAB, hAE, hAK, hBE, hBK, hEK⟩ := exists_four_vertexComplete_of_isWheel h.wheel
+        hAB, hAE, hAK, hBE, hBK, hEK⟩ := exists_four_vertexComplete_of_isWheel h.isWheel
     exact false_of_four_distinct_in_three (hall A hAC hAY) (hall B hBC hBY)
       (hall E hEC hEY) (hall K hKC hKY) hAB hAE hAK hBE hBK hEK
   have hsj : s < j := by
@@ -782,7 +781,6 @@ private theorem FirstEndCtx.even_path_p2_to_pn [Finite V]
         VertexComplete G w Y} = {p₁, cyc D hpos (D.length - 1)})
     (hpnY : VertexComplete G (cyc D hpos (D.length - 1)) Y) :
     Even (pathLength (R₂ ++ cycArc D hpos j (D.length - j))) := by
-  have := Fintype.ofFinite V
   let A₁ : List V := cycArc D hpos j (D.length - j)
   have hA₁ : IsPathFrom G A₁ (cyc D hpos j) (cyc D hpos (D.length - 1)) := by
     have hh := cycArc_isPathFrom ctx.hD hpos (a := j) (L := D.length - j) (by omega) (by omega)
@@ -794,7 +792,7 @@ private theorem FirstEndCtx.even_path_p2_to_pn [Finite V]
     · have hi := cyc_inj ctx.hD hpos (htx.trans ctx.hp₂.symm)
       rw [Nat.mod_eq_of_lt (show j + t < D.length by omega),
         Nat.mod_eq_of_lt (show 1 < D.length by omega)] at hi; omega
-    · exact h.notC x hxF.1 (htx ▸ ctx.hcycC _)
+    · exact h.notMem_C x hxF.1 (htx ▸ ctx.hcycC _)
   have hR₂A₁cross : ∀ x ∈ R₂, ∀ y ∈ A₁, (G.Adj x y ↔ x = fk ∧ y = cyc D hpos j) := by
     intro x hxR y hyA
     obtain ⟨t, ht, hty⟩ := (mem_cycArc hpos).mp hyA
@@ -821,7 +819,7 @@ private theorem FirstEndCtx.even_path_p2_to_pn [Finite V]
     rcases List.mem_append.mp hx with hxR | hxA
     · rcases hR₂shape x hxR with rfl | hxF
       · simpa only [ctx.hp₂] using ctx.hcycY 1
-      · exact h.notY x hxF.1
+      · exact h.notMem_Y x hxF.1
     · obtain ⟨t, _, rfl⟩ := (mem_cycArc hpos).mp hxA; exact ctx.hcycY (j + t)
   have hW₂₁int : ∀ x ∈ interior (R₂ ++ A₁), ¬ VertexComplete G x Y ∧ ¬ G.Adj p₁ x := by
     intro x hx
@@ -829,7 +827,7 @@ private theorem FirstEndCtx.even_path_p2_to_pn [Finite V]
     rcases List.mem_append.mp hxW with hxR | hxA
     · rcases hR₂shape x hxR with hxp₂ | hxF
       · exact absurd hxp₂ hxne2
-      · exact ⟨h.notComplete x hxF.1, fun hadj => hxF.2 (ctx.hp₁_unique x hxF.1 hadj)⟩
+      · exact ⟨h.not_vertexComplete x hxF.1, fun hadj => hxF.2 (ctx.hp₁_unique x hxF.1 hadj)⟩
     · obtain ⟨t, ht, htx⟩ := (mem_cycArc hpos).mp hxA
       have he : j + t < D.length := by omega
       refine ⟨?_, ?_⟩
@@ -848,7 +846,8 @@ private theorem FirstEndCtx.even_path_p2_to_pn [Finite V]
         have hend : j + t = D.length - 1 := by rcases hi with hi | hi | hi | hi <;> omega
         exact hxnen (by rw [← htx, hend])
   refine even_of_clean ctx.isBerge ctx.hYanti hW₂₁ ?_ hW₂₁Y
-    hs.yc2 hpnY (fun x hx => (hW₂₁int x hx).1) hs.yc1 (fun x hx => (hW₂₁int x hx).2)
+    hs.vertexComplete_p₂ hpnY (fun x hx => (hW₂₁int x hx).1) hs.vertexComplete_p₁
+    (fun x hx => (hW₂₁int x hx).2)
   simp only [List.length_append, cycArc_length]; omega
 
 /-- `fk` has a rim neighbour strictly between `cyc D hpos 2` and `cyc D hpos (D.length - 1)`. -/
@@ -857,11 +856,10 @@ private theorem FirstEndCtx.exists_mid_fk_nbr [Finite V]
     {j : ℕ} (hj4 : 4 ≤ j) (hjn : j < D.length) (hfkj : G.Adj fk (cyc D hpos j))
     (hpnY : VertexComplete G (cyc D hpos (D.length - 1)) Y) :
     ∃ g : ℕ, 3 ≤ g ∧ g + 2 ≤ D.length ∧ G.Adj fk (cyc D hpos g) := by
-  have := Fintype.ofFinite V
   have hD6 := ctx.hD6
-  have hcycEven := even_cycCount_of_wheel ctx.isBerge h.wheel
+  have hcycEven := even_cycCount_of_wheel ctx.isBerge h.isWheel
   have hstepD : ∀ u v : V, u ∈ D → v ∈ D → G.Adj u v → (pi u ≠ pi v ↔ EdgeComplete G Y u v) :=
-    fun u v hu hv huv => parity_step h.wheel.isHoleList hcycEven hs.piSpec
+    fun u v hu hv huv => parity_step h.isWheel.isHoleList hcycEven hs.sameWheelParity_iff
       ((ctx.hDC u).mp hu) ((ctx.hDC v).mp hv) huv
   have hadjwrap : G.Adj p₁ (cyc D hpos (D.length - 1)) := by
     rw [← ctx.hp₁]
@@ -871,27 +869,28 @@ private theorem FirstEndCtx.exists_mid_fk_nbr [Finite V]
     ctx.hp₂ ▸ cyc_ne ctx.hD hpos (by omega) (by omega) (by omega)
   have hpip₂pn : pi p₂ = pi (cyc D hpos (D.length - 1)) := by
     have hpi0n : pi p₁ ≠ pi (cyc D hpos (D.length - 1)) :=
-      (hstepD p₁ _ ((ctx.hDC p₁).mpr hs.p₁C) (cyc_mem hpos _) hadjwrap).mpr
-        ⟨hadjwrap, hs.yc1, hpnY⟩
-    have h0 := hs.pi2 p₁; have h1 := hs.pi2 p₂
-    have hn := hs.pi2 (cyc D hpos (D.length - 1)); have h01 := hs.piNe; omega
+      (hstepD p₁ _ ((ctx.hDC p₁).mpr hs.p₁_mem_C) (cyc_mem hpos _) hadjwrap).mpr
+        ⟨hadjwrap, hs.vertexComplete_p₁, hpnY⟩
+    have h0 := hs.parity_lt_two p₁; have h1 := hs.parity_lt_two p₂
+    have hn := hs.parity_lt_two (cyc D hpos (D.length - 1)); have h01 := hs.parity_ne; omega
   have hsame₂n : SameWheelParity G C Y p₂ (cyc D hpos (D.length - 1)) :=
-    (hs.piSpec p₂ _ hs.p₂C (ctx.hcycC _) hp₂nepn).mpr hpip₂pn
-  have ⟨hoxne, _, _, hnsame⟩ := h.opp
+    (hs.sameWheelParity_iff p₂ _ hs.p₂_mem_C (ctx.hcycC _) hp₂nepn).mpr hpip₂pn
+  have ⟨hoxne, _, _, hnsame⟩ := h.oppositeWheelParity
   obtain ⟨u₀, hu₀Att, hu₀p₁, hu₀p₂, hu₀pn⟩ :
       ∃ u ∈ rimAttachments G C F, u ≠ p₁ ∧ u ≠ p₂ ∧ u ≠ cyc D hpos (D.length - 1) := by
     by_contra hcon
     have hall : ∀ u : V, u ∈ rimAttachments G C F →
         u = p₁ ∨ u = p₂ ∨ u = cyc D hpos (D.length - 1) := by
       intro u hu; by_contra hout; push Not at hout; exact hcon ⟨u, hu, hout.1, hout.2.1, hout.2.2⟩
-    rcases hall x₁ h.att₁ with rfl | rfl | rfl <;> rcases hall x₂ h.att₂ with rfl | rfl | rfl
+    rcases hall x₁ h.x₁_mem_rimAttachments with rfl | rfl | rfl <;>
+      rcases hall x₂ h.x₂_mem_rimAttachments with rfl | rfl | rfl
     · exact hoxne rfl
-    · exact h.nadj hs.adj12
-    · exact h.nadj hadjwrap
-    · exact h.nadj hs.adj12.symm
+    · exact h.not_adj hs.adj_p₁_p₂
+    · exact h.not_adj hadjwrap
+    · exact h.not_adj hs.adj_p₁_p₂.symm
     · exact hoxne rfl
     · exact hnsame hsame₂n
-    · exact h.nadj hadjwrap.symm
+    · exact h.not_adj hadjwrap.symm
     · exact hnsame (sameWheelParity_symm hsame₂n)
     · exact hoxne rfl
   obtain ⟨hu₀C, g₀, hg₀F, hu₀g₀⟩ := hu₀Att
@@ -918,7 +917,7 @@ private theorem FirstEndCtx.exists_mid_fk_nbr [Finite V]
   have hA₀len : A₀.length = D.length - 2 := by simp only [A₀, cycArc_length]
   have hfkA₀ : fk ∉ A₀ := fun hmem => by
     obtain ⟨t, _, hte⟩ := (mem_cycArc hpos).mp hmem
-    exact h.notC fk (AttachmentPathConfig.last_mem h) (hte ▸ ctx.hcycC _)
+    exact h.notMem_C fk (AttachmentPathConfig.last_mem h) (hte ▸ ctx.hcycC _)
   have hfkA₀int : ∀ x ∈ interior A₀, ¬ G.Adj fk x := by
     intro x hx hadj
     obtain ⟨hxA, hxne0, hxnel⟩ := (mem_interior_iff_of_pathFrom hA₀).mp hx
@@ -929,7 +928,7 @@ private theorem FirstEndCtx.exists_mid_fk_nbr [Finite V]
   have hoddHole : IsHoleList G (fk :: A₀) :=
     isHoleList_of_path_add_vertex hA₀ (by simp only [pathLength, hA₀len]; omega)
       (hu₀i2 ▸ hfku₀i) (hjlast ▸ hfkj) hfkA₀ hfkA₀int
-  have hDeven : Even D.length := ctx.hDn ▸ ctx.isBerge.even_of_isHoleList h.wheel.isHoleList
+  have hDeven : Even D.length := ctx.hDn ▸ ctx.isBerge.even_of_isHoleList h.isWheel.isHoleList
   have hevenlen := ctx.isBerge.even_of_isHoleList hoddHole
   simp only [holeLength, List.length_cons, hA₀len] at hevenlen
   obtain ⟨m, hm⟩ := hDeven; obtain ⟨b, hb⟩ := hevenlen; omega
@@ -1012,7 +1011,6 @@ private theorem FirstEndCtx.even_glued_R2_A2 [Finite V]
     (hfkArc : ∀ z : ℕ, min r t ≤ z → z ≤ max r t → (G.Adj fk (cyc D hpos z) ↔ z = r))
     (hA₂unique : ∀ x ∈ A₂, VertexComplete G x Y → x = cyc D hpos t) :
     Even (pathLength (R₂ ++ A₂)) := by
-  have := Fintype.ofFinite V
   have hA₂C : ∀ x ∈ A₂, x ∈ C := fun x hx => by
     obtain ⟨z, -, -, rfl⟩ := hA₂sub x hx; exact ctx.hcycC z
   have hA₂range : ∀ x ∈ A₂, ∃ z : ℕ, 3 ≤ z ∧ z + 2 ≤ D.length ∧ cyc D hpos z = x := by
@@ -1024,7 +1022,7 @@ private theorem FirstEndCtx.even_glued_R2_A2 [Finite V]
     · have hi := cyc_inj ctx.hD hpos (hzx.trans ctx.hp₂.symm)
       rw [Nat.mod_eq_of_lt (by omega : z < D.length),
         Nat.mod_eq_of_lt (by omega : 1 < D.length)] at hi; omega
-    · exact h.notC x hxF.1 (hzx ▸ ctx.hcycC z)
+    · exact h.notMem_C x hxF.1 (hzx ▸ ctx.hcycC z)
   have hR₂A₂cross : ∀ x ∈ R₂, ∀ y ∈ A₂, (G.Adj x y ↔ x = fk ∧ y = cyc D hpos r) := by
     intro x hxR y hyA
     obtain ⟨z, hz1, hz2, hzy⟩ := hA₂sub y hyA
@@ -1049,7 +1047,7 @@ private theorem FirstEndCtx.even_glued_R2_A2 [Finite V]
     rcases List.mem_append.mp hx with hxR | hxA
     · rcases hR₂shape x hxR with rfl | hxF
       · simpa only [ctx.hp₂] using ctx.hcycY 1
-      · exact h.notY x hxF.1
+      · exact h.notMem_Y x hxF.1
     · exact ctx.hCY x (hA₂C x hxA)
   have hW₂₂int : ∀ x ∈ interior (R₂ ++ A₂), ¬ VertexComplete G x Y ∧ ¬ G.Adj p₁ x := by
     intro x hx
@@ -1057,14 +1055,15 @@ private theorem FirstEndCtx.even_glued_R2_A2 [Finite V]
     rcases List.mem_append.mp hxW with hxR | hxA
     · rcases hR₂shape x hxR with hxp₂ | hxF
       · exact absurd hxp₂ hxne2
-      · exact ⟨h.notComplete x hxF.1, fun hadj => hxF.2 (ctx.hp₁_unique x hxF.1 hadj)⟩
+      · exact ⟨h.not_vertexComplete x hxF.1, fun hadj => hxF.2 (ctx.hp₁_unique x hxF.1 hadj)⟩
     · refine ⟨fun hxY => hxnet (hA₂unique x hxA hxY), fun hadj => ?_⟩
       obtain ⟨z, hz3, hzn, hzx⟩ := hA₂range x hxA
       have hi := cyc_adj_index ctx.hD hpos (by omega : 0 < D.length)
         (by omega : z < D.length) (by simpa only [ctx.hp₁, hzx] using hadj)
       rcases hi with hi | hi | hi | hi <;> omega
   refine even_of_clean ctx.isBerge ctx.hYanti hW₂₂ ?_ hW₂₂Y
-    hs.yc2 htY (fun x hx => (hW₂₂int x hx).1) hs.yc1 (fun x hx => (hW₂₂int x hx).2)
+    hs.vertexComplete_p₂ htY (fun x hx => (hW₂₂int x hx).1) hs.vertexComplete_p₁
+    (fun x hx => (hW₂₂int x hx).2)
   simp only [List.length_append]; omega
 
 /-- Combining the parity of `H₁`, `R₂ ++ A₁`, and `R₂ ++ A₂` makes `p₁ :: S ++ A₂` an odd path
@@ -1082,7 +1081,6 @@ private theorem FirstEndCtx.false_of_closest_middle_arc [Finite V]
     (hA₂sub : ∀ x ∈ A₂, ∃ z : ℕ, min r t ≤ z ∧ z ≤ max r t ∧ cyc D hpos z = x)
     (hfkArc : ∀ z : ℕ, min r t ≤ z → z ≤ max r t → (G.Adj fk (cyc D hpos z) ↔ z = r))
     (hA₂unique : ∀ x ∈ A₂, VertexComplete G x Y → x = cyc D hpos t) : False := by
-  have := Fintype.ofFinite V
   have hA₂C : ∀ x ∈ A₂, x ∈ C := fun x hx => by
     obtain ⟨z, -, -, rfl⟩ := hA₂sub x hx; exact ctx.hcycC z
   have hA₂range : ∀ x ∈ A₂, ∃ z : ℕ, 3 ≤ z ∧ z + 2 ≤ D.length ∧ cyc D hpos z = x := by
@@ -1091,7 +1089,7 @@ private theorem FirstEndCtx.false_of_closest_middle_arc [Finite V]
     hfr ht3 htn htY hA₂ hA₂lenpos hA₂sub hfkArc hA₂unique
   let R₁ : List V := p₁ :: S
   have hR₁ : IsPathFrom G R₁ p₁ fk :=
-    isPathFrom_cons ctx.hS hs.adjp₁f₁ (fun hp₁S => ctx.hSnotC p₁ hp₁S hs.p₁C)
+    isPathFrom_cons ctx.hS hs.adj_p₁_f₁ (fun hp₁S => ctx.hSnotC p₁ hp₁S hs.p₁_mem_C)
       (fun x hxS hxf₁ hadj => hxf₁ (ctx.hp₁_unique x (ctx.hSmemF x hxS) hadj))
   have hR₁A₂disj : ∀ x ∈ R₁, x ∉ A₂ := by
     intro x hxR hxA
@@ -1123,7 +1121,7 @@ private theorem FirstEndCtx.false_of_closest_middle_arc [Finite V]
     intro x hx
     rcases List.mem_append.mp hx with hxR | hxA
     · rcases (by simpa only [R₁, List.mem_cons] using hxR : x = p₁ ∨ x ∈ S) with rfl | hxS
-      · exact ctx.hCY x hs.p₁C
+      · exact ctx.hCY x hs.p₁_mem_C
       · exact ctx.hSnotY x hxS
     · exact ctx.hCY x (hA₂C x hxA)
   have hW₁₂int : ∀ x ∈ interior (R₁ ++ A₂), ¬ VertexComplete G x Y := by
@@ -1147,18 +1145,20 @@ private theorem FirstEndCtx.false_of_closest_middle_arc [Finite V]
   have hf₁int : f₁ ∈ interior (R₁ ++ A₂) :=
     (mem_interior_iff_of_pathFrom hW₁₂).mpr
       ⟨List.mem_append.mpr (Or.inl (List.mem_cons.mpr (Or.inr (isPathFrom_ends_mem ctx.hS).1))),
-        fun he => h.notC f₁ hf₁F (he ▸ hs.p₁C), fun he => h.notC f₁ hf₁F (he ▸ ctx.hcycC t)⟩
+        fun he => h.notMem_C f₁ hf₁F (he ▸ hs.p₁_mem_C),
+        fun he => h.notMem_C f₁ hf₁F (he ▸ ctx.hcycC t)⟩
   have hfkint : fk ∈ interior (R₁ ++ A₂) :=
     (mem_interior_iff_of_pathFrom hW₁₂).mpr
       ⟨List.mem_append.mpr (Or.inl (List.mem_cons.mpr (Or.inr (isPathFrom_ends_mem ctx.hS).2))),
-        fun he => h.notC fk hfkF (he ▸ hs.p₁C), fun he => h.notC fk hfkF (he ▸ ctx.hcycC t)⟩
-  refine odd_path_endgame h.inF6 h.wheel hs.pi2 hs.piSpec hW₁₂ hW₁₂odd
-    hs.yc1 htY hW₁₂int hW₁₂Y hf₁int hfkint hfkne ?_ ctx.hfkpi
+        fun he => h.notMem_C fk hfkF (he ▸ hs.p₁_mem_C),
+        fun he => h.notMem_C fk hfkF (he ▸ ctx.hcycC t)⟩
+  refine odd_path_endgame h.inF6 h.isWheel hs.parity_lt_two hs.sameWheelParity_iff hW₁₂ hW₁₂odd
+    hs.vertexComplete_p₁ htY hW₁₂int hW₁₂Y hf₁int hfkint hfkne ?_ ctx.hfkpi
   intro u huC hfu
   rcases ctx.hFCedge f₁ hf₁F u huC hfu with he | (rfl | rfl)
   · exact absurd he hfkne
   · exact Or.inl rfl
-  · exact Or.inr (Ne.symm hs.piNe)
+  · exact Or.inr (Ne.symm hs.parity_ne)
 
 end FirstEndHelpers
 
@@ -1167,21 +1167,20 @@ the rim contain no two vertices of opposite wheel parity. The statement is for e
 and every such configuration. -/
 theorem first_attachments_same_parity [Finite V] (G : SimpleGraph V) : FirstAttachmentsSameParity
     G := by
-  have := Fintype.ofFinite V
   classical
   intro C Y F P x₁ x₂ f₁ fk h hc2 hopp
   obtain ⟨p₁, p₂, pi, hs⟩ := exists_mixedFirstAttachments h hc2 hopp
-  have hC : IsHoleList G C := h.wheel.isHoleList
-  have hP4 : 4 ≤ P.length := h.len
+  have hC : IsHoleList G C := h.isWheel.isHoleList
+  have hP4 : 4 ≤ P.length := h.four_le_length
   have hfkne : f₁ ≠ fk := AttachmentPathConfig.first_ne_last h
   have hfkF : fk ∈ F := AttachmentPathConfig.last_mem h
   obtain ⟨D, hD, hDn, hDC, hpos, hpos1, hD0, hD1⟩ :=
-    exists_reorient hC hs.p₁C hs.p₂C hs.adj12
+    exists_reorient hC hs.p₁_mem_C hs.p₂_mem_C hs.adj_p₁_p₂
   have hp₁ : cyc D hpos 0 = p₁ := by rw [cyc_eq hpos (by omega)]; exact hD0
   have hp₂ : cyc D hpos 1 = p₂ := by rw [cyc_eq hpos (by omega)]; exact hD1
   let S : List V := (P.drop 1).take (P.length - 2 - 1 + 1)
   have hS : IsPathFrom G S f₁ fk := by
-    have hS' := isPathFrom_slice h.path.1
+    have hS' := isPathFrom_slice h.isPathFrom.1
       (show (1 : ℕ) < P.length - 2 by omega) (show P.length - 2 < P.length by omega)
     rw [AttachmentPathConfig.getElem_one h, AttachmentPathConfig.getElem_length_sub_two h] at hS'
     exact hS'
@@ -1194,14 +1193,14 @@ theorem first_attachments_same_parity [Finite V] (G : SimpleGraph V) : FirstAtta
     intro z hz
     obtain ⟨t, ht, ht1, ht2, rfl⟩ := (mem_slice_iff P
       (show (1 : ℕ) ≤ P.length - 2 by omega) (show P.length - 2 < P.length by omega)).mp hz
-    rw [h.interiorEq]
-    exact getElem_mem_interior h.path.1 ht (by omega) (by omega)
+    rw [h.eq_interior]
+    exact getElem_mem_interior h.isPathFrom.1 ht (by omega) (by omega)
   have ctx : FirstEndCtx h hs D S hpos := ⟨hD, hDn, hDC, hp₁, hp₂, hS, hSlen, hSmemF⟩
   obtain ⟨r₀i, hr₀i2, hr₀il, hfr₀⟩ := ctx.exists_fk_nbr_outside_edge
   obtain ⟨g₂, hg₂F, hp₂g₂⟩ := ctx.exists_adj_p2_sdiff_first hr₀i2 hr₀il hfr₀
   have hF₂conn : ConnectedSet G (F \ {f₁}) := by
-    rw [h.interiorEq, ← AttachmentPathConfig.getElem_one h]
-    exact connectedSet_sdiff_first h.path.1 h.len
+    rw [h.eq_interior, ← AttachmentPathConfig.getElem_one h]
+    exact connectedSet_sdiff_first h.isPathFrom.1 h.four_le_length
   have hF₂plus : ConnectedSet G ((F \ {f₁}) ∪ {p₂}) :=
     connectedSet_union_singleton hF₂conn ⟨g₂, hg₂F, hp₂g₂⟩
   obtain ⟨R₂, hR₂, hR₂mem⟩ :=
@@ -1214,7 +1213,7 @@ theorem first_attachments_same_parity [Finite V] (G : SimpleGraph V) : FirstAtta
     have hl : R₂[R₂.length - 1]'(by omega) = fk := getElem_last_of_getLast? hR₂.2.2 hposR
     by_contra hc
     have : p₂ = fk := by rw [← h0, ← hl]; congr 1; omega
-    exact h.notC fk hfkF (this ▸ hs.p₂C)
+    exact h.notMem_C fk hfkF (this ▸ hs.p₂_mem_C)
   let J : ℕ → Prop := fun t => 2 ≤ t ∧ t < D.length ∧ G.Adj fk (cyc D hpos t)
   obtain ⟨j, ⟨hj2, hjn, hfkj⟩, hjmax⟩ := exists_max_nat J (fun t => t) D.length
     (fun t ht => Nat.le_of_lt ht.2.1) ⟨r₀i, hr₀i2, hr₀il, hfr₀⟩

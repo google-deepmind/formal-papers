@@ -41,9 +41,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Given a path `P` from `q` to `b₀` with interior in `F` and a neighbour of `q` on `R₂`, `q` can
 be linked onto the right triangle `{b₀, b₁, b₂}`. -/
 private theorem linked_onto_right_triangle_of_second_rung_nbr {G : SimpleGraph V}
@@ -156,7 +155,6 @@ private theorem linked_onto_right_triangle_of_second_rung_nbr {G : SimpleGraph V
     · rintro ⟨-, rfl⟩
       exact hb₁b₂
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with no appearance of `K₄` and no even prism. Let `a₀-R₀-b₀` be a banister with
 interior in a connected set `F` anticomplete to the strip, and let `a₁-R₁-b₁`, `a₂-R₂-b₂` be a step.
 Then no vertex `q` outside the strip and `F`, with a neighbour in `F`, is adjacent to `a₀` and `b₁`
@@ -177,7 +175,6 @@ theorem false_of_mixed_step_neighbour [Finite V] {G : SimpleGraph V} (hG : IsBer
     (ha₀q : G.Adj a₀ q) (hb₁q : G.Adj b₁ q)
     (hb₀q : ¬ G.Adj b₀ q) (hb₂q : ¬ G.Adj b₂ q) :
     False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hR₁, hR₂, -, -⟩ := id hstep
   have ha₁b₁ : a₁ ≠ b₁ := fun he =>

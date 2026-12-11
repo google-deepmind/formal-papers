@@ -280,7 +280,7 @@ private theorem prefix_before_banister_nonlocal_nonmajor {G : SimpleGraph V} {A 
 
 /-- If `v` is adjacent to `b₁` and `a₂`, nonadjacent to `b₀` and `b₂`, and has a path `Q` to `b₀`
 whose interior avoids the strip, then `v` links onto `{b₀, b₁, b₂}`, a contradiction. -/
-private theorem false_of_adj_left_end_and_path_to_b₀ [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
+private theorem false_of_adj_left_end_and_path_to_b₀ {G : SimpleGraph V} (hG : IsBerge G)
     {A C B : Set V} (hdAB : Disjoint A B) {a₀ b₀ a₁ b₁ a₂ b₂ : V} {R₀ R₁ R₂ : List V}
     (hban : IsBanister G A C B a₀ R₀ b₀) (hstep : IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂)
     {v : V} (hvne_b₀ : v ≠ b₀) (hvb₀ : ¬ G.Adj v b₀) (hvb₁ : G.Adj v b₁)
@@ -288,7 +288,6 @@ private theorem false_of_adj_left_end_and_path_to_b₀ [Finite V] {G : SimpleGra
     {Q : List V} (hQ : IsPathFrom G Q v b₀)
     (hQavoid : ∀ w ∈ Q, w ∉ (A ∪ B ∪ C) ∪ ({a₀} : Set V))
     (hQint : G.IsAntiCompleteBetween {w : V | w ∈ interior Q} (A ∪ B ∪ C)) : False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨-, -, -, hRS, -⟩ := id hban
   obtain ⟨hr₁, hr₂, hdisj12, hcross12⟩ := id hstep
@@ -462,7 +461,6 @@ private theorem false_of_mixed_B_step [Finite V] {G : SimpleGraph V} (hG : IsBer
     (hQavoid : ∀ w ∈ Q, w ∉ (A ∪ B ∪ C) ∪ ({a₀} : Set V))
     (hPQint : G.IsAntiCompleteBetween
       ({w : V | w ∈ interior P} ∪ {w : V | w ∈ interior Q}) (A ∪ B ∪ C)) : False := by
-  have := Fintype.ofFinite V
   classical
   have hprism : FormPrism G ![a₀, a₁, a₂] ![b₀, b₁, b₂] R₀ R₁ R₂ :=
     formPrism_of_banister_step hdAB hban hstep
@@ -545,9 +543,8 @@ private theorem false_of_mixed_B_step [Finite V] {G : SimpleGraph V} (hG : IsBer
 
 end Helpers
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with no appearance of `K₄`, let `(A, C, B)` be a step-connected strip, and let
 `a₀-R₀-b₀` be a banister. Let `v` be outside the strip, with a neighbour in the strip and not
 adjacent to `b₀`. Suppose `P` is a path from `v` to `a₀` avoiding the strip and `b₀`, `Q` is a path
@@ -569,7 +566,6 @@ theorem vertexComplete_B_or_isLeftStar_of_paths [Finite V] (G : SimpleGraph V) (
     (hPQint : G.IsAntiCompleteBetween
       ({w : V | w ∈ interior P} ∪ {w : V | w ∈ interior Q}) (A ∪ B ∪ C)) :
     VertexComplete G v B ∨ IsLeftStar G A C B v := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hR₀path, -, hLS, hRS, hR₀int⟩ := id hban
   obtain ⟨⟨hdAB, -, -⟩, -, -, -, hpart⟩ := id hS

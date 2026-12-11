@@ -55,14 +55,14 @@ private theorem adj_both_ends_of_minimal_connector [Finite V]
     G.Adj x₀ a ∧ G.Adj x₀ b ∧ x₀ ≠ a ∧ x₀ ≠ b ∧ x₀ ≠ a₀ ∧ x₀ ≠ b₀ ∧
       ¬ G.Adj a₀ x₀ ∧ ¬ G.Adj b₀ x₀ := by
   classical
-  have haa₀ : G.Adj a a₀ := (hpath.adj_iff 0 1 (by simp) (by simp)).2 (by simp)
+  have haa₀ : G.Adj a a₀ := (hpath.adj_iff (i := 0) (j := 1) (by simp) (by simp)).2 (by simp)
   have hnab : ¬ G.Adj a b := fun hadj => by
-    have := (hpath.adj_iff 0 3 (by simp) (by simp)).1 hadj; simp at this
+    have := (hpath.adj_iff (i := 0) (j := 3) (by simp) (by simp)).1 hadj; simp at this
   have hna₀b : ¬ G.Adj a₀ b := fun hadj => by
-    have := (hpath.adj_iff 1 3 (by simp) (by simp)).1 hadj; simp at this
+    have := (hpath.adj_iff (i := 1) (j := 3) (by simp) (by simp)).1 hadj; simp at this
   have hnb₀a : ¬ G.Adj b₀ a := fun hadj => by
-    have := (hpath.adj_iff 0 2 (by simp) (by simp)).1 hadj.symm; simp at this
-  have hb₀b : G.Adj b₀ b := (hpath.adj_iff 2 3 (by simp) (by simp)).2 (by simp)
+    have := (hpath.adj_iff (i := 0) (j := 2) (by simp) (by simp)).1 hadj.symm; simp at this
+  have hb₀b : G.Adj b₀ b := (hpath.adj_iff (i := 2) (j := 3) (by simp) (by simp)).2 (by simp)
   have hab : a ≠ b := isPathFrom_ends_ne ⟨hpath, by simp, by simp⟩ (by simp [pathLength])
   obtain ⟨hDconn, hx₀D, haD, hbD, hy₁D, hy₂D⟩ :=
     minimal_connector_delete G F a b y₁ y₂ ha hb hab hnab F₀ hF₀ hmin x₀ hx₀F₀ hx₀y hNoPath
@@ -185,7 +185,6 @@ theorem exists_anticomplete_or_opposite_pair [Finite V]
     (∃ y ∈ Y, VertexAnticomplete G y F) ∨
     (∃ y₁ ∈ Y, ∃ y₂ ∈ Y, ¬ G.Adj y₁ y₂ ∧
       {f ∈ F | G.Adj y₁ f} = {a} ∧ {f ∈ F | G.Adj y₂ f} = {b}) := by
-  have := Fintype.ofFinite V
   classical
   by_cases hfirst : ∃ y ∈ Y, VertexAnticomplete G y F
   · exact Or.inl hfirst

@@ -62,20 +62,20 @@ private theorem leap_ends_notMem_path {V : Type*} {G : SimpleGraph V} {Q : List 
   · obtain ⟨k, hk, hka⟩ := List.mem_iff_getElem.mp hmem
     have h0 : G.Adj (Q[k]'hk) (Q[0]'(by omega)) := hka ▸ (hA 0 (by omega)).mpr (Or.inl rfl)
     have h1 : G.Adj (Q[k]'hk) (Q[1]'(by omega)) := hka ▸ (hA 1 (by omega)).mpr (Or.inr (Or.inl rfl))
-    have e0 := (path_adj_iff hpl hk (by omega)).mp h0
-    have e1 := (path_adj_iff hpl hk (by omega)).mp h1
+    have e0 := (hpl.adj_iff hk (by omega)).mp h0
+    have e1 := (hpl.adj_iff hk (by omega)).mp h1
     omega
   · obtain ⟨k, hk, hkb⟩ := List.mem_iff_getElem.mp hmem
     have h0 : G.Adj (Q[k]'hk) (Q[0]'(by omega)) := hkb ▸ (hB 0 (by omega)).mpr (Or.inl rfl)
     have h1 : G.Adj (Q[k]'hk) (Q[Q.length - 1]'(by omega)) :=
       hkb ▸ (hB (Q.length - 1) (by omega)).mpr (Or.inr (Or.inr rfl))
-    have e0 := (path_adj_iff hpl hk (by omega)).mp h0
-    have e1 := (path_adj_iff hpl hk (by omega)).mp h1
+    have e0 := (hpl.adj_iff hk (by omega)).mp h0
+    have e1 := (hpl.adj_iff hk (by omega)).mp h1
     omega
 
 /-- A leap on an odd path `Q` together with a `T`-complete vertex `x ∉ Q ∪ T` that misses the
 interior of `Q` forms an odd hole, contradicting `IsBerge`. -/
-private theorem leapOddHoleAbsurd {V : Type*} [Finite V]
+private theorem leapOddHoleAbsurd {V : Type*}
     {G : SimpleGraph V} (hG : IsBerge G) {T : Set V} {Q : List V} {a b : V}
     (ha : a ∈ T) (hb : b ∈ T) (hleap : IsLeapForPath G Q a b)
     (hodd : Odd (pathLength Q)) (h3 : 3 ≤ pathLength Q)
@@ -83,7 +83,6 @@ private theorem leapOddHoleAbsurd {V : Type*} [Finite V]
     (hxmid : ∀ (k : ℕ) (hk : k < Q.length), 1 ≤ k → k + 2 ≤ Q.length → ¬ G.Adj x (Q[k]'hk)) :
     False := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hpl, -, hab, hnab, hA, hB⟩ := hleap
   have hn : Q.length = pathLength Q + 1 := length_eq_pathLength_add_one hpl
   have hn4 : 4 ≤ Q.length := by have := Nat.odd_iff.mp hodd; omega
@@ -133,7 +132,7 @@ private theorem leapOddHoleAbsurd {V : Type*} [Finite V]
 
 /-- An odd antipath between adjacent vertices `c, d` with interior in `T`, closed by a `T`-complete
 vertex `x ∉ T` missing `c` and `d`, forms an odd antihole, contradicting `IsBerge`. -/
-private theorem antipathOddAntiholeAbsurd {V : Type*} [Finite V]
+private theorem antipathOddAntiholeAbsurd {V : Type*}
     {G : SimpleGraph V} (hG : IsBerge G) {T : Set V} {Q : List V} {c d : V}
     (hcd : G.Adj c d) (hQ : IsAntipathFrom G Q c d) (hodd : Odd (pathLength Q))
     (hQT : ∀ w ∈ interior Q, w ∈ T)
@@ -141,7 +140,6 @@ private theorem antipathOddAntiholeAbsurd {V : Type*} [Finite V]
     (hxc : x ≠ c) (hxd : x ≠ d) (hnc : ¬ G.Adj x c) (hnd : ¬ G.Adj x d) :
     False := by
   classical
-  have := Fintype.ofFinite V
   have hlen : Q.length = pathLength Q + 1 := length_eq_pathLength_add_one hQ.isAntipathList
   have hodd' : pathLength Q % 2 = 1 := Nat.odd_iff.mp hodd
   have hne1 : pathLength Q ≠ 1 := fun h =>
@@ -155,7 +153,7 @@ private theorem antipathOddAntiholeAbsurd {V : Type*} [Finite V]
 
 /-- The prefix `P.take (j + 1)` has neither a leap nor a length-three odd antipath in `T`, since
 the opposite endpoint `s` is `T`-complete and misses the prefix's interior. -/
-private theorem no_leap_or_antipath_take {V : Type*} [Finite V]
+private theorem no_leap_or_antipath_take {V : Type*}
     {G : SimpleGraph V} (hG : IsBerge G) {T : Set V} {P : List V} {r s z : V}
     (hP : IsPathFrom G P r s) (hPT : ∀ w ∈ P, w ∉ T) (hs : VertexComplete G s T)
     {j : ℕ} (hjpos : 0 < j) (hjlt : j < pathLength P) (hz : P[j]? = some z) :
@@ -165,7 +163,6 @@ private theorem no_leap_or_antipath_take {V : Type*} [Finite V]
         ∃ c d : V, interior (P.take (j + 1)) = [c, d] ∧
           ∃ Q : List V, IsAntipathFrom G Q c d ∧ Odd (pathLength Q) ∧
             ∀ w ∈ interior Q, w ∈ T) := by
-  have := Fintype.ofFinite V
   classical
   have hpos : 0 < P.length := path_length_pos hP.isPathList
   have hlenP : P.length = pathLength P + 1 := length_eq_pathLength_add_one hP.isPathList
@@ -196,7 +193,7 @@ private theorem no_leap_or_antipath_take {V : Type*} [Finite V]
       have hkP : k < P.length := by omega
       have heq : (P.take (j + 1))[k]'hk = P[k]'hkP := List.getElem_take
       rw [heq, ← hsE] at hadj
-      have := (path_adj_iff hP.isPathList (by omega) hkP).mp hadj; omega
+      have := (hP.isPathList.adj_iff (by omega) hkP).mp hadj; omega
   · rintro ⟨h3L, c, d, hIeq, Q, hQ, hQodd, hQT⟩
     have hj3 : j = 3 := by simp only [pathLength, hPLlen] at h3L; omega
     have hIndup : (interior (P.take (j + 1))).Nodup :=
@@ -214,20 +211,20 @@ private theorem no_leap_or_antipath_take {V : Type*} [Finite V]
     have hkdJ : kd ≠ j := fun h => hdmem.2.2 (by subst h; exact hkdq.symm.trans hzE)
     have hkne : kc ≠ kd := fun h => hcdne (by subst h; exact hkcq.symm.trans hkdq)
     have hcdadj : G.Adj c d := by
-      rw [← hkcq, ← hkdq]; exact (path_adj_iff hP.isPathList hkc hkd).mpr (by omega)
+      rw [← hkcq, ← hkdq]; exact (hP.isPathList.adj_iff hkc hkd).mpr (by omega)
     have hsc : s ≠ c := fun h => by
       have := hP.nodup.getElem_inj_iff.mp (hsE.trans (h.trans hkcq.symm)); omega
     have hsd : s ≠ d := fun h => by
       have := hP.nodup.getElem_inj_iff.mp (hsE.trans (h.trans hkdq.symm)); omega
     have hnsc : ¬ G.Adj s c := fun hadj => by
-      rw [← hkcq, ← hsE] at hadj; have := (path_adj_iff hP.isPathList (by omega) hkc).mp hadj; omega
+      rw [← hkcq, ← hsE] at hadj; have := (hP.isPathList.adj_iff (by omega) hkc).mp hadj; omega
     have hnsd : ¬ G.Adj s d := fun hadj => by
-      rw [← hkdq, ← hsE] at hadj; have := (path_adj_iff hP.isPathList (by omega) hkd).mp hadj; omega
+      rw [← hkdq, ← hsE] at hadj; have := (hP.isPathList.adj_iff (by omega) hkd).mp hadj; omega
     exact antipathOddAntiholeAbsurd hG hcdadj hQ hQodd hQT hs hsT hsc hsd hnsc hnsd
 
 /-- The suffix `P.drop j` has neither a leap nor a length-three odd antipath in `T`, since the
 opposite endpoint `r` is `T`-complete and misses the suffix's interior. -/
-private theorem no_leap_or_antipath_drop {V : Type*} [Finite V]
+private theorem no_leap_or_antipath_drop {V : Type*}
     {G : SimpleGraph V} (hG : IsBerge G) {T : Set V} {P : List V} {r s z : V}
     (hP : IsPathFrom G P r s) (hPT : ∀ w ∈ P, w ∉ T) (hr : VertexComplete G r T)
     {j : ℕ} (hjpos : 0 < j) (hjlt : j < pathLength P) (hz : P[j]? = some z) :
@@ -237,7 +234,6 @@ private theorem no_leap_or_antipath_drop {V : Type*} [Finite V]
         ∃ c d : V, interior (P.drop j) = [c, d] ∧
           ∃ Q : List V, IsAntipathFrom G Q c d ∧ Odd (pathLength Q) ∧
             ∀ w ∈ interior Q, w ∈ T) := by
-  have := Fintype.ofFinite V
   classical
   have hpos : 0 < P.length := path_length_pos hP.isPathList
   have hlenP : P.length = pathLength P + 1 := length_eq_pathLength_add_one hP.isPathList
@@ -267,7 +263,7 @@ private theorem no_leap_or_antipath_drop {V : Type*} [Finite V]
       have hkP : j + k < P.length := by omega
       have heq : (P.drop j)[k]'hk = P[j + k]'hkP := List.getElem_drop
       rw [heq, ← hrE] at hadj
-      have := (path_adj_iff hP.isPathList hpos hkP).mp hadj; omega
+      have := (hP.isPathList.adj_iff hpos hkP).mp hadj; omega
   · rintro ⟨h3R, c, d, hIeq, Q, hQ, hQodd, hQT⟩
     have hlenEq : pathLength P = j + 3 := by simp only [pathLength, hPRlen] at h3R; omega
     have hIndup : (interior (P.drop j)).Nodup :=
@@ -285,15 +281,15 @@ private theorem no_leap_or_antipath_drop {V : Type*} [Finite V]
     have hkdL : kd ≠ P.length - 1 := fun h => hdmem.2.2 (by subst h; exact hkdq.symm.trans hsE)
     have hkne : kc ≠ kd := fun h => hcdne (by subst h; exact hkcq.symm.trans hkdq)
     have hcdadj : G.Adj c d := by
-      rw [← hkcq, ← hkdq]; exact (path_adj_iff hP.isPathList hkc hkd).mpr (by omega)
+      rw [← hkcq, ← hkdq]; exact (hP.isPathList.adj_iff hkc hkd).mpr (by omega)
     have hrc : r ≠ c := fun h => by
       have := hP.nodup.getElem_inj_iff.mp (hrE.trans (h.trans hkcq.symm)); omega
     have hrd : r ≠ d := fun h => by
       have := hP.nodup.getElem_inj_iff.mp (hrE.trans (h.trans hkdq.symm)); omega
     have hnrc : ¬ G.Adj r c := fun hadj => by
-      rw [← hkcq, ← hrE] at hadj; have := (path_adj_iff hP.isPathList hpos hkc).mp hadj; omega
+      rw [← hkcq, ← hrE] at hadj; have := (hP.isPathList.adj_iff hpos hkc).mp hadj; omega
     have hnrd : ¬ G.Adj r d := fun hadj => by
-      rw [← hkdq, ← hrE] at hadj; have := (path_adj_iff hP.isPathList hpos hkd).mp hadj; omega
+      rw [← hkdq, ← hrE] at hadj; have := (hP.isPathList.adj_iff hpos hkd).mp hadj; omega
     exact antipathOddAntiholeAbsurd hG hcdadj hQ hQodd hQT hr hrT hrc hrd hnrc hnrd
 
 /-- Splitting `P` at index `j < P.length` partitions its `T`-complete edge indices into those of
@@ -361,7 +357,7 @@ interior vertex. If the parity form holds for `P.take (j + 1)` and for
 `P.drop j`, then the number of `T`-complete edges of `P` has the same parity as the length of `P`.
 -/
 theorem completeEdge_parity_of_split_at_complete
-    {V : Type*} [Finite V]
+    {V : Type*}
     (G : SimpleGraph V) (hG : IsBerge G) (T : Set V)
     (P : List V) (r s : V)
     (hP : IsPathFrom G P r s) (hPT : ∀ w ∈ P, w ∉ T)

@@ -42,9 +42,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Suppose `G` is Berge with no appearance of `K₄`, no even prism, no 1-breaker and no 2-breaker.
 For a strongly maximal staircase with banister `a₀-R₀-b₀`, every term of a right-sequence is
 adjacent to `a₀`. This is statement 13.2 of Chudnovsky, Robertson, Seymour and Thomas (2006). -/
@@ -58,7 +57,6 @@ theorem rightSequence_adj_left_end [Finite V] (G : SimpleGraph V) (hG : IsBerge 
     (hK : StronglyMaximalStaircase G A C B a₀ R₀ b₀)
     (x : List V) (hx : IsRightSequence G A C B x) :
     ∀ v ∈ x, G.Adj v a₀ := by
-  have := Fintype.ofFinite V
   classical
   suffices H : ∀ n : ℕ, ∀ (a₀' b₀' : V) (R₀' x' : List V), x'.length = n →
       StronglyMaximalStaircase G A C B a₀' R₀' b₀' → IsRightSequence G A C B x' →

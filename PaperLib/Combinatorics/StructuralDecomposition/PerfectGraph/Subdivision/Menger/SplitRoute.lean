@@ -102,7 +102,7 @@ private theorem route_list_data_singleton
 /-- A nonempty usable route from `(u, true)` to `(v, false)` induces a `G`-chain from `u` to `v`
 whose internal vertices all appear as internal arcs in the route. -/
 private theorem route_list_data
-    {U : Type*} [Finite U] (G : SimpleGraph U) (u v : U) :
+    {U : Type*} (G : SimpleGraph U) (u v : U) :
     ∀ ρ : List (SplitArc U),
       ρ ≠ [] →
       (∃ a, ρ.head? = some a ∧ splitTail a = (u, true)) →
@@ -113,7 +113,6 @@ private theorem route_list_data
       (u :: edgeTargets ρ).getLast? = some v ∧
       (u :: edgeTargets ρ).IsChain G.Adj ∧
       ∀ w ∈ u :: edgeTargets ρ, w ≠ u → w ≠ v → Sum.inl w ∈ ρ := by
-  have := Fintype.ofFinite U
   classical
   intro ρ
   induction ρ using List.twoStepInduction generalizing u v with
@@ -218,7 +217,7 @@ in-copy of `v`, with each arc starting where the previous one ends, gives a walk
 whose support is `u` followed by the edge targets of the route. Every vertex of the walk other than
 `u` and `v` has its internal arc in the route. -/
 theorem exists_walk_of_route
-    {U : Type*} [Finite U] (G : SimpleGraph U) (u v : U)
+    {U : Type*} (G : SimpleGraph U) (u v : U)
     (ρ : List (SplitArc U)) (ρne : ρ ≠ [])
     (hfirst : ∃ a, ρ.head? = some a ∧ splitTail a = (u, true))
     (hlast : ∃ a, ρ.getLast? = some a ∧ splitHead a = (v, false))
@@ -227,7 +226,6 @@ theorem exists_walk_of_route
     ∃ p : G.Walk u v,
       p.support = u :: edgeTargets ρ ∧
       ∀ w ∈ p.support, w ≠ u → w ≠ v → Sum.inl w ∈ ρ := by
-  have := Fintype.ofFinite U
   have husable : ∀ a ∈ ρ, Usable G a := by
     intro a ha
     have hc := hcap a ha

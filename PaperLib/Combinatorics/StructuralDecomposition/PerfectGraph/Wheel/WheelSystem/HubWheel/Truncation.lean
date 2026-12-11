@@ -34,11 +34,10 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-! ## Truncation does not change `Xᵢ` or `Aᵢ` below the truncation point -/
 
-omit [Fintype V] [DecidableEq V] in
 /-- If `x'` agrees with `x` up to `r`, then `X'ᵢ = Xᵢ` for every `i ≤ r`. -/
 theorem wheelSystemX_agrees {x x' : ℕ → V} {r i : ℕ} (hagree : ∀ j ≤ r, x' j = x j)
     (hi : i ≤ r) : wheelSystemX x' i = wheelSystemX x i := by
@@ -49,20 +48,17 @@ theorem wheelSystemX_agrees {x x' : ℕ → V} {r i : ℕ} (hagree : ∀ j ≤ r
   · rintro ⟨j, hj, rfl⟩
     exact ⟨j, hj, (hagree j (hj.trans hi)).symm⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `x'` agrees with `x` up to `r`, then `A'ᵢ = Aᵢ` for every `i ≤ r`. -/
-theorem wheelSystemA_agrees [Finite V] (G : SimpleGraph V) (z : V) (A₀ : Set V) {x x' : ℕ → V}
+theorem wheelSystemA_agrees (G : SimpleGraph V) (z : V) (A₀ : Set V) {x x' : ℕ → V}
     {r i : ℕ}
     (hagree : ∀ j ≤ r, x' j = x j) (hi : i ≤ r) :
     wheelSystemA G z A₀ x' i = wheelSystemA G z A₀ x i := by
   classical
-  have := Fintype.ofFinite V
   unfold wheelSystemA
   rw [wheelSystemX_agrees hagree hi]
 
 /-! ## `r = t` always satisfies the condition the minimal `r` is chosen for -/
 
-omit [Fintype V] [DecidableEq V] in
 /-- If `x₀, …, x_{t+1}` is a wheel system with `t ≥ 1`, then `x_{t+1}` has a neighbour in `A_t` and
 is not `X_t`-complete. -/
 theorem adj_and_not_complete_last_term {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ}
@@ -78,18 +74,16 @@ theorem adj_and_not_complete_last_term {G : SimpleGraph V} {z : V} {A₀ : Set V
 
 /-! ## The truncated-and-extended sequence is a wheel system -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `x₀, …, x_{t+1}` be a wheel system, let `1 ≤ r ≤ t`, and let `x'` agree with `x` up to `r`
 with `x'_{r+1} = x_{t+1}`. If `x_{t+1}` has a neighbour in `A_r` and is not `X_r`-complete, then
 `x'₀, …, x'_{r+1}` is a wheel system. -/
-theorem isWheelSystem_of_agrees [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x x' : ℕ → V}
+theorem isWheelSystem_of_agrees {G : SimpleGraph V} {z : V} {A₀ : Set V} {x x' : ℕ → V}
     {t r : ℕ} (hws : IsWheelSystem G z A₀ x (t + 1)) (hr1 : 1 ≤ r) (hrt : r ≤ t)
     (hagree : ∀ j ≤ r, x' j = x j) (htop : x' (r + 1) = x (t + 1))
     (hnb : ∃ a ∈ wheelSystemA G z A₀ x r, G.Adj (x (t + 1)) a)
     (hnc : ¬ VertexComplete G (x (t + 1)) (wheelSystemX x r)) :
     IsWheelSystem G z A₀ x' (r + 1) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨-, hdist, hnot, hcond1, hcond2, hcond3, hadjz⟩ := hws
   refine ⟨by omega, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · -- distinctness
@@ -152,11 +146,10 @@ theorem isWheelSystem_of_agrees [Finite V] {G : SimpleGraph V} {z : V} {A₀ : S
       subst hj'
       rw [htop]; exact hadjz (t + 1) le_rfl
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `x₀, …, x_{t+1}` be a wheel system, let `1 ≤ r ≤ t`, and let `x'` agree with `x` up to `r`
 with `x'_{r+1} = x_{t+1}`. If `Y` is a hub for `x₀, …, x_{t+1}`, and `x_{t+1}` has a neighbour in
 `A_r` and is not `X_r`-complete, then `Y` is a hub for `x'₀, …, x'_{r+1}`. -/
-theorem isHubForWheelSystem_of_agrees [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x x' :
+theorem isHubForWheelSystem_of_agrees {G : SimpleGraph V} {z : V} {A₀ : Set V} {x x' :
     ℕ → V}
     {t r : ℕ} {Y : Set V} (hhub : IsHubForWheelSystem G z A₀ x (t + 1) Y)
     (hr1 : 1 ≤ r) (hrt : r ≤ t)
@@ -165,7 +158,6 @@ theorem isHubForWheelSystem_of_agrees [Finite V] {G : SimpleGraph V} {z : V} {A�
     (hnc : ¬ VertexComplete G (x (t + 1)) (wheelSystemX x r)) :
     IsHubForWheelSystem G z A₀ x' (r + 1) Y := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hws, hYne, hYanti, hYsub, hzc, hxc, hxnc⟩ := hhub
   refine ⟨isWheelSystem_of_agrees hws hr1 hrt hagree htop hnb hnc, hYne, hYanti, hYsub, hzc,
     ?_, ?_⟩
@@ -176,7 +168,6 @@ theorem isHubForWheelSystem_of_agrees [Finite V] {G : SimpleGraph V} {z : V} {A�
 
 /-! ## The hub avoids `z` and every term of the wheel system -/
 
-omit [Fintype V] [DecidableEq V] in
 /-- No member of a hub `Y` for `x₀, …, x_{t+1}` equals `z` or any term. For `j ≤ t` this holds
 because `xⱼ` is `Y`-complete. If `x_{t+1}` were in `Y`, it would be `X_t`-complete, which a wheel
 system forbids. -/

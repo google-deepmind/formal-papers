@@ -38,9 +38,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
-omit [DecidableEq W] [Fintype W] in
 /-- Let `H` be bipartite and cyclically 3-connected, and suppose there is no even track between
 edges of `X`. Then no set that is connected in `H` with the edges of `X` deleted meets each of three
 pairwise disjoint edges of `X`. -/
@@ -53,7 +52,6 @@ theorem no_connected_set_meets_three_disjoint_edges [Finite W] (H : SimpleGraph 
       x₁ ∈ X ∧ x₂ ∈ X ∧ x₃ ∈ X ∧
       DisjointEdges x₁ x₂ ∧ DisjointEdges x₁ x₃ ∧ DisjointEdges x₂ x₃ ∧
       (∃ v ∈ A, v ∈ x₁) ∧ (∃ v ∈ A, v ∈ x₂) ∧ (∃ v ∈ A, v ∈ x₃) := by
-  have := Fintype.ofFinite W
   classical
   rintro ⟨A, x₁, x₂, x₃, hconn, hx₁, hx₂, hx₃, hd₁₂, hd₁₃, hd₂₃,
     hm₁, hm₂, hm₃⟩

@@ -37,9 +37,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
-omit [Fintype W] [DecidableEq W] in
 /-- A single edge, read as a track. -/
 theorem pair_track {H : SimpleGraph W} {a b : W} (hab : H.Adj a b) :
     IsTrackFrom H [a, b] a b := by
@@ -49,7 +48,6 @@ theorem pair_track {H : SimpleGraph W} {a b : W} (hab : H.Adj a b) :
   subst k
   exact hab
 
-omit [DecidableEq W] [Fintype W] in
 /-- Any two outer marked edges at the ends of a same-biparity window share their far end. -/
 private theorem outer_neighbors_equal [Finite W] (H : SimpleGraph W)
     (hc3 : CyclicallyThreeConnected H)
@@ -60,7 +58,6 @@ private theorem outer_neighbors_equal [Finite W] (H : SimpleGraph W)
     (hA₁ : s(B[i], a₁) ∈ markedEdgesOffTrack H X (trackSlice B i j) B[i])
     (hA₂ : s(B[j], a₂) ∈ markedEdgesOffTrack H X (trackSlice B i j) B[j]) : a₁ = a₂ := by
   classical
-  have := Fintype.ofFinite W
   by_contra hne
   let C := trackSlice B i j
   obtain ⟨⟨⟨hadj₁, -⟩, hA₁X⟩, hA₁not⟩ := hA₁
@@ -78,11 +75,11 @@ private theorem outer_neighbors_equal [Finite W] (H : SimpleGraph W)
     apply hA₂not
     rw [h, Sym2.eq_swap]
     exact end_edge_in_window hc3 hB hij hj (h ▸ hadj₂.symm)
-  have ha₁ : a₁ ∈ Outside C \ {B[i], B[j]} :=
+  have ha₁ : a₁ ∈ trackExterior C \ {B[i], B[j]} :=
     ⟨outside_edge_ends hB hij hj hadj₁ hA₁not a₁ (by simp), by
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
       exact ⟨hadj₁.ne.symm, ha₁j⟩⟩
-  have ha₂ : a₂ ∈ Outside C \ {B[i], B[j]} :=
+  have ha₂ : a₂ ∈ trackExterior C \ {B[i], B[j]} :=
     ⟨outside_edge_ends hB hij hj hadj₂ hA₂not a₂ (by simp), by
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
       exact ⟨ha₂i, hadj₂.ne.symm⟩⟩
@@ -143,7 +140,6 @@ private theorem outer_neighbors_equal [Finite W] (H : SimpleGraph W)
     List.length_tail, Nat.even_iff, Nat.odd_iff] at heven hodd
   omega
 
-omit [DecidableEq W] [Fintype W] in
 /-- Let `C` be a stretch of a branch such that every edge of `X` outside `C` is at an end of `C`,
 and both ends `c₁, c₂` have an edge of `X` outside `C`. If there is no even track between edges of
 `X` and `c₁, c₂` lie on the same side of the bipartition, then there is a vertex `a` such that `c₁a`
@@ -158,7 +154,6 @@ theorem common_outer_neighbor [Finite W] (H : SimpleGraph W) (hc3 : CyclicallyTh
     ∃ a : W, markedEdgesOffTrack H X (trackSlice B i j) B[i] = {s(B[i], a)} ∧
       markedEdgesOffTrack H X (trackSlice B i j) B[j] = {s(B[j], a)} := by
   classical
-  have := Fintype.ofFinite W
   obtain ⟨e, he⟩ := hA₁
   obtain ⟨f, hf⟩ := hA₂
   obtain ⟨⟨⟨-, hea_mem⟩, -⟩, -⟩ := id he

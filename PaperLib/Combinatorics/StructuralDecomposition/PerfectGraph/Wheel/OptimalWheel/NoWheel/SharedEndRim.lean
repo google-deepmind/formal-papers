@@ -41,14 +41,13 @@ variable {V : Type*}
 variable {G : SimpleGraph V} {C : List V} {Y : Set V}
 
 /-- Every interior vertex of `Q` lies outside the rim `C`. -/
-private theorem interior_outside [Finite V] (hC : IsHoleList G C) (hlen : 6 ≤ C.length)
+private theorem interior_outside (hC : IsHoleList G C) (hlen : 6 ≤ C.length)
     {x p q : V} (hx : x ∈ C) (hnb : IsRimNeighbours G C x p q)
     (hxY : VertexComplete G x Y) {Q : List V} (hQ : IsPathFrom G Q p q)
     (hnc : ∀ v ∈ interior Q, ¬ VertexComplete G v Y)
     (hiso : ∀ c ∈ C, ∀ v ∈ interior Q, G.Adj c v → c = p ∨ c = q) :
     ∀ v ∈ interior Q, v ∉ C := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hnbne, hpC, hqC, hxp, hxq, -⟩ := hnb
   intro v hv hvC
   obtain ⟨a, b, r, k, hrot⟩ := exists_rim_normal_form hC hvC
@@ -88,7 +87,6 @@ private theorem replacement_absurd [Finite V] (hG : InF8 G) (hw : IsWheel G C Y)
     (hQiso : ∀ c ∈ C, ∀ v ∈ interior Q, G.Adj c v → c = p ∨ c = q)
     (hfourth : ∃ c ∈ C, c ≠ x ∧ c ≠ p ∧ c ≠ u ∧ VertexComplete G c Y) : False := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨⟨⟨⟨⟨⟨hBerge, -⟩, -⟩, -⟩, -⟩, hnoOW, -⟩, -⟩ := hG
   have ⟨_, hpC, _, hxp, _, _⟩ := hnb
   have hQC := interior_outside hw.isHoleList hw.six_le_holeLength hxC hnb hxY hQ hQnc hQiso
@@ -144,11 +142,10 @@ private theorem replacement_absurd [Finite V] (hG : InF8 G) (hw : IsWheel G C Y)
   · exact hcu he
 
 /-- Two distinct neighbours on a hole are its two rim neighbours. -/
-private theorem rimNeighbours_of_two [Finite V] (hC : IsHoleList G C) {x p q : V}
+private theorem rimNeighbours_of_two (hC : IsHoleList G C) {x p q : V}
     (hx : x ∈ C) (hp : p ∈ C) (hq : q ∈ C) (hpq : p ≠ q)
     (hxp : G.Adj x p) (hxq : G.Adj x q) : IsRimNeighbours G C x p q := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨a, b, r, k, hrot⟩ := exists_rim_normal_form hC hx
   have hpre : [a, x, b] <+: C.rotate k := ⟨r, hrot.symm⟩
   obtain ⟨-, -, -, -, -, -, -, -, hnonly⟩ := hole_triple hC ⟨k, hpre⟩
@@ -179,7 +176,6 @@ theorem false_of_shared_end_triples [Finite V] (hG : InF8 G) (hw : IsWheel G C Y
     (hQnc : ∀ w ∈ interior Q, ¬ VertexComplete G w Y)
     (hQiso : ∀ c ∈ C, ∀ w ∈ interior Q, G.Adj c w → c = p ∨ c = q) : False := by
   classical
-  have := Fintype.ofFinite V
   have hC := hw.isHoleList
   have ⟨hpne, hxC, huC, hpx, hpu, hponly⟩ := hp
   have ⟨hqne, hvC, _, hqv, hqx, _⟩ := hq

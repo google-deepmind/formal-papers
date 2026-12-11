@@ -121,7 +121,7 @@ theorem exists_path_interior_attached {F : Set V} (hF : ConnectedSet G F) {u v :
   have h0 : p[0]'hpos = u := getElem_zero_of_head? hp.2.1 hpos
   have hl : p[p.length - 1]'(by omega) = v :=
     getElem_last_of_getLast? hp.2.2 hpos
-  have hnd : p.Nodup := path_nodup hp.1
+  have hnd : p.Nodup := hp.1.nodup
   refine ⟨p, hp, h3, hint, connectedSet_interior hp, ⟨p[1]'(by omega), ?_, ?_⟩,
     ⟨p[p.length - 2]'(by omega), ?_, ?_⟩⟩
   · rw [mem_interior_iff_of_pathFrom hp]

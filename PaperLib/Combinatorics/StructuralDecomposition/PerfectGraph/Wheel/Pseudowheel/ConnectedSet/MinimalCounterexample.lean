@@ -65,11 +65,10 @@ vertices has one. -/
         p₁ pₙ F'
 
 /-- If some attaching set has no covering subpath, then a smallest such set exists. -/
-theorem exists_isMinimalUncoveredSet [Finite V] (G : SimpleGraph V) (X Y : Set V) (P : List V)
+theorem exists_isMinimalUncoveredSet (G : SimpleGraph V) (X Y : Set V) (P : List V)
     (p₁ pₙ : V)
     (F : Set V) (hF : IsAttachingSet G X Y P F) (hne : ¬ HasCoveringSubpath G X Y P p₁ pₙ F) :
     ∃ F₀ : Set V, IsMinimalUncoveredSet G X Y P p₁ pₙ F₀ := by
-  have := Fintype.ofFinite V
   classical
   have hex : ∃ n : ℕ, ∃ F' : Set V,
       IsAttachingSet G X Y P F' ∧ ¬ HasCoveringSubpath G X Y P p₁ pₙ F' ∧ F'.ncard = n :=

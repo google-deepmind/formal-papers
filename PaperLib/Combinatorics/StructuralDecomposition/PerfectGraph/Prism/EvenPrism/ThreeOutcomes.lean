@@ -38,9 +38,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Let `G` be Berge such that there is no nondegenerate appearance of `K₄` in `G`. If `G` has an
 even prism, then `G` is an even prism on nine vertices, or `G` admits a proper 2-join, or `G` admits
 a balanced skew partition. This is statement 10.6 of Chudnovsky, Robertson, Seymour and Thomas
@@ -55,7 +54,6 @@ theorem evenPrism_or_proper2Join_or_balancedSkewPartition [Finite V] (G : Simple
         {v : V | v ∈ R₁} ∪ {v : V | v ∈ R₂} ∪ {v : V | v ∈ R₃} = Set.univ) ∧
       Nat.card V = 9) ∨
     AdmitsProper2Join G ∨ AdmitsBalancedSkewPartition G := by
-  have := Fintype.ofFinite V
   classical
   apply evenPrismOutcome_of_hyperprismLocalOrSkew G hG hK4
   · intro hG' hK4' A B C hH hmax

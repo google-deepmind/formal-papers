@@ -75,7 +75,7 @@ private theorem false_of_no_adj_path [Finite V] {G : SimpleGraph V} (hG : InF11 
         have h' : Q.tail[0]'(by rw [List.length_tail]; omega) = q := Option.some_inj.mp h
         rw [← h']; simp [List.getElem_tail]
       have hi1 : i = 1 := by
-        rcases (path_adj_iff hQ.isPathList hi hQpos).mp (by rw [hif, hQ0]; exact hfz) with h | h <;>
+        rcases (hQ.isPathList.adj_iff hi hQpos).mp (by rw [hif, hQ0]; exact hfz) with h | h <;>
           omega
       subst i; exact hif.symm.trans (by simpa using hQ1)
     · exact False.elim (hznone f hfp hfz.symm)
@@ -111,7 +111,6 @@ theorem not_exists_complete_vertex_missing_path_ends [Finite V] (G : SimpleGraph
     ¬ ∃ z : V, z ∉ X ∧ z ∉ Y ∧ z ∉ p ∧ VertexComplete G z (X ∪ Y) ∧
         ¬ G.Adj z p₁ ∧ ¬ G.Adj z pₙ := by
   classical
-  have := Fintype.ofFinite V
   rintro ⟨z, hzX, hzY, hzp, hzcomp, hzp₁, hzpₙ⟩
   have hp₁mem : p₁ ∈ p := mem_of_head?_eq_some hhead
   have hpₙmem : pₙ ∈ p := mem_of_getLast?_eq_some hlast

@@ -35,9 +35,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge and let `A` be a good set for `y`. Suppose `x₀`, `x₁` and `z` are
 `Y₀`-complete, and some wheel with hub `Y₀` has `x₀`, `x₁` and `z` on its rim and its rim inside
 `{x₀, x₁, z} ∪ A`. Then there is a path from `x₀` to `x₁` with interior in `A` that contains at
@@ -57,7 +56,6 @@ theorem exists_rim_path_of_inductive_wheel [Finite V] (G : SimpleGraph V) (hG : 
       2 ≤ {e : Sym2 V | ∃ u ∈ P, ∃ v ∈ P, e = s(u, v) ∧
         EdgeComplete G (Y \ {y}) u v}.ncard := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hz, C, hC, hx0C, hx1C, hzC, hsub⟩ := hcon
   have hne : x 0 ≠ x 1 := by
     intro he

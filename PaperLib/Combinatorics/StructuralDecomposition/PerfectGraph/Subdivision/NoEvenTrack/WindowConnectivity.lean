@@ -18,7 +18,7 @@ import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Subdivision.D
 import Mathlib.Tactic.TypeStar
 
 /-!
-# Connectivity tools for a window
+# Connectivity after removing a window
 
 This file gives three general facts used to show that parts of `H` stay connected after a stretch of
 a branch is removed. A connection can be moved along a map that collapses a deleted region to one
@@ -27,7 +27,7 @@ connected piece, plus possibly a set that lies inside a single branch.
 
 ## Main results
 
-* `rchIn_map`: connections move along a map that collapses a region
+* `reachableIn_map`: connections move along a map that collapses a region
 * `trackEdges_eq_of_two_common`: two branches sharing two vertices have the same edges
 * `exists_exceptional`: deleting two vertices leaves one connected piece and a part of one branch
 
@@ -41,13 +41,12 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
 /-! ### Transporting a connection along a collapsing map -/
 
-omit [Fintype W] [DecidableEq W] in
 /-- Transporting a walk in `H` along a collapsing map produces a reachable pair in `G`. -/
-private theorem rchIn_map_walk {H G : SimpleGraph W} {A Y : Set W} (π : W → W)
+private theorem reachableIn_map_walk {H G : SimpleGraph W} {A Y : Set W} (π : W → W)
     (hmem : ∀ t ∈ A, π t ∈ Y)
     (hstep : ∀ c ∈ A, ∀ t ∈ A, H.Adj c t → π c = π t ∨ G.Adj (π c) (π t)) :
     ∀ {a b : W} (p : H.Walk a b), (∀ t ∈ p.support, t ∈ A) → ReachableIn G Y (π a) (π b) := by
@@ -66,22 +65,19 @@ private theorem rchIn_map_walk {H G : SimpleGraph W} {A Y : Set W} (π : W → W
       · rw [heq]; exact hrest
       · exact (ReachableIn.of_adj (hmem u hu) (hmem v hv) hadjG).trans hrest
 
-omit [DecidableEq W] [Fintype W] in
 /-- **Collapsing the deleted region.**  If `π` maps the surviving set `A` of `H` into `Y` and
 sends every edge of `H` inside `A` either to a point or to an edge of `G`, then a connection
 inside `A` becomes a connection of `G` inside `Y`. -/
-theorem rchIn_map [Finite W] {H G : SimpleGraph W} {A Y : Set W} (π : W → W)
+theorem reachableIn_map {H G : SimpleGraph W} {A Y : Set W} (π : W → W)
     (hmem : ∀ t ∈ A, π t ∈ Y)
     (hstep : ∀ c ∈ A, ∀ t ∈ A, H.Adj c t → π c = π t ∨ G.Adj (π c) (π t))
     {a b : W} (h : ReachableIn H A a b) : ReachableIn G Y (π a) (π b) := by
   classical
-  have := Fintype.ofFinite W
   obtain ⟨p, hp⟩ := walk_of_reachableIn h
-  exact rchIn_map_walk π hmem hstep p hp
+  exact reachableIn_map_walk π hmem hstep p hp
 
 /-! ### A branch is determined by any two of its vertices -/
 
-omit [Fintype W] [DecidableEq W] in
 /-- Two names for the same edge of `J` carry the same subdividing track. -/
 theorem trackEdges_eq_of_sym2_eq {n : ℕ} {J : SimpleGraph (Fin n)} {T : Fin n → Fin n → List W}
     (hrev : ∀ u v : Fin n, J.Adj u v → T v u = (T u v).reverse)
@@ -96,7 +92,6 @@ private theorem sym2_eq_of_pair {α : Type*} {x y p q : α} (hxy : x ≠ y)
     (hx : x = p ∨ x = q) (hy : y = p ∨ y = q) : s(p, q) = s(x, y) := by
   rcases hx with rfl | rfl <;> rcases hy with rfl | rfl <;> simp_all
 
-omit [Fintype W] [DecidableEq W] in
 /-- A vertex of a track lies on every track with the same edges. -/
 theorem mem_of_trackEdges_eq {q t : List W} (h2 : 2 ≤ q.length)
     (hE : trackEdges q = trackEdges t) {x : W} (hx : x ∈ q) : x ∈ t := by
@@ -109,7 +104,6 @@ theorem mem_of_trackEdges_eq {q t : List W} (h2 : 2 ≤ q.length)
   · rw [h]; exact hmem.1
   · rw [h]; exact hmem.2
 
-omit [DecidableEq W] [Fintype W] in
 /-- In a cyclically 3-connected graph, two branches that share two distinct vertices have the same
 edges. So there is only one branch through two given vertices. -/
 theorem trackEdges_eq_of_two_common [Finite W] {H : SimpleGraph W}
@@ -118,7 +112,6 @@ theorem trackEdges_eq_of_two_common [Finite W] {H : SimpleGraph W}
     (hq2 : 2 ≤ q.length) (hq2' : 2 ≤ q'.length)
     {x y : W} (hxy : x ≠ y) (hxq : x ∈ q) (hyq : y ∈ q) (hxq' : x ∈ q') (hyq' : y ∈ q') :
     trackEdges q = trackEdges q' := by
-  have := Fintype.ofFinite W
   classical
   obtain ⟨n, J, hJ, hsub⟩ := hc3
   obtain ⟨ι, T, hS⟩ := hsub
@@ -160,7 +153,6 @@ theorem trackEdges_eq_of_two_common [Finite W] {H : SimpleGraph W}
 
 /-! ### The exceptional piece after deleting two vertices -/
 
-omit [DecidableEq W] [Fintype W] in
 /-- Delete two vertices `x, y` of a cyclically 3-connected graph. There is a set `E` of remaining
 vertices with no branch-vertex and no remaining neighbours outside `E`, such that all other
 remaining vertices are joined by paths avoiding `x` and `y`. If `E` is nonempty, then `E` together
@@ -175,7 +167,6 @@ theorem exists_exceptional [Finite W] {H : SimpleGraph W} (hc3 : CyclicallyThree
         ReachableIn H (({x, y} : Set W)ᶜ) a b) ∧
       (E.Nonempty → ∃ q : List W, IsBranch H q ∧
         E ∪ ({x, y} : Set W) ⊆ {v : W | v ∈ q}) := by
-  have := Fintype.ofFinite W
   classical
   set S : Set W := ({x, y} : Set W)ᶜ with hSdef
   set K : Set W := {w : W | ∃ hw : w ∈ S, ∃ b ∈ branchVertices H, ReachableIn H S w b} with hKdef
@@ -199,7 +190,7 @@ theorem exists_exceptional [Finite W] {H : SimpleGraph W} (hc3 : CyclicallyThree
     obtain ⟨-, ba, hba, hab⟩ := haK
     obtain ⟨-, bb, hbb, hbbr⟩ := hbK
     exact hab.trans
-      ((branch_rchIn_compl_pair hc3 hba hbb
+      ((branch_reachableIn_compl_pair hc3 hba hbb
         hab.mem_right hbbr.mem_right).trans hbbr.symm)
   · intro hne
     have hcard : ({x, y} : Set W).ncard ≤ 2 := by

@@ -54,7 +54,6 @@ edge. -/
 theorem yEdges_ncard_le_one_of_pair [Finite V] {G : SimpleGraph V} {Y : Set V} {C : List V}
     {c d : V} (hset : {w : V | w ∈ C ∧ VertexComplete G w Y} = {c, d}) :
     (yEdges G Y C).ncard ≤ 1 := by
-  have := Fintype.ofFinite V
   have hsub : yEdges G Y C ⊆ {s(c, d)} := by
     rintro e ⟨u, hu, v, hv, rfl, hadj, huY, hvY⟩
     have hum : u ∈ ({c, d} : Set V) := by rw [← hset]; exact ⟨hu, huY⟩
@@ -78,7 +77,6 @@ private theorem not_odd_ge_three_yEdges [Finite V] {G : SimpleGraph V} (hBerge :
     (hCY : ∀ w ∈ C, w ∉ Y)
     (hodd : (yEdges G Y C).ncard % 2 = 1) (h3 : 3 ≤ (yEdges G Y C).ncard) : False := by
   classical
-  have := Fintype.ofFinite V
   have h23 := (completeEdge_parity G hBerge Y hY C
     hCY).2 hC
   rcases h23 with heven | ⟨c, d, hset, -, -⟩
@@ -95,7 +93,6 @@ theorem false_of_odd_three_le_yEdges_ncard [Finite V] {G : SimpleGraph V} (hBerg
     (hY : AnticonnectedSet G Y) {C : List V} (hC : IsHoleList G C)
     (hCY : ∀ w ∈ C, w ∉ Y)
     (hodd : Odd (yEdges G Y C).ncard) (h3 : 3 ≤ (yEdges G Y C).ncard) : False :=
-  haveI := Fintype.ofFinite V
   open scoped Classical in
   not_odd_ge_three_yEdges hBerge hY hC hCY (Nat.odd_iff.mp hodd) h3
 

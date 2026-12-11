@@ -353,7 +353,6 @@ theorem isPerfect_outerGadget
           (i = 3 ∧ j = 1) ∨ (i = 1 ∧ j = 3) ∨
           (i = 1 ∧ j = 2) ∨ (i = 2 ∧ j = 1)) :
     H.IsPerfect := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨a₀, a₁, bplus, bminus, ha₀A, ha₁A, hbplusB, hbminusB,
     ha₀bplus, ha₀bminus, -, ha₀a₁, ha₀_ne_bplus, ha₀_ne_bminus⟩ :=

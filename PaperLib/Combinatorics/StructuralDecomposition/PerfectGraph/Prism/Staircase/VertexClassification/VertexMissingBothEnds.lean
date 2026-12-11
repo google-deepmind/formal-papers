@@ -203,7 +203,6 @@ private theorem case4Link {V : Type*} [Finite V]
     (hintN : ∃ x ∈ interior R₀, G.Adj v x) :
     (VertexComplete G v B ∨ IsLeftStar G A C B v) ∧
       (VertexComplete G v A ∨ IsLeftStar G B C A v) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨P, Q, hP, hPavoid, hQ, hQavoid, hPQint⟩ :=
     exists_banister_paths_from_vertex hK.1.isBanister hK.1.three_le_length hv ha hb hintN
@@ -236,7 +235,6 @@ private theorem false_of_step_first_rung_adj {V : Type*} [Finite V]
     (hwBC : w ∈ B ∪ C) (hadjw : G.Adj v w)
     {a₁ b₁ a₂ b₂ : V} {R₁ R₂ : List V}
     (hstep : IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂) (hwR₁ : w ∈ R₁) : False := by
-  have := Fintype.ofFinite V
   classical
   have hvABC : v ∉ A ∪ B ∪ C := fun h => hv (Set.mem_union_right _ h)
   have hvR0 : v ∉ R₀ := fun h => hv (Set.mem_union_left _ h)
@@ -329,7 +327,6 @@ theorem staircase_vertex_cases_of_nonadj_both_ends {V : Type*} [Finite V]
           CentralForStaircase G A C B a₀ R₀ b₀ v)) ∨
       ((IsLeftStar G A C B v ∧ ∃ x ∈ R₀, x ≠ a₀ ∧ G.Adj v x) ∨
         (IsRightStar G A C B v ∧ ∃ x ∈ R₀, x ≠ b₀ ∧ G.Adj v x)) := by
-  have := Fintype.ofFinite V
   classical
   have hS : StepConnected G A C B := hK.1.stepConnected
   have hban : IsBanister G A C B a₀ R₀ b₀ := hK.1.isBanister

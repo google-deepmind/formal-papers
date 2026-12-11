@@ -43,9 +43,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Extracts the two hole neighbours `s` (adjacent to `v`) and `t` (adjacent to `u`) of a leap
 `(a, b)` for a hole `C` across the edge `uv`. -/
 private theorem leap_pair {G : SimpleGraph V} {C : List V} {u v a b : V}
@@ -151,7 +150,6 @@ private theorem leap_pair {G : SimpleGraph V} {C : List V} {u v a b : V}
   · intro hcon
     exact hnadj ((hdelA b).mpr hcon)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Builds a path `Q` from `x 2` to `x 1` whose interior equals `A`, with `Q[1] = f` and whose
 penultimate vertex `qk` is the unique neighbour of `x 1` in `A` and is not `Y`-complete. -/
 private theorem exists_spanning_path_noncomplete_last [Finite V] {G : SimpleGraph V} (hG : InF7 G)
@@ -173,7 +171,6 @@ private theorem exists_spanning_path_noncomplete_last [Finite V] {G : SimpleGrap
       Q[1]'(by omega) = f ∧
       (∀ a ∈ A, G.Adj (x 1) a → a = Q[Q.length - 2]'(by omega)) ∧
       ¬ VertexComplete G (Q[Q.length - 2]'(by omega)) Y := by
-  have := Fintype.ofFinite V
   classical
   have ⟨_, _, _, hYx1, _, _⟩ := hHyp
   have ⟨_, hAconn, _, hA1, _, _, _⟩ := hA
@@ -207,7 +204,7 @@ private theorem exists_spanning_path_noncomplete_last [Finite V] {G : SimpleGrap
     have haI : a ∈ interior Q := by rw [← hAeq] at haA; exact haA
     obtain ⟨j, hj, hj1, hj2, rfl⟩ := exists_getElem_of_mem_interior hQ.1 haI
     have hadj : G.Adj (Q[Q.length - 1]'(by omega)) (Q[j]'hj) := by rw [hQL]; exact h1a
-    have := (path_adj_iff hQ.1 (by omega : Q.length - 1 < Q.length) hj).mp hadj
+    have := (hQ.1.adj_iff (by omega : Q.length - 1 < Q.length) hj).mp hadj
     exact getElem_congr_idx _ _ _ (by omega)
   have hPL : P[P.length - 1]'(by omega) = x 1 := getElem_last_of_getLast? hP.2.2 (by omega)
   have hpnint : (P[P.length - 2]'(by omega)) ∈ interior P :=
@@ -230,9 +227,8 @@ private theorem exists_spanning_path_noncomplete_last [Finite V] {G : SimpleGrap
     exact hYx1
   exact ⟨Q, hQ, hQlen, hAeq, hq1f, hqkuniq, hqkNotY⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- The wheel center `z` does not belong to any subset of `A₁`. -/
-private theorem z_notMem_of_subset_A1 [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+private theorem z_notMem_of_subset_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2) {A : Set V}
     (hAsub : A ⊆ wheelSystemA G z A₀ x 1) :
     z ∉ A := fun hz => not_vertexComplete_of_mem_wheelSystemA _ (hAsub hz) <| by
@@ -241,9 +237,8 @@ private theorem z_notMem_of_subset_A1 [Finite V] {G : SimpleGraph V} {z : V} {A�
   · exact hws.adj 0 (by omega)
   · exact hws.adj 1 (by omega)
 
-omit [DecidableEq V] [Fintype V] in
 /-- No vertex of the hub `Y` belongs to any subset of `A₁`. -/
-private theorem hub_notMem_of_subset_A1 [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+private theorem hub_notMem_of_subset_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y) {A : Set V}
     (hAsub : A ⊆ wheelSystemA G z A₀ x 1) {w : V} (hw : w ∈ Y) :
     w ∉ A := fun hmem => not_vertexComplete_of_mem_wheelSystemA _ (hAsub hmem) <| by
@@ -252,10 +247,9 @@ private theorem hub_notMem_of_subset_A1 [Finite V] {G : SimpleGraph V} {z : V} {
   · exact (hHyp.complete_x0 w hw).symm
   · exact (hHyp.complete_x1 w hw).symm
 
-omit [DecidableEq V] [Fintype V] in
 /-- Basic path, length, and membership properties of the prefix `S` of `Q` ending at
 `Q[Q.length - 2]`. -/
-private theorem prefix_of_spanning_path [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+private theorem prefix_of_spanning_path {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2)
     {A : Set V} (hAsub : A ⊆ wheelSystemA G z A₀ x 1)
     {Q : List V} (hQ : IsPathFrom G Q (x 2) (x 1)) (hQlen : 3 ≤ Q.length)
@@ -268,7 +262,6 @@ private theorem prefix_of_spanning_path [Finite V] {G : SimpleGraph V} {z : V} {
       (∀ w ∈ S, w = x 2 ∨ w ∈ A) ∧
       (∀ w ∈ interior S, w ∈ A) ∧
       z ∉ S ∧ x 1 ∉ S := by
-  have := Fintype.ofFinite V
   classical
   have hQint : ∀ w ∈ interior Q, w ∈ A := fun w hw => hAeq ▸ hw
   have hQ0 : Q[0]'(by omega) = x 2 := getElem_zero_of_head? hQ.2.1 (by omega)
@@ -311,10 +304,9 @@ private theorem prefix_of_spanning_path [Finite V] {G : SimpleGraph V} {z : V} {
     exact path_ne_of_ne_index hQ.1 hk (by omega : Q.length - 1 < Q.length) (by omega)
       (hkeq.trans hQL.symm)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Builds the hole `x 1 :: z :: S` of length at least six from the prefix `S` of `Q` ending at
 `qk`, showing `S` contains `x 2` and all of `A`, and `x 1 :: z :: S` avoids `Y`. -/
-private theorem isHoleList_third_term_rim [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
+private theorem isHoleList_third_term_rim {G : SimpleGraph V} (hBerge : IsBerge G)
     {z : V} {A₀ : Set V} {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2)
     {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y)
     {A : Set V} (hAsub : A ⊆ wheelSystemA G z A₀ x 1)
@@ -330,7 +322,6 @@ private theorem isHoleList_third_term_rim [Finite V] {G : SimpleGraph V} (hBerge
       (∀ a ∈ A, a ∈ S) ∧
       (∀ w ∈ (x 1 :: z :: S), w = x 1 ∨ w = z ∨ w = x 2 ∨ w ∈ A) ∧
       (∀ w ∈ (x 1 :: z :: S), w ∉ Y) := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hYsub, _, _, _, _, _⟩ := hHyp
   have hzx : ∀ j : ℕ, j ≤ 2 → G.Adj z (x j) := hws.adj
@@ -387,7 +378,6 @@ private theorem isHoleList_third_term_rim [Finite V] {G : SimpleGraph V} (hBerge
     · exact hub_notMem_of_subset_A1 hHyp hAsub hwY h
   exact ⟨hSpath, hD, hD6, hx2S, hAsubS, hDmem, hDY⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system for the frame `(z, A₀)`, and let `Y`
 satisfy the hypotheses of the height-two theorem. Assume the theorem holds for every smaller hub,
 also inside induced subgraphs. Let `y ∈ Y` be adjacent to `z` with `Y₀ = Y \ {y}` empty or
@@ -421,7 +411,6 @@ theorem false_of_third_term_adj_first_and_y [Finite V] (G : SimpleGraph V) (hG :
     (h0f : G.Adj (x 0) f)
     (h2y : G.Adj (x 2) y) (h2Y0 : ¬ VertexComplete G (x 2) (Y \ {y})) :
     False := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hF6, hF7⟩ := hG
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hF6

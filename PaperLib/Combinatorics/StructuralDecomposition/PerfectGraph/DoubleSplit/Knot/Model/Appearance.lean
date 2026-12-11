@@ -132,7 +132,6 @@ theorem knotAppearanceData_of_short_antipaths {V : Type*} [Finite V]
     (hlen₁ : pathLength Q₁ = 1) (hlen₂ : pathLength Q₂ = 1) :
     KnotAppearanceData G P₁ P₂ a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ K := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨ho₁, ho₂, _, _⟩ := (odd_and_short_of_isKnot G hG P₁ P₂ Q₁ Q₂
       hknot).1
   have hp₁ : 0 < P₁.length := List.length_pos_of_ne_nil hP₁.1.1

@@ -31,9 +31,10 @@ predecessors, trajectories, births, optimal banisters, 3-breakers and recalcitra
 * `IsTrajectoryOfIndex`: the trajectory of a term of a right-sequence
 * `IsTrajectoryOfVertex`: the trajectory of a vertex outside a right-sequence
 * `IsBirth`: the earliest term nonadjacent to a left-star
-* `BOptimalBanister`: banisters whose left end has the latest birth
+* `BOptimalBanister`: banisters whose left end has the earliest birth
 * `IsThreeBreaker`: 3-breakers
-* `Recalcitrant`: Berge graphs with no basic structure and no decomposition
+* `Recalcitrant`: Berge graphs that are not line graphs of bipartite graphs, complements of
+  such, or double split graphs, and admit none of the four decompositions
 
 ## References
 

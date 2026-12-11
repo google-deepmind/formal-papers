@@ -44,9 +44,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
-omit [DecidableEq W] [Fintype W] in
 /-- Finds two vertices `c₁, c₂` not in a common branch that cover all edges of `X`. -/
 private theorem twoCentresCover_gap [Finite W] (H : SimpleGraph W) (hbip : H.IsBipartite)
     (hc3 : CyclicallyThreeConnected H) (X : Set (Sym2 W)) (hXE : X ⊆ H.edgeSet)
@@ -60,7 +59,6 @@ private theorem twoCentresCover_gap [Finite W] (H : SimpleGraph W) (hbip : H.IsB
     ∃ c₁ c₂ : W,
       (¬ ∃ q : List W, IsBranch H q ∧ c₁ ∈ q ∧ c₂ ∈ q) ∧
       X ⊆ incidentEdges H c₁ ∪ incidentEdges H c₂ := by
-  have := Fintype.ofFinite W
   classical
   obtain ⟨A, hconn, hlarge, hnoA, hboundary⟩ :=
     exists_component H hc3 X hnotsat
@@ -77,7 +75,6 @@ private theorem twoCentresCover_gap [Finite W] (H : SimpleGraph W) (hbip : H.IsB
   exact ⟨c₁, c₂, extend_cover H hc3 X hXE hnoB A hlarge
     hnoA hboundary c₁ c₂ (fun e he hmeet => hcover e ⟨he, hmeet⟩)⟩
 
-omit [DecidableEq W] [Fintype W] in
 /-- Two vertices sharing no branch are nonadjacent and deleting them leaves a connected set. -/
 private theorem connectivityFacts_gap [Finite W] (H : SimpleGraph W)
     (hc3 : CyclicallyThreeConnected H)
@@ -88,7 +85,6 @@ private theorem connectivityFacts_gap [Finite W] (H : SimpleGraph W)
       ∀ e ∈ H.edgeSet, ∀ u v : W, e = s(u, v) →
         ConnectedSet H (({u, v} : Set W)ᶜ) := by
   classical
-  have := Fintype.ofFinite W
   refine ⟨?_, ?_, ?_⟩
   · intro hadj
     exact hnoBranch
@@ -97,10 +93,9 @@ private theorem connectivityFacts_gap [Finite W] (H : SimpleGraph W)
       H hc3 c₁ c₂ hnoBranch
   · exact connectedSet_compl_ends_of_mem_edgeSet H hc3
 
-omit [DecidableEq W] [Fintype W] in
 /-- Two vertices covering `X` whose complement is connected lie on opposite sides of the
 bipartition. -/
-private theorem coverCentresDifferentBiparity_gap [Finite W] (H : SimpleGraph W)
+private theorem coverCentresDifferentBiparity_gap (H : SimpleGraph W)
     (hbip : H.IsBipartite)
     (X : Set (Sym2 W)) (hnotrack : NoEvenTrackBetweenEdges H X)
     (c₁ c₂ : W) (hconn : ConnectedSet H (({c₁, c₂} : Set W)ᶜ))
@@ -108,17 +103,14 @@ private theorem coverCentresDifferentBiparity_gap [Finite W] (H : SimpleGraph W)
     (hdisj : TwoDisjointEdges X) :
     DifferentBiparity H c₁ c₂ := by
   classical
-  have := Fintype.ofFinite W
   exact differentBiparity_of_two_vertex_cover
     H hbip X hnotrack c₁ c₂ hconn hcover hdisj
 
-omit [Fintype W] [DecidableEq W] in
 /-- An unordered pair containing two distinct elements equals their pair. -/
 private theorem sym2_eq_of_mem_of_mem {a b : W} {e : Sym2 W}
     (ha : a ∈ e) (hb : b ∈ e) (hab : a ≠ b) : e = s(a, b) := by
   exact (Sym2.mem_and_mem_iff hab).mp ⟨ha, hb⟩
 
-omit [Fintype W] [DecidableEq W] in
 /-- The last element of a nonempty list equals its `getLast?` value. -/
 private theorem last_getElem' {l : List W} {b : W} (h : l.getLast? = some b)
     (h0 : 0 < l.length) : l[l.length - 1]'(by omega) = b := by
@@ -129,7 +121,6 @@ private theorem last_getElem' {l : List W} {b : W} (h : l.getLast? = some b)
   rw [h2]
   exact (List.getLast_eq_getElem hne).symm
 
-omit [Fintype W] [DecidableEq W] in
 /-- Two disjoint edges covered by `c₁` and `c₂` assign one edge to each centre. -/
 private theorem allocate_disjoint_edges (H : SimpleGraph W) (X : Set (Sym2 W))
     (c₁ c₂ : W) (hcover : X ⊆ incidentEdges H c₁ ∪ incidentEdges H c₂)
@@ -147,7 +138,6 @@ private theorem allocate_disjoint_edges (H : SimpleGraph W) (X : Set (Sym2 W))
       exact hef w ⟨hw.2, hw.1⟩
     · exact False.elim (hef c₂ ⟨he2.2, hf2.2⟩)
 
-omit [Fintype W] [DecidableEq W] in
 /-- Having opposite biparity is symmetric. -/
 private theorem differentBiparity_symm {H : SimpleGraph W} {a b : W}
     (h : DifferentBiparity H a b) : DifferentBiparity H b a := by
@@ -155,7 +145,6 @@ private theorem differentBiparity_symm {H : SimpleGraph W} {a b : W}
   have hr := h q.reverse (isTrackFrom_reverse hq)
   simpa only [trackLength, List.length_reverse] using hr
 
-omit [DecidableEq W] [Fintype W] in
 /-- Rules out a track starting with an `X`-edge and non-`X`-edge at `c₁` and ending with an
 `X`-edge at `c₂`. -/
 private theorem no_five_six_track (H : SimpleGraph W) (X : Set (Sym2 W))
@@ -244,7 +233,6 @@ private theorem no_five_six_track (H : SimpleGraph W) (X : Set (Sym2 W))
         (getElem_eq_of_index_eq q
           (by omega) (by omega) (by omega))
 
-omit [DecidableEq W] [Fintype W] in
 /-- The part of the endgame after the two covering vertices have been found. -/
 private theorem endgame_from_two_centres [Finite W] (H : SimpleGraph W) (hbip : H.IsBipartite)
     (hc3 : CyclicallyThreeConnected H) (X : Set (Sym2 W))
@@ -253,7 +241,6 @@ private theorem endgame_from_two_centres [Finite W] (H : SimpleGraph W) (hbip : 
     (hnoBranch : ¬ ∃ q : List W, IsBranch H q ∧ c₁ ∈ q ∧ c₂ ∈ q)
     (hcover : X ⊆ incidentEdges H c₁ ∪ incidentEdges H c₂) :
     EdgesAtTwoVertices H X := by
-  have := Fintype.ofFinite W
   classical
   obtain ⟨hnadj, hconn, hEdgeConn⟩ := connectivityFacts_gap H hc3 c₁ c₂ hnoBranch
   have hdiff : DifferentBiparity H c₁ c₂ :=
@@ -332,7 +319,6 @@ private theorem endgame_from_two_centres [Finite W] (H : SimpleGraph W) (hbip : 
         exact False.elim heB
   exact ⟨c₁, c₂, hdiff, hnoBranch, Set.Subset.antisymm hcover hstars⟩
 
-omit [DecidableEq W] [Fintype W] in
 /-- Let `H` be bipartite and cyclically 3-connected, and suppose there is no even track between
 edges of `X`. If `X` has two disjoint edges, no branch meets every edge of `X`, and `X` does not
 saturate `H`, then `EdgesAtTwoVertices` holds. -/
@@ -343,7 +329,6 @@ theorem edgesAtTwoVertices_of_not_saturatesLineGraph [Finite W] (H : SimpleGraph
     (hnoB : ¬ SomeBranchMeetsAll H X) (hnotsat : ¬ SaturatesLineGraph H X) :
     EdgesAtTwoVertices H X := by
   classical
-  have := Fintype.ofFinite W
   have hno_three_edges := no_connected_set_meets_three_disjoint_edges
     H hbip hc3 X hXE hnotrack
   obtain ⟨c₁, c₂, hnoBranch, hcover⟩ :=

@@ -41,23 +41,22 @@ variable {G : SimpleGraph V} {z : V} {c : EvenEdgeCounterexample G z}
 
 /-- Extending a path `R` in `P` whose only `x₁`-neighbour is its start `u` by `z :: s.x₁` yields an
 induced path from `z` to `v`. -/
-private theorem path_via_x [Finite V] (s : FirstMissBlocks c) {R : List V} {u v : V}
+private theorem path_via_x (s : FirstMissBlocks c) {R : List V} {u v : V}
     (hR : IsPathFrom G R u v) (hsub : ∀ w ∈ R, w ∈ c.core.p)
     (hxu : G.Adj s.x₁ u) (hxonly : ∀ w ∈ R, w ≠ u → ¬ G.Adj s.x₁ w) :
     IsPathFrom G (z :: s.x₁ :: R) z v := by
   classical
-  have := Fintype.ofFinite V
   have hxR : s.x₁ ∉ R := fun hx => FirstMissBlocks.x₁_notMem_path s (hsub _ hx)
-  have hzx : G.Adj z s.x₁ := c.hzXY s.x₁ (Or.inl (FirstMissBlocks.x₁_mem s))
+  have hzx : G.Adj z s.x₁ := c.vertexComplete_z s.x₁ (Or.inl (FirstMissBlocks.x₁_mem s))
   apply isPathFrom_cons (isPathFrom_cons hR hxu hxR hxonly) hzx
   · intro hz
     rcases List.mem_cons.mp hz with he | hz
     · exact hzx.ne he
-    · exact c.core.hzP (hsub z hz)
+    · exact c.core.z_notMem (hsub z hz)
   · intro w hw hne
     rcases List.mem_cons.mp hw with he | hw
     · exact (hne he).elim
-    · exact c.core.hzanti w (hsub w hw)
+    · exact c.core.vertexAnticomplete_z w (hsub w hw)
 
 /-- Every interior vertex of `z :: s.x₁ :: R` is either `s.x₁` or a vertex of `R` other than `v`. -/
 private theorem interior_cases (s : FirstMissBlocks c) {R : List V} {v w : V}
@@ -73,23 +72,21 @@ private theorem interior_cases (s : FirstMissBlocks c) {R : List V} {v w : V}
 
 /-- If `v` is the only `W`-complete vertex on `R`, then `z :: s.x₁ :: R` has no `W`-complete
 interior vertex. -/
-private theorem clean_via_x [Finite V] (s : FirstMissBlocks c) {R : List V} {v : V}
+private theorem clean_via_x (s : FirstMissBlocks c) {R : List V} {v : V}
     (hQ : IsPathFrom G (z :: s.x₁ :: R) z v)
     (honly : ∀ w ∈ R, VertexComplete G w (FirstMissBlocks.missSet s) → w = v) :
     ∀ w ∈ interior (z :: s.x₁ :: R), ¬ VertexComplete G w (FirstMissBlocks.missSet s) := by
   classical
-  have := Fintype.ofFinite V
   intro w hw hc
   rcases interior_cases s hQ hw with he | ⟨hwR, hne⟩
   · exact FirstMissBlocks.x₁_not_complete s (he ▸ hc)
   · exact hne (honly w hwR hc)
 
 /-- Every vertex of `z :: s.x₁ :: R` lies outside `W`. -/
-private theorem out_via_x [Finite V] (s : FirstMissBlocks c) {R : List V} (hsub : ∀ w ∈ R, w ∈
+private theorem out_via_x (s : FirstMissBlocks c) {R : List V} (hsub : ∀ w ∈ R, w ∈
     c.core.p) :
     ∀ w ∈ z :: s.x₁ :: R, w ∉ FirstMissBlocks.missSet s := by
   classical
-  have := Fintype.ofFinite V
   intro w hw
   rcases List.mem_cons.mp hw with he | hw
   · intro hc
@@ -113,12 +110,11 @@ private theorem even_left_interval_via_x [Finite V] (hG : InF7 G) (s : FirstMiss
       VertexComplete G (c.core.p[k]'hk) (FirstMissBlocks.missSet s) → k = i ∨ k = i + 1) :
     Even (i - a + 2) := by
   classical
-  have := Fintype.ofFinite V
   let P := c.core.p
   have hplen : P.length = c.core.p.length := rfl
   let T := (P.drop a).take (i - a + 1)
   have hT : IsPathFrom G T (P[a]'(by omega)) (P[i]'(by omega)) :=
-    ⟨isPathList_take (isPathList_drop c.core.hp.isPathList (by omega)) (by omega),
+    ⟨isPathList_take (isPathList_drop c.core.isPathFrom.isPathList (by omega)) (by omega),
       head?_slice P hai (by omega), getLast?_slice P hai (by omega)⟩
   have hTsub : ∀ w ∈ T, w ∈ c.core.p := fun w hw => List.drop_subset _ _ (List.take_subset _ _ hw)
   have hTlen : T.length = i - a + 1 := length_slice P hai (by omega)
@@ -142,7 +138,7 @@ private theorem even_left_interval_via_x [Finite V] (hG : InF7 G) (s : FirstMiss
     · obtain ⟨k, hk, hak, hki, hkw⟩ := (mem_slice_iff P hai (by omega)).mp hwT
       have hkin : k ≠ i := fun he => hwne (by subst k; exact hkw.symm)
       have hadj : G.Adj (P[i + 1]'hi) (P[k]'hk) := hkw ▸ ha
-      have := (path_adj_iff c.core.hp.isPathList hi hk).mp hadj
+      have := (c.core.isPathFrom.isPathList.adj_iff hi hk).mp hadj
       omega
   have hTeven := even_of_clean_path hG.isBerge (FirstMissBlocks.anticonnectedSet_missSet s) hQT
     (by rw [hQTlen]; omega) (out_via_x s hTsub) (FirstMissBlocks.vertexComplete_z_missSet s) hiW
@@ -171,13 +167,12 @@ theorem restricted_complete_vertices [Finite V] (hG : InF7 G) (s : FirstMissBloc
       ∀ k (hk : k < c.core.p.length),
         VertexComplete G (c.core.p[k]'hk) (FirstMissBlocks.missSet s) → k = 0 ∨ k = 1 ∨ k = 3 := by
   classical
-  have := Fintype.ofFinite V
   let P := c.core.p
   have hplen : P.length = c.core.p.length := rfl
   have hTeven := even_left_interval_via_x hG s had hd hxa hno hi hai hijd hiW hjW hlocal
   let R := ((P.drop (i + 1)).take (d - (i + 1) + 1)).reverse
   have hR : IsPathFrom G R (P[d]'hd) (P[i + 1]'hi) :=
-    isPathFrom_reverse (isPathFrom_slice c.core.hp.isPathList hijd hd)
+    isPathFrom_reverse (isPathFrom_slice c.core.isPathFrom.isPathList hijd hd)
   have hRsub : ∀ w ∈ R, w ∈ c.core.p := fun w hw =>
     List.drop_subset _ _ (List.take_subset _ _ (List.mem_reverse.mp hw))
   have hRlen : R.length = d - (i + 1) + 1 := by
@@ -215,20 +210,20 @@ theorem restricted_complete_vertices [Finite V] (hG : InF7 G) (s : FirstMissBloc
       have hkin : k ≠ i + 1 := fun he => hvne (by subst k; exact hkv.symm)
       have hkd' : k = d := by omega
       subst k; exact Or.inr (hkv ▸ hwv)
-  have hp0 := getElem_zero_of_head? c.core.hp.head?_eq (by omega)
+  have hp0 := getElem_zero_of_head? c.core.isPathFrom.head?_eq (by omega)
   have hzero : ∀ k (hk : k < P.length), VertexComplete G (P[k]'hk) (FirstMissBlocks.missSet s) →
       G.Adj (P[k]'hk) s.x₁ → k = 0 := fun k hk hc ha =>
-    c.core.hp.nodup.getElem_inj_iff.mp (((hfirst _ (List.getElem_mem hk)).mp
+    c.core.isPathFrom.nodup.getElem_inj_iff.mp (((hfirst _ (List.getElem_mem hk)).mp
       (FirstMissBlocks.vertexComplete_X_of_missSet s hc ha.symm)).trans hp0.symm)
   have hi0 : i = 0 := by
     rcases hcover (P[i]'(by omega)) hiW with ha | ha
     · exact hzero i (by omega) hiW ha
-    · have := (path_adj_iff c.core.hp.isPathList (by omega : i < P.length) hd).mp ha
+    · have := (c.core.isPathFrom.isPathList.adj_iff (by omega : i < P.length) hd).mp ha
       omega
   refine ⟨by omega, by simpa only [hi0] using hjW, fun k hk hc => ?_⟩
   rcases hcover (P[k]'hk) hc with ha | ha
   · exact Or.inl (hzero k hk hc ha)
-  · have := (path_adj_iff c.core.hp.isPathList hk hd).mp ha
+  · have := (c.core.isPathFrom.isPathList.adj_iff hk hd).mp ha
     omega
 
 end PaperLib.PerfectGraph

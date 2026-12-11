@@ -42,9 +42,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- An induced path contains no triangle. -/
 private theorem path_no_triangle {F : SimpleGraph V} {p : List V}
     (hp : IsPathList F p) {a b c : V} (ha : a ∈ p) (hb : b ∈ p) (hc : c ∈ p)
@@ -52,12 +51,11 @@ private theorem path_no_triangle {F : SimpleGraph V} {p : List V}
   obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp ha
   obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hb
   obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.mp hc
-  have h1 := (path_adj_iff hp hi hj).mp hab
-  have h2 := (path_adj_iff hp hj hk).mp hbc
-  have h3 := (path_adj_iff hp hk hi).mp hca
+  have h1 := (hp.adj_iff hi hj).mp hab
+  have h2 := (hp.adj_iff hj hk).mp hbc
+  have h3 := (hp.adj_iff hk hi).mp hca
   omega
 
-omit [Fintype V] [DecidableEq V] in
 /-- Rotating a three-element set left preserves the set. -/
 private theorem triple_rot_left (a b c : V) : ({a, b, c} : Set V) = {b, c, a} := by
   ext z
@@ -71,7 +69,6 @@ private theorem triple_rot_left (a b c : V) : ({a, b, c} : Set V) = {b, c, a} :=
     · exact Or.inr (Or.inr rfl)
     · exact Or.inl rfl
 
-omit [Fintype V] [DecidableEq V] in
 /-- Rotating a three-element set right preserves the set. -/
 private theorem triple_rot_right (a b c : V) : ({a, b, c} : Set V) = {c, a, b} := by
   ext z
@@ -85,7 +82,6 @@ private theorem triple_rot_right (a b c : V) : ({a, b, c} : Set V) = {c, a, b} :
     · exact Or.inl rfl
     · exact Or.inr (Or.inl rfl)
 
-omit [Fintype V] [DecidableEq V] in
 /-- Reversing a three-element set preserves the set. -/
 private theorem triple_rev (a b c : V) : ({a, b, c} : Set V) = {c, b, a} := by
   ext z
@@ -99,7 +95,6 @@ private theorem triple_rev (a b c : V) : ({a, b, c} : Set V) = {c, b, a} := by
     · exact Or.inr (Or.inl rfl)
     · exact Or.inl rfl
 
-omit [Fintype V] [DecidableEq V] in
 /-- Swapping the first two elements of a three-element set preserves the set. -/
 private theorem triple_swap12 (a b c : V) : ({a, b, c} : Set V) = {b, a, c} := by
   ext z
@@ -113,14 +108,12 @@ private theorem triple_swap12 (a b c : V) : ({a, b, c} : Set V) = {b, a, c} := b
     · exact Or.inl rfl
     · exact Or.inr (Or.inr rfl)
 
-omit [Fintype V] [DecidableEq V] in
 /-- The two ends of a length-one antipath are nonadjacent in `G`. -/
 private theorem not_adj_of_antipath_eq_pair {G : SimpleGraph V} {Q : List V} {x y : V}
     (hQ : IsAntipathFrom G Q x y) (hQeq : Q = [x, y]) : ¬ G.Adj x y := by
   have hQ' : IsPathList Gᶜ [x, y] := hQeq ▸ hQ.1
-  exact ((path_adj_iff hQ' (i := 0) (j := 1) (by simp) (by simp)).mpr (Or.inl rfl)).2
+  exact ((hQ'.adj_iff (i := 0) (j := 1) (by simp) (by simp)).mpr (Or.inl rfl)).2
 
-omit [Fintype V] [DecidableEq V] in
 /-- Every knot with length-one antipaths has the four antipath-to-antipath edges and eight
 path-end-to-antipath edges at its corners. -/
 private theorem knot_short_antipath_edges {G : SimpleGraph V} {P₁ P₂ Q₁ Q₂ : List V}
@@ -150,7 +143,6 @@ private theorem knot_short_antipath_edges {G : SimpleGraph V} {P₁ P₂ Q₁ Q�
     (hE21 b₂ hb₂ y₁ (by simp)).2 (Or.inr ⟨rfl, rfl⟩),
     (hE22 b₂ hb₂ x₂ (by simp)).2 (Or.inr ⟨rfl, rfl⟩)⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- Identify which end of `P₁` or `P₂` is adjacent to a given antipath end. -/
 private theorem knot_path_end_of_adj_antipath {G : SimpleGraph V} {P₁ P₂ Q₁ Q₂ : List V}
     {a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ : V} (hknot : IsKnot G P₁ P₂ Q₁ Q₂)
@@ -194,7 +186,6 @@ private theorem knot_path_end_of_adj_antipath {G : SimpleGraph V} {P₁ P₂ Q�
       · exact absurd h hx₂y₂
       · exact h
 
-omit [Fintype V] [DecidableEq V] in
 /-- A triangle with one path vertex and two antipath vertices in a short-antipath knot is one of
 the four corner triangles. -/
 private lemma knot_corner_of_one_path_two_antipath {G : SimpleGraph V} {P₁ P₂ : List V}
@@ -243,10 +234,9 @@ private lemma knot_corner_of_one_path_two_antipath {G : SimpleGraph V} {P₁ P�
   · exact absurd hqr.symm hnQ₂
   · exact absurd rfl hqr.ne
 
-omit [DecidableEq V] [Fintype V] in
 /-- The finite structural fact needed for the resolving half: the only triangles in a knot whose
 two antipaths have length one are its four corner triangles. -/
-private lemma knot_triangle_is_corner [Finite V] (G : SimpleGraph V) (P₁ P₂ Q₁ Q₂ : List V)
+private lemma knot_triangle_is_corner (G : SimpleGraph V) (P₁ P₂ Q₁ Q₂ : List V)
     (a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ : V)
     (hknot : IsKnot G P₁ P₂ Q₁ Q₂)
     (hP₁ : IsPathFrom G P₁ a₁ b₁) (hP₂ : IsPathFrom G P₂ a₂ b₂)
@@ -260,7 +250,6 @@ private lemma knot_triangle_is_corner [Finite V] (G : SimpleGraph V) (P₁ P₂ 
     ({(u : V), (v : V), (w : V)} : Set V) = {y₁, y₂, b₁} ∨
     ({(u : V), (v : V), (w : V)} : Set V) = {y₁, x₂, b₂} := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨-, -, -, -, -, -, hlen1, hlen2, -, -, hanti, -⟩ :=
     knot_labels hknot hP₁ hP₂ hQ₁ hQ₂
   obtain ⟨p1x, p1y, p2a, p2b⟩ := knot_path_end_of_adj_antipath hknot hP₁ hP₂ hQ₁ hQ₂
@@ -339,7 +328,6 @@ private lemma knot_triangle_is_corner [Finite V] (G : SimpleGraph V) (P₁ P₂ 
       cW cU cZ hwu hvw.symm huv
   · exact (qnotri _ _ _ cU cZ cW huv hvw hwu).elim
 
-omit [Fintype V] [DecidableEq V] in
 /-- A subset of a corner triangle of a short-antipath knot is local for the knot. -/
 private lemma localForKnot_of_corner {G : SimpleGraph V} {P₁ P₂ Q₁ Q₂ : List V}
     {a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ : V} (hknot : IsKnot G P₁ P₂ Q₁ Q₂)
@@ -410,7 +398,6 @@ private lemma localForKnot_of_corner {G : SimpleGraph V} {P₁ P₂ Q₁ Q₂ : 
     · rw [hzt]; exact htq
     · rw [hzt]; exact htr
 
-omit [Fintype V] [DecidableEq V] in
 /-- A subset of a triangle `{t, q, r}` inside `K` is intrinsically local in `G.induce K`. -/
 private lemma intrinsicLocal_of_triangle_subset {G : SimpleGraph V} {K X : Set V}
     {t q r : V} (kt : t ∈ K) (kq : q ∈ K) (kr : r ∈ K)
@@ -422,7 +409,6 @@ private lemma intrinsicLocal_of_triangle_subset {G : SimpleGraph V} {K X : Set V
   · exact Or.inr (Or.inl (Subtype.ext h))
   · exact Or.inr (Or.inr (Subtype.ext h))
 
-omit [Fintype V] [DecidableEq V] in
 /-- A local set of a short-antipath knot contained in `Q₁ ∪ Q₂` lies in a corner triangle. -/
 private lemma intrinsicLocal_of_localForKnot_only_Q {G : SimpleGraph V} {P₁ P₂ Q₁ Q₂ : List V}
     {a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ : V} (hknot : IsKnot G P₁ P₂ Q₁ Q₂)
@@ -469,7 +455,6 @@ private lemma intrinsicLocal_of_localForKnot_only_Q {G : SimpleGraph V} {P₁ P�
     rcases hXQonly z hz with rfl | rfl | rfl | rfl
     exacts [Or.inr (Or.inl rfl), absurd hz h1, Or.inr (Or.inr rfl), absurd hz h2]
 
-omit [Fintype V] [DecidableEq V] in
 /-- A local set of a short-antipath knot that meets `Q₁ ∪ Q₂` is contained in a corner triangle,
 hence intrinsically local. -/
 private lemma intrinsicLocal_of_localForKnot_meets_Q {G : SimpleGraph V} {P₁ P₂ Q₁ Q₂ : List V}
@@ -569,9 +554,8 @@ private lemma intrinsicLocal_of_localForKnot_meets_Q {G : SimpleGraph V} {P₁ P
     · exact absurd ⟨z, hz, Or.inr h⟩ hXP
     · exact h
 
-omit [DecidableEq V] [Fintype V] in
 /-- A subset of `K` contained in a single flat component of `G.induce K` is local for the knot. -/
-private lemma localForKnot_of_flat_component [Finite V] {G : SimpleGraph V} {P₁ P₂ Q₁ Q₂ : List V}
+private lemma localForKnot_of_flat_component {G : SimpleGraph V} {P₁ P₂ Q₁ Q₂ : List V}
     {a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ : V} (hknot : IsKnot G P₁ P₂ Q₁ Q₂)
     (hP₁ : IsPathFrom G P₁ a₁ b₁) (hP₂ : IsPathFrom G P₂ a₂ b₂)
     (hQ₁ : IsAntipathFrom G Q₁ x₁ y₁) (hQ₂ : IsAntipathFrom G Q₂ x₂ y₂)
@@ -582,7 +566,6 @@ private lemma localForKnot_of_flat_component [Finite V] {G : SimpleGraph V} {P�
       ∃ A ∈ {v : ↥K | (v : V) ∈ X},
         ∀ B ∈ {v : ↥K | (v : V) ∈ X}, Relation.ReflTransGen (FlatAdj (G.induce K)) A B) :
     LocalForKnot G P₁ P₂ Q₁ Q₂ X := by
-  have := Fintype.ofFinite V
   obtain ⟨d12, d1q1, d1q2, d2q1, d2q2, -, -, -, hlenQ₁, hlenQ₂, -⟩ :=
     knot_labels hknot hP₁ hP₂ hQ₁ hQ₂
   obtain ⟨-, -, flatmem⟩ :=
@@ -654,9 +637,8 @@ private lemma localForKnot_of_flat_component [Finite V] {G : SimpleGraph V} {P�
         · exact d1q2 _ hp h
         · exact d2q2 _ hp h
 
-omit [DecidableEq V] [Fintype V] in
 /-- An intrinsically local subset of a short-antipath knot is local for the knot. -/
-private lemma localForKnot_of_intrinsicLocal [Finite V] {G : SimpleGraph V} {P₁ P₂ Q₁ Q₂ : List V}
+private lemma localForKnot_of_intrinsicLocal {G : SimpleGraph V} {P₁ P₂ Q₁ Q₂ : List V}
     {a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ : V} (hknot : IsKnot G P₁ P₂ Q₁ Q₂)
     (hP₁ : IsPathFrom G P₁ a₁ b₁) (hP₂ : IsPathFrom G P₂ a₂ b₂)
     (hQ₁ : IsAntipathFrom G Q₁ x₁ y₁) (hQ₂ : IsAntipathFrom G Q₂ x₂ y₂)
@@ -666,7 +648,6 @@ private lemma localForKnot_of_intrinsicLocal [Finite V] {G : SimpleGraph V} {P�
     (hint : IntrinsicLocal (G.induce K) {v : ↥K | (v : V) ∈ X}) :
     LocalForKnot G P₁ P₂ Q₁ Q₂ X := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨-, -, -, -, ea₁x₁, ea₁x₂, eb₁y₁, eb₁y₂, ea₂x₁, ea₂y₂, eb₂y₁, eb₂x₂⟩ :=
     knot_short_antipath_edges hknot hP₁ hP₂ hQ₁ hQ₂
   rcases hint with ⟨A, B, C, hAB, hBC, hCA, hsub⟩ | hflat
@@ -694,11 +675,10 @@ private lemma localForKnot_of_intrinsicLocal [Finite V] {G : SimpleGraph V} {P�
         (hrot (hc ▸ hXsub))
   · exact localForKnot_of_flat_component hknot hP₁ hP₂ hQ₁ hQ₂ hK hQ₁len hQ₂len hX hflat
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let the knot have antipaths of length one, with vertex set `K`, and let `X ⊆ K`. Then `X` is
 local for the knot exactly when, in the subgraph induced on `K`, it lies in a triangle or in one
 flat component. -/
-lemma localForKnot_iff_intrinsic [Finite V] (G : SimpleGraph V) (P₁ P₂ Q₁ Q₂ : List V)
+lemma localForKnot_iff_intrinsic (G : SimpleGraph V) (P₁ P₂ Q₁ Q₂ : List V)
     (hknot : IsKnot G P₁ P₂ Q₁ Q₂)
     (K : Set V) (hK : KnotInduces P₁ P₂ Q₁ Q₂ K)
     (hQ₁ : pathLength Q₁ = 1) (hQ₂ : pathLength Q₂ = 1)
@@ -706,7 +686,6 @@ lemma localForKnot_iff_intrinsic [Finite V] (G : SimpleGraph V) (P₁ P₂ Q₁ 
     LocalForKnot G P₁ P₂ Q₁ Q₂ X ↔
       IntrinsicLocal (G.induce K) {v : ↥K | (v : V) ∈ X} := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨a₁, b₁, a₂, b₂, x₁, y₁, x₂, y₂, hP₁, hP₂, hA₁, hA₂, -⟩ := id hknot
   obtain ⟨reach1, reach2, -⟩ :=
     knot_flat_branches G P₁ P₂ Q₁ Q₂ a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ hknot hP₁ hP₂ hA₁ hA₂ K hK hQ₁ hQ₂
@@ -733,7 +712,6 @@ lemma localForKnot_iff_intrinsic [Finite V] (G : SimpleGraph V) (P₁ P₂ Q₁ 
           (hXPonly z hz).resolve_right (Set.disjoint_left.mp hd hz)
         exact Or.inr (Or.inr ⟨⟨c, hX hc⟩, hc, fun _ hB => reach1 _ _ (hsub c hc) (hsub _ hB)⟩)
 
-omit [Fintype V] [DecidableEq V] in
 /-- If `S \ X` is a subsingleton, then at least one of any two distinct elements of `S` lies in
 `X`. -/
 private theorem one_of_two_of_subsingleton {X S : Set V} {p q : V}
@@ -743,10 +721,9 @@ private theorem one_of_two_of_subsingleton {X S : Set V} {p q : V}
   simp only [not_or] at h
   exact hpq (hS ⟨hp, h.1⟩ ⟨hq, h.2⟩)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Resolution is equivalent to missing at most one vertex from each of the four corner
 triangles, together with meeting the two path branches. -/
-private lemma resolvesKnot_iff_corner_saturation [Finite V] (G : SimpleGraph V)
+private lemma resolvesKnot_iff_corner_saturation (G : SimpleGraph V)
     (P₁ P₂ Q₁ Q₂ : List V)
     (a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ : V)
     (hknot : IsKnot G P₁ P₂ Q₁ Q₂)
@@ -760,7 +737,6 @@ private lemma resolvesKnot_iff_corner_saturation [Finite V] (G : SimpleGraph V)
       (({y₁, x₂, b₂} : Set V) \ X).Subsingleton ∧
       (X ∩ {v : V | v ∈ P₁}).Nonempty ∧ (X ∩ {v : V | v ∈ P₂}).Nonempty := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨ex₁x₂, ex₁y₂, ey₁x₂, ey₁y₂, ea₁x₁, ea₁x₂, eb₁y₁, eb₁y₂, ea₂x₁, ea₂y₂, eb₂y₁, eb₂x₂⟩ :=
     knot_short_antipath_edges hknot hP₁ hP₂ hQ₁ hQ₂
   obtain ⟨p1x, p1y, p2a, p2b⟩ := knot_path_end_of_adj_antipath hknot hP₁ hP₂ hQ₁ hQ₂
@@ -825,11 +801,10 @@ private lemma resolvesKnot_iff_corner_saturation [Finite V] (G : SimpleGraph V)
       · rw [p2a u hu _ (Or.inr rfl) huw]
         exact one_of_two_of_subsingleton hT₂ (by simp) (by simp) ea₂y₂.ne
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let the knot have antipaths of length one, with vertex set `K`, and let `X ⊆ K`. Then `X`
 resolves the knot exactly when, in the subgraph induced on `K`, it misses at most one vertex of each
 triangle and meets both `P₁` and `P₂`. -/
-lemma resolvesKnot_iff_intrinsic [Finite V] (G : SimpleGraph V) (P₁ P₂ Q₁ Q₂ : List V)
+lemma resolvesKnot_iff_intrinsic (G : SimpleGraph V) (P₁ P₂ Q₁ Q₂ : List V)
     (hknot : IsKnot G P₁ P₂ Q₁ Q₂)
     (K : Set V) (hK : KnotInduces P₁ P₂ Q₁ Q₂ K)
     (hQ₁ : pathLength Q₁ = 1) (hQ₂ : pathLength Q₂ = 1)
@@ -839,7 +814,6 @@ lemma resolvesKnot_iff_intrinsic [Finite V] (G : SimpleGraph V) (P₁ P₂ Q₁ 
         (X ∩ {v : V | v ∈ P₁}).Nonempty ∧
         (X ∩ {v : V | v ∈ P₂}).Nonempty := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨a₁, b₁, a₂, b₂, x₁, y₁, x₂, y₂, hP₁, hP₂, hA₁, hA₂, -⟩ := id hknot
   obtain ⟨ex₁x₂, ex₁y₂, ey₁x₂, ey₁y₂, ea₁x₁, ea₁x₂, eb₁y₁, eb₁y₂, ea₂x₁, ea₂y₂, eb₂y₁, eb₂x₂⟩ :=
     knot_short_antipath_edges hknot hP₁ hP₂ hA₁ hA₂

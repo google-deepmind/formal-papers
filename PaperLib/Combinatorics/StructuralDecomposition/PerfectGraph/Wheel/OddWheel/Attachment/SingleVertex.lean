@@ -92,7 +92,6 @@ theorem outcome_of_single_vertex [Finite V] {G : SimpleGraph V} (hG : InF6 G)
       VertexComplete G p₁ Y ∧ VertexComplete G p₂ Y ∧ VertexComplete G p₃ Y ∧
       ∃ P : List V, IsPathFrom G P p₁ p₃ ∧ (∀ x ∈ interior P, x ∈ F) ∧
         ∀ x ∈ interior P, ∀ u ∈ C, u ≠ p₁ → u ≠ p₂ → u ≠ p₃ → ¬ G.Adj x u) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨h161a, h161b⟩ :=
     rim_neighbours_of_opposite_parity G hG C Y hwheel v hvC hvY hvnc a b hva

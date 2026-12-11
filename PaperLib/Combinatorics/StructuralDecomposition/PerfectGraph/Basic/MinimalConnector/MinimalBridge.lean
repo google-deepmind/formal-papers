@@ -35,14 +35,13 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
+variable {V : Type*} {G : SimpleGraph V}
 
 /-- Rewriting the *index* of a `getElem` is a motive error; this is the usable form. -/
 private theorem gidx {W : Type*} (q : List W) {a b : ℕ} (h : a = b)
     (ha : a < q.length) (hb : b < q.length) : q[a]'ha = q[b]'hb := by
   subst h; rfl
 
-omit [DecidableEq V] [Fintype V] in
 /-- **At most one vertex of a minimal bridge has a neighbour in `T`.**
 
 `F` is connected, avoids `Z`, has a neighbour in `S`, and is minimal among the subsets of `F`
@@ -68,7 +67,7 @@ theorem t_attachment_vertices_subsingleton_of_minimal_bridge
   obtain ⟨p, hp, hpF⟩ :=
     exists_isPathFrom_of_connected hFconn haF hf₁F
   have hpos : 0 < p.length := path_length_pos hp.1
-  have hnd : p.Nodup := path_nodup hp.1
+  have hnd : p.Nodup := hp.1.nodup
   have h0 : p[0]'hpos = a := getElem_zero_of_head? hp.2.1 hpos
   have hlast : p[p.length - 1]'(by omega) = f₁ :=
     getElem_last_of_getLast? hp.2.2 hpos

@@ -82,8 +82,6 @@ theorem not_attachments_subset_strips_at_vertex {V U : Type*} [Finite V] [Finite
         (Nonempty (J ≃g (⊤ : SimpleGraph (Fin 4))) → NondegenerateAppearance J H)) :
     ¬ ∃ v : U, attachments G F (stripSystemVertices J S) ⊆
         ⋃ (u : U) (_ : J.Adj u v), S u v := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   rintro ⟨v, hXv⟩
   obtain ⟨u, u', x, x', huv, hu'v, huu', hxX, hxS, hxNv, hx'X, hx'S, hx'notS,

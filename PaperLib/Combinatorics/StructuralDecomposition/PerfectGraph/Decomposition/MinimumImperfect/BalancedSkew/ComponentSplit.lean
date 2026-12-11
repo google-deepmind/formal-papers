@@ -126,13 +126,12 @@ private theorem cliqueNum_le_of_kappa {V : Type*} [Finite V]
     omega
 
 /-- If a subset `U ⊆ B ∪ P` receives colours from `T` under `c ∘ κ`, then `ω(U) ≤ |T|`. -/
-private theorem cliqueNum_le_card_of_color_subset {V : Type*} [Finite V]
+private theorem cliqueNum_le_card_of_color_subset {V : Type*}
     {G : SimpleGraph V} {B P U : Set V} {W' : Type*} {K' : SimpleGraph W'}
     {κ : V → W'} {α : Type*} (c : K'.Coloring α) {T : Finset α}
     (hκadj : ∀ u ∈ B ∪ P, ∀ v ∈ B ∪ P, (K'.Adj (κ u) (κ v) ↔ G.Adj u v))
     (hUBP : U ⊆ B ∪ P) (hUT : ∀ v ∈ U, c (κ v) ∈ T) :
     (G.induce U).cliqueNum ≤ T.card := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨K, hKsub, hKcl, hKcard⟩ := exists_clique_card_eq_cliqueNum G U
   rw [← hKcard]
@@ -296,7 +295,6 @@ theorem exists_subset_cliqueNum_split {V : Type*} [Finite V]
       (G.induce (C ∪ B₁)).cliqueNum = (G.induce B₁).cliqueNum ∧
       (G.induce ((P \ C) ∪ (B \ B₁))).cliqueNum ≤
         (G.induce (A ∪ B)).cliqueNum - (G.induce B₁).cliqueNum := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hskew, hbal⟩ := hAB
   obtain ⟨hABuniv, hABdisj, hAnotconn, hBnotanti⟩ := hskew
@@ -318,7 +316,7 @@ theorem exists_subset_cliqueNum_split {V : Type*} [Finite V]
     hζadj, hZadj, hζperf⟩ :=
     exists_blowup ((adjoinVertex G B₁).induce W)
       (⟨Sum.inr (), Or.inr rfl⟩ : ↥W)
-      (show 1 ≤ (G.induce (A ∪ B)).cliqueNum - (G.induce B₁).cliqueNum by omega)
+      ((G.induce (A ∪ B)).cliqueNum - (G.induce B₁).cliqueNum)
   let : Fintype W' := hFin
   let : DecidableEq W' := hDec
   obtain ⟨z₀, hz₀⟩ : Z.Nonempty := (Set.ncard_pos (Set.toFinite Z)).mp (by omega)

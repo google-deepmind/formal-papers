@@ -27,7 +27,7 @@ its two end edges in `X` and no other edge in `X`.
 * `EdgesAtOddBranchEnds`: outside an odd branch, `X` is the set of edges at its ends
 * `EdgesAtTwoVertices`: `X` is the set of edges at two vertices
 * `NoEvenTrackOutcome`: the six outcomes
-* `BigBranchVertices`: branch-vertices meeting more than one edge of `X`
+* `bigBranchVertices`: branch-vertices meeting more than one edge of `X`
 * `NoEvenTrackFinalOutcome`: the bound on branch-vertices meeting two edges of `X`
 * `TwoDisjointEdges`: `X` has two disjoint edges
 * `SomeBranchMeetsAll`: some branch meets every edge of `X`
@@ -93,15 +93,15 @@ such that `X` is the set of edges at `c₁` or `c₂`. -/
     EdgesAtBranchEnd H X ∨ EdgesAtOddBranchEnds H X ∨ EdgesAtTwoVertices H X
 
 /-- The branch-vertices of `H` incident with more than one edge in `X`. -/
-@[expose] def BigBranchVertices (H : SimpleGraph W) (X : Set (Sym2 W)) : Set W :=
+@[expose] def bigBranchVertices (H : SimpleGraph W) (X : Set (Sym2 W)) : Set W :=
   {b ∈ branchVertices H | (incidentEdges H b ∩ X).Nontrivial}
 
 /-- Either `X` saturates `H` or `EdgesAtTwoVertices` holds, or at most two branch-vertices meet more
 than one edge of `X`, with exactly two only if `EdgesAtOddBranchEnds` holds. -/
 @[expose] def NoEvenTrackFinalOutcome (H : SimpleGraph W) (X : Set (Sym2 W)) : Prop :=
   (SaturatesLineGraph H X ∨ EdgesAtTwoVertices H X) ∨
-    ((BigBranchVertices H X).ncard ≤ 2 ∧
-      ((BigBranchVertices H X).ncard = 2 → EdgesAtOddBranchEnds H X))
+    ((bigBranchVertices H X).ncard ≤ 2 ∧
+      ((bigBranchVertices H X).ncard = 2 → EdgesAtOddBranchEnds H X))
 
 /-- There are two disjoint edges in `X`. -/
 @[expose] def TwoDisjointEdges (X : Set (Sym2 W)) : Prop :=

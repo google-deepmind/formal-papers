@@ -67,7 +67,6 @@ theorem tight_residual_cut_of_max_flow
       s ∈ R ∧
       t ∉ R ∧
       (∑ a : A, if tail a ∈ R ∧ head a ∉ R then cap a else 0) = k := by
-  have := Fintype.ofFinite V
   classical
   dsimp only
   intro hflow hmax

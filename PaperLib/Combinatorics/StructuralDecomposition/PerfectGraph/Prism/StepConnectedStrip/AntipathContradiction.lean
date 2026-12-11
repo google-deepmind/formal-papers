@@ -47,9 +47,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Prepending `a₀` and appending `b₁` to `R₂` yields a path from `a₀` to `b₁`, and `b₁` has no
 other neighbour on `R₂` besides `b₂`. -/
 private theorem isPathFrom_extended_rung {G : SimpleGraph V} {A C B : Set V}
@@ -84,7 +83,6 @@ private theorem isPathFrom_extended_rung {G : SimpleGraph V} {A C B : Set V}
   exact ⟨isPathFrom_cons_concat hR₂.isPathFrom ha₀a₂ hb₁b₂ ha₀b₁ ha₀b₁ne
     ha₀R₂ hb₁R₂ ha₀other hb₁other, hb₁other⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- The extended odd path `a₀ :: (R₂ ++ [b₁])` contains an edge `uv` complete to `qs`, with both
 `u` and `v` equal to `a₀` or lying on `R₂ \ {b₂}`. -/
 private theorem exists_complete_edge_on_extended_rung [Finite V] {G : SimpleGraph V}
@@ -101,7 +99,6 @@ private theorem exists_complete_edge_on_extended_rung [Finite V] {G : SimpleGrap
     ∃ u v : V, EdgeComplete G X u v ∧
       (u = a₀ ∨ (u ∈ R₂ ∧ u ≠ b₂)) ∧ (v = a₀ ∨ (v ∈ R₂ ∧ v ≠ b₂)) ∧
       u ∉ qs ∧ v ∉ qs := by
-  have := Fintype.ofFinite V
   classical
   let X : Set V := {x : V | x ∈ qs}
   have hXanti : AnticonnectedSet G X := anticonnectedSet_setOf_mem_of_isAntipathList hqs.1
@@ -195,7 +192,6 @@ private theorem exists_complete_edge_on_extended_rung [Finite V] {G : SimpleGrap
     · exact absurd h hvb₁
   exact ⟨u, v, ⟨huv, huX, hvX⟩, huCand, hvCand, hPX u huP, hPX v hvP⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- The banister `R₀` and the reversed rung `R₂` glue into a hole `R₀ ++ R₂.reverse`, with the
 standard cross-edge characterizations from the banister-step prism. -/
 private theorem isHoleList_banister_rung {G : SimpleGraph V} {A C B : Set V}
@@ -232,7 +228,6 @@ private theorem isHoleList_banister_rung {G : SimpleGraph V} {A C B : Set V}
   rw [List.length_reverse]
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Prepending `b₀` and appending `b₂` to `qs` gives an antipath from `b₀` to `b₂`. -/
 private theorem isAntipathFrom_b₀_qs_b₂ {G : SimpleGraph V} {A C B : Set V}
     {a₀ b₀ : V} {R₀ : List V} (hban : IsBanister G A C B a₀ R₀ b₀)
@@ -280,7 +275,6 @@ private theorem isAntipathFrom_b₀_qs_b₂ {G : SimpleGraph V} {A C B : Set V}
     (fun x hx hne hc => hc.2 (hb₀tail x ((hmemTail x).2 ⟨hx, hne⟩)))
     (fun x hx hne hc => hc.2 (hb₂drop x ((hmemDrop x).2 ⟨hx, hne⟩)))
 
-omit [DecidableEq V] [Fintype V] in
 /-- When `R₀ ++ R₂.reverse` has length `4`, both `a₀b₀` and `a₂b₂` are edges and `a₂` is complete
 to `qs`. -/
 private theorem short_hole_edges_and_a₂_complete {G : SimpleGraph V} {A C B : Set V}
@@ -336,7 +330,6 @@ private theorem short_hole_edges_and_a₂_complete {G : SimpleGraph V} {A C B : 
     · exact huX
   exact ⟨ha₀b₀, ha₂b₂adj, ha₂X⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Prepending `a₂` and then `b₁` to `b₀ :: (qs ++ [b₂])` produces antipaths to `b₂`. -/
 private theorem isAntipathFrom_b₁_a₂_Q₀ {G : SimpleGraph V} {A C B : Set V}
     {a₀ b₀ : V} {R₀ : List V} (hban : IsBanister G A C B a₀ R₀ b₀)
@@ -403,7 +396,6 @@ private theorem isAntipathFrom_b₁_a₂_Q₀ {G : SimpleGraph V} {A C B : Set V
     · exact hc.2 (hb₁Q₀ x hx)
   exact ⟨hPₛ, isPathFrom_cons hPₛ ((G.compl_adj b₁ a₂).2 ⟨hb₁a₂ne, hb₁a₂n⟩) hb₁Pₛ hb₁otherPₛ⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- When the hole `R₀ ++ R₂.reverse` has length `4`, extending `Q₀` by `a₂` and `b₁` closes an
 antihole with `a₀`, forcing `qs` to have odd length and contradicting the balanced pair. -/
 private theorem false_of_short_banister_rung_hole {G : SimpleGraph V} (hG : IsBerge G)
@@ -483,7 +475,6 @@ private theorem false_of_short_banister_rung_hole {G : SimpleGraph V} (hG : IsBe
     · exact absurd rfl hxne2
   exact hbal.2 a₂ b₂ Pₛ (Or.inl (Or.inl ha₂A)) (Or.inl (Or.inr hb₂B)) ha₂b₂adj hPₛ hPₛint hPₛodd
 
-omit [DecidableEq V] [Fintype V] in
 /-- When the hole `R₀ ++ R₂.reverse` has length at least `6`, at least one endpoint of the edge
 `uv` is nonadjacent to both `b₀` and `b₂`. -/
 private theorem exists_nonadj_ends_of_long_hole {G : SimpleGraph V} {A C B : Set V}
@@ -514,7 +505,7 @@ private theorem exists_nonadj_ends_of_long_hole {G : SimpleGraph V} {A C B : Set
     have h0 : p[0]'hpos = s := getElem_zero_of_head? hp.2.1 hpos
     have hl : p[p.length - 1]'(by omega) = t := getElem_last_of_getLast? hp.2.2 hpos
     have hadj' : G.Adj (p[0]'hpos) (p[p.length - 1]'(by omega)) := by rw [h0, hl]; exact hadj
-    rcases (path_adj_iff hp.1 hpos (by omega)).1 hadj' with h | h <;> omega
+    rcases (hp.1.adj_iff hpos (by omega)).1 hadj' with h | h <;> omega
   have last_neighbour_unique : ∀ {x y : V}, x ∈ R₂ → y ∈ R₂ → x ≠ b₂ → y ≠ b₂ →
       G.Adj x b₂ → G.Adj y b₂ → x = y := by
     intro x y hx hy hxb hyb hxbAdj hybAdj
@@ -528,8 +519,8 @@ private theorem exists_nonadj_ends_of_long_hole {G : SimpleGraph V} {A C B : Set
       hxb (by rw [← hix, ← hl]; exact hR₂nd.getElem_inj_iff.2 he)
     have hjne : j ≠ R₂.length - 1 := fun he =>
       hyb (by rw [← hjy, ← hl]; exact hR₂nd.getElem_inj_iff.2 he)
-    have hi1 := (path_adj_iff hR₂path hi (by omega)).1 hiadj
-    have hj1 := (path_adj_iff hR₂path hj (by omega)).1 hjadj
+    have hi1 := (hR₂path.adj_iff hi (by omega)).1 hiadj
+    have hj1 := (hR₂path.adj_iff hj (by omega)).1 hjadj
     rw [← hix, ← hjy]
     exact hR₂nd.getElem_inj_iff.2 (by omega)
   have bad_class : ∀ z : V, (z = a₀ ∨ (z ∈ R₂ ∧ z ≠ b₂)) →
@@ -578,7 +569,6 @@ private theorem exists_nonadj_ends_of_long_hole {G : SimpleGraph V} {A C B : Set
       omega
     · exact absurd (last_neighbour_unique huR hvR hub₂ hvb₂ hub₂Adj hvb₂Adj) huv.ne
 
-omit [DecidableEq V] [Fintype V] in
 /-- A vertex `w` complete to `qs` and nonadjacent to both `b₀` and `b₂` closes an antihole with
 `b₀ :: (qs ++ [b₂])`, forcing `qs.length` to be odd. -/
 private theorem odd_qs_length_of_complete_nonadj_ends {G : SimpleGraph V} (hG : IsBerge G)
@@ -611,7 +601,6 @@ private theorem odd_qs_length_of_complete_nonadj_ends {G : SimpleGraph V} (hG : 
   simp only [holeLength, List.length_cons, hQ₀len] at hk
   exact ⟨k - 2, by omega⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Rotating `R₀ ++ R₂.reverse` by `R₀.length - 1` produces a hole starting with `b₀ :: b₂`. -/
 private theorem rotated_banister_rung_hole_shape {G : SimpleGraph V} {A C B : Set V}
     {a₀ b₀ : V} {R₀ : List V} (hban : IsBanister G A C B a₀ R₀ b₀)
@@ -666,7 +655,6 @@ private theorem rotated_banister_rung_hole_shape {G : SimpleGraph V} {A C B : Se
   rw [hd₀, hd₁] at hDshape
   exact ⟨hD, hD6, d₂, rest, hDshape⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- The vertex `b₁` is complete to `b₀ :: (qs ++ [b₂])` and anticomplete to `D.drop 2` on the
 rotated hole `D`. -/
 private theorem b₁_complete_and_anticomplete_on_rotated_hole {G : SimpleGraph V} {A C B : Set V}
@@ -719,7 +707,6 @@ private theorem b₁_complete_and_anticomplete_on_rotated_hole {G : SimpleGraph 
     · exact hb₁a₁ he
     · exact hxb₂ he
 
-omit [DecidableEq V] [Fintype V] in
 /-- When the hole `H = R₀ ++ R₂.reverse` has length at least `6`, a vertex `w` complete to `qs`
 and nonadjacent to `b₀` and `b₂` contradicts uniqueness of complete vertices of an antipath on the
 rotated hole `D`. -/
@@ -733,7 +720,6 @@ private theorem false_of_long_banister_rung_hole [Finite V] {G : SimpleGraph V} 
     {w : V} (hwX : VertexComplete G w {x : V | x ∈ qs})
     (hwCand : w = a₀ ∨ (w ∈ R₂ ∧ w ≠ b₂)) (hwqs : w ∉ qs)
     (hwb₀ : ¬ G.Adj w b₀) (hwb₂ : ¬ G.Adj w b₂) : False := by
-  have := Fintype.ofFinite V
   classical
   let H : List V := R₀ ++ R₂.reverse
   let Q₀ : List V := b₀ :: (qs ++ [b₂])
@@ -804,7 +790,6 @@ private theorem false_of_long_banister_rung_hole [Finite V] {G : SimpleGraph V} 
       exact h
     exact hwb₀ (hwpm ▸ hpmb₀)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge. Let `a₀-R₀-b₀` be an odd banister and `a₁-R₁-b₁`, `a₂-R₂-b₂` a step. Let
 `q₁-⋯-qₙ` be an antipath outside the strip and the banister, with `n ≥ 2`, such that `a₀` and `b₁`
 are complete to it, `b₀` misses only `q₁`, and `b₂` misses only `qₙ`. If the strip and the set of
@@ -827,7 +812,6 @@ theorem false_of_minimal_antipath_balanced [Finite V] {G : SimpleGraph V} (hG : 
     (hb₂drop : ∀ x ∈ qs.dropLast, G.Adj b₂ x)
     (hbal : Balanced G (A ∪ B ∪ C) (insert b₀ {x : V | x ∈ qs})) :
     False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨u, v, ⟨huv, huX, hvX⟩, huCand, hvCand, huqs, hvqs⟩ :=
     exists_complete_edge_on_extended_rung hG hban hstep hR₂odd hqs hqsS hqsR₀ ha₀qs hb₁qs hb₂qn hbal

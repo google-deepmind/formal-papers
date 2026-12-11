@@ -44,12 +44,11 @@ square of height `t − 1`, or by a polished diamond of height `t`. The new hub 
 public section
 namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Extending an odd antipath `Q` from `x (t - 1)` to `r ∈ A_{t - 2}` by `q` and `x (t + 1)`
 produces an odd antipath of length at least five. -/
-private theorem isAntipathFrom_q_Q_xt1 [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+private theorem isAntipathFrom_q_Q_xt1 {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} {t : ℕ} (hws : IsWheelSystem G z A₀ x (t + 1)) (ht4 : 4 ≤ t)
     (hxt1X1 : VertexComplete G (x (t + 1)) (wheelSystemX x (t - 1)))
     (hxt1noA : ∀ a ∈ wheelSystemA G z A₀ x (t - 2), ¬ G.Adj (x (t + 1)) a)
@@ -63,7 +62,6 @@ private theorem isAntipathFrom_q_Q_xt1 [Finite V] {G : SimpleGraph V} {z : V} {A
     IsAntipathFrom G (q :: (Q ++ [x (t + 1)])) q (x (t + 1)) ∧
       Odd (pathLength (q :: (Q ++ [x (t + 1)]))) ∧
       5 ≤ pathLength (q :: (Q ++ [x (t + 1)])) := by
-  have := Fintype.ofFinite V
   classical
   have hqnex1 : q ≠ x (t - 1) := by
     intro h
@@ -114,7 +112,6 @@ private theorem isAntipathFrom_q_Q_xt1 [Finite V] {G : SimpleGraph V} {z : V} {A
       hrx1.symm
   exact ⟨hP, hPodd, by omega⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `q` has no neighbour in `A_{t-3}`, then attaching an odd antipath between `x_{t-1}` and
 `r` to `q` and `x_{t+1}` yields an odd antipath of length at least five, contradicting `F₅`. -/
 private theorem exists_adj_wheelSystemA_sub_three [Finite V] {G : SimpleGraph V} (hG : InF7 G)
@@ -129,7 +126,6 @@ private theorem exists_adj_wheelSystemA_sub_three [Finite V] {G : SimpleGraph V}
     (hx1A3 : ∃ a ∈ wheelSystemA G z A₀ x (t - 3), G.Adj (x (t - 1)) a) :
     ∃ a ∈ wheelSystemA G z A₀ x (t - 3), G.Adj q a := by
   classical
-  have := Fintype.ofFinite V
   have ⟨⟨hF5, _⟩, _⟩ := hG
   have ⟨⟨⟨hBerge, _⟩, _⟩, _⟩ := hF5
   have hws_t : IsWheelSystem G z A₀ x t := wheelSystem_truncate hws (by omega) (by omega)
@@ -215,9 +211,8 @@ private theorem exists_adj_wheelSystemA_sub_three [Finite V] {G : SimpleGraph V}
     (fun a ha => hxt1noA a (hTsub ha)) hintT
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Avoiding a 5-hole through `z, x_t, q, r, x_{t-1}` forces `x_t` and `x_{t-1}` to be adjacent. -/
-private theorem adj_top_prev_of_middle_vertex [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
+private theorem adj_top_prev_of_middle_vertex {G : SimpleGraph V} (hBerge : IsBerge G)
     {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ}
     (hws : IsWheelSystem G z A₀ x (t + 1)) (ht4 : 4 ≤ t)
     {q r : V} (hzq : ¬ G.Adj z q) (hqne_z : q ≠ z) (hqA1 : q ∈ wheelSystemA G z A₀ x (t - 1))
@@ -226,7 +221,6 @@ private theorem adj_top_prev_of_middle_vertex [Finite V] {G : SimpleGraph V} (hB
     (hrx1 : G.Adj r (x (t - 1))) (hxtr : ¬ G.Adj (x t) r) :
     G.Adj (x t) (x (t - 1)) := by
   classical
-  have := Fintype.ofFinite V
   by_contra hnadj
   have hxtner : x t ≠ r := fun h => x_notMem_wheelSystemA hws (by omega) (h ▸ hrA3)
   have hpath : IsPathFrom G [x t, q, r] (x t) r :=
@@ -256,10 +250,9 @@ private theorem adj_top_prev_of_middle_vertex [Finite V] {G : SimpleGraph V} (hB
   rw [show pathLength [x t, q, r] = 2 from rfl] at hev
   obtain ⟨k, hk⟩ := hev; omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Adding `x (t + 1)` to the hub `Y` of a polished `Y`-diamond gives an anticonnected hub for the
 truncated wheel system of height `t`. -/
-private theorem extended_hub_of_polishedYDiamond [Finite V] {G : SimpleGraph V} {z : V}
+private theorem extended_hub_of_polishedYDiamond {G : SimpleGraph V} {z : V}
     {A₀ : Set V} {x : ℕ → V} {t : ℕ} {Y : Set V}
     (hYsub : ∀ y ∈ Y, y ∉ A₀ ∧ y ≠ z) (hYne : Y.Nonempty)
     (hpol : IsPolishedYDiamond G z A₀ x (t + 1) Y) :
@@ -267,7 +260,6 @@ private theorem extended_hub_of_polishedYDiamond [Finite V] {G : SimpleGraph V} 
     Y₂.Nonempty ∧ AnticonnectedSet G Y₂ ∧ (∀ y ∈ Y₂, y ∉ A₀ ∧ y ≠ z) ∧
       z ∉ Y₂ ∧ (∀ i ≤ t, x i ∉ Y₂) ∧ (∀ i < t, VertexComplete G (x i) Y₂) ∧
       ¬ VertexComplete G (x t) Y₂ := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hws, _, hYanti', ⟨hzY, hxY⟩, hVC, hnVC, -, hxt1X1, -⟩ := id hpol.isYDiamond
   have hnadj1t : ¬ G.Adj (x (t + 1)) (x t) := ydiamond_top_nonadj hpol.isYDiamond
@@ -289,7 +281,6 @@ private theorem extended_hub_of_polishedYDiamond [Finite V] {G : SimpleGraph V} 
     · rw [Set.mem_singleton_iff] at hy; subst hy
       exact (hxt1X1 (x i) ⟨i, by omega, rfl⟩).symm
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `(z, A₀)` be a frame, let `Y` be a nonempty anticonnected set avoiding
 `A₀ ∪ {z}`, and let `x₀, …, x_{t+1}` be a polished `Y`-diamond with `t + 1 ≥ 5`. Then there is a
 nonempty anticonnected set `Y'` avoiding `A₀ ∪ {z}`, with `Y ⊆ Y'` or `z` not `Y'`-complete, such
@@ -308,7 +299,6 @@ theorem exists_smaller_of_polishedYDiamond [Finite V] (G : SimpleGraph V) (hG : 
        (∃ x' : ℕ → V, IsYSquare G z A₀ x' (t - 1) Y') ∨
        (∃ x' : ℕ → V, IsPolishedYDiamond G z A₀ x' t Y')) := by
   classical
-  have := Fintype.ofFinite V
   by_contra hcon
   have key : ∀ Y' : Set V, Y'.Nonempty → AnticonnectedSet G Y' →
       (∀ y ∈ Y', y ∉ A₀ ∧ y ≠ z) → (Y ⊆ Y' ∨ ¬ VertexComplete G z Y') →

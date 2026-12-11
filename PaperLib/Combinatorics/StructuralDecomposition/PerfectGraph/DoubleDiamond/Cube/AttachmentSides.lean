@@ -38,9 +38,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₅`, let `(A, B, C, D)` be a maximal cube, and let `F` be a connected set of
 minor vertices outside it. Then the set `X` of attachments of `F` in the cube lies in one of `A ∪
 B`, `C ∪ D`, `A ∪ C`, `B ∪ D`, and `X ∩ (A ∪ C)` is complete to `X ∩ (B ∪ D)`. This is statement
@@ -53,7 +52,6 @@ theorem attachments_two_sides_and_complete_of_minor [Finite V] (G : SimpleGraph 
     (X ⊆ A ∪ B ∨ X ⊆ C ∪ D ∨ X ⊆ A ∪ C ∨ X ⊆ B ∪ D) ∧
       G.IsCompleteBetween (X ∩ (A ∪ C)) (X ∩ (B ∪ D)) := by
   classical
-  have := Fintype.ofFinite V
   -- First show `X` lies in one of the four two-side unions.
   have hfirst :=
     attachments_subset_of_connected_minor

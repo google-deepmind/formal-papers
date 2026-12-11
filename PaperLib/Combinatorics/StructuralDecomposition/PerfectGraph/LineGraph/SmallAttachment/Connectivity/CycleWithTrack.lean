@@ -40,10 +40,9 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {U W : Type*} [Fintype U] [DecidableEq U] [Fintype W] [DecidableEq W]
+variable {U W : Type*}
 variable {J : SimpleGraph U} {H : SimpleGraph W}
 
-omit [Fintype U] [DecidableEq U] [DecidableEq W] [Fintype W] in
 /-- Let `H` be a cyclically 3-connected subdivision of a 3-connected graph `J`, let `q` be a branch
 with ends `v₁` and `v₂`, and let `c` be a branch-vertex not on `q`. Then there is a track `D` from
 `v₁` to `v₂` meeting `q` only at its ends, which closes `q` into a cycle, and a track from `c` to an
@@ -61,8 +60,6 @@ theorem exists_cycle_and_minimal_track [Finite U] [Finite W]
       IsTrackFrom H S c w ∧ 2 ≤ S.length ∧
       (∀ x ∈ S, x ∈ D → x = w) ∧ (∀ x ∈ S, x ∉ q) ∧
       (∀ y ∈ S, H.Adj c y → S[1]? = some y) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite W
   classical
   have hdeg2 : ∀ x : W, 2 ≤ (H.neighborSet x).ncard :=
     two_le_degree_of_isSubdivision hJ hsub
@@ -85,7 +82,7 @@ theorem exists_cycle_and_minimal_track [Finite U] [Finite W]
     have h1 := Set.ncard_insert_le v₁ ({v₂} : Set W)
     have h2 := Set.ncard_singleton v₂
     omega
-  have hrch := branch_rchIn_compl_of_ncard_le_two hc3 _ hcard hc hzb hcS hzS
+  have hrch := branch_reachableIn_compl_of_ncard_le_two hc3 _ hcard hc hzb hcS hzS
   obtain ⟨wlk, hwlk⟩ := walk_of_reachableIn hrch
   obtain ⟨R, hR, hRsupp, -⟩ := exists_track_of_walk wlk
   have hRS : ∀ x ∈ R, x ∈ ({v₁, v₂} : Set W)ᶜ := fun x hx => hwlk x (hRsupp x hx)

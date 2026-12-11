@@ -49,7 +49,6 @@ variable {V U : Type*}
 /-- In a 3-connected graph every vertex has a neighbour different from any prescribed vertex. -/
 theorem exists_adj_ne [Finite U] {J : SimpleGraph U} (hJ : IsKConnected J 3) (a b : U) :
     ∃ w : U, J.Adj a w ∧ w ≠ b := by
-  have := Fintype.ofFinite U
   classical
   have h3 : 3 ≤ (J.neighborSet a).ncard :=
     three_le_degree_of_three_connected J hJ a
@@ -132,22 +131,18 @@ end Traversal
 
 section Main
 
-variable [Fintype V] [DecidableEq V] [Fintype U]
 variable {G : SimpleGraph V} {J : SimpleGraph U} {S : U → U → Set V} {N : U → Set V}
 
-omit [Fintype V] [DecidableEq V] [Fintype U] in
 /-- A `uv`-rung has at most one vertex in `N u`. -/
 theorem eq_of_mem_rung_of_mem_N {u v : U} {Q : List V} (hQ : IsUVRung G J S N u v Q)
     {x y : V} (hx : x ∈ Q) (hxN : x ∈ N u) (hy : y ∈ Q) (hyN : y ∈ N u) : x = y := by
   obtain ⟨s, -, -, -, huniq⟩ := exists_rung_head hQ
   rw [huniq x hx hxN, huniq y hy hyN]
 
-omit [Fintype U] [Fintype V] [DecidableEq V] in
 /-- A choice of rungs whose rung for `ab` passes through a given vertex `x` of `S a b`. -/
 private theorem exists_choice_through [Finite U] (hSN : IsJStripSystem G J S N)
     {a b : U} (hab : J.Adj a b) {x : V} (hx : x ∈ S a b) :
     ∃ R : U → U → List V, RungChoice G J S N R ∧ x ∈ R a b := by
-  have := Fintype.ofFinite U
   classical
   obtain ⟨R, hR, hRsymm, hmeet⟩ :=
     exists_rung_family_meeting hSN ({x} : Set V)
@@ -155,13 +150,11 @@ private theorem exists_choice_through [Finite U] (hSN : IsJStripSystem G J S N)
   rw [Set.mem_singleton_iff] at hzD
   exact ⟨R, ⟨hR, hRsymm⟩, hzD ▸ hzR⟩
 
-omit [Fintype U] [Fintype V] [DecidableEq V] in
 /-- The same with two prescribed vertices on two different edges. -/
 private theorem exists_choice_through_two [Finite U] (hSN : IsJStripSystem G J S N)
     {a b c d : U} (hab : J.Adj a b) (hcd : J.Adj c d) (hne : s(a, b) ≠ s(c, d))
     {x y : V} (hx : x ∈ S a b) (hy : y ∈ S c d) :
     ∃ R : U → U → List V, RungChoice G J S N R ∧ x ∈ R a b ∧ y ∈ R c d := by
-  have := Fintype.ofFinite U
   classical
   obtain ⟨R, hR, hRsymm, hmeet⟩ :=
     exists_rung_family_meeting hSN
@@ -180,12 +173,11 @@ private theorem exists_choice_through_two [Finite U] (hSN : IsJStripSystem G J S
 
 variable {F : Set V} {f₁ fn : V} {i j : U}
 
-omit [Fintype U] [DecidableEq V] [Fintype V] in
 /-- The orientation of the traversal. The vertex `x₁` is adjacent to exactly one of `f₁` and `fn`,
 and this fixes which end of the path is at `N i`. If all choices have the same traversal edge, a
 choice whose traversal is the reversed pair `ji` forces `f₁ = fn`, and then the two orientations
 say the same thing. -/
-private theorem orientation [Finite U] [Finite V] (hSN : IsJStripSystem G J S N)
+private theorem orientation [Finite U] (hSN : IsJStripSystem G J S N)
     (hJ : IsKConnected J 3)
     (hfn : fn ∈ F)
     (hbroadUnique : ∀ R : U → U → List V,
@@ -200,8 +192,6 @@ private theorem orientation [Finite U] [Finite V] (hSN : IsJStripSystem G J S N)
     {R : U → U → List V} {p q : U} (hR : RungChoice G J S N R)
     (htrav : IsTraversal G J N F f₁ fn R p q) :
     (p = i ∧ q = j) ∨ (p = j ∧ q = i ∧ f₁ = fn) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   have hij : J.Adj i j := htrav₀.1
   rcases Sym2.eq_iff.mp (hsame R p q hR htrav) with ⟨hpi, hqj⟩ | ⟨hpj, hqi⟩
@@ -245,10 +235,9 @@ private theorem orientation [Finite U] [Finite V] (hSN : IsJStripSystem G J S N)
       obtain ⟨r', hr'R, hr'N, -, -, -, huniq⟩ := htr0A w hwj hiw
       exact ((huniq r hyR₀ fn hfn hadjr).2).symm
 
-omit [Fintype U] [DecidableEq V] [Fintype V] in
 /-- Every attachment of `F` outside the strip `S_ij` is an end in `N_i` of a rung whose only
 neighbour in `F` is `f₁`, or an end in `N_j` of a rung whose only neighbour in `F` is `f_n`. -/
-private theorem attachment_dichotomy [Finite U] [Finite V] (hSN : IsJStripSystem G J S N)
+private theorem attachment_dichotomy [Finite U] (hSN : IsJStripSystem G J S N)
     (hJ : IsKConnected J 3)
     (hfn : fn ∈ F)
     (hbroadUnique : ∀ R : U → U → List V,
@@ -263,8 +252,6 @@ private theorem attachment_dichotomy [Finite U] [Finite V] (hSN : IsJStripSystem
     {x : V} (hxV : x ∈ stripSystemVertices J S) (hxS : x ∉ S i j)
     {f : V} (hf : f ∈ F) (hadj : G.Adj x f) :
     (x ∈ N i ∧ f = f₁) ∨ (x ∈ N j ∧ f = fn) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   have hij : J.Adj i j := htrav₀.1
   obtain ⟨a, b, hab, hxab⟩ : ∃ a b : U, J.Adj a b ∧ x ∈ S a b := by
@@ -292,8 +279,7 @@ private theorem attachment_dichotomy [Finite U] [Finite V] (hSN : IsJStripSystem
     · exact Or.inr ⟨hxN, hfe.trans heq⟩
     · exact Or.inl ⟨hxN, hfe.trans heq.symm⟩
 
-omit [Fintype U] [DecidableEq V] [Fintype V] in
-private theorem rung_end_adj_left [Finite U] [Finite V] (hSN : IsJStripSystem G J S N)
+private theorem rung_end_adj_left [Finite U] (hSN : IsJStripSystem G J S N)
     (hJ : IsKConnected J 3)
     (hfn : fn ∈ F)
     (hbroadUnique : ∀ R : U → U → List V,
@@ -307,8 +293,6 @@ private theorem rung_end_adj_left [Finite U] [Finite V] (hSN : IsJStripSystem G 
       IsTraversal G J N F f₁ fn R p q → s(p, q) = s(i, j))
     {w : U} (hiw : J.Adj i w) (hwj : w ≠ j) {y : V} (hyN : y ∈ N i) (hyS : y ∈ S i w) :
     G.Adj y f₁ := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   obtain ⟨R, hR, hyR⟩ := exists_choice_through hSN hiw hyS
   obtain ⟨p, q, htrav, -⟩ := hbroadUnique R (hallBroad R hR)
@@ -325,8 +309,7 @@ private theorem rung_end_adj_left [Finite U] [Finite V] (hSN : IsJStripSystem G 
     rw [← this, heq]
     exact hadjr
 
-omit [Fintype U] [DecidableEq V] [Fintype V] in
-private theorem rung_end_adj_right [Finite U] [Finite V] (hSN : IsJStripSystem G J S N)
+private theorem rung_end_adj_right [Finite U] (hSN : IsJStripSystem G J S N)
     (hJ : IsKConnected J 3)
     (hfn : fn ∈ F)
     (hbroadUnique : ∀ R : U → U → List V,
@@ -340,8 +323,6 @@ private theorem rung_end_adj_right [Finite U] [Finite V] (hSN : IsJStripSystem G
       IsTraversal G J N F f₁ fn R p q → s(p, q) = s(i, j))
     {w : U} (hjw : J.Adj j w) (hwi : w ≠ i) {y : V} (hyN : y ∈ N j) (hyS : y ∈ S j w) :
     G.Adj y fn := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   obtain ⟨R, hR, hyR⟩ := exists_choice_through hSN hjw hyS
   obtain ⟨p, q, htrav, -⟩ := hbroadUnique R (hallBroad R hR)
@@ -359,7 +340,6 @@ private theorem rung_end_adj_right [Finite U] [Finite V] (hSN : IsJStripSystem G
     rw [← this, ← heq]
     exact hadjr
 
-omit [Fintype U] [DecidableEq V] [Fintype V] in
 /-- Every vertex of `S i j ∪ F` lies on an `ij`-rung of the enlarged strip system. -/
 private theorem cover_enlarged_strip (hSN : IsJStripSystem G J S N)
     {S' : U → U → Set V} {N' : U → Set V} (hij : J.Adj i j)
@@ -401,13 +381,12 @@ private theorem cover_enlarged_strip (hSN : IsJStripSystem G J S N)
       · exact absurd h (hFN j z (hPF.symm ▸ hz))
       · exact Set.mem_singleton_iff.mp h
 
-omit [Fintype U] [DecidableEq V] [Fintype V] in
 /-- Let `(S, N)` be a maximal `J`-strip system, where `J` is 3-connected, and let `F` be a nonempty
 set outside it. Suppose two edges of `J` with four distinct ends have strips meeting the attachments
 of `F`. Let `F` be the vertex set of a path from `f₁` to `fn`. If every broad choice of rungs has
 exactly one traversal and every choice of rungs is broad, then two choices of rungs have different
 traversals. -/
-theorem hasDifferentTraversals_of_maximal [Finite U] [Finite V] (hJ : IsKConnected J 3) (hSN :
+theorem hasDifferentTraversals_of_maximal [Finite U] (hJ : IsKConnected J 3) (hSN :
     IsJStripSystem G J S N)
     (hmax : MaximalStripSystem G J S N)
     (hFcompl : F ⊆ (stripSystemVertices J S)ᶜ) (hFne : F.Nonempty)
@@ -421,8 +400,6 @@ theorem hasDifferentTraversals_of_maximal [Finite U] [Finite V] (hJ : IsKConnect
     (hallBroad : ∀ R : U → U → List V, RungChoice G J S N R →
       BroadChoice G J S N (attachments G F (stripSystemVertices J S)) R) :
     HasDifferentTraversals G J S N F f₁ fn := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   by_contra hno
   obtain ⟨R₀, hR₀broad⟩ :=

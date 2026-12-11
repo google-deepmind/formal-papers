@@ -62,7 +62,6 @@ theorem stars_of_diagonal_antipath_of_adj_right_end [Finite V]
     (hqa₀ : ¬ G.Adj q₁ a₀) (hqkb₀ : G.Adj qk b₀) :
     IsLeftStar G A C B q₁ ∧ IsRightStar G A C B qk := by
   classical
-  have := Fintype.ofFinite V
   have hKswap :=
     stronglyMaximalStaircase_swap.mp hK
   have hqrev : IsAntipathFrom G q.reverse qk q₁ :=

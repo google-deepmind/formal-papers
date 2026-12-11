@@ -182,7 +182,6 @@ theorem false_of_minimal_bad_set [Finite V] (G : SimpleGraph V) (hG : InF7 G) (X
         0 < a ∧ a < b ∧ (P[a]'ha) ∈ attachments G F {w : V | w ∈ P} ∧
         VertexComplete G (P[b]'hb) Y) :
     False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨⟨hXY, hXne, hYne, hXanti, hYanti, hcompl⟩, q₁, q₂, qₙ,
     ⟨hPfrom, hq₂h, hPXY, hPlen⟩, hXuniq, hq₁Y, hother, hq₂Y, hqₙY⟩ := hopt.1

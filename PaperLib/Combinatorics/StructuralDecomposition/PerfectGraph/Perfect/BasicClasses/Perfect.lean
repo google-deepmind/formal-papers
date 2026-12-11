@@ -49,7 +49,6 @@ variable {V : Type*}
 /-- Every basic graph on a finite vertex type is perfect. -/
 theorem isPerfect_of_isBasic [Finite V] (G : SimpleGraph V) (hG : IsBasic G) :
     G.IsPerfect := by
-  have := Fintype.ofFinite V
   classical
   rcases hG with (hb | hl | hd) | (hb | hl | hd)
   -- `G` bipartite.

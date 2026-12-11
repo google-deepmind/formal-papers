@@ -106,21 +106,20 @@ private theorem disjoint_and_unique_nonneighbor_of_bad_union [Finite V]
     (hbad : ¬ AnticonnectedSet G ((c.X \ {xᵢ}) ∪ c.Y)) :
     Disjoint c.X c.Y ∧
       ∀ x ∈ c.X, (HasNonneighborIn G x c.Y ↔ x = xᵢ) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hdelY, hcompDel⟩ :=
     disjoint_complete_of_not_anticonnected_union G (c.X \ {xᵢ}) c.Y
-      hdel c.hYa hbad
+      hdel c.anticonnectedSet_Y hbad
   have hYne : c.Y.Nonempty := by
     by_contra hneY
     have hYempty : c.Y = ∅ := Set.not_nonempty_iff_eq_empty.mp hneY
-    have hp₁mem : c.core.p₁ ∈ c.core.p := mem_of_head?_eq_some c.core.hp.head?_eq
-    have hpₙmem : c.core.pₙ ∈ c.core.p := mem_of_getLast?_eq_some c.core.hp.getLast?_eq
+    have hp₁mem : c.core.p₁ ∈ c.core.p := mem_of_head?_eq_some c.core.isPathFrom.head?_eq
+    have hpₙmem : c.core.pₙ ∈ c.core.p := mem_of_getLast?_eq_some c.core.isPathFrom.getLast?_eq
     have hp₁Y : VertexComplete G c.core.p₁ c.Y := by
       simp [hYempty, VertexComplete]
-    have hp₁eq := (c.core.hYuniq c.core.p₁ hp₁mem).mp hp₁Y
-    exact (isPathFrom_ends_ne c.core.hp
-      (Nat.le_of_lt c.core.hlong)) hp₁eq
+    have hp₁eq := (c.core.vertexComplete_Y_iff c.core.p₁ hp₁mem).mp hp₁Y
+    exact (isPathFrom_ends_ne c.core.isPathFrom
+      (Nat.le_of_lt c.core.one_lt_pathLength)) hp₁eq
   have hxᵢY : xᵢ ∉ c.Y := by
     intro hxY
     apply hbad
@@ -136,7 +135,7 @@ private theorem disjoint_and_unique_nonneighbor_of_bad_union [Finite V]
           · exact Or.inl ⟨hx, hxi⟩
         · exact Or.inr hy
     rw [heq]
-    exact c.hXYa
+    exact c.anticonnectedSet_union
   have hXYdisj : Disjoint c.X c.Y := by
     rw [Set.disjoint_left]
     intro x hxX hxY
@@ -156,7 +155,7 @@ private theorem disjoint_and_unique_nonneighbor_of_bad_union [Finite V]
       rw [SimpleGraph.compl_adj] at hadj
       exact hadj.2 (hXYcomp hxX hyY)
     exact (not_connectedSet_union_and_components_of_anticomplete
-      Gᶜ c.X c.Y hXYdisj hXne hYne hanti).1 c.hXYa
+      Gᶜ c.X c.Y hXYdisj hXne hYne hanti).1 c.anticonnectedSet_union
   have hxᵢMiss : HasNonneighborIn G xᵢ c.Y := by
     by_contra hnone
     apply hxᵢNotComplete
@@ -181,7 +180,6 @@ private theorem odd_edges_after_delete [Finite V]
     (hdel : AnticonnectedSet G (c.X \ {x}))
     (hunion : AnticonnectedSet G ((c.X \ {x}) ∪ c.Y)) :
     Odd (completePathEdges G (c.X \ {x}) c.core.p).ncard := by
-  have := Fintype.ofFinite V
   classical
   by_contra hnotOdd
   have heven : Even (completePathEdges G (c.X \ {x}) c.core.p).ncard :=
@@ -190,31 +188,31 @@ private theorem odd_edges_after_delete [Finite V]
     { p := c.core.p
       p₁ := c.core.p₁
       pₙ := c.core.pₙ
-      hp := c.core.hp
-      hodd := c.core.hodd
-      hlong := c.core.hlong
-      houtX := fun w hw hx => c.core.houtX w hw hx.1
-      houtY := c.core.houtY
-      hp₁X := fun y hy => c.core.hp₁X y hy.1
-      hYuniq := c.core.hYuniq
-      hzP := c.core.hzP
-      hzanti := c.core.hzanti
-      heven := by simpa [completePathEdges] using heven }
+      isPathFrom := c.core.isPathFrom
+      odd_pathLength := c.core.odd_pathLength
+      one_lt_pathLength := c.core.one_lt_pathLength
+      notMem_X := fun w hw hx => c.core.notMem_X w hw hx.1
+      notMem_Y := c.core.notMem_Y
+      vertexComplete_p₁ := fun y hy => c.core.vertexComplete_p₁ y hy.1
+      vertexComplete_Y_iff := c.core.vertexComplete_Y_iff
+      z_notMem := c.core.z_notMem
+      vertexAnticomplete_z := c.core.vertexAnticomplete_z
+      even_ncard := by simpa [completePathEdges] using heven }
   let d : EvenEdgeCounterexample G z :=
     { X := c.X \ {x}
       Y := c.Y
       core := dcore
-      hXa := hdel
-      hYa := c.hYa
-      hXYa := hunion
-      hz := by
+      anticonnectedSet_X := hdel
+      anticonnectedSet_Y := c.anticonnectedSet_Y
+      anticonnectedSet_union := hunion
+      z_notMem_union := by
         rintro (hx | hy)
-        · exact c.hz (Or.inl hx.1)
-        · exact c.hz (Or.inr hy)
-      hzXY := by
+        · exact c.z_notMem_union (Or.inl hx.1)
+        · exact c.z_notMem_union (Or.inr hy)
+      vertexComplete_z := by
         rintro y (hy | hy)
-        · exact c.hzXY y (Or.inl hy.1)
-        · exact c.hzXY y (Or.inr hy) }
+        · exact c.vertexComplete_z y (Or.inl hy.1)
+        · exact c.vertexComplete_z y (Or.inr hy) }
   have hsub : d.X ∪ d.Y ⊆ c.X ∪ c.Y := by
     rintro y (hy | hy)
     · exact Or.inl hy.1
@@ -253,7 +251,6 @@ private theorem disjoint_and_unique_nonneighbor_of_two_deletable [Finite V]
       ((∀ x ∈ c.X, (HasNonneighborIn G x c.Y ↔ x = x₁)) ∨
        (∀ x ∈ c.X, (HasNonneighborIn G x c.Y ↔ x = x₂))) := by
   classical
-  have := Fintype.ofFinite V
   exact (false_of_two_deletable_vertices G hG z c hopt hfirst
     x₁ x₂ hx₁ hx₂ hne hdel₁ hdel₂ hunion₁ hunion₂ hodd₁ hodd₂).elim
 
@@ -267,7 +264,6 @@ theorem twoDeletableOutcome_of_optimal [Finite V]
       (VertexComplete G w c.X ↔ w = c.core.p₁)) :
     TwoDeletableOutcome c := by
   classical
-  have := Fintype.ofFinite V
   intro x₁ hx₁ x₂ hx₂ hne hdel₁ hdel₂
   by_cases hunion₁ : AnticonnectedSet G ((c.X \ {x₁}) ∪ c.Y)
   · by_cases hunion₂ : AnticonnectedSet G ((c.X \ {x₂}) ∪ c.Y)
@@ -284,7 +280,7 @@ theorem twoDeletableOutcome_of_optimal [Finite V]
 
 /-- An antipath `qX ++ qY` from `x₁` to `y_t` where `qX` lists exactly `X`, `qY` lists exactly `Y`,
 and both have more than one vertex. -/
-structure AntipathBlocks (G : SimpleGraph V) (X Y : Set V) where
+@[ext] structure AntipathBlocks (G : SimpleGraph V) (X Y : Set V) where
   /-- The first block of the antipath, listing the vertices of `X` in order. -/
   qX : List V
   /-- The second block of the antipath, listing the vertices of `Y` in order. -/
@@ -293,13 +289,20 @@ structure AntipathBlocks (G : SimpleGraph V) (X Y : Set V) where
   x₁ : V
   /-- The ending vertex of the antipath, at the end of `qY`. -/
   yₜ : V
-  hXlong : 1 < qX.length
-  hYlong : 1 < qY.length
-  hxhead : qX.head? = some x₁
-  hylast : qY.getLast? = some yₜ
-  hanti : IsAntipathFrom G (qX ++ qY) x₁ yₜ
-  hXverts : ∀ x : V, x ∈ qX ↔ x ∈ X
-  hYverts : ∀ y : V, y ∈ qY ↔ y ∈ Y
+  /-- The block `qX` has more than one vertex. -/
+  one_lt_length_qX : 1 < qX.length
+  /-- The block `qY` has more than one vertex. -/
+  one_lt_length_qY : 1 < qY.length
+  /-- The block `qX` starts at `x₁`. -/
+  head?_qX_eq : qX.head? = some x₁
+  /-- The block `qY` ends at `yₜ`. -/
+  getLast?_qY_eq : qY.getLast? = some yₜ
+  /-- The list `qX ++ qY` is an antipath from `x₁` to `yₜ`. -/
+  isAntipathFrom : IsAntipathFrom G (qX ++ qY) x₁ yₜ
+  /-- The block `qX` lists exactly the vertices of `X`. -/
+  mem_qX_iff : ∀ x : V, x ∈ qX ↔ x ∈ X
+  /-- The block `qY` lists exactly the vertices of `Y`. -/
+  mem_qY_iff : ∀ y : V, y ∈ qY ↔ y ∈ Y
 
 /-- Packages the antipath blocks from `exists_antipath_blocks`. -/
 private theorem nonempty_antipathBlocks_of_twoDeletableOutcome [Finite V]
@@ -314,7 +317,6 @@ private theorem nonempty_antipathBlocks_of_twoDeletableOutcome [Finite V]
     (hswapTwoDel : TwoDeletableOutcome (swapCounterexample G z c hfirst)) :
     Nonempty (AntipathBlocks G c.X c.Y) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨p, q, a, b, hp, hq, hh, ht, hanti, hX, hY⟩ :=
     exists_antipath_blocks G hG z c hfirst hswapFirst htwoDel hswapTwoDel
   exact ⟨⟨p, q, a, b, hp, hq, hh, ht, hanti, hX, hY⟩⟩
@@ -332,7 +334,6 @@ theorem nonempty_antipathBlocks [Finite V]
     (htwoDel : TwoDeletableOutcome c) :
     Nonempty (AntipathBlocks G c.X c.Y) := by
   classical
-  have := Fintype.ofFinite V
   let cs := swapCounterexample G z c hfirst
   have hsopt : IsOptimalCounterexample cs := isOptimalCounterexample_swap G z c hopt hfirst
   have hsfirst := first_unique_of_optimal G hG z cs hsopt
@@ -342,14 +343,17 @@ theorem nonempty_antipathBlocks [Finite V]
 
 /-- The first vertex `y_{t₀}` in the second block missed by `p₁`.  Indices in
 this structure are zero-based. -/
-structure FirstMissContext {G : SimpleGraph V} {X Y : Set V}
+@[ext] structure FirstMissContext {G : SimpleGraph V} {X Y : Set V}
     (p₁ : V) (b : AntipathBlocks G X Y) where
   /-- The zero-based index in `b.qY` of the first vertex of `Y` nonadjacent to `p₁`. -/
   t₀ : ℕ
-  ht₀ : t₀ < b.qY.length
-  hmiss : ¬ G.Adj p₁ (b.qY[t₀]'ht₀)
-  hbefore : ∀ j (hj : j < t₀),
-    G.Adj p₁ (b.qY[j]'(lt_trans hj ht₀))
+  /-- The index `t₀` is a valid index of `b.qY`. -/
+  t₀_lt_length : t₀ < b.qY.length
+  /-- The vertex of `b.qY` at index `t₀` is not adjacent to `p₁`. -/
+  not_adj_getElem_t₀ : ¬ G.Adj p₁ (b.qY[t₀]'t₀_lt_length)
+  /-- Every vertex of `b.qY` before index `t₀` is adjacent to `p₁`. -/
+  adj_getElem_of_lt : ∀ j (hj : j < t₀),
+    G.Adj p₁ (b.qY[j]'(lt_trans hj t₀_lt_length))
 
 /-- The set `W = (X \ {x₁}) ∪ {y₁, …, y_{t₀-1}}`. -/
 @[expose] def firstMissSet {G : SimpleGraph V} {X Y : Set V} {p₁ : V}
@@ -358,19 +362,18 @@ structure FirstMissContext {G : SimpleGraph V} {X Y : Set V}
 
 /-- Some vertex of `Y` is not adjacent to `p₁`, so the first such vertex of the second block exists.
 -/
-theorem exists_first_miss [Finite V]
+theorem exists_first_miss
     (G : SimpleGraph V) {z : V} (c : EvenEdgeCounterexample G z)
     (b : AntipathBlocks G c.X c.Y) :
     Nonempty (FirstMissContext c.core.p₁ b) := by
-  have := Fintype.ofFinite V
   classical
-  have hp₁mem : c.core.p₁ ∈ c.core.p := mem_of_head?_eq_some c.core.hp.head?_eq
-  have hpₙmem : c.core.pₙ ∈ c.core.p := mem_of_getLast?_eq_some c.core.hp.getLast?_eq
+  have hp₁mem : c.core.p₁ ∈ c.core.p := mem_of_head?_eq_some c.core.isPathFrom.head?_eq
+  have hpₙmem : c.core.pₙ ∈ c.core.p := mem_of_getLast?_eq_some c.core.isPathFrom.getLast?_eq
   have hp₁nepₙ : c.core.p₁ ≠ c.core.pₙ :=
-    isPathFrom_ends_ne c.core.hp (Nat.le_of_lt c.core.hlong)
+    isPathFrom_ends_ne c.core.isPathFrom (Nat.le_of_lt c.core.one_lt_pathLength)
   have hp₁notY : ¬ VertexComplete G c.core.p₁ c.Y := by
     intro hcomp
-    exact hp₁nepₙ ((c.core.hYuniq c.core.p₁ hp₁mem).mp hcomp)
+    exact hp₁nepₙ ((c.core.vertexComplete_Y_iff c.core.p₁ hp₁mem).mp hcomp)
   have hexY : ∃ y ∈ c.Y, ¬ G.Adj c.core.p₁ y := by
     by_contra hnone
     apply hp₁notY
@@ -378,7 +381,7 @@ theorem exists_first_miss [Finite V]
     by_contra hnadj
     exact hnone ⟨y, hy, hnadj⟩
   obtain ⟨y, hyY, hmiss⟩ := hexY
-  have hyq : y ∈ b.qY := (b.hYverts y).mpr hyY
+  have hyq : y ∈ b.qY := (b.mem_qY_iff y).mpr hyY
   obtain ⟨j, hj, hjy⟩ := List.getElem_of_mem hyq
   let Bad : ℕ → Prop := fun k => ∃ hk : k < b.qY.length,
     ¬ G.Adj c.core.p₁ (b.qY[k]'hk)
@@ -414,20 +417,23 @@ theorem evenCompleteEdgesOnIntervals_of_optimal [Finite V]
     (t : FirstMissContext c.core.p₁ b) :
     EvenCompleteEdgesOnIntervals c b t := by
   classical
-  have := Fintype.ofFinite V
   let s : FirstMissBlocks c :=
-    ⟨b.qX, b.qY, b.x₁, b.yₜ, b.hXlong, b.hYlong, b.hxhead, b.hylast,
-      b.hanti, b.hXverts, b.hYverts, t.t₀, t.ht₀, t.hmiss, t.hbefore⟩
+    ⟨b.qX, b.qY, b.x₁, b.yₜ, b.one_lt_length_qX, b.one_lt_length_qY, b.head?_qX_eq,
+      b.getLast?_qY_eq, b.isAntipathFrom, b.mem_qX_iff, b.mem_qY_iff, t.t₀, t.t₀_lt_length,
+      t.not_adj_getElem_t₀, t.adj_getElem_of_lt⟩
   exact even_completeEdges_between_neighbours hG s hopt hfirst
 
 /-- The maximum-indexed neighbour of `x₁` on `P`. -/
-structure LastNeighborContext {G : SimpleGraph V} {X Y : Set V} {z : V}
+@[ext] structure LastNeighborContext {G : SimpleGraph V} {X Y : Set V} {z : V}
     (c : EvenEdgeCounterexample G z) (b : AntipathBlocks G X Y) where
   /-- The maximum zero-based index in `c.core.p` of a neighbour of `b.x₁`. -/
   h : ℕ
-  hlt : h < c.core.p.length
-  hadj : G.Adj b.x₁ (c.core.p[h]'hlt)
-  hmax : ∀ j (hj : j < c.core.p.length),
+  /-- The index `h` is a valid index of the path. -/
+  h_lt_length : h < c.core.p.length
+  /-- The vertex of the path at index `h` is adjacent to `b.x₁`. -/
+  adj_getElem_h : G.Adj b.x₁ (c.core.p[h]'h_lt_length)
+  /-- No vertex of the path after index `h` is adjacent to `b.x₁`. -/
+  le_h_of_adj : ∀ j (hj : j < c.core.p.length),
     G.Adj b.x₁ (c.core.p[j]'hj) → j ≤ h
 
 /-- The vertex `x₁` has a neighbour on the path, so a last one exists. -/
@@ -436,12 +442,12 @@ theorem exists_last_neighbor
     (b : AntipathBlocks G c.X c.Y) :
     Nonempty (LastNeighborContext c b) := by
   classical
-  have hp₁mem : c.core.p₁ ∈ c.core.p := mem_of_head?_eq_some c.core.hp.head?_eq
-  have hx₁q : b.x₁ ∈ b.qX := List.mem_of_mem_head? b.hxhead
-  have hx₁X : b.x₁ ∈ c.X := (b.hXverts b.x₁).mp hx₁q
-  have hp₁x₁ : G.Adj c.core.p₁ b.x₁ := c.core.hp₁X b.x₁ hx₁X
-  have hpos : 0 < c.core.p.length := path_length_pos c.core.hp.isPathList
-  have hp0 : c.core.p[0]'hpos = c.core.p₁ := getElem_zero_of_head? c.core.hp.head?_eq hpos
+  have hp₁mem : c.core.p₁ ∈ c.core.p := mem_of_head?_eq_some c.core.isPathFrom.head?_eq
+  have hx₁q : b.x₁ ∈ b.qX := List.mem_of_mem_head? b.head?_qX_eq
+  have hx₁X : b.x₁ ∈ c.X := (b.mem_qX_iff b.x₁).mp hx₁q
+  have hp₁x₁ : G.Adj c.core.p₁ b.x₁ := c.core.vertexComplete_p₁ b.x₁ hx₁X
+  have hpos : 0 < c.core.p.length := path_length_pos c.core.isPathFrom.isPathList
+  have hp0 : c.core.p[0]'hpos = c.core.p₁ := getElem_zero_of_head? c.core.isPathFrom.head?_eq hpos
   let S : Finset (Fin c.core.p.length) :=
     Finset.univ.filter (fun j => G.Adj b.x₁ c.core.p[j.1])
   have hSne : S.Nonempty := by
@@ -471,17 +477,17 @@ theorem last_neighbour_index_pos [Finite V]
     (last : LastNeighborContext c b) :
     0 < last.h := by
   classical
-  have := Fintype.ofFinite V
   by_contra hn
   have hh : last.h = 0 := by omega
   let s : FirstMissBlocks c :=
-    ⟨b.qX, b.qY, b.x₁, b.yₜ, b.hXlong, b.hYlong, b.hxhead, b.hylast,
-      b.hanti, b.hXverts, b.hYverts, t.t₀, t.ht₀, t.hmiss, t.hbefore⟩
+    ⟨b.qX, b.qY, b.x₁, b.yₜ, b.one_lt_length_qX, b.one_lt_length_qY, b.head?_qX_eq,
+      b.getLast?_qY_eq, b.isAntipathFrom, b.mem_qX_iff, b.mem_qY_iff, t.t₀, t.t₀_lt_length,
+      t.not_adj_getElem_t₀, t.adj_getElem_of_lt⟩
   apply not_unique_neighbor hG s hopt hfirst
   intro v hv hadj
   obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem hv
-  have hk0 : k = 0 := by have := last.hmax k hk hadj; omega
+  have hk0 : k = 0 := by have := last.le_h_of_adj k hk hadj; omega
   subst k
-  exact getElem_zero_of_head? c.core.hp.head?_eq hk
+  exact getElem_zero_of_head? c.core.isPathFrom.head?_eq hk
 
 end PaperLib.PerfectGraph

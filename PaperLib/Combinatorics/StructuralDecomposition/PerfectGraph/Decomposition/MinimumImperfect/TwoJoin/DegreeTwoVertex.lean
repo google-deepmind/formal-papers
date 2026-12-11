@@ -152,7 +152,7 @@ theorem exists_degree_two_of_spanning_min_path
   have hvX : v ∈ X := hQX _ (List.getElem_mem _)
   obtain ⟨hvA, hvB⟩ := hnotAB 1 (by omega) (by omega) (by omega)
   have hvx : G.Adj v x :=
-    (path_adj_iff hQl (i := 1) (j := 0) (by omega) (by omega)).mpr (Or.inr (by omega))
+    (hQl.adj_iff (i := 1) (j := 0) (by omega) (by omega)).mpr (Or.inr (by omega))
   have hvy : G.Adj v y := path_adj_succ hQl (i := 1) (by omega)
   refine ⟨v, ?_⟩
   have hnbr : G.neighborSet v = ({x, y} : Set V) := by
@@ -162,7 +162,7 @@ theorem exists_degree_two_of_spanning_min_path
       by_cases hzX : z ∈ X
       · obtain ⟨k, hk, hkz⟩ := List.mem_iff_getElem.mp (hXQ z hzX)
         have hadj : G.Adj (Q[1]'(by omega)) (Q[k]'hk) := by simpa only [v, ← hkz] using hz
-        have hk' := (path_adj_iff hQl (i := 1) (j := k) (by omega) hk).mp hadj
+        have hk' := (hQl.adj_iff (i := 1) (j := k) (by omega) hk).mp hadj
         simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
         rcases hk' with hk2 | hk0
         · right

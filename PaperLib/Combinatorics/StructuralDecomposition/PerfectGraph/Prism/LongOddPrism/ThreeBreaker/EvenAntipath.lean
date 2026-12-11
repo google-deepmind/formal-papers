@@ -39,11 +39,10 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Every vertex of `A ∪ C` has a nonneighbour in `B`. -/
-private theorem exists_nonadj_B_of_mem_AC [Finite V] {G : SimpleGraph V} {A C B : Set V}
+private theorem exists_nonadj_B_of_mem_AC {G : SimpleGraph V} {A C B : Set V}
     {a₀ b₀ : V} {R₀ x : List V} (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x)
     {z : V} (hz : z ∈ A ∪ C) : ∃ b ∈ B, ¬ G.Adj z b := by
   obtain ⟨hAB, -, hBC⟩ := c.strip_stepConnected.disjoint
@@ -66,7 +65,6 @@ private theorem exists_nonadj_B_of_mem_AC [Finite V] {G : SimpleGraph V} {A C B 
     · exact (Set.disjoint_left.mp hAB hs.rung₁.left_mem) (hleft.1 ▸ hb₁B)
     · exact hACnotB (hright.2.symm ▸ hb₂B)
 
-omit [DecidableEq V] [Fintype V] in
 /-- A 4-vertex path from `y ∈ Y` to `b ∈ B` with interior in `A ∪ C` yields mixed parity with
 `exists_even_path` and contradicts the absence of a balanced skew partition. -/
 private theorem false_of_four_path_mixed_parity [Finite V] {G : SimpleGraph V} {A C B : Set V}
@@ -90,13 +88,12 @@ private theorem false_of_four_path_mixed_parity [Finite V] {G : SimpleGraph V} {
     ThreeBreakerContext.exists_even_path c (Or.inl hyY) (Or.inr hbB) hyb hybne
   have hpint' : ∀ z ∈ interior p, z ∈ (breakerSide G A C B x)ᶜ :=
     fun z hz => c.AC_disjoint_W z (hpint z hz)
-  exact hno (isLoose_and_balanced_of_mixed_parity G c.berge
+  exact hno (isLoose_and_balanced_of_mixed_parity G c.isBerge
     (breakerSide G A C B x)ᶜ (breakerSide G A C B x) hskew (Or.inl
       ⟨y, b, [y, s, t, b], p,
         Or.inl (Or.inr hyY), Or.inr hbB, hpodd, hpoddInt,
         ⟨1, rfl⟩, hp, hpint', hpeven⟩)).2
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `a₀` lies in the interior of the antipath `q` between adjacent vertices `u, v ∈ A ∪ C` with
 interior in `B ∪ {a₀}`, then `pathLength q` is even. -/
 private theorem even_pathLength_of_a₀_mem_interior [Finite V] {G : SimpleGraph V} {A C B : Set V}
@@ -123,7 +120,7 @@ private theorem even_pathLength_of_a₀_mem_interior [Finite V] {G : SimpleGraph
     have hnadj : ¬ G.Adj (q[i]'hi) (q[k]'hk) := by
       rw [hiEq]
       exact c.leftStar_a₀.anticomplete (q[k]'hk) (Or.inl hkB)
-    exact Or.inr ((path_adj_iff hq.1 hi hk).mp ((G.compl_adj _ _).mpr ⟨hne, hnadj⟩))
+    exact Or.inr ((hq.1.adj_iff hi hk).mp ((G.compl_adj _ _).mpr ⟨hne, hnadj⟩))
   have hi_le_two : i ≤ 2 := by
     rcases hnear 1 (by omega) (by omega) (by omega) with h | h | h <;> omega
   have hQlen5 : q.length ≤ 5 := by
@@ -133,11 +130,11 @@ private theorem even_pathLength_of_a₀_mem_interior [Finite V] {G : SimpleGraph
   have hQlen4 : q.length = 4 := by omega
   obtain ⟨x₀, x₁, x₂, x₃, rfl⟩ := length_eq_four hQlen4
   have h01c : Gᶜ.Adj x₀ x₁ :=
-    (path_adj_iff hq.1 (i := 0) (j := 1) (by omega) (by omega)).mpr (Or.inl rfl)
+    (hq.1.adj_iff (i := 0) (j := 1) (by omega) (by omega)).mpr (Or.inl rfl)
   have h12c : Gᶜ.Adj x₁ x₂ :=
-    (path_adj_iff hq.1 (i := 1) (j := 2) (by omega) (by omega)).mpr (Or.inl rfl)
+    (hq.1.adj_iff (i := 1) (j := 2) (by omega) (by omega)).mpr (Or.inl rfl)
   have h23c : Gᶜ.Adj x₂ x₃ :=
-    (path_adj_iff hq.1 (i := 2) (j := 3) (by omega) (by omega)).mpr (Or.inl rfl)
+    (hq.1.adj_iff (i := 2) (j := 3) (by omega) (by omega)).mpr (Or.inl rfl)
   have h02ne : x₀ ≠ x₂ :=
     path_ne_of_ne_index hq.1 (i := 0) (j := 2) (by omega) (by omega) (by omega)
   have h03ne : x₀ ≠ x₃ :=
@@ -146,12 +143,12 @@ private theorem even_pathLength_of_a₀_mem_interior [Finite V] {G : SimpleGraph
     path_ne_of_ne_index hq.1 (i := 1) (j := 3) (by omega) (by omega) (by omega)
   have h02 : G.Adj x₀ x₂ := by
     by_contra hn
-    have := (path_adj_iff hq.1 (i := 0) (j := 2) (by omega) (by omega)).mp
+    have := (hq.1.adj_iff (i := 0) (j := 2) (by omega) (by omega)).mp
       ((G.compl_adj _ _).mpr ⟨h02ne, hn⟩)
     omega
   have h13 : G.Adj x₁ x₃ := by
     by_contra hn
-    have := (path_adj_iff hq.1 (i := 1) (j := 3) (by omega) (by omega)).mp
+    have := (hq.1.adj_iff (i := 1) (j := 3) (by omega) (by omega)).mp
       ((G.compl_adj _ _).mpr ⟨h13ne, hn⟩)
     omega
   have hx₀u : x₀ = u := Option.some.inj hq.2.1
@@ -195,7 +192,6 @@ private theorem even_pathLength_of_a₀_mem_interior [Finite V] {G : SimpleGraph
     exact false_of_four_path_mixed_parity c hskew hno c.a₀_mem_Y hx₁B hx₀AC hx₃AC
       (fun h => h12c.2 h.symm) h12c.1.symm hpodd
 
-omit [DecidableEq V] [Fintype V] in
 /-- If the complement of `breakerSide` and `breakerSide` form a skew partition and `G` has no
 balanced skew partition, then any two adjacent vertices of `A ∪ C` are joined by an even antipath
 with interior in `breakerSide`. -/
@@ -208,7 +204,6 @@ theorem ThreeBreakerContext.exists_even_antipath [Finite V] {G : SimpleGraph V} 
     {u v : V} (hu : u ∈ A ∪ C) (hv : v ∈ A ∪ C) (huv : G.Adj u v) :
     ∃ q : List V, IsAntipathFrom G q u v ∧ (∀ z ∈ interior q, z ∈ breakerSide G A C B x) ∧
       Even (pathLength q) := by
-  have := Fintype.ofFinite V
   classical
   have hACsubStrip : A ∪ C ⊆ A ∪ B ∪ C := fun _ hz =>
     hz.elim (fun h => Or.inl (Or.inl h)) Or.inr
@@ -242,7 +237,7 @@ theorem ThreeBreakerContext.exists_even_antipath [Finite V] {G : SimpleGraph V} 
       have hb₀q : b₀ ∉ q := fun hbq =>
         c.rightStar_b₀.notMem (Or.inl (Or.inr
           (hqintB b₀ ((mem_interior_iff_of_pathFrom hq).mpr ⟨hbq, hb₀u, hb₀v⟩))))
-      obtain ⟨k, hk⟩ := even_length_of_antipath_closed_by_vertex c.berge hq hlen4 hb₀q
+      obtain ⟨k, hk⟩ := even_length_of_antipath_closed_by_vertex c.isBerge hq hlen4 hb₀q
         hb₀u hb₀v (c.rightStar_b₀.anticomplete u hu) (c.rightStar_b₀.anticomplete v hv)
         (fun z hz => c.rightStar_b₀.complete z (hqintB z hz))
       exact ⟨k - 1, by omega⟩

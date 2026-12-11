@@ -11,6 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.DoubleDiamond.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Basic.InducedMap
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -18,7 +19,8 @@ import Mathlib.Tactic.TypeStar
 
 Each class `F₁, …, F₇` forbids induced subgraphs of certain shapes in the graph or its complement.
 To see that these classes pass to induced subgraphs, it is enough that each shape travels along an
-injective map that preserves and reflects adjacency. This file collects these transports.
+injective map that preserves and reflects adjacency. This file collects these transports, building
+on the transport of paths and holes in `Basic/InducedMap.lean`.
 
 ## Main definitions
 
@@ -44,76 +46,6 @@ variable {V W : Type*} {G : SimpleGraph V} {G' : SimpleGraph W} {f : W → V}
 section
 variable (hf : Function.Injective f) (hadj : ∀ a b : W, G'.Adj a b ↔ G.Adj (f a) (f b))
 include hf hadj
-
-/-- Let `f` be an injective map that preserves and reflects adjacency from `G'` to `G`. Then `f`
-also preserves and reflects adjacency between the complements. -/
-theorem compl_adj_iff_of_induced_injection : ∀ a b : W, G'ᶜ.Adj a b ↔ Gᶜ.Adj (f a) (f b) := by
-  intro a b
-  simp only [SimpleGraph.compl_adj, ne_eq]
-  constructor
-  · rintro ⟨hne, h⟩
-    exact ⟨fun he => hne (hf he), fun hc => h ((hadj a b).mpr hc)⟩
-  · rintro ⟨hne, h⟩
-    exact ⟨fun he => hne (by rw [he]), fun hc => h ((hadj a b).mp hc)⟩
-
-/-! ### Lists -/
-
-private theorem isPathList_map (p : List W) : IsPathList G' p ↔ IsPathList G (p.map f) := by
-  constructor
-  · rintro ⟨hne, hnd, hp⟩
-    refine ⟨by simpa using hne, hnd.map hf, ?_⟩
-    intro i j hi hj
-    simp only [List.getElem_map]
-    rw [← hadj]
-    exact hp i j (by simpa using hi) (by simpa using hj)
-  · rintro ⟨hne, hnd, hp⟩
-    refine ⟨by simpa using hne, hnd.of_map, ?_⟩
-    intro i j hi hj
-    have hh := hp i j (by simpa using hi) (by simpa using hj)
-    simp only [List.getElem_map] at hh
-    rw [← hadj] at hh
-    exact hh
-
-/-- Let `f` be an injective map that preserves and reflects adjacency from `G'` to `G`. A list is a
-hole in `G'` if and only if its image is a hole in `G`. -/
-theorem isHoleList_map (c : List W) : IsHoleList G' c ↔ IsHoleList G (c.map f) := by
-  constructor
-  · rintro ⟨h4, hnd, hc⟩
-    refine ⟨by simpa using h4, hnd.map hf, ?_⟩
-    intro i j hi hj
-    simp only [List.getElem_map, List.length_map]
-    rw [← hadj]
-    exact hc i j (by simpa using hi) (by simpa using hj)
-  · rintro ⟨h4, hnd, hc⟩
-    refine ⟨by simpa using h4, hnd.of_map, ?_⟩
-    intro i j hi hj
-    have hh := hc i j (by simpa using hi) (by simpa using hj)
-    simp only [List.getElem_map, List.length_map] at hh
-    rw [← hadj] at hh
-    exact hh
-
-omit hadj in
-private theorem head?_map_iff (p : List W) (u : W) :
-    p.head? = some u ↔ (p.map f).head? = some (f u) := by
-  rw [List.head?_map]
-  rcases p with _ | ⟨a, t⟩
-  · simp
-  · simp only [List.head?_cons, Option.map_some, Option.some.injEq]
-    exact ⟨fun h => by rw [h], fun h => hf h⟩
-
-omit hadj in
-private theorem getLast?_map_iff (p : List W) (v : W) :
-    p.getLast? = some v ↔ (p.map f).getLast? = some (f v) := by
-  rw [List.getLast?_map]
-  rcases h : p.getLast? with _ | a
-  · simp
-  · simp only [Option.map_some, Option.some.injEq]
-    exact ⟨fun hh => by rw [hh], fun hh => hf hh⟩
-
-private theorem isPathFrom_map (p : List W) (u v : W) :
-    IsPathFrom G' p u v ↔ IsPathFrom G (p.map f) (f u) (f v) :=
-  and_congr (isPathList_map hf hadj p)
-    (and_congr (head?_map_iff hf p u) (getLast?_map_iff hf p v))
 
 /-! ### Completeness -/
 

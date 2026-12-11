@@ -36,11 +36,10 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [DecidableEq W] {H : SimpleGraph W}
+variable {W : Type*} {H : SimpleGraph W}
 
 /-! ### Gluing two tracks at a common end -/
 
-omit [DecidableEq W] in
 /-- Every edge of a glued track is an edge of one of the two pieces. -/
 theorem trackEdges_append_tail_subset {A B : List W} (hA : A ≠ [])
     (hglue : A.getLast? = B.head?) :
@@ -91,7 +90,6 @@ theorem trackEdges_append_tail_subset {A B : List W} (hA : A ≠ [])
         omega
       rw [e1, e2]
 
-omit [DecidableEq W] in
 /-- The first edge of a glued track is the first edge of the first piece. -/
 theorem firstTrackEdge_append_tail {A B : List W} (h2 : 2 ≤ A.length)
     (h2' : 2 ≤ (A ++ B.tail).length) :
@@ -99,7 +97,6 @@ theorem firstTrackEdge_append_tail {A B : List W} (h2 : 2 ≤ A.length)
   simp only [firstTrackEdge]
   rw [List.getElem_append_left (by omega), List.getElem_append_left (by omega)]
 
-omit [DecidableEq W] in
 /-- When `A` ends where `B` starts and `B` has at least two vertices, the last edge of the glued
 list `A ++ B.tail` is the last edge of `B`. -/
 theorem lastTrackEdge_append_tail {A B : List W} (hglue : A.getLast? = B.head?)
@@ -132,7 +129,6 @@ theorem lastTrackEdge_append_tail {A B : List W} (hglue : A.getLast? = B.head?)
 
 /-! ### The three extended tracks -/
 
-omit [DecidableEq W] in
 /-- For `α < β < q.length`, the prefix slice `q[0..α]` and reversed suffix slice `q[β..last]` are
 disjoint tracks from `v₁` to `q[α]` and from `v₂` to `q[β]` avoiding the opposite ends. -/
 private theorem trackSlice_ends_disjoint {q : List W} {v₁ v₂ : W} {α β : ℕ}
@@ -177,7 +173,6 @@ private theorem trackSlice_ends_disjoint {q : List W} {v₁ v₂ : W} {α β : �
     have : t = u := hq.nodup.getElem_inj_iff.mp (by rw [htv, huv])
     omega
 
-omit [DecidableEq W] in
 /-- The first edge of a glued track `A ++ B.tail` starting at `w` with `A ⊆ D` and avoiding `v_bad`
 is `s(w, z)` for some `z ∈ D` that can only hit `q` at the allowed end `v_ok`. -/
 private theorem firstTrackEdge_of_append_tail_branch {A B D q : List W} {w v_ok v_bad : W}
@@ -198,7 +193,6 @@ private theorem firstTrackEdge_of_append_tail_branch {A B D q : List W} {w v_ok 
       rwa [h0, e] at hadj
     · exact absurd (e ▸ List.getElem_mem _) hbad
 
-omit [DecidableEq W] in
 /-- When `1 ≤ α`, the last edge of `A ++ (trackSlice q 0 α).tail` is `s(q[α - 1], q[α])`. -/
 private theorem lastTrackEdge_append_trackSlice_zero {A q : List W} {w v₁ : W} {α : ℕ}
     (hα : α < q.length) (h1 : 1 ≤ α) (hA : IsTrackFrom H A w v₁)
@@ -219,7 +213,6 @@ private theorem lastTrackEdge_append_trackSlice_zero {A q : List W} {w v₁ : W}
     exact getElem_eq_of_index_eq q (by omega) _ _
   rw [e1, e2]
 
-omit [DecidableEq W] in
 /-- When `β + 1 < q.length`, the last edge of `A ++ (trackSlice q β (q.length - 1)).reverse.tail`
 is `s(q[β + 1], q[β])`. -/
 private theorem lastTrackEdge_append_trackSlice_reverse {A q : List W} {w v₂ : W} {β : ℕ}
@@ -247,7 +240,6 @@ private theorem lastTrackEdge_append_trackSlice_reverse {A q : List W} {w v₂ :
   · exact getElem_eq_of_index_eq q (by omega) _ _
   · exact getElem_eq_of_index_eq q (by omega) _ _
 
-omit [DecidableEq W] in
 /-- The three extended tracks meet pairwise only at `w`. -/
 private theorem extended_tracks_pairwise_meet {D q Sm : List W} {v₁ v₂ w : W} {α β : ℕ}
     {SS : Fin 3 → List W}
@@ -296,7 +288,6 @@ private theorem extended_tracks_pairwise_meet {D q Sm : List W} {v₁ v₂ w : W
   · exact key12 z hz' hz
   · exact absurd rfl hij
 
-omit [DecidableEq W] in
 /-- Let `D` be a return track from `v₁` to `v₂` meeting `q` only at its ends, let `w` be an internal
 vertex of `D`, and let `Sm` be a track from `c` to `w` meeting `D` only at `w` and avoiding `q`. For
 positions `α < β` of `q`, there are three tracks from `w` meeting only at `w`. The first runs along

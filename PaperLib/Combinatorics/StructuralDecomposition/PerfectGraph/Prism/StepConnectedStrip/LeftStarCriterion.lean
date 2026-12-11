@@ -37,9 +37,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with no nondegenerate appearance of `K₄`, let `(A, C, B)` be a step-connected
 strip, and let `a₀-R₀-b₀` be a banister. Suppose `v` is outside the strip, has a neighbour in `A ∪
 C` and no neighbour in `B`, and `P` is a path from `v` to `b₀` that avoids the strip and `a₀` and
@@ -59,7 +58,6 @@ theorem isLeftStar_of_path_to_right_end [Finite V] (G : SimpleGraph V) (hG : IsB
     (hPint : G.IsAntiCompleteBetween {w : V | w ∈ interior P} (A ∪ B ∪ C)) :
     IsLeftStar G A C B v := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hdAB, hdAC, -⟩ := hS.disjoint
   have hstep_ends : ∀ (a₁ : V) (R₁ : List V) (b₁ : V) (a₂ : V) (R₂ : List V) (b₂ : V),
       IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂ →

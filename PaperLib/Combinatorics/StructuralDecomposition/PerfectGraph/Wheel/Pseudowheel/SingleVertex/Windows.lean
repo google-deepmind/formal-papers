@@ -192,7 +192,6 @@ theorem pseudowheel_basic_facts [Finite V] (G : SimpleGraph V) (hG : InF7 G) (X 
       (∀ (h1 : 1 < P.length), ¬ VertexComplete G (P[1]'h1) Y) ∧
       (∃ t, ∃ (ht : t < P.length), 1 ≤ t ∧ VertexComplete G (P[t]'ht) Y) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨⟨hXYd, hXne, hYne, hXa, hYa, hcompl⟩,
     ⟨q₁, q₂, qₙ, ⟨hpf, htl, hout, hn5⟩, hXuniq, hY1, hYother, hY2, hYn⟩⟩ := hpw
   have hq₁ : q₁ = p₁ := by
@@ -509,7 +508,7 @@ private theorem false_of_tail_path_through_extended_hub {G : SimpleGraph V} {Y :
     intro m hm z hEq hzY hend
     have hLi : (L[i]'(by omega)) = (P[i]'hi) := hLmid i hi (by omega)
     have hadjL : G.Adj (L[i]'(by omega)) (L[m]'hm) := by rw [hLi, hEq]; exact hYi z hzY
-    have := (path_adj_iff hpath (by omega) hm).mp hadjL
+    have := (hpath.adj_iff (by omega) hm).mp hadjL
     rcases hend with h | h <;> omega
   rcases Classical.em (x₁ ∈ Y) with h1 | h1
   · exact hkey 0 (by omega) x₁ hL0 h1 (Or.inl rfl)
@@ -517,7 +516,7 @@ private theorem false_of_tail_path_through_extended_hub {G : SimpleGraph V} {Y :
     · exact hkey P.length (by omega) x₂ hLend h2 (Or.inr (by omega))
     · have e1 : x₁ = v := hnotY x₁ hx₁ h1
       have e2 : x₂ = v := hnotY x₂ hx₂ h2
-      have hnd : (x₁ :: (P.tail ++ [x₂])).Nodup := path_nodup hpath
+      have hnd : (x₁ :: (P.tail ++ [x₂])).Nodup := hpath.nodup
       exact (List.nodup_cons.mp hnd).1 (by
         rw [e1]; exact List.mem_append_right _ (by rw [← e2]; exact List.mem_singleton_self _))
 
@@ -534,7 +533,6 @@ theorem vertexHasCoveringSubpath_of_adj_first [Finite V] (G : SimpleGraph V) (hG
       (∀ w ∈ P, G.Adj v w → w ∈ q) ∧
       (∀ w ∈ interior q, ¬ VertexComplete G w Y) ∧
       (VertexComplete G v X → ({w : V | w ∈ q} = {p₁} ∨ pₙ ∈ q)) := by
-  have := Fintype.ofFinite V
   classical
   have geq : ∀ (l : List V) (m m' : ℕ) (hm : m < l.length) (hm' : m' < l.length),
       m = m' → (l[m]'hm) = (l[m']'hm') := fun _ _ _ _ _ h => by subst h; rfl

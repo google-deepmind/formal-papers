@@ -110,7 +110,7 @@ private theorem xComplete_first_nbr_odd_and_before_Y [Finite V] {G : SimpleGraph
   have hnlt : P.length - 1 < P.length := by omega
   have hp0 : P[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
   have hpn : P[P.length - 1]'hnlt = pₙ := getElem_last_of_getLast? hlast h0lt
-  have hnd : P.Nodup := path_nodup hP
+  have hnd : P.Nodup := hP.nodup
   let L : List V := P.take (h + 1)
   have hLfrom : IsPathFrom G L p₁ (P[h]'hh) := by
     have hs := isPathFrom_slice hP hhpos hh; rw [hp0] at hs; simpa [L] using hs
@@ -209,7 +209,7 @@ private theorem xComplete_path_Q_odd [Finite V] {G : SimpleGraph V} (hBerge : Is
   have hnlt : P.length - 1 < P.length := by omega
   have hp0 : P[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
   have hpn : P[P.length - 1]'hnlt = pₙ := getElem_last_of_getLast? hlast h0lt
-  have hnd : P.Nodup := path_nodup hP
+  have hnd : P.Nodup := hP.nodup
   have hQout : ∀ x ∈ Q, x ∉ X ∧ x ∉ Y := fun x hx => by
     rcases eq_or_ne x v with rfl | hxv
     · exact ⟨fun h => hvXY (Or.inl h), fun h => hvXY (Or.inr h)⟩
@@ -267,7 +267,7 @@ private theorem prefix_glue_Q_properties {G : SimpleGraph V} {X Y : Set V} {P Q 
   intro A
   have h0lt : 0 < P.length := by omega
   have hp0 : P[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
-  have hnd : P.Nodup := path_nodup hP
+  have hnd : P.Nodup := hP.nodup
   have hqQ : q ∈ Q := mem_of_getLast?_eq_some hQ.2.2
   let L : List V := P.take (h + 1)
   have hLfrom : IsPathFrom G L p₁ (P[h]'hh) := by
@@ -305,7 +305,7 @@ private theorem prefix_glue_Q_properties {G : SimpleGraph V} {X Y : Set V} {P Q 
     · have := hminh s hs hadj.symm
       exact ⟨getElem_of_eq_index P (by omega) hs hh, rfl⟩
     · obtain ⟨t, ht, hit, -, rfl⟩ := hQsub y hyQ hyv
-      have := (path_adj_iff hP hs ht).mp hadj; omega
+      have := (hP.adj_iff hs ht).mp hadj; omega
   refine ⟨glue_path hLfrom hQ hLQdisj hLQCross, ?_, ?_, ?_⟩
   · rw [pathLength.eq_1, pathLength.eq_1]
     simp only [A, List.length_append, List.length_take]
@@ -385,7 +385,7 @@ private theorem xComplete_adj_second_and_Y_cover [Finite V] {G : SimpleGraph V} 
   rw [hAeq] at hw
   have hw' : w = P[1]'(by omega) ∨ w = v := by simpa [interior] using hw
   rcases hw' with rfl | rfl
-  · have := (path_adj_iff hP ht (by omega : 1 < P.length)).mp hzw; omega
+  · have := (hP.adj_iff ht (by omega : 1 < P.length)).mp hzw; omega
   · exact hzw.symm
 
 /-- Let `G` be in `F₇`, and let `(X, Y, P)` be an optimal pseudowheel, where `P` runs from `p₁` to
@@ -434,7 +434,7 @@ theorem vertexHasCoveringSubpath_of_xComplete [Finite V] (G : SimpleGraph V) (hG
   have hQ1lt : 1 < Q.length := by rw [pathLength.eq_1] at hQlen1; omega
   have hQ0 : Q[0]'(by omega) = v := getElem_zero_of_head? hQ.2.1 (by omega)
   have hQ1ne : Q[1]'hQ1lt ≠ v := fun he => by
-    have := (path_nodup hQ.1).getElem_inj_iff.mp (he.trans hQ0.symm); omega
+    have := (hQ.1.nodup).getElem_inj_iff.mp (he.trans hQ0.symm); omega
   obtain ⟨tQ, htQ, hitQ, htQj, hQ1eq⟩ := hQsub _ (List.getElem_mem hQ1lt) hQ1ne
   have hvtQ : G.Adj v (P[tQ]'htQ) := by rw [hQ1eq, ← hQ0]; exact path_adj_succ hQ.1 hQ1lt
   obtain ⟨h, _, hh, -, -, -, hvhEx, -, hext⟩ :=

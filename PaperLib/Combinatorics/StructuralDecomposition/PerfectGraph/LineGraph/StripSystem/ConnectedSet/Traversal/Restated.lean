@@ -74,7 +74,6 @@ theorem hasUniqueTraversal_of_broadChoice_of_minimal {V U : Type*} [Finite V] [F
     (hBroad : BroadChoice G J S N
       (attachments G F (stripSystemVertices J S)) R) :
     HasUniqueTraversal G J N F f₁ fn R :=
-  haveI := Fintype.ofFinite V
   open scoped Classical in
   hasUniqueTraversal_of_broadChoice G hG J hJ S N hSN hnoenl F hFcompl
       hFconn
@@ -94,7 +93,6 @@ theorem every_rungChoice_broad {V U : Type*} [Finite U]
       HasUniqueTraversal G J N F f₁ fn R) :
     ∀ R : U → U → List V, RungChoice G J S N R →
       BroadChoice G J S N (attachments G F (stripSystemVertices J S)) R := by
-  have := Fintype.ofFinite U
   exact broadChoice_of_rungChoice
     G J hJ S N F f₁ fn hf₁ hfn hBroadExists hbroadUnique
 
@@ -103,7 +101,7 @@ set outside it. Suppose two edges of `J` with four distinct ends have strips mee
 of `F`. Let `F` be the vertex set of a path from `f₁` to `fn`. If every broad choice of rungs has
 exactly one traversal and every choice of rungs is broad, then two choices of rungs have different
 traversals. This restates `hasDifferentTraversals_of_maximal`. -/
-theorem hasDifferentTraversals_of_minimal {V U : Type*} [Finite V] [Finite U]
+theorem hasDifferentTraversals_of_minimal {V U : Type*} [Finite U]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
     (hmax : MaximalStripSystem G J S N)
@@ -118,7 +116,6 @@ theorem hasDifferentTraversals_of_minimal {V U : Type*} [Finite V] [Finite U]
     (hallBroad : ∀ R : U → U → List V, RungChoice G J S N R →
       BroadChoice G J S N (attachments G F (stripSystemVertices J S)) R) :
     HasDifferentTraversals G J S N F f₁ fn :=
-  haveI := Fintype.ofFinite V
   open scoped Classical in
   hasDifferentTraversals_of_maximal hJ hSN hmax hFcompl hFne hdisjActive
     P hP hPF hbroadUnique hallBroad
@@ -157,7 +154,6 @@ theorem closing_optimal_choices_give_odd_hole {V U : Type*}
     (hallBroad : ∀ R : U → U → List V, RungChoice G J S N R →
       BroadChoice G J S N (attachments G F (stripSystemVertices J S)) R)
     (hdiffTrav : HasDifferentTraversals G J S N F f₁ fn) : False :=
-  haveI := Fintype.ofFinite V
   open scoped Classical in
   false_of_hasDifferentTraversals G hG J hJ S N hSN hK₄ F
     hallNotSat P f₁ fn hP hPF hbroadUnique hallBroad hdiffTrav

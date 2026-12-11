@@ -44,10 +44,9 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
-private theorem extended_rung_path [Finite V] {G : SimpleGraph V} {A C B : Set V}
+private theorem extended_rung_path {G : SimpleGraph V} {A C B : Set V}
     {a₀ b₀ a b : V} {p : List V}
     (hLS : IsLeftStar G A C B a₀)
     (hRS : IsRightStar G A C B b₀)
@@ -55,7 +54,6 @@ private theorem extended_rung_path [Finite V] {G : SimpleGraph V} {A C B : Set V
     (hr : IsRungOfStrip G A C B a p b) :
     IsPathFrom G (a₀ :: (p ++ [b₀])) a₀ b₀ := by
   classical
-  have := Fintype.ofFinite V
   have ha₀p : a₀ ∉ p := by
     intro ha₀mem
     exact hLS.notMem (rung_mem_strip hr a₀ ha₀mem)
@@ -106,13 +104,12 @@ private theorem extended_rung_path [Finite V] {G : SimpleGraph V} {A C B : Set V
       ⟨isPathList_singleton G b₀, by simp, by simp⟩ hdisj hright
   simpa using hlast
 
-omit [DecidableEq V] [Fintype V] in
 /-- For a rung `a₁-P-b₁`, the extended path `a₀ :: (P ++ [b₀])` misses the trajectory `T` and has
 no `T`-complete edge. -/
 private theorem extended_rung_misses_and_no_complete_edge
     {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ a₁ b₁ : V} {R₀ x P : List V} {i : ℕ}
     (hK : StronglyMaximalStaircase G A C B a₀ R₀ b₀)
-    (d : OptimalTrajectoryData G A C B a₀ b₀ R₀ x i)
+    (d : OptimalTrajectoryData G A C B a₀ b₀ x i)
     (ha₀b₀_non : ¬ G.Adj a₀ b₀)
     (hlast : IsRightStar G A C B d.last)
     (hlastMem : d.last ∈ d.w)
@@ -163,7 +160,6 @@ private theorem extended_rung_misses_and_no_complete_edge
   · exact ha₀b₀_non huv.symm
   · exact G.irrefl huv
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let the staircase `(A, C, B)` with banister `a₀-R₀-b₀` be strongly maximal, let `x` be a
 right-sequence, and let `x[i]` be its first term not adjacent to `a₀`, with the data of
 `OptimalTrajectoryData`. If `b₀` is complete to the tail, `a₀` sees `r`, and the last trajectory
@@ -175,12 +171,11 @@ theorem no_trajectory_complete_interior [Finite V]
     {A C B : Set V} {a₀ b₀ : V} {R₀ x : List V}
     {i : ℕ}
     (hK : StronglyMaximalStaircase G A C B a₀ R₀ b₀)
-    (d : OptimalTrajectoryData G A C B a₀ b₀ R₀ x i)
+    (d : OptimalTrajectoryData G A C B a₀ b₀ x i)
     (hbW : VertexComplete G b₀ {z : V | z ∈ d.w})
     (hra : G.Adj a₀ d.r)
     (hlast : IsRightStar G A C B d.last) :
     ¬ ∃ v ∈ interior R₀, VertexComplete G v {z : V | z ∈ d.r :: d.w} := by
-  have := Fintype.ofFinite V
   classical
   have hStair := hK.1.1
   have hS : StepConnected G A C B := hStair.stepConnected

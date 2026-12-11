@@ -213,7 +213,6 @@ private theorem far_neighbour_collapse [Finite V] {G : SimpleGraph V} (hG : InF6
     s = 0 ∧ L = 2 ∧ ∃ β, 4 ≤ β ∧ β ≤ n - 2 ∧ G.Adj v (D β) ∧ VertexComplete G (D β) Y' ∧
       ∀ t, t < n → VertexComplete G (D t) Y' → (t = 1 ∨ t = 3 ∨ G.Adj v (D t)) := by
   classical
-  have := Fintype.ofFinite V
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hG
   have hLe2 : L % 2 = 0 := Nat.even_iff.mp hLeven
   have hse2 : s % 2 = 0 := Nat.even_iff.mp hseven
@@ -389,7 +388,6 @@ private theorem complete_edge_three_four [Finite V] {G : SimpleGraph V}
     (hstar : ∀ t, t < n → VertexComplete G (D t) Y' → (t = 1 ∨ t = 3 ∨ G.Adj v (D t))) :
     EdgeComplete G Y' (D 3) (D 4) ∧ G.Adj v (D 4) ∧ ¬ G.Adj v (D 3) := by
   classical
-  have := Fintype.ofFinite V
   have hadj01 : G.Adj (D 0) (D 1) :=
     (rim_adj hC hn hD hnn (by omega) (by omega)).mpr (Or.inl rfl)
   have hD0v : G.Adj (D 0) v := ((hvD 0 (by omega)).mpr (Or.inl rfl)).symm

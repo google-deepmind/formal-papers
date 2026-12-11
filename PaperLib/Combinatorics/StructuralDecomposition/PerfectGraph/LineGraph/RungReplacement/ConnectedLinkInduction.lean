@@ -56,15 +56,15 @@ theorem enlargement_or_balancedSkewPartition_of_link_size_le {V U : Type*} [Fini
     ∀ (B : List (Fin m)) (c₁ c₂ : Fin m), IsBranch H B → IsTrackFrom H B c₁ c₂ →
       Odd (trackLength B) → 3 ≤ trackLength B →
     ∀ (Y : Set V), Y.Nonempty → AnticonnectedSet G Y →
-      (∀ y ∈ Y, IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) y) →
+      (∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y) →
       (∀ Y' : Set V, Y ⊆ Y' → AnticonnectedSet G Y' →
-        (∀ y ∈ Y', IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) y) → Y' = Y) →
+        (∀ y ∈ Y', IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y) → Y' = Y) →
     ∀ (X X₀ X₁ Rset S T F : Set V),
       X = {x : V | VertexComplete G x Y} →
       Rset = {x : V | ∃ (e : Sym2 (Fin m)) (he : e ∈ H.edgeSet),
         e ∈ trackEdges B ∧ x = (↑(φ ⟨e, he⟩) : V)} →
       X₀ = X \ K →
-      X₁ = X ∩ (NSet G H K φ c₁ ∪ NSet G H K φ c₂) →
+      X₁ = X ∩ (vertexStar G H K φ c₁ ∪ vertexStar G H K φ c₂) →
       S = Rset \ X₁ →
       T = (K \ Rset) \ X₁ →
       F.ncard ≤ n → ConnectedSet G F → (∀ x ∈ F, x ∉ X₀ ∪ X₁ ∪ Y) →
@@ -73,8 +73,6 @@ theorem enlargement_or_balancedSkewPartition_of_link_size_le {V U : Type*} [Fini
           ∃ (n : ℕ) (H' : SimpleGraph (Fin n)) (K' : Set V),
             IsAppearance G J' H' K' ∧ NondegenerateAppearance J' H') ∨
         AdmitsBalancedSkewPartition G) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   induction n with
   | zero =>
@@ -109,8 +107,8 @@ theorem enlargement_or_balancedSkewPartition_of_link_size_le {V U : Type*} [Fini
           exact hproper ⟨F', hsub, hne, hconn, hdisj, hSF', hTF'⟩
         have hsmall₀ := endCliques_not_complete_subsingleton
           G hG J hJ H K φ happ B c₁ c₂ hbranch hfrom hodd hlen Y hYanti hYdom
-        have hsmall : (NSet G H K φ c₁ \ X).Subsingleton ∧
-            (NSet G H K φ c₂ \ X).Subsingleton := by
+        have hsmall : (vertexStar G H K φ c₁ \ X).Subsingleton ∧
+            (vertexStar G H K φ c₂ \ X).Subsingleton := by
           simpa [hX] using hsmall₀
         have hSTanti : G.IsAntiCompleteBetween S T :=
           rung_side_anticomplete_other_side
@@ -131,13 +129,13 @@ theorem enlargement_or_balancedSkewPartition_of_link_size_le {V U : Type*} [Fini
             Y hYanti hYdom hYmax X X₀ X₁ hX hX₀ F hFdisj
         obtain ⟨P, p₁, p₂, hP, hPF, hcase⟩ :=
           exists_path_of_nonlocal_attachments_of_finite
-            G hG J hJ H K happ.isBipartiteSubdivision φ (NSet G H K φ) (fun _ => rfl) F
+            G hG J hJ H K happ.isBipartiteSubdivision φ (vertexStar G H K φ) (fun _ => rfl) F
               (fun x hx => hFK x hx) hFconn hnotlocal hnomajor
         rcases hcase with hcase₁ | hcase₂
         · obtain ⟨d₁, d₂, hnb, hd₁, hd₂, hno⟩ := hcase₁
           left
           exact exists_enlargement_of_nonlocal_attachment_path_of_finite
-            G hG J hJ H K happ φ (NSet G H K φ) (fun _ => rfl) P p₁ p₂ hP
+            G hG J hJ H K happ φ (vertexStar G H K φ) (fun _ => rfl) P p₁ p₂ hP
               (fun x hx => hFK x (hPF x hx)) d₁ d₂ hnb hd₁ hd₂ hno
               (nondegenerate_of_long_odd_branch
                 G J hJ H K happ B c₁ c₂ hbranch hfrom hodd hlen)

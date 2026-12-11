@@ -36,9 +36,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₆`, let `C` be a hole, and let `X` be anticonnected and disjoint from `C`. If a
 path `P` along `C` from `u` to `v` has length more than one, `u` and `v` are `X`-complete, and no
 internal vertex of `P` is `X`-complete, then `P` has even length. This is statement 15.5 of
@@ -53,7 +52,6 @@ theorem even_pathLength_of_complete_ends_on_hole [Finite V] (G : SimpleGraph V) 
     (hint : ∀ w ∈ interior P, ¬ VertexComplete G w X) :
     Even (pathLength P) := by
   classical
-  have := Fintype.ofFinite V
   -- `G` is Berge, so `holeLength C` is even and at least `4`, hence `4` or at least `6`.
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hG
   have heven : Even (holeLength C) := hBerge.even_of_isHoleList hC

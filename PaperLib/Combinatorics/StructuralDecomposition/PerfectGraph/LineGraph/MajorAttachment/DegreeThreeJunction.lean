@@ -47,7 +47,7 @@ open PaperLib.SimpleGraph (IsBerge)
 `MajorAttachmentOutcome` holds. In this case the third edge at `v` is `vb₃`, `b` is a triad, and `J`
 is `K₃,₃`. -/
 theorem majorAttachmentOutcome_of_degree_three_junction
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H) (φ : H.lineGraph ≃g G.induce K)
@@ -76,7 +76,6 @@ theorem majorAttachmentOutcome_of_degree_three_junction
     (hu₁ : u ≠ b₁) (hu₂ : u ≠ b₂) (hv₁ : v ≠ b₁) (hv₂ : v ≠ b₂)
     (huv : u ≠ v) (hvb₃ : v ≠ b₃) (hvdeg : (H.neighborSet v).ncard = 3) :
     MajorAttachmentOutcome G m J n H K φ Y := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hB₁pos, hB₂pos, hB₃pos, -, hb₁V, hb₂V, hb₃V, hbb₁, hbb₂, hbb₃,
       hb₁b₂, hb₁b₃, hb₂b₃⟩ :=

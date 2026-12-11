@@ -38,7 +38,7 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-- In a bipartite graph, an edge adjacent in the line graph to two distinct edges incident to `u₀`
 is itself incident to `u₀`. -/
@@ -61,11 +61,10 @@ private theorem mem_edge_of_lineGraph_adj_two_incident {W : Type*} {H : SimpleGr
   have hA₁₂ : H.Adj α₁ α₂ := (SimpleGraph.mem_edgeSet _).mp (hezeq ▸ ez.2)
   exact no_triangle_of_bipartite hbip hA₁ hA₁₂ hA₂
 
-omit [DecidableEq V] [Fintype V] in
 /-- **The only vertex of `L(H)` lying in `N_u ∩ S_{uv}` is the `u`-end of the rung `R u v`.**
 
 This is the mathematical core of the module; see the module doc-comment for the argument. -/
-private theorem rung_end_unique [Finite V] {U W : Type*} [Finite U] [Finite W]
+private theorem rung_end_unique {U W : Type*} [Finite U] [Finite W]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
     (H : SimpleGraph W) (R : U → U → List V)
@@ -74,9 +73,6 @@ private theorem rung_end_unique [Finite V] {U W : Type*} [Finite U] [Finite W]
     (hzK : z ∈ ⋃ (a : U) (b : U) (_ : J.Adj a b), {x : V | x ∈ R a b})
     (hzN : z ∈ N u) (hzS : z ∈ S u v) :
     ∀ s t : V, IsPathFrom G (R u v) s t → z = s := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   classical
   intro send tend hpend
   obtain ⟨φ, ι, E, hιInj, hRange, hEedge, hIncident, hEInj, hEnd⟩ :=
@@ -153,12 +149,11 @@ private theorem rung_end_unique [Finite V] {U W : Type*} [Finite U] [Finite W]
   rw [hvv'] at hhead1
   exact hzs'.trans (Option.some_injective _ (hhead2.symm.trans hhead1))
 
-omit [DecidableEq V] [Fintype V] in
 /-- **The two orientations of a rung have interchanged ends.**
 
 The `u`-end of `R v u` is the `u`-end of `R u v`, and the `v`-end of `R u v` is the `v`-end of
 `R v u`.  Immediate from `rung_end_unique`. -/
-private theorem rung_ends_swap [Finite V] {U W : Type*} [Finite U] [Finite W]
+private theorem rung_ends_swap {U W : Type*} [Finite U] [Finite W]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
     (H : SimpleGraph W) (R : U → U → List V)
@@ -166,10 +161,7 @@ private theorem rung_ends_swap [Finite V] {U W : Type*} [Finite U] [Finite W]
     (u v : U) (huv : J.Adj u v) :
     ∀ s t s' t' : V, IsPathFrom G (R u v) s t → IsPathFrom G (R v u) s' t' →
       t' = s ∧ s' = t := by
-  have := Fintype.ofFinite U
   classical
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   intro s t s' t' hst hst'
   obtain ⟨-, s₀, t₀, hp, hSsub, hNu, hNv⟩ := hForms.1 u v huv
   obtain ⟨-, s₁, t₁, hq, hSsub', hNv', hNu'⟩ := hForms.1 v u huv.symm
@@ -191,12 +183,11 @@ private theorem rung_ends_swap [Finite V] {U W : Type*} [Finite U] [Finite W]
       ((hNv t htMem).mpr ht₀.symm)
       (by rw [hSvu]; exact hSsub t htMem) s' t' hst').symm
 
-omit [Fintype V] [DecidableEq V] in
 /-- **`K ∩ S_{uv}` is exactly the union of the vertex sets of the two orientations.**
 
 The strips are pairwise disjoint and every vertex of `K` lies on some rung, so the whole
 edge-indexing statement reduces to the inclusion `V(R v u) ⊆ V(R u v)`. -/
-private theorem strip_inter_eq_union {U W : Type*} [Finite U] [Finite W]
+private theorem strip_inter_eq_union {U W : Type*}
     (G : SimpleGraph V) (J : SimpleGraph U)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
     (H : SimpleGraph W) (R : U → U → List V)
@@ -204,8 +195,6 @@ private theorem strip_inter_eq_union {U W : Type*} [Finite U] [Finite W]
     (u v : U) (huv : J.Adj u v) :
     (⋃ (a : U) (b : U) (_ : J.Adj a b), {x : V | x ∈ R a b}) ∩ S u v
       = {x : V | x ∈ R u v} ∪ {x : V | x ∈ R v u} := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite W
   have hSvu : S v u = S u v := hSN.symm v u huv.symm
   ext z
   constructor
@@ -226,7 +215,6 @@ private theorem strip_inter_eq_union {U W : Type*} [Finite U] [Finite W]
       exact ⟨by simp only [Set.mem_iUnion, Set.mem_ofPred_eq]; exact ⟨v, u, huv.symm, hz⟩,
         by rw [← hSvu]; exact hSsub z hz⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Two induced paths with the same ordered ends and the same vertex set have the same order. -/
 private theorem path_eq_of_same_vertices {G : SimpleGraph V} {p q : List V} {a b : V}
     (hp : IsPathFrom G p a b) (hq : IsPathFrom G q a b)
@@ -258,7 +246,7 @@ private theorem path_eq_of_same_vertices {G : SimpleGraph V} {p q : List V} {a b
         have hadjp : G.Adj (p[i]'hiprev) (p[j]'hjp) := by
           rw [heqprev, hj]
           exact hadjq
-        rcases (path_adj_iff hp.isPathList hiprev hjp).mp hadjp with hij | hji
+        rcases (hp.isPathList.adj_iff hiprev hjp).mp hadjp with hij | hji
         · have hjidx : j = i + 1 := hij.symm
           subst j
           exact hj
@@ -269,18 +257,14 @@ private theorem path_eq_of_same_vertices {G : SimpleGraph V} {p q : List V} {a b
           have := hq.nodup.getElem_inj_iff.mp hdup
           omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `S` be a `J`-strip system with `J` 3-connected, and let the rungs `R` form `L(H)`. Then for
 every edge `uv` of `J`, the rung `R v u` is the reverse of `R u v`. -/
-theorem rung_reverse_of_formsLineGraph [Finite V] {U W : Type*} [Finite U] [Finite W]
+theorem rung_reverse_of_formsLineGraph {U W : Type*} [Finite U] [Finite W]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
     (H : SimpleGraph W) (R : U → U → List V)
     (hForms : FormsLineGraph G J S N R H) :
     ∀ u v : U, J.Adj u v → R v u = (R u v).reverse := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   classical
   have hsubBip := hForms.2.1
   obtain ⟨hsubdiv, -⟩ := hsubBip
@@ -332,19 +316,15 @@ theorem rung_reverse_of_formsLineGraph [Finite V] {U W : Type*} [Finite U] [Fini
     simpa only [List.mem_reverse, Set.mem_ofPred_eq] using (Set.ext_iff.mp hsets x)
   simpa using (congrArg List.reverse hsame).symm
 
-omit [DecidableEq V] [Fintype V] in
 /-- The membership form of the same fact, as carried by the four statements of
 `LineGraph/Degree.lean`. -/
-private theorem formsLineGraph_mem_symm [Finite V] {U W : Type*} [Finite U] [Finite W]
+private theorem formsLineGraph_mem_symm {U W : Type*} [Finite U] [Finite W]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
     (H : SimpleGraph W) (R : U → U → List V)
     (hForms : FormsLineGraph G J S N R H) :
     ∀ a b : U, J.Adj a b → ∀ y : V, y ∈ R b a → y ∈ R a b := by
-  have := Fintype.ofFinite U
   classical
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   intro a b hab y hy
   rw [rung_reverse_of_formsLineGraph G J hJ S N hSN H R hForms a b hab] at hy
   exact List.mem_reverse.mp hy

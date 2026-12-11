@@ -61,7 +61,6 @@ private theorem mem_of_walk {W : Type*} {Γ : SimpleGraph W} {T : Set W}
 /-- A vertex of a 3-connected graph has more than two neighbours. -/
 theorem not_two_neighbours [Finite U] {J : SimpleGraph U} (hJ : IsKConnected J 3)
     (u p q : U) (hsub : ∀ w : U, J.Adj u w → w = p ∨ w = q) : False := by
-  have := Fintype.ofFinite U
   have hle : (J.neighborSet u).ncard ≤ ({p, q} : Set U).ncard :=
     Set.ncard_le_ncard (fun w hw => by rcases hsub w hw with h | h
                                        · exact Or.inl h
@@ -75,7 +74,6 @@ theorem not_two_neighbours [Finite U] {J : SimpleGraph U} (hJ : IsKConnected J 3
 /-- In a 3-connected graph every vertex has a neighbour outside any prescribed pair. -/
 theorem exists_adj_ne_two [Finite U] {J : SimpleGraph U} (hJ : IsKConnected J 3) (a b c : U) :
     ∃ w : U, J.Adj a w ∧ w ≠ b ∧ w ≠ c := by
-  have := Fintype.ofFinite U
   classical
   by_contra hcon
   push Not at hcon
@@ -89,12 +87,11 @@ theorem exists_adj_ne_two [Finite U] {J : SimpleGraph U} (hJ : IsKConnected J 3)
 every neighbour of `i` is in `{j, a, b}` and every neighbour of `j` is in `{i, a, b}`, then every
 vertex of `J` is one of `i, j, a, b`. Otherwise deleting `a` and `b` would separate `i` and `j` from
 the rest. -/
-theorem cover_of_hub_neighbourhoods [Finite U] {J : SimpleGraph U} (hJ : IsKConnected J 3)
+theorem cover_of_hub_neighbourhoods {J : SimpleGraph U} (hJ : IsKConnected J 3)
     {i j a b : U} (hia : i ≠ a) (hib : i ≠ b)
     (hNi : ∀ w : U, J.Adj i w → w = j ∨ w = a ∨ w = b)
     (hNj : ∀ w : U, J.Adj j w → w = i ∨ w = a ∨ w = b) :
     ∀ c : U, c = i ∨ c = j ∨ c = a ∨ c = b := by
-  have := Fintype.ofFinite U
   classical
   intro c
   by_cases hca : c = a
@@ -393,8 +390,6 @@ theorem false_of_disjoint_traversals [Finite V] [Finite U]
         ∃ r : V, r ∈ R j w ∧ r ∈ N j ∧ UniqueEdgeBetween G {x : V | x ∈ R j w} F r fn)
     (htrav : IsTraversal G J N F f₁ fn R a b) :
     False := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hRfam, hRsym⟩ := hR
   obtain ⟨-, htrA, htrB, htrOut⟩ := htrav

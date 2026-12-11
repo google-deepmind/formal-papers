@@ -37,9 +37,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 private theorem isRightSequence_take {G : SimpleGraph V} {A C B : Set V} {x : List V}
     (hx : IsRightSequence G A C B x) (m : ℕ) :
     IsRightSequence G A C B (x.take m) := by
@@ -65,10 +64,9 @@ private theorem isRightSequence_take {G : SimpleGraph V} {A C B : Set V} {x : Li
     obtain ⟨r, R, hban, y, hy, hny⟩ := hx.2.2 i hi' hA
     exact ⟨r, R, hban, y, by rw [htake]; exact hy, hny⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Assume the result for all shorter right-sequences. If `a-R-b₀` is `b₀`-optimal and the birth of
 `a` is not the last term of the right-sequence, then `R` has length one. -/
-theorem optimal_banister_length_one [Finite V]
+theorem optimal_banister_length_one
     {G : SimpleGraph V} (hG : IsBerge G)
     (heven : ¬ ∃ (s t : Fin 3 → V) (R₁ R₂ R₃ : List V),
       IsEvenPrism G s t R₁ R₂ R₃)

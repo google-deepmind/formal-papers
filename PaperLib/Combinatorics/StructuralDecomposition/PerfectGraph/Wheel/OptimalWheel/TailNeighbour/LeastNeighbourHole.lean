@@ -79,7 +79,7 @@ private theorem least_neighbour_isHoleList {V : Type*} {G : SimpleGraph V}
       rfl
   have hqki : G.Adj q uᵢ := by simpa only [uᵢ, List.getElem_dropLast] using hqk
   have hyu₁ : G.Adj y u₁ := (hyu u₁ (List.getElem_mem huPos)).2 huHead
-  have hy_not_u : y ∉ u := (List.nodup_cons.mp (List.nodup_cons.mp (path_nodup hpath)).2).1
+  have hy_not_u : y ∉ u := (List.nodup_cons.mp (List.nodup_cons.mp hpath.nodup).2).1
   have hq_not_u : q ∉ u := fun hqu => hzu q hqu hzq
   have hy_other : ∀ v ∈ u.take (k + 1), v ≠ u₁ → ¬ G.Adj y v := by
     intro v hv hvne hyv
@@ -103,7 +103,7 @@ private theorem least_neighbour_isHoleList {V : Type*} {G : SimpleGraph V}
     simp only [List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at hzmem
     rcases hzmem with rfl | hzpre | rfl
     · exact hzy.ne rfl
-    · exact (List.nodup_cons.mp (path_nodup hpath)).1
+    · exact (List.nodup_cons.mp hpath.nodup).1
         (List.mem_cons_of_mem y (List.take_subset _ _ hzpre))
     · exact hzq.ne rfl
   have hz_middle_anti : ∀ v ∈ interior (y :: (u.take (k + 1) ++ [q])), ¬ G.Adj z v := by
@@ -189,7 +189,6 @@ theorem exists_least_neighbour_hole
       6 ≤ holeLength H ∧
       (∀ w ∈ H, w ∉ wheelSystemX x t) ∧
       (∀ w ∈ H, VertexComplete G w (wheelSystemX x t) ↔ w = z ∨ w = y) := by
-  have := Fintype.ofFinite V
   classical
   have hex : ∃ i : ℕ, ∃ hi : i < u.dropLast.length, G.Adj (x (t + 1)) (u.dropLast[i]'hi) := by
     obtain ⟨v, hv, hqv⟩ := hadj

@@ -11,17 +11,18 @@ module
 public import PaperLib.Combinatorics.SimpleGraph.Chordal.Defs
 public import Mathlib.Combinatorics.SimpleGraph.LineGraph
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.LineGraph.RetainedEdges
-import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Perfect.BasicClasses.EdgeColouring
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Perfect.ColouringCliqueBound
+import TauCeti.Combinatorics.Graph.Matching.EdgeColoring
 import Mathlib.Tactic.TypeStar
 
 /-!
 # Line graphs of bipartite graphs are perfect
 
 This file shows that the line graph of a finite bipartite graph is perfect. Every induced subgraph
-is again the line graph of a bipartite graph, and König's edge colouring theorem colours it with as
-many colours as its maximum degree. The edges at a vertex of maximum degree form a clique of that
-size.
+is again the line graph of a bipartite graph. König's edge colouring theorem (König 1916) colours
+it with as many colours as its maximum degree; we take this colouring from TauCeti
+(`SimpleGraph.IsBipartite.edgeColorable_iff_maxDegree_le`). The edges at a vertex of maximum
+degree form a clique of that size.
 
 ## Main results
 
@@ -52,7 +53,7 @@ theorem isPerfect_lineGraph_of_isBipartite
   have hKbip : K.IsBipartite := hφbip hH
   let : DecidableRel K.Adj := Classical.decRel _
   have hcolor : K.lineGraph.Colorable K.maxDegree :=
-    colorable_lineGraph_maxDegree K hKbip
+    hKbip.edgeColorable_iff_maxDegree_le.mpr le_rfl
   have hclique : ∃ Q : Finset K.edgeSet,
       K.lineGraph.IsClique (↑Q : Set K.edgeSet) ∧ Q.card = K.maxDegree := by
     cases isEmpty_or_nonempty W with

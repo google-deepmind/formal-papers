@@ -116,16 +116,16 @@ private theorem side_path_replacement_cross_adj {W : Type*} [Finite W] {G : Simp
     (hBtwo : 2 ≤ B.length) {r₁ r₂ a β p₁ : V}
     (hfirst : firstRungVertex φ B hbranch.1 hBtwo = r₁)
     (hlast : lastRungVertex φ B hbranch.1 hBtwo = r₂)
-    (hr₁N : r₁ ∈ NSet G H K φ c₁) (hr₂N : r₂ ∈ NSet G H K φ c₂)
-    (ha : a ∈ NSet G H K φ c₁ \ {r₁}) (haQ : a ∉ trackRung φ B hbranch.1)
-    (hβN : β ∈ NSet G H K φ c₂) (hβr₂ : β ≠ r₂)
+    (hr₁N : r₁ ∈ vertexStar G H K φ c₁) (hr₂N : r₂ ∈ vertexStar G H K φ c₂)
+    (ha : a ∈ vertexStar G H K φ c₁ \ {r₁}) (haQ : a ∉ trackRung φ B hbranch.1)
+    (hβN : β ∈ vertexStar G H K φ c₂) (hβr₂ : β ≠ r₂)
     (har₁ : r₁ ≠ a) (hr₁β : r₁ ≠ β) (har₂ : r₂ ≠ a) (hr₁r₂ : r₁ ≠ r₂)
     {P Rg R' : List V} (hP : IsPathFrom G P a β) (hPK : ∀ v ∈ P, v ∈ K)
     (hRg : IsPathFrom G Rg r₁ r₂) (hRg3 : 3 ≤ Rg.length)
     (hE : ∀ u ∈ P, ∀ v ∈ Rg, G.Adj u v ↔ (u = a ∧ v = r₁) ∨ (u = β ∧ v = r₂))
     (hboundary : ∀ u ∈ R', ∀ y ∈ K, y ∉ trackRung φ B hbranch.1 →
-      (G.Adj u y ↔ (u = p₁ ∧ y ∈ NSet G H K φ c₁ \ {r₁}) ∨
-        (u = r₂ ∧ y ∈ NSet G H K φ c₂ \ {r₂}))) :
+      (G.Adj u y ↔ (u = p₁ ∧ y ∈ vertexStar G H K φ c₁ \ {r₁}) ∨
+        (u = r₂ ∧ y ∈ vertexStar G H K φ c₂ \ {r₂}))) :
     ∀ u ∈ R', ∀ v ∈ P, G.Adj u v ↔ (u = p₁ ∧ v = a) ∨ (u = r₂ ∧ v = β) := by
   obtain ⟨hr₁P, hr₂P⟩ := ends_notMem_of_cross hRg hRg3 hE har₁ hr₁β har₂ hβr₂.symm
   have hPavoid : ∀ v ∈ P, v ∉ {w : V | w ∈ trackRung φ B hbranch.1} := by
@@ -141,14 +141,14 @@ private theorem side_path_replacement_cross_adj {W : Type*} [Finite W] {G : Simp
       · exact hr₂P (h1 ▸ List.getElem_mem _)
   have hr₁Rg : r₁ ∈ Rg := (isPathFrom_ends_mem hRg).1
   have hr₂Rg : r₂ ∈ Rg := (isPathFrom_ends_mem hRg).2
-  have hPN₁ : ∀ v ∈ P, v ∈ NSet G H K φ c₁ \ {r₁} ↔ v = a := by
+  have hPN₁ : ∀ v ∈ P, v ∈ vertexStar G H K φ c₁ \ {r₁} ↔ v = a := by
     intro v hv
     refine ⟨fun ⟨hvN, hvr⟩ => ?_, fun h => h ▸ ha⟩
     have hadj : G.Adj v r₁ := nset_clique G H K φ c₁ v hvN r₁ hr₁N hvr
     rcases (hE v hv r₁ hr₁Rg).mp hadj with ⟨h1, -⟩ | ⟨-, h2⟩
     · exact h1
     · exact absurd h2 hr₁r₂
-  have hPN₂ : ∀ v ∈ P, v ∈ NSet G H K φ c₂ \ {r₂} ↔ v = β := by
+  have hPN₂ : ∀ v ∈ P, v ∈ vertexStar G H K φ c₂ \ {r₂} ↔ v = β := by
     intro v hv
     refine ⟨fun ⟨hvN, hvr⟩ => ?_, fun h => h ▸ ⟨hβN, hβr₂⟩⟩
     have hadj : G.Adj v r₂ := nset_clique G H K φ c₂ v hvN r₂ hr₂N hvr
@@ -168,68 +168,65 @@ private theorem side_path_replacement_cross_adj {W : Type*} [Finite W] {G : Simp
 /-- For distinct `x, z` in the end clique at `c₁` other than `r₁`, there are paths `P₁, P₂` and a
 triangle at the other end such that `P₁, P₂` together with the old rung form a prism with top `{r₁,
 x, z}`, and together with the new path form a prism with top `{p₁, x, z}`. -/
-theorem swap_prism_pair {U W : Type*} [Finite V] [Finite U] [Finite W]
+theorem swap_prism_pair {U W : Type*} [Finite U] [Finite W]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (H : SimpleGraph W) (K : Set V) (φ : H.lineGraph ≃g G.induce K)
     (happ : IsAppearance G J H K)
     (B : List W) (c₁ c₂ : W) (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
     (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B)
     (r₁ r₂ p₁ : V)
-    (hr₁ : NSet G H K φ c₁ ∩ {x : V | x ∈ trackRung φ B hbranch.1} = {r₁})
-    (hr₂ : NSet G H K φ c₂ ∩ {x : V | x ∈ trackRung φ B hbranch.1} = {r₂})
+    (hr₁ : vertexStar G H K φ c₁ ∩ {x : V | x ∈ trackRung φ B hbranch.1} = {r₁})
+    (hr₂ : vertexStar G H K φ c₂ ∩ {x : V | x ∈ trackRung φ B hbranch.1} = {r₂})
     (hp₁K : p₁ ∉ K)
     (R' : List V) (hR' : IsPathFrom G R' p₁ r₂)
     (hboundary : ∀ x ∈ R', ∀ y ∈ K, y ∉ trackRung φ B hbranch.1 →
-      (G.Adj x y ↔ (x = p₁ ∧ y ∈ NSet G H K φ c₁ \ {r₁}) ∨
-        (x = r₂ ∧ y ∈ NSet G H K φ c₂ \ {r₂})))
-    (x z : V) (hx : x ∈ NSet G H K φ c₁ \ {r₁}) (hz : z ∈ NSet G H K φ c₁ \ {r₁})
+      (G.Adj x y ↔ (x = p₁ ∧ y ∈ vertexStar G H K φ c₁ \ {r₁}) ∨
+        (x = r₂ ∧ y ∈ vertexStar G H K φ c₂ \ {r₂})))
+    (x z : V) (hx : x ∈ vertexStar G H K φ c₁ \ {r₁}) (hz : z ∈ vertexStar G H K φ c₁ \ {r₁})
     (hxz : x ≠ z) :
     ∃ (bb : Fin 3 → V) (Rg P₁ P₂ : List V),
-      bb 0 = r₂ ∧ bb 1 ∈ NSet G H K φ c₂ ∧ bb 2 ∈ NSet G H K φ c₂ ∧
+      bb 0 = r₂ ∧ bb 1 ∈ vertexStar G H K φ c₂ ∧ bb 2 ∈ vertexStar G H K φ c₂ ∧
       bb 0 ≠ bb 1 ∧ bb 0 ≠ bb 2 ∧ bb 1 ≠ bb 2 ∧
       FormPrism G ![r₁, x, z] bb Rg P₁ P₂ ∧
       Even (pathLength Rg) ∧ Even (pathLength P₁) ∧ Even (pathLength P₂) ∧
       2 ≤ pathLength Rg ∧ 2 ≤ pathLength P₁ ∧ 2 ≤ pathLength P₂ ∧
       IsPathFrom G Rg r₁ r₂ ∧
       FormPrism G ![p₁, x, z] bb R' P₁ P₂ := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   classical
   have hBtwo : 2 ≤ B.length := by simp only [trackLength] at hlen; omega
   have hfirst : firstRungVertex φ B hbranch.1 hBtwo = r₁ := by
     have hmem : firstRungVertex φ B hbranch.1 hBtwo ∈
-        NSet G H K φ c₁ ∩ {v : V | v ∈ trackRung φ B hbranch.1} :=
+        vertexStar G H K φ c₁ ∩ {v : V | v ∈ trackRung φ B hbranch.1} :=
       ⟨⟨firstTrackEdge B hBtwo, firstTrackEdge_mem hbranch.1 hBtwo,
           ⟨firstTrackEdge_mem hbranch.1 hBtwo, firstTrackEdge_contains hfrom hBtwo⟩, rfl⟩,
         firstRungVertex_mem φ hbranch.1 hBtwo⟩
     rw [hr₁] at hmem; exact hmem
   have hlast : lastRungVertex φ B hbranch.1 hBtwo = r₂ := by
     have hmem : lastRungVertex φ B hbranch.1 hBtwo ∈
-        NSet G H K φ c₂ ∩ {v : V | v ∈ trackRung φ B hbranch.1} :=
+        vertexStar G H K φ c₂ ∩ {v : V | v ∈ trackRung φ B hbranch.1} :=
       ⟨⟨lastTrackEdge B hBtwo, lastTrackEdge_mem hbranch.1 hBtwo,
           ⟨lastTrackEdge_mem hbranch.1 hBtwo, lastTrackEdge_contains hfrom hBtwo⟩, rfl⟩,
         lastRungVertex_mem φ hbranch.1 hBtwo⟩
     rw [hr₂] at hmem; exact hmem
-  have hoffQ : ∀ v : V, v ∈ NSet G H K φ c₁ → v ≠ r₁ → v ∉ trackRung φ B hbranch.1 := by
+  have hoffQ : ∀ v : V, v ∈ vertexStar G H K φ c₁ → v ≠ r₁ → v ∉ trackRung φ B hbranch.1 := by
     intro v hv hvr hvQ
-    have hm : v ∈ NSet G H K φ c₁ ∩ {w : V | w ∈ trackRung φ B hbranch.1} := ⟨hv, hvQ⟩
+    have hm : v ∈ vertexStar G H K φ c₁ ∩ {w : V | w ∈ trackRung φ B hbranch.1} := ⟨hv, hvQ⟩
     rw [hr₁] at hm; exact hvr hm
   have hxQ : x ∉ trackRung φ B hbranch.1 := hoffQ x hx.1 hx.2
   have hzQ : z ∉ trackRung φ B hbranch.1 := hoffQ z hz.1 hz.2
-  have hr₁N : r₁ ∈ NSet G H K φ c₁ := by
-    have hm : r₁ ∈ NSet G H K φ c₁ ∩ {v : V | v ∈ trackRung φ B hbranch.1} := by rw [hr₁]; rfl
+  have hr₁N : r₁ ∈ vertexStar G H K φ c₁ := by
+    have hm : r₁ ∈ vertexStar G H K φ c₁ ∩ {v : V | v ∈ trackRung φ B hbranch.1} := by rw [hr₁]; rfl
     exact hm.1
-  have hr₂N : r₂ ∈ NSet G H K φ c₂ := by
-    have hm : r₂ ∈ NSet G H K φ c₂ ∩ {v : V | v ∈ trackRung φ B hbranch.1} := by rw [hr₂]; rfl
+  have hr₂N : r₂ ∈ vertexStar G H K φ c₂ := by
+    have hm : r₂ ∈ vertexStar G H K φ c₂ ∩ {v : V | v ∈ trackRung φ B hbranch.1} := by rw [hr₂]; rfl
     exact hm.1
   obtain ⟨ρ₁, ρ₂, hρ₁N, hρ₂N, hρ₁Q, hρ₂Q, hmain⟩ :=
     exists_prism_through_branch G J hJ H K φ happ B c₁ c₂ hbranch hfrom hodd hlen
   have hρ₁ : ρ₁ = r₁ := by
-    have hm : ρ₁ ∈ NSet G H K φ c₁ ∩ {v : V | v ∈ trackRung φ B hbranch.1} := ⟨hρ₁N, hρ₁Q⟩
+    have hm : ρ₁ ∈ vertexStar G H K φ c₁ ∩ {v : V | v ∈ trackRung φ B hbranch.1} := ⟨hρ₁N, hρ₁Q⟩
     rw [hr₁] at hm; exact hm
   have hρ₂ : ρ₂ = r₂ := by
-    have hm : ρ₂ ∈ NSet G H K φ c₂ ∩ {v : V | v ∈ trackRung φ B hbranch.1} := ⟨hρ₂N, hρ₂Q⟩
+    have hm : ρ₂ ∈ vertexStar G H K φ c₂ ∩ {v : V | v ∈ trackRung φ B hbranch.1} := ⟨hρ₂N, hρ₂Q⟩
     rw [hr₂] at hm; exact hm
   rw [hρ₁, hρ₂] at hmain
   obtain ⟨β₁, β₂, P₁, P₂, Rg, hβ₁N, hβ₂N, hprism, hev1, hev2, hev3, hl1, hl2, hl3,

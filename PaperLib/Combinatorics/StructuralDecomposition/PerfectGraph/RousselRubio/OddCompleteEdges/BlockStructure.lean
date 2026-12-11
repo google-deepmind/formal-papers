@@ -50,7 +50,6 @@ private theorem path_of_two_noncut [Finite V] (H : SimpleGraph V) (S : Set V)
     ∃ p : List V, IsPathFrom H p a b ∧ 1 < p.length ∧
       ∀ v, v ∈ p ↔ v ∈ S := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨p, hp, hsub⟩ :=
     exists_isPathFrom_of_connected hS ha hb
   have haP : a ∈ p := mem_of_head?_eq_some hp.head?_eq
@@ -88,7 +87,6 @@ theorem exists_block_antipath [Finite V] (G : SimpleGraph V) (X Y : Set V)
       (∀ v, v ∈ p ↔ v ∈ X) ∧ Disjoint X Y ∧
       (∀ v ∈ X, ((∃ y ∈ Y, ¬ G.Adj v y) ↔ v = b)) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨a, ha, b, hb, hab, hda, hdb⟩ :=
     exists_two_nonanticut hX hsize
   obtain ⟨hd, hu⟩ := hc a ha b hb hab hda hdb

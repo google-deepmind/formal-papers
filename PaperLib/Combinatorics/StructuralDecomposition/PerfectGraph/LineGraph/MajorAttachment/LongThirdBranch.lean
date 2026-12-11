@@ -41,7 +41,7 @@ open PaperLib.SimpleGraph (IsBerge)
 /-- If `Q` is odd and either `B₃` has length more than one or `b` is not a triad, then
 `MajorAttachmentOutcome` holds. -/
 theorem majorAttachmentOutcome_of_long_third_branch
-    {V : Type*} [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
+    {V : Type*} (G : SimpleGraph V) (hG : IsBerge G)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H)
@@ -60,7 +60,6 @@ theorem majorAttachmentOutcome_of_long_third_branch
     -- Either `B₃` has length greater than one or `b` is not a triad.
     (hcase : 1 < trackLength B₃ ∨ ¬ Triad G H K φ Y b) :
     MajorAttachmentOutcome G m J n H K φ Y := by
-  have := Fintype.ofFinite V
   classical
   rcases hbc with ⟨hbV, hnon, he₁inc, he₁X₁, he₂inc, he₂X₂, he₃inc,
     he₃e₁, he₃e₂, hB₁, he₁B₁, hfrom₁, hB₂, he₂B₂, hfrom₂,

@@ -93,7 +93,6 @@ private lemma even_palette_ncards {W : Type*} [Finite W]
     (colT '' {v : T | (v : W) ∈ B}).ncard = (K.induce (B ∩ T)).cliqueNum ∧
     ((colT '' {v : T | (v : W) ∈ A}) ∩ (colT '' {v : T | (v : W) ∈ B})).ncard =
       min ((K.induce (A ∩ T)).cliqueNum) ((K.induce (B ∩ T)).cliqueNum) := by
-  have := Fintype.ofFinite W
   classical
   set a : ℕ := (K.induce (A ∩ T)).cliqueNum
   set b : ℕ := (K.induce (B ∩ T)).cliqueNum
@@ -146,13 +145,12 @@ private theorem evenAux
       (col '' {v : T | (v : W) ∈ B}).ncard = (K.induce (B ∩ T)).cliqueNum ∧
       ((col '' {v : T | (v : W) ∈ A}) ∩ (col '' {v : T | (v : W) ∈ B})).ncard
         = min ((K.induce (A ∩ T)).cliqueNum) ((K.induce (B ∩ T)).cliqueNum) := by
-  have := Fintype.ofFinite W
   classical
   set Y : Set W := T ∪ {v : W | v ∈ P} with hY
-  have : Fintype ↥Y := Fintype.ofFinite _
   have : DecidableEq ↥Y := Classical.decEq _
   have hYsub : Y ⊆ X ∪ {v : W | v ∈ P} := fun _ h => h.elim (fun h => Or.inl (hT h)) Or.inr
-  have hLperf : (K.induce Y).IsPerfect := isPerfect_induce_of_subset K hYsub hperfect
+  have hLperf : (K.induce Y).IsPerfect :=
+    (SimpleGraph.induceHomOfLE (G := K) hYsub).isPerfect hperfect
   obtain ⟨x, hxc⟩ := exists_markerChain K X A B P pA pB hP hPX hpA hpB hinternal T hT hPpos
   set M : ℕ := P.length
   have hlen : pathLength P = M - 1 := rfl
@@ -216,7 +214,6 @@ theorem exists_colouring_even_marker
       (col '' {v : T | (v : W) ∈ B}).ncard = (K.induce (B ∩ T)).cliqueNum ∧
       ((col '' {v : T | (v : W) ∈ A}) ∩ (col '' {v : T | (v : W) ∈ B})).ncard
         = min ((K.induce (A ∩ T)).cliqueNum) ((K.induce (B ∩ T)).cliqueNum) := by
-  have := Fintype.ofFinite W
   classical
   rcases le_total ((K.induce (A ∩ T)).cliqueNum) ((K.induce (B ∩ T)).cliqueNum) with hab | hab
   · exact evenAux K X A B hAB P pA pB hP hPpos hPX hpA hpB hinternal hperfect T hT n hn heven

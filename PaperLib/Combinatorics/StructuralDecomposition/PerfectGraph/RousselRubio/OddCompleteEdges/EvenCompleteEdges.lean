@@ -54,9 +54,8 @@ theorem even_completeEdges_between_neighbours [Finite V] (hG : InF7 G) (s : Firs
       Even (listCompleteEdges G (FirstMissBlocks.missSet s) ((c.core.p.drop a).take (d - a +
           1))).ncard := by
   classical
-  have := Fintype.ofFinite V
   apply parity_of_intervals_without_internal_neighbor
-    G (FirstMissBlocks.missSet s) c.core.p c.core.hp.isPathList s.x₁
+    G (FirstMissBlocks.missSet s) c.core.p c.core.isPathFrom.isPathList s.x₁
   intro a d had hd hxa hxd hno
   by_contra hneven
   have ho := Nat.not_even_iff_odd.mp hneven

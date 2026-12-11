@@ -109,10 +109,6 @@ complete to `C`, `B` is complete to `D`, `A` is anticomplete to `D`, `B` is anti
     ∀ A' B' C' D' : Set V, IsCube G A' B' C' D' →
       A ⊆ A' → B ⊆ B' → C ⊆ C' → D ⊆ D' → A = A' ∧ B = B' ∧ C = C' ∧ D = D'
 
-private def FormedByCube (G : SimpleGraph V) (A B C D : Set V) :
-    SimpleGraph ↥(A ∪ B ∪ C ∪ D) :=
-  G.induce (A ∪ B ∪ C ∪ D)
-
 /-- The vertex `v` is minor for the cube: it lies outside `A ∪ B ∪ C ∪ D`, its neighbours there lie
 inside one of `A ∪ B`, `C ∪ D`, `A ∪ C` and `B ∪ D`, and its neighbours in `A ∪ C` are complete to
 its neighbours in `B ∪ D`. -/

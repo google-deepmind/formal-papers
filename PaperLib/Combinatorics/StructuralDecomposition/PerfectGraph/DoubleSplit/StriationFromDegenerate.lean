@@ -39,7 +39,7 @@ namespace PaperLib.PerfectGraph
 /-- If `K₄` appears in `G` and every appearance of `K₄` in `G` is degenerate, then `G` has a
 striation. -/
 theorem exists_striation_of_degenerate_k4
-    {V : Type*} [Finite V]
+    {V : Type*}
     (G : SimpleGraph V)
     (hdegenerate : ∀ (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V),
       IsAppearance G (⊤ : SimpleGraph (Fin 4)) H K →
@@ -49,7 +49,6 @@ theorem exists_striation_of_degenerate_k4
       (T : Fin n → Set V × Set V × Set V),
       IsStriation G S T := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨n, H, K, happ⟩ := happears
   have hdeg : DegenerateK4Appearance H :=
     degenerateAppearance_K4_iff.mp (hdegenerate n H K happ)

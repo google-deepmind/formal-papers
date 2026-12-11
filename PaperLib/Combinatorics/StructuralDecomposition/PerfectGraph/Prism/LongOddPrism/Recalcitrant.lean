@@ -46,7 +46,6 @@ Chudnovsky, Robertson, Seymour and Thomas (2006). -/
 theorem isBipartite_or_compl_of_recalcitrant [Finite V] (G : SimpleGraph V) (hG : Recalcitrant G) :
     G.IsBipartite ∨ Gᶜ.IsBipartite := by
   classical
-  have := Fintype.ofFinite V
   -- the last condition in `Recalcitrant`: `G` admits no balanced skew partition
   have hbsp : ¬ AdmitsBalancedSkewPartition G := by
     obtain ⟨-, -, -, -, h⟩ := hG

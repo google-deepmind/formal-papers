@@ -87,8 +87,6 @@ private theorem branch_eq_oriented_track [Finite U] [Finite W]
     {t : List W} {b₁ b₂ : W} (hb₁ : b₁ ∈ branchVertices H) (hb₂ : b₂ ∈ branchVertices H)
     (ht : IsBranch H t) (htf : IsTrackFrom H t b₁ b₂) (h2 : 2 ≤ t.length) :
     ∃ u v : U, J.Adj u v ∧ ι u = b₁ ∧ ι v = b₂ ∧ t = T u v := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite W
   classical
   have hdeg : ∀ w : U, 3 ≤ (J.neighborSet w).ncard := three_le_degree_of_three_connected J hJ
   obtain ⟨u₀, v₀, hu₀v₀, hEdges, hends⟩ :=
@@ -168,8 +166,6 @@ private theorem exists_return_track' [Finite U] [Finite W]
     (ht : IsBranch H t) (htf : IsTrackFrom H t b₁ b₂) (h2 : 2 ≤ t.length) :
     ∃ LT : List W, IsTrackFrom H LT b₁ b₂ ∧ 3 ≤ LT.length ∧
       ∀ e ∈ trackEdges LT, e ∉ trackEdges t := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite W
   classical
   obtain ⟨ι, T, hι, htrackT, hlenT, hrev, hdisjT, hnew, hcover, hedges⟩ := hsub
   have hS : SubdivWitness J H ι T := ⟨hι, htrackT, hlenT, hrev, hdisjT, hnew⟩
@@ -231,7 +227,7 @@ private theorem mem_nset_left_iff_firstRungVertex {V : Type*} {G : SimpleGraph V
     {K : Set V} (φ : H.lineGraph ≃g G.induce K) {LT : List W} {b₁ b₂ : W}
     (hLTfrom : IsTrackFrom H LT b₁ b₂) (hLT2 : 2 ≤ LT.length)
     {w : V} (hw : w ∈ trackRung φ LT hLTfrom.isTrackList) :
-    w ∈ NSet G H K φ b₁ ↔ w = firstRungVertex φ LT hLTfrom.isTrackList hLT2 := by
+    w ∈ vertexStar G H K φ b₁ ↔ w = firstRungVertex φ LT hLTfrom.isTrackList hLT2 := by
   obtain ⟨e, he, heLT, hwe⟩ := (mem_trackRung_iff φ hLTfrom.isTrackList).mp hw
   constructor
   · rintro ⟨g, hg, hgb, hwg⟩
@@ -250,7 +246,7 @@ private theorem mem_nset_right_iff_lastRungVertex {V : Type*} {G : SimpleGraph V
     {K : Set V} (φ : H.lineGraph ≃g G.induce K) {LT : List W} {b₁ b₂ : W}
     (hLTfrom : IsTrackFrom H LT b₁ b₂) (hLT2 : 2 ≤ LT.length)
     {w : V} (hw : w ∈ trackRung φ LT hLTfrom.isTrackList) :
-    w ∈ NSet G H K φ b₂ ↔ w = lastRungVertex φ LT hLTfrom.isTrackList hLT2 := by
+    w ∈ vertexStar G H K φ b₂ ↔ w = lastRungVertex φ LT hLTfrom.isTrackList hLT2 := by
   obtain ⟨e, he, heLT, hwe⟩ := (mem_trackRung_iff φ hLTfrom.isTrackList).mp hw
   constructor
   · rintro ⟨g, hg, hgb, hwg⟩
@@ -279,23 +275,20 @@ private theorem two_le_length_of_ne_ends {V : Type*} {G : SimpleGraph V}
 
 /-- A path that replaces the rung of a branch has the same parity as that rung. A return track gives
 a rung that, with the path, forms a hole, which is even in a Berge graph. -/
-theorem parity_from_return_track {V : Type*} [Finite V] [Finite U] [Finite W]
+theorem parity_from_return_track {V : Type*} [Finite U] [Finite W]
     (G : SimpleGraph V) (hG : IsBerge G) (hJ : IsKConnected J 3)
     (K : Set V) (φ : H.lineGraph ≃g G.induce K) (happ : IsAppearance G J H K)
     (t : List W) (b₁ b₂ : W) (hb₁ : b₁ ∈ branchVertices H) (hb₂ : b₂ ∈ branchVertices H)
     (ht : IsBranch H t) (htf : IsTrackFrom H t b₁ b₂) (h2 : 2 ≤ t.length)
     (r₁ r₂ : V)
-    (hr₁ : NSet G H K φ b₁ ∩ {x : V | x ∈ trackRung φ t ht.1} = {r₁})
-    (hr₂ : NSet G H K φ b₂ ∩ {x : V | x ∈ trackRung φ t ht.1} = {r₂})
+    (hr₁ : vertexStar G H K φ b₁ ∩ {x : V | x ∈ trackRung φ t ht.1} = {r₁})
+    (hr₂ : vertexStar G H K φ b₂ ∩ {x : V | x ∈ trackRung φ t ht.1} = {r₂})
     (R' : List V) (r₁' r₂' : V) (hR' : IsPathFrom G R' r₁' r₂') (hne : r₁' ≠ r₂')
     (hdisj : ∀ x ∈ R', x ∈ K → x ∈ trackRung φ t ht.1)
     (hboundary : ∀ x ∈ R', ∀ y ∈ K, y ∉ trackRung φ t ht.1 →
-      (G.Adj x y ↔ (x = r₁' ∧ y ∈ NSet G H K φ b₁ \ {r₁}) ∨
-        (x = r₂' ∧ y ∈ NSet G H K φ b₂ \ {r₂}))) :
+      (G.Adj x y ↔ (x = r₁' ∧ y ∈ vertexStar G H K φ b₁ \ {r₁}) ∨
+        (x = r₂' ∧ y ∈ vertexStar G H K φ b₂ \ {r₂}))) :
     Even (pathLength R') ↔ Even (pathLength (trackRung φ t ht.1)) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   classical
   obtain ⟨LT, hLTfrom, hLT3, hLTdisj⟩ :=
     exists_return_track' hJ happ.isBipartiteSubdivision.1 t b₁ b₂ hb₁ hb₂ ht htf h2
@@ -304,13 +297,13 @@ theorem parity_from_return_track {V : Type*} [Finite V] [Finite U] [Finite W]
   have hclen : 1 ≤ trackLength t := by simp only [trackLength]; omega
   have hfirst : firstRungVertex φ t ht.1 h2 = r₁ := by
     have hmem : firstRungVertex φ t ht.1 h2 ∈
-        NSet G H K φ b₁ ∩ {v : V | v ∈ trackRung φ t ht.1} :=
+        vertexStar G H K φ b₁ ∩ {v : V | v ∈ trackRung φ t ht.1} :=
       ⟨(mem_nset_left_iff_firstRungVertex φ htf h2 (firstRungVertex_mem φ ht.1 h2)).2 rfl,
         firstRungVertex_mem φ ht.1 h2⟩
     rwa [hr₁] at hmem
   have hlast : lastRungVertex φ t ht.1 h2 = r₂ := by
     have hmem : lastRungVertex φ t ht.1 h2 ∈
-        NSet G H K φ b₂ ∩ {v : V | v ∈ trackRung φ t ht.1} :=
+        vertexStar G H K φ b₂ ∩ {v : V | v ∈ trackRung φ t ht.1} :=
       ⟨(mem_nset_right_iff_lastRungVertex φ htf h2 (lastRungVertex_mem φ ht.1 h2)).2 rfl,
         lastRungVertex_mem φ ht.1 h2⟩
     rwa [hr₂] at hmem

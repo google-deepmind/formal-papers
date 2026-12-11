@@ -87,7 +87,6 @@ theorem exists_vertex_complete_to_two_of_three [Finite V] (G : SimpleGraph V) (h
       (VertexComplete G f X₁ ∧ VertexComplete G f X₂) ∨
       (VertexComplete G f X₁ ∧ VertexComplete G f X₃) ∨
       (VertexComplete G f X₂ ∧ VertexComplete G f X₃) := by
-  have := Fintype.ofFinite V
   classical
   by_contra hcon
   have hnotwo : ∀ f ∈ F, ¬ (VertexComplete G f X₁ ∧ VertexComplete G f X₂) ∧

@@ -45,7 +45,6 @@ theorem even_pathLength_of_ends_only_XComplete [Finite V]
     (hXuniq : ∀ w ∈ p, (VertexComplete G w X ↔ (w = p₁ ∨ w = pₙ))) :
     Even (pathLength p) := by
   classical
-  have := Fintype.ofFinite V
   rcases Nat.even_or_odd (pathLength p) with hev | hodd
   · exact hev
   exfalso

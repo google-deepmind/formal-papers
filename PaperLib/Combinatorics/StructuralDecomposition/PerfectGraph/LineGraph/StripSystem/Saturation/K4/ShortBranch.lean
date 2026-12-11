@@ -43,11 +43,10 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V U W : Type*} [Fintype V] [DecidableEq V] [Fintype U] [Fintype W]
+variable {V U W : Type*}
   {G : SimpleGraph V} {J : SimpleGraph U} {S : U → U → Set V} {N : U → Set V}
   {R : U → U → List V} {r : U → U → V} {H : SimpleGraph W}
 
-omit [Fintype V] [DecidableEq V] [Fintype U] in
 /-- A vertex of the chosen line graph that lies in `S_uv` lies on the chosen `uv`-rung. -/
 private theorem mem_rung_of_mem_strip (hSN : IsJStripSystem G J S N) (h : RungEnds G J S N R r)
     (hsym : ∀ u v, J.Adj u v → R v u = (R u v).reverse)
@@ -61,7 +60,6 @@ private theorem mem_rung_of_mem_strip (hSN : IsJStripSystem G J S N) (h : RungEn
   · subst w; subst z
     simpa [hsym u v huv] using hx
 
-omit [Fintype U] [DecidableEq V] [Fintype V] [Fintype W] in
 /-- On any rung other than `cd`, adjacency to `y` matches membership in `N c ∪ N d`. -/
 private theorem adj_iff_mem_N_of_edge_set_eq (hSN : IsJStripSystem G J S N)
     (h : RungEnds G J S N R r)
@@ -102,7 +100,6 @@ private theorem adj_iff_mem_N_of_edge_set_eq (hSN : IsJStripSystem G J S N)
     · exact Or.inl ⟨e.2, (hinc c e).mpr (hex.symm ▸ hc)⟩
     · exact Or.inr ⟨e.2, (hinc d e).mpr (hex.symm ▸ hd)⟩
 
-omit [Fintype U] [DecidableEq V] [Fintype V] [Fintype W] in
 /-- Let `(S, N)` be a `J`-strip system with `J` 3-connected, let a symmetric choice of rungs `R`
 with named ends `r` form `L(H)` through `phi`, and let `a, b, c, d` be four pairwise adjacent
 vertices of `J`. Let `X` be the set of neighbours of a vertex `y`, and suppose `c` and `d` fork for
@@ -110,7 +107,7 @@ vertices of `J`. Let `X` be the set of neighbours of a vertex `y`, and suppose `
 the edge of `q`, the edges sent into `X` by `phi` are exactly the edges at `s` or `t`. Then `R c d`
 has length zero, `y` has no neighbour on `R a b`, and for `u ∈ {a, b}` and `v ∈ {c, d}` the only
 neighbour of `y` on `R u v` is `r v u`. -/
-theorem rung_attachments_of_short_branch [Finite U] [Finite V] [Finite W] (hJ : IsKConnected J 3)
+theorem rung_attachments_of_short_branch [Finite U] [Finite W] (hJ : IsKConnected J 3)
     (hSN : IsJStripSystem G J S N)
     (hForms : FormsLineGraph G J S N R H) (h : RungEnds G J S N R r)
     (hsym : ∀ u v, J.Adj u v → R v u = (R u v).reverse)
@@ -128,9 +125,6 @@ theorem rung_attachments_of_short_branch [Finite U] [Finite V] [Finite W] (hJ : 
     (∀ x ∈ R a b, ¬ G.Adj y x) ∧
     (∀ u, u = a ∨ u = b → ∀ v, v = c ∨ v = d →
       ∀ x ∈ R u v, G.Adj y x ↔ x = r v u) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   classical
   have hqlen : q.length = 2 := by simp only [trackLength] at hlen; omega
   have hpair := eq_pair_of_length_two hq hqlen

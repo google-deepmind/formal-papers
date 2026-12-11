@@ -58,7 +58,6 @@ theorem exists_cross_edge {G : SimpleGraph V} {T S : Set V}
 private theorem exists_anticomponent_containing [Finite V] {G : SimpleGraph V} {N Q : Set V}
     (hQN : Q ⊆ N) (hQ : AnticonnectedSet G Q) {q : V} (hq : q ∈ Q) :
     ∃ N₁ : Set V, IsComponent Gᶜ N N₁ ∧ Q ⊆ N₁ ∧ q ∈ N₁ := by
-  have := Fintype.ofFinite V
   obtain ⟨N₁, hN₁, hqN₁⟩ := exists_isComponent_mem Gᶜ N (hQN hq)
   have hconn : ConnectedSet Gᶜ (Q ∪ N₁) :=
     connectedSet_union hQ hN₁.2.1 (Or.inl ⟨q, hq, hqN₁⟩)
@@ -181,7 +180,7 @@ private theorem interior_ends {G : SimpleGraph V} {p : List V} {u w a b : V}
     rw [mem_interior_iff_index hp] at hz
     obtain ⟨k, hk, hk1, hk2, rfl⟩ := hz
     rw [← h0] at hadj
-    rcases (path_adj_iff hp.1 hpos hk).mp hadj with h | h
+    rcases (hp.1.adj_iff hpos hk).mp hadj with h | h
     · rw [ha]
       exact getElem_eq_index p hk (by omega) (by omega)
     · exact absurd h (by omega)
@@ -189,7 +188,7 @@ private theorem interior_ends {G : SimpleGraph V} {p : List V} {u w a b : V}
     rw [mem_interior_iff_index hp] at hz
     obtain ⟨k, hk, hk1, hk2, rfl⟩ := hz
     rw [← hl] at hadj
-    rcases (path_adj_iff hp.1 (by omega) hk).mp hadj with h | h
+    rcases (hp.1.adj_iff (by omega) hk).mp hadj with h | h
     · exact absurd h (by omega)
     · rw [hb]
       exact getElem_eq_index p hk (by omega) (by omega)
@@ -247,7 +246,7 @@ private theorem rung_tail {G : SimpleGraph V} {A C B : Set V} {a b : V} {p : Lis
     rwa [hct, List.drop_one, List.tail_cons] at this
   · intro w hw
     have hwp : w ∈ p := by rw [hct]; exact List.mem_cons_of_mem _ hw
-    have hnodup : (c :: t).Nodup := by rw [← hct]; exact path_nodup h.isPathFrom.1
+    have hnodup : (c :: t).Nodup := by rw [← hct]; exact h.isPathFrom.1.nodup
     have hwc : w ≠ c := by
       rintro rfl
       exact (List.nodup_cons.mp hnodup).1 hw
@@ -266,7 +265,6 @@ vertex of `B` absorbs all of `B` via stepped edges across any partition, and the
 vertex of `C` along the tail of a rung containing it. -/
 private theorem bc_connected [Finite V] {G : SimpleGraph V} {A C B : Set V}
     (hS : StepConnected G A C B) : ConnectedSet G (B ∪ C) := by
-  have := Fintype.ofFinite V
   obtain ⟨⟨hdAB, hdAC, hdBC⟩, ⟨hAne, hBne⟩, hrung, -, hpart⟩ := hS
   obtain ⟨bstar, hbstar⟩ := hBne
   obtain ⟨K, hK, hbK⟩ :=

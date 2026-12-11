@@ -246,7 +246,6 @@ private theorem isBanister_adjoin_path
 /-- A path `s-q-t` outside a maximal staircase whose only edges to `R₁ ∪ R₂ ∪ R₀` are `s-a₁`,
 `s-a₀`, `t-b₁`, `t-b₀` enlarges the staircase, giving a contradiction. -/
 private theorem two_end_path_enlarges_staircase
-    [Finite V]
     (G : SimpleGraph V) (A C B : Set V) (a₀ b₀ : V) (R₀ : List V)
     (hMax : MaximalStaircase G A C B a₀ R₀ b₀)
     (F : Set V) (hFoutside : F ⊆ (staircaseVertices A C B R₀)ᶜ)
@@ -261,7 +260,6 @@ private theorem two_end_path_enlarges_staircase
       G.Adj x k →
         (x = s ∧ (k = a₁ ∨ k = a₀)) ∨
         (x = t ∧ (k = b₁ ∨ k = b₀))) : False := by
-  have := Fintype.ofFinite V
   classical
   have hK := hMax.1
   have hban := hK.isBanister
@@ -309,7 +307,6 @@ possibly with the two ends exchanged. Then there is no path `q` in `F` with at l
 from `p₁` to `p₂` such that `p₁` sees the first two triangle vertices `a' 0, a' 1`, `p₂` sees `b' 0,
 b' 1`, and there are no other edges between `q` and the three rungs. -/
 theorem false_of_path_between_triangles
-    [Finite V]
     (G : SimpleGraph V) (A C B : Set V) (a₀ b₀ : V) (R₀ : List V)
     (hMax : MaximalStaircase G A C B a₀ R₀ b₀)
     (F : Set V) (hFoutside : F ⊆ (staircaseVertices A C B R₀)ᶜ)
@@ -330,7 +327,6 @@ theorem false_of_path_between_triangles
         G.Adj x k →
           (x = p₁ ∧ (k = a' 0 ∨ k = a' 1)) ∨
           (x = p₂ ∧ (k = b' 0 ∨ k = b' 1)))) : False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hlen, hp₁a0, hp₁a1, hp₂b0, hp₂b1, hcross⟩ := hcase
   have hp₁F : p₁ ∈ F := hqF p₁ (mem_of_head?_eq_some hq.head?_eq)
@@ -376,7 +372,6 @@ theorem false_of_path_between_triangles
 /-- A triangle-to-rung path whose target rung is `R₁` or `R₂` contradicts maximality of the
 staircase. -/
 private theorem positive_missing_rung_contradicts_maximality
-    [Finite V]
     (G : SimpleGraph V) (A C B : Set V) (a₀ b₀ : V) (R₀ : List V)
     (hMax : MaximalStaircase G A C B a₀ R₀ b₀)
     (F : Set V) (hFoutside : F ⊆ (staircaseVertices A C B R₀)ᶜ)
@@ -398,7 +393,6 @@ private theorem positive_missing_rung_contradicts_maximality
           (x = p₁ ∧ (k = a' 0 ∨ k = a' 1)) ∨
           (x = p₂ ∧ k ∈ R' 2)))
     (hj : σ 2 ≠ 2) : False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨ha0, ha1, hy2, honly⟩ := hcase
   have hqout : ∀ x ∈ q, x ∉ staircaseVertices A C B R₀ := fun x hx => hFoutside (hqF x hx)
@@ -453,7 +447,6 @@ let `f₁ ∈ F` have a neighbour in `R₁ \ {b₁}`, and let `F` have no neighb
 no path `q` in `F` from `p₁` to `p₂` such that `p₁` sees `a' 0, a' 1`, `p₂` has a neighbour in `R' 2
 \ {a' 2}`, and the other edges between `q` and the rungs go from `p₂` to `R' 2`. -/
 theorem false_of_path_from_triangle_to_rung
-    [Finite V]
     (G : SimpleGraph V) (A C B : Set V) (a₀ b₀ : V) (R₀ : List V)
     (hMax : MaximalStaircase G A C B a₀ R₀ b₀)
     (F : Set V) (hFoutside : F ⊆ (staircaseVertices A C B R₀)ᶜ)
@@ -481,7 +474,6 @@ theorem false_of_path_from_triangle_to_rung
         k ≠ a' 2 → G.Adj x k →
           (x = p₁ ∧ (k = a' 0 ∨ k = a' 1)) ∨
           (x = p₂ ∧ k ∈ R' 2))) : False := by
-  have := Fintype.ofFinite V
   classical
   by_cases hj : σ 2 = 2
   · obtain ⟨hp₁a0, hp₁a1, ⟨y, hyR', hya', hp₂y⟩, honly⟩ := hcase

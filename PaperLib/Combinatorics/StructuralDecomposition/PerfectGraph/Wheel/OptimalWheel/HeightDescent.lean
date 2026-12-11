@@ -66,7 +66,6 @@ theorem exists_descent_vertex_of_no_wheel [Finite V] (G : SimpleGraph V) (hG : I
       (G.Adj v z ∧ (∃ a ∈ wheelSystemA G z A₀ x r, G.Adj v a) ∧
         ∃ b ∈ wheelSystemX x r, ¬ G.Adj v b) := by
   classical
-  have := Fintype.ofFinite V
   have hs1 : 1 ≤ s := hws.one_le
   obtain ⟨x', n, hsn, hx'eq, hhub⟩ :=
     exists_hub_wheelSystem_extension G hG hbsp z A₀ hframe x s hws Y hYdisj hYne hYanti hzY hxY

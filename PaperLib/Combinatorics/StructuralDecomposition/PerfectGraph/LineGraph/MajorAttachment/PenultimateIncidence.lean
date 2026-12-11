@@ -69,7 +69,6 @@ private theorem two_two_track
     (g : Sym2 (Fin n)) (hg : g ∈ completeEdges G H K φ Y') :
     ∃ i : ℕ, 1 ≤ i ∧ ∃ _hi : i + 2 < T.length,
       MeetEdges g s(T[i]'(by omega), T[i + 1]'(by omega)) := by
-  have := Fintype.ofFinite V
   classical
   set p : List V := trackRung φ T hT with hpdef
   have hlen : p.length = T.length - 1 := by simp [hpdef, trackRung_length, trackLength]
@@ -106,7 +105,7 @@ private theorem two_two_track
     rintro ⟨u, hu, v, hv, hadj, hcu, hcv⟩
     obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hu
     obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hv
-    rcases (path_adj_iff hpath hi hj).mp hadj with h | h
+    rcases (hpath.adj_iff hi hj).mp hadj with h | h
     · rcases Nat.eq_zero_or_pos i with rfl | hipos
       · exact hnotc j hj (by omega) (by omega) hcv
       · exact hnotc i hi hipos (by omega) hcu
@@ -134,7 +133,7 @@ private theorem two_two_track
 
 section Shapes
 
-variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
+variable {V : Type*} {G : SimpleGraph V}
 variable {n : ℕ} {H : SimpleGraph (Fin n)} {K : Set V} {φ : H.lineGraph ≃g G.induce K}
 
 /-- Indices of a `Nodup` list are determined by their entries. -/
@@ -157,7 +156,6 @@ private theorem meet_indices {P : List (Fin n)} (hnd : P.Nodup) {i j : ℕ}
   · have := idx_eq hnd (by omega) (by omega) h2; omega
   · have := idx_eq hnd (by omega) (by omega) h2; omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- A `Y''`-complete edge disjoint from all internal edges of an odd track with `Y''`-complete
 end edges yields a contradiction. -/
 private theorem far_edge_contra [Finite V] (hG : IsBerge G)
@@ -173,12 +171,10 @@ private theorem far_edge_contra [Finite V] (hG : IsBerge G)
     (hfar : ∀ i : ℕ, 1 ≤ i → ∀ _hi : i + 2 < T.length,
       ¬ MeetEdges g (s(T[i]'(by omega), T[i + 1]'(by omega)))) : False := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨i, hi1, hi2, hmeet⟩ :=
     two_two_track G hG φ Y'' hanti hYK T hT h5 hpar h0 hl hint g hg
   exact hfar i hi1 hi2 hmeet
 
-omit [DecidableEq V] [Fintype V] in
 /-- **The prefix-jump contradiction.** -/
 private theorem prefix_jump_contra [Finite V] (hG : IsBerge G)
     (Y2 : Set V) (hanti : AnticonnectedSet G Y2) (hYK : ∀ y ∈ Y2, y ∉ K)
@@ -192,7 +188,6 @@ private theorem prefix_jump_contra [Finite V] (hG : IsBerge G)
     (z : Fin n) (hadj : H.Adj (P[a]'(by omega)) z)
     (hz : ∀ k : ℕ, ∀ _hk : k < P.length, k ≤ a → P[k]'(by omega) ≠ z)
     (hfz : s(P[a]'(by omega), z) ∈ completeEdges G H K φ Y2) : False := by
-  have := Fintype.ofFinite V
   classical
   have hnd : P.Nodup := hP.nodup
   have hslen : (trackSlice P 0 a).length = a + 1 := by
@@ -256,7 +251,6 @@ private theorem rev_get (P : List (Fin n)) {k : ℕ} (h : k < P.reverse.length)
     (h' : P.length - 1 - k < P.length) : P.reverse[k]'h = P[P.length - 1 - k]'h' := by
   simp [List.getElem_reverse]
 
-omit [Fintype V] [DecidableEq V] in
 /-- Reversing a track keeps the hypotheses on its end edges and internal edges. -/
 private theorem rev_pkg (Y2 : Set V)
     (P : List (Fin n)) (hP : IsTrackList H P) (hPlen : 5 ≤ P.length)
@@ -300,8 +294,7 @@ private theorem rev_pkg (Y2 : Set V)
       Sym2.eq_swap]
     exact hint (P.length - 2 - m) (by omega) (by omega)
 
-omit [DecidableEq V] [Fintype V] in
-/-- **The suffix-jump contradiction** — `prefix_jump_contra` read on the reversed track. -/
+/-- **The suffix-jump contradiction**: `prefix_jump_contra` read on the reversed track. -/
 private theorem suffix_jump_contra [Finite V] (hG : IsBerge G)
     (Y2 : Set V) (hanti : AnticonnectedSet G Y2) (hYK : ∀ y ∈ Y2, y ∉ K)
     (P : List (Fin n)) (hP : IsTrackList H P) (hPlen : 5 ≤ P.length)
@@ -316,7 +309,6 @@ private theorem suffix_jump_contra [Finite V] (hG : IsBerge G)
     (hz : ∀ k : ℕ, ∀ _hk : k < P.length, b ≤ k → P[k]'(by omega) ≠ z)
     (hfz : s(P[b]'(by omega), z) ∈ completeEdges G H K φ Y2) : False := by
   classical
-  have := Fintype.ofFinite V
   have hrlen : P.reverse.length = P.length := by simp
   obtain ⟨hRT, hRlen, hRe0, hRel, hRint⟩ := rev_pkg Y2 P hP hPlen he0 hel hint
   have hRb : P.reverse[P.length - 1 - b]'(by simp only [List.length_reverse]; omega)
@@ -339,7 +331,6 @@ and the edges between them are not. Then every `Y'`-complete edge `g` meets one 
 them, by `two_two_track` applied to the first `a + 1` vertices of the track. Here `Y'` is
 `Y \ {y₁}` or `Y \ {y₂}`, since the far end of the path lies in `X₁` or in `X₂`. -/
 
-omit [DecidableEq V] [Fintype V] in
 private theorem prefix_sub_contra [Finite V] (hG : IsBerge G)
     (Y2 : Set V) (hanti : AnticonnectedSet G Y2) (hYK : ∀ y ∈ Y2, y ∉ K)
     (P : List (Fin n)) (hP : IsTrackList H P)
@@ -352,7 +343,6 @@ private theorem prefix_sub_contra [Finite V] (hG : IsBerge G)
     (hfar : ∀ m : ℕ, 1 ≤ m → ∀ _hm : m + 2 ≤ a,
       ¬ MeetEdges g (s(P[m]'(by omega), P[m + 1]'(by omega)))) : False := by
   classical
-  have := Fintype.ofFinite V
   have hslen : (trackSlice P 0 a).length = a + 1 := by
     have := length_trackSlice P (show a < P.length by omega) (Nat.zero_le a)
     omega
@@ -380,7 +370,6 @@ private theorem prefix_sub_contra [Finite V] (hG : IsBerge G)
     rw [hsget m (by omega) (by omega), hsget (m + 1) (by omega) (by omega)]
     exact hfar m hm1 (by omega)
 
-omit [DecidableEq V] [Fintype V] in
 private theorem suffix_sub_contra [Finite V] (hG : IsBerge G)
     (Y2 : Set V) (hanti : AnticonnectedSet G Y2) (hYK : ∀ y ∈ Y2, y ∉ K)
     (P : List (Fin n)) (hP : IsTrackList H P)
@@ -394,7 +383,6 @@ private theorem suffix_sub_contra [Finite V] (hG : IsBerge G)
     (hfar : ∀ m : ℕ, b + 1 ≤ m → ∀ _hm : m + 2 < P.length,
       ¬ MeetEdges g (s(P[m]'(by omega), P[m + 1]'(by omega)))) : False := by
   classical
-  have := Fintype.ofFinite V
   have hrlen : P.reverse.length = P.length := by simp
   refine prefix_sub_contra hG Y2 hanti hYK P.reverse (isTrackList_reverse hP)
     (P.length - 1 - b) (by omega) hbeven (by omega) ?_ ?_ ?_ g hg ?_
@@ -435,23 +423,19 @@ private theorem suffix_sub_contra [Finite V] (hG : IsBerge G)
 
 /-! ### Bookkeeping around `X`, `X₁`, `X₂` -/
 
-omit [Fintype V] [DecidableEq V] in
 /-- `Z ⊆ Y` makes every `Y`-complete edge `Z`-complete. -/
 private theorem CE_mono (Z Y : Set V) (hZ : Z ⊆ Y) :
     completeEdges G H K φ Y ⊆ completeEdges G H K φ Z := by
   rintro e ⟨he, hc⟩
   exact ⟨he, fun x hx => hc x (hZ hx)⟩
 
-omit [DecidableEq V] [Fintype V] in
-private theorem CE_diff_eq [Finite V] (Y : Set V) (y : V) :
+private theorem CE_diff_eq (Y : Set V) (y : V) :
     completeEdges G H K φ (Y \ {y})
       = completeEdges G H K φ Y ∪ extraEdges G H K φ Y y := by
   classical
-  have := Fintype.ofFinite V
   rw [extraEdges, Set.union_sdiff_self]
   exact (Set.union_eq_self_of_subset_left (CE_mono (Y \ {y}) Y Set.sdiff_subset)).symm
 
-omit [Fintype V] [DecidableEq V] in
 private theorem anticonnected_diff_head {Y : Set V} {Q : List V} {u : V}
     (hp : IsPathList Gᶜ Q) (hhead : Q.head? = some u) (hlen : 1 < Q.length)
     (hQY : ∀ v : V, v ∈ Q ↔ v ∈ Y) : AnticonnectedSet G (Y \ {u}) := by
@@ -509,7 +493,6 @@ private theorem isPathList_quad {W : Type*} {D : SimpleGraph W} {a b c d : W}
 
 /-! ### The track has exactly four edges -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- Deleting either endpoint of an antipath with distinct ends leaves an anticonnected set. -/
 private theorem anticonnected_diff_ends {Y : Set V} {y₁ y₂ : V} {Q : List V}
     (hQ : IsAntipathFrom G Q y₁ y₂) (hQY : ∀ v : V, v ∈ Q ↔ v ∈ Y) (hy : y₁ ≠ y₂) :
@@ -533,7 +516,6 @@ private theorem anticonnected_diff_ends {Y : Set V} {y₁ y₂ : V} {Q : List V}
   · simpa using hQlen
   · intro v; rw [List.mem_reverse]; exact hQY v
 
-omit [DecidableEq V] [Fintype V] in
 /-- The four edges of a five-vertex track `P` produce a four-vertex antipath `[z2, z0, z3, z1]`
 in `Gᶜ` inside `K`, with pairwise distinct vertices. -/
 private theorem four_vertex_antipath_of_len_five
@@ -600,7 +582,6 @@ private theorem four_vertex_antipath_of_len_five
     (fun h => ((G.compl_adj _ _).mp h).2 hA01) (by simp [hD20, hD23, hD21, hD03, hD01, hD31]),
     rfl, rfl⟩, hD20, hD23, hD21, hD03, hD01, hD31⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- A five-vertex track whose outer edges are `Y`-complete and inner edges lie in `X₁` and `X₂`
 completes the even antipath `Q` into an odd antihole, contradicting that `G` is Berge. -/
 private theorem false_of_len_five_extra_edges (hG : IsBerge G)
@@ -670,7 +651,6 @@ private theorem false_of_len_five_extra_edges (hG : IsBerge G)
   rw [pathLength, Nat.even_iff] at hple
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- A track with `Y`-complete end edges, non-complete internal edges, and consecutive edges at an
 even internal index `c` lying in `X₁` and `X₂` yields a contradiction. -/
 private theorem endgame_contra [Finite V] (hG : IsBerge G)
@@ -690,7 +670,6 @@ private theorem endgame_contra [Finite V] (hG : IsBerge G)
     (c : ℕ) (hc2 : 2 ≤ c) (hcP : c + 3 ≤ P.length) (hceven : c % 2 = 0)
     (hem : s(P[c - 1]'(by omega), P[c]'(by omega)) ∈ extraEdges G H K φ Y y₁)
     (hep : s(P[c]'(by omega), P[c + 1]'(by omega)) ∈ extraEdges G H K φ Y y₂) : False := by
-  have := Fintype.ofFinite V
   classical
   have hnd : P.Nodup := hP.nodup
   obtain ⟨_, _, hanti₁, hanti₂⟩ := anticonnected_diff_ends hQ hQY hy
@@ -747,7 +726,6 @@ private theorem sym2_mem_split {W : Type*} (a : W) (e : Sym2 W) : a ∈ e → �
     · exact ⟨v, rfl⟩
     · exact ⟨u, Sym2.eq_swap⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- A `Y'`-complete chord edge `f = s(P[i], P[j])` avoiding the two penultimate vertices of `P`
 contradicts the prefix- or suffix-jump lemma. -/
 private theorem false_of_chord_edge_on_track [Finite V] (hG : IsBerge G)
@@ -780,7 +758,6 @@ private theorem false_of_chord_edge_on_track [Finite V] (hG : IsBerge G)
       (by omega) hodd (P[i]'hi) hadjij.symm (fun k' hk' hk'j hc => by
         have := idx_eq hnd hk' hi hc; omega) (by rw [Sym2.eq_swap, ← hfij]; exact hf)
 
-omit [DecidableEq V] [Fintype V] in
 /-- When a `Y'`-complete edge `s(P[c], z)` meets `P` only at an internal non-penultimate vertex
 `P[c]`, the index `c` is even, `Y' = Y`, and the two incident edges of `P` split between `X₁` and
 `X₂`. -/
@@ -801,7 +778,6 @@ private theorem false_of_pending_edge_on_track [Finite V] (hG : IsBerge G)
     {c : ℕ} (hclt : c < P.length) (hc2 : 2 ≤ c) (hc3 : c + 3 ≤ P.length)
     {z : Fin n} (hzP : z ∉ P) (hadjz : H.Adj (P[c]'hclt) z)
     (hfCE : s(P[c]'hclt, z) ∈ completeEdges G H K φ Y') : False := by
-  have := Fintype.ofFinite V
   classical
   have hnd : P.Nodup := hP.nodup
   obtain ⟨hy₁Y, hy₂Y, hanti₁, hanti₂⟩ := anticonnected_diff_ends hQ hQY hy
@@ -881,7 +857,6 @@ theorem penultimateIncidence_of_extraEdgesMeet
     (hQeven : Even (pathLength Q))
     (h8 : ExtraEdgesMeet G H K φ Y y₁ y₂) :
     PenultimateIncidence G H K φ Y y₁ y₂ := by
-  have := Fintype.ofFinite V
   classical
   intro Y' hY'cases P hP hlen heven he0 hel hint f hf
   by_contra hcon

@@ -48,7 +48,6 @@ theorem not_exists_kite_of_optimalWheel [Finite V] (G : SimpleGraph V) (hG : InF
     (C : List V) (Y : Set V) (hopt : OptimalWheel G C Y) :
     ¬ ∃ v : V, IsKite G C Y v := by
   classical
-  have := Fintype.ofFinite V
   rintro ⟨y, hkite⟩
   have hwheel : IsWheel G C Y := optimalWheel_isWheel hopt
   have hC : IsHoleList G C := wheel_isHoleList hwheel

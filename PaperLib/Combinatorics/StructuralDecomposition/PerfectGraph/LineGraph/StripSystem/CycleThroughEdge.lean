@@ -59,7 +59,6 @@ vertex outside the deleted set `T` has a neighbour outside `T`. -/
 private theorem exists_adj_outside {U : Type*} [Finite U] {J : SimpleGraph U}
     (hJ : IsKConnected J 3) {T : Set U} (hT : T.ncard < 3) {a : U} (ha : a ∉ T) :
     ∃ z, J.Adj a z ∧ z ∉ T := by
-  have := Fintype.ofFinite U
   classical
   obtain ⟨hcard, hconn⟩ := hJ
   have hb : ∃ b, b ∉ T ∧ b ≠ a := by
@@ -92,7 +91,6 @@ theorem exists_cycle_through_edge {U : Type*} [Finite U]
     (J : SimpleGraph U) (hJ : IsKConnected J 3) {u v : U} (huv : J.Adj u v) :
     ∃ w : List U, 2 ≤ w.length ∧ (u :: v :: w).Nodup ∧
       ∀ p ∈ (u :: v :: w).zip ((u :: v :: w).rotate 1), J.Adj p.1 p.2 := by
-  have := Fintype.ofFinite U
   classical
   obtain ⟨hcard, hconn⟩ := hJ
   have hJ' : IsKConnected J 3 := ⟨hcard, hconn⟩

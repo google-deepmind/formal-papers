@@ -46,7 +46,6 @@ statement 15.1 of Chudnovsky, Robertson, Seymour and Thomas (2006). -/
 theorem admitsBalancedSkewPartition_of_admitsSkewPartition [Finite V] (G : SimpleGraph V)
     (hG : InF6 G) (hskew : AdmitsSkewPartition G) :
     AdmitsBalancedSkewPartition G := by
-  have := Fintype.ofFinite V
   classical
   by_cases hloose : AdmitsLooseSkewPartition G
   · exact balancedSkewPartition_of_loose G hG.isBerge hloose

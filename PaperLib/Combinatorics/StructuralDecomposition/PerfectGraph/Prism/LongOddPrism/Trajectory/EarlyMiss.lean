@@ -42,9 +42,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- A named path of length one is the two-element list of its ends. -/
 theorem path_eq_pair_of_length_one {G : SimpleGraph V} {P : List V} {a b : V}
     (hP : IsPathFrom G P a b) (hlen : pathLength P = 1) : P = [a, b] := by
@@ -57,11 +56,10 @@ theorem path_eq_pair_of_length_one {G : SimpleGraph V} {P : List V} {a b : V}
   have hq : q = b := Option.some.inj hP.2.2
   rw [hp, hq]
 
-omit [DecidableEq V] [Fintype V] in
 /-- The right end of an optimal banister cannot occur in the trajectory tail. Otherwise the
 right-sequence property at that occurrence supplies a strictly earlier-born banister with the same
 right end. -/
-theorem optimal_right_end_not_mem_trajectory [Finite V]
+theorem optimal_right_end_not_mem_trajectory
     {G : SimpleGraph V} {A C B : Set V} (hS : StepConnected G A C B)
     {x : List V}
     (hx : IsRightSequence G A C B x)
@@ -69,7 +67,6 @@ theorem optimal_right_end_not_mem_trajectory [Finite V]
     (hb : IsRightStar G A C B b)
     (hopt : BOptimalBanister G A C B x a R b)
     (htraj : IsTrajectoryOfVertex G A x a (a :: w)) : b ∉ w := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hR, -, hoptmin⟩ := hopt
   have hxnodup := hx.1.1
@@ -105,7 +102,6 @@ theorem optimal_right_end_not_mem_trajectory [Finite V]
   have hQb : IsBanister G A C B r Q b := hxkb ▸ hQ
   exact hoptmin ⟨r, Q, hQb, hrnc, x[j], x[i], hrbirth, habirth, j, i, hj, hi, rfl, rfl, hji⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Appending `b` to the prefix of `a :: w` ending at its first nonneighbour gives an antipath from
 `a` to `b`. -/
 private theorem antipath_prefix_concat_right_end
@@ -147,7 +143,6 @@ private theorem antipath_prefix_concat_right_end
       exact hadj
   exact isPathFrom_concat hpref hbc hbnotL hbother
 
-omit [DecidableEq V] [Fintype V] in
 /-- A nonadjacent pair in `A` and `B` joins adjacent stars `b` and `a` by a four-vertex antipath.
 -/
 private theorem antipath_four_through_strip
@@ -185,10 +180,9 @@ private theorem antipath_four_through_strip
     · subst z; exact hc.2 (ha.complete a₁ ha₁A)
     · exact hzb hz
 
-omit [DecidableEq V] [Fintype V] in
 /-- If the right end first misses a trajectory vertex before the terminal
 vertex, the required even prefix antipath exists. -/
-theorem early_miss_gives_second_outcome [Finite V]
+theorem early_miss_gives_second_outcome
     {G : SimpleGraph V} (hG : IsBerge G)
     {A C B : Set V} (hS : StepConnected G A C B)
     {a b : V} (ha : IsLeftStar G A C B a)
@@ -203,7 +197,6 @@ theorem early_miss_gives_second_outcome [Finite V]
     (hbprev : ∀ (j : ℕ) (hj : j < k), G.Adj b (w[j]'(by omega)))
     (hkearly : k + 1 < w.length) :
     Even (k + 1) ∧ IsAntipathList G (a :: (w.take (k + 1) ++ [b])) := by
-  have := Fintype.ofFinite V
   classical
   let Q : List V := a :: (w.take (k + 1) ++ [b])
   have hQfrom : IsAntipathFrom G Q a b :=
@@ -238,14 +231,14 @@ theorem early_miss_gives_second_outcome [Finite V]
       have hget : (w.take (k + 1))[j]'hj = w[j]'(by omega) := List.getElem_take
       have heq : w[j]'(by omega) = w[w.length - 1]'(by omega) :=
         hget.symm.trans (hjz.trans (he.trans hlastElem.symm))
-      have := (List.Nodup.getElem_inj_iff (List.nodup_cons.mp (path_nodup hanti.1)).2).1 heq
+      have := (List.Nodup.getElem_inj_iff (List.nodup_cons.mp hanti.1.nodup).2).1 heq
       omega
     simp only [Y, Set.mem_insert_iff, Set.mem_singleton_iff] at hyY
     rcases hyY with rfl | rfl
     · exact hbeforeA z hzw hzneLast y ha₁A
     · exact hwB z hzw y hb₂B
   have haX : a ∉ X := fun h =>
-    (List.nodup_cons.mp (path_nodup hanti.1)).1 (List.mem_of_mem_take h)
+    (List.nodup_cons.mp hanti.1.nodup).1 (List.mem_of_mem_take h)
   have hbX : b ∉ X := fun h => hbnotw (List.mem_of_mem_take h)
   have haY : a ∉ Y := by
     intro h

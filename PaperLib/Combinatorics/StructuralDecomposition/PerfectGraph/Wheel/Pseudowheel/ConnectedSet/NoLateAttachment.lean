@@ -87,7 +87,7 @@ private theorem left_tail_path_isPathFrom {G : SimpleGraph V} {P Q : List V} {F 
       P[j]'hj ∈ attachments G {z : V | z ∈ Q.drop 2} {z : V | z ∈ P} → b ≤ j) :
     IsPathFrom G ((P.drop 0).take (α - 0 + 1) ++ Q.tail)
       (P[0]'(by omega)) (Q[Q.length - 1]'(by omega)) := by
-  have hnd : P.Nodup := path_nodup hP
+  have hnd : P.Nodup := hP.nodup
   have hLfrom := isPathFrom_drop_take_of_le hP (Nat.zero_le α) hαlt
   have hmemL : ∀ x : V, x ∈ (P.drop 0).take (α - 0 + 1) ↔
       ∃ (i : ℕ) (hi : i < P.length), i ≤ α ∧ P[i]'hi = x := fun x => by
@@ -118,7 +118,7 @@ private theorem left_tail_path_isPathFrom {G : SimpleGraph V} {P Q : List V} {F 
         exact ⟨getElem_index_congr P hiEq hi hαlt, getElem_index_congr Q hmEq hm (by omega)⟩
     · rintro ⟨he1, he2⟩
       have hiEq : i = α := (List.Nodup.getElem_inj_iff hnd).mp he1
-      have hmEq : m = 1 := (List.Nodup.getElem_inj_iff (path_nodup hQl)).mp he2
+      have hmEq : m = 1 := (List.Nodup.getElem_inj_iff hQl.nodup).mp he2
       subst hiEq; subst hmEq; exact hαf1
 
 /-- If `P[j]` with `1 < j ≤ α` is `Y`-complete, then replacing the tail of `P` after `α` by
@@ -138,12 +138,11 @@ private theorem false_of_left_tail_yComplete [Finite V] {G : SimpleGraph V} {X Y
       (Q[Q.length - 1]'(by omega)))
     (hj : j < P.length) (hjα : j ≤ α) (hj0 : j ≠ 0) (hjY : VertexComplete G (P[j]'hj) Y) :
     False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨⟨hXY, hXne, hYne, hXanti, hYanti, hcompl⟩, q₁, q₂, qₙ,
     ⟨hPfrom, hq₂h, hPXY, hPlen⟩, hXuniq0, hq₁Y, -, hq₂Y, -⟩ := hopt.1
   have hP : IsPathList G P := hPfrom.1
-  have hnd : P.Nodup := path_nodup hP
+  have hnd : P.Nodup := hP.nodup
   have hq₁ : q₁ = p₁ := Option.some_injective _ (hPfrom.2.1.symm.trans hhead)
   have hqn : qₙ = pₙ := Option.some_injective _ (hPfrom.2.2.symm.trans hlast)
   have h0lt : 0 < P.length := by omega
@@ -172,7 +171,7 @@ private theorem false_of_left_tail_yComplete [Finite V] {G : SimpleGraph V} {X Y
     · have hP'0 : P'[0]'(by omega) = p₁ := getElem_zero_of_head? hP'from.2.1 (by omega)
       have hadj0 : G.Adj p₁ p₂' := by
         rw [← hP'0, hp₂'def]; exact path_adj_succ hP'l (by omega : 0 + 1 < P'.length)
-      have hiIdx := (path_adj_iff hP h0lt hi).mp (by rw [hp0, hieq]; exact hadj0)
+      have hiIdx := (hP.adj_iff h0lt hi).mp (by rw [hp0, hieq]; exact hadj0)
       have hiEq : i = 1 := by omega
       subst hiEq; exact hq₂Y (by rw [← hp1, hieq]; exact hpY)
     · exact hFY _ ((htailF _).mp htail) hpY
@@ -230,10 +229,9 @@ private theorem left_clear [Finite V] (G : SimpleGraph V) (X Y : Set V) (P : Lis
     (fr : AttachmentFrame G X Y P F a b halen)
     (hF₂after : ∀ (j : ℕ) (hj : j < P.length),
       P[j]'hj ∈ attachments G {z : V | z ∈ fr.Q.drop 2} {z : V | z ∈ P} → b ≤ j) :
-    G.Adj (P[fr.α]'fr.hαlt) (fr.Q[1]'(by have := fr.hQlen3; omega)) ∧
+    G.Adj (P[fr.α]'fr.α_lt_length) (fr.Q[1]'(by have := fr.three_le_length; omega)) ∧
       ∀ (j : ℕ) (hj : j < P.length), 0 < j → j ≤ fr.α →
         ¬ VertexComplete G (P[j]'hj) Y := by
-  have := Fintype.ofFinite V
   classical
   revert hF₂after
   rcases fr with ⟨Q, hQl, hQlen3, hQfrom, htailF, hFmem, hfkX, huniqueX,
@@ -288,7 +286,7 @@ private theorem last_nonempty_hole_absurd [Finite V] {G : SimpleGraph V} (hBerge
     (hYloc : ∀ (j : ℕ) (hj : j < P.length),
       VertexComplete G (P[j]'hj) Y → j = 0 ∨ (β ≤ j ∧ j ≤ γ))
     (hoddP : Odd (yEdges G Y P).ncard) (h3P : 3 ≤ (yEdges G Y P).ncard) : False := by
-  have hnd : P.Nodup := path_nodup hP
+  have hnd : P.Nodup := hP.nodup
   have hf1F₁ : Q[1]'(by omega) ∈ {z : V | z ∈ interior Q} :=
     getElem_mem_interior hQl (by omega) (by omega) (by omega)
   have hfkF₂ : Q[Q.length - 1]'(by omega) ∈ {z : V | z ∈ Q.drop 2} :=
@@ -326,10 +324,10 @@ private theorem last_nonempty_hole_absurd [Finite V] {G : SimpleGraph V} (hBerge
             exact (hγmin j hj (by omega) ⟨List.getElem_mem hj, _,
               mem_drop_iff.mpr ⟨m, hm, by omega, rfl⟩, hadj.symm⟩).elim
       · rintro (⟨hm', hj'⟩ | ⟨hm', hj'⟩)
-        · have hmEq : m = Q.length - 1 := (List.Nodup.getElem_inj_iff (path_nodup hQl)).mp hm'
+        · have hmEq : m = Q.length - 1 := (List.Nodup.getElem_inj_iff hQl.nodup).mp hm'
           have hjEq : j = γ := (List.Nodup.getElem_inj_iff hnd).mp hj'
           subst hmEq; subst hjEq; exact hγfk.symm
-        · have hmEq : m = 1 := (List.Nodup.getElem_inj_iff (path_nodup hQl)).mp hm'
+        · have hmEq : m = 1 := (List.Nodup.getElem_inj_iff hQl.nodup).mp hm'
           have hjEq : j = β := (List.Nodup.getElem_inj_iff hnd).mp hj'
           subst hmEq; subst hjEq; exact hβf1.symm
     · rw [List.length_tail, List.length_reverse, hSdef, length_slice P (le_of_lt hβγ) hγlt]; omega
@@ -349,7 +347,7 @@ private theorem last_nonempty_hole_absurd [Finite V] {G : SimpleGraph V} (hBerge
       intro i hi hiY j hj hij hjY
       rcases hYloc i hi hiY with hi0 | hir
       · subst hi0
-        have hidx := (path_adj_iff hP hi hj).mp hij
+        have hidx := (hP.adj_iff hi hj).mp hij
         have hj1 : j = 1 := by omega
         subst hj1; exact absurd hjY hP1Y
       · exact List.mem_append_right _ ((hmemS _).mpr ⟨i, hi, hir.1, hir.2, rfl⟩)
@@ -389,7 +387,7 @@ private theorem last_nonempty_endpoints {G : SimpleGraph V} {Y F : Set V} {P Q :
     exact (htailF z).mp (List.mem_of_mem_tail (he ▸ hz))
   have hf1notF₂ : Q[1]'(by omega) ∉ {z : V | z ∈ Q.drop 2} := fun hz => by
     obtain ⟨m, hm, hm2, heq⟩ := mem_drop_iff.mp hz
-    have := (List.Nodup.getElem_inj_iff (path_nodup hQl)).mp heq; omega
+    have := (List.Nodup.getElem_inj_iff hQl.nodup).mp heq; omega
   have hβγ : β < γ := by
     rcases eq_or_lt_of_le hβγle with heq | hlt
     · exfalso
@@ -400,7 +398,7 @@ private theorem last_nonempty_endpoints {G : SimpleGraph V} {Y F : Set V} {P Q :
         obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hv
         have hiLoc := hYloc i hi huY
         have hjLoc := hYloc j hj hvY
-        have hadjIdx := (path_adj_iff hP hi hj).mp huv
+        have hadjIdx := (hP.adj_iff hi hj).mp huv
         have hi1 : i ≠ 1 := fun h => hP1Y (getElem_index_congr P h hi h1lt ▸ huY)
         have hj1 : j ≠ 1 := fun h => hP1Y (getElem_index_congr P h hj h1lt ▸ hvY)
         rcases hiLoc with hiLoc | hiLoc <;> rcases hjLoc with hjLoc | hjLoc <;> omega
@@ -440,7 +438,6 @@ private theorem last_nonempty_contra [Finite V] (G : SimpleGraph V) (hG : InF7 G
     (fr : AttachmentFrame G X Y P F a b halen) (hlast₂ : fr.b₂ = P.length - 1)
     (hW₂ex : ∃ j, ∃ hj : j < P.length,
       P[j]'hj ∈ attachments G {z : V | z ∈ fr.Q.drop 2} {z : V | z ∈ P}) : False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨⟨-, -, -, -, hYanti, -⟩, _, q₂, qₙ,
     ⟨hPfrom, hq₂h, hPXY, hPlen⟩, -, -, -, hq₂Y, hqₙY⟩ := hopt.1
@@ -460,10 +457,10 @@ private theorem last_nonempty_contra [Finite V] (G : SimpleGraph V) (hG : InF7 G
     by_contra h; exact hpₙY (hpn ▸ (getElem_index_congr P (by omega) hblen hnlt ▸ hbY))
   have hba₂ : b ≤ fr.a₂ := by
     by_contra hlt
-    exact fr.hP₂noY b hblen (by omega) (by omega) hbY
+    exact fr.not_vertexComplete_of_a₂_lt_of_lt_b₂ b hblen (by omega) (by omega) hbY
   have hF₂after : ∀ (j : ℕ) (hj : j < P.length),
       P[j]'hj ∈ attachments G {z : V | z ∈ fr.Q.drop 2} {z : V | z ∈ P} → b ≤ j :=
-    fun j hj hatt => by have := fr.hW₂range j hj hatt; omega
+    fun j hj hatt => by have := fr.a₂_le_and_le_b₂_of_mem_attachments j hj hatt; omega
   obtain ⟨-, hleftY⟩ := left_clear G X Y P p₁ pₙ hopt hhead hlast F hmin
     a b halen hblen hab hbY fr hF₂after
   obtain ⟨hγlt, hγatt⟩ := Nat.find_spec hW₂ex
@@ -471,7 +468,7 @@ private theorem last_nonempty_contra [Finite V] (G : SimpleGraph V) (hG : InF7 G
   have hγmin : ∀ (j : ℕ) (hj : j < P.length), j < γ →
       P[j]'hj ∉ attachments G {z : V | z ∈ fr.Q.drop 2} {z : V | z ∈ P} := fun j hj hjγ hatt =>
     Nat.find_min hW₂ex hjγ ⟨hj, hatt⟩
-  have ha₂γ : fr.a₂ ≤ γ := (fr.hW₂range γ hγlt hγatt).1
+  have ha₂γ : fr.a₂ ≤ γ := (fr.a₂_le_and_le_b₂_of_mem_attachments γ hγlt hγatt).1
   have hYloc : ∀ (j : ℕ) (hj : j < P.length),
       VertexComplete G (P[j]'hj) Y → j = 0 ∨ (fr.β ≤ j ∧ j ≤ γ) := by
     intro j hj hjY
@@ -482,19 +479,21 @@ private theorem last_nonempty_contra [Finite V] (G : SimpleGraph V) (hG : InF7 G
     · by_contra hlt
       rcases le_or_gt j fr.α with hjα | hαj
       · exact absurd hjY (hleftY j hj (by omega) hjα)
-      · exact absurd hjY (fr.hαβnoY j hj hαj (by omega))
+      · exact absurd hjY (fr.not_vertexComplete_of_α_lt_of_lt_β j hj hαj (by omega))
     · by_contra hlt
       have hjlast : j < P.length - 1 := by
         by_contra hn; exact hpₙY (hpn ▸ (getElem_index_congr P (by omega) hj hnlt ▸ hjY))
-      exact fr.hP₂noY j hj (by omega) (by omega) hjY
+      exact fr.not_vertexComplete_of_a₂_lt_of_lt_b₂ j hj (by omega) (by omega) hjY
   have hoddE := odd_completeEdges_of_pseudowheel G hG X Y P hopt.1
   have hoddP : Odd (yEdges G Y P).ncard := hoddE.1.1
   have h3P : 3 ≤ (yEdges G Y P).ncard := hoddE.1.2
-  obtain ⟨hβγ, hβf1, hγfk⟩ := last_nonempty_endpoints hP fr.hQl fr.hQlen3 fr.htailF fr.hFmem
-    fr.hβlt hγlt (by have := fr.hβb; omega) h1lt (hp1 ▸ hq₂Y) fr.hβatt hγatt fr.hW₁range hγmin
+  obtain ⟨hβγ, hβf1, hγfk⟩ := last_nonempty_endpoints hP fr.isPathList fr.three_le_length
+    fr.mem_tail_iff fr.mem_F_iff fr.β_lt_length hγlt (by have := fr.β_le_b; omega) h1lt
+    (hp1 ▸ hq₂Y) fr.getElem_β_mem_attachments hγatt fr.α_le_and_le_β_of_mem_attachments hγmin
     hYloc h3P
-  exact last_nonempty_hole_absurd hBerge hYanti hP h1lt (hp1 ▸ hq₂Y) hPY fr.hQl fr.hQlen3
-    fr.htailF hFP hFXY hFY fr.hβlt hγlt hβγ fr.hW₁range hγmin hβf1 hγfk hYloc hoddP h3P
+  exact last_nonempty_hole_absurd hBerge hYanti hP h1lt (hp1 ▸ hq₂Y) hPY fr.isPathList
+    fr.three_le_length fr.mem_tail_iff hFP hFXY hFY fr.β_lt_length hγlt hβγ
+    fr.α_le_and_le_β_of_mem_attachments hγmin hβf1 hγfk hYloc hoddP h3P
 
 /-- When `Q.drop 2` has no attachments at or after `β`, gluing `Q.tail.reverse` to `P.drop β`
 gives an induced path from `Q[Q.length - 1]` to `pₙ`. -/
@@ -508,7 +507,7 @@ private theorem suffix_glued_path_isPathFrom {G : SimpleGraph V} {P Q : List V} 
     (hNoF₂ : ∀ (j : ℕ) (hj : j < P.length), β ≤ j →
       P[j]'hj ∉ attachments G {z : V | z ∈ Q.drop 2} {z : V | z ∈ P}) :
     IsPathFrom G (Q.tail.reverse ++ P.drop β) (Q[Q.length - 1]'(by omega)) pₙ := by
-  have hnd : P.Nodup := path_nodup hP
+  have hnd : P.Nodup := hP.nodup
   have hf1F₁ : Q[1]'(by omega) ∈ {z : V | z ∈ interior Q} :=
     getElem_mem_interior hQl (by omega) (by omega) (by omega)
   have hDropFrom : IsPathFrom G (P.drop β) (P[β]'hβlt) pₙ := by
@@ -532,7 +531,7 @@ private theorem suffix_glued_path_isPathFrom {G : SimpleGraph V} {P Q : List V} 
       · exact (hNoF₂ j hj hβj ⟨List.getElem_mem hj, _,
           mem_drop_iff.mpr ⟨m, hm, by omega, rfl⟩, hadj.symm⟩).elim
     · rintro ⟨hm', hj'⟩
-      have hmEq : m = 1 := (List.Nodup.getElem_inj_iff (path_nodup hQl)).mp hm'
+      have hmEq : m = 1 := (List.Nodup.getElem_inj_iff hQl.nodup).mp hm'
       have hjEq : j = β := (List.Nodup.getElem_inj_iff hnd).mp hj'
       subst hmEq; subst hjEq; exact hβf1.symm
 
@@ -554,7 +553,7 @@ private theorem suffix_glued_path_complete_props {G : SimpleGraph V} {X Y F : Se
     (∀ w ∈ R, VertexComplete G w X ↔ (w = Q[Q.length - 1]'(by omega) ∨ w = pₙ)) ∧
     yEdges G Y R = yEdges G Y (P.drop β) := by
   intro R
-  have hnd : P.Nodup := path_nodup hP
+  have hnd : P.Nodup := hP.nodup
   have h0lt : 0 < P.length := by omega
   have hnlt : P.length - 1 < P.length := by omega
   have hpn : P[P.length - 1]'hnlt = pₙ := getElem_last_of_getLast? hlast h0lt
@@ -604,26 +603,25 @@ private theorem suffix_path_contra [Finite V] (G : SimpleGraph V) (hG : InF7 G) 
     (hNoF₂ : ∀ (j : ℕ) (hj : j < P.length), fr.β ≤ j →
       P[j]'hj ∉ attachments G {z : V | z ∈ fr.Q.drop 2} {z : V | z ∈ P})
     (hoddSuffix : Odd (yEdges G Y (P.drop fr.β)).ncard) : False := by
-  have := Fintype.ofFinite V
   classical
   let Q : List V := fr.Q
   let β : ℕ := fr.β
-  have hQl : IsPathList G Q := fr.hQl
-  have hQlen3 : 3 ≤ Q.length := fr.hQlen3
-  have hβlt : β < P.length := fr.hβlt
-  have hβpos : 0 < β := by have := fr.haβ; omega
+  have hQl : IsPathList G Q := fr.isPathList
+  have hQlen3 : 3 ≤ Q.length := fr.three_le_length
+  have hβlt : β < P.length := fr.β_lt_length
+  have hβpos : 0 < β := by have := fr.a_le_β; omega
   have hβatt : P[β]'hβlt ∈ attachments G {z : V | z ∈ interior Q} {z : V | z ∈ P} := by
-    simpa [Q, β] using fr.hβatt
+    simpa [Q, β] using fr.getElem_β_mem_attachments
   have hW₁range : ∀ (j : ℕ) (hj : j < P.length),
       P[j]'hj ∈ attachments G {z : V | z ∈ interior Q} {z : V | z ∈ P} → fr.α ≤ j ∧ j ≤ β := by
-    simpa [Q, β] using fr.hW₁range
+    simpa [Q, β] using fr.α_le_and_le_β_of_mem_attachments
   have hNoF₂' : ∀ (j : ℕ) (hj : j < P.length), β ≤ j →
       P[j]'hj ∉ attachments G {z : V | z ∈ Q.drop 2} {z : V | z ∈ P} := by
     simpa [Q, β] using hNoF₂
   have hoddSuffix' : Odd (yEdges G Y (P.drop β)).ncard := by simpa [β] using hoddSuffix
-  have htailF : ∀ z : V, z ∈ Q.tail ↔ z ∈ F := by simpa [Q] using fr.htailF
+  have htailF : ∀ z : V, z ∈ Q.tail ↔ z ∈ F := by simpa [Q] using fr.mem_tail_iff
   have hFmem : ∀ z : V, z ∈ F ↔ ∃ (i : ℕ) (hi : i < Q.length), 1 ≤ i ∧ Q[i]'hi = z := by
-    simpa [Q] using fr.hFmem
+    simpa [Q] using fr.mem_F_iff
   have hfkF' : Q[Q.length - 1]'(by omega) ∈ F :=
     (hFmem _).mpr ⟨Q.length - 1, by omega, by omega, rfl⟩
   obtain ⟨⟨hXY, -, -, hXanti, hYanti, hcompl⟩, q₁, _, qₙ,
@@ -652,14 +650,14 @@ private theorem suffix_path_contra [Finite V] (G : SimpleGraph V) (hG : InF7 G) 
   have hRfrom : IsPathFrom G R (Q[Q.length - 1]'(by omega)) pₙ :=
     suffix_glued_path_isPathFrom hP hlast hQl hQlen3 htailF hFP hβlt hβf1 hW₁range hNoF₂'
   obtain ⟨hRXY, hRX, hyeq⟩ := suffix_glued_path_complete_props hP hPXY hhead hlast hXuniq
-    hQlen3 htailF hFP hFXY hFY hfkF' fr.hfkX fr.huniqueX hβpos hβlt
+    hQlen3 htailF hFP hFXY hFY hfkF' fr.vertexComplete_last fr.eq_last_of_vertexComplete hβpos hβlt
   have hoddR : Odd (yEdges G Y R).ncard := hyeq ▸ hoddSuffix'
   have hne : (yEdges G Y (P.drop β)).Nonempty :=
     Set.nonempty_of_ncard_ne_zero (by rw [Nat.odd_iff] at hoddSuffix'; omega)
   obtain ⟨_, u, hu, v, hv, rfl, huv, huY, hvY⟩ := hne
   obtain ⟨i, hi, hβi, hiu⟩ := mem_drop_iff.mp hu
   obtain ⟨j, hj, hβj, hjv⟩ := mem_drop_iff.mp hv
-  have hidx := (path_adj_iff hP hi hj).mp (by rw [hiu, hjv]; exact huv)
+  have hidx := (hP.adj_iff hi hj).mp (by rw [hiu, hjv]; exact huv)
   have hinlast : i ≠ P.length - 1 := fun heq =>
     hpₙY (hpn ▸ (getElem_index_congr P heq hi hnlt ▸ (hiu.symm ▸ huY)))
   have hjnlast : j ≠ P.length - 1 := fun heq =>
@@ -695,8 +693,8 @@ private theorem zero_nonempty_prefix_hole {G : SimpleGraph V} {X Y : Set V} {P Q
     (hαf1 : G.Adj (P[α]'hαlt) (Q[1]'(by omega)))
     (hp0fk : G.Adj (P[0]'(by omega)) (Q[Q.length - 1]'(by omega))) :
     IsHoleList G (P.take (α + 1) ++ Q.tail) ∧ (∀ z ∈ P.take (α + 1) ++ Q.tail, z ∉ Y) := by
-  have hPnd : P.Nodup := path_nodup hP
-  have hQnd : Q.Nodup := path_nodup hQl
+  have hPnd : P.Nodup := hP.nodup
+  have hQnd : Q.Nodup := hQl.nodup
   have h0lt : 0 < P.length := by omega
   have hf1Int : Q[1]'(by omega) ∈ interior Q :=
     getElem_mem_interior hQl (by omega) (by omega) (by omega)
@@ -758,7 +756,7 @@ private theorem zero_nonempty_left_even [Finite V] {G : SimpleGraph V} (hBerge :
     (hαf1_of_pos : 0 < α → G.Adj (P[α]'hαlt) (Q[1]'(by omega)))
     (hp0fk_of_pos : 0 < α → G.Adj (P[0]'(by omega)) (Q[Q.length - 1]'(by omega))) :
     Even {k | k ∈ completeEdgeIndices G Y P ∧ k < α}.ncard := by
-  have hPnd : P.Nodup := path_nodup hP
+  have hPnd : P.Nodup := hP.nodup
   have h0lt : 0 < P.length := by omega
   by_cases hα2 : 2 ≤ α
   · obtain ⟨hC, hCY⟩ := zero_nonempty_prefix_hole hP hPXY hQl hQlen3 htailF hFP hFXY hαlt hα2
@@ -883,11 +881,10 @@ private theorem zero_nonempty_contra [Finite V] (G : SimpleGraph V) (hG : InF7 G
     (fr : AttachmentFrame G X Y P F a b halen) (hzero : fr.a₂ = 0 ∧ fr.b₂ = 0)
     (hW₂ex : ∃ j, ∃ hj : j < P.length,
       P[j]'hj ∈ attachments G {z : V | z ∈ fr.Q.drop 2} {z : V | z ∈ P}) : False := by
-  have := Fintype.ofFinite V
   classical
   have hW₂range : ∀ (j : ℕ) (hj : j < P.length),
       P[j]'hj ∈ attachments G {z : V | z ∈ fr.Q.drop 2} {z : V | z ∈ P} → j = 0 :=
-    fun j hj hatt => by have := fr.hW₂range j hj hatt; omega
+    fun j hj hatt => by have := fr.a₂_le_and_le_b₂_of_mem_attachments j hj hatt; omega
   obtain ⟨⟨-, -, -, -, hYanti, -⟩, q₁, q₂, _,
     ⟨hPfrom, hq₂h, hPXY, hPlen⟩, -, hq₁Y, -, hq₂Y, -⟩ := hopt.1
   have hP : IsPathList G P := hPfrom.1
@@ -900,43 +897,46 @@ private theorem zero_nonempty_contra [Finite V] (G : SimpleGraph V) (hG : InF7 G
     exact hq₁Y
   have ⟨⟨hFout, _, hFY⟩, _, _⟩ := hmin
   have hαf1_of_pos (hαpos : 0 < fr.α) :
-      G.Adj (P[fr.α]'fr.hαlt) (fr.Q[1]'(by have := fr.hQlen3; omega)) := by
-    obtain ⟨-, z, hz, hjz⟩ := fr.hαatt
-    obtain ⟨m, hm, hm1, -, he⟩ := exists_getElem_of_mem_interior fr.hQl hz
+      G.Adj (P[fr.α]'fr.α_lt_length) (fr.Q[1]'(by have := fr.three_le_length; omega)) := by
+    obtain ⟨-, z, hz, hjz⟩ := fr.getElem_α_mem_attachments
+    obtain ⟨m, hm, hm1, -, he⟩ := exists_getElem_of_mem_interior fr.isPathList hz
     have hmEq : m = 1 := by
       by_contra hne
-      have := hW₂range fr.α fr.hαlt ⟨List.getElem_mem fr.hαlt, fr.Q[m]'hm,
+      have := hW₂range fr.α fr.α_lt_length ⟨List.getElem_mem fr.α_lt_length, fr.Q[m]'hm,
         mem_drop_iff.mpr ⟨m, hm, by omega, rfl⟩, he ▸ hjz⟩
       omega
-    exact ((getElem_index_congr fr.Q hmEq.symm (by have := fr.hQlen3; omega) hm).trans he) ▸ hjz
+    exact ((getElem_index_congr fr.Q hmEq.symm (by have := fr.three_le_length; omega) hm).trans
+      he) ▸ hjz
   have hp0fk_of_pos (hαpos : 0 < fr.α) :
-      G.Adj (P[0]'h0lt) (fr.Q[fr.Q.length - 1]'(by have := fr.hQlen3; omega)) := by
+      G.Adj (P[0]'h0lt) (fr.Q[fr.Q.length - 1]'(by have := fr.three_le_length; omega)) := by
     obtain ⟨j, hj, hatt⟩ := hW₂ex
     have hj0 : j = 0 := hW₂range j hj hatt
     obtain ⟨-, z, hz, hjz⟩ := hatt
     obtain ⟨m, hm, hm2, hzEq⟩ := mem_drop_iff.mp hz
     have hmLast : m = fr.Q.length - 1 := by
       by_contra hne
-      have := fr.hW₁range j hj ⟨List.getElem_mem hj, fr.Q[m]'hm,
-        getElem_mem_interior fr.hQl hm (by omega) (by omega), hzEq ▸ hjz⟩
+      have := fr.α_le_and_le_β_of_mem_attachments j hj ⟨List.getElem_mem hj, fr.Q[m]'hm,
+        getElem_mem_interior fr.isPathList hm (by omega) (by omega), hzEq ▸ hjz⟩
       omega
     rw [← getElem_index_congr P hj0 hj h0lt,
-      (getElem_index_congr fr.Q hmLast.symm (by have := fr.hQlen3; omega) hm).trans hzEq]
+      (getElem_index_congr fr.Q hmLast.symm (by have := fr.three_le_length; omega) hm).trans hzEq]
     exact hjz
   have hleftEven : Even {k | k ∈ completeEdgeIndices G Y P ∧ k < fr.α}.ncard :=
-    zero_nonempty_left_even hBerge hYanti hP hPXY h1lt hp0Y (hp1 ▸ hq₂Y) fr.hQl fr.hQlen3
-      fr.htailF (fun z hz => (hFout z hz).2) (fun z hz => (hFout z hz).1) hFY fr.hαlt
-      fr.hW₁range hW₂range hαf1_of_pos hp0fk_of_pos
+    zero_nonempty_left_even hBerge hYanti hP hPXY h1lt hp0Y (hp1 ▸ hq₂Y) fr.isPathList
+      fr.three_le_length
+      fr.mem_tail_iff (fun z hz => (hFout z hz).2) (fun z hz => (hFout z hz).1) hFY fr.α_lt_length
+      fr.α_le_and_le_β_of_mem_attachments hW₂range hαf1_of_pos hp0fk_of_pos
   by_cases hException : fr.β = fr.α + 1 ∧
-      VertexComplete G (P[fr.α]'fr.hαlt) Y ∧ VertexComplete G (P[fr.β]'fr.hβlt) Y
+      VertexComplete G (P[fr.α]'fr.α_lt_length) Y ∧ VertexComplete G (P[fr.β]'fr.β_lt_length) Y
   · exact false_of_zero_exception G hG X Y P p₁ pₙ hopt hhead hlast F hmin a b halen hblen
       hbY fr hzero hW₂ex hException.2.1 hException.2.2 hException.1
   have hoddSuffix : Odd (yEdges G Y (P.drop fr.β)).ncard :=
-    odd_yEdges_drop_of_gap hP fr.hαlt fr.hβlt (le_trans fr.hαa fr.haβ) fr.hαβnoY hException
+    odd_yEdges_drop_of_gap hP fr.α_lt_length fr.β_lt_length (le_trans fr.α_le_a fr.a_le_β)
+      fr.not_vertexComplete_of_α_lt_of_lt_β hException
       (odd_completeEdges_of_pseudowheel G hG X Y P hopt.1).1.1 hleftEven
   have hNoF₂ : ∀ (j : ℕ) (hj : j < P.length), fr.β ≤ j →
       P[j]'hj ∉ attachments G {z : V | z ∈ fr.Q.drop 2} {z : V | z ∈ P} := fun j hj hβj hatt => by
-    have hβpos : 0 < fr.β := by have := fr.haβ; omega
+    have hβpos : 0 < fr.β := by have := fr.a_le_β; omega
     have := hW₂range j hj hatt; omega
   exact suffix_path_contra G hG X Y P p₁ pₙ hopt hhead hlast F hmin a b halen ha0 fr hNoF₂
     hoddSuffix
@@ -951,13 +951,12 @@ private theorem empty_F₂_contra [Finite V] (G : SimpleGraph V) (hG : InF7 G) (
     (fr : AttachmentFrame G X Y P F a b halen)
     (hW₂none : ¬ ∃ j, ∃ hj : j < P.length,
       P[j]'hj ∈ attachments G {z : V | z ∈ fr.Q.drop 2} {z : V | z ∈ P}) : False := by
-  have := Fintype.ofFinite V
   classical
   let Q : List V := fr.Q
   let α : ℕ := fr.α
   let β : ℕ := fr.β
   have hαβnoY : ∀ (j : ℕ) (hj : j < P.length), α < j → j < β →
-      ¬ VertexComplete G (P[j]'hj) Y := by simpa [α, β] using fr.hαβnoY
+      ¬ VertexComplete G (P[j]'hj) Y := by simpa [α, β] using fr.not_vertexComplete_of_α_lt_of_lt_β
   obtain ⟨-, _, q₂, _, ⟨hPfrom, hq₂h, -, hPlen⟩, -, -, -, hq₂Y, -⟩ := hopt.1
   have hP : IsPathList G P := hPfrom.1
   have h1lt : 1 < P.length := by omega
@@ -984,7 +983,7 @@ private theorem empty_F₂_contra [Finite V] (G : SimpleGraph V) (hG : InF7 G) (
       intro i hi hiY j hj hij hjY
       rcases hYloc i hi hiY with hi0 | hβi
       · subst hi0
-        have hidx := (path_adj_iff hP hi hj).mp hij
+        have hidx := (hP.adj_iff hi hj).mp hij
         have hj1 : j = 1 := by omega
         subst hj1; exact absurd hjY (hp1 ▸ hq₂Y)
       · exact mem_drop_iff.mpr ⟨i, hi, hβi, rfl⟩
@@ -1013,14 +1012,13 @@ theorem no_attachment_before_complete [Finite V] (G : SimpleGraph V) (hG : InF7 
     ¬ ∃ (a b : ℕ) (ha : a < P.length) (hb : b < P.length),
         0 < a ∧ a < b ∧ (P[a]'ha) ∈ attachments G F {w : V | w ∈ P} ∧
         VertexComplete G (P[b]'hb) Y := by
-  have := Fintype.ofFinite V
   classical
   rintro ⟨a, b, halen, hblen, ha0, hab, haatt, hbY⟩
-  obtain ⟨fr, -⟩ := exists_attachmentFrame G hG X Y P p₁ pₙ hopt hhead hlast F hmin
+  obtain ⟨fr⟩ := exists_attachmentFrame G hG X Y P p₁ pₙ hopt hhead hlast F hmin
     a b halen hblen ha0 hab haatt hbY
   by_cases hW₂ex : ∃ j, ∃ hj : j < P.length,
       P[j]'hj ∈ attachments G {z : V | z ∈ fr.Q.drop 2} {z : V | z ∈ P}
-  · rcases fr.hP₂ends with hzero | hlast₂
+  · rcases fr.a₂_eq_zero_and_b₂_eq_zero_or_b₂_eq with hzero | hlast₂
     · exact zero_nonempty_contra G hG X Y P p₁ pₙ hopt hhead hlast F hmin a b
         halen hblen ha0 hbY fr hzero hW₂ex
     · exact last_nonempty_contra G hG X Y P p₁ pₙ hopt hhead hlast F hmin a b

@@ -62,7 +62,6 @@ theorem staircase_vertex_cases {V : Type*} [Finite V]
       ((IsLeftStar G A C B v ∧ ∃ x ∈ R₀, x ≠ a₀ ∧ G.Adj v x) ∨
         (IsRightStar G A C B v ∧ ∃ x ∈ R₀, x ≠ b₀ ∧ G.Adj v x)) := by
   classical
-  have := Fintype.ofFinite V
   by_cases ha : G.Adj v a₀
   · by_cases hb : G.Adj v b₀
     · exact staircase_vertex_cases_of_adj_both_ends G hG hK4 hprism hbreaker A C B

@@ -41,24 +41,22 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
 /-- Adjacency in `K` restricted to the six ends; its reflexive transitive closure captures
 belonging to the same component of `K`. -/
 @[expose] def KAdjT (H : SimpleGraph W) (X : Set (Sym2 W)) (A : Set W) (x : Fin 3 → Sym2 W)
     (u v : W) : Prop :=
-  u ∈ Terminals x ∧ v ∈ Terminals x ∧ KAdj H X A x u v
+  u ∈ terminals x ∧ v ∈ terminals x ∧ KAdj H X A x u v
 
-omit [DecidableEq W] [Fintype W] in
 /-- Strong induction on track length splitting a track in `A` into edges of `KAdjT`. -/
-private theorem reach_aux [Finite W] (H : SimpleGraph W) (X : Set (Sym2 W)) (A : Set W)
+private theorem reach_aux (H : SimpleGraph W) (X : Set (Sym2 W)) (A : Set W)
     (x : Fin 3 → Sym2 W) :
     ∀ n : ℕ, ∀ P : List W, P.length ≤ n → ∀ u v : W,
       IsTrackFrom (H.deleteEdges X) P u v → (∀ z ∈ P, z ∈ A) →
-      u ∈ Terminals x → v ∈ Terminals x →
+      u ∈ terminals x → v ∈ terminals x →
       Relation.ReflTransGen (KAdjT H X A x) u v := by
   classical
-  have := Fintype.ofFinite W
   intro n
   induction n with
   | zero =>
@@ -66,7 +64,7 @@ private theorem reach_aux [Finite W] (H : SimpleGraph W) (X : Set (Sym2 W)) (A :
     exact absurd (List.length_pos_of_ne_nil hPt.1.1) (by omega)
   | succ n ih =>
     intro P hlen u v hPt hPA huT hvT
-    by_cases hclean : ∀ z ∈ P, z ∈ Terminals x → z = u ∨ z = v
+    by_cases hclean : ∀ z ∈ P, z ∈ terminals x → z = u ∨ z = v
     · exact Relation.ReflTransGen.single ⟨huT, hvT, P, hPt, hPA, hclean⟩
     · push Not at hclean
       obtain ⟨z, hzP, hzT, hzuv⟩ := hclean
@@ -110,14 +108,12 @@ private theorem reach_aux [Finite W] (H : SimpleGraph W) (X : Set (Sym2 W)) (A :
       exact (ih _ hlen1 u z h1 (fun w hw => hPA w (mem_of_mem_trackSlice hw)) huT hzT).trans
         (ih _ hlen2 z v h2 (fun w hw => hPA w (mem_of_mem_trackSlice hw)) hzT hvT)
 
-omit [DecidableEq W] [Fintype W] in
 /-- Any two ends of marked edges lying in `A` are in the same component of `K`. -/
-theorem reach_of_mem_A [Finite W] (H : SimpleGraph W) (X : Set (Sym2 W)) (A : Set W)
+theorem reach_of_mem_A (H : SimpleGraph W) (X : Set (Sym2 W)) (A : Set W)
     (x : Fin 3 → Sym2 W) (hconn : ConnectedSet (H.deleteEdges X) A)
-    {u v : W} (hu : u ∈ A) (hv : v ∈ A) (huT : u ∈ Terminals x) (hvT : v ∈ Terminals x) :
+    {u v : W} (hu : u ∈ A) (hv : v ∈ A) (huT : u ∈ terminals x) (hvT : v ∈ terminals x) :
     Relation.ReflTransGen (KAdjT H X A x) u v := by
   classical
-  have := Fintype.ofFinite W
   obtain ⟨p, hp, q, hq, P, hPt, hPA, -, -⟩ :=
     exists_track_meeting_sets_only_at_ends
       (H.deleteEdges X) A {u} {v} hconn ⟨u, rfl⟩ ⟨v, rfl⟩

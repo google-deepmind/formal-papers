@@ -74,7 +74,7 @@ theorem sep_split {V : Type*} (Γ : SimpleGraph V) (P Q D : Set V)
     obtain ⟨w⟩ := hconn ⟨d, hdD⟩ ⟨x, hxD⟩
     exact key _ _ w hdQ
 
-/-! ### Elementary facts about `NSet` -/
+/-! ### Elementary facts about `vertexStar` -/
 
 variable {V W : Type*}
 
@@ -85,20 +85,20 @@ theorem appearance_image_injective {G : SimpleGraph V} {H : SimpleGraph W} {K : 
   have h1 : (⟨e, he⟩ : H.edgeSet) = ⟨f, hf⟩ := φ.injective (Subtype.ext h)
   exact congrArg Subtype.val h1
 
-/-- The clique `NSet` at a vertex lies in the appearance. -/
+/-- The clique `vertexStar` at a vertex lies in the appearance. -/
 theorem nset_subset_K (G : SimpleGraph V) (H : SimpleGraph W) (K : Set V)
-    (φ : H.lineGraph ≃g G.induce K) (c : W) : NSet G H K φ c ⊆ K := by
+    (φ : H.lineGraph ≃g G.induce K) (c : W) : vertexStar G H K φ c ⊆ K := by
   rintro x ⟨e, he, -, rfl⟩
   exact Subtype.coe_prop _
 
 private theorem mem_nset (G : SimpleGraph V) (H : SimpleGraph W) (K : Set V)
     (φ : H.lineGraph ≃g G.induce K) (c : W) {e : Sym2 W} (he : e ∈ H.edgeSet) (hce : c ∈ e) :
-    (↑(φ ⟨e, he⟩) : V) ∈ NSet G H K φ c := ⟨e, he, ⟨he, hce⟩, rfl⟩
+    (↑(φ ⟨e, he⟩) : V) ∈ vertexStar G H K φ c := ⟨e, he, ⟨he, hce⟩, rfl⟩
 
 /-- `N_c` is a clique of `G`: two distinct edges of `H` at `c` meet, so are adjacent in `L(H)`. -/
 theorem nset_clique (G : SimpleGraph V) (H : SimpleGraph W) (K : Set V)
     (φ : H.lineGraph ≃g G.induce K) (c : W) :
-    ∀ x ∈ NSet G H K φ c, ∀ y ∈ NSet G H K φ c, x ≠ y → G.Adj x y := by
+    ∀ x ∈ vertexStar G H K φ c, ∀ y ∈ vertexStar G H K φ c, x ≠ y → G.Adj x y := by
   rintro x ⟨e, he, hec, rfl⟩ y ⟨f, hf, hfc, rfl⟩ hne
   have hEne : (⟨e, he⟩ : H.edgeSet) ≠ ⟨f, hf⟩ := fun hcon => hne (by rw [hcon])
   have hadj : H.lineGraph.Adj ⟨e, he⟩ ⟨f, hf⟩ := by
@@ -109,7 +109,7 @@ theorem nset_clique (G : SimpleGraph V) (H : SimpleGraph W) (K : Set V)
 /-- A branch-vertex `c` gives at least two distinct vertices of `N_c`. -/
 theorem nset_two [Finite W] (G : SimpleGraph V) (H : SimpleGraph W) (K : Set V)
     (φ : H.lineGraph ≃g G.induce K) (c : W) (hc : c ∈ branchVertices H) :
-    ∃ x y, x ∈ NSet G H K φ c ∧ y ∈ NSet G H K φ c ∧ x ≠ y := by
+    ∃ x y, x ∈ vertexStar G H K φ c ∧ y ∈ vertexStar G H K φ c ∧ x ≠ y := by
   classical
   have hcard : 3 ≤ (H.neighborSet c).ncard := (mem_branchVertices_iff.mp hc)
   obtain ⟨w₁, hw₁⟩ : (H.neighborSet c).Nonempty := by
@@ -212,7 +212,7 @@ anticomplete. An edge at `c₁` and an edge at `c₂` cannot meet. -/
 theorem nset_anticomplete {H : SimpleGraph W} (col : H.Coloring (Fin 2)) (G : SimpleGraph V)
     (K : Set V) (φ : H.lineGraph ≃g G.induce K) {c₁ c₂ : W}
     (hcol : col c₁ ≠ col c₂) (hnadj : ¬ H.Adj c₁ c₂) :
-    G.IsAntiCompleteBetween (NSet G H K φ c₁) (NSet G H K φ c₂) := by
+    G.IsAntiCompleteBetween (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) := by
   rintro x ⟨e, he, hec, rfl⟩ y ⟨f, hf, hfc, rfl⟩ hadj
   have hne : c₁ ≠ c₂ := fun h => hcol (by rw [h])
   have hlg : H.lineGraph.Adj ⟨e, he⟩ ⟨f, hf⟩ := φ.map_rel_iff.mp hadj
@@ -330,7 +330,7 @@ theorem rung_meets_end_cliques_once (G : SimpleGraph V) {H : SimpleGraph W} (K :
     (h1 : 1 < B.length) (Rset : Set V)
     (hRset : Rset = {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
       e ∈ trackEdges B ∧ x = (↑(φ ⟨e, he⟩) : V)}) :
-    ∃ r₁ r₂ : V, NSet G H K φ c₁ ∩ Rset = {r₁} ∧ NSet G H K φ c₂ ∩ Rset = {r₂} := by
+    ∃ r₁ r₂ : V, vertexStar G H K φ c₁ ∩ Rset = {r₁} ∧ vertexStar G H K φ c₂ ∩ Rset = {r₂} := by
   classical
   obtain ⟨e₁, he₁mem, he₁c⟩ := exists_first_edge hfrom h1
   obtain ⟨e₂, he₂mem, he₂c⟩ := exists_last_edge hfrom h1
@@ -365,7 +365,7 @@ theorem rung_meets_end_cliques_once (G : SimpleGraph V) {H : SimpleGraph W} (K :
 /-- If `c` is not an end of the edge `e`, then the image of `e` is not in the clique at `c`. -/
 theorem not_mem_nset_of_not_mem (G : SimpleGraph V) {H : SimpleGraph W} (K : Set V)
     (φ : H.lineGraph ≃g G.induce K) (c : W) {e : Sym2 W} (he : e ∈ H.edgeSet) (hce : c ∉ e) :
-    (↑(φ ⟨e, he⟩) : V) ∉ NSet G H K φ c := by
+    (↑(φ ⟨e, he⟩) : V) ∉ vertexStar G H K φ c := by
   rintro ⟨f, hf, hfc, hxf⟩
   exact hce ((appearance_image_injective φ he hf hxf) ▸ hfc.2)
 
@@ -712,10 +712,9 @@ private theorem exists_track_in_connected (S : Set U) (hS : ConnectedSet J S) {v
   exact ⟨P, hP, hPS⟩
 
 omit [Fintype U] in
-private theorem exists_J_track [Finite U] (hJ : IsKConnected J 3) {a b v w : U} (hab : a ≠ b)
+private theorem exists_J_track (hJ : IsKConnected J 3) {a b v w : U} (hab : a ≠ b)
     (hav : J.Adj a v) (hbw : J.Adj b w) (hvb : v ≠ b) (hwa : w ≠ a) :
     ∃ t : List U, IsTrackFrom J (a :: (v :: t ++ [b])) a b ∧ (v :: t).getLast? = some w := by
-  have := Fintype.ofFinite U
   classical
   have hva : v ≠ a := (hav.ne).symm
   have hwb : w ≠ b := (hbw.ne).symm
@@ -793,14 +792,13 @@ variable {U : Type*} [Fintype U] {J : SimpleGraph U} {H : SimpleGraph W} {ι : U
   {T : U → U → List W}
 
 omit [Fintype U] in
-private theorem exists_H_track_pinned [Finite U] (hS : SubdivWitness J H ι T)
+private theorem exists_H_track_pinned (hS : SubdivWitness J H ι T)
     (hJ : IsKConnected J 3)
     {a b v w : U} (hab : a ≠ b) (habe : J.Adj a b) (hav : J.Adj a v) (hbw : J.Adj b w)
     (hvb : v ≠ b) (hwa : w ≠ a) :
     ∃ τ : List W, IsTrackFrom H τ (ι a) (ι b) ∧ 2 ≤ τ.length ∧
       trackEdges (T a v) ⊆ trackEdges τ ∧ trackEdges (T b w) ⊆ trackEdges τ ∧
       (∀ z ∈ T a b, z ∈ τ → z = ι a ∨ z = ι b) := by
-  have := Fintype.ofFinite U
   obtain ⟨t, hτJ, hlastP⟩ := exists_J_track hJ hab hav hbw hvb hwa
   have hchJ : List.IsChain J.Adj (a :: (v :: t ++ [b])) :=
     List.isChain_iff_getElem.mpr hτJ.adj
@@ -893,7 +891,7 @@ private theorem trackRung_interior_avoids_nset (G : SimpleGraph V) {H : SimpleGr
     (K : Set V) (φ : H.lineGraph ≃g G.induce K) {τ : List W} {c₁ c₂ : W}
     (hτfrom : IsTrackFrom H τ c₁ c₂) (x : V)
     (hx : x ∈ interior (trackRung φ τ hτfrom.isTrackList)) :
-    x ∉ NSet G H K φ c₁ ∧ x ∉ NSet G H K φ c₂ := by
+    x ∉ vertexStar G H K φ c₁ ∧ x ∉ vertexStar G H K φ c₂ := by
   have hlenp : (trackRung φ τ hτfrom.isTrackList).length = trackLength τ :=
     trackRung_length φ τ hτfrom.isTrackList
   obtain ⟨j, hj, hjx⟩ := (mem_trackInterior_iff (trackRung φ τ hτfrom.isTrackList) x).mp hx
@@ -970,7 +968,7 @@ theorem exists_even_rung_path [Finite U] (G : SimpleGraph V) {J : SimpleGraph U}
     (hn₁ : e₁ ∉ trackEdges B) (hn₂ : e₂ ∉ trackEdges B) :
     ∃ p : List V, IsPathFrom G p (↑(φ ⟨e₁, he₁⟩) : V) (↑(φ ⟨e₂, he₂⟩) : V) ∧
       Even (pathLength p) ∧ 2 ≤ pathLength p ∧ (∀ x ∈ p, x ∈ K) ∧
-      (∀ x ∈ interior p, x ∉ NSet G H K φ c₁ ∧ x ∉ NSet G H K φ c₂) ∧
+      (∀ x ∈ interior p, x ∉ vertexStar G H K φ c₁ ∧ x ∉ vertexStar G H K φ c₂) ∧
       (∀ (f : Sym2 W) (hf : f ∈ H.edgeSet), f ∈ trackEdges B → c₁ ∈ f → f ≠ e₁ →
         (↑(φ ⟨f, hf⟩) : V) ∉ p ∧
         G.Adj (↑(φ ⟨f, hf⟩) : V) (↑(φ ⟨e₁, he₁⟩) : V) ∧
@@ -979,9 +977,7 @@ theorem exists_even_rung_path [Finite U] (G : SimpleGraph V) {J : SimpleGraph U}
         (↑(φ ⟨f, hf⟩) : V) ∉ p ∧
         G.Adj (↑(φ ⟨f, hf⟩) : V) (↑(φ ⟨e₂, he₂⟩) : V) ∧
         ∀ x ∈ p, x ≠ (↑(φ ⟨e₂, he₂⟩) : V) → ¬ G.Adj (↑(φ ⟨f, hf⟩) : V) x) := by
-  have := Fintype.ofFinite U
   classical
-  let : Fintype W := Fintype.ofFinite W
   have hsub0 : IsSubdivision J H := hsub
   obtain ⟨ι, T, hι, htrack, hlenT, hrev, hdisj, hnew, hcover, hedges⟩ := hsub
   have hS : SubdivWitness J H ι T := ⟨hι, htrack, hlenT, hrev, hdisj, hnew⟩
@@ -1120,7 +1116,7 @@ variable {V W : Type*}
 `H` containing both `c₁` and `c₂`. -/
 theorem nset_disjoint (G : SimpleGraph V) {H : SimpleGraph W} (K : Set V)
     (φ : H.lineGraph ≃g G.induce K) {c₁ c₂ : W} (hne : c₁ ≠ c₂) (hnadj : ¬ H.Adj c₁ c₂) :
-    ∀ x, x ∈ NSet G H K φ c₁ → x ∉ NSet G H K φ c₂ := by
+    ∀ x, x ∈ vertexStar G H K φ c₁ → x ∉ vertexStar G H K φ c₂ := by
   rintro x ⟨e, he, hec, rfl⟩ ⟨f, hf, hfc, hxf⟩
   have hef : e = f := appearance_image_injective φ he hf hxf
   subst hef
@@ -1132,7 +1128,7 @@ theorem nset_disjoint (G : SimpleGraph V) {H : SimpleGraph W} (K : Set V)
 prescribed `r`. -/
 theorem nset_ne [Finite W] (G : SimpleGraph V) (H : SimpleGraph W) (K : Set V)
     (φ : H.lineGraph ≃g G.induce K) (c : W) (hc : c ∈ branchVertices H) (r : V) :
-    ∃ x, x ∈ NSet G H K φ c ∧ x ≠ r := by
+    ∃ x, x ∈ vertexStar G H K φ c ∧ x ≠ r := by
   classical
   have hcard : 3 ≤ (H.neighborSet c).ncard := (mem_branchVertices_iff.mp hc)
   obtain ⟨w₁, hw₁⟩ : (H.neighborSet c).Nonempty := by
@@ -1144,8 +1140,8 @@ theorem nset_ne [Finite W] (G : SimpleGraph V) (H : SimpleGraph W) (K : Set V)
   have hne12 : w₁ ≠ w₂ := fun h => hw₂.2 (by rw [← h]; rfl)
   have he₁ : s(c, w₁) ∈ H.edgeSet := hw₁
   have he₂ : s(c, w₂) ∈ H.edgeSet := hw₂.1
-  have hx₁ : (↑(φ ⟨s(c, w₁), he₁⟩) : V) ∈ NSet G H K φ c := mem_nset G H K φ c he₁ (by simp)
-  have hx₂ : (↑(φ ⟨s(c, w₂), he₂⟩) : V) ∈ NSet G H K φ c := mem_nset G H K φ c he₂ (by simp)
+  have hx₁ : (↑(φ ⟨s(c, w₁), he₁⟩) : V) ∈ vertexStar G H K φ c := mem_nset G H K φ c he₁ (by simp)
+  have hx₂ : (↑(φ ⟨s(c, w₂), he₂⟩) : V) ∈ vertexStar G H K φ c := mem_nset G H K φ c he₂ (by simp)
   have hxne : (↑(φ ⟨s(c, w₁), he₁⟩) : V) ≠ (↑(φ ⟨s(c, w₂), he₂⟩) : V) := by
     intro hcon
     exact hne12 (Sym2.congr_right.mp (appearance_image_injective φ he₁ he₂ hcon))

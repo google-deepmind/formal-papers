@@ -47,12 +47,11 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Outcome 3 of the knot attachment theorem produces the required odd path and strip when `F` has
 no neighbours on any strip. -/
-private lemma oddPath_of_knot_both_ends_copy_no_strip [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
+private lemma oddPath_of_knot_both_ends_copy_no_strip {Gx : SimpleGraph V} {m n : ℕ}
     {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V} {F : Set V}
     (hminEq : ∀ F' : Set V, F' ⊆ F → ConnectedSet Gx F' →
       ¬ LocalForStriation Gx S T (attachments Gx F' (striationVertices S T)) → F' = F)
@@ -143,7 +142,6 @@ private lemma oddPath_of_knot_both_ends_copy_no_strip [Finite V] {Gx : SimpleGra
     fun z hz => hcopy₁ z (memQQ z hz), fun z hz => hcopy₂ z (memQQ z hz),
     fun v hv z hz => hantiI hv (memQQ z hz)⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Outcome 4 of the knot attachment theorem cannot occur when `F` has no neighbours on `P₁`. -/
 private lemma false_of_knot_copy_antipath_end_no_strip {Gx : SimpleGraph V}
     {P₁ P₂ Q₁ Q₂ Qo : List V} {a₁ b₁ x₁ y₁ x₂ y₂ x y f : V} {F : Set V}
@@ -174,7 +172,6 @@ private lemma false_of_knot_copy_antipath_end_no_strip {Gx : SimpleGraph V}
   · exact step b₁ hb₁P
       (h.1 ▸ adj_end_of_knotNonadj hab₁.symm hxy₂.symm hy₂Q (knotNonadj_swap_ends N12))
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with no appearance of a `K₄`-enlargement in `G` or its complement and no
 overshadowed appearance of `K₄` in either, and let `(S, T)` be a striation. Let `F` be a connected
 set off the striation such that every connected subset of `F` with nonlocal attachments equals `F`,
@@ -210,7 +207,6 @@ theorem oddPath_copying_ends_on_two_antirungs [Finite V] {Gx : SimpleGraph V} {m
       (∀ z ∈ ({v : V | v ∈ Qb} ∪ {v : V | v ∈ Qt} : Set V), (Gx.Adj r₂ z ↔ Gx.Adj d z)) ∧
       Gx.IsAntiCompleteBetween {v : V | v ∈ interior R}
         ({v : V | v ∈ Qb} ∪ {v : V | v ∈ Qt}) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hstrips, -, -, -, -, -, -, -, -, -, -, hparall, -⟩ := id hL
   obtain ⟨i', hii', htw⟩ := exists_twist_with_fixed_strip hL i hbt

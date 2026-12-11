@@ -38,21 +38,22 @@ public section
 namespace PaperLib.PerfectGraph
 
 /-- The palette block of colours whose index lies in `[l, r)`. -/
-private def IV (n l r : ℕ) : Set (Fin n) := {i : Fin n | l ≤ i.val ∧ i.val < r}
+private def paletteBlock (n l r : ℕ) : Set (Fin n) := {i : Fin n | l ≤ i.val ∧ i.val < r}
 
-private theorem IV_inter (n l₁ r₁ l₂ r₂ : ℕ) :
-    IV n l₁ r₁ ∩ IV n l₂ r₂ = IV n (max l₁ l₂) (min r₁ r₂) := by
+private theorem paletteBlock_inter (n l₁ r₁ l₂ r₂ : ℕ) :
+    paletteBlock n l₁ r₁ ∩ paletteBlock n l₂ r₂ = paletteBlock n (max l₁ l₂) (min r₁ r₂) := by
   ext i
-  simp only [IV, Set.mem_inter_iff, Set.mem_ofPred_eq, max_le_iff, lt_min_iff]
+  simp only [paletteBlock, Set.mem_inter_iff, Set.mem_ofPred_eq, max_le_iff, lt_min_iff]
   omega
 
-private theorem IV_ncard (n l r : ℕ) (hr : r ≤ n) : (IV n l r).ncard = r - l := by
+private theorem paletteBlock_ncard (n l r : ℕ) (hr : r ≤ n) : (paletteBlock n l r).ncard = r -
+    l := by
   classical
-  have hset : IV n l r
+  have hset : paletteBlock n l r
       = ((Finset.univ.filter (fun i : Fin n => l ≤ i.val ∧ i.val < r) : Finset (Fin n)) :
           Set (Fin n)) := by
     ext i
-    simp [IV]
+    simp [paletteBlock]
   rw [hset, Set.ncard_coe_finset]
   have himg : (Finset.univ.filter (fun i : Fin n => l ≤ i.val ∧ i.val < r)).image
       (fun i : Fin n => i.val) = Finset.Ico l r := by
@@ -66,11 +67,11 @@ private theorem IV_ncard (n l r : ℕ) (hr : r ≤ n) : (IV n l r).ncard = r - l
   have hinj : Function.Injective (fun i : Fin n => i.val) := Fin.val_injective
   rw [← Finset.card_image_of_injective _ hinj, himg, Nat.card_Ico]
 
-private theorem IV_disj (n l₁ r₁ l₂ r₂ : ℕ) (h : r₁ ≤ l₂ ∨ r₂ ≤ l₁) :
-    Disjoint (IV n l₁ r₁) (IV n l₂ r₂) := by
+private theorem paletteBlock_disj (n l₁ r₁ l₂ r₂ : ℕ) (h : r₁ ≤ l₂ ∨ r₂ ≤ l₁) :
+    Disjoint (paletteBlock n l₁ r₁) (paletteBlock n l₂ r₂) := by
   rw [Set.disjoint_left]
   intro i hi hj
-  simp only [IV, Set.mem_ofPred_eq] at hi hj
+  simp only [paletteBlock, Set.mem_ofPred_eq] at hi hj
   omega
 
 /-- If two pairs of colour sets have matching sizes and matching overlap, one
@@ -191,64 +192,68 @@ theorem exists_palette_relabeling
   · -- odd-marker case: `A₁ ↦ [0,a₁)`, `B₁ ↦ [n-b₁,n)`, `A₂ ↦ [n-a₂,n)`, `B₂ ↦ [0,b₂)`
     intro haa hbb hi1 hi2
     obtain ⟨σ₁, hσ₁A, hσ₁B⟩ :=
-      exists_perm_pair A₁ B₁ (IV n 0 a₁) (IV n (n - b₁) n)
-        (by rw [hA₁card, IV_ncard n 0 a₁ (by omega)]; omega)
-        (by rw [hB₁card, IV_ncard n (n - b₁) n (by omega)]; omega)
+      exists_perm_pair A₁ B₁ (paletteBlock n 0 a₁) (paletteBlock n (n - b₁) n)
+        (by rw [hA₁card, paletteBlock_ncard n 0 a₁ (by omega)]; omega)
+        (by rw [hB₁card, paletteBlock_ncard n (n - b₁) n (by omega)]; omega)
         (by
-          rw [hi1, IV_inter, IV_ncard n _ _ (by omega)]
+          rw [hi1, paletteBlock_inter, paletteBlock_ncard n _ _ (by omega)]
           omega)
     obtain ⟨σ₂, hσ₂A, hσ₂B⟩ :=
-      exists_perm_pair A₂ B₂ (IV n (n - a₂) n) (IV n 0 b₂)
-        (by rw [hA₂card, IV_ncard n (n - a₂) n (by omega)]; omega)
-        (by rw [hB₂card, IV_ncard n 0 b₂ (by omega)]; omega)
+      exists_perm_pair A₂ B₂ (paletteBlock n (n - a₂) n) (paletteBlock n 0 b₂)
+        (by rw [hA₂card, paletteBlock_ncard n (n - a₂) n (by omega)]; omega)
+        (by rw [hB₂card, paletteBlock_ncard n 0 b₂ (by omega)]; omega)
         (by
-          rw [hi2, IV_inter, IV_ncard n _ _ (by omega)]
+          rw [hi2, paletteBlock_inter, paletteBlock_ncard n _ _ (by omega)]
           omega)
-    exact ⟨σ₁, σ₂, disj_of_images hσ₁A hσ₂A (IV_disj n 0 a₁ (n - a₂) n (Or.inl (by omega))),
-      disj_of_images hσ₁B hσ₂B (IV_disj n (n - b₁) n 0 b₂ (Or.inr (by omega)))⟩
+    exact ⟨σ₁, σ₂, disj_of_images hσ₁A hσ₂A (paletteBlock_disj n 0 a₁ (n - a₂) n (Or.inl (by
+        omega))),
+      disj_of_images hσ₁B hσ₂B (paletteBlock_disj n (n - b₁) n 0 b₂ (Or.inr (by omega)))⟩
   · -- even-marker case: `A₁ ↦ [0,a₁)`, `B₁ ↦ [0,b₁)`, `A₂ ↦ [n-a₂,n)`, `B₂ ↦ [n-b₂,n)`
     intro haa hbb hi1 hi2
     obtain ⟨σ₁, hσ₁A, hσ₁B⟩ :=
-      exists_perm_pair A₁ B₁ (IV n 0 a₁) (IV n 0 b₁)
-        (by rw [hA₁card, IV_ncard n 0 a₁ (by omega)]; omega)
-        (by rw [hB₁card, IV_ncard n 0 b₁ (by omega)]; omega)
+      exists_perm_pair A₁ B₁ (paletteBlock n 0 a₁) (paletteBlock n 0 b₁)
+        (by rw [hA₁card, paletteBlock_ncard n 0 a₁ (by omega)]; omega)
+        (by rw [hB₁card, paletteBlock_ncard n 0 b₁ (by omega)]; omega)
         (by
-          rw [hi1, IV_inter, IV_ncard n _ _ (by omega)]
+          rw [hi1, paletteBlock_inter, paletteBlock_ncard n _ _ (by omega)]
           omega)
     obtain ⟨σ₂, hσ₂A, hσ₂B⟩ :=
-      exists_perm_pair A₂ B₂ (IV n (n - a₂) n) (IV n (n - b₂) n)
-        (by rw [hA₂card, IV_ncard n (n - a₂) n (by omega)]; omega)
-        (by rw [hB₂card, IV_ncard n (n - b₂) n (by omega)]; omega)
+      exists_perm_pair A₂ B₂ (paletteBlock n (n - a₂) n) (paletteBlock n (n - b₂) n)
+        (by rw [hA₂card, paletteBlock_ncard n (n - a₂) n (by omega)]; omega)
+        (by rw [hB₂card, paletteBlock_ncard n (n - b₂) n (by omega)]; omega)
         (by
-          rw [hi2, IV_inter, IV_ncard n _ _ (by omega)]
+          rw [hi2, paletteBlock_inter, paletteBlock_ncard n _ _ (by omega)]
           omega)
-    exact ⟨σ₁, σ₂, disj_of_images hσ₁A hσ₂A (IV_disj n 0 a₁ (n - a₂) n (Or.inl (by omega))),
-      disj_of_images hσ₁B hσ₂B (IV_disj n 0 b₁ (n - b₂) n (Or.inl (by omega)))⟩
+    exact ⟨σ₁, σ₂, disj_of_images hσ₁A hσ₂A (paletteBlock_disj n 0 a₁ (n - a₂) n (Or.inl (by
+        omega))),
+      disj_of_images hσ₁B hσ₂B (paletteBlock_disj n 0 b₁ (n - b₂) n (Or.inl (by omega)))⟩
   · -- only the `A` cross type is active
     intro haa
     obtain ⟨σ₁, hσ₁A, -⟩ :=
-      exists_perm_pair A₁ (∅ : Set (Fin n)) (IV n 0 a₁) (∅ : Set (Fin n))
-        (by rw [hA₁card, IV_ncard n 0 a₁ (by omega)]; omega)
+      exists_perm_pair A₁ (∅ : Set (Fin n)) (paletteBlock n 0 a₁) (∅ : Set (Fin n))
+        (by rw [hA₁card, paletteBlock_ncard n 0 a₁ (by omega)]; omega)
         (by simp)
         (by simp)
     obtain ⟨σ₂, hσ₂A, -⟩ :=
-      exists_perm_pair A₂ (∅ : Set (Fin n)) (IV n (n - a₂) n) (∅ : Set (Fin n))
-        (by rw [hA₂card, IV_ncard n (n - a₂) n (by omega)]; omega)
+      exists_perm_pair A₂ (∅ : Set (Fin n)) (paletteBlock n (n - a₂) n) (∅ : Set (Fin n))
+        (by rw [hA₂card, paletteBlock_ncard n (n - a₂) n (by omega)]; omega)
         (by simp)
         (by simp)
-    exact ⟨σ₁, σ₂, disj_of_images hσ₁A hσ₂A (IV_disj n 0 a₁ (n - a₂) n (Or.inl (by omega)))⟩
+    exact ⟨σ₁, σ₂, disj_of_images hσ₁A hσ₂A (paletteBlock_disj n 0 a₁ (n - a₂) n (Or.inl (by
+        omega)))⟩
   · -- only the `B` cross type is active
     intro hbb
     obtain ⟨σ₁, hσ₁B, -⟩ :=
-      exists_perm_pair B₁ (∅ : Set (Fin n)) (IV n 0 b₁) (∅ : Set (Fin n))
-        (by rw [hB₁card, IV_ncard n 0 b₁ (by omega)]; omega)
+      exists_perm_pair B₁ (∅ : Set (Fin n)) (paletteBlock n 0 b₁) (∅ : Set (Fin n))
+        (by rw [hB₁card, paletteBlock_ncard n 0 b₁ (by omega)]; omega)
         (by simp)
         (by simp)
     obtain ⟨σ₂, hσ₂B, -⟩ :=
-      exists_perm_pair B₂ (∅ : Set (Fin n)) (IV n (n - b₂) n) (∅ : Set (Fin n))
-        (by rw [hB₂card, IV_ncard n (n - b₂) n (by omega)]; omega)
+      exists_perm_pair B₂ (∅ : Set (Fin n)) (paletteBlock n (n - b₂) n) (∅ : Set (Fin n))
+        (by rw [hB₂card, paletteBlock_ncard n (n - b₂) n (by omega)]; omega)
         (by simp)
         (by simp)
-    exact ⟨σ₁, σ₂, disj_of_images hσ₁B hσ₂B (IV_disj n 0 b₁ (n - b₂) n (Or.inl (by omega)))⟩
+    exact ⟨σ₁, σ₂, disj_of_images hσ₁B hσ₂B (paletteBlock_disj n 0 b₁ (n - b₂) n (Or.inl (by
+        omega)))⟩
 
 end PaperLib.PerfectGraph

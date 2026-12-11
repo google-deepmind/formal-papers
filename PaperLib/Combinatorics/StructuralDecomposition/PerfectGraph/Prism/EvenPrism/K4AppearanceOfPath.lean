@@ -40,9 +40,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- A vertex with at least two neighbors in a triangle that misses the third vertex sees the first.
 -/
 private theorem adj_first_of_two_neighbors_miss_third {G : SimpleGraph V} {c : Fin 3 → V} {x : V}
@@ -61,7 +60,6 @@ private theorem adj_first_of_two_neighbors_miss_third {G : SimpleGraph V} {c : F
   rw [Set.ncard_singleton] at hle
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- If the prism is even, no vertex of `f` can be major for the prism. -/
 private theorem not_major_of_evenPrism_of_attached_path {G : SimpleGraph V}
     {a b : Fin 3 → V} {R : Fin 3 → List V} {K : Set V} {f : List V} {f₁ fn u u' w w' : V}
@@ -101,7 +99,7 @@ private theorem not_major_of_evenPrism_of_attached_path {G : SimpleGraph V}
     have hfirst : (R 0)[0]'hpos = a 0 := getElem_zero_of_head? hR0.2.1 hpos
     have hlast : (R 0)[(R 0).length - 1]'(by omega) = b 0 :=
       getElem_last_of_getLast? hR0.2.2 hpos
-    have hidx := (path_adj_iff hR0.1 hpos
+    have hidx := (hR0.1.adj_iff hpos
       (show (R 0).length - 1 < (R 0).length by omega)).mp (by rw [hfirst, hlast]; exact ha0b0)
     rw [pathLength.eq_1]
     omega
@@ -110,11 +108,10 @@ private theorem not_major_of_evenPrism_of_attached_path {G : SimpleGraph V}
   rcases hR0even with ⟨q, hq⟩
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `f` be a path from `f₁` to `fn` off a prism, where `f₁` sees exactly two adjacent vertices
 `u, u'` of the first path, `fn` sees exactly two adjacent vertices `w, w'` of the second path, and
 there are no other edges from `f` to the prism. Then `K₄` appears in `G`. -/
-theorem appears_k4_of_prism_path [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
+theorem appears_k4_of_prism_path (G : SimpleGraph V) (hG : IsBerge G)
     (a b : Fin 3 → V) (R : Fin 3 → List V)
     (K : Set V) (f : List V) (f₁ fn u u' w w' : V)
     (hprism : FormPrism G a b (R 0) (R 1) (R 2))
@@ -127,7 +124,6 @@ theorem appears_k4_of_prism_path [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
     (hno : ∀ x ∈ f, ∀ k ∈ K, G.Adj x k →
       (x = f₁ ∧ (k = u ∨ k = u')) ∨ (x = fn ∧ (k = w ∨ k = w'))) :
     Appears G (⊤ : SimpleGraph (Fin 4)) := by
-  have := Fintype.ofFinite V
   classical
   let F : Set V := {x : V | x ∈ f}
   have hnoR2 : ∀ x ∈ f, ∀ k ∈ R 2, ¬ G.Adj x k := by

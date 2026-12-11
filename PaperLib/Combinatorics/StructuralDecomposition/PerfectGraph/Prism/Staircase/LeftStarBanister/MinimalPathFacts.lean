@@ -276,7 +276,6 @@ theorem exists_jump_path_of_prism {G : SimpleGraph V} [Finite V]
         (x = s ∧ (z = a 0 ∨ z = a 1)) ∨
           (x = t ∧ (z = b 0 ∨ z = b 1))) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨-, -, -, hP0, hP1, hP2, -, -, -⟩ := id hform
   have hamem : ∀ i : Fin 3, a i ∈ R i := fun i => by
     fin_cases i
@@ -339,7 +338,7 @@ private theorem banister_of_mem_rightStar {G : SimpleGraph V}
     · exact (hpath.ne_nil rfl).elim
     have hc : c = f₁ := by simpa using hpath.head?_eq
     subst c
-    have hnotmem : f₁ ∉ t := (List.nodup_cons.mp (path_nodup hpath.isPathList)).1
+    have hnotmem : f₁ ∉ t := (List.nodup_cons.mp hpath.isPathList.nodup).1
     simp only [List.tail_cons, List.mem_cons]
     exact ⟨fun hz => ⟨Or.inr hz, fun h => hnotmem (h ▸ hz)⟩,
       fun ⟨hz, hne⟩ => hz.elim (fun h => (hne h).elim) id⟩
@@ -383,7 +382,6 @@ theorem exists_banister_or_no_rightStar [Finite V]
     (hS : MinimalLeftStarPath G A C B R₀ F f f₁ fk) :
     (∃ (u v : V) (R : List V), (∀ w ∈ R, w ∈ F) ∧ IsBanister G A C B u R v) ∨
       ((∀ w ∈ f, ¬ IsRightStar G A C B w) ∧ ¬ VertexComplete G fk B) := by
-  have := Fintype.ofFinite V
   classical
   by_cases hrs : ∃ w ∈ f, IsRightStar G A C B w
   · obtain ⟨w, hwf, hwright⟩ := hrs
@@ -431,7 +429,6 @@ private theorem suffix_avoids_banister_and_anticomplete [Finite V]
     (hnors : ∀ w ∈ f, ¬ IsRightStar G A C B w) :
     ∀ (j : ℕ) (hj : j < f.length), 1 ≤ j →
       (f[j]'hj) ∉ R₀ ∧ ∀ x ∈ R₀, x ≠ b₀ → ¬ G.Adj (f[j]'hj) x := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨⟨hFsub, -, -, -⟩, -, hFeq, hfpath, hflen, _, hf₁uniq, ⟨y0, hy0BC, hfky0⟩, _, hnomaj⟩ := hS
   have hban := hK.1.isBanister
@@ -530,7 +527,6 @@ theorem path_disjoint_anticomplete_banister [Finite V]
     (hnors : ∀ w ∈ f, ¬ IsRightStar G A C B w) :
     (∀ w ∈ f, w ∉ R₀) ∧
       G.IsAntiCompleteBetween {w : V | w ∈ f ∧ w ≠ f₁} {x : V | x ∈ R₀ ∧ x ≠ b₀} := by
-  have := Fintype.ofFinite V
   classical
   have hnobad := suffix_avoids_banister_and_anticomplete hG hK4 hprism hbreaker hK hS hnors
   obtain ⟨-, -, -, hfpath, hflen, -, -, -, -, -⟩ := hS
@@ -552,7 +548,7 @@ theorem path_disjoint_anticomplete_banister [Finite V]
 
 /-- In the setting of `MinimalLeftStarPath`, if `f_k` is not `B`-complete, there is a step
 `a₁-R₁-b₁`, `a₂-R₂-b₂` such that `f_k` has a neighbour in `R₁ \ a₁` and is not adjacent to `b₂`. -/
-theorem exists_step_of_not_vertexComplete_B [Finite V]
+theorem exists_step_of_not_vertexComplete_B
     (G : SimpleGraph V)
     (A C B : Set V) (a₀ b₀ : V) (R₀ : List V)
     (hK : MaximalStaircase G A C B a₀ R₀ b₀)
@@ -563,7 +559,6 @@ theorem exists_step_of_not_vertexComplete_B [Finite V]
       IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂ ∧
         (∃ x ∈ R₁, x ≠ a₁ ∧ G.Adj fk x) ∧ ¬ G.Adj fk b₂ := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hsc, -, -⟩ := hK.1
   obtain ⟨⟨hAB, hAC, -⟩, -, -, hstepcover, hpart⟩ := hsc
   obtain ⟨-, -, -, -, -, -, -, ⟨y, hyBC, hfky⟩, -, -⟩ := hS
@@ -673,7 +668,6 @@ private theorem not_adj_last_second_rung [Finite V]
     {x₁ : V} (hx₁R₁ : x₁ ∈ R₁) (hx₁ne : x₁ ≠ a₁) (hfkx₁ : G.Adj fk x₁)
     (hfkb₂ : ¬ G.Adj fk b₂) :
     ∀ v ∈ R₂, ¬ G.Adj fk v := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨⟨hFout, -, -, -⟩, _, hFeq, hfpath, _, _, _, hfkatt, _, hnomajor⟩ := hS
   obtain ⟨hstrip, hban, -⟩ := hK.1
@@ -807,7 +801,6 @@ private theorem not_adj_tail_second_rung_left [Finite V]
     {x₁ : V} (hx₁R₁ : x₁ ∈ R₁) (hx₁ne : x₁ ≠ a₁) (hfkx₁ : G.Adj fk x₁)
     (hfkb₂ : ¬ G.Adj fk b₂) :
     ∀ u ∈ f, u ≠ f₁ → ¬ G.Adj u a₂ := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨⟨hFout, -, -, -⟩, _, hFeq, hfpath, hflen, _, hf₁uniq, _, hattuniq, hnomajor⟩ := hS
   obtain ⟨hstrip, hban, -⟩ := hK.1
@@ -910,7 +903,6 @@ theorem adj_second_rung_iff_of_minimalLeftStarPath [Finite V]
     (hstep : IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂)
     (hfk₁ : ∃ x ∈ R₁, x ≠ a₁ ∧ G.Adj fk x) (hfkb₂ : ¬ G.Adj fk b₂) :
     ∀ u ∈ f, ∀ v ∈ R₂, (G.Adj u v ↔ (u = f₁ ∧ v = a₂)) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨-, -, -, -, -, hf₁left, -, -, hattuniq, -⟩ := id hS
   have hform := formPrism_step_banister_third hK.1.stepConnected.disjoint.1 hK.1.isBanister hstep

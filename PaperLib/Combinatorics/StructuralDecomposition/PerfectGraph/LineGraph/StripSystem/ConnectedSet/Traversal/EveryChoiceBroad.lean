@@ -70,7 +70,6 @@ private theorem exists_disjoint_edges_at_ends_avoiding {U : Type*} [Finite U]
     (e : Sym2 U) :
     ∃ w w' : U, J.Adj i w ∧ J.Adj j w' ∧ [i, w, j, w'].Nodup ∧
       s(i, w) ≠ e ∧ s(j, w') ≠ e := by
-  have := Fintype.ofFinite U
   classical
   obtain ⟨w, w', hiw, hjw', hnd⟩ :=
     exists_disjoint_edges_at_ends hJ hij
@@ -129,7 +128,6 @@ theorem traversal_has_disjoint_meeting_rungs_avoiding
       s(i, w) ≠ e ∧ s(j, w') ≠ e ∧
       (∃ x ∈ attachments G F (stripSystemVertices J S), x ∈ R i w) ∧
       ∃ x ∈ attachments G F (stripSystemVertices J S), x ∈ R j w' := by
-  have := Fintype.ofFinite U
   classical
   obtain ⟨w, w', hiw, hjw', hnd, hiwe, hjw'e⟩ :=
     exists_disjoint_edges_at_ends_avoiding J hJ hij.1 e
@@ -164,7 +162,6 @@ private theorem broad_of_single_edge_change
       BroadChoice G J S N (attachments G F (stripSystemVertices J S)) Q →
       ∃ p q : U, IsTraversal G J N F f₁ fn Q p q) :
     BroadChoice G J S N (attachments G F (stripSystemVertices J S)) R' := by
-  have := Fintype.ofFinite U
   obtain ⟨i, j, hij⟩ := hbroadExists R hBroad
   obtain ⟨w, w', hiw, hjw', hnd, hiwe, hjw'e, hmeet, hmeet'⟩ :=
     traversal_has_disjoint_meeting_rungs_avoiding

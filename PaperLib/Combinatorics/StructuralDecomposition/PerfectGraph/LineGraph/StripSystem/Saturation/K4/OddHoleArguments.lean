@@ -79,15 +79,14 @@ theorem outside_stars_subsingleton {W : Type*} {H : SimpleGraph W}
       (show H.Adj v s from hf.1.1) hst (show H.Adj v t from he.1.1)).elim
   · rfl
 
-variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
+variable {V : Type*} {G : SimpleGraph V}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge, and let `P`, `Q` and `C` be disjoint paths, where `P` ends at `a`, `Q` starts
 at `b` and `C` starts at `c`, and the only edges between them are `ab`, `ac` and `bc`. Let `t` lie
 off `Q` and `C` with no neighbours on them, and let `y` be adjacent to `t`, to some vertex of `Q`
 and to some vertex of `C`. If `y` is not adjacent to `a` and not adjacent to both `b` and `c`, then
 `t` has no neighbour on `P`. -/
-theorem no_neighbor_of_triangle_link [Finite V]
+theorem no_neighbor_of_triangle_link
     (hG : IsBerge G) {P Q C : List V} {a b c t y : V}
     (hP : IsPathList G P) (hQ : IsPathList G Q) (hC : IsPathList G C)
     (ha : P.getLast? = some a) (hb : Q.head? = some b) (hc : C.head? = some c)
@@ -103,7 +102,6 @@ theorem no_neighbor_of_triangle_link [Finite V]
     (hya : ¬ G.Adj y a) (hybc : ¬ (G.Adj y b ∧ G.Adj y c)) :
     ∀ x ∈ P, ¬ G.Adj t x := by
   classical
-  have := Fintype.ofFinite V
   intro x hx htx
   have hconn := connectedSet_union_singleton
     (connectedSet_setOf_mem_of_isPathList hP) ⟨x, hx, htx⟩
@@ -150,7 +148,6 @@ theorem no_neighbor_of_triangle_link [Finite V]
   · exact hya h.1
   · exact hybc h
 
-omit [Fintype V] [DecidableEq V] in
 /-- Let `G` be Berge, and let `P` from `p₀` to `p₁` and `Q` from `q₀` to `q₁` be disjoint paths
 whose only edge between them is `p₁q₀`. Let `y`, `t` and `z` lie off `P` and `Q`, where `y` is
 adjacent to `t`, `t` is adjacent to `z`, and `y` is not adjacent to `z`. Suppose `y` has no

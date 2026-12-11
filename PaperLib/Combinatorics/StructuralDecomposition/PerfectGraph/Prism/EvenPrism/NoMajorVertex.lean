@@ -41,9 +41,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- If a vertex `v` has at least two neighbours in `{c 0, c 1, c 2}` and is not adjacent to `c 2`,
 then `v` is adjacent to both `c 0` and `c 1`. -/
 private lemma adj_first_two_of_two_le_ncard (G : SimpleGraph V) (c : Fin 3 → V) (v : V)
@@ -74,7 +73,6 @@ private lemma adj_first_two_of_two_le_ncard (G : SimpleGraph V) (c : Fin 3 → V
     · exact absurd hx2 h
     · exact absurd hx2 hc2
 
-omit [DecidableEq V] [Fintype V] in
 /-- A vertex `v` outside a prism that sees `a 0` and `b 1` and has no neighbour on `R 2` closes a
 hole `[b 1, v, a 0] ++ R 2` with the third rung. -/
 private lemma hole_through_vertex_and_third_rung (G : SimpleGraph V)
@@ -151,11 +149,10 @@ private lemma hole_through_vertex_and_third_rung (G : SimpleGraph V)
     simp only [List.length_cons, List.length_nil]
     omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- If no attachment of `F` lies on the third path, and no vertex of `F` is major when the prism is
 even, then no vertex of `F` is major. A major vertex would close a hole with the third path, forcing
 the prism to be even. -/
-theorem not_major_of_no_attachment_in_third [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
+theorem not_major_of_no_attachment_in_third (G : SimpleGraph V) (hG : IsBerge G)
     (a b : Fin 3 → V) (R : Fin 3 → List V) (K F : Set V)
     (hprism : FormPrism G a b (R 0) (R 1) (R 2))
     (hK : K = {v : V | v ∈ R 0} ∪ {v : V | v ∈ R 1} ∪ {v : V | v ∈ R 2})
@@ -164,7 +161,6 @@ theorem not_major_of_no_attachment_in_third [Finite V] (G : SimpleGraph V) (hG :
     (hR₃ : ∀ v ∈ attachments G F K, v ∉ R 2) :
     ∀ v ∈ F, ¬ MajorForPrism G a b v := by
   classical
-  have := Fintype.ofFinite V
   intro v hv hmaj
   obtain ⟨_, _, _, _, _, hP2, _⟩ := id hprism
   have hvR2 : ∀ x ∈ R 2, ¬ G.Adj v x := fun x hx hadj ↦

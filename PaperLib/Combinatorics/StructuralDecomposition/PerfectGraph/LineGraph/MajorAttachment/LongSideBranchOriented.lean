@@ -48,7 +48,7 @@ open PaperLib.SimpleGraph (IsBerge)
 
 /-- When `b₁` has a `Y`-complete edge other than `f₂ = s(b₂, b₁)`, the last edge `e₂'` of `B₂`
 must be `Y`-complete. -/
-private theorem last_edge_complete_of_other_complete_at_b₁ {V : Type*} [Finite V]
+private theorem last_edge_complete_of_other_complete_at_b₁ {V : Type*}
     {G : SimpleGraph V} (hG : IsBerge G) {n : ℕ} {H : SimpleGraph (Fin n)} (hbip : H.IsBipartite)
     {K : Set V} {φ : H.lineGraph ≃g SimpleGraph.induce K G} {Y : Set V}
     (hYmajor : ∀ y ∈ Y, MajorForLineGraph G H K φ y)
@@ -91,7 +91,7 @@ private theorem last_edge_complete_of_other_complete_at_b₁ {V : Type*} [Finite
       (H.mem_edgeSet.mp (heeq ▸ he₂'E)) hf₂adj
 
 /-- The far end `b₁` of the branch `B₁` is a triad. -/
-private theorem triad_at_b₁ {V : Type*} [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {m : ℕ}
+private theorem triad_at_b₁ {V : Type*} {G : SimpleGraph V} (hG : IsBerge G) {m : ℕ}
     {J : SimpleGraph (Fin m)} (hJ : IsKConnected J 3) {n : ℕ} {H : SimpleGraph (Fin n)} {K : Set V}
     (hsub : IsBipartiteSubdivision J H) {φ : H.lineGraph ≃g SimpleGraph.induce K G} {Y : Set V}
     (hYmajor : ∀ y ∈ Y, MajorForLineGraph G H K φ y)
@@ -114,7 +114,6 @@ private theorem triad_at_b₁ {V : Type*} [Finite V] {G : SimpleGraph V} (hG : I
     (hlast₂ : B₂[B₂.length - 1] = b₂) (hb₂e₂' : b₂ ∈ e₂') (he₂'inc : e₂' ∈ incidentEdges H b₂)
     (he₂'ne₂ : e₂' ≠ e₂) :
     Triad G H K φ Y b₁ := by
-  have := Fintype.ofFinite V
   refine ⟨hb₁V, ?_⟩
   by_contra hnontri
   obtain ⟨x, hx, z, hz, hxz⟩ := Set.not_subsingleton_iff.mp hnontri
@@ -173,7 +172,7 @@ private theorem triad_at_b₁ {V : Type*} [Finite V] {G : SimpleGraph V} (hG : I
 /-- No edge of a diagonal branch avoiding the opposite pair of cycle vertices can be `Y`-complete
 when the adjacent branch-vertex has two non-complete edges (one on the cycle and one on the other
 diagonal). -/
-private theorem no_complete_on_diagonal_branch {V : Type*} [Finite V] {G : SimpleGraph V}
+private theorem no_complete_on_diagonal_branch {V : Type*} {G : SimpleGraph V}
     (hG : IsBerge G) {n : ℕ} {H : SimpleGraph (Fin n)} {K : Set V}
     {φ : H.lineGraph ≃g SimpleGraph.induce K G} {Y : Set V}
     (hYmajor : ∀ y ∈ Y, MajorForLineGraph G H K φ y)
@@ -229,7 +228,6 @@ private theorem outcome_of_square_of_branchVertices {V : Type*} [Finite V] {G : 
     (hb₂tri : Triad G H K φ Y b₂) (hbdeg : (H.neighborSet b).ncard = 3)
     (hb₂deg : (H.neighborSet b₂).ncard = 3) :
     MajorAttachmentOutcome G m J n H K φ Y := by
-  have := Fintype.ofFinite V
   obtain ⟨-, hbveq⟩ := k4_of_four_branchVertices hJ hsub.1 hbV hb₁V hb₂V hb₃V hbb₁ hbb₂
     hbb₃ hb₁b₂ hb₁b₃ hb₂b₃ hB₁ hfrom₁ hB₁pos hB₂ hfrom₂ hB₂pos hB₃ hfrom₃ hB₃pos hf₂adj haadj
     hbdeg hb₂deg
@@ -339,7 +337,6 @@ theorem majorAttachmentOutcome_of_long_second_branch
     (hB₁one : trackLength B₁ = 1) (hB₂long : 1 < trackLength B₂)
     (hB₃one : trackLength B₃ = 1) (hbtri : Triad G H K φ Y b) :
     MajorAttachmentOutcome G m J n H K φ Y := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hB₁pos, hB₂pos, hB₃pos, -, hb₁V, hb₂V, hb₃V, hbb₁, hbb₂, hbb₃,
     hb₁b₂, hb₁b₃, hb₂b₃⟩ :=

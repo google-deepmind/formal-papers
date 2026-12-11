@@ -41,19 +41,18 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Choose the second optimal banister, separate it from the old one, and use
 the final Roussel-Rubio path to show that its left end misses `r`. -/
-theorem exists_second_configuration [Finite V]
+theorem exists_second_configuration
     {G : SimpleGraph V} (hG : IsBerge G)
     (heven : ¬ ∃ (s t : Fin 3 → V) (R₁ R₂ R₃ : List V),
       IsEvenPrism G s t R₁ R₂ R₃)
     {A C B : Set V} {a₀ b₀ : V} {R₀ x : List V} {i : ℕ}
     (hK : StronglyMaximalStaircase G A C B a₀ R₀ b₀)
     (hx : IsRightSequence G A C B x)
-    (d : OptimalTrajectoryData G A C B a₀ b₀ R₀ x i)
+    (d : OptimalTrajectoryData G A C B a₀ b₀ x i)
     (hlast : IsRightStar G A C B d.last)
     (hwone : d.w.length = 1)
     (P : List V) (hP : IsPathFrom G P d.r d.last)
@@ -69,7 +68,6 @@ theorem exists_second_configuration [Finite V]
       (∀ z ∈ R₀, z ∉ R') ∧
       (∀ p ∈ R₀.tail, ∀ q ∈ R'.dropLast, ¬ G.Adj p q) ∧
       ¬ G.Adj d.r r' := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨⟨hStair, -⟩, -⟩ := id hK
   obtain ⟨r', R', j, hj, hopt', hbirth', hjd⟩ :=

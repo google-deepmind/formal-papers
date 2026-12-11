@@ -50,11 +50,10 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-! ### Two outcome shapes for a one-vertex path -/
 
-omit [Fintype V] [DecidableEq V] in
 /-- Package a single vertex `f ∈ F` copying a path end `a` into the second attachment outcome. -/
 private theorem conclusion_two {G : SimpleGraph V} {P₁ P₂ Q₁ Q₂ : List V}
     {a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ : V} {K F : Set V} {f : V} (hfF : f ∈ F)
@@ -76,7 +75,6 @@ private theorem conclusion_two {G : SimpleGraph V} {P₁ P₂ Q₁ Q₂ : List V
   · rintro u ⟨hu, hu'⟩
     exact absurd (by simpa using hu) hu'
 
-omit [Fintype V] [DecidableEq V] in
 /-- Package a single vertex `f ∈ F` copying an antipath end `x` into the fourth attachment
 outcome. -/
 private theorem conclusion_four {G : SimpleGraph V} {P₁ P₂ Q₁ Q₂ : List V}
@@ -126,7 +124,6 @@ private abbrev Alt {n : ℕ} (D : SimpleGraph V) (K : Set V) (N : Fin n → Set 
       (x = p₁ ∧ y ∈ N d₁ \ {r₁}) ∨ (x = p₂ ∧ y ∈ N d₂ \ {r₂})) ∧
     Even (pathLength P))
 
-omit [Fintype V] [DecidableEq V] in
 /-- Reading off the unique vertex of a one-vertex branch image. -/
 private theorem inter_triple {N₁ : Set V} {Q : List V} {u v w : V} (hN : N₁ = ({u, v, w} : Set V))
     (hu : u ∉ Q) (hv : v ∉ Q) (hw : w ∈ Q) {r : V}
@@ -147,7 +144,6 @@ private theorem inter_triple {N₁ : Set V} {Q : List V} {u v w : V} (hN : N₁ 
   rw [hh] at h
   exact (Set.singleton_eq_singleton_iff.mp h).symm
 
-omit [DecidableEq V] [Fintype V] in
 /-- Neighbour bounds for a single vertex `f` attaching along a one-edge branch carrying `v`. -/
 private theorem square_sets {D : SimpleGraph V} {n : ℕ} {K : Set V} (N : Fin n → Set V)
     {P : List V} {p₁ p₂ f : V} (hp₁ : p₁ = f) (hp₂ : p₂ = f) (hfP : f ∈ P)
@@ -211,7 +207,6 @@ private theorem square_sets {D : SimpleGraph V} {n : ℕ} {K : Set V} (N : Fin n
         · exact Or.inl hw.1
         · exact Or.inr hw.1
 
-omit [DecidableEq V] [Fintype V] in
 /-- Neighbour bounds for a single vertex `f` attaching along an odd diagonal branch carrying `Q`. -/
 private theorem diagonal_sets {D : SimpleGraph V} {n : ℕ} {K : Set V} (N : Fin n → Set V)
     {P : List V} {p₁ p₂ f : V} (hp₁ : p₁ = f) (hp₂ : p₂ = f) (hfP : f ∈ P)
@@ -244,7 +239,6 @@ private theorem diagonal_sets {D : SimpleGraph V} {n : ℕ} {K : Set V} (N : Fin
 
 /-! ### Small set manipulations -/
 
-omit [Fintype V] [DecidableEq V] in
 /-- Trading a union description of the neighbour set for an `insert` description. -/
 private theorem sets_of_union {D : SimpleGraph V} {K M₁ M₂ S : Set V} {f v : V}
     (hsup : ∀ w ∈ (M₁ ∪ M₂) \ ({v} : Set V), D.Adj f w)
@@ -256,7 +250,6 @@ private theorem sets_of_union {D : SimpleGraph V} {K M₁ M₂ S : Set V} {f v :
   · intro h
     exact hvS ((Set.mem_singleton_iff.mp h) ▸ hw)
 
-omit [Fintype V] [DecidableEq V] in
 /-- Removing the shared vertex from a triangle. -/
 private theorem triple_diff {u v w : V} (huw : u ≠ w) (hvw : v ≠ w) :
     ({u, v, w} : Set V) \ ({w} : Set V) = ({u, v} : Set V) := by
@@ -271,7 +264,6 @@ private theorem triple_diff {u v w : V} (huw : u ≠ w) (hvw : v ≠ w) :
     · exact ⟨Or.inl hz, hz ▸ huw⟩
     · exact ⟨Or.inr (Or.inl hz), hz ▸ hvw⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- The `T ∩ W ⊆ S` side condition of `adj_iff_of_compl_neighbour_bounds`, for a one-edge branch. -/
 private theorem tw_square {W S : Set V} {v : V} (hv : v ∉ W) :
     ∀ z ∈ W, z ∈ insert v S → z ∈ S := by
@@ -280,7 +272,6 @@ private theorem tw_square {W S : Set V} {v : V} (hv : v ∉ W) :
   · exact absurd ((Set.mem_singleton_iff.mp h) ▸ hz) hv
   · exact h
 
-omit [Fintype V] [DecidableEq V] in
 /-- The `T ∩ W ⊆ S` side condition of `adj_iff_of_compl_neighbour_bounds`, for a long branch. -/
 private theorem tw_diagonal {W S : Set V} {e : V} {Q : List V} (he : e ∉ W) (hQ : ∀ z ∈ Q, z ∉ W) :
     ∀ z ∈ W, z ∈ S ∪ (({e} : Set V) ∪ {x : V | x ∈ Q}) → z ∈ S := by
@@ -290,7 +281,6 @@ private theorem tw_diagonal {W S : Set V} {e : V} {Q : List V} (he : e ∉ W) (h
   · exact absurd ((Set.mem_singleton_iff.mp h) ▸ hz) he
   · exact absurd hz (hQ z h)
 
-omit [Fintype V] [DecidableEq V] in
 /-- A vertex outside `K` is `G`-adjacent to everything in `K` that it does not see in `G̅`. -/
 private theorem adj_of_not_mem {G : SimpleGraph V} {K T : Set V} {f w : V} (hfK : f ∉ K)
     (hwK : w ∈ K)
@@ -298,7 +288,6 @@ private theorem adj_of_not_mem {G : SimpleGraph V} {K T : Set V} {f w : V} (hfK 
   by_contra hadj
   exact hwT (hsub w hwK ((G.compl_adj f w).mpr ⟨fun h => hfK (h ▸ hwK), hadj⟩))
 
-omit [Fintype V] [DecidableEq V] in
 /-- Union of the first two corner triangles in the complement dictionary. -/
 private theorem union_c12 (a₂ b₁ b₂ x₁ x₂ : V) :
     ({b₁, b₂, x₁} : Set V) ∪ ({b₁, a₂, x₂} : Set V) =
@@ -307,7 +296,6 @@ private theorem union_c12 (a₂ b₁ b₂ x₁ x₂ : V) :
   simp only [Set.mem_union, Set.mem_insert_iff, Set.mem_singleton_iff]
   tauto
 
-omit [Fintype V] [DecidableEq V] in
 /-- Union of the second and third corner triangles in the complement dictionary. -/
 private theorem union_c23 (a₁ b₁ a₂ x₂ y₁ : V) :
     ({b₁, a₂, x₂} : Set V) ∪ ({a₁, a₂, y₁} : Set V) =
@@ -316,7 +304,6 @@ private theorem union_c23 (a₁ b₁ a₂ x₂ y₁ : V) :
   simp only [Set.mem_union, Set.mem_insert_iff, Set.mem_singleton_iff]
   tauto
 
-omit [Fintype V] [DecidableEq V] in
 /-- Union of the third and fourth corner triangles in the complement dictionary. -/
 private theorem union_c34 (a₁ a₂ b₂ y₁ y₂ : V) :
     ({a₁, a₂, y₁} : Set V) ∪ ({a₁, b₂, y₂} : Set V) =
@@ -325,7 +312,6 @@ private theorem union_c34 (a₁ a₂ b₂ y₁ y₂ : V) :
   simp only [Set.mem_union, Set.mem_insert_iff, Set.mem_singleton_iff]
   tauto
 
-omit [Fintype V] [DecidableEq V] in
 /-- Union of the fourth and first corner triangles in the complement dictionary. -/
 private theorem union_c41 (a₁ b₁ b₂ x₁ y₂ : V) :
     ({a₁, b₂, y₂} : Set V) ∪ ({b₁, b₂, x₁} : Set V) =
@@ -336,7 +322,6 @@ private theorem union_c41 (a₁ b₁ b₂ x₁ y₂ : V) :
 
 /-! ### Enlargement, copy, and branch outcome helpers -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- A path between two cliques on no common branch yields a `K₄`-enlargement in `D`. -/
 private theorem nonlocal_enlargement_gap [Finite V]
     (D : SimpleGraph V) (hD : IsBerge D)
@@ -353,15 +338,13 @@ private theorem nonlocal_enlargement_gap [Finite V]
     (hother : ∀ x ∈ P, ∀ y ∈ K, D.Adj x y → (x = p₁ ∧ y ∈ N u₁) ∨ (x = p₂ ∧ y ∈ N u₂)) :
     ∃ (m : ℕ) (J' : SimpleGraph (Fin m)),
       IsJEnlargement (⊤ : SimpleGraph (Fin 4)) J' ∧ Appears D J' :=
-  haveI := Fintype.ofFinite V
   open scoped Classical in
   exists_enlargement_of_clique_attachment_path D hD H K phi happ N hN P p₁ p₂ hP u₁ u₂ hnobranch
     hc₁ hc₂ hother
 
-omit [DecidableEq V] [Fintype V] in
 /-- A vertex `f ∈ F` copying an antipath end `x` on the rest of the knot either resolves the knot
 or misses another vertex on the antipath of `x`. -/
-private theorem resolves_or_nonneighbour_choice [Finite V]
+private theorem resolves_or_nonneighbour_choice
     (G : SimpleGraph V)
     (P₁ P₂ Q₁ Q₂ : List V) (a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ : V)
     (hknot : IsKnot G P₁ P₂ Q₁ Q₂)
@@ -377,7 +360,6 @@ private theorem resolves_or_nonneighbour_choice [Finite V]
     (∃ g ∈ F, ResolvesKnot G P₁ P₂ Q₁ Q₂ (G.neighborSet g ∩ K)) ∨
       (∃ w, (w ∈ Q₁ ∨ w ∈ Q₂) ∧ w ∉ Q' ∧ w ≠ x ∧ ¬ G.Adj f w) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨-, -, -, -, -, hdisj, -⟩ := knot_labels hknot hP₁ hP₂ hQ₁ hQ₂
   rcases hchoice with h | h | h | h <;> simp only [Prod.mk.injEq] at h <;>
     obtain ⟨e1, e2, e3⟩ := h <;> subst e1 <;> subst e2 <;> subst e3
@@ -402,7 +384,6 @@ private theorem resolves_or_nonneighbour_choice [Finite V]
     · exact Or.inl hres
     · exact Or.inr ⟨w, Or.inr hwQ, fun hc => hdisj w hc hwQ, hwx, hwadj⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Turn a one-edge branch attachment of `f ∈ F` into the second attachment outcome. -/
 private theorem outcome_of_square_branch {G : SimpleGraph V} {P₁ P₂ Q₁ Q₂ : List V}
     {a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ : V} {K F : Set V} {f : V} (hfF : f ∈ F) (hfK : f ∉ K)
@@ -428,9 +409,8 @@ private theorem outcome_of_square_branch {G : SimpleGraph V} {P₁ P₂ Q₁ Q�
     (adj_iff_of_compl_neighbour_bounds hfK hsup hsub (tw_square haW) hna hWK haW)
     ha'P ha'a (adj_of_not_mem hfK ha'K hsub ha'T)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Turn an odd diagonal branch attachment of `f ∈ F` into the first or fourth outcome. -/
-private theorem outcome_of_diagonal_branch [Finite V] {G : SimpleGraph V} {P₁ P₂ Q₁ Q₂ : List V}
+private theorem outcome_of_diagonal_branch {G : SimpleGraph V} {P₁ P₂ Q₁ Q₂ : List V}
     {a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ : V} (hknot : IsKnot G P₁ P₂ Q₁ Q₂)
     (hP₁ : IsPathFrom G P₁ a₁ b₁) (hP₂ : IsPathFrom G P₂ a₂ b₂)
     (hQ₁ : IsAntipathFrom G Q₁ x₁ y₁) (hQ₂ : IsAntipathFrom G Q₂ x₂ y₂)
@@ -457,7 +437,6 @@ private theorem outcome_of_diagonal_branch [Finite V] {G : SimpleGraph V} {P₁ 
   · exact Or.inl hres
   · exact conclusion_four hfF hchoice hsame hnadj
 
-omit [DecidableEq V] [Fintype V] in
 /-- A path whose vertices all lie in `{f}` has both ends equal to `f` and length zero. -/
 private theorem singleton_path_eq {D : SimpleGraph V} {P : List V} {p₁ p₂ f : V}
     (hPfrom : IsPathFrom D P p₁ p₂) (hPF : ∀ x ∈ P, x ∈ ({f} : Set V)) :
@@ -477,7 +456,6 @@ private theorem singleton_path_eq {D : SimpleGraph V} {P : List V} {p₁ p₂ f 
     omega
   simp [pathLength, hlen]
 
-omit [DecidableEq V] [Fintype V] in
 /-- A track whose image under `phi` contains a vertex has length at least two. -/
 private theorem two_le_length_of_mem_trackEdges {n : ℕ} {H : SimpleGraph (Fin n)} {K : Set V}
     {D : SimpleGraph V} (phi : H.lineGraph ≃g D.induce K) {q : List (Fin n)} {Q : List V} {x : V}
@@ -489,7 +467,6 @@ private theorem two_le_length_of_mem_trackEdges {n : ℕ} {H : SimpleGraph (Fin 
   obtain ⟨e, he, ⟨i, hi, -⟩, -⟩ := hx'
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Handle either orientation of a one-edge branch between `u` and `v`. -/
 private theorem outcome_of_square_pair {G : SimpleGraph V} {P₁ P₂ Q₁ Q₂ : List V}
     {a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ : V} {K F : Set V} {f : V} (hfF : f ∈ F) (hfK : f ∉ K)
@@ -523,10 +500,9 @@ private theorem outcome_of_square_pair {G : SimpleGraph V} {P₁ P₂ Q₁ Q₂ 
   · exact outcome_of_square_branch hfF hfK hp₁ hp₂ hfP hr₁ hr₂ halt hchoice hRs hav hau
       (by rw [Set.union_comm]; exact hunion) haS hWK haW hna ha'P ha'a ha'K ha'T
 
-omit [DecidableEq V] [Fintype V] in
 /-- A branch of `H` between two adjacent branch-vertices carries the single vertex of `G` given by
 that edge. -/
-private lemma branch_support_eq_singleton [Finite V] {G : SimpleGraph V} {K : Set V}
+private lemma branch_support_eq_singleton {G : SimpleGraph V} {K : Set V}
     {n : ℕ} {H : SimpleGraph (Fin n)} (phi : H.lineGraph ≃g Gᶜ.induce K)
     (happ : IsAppearance Gᶜ (⊤ : SimpleGraph (Fin 4)) H K)
     {d₁ d₂ u v : Fin n} {q : List (Fin n)} {R : List V}
@@ -537,7 +513,6 @@ private lemma branch_support_eq_singleton [Finite V] {G : SimpleGraph V} {K : Se
     (huv : s(u, v) ∈ H.edgeSet) (hu : u ∈ branchVertices H) (hv : v ∈ branchVertices H)
     (hm : (d₁ = u ∧ d₂ = v) ∨ (d₁ = v ∧ d₂ = u)) :
     {x : V | x ∈ R} = ({(↑(phi ⟨s(u, v), huv⟩) : V)} : Set V) := by
-  have := Fintype.ofFinite V
   obtain ⟨hBr, hFrom, hEd⟩ := isBranch_and_trackEdges_pair (H.mem_edgeSet.mp huv) hu hv
   have heq := branch_edges_eq k4_three_connected happ.isBipartiteSubdivision.1
     hqbr hq2 hqfrom hBr (by simp) hFrom hd₁ hd₂
@@ -546,9 +521,8 @@ private lemma branch_support_eq_singleton [Finite V] {G : SimpleGraph V} {K : Se
   rw [hRset, heq, hEd]
   exact image_singleton_edge phi huv
 
-omit [DecidableEq V] [Fintype V] in
 /-- Two branches of `H` with the same ends carry the same vertex set in `G`. -/
-private lemma branch_support_eq_of_same_ends [Finite V] {G : SimpleGraph V} {K : Set V}
+private lemma branch_support_eq_of_same_ends {G : SimpleGraph V} {K : Set V}
     {n : ℕ} {H : SimpleGraph (Fin n)} (phi : H.lineGraph ≃g Gᶜ.induce K)
     (happ : IsAppearance Gᶜ (⊤ : SimpleGraph (Fin 4)) H K)
     {d₁ d₂ u v : Fin n} {q qq : List (Fin n)} {R QQ : List V}
@@ -560,30 +534,26 @@ private lemma branch_support_eq_of_same_ends [Finite V] {G : SimpleGraph V} {K :
     (himg : {x : V | x ∈ QQ} = {x : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
       e ∈ trackEdges qq ∧ x = (↑(phi ⟨e, he⟩) : V)})
     (hm : (d₁ = u ∧ d₂ = v) ∨ (d₁ = v ∧ d₂ = u)) : {x : V | x ∈ R} = {x : V | x ∈ QQ} := by
-  have := Fintype.ofFinite V
   have heq := branch_edges_eq k4_three_connected happ.isBipartiteSubdivision.1
     hqbr hq2 hqfrom hBr hlen hFrom hd₁ hd₂
     (hm.elim (fun ⟨h1, h2⟩ => Or.inl ⟨h1.symm, h2.symm⟩)
       (fun ⟨h1, h2⟩ => Or.inr ⟨h2.symm, h1.symm⟩))
   rw [hRset, heq, ← himg]
 
-omit [DecidableEq V] [Fintype V] in
 /-- A vertex distinct from four listed elements avoids their set. -/
 private lemma notMem_four {u a b c d : V} (h1 : u ≠ a) (h2 : u ≠ b) (h3 : u ≠ c) (h4 : u ≠ d) :
     u ∉ ({a, b, c, d} : Set V) := by
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; push Not; exact ⟨h1, h2, h3, h4⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- A vertex distinct from five listed elements avoids their set. -/
 private lemma notMem_five {u a b c d e : V}
     (h1 : u ≠ a) (h2 : u ≠ b) (h3 : u ≠ c) (h4 : u ≠ d) (h5 : u ≠ e) :
     u ∉ insert a ({b, c, d, e} : Set V) := by
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; push Not; exact ⟨h1, h2, h3, h4, h5⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Dispatch the four square-edge pairs `{c₁, c₂}`, `{c₂, c₃}`, `{c₃, c₄}`, `{c₄, c₁}` in
 `knotAttachmentOutcome_of_branch_case`. -/
-private lemma outcome_of_square_edge_case [Finite V]
+private lemma outcome_of_square_edge_case
     {G : SimpleGraph V} {P₁ P₂ Q₁ Q₂ : List V} {a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ : V}
     (hknot : IsKnot G P₁ P₂ Q₁ Q₂)
     (hP₁ : IsPathFrom G P₁ a₁ b₁) (hP₂ : IsPathFrom G P₂ a₂ b₂)
@@ -609,7 +579,6 @@ private lemma outcome_of_square_edge_case [Finite V]
       ((d₁ = c₃ ∧ d₂ = c₄) ∨ (d₁ = c₄ ∧ d₂ = c₃)) ∨
       ((d₁ = c₄ ∧ d₂ = c₁) ∨ (d₁ = c₁ ∧ d₂ = c₄))) :
     KnotAttachmentOutcome G P₁ P₂ Q₁ Q₂ a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ K F := by
-  have := Fintype.ofFinite V
   have hL := shortPathKnotLabels_of_knot hknot hP₁ hP₂ hQ₁ hQ₂ hP₁len hP₂len hK
   obtain ⟨⟨nb₁, na₁, na₂, nb₂⟩, -, -, -, -⟩ := knot_compl_neighbours hknot hP₁ hP₂ hQ₁ hQ₂ hL
   obtain ⟨⟨d1, d2, d3, d4, d5, d6, d7⟩, ⟨d8, d9, d10, d11, d12, d13⟩,
@@ -663,7 +632,6 @@ private lemma outcome_of_square_edge_case [Finite V]
       nb₂ ha₂P d14 (by rw [hK]; exact Or.inl (Or.inl (Or.inr ha₂P)))
       (notMem_five d14 d2.symm d8.symm d15 d18)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Handle the branch-attachment alternative for a single vertex `f ∈ F` outside `K`. -/
 private theorem knotAttachmentOutcome_of_branch_case [Finite V]
     (G : SimpleGraph V) (hG : IsBerge G)
@@ -690,7 +658,6 @@ private theorem knotAttachmentOutcome_of_branch_case [Finite V]
     (hr₂ : N d₂ ∩ {x : V | x ∈ R} = ({r₂} : Set V))
     (halt : Alt Gᶜ K N P p₁ p₂ d₁ d₂ R r₁ r₂) :
     KnotAttachmentOutcome G P₁ P₂ Q₁ Q₂ a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ K F := by
-  have := Fintype.ofFinite V
   classical
   have hL := shortPathKnotLabels_of_knot hknot hP₁ hP₂ hQ₁ hQ₂ hP₁len hP₂len hK
   obtain ⟨-, nx₁, ny₁, nx₂, ny₂⟩ := knot_compl_neighbours hknot hP₁ hP₂ hQ₁ hQ₂ hL
@@ -769,7 +736,6 @@ private theorem knotAttachmentOutcome_of_branch_case [Finite V]
   · exact hsqCase (Or.inr (Or.inr (Or.inl (Or.inr ⟨e₁, e₂⟩))))
   · exact absurd (e₁.trans e₂.symm) hdne
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with no appearance of a `K₄`-enlargement in `G` or its complement and no
 overshadowed appearance of `K₄` in either. Let a knot have paths of length one, with vertex set `K`,
 and let `L(H)` be the appearance of `K₄` in the complement carried by `K`. Suppose `L(H)` is matched

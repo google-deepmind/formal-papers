@@ -50,7 +50,7 @@ theorem existsUnique_fin3 {P₁ P₂ P₃ : Prop} (h : P₁ ∨ P₂ ∨ P₃)
 is a left star or not `A`-complete, and a right star or not `B`-complete; or `v` is major and
 left-diagonal, right-diagonal or central; or `v` is a left star with a neighbour in `R₀ \ a₀` or a
 right star with a neighbour in `R₀ \ b₀`. -/
-theorem staircase_vertex_cases_exclusive {V : Type*} [Finite V]
+theorem staircase_vertex_cases_exclusive {V : Type*}
     (G : SimpleGraph V) (A C B : Set V) (a₀ b₀ : V) (R₀ : List V)
     (hK : IsStaircase G A C B a₀ R₀ b₀) (v : V) :
     ¬ ((MinorForStaircase G A C B a₀ R₀ b₀ v ∧
@@ -70,7 +70,6 @@ theorem staircase_vertex_cases_exclusive {V : Type*} [Finite V]
         ((IsLeftStar G A C B v ∧ ∃ x ∈ R₀, x ≠ a₀ ∧ G.Adj v x) ∨
           (IsRightStar G A C B v ∧ ∃ x ∈ R₀, x ≠ b₀ ∧ G.Adj v x))) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hSC, hban, -⟩ := hK
   obtain ⟨⟨hAB, -, -⟩, ⟨hAne, hBne⟩, -⟩ := hSC
   -- `R₀` is a banister, so none of its vertices lies in `V(S) = A ∪ B ∪ C`.

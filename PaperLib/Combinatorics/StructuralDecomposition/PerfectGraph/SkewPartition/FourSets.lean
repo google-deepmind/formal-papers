@@ -57,7 +57,6 @@ theorem balancedSkewPartition_of_four_sets [Finite V] (G : SimpleGraph V) (hG : 
          Balanced G L Y) :
     AdmitsBalancedSkewPartition G := by
   classical
-  have := Fintype.ofFinite V
   have hantiCompl : Gᶜ.IsAntiCompleteBetween X Y := by
     intro x hx y hy hxy
     exact hxy.2 (hcomplete hx hy)

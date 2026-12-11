@@ -44,11 +44,11 @@ variable {G : SimpleGraph V} {z : V} {c : EvenEdgeCounterexample G z}
 /-- The vertex `x₁` is not complete to `W`. -/
 theorem FirstMissBlocks.x₁_not_complete (s : FirstMissBlocks c) : ¬ VertexComplete G s.x₁
     (FirstMissBlocks.missSet s) := by
-  have hs := s.hXlong
+  have hs := s.one_lt_length_qX
   have hqpath : IsPathList Gᶜ s.qX := by
-    have hh := isPathList_take s.hanti.isAntipathList (k := s.qX.length) (by omega)
+    have hh := isPathList_take s.isAntipathFrom.isAntipathList (k := s.qX.length) (by omega)
     simpa only [List.take_left] using hh
-  have h0 := getElem_zero_of_head? s.hxhead (by omega)
+  have h0 := getElem_zero_of_head? s.head?_qX_eq (by omega)
   have hadj := path_adj_succ hqpath (i := 0) hs
   rw [h0] at hadj
   have hne : s.qX[1]'hs ≠ s.x₁ := by
@@ -56,7 +56,7 @@ theorem FirstMissBlocks.x₁_not_complete (s : FirstMissBlocks c) : ¬ VertexCom
     have := hqpath.nodup.getElem_inj_iff.mp (he.trans h0.symm)
     omega
   have hw : s.qX[1]'hs ∈ FirstMissBlocks.missSet s :=
-    Or.inl ⟨(s.hXverts _).mp (List.getElem_mem hs), hne⟩
+    Or.inl ⟨(s.mem_qX_iff _).mp (List.getElem_mem hs), hne⟩
   intro hc
   exact ((SimpleGraph.compl_adj G _ _).mp hadj).2 (hc _ hw)
 
@@ -77,17 +77,16 @@ private theorem hole_with_x₁_of_interval [Finite V] (s : FirstMissBlocks c)
       listCompleteEdges G (FirstMissBlocks.missSet s) (s.x₁ :: T) =
         listCompleteEdges G (FirstMissBlocks.missSet s) T := by
   classical
-  have := Fintype.ofFinite V
   intro T
-  have hT := isPathFrom_slice c.core.hp.isPathList had hd
+  have hT := isPathFrom_slice c.core.isPathFrom.isPathList had hd
   have hTlen : T.length = d - a + 1 := length_slice c.core.p (by omega) hd
   have hTsub : ∀ v ∈ T, v ∈ c.core.p := fun v hv => List.drop_subset _ _ (List.take_subset _ _ hv)
   have hdnot : ¬ VertexComplete G (c.core.p[d]'hd) (FirstMissBlocks.missSet s) := by
     intro hc
     have he := (hfirst _ (List.getElem_mem hd)).mp
       (FirstMissBlocks.vertexComplete_X_of_missSet s hc hxd)
-    have hp0 := getElem_zero_of_head? c.core.hp.head?_eq (by omega)
-    have := c.core.hp.nodup.getElem_inj_iff.mp (he.trans hp0.symm)
+    have hp0 := getElem_zero_of_head? c.core.isPathFrom.head?_eq (by omega)
+    have := c.core.isPathFrom.nodup.getElem_inj_iff.mp (he.trans hp0.symm)
     omega
   have hlong : a + 2 ≤ d := by
     have hpos : 0 < (listCompleteEdges G (FirstMissBlocks.missSet s) T).ncard := by
@@ -102,7 +101,8 @@ private theorem hole_with_x₁_of_interval [Finite V] (s : FirstMissBlocks c)
   have hxT : s.x₁ ∉ T := fun hm => FirstMissBlocks.x₁_notMem_path s (hTsub _ hm)
   have hxint : ∀ v ∈ interior T, ¬ G.Adj s.x₁ v := by
     intro v hv
-    obtain ⟨k, hk, hak, hkd, hkv⟩ := (mem_interior_slice_iff c.core.hp.isPathList had hd).mp hv
+    obtain ⟨k, hk, hak, hkd, hkv⟩ :=
+      (mem_interior_slice_iff c.core.isPathFrom.isPathList had hd).mp hv
     exact hkv ▸ hno k hk hak hkd
   have hC : IsHoleList G (s.x₁ :: T) := isHoleList_of_path_add_vertex hT
     (by simp only [pathLength, hTlen]; omega) hxa hxd hxT hxint
@@ -145,7 +145,6 @@ theorem two_consecutive_complete_vertices [Finite V] (hG : InF7 G) (s : FirstMis
       VertexComplete G (c.core.p[i + 1]'hi) (FirstMissBlocks.missSet s) ∧
       ∀ k (hk : k < c.core.p.length), a ≤ k → k ≤ d →
         VertexComplete G (c.core.p[k]'hk) (FirstMissBlocks.missSet s) → k = i ∨ k = i + 1 := by
-  have := Fintype.ofFinite V
   classical
   let P := c.core.p
   let T := (P.drop a).take (d - a + 1)
@@ -191,10 +190,10 @@ theorem two_consecutive_complete_vertices [Finite V] (hG : InF7 G) (s : FirstMis
         exact ⟨List.mem_cons_of_mem _ ((mem_slice_iff P (by omega) hd).mpr
           ⟨k, hk, hak, hkd, rfl⟩), hc⟩
       rcases hm with he | he
-      · exact Or.inl (c.core.hp.nodup.getElem_inj_iff.mp (he.trans hiu.symm))
-      · exact Or.inr (c.core.hp.nodup.getElem_inj_iff.mp (he.trans hjv.symm))
+      · exact Or.inl (c.core.isPathFrom.nodup.getElem_inj_iff.mp (he.trans hiu.symm))
+      · exact Or.inr (c.core.isPathFrom.nodup.getElem_inj_iff.mp (he.trans hjv.symm))
     have hadj : G.Adj (P[i]'hi) (P[j]'hj) := by rw [hiu, hjv]; exact huv
-    rcases (path_adj_iff c.core.hp.isPathList hi hj).mp hadj with hij | hji
+    rcases (c.core.isPathFrom.isPathList.adj_iff hi hj).mp hadj with hij | hji
     · subst j
       exact ⟨i, hj, hai, by omega, hiC, hjC, honly⟩
     · subst i

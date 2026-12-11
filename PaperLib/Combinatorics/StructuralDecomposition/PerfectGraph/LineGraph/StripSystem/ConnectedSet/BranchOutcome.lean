@@ -46,9 +46,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V U W : Type*} [Fintype V] [DecidableEq V] [Fintype U] [Fintype W]
+variable {V U W : Type*}
 
-omit [Fintype V] [DecidableEq V] [Fintype U] in
 private theorem rung_mem_N_unique {G : SimpleGraph V} {J : SimpleGraph U} {S : U → U → Set V}
     {N : U → Set V} {u v : U} {R : List V} (hR : IsUVRung G J S N u v R) {c : U}
     (hc : c = u ∨ c = v) {z z' : V} (hz : z ∈ R) (hz' : z' ∈ R)
@@ -58,7 +57,6 @@ private theorem rung_mem_N_unique {G : SimpleGraph V} {J : SimpleGraph U} {S : U
   · rw [(hs z hz).mp hzN, (hs z' hz').mp hz'N]
   · rw [(ht z hz).mp hzN, (ht z' hz').mp hz'N]
 
-omit [Fintype V] [DecidableEq V] [Fintype U] [Fintype W] in
 /-- **A strip at `a` whose rung end is not the exceptional vertex `r` is active.**
 
 If `p ∈ F` is complete to all of the line-graph clique at `ι a` except possibly `r`, then for
@@ -95,7 +93,6 @@ theorem active_of_rung_end_ne
     simpa using hne
   exact ⟨s, ⟨strip_subset_vertices haw hsS, p, hpF, hadj.symm⟩, hsS⟩
 
-omit [Fintype U] [Fintype V] [DecidableEq V] [Fintype W] in
 /-- The two ends of a branch of `H` are different.  (A branch has at least two vertices, and a
 track has no repeated vertex.) -/
 theorem branch_ends_ne [Finite U]
@@ -105,7 +102,6 @@ theorem branch_ends_ne [Finite U]
     (hForms : FormsLineGraph G J S N Rchoice H)
     (b1 b2 : W) (q : List W) (hq : IsBranch H q) (hqfrom : IsTrackFrom H q b1 b2) :
     b1 ≠ b2 := by
-  have := Fintype.ofFinite U
   obtain ⟨iota0, T, hiota0, htrack, hlen, hrev, hdisj, hnew, hcover, hedges⟩ := hForms.2.1.1
   have hdeg : ∀ a : U, 3 ≤ (J.neighborSet a).ncard := fun a =>
     three_le_degree_of_three_connected J hJ a
@@ -140,7 +136,6 @@ theorem branch_ends_ne [Finite U]
   have hi := hq.1.2.1.getElem_inj_iff.mp he
   omega
 
-omit [Fintype V] [DecidableEq V] [Fintype U] [Fintype W] in
 /-- A vertex of the clique at the branch-vertex `iota aa` is the first end of a rung at `aa`: it
 lies in `N aa` and in the strip `S aa w` for some neighbour `w` of `aa`. -/
 theorem exists_strip_of_mem_branch_clique
@@ -168,13 +163,12 @@ theorem exists_strip_of_mem_branch_clique
   subst hrs
   exact ⟨w, haw, (hs r hsR).mpr rfl, hsub r hsR⟩
 
-omit [Fintype U] [DecidableEq V] [Fintype V] [Fintype W] in
 /-- Let a choice of rungs `Rchoice` form `L(H)` through `phi`, where `J` is 3-connected. Let `q` be
 a branch of `H` from `b1` to `b2` whose edges `phi` sends onto the vertices of `Rline`, and let `r1`
 and `r2` be the only vertices of `Rline` in the cliques `Nc b1` and `Nc b2`. Then there are adjacent
 vertices `a1` and `a2` of `J` with `iota a1 = b1` and `iota a2 = b2`, such that `r1 ∈ N a1`, `r2 ∈ N
 a2`, the list `Rline` lies in `S a1 a2`, and `r1` is its only vertex in `N a1`. -/
-theorem branch_ends_dictionary [Finite U] [Finite V] [Finite W]
+theorem branch_ends_dictionary [Finite U] [Finite W]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
     (H : SimpleGraph W) (Rchoice : U → U → List V)
@@ -203,9 +197,6 @@ theorem branch_ends_dictionary [Finite U] [Finite V] [Finite W]
       r1 ∈ N a1 ∧ r2 ∈ N a2 ∧
       (∀ z ∈ Rline, z ∈ S a1 a2) ∧
       (∀ z ∈ Rline, z ∈ N a1 → z = r1) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   classical
   obtain ⟨iotaB, B, -, -, -, hBrung, hBsurj⟩ :=
     exists_branch_dictionary_of_iso
@@ -276,7 +267,6 @@ theorem branch_ends_dictionary [Finite U] [Finite V] [Finite W]
       · exact Or.inr h2.symm
     exact rung_mem_N_unique (hForms.1 a b hab) hmem hzR hr1Rc hzN hr1N
 
-omit [Fintype V] [DecidableEq V] [Fintype U] [Fintype W] in
 /-- If one of the four subcases of the branch outcome of the result on paths with nonlocal
 attachments holds for the path `P` from `p1` to `p2` and the branch carrying `Rline`, then either
 the first subcase holds, or `p1` is complete to `Nc b1` minus `r1` and `p2` is complete to `Nc b2`
@@ -352,14 +342,13 @@ theorem first_subcase_or_ends_complete
       · exact hx.2 h
   · exact Or.inr ⟨hfourth.2.1, hfourth.2.2.1⟩
 
-omit [DecidableEq V] [Fintype V] [Fintype U] in
 /-- Let `(S, N)` be a `J`-strip system, and let `F` be a set such that every connected subset of `F`
 whose attachments are not local equals `F`. Let `P` be a path in `F` through `p1` and `p2`. Let
 `a1w` and `a1a2` be edges of `J` with `w ≠ a2`, and suppose `p1` is adjacent to a vertex of `S a1 w`
 and `p2` is adjacent to a vertex of `S a1 a2` outside `N a1`. Then the vertex set of `P` is `F`.
 These two attachments are not local, since they lie in different strips and no set `N u` contains
 both. -/
-theorem path_eq_F_of_two_attachments [Finite V]
+theorem path_eq_F_of_two_attachments
     (G : SimpleGraph V) (J : SimpleGraph U) (S : U → U → Set V) (N : U → Set V)
     (hSN : IsJStripSystem G J S N)
     (F : Set V)
@@ -372,7 +361,6 @@ theorem path_eq_F_of_two_attachments [Finite V]
     (hy1adj : G.Adj p1 y1) (hx0adj : G.Adj p2 x0) :
     {z : V | z ∈ P} = F := by
   classical
-  have := Fintype.ofFinite V
   have hy1att : y1 ∈ attachments G {z : V | z ∈ P} (stripSystemVertices J S) :=
     ⟨strip_subset_vertices haw hy1S, p1, hp1P, hy1adj.symm⟩
   have hx0att : x0 ∈ attachments G {z : V | z ∈ P} (stripSystemVertices J S) :=

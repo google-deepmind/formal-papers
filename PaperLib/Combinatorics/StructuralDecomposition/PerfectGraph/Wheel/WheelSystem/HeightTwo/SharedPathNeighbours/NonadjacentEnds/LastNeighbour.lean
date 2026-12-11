@@ -14,7 +14,7 @@ import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.WheelSy
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.NonadjacentEnds.SeparatedNeighbour
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.NonadjacentEnds.ShorterHole
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.NonadjacentEnds.WheelParity
-import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.ParityTools
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.PathParity
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -39,9 +39,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Deduces that `i = P.length - 2`, `P[i]` is `Y \ {y}`-complete, and `y` is adjacent to `x 2`
 from the contact disjunction `G.Adj y (x 2) ∨ G.Adj y (P[P.length - 2])`. -/
 private theorem noncomplete_short_cut_of_contact [Finite V] {G : SimpleGraph V} (hG : InF7 G)
@@ -60,7 +59,6 @@ private theorem noncomplete_short_cut_of_contact [Finite V] {G : SimpleGraph V} 
     (hycontact : G.Adj y (x 2) ∨ G.Adj y (P[P.length - 2]'(by omega))) :
     i = P.length - 2 ∧ VertexComplete G (P[i]'(by omega)) (Y \ {y}) ∧ G.Adj y (x 2) := by
   classical
-  have := Fintype.ofFinite V
   have ⟨_, _, _, hYx1, _, _⟩ := hHyp
   obtain ⟨k, hk, hik, hkc⟩ := exists_complete_after_last_neighbour hG hws hHyp
     hP hPI hP5 hW hx2nc hzY hi hin hxI hlast
@@ -86,7 +84,6 @@ private theorem noncomplete_short_cut_of_contact [Finite V] {G : SimpleGraph V} 
         getElem_last_of_getLast? hP.2.2 (by omega)]
       exact hYx1
 
-omit [DecidableEq V] [Fintype V] in
 /-- In the setting of the height-two theorem, let `y ∈ Y`, and let `P = x₀-p₁-⋯-pₙ-x₁` be a path
 with interior in `A₁` and at least five vertices. Suppose `z-P` is the rim of a wheel with hub `Y₀`,
 `x₂` is not `Y₀`-complete and is adjacent to neither `x₀` nor `x₁`, `z` is `Y`-complete, `P` has no
@@ -108,13 +105,11 @@ theorem last_neighbour_eq_last_of_wheel_case [Finite V] {G : SimpleGraph V} (hG 
     (hlast : ∀ k (hk : k < P.length), i ≤ k → (G.Adj (x 2) (P[k]'hk) ↔ k = i)) :
     i = P.length - 2 ∧ VertexComplete G (P[i]'(by omega)) (Y \ {y}) ∧ G.Adj y (x 2) := by
   classical
-  have := Fintype.ofFinite V
   have hycontact := adj_third_term_or_last hG hws hHyp hyY hyz hP hP5 hPI hx21
     ⟨⟨_, getElem_mem_interior hP.1 (by omega) hi hin, hxI⟩, hyI⟩
   exact noncomplete_short_cut_of_contact hG hws hHyp hyY hP hPI hP5 hW hx2nc
     hx20 hzY hno hi hin hxI hlast hycontact
 
-omit [DecidableEq V] [Fintype V] in
 /-- In the setting of the height-two theorem, let `y ∈ Y`, and let `P = x₀-p₁-⋯-pₙ-x₁` be a path
 with interior in `A₁` and at least five vertices. Suppose `x₂` is `Y₀`-complete and adjacent to none
 of `y`, `x₀` and `x₁`, and `y` has a neighbour in the interior of `P`. Assume the conclusions of the
@@ -136,7 +131,6 @@ theorem adj_last_neighbour_of_complete_case [Finite V] {G : SimpleGraph V} (hG :
     (hxI : G.Adj (x 2) (P[i]'(by omega)))
     (hlast : ∀ k (hk : k < P.length), i ≤ k → (G.Adj (x 2) (P[k]'hk) ↔ k = i)) :
     G.Adj y (P[i]'(by omega)) := by
-  have := Fintype.ofFinite V
   classical
   have hlastY : G.Adj y (P[P.length - 2]'(by omega)) := by
     rcases adj_third_term_or_last hG hws hHyp hyY hyz hP hP5 hPI hx21

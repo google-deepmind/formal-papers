@@ -51,7 +51,6 @@ theorem exists_minimal_anticonnected_nonsaturating
         SaturatesLineGraph H
           {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,
             VertexComplete G (↑(φ ⟨e, he⟩) : V) Y₁} := by
-  have := Fintype.ofFinite V
   classical
   -- The property "`Z` is a subset of `Y`, anticonnected, and its common neighbours in `L(H)`
   -- do not saturate `L(H)`".

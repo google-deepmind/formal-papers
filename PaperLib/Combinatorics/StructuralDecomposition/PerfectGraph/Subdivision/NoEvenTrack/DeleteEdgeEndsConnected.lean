@@ -40,17 +40,15 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
-omit [DecidableEq W] [Fintype W] in
 /-- Two adjacent vertices on a subdividing track are consecutive on that track. -/
-theorem adjacent_indices [Finite W] {n : ℕ} {J : SimpleGraph (Fin n)} {H : SimpleGraph W}
+theorem adjacent_indices {n : ℕ} {J : SimpleGraph (Fin n)} {H : SimpleGraph W}
     {ι : Fin n → W} {T : Fin n → Fin n → List W} (hS : IsSubdivisionWith J H ι T)
     {a b : Fin n} (hab : J.Adj a b) {i j : ℕ}
     (hi : i < (T a b).length) (hj : j < (T a b).length)
     (hadj : H.Adj (T a b)[i] (T a b)[j]) : i + 1 = j ∨ j + 1 = i := by
   classical
-  have := Fintype.ofFinite W
   have he : s((T a b)[i], (T a b)[j]) ∈ H.edgeSet := hadj
   rw [hS.edges] at he
   simp only [Set.mem_iUnion] at he
@@ -73,7 +71,6 @@ theorem adjacent_indices [Finite W] {n : ℕ} {J : SimpleGraph (Fin n)} {H : Sim
     have := hnd.getElem_inj_iff.mp h2
     omega
 
-omit [DecidableEq W] [Fintype W] in
 /-- Every nonempty set closed outside the ends of an edge contains a branch vertex. -/
 private theorem closed_set_has_branch [Finite W] (H : SimpleGraph W)
     (hc3 : CyclicallyThreeConnected H)
@@ -81,7 +78,6 @@ private theorem closed_set_has_branch [Finite W] (H : SimpleGraph W)
     (hES : E ⊆ ({u, v} : Set W)ᶜ)
     (hcl : ∀ x ∈ E, ∀ y ∈ ({u, v} : Set W)ᶜ, H.Adj x y → y ∈ E) :
     ∃ b ∈ E, b ∈ branchVertices H := by
-  have := Fintype.ofFinite W
   classical
   by_contra hnone
   have hnb : ∀ b ∈ E, b ∉ branchVertices H := by
@@ -113,11 +109,9 @@ private theorem closed_set_has_branch [Finite W] (H : SimpleGraph W)
   have := adjacent_indices hS hab hi hj hadj
   omega
 
-omit [DecidableEq W] [Fintype W] in
 /-- Deleting the ends of an edge of a cyclically 3-connected graph leaves a connected set. -/
 theorem connected_compl_edge [Finite W] (H : SimpleGraph W) (hc3 : CyclicallyThreeConnected H)
     {u v : W} (huv : H.Adj u v) : ConnectedSet H (({u, v} : Set W)ᶜ) := by
-  have := Fintype.ofFinite W
   classical
   let S : Set W := ({u, v} : Set W)ᶜ
   have hreach : ∀ x ∈ S, ∃ b ∈ branchVertices H, ReachableIn H S x b := by
@@ -133,7 +127,7 @@ theorem connected_compl_edge [Finite W] (H : SimpleGraph W) (hc3 : CyclicallyThr
   intro x y
   obtain ⟨a, ha, hxa⟩ := hreach x x.2
   obtain ⟨b, hb, hyb⟩ := hreach y y.2
-  have hab := branch_rchIn_compl_pair
+  have hab := branch_reachableIn_compl_pair
     hc3 ha hb hxa.mem_right hyb.mem_right
   exact (hxa.trans (hab.trans hyb.symm)).choose_spec.choose_spec
 

@@ -76,7 +76,6 @@ theorem false_of_complete_neighbour_one_side [Finite V] (hG : InF8 G) (hbsp :
     (hyanti : ∀ c ∈ C, c ≠ z → c ≠ a → c ≠ b → ¬ G.Adj y c) :
     False := by
   classical
-  have := Fintype.ofFinite V
   have hCY : ∀ w ∈ C, w ∉ Y := hopt.1.notMem
   have hYanti : AnticonnectedSet G Y := hopt.1.anticonnected
   have ⟨⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩ := hG

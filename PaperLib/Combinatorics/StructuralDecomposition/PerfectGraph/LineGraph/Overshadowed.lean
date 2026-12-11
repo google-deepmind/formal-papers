@@ -51,7 +51,7 @@ def IsOvershadowedAppearance {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph 
 
 /-- Encoding.  The track `P` is given by the list of its vertices in order; "a vertex of `P`" is
 `x ∈ P`; an end of `P` is its first or its last vertex; and "adjacent **in `P`**" means
-adjacent in the track — that is, `x` and that end are consecutive on `P`, i.e. `xu` is an edge
+adjacent in the track: `x` and that end are consecutive on `P`, i.e. `xu` is an edge
 of the track (`trackEdges`).  Adjacency in the host graph `H` is *not* what is meant: a
 track is a subgraph and not an induced subgraph, so `H` may have further edges between vertices
 of `P`. -/

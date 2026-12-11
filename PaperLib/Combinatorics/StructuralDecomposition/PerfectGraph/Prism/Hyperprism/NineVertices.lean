@@ -106,7 +106,7 @@ private theorem adj_take_four_rest_iff
     G.Adj u v ↔
       ((u ∈ ({a i} : Set V) ∧ v ∈ ({a j, a k} : Set V)) ∨
        (u ∈ ({p3} : Set V) ∧ v ∈ ({p4} : Set V))) := by
-  have hnd : (P i).Nodup := path_nodup (hP i).1
+  have hnd : (P i).Nodup := (hP i).1.nodup
   have huP : u ∈ P i := List.mem_of_mem_take hu
   have hajP : a j ∈ P j := mem_of_head?_eq_some (hP j).2.1
   have hakP : a k ∈ P k := mem_of_head?_eq_some (hP k).2.1
@@ -120,7 +120,7 @@ private theorem adj_take_four_rest_iff
         by_contra hc
         exact hvnT ((mem_take_four_iff h5).mpr ⟨t, ht, by omega, htv⟩)
       have hadj' : G.Adj ((P i)[s]'hs) ((P i)[t]'ht) := by rw [hsu, htv]; exact hadj
-      have hidx := (path_adj_iff (hP i).1 hs ht).mp hadj'
+      have hidx := ((hP i).1.adj_iff hs ht).mp hadj'
       have hst : s = 3 ∧ t = 4 := by omega
       refine Or.inr ⟨?_, ?_⟩
       · rw [Set.mem_singleton_iff, ← hsu, ← hp3]
@@ -152,7 +152,7 @@ private theorem proper2Join_of_long
     (h5 : 5 ≤ (P i).length) :
     AdmitsProper2Join G := by
   classical
-  have hnd : (P i).Nodup := path_nodup (hP i).1
+  have hnd : (P i).Nodup := (hP i).1.nodup
   have hpos : 0 < (P i).length := by omega
   have h0 : (P i)[0]'hpos = a i := getElem_zero_of_head? (hP i).2.1 hpos
   have hlastget : (P i)[(P i).length - 1]'(by omega) = b i :=
@@ -239,7 +239,7 @@ private theorem proper2Join_of_long
       ext v
       simp only [List.mem_toFinset]
       exact Set.ext_iff.mp hqset v
-    have hc1 := List.toFinset_card_of_nodup (path_nodup hq.1)
+    have hc1 := List.toFinset_card_of_nodup hq.1.nodup
     have hc2 := List.toFinset_card_of_nodup hndT
     rw [hfin, hc2, hlenT] at hc1
     rw [pathLength.eq_1, ← hc1]
@@ -304,7 +304,7 @@ private theorem card_eq_nine_of_three_paths [Finite V]
   classical
   have hnodupL : (P 0 ++ P 1 ++ P 2).Nodup := by
     rw [List.nodup_append, List.nodup_append]
-    refine ⟨⟨path_nodup (hP 0).1, path_nodup (hP 1).1, ?_⟩, path_nodup (hP 2).1, ?_⟩
+    refine ⟨⟨(hP 0).1.nodup, (hP 1).1.nodup, ?_⟩, (hP 2).1.nodup, ?_⟩
     · intro x hx y hy hxy
       exact hdisj 0 1 (by decide) x hx (hxy ▸ hy)
     · intro x hx y hy hxy

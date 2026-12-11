@@ -120,7 +120,6 @@ private theorem promotionData_of_internal_first [Finite U] {J : SimpleGraph U}
     (hS : FullWitness J H ι T) (c₁ c₂ : W) (hne : c₁ ≠ c₂)
     (hsep : ∀ i j : U, J.Adj i j → ¬ (c₁ ∈ T i j ∧ c₂ ∈ T i j))
     (hc₁ : c₁ ∉ Set.range ι) : PromotionData J H c₁ c₂ := by
-  have := Fintype.ofFinite U
   classical
   obtain ⟨i₁, j₁, p₁, hij₁, hp₁, hpos₁, hmk₁⟩ := exists_mark_data hS c₁ hc₁
   have hc₁mem : c₁ ∈ T i₁ j₁ := by rw [← hmk₁]; exact List.getElem_mem _
@@ -198,8 +197,6 @@ theorem promotionData_of_no_common_branch [Finite U] [Finite W] (J : SimpleGraph
     (hnb : ¬ ∃ q : List W, IsBranch H q ∧ c₁ ∈ q ∧ c₂ ∈ q)
     (hint : c₁ ∉ branchVertices H ∨ c₂ ∉ branchVertices H) :
     PromotionData J H c₁ c₂ := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite W
   classical
   obtain ⟨ι, T, hS⟩ := exists_fullWitness hsub
   have hdeg : ∀ u : U, 3 ≤ (J.neighborSet u).ncard := three_le_degree_of_three_connected J hJ

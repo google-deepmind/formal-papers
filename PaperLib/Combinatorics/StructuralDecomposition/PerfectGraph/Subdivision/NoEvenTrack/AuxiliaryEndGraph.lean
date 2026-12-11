@@ -23,7 +23,7 @@ colours.
 
 ## Main definitions
 
-* `Terminals`: the six ends of three marked edges
+* `terminals`: the six ends of three marked edges
 * `KAdj`: adjacency in the auxiliary graph on the six ends
 
 ## Main results
@@ -40,24 +40,22 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
 /-- The six ends of the three marked edges. They are the vertices of the auxiliary graph `K`. -/
-@[expose] def Terminals (x : Fin 3 → Sym2 W) : Set W := {u | ∃ i, u ∈ x i}
+@[expose] def terminals (x : Fin 3 → Sym2 W) : Set W := {u | ∃ i, u ∈ x i}
 
-omit [Fintype W] [DecidableEq W] in
-/-- Any endpoint of a marked edge belongs to `Terminals x`. -/
+/-- Any endpoint of a marked edge belongs to `terminals x`. -/
 private theorem mem_terminals {x : Fin 3 → Sym2 W} {i : Fin 3} {u : W} (h : u ∈ x i) :
-    u ∈ Terminals x := ⟨i, h⟩
+    u ∈ terminals x := ⟨i, h⟩
 
 /-- Adjacency in the auxiliary graph `K`: `u` and `v` are joined by a track in `H \ X` whose
-vertices lie in `A` and which uses no other vertex of `Terminals x`. -/
+vertices lie in `A` and which uses no other vertex of `terminals x`. -/
 @[expose] def KAdj (H : SimpleGraph W) (X : Set (Sym2 W)) (A : Set W) (x : Fin 3 → Sym2 W)
     (u v : W) : Prop :=
   ∃ P : List W, IsTrackFrom (H.deleteEdges X) P u v ∧ (∀ z ∈ P, z ∈ A) ∧
-    (∀ z ∈ P, z ∈ Terminals x → z = u ∨ z = v)
+    (∀ z ∈ P, z ∈ terminals x → z = u ∨ z = v)
 
-omit [Fintype W] [DecidableEq W] in
 /-- Adjacency in the auxiliary graph is symmetric. -/
 theorem kAdj_symm {H : SimpleGraph W} {X : Set (Sym2 W)} {A : Set W} {x : Fin 3 → Sym2 W}
     {u v : W} (h : KAdj H X A x u v) : KAdj H X A x v u := by
@@ -66,24 +64,21 @@ theorem kAdj_symm {H : SimpleGraph W} {X : Set (Sym2 W)} {A : Set W} {x : Fin 3 
     fun z hz => hPA z (List.mem_reverse.mp hz),
     fun z hz hzT => (hPT z (List.mem_reverse.mp hz) hzT).symm⟩
 
-omit [Fintype W] [DecidableEq W] in
 /-- The first vertex of an edge of the auxiliary graph lies in `A`. -/
 theorem kAdj_mem_left {H : SimpleGraph W} {X : Set (Sym2 W)} {A : Set W} {x : Fin 3 → Sym2 W}
     {u v : W} (h : KAdj H X A x u v) : u ∈ A := by
   obtain ⟨P, hP, hPA, -⟩ := h
   exact hPA u (List.mem_of_mem_head? hP.2.1)
 
-omit [DecidableEq W] [Fintype W] in
 /-- The second vertex of an edge of the auxiliary graph lies in `A`. -/
 private theorem kAdj_mem_right {H : SimpleGraph W} {X : Set (Sym2 W)} {A : Set W}
     {x : Fin 3 → Sym2 W}
     {u v : W} (h : KAdj H X A x u v) : v ∈ A :=
   kAdj_mem_left (kAdj_symm h)
 
-omit [DecidableEq W] [Fintype W] in
 /-- An edge of `K` between ends of two different marked edges joins vertices of different colours,
 provided every clean connection between different marked edges does. -/
-theorem kAdj_col_ne [Finite W] {H : SimpleGraph W} {X : Set (Sym2 W)} {A : Set W}
+theorem kAdj_col_ne {H : SimpleGraph W} {X : Set (Sym2 W)} {A : Set W}
     {x : Fin 3 → Sym2 W}
     {col : H.Coloring Bool}
     (hdisj : ∀ i j, i ≠ j → DisjointEdges (x i) (x j))
@@ -93,7 +88,6 @@ theorem kAdj_col_ne [Finite W] {H : SimpleGraph W} {X : Set (Sym2 W)} {A : Set W
     {i j : Fin 3} (hij : i ≠ j) {u v : W} (hu : u ∈ x i) (hv : v ∈ x j)
     (h : KAdj H X A x u v) : col u ≠ col v := by
   classical
-  have := Fintype.ofFinite W
   obtain ⟨P, hP, -, hPT⟩ := h
   refine hpair i j hij u v P hu hv ⟨hP, ?_, ?_⟩
   · intro z hz hzi

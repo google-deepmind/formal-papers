@@ -50,7 +50,7 @@ open PaperLib.SimpleGraph (IsBerge)
 /-- At a triad, every `Y`-complete edge meets one of the two non-complete edges at the triad, when
 `Q` is odd. -/
 theorem complete_meets_noncomplete_at_triad
-    {V : Type*} [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
+    {V : Type*} (G : SimpleGraph V) (hG : IsBerge G)
     {n : ℕ} (H : SimpleGraph (Fin n)) (K : Set V)
     (φ : H.lineGraph ≃g G.induce K) (Y : Set V)
     (hYmajor : ∀ y ∈ Y, MajorForLineGraph G H K φ y)
@@ -63,7 +63,6 @@ theorem complete_meets_noncomplete_at_triad
     (g : Sym2 (Fin n)) (hgX : g ∈ completeEdges G H K φ Y) :
     ∃ a : Sym2 (Fin n),
       a ∈ incidentEdges H v ∧ a ∉ completeEdges G H K φ Y ∧ MeetEdges g a := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨-, -, ⟨a₁, ha₁, -⟩, ⟨a₂, ha₂, -⟩⟩ :=
     triad_facts G n H K φ Y hmin y₁ y₂ Q hQ hQY hy v hv
@@ -82,7 +81,7 @@ theorem complete_meets_noncomplete_at_triad
 /-- Two distinct non-complete edges at a branch-vertex lie one in `X₁` and one in `X₂`. So, when `Q`
 is odd, every `Y`-complete edge meets one of them. -/
 theorem complete_meets_one_of_two_noncomplete
-    {V : Type*} [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
+    {V : Type*} (G : SimpleGraph V) (hG : IsBerge G)
     {n : ℕ} (H : SimpleGraph (Fin n)) (K : Set V)
     (φ : H.lineGraph ≃g G.induce K) (Y : Set V)
     (hYmajor : ∀ y ∈ Y, MajorForLineGraph G H K φ y)
@@ -99,7 +98,6 @@ theorem complete_meets_one_of_two_noncomplete
     (g : Sym2 (Fin n)) (hgX : g ∈ completeEdges G H K φ Y) :
     MeetEdges g a₁ ∨ MeetEdges g a₂ := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨-, -, -, hXX₁, hXX₂, hX₁X₂, hsat₁, hsat₂⟩ :=
     completeEdges_extraEdges_disjoint_saturate G H K φ Y hmin y₁ y₂ Q hQ hQY hy
   have split (Xi : Set (Sym2 (Fin n)))
@@ -134,7 +132,7 @@ theorem complete_meets_one_of_two_noncomplete
 edge at the triad, then the branch has length two and the complete edge chosen at the triad lies
 outside the branch. -/
 theorem long_branch_at_triad
-    {V : Type*} [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
+    {V : Type*} (G : SimpleGraph V) (hG : IsBerge G)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H)
@@ -153,7 +151,6 @@ theorem long_branch_at_triad
     (hfinc : f ∈ incidentEdges H c) (hfX : f ∈ completeEdges G H K φ Y)
     (hctriad : Triad G H K φ Y c) :
     trackLength B = 2 ∧ f ∉ trackEdges B := by
-  have := Fintype.ofFinite V
   classical
   have hpos : 1 ≤ trackLength B := by omega
   have hbc : b ≠ c := track_ends_ne hfrom hpos
@@ -203,8 +200,6 @@ theorem same_branch_complete_shape
     (heB : e ∈ trackEdges B) (heb : b ∈ e)
     (hfinc : f ∈ incidentEdges H c) (hef : e ≠ f) (hmeet : MeetEdges f e) :
     trackLength B = 2 ∧ f ∈ trackEdges B := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite W
   have hpos : 1 ≤ trackLength B := by omega
   have hbc : b ≠ c := track_ends_ne hfrom hpos
   have hfB : f ∈ trackEdges B := by
@@ -244,8 +239,6 @@ theorem exists_branch_through_incident_edge
     (hsub : IsSubdivision J H) (b : W) (hb : b ∈ branchVertices H)
     (e : Sym2 W) (he : e ∈ incidentEdges H b) :
     ∃ (B : List W) (c : W), IsBranch H B ∧ e ∈ trackEdges B ∧ IsTrackFrom H B b c := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite W
   obtain ⟨ι, T, hι, htrack, hlen, hrev, hdisj, hnew, hcover, hedges⟩ := hsub
   have hdeg : ∀ u : U, 3 ≤ (J.neighborSet u).ncard :=
     three_le_degree_of_three_connected J hJ

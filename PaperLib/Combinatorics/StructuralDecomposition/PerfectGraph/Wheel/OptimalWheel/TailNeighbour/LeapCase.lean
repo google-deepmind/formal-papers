@@ -101,7 +101,6 @@ private theorem false_of_forward_leap_on_least_hole {V : Type*} [Finite V] {G : 
     (hYanti : AnticonnectedSet G Y) (haY : VertexComplete G a Y) (hbY : VertexComplete G b Y)
     (haz : a ≠ z) (hay : a ≠ y) (hbz : b ≠ z) (hby : b ≠ y) (haM : a ∉ M) (hbM : b ∉ M)
     (hleap : IsLeapForHole G (z :: y :: M) z y a b) : False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨-, i, hhd, -, hpl, -, hab, hnab, hAdjA, hAdjB⟩ := hleap
   have hrot : (z :: y :: M).rotate i = (z :: y :: M).rotate 1 :=
@@ -217,7 +216,6 @@ theorem no_leap_on_least_hole
         [x (t + 1)]
     ¬ ∃ a ∈ wheelSystemX x t, ∃ b ∈ wheelSystemX x t,
       IsLeapForHole G H z y a b ∨ IsLeapForHole G H y z a b := by
-  have := Fintype.ofFinite V
   classical
   dsimp only
   obtain ⟨hhole, hlen6, hnotX, hXcomp⟩ := hH
@@ -235,7 +233,7 @@ theorem no_leap_on_least_hole
     obtain ⟨m, hm⟩ := hBerge.even_of_isHoleList hhole
     simp only [holeLength, List.length_cons, hMlen] at hm
     exact ⟨m - 2, by omega⟩
-  have hnd : (z :: y :: M).Nodup := hole_nodup hhole
+  have hnd : (z :: y :: M).Nodup := hhole.nodup
   have hyM : y ∉ M := (List.nodup_cons.mp ((List.nodup_cons.mp hnd).2)).1
   have hzM : z ∉ M := fun hz => (List.nodup_cons.mp hnd).1 (by simp [hz])
   have hcons := wheel_system_tail_facts hT hTshape hA₀ hhub hu

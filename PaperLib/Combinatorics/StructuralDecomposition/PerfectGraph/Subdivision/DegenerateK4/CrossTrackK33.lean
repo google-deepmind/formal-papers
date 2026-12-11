@@ -273,7 +273,6 @@ theorem exists_k33_subgraph_of_cross_track
       s(P[P.length - 1], Q[Q.length - 1]) ∉ trackEdges R) :
     ∃ J : H.Subgraph,
       Nonempty (J.coe ≃g completeBipartiteGraph (Fin 3) (Fin 3)) := by
-  have := Fintype.ofFinite W
   classical
   obtain ⟨a, b, R₀, haP, hbQ, hR₀, hnn1, hnn2, hnn3, hnn4⟩ := hcross
   obtain ⟨R, i, j, hiP, hjQ, hR, hRlen, hRint, hsub⟩ :=

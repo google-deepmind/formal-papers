@@ -78,7 +78,7 @@ theorem exists_pos_of_yEdge (hC : IsHoleList G C) {a b : V} (ha : a ∈ C) (hb :
   obtain ⟨i, hi, hia⟩ := List.getElem_of_mem ha
   obtain ⟨j, hj, hjb⟩ := List.getElem_of_mem hb
   have hadj : G.Adj (C[i]'hi) (C[j]'hj) := by rw [hia, hjb]; exact hE.1
-  rcases (hole_adj_iff hC hi hj).mp hadj with h | h
+  rcases (hC.adj_iff hi hj).mp hadj with h | h
   · refine ⟨i, hi, ?_, Or.inl ⟨?_, ?_⟩⟩
     · exact ⟨a, b, by rw [Nat.mod_eq_of_lt hi, List.getElem?_eq_getElem hi, hia],
         by rw [← h, List.getElem?_eq_getElem hj, hjb], hE⟩
@@ -93,12 +93,11 @@ theorem exists_pos_of_yEdge (hC : IsHoleList G C) {a b : V} (ha : a ∈ C) (hb :
 /-! ### Three `Y`-complete edges give two disjoint ones -/
 
 /-- A hole with at least three `Y`-complete edges carries two disjoint `Y`-complete edges. -/
-private theorem exists_disjoint_yEdges [Finite V] (hC : IsHoleList G C)
+private theorem exists_disjoint_yEdges (hC : IsHoleList G C)
     (h3 : 3 ≤ yEdgeCount G Y C) :
     ∃ a b c d : V, a ∈ C ∧ b ∈ C ∧ c ∈ C ∧ d ∈ C ∧
       EdgeComplete G Y a b ∧ EdgeComplete G Y c d ∧
       a ≠ c ∧ a ≠ d ∧ b ≠ c ∧ b ≠ d := by
-  have := Fintype.ofFinite V
   classical
   have hn4 : 4 ≤ C.length := hC.1
   have hn : 0 < C.length := by omega
@@ -142,7 +141,7 @@ private theorem exists_disjoint_yEdges [Finite V] (hC : IsHoleList G C)
 
 /-- A hole of length at least six, disjoint from a nonempty anticonnected `Y` and carrying at least
 three `Y`-complete edges, is the rim of a wheel with hub `Y`. -/
-private theorem isWheel_of_three_yEdges' [Finite V] (hC : IsHoleList G C) (hlen : 6 ≤ holeLength C)
+private theorem isWheel_of_three_yEdges' (hC : IsHoleList G C) (hlen : 6 ≤ holeLength C)
     (hYne : Y.Nonempty) (hYa : AnticonnectedSet G Y) (hCY : ∀ v ∈ C, v ∉ Y)
     (h3 : 3 ≤ yEdgeCount G Y C) : IsWheel G C Y :=
   ⟨hC, hlen, hYne, hYa, hCY, exists_disjoint_yEdges hC h3⟩
@@ -151,11 +150,10 @@ private theorem isWheel_of_three_yEdges' [Finite V] (hC : IsHoleList G C) (hlen 
 
 /-- The rim of a wheel that carries two `Y`-complete edges meeting in a common vertex carries at
 least three `Y`-complete edges. -/
-private theorem three_le_yEdgeCount [Finite V] (hC : IsHoleList G C) (hw : IsWheel G C Y)
+private theorem three_le_yEdgeCount (hC : IsHoleList G C) (hw : IsWheel G C Y)
     {c₁ c₂ c₃ : V} (h1C : c₁ ∈ C) (h2C : c₂ ∈ C) (h3C : c₃ ∈ C) (h13 : c₁ ≠ c₃)
     (hE1 : EdgeComplete G Y c₁ c₂) (hE2 : EdgeComplete G Y c₂ c₃) :
     3 ≤ yEdgeCount G Y C := by
-  have := Fintype.ofFinite V
   classical
   have hn4 : 4 ≤ C.length := hC.1
   have hn : 0 < C.length := by omega
@@ -253,7 +251,6 @@ theorem exactly_four_yEdges [Finite V] (G : SimpleGraph V) (hG : InF8 G)
     (C : List V) (Y : Set V) (hopt : OptimalWheel G C Y)
     (hmin : ∀ C' : List V, IsWheel G C' Y → yEdgeCount G Y C ≤ yEdgeCount G Y C') :
     yEdgeCount G Y C = 4 := by
-  have := Fintype.ofFinite V
   classical
   have hw : IsWheel G C Y := hopt.1
   have hC : IsHoleList G C := hw.isHoleList

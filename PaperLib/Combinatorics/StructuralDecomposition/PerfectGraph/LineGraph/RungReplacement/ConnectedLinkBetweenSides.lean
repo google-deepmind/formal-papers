@@ -52,15 +52,15 @@ theorem enlargement_or_balancedSkewPartition_of_connected_link {V U W : Type*} [
     (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
     (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B)
     (Y : Set V) (hYne : Y.Nonempty) (hYanti : AnticonnectedSet G Y)
-    (hYdom : ∀ y ∈ Y, IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) y)
+    (hYdom : ∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y)
     (hYmax : ∀ Y' : Set V, Y ⊆ Y' → AnticonnectedSet G Y' →
-      (∀ y ∈ Y', IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) y) → Y' = Y)
+      (∀ y ∈ Y', IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y) → Y' = Y)
     (X X₀ X₁ Rset S T : Set V)
     (hX : X = {x : V | VertexComplete G x Y})
     (hRset : Rset = {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
       e ∈ trackEdges B ∧ x = (↑(φ ⟨e, he⟩) : V)})
     (hX₀ : X₀ = X \ K)
-    (hX₁ : X₁ = X ∩ (NSet G H K φ c₁ ∪ NSet G H K φ c₂))
+    (hX₁ : X₁ = X ∩ (vertexStar G H K φ c₁ ∪ vertexStar G H K φ c₂))
     (hS : S = Rset \ X₁) (hT : T = (K \ Rset) \ X₁)
     (F : Set V) (hFconn : ConnectedSet G F)
     (hFdisj : ∀ x ∈ F, x ∉ X₀ ∪ X₁ ∪ Y)
@@ -90,7 +90,7 @@ theorem enlargement_or_balancedSkewPartition_of_connected_link {V U W : Type*} [
     simpa [B', trackLength] using hodd
   have hlen' : 3 ≤ trackLength B' := by
     simpa [B', trackLength] using hlen
-  have hN (c : W) : NSet G H' K φ' (ψ c) = NSet G H K φ c := by
+  have hN (c : W) : vertexStar G H' K φ' (ψ c) = vertexStar G H K φ c := by
     ext x
     constructor
     · rintro ⟨e', he', hec', hx⟩
@@ -115,12 +115,12 @@ theorem enlargement_or_balancedSkewPartition_of_connected_link {V U W : Type*} [
       · exact (mem_incidentEdges_map ψ c e).mpr hec
       · exact hx.trans (phi_bridge ψ φ e he).symm
   have hYdom' : ∀ y ∈ Y,
-      IsDominantFor G (NSet G H' K φ' (ψ c₁)) (NSet G H' K φ' (ψ c₂)) y := by
+      IsDominantFor G (vertexStar G H' K φ' (ψ c₁)) (vertexStar G H' K φ' (ψ c₂)) y := by
     intro y hy
     simpa only [hN c₁, hN c₂] using hYdom y hy
   have hYmax' : ∀ Y' : Set V, Y ⊆ Y' → AnticonnectedSet G Y' →
-      (∀ y ∈ Y', IsDominantFor G (NSet G H' K φ' (ψ c₁))
-        (NSet G H' K φ' (ψ c₂)) y) → Y' = Y := by
+      (∀ y ∈ Y', IsDominantFor G (vertexStar G H' K φ' (ψ c₁))
+        (vertexStar G H' K φ' (ψ c₂)) y) → Y' = Y := by
     intro Y' hsub hanti hdom
     apply hYmax Y' hsub hanti
     intro y hy
@@ -133,7 +133,7 @@ theorem enlargement_or_balancedSkewPartition_of_connected_link {V U W : Type*} [
     rw [← rungSet_map ψ φ B']
     rw [hmapback]
   have hX₁' : X₁ = X ∩
-      (NSet G H' K φ' (ψ c₁) ∪ NSet G H' K φ' (ψ c₂)) := by
+      (vertexStar G H' K φ' (ψ c₁) ∪ vertexStar G H' K φ' (ψ c₂)) := by
     rw [hN c₁, hN c₂]
     exact hX₁
   have hFcard : F.ncard ≤ Fintype.card V := by

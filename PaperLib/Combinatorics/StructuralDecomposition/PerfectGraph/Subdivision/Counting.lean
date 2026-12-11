@@ -256,7 +256,6 @@ theorem edgeSet_ncard_lt_of_ne_top {U' : Type*} [Finite U'] (J' : SimpleGraph U'
     (hJ' : IsKConnected J' 3) (S : J'.Subgraph) (hSne : S ≠ ⊤)
     {W : Type*} (Dg : SimpleGraph W) (φ : S.coe ≃g Dg) :
     Dg.edgeSet.ncard < J'.edgeSet.ncard := by
-  have := Fintype.ofFinite U'
   classical
   have hcard : Dg.edgeSet.ncard = S.coe.edgeSet.ncard := by
     simpa only [Nat.card_coe_set_eq] using (Nat.card_congr φ.symm.mapEdgeSet)

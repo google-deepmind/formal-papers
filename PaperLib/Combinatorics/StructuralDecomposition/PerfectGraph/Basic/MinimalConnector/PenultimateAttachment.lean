@@ -76,8 +76,8 @@ private theorem getElem_succ_notMem {V : Type*} {G : SimpleGraph V} {Q R : List 
     (hinter : {x : V | x ∈ R} ∩ {x : V | x ∈ Q} = {z}) {p : ℕ} (hp1 : p + 1 < Q.length) :
     Q[p + 1]'hp1 ∉ ({w : V | w ∈ Q.take (p + 1)} ∪ {w : V | w ∈ R.take (R.length - 1)}) ∪
       {w : V | w ∈ Q.drop (p + 2)} := by
-  have hQnd : Q.Nodup := path_nodup hQ.1
-  have hRnd : R.Nodup := path_nodup hR.1
+  have hQnd : Q.Nodup := hQ.1.nodup
+  have hRnd : R.Nodup := hR.1.nodup
   have hRpos : 0 < R.length := path_length_pos hR.1
   have hRlast : R[R.length - 1]'(by omega) = z := getElem_last_of_getLast? hR.2.2 hRpos
   rintro ((hxA | hxC) | hxB)
@@ -116,11 +116,10 @@ private theorem penultimate_adj_close {V : Type*} [Finite V]
     (p q : ℕ) (hp : p < Q.length) (hq : q < Q.length)
     (hyp : G.Adj (R[R.length - 2]'(by omega)) (Q[p]'hp))
     (hyq : G.Adj (R[R.length - 2]'(by omega)) (Q[q]'hq)) : q ≤ p + 1 := by
-  have := Fintype.ofFinite V
   classical
   set y : V := R[R.length - 2]'(by omega) with hy
   have hQpos : 0 < Q.length := path_length_pos hQ.1
-  have hQnd : Q.Nodup := path_nodup hQ.1
+  have hQnd : Q.Nodup := hQ.1.nodup
   have hQ0 : Q[0]'hQpos = v 0 :=
     getElem_zero_of_head? hQ.2.1 hQpos
   have hQlast : Q[Q.length - 1]'(by omega) = v 1 :=
@@ -221,12 +220,11 @@ theorem penultimate_neighbours_on_path_of_minimal
           ∀ (d : ℕ) (hd : d < Q.length),
             G.Adj (R[R.length - 2]'(by omega)) (Q[d]'hd) ↔
               d = s ∨ d = s + 1) := by
-  have := Fintype.ofFinite V
   classical
   let y : V := R[R.length - 2]'(by omega)
   have hQpos : 0 < Q.length := path_length_pos hQ.1
-  have hQnd : Q.Nodup := path_nodup hQ.1
-  have hRnd : R.Nodup := path_nodup hR.1
+  have hQnd : Q.Nodup := hQ.1.nodup
+  have hRnd : R.Nodup := hR.1.nodup
   have hQ0 : Q[0]'hQpos = v 0 :=
     getElem_zero_of_head? hQ.2.1 hQpos
   have hQlast : Q[Q.length - 1]'(by omega) = v 1 :=
@@ -236,7 +234,7 @@ theorem penultimate_neighbours_on_path_of_minimal
   have hRlast : R[R.length - 1]'(by omega) = z :=
     getElem_last_of_getLast? hR.2.2 (by omega)
   have hyz : G.Adj y z := by
-    have h := (hR.adj_iff (R.length - 2) (R.length - 1) (by omega) (by omega)).2
+    have h := (hR.adj_iff (i := R.length - 2) (j := R.length - 1) (by omega) (by omega)).2
       (Or.inl (by omega))
     simpa [y, hRlast] using h
   obtain ⟨t, ht, htz⟩ := List.getElem_of_mem hzQ

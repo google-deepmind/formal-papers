@@ -40,9 +40,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 private theorem pathList_three {G : SimpleGraph V} {a b c : V}
     (hab : G.Adj a b) (hbc : G.Adj b c) (hacne : a ≠ c)
     (hac : ¬ G.Adj a c) :
@@ -67,7 +66,6 @@ private theorem pathList_three {G : SimpleGraph V} {a b c : V}
       | exact iff_of_false (fun h => hac h.symm) (by decide)
   exact fun i j hi hj => key i j (by simpa using hi) (by simpa using hj) hi hj
 
-omit [DecidableEq V] [Fintype V] in
 /-- The last vertex of the trajectory is a right star when `b₀` is complete to the tail. -/
 private theorem last_isRightStar_of_complete_tail [Finite V]
     {G : SimpleGraph V} (hG : IsBerge G)
@@ -78,11 +76,10 @@ private theorem last_isRightStar_of_complete_tail [Finite V]
       IsTwoBreaker G A' C' B' a' R' b' Q)
     {A C B : Set V} {a₀ b₀ : V} {R₀ x : List V} {i : ℕ}
     (hK : StronglyMaximalStaircase G A C B a₀ R₀ b₀)
-    (d : OptimalTrajectoryData G A C B a₀ b₀ R₀ x i)
+    (d : OptimalTrajectoryData G A C B a₀ b₀ x i)
     (hbW : VertexComplete G b₀ {z : V | z ∈ d.w})
     (hrne : d.r ≠ a₀) :
     IsRightStar G A C B d.last := by
-  have := Fintype.ofFinite V
   classical
   have hStair := hK.1.1
   have hS := hStair.stepConnected
@@ -143,18 +140,16 @@ private theorem last_isRightStar_of_complete_tail [Finite V]
     A C B a₀ b₀ R₀ hK (d.r :: d.w) d.r d.last d.trajectory_antipath
     hInt ⟨hrleft, hrright⟩ ⟨hlastRightDiag, hlastNotLeft⟩).2
 
-omit [DecidableEq V] [Fintype V] in
 /-- If the trajectory ends in a right star and `b₀` is complete to the tail, then `a₀` sees `r`,
 since otherwise `(r :: w) ++ [a, b₀, a₀]` forms an odd hole in the complement. -/
-private theorem left_end_adj_of_last_rightStar [Finite V]
+private theorem left_end_adj_of_last_rightStar
     {G : SimpleGraph V} (hG : IsBerge G)
     {A C B : Set V} {a₀ b₀ : V} {R₀ x : List V} {i : ℕ}
     (hK : StronglyMaximalStaircase G A C B a₀ R₀ b₀)
-    (d : OptimalTrajectoryData G A C B a₀ b₀ R₀ x i)
+    (d : OptimalTrajectoryData G A C B a₀ b₀ x i)
     (hbW : VertexComplete G b₀ {z : V | z ∈ d.w})
     (hrne : d.r ≠ a₀) (hlastStar : IsRightStar G A C B d.last) :
     G.Adj a₀ d.r := by
-  have := Fintype.ofFinite V
   classical
   by_contra hnra
   have hStair := hK.1.1
@@ -232,7 +227,6 @@ private theorem left_end_adj_of_last_rightStar [Finite V]
   simp only [holeLength, List.length_append, List.length_cons, List.length_nil] at hke
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let the staircase `(A, C, B)` with banister `a₀-R₀-b₀` be strongly maximal, let `x` be a
 right-sequence, and let `x[i]` be its first term not adjacent to `a₀`, with the data of
 `OptimalTrajectoryData`. If `b₀` is complete to the tail, then `a₀` is adjacent to `r` and the last
@@ -250,7 +244,7 @@ theorem left_end_adj_and_last_rightStar [Finite V]
     (hx : IsRightSequence G A C B x)
     {i : ℕ} (hi : i < x.length)
     (hprev : ∀ (j : ℕ) (hj : j < i), G.Adj x[j] a₀)
-    (d : OptimalTrajectoryData G A C B a₀ b₀ R₀ x i)
+    (d : OptimalTrajectoryData G A C B a₀ b₀ x i)
     (hbW : VertexComplete G b₀ {z : V | z ∈ d.w}) :
     G.Adj a₀ d.r ∧ IsRightStar G A C B d.last := by
   have hrne : d.r ≠ a₀ := by

@@ -45,7 +45,7 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
 /-- The set of edges of `H` whose underlying unordered pair belongs to `X`. -/
 @[expose] def edgeSubtypeSet (H : SimpleGraph W) (X : Set (Sym2 W)) : Set H.edgeSet :=
@@ -83,22 +83,18 @@ variable {H : SimpleGraph W} {ι : Fin 4 → W} {T : Fin 4 → Fin 4 → List W}
     (_ : (⊤ : SimpleGraph (Fin 4)).Adj u v), trackEdges (T u v))
 
 include hι htrack hlen hrev hdisj hnew hcover hedges in
-omit [Fintype W] [DecidableEq W] in
 /-- The branch-vertices of a subdivision of `K₄` are the images of the four original vertices. -/
 private theorem branchVertices_eq_range [Finite W] : branchVertices H = Set.range ι := by
-  have := Fintype.ofFinite W
   apply Set.Subset.antisymm
   · exact branchVertices_subset_range htrack hrev hdisj hcover hedges
   · exact range_subset_branchVertices hι htrack hlen hdisj hnew
       (fun u => by rw [k4_neighbor_ncard])
 
 include hι htrack hlen hrev hdisj hnew hcover hedges in
-omit [DecidableEq W] [Fintype W] in
 /-- Each branch-vertex of a subdivision of `K₄` has degree `3`. -/
 private theorem branch_degree_eq_three [Finite W] (u : Fin 4) :
     (H.neighborSet (ι u)).ncard = 3 := by
   classical
-  have := Fintype.ofFinite W
   apply le_antisymm
   · calc
       (H.neighborSet (ι u)).ncard ≤
@@ -111,24 +107,20 @@ private theorem branch_degree_eq_three [Finite W] (u : Fin 4) :
     exact mem_branchVertices_iff.mp hrange
 
 include hι htrack hlen hrev hdisj hnew hcover hedges in
-omit [DecidableEq W] [Fintype W] in
 /-- Each branch-vertex of a subdivision of `K₄` has three incident edges. -/
 private theorem incidentEdges_ncard_eq_three [Finite W] {w : W} (hw : w ∈ branchVertices H) :
     (incidentEdges H w).ncard = 3 := by
   classical
-  have := Fintype.ofFinite W
   rw [branchVertices_eq_range hι htrack hlen hrev hdisj hnew hcover hedges] at hw
   obtain ⟨u, rfl⟩ := hw
   rw [incidentEdges_ncard,
     branch_degree_eq_three hι htrack hlen hrev hdisj hnew hcover hedges]
 
 include hι htrack hlen hrev hdisj hnew hcover hedges in
-omit [DecidableEq W] [Fintype W] in
 /-- Every subdividing track of a subdivision of `K₄` is a branch. -/
 private theorem subdividingTrack_isBranch [Finite W] {u v : Fin 4}
     (huv : (⊤ : SimpleGraph (Fin 4)).Adj u v) : IsBranch H (T u v) := by
   classical
-  have := Fintype.ofFinite W
   have hbv : branchVertices H = Set.range ι :=
     branchVertices_eq_range hι htrack hlen hrev hdisj hnew hcover hedges
   refine isBranch_of_ends_branch (htrack u v huv)
@@ -139,7 +131,6 @@ private theorem subdividingTrack_isBranch [Finite W] {u v : Fin 4}
   · rw [hbv]; exact ⟨v, rfl⟩
 
 include hedges in
-omit [Fintype W] [DecidableEq W] in
 /-- Every edge of `H` lies on one of the subdividing tracks. -/
 private theorem edge_mem_some_track {e : Sym2 W} (he : e ∈ H.edgeSet) :
     ∃ u v : Fin 4, ∃ _huv : (⊤ : SimpleGraph (Fin 4)).Adj u v,
@@ -148,7 +139,6 @@ private theorem edge_mem_some_track {e : Sym2 W} (he : e ∈ H.edgeSet) :
   simp only [Set.mem_iUnion] at he
   exact he
 
-omit [Fintype W] [DecidableEq W] in
 /-- A triangle of `L(H)` is the star of a branch vertex. -/
 private theorem lineTriangle_common [Finite W] (hbip : H.IsBipartite) {e₁ e₂ e₃ : H.edgeSet}
     (h12 : H.lineGraph.Adj e₁ e₂) (h23 : H.lineGraph.Adj e₂ e₃)
@@ -156,7 +146,6 @@ private theorem lineTriangle_common [Finite W] (hbip : H.IsBipartite) {e₁ e₂
     ∃ w ∈ branchVertices H,
       (e₁ : Sym2 W) ∈ incidentEdges H w ∧ (e₂ : Sym2 W) ∈ incidentEdges H w ∧
         (e₃ : Sym2 W) ∈ incidentEdges H w := by
-  have := Fintype.ofFinite W
   obtain ⟨hne12, a, ha1, ha2⟩ := SimpleGraph.lineGraph_adj_iff_exists.mp h12
   obtain ⟨hne23, b, hb2, hb3⟩ := SimpleGraph.lineGraph_adj_iff_exists.mp h23
   obtain ⟨hne31, c, hc3, hc1⟩ := SimpleGraph.lineGraph_adj_iff_exists.mp h31
@@ -182,13 +171,11 @@ private theorem lineTriangle_common [Finite W] (hbip : H.IsBipartite) {e₁ e₂
     exact hcard
   exact ⟨w, hwb, ⟨e₁.2, hw1⟩, ⟨e₂.2, hw2⟩, ⟨e₃.2, hw3⟩⟩
 
-omit [Fintype W] [DecidableEq W] in
 /-- Two line-graph vertices meeting at a non-branch vertex form a flat edge. -/
 private theorem flatAdj_of_common_nonbranch [Finite W] (hbip : H.IsBipartite) {e f : H.edgeSet}
     {w : W}
     (hef : e ≠ f) (hwe : w ∈ (e : Sym2 W)) (hwf : w ∈ (f : Sym2 W))
     (hwb : w ∉ branchVertices H) : FlatAdj H.lineGraph e f := by
-  have := Fintype.ofFinite W
   refine ⟨(SimpleGraph.lineGraph_adj_iff_exists).mpr ⟨hef, w, hwe, hwf⟩, ?_⟩
   rintro ⟨g, heg, hfg⟩
   obtain ⟨hneeg, a, hae, hag⟩ := SimpleGraph.lineGraph_adj_iff_exists.mp heg
@@ -214,14 +201,12 @@ private theorem flatAdj_of_common_nonbranch [Finite W] (hbip : H.IsBipartite) {e
   exact Set.ncard_le_ncard hsub (Set.toFinite _)
 
 include hι htrack hlen hrev hdisj hnew hcover hedges in
-omit [DecidableEq W] [Fintype W] in
 /-- A flat step cannot leave one subdividing track. -/
 private theorem flatAdj_closed_track [Finite W] {u v : Fin 4}
     (huv : (⊤ : SimpleGraph (Fin 4)).Adj u v) {e f : H.edgeSet}
     (heT : (e : Sym2 W) ∈ trackEdges (T u v)) (hef : FlatAdj H.lineGraph e f) :
     (f : Sym2 W) ∈ trackEdges (T u v) := by
   classical
-  have := Fintype.ofFinite W
   obtain ⟨hne, w, hwe, hwf⟩ := SimpleGraph.lineGraph_adj_iff_exists.mp hef.1
   have hwb : w ∉ branchVertices H := by
     intro hbranch
@@ -281,7 +266,6 @@ private theorem flatAdj_closed_track [Finite W] {u v : Fin 4}
   · exact absurd hwT' (hdisj u v p q huv hpq hs w hwTint)
 
 include hι htrack hlen hrev hdisj hnew hcover hedges in
-omit [DecidableEq W] [Fintype W] in
 /-- All edges of one subdividing track lie in one flat component of the line graph. -/
 private theorem trackEdges_flat_reachable [Finite W] (hbip : H.IsBipartite) {u v : Fin 4}
     (huv : (⊤ : SimpleGraph (Fin 4)).Adj u v) {e f : H.edgeSet}
@@ -289,7 +273,6 @@ private theorem trackEdges_flat_reachable [Finite W] (hbip : H.IsBipartite) {u v
     (hf : (f : Sym2 W) ∈ trackEdges (T u v)) :
     Relation.ReflTransGen (FlatAdj H.lineGraph) e f := by
   classical
-  have := Fintype.ofFinite W
   let q := T u v
   have hq : IsTrackFrom H q (ι u) (ι v) := htrack u v huv
   obtain ⟨⟨-, hnd, hadjq⟩, -, -⟩ := hq
@@ -342,7 +325,6 @@ private theorem trackEdges_flat_reachable [Finite W] (hbip : H.IsBipartite) {u v
   exact ((@Relation.ReflTransGen.stdSymm _ _ ⟨fun _ _ => flatAdj_symm⟩).symm _ _ hir).trans hjr
 
 include hι htrack hlen hrev hdisj hnew hcover hedges in
-omit [DecidableEq W] [Fintype W] in
 /-- The three edges incident to a branch-vertex form a triangle in the line graph whose underlying
 set of edges is the star of that vertex. -/
 private theorem exists_triangle_of_branchVertex [Finite W] {w : W} (hwb : w ∈ branchVertices H) :
@@ -350,7 +332,6 @@ private theorem exists_triangle_of_branchVertex [Finite W] {w : W} (hwb : w ∈ 
       H.lineGraph.Adj E₁ E₂ ∧ H.lineGraph.Adj E₂ E₃ ∧ H.lineGraph.Adj E₃ E₁ ∧
       incidentEdges H w = {(E₁ : Sym2 W), (E₂ : Sym2 W), (E₃ : Sym2 W)} := by
   classical
-  have := Fintype.ofFinite W
   have hc := incidentEdges_ncard_eq_three hι htrack hlen hrev hdisj hnew hcover hedges hwb
   obtain ⟨e₁, e₂, e₃, h12, h13, h23, hstar⟩ := Set.ncard_eq_three.mp hc
   have hm₁ : e₁ ∈ incidentEdges H w := by rw [hstar]; simp
@@ -368,7 +349,6 @@ end Setup
 
 /-! ### The two intrinsic dictionaries -/
 
-omit [DecidableEq W] [Fintype W] in
 /-- Let `H` be a bipartite subdivision of `K₄`, and let `X` be a set of edges of `H`. Then `X` is
 local for the line graph of `H` exactly when, as a set of vertices of the line graph, it lies in a
 triangle or in one flat component. -/
@@ -376,7 +356,6 @@ theorem localForLineGraph_iff_intrinsic [Finite W] {H : SimpleGraph W}
     (hsub : IsSubdivision (⊤ : SimpleGraph (Fin 4)) H) (hbip : H.IsBipartite)
     (X : Set (Sym2 W)) (hX : X ⊆ H.edgeSet) :
     LocalForLineGraph H X ↔ IntrinsicLocal H.lineGraph (edgeSubtypeSet H X) := by
-  have := Fintype.ofFinite W
   classical
   obtain ⟨ι, T, hι, htrack, hlen, hrev, hdisj, hnew, hcover, hedges⟩ := hsub
   have hdeg : ∀ u : Fin 4, 3 ≤ ((⊤ : SimpleGraph (Fin 4)).neighborSet u).ncard :=
@@ -453,7 +432,6 @@ theorem localForLineGraph_iff_intrinsic [Finite W] {H : SimpleGraph W}
             exact flatAdj_closed_track hι htrack hlen hrev hdisj hnew hcover hedges huv ih hstep
         exact hclosed _ hr
 
-omit [DecidableEq W] [Fintype W] in
 /-- Let `H` be a bipartite subdivision of `K₄`, and let `X` be a set of unordered pairs. Then `X`
 saturates the line graph of `H` exactly when the edges of `H` in `X`, as a set of vertices of the
 line graph, miss at most one vertex of each triangle. -/
@@ -461,7 +439,6 @@ theorem saturatesLineGraph_iff_intrinsic [Finite W] {H : SimpleGraph W}
     (hsub : IsSubdivision (⊤ : SimpleGraph (Fin 4)) H) (hbip : H.IsBipartite)
     (X : Set (Sym2 W)) :
     SaturatesLineGraph H X ↔ IntrinsicSaturates H.lineGraph (edgeSubtypeSet H X) := by
-  have := Fintype.ofFinite W
   classical
   obtain ⟨ι, T, hι, htrack, hlen, hrev, hdisj, hnew, hcover, hedges⟩ := hsub
   constructor

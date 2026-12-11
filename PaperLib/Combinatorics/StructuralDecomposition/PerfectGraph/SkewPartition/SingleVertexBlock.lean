@@ -76,11 +76,11 @@ private theorem no_odd_path_star {H : SimpleGraph V}
     have hm1 : (p[k - 1]'(by omega)) ∈ Nw := by
       refine (hNw _).mpr ?_
       rw [← hkw]
-      exact (path_adj_iff hp.isPathList hk (by omega)).mpr (Or.inr (by omega))
+      exact (hp.isPathList.adj_iff hk (by omega)).mpr (Or.inr (by omega))
     have hm2 : (p[k + 1]'(by omega)) ∈ Nw := by
       refine (hNw _).mpr ?_
       rw [← hkw]
-      exact (path_adj_iff hp.isPathList hk (by omega)).mpr (Or.inl rfl)
+      exact (hp.isPathList.adj_iff hk (by omega)).mpr (Or.inl rfl)
     have h1 := hend (k - 1) (by omega) hm1
     have h2 := hend (k + 1) (by omega) hm2
     rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2 <;> omega
@@ -221,7 +221,7 @@ private theorem balanced_of_edge {G : SimpleGraph V} {x y : V} (hxy : G.Adj x y)
     have h2 : (p[2]'(by omega)) ∈ interior p :=
       getElem_mem_interior hp.isAntipathList.isPathList (by omega) (by omega) (by omega)
     have hadj12 : Gᶜ.Adj (p[1]'(by omega)) (p[2]'(by omega)) :=
-      (path_adj_iff hp.isAntipathList.isPathList (by omega) (by omega)).mpr (Or.inl rfl)
+      (hp.isAntipathList.isPathList.adj_iff (by omega) (by omega)).mpr (Or.inl rfl)
     have hne12 : (p[1]'(by omega)) ≠ (p[2]'(by omega)) := hadj12.ne
     have hb1 := hint _ h1
     have hb2 := hint _ h2
@@ -270,8 +270,8 @@ private theorem balanced_star {G : SimpleGraph V} (hG : IsBerge G) (a₁ : V) (N
     have hvNc : Gᶜ.Adj a₁ v :=
       (SimpleGraph.compl_adj G a₁ v).mpr ⟨Ne.symm hvne, fun h => hv (hNB' ((hN v).mpr h))⟩
     by_cases hcase : ∀ x ∈ interior p, x ∈ N
-    · refine no_odd_path_star (H :=
-      Gᶜ) (fun _ hc => hG.even_of_isHoleList_compl hc) a₁ {z : V | Gᶜ.Adj a₁ z}
+    · refine no_odd_path_star (H := Gᶜ)
+        (fun _ hc => hG.even_of_isHoleList_compl hc) a₁ {z : V | Gᶜ.Adj a₁ z}
         (fun _ => Iff.rfl) u v p huNc hvNc hnadjc hp' ?_ hodd'
       intro x hx hxc
       exact ((SimpleGraph.compl_adj G a₁ x).mp hxc).2 ((hN x).mp (hcase x hx))
@@ -297,10 +297,10 @@ private theorem balanced_star {G : SimpleGraph V} (hG : IsBerge G) (a₁ : V) (N
         exact ((SimpleGraph.compl_adj G w _).mp hadji).2 (hcomp _ hzN)
       have hadj1 : Gᶜ.Adj w (p[k - 1]'(by omega)) := by
         rw [← hkw]
-        exact (path_adj_iff hp'.isPathList hk (by omega)).mpr (Or.inr (by omega))
+        exact (hp'.isPathList.adj_iff hk (by omega)).mpr (Or.inr (by omega))
       have hadj2 : Gᶜ.Adj w (p[k + 1]'(by omega)) := by
         rw [← hkw]
-        exact (path_adj_iff hp'.isPathList hk (by omega)).mpr (Or.inl rfl)
+        exact (hp'.isPathList.adj_iff hk (by omega)).mpr (Or.inl rfl)
       have h1 := hnotint (k - 1) (by omega) hadj1
       have h2 := hnotint (k + 1) (by omega) hadj2
       rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2 <;> omega

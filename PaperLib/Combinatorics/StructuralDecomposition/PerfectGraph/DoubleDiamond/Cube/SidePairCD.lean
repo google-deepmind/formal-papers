@@ -58,7 +58,6 @@ theorem false_of_component_and_anticomponent_cd [Finite V] {G : SimpleGraph V} {
     (Y₁ : Set V) (hY₁ : IsAnticomponent G Y Y₁) (hY₁ne : Y₁.Nonempty)
     (hcomp : G.IsCompleteBetween Y₁ (C ∪ D)) :
     False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨⟨⟨hBerge, -⟩, -⟩, -⟩ := id hG
   obtain ⟨⟨⟨-, dAC, dAD, dBC, dBD, -⟩, ⟨a', ha'⟩, -, ⟨c', hc'⟩, -⟩, -, -, hsqCD⟩ := hcube.1

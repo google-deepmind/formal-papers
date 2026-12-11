@@ -45,7 +45,6 @@ then `w` is adjacent to `b₁`. -/
 private theorem adj_hub_of_subsingleton_outside {U : Type*} [Finite U] {J : SimpleGraph U}
     (hJ : IsKConnected J 3) {b₁ b₂ w : U}
     (hout : {p : U | J.Adj w p ∧ p ≠ b₁ ∧ p ≠ b₂}.Subsingleton) : J.Adj w b₁ := by
-  have := Fintype.ofFinite U
   classical
   have hdegw : 3 ≤ (J.neighborSet w).ncard := three_le_degree_of_three_connected J hJ w
   obtain ⟨p, hwp, hpb₁, hpb₂⟩ := exists_mem_ne_two hdegw b₁ b₂
@@ -74,7 +73,6 @@ private theorem pathLength_eq_zero_to_hub {V U : Type*} [Finite U] {G : SimpleGr
       ¬ stripSystemNuv S N w p ⊆ X)
     {w : U} (hwb₁ : w ≠ b₁) (hwb₂ : w ≠ b₂) (hwb₁adj : J.Adj w b₁) :
     pathLength (R w b₁) = 0 := by
-  have := Fintype.ofFinite U
   classical
   have hdegw : 3 ≤ (J.neighborSet w).ncard := three_le_degree_of_three_connected J hJ w
   obtain ⟨p, hwp, hpb₁, hpb₂⟩ := exists_mem_ne_two hdegw b₁ b₂

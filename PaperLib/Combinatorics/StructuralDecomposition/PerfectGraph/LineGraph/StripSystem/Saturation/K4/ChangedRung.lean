@@ -41,14 +41,13 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V U : Type*} [Fintype V] [DecidableEq V] [Fintype U]
+variable {V U : Type*}
   {G : SimpleGraph V} {J : SimpleGraph U} {S : U → U → Set V} {N : U → Set V}
   {R R' : U → U → List V} {r r' : U → U → V}
 
-omit [Fintype U] [DecidableEq V] [Fintype V] in
 /-- If `r b a ∉ N a`, then `r b a` has no neighbour on `R' b a`, since otherwise `y` would link onto
 the triangle of first ends at `a`. -/
-private theorem not_adj_end_rung_of_not_mem_N [Finite U] [Finite V]
+private theorem not_adj_end_rung_of_not_mem_N [Finite U]
     (hG : IsBerge G) (hJ : IsKConnected J 3) (hSN : IsJStripSystem G J S N)
     (hR' : ∀ u v, J.Adj u v → IsUVRung G J S N u v (R' u v))
     (hsym' : ∀ u v, J.Adj u v → R' v u = (R' u v).reverse)
@@ -63,8 +62,6 @@ private theorem not_adj_end_rung_of_not_mem_N [Finite U] [Finite V]
     (htout : ∀ v, v = c ∨ v = d → t ∉ R' a v)
     (htanti : ∀ v, v = c ∨ v = d → ∀ x ∈ R' a v, ¬ G.Adj t x) :
     ∀ x ∈ R' b a, ¬ G.Adj t x := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   have hbadA : ¬ (G.Adj y (r' a d) ∧ G.Adj y (r' a c)) := by
     rintro ⟨hyd, hyc⟩
@@ -95,14 +92,13 @@ private theorem not_adj_end_rung_of_not_mem_N [Finite U] [Finite V]
     ⟨r' c a, h'.last_mem hac, (hclean a (Or.inl rfl) c (Or.inl rfl) _ (h'.last_mem hac)).mpr rfl⟩
     (hnone _ (h'.head_mem hab)) hbadA
 
-omit [Fintype U] [DecidableEq V] [Fintype V] in
 /-- Let `(S, N)` be a `J`-strip system in a Berge graph `G`, where `J` is 3-connected, and let `a,
 b, c, d` be four pairwise adjacent vertices of `J`. Let `R` and `R'` be choices of rungs with named
 ends `r` and `r'`, where `R'` is symmetric. Let `y` be a vertex outside the system that is adjacent
 to `r b a` and has no neighbour on `R' a b`. Suppose that for `u ∈ {a, b}` and `v ∈ {c, d}`, the
 only neighbour of `y` on `R' u v` is `r' v u`. If `R' b c` and `R' c d` have length zero, then `R a
 b` has length zero. -/
-theorem pathLength_changed_rung_eq_zero [Finite U] [Finite V]
+theorem pathLength_changed_rung_eq_zero [Finite U]
     (hG : IsBerge G) (hJ : IsKConnected J 3) (hSN : IsJStripSystem G J S N)
     (hR' : ∀ u v, J.Adj u v → IsUVRung G J S N u v (R' u v))
     (hsym' : ∀ u v, J.Adj u v → R' v u = (R' u v).reverse)
@@ -116,9 +112,7 @@ theorem pathLength_changed_rung_eq_zero [Finite U] [Finite V]
       ∀ x ∈ R' u v, G.Adj y x ↔ x = r' v u)
     (hbczero : pathLength (R' b c) = 0) (hcdzero : pathLength (R' c d) = 0) :
     pathLength (R a b) = 0 := by
-  have := Fintype.ofFinite U
   classical
-  have := Fintype.ofFinite V
   by_contra hpos
   have hendsne : r a b ≠ r b a := fun he => hpos ((h.zero_iff hab).mpr he)
   have htNa : r b a ∉ N a := fun ht =>

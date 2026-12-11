@@ -41,11 +41,10 @@ namespace PaperLib.PerfectGraph
 variable {V : Type*}
 
 /-- Decode a consecutive rim triple in either cyclic orientation into rim-neighbour data. -/
-private theorem triple_neighbours [Finite V] {G : SimpleGraph V} {C : List V} (hC : IsHoleList G C)
+private theorem triple_neighbours {G : SimpleGraph V} {C : List V} (hC : IsHoleList G C)
     {a b c : V} (hblock : ∃ k, [a, b, c] <+: C.rotate k ∨ [c, b, a] <+: C.rotate k) :
     a ∈ C ∧ b ∈ C ∧ c ∈ C ∧ IsRimNeighbours G C b a c := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨k, h | h⟩ := hblock
   · exact hole_triple hC ⟨k, h⟩
   · obtain ⟨hc, hb, ha, hn⟩ := hole_triple hC ⟨k, h⟩
@@ -69,7 +68,6 @@ private theorem path_from_attachments [Finite V] {G : SimpleGraph V} (hG : InF6 
     ∃ Q : List V, IsPathFrom G Q p q ∧ (∀ f ∈ interior Q, f ∈ F) ∧
       (∀ c ∈ C, ∀ f ∈ interior Q, G.Adj c f → c = p ∨ c = q) := by
   classical
-  have := Fintype.ofFinite V
   have hw := hopt.1
   have hshape : ∀ a b c : V,
       (∃ k, [a,b,c] <+: C.rotate k ∨ [c,b,a] <+: C.rotate k) →
@@ -101,7 +99,7 @@ private theorem path_from_attachments [Finite V] {G : SimpleGraph V} (hG : InF6 
       have hfirst := getElem_zero_of_head? hP.2.1 hPpos
       have hlast := getElem_last_of_getLast? hP.2.2 hPpos
       exact hn.1
-        (hfirst.symm.trans (((path_nodup hP.1).getElem_inj_iff.mpr (by omega)).trans hlast))
+        (hfirst.symm.trans (((hP.1.nodup).getElem_inj_iff.mpr (by omega)).trans hlast))
     have hP3 : 3 ≤ P.length := by
       by_contra hh
       exact rimNeighbours_not_adj hw.isHoleList hbC hn
@@ -157,7 +155,6 @@ theorem exists_clean_path_of_initial_path [Finite V] {G : SimpleGraph V} (hG : I
     ∃ Q : List V, IsPathFrom G Q p q ∧
       (∀ a ∈ interior Q, a ∈ interior T) ∧
       (∀ c ∈ C, ∀ a ∈ interior Q, G.Adj c a → c = p ∨ c = q) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨P, b, hP, hP3, hbC, hbp, hpb, hPT, hPC⟩ :=
     exists_first_rim_path hp hT hwC hwp havoid

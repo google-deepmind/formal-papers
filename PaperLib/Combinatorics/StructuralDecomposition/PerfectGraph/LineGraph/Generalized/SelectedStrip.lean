@@ -42,7 +42,7 @@ single strip. Then exactly one holds: `G` is isomorphic to the line graph of `H�
 `b₁b₂` of `J` the strip `S b₁ b₂` has two rungs with different vertex sets or meets the attachments
 of some component. -/
 theorem lineGraph_xor_selected_strip
-    {V U W : Type*} [Finite V] [Finite U] [Finite W]
+    {V U W : Type*} [Finite V]
     (G : SimpleGraph V) (J : SimpleGraph U) (H₀ : SimpleGraph W) (K₀ : Set V)
     (S₀ S : U → U → Set V) (N₀ N : U → Set V) (R₀ : U → U → List V)
     (hK₀ : stripSystemVertices J S₀ = K₀)
@@ -74,9 +74,6 @@ theorem lineGraph_xor_selected_strip
             ∃ F : Set V,
               IsComponent G (Set.univ \ stripSystemVertices J S) F ∧
               (attachments G F (stripSystemVertices J S) ∩ S b₁ b₂).Nonempty))) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   classical
   by_cases hline : Nonempty (G ≃g H₀.lineGraph)
   · exact Or.inl hline

@@ -42,7 +42,7 @@ variable {V : Type*}
 `F` be the vertex set of an induced path `P` from `p₁` to `p₂` with at least two vertices. If the
 attachments of `F \ {p₂}` and of `F \ {p₁}` are local, then `PathAttachmentOutcome` holds for `P` or
 for `P` reversed. -/
-theorem pathAttachmentOutcome_of_local_ends [Finite V]
+theorem pathAttachmentOutcome_of_local_ends
     (G : SimpleGraph V) (hG : IsBerge G)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)

@@ -63,7 +63,7 @@ private theorem cov_swap :
     by simpa using hc.len2, isPathFrom_reverse hc.rung, ?_, ?_, ?_,
     hc.adjw₂, hc.adjw₁, ?_, ?_, hc.sing₂, hc.sing₁, hc.ne₂, hc.ne₁⟩
   · rw [trackEdges_reverse, hrev]
-    exact hc.rungSet
+    exact hc.setOf_mem_R_eq
   · rw [hrev]; exact hc.int₂
   · rw [hrev]; exact hc.int₁
   · rw [trackEdges_reverse]; exact hc.off₂
@@ -71,7 +71,7 @@ private theorem cov_swap :
 
 /-- Only the ends of the outside path can attach to an end of the rung, so the vertex of the rung
 in `X` is a neighbour of `p₁` or of `pₙ`. -/
-private theorem end_of_rung_attaches [Finite V] : G.Adj p₁ r₁ ∨ G.Adj p₂ r₂ := by
+private theorem end_of_rung_attaches : G.Adj p₁ r₁ ∨ G.Adj p₂ r₂ := by
   classical
   have hnl := hc.ctx.ready.not_local
   have hnotsub : ¬ ({e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,
@@ -120,7 +120,7 @@ end CovLemmas
 /-- Suppose `c₁` and `c₂` are joined by a branch `q` with rung `R`, and the attachment sets meet the
 cliques at `c₁` and `c₂` through a common neighbour `w`. Then `G` has two holes of different parity.
 -/
-theorem holes_of_common_neighbour [Finite V] (h : StarStarContext G m J n H K φ N F P p₁ p₂ c₁ c₂)
+theorem holes_of_common_neighbour (h : StarStarContext G m J n H K φ N F P p₁ p₂ c₁ c₂)
     (hq : IsBranch H q) (hfrom : IsTrackFrom H q c₁ c₂) (hq2 : 2 ≤ q.length)
     (hR : IsPathFrom G R r₁ r₂)
     (hRset : {x : V | x ∈ R} = edgeImage φ (trackEdges q))

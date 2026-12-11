@@ -43,7 +43,7 @@ variable {V : Type*}
 to `D 0`, `D L`, `D (L + 1)` and `D (n - 1)`, and `y` exactly to `D s`, `D (s + 1)`, `D c` and `D (c
 + 1)`, with `L` and `s` even, `c` odd, and `s + 1 < L < c < n - 2`. Then we have a contradiction,
 since these vertices induce the line graph of a bipartite subdivision of `K₄`. -/
-theorem no_two_hub_rim [Finite V] {G : SimpleGraph V} (hG : InF6 G)
+theorem no_two_hub_rim {G : SimpleGraph V} (hG : InF6 G)
     {C : List V} {D : ℕ → V} {v y : V} {k₀ n L s c : ℕ}
     (hC : IsHoleList G C) (hn : 0 < C.length) (hnn : C.length = n)
     (hD : ∀ t : ℕ, C[(k₀ + t) % C.length]? = some (D t))
@@ -54,7 +54,6 @@ theorem no_two_hub_rim [Finite V] {G : SimpleGraph V} (hG : InF6 G)
     (hy : ∀ t, t < n → (G.Adj y (D t) ↔ (t = s ∨ t = s + 1 ∨ t = c ∨ t = c + 1))) :
     False := by
   classical
-  have := Fintype.ofFinite V
   let E := C.rotate k₀
   obtain ⟨hE, hEn, hEget⟩ :=
     rim_rot hC hn hD hnn

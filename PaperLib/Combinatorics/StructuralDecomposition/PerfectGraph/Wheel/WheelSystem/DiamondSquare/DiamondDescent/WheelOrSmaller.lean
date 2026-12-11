@@ -54,9 +54,8 @@ height `t`. The proof finds a vertex `q ∈ A_{t−2}` adjacent to `x_t` and `x_
 public section
 namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- An odd path `h :: P` from `h ∈ X_{t - 2}` to `x (t - 1)` of length at least five forces `z`
 to be `Y`-complete. -/
 private theorem vertexComplete_z_of_hat_odd_path [Finite V] {G : SimpleGraph V} (hF5 : InF5 G)
@@ -69,7 +68,6 @@ private theorem vertexComplete_z_of_hat_odd_path [Finite V] {G : SimpleGraph V} 
     (hHp : IsPathFrom G (h :: P) h (x (t - 1)))
     (hHodd : Odd (pathLength (h :: P))) (hHlen5 : 5 ≤ pathLength (h :: P)) :
     VertexComplete G z Y := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hws, _, hYanti, ⟨hzY, hxY⟩, hVC, hnVC, _, _, _⟩ := hd
   obtain ⟨jh, hjh, hhje⟩ := hhX
@@ -115,7 +113,6 @@ private theorem vertexComplete_z_of_hat_odd_path [Finite V] {G : SimpleGraph V} 
       first | exact G.irrefl huv | exact hhx1 huv | exact hhx1 huv.symm
   · exact absurd hlen3.1 (by omega)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Handles the hat outcome on `z :: P`, showing `z` is `Y`-complete and deriving a wheel. -/
 private theorem step2_hat_case [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {A₀ : Set V}
     {x : ℕ → V} {t : ℕ} {Y : Set V}
@@ -129,7 +126,6 @@ private theorem step2_hat_case [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z :
     (hhat : IsHatForHole G (z :: P) z (x t) h)
     (hwheel : VertexComplete G z Y → ∃ C : List V, IsWheel G C Y) :
     VertexComplete G z Y ∧ ∃ C : List V, IsWheel G C Y := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨hF5, _⟩, _⟩ := hG
   obtain ⟨hws, _, _, _, _, _, _, _, _⟩ := id hd
@@ -170,10 +166,9 @@ private theorem step2_hat_case [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z :
     vertexComplete_z_of_hat_odd_path hF5 hd ht hFsub hhX hhz hhx1 hzP hPmem hHp hHodd hHlen5
   exact ⟨hzYC, hwheel hzYC⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Extracts an even path `P` of length at least four from `x t` to `x (t - 1)` through `F` such
 that `z :: P` is a hole, when `x t` and `x (t - 1)` share no neighbour in `F`. -/
-private theorem exists_even_hole_path_of_no_common_nbr [Finite V] {G : SimpleGraph V}
+private theorem exists_even_hole_path_of_no_common_nbr {G : SimpleGraph V}
     (hBerge : IsBerge G) {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ} {Y : Set V}
     (hd : IsYDiamond G z A₀ x t Y) (ht : 4 ≤ t)
     {F : Set V} (hFconn : ConnectedSet G F) (hFsub : F ⊆ wheelSystemA G z A₀ x (t - 2))
@@ -181,7 +176,6 @@ private theorem exists_even_hole_path_of_no_common_nbr [Finite V] {G : SimpleGra
     (hnocommon : ¬ ∃ f ∈ F, G.Adj (x t) f ∧ G.Adj (x (t - 1)) f) :
     ∃ P : List V, IsPathFrom G P (x t) (x (t - 1)) ∧ (∀ v ∈ interior P, v ∈ F) ∧
       IsHoleList G (z :: P) ∧ Even (pathLength P) ∧ 4 ≤ pathLength P := by
-  have := Fintype.ofFinite V
   classical
   have hws : IsWheelSystem G z A₀ x t := hd.isWheelSystem
   have hnonadj : ¬ G.Adj (x t) (x (t - 1)) := ydiamond_top_nonadj hd
@@ -221,7 +215,6 @@ private theorem exists_even_hole_path_of_no_common_nbr [Finite V] {G : SimpleGra
   have hPlen : 4 ≤ pathLength P := by obtain ⟨k, hk⟩ := hPeven; omega
   exact ⟨P, hP, hPint, hCh, hPeven, hPlen⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Builds a hole `z :: P` through `F` when `x t` and `x (t - 1)` share no neighbour in `F`, and
 splits into the hat or leap outcome. -/
 private theorem step2_no_common_nbr [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V}
@@ -244,7 +237,6 @@ private theorem step2_no_common_nbr [Finite V] {G : SimpleGraph V} (hG : InF7 G)
       ∀ h ∈ wheelSystemX x (t - 2), IsHatForHole G (z :: P) z (x t) h →
       VertexComplete G z Y ∧ ∃ C : List V, IsWheel G C Y) :
     VertexComplete G z Y ∧ ∃ C : List V, IsWheel G C Y := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
   have ⟨hws, _, _, _, _, _, _, hXc, _⟩ := hd
@@ -295,7 +287,6 @@ private theorem step2_no_common_nbr [Finite V] {G : SimpleGraph V} (hG : InF7 G)
   · exact hhatcase P hP hPint hPeven hPlen hCh hnocommon h hhX hhat
   · exact hleapcase P hP hPint hPeven hPlen hCh a haX b hbX hleap
 
-omit [DecidableEq V] [Fintype V] in
 /-- Finds a common neighbour of `x t` and `x (t - 1)` in `A_{t-2}` with a path to `A_{t-3}`,
 assuming no wheel with hub `Y` exists. -/
 private theorem step2 [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {A₀ : Set V}
@@ -305,7 +296,6 @@ private theorem step2 [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {A₀
       (∃ a ∈ wheelSystemA G z A₀ x (t - 3), G.Adj (x (t - 1)) a)))
     (hcontra : ¬ (VertexComplete G z Y ∧ ∃ C : List V, IsWheel G C Y)) :
     ∃ (q : V) (R : List V) (rn : V), IsCommonNeighbourPath G z A₀ x t q R rn := by
-  have := Fintype.ofFinite V
   classical
   have hws : IsWheelSystem G z A₀ x t := hd.isWheelSystem
   have hA2conn : ConnectedSet G (wheelSystemA G z A₀ x (t - 2)) :=
@@ -393,7 +383,6 @@ private theorem step2 [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {A₀
           hhat (fun hzYC => exists_wheel_of_hat hG hframe hd ht hFconn hFsub hA3F P hP hPint
             hPlen hCh h hhX hhat hnc hzYC))) hcontra
 
-omit [DecidableEq V] [Fintype V] in
 /-- Shows that `x (t - 1)` has no neighbour in `A_{t-3} ∪ {c2, ...}` using the odd antipath
 `x t :: Q`. -/
 private theorem not_adj_unionPathTail_of_even_antipath [Finite V] {G : SimpleGraph V}
@@ -412,7 +401,6 @@ private theorem not_adj_unionPathTail_of_even_antipath [Finite V] {G : SimpleGra
     (hQint : ∀ y ∈ interior Q, y ∈ wheelSystemX x (t - 2)) (hQeven : Even (pathLength Q)) :
     ∀ a ∈ unionPathTail (wheelSystemA G z A₀ x (t - 3)) (c1 :: c2 :: rest),
       ¬ G.Adj (x (t - 1)) a := by
-  have := Fintype.ofFinite V
   classical
   have hws : IsWheelSystem G z A₀ x t := hd.isWheelSystem
   have hXc : VertexComplete G (x t) (wheelSystemX x (t - 2)) := hd.vertexComplete_last
@@ -494,7 +482,6 @@ private theorem not_adj_unionPathTail_of_even_antipath [Finite V] {G : SimpleGra
   · exact hxtS' b hb hbadj
   · exact hqS' b hb hbadj
 
-omit [DecidableEq V] [Fintype V] in
 /-- Extracts a common nonneighbour `x jx` of `x (t - 1)` and `c1` in `X_{t-2}` by appending `z` to
 an even antipath from `x (t - 1)` to `c1`. -/
 private theorem exists_common_nonnbr_in_wheelSystemX [Finite V] {G : SimpleGraph V}
@@ -511,7 +498,6 @@ private theorem exists_common_nonnbr_in_wheelSystemX [Finite V] {G : SimpleGraph
     {Q' : List V} (hQ' : IsAntipathFrom G Q' (x (t - 1)) c1)
     (hQ'int : ∀ y ∈ interior Q', y ∈ wheelSystemX x (t - 2)) (hQ'even : Even (pathLength Q')) :
     ∃ jx ≤ t - 2, ¬ G.Adj (x (t - 1)) (x jx) ∧ ¬ G.Adj (x jx) c1 := by
-  have := Fintype.ofFinite V
   classical
   have hxA2 : ∀ j ≤ t, x j ∉ wheelSystemA G z A₀ x (t - 2) := fun j hj =>
     x_notMem_wheelSystemA hws hj
@@ -606,9 +592,8 @@ private theorem exists_common_nonnbr_in_wheelSystemX [Finite V] {G : SimpleGraph
     exact hadj12.2
   exact ⟨jx, hjx, hxije ▸ hx1xi, hxije ▸ hxic1⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- The connected set `((S' ∪ {x jx}) ∪ {z}) ∪ {x t}` catches the triangle `{c0, c1, x (t - 1)}`. -/
-private theorem catches_triangle_c0_c1 [Finite V] {G : SimpleGraph V}
+private theorem catches_triangle_c0_c1 {G : SimpleGraph V}
     {z : V} {A₀ : Set V} (hframe : IsFrame G z A₀) {x : ℕ → V} {t : ℕ}
     (hws : IsWheelSystem G z A₀ x t) (ht : 4 ≤ t)
     {c0 c1 c2 : V} {rest : List V} (hnd : (c0 :: c1 :: c2 :: rest).Nodup)
@@ -623,7 +608,6 @@ private theorem catches_triangle_c0_c1 [Finite V] {G : SimpleGraph V}
     let S' : Set V := unionPathTail (wheelSystemA G z A₀ x (t - 3)) (c1 :: c2 :: rest)
     IsTriangle G ({c0, c1, x (t - 1)} : Set V) ∧
       Catches G (((S' ∪ {x jx}) ∪ {z}) ∪ {x t}) ({c0, c1, x (t - 1)} : Set V) := by
-  have := Fintype.ofFinite V
   classical
   have hxA2 : ∀ j ≤ t, x j ∉ wheelSystemA G z A₀ x (t - 2) := fun j hj =>
     x_notMem_wheelSystemA hws hj
@@ -680,7 +664,6 @@ private theorem catches_triangle_c0_c1 [Finite V] {G : SimpleGraph V}
     · exact ⟨c2, Or.inl (Or.inl (Or.inl (Or.inr (by simp)))), hr2r3⟩
     · exact ⟨z, Or.inl (Or.inr rfl), (hws.adj (t - 1) (by omega)).symm⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Derives a contradiction from a connected catching set built over `{c0, c1, x (t - 1)}` using
 a common nonneighbour `x jx` of `x (t - 1)` and `c1` in `X_{t-2}`. -/
 private theorem false_of_catches_triangle_c0_c1 [Finite V] {G : SimpleGraph V}
@@ -699,7 +682,6 @@ private theorem false_of_catches_triangle_c0_c1 [Finite V] {G : SimpleGraph V}
       ¬ G.Adj (x (t - 1)) a)
     {jx : ℕ} (hjx : jx ≤ t - 2) (hx1xi : ¬ G.Adj (x (t - 1)) (x jx))
     (hxic1 : ¬ G.Adj (x jx) c1) : False := by
-  have := Fintype.ofFinite V
   classical
   have hws : IsWheelSystem G z A₀ x t := hd.isWheelSystem
   have hnonadj : ¬ G.Adj (x t) (x (t - 1)) := ydiamond_top_nonadj hd
@@ -761,7 +743,6 @@ private theorem false_of_catches_triangle_c0_c1 [Finite V] {G : SimpleGraph V}
     have hle := ncard_le_one_of_subset_singleton hsub
     omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Derives a contradiction when `x (t - 1)` has no neighbour in `A_{t-3}` but has a neighbour in
 `A_{t-3} ∪ R.tail`, where `R` is minimal so any neighbour of `q` in `A_{t-3}` forces `R.length ≤ 2`.
 -/
@@ -782,7 +763,6 @@ private theorem caseA [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {A₀
     {Q : List V} (hQ : IsAntipathFrom G Q (x (t - 1)) q)
     (hQint : ∀ y ∈ interior Q, y ∈ wheelSystemX x (t - 2))
     (hQeven : Even (pathLength Q)) : False := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨hF5, _⟩, _⟩ := hG
   have ⟨⟨⟨hBerge, _⟩, _⟩, _⟩ := hF5
@@ -807,7 +787,7 @@ private theorem caseA [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {A₀
   -- The main case: `R = c0 :: c1 :: c2 :: rest` has at least three vertices.
   have hc0 : c0 = q := by simpa using hR.2.1
   subst hc0
-  have hnd : (c0 :: c1 :: c2 :: rest).Nodup := path_nodup hR.1
+  have hnd : (c0 :: c1 :: c2 :: rest).Nodup := hR.1.nodup
   have hR1 : IsPathFrom G (c1 :: c2 :: rest) c1 rn := by
     refine ⟨?_, rfl, by simpa using hR.2.2⟩
     have := isPathList_drop hR.1 (k := 1) (by simp)
@@ -874,7 +854,6 @@ private theorem caseA [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {A₀
     hqt hqt1 hqr2 hr2r3 hx1r2 (hxtSR c1 (Or.inr (by simp))) hS'conn hS'A2 hqS' hx1noS'
     hjx hx1xi hxic1
 
-omit [DecidableEq V] [Fintype V] in
 /-- Forces `x (t - 1)` to have a neighbour in `A_{t-3}` for a minimal common-neighbour path `R`,
 assuming no wheel with hub `Y` and no smaller `Y'`-square exist. -/
 private theorem exists_adj_prev_A3_of_minimal [Finite V] {G : SimpleGraph V} (hG : InF7 G)
@@ -886,7 +865,6 @@ private theorem exists_adj_prev_A3_of_minimal [Finite V] {G : SimpleGraph V} (hG
       ∃ x' : ℕ → V, IsYSquare G z A₀ x' (t - 1) Y')
     (hcontra : ¬ (VertexComplete G z Y ∧ ∃ C : List V, IsWheel G C Y)) :
     ∃ a ∈ wheelSystemA G z A₀ x (t - 3), G.Adj (x (t - 1)) a := by
-  have := Fintype.ofFinite V
   classical
   have hA3conn : ConnectedSet G (wheelSystemA G z A₀ x (t - 3)) :=
     connectedSet_wheelSystemA hframe.nonempty
@@ -915,7 +893,6 @@ private theorem exists_adj_prev_A3_of_minimal [Finite V] {G : SimpleGraph V} (hG
     exact hcontra (exists_wheel_of_no_adj_set hG hframe hd ht hqA2 hqt hqt1
       hSRconn hSRsub Set.subset_union_left hqSR hx1 hQ hQint hQeven)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Combines the common-neighbour path selection with the case split on whether `x (t - 1)` sees
 `A_{t-3}` to obtain a wheel with hub `Y`. -/
 private theorem assembly [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {A₀ : Set V}
@@ -926,7 +903,6 @@ private theorem assembly [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {A
        (∃ x' : ℕ → V, IsYSquare G z A₀ x' (t - 1) Y') ∨
        (∃ x' : ℕ → V, IsPolishedYDiamond G z A₀ x' t Y'))) :
     VertexComplete G z Y ∧ ∃ C : List V, IsWheel G C Y := by
-  have := Fintype.ofFinite V
   classical
   have hA3conn : ConnectedSet G (wheelSystemA G z A₀ x (t - 3)) :=
     connectedSet_wheelSystemA hframe.nonempty
@@ -998,9 +974,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `(z, A₀)` be a frame, let `Y` be a nonempty anticonnected set avoiding
 `A₀ ∪ {z}`, and let `x₀, …, x_t` be a `Y`-diamond with `t ≥ 4`. Suppose no anticonnected `Y' ⊇ Y`
 has a `Y'`-diamond or `Y'`-square of height `t − 1` or a polished `Y'`-diamond of height `t`. Then
@@ -1016,7 +991,6 @@ theorem exists_wheel_of_yDiamond_of_no_smaller [Finite V] (G : SimpleGraph V) (h
        (∃ x' : ℕ → V, IsPolishedYDiamond G z A₀ x' t Y'))) :
     VertexComplete G z Y ∧ ∃ C : List V, IsWheel G C Y := by
   classical
-  have := Fintype.ofFinite V
   exact assembly hG hframe hdiam ht hnone
 
 end PaperLib.PerfectGraph

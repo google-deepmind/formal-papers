@@ -114,7 +114,6 @@ theorem exists_edge_leaving_subset {G : SimpleGraph V} {T S : Set V}
 theorem exists_anticomponent_superset [Finite V] {G : SimpleGraph V} {N Q : Set V}
     (hQN : Q ⊆ N) (hQ : AnticonnectedSet G Q) {q : V} (hq : q ∈ Q) :
     ∃ N₁ : Set V, IsComponent Gᶜ N N₁ ∧ Q ⊆ N₁ ∧ q ∈ N₁ := by
-  have := Fintype.ofFinite V
   obtain ⟨N₁, hN₁, hqN₁⟩ := exists_isComponent_mem Gᶜ N (hQN hq)
   have hconn : ConnectedSet Gᶜ (Q ∪ N₁) :=
     connectedSet_union hQ hN₁.2.1 (Or.inl ⟨q, hq, hqN₁⟩)
@@ -224,7 +223,7 @@ theorem adj_interior_ends_of_isPathFrom {G : SimpleGraph V} {p : List V} {u w a 
     rw [mem_interior_iff_index' hp] at hz
     obtain ⟨k, hk, hk1, hk2, rfl⟩ := hz
     rw [← h0] at hadj
-    rcases (path_adj_iff hp.1 hpos hk).mp hadj with h | h
+    rcases (hp.1.adj_iff hpos hk).mp hadj with h | h
     · rw [ha]
       exact getElem_congr_index p hk (by omega) (by omega)
     · exact absurd h (by omega)
@@ -232,7 +231,7 @@ theorem adj_interior_ends_of_isPathFrom {G : SimpleGraph V} {p : List V} {u w a 
     rw [mem_interior_iff_index' hp] at hz
     obtain ⟨k, hk, hk1, hk2, rfl⟩ := hz
     rw [← hl] at hadj
-    rcases (path_adj_iff hp.1 (show p.length - 1 < p.length by omega) hk).mp hadj
+    rcases (hp.1.adj_iff (show p.length - 1 < p.length by omega) hk).mp hadj
       with h | h
     · exact absurd h (by omega)
     · rw [hb]
@@ -289,7 +288,7 @@ private theorem rung_tail {G : SimpleGraph V} {A C B : Set V} {a b : V} {p : Lis
     rwa [hct, List.drop_one, List.tail_cons] at this
   · intro w hw
     have hwp : w ∈ p := by rw [hct]; exact List.mem_cons_of_mem _ hw
-    have hnodup : (c :: t).Nodup := by rw [← hct]; exact path_nodup h.isPathFrom.1
+    have hnodup : (c :: t).Nodup := by rw [← hct]; exact h.isPathFrom.1.nodup
     have hwc : w ≠ c := by
       rintro rfl
       exact (List.nodup_cons.mp hnodup).1 hw
@@ -310,7 +309,6 @@ partition of `B` is crossed by a step. It then contains all of `C`, because each
 on a rung, and the rung without its end in `A` is a connected subset of `B ∪ C` meeting `B`. -/
 private theorem bc_connected [Finite V] {G : SimpleGraph V} {A C B : Set V}
     (hS : StepConnected G A C B) : ConnectedSet G (B ∪ C) := by
-  have := Fintype.ofFinite V
   obtain ⟨⟨hdAB, hdAC, hdBC⟩, ⟨hAne, hBne⟩, hrung, -, hpart⟩ := hS
   obtain ⟨bstar, hbstar⟩ := hBne
   obtain ⟨K, hK, hbK⟩ :=
@@ -474,7 +472,6 @@ theorem exists_star_mem_anticomponent [Finite V] {G : SimpleGraph V} (hG : IsBer
     (hN₁ : IsComponent Gᶜ {x : V | x ∉ F ∧ ∃ f ∈ F, G.Adj x f} N₁) (hq₀N₁ : q₀ ∈ N₁)
     (hNseesS : ∀ x ∈ {x : V | x ∉ F ∧ ∃ f ∈ F, G.Adj x f}, ∃ y ∈ A ∪ B ∪ C, G.Adj x y) :
     ∃ s ∈ N₁, IsLeftStar G A C B s ∨ IsRightStar G A C B s := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨-, ⟨hAne, hBne⟩, -⟩ := id hSC
   obtain ⟨aq, haqA⟩ := hAne

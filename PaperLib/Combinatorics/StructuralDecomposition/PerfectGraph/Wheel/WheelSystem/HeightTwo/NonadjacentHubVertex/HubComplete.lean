@@ -46,9 +46,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- A five-element list with exactly its four consecutive edges is an induced path. -/
 private theorem isPathList_five {G : SimpleGraph V} {a b c d e : V}
     (hnd : [a, b, c, d, e].Nodup)
@@ -87,7 +86,6 @@ private theorem isPathList_five {G : SimpleGraph V} {a b c d e : V}
       | exact iff_of_false (fun h => n6 h.symm) (by decide)
   exact ⟨by simp, hnd, fun i j hi hj => key i j (by simpa using hi) (by simpa using hj) hi hj⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- In a height-two wheel system, `x 2` cannot be adjacent to both `x 0` and `x 1`. -/
 private theorem not_adj_x2_x1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
     (hws : IsWheelSystem G z A₀ x 2) (hx20 : G.Adj (x 2) (x 0)) : ¬ G.Adj (x 2) (x 1) := by
@@ -98,7 +96,6 @@ private theorem not_adj_x2_x1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : �
   · exact hx20
   · exact hadj
 
-omit [DecidableEq V] [Fintype V] in
 /-- Rules out `G.Adj y f₁` when `z` has a nonneighbour `y' ∈ Y \ {y}`, by building a four- or
 five-vertex antipath that extends through `Y \ {y}` to an antihole meeting `x 1 :: z :: x 2 :: R`.
 -/
@@ -113,7 +110,6 @@ private theorem false_of_adj_hub_first_goodSet [Finite V] {G : SimpleGraph V} (h
     (hx20 : G.Adj (x 2) (x 0)) (h2y : ¬ G.Adj (x 2) y) (h0f₁ : G.Adj (x 0) f₁)
     (h2f₁ : G.Adj (x 2) f₁) (h2Y0 : VertexComplete G (x 2) (Y \ {y})) (hyf₁ : G.Adj y f₁) :
     False := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hYsub, _, hYx0, hYx1, _, _⟩ := hHyp
   have ⟨hyz_ne, _, hy1_ne, hy2_ne⟩ := hYsub y hyY
@@ -206,10 +202,9 @@ private theorem false_of_adj_hub_first_goodSet [Finite V] {G : SimpleGraph V} (h
     · exact h2Y0
     · exact hx1Y0
 
-omit [DecidableEq V] [Fintype V] in
 /-- For a positive first neighbour index `i₀` of `y` on `R`, the path
 `x 2 :: ((R.drop 0).take (i₀ - 0 + 1) ++ [y])` is induced and `i₀` is even. -/
-private theorem path_and_even_of_min_hub_neighbour_goodSet [Finite V] {G : SimpleGraph V}
+private theorem path_and_even_of_min_hub_neighbour_goodSet {G : SimpleGraph V}
     (hBerge : IsBerge G) {z : V} {A₀ : Set V} {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2)
     {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y) {y : V} (hyY : y ∈ Y) (hyz : G.Adj y z)
     {A : Set V} (hAsub : A ⊆ wheelSystemA G z A₀ x 1)
@@ -222,7 +217,6 @@ private theorem path_and_even_of_min_hub_neighbour_goodSet [Finite V] {G : Simpl
     IsPathFrom G (x 2 :: (P₀ ++ [y])) (x 2) y ∧ (x 2 :: (P₀ ++ [y])).length = i₀ + 3 ∧
       (∀ w ∈ P₀, w ∈ A) ∧ (∀ w ∈ P₀, ∃ (k : ℕ) (hk : k < R.length), k ≤ i₀ ∧ R[k]'hk = w) ∧
       Even i₀ := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hYsub, _, _, _, _, _⟩ := hHyp
   have ⟨hyz_ne, _, _, hy2_ne⟩ := hYsub y hyY
@@ -272,7 +266,6 @@ private theorem path_and_even_of_min_hub_neighbour_goodSet [Finite V] {G : Simpl
     obtain ⟨m, hm⟩ := heven; exact ⟨m - 2, by omega⟩
   exact ⟨hQ1, hQ1len, hp0A, hp0mem, hi₀even⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- An odd path from `x 2` to `x 1` of length greater than three through `A ∪ {y}` contradicts
 completeness of its ends to `(Y \ {y}) ∪ {z}`. -/
 private theorem false_of_odd_x2_x1_path_goodSet [Finite V] {G : SimpleGraph V} (hF5 : InF5 G)
@@ -285,7 +278,6 @@ private theorem false_of_odd_x2_x1_path_goodSet [Finite V] {G : SimpleGraph V} (
     {Q₂ : List V} (hQ2 : IsPathFrom G Q₂ (x 2) (x 1)) (hQ2odd : Odd (pathLength Q₂))
     (hQ2len : 3 < pathLength Q₂)
     (hQ2mem : ∀ w ∈ Q₂, w = x 2 ∨ w ∈ A ∨ w = y ∨ w = x 1) : False := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hYsub, _, hYx0, hYx1, _, _⟩ := hHyp
   have ⟨hyz_ne, _, _, _⟩ := hYsub y hyY
@@ -339,7 +331,6 @@ private theorem false_of_odd_x2_x1_path_goodSet [Finite V] {G : SimpleGraph V} (
     · exact G.irrefl (h ▸ h' ▸ hedge.1)
   · omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Shows that the first neighbour of `y` on `R` before `fk` must be `R[0]`, using the hole
 `z :: x 2 :: prefix ++ [y]` and the odd path `(x 2 :: prefix ++ [y]) ++ [x 1]`. -/
 private theorem min_hub_neighbour_eq_zero_goodSet [Finite V] {G : SimpleGraph V} (hF5 : InF5 G)
@@ -355,7 +346,6 @@ private theorem min_hub_neighbour_eq_zero_goodSet [Finite V] {G : SimpleGraph V}
     {i₀ : ℕ} (hi₀lt : i₀ < R.length) (hi₀k : i₀ < R.length - 1) (hyi₀ : G.Adj y (R[i₀]'hi₀lt))
     (hmin : ∀ j, j < i₀ → ∀ hj : j < R.length, ¬ G.Adj y (R[j]'hj)) :
     i₀ = 0 := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨⟨hBerge, _⟩, _⟩, _⟩ := hF5
   have ⟨hYsub, _, _, hYx1, _, _⟩ := hHyp
@@ -417,7 +407,6 @@ private theorem min_hub_neighbour_eq_zero_goodSet [Finite V] {G : SimpleGraph V}
   exact false_of_odd_x2_x1_path_goodSet hF5 hws hHyp hyY hY0anti hy'0 hzy' hw₀0 hyw₀ hAsub hx20
     h2Y0 hQ2 hQ2odd (by omega) hQ2mem
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system for the frame `(z, A₀)`, and let `Y`
 satisfy the hypotheses of the height-two theorem. Assume the theorem holds for every smaller hub,
 also inside induced subgraphs. Let `y ∈ Y` be adjacent to `z` with `Y₀ = Y \ {y}` empty or
@@ -443,7 +432,6 @@ theorem vertexComplete_z_of_goodSet_path [Finite V] (G : SimpleGraph V) (hG : In
     (hu2 : ∀ a ∈ A, G.Adj (x 2) a → a = f₁) (hu1 : ∀ a ∈ A, G.Adj (x 1) a → a = fk)
     (hnuy : ∃ a ∈ A, a ≠ fk ∧ G.Adj y a) :
     VertexComplete G z Y := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hF6, _⟩ := hG
   have ⟨hF5, _⟩ := hF6

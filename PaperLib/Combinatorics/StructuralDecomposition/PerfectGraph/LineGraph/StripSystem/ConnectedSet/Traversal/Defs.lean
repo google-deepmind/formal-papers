@@ -118,7 +118,6 @@ theorem exists_broad_choice {V U : Type*} [Finite U]
     (hdisjActive : ∃ u v u' v' : U, J.Adj u v ∧ J.Adj u' v' ∧
       [u, v, u', v'].Nodup ∧ (X ∩ S u v).Nonempty ∧ (X ∩ S u' v').Nonempty) :
     ∃ R : U → U → List V, BroadChoice G J S N X R := by
-  have := Fintype.ofFinite U
   classical
   obtain ⟨u, v, u', v', huv, hu'v', hdisjoint, huvX, hu'v'X⟩ := hdisjActive
   obtain ⟨R, hR, hRsymm, hmeet⟩ :=

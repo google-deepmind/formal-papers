@@ -39,9 +39,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- A vertex adjacent to two distinct vertices of a triangle has at least two neighbors in it. -/
 private theorem two_le_ncard_triangle_inter_neighborSet [Finite V] {G : SimpleGraph V}
     {t : Fin 3 → V} {v : V} (hne : t 0 ≠ t 1) (h0 : G.Adj (t 0) v) (h1 : G.Adj (t 1) v) :
@@ -56,7 +55,6 @@ private theorem two_le_ncard_triangle_inter_neighborSet [Finite V] {G : SimpleGr
   have hle := Set.ncard_le_ncard hsub (Set.toFinite _)
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Suppose there is no nondegenerate appearance of `K₄` in `G`. Let `F` be a connected set off a
 prism, with no major vertex if the prism is even, whose attachments are not local and avoid the
 third path. Then `F` has at least two vertices, and its attachments are exactly `a 0, b 0, a 1, b
@@ -74,7 +72,6 @@ theorem attachments_eq_rung_ends_of_none_in_third [Finite V] (G : SimpleGraph V)
     (hR₃ : ∀ v ∈ attachments G F K, v ∉ R 2) :
     F.Nontrivial ∧ attachments G F K = ({a 0, b 0, a 1, b 1} : Set V) := by
   classical
-  have := Fintype.ofFinite V
   have hnomaj : ∀ v ∈ F, ¬ MajorForPrism G a b v :=
     not_major_of_no_attachment_in_third G hG a b R K F hprism hK hFK hFmaj hR₃
   have hsubset :=

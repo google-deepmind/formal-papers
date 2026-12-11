@@ -48,9 +48,9 @@ private theorem path_no_triangle {F : SimpleGraph V} {p : List V}
   obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp ha
   obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hb
   obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.mp hc
-  have h1 := (path_adj_iff hp hi hj).mp hab
-  have h2 := (path_adj_iff hp hj hk).mp hbc
-  have h3 := (path_adj_iff hp hk hi).mp hca
+  have h1 := (hp.adj_iff hi hj).mp hab
+  have h2 := (hp.adj_iff hj hk).mp hbc
+  have h3 := (hp.adj_iff hk hi).mp hca
   omega
 
 /-- If every edge of an induced path in `K` is flat in `G[K]`, then all vertices of the path lie
@@ -79,7 +79,7 @@ private theorem reflTransGen_flatAdj_of_path {G : SimpleGraph V} {K : Set V} {P 
         refine Relation.ReflTransGen.tail (ih i hi hk (Nat.lt_succ_iff.mp h)) ?_
         refine hflat ⟨P[k]'hk, hidx k hk⟩ ⟨P[k + 1]'hj, hidx (k + 1) hj⟩
           (List.getElem_mem hk) (List.getElem_mem hj) ?_
-        exact (path_adj_iff hP hk hj).mpr (Or.inl rfl)
+        exact (hP.adj_iff hk hj).mpr (Or.inl rfl)
       · obtain rfl : i = k + 1 := by omega
         exact Relation.ReflTransGen.refl
   have hsymm : Std.Symm (FlatAdj (G.induce K)) := ⟨fun _ _ h => flatAdj_symm h⟩
@@ -119,7 +119,7 @@ private theorem not_adj_of_antipath_eq_pair {G : SimpleGraph V} {Q : List V} {x 
     (hQ : IsAntipathFrom G Q x y) (hQeq : Q = [x, y]) : ¬ G.Adj x y := by
   have hQ' : IsPathList Gᶜ [x, y] := hQeq ▸ hQ.1
   have hadj : Gᶜ.Adj x y :=
-    (path_adj_iff hQ' (i := 0) (j := 1) (by simp) (by simp)).mpr (Or.inl rfl)
+    (hQ'.adj_iff (i := 0) (j := 1) (by simp) (by simp)).mpr (Or.inl rfl)
   exact hadj.2
 
 /-- Every edge in `K` with at least one end in `{x₁, y₁, x₂, y₂}` lies in a triangle of `K`. -/

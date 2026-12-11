@@ -51,7 +51,6 @@ theorem exists_adj_second_tail_vertex [Finite V] (G : SimpleGraph V) (hG : InF8 
     (t : ℕ) (hhub : IsHubForWheelSystem G z A₀ x (t + 1) (Y ∪ {y})) :
     ∃ a ∈ (wheelSystemA G z A₀ x t ∪ {x (t + 1)} : Set V), G.Adj y a := by
   classical
-  have := Fintype.ofFinite V
   by_contra hcon0
   push Not at hcon0
   have hcon : VertexAnticomplete G y (wheelSystemA G z A₀ x t ∪ {x (t + 1)}) := hcon0

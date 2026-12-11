@@ -64,7 +64,6 @@ theorem false_of_shortest_major_antipath
       (∀ x ∈ interior S, x ∈ Y) →
       pathLength Q ≤ pathLength S) :
     False :=
-  haveI := Fintype.ofFinite V
   open scoped Classical in
   false_of_shortest_major_antipath_of_hole G hG Y alpha beta R q Q
     hprism hRoutside hRlength hYmajor hQ hQantipath hqY halpha0 hminimal

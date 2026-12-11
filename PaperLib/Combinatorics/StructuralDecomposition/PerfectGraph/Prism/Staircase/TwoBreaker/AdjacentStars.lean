@@ -59,7 +59,7 @@ private theorem pathLength_one_of_ends_adj {G : SimpleGraph V} {p : List V} {a b
   have hpos : 0 < p.length := path_length_pos hp.isPathList
   have h0 : p[0]'hpos = a := getElem_zero_of_head? hp.head?_eq hpos
   have hl : p[p.length - 1]'(by omega) = b := getElem_last_of_getLast? hp.getLast?_eq hpos
-  have hkey := (path_adj_iff hp.isPathList hpos (by omega : p.length - 1 < p.length)).mp
+  have hkey := (hp.isPathList.adj_iff hpos (by omega : p.length - 1 < p.length)).mp
     (by rw [h0, hl]; exact hadj)
   have := pathLength.eq_1 p
   omega
@@ -129,7 +129,6 @@ theorem odd_antipath_of_adj_stars [Finite V] {G : SimpleGraph V} {A C B : Set V}
     (hu : IsLeftStar G A C B u) (hv : IsRightStar G A C B v)
     {q : List V} (hq : IsAntipathFrom G q u v) (hqint : ∀ z ∈ interior q, z ∈ Q) :
     Odd (pathLength q) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨a, haA⟩ := h.strip_stepConnected.nonempty.1
   obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hstep, -⟩ :=
@@ -185,7 +184,7 @@ theorem odd_antipath_of_adj_stars [Finite V] {G : SimpleGraph V} {A C B : Set V}
       have hxQ : x ∈ Q :=
         hqint x ((mem_interior_iff_of_pathFrom hq).mpr ⟨hx, hxu, hxv⟩)
       exact ⟨fun hcadj => hcadj.2 (ha₁Q x hxQ).symm, fun hcadj => hcadj.2 (hb₂Q x hxQ).symm⟩
-  have heven := h.berge.even_of_isHoleList_compl hhole
+  have heven := h.isBerge.even_of_isHoleList_compl hhole
   have hlen : holeLength (q ++ [a₁, b₂]) = pathLength q + 3 :=
     holeLength_add_edge a₁ b₂ (by omega)
   rw [hlen] at heven
@@ -203,7 +202,6 @@ private theorem Qcomplete_adj_u_or_v [Finite V] {G : SimpleGraph V} {A C B : Set
     (hu : IsLeftStar G A C B u) (hv : IsRightStar G A C B v)
     (hunc : ¬ VertexComplete G u Q) (hvnc : ¬ VertexComplete G v Q)
     (w : V) (hw : VertexComplete G w Q) : G.Adj w u ∨ G.Adj w v := by
-  have := Fintype.ofFinite V
   classical
   by_contra hcon
   push Not at hcon
@@ -224,7 +222,7 @@ private theorem Qcomplete_adj_u_or_v [Finite V] {G : SimpleGraph V} {A C B : Set
   have hwnev : w ≠ v := by
     rintro rfl; exact hvnc hw
   have heven : Even (pathLength q) :=
-    even_pathLength_of_witness h.berge huv hw hwu hwv hwneu hwnev hq hqint
+    even_pathLength_of_witness h.isBerge huv hw hwu hwv hwneu hwnev hq hqint
   exact (Nat.not_even_iff_odd.mpr hodd) heven
 
 /-- No vertex of `C` is `Q`-complete when adjacent left and right stars both miss `Q`. -/
@@ -235,7 +233,6 @@ private theorem no_Qcomplete_in_C [Finite V] {G : SimpleGraph V} {A C B : Set V}
     (hunc : ¬ VertexComplete G u Q) (hvnc : ¬ VertexComplete G v Q) :
     ∀ w ∈ C, ¬ VertexComplete G w Q := by
   classical
-  have := Fintype.ofFinite V
   intro w hwC hwQ
   rcases Qcomplete_adj_u_or_v h huv hu hv hunc hvnc w hwQ with hadj | hadj
   · exact hu.anticomplete w (Or.inr hwC) hadj.symm
@@ -250,11 +247,10 @@ private theorem rung_len_one [Finite V] {G : SimpleGraph V} {A C B : Set V} {a�
     (h : TwoBreakerSetup G A C B a₀ R₀ b₀ Q) (hCnc : ∀ w ∈ C, ¬ VertexComplete G w Q)
     {a₁ b₁ a₂ b₂ : V} {R₁ R₂ : List V} (hstep : IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂) :
     pathLength R₁ = 1 := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨-, -, hoddR₁, -⟩ :=
     formPrism_odd_of_step_banister G A C B a₀ b₀ a₁ b₁ a₂ b₂
-      R₀ R₁ R₂ h.staircase hstep h.berge h.noPrism
+      R₀ R₁ R₂ h.staircase hstep h.isBerge h.not_exists_isEvenPrism
   have hrung₁ := hstep.rung₁
   have hrung₂ := hstep.rung₂
   have hR₁path : IsPathFrom G R₁ a₁ b₁ := hrung₁.isPathFrom
@@ -288,7 +284,7 @@ private theorem rung_len_one [Finite V] {G : SimpleGraph V} {A C B : Set V} {a�
       · exact absurd hadj (G.irrefl)
     exact hne (pathLength_one_of_ends_adj hR₁path hab)
   obtain ⟨x, hxint, hadj⟩ :=
-    exists_interior_adj_of_vertexComplete G h.berge Q h.anticonnectedSet_Q R₁ a₁ b₁ hR₁path hR₁Q
+    exists_interior_adj_of_vertexComplete G h.isBerge Q h.anticonnectedSet_Q R₁ a₁ b₁ hR₁path hR₁Q
       hoddR₁ (vertexComplete_of_mem_end_classes h a₁ (Or.inl ha₁A))
           (vertexComplete_of_mem_end_classes h b₁ (Or.inr hb₁B))
       hnoedge a₂ (vertexComplete_of_mem_end_classes h a₂ (Or.inl ha₂A))
@@ -302,7 +298,6 @@ private theorem C_eq_empty [Finite V] {G : SimpleGraph V} {A C B : Set V} {a₀ 
     {Q : Set V}
     (h : TwoBreakerSetup G A C B a₀ R₀ b₀ Q) (hCnc : ∀ w ∈ C, ¬ VertexComplete G w Q) :
     C = ∅ := by
-  have := Fintype.ofFinite V
   classical
   have hACd : Disjoint A C := h.strip_stepConnected.disjoint.2.1
   have hBCd : Disjoint B C := h.strip_stepConnected.disjoint.2.2
@@ -330,7 +325,6 @@ theorem C_eq_empty_of_adj_stars [Finite V] {G : SimpleGraph V} {A C B : Set V} {
     (hu : IsLeftStar G A C B u) (hv : IsRightStar G A C B v)
     (hunc : ¬ VertexComplete G u Q) (hvnc : ¬ VertexComplete G v Q) :
     C = ∅ :=
-  haveI := Fintype.ofFinite V
   open scoped Classical in
   C_eq_empty h (no_Qcomplete_in_C h huv hu hv hunc hvnc)
 
@@ -342,12 +336,11 @@ this is used to finish with a staircase of the complement. -/
 
 /-- With `C = ∅`, strong maximality of `K` says outright that no staircase of `Gᶜ` properly
 contains `V(S)`. -/
-theorem no_compl_staircase [Finite V] {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V} {R₀ : List V}
+theorem no_compl_staircase {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V} {R₀ : List V}
     {Q : Set V} (h : TwoBreakerSetup G A C B a₀ R₀ b₀ Q) (hC : C = ∅) :
     ¬ ∃ (A' C' B' : Set V) (a₀' : V) (R' : List V) (b₀' : V),
         IsStaircase Gᶜ A' C' B' a₀' R' b₀' ∧ (A ∪ B ∪ C) ⊂ (A' ∪ B' ∪ C') := by
   classical
-  have := Fintype.ofFinite V
   rcases h.staircase_stronglyMaximal.2 with hne | hno
   · exact absurd (hC ▸ hne) (by simp)
   · exact hno
@@ -410,7 +403,7 @@ private theorem anticonn_union_singleton {G : SimpleGraph V} {Q : Set V} (hQ : A
 
 /-- Extending a banister prefix `a₀-⋯-s` by an edge rung `b₁-a₁` gives an induced path
 `b₁-a₁-a₀-⋯-s` of odd length when `iS` is odd. -/
-private theorem isPathFrom_rung_banister_prefix [Finite V] {G : SimpleGraph V} {A C B : Set V}
+private theorem isPathFrom_rung_banister_prefix {G : SimpleGraph V} {A C B : Set V}
     {a₀ b₀ : V} {R₀ : List V} {Q : Set V} (h : TwoBreakerSetup G A C B a₀ R₀ b₀ Q)
     {iS : ℕ} (hiS : iS < R₀.length) (hiS0 : 0 < iS) (hiSlast : iS < R₀.length - 1)
     (hoddS : Odd iS) {a₁ b₁ : V} (ha₁A : a₁ ∈ A) (hb₁B : b₁ ∈ B) (ha₁b₁ : G.Adj a₁ b₁) :
@@ -418,7 +411,6 @@ private theorem isPathFrom_rung_banister_prefix [Finite V] {G : SimpleGraph V} {
     IsPathFrom G (b₁ :: a₁ :: SS) b₁ (R₀[iS]'hiS) ∧
       Odd (pathLength (b₁ :: a₁ :: SS)) ∧
       (∀ x ∈ SS, ∃ (k : ℕ) (hk : k < R₀.length), k ≤ iS ∧ (R₀[k]'hk) = x) := by
-  have := Fintype.ofFinite V
   classical
   intro SS
   have hSSlen : SS.length = iS - 0 + 1 := length_slice R₀ (by omega) hiS
@@ -466,7 +458,6 @@ theorem exists_interior_neighbour_of_leftStar [Finite V] {G : SimpleGraph V} {A 
     (huv : G.Adj u v) (hu : IsLeftStar G A C B u) (hv : IsRightStar G A C B v)
     (hunc : ¬ VertexComplete G u Q) (hvnc : ¬ VertexComplete G v Q) :
     ∃ z ∈ interior R₀, G.Adj u z := by
-  have := Fintype.ofFinite V
   classical
   by_contra hcon
   push Not at hcon
@@ -486,8 +477,8 @@ theorem exists_interior_neighbour_of_leftStar [Finite V] {G : SimpleGraph V} {A 
   obtain ⟨bne, hbneB⟩ := h.strip_stepConnected.nonempty.2
   have hvR₀ : v ∉ R₀ := fun hmem => by
     obtain ⟨j, hj, hjv⟩ := List.getElem_of_mem hmem
-    have h1 := (path_adj_iff h.isPathList_banister hj hiS).mp (hjv ▸ hsv.symm)
-    have h2 := (path_adj_iff h.isPathList_banister hj hiT).mp (hjv ▸ htv.symm)
+    have h1 := (h.isPathList_banister.adj_iff hj hiS).mp (hjv ▸ hsv.symm)
+    have h2 := (h.isPathList_banister.adj_iff hj hiT).mp (hjv ▸ htv.symm)
     exact h.interior_anticomplete_strip
       (hjv ▸ getElem_mem_interior h.isPathList_banister hj (by omega) (by omega))
       (Or.inl (Or.inr hbneB)) (hv.complete bne hbneB)
@@ -541,7 +532,7 @@ theorem exists_interior_neighbour_of_leftStar [Finite V] {G : SimpleGraph V} {A 
     · exact hbs hadj.symm
     · exact G.irrefl hadj
   obtain ⟨w, hwint, hwadj⟩ :=
-    exists_interior_adj_of_vertexComplete G h.berge (Q ∪ {v}) hQ₀ (b₁ :: a₁ :: SS) b₁ s hP2 hP2Q
+    exists_interior_adj_of_vertexComplete G h.isBerge (Q ∪ {v}) hQ₀ (b₁ :: a₁ :: SS) b₁ s hP2 hP2Q
       hP2odd (hcompl b₁ (vertexComplete_of_mem_end_classes h b₁ (Or.inr hb₁B))
         (hv.complete b₁ hb₁B).symm) (hcompl s hsQ hsv) hnoedge t (hcompl t htQ htv)
   obtain ⟨hwP2, hwb₁, hws⟩ := (mem_interior_iff_of_pathFrom hP2).mp hwint
@@ -552,7 +543,7 @@ theorem exists_interior_neighbour_of_leftStar [Finite V] {G : SimpleGraph V} {A 
     omega
   · obtain ⟨k, hk, hki, hkx⟩ := hSSmem w hw''
     have hkne : k ≠ iS := fun he => hws (by rw [← hkx]; congr 1)
-    have := (path_adj_iff h.isPathList_banister hiT hk).mp (hkx ▸ hwadj)
+    have := (h.isPathList_banister.adj_iff hiT hk).mp (hkx ▸ hwadj)
     omega
 
 /-- In the same situation, `v` has a neighbour in the interior of the banister. This follows from
@@ -564,7 +555,6 @@ theorem exists_interior_neighbour_of_rightStar [Finite V] {G : SimpleGraph V} {A
     (hunc : ¬ VertexComplete G u Q) (hvnc : ¬ VertexComplete G v Q) :
     ∃ z ∈ interior R₀, G.Adj v z := by
   classical
-  have := Fintype.ofFinite V
   have hUnion : B ∪ A ∪ C = A ∪ B ∪ C := by rw [Set.union_comm B A]
   have hv' : IsLeftStar G B C A v := ⟨hUnion ▸ hv.notMem, hv.complete, hv.anticomplete⟩
   have hu' : IsRightStar G B C A u := ⟨hUnion ▸ hu.notMem, hu.complete, hu.anticomplete⟩

@@ -53,11 +53,10 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-! ### tiny path helpers -/
 
-omit [Fintype V] [DecidableEq V] in
 private theorem one_le_pathLength_of_ne {G : SimpleGraph V} {p : List V} {u v : V}
     (hp : IsPathFrom G p u v) (huv : u ≠ v) : 1 ≤ pathLength p := by
   by_contra h
@@ -69,23 +68,19 @@ private theorem one_le_pathLength_of_ne {G : SimpleGraph V} {p : List V} {u v : 
   have e2 : a = v := by simpa using hp.2.2
   exact huv (e1 ▸ e2)
 
-omit [DecidableEq V] [Fintype V] in
-private theorem two_le_pathLength_of_nonadj [Finite V] {G : SimpleGraph V} {p : List V} {u v : V}
+private theorem two_le_pathLength_of_nonadj {G : SimpleGraph V} {p : List V} {u v : V}
     (hp : IsPathFrom G p u v) (huv : u ≠ v) (hnadj : ¬ G.Adj u v) : 2 ≤ pathLength p := by
   classical
-  have := Fintype.ofFinite V
   have h1 := one_le_pathLength_of_ne hp huv
   rcases Nat.eq_or_lt_of_le h1 with h | h
   · exact absurd (isPathFrom_ends_adj_of_length_one hp h.symm) hnadj
   · omega
 
-omit [Fintype V] [DecidableEq V] in
 /-- Adjacent vertices of the complement are not adjacent in `G`. -/
 theorem not_adj_of_adj_compl {G : SimpleGraph V} {u v : V} (h : Gᶜ.Adj u v) :
     ¬ G.Adj u v := by
   rw [SimpleGraph.compl_adj] at h; exact h.2
 
-omit [Fintype V] [DecidableEq V] in
 /-- If `a ≠ c`, `a` and `b` are adjacent, `b` and `c` are adjacent, and `a` and `c` are not, then
 `a-b-c` is a path from `a` to `c`. -/
 theorem isPathFrom_triple {G : SimpleGraph V} {a b c : V}
@@ -102,7 +97,6 @@ theorem isPathFrom_triple {G : SimpleGraph V} {a b c : V}
 
 /-! ### shared reindexing helpers -/
 
-omit [Fintype V] [DecidableEq V] in
 /-- If two sequences agree up to `m`, their sets `X_j` agree for all `j ≤ m`. -/
 private theorem wheelSystemX_eq_of_eq_le {x x' : ℕ → V} {m : ℕ}
     (hlo : ∀ i, i ≤ m → x' i = x i) :
@@ -114,7 +108,6 @@ private theorem wheelSystemX_eq_of_eq_le {x x' : ℕ → V} {m : ℕ}
   · rintro ⟨k, hk, rfl⟩; exact ⟨k, hk, hlo k (by omega)⟩
   · rintro ⟨k, hk, rfl⟩; exact ⟨k, hk, (hlo k (by omega)).symm⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- If two sequences agree up to `m`, their sets `A_j` agree for all `j ≤ m`. -/
 private theorem wheelSystemA_eq_of_eq_le {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x x' : ℕ → V} {m : ℕ} (hlo : ∀ i, i ≤ m → x' i = x i) :
@@ -123,7 +116,6 @@ private theorem wheelSystemA_eq_of_eq_le {G : SimpleGraph V} {z : V} {A₀ : Set
   unfold wheelSystemA
   rw [wheelSystemX_eq_of_eq_le hlo j hj]
 
-omit [Fintype V] [DecidableEq V] in
 /-- If `x'` agrees with `x` up to `t - 3` and `x' (t - 2) = x (t - 1)`, then `X'_{t-2}` is
 `X_{t-3} ∪ {x_{t-1}}`. -/
 private theorem wheelSystemX_eq_union_next {x x' : ℕ → V} {t : ℕ} (ht : 4 ≤ t)
@@ -141,10 +133,9 @@ private theorem wheelSystemX_eq_union_next {x x' : ℕ → V} {t : ℕ} (ht : 4 
     · exact ⟨k, by omega, (hlo k hk).symm⟩
     · exact ⟨t - 2, le_rfl, hmid.symm⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Properties of the witness set `A_{t-3} ∪ {q}` used when reindexing `x_{t-1}` into slot `t - 2`.
 -/
-private theorem witness_union_singleton_props [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+private theorem witness_union_singleton_props {G : SimpleGraph V} {z : V} {A₀ : Set V}
     (hframe : IsFrame G z A₀) {x x' : ℕ → V} {t : ℕ} (hws : IsWheelSystem G z A₀ x t)
     (ht : 4 ≤ t) (hX'2 : wheelSystemX x' (t - 2) = wheelSystemX x (t - 3) ∪ {x (t - 1)})
     {q : V} (hzq : ¬ G.Adj z q) (hqx1 : ¬ G.Adj q (x (t - 1)))
@@ -155,7 +146,6 @@ private theorem witness_union_singleton_props [Finite V] {G : SimpleGraph V} {z 
     (∀ v ∈ wheelSystemA G z A₀ x (t - 3) ∪ ({q} : Set V),
       ¬ VertexComplete G v (wheelSystemX x' (t - 2))) := by
   classical
-  have := Fintype.ofFinite V
   have hA₀sub : A₀ ⊆ wheelSystemA G z A₀ x (t - 3) :=
     subset_wheelSystemA_of_one_le hframe hws (by omega)
   have hAconn : ConnectedSet G (wheelSystemA G z A₀ x (t - 3)) :=
@@ -172,14 +162,13 @@ private theorem witness_union_singleton_props [Finite V] {G : SimpleGraph V} {z 
 
 /-! ### the reindexed square `x₀,…,x_{t−3},x_{t−1},x_t` -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `x₀, …, x_t` be a wheel system with `t ≥ 4`, where `Y` is nonempty and anticonnected, avoids
 `z` and every term, and `x₀, …, x_{t−1}` are `Y`-complete while `x_t` is not. Suppose `x_t` is
 adjacent to `x_{t−1}` and has no neighbour in `A_{t−3}`. Let `q` be a nonneighbour of `z` that is
 adjacent to `x_t`, not adjacent to `x_{t−1}`, and has a neighbour in `A_{t−3}`. If `x_{t−1}` has a
 neighbour in `A_{t−3}` and neither `x_{t−1}` nor `x_t` is `X_{t−3}`-complete, then there is a
 `Y`-square of height `t − 1`. -/
-theorem exists_ySquare_reindex [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+theorem exists_ySquare_reindex {G : SimpleGraph V} {z : V} {A₀ : Set V}
     (hframe : IsFrame G z A₀) {x : ℕ → V} {t : ℕ} {Y : Set V}
     (hws : IsWheelSystem G z A₀ x t) (ht : 4 ≤ t)
     (hYne : Y.Nonempty) (hYanti : AnticonnectedSet G Y)
@@ -195,7 +184,6 @@ theorem exists_ySquare_reindex [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Se
     (hxtX3 : ¬ VertexComplete G (x t) (wheelSystemX x (t - 3))) :
     ∃ x' : ℕ → V, IsYSquare G z A₀ x' (t - 1) Y := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨-, hinj, hout, ⟨hnb0, hnb1, hA₀nc⟩, hcond2, hcond3, hzadj⟩ := id hws
   let x' : ℕ → V := fun i => x (if i ≤ t - 3 then i else if i = t - 2 then t - 1 else t)
   have hlo : ∀ i, i ≤ t - 3 → x' i = x i := fun i hi => by dsimp only [x']; rw [ite_eq_left hi]
@@ -258,9 +246,8 @@ theorem exists_ySquare_reindex [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Se
 
 /-! ### the reindexed polished diamond `x₀,…,x_{t−3},x_{t−1},x_{t−2},x_t` -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- Swapping `x_{t-2}` and `x_{t-1}` yields a wheel system of height `t`. -/
-private theorem isWheelSystem_reindex_polished [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+private theorem isWheelSystem_reindex_polished {G : SimpleGraph V} {z : V} {A₀ : Set V}
     (hframe : IsFrame G z A₀) {x : ℕ → V} {t : ℕ}
     (hws : IsWheelSystem G z A₀ x t) (ht : 4 ≤ t)
     {q : V} (hqxt : G.Adj q (x t)) (hqA1 : q ∈ wheelSystemA G z A₀ x (t - 1))
@@ -275,7 +262,6 @@ private theorem isWheelSystem_reindex_polished [Finite V] {G : SimpleGraph V} {z
       ¬ VertexComplete G v (wheelSystemX x' (t - 2))) :
     IsWheelSystem G z A₀ x' t := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨-, hinj, hout, ⟨hnb0, hnb1, hA₀nc⟩, hcond2, hcond3, hzadj⟩ := id hws
   have hlo : ∀ i, i ≤ t - 3 → x' i = x i := fun i hi => by rw [hx' i, ite_eq_left hi]
   have hmid : x' (t - 2) = x (t - 1) := by
@@ -338,10 +324,9 @@ private theorem isWheelSystem_reindex_polished [Finite V] {G : SimpleGraph V} {z
           exact fun w hw => hcon w (by rw [hX'2]; exact Or.inl hw)
         · rw [show i = t by omega, hhi, hX'1]; exact hcond3 t (by omega) le_rfl
 
-omit [DecidableEq V] [Fintype V] in
 /-- In the setting of the reindexed square, suppose also `q ∈ A_{t−1}` and that `x_t` is
 `X_{t−3}`-complete instead. Then there is a polished `Y`-diamond of height `t`. -/
-theorem exists_polishedYDiamond_reindex [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+theorem exists_polishedYDiamond_reindex {G : SimpleGraph V} {z : V} {A₀ : Set V}
     (hframe : IsFrame G z A₀) {x : ℕ → V} {t : ℕ} {Y : Set V}
     (hws : IsWheelSystem G z A₀ x t) (ht : 4 ≤ t)
     (hYne : Y.Nonempty) (hYanti : AnticonnectedSet G Y)
@@ -359,7 +344,6 @@ theorem exists_polishedYDiamond_reindex [Finite V] {G : SimpleGraph V} {z : V} {
     (hxtX3 : VertexComplete G (x t) (wheelSystemX x (t - 3))) :
     ∃ x' : ℕ → V, IsPolishedYDiamond G z A₀ x' t Y := by
   classical
-  have := Fintype.ofFinite V
   let x' : ℕ → V := fun i => x (if i ≤ t - 3 then i else if i = t - 2 then t - 1
     else if i = t - 1 then t - 2 else t)
   have hlo : ∀ i, i ≤ t - 3 → x' i = x i := fun i hi => by dsimp only [x']; rw [ite_eq_left hi]
@@ -417,12 +401,11 @@ theorem exists_polishedYDiamond_reindex [Finite V] {G : SimpleGraph V} {z : V} {
 
 /-! ### the reindexed diamond `x₀,…,x_{t−2},x_t` -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `x₀, …, x_t` be a wheel system with `t ≥ 4`, and let `Y'` be nonempty and anticonnected,
 avoiding `z` and every term, with `x₀, …, x_{t−2}` but not `x_t` complete to `Y'`. Suppose `x_t` is
 not `X_{t−2}`-complete but is `X_{t−3}`-complete, and has neighbours in `A_{t−2}` and `A_{t−3}`.
 Then there is a `Y'`-diamond of height `t − 1`. -/
-theorem exists_yDiamond_drop [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+theorem exists_yDiamond_drop {G : SimpleGraph V} {z : V} {A₀ : Set V}
     (hframe : IsFrame G z A₀) {x : ℕ → V} {t : ℕ} {Y' : Set V}
     (hws : IsWheelSystem G z A₀ x t) (ht : 4 ≤ t)
     (hYne : Y'.Nonempty) (hYanti : AnticonnectedSet G Y')
@@ -435,7 +418,6 @@ theorem exists_yDiamond_drop [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set 
     (hxtA3 : ∃ a ∈ wheelSystemA G z A₀ x (t - 3), G.Adj (x t) a) :
     ∃ x' : ℕ → V, IsYDiamond G z A₀ x' (t - 1) Y' := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨-, hinj, hout, ⟨hnb0, hnb1, hA₀nc⟩, hcond2, hcond3, hzadj⟩ := id hws
   obtain ⟨x', hx'⟩ : ∃ x' : ℕ → V, ∀ i, x' i = x (if i ≤ t - 2 then i else t) :=
     ⟨_, fun _ => rfl⟩
@@ -494,10 +476,9 @@ theorem exists_yDiamond_drop [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set 
 
 /-! ### the reindexed polished diamond `x₀,…,x_{t−3},x_{t−1},x_t,x_{t+1}` -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- Shifting `x_{t-1}, x_t, x_{t+1}` down by one index in `x` preserves the wheel-system
 structure up to index `t`. -/
-private theorem isWheelSystem_shift [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+private theorem isWheelSystem_shift {G : SimpleGraph V} {z : V} {A₀ : Set V}
     (hframe : IsFrame G z A₀) {x x' : ℕ → V} {t : ℕ} (hws : IsWheelSystem G z A₀ x (t + 1))
     (ht : 4 ≤ t) (hnadj : ¬ G.Adj (x (t + 1)) (x t))
     (hx1A3 : ∃ a ∈ wheelSystemA G z A₀ x (t - 3), G.Adj (x (t - 1)) a)
@@ -523,7 +504,6 @@ private theorem isWheelSystem_shift [Finite V] {G : SimpleGraph V} {z : V} {A₀
       ¬ VertexComplete G v (wheelSystemX x' (t - 1))) :
     IsWheelSystem G z A₀ x' t := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨-, hinj, hout, ⟨hnb0, hnb1, hA₀nc⟩, hcond2, hcond3, hzadj⟩ := id hws
   have hinj' : ∀ j ≤ t, ∀ k ≤ t, x' j = x' k → j = k := by
     intro j hj k hk h
@@ -567,14 +547,13 @@ private theorem isWheelSystem_shift [Finite V] {G : SimpleGraph V} {z : V} {A₀
         · rw [show i = t by omega, hhi]
           exact fun hcon => hnadj (hcon (x t) (by rw [hX'1]; exact Or.inr (Or.inr rfl)))
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `x₀, …, x_{t+1}` be a wheel system with `t ≥ 4`, where `Y` is nonempty and anticonnected,
 avoids `z` and every term, and `x₀, …, x_t` are `Y`-complete while `x_{t+1}` is not. Suppose
 `x_{t+1}` is `X_{t−1}`-complete, not adjacent to `x_t`, and has no neighbour in `A_{t−3}`, while
 `x_{t−1}` and `x_t` have neighbours in `A_{t−3}` and are not `X_{t−3}`-complete. Let `q` be a
 nonneighbour of `z` adjacent to `x_{t+1}` and `x_t`, not adjacent to `x_{t−1}`, and with a neighbour
 in `A_{t−3}`. Then there is a polished `Y`-diamond of height `t`. -/
-theorem exists_polishedYDiamond_shift [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+theorem exists_polishedYDiamond_shift {G : SimpleGraph V} {z : V} {A₀ : Set V}
     (hframe : IsFrame G z A₀) {x : ℕ → V} {t : ℕ} {Y : Set V}
     (hws : IsWheelSystem G z A₀ x (t + 1)) (ht : 4 ≤ t)
     (hYne : Y.Nonempty) (hYanti : AnticonnectedSet G Y)
@@ -593,7 +572,6 @@ theorem exists_polishedYDiamond_shift [Finite V] {G : SimpleGraph V} {z : V} {A�
     (hqA3 : ∃ b ∈ wheelSystemA G z A₀ x (t - 3), G.Adj q b) :
     ∃ x' : ℕ → V, IsPolishedYDiamond G z A₀ x' t Y := by
   classical
-  have := Fintype.ofFinite V
   let x' : ℕ → V := fun i => x (if i ≤ t - 3 then i else if i = t - 2 then t - 1
     else if i = t - 1 then t else t + 1)
   have hlo : ∀ i, i ≤ t - 3 → x' i = x i := fun i hi => by dsimp only [x']; rw [ite_eq_left hi]
@@ -656,7 +634,6 @@ theorem exists_polishedYDiamond_shift [Finite V] {G : SimpleGraph V} {z : V} {A�
 
 /-! ### Attaching chain into `A₃` -/
 
-omit [Fintype V] [DecidableEq V] in
 /-- Given a connected set `A2` containing `A3`, a vertex `q ∉ A2` with a neighbour in `A2`, and a
 vertex `a ∈ A3`, there is a path in `A2` starting at a neighbour of `q` and ending in `A3` whose
 remaining vertices are not adjacent to `q`. -/
@@ -672,7 +649,7 @@ theorem exists_attach_chain {G : SimpleGraph V} {A2 A3 : Set V} {q : V}
   obtain ⟨P, hP, hPmem⟩ := exists_isPathFrom_of_connected hconn
     (show q ∈ A2 ∪ ({q} : Set V) from Or.inr rfl)
     (show a ∈ A2 ∪ ({q} : Set V) from Or.inl (hA3sub ha))
-  have hnodup : P.Nodup := path_nodup hP.1
+  have hnodup : P.Nodup := hP.1.nodup
   have hpos : 0 < P.length := path_length_pos hP.1
   obtain ⟨L, hPeq⟩ : ∃ L, P = q :: L := by
     cases P with
@@ -726,15 +703,14 @@ theorem exists_attach_chain {G : SimpleGraph V} {A2 A3 : Set V} {q : V}
     intro hadj
     have h0 : (0 : ℕ) < (q :: v :: L').length := by simp
     have hq0 : (q :: v :: L')[0]'h0 = q := rfl
-    have hcon := (path_adj_iff hP.1 h0 hj).mp (by rw [hq0, hjy]; exact hadj)
+    have hcon := (hP.1.adj_iff h0 hj).mp (by rw [hq0, hjy]; exact hadj)
     omega
 
 /-! ### Middle vertex between `q` and `x_{t−1}` -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- A path from `q` to `x (t - 1)` through `S ⊆ A_{t-2}` closes into a hole with `x (t + 1)` and
 therefore has even length. -/
-private theorem exists_even_path_q_to_prev [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
+private theorem exists_even_path_q_to_prev {G : SimpleGraph V} (hBerge : IsBerge G)
     {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ} (hws : IsWheelSystem G z A₀ x (t + 1)) (ht : 4 ≤ t)
     (hxt1X1 : VertexComplete G (x (t + 1)) (wheelSystemX x (t - 1)))
     (hxt1noA2 : ∀ a ∈ wheelSystemA G z A₀ x (t - 2), ¬ G.Adj (x (t + 1)) a)
@@ -747,7 +723,6 @@ private theorem exists_even_path_q_to_prev [Finite V] {G : SimpleGraph V} (hBerg
       (∀ y ∈ R, y = q ∨ y = x (t - 1) ∨ y ∈ S) ∧
       (∀ y ∈ interior R, y ∈ S) ∧ Even (pathLength R) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨-, hinj, -, -, -, -, -⟩ := id hws
   obtain ⟨R, hR, hRmem⟩ := exists_path_mem_of_interior_in hScon hqS hx1S
   have hRint : ∀ y ∈ interior R, y ∈ S := by
@@ -771,11 +746,10 @@ private theorem exists_even_path_q_to_prev [Finite V] {G : SimpleGraph V} (hBerg
       (fun y hy => hxt1noA2 y (hSsub (hRint y hy)))
   have hReven : Even (pathLength R) := by
     have hev := hBerge.even_of_isHoleList hhole
-    rw [holeLength_cons _ (path_ne_nil hR.1)] at hev
+    rw [holeLength_cons _ hR.1.ne_nil] at hev
     obtain ⟨k, hk⟩ := hev; exact ⟨k - 1, by omega⟩
   exact ⟨R, hR, hRmem, hRint, hReven⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇` and `x₀, …, x_{t+1}` a wheel system with `t ≥ 4`, where `x_{t+1}` is
 `X_{t−1}`-complete and has no neighbour in `A_{t−2}`. Let `q` be a nonneighbour of `z` adjacent to
 `x_{t+1}`, `X_{t−2}`-complete and not adjacent to `x_{t−1}`. Let `S ⊆ A_{t−2}` be connected and
@@ -794,7 +768,6 @@ theorem exists_middle_vertex [Finite V] {G : SimpleGraph V} (hG : InF7 G)
     (hqS : ∃ b ∈ S, G.Adj q b) (hx1S : ∃ a ∈ S, G.Adj (x (t - 1)) a) :
     ∃ r ∈ S, G.Adj q r ∧ G.Adj r (x (t - 1)) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨-, hinj, hout, -, _, hcond3, hzadj⟩ := id hws
   have ⟨⟨hF5, _⟩, _⟩ := hG
   have ⟨⟨⟨hBerge, _⟩, _⟩, _⟩ := hF5
@@ -863,12 +836,11 @@ theorem exists_middle_vertex [Finite V] {G : SimpleGraph V} (hG : InF7 G)
 
 /-! ### Parity of an antipath to a middle vertex -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge and `x₀, …, x_{t+1}` a wheel system with `t ≥ 4`. Let `q` be a nonneighbour of
 `z` that is `X_{t−2}`-complete and not adjacent to `x_{t−1}`, and let `r ∈ A_{t−2}` be adjacent to
 `q` and `x_{t−1}`. Then every antipath `Q` from `x_{t−1}` to `r` with interior in `X_{t−2}` is odd,
 and its vertices are `x_{t−1}`, `r` or members of `X_{t−2}`. -/
-theorem odd_antipath_to_middle_vertex [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
+theorem odd_antipath_to_middle_vertex {G : SimpleGraph V} (hBerge : IsBerge G)
     {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ}
     (hws : IsWheelSystem G z A₀ x (t + 1)) (ht : 4 ≤ t)
     {q : V} (hzq : ¬ G.Adj z q)
@@ -881,7 +853,6 @@ theorem odd_antipath_to_middle_vertex [Finite V] {G : SimpleGraph V} (hBerge : I
     Odd (pathLength Q) ∧
       (∀ y ∈ Q, y = x (t - 1) ∨ y = r ∨ y ∈ wheelSystemX x (t - 2)) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨-, _, hout, -, _, hcond3, hzadj⟩ := id hws
   have hx1nc : ¬ VertexComplete G (x (t - 1)) (wheelSystemX x (t - 2)) := by
     have h := hcond3 (t - 1) (by omega) (by omega)
@@ -929,16 +900,15 @@ theorem odd_antipath_to_middle_vertex [Finite V] {G : SimpleGraph V} (hBerge : I
     · intro y hy h; exact not_adj_of_adj_compl h (hqX2 y (hQint y hy))
     · intro y hy h; exact not_adj_of_adj_compl h (hzX2 y (hQint y hy))
   have hev := hBerge.even_of_isHoleList_compl hantihole
-  rw [holeLength_cons_cons q z (path_ne_nil hQ.1)] at hev
+  rw [holeLength_cons_cons q z hQ.1.ne_nil] at hev
   obtain ⟨k, hk⟩ := hev
   exact ⟨k - 2, by omega⟩
 
 /-! ### Singleton square from a middle vertex -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- Avoiding a 5-hole through `z, x_{t-1}, r, q, x_{t-2}` forces `x_{t-2}` and `x_{t-1}` to be
 adjacent. -/
-private theorem adj_prev_of_middle_vertex [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
+private theorem adj_prev_of_middle_vertex {G : SimpleGraph V} (hBerge : IsBerge G)
     {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ}
     (hws : IsWheelSystem G z A₀ x (t + 1)) (ht : 4 ≤ t)
     {q r : V} (hzq : ¬ G.Adj z q) (hqA1 : q ∈ wheelSystemA G z A₀ x (t - 1))
@@ -947,7 +917,6 @@ private theorem adj_prev_of_middle_vertex [Finite V] {G : SimpleGraph V} (hBerge
     (hqr : G.Adj q r) (hrx1 : G.Adj r (x (t - 1))) (hrx2 : ¬ G.Adj r (x (t - 2))) :
     G.Adj (x (t - 2)) (x (t - 1)) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨-, hinj, hout, -, _, hcond3, hzadj⟩ := id hws
   have hqne_z : q ≠ z := fun h => hqx1 (by rw [h]; exact hzadj (t - 1) (by omega))
   have hqnex1 : q ≠ x (t - 1) := by
@@ -985,7 +954,6 @@ private theorem adj_prev_of_middle_vertex [Finite V] {G : SimpleGraph V} (hBerge
   rw [show pathLength [x (t - 1), r, q] = 2 from rfl] at hev
   obtain ⟨k, hk⟩ := hev; omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇` and `x₀, …, x_{t+1}` a wheel system with `t ≥ 4`. Let `q ∈ A_{t−1}` be a
 nonneighbour of `z` that is `X_{t−2}`-complete and not adjacent to `x_{t−1}`, and suppose `x_{t−1}`
 has no neighbour in `A_{t−3}`. If `r ∈ A_{t−2}` is adjacent to `q` and `x_{t−1}`, then `x₀, …,
@@ -1001,7 +969,6 @@ theorem isYSquare_singleton_of_middle_vertex [Finite V] {G : SimpleGraph V} (hG 
     (hqr : G.Adj q r) (hrx1 : G.Adj r (x (t - 1))) :
     IsYSquare G z A₀ x (t - 1) ({q} : Set V) := by
   classical
-  have := Fintype.ofFinite V
   have ⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
   have hws_t : IsWheelSystem G z A₀ x t := wheelSystem_truncate hws (by omega) (by omega)
   have hqne_z : q ≠ z := fun h => hqx1 (by rw [h]; exact hws.adj (t - 1) (by omega))

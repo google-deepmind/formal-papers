@@ -120,9 +120,8 @@ private theorem false_of_long_path_and_antipath_clauses [Finite V] {G : SimpleGr
 
 end Helpers
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- All four paths and antipaths of a knot in a Berge graph have odd length. -/
 private theorem odd_lengths_of_isKnot {G : SimpleGraph V} (hG : IsBerge G)
     {P₁ P₂ Q₁ Q₂ : List V} (hknot : IsKnot G P₁ P₂ Q₁ Q₂) :
@@ -173,7 +172,6 @@ private theorem odd_lengths_of_isKnot {G : SimpleGraph V} (hG : IsBerge G)
         hN42 z hz b₂ (by simp)]
       simp [ha₂b₂.symm]
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `(P₁, P₂, Q₁, Q₂)` be a knot in a Berge graph. Then `P₁`, `P₂`, `Q₁` and `Q₂` all have odd
 length, and either `P₁` and `P₂` both have length one or `Q₁` and `Q₂` both have length one. This is
 statement 9.1 of Chudnovsky, Robertson, Seymour and Thomas (2006). -/
@@ -185,7 +183,6 @@ theorem odd_and_short_of_isKnot [Finite V] (G : SimpleGraph V) (hG : IsBerge G) 
     ((pathLength P₁ = 1 ∧ pathLength P₂ = 1) ∨
       (pathLength Q₁ = 1 ∧ pathLength Q₂ = 1)) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨oddP₁, oddP₂, oddQ₁, oddQ₂⟩ := odd_lengths_of_isKnot hG hknot
   refine ⟨⟨oddP₁, oddP₂, oddQ₁, oddQ₂⟩, ?_⟩
   obtain ⟨a₁, b₁, a₂, b₂, x₁, y₁, x₂, y₂, hP1, hP2, hQ1, hQ2,

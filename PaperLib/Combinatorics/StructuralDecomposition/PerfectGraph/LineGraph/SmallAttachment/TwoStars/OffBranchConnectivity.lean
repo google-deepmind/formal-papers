@@ -42,15 +42,14 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
 /-! ## Deleting a set all of whose edges to the outside end at one vertex -/
 
-omit [Fintype W] [DecidableEq W] in
 /-- If every edge of `H` from `D` to `X \ D` ends at the single vertex `b`, then deleting `D`
 from a connected set `X` leaves the rest connected: a walk inside `X` that enters `D` must
 enter and leave it at `b`, so the part of the walk inside `D` can be cut out. -/
-private theorem rchIn_diff {H : SimpleGraph W} {X D : Set W} {b : W}
+private theorem reachableIn_diff {H : SimpleGraph W} {X D : Set W} {b : W}
     (hexit : ∀ z ∈ D, ∀ y ∈ X, y ∉ D → H.Adj z y → y = b)
     {u v : W} (hu : u ∉ D) (hv : v ∉ D) (h : ReachableIn H X u v) :
     ReachableIn H (X \ D) u v := by
@@ -92,23 +91,20 @@ private theorem rchIn_diff {H : SimpleGraph W} {X D : Set W} {b : W}
               ((ih z y p' hlen hy).2 hzD)
   exact (key p.length ⟨u, huX⟩ ⟨v, hvX⟩ p le_rfl hv).2 hu
 
-omit [DecidableEq W] [Fintype W] in
-/-- The set version of `rchIn_diff`. -/
-private theorem connectedSet_diff [Finite W] {H : SimpleGraph W} {X D : Set W} {b : W}
+/-- The set version of `reachableIn_diff`. -/
+private theorem connectedSet_diff {H : SimpleGraph W} {X D : Set W} {b : W}
     (hexit : ∀ z ∈ D, ∀ y ∈ X, y ∉ D → H.Adj z y → y = b)
     (hX : ConnectedSet H X) : ConnectedSet H (X \ D) := by
   classical
-  have := Fintype.ofFinite W
   intro u v
   have hu : (u : W) ∈ X \ D := u.2
   have hv : (v : W) ∈ X \ D := v.2
   obtain ⟨h1, h2, hr⟩ :=
-    rchIn_diff hexit hu.2 hv.2 ⟨hu.1, hv.1, hX ⟨(u : W), hu.1⟩ ⟨(v : W), hv.1⟩⟩
+    reachableIn_diff hexit hu.2 hv.2 ⟨hu.1, hv.1, hX ⟨(u : W), hu.1⟩ ⟨(v : W), hv.1⟩⟩
   exact hr
 
 /-! ## The ends of a track are not internal vertices -/
 
-omit [Fintype W] [DecidableEq W] in
 /-- The first vertex of a track without repeated vertices is not internal to it. -/
 theorem head_notMem_trackInterior {q : List W} (hnd : q.Nodup) {c : W}
     (hh : q.head? = some c) : c ∉ trackInterior q := by
@@ -120,7 +116,6 @@ theorem head_notMem_trackInterior {q : List W} (hnd : q.Nodup) {c : W}
   have : (j + 1) = 0 := hnd.getElem_inj_iff.mp (hjc.trans h0.symm)
   omega
 
-omit [Fintype W] [DecidableEq W] in
 /-- The last vertex of a track without repeated vertices is not internal to it. -/
 theorem getLast_notMem_trackInterior {q : List W} (hnd : q.Nodup) {c : W}
     (hl : q.getLast? = some c) : c ∉ trackInterior q := by
@@ -132,7 +127,6 @@ theorem getLast_notMem_trackInterior {q : List W} (hnd : q.Nodup) {c : W}
   have : (j + 1) = q.length - 1 := hnd.getElem_inj_iff.mp (hjc.trans h0.symm)
   omega
 
-omit [Fintype W] [DecidableEq W] in
 /-- The two ends of a track with at least two vertices and no repeated vertex are distinct. -/
 theorem ends_ne_of_isTrackFrom {H : SimpleGraph W} {q : List W} {c₁ c₂ : W} (hnd : q.Nodup)
     (hq2 : 2 ≤ q.length) (hfrom : IsTrackFrom H q c₁ c₂) : c₁ ≠ c₂ := by
@@ -147,7 +141,6 @@ theorem ends_ne_of_isTrackFrom {H : SimpleGraph W} {q : List W} {c₁ c₂ : W} 
 
 /-! ## Where the vertices and the edges of the branch sit -/
 
-omit [DecidableEq W] [Fintype W] in
 /-- A vertex of the branch is either internal or one of its two ends. -/
 theorem mem_iff_interior_or_end {H : SimpleGraph W} {q : List W} {c₁ c₂ x : W}
     (hfrom : IsTrackFrom H q c₁ c₂) :
@@ -163,7 +156,6 @@ theorem mem_iff_interior_or_end {H : SimpleGraph W} {q : List W} {c₁ c₂ x : 
     · exact List.mem_of_head? hfrom.head?_eq
     · exact List.mem_of_getLast? hfrom.getLast?_eq
 
-omit [DecidableEq W] [Fintype W] in
 /-- Every edge of the branch has an internal vertex as an end, unless the branch is the single
 edge joining its two ends. -/
 theorem trackEdge_endpoint {H : SimpleGraph W} {q : List W} {c₁ c₂ : W}
@@ -185,7 +177,6 @@ theorem trackEdge_endpoint {H : SimpleGraph W} {q : List W} {c₁ c₂ : W}
 
 /-! ## The graph with the branch interior and the ends of an edge deleted -/
 
-omit [DecidableEq W] [Fintype W] in
 /-- Let `c` and `d` be the two ends of a branch `q`, and let `a` be a neighbour of `c` off the
 branch. Then the vertices other than `c`, `a` and the internal vertices of `q` form a connected set
 in `H` with the edges of `q` deleted. -/
@@ -195,7 +186,6 @@ theorem interior_edge_complement_connected [Finite W] {H : SimpleGraph W}
     {c d a : W} (hc : c = c₁ ∨ c = c₂) (hd : d = c₁ ∨ d = c₂) (hcd : c ≠ d)
     (haq : a ∉ q) (hadj : H.Adj c a) :
     ConnectedSet H ((({c, a} : Set W)ᶜ) \ {x : W | x ∈ trackInterior q}) := by
-  have := Fintype.ofFinite W
   classical
   have hnd : q.Nodup := hq.1.2.1
   have hc₁int : c₁ ∉ trackInterior q := head_notMem_trackInterior hnd hfrom.head?_eq

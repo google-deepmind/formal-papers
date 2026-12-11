@@ -47,9 +47,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} {A B C : Fin 3 → Set V}
+variable {V : Type*} {G : SimpleGraph V} {A B C : Fin 3 → Set V}
 
-omit [Fintype V] [DecidableEq V] in
 private theorem dl {X Y : Set V} (h : Disjoint X Y) {x : V} (hx : x ∈ X) : x ∉ Y :=
   Set.disjoint_left.mp h hx
 
@@ -69,31 +68,26 @@ private def sideSet (G : SimpleGraph V) (A B C : Fin 3 → Set V) (i : Fin 3) : 
     {v : V | ∃ F : Set V, IsComponent G (hyperVerts A B C)ᶜ F ∧ v ∈ F ∧
       attachments G F (hyperVerts A B C) ⊆ A i ∪ B i ∪ C i}
 
-omit [Fintype V] [DecidableEq V] in
 private theorem mem_sideSet_iff {i : Fin 3} {v : V} :
     v ∈ sideSet G A B C i ↔ v ∈ A i ∪ B i ∪ C i ∨
       ∃ F : Set V, IsComponent G (hyperVerts A B C)ᶜ F ∧ v ∈ F ∧
         attachments G F (hyperVerts A B C) ⊆ A i ∪ B i ∪ C i := Iff.rfl
 
-omit [Fintype V] [DecidableEq V] in
 private theorem S_subset_sideSet (i : Fin 3) : A i ∪ B i ∪ C i ⊆ sideSet G A B C i :=
   fun _ hx => Or.inl hx
 
-omit [Fintype V] [DecidableEq V] in
 private theorem comp_subset_sideSet {i : Fin 3} {F : Set V}
     (hF : IsComponent G (hyperVerts A B C)ᶜ F)
     (hsub : attachments G F (hyperVerts A B C) ⊆ A i ∪ B i ∪ C i) :
     F ⊆ sideSet G A B C i :=
   fun _ hv => Or.inr ⟨F, hF, hv, hsub⟩
 
-omit [DecidableEq V] [Fintype V] in
 private theorem sideSet_nonempty (hH : IsHyperprism G A B C) (i : Fin 3) :
     (sideSet G A B C i).Nonempty := by
   obtain ⟨hNe, -⟩ := hH
   obtain ⟨x, hx⟩ := (hNe i).1
   exact ⟨x, S_subset_sideSet i (Or.inl (Or.inl hx))⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- Every vertex lies in some side set when every outside component attaches to a single strip. -/
 private theorem exists_mem_sideSet [Finite V]
     (hloc : ∀ F : Set V, IsComponent G (hyperVerts A B C)ᶜ F →
@@ -107,7 +101,6 @@ private theorem exists_mem_sideSet [Finite V]
     obtain ⟨i, hi⟩ := hloc F hF
     exact ⟨i, Or.inr ⟨F, hF, hvF, hi⟩⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- The three side sets cover the vertex set. -/
 private theorem sideSet_cover [Finite V]
     (hloc : ∀ F : Set V, IsComponent G (hyperVerts A B C)ᶜ F →
@@ -119,7 +112,6 @@ private theorem sideSet_cover [Finite V]
   rcases fin3_cases i with rfl | rfl | rfl
   exacts [Or.inl (Or.inl hi), Or.inl (Or.inr hi), Or.inr hi]
 
-omit [DecidableEq V] [Fintype V] in
 /-- Distinct side sets are disjoint when every nonempty outside component has an attachment. -/
 private theorem notMem_sideSet (hH : IsHyperprism G A B C)
     (hne : ∀ F : Set V, IsComponent G (hyperVerts A B C)ᶜ F → F.Nonempty →
@@ -141,7 +133,6 @@ private theorem notMem_sideSet (hH : IsHyperprism G A B C)
       obtain ⟨w, hw⟩ := hne F hF ⟨v, hvF⟩
       exact notMem_strip_of_isHyperprism hH hij (hsub hw) (hsub' hw)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Any edge between distinct side sets joins `A i` to `A j` or `B i` to `B j`. -/
 private theorem sideSet_cross (hH : IsHyperprism G A B C)
     (hne : ∀ F : Set V, IsComponent G (hyperVerts A B C)ᶜ F → F.Nonempty →
@@ -168,7 +159,6 @@ private theorem sideSet_cross (hH : IsHyperprism G A B C)
         exact notMem_strip_of_isHyperprism hH hij (hsub hw) (hsub' hw)
       · exact anticomplete_of_isComponent G hF hF' hFF huF hvF' hadj
 
-omit [DecidableEq V] [Fintype V] in
 /-- Every component of a set containing `sideSet G A B C l` that meets it also meets both `A l`
 and `B l`. -/
 private theorem component_meets (hH : IsHyperprism G A B C)
@@ -212,7 +202,6 @@ private theorem component_meets (hH : IsHyperprism G A B C)
 
 /-! ### Proper 2-join from a non-degenerate side set -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- For any ordering of the three indices, one side set and the union of the other two cover `V`. -/
 private theorem sideSet_cover_split [Finite V]
     (hloc : ∀ F : Set V, IsComponent G (hyperVerts A B C)ᶜ F →
@@ -225,7 +214,6 @@ private theorem sideSet_cover_split [Finite V]
   rcases fin3_triple i j k l hij hik hjk with rfl | rfl | rfl
   exacts [Or.inl hl, Or.inr (Or.inl hl), Or.inr (Or.inr hl)]
 
-omit [DecidableEq V] [Fintype V] in
 /-- Edges between one side set and the union of the other two are exactly the `A`-edges and
 `B`-edges. -/
 private theorem adj_sideSet_union_iff (hH : IsHyperprism G A B C)
@@ -250,7 +238,6 @@ private theorem adj_sideSet_union_iff (hH : IsHyperprism G A B C)
     · exact complete_B hH hij h1 h2
     · exact complete_B hH hik h1 h2
 
-omit [DecidableEq V] [Fintype V] in
 /-- Every component of the union of two side sets meets the corresponding unions of `A` and `B`. -/
 private theorem component_meets_union (hH : IsHyperprism G A B C)
     (hne : ∀ F : Set V, IsComponent G (hyperVerts A B C)ᶜ F → F.Nonempty →
@@ -268,7 +255,6 @@ private theorem component_meets_union (hH : IsHyperprism G A B C)
       component_meets hH hne hD Set.subset_union_right hvD hvk
     exact ⟨⟨x, hxD, Or.inr hxA⟩, ⟨y, hyD, Or.inr hyB⟩⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- If a side set is not a single path between singleton sets `A i` and `B i`, then `G` admits a
 proper 2-join. -/
 private theorem admitsProper2Join_of_not_degenerate [Finite V] (hH : IsHyperprism G A B C)
@@ -322,7 +308,6 @@ private theorem admitsProper2Join_of_not_degenerate [Finite V] (hH : IsHyperpris
 
 /-! ### Local attachments outcome -/
 
-omit [Fintype V] [DecidableEq V] in
 /-- Let `G` be Berge with a hyperprism such that every nonempty component outside it has an
 attachment, and all its attachments lie in one strip. Then either `G` is an even prism with nine
 vertices, or `G` admits a proper 2-join, or `G` admits a balanced skew partition. -/

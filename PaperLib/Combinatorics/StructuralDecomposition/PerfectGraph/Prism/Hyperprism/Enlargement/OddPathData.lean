@@ -91,7 +91,7 @@ private theorem package_two_ended_extension
          C' k ∪ {z : V | z ∈ p ∧ z ≠ u ∧ z ≠ v} else C' k
        ∃ q : List V, IsRungOfHyperprism G A'' B'' C'' 0 q ∧ ∀ z ∈ p, z ∈ q) := by
   refine ⟨A₀, B₀, C₀, f, f₁, fn, hH₀, hverts, mem_of_head?_eq_some hf.2.1,
-    mem_of_getLast?_eq_some hf.2.2, hne, path_nodup hf.1, ?_, hu, hv, hcr, ?_⟩
+    mem_of_getLast?_eq_some hf.2.2, hne, hf.1.nodup, ?_, hu, hv, hcr, ?_⟩
   · intro z hz
     rw [hverts]
     exact hfout z hz
@@ -230,11 +230,11 @@ private theorem regroup_subsets_union3
   · intro x hx
     rcases fin3_cases r with rfl | rfl | rfl
     · simp only [regroupA, ↓reduceIte] at hx
-      exact mem_union3_of 0 (hs.PA 0 hx)
+      exact mem_union3_of 0 (hs.P_subset_A 0 hx)
     · simp only [regroupA, one_ne_zero, ↓reduceIte, Set.mem_union] at hx
       rcases hx with hh | hh
-      · exact mem_union3_of 1 (hs.PA 1 hh)
-      · exact mem_union3_of 2 (hs.PA 2 hh)
+      · exact mem_union3_of 1 (hs.P_subset_A 1 hh)
+      · exact mem_union3_of 2 (hs.P_subset_A 2 hh)
     · simp only [regroupA, Fin.reduceEq, ↓reduceIte, Set.mem_union] at hx
       rcases hx with (hh | hh) | hh
       · exact mem_union3_of 0 hh.1
@@ -243,11 +243,11 @@ private theorem regroup_subsets_union3
   · intro x hx
     rcases fin3_cases r with rfl | rfl | rfl
     · simp only [regroupB, ↓reduceIte] at hx
-      exact mem_union3_of 0 (hs.QB 0 hx)
+      exact mem_union3_of 0 (hs.Q_subset_B 0 hx)
     · simp only [regroupB, one_ne_zero, ↓reduceIte, Set.mem_union] at hx
       rcases hx with hh | hh
-      · exact mem_union3_of 1 (hs.QB 1 hh)
-      · exact mem_union3_of 2 (hs.QB 2 hh)
+      · exact mem_union3_of 1 (hs.Q_subset_B 1 hh)
+      · exact mem_union3_of 2 (hs.Q_subset_B 2 hh)
     · simp only [regroupB, Fin.reduceEq, ↓reduceIte, Set.mem_union] at hx
       rcases hx with (hh | hh) | hh
       · exact mem_union3_of 0 hh.1

@@ -52,9 +52,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- A birth in a prefix `x.take j` of a duplicate-free list `x` is also a birth in `x`. -/
 private theorem isBirth_of_take_prefix
     {G : SimpleGraph V} {A C B : Set V} {x : List V} (hxnodup : x.Nodup)
@@ -77,7 +76,6 @@ private theorem isBirth_of_take_prefix
   have htk : (x.take j)[k]'hky = x[k]'(by omega) := List.getElem_take
   exact htk ▸ hell'before k hk
 
-omit [DecidableEq V] [Fintype V] in
 /-- Extending the trajectory antipath `a :: w` by `b₁ ∈ B` on the left and `b` on the right gives
 a path in `Gᶜ` from `b₁` to `b`. -/
 private theorem extended_antipath_of_terminal_miss
@@ -106,7 +104,6 @@ private theorem extended_antipath_of_terminal_miss
   exact isPathFrom_cons_concat hanti hb₁aC hblastC
     (fun hc => ((G.compl_adj b₁ b).mp hc).2 hb₁b) hb₁b.ne hb₁not hbnot hb₁other hbother
 
-omit [DecidableEq V] [Fintype V] in
 /-- No edge of the extended antipath `b₁ :: ((a :: w) ++ [b])` is complete in `Gᶜ` to
 `Q.dropLast ∪ {a₂}`. -/
 private theorem no_complete_edge_on_extended_antipath
@@ -158,7 +155,6 @@ private theorem no_complete_edge_on_extended_antipath
   · exact ((G.compl_adj b b₁).mp huv).2 hb₁b.symm
   · exact Gᶜ.irrefl huv
 
-omit [DecidableEq V] [Fintype V] in
 /-- A complement-side leap `(u, v)` in `Q.dropLast ∪ {a₂}` for `b₁ :: ((a :: w) ++ [b])` forces
 `G.Adj u v`, places `u` at the penultimate vertex of `Q`, and characterizes `Gᶜ`-adjacencies of
 `u` and `v` on `a :: w`. -/
@@ -234,10 +230,9 @@ private theorem compl_leap_endpoint_data {G : SimpleGraph V} {A B : Set V}
   exact ⟨huvG, huQ, hupen, hpT, hqT, fun hm => hUD u (hTsubU u hm) huD,
     fun hm => hUD v (hTsubU v hm) hvD⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- A complement-side leap in `Q.dropLast ∪ {a₂}` for `b₁ :: ((a :: w) ++ [b])` gives a staircase
 in `Gᶜ` contradicting strong maximality. -/
-private theorem false_of_compl_leap_on_auxiliary_banister [Finite V]
+private theorem false_of_compl_leap_on_auxiliary_banister
     {G : SimpleGraph V} {A B : Set V} {a₀ b₀ : V} {R₀ : List V}
     (hK : StronglyMaximalStaircase G A (∅ : Set V) B a₀ R₀ b₀)
     {a b r last a₂ b₁ : V} {Q w : List V}
@@ -257,7 +252,6 @@ private theorem false_of_compl_leap_on_auxiliary_banister [Finite V]
     (hvD : v ∈ ({z : V | z ∈ Q.dropLast} ∪ {a₂}))
     (hleapuv : IsLeapForPath Gᶜ (b₁ :: ((a :: w) ++ [b])) u v) :
     False := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨hKstair, _⟩, _⟩ := hK
   have hS : StepConnected G A (∅ : Set V) B := hKstair.stepConnected
@@ -307,7 +301,7 @@ private theorem false_of_compl_leap_on_auxiliary_banister [Finite V]
     obtain ⟨k, hk, hkv⟩ := List.mem_iff_getElem.mp ((hdropIff v).1 hvQ).1
     have hkval : k = Q.length - 3 := by
       have hadj : G.Adj (Q[Q.length - 2]'(by omega)) (Q[k]'hk) := by rw [← hupen, hkv]; exact huvG
-      rcases (path_adj_iff hQlast.isPathFrom.1 (by omega) hk).1 hadj with h | h
+      rcases (hQlast.isPathFrom.1.adj_iff (by omega) hk).1 hadj with h | h
       · exact absurd (hkv.symm.trans ((getElem_congr rfl (by omega : k = Q.length - 1) hk).trans
           (getElem_last_of_getLast? hQlast.isPathFrom.2.2 (by omega)))) ((hdropIff v).1 hvQ).2
       · omega
@@ -324,7 +318,6 @@ private theorem false_of_compl_leap_on_auxiliary_banister [Finite V]
       ha hlast hbeforeA hwB hanti hT3 hpT hqT hunotT hvnotT
     exact compl_adjoin_pair_absurd hK rfl huOut hstair
 
-omit [DecidableEq V] [Fintype V] in
 /-- Once an auxiliary banister `r-Q-last` separated from `[a, b]` is constructed, applying the
 Roussel-Rubio lemma in `Gᶜ` to `b₁ :: ((a :: w) ++ [b])` against `Q.dropLast ∪ {a₂}` gives a
 contradiction. -/
@@ -344,7 +337,6 @@ private theorem false_of_terminal_miss_with_auxiliary_banister [Finite V]
     (hdisj : ∀ z ∈ ([a, b] : List V), z ∉ Q)
     (hsep : G.IsAntiCompleteBetween {z : V | z ∈ ([a, b] : List V).tail}
       {z : V | z ∈ Q.dropLast}) : False := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨hKstair, _⟩, _⟩ := hK
   have hS : StepConnected G A (∅ : Set V) B := hKstair.stepConnected
@@ -428,7 +420,6 @@ private theorem false_of_terminal_miss_with_auxiliary_banister [Finite V]
       hanti hodd hwlong hbeforeA hwB hbnotw hbBefore hbmiss hsep hUD huD hvD hleapuv
   · omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- In the setting of the trajectory theorem, with `R` of length one and the last tail vertex a
 right star, it is impossible that `b` sees every tail vertex except the last one. -/
 theorem false_of_right_end_misses_only_last [Finite V]
@@ -451,7 +442,6 @@ theorem false_of_right_end_misses_only_last [Finite V]
     (hbBefore : ∀ z ∈ w, z ≠ last → G.Adj b z)
     (hbmiss : ¬ G.Adj b last)
     (hlast : IsRightStar G A C B last) : False := by
-  have := Fintype.ofFinite V
   classical
   have hCempty : C = ∅ := middle_empty_of_last_rightStar hG heven hK
     hopt.1.isLeftStar hlast hanti hodd hwlong hbeforeA hwB

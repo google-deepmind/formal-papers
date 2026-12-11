@@ -46,7 +46,7 @@ namespace PaperLib.PerfectGraph
 among such paths. If `F` restricted to `X₁` and the vertices of `Q₂` is perfect, then the lengths of
 `Q₁` and `Q₂` have the same parity. -/
 theorem pathLength_mod_two_eq_of_twoJoin
-    {V : Type*} [Finite V]
+    {V : Type*}
     (F : SimpleGraph V)
     (X₁ X₂ A₁ B₁ A₂ B₂ : Set V)
     (hsides : Disjoint X₁ X₂)
@@ -68,7 +68,6 @@ theorem pathLength_mod_two_eq_of_twoJoin
         pathLength Q₂ ≤ pathLength p)
     (hblock₁ : (F.induce (X₁ ∪ {v : V | v ∈ Q₂})).IsPerfect) :
     pathLength Q₁ % 2 = pathLength Q₂ % 2 := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨-, hlen₁, -, hAmem₁, hBmem₁⟩ :=
     shortest_path_meets_ends_only F X₁ A₁ B₁ a₁ b₁ Q₁
@@ -122,7 +121,7 @@ theorem pathLength_mod_two_eq_of_twoJoin
     · exact Or.inl (hQ₁X₁ x hx)
     · exact Or.inr hx
   have hperfS : (F.induce (↑c.toFinset : Set V)).IsPerfect :=
-    isPerfect_induce_of_subset F hsub hblock₁
+    (SimpleGraph.induceHomOfLE (G := F) hsub).isPerfect hblock₁
   -- transport to the Mathlib cycle graph
   obtain ⟨e, -⟩ := exists_iso_cycleGraph_of_isHoleList F c hhole
   exact PaperLib.SimpleGraph.not_isPerfect_cycleGraph_of_odd_five_le hodd hge5

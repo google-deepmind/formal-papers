@@ -36,21 +36,17 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 private theorem skewFromSide [Finite V] (G : SimpleGraph V) : HyperprismSideSkew G := by
   classical
-  have := Fintype.ofFinite V
   intro hG A B C hH _hmax F hF hFne hatt
   exact admitsBalancedSkewPartition_of_attachments_subset_A
     hG hH hF hFne hatt
 
-omit [Fintype V] [DecidableEq V] in
 /-- Deduce the even prism outcome when every component outside a maximal hyperprism has local
 attachments. -/
 private theorem endgame [Finite V] (G : SimpleGraph V) : HyperprismLocalOutcome G := by
-  have := Fintype.ofFinite V
   classical
   intro hG _hK4 A B C hH _hmax hloc
   by_cases hemp : ∃ F : Set V, IsComponent G (hyperVerts A B C)ᶜ F ∧
@@ -66,7 +62,6 @@ private theorem endgame [Finite V] (G : SimpleGraph V) : HyperprismLocalOutcome 
     intro hcon
     exact hemp ⟨F, hF, hFne, hcon⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- If `G` is Berge, has an even prism and no nondegenerate appearance of `K₄`, and
 `HyperprismLocalOrSkew G` holds, then the outcome of the even prism theorem holds. -/
 theorem evenPrismOutcome_of_hyperprismLocalOrSkew [Finite V] (G : SimpleGraph V) (hG : IsBerge G)

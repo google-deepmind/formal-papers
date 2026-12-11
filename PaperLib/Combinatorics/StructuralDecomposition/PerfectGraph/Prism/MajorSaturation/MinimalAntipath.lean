@@ -47,7 +47,6 @@ private theorem two_outside_of_triple_ncard_lt_two
     (hc : ∀ i j, i ≠ j → c i ≠ c j)
     (hlt : ¬ 2 ≤ (({c 0, c 1, c 2} : Set V) ∩ X).ncard) :
     ∃ i j : Fin 3, i ≠ j ∧ c i ∉ X ∧ c j ∉ X := by
-  have := Fintype.ofFinite V
   classical
   have hmem : ∀ i : Fin 3, c i ∈ ({c 0, c 1, c 2} : Set V) := by
     intro i
@@ -282,7 +281,6 @@ theorem exists_minimal_antipath_of_unsaturated_major
         IsAntipathFrom G S u v →
         (∀ x ∈ interior S, x ∈ Y) →
         pathLength Q ≤ pathLength S := by
-  have := Fintype.ofFinite V
   classical
   let X : Set V := {x : V | VertexComplete G x Y}
   obtain ⟨haTri, hbTri, -, hPpath, -⟩ := formPrism_family.mp hprism

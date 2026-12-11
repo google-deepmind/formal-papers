@@ -53,7 +53,6 @@ private theorem four_neighbours [Finite V] {G : SimpleGraph V} {C : List V}
     (hvp₁ : G.Adj v p₁) (hvp₂ : G.Adj v p₂) (hvp₃ : G.Adj v p₃) (hvr : G.Adj v r)
     (hr₁ : r ≠ p₁) (hr₂ : r ≠ p₂) (hr₃ : r ≠ p₃) :
     4 ≤ {c : V | c ∈ C ∧ G.Adj v c}.ncard := by
-  have := Fintype.ofFinite V
   have hcard : ({p₁, p₂, p₃, r} : Set V).ncard = 4 := by
     simp [h12, h13, h23, Ne.symm hr₁, Ne.symm hr₂, Ne.symm hr₃]
   have hsub : ({p₁, p₂, p₃, r} : Set V) ⊆ {c : V | c ∈ C ∧ G.Adj v c} := by
@@ -91,7 +90,6 @@ private theorem rim_neighbours_of_triple_case [Finite V] {G : SimpleGraph V} {C 
     (hp₁ : VertexComplete G p₁ (Y ∪ {v})) (hp₂ : VertexComplete G p₂ (Y ∪ {v}))
     (hp₃ : VertexComplete G p₃ (Y ∪ {v})) :
     ∀ w ∈ C, G.Adj v w → w = e ∨ w = c₂ ∨ w = f := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hp₁C, hp₂C, hp₃C⟩ := mem_rim_of_block hblock
   have hvp₁ : G.Adj v p₁ := (hp₁ v (Or.inr rfl)).symm
@@ -100,14 +98,14 @@ private theorem rim_neighbours_of_triple_case [Finite V] {G : SimpleGraph V} {C 
   have hp₁Y : VertexComplete G p₁ Y := fun x hx => hp₁ x (Or.inl hx)
   have hp₂Y : VertexComplete G p₂ Y := fun x hx => hp₂ x (Or.inl hx)
   have hp₃Y : VertexComplete G p₃ Y := fun x hx => hp₃ x (Or.inl hx)
-  have hnd : ([p₁, p₂, p₃] : List V).Nodup := path_nodup hP
+  have hnd : ([p₁, p₂, p₃] : List V).Nodup := hP.nodup
   have h12 : p₁ ≠ p₂ := by intro h; subst h; simp at hnd
   have h13 : p₁ ≠ p₃ := by intro h; subst h; simp at hnd
   have h23 : p₂ ≠ p₃ := by intro h; subst h; simp at hnd
   have hadj12 : G.Adj p₁ p₂ := by simpa using path_adj_succ hP (i := 0) (by simp)
   have hadj23 : G.Adj p₂ p₃ := by simpa using path_adj_succ hP (i := 1) (by simp)
   have hnadj13 : ¬ G.Adj p₁ p₃ := by
-    have := path_adj_iff hP (i := 0) (j := 2) (by simp) (by simp)
+    have := hP.adj_iff (i := 0) (j := 2) (by simp) (by simp)
     simp only [List.getElem_cons_zero, List.getElem_cons_succ] at this
     rw [this]; omega
   have hall : ∀ x : V, x ∈ C → G.Adj v x → x = p₁ ∨ x = p₂ ∨ x = p₃ := by
@@ -159,7 +157,6 @@ theorem rim_neighbours_subset_of_adj_complete_pair [Finite V] {G : SimpleGraph V
     (hvc2 : G.Adj v c₂) (hvf : G.Adj v f)
     (hfedge : ∀ x ∈ C, G.Adj f x → VertexComplete G x Y → x = c₂) :
     ∀ w ∈ C, G.Adj v w → w = e ∨ w = c₂ ∨ w = f := by
-  have := Fintype.ofFinite V
   classical
   have hw : IsWheel G C Y := hopt.1
   have hC : IsHoleList G C := hw.isHoleList

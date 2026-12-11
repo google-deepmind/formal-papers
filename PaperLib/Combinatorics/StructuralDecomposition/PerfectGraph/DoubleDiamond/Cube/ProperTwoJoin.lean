@@ -130,7 +130,7 @@ private theorem admitsProper2Join_of_links {G : SimpleGraph V} {X₁ X₂ A₁ B
 private theorem square_diag {G : SimpleGraph V} {A B : Set V} {a₁ b₁ b₂ a₂ : V}
     (h : IsSquare G A B a₁ b₁ b₂ a₂) : ¬ G.Adj b₁ a₂ := by
   obtain ⟨hhole, -, -, -, -⟩ := h
-  simpa using hole_adj_iff hhole (i := 1) (j := 3) (by simp) (by simp)
+  simpa using hhole.adj_iff (i := 1) (j := 3) (by simp) (by simp)
 
 /-- Every vertex of `A` has a neighbour in `B` when `(A, B)` is square-connected. -/
 private theorem exists_adj_right' {G : SimpleGraph V} {A B : Set V} (h : SquareConnected G A B)
@@ -274,7 +274,6 @@ theorem cube_admitsProper2Join_of_no_major [Finite V] {G : SimpleGraph V}
         ¬ (attachments G F₁ (A ∪ B ∪ C ∪ D) ⊆ A ∪ C) ∧
         ¬ (attachments G F₁ (A ∪ B ∪ C ∪ D) ⊆ B ∪ D)) :
     AdmitsProper2Join G := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨⟨⟨dAB, dAC, dAD, dBC, dBD, dCD⟩, hAne, hBne, hCne, hDne⟩,
     -, hsqAB, hsqCD⟩ := hcube.1

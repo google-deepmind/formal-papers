@@ -40,9 +40,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with no appearance of a `K₄`-enlargement in `G` or its complement and no
 overshadowed appearance of `K₄` in either, and let `(S, T)` be a maximal striation. Let `F` be a
 connected set off the striation such that every vertex of `F` has local neighbours in the striation.
@@ -64,7 +63,6 @@ theorem localForStriation_attachments_of_connected [Finite V] (G : SimpleGraph V
       LocalForStriation G S T (G.neighborSet f ∩ striationVertices S T)) :
     LocalForStriation G S T (attachments G F (striationVertices S T)) := by
   classical
-  have := Fintype.ofFinite V
   have hs : MaximalStriationHypotheses G S T := ⟨hG, hnoenl, hnoover, hnoovercompl, hL⟩
   suffices H : ∀ k : ℕ, ∀ F' : Set V, F'.ncard ≤ k → ConnectedLocalSet G S T F' →
       LocalForStriation G S T (attachments G F' (striationVertices S T)) by

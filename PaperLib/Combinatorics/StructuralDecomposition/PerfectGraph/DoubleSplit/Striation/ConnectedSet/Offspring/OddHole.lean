@@ -39,9 +39,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge and let `R` be an odd path from `r` to `s`. Let `p`, `q` and `d` be vertices
 off `R` such that `p` is adjacent to `r` and not to `s`, `q` is adjacent to `s` and not to `r`, and
 `p` and `q` are not adjacent and have no neighbours in the interior of `R`. If `d` is adjacent to

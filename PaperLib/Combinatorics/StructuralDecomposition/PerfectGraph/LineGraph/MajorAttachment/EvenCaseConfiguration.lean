@@ -57,7 +57,6 @@ theorem majorAttachmentOutcome_of_even_case_properties
     (h10 : CompleteAtTripleJunction G H K φ Y) :
     MajorAttachmentOutcome G m J n H K φ Y := by
   classical
-  have := Fintype.ofFinite V
   -- Choose `b` with at least two edges of `H` at `b` not in `X`, and with `B₃` as long as
   -- possible.
   obtain ⟨b, e₁, e₂, e₃, B₁, B₂, B₃, b₁, b₂, b₃, hcfg, hmax⟩ :=

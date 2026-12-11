@@ -50,7 +50,6 @@ namespace PaperLib.PerfectGraph
 private theorem one_le_cliqueNum_of_mem {W : Type*} [Finite W]
     (K : SimpleGraph W) {Z : Set W} {x : W} (hx : x ∈ Z) :
     1 ≤ (K.induce Z).cliqueNum := by
-  have := Fintype.ofFinite W
   classical
   have := card_le_cliqueNum_induce K (K := ({x} : Finset W))
     (by simpa using hx) (by simp)
@@ -62,10 +61,8 @@ private theorem side_coloring {W : Type*} [Finite W]
     (hblock : (K.induce Y).IsPerfect)
     (hn : (K.induce S).cliqueNum ≤ n) :
     Nonempty ((K.induce T).Coloring (Fin n)) := by
-  have := Fintype.ofFinite W
   classical
-  have : Fintype ↥T := Fintype.ofFinite ↥T
-  have hp : (K.induce T).IsPerfect := isPerfect_induce_of_subset K hTY hblock
+  have hp : (K.induce T).IsPerfect := (SimpleGraph.induceHomOfLE (G := K) hTY).isPerfect hblock
   have hc : (K.induce T).Colorable ((K.induce T).cliqueNum) :=
     colorable_cliqueNum_of_isPerfect _ hp
   exact hc.mono (le_trans (cliqueNum_induce_mono K hTS) hn)
@@ -79,7 +76,6 @@ private theorem attach_sum_le {V : Type*} [Finite V] (F : SimpleGraph V)
     (hcomplete : ∀ u ∈ C₁, ∀ v ∈ C₂, F.Adj u v) :
     (F.induce (C₁ ∩ S)).cliqueNum + (F.induce (C₂ ∩ S)).cliqueNum
       ≤ (F.induce S).cliqueNum := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨K₁, hK₁sub, hK₁cl, hK₁card⟩ := exists_clique_card_eq_cliqueNum F (C₁ ∩ S)
   obtain ⟨K₂, hK₂sub, hK₂cl, hK₂card⟩ := exists_clique_card_eq_cliqueNum F (C₂ ∩ S)
@@ -119,9 +115,9 @@ private theorem path_no_triangle {V : Type*} {F : SimpleGraph V} {Q : List V}
   subst hix
   subst hjy
   subst hkz
-  have h1 := (path_adj_iff hQ hi hj).mp hxy
-  have h2 := (path_adj_iff hQ hi hk).mp hxz
-  have h3 := (path_adj_iff hQ hj hk).mp hyz
+  have h1 := (hQ.adj_iff hi hj).mp hxy
+  have h2 := (hQ.adj_iff hi hk).mp hxz
+  have h3 := (hQ.adj_iff hj hk).mp hyz
   omega
 
 /-- A clique contained in a path `Q` has at most two vertices. -/
@@ -179,7 +175,6 @@ private theorem block_cliqueNum_le {V : Type*} [Finite V] (F : SimpleGraph V)
     (hβ' : 1 ≤ (F.induce (B' ∩ S)).cliqueNum)
     (hSn : (F.induce S).cliqueNum ≤ n) :
     (F.induce ((X ∩ S) ∪ {v : V | v ∈ Q})).cliqueNum ≤ n := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨C, hCsub, hCcl, hCcard⟩ :=
     exists_clique_card_eq_cliqueNum F ((X ∩ S) ∪ {v : V | v ∈ Q})
@@ -231,7 +226,7 @@ private theorem block_cliqueNum_le {V : Type*} [Finite V] (F : SimpleGraph V)
 
 /-! ### Gluing the two side colourings -/
 
-private theorem glue_colorings {V : Type*} [Finite V]
+private theorem glue_colorings {V : Type*}
     (F : SimpleGraph V) (X₁ X₂ A₁ B₁ A₂ B₂ S : Set V) (n : ℕ)
     (hpartition : X₁ ∪ X₂ = Set.univ)
     (hcross : ∀ u ∈ X₁, ∀ v ∈ X₂,
@@ -243,7 +238,6 @@ private theorem glue_colorings {V : Type*} [Finite V]
     (hB : Disjoint (col₁ '' {v : ↥(X₁ ∩ S) | (v : V) ∈ B₁})
                    (col₂ '' {v : ↥(X₂ ∩ S) | (v : V) ∈ B₂})) :
     (F.induce S).Colorable n := by
-  have := Fintype.ofFinite V
   classical
   have hmem : ∀ x : V, x ∉ X₁ → x ∈ X₂ := by
     intro x hx
@@ -315,7 +309,7 @@ private theorem adj_iff_of_cross {V : Type*} {F : SimpleGraph V} {X Y A B A' B' 
 
 /-- Glues two side colourings when the `B`-type cross edges are inactive and the `A`-palettes have
 total size at most `ω`. -/
-private theorem glue_of_only_A_active {V : Type*} [Finite V] {F : SimpleGraph V}
+private theorem glue_of_only_A_active {V : Type*} {F : SimpleGraph V}
     {X₁ X₂ A₁ B₁ A₂ B₂ S : Set V} {ω : ℕ} (hpartition : X₁ ∪ X₂ = Set.univ)
     (hcross : ∀ u ∈ X₁, ∀ v ∈ X₂, F.Adj u v ↔ (u ∈ A₁ ∧ v ∈ A₂) ∨ (u ∈ B₁ ∧ v ∈ B₂))
     (col₁ : (F.induce (X₁ ∩ S)).Coloring (Fin ω)) (col₂ : (F.induce (X₂ ∩ S)).Coloring (Fin ω))
@@ -395,7 +389,7 @@ private theorem colorable_of_one_active {V : Type*} [Finite V] {F : SimpleGraph 
 
 /-- Glues controlled two-palette colourings on the two sides when both cross-edge types are active
 and the two shortest marker paths have the same parity. -/
-private theorem colorable_of_both_active {V : Type*} [Finite V] {F : SimpleGraph V}
+private theorem colorable_of_both_active {V : Type*} {F : SimpleGraph V}
     {X₁ X₂ A₁ B₁ A₂ B₂ S : Set V} {ω : ℕ} {Q₁ Q₂ : List V}
     (hpartition : X₁ ∪ X₂ = Set.univ)
     (hcross : ∀ u ∈ X₁, ∀ v ∈ X₂, F.Adj u v ↔ (u ∈ A₁ ∧ v ∈ A₂) ∨ (u ∈ B₁ ∧ v ∈ B₂))
@@ -516,7 +510,6 @@ private theorem colorable_cliqueNum_of_blocks_isPerfect
     (hblock₁ : (F.induce (X₁ ∪ {v : V | v ∈ Q₂})).IsPerfect)
     (hblock₂ : (F.induce (X₂ ∪ {v : V | v ∈ Q₁})).IsPerfect) (S : Set V) :
     (F.induce S).Colorable (F.induce S).cliqueNum := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hab₁, hlen₁, hint₁, hAmem₁, hBmem₁⟩ :=
     shortest_path_meets_ends_only F X₁ A₁ B₁ a₁ b₁ Q₁ hAB₁ ha₁ hb₁ hQ₁ hQ₁X₁ hmin₁
@@ -592,7 +585,6 @@ theorem isPerfect_iff_blocks_isPerfect
     F.IsPerfect ↔
       (F.induce (X₁ ∪ {v : V | v ∈ Q₂})).IsPerfect ∧
         (F.induce (X₂ ∪ {v : V | v ∈ Q₁})).IsPerfect := by
-  have := Fintype.ofFinite V
   classical
   constructor
   · intro hF

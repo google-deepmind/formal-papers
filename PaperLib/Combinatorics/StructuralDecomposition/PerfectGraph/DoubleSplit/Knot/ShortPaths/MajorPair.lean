@@ -155,15 +155,15 @@ structure ShortPathKnotLabels (P₁ P₂ Q₁ Q₂ : List V)
   y₁_mem : y₁ ∈ Q₁
   x₂_mem : x₂ ∈ Q₂
   y₂_mem : y₂ ∈ Q₂
-  Q₁_sub : ∀ w ∈ Q₁, w ∈ K
-  Q₂_sub : ∀ w ∈ Q₂, w ∈ K
+  Q₁_subset_K : ∀ w ∈ Q₁, w ∈ K
+  Q₂_subset_K : ∀ w ∈ Q₂, w ∈ K
   Q₁_ne : ∀ w ∈ Q₁, w ≠ a₁ ∧ w ≠ b₁ ∧ w ≠ a₂ ∧ w ≠ b₂ ∧ w ≠ x₂ ∧ w ≠ y₂
   Q₂_ne : ∀ w ∈ Q₂, w ≠ a₁ ∧ w ≠ b₁ ∧ w ≠ a₂ ∧ w ≠ b₂ ∧ w ≠ x₁ ∧ w ≠ y₁
   x₁_ne_y₁ : x₁ ≠ y₁
   x₂_ne_y₂ : x₂ ≠ y₂
   a₁_ne_b₁ : a₁ ≠ b₁
   a₂_ne_b₂ : a₂ ≠ b₂
-  P_disj : ∀ w ∈ P₁, w ∉ P₂
+  P₁_disjoint_P₂ : ∀ w ∈ P₁, w ∉ P₂
 
 /-- A knot whose paths have length one, with vertex set `K`, satisfies `ShortPathKnotLabels`. -/
 theorem shortPathKnotLabels_of_knot {G : SimpleGraph V} {P₁ P₂ Q₁ Q₂ : List V}
@@ -230,7 +230,7 @@ theorem adjacentCopyPair_of_first_pattern (G : SimpleGraph V) {P₁ P₂ Q₁ Q�
   obtain ⟨hno₂, hyes₂⟩ := adj_iff_of_sets h₂K hsup₂ hsub₂
   have hne : f₁ ≠ f₂ := by
     rintro rfl
-    have h := hsub₂ x₁ (hL.Q₁_sub x₁ hL.x₁_mem) (hsup₁ x₁ (by simp))
+    have h := hsub₂ x₁ (hL.Q₁_subset_K x₁ hL.x₁_mem) (hsup₁ x₁ (by simp))
     obtain ⟨h1, h2, h3, h4, h5, h6⟩ := hL.Q₁_ne x₁ hL.x₁_mem
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h
     rcases h with h | h | h | h | h | h
@@ -262,7 +262,7 @@ theorem adjacentCopyPair_of_first_pattern (G : SimpleGraph V) {P₁ P₂ Q₁ Q�
     constructor
     · rintro hadjw rfl; exact hno₁ w (by simp) hadjw
     · intro hwx
-      refine hyes₁ w (hL.Q₁_sub w hw) ?_
+      refine hyes₁ w (hL.Q₁_subset_K w hw) ?_
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
       push Not
       exact ⟨h1, h3, h4, hwx, h5, h2⟩
@@ -271,7 +271,7 @@ theorem adjacentCopyPair_of_first_pattern (G : SimpleGraph V) {P₁ P₂ Q₁ Q�
     constructor
     · rintro hadjw rfl; exact hno₂ w (by simp) hadjw
     · intro hwy
-      refine hyes₂ w (hL.Q₁_sub w hw) ?_
+      refine hyes₂ w (hL.Q₁_subset_K w hw) ?_
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
       push Not
       exact ⟨h2, h3, h4, hwy, h6, h1⟩
@@ -280,7 +280,7 @@ theorem adjacentCopyPair_of_first_pattern (G : SimpleGraph V) {P₁ P₂ Q₁ Q�
     constructor
     · rintro hadjw rfl; exact hno₁ w (by simp) hadjw
     · intro hwx
-      refine hyes₁ w (hL.Q₂_sub w hw) ?_
+      refine hyes₁ w (hL.Q₂_subset_K w hw) ?_
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
       push Not
       exact ⟨h1, h3, h4, h5, hwx, h2⟩
@@ -289,7 +289,7 @@ theorem adjacentCopyPair_of_first_pattern (G : SimpleGraph V) {P₁ P₂ Q₁ Q�
     constructor
     · rintro hadjw rfl; exact hno₂ w (by simp) hadjw
     · intro hwy
-      refine hyes₂ w (hL.Q₂_sub w hw) ?_
+      refine hyes₂ w (hL.Q₂_subset_K w hw) ?_
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
       push Not
       exact ⟨h2, h3, h4, h6, hwy, h1⟩
@@ -316,7 +316,7 @@ theorem adjacentCopyPair_of_second_pattern (G : SimpleGraph V) {P₁ P₂ Q₁ Q
   obtain ⟨hno₂, hyes₂⟩ := adj_iff_of_sets h₂K hsup₂ hsub₂
   have hne : f₁ ≠ f₂ := by
     rintro rfl
-    have h := hsub₂ x₁ (hL.Q₁_sub x₁ hL.x₁_mem) (hsup₁ x₁ (by simp))
+    have h := hsub₂ x₁ (hL.Q₁_subset_K x₁ hL.x₁_mem) (hsup₁ x₁ (by simp))
     obtain ⟨h1, h2, h3, h4, h5, h6⟩ := hL.Q₁_ne x₁ hL.x₁_mem
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h
     rcases h with h | h | h | h | h | h
@@ -348,7 +348,7 @@ theorem adjacentCopyPair_of_second_pattern (G : SimpleGraph V) {P₁ P₂ Q₁ Q
     constructor
     · rintro hadjw rfl; exact hno₁ w (by simp) hadjw
     · intro hwx
-      refine hyes₁ w (hL.Q₁_sub w hw) ?_
+      refine hyes₁ w (hL.Q₁_subset_K w hw) ?_
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
       push Not
       exact ⟨h1, h2, h3, hwx, h6, h4⟩
@@ -357,7 +357,7 @@ theorem adjacentCopyPair_of_second_pattern (G : SimpleGraph V) {P₁ P₂ Q₁ Q
     constructor
     · rintro hadjw rfl; exact hno₂ w (by simp) hadjw
     · intro hwy
-      refine hyes₂ w (hL.Q₁_sub w hw) ?_
+      refine hyes₂ w (hL.Q₁_subset_K w hw) ?_
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
       push Not
       exact ⟨h1, h2, h4, hwy, h5, h3⟩
@@ -366,7 +366,7 @@ theorem adjacentCopyPair_of_second_pattern (G : SimpleGraph V) {P₁ P₂ Q₁ Q
     constructor
     · rintro hadjw rfl; exact hno₁ w (by simp) hadjw
     · intro hwy
-      refine hyes₁ w (hL.Q₂_sub w hw) ?_
+      refine hyes₁ w (hL.Q₂_subset_K w hw) ?_
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
       push Not
       exact ⟨h1, h2, h3, h5, hwy, h4⟩
@@ -375,7 +375,7 @@ theorem adjacentCopyPair_of_second_pattern (G : SimpleGraph V) {P₁ P₂ Q₁ Q
     constructor
     · rintro hadjw rfl; exact hno₂ w (by simp) hadjw
     · intro hwx
-      refine hyes₂ w (hL.Q₂_sub w hw) ?_
+      refine hyes₂ w (hL.Q₂_subset_K w hw) ?_
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
       push Not
       exact ⟨h1, h2, h4, h6, hwx, h3⟩
@@ -393,10 +393,10 @@ theorem ShortPathKnotLabels.pairwise_ne {P₁ P₂ Q₁ Q₂ : List V} {a₁ b�
   have hP1b : b₁ ∈ P₁ := by rw [hL.P₁_eq]; simp
   have hP2a : a₂ ∈ P₂ := by rw [hL.P₂_eq]; simp
   have hP2b : b₂ ∈ P₂ := by rw [hL.P₂_eq]; simp
-  have c1 : a₁ ≠ a₂ := fun h => hL.P_disj a₁ hP1a (h ▸ hP2a)
-  have c2 : a₁ ≠ b₂ := fun h => hL.P_disj a₁ hP1a (h ▸ hP2b)
-  have c3 : b₁ ≠ a₂ := fun h => hL.P_disj b₁ hP1b (h ▸ hP2a)
-  have c4 : b₁ ≠ b₂ := fun h => hL.P_disj b₁ hP1b (h ▸ hP2b)
+  have c1 : a₁ ≠ a₂ := fun h => hL.P₁_disjoint_P₂ a₁ hP1a (h ▸ hP2a)
+  have c2 : a₁ ≠ b₂ := fun h => hL.P₁_disjoint_P₂ a₁ hP1a (h ▸ hP2b)
+  have c3 : b₁ ≠ a₂ := fun h => hL.P₁_disjoint_P₂ b₁ hP1b (h ▸ hP2a)
+  have c4 : b₁ ≠ b₂ := fun h => hL.P₁_disjoint_P₂ b₁ hP1b (h ▸ hP2b)
   obtain ⟨qa1, qa2, qa3, qa4, qa5, qa6⟩ := hL.Q₁_ne x₁ hL.x₁_mem
   obtain ⟨qb1, qb2, qb3, qb4, qb5, qb6⟩ := hL.Q₁_ne y₁ hL.y₁_mem
   obtain ⟨qc1, qc2, qc3, qc4, qc5, qc6⟩ := hL.Q₂_ne x₂ hL.x₂_mem

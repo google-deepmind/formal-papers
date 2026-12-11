@@ -44,7 +44,6 @@ theorem isKConnected_sup_edge_of_no_common_branch {W : Type*} [Finite W] (B : Si
     (hcover : ∀ v, v ∈ branchVertices B ∨ v = a ∨ v = b)
     (hnb : ¬ ∃ q, IsBranch B q ∧ a ∈ q ∧ b ∈ q) :
     IsKConnected (B ⊔ SimpleGraph.edge a b) 3 := by
-  have := Fintype.ofFinite W
   classical
   let C := B ⊔ SimpleGraph.edge a b
   have cedge : C.Adj a b := Or.inr (by simp [SimpleGraph.edge_adj, hab])
@@ -83,7 +82,7 @@ theorem isKConnected_sup_edge_of_no_common_branch {W : Type*} [Finite W] (B : Si
       exact hclosedC v hv w hw (Or.inl hvw)
     have hnobranch : ∀ v ∈ E, v ∉ branchVertices B := by
       intro v hv hvb
-      exact hv.2 (lift_reach (branch_rchIn_compl_of_ncard_le_two
+      exact hv.2 (lift_reach (branch_reachableIn_compl_of_ncard_le_two
         hc S (by omega) hvb hzb hv.1 hz))
     have hxE : x ∈ E := ⟨hx, hn⟩
     have habES : a ∈ E ∪ S ∧ b ∈ E ∪ S := by

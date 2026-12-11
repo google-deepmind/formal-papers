@@ -50,9 +50,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- A vertex outside a step-connected strip and `F` that sees both `F` and the strip, misses some
 vertex of `B`, and is not a left star, sees one right end of some step and misses the other. -/
 private theorem exists_mixed_step_of_non_leftStar [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
@@ -67,7 +66,6 @@ private theorem exists_mixed_step_of_non_leftStar [Finite V] {G : SimpleGraph V}
     (hqnnotLeft : ¬ IsLeftStar G A C B qn) (hBqn : ∃ b ∈ B, ¬ G.Adj b qn) :
     ∃ a₁ b₁ a₂ b₂ R₁ R₂,
       IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂ ∧ b₁ ∈ B ∧ b₂ ∈ B ∧ G.Adj qn b₁ ∧ ¬ G.Adj qn b₂ := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨P, hP, hPintF⟩ := exists_path_interior_in hFconn hqnFnbr hb₀Fnbr
   have hPavoid : ∀ x ∈ P, x ∉ (A ∪ B ∪ C) ∪ ({a₀} : Set V) :=
@@ -114,7 +112,6 @@ private theorem exists_mixed_step_of_non_leftStar [Finite V] {G : SimpleGraph V}
     · exact hb₂B₂
   exact ⟨a₁, b₁, a₂, b₂, R₁, R₂, hstep, hb₁B₁.1, hb₂B₂.1, hb₁B₁.2, hb₂B₂.2⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- From a minimal antipath `qs` of length at least two in `Q` and a right end `b₁ ∈ B` adjacent to
 `qn`, the strip and `insert b₀ {x | x ∈ qs}` form a balanced pair, and `qs` avoids `R₀`. -/
 private theorem balanced_of_minimal_antipath_ends [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
@@ -129,7 +126,6 @@ private theorem balanced_of_minimal_antipath_ends [Finite V] {G : SimpleGraph V}
     {b₁ : V} (hb₁B : b₁ ∈ B) (hb₁qn : G.Adj qn b₁) :
     (∀ x ∈ qs, x ∉ A ∪ B ∪ C) ∧ (∀ x ∈ qs, x ∉ R₀) ∧ (∀ x ∈ qs, G.Adj b₁ x) ∧
       Balanced G (A ∪ B ∪ C) (insert b₀ {x : V | x ∈ qs}) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hqsPath, hqsHead, hqsLast⟩ := hqs
   obtain ⟨hqsNe, hqsNd, -⟩ := id hqsPath
@@ -223,7 +219,6 @@ private theorem balanced_of_minimal_antipath_ends [Finite V] {G : SimpleGraph V}
     balanced_of_complete_star hG (A ∪ B ∪ C) F X hFconn hFedges hSFX hXnbr b₁
       hb₁FX hb₁X hb₁F⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with no appearance of `K₄` and no even prism, let `(A, C, B)` be a
 step-connected strip, and let `F` be a connected set outside the strip with no edges to it. Then
 there is no anticonnected set `Q` outside the strip and `F` such that some right star with a
@@ -244,7 +239,6 @@ theorem no_anticonnected_set_between_stars [Finite V] (G : SimpleGraph V) (hG : 
       (∀ q ∈ Q, ∃ f ∈ F, G.Adj q f) ∧
       (∀ q ∈ Q, ∃ w ∈ A ∪ B ∪ C, G.Adj q w) ∧
       (∀ q ∈ Q, ¬ IsLeftStar G A C B q) := by
-  have := Fintype.ofFinite V
   classical
   rintro ⟨Q, hQout, hQanti,
     ⟨b₀, hb₀star, hb₀Fnbr, hb₀bad⟩,

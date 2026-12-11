@@ -64,7 +64,7 @@ private theorem cross_edges_of_even_path_split
       G.Adj x y ↔ (x = fn ∧ y = b'') ∨ (x = aa ∧ y = a'') := by
   have ⟨_, hAB, hAC, hBC, _, _, _, _, _, _⟩ := hH
   have ⟨_, hb''B, hRpath, _⟩ := hR
-  have ha'A : a' ∈ A i := hs.PA i ha'
+  have ha'A : a' ∈ A i := hs.P_subset_A i ha'
   have hfnmem : fn ∈ f := mem_of_getLast?_eq_some hf.2.2
   have ha'nf : a' ∉ f := fun h =>
     hfout a' h (mem_hyperVerts_iff.mpr ⟨i, Or.inl (Or.inl ha'A)⟩)
@@ -144,7 +144,7 @@ theorem complete_P_of_even_path
   obtain ⟨R, b'', hR, hb''⟩ := exists_rung_dprime_of_notMem_P hH hs ha''.1 ha''.2
   obtain ⟨j, hji, aa, haa⟩ := hDoubleSupport i
   have ⟨_, hb''B, hRpath, _⟩ := hR
-  have ha'A : a' ∈ A i := hs.PA i ha'
+  have ha'A : a' ∈ A i := hs.P_subset_A i ha'
   have hf₁a' : G.Adj f₁ a' := hPadj i a' ha'
   have hfnb'' : G.Adj fn b'' := hQadj i b'' hb''B hb''
   have ha'nf : a' ∉ f := fun h =>
@@ -227,7 +227,7 @@ theorem complete_Q_of_even_path
   have hDS : ∀ i : Fin 3, ∃ j : Fin 3, j ≠ i ∧ (B j \ (B j \ Q j)).Nonempty := by
     intro i
     obtain ⟨j, hji, q, hq⟩ := hPrimeSupport i
-    exact ⟨j, hji, q, hs.QB j hq, fun h => h.2 hq⟩
+    exact ⟨j, hji, q, hs.Q_subset_B j hq, fun h => h.2 hq⟩
   have key := complete_P_of_even_path G B A C (fun k => B k \ Q k) (fun k => A k \ P k) hG
     (isHyperprism_swap hH) hswap hDS
     (isPathFrom_reverse hf)
@@ -257,7 +257,7 @@ theorem complete_Q_of_even_path
       rw [List.mem_reverse] at hz
       exact hCnone z hz)
   intro i b' hb' b'' hb''
-  have hb'B : b' ∈ B i := hs.QB i hb'
+  have hb'B : b' ∈ B i := hs.Q_subset_B i hb'
   exact (key i hb'' ⟨hb'B, fun h => h.2 hb'⟩).symm
 
 end PaperLib.PerfectGraph

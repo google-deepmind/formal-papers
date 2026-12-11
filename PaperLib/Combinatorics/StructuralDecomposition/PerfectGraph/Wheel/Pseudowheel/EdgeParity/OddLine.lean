@@ -112,7 +112,6 @@ theorem line_odd_of_last_end_not_YComplete [Finite V]
     (hwit : ∃ (h : ℕ) (hh : h < p.length), h < a ∧ VertexComplete G (p[h]'hh) Y) :
     Odd (p.length - 1 - a) := by
   classical
-  have := Fintype.ofFinite V
   rcases Nat.even_or_odd (p.length - 1 - a) with hev | hodd
   · exfalso
     have ⟨⟨⟨hBerge, _⟩, _⟩, _⟩ := hG5
@@ -143,9 +142,9 @@ theorem line_odd_of_last_end_not_YComplete [Finite V]
       rw [List.getElem?_eq_getElem h2lt, getElem_slice' p h2lt ha2lt (by omega)] at hq
       exact Option.some_injective _ hq
     have hadjQ : G.Adj c (p[a]'halt) := by
-      rw [hc]; exact ((path_adj_iff hp halt ha1lt).mpr (Or.inl rfl)).symm
+      rw [hc]; exact ((hp.adj_iff halt ha1lt).mpr (Or.inl rfl)).symm
     have hadjR : G.Adj pₙ c := by
-      rw [hc, ← hpn2]; exact ((path_adj_iff hp ha1lt ha2lt).mpr (Or.inl (by omega))).symm
+      rw [hc, ← hpn2]; exact ((hp.adj_iff ha1lt ha2lt).mpr (Or.inl (by omega))).symm
     have hz1X : VertexComplete G (p[0]'h0lt) X :=
       (hXuniq _ (List.getElem_mem h0lt)).mpr (Or.inl hp0)
     have hQeven : Even (pathLength Q) := by

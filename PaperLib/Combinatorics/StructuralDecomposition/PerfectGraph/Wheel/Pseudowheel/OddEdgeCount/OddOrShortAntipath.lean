@@ -67,7 +67,6 @@ private theorem short_antipath_of_even_max_complete [Finite V] {G : SimpleGraph 
     (hmax : ∀ (k : ℕ) (hk : k < p.length), VertexComplete G (p[k]'hk) X → k ≤ m) :
     p.length = 3 ∧ ∃ q : List V, IsAntipathFrom G q pn1 pₙ ∧ Odd (pathLength q) ∧
       ∀ w ∈ interior q, w ∈ X := by
-  have := Fintype.ofFinite V
   classical
   have hplen : pathLength p = p.length - 1 := pathLength.eq_1 p
   have h0lt : 0 < p.length := by omega
@@ -136,7 +135,7 @@ private theorem short_antipath_of_even_max_complete [Finite V] {G : SimpleGraph 
 
 /-- Length-three subcase when the last `X`-complete vertex sits at `m = 3`: an antipath through `Y`
 and the odd antipath through `X` contradict `IsBerge`. -/
-private theorem false_of_short_odd_prefix [Finite V] {G : SimpleGraph V}
+private theorem false_of_short_odd_prefix {G : SimpleGraph V}
     (hBerge : IsBerge G) {X Y : Set V}
     (hXY : Disjoint X Y) (hYa : AnticonnectedSet G Y) (hcompl : G.IsCompleteBetween X Y)
     {p : List V} {p₁ pₙ : V} (hp : IsPathList G p)
@@ -148,7 +147,6 @@ private theorem false_of_short_odd_prefix [Finite V] {G : SimpleGraph V}
     {c d : V} (hinter : interior (p.take (m + 1)) = [c, d])
     {Q : List V} (hQ : IsAntipathFrom G Q c d) (hQodd : Odd (pathLength Q))
     (hQint : ∀ w ∈ interior Q, w ∈ X) : False := by
-  have := Fintype.ofFinite V
   classical
   have hplen : pathLength p = p.length - 1 := pathLength.eq_1 p
   have hlen5 : 5 ≤ p.length := by obtain ⟨k, hk⟩ := heven; omega
@@ -217,7 +215,6 @@ private theorem false_of_odd_max_complete [Finite V] {G : SimpleGraph V}
     (hmX : VertexComplete G (p[m]'hm) X)
     (hprefixEven : Even {e : Sym2 V | ∃ u ∈ p.take (m + 1), ∃ v ∈ p.take (m + 1),
       e = s(u, v) ∧ EdgeComplete G X u v}.ncard) : False := by
-  have := Fintype.ofFinite V
   classical
   have hmpos : 0 < m := by rw [Nat.odd_iff] at hmOdd; omega
   have hp0 : p[0]'(by omega) = p₁ := getElem_zero_of_head? hhead (by omega)
@@ -292,7 +289,6 @@ theorem odd_completeEdges_or_short_antipath [Finite V] (G : SimpleGraph V) (hG :
     Odd {e : Sym2 V | ∃ u ∈ p, ∃ v ∈ p, e = s(u, v) ∧ EdgeComplete G X u v}.ncard ∨
     (p.length = 3 ∧ ∃ q : List V, IsAntipathFrom G q pn1 pₙ ∧ Odd (pathLength q) ∧
       ∀ w ∈ interior q, w ∈ X) := by
-  have := Fintype.ofFinite V
   classical
   let E : Set (Sym2 V) := {e : Sym2 V | ∃ u ∈ p, ∃ v ∈ p, e = s(u, v) ∧ EdgeComplete G X u v}
   by_cases hEodd : Odd E.ncard

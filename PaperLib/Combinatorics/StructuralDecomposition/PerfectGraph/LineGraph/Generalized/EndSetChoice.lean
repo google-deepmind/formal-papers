@@ -37,10 +37,9 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V U : Type*} [Fintype V] [DecidableEq V] [Fintype U]
+variable {V U : Type*}
   {G : SimpleGraph V} {J : SimpleGraph U} {S : U → U → Set V} {N : U → Set V}
 
-omit [Fintype U] [Fintype V] [DecidableEq V] in
 /-- Choose an edge whose strip is not contained in `X`, if such an edge exists. -/
 theorem exists_selected_edge [Finite U] (hJ : IsKConnected J 3) (X : Set V) :
     ∃ b₁ b₂ : U, J.Adj b₁ b₂ ∧
@@ -60,18 +59,16 @@ theorem exists_selected_edge [Finite U] (hJ : IsKConnected J 3) (X : Set V) :
     by_contra hxX
     exact (not_exists.mp (not_exists.mp hbad a) b) ⟨hab, fun h => hxX (h hxS)⟩
 
-omit [Fintype U] [Fintype V] [DecidableEq V] in
 /-- At a fixed vertex `u`, remove the unique bad `N_{ue}` if it exists.  What remains is
 contained in the saturating set.  If no incident `N_{uw}` is bad, the prescribed fallback
 neighbour is removed. -/
-theorem exists_exceptional_end [Finite U]
+theorem exists_exceptional_end
     (hSN : IsJStripSystem G J S N) (X : Set V)
     (hsat : SaturatesStripSystem J S N X) {u fallback : U}
     (huf : J.Adj u fallback) :
     ∃ e : U, J.Adj u e ∧
       N u \ stripSystemNuv S N u e ⊆ X ∧
       ((∀ w : U, J.Adj u w → stripSystemNuv S N u w ⊆ X) → e = fallback) := by
-  have := Fintype.ofFinite U
   classical
   by_cases hbad : ∃ e : U, J.Adj u e ∧ ¬ stripSystemNuv S N u e ⊆ X
   · obtain ⟨e, hue, heBad⟩ := hbad
@@ -92,13 +89,11 @@ theorem exists_exceptional_end [Finite U]
     by_contra hzX
     exact (not_exists.mp hbad w) ⟨huw, fun h => hzX (h hzNuw)⟩
 
-omit [Fintype U] [Fintype V] [DecidableEq V] in
 /-- The retained end set is nonempty because a 3-connected vertex has another incident edge. -/
 theorem end_set_nonempty [Finite U]
     (hJ : IsKConnected J 3) (hSN : IsJStripSystem G J S N)
     {u e : U} (hue : J.Adj u e) :
     (N u \ stripSystemNuv S N u e).Nonempty := by
-  have := Fintype.ofFinite U
   have hdeg : 3 ≤ (J.neighborSet u).ncard :=
     three_le_degree_of_three_connected J hJ u
   obtain ⟨w, huw, hwe⟩ := Set.exists_ne_of_one_lt_ncard (s := J.neighborSet u) (by omega) e
@@ -107,7 +102,6 @@ theorem end_set_nonempty [Finite U]
   intro hze
   exact hwe (eq_of_mem_stripSystemNuv hSN huw hue hz hze)
 
-omit [Fintype U] in
 /-- Deleting the two ends of an edge from a 3-connected graph leaves an edge. -/
 theorem exists_edge_avoiding_edge [Finite U]
     (hJ : IsKConnected J 3) {b₁ b₂ : U} :

@@ -119,7 +119,6 @@ private theorem branch_berge [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {X 
     (hBerge : IsBerge (bG2 G c X u v)) :
     ∃ a ∈ X, ∃ b ∈ X, IsLeapForPath (G.deleteEdges {s(u, v)}) (c.rotate l) a b := by
   classical
-  have := Fintype.ofFinite V
   have hPmem : ∀ z, z ∈ c.rotate l ↔ z ∈ c := fun _ => List.mem_rotate
   have hPlen : (c.rotate l).length = c.length := List.length_rotate ..
   have hPW : ∀ z ∈ c.rotate l, (z ∈ c ∨ z ∈ X) := fun z hz => Or.inl ((hPmem z).mp hz)
@@ -230,9 +229,9 @@ private theorem false_of_rotated_antihole_bG2 {G : SimpleGraph V} {X : Set V}
   have hEl2lt : E.length - 2 < E.length := by omega
   have hEl1lt : E.length - 1 < E.length := by omega
   have hadj01 : (bG2 G c X u v)ᶜ.Adj (E[0]'hE0lt) (E[1]'hE1lt) :=
-    (hE.adj_iff 0 1 hE0lt hE1lt).mpr (Or.inl (by rw [succ_mod_eq hE0lt, ite_eq_right (by omega)]))
+    (hE.adj_iff hE0lt hE1lt).mpr (Or.inl (by rw [succ_mod_eq hE0lt, ite_eq_right (by omega)]))
   have hadjl2 : (bG2 G c X u v)ᶜ.Adj (E[E.length - 1]'hEl1lt) (E[E.length - 2]'hEl2lt) :=
-    (hE.adj_iff (E.length - 1) (E.length - 2) hEl1lt hEl2lt).mpr
+    (hE.adj_iff hEl1lt hEl2lt).mpr
       (Or.inr (by rw [succ_mod_eq hEl2lt, ite_eq_right (by omega)]; omega))
   have h1c : E[1]'hE1lt ∈ c :=
     (hEW _ (List.getElem_mem hE1lt)).resolve_right (hnotX 1 hE1lt s hsc hsX (h0 ▸ hadj01))
@@ -242,7 +241,7 @@ private theorem false_of_rotated_antihole_bG2 {G : SimpleGraph V} {X : Set V}
       ¬ (j = (i + 1) % E.length ∨ i = (j + 1) % E.length) → i ≠ j → G.Adj (E[i]'hi) (E[j]'hj) := by
     intro i j hi hj hnc hij
     have hnadj : ¬ (bG2 G c X u v)ᶜ.Adj (E[i]'hi) (E[j]'hj) :=
-      fun h => hnc ((hE.adj_iff i j hi hj).mp h)
+      fun h => hnc ((hE.adj_iff hi hj).mp h)
     have hne : E[i]'hi ≠ E[j]'hj := fun h => hij (hE.nodup.getElem_inj_iff.mp h)
     by_contra hg; exact hnadj ⟨hne, fun hb => hg ((bG2_adj _ _).mp hb).1.1⟩
   have hsz : G.Adj s (E[E.length - 2]'hEl2lt) := h0 ▸ hGedge 0 (E.length - 2) hE0lt hEl2lt (by
@@ -263,12 +262,12 @@ private theorem false_of_rotated_antihole_bG2 {G : SimpleGraph V} {X : Set V}
   obtain ⟨ie, hie, hieeq⟩ := List.getElem_of_mem h2c
   obtain ⟨ifx, hif, hifeq⟩ := List.getElem_of_mem h1c
   exact hole_no_short_chord hn6 hia hib hie hif
-    ((hc.adj_iff ia ib hia hib).mp (by rw [hiaeq, hibeq]; exact hst))
-    ((hc.adj_iff ia ie hia hie).mp (by rw [hiaeq, hieeq]; exact hsz))
+    ((hc.adj_iff hia hib).mp (by rw [hiaeq, hibeq]; exact hst))
+    ((hc.adj_iff hia hie).mp (by rw [hiaeq, hieeq]; exact hsz))
     (fun h => hznet (by rw [← hieeq, ← hibeq]; exact hc.nodup.getElem_inj_iff.mpr h))
-    ((hc.adj_iff ib ifx hib hif).mp (by rw [hibeq, hifeq]; exact htz))
+    ((hc.adj_iff hib hif).mp (by rw [hibeq, hifeq]; exact htz))
     (fun h => hz'nes (by rw [← hifeq, ← hiaeq]; exact hc.nodup.getElem_inj_iff.mpr h))
-    ((hc.adj_iff ie ifx hie hif).mp (by rw [hieeq, hifeq]; exact hzz))
+    ((hc.adj_iff hie hif).mp (by rw [hieeq, hifeq]; exact hzz))
 
 /-- An antihole of `G₂` would be impossible since `n ≥ 6`. So `G₂` has no odd antihole. -/
 private theorem no_odd_antihole {G : SimpleGraph V} (hG : IsBerge G) {X : Set V}
@@ -303,7 +302,7 @@ private theorem no_odd_antihole {G : SimpleGraph V} (hG : IsBerge G) {X : Set V}
   obtain ⟨ia, hia, hiaeq⟩ := List.getElem_of_mem huD
   obtain ⟨ib, hib, hibeq⟩ := List.getElem_of_mem hvD
   have hcyc : ib = (ia + 1) % D.length ∨ ia = (ib + 1) % D.length :=
-    (hD.adj_iff ia ib hia hib).mp (by rw [hiaeq, hibeq]; exact huvc)
+    (hD.adj_iff hia hib).mp (by rw [hiaeq, hibeq]; exact huvc)
   have hrot : ∀ (p q : ℕ) (hp : p < D.length) (hq : q < D.length), q = (p + 1) % D.length →
       (D.rotate q)[0]'(by rw [List.length_rotate]; omega) = D[q]'hq ∧
       (D.rotate q)[(D.rotate q).length - 1]'(by rw [List.length_rotate]; omega) = D[p]'hp := by
@@ -382,10 +381,10 @@ private theorem exists_unique_X_in_odd_hole_bG2 {G : SimpleGraph V} (hG : IsBerg
     obtain ⟨ifx, hif, hifeq⟩ := List.getElem_of_mem hx'D
     exact two_common_nbrs h5 hia hib hie hif hiab
       (fun h => hne (by rw [← hieeq, ← hifeq]; exact hD.nodup.getElem_inj_iff.mpr h))
-      ((hD.adj_iff ia ie hia hie).mp (by rw [hiaeq, hieeq]; exact hXadj u hu hcu x hx))
-      ((hD.adj_iff ib ie hib hie).mp (by rw [hibeq, hieeq]; exact hXadj v hv hcv x hx))
-      ((hD.adj_iff ia ifx hia hif).mp (by rw [hiaeq, hifeq]; exact hXadj u hu hcu x' hx'))
-      ((hD.adj_iff ib ifx hib hif).mp (by rw [hibeq, hifeq]; exact hXadj v hv hcv x' hx'))
+      ((hD.adj_iff hia hie).mp (by rw [hiaeq, hieeq]; exact hXadj u hu hcu x hx))
+      ((hD.adj_iff hib hie).mp (by rw [hibeq, hieeq]; exact hXadj v hv hcv x hx))
+      ((hD.adj_iff hia hif).mp (by rw [hiaeq, hifeq]; exact hXadj u hu hcu x' hx'))
+      ((hD.adj_iff hib hif).mp (by rw [hibeq, hifeq]; exact hXadj v hv hcv x' hx'))
   have hXex : ∃ x ∈ X, x ∈ D := by
     by_contra hcon; push Not at hcon
     exact no_hole_in_path hD hP2l fun z hz =>
@@ -395,7 +394,7 @@ private theorem exists_unique_X_in_odd_hole_bG2 {G : SimpleGraph V} (hG : IsBerg
 
 /-- The unique vertex `x ∈ X` on an odd hole `D` of `bG2` sees no vertex of `c` besides `u` and `v`.
 -/
-private theorem not_adj_hole_other_of_odd_hole_bG2 [Finite V] {G : SimpleGraph V} {X : Set V}
+private theorem not_adj_hole_other_of_odd_hole_bG2 {G : SimpleGraph V} {X : Set V}
     {c D : List V} (hcX : ∀ w ∈ c, w ∉ X)
     {u v x : V} (hu : u ∈ c) (hv : v ∈ c) (huv : G.Adj u v)
     (hcu : VertexComplete G u X) (hcv : VertexComplete G v X) (hxX : x ∈ X)
@@ -407,7 +406,6 @@ private theorem not_adj_hole_other_of_odd_hole_bG2 [Finite V] {G : SimpleGraph V
     (hDW : ∀ z ∈ D, z ∈ c ∨ z ∈ X) (huD : u ∈ D) (hvD : v ∈ D) (hxD : x ∈ D)
     (hXuniq : ∀ x' ∈ X, x' ∈ D → x' = x) :
     ∀ z ∈ c, z ≠ u → z ≠ v → ¬ G.Adj x z := by
-  have := Fintype.ofFinite V
   classical
   have hPlen : (c.rotate l).length = c.length := List.length_rotate ..
   have hXadj : ∀ w ∈ c, VertexComplete G w X → (bG2 G c X u v).Adj w x := fun w hw hwc => by
@@ -492,7 +490,7 @@ private theorem not_adj_hole_other_of_odd_hole_bG2 [Finite V] {G : SimpleGraph V
   · exact hQluv.elim (fun h' => hzu (by rw [h, ← hQl, h'])) (fun h' => hzv (by rw [h, ← hQl, h']))
 
 /-- An odd hole `D` of `bG2` gives a hat. -/
-private theorem hole_gives_hat [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {X : Set V}
+private theorem hole_gives_hat {G : SimpleGraph V} (hG : IsBerge G) {X : Set V}
     {c : List V} (hc : IsHoleList G c) (hcX : ∀ w ∈ c, w ∉ X) (hn6 : 6 ≤ c.length)
     {u v : V} (hu : u ∈ c) (hv : v ∈ c) (huv : G.Adj u v)
     (hcu : VertexComplete G u X) (hcv : VertexComplete G v X)
@@ -555,7 +553,6 @@ private theorem core [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {X : Set V}
     (∃ h ∈ X, IsHatForHole G c u v h) ∨
     (∃ a ∈ X, ∃ b ∈ X, IsLeapForHole G c u v a b) := by
   classical
-  have := Fintype.ofFinite V
   by_cases hB : IsBerge (bG2 G c X u v)
   · obtain ⟨a, ha, b, hb, hlp⟩ :=
       branch_berge hG hX hc hcX hn6 hu hv hcu hcv honly hhead hlast hB
@@ -582,7 +579,6 @@ theorem hat_or_leap_of_complete_edge [Finite V] (G : SimpleGraph V) (hG : IsBerg
     (∃ h ∈ X, IsHatForHole G c u v h) ∨
     (∃ a ∈ X, ∃ b ∈ X, IsLeapForHole G c u v a b ∨ IsLeapForHole G c v u a b) := by
   classical
-  have := Fintype.ofFinite V
   have hceven : c.length % 2 = 0 := by
     have := hG.even_of_isHoleList hc
     rw [Nat.even_iff] at this
@@ -593,7 +589,7 @@ theorem hat_or_leap_of_complete_edge [Finite V] (G : SimpleGraph V) (hG : IsBerg
   obtain ⟨a, ha, haeq⟩ := List.getElem_of_mem hu
   obtain ⟨b, hb, hbeq⟩ := List.getElem_of_mem hv
   have hcyc : b = (a + 1) % c.length ∨ a = (b + 1) % c.length :=
-    (hole_adj_iff hc ha hb).mp (by rw [haeq, hbeq]; exact huv)
+    (hc.adj_iff ha hb).mp (by rw [haeq, hbeq]; exact huv)
   rcases hcyc with hcyc | hcyc
   · obtain ⟨e1, e2⟩ := rot_head_last c ha hb hcyc
     rw [hbeq] at e1

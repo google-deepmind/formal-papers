@@ -42,7 +42,7 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-- The tail `w` has odd length, and either `b` is the only vertex of `R` complete to `w`, or `R`
 has length one and `a :: (w.take m ++ [b])` is an antipath for some even `m` with `1 ≤ m <
@@ -55,7 +55,6 @@ w.length`. -/
         ∃ m : ℕ, Even m ∧ 1 ≤ m ∧ m < w.length ∧
           IsAntipathList G (a :: (w.take m ++ [b]))))
 
-omit [DecidableEq V] [Fintype V] in
 /-- Every vertex of a rung of a strip lies in `A ∪ B ∪ C`. -/
 theorem IsRungOfStrip.mem_strip {G : SimpleGraph V} {A C B : Set V}
     {a b : V} {R : List V} (hR : IsRungOfStrip G A C B a R b) :
@@ -68,7 +67,6 @@ theorem IsRungOfStrip.mem_strip {G : SimpleGraph V} {A C B : Set V}
   · exact Or.inl (Or.inr (hzb ▸ hR.right_mem))
   exact Or.inr (hR.interior_mem z ((mem_interior_iff_of_pathFrom hR.isPathFrom).2 ⟨hz, hza, hzb⟩))
 
-omit [Fintype V] [DecidableEq V] in
 /-- The earliest earlier non-neighbour of a term of a right-sequence is unique. -/
 private theorem predecessor_unique {G : SimpleGraph V} {x : List V} {u p q : V}
     (hx : x.Nodup) (hp : Predecessor G x u p) (hq : Predecessor G x u q) :
@@ -85,7 +83,6 @@ private theorem predecessor_unique {G : SimpleGraph V} {x : List V} {u p q : V}
   subst h'
   exact hhp.symm.trans h'hq
 
-omit [Fintype V] [DecidableEq V] in
 /-- Removing the first term of a nontrivial trajectory leaves the trajectory of its predecessor. -/
 private theorem trajectoryOfIndex_tail
     {G : SimpleGraph V} {A : Set V} {x : List V} {i : ℕ} {w : List V}
@@ -122,7 +119,6 @@ private theorem trajectoryOfIndex_tail
     have hj' : (j + 1) + 1 < w.length := by rw [List.length_tail] at hj; omega
     simpa only [List.getElem_tail] using hstepAll (j + 1) hj'
 
-omit [Fintype V] [DecidableEq V] in
 /-- A trajectory ending immediately at a term which is not `A`-complete has one vertex. -/
 private theorem trajectoryOfIndex_length_one_of_not_complete
     {G : SimpleGraph V} {A : Set V} {x : List V} {i : ℕ} {w : List V}
@@ -137,7 +133,6 @@ private theorem trajectoryOfIndex_length_one_of_not_complete
     exact getElem_zero_of_head? hhead hpos
   exact hn (hw0 ▸ hc)
 
-omit [DecidableEq V] [Fintype V] in
 /-- The recursive conditions in `IsTrajectoryOfIndex` determine its list uniquely. -/
 private theorem trajectoryOfIndex_unique
     {G : SimpleGraph V} {A : Set V} {x : List V} (hxnodup : x.Nodup) :
@@ -183,7 +178,6 @@ private theorem trajectoryOfIndex_unique
       have heq : pu = qu := Option.some.inj (hp.1.2.trans hq.1.2.symm)
       rw [heq]
 
-omit [DecidableEq V] [Fintype V] in
 /-- The trajectory of a general vertex is unique. -/
 private theorem trajectoryOfVertex_unique
     {G : SimpleGraph V} {A : Set V} {x : List V} {a : V} {p q : List V}
@@ -200,11 +194,10 @@ private theorem trajectoryOfVertex_unique
   subst j
   rw [trajectoryOfIndex_unique hxnodup i hi wi wj hwi hwj]
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `a :: w` be the trajectory of a left-star `a` for a right-sequence `x` of a step-connected
 strip. Then `a :: w` is an antipath from `a` to some term of `x`, and every vertex of `w` is a term
 of `x` that occurs no later than the birth of `a`. -/
-theorem IsTrajectoryOfVertex.exists_isBirth_isAntipathFrom [Finite V]
+theorem IsTrajectoryOfVertex.exists_isBirth_isAntipathFrom
     {G : SimpleGraph V} {A C B : Set V} {x : List V} {a : V} {w : List V}
     (hS : StepConnected G A C B) (hx : IsRightSequence G A C B x)
     (ha : IsLeftStar G A C B a)
@@ -214,7 +207,6 @@ theorem IsTrajectoryOfVertex.exists_isBirth_isAntipathFrom [Finite V]
       IsAntipathFrom G (a :: w) a x[j] ∧
       (∀ z ∈ w, ∃ (k : ℕ) (hk : k < x.length), k ≤ i ∧ x[k] = z) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨⟨-, -, hanc⟩, -⟩ := id htraj
   obtain ⟨wc, i, hi, j, hj, hcanonical, hbirth, hanti, hidx⟩ :=
     exists_isTrajectoryOfVertex_of_isLeftStar hS hx ha hanc
@@ -223,7 +215,6 @@ theorem IsTrajectoryOfVertex.exists_isBirth_isAntipathFrom [Finite V]
   subst wc
   exact ⟨i, hi, j, hj, hbirth, hanti, hidx⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- Every vertex of the left class of a step-connected strip has a non-neighbour in its right class.
 -/
 theorem exists_right_nonneighbor
@@ -247,7 +238,6 @@ theorem exists_right_nonneighbor
     · exact hne a₁ hr₁.left_mem b₁ hr₁.right_mem h1.symm
     · exact hne a ha b₂ hr₂.right_mem h2
 
-omit [DecidableEq V] [Fintype V] in
 /-- A prescribed vertex of `A` can be used as the left end of the first rung of a step. -/
 theorem exists_step_with_left_end
     {G : SimpleGraph V} {A C B : Set V}
@@ -267,7 +257,6 @@ theorem exists_step_with_left_end
     rw [G.adj_comm, hs.adj_iff y hy₁ z hz₂]
     tauto
 
-omit [Fintype V] [DecidableEq V] in
 /-- If the trajectory `a :: w` of `a` is an antipath from `a` to `last`, then `last` has a
 nonneighbour in `A`. -/
 theorem trajectory_last_misses_left
@@ -288,7 +277,6 @@ theorem trajectory_last_misses_left
   have hulast : u = last := Option.some.inj (hu.symm.trans hlast)
   exact ⟨a₁, ha₁, hulast ▸ hnon⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- Every nonterminal tail vertex of a trajectory is complete to the left class. -/
 theorem trajectory_before_last_left_complete
     {G : SimpleGraph V} {A : Set V} {x : List V} {a last : V} {w : List V}
@@ -313,9 +301,8 @@ theorem trajectory_before_last_left_complete
     exact hzne (hkz.symm.trans hlastElem)
   exact hkz ▸ (hwt.2.2 k (by omega)).1
 
-omit [DecidableEq V] [Fintype V] in
 /-- Every tail vertex of a right-sequence trajectory is complete to the right class of the strip. -/
-theorem trajectory_tail_right_complete [Finite V]
+theorem trajectory_tail_right_complete
     {G : SimpleGraph V} {A C B : Set V} (hS : StepConnected G A C B)
     {x : List V} (hx : IsRightSequence G A C B x)
     {a : V} (ha : IsLeftStar G A C B a)
@@ -323,24 +310,21 @@ theorem trajectory_tail_right_complete [Finite V]
     (htraj : IsTrajectoryOfVertex G A x a (a :: w)) :
     ∀ z ∈ w, VertexComplete G z B := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨_, _, _, _, -, -, hidx⟩ :=
     IsTrajectoryOfVertex.exists_isBirth_isAntipathFrom hS hx ha htraj
   intro z hz
   obtain ⟨k, hk, -, hkz⟩ := hidx z hz
   exact hkz ▸ hx.1.2 x[k] (List.getElem_mem hk)
 
-omit [DecidableEq V] [Fintype V] in
 /-- In a Berge graph, the tail of the trajectory of a left star has odd length. The cycle
 `b₁-a-w₁-⋯-wₙ-a₂-b₁` is an antihole. -/
-theorem trajectory_tail_odd [Finite V]
+theorem trajectory_tail_odd
     {G : SimpleGraph V} (hG : IsBerge G)
     {A C B : Set V} (hS : StepConnected G A C B)
     {x : List V} (hx : IsRightSequence G A C B x)
     {a : V} (ha : IsLeftStar G A C B a)
     {w : List V} (htraj : IsTrajectoryOfVertex G A x a (a :: w)) :
     Odd w.length := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨_, _, j, _, -, hanti, -⟩ :=
     IsTrajectoryOfVertex.exists_isBirth_isAntipathFrom hS hx ha htraj

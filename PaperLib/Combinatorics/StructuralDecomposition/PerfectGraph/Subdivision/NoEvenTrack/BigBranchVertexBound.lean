@@ -33,9 +33,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
-omit [DecidableEq W] [Fintype W] in
 /-- Let `H` be bipartite and cyclically 3-connected. If one of the outcomes in `NoEvenTrackOutcome`
 holds, then `NoEvenTrackFinalOutcome` holds. -/
 theorem noEvenTrackFinalOutcome_of_outcome [Finite W] (H : SimpleGraph W) (hbip : H.IsBipartite)
@@ -43,7 +42,6 @@ theorem noEvenTrackFinalOutcome_of_outcome [Finite W] (H : SimpleGraph W) (hbip 
     (h : NoEvenTrackOutcome H X) :
     NoEvenTrackFinalOutcome H X := by
   classical
-  have := Fintype.ofFinite W
   exact noEvenTrackFinalOutcome_of_noEvenTrackOutcome H hbip hc3 X hXE h
 
 end PaperLib.PerfectGraph

@@ -38,9 +38,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- A vertex of a connected set with no neighbour in that set is its only vertex. -/
 private theorem eq_of_connected_isolated {H : SimpleGraph V} {B : Set V} (hB : ConnectedSet H B)
     {w : V} (hw : w ∈ B) (hiso : ∀ u ∈ B, ¬ H.Adj w u) : ∀ u ∈ B, u = w := by
@@ -50,23 +49,20 @@ private theorem eq_of_connected_isolated {H : SimpleGraph V} {B : Set V} (hB : C
   | nil => rfl
   | @cons _ v _ hadj q => exact absurd hadj (hiso v.1 v.2)
 
-omit [DecidableEq V] [Fintype V] in
 /-- The vertex `z` belongs to no `Aᵢ`. A connected set that contains `A₀` and no neighbour of `z`
 cannot contain `z`, since `A₀` is nonempty and misses `z`. -/
-private theorem z_notMem_wheelSystemA [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+private theorem z_notMem_wheelSystemA {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} {i : ℕ} (hframe : IsFrame G z A₀) : z ∉ wheelSystemA G z A₀ x i := by
   classical
-  have := Fintype.ofFinite V
   intro hz
   obtain ⟨B, ⟨hA0, hBc, hBz, -⟩, hzB⟩ := mem_wheelSystemA hz
   obtain ⟨a, ha⟩ := hframe.nonempty
   have hae : a = z := eq_of_connected_isolated hBc hzB (fun u hu => hBz u hu) a (hA0 ha)
   exact hframe.notMem (hae ▸ ha)
 
-omit [DecidableEq V] [Fintype V] in
 /-- In the subgraph induced on `S = A ∪ ({x 0, x 1, x 2, z} ∪ Y₀)`, the lifted frame, wheel system,
 and height-two hypothesis all hold. -/
-private theorem induced_frame_ws_hypothesis [Finite V] {G : SimpleGraph V}
+private theorem induced_frame_ws_hypothesis {G : SimpleGraph V}
     {z : V} {A₀ : Set V} (hframe : IsFrame G z A₀) {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2)
     {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y) {y : V}
     (hY0 : AnticonnectedSet G (Y \ {y})) {A : Set V} (hA : IsGoodSet G z A₀ x Y y A)
@@ -77,7 +73,6 @@ private theorem induced_frame_ws_hypothesis [Finite V] {G : SimpleGraph V}
       IsWheelSystem (G.induce S) ⟨z, hzS⟩ (Subtype.val ⁻¹' A) x' 2 ∧
       HeightTwoHypothesis (G.induce S) ⟨z, hzS⟩ (Subtype.val ⁻¹' A) x'
         (Subtype.val ⁻¹' (Y \ {y})) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hYsub, _, hYx0, hYx1, _, hYnb⟩ := hHyp
   obtain ⟨hAA1, hAconn, hAx0, hAx1, hAx2, hAYnb, _⟩ := hA
@@ -165,17 +160,15 @@ private theorem induced_frame_ws_hypothesis [Finite V] {G : SimpleGraph V}
         (hYnb w.1 (hY₀Y hw) hnadj').2⟩
   exact ⟨hframe', hws', hHyp'⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- In the subgraph induced on `S = A ∪ ({x 0, x 1, x 2, z} ∪ Y₀)`, the wheel-system set `A₁` is
 contained in the preimage of `A`. -/
-private theorem wheelSystemA_induce_subset [Finite V] {G : SimpleGraph V}
+private theorem wheelSystemA_induce_subset {G : SimpleGraph V}
     {z : V} {A₀ : Set V} (hframe : IsFrame G z A₀) {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2)
     {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y) {y : V}
     {A : Set V} (hA : IsGoodSet G z A₀ x Y y A)
     {S : Set V} (hS : S = A ∪ ({x 0, x 1, x 2, z} ∪ (Y \ {y}))) (hAS : A ⊆ S) (hzS : z ∈ S)
     {x' : ℕ → ↥S} (hx' : ∀ j, j ≤ 2 → (x' j).val = x j) :
     wheelSystemA (G.induce S) ⟨z, hzS⟩ (Subtype.val ⁻¹' A) x' 1 ⊆ Subtype.val ⁻¹' A := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨_, _, hYx0, hYx1, _, _⟩ := hHyp
   have hzA : z ∉ A := fun h => z_notMem_wheelSystemA hframe (hA.1 h)
@@ -204,7 +197,6 @@ private theorem wheelSystemA_induce_subset [Finite V] {G : SimpleGraph V}
     · rw [hadjS, hx' 0 (by omega)]; exact (hYx0 v.1 hvY.1).symm
     · rw [hadjS, hx' 1 (by omega)]; exact (hYx1 v.1 hvY.1).symm
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system for the frame `(z, A₀)`, and let `Y`
 satisfy the hypotheses of the height-two theorem. Assume the theorem holds for every smaller hub,
 also inside induced subgraphs. Let `y ∈ Y` with `Y₀ = Y \ {y}` anticonnected, let `A` be a good set
@@ -224,7 +216,6 @@ theorem exists_local_wheel_of_induction [Finite V] (G : SimpleGraph V) (hG : InF
     ∃ C : List V, IsWheel G C (Y \ {y}) ∧
       x 0 ∈ C ∧ x 1 ∈ C ∧ z ∈ C ∧
       {v : V | v ∈ C} ⊆ ({x 0, x 1, z} : Set V) ∪ A := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨_, ihu⟩ := ih
   set Y₀ : Set V := Y \ {y} with hY₀def

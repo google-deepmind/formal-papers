@@ -57,9 +57,10 @@ theorem nset_resGraph
       (↑(φ₀ ⟨f, hf⟩) : V)
         = (↑(φ ⟨Sym2.map Subtype.val f, ((mem_resGraph_edgeSet f).mp hf).1⟩) : V))
     (b : W) (hb : b ∉ trackInterior q) (r : V)
-    (hr : NSet G H K φ b ∩ rungSet G H K φ q = {r}) :
-    NSet G (resGraph H q) (K \ rungSet G H K φ q) φ₀ ⟨b, hb⟩ = NSet G H K φ b \ {r} := by
-  have hrmem : r ∈ NSet G H K φ b ∩ rungSet G H K φ q := by rw [hr]; rfl
+    (hr : vertexStar G H K φ b ∩ rungSet G H K φ q = {r}) :
+    vertexStar G (resGraph H q) (K \ rungSet G H K φ q) φ₀ ⟨b, hb⟩ = vertexStar G H K φ b \
+        {r} := by
+  have hrmem : r ∈ vertexStar G H K φ b ∩ rungSet G H K φ q := by rw [hr]; rfl
   ext x
   constructor
   · rintro ⟨f, hf, ⟨-, hbf⟩, rfl⟩
@@ -75,7 +76,7 @@ theorem nset_resGraph
     have henot : e ∉ trackEdges q := by
       intro hcon
       refine hxr ?_
-      have : (↑(φ ⟨e, he⟩) : V) ∈ NSet G H K φ b ∩ rungSet G H K φ q :=
+      have : (↑(φ ⟨e, he⟩) : V) ∈ vertexStar G H K φ b ∩ rungSet G H K φ q :=
         ⟨⟨e, he, ⟨he, hbe⟩, rfl⟩, ⟨e, he, hcon, rfl⟩⟩
       rw [hr] at this
       exact this
@@ -100,8 +101,6 @@ theorem not_resGraph_adj_ends [Finite U] [Finite W]
     {q : List W} {b₁ b₂ : W} (hq : IsBranch H q) (hqf : IsTrackFrom H q b₁ b₂)
     (hq2 : 2 ≤ q.length) (hb₁ : b₁ ∉ trackInterior q) (hb₂ : b₂ ∉ trackInterior q) :
     ¬ (resGraph H q).Adj ⟨b₁, hb₁⟩ ⟨b₂, hb₂⟩ := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite W
   rintro ⟨hadj, hnot⟩
   rcases Nat.lt_or_ge q.length 3 with hlt | hge
   · have hlen : q.length = 2 := by omega
@@ -147,7 +146,7 @@ theorem nset_resGraph_of_notMem
       (↑(φ₀ ⟨f, hf⟩) : V)
         = (↑(φ ⟨Sym2.map Subtype.val f, ((mem_resGraph_edgeSet f).mp hf).1⟩) : V))
     (c : W) (hc : c ∉ q) (hc' : c ∉ trackInterior q) :
-    NSet G (resGraph H q) (K \ rungSet G H K φ q) φ₀ ⟨c, hc'⟩ = NSet G H K φ c := by
+    vertexStar G (resGraph H q) (K \ rungSet G H K φ q) φ₀ ⟨c, hc'⟩ = vertexStar G H K φ c := by
   ext x
   constructor
   · rintro ⟨f, hf, ⟨-, hcf⟩, rfl⟩

@@ -33,9 +33,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
-omit [Fintype W] [DecidableEq W] in
 /-- Every end of an edge of a subgraph belongs to its vertex set. -/
 private theorem edge_ends_mem_subgraph {H : SimpleGraph W} (C : H.Subgraph) {e : Sym2 W}
     (he : e ∈ C.edgeSet) : ∀ w ∈ e, w ∈ C.verts := by
@@ -47,14 +46,12 @@ private theorem edge_ends_mem_subgraph {H : SimpleGraph W} (C : H.Subgraph) {e :
       · exact hadj.fst_mem
       · exact hadj.snd_mem
 
-omit [Fintype W] [DecidableEq W] in
 /-- Every edge of a subgraph is an edge of its host graph. -/
 private theorem edge_mem_host {H : SimpleGraph W} (C : H.Subgraph) {e : Sym2 W}
     (he : e ∈ C.edgeSet) : e ∈ H.edgeSet := by
   induction e using Sym2.ind with
   | _ u v => exact C.adj_sub he
 
-omit [Fintype W] [DecidableEq W] in
 /-- The part belonging only to `C` is closed under adjacency after deleting the overlap. -/
 private theorem left_closed {H : SimpleGraph W} (C D : H.Subgraph) (hunion : C ⊔ D = ⊤) :
     ∀ c ∈ C.verts \ D.verts, ∀ w ∈ (C.verts ∩ D.verts)ᶜ,
@@ -68,7 +65,6 @@ private theorem left_closed {H : SimpleGraph W} (C D : H.Subgraph) (hunion : C �
     exact hw ⟨hC.snd_mem, hwD⟩
   · exact absurd hD.fst_mem hc.2
 
-omit [Fintype W] [DecidableEq W] in
 /-- The part belonging only to `D` is closed under adjacency after deleting the overlap. -/
 private theorem right_closed {H : SimpleGraph W} (C D : H.Subgraph) (hunion : C ⊔ D = ⊤) :
     ∀ d ∈ D.verts \ C.verts, ∀ w ∈ (C.verts ∩ D.verts)ᶜ,
@@ -82,7 +78,6 @@ private theorem right_closed {H : SimpleGraph W} (C D : H.Subgraph) (hunion : C 
     intro hwC
     exact hw ⟨hwC, hD.snd_mem⟩
 
-omit [Fintype W] [DecidableEq W] in
 /-- The vertices of either subgraph are its exclusive vertices together with the overlap. -/
 private theorem verts_eq_sdiff_union_inter {H : SimpleGraph W} (C D : H.Subgraph) :
     C.verts = (C.verts \ D.verts) ∪ (C.verts ∩ D.verts) ∧
@@ -101,7 +96,6 @@ private theorem verts_eq_sdiff_union_inter {H : SimpleGraph W} (C D : H.Subgraph
       · exact Or.inl ⟨hw, hC⟩
     · rintro (⟨hw, -⟩ | ⟨-, hw⟩) <;> exact hw
 
-omit [Fintype W] [DecidableEq W] in
 /-- The non-spanning assumptions make both exclusive sides nonempty. -/
 private theorem exclusive_nonempty {H : SimpleGraph W} (C D : H.Subgraph)
     (hunion : C ⊔ D = ⊤) (hCne : C.verts ≠ Set.univ) (hDne : D.verts ≠ Set.univ) :
@@ -122,11 +116,10 @@ private theorem exclusive_nonempty {H : SimpleGraph W} (C D : H.Subgraph)
     · exact absurd hwC hw
     · exact ⟨w, hwD, hw⟩
 
-omit [DecidableEq W] [Fintype W] in
 /-- Let `C` and `D` be subgraphs covering `H`, neither spanning all of `H`. Given that surviving
 branch-vertices stay connected and that a branch-free side lies in a branch, one of `C` and `D` lies
 in a branch of `H`. -/
-theorem side_in_branch_of_separation [Finite W]
+theorem side_in_branch_of_separation
     (H : SimpleGraph W) (C D : H.Subgraph)
     (hunion : C ⊔ D = ⊤)
     (hCne : C.verts ≠ Set.univ) (hDne : D.verts ≠ Set.univ)
@@ -144,7 +137,6 @@ theorem side_in_branch_of_separation [Finite W]
     (∃ q : List W, IsBranch H q ∧ D.verts ⊆ {v : W | v ∈ q} ∧
       D.edgeSet ⊆ trackEdges q) := by
   classical
-  have := Fintype.ofFinite W
   let S : Set W := C.verts ∩ D.verts
   let L : Set W := C.verts \ D.verts
   let R : Set W := D.verts \ C.verts

@@ -57,7 +57,6 @@ theorem not_adj_both_rim_neighbours [Finite V] (G : SimpleGraph V) (hG : InF8 G)
     (hint : ∀ v ∈ interior T, v ∉ Y ∧ ¬ VertexComplete G v Y) :
     ¬ (G.Adj y x₀ ∧ G.Adj y x₁) := by
   classical
-  have := Fintype.ofFinite V
   rintro ⟨hy0, hy1⟩
   have htail : IsTail G C Y z x₀ x₁ T :=
     isTail_mk hopt.1 hz hnb havoid hend hc0 hcz hc1 hedge

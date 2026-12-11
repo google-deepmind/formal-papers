@@ -92,12 +92,11 @@ private theorem exists_avoiding {W : Type*} [Fintype W] (l : List W)
 end Helpers
 
 variable {V : Type*}
-private theorem key [Finite V] {G : SimpleGraph V} (hB : IsBerge G)
+private theorem key {G : SimpleGraph V} (hB : IsBerge G)
     (x y : V) (hxy : G.Adj x y) (p q : V)
     (hpx : p ≠ x) (hpy : p ≠ y) (hqx : q ≠ x) (hqy : q ≠ y)
     (hnr : ¬ G.Reachable p q) : AdmitsBalancedSkewPartition G := by
   classical
-  have := Fintype.ofFinite V
   -- the only `Gᶜ`-edge that could exist inside `{x,y}` is `xy`, and `xy ∈ E(G)`
   have hnoedge : ∀ D : Set V, D ⊆ ({x, y} : Set V) → ∀ z ∈ D, ¬ Gᶜ.Adj x z := by
     intro D hD z hz hadj

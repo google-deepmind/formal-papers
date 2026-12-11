@@ -38,9 +38,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- The full turn `arc D b n` of the rim is a duplicate-free list. -/
 private theorem rot_nodup {G : SimpleGraph V} {D : List V} (hD : IsHoleList G D)
     (hpos : 0 < D.length)
@@ -53,7 +52,6 @@ private theorem rot_nodup {G : SimpleGraph V} {D : List V} (hD : IsHoleList G D)
   rw [Nat.mod_eq_of_lt hs, Nat.mod_eq_of_lt ht] at h'
   exact h'
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₆`, let `D` be a hole of length `n ≥ 6`, and let `Y` be anticonnected and
 disjoint from `D`. Suppose that, counting from position `b`, the `Y`-complete vertices of `D` are
 exactly those at positions `n - 1, 0, i - 1, i`. Let `F` be a path avoiding `Y` from the vertex at
@@ -73,7 +71,6 @@ theorem clean_path_hits_yComplete [Finite V] {G : SimpleGraph V} (hG : InF6 G)
     (hFC : ∀ x ∈ interior F, ∀ w ∈ D,
       w ≠ cyc D hpos (b + (h - 1)) → w ≠ cyc D hpos (b + (j - 1)) → ¬ G.Adj x w) :
     ∃ w ∈ F, VertexComplete G w Y := by
-  have := Fintype.ofFinite V
   classical
   set E : List V := cycArc D hpos b D.length with hE
   have hElen : E.length = D.length := cycArc_length hpos b D.length

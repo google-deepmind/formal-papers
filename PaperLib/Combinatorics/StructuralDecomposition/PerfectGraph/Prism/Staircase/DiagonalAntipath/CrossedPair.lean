@@ -147,7 +147,7 @@ private theorem eq_pair_of_compl_adj {G : SimpleGraph V} {q : List V} {q₁ qk :
     have hadj : Gᶜ.Adj (q[0]'(by omega)) (q[q.length - 1]'(by omega)) := by
       rw [hq0, hqlast]
       exact hq₁qkC
-    rcases (path_adj_iff hq.1
+    rcases (hq.1.adj_iff
         (i := 0) (j := q.length - 1) (by omega) (by omega)).mp hadj with h | h <;>
       omega
   obtain ⟨r, s, hqrs⟩ := exists_eq_pair_of_length_eq_two hqlen
@@ -427,7 +427,6 @@ theorem exists_crossed_pair_of_adj_A [Finite V]
       q = [q₁, qk] ∧
       (∀ z ∈ interior R₀, ¬ G.Adj q₁ z) ∧
       (∀ z ∈ interior R₀, ¬ G.Adj qk z) := by
-  have := Fintype.ofFinite V
   classical
   let Q : Set V := {z : V | z ∈ q}
   have hstair : IsStaircase G A C B a₀ R₀ b₀ := hK.1.1

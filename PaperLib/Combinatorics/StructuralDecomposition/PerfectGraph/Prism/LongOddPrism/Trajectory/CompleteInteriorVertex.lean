@@ -42,9 +42,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- When the middle class is empty, some vertex of `A` is adjacent to some vertex of `B`. -/
 private theorem exists_adj_left_right_of_empty_middle
     {G : SimpleGraph V} {A B : Set V} (hS : StepConnected G A (∅ : Set V) B) :
@@ -76,7 +75,6 @@ private theorem exists_adj_left_right_of_empty_middle
   have hpl : pathLength R₁ = 1 := by simp only [pathLength]; omega
   exact ⟨a₁, ha₁A, b₁, hb₁B, isPathFrom_ends_adj_of_length_one hR₁.isPathFrom hpl⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Prepending an adjacent pair from `B` and `A` to a proper initial segment of a banister gives a
 path. -/
 private theorem path_adjoin_left_right_take
@@ -89,7 +87,7 @@ private theorem path_adjoin_left_right_take
   have hRpos : 0 < R.length := path_length_pos hR.isPathFrom.1
   have hR0 : R[0]'hRpos = a := getElem_zero_of_head? hR.isPathFrom.2.1 hRpos
   have hRb : R[R.length - 1]'(by omega) = b := getElem_last_of_getLast? hR.isPathFrom.2.2 hRpos
-  have hRnodup : R.Nodup := path_nodup hR.isPathFrom.1
+  have hRnodup : R.Nodup := hR.isPathFrom.1.nodup
   have htakelen : (R.take (m + 1)).length = m + 1 := by simp only [List.length_take]; omega
   have htakeFrom : IsPathFrom G (R.take (m + 1)) a (R[m]'hmR) := by
     refine ⟨isPathList_take hR.isPathFrom.1 (by omega), ?_, ?_⟩
@@ -127,7 +125,6 @@ private theorem path_adjoin_left_right_take
         · exact hR.interior_anticomplete (htakeint z h hza') (Or.inl (Or.inr hb₁B)) hadj.symm
   exact hcons2.1
 
-omit [DecidableEq V] [Fintype V] in
 /-- Prepending a vertex of `A` to the reversed trajectory antipath gives an antipath from that
 vertex to `a`. -/
 private theorem antipath_cons_reverse_tail
@@ -155,7 +152,6 @@ private theorem antipath_cons_reverse_tail
     · exact hadj.2 (hbeforeA z (List.mem_reverse.mp h) hzl a₁ ha₁A).symm
     · exact hadj.2 ((List.mem_singleton.mp h) ▸ ha₁a)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Applying `antipath_across_path_nonedges` to `b₁ :: a₁ :: R.take (m + 1)` and `w.reverse`
 yields `2 ≤ m` and characterizes all nonedges between the first five vertices of that path and
 `w`. -/
@@ -177,7 +173,6 @@ private theorem adjoined_banister_nonedges [Finite V]
         (x = a₁ ∧ y = last) ∨
         (x = a ∧ y = w[0]'(by omega)) ∨
         (x = R[1]'(by omega) ∧ y = last)) := by
-  have := Fintype.ofFinite V
   classical
   have hwne : w ≠ [] := List.ne_nil_of_length_pos (by omega)
   have hlastW : w.getLast? = some last := by
@@ -235,7 +230,6 @@ private theorem adjoined_banister_nonedges [Finite V]
   rw [hL1, hL2, hL3, hq0, hqn] at h0
   exact h0
 
-omit [DecidableEq V] [Fintype V] in
 /-- Applying the antipath-across-path theorem forces the first vertex of `R` complete to `w` to
 occur at index `2`, and determines the adjacencies of `R[1]` in `w`. -/
 private theorem first_complete_index_eq_two [Finite V]
@@ -253,7 +247,6 @@ private theorem first_complete_index_eq_two [Finite V]
       ¬ VertexComplete G (R[k]'hk) {u : V | u ∈ w}) :
     m = 2 ∧ ¬ G.Adj (R[1]'(by omega)) last ∧
       ∀ z ∈ w, z ≠ last → G.Adj (R[1]'(by omega)) z := by
-  have := Fintype.ofFinite V
   classical
   have hw3 : 3 ≤ w.length := by obtain ⟨k, hk⟩ := hodd; omega
   have hwne : w ≠ [] := List.ne_nil_of_length_pos (by omega)
@@ -263,7 +256,7 @@ private theorem first_complete_index_eq_two [Finite V]
     exact mem_of_getLast?_eq_some h
   have hRpos : 0 < R.length := path_length_pos hR.isPathFrom.1
   have hR0 : R[0]'hRpos = a := getElem_zero_of_head? hR.isPathFrom.2.1 hRpos
-  have hRnodup : R.Nodup := path_nodup hR.isPathFrom.1
+  have hRnodup : R.Nodup := hR.isPathFrom.1.nodup
   obtain ⟨a₁, ha₁A, b₁, hb₁B, ha₁b₁⟩ := exists_adj_left_right_of_empty_middle hS
   set L : List V := b₁ :: a₁ :: R.take (m + 1) with hLdef
   have hLlen : L.length = m + 3 := by
@@ -311,10 +304,9 @@ private theorem first_complete_index_eq_two [Finite V]
     omega
   · exact hzl hy3
 
-omit [DecidableEq V] [Fintype V] in
 /-- When `R[2]` is complete to `w` and `R[1]` misses only `last` on `w`, adjoining `R[2]` and `R[1]`
 in the complement enlarges the staircase and contradicts strong maximality. -/
-private theorem false_of_complete_at_index_two [Finite V]
+private theorem false_of_complete_at_index_two
     {G : SimpleGraph V} {A B : Set V} {a₀ b₀ : V} {R₀ : List V}
     (hK : StronglyMaximalStaircase G A (∅ : Set V) B a₀ R₀ b₀)
     {a b last : V} {R w : List V} (hR : IsBanister G A (∅ : Set V) B a R b)
@@ -326,13 +318,12 @@ private theorem false_of_complete_at_index_two [Finite V]
     (hpW : VertexComplete G (R[2]'(by omega)) {u : V | u ∈ w})
     (hqmiss : ¬ G.Adj (R[1]'(by omega)) last)
     (hqbefore : ∀ z ∈ w, z ≠ last → G.Adj (R[1]'(by omega)) z) : False := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨hKstair, _⟩, _⟩ := hK
   have hS : StepConnected G A (∅ : Set V) B := hKstair.stepConnected
   have hRpos : 0 < R.length := path_length_pos hR.isPathFrom.1
   have hR0 : R[0]'hRpos = a := getElem_zero_of_head? hR.isPathFrom.2.1 hRpos
-  have hRnodup : R.Nodup := path_nodup hR.isPathFrom.1
+  have hRnodup : R.Nodup := hR.isPathFrom.1.nodup
   have hp2 : 2 < R.length := by omega
   have hq1 : 1 < R.length := by omega
   set p : V := R[2]'hp2
@@ -350,7 +341,7 @@ private theorem false_of_complete_at_index_two [Finite V]
     intro z hz hzw
     obtain ⟨b', hb'B⟩ := hS.nonempty.2
     by_cases hza : z = a
-    · exact (List.nodup_cons.mp (path_nodup hanti.1)).1 (hza ▸ hzw)
+    · exact (List.nodup_cons.mp hanti.1.nodup).1 (hza ▸ hzw)
     by_cases hzb : z = b
     · exact hbnotw (hzb ▸ hzw)
     · exact hR.interior_anticomplete ((mem_interior_iff_of_pathFrom hR.isPathFrom).2 ⟨hz, hza, hzb⟩)
@@ -358,7 +349,7 @@ private theorem false_of_complete_at_index_two [Finite V]
   have hpa : ¬ G.Adj p a := by
     intro hadj
     have h1 : G.Adj (R[0]'hRpos) (R[2]'hp2) := hR0.symm ▸ hadj.symm
-    have := (path_adj_iff hR.isPathFrom.1 hRpos hp2).1 h1
+    have := (hR.isPathFrom.1.adj_iff hRpos hp2).1 h1
     omega
   have hpane : p ≠ a := fun he => by
     have := (List.Nodup.getElem_inj_iff hRnodup).mp (he.trans hR0.symm); omega
@@ -394,7 +385,6 @@ private theorem false_of_complete_at_index_two [Finite V]
       hpT hqT hpnotT hqnotT
   exact compl_adjoin_pair_absurd hK rfl hpOut hstair
 
-omit [DecidableEq V] [Fintype V] in
 /-- In the setting of the trajectory theorem, with the last tail vertex a right star, no vertex of
 `R` other than `b` is complete to the tail. -/
 theorem false_of_complete_vertex_off_right_end [Finite V]
@@ -412,7 +402,6 @@ theorem false_of_complete_vertex_off_right_end [Finite V]
     (hlast : IsRightStar G A C B last)
     (hgood : ∃ p ∈ R, p ≠ b ∧ VertexComplete G p {u : V | u ∈ w}) :
     False := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨hKstair, _⟩, _⟩ := hK
   have hS : StepConnected G A C B := hKstair.stepConnected

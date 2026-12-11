@@ -56,13 +56,13 @@ variable {G : SimpleGraph V} {m n : ℕ} {J : SimpleGraph (Fin m)}
 the pieces themselves, ending at `pₙ`'s two neighbours `r` and `s`. -/
 structure MixedSectors (G : SimpleGraph V) (K : Set V) (N : Fin n → Set V) (c : Fin n)
     (p₁ p₂ r s a : V) (D₁ D₂ : Set V) (T₁ T₂ : List V) : Prop where
-  aStar : a ∈ N c
-  aAdj : G.Adj p₁ a
-  subK₁ : D₁ ⊆ K
-  subK₂ : D₂ ⊆ K
+  a_mem_N : a ∈ N c
+  p₁_adj_a : G.Adj p₁ a
+  D₁_subset_K : D₁ ⊆ K
+  D₂_subset_K : D₂ ⊆ K
   disj : ∀ x ∈ D₁, x ∉ D₂
-  offStar₁ : ∀ x ∈ D₁, ¬ G.Adj p₁ x
-  offStar₂ : ∀ x ∈ D₂, ¬ G.Adj p₁ x
+  p₁_not_adj_D₁ : ∀ x ∈ D₁, ¬ G.Adj p₁ x
+  p₁_not_adj_D₂ : ∀ x ∈ D₂, ¬ G.Adj p₁ x
   last₁ : ∀ x ∈ D₁, G.Adj p₂ x → x = r
   last₂ : ∀ x ∈ D₂, G.Adj p₂ x → x = s
   cross : ∀ x ∈ D₁, ∀ y ∈ D₂, G.Adj x y → x = r ∧ y = s
@@ -78,7 +78,7 @@ structure MixedSectors (G : SimpleGraph V) (K : Set V) (N : Fin n → Set V) (c 
 /-- With the two pieces in hand, the link onto the triangle `{pₙ, r, s}` is a bookkeeping
 exercise: the only edges from `F` to the appearance run from `p₁` into the star at `c` and
 from `pₙ` into the branch, and both regions avoid the star. -/
-theorem mixed_link_of_sectors [Finite V] (h : StarBranchContext G m J n H K φ N F P p₁ p₂ c q)
+theorem mixed_link_of_sectors (h : StarBranchContext G m J n H K φ N F P p₁ p₂ c q)
     (hcq : c ∉ q)
     {r s a : V} {D₁ D₂ : Set V} {T₁ T₂ : List V}
     (hrs : G.Adj r s) (hpr : G.Adj p₂ r) (hps : G.Adj p₂ s)
@@ -118,12 +118,12 @@ theorem mixed_link_of_sectors [Finite V] (h : StarBranchContext G m J n H K φ N
     intro i j hij x hx hx'
     fin_cases i <;> fin_cases j <;> dsimp only at hx hx'
     · exact absurd rfl hij
-    · exact hPF x hx (hM.subK₁ hx')
-    · exact hPF x hx (hM.subK₂ hx')
-    · exact hPF x hx' (hM.subK₁ hx)
+    · exact hPF x hx (hM.D₁_subset_K hx')
+    · exact hPF x hx (hM.D₂_subset_K hx')
+    · exact hPF x hx' (hM.D₁_subset_K hx)
     · exact absurd rfl hij
     · exact hM.disj x hx hx'
-    · exact hPF x hx' (hM.subK₂ hx)
+    · exact hPF x hx' (hM.D₂_subset_K hx)
     · exact hM.disj x hx' hx
     · exact absurd rfl hij
   · -- the cross edges
@@ -136,17 +136,17 @@ theorem mixed_link_of_sectors [Finite V] (h : StarBranchContext G m J n H K φ N
       · exact ⟨hh.1, hDt v hv (hh.1 ▸ huv)⟩
     fin_cases i <;> fin_cases j <;> dsimp only at hx hy ⊢
     · exact absurd rfl hij
-    · exact hPD D₁ r hM.subK₁ hM.offStar₁ hM.last₁ x hx y hy hadj
-    · exact hPD D₂ s hM.subK₂ hM.offStar₂ hM.last₂ x hx y hy hadj
-    · exact (hPD D₁ r hM.subK₁ hM.offStar₁ hM.last₁ y hy x hx hadj.symm).symm
+    · exact hPD D₁ r hM.D₁_subset_K hM.p₁_not_adj_D₁ hM.last₁ x hx y hy hadj
+    · exact hPD D₂ s hM.D₂_subset_K hM.p₁_not_adj_D₂ hM.last₂ x hx y hy hadj
+    · exact (hPD D₁ r hM.D₁_subset_K hM.p₁_not_adj_D₁ hM.last₁ y hy x hx hadj.symm).symm
     · exact absurd rfl hij
     · exact hM.cross x hx y hy hadj
-    · exact (hPD D₂ s hM.subK₂ hM.offStar₂ hM.last₂ y hy x hx hadj.symm).symm
+    · exact (hPD D₂ s hM.D₂_subset_K hM.p₁_not_adj_D₂ hM.last₂ y hy x hx hadj.symm).symm
     · exact (hM.cross y hy x hx hadj.symm).symm
     · exact absurd rfl hij
   · intro i
     fin_cases i
-    · exact ⟨p₁, mem_of_head?_eq_some (StarBranchContext.isPathFrom_ends h).2.1, hM.aAdj.symm⟩
+    · exact ⟨p₁, mem_of_head?_eq_some (StarBranchContext.isPathFrom_ends h).2.1, hM.p₁_adj_a.symm⟩
     · exact hM.nbr₁
     · exact hM.nbr₂
 
@@ -154,7 +154,7 @@ theorem mixed_link_of_sectors [Finite V] (h : StarBranchContext G m J n H K φ N
 s` of the rung, and `p₁` is adjacent to some but not all of the clique at `c`, then the data
 `MixedSectors` exist. They come from a hole inside the appearance whose only vertex in the clique at
 `c` adjacent to `p₁` is `a`, cut at `a` and at the edge `rs`. -/
-theorem exists_mixedSectors [Finite V] (h : StarBranchContext G m J n H K φ N F P p₁ p₂ c q)
+theorem exists_mixedSectors (h : StarBranchContext G m J n H K φ N F P p₁ p₂ c q)
     (hcq : c ∉ q)
     (r s : V) (hr : r ∈ edgeImage φ (trackEdges q)) (hs : s ∈ edgeImage φ (trackEdges q))
     (hrs : G.Adj r s) (hneighbors : ∀ x ∈ K, G.Adj p₂ x ↔ x = r ∨ x = s)
@@ -207,13 +207,13 @@ theorem exists_mixedSectors [Finite V] (h : StarBranchContext G m J n H K φ N F
     rwa [hsk] at this
   refine ⟨a, {x : V | x ∈ T₁}, {x : V | x ∈ T₂}, T₁, T₂, ?_⟩
   refine
-    { aStar := haN
-      aAdj := haAdj
-      subK₁ := fun x hx => hLK x (hmem₁ x hx)
-      subK₂ := fun x hx => hLK x (hmem₂ x hx)
+    { a_mem_N := haN
+      p₁_adj_a := haAdj
+      D₁_subset_K := fun x hx => hLK x (hmem₁ x hx)
+      D₂_subset_K := fun x hx => hLK x (hmem₂ x hx)
       disj := hdisj
-      offStar₁ := fun x hx => hp1 x (hmem₁ x hx) (hne₁ x hx)
-      offStar₂ := fun x hx => hp1 x (hmem₂ x hx) (hne₂ x hx)
+      p₁_not_adj_D₁ := fun x hx => hp1 x (hmem₁ x hx) (hne₁ x hx)
+      p₁_not_adj_D₂ := fun x hx => hp1 x (hmem₂ x hx) (hne₂ x hx)
       last₁ := ?_
       last₂ := ?_
       cross := ?_

@@ -39,9 +39,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Delete `z` from a hole whose only neighbours of `z` are the named ends. -/
 private theorem delete_vertex {G : SimpleGraph V} {C : List V} {z a b : V}
     (hC : IsHoleList G C) (hlen : 5 ≤ C.length) (hz : z ∈ C)
@@ -76,7 +75,6 @@ private theorem delete_vertex {G : SimpleGraph V} {C : List V} {z a b : V}
       rw [List.mem_reverse, hmem]
   · exact (hends (hfirst.trans hlast.symm)).elim
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge and `(C, W)` a wheel. Let `z`, `a`, `b` be `W`-complete rim vertices with `a ≠
 b`, both adjacent to `z`. If the rim lies in `{a, b, z} ∪ A` and `z` has no neighbour in `A`, then
 there is a path from `a` to `b` with interior in `A` that contains at least two `W`-complete edges.
@@ -92,7 +90,6 @@ theorem exists_path_of_wheel_through_vertex [Finite V] {G : SimpleGraph V} (hG :
     ∃ P : List V, IsPathFrom G P a b ∧
       (∀ v ∈ interior P, v ∈ A) ∧
       2 ≤ {e : Sym2 V | ∃ u ∈ P, ∃ v ∈ P, e = s(u,v) ∧ EdgeComplete G W u v}.ncard := by
-  have := Fintype.ofFinite V
   classical
   have honly : ∀ v ∈ C, G.Adj z v → v = a ∨ v = b := by
     intro v hv hadj

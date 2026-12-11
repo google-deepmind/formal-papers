@@ -44,15 +44,14 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V U W : Type*} [Fintype V] [DecidableEq V] [Fintype U] [Fintype W]
+variable {V U W : Type*}
   {G : SimpleGraph V} {J : SimpleGraph U} {S : U → U → Set V} {N : U → Set V}
   {R R' : U → U → List V} {r r' : U → U → V} {H : SimpleGraph W}
 
-omit [Fintype U] [DecidableEq V] [Fintype V] [Fintype W] in
 /-- Let a choice of rungs `R` form `L(H)`, where `J` is isomorphic to `K₄` with distinct vertices
 `a, b, c, d`. If the rungs `R a b`, `R b c`, `R c d` and `R d a` all have length zero, then the
 appearance given by `H` is degenerate. -/
-theorem degenerate_of_zero_four_cycle [Finite U] [Finite V] [Finite W] (hJ : IsKConnected J 3)
+theorem degenerate_of_zero_four_cycle [Finite U] [Finite W] (hJ : IsKConnected J 3)
     (hSN : IsJStripSystem G J S N) (hForms : FormsLineGraph G J S N R H)
     (hK4 : Nonempty (J ≃g (⊤ : SimpleGraph (Fin 4))))
     {a b c d : U} (hnd : [a, b, c, d].Nodup)
@@ -61,10 +60,7 @@ theorem degenerate_of_zero_four_cycle [Finite U] [Finite V] [Finite W] (hJ : IsK
     (hzab : pathLength (R a b) = 0) (hzbc : pathLength (R b c) = 0)
     (hzcd : pathLength (R c d) = 0) (hzda : pathLength (R d a) = 0) :
     DegenerateAppearance J H := by
-  have := Fintype.ofFinite U
   classical
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   obtain ⟨ι, B, hinj, hrange, hbranch, hdict, -⟩ :=
     exists_branch_dictionary_of_formsLineGraph G J hJ S N hSN H R hForms
   refine Or.inl ⟨hK4, ι a, ι b, ι c, ι d, ?_,
@@ -78,14 +74,13 @@ theorem degenerate_of_zero_four_cycle [Finite U] [Finite V] [Finite W] (hJ : IsK
     obtain ⟨u, rfl⟩ := hw
     rcases hcover u with he | he | he | he <;> rw [he] <;> simp
 
-omit [Fintype U] [DecidableEq V] [Fintype V] [Fintype W] in
 /-- Let `J` be isomorphic to `K₄` with vertices `a, b, c, d`, let a choice of rungs `R` with named
 ends `r` form `L(H)`, and let `R'` with named ends `r'` be a symmetric choice of rungs that agrees
 with `R` off the edge `ab`. Let `y` be a vertex outside the system. Suppose that at every vertex `u`
 of `J`, at most one first end `r u v` is not adjacent to `y`. Suppose also that `y` has no neighbour
 on `R' a b`, and that for `u ∈ {a, b}` and `v ∈ {c, d}` the only neighbour of `y` on `R' u v` is `r'
 v u`. If `R' c d` has length zero, then the appearance given by `H` is degenerate. -/
-theorem degenerate_of_short_attachment [Finite U] [Finite V] [Finite W]
+theorem degenerate_of_short_attachment [Finite U] [Finite W]
     (hG : IsBerge G) (hJ : IsKConnected J 3) (hSN : IsJStripSystem G J S N)
     (hForms : FormsLineGraph G J S N R H)
     (hR' : ∀ u v, J.Adj u v → IsUVRung G J S N u v (R' u v))
@@ -104,9 +99,6 @@ theorem degenerate_of_short_attachment [Finite U] [Finite V] [Finite W]
     (hclean : ∀ u, u = a ∨ u = b → ∀ v, v = c ∨ v = d →
       ∀ x ∈ R' u v, G.Adj y x ↔ x = r' v u)
     (hcdzero : pathLength (R' c d) = 0) : DegenerateAppearance J H := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   classical
   have hcross_adj : ∀ u, u = a ∨ u = b → ∀ v, v = c ∨ v = d → J.Adj u v := by
     intro u hu v hv

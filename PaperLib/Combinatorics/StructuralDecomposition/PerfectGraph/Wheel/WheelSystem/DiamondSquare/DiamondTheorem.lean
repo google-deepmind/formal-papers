@@ -39,29 +39,24 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- The hub of a `Y`-diamond automatically avoids `A₀ ∪ {z}`. -/
-private theorem hubsub_of_diamond [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+private theorem hubsub_of_diamond {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} {t : ℕ} {Y : Set V} (h : IsYDiamond G z A₀ x t Y) :
     ∀ y ∈ Y, y ∉ A₀ ∧ y ≠ z := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hws, -, -, ⟨hzY, -⟩, hcomp, -, ht3, -⟩ := h
   exact hub_avoids_frame_of_wheelSystem hws (by omega) hzY hcomp
 
-omit [DecidableEq V] [Fintype V] in
 /-- The same fact for a `Y`-square. -/
-private theorem hubsub_of_square [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+private theorem hubsub_of_square {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} {t : ℕ} {Y : Set V} (h : IsYSquare G z A₀ x t Y) :
     ∀ y ∈ Y, y ∉ A₀ ∧ y ≠ z := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hws, -, -, ⟨hzY, -⟩, hcomp, -, ht3, -⟩ := h
   exact hub_avoids_frame_of_wheelSystem hws (by omega) hzY hcomp
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `(z, A₀)` be a frame, and let `Y` be a nonempty anticonnected set
 avoiding `A₀ ∪ {z}`. If there is a `Y`-diamond or a `Y`-square in `G`, then `z` is `Y`-complete and
 `G` contains a wheel with hub `Y`. This is statement 20.1 of Chudnovsky, Robertson, Seymour and
@@ -74,7 +69,6 @@ theorem exists_wheel_of_yDiamond_or_ySquare [Finite V] (G : SimpleGraph V) (hG :
       (∃ (x : ℕ → V) (t : ℕ), IsYSquare G z A₀ x t Y)) :
     VertexComplete G z Y ∧ ∃ C : List V, IsWheel G C Y := by
   classical
-  have := Fintype.ofFinite V
   suffices key : ∀ t : ℕ, ∀ W : Set V, W.Nonempty → AnticonnectedSet G W →
       (∀ y ∈ W, y ∉ A₀ ∧ y ≠ z) →
       ((∃ x : ℕ → V, IsYDiamond G z A₀ x t W) ∨

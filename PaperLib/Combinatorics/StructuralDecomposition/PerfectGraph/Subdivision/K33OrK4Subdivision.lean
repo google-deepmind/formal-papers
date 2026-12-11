@@ -51,7 +51,6 @@ theorem k33_or_k4Subdivision_or_nondegenerate_subgraph {W : Type*} [Finite W] (H
       IsSubdivision (⊤ : SimpleGraph (Fin 4)) S.coe ∧
       NondegenerateAppearance (⊤ : SimpleGraph (Fin 4)) S.coe) := by
   classical
-  have := Fintype.ofFinite W
   apply k33_or_k4Subdivision_of_steps H hbip hc3
   · exact hasK4SubdivisionSubgraph_of_cyclicallyThreeConnected
       H hc3

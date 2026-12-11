@@ -37,28 +37,24 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-! ## `Xᵢ = {x₀, …, xᵢ}` -/
 
-omit [Fintype V] [DecidableEq V] in
 /-- A vertex lies in `Xᵢ` exactly when it is `x j` for some `j ≤ i`. -/
 theorem mem_wheelSystemX {x : ℕ → V} {i : ℕ} {v : V} :
     v ∈ wheelSystemX x i ↔ ∃ j ≤ i, v = x j := Iff.rfl
 
-omit [Fintype V] [DecidableEq V] in
 /-- For `j ≤ i`, the vertex `x j` lies in `Xᵢ`. -/
 theorem self_mem_wheelSystemX (x : ℕ → V) {i j : ℕ} (h : j ≤ i) :
     x j ∈ wheelSystemX x i := ⟨j, h, rfl⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- For `i ≤ j`, the set `Xᵢ` is contained in `Xⱼ`. -/
 theorem wheelSystemX_mono (x : ℕ → V) {i j : ℕ} (h : i ≤ j) :
     wheelSystemX x i ⊆ wheelSystemX x j := by
   rintro v ⟨k, hk, rfl⟩
   exact ⟨k, hk.trans h, rfl⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- `X₀ = {x₀}`. -/
 theorem wheelSystemX_zero (x : ℕ → V) : wheelSystemX x 0 = {x 0} := by
   ext v
@@ -69,7 +65,6 @@ theorem wheelSystemX_zero (x : ℕ → V) : wheelSystemX x 0 = {x 0} := by
   · rintro rfl
     exact ⟨0, le_rfl, rfl⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- `X₁ = {x₀, x₁}`. -/
 theorem wheelSystemX_one (x : ℕ → V) : wheelSystemX x 1 = {x 0, x 1} := by
   ext v
@@ -82,7 +77,6 @@ theorem wheelSystemX_one (x : ℕ → V) : wheelSystemX x 1 = {x 0, x 1} := by
     · exact ⟨0, by omega, rfl⟩
     · exact ⟨1, le_rfl, rfl⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Being `Xⱼ`-complete for a larger `j` is a stronger condition. -/
 theorem vertexComplete_wheelSystemX_mono {G : SimpleGraph V} {x : ℕ → V} {i j : ℕ}
     (h : i ≤ j)
@@ -93,24 +87,22 @@ theorem vertexComplete_wheelSystemX_mono {G : SimpleGraph V} {x : ℕ → V} {i 
 /-! ## `Aᵢ`, the maximal connected set avoiding `z` and the `Xᵢ`-complete vertices -/
 
 /-- The defining family of `Aᵢ`. -/
-private def Fam (G : SimpleGraph V) (z : V) (A₀ : Set V) (x : ℕ → V) (i : ℕ) : Set (Set V) :=
+private def definingFamily (G : SimpleGraph V) (z : V) (A₀ : Set V) (x : ℕ → V) (i : ℕ) : Set
+    (Set V) :=
   {A : Set V | A₀ ⊆ A ∧ ConnectedSet G A ∧ (∀ v ∈ A, ¬ G.Adj z v) ∧
     (∀ v ∈ A, ¬ VertexComplete G v (wheelSystemX x i))}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Any member of the family is contained in `Aᵢ`. -/
 private theorem subset_wheelSystemA {G : SimpleGraph V} {z : V} {A₀ A : Set V} {x : ℕ → V} {i : ℕ}
-    (hA : A ∈ Fam G z A₀ x i) : A ⊆ wheelSystemA G z A₀ x i :=
+    (hA : A ∈ definingFamily G z A₀ x i) : A ⊆ wheelSystemA G z A₀ x i :=
   fun _ hv => ⟨A, hA, hv⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- `Aᵢ` contains no neighbour of `z`. -/
 theorem wheelSystemA_no_nbr {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {i : ℕ}
     {v : V} (hv : v ∈ wheelSystemA G z A₀ x i) : ¬ G.Adj z v := by
   obtain ⟨A, ⟨_, _, hAz, _⟩, hvA⟩ := hv
   exact hAz v hvA
 
-omit [Fintype V] [DecidableEq V] in
 /-- `Aᵢ` contains no `Xᵢ`-complete vertex. -/
 theorem wheelSystemA_no_complete {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {i : ℕ}
     {v : V} (hv : v ∈ wheelSystemA G z A₀ x i) :
@@ -118,7 +110,6 @@ theorem wheelSystemA_no_complete {G : SimpleGraph V} {z : V} {A₀ : Set V} {x :
   obtain ⟨A, ⟨_, _, _, hAX⟩, hvA⟩ := hv
   exact hAX v hvA
 
-omit [DecidableEq V] [Fintype V] in
 /-- For a frame `(z, A₀)` in which no vertex of `A₀` is `Xᵢ`-complete, the set `A₀` is contained in
 `Aᵢ`. -/
 theorem A₀_subset_wheelSystemA {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
@@ -128,7 +119,6 @@ theorem A₀_subset_wheelSystemA {G : SimpleGraph V} {z : V} {A₀ : Set V} {x :
     A₀ ⊆ wheelSystemA G z A₀ x i :=
   subset_wheelSystemA ⟨subset_rfl, hframe.connectedSet, hframe.not_adj, hnc⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- Reachability in an induced subgraph transfers to a larger induced subgraph. -/
 private theorem reachable_induce_mono {H : SimpleGraph V} {A B : Set V}
     (hAB : A ⊆ B) {u v : V} (hu : u ∈ A) (hv : v ∈ A)
@@ -138,13 +128,11 @@ private theorem reachable_induce_mono {H : SimpleGraph V} {A B : Set V}
   exact ⟨SimpleGraph.Walk.map
     (⟨fun w => ⟨w.1, hAB w.2⟩, fun {_ _} hab => hab⟩ : (H.induce A) →g (H.induce B)) p⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `A₀` is nonempty, then `Aᵢ` is connected, since every set in the family contains `A₀`. -/
-theorem connectedSet_wheelSystemA [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
+theorem connectedSet_wheelSystemA {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
     {i : ℕ}
     (hne : A₀.Nonempty) : ConnectedSet G (wheelSystemA G z A₀ x i) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨a, ha⟩ := hne
   -- every vertex of the union reaches `a`
   have key : ∀ u : ↥(wheelSystemA G z A₀ x i), ∀ (haU : a ∈ wheelSystemA G z A₀ x i),
@@ -162,17 +150,14 @@ theorem connectedSet_wheelSystemA [Finite V] {G : SimpleGraph V} {z : V} {A₀ :
       obtain ⟨A, hA, _⟩ := hu
       exact haU (subset_wheelSystemA hA (hA.1 ha)))
 
-omit [DecidableEq V] [Fintype V] in
 /-- For `i ≤ j`, the set `Aᵢ` is contained in `Aⱼ`. -/
-theorem wheelSystemA_mono [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {i j : ℕ}
+theorem wheelSystemA_mono {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {i j : ℕ}
     (h : i ≤ j) : wheelSystemA G z A₀ x i ⊆ wheelSystemA G z A₀ x j := by
   classical
-  have := Fintype.ofFinite V
   rintro v ⟨A, ⟨hA₀, hAconn, hAz, hAX⟩, hvA⟩
   exact ⟨A, ⟨hA₀, hAconn, hAz, fun w hw hc =>
     hAX w hw (vertexComplete_wheelSystemX_mono h hc)⟩, hvA⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- A connected set containing `A₀`, with no neighbour of `z` and no `Xᵢ`-complete vertex, has all
 its vertices in `Aᵢ`. -/
 theorem mem_wheelSystemA_of_witness {G : SimpleGraph V} {z : V} {A₀ B : Set V} {x : ℕ → V}
@@ -181,15 +166,13 @@ theorem mem_wheelSystemA_of_witness {G : SimpleGraph V} {z : V} {A₀ B : Set V}
     b ∈ wheelSystemA G z A₀ x i :=
   ⟨B, ⟨hA₀, hcon, hz, hX⟩, hb⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- A witness set containing a neighbour of `u` gives a neighbour of `u` in `Aᵢ`. -/
-theorem exists_adj_wheelSystemA_of_witness [Finite V] {G : SimpleGraph V} {z : V} {A₀ B : Set V}
+theorem exists_adj_wheelSystemA_of_witness {G : SimpleGraph V} {z : V} {A₀ B : Set V}
     {x : ℕ → V} {i : ℕ} (hA₀ : A₀ ⊆ B) (hcon : ConnectedSet G B) (hz : ∀ v ∈ B, ¬ G.Adj z v)
     (hX : ∀ v ∈ B, ¬ VertexComplete G v (wheelSystemX x i)) {u : V}
     (hu : ∃ b ∈ B, G.Adj u b) :
     ∃ a ∈ wheelSystemA G z A₀ x i, G.Adj u a := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨b, hb, hub⟩ := hu
   exact ⟨b, mem_wheelSystemA_of_witness hA₀ hcon hz hX hb, hub⟩
 

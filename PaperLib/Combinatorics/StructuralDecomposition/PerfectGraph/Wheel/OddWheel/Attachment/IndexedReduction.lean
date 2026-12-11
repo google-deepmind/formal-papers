@@ -57,8 +57,8 @@ private theorem exists_path_indexing {G : SimpleGraph V} {C : List V} {Y F : Set
       G.Adj x₁ f₁ ∧ G.Adj fk x₂ ∧
       (∀ t : ℕ, 1 ≤ t → t ≤ k → f t ∈ F) ∧
       (∀ s t : ℕ, s < P.length → t < P.length → s ≠ t → f s ≠ f t) := by
-  have hl : 4 ≤ P.length := h.len
-  have hP : IsPathList G P := h.path.1
+  have hl : 4 ≤ P.length := h.four_le_length
+  have hP : IsPathList G P := h.isPathFrom.1
   let k : ℕ := P.length - 2
   have hplen : P.length = k + 2 := by omega
   let f : ℕ → V := fun t => (P[t]?).getD x₁
@@ -71,7 +71,7 @@ private theorem exists_path_indexing {G : SimpleGraph V} {C : List V} {Y F : Set
     exact (Option.some_injective _ hd).symm
   have hf0 : f 0 = x₁ := by
     rw [hfval 0 (by omega)]
-    exact getElem_zero_of_head? h.path.2.1 (by omega)
+    exact getElem_zero_of_head? h.isPathFrom.2.1 (by omega)
   have hf1 : f 1 = f₁ := by
     rw [hfval 1 (by omega)]
     exact AttachmentPathConfig.getElem_one h
@@ -80,7 +80,7 @@ private theorem exists_path_indexing {G : SimpleGraph V} {C : List V} {Y F : Set
     exact AttachmentPathConfig.getElem_length_sub_two h
   have hfx₂ : f (k + 1) = x₂ := by
     rw [hfval (k + 1) (by omega),
-      ← getElem_last_of_getLast? h.path.2.2 (show 0 < P.length by omega)]
+      ← getElem_last_of_getLast? h.isPathFrom.2.2 (show 0 < P.length by omega)]
     exact getElem_congr_idx P _ _ (by omega)
   refine ⟨k, f, hplen, by omega, hfdef, hf0, hf1, hfk, hfx₂, ?_, ?_, ?_, ?_⟩
   · have := path_adj_succ hP (i := 0) (by omega)
@@ -88,26 +88,25 @@ private theorem exists_path_indexing {G : SimpleGraph V} {C : List V} {Y F : Set
   · have := path_adj_succ hP (i := k) (by omega)
     rwa [← hfval k (by omega), ← hfval (k + 1) (by omega), hfk, hfx₂] at this
   · intro t h1 h2
-    rw [h.interiorEq, Set.mem_ofPred_eq, hfval t (by omega)]
+    rw [h.eq_interior, Set.mem_ofPred_eq, hfval t (by omega)]
     exact getElem_mem_interior hP (by omega) h1 (by omega)
   · intro s t hs ht hst he
     rw [hfval s hs, hfval t ht] at he
-    exact hst ((List.Nodup.getElem_inj_iff (path_nodup hP)).mp he)
+    exact hst ((List.Nodup.getElem_inj_iff hP.nodup).mp he)
 
 /-- If `SingleFirstAttachmentImpossible G` holds, then so does `NoSingleRimNeighbourEnd G`. -/
-theorem noSingleRimNeighbourEnd_of_impossible [Finite V] {G : SimpleGraph V}
+theorem noSingleRimNeighbourEnd_of_impossible {G : SimpleGraph V}
     (hcon : SingleFirstAttachmentImpossible G) :
     NoSingleRimNeighbourEnd G := by
-  have := Fintype.ofFinite V
   classical
   rintro C Y F P x₁ x₂ f₁ fk h hX₁ hX₂ hcross hone
-  have hC : IsHoleList G C := h.wheel.isHoleList
-  have hn6 : 6 ≤ C.length := h.wheel.six_le_holeLength
+  have hC : IsHoleList G C := h.isWheel.isHoleList
+  have hn6 : 6 ≤ C.length := h.isWheel.six_le_holeLength
   have hnpos : 0 < C.length := by omega
   obtain ⟨k, f, hplen, hk2, hfdef, hf0, hf1, hfk, _, hx₁f₁, hfkx₂, hfF, hfne⟩ :=
     exists_path_indexing h
-  have hx₁C : x₁ ∈ C := h.att₁.1
-  have hx₂C : x₂ ∈ C := h.att₂.1
+  have hx₁C : x₁ ∈ C := h.x₁_mem_rimAttachments.1
+  have hx₂C : x₂ ∈ C := h.x₂_mem_rimAttachments.1
   obtain ⟨b, hb, hbx⟩ := List.getElem_of_mem hx₁C
   have hq0 : cyc C hnpos (b + 0) = x₁ := by rw [Nat.add_zero, cyc_eq hnpos hb]; exact hbx
   have hqmem : ∀ t : ℕ, cyc C hnpos (b + t) ∈ C := fun t => cyc_mem hnpos _
@@ -132,9 +131,9 @@ theorem noSingleRimNeighbourEnd_of_impossible [Finite V] {G : SimpleGraph V}
       u ∈ rimAttachments G C (F \ {f₁}) → False :=
     fun u h1 h2 => (hcross u h1 u h2).1 rfl
   obtain ⟨d₂, hd₂lt, hd₂x⟩ := exists_offset_cyc hnpos b hx₂C
-  have hd₂0 : d₂ ≠ 0 := fun he => h.opp.1 (by rwa [he, hq0] at hd₂x)
-  have hd₂1 : d₂ ≠ 1 := fun he => h.nadj (by rw [← hq0, ← hd₂x, he]; exact hadj01)
-  have hd₂n : d₂ ≠ C.length - 1 := fun he => h.nadj (by rw [← hq0, ← hd₂x, he]; exact hadj0n)
+  have hd₂0 : d₂ ≠ 0 := fun he => h.oppositeWheelParity.1 (by rwa [he, hq0] at hd₂x)
+  have hd₂1 : d₂ ≠ 1 := fun he => h.not_adj (by rw [← hq0, ← hd₂x, he]; exact hadj01)
+  have hd₂n : d₂ ≠ C.length - 1 := fun he => h.not_adj (by rw [← hq0, ← hd₂x, he]; exact hadj0n)
   have hd₂adj : G.Adj (f k) (cyc C hnpos (b + d₂)) := by rw [hfk, hd₂x]; exact hfkx₂
   have hex : ∃ d : ℕ, 1 ≤ d ∧ d < C.length ∧ G.Adj (f k) (cyc C hnpos (b + d)) :=
     ⟨d₂, by omega, hd₂lt, hd₂adj⟩
@@ -151,40 +150,40 @@ theorem noSingleRimNeighbourEnd_of_impossible [Finite V] {G : SimpleGraph V}
   refine hcon C Y P (fun t => cyc C hnpos (b + t)) f b a c k ?_
   refine
     { inF6 := h.inF6
-      wheel := h.wheel
-      blt := hb
-      qdef := fun t => List.getElem?_eq_getElem (Nat.mod_lt _ hnpos)
-      path := h.path.1
-      plen := hplen
-      klb := hk2
-      fdef := hfdef
-      base := by rw [hf0, hq0]
-      fnotC := fun t h1 h2 => h.notC (f t) (hfF t h1 h2)
-      fnotY := fun t h1 h2 => h.notY (f t) (hfF t h1 h2)
-      fnotComplete := fun t h1 h2 => h.notComplete (f t) (hfF t h1 h2)
-      adjFst := fun u huC => by
+      isWheel := h.isWheel
+      b_lt_length := hb
+      getElem?_eq_q := fun t => List.getElem?_eq_getElem (Nat.mod_lt _ hnpos)
+      isPathList := h.isPathFrom.1
+      length_eq := hplen
+      two_le_k := hk2
+      getElem?_eq_f := hfdef
+      f_zero_eq := by rw [hf0, hq0]
+      f_notMem_C := fun t h1 h2 => h.notMem_C (f t) (hfF t h1 h2)
+      f_notMem_Y := fun t h1 h2 => h.notMem_Y (f t) (hfF t h1 h2)
+      not_vertexComplete_f := fun t h1 h2 => h.not_vertexComplete (f t) (hfF t h1 h2)
+      adj_f_one_iff := fun u huC => by
         rw [hf1]
         exact ⟨fun hadj => by rw [hq0]; exact hX₁sing u huC hadj,
           fun he => by rw [he, hq0]; exact hx₁f₁.symm⟩
-      adjMid := fun t ht2 htk u huC hadj => by
+      not_adj_f := fun t ht2 htk u huC hadj => by
         have hmemF : f t ∈ F := hfF t (by omega) (by omega)
         have hne1 : f t ≠ f₁ := by rw [← hf1]; exact hfne t 1 (by omega) (by omega) (by omega)
         have hnek : f t ≠ fk := by rw [← hfk]; exact hfne t k (by omega) (by omega) (by omega)
         exact hdisj u ⟨huC, f t, ⟨hmemF, hnek⟩, hadj.symm⟩ ⟨huC, f t, ⟨hmemF, hne1⟩, hadj.symm⟩
-      notAdjLstBase := fun hadj => by
+      not_adj_f_k_q_zero := fun hadj => by
         rw [hq0] at hadj
         exact hdisj x₁ hx₁mem (hmemX₂ x₁ hx₁C (by rw [← hfk]; exact hadj))
-      adjLstMin := ha3
-      adjLstMax := hc3
-      minSpec := fun d hd1 hda hadj => by have := hamin d ⟨hd1, by omega, hadj⟩; omega
-      maxSpec := fun d hdc hdn hadj => by have := hcmax d ⟨by omega, hdn, hadj⟩; omega
-      alb := ha1
-      aub := by omega
-      clb := by omega
-      cub := by omega
-      ac := by omega
-      midNbr := ⟨d₂, by omega, by omega, hd₂adj⟩
-      oppLst := fun d hadj => by
+      adj_f_k_q_a := ha3
+      adj_f_k_q_c := hc3
+      not_adj_f_k_of_lt_a := fun d hd1 hda hadj => by have := hamin d ⟨hd1, by omega, hadj⟩; omega
+      not_adj_f_k_of_c_lt := fun d hdc hdn hadj => by have := hcmax d ⟨by omega, hdn, hadj⟩; omega
+      one_le_a := ha1
+      a_add_two_le_length := by omega
+      two_le_c := by omega
+      c_add_one_le_length := by omega
+      a_le_c := by omega
+      exists_adj_f_k := ⟨d₂, by omega, by omega, hd₂adj⟩
+      oppositeWheelParity_q := fun d hadj => by
         rw [hq0]
         exact hcross x₁ hx₁mem (cyc C hnpos (b + d))
           (hmemX₂ (cyc C hnpos (b + d)) (hqmem d) (by rw [← hfk]; exact hadj)) }

@@ -49,11 +49,10 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-! ### Bookkeeping -/
 
-omit [Fintype V] [DecidableEq V] in
 /-- Locality passes to subsets. -/
 private theorem local_mono {a b : Fin 3 → V} {R₁ R₂ R₃ : List V} {Y Z : Set V}
     (h : LocalForPrism a b R₁ R₂ R₃ Y) (hZY : Z ⊆ Y) :
@@ -64,7 +63,6 @@ private theorem local_mono {a b : Fin 3 → V} {R₁ R₂ R₃ : List V} {Y Z : 
     Or.inr (Or.inr (Or.inr (Or.inl (hZY.trans h)))),
     Or.inr (Or.inr (Or.inr (Or.inr (hZY.trans h))))]
 
-omit [Fintype V] [DecidableEq V] in
 private theorem exists_minimal_nonlocal [Finite V] (G : SimpleGraph V) (a b : Fin 3 → V)
     (R : Fin 3 → List V) (K F : Set V) (hFconn : ConnectedSet G F)
     (hFloc : ¬ LocalForPrism a b (R 0) (R 1) (R 2) (attachments G F K)) :
@@ -72,7 +70,6 @@ private theorem exists_minimal_nonlocal [Finite V] (G : SimpleGraph V) (a b : Fi
       ¬ LocalForPrism a b (R 0) (R 1) (R 2) (attachments G F₀ K) ∧
       ∀ F₁ : Set V, F₁ ⊆ F₀ → ConnectedSet G F₁ →
         ¬ LocalForPrism a b (R 0) (R 1) (R 2) (attachments G F₁ K) → F₁ = F₀ := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨F₀, hF₀, hmin⟩ :=
     Set.exists_min_image
@@ -82,7 +79,6 @@ private theorem exists_minimal_nonlocal [Finite V] (G : SimpleGraph V) (a b : Fi
   exact ⟨F₀, hF₀.1, hF₀.2.1, hF₀.2.2, fun F₁ h1 h2 h3 =>
     Set.eq_of_subset_of_ncard_le h1 (hmin F₁ ⟨h1.trans hF₀.1, h2, h3⟩) (Set.toFinite _)⟩
 
-omit [Fintype V] [DecidableEq V] in
 private theorem concl_swap_rev (G : SimpleGraph V) (a b : Fin 3 → V) (R : Fin 3 → List V)
     (K : Set V) (f : List V) (f₁ fn : V)
     (h : PrismPathOutcome G b a (fun i => (R i).reverse) K f f₁ fn) :
@@ -94,8 +90,7 @@ private theorem concl_swap_rev (G : SimpleGraph V) (a b : Fin 3 → V) (R : Fin 
 
 /-! ### Relabelled attachment cases -/
 
-omit [DecidableEq V] [Fintype V] in
-private theorem case_two_fwd [Finite V] (G : SimpleGraph V) (hG : IsBerge G) (a b : Fin 3 → V)
+private theorem case_two_fwd (G : SimpleGraph V) (hG : IsBerge G) (a b : Fin 3 → V)
     (R : Fin 3 → List V) (K F : Set V) (f : List V) (f₁ fn : V) (σ : Equiv.Perm (Fin 3))
     (hprism : FormPrism G a b (R 0) (R 1) (R 2))
     (hK : K = {v : V | v ∈ R 0} ∪ {v : V | v ∈ R 1} ∪ {v : V | v ∈ R 2})
@@ -106,7 +101,6 @@ private theorem case_two_fwd [Finite V] (G : SimpleGraph V) (hG : IsBerge G) (a 
     (hX2 : attachments G (F \ {fn}) K ⊆ {v : V | v ∈ R (σ 0)}) :
     PrismPathOutcome G a b R K f.reverse fn f₁ := by
   classical
-  have := Fintype.ofFinite V
   refine prismPathOutcome_of_perm σ ?_
   refine prismPathOutcome_reverse_of_triangle_and_path G hG (fun i => a (σ i)) (fun i => b (σ i))
     (fun i => R (σ i)) K F f f₁ fn (formPrism_perm hprism σ) ?_ hFK hf hfF hn
@@ -115,8 +109,7 @@ private theorem case_two_fwd [Finite V] (G : SimpleGraph V) (hG : IsBerge G) (a 
   · rw [hK]; exact (prismVertices_perm R σ).symm
   · rw [triple_perm a σ]; exact hX1
 
-omit [DecidableEq V] [Fintype V] in
-private theorem case_two_swap [Finite V] (G : SimpleGraph V) (hG : IsBerge G) (a b : Fin 3 → V)
+private theorem case_two_swap (G : SimpleGraph V) (hG : IsBerge G) (a b : Fin 3 → V)
     (R : Fin 3 → List V) (K F : Set V) (f : List V) (f₁ fn : V) (σ : Equiv.Perm (Fin 3))
     (hprism : FormPrism G a b (R 0) (R 1) (R 2))
     (hK : K = {v : V | v ∈ R 0} ∪ {v : V | v ∈ R 1} ∪ {v : V | v ∈ R 2})
@@ -127,7 +120,6 @@ private theorem case_two_swap [Finite V] (G : SimpleGraph V) (hG : IsBerge G) (a
     (hX2 : attachments G (F \ {fn}) K ⊆ {v : V | v ∈ R (σ 0)}) :
     PrismPathOutcome G a b R K f.reverse fn f₁ := by
   classical
-  have := Fintype.ofFinite V
   refine concl_swap_rev G a b R K f.reverse fn f₁ ?_
   refine case_two_fwd G hG b a (fun i => (R i).reverse) K F f f₁ fn σ
     (formPrism_swap hprism) ?_ hFK hf hfF hn
@@ -138,8 +130,7 @@ private theorem case_two_swap [Finite V] (G : SimpleGraph V) (hG : IsBerge G) (a
     have h := hX2 hz
     simpa only [Set.mem_ofPred_eq, List.mem_reverse] using h
 
-omit [DecidableEq V] [Fintype V] in
-private theorem case_three_fwd [Finite V] (G : SimpleGraph V) (hG : IsBerge G) (a b : Fin 3 → V)
+private theorem case_three_fwd (G : SimpleGraph V) (hG : IsBerge G) (a b : Fin 3 → V)
     (R : Fin 3 → List V) (K F : Set V) (f : List V) (f₁ fn : V)
     (hprism : FormPrism G a b (R 0) (R 1) (R 2))
     (hK : K = {v : V | v ∈ R 0} ∪ {v : V | v ∈ R 1} ∪ {v : V | v ∈ R 2})
@@ -150,13 +141,11 @@ private theorem case_three_fwd [Finite V] (G : SimpleGraph V) (hG : IsBerge G) (
     (hX2 : attachments G (F \ {fn}) K ⊆ ({b 0, b 1, b 2} : Set V)) :
     PrismPathOutcome G a b R K f f₁ fn ∨
       PrismPathOutcome G a b R K f.reverse fn f₁ :=
-  haveI := Fintype.ofFinite V
   open scoped Classical in
   prismPathOutcome_or_reverse_of_two_triangles G hG a b R K F f f₁ fn hprism hK hFK hf hfF hn
       hFloc hX1 hX2
 
-omit [DecidableEq V] [Fintype V] in
-private theorem case_three_swap [Finite V] (G : SimpleGraph V) (hG : IsBerge G) (a b : Fin 3 → V)
+private theorem case_three_swap (G : SimpleGraph V) (hG : IsBerge G) (a b : Fin 3 → V)
     (R : Fin 3 → List V) (K F : Set V) (f : List V) (f₁ fn : V)
     (hprism : FormPrism G a b (R 0) (R 1) (R 2))
     (hK : K = {v : V | v ∈ R 0} ∪ {v : V | v ∈ R 1} ∪ {v : V | v ∈ R 2})
@@ -168,7 +157,6 @@ private theorem case_three_swap [Finite V] (G : SimpleGraph V) (hG : IsBerge G) 
     PrismPathOutcome G a b R K f f₁ fn ∨
       PrismPathOutcome G a b R K f.reverse fn f₁ := by
   classical
-  have := Fintype.ofFinite V
   have hKr : K = {v : V | v ∈ (R 0).reverse} ∪ {v : V | v ∈ (R 1).reverse} ∪
       {v : V | v ∈ (R 2).reverse} := by
     rw [hK]; exact (prismVertices_reverse (R 0) (R 1) (R 2)).symm
@@ -178,8 +166,7 @@ private theorem case_three_swap [Finite V] (G : SimpleGraph V) (hG : IsBerge G) 
   · exact Or.inl (concl_swap_rev G a b R K f f₁ fn h)
   · exact Or.inr (concl_swap_rev G a b R K f.reverse fn f₁ h)
 
-omit [DecidableEq V] [Fintype V] in
-private theorem case_endgame [Finite V] (G : SimpleGraph V) (hG : IsBerge G) (a b : Fin 3 → V)
+private theorem case_endgame (G : SimpleGraph V) (hG : IsBerge G) (a b : Fin 3 → V)
     (R : Fin 3 → List V) (K F : Set V) (f : List V) (f₁ fn : V) (σ : Equiv.Perm (Fin 3))
     (hprism : FormPrism G a b (R 0) (R 1) (R 2))
     (hK : K = {v : V | v ∈ R 0} ∪ {v : V | v ∈ R 1} ∪ {v : V | v ∈ R 2})
@@ -190,7 +177,6 @@ private theorem case_endgame [Finite V] (G : SimpleGraph V) (hG : IsBerge G) (a 
     (hX2 : attachments G (F \ {fn}) K ⊆ {v : V | v ∈ R (σ 0)}) :
     PrismPathOutcome G a b R K f f₁ fn := by
   classical
-  have := Fintype.ofFinite V
   refine prismPathOutcome_of_perm σ ?_
   refine prismPathOutcome_of_two_paths G hG (fun i => a (σ i)) (fun i => b (σ i))
     (fun i => R (σ i)) K F f f₁ fn (formPrism_perm hprism σ) ?_ hFK hf hfF hn
@@ -199,10 +185,9 @@ private theorem case_endgame [Finite V] (G : SimpleGraph V) (hG : IsBerge G) (a 
 
 /-! ### Combining local attachments of the two end-deleted paths -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- Case analysis on the local types of the attachments of `F \ {f₁}` and `F \ {fn}`. Six of the
 twenty-five cases traverse the path in reverse. -/
-private theorem step [Finite V] (G : SimpleGraph V) (hG : IsBerge G) (a b : Fin 3 → V)
+private theorem step (G : SimpleGraph V) (hG : IsBerge G) (a b : Fin 3 → V)
     (R : Fin 3 → List V) (K F : Set V) (f : List V) (f₁ fn : V)
     (hprism : FormPrism G a b (R 0) (R 1) (R 2))
     (hK : K = {v : V | v ∈ R 0} ∪ {v : V | v ∈ R 1} ∪ {v : V | v ∈ R 2})
@@ -216,7 +201,6 @@ private theorem step [Finite V] (G : SimpleGraph V) (hG : IsBerge G) (a b : Fin 
     PrismPathOutcome G a b R K f f₁ fn ∨
       PrismPathOutcome G a b R K f.reverse fn f₁ := by
   classical
-  have := Fintype.ofFinite V
   have hfr : IsPathFrom G f.reverse fn f₁ := isPathFrom_reverse hf
   have hfFr : F = {x : V | x ∈ f.reverse} := by
     rw [hfF]; ext x; simp
@@ -308,7 +292,6 @@ private theorem step [Finite V] (G : SimpleGraph V) (hG : IsBerge G) (a b : Fin 
 
 /-! ### Main theorem -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- Deleting either end of a minimal nonlocal path of length at least 2 leaves local attachments,
 and every attachment of the path is an attachment of one of the two subpaths. -/
 private theorem local_sdiff_ends_of_minimal (G : SimpleGraph V) (a b : Fin 3 → V)
@@ -320,7 +303,7 @@ private theorem local_sdiff_ends_of_minimal (G : SimpleGraph V) (a b : Fin 3 →
     LocalForPrism a b (R 0) (R 1) (R 2) (attachments G (F₀ \ {gn}) K) ∧
     attachments G F₀ K ⊆ attachments G (F₀ \ {g₁}) K ∪ attachments G (F₀ \ {gn}) K := by
   have hg₁gn : g₁ ≠ gn := isPathFrom_ends_ne hgpath (by unfold pathLength; omega)
-  have hgnd : g.Nodup := path_nodup hgpath.1
+  have hgnd : g.Nodup := hgpath.1.nodup
   have hgne : g ≠ [] := hgpath.1.1
   obtain ⟨y, t, hyt⟩ := List.exists_cons_of_ne_nil hgne
   have hy : y = g₁ := by
@@ -390,7 +373,6 @@ private theorem local_sdiff_ends_of_minimal (G : SimpleGraph V) (a b : Fin 3 →
     · exact Or.inl ⟨hvK, w, ⟨hwF, by simpa using hw⟩, hadj⟩
   exact ⟨hloc1, hloc2, hXu⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with a prism `K`, and let `F` be a connected set off `K` whose attachments are
 not local and which has no major vertex. Then there is a path in `F` from `f₁` to `fn` which, after
 relabelling the prism, satisfies one of four alternatives. Two of them say that `f₁` sees two
@@ -423,7 +405,6 @@ theorem exists_prismPathOutcome_of_nonlocal [Finite V] (G : SimpleGraph V) (hG :
           (G.Adj f₁ (a' 0) ∧ G.Adj f₁ (a' 1) ∧ (∃ y ∈ R' 2, y ≠ a' 2 ∧ G.Adj fn y) ∧
             (∀ x ∈ f, ∀ k ∈ K, k ≠ a' 2 → G.Adj x k →
               (x = f₁ ∧ (k = a' 0 ∨ k = a' 1)) ∨ (x = fn ∧ k ∈ R' 2)))) := by
-  have := Fintype.ofFinite V
   classical
   -- Pass to a minimal connected subset of `F` with nonlocal attachments.
   obtain ⟨F₀, hF₀F, hF₀conn, hF₀loc, hF₀min⟩ :=

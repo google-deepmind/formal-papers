@@ -45,9 +45,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
+variable {V : Type*} {G : SimpleGraph V}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Deleting the first vertex of an induced path gives its tail. -/
 private theorem mem_tail {P : List V} {a b v : V} (hP : IsPathFrom G P a b) :
     v ∈ P.tail ↔ v ∈ P ∧ v ≠ a := by
@@ -63,13 +62,12 @@ private theorem mem_tail {P : List V} {a b v : V} (hP : IsPathFrom G P a b) :
       · exact (hne (heq.trans hca)).elim
       · exact hv
 
-omit [Fintype V] [DecidableEq V] in
 /-- A path's first vertex sees only its second vertex in the tail. -/
 private theorem head_adj_tail {s x : V} {q : List V} (hQ : IsPathList G (s :: x :: q)) :
     ∀ w ∈ x :: q, G.Adj s w ↔ w = x := by
   intro w hw
   obtain ⟨k, hk, hkw⟩ := List.getElem_of_mem hw
-  have hadj := path_adj_iff hQ (i := 0) (j := k + 1) (by simp) (by simpa using hk)
+  have hadj := hQ.adj_iff (i := 0) (j := k + 1) (by simp) (by simpa using hk)
   simp only [List.getElem_cons_zero, List.getElem_cons_succ] at hadj
   have hnodup : (x :: q).Nodup := (List.nodup_cons.mp hQ.2.1).2
   have heq : (x :: q)[k] = x ↔ k = 0 := by
@@ -77,9 +75,8 @@ private theorem head_adj_tail {s x : V} {q : List V} (hQ : IsPathList G (s :: x 
   rw [← hkw, hadj, heq]
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Extend a rung of `(A, C, B)` with `R` so that the new rung covers all vertices of `R`. -/
-private theorem covering_rung [Finite V] {A C B : Set V} (hS : IsStrip G (A, C, B))
+private theorem covering_rung {A C B : Set V} (hS : IsStrip G (A, C, B))
     {P R : List V} {a b r s : V} (hP : IsSRung G (A, C, B) P)
     (hPend : IsPathFrom G P a b) (hR : IsPathFrom G R r s)
     (hout : ∀ v ∈ R, v ∉ A ∪ B ∪ C)
@@ -88,7 +85,6 @@ private theorem covering_rung [Finite V] {A C B : Set V} (hS : IsStrip G (A, C, 
     ∃ Q : List V, IsSRung G (insert r A, C ∪ ({v | v ∈ R} \ {r}), B) Q ∧
       ∀ v ∈ R, v ∈ Q := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨a', b', hP', ha', hb', htail, hlast, hint⟩ := hP
   have haa : a' = a := Option.some.inj (hP'.2.1.symm.trans hPend.2.1)
   have hbb : b' = b := Option.some.inj (hP'.2.2.symm.trans hPend.2.2)
@@ -169,10 +165,9 @@ private theorem covering_rung [Finite V] {A C B : Set V} (hS : IsStrip G (A, C, 
       · exact Or.inl (hint v ((mem_interior_iff_of_pathFrom hPend).mpr
           ⟨hvP.1, hvP.2, hvb⟩))
 
-omit [DecidableEq V] [Fintype V] in
 /-- Adding `r` to `A` and `R \ {r}` to `C` produces a strip when `R` attaches to a rung of
 `(A, C, B)` only at `s`. -/
-private theorem strip_add_one_end [Finite V] {A C B : Set V} (hS : IsStrip G (A, C, B))
+private theorem strip_add_one_end {A C B : Set V} (hS : IsStrip G (A, C, B))
     {P R : List V} {a b r s : V} (hP : IsSRung G (A, C, B) P)
     (hPend : IsPathFrom G P a b) (hR : IsPathFrom G R r s)
     (hout : ∀ v ∈ R, v ∉ A ∪ B ∪ C)
@@ -180,7 +175,6 @@ private theorem strip_add_one_end [Finite V] {A C B : Set V} (hS : IsStrip G (A,
     (hanti : G.IsAntiCompleteBetween ({v | v ∈ R} \ {s}) ({v | v ∈ P} \ {a})) :
     IsStrip G (insert r A, C ∪ ({v | v ∈ R} \ {r}), B) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hdAB, hdAC, hdBC, -, hBne, hcov⟩ := id hS
   have hrout := hout r (mem_of_head?_eq_some hR.2.1)
   obtain ⟨Q, hQ, hRQ⟩ := covering_rung hS hP hPend hR hout hattach hanti
@@ -217,13 +211,12 @@ private theorem strip_add_one_end [Finite V] {A C B : Set V} (hS : IsStrip G (A,
       · exact (hvold (Or.inr hvC)).elim
       · exact hvR.1
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with a maximal striation `(S, T)`, and let `F` lie off it with no neighbours in
 strips other than `Sᵢ`. Let `P` be a rung from `a` to `b` of `Sᵢ` or of its reverse, and let `R` be
 a path in `F` from `r` to `s`. Suppose `s` has a neighbour in `P` other than `a`, and `R` minus `s`
 has no neighbour in `P` other than `a`. Suppose also that on every antistrip `r` has the same
 neighbours as `a`, and `R` minus `r` has no neighbours there. Then we get a contradiction. -/
-theorem false_of_path_copying_one_rung_end [Finite V] {m n : ℕ}
+theorem false_of_path_copying_one_rung_end {m n : ℕ}
     {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V}
     (hG : IsBerge G) (hmax : MaximalStriation G S T) {F : Set V}
     (hF : F ⊆ (striationVertices S T)ᶜ) (i : Fin m)
@@ -237,7 +230,6 @@ theorem false_of_path_copying_one_rung_end [Finite V] {m n : ℕ}
     (hra : ∀ j w, w ∈ stripVertices (T j) → (G.Adj r w ↔ G.Adj a w))
     (hantiT : ∀ j, G.IsAntiCompleteBetween ({v | v ∈ R} \ {r}) (stripVertices (T j))) : False := by
   classical
-  have := Fintype.ofFinite V
   have hS₀ : IsStrip G S₀ := by
     rcases hor with h | h
     · rw [h]; exact hmax.1.1 i

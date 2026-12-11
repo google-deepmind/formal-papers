@@ -105,7 +105,6 @@ vertex of a track has its two track neighbours, and a branch-vertex has at least
 theorem two_le_degree_of_isSubdivision {U : Type*} [Finite U] {J : SimpleGraph U}
     (hJ : IsKConnected J 3) (hsub : IsSubdivision J H) (w : W) :
     2 ≤ (H.neighborSet w).ncard := by
-  have := Fintype.ofFinite U
   obtain ⟨ι, T, hinj, htrack, hlen, hrev, hdisj, hnew, hcover, hedge⟩ := hsub
   -- `W` is finite, since every vertex is either an `ι u` or lies on one of the finitely many
   -- tracks.
@@ -204,8 +203,8 @@ theorem two_le_degree_of_isSubdivision {U : Type*} [Finite U] {J : SimpleGraph U
 
 /-- **An edge with a branch-vertex end has `L(H)`-degree `≥ 3`.**
 
-The `≥ 3` edges at the branch-vertex supply `≥ 2` neighbours, and the other end of `e` — which
-has degree `≥ 2` — supplies one more, distinct from those because an edge meeting both ends of
+The `≥ 3` edges at the branch-vertex supply `≥ 2` neighbours, and the other end of `e`, which
+has degree `≥ 2`, supplies one more, distinct from those because an edge meeting both ends of
 `e` is `e` itself. -/
 private theorem three_le_lineGraph_degree_of_branch {a b : W} (hab : s(a, b) ∈ H.edgeSet)
     (ha : 3 ≤ (H.neighborSet a).ncard) (hb : 2 ≤ (H.neighborSet b).ncard) :
@@ -397,7 +396,6 @@ private theorem lineGraph_degree_le_two_of_not_branch {a b : W} (hab : s(a, b) �
 private theorem three_le_lineGraph_degree_iff {U : Type*} [Finite U] {J : SimpleGraph U}
     (hJ : IsKConnected J 3) (hsub : IsSubdivision J H) (e : H.edgeSet) :
     3 ≤ (H.lineGraph.neighborSet e).ncard ↔ ∃ w ∈ branchVertices H, w ∈ (e : Sym2 W) := by
-  have := Fintype.ofFinite U
   obtain ⟨e, he⟩ := e
   induction e using Sym2.ind with
   | _ a b =>
@@ -440,7 +438,7 @@ end LineGraph
 
 section StripSide
 
-variable {V U : Type*} [Fintype V] [DecidableEq V] [Fintype U]
+variable {V U : Type*}
   {G : SimpleGraph V} {J : SimpleGraph U} {S : U → U → Set V} {N : U → Set V}
 
 /-- `V(L(H))` for a choice of rungs: the union of the vertex sets of the rungs.  This is
@@ -448,28 +446,23 @@ literally the set `StripSystems.FormsLineGraph` uses. -/
 private def rungVertices (J : SimpleGraph U) (R : U → U → List V) : Set V :=
   ⋃ (u : U) (v : U) (_ : J.Adj u v), {x : V | x ∈ R u v}
 
-omit [Fintype V] [DecidableEq V] [Fintype U] in
 private theorem rungVertices_eq (J : SimpleGraph U) (R : U → U → List V) :
     rungVertices J R = ⋃ (u : U) (v : U) (_ : J.Adj u v), {x : V | x ∈ R u v} := rfl
 
-omit [Fintype V] [DecidableEq V] [Fintype U] in
 private theorem mem_rungVertices_iff {R : U → U → List V} {x : V} :
     x ∈ rungVertices J R ↔ ∃ u v : U, J.Adj u v ∧ x ∈ R u v := by
   simp only [rungVertices, Set.mem_iUnion, Set.mem_ofPred_eq, exists_prop]
 
 /-! ### Helpers for the `G|K` side -/
 
-omit [Fintype U] [DecidableEq V] [Fintype V] in
 /-- **Two neighbours of a rung-end inside `N_c`.** -/
-private theorem exists_two_neighbours_in_N [Finite U] [Finite V] (hSN : IsJStripSystem G J S N)
+private theorem exists_two_neighbours_in_N [Finite U] (hSN : IsJStripSystem G J S N)
     (hJ : IsKConnected J 3)
     {R : U → U → List V} (hR : ∀ c d : U, J.Adj c d → IsUVRung G J S N c d (R c d))
     {c d : U} (hcd : J.Adj c d) {x : V} (hxc : x ∈ N c) (hxS : x ∈ S c d) :
     ∃ s₁ s₂ : V, s₁ ≠ s₂ ∧ s₁ ∈ N c ∧ s₂ ∈ N c ∧
       s₁ ∈ rungVertices J R ∧ s₂ ∈ rungVertices J R ∧ G.Adj x s₁ ∧ G.Adj x s₂ := by
-  have := Fintype.ofFinite U
   classical
-  have := Fintype.ofFinite V
   have h3 : 3 ≤ (J.neighborSet c).ncard :=
     three_le_degree_of_three_connected J hJ c
   have hsub : J.neighborSet c ⊆ insert d (J.neighborSet c \ {d}) := by
@@ -506,7 +499,6 @@ private theorem exists_two_neighbours_in_N [Finite U] [Finite V] (hSN : IsJStrip
   · exact stripSystemNuv_complete hSN hcd hce₁ (Ne.symm hne₁) ⟨hxc, hxS⟩ ⟨hs₁N, hs₁S⟩
   · exact stripSystemNuv_complete hSN hcd hce₂ (Ne.symm hne₂) ⟨hxc, hxS⟩ ⟨hs₂N, hs₂S⟩
 
-omit [Fintype U] [DecidableEq V] [Fintype V] in
 /-- Three neighbours of a rung-end `x ∈ N_c`: the two `c`-ends of other rungs at `c` supplied by
 `exists_two_neighbours_in_N`, plus any further `K`-neighbour of `x` outside `N_c`. -/
 private theorem three_le_rung_degree_aux [Finite U] [Finite V] (hSN : IsJStripSystem G J S N)
@@ -515,9 +507,7 @@ private theorem three_le_rung_degree_aux [Finite U] [Finite V] (hSN : IsJStripSy
     {c d : U} (hcd : J.Adj c d) {x : V} (hxc : x ∈ N c) (hxS : x ∈ S c d)
     {y : V} (hyK : y ∈ rungVertices J R) (hxy : G.Adj x y) (hyN : y ∉ N c) :
     3 ≤ (G.neighborSet x ∩ rungVertices J R).ncard := by
-  have := Fintype.ofFinite U
   classical
-  have := Fintype.ofFinite V
   obtain ⟨s₁, s₂, hne, hs₁N, hs₂N, hs₁K, hs₂K, ha₁, ha₂⟩ :=
     exists_two_neighbours_in_N hSN hJ hR hcd hxc hxS
   have hy₁ : s₁ ≠ y := fun h => hyN (h ▸ hs₁N)
@@ -535,18 +525,15 @@ private theorem three_le_rung_degree_aux [Finite U] [Finite V] (hSN : IsJStripSy
   calc (3 : ℕ) = ({s₁, s₂, y} : Set V).ncard := hcard.symm
     _ ≤ (G.neighborSet x ∩ rungVertices J R).ncard := Set.ncard_le_ncard hsub (Set.toFinite _)
 
-omit [Fintype U] [DecidableEq V] [Fintype V] in
 /-- The head of the rung `R c d` (its unique vertex in `N_c`) has a `K`-neighbour outside `N_c`:
-the next vertex of the rung, or — when the rung has length `0` — the `d`-end of another rung
+the next vertex of the rung or, when the rung has length `0`, the `d`-end of another rung
 at `d`. -/
-private theorem exists_third_neighbour_head [Finite U] [Finite V] (hSN : IsJStripSystem G J S N)
+private theorem exists_third_neighbour_head [Finite U] (hSN : IsJStripSystem G J S N)
     (hJ : IsKConnected J 3)
     {R : U → U → List V} (hR : ∀ c d : U, J.Adj c d → IsUVRung G J S N c d (R c d))
     {c d : U} (hcd : J.Adj c d) {x : V} (hx : x ∈ R c d) (hxc : x ∈ N c) :
     ∃ y : V, y ∈ rungVertices J R ∧ G.Adj x y ∧ y ∉ N c := by
-  have := Fintype.ofFinite U
   classical
-  have := Fintype.ofFinite V
   obtain ⟨-, s, t, hpf, hsubS, hsN, htN⟩ := hR c d hcd
   have hxs : x = s := (hsN x hx).mp hxc
   have hpos : 0 < (R c d).length := by
@@ -591,16 +578,13 @@ private theorem exists_third_neighbour_head [Finite U] [Finite V] (hSN : IsJStri
       rw [Set.eq_empty_iff_forall_notMem] at hempty
       exact hempty y ⟨hyS, hyc⟩
 
-omit [Fintype U] [DecidableEq V] [Fintype V] in
 /-- The mirror of `exists_third_neighbour_head` at the `d`-end of the rung. -/
-private theorem exists_third_neighbour_last [Finite U] [Finite V] (hSN : IsJStripSystem G J S N)
+private theorem exists_third_neighbour_last [Finite U] (hSN : IsJStripSystem G J S N)
     (hJ : IsKConnected J 3)
     {R : U → U → List V} (hR : ∀ c d : U, J.Adj c d → IsUVRung G J S N c d (R c d))
     {c d : U} (hcd : J.Adj c d) {x : V} (hx : x ∈ R c d) (hxd : x ∈ N d) :
     ∃ y : V, y ∈ rungVertices J R ∧ G.Adj x y ∧ y ∉ N d := by
-  have := Fintype.ofFinite U
   classical
-  have := Fintype.ofFinite V
   obtain ⟨-, s, t, hpf, hsubS, hsN, htN⟩ := hR c d hcd
   have hxt : x = t := (htN x hx).mp hxd
   have hpos : 0 < (R c d).length := by
@@ -647,7 +631,6 @@ private theorem exists_third_neighbour_last [Finite U] [Finite V] (hSN : IsJStri
       rw [Set.eq_empty_iff_forall_notMem] at hempty
       exact hempty y ⟨hyS, hyd⟩
 
-omit [Fintype V] [DecidableEq V] [Fintype U] in
 /-- **No edge from an interior rung-vertex to a different strip.** -/
 private theorem not_adj_of_interior_of_ne_edge (hSN : IsJStripSystem G J S N)
     {c d a b : U} (hcd : J.Adj c d) (hab : J.Adj a b) (hne : s(a, b) ≠ s(c, d))
@@ -701,18 +684,15 @@ pair. Without it `R a b` and `R b a` are unrelated, so `K` may meet the strip `S
 (compare `mem_rung_of_mem_strip`). The stronger clause `R d c = (R c d).reverse` implies `hRsym`
 by `List.mem_reverse`. -/
 
-omit [DecidableEq V] [Fintype V] [Fintype U] in
 /-- The chosen rungs live in pairwise disjoint strips, so `K` meets the strip `S_{cd}` in exactly
 the vertex set of the rung `R_{cd}`. -/
-private theorem mem_rung_of_mem_strip [Finite V] [Finite U] (hSN : IsJStripSystem G J S N)
+private theorem mem_rung_of_mem_strip (hSN : IsJStripSystem G J S N)
     {R : U → U → List V}
     (hR : ∀ c d : U, J.Adj c d → IsUVRung G J S N c d (R c d))
     (hRsym : ∀ a b : U, J.Adj a b → ∀ y : V, y ∈ R b a → y ∈ R a b)
     {c d : U} (hcd : J.Adj c d) {x : V}
     (hxK : x ∈ rungVertices J R) (hxS : x ∈ S c d) : x ∈ R c d := by
   classical
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite U
   obtain ⟨a, b, hab, hxab⟩ := mem_rungVertices_iff.mp hxK
   have hxSab : x ∈ S a b := rung_subset_strip (hR a b hab) x hxab
   have heq : s(a, b) = s(c, d) := edge_eq_of_mem_strips hSN hab hcd hxSab hxS
@@ -721,17 +701,14 @@ private theorem mem_rung_of_mem_strip [Finite V] [Finite U] (hSN : IsJStripSyste
   · exact hxab
   · exact hRsym _ _ hcd x hxab
 
-omit [DecidableEq V] [Fintype V] [Fintype U] in
 /-- **An interior vertex of a rung has no `K`-neighbour outside that rung.** -/
-private theorem neighbor_mem_rung_of_not_end [Finite V] [Finite U] (hSN : IsJStripSystem G J S N)
+private theorem neighbor_mem_rung_of_not_end (hSN : IsJStripSystem G J S N)
     {R : U → U → List V}
     (hR : ∀ c d : U, J.Adj c d → IsUVRung G J S N c d (R c d))
     (hRsym : ∀ a b : U, J.Adj a b → ∀ y : V, y ∈ R b a → y ∈ R a b)
     {c d : U} (hcd : J.Adj c d) {x : V} (hx : x ∈ R c d) (hxc : x ∉ N c) (hxd : x ∉ N d)
     {y : V} (hyK : y ∈ rungVertices J R) (hadj : G.Adj x y) : y ∈ R c d := by
   classical
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite U
   have hxS : x ∈ S c d := rung_subset_strip (hR c d hcd) x hx
   obtain ⟨a, b, hab, hyab⟩ := mem_rungVertices_iff.mp hyK
   have hyS : y ∈ S a b := rung_subset_strip (hR a b hab) y hyab
@@ -744,18 +721,15 @@ private theorem neighbor_mem_rung_of_not_end [Finite V] [Finite U] (hSN : IsJStr
     exact mem_rung_of_mem_strip hSN hR hRsym hcd hyK hyScd
   · exact absurd hadj (not_adj_of_interior_of_ne_edge hSN hcd hab hedge hxS hyS hxc hxd)
 
-omit [DecidableEq V] [Fintype V] [Fintype U] in
 /-- **An interior vertex of a rung has `G|K`-degree `≤ 2`.**
 
 Its `K`-neighbours all lie on its own rung, which is an induced path of `G`. -/
-private theorem rung_degree_le_two_of_interior [Finite V] [Finite U] (hSN : IsJStripSystem G J S N)
+private theorem rung_degree_le_two_of_interior [Finite V] (hSN : IsJStripSystem G J S N)
     {R : U → U → List V}
     (hR : ∀ c d : U, J.Adj c d → IsUVRung G J S N c d (R c d))
     (hRsym : ∀ a b : U, J.Adj a b → ∀ y : V, y ∈ R b a → y ∈ R a b)
     {c d : U} (hcd : J.Adj c d) {x : V} (hx : x ∈ R c d) (hxc : x ∉ N c) (hxd : x ∉ N d) :
     (G.neighborSet x ∩ rungVertices J R).ncard ≤ 2 := by
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite U
   classical
   obtain ⟨-, s, t, hpf, hsubS, hsN, htN⟩ := hR c d hcd
   obtain ⟨i, hi, hxi⟩ := List.mem_iff_getElem.mp hx
@@ -786,21 +760,17 @@ private theorem rung_degree_le_two_of_interior [Finite V] [Finite U] (hSN : IsJS
         have h := Set.ncard_insert_le y₁ ({y₂} : Set V)
         simpa using h
 
-omit [Fintype U] [DecidableEq V] [Fintype V] in
 /-- **An end of a rung has `G|K`-degree `≥ 3`.** -/
 private theorem three_le_rung_degree_of_end [Finite U] [Finite V] (hSN : IsJStripSystem G J S N)
     (hJ : IsKConnected J 3)
     {R : U → U → List V} (hR : ∀ c d : U, J.Adj c d → IsUVRung G J S N c d (R c d))
     {c d : U} (hcd : J.Adj c d) {x : V} (hx : x ∈ R c d) (hxc : x ∈ N c) :
     3 ≤ (G.neighborSet x ∩ rungVertices J R).ncard := by
-  have := Fintype.ofFinite U
   classical
-  have := Fintype.ofFinite V
   obtain ⟨y, hyK, hxy, hyN⟩ := exists_third_neighbour_head hSN hJ hR hcd hx hxc
   exact three_le_rung_degree_aux hSN hJ hR hcd hxc
     (rung_subset_strip (hR c d hcd) x hx) hyK hxy hyN
 
-omit [Fintype U] [DecidableEq V] [Fintype V] in
 /-- **The `G|K`-side dichotomy.**  A vertex of the rung `R_{cd}` has `G|K`-degree `≥ 3` exactly
 when it is one of the two ends of the rung. -/
 private theorem three_le_rung_degree_iff [Finite U] [Finite V] (hSN : IsJStripSystem G J S N)
@@ -809,9 +779,7 @@ private theorem three_le_rung_degree_iff [Finite U] [Finite V] (hSN : IsJStripSy
     (hRsym : ∀ a b : U, J.Adj a b → ∀ y : V, y ∈ R b a → y ∈ R a b)
     {c d : U} (hcd : J.Adj c d) {x : V} (hx : x ∈ R c d) :
     3 ≤ (G.neighborSet x ∩ rungVertices J R).ncard ↔ (x ∈ N c ∨ x ∈ N d) := by
-  have := Fintype.ofFinite U
   classical
-  have := Fintype.ofFinite V
   constructor
   · intro h3
     by_contra hcon

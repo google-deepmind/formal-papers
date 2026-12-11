@@ -35,9 +35,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- In a striation `(S, T)`, for every strip `Sᵢ` and every two distinct antistrips `Tⱼ` and `Tⱼ'`,
 there is a strip `Sᵢ'` with `i ≠ i'` such that `(Sᵢ, Sᵢ', Tⱼ, Tⱼ')` is a twist. -/
 theorem exists_twist_with_fixed_strip {G : SimpleGraph V} {m n : ℕ}

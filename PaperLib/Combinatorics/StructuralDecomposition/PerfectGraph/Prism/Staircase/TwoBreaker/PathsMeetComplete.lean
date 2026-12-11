@@ -33,10 +33,6 @@ in `B ∪ C` contains a vertex of `Q` or a vertex complete to `Q`. A shortest co
 a left star and avoids the strip. It then contains a banister, and the Roussel–Rubio lemma gives a
 pair of vertices that enlarges the strip, against maximality.
 
-## Main definitions
-
-* `UnguardedPath`: a path that avoids `Q` and the `Q`-complete vertices
-
 ## Main results
 
 * `exists_mem_or_vertexComplete_of_path`: every such path meets `Q` or a `Q`-complete vertex
@@ -55,15 +51,15 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-- A path from an `A`-complete vertex to a vertex with a neighbour in `B ∪ C` that contains no
 vertex of `Q` and no vertex complete to `Q`. -/
-structure UnguardedPath (G : SimpleGraph V) (A C B Q : Set V) (p : List V)
+private structure UnguardedPath (G : SimpleGraph V) (A C B Q : Set V) (p : List V)
     (start finish : V) : Prop where
   path : IsPathFrom G p start finish
-  startComplete : VertexComplete G start A
-  finishAttached : ∃ z ∈ B ∪ C, G.Adj finish z
+  vertexComplete_start : VertexComplete G start A
+  exists_adj_finish : ∃ z ∈ B ∪ C, G.Adj finish z
   avoids : ∀ w ∈ p, w ∉ Q ∧ ¬ VertexComplete G w Q
 
 /-- Equal list indices give equal elements. -/
@@ -72,7 +68,6 @@ private theorem getElem_idx_eq {W : Type*} {l : List W} {i j : ℕ} (hij : i = j
   subst hij
   rfl
 
-omit [Fintype V] [DecidableEq V] in
 /-- A path between distinct endpoints has length at least two. -/
 private theorem two_le_length_of_ne_ends {G : SimpleGraph V} {p : List V} {u v : V}
     (hp : IsPathFrom G p u v) (huv : u ≠ v) : 2 ≤ p.length := by
@@ -85,15 +80,13 @@ private theorem two_le_length_of_ne_ends {G : SimpleGraph V} {p : List V} {u v :
   rw [← h0, ← hn]
   exact hp.nodup.getElem_inj_iff.mpr (by omega)
 
-omit [DecidableEq V] [Fintype V] in
 /-- A banister and a rung have only the two expected crossing edges. -/
-private theorem banister_rung_edges [Finite V] {G : SimpleGraph V} {A C B : Set V}
+private theorem banister_rung_edges {G : SimpleGraph V} {A C B : Set V}
     {u v a b : V} {p R : List V} (hp : IsBanister G A C B u p v)
     (hR : IsRungOfStrip G A C B a R b) :
     ∀ x ∈ p, ∀ y ∈ R,
       (G.Adj x y ↔ (x = u ∧ y = a) ∨ (x = v ∧ y = b)) := by
   classical
-  have := Fintype.ofFinite V
   intro x hx y hy
   have hyS := rung_vertex_mem_strip hR y hy
   constructor
@@ -119,16 +112,14 @@ private theorem banister_rung_edges [Finite V] {G : SimpleGraph V} {A C B : Set 
     · exact hp.isLeftStar.complete _ hR.left_mem
     · exact hp.isRightStar.complete _ hR.right_mem
 
-omit [DecidableEq V] [Fintype V] in
 /-- Closing a banister through an odd rung gives an even hole, so the
 banister itself has odd length. -/
-private theorem banister_odd [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {A C B : Set V}
+private theorem banister_odd {G : SimpleGraph V} (hG : IsBerge G) {A C B : Set V}
     {u v a b : V} {p R : List V} (hp : IsBanister G A C B u p v)
     (hS : StepConnected G A C B) (hR : IsRungOfStrip G A C B a R b)
     (hRodd : Odd (pathLength R)) :
     Odd (pathLength p) := by
   classical
-  have := Fintype.ofFinite V
   have hAB : Disjoint A B := hS.disjoint.1
   have huv : u ≠ v := by
     obtain ⟨aA, haA⟩ : A.Nonempty := ⟨a, hR.left_mem⟩
@@ -161,14 +152,12 @@ private theorem banister_odd [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {A 
   rw [Nat.odd_iff] at hRodd ⊢
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- An `A`-complete vertex outside `Q` and not complete to `Q` is a left star. -/
 private theorem start_is_leftStar [Finite V] {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V}
     {R₀ : List V} {Q : Set V} (h : TwoBreakerSetup G A C B a₀ R₀ b₀ Q)
     {x : V} (hxA : VertexComplete G x A) (hxQ : x ∉ Q)
     (hxnc : ¬ VertexComplete G x Q) : IsLeftStar G A C B x := by
   classical
-  have := Fintype.ofFinite V
   have hxswap : x ∉ B ∪ A ∪ C :=
     bComplete_not_mem_strip
       (TwoBreakerSetup.swap h).strip_stepConnected hxA
@@ -190,7 +179,8 @@ private theorem start_is_leftStar [Finite V] {G : SimpleGraph V} {A C B : Set V}
     intro hmaj
     exact (mem_or_vertexComplete_of_major h x hmaj).elim hxQ hxnc
   obtain ⟨i, hi, -⟩ := existsUnique_staircase_vertex_case
-    G h.berge h.noK4 h.noPrism h.noBreaker A C B a₀ b₀ R₀ h.staircase_maximal x hxK
+    G h.isBerge h.not_appears_K4 h.not_exists_isEvenPrism h.not_exists_isOneBreaker A C B a₀ b₀ R₀
+    h.staircase_maximal x hxK
   fin_cases i
   · exact hi.2.1.resolve_right (not_not_intro hxA)
   · exact (hnmaj hi.1).elim
@@ -199,14 +189,12 @@ private theorem start_is_leftStar [Finite V] {G : SimpleGraph V} {A C B : Set V}
     · obtain ⟨a, ha⟩ := h.strip_stepConnected.nonempty.1
       exact (hr.1.anticomplete a (Or.inl ha) (hxA a ha)).elim
 
-omit [DecidableEq V] [Fintype V] in
 /-- A shortest unguarded path avoids the middle class `C`. -/
-private theorem minimal_unguardedPath_avoids_C [Finite V] {G : SimpleGraph V} {A C B : Set V}
+private theorem minimal_unguardedPath_avoids_C {G : SimpleGraph V} {A C B : Set V}
     {a₀ b₀ : V} {R₀ : List V} {Q : Set V} (h : TwoBreakerSetup G A C B a₀ R₀ b₀ Q)
     {p : List V} {u v : V} (hp : UnguardedPath G A C B Q p u v)
     (hmin : ∀ (p' : List V) (u' v' : V), UnguardedPath G A C B Q p' u' v' → p.length ≤ p'.length) :
     ∀ w ∈ p, w ∉ C := by
-  have := Fintype.ofFinite V
   classical
   have hpPos : 0 < p.length := path_length_pos hp.path.isPathList
   have hp0 : p[0]'hpPos = u := getElem_zero_of_head? hp.path.head?_eq hpPos
@@ -215,8 +203,8 @@ private theorem minimal_unguardedPath_avoids_C [Finite V] {G : SimpleGraph V} {A
   have hi0 : 0 < i := by
     by_contra hzero
     have hwstart : w = u := by rw [← hiw, getElem_idx_eq (by omega) hi hpPos, hp0]
-    exact bComplete_not_mem_strip (TwoBreakerSetup.swap h).strip_stepConnected hp.startComplete
-      (hwstart ▸ Or.inr hwC)
+    exact bComplete_not_mem_strip (TwoBreakerSetup.swap h).strip_stepConnected
+      hp.vertexComplete_start (hwstart ▸ Or.inr hwC)
   let j : ℕ := i - 1
   have hj : j < p.length := by omega
   set r : List V := (p.drop 0).take (j - 0 + 1) with hrdef
@@ -241,10 +229,9 @@ private theorem minimal_unguardedPath_avoids_C [Finite V] {G : SimpleGraph V} {A
     obtain ⟨k, hk, -, -, rfl⟩ := (mem_slice_iff p (by omega) hj).mp hz
     exact List.getElem_mem hk
   have := hmin r u (p[j]'hj)
-    ⟨hrfrom, hp.startComplete, ⟨w, Or.inr hwC, hadj'⟩, fun z hz => hp.avoids z (hrsub z hz)⟩
+    ⟨hrfrom, hp.vertexComplete_start, ⟨w, Or.inr hwC, hadj'⟩, fun z hz => hp.avoids z (hrsub z hz)⟩
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- A leap `(aa, bb)` in `Q` on `a₁ :: (R ++ [b₂])` yields a larger staircase, contradicting
 maximality. -/
 private theorem false_of_leap_on_banister_ext [Finite V] {G : SimpleGraph V} {A C B : Set V}
@@ -253,7 +240,6 @@ private theorem false_of_leap_on_banister_ext [Finite V] {G : SimpleGraph V} {A 
     (hRavoid : ∀ w ∈ R, w ∉ Q ∧ ¬ VertexComplete G w Q)
     {aa bb : V} (haaQ : aa ∈ Q) (hbbQ : bb ∈ Q)
     (hleap : IsLeapForPath G (a₁ :: (R ++ [b₂])) aa bb) : False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨_, _, hne, hnadj, hadja, hadjb⟩ := hleap
   have hRlen : 4 ≤ R.length := by have := pathLength.eq_1 R; omega
@@ -313,14 +299,12 @@ private theorem false_of_leap_on_banister_ext [Finite V] {G : SimpleGraph V} {A 
   · exact Or.inl (Or.inr (Or.inl hzB))
   · exact Or.inr hzC
 
-omit [DecidableEq V] [Fintype V] in
 /-- A banister `u-R-v` avoiding `Q` and `Q`-complete vertices leads to a contradiction via the
 Roussel-Rubio odd-path lemma applied to `a₁ :: (R ++ [b₂])`. -/
 private theorem false_of_unguarded_banister [Finite V] {G : SimpleGraph V} {A C B : Set V}
     {a₀ b₀ : V} {R₀ : List V} {Q : Set V} (h : TwoBreakerSetup G A C B a₀ R₀ b₀ Q)
     {u v : V} {R : List V} (hban : IsBanister G A C B u R v)
     (hRavoid : ∀ w ∈ R, w ∉ Q ∧ ¬ VertexComplete G w Q) : False := by
-  have := Fintype.ofFinite V
   classical
   have huvne : u ≠ v := fun he => by
     obtain ⟨a, ha⟩ := h.strip_stepConnected.nonempty.1
@@ -336,8 +320,8 @@ private theorem false_of_unguarded_banister [Finite V] {G : SimpleGraph V} {A C 
   obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hstep, -⟩ :=
     h.strip_stepConnected.exists_step a (Or.inl (Or.inl haA))
   obtain ⟨-, -, hR₁odd, -⟩ := formPrism_odd_of_step_banister G A C B a₀ b₀ a₁ b₁ a₂ b₂
-    R₀ R₁ R₂ h.staircase hstep h.berge h.noPrism
-  have hRodd := banister_odd h.berge hban h.strip_stepConnected hstep.rung₁ hR₁odd
+    R₀ R₁ R₂ h.staircase hstep h.isBerge h.not_exists_isEvenPrism
+  have hRodd := banister_odd h.isBerge hban h.strip_stepConnected hstep.rung₁ hR₁odd
   have hRlen3 : 3 ≤ pathLength R := by obtain ⟨k, hk⟩ := hRodd; omega
   have ha₁A := hstep.rung₁.left_mem
   have hb₂B := hstep.rung₂.right_mem
@@ -388,7 +372,7 @@ private theorem false_of_unguarded_banister [Finite V] {G : SimpleGraph V} {A C 
     · exact ha₁b₂ hxy
     · exact ha₁b₂ hxy.symm
     · exact G.irrefl hxy
-  rcases completeEdge_or_leap_or_short_antipath G h.berge Q h.anticonnectedSet_Q
+  rcases completeEdge_or_leap_or_short_antipath G h.isBerge Q h.anticonnectedSet_Q
       (a₁ :: (R ++ [b₂])) a₁ b₂ hlong hlongQ hlongOdd
       (vertexComplete_of_mem_end_classes h a₁ (Or.inl ha₁A))
       (vertexComplete_of_mem_end_classes h b₂ (Or.inr hb₂B)) with
@@ -397,7 +381,6 @@ private theorem false_of_unguarded_banister [Finite V] {G : SimpleGraph V} {A C 
   · exact false_of_leap_on_banister_ext h hban hRlen3 hRavoid haaQ hbbQ hleap
   · omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- In the setting for a 2-breaker, every path from an `A`-complete vertex to a vertex with a
 neighbour in `B ∪ C` contains a vertex that lies in `Q` or is complete to `Q`. -/
 theorem exists_mem_or_vertexComplete_of_path [Finite V] {G : SimpleGraph V} {A C B : Set V} {a₀ b₀
@@ -406,7 +389,6 @@ theorem exists_mem_or_vertexComplete_of_path [Finite V] {G : SimpleGraph V} {A C
     ∀ (p : List V) (u v : V), IsPathFrom G p u v → VertexComplete G u A →
       (∃ z ∈ B ∪ C, G.Adj v z) →
       ∃ w ∈ p, w ∈ Q ∨ VertexComplete G w Q := by
-  have := Fintype.ofFinite V
   classical
   intro p₀ u₀ v₀ hp₀ hu₀ hv₀
   by_contra hgoal
@@ -423,11 +405,12 @@ theorem exists_mem_or_vertexComplete_of_path [Finite V] {G : SimpleGraph V} {A C
   have hpOutside : ∀ w ∈ p, w ∉ A ∪ B ∪ C := fun w hw hwS => hwS.elim
     (fun hwAB => (hp.avoids w hw).2 (vertexComplete_of_mem_end_classes h w hwAB)) (hpNoC w hw)
   have hu_mem := mem_of_head?_eq_some hp.path.head?_eq
-  have hstartStar := start_is_leftStar h hp.startComplete (hp.avoids u hu_mem).1
+  have hstartStar := start_is_leftStar h hp.vertexComplete_start (hp.avoids u hu_mem).1
     (hp.avoids u hu_mem).2
-  obtain ⟨z, hz, hvz⟩ := hp.finishAttached
-  rcases major_or_banister_of_leftStar_attachment G h.berge h.noK4 h.noPrism h.noBreaker
-      A C B a₀ b₀ R₀ h.staircase_maximal {w : V | w ∈ p} hpOutside
+  obtain ⟨z, hz, hvz⟩ := hp.exists_adj_finish
+  rcases major_or_banister_of_leftStar_attachment G h.isBerge h.not_appears_K4
+      h.not_exists_isEvenPrism h.not_exists_isOneBreaker A C B a₀ b₀ R₀ h.staircase_maximal
+      {w : V | w ∈ p} hpOutside
       (connectedSet_setOf_mem_of_isPathList hp.path.isPathList)
       ⟨u, hu_mem, hstartStar⟩ ⟨z, hz, v, mem_of_getLast?_eq_some hp.path.getLast?_eq, hvz.symm⟩ with
     ⟨w, hwF, hwmaj⟩ | ⟨u', v', R, hRF, hban⟩

@@ -33,33 +33,28 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- `VertexComplete` is monotone downward in its set argument. -/
 theorem vertexComplete_mono {G : SimpleGraph V} {v : V} {Y Y' : Set V}
     (hsub : Y ⊆ Y') (h : VertexComplete G v Y') : VertexComplete G v Y :=
   fun y hy => h y (hsub hy)
 
-omit [DecidableEq V] [Fintype V] in
 /-- `EdgeComplete` is monotone downward in its set argument. -/
 private theorem edgeComplete_mono {G : SimpleGraph V} {a b : V} {Y Y' : Set V}
     (hsub : Y ⊆ Y') (h : EdgeComplete G Y' a b) : EdgeComplete G Y a b :=
   ⟨h.1, vertexComplete_mono hsub h.2.1, vertexComplete_mono hsub h.2.2⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- A wheel with hub `Y'` is also a wheel with hub `Y`, for every nonempty anticonnected `Y ⊆ Y'`.
 -/
-theorem isWheel_of_subset_hub [Finite V] {G : SimpleGraph V} {C : List V} {Y Y' : Set V}
+theorem isWheel_of_subset_hub {G : SimpleGraph V} {C : List V} {Y Y' : Set V}
     (hsub : Y ⊆ Y') (hne : Y.Nonempty) (hanti : AnticonnectedSet G Y)
     (hW : IsWheel G C Y') : IsWheel G C Y := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hhole, h6, -, -, hdisj, a, b, c, d, ha, hb, hc, hd, hab, hcd, h1, h2, h3, h4⟩ := hW
   refine ⟨hhole, h6, hne, hanti, fun v hv hvY => hdisj v hv (hsub hvY), a, b, c, d, ha, hb, hc,
     hd, edgeComplete_mono hsub hab, edgeComplete_mono hsub hcd, h1, h2, h3, h4⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- If `x₀,…,x_t` is a wheel system (with `t ≥ 2`), `z ∉ Y`, and `x₀,…,x_{t−1}`
 are all `Y`-complete, then `Y ⊆ V(G) \ (A₀ ∪ {z})`. -/
 theorem hub_avoids_frame_of_wheelSystem {G : SimpleGraph V} {z : V} {A₀ : Set V}

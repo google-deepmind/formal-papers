@@ -53,7 +53,6 @@ private theorem isBanister_compl_of_leap [Finite V] {G : SimpleGraph V} {A C B :
     (hanu : a ≠ u) (hanv : a ≠ v) (hbnu : b ≠ u) (hbnv : b ≠ v)
     (hqne : ∀ w ∈ q, a ≠ w ∧ b ≠ w) :
     IsBanister Gᶜ (A ∪ {a}) (∅ : Set V) (B ∪ {b}) v q.reverse u := by
-  have := Fintype.ofFinite V
   classical
   have hqStrip : ∀ z ∈ q, z ∉ A ∪ B ∪ C := by
     intro z hz hzS
@@ -121,7 +120,6 @@ theorem vertexComplete_or_of_adj_stars [Finite V] {G : SimpleGraph V} {A C B : S
     (h : TwoBreakerSetup G A C B a₀ R₀ b₀ Q) {u v : V} (huv : G.Adj u v)
     (hu : IsLeftStar G A C B u) (hv : IsRightStar G A C B v) :
     VertexComplete G u Q ∨ VertexComplete G v Q := by
-  have := Fintype.ofFinite V
   classical
   by_contra hcon
   obtain ⟨hunc, hvnc⟩ := not_or.mp hcon

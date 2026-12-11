@@ -143,7 +143,6 @@ private theorem evenDirectAtZero
     (hcomplete : ∀ b ∈ B 1 ∪ B 2, G.Adj (f.getLast hfne) b) :
     BiggerHyperprism G A B C := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hNonempty, -, -, -, -, -, -, -, -, -⟩ := id hH
   obtain ⟨⟨-, hFdisj, -⟩, -⟩ := id hF
   obtain ⟨f₁, fn, hf, hxAf₁, -⟩ := exists_ends_of_attachment_path hfne hfull hleft hright
@@ -333,16 +332,16 @@ private theorem biggerHyperprism_of_regroup_even_path {V : Type*}
     · simp only [Areg, Breg, Creg, regroupA, regroupB, regroupC, ↓reduceIte,
         Set.mem_union] at hy ⊢
       rcases hy with (hyA | hyB) | hyC
-      · exact hAedges 0 z hz y (hs.PA 0 hyA) hadj
-      · exact absurd hyB (hBedges 0 z hz y (hs.QB 0 hyB) hadj).2
+      · exact hAedges 0 z hz y (hs.P_subset_A 0 hyA) hadj
+      · exact absurd hyB (hBedges 0 z hz y (hs.Q_subset_B 0 hyB) hadj).2
       · exact absurd hadj (hCnone z hz 0 y (primeRungInteriors_subset 0 hyC))
     · simp only [Areg, Breg, Creg, regroupA, regroupB, regroupC, one_ne_zero,
         ↓reduceIte, Set.mem_union] at hy ⊢
       rcases hy with ((hyA | hyA) | (hyB | hyB)) | (hyC | hyC)
-      · have hh := hAedges 1 z hz y (hs.PA 1 hyA) hadj; exact ⟨hh.1, Or.inl hh.2⟩
-      · have hh := hAedges 2 z hz y (hs.PA 2 hyA) hadj; exact ⟨hh.1, Or.inr hh.2⟩
-      · exact absurd hyB (hBedges 1 z hz y (hs.QB 1 hyB) hadj).2
-      · exact absurd hyB (hBedges 2 z hz y (hs.QB 2 hyB) hadj).2
+      · have hh := hAedges 1 z hz y (hs.P_subset_A 1 hyA) hadj; exact ⟨hh.1, Or.inl hh.2⟩
+      · have hh := hAedges 2 z hz y (hs.P_subset_A 2 hyA) hadj; exact ⟨hh.1, Or.inr hh.2⟩
+      · exact absurd hyB (hBedges 1 z hz y (hs.Q_subset_B 1 hyB) hadj).2
+      · exact absurd hyB (hBedges 2 z hz y (hs.Q_subset_B 2 hyB) hadj).2
       · exact absurd hadj (hCnone z hz 1 y (primeRungInteriors_subset 1 hyC))
       · exact absurd hadj (hCnone z hz 2 y (primeRungInteriors_subset 2 hyC))
     · exact absurd rfl hr
@@ -405,7 +404,6 @@ private theorem evenOrientedAtZero
     (hFeq : F = {v : V | v ∈ f}) (heven : Even f.length)
     (b₂ : V) (hb₂ : b₂ ∈ B 2) (hfnb₂ : G.Adj (f.getLast hfne) b₂) :
     BiggerHyperprism G A B C := by
-  have := Fintype.ofFinite V
   classical
   by_cases hcomplete : ∀ b ∈ B 1 ∪ B 2, G.Adj (f.getLast hfne) b
   · exact evenDirectAtZero G A B C F hG hH hF hNoC xA xB hxAA hxBB f hfne
@@ -497,7 +495,6 @@ private theorem evenAtZeroOne
     (hright : ∀ v ∈ f, G.Adj xB v ↔ f.getLast? = some v)
     (hFeq : F = {v : V | v ∈ f}) (heven : Even f.length) :
     BiggerHyperprism G A B C := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨⟨-, hFdisj, -⟩, -⟩ := id hF
   obtain ⟨f₁, fn, hf, hxAf₁, hxBfn⟩ := exists_ends_of_attachment_path hfne hfull hleft hright
@@ -576,7 +573,6 @@ theorem biggerHyperprism_of_even_attachment_path
       (∀ v ∈ f, G.Adj xB v ↔ f.getLast? = some v) ∧
       F = {v : V | v ∈ f} ∧ Even f.length) :
     BiggerHyperprism G A B C := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨f, hfne, hfF, hfull, hleft, hright, hFeq, heven⟩ := hPath
   have hex : ∃ σ : Equiv.Perm (Fin 3), σ 0 = i ∧ σ 1 = j := by

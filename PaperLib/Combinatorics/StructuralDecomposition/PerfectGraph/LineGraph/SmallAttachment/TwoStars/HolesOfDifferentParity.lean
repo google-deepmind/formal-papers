@@ -50,7 +50,7 @@ include h
 
 /-- If no branch contains both `c₁` and `c₂`, and some vertex of one clique is not adjacent to the
 corresponding end of `P`, then `G` has two holes of different parity. -/
-theorem holes_of_nonadjacent_stars [Finite V]
+theorem holes_of_nonadjacent_stars
     (hnb : ¬ ∃ q : List (Fin n), IsBranch H q ∧ c₁ ∈ q ∧ c₂ ∈ q)
     (hB : (∃ x ∈ N c₁, ¬ G.Adj p₁ x) ∨ (∃ x ∈ N c₂, ¬ G.Adj p₂ x)) :
     ∃ C D : List V, IsHoleList G C ∧ IsHoleList G D ∧ C.length % 2 ≠ D.length % 2 := by
@@ -61,7 +61,7 @@ variable {q : List (Fin n)} {R : List V} {r₁ r₂ : V}
 /-- Let `c₁` and `c₂` be joined by a branch with rung `R`. If `p₁` is complete to the clique at `c₁`
 minus `r₁` and `p₂` is complete to the clique at `c₂` minus `r₂`, then `P` and `R` have lengths of
 the same parity. Both close into holes with a path through the rest of a cycle of `J`. -/
-theorem even_path_iff_even_rung_of_stars_complete [Finite V]
+theorem even_path_iff_even_rung_of_stars_complete
     (hq : IsBranch H q) (hfrom : IsTrackFrom H q c₁ c₂) (hq2 : 2 ≤ q.length)
     (hR : IsPathFrom G R r₁ r₂)
     (hRset : {x : V | x ∈ R} = edgeImage φ (trackEdges q))
@@ -155,7 +155,7 @@ theorem even_path_iff_even_rung_of_stars_complete [Finite V]
 /-- Let `c₁` and `c₂` be joined by a branch with rung `R`, and suppose some vertex of one clique
 outside the rung is not adjacent to the corresponding end of `P`. Then `G` has two holes of
 different parity. -/
-theorem holes_of_adjacent_stars [Finite V]
+theorem holes_of_adjacent_stars
     (hq : IsBranch H q) (hfrom : IsTrackFrom H q c₁ c₂) (hq2 : 2 ≤ q.length)
     (hR : IsPathFrom G R r₁ r₂)
     (hRset : {x : V | x ∈ R} = edgeImage φ (trackEdges q))

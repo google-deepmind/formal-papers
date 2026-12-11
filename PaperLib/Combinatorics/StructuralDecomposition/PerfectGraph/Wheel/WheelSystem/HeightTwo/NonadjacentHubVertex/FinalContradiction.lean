@@ -46,9 +46,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- In a height-two wheel system, `x 2` cannot be adjacent to both `x 0` and `x 1`. -/
 private theorem not_adj_x2_x1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
     (hws : IsWheelSystem G z A₀ x 2) (hx20 : G.Adj (x 2) (x 0)) : ¬ G.Adj (x 2) (x 1) := by
@@ -59,7 +58,6 @@ private theorem not_adj_x2_x1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : �
   · exact hx20
   · exact hadj
 
-omit [DecidableEq V] [Fintype V] in
 /-- The unique neighbour `fk` of `x 1` in `A` cannot be `Y`-complete when `z` is `Y`-complete. -/
 private theorem not_vertexComplete_last_of_goodSet_path [Finite V] {G : SimpleGraph V} (hG : InF7 G)
     {z : V} {A₀ : Set V} {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2)
@@ -73,7 +71,6 @@ private theorem not_vertexComplete_last_of_goodSet_path [Finite V] {G : SimpleGr
     {f₁ fk : V} (hf₁A : f₁ ∈ A) (hfkA : fk ∈ A) (h0f₁ : G.Adj (x 0) f₁) (h1fk : G.Adj (x 1) fk)
     (hu1 : ∀ a ∈ A, G.Adj (x 1) a → a = fk) (hzY : VertexComplete G z Y) :
     ¬ VertexComplete G fk Y := by
-  have := Fintype.ofFinite V
   classical
   have ⟨_, _, _, hYx1, _, _⟩ := hHyp
   have ⟨_, hAconn, _, _, _, _, _⟩ := hA
@@ -98,7 +95,6 @@ private theorem not_vertexComplete_last_of_goodSet_path [Finite V] {G : SimpleGr
   rw [hidx, hPL]
   exact hYx1
 
-omit [DecidableEq V] [Fintype V] in
 /-- Builds the hole `x 1 :: z :: x 2 :: R`, proves `R.length` is odd, shows `fk` is not
 `Y`-complete, and classifies `x 1` and `z` as the only `Y`-complete vertices on the hole. -/
 private theorem isHoleList_goodSet_rim [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V}
@@ -121,7 +117,6 @@ private theorem isHoleList_goodSet_rim [Finite V] {G : SimpleGraph V} (hG : InF7
       3 ≤ R.length ∧
       (∀ w ∈ (x 1 :: z :: (x 2 :: R)), w ∉ Y) ∧
       (∀ w ∈ (x 1 :: z :: (x 2 :: R)), VertexComplete G w Y → w = x 1 ∨ w = z) := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hF6, hF7⟩ := hG
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hF6
@@ -212,7 +207,6 @@ private theorem isHoleList_goodSet_rim [Finite V] {G : SimpleGraph V} (hG : InF7
       · exact absurd hadj (hzA w h)
   exact ⟨hS, hD, hRodd, hRlen3, hDY, honly⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Rules out a leap `(a, b)` for the hole `x 1 :: z :: x 2 :: R` by building the odd path
 `a :: ((x 2 :: R) ++ [b])` with `{x 0, x 1}`-complete ends. -/
 private theorem false_of_leap_endpoints_goodSet [Finite V] {G : SimpleGraph V} (hF5 : InF5 G)
@@ -226,7 +220,6 @@ private theorem false_of_leap_endpoints_goodSet [Finite V] {G : SimpleGraph V} (
     (hAonly : ∀ w ∈ (x 1 :: z :: (x 2 :: R)), G.Adj a w → w = x 1 ∨ w = z ∨ w = x 2)
     (hBonly : ∀ w ∈ (x 1 :: z :: (x 2 :: R)), G.Adj b w → w = x 1 ∨ w = z ∨ w = fk) :
     False := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hYsub, _, hYx0, hYx1, _, _⟩ := hHyp
   have ⟨_, ha0, ha1, ha2ne⟩ := hYsub a haY
@@ -300,7 +293,6 @@ private theorem false_of_leap_endpoints_goodSet [Finite V] {G : SimpleGraph V} (
       first | exact G.irrefl hedge'.1 | exact hnab hedge'.1 | exact hnab hedge'.1.symm
   · rw [hQlen] at h3; omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system for the frame `(z, A₀)`, and let `Y`
 satisfy the hypotheses of the height-two theorem. Assume the theorem holds for every smaller hub,
 also inside induced subgraphs. Let `y ∈ Y` be adjacent to `z` with `Y₀ = Y \ {y}` empty or
@@ -326,7 +318,6 @@ theorem false_of_goodSet_path [Finite V] (G : SimpleGraph V) (hG : InF7 G) (z : 
     (hu2 : ∀ a ∈ A, G.Adj (x 2) a → a = f₁) (hu1 : ∀ a ∈ A, G.Adj (x 1) a → a = fk)
     (hzY : VertexComplete G z Y) :
     False := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨hF5, _⟩, _⟩ := hG
   have ⟨⟨⟨hBerge, _⟩, _⟩, _⟩ := hF5

@@ -94,7 +94,7 @@ private theorem branch_of_external_edge_at_interior {W : Type*} [Finite W]
 /-- From a `BranchChoice`, the three branches have length at least two and their ends are
 pairwise distinct branch-vertices. -/
 private theorem branchChoice_far_ends_distinct
-    {V : Type*} [Finite V] {G : SimpleGraph V}
+    {V : Type*} {G : SimpleGraph V}
     {m : ℕ} {J : SimpleGraph (Fin m)} (hJ : IsKConnected J 3)
     {n : ℕ} {H : SimpleGraph (Fin n)} {K : Set V}
     (hsub : IsBipartiteSubdivision J H) {φ : H.lineGraph ≃g G.induce K}
@@ -108,7 +108,6 @@ private theorem branchChoice_far_ends_distinct
     2 ≤ B₁.length ∧ 2 ≤ B₂.length ∧ 2 ≤ B₃.length ∧
       b₁ ∈ branchVertices H ∧ b₂ ∈ branchVertices H ∧ b₃ ∈ branchVertices H ∧
       b ≠ b₁ ∧ b ≠ b₂ ∧ b ≠ b₃ ∧ b₁ ≠ b₂ ∧ b₁ ≠ b₃ ∧ b₂ ≠ b₃ := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hb, -, he₁inc, he₁X₁, he₂inc, he₂X₂, he₃inc, he₃e₁, he₃e₂,
     hB₁, he₁B₁, hfrom₁, hB₂, he₂B₂, hfrom₂, hB₃, he₃B₃, hfrom₃⟩ := hbc
@@ -231,7 +230,7 @@ private theorem false_of_two_complete_edges_at_third_end
 
 /-- If `Q` is odd, then the far end `b₃` of the third branch `B₃` is a triad. -/
 theorem triad_third_branch_end_of_odd_antipath
-    {V : Type*} [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
+    {V : Type*} (G : SimpleGraph V) (hG : IsBerge G)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H)
@@ -248,7 +247,6 @@ theorem triad_third_branch_end_of_odd_antipath
     (f₁ f₂ f₃ : Sym2 (Fin n))
     (hf : BranchEndEdgeChoice G H K φ Y B₁ B₂ B₃ b₁ b₂ b₃ f₁ f₂ f₃) :
     Triad G H K φ Y b₃ := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hlist₁, hlist₂, hlist₃, -, -, hb₃v, hbb₁, hbb₂, hbb₃, hb₁b₂, hb₁b₃, hb₂b₃⟩ :=
     branchChoice_far_ends_distinct hJ hsub hmin hQ hQY hy hbc

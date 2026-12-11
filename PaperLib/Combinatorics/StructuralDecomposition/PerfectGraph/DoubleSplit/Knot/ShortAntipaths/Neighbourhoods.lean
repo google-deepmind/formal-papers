@@ -49,12 +49,12 @@ variable {V : Type*}
 structure ShortAntipathKnot (G : SimpleGraph V) (P₁ P₂ Q₁ Q₂ : List V)
     (a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ : V) : Prop where
   knot : IsKnot G P₁ P₂ Q₁ Q₂
-  hP₁ : IsPathFrom G P₁ a₁ b₁
-  hP₂ : IsPathFrom G P₂ a₂ b₂
-  hQ₁ : IsAntipathFrom G Q₁ x₁ y₁
-  hQ₂ : IsAntipathFrom G Q₂ x₂ y₂
-  hlen₁ : pathLength Q₁ = 1
-  hlen₂ : pathLength Q₂ = 1
+  isPathFrom_P₁ : IsPathFrom G P₁ a₁ b₁
+  isPathFrom_P₂ : IsPathFrom G P₂ a₂ b₂
+  isAntipathFrom_Q₁ : IsAntipathFrom G Q₁ x₁ y₁
+  isAntipathFrom_Q₂ : IsAntipathFrom G Q₂ x₂ y₂
+  pathLength_Q₁ : pathLength Q₁ = 1
+  pathLength_Q₂ : pathLength Q₂ = 1
 
 namespace ShortAntipathKnot
 
@@ -63,12 +63,12 @@ variable {G : SimpleGraph V} {P₁ P₂ Q₁ Q₂ : List V} {a₁ b₁ a₂ b₂
 /-- `Q₁` is the two-element list `[x₁, y₁]`. -/
 private theorem q₁_eq (h : ShortAntipathKnot G P₁ P₂ Q₁ Q₂ a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂) : Q₁ = [x₁,
     y₁] :=
-  anti_eq_pair_of_length_one h.hQ₁ h.hlen₁
+  anti_eq_pair_of_length_one h.isAntipathFrom_Q₁ h.pathLength_Q₁
 
 /-- `Q₂` is the two-element list `[x₂, y₂]`. -/
 private theorem q₂_eq (h : ShortAntipathKnot G P₁ P₂ Q₁ Q₂ a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂) : Q₂ = [x₂,
     y₂] :=
-  anti_eq_pair_of_length_one h.hQ₂ h.hlen₂
+  anti_eq_pair_of_length_one h.isAntipathFrom_Q₂ h.pathLength_Q₂
 
 /-- The vertex set of `Q₁` is `{x₁, y₁}`. -/
 private theorem q₁_set (h : ShortAntipathKnot G P₁ P₂ Q₁ Q₂ a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂) :
@@ -80,34 +80,36 @@ private theorem q₂_set (h : ShortAntipathKnot G P₁ P₂ Q₁ Q₂ a₁ b₁ 
 
 /-- The two ends `a₁` and `b₁` of `P₁` are distinct. -/
 theorem a₁_ne_b₁ (h : ShortAntipathKnot G P₁ P₂ Q₁ Q₂ a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂) : a₁ ≠ b₁ := by
-  obtain ⟨-, -, -, -, -, -, h1, -⟩ := knot_labels h.knot h.hP₁ h.hP₂ h.hQ₁ h.hQ₂
-  exact isPathFrom_ends_ne h.hP₁ h1
+  obtain ⟨-, -, -, -, -, -, h1, -⟩ :=
+    knot_labels h.knot h.isPathFrom_P₁ h.isPathFrom_P₂ h.isAntipathFrom_Q₁ h.isAntipathFrom_Q₂
+  exact isPathFrom_ends_ne h.isPathFrom_P₁ h1
 
 /-- The two ends `a₂` and `b₂` of `P₂` are distinct. -/
 theorem a₂_ne_b₂ (h : ShortAntipathKnot G P₁ P₂ Q₁ Q₂ a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂) : a₂ ≠ b₂ := by
-  obtain ⟨-, -, -, -, -, -, -, h2, -⟩ := knot_labels h.knot h.hP₁ h.hP₂ h.hQ₁ h.hQ₂
-  exact isPathFrom_ends_ne h.hP₂ h2
+  obtain ⟨-, -, -, -, -, -, -, h2, -⟩ :=
+    knot_labels h.knot h.isPathFrom_P₁ h.isPathFrom_P₂ h.isAntipathFrom_Q₁ h.isAntipathFrom_Q₂
+  exact isPathFrom_ends_ne h.isPathFrom_P₂ h2
 
 /-- The two ends `x₁` and `y₁` of `Q₁` are distinct. -/
 theorem x₁_ne_y₁ (h : ShortAntipathKnot G P₁ P₂ Q₁ Q₂ a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂) : x₁ ≠ y₁ :=
-  isPathFrom_ends_ne (G := Gᶜ) h.hQ₁ (by rw [h.hlen₁])
+  isPathFrom_ends_ne (G := Gᶜ) h.isAntipathFrom_Q₁ (by rw [h.pathLength_Q₁])
 
 /-- The two ends `x₂` and `y₂` of `Q₂` are distinct. -/
 theorem x₂_ne_y₂ (h : ShortAntipathKnot G P₁ P₂ Q₁ Q₂ a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂) : x₂ ≠ y₂ :=
-  isPathFrom_ends_ne (G := Gᶜ) h.hQ₂ (by rw [h.hlen₂])
+  isPathFrom_ends_ne (G := Gᶜ) h.isAntipathFrom_Q₂ (by rw [h.pathLength_Q₂])
 
 /-- The end `a₁` lies on `P₁`. -/
 theorem a₁_mem (h : ShortAntipathKnot G P₁ P₂ Q₁ Q₂ a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂) : a₁ ∈ P₁ :=
-  (isPathFrom_ends_mem h.hP₁).1
+  (isPathFrom_ends_mem h.isPathFrom_P₁).1
 /-- The end `b₁` lies on `P₁`. -/
 theorem b₁_mem (h : ShortAntipathKnot G P₁ P₂ Q₁ Q₂ a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂) : b₁ ∈ P₁ :=
-  (isPathFrom_ends_mem h.hP₁).2
+  (isPathFrom_ends_mem h.isPathFrom_P₁).2
 /-- The end `a₂` lies on `P₂`. -/
 theorem a₂_mem (h : ShortAntipathKnot G P₁ P₂ Q₁ Q₂ a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂) : a₂ ∈ P₂ :=
-  (isPathFrom_ends_mem h.hP₂).1
+  (isPathFrom_ends_mem h.isPathFrom_P₂).1
 /-- The end `b₂` lies on `P₂`. -/
 theorem b₂_mem (h : ShortAntipathKnot G P₁ P₂ Q₁ Q₂ a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂) : b₂ ∈ P₂ :=
-  (isPathFrom_ends_mem h.hP₂).2
+  (isPathFrom_ends_mem h.isPathFrom_P₂).2
 /-- The end `x₁` lies on `Q₁`. -/
 theorem x₁_mem (h : ShortAntipathKnot G P₁ P₂ Q₁ Q₂ a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂) : x₁ ∈ Q₁ := by
   rw [h.q₁_eq]; simp
@@ -134,7 +136,7 @@ private theorem dict (h : ShortAntipathKnot G P₁ P₂ Q₁ Q₂ a₁ b₁ a₂
     (∀ u ∈ P₂, ∀ w ∈ ({x₂, y₂} : Set V),
       (G.Adj u w ↔ ((u = a₂ ∧ w = y₂) ∨ (u = b₂ ∧ w = x₂)))) := by
   obtain ⟨-, -, -, -, -, -, -, -, -, -, anti, comp, e11, e12, e21, e22, -⟩ :=
-    knot_labels h.knot h.hP₁ h.hP₂ h.hQ₁ h.hQ₂
+    knot_labels h.knot h.isPathFrom_P₁ h.isPathFrom_P₂ h.isAntipathFrom_Q₁ h.isAntipathFrom_Q₂
   exact ⟨anti, comp, e11, e12, e21, e22⟩
 
 /-- The four lists of the knot are pairwise disjoint. -/
@@ -142,7 +144,7 @@ theorem disj (h : ShortAntipathKnot G P₁ P₂ Q₁ Q₂ a₁ b₁ a₂ b₂ x�
     (∀ v ∈ P₁, v ∉ P₂) ∧ (∀ v ∈ P₁, v ∉ Q₁) ∧ (∀ v ∈ P₁, v ∉ Q₂) ∧
     (∀ v ∈ P₂, v ∉ Q₁) ∧ (∀ v ∈ P₂, v ∉ Q₂) ∧ (∀ v ∈ Q₁, v ∉ Q₂) := by
   obtain ⟨d1, d2, d3, d4, d5, d6, -⟩ :=
-    knot_labels h.knot h.hP₁ h.hP₂ h.hQ₁ h.hQ₂
+    knot_labels h.knot h.isPathFrom_P₁ h.isPathFrom_P₂ h.isAntipathFrom_Q₁ h.isAntipathFrom_Q₂
   exact ⟨d1, d2, d3, d4, d5, d6⟩
 
 /-- A vertex of `P₁` or `P₂` is different from every vertex of `Q₁` or `Q₂`. -/

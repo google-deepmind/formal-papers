@@ -35,9 +35,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
-omit [Fintype W] [DecidableEq W] in
 /-- The final vertex, with a bound proof suitable for calculations on track edges. -/
 theorem last_vertex {H : SimpleGraph W} {q : List W} {a b : W}
     (hq : IsTrackFrom H q a b) : q[q.length -
@@ -47,7 +46,6 @@ theorem last_vertex {H : SimpleGraph W} {q : List W} {a b : W}
       (by have := List.length_pos_of_ne_nil hq.1.1; omega)] at h
   exact Option.some_injective _ h
 
-omit [Fintype W] [DecidableEq W] in
 /-- Appending a new end creates the edge from the old end to the new one. -/
 private theorem concat_last_edge {q : List W} {b : W} (hq : q ≠ [])
     (hb : q.getLast? = some b) (z : W) :
@@ -65,7 +63,6 @@ private theorem concat_last_edge {q : List W} {b : W} (hq : q ≠ [])
     hl]
   simp
 
-omit [Fintype W] [DecidableEq W] in
 /-- The first edge is unchanged when a vertex is appended to a nontrivial track. -/
 private theorem concat_first_edge {q : List W} (hq : 2 ≤ q.length) (z : W) :
     s((q ++ [z])[0]'(by simp only [List.length_append, List.length_singleton]; omega),
@@ -73,7 +70,6 @@ private theorem concat_first_edge {q : List W} (hq : 2 ≤ q.length) (z : W) :
         s(q[0], q[1]) := by
   rw [List.getElem_append_left (by omega), List.getElem_append_left (by omega)]
 
-omit [DecidableEq W] [Fintype W] in
 /-- Every edge after appending one vertex is old or is the new last edge. -/
 private theorem concat_edges {q : List W} {b : W} (hq : q ≠ [])
     (hb : q.getLast? = some b) (z : W) :
@@ -90,7 +86,6 @@ private theorem concat_edges {q : List W} {b : W} (hq : q ≠ [])
       getElem_eq_of_index_eq (q ++ [z]) (by omega : k + 1 = (q ++ [z]).length - 1)]
     exact concat_last_edge hq hb z
 
-omit [DecidableEq W] [Fintype W] in
 /-- Gluing at a common end uses only edges of the two tracks. -/
 private theorem glue_edges {H : SimpleGraph W} {P R : List W} {a r b : W}
     (hP : IsTrackFrom H P a r) (hR : IsTrackFrom H R r b) :
@@ -117,12 +112,11 @@ private theorem glue_edges {H : SimpleGraph W} {P R : List W} {a r b : W}
         getElem_eq_of_index_eq R
           (by omega : k + 1 - P.length + 1 = k - P.length + 1 + 1)]
 
-omit [DecidableEq W] [Fintype W] in
 /-- Let `P` be a track from `a` to `r` whose only edge in `X` is its first edge, let `R` be a track
 from `r` to `b` with no edge in `X`, and let `bz` be an edge in `X` with `z` off both tracks. If `P`
 and `R` meet only at `r` and there is no even track between edges of `X`, then the total length of
 `P`, `R` and `bz` is odd. Both tracks have an edge, so an even total would be at least four. -/
-theorem clean_join_odd [Finite W] {H : SimpleGraph W} {X : Set (Sym2 W)}
+theorem clean_join_odd {H : SimpleGraph W} {X : Set (Sym2 W)}
     (hnotrack : NoEvenTrackBetweenEdges H X) {P R : List W} {a r b z : W}
     (hP : IsTrackFrom H P a r) (hR : IsTrackFrom H R r b)
     (hPlen : 2 ≤ P.length) (hRlen : 2 ≤ R.length)
@@ -133,7 +127,6 @@ theorem clean_join_odd [Finite W] {H : SimpleGraph W} {X : Set (Sym2 W)}
     (hRclean : ∀ e ∈ trackEdges R, e ∉ X) :
     Odd (trackLength P + trackLength R + 1) := by
   classical
-  have := Fintype.ofFinite W
   obtain ⟨hglue, hmem⟩ := isTrackFrom_append_tail
     H P R a r b hP hR hcommon
   have hz : z ∉ P ++ R.tail := by

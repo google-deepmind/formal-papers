@@ -47,7 +47,6 @@ theorem exists_two_mem_sdiff {V : Type*} [Finite V]
     {G : SimpleGraph V} (hG : MinimumImperfect G) {A B : Set V}
     (hskew : IsSkewPartition G A B) {P : Set V} (hP : IsComponent G A P) :
     ∃ a ∈ A \ P, ∃ b ∈ A \ P, a ≠ b := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hABuniv, hABdisj, hAnotconn, hBnotanti⟩ := hskew
   obtain ⟨hPA, hPconn, hPmax⟩ := hP

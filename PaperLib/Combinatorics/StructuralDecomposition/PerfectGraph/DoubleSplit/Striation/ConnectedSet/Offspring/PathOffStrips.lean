@@ -55,21 +55,20 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-- The set of neighbours of `r` for `true`, and the set of neighbours of `s` for `false`. -/
 @[expose] def pathEndNeighbours (Gx : SimpleGraph V) (r s : V) : Bool → Set V
   | true => {z : V | Gx.Adj r z}
   | false => {z : V | Gx.Adj s z}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with a striation `(S, T)`, and let `R` be an odd path from `r` to `s ≠ r` whose
 vertex set `F` lies off the striation and has no neighbours on the strips. Suppose every vertex of
 an antistrip is adjacent to `r` or to `s`, every vertex of the middle set of an antistrip is
 adjacent to both, no vertex of an end set of an antistrip is adjacent to both, and the interior of
 `R` has no neighbours on the antistrips. Then every antirung from `x` to `y` has `x` adjacent to `r`
 and `y` adjacent to `s`, or `x` adjacent to `s` and `y` adjacent to `r`. -/
-theorem antirung_ends_adj_different_path_ends [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
+theorem antirung_ends_adj_different_path_ends {Gx : SimpleGraph V} {m n : ℕ}
     {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V} {F : Set V}
     (hG : IsBerge Gx) (hL : IsStriation Gx S T)
     (hFsub : F ⊆ (striationVertices S T)ᶜ)
@@ -83,7 +82,6 @@ theorem antirung_ends_adj_different_path_ends [Finite V] {Gx : SimpleGraph V} {m
     (hQxy : IsPathFrom Gxᶜ Q x y) :
     (Gx.Adj r x ∧ Gx.Adj s y) ∨ (Gx.Adj s x ∧ Gx.Adj r y) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨a, b, hpab, haX, hbY⟩ := exists_ends_of_isSRung (T j) Q hQ
   obtain ⟨rfl, rfl⟩ := end_eq_of_same_path hQxy hpab
   have hXsub : ∀ Tx : Set V × Set V × Set V, Tx.1 ⊆ stripVertices Tx := by
@@ -103,14 +101,13 @@ theorem antirung_ends_adj_different_path_ends [Finite V] {Gx : SimpleGraph V} {m
   · exact absurd (false_of_antirung_ends_adj_same_path_end hG hL hFsub hnoS j hQ hQxy hsF hrF
       hx hy (fun h => hnx ⟨h, hx⟩) (fun h => hny ⟨h, hy⟩) (fun z hz => (hZ j z hz).1)) id
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with a striation `(S, T)`, and let `R` be an odd path from `r` to `s ≠ r` whose
 vertex set `F` lies off the striation and has no neighbours on the strips. Suppose every vertex of
 an antistrip is adjacent to `r` or to `s`, every vertex of the middle set of an antistrip is
 adjacent to both, no vertex of an end set of an antistrip is adjacent to both, and the interior of
 `R` has no neighbours on the antistrips. Then for every antistrip, its offspring vertices for the
 neighbours of `r` are complete to its offspring vertices for the neighbours of `s`. -/
-theorem offspringVertices_complete [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
+theorem offspringVertices_complete {Gx : SimpleGraph V} {m n : ℕ}
     {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V} {F : Set V}
     (hG : IsBerge Gx) (hL : IsStriation Gx S T)
     (hFsub : F ⊆ (striationVertices S T)ᶜ)
@@ -125,7 +122,6 @@ theorem offspringVertices_complete [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
     (j : Fin n) :
     Gx.IsCompleteBetween (offspringVertices Gx (T j) (pathEndNeighbours Gx r s true))
       (offspringVertices Gx (T j) (pathEndNeighbours Gx r s false)) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hstrips, hantis, -, -, -, -, -, hm2, hn2, -, -, hparall, -⟩ := id hL
   let i₀ : Fin m := ⟨0, by omega⟩
@@ -148,7 +144,6 @@ theorem offspringVertices_complete [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
           hp)
     (hXY j) hout hintanti hcomm
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with a striation `(S, T)`, and let `R` be an odd path from `r` to `s ≠ r` whose
 vertex set `F` lies off the striation and has no neighbours on the strips. Suppose every vertex of
 an antistrip is adjacent to `r` or to `s`, every vertex of the middle set of an antistrip is
@@ -156,7 +151,7 @@ adjacent to both, no vertex of an end set of an antistrip is adjacent to both, a
 `R` has no neighbours on the antistrips. Then for every antistrip, its offspring vertices for the
 neighbours of `r` and for the neighbours of `s` are disjoint. This follows from the completeness,
 since no vertex is adjacent to itself. -/
-theorem offspringVertices_disjoint [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
+theorem offspringVertices_disjoint {Gx : SimpleGraph V} {m n : ℕ}
     {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V} {F : Set V}
     (hG : IsBerge Gx) (hL : IsStriation Gx S T)
     (hFsub : F ⊆ (striationVertices S T)ᶜ)
@@ -172,12 +167,10 @@ theorem offspringVertices_disjoint [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
     Disjoint (offspringVertices Gx (T j) (pathEndNeighbours Gx r s true)) (offspringVertices Gx (T
         j) (pathEndNeighbours Gx r s false)) := by
   classical
-  have := Fintype.ofFinite V
   refine Set.disjoint_left.mpr (fun v hv hv' => ?_)
   exact absurd (offspringVertices_complete hG hL hFsub hR hodd hRset hnoS hcover hZ hXY hint j
     hv hv') Gx.irrefl
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with a striation `(S, T)`, and let `R` be an odd path from `r` to `s ≠ r` whose
 vertex set `F` lies off the striation and has no neighbours on the strips. Suppose every vertex of
 an antistrip is adjacent to `r` or to `s`, every vertex of the middle set of an antistrip is
@@ -185,7 +178,7 @@ adjacent to both, no vertex of an end set of an antistrip is adjacent to both, a
 `R` has no neighbours on the antistrips. Then either every strip forms a twist with the path strip
 of `R` on two nonempty offspring, or some strip has ends `a` and `b`, one in each end set, such that
 on every antistrip `r` has the same neighbours as `a` and `s` has the same neighbours as `b`. -/
-theorem twist_or_copy_of_path_off_strips [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
+theorem twist_or_copy_of_path_off_strips {Gx : SimpleGraph V} {m n : ℕ}
     {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V} {F : Set V}
     (hG : IsBerge Gx) (hL : IsStriation Gx S T)
     (hFsub : F ⊆ (striationVertices S T)ᶜ)
@@ -207,7 +200,6 @@ theorem twist_or_copy_of_path_off_strips [Finite V] {Gx : SimpleGraph V} {m n : 
         ((a ∈ (S i).1 ∧ b ∈ (S i).2.2) ∨ (a ∈ (S i).2.2 ∧ b ∈ (S i).1)) ∧
         (∀ (j : Fin n) (w : V), w ∈ stripVertices (T j) → (Gx.Adj r w ↔ Gx.Adj a w)) ∧
         (∀ (j : Fin n) (w : V), w ∈ stripVertices (T j) → (Gx.Adj s w ↔ Gx.Adj b w))) := by
-  have := Fintype.ofFinite V
   classical
   have hXsub : ∀ Tx : Set V × Set V × Set V, Tx.1 ⊆ stripVertices Tx := by
     rintro ⟨X, Z, Y⟩ z hz; exact Or.inl (Or.inl hz)

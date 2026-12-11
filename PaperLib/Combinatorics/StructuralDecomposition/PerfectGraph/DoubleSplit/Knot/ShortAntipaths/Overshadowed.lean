@@ -57,9 +57,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- The single vertex of a one-edge branch is the vertex carried by that edge. -/
 private theorem adj_of_short_branch {G : SimpleGraph V} {n : ℕ} {H : SimpleGraph (Fin n)}
     {K : Set V}
@@ -80,7 +79,6 @@ private theorem adj_of_short_branch {G : SimpleGraph V} {n : ℕ} {H : SimpleGra
   subst hpair
   exact ⟨he, hxe.symm⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- Adjacency in `G` between two vertices of the appearance is adjacency in `L(H)`. -/
 private theorem adj_iff {G : SimpleGraph V} {n : ℕ} {H : SimpleGraph (Fin n)} {K : Set V}
     (phi : H.lineGraph ≃g G.induce K) (a b : H.edgeSet) :
@@ -96,7 +94,6 @@ private theorem lineGraph_adj_iff' {n : ℕ} {H : SimpleGraph (Fin n)} (a b : H.
   · rintro ⟨h, w, h1, h2⟩; exact ⟨h.symm, w, h1, h2⟩
   · rintro ⟨h, w, h1, h2⟩; exact ⟨h.symm, w, h1, h2⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- Membership in the clique `N c` of the appearance, unfolded. -/
 private theorem mem_N_iff {G : SimpleGraph V} {n : ℕ} {H : SimpleGraph (Fin n)} {K : Set V}
     {phi : H.lineGraph ≃g G.induce K} {N : Fin n → Set V}
@@ -108,13 +105,12 @@ private theorem mem_N_iff {G : SimpleGraph V} {n : ℕ} {H : SimpleGraph (Fin n)
   exact ⟨fun ⟨e, he, hinc, hv⟩ => ⟨e, he, hinc.2, hv⟩,
     fun ⟨e, he, hinc, hv⟩ => ⟨e, he, ⟨he, hinc⟩, hv⟩⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- **A vertex of `K` cannot be complete to `N c \ x` when `c` is a branch-vertex.**
 
 `N c \ x` is the image of the at least two edges of `H` at `c` other than `d₁d₂`; a vertex of
 `K` adjacent to all of them would be an edge of `H` containing two distinct neighbours of `c`,
 so `H` would have a triangle. -/
-private theorem not_complete_of_mem_K [Finite V] {G : SimpleGraph V} {n : ℕ} {H : SimpleGraph
+private theorem not_complete_of_mem_K {G : SimpleGraph V} {n : ℕ} {H : SimpleGraph
     (Fin n)}
     {K : Set V}
     (phi : H.lineGraph ≃g G.induce K) (col : H.Coloring (Fin 2)) {N : Fin n → Set V}
@@ -123,7 +119,6 @@ private theorem not_complete_of_mem_K [Finite V] {G : SimpleGraph V} {n : ℕ} {
     {c c' : Fin n} (hdeg : 3 ≤ (H.neighborSet c).ncard) (hcc' : H.Adj c c')
     {x : V} (hx : (↑(phi ⟨s(c, c'), hcc'⟩) : V) = x)
     {v : V} (hv : v ∈ K) (hvx : v ≠ x) (hall : ∀ w ∈ N c \ {x}, G.Adj v w) : False := by
-  have := Fintype.ofFinite V
   classical
   set f : H.edgeSet := phi.symm ⟨v, hv⟩ with hf
   have hphif : (↑(phi f) : V) = v := by rw [hf]; simp
@@ -175,14 +170,12 @@ private theorem not_complete_of_mem_K [Finite V] {G : SimpleGraph V} {n : ℕ} {
     have hfin : ∀ a b d : Fin 2, a ≠ b → a ≠ d → b ≠ d → False := by decide
     exact hfin _ _ _ c1 c2 c3
 
-omit [DecidableEq V] [Fintype V] in
 /-- Every vertex of `K` has two distinct neighbours in `K`. -/
-private theorem two_neighbours_in_K [Finite V] {G : SimpleGraph V} {n : ℕ} {H : SimpleGraph (Fin n)}
+private theorem two_neighbours_in_K {G : SimpleGraph V} {n : ℕ} {H : SimpleGraph (Fin n)}
     {K : Set V}
     (phi : H.lineGraph ≃g G.induce K) (hdeg2 : ∀ w : Fin n, 2 ≤ (H.neighborSet w).ncard)
     (v : V) (hv : v ∈ K) :
     ∃ y₁ y₂ : V, y₁ ∈ K ∧ y₂ ∈ K ∧ G.Adj v y₁ ∧ G.Adj v y₂ ∧ y₁ ≠ y₂ := by
-  have := Fintype.ofFinite V
   classical
   have hother : ∀ w z : Fin n, H.Adj w z → ∃ t : Fin n, H.Adj w t ∧ t ≠ z := by
     intro w z hwz
@@ -229,9 +222,8 @@ private theorem two_neighbours_in_K [Finite V] {G : SimpleGraph V} {n : ℕ} {H 
   · intro hcon
     exact hne₁₂ (phi.injective (Subtype.ext hcon))
 
-omit [DecidableEq V] [Fintype V] in
 /-- The path `P` is disjoint from the appearance `K`. -/
-private theorem path_off_appearance [Finite V] {G : SimpleGraph V} {n : ℕ} {H : SimpleGraph (Fin n)}
+private theorem path_off_appearance {G : SimpleGraph V} {n : ℕ} {H : SimpleGraph (Fin n)}
     {K : Set V}
     (phi : H.lineGraph ≃g G.induce K) (col : H.Coloring (Fin 2))
     (hdeg2 : ∀ w : Fin n, 2 ≤ (H.neighborSet w).ncard) {N : Fin n → Set V}
@@ -245,7 +237,6 @@ private theorem path_off_appearance [Finite V] {G : SimpleGraph V} {n : ℕ} {H 
     (hno : ∀ u ∈ P, ∀ v ∈ K, v ≠ x → G.Adj u v →
       (u = p₁ ∧ v ∈ N d₁ \ {x}) ∨ (u = p₂ ∧ v ∈ N d₂ \ {x})) :
     ∀ u ∈ P, u ∉ K := by
-  have := Fintype.ofFinite V
   classical
   -- the two cliques meet exactly in `x`
   have hinter : ∀ v : V, v ∈ N d₁ → v ∈ N d₂ → v = x := by
@@ -320,16 +311,14 @@ private theorem path_off_appearance [Finite V] {G : SimpleGraph V} {n : ℕ} {H 
 
 /-! ### Deleting the short branch from the appearance -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- **Deleting one edge of `H` deletes the vertex it carries from `L(H)`.** -/
-private theorem deleted_iso [Finite V] {G : SimpleGraph V} {n : ℕ} {H : SimpleGraph (Fin n)}
+private theorem deleted_iso {G : SimpleGraph V} {n : ℕ} {H : SimpleGraph (Fin n)}
     {K : Set V}
     (phi : H.lineGraph ≃g G.induce K) {d₁ d₂ : Fin n} (hadj : H.Adj d₁ d₂)
     {x : V} (hx : (↑(phi ⟨s(d₁, d₂), hadj⟩) : V) = x) :
     ∃ phi₀ : (H.deleteEdges {s(d₁, d₂)}).lineGraph ≃g G.induce (K \ {x}),
       ∀ (e : Sym2 (Fin n)) (he : e ∈ (H.deleteEdges {s(d₁, d₂)}).edgeSet)
         (he' : e ∈ H.edgeSet), (↑(phi₀ ⟨e, he⟩) : V) = (↑(phi ⟨e, he'⟩) : V) := by
-  have := Fintype.ofFinite V
   classical
   set H₀ : SimpleGraph (Fin n) := H.deleteEdges {s(d₁, d₂)} with hH₀
   have hsub : ∀ {e : Sym2 (Fin n)}, e ∈ H₀.edgeSet → e ∈ H.edgeSet := by
@@ -538,7 +527,7 @@ private theorem ext_interior_degree [Finite Z] (hext : IsBranchExtension H₀ c�
   have hzq : z ∈ qq := mem_track_of_mem_trackInterior
       hz
   obtain ⟨j, hj, hjz⟩ := List.mem_iff_getElem.mp hzq
-  have hzrange : z ∉ Set.range rho := hext.newInterior z hz
+  have hzrange : z ∉ Set.range rho := hext.notMem_range z hz
   have hsub : D.neighborSet z ⊆ {qq.getD (j + 1) z, qq.getD (j - 1) z} := by
     intro w hw
     have hadj : D.Adj z w := hw
@@ -576,7 +565,7 @@ private theorem ext_end_degree [Finite W] [Finite Z] (hext : IsBranchExtension H
   obtain ⟨u₁, hu₁, u₂, hu₂, h12⟩ := hnt
   have hz : qq[1]'(by omega) ∈ trackInterior qq :=
     mem_trackInterior_getElem qq 0 (by omega)
-  have hznew : qq[1]'(by omega) ∉ Set.range rho := hext.newInterior _ hz
+  have hznew : qq[1]'(by omega) ∉ Set.range rho := hext.notMem_range _ hz
   have hhead : qq[0]'(by omega) = rho c₁ :=
     track_head hext.track (by omega)
   have hadjnew : D.Adj (rho c₁) (qq[1]'(by omega)) := by
@@ -586,8 +575,8 @@ private theorem ext_end_degree [Finite W] [Finite Z] (hext : IsBranchExtension H
   have hsub : ({rho u₁, rho u₂, qq[1]'(by omega)} : Set Z) ⊆ D.neighborSet (rho c₁) := by
     intro w hw
     rcases hw with rfl | rfl | rfl
-    · exact hext.oldAdj _ _ hu₁
-    · exact hext.oldAdj _ _ hu₂
+    · exact hext.map_adj _ _ hu₁
+    · exact hext.map_adj _ _ hu₂
     · exact hadjnew
   have hcard : ({rho u₁, rho u₂, qq[1]'(by omega)} : Set Z).ncard = 3 := by
     rw [Set.ncard_eq_three]
@@ -598,7 +587,6 @@ private theorem ext_end_degree [Finite W] [Finite Z] (hext : IsBranchExtension H
 
 end Extension
 
-omit [Fintype V] [DecidableEq V] in
 /-- The set of edges at a vertex that a fixed vertex of `G` misses transports along `θ`. -/
 private theorem transport_subsingleton {G : SimpleGraph V} {α β : Type*} {D : SimpleGraph α}
     {D' : SimpleGraph β} (θ : D ≃g D') {K : Set V} (psi : D.lineGraph ≃g G.induce K)
@@ -653,13 +641,13 @@ private theorem ext_symm {W Z : Type*} {H₀ : SimpleGraph W} {D : SimpleGraph Z
     {qq : List Z} {c₁ c₂ : W} (hext : IsBranchExtension H₀ c₁ c₂ D rho qq) :
     IsBranchExtension H₀ c₂ c₁ D rho qq.reverse where
   inj := hext.inj
-  oldAdj := hext.oldAdj
+  map_adj := hext.map_adj
   track := isTrackFrom_reverse hext.track
   length := by simpa using hext.length
-  newInterior := by
+  notMem_range := by
     intro z hz
     rw [trackInterior_reverse, List.mem_reverse] at hz
-    exact hext.newInterior z hz
+    exact hext.notMem_range z hz
   cover := by
     intro z
     rcases hext.cover z with h | h
@@ -670,13 +658,12 @@ private theorem ext_symm {W Z : Type*} {H₀ : SimpleGraph W} {D : SimpleGraph Z
   edges := by
     rw [hext.edges, trackEdges_reverse]
 
-omit [DecidableEq V] [Fintype V] in
 /-- **The deleted vertex sees all but one of the edges at an end of the new branch.**
 
 The old edges of `D` at `c` are the edges of `H` at `c` other than `cc'`, and each of them
 meets `cc'`, so the vertex `x` carried by `cc'` is adjacent in `G` to each of them.  The only
 other edge of `D` at `c` is the first edge of the new track. -/
-private theorem miss_subsingleton [Finite V] {n m : ℕ} {G : SimpleGraph V} {H : SimpleGraph (Fin n)}
+private theorem miss_subsingleton {n m : ℕ} {G : SimpleGraph V} {H : SimpleGraph (Fin n)}
     {K : Set V}
     (phi : H.lineGraph ≃g G.induce K) {H₀ : SimpleGraph (Fin n)}
     (hH₀ : ∀ e : Sym2 (Fin n), e ∈ H₀.edgeSet → e ∈ H.edgeSet)
@@ -693,7 +680,6 @@ private theorem miss_subsingleton [Finite V] {n m : ℕ} {G : SimpleGraph V} {H 
     (incidentEdges D (Sum.inl c) \
       {f : Sym2 (Fin n ⊕ Fin m) | ∃ hf : f ∈ D.edgeSet,
         G.Adj x (↑(psi ⟨f, hf⟩) : V)}).Subsingleton := by
-  have := Fintype.ofFinite V
   classical
   have hlen2 : 2 ≤ qq.length := hext.length
   have hhead : qq[0]'(by omega) = Sum.inl c :=
@@ -730,14 +716,12 @@ private theorem miss_subsingleton [Finite V] {n m : ℕ} {G : SimpleGraph V} {H 
 
 /-! ### Transporting an overshadowed appearance along an isomorphism of the host -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- Overshadowing is a property of the appearance, not of the vertex type of the host. -/
-private theorem overshadowed_map [Finite V] {G : SimpleGraph V} {α β : Type*} {D : SimpleGraph α}
+private theorem overshadowed_map {G : SimpleGraph V} {α β : Type*} {D : SimpleGraph α}
     {D' : SimpleGraph β} (θ : D ≃g D') {K : Set V} (psi : D.lineGraph ≃g G.induce K)
     (h : IsOvershadowedAppearance G D K psi) :
     IsOvershadowedAppearance G D' K ((lineGraphIso
         θ).symm.trans psi) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨B, b₁, b₂, hbranch, htrack, hodd, hlong, v, hv₁, hv₂⟩ := h
   have hlen : trackLength (B.map θ) = trackLength B := by
@@ -836,11 +820,10 @@ private theorem isBranch_of_replaced_edge {n m : ℕ} {H : SimpleGraph (Fin n)}
 
 /-! ### The construction -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- Deleting the edge `s(d₁, d₂)` from `H` and adjoining `P` as a new branch yields an extended
 host graph `D`, track `qq`, and line-graph isomorphism `psi` agreeing with `phi` on surviving
 edges. -/
-private lemma exists_replaced_edge_extension [Finite V] {G : SimpleGraph V} {n : ℕ}
+private lemma exists_replaced_edge_extension {G : SimpleGraph V} {n : ℕ}
     {H : SimpleGraph (Fin n)} {K : Set V} (phi : H.lineGraph ≃g G.induce K)
     {N : Fin n → Set V}
     (hN : ∀ c, N c = {v : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
@@ -861,7 +844,6 @@ private lemma exists_replaced_edge_extension [Finite V] {G : SimpleGraph V} {n :
         (hd : Sym2.map (@Sum.inl (Fin n) (Fin (P.length - 1))) e ∈ D.edgeSet),
         (↑(psi ⟨Sym2.map (@Sum.inl (Fin n) (Fin (P.length - 1))) e, hd⟩) : V)
           = (↑(phi ⟨e, he⟩) : V)) := by
-  have := Fintype.ofFinite V
   intro H₀
   have hH₀sub : ∀ e : Sym2 (Fin n), e ∈ H₀.edgeSet → e ∈ H.edgeSet := fun e he => by
     rw [SimpleGraph.edgeSet_deleteEdges] at he; exact he.1
@@ -900,14 +882,13 @@ private lemma exists_replaced_edge_extension [Finite V] {G : SimpleGraph V} {n :
   exact ⟨D, qq, psi, hext, hqqlen, fun e he₀ he hd => by
     rw [hcompat0 e he₀ hd, hphi₀ e he₀ he]⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `L(H)` be an appearance of `K₄` in `G`, given by `φ`, with cliques `N c`. Let `q` be a track
 from the branch-vertex `d₁` to the branch-vertex `d₂` that carries the path `R`, where `N d₁` and `N
 d₂` both meet `R` only in `x`. Let `P` be a path of even length from `p₁` to `p₂`, with `p₁ ≠ p₂`.
 Suppose `p₁` is complete to `N d₁` minus `x`, `p₂` is complete to `N d₂` minus `x`, and these are
 the only edges from `P` to `K` other than edges to `x`. Then `G` has an overshadowed appearance of
 `K₄`. -/
-theorem exists_overshadowed_of_even_path_at_edge_branch [Finite V] (G : SimpleGraph V) {n : ℕ}
+theorem exists_overshadowed_of_even_path_at_edge_branch (G : SimpleGraph V) {n : ℕ}
     (H : SimpleGraph (Fin n)) (K : Set V) (phi : H.lineGraph ≃g G.induce K)
     (happ : IsAppearance G (⊤ : SimpleGraph (Fin 4)) H K) (N : Fin n → Set V)
     (hN : ∀ c, N c = {v : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
@@ -928,7 +909,6 @@ theorem exists_overshadowed_of_even_path_at_edge_branch [Finite V] (G : SimpleGr
       (psi : H'.lineGraph ≃g G.induce K'),
       IsAppearance G (⊤ : SimpleGraph (Fin 4)) H' K' ∧
         IsOvershadowedAppearance G H' K' psi := by
-  have := Fintype.ofFinite V
   classical
   have hx₁ : x ∈ N d₁ := (hR₁.symm.subset (Set.mem_singleton x)).1
   have hxRmem : x ∈ {v | v ∈ R} := (hR₁.symm.subset (Set.mem_singleton x)).2

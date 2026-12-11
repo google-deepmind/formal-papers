@@ -25,7 +25,7 @@ internal vertex of a window lies in the window.
 
 ## Main definitions
 
-* `Outside`: the vertices that are not internal to a track
+* `trackExterior`: the vertices that are not internal to a track
 * `outsideGraph`: the graph with the edges and internal vertices of a track removed
 
 ## Main results
@@ -45,20 +45,19 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
 /-- The vertices that remain when the interior of `C` is removed. -/
-@[expose] def Outside (C : List W) : Set W := {v | v ∉ trackInterior C}
+@[expose] def trackExterior (C : List W) : Set W := {v | v ∉ trackInterior C}
 
 /-- The graph obtained from `H` by deleting the edges and internal vertices of `C`, on the vertex
-type `Outside C`. -/
-@[expose] def outsideGraph (H : SimpleGraph W) (C : List W) : SimpleGraph (Outside C) :=
-  (H.deleteEdges (trackEdges C)).induce (Outside C)
+type `trackExterior C`. -/
+@[expose] def outsideGraph (H : SimpleGraph W) (C : List W) : SimpleGraph (trackExterior C) :=
+  (H.deleteEdges (trackEdges C)).induce (trackExterior C)
 
-omit [Fintype W] [DecidableEq W] in
 /-- Neither end of a track is an internal vertex. -/
 theorem ends_outside {H : SimpleGraph W} {C : List W} {c₁ c₂ : W}
-    (hC : IsTrackFrom H C c₁ c₂) : c₁ ∈ Outside C ∧ c₂ ∈ Outside C := by
+    (hC : IsTrackFrom H C c₁ c₂) : c₁ ∈ trackExterior C ∧ c₂ ∈ trackExterior C := by
   obtain ⟨⟨hCne, hCnd, _⟩, _, hClast⟩ := id hC
   have hpos : 0 < C.length := List.length_pos_of_ne_nil hCne
   have hh := track_head hC hpos
@@ -75,14 +74,12 @@ theorem ends_outside {H : SimpleGraph W} {C : List W} {c₁ c₂ : W}
     have hi := hCnd.getElem_inj_iff.mp (hkc.trans hl.symm)
     omega
 
-omit [DecidableEq W] [Fintype W] in
 /-- Every edge at an internal vertex of the window is an edge of the window. -/
 theorem internal_incident_subset [Finite W] {H : SimpleGraph W} {B : List W} (hB : IsBranch H B)
     {i j : ℕ} (hij : i < j) (hj : j < B.length) {w : W}
     (hw : w ∈ trackInterior (trackSlice B i j)) :
     incidentEdges H w ⊆ trackEdges (trackSlice B i j) := by
   classical
-  have := Fintype.ofFinite W
   obtain ⟨⟨_, hnd, _⟩, _, _⟩ := id hB
   obtain ⟨k, hk, hik, hkj, hkw⟩ := (mem_trackInterior_trackSlice_iff hj (by omega)).mp hw
   intro e he
@@ -105,24 +102,20 @@ theorem internal_incident_subset [Finite W] {H : SimpleGraph W} {B : List W} (hB
     getElem_eq_of_index_eq B hidx1, getElem_eq_of_index_eq B hidx2]
   exact hel
 
-omit [DecidableEq W] [Fintype W] in
 /-- Edges outside the window have both ends among the remaining vertices. -/
 theorem outside_edge_ends [Finite W] {H : SimpleGraph W} {B : List W} (hB : IsBranch H B)
     {i j : ℕ} (hij : i < j) (hj : j < B.length) {e : Sym2 W}
     (he : e ∈ H.edgeSet) (heC : e ∉ trackEdges (trackSlice B i j)) :
-    ∀ w ∈ e, w ∈ Outside (trackSlice B i j) := by
+    ∀ w ∈ e, w ∈ trackExterior (trackSlice B i j) := by
   classical
-  have := Fintype.ofFinite W
   intro w hw hint
   exact heC (internal_incident_subset hB hij hj hint ⟨he, hw⟩)
 
-omit [DecidableEq W] [Fintype W] in
 /-- An edge joining the two ends of the window must itself belong to the window. -/
 theorem end_edge_in_window [Finite W] {H : SimpleGraph W} (hc3 : CyclicallyThreeConnected H)
     {B : List W} (hB : IsBranch H B) {i j : ℕ} (hij : i < j) (hj : j < B.length)
     (hadj : H.Adj B[i] B[j]) : s(B[i], B[j]) ∈ trackEdges (trackSlice B i j) := by
   classical
-  have := Fintype.ofFinite W
   have hed : s(B[i], B[j]) ∈ trackEdges B := by
     by_cases hi : i = 0
     · by_cases hjend : j = B.length - 1
@@ -156,10 +149,9 @@ theorem end_edge_in_window [Finite W] {H : SimpleGraph W} (hc3 : CyclicallyThree
   rw [getElem_trackSlice B (by omega) (by omega), getElem_trackSlice B (by omega) (by omega),
     getElem_eq_of_index_eq B hidx1, getElem_eq_of_index_eq B hidx2]
 
-omit [Fintype W] [DecidableEq W] in
 /-- The incident edges of `H'`, read as edges of `H`. -/
-theorem incident_lift_iff {H : SimpleGraph W} {C : List W} (c : Outside C)
-    (e : Sym2 (Outside C)) :
+theorem incident_lift_iff {H : SimpleGraph W} {C : List W} (c : trackExterior C)
+    (e : Sym2 (trackExterior C)) :
     e ∈ incidentEdges (outsideGraph H C) c ↔
       Sym2.map Subtype.val e ∈ incidentEdges H c.val \ trackEdges C := by
   induction e using Sym2.ind with
@@ -169,17 +161,15 @@ theorem incident_lift_iff {H : SimpleGraph W} {C : List W} (c : Outside C)
       Sym2.mem_iff, Subtype.ext_iff]
     tauto
 
-omit [Fintype W] [DecidableEq W] in
 /-- An edge whose ends remain in the graph lifts to the induced vertex type. -/
-theorem lift_edge {C : List W} {e : Sym2 W} (he : ∀ w ∈ e, w ∈ Outside C) :
-    ∃ e' : Sym2 (Outside C), Sym2.map Subtype.val e' = e := by
+theorem lift_edge {C : List W} {e : Sym2 W} (he : ∀ w ∈ e, w ∈ trackExterior C) :
+    ∃ e' : Sym2 (trackExterior C), Sym2.map Subtype.val e' = e := by
   induction e using Sym2.ind with
   | _ u v =>
     exact ⟨s(⟨u, he u (by simp)⟩, ⟨v, he v (by simp)⟩), rfl⟩
 
-omit [Fintype W] [DecidableEq W] in
 /-- A track in `H'` lifts to a track of `H` using no edge of `C`. -/
-theorem lift_track {H : SimpleGraph W} {C : List W} {q : List (Outside C)}
+theorem lift_track {H : SimpleGraph W} {C : List W} {q : List (trackExterior C)}
     (hq : IsTrackList (outsideGraph H C) q) :
     IsTrackList H (q.map Subtype.val) ∧
       Disjoint (trackEdges (q.map Subtype.val)) (trackEdges C) := by

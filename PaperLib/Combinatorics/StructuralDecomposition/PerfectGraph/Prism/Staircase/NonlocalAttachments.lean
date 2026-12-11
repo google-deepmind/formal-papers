@@ -211,7 +211,6 @@ theorem major_or_banister_or_star_path_of_not_local [Finite V] (G : SimpleGraph 
         (IsRightStar G A C B u ∧ (∃ x ∈ R₀, x ≠ b₀ ∧ G.Adj v x) ∧
           G.IsAntiCompleteBetween {w : V | w ∈ R ∧ w ≠ u} (A ∪ B ∪ C)))) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨F', f, f₁, fk, hFsub, hFoutside, hF'conn, hF'nonlocal, hminimal,
       hFvertices, hpath, hpackage⟩ :=
     exists_minimal_nonlocal_path G A C B a₀ b₀ R₀ F hK.1 hFK hFconn hFloc

@@ -49,23 +49,21 @@ open PaperLib.SimpleGraph (IsBerge)
 /-- A path that replaces the rung of a branch, attached as in the first replacement pattern, has the
 parity of that rung. A second track between the ends of the branch closes the path into a hole,
 which is even since `G` is Berge. -/
-theorem rung_replacement_parity_of_berge {V U W : Type*} [Finite V] [Finite U] [Finite W]
+theorem rung_replacement_parity_of_berge {V U W : Type*} [Finite U] [Finite W]
     (G : SimpleGraph V) (hG : IsBerge G) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (H : SimpleGraph W) (K : Set V) (φ : H.lineGraph ≃g G.induce K)
     (happ : IsAppearance G J H K)
     (t : List W) (b₁ b₂ : W) (hb₁ : b₁ ∈ branchVertices H) (hb₂ : b₂ ∈ branchVertices H)
     (ht : IsBranch H t) (htf : IsTrackFrom H t b₁ b₂) (h2 : 2 ≤ t.length)
     (r₁ r₂ : V)
-    (hr₁ : NSet G H K φ b₁ ∩ {x : V | x ∈ trackRung φ t ht.1} = {r₁})
-    (hr₂ : NSet G H K φ b₂ ∩ {x : V | x ∈ trackRung φ t ht.1} = {r₂})
+    (hr₁ : vertexStar G H K φ b₁ ∩ {x : V | x ∈ trackRung φ t ht.1} = {r₁})
+    (hr₂ : vertexStar G H K φ b₂ ∩ {x : V | x ∈ trackRung φ t ht.1} = {r₂})
     (R' : List V) (r₁' r₂' : V) (hR' : IsPathFrom G R' r₁' r₂') (hne : r₁' ≠ r₂')
     (hdisj : ∀ x ∈ R', x ∈ K → x ∈ trackRung φ t ht.1)
     (hboundary : ∀ x ∈ R', ∀ y ∈ K, y ∉ trackRung φ t ht.1 →
-      (G.Adj x y ↔ (x = r₁' ∧ y ∈ NSet G H K φ b₁ \ {r₁}) ∨
-        (x = r₂' ∧ y ∈ NSet G H K φ b₂ \ {r₂}))) :
+      (G.Adj x y ↔ (x = r₁' ∧ y ∈ vertexStar G H K φ b₁ \ {r₁}) ∨
+        (x = r₂' ∧ y ∈ vertexStar G H K φ b₂ \ {r₂}))) :
     Even (pathLength R') ↔ Even (pathLength (trackRung φ t ht.1)) :=
-  haveI := Fintype.ofFinite V
-  haveI := Fintype.ofFinite W
   open scoped Classical in
   parity_from_return_track
     G hG hJ K φ happ t b₁ b₂ hb₁ hb₂ ht htf h2 r₁ r₂ hr₁ hr₂ R' r₁' r₂' hR' hne hdisj hboundary
@@ -73,7 +71,7 @@ theorem rung_replacement_parity_of_berge {V U W : Type*} [Finite V] [Finite U] [
 /-- When the replaced branch is the distinguished branch, the clique at `c₁` loses the rung end `r₁`
 and gains the end `p₁` of the new path. For each pair of other vertices of the clique there are two
 prisms, one through the old rung and one through the new path, related by rung replacement. -/
-theorem distinguished_branch_single_clique_swap {V U W : Type*} [Finite V] [Finite U]
+theorem distinguished_branch_single_clique_swap {V U W : Type*} [Finite U]
     [Finite W]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (H : SimpleGraph W) (K : Set V) (φ : H.lineGraph ≃g G.induce K)
@@ -81,27 +79,24 @@ theorem distinguished_branch_single_clique_swap {V U W : Type*} [Finite V] [Fini
     (B : List W) (c₁ c₂ : W) (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
     (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B)
     (r₁ r₂ p₁ : V)
-    (hr₁ : NSet G H K φ c₁ ∩ {x : V | x ∈ trackRung φ B hbranch.1} = {r₁})
-    (hr₂ : NSet G H K φ c₂ ∩ {x : V | x ∈ trackRung φ B hbranch.1} = {r₂})
+    (hr₁ : vertexStar G H K φ c₁ ∩ {x : V | x ∈ trackRung φ B hbranch.1} = {r₁})
+    (hr₂ : vertexStar G H K φ c₂ ∩ {x : V | x ∈ trackRung φ B hbranch.1} = {r₂})
     (hp₁K : p₁ ∉ K)
     (R' : List V) (hR' : IsPathFrom G R' p₁ r₂)
     (hboundary : ∀ x ∈ R', ∀ y ∈ K, y ∉ trackRung φ B hbranch.1 →
-      (G.Adj x y ↔ (x = p₁ ∧ y ∈ NSet G H K φ c₁ \ {r₁}) ∨
-        (x = r₂ ∧ y ∈ NSet G H K φ c₂ \ {r₂})))
+      (G.Adj x y ↔ (x = p₁ ∧ y ∈ vertexStar G H K φ c₁ \ {r₁}) ∨
+        (x = r₂ ∧ y ∈ vertexStar G H K φ c₂ \ {r₂})))
     (hR'even : Even (pathLength R')) (hR'len : 2 ≤ pathLength R') :
-    SingleCliqueSwap G (NSet G H K φ c₁) (NSet G H K φ c₂)
-      ((NSet G H K φ c₁ \ {r₁}) ∪ {p₁}) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
+    SingleCliqueSwap G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂)
+      ((vertexStar G H K φ c₁ \ {r₁}) ∪ {p₁}) := by
   classical
-  have hr₁N : r₁ ∈ NSet G H K φ c₁ := by
-    have : r₁ ∈ NSet G H K φ c₁ ∩ {v : V | v ∈ trackRung φ B hbranch.1} := by rw [hr₁]; rfl
+  have hr₁N : r₁ ∈ vertexStar G H K φ c₁ := by
+    have : r₁ ∈ vertexStar G H K φ c₁ ∩ {v : V | v ∈ trackRung φ B hbranch.1} := by rw [hr₁]; rfl
     exact this.1
-  have hr₂N : r₂ ∈ NSet G H K φ c₂ := by
-    have : r₂ ∈ NSet G H K φ c₂ ∩ {v : V | v ∈ trackRung φ B hbranch.1} := by rw [hr₂]; rfl
+  have hr₂N : r₂ ∈ vertexStar G H K φ c₂ := by
+    have : r₂ ∈ vertexStar G H K φ c₂ ∩ {v : V | v ∈ trackRung φ B hbranch.1} := by rw [hr₂]; rfl
     exact this.1
-  have hp₁N₁ : p₁ ∉ NSet G H K φ c₁ := fun h =>
+  have hp₁N₁ : p₁ ∉ vertexStar G H K φ c₁ := fun h =>
     hp₁K (nset_subset_K G H K φ c₁ h)
   have hpair := swap_prism_pair
     G J hJ H K φ happ B c₁ c₂ hbranch hfrom hodd hlen r₁ r₂ p₁ hr₁ hr₂ hp₁K
@@ -124,8 +119,8 @@ theorem distinguished_branch_single_clique_swap {V U W : Type*} [Finite V] [Fini
     exact ⟨bb, Rg, P₁, P₂, R', hbb0 ▸ hr₂N, hbb1, hbb2, hne01, hne02, hne12, hprism1,
       hevRg, hevP₁, hevP₂, hlRg, hlP₁, hlP₂, hbb0 ▸ hR', hprism2⟩
   · intro x hx z hz hxz _
-    have hconv : ∀ w : V, w ∈ ((NSet G H K φ c₁ \ {r₁}) ∪ {p₁}) \ {p₁} →
-        w ∈ NSet G H K φ c₁ \ {r₁} := by
+    have hconv : ∀ w : V, w ∈ ((vertexStar G H K φ c₁ \ {r₁}) ∪ {p₁}) \ {p₁} →
+        w ∈ vertexStar G H K φ c₁ \ {r₁} := by
       rintro w ⟨hw, hwp⟩
       rcases hw with h | h
       · exact h
@@ -139,7 +134,7 @@ theorem distinguished_branch_single_clique_swap {V U W : Type*} [Finite V] [Fini
 /-- When the replaced branch is a different branch that shares the end `c₁` with the distinguished
 branch, only the clique at `c₁` changes. It loses the rung end `r` and gains `p`, and the two
 changes come with prisms related by rung replacement. -/
-theorem shared_end_single_clique_swap {V U W : Type*} [Finite V] [Finite U]
+theorem shared_end_single_clique_swap {V U W : Type*} [Finite U]
     [Finite W]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (H : SimpleGraph W) (K : Set V) (φ : H.lineGraph ≃g G.induce K)
@@ -150,21 +145,18 @@ theorem shared_end_single_clique_swap {V U W : Type*} [Finite V] [Finite U]
     (hne : trackEdges t ≠ trackEdges B)
     (Rt : List V) (hRt : IsPathList G Rt) (hRtset : {x : V | x ∈ Rt} = rungSet G H K φ t)
     (r₁ r₂ s₁ s₂ : V)
-    (hr₁ : NSet G H K φ b₁ ∩ {x : V | x ∈ Rt} = {r₁})
-    (hr₂ : NSet G H K φ b₂ ∩ {x : V | x ∈ Rt} = {r₂})
+    (hr₁ : vertexStar G H K φ b₁ ∩ {x : V | x ∈ Rt} = {r₁})
+    (hr₂ : vertexStar G H K φ b₂ ∩ {x : V | x ∈ Rt} = {r₂})
     (R' : List V) (hR' : IsPathFrom G R' s₁ s₂)
     (hdisj : ∀ x ∈ R', x ∈ K → x ∈ Rt)
     (hbdry : ∀ x ∈ R', ∀ y ∈ K, y ∉ Rt →
-      (G.Adj x y ↔ (x = s₁ ∧ y ∈ NSet G H K φ b₁ \ {r₁}) ∨
-        (x = s₂ ∧ y ∈ NSet G H K φ b₂ \ {r₂})))
+      (G.Adj x y ↔ (x = s₁ ∧ y ∈ vertexStar G H K φ b₁ \ {r₁}) ∨
+        (x = s₂ ∧ y ∈ vertexStar G H K φ b₂ \ {r₂})))
     (hpar : Even (pathLength R') ↔ Even (pathLength Rt))
     (r p : V) (hpK : p ∉ K)
     (hshared : (c₁ = b₁ ∧ r = r₁ ∧ p = s₁) ∨ (c₁ = b₂ ∧ r = r₂ ∧ p = s₂)) :
-    SingleCliqueSwap G (NSet G H K φ c₁) (NSet G H K φ c₂)
-      ((NSet G H K φ c₁ \ {r}) ∪ {p}) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
+    SingleCliqueSwap G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂)
+      ((vertexStar G H K φ c₁ \ {r}) ∪ {p}) := by
   classical
   rcases hshared with ⟨hc, hrr, hpp⟩ | ⟨hc, hrr, hpp⟩
   · subst hc; subst hrr; subst hpp
@@ -183,8 +175,8 @@ theorem shared_end_single_clique_swap {V U W : Type*} [Finite V] [Finite U]
     have hdisj' : ∀ x ∈ R'.reverse, x ∈ K → x ∈ Rt := fun x hx =>
       hdisj x (List.mem_reverse.mp hx)
     have hbdry' : ∀ x ∈ R'.reverse, ∀ y ∈ K, y ∉ Rt →
-        (G.Adj x y ↔ (x = p ∧ y ∈ NSet G H K φ c₁ \ {r}) ∨
-          (x = s₁ ∧ y ∈ NSet G H K φ b₁ \ {r₁})) := by
+        (G.Adj x y ↔ (x = p ∧ y ∈ vertexStar G H K φ c₁ \ {r}) ∨
+          (x = s₁ ∧ y ∈ vertexStar G H K φ b₁ \ {r₁})) := by
       intro x hx y hy hyR
       rw [hbdry x (List.mem_reverse.mp hx) y hy hyR]
       tauto

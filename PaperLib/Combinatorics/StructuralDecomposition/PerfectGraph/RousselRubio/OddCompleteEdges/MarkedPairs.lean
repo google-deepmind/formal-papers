@@ -55,9 +55,9 @@ theorem marks_disjoint (G : SimpleGraph V) {z : V} (c : EvenEdgeCounterexample G
     · exact hiB x ⟨hx, fun he₂ => hne (he.symm.trans he₂)⟩
     · exact hiA x ⟨hx, he⟩
   have he := (hfirst _ (List.getElem_mem hi)).mp hiX
-  have hpos := path_length_pos c.core.hp.isPathList
-  have h0 := getElem_zero_of_head? c.core.hp.head?_eq hpos
-  exact c.core.hp.nodup.getElem_inj_iff.mp (he.trans h0.symm)
+  have hpos := path_length_pos c.core.isPathFrom.isPathList
+  have h0 := getElem_zero_of_head? c.core.isPathFrom.head?_eq hpos
+  exact c.core.isPathFrom.nodup.getElem_inj_iff.mp (he.trans h0.symm)
 
 /-- Let `G` be in `F₇`, and let `c` be an optimal counterexample to the odd edge count theorem, with
 path `P = p₁-⋯-pₙ`, anticonnected sets `X`, `Y` and outside vertex `z`, such that `p₁` is the only
@@ -78,17 +78,16 @@ theorem cross_nonadjacent [Finite V] (G : SimpleGraph V) (hG : IsBerge G) (z : V
       CompleteAtIndex G (c.X \ {x₂}) c.core.p b →
       ¬ G.Adj (c.core.p[a]'ha) (c.core.p[b]'hb) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨Q, hQ, hQX⟩ :=
-    exists_isPathFrom_of_connected c.hXa hx₁ hx₂
+    exists_isPathFrom_of_connected c.anticonnectedSet_X hx₁ hx₂
   have hsep := marks_disjoint G c hfirst x₁ x₂ hne
-  have hpos := path_length_pos c.core.hp.isPathList
-  have h0 := getElem_zero_of_head? c.core.hp.head?_eq hpos
+  have hpos := path_length_pos c.core.isPathFrom.isPathList
+  have h0 := getElem_zero_of_head? c.core.isPathFrom.head?_eq hpos
   have hnotX (i : ℕ) (hi : i < c.core.p.length) (hip : 0 < i) :
       ¬ VertexComplete G (c.core.p[i]'hi) c.X := by
     intro hc
     have he := (hfirst _ (List.getElem_mem hi)).mp hc
-    have := c.core.hp.nodup.getElem_inj_iff.mp (he.trans h0.symm)
+    have := c.core.isPathFrom.nodup.getElem_inj_iff.mp (he.trans h0.symm)
     omega
   have pair (a b : ℕ) (hap : 0 < a) (hbp : 0 < b)
       (ha : a < c.core.p.length) (hb : b < c.core.p.length)
@@ -102,22 +101,25 @@ theorem cross_nonadjacent [Finite V] (G : SimpleGraph V) (hG : IsBerge G) (z : V
       omega
     exact cross_pair_parity G hG c.X x₁ x₂ hne Q hQ hQX
       (c.core.p[a]'ha) (c.core.p[b]'hb) z
-      (c.core.houtX _ (List.getElem_mem ha)) (c.core.houtX _ (List.getElem_mem hb))
-      (fun he => hab (c.core.hp.nodup.getElem_inj_iff.mp he))
+      (c.core.notMem_X _ (List.getElem_mem ha)) (c.core.notMem_X _ (List.getElem_mem hb))
+      (fun he => hab (c.core.isPathFrom.nodup.getElem_inj_iff.mp he))
       haA.2 hbB.2
       (not_adj_of_vertexComplete_diff G c.X _ x₁ haA.2 (hnotX a ha hap))
       (not_adj_of_vertexComplete_diff G c.X _ x₂ hbB.2 (hnotX b hb hbp))
-      (fun x hx => c.hzXY x (Or.inl hx))
-      (c.core.hzanti _ (List.getElem_mem ha)) (c.core.hzanti _ (List.getElem_mem hb))
-      (fun he => c.core.hzP (Eq.mpr (congrArg (fun w : V => w ∈ c.core.p) he)
+      (fun x hx => c.vertexComplete_z x (Or.inl hx))
+      (c.core.vertexAnticomplete_z _ (List.getElem_mem ha))
+      (c.core.vertexAnticomplete_z _ (List.getElem_mem hb))
+      (fun he => c.core.z_notMem (Eq.mpr (congrArg (fun w : V => w ∈ c.core.p) he)
         (List.getElem_mem ha)))
-      (fun he => c.core.hzP (Eq.mpr (congrArg (fun w : V => w ∈ c.core.p) he)
+      (fun he => c.core.z_notMem (Eq.mpr (congrArg (fun w : V => w ∈ c.core.p) he)
         (List.getElem_mem hb)))
-  obtain ⟨i, hiA, hiA'⟩ := exists_edge_index G (c.X \ {x₁}) c.core.p c.core.hp.isPathList hodd₁
-  obtain ⟨j, hjB, hjB'⟩ := exists_edge_index G (c.X \ {x₂}) c.core.p c.core.hp.isPathList hodd₂
+  obtain ⟨i, hiA, hiA'⟩ :=
+    exists_edge_index G (c.X \ {x₁}) c.core.p c.core.isPathFrom.isPathList hodd₁
+  obtain ⟨j, hjB, hjB'⟩ :=
+    exists_edge_index G (c.X \ {x₂}) c.core.p c.core.isPathFrom.isPathList hodd₂
   have hnij : ¬ G.Adj (c.core.p[i + 1]'hiA'.1) (c.core.p[j + 1]'hjB'.1) := by
     intro hadj
-    rcases (path_adj_iff c.core.hp.isPathList hiA'.1 hjB'.1).mp hadj with he | he
+    rcases (c.core.isPathFrom.isPathList.adj_iff hiA'.1 hjB'.1).mp hadj with he | he
     · have hji : j = i + 1 := by omega
       have := hsep (i + 1) hiA' (hji ▸ hjB)
       omega

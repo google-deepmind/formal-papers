@@ -39,12 +39,11 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `Gx` contains no nondegenerate appearance of `K₄`, then no enlargement of `K₃,₃` appears in
 `Gx`. -/
-private theorem no_k33_enlargement_of_no_k4_appearance [Finite V]
+private theorem no_k33_enlargement_of_no_k4_appearance
     {J₆ : SimpleGraph (Fin 6)} (e6 : completeBipartiteGraph (Fin 3) (Fin 3) ≃g J₆)
     (Gx : SimpleGraph V)
     (hno : ¬ ∃ (n : ℕ) (H : SimpleGraph (Fin n)),
@@ -52,7 +51,6 @@ private theorem no_k33_enlargement_of_no_k4_appearance [Finite V]
         NondegenerateAppearance (⊤ : SimpleGraph (Fin 4)) H ∧
         ∃ K' : Set V, Nonempty (H.lineGraph ≃g Gx.induce K')) :
     ¬ ∃ (m' : ℕ) (J' : SimpleGraph (Fin m')), IsJEnlargement J₆ J' ∧ Appears Gx J' := by
-  have := Fintype.ofFinite V
   classical
   rintro ⟨m', J', ⟨hJ'3, S, hSne, nD, Dg, hDsub, ⟨φD⟩⟩, n', H', K', ⟨hsubJ', hbip'⟩, ⟨φ'⟩⟩
   have hc3 : CyclicallyThreeConnected H' := ⟨m', J', hJ'3, hsubJ'⟩
@@ -96,7 +94,6 @@ private theorem no_k33_enlargement_of_no_k4_appearance [Finite V]
     rw [Nat.card_coe_set_eq] at hSD
     omega
   · -- A nondegenerate `K₄`-subdivision inside `H'`, hence inside `Gx`.
-    have : Fintype ↥Ssub.verts := Fintype.ofFinite _
     obtain ⟨K'', -, ⟨θ⟩⟩ := exists_lineGraph_iso_induce_of_subgraph φ' Ssub
     obtain ⟨H'', ⟨ψ⟩⟩ : ∃ H'' : SimpleGraph (Fin (Fintype.card ↥Ssub.verts)),
         Nonempty (Ssub.coe ≃g H'') := ⟨_, ⟨Ssub.coe.overFinIso rfl⟩⟩
@@ -109,7 +106,6 @@ private theorem no_k33_enlargement_of_no_k4_appearance [Finite V]
           degenerateK4Appearance_of_iso ψ.symm hdk⟩)
       · exact hnk ⟨SimpleGraph.Iso.refl⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge and contain the line graph of `K₃,₃` as an induced subgraph. Then `G` is
 isomorphic to that line graph, or `G` or its complement contains the line graph of a bipartite
 subdivision of `K₄` that is nondegenerate, or `G` admits a balanced skew partition. This is
@@ -124,7 +120,6 @@ theorem k33_lineGraph_or_k4_appearance_or_balancedSkewPartition [Finite V] (G : 
       ((∃ K' : Set V, Nonempty (H.lineGraph ≃g G.induce K')) ∨
        (∃ K' : Set V, Nonempty (H.lineGraph ≃g Gᶜ.induce K')))) ∨
     AdmitsBalancedSkewPartition G := by
-  have := Fintype.ofFinite V
   classical
   by_cases hmid : (∃ (n : ℕ) (H : SimpleGraph (Fin n)),
       IsBipartiteSubdivision (⊤ : SimpleGraph (Fin 4)) H ∧

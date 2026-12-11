@@ -64,7 +64,6 @@ theorem false_of_yComplete_first_edge
     (hzp₁ : ¬ G.Adj z p₁) (hqp₁ : ¬ G.Adj q p₁) :
     False := by
   classical
-  have := Fintype.ofFinite V
   have hqtail : q ∈ Q.tail := List.mem_of_mem_head? hsnd
   have htailpos : 0 < Q.tail.length := List.length_pos_of_mem hqtail
   have hQlen2 : 2 ≤ Q.length := by
@@ -91,7 +90,7 @@ theorem false_of_yComplete_first_edge
         omega
       have hzq : G.Adj z q := by
         rw [← hQ0, ← hQ1]
-        exact (path_adj_iff hQ.1 (by omega)
+        exact (hQ.1.adj_iff (by omega)
             (by omega)).mpr
           (Or.inl rfl)
       exact hzp₁ (hqeq ▸ hzq)
@@ -101,7 +100,7 @@ theorem false_of_yComplete_first_edge
         omega
       have hqend : G.Adj q p₁ := by
         rw [← hQ1, ← hlast2]
-        exact (path_adj_iff hQ.1 (by omega)
+        exact (hQ.1.adj_iff (by omega)
             (by omega)).mpr
           (Or.inl rfl)
       exact hqp₁ hqend

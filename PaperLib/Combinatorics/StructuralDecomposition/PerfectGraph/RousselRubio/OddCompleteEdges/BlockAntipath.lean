@@ -61,14 +61,13 @@ theorem exists_antipath_blocks [Finite V] (G : SimpleGraph V) (hG : InF7 G) (z :
       IsAntipathFrom G (p ++ q) a b ∧
       (∀ v, v ∈ p ↔ v ∈ c.X) ∧ (∀ v, v ∈ q ↔ v ∈ c.Y) := by
   classical
-  have := Fintype.ofFinite V
   have hX := not_subsingleton_X G hG z c hfirst
   have hY : ¬ c.Y.Subsingleton :=
     not_subsingleton_X G hG z (swapCounterexample G z c hfirst) hsfirst
   obtain ⟨p, a, x, hp, hpl, hpX, hd, hx⟩ :=
-    exists_block_antipath G c.X c.Y c.hXa hX hc
+    exists_block_antipath G c.X c.Y c.anticonnectedSet_X hX hc
   obtain ⟨q, b, y, hq, hql, hqY, _, hy⟩ :=
-    exists_block_antipath G c.Y c.X c.hYa hY hsc
+    exists_block_antipath G c.Y c.X c.anticonnectedSet_Y hY hsc
   refine ⟨p, q.reverse, a, b, hpl, ?_, hp.head?_eq, ?_, ?_, hpX, ?_⟩
   · simpa only [List.length_reverse] using hql
   · simpa only [List.getLast?_reverse] using hq.head?_eq

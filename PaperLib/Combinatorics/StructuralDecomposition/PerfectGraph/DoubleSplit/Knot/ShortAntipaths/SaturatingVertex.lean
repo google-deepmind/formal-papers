@@ -132,7 +132,7 @@ private theorem saturating_covers_PQ_edges {G : SimpleGraph V}
 
 /-- A vertex saturating all four corner triangles and adjacent to both `P₁` and `P₂` resolves
 the knot. -/
-private theorem resolvesKnot_of_saturating [Finite V]
+private theorem resolvesKnot_of_saturating
     (G : SimpleGraph V) (P₁ P₂ Q₁ Q₂ : List V) (a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ : V)
     (hknot : IsKnot G P₁ P₂ Q₁ Q₂)
     (hP₁ : IsPathFrom G P₁ a₁ b₁) (hP₂ : IsPathFrom G P₂ a₂ b₂)
@@ -147,7 +147,6 @@ private theorem resolvesKnot_of_saturating [Finite V]
     (hf₁ : ∃ v ∈ P₁, G.Adj f v) (hf₂ : ∃ v ∈ P₂, G.Adj f v) :
     ResolvesKnot G P₁ P₂ Q₁ Q₂ (G.neighborSet f ∩ K) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨-, -, -, -, -, dq12, -⟩ := knot_labels hknot hP₁ hP₂ hQ₁ hQ₂
   have hQ₁eq : Q₁ = [x₁, y₁] := anti_eq_pair_of_length_one hQ₁ hQ1len
   have hQ₂eq : Q₂ = [x₂, y₂] := anti_eq_pair_of_length_one hQ₂ hQ2len
@@ -303,7 +302,7 @@ private theorem false_of_saturating_anticomplete_to_path
 length, and let `F` be a set outside its vertex set `K`. Then some vertex of `F` has a neighbour set
 in `K` that resolves the knot, or no vertex of `F` has neighbours in all but at most one vertex of
 each of the triangles `{x₁, x₂, a₁}`, `{x₁, y₂, a₂}`, `{y₁, y₂, b₁}` and `{y₁, x₂, b₂}`. -/
-theorem resolves_or_no_saturating_vertex [Finite V]
+theorem resolves_or_no_saturating_vertex
     (G : SimpleGraph V) (hG : IsBerge G) (P₁ P₂ Q₁ Q₂ : List V) (a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ : V)
     (hknot : IsKnot G P₁ P₂ Q₁ Q₂)
     (hP₁ : IsPathFrom G P₁ a₁ b₁) (hP₂ : IsPathFrom G P₂ a₂ b₂)
@@ -318,7 +317,6 @@ theorem resolves_or_no_saturating_vertex [Finite V]
       (({y₁, y₂, b₁} : Set V) \ G.neighborSet f).Subsingleton ∧
       (({y₁, x₂, b₂} : Set V) \ G.neighborSet f).Subsingleton)) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨-, d1q1, -, d2q1, -, -, -, -, -, -, -, -, hE11, -, hE21, -⟩ :=
     knot_labels hknot hP₁ hP₂ hQ₁ hQ₂
   by_cases hex : ∃ f ∈ F, (({x₁, x₂, a₁} : Set V) \ G.neighborSet f).Subsingleton ∧

@@ -36,9 +36,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Let `x` and `y` be the two ends of one antipath of a knot, and let `Q'` be the other antipath.
 If `f` is not adjacent to `y`, then some vertex of `Q₁ ∪ Q₂` that is not on `Q'` and differs from
 `x` is not adjacent to `f`. -/

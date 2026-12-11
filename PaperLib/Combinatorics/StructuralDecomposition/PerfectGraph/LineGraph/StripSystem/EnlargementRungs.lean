@@ -73,7 +73,6 @@ private theorem mem_strip_of_mem (hE : Enlarges J S₀ N₀ S N) {u v : U} (huv 
 (Used to produce the edge `uw` with `w ≠ v` in the proof below.) -/
 private theorem exists_adj_ne [Finite U] (hJ : IsKConnected J 3) (u v : U) :
     ∃ w : U, J.Adj u w ∧ w ≠ v := by
-  have := Fintype.ofFinite U
   have h3 : 3 ≤ (J.neighborSet u).ncard :=
     three_le_degree_of_three_connected J hJ u
   obtain ⟨w, hw, hwv⟩ := Set.exists_ne_of_one_lt_ncard (s := J.neighborSet u) (by omega) v
@@ -143,20 +142,18 @@ theorem nondegenerateStripSystem_of_enlarges [Finite U] (hJ : IsKConnected J 3)
     (h₀ : IsJStripSystem G J S₀ N₀) (h : IsJStripSystem G J S N)
     (hE : Enlarges J S₀ N₀ S N) (hnd : NondegenerateStripSystem G J S₀ N₀) :
     NondegenerateStripSystem G J S N := by
-  have := Fintype.ofFinite U
   obtain ⟨n, H, R, hF, hndeg⟩ := hnd
   exact ⟨n, H, R, formsLineGraph_of_enlarges hJ h₀ h hE hF, hndeg⟩
 
 /-- Let `(S, N)` enlarge `(S₀, N₀)`, and let `R` be a `uv`-rung of the small system with vertex set
 `S₀_{uv}`. If every `uv`-rung of the large system has the same vertex set as `R`, then `S_{uv} =
 S₀_{uv}`, since every vertex of a strip lies on a rung. -/
-theorem strip_eq_of_unique_rung [Finite U]
+theorem strip_eq_of_unique_rung
     (h : IsJStripSystem G J S N)
     (hE : Enlarges J S₀ N₀ S N) {u v : U} (huv : J.Adj u v) {R : List V}
     (hRS : S₀ u v = {x : V | x ∈ R})
     (huniq : ∀ R' : List V, IsUVRung G J S N u v R' → {x : V | x ∈ R'} = {x : V | x ∈ R}) :
     S u v = S₀ u v := by
-  have := Fintype.ofFinite U
   refine Set.Subset.antisymm (fun x hx => ?_) (strip_subset hE huv)
   obtain ⟨R', hR', hxR'⟩ := exists_uvRung_of_mem_strip h huv hx
   have : x ∈ ({x : V | x ∈ R} : Set V) := by rw [← huniq R' hR']; exact hxR'

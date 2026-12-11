@@ -66,7 +66,7 @@ structure CommonNeighbourCase (G : SimpleGraph V) (m : ℕ) (J : SimpleGraph (Fi
   from' : IsTrackFrom H q c₁ c₂
   len2 : 2 ≤ q.length
   rung : IsPathFrom G R r₁ r₂
-  rungSet : {x : V | x ∈ R} = edgeImage φ (trackEdges q)
+  setOf_mem_R_eq : {x : V | x ∈ R} = edgeImage φ (trackEdges q)
   int₁ : N c₁ ∩ {x : V | x ∈ R} = {r₁}
   int₂ : N c₂ ∩ {x : V | x ∈ R} = {r₂}
   adjw₁ : H.Adj c₁ w
@@ -107,33 +107,33 @@ theorem CommonNeighbourCase.w_ne₂ : w ≠ c₂ := hc.adjw₂.ne'
 theorem CommonNeighbourCase.edge_mem_rung_iff {e : Sym2 (Fin n)} (he : e ∈ H.edgeSet) :
     (φ ⟨e, he⟩ : V) ∈ R ↔ e ∈ trackEdges q := by
   have : ((φ ⟨e, he⟩ : V) ∈ {x : V | x ∈ R}) ↔ (φ ⟨e, he⟩ : V) ∈ edgeImage φ (trackEdges q) := by
-    rw [hc.rungSet]
+    rw [hc.setOf_mem_R_eq]
   rw [Set.mem_ofPred_eq] at this
   rw [this, image_mem_iff he]
 
-private theorem a₁_mem_star₁ [Finite V] : hc.a₁ ∈ N c₁ :=
+private theorem a₁_mem_star₁ : hc.a₁ ∈ N c₁ :=
   (mem_star_iff (StarStarContext.star_eq hc.ctx) hc.adjw₁).mpr (Sym2.mem_mk_left _ _)
 
 /-- The vertex `a₁` lies in the clique at `w`. -/
-theorem CommonNeighbourCase.a₁_mem_star_w [Finite V] : hc.a₁ ∈ N w :=
+theorem CommonNeighbourCase.a₁_mem_star_w : hc.a₁ ∈ N w :=
   (mem_star_iff (StarStarContext.star_eq hc.ctx) hc.adjw₁).mpr (Sym2.mem_mk_right _ _)
 
 /-- The vertex `a₂` lies in the clique at `c₂`. -/
-theorem CommonNeighbourCase.a₂_mem_star₂ [Finite V] : hc.a₂ ∈ N c₂ :=
+theorem CommonNeighbourCase.a₂_mem_star₂ : hc.a₂ ∈ N c₂ :=
   (mem_star_iff (StarStarContext.star_eq hc.ctx) hc.adjw₂).mpr (Sym2.mem_mk_left _ _)
 
 /-- The vertex `a₂` lies in the clique at `w`. -/
-theorem CommonNeighbourCase.a₂_mem_star_w [Finite V] : hc.a₂ ∈ N w :=
+theorem CommonNeighbourCase.a₂_mem_star_w : hc.a₂ ∈ N w :=
   (mem_star_iff (StarStarContext.star_eq hc.ctx) hc.adjw₂).mpr (Sym2.mem_mk_right _ _)
 
-private theorem a₁_mem_K [Finite V] : hc.a₁ ∈ K :=
+private theorem a₁_mem_K : hc.a₁ ∈ K :=
   StarStarContext.star_subset hc.ctx c₁ (a₁_mem_star₁ hc)
 
 /-- The vertex `a₂` lies in the appearance. -/
-theorem CommonNeighbourCase.a₂_mem_K [Finite V] : hc.a₂ ∈ K :=
+theorem CommonNeighbourCase.a₂_mem_K : hc.a₂ ∈ K :=
     StarStarContext.star_subset hc.ctx c₂ (CommonNeighbourCase.a₂_mem_star₂ hc)
 
-private theorem a₁_not_mem_star₂ [Finite V] : hc.a₁ ∉ N c₂ := by
+private theorem a₁_not_mem_star₂ : hc.a₁ ∉ N c₂ := by
   intro hmem
   have hin : c₂ ∈ s(c₁, w) :=
     (mem_star_iff (StarStarContext.star_eq hc.ctx) hc.adjw₁).mp hmem
@@ -142,7 +142,7 @@ private theorem a₁_not_mem_star₂ [Finite V] : hc.a₁ ∉ N c₂ := by
   · exact CommonNeighbourCase.w_ne₂ hc h.symm
 
 /-- The vertex `a₂` is not in the clique at `c₁`. -/
-theorem CommonNeighbourCase.a₂_not_mem_star₁ [Finite V] : hc.a₂ ∉ N c₁ := by
+theorem CommonNeighbourCase.a₂_not_mem_star₁ : hc.a₂ ∉ N c₁ := by
   intro hmem
   have hin : c₁ ∈ s(c₂, w) :=
     (mem_star_iff (StarStarContext.star_eq hc.ctx) hc.adjw₂).mp hmem
@@ -157,10 +157,10 @@ private theorem a₁_not_mem_R : hc.a₁ ∉ R :=
 theorem CommonNeighbourCase.a₂_not_mem_rung : hc.a₂ ∉ R :=
     fun hmem => hc.off₂ ((CommonNeighbourCase.edge_mem_rung_iff hc hc.adjw₂).mp hmem)
 
-private theorem a_ne [Finite V] : hc.a₁ ≠ hc.a₂ := fun hcon =>
+private theorem a_ne : hc.a₁ ≠ hc.a₂ := fun hcon =>
     a₁_not_mem_star₂ hc (hcon ▸ CommonNeighbourCase.a₂_mem_star₂ hc)
 
-private theorem a_adj [Finite V] : G.Adj hc.a₁ hc.a₂ :=
+private theorem a_adj : G.Adj hc.a₁ hc.a₂ :=
   star_adj (StarStarContext.star_eq hc.ctx) w (CommonNeighbourCase.a₁_mem_star_w hc)
       (CommonNeighbourCase.a₂_mem_star_w hc) (a_ne hc)
 
@@ -177,11 +177,11 @@ theorem CommonNeighbourCase.adj_p₂_a₂ : G.Adj p₂ hc.a₂ := by
   rw [hx'] at hadj
   exact hadj
 
-private theorem not_adj_p₁_a₂ [Finite V] : ¬ G.Adj p₁ hc.a₂ := fun hadj =>
+private theorem not_adj_p₁_a₂ : ¬ G.Adj p₁ hc.a₂ := fun hadj =>
   CommonNeighbourCase.a₂_not_mem_star₁ hc (StarStarContext.first_adj_mem hc.ctx
       (CommonNeighbourCase.a₂_mem_K hc) hadj)
 
-private theorem not_adj_p₂_a₁ [Finite V] : ¬ G.Adj p₂ hc.a₁ := fun hadj =>
+private theorem not_adj_p₂_a₁ : ¬ G.Adj p₂ hc.a₁ := fun hadj =>
   a₁_not_mem_star₂ hc (StarStarContext.last_adj_mem hc.ctx (a₁_mem_K hc) hadj)
 
 /-! ## Parity of the branch and of the rung -/
@@ -223,13 +223,13 @@ private theorem R_length : R.length = trackLength q := by
     constructor
     · intro hx
       have hx' : x ∈ edgeImage φ (trackEdges q) := by
-        rw [← hc.rungSet]; exact hx
+        rw [← hc.setOf_mem_R_eq]; exact hx
       obtain ⟨e, he, heq, rfl⟩ := hx'
       exact (mem_trackRung_iff φ hc.branch.1).mpr ⟨e, he, heq, rfl⟩
     · intro hx
       obtain ⟨e, he, heq, rfl⟩ := (mem_trackRung_iff φ hc.branch.1).mp hx
       have : (φ ⟨e, he⟩ : V) ∈ edgeImage φ (trackEdges q) := ⟨e, he, heq, rfl⟩
-      have h2 : (φ ⟨e, he⟩ : V) ∈ {x : V | x ∈ R} := by rw [hc.rungSet]; exact this
+      have h2 : (φ ⟨e, he⟩ : V) ∈ {x : V | x ∈ R} := by rw [hc.setOf_mem_R_eq]; exact this
       exact h2
   have h1 : R.toFinset.card = R.length := List.toFinset_card_of_nodup hc.rung.1.2.1
   have h2 : (trackRung φ q hc.branch.1).toFinset.card = (trackRung φ q hc.branch.1).length :=
@@ -293,7 +293,7 @@ theorem CommonNeighbourCase.r₁_ne_a₁ : r₁ ≠ hc.a₁ :=
 
 /-! ## The hole through `a₁` and `a₂` -/
 
-private theorem completion_a [Finite V] :
+private theorem completion_a :
     PathCompletion G K (N c₁ ∩ N c₂) p₁ p₂ [hc.a₁, hc.a₂] hc.a₁ hc.a₂ := by
   refine ⟨⟨isPathList_pair (a_adj hc), rfl, rfl⟩, ?_, adj_p₁_a₁ hc,
       CommonNeighbourCase.adj_p₂_a₂ hc,
@@ -319,7 +319,7 @@ private theorem completion_a [Finite V] :
 
 /-- The path `P` has an even number of vertices. This holds because the hole formed by `P`, `a₂` and
 `a₁` is even. -/
-theorem CommonNeighbourCase.even_path_length [Finite V] : Even P.length := by
+theorem CommonNeighbourCase.even_path_length : Even P.length := by
   have hhole : IsHoleList G ([hc.a₁, hc.a₂] ++ P.reverse) :=
     isHoleList_of_pathCompletion hc.ctx (completion_a hc)
   have heven := (StarStarContext.berge hc.ctx).even_of_isHoleList hhole

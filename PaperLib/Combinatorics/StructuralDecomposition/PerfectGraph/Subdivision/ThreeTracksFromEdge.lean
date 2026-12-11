@@ -93,7 +93,6 @@ private theorem connected_induce_insert {U : Type*} (G : SimpleGraph U) (A : Set
 private theorem isKConnected_two_restrictIncident {U : Type*} [Finite U] {J : SimpleGraph U}
     (hJ : IsKConnected J 3) {c x y : U} (hx : J.Adj c x) (hy : J.Adj c y) (hxy : x ≠ y) :
     IsKConnected (restrictIncident J c x y) 2 := by
-  have := Fintype.ofFinite U
   classical
   refine ⟨by have hcard := hJ.1; omega, ?_⟩
   intro S hS
@@ -192,7 +191,6 @@ theorem exists_three_tracks_of_adj {U : Type*} [Finite U] (J : SimpleGraph U) (h
       (∃ (w : U) (rest : List U), Q₁ = c₁ :: w :: rest ∧ s(c₁, w) = s(c₁, c₂)) ∧
       (∃ (w : U) (rest : List U), Q₂ = c₁ :: w :: rest ∧ s(c₁, w) = e) ∧
       (∃ (w : U) (rest : List U), Q₃ = c₁ :: w :: rest ∧ s(c₁, w) = f) := by
-  have := Fintype.ofFinite U
   classical
   obtain ⟨x, hxe⟩ := Sym2.mem_iff_exists.mp hec₁
   obtain ⟨y, hyf⟩ := Sym2.mem_iff_exists.mp hfc₁

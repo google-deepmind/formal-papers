@@ -70,7 +70,6 @@ private theorem exists_adj_ends_of_connectedSet [Finite V] {G : SimpleGraph V} (
     (S : Set V) (hSF : S ⊆ F) (hSconn : ConnectedSet G S)
     (hSv : ∃ f ∈ S, G.Adj v f) :
     (∃ f ∈ S, G.Adj u₀ f) ∧ (∃ f ∈ S, G.Adj w₀ f) := by
-  have := Fintype.ofFinite V
   classical
   have ha₁S : a₁ ∈ A ∪ B ∪ C := Or.inl (Or.inl ha₁X.1)
   have hb₂S : bb₂ ∈ A ∪ B ∪ C := Or.inl (Or.inr hb₂B)
@@ -209,12 +208,12 @@ private theorem slice_eq_ends_of_adj {G : SimpleGraph V} {F : Set V} {u₀ w₀ 
   have hk10 : k1 = 0 := by
     have hEq : ((interior PP)[k1]'hk1) = ((interior PP)[0]'(by omega)) := by
       rw [hk1x, hg1f1, hf10]
-    exact (List.Nodup.getElem_inj_iff (path_nodup hPintFrom.1)).mp hEq
+    exact (List.Nodup.getElem_inj_iff hPintFrom.1.nodup).mp hEq
   have hk2l : k2 = (interior PP).length - 1 := by
     have hEq : ((interior PP)[k2]'hk2)
         = ((interior PP)[(interior PP).length - 1]'(by omega)) := by
       rw [hk2x, hg2fn, hfnl]
-    exact (List.Nodup.getElem_inj_iff (path_nodup hPintFrom.1)).mp hEq
+    exact (List.Nodup.getElem_inj_iff hPintFrom.1.nodup).mp hEq
   exact ⟨by omega, by omega⟩
 
 /-- In the setting of `core_final_contradiction`, `v` sees only `f1` and `qk` sees only `fn` on the
@@ -956,7 +955,6 @@ private theorem core [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
     (hmax : ∀ F' Q' : Set V,
       (IsOneBreaker G A C B F' Q' ∨ IsOneBreaker G B C A F' Q') →
       F'.ncard + Q'.ncard ≤ F.ncard + Q.ncard) : False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hSC, ⟨hFout, hFconn, hFanti, ⟨u₀, hu₀LS, hu₀F⟩, ⟨w₀, hw₀RS, hw₀F⟩⟩,
     ⟨hQout, hQanti⟩, ⟨hAnb, hBnb⟩, hQnbr, ⟨z₀, hz₀LS, hz₀F, hz₀Q⟩, hQnoLS⟩ := id hbr
@@ -1059,7 +1057,6 @@ theorem balancedSkewPartition_of_oneBreaker [Finite V] (G : SimpleGraph V) (hG :
     (hprism : ¬ ∃ (a b : Fin 3 → V) (R₁ R₂ R₃ : List V), IsEvenPrism G a b R₁ R₂ R₃)
     (hbreaker : ∃ A C B F Q : Set V, IsOneBreaker G A C B F Q) :
     AdmitsBalancedSkewPartition G := by
-  have := Fintype.ofFinite V
   classical
   by_contra hno
   obtain ⟨A, C, B, F₀, Q₀, hbr₀⟩ := hbreaker
@@ -1070,8 +1067,8 @@ theorem balancedSkewPartition_of_oneBreaker [Finite V] (G : SimpleGraph V) (hG :
       (fun FQ => FQ.1.ncard + FQ.2.ncard) (2 * Nat.card V)
       (by
         rintro ⟨F', Q'⟩ -
-        have h1 := ncard_le_card F'
-        have h2 := ncard_le_card Q'
+        have h1 := Set.ncard_le_card F'
+        have h2 := Set.ncard_le_card Q'
         simp only
         omega)
       ⟨(F₀, Q₀), Or.inl hbr₀⟩

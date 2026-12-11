@@ -36,9 +36,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Swapping the two rungs of a step gives a step. -/
 private theorem step_symm {G : SimpleGraph V} {A C B : Set V}
     {a₁ b₁ a₂ b₂ : V} {R₁ R₂ : List V}
@@ -52,7 +51,6 @@ private theorem step_symm {G : SimpleGraph V} {A C B : Set V}
     rw [G.adj_comm, h.adj_iff v hv u hu]
     tauto
 
-omit [Fintype V] [DecidableEq V] in
 /-- Every vertex of the right class of a step-connected strip has a nonneighbour in the left class.
 -/
 private theorem exists_left_nonneighbor
@@ -82,7 +80,6 @@ section Adjoin
 
 variable {G : SimpleGraph V} {A C B : Set V} {u v : V}
 
-omit [Fintype V] [DecidableEq V] in
 /-- The two-vertex rung `u`-`b` of the enlarged strip. -/
 private theorem rungUB (hS : StepConnected G A C B)
     (hu : u ∉ A ∪ B ∪ C)
@@ -109,7 +106,6 @@ private theorem rungUB (hS : StepConnected G A C B)
       · exact huv (Set.mem_singleton_iff.mp hzv)
     · rfl
 
-omit [Fintype V] [DecidableEq V] in
 /-- The two-vertex rung `a`-`v` of the enlarged strip. -/
 private theorem rungAV (hS : StepConnected G A C B)
     (hv : v ∉ A ∪ B ∪ C)
@@ -136,7 +132,6 @@ private theorem rungAV (hS : StepConnected G A C B)
       · exact hav.ne (Set.mem_singleton_iff.mp hzv)
     · rfl
 
-omit [DecidableEq V] [Fintype V] in
 /-- The steps of the enlarged strip: one new rung on each side, joined across a
 nonedge of the old strip. -/
 private theorem mkStep (hS : StepConnected G A C B)
@@ -174,7 +169,6 @@ private theorem mkStep (hS : StepConnected G A C B)
       · exact hav.ne h
     · exact iff_of_true hbv (Or.inr ⟨rfl, rfl⟩)
 
-omit [DecidableEq V] [Fintype V] in
 /-- A rung of the old strip is a rung of the enlarged one. -/
 private theorem rungOld (hu : u ∉ A ∪ B ∪ C) (hv : v ∉ A ∪ B ∪ C)
     {a b : V} {P : List V} (hP : IsRungOfStrip G A C B a P b) :
@@ -189,7 +183,6 @@ private theorem rungOld (hu : u ∉ A ∪ B ∪ C) (hv : v ∉ A ∪ B ∪ C)
     · exact hP.eq_right z hz hzB
     · exact absurd (IsRungOfStrip.mem_strip hP z hz) ((Set.mem_singleton_iff.mp hzv) ▸ hv)
 
-omit [DecidableEq V] [Fintype V] in
 /-- A step of the old strip is a step of the enlarged one. -/
 private theorem stepOld (hu : u ∉ A ∪ B ∪ C) (hv : v ∉ A ∪ B ∪ C)
     {a₁ b₁ a₂ b₂ : V} {R₁ R₂ : List V}
@@ -197,7 +190,6 @@ private theorem stepOld (hu : u ∉ A ∪ B ∪ C) (hv : v ∉ A ∪ B ∪ C)
     IsStep G (A ∪ {u}) C (B ∪ {v}) a₁ R₁ b₁ a₂ R₂ b₂ :=
   ⟨rungOld hu hv hs.rung₁, rungOld hu hv hs.rung₂, hs.disjoint, hs.adj_iff⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Adjoining a nonadjacent pair of `A ∪ B`-complete vertices outside a step-connected strip
 produces a step-connected strip. -/
 private theorem stepConnected_adjoin_complete_pair (hS : StepConnected G A C B)
@@ -285,11 +277,10 @@ private theorem stepConnected_adjoin_complete_pair (hS : StepConnected G A C B)
           mkStep hS hu hv huAB hvAB huvne huvadj hcA hzB hzc,
           Or.inr hzX, Or.inr hvY⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `u, v` be nonadjacent vertices off the strip, both complete to `A ∪ B`. If `u` sees only `a`
 and `v` sees only `b` on the banister `a-R-b`, then adding `u` to `A` and `v` to `B` gives a
 staircase with banister `a-R-b`. -/
-theorem staircase_adjoin_complete_pair [Finite V] (hS : StepConnected G A C B)
+theorem staircase_adjoin_complete_pair (hS : StepConnected G A C B)
     (hu : u ∉ A ∪ B ∪ C) (hv : v ∉ A ∪ B ∪ C)
     (huAB : VertexComplete G u (A ∪ B)) (hvAB : VertexComplete G v (A ∪ B))
     (huvne : u ≠ v) (huvadj : ¬ G.Adj u v)
@@ -299,7 +290,6 @@ theorem staircase_adjoin_complete_pair [Finite V] (hS : StepConnected G A C B)
     (hvother : ∀ z ∈ R, z ≠ b → ¬ G.Adj v z)
     (h3 : 3 ≤ pathLength R) :
     IsStaircase G (A ∪ {u}) C (B ∪ {v}) a R b := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨a₀, ha₀A⟩ := hS.nonempty.1
   obtain ⟨b₀, hb₀B⟩ := hS.nonempty.2
@@ -352,7 +342,6 @@ theorem staircase_adjoin_complete_pair [Finite V] (hS : StepConnected G A C B)
     · exact hvother z hzR hzb ((Set.mem_singleton_iff.mp hyv) ▸ hadj).symm
     · exact hR.interior_anticomplete hz (Or.inr hyC) hadj
 
-omit [Fintype V] [DecidableEq V] in
 /-- A staircase obtained by adding one vertex to each end class of a maximal staircase contradicts
 maximality. -/
 theorem adjoin_complete_pair_absurd {a₀ b₀ : V} {R₀ : List V}
@@ -376,7 +365,6 @@ section ComplAdjoin
 
 variable {G : SimpleGraph V} {A B : Set V} {p q : V}
 
-omit [Fintype V] [DecidableEq V] in
 /-- When the middle class is empty, the ends of any rung are adjacent. -/
 private theorem rung_ends_adj_of_empty_middle (hS : StepConnected G A (∅ : Set V) B)
     {a b : V} {P : List V} (hP : IsRungOfStrip G A (∅ : Set V) B a P b) : G.Adj a b := by
@@ -399,7 +387,6 @@ private theorem rung_ends_adj_of_empty_middle (hS : StepConnected G A (∅ : Set
     omega
   exact isPathFrom_ends_adj_of_length_one hP.isPathFrom h2
 
-omit [Fintype V] [DecidableEq V] in
 /-- With an empty middle class, every vertex of the left class has a neighbour in the right class.
 -/
 private theorem exists_edge_right (hS : StepConnected G A (∅ : Set V) B)
@@ -409,7 +396,6 @@ private theorem exists_edge_right (hS : StepConnected G A (∅ : Set V) B)
   subst a
   exact ⟨b', hP.right_mem, rung_ends_adj_of_empty_middle hS hP⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- With an empty middle class, every vertex of the right class has a neighbour in the left class.
 -/
 private theorem exists_edge_left (hS : StepConnected G A (∅ : Set V) B)
@@ -419,7 +405,6 @@ private theorem exists_edge_left (hS : StepConnected G A (∅ : Set V) B)
   subst b
   exact ⟨a', hP.left_mem, rung_ends_adj_of_empty_middle hS hP⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- The two new rungs and the step joining them, in the complement. -/
 private theorem mkStepC (hS : StepConnected G A (∅ : Set V) B)
     (hp : p ∉ A ∪ B ∪ (∅ : Set V)) (hq : q ∉ A ∪ B ∪ (∅ : Set V))
@@ -503,15 +488,13 @@ private theorem mkStepC (hS : StepConnected G A (∅ : Set V) B)
       · exact hqB (h ▸ hb)
     · exact iff_of_true haq (Or.inr ⟨rfl, rfl⟩)
 
-omit [DecidableEq V] [Fintype V] in
 /-- If the middle class is empty and `p, q` are adjacent vertices off the strip, both anticomplete
 to `A ∪ B`, then adding `p` to `B` and `q` to `A` gives a step-connected strip of the complement. -/
-theorem stepConnected_compl_adjoin_interior_pair [Finite V] (hS : StepConnected G A (∅ : Set V) B)
+theorem stepConnected_compl_adjoin_interior_pair (hS : StepConnected G A (∅ : Set V) B)
     (hp : p ∉ A ∪ B ∪ (∅ : Set V)) (hq : q ∉ A ∪ B ∪ (∅ : Set V))
     (hpAB : VertexAnticomplete G p (A ∪ B))
     (hqAB : VertexAnticomplete G q (A ∪ B)) (hpq : G.Adj p q) :
     StepConnected Gᶜ (B ∪ {p}) (∅ : Set V) (A ∪ {q}) := by
-  have := Fintype.ofFinite V
   classical
   have hpA : p ∉ A := fun h => hp (Or.inl (Or.inl h))
   have hqB : q ∉ B := fun h => hq (Or.inl (Or.inr h))
@@ -585,11 +568,10 @@ theorem stepConnected_compl_adjoin_interior_pair [Finite V] (hS : StepConnected 
         exact ⟨p, [p, z], z, c, [c, q], q, mkStepC hS hp hq hpAB hqAB hpq hzA hcB hc,
           Or.inr hzX, Or.inr hqY⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- With an empty middle class, the strip of the complement from
 `stepConnected_compl_adjoin_interior_pair` and the trajectory antipath from `a` to `last` form a
 staircase of the complement, when `p` sees only `a` and `q` sees only `last` along the antipath. -/
-theorem staircase_compl_adjoin_pair [Finite V] {a last : V} {w : List V}
+theorem staircase_compl_adjoin_pair {a last : V} {w : List V}
     (hS : StepConnected G A (∅ : Set V) B)
     (hSnew : StepConnected Gᶜ (B ∪ {p}) (∅ : Set V) (A ∪ {q}))
     (ha : IsLeftStar G A (∅ : Set V) B a)
@@ -602,7 +584,6 @@ theorem staircase_compl_adjoin_pair [Finite V] {a last : V} {w : List V}
     (hqT : ∀ z ∈ a :: w, (Gᶜ.Adj q z ↔ z = last))
     (hpnotT : p ∉ a :: w) (hqnotT : q ∉ a :: w) :
     IsStaircase Gᶜ (B ∪ {p}) (∅ : Set V) (A ∪ {q}) a (a :: w) last := by
-  have := Fintype.ofFinite V
   classical
   set T : List V := a :: w
   have hT : IsPathFrom Gᶜ T a last := hanti
@@ -651,7 +632,6 @@ theorem staircase_compl_adjoin_pair [Finite V] {a last : V} {w : List V}
     · exact hzl ((hqT z hzT).1 ((Set.mem_singleton_iff.mp hyq) ▸ hadj).symm)
     · exact Set.notMem_empty y hy0
 
-omit [Fintype V] [DecidableEq V] in
 /-- A staircase of the complement of this form contradicts strong maximality. -/
 theorem compl_adjoin_pair_absurd {C : Set V} {a₀ b₀ : V} {R₀ : List V}
     (hK : StronglyMaximalStaircase G A C B a₀ R₀ b₀) (hC : C = ∅)

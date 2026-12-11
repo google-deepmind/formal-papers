@@ -69,11 +69,10 @@ private theorem first_attachment_iff
       exact mem_of_head?_eq_some h.isPathFrom.head?_eq
     exact ⟨e.2, (φ e).2, p₁, ⟨hpF, IsNonlocalAttachmentPath.ends_ne h⟩, hpy.symm⟩
 
-private theorem no_link_with_two_nonneighbors [Finite V] (hG : IsBerge G) {r a b c : V}
+private theorem no_link_with_two_nonneighbors (hG : IsBerge G) {r a b c : V}
     (hlink : VertexCanBeLinkedOntoTriangle G r a b c)
     (ha : ¬ G.Adj r a) (hb : ¬ G.Adj r b) : False := by
   classical
-  have := Fintype.ofFinite V
   rcases adj_two_of_linked_onto_triangle G hG r a b c hlink with h | h | h
   · exact ha h.1
   · exact ha h.1
@@ -81,7 +80,7 @@ private theorem no_link_with_two_nonneighbors [Finite V] (hG : IsBerge G) {r a b
 
 /-- The first end cannot have a unique neighbour. A neighbour on an end edge is excluded by the
 end-edge case, and an internal neighbour by the first triangle link. -/
-private theorem not_unique_neighbor [Finite V]
+private theorem not_unique_neighbor
     (h : IsNonlocalAttachmentPath G m J n H K φ N F P p₁ p₂)
     {q₁ q₂ : List (Fin n)} (hq₁ : IsBranch H q₁) (hq₂ : IsBranch H q₂)
     (hX₁ : edgeAttachments φ (F \ {p₂}) ⊆ trackEdges q₁)
@@ -109,7 +108,7 @@ private theorem not_unique_neighbor [Finite V]
       exists_link_of_first_end_interior_unique_neighbour h hq₁ hq₂ hX₁ hX₂ hrK hpr hunique hint
     exact no_link_with_two_nonneighbors h.1 hlink ha hb
 
-private theorem neighbors_adjacent [Finite V]
+private theorem neighbors_adjacent
     (h : IsNonlocalAttachmentPath G m J n H K φ N F P p₁ p₂)
     {q₁ q₂ : List (Fin n)} (hq₁ : IsBranch H q₁) (hq₂ : IsBranch H q₂)
     (hX₁ : edgeAttachments φ (F \ {p₂}) ⊆ trackEdges q₁)
@@ -191,7 +190,7 @@ private theorem pair_of_adjacent_neighbors
     · exact hpb
 
 /-- Applying the two contradictions leaves exactly two adjacent neighbors. -/
-private theorem first_end_pair [Finite V]
+private theorem first_end_pair
     (h : IsNonlocalAttachmentPath G m J n H K φ N F P p₁ p₂)
     {q₁ q₂ : List (Fin n)} (hq₁ : IsBranch H q₁) (hq₂ : IsBranch H q₂)
     (hX₁ : edgeAttachments φ (F \ {p₂}) ⊆ trackEdges q₁)
@@ -215,7 +214,7 @@ private theorem first_end_pair [Finite V]
 /-- Suppose the attachments of `F \ {p₂}` lie in the branch `q₁` and those of `F \ {p₁}` lie in the
 branch `q₂`. Suppose also that the result is known when the attachments of `F \ {p₂}`, or of `F \
 {p₁}` with the path reversed, lie at a branch-vertex. Then `PathAttachmentOutcome` holds for `P`. -/
-theorem pathAttachmentOutcome_of_branches_of_star_cases [Finite V]
+theorem pathAttachmentOutcome_of_branches_of_star_cases
     (h : IsNonlocalAttachmentPath G m J n H K φ N F P p₁ p₂)
     (q₁ q₂ : List (Fin n)) (hq₁ : IsBranch H q₁) (hq₂ : IsBranch H q₂)
     (hX₁ : edgeAttachments φ (F \ {p₂}) ⊆ trackEdges q₁)

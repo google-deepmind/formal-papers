@@ -43,12 +43,11 @@ open PaperLib.SimpleGraph (IsBerge)
 /-- Let `G` be Berge, let `(A, B)` be a balanced pair with `A ∪ B` the whole vertex set, and let
 `B₁` be an anticomponent of `B`. Then the graph obtained from `G` by adding a new vertex adjacent
 exactly to `B₁` is Berge. -/
-theorem berge_adjoinVertex {V : Type*} [Finite V]
+theorem berge_adjoinVertex {V : Type*}
     {G : SimpleGraph V} (hG : IsBerge G) {A B B₁ : Set V}
     (hAB : A ∪ B = Set.univ) (hbal : Balanced G A B)
     (hB₁ : IsAnticomponent G B B₁) :
     IsBerge (adjoinVertex G B₁) := by
-  have := Fintype.ofFinite V
   classical
   refine .of_forall_isHoleList ?_ ?_
   · -- an odd hole of `G'`

@@ -44,7 +44,7 @@ that deleting the ends of any edge in `A₁ ∪ A₂` leaves `H` connected, and 
 edge of `A₁ ∪ A₂`. Then there is a track with first edge in `A₁`, second edge in `B₁`, last vertex
 `c₂` and last edge in `A₂`, or the same with the two sides exchanged. This is statement 5.6 of
 Chudnovsky, Robertson, Seymour and Thomas (2006). -/
-theorem exists_track_through_edge_parts {W : Type*} [Finite W] (H : SimpleGraph W) (c₁ c₂ : W)
+theorem exists_track_through_edge_parts {W : Type*} (H : SimpleGraph W) (c₁ c₂ : W)
     (hnadj : ¬ H.Adj c₁ c₂)
     (hconn : ConnectedSet H (({c₁, c₂} : Set W)ᶜ))
     (A₁ B₁ A₂ B₂ : Set (Sym2 W))
@@ -62,7 +62,6 @@ theorem exists_track_through_edge_parts {W : Type*} [Finite W] (H : SimpleGraph 
       s(q[0], q[1]) ∈ A₂ ∧ s(q[1], q[2]) ∈ B₂ ∧
       q.getLast? = some c₁ ∧ s(q[q.length - 2], q[q.length - 1]) ∈ A₁) := by
   classical
-  have := Fintype.ofFinite W
   simpa only [PartitionedEndTrack] using
     exists_partitionedEndTrack H c₁ c₂ hnadj hconn A₁ B₁ A₂ B₂
       hpart₁ hdisj₁ hpart₂ hdisj₂ hA₁ hA₂ hB hAconn hnocover

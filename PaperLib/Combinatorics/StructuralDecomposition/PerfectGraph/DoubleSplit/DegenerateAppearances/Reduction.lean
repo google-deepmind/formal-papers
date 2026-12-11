@@ -127,7 +127,6 @@ private theorem overshadowedFree [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
       IsAppearance G (⊤ : SimpleGraph (Fin 4)) H K' ∧
         IsOvershadowedAppearance G H K' φ := by
   classical
-  have := Fintype.ofFinite V
   rintro ⟨n, H, K', φ, happ, hover⟩
   rcases enlargement_or_balancedSkewPartition_of_overshadowed G hG (⊤ : SimpleGraph (Fin 4))
       k4_three_connected H K' φ happ hover with h | h
@@ -194,7 +193,6 @@ private theorem exists_MN [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
       Disjoint M N ∧
       (∀ v ∈ M, LocalForStriation G S T (G.neighborSet v ∩ striationVertices S T)) ∧
       (∀ v ∈ N, ResolvesStriation G S T (G.neighborSet v ∩ striationVertices S T)) := by
-  have := Fintype.ofFinite V
   classical
   refine ⟨{v | v ∉ striationVertices S T ∧
       LocalForStriation G S T (G.neighborSet v ∩ striationVertices S T)},
@@ -237,7 +235,6 @@ theorem doubleSplitOutcome_of_steps [Finite V] (G : SimpleGraph V) (hG : IsBerge
     (h8 : ∀ Gx : SimpleGraph V, EightVerticesOfK4Appearance Gx)
     (hmain : ∀ Gx : SimpleGraph V, OutcomeOfMaximalStriation Gx) :
     DoubleSplitOutcome G := by
-  have := Fintype.ofFinite V
   classical
   by_contra hcon
   have hcc : Gᶜᶜ = G := compl_compl G

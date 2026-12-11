@@ -42,9 +42,9 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-section WalkTools
+section Walks
 
 variable {U : Type*} {J : SimpleGraph U}
 
@@ -103,7 +103,7 @@ private theorem walkSum_copy (L : U → U → ℕ) {a b a' b' : U} (p : J.Walk a
     (hb : b = b') : walkSum L (p.copy ha hb) = walkSum L p := by
   subst ha; subst hb; rfl
 
-/-- A closed walk whose vertices — apart from the repeated basepoint — are pairwise distinct is
+/-- A closed walk whose vertices, apart from the repeated basepoint, are pairwise distinct is
 literally a cycle of `J` in the list encoding used by the cycle-parity equation. -/
 private theorem cycle_case (L : U → U → ℕ)
     (hcyc : ∀ c : List U, 3 ≤ c.length → c.Nodup →
@@ -283,7 +283,7 @@ private theorem sum_map_add_one {α : Type*} (l : List α) (g : α → ℕ) :
   | nil => simp
   | cons a t ih => simp only [List.map_cons, List.sum_cons, List.length_cons, ih]; omega
 
-end WalkTools
+end Walks
 
 section Colour
 
@@ -398,13 +398,12 @@ private theorem gcol_eq_on_diff_edge {U Wt : Type*} {J : SimpleGraph U} {Hs : Si
   obtain ⟨z₂, hz₂, heq₂⟩ := hval u v huv i hi hicase
   rw [heq₁, heq₂, hιinj (hz₁.trans hz₂.symm)]
 
-omit [Fintype V] [DecidableEq V] in
 /-- Let `Hs` be a subdivision of `J`, given by an injective map `ι` and tracks `T u v` from `ι u` to
 `ι v` that satisfy the conditions of a subdivision. Suppose each track `T u v` has length one more
 than the rung `R u v`. Suppose also that for every cycle `c` of `J` with at least three vertices,
 the sum of the lengths of the rungs along `c` has the same parity as the number of vertices of `c`.
 Then `Hs` is bipartite. -/
-theorem glued_isBipartite {U : Type*} [Finite U] {Wt : Type*}
+theorem glued_isBipartite {U : Type*} {Wt : Type*}
     (J : SimpleGraph U)
     (R : U → U → List V)
     (Hs : SimpleGraph Wt) (ι : U → Wt) (T : U → U → List Wt)
@@ -419,7 +418,6 @@ theorem glued_isBipartite {U : Type*} [Finite U] {Wt : Type*}
       (∀ p ∈ c.zip (c.rotate 1), J.Adj p.1 p.2) →
       ((c.zip (c.rotate 1)).map (fun p => pathLength (R p.1 p.2))).sum ≡ c.length [MOD 2]) :
     Hs.IsBipartite := by
-  have := Fintype.ofFinite U
   classical
   have hsym : ∀ x y : U, J.Adj x y → trackLength (T x y) = trackLength (T y x) := fun x y hxy => by
     rw [hrev x y hxy]; simp [trackLength]

@@ -97,8 +97,8 @@ private theorem false_of_two_antipaths_on_three_path {G : SimpleGraph V} (hG : I
     {Q R : List V} (hQ' : IsPathFrom Gᶜ Q c pₙ) (hR' : IsPathFrom Gᶜ R p₁ c)
     (hQ3 : 3 ≤ Q.length) (hR3 : 3 ≤ R.length)
     (hQint : ∀ w ∈ interior Q, w ∈ X) (hRint : ∀ w ∈ interior R, w ∈ Y) : False := by
-  have hQnd : Q.Nodup := path_nodup hQ'.isPathList
-  have hRnd : R.Nodup := path_nodup hR'.isPathList
+  have hQnd : Q.Nodup := hQ'.isPathList.nodup
+  have hRnd : R.Nodup := hR'.isPathList.nodup
   have hQpos : 0 < Q.length := by omega
   have hRpos : 0 < R.length := by omega
   have hQ0 : Q[0]'hQpos = c := getElem_zero_of_head? hQ'.head?_eq hQpos
@@ -144,7 +144,7 @@ private theorem false_of_two_antipaths_on_three_path {G : SimpleGraph V} (hG : I
     have eRm : (R[k]'hk = R[R.length - 2]'hmlt) ↔ k = R.length - 2 := hRnd.getElem_inj_iff
     rw [eQn, eQc, eR1, eRm]
     rcases Nat.eq_zero_or_pos a with rfl | ha0
-    · rw [hQ0, ← hRl, path_adj_iff hR'.isPathList (by omega) hk]; omega
+    · rw [hQ0, ← hRl, hR'.isPathList.adj_iff (by omega) hk]; omega
     · by_cases haL : a + 1 = Q.length
       · rw [gidx Q (show a = Q.length - 1 by omega) ha (by omega), hQl]
         rcases Nat.eq_zero_or_pos k with rfl | hk0
@@ -180,7 +180,6 @@ theorem even_length_of_unique_ends [Finite V]
     (hYuniq : ∀ w ∈ p, (VertexComplete G w Y ↔ w = pₙ)) :
     Even p.length := by
   classical
-  have := Fintype.ofFinite V
   by_contra hcon
   rw [Nat.not_even_iff_odd] at hcon
   have hpos : 0 < p.length := path_length_pos hp
@@ -197,11 +196,11 @@ theorem even_length_of_unique_ends [Finite V]
       hXa hYa hcompl p p₁ pₙ hp heven hposL hhead hlast hXuniq hYuniq
   subst hpc
   have hadj1 : G.Adj p₁ c := by
-    simpa using (path_adj_iff hp (i := 0) (j := 1) (by simp) (by simp)).mpr (Or.inl rfl)
+    simpa using (hp.adj_iff (i := 0) (j := 1) (by simp) (by simp)).mpr (Or.inl rfl)
   have hadj2 : G.Adj c pₙ := by
-    simpa using (path_adj_iff hp (i := 1) (j := 2) (by simp) (by simp)).mpr (Or.inl rfl)
+    simpa using (hp.adj_iff (i := 1) (j := 2) (by simp) (by simp)).mpr (Or.inl rfl)
   have hnadj : ¬ G.Adj p₁ pₙ := fun h => by
-    have := (path_adj_iff hp (i := 0) (j := 2) (by simp) (by simp)).mp (by simpa using h)
+    have := (hp.adj_iff (i := 0) (j := 2) (by simp) (by simp)).mp (by simpa using h)
     omega
   have hne₁c : p₁ ≠ c := hadj1.ne
   have hnecn : c ≠ pₙ := hadj2.ne

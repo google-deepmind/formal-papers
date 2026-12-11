@@ -48,20 +48,17 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
-omit [DecidableEq W] [Fintype W] in
 /-- In a cyclically 3-connected graph, the vertices off a branch with at least two vertices form a
 connected set. This restates `branch_complement_connected`. -/
 theorem connectedSet_compl_of_isBranch [Finite W] {H : SimpleGraph W}
     (hc3 : CyclicallyThreeConnected H)
     {q : List W} (hq : IsBranch H q) (hq2 : 2 ≤ q.length) :
     ConnectedSet H ({x : W | x ∈ q}ᶜ) :=
-  haveI := Fintype.ofFinite W
   open scoped Classical in
   branch_complement_connected hc3 hq hq2
 
-omit [DecidableEq W] [Fintype W] in
 /-- The far end of an edge at an end of the branch that is not an edge of the branch lies off
 the branch. -/
 theorem far_end_off_branch [Finite W] {H : SimpleGraph W} {q : List W} {c₁ c₂ : W}
@@ -69,7 +66,6 @@ theorem far_end_off_branch [Finite W] {H : SimpleGraph W} {q : List W} {c₁ c�
     (hchord : ∀ f ∈ H.edgeSet, c₁ ∈ f → c₂ ∈ f → f ∈ trackEdges q)
     {c : W} (hc : c = c₁ ∨ c = c₂) {e : Sym2 W} (he : e ∈ H.edgeSet) (hce : c ∈ e)
     (hE : e ∉ trackEdges q) : ∃ a, e = s(c, a) ∧ H.Adj c a ∧ a ∉ q := by
-  have := Fintype.ofFinite W
   classical
   obtain ⟨a, rfl⟩ := Sym2.mem_iff_exists.mp hce
   have hadj : H.Adj c a := he
@@ -95,7 +91,6 @@ theorem far_end_off_branch [Finite W] {H : SimpleGraph W} {q : List W} {c₁ c�
         · exact Sym2.mem_mk_right _ _
       · exact Sym2.mem_mk_left _ _
 
-omit [DecidableEq W] [Fintype W] in
 /-- Deleting the edges and internal vertices of a branch `q` from a cyclically 3-connected graph
 leaves the complement of any off-branch edge incident with an end of `q` connected. -/
 private theorem connectedSet_compl_edge_deleteEdgesInduce [Finite W] {H : SimpleGraph W}
@@ -106,7 +101,6 @@ private theorem connectedSet_compl_edge_deleteEdgesInduce [Finite W] {H : Simple
     (huv : ((u : W) = c ∧ (v : W) = a) ∨ ((u : W) = a ∧ (v : W) = c)) :
     ConnectedSet (deleteEdgesInduce H (trackEdges q) {x : W | x ∉ trackInterior q})
       (({u, v} : Set ↥({x : W | x ∉ trackInterior q}))ᶜ) := by
-  have := Fintype.ofFinite W
   classical
   have hedgeY : ∀ x ∈ (({c, a} : Set W)ᶜ) \ {x : W | x ∈ trackInterior q},
       ∀ y ∈ (({c, a} : Set W)ᶜ) \ {x : W | x ∈ trackInterior q}, s(x, y) ∉ trackEdges q := by
@@ -145,7 +139,6 @@ private theorem connectedSet_compl_edge_deleteEdgesInduce [Finite W] {H : Simple
     · exact hxT (Or.inl (Subtype.ext h))
     · exact hxT (Or.inr (Subtype.ext h))
 
-omit [DecidableEq W] [Fintype W] in
 /-- Deleting the edges and internal vertices of a branch `q` leaves the complement of its two
 endpoints connected. -/
 private theorem connectedSet_compl_ends_deleteEdgesInduce [Finite W] {H : SimpleGraph W}
@@ -174,7 +167,6 @@ private theorem connectedSet_compl_ends_deleteEdgesInduce [Finite W] {H : Simple
   · intro x hx y _ hmem
     exact hx (mem_of_mem_trackEdges hmem).1
 
-omit [DecidableEq W] [Fintype W] in
 /-- Mapping a partitioned track in `deleteEdgesInduce H (trackEdges q) S` back to `H` preserves
 the length, track property, branch avoidance, and prescribed end edges. -/
 private theorem map_val_partitioned_track {H : SimpleGraph W} {q : List W} {S : Set W}
@@ -196,7 +188,6 @@ private theorem map_val_partitioned_track {H : SimpleGraph W} {q : List W} {S : 
   · simp only [List.length_map]
     rw [List.getElem_map, List.getElem_map]; exact htA'
 
-omit [DecidableEq W] [Fintype W] in
 /-- If no single vertex of `H` covers `A₁ ∪ A₂`, then no vertex of `S` covers their preimages. -/
 private theorem not_exists_cover_preimage {H : SimpleGraph W} {q : List W} {S : Set W}
     {c₁ c₂ : W} {A₁ B₁ A₂ B₂ : Set (Sym2 W)}
@@ -222,7 +213,6 @@ private theorem not_exists_cover_preimage {H : SimpleGraph W} {q : List W} {S : 
   · exact key c₁ A₁ B₁ (Or.inl rfl) hpart₁ he (fun e' h => hw e' (Or.inl h))
   · exact key c₂ A₂ B₂ (Or.inr rfl) hpart₂ he (fun e' h => hw e' (Or.inr h))
 
-omit [DecidableEq W] [Fintype W] in
 /-- Let `q` be a branch from `c₁` to `c₂`, and split the edges at each `cᵢ` off the branch into
 parts `Aᵢ` and `Bᵢ` as in `exists_track_through_edge_parts`. Then, in the graph obtained by deleting
 the edges and internal vertices of `q`, there is a track through the prescribed parts, possibly
@@ -245,10 +235,8 @@ theorem exists_partitioned_track_off_branch [Finite W] {H : SimpleGraph W} (hc3 
         (∀ e ∈ trackEdges t, e ∉ trackEdges q) ∧
         s(t[0], t[1]) ∈ A₂ ∧ s(t[1], t[2]) ∈ B₂ ∧
         t.getLast? = some c₁ ∧ s(t[t.length - 2], t[t.length - 1]) ∈ A₁) := by
-  have := Fintype.ofFinite W
   classical
   set S : Set W := {x : W | x ∉ trackInterior q} with hSdef
-  have : Fintype ↥S := Fintype.ofFinite _
   have : DecidableEq ↥S := fun a b => Classical.dec _
   have hnd : q.Nodup := hq.1.nodup
   have hc₁S : c₁ ∈ S := head_notMem_trackInterior hnd hfrom.head?_eq
@@ -319,7 +307,7 @@ theorem exists_partitioned_track_off_branch [Finite W] {H : SimpleGraph W} (hc3 
 
 /-! ## The two parts of the edges at a star vertex, off the branch -/
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 variable {G : SimpleGraph V} {n : ℕ} {H : SimpleGraph (Fin n)} {K : Set V}
   {φ : H.lineGraph ≃g G.induce K}
 
@@ -335,7 +323,6 @@ variable {G : SimpleGraph V} {n : ℕ} {H : SimpleGraph (Fin n)} {K : Set V}
     Set (Sym2 (Fin n)) :=
   {e | ∃ he : e ∈ H.edgeSet, c ∈ e ∧ e ∉ E ∧ ¬ G.Adj p (φ ⟨e, he⟩ : V)}
 
-omit [Fintype V] [DecidableEq V] in
 /-- The two parts together are the edges at `c` not in `E`. -/
 theorem adjPartOff_union_nonAdjPartOff (p : V) (c : Fin n) (E : Set (Sym2 (Fin n))) :
     adjPartOff G φ p c E ∪ nonAdjPartOff G φ p c E = incidentEdges H c \ E := by
@@ -348,7 +335,6 @@ theorem adjPartOff_union_nonAdjPartOff (p : V) (c : Fin n) (E : Set (Sym2 (Fin n
     · exact Or.inl ⟨he, hce, hE, hadj⟩
     · exact Or.inr ⟨he, hce, hE, hadj⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- The two parts are disjoint. -/
 theorem disjoint_adjPartOff_nonAdjPartOff (p : V) (c : Fin n) (E : Set (Sym2 (Fin n))) :
     Disjoint (adjPartOff G φ p c E) (nonAdjPartOff G φ p c E) := by
@@ -356,17 +342,14 @@ theorem disjoint_adjPartOff_nonAdjPartOff (p : V) (c : Fin n) (E : Set (Sym2 (Fi
   rintro e ⟨he, -, -, hadj⟩ ⟨he', -, -, hnadj⟩
   exact hnadj hadj
 
-omit [Fintype V] [DecidableEq V] in
 /-- An edge of `adjPartOff` meets `c`. -/
 theorem mem_incident_of_adjPartOff {p : V} {c : Fin n} {E : Set (Sym2 (Fin n))}
     {e : Sym2 (Fin n)} (he : e ∈ adjPartOff G φ p c E) : c ∈ e := he.choose_spec.1
 
-omit [Fintype V] [DecidableEq V] in
 /-- An edge of `nonAdjPartOff` meets `c`. -/
 theorem mem_incident_of_nonAdjPartOff {p : V} {c : Fin n} {E : Set (Sym2 (Fin n))}
     {e : Sym2 (Fin n)} (he : e ∈ nonAdjPartOff G φ p c E) : c ∈ e := he.choose_spec.1
 
-omit [Fintype V] [DecidableEq V] in
 /-- A vertex of the star of `c` off the rung, adjacent to `p`, comes from an edge of
 `adjPartOff`. -/
 theorem exists_adjPartOff_edge {N : Fin n → Set V} {q : List (Fin n)} {R : List V} {r : V}
@@ -388,7 +371,6 @@ theorem exists_adjPartOff_edge {N : Fin n → Set V} {q : List (Fin n)} {R : Lis
   rw [hi] at hmem
   exact hx.2 hmem
 
-omit [Fintype V] [DecidableEq V] in
 /-- A vertex of the star of `c` off the rung, not adjacent to `p`, comes from an edge of
 `nonAdjPartOff`. -/
 theorem exists_nonAdjPartOff_edge {N : Fin n → Set V} {q : List (Fin n)} {R : List V} {r : V}
@@ -410,16 +392,13 @@ theorem exists_nonAdjPartOff_edge {N : Fin n → Set V} {q : List (Fin n)} {R : 
   rw [hi] at hmem
   exact hx.2 hmem
 
-omit [Fintype V] [DecidableEq V] in
 private theorem edge_of_adjPartOff {p : V} {c : Fin n} {E : Set (Sym2 (Fin n))}
     {e : Sym2 (Fin n)} (he : e ∈ adjPartOff G φ p c E) : e ∈ H.edgeSet := he.choose
 
-omit [Fintype V] [DecidableEq V] in
 /-- An edge of `adjPartOff` is not in `E`. -/
 theorem notMem_of_adjPartOff {p : V} {c : Fin n} {E : Set (Sym2 (Fin n))}
     {e : Sym2 (Fin n)} (he : e ∈ adjPartOff G φ p c E) : e ∉ E := he.choose_spec.2.1
 
-omit [Fintype V] [DecidableEq V] in
 private theorem notMem_of_nonAdjPartOff {p : V} {c : Fin n} {E : Set (Sym2 (Fin n))}
     {e : Sym2 (Fin n)} (he : e ∈ nonAdjPartOff G φ p c E) : e ∉ E := he.choose_spec.2.1
 

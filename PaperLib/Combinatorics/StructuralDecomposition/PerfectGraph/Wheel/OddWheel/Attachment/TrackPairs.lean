@@ -57,7 +57,7 @@ private theorem path_ends_ne {G : SimpleGraph V} {P : List V} {a b : V}
   intro he
   have h0 : P[0]'(by omega) = a := getElem_zero_of_head? hP.2.1 (by omega)
   have hl : P[P.length - 1]'(by omega) = b := getElem_last_of_getLast? hP.2.2 (by omega)
-  have hi := (List.Nodup.getElem_inj_iff (path_nodup hP.1)).mp (h0.trans (he.trans hl.symm))
+  have hi := (List.Nodup.getElem_inj_iff hP.1.nodup).mp (h0.trans (he.trans hl.symm))
   omega
 
 /-- The head of the tail of a list of length at least two is its second element. -/
@@ -88,13 +88,13 @@ private theorem second_complete_of_pair {G : SimpleGraph V} {Y : Set V}
   rcases hapair with hac | had
   · obtain ⟨j, hj, hje⟩ := List.getElem_of_mem hd.1
     have h0j : G.Adj (P[0]'(by omega)) (P[j]'hj) := by rw [h0, hac, hje]; exact hadj
-    have hij := (path_adj_iff hP.1 (by omega) hj).mp h0j
+    have hij := (hP.1.adj_iff (by omega) hj).mp h0j
     have hj1 : j = 1 := by rcases hij with h | h <;> omega
     have he : P[1]'(by omega) = d := (getElem_congr_idx P (by omega) hj hj1.symm).trans hje
     rw [he]; exact hd.2
   · obtain ⟨j, hj, hje⟩ := List.getElem_of_mem hc.1
     have h0j : G.Adj (P[0]'(by omega)) (P[j]'hj) := by rw [h0, had, hje]; exact hadj.symm
-    have hij := (path_adj_iff hP.1 (by omega) hj).mp h0j
+    have hij := (hP.1.adj_iff (by omega) hj).mp h0j
     have hj1 : j = 1 := by rcases hij with h | h <;> omega
     have he : P[1]'(by omega) = c := (getElem_congr_idx P (by omega) hj hj1.symm).trans hje
     rw [he]; exact hc.2
@@ -182,7 +182,7 @@ private theorem start_not_tail {G : SimpleGraph V} {P : List V} {a b : V}
   | cons x xs =>
     have hx : x = a := by simpa using hP.2.1
     subst x
-    exact (List.nodup_cons.mp (path_nodup hP.1)).1
+    exact (List.nodup_cons.mp hP.1.nodup).1
 
 /-- The end vertex of a path does not appear before the last position. -/
 private theorem end_not_dropLast {G : SimpleGraph V} {P : List V} {a b : V}

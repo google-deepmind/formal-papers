@@ -51,7 +51,7 @@ theorem mem_tail_iff_of_pathFrom {p : List V} {u v : V} (h : IsPathFrom G p u v)
   | nil => exact absurd rfl h.1.1
   | cons a t =>
     have ha : a = u := Option.some.inj h.2.1
-    have hnd : (a :: t).Nodup := path_nodup h.1
+    have hnd : (a :: t).Nodup := h.1.nodup
     simp only [List.tail_cons]
     constructor
     · intro hx
@@ -70,7 +70,7 @@ differs from `v`. -/
 theorem mem_dropLast_iff_of_pathFrom {p : List V} {u v : V} (h : IsPathFrom G p u v) {x : V} :
     x ∈ p.dropLast ↔ (x ∈ p ∧ x ≠ v) := by
   have hne : p ≠ [] := h.1.1
-  rw [mem_dropLast_iff (path_nodup h.1) hne]
+  rw [mem_dropLast_iff h.1.nodup hne]
   have hv : p.getLast hne = v := by
     have hg := h.2.2
     rw [List.getLast?_eq_some_getLast hne] at hg

@@ -60,7 +60,7 @@ private theorem hole_adj_index {G : SimpleGraph V} {cl : List V} (hc : IsHoleLis
     {i j : ℕ} (hi : i < cl.length) (hj : j < cl.length)
     (h : G.Adj ((cl)[i]'hi) ((cl)[j]'hj)) :
     j = i + 1 ∨ i = j + 1 ∨ (i = 0 ∧ j = cl.length - 1) ∨ (j = 0 ∧ i = cl.length - 1) := by
-  have hres := (hole_adj_iff hc hi hj).mp h
+  have hres := (hc.adj_iff hi hj).mp h
   have e1 : (i + 1) % cl.length = if i + 1 = cl.length then 0 else i + 1 := by
     by_cases h' : i + 1 = cl.length
     · simp [h']
@@ -156,7 +156,6 @@ private theorem indep_or_two [Finite V] {G : SimpleGraph V} (hberge : IsBerge G)
     (∀ x ∈ C, ∀ y ∈ C, G.Adj v x → G.Adj v y → ¬ G.Adj x y)
       ∨ (∃ a b : V, {w : V | w ∈ C ∧ G.Adj v w} = {a, b} ∧ a ≠ b ∧ G.Adj a b) := by
   classical
-  have := Fintype.ofFinite V
   have hvc : ∀ w ∈ C, w ∉ ({v} : Set V) := by
     intro w hw hwv
     rw [Set.mem_singleton_iff] at hwv
@@ -173,14 +172,14 @@ private theorem indep_or_two [Finite V] {G : SimpleGraph V} (hberge : IsBerge G)
     by_contra hcon
     push Not at hcon
     obtain ⟨x, hx, y, hy, hvx, hvy, hxy⟩ := hcon
-    set Xed : Set (Sym2 V) :=
+    set completeEdgeSet : Set (Sym2 V) :=
       {e : Sym2 V | ∃ u ∈ C, ∃ w ∈ C, e = s(u, w) ∧ EdgeComplete G ({v} : Set V) u w} with hXed
-    have hmemxy : s(x, y) ∈ Xed :=
+    have hmemxy : s(x, y) ∈ completeEdgeSet :=
       ⟨x, hx, y, hy, rfl, hxy, (hVC x).mpr hvx.symm, (hVC y).mpr hvy.symm⟩
-    have hpos : 0 < Xed.ncard := by
+    have hpos : 0 < completeEdgeSet.ncard := by
       rw [Set.ncard_pos (Set.toFinite _)]
       exact ⟨_, hmemxy⟩
-    have h1lt : 1 < Xed.ncard := by
+    have h1lt : 1 < completeEdgeSet.ncard := by
       rcases heven with ⟨t, ht⟩
       omega
     obtain ⟨e₁, he₁, e₂, he₂, hne⟩ := (Set.one_lt_ncard (Set.toFinite _)).mp h1lt
@@ -296,7 +295,7 @@ private theorem shift_disjoint {G : SimpleGraph V} {C : List V} (hC : IsHoleList
   obtain ⟨hilt, hvi⟩ := mem_nbrIdx.mp hi
   obtain ⟨hjlt, hvj⟩ := mem_nbrIdx.mp hj
   refine hindep _ (List.getElem_mem hilt) _ (List.getElem_mem hjlt) hvi hvj ?_
-  exact (hole_adj_iff hC hilt hjlt).mpr (Or.inl hij.symm)
+  exact (hC.adj_iff hilt hjlt).mpr (Or.inl hij.symm)
 
 /-- A vertex with an independent neighbourhood on `C` has at most half the vertices of `C` as
 neighbours. -/
@@ -353,7 +352,7 @@ private theorem cover_of_eq {G : SimpleGraph V} {C : List V} (hC : IsHoleList G 
   have hcov := shift_cover hC hindep heq
   obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hx
   obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hy
-  have hrel := (hole_adj_iff hC hi hj).mp hxy
+  have hrel := (hC.adj_iff hi hj).mp hxy
   have main : ∀ (p q : ℕ) (hp : p < C.length) (hq : q < C.length), q = (p + 1) % C.length →
       G.Adj v (C[p]'hp) ∨ G.Adj v (C[q]'hq) := by
     intro p q hp hq hpq
@@ -427,9 +426,9 @@ private theorem nbrIdx_hole_card {G : SimpleGraph V} {C : List V} (hC : IsHoleLi
       split_ifs <;> omega
     · intro hj
       rcases hj with rfl | rfl
-      · exact mem_nbrIdx.mpr ⟨hnxlt, (hole_adj_iff hC hi hnxlt).mpr
+      · exact mem_nbrIdx.mpr ⟨hnxlt, (hC.adj_iff hi hnxlt).mpr
           (Or.inl (by rw [← hmdef, enx]))⟩
-      · exact mem_nbrIdx.mpr ⟨hpvlt, (hole_adj_iff hC hi hpvlt).mpr
+      · exact mem_nbrIdx.mpr ⟨hpvlt, (hC.adj_iff hi hpvlt).mpr
           (Or.inr (by rw [← hmdef, epv]))⟩
   rw [hset, Finset.card_pair hne]
 

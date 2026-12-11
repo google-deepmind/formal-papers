@@ -13,16 +13,14 @@ public import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.LineGr
 import Mathlib.Tactic.TypeStar
 
 /-!
-# Outcomes for the attachments of a connected set
+# Outcomes for the attachments of a path
 
-This file names the possible outcomes of the small attachment theorem for a path with fixed ends,
-and for a connected set. It also names the standing hypotheses on a path whose vertex set has
-nonlocal attachments.
+This file names the possible outcomes of the small attachment theorem for a path with fixed ends.
+It also names the standing hypotheses on a path whose vertex set has nonlocal attachments.
 
 ## Main definitions
 
 * `PathAttachmentOutcome`: the outcomes for a path with fixed ends
-* `ConnectedSetAttachmentOutcome`: the outcome for some path inside a connected set
 * `IsNonlocalAttachmentPath`: the standing hypotheses on a path with nonlocal attachments
 
 ## References
@@ -80,13 +78,6 @@ of `P` attach to the end cliques and `R` in one of four ways that allow a rung r
         (∀ x ∈ P, ∀ y ∈ K, y ≠ r₁ → G.Adj x y →
           (x = p₁ ∧ y ∈ N b₁ \ {r₁}) ∨ (x = p₂ ∧ y ∈ N b₂ \ {r₂})) ∧
         Even (pathLength P))))
-
-/-- Some induced path inside `F` satisfies `PathAttachmentOutcome`. -/
-def ConnectedSetAttachmentOutcome {V : Type*}
-    (G : SimpleGraph V) (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
-    (φ : H.lineGraph ≃g G.induce K) (N : Fin n → Set V) (F : Set V) : Prop :=
-  ∃ (P : List V) (p₁ p₂ : V), IsPathFrom G P p₁ p₂ ∧
-    (∀ x ∈ P, x ∈ F) ∧ PathAttachmentOutcome G n H K φ N P p₁ p₂
 
 /-- The standing hypotheses on a path: `G` is Berge, `J` is 3-connected, `H` is a bipartite
 subdivision of `J`, `N c` is the clique of `L(H)` at `c`, `F` is outside the appearance and its

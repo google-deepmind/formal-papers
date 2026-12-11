@@ -41,17 +41,15 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
-private theorem rung_trajectory_hole [Finite V]
+private theorem rung_trajectory_hole
     {G : SimpleGraph V} {A C B : Set V} {r b₀ a b : V} {P : List V}
     (hleft : IsLeftStar G A C B r) (hright : IsRightStar G A C B b₀)
     (hrb₀ : G.Adj r b₀) (hP : IsRungOfStrip G A C B a P b)
     (hP3 : 3 ≤ pathLength P) :
     IsHoleList G (r :: (P ++ [b₀])) := by
   classical
-  have := Fintype.ofFinite V
   have hb₀P : b₀ ∉ P := by
     intro hb₀P
     exact hright.notMem (rung_mem_strip hP b₀ hb₀P)
@@ -120,13 +118,12 @@ private theorem rung_trajectory_hole [Finite V]
       omega)
   simpa using hh
 
-omit [DecidableEq V] [Fintype V] in
 /-- Appending a vertex `a ∈ A` to the trajectory `r :: w` produces an even antipath of length at
 least four to which `a₀` is complete. -/
 private theorem trajectory_antipath_to_left
     {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ a : V} {R₀ x : List V} {i : ℕ}
     (hK : StronglyMaximalStaircase G A C B a₀ R₀ b₀)
-    (d : OptimalTrajectoryData G A C B a₀ b₀ R₀ x i)
+    (d : OptimalTrajectoryData G A C B a₀ b₀ x i)
     (hra : G.Adj a₀ d.r) (hlast : IsRightStar G A C B d.last)
     (hwlong : 1 < d.w.length) (haA : a ∈ A) :
     let Q := d.r :: (d.w ++ [a])
@@ -170,19 +167,17 @@ private theorem trajectory_antipath_to_left
     · exact d.a₀_complete_w z hzw
     · exact hban₀.isLeftStar.complete z haA
 
-omit [DecidableEq V] [Fintype V] in
 /-- A rung of length at least three cannot exist when the trajectory tail has more than one vertex,
 because both `b` and `b₀` would be complete to `w.dropLast` on the hole `r-P-b₀`. -/
 private theorem false_of_long_rung [Finite V]
     {G : SimpleGraph V} (hG : IsBerge G)
     {A C B : Set V} {a₀ b₀ a b : V} {R₀ x P : List V} {i : ℕ}
     (hK : StronglyMaximalStaircase G A C B a₀ R₀ b₀)
-    (d : OptimalTrajectoryData G A C B a₀ b₀ R₀ x i)
+    (d : OptimalTrajectoryData G A C B a₀ b₀ x i)
     (hbW : VertexComplete G b₀ {z : V | z ∈ d.w})
     (hra : G.Adj a₀ d.r) (hlast : IsRightStar G A C B d.last)
     (hwlong : 1 < d.w.length)
     (hP : IsRungOfStrip G A C B a P b) (hP3 : 3 ≤ pathLength P) : False := by
-  have := Fintype.ofFinite V
   classical
   have hStair := hK.1.1
   have hS := hStair.stepConnected
@@ -270,7 +265,6 @@ private theorem false_of_long_rung [Finite V]
   have hbb₀ : b = b₀ := h33.1 b hbDrop b₀ hb₀Drop (Or.inl hbComp) (Or.inl hb₀Comp)
   exact hban₀.isRightStar.notMem (hbb₀.symm ▸ Or.inl (Or.inr hP.right_mem))
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let the staircase `(A, C, B)` with banister `a₀-R₀-b₀` be strongly maximal, let `x` be a
 right-sequence, and let `x[i]` be its first term not adjacent to `a₀`, with the data of
 `OptimalTrajectoryData`. If `b₀` is complete to the tail, `a₀` sees `r`, the last trajectory vertex
@@ -281,12 +275,11 @@ theorem C_eq_empty_of_long_trajectory [Finite V]
       IsEvenPrism G s t R₁ R₂ R₃)
     {A C B : Set V} {a₀ b₀ : V} {R₀ x : List V} {i : ℕ}
     (hK : StronglyMaximalStaircase G A C B a₀ R₀ b₀)
-    (d : OptimalTrajectoryData G A C B a₀ b₀ R₀ x i)
+    (d : OptimalTrajectoryData G A C B a₀ b₀ x i)
     (hbW : VertexComplete G b₀ {z : V | z ∈ d.w})
     (hra : G.Adj a₀ d.r)
     (hlast : IsRightStar G A C B d.last)
     (hwlong : 1 < d.w.length) : C = ∅ := by
-  have := Fintype.ofFinite V
   classical
   have hStair := hK.1.1
   have hS := hStair.stepConnected

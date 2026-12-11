@@ -84,7 +84,6 @@ theorem leap_right_nonedges [Finite V]
       (¬ G.Adj z y ↔
         (z = p[s - 1] ∧ y = q[0]) ∨ (z = p[s] ∧ y = q[n - 1]) ∨
           (z = p[s + 1] ∧ y = q[0])) := by
-  have := Fintype.ofFinite V
   classical
   let t : ℕ := m - s
   let pr : List V := p.reverse

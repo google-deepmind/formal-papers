@@ -43,9 +43,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Rules out an edge between `x 2` and `x 0` when `f ∉ P` is the unique neighbour of `x 2` in `A`.
 -/
 private theorem no_adj_zero [Finite V] (G : SimpleGraph V) (hG : InF7 G) (z : V) (A₀ : Set V)
@@ -69,7 +68,6 @@ private theorem no_adj_zero [Finite V] (G : SimpleGraph V) (hG : InF7 G) (z : V)
     (hfadj : G.Adj (x 2) f) (hfuniq : ∀ a ∈ A, G.Adj (x 2) a → a = f) :
     ¬ G.Adj (x 2) (x 0) := by
   classical
-  have := Fintype.ofFinite V
   intro hx20
   have h0f : G.Adj (x 0) f :=
     adj_first_term_of_reflection G hG z A₀ x hws Y y A hA
@@ -112,7 +110,6 @@ private theorem no_adj_zero [Finite V] (G : SimpleGraph V) (hG : InF7 G) (z : V)
     hY0 A hA hAmin hcex P hP hPint hPlen hchoice f hfA hfC hfadj hfuniq
     hx21 h0f h2y h2Y0
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system for the frame `(z, A₀)`, and let `Y`
 satisfy the hypotheses of the height-two theorem. Assume the theorem holds for every smaller hub,
 also inside induced subgraphs. Let `y ∈ Y` be adjacent to `z` with `Y₀ = Y \ {y}` empty or
@@ -142,7 +139,6 @@ theorem not_adj_third_term_first_two [Finite V] (G : SimpleGraph V) (hG : InF7 G
     (f : V) (hfA : f ∈ A) (hfC : f ∉ P)
     (hfadj : G.Adj (x 2) f) (hfuniq : ∀ a ∈ A, G.Adj (x 2) a → a = f) :
     ¬ G.Adj (x 2) (x 0) ∧ ¬ G.Adj (x 2) (x 1) := by
-  have := Fintype.ofFinite V
   classical
   have hzero := no_adj_zero G hG z A₀ hframe x hws Y hHyp ih y hyY hyz hY0 A hA
     hAmin hcex P hP hPint hPlen hchoice f hfA hfC hfadj hfuniq

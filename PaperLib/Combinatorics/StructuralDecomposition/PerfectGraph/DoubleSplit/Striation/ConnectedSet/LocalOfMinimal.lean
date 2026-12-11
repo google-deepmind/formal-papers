@@ -39,10 +39,8 @@ attachments are local.
 
 public section
 namespace PaperLib.PerfectGraph
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
-omit [DecidableEq V] [Fintype V] in
 /-- Outcome 3 of the knot attachment theorem contradicts that `Q₀` has a vertex that is not an
 attachment of `F`. -/
 private lemma false_of_knot_both_ends_copy_local {Gx : SimpleGraph V} {m n : ℕ}
@@ -81,7 +79,6 @@ private lemma false_of_knot_both_ends_copy_local {Gx : SimpleGraph V} {m n : ℕ
   · exact hznot ⟨hVQ₁ z hz, r₁, hRF r₁ hr₁R, ((hcopy₁ z (Or.inl (Or.inr hz))).mpr hza.symm).symm⟩
   · exact hznot ⟨hVQ₁ z hz, r₂, hRF r₂ hr₂R, ((hcopy₂ z (Or.inl (Or.inr hz))).mpr hzb.symm).symm⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Outcome 4 of the knot attachment theorem contradicts that no vertex of `F` sees both `P₁` and
 `P₂`. -/
 private lemma false_of_knot_copy_antipath_end_local {Gx : SimpleGraph V} {P₁ P₂ Q₁ Q₂ Q' : List V}
@@ -122,7 +119,6 @@ private lemma false_of_knot_copy_antipath_end_local {Gx : SimpleGraph V} {P₁ P
       (h.1 ▸ adj_of_knotNonadj hab₁.symm hxy₂.symm hy₂Q (knotNonadj_swap N12))
       (h.1 ▸ adj_of_knotNonadj hab₂ hxy₂.symm hy₂Q N22)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `F` satisfy `ConnectedLocalSet` and `SmallerSubsetsLocal` under
 `MaximalStriationHypotheses`, with attachments that are not local. Suppose the attachments of `F`
 meet at most one strip and contain no whole antirung. Then the attachments of `F` on strips are
@@ -142,7 +138,6 @@ private theorem attachments_on_strips_complete_to_antistrips [Finite V] {Gx : Si
       (attachments Gx F (striationVertices S T) ∩
         (⋃ j : Fin n, stripVertices (T j))) := by
   classical
-  have := Fintype.ofFinite V
   intro u hu w hw
   by_contra huw
   obtain ⟨hberge, hnoenl, hnoover, hnoovercompl, hmax⟩ := id hs
@@ -199,7 +194,6 @@ private theorem attachments_on_strips_complete_to_antistrips [Finite V] {Gx : Si
 
 /-! ### The minimal counterexample cannot exist -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- Under `MaximalStriationHypotheses`, if `F` satisfies `ConnectedLocalSet` and
 `SmallerSubsetsLocal`, then the attachments of `F` to the striation are local. -/
 theorem localForStriation_of_smallerSubsetsLocal [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
@@ -208,7 +202,6 @@ theorem localForStriation_of_smallerSubsetsLocal [Finite V] {Gx : SimpleGraph V}
         SmallerSubsetsLocal Gx S T F) :
     LocalForStriation Gx S T (attachments Gx F (striationVertices S T)) := by
   classical
-  have := Fintype.ofFinite V
   by_contra hnot
   exact hnot
     ⟨fun i i' hi hi' => eq_of_attachments_meet_strips hs hF hmin i i' hi hi',

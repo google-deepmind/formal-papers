@@ -46,9 +46,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- If the non-attachments saturate the line graph, a leap gives an adjacent copy pair. -/
 private theorem saturated_case [Finite V]
     (G : SimpleGraph V) (hG : IsBerge G)
@@ -70,7 +69,6 @@ private theorem saturated_case [Finite V]
       VertexComplete Gᶜ (↑(phi ⟨e, he⟩) : V) F}) :
     AdjacentCopyPair G P₁ P₂ Q₁ Q₂ a₁ b₁ a₂ b₂ F := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hPcommon, hmiss1, hmiss2⟩ := nonAttachments_of_saturates G hG P₁ P₂ Q₁ Q₂
     a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ hknot hP₁ hP₂ hQ₁ hQ₂ hP₁len hP₂len K hK
     F hFsub hFconn hFattach H phi happ c₁ c₂ c₃ c₄ N hdict hsat
@@ -100,7 +98,6 @@ private theorem saturated_case [Finite V]
     hQ1K hQ2K haX hbX dq hcomp hleap
   exact adjacentCopyPair_of_antipathEndPair hknot hP₁ hP₂ hQ₁ hQ₂ hK hFsub hPcommon hpairs
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with no appearance of a `K₄`-enlargement in `G` or its complement and no
 overshadowed appearance of `K₄` in either. Let a knot have paths of length one and antipaths not
 both of length one, with vertex set `K`, and let `L(H)` be the appearance of `K₄` in the complement
@@ -132,7 +129,6 @@ theorem knotAttachmentOutcome_of_all_major [Finite V]
     (hallmajor : ∀ f ∈ F, MajorForLineGraph Gᶜ H K phi f) :
     KnotAttachmentOutcome G P₁ P₂ Q₁ Q₂ a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ K F := by
   classical
-  have := Fintype.ofFinite V
   by_cases hsat : SaturatesLineGraph H {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,
       VertexComplete Gᶜ (↑(phi ⟨e, he⟩) : V) F}
   · apply knotAttachmentOutcome_of_adjacentCopyPair

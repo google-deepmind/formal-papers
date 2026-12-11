@@ -58,7 +58,7 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-- The vertex `u` forks for the choice of rungs `R` and the set `X`: at least two neighbours `v` of
 `u` in `J` have the first vertex of `R u v` in `X`. -/
@@ -68,11 +68,10 @@ def ForkAt {U : Type*} (J : SimpleGraph U) (R : U → U → List V) (X : Set V) 
     (∃ s : V, (R u v).head? = some s ∧ s ∈ X) ∧
     (∃ s' : V, (R u v').head? = some s' ∧ s' ∈ X)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `(S, N)` be a `J`-strip system with `J` 3-connected, and let a choice of rungs `R` form
 `L(H)` through `φ`. Then the number of branch-vertices of `H` with at least two incident edges sent
 into `X` by `φ` equals the number of vertices of `J` that fork for `R` and `X`. -/
-theorem ncard_forking_branchVertices_eq [Finite V] {U W : Type*} [Finite U] [Finite W]
+theorem ncard_forking_branchVertices_eq {U W : Type*} [Finite U] [Finite W]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
     (H : SimpleGraph W) (R : U → U → List V) (hForms : FormsLineGraph G J S N R H)
@@ -81,9 +80,6 @@ theorem ncard_forking_branchVertices_eq [Finite V] {U W : Type*} [Finite U] [Fin
     {b ∈ branchVertices H | (incidentEdges H b ∩
         {e : Sym2 W | ∃ he : e ∈ H.edgeSet, (↑(φ ⟨e, he⟩) : V) ∈ X}).Nontrivial}.ncard
       = {u : U | ForkAt J R X u}.ncard := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   classical
   obtain ⟨ι, E, hιinj, hrange, hEedge, hincid, hEinj, hEφ⟩ :=
     exists_rung_end_dictionary_of_iso G J hJ S N hSN H R hForms φ
@@ -134,7 +130,6 @@ theorem exists_three_neighbours {U : Type*} [Finite U] (J : SimpleGraph U)
     (hJ : IsKConnected J 3) (u : U) :
     ∃ v₁ v₂ v₃ : U, J.Adj u v₁ ∧ J.Adj u v₂ ∧ J.Adj u v₃ ∧
       v₁ ≠ v₂ ∧ v₁ ≠ v₃ ∧ v₂ ≠ v₃ := by
-  have := Fintype.ofFinite U
   have hn : 3 ≤ (J.neighborSet u).ncard :=
     three_le_degree_of_three_connected J hJ u
   obtain ⟨v₁, hv₁⟩ : (J.neighborSet u).Nonempty := by
@@ -151,7 +146,7 @@ theorem exists_three_neighbours {U : Type*} [Finite U] (J : SimpleGraph U)
     fun h => hv₂.2 h.symm, fun h => hv₃.1.2 h.symm, fun h => hv₃.2 h.symm⟩
 
 /-- Every vertex of a 3-connected graph forks under a saturated choice of rungs. -/
-private theorem forkAt_of_saturates {V : Type*} [Finite V] {U : Type*} [Finite U]
+private theorem forkAt_of_saturates {V : Type*} {U : Type*} [Finite U]
     {G : SimpleGraph V} {J : SimpleGraph U} (hJ : IsKConnected J 3)
     {S : U → U → Set V} {N : U → Set V} (hSN : IsJStripSystem G J S N)
     {X : Set V} {n : ℕ} {H : SimpleGraph (Fin n)} {R : U → U → List V}
@@ -369,7 +364,6 @@ private theorem noEvenTrack_of_neighborSet {V : Type*} {n' : ℕ}
   rw [htlq] at hd
   omega
 
-omit [Fintype V] [DecidableEq V] in
 /-- Let `(S, N)` be a `J`-strip system in a Berge graph `G`, where `J` is 3-connected, and let `X`
 be the set of neighbours of a vertex `y` outside the system. Let `R` and `R'` be symmetric choices
 of rungs forming `L(H)` and `L(H')`, which agree on every edge of `J` other than `ab`. If `X`
@@ -403,8 +397,6 @@ theorem enlargement_or_k4_of_adjacent_choices [Finite V] {U : Type*} [Finite U]
         (ψ : H''.lineGraph ≃g G.induce K''),
         IsAppearance G J H'' K'' ∧ IsOvershadowedAppearance G H'' K'' ψ) ∨
     Nonempty (J ≃g (⊤ : SimpleGraph (Fin 4))) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   by_cases hK4 : Nonempty (J ≃g (⊤ : SimpleGraph (Fin 4)))
   · exact Or.inr (Or.inr hK4)

@@ -47,11 +47,10 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-! ### Unpacking a leap for a hole -/
 
-omit [Fintype V] [DecidableEq V] in
 /-- Extract the third rim neighbour of each vertex of a leap for a hole, without naming the
 rotation. -/
 private theorem leap_pair {G : SimpleGraph V} {C : List V} {u v a b : V}
@@ -112,15 +111,13 @@ private theorem leap_pair {G : SimpleGraph V} {C : List V} {u v a b : V}
     (b := (C.rotate i).length - 1) (by omega) (by omega) (by omega), hrn] at h'
   exact h'.symm
 
-omit [Fintype V] [DecidableEq V] in
 /-- A singleton is anticonnected. -/
 private theorem anticonnected_singleton {G : SimpleGraph V} (v : V) :
     AnticonnectedSet G ({v} : Set V) := fun p q =>
   Subtype.ext (p.2.trans q.2.symm) ▸ SimpleGraph.Reachable.refl p
 
-omit [DecidableEq V] [Fintype V] in
 /-- The wheel center `z` does not belong to any subset of `A₁`. -/
-private theorem z_notMem_of_subset_A1 [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+private theorem z_notMem_of_subset_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2) {A : Set V}
     (hAsub : A ⊆ wheelSystemA G z A₀ x 1) :
     z ∉ A := fun h => not_vertexComplete_of_mem_wheelSystemA _ (hAsub h) <| by
@@ -129,9 +126,8 @@ private theorem z_notMem_of_subset_A1 [Finite V] {G : SimpleGraph V} {z : V} {A�
   · exact hws.adj 0 (by omega)
   · exact hws.adj 1 (by omega)
 
-omit [DecidableEq V] [Fintype V] in
 /-- No vertex of the hub `Y` belongs to any subset of `A₁`. -/
-private theorem hub_notMem_of_subset_A1 [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+private theorem hub_notMem_of_subset_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y) {A : Set V}
     (hAsub : A ⊆ wheelSystemA G z A₀ x 1) {w : V} (hw : w ∈ Y) :
     w ∉ A := fun h => not_vertexComplete_of_mem_wheelSystemA _ (hAsub h) <| by
@@ -140,7 +136,6 @@ private theorem hub_notMem_of_subset_A1 [Finite V] {G : SimpleGraph V} {z : V} {
   · exact (hHyp.complete_x0 w hw).symm
   · exact (hHyp.complete_x1 w hw).symm
 
-omit [DecidableEq V] [Fintype V] in
 /-- A strip `(A ∪ {x 2}, W)` with `z` and `x 1` complete to `W` and `x 2`, `f₁` not `W`-complete
 contains a vertex of `W` anticomplete to `A`. -/
 private theorem exists_anticomplete_in_A_of_strip_hub [Finite V] {G : SimpleGraph V} (hG : InF7 G)
@@ -155,7 +150,6 @@ private theorem exists_anticomplete_in_A_of_strip_hub [Finite V] {G : SimpleGrap
     (hzW : VertexComplete G z W) (hx1W : VertexComplete G (x 1) W)
     (hx2W : ¬ VertexComplete G (x 2) W) (hf₁W : ¬ VertexComplete G f₁ W) :
     ∃ w₀ ∈ W, ∀ a ∈ A, ¬ G.Adj w₀ a := by
-  have := Fintype.ofFinite V
   classical
   have hzx : ∀ j : ℕ, j ≤ 2 → G.Adj z (x j) := hws.adj
   have hzAdjA : ∀ w ∈ A, ¬ G.Adj z w := fun w hw => wheelSystemA_no_z _ (hAsub hw)
@@ -201,7 +195,6 @@ private theorem exists_anticomplete_in_A_of_strip_hub [Finite V] {G : SimpleGrap
   rw [hFdiff] at hw₀anti
   exact ⟨w₀, hw₀W, hw₀anti⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- If no vertex of `A` is `Y \ {y}`-complete, then `x 2` is `Y \ {y}`-complete and nonadjacent
 to `y`. -/
 private theorem third_term_complete_of_no_complete_in_A [Finite V] {G : SimpleGraph V}
@@ -215,7 +208,6 @@ private theorem third_term_complete_of_no_complete_in_A [Finite V] {G : SimpleGr
     {A : Set V} (hA : IsGoodSet G z A₀ x Y y A)
     (hnoY0 : ∀ a ∈ A, ¬ VertexComplete G a (Y \ {y})) :
     VertexComplete G (x 2) (Y \ {y}) ∧ ¬ G.Adj (x 2) y := by
-  have := Fintype.ofFinite V
   classical
   have hx01 : ¬ G.Adj (x 0) (x 1) := x0_not_adj_x1 hws
   rcases third_term_complete_or_rim_path G hG z A₀ hframe x hws Y hHyp ih y hyY hyz hY0 A
@@ -237,7 +229,6 @@ private theorem third_term_complete_of_no_complete_in_A [Finite V] {G : SimpleGr
     · rw [h, h'] at hadjuv; exact hx01 hadjuv.symm
     · exact hadjuv.ne (h.trans h'.symm)
 
-omit [DecidableEq V] [Fintype V] in
 /-- A hole `z :: x 2 :: (Q ++ [x 1])` with `z` complete to `Y` and no `Y \ {y}`-complete vertex
 in `A` has a leap `{a, b} ⊆ Y` across `z-x 1` (since no hat in `Y` can avoid both `f₁` and `x 2`).
 -/
@@ -254,7 +245,6 @@ private theorem exists_leap_pair_on_third_term_hole [Finite V] {G : SimpleGraph 
     ∃ a ∈ Y, ∃ b ∈ Y, a ∉ z :: x 2 :: (Q ++ [x 1]) ∧ b ∉ z :: x 2 :: (Q ++ [x 1]) ∧
       (IsLeapForHole G (z :: x 2 :: (Q ++ [x 1])) z (x 1) a b ∨
         IsLeapForHole G (z :: x 2 :: (Q ++ [x 1])) (x 1) z a b) := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hYsub, hYanti, _, hYx1, hYx2, _⟩ := hHyp
   have hzx : ∀ j : ℕ, j ≤ 2 → G.Adj z (x j) := hws.adj
@@ -296,7 +286,6 @@ private theorem exists_leap_pair_on_third_term_hole [Finite V] {G : SimpleGraph 
         (hx2Y0 h ⟨hhY, by simpa only [Set.mem_singleton_iff] using hhy⟩).symm
   · exact ⟨a, haY, b, hbY, fun h => hcX a h haY, fun h => hcX b h hbY, hleap⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- A hole `z :: x 2 :: (Q ++ [x 1])` with `z` complete to `Y` and no `Y \ {y}`-complete vertex
 in `A` gives a leap vertex `d ∈ Y \ {y}` nonadjacent to `y` and anticomplete to `Q`, while `f₁` is
 the only neighbour of `y` in `Q`. -/
@@ -313,7 +302,6 @@ private theorem exists_leap_vertex_on_third_term_hole [Finite V] {G : SimpleGrap
     (hx2Y0 : VertexComplete G (x 2) (Y \ {y})) (hyf₁ : G.Adj f₁ y) :
     ∃ d ∈ Y \ {y}, ¬ G.Adj y d ∧
       (∀ w ∈ Q, G.Adj y w → w = f₁) ∧ (∀ w ∈ Q, ¬ G.Adj d w) := by
-  have := Fintype.ofFinite V
   classical
   have hzx : ∀ j : ℕ, j ≤ 2 → G.Adj z (x j) := hws.adj
   have hx2A : x 2 ∉ A := fun h => wheelSystemA_no_z _ (hAsub h) (hzx 2 (by omega))
@@ -384,9 +372,8 @@ private theorem exists_leap_vertex_on_third_term_hole [Finite V] {G : SimpleGrap
     · exact hx1A (h ▸ hQA w hw)
     · exact hx2A (h ▸ hQA w hw)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Combining `y`, `Q.reverse`, `x 2`, and `d` gives an induced odd path from `y` to `d`. -/
-private theorem isPathFrom_y_Qrev_x2_d [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
+private theorem isPathFrom_y_Qrev_x2_d {G : SimpleGraph V} (hBerge : IsBerge G)
     {z : V} {A₀ : Set V} {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2)
     {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y)
     {A : Set V} (hAsub : A ⊆ wheelSystemA G z A₀ x 1)
@@ -426,7 +413,6 @@ private theorem isPathFrom_y_Qrev_x2_d [Finite V] {G : SimpleGraph V} (hBerge : 
     List.length_reverse] at hm ⊢
   exact ⟨m - 1, by omega⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- A leap vertex `d ∈ Y \ {y}` nonadjacent to `y` and anticomplete to `Q` forms an odd path from
 `y` to `d` through `Q.reverse` and `x 2`, contradicting `InF5 G` with `{x 0, x 1}`. -/
 private theorem false_of_odd_path_y_to_d [Finite V] {G : SimpleGraph V} (hInF5 : InF5 G)
@@ -440,7 +426,6 @@ private theorem false_of_odd_path_y_to_d [Finite V] {G : SimpleGraph V} (hInF5 :
     {y : V} (hyY : y ∈ Y) (hyf₁ : G.Adj f₁ y) (hx2ny : ¬ G.Adj (x 2) y)
     {d : V} (hdY : d ∈ Y) (hdney : d ≠ y) (hydny : ¬ G.Adj y d) (hdx2 : G.Adj d (x 2))
     (hynbr : ∀ w ∈ Q, G.Adj y w → w = f₁) (hdnbrQ : ∀ w ∈ Q, ¬ G.Adj d w) : False := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hYsub, _, hYx0, hYx1, _, _⟩ := hHyp
   have hzx : ∀ j : ℕ, j ≤ 2 → G.Adj z (x j) := hws.adj
@@ -505,7 +490,6 @@ private theorem false_of_odd_path_y_to_d [Finite V] {G : SimpleGraph V} (hInF5 :
     · exact G.irrefl hedge.1
   · rw [hplenfin] at hl3; omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system for the frame `(z, A₀)`, and let `Y`
 satisfy the hypotheses of the height-two theorem. Assume the theorem holds for every smaller hub,
 also inside induced subgraphs. Let `y ∈ Y` be adjacent to `z` with `Y₀ = Y \ {y}` empty or
@@ -539,7 +523,6 @@ theorem third_term_complete_of_hole_of_not_adj [Finite V] (G : SimpleGraph V) (h
     (h2y : ¬ G.Adj (x 2) y) :
     ¬ VertexComplete G z (Y \ {y}) ∧
       VertexComplete G (x 2) (Y \ {y}) ∧ ¬ G.Adj (x 2) y := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨hInF5, _⟩, _⟩ := hG
   have ⟨⟨⟨hBerge, _⟩, _⟩, _⟩ := hInF5

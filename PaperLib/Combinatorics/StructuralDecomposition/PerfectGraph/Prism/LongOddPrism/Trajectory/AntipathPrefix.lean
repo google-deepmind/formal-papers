@@ -33,9 +33,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- The `j`-th element of `interior p` is the `(j + 1)`-th element of `p`. -/
 private theorem interior_getElem {p : List V}
     (j : ℕ) (hj : j < (interior p).length) :
@@ -46,7 +45,6 @@ private theorem interior_getElem {p : List V}
   simp only [h1] at hj ⊢
   rw [List.getElem_dropLast, List.getElem_tail]
 
-omit [DecidableEq V] [Fintype V] in
 /-- A path of length at least two splits into its first end, its interior, and its last end. -/
 private theorem eq_cons_interior_append {G : SimpleGraph V} {p : List V} {u v : V}
     (h : IsPathFrom G p u v) (hlen : 2 ≤ p.length) :
@@ -75,7 +73,6 @@ private theorem eq_cons_interior_append {G : SimpleGraph V} {p : List V} {u v : 
         have hkEq : k + 1 = p.length - 1 := by omega
         exact getElem_congr rfl hkEq hi
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `a :: w` be an antipath and let `Q` be an antipath from `a` to `b` with at least three
 vertices and interior in `w`. Then `Q = a :: (w.take m ++ [b])` for some `m` with `1 ≤ m ≤
 w.length`. -/
@@ -88,11 +85,11 @@ theorem antipath_prefix {G : SimpleGraph V} {a b : V} {w Q : List V}
   have hIlen := length_interior Q
   have hInodup : (interior Q).Nodup :=
     List.Nodup.sublist ((List.dropLast_sublist Q.tail).trans (List.tail_sublist Q))
-      (path_nodup hQ.1)
+      hQ.1.nodup
   have hQ0 : Q[0]'(by omega) = a := getElem_zero_of_head? hQ.2.1 (by omega)
   have hwadj : ∀ (i j : ℕ) (hi : i < (a :: w).length) (hj : j < (a :: w).length),
       (Gᶜ.Adj ((a :: w)[i]'hi) ((a :: w)[j]'hj) ↔ (i + 1 = j ∨ j + 1 = i)) :=
-    fun _ _ hi hj => path_adj_iff hw hi hj
+    fun i j hi hj => hw.adj_iff hi hj
   have hIQ : ∀ (j : ℕ) (hj : j < (interior Q).length),
       (interior Q)[j]'hj = Q[j + 1]'(by omega) := interior_getElem
   have key : ∀ (j : ℕ) (hj : j < (interior Q).length),

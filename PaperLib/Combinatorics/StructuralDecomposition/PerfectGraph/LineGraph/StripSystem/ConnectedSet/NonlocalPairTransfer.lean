@@ -39,9 +39,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V U W : Type*} [Fintype V] [DecidableEq V] [Fintype U] [Fintype W]
+variable {V U W : Type*}
 
-omit [Fintype V] [DecidableEq V] [Fintype U] in
 /-- The union of a chosen family of rungs is contained in the strip-system vertex set. -/
 theorem rungUnion_subset_stripSystemVertices
     (G : SimpleGraph V) (J : SimpleGraph U)
@@ -55,9 +54,8 @@ theorem rungUnion_subset_stripSystemVertices
   obtain ⟨-, -, -, -, hsub, -, -⟩ := hR u v huv
   exact ⟨u, v, huv, hsub x hxR⟩
 
-omit [Fintype U] [DecidableEq V] [Fintype V] [Fintype W] in
 /-- If `{e, e'}` is local for `L(H)`, then `{phi e, phi e'}` is local for the strip system. -/
-private theorem local_stripSystem_of_local_lineGraph [Finite U] [Finite V] [Finite W]
+private theorem local_stripSystem_of_local_lineGraph [Finite U] [Finite W]
     {G : SimpleGraph V} {J : SimpleGraph U} (hJ : IsKConnected J 3)
     {S : U → U → Set V} {N : U → Set V} (hSN : IsJStripSystem G J S N)
     {H : SimpleGraph W} {R : U → U → List V} (hForms : FormsLineGraph G J S N R H)
@@ -67,9 +65,6 @@ private theorem local_stripSystem_of_local_lineGraph [Finite U] [Finite V] [Fini
     (hphi : (↑(phi ⟨e, he⟩) : V) = x) (hphi' : (↑(phi ⟨e', he'⟩) : V) = x')
     (hlocal : LocalForLineGraph H ({e, e'} : Set (Sym2 W))) :
     LocalForStripSystem J S N ({x, x'} : Set V) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   classical
   rcases hlocal with ⟨w, hwbranch, hsub⟩ | ⟨q, hqbranch, hsub⟩
   · obtain ⟨iota, E, -, hrange, hEedge, hincident, -, hEphi⟩ :=
@@ -110,12 +105,11 @@ private theorem local_stripSystem_of_local_lineGraph [Finite U] [Finite V] [Fini
     · exact hRS z hxRab
     · exact hRS z hx'Rab
 
-omit [Fintype U] [DecidableEq V] [Fintype V] [Fintype W] in
 /-- Let `(S, N)` be a `J`-strip system with `J` 3-connected, and let a choice of rungs `R` form
 `L(H)` through `phi`. Let `x` lie on `R u v` and `x'` lie on `R u' v'`. If `{x, x'}` is not local
 for the strip system, then there are edges `e` and `e'` of `H` with `phi e = x` and `phi e' = x'`
 such that `{e, e'}` is not local for `L(H)`. -/
-theorem exists_nonlocal_preimage_pair [Finite U] [Finite V] [Finite W]
+theorem exists_nonlocal_preimage_pair [Finite U] [Finite W]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
     (H : SimpleGraph W) (R : U → U → List V)
@@ -144,7 +138,6 @@ theorem exists_nonlocal_preimage_pair [Finite U] [Finite V] [Finite W]
   exact ⟨ee.1, ee'.1, ee.2, ee'.2, hphi, hphi', fun hlocal =>
     hpair (local_stripSystem_of_local_lineGraph hJ hSN hForms phi hphi hphi' hlocal)⟩
 
-omit [Fintype V] [DecidableEq V] [Fintype W] in
 /-- A non-local pair contained in the attachment-edge set makes that whole set non-local. -/
 theorem attachmentEdges_not_local_of_pair
     (G : SimpleGraph V) (H : SimpleGraph W) (K F : Set V)

@@ -81,12 +81,10 @@ private theorem mem_of_missed_triangle {X T : Set V} (h : (T \ X).Subsingleton)
   by_contra hvX
   exact hne (h ⟨hv, hvX⟩ ⟨hx, hxX⟩)
 
-variable [Fintype V] [DecidableEq V]
 
-omit [DecidableEq V] [Fintype V] in
 /-- An extended odd antipath `b :: (Q ++ [a])` with ends in `nonAttachments G K F` and interior
 disjoint from it has odd length, avoids `F`, and has no edge complete to `F` in `Gᶜ`. -/
-private theorem extended_antipath_setup [Finite V] {G : SimpleGraph V}
+private theorem extended_antipath_setup {G : SimpleGraph V}
     {K F : Set V} (hF : F ⊆ Kᶜ) (hconn : ConnectedSet G F)
     {Q : List V} {a b : V} (hp : IsPathFrom Gᶜ (b :: (Q ++ [a])) b a)
     (hodd : Odd (pathLength Q)) (hQK : ∀ w ∈ Q, w ∈ K)
@@ -96,7 +94,6 @@ private theorem extended_antipath_setup [Finite V] {G : SimpleGraph V}
       Odd (pathLength (b :: (Q ++ [a]))) ∧ (∀ w ∈ b :: (Q ++ [a]), w ∉ F) ∧
       ¬ ∃ u ∈ b :: (Q ++ [a]), ∃ v ∈ b :: (Q ++ [a]), EdgeComplete Gᶜ F u v := by
   classical
-  have := Fintype.ofFinite V
   have hanti : AnticonnectedSet Gᶜ F := by
     unfold AnticonnectedSet
     rwa [compl_compl]
@@ -123,7 +120,6 @@ private theorem extended_antipath_setup [Finite V] {G : SimpleGraph V}
     exact Set.disjoint_left.mp hmiss ⟨hQK w hwQ, hcomplete⟩ hwQ
   exact ⟨hanti, hlen, hpodd, hpF, hnoedge⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `nonAttachments G K F` contains both path ends `a, b` and misses one odd antipath `Q`, then
 it also misses any complete companion antipath `Q'`. -/
 private theorem other_antipath_missed [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
@@ -137,7 +133,6 @@ private theorem other_antipath_missed [Finite V] {G : SimpleGraph V} (hG : IsBer
     (hcomp : G.IsCompleteBetween {v | v ∈ Q} {v | v ∈ Q'}) :
     Disjoint (nonAttachments G K F) {v | v ∈ Q'} := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hanti, -, hpodd, hpF, hnoedge⟩ :=
     extended_antipath_setup hF hconn hp hodd hQK ha hb hmiss
   apply Set.disjoint_left.mpr
@@ -148,7 +143,6 @@ private theorem other_antipath_missed [Finite V] {G : SimpleGraph V} (hG : IsBer
   have hwQ : w ∈ Q := by simpa [interior] using hw
   exact hadj.2 (hcomp hwQ hvQ').symm
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge, let a knot have paths of length one, with vertex set `K`, and let `F` be a
 connected set outside `K` with attachments that are not local for the knot. Let `L(H)` be the
 appearance of `K₄` in the complement carried by `K`, matched to the knot by
@@ -174,7 +168,6 @@ theorem nonAttachments_of_saturates [Finite V] (G : SimpleGraph V) (hG : IsBerge
     Disjoint (nonAttachments G K F) {v | v ∈ Q₁} ∧
     Disjoint (nonAttachments G K F) {v | v ∈ Q₂} := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨d12, d1q1, d1q2, d2q1, d2q2, dq, l1, l2, lq1, lq2, hanti, hcomp,
     e11, e12, e21, e22, n11, n12, n21, n22⟩ :=
     knot_labels hknot hP₁ hP₂ hQ₁ hQ₂
@@ -234,7 +227,6 @@ theorem nonAttachments_of_saturates [Finite V] (G : SimpleGraph V) (hG : IsBerge
     · exact ⟨other_antipath_missed hG hFsub hFconn hp2 odd2 hQ2K ha1X hb1X hm
         (fun u hu v hv => (hcomp hv hu).symm), hm⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge, let `F` be a connected set outside `K`, and let `b-Q-a` be a path in the
 complement, where `Q` lies in `K` and has odd length at least three. If `a` and `b` lie in
 `nonAttachments G K F` and `Q` does not meet it, then `F` contains a leap for `b-Q-a` in the
@@ -247,7 +239,6 @@ theorem exists_leap_of_long_antipath [Finite V] {G : SimpleGraph V} (hG : IsBerg
     (hmiss : Disjoint (nonAttachments G K F) {v | v ∈ Q}) :
     ∃ f₁ ∈ F, ∃ f₂ ∈ F, IsLeapForPath Gᶜ (b :: (Q ++ [a])) f₁ f₂ := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hanti, hlen, hpodd, hpF, hnoedge⟩ :=
     extended_antipath_setup hF hconn hp hodd hQK ha hb hmiss
   rcases completeEdge_or_leap_or_short_antipath Gᶜ hG.compl

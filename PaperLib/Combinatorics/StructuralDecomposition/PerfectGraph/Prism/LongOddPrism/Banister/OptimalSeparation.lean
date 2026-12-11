@@ -37,9 +37,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 private theorem path_length_two_of_star_ends
     {G : SimpleGraph V} {A C B : Set V} {a b : V} {R : List V}
     (hA : A.Nonempty) (hR : IsBanister G A C B a R b) : 2 ≤ R.length := by
@@ -57,7 +56,6 @@ private theorem path_length_two_of_star_ends
   have hzb : z = b := Option.some.inj hR.isPathFrom.2.2
   exact hab (hza.symm.trans hzb)
 
-omit [DecidableEq V] [Fintype V] in
 /-- If the two half-banisters were linked, extracting an induced path from the
 earlier left-star to the optimal right-star would violate optimality. -/
 theorem optimal_halves_not_linked
@@ -114,7 +112,6 @@ theorem optimal_halves_not_linked
             ⟨hzQ'.1, hzdata.2.1, hzQ'.2⟩) hs
   exact hoptMin ⟨r, T, hTban, hbirthR.2.1, u', u, hbirthR, hbirthP, hearlier⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- The no-link conclusion also rules out a common vertex of the two full
 banister paths. If the common vertex were an excluded end of one half, the
 first or last edge of that path would itself be a forbidden link. -/
@@ -174,7 +171,6 @@ theorem banisters_disjoint_of_halves_not_linked
         (mem_dropLast_iff_of_pathFrom hQ.isPathFrom).2 ⟨hzQ, hzv⟩
       exact hnolink (Or.inl ⟨z, hzTail, hzDrop⟩)
 
-omit [Fintype V] [DecidableEq V] in
 /-- The edge half of the separation, in the convenient pointwise form used by
 the parity arguments. -/
 theorem halves_anticomplete_of_not_linked

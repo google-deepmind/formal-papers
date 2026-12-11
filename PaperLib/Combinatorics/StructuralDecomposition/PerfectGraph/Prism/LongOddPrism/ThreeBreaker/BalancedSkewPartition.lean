@@ -42,9 +42,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Suppose `G` is Berge with no appearance of `K₄`, no even prism, no 1-breaker and no 2-breaker.
 If `G` has a 3-breaker, then `G` admits a balanced skew partition. This is statement 13.3 of
 Chudnovsky, Robertson, Seymour and Thomas (2006). -/
@@ -57,7 +56,6 @@ theorem balancedSkewPartition_of_threeBreaker [Finite V] (G : SimpleGraph V) (hG
     (h3br : ∃ (A C B : Set V) (a₀ : V) (R₀ : List V) (b₀ x : V),
       IsThreeBreaker G A C B a₀ R₀ b₀ x) :
     AdmitsBalancedSkewPartition G := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨A, C, B, a₀, R₀, b₀, x₁, hstrong, -, hx₁B, hx₁notA, hx₁notAntiA⟩ := h3br
   have hsingle : IsRightSequence G A C B [x₁] := by
@@ -78,13 +76,13 @@ theorem balancedSkewPartition_of_threeBreaker [Finite V] (G : SimpleGraph V) (hG
     rw [he, List.length_nil, List.length_singleton] at hxlen
     omega
   let c : ThreeBreakerContext G A C B a₀ b₀ R₀ x :=
-    { berge := hG
-      noK4 := hK4
-      noPrism := heven
-      no1br := h1br
-      no2br := h2br
-      strongMax := hstrong
-      rseq := hx
+    { isBerge := hG
+      not_appears_K4 := hK4
+      not_exists_isEvenPrism := heven
+      not_exists_isOneBreaker := h1br
+      not_exists_isTwoBreaker := h2br
+      stronglyMaximalStaircase := hstrong
+      isRightSequence := hx
       maximal := hxmax
       nonempty := hxne }
   by_cases hno : ¬ AdmitsBalancedSkewPartition G

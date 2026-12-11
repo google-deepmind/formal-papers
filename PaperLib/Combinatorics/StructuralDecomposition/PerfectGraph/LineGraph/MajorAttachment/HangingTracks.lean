@@ -211,7 +211,6 @@ theorem leap_of_odd_track_complete_ends
       ∃ cc dd : V, interior (trackRung φ T hT) = [cc, dd] ∧
         ∃ qq : List V, IsAntipathFrom G qq cc dd ∧ Odd (pathLength qq) ∧
           ∀ w ∈ interior qq, w ∈ Z) := by
-  have := Fintype.ofFinite V
   classical
   set p : List V := trackRung φ T hT with hpdef
   have hlen : p.length = T.length - 1 := by
@@ -262,7 +261,7 @@ theorem leap_of_odd_track_complete_ends
     rintro ⟨u, hu, v, hv, hadj, hcu, hcv⟩
     obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hu
     obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hv
-    have hcons := (path_adj_iff hpath hi hj).mp hadj
+    have hcons := (hpath.adj_iff hi hj).mp hadj
     rcases hcons with h | h
     · rcases Nat.eq_zero_or_pos i with rfl | hipos
       · exact hnotc j hj (by omega) (by omega) hcv

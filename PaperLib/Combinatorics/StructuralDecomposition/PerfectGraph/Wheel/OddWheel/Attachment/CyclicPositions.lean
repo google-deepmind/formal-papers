@@ -168,7 +168,7 @@ theorem cyc_adj {G : SimpleGraph V} {D : List V} (hD : IsHoleList G D) (hpos : 0
     G.Adj (cyc D hpos s) (cyc D hpos t) ↔
       (t % D.length = (s + 1) % D.length ∨ s % D.length = (t + 1) % D.length) := by
   simp only [cyc]
-  rw [hole_adj_iff hD (Nat.mod_lt _ hpos) (Nat.mod_lt _ hpos),
+  rw [hD.adj_iff (Nat.mod_lt _ hpos) (Nat.mod_lt _ hpos),
     Nat.mod_add_mod, Nat.mod_add_mod]
 
 /-- Every vertex of `D` sits at some position below `|D|`. -/

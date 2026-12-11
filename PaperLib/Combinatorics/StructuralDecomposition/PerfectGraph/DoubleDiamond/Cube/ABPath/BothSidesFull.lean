@@ -223,7 +223,7 @@ theorem false_of_path_ends_complete_ab {V : Type*}
   have hi1 : 1 < f.length := by omega
   have hlast : f.length - 1 < f.length := by omega
   have hf01 : G.Adj (f[0]'hfpos) (f[1]'hi1) := by
-    rw [path_adj_iff hfpath hfpos hi1]
+    rw [hfpath.adj_iff hfpos hi1]
     omega
   have hlast_eq_one : f[f.length - 1]'hlast = f[1]'hi1 :=
     (getElem_eq_iff hfpath.2.1 hlast hi1).mpr (by omega)

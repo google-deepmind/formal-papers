@@ -163,7 +163,7 @@ theorem mem_nset_trackRung_iff {G : SimpleGraph V} {H : SimpleGraph W} {K : Set 
     (φ : H.lineGraph ≃g G.induce K) {q : List W} {a b : W}
     (hq : IsTrackFrom H q a b) (h2 : 2 ≤ q.length) :
     ∀ w ∈ trackRung φ q hq.isTrackList,
-      (w ∈ NSet G H K φ a ↔ w = firstRungVertex φ q hq.isTrackList h2) := by
+      (w ∈ vertexStar G H K φ a ↔ w = firstRungVertex φ q hq.isTrackList h2) := by
   intro w hw
   obtain ⟨e, he, heq, hwe⟩ := (mem_trackRung_iff φ hq.isTrackList).mp hw
   constructor
@@ -183,7 +183,7 @@ private theorem mem_nset_trackRung_iff_last {G : SimpleGraph V} {H : SimpleGraph
     (φ : H.lineGraph ≃g G.induce K) {q : List W} {a b : W}
     (hq : IsTrackFrom H q a b) (h2 : 2 ≤ q.length) :
     ∀ w ∈ trackRung φ q hq.isTrackList,
-      (w ∈ NSet G H K φ b ↔ w = lastRungVertex φ q hq.isTrackList h2) := by
+      (w ∈ vertexStar G H K φ b ↔ w = lastRungVertex φ q hq.isTrackList h2) := by
   intro w hw
   obtain ⟨e, he, heq, hwe⟩ := (mem_trackRung_iff φ hq.isTrackList).mp hw
   constructor
@@ -201,7 +201,7 @@ private theorem mem_nset_trackRung_iff_last {G : SimpleGraph V} {H : SimpleGraph
 /-- If a vertex of `H` is off the track `q`, then the clique it names misses the rung of `q`. -/
 theorem notMem_nset_of_notMem_track {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V}
     (φ : H.lineGraph ≃g G.induce K) {q : List W} (hq : IsTrackList H q) {a : W}
-    (ha : a ∉ q) : ∀ w ∈ trackRung φ q hq, w ∉ NSet G H K φ a := by
+    (ha : a ∉ q) : ∀ w ∈ trackRung φ q hq, w ∉ vertexStar G H K φ a := by
   intro w hw hwN
   obtain ⟨e, he, heq, hwe⟩ := (mem_trackRung_iff φ hq).mp hw
   obtain ⟨g, hg, hga, hwg⟩ := hwN

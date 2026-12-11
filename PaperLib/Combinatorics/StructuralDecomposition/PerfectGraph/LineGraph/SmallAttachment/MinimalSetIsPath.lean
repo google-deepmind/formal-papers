@@ -41,9 +41,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- If `{x₁, x₂}` is not local for a bipartite subdivision `H` of a 3-connected graph `J`, then
 their images in `G` are distinct and nonadjacent. -/
 private theorem nonlocal_pair_ne_and_not_adj {G : SimpleGraph V} {m : ℕ}
@@ -113,7 +112,6 @@ private theorem nonlocal_pair_ne_and_not_adj {G : SimpleGraph V} {m : ℕ}
     obtain ⟨-, w, hw1, hw2⟩ := SimpleGraph.lineGraph_adj_iff_exists.mp hLadj
     exact hcommon x₁ x₂ hx₁ hx₂ w hw1 hw2
 
-omit [Fintype V] [DecidableEq V] in
 /-- Removing the last vertex of a nonempty induced path whose vertex set is a minimal nonlocal
 connected set `F` yields a set with local attachments. -/
 private theorem local_of_remove_path_last {G : SimpleGraph V} {n : ℕ} {H : SimpleGraph (Fin n)}
@@ -147,7 +145,6 @@ private theorem local_of_remove_path_last {G : SimpleGraph V} {n : ℕ} {H : Sim
   have heq := hFmin (F \ {e}) Set.sdiff_subset (hFdiff ▸ hconnDrop) hc
   exact (show e ∈ F \ {e} by rw [heq]; exact heF).2 rfl
 
-omit [Fintype V] [DecidableEq V] in
 /-- Let `F` be a connected set, minimal such that its attachments are not local, and let `x₁, x₂` be
 attachments of `F` that are not local together. Then `F` is the vertex set of an induced path from
 `p₁` to `pₙ` such that `x₁`, the path and `x₂` form an induced path, and the attachments of

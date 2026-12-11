@@ -12,7 +12,7 @@ public import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.CompleteEdgeParity
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.OddWheel.OppositeNeighbours
-import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.ParityTools
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.PathParity
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.PathFacts
 import Mathlib.Tactic.TypeStar
 
@@ -40,16 +40,14 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- The arc `pᵢ-⋯-pₙ-x₁-z` of the rim `C = z-x₀-p₁-⋯-pₙ-x₁-z`, as a list. -/
 private theorem rotate_arc (z : V) (P : List V) {i : ℕ} (hi : i + 1 < P.length) :
     (z :: P).rotate (i + 1) = (P.drop i ++ [z]) ++ P.take i := by
   rw [List.rotate_eq_drop_append_take (by simp only [List.length_cons]; omega)]
   simp
 
-omit [DecidableEq V] [Fintype V] in
 /-- Shows that the last neighbour `P[i]` of `x 2` on `P` and the center `z` have the same wheel
 parity on `z :: P` with respect to `Y \ {y}`. -/
 private theorem same_parity [Finite V] {G : SimpleGraph V} (hG : InF7 G)
@@ -63,7 +61,6 @@ private theorem same_parity [Finite V] {G : SimpleGraph V} (hG : InF7 G)
     (hxI : G.Adj (x 2) (P[i]'(by omega)))
     (hlast : ∀ k (hk : k < P.length), i ≤ k → (G.Adj (x 2) (P[k]'hk) ↔ k = i)) :
     SameWheelParity G (z :: P) (Y \ {y}) (P[i]'(by omega)) z := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hF6, _⟩ := hG
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hF6
@@ -133,7 +130,6 @@ private theorem same_parity [Finite V] {G : SimpleGraph V} (hG : InF7 G)
   · exact hzpi (hv ▸ hE.1)
   · exact G.irrefl (hv ▸ hE.1)
 
-omit [DecidableEq V] [Fintype V] in
 /-- In the setting of the height-two theorem, let `y ∈ Y`, and let `P = x₀-p₁-⋯-pₙ-x₁` be a path
 with interior in `A₁` and at least five vertices. Suppose `z-P` is the rim of a wheel with hub `Y₀`,
 `x₂` is not `Y₀`-complete, and `z` is `Y`-complete. Let `pᵢ` be the last neighbour of `x₂` on `P`.
@@ -151,7 +147,6 @@ theorem exists_complete_after_last_neighbour [Finite V] {G : SimpleGraph V} (hG 
     (hlast : ∀ k (hk : k < P.length), i ≤ k → (G.Adj (x 2) (P[k]'hk) ↔ k = i)) :
     ∃ k, ∃ hk : k + 1 < P.length, i ≤ k ∧
       VertexComplete G (P[k]'(by omega)) (Y \ {y}) := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
   have ⟨_, _, _, hYx1, _, _⟩ := hHyp

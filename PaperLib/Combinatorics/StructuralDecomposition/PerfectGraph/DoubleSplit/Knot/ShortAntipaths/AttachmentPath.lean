@@ -43,14 +43,12 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Every attachment of `F` in `K` lies in `K`. -/
 theorem attachments_subset (G : SimpleGraph V) (F K : Set V) : attachments G F K ⊆ K :=
   fun _ hv => hv.1
 
-omit [Fintype V] [DecidableEq V] in
 /-- **The triangle form of `SaturatesLineGraph` at a branch-vertex.** -/
 private theorem subsingleton_triangle_of_subsingleton_incident
     {n : ℕ} {G : SimpleGraph V} {H : SimpleGraph (Fin n)} {K : Set V}
@@ -82,7 +80,6 @@ private theorem subsingleton_triangle_of_subsingleton_incident
   subst this
   rfl
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let the knot have antipaths `Q₁, Q₂` of length one, so that its vertex set `K` is an appearance
 of `K₄` given by `H` and `φ`. Suppose its branch-vertices `c₁, c₂, c₃, c₄` carry the triangles `{x₁,
 x₂, a₁}`, `{x₁, y₂, a₂}`, `{y₁, y₂, b₁}` and `{y₁, x₂, b₂}`. Let `F` be a connected set outside `K`
@@ -141,7 +138,6 @@ theorem exists_attachment_path_of_short_antipaths [Finite V]
               (x = p₁ ∧ y ∈ N d₁ \ {r₁}) ∨ (x = p₂ ∧ y ∈ N d₂ \ {r₂})) ∧
             Even (pathLength P))))) := by
   classical
-  have := Fintype.ofFinite V
   refine exists_path_of_nonlocal_attachments G hG 4 (⊤ : SimpleGraph (Fin 4))
     k4_three_connected n H K happ.isBipartiteSubdivision φ N hN F hFsub hFconn ?_ ?_
   · intro hloc

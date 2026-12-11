@@ -64,7 +64,7 @@ structure FourthBranch
 /-- There is an edge `e₄` at `b₂`, different from `b₁b₂` and not on `B₂`, with branch `B₄` and far
 end `b₄`, satisfying `FourthBranch`. Moreover `B₂` is the single edge `e₂`. -/
 theorem exists_fourthBranch
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H)
@@ -82,7 +82,6 @@ theorem exists_fourthBranch
     (hadj : H.Adj b₁ b₂) (hXb : s(b₁, b₂) ∈ completeEdges G H K φ Y)
     (heven : Even (trackLength B₁)) :
     trackLength B₂ = 1 ∧ ∃ e₄ B₄ b₄, FourthBranch G H K φ Y y₁ b b₁ b₂ e₄ B₄ b₄ := by
-  have := Fintype.ofFinite V
   classical
   have htriad := second_far_end_triad G m J hJ n H K hsub φ Y hmin y₁ y₂ Q hQ hQY hy h10
     b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃ hbc h9 hadj hXb heven

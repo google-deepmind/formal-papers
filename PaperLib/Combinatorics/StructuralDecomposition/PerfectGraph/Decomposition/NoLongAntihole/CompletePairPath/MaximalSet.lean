@@ -60,7 +60,6 @@ theorem exists_maximal_admissible_set
         (∀ w ∈ p, (VertexComplete G w T ↔ w = p₁)) →
         z ∉ T → VertexComplete G z (T ∪ Y) →
         T = S := by
-  have := Fintype.ofFinite V
   classical
   let admissible : Set (Set V) :=
     {S |

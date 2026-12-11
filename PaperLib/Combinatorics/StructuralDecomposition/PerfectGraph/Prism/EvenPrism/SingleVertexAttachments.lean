@@ -50,11 +50,10 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-! ### Prism path properties -/
 
-omit [Fintype V] [DecidableEq V] in
 /-- If `a k` lies on the path `R i` of a prism, then `k = i`. -/
 theorem FormPrism.index_eq_of_a_mem {G : SimpleGraph V} {a b : Fin 3 → V} {R : Fin 3 → List V}
     (h : FormPrism G a b (R 0) (R 1) (R 2)) (i k : Fin 3) (hk : a k ∈ R i) : k = i := by
@@ -70,7 +69,6 @@ theorem FormPrism.index_eq_of_a_mem {G : SimpleGraph V} {a b : Fin 3 → V} {R :
     exact G.irrefl h2
   · exact hAB k i h1
 
-omit [Fintype V] [DecidableEq V] in
 /-- If `b k` lies on the path `R i` of a prism, then `k = i`. -/
 theorem FormPrism.index_eq_of_b_mem {G : SimpleGraph V} {a b : Fin 3 → V} {R : Fin 3 → List V}
     (h : FormPrism G a b (R 0) (R 1) (R 2)) (i k : Fin 3) (hk : b k ∈ R i) : k = i := by
@@ -86,7 +84,6 @@ theorem FormPrism.index_eq_of_b_mem {G : SimpleGraph V} {a b : Fin 3 → V} {R :
     rw [h1] at h2
     exact G.irrefl h2
 
-omit [Fintype V] [DecidableEq V] in
 /-- Each path of a prism has at least two vertices. -/
 theorem FormPrism.two_le_length {G : SimpleGraph V} {a b : Fin 3 → V} {R : Fin 3 → List V}
     (h : FormPrism G a b (R 0) (R 1) (R 2)) (k : Fin 3) : 2 ≤ (R k).length := by
@@ -102,27 +99,25 @@ theorem FormPrism.two_le_length {G : SimpleGraph V} {a b : Fin 3 → V} {R : Fin
   simp only [List.head?_cons, List.getLast?_singleton, Option.some.injEq] at e1 e2
   exact hAB k k (e1.symm.trans e2)
 
-omit [DecidableEq V] [Fintype V] in
 /-- The three paths of a prism are pairwise vertex-disjoint. -/
-theorem FormPrism.paths_disjoint [Finite V] {G : SimpleGraph V} {a b : Fin 3 → V} {R : Fin 3 →
+theorem FormPrism.paths_disjoint {G : SimpleGraph V} {a b : Fin 3 → V} {R : Fin 3 →
     List V}
     (h : FormPrism G a b (R 0) (R 1) (R 2)) {i j : Fin 3} (hij : i ≠ j) {x : V}
     (hxi : x ∈ R i) (hxj : x ∈ R j) : False := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hA, hB, hAB, hp, hedge⟩ := formPrism_family.mp h
   obtain ⟨z, hzj, hxz⟩ : ∃ z : V, z ∈ R j ∧ G.Adj x z := by
     obtain ⟨t, ht, hxt⟩ := List.getElem_of_mem hxj
     have hL := FormPrism.two_le_length h j
     by_cases hc : t + 1 < (R j).length
     · refine ⟨(R j)[t + 1], List.getElem_mem _, ?_⟩
-      have hh := (path_adj_iff (hp j).1 ht hc).mpr (Or.inl rfl)
+      have hh := ((hp j).1.adj_iff ht hc).mpr (Or.inl rfl)
       rw [hxt] at hh
       exact hh
     · have ht1 : 1 ≤ t := by omega
       have hlt : t - 1 < (R j).length := by omega
       refine ⟨(R j)[t - 1], List.getElem_mem _, ?_⟩
-      have hh := (path_adj_iff (hp j).1 ht hlt).mpr (Or.inr (by omega))
+      have hh := ((hp j).1.adj_iff ht hlt).mpr (Or.inr (by omega))
       rw [hxt] at hh
       exact hh
   rcases (hedge i j hij x hxi z hzj).mp hxz with ⟨h1, -⟩ | ⟨h1, -⟩
@@ -131,10 +126,9 @@ theorem FormPrism.paths_disjoint [Finite V] {G : SimpleGraph V} {a b : Fin 3 →
 
 /-! ### Linking a vertex onto a triangle via prism subpaths -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- Three subpaths of the three prism paths, each starting or ending at `a i`, with at most one
 containing its `b`-end and each containing a neighbour of `v`, link `v` onto the triangle `a`. -/
-private theorem link_onto_A [Finite V] {G : SimpleGraph V} {a b : Fin 3 → V} {R : Fin 3 → List V}
+private theorem link_onto_A {G : SimpleGraph V} {a b : Fin 3 → V} {R : Fin 3 → List V}
     (hprism : FormPrism G a b (R 0) (R 1) (R 2)) (v : V) (p : Fin 3 → List V)
     (hpath : ∀ i : Fin 3, IsPathList G (p i))
     (hsub : ∀ i : Fin 3, ∀ x ∈ p i, x ∈ R i)
@@ -143,7 +137,6 @@ private theorem link_onto_A [Finite V] {G : SimpleGraph V} {a b : Fin 3 → V} {
     (hnbr : ∀ i : Fin 3, ∃ x ∈ p i, G.Adj v x) :
     VertexCanBeLinkedOntoTriangle G v (a 0) (a 1) (a 2) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hA, hB, hAB, hpp, hedge⟩ := formPrism_family.mp hprism
   refine canBeLinkedOntoTriangle_of_sectors G v a p
     (fun i => {x : V | x ∈ p i}) hA hpath hend (fun i x hx => hx) ?_ ?_ hnbr
@@ -156,7 +149,6 @@ private theorem link_onto_A [Finite V] {G : SimpleGraph V} {a b : Fin 3 → V} {
 
 /-! ### Slice properties of induced paths -/
 
-omit [Fintype V] [DecidableEq V] in
 /-- A vertex lies in `p.take (k + 1)` exactly when it is `p[t]` for some `t ≤ k`. -/
 theorem mem_take_succ_iff_exists_getElem {p : List V} {k : ℕ} {y : V} :
     y ∈ p.take (k + 1) ↔ ∃ (t : ℕ) (ht : t < p.length), t ≤ k ∧ p[t]'ht = y := by
@@ -171,7 +163,6 @@ theorem mem_take_succ_iff_exists_getElem {p : List V} {k : ℕ} {y : V} :
     rw [← he]
     exact List.getElem_mem _
 
-omit [Fintype V] [DecidableEq V] in
 /-- A vertex lies in `p.take k` exactly when it is `p[t]` for some `t < k`. -/
 theorem mem_take_iff_exists_getElem {p : List V} {k : ℕ} {y : V} :
     y ∈ p.take k ↔ ∃ (t : ℕ) (ht : t < p.length), t < k ∧ p[t]'ht = y := by
@@ -186,7 +177,6 @@ theorem mem_take_iff_exists_getElem {p : List V} {k : ℕ} {y : V} :
     rw [← he]
     exact List.getElem_mem _
 
-omit [Fintype V] [DecidableEq V] in
 /-- A vertex lies in `p.drop k` exactly when it is `p[k + s]` for some `s`. -/
 theorem mem_drop_iff_exists_getElem {p : List V} {k : ℕ} {y : V} :
     y ∈ p.drop k ↔ ∃ (s : ℕ) (hs : k + s < p.length), p[k + s]'hs = y := by
@@ -201,7 +191,6 @@ theorem mem_drop_iff_exists_getElem {p : List V} {k : ℕ} {y : V} :
     rw [← he]
     exact List.getElem_mem _
 
-omit [Fintype V] [DecidableEq V] in
 /-- An initial segment of an induced path from `u` is an induced path from `u` to its last vertex.
 -/
 theorem isPathFrom_take_succ {G : SimpleGraph V} {p : List V} {u w : V} (hp : IsPathFrom G p u w)
@@ -215,7 +204,6 @@ theorem isPathFrom_take_succ {G : SimpleGraph V} {p : List V} {u w : V} (hp : Is
     simp only [Nat.sub_zero, List.drop_zero] at h
     exact h
 
-omit [Fintype V] [DecidableEq V] in
 /-- A final segment of an induced path to `w` is an induced path from its first vertex to `w`. -/
 theorem isPathFrom_drop {G : SimpleGraph V} {p : List V} {u w : V} (hp : IsPathFrom G p u w)
     {k : ℕ} (hk : k < p.length) : IsPathFrom G (p.drop k) (p[k]'hk) w :=
@@ -230,7 +218,6 @@ private theorem exists_least {Q : ℕ → Prop} (h : ∃ k, Q k) : ∃ k, Q k �
   classical
   exact ⟨Nat.find h, Nat.find_spec h, fun m hm => Nat.find_min h hm⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- Let `p` be an induced path from `u` to `w` and let `v` have a neighbour on `p`. Then there is a
 position `k` such that `p[k]` is the neighbour of `v` closest to `u`, and `p.take (k + 1)` is an
 induced path from `u` to `p[k]` on which `v` has no other neighbour. -/
@@ -300,7 +287,6 @@ private theorem exists_greatest {Q : ℕ → Prop} : ∀ (n : ℕ), (∃ k, k < 
       · exact hmax m h hQm
       · exact absurd (h ▸ hQm) hQ
 
-omit [Fintype V] [DecidableEq V] in
 /-- Let `p` be an induced path from `u` to `w` and let `v` have a neighbour on `p`. Then there is a
 position `k` such that `p[k]` is the neighbour of `v` closest to `w`, and `p.drop k` is an induced
 path from `p[k]` to `w` on which `v` has no other neighbour. -/
@@ -346,7 +332,6 @@ theorem exists_last_attachment {G : SimpleGraph V} {p : List V} {u w v : V}
       exact mem_drop_iff_exists_getElem.mpr ⟨0, by omega, by rw [← hfirst]⟩
   · exact fun t ht hadjt => hmax t ht ⟨ht, hadjt⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- Three disjoint induced paths ending at a triangle `a₁, a₂, a₃`, with edges between them only at
 the triangle, each containing a neighbour of `v`, show that `v` can be linked onto the triangle. -/
 theorem vertexCanBeLinkedOntoTriangle_of_paths {G : SimpleGraph V} {v a₁ a₂ a₃ : V} {p₁ p₂ p₃ :
@@ -384,7 +369,6 @@ private theorem perm_of_three : ∀ i j m : Fin 3, i ≠ j → i ≠ m → j ≠
 
 /-! ### Slice exclusions and glued prism paths -/
 
-omit [Fintype V] [DecidableEq V] in
 /-- The last vertex of an induced path does not lie in a proper initial segment. -/
 private theorem notMem_take_succ_last {G : SimpleGraph V} {p : List V} {u w : V}
     (hp : IsPathFrom G p u w) {k : ℕ} (hk : k + 1 < p.length) :
@@ -396,7 +380,6 @@ private theorem notMem_take_succ_last {G : SimpleGraph V} {p : List V} {u w : V}
   have heq : t = p.length - 1 := hnd.getElem_inj_iff.mp (by rw [hte, hlast])
   omega
 
-omit [Fintype V] [DecidableEq V] in
 /-- If `p[k] ≠ w` on an induced path ending at `w`, then `w` does not lie in `p.take (k + 1)`. -/
 private theorem notMem_take_succ_last_of_ne {G : SimpleGraph V} {p : List V} {u w : V}
     (hp : IsPathFrom G p u w) {k : ℕ} (hk : k < p.length) (hne : p[k]'hk ≠ w) :
@@ -408,7 +391,6 @@ private theorem notMem_take_succ_last_of_ne {G : SimpleGraph V} {p : List V} {u 
   have heq : t = p.length - 1 := hnd.getElem_inj_iff.mp (by rw [hte, hlast])
   exact hne ((hnd.getElem_inj_iff.mpr (by omega : k = t)).trans hte)
 
-omit [Fintype V] [DecidableEq V] in
 /-- The first vertex of an induced path does not lie in a nonempty proper suffix. -/
 private theorem notMem_drop_head {G : SimpleGraph V} {p : List V} {u w : V}
     (hp : IsPathFrom G p u w) {k : ℕ} (hk : 0 < k) : u ∉ p.drop k := by
@@ -421,7 +403,6 @@ private theorem notMem_drop_head {G : SimpleGraph V} {p : List V} {u w : V}
   have heq : k + s = 0 := hnd.getElem_inj_iff.mp (by rw [hse, hfirst])
   omega
 
-omit [Fintype V] [DecidableEq V] in
 /-- In a list without duplicates, `p.take (k + 1)` and `p.drop k'` are disjoint when `k < k'`. -/
 private theorem disjoint_take_succ_drop {p : List V} (hnd : p.Nodup) {k k' : ℕ} (hlt : k < k') :
     ∀ y ∈ p.take (k + 1), y ∉ p.drop k' := by
@@ -431,9 +412,8 @@ private theorem disjoint_take_succ_drop {p : List V} (hnd : p.Nodup) {k k' : ℕ
   have heq : t = k' + s := hnd.getElem_inj_iff.mp (by rw [hte, hse])
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Gluing a proper suffix of `R 0` to `(R 2).reverse` in a prism gives an induced path to `a 2`. -/
-private theorem glue_drop_reverse_prism [Finite V] {G : SimpleGraph V} {a b : Fin 3 → V}
+private theorem glue_drop_reverse_prism {G : SimpleGraph V} {a b : Fin 3 → V}
     {R : Fin 3 → List V} (hprism : FormPrism G a b (R 0) (R 1) (R 2))
     {k' : ℕ} (hk' : k' < (R 0).length) (hpos : 0 < k') :
     IsPathFrom G ((R 0).drop k' ++ (R 2).reverse) ((R 0)[k']'hk') (a 2) := by
@@ -449,10 +429,9 @@ private theorem glue_drop_reverse_prism [Finite V] {G : SimpleGraph V} {a b : Fi
     rw [hedge 0 2 (by decide) x (List.mem_of_mem_drop hx) y hy]
     exact ⟨fun h => h.elim (fun h1 => absurd (h1.1 ▸ hx) ha0nd) id, Or.inr⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- In a prism, `(R 0).drop (j0 + 2) ++ (R 2).reverse` is an induced path ending at `a 2` that
 contains a neighbour of `(R 0)[j0 + 1]`. -/
-private theorem drop_append_reverse_path_and_nbr [Finite V] {G : SimpleGraph V} {a b : Fin 3 → V}
+private theorem drop_append_reverse_path_and_nbr {G : SimpleGraph V} {a b : Fin 3 → V}
     {R : Fin 3 → List V} (hprism : FormPrism G a b (R 0) (R 1) (R 2))
     {j0 : ℕ} (hk0 : j0 + 1 < (R 0).length) :
     IsPathList G ((R 0).drop (j0 + 2) ++ (R 2).reverse) ∧
@@ -478,7 +457,6 @@ private theorem drop_append_reverse_path_and_nbr [Finite V] {G : SimpleGraph V} 
     · rw [hb0]
       exact hBtri 0 2 (by decide)
 
-omit [Fintype V] [DecidableEq V] in
 /-- A vertex at positive index on `R 0` is not adjacent to `a 1` or `a 2`. -/
 private theorem not_adj_a_of_pos_on_path0 {G : SimpleGraph V} {a b : Fin 3 → V} {R : Fin 3 → List V}
     (hprism : FormPrism G a b (R 0) (R 1) (R 2)) {j0 : ℕ} (hk0 : j0 + 1 < (R 0).length) :
@@ -496,10 +474,9 @@ private theorem not_adj_a_of_pos_on_path0 {G : SimpleGraph V} {a b : Fin 3 → V
 
 /-! ### Excluding nonadjacent outer attachments -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `v` has at most one neighbour in `a` and a neighbour on `R 1` other than `b 1`, then `v`
 cannot have two nonadjacent neighbours on `R 0`. -/
-private theorem link_nonadjacent [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
+private theorem link_nonadjacent {G : SimpleGraph V} (hG : IsBerge G)
     {a b : Fin 3 → V} {R : Fin 3 → List V} {v : V}
     (hprism : FormPrism G a b (R 0) (R 1) (R 2))
     (hA1 : ∀ i j : Fin 3, i ≠ j → ¬ (G.Adj v (a i) ∧ G.Adj v (a j)))
@@ -510,7 +487,6 @@ private theorem link_nonadjacent [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
     (hgap : k0 + 1 < k0')
     (hb1 : (R 1)[k1]'hk1 ≠ b 1) : False := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hAtri, -, -, hp, hedge⟩ := formPrism_family.mp hprism
   obtain ⟨⟨-, hnd0, -⟩, -, -⟩ := hp 0
   have hb0nt : b 0 ∉ (R 0).take (k0 + 1) := notMem_take_succ_last (hp 0) (by omega)
@@ -533,7 +509,7 @@ private theorem link_nonadjacent [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
     rcases (hmemP3 y).mp hy with hyD | hy2
     · obtain ⟨t, ht, htk, rfl⟩ := mem_take_succ_iff_exists_getElem.mp hx
       obtain ⟨s, hs, rfl⟩ := mem_drop_iff_exists_getElem.mp hyD
-      have hh := (path_adj_iff (hp 0).1 ht hs).mp hadj
+      have hh := ((hp 0).1.adj_iff ht hs).mp hadj
       omega
     · rcases (hedge 0 2 (by decide) x (List.mem_of_mem_take hx) y hy2).mp hadj with h | h
       · exact h
@@ -570,9 +546,8 @@ private theorem link_nonadjacent [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
   rcases adj_two_of_linked_onto_triangle G hG v (a 0) (a 1) (a 2) hlink with h | h | h
   exacts [hA1 0 1 (by decide) h, hA1 0 2 (by decide) h, hA1 1 2 (by decide) h]
 
-omit [DecidableEq V] [Fintype V] in
 /-- Symmetric version of `link_nonadjacent` obtained by exchanging the two triangles `a` and `b`. -/
-private theorem link_nonadjacent_mirror [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
+private theorem link_nonadjacent_mirror {G : SimpleGraph V} (hG : IsBerge G)
     {a b : Fin 3 → V} {R : Fin 3 → List V} {v : V}
     (hprism : FormPrism G a b (R 0) (R 1) (R 2))
     (hB1 : ∀ i j : Fin 3, i ≠ j → ¬ (G.Adj v (b i) ∧ G.Adj v (b j)))
@@ -600,7 +575,6 @@ private theorem link_nonadjacent_mirror [Finite V] {G : SimpleGraph V} (hG : IsB
 
 /-! ### Excluding a single interior attachment on the first path -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- Cross-edge conditions for linking `(R 0)[j0 + 1]` onto the triangle `a`. -/
 private theorem link_equal_cross_edges {G : SimpleGraph V} {a b : Fin 3 → V}
     {R : Fin 3 → List V} {v : V}
@@ -643,7 +617,7 @@ private theorem link_equal_cross_edges {G : SimpleGraph V} {a b : Fin 3 → V}
     rcases hy with h | h
     · obtain ⟨t, ht, htk, rfl⟩ := mem_take_succ_iff_exists_getElem.mp hx
       obtain ⟨s, hs, rfl⟩ := mem_drop_iff_exists_getElem.mp h
-      have hh := (path_adj_iff (hp 0).1 ht hs).mp hadj
+      have hh := ((hp 0).1.adj_iff ht hs).mp hadj
       omega
     · rcases (hedge 0 2 (by decide) x (List.mem_of_mem_take hx) y h).mp hadj with hh | hh
       · exact hh
@@ -664,10 +638,9 @@ private theorem link_equal_cross_edges {G : SimpleGraph V} {a b : Fin 3 → V}
         · exact hh
         · exact absurd (hh.1 ▸ hx1) hb1nt
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `v` has a unique neighbour `(R 0)[j0 + 1]` on `R 0`, no neighbour on `R 2`, and its first
 neighbour on `R 1` is not `b 1`, then `(R 0)[j0 + 1]` links onto `a`, a contradiction. -/
-private theorem link_equal [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
+private theorem link_equal {G : SimpleGraph V} (hG : IsBerge G)
     {a b : Fin 3 → V} {R : Fin 3 → List V} {v : V}
     (hprism : FormPrism G a b (R 0) (R 1) (R 2))
     (hvK : ∀ i : Fin 3, v ∉ R i)
@@ -678,7 +651,6 @@ private theorem link_equal [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
     (hno2 : ∀ x ∈ R 2, ¬ G.Adj v x)
     (hb1 : (R 1)[k1]'hk1 ≠ b 1) : False := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hAtri, -, -, hp, -⟩ := formPrism_family.mp hprism
   have hj0 : j0 < (R 0).length := by omega
   obtain ⟨⟨-, hnd0, -⟩, -, -⟩ := hp 0
@@ -726,9 +698,8 @@ private theorem link_equal [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
     h | h | h
   exacts [hnotA 1 (by decide) h.2, hnotA 2 (by decide) h.2, hnotA 1 (by decide) h.1]
 
-omit [DecidableEq V] [Fintype V] in
 /-- Symmetric version of `link_equal` obtained by exchanging the two triangles `a` and `b`. -/
-private theorem link_equal_mirror [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
+private theorem link_equal_mirror {G : SimpleGraph V} (hG : IsBerge G)
     {a b : Fin 3 → V} {R : Fin 3 → List V} {v : V}
     (hprism : FormPrism G a b (R 0) (R 1) (R 2))
     (hvK : ∀ i : Fin 3, v ∉ R i)
@@ -764,7 +735,6 @@ private theorem link_equal_mirror [Finite V] {G : SimpleGraph V} (hG : IsBerge G
 
 /-! ### Neighbours on all three prism paths -/
 
-omit [Fintype V] [DecidableEq V] in
 /-- If the first neighbour of `v` on `p` is its last vertex `w`, then `w` is the only neighbour of
 `v` on `p`. -/
 private theorem eq_last_of_first_attachment_eq_last {G : SimpleGraph V} {p : List V} {u w v : V}
@@ -780,11 +750,10 @@ private theorem eq_last_of_first_attachment_eq_last {G : SimpleGraph V} {p : Lis
   rw [← hkw]
   exact hmin y (by rw [hteq]; exact hy) hadj
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `v` has neighbours on all three paths of the prism, its attachments are not local, and `v`
 has at most one neighbour in the triangle `a`, then the outcome holds for the one-vertex path `[v]`.
 -/
-theorem prismPathOutcome_of_neighbours_on_all_paths [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
+theorem prismPathOutcome_of_neighbours_on_all_paths {G : SimpleGraph V} (hG : IsBerge G)
     {a b : Fin 3 → V}
     {R : Fin 3 → List V}
     {K X : Set V} {v : V}
@@ -796,7 +765,6 @@ theorem prismPathOutcome_of_neighbours_on_all_paths [Finite V] {G : SimpleGraph 
     (hmeet : ∀ i : Fin 3, ∃ x ∈ R i, G.Adj v x) :
     PrismPathOutcome G a b R K [v] v v := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨-, -, -, hp, -⟩ := formPrism_family.mp hprism
   have hKR : ∀ x : V, x ∈ K → ∃ i : Fin 3, x ∈ R i := by
     intro x hx
@@ -865,7 +833,6 @@ theorem prismPathOutcome_of_neighbours_on_all_paths [Finite V] {G : SimpleGraph 
 
 /-! ### Neighbours on exactly two prism paths -/
 
-omit [Fintype V] [DecidableEq V] in
 /-- If `v` has a single neighbour at an endpoint of `R 0` and all its neighbours on `R 1` lie at
 the same triangle, then its attachments are local. -/
 private theorem localForPrism_of_endpoint_attachments {G : SimpleGraph V} {a b : Fin 3 → V}
@@ -932,10 +899,9 @@ private theorem localForPrism_of_endpoint_attachments {G : SimpleGraph V} {a b :
       rw [htb1]
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff, true_or, or_true]
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `v` is off the prism, has neighbours on the first two paths and none on the third, and its
 attachments are not local, then `v` has two distinct neighbours on the first path. -/
-theorem exists_two_neighbours_on_first_path [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {a b :
+theorem exists_two_neighbours_on_first_path {G : SimpleGraph V} (hG : IsBerge G) {a b :
     Fin 3 → V}
     {R : Fin 3 → List V} {K X : Set V} {v : V}
     (hprism : FormPrism G a b (R 0) (R 1) (R 2))
@@ -947,7 +913,6 @@ theorem exists_two_neighbours_on_first_path [Finite V] {G : SimpleGraph V} (hG :
     (hno2 : ∀ x ∈ R 2, ¬ G.Adj v x) :
     ∃ x ∈ R 0, ∃ y ∈ R 0, x ≠ y ∧ G.Adj v x ∧ G.Adj v y := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨-, -, -, hp, -⟩ := formPrism_family.mp hprism
   obtain ⟨⟨-, hnd0, -⟩, -, -⟩ := hp 0
   have hXR : ∀ x : V, x ∈ X → (x ∈ R 0 ∨ x ∈ R 1) ∧ G.Adj v x := by
@@ -986,11 +951,10 @@ theorem exists_two_neighbours_on_first_path [Finite V] {G : SimpleGraph V} (hG :
   exact hXloc (localForPrism_of_endpoint_attachments hprism hXR hk0 hk1 hk1'
     (hk1min k1' hk1' hd1adj) honlyR0 hk1min hk1max hbr1 hbr2)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Suppose `v` is not major and has neighbours at positions `k0 ≤ k0'` on the first path and `k1 <
 k1'` on the second path. Then `k0' ≤ k0 + 1`, so the two outer neighbours on the first path are
 equal or adjacent. -/
-theorem attachment_indices_consecutive [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {a b : Fin
+theorem attachment_indices_consecutive {G : SimpleGraph V} (hG : IsBerge G) {a b : Fin
     3 → V}
     {R : Fin 3 → List V} {v : V}
     (hprism : FormPrism G a b (R 0) (R 1) (R 2))
@@ -1002,7 +966,6 @@ theorem attachment_indices_consecutive [Finite V] {G : SimpleGraph V} (hG : IsBe
     (hc1adj : G.Adj v ((R 1)[k1]'hk1)) (hd1adj : G.Adj v ((R 1)[k1']'hk1'))
     (hk1lt : k1 < k1') : k0' ≤ k0 + 1 := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨-, -, -, hp, -⟩ := formPrism_family.mp hprism
   have hlen2 := FormPrism.two_le_length hprism
   obtain ⟨⟨-, hnd1, -⟩, hhead1?, hlast1?⟩ := hp 1

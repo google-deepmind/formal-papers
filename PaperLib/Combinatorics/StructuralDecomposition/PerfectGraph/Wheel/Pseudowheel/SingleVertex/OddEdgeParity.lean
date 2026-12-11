@@ -54,7 +54,6 @@ theorem odd_complete_edges_of_complete_ends [Finite V]
     (hzanti : VertexAnticomplete G z {w : V | w ∈ p}) :
     Odd {e : Sym2 V | ∃ u ∈ p, ∃ v ∈ p,
       e = s(u, v) ∧ EdgeComplete G X u v}.ncard := by
-  have := Fintype.ofFinite V
   classical
   set E : Set (Sym2 V) :=
     {e : Sym2 V | ∃ u ∈ p, ∃ v ∈ p,
@@ -115,7 +114,6 @@ theorem max_complete_index_even_of_even_edges [Finite V]
       e = s(u, v) ∧ EdgeComplete G X u v}.ncard) :
     Even m := by
   classical
-  have := Fintype.ofFinite V
   rcases Nat.even_or_odd m with hmEven | hmOdd
   · exact hmEven
   · have hmpos : 0 < m := by

@@ -35,9 +35,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- If `F` is connected and its attachments are not local, then `F` contains a nonempty connected
 set `F₀` whose attachments are not local and which is minimal with this property. -/
 theorem exists_minimal_nonlocal_connected_subset [Finite V]
@@ -58,7 +57,6 @@ theorem exists_minimal_nonlocal_connected_subset [Finite V]
           {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,
             (↑(φ ⟨e, he⟩) : V) ∈ attachments G F₁ K} →
         F₁ = F₀ := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨ι, T, hι, htrack, hlen, hrev, hdisj, hnew, hcover, hedges⟩ := hsub
   have hdegree : ∀ u : Fin m, 3 ≤ (J.neighborSet u).ncard := fun u =>

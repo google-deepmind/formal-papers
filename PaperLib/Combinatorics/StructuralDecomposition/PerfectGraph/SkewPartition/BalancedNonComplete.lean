@@ -59,8 +59,8 @@ theorem balanced_of_notComplete {G : SimpleGraph V} {A B : Set V}
     have hxu : G.Adj (p[k]'hk) (p[0]'hpos) := by rw [hkx, h0]; exact hcomp u hu
     have hxv : G.Adj (p[k]'hk) (p[p.length - 1]'(by omega)) := by
       rw [hkx, hl]; exact hcomp v hv
-    have e1 := (path_adj_iff hp.isPathList hk hpos).mp hxu
-    have e2 := (path_adj_iff hp.isPathList hk (by omega)).mp hxv
+    have e1 := (hp.isPathList.adj_iff hk hpos).mp hxu
+    have e2 := (hp.isPathList.adj_iff hk (by omega)).mp hxv
     -- hence `p` has exactly three vertices, so its length is `2`, contradicting oddness
     have hlen3 : p.length = 3 := by omega
     rw [pathLength.eq_1, hlen3] at hodd
@@ -88,12 +88,12 @@ theorem balanced_of_notComplete {G : SimpleGraph V} {A B : Set V}
     have h1int : (q[1]'(by omega)) ∈ interior q :=
       getElem_mem_interior hq.isAntipathList.isPathList (by omega) le_rfl (by omega)
     have h1adj : Gᶜ.Adj (q[0]'hqpos) (q[1]'(by omega)) :=
-      (path_adj_iff hq.isAntipathList.isPathList hqpos (by omega)).mpr (Or.inl rfl)
+      (hq.isAntipathList.isPathList.adj_iff hqpos (by omega)).mpr (Or.inl rfl)
     -- position `q.length - 2` is interior, and is a `Ḡ`-neighbour of `v`
     have h2int : (q[q.length - 2]'(by omega)) ∈ interior q :=
       getElem_mem_interior hq.isAntipathList.isPathList (by omega) (by omega) (by omega)
     have h2adj : Gᶜ.Adj (q[q.length - 1]'(by omega)) (q[q.length - 2]'(by omega)) :=
-      (path_adj_iff hq.isAntipathList.isPathList (by omega) (by omega)).mpr (Or.inr (by omega))
+      (hq.isAntipathList.isPathList.adj_iff (by omega) (by omega)).mpr (Or.inr (by omega))
     refine h.2 u v q ⟨hu, ?_⟩ ⟨hv, ?_⟩ hadj hq hint hodd
     · intro hcomp
       have := hcomp _ (hint _ h1int)

@@ -60,7 +60,6 @@ theorem majorAttachmentOutcome_of_even_antipath
     (hQeven : Even (pathLength Q)) :
     MajorAttachmentOutcome G m J n H K φ Y := by
   classical
-  have := Fintype.ofFinite V
   -- Every edge in `X₁` meets every edge in `X₂`.
   have h8 : ExtraEdgesMeet G H K φ Y y₁ y₂ := fun h₁ h₂ hh₁ hh₂ =>
     extraEdges_meet_of_even_antipath G hG H K φ Y hYmajor y₁ y₂ Q hQ hQY hy hQeven h₁ h₂ hh₁ hh₂

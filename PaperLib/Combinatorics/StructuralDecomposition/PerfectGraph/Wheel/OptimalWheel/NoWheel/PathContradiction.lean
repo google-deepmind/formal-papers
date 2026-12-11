@@ -49,7 +49,7 @@ variable {V : Type*}
 
 /-- The second triple `c₁-c₂-c₃` at offset `d` from `x₀-z-x₁` yields a `Y`-complete rim edge
 disjoint from `{x₀, z, x₁}`. -/
-private theorem exists_complete_edge_off_triple [Finite V] {G : SimpleGraph V} {C : List V}
+private theorem exists_complete_edge_off_triple {G : SimpleGraph V} {C : List V}
     {Y : Set V} (hCl : IsHoleList G C) (hn6 : 6 ≤ C.length)
     {x₀ z x₁ c₁ c₂ c₃ : V} {k d : ℕ} (hd2 : 2 ≤ d) (hdn : d + 2 ≤ C.length)
     (hpre1 : [x₀, z, x₁] <+: C.rotate k) (hpre2 : [c₁, c₂, c₃] <+: C.rotate (k + d))
@@ -121,7 +121,6 @@ theorem false_of_tail_path [Finite V] (G : SimpleGraph V) (hG : InF8 G)
     (hint : ∀ v ∈ interior T, v ∉ Y ∧ ¬ VertexComplete G v Y)
     (h2 : ¬ (G.Adj y x₀ ∧ G.Adj y x₁)) :
     False := by
-  have := Fintype.ofFinite V
   classical
   have hwheel : IsWheel G C Y := hopt.1
   have hCl : IsHoleList G C := hwheel.isHoleList
@@ -178,34 +177,34 @@ theorem false_of_tail_path [Finite V] (G : SimpleGraph V) (hG : InF8 G)
     x₀ z x₁ c₁ c₂ c₃ k d hd2 hdn hpre1 hpre2 h0Y hzY h1Y hc1Y hc2Y hc3Y
     hnb hnbc hexh S R' y' v hSeq hSpath hvC hvne.2.1 hvne.2.2 hSavoid hSint
   clear hpath hTeq hwC hwz hw0 hw1 havoid hint h2
-  let ctx : TwoTriplesContext
+  have ctx : TwoTriplesContext
       G C Y x₀ z x₁ c₁ c₂ c₃ k d S R' y' v :=
-    { hG := hG
-      hbsp := hbsp
-      hopt := hopt
-      hd2 := hd2
-      hdn := hdn
-      hpre1 := hpre1
-      hpre2 := hpre2
-      h0Y := h0Y
-      hzY := hzY
-      h1Y := h1Y
-      hc1Y := hc1Y
-      hc2Y := hc2Y
-      hc3Y := hc3Y
-      hnb := hnb
-      hnbc := hnbc
-      hexh := hexh
-      hTeq := hSeq
-      hpath := hSpath
-      hwC := hvC
-      hwz := hvne.1
-      hw0 := hvne.2.1
-      hw1 := hvne.2.2
-      havoid := hSavoid
-      hint := hSint
-      h2 := h2'
-      h3 := h3 }
+    { inF8 := hG
+      not_admitsBalancedSkewPartition := hbsp
+      optimalWheel := hopt
+      two_le_d := hd2
+      d_add_two_le_length := hdn
+      isPrefix_rotate_k := hpre1
+      isPrefix_rotate_k_add_d := hpre2
+      vertexComplete_x₀ := h0Y
+      vertexComplete_z := hzY
+      vertexComplete_x₁ := h1Y
+      vertexComplete_c₁ := hc1Y
+      vertexComplete_c₂ := hc2Y
+      vertexComplete_c₃ := hc3Y
+      isRimNeighbours_z := hnb
+      isRimNeighbours_c₂ := hnbc
+      edgeComplete_cases := hexh
+      T_eq := hSeq
+      isPathFrom := hSpath
+      w_mem_C := hvC
+      w_ne_z := hvne.1
+      w_ne_x₀ := hvne.2.1
+      w_ne_x₁ := hvne.2.2
+      ne_x₀_and_ne_x₁ := hSavoid
+      notMem_Y_and_not_vertexComplete := hSint
+      not_adj_y_x₀_and_adj_y_x₁ := h2'
+      vertexAnticomplete_y := h3 }
   have h5 := end_anticomplete_tail_interior G hG hbsp C Y hopt
     x₀ z x₁ c₁ c₂ c₃ k d hd2 hdn hpre1 hpre2 h0Y hzY h1Y hc1Y hc2Y hc3Y
     hnb hnbc hexh S R' y' v hSeq hSpath hvC hvne.1 hvne.2.1 hvne.2.2 hSavoid hSint h2' h3

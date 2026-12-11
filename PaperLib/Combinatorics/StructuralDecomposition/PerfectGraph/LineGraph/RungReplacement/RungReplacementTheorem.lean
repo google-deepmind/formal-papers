@@ -37,9 +37,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge and let paths `P₁, P₂, P₃` of even length at least two form a prism with
 triangles `A = {a₁, a₂, a₃}` and `B = {b₁, b₂, b₃}`. Let `P₁'` be a path from `a₁'` to `b₁` such
 that `P₁', P₂, P₃` also form a prism. If `y` has at least two neighbours in `A` and in `B`, then it
@@ -56,7 +55,6 @@ theorem two_le_neighbours_of_rung_replacement [Finite V] (G : SimpleGraph V) (hG
     (y : V) (hy : MajorForPrism G a b y) :
     2 ≤ (({a₁', a 1, a 2} : Set V) ∩ G.neighborSet y).ncard := by
   classical
-  have := Fintype.ofFinite V
   exact replacement_neighbors
     (R := ![P₁, P₂, P₃]) hG hprism heven₂ heven₃ hlen₂ hlen₃ hprism' hy
 

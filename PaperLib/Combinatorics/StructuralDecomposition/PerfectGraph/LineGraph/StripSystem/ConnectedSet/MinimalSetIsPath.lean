@@ -41,7 +41,7 @@ namespace PaperLib.PerfectGraph
 outside the system such that every connected subset of `F` whose attachments are not local equals
 `F`. Suppose two edges of `J` with four distinct ends have strips meeting the attachments of `F`.
 Then `F` is the vertex set of a path from `f₁` to `fn`, for some `f₁` and `fn`. -/
-theorem exists_path_eq_of_minimal_nonlocal {V U : Type*} [Finite V] [Finite U]
+theorem exists_path_eq_of_minimal_nonlocal {V U : Type*}
     (G : SimpleGraph V) (J : SimpleGraph U)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
     (F : Set V) (hFcompl : F ⊆ (stripSystemVertices J S)ᶜ)
@@ -52,8 +52,6 @@ theorem exists_path_eq_of_minimal_nonlocal {V U : Type*} [Finite V] [Finite U]
       (attachments G F (stripSystemVertices J S) ∩ S u v).Nonempty ∧
       (attachments G F (stripSystemVertices J S) ∩ S u' v').Nonempty) :
     ∃ (P : List V) (f₁ fn : V), IsPathFrom G P f₁ fn ∧ F = {x : V | x ∈ P} := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   obtain ⟨u, v, u', v', huv, hu'v', hnd, hx, hx'⟩ := hdisjActive
   obtain ⟨x, hxa, hxS⟩ := hx

@@ -74,12 +74,11 @@ theorem exists_edge {x : V} (hx : x ∈ K) :
 
 /-- If the attachments of `A`, read as edges, lie in `S`, then the attachments of `A` lie in the
 image of `S`. -/
-theorem attachments_subset_image [Finite V] {A : Set V} {S : Set (Sym2 (Fin n))}
+theorem attachments_subset_image {A : Set V} {S : Set (Sym2 (Fin n))}
     (h : {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,
       (φ ⟨e, he⟩ : V) ∈ attachments G A K} ⊆ S) :
     attachments G A K ⊆ edgeImage φ S := by
   classical
-  have := Fintype.ofFinite V
   intro x hx
   obtain ⟨e, he, rfl⟩ := exists_edge (φ := φ) hx.1
   exact ⟨e, he, h ⟨he, hx⟩, rfl⟩

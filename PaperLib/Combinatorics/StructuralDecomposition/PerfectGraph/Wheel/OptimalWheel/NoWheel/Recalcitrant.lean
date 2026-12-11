@@ -42,7 +42,6 @@ of Chudnovsky, Robertson, Seymour and Thomas (2006). -/
 theorem inF9_of_recalcitrant [Finite V] (G : SimpleGraph V) (hG : Recalcitrant G) :
     InF9 G := by
   classical
-  have := Fintype.ofFinite V
   have hF8 : InF8 G :=
     inF8_of_recalcitrant G hG
   have hF8c : InF8 Gᶜ :=

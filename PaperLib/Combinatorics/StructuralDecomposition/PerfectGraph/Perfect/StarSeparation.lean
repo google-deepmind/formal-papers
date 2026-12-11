@@ -53,7 +53,6 @@ private theorem sideTransversal
     ∃ T : Set V, v ∈ T ∧ T ⊆ U ∧ K.IsIndepSet T ∧
       ∀ Q : Finset V, K.IsClique (↑Q : Set V) → Q.card = K.cliqueNum →
         (↑Q : Set V) ⊆ U → ∃ q : V, q ∈ Q ∧ q ∈ T := by
-  have := Fintype.ofFinite V
   classical
   have hchi : (K.induce U).chromaticNumber = (((K.induce U).cliqueNum : ℕ) : ℕ∞) :=
     chromaticNumber_eq_cliqueNum_of_isPerfect (K.induce U) hperf
@@ -79,12 +78,7 @@ private theorem sideTransversal
       obtain ⟨y, -, rfl⟩ := hb
       have hxy : (x : V) ≠ (y : V) := fun h => hab (Subtype.ext h)
       exact hQclique x.2 y.2 hxy
-    -- `ω(K|U) ≤ ω(K)` because every clique of `K|U` projects to a clique of `K`
-    have hle1 : (K.induce U).cliqueNum ≤ K.cliqueNum := by
-      obtain ⟨K0, hK0U, hK0clique, hK0card⟩ :=
-        exists_clique_card_eq_cliqueNum K U
-      rw [← hK0card]
-      exact SimpleGraph.IsClique.card_le_cliqueNum (tc := hK0clique)
+    have hle1 : (K.induce U).cliqueNum ≤ K.cliqueNum := K.cliqueNum_induce_le U
     have hle2 : Q.card ≤ (K.induce U).cliqueNum :=
       card_le_cliqueNum_induce K hQU hQclique
     have hQ'card : Q'.card = (K.induce U).cliqueNum := by
@@ -116,7 +110,6 @@ theorem exists_indepSet_meets_maxCliques_of_star_separation
     ∃ S : Set V, v ∈ S ∧ K.IsIndepSet S ∧
       ∀ Q : Finset V, K.IsClique (↑Q : Set V) → Q.card = K.cliqueNum →
         ∃ q : V, q ∈ Q ∧ q ∈ S := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨TX, hvTX, hTXU, hTXind, hTXhit⟩ :=
     sideTransversal K (X ∪ B) v (Or.inr hvB) hperfectX

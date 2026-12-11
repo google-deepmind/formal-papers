@@ -141,13 +141,12 @@ private theorem exists_colouring_one_boundary_lt {W : Type*} [Finite W]
     (hclt : (K.induce (C ∩ T)).cliqueNum < n) :
     ∃ col : (K.induce T).Coloring (Fin n),
       (col '' {v : T | (v : W) ∈ C}).ncard = (K.induce (C ∩ T)).cliqueNum := by
-  have := Fintype.ofFinite W
   classical
   set c : ℕ := (K.induce (C ∩ T)).cliqueNum
   have hzz : z ∈ T ∪ {z} := Or.inr rfl
   obtain ⟨W', hFin, hDec, K', Z, ζ, hinj, hdisj, hcover, hncard, hZclique,
     hζadj, hZadj, hperf⟩ :=
-    exists_blowup (K.induce (T ∪ {z})) (⟨z, hzz⟩ : ↥(T ∪ {z})) (n := n - c) (by omega)
+    exists_blowup (K.induce (T ∪ {z})) (⟨z, hzz⟩ : ↥(T ∪ {z})) (n - c)
   let : Fintype W' := hFin
   let : DecidableEq W' := hDec
   have hne : ∀ t : ↥T, (⟨(t : W), Or.inl t.2⟩ : ↥(T ∪ {z})) ≠ ⟨z, hzz⟩ := fun t h => by
@@ -210,7 +209,6 @@ theorem exists_colouring_one_boundary
     (hTn : (K.induce T).cliqueNum ≤ n) :
     ∃ col : (K.induce T).Coloring (Fin n),
       (col '' {v : T | (v : W) ∈ C}).ncard = (K.induce (C ∩ T)).cliqueNum := by
-  have := Fintype.ofFinite W
   classical
   obtain ⟨z, hzP, hzC⟩ : ∃ z : W, z ∈ P ∧ ∀ x ∈ T, K.Adj z x ↔ x ∈ C := by
     rcases hC with rfl | rfl
@@ -220,9 +218,10 @@ theorem exists_colouring_one_boundary
   have hsubTz : T ∪ {z} ⊆ X ∪ {v : W | v ∈ P} := fun _ hx =>
     hx.elim (fun h => Or.inl (hT h))
       (fun h => Or.inr (by simpa [Set.mem_singleton_iff] using h ▸ hzP))
-  have hperfTz : (K.induce (T ∪ {z})).IsPerfect := isPerfect_induce_of_subset K hsubTz hperfect
+  have hperfTz : (K.induce (T ∪ {z})).IsPerfect :=
+    (SimpleGraph.induceHomOfLE (G := K) hsubTz).isPerfect hperfect
   have hperfT : (K.induce T).IsPerfect :=
-    isPerfect_induce_of_subset K (fun _ hx => Or.inl (hT hx)) hperfect
+    (SimpleGraph.induceHomOfLE (G := K) (fun _ hx => Or.inl (hT hx))).isPerfect hperfect
   rcases eq_or_lt_of_le hc with hceq | hclt
   · have : Fintype ↥T := Fintype.ofFinite ↥T
     obtain ⟨col⟩ : (K.induce T).Colorable n :=

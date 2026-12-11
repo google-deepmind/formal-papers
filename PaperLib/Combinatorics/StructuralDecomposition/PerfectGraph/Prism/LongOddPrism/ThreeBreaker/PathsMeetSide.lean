@@ -35,30 +35,27 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Equal indices give equal list elements. -/
 private theorem getElem_eq_of_eq {l : List V} {i j : ℕ} (hi : i < l.length)
     (hj : j < l.length) (h : i = j) : l[i]'hi = l[j]'hj := by
   subst h
   rfl
 
-omit [DecidableEq V] [Fintype V] in
 /-- A major vertex outside the strip and outside `breakerSide` leads to a contradiction by
 extending `x`, forming a 2-breaker, or applying the diagonal-antipath theorem. -/
 private theorem false_of_major_outside_breakerSide [Finite V] {G : SimpleGraph V} {A C B : Set V}
     {a₀ b₀ v : V} {R₀ x : List V} (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x)
     (hvOut : v ∉ A ∪ B ∪ C) (hvW : v ∉ breakerSide G A C B x)
     (hvmaj : MajorForStaircase G A C B R₀ v) : False := by
-  have := Fintype.ofFinite V
   classical
   have hvx : v ∉ x := fun hvx => hvW (Or.inl (Or.inl hvx))
   have hvAX : ¬ VertexComplete G v (A ∪ breakerTerms x) := fun hvcomp =>
     hvW (Or.inl (Or.inr ⟨hvOut, hvcomp⟩))
   by_cases hvB : VertexComplete G v B
   · have hseq : IsRightSequence G A C B (x ++ [v]) := by
-      apply rightSequence_snoc c.rseq hvx hvB
+      apply rightSequence_snoc c.isRightSequence hvx hvB
       · intro hvA
         rw [VertexComplete] at hvAX
         push Not at hvAX
@@ -72,14 +69,14 @@ private theorem false_of_major_outside_breakerSide [Finite V] {G : SimpleGraph V
     have hmax := c.maximal (x ++ [v]) hseq
     rw [List.length_append, List.length_singleton] at hmax
     omega
-  · have hdiag := diagonal_or_central_of_major c.berge c.noK4 c.noPrism c.no1br
-      c.staircase_maximal hvmaj.notMem hvmaj
+  · have hdiag := diagonal_or_central_of_major c.isBerge c.not_appears_K4 c.not_exists_isEvenPrism
+      c.not_exists_isOneBreaker c.staircase_maximal hvmaj.notMem hvmaj
     have hnright : ¬ RightDiagonal G A C B a₀ R₀ v := fun hr =>
       hvB (fun b hb => hr.2 b (Or.inl hb))
     have hncentral : ¬ CentralForStaircase G A C B a₀ R₀ b₀ v := by
       intro hc
-      apply c.no2br
-      refine ⟨A, C, B, a₀, R₀, b₀, ({v} : Set V), c.strongMax, ⟨?_, ?_⟩,
+      apply c.not_exists_isTwoBreaker
+      refine ⟨A, C, B, a₀, R₀, b₀, ({v} : Set V), c.stronglyMaximalStaircase, ⟨?_, ?_⟩,
         ⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_⟩
       · intro q hq
         exact (Set.mem_singleton_iff.mp hq).symm ▸ hvmaj.notMem
@@ -107,7 +104,7 @@ private theorem false_of_major_outside_breakerSide [Finite V] {G : SimpleGraph V
     let LD : V → Prop := fun w => LeftDiagonal G A C B R₀ b₀ w
     have hLD : ∀ w, LD w → VertexComplete G w A := fun _ hw a ha => hw.2 a (Or.inl ha)
     obtain ⟨T, z, hT, hzx, hTint, hznotleft⟩ :=
-      exists_chain_from_vertex c.rseq LD hLD hvx hvX
+      exists_chain_from_vertex c.isRightSequence LD hLD hvx hvX
     have hright_of_x : ∀ w ∈ x, RightDiagonal G A C B a₀ R₀ w := by
       intro w hw
       refine ⟨c.x_not_mem_staircase w hw, ?_⟩
@@ -119,19 +116,18 @@ private theorem false_of_major_outside_breakerSide [Finite V] {G : SimpleGraph V
       intro w hw
       obtain ⟨hwx, hwleft⟩ := hTint w hw
       exact ⟨hwleft, hright_of_x w hwx⟩
-    have hstars := stars_of_diagonal_antipath G c.berge c.noK4 c.noPrism c.no1br c.no2br
-      A C B a₀ b₀ R₀ c.strongMax T v z hT hTdiag ⟨hvleft, hnright⟩
+    have hstars := stars_of_diagonal_antipath G c.isBerge c.not_appears_K4 c.not_exists_isEvenPrism
+      c.not_exists_isOneBreaker c.not_exists_isTwoBreaker A C B a₀ b₀ R₀ c.stronglyMaximalStaircase
+      T v z hT hTdiag ⟨hvleft, hnright⟩
       ⟨hright_of_x z hzx, hznotleft⟩
     obtain ⟨b, hb, hvb⟩ := hvmaj.exists_adj_right
     exact hstars.1.anticomplete b (Or.inl hb) hvb
 
-omit [DecidableEq V] [Fintype V] in
 /-- A reversed banister on the suffix avoiding `breakerSide` extends the maximum right-sequence. -/
-private theorem false_of_banister_on_suffix [Finite V] {G : SimpleGraph V} {A C B : Set V}
+private theorem false_of_banister_on_suffix {G : SimpleGraph V} {A C B : Set V}
     {a₀ b₀ r s : V} {R₀ x Q : List V} (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x)
     (hbanSwap : IsBanister G B C A r Q s)
     (hrW : r ∉ breakerSide G A C B x) (hsW : s ∉ breakerSide G A C B x) : False := by
-  have := Fintype.ofFinite V
   classical
   have hban : IsBanister G A C B s Q.reverse r := by
     refine ⟨isPathFrom_reverse hbanSwap.isPathFrom, ?_,
@@ -160,7 +156,7 @@ private theorem false_of_banister_on_suffix [Finite V] {G : SimpleGraph V} {A C 
   push Not at hsX
   obtain ⟨y, hyx, hsy⟩ := hsX
   have hseq : IsRightSequence G A C B (x ++ [r]) := by
-    apply rightSequence_snoc c.rseq hrx hban.isRightStar.complete
+    apply rightSequence_snoc c.isRightSequence hrx hban.isRightStar.complete
     · intro hrA
       obtain ⟨a, ha⟩ := c.A_nonempty
       exact False.elim (hban.isRightStar.anticomplete a (Or.inl ha) (hrA a ha))
@@ -170,14 +166,12 @@ private theorem false_of_banister_on_suffix [Finite V] {G : SimpleGraph V} {A C 
   rw [List.length_append, List.length_singleton] at hmax
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Every path from a vertex of `A ∪ C` to `b₀` has an interior vertex in `breakerSide`. -/
 theorem ThreeBreakerContext.exists_interior_mem_breakerSide [Finite V] {G : SimpleGraph V} {A C B :
     Set V} {a₀ b₀ : V} {R₀ : List V}
     {x : List V} (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x)
     {u : V} {P : List V} (hu : u ∈ A ∪ C) (hP : IsPathFrom G P u b₀) :
     ∃ w ∈ interior P, w ∈ breakerSide G A C B x := by
-  have := Fintype.ofFinite V
   classical
   by_contra hcon
   push Not at hcon
@@ -266,8 +260,9 @@ theorem ThreeBreakerContext.exists_interior_mem_breakerSide [Finite V] {G : Simp
   have hmaxswap : MaximalStaircase G B C A b₀ R₀.reverse a₀ :=
     maximalStaircase_swap.mp c.staircase_maximal
   have hleftb : IsLeftStar G B C A b₀ := isRightStar_swap.mp c.rightStar_b₀
-  rcases major_or_banister_of_leftStar_attachment G c.berge c.noK4 c.noPrism c.no1br
-      B C A b₀ a₀ R₀.reverse hmaxswap F hFsub hFconn ⟨b₀, hbF, hleftb⟩ hatt with
+  rcases major_or_banister_of_leftStar_attachment G c.isBerge c.not_appears_K4
+      c.not_exists_isEvenPrism c.not_exists_isOneBreaker B C A b₀ a₀ R₀.reverse hmaxswap F hFsub
+      hFconn ⟨b₀, hbF, hleftb⟩ hatt with
     ⟨v, hvF, hvmajSwap⟩ | ⟨r, s, Q, hQF, hbanSwap⟩
   · exact false_of_major_outside_breakerSide c (hRoutside v hvF) (hRoutsideW v hvF)
       (majorForStaircase_swap.mpr hvmajSwap)

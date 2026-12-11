@@ -74,11 +74,11 @@ private theorem mem_regroupA_old
     (hx : x ∈ regroupA A P r) : ∃ i : Fin 3, x ∈ A i := by
   rcases fin3_cases r with rfl | rfl | rfl
   · simp only [regroupA, ↓reduceIte] at hx
-    exact ⟨0, hs.PA 0 hx⟩
+    exact ⟨0, hs.P_subset_A 0 hx⟩
   · simp only [regroupA, one_ne_zero, ↓reduceIte, Set.mem_union] at hx
     rcases hx with hx | hx
-    · exact ⟨1, hs.PA 1 hx⟩
-    · exact ⟨2, hs.PA 2 hx⟩
+    · exact ⟨1, hs.P_subset_A 1 hx⟩
+    · exact ⟨2, hs.P_subset_A 2 hx⟩
   · simp only [regroupA, Fin.reduceEq, ↓reduceIte, Set.mem_union] at hx
     rcases hx with (hx | hx) | hx
     · exact ⟨0, hx.1⟩
@@ -92,11 +92,11 @@ private theorem mem_regroupB_old
     (hx : x ∈ regroupB B Q r) : ∃ i : Fin 3, x ∈ B i := by
   rcases fin3_cases r with rfl | rfl | rfl
   · simp only [regroupB, ↓reduceIte] at hx
-    exact ⟨0, hs.QB 0 hx⟩
+    exact ⟨0, hs.Q_subset_B 0 hx⟩
   · simp only [regroupB, one_ne_zero, ↓reduceIte, Set.mem_union] at hx
     rcases hx with hx | hx
-    · exact ⟨1, hs.QB 1 hx⟩
-    · exact ⟨2, hs.QB 2 hx⟩
+    · exact ⟨1, hs.Q_subset_B 1 hx⟩
+    · exact ⟨2, hs.Q_subset_B 2 hx⟩
   · simp only [regroupB, Fin.reduceEq, ↓reduceIte, Set.mem_union] at hx
     rcases hx with (hx | hx) | hx
     · exact ⟨0, hx.1⟩
@@ -295,19 +295,19 @@ private theorem cross_prime_prime_of_rungSplit
   have memOld : ∀ {k : Fin 3} {v : V},
       v ∈ P k ∪ Q k ∪ primeRungInteriors G A B C P Q k → v ∈ A k ∪ B k ∪ C k := by
     rintro k v ((hv | hv) | hv)
-    · exact Or.inl (Or.inl (hs.PA k hv))
-    · exact Or.inl (Or.inr (hs.QB k hv))
+    · exact Or.inl (Or.inl (hs.P_subset_A k hv))
+    · exact Or.inl (Or.inr (hs.Q_subset_B k hv))
     · exact Or.inr (primeRungInteriors_subset k hv)
   have toP : ∀ {k : Fin 3} {v : V},
       v ∈ P k ∪ Q k ∪ primeRungInteriors G A B C P Q k → v ∈ A k → v ∈ P k := by
     rintro k v ((hv | hv) | hv) hvA
     · exact hv
-    · exact (Set.disjoint_left.mp (hAB k k) hvA (hs.QB k hv)).elim
+    · exact (Set.disjoint_left.mp (hAB k k) hvA (hs.Q_subset_B k hv)).elim
     · exact (Set.disjoint_left.mp (hAC k k) hvA (primeRungInteriors_subset k hv)).elim
   have toQ : ∀ {k : Fin 3} {v : V},
       v ∈ P k ∪ Q k ∪ primeRungInteriors G A B C P Q k → v ∈ B k → v ∈ Q k := by
     rintro k v ((hv | hv) | hv) hvB
-    · exact (Set.disjoint_left.mp (hAB k k) (hs.PA k hv) hvB).elim
+    · exact (Set.disjoint_left.mp (hAB k k) (hs.P_subset_A k hv) hvB).elim
     · exact hv
     · exact (Set.disjoint_left.mp (hBC k k) hvB (primeRungInteriors_subset k hv)).elim
   rcases adj_cross_of_isHyperprism hH hij (memOld hx) (memOld hy) hadj with haa | hbb
@@ -335,32 +335,32 @@ private theorem cross_prime_double_of_rungSplit
     · exfalso
       by_cases hij : i = j
       · subst hij; exact no_edge_prime_dprime hH hs i (Or.inl hxP) (Or.inr hyB) hadj
-      · rcases adj_cross_of_isHyperprism hH hij (Or.inl (Or.inl (hs.PA i hxP))) hyOld hadj with
-          h | h
+      · rcases adj_cross_of_isHyperprism hH hij (Or.inl (Or.inl (hs.P_subset_A i hxP))) hyOld
+          hadj with h | h
         · exact Set.disjoint_left.mp (hAB j j) h.2 hyB.1
-        · exact Set.disjoint_left.mp (hAB i i) (hs.PA i hxP) h.1
+        · exact Set.disjoint_left.mp (hAB i i) (hs.P_subset_A i hxP) h.1
     · exfalso
       by_cases hij : i = j
       · subst hij; exact no_edge_prime_dprime hH hs i (Or.inl hxP) (Or.inl hyC) hadj
-      · rcases adj_cross_of_isHyperprism hH hij (Or.inl (Or.inl (hs.PA i hxP))) hyOld hadj with
-          h | h
+      · rcases adj_cross_of_isHyperprism hH hij (Or.inl (Or.inl (hs.P_subset_A i hxP))) hyOld
+          hadj with h | h
         · exact Set.disjoint_left.mp (hAC j j) h.2 (otherRungInteriors_subset j hyC)
-        · exact Set.disjoint_left.mp (hAB i i) (hs.PA i hxP) h.1
+        · exact Set.disjoint_left.mp (hAB i i) (hs.P_subset_A i hxP) h.1
   · rcases hy with (hyA | hyB) | hyC
     · exfalso
       by_cases hij : i = j
       · subst hij; exact no_edge_dprime_prime hH hs i (Or.inl hyA) (Or.inr hxQ) hadj.symm
-      · rcases adj_cross_of_isHyperprism hH hij (Or.inl (Or.inr (hs.QB i hxQ))) hyOld hadj with
-          h | h
-        · exact Set.disjoint_left.mp (hAB i i) h.1 (hs.QB i hxQ)
+      · rcases adj_cross_of_isHyperprism hH hij (Or.inl (Or.inr (hs.Q_subset_B i hxQ))) hyOld
+          hadj with h | h
+        · exact Set.disjoint_left.mp (hAB i i) h.1 (hs.Q_subset_B i hxQ)
         · exact Set.disjoint_left.mp (hAB j j) hyA.1 h.2
     · exact Or.inr ⟨hxQ, hyB⟩
     · exfalso
       by_cases hij : i = j
       · subst hij; exact no_edge_dprime_prime hH hs i (Or.inr hyC) (Or.inr hxQ) hadj.symm
-      · rcases adj_cross_of_isHyperprism hH hij (Or.inl (Or.inr (hs.QB i hxQ))) hyOld hadj with
-          h | h
-        · exact Set.disjoint_left.mp (hAB i i) h.1 (hs.QB i hxQ)
+      · rcases adj_cross_of_isHyperprism hH hij (Or.inl (Or.inr (hs.Q_subset_B i hxQ))) hyOld
+          hadj with h | h
+        · exact Set.disjoint_left.mp (hAB i i) h.1 (hs.Q_subset_B i hxQ)
         · exact Set.disjoint_left.mp (hBC j j) h.2 (otherRungInteriors_subset j hyC)
   · exfalso
     by_cases hij : i = j
@@ -453,8 +453,8 @@ private theorem between_regroup
       ∀ x ∈ A' r ∪ B' r ∪ C' r, ∀ y ∈ A' s ∪ B' s ∪ C' s,
         G.Adj x y → (x ∈ A' r ∧ y ∈ A' s) ∨ (x ∈ B' r ∧ y ∈ B' s) := by
   intro A' B' C' r s hrs
-  refine ⟨complete_regroup_ends hs.PA (fun h => complete_A hH h) hPA r s hrs,
-    complete_regroup_ends hs.QB (fun h => complete_B hH h) hQB r s hrs, ?_⟩
+  refine ⟨complete_regroup_ends hs.P_subset_A (fun h => complete_A hH h) hPA r s hrs,
+    complete_regroup_ends hs.Q_subset_B (fun h => complete_B hH h) hQB r s hrs, ?_⟩
   intro x hx y hy hadj
   rcases fin3_cases r with rfl | rfl | rfl <;> rcases fin3_cases s with rfl | rfl | rfl
   all_goals try omega
@@ -465,16 +465,16 @@ private theorem between_regroup
         simp only [A', B', C', regroupA, regroupB, regroupC, one_ne_zero, ↓reduceIte,
           Set.mem_union] at hy
         rcases hy with ((h | h) | (h | h)) | (h | h)
-        · exact Or.inl (Or.inl (Or.inl (hs.PA 1 h)))
-        · exact Or.inr (Or.inl (Or.inl (hs.PA 2 h)))
-        · exact Or.inl (Or.inl (Or.inr (hs.QB 1 h)))
-        · exact Or.inr (Or.inl (Or.inr (hs.QB 2 h)))
+        · exact Or.inl (Or.inl (Or.inl (hs.P_subset_A 1 h)))
+        · exact Or.inr (Or.inl (Or.inl (hs.P_subset_A 2 h)))
+        · exact Or.inl (Or.inl (Or.inr (hs.Q_subset_B 1 h)))
+        · exact Or.inr (Or.inl (Or.inr (hs.Q_subset_B 2 h)))
         · exact Or.inl (Or.inr (primeRungInteriors_subset 1 h))
         · exact Or.inr (Or.inr (primeRungInteriors_subset 2 h))
       have hy0 : y ∈ A 0 ∪ B 0 ∪ C 0 := by
         rcases hyj with (h | h) | h
-        · exact Or.inl (Or.inl (hs.PA 0 h))
-        · exact Or.inl (Or.inr (hs.QB 0 h))
+        · exact Or.inl (Or.inl (hs.P_subset_A 0 h))
+        · exact Or.inl (Or.inr (hs.Q_subset_B 0 h))
         · exact Or.inr (primeRungInteriors_subset 0 h)
       rcases hyS with hy1 | hy2
       · exact notMem_strip_of_isHyperprism hH (by decide : (0 : Fin 3) ≠ 1) hy0 hy1
@@ -575,9 +575,9 @@ theorem isHyperprism_regroup
       obtain ⟨i, hi⟩ := mem_regroupB_old hs hxB
       obtain ⟨j, hj⟩ := mem_regroupC_old hxC
       exact Set.disjoint_left.mp (hBCold i j) hi hj
-  have hAA := pairwise_disjoint_regroup_family hAAold hs.PA (fun _ => Set.sdiff_subset)
+  have hAA := pairwise_disjoint_regroup_family hAAold hs.P_subset_A (fun _ => Set.sdiff_subset)
     (fun _ => disjoint_sdiff_self_right)
-  have hBB := pairwise_disjoint_regroup_family hBBold hs.QB (fun _ => Set.sdiff_subset)
+  have hBB := pairwise_disjoint_regroup_family hBBold hs.Q_subset_B (fun _ => Set.sdiff_subset)
     (fun _ => disjoint_sdiff_self_right)
   have hCC := pairwise_disjoint_regroup_family hCCold primeRungInteriors_subset
     otherRungInteriors_subset (disjoint_primeRungInteriors_otherRungInteriors hH hs)

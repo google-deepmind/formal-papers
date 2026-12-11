@@ -242,10 +242,9 @@ private theorem interiorRung_neg {u v : U} (hor : ¬ ChosenOrientation u v) :
     interiorRung R u v = (R u v).dropLast := ite_eq_right hor
 
 omit [DecidableEq V] [Fintype V] in
-private theorem interiorRung_subset [Finite V] {u v : U} {x : V} (hx : x ∈ interiorRung R u v) : x ∈
+private theorem interiorRung_subset {u v : U} {x : V} (hx : x ∈ interiorRung R u v) : x ∈
     R u v := by
   classical
-  have := Fintype.ofFinite V
   by_cases hor : ChosenOrientation (U := U) u v
   · rw [interiorRung_pos hor] at hx
     exact List.mem_of_mem_tail hx
@@ -253,11 +252,10 @@ private theorem interiorRung_subset [Finite V] {u v : U} {x : V} (hx : x ∈ int
     exact List.dropLast_subset _ hx
 
 omit [DecidableEq V] [Fintype V] in
-private theorem interiorRung_nodup [Finite V] (hR : ∀ u v : U, J.Adj u v → IsUVRung G J S N u v
+private theorem interiorRung_nodup (hR : ∀ u v : U, J.Adj u v → IsUVRung G J S N u v
     (R u v))
     {u v : U} (huv : J.Adj u v) : (interiorRung R u v).Nodup := by
   classical
-  have := Fintype.ofFinite V
   by_cases hor : ChosenOrientation (U := U) u v
   · rw [interiorRung_pos hor]
     exact (rung_nodup hR huv).tail
@@ -265,10 +263,9 @@ private theorem interiorRung_nodup [Finite V] (hR : ∀ u v : U, J.Adj u v → I
     exact List.Sublist.nodup (List.dropLast_sublist _) (rung_nodup hR huv)
 
 omit [DecidableEq V] [Fintype V] in
-private theorem interiorRung_length [Finite V]
+private theorem interiorRung_length
     {u v : U} : (interiorRung R u v).length = (R u v).length - 1 := by
   classical
-  have := Fintype.ofFinite V
   by_cases hor : ChosenOrientation (U := U) u v
   · rw [interiorRung_pos hor, List.length_tail]
   · rw [interiorRung_neg hor, List.length_dropLast]
@@ -276,13 +273,12 @@ private theorem interiorRung_length [Finite V]
 omit [DecidableEq V] [Fintype V] in
 /-- The key membership fact: every vertex that the track along `uv` uses in its interior really
 is a legitimate interior vertex, i.e. it lies in the rung union and is not a chosen head. -/
-private theorem interiorRung_mem_ok [Finite V] (hSN : IsJStripSystem G J S N)
+private theorem interiorRung_mem_ok (hSN : IsJStripSystem G J S N)
     (hR : ∀ u v : U, J.Adj u v → IsUVRung G J S N u v (R u v))
     (hRsymm : ∀ u v : U, J.Adj u v → R v u = (R u v).reverse)
     {u v : U} (huv : J.Adj u v) {x : V} (hx : x ∈ interiorRung R u v) :
     x ∈ rungUnion J R ∧ ¬ IsChosenHead J R x := by
   classical
-  have := Fintype.ofFinite V
   have hxR : x ∈ R u v := interiorRung_subset hx
   refine ⟨mem_rungUnion huv hxR, ?_⟩
   rintro ⟨u', v', hu'v', hor', hhead⟩
@@ -310,13 +306,12 @@ private theorem interiorRung_mem_ok [Finite V] (hSN : IsJStripSystem G J S N)
 omit [DecidableEq V] [Fintype V] in
 /-- Conversely: a vertex of a rung which is not a chosen head really is an interior vertex of
 the track along that edge. -/
-private theorem mem_interiorRung_of_not_chosenHead [Finite V]
+private theorem mem_interiorRung_of_not_chosenHead
     (hR : ∀ u v : U, J.Adj u v → IsUVRung G J S N u v (R u v))
     (hRsymm : ∀ u v : U, J.Adj u v → R v u = (R u v).reverse)
     {u v : U} (huv : J.Adj u v) {x : V} (hx : x ∈ R u v)
     (hnot : ¬ IsChosenHead J R x) : x ∈ interiorRung R u v := by
   classical
-  have := Fintype.ofFinite V
   by_cases hor : ChosenOrientation (U := U) u v
   · rw [interiorRung_pos hor]
     obtain ⟨y, hy⟩ : ∃ y, (R u v).head? = some y := by
@@ -337,7 +332,7 @@ private theorem mem_interiorRung_of_not_chosenHead [Finite V]
     exact hy
 
 omit [DecidableEq V] [Fintype V] in
-private theorem emb_mem_interior [Finite V] (hSN : IsJStripSystem G J S N)
+private theorem emb_mem_interior (hSN : IsJStripSystem G J S N)
     (hR : ∀ u v : U, J.Adj u v → IsUVRung G J S N u v (R u v))
     (hRsymm : ∀ u v : U, J.Adj u v → R v u = (R u v).reverse)
     {u v : U} (huv : J.Adj u v) {x : V} (hx : x ∈ interiorRung R u v) :
@@ -367,12 +362,11 @@ private theorem gluedTrack_interior (J : SimpleGraph U) (R : U → U → List V)
   simp
 
 omit [DecidableEq V] [Fintype V] in
-private theorem gluedTrack_length [Finite V] (hR : ∀ u v : U, J.Adj u v → IsUVRung G J S N u v
+private theorem gluedTrack_length (hR : ∀ u v : U, J.Adj u v → IsUVRung G J S N u v
     (R u v))
     {u v : U} (huv : J.Adj u v) :
     (gluedTrack J R u₀ u v).length = (R u v).length + 1 := by
   classical
-  have := Fintype.ofFinite V
   have h1 : (interiorRung R u v).length = (R u v).length - 1 := interiorRung_length
   have h2 : 0 < (R u v).length := rung_length_pos hR huv
   -- unfold the goal: the steps below need this form
@@ -381,12 +375,11 @@ private theorem gluedTrack_length [Finite V] (hR : ∀ u v : U, J.Adj u v → Is
   omega
 
 omit [DecidableEq V] [Fintype V] in
-private theorem gluedTrack_nodup [Finite V] (hSN : IsJStripSystem G J S N)
+private theorem gluedTrack_nodup (hSN : IsJStripSystem G J S N)
     (hR : ∀ u v : U, J.Adj u v → IsUVRung G J S N u v (R u v))
     (hRsymm : ∀ u v : U, J.Adj u v → R v u = (R u v).reverse)
     {u v : U} (huv : J.Adj u v) : (gluedTrack J R u₀ u v).Nodup := by
   classical
-  have := Fintype.ofFinite V
   have hmapinr : ∀ x ∈ interiorRung R u v, ∃ y : {z : V // z ∈ rungUnion J R ∧
       ¬ IsChosenHead J R z}, gluedEmb J R u₀ x = Sum.inr y := by
     intro x hx
@@ -419,12 +412,11 @@ private theorem gluedTrack_nodup [Finite V] (hSN : IsJStripSystem G J S N)
     simp
 
 omit [DecidableEq V] [Fintype V] in
-private theorem interiorRung_reverse [Finite V]
+private theorem interiorRung_reverse
     (hRsymm : ∀ u v : U, J.Adj u v → R v u = (R u v).reverse)
     {u v : U} (huv : J.Adj u v) :
     interiorRung R v u = (interiorRung R u v).reverse := by
   classical
-  have := Fintype.ofFinite V
   by_cases hor : ChosenOrientation (U := U) u v
   · have hnor : ¬ ChosenOrientation (U := U) v u := by
       intro hc; exact huv.ne (orient_antisymm hor hc)
@@ -433,12 +425,11 @@ private theorem interiorRung_reverse [Finite V]
     rw [interiorRung_pos hor', interiorRung_neg hor, hRsymm u v huv, reverse_tail']
 
 omit [DecidableEq V] [Fintype V] in
-private theorem gluedTrack_reverse [Finite V]
+private theorem gluedTrack_reverse
     (hRsymm : ∀ u v : U, J.Adj u v → R v u = (R u v).reverse)
     {u v : U} (huv : J.Adj u v) :
     gluedTrack J R u₀ v u = (gluedTrack J R u₀ u v).reverse := by
   classical
-  have := Fintype.ofFinite V
   -- unfold the goal: the steps below need this form
   change Sum.inl v :: ((interiorRung R v u).map (gluedEmb J R u₀) ++ [Sum.inl u])
       = (Sum.inl u :: ((interiorRung R u v).map (gluedEmb J R u₀) ++ [Sum.inl v])).reverse
@@ -455,14 +446,13 @@ private theorem mem_union_of_trackEdge {u v : U} (huv : J.Adj u v)
   exact ⟨u, v, huv, he⟩
 
 omit [DecidableEq V] [Fintype V] in
-private theorem gluedGraph_adj_of_trackEdge [Finite V] (hSN : IsJStripSystem G J S N)
+private theorem gluedGraph_adj_of_trackEdge (hSN : IsJStripSystem G J S N)
     (hR : ∀ u v : U, J.Adj u v → IsUVRung G J S N u v (R u v))
     (hRsymm : ∀ u v : U, J.Adj u v → R v u = (R u v).reverse)
     {u v : U} (huv : J.Adj u v) (i : ℕ) (hi : i + 1 < (gluedTrack J R u₀ u v).length) :
     (gluedGraph J R u₀).Adj ((gluedTrack J R u₀ u v)[i]'(by omega))
       ((gluedTrack J R u₀ u v)[i + 1]'hi) := by
   classical
-  have := Fintype.ofFinite V
   rw [gluedGraph, SimpleGraph.fromEdgeSet_adj]
   refine ⟨mem_union_of_trackEdge huv ⟨i, hi, rfl⟩, ?_⟩
   intro hcon
@@ -470,13 +460,12 @@ private theorem gluedGraph_adj_of_trackEdge [Finite V] (hSN : IsJStripSystem G J
   omega
 
 omit [DecidableEq V] [Fintype V] in
-private theorem gluedTrack_isTrackFrom [Finite V] (hSN : IsJStripSystem G J S N)
+private theorem gluedTrack_isTrackFrom (hSN : IsJStripSystem G J S N)
     (hR : ∀ u v : U, J.Adj u v → IsUVRung G J S N u v (R u v))
     (hRsymm : ∀ u v : U, J.Adj u v → R v u = (R u v).reverse)
     {u v : U} (huv : J.Adj u v) :
     IsTrackFrom (gluedGraph J R u₀) (gluedTrack J R u₀ u v) (Sum.inl u) (Sum.inl v) := by
   classical
-  have := Fintype.ofFinite V
   refine ⟨⟨?_, gluedTrack_nodup hSN hR hRsymm huv, ?_⟩, gluedTrack_head J R u₀ u v,
     gluedTrack_getLast J R u₀ u v⟩
   · -- unfold the goal: the steps below need this form
@@ -488,11 +477,10 @@ private theorem gluedTrack_isTrackFrom [Finite V] (hSN : IsJStripSystem G J S N)
 /-! ### Tracks on distinct edges of `J` meet only at their ends -/
 
 omit [DecidableEq V] [Fintype V] in
-private theorem trackInterior_mem_elim [Finite V] {u v : U} {w : GluedVertex J R}
+private theorem trackInterior_mem_elim {u v : U} {w : GluedVertex J R}
     (hw : w ∈ trackInterior (gluedTrack J R u₀ u v)) :
     ∃ x ∈ interiorRung R u v, gluedEmb J R u₀ x = w := by
   classical
-  have := Fintype.ofFinite V
   rw [gluedTrack_interior] at hw
   exact List.mem_map.mp hw
 
@@ -508,14 +496,13 @@ private theorem gluedTrack_mem_elim {u v : U} {w : GluedVertex J R}
     · exact Or.inr (Or.inl (List.mem_singleton.mp h'))
 
 omit [DecidableEq V] [Fintype V] in
-private theorem gluedTrack_disjoint [Finite V] (hSN : IsJStripSystem G J S N)
+private theorem gluedTrack_disjoint (hSN : IsJStripSystem G J S N)
     (hR : ∀ u v : U, J.Adj u v → IsUVRung G J S N u v (R u v))
     (hRsymm : ∀ u v : U, J.Adj u v → R v u = (R u v).reverse)
     (u v u' v' : U) (huv : J.Adj u v) (hu'v' : J.Adj u' v') (hne : s(u, v) ≠ s(u', v'))
     (w : GluedVertex J R) (hw : w ∈ trackInterior (gluedTrack J R u₀ u v)) :
     w ∉ gluedTrack J R u₀ u' v' := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨x, hx, hxe⟩ := trackInterior_mem_elim hw
   intro hmem
   rcases gluedTrack_mem_elim hmem with h | h | ⟨y, hy, hye⟩
@@ -545,14 +532,13 @@ private theorem gluedDict_spec {x₀ : V} {e : Sym2 (GluedVertex J R)}
   exact h.choose_spec
 
 omit [DecidableEq V] [Fintype V] in
-private theorem dictPred_of [Finite V] (hR : ∀ u v : U, J.Adj u v → IsUVRung G J S N u v (R u v))
+private theorem dictPred_of (hR : ∀ u v : U, J.Adj u v → IsUVRung G J S N u v (R u v))
     (hRsymm : ∀ u v : U, J.Adj u v → R v u = (R u v).reverse)
     {u v : U} (huv : J.Adj u v) (i : ℕ) (a b : GluedVertex J R) (x : V)
     (ha : (gluedTrack J R u₀ u v)[i]? = some a)
     (hb : (gluedTrack J R u₀ u v)[i + 1]? = some b)
     (hx : (R u v)[i]? = some x) : DictPred J R u₀ s(a, b) x := by
   classical
-  have := Fintype.ofFinite V
   by_cases hor : ChosenOrientation (U := U) u v
   · exact ⟨u, v, i, a, b, huv, hor, ha, hb, hx, rfl⟩
   · have hor' : ChosenOrientation (U := U) v u := (orient_total u v).resolve_left hor
@@ -596,7 +582,7 @@ private theorem dictPred_of [Finite V] (hR : ∀ u v : U, J.Adj u v → IsUVRung
 
 /-- The edge dictionary: the `i`-th edge of the glued track along `uv` is sent by `gluedDict` to the
 `i`-th vertex of the rung `R u v`. -/
-private theorem gluedDict_getElem {V : Type*} [Finite V] {U : Type*} [Fintype U] {G : SimpleGraph V}
+private theorem gluedDict_getElem {V : Type*} {U : Type*} [Fintype U] {G : SimpleGraph V}
     {J : SimpleGraph U} {S : U → U → Set V} {N : U → Set V} {R : U → U → List V}
     (hR : ∀ (u v : U), J.Adj u v → IsUVRung G J S N u v (R u v))
     (hRsymm : ∀ (u v : U), J.Adj u v → R v u = (R u v).reverse) {u₀ : U} {x₀ : V}
@@ -606,7 +592,6 @@ private theorem gluedDict_getElem {V : Type*} [Finite V] {U : Type*} [Fintype U]
     ∀ (u v : U), J.Adj u v → ∀ (i : ℕ) (hi : i + 1 < (gluedTrack J R u₀ u v).length),
       (R u v)[i]? = some (gluedDict J R u₀ x₀ s((gluedTrack J R u₀ u v)[i],
       (gluedTrack J R u₀ u v)[i + 1])) := by
-  have := Fintype.ofFinite V
   intro u v huv i hi
   have hlt : i < (R u v).length := by have := h9 u v huv; omega
   have hx : (R u v)[i]? = some ((R u v)[i]'hlt) := List.getElem?_eq_getElem hlt
@@ -623,7 +608,7 @@ private theorem gluedDict_getElem {V : Type*} [Finite V] {U : Type*} [Fintype U]
 
 /-- Run in its chosen direction, the glued track along `uv` is `inl u`, then the vertices of the
 rung `R u v` after the first, then `inl v`. -/
-private theorem gluedTrack_map_of_chosenOrientation {V : Type*} [Finite V] {U : Type*} [Fintype U]
+private theorem gluedTrack_map_of_chosenOrientation {V : Type*} {U : Type*} [Fintype U]
     {G : SimpleGraph V} {J : SimpleGraph U} {S : U → U → Set V} {N : U → Set V}
     (hSN : IsJStripSystem G J S N) {R : U → U → List V}
     (hR : ∀ (u v : U), J.Adj u v → IsUVRung G J S N u v (R u v))
@@ -631,7 +616,6 @@ private theorem gluedTrack_map_of_chosenOrientation {V : Type*} [Finite V] {U : 
     ∀ (u v : U), J.Adj u v → ChosenOrientation u v →
       List.map (Sum.map id Subtype.val) (gluedTrack J R u₀ u v) = Sum.inl u :: (List.map Sum.inr (R
       u v).tail ++ [Sum.inl v]) := by
-  have := Fintype.ofFinite V
   intro u v huv hor
   have key : (interiorRung R u v).map
       ((Sum.map id Subtype.val : GluedVertex J R → U ⊕ V) ∘ (gluedEmb J R u₀))
@@ -651,14 +635,13 @@ private theorem gluedTrack_map_of_chosenOrientation {V : Type*} [Finite V] {U : 
   rfl
 
 /-- The edges of the glued graph are exactly the edges of the glued tracks. -/
-private theorem gluedGraph_edgeSet_eq {V : Type*} [Finite V] {U : Type*} [Fintype U]
+private theorem gluedGraph_edgeSet_eq {V : Type*} {U : Type*} [Fintype U]
     {G : SimpleGraph V} {J : SimpleGraph U} {S : U → U → Set V} {N : U → Set V}
     (hSN : IsJStripSystem G J S N) {R : U → U → List V}
     (hR : ∀ (u v : U), J.Adj u v → IsUVRung G J S N u v (R u v))
     (hRsymm : ∀ (u v : U), J.Adj u v → R v u = (R u v).reverse) {u₀ : U} :
     (gluedGraph J R u₀).edgeSet = ⋃ (u : U), ⋃ (v : U), ⋃ (_ : J.Adj u v),
       trackEdges (gluedTrack J R u₀ u v) := by
-  have := Fintype.ofFinite V
   rw [gluedGraph, SimpleGraph.edgeSet_fromEdgeSet]
   ext e
   simp only [Set.mem_sdiff]
@@ -672,13 +655,12 @@ private theorem gluedGraph_edgeSet_eq {V : Type*} [Finite V] {U : Type*} [Fintyp
 
 /-- Every vertex of the glued graph is `inl u` for a vertex `u` of `J`, or an interior vertex of a
 glued track. -/
-private theorem gluedVertex_cases {V : Type*} [Finite V] {U : Type*} [Fintype U] {G : SimpleGraph V}
+private theorem gluedVertex_cases {V : Type*} {U : Type*} [Fintype U] {G : SimpleGraph V}
     {J : SimpleGraph U} {S : U → U → Set V} {N : U → Set V} {R : U → U → List V}
     (hR : ∀ (u v : U), J.Adj u v → IsUVRung G J S N u v (R u v))
     (hRsymm : ∀ (u v : U), J.Adj u v → R v u = (R u v).reverse) {u₀ : U} :
     ∀ (w : GluedVertex J R), (∃ (u : U), w = Sum.inl u) ∨ ∃ (u : U) (v : U), J.Adj u v ∧
       w ∈ trackInterior (gluedTrack J R u₀ u v) := by
-  have := Fintype.ofFinite V
   intro w
   cases w with
   | inl a => exact Or.inl ⟨a, rfl⟩
@@ -698,7 +680,7 @@ a map `ρ` from pairs of vertices of `Hs` to `V` with these properties. The map 
 tracks satisfy the eight conditions of a subdivision of `J`. Each `T u v` has one more vertex than
 `R u v`, and for an edge in its fixed direction with `R u v = x₀, …, xₖ`, the track is `ι u, x₁, …,
 xₖ, ι v`. Finally, `ρ` sends the `i`-th edge of `T u v` to the `i`-th vertex of `R u v`. -/
-theorem exists_glued_subdivision [Finite V] {U : Type*} [Fintype U]
+theorem exists_glued_subdivision {U : Type*} [Fintype U]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
     (R : U → U → List V) (hR : ∀ u v : U, J.Adj u v → IsUVRung G J S N u v (R u v))
@@ -734,7 +716,6 @@ theorem exists_glued_subdivision [Finite V] {U : Type*} [Fintype U]
       -- the edge dictionary: the `i`-th edge of `T u v` is the `i`-th vertex of `R u v`
       (∀ u v : U, J.Adj u v → ∀ (i : ℕ) (hi : i + 1 < (T u v).length),
         (R u v)[i]? = some (ρ s((T u v)[i]'(by omega), (T u v)[i + 1]'hi))) := by
-  have := Fintype.ofFinite V
   classical
   have hcard : 3 < Nat.card U := hJ.1
   obtain ⟨u₀⟩ : Nonempty U := (Nat.card_pos_iff.mp (by omega)).1

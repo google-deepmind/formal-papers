@@ -25,7 +25,6 @@ proof that a minimum imperfect graph has no balanced skew partition.
 
 * `cliqueNum_induce_mono`: `ω` is monotone
 * `colorable_cliqueNum_of_isPerfect`: a perfect graph is `ω`-colourable
-* `isPerfect_induce_of_subset`: perfection passes from `X` to a subset of `X`
 * `cliqueNum_induce_le_ncard_image`: a colouring uses at least `ω(C ∩ T)` colours on `C`
 
 ## References
@@ -44,7 +43,6 @@ theorem card_le_cliqueNum_induce {V : Type*} [Finite V]
     (G : SimpleGraph V) {X : Set V} {K : Finset V}
     (hKX : (↑K : Set V) ⊆ X) (hK : G.IsClique (↑K : Set V)) :
     K.card ≤ (G.induce X).cliqueNum := by
-  have := Fintype.ofFinite V
   classical
   -- carry `K` up into the subtype `↥X`
   set K' : Finset ↥X :=
@@ -64,11 +62,10 @@ theorem card_le_cliqueNum_induce {V : Type*} [Finite V]
 
 /-- The bound of `card_le_cliqueNum_induce` is attained: there is a clique of `G` inside `X` with
 exactly `ω(X)` vertices. -/
-theorem exists_clique_card_eq_cliqueNum {V : Type*} [Finite V]
+theorem exists_clique_card_eq_cliqueNum {V : Type*}
     (G : SimpleGraph V) (X : Set V) :
     ∃ K : Finset V, (↑K : Set V) ⊆ X ∧ G.IsClique (↑K : Set V) ∧
       K.card = (G.induce X).cliqueNum := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨s, hs⟩ := SimpleGraph.exists_isNClique_cliqueNum (G := G.induce X)
   refine ⟨s.map ⟨Subtype.val, Subtype.val_injective⟩, ?_, ?_, ?_⟩
@@ -89,7 +86,6 @@ theorem cliqueNum_induce_mono {V : Type*} [Finite V]
     (G : SimpleGraph V) {X Y : Set V} (hXY : X ⊆ Y) :
     (G.induce X).cliqueNum ≤ (G.induce Y).cliqueNum := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨K, hKX, hK, hcard⟩ := exists_clique_card_eq_cliqueNum G X
   exact hcard ▸ card_le_cliqueNum_induce G (hKX.trans hXY) hK
 
@@ -108,14 +104,8 @@ theorem chromaticNumber_eq_cliqueNum_of_isPerfect {W : Type*} [Finite W]
 theorem colorable_cliqueNum_of_isPerfect {W : Type*} [Finite W]
     (K : SimpleGraph W) (hK : K.IsPerfect) :
     K.Colorable K.cliqueNum := by
-  have := Fintype.ofFinite W
   rw [← SimpleGraph.chromaticNumber_le_iff_colorable,
     chromaticNumber_eq_cliqueNum_of_isPerfect K hK]
-
-/-- If `S ⊆ Y` and `G` is perfect on `Y`, then `G` is perfect on `S`. -/
-theorem isPerfect_induce_of_subset {V : Type*} (G : SimpleGraph V) {Y S : Set V}
-    (hSY : S ⊆ Y) (h : (G.induce Y).IsPerfect) : (G.induce S).IsPerfect :=
-  (SimpleGraph.induceHomOfLE (G := G) hSY).isPerfect h
 
 /-- If `S ⊆ Y`, then the subgraph of `G.induce Y` induced on the vertices in `S` has the same
 clique number as `G.induce S`. -/

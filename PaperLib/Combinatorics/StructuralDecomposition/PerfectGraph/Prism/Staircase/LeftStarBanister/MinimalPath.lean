@@ -116,7 +116,7 @@ private theorem eq_start_of_isLeftStar {V : Type*} {G : SimpleGraph V} {A C B F'
     hplast ▸ mem_slice p (by omega) (le_refl (p.length - 1)) (by omega) (by omega)
   have hus : u ∉ (p.drop i).take (p.length - 1 - i + 1) := fun hus => by
     obtain ⟨m, hm1, -, hm3, hm4⟩ := index_of_mem_slice p (by omega) (by omega) hus
-    have : (0 : ℕ) = m := (List.Nodup.getElem_inj_iff (path_nodup hp.isPathList)).mp
+    have : (0 : ℕ) = m := (List.Nodup.getElem_inj_iff hp.isPathList.nodup).mp
       (hp0.trans hm4.symm)
     omega
   have heq := hmin _ hssub ⟨hssub.trans hFc1, connectedSet_setOf_mem_of_isPathList hslice,
@@ -156,7 +156,7 @@ private theorem eq_end_of_adj_far_side {V : Type*} {G : SimpleGraph V} {A C B F'
     hpi ▸ mem_slice p (Nat.zero_le i) (le_refl i) hi hi
   have hws : w ∉ (p.drop 0).take (i - 0 + 1) := fun hws => by
     obtain ⟨m, -, hm2, hm3, hm4⟩ := index_of_mem_slice p (Nat.zero_le i) hi hws
-    have : p.length - 1 = m := (List.Nodup.getElem_inj_iff (path_nodup hp.isPathList)).mp
+    have : p.length - 1 = m := (List.Nodup.getElem_inj_iff hp.isPathList.nodup).mp
       (hplast.trans hm4.symm)
     omega
   have heq := hmin _ hssub ⟨hssub.trans hFc1, connectedSet_setOf_mem_of_isPathList hslice,
@@ -165,7 +165,7 @@ private theorem eq_end_of_adj_far_side {V : Type*} {G : SimpleGraph V} {A C B F'
 
 /-- A minimal `LeftStarCandidate` is the vertex set of an induced path whose first vertex is its
 only left star and whose last vertex is its only vertex with a neighbour in `B ∪ C`. -/
-private theorem minimalPathPackage {V : Type*} [Finite V]
+private theorem minimalPathPackage {V : Type*}
     (G : SimpleGraph V) (A C B : Set V) (F' : Set V) (hCand' : LeftStarCandidate G A C B F')
     (hmin : ∀ F'' ⊆ F', LeftStarCandidate G A C B F'' → F'' = F') :
     ∃ (f : List V) (f₁ fk : V),
@@ -175,7 +175,6 @@ private theorem minimalPathPackage {V : Type*} [Finite V]
       (∀ w ∈ f, IsLeftStar G A C B w → w = f₁) ∧
       (∃ y ∈ B ∪ C, G.Adj fk y) ∧
       (∀ w ∈ f, (∃ y ∈ B ∪ C, G.Adj w y) → w = fk) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hFc1, hFc2, ⟨u, huF, hu⟩, ⟨y, hyBC, w, hwF, hyw⟩⟩ := hCand'
   obtain ⟨p, hp, hpF⟩ := exists_isPathFrom_of_connected hFc2 huF hwF
@@ -217,7 +216,6 @@ theorem exists_minimal_leftStarCandidate_path {V : Type*} [Finite V]
           (∀ w ∈ f, IsLeftStar G B C A w → w = f₁) ∧
           (∃ y ∈ A ∪ C, G.Adj fk y) ∧
           (∀ w ∈ f, (∃ y ∈ A ∪ C, G.Adj w y) → w = fk))) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨F', ⟨hsub, horient⟩, hF'min⟩ :=
     Set.exists_min_image

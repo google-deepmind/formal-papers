@@ -44,9 +44,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Swapping the two rungs of a step gives a step. -/
 private theorem step_symm {G : SimpleGraph V} {A C B : Set V}
     {a₁ b₁ a₂ b₂ : V} {R₁ R₂ : List V}
@@ -60,10 +59,9 @@ private theorem step_symm {G : SimpleGraph V} {A C B : Set V}
     rw [G.adj_comm, h.adj_iff v hv u hu]
     tauto
 
-omit [DecidableEq V] [Fintype V] in
 /-- No vertex of `C` can be complete to `w.dropLast` when `a :: w` is an odd-tail antipath from a
 left star to a right star. -/
-private theorem false_of_middle_vertex_complete_dropLast [Finite V]
+private theorem false_of_middle_vertex_complete_dropLast
     {G : SimpleGraph V} (hG : IsBerge G)
     {A C B : Set V} (hS : StepConnected G A C B)
     {a last v : V} (ha : IsLeftStar G A C B a) (hlast : IsRightStar G A C B last)
@@ -71,7 +69,6 @@ private theorem false_of_middle_vertex_complete_dropLast [Finite V]
     (hodd : Odd w.length) (hwlong : 1 < w.length)
     (hwB : ∀ z ∈ w, VertexComplete G z B)
     (hvW : VertexComplete G v {z : V | z ∈ w.dropLast}) : False := by
-  have := Fintype.ofFinite V
   classical
   have hwne : w ≠ [] := List.ne_nil_of_length_pos (by omega)
   have hlastW : w.getLast? = some last := by
@@ -103,7 +100,7 @@ private theorem false_of_middle_vertex_complete_dropLast [Finite V]
       · exact Or.inl ⟨hzl, rfl⟩
       have hzw : z ∈ w := (List.mem_cons.mp hz).resolve_left hza
       have hzW : z ∈ w.dropLast :=
-        (mem_dropLast_iff (List.nodup_cons.mp (path_nodup hanti.1)).2 hwne).2
+        (mem_dropLast_iff (List.nodup_cons.mp hanti.1.nodup).2 hwne).2
           ⟨hzw, fun he => hzl (he.trans hlastEq)⟩
       exact absurd (hvW z hzW).symm hcomp.2
     · rintro (⟨hzl, -⟩ | ⟨hza, -⟩)
@@ -123,7 +120,6 @@ private theorem false_of_middle_vertex_complete_dropLast [Finite V]
   obtain ⟨ke, hke⟩ := hev
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- A path of length at least two whose interior has no vertex complete to `W` has no edge complete
 to `W`. -/
 private theorem no_complete_edge_of_no_complete_interior
@@ -152,7 +148,6 @@ private theorem no_complete_edge_of_no_complete_interior
   · exact ha₁b₁ huv.symm
   · exact G.irrefl huv
 
-omit [DecidableEq V] [Fintype V] in
 /-- In a strongly maximal staircase with no even prism, if the trajectory of a left star has an odd
 tail of more than one vertex and its last vertex is a right star, then the middle class `C` is
 empty. -/
@@ -168,7 +163,6 @@ theorem middle_empty_of_last_rightStar [Finite V]
     (hodd : Odd w.length) (hwlong : 1 < w.length)
     (hbeforeA : ∀ z ∈ w, z ≠ last → VertexComplete G z A)
     (hwB : ∀ z ∈ w, VertexComplete G z B) : C = ∅ := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨⟨hKstair, -⟩, -⟩ := hK
   have hS : StepConnected G A C B := hKstair.stepConnected
@@ -207,7 +201,7 @@ theorem middle_empty_of_last_rightStar [Finite V]
     exact Option.some.inj hh
   have hWmem : ∀ z ∈ W, z ∈ w ∧ z ≠ last := by
     intro z hz
-    have h := (mem_dropLast_iff (List.nodup_cons.mp (path_nodup hanti.1)).2 hwne).1 hz
+    have h := (mem_dropLast_iff (List.nodup_cons.mp hanti.1.nodup).2 hwne).1 hz
     exact ⟨h.1, hlastEq ▸ h.2⟩
   have hWanti : AnticonnectedSet G W := by
     apply connectedSet_setOf_mem_of_isPathList

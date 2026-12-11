@@ -285,7 +285,6 @@ private theorem branch_berge [Finite V] {G : SimpleGraph V} {X : Set V}
     (hBerge : IsBerge (auxG0 G p X p₁ pn)) :
     (∃ x ∈ X, ∀ w ∈ p.tail, ¬ G.Adj x w) ∨
     (∃ x₁ ∈ X, ∃ x₂ ∈ X, ¬ G.Adj x₁ x₂ ∧ IsPathList G (x₁ :: (p.tail ++ [x₂]))) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hhole, h210⟩ := auxG0_hole_hat_or_leap hXa hp hpX hn5 hhead hlast hXuniq hBerge
   have hpcons : p = p₁ :: p.tail := by
@@ -357,9 +356,9 @@ private theorem odd_antipath_of_glue_complete {G : SimpleGraph V} (hG : IsBerge 
     intro x hx z hz
     obtain ⟨k, hk, hk1, hk2, rfl⟩ := exists_getElem_of_mem_interior hRl (List.mem_reverse.mp hz)
     have hA_u : Gᶜ.Adj u₀ (R[k]'hk) ↔ k = 1 := by
-      rw [← hR0, hR.adj_iff 0 k (by omega) hk]; omega
+      rw [← hR0, hR.adj_iff (i := 0) (j := k) (by omega) hk]; omega
     have hA_v : Gᶜ.Adj v₀ (R[k]'hk) ↔ k = R.length - 2 := by
-      rw [← hRn, hR.adj_iff (R.length - 1) k (by omega) hk]; omega
+      rw [← hRn, hR.adj_iff (i := R.length - 1) (j := k) (by omega) hk]; omega
     have hE1 : R[k]'hk = R[1]'(by omega) ↔ k = 1 := hR.nodup.getElem_inj_iff
     have hE2 : R[k]'hk = R[R.length - 2]'(by omega) ↔ k = R.length - 2 := hR.nodup.getElem_inj_iff
     rcases hQsplit x hx with hxu | hxv | hxi
@@ -382,7 +381,7 @@ private theorem odd_antipath_of_glue_complete {G : SimpleGraph V} (hG : IsBerge 
   omega
 
 /-- Closing step of `branch_antihole`: extract an antipath in `Y` and close it via `p₁` or `pn`. -/
-private theorem branch_antihole_finish [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {X Y : Set V}
+private theorem branch_antihole_finish {G : SimpleGraph V} (hG : IsBerge G) {X Y : Set V}
     (hYa : AnticonnectedSet G Y) (hcompl : G.IsCompleteBetween X Y)
     {p : List V} {p₁ pn : V}
     (hp : IsPathList G p) (hpY : ∀ w ∈ p, w ∉ Y)
@@ -396,7 +395,6 @@ private theorem branch_antihole_finish [Finite V] {G : SimpleGraph V} (hG : IsBe
     (hQ₀len4 : 4 ≤ Q₀.length) (hQ₀odd : pathLength Q₀ % 2 = 1)
     (hQ₀int : ∀ w ∈ interior Q₀, (w ∈ X ∨ w = p₁ ∨ w = pn)) :
     False := by
-  have := Fintype.ofFinite V
   classical
   have hp0 : p[0]'(by omega) = p₁ := getElem_zero_of_head? hhead (by omega)
   have hplast : p[p.length - 1]'(by omega) = pn := getElem_last_of_getLast? hlast (by omega)
@@ -431,11 +429,11 @@ private theorem branch_antihole_finish [Finite V] {G : SimpleGraph V} (hG : IsBe
   obtain ⟨iu, hiu, hiu1, hiu2, hiueq⟩ := hidx_int u₀ hu₀p hu₀1 hu₀n
   obtain ⟨iv, hiv, hiv1, hiv2, hiveq⟩ := hidx_int v₀ hv₀p hv₀1 hv₀n
   have hadjidx : iu + 1 = iv ∨ iv + 1 = iu :=
-    (hp.adj_iff iu iv hiu hiv).mp (by rw [hiueq, hiveq]; exact huvadj)
+    (hp.adj_iff hiu hiv).mp (by rw [hiueq, hiveq]; exact huvadj)
   have hp₁adj : ∀ (k : ℕ) (hk : k < p.length), G.Adj p₁ (p[k]'hk) ↔ k = 1 := fun k hk => by
-    rw [← hp0, hp.adj_iff 0 k (by omega) hk]; omega
+    rw [← hp0, hp.adj_iff (i := 0) (j := k) (by omega) hk]; omega
   have hpnadj : ∀ (k : ℕ) (hk : k < p.length), G.Adj pn (p[k]'hk) ↔ k = p.length - 2 :=
-    fun k hk => by rw [← hplast, hp.adj_iff (p.length - 1) k (by omega) hk]; omega
+    fun k hk => by rw [← hplast, hp.adj_iff (i := p.length - 1) (j := k) (by omega) hk]; omega
   have hclose : ∀ x, x = p₁ ∨ x = pn → ¬ G.Adj x u₀ → ¬ G.Adj x v₀ → False := by
     intro x hxe hxu hxv
     have hxp : x ∈ p := hxe.elim (· ▸ hp₁mem) (· ▸ hpnmem)
@@ -473,7 +471,7 @@ private theorem mem_kept_of_compl_hole {G : SimpleGraph V} {X : Set V} {p : List
       · exact hw (Or.inl hpnmem)
 
 /-- Every antihole of `auxG0` has even length. -/
-private theorem branch_antihole [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {X Y : Set V}
+private theorem branch_antihole {G : SimpleGraph V} (hG : IsBerge G) {X Y : Set V}
     (hYa : AnticonnectedSet G Y) (hcompl : G.IsCompleteBetween X Y)
     {p : List V} {p₁ pn : V}
     (hp : IsPathList G p) (hpY : ∀ w ∈ p, w ∉ Y)
@@ -482,7 +480,6 @@ private theorem branch_antihole [Finite V] {G : SimpleGraph V} (hG : IsBerge G) 
     (hYuniq : ∀ w ∈ p, (VertexComplete G w Y ↔ (w = p₁ ∨ w = pn)))
     (d : List (V ⊕ Unit)) (hd : IsHoleList ((auxG0 G p X p₁ pn)ᶜ) d) :
     Even (holeLength d) := by
-  have := Fintype.ofFinite V
   classical
   have hp₁mem : p₁ ∈ p := mem_of_head?_eq_some hhead
   have hpnmem : pn ∈ p := mem_of_getLast?_eq_some hlast
@@ -570,7 +567,7 @@ private theorem mem_kept_of_hole {G : SimpleGraph V} {X : Set V} {p : List V} {p
     obtain ⟨i, hi, hieq⟩ := List.getElem_of_mem hz
     have h4 := hc.four_le_length
     have hsucc : (i + 1) % e.length < e.length := Nat.mod_lt _ (by omega)
-    have hadj := (hc.adj_iff i ((i + 1) % e.length) hi hsucc).mpr (Or.inl rfl)
+    have hadj := (hc.adj_iff hi hsucc).mpr (Or.inl rfl)
     rw [hieq] at hadj
     cases hz2 : e[(i + 1) % e.length]'hsucc with
     | inl u' => rw [hz2] at hadj; exact hw ((auxG0_adj_inl w u').mp hadj).2.1
@@ -664,7 +661,7 @@ private theorem odd_path_of_auxG0_hole {G : SimpleGraph V} (hG : IsBerge G) {X :
 contradicts Berge-ness: `R = ya :: (interior Q₀ ++ [yb])` must contain both `p[1]` and
 `p[p.length - 2]` (otherwise `p₁` or `pn` closes `R` to an odd hole), forcing `interior Q₀` to
 have even length `p.length - 2`. -/
-private theorem false_of_leap_in_interior [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
+private theorem false_of_leap_in_interior {G : SimpleGraph V} (hG : IsBerge G)
     {Y : Set V} {p Q₀ : List V} {p₁ pn ya yb : V}
     (hp : IsPathList G p) (hpY : ∀ w ∈ p, w ∉ Y)
     (heven : Even (pathLength p)) (hn5 : 5 ≤ p.length)
@@ -674,7 +671,6 @@ private theorem false_of_leap_in_interior [Finite V] {G : SimpleGraph V} (hG : I
     (hQ₀odd : pathLength Q₀ % 2 = 1) (hQ₀5 : 5 ≤ pathLength Q₀)
     (hQ₀int : ∀ w ∈ interior Q₀, w ∈ p ∧ w ≠ p₁ ∧ w ≠ pn)
     (hyaY : ya ∈ Y) (hybY : yb ∈ Y) (hleap : IsLeapForPath G Q₀ ya yb) : False := by
-  have := Fintype.ofFinite V
   classical
   have hp0 : p[0]'(by omega) = p₁ := getElem_zero_of_head? hhead (by omega)
   have hplast : p[p.length - 1]'(by omega) = pn := getElem_last_of_getLast? hlast (by omega)
@@ -742,14 +738,15 @@ private theorem false_of_leap_in_interior [Finite V] {G : SimpleGraph V} (hG : I
         (fun h => (hQ₀int pn h).2.2 rfl) fun z hz hadj => ?_
       obtain ⟨k, hk, hkeq⟩ := List.getElem_of_mem (hQ₀int z hz).1
       have hk2 : k = p.length - 2 := by
-        have := (hp.adj_iff (p.length - 1) k (by omega) hk).mp (by rw [hplast, hkeq]; exact hadj)
+        have := (hp.adj_iff (i := p.length - 1)
+            (j := k) (by omega) hk).mp (by rw [hplast, hkeq]; exact hadj)
         omega
       exact hb2 (by rw [getElem_congr_idx p (by omega) hk (by omega), hkeq]; exact hz)
   · refine hfinish p₁ hp₁mem ((hYuniq p₁ hp₁mem).mpr (Or.inl rfl))
       (fun h => (hQ₀int p₁ h).2.1 rfl) fun z hz hadj => ?_
     obtain ⟨k, hk, hkeq⟩ := List.getElem_of_mem (hQ₀int z hz).1
     have hk1 : k = 1 := by
-      have := (hp.adj_iff 0 k (by omega) hk).mp (by rw [hp0, hkeq]; exact hadj); omega
+      have := (hp.adj_iff (i := 0) (j := k) (by omega) hk).mp (by rw [hp0, hkeq]; exact hadj); omega
     exact hb1 (by rw [getElem_congr_idx p (by omega) hk (by omega), hkeq]; exact hz)
 
 /-- Every hole of `auxG0` has even length. -/
@@ -764,7 +761,6 @@ private theorem branch_hole [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {X Y
       Even (holeLength dd))
     (d : List (V ⊕ Unit)) (hd : IsHoleList (auxG0 G p X p₁ pn) d) :
     Even (holeLength d) := by
-  have := Fintype.ofFinite V
   classical
   have hp₁mem : p₁ ∈ p := mem_of_head?_eq_some hhead
   have hpnmem : pn ∈ p := mem_of_getLast?_eq_some hlast
@@ -836,7 +832,6 @@ theorem anticomplete_or_path_of_complete_pair [Finite V] (G : SimpleGraph V) (hG
     (∃ x ∈ X, ∀ w ∈ p.tail, ¬ G.Adj x w) ∨
     (∃ x₁ ∈ X, ∃ x₂ ∈ X, ¬ G.Adj x₁ x₂ ∧ IsPathList G (x₁ :: (p.tail ++ [x₂]))) := by
   classical
-  have := Fintype.ofFinite V
   have hn5 : 5 ≤ p.length := by have := length_eq_pathLength_add_one hp; omega
   have hpX : ∀ w ∈ p, w ∉ X := fun w hw hcc => hpXY w hw (Or.inl hcc)
   have hpY : ∀ w ∈ p, w ∉ Y := fun w hw hcc => hpXY w hw (Or.inr hcc)

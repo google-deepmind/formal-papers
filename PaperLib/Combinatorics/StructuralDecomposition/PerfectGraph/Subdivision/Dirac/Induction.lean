@@ -121,7 +121,6 @@ private theorem three_le_card_of_some {G : SimpleGraph U} {root boosted : U}
 omit [Fintype U] [DecidableEq U] in
 private theorem neighbor_eq_of_ncard_le_one [Finite U] {G : SimpleGraph U} {root x y : U}
     (hcard : (G.neighborSet root).ncard ≤ 1) (hx : G.Adj root x) (hy : G.Adj root y) : x = y := by
-  have := Fintype.ofFinite U
   exact (Set.ncard_le_one (Set.toFinite _)).mp hcard x hx y hy
 
 omit [Fintype U] [DecidableEq U] in
@@ -161,7 +160,6 @@ private theorem degreeCondition_suppress_three [Finite U] {H : SimpleGraph U} {r
     DegreeCondition
       (suppressVertexGraph H root a b hra.ne.symm hrb.ne.symm)
       (⟨c, hrc.ne.symm⟩ : Without root) none := by
-  have := Fintype.ofFinite U
   classical
   let a' : Without root := ⟨a, hra.ne.symm⟩
   let b' : Without root := ⟨b, hrb.ne.symm⟩

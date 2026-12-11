@@ -35,9 +35,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Truncating a wheel system: `x₀,…,x_s` is a wheel system whenever `x₀,…,x_t`
 is and `1 ≤ s ≤ t`. -/
 theorem wheelSystem_truncate {G : SimpleGraph V} {z : V} {A₀ : Set V}
@@ -50,7 +49,6 @@ theorem wheelSystem_truncate {G : SimpleGraph V} {z : V} {A₀ : Set V}
     fun i hi hit => h3 i hi (by omega),
     fun j hj => h4 j (by omega)⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- If `Y` is anticonnected, `w ∉ Y`, and `w` is not `Y`-complete, then `Y ∪ {w}` is anticonnected.
 -/
 theorem anticonnectedSet_union_singleton_of_not_complete {G : SimpleGraph V} {Y : Set V} {w : V}
@@ -65,17 +63,15 @@ theorem anticonnectedSet_union_singleton_of_not_complete {G : SimpleGraph V} {Y 
   rw [SimpleGraph.compl_adj]
   exact ⟨fun h => hw (h ▸ hyY), hnadj⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- In a `Y`-diamond `x₀,…,x_t`, the vertex `x_t` is not adjacent to `x_{t−1}`.
 
 `x_t` is `X_{t−2}`-complete by definition, and clause 3 of the wheel-system
 definition (at `i = t`) says `x_t` is not `X_{t−1}`-complete; since
 `X_{t−1} = X_{t−2} ∪ {x_{t−1}}`, the missing neighbour can only be `x_{t−1}`. -/
-theorem ydiamond_top_nonadj [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+theorem ydiamond_top_nonadj {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} {t : ℕ} {Y : Set V} (hd : IsYDiamond G z A₀ x t Y) :
     ¬ G.Adj (x t) (x (t - 1)) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hws, -, -, -, -, -, ht3, hXc, -⟩ := hd
   obtain ⟨-, -, -, -, -, h3, -⟩ := hws
   intro hadj
@@ -89,16 +85,14 @@ theorem ydiamond_top_nonadj [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V
     subst this
     exact hadj
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `x₀, …, x_t` be a `Y`-diamond with `t ≥ 4`. If `x_{t-1}` is `X_{t-3}`-complete and has a
 neighbour in `A_{t-3}`, then `x₀, …, x_{t-1}` is a `(Y ∪ {x_t})`-diamond. -/
-theorem ydiamond_truncate_union [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+theorem ydiamond_truncate_union {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} {t : ℕ} {Y : Set V} (hd : IsYDiamond G z A₀ x t Y) (ht : 4 ≤ t)
     (hcomp : VertexComplete G (x (t - 1)) (wheelSystemX x (t - 3)))
     (hnbr : ∃ a ∈ wheelSystemA G z A₀ x (t - 3), G.Adj (x (t - 1)) a) :
     IsYDiamond G z A₀ x (t - 1) (Y ∪ {x t}) := by
   classical
-  have := Fintype.ofFinite V
   have hnonadj : ¬ G.Adj (x t) (x (t - 1)) := ydiamond_top_nonadj hd
   obtain ⟨hws, hYne, hYanti, ⟨hzY, hxY⟩, hVC, hnVC, ht3, hXc, hA⟩ := hd
   obtain ⟨-, hinj, hout, -, -, -, -⟩ := id hws

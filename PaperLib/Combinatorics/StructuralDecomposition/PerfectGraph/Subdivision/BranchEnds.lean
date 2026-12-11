@@ -200,8 +200,6 @@ theorem branchEnds_mem_branchVertices {U W : Type*} [Finite U] [Finite W]
     (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
     (hlen : 1 ≤ trackLength B) :
     c₁ ∈ branchVertices H ∧ c₂ ∈ branchVertices H := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite W
   classical
   obtain ⟨ι, T, hι, htrack, hlen1, hrev, hdisj, hnew, hcover, hedges⟩ := hsub
   have hdeg : ∀ u : U, 3 ≤ (J.neighborSet u).ncard :=
@@ -344,8 +342,6 @@ theorem branchEnds_ne_and_not_adj {U W : Type*} [Finite U] [Finite W]
     (B : List W) (c₁ c₂ : W)
     (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂) (hlen : 2 ≤ trackLength B) :
     c₁ ≠ c₂ ∧ c₁ ∈ branchVertices H ∧ c₂ ∈ branchVertices H ∧ ¬ H.Adj c₁ c₂ := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite W
   classical
   obtain ⟨ι, T, hι, htrack, hlen1, hrev, hdisj, hnew, hcover, hedges⟩ := hsub
   have hdeg : ∀ u : U, 3 ≤ (J.neighborSet u).ncard :=

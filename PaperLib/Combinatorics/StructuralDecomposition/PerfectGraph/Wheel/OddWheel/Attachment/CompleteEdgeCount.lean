@@ -91,11 +91,10 @@ theorem parity_step {G : SimpleGraph V} {C : List V} {Y : Set V} (hC : IsHoleLis
 /-- A hole (or any list) of the form `S ++ Q.reverse` in which **no vertex of `S` is
 `Y`-complete** has exactly the `Y`-complete edges of `Q`: every `Y`-complete edge has both ends
 `Y`-complete, hence both ends in `Q`. -/
-private theorem yEdges_append_reverse [Finite V] {G : SimpleGraph V} {Y : Set V}
+private theorem yEdges_append_reverse {G : SimpleGraph V} {Y : Set V}
     {S Q : List V} (hS : ∀ z ∈ S, ¬ VertexComplete G z Y) :
     yEdges G Y (S ++ Q.reverse) = yEdges G Y Q := by
   classical
-  have := Fintype.ofFinite V
   ext e
   simp only [yEdges, Set.mem_ofPred_eq, List.mem_append, List.mem_reverse]
   constructor
@@ -116,13 +115,12 @@ private theorem yEdges_append_reverse [Finite V] {G : SimpleGraph V} {Y : Set V}
 
 /-- The `Y`-complete edges of the arc `p_{b+1}-⋯-p_{b+L}` of the rim are its `Y`-complete
 consecutive pairs, indexed by `t < L - 1`. -/
-private theorem arc_yEdges_ncard [Finite V] {G : SimpleGraph V} {D : List V}
+private theorem arc_yEdges_ncard {G : SimpleGraph V} {D : List V}
     (hD : IsHoleList G D) (hpos : 0 < D.length) (Y : Set V) {b L : ℕ}
     (hL1 : 1 ≤ L) (hL2 : L + 1 ≤ D.length) :
     (yEdges G Y (cycArc D hpos b L)).ncard
       = ((Finset.range (L - 1)).filter
           (fun t => EdgeComplete G Y (cyc D hpos (b + t)) (cyc D hpos (b + (t + 1))))).card := by
-  have := Fintype.ofFinite V
   classical
   have hlen : (cycArc D hpos b L).length = L := cycArc_length hpos b L
   have hadjstep : ∀ t : ℕ, t + 1 < L →
@@ -150,14 +148,13 @@ private theorem arc_yEdges_ncard [Finite V] {G : SimpleGraph V} {D : List V}
 
 /-- **An arc of the rim whose ends have different wheel-parity carries an odd number of
 `Y`-complete edges.** -/
-private theorem odd_yEdges_of_arc [Finite V] {G : SimpleGraph V} {D : List V}
+private theorem odd_yEdges_of_arc {G : SimpleGraph V} {D : List V}
     (hD : IsHoleList G D) (hpos : 0 < D.length) {Y : Set V} {π : V → ℕ}
     (hπ2 : ∀ x : V, π x < 2)
     (hstep : ∀ x y : V, x ∈ D → y ∈ D → G.Adj x y → (π x ≠ π y ↔ EdgeComplete G Y x y))
     {b s : ℕ} (hs1 : 1 ≤ s) (hs2 : s + 2 ≤ D.length)
     (hπne : π (cyc D hpos b) ≠ π (cyc D hpos (b + s))) :
     Odd (yEdges G Y (cycArc D hpos b (s + 1))).ncard := by
-  have := Fintype.ofFinite V
   classical
   have hcount := arc_yEdges_ncard hD hpos Y (b := b) (L := s + 1) (by omega) (by omega)
   simp only [Nat.add_sub_cancel] at hcount
@@ -183,7 +180,6 @@ private theorem exactly_one_yEdge_of_odd [Finite V] {G : SimpleGraph V}
     (yEdges G Y H).ncard = 1 ∧
       ∃ c d : V, {w : V | w ∈ H ∧ VertexComplete G w Y} = {c, d} ∧ c ≠ d ∧ G.Adj c d := by
   classical
-  have := Fintype.ofFinite V
   have h23 := (completeEdge_parity G hBerge Y hY H
       hHY).2 hH
   rw [Nat.odd_iff] at hodd
@@ -216,7 +212,6 @@ theorem hole_unique_completeEdge [Finite V] {G : SimpleGraph V} {C : List V}
       ∃ c d : V,
         {w : V | w ∈ (S ++ (cycArc C hpos b (s + 1)).reverse) ∧ VertexComplete G w Y} = {c, d} ∧
           c ≠ d ∧ G.Adj c d := by
-  have := Fintype.ofFinite V
   classical
   have hlen : (S ++ (cycArc C hpos b (s + 1)).reverse).length = S.length + (s + 1) := by
     rw [List.length_append, List.length_reverse, cycArc_length]
@@ -249,7 +244,6 @@ theorem exists_same_parity_yComplete [Finite V] {G : SimpleGraph V}
     {p : V} :
     ∃ w : V, w ∈ C ∧ VertexComplete G w Y ∧ w ≠ p ∧ π w = π p := by
   classical
-  have := Fintype.ofFinite V
   have hC : IsHoleList G C := hw.isHoleList
   have heven : Even (cycCount G Y C C.length) :=
     even_cycCount_of_wheel hBerge hw
@@ -299,7 +293,6 @@ theorem false_of_odd_complete_ends_path [Finite V] {G : SimpleGraph V}
     (hnbr₁ : ∀ u : V, u ∈ C → G.Adj f₁ u → u = p₁)
     (hnbrk : ∀ u : V, u ∈ C → G.Adj fk u → π u ≠ π p₁) :
     False := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hG
   have ⟨_, _, _, hYanti, _, _⟩ := hw

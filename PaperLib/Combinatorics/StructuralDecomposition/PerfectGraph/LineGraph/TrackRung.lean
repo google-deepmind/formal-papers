@@ -74,7 +74,7 @@ private theorem trackEdgeVerts_getElem {H : SimpleGraph W} {q : List W} (hq : Is
 /-! ### Two edges of a track meet iff they are consecutive -/
 
 /-- **The whole content of the correspondence.**  For a track `q` of `H`, the `i`-th and `j`-th
-edges of `q` are adjacent in the line graph `L(H)` — i.e. they are distinct and share an end —
+edges of `q` are adjacent in the line graph `L(H)` (they are distinct and share an end)
 exactly when `i` and `j` are consecutive.  (`Nodup` of the track is what rules out any other
 coincidence: a *chord* of `q` that happens to be an edge of `H` is not an edge of the track.) -/
 private theorem lineGraph_adj_trackEdge {H : SimpleGraph W} {q : List W} (hq : IsTrackList H q)

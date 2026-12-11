@@ -34,9 +34,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
-omit [DecidableEq W] [Fintype W] in
 /-- Let `A` have at least three vertices, lie in no branch, and have only edges of `X` leaving it.
 If no branch meets every edge of `X` and `c₁, c₂` cover the edges of `X` that meet `A`, then `c₁,
 c₂` are not in a common branch and they cover all of `X`. -/
@@ -49,7 +48,6 @@ theorem extend_cover [Finite W] (H : SimpleGraph W) (hc3 : CyclicallyThreeConnec
     (hlocal : ∀ e ∈ X, (∃ v ∈ A, v ∈ e) → c₁ ∈ e ∨ c₂ ∈ e) :
     (¬ ∃ q : List W, IsBranch H q ∧ c₁ ∈ q ∧ c₂ ∈ q) ∧
       X ⊆ incidentEdges H c₁ ∪ incidentEdges H c₂ := by
-  have := Fintype.ofFinite W
   classical
   let P : Set W := {c₁, c₂}
   let CV : Set W := A ∪ P

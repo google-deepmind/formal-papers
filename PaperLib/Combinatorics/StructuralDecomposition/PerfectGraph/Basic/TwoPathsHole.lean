@@ -97,7 +97,7 @@ theorem odd_hole_of_two_paths {G : SimpleGraph V} {p p' : List V} {u v : V}
           refine ⟨hxu, ?_⟩
           have hadj0 : G.Adj (p'[0]'(show 0 < p'.length by omega)) (p'[k]'hk) := by
             rw [hu0, hky, ← hxu]; exact hadj
-          have hkk := (path_adj_iff hp'.isPathList (show 0 < p'.length by omega) hk).mp hadj0
+          have hkk := (hp'.isPathList.adj_iff (show 0 < p'.length by omega) hk).mp hadj0
           have hk1' : k = 1 := by omega
           subst hk1'
           exact hky.symm
@@ -107,16 +107,16 @@ theorem odd_hole_of_two_paths {G : SimpleGraph V} {p p' : List V} {u v : V}
           have hadjn : G.Adj (p'[p'.length - 1]'(show p'.length - 1 < p'.length by omega))
               (p'[k]'hk) := by
             rw [hvn, hky, ← hxv]; exact hadj
-          have hkk := (path_adj_iff hp'.isPathList
+          have hkk := (hp'.isPathList.adj_iff
             (show p'.length - 1 < p'.length by omega) hk).mp hadjn
           have hk2' : k = p'.length - 2 := by omega
           subst hk2'
           exact hky.symm
     · rintro (⟨hxv, hyw⟩ | ⟨hxu, hyw⟩)
       · rw [hxv, hyw, ← hvn]
-        exact (path_adj_iff hp'.isPathList (by omega) (by omega)).mpr (Or.inr (by omega))
+        exact (hp'.isPathList.adj_iff (by omega) (by omega)).mpr (Or.inr (by omega))
       · rw [hxu, hyw, ← hu0]
-        exact (path_adj_iff hp'.isPathList (by omega) (by omega)).mpr (Or.inl (by omega))
+        exact (hp'.isPathList.adj_iff (by omega) (by omega)).mpr (Or.inl (by omega))
   have hlen : 4 ≤ p.length + (interior p').reverse.length := by
     rw [List.length_reverse, hIlen]; omega
   refine ⟨glue_hole hp hR hdisjP hcross hlen, ?_⟩

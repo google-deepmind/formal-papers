@@ -93,7 +93,7 @@ theorem two_edges_at_interior {q : List W} (hq : IsTrackList H q) {w : W}
 
 end Helpers
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-- The two ends of a branch of `H` are branch-vertices. -/
 private theorem ends_mem_branchVertices {m : ℕ} {J : SimpleGraph (Fin m)} {n : ℕ}
@@ -252,7 +252,7 @@ private theorem last_end_inter_trackRung {V : Type*} {G : SimpleGraph V} {n : �
 /-- If the attachments of `y` outside the branch `q` are the edges at `b₁` and `b₂`, then `y` is
 adjacent to every vertex of `N b₁ ∪ N b₂` other than the images of the first and last edges of `q`.
 -/
-private theorem adj_of_mem_ends_diff {V : Type*} [Finite V] {G : SimpleGraph V} {n : ℕ}
+private theorem adj_of_mem_ends_diff {V : Type*} {G : SimpleGraph V} {n : ℕ}
     {H : SimpleGraph (Fin n)} {K : Set V} {φ : H.lineGraph ≃g SimpleGraph.induce K G}
     {N : Fin n → Set V}
     (hN : ∀ (c : Fin n), N c = {x : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
@@ -267,7 +267,6 @@ private theorem adj_of_mem_ends_diff {V : Type*} [Finite V] {G : SimpleGraph V} 
     {hEl : s(q[q.length - 2], q[q.length - 2 + 1]) ∈ H.edgeSet} :
     ∀ x ∈ (N b₁ ∪ N b₂) \ {↑(φ ⟨s(q[0], q[0 + 1]), hE0⟩), ↑(φ ⟨s(q[q.length - 2],
       q[q.length - 2 + 1]), hEl⟩)}, G.Adj y x := by
-  have := Fintype.ofFinite V
   subst hXdef
   set X : Set (Sym2 (Fin n)) :=
     {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet, (↑(φ ⟨e, he⟩) : V) ∈ attachments G {y} K} with hXdef
@@ -306,7 +305,6 @@ private theorem adj_of_mem_ends_diff {V : Type*} [Finite V] {G : SimpleGraph V} 
   obtain ⟨he', hm⟩ := hmem
   exact (hattach e he').mp hm
 
-omit [DecidableEq V] [Fintype V] in
 /-- Handles the branch-plus-one-end attachment case for a singleton `{y}`. -/
 private theorem singleton_outcome_branch_one_end {G : SimpleGraph V} {n : ℕ}
     {H : SimpleGraph (Fin n)} {K : Set V} {φ : H.lineGraph ≃g G.induce K} {N : Fin n → Set V}
@@ -404,9 +402,8 @@ private theorem singleton_outcome_branch_one_end {G : SimpleGraph V} {n : ℕ}
         have : e ∈ X \ trackEdges q := ⟨heX, hetr⟩; rw [hXdiff] at this; exact this.1
       exact Or.inl ⟨hxy, ⟨by rw [hN b₁]; exact ⟨e, he, hin, rfl⟩, hzr⟩⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Handles the odd-branch-plus-both-ends attachment case for a singleton `{y}`. -/
-private theorem singleton_outcome_branch_both_ends [Finite V] {G : SimpleGraph V} {n : ℕ}
+private theorem singleton_outcome_branch_both_ends {G : SimpleGraph V} {n : ℕ}
     {H : SimpleGraph (Fin n)} {K : Set V} {φ : H.lineGraph ≃g G.induce K} {N : Fin n → Set V}
     (hN : ∀ c : Fin n, N c =
       {x : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
@@ -474,7 +471,6 @@ private theorem singleton_outcome_branch_both_ends [Finite V] {G : SimpleGraph V
       · exact Or.inl (Or.inr (by rw [hN b₂]; exact ⟨e, he, h, rfl⟩))
   · rw [trackRung_pathLength]; obtain ⟨k, hk⟩ := hodd; rw [hk]; exact ⟨k, by omega⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Handles the two-nonadjacent-stars attachment case for a singleton `{y}`. -/
 private theorem singleton_outcome_two_stars {G : SimpleGraph V} {n : ℕ}
     {H : SimpleGraph (Fin n)} {K : Set V} {φ : H.lineGraph ≃g G.induce K} {N : Fin n → Set V}
@@ -520,11 +516,10 @@ private theorem singleton_outcome_two_stars {G : SimpleGraph V} {n : ℕ}
     · exact Or.inl ⟨hxy, by rw [hN c₁]; exact ⟨e, he, h, rfl⟩⟩
     · exact Or.inr ⟨hxy, by rw [hN c₂]; exact ⟨e, he, h, rfl⟩⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge and let `y` be a vertex outside the appearance whose attachments are not local
 and which is not major. Then some induced path inside `{y}` satisfies the alternatives of
 `PathAttachmentOutcome`. -/
-theorem connectedSetAttachmentOutcome_of_singleton [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
+theorem connectedSetAttachmentOutcome_of_singleton (G : SimpleGraph V) (hG : IsBerge G)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H)
@@ -567,7 +562,6 @@ theorem connectedSetAttachmentOutcome_of_singleton [Finite V] (G : SimpleGraph V
             (∀ x ∈ P, ∀ y ∈ K, y ≠ r₁ → G.Adj x y →
               (x = p₁ ∧ y ∈ N b₁ \ {r₁}) ∨ (x = p₂ ∧ y ∈ N b₂ \ {r₂})) ∧
             Even (pathLength P))))) := by
-  have := Fintype.ofFinite V
   classical
   set X : Set (Sym2 (Fin n)) := {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,
     (↑(φ ⟨e, he⟩) : V) ∈ attachments G {y} K} with hXdef

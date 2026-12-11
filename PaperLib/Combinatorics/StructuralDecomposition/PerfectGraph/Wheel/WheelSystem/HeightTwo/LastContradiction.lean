@@ -48,11 +48,10 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- The wheel center `z` does not belong to any subset of `A₁`. -/
-private theorem z_notMem_of_subset_A1 [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+private theorem z_notMem_of_subset_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2) {A : Set V}
     (hAsub : A ⊆ wheelSystemA G z A₀ x 1) :
     z ∉ A := fun h => not_vertexComplete_of_mem_wheelSystemA _ (hAsub h) <| by
@@ -61,9 +60,8 @@ private theorem z_notMem_of_subset_A1 [Finite V] {G : SimpleGraph V} {z : V} {A�
   · exact hws.adj 0 (by omega)
   · exact hws.adj 1 (by omega)
 
-omit [DecidableEq V] [Fintype V] in
 /-- No vertex of the hub `Y` belongs to any subset of `A₁`. -/
-private theorem hub_notMem_of_subset_A1 [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+private theorem hub_notMem_of_subset_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y) {A : Set V}
     (hAsub : A ⊆ wheelSystemA G z A₀ x 1) {w : V} (hw : w ∈ Y) :
     w ∉ A := fun h => not_vertexComplete_of_mem_wheelSystemA _ (hAsub h) <| by
@@ -72,15 +70,13 @@ private theorem hub_notMem_of_subset_A1 [Finite V] {G : SimpleGraph V} {z : V} {
   · exact (hHyp.complete_x0 w hw).symm
   · exact (hHyp.complete_x1 w hw).symm
 
-omit [DecidableEq V] [Fintype V] in
 /-- The set `A ∪ {x 2}` catches the triangle `{y, z, x 1}`. -/
-private theorem catches_y_z_x1 [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
+private theorem catches_y_z_x1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
     (hws : IsWheelSystem G z A₀ x 2) {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y)
     {y : V} (hyY : y ∈ Y) (hyz : G.Adj y z) {A : Set V} (hA : IsGoodSet G z A₀ x Y y A)
     {f : V} (hfA : f ∈ A) (hfadj : G.Adj (x 2) f)
     {f₁ : V} (hf₁A : f₁ ∈ A) (hf₁adj : G.Adj (x 1) f₁) :
     IsTriangle G ({y, z, x 1} : Set V) ∧ Catches G (A ∪ {x 2}) ({y, z, x 1} : Set V) := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hYsub, _, _, hYx1, _, _⟩ := hHyp
   have ⟨hAsub, hAconn, _, _, _, _, ⟨ay, hayA, hyay⟩⟩ := hA
@@ -112,7 +108,6 @@ private theorem catches_y_z_x1 [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Se
   · exact ⟨x 2, Or.inr rfl, hzx 2 (by omega)⟩
   · exact ⟨f₁, Or.inl hf₁A, hf₁adj⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Catching the triangle `{y, z, x 1}` with `A ∪ {x 2}` forces `y` to be adjacent to `f₁`. -/
 private theorem adj_y_f1_of_triangle_catch [Finite V] {G : SimpleGraph V} (hG : InF7 G)
     {z : V} {A₀ : Set V} {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2)
@@ -123,7 +118,6 @@ private theorem adj_y_f1_of_triangle_catch [Finite V] {G : SimpleGraph V} (hG : 
     {f₁ : V} (hf₁A : f₁ ∈ A) (hf₁adj : G.Adj (x 1) f₁)
     (hf₁uniq : ∀ a ∈ A, G.Adj (x 1) a → a = f₁) (hff₁ : f ≠ f₁)
     (hx2x1 : ¬ G.Adj (x 2) (x 1)) (hx2ny : ¬ G.Adj (x 2) y) : G.Adj y f₁ := by
-  have := Fintype.ofFinite V
   classical
   have hzAdjA : ∀ w ∈ A, ¬ G.Adj z w := fun w hw => wheelSystemA_no_z _ (hA.1 hw)
   have hx2A : x 2 ∉ A := fun h => wheelSystemA_no_z _ (hA.1 h) (hws.adj 2 (by omega))
@@ -179,10 +173,9 @@ private theorem adj_y_f1_of_triangle_catch [Finite V] {G : SimpleGraph V} (hG : 
       · exact (hx2x1 hwu).elim
     omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- When every interior vertex of `P` lies on `Q`, the only `{y}`-complete edge of `P` is
 `s(x 1, f₁)`. -/
-private theorem completeEdges_eq_singleton_of_interior_in_Q [Finite V] {G : SimpleGraph V} {z : V}
+private theorem completeEdges_eq_singleton_of_interior_in_Q {G : SimpleGraph V} {z : V}
     {A₀ : Set V} {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2)
     {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y) {y : V} (hyY : y ∈ Y)
     {A : Set V} (hAsub : A ⊆ wheelSystemA G z A₀ x 1)
@@ -245,7 +238,6 @@ private theorem completeEdges_eq_singleton_of_interior_in_Q [Finite V] {G : Simp
       fun w hw => by rw [Set.mem_singleton_iff.mp hw]; exact hHyp.complete_x1 y hyY,
       fun w hw => by rw [Set.mem_singleton_iff.mp hw]; exact hyf₁.symm⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- The vertex `x 0` has no neighbour on `Q`; otherwise `Q` spans `A`, making `s(x 1, f₁)` the
 unique `{y}`-complete edge of `P` and contradicting complete-edge parity on `z :: P`. -/
 private theorem not_adj_x0_hole_path [Finite V] {G : SimpleGraph V} (hG : InF7 G)
@@ -267,7 +259,6 @@ private theorem not_adj_x0_hole_path [Finite V] {G : SimpleGraph V} (hG : InF7 G
     {Q : List V} (hQ : IsPathFrom G Q f f₁) (hQA : ∀ w ∈ Q, w ∈ A)
     (h12 : ∀ (i : ℕ) (hi : i + 1 < Q.length), ¬ G.Adj y (Q[i]'(by omega))) :
     ∀ w ∈ Q, ¬ G.Adj (x 0) w := by
-  have := Fintype.ofFinite V
   classical
   have hBerge := hG.isBerge
   have ⟨hYsub, _, hYx0, hYx1, _, _⟩ := hHyp
@@ -320,7 +311,6 @@ private theorem not_adj_x0_hole_path [Finite V] {G : SimpleGraph V} (hG : InF7 G
     · exact (hws.adj 0 (by omega)).ne h
     · exact (hws.adj 1 (by omega)).ne h
 
-omit [DecidableEq V] [Fintype V] in
 /-- The set `(Y \ {y}) ∪ {z}` is anticonnected, and `y` has a non-neighbour in `Y \ {y}`. -/
 private theorem anticonnected_Y0_insert_z_and_nonadj {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y)
@@ -354,10 +344,9 @@ private theorem anticonnected_Y0_insert_z_and_nonadj {G : SimpleGraph V} {z : V}
           exact ⟨c, ⟨c.2, fun h => he.1 h.symm⟩, he.2⟩
     exact first _ _ walk rfl hw.2
 
-omit [DecidableEq V] [Fintype V] in
 /-- Extending `Q` by `x 2` in front and `y, x 0` at the back yields an induced odd path of length
 at least `5` from `x 2` to `x 0`. -/
-private theorem isPathFrom_x2_Q_y_x0 [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
+private theorem isPathFrom_x2_Q_y_x0 {G : SimpleGraph V} (hBerge : IsBerge G)
     {z : V} {A₀ : Set V} {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2)
     {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y) {y : V} (hyY : y ∈ Y)
     {A : Set V} (hAsub : A ⊆ wheelSystemA G z A₀ x 1)
@@ -417,7 +406,6 @@ private theorem isPathFrom_x2_Q_y_x0 [Finite V] {G : SimpleGraph V} (hBerge : Is
   simp only [holeLength, pathLength, List.length_cons, List.length_append, List.length_nil] at hm ⊢
   exact ⟨m - 1, by omega⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- The odd path `(x 2 :: (Q ++ [y])) ++ [x 0]` of length at least `5` with ends complete to
 `(Y \ {y}) ∪ {z}` contradicts `InF5 G`. -/
 private theorem false_of_odd_path_to_x0 [Finite V] {G : SimpleGraph V} (hInF5 : InF5 G)
@@ -433,7 +421,6 @@ private theorem false_of_odd_path_to_x0 [Finite V] {G : SimpleGraph V} (hInF5 : 
     (hC₁ : IsHoleList G (z :: x 2 :: (Q ++ [x 1])))
     (h12 : ∀ (i : ℕ) (hi : i + 1 < Q.length), ¬ G.Adj y (Q[i]'(by omega)))
     (hx0Q : ∀ w ∈ Q, ¬ G.Adj (x 0) w) : False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hXanti, hyNon⟩ := anticonnected_Y0_insert_z_and_nonadj hHyp hyY hY0 hznotY0
   obtain ⟨hT, hQlen, hTodd⟩ := isPathFrom_x2_Q_y_x0 hInF5.isBerge hws hHyp hyY hAsub hfadj hfuniq
@@ -484,7 +471,6 @@ private theorem false_of_odd_path_to_x0 [Finite V] {G : SimpleGraph V} (hInF5 : 
     · exact G.irrefl hedge.1
   · rw [hTlen] at hlen3; omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system for the frame `(z, A₀)`, and let `Y`
 satisfy the hypotheses of the height-two theorem. Assume the theorem holds for every smaller hub,
 also inside induced subgraphs. Let `y ∈ Y` be adjacent to `z` with `Y₀ = Y \ {y}` empty or
@@ -521,7 +507,6 @@ theorem false_of_hole_through_third_term [Finite V] (G : SimpleGraph V) (hG : In
     (Q : List V) (hQ : IsPathFrom G Q f f₁) (hQA : ∀ w ∈ Q, w ∈ A)
     (hC₁ : IsHoleList G (z :: x 2 :: (Q ++ [x 1]))) :
     False := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨hInF5, _⟩, _⟩ := hG
   obtain ⟨hx2x0, hx2x1⟩ :=

@@ -514,7 +514,7 @@ private theorem rung_edge_sequence_facts {V U W : Type*} {G : SimpleGraph V} {J 
         have h3 : G.Adj (↑(φ (ef i))) (↑(φ (ef j))) := by rw [hefφ i, hefφ j]; exact h
         exact φ.map_rel_iff.mp h3
     rw [key, hidxlt i hi, hidxlt j hj]
-    exact hpath.adj_iff i j hi hj
+    exact hpath.adj_iff hi hj
   have hMeet : ∀ i : ℕ, i + 1 < (R u v).length → ∃ w : W, w ∈ ee i ∧ w ∈ ee (i + 1) := by
     intro i hi
     have hadj : H.lineGraph.Adj (ef i) (ef (i + 1)) :=
@@ -648,7 +648,7 @@ and let `φ`, `ι` and `E` be a rung-end dictionary, as given by `exists_rung_en
 Then for every edge `uv` of `J` there is a branch `B` of `H` from `ι u` to `ι v` that contains the
 edge `E u v`, such that `φ` sends the edges of `B` onto the vertices of `R u v`. Also `B` has one
 more vertex than `R u v`. -/
-theorem exists_branch_of_rung_dictionary {V U W : Type*} [Finite U] [Finite W]
+theorem exists_branch_of_rung_dictionary {V U W : Type*} [Finite U]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
     (H : SimpleGraph W) (R : U → U → List V)
@@ -668,8 +668,6 @@ theorem exists_branch_of_rung_dictionary {V U W : Type*} [Finite U] [Finite W]
       {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
         e ∈ trackEdges B ∧ x = (↑(φ ⟨e, he⟩) : V)} = {x : V | x ∈ R u v} ∧
       B.length = (R u v).length + 1 := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite W
   classical
   have hbip : H.IsBipartite := hForms.2.1.2
   have hheadData : ∀ a b : U, J.Adj a b → ∃ s : V,
@@ -733,7 +731,7 @@ theorem exists_branch_of_rung_dictionary {V U W : Type*} [Finite U] [Finite W]
 to `b₂` with these properties. The length of `B` is one more than the length of `R u v`. Every edge
 of `H` at `b₁` is sent into `N u`, and every edge at `b₂` is sent into `N v`. At each of `b₁` and
 `b₂`, at most one edge of `H` is sent into `S u v`. -/
-theorem exists_branch_of_rung {V U W : Type*} [Finite V] [Finite U]
+theorem exists_branch_of_rung {V U W : Type*} [Finite U]
     (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
     (H : SimpleGraph W) (R : U → U → List V)
@@ -748,8 +746,6 @@ theorem exists_branch_of_rung {V U W : Type*} [Finite V] [Finite U]
       {e ∈ incidentEdges H b₁ | ∀ he : e ∈ H.edgeSet, (↑(φ ⟨e, he⟩) : V) ∈ S u v}.Subsingleton ∧
       {e ∈ incidentEdges H b₂ | ∀ he : e ∈ H.edgeSet,
         (↑(φ ⟨e, he⟩) : V) ∈ S u v}.Subsingleton := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   have hbip : H.IsBipartite := hForms.2.1.2
   obtain ⟨ι₀, T, hι₀inj, htrack0, hlen0, hrev0, hdisj0, hnew0, hcover0, hedges0⟩ := hForms.2.1.1
@@ -766,7 +762,6 @@ theorem exists_branch_of_rung {V U W : Type*} [Finite V] [Finite U]
       Set.Finite.subset (Set.Finite.union (Set.finite_range _)
         (Set.finite_iUnion fun a => Set.finite_iUnion fun b => (T a b).finite_toSet)) hsubset
     exact Set.finite_univ_iff.mp hfin
-  have : Fintype W := Fintype.ofFinite W
   obtain ⟨φ, ι, E, hιinj, hrange, hEedge, hincid, hEinj, hEφ⟩ :=
     exists_iso_rung_end_dictionary G J hJ S N hSN H R hForms
   obtain ⟨B, hBbranch, hBfrom, -, -, hBlen⟩ := exists_branch_of_rung_dictionary G J hJ S N hSN H R

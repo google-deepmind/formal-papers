@@ -67,7 +67,6 @@ theorem even_of_clean [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G) {Y : S
     (hint : ∀ w ∈ interior W, ¬ VertexComplete G w Y)
     (hzY : VertexComplete G z Y) (hznbr : ∀ w ∈ interior W, ¬ G.Adj z w) :
     Even (pathLength W) := by
-  have := Fintype.ofFinite V
   classical
   by_contra hcon
   have hodd : Odd (pathLength W) := Nat.not_even_iff_odd.mp hcon
@@ -581,16 +580,16 @@ private theorem mod_pair_eq {n x y : ℕ} (hn : 0 < n) (hx : x < n) (hy : y < n)
 /-! ### Proving that `q 0` is `Y`-complete -/
 
 /-- The hole formed by `f k` and the rim arc from `q c` through `q 0` to `q a`. -/
-private theorem third_hole_isHoleList [Finite V] {G : SimpleGraph V} {C : List V} {Y : Set V}
+private theorem third_hole_isHoleList {G : SimpleGraph V} {C : List V} {Y : Set V}
     {P : List V} {q f : ℕ → V} {b a c k : ℕ}
     (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) (hac2 : a + 2 ≤ c) (hp : 0 < C.length) :
     IsHoleList G ([f k] ++ cycArc C hp (b + c) (C.length - c + a + 1)) := by
   have hC : IsHoleList G C := rim_isHoleList hs
   have hn6 : 6 ≤ C.length := six_le_rim_length hs
-  have hcub := hs.cub
-  have hklb := hs.klb
-  have halb := hs.alb
-  have hfkC : f k ∉ C := hs.fnotC k (by omega) le_rfl
+  have hcub := hs.c_add_one_le_length
+  have hklb := hs.two_le_k
+  have halb := hs.one_le_a
+  have hfkC : f k ∉ C := hs.f_notMem_C k (by omega) le_rfl
   have hqmod : ∀ x y : ℕ, q x = q y → x % C.length = y % C.length := fun x y hxy => by
     rw [rimReader_eq_cyc hs hp x, rimReader_eq_cyc hs hp y] at hxy
     exact Nat.ModEq.add_left_cancel' b (cyc_inj hC hp hxy)
@@ -623,8 +622,8 @@ private theorem third_hole_isHoleList [Finite V] {G : SimpleGraph V} {C : List V
         rw [he] at hadj
         have := last_adj_index_range hs (d := c + u - C.length) (by omega) hadj; omega
     · rintro (rfl | rfl)
-      · simpa using hs.adjLstMax
-      · rw [hqLend]; exact hs.adjLstMin
+      · simpa using hs.adj_f_k_q_c
+      · rw [hqLend]; exact hs.adj_f_k_q_a
   refine glue_hole (isPathFrom_singleton (f k)) harc ?_ ?_
     (by rw [List.length_singleton, cycArc_length]; omega)
   · intro x hx hxa
@@ -644,7 +643,7 @@ private theorem third_hole_isHoleList [Finite V] {G : SimpleGraph V} {C : List V
       · exact Or.inr (harcinj u _ hu (by omega) (by rw [he, hqLend]))
 
 /-- Key cyclic positions inside `H3 = [f k] ++ cycArc C hp (b + c) (C.length - c + a + 1)`. -/
-private theorem third_hole_positions [Finite V] {G : SimpleGraph V} {C : List V} {Y : Set V}
+private theorem third_hole_positions {G : SimpleGraph V} {C : List V} {Y : Set V}
     {P : List V} {q f : ℕ → V} {b a c k : ℕ}
     (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) (hp : 0 < C.length)
     {t s : ℕ} (ht1 : 1 ≤ t) (ht2 : t + 1 ≤ a) (hs1 : c ≤ s) (hs2 : s + 2 ≤ C.length) :
@@ -659,8 +658,8 @@ private theorem third_hole_positions [Finite V] {G : SimpleGraph V} {C : List V}
       cyc H3 hpos3 (2 + s - c + (C.length + a - s + 1 - 1)) = f k := by
   intro H3
   have hn6 : 6 ≤ C.length := six_le_rim_length hs
-  have hcub := hs.cub
-  have halb := hs.alb
+  have hcub := hs.c_add_one_le_length
+  have halb := hs.one_le_a
   have hqcu : ∀ u : ℕ, cyc C hp (b + c + u) = q (c + u) := fun u => by
     rw [show b + c + u = b + (c + u) by omega, ← rimReader_eq_cyc hs hp (c + u)]
   have hm : H3.length = C.length - c + a + 2 := by
@@ -700,27 +699,29 @@ private theorem third_hole_positions [Finite V] {G : SimpleGraph V} {C : List V}
     simpa using hget0
 
 /-- Prepending `q 0` to `attachingPath P k` yields an induced path from `q 0` to `f k`. -/
-private theorem base_cons_attachingPath_isPathFrom [Finite V] {G : SimpleGraph V} {C : List V}
+private theorem base_cons_attachingPath_isPathFrom {G : SimpleGraph V} {C : List V}
     {Y : Set V}
     {P : List V} {q f : ℕ → V} {b a c k : ℕ}
     (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) (hp : 0 < C.length) :
     IsPathFrom G ([q 0] ++ attachingPath P k) (q 0) (f k) := by
-  have hklb := hs.klb
+  have hklb := hs.two_le_k
   refine glue_path (isPathFrom_singleton _) (attachingPath_isPathFrom hs) ?_ ?_
   · intro x hx hxS
     obtain ⟨u, hu1, hu2, hue⟩ := (mem_attachingPath hs).mp hxS
-    exact hs.fnotC u hu1 hu2 (by rw [hue, List.mem_singleton.mp hx]; exact rimReader_mem hs hp 0)
+    exact hs.f_notMem_C u hu1 hu2
+      (by rw [hue, List.mem_singleton.mp hx]; exact rimReader_mem hs hp 0)
   · intro x hx y hy
     rw [List.mem_singleton.mp hx]
     obtain ⟨u, hu1, hu2, hue⟩ := (mem_attachingPath hs).mp hy
     rw [← hue]
     refine ⟨fun hadju => ⟨rfl, ?_⟩,
-      fun ⟨_, heq⟩ => by rw [heq]; exact ((hs.adjFst (q 0) (rimReader_mem hs hp 0)).mpr rfl).symm⟩
+      fun ⟨_, heq⟩ => by
+        rw [heq]; exact ((hs.adj_f_one_iff (q 0) (rimReader_mem hs hp 0)).mpr rfl).symm⟩
     by_cases huk : u = k
-    · exact absurd (by rw [← huk]; exact hadju.symm) hs.notAdjLstBase
+    · exact absurd (by rw [← huk]; exact hadju.symm) hs.not_adj_f_k_q_zero
     · by_cases hu1' : u = 1
       · rw [hu1']
-      · exact absurd hadju.symm (hs.adjMid u (by omega) (by omega) _ (rimReader_mem hs hp 0))
+      · exact absurd hadju.symm (hs.not_adj_f u (by omega) (by omega) _ (rimReader_mem hs hp 0))
 
 /-- Applying `clean_path_hits_yComplete` to the hole through `f k`, `q c`, `q 0`, `q a` rules out
 `q 0` failing to be `Y`-complete. -/
@@ -735,11 +736,11 @@ private theorem not_q0_yComplete_absurd [Finite V] {G : SimpleGraph V} {C : List
     (hq0 : ¬ VertexComplete G (q 0) Y) : False := by
   have hC : IsHoleList G C := rim_isHoleList hs
   have hn6 : 6 ≤ C.length := six_le_rim_length hs
-  have hcub := hs.cub
-  have hklb := hs.klb
-  have halb := hs.alb
-  have hCY : ∀ w ∈ C, w ∉ Y := hs.wheel.notMem
-  have hfkC : f k ∉ C := hs.fnotC k (by omega) le_rfl
+  have hcub := hs.c_add_one_le_length
+  have hklb := hs.two_le_k
+  have halb := hs.one_le_a
+  have hCY : ∀ w ∈ C, w ∉ Y := hs.isWheel.notMem
+  have hfkC : f k ∉ C := hs.f_notMem_C k (by omega) le_rfl
   have hqmod : ∀ x y : ℕ, q x = q y → x % C.length = y % C.length := fun x y hxy => by
     rw [rimReader_eq_cyc hs hp x, rimReader_eq_cyc hs hp y] at hxy
     exact Nat.ModEq.add_left_cancel' b (cyc_inj hC hp hxy)
@@ -758,22 +759,22 @@ private theorem not_q0_yComplete_absurd [Finite V] {G : SimpleGraph V} {C : List
   have hfinal := clean_path_hits_yComplete hs.inF6 hH3 hpos3 (by omega)
     (fun y hy hmem => by
       rcases List.mem_append.mp hmem with h1 | h2
-      · exact hs.fnotY k (by omega) le_rfl (List.mem_singleton.mp h1 ▸ hy)
+      · exact hs.f_notMem_Y k (by omega) le_rfl (List.mem_singleton.mp h1 ▸ hy)
       · obtain ⟨u, _, hue⟩ := (mem_cycArc hp).mp h2
         exact hCY y (hue ▸ cyc_mem hp _) hy)
-    hs.wheel.anticonnected (2 + s - c) (h := C.length - s) (i := C.length + t - s)
+    hs.isWheel.anticonnected (2 + s - c) (h := C.length - s) (i := C.length + t - s)
     (j := C.length + a - s + 1) (F := [q 0] ++ attachingPath P k)
     (by omega) (by omega) (by omega) (by omega) ?_ ?_ ?_ ?_
   · obtain ⟨w, hwF, hwY⟩ := hfinal
     rcases List.mem_append.mp hwF with h1 | h2
     · exact hq0 (List.mem_singleton.mp h1 ▸ hwY)
     · obtain ⟨u, hu1, hu2, hue⟩ := (mem_attachingPath hs).mp h2
-      exact hs.fnotComplete u hu1 hu2 (hue ▸ hwY)
+      exact hs.not_vertexComplete_f u hu1 hu2 (hue ▸ hwY)
   · intro w hw
     rw [hV1, hV2, hV3, hV4]
     rcases List.mem_append.mp hw with h1 | h2
     · rw [List.mem_singleton.mp h1]
-      exact ⟨fun hc => absurd hc (hs.fnotComplete k (by omega) le_rfl), fun h => by
+      exact ⟨fun hc => absurd hc (hs.not_vertexComplete_f k (by omega) le_rfl), fun h => by
         rcases h with he | he | he | he <;> exact absurd (he ▸ rimReader_mem hs hp _) hfkC⟩
     · obtain ⟨u, hu, hue⟩ := (mem_cycArc hp).mp h2
       rw [← hue, hqcu u]
@@ -808,7 +809,7 @@ private theorem not_q0_yComplete_absurd [Finite V] {G : SimpleGraph V} {C : List
     rcases List.mem_append.mp hw with h1 | h2
     · rw [List.mem_singleton.mp h1]; exact hCY _ (rimReader_mem hs hp 0)
     · obtain ⟨u, hu1, hu2, hue⟩ := (mem_attachingPath hs).mp h2
-      rw [← hue]; exact hs.fnotY u hu1 hu2
+      rw [← hue]; exact hs.f_notMem_Y u hu1 hu2
   · rw [hV5, hV6]
     intro x hx w hwD hw1 hw2 hadjxw
     obtain ⟨hxF, hxne1, hxne2⟩ := (mem_interior_iff_of_pathFrom hFpath).mp hx
@@ -823,8 +824,8 @@ private theorem not_q0_yComplete_absurd [Finite V] {G : SimpleGraph V} {C : List
       by_cases huk : u = k
       · subst huk; exact hxne2 rfl
       · by_cases hu1' : u = 1
-        · subst hu1'; exact hw1 ((hs.adjFst w hwC).mp hadjxw)
-        · exact hs.adjMid u (by omega) (by omega) w hwC hadjxw
+        · subst hu1'; exact hw1 ((hs.adj_f_one_iff w hwC).mp hadjxw)
+        · exact hs.not_adj_f u (by omega) (by omega) w hwC hadjxw
 
 /-! ### Complete vertices and hole parities near `q 0` -/
 
@@ -840,7 +841,7 @@ private theorem q0_yComplete_of_side_holes [Finite V] {G : SimpleGraph V} {C : L
       VertexComplete G w Y ∧ ∃ e : ℕ, c ≤ e ∧ e ≤ C.length ∧ q e = w) :
     VertexComplete G (q 0) Y := by
   have hn6 : 6 ≤ C.length := six_le_rim_length hs
-  have hcub := hs.cub
+  have hcub := hs.c_add_one_le_length
   have hqn0 : q C.length = q 0 := rimReader_congr hs hp (by simp)
   by_contra hq0nc
   obtain ⟨t, ht1, ht2, hYt, hYt1, hYleft⟩ : ∃ t : ℕ, 1 ≤ t ∧ t + 1 ≤ a ∧
@@ -898,7 +899,7 @@ private theorem q0_yComplete_of_side_holes [Finite V] {G : SimpleGraph V} {C : L
 
 /-- Once `q 0` is `Y`-complete, the unique `Y`-complete edges on the two side holes force `q 1`
 and `q (n - 1)` to be `Y`-complete and all other vertices on both side arcs not to be. -/
-private theorem complete_neighbours_of_q0 [Finite V] {G : SimpleGraph V} {C : List V} {Y : Set V}
+private theorem complete_neighbours_of_q0 {G : SimpleGraph V} {C : List V} {Y : Set V}
     {P : List V} {q f : ℕ → V} {b a c k : ℕ}
     (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) (hac2 : a + 2 ≤ c) (hp : 0 < C.length)
     {y₁ z₁ y₂ z₂ : V} (h1ne : y₁ ≠ z₁) (h1adj : G.Adj y₁ z₁) (h2ne : y₂ ≠ z₂)
@@ -913,7 +914,7 @@ private theorem complete_neighbours_of_q0 [Finite V] {G : SimpleGraph V} {C : Li
       (∀ e : ℕ, 2 ≤ e → e ≤ a → ¬ VertexComplete G (q e) Y) ∧
       (∀ e : ℕ, c ≤ e → e + 2 ≤ C.length → ¬ VertexComplete G (q e) Y) := by
   have hn6 : 6 ≤ C.length := six_le_rim_length hs
-  have hcub := hs.cub
+  have hcub := hs.c_add_one_le_length
   have hqn0 : q C.length = q 0 := rimReader_congr hs hp (by simp)
   have hadj0e : ∀ e : ℕ, e ≤ a → e ≠ 0 → VertexComplete G (q e) Y → G.Adj (q 0) (q e) := by
     intro e he he0 hce
@@ -1001,28 +1002,28 @@ private theorem rim_complete_and_parity_data [Finite V] {G : SimpleGraph V} {C :
   have hn6 : 6 ≤ C.length := six_le_rim_length hs
   have hC : IsHoleList G C := rim_isHoleList hs
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hs.inF6
-  have hYanti : AnticonnectedSet G Y := hs.wheel.anticonnected
-  have hCY : ∀ w ∈ C, w ∉ Y := hs.wheel.notMem
-  have hcyc : Even (cycCount G Y C C.length) := even_cycCount_of_wheel hBerge hs.wheel
+  have hYanti : AnticonnectedSet G Y := hs.isWheel.anticonnected
+  have hCY : ∀ w ∈ C, w ∉ Y := hs.isWheel.notMem
+  have hcyc : Even (cycCount G Y C C.length) := even_cycCount_of_wheel hBerge hs.isWheel
   obtain ⟨π, hπ2, hπ⟩ := exists_parity_function hC hcyc
   have hstep : ∀ z w : V, z ∈ C → w ∈ C → G.Adj z w → (π z ≠ π w ↔ EdgeComplete G Y z w) :=
     fun z w hz hw hadj => parity_step hC hcyc hπ hz hw hadj
-  have hcub := hs.cub
+  have hcub := hs.c_add_one_le_length
   have hSY : ∀ z ∈ attachingPath P k, z ∉ Y := fun z hz => by
-    obtain ⟨u, h1, h2, rfl⟩ := (mem_attachingPath hs).mp hz; exact hs.fnotY u h1 h2
+    obtain ⟨u, h1, h2, rfl⟩ := (mem_attachingPath hs).mp hz; exact hs.f_notMem_Y u h1 h2
   have hSnc : ∀ z ∈ attachingPath P k, ¬ VertexComplete G z Y := fun z hz => by
-    obtain ⟨u, h1, h2, rfl⟩ := (mem_attachingPath hs).mp hz; exact hs.fnotComplete u h1 h2
+    obtain ⟨u, h1, h2, rfl⟩ := (mem_attachingPath hs).mp hz; exact hs.not_vertexComplete_f u h1 h2
   have hq0 : q 0 = cyc C hp b := rimReader_eq_cyc hs hp 0
   have hqa : q a = cyc C hp (b + a) := rimReader_eq_cyc hs hp a
   have hqc : q c = cyc C hp (b + c) := rimReader_eq_cyc hs hp c
-  have hπa : π (q 0) ≠ π (q a) := fun he => (hs.oppLst a hs.adjLstMin).not_same
+  have hπa : π (q 0) ≠ π (q a) := fun he => (hs.oppositeWheelParity_q a hs.adj_f_k_q_a).not_same
     ((hπ (q 0) (q a) (rimReader_mem hs hp 0) (rimReader_mem hs hp a)
-      (hs.oppLst a hs.adjLstMin).ne).mpr he)
-  have hπc : π (q 0) ≠ π (q c) := fun he => (hs.oppLst c hs.adjLstMax).not_same
+      (hs.oppositeWheelParity_q a hs.adj_f_k_q_a).ne).mpr he)
+  have hπc : π (q 0) ≠ π (q c) := fun he => (hs.oppositeWheelParity_q c hs.adj_f_k_q_c).not_same
     ((hπ (q 0) (q c) (rimReader_mem hs hp 0) (rimReader_mem hs hp c)
-      (hs.oppLst c hs.adjLstMax).ne).mpr he)
+      (hs.oppositeWheelParity_q c hs.adj_f_k_q_c).ne).mpr he)
   obtain ⟨h1even, -, y₁, z₁, h1set, h1ne, h1adj⟩ :=
-    hole_unique_completeEdge hC hp hBerge hYanti hCY hπ2 hstep hs.alb hs.aub
+    hole_unique_completeEdge hC hp hBerge hYanti hCY hπ2 hstep hs.one_le_a hs.a_add_two_le_length
       hSY hSnc (by rw [← hq0, ← hqa]; exact hπa) (first_side_isHoleList hs hp)
   have hqn : q 0 = cyc C hp (b + c + (C.length - c)) := by
     have hidx : b + c + (C.length - c) = b + C.length := by omega
@@ -1049,14 +1050,14 @@ private theorem rim_complete_and_parity_data [Finite V] {G : SimpleGraph V} {C :
     obtain ⟨hmem, hwc⟩ := (Set.ext_iff.mp h1set w).mpr (by rcases hw with rfl | rfl <;> simp)
     refine ⟨hwc, ?_⟩
     rcases (mem_first_side_hole hs hp).mp hmem with ⟨u, hu1, hu2, rfl⟩ | ⟨e, he, rfl⟩
-    · exact absurd hwc (hs.fnotComplete u hu1 hu2)
+    · exact absurd hwc (hs.not_vertexComplete_f u hu1 hu2)
     · exact ⟨e, he, rfl⟩
   have hposB : ∀ w : V, (w = y₂ ∨ w = z₂) →
       VertexComplete G w Y ∧ ∃ e : ℕ, c ≤ e ∧ e ≤ C.length ∧ q e = w := fun w hw => by
     obtain ⟨hmem, hwc⟩ := (Set.ext_iff.mp h2set w).mpr (by rcases hw with rfl | rfl <;> simp)
     refine ⟨hwc, ?_⟩
     rcases (mem_second_side_hole hs hp).mp hmem with ⟨u, hu1, hu2, rfl⟩ | ⟨e, he1, he2, rfl⟩
-    · exact absurd hwc (hs.fnotComplete u hu1 hu2)
+    · exact absurd hwc (hs.not_vertexComplete_f u hu1 hu2)
     · exact ⟨e, he1, he2, rfl⟩
   have hY0 : VertexComplete G (q 0) Y :=
     q0_yComplete_of_side_holes hs hac2 hp h1adj h2adj hin1 hin2 hposA hposB
@@ -1072,7 +1073,7 @@ private theorem cyc_reverse_eq_rimReader {G : SimpleGraph V} {C : List V} {Y : S
     (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) (hp : 0 < C.length)
     (hrpos : 0 < C.reverse.length) {t : ℕ} (ht : t ≤ C.length) :
     cyc C.reverse hrpos (C.length - 1 - b + t) = q (C.length - t) := by
-  have hbl := hs.blt
+  have hbl := hs.b_lt_length
   rw [rimReader_eq_cyc hs hp (C.length - t)]
   simp only [cyc]
   rw [List.getElem_reverse]
@@ -1100,13 +1101,13 @@ theorem no_far_neighbours_of_path_end [Finite V] {G : SimpleGraph V} {C : List V
   have hp : 0 < C.length := by omega
   have hC : IsHoleList G C := rim_isHoleList hs
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hs.inF6
-  have hcyc : Even (cycCount G Y C C.length) := even_cycCount_of_wheel hBerge hs.wheel
+  have hcyc : Even (cycCount G Y C C.length) := even_cycCount_of_wheel hBerge hs.isWheel
   obtain ⟨π, hπ2, hπ⟩ := exists_parity_function hC hcyc
   obtain ⟨hY0, hY1, hYn, hconfL, hconfR, hpar1, hpar2⟩ := rim_complete_and_parity_data hs hac2 hp
-  have hka := hs.klb
-  have halb := hs.alb
-  have hcub := hs.cub
-  have hplen := hs.plen
+  have hka := hs.two_le_k
+  have halb := hs.one_le_a
+  have hcub := hs.c_add_one_le_length
+  have hplen := hs.length_eq
   have hSlen := attachingPath_length hs
   have hS := attachingPath_isPathFrom hs
   have hSmem : ∀ x : V, x ∈ attachingPath P k ↔ ∃ t : ℕ, 1 ≤ t ∧ t ≤ k ∧ f t = x :=
@@ -1118,21 +1119,21 @@ theorem no_far_neighbours_of_path_end [Finite V] {G : SimpleGraph V} {C : List V
   have hnbrk : ∀ u : V, u ∈ C → G.Adj (f k) u → π u ≠ π (q 0) := by
     intro u huC hadju he
     obtain ⟨d, -, rfl⟩ := exists_rimReader_eq hs hp huC
-    exact (hs.oppLst d hadju).not_same
+    exact (hs.oppositeWheelParity_q d hadju).not_same
       ((hπ (q 0) (q d) (rimReader_mem hs hp 0) (rimReader_mem hs hp d)
-        (hs.oppLst d hadju).ne).mpr he.symm)
+        (hs.oppositeWheelParity_q d hadju).ne).mpr he.symm)
   have hqe : ∀ e : ℕ, cyc C hp (b + e) = q e := fun e => (rimReader_eq_cyc hs hp e).symm
   have hqe0 : cyc C hp b = q 0 := (rimReader_eq_cyc hs hp 0).symm
   constructor
   · -- Forward direction along the rim
     have hcore := no_far_neighbours_one_side (D := C) (hD := hC) (hDpos := hp) (β := b)
-      (S := attachingPath P k) hs.inF6 hs.wheel hπ2 hπ (fun _ => Iff.rfl) rfl
-      hs.klb hS hSlen hSmem hf1k hfinj
-      (fun t h1 h2 => hs.fnotC t h1 h2) (fun t h1 h2 => hs.fnotY t h1 h2)
-      (fun t h1 h2 => hs.fnotComplete t h1 h2)
-      (by intro u huC; rw [hqe0]; exact hs.adjFst u huC)
-      hs.adjMid hac2 hcub
-      (by rw [hqe0]; exact hs.notAdjLstBase) (by rw [hqe c]; exact hs.adjLstMax)
+      (S := attachingPath P k) hs.inF6 hs.isWheel hπ2 hπ (fun _ => Iff.rfl) rfl
+      hs.two_le_k hS hSlen hSmem hf1k hfinj
+      (fun t h1 h2 => hs.f_notMem_C t h1 h2) (fun t h1 h2 => hs.f_notMem_Y t h1 h2)
+      (fun t h1 h2 => hs.not_vertexComplete_f t h1 h2)
+      (by intro u huC; rw [hqe0]; exact hs.adj_f_one_iff u huC)
+      hs.not_adj_f hac2 hcub
+      (by rw [hqe0]; exact hs.not_adj_f_k_q_zero) (by rw [hqe c]; exact hs.adj_f_k_q_c)
       (by intro e he hadj; rw [hqe e] at hadj; exact last_adj_index_range hs he hadj)
       (by rw [hqe0]; exact hY0) (by rw [hqe 1]; exact hY1)
       (by rw [hqe (C.length - 1)]; exact hYn)
@@ -1147,21 +1148,21 @@ theorem no_far_neighbours_of_path_end [Finite V] {G : SimpleGraph V} {C : List V
       rwa [Nat.add_zero, Nat.sub_zero, hqn0] at hh
     have hcore2 := no_far_neighbours_one_side (D := C.reverse) (hD := isHoleList_reverse hC)
       (hDpos := hrpos) (β := C.length - 1 - b) (S := attachingPath P k)
-      hs.inF6 hs.wheel hπ2 hπ (fun _ => List.mem_reverse) List.length_reverse
-      hs.klb hS hSlen hSmem hf1k hfinj
-      (fun t h1 h2 => hs.fnotC t h1 h2) (fun t h1 h2 => hs.fnotY t h1 h2)
-      (fun t h1 h2 => hs.fnotComplete t h1 h2)
-      (by intro u huC; rw [hbr0]; exact hs.adjFst u huC)
-      hs.adjMid (a := C.length - c) (c := C.length - a) (by omega) (by omega)
-      (by rw [hbr0]; exact hs.notAdjLstBase)
+      hs.inF6 hs.isWheel hπ2 hπ (fun _ => List.mem_reverse) List.length_reverse
+      hs.two_le_k hS hSlen hSmem hf1k hfinj
+      (fun t h1 h2 => hs.f_notMem_C t h1 h2) (fun t h1 h2 => hs.f_notMem_Y t h1 h2)
+      (fun t h1 h2 => hs.not_vertexComplete_f t h1 h2)
+      (by intro u huC; rw [hbr0]; exact hs.adj_f_one_iff u huC)
+      hs.not_adj_f (a := C.length - c) (c := C.length - a) (by omega) (by omega)
+      (by rw [hbr0]; exact hs.not_adj_f_k_q_zero)
       (by
         rw [cyc_reverse_eq_rimReader hs hp hrpos (by omega), Nat.sub_sub_self (by omega)]
-        exact hs.adjLstMin)
+        exact hs.adj_f_k_q_a)
       (by
         intro e he hadj
         rw [cyc_reverse_eq_rimReader hs hp hrpos (by omega)] at hadj
         rcases Nat.eq_zero_or_pos e with rfl | he0
-        · exfalso; rw [Nat.sub_zero, hqn0] at hadj; exact hs.notAdjLstBase hadj
+        · exfalso; rw [Nat.sub_zero, hqn0] at hadj; exact hs.not_adj_f_k_q_zero hadj
         · have := last_adj_index_range hs (d := C.length - e) (by omega) hadj; omega)
       (by rw [hbr0]; exact hY0)
       (by rw [cyc_reverse_eq_rimReader hs hp hrpos (by omega)]; exact hYn)

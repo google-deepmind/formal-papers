@@ -129,7 +129,7 @@ Suppose `x_{t+1}` is not `Y`-complete. Let `R` be a path from `x_{t+1}` to a `Y`
 `r`, with all other vertices in `A_t` and no `Y`-complete vertex other than `r`. Then `R` does not
 have length two. -/
 theorem pathLength_ne_two_from_next_term
-    {V : Type*} [Finite V]
+    {V : Type*}
     {G : SimpleGraph V} (hG : InF8 G)
     {C T R u Rp : List V} {Y A₀ : Set V} {z y r : V} {x : ℕ → V} {t : ℕ}
     (hT : IsTail G C Y z (x 0) (x 1) T)
@@ -144,7 +144,6 @@ theorem pathLength_ne_two_from_next_term
     (hr : VertexComplete G r Y)
     (hRnc : ∀ v ∈ Rp, v ≠ r → ¬ VertexComplete G v Y) :
     pathLength Rp ≠ 2 := by
-  have := Fintype.ofFinite V
   classical
   intro hlen
   have hcons := wheel_system_tail_facts hT hTshape hA₀ hhub hu

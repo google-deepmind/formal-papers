@@ -346,7 +346,7 @@ Av`. Suppose every edge from `F` to a strip `S w x` with `wx ≠ uv` goes from `
 v` of `u`, and the vertices of `Av` are complete to `N v ∩ S v w` for every neighbour `w ≠ u` of
 `v`. If every vertex of `S u v ∪ F` lies on a `uv`-rung of `(S', N')`, then we get a contradiction.
 -/
-theorem false_of_enlarge_strip_by_set {V U : Type*} [Finite V]
+theorem false_of_enlarge_strip_by_set {V U : Type*}
     (G : SimpleGraph V) (J : SimpleGraph U)
     (S : U → U → Set V) (N : U → Set V)
     (hSN : IsJStripSystem G J S N) (hmax : MaximalStripSystem G J S N)
@@ -364,7 +364,6 @@ theorem false_of_enlarge_strip_by_set {V U : Type*} [Finite V]
     (hAvcomplete : ∀ w : U, J.Adj v w → w ≠ u → ∀ p ∈ Av, ∀ y ∈ N v ∩ S v w, G.Adj p y)
     (hcover : ∀ x ∈ S u v ∪ F, ∃ R : List V, IsUVRung G J S' N' u v R ∧ x ∈ R) :
     False := by
-  have := Fintype.ofFinite V
   classical
   have hFnotV : ∀ f ∈ F, f ∉ stripSystemVertices J S := fun f hf hfV =>
     (Set.disjoint_left.mp hFdisj hf) hfV

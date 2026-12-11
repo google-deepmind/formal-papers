@@ -45,9 +45,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- A vertex outside the prism and the cutset cannot be major for the prism when `Y` is maximal. -/
 private lemma not_major_outside_cutset (G : SimpleGraph V) (a b : Fin 3 → V) (Y K : Set V)
     (hYanti : AnticonnectedSet G Y) (hYmajor : ∀ y ∈ Y, MajorForPrism G a b y)
@@ -67,7 +66,6 @@ private lemma not_major_outside_cutset (G : SimpleGraph V) (a b : Fin 3 → V) (
   have heq := hYmax (Y ∪ {x}) Set.subset_union_left hanti hmajor
   exact hxZ (Or.inr (heq ▸ Or.inr rfl))
 
-omit [DecidableEq V] [Fintype V] in
 /-- Symmetric version of `replacement_contradiction_left` for a path attaching to `b 1`, `b 2` and
 the first rung, obtained by reversing the rungs and swapping the two triangles. -/
 private lemma replacement_contradiction_right [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
@@ -115,7 +113,6 @@ private lemma replacement_contradiction_right [Finite V] (G : SimpleGraph V) (hG
     G hG b a Rrev Y K hswapPrism hKrev hYne hYanti hYmajorSwap hminSwap hb₀complete
     f f₁ fₙ hf hfK hf₁not hf₁b₁ hf₁b₂ hySwap hotherSwap
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let the prism and `Y` be an optimal choice with `a 0` and `b 0` both `Y`-complete. Then no
 component outside the prism and the cutset has a neighbour in the interior of the first path and a
 neighbour on the second or third path. -/
@@ -141,7 +138,6 @@ theorem no_component_attaches_both [Finite V] (G : SimpleGraph V) (hG : IsBerge 
     (hleft : ∃ s ∈ interior (R 0), ∃ c ∈ C, G.Adj s c)
     (hright : ∃ t ∈ ({x : V | x ∈ R 1} ∪ {x : V | x ∈ R 2}),
       ∃ c ∈ C, G.Adj t c) : False := by
-  have := Fintype.ofFinite V
   classical
   have hform := hprism.1
   have hRmemK : ∀ i : Fin 3, ∀ x ∈ R i, x ∈ K := by

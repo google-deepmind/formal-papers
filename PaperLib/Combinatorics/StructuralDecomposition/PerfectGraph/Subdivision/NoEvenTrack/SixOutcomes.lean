@@ -80,7 +80,6 @@ theorem noEvenTrack_outcomes_and_count {W : Type*} [Finite W] (H : SimpleGraph W
           X \ trackEdges q =
             (incidentEdges H b₁ ∪ incidentEdges H b₂) \ trackEdges q))) := by
   classical
-  have := Fintype.ofFinite W
   have hnotrack' : NoEvenTrackBetweenEdges H X := hnotrack
   have hfirst : NoEvenTrackOutcome H X := by
     by_cases hsat : SaturatesLineGraph H X

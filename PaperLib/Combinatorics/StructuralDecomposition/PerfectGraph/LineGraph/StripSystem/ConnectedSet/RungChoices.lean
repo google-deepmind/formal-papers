@@ -63,15 +63,13 @@ private theorem exists_mem_ne_pair {α : Type*} {s : Set α} (hs : 3 ≤ s.ncard
 
 section
 
-variable {V U : Type*} [Fintype U] {G : SimpleGraph V} {J : SimpleGraph U}
+variable {V U : Type*} {G : SimpleGraph V} {J : SimpleGraph U}
   {S : U → U → Set V} {N : U → Set V}
 
-omit [Fintype U] in
 /-- Let `ab` be an edge of a 3-connected graph `J`. Then there are neighbours `w` of `a` and `w'` of
 `b` such that `a, w, b, w'` are distinct, so the edges `aw` and `bw'` have no common end. -/
 theorem exists_disjoint_edges_at_ends [Finite U] (hJ : IsKConnected J 3) {a b : U}
     (hab : J.Adj a b) : ∃ w w' : U, J.Adj a w ∧ J.Adj b w' ∧ [a, w, b, w'].Nodup := by
-  have := Fintype.ofFinite U
   have hdb : 3 ≤ (J.neighborSet b).ncard :=
     three_le_degree_of_three_connected J hJ b
   have hda : 3 ≤ (J.neighborSet a).ncard :=
@@ -87,7 +85,6 @@ theorem exists_disjoint_edges_at_ends [Finite U] (hJ : IsKConnected J 3) {a b : 
     List.nodup_nil, and_true, not_or]
   tauto
 
-omit [Fintype U] in
 /-- Let `(S, N)` be a `J`-strip system with `J` 3-connected on a finite type, and let `C a b` be an
 `ab`-rung for every ordered pair of adjacent vertices. Then there is a symmetric choice of rungs
 `R`, where `R b a` is the reverse of `R a b`, such that each `R a b` is `C a b` or the reverse of `C
@@ -121,7 +118,6 @@ theorem exists_symmetric_rung_family_of_choice [Finite U] (hSN : IsJStripSystem 
     · exact Or.inl (by simp [h])
     · exact Or.inr (by simp [h])
 
-omit [Fintype U] in
 /-- Let `(S, N)` be a `J`-strip system, and let `D` be a set of vertices. Then there is a symmetric
 choice of rungs `R` such that on every edge `ab` whose strip meets `D`, the rung `R a b` meets `D`.
 -/
@@ -130,7 +126,6 @@ theorem exists_rung_family_meeting [Finite U] (hSN : IsJStripSystem G J S N) (D 
       (∀ a b : U, J.Adj a b → IsUVRung G J S N a b (R a b)) ∧
       (∀ a b : U, J.Adj a b → R b a = (R a b).reverse) ∧
       (∀ a b : U, J.Adj a b → (D ∩ S a b).Nonempty → ∃ z ∈ D, z ∈ R a b) := by
-  have := Fintype.ofFinite U
   classical
   have hCex : ∀ a b : U, ∃ L : List V, (J.Adj a b → IsUVRung G J S N a b L) ∧
       (J.Adj a b → (D ∩ S a b).Nonempty → ∃ z ∈ D, z ∈ L) := by
@@ -156,7 +151,6 @@ theorem exists_rung_family_meeting [Finite U] (hSN : IsJStripSystem G J S N) (D 
     obtain ⟨z, hzD, hzL⟩ := hC2 b a hab.symm hD'
     exact ⟨z, hzD, by simpa using hzL⟩
 
-omit [Fintype U] in
 /-- Let `(S, N)` be a `J`-strip system, and let `X` be a set that is not local and lies in the union
 of the strips at `v`. Then there are neighbours `u ≠ u'` of `v` and vertices `x` and `x'` of `X`
 such that `x` lies in `S u v` but not in `N v`, `x'` lies in `S u' v` but not in `S u v`, and `{x,
@@ -218,7 +212,6 @@ theorem exists_nonlocal_pair_at_vertex (hSN : IsJStripSystem G J S N)
     · exact huu' h4
     · exact huv.ne h4
 
-omit [Fintype U] in
 /-- Let `(S, N)` be a `J`-strip system, and let `X` lie in its vertex set. If `w₀` is an end of
 every edge whose strip meets `X`, then `X` lies in the union of the strips at `w₀`. -/
 theorem subset_iUnion_of_common_end (hSN : IsJStripSystem G J S N)

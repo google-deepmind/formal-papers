@@ -55,7 +55,6 @@ theorem odd_card_completeEdges [Finite V] (G : SimpleGraph V) (hG : InF7 G)
     (hzXY : VertexComplete G z (X ∪ Y))
     (hznb : VertexAnticomplete G z {w : V | w ∈ p}) :
     Odd {e : Sym2 V | ∃ u ∈ p, ∃ v ∈ p, e = s(u, v) ∧ EdgeComplete G X u v}.ncard := by
-  have := Fintype.ofFinite V
   classical
   by_contra hnotOdd
   have heven : Even {e : Sym2 V | ∃ u ∈ p, ∃ v ∈ p,
@@ -68,21 +67,21 @@ theorem odd_card_completeEdges [Finite V] (G : SimpleGraph V) (hG : InF7 G)
         { p := p
           p₁ := p₁
           pₙ := pₙ
-          hp := ⟨hp, hhead, hlast⟩
-          hodd := hodd
-          hlong := hlen
-          houtX := hXP
-          houtY := hYP
-          hp₁X := hp₁X
-          hYuniq := hYuniq
-          hzP := hzP
-          hzanti := hznb
-          heven := heven }
-      hXa := hXa
-      hYa := hYa
-      hXYa := hXYa
-      hz := hz
-      hzXY := hzXY }
+          isPathFrom := ⟨hp, hhead, hlast⟩
+          odd_pathLength := hodd
+          one_lt_pathLength := hlen
+          notMem_X := hXP
+          notMem_Y := hYP
+          vertexComplete_p₁ := hp₁X
+          vertexComplete_Y_iff := hYuniq
+          z_notMem := hzP
+          vertexAnticomplete_z := hznb
+          even_ncard := heven }
+      anticonnectedSet_X := hXa
+      anticonnectedSet_Y := hYa
+      anticonnectedSet_union := hXYa
+      z_notMem_union := hz
+      vertexComplete_z := hzXY }
   obtain ⟨c, hopt⟩ :=
     exists_isOptimalCounterexample c₀
   exact optimal_counterexample_absurd

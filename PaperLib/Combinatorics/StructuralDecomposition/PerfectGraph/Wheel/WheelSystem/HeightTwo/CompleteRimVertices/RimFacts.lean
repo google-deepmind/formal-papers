@@ -40,9 +40,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system for the frame `(z, A₀)`, and let `Y`
 satisfy the hypotheses of the height-two theorem. Assume the theorem holds for every smaller hub,
 also inside induced subgraphs. Let `y ∈ Y` be adjacent to `z` with `Y₀ = Y \ {y}` empty or
@@ -70,7 +69,6 @@ theorem rim_path_complete_vertices [Finite V] (G : SimpleGraph V) (hG : InF7 G) 
     ¬ VertexComplete G (P[1]'(by omega)) (Y ∪ {x 2}) ∧
     ¬ VertexComplete G (P[P.length - 2]'(by omega)) (Y ∪ {x 2}) := by
   classical
-  have := Fintype.ofFinite V
   have ⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
   have ⟨_, _, hYx0, hYx1, _, _⟩ := hHyp
   have ⟨hPl, hPhead, hPlast⟩ := hP

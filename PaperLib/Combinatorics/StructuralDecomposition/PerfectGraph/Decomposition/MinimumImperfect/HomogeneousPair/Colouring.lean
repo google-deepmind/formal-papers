@@ -127,7 +127,6 @@ private lemma subtypeFinset_card_le_induce_cliqueNum
     (hclique : ∀ z ∈ R, ∀ t ∈ R, z ≠ t → G.Adj z.1 t.1) :
     R.card ≤ (G.induce X).cliqueNum := by
   classical
-  have := Fintype.ofFinite V
   let f : ↥R → ↥X := fun z => ⟨z.1.1, hX z.1 z.2⟩
   let T : Finset ↥X := Finset.univ.image f
   have hf : Function.Injective f := by

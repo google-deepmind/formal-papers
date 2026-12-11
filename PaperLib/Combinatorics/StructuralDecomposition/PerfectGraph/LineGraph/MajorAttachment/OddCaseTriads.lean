@@ -42,7 +42,7 @@ open PaperLib.SimpleGraph (IsBerge)
 /-- When `Q` is odd, a branch-vertex that is distinct from and nonadjacent to a triad is itself a
 triad. Two complete edges at it would give a forbidden mixed four-cycle. -/
 theorem triad_of_nonadjacent_triad
-    {V : Type*} [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
+    {V : Type*} (G : SimpleGraph V) (hG : IsBerge G)
     {n : ℕ} (H : SimpleGraph (Fin n)) (hbip : H.IsBipartite) (K : Set V)
     (φ : H.lineGraph ≃g G.induce K) (Y : Set V)
     (hYmajor : ∀ y ∈ Y, MajorForLineGraph G H K φ y)
@@ -53,7 +53,6 @@ theorem triad_of_nonadjacent_triad
     (hodd : Odd (pathLength Q))
     {u v : Fin n} (hu : u ∈ branchVertices H) (hv : Triad G H K φ Y v)
     (huv : u ≠ v) (hnadj : ¬ H.Adj u v) : Triad G H K φ Y u := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨_, _, ⟨g₁, hg₁, _⟩, ⟨g₂, hg₂, _⟩⟩ :=
     triad_facts G n H K φ Y hmin y₁ y₂ Q hQ hQY hy v hv
@@ -107,7 +106,7 @@ theorem triad_of_nonadjacent_triad
 /-- When `Q` is odd, a triad is adjacent to the far end of a given `Y`-complete edge, and the edge
 between them is not `Y`-complete. -/
 theorem adjacent_to_complete_end
-    {V : Type*} [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
+    {V : Type*} (G : SimpleGraph V) (hG : IsBerge G)
     {n : ℕ} (H : SimpleGraph (Fin n)) (K : Set V)
     (φ : H.lineGraph ≃g G.induce K) (Y : Set V)
     (hYmajor : ∀ y ∈ Y, MajorForLineGraph G H K φ y)
@@ -121,7 +120,6 @@ theorem adjacent_to_complete_end
     (hf : s(a, c) ∈ completeEdges G H K φ Y) :
     H.Adj u c ∧ s(u, c) ∉ completeEdges G H K φ Y := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨_, _, ⟨g₁, hg₁, _⟩, ⟨g₂, hg₂, _⟩⟩ :=
     triad_facts G n H K φ Y hmin y₁ y₂ Q hQ hQY hy u hu
   have hm : MeetEdges g₁ g₂ := fun h => h u ⟨hg₁.1.2, hg₂.1.2⟩

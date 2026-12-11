@@ -137,7 +137,6 @@ theorem false_of_adj_opposite_pair_and_tail_start
     (hbOutside : b ∉ ({x₀, z, x₁} : Set V))
     (hnb : IsRimNeighbours G C z x₀ x₁) :
     False := by
-  have := Fintype.ofFinite V
   classical
   have hw : IsWheel G C Y := hopt.1
   have haz : a ≠ z := fun h => haOutside (by simp [h])

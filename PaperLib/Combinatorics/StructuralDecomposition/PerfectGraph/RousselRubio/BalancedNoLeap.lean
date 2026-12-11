@@ -62,7 +62,7 @@ private theorem isPathList_hole_interior {G : SimpleGraph V} {q : List V}
       simp only [List.getElem_take, List.getElem_drop]
     have et : ((q.drop 1).take (q.length - 2))[t]'ht = q[1 + t]'(by omega) := by
       simp only [List.getElem_take, List.getElem_drop]
-    have hadj := hq.adj_iff (1 + s) (1 + t) (by omega) (by omega)
+    have hadj := hq.adj_iff (i := 1 + s) (j := 1 + t) (by omega) (by omega)
     rw [es, et, hadj]
     have m1 : (1 + s + 1) % q.length = 1 + s + 1 := Nat.mod_eq_of_lt (by omega)
     have m2 : (1 + t + 1) % q.length = 1 + t + 1 := Nat.mod_eq_of_lt (by omega)

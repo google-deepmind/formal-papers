@@ -190,7 +190,8 @@ private theorem no_complete_on_bridge_path [Finite V]
     ∀ w ∈ P, ¬ VertexComplete G w Y := by
   classical
   intro z hzP hzY
-  have ha₀b₀ : G.Adj a₀ b₀ := ((hC.adj_iff 0 1 (by simp) (by simp)).mpr (by simp)).symm
+  have ha₀b₀ : G.Adj a₀ b₀ := ((hC.adj_iff (i := 0)
+      (j := 1) (by simp) (by simp)).mpr (by simp)).symm
   have he0 : s(a₀, b₀) ∈ yEdges G Y (b₀ :: a₀ :: P) :=
     ⟨a₀, by simp, b₀, by simp, rfl, ha₀b₀, ha₀Y, hb₀Y⟩
   have h23 := (completeEdge_parity G hBerge Y hY (b₀ :: a₀ :: P) hCY).2 hC
@@ -423,15 +424,15 @@ private theorem bridge_hole_of_path {G : SimpleGraph V} {F Y : Set V}
     a ≠ b ∧ ¬ G.Adj a b ∧ G.Adj a₀ b₀ ∧ 3 ≤ P.length ∧ IsHoleList G (b₀ :: a₀ :: P) ∧
       (∀ w ∈ b₀ :: a₀ :: P, w ∉ Y) ∧
       (∀ w ∈ P, G.Adj a₀ w ↔ w = a) ∧ (∀ w ∈ P, G.Adj b₀ w ↔ w = b) := by
-  have haa₀ : G.Adj a a₀ := (hpath.adj_iff 0 1 (by simp) (by simp)).2 (by simp)
-  have ha₀b₀ : G.Adj a₀ b₀ := (hpath.adj_iff 1 2 (by simp) (by simp)).2 (by simp)
-  have hb₀b : G.Adj b₀ b := (hpath.adj_iff 2 3 (by simp) (by simp)).2 (by simp)
+  have haa₀ : G.Adj a a₀ := (hpath.adj_iff (i := 0) (j := 1) (by simp) (by simp)).2 (by simp)
+  have ha₀b₀ : G.Adj a₀ b₀ := (hpath.adj_iff (i := 1) (j := 2) (by simp) (by simp)).2 (by simp)
+  have hb₀b : G.Adj b₀ b := (hpath.adj_iff (i := 2) (j := 3) (by simp) (by simp)).2 (by simp)
   have hnab : ¬ G.Adj a b := fun hadj => by
-    have := (hpath.adj_iff 0 3 (by simp) (by simp)).1 hadj; simp at this
+    have := (hpath.adj_iff (i := 0) (j := 3) (by simp) (by simp)).1 hadj; simp at this
   have hna₀b : ¬ G.Adj a₀ b := fun hadj => by
-    have := (hpath.adj_iff 1 3 (by simp) (by simp)).1 hadj; simp at this
+    have := (hpath.adj_iff (i := 1) (j := 3) (by simp) (by simp)).1 hadj; simp at this
   have hnb₀a : ¬ G.Adj b₀ a := fun hadj => by
-    have := (hpath.adj_iff 0 2 (by simp) (by simp)).1 hadj.symm; simp at this
+    have := (hpath.adj_iff (i := 0) (j := 2) (by simp) (by simp)).1 hadj.symm; simp at this
   have hab : a ≠ b := isPathFrom_ends_ne ⟨hpath, by simp, by simp⟩ (by simp [pathLength])
   have hP3 : 3 ≤ P.length := three_le_length_of_not_adj hP hab hnab
   have ha₀P : ∀ w ∈ P, G.Adj a₀ w ↔ w = a := fun w hw =>
@@ -561,7 +562,7 @@ private theorem no_pair_neighbor_in_path_interior [Finite V]
       · exact Or.inr h
       · exact (hPnone w hwP hwZ).elim
   have hlen : 4 < holeLength (b₀ :: a₀ :: P) := by simp only [holeLength, List.length_cons]; omega
-  have ha₀b₀ : G.Adj a₀ b₀ := ((hC.adj_iff 0 1 (by simp) (by simp)).2 (by simp)).symm
+  have ha₀b₀ : G.Adj a₀ b₀ := ((hC.adj_iff (i := 0) (j := 1) (by simp) (by simp)).2 (by simp)).symm
   rcases hat_or_leap_of_complete_edge G hG.isBerge Z hZanti (b₀ :: a₀ :: P) hC hCZ hlen b₀ a₀
       (by simp) (by simp) ha₀b₀.symm hb₀Z ha₀Z honly with
       ⟨z, hzZ, hhat⟩ | ⟨x, hxZ, y, hyZ, hleap⟩

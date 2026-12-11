@@ -131,8 +131,8 @@ theorem rung_boundary [Finite W] {G : SimpleGraph V} {H : SimpleGraph W} {K : Se
     (ht : IsBranch H t) (htf : IsTrackFrom H t b₁ b₂) (h2 : 2 ≤ t.length)
     {x y : V} (hx : x ∈ trackRung φ t ht.1) (hyK : y ∈ K) (hy : y ∉ trackRung φ t ht.1) :
     (G.Adj x y ↔
-      (x = firstRungVertex φ t ht.1 h2 ∧ y ∈ NSet G H K φ b₁) ∨
-      (x = lastRungVertex φ t ht.1 h2 ∧ y ∈ NSet G H K φ b₂)) := by
+      (x = firstRungVertex φ t ht.1 h2 ∧ y ∈ vertexStar G H K φ b₁) ∨
+      (x = lastRungVertex φ t ht.1 h2 ∧ y ∈ vertexStar G H K φ b₂)) := by
   classical
   obtain ⟨e, he, het, rfl⟩ := (mem_trackRung_iff φ ht.1).mp hx
   obtain ⟨f, hf, rfl⟩ := exists_edge_of_mem_K φ hyK

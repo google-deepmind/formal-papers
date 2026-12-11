@@ -34,9 +34,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Replacing both strips preserves a twist when the parallel and co-parallel relations hold. -/
 private theorem isTwist_mono {G : SimpleGraph V}
     {S₁ S₂ S₁' S₂' T₁ T₂ : Set V × Set V × Set V}
@@ -63,7 +62,6 @@ private theorem isTwist_mono {G : SimpleGraph V}
     · exact Or.inr ⟨Or.inr ⟨c12 h1, c22 h2⟩, Or.inl ⟨p11 h3, c21 h4⟩⟩
     · exact Or.inr ⟨Or.inr ⟨c12 h1, c22 h2⟩, Or.inr ⟨c11 h3, p21 h4⟩⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Replacing strip `S i` by an enlarged strip `R` on `stripVertices (S i) ∪ {f}` yields a valid
 striation when `R` has odd rungs, preserves parallel/co-parallel relations, and `f` misses other
 strips. -/
@@ -144,12 +142,11 @@ private theorem isStriation_update_strip {G : SimpleGraph V} {m n : ℕ}
     exact ⟨k, k', hkk', isTwist_mono (hPmap k j) (hPmap k j') (hPmap k' j) (hPmap k' j')
       (hCmap k j) (hCmap k j') (hCmap k' j) (hCmap k' j') htw⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `(S, T)` be a maximal striation and `f` a vertex off it with no neighbour in strips other
 than `Sᵢ`. Let `R` be a strip with vertex set `V(Sᵢ) ∪ {f}` whose rungs all have odd length. If `R`
 is parallel to every antistrip that `Sᵢ` is parallel to, and co-parallel to every antistrip that
 `Sᵢ` is co-parallel to, then we get a contradiction. -/
-theorem replacement_contradicts_maximality [Finite V] {G : SimpleGraph V} {m n : ℕ}
+theorem replacement_contradicts_maximality {G : SimpleGraph V} {m n : ℕ}
     {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V}
     (hmax : MaximalStriation G S T) {f : V} (hfL : f ∉ striationVertices S T)
     (i : Fin m) (R : Set V × Set V × Set V) (hR : IsStrip G R)
@@ -159,7 +156,6 @@ theorem replacement_contradicts_maximality [Finite V] {G : SimpleGraph V} {m n :
     (hpar : ∀ j : Fin n, ParallelStripAntistrip G (S i) (T j) →
       ParallelStripAntistrip G R (T j))
     (hco : ∀ j : Fin n, CoParallel G (S i) (T j) → CoParallel G R (T j)) : False := by
-  have := Fintype.ofFinite V
   classical
   set S' : Fin m → Set V × Set V × Set V := Function.update S i R
   have hnew : IsStriation G S' T :=

@@ -52,9 +52,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Two attachments at diagonally opposite ends of two rungs are not local. -/
 private theorem diagonal_attachments_not_local {G : SimpleGraph V}
     {a b : Fin 3 → V} {R : Fin 3 → List V} {X : Set V}
@@ -84,7 +83,6 @@ private theorem diagonal_attachments_not_local {G : SimpleGraph V}
     · exact hab 0 1 h
     · exact hab 0 2 h
 
-omit [DecidableEq V] [Fintype V] in
 /-- A connected set outside a prism with an odd first rung, non-local attachments, and no
 attachments on the third rung is nontrivial and attaches at the four ends of the first two rungs. -/
 private theorem legal_jump_of_odd_first_rung [Finite V] (G : SimpleGraph V) (hG : InF5 G)
@@ -97,7 +95,6 @@ private theorem legal_jump_of_odd_first_rung [Finite V] (G : SimpleGraph V) (hG 
     (hR2 : ∀ v ∈ attachments G F K, v ∉ R 2) :
     F.Nontrivial ∧ attachments G F K = ({a 0, b 0, a 1, b 1} : Set V) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨⟨hF3, -⟩, -⟩ := hG
   obtain ⟨hBerge, -⟩ := id hF3
   apply attachments_eq_rung_ends_of_none_in_third G hBerge
@@ -107,7 +104,6 @@ private theorem legal_jump_of_odd_first_rung [Finite V] (G : SimpleGraph V) (hG 
   · exact hFloc
   · exact hR2
 
-omit [DecidableEq V] [Fintype V] in
 /-- Applying `legal_jump_of_odd_first_rung` after permuting the three rungs of a prism. -/
 private theorem legal_jump_of_perm [Finite V] (G : SimpleGraph V) (hG : InF5 G)
     (a b : Fin 3 → V) (R : Fin 3 → List V) (K F : Set V)
@@ -127,7 +123,6 @@ private theorem legal_jump_of_perm [Finite V] (G : SimpleGraph V) (hG : InF5 G)
   exact legal_jump_of_odd_first_rung G hG (fun i => a (σ i)) (fun i => b (σ i))
     (fun i => R (σ i)) K F hp' hK' hFK hFconn hodd hnonlocal hnoR2
 
-omit [Fintype V] [DecidableEq V] in
 /-- An even-length path extended by one vertex at each end cannot be closed into a hole by a
 vertex adjacent only to its two ends in a Berge graph. -/
 private theorem even_internal_path_cannot_close {G : SimpleGraph V} {f : List V}
@@ -144,7 +139,6 @@ private theorem even_internal_path_cannot_close {G : SimpleGraph V} {f : List V}
     simpa [holeLength, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hev
   exact (Nat.not_even_iff_odd.mpr (heven.add_odd (by decide))) hev'
 
-omit [Fintype V] [DecidableEq V] in
 /-- Convenience form of `even_internal_path_cannot_close` stated directly in terms of `f`. -/
 private theorem even_extension_cannot_close {G : SimpleGraph V} {f : List V}
     {u v w : V} (hG : IsBerge G) (hlen : 2 ≤ f.length) (heven : Even f.length)
@@ -168,7 +162,6 @@ private theorem even_extension_cannot_close {G : SimpleGraph V} {f : List V}
       · exact (hne_v (List.mem_singleton.mp h)).elim
   exact even_internal_path_cannot_close hG hlen heven hp hwu hwv hwnot hwint
 
-omit [Fintype V] [DecidableEq V] in
 /-- Adjacency between an `A`-`B` pair and a `C`-`D` pair in a cube. -/
 private theorem cube_pair_cd_adj_iff {G : SimpleGraph V} {A B C D : Set V}
     (hcube : IsCube G A B C D) {a b c d : V}
@@ -187,7 +180,6 @@ private theorem cube_pair_cd_adj_iff {G : SimpleGraph V} {A B C D : Set V}
         (Set.disjoint_left.mp dCD hcC (h ▸ hdD)).elim]⟩
   · exact ⟨fun _ => Or.inr ⟨rfl, rfl⟩, fun _ => cBD hbB hdD⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- Two opposite edges of a square in `(A, B)` and an edge between `C` and `D` form a prism. -/
 private theorem formPrism_of_square_and_cd {G : SimpleGraph V} {A B C D : Set V}
     (hcube : IsCube G A B C D) {a₁ b₁ b₂ a₂ c d : V}
@@ -219,7 +211,6 @@ private theorem formPrism_of_square_and_cd {G : SimpleGraph V} {A B C D : Set V}
     (cube_pair_cd_adj_iff hcube ha₁A hb₁B hcC hdD)
     (cube_pair_cd_adj_iff hcube ha₂A hb₂B hcC hdD)
 
-omit [DecidableEq V] [Fintype V] in
 /-- The last vertex of `f` cannot be adjacent to `b₂` when `a₂` fails the `A'` property. -/
 private theorem not_adj_last_b2 [Finite V] (G : SimpleGraph V) (hG : InF5 G)
     (A B C D F : Set V) {f : List V} {a₀ b₀ a₁ b₁ b₂ a₂ c d : V}
@@ -238,7 +229,7 @@ private theorem not_adj_last_b2 [Finite V] (G : SimpleGraph V) (hG : InF5 G)
   obtain ⟨⟨⟨hBerge, hNoK4Sub⟩, -⟩, -⟩ := id hG
   obtain ⟨-, ha₁A, ha₂A, hb₁B, hb₂B⟩ := id hsq
   obtain ⟨e01, -, e23, -, n02, n13, -⟩ := square_adj hsq
-  have hfnd : f.Nodup := path_nodup hcfg.path
+  have hfnd : f.Nodup := hcfg.path.nodup
   let aa : Fin 3 → V := ![a₁, a₂, c]
   let bb : Fin 3 → V := ![b₁, b₂, d]
   let R : Fin 3 → List V := ![[a₁, b₁], [a₂, b₂], [c, d]]
@@ -312,7 +303,6 @@ private theorem not_adj_last_b2 [Finite V] (G : SimpleGraph V) (hG : InF5 G)
       ha₁f₁.symm hb₁f₁.symm (by simp [R]) (by simp [R]) e23.symm ha₂fk.symm hfkb₂ hno
     exact (hNoK4Sub n H hsub).1 ⟨K', ⟨φ.symm⟩⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- Adjacency between the extended path `a₁ :: (f ++ [b])` and a pair `[x, y]` whose vertices have
 no neighbours on `f` and only endpoint adjacencies to `a₁` and `b`. -/
 private theorem adj_ext_path_pair_iff {G : SimpleGraph V} {f : List V} {a₁ b x y : V}
@@ -335,7 +325,6 @@ private theorem adj_ext_path_pair_iff {G : SimpleGraph V} {f : List V} {a₁ b x
       by rintro (⟨h, -⟩ | ⟨-, h⟩); exacts [(ha₁b h.symm).elim, (hxy h).elim]⟩
   · exact ⟨fun _ => Or.inr ⟨rfl, rfl⟩, fun _ => hby⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `a₂` does not attach to `F' = V(f) ∪ {b}` while `b₂` attaches only via `b`, then
 `a₁ :: (f ++ [b])`, `[a₂, b₂]`, and `[c, d]` form a long prism, contradicting `InF5 G`. -/
 private theorem false_of_only_b2_attaches (G : SimpleGraph V) (hG : InF5 G)
@@ -375,7 +364,6 @@ private theorem false_of_only_b2_attaches (G : SimpleGraph V) (hG : InF5 G)
     have := hcfg.len
     omega)⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- Once `a₂` has a neighbour on `f` and `b₂` has none, `b₁` has no neighbour on `f`. -/
 private theorem not_adj_b1_of_mem_path {G : SimpleGraph V} (hBerge : IsBerge G)
     {A B C D F : Set V} {f : List V} {a₀ b₀ a₁ b₁ b₂ a₂ : V}
@@ -388,7 +376,7 @@ private theorem not_adj_b1_of_mem_path {G : SimpleGraph V} (hBerge : IsBerge G)
     ∀ x ∈ f, ¬ G.Adj b₁ x := by
   obtain ⟨-, -, ha₂A, hb₁B, hb₂B⟩ := id hsq
   obtain ⟨-, e12, e23, -, -, n13, -, -, -, -, ne13, -⟩ := square_adj hsq
-  have hfnd : f.Nodup := path_nodup hcfg.path
+  have hfnd : f.Nodup := hcfg.path.nodup
   intro x hx hb₁x
   obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hx
   obtain ⟨y, hy, ha₂y⟩ := ha₂F
@@ -426,7 +414,6 @@ private theorem not_adj_b1_of_mem_path {G : SimpleGraph V} (hBerge : IsBerge G)
     exact even_extension_cannot_close hBerge hcfg.len hfeven hp e12.symm e23
       (fun hm => hcfg.outside b₂ hm (Or.inl (Or.inl (Or.inr hb₂B)))) hb₂noF
 
-omit [DecidableEq V] [Fintype V] in
 /-- Either `a₂` or `b₂` attaches to `f ∪ {b}`, since otherwise `f ∪ {b}` jumps from `a₁` to `d`
 missing `[a₂, b₂]` and forces an attachment on `c`. -/
 private lemma a2_or_b2_attaches_to_path_union [Finite V] {G : SimpleGraph V} {B C D : Set V}
@@ -444,7 +431,6 @@ private lemma a2_or_b2_attaches_to_path_union [Finite V] {G : SimpleGraph V} {B 
         ({v : V | v ∈ [a₁, b₁]} ∪ {v : V | v ∈ [a₂, b₂]} ∪ {v : V | v ∈ [c, d]}) ∨
       b₂ ∈ attachments G ({x : V | x ∈ f} ∪ {b})
         ({v : V | v ∈ [a₁, b₁]} ∪ {v : V | v ∈ [a₂, b₂]} ∪ {v : V | v ∈ [c, d]}) := by
-  have := Fintype.ofFinite V
   let F' : Set V := {x : V | x ∈ f} ∪ {b}
   let K : Set V := {v : V | v ∈ [a₁, b₁]} ∪ {v : V | v ∈ [a₂, b₂]} ∪ {v : V | v ∈ [c, d]}
   have hF'conn : ConnectedSet G F' :=
@@ -471,9 +457,8 @@ private lemma a2_or_b2_attaches_to_path_union [Finite V] {G : SimpleGraph V} {B 
   · exact hCD (Or.inl hcC) hx hcx
   · rw [Set.mem_singleton_iff] at hx; subst x; exact aBC hbB hcC hcx.symm
 
-omit [DecidableEq V] [Fintype V] in
 /-- Deduce `a₂` has a neighbour on `f`, `b₂` has none, and `a₂` is adjacent to `b`. -/
-private lemma a2_adj_b_and_f [Finite V] {G : SimpleGraph V} {A B C D F : Set V}
+private lemma a2_adj_b_and_f {G : SimpleGraph V} {A B C D F : Set V}
     {f : List V} {a₀ b₀ a₁ b₁ b₂ a₂ b c d : V}
     (hG : InF5 G) (hcube : IsCube G A B C D) (hcfg : ABPathConfig G A B C D F f a₀ b₀)
     (hCD : G.IsAntiCompleteBetween (C ∪ D) {z : V | z ∈ f}) (hsq : IsSquare G A B a₁ b₁ b₂ a₂)
@@ -489,11 +474,10 @@ private lemma a2_adj_b_and_f [Finite V] {G : SimpleGraph V} {A B C D F : Set V}
       b₂ ∈ attachments G ({x : V | x ∈ f} ∪ {b})
         ({v : V | v ∈ [a₁, b₁]} ∪ {v : V | v ∈ [a₂, b₂]} ∪ {v : V | v ∈ [c, d]})) :
     (∀ x ∈ f, ¬ G.Adj b₂ x) ∧ (∃ x ∈ f, G.Adj a₂ x) ∧ G.Adj a₂ b := by
-  have := Fintype.ofFinite V
   obtain ⟨⟨⟨hBerge, -⟩, -⟩, -⟩ := id hG
   obtain ⟨-, ha₁A, ha₂A, -, hb₂B⟩ := id hsq
   obtain ⟨-, -, -, e30, n02, -⟩ := square_adj hsq
-  have hfnd : f.Nodup := path_nodup hcfg.path
+  have hfnd : f.Nodup := hcfg.path.nodup
   have hb₂noF : ∀ x ∈ f, ¬ G.Adj b₂ x := by
     intro x hx hb₂x
     obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hx
@@ -528,14 +512,12 @@ private lemma a2_adj_b_and_f [Finite V] {G : SimpleGraph V} {A B C D F : Set V}
     · have := hcfg.len; omega
   exact ⟨hb₂noF, ha₂F, ha₂b⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- A singleton `{b}` off the prism cannot attach to `a₂` and `d` while avoiding `[a₁, b₁]`. -/
 private lemma false_of_singleton_jump [Finite V] {G : SimpleGraph V}
     {a₁ b₁ b₂ a₂ b c d : V} (hG : InF5 G)
     (hprism : FormPrism G ![a₁, a₂, c] ![b₁, b₂, d] [a₁, b₁] [a₂, b₂] [c, d])
     (hbK : b ∈ ({v : V | v ∈ [a₁, b₁]} ∪ {v : V | v ∈ [a₂, b₂]} ∪ {v : V | v ∈ [c, d]})ᶜ)
     (ha₂b : G.Adj a₂ b) (hdb : G.Adj d b) (ha₁b : ¬ G.Adj a₁ b) (hb₁b : ¬ G.Adj b₁ b) : False := by
-  have := Fintype.ofFinite V
   let Fb : Set V := {b}
   let K : Set V := {v : V | v ∈ [a₁, b₁]} ∪ {v : V | v ∈ [a₂, b₂]} ∪ {v : V | v ∈ [c, d]}
   have hFbconn : ConnectedSet G Fb := fun x y =>
@@ -557,7 +539,6 @@ private lemma false_of_singleton_jump [Finite V] {G : SimpleGraph V}
   obtain ⟨x, hx, y, hy, hxy⟩ := hjump.1
   exact hxy ((Set.mem_singleton_iff.mp hx).trans (Set.mem_singleton_iff.mp hy).symm)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `(A, B, C, D)` be a maximal cube in a graph in `F₅`, let `f` be a shortest path as recorded
 by `ABPathConfig`, and suppose `C ∪ D` is anticomplete to `f`. If some vertex of `A` is not adjacent
 to the first vertex of `f`, or has no nonneighbour in `B` adjacent to the last vertex of `f`, then
@@ -570,7 +551,6 @@ theorem false_of_A_side_not_full [Finite V] (G : SimpleGraph V) (hG : InF5 G)
       ¬ (G.Adj x (f[0]'(by have := hcfg.len; omega)) ∧
         ∃ y ∈ B, ¬ G.Adj x y ∧
           G.Adj y (f[f.length - 1]'(by have := hcfg.len; omega)))) : False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨⟨⟨hBerge, -⟩, -⟩, -⟩ := id hG
   obtain ⟨⟨⟨dAB, -, -, dBC, dBD, dCD⟩, -, -, -, nD⟩, ⟨-, cBD, -, aBC⟩, sAB, sCD⟩ := hcube.1
@@ -582,8 +562,8 @@ theorem false_of_A_side_not_full [Finite V] (G : SimpleGraph V) (hG : InF5 G)
   obtain ⟨aout, haoutA, haout⟩ := hAnonfull
   obtain ⟨a₁, b₁, b₂, a₂, hsq, ⟨-, ha₁f₁, b, hbB, ha₁b, hbfk⟩, ha₂notA'⟩ :=
     exists_square_cross_left sAB A'
-      ⟨a₀, hcfg.memA, hcfg.memA, (hcfg.adjA 0 hfpos).2 rfl, b₀, hcfg.memB, hcfg.nonadj,
-        (hcfg.adjB (f.length - 1) hlast).2 rfl⟩
+      ⟨a₀, hcfg.a_mem_A, hcfg.a_mem_A, (hcfg.adj_a_iff 0 hfpos).2 rfl, b₀, hcfg.b_mem_B,
+        hcfg.nonadj, (hcfg.adj_b_iff (f.length - 1) hlast).2 rfl⟩
       ⟨aout, haoutA, fun h => haout ⟨h.2.1, h.2.2⟩⟩
   obtain ⟨-, ha₁A, ha₂A, hb₁B, hb₂B⟩ := id hsq
   obtain ⟨e01, -, -, -, -, -⟩ := square_adj hsq

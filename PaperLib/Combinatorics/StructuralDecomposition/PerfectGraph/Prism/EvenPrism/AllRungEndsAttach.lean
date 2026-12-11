@@ -37,9 +37,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Each left triangle vertex lies on its own prism path. -/
 private theorem left_end_mem_rung {G : SimpleGraph V} {a b : Fin 3 → V} {R : Fin 3 → List V}
     (hprism : FormPrism G a b (R 0) (R 1) (R 2)) (i : Fin 3) : a i ∈ R i := by
@@ -49,7 +48,6 @@ private theorem left_end_mem_rung {G : SimpleGraph V} {a b : Fin 3 → V} {R : F
   · exact List.mem_of_mem_head? hP1.2.1
   · exact List.mem_of_mem_head? hP2.2.1
 
-omit [DecidableEq V] [Fintype V] in
 /-- Each right triangle vertex lies on its own prism path. -/
 private theorem right_end_mem_rung {G : SimpleGraph V} {a b : Fin 3 → V} {R : Fin 3 → List V}
     (hprism : FormPrism G a b (R 0) (R 1) (R 2)) (i : Fin 3) : b i ∈ R i := by
@@ -59,7 +57,6 @@ private theorem right_end_mem_rung {G : SimpleGraph V} {a b : Fin 3 → V} {R : 
   · exact List.mem_of_mem_getLast? hP1.2.2
   · exact List.mem_of_mem_getLast? hP2.2.2
 
-omit [DecidableEq V] [Fintype V] in
 /-- An attachment on `R 0` or `R 1` that lies among the four ends must be an end of that path. -/
 private theorem eq_end_of_mem_rung {G : SimpleGraph V} {a b : Fin 3 → V} {R : Fin 3 → List V}
     {K F : Set V} (hprism : FormPrism G a b (R 0) (R 1) (R 2))
@@ -96,7 +93,6 @@ private theorem eq_end_of_mem_rung {G : SimpleGraph V} {a b : Fin 3 → V} {R : 
   · exact absurd hxj hb1R0
   · exact Or.inr rfl
 
-omit [DecidableEq V] [Fintype V] in
 /-- From a path outcome avoiding `R 2`, the permutation fixes `2` and the other ends attach. -/
 private theorem relabelled_ends_attach_of_outcome {G : SimpleGraph V} {a b a' b' : Fin 3 → V}
     {R R' : Fin 3 → List V} {K F : Set V} {f : List V} {f₁ fn : V} {σ : Equiv.Perm (Fin 3)}
@@ -217,7 +213,6 @@ private theorem relabelled_ends_attach_of_outcome {G : SimpleGraph V} {a b a' b'
       rw [hR'mem 2, hex] at hy
       exact noR2 y fn hy hfn hfny
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `F` is connected with no major vertex, its attachments are not local, none lie on the third
 path, and all are among `a 0, b 0, a 1, b 1`, then all four of these vertices are attachments. -/
 theorem rung_ends_subset_attachments [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
@@ -231,7 +226,6 @@ theorem rung_ends_subset_attachments [Finite V] (G : SimpleGraph V) (hG : IsBerg
     (hsub : ∀ x ∈ attachments G F K, x = a 0 ∨ x = b 0 ∨ x = a 1 ∨ x = b 1) :
     ({a 0, b 0, a 1, b 1} : Set V) ⊆ attachments G F K := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨f, f₁, fn, hf, hfF, -, a', b', R', σ, hR'eq, hab'eq, hcase⟩ :=
     exists_prismPathOutcome_of_nonlocal G hG a b R K F hprism hK hFK hFconn hFloc hmaj
   obtain ⟨hs2, hkey⟩ :=

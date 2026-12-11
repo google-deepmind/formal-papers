@@ -144,8 +144,8 @@ theorem glue_path {G : SimpleGraph V} {R S : List V} {u₀ u₁ w₀ w₁ : V}
   obtain ⟨hSl, hSh, hSt⟩ := hS
   have hm : 0 < R.length := path_length_pos hRl
   have hn : 0 < S.length := path_length_pos hSl
-  have hRne : R ≠ [] := path_ne_nil hRl
-  have hSne : S ≠ [] := path_ne_nil hSl
+  have hRne : R ≠ [] := hRl.ne_nil
+  have hSne : S ≠ [] := hSl.ne_nil
   have hRm : R[R.length - 1]'(by omega) = u₁ := getElem_last_of_getLast? hRt hm
   have hS0 : S[0]'hn = w₀ := getElem_zero_of_head? hSh hn
   have hRnd : R.Nodup := hRl.2.1
@@ -174,7 +174,7 @@ theorem glue_path {G : SimpleGraph V} {R S : List V} {u₀ u₁ w₀ w₁ : V}
     rcases lt_or_ge i R.length with hiR | hiR
     · rcases lt_or_ge j R.length with hjR | hjR
       · rw [List.getElem_append_left hiR, List.getElem_append_left hjR,
-          path_adj_iff hRl hiR hjR]
+          hRl.adj_iff hiR hjR]
       · exact cross i j hiR hjR hi hj
     · rcases lt_or_ge j R.length with hjR | hjR
       · rw [SimpleGraph.adj_comm, cross j i hjR hiR hj hi]
@@ -182,7 +182,7 @@ theorem glue_path {G : SimpleGraph V} {R S : List V} {u₀ u₁ w₀ w₁ : V}
       · have hiS : i - R.length < S.length := by omega
         have hjS : j - R.length < S.length := by omega
         rw [List.getElem_append_right hiR, List.getElem_append_right hjR,
-          path_adj_iff hSl hiS hjS]
+          hSl.adj_iff hiS hjS]
         omega
   · rw [List.head?_append, hRh]; rfl
   · rw [List.getLast?_append_of_ne_nil _ hSne]; exact hSt
@@ -237,7 +237,7 @@ theorem glue_hole {G : SimpleGraph V} {P R : List V} {u₀ u₁ w₀ w₁ : V}
     rcases lt_or_ge i P.length with hiP | hiP
     · rcases lt_or_ge j P.length with hjP | hjP
       · rw [List.getElem_append_left hiP, List.getElem_append_left hjP,
-          path_adj_iff hPl hiP hjP]
+          hPl.adj_iff hiP hjP]
         simp only [List.length_append]
         rw [succ_mod_eq hiL, succ_mod_eq hjL]
         split_ifs <;> omega
@@ -248,7 +248,7 @@ theorem glue_hole {G : SimpleGraph V} {P R : List V} {u₀ u₁ w₀ w₁ : V}
       · have hiR : i - P.length < R.length := by omega
         have hjR : j - P.length < R.length := by omega
         rw [List.getElem_append_right hiP, List.getElem_append_right hjP,
-          path_adj_iff hRl hiR hjR]
+          hRl.adj_iff hiR hjR]
         simp only [List.length_append]
         rw [succ_mod_eq hiL, succ_mod_eq hjL]
         split_ifs <;> omega
@@ -470,7 +470,7 @@ theorem no_hole_in_path {H : SimpleGraph V} {D p : List V}
       exact (hDnd.getElem_inj_iff.mp hdd).symm
     have hadjp : H.Adj ((p)[k₀]'hk₀) ((p)[k]'hk) := by
       rw [hieq, ← hkeq] at hadjD; exact hadjD
-    have hcase := (path_adj_iff hp hk₀ hk).mp hadjp
+    have hcase := (hp.adj_iff hk₀ hk).mp hadjp
     exact ⟨k, hk, hkeq, by omega⟩
   obtain ⟨k₁, hk₁, hkeq₁, hs₁⟩ := step j₁ hj₁ hj1i hn1
   obtain ⟨k₂, hk₂, hkeq₂, hs₂⟩ := step j₂ hj₂ hj2i hn2
@@ -521,7 +521,7 @@ theorem exists_pos_of_subpath {G : SimpleGraph V} {p q : List V}
     have h1 : (p[f t]'(hf1 t htlt)) = (q[t]'htlt) := hf2 t htlt (hf1 t htlt)
     have h2 : (p[f (t + 1)]'(hf1 (t + 1) ht)) = (q[t + 1]'ht) := hf2 (t + 1) ht (hf1 (t + 1) ht)
     rw [← h1, ← h2] at hadjq
-    exact (path_adj_iff hp (hf1 t htlt) (hf1 (t + 1) ht)).mp hadjq
+    exact (hp.adj_iff (hf1 t htlt) (hf1 (t + 1) ht)).mp hadjq
   refine ⟨f, hf1, hf2, hinj, ?_⟩
   intro s t
   induction t with

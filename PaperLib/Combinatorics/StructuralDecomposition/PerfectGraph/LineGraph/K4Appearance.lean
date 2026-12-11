@@ -189,7 +189,6 @@ private theorem edgeSet_ncard_lt_of_ne_top' {U' : Type*} [Finite U'] (J' : Simpl
     (hJ' : IsKConnected J' 3) (S : J'.Subgraph) (hSne : S ≠ ⊤)
     {W : Type*} (Dg : SimpleGraph W) (φ : S.coe ≃g Dg) :
     Dg.edgeSet.ncard < J'.edgeSet.ncard := by
-  have := Fintype.ofFinite U'
   classical
   -- the image of `E(D)` in `E(J')`
   have hcard : Dg.edgeSet.ncard = S.coe.edgeSet.ncard := by
@@ -271,13 +270,12 @@ private theorem edge_bound_of_appearance {Vx : Type*} [Fintype Vx] {U : Type*}
   have h2 : H.edgeSet.ncard = K.ncard := by
     simpa only [Nat.card_coe_set_eq] using Nat.card_congr φ.toEquiv
   have h3 : K.ncard ≤ Fintype.card Vx :=
-    (ncard_le_card K).trans_eq
+    (Set.ncard_le_card K).trans_eq
       Nat.card_eq_fintype_card
   omega
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with a nondegenerate appearance of `K₄`. Then `G` is the line graph of a
 bipartite graph, or `G` admits a proper 2-join, or `G` admits a balanced skew partition. This is
 statement 5.1 of Chudnovsky, Robertson, Seymour and Thomas (2006). -/

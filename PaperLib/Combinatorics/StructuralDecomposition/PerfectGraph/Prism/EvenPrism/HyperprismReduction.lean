@@ -49,7 +49,7 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-- The graph is an even prism on nine vertices, or admits a proper 2-join, or admits a balanced
 skew partition. -/
@@ -100,7 +100,6 @@ theorem holds. -/
       ∃ i : Fin 3, attachments G F (hyperVerts A B C) ⊆ A i ∪ B i ∪ C i) →
     EvenPrismOutcome G
 
-omit [Fintype V] [DecidableEq V] in
 /-- `hyperVerts` is symmetric in its first two arguments, so the swapped hyperprism inherits
 maximality. -/
 private theorem hyperVerts_swap (A B C : Fin 3 → Set V) :
@@ -113,7 +112,6 @@ private theorem hyperVerts_swap (A B C : Fin 3 → Set V) :
     · exact mem_hyperVerts_iff.mpr ⟨i, Or.inr h⟩
   exact Set.Subset.antisymm (aux B A) (aux A B)
 
-omit [Fintype V] [DecidableEq V] in
 /-- If `G` is Berge, has an even prism and no nondegenerate appearance of `K₄`, and the three parts
 hold, then the outcome of the even prism theorem holds. -/
 theorem evenPrismOutcome_of_parts [Finite V] (G : SimpleGraph V) (hG : IsBerge G) (hK4 :
@@ -122,7 +120,6 @@ theorem evenPrismOutcome_of_parts [Finite V] (G : SimpleGraph V) (hG : IsBerge G
         HyperprismLocalOutcome G)
     (heven : ∃ (a b : Fin 3 → V) (R₁ R₂ R₃ : List V), IsEvenPrism G a b R₁ R₂ R₃) :
     EvenPrismOutcome G := by
-  have := Fintype.ofFinite V
   classical
   -- Choose a maximal hyperprism.
   obtain ⟨A, B, C, hH, hmax⟩ :=

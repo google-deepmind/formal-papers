@@ -129,7 +129,7 @@ private theorem exists_branch_of_incident_edge {m n : ℕ} {J : SimpleGraph (Fin
 /-- If the `Y`-complete edges do not saturate `L(H)`, but those of every smaller anticonnected
 subset of `Y` do, then a configuration as in `BranchChoice` exists. -/
 theorem exists_branchChoice
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H)
@@ -142,7 +142,6 @@ theorem exists_branchChoice
     (hQY : ∀ v : V, v ∈ Q ↔ v ∈ Y) (hy : y₁ ≠ y₂) :
     ∃ (b : Fin n) (e₁ e₂ e₃ : Sym2 (Fin n)) (B₁ B₂ B₃ : List (Fin n)) (b₁ b₂ b₃ : Fin n),
       BranchChoice G H K φ Y y₁ y₂ b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃ := by
-  have := Fintype.ofFinite V
   classical
   set X := completeEdges G H K φ Y
   set X₁ := extraEdges G H K φ Y y₁
@@ -304,7 +303,7 @@ private theorem exists_three_kinds_at_triad
 /-- Every triad has degree three in `H`. Of its three edges, one is `Y`-complete, one is complete to
 `Y \ {y₁}` but not to `y₁`, and one is complete to `Y \ {y₂}` but not to `y₂`. -/
 theorem triad_facts
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (φ : H.lineGraph ≃g G.induce K)
     (Y : Set V)
@@ -317,7 +316,6 @@ theorem triad_facts
     (∃! e : Sym2 (Fin n), e ∈ incidentEdges H v ∧ e ∈ completeEdges G H K φ Y) ∧
     (∃! e : Sym2 (Fin n), e ∈ incidentEdges H v ∧ e ∈ extraEdges G H K φ Y y₁) ∧
     (∃! e : Sym2 (Fin n), e ∈ incidentEdges H v ∧ e ∈ extraEdges G H K φ Y y₂) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hvbranch, htriad⟩ := hv
   obtain ⟨-, -, -, hdXA, hdXB, hdAB, hsatA, hsatB⟩ :=
@@ -380,7 +378,7 @@ theorem triad_facts
 /-- Edges as in `BranchEndEdgeChoice` exist, because every branch-vertex meets at least one
 `Y`-complete edge. -/
 theorem exists_branchEndEdgeChoice
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H)
@@ -393,7 +391,6 @@ theorem exists_branchEndEdgeChoice
     (b : Fin n) (e₁ e₂ e₃ : Sym2 (Fin n)) (B₁ B₂ B₃ : List (Fin n)) (b₁ b₂ b₃ : Fin n)
     (hbc : BranchChoice G H K φ Y y₁ y₂ b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃) :
     ∃ f₁ f₂ f₃ : Sym2 (Fin n), BranchEndEdgeChoice G H K φ Y B₁ B₂ B₃ b₁ b₂ b₃ f₁ f₂ f₃ := by
-  have := Fintype.ofFinite V
   classical
   rcases hbc with ⟨hb, hnon, he₁inc, he₁X₁, he₂inc, he₂X₂, he₃inc, he₃e₁, he₃e₂,
     hB₁, he₁B₁, hfrom₁, hB₂, he₂B₂, hfrom₂, hB₃, he₃B₃, hfrom₃⟩

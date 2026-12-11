@@ -89,7 +89,6 @@ This is what makes deleting the edges of `q` and deleting its internal vertices 
 theorem edges_off_branch_avoid_interior [Finite U] (hJ : IsKConnected J 3)
     (hsub : IsSubdivision J H) {q : List W} (hq : IsBranch H q) (hq2 : 2 ≤ q.length) :
     ∀ e ∈ H.edgeSet, e ∉ trackEdges q → ∀ w ∈ e, w ∉ trackInterior q := by
-  have := Fintype.ofFinite U
   obtain ⟨ι, T, hι, htrack, hlen, hrev, hdisjint, hnew, hcover, hedges⟩ := hsub
   have hdeg := three_le_degree_of_three_connected J hJ
   obtain ⟨u, v, huv, hEq⟩ :=
@@ -119,7 +118,6 @@ theorem trackEdges_disjoint_of_ne [Finite U] (hJ : IsKConnected J 3) (hsub : IsS
     {q p : List W} (hq : IsBranch H q) (hq2 : 2 ≤ q.length)
     (hp : IsBranch H p) (hp2 : 2 ≤ p.length) (hne : trackEdges p ≠ trackEdges q) :
     ∀ e ∈ trackEdges p, e ∉ trackEdges q := by
-  have := Fintype.ofFinite U
   obtain ⟨ι, T, hι, htrack, hlen, hrev, hdisjint, hnew, hcover, hedges⟩ := hsub
   have hdeg := three_le_degree_of_three_connected J hJ
   obtain ⟨u, v, huv, hEq⟩ :=
@@ -147,7 +145,6 @@ theorem other_branch_avoids_interior [Finite U] (hJ : IsKConnected J 3) (hsub : 
     {q p : List W} (hq : IsBranch H q) (hq2 : 2 ≤ q.length)
     (hp : IsBranch H p) (hp2 : 2 ≤ p.length) (hne : trackEdges p ≠ trackEdges q) :
     ∀ w ∈ p, w ∉ trackInterior q := by
-  have := Fintype.ofFinite U
   intro w hw
   obtain ⟨i, hi, hcase⟩ := exists_edge_of_mem hp2 hw
   obtain ⟨⟨-, -, hpadj⟩, -, -⟩ := id hp
@@ -161,7 +158,6 @@ omit [Fintype U] [Finite W] in
 /-- A subdivision of a graph of minimum degree at least three has no isolated vertex. -/
 private theorem exists_adj_of_isSubdivision [Finite U] (hJ : IsKConnected J 3)
     (hsub : IsSubdivision J H) (w : W) : ∃ x, H.Adj w x := by
-  have := Fintype.ofFinite U
   obtain ⟨ι, T, hι, htrack, hlen, hrev, hdisjint, hnew, hcover, hedges⟩ := hsub
   have hdeg := three_le_degree_of_three_connected J hJ
   rcases hcover w with ⟨u, rfl⟩ | ⟨u, v, huv, hint⟩
@@ -191,7 +187,6 @@ omit [Fintype U] [Finite W] in
 at an isolated vertex. -/
 theorem two_le_length_of_isBranch [Finite U] (hJ : IsKConnected J 3) (hsub : IsSubdivision J H)
     {p : List W} (hp : IsBranch H p) : 2 ≤ p.length := by
-  have := Fintype.ofFinite U
   rcases Nat.lt_or_ge p.length 2 with hlt | hge
   · exfalso
     have hpos : 0 < p.length := List.length_pos_of_ne_nil hp.1.1

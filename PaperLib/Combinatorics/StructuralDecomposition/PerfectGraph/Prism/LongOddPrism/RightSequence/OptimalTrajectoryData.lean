@@ -46,12 +46,12 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-- An optimal banister `r-R-b₀` of length one, with `r` born at a known index before `x[i]`,
 together with the trajectory `r :: w` of `r` and its basic properties. -/
-structure OptimalTrajectoryData (G : SimpleGraph V) (A C B : Set V) (a₀ b₀ : V)
-    (R₀ x : List V) (i : ℕ) where
+@[ext] structure OptimalTrajectoryData (G : SimpleGraph V) (A C B : Set V) (a₀ b₀ : V)
+    (x : List V) (i : ℕ) where
   /-- The left endpoint of the optimal replacement banister. -/
   r : V
   /-- The optimal replacement banister path from `r` to `b₀`. -/
@@ -77,7 +77,6 @@ structure OptimalTrajectoryData (G : SimpleGraph V) (A C B : Set V) (a₀ b₀ :
   w_odd : Odd w.length
   a₀_complete_w : VertexComplete G a₀ {z : V | z ∈ w}
 
-omit [DecidableEq V] [Fintype V] in
 /-- The birth index of a left-star in a duplicate-free list is unique. -/
 private theorem birth_index_eq_of_isBirth {G : SimpleGraph V} {A C B : Set V} {x : List V}
     {a : V} (hnd : x.Nodup) {p q : ℕ} (hp : p < x.length) (hq : q < x.length)
@@ -91,7 +90,6 @@ private theorem birth_index_eq_of_isBirth {G : SimpleGraph V} {A C B : Set V} {x
   have hp'q' := isBirth_index_unique hnd hbp hbq hp' hq' hp'eq hp'non hq'eq hq'non
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- A witness born earlier than `a₀` (born at `x[i]`) has a birth index strictly below `i`. -/
 private theorem exists_birth_index_lt_of_earlier {G : SimpleGraph V} {A C B : Set V} {x : List V}
     {a₀ a' u u' : V} {i : ℕ} (hnd : x.Nodup) (hi : i < x.length)
@@ -108,7 +106,6 @@ private theorem exists_birth_index_lt_of_earlier {G : SimpleGraph V} {A C B : Se
   have heqq : eq = q := (List.Nodup.getElem_inj_iff hnd).mp (hequ.trans hqeq.symm)
   exact ⟨p, hp, hpeq ▸ hbirth', by omega⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- The last vertex of a trajectory tail misses `A`, and every earlier vertex of the tail is
 complete to `A`. -/
 private theorem trajectory_tail_last_misses_and_prefix_complete
@@ -139,7 +136,6 @@ private theorem trajectory_tail_last_misses_and_prefix_complete
   rw [← hkz]
   exact (hstep k hkstep).1
 
-omit [DecidableEq V] [Fintype V] in
 /-- Suppose `G` is Berge with no appearance of `K₄`, no even prism, no 1-breaker and no 2-breaker,
 the staircase is strongly maximal, and the result holds for shorter right-sequences. If `x[i]` is
 the first term not adjacent to `a₀`, then the data of `OptimalTrajectoryData` exist. -/
@@ -160,8 +156,7 @@ theorem exists_optimalTrajectoryData [Finite V]
     (hIH : ∀ y : List V, y.length < x.length → IsRightSequence G A C B y →
       ∀ (a' b' : V) (R' : List V), StronglyMaximalStaircase G A C B a' R' b' →
       ∀ v ∈ y, G.Adj v a') :
-    Nonempty (OptimalTrajectoryData G A C B a₀ b₀ R₀ x i) := by
-  have := Fintype.ofFinite V
+    Nonempty (OptimalTrajectoryData G A C B a₀ b₀ x i) := by
   classical
   have ⟨⟨hStair, _⟩, _⟩ := hK
   have ⟨⟨hnd, hB⟩, _, _⟩ := hx

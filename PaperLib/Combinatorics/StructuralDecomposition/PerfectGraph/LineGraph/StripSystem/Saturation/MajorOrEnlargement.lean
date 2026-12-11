@@ -48,9 +48,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- If every choice of rungs is saturated, then `X` saturates the strip system. So if `X` does not
 saturate the system, some choice of rungs is not saturated. -/
 private theorem unsaturatedChoice [Finite V] {U : Type*} [Finite U]
@@ -65,8 +64,6 @@ private theorem unsaturatedChoice [Finite V] {U : Type*} [Finite U]
       (∀ u v : U, J.Adj u v → R₁ v u = (R₁ u v).reverse) ∧
       ¬ SaturatesLineGraph H₁
         {e : Sym2 (Fin n₁) | ∃ he : e ∈ H₁.edgeSet, (↑(φ₁ ⟨e, he⟩) : V) ∈ X} := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   -- Some `u ∈ V(J)` has two `J`-neighbours `v ≠ w` with `N_{uv} ⊄ X` and `N_{uw} ⊄ X`.
   have hex : ∃ u : U,
@@ -127,7 +124,6 @@ private theorem unsaturatedChoice [Finite V] {U : Type*} [Finite U]
       exact hx' heX
   exact hvw (hEInj u v w huv huw (hSatLG (ι u) hBranch heMissing hfMissing))
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `(S, N)` be a `J`-strip system in a Berge graph `G`, where `J` is 3-connected, and suppose
 the system is nondegenerate if `J` is isomorphic to `K₄`. Let `y` be a vertex outside the system,
 and let `X` be its set of neighbours. Suppose some choice of rungs forms a line graph `L(H)` that
@@ -154,8 +150,6 @@ theorem saturatesStripSystem_or_enlargement_or_overshadowed [Finite V] {U : Type
     (Nonempty (J ≃g (⊤ : SimpleGraph (Fin 4))) ∧
       ∃ (n : ℕ) (H' : SimpleGraph (Fin n)) (K' : Set V) (φ' : H'.lineGraph ≃g G.induce K'),
         IsAppearance G J H' K' ∧ IsOvershadowedAppearance G H' K' φ') := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   -- if every choice of rungs is saturated, then `X` saturates the strip system
   by_cases hSS : SaturatesStripSystem J S N X

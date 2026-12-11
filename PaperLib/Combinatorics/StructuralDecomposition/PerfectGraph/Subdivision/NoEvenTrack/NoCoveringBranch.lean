@@ -35,9 +35,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
-omit [DecidableEq W] [Fintype W] in
 /-- Let `H` be bipartite and cyclically 3-connected, and suppose there is no even track between
 edges of `X`. If `X` has two disjoint edges, no branch meets every edge of `X`, and some
 branch-vertex has two edges not in `X`, then `EdgesAtTwoVertices` holds. -/
@@ -48,7 +47,6 @@ theorem edgesAtTwoVertices_of_not_someBranchMeetsAll [Finite W] (H : SimpleGraph
     (hnoB : ¬ SomeBranchMeetsAll H X) (hnotsat : ¬ SaturatesLineGraph H X) :
     EdgesAtTwoVertices H X := by
   classical
-  have := Fintype.ofFinite W
   exact edgesAtTwoVertices_of_not_saturatesLineGraph
     H hbip hc3 X hXE hnotrack hdisj hnoB hnotsat
 

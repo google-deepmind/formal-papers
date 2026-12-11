@@ -224,7 +224,6 @@ private theorem transition_data_forward [Finite V]
     (hforward : cyc C hp b ∈ Z₁ ∧ cyc C hp (b + s) ∈ Z₂)
     (hclean : ∀ t : ℕ, 0 < t → t < s → cyc C hp (b + t) ∉ Z₁ ∧ cyc C hp (b + t) ∉ Z₂) :
     TransitionData G C hp Y Z₁ Z₂ S f₁ fk b s := by
-  have := Fintype.ofFinite V
   classical
   have hmemC : ∀ x ∈ cycArc C hp b (s + 1), x ∈ C := fun x hx => by
     obtain ⟨t, -, rfl⟩ := (mem_cycArc hp).mp hx; exact cyc_mem hp _
@@ -303,7 +302,6 @@ private theorem transition_data_reverse [Finite V]
     (hreverse : cyc C hp b ∈ Z₂ ∧ cyc C hp (b + s) ∈ Z₁)
     (hclean : ∀ t : ℕ, 0 < t → t < s → cyc C hp (b + t) ∉ Z₁ ∧ cyc C hp (b + t) ∉ Z₂) :
     TransitionData G C hp Y Z₁ Z₂ S f₁ fk b s := by
-  have := Fintype.ofFinite V
   classical
   have hmemC : ∀ x ∈ cycArc C hp b (s + 1), x ∈ C := fun x hx => by
     obtain ⟨t, -, rfl⟩ := (mem_cycArc hp).mp hx; exact cyc_mem hp _
@@ -548,14 +546,13 @@ private theorem far_edges_anticomplete {G : SimpleGraph V} {C : List V}
 
 /-- If a hole of length at least six has at least four `Y`-complete edges, then two of these edges
 have no edges between their ends. -/
-theorem four_yEdges_give_anticomplete_pair [Finite V]
+theorem four_yEdges_give_anticomplete_pair
     {G : SimpleGraph V} {C : List V} (hC : IsHoleList G C) (hp : 0 < C.length)
     (hn6 : 6 ≤ C.length) {Y : Set V}
     (h4 : 4 ≤ (yEdges G Y C).ncard) :
     ∃ a b c d : V, a ∈ C ∧ b ∈ C ∧ c ∈ C ∧ d ∈ C ∧
       EdgeComplete G Y a b ∧ EdgeComplete G Y c d ∧
       (∀ x ∈ ([a, b] : List V), ∀ y ∈ ([c, d] : List V), ¬ G.Adj x y) := by
-  have := Fintype.ofFinite V
   classical
   have hcount : 4 ≤ ((Finset.range C.length).filter
       (fun m => CycEdge G Y C m)).card := by
@@ -624,9 +621,9 @@ theorem no_square_on_long_hole {G : SimpleGraph V} {C : List V}
       ((getElem_congr_idx C hib hic he).trans hicc))
   exact two_common_nbrs (by omega : 5 ≤ C.length)
     hia hid hib hic hiad hibc
-    ((hole_adj_iff hC hia hib).mp (by simpa [hiaa, hibb] using habE))
-    ((hole_adj_iff hC hid hib).mp (by simpa [hidd, hibb] using hbdE.symm))
-    ((hole_adj_iff hC hia hic).mp (by simpa [hiaa, hicc] using hacE))
-    ((hole_adj_iff hC hid hic).mp (by simpa [hidd, hicc] using hcdE.symm))
+    ((hC.adj_iff hia hib).mp (by simpa [hiaa, hibb] using habE))
+    ((hC.adj_iff hid hib).mp (by simpa [hidd, hibb] using hbdE.symm))
+    ((hC.adj_iff hia hic).mp (by simpa [hiaa, hicc] using hacE))
+    ((hC.adj_iff hid hic).mp (by simpa [hidd, hicc] using hcdE.symm))
 
 end PaperLib.PerfectGraph

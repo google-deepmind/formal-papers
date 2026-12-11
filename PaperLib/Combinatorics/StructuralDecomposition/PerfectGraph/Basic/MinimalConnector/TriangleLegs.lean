@@ -272,7 +272,7 @@ private theorem triple_legs_adj {V : Type*} {G : SimpleGraph V} {Q T : List V} {
       ∀ b ∈ triple (Q.take (s + 1)) ((Q.drop (s + 1)).reverse) T j,
         (G.Adj a b ↔ (a = triple (Q[s]'(by omega)) (Q[s + 1]'hs) y i ∧
           b = triple (Q[s]'(by omega)) (Q[s + 1]'hs) y j)) := by
-  have hQnd : Q.Nodup := path_nodup hQl
+  have hQnd : Q.Nodup := hQl.nodup
   refine fin3_pairs
     (fun i j h a ha b hb => ((SimpleGraph.adj_comm G a b).trans (h b hb a ha)).trans and_comm)
     ?_ ?_ ?_
@@ -280,7 +280,7 @@ private theorem triple_legs_adj {V : Type*} {G : SimpleGraph V} {Q T : List V} {
     intro a ha b hb
     obtain ⟨m, hm, hmle, rfl⟩ := mem_take_iff.mp ha
     obtain ⟨m', hm', hm'ge, rfl⟩ := mem_drop_iff.mp (List.mem_reverse.mp hb)
-    rw [path_adj_iff hQl hm hm']
+    rw [hQl.adj_iff hm hm']
     constructor
     · intro hmm
       exact ⟨getElem_congr_idx _ _ (by omega), getElem_congr_idx _ _ (by omega)⟩
@@ -315,7 +315,7 @@ private theorem take_mem_and_notMem {V : Type*} {G : SimpleGraph V} {F : Set V} 
     {a z : V} (hR : IsPathFrom G R a z) (hRF : ∀ w ∈ R, w ∈ F)
     (hinter : {w : V | w ∈ R} ∩ {w : V | w ∈ Q} = {z}) :
     ∀ w ∈ R.take (R.length - 1), w ∈ F ∧ w ∉ Q := by
-  have hRnd : R.Nodup := path_nodup hR.1
+  have hRnd : R.Nodup := hR.1.nodup
   have hRpos : 0 < R.length := path_length_pos hR.1
   have hRlast : R[R.length - 1]'(by omega) = z :=
     getElem_last_of_getLast? hR.2.2 hRpos
@@ -384,10 +384,9 @@ theorem exists_triangleLegs_of_double_attachment
     (hattach : ∀ (d : ℕ) (hd : d < Q.length),
       G.Adj (R[R.length - 2]'(by omega)) (Q[d]'hd) ↔ d = s ∨ d = s + 1) :
     ∃ (u : Fin 3 → V) (P : Fin 3 → List V), TriangleLegs G F N v u P := by
-  have := Fintype.ofFinite V
   classical
   have hQl : IsPathList G Q := hQ.1
-  have hQnd : Q.Nodup := path_nodup hQl
+  have hQnd : Q.Nodup := hQl.nodup
   have hQpos : 0 < Q.length := path_length_pos hQl
   have hQ0 : Q[0]'hQpos = v 0 := getElem_zero_of_head? hQ.2.1 hQpos
   have hQlast : Q[Q.length - 1]'(by omega) = v 1 :=
@@ -406,7 +405,7 @@ theorem exists_triangleLegs_of_double_attachment
   have hTl : IsPathList G T := by
     dsimp [T]
     exact isPathList_take hRl (by omega)
-  have hTnd : T.Nodup := path_nodup hTl
+  have hTnd : T.Nodup := hTl.nodup
   have hT0 : T[0]'hTpos = v 2 := by
     simp only [T, List.getElem_take]
     exact hR0

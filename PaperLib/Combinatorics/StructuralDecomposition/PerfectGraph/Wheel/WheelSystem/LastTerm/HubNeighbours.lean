@@ -20,7 +20,7 @@ import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Prism.Constru
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.RousselRubio.HatOrLeap
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.OptimalWheel.KiteTail
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.WheelSystem.IndexedSets
-import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.WheelSystem.LastTerm.HubNeighbourTools
+import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.WheelSystem.LastTerm.AntipathHubNeighbours
 import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.WheelSystem.SetFacts
 import Mathlib.Tactic.Polynomial.Basic
 import Mathlib.Tactic.TypeStar
@@ -54,19 +54,17 @@ and chooses the indices `i` and `s`.
 public section
 namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- For a hat `x_{j0} ∈ X_t` adjacent to `y`, the set `F ∪ {x (t + 1)}` catches the triangle
 `{x j0, y, z}`. -/
-private theorem catches_triangle_of_hat_on_hub_hole [Finite V] {G : SimpleGraph V} {Y : Set V}
+private theorem catches_triangle_of_hat_on_hub_hole {G : SimpleGraph V} {Y : Set V}
     {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ} (h : LastTermHypothesis G Y z A₀ x t)
     {y f : V} (hy : y ∈ Y) (hyf : G.Adj y f) {F : Set V} (hFcon : ConnectedSet G F)
     (hFAt : F ⊆ wheelSystemA G z A₀ x t) (hA1F : wheelSystemA G z A₀ x (t - 1) ⊆ F)
     (hyF : y ∉ F) (hfF : f ∈ F) (hxt1nbr : ∃ w ∈ F, G.Adj (x (t + 1)) w)
     {j0 : ℕ} (hj0 : j0 ≤ t) (hxj0y : G.Adj (x j0) y) :
     Catches G (F ∪ {x (t + 1)}) ({x j0, y, z} : Set V) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨_, _, hframe, ht, hhub, _, _, _⟩ := id h
   have hws : IsWheelSystem G z A₀ x (t + 1) := hhub.isWheelSystem
@@ -108,7 +106,6 @@ private theorem catches_triangle_of_hat_on_hub_hole [Finite V] {G : SimpleGraph 
   · exact ⟨f, Or.inl hfF, hyf⟩
   · exact ⟨x (t + 1), Or.inr rfl, hzxt1⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- A hat `x_{j0} ∈ X_t` on the hole `z :: R` gives a connected set `F ∪ {x_{t+1}}` catching the
 triangle `{x_{j0}, y, z}` with `x_{t+1}` as unique neighbour of `z`, a contradiction. -/
 private theorem false_of_hat_on_hub_hole [Finite V] {G : SimpleGraph V} {Y : Set V} {z : V}
@@ -121,12 +118,11 @@ private theorem false_of_hat_on_hub_hole [Finite V] {G : SimpleGraph V} {Y : Set
     {R : List V} (hR : IsPathFrom G R y (x (t + 1)))
     (hRint : ∀ w ∈ interior R, w ∈ F) (hR5 : 5 ≤ R.length) (hzR : z ∉ R)
     {j0 : ℕ} (hj0 : j0 ≤ t) (hhat : IsHatForHole G (z :: R) z y (x j0)) : False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hG, _, _, _, hhub, _, _, _⟩ := id h
   have hws : IsWheelSystem G z A₀ x (t + 1) := hhub.isWheelSystem
   obtain ⟨_, _, _, _, _, hxj0y, hnoC⟩ := hhat
-  have hRnd : R.Nodup := path_nodup hR.1
+  have hRnd : R.Nodup := hR.1.nodup
   have h1lt : 1 < R.length := by omega
   have hR0 : R[0]'(by omega) = y := getElem_zero_of_head? hR.2.1 (by omega)
   have hRlast : R[R.length - 1]'(by omega) = x (t + 1) :=
@@ -198,7 +194,6 @@ private theorem false_of_hat_on_hub_hole [Finite V] {G : SimpleGraph V} {Y : Set
       · exact (hny hwv).elim
       · rfl
 
-omit [DecidableEq V] [Fintype V] in
 /-- A leap `{a, b}` across `z-y` on the hole `z :: y :: M` produces an induced path `a :: M ++ [b]`
 from `a` to `b`. -/
 private theorem isPathFrom_of_leap_on_hub_hole {G : SimpleGraph V} {z y a b : V} {M : List V}
@@ -266,10 +261,9 @@ private theorem isPathFrom_of_leap_on_hub_hole {G : SimpleGraph V} {z y a b : V}
   exact isPathFrom_cons_concat hMfrom hAM hBM (fun hq => hnab ((hbridge a b haz hay).mpr hq))
     hab haM hbM hAother hBother
 
-omit [DecidableEq V] [Fintype V] in
 /-- A leap in `X_t` across the edge `z-y` of the hole `z :: R` produces an odd leap path,
 contradicting `NoOddLeapPath`. -/
-private theorem false_of_leap_on_hub_hole [Finite V] {G : SimpleGraph V} {z : V}
+private theorem false_of_leap_on_hub_hole {G : SimpleGraph V} {z : V}
     {A₀ : Set V} {x : ℕ → V} {t : ℕ} (hc1 : NoOddLeapPath G z A₀ x t)
     {y : V} {F : Set V} (hFAt : F ⊆ wheelSystemA G z A₀ x t)
     {R : List V} (hR : IsPathFrom G R y (x (t + 1)))
@@ -277,7 +271,6 @@ private theorem false_of_leap_on_hub_hole [Finite V] {G : SimpleGraph V} {z : V}
     (hC : IsHoleList G (z :: R)) (hcX : ∀ w ∈ (z :: R), w ∉ wheelSystemX x t)
     {a b : V} (haX : a ∈ wheelSystemX x t) (hbX : b ∈ wheelSystemX x t)
     (hleap : IsLeapForHole G (z :: R) z y a b ∨ IsLeapForHole G (z :: R) y z a b) : False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨M, hReq⟩ : ∃ M : List V, R = y :: M := by
     cases hRc : R with
@@ -318,7 +311,7 @@ private theorem false_of_leap_on_hub_hole [Finite V] {G : SimpleGraph V} {z : V}
       have : M.length = pathLength R := by rw [pathLength.eq_1]; omega
       rw [this]; exact hReven
     have hndrev : (x jb :: x (t + 1) :: P0).Nodup := by
-      rw [← hP0eq]; exact List.nodup_reverse.mpr (path_nodup hL.1)
+      rw [← hP0eq]; exact List.nodup_reverse.mpr hL.1.nodup
     refine hc1 ⟨jb, ja, P0, hjb, hja, hLrev,
       by rw [hlen0]; obtain ⟨d, hd⟩ := hMeven; exact ⟨d, by omega⟩, by rw [hlen0]; omega, ?_⟩
     intro v hv hvne
@@ -346,11 +339,10 @@ private theorem false_of_leap_on_hub_hole [Finite V] {G : SimpleGraph V} {z : V}
     have hidx := hnd.getElem_inj_iff.mp ((Option.some.inj hlst).trans hy1.symm)
     omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Given a hub vertex `y` nonadjacent to `A_{t-1} ∪ {x_{t+1}} ∪ p`, extend `A_{t-1} ∪ p` inside
 `A_t` to a connected set `F` containing `A_{t-1}` that has a unique neighbour `f` of `y` and meets
 `x_{t+1}`. -/
-private theorem exists_connected_set_unique_hub_nbr [Finite V] {G : SimpleGraph V} {Y : Set V}
+private theorem exists_connected_set_unique_hub_nbr {G : SimpleGraph V} {Y : Set V}
     {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ} (h : LastTermHypothesis G Y z A₀ x t)
     {p : List V} (hp : IsAttachingPath G z A₀ x t p) {y : V} (hy : y ∈ Y)
     (hyno : ∀ a : V,
@@ -358,7 +350,6 @@ private theorem exists_connected_set_unique_hub_nbr [Finite V] {G : SimpleGraph 
     ∃ (F : Set V) (f : V), ConnectedSet G F ∧ F ⊆ wheelSystemA G z A₀ x t ∧
       wheelSystemA G z A₀ x (t - 1) ⊆ F ∧ y ∉ F ∧ f ∈ F ∧ G.Adj y f ∧
       (∀ w ∈ F, G.Adj y w → w = f) ∧ (∃ w ∈ F, G.Adj (x (t + 1)) w) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨_, _, hframe, ht, hhub, _, _, hyA⟩ := id h
   have ⟨hppath, hpne, hpA, _⟩ := hp
@@ -382,7 +373,7 @@ private theorem exists_connected_set_unique_hub_nbr [Finite V] {G : SimpleGraph 
       (wheelSystemA G z A₀ x (t - 1) ∪ {v : V | v ∈ p}) y
       (connectedSet_wheelSystemA hframe.nonempty) hynbrAt hAtS (fun hm => hyAt (hSAt hm))
   have hPlen2 : 2 ≤ P.length := by have := pathLength.eq_1 P; omega
-  have hPnd : P.Nodup := path_nodup hP.1
+  have hPnd : P.Nodup := hP.1.nodup
   have hP0 : P[0]'(by omega) = y := getElem_zero_of_head? hP.2.1 (by omega)
   have hPlast : P[P.length - 1]'(by omega) = pt := getElem_last_of_getLast? hP.2.2 (by omega)
   have hDidx : ∀ w ∈ P.drop 1, ∃ (j : ℕ) (hj : j + 1 < P.length), P[j + 1]'hj = w := fun w hw => by
@@ -407,7 +398,7 @@ private theorem exists_connected_set_unique_hub_nbr [Finite V] {G : SimpleGraph 
     intro w hw hadj
     obtain ⟨j, hj, rfl⟩ := hDidx w hw
     rw [← hP0] at hadj
-    have := (path_adj_iff hP.1 (by omega) hj).mp hadj
+    have := (hP.1.adj_iff (by omega) hj).mp hadj
     exact hPnd.getElem_inj_iff.mpr (by omega)
   set F : Set V := (wheelSystemA G z A₀ x (t - 1) ∪ {v : V | v ∈ p}) ∪ {w : V | w ∈ P.drop 1}
   have hFAt : F ⊆ wheelSystemA G z A₀ x t := by
@@ -428,7 +419,6 @@ private theorem exists_connected_set_unique_hub_nbr [Finite V] {G : SimpleGraph 
   · exact absurd hadj (hyno w (Or.inr (Or.inr hw)))
   · exact hDuniq w hw hadj
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `y ∈ Y` has no neighbour in `A_{t-1} ∪ {x_{t+1}} ∪ p`, then `y` and `x_{t+1}` share a
 common neighbour in `A_t`. -/
 private theorem exists_common_neighbour_of_nonadj_hub [Finite V] {G : SimpleGraph V} {Y : Set V}
@@ -439,7 +429,6 @@ private theorem exists_common_neighbour_of_nonadj_hub [Finite V] {G : SimpleGrap
       (a ∈ wheelSystemA G z A₀ x (t - 1) ∨ a = x (t + 1) ∨ a ∈ p) →
         ¬ G.Adj y a) :
     ∃ f ∈ wheelSystemA G z A₀ x t, G.Adj y f ∧ G.Adj (x (t + 1)) f := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hG, _, _, ht, hhub, _, _, _⟩ := id h
   have hws : IsWheelSystem G z A₀ x (t + 1) := hhub.isWheelSystem
@@ -467,13 +456,13 @@ private theorem exists_common_neighbour_of_nonadj_hub [Finite V] {G : SimpleGrap
     (fun w hw => wheelSystemA_no_nbr (hFAt (hRint w hw)))
   have hCeven : Even (pathLength R + 2) := by
     have hh := hG.isBerge.even_of_isHoleList hC
-    rwa [holeLength_cons z (path_ne_nil hR.1)] at hh
+    rwa [holeLength_cons z hR.1.ne_nil] at hh
   have hReven : Even (pathLength R) := by obtain ⟨d, hd⟩ := hCeven; exact ⟨d - 1, by omega⟩
   have hRcase : pathLength R = 2 ∨ 4 ≤ pathLength R := by
     have := pathLength.eq_1 R; obtain ⟨d, hd⟩ := hReven; omega
   rcases hRcase with hR2 | hR4
   · have hRlen3 : R.length = 3 := by have := pathLength.eq_1 R; omega
-    have hRnd : R.Nodup := path_nodup hR.1
+    have hRnd : R.Nodup := hR.1.nodup
     have hR0 : R[0]'(by omega) = y := getElem_zero_of_head? hR.2.1 (by omega)
     have hRlast : R[R.length - 1]'(by omega) = x (t + 1) :=
       getElem_last_of_getLast? hR.2.2 (by omega)
@@ -513,7 +502,7 @@ private theorem exists_common_neighbour_of_nonadj_hub [Finite V] {G : SimpleGrap
             (hFAt (hRint _ ((mem_interior_iff_of_pathFrom hR).mpr ⟨hw, hwy, hwx⟩))))
     have h210 := hat_or_leap_of_complete_edge G hG.isBerge
       (wheelSystemX x t) (anticonnected_wheelSystemX hws t (by omega)) (z :: R) hC hcX
-      (by rw [holeLength_cons z (path_ne_nil hR.1)]; omega) z y List.mem_cons_self
+      (by rw [holeLength_cons z hR.1.ne_nil]; omega) z y List.mem_cons_self
       (List.mem_cons_of_mem _ (mem_of_head?_eq_some hR.2.1)) hzy
       (fun _ ⟨j, hj, he⟩ => he ▸ hws.adj j (by omega)) hyXt honly
     rcases h210 with ⟨_, ⟨j0, hj0, rfl⟩, hhat⟩ | ⟨a, haX, b, hbX, hleap⟩
@@ -521,10 +510,9 @@ private theorem exists_common_neighbour_of_nonadj_hub [Finite V] {G : SimpleGrap
         hR hRint hR5 hzR hj0 hhat
     · exact false_of_leap_on_hub_hole hc1 hFAt hR hRint hR5 hReven hC hcX haX hbX hleap
 
-omit [DecidableEq V] [Fintype V] in
 /-- A common neighbour `f ∈ A_t` of `y` and `x_{t+1}` has no neighbour in `A_{t-1}` when `p` is
 chosen to meet the hub whenever possible. -/
-private theorem vertexAnticomplete_prev_of_common_neighbour [Finite V] {G : SimpleGraph V}
+private theorem vertexAnticomplete_prev_of_common_neighbour {G : SimpleGraph V}
     {Y : Set V} {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ}
     (h : LastTermHypothesis G Y z A₀ x t) {p : List V}
     (hopt : (∃ q : List V, IsAttachingPath G z A₀ x t q ∧ HubHasNeighbours G z A₀ x t Y q) →
@@ -537,7 +525,6 @@ private theorem vertexAnticomplete_prev_of_common_neighbour [Finite V] {G : Simp
     (huf : G.Adj (x (t + 1)) f) :
     VertexAnticomplete G f (wheelSystemA G z A₀ x (t - 1)) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨_, _, _, _, _, huA, _, _⟩ := id h
   intro a ha hfa
   have hfnot : f ∉ wheelSystemA G z A₀ x (t - 1) := fun hfA => huA f hfA huf
@@ -558,7 +545,6 @@ private theorem vertexAnticomplete_prev_of_common_neighbour [Finite V] {G : Simp
   obtain ⟨b, hb, hyb⟩ := hopt ⟨[f], hg, hs⟩ y hy
   exact hyno b hb hyb
 
-omit [Fintype V] [DecidableEq V] in
 /-- A replacement `x_{t+1}-f-p_j-⋯-p_m`, with `j ≥ 2`, remains a good path
 when `p_j` is the last neighbour of `f` on the old path. -/
 private theorem goodPath_prepend_suffix {G : SimpleGraph V} {Y : Set V} {z : V}
@@ -604,7 +590,7 @@ private theorem goodPath_prepend_suffix {G : SimpleGraph V} {Y : Set V} {z : V}
     · intro hm
       rcases List.mem_cons.mp hm with he | hm
       · exact huf.ne he
-      · exact (List.nodup_cons.mp (path_nodup hppath)).1 (List.mem_of_mem_drop hm)
+      · exact (List.nodup_cons.mp hppath.nodup).1 (List.mem_of_mem_drop hm)
     · intro w hw hne
       rcases List.mem_cons.mp hw with he | hw
       · exact (hne he).elim
@@ -631,10 +617,9 @@ private theorem goodPath_prepend_suffix {G : SimpleGraph V} {Y : Set V} {z : V}
           hpatt (k + j) hkj, List.length_cons, List.length_drop]
         omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- A common neighbour `f` of `y` and `x_{t+1}` with no neighbour in `A_{t-1}` also avoids
 `p.tail`. -/
-private theorem not_adj_tail_of_common_neighbour [Finite V] {G : SimpleGraph V} {Y : Set V}
+private theorem not_adj_tail_of_common_neighbour {G : SimpleGraph V} {Y : Set V}
     {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ} (h : LastTermHypothesis G Y z A₀ x t)
     {p : List V} (hp : IsAttachingPath G z A₀ x t p)
     (hopt : (∃ q : List V, IsAttachingPath G z A₀ x t q ∧ HubHasNeighbours G z A₀ x t Y q) →
@@ -647,7 +632,6 @@ private theorem not_adj_tail_of_common_neighbour [Finite V] {G : SimpleGraph V} 
     (huf : G.Adj (x (t + 1)) f)
     (hfA : VertexAnticomplete G f (wheelSystemA G z A₀ x (t - 1))) :
     ∀ w ∈ p.tail, ¬ G.Adj f w := by
-  have := Fintype.ofFinite V
   classical
   intro w hw hfw
   obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hw
@@ -669,7 +653,6 @@ private theorem not_adj_tail_of_common_neighbour [Finite V] {G : SimpleGraph V} 
   obtain ⟨b, hb, hyb⟩ := hopt ⟨f :: p.drop k, hg, hs⟩ y hy
   exact hyno b hb hyb
 
-omit [DecidableEq V] [Fintype V] in
 /-- A common neighbour `f ∈ A_t` of `y` and `x_{t+1}` avoiding `A_{t-1}` and `p.tail` must be
 adjacent to the first vertex `p₁` of `p`. -/
 private theorem adj_first_of_common_neighbour [Finite V] {G : SimpleGraph V} {Y : Set V}
@@ -682,7 +665,6 @@ private theorem adj_first_of_common_neighbour [Finite V] {G : SimpleGraph V} {Y 
     (hfAt : f ∈ wheelSystemA G z A₀ x t) (hyf : G.Adj y f) (huf : G.Adj (x (t + 1)) f)
     (hfA : VertexAnticomplete G f (wheelSystemA G z A₀ x (t - 1)))
     (hfTail : ∀ w ∈ p.tail, ¬ G.Adj f w) : G.Adj f p₁ := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hG, _, hframe, ht, hhub, huA, _, _⟩ := id h
   have ⟨hppath, _, hpA, _⟩ := hp
@@ -736,10 +718,9 @@ private theorem adj_first_of_common_neighbour [Finite V] {G : SimpleGraph V} {Y 
     · exact hfb
     · exact (hfTail b (by rw [hpform]; exact hb) hfb).elim
 
-omit [DecidableEq V] [Fintype V] in
 /-- The set `(((A_{t-1} ∪ p.tail) ∪ {x s}) ∪ {z}) ∪ {y}` catches the triangle `{x_{t+1}, f, p₁}`,
 and `x_{t+1}` and `f` are both anticomplete to `A_{t-1} ∪ p.tail`. -/
-private theorem catches_triangle_of_nonadj_hub [Finite V] {G : SimpleGraph V} {Y : Set V} {z : V}
+private theorem catches_triangle_of_nonadj_hub {G : SimpleGraph V} {Y : Set V} {z : V}
     {A₀ : Set V} {x : ℕ → V} {t s : ℕ} (h : LastTermHypothesis G Y z A₀ x t)
     {p r : List V} {p₁ y f : V} (hp : IsAttachingPath G z A₀ x t p) (hpform : p = p₁ :: r)
     (hst : s ≤ t) (hy : y ∈ Y) (hfAt : f ∈ wheelSystemA G z A₀ x t) (hfNotP : f ∉ p)
@@ -750,7 +731,6 @@ private theorem catches_triangle_of_nonadj_hub [Finite V] {G : SimpleGraph V} {Y
       {x (t + 1), f, p₁} ∧
     VertexAnticomplete G (x (t + 1)) (wheelSystemA G z A₀ x (t - 1) ∪ {v | v ∈ p.tail}) ∧
     VertexAnticomplete G f (wheelSystemA G z A₀ x (t - 1) ∪ {v | v ∈ p.tail}) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨_, _, hframe, ht, hhub, huA, _, _⟩ := id h
   have ⟨hppath, _, hpA, hpatt⟩ := hp
@@ -758,7 +738,7 @@ private theorem catches_triangle_of_nonadj_hub [Finite V] {G : SimpleGraph V} {Y
   have hp₁mem : p₁ ∈ p := by rw [hpform]; exact List.mem_cons_self
   have hp₁At := (hpA p₁ hp₁mem).1
   have hp₁NotTail : p₁ ∉ p.tail := by
-    have hnd := (List.nodup_cons.mp (path_nodup hppath)).2
+    have hnd := (List.nodup_cons.mp hppath.nodup).2
     rw [hpform] at hnd ⊢; exact (List.nodup_cons.mp hnd).1
   have hu₁ : G.Adj (x (t + 1)) p₁ := by
     have hh := path_adj_succ hppath (i := 0) (by rw [hpform]; simp only [List.length_cons]; omega)
@@ -830,7 +810,6 @@ private theorem catches_triangle_of_nonadj_hub [Finite V] {G : SimpleGraph V} {Y
   · exact ⟨y, Or.inr rfl, hyf.symm⟩
   · obtain ⟨b, hb, h₁b⟩ := hp₁B; exact ⟨b, Or.inl (Or.inl (Or.inl hb)), h₁b⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- The single counterexample `y` cannot exist. This lemma builds the triangle `{x_{t+1}, f, p₁}`
 and catches it with a connected set in which `z` is the unique neighbour of `x_{t+1}`. -/
 private theorem false_of_nonadj_hub_vertex [Finite V] {G : SimpleGraph V} {Y : Set V} {z : V}
@@ -843,7 +822,6 @@ private theorem false_of_nonadj_hub_vertex [Finite V] {G : SimpleGraph V} {Y : S
     (hyno : ∀ a : V,
       (a ∈ wheelSystemA G z A₀ x (t - 1) ∨ a = x (t + 1) ∨ a ∈ p) →
         ¬ G.Adj y a) : False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hG, _, _, ht, _, _, _, _⟩ := id h
   have ⟨hppath, _, hpA, _⟩ := hp
@@ -910,7 +888,6 @@ private theorem false_of_nonadj_hub_vertex [Finite V] {G : SimpleGraph V} {Y : S
   · exact (hpair w hw ⟨hwb', hwa'⟩).elim
   · rfl
 
-omit [DecidableEq V] [Fintype V] in
 /-- Assume the hypotheses of the last-term theorem: `G` is in `F₇` with no pseudowheel with hub `Y`,
 `x₀, …, x_{t+1}` is a wheel system with hub `Y` and `t ≥ 2`, `x_{t+1}` has no neighbour in
 `A_{t−1}`, at most one member of `Y` has no neighbour in `A_{t−1} ∪ {x_{t+1}}`, and any such member
@@ -925,17 +902,15 @@ theorem hubHasNeighbours_of_isAttachingPath [Finite V] {G : SimpleGraph V} {Y : 
     (hc1 : NoOddLeapPath G z A₀ x t) (hc2 : HasCommonNonneighbour G x t p) :
     HubHasNeighbours G z A₀ x t Y p := by
   classical
-  have := Fintype.ofFinite V
   intro y hy
   by_contra hn
   apply false_of_nonadj_hub_vertex h hp hopt hc1 hc2 hy
   intro a ha hadj
   exact hn ⟨a, ha, hadj⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Glue the interior of a path `R` from `p[p.length - 1]` to `x t` through `A_{t-1}` onto
 `x (t + 1) :: p` to obtain an induced path extension whose vertices cover `X_t`. -/
-private theorem extend_path_by_interior [Finite V] {G : SimpleGraph V} {Y : Set V}
+private theorem extend_path_by_interior {G : SimpleGraph V} {Y : Set V}
     {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ} (h : LastTermHypothesis G Y z A₀ x t)
     {p : List V} (hp : IsAttachingPath G z A₀ x t p) (hplen : 0 < p.length)
     (hpmcomplete : VertexComplete G (p[p.length - 1]'(by omega)) (wheelSystemX x (t - 1)))
@@ -948,7 +923,6 @@ private theorem extend_path_by_interior [Finite V] {G : SimpleGraph V} {Y : Set 
       (∀ j ≤ t, ∃ w ∈ x (t + 1) :: q, G.Adj (x j) w) ∧
       2 ≤ q.length ∧
       (∀ v ∈ q, v ∈ p ∨ v ∈ wheelSystemA G z A₀ x (t - 1)) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨-, -, hframe, ht, hhub, hxt1, -, -⟩ := h
   have hws : IsWheelSystem G z A₀ x (t + 1) := hhub.isWheelSystem
@@ -994,11 +968,11 @@ private theorem extend_path_by_interior [Finite V] {G : SimpleGraph V} {Y : Set 
     obtain ⟨k, hk, hk1, hk2, rfl⟩ := exists_getElem_of_mem_interior hR.1 hw
     refine ⟨fun hadj => ?_, fun heq => ?_⟩
     · have hadj0k : G.Adj (R[0]'(by omega)) (R[k]'hk) := by simpa only [hR0] using hadj
-      rcases (path_adj_iff hR.1 (by omega) hk).mp hadj0k with hki | hki
+      rcases (hR.1.adj_iff (by omega) hk).mp hadj0k with hki | hki
       · have hke : k = 1 := by omega
         subst k; rfl
       · omega
-    · have hke : k = 1 := (path_nodup hR.1).getElem_inj_iff.mp heq
+    · have hke : k = 1 := (hR.1.nodup).getElem_inj_iff.mp heq
       subst k; simpa only [hR0] using path_adj_succ hR.1 (i := 0) (by omega)
   have hdisj : ∀ v ∈ x (t + 1) :: p, v ∉ interior R := fun v hv hvI => by
     rcases List.mem_cons.mp hv with rfl | hvp
@@ -1037,10 +1011,9 @@ private theorem extend_path_by_interior [Finite V] {G : SimpleGraph V} {Y : Set 
   · exact ⟨pm, List.mem_cons_of_mem _ (List.mem_append_left _ hpmmem),
       (hpmcomplete (x j) ⟨j, by omega, rfl⟩).symm⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Extend an attaching path `p` by vertices of `A_{t-1}` so that every `x_j` with `j ≤ t` has a
 neighbour on `x_{t+1} :: q` and `2 ≤ q.length`. -/
-private theorem exists_covering_path_extension [Finite V] {G : SimpleGraph V} {Y : Set V}
+private theorem exists_covering_path_extension {G : SimpleGraph V} {Y : Set V}
     {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ} (h : LastTermHypothesis G Y z A₀ x t)
     {p : List V} (hp : IsAttachingPath G z A₀ x t p) :
     ∃ q : List V,
@@ -1050,7 +1023,6 @@ private theorem exists_covering_path_extension [Finite V] {G : SimpleGraph V} {Y
       (∀ j ≤ t, ∃ w ∈ x (t + 1) :: q, G.Adj (x j) w) ∧
       2 ≤ q.length ∧
       (∀ v ∈ q, v ∈ p ∨ v ∈ wheelSystemA G z A₀ x (t - 1)) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨-, -, hframe, ht, hhub, -, -, -⟩ := id h
   have hws : IsWheelSystem G z A₀ x (t + 1) := hhub.isWheelSystem
@@ -1095,19 +1067,17 @@ private theorem exists_covering_path_extension [Finite V] {G : SimpleGraph V} {Y
   · exact extend_path_by_interior h hp hplen hpmcomplete hxtpm
       (exists_adj_wheelSystemA_of_witness (i := t - 1) hB0 hBcon hBz hBX hBxt)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Assume the hypotheses of the last-term theorem: `G` is in `F₇` with no pseudowheel with hub `Y`,
 `x₀, …, x_{t+1}` is a wheel system with hub `Y` and `t ≥ 2`, `x_{t+1}` has no neighbour in
 `A_{t−1}`, at most one member of `Y` has no neighbour in `A_{t−1} ∪ {x_{t+1}}`, and any such member
 has a neighbour in `A_t`. Let `x_{t+1}-p₁-⋯-p_m` be an attaching path. Suppose some `x_s` misses
 both `x_{t+1}` and `p₁`. Then there is an extended path whose new vertices lie in `A_{t−1}`. -/
-theorem exists_isExtendedPath_subset [Finite V] {G : SimpleGraph V} {Y : Set V} {z : V} {A₀ : Set V}
+theorem exists_isExtendedPath_subset {G : SimpleGraph V} {Y : Set V} {z : V} {A₀ : Set V}
     {x : ℕ → V}
     {t : ℕ} (h : LastTermHypothesis G Y z A₀ x t) {p : List V} (hp : IsAttachingPath G z A₀ x t p)
     (hc2 : HasCommonNonneighbour G x t p) :
     ∃ (q : List V) (i s : ℕ), IsExtendedPath G z A₀ x t p q i s ∧
       ∀ v ∈ q, v ∈ p ∨ v ∈ wheelSystemA G z A₀ x (t - 1) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨q, hpref, hqpath, hqAt, hqall, hqlen, hqextra⟩ := exists_covering_path_extension h hp
   obtain ⟨s₀, hs₀t, hs₀x, p₁, hp₁head, hs₀p₁⟩ := hc2
@@ -1149,15 +1119,13 @@ theorem exists_isExtendedPath_subset [Finite V] {G : SimpleGraph V} {Y : Set V} 
       exact hnotP ⟨by omega, j, hj, hex⟩
   exact ⟨q, i, s, ⟨hpref, hqpath, hqAt, hqall, hi2, hiq, hst, hsnon, hmax⟩, hqextra⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- In the same setting, there is an extended path. -/
-theorem exists_isExtendedPath [Finite V] {G : SimpleGraph V} {Y : Set V} {z : V} {A₀ : Set V} {x :
+theorem exists_isExtendedPath {G : SimpleGraph V} {Y : Set V} {z : V} {A₀ : Set V} {x :
     ℕ → V}
     {t : ℕ} (h : LastTermHypothesis G Y z A₀ x t) {p : List V} (hp : IsAttachingPath G z A₀ x t p)
     (hc2 : HasCommonNonneighbour G x t p) :
     ∃ (q : List V) (i s : ℕ), IsExtendedPath G z A₀ x t p q i s := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨q, i, s, hext, _⟩ := exists_isExtendedPath_subset h hp hc2
   exact ⟨q, i, s, hext⟩
 

@@ -80,14 +80,13 @@ private theorem block_connected {G : SimpleGraph V} {P : List V}
 
 /-- When `n` is even, the path `P` has length four because each end of `P` must be adjacent to
 `P[s - 1]` or `P[s]` to avoid closing `Q` into an odd antihole. -/
-private theorem eq_four_of_antipath_across_path_even [Finite V] {G : SimpleGraph V}
+private theorem eq_four_of_antipath_across_path_even {G : SimpleGraph V}
     (hBerge : IsBerge G) {P : List V} {m : ℕ} (hP : IsPathList G P) (hPlen : P.length = m)
     {s : ℕ} (hs1 : 2 ≤ s) (hs2 : s ≤ m - 2)
     {Q : List V} {n : ℕ} (hQlen : Q.length = n + 2) (hn : 2 ≤ n) (hnE : Even n)
     (hQ : IsAntipathFrom G Q P[s - 1] P[s])
     (hends : ∀ q ∈ interior Q, G.Adj P[0] q ∧ G.Adj P[m - 1] q) : m = 4 := by
   classical
-  have := Fintype.ofFinite V
   have hb0 : 0 < P.length := by omega
   have hbm : m - 1 < P.length := by omega
   have hbs1 : s - 1 < P.length := by omega
@@ -171,7 +170,6 @@ private theorem not_odd_of_antipath_across_path [Finite V] {G : SimpleGraph V} (
     (hQ : IsAntipathFrom G Q P[s - 1] P[s])
     (hends : ∀ q ∈ interior Q, G.Adj P[0] q ∧ G.Adj P[m - 1] q) : False := by
   classical
-  have := Fintype.ofFinite V
   have hb0 : 0 < P.length := by omega
   have hbm : m - 1 < P.length := by omega
   have hbs1 : s - 1 < P.length := by omega

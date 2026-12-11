@@ -61,7 +61,7 @@ theorem bipartite_of_parity {W Z : Type*} {H : SimpleGraph W} {D : SimpleGraph Z
         have hint : p[i] ∈ trackInterior p := by
           apply (mem_trackInterior_iff p _).mpr
           exact ⟨i - 1, by omega, getElem_eq_of_index_eq p (by omega) _ _⟩
-        exact hext.newInterior _ hint ⟨u, hu⟩
+        exact hext.notMem_range _ hint ⟨u, hu⟩
       rcases hiends with rfl | rfl
       · rw [track_head hext.track (by omega), hold]
         simp

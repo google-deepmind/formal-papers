@@ -119,7 +119,6 @@ theorem exists_two_attachments_track [Finite W] {H : SimpleGraph W}
     (hc3 : CyclicallyThreeConnected H) (S : Set W) (hS : 2 ≤ S.ncard) {v : W} (hv : v ∉ S) :
     ∃ (u₁ u₂ : W) (P : List W), u₁ ∈ S ∧ u₂ ∈ S ∧ u₁ ≠ u₂ ∧
       IsTrackFrom H P u₁ u₂ ∧ 2 ≤ trackLength P ∧ (∀ w ∈ trackInterior P, w ∉ S) := by
-  have := Fintype.ofFinite W
   classical
   obtain ⟨F, hF, hvF⟩ := exists_isComponent_mem H Sᶜ hv
   have hFS : ∀ w ∈ F, w ∉ S := fun w hw => hF.1 hw

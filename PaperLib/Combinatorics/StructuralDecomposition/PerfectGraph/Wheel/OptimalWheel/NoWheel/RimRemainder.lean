@@ -69,12 +69,11 @@ theorem not_adj_both_of_ne_middle {C : List V} (hC : IsHoleList G C) (hn6 : 6 �
 
 /-- On a hole of length at least six with consecutive vertices `x₀, z, x₁`, the set of the other rim
 vertices is connected, since it is the vertex set of an arc. -/
-theorem connectedSet_rim_remainder [Finite V] {C : List V} (hC : IsHoleList G C) (hn6 : 6 ≤
+theorem connectedSet_rim_remainder {C : List V} (hC : IsHoleList G C) (hn6 : 6 ≤
     C.length)
     {k : ℕ} {x₀ z x₁ : V} (hpre1 : [x₀, z, x₁] <+: C.rotate k) :
     ConnectedSet G ({v : V | v ∈ C} \ ({z, x₀, x₁} : Set V)) := by
   classical
-  have := Fintype.ofFinite V
   have hn : 0 < C.length := by omega
   have p0 : C[(k + 0) % C.length]'(Nat.mod_lt _ hn) = x₀ :=
     (getElem_of_prefix_rotate hn hpre1 (i := 0) (j := k + 0) (by simp) rfl).symm

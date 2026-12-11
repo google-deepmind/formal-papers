@@ -36,24 +36,20 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Wheel-system bookkeeping used when closing the path through `z`. -/
 private theorem adj_z_x {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ}
     (hws : IsWheelSystem G z A₀ x t) {j : ℕ} (hj : j ≤ t) : G.Adj z (x j) :=
   hws.adj j hj
 
-omit [Fintype V] [DecidableEq V] in
 private theorem x_ne_z {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ}
     (hws : IsWheelSystem G z A₀ x t) {j : ℕ} (hj : j ≤ t) : x j ≠ z :=
   (hws.notMem_and_ne j hj).2
 
-omit [DecidableEq V] [Fintype V] in
-private theorem z_notMem_A1 [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
+private theorem z_notMem_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
     {t : ℕ} (hws : IsWheelSystem G z A₀ x t) : z ∉ wheelSystemA G z A₀ x 1 := by
   classical
-  have := Fintype.ofFinite V
   intro hz
   refine not_vertexComplete_of_mem_wheelSystemA _ hz ?_
   rw [wheelSystemX_one_eq_pair]
@@ -63,16 +59,14 @@ private theorem z_notMem_A1 [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V
   · exact adj_z_x hws (Nat.zero_le t)
   · exact adj_z_x hws hws.one_le
 
-omit [DecidableEq V] [Fintype V] in
 /-- The three wheel-system vertices and `z` lie outside `A₁`, so `z` does not occur on
 an `x₀`–`x₁` path whose interior is in a subset of `A₁`. -/
-private theorem z_notMem_path [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
+private theorem z_notMem_path {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
     (hws : IsWheelSystem G z A₀ x 2) {A : Set V}
     (hAsub : A ⊆ wheelSystemA G z A₀ x 1)
     {P : List V} (hP : IsPathFrom G P (x 0) (x 1))
     (hPint : ∀ w ∈ interior P, w ∈ A) : z ∉ P := by
   classical
-  have := Fintype.ofFinite V
   intro hz
   by_cases h0 : z = x 0
   · exact x_ne_z hws (Nat.zero_le 2) h0.symm
@@ -81,16 +75,14 @@ private theorem z_notMem_path [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set
   · exact z_notMem_A1 hws
       (hAsub (hPint z ((mem_interior_iff_of_pathFrom hP).mpr ⟨hz, h0, h1⟩)))
 
-omit [DecidableEq V] [Fintype V] in
 /-- The hole obtained by closing such a path through `z`. -/
-private theorem hole_zP [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
+private theorem hole_zP {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
     (hws : IsWheelSystem G z A₀ x 2) {A : Set V}
     (hAsub : A ⊆ wheelSystemA G z A₀ x 1)
     {P : List V} (hP : IsPathFrom G P (x 0) (x 1))
     (hPint : ∀ w ∈ interior P, w ∈ A) (hPlen : 3 ≤ P.length) :
     IsHoleList G (z :: P) := by
   classical
-  have := Fintype.ofFinite V
   refine isHoleList_of_path_add_vertex hP ?_ (adj_z_x hws (Nat.zero_le 2))
     (adj_z_x hws (by omega)) (z_notMem_path hws hAsub hP hPint) ?_
   · have := pathLength.eq_1 P
@@ -98,7 +90,6 @@ private theorem hole_zP [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x
   · intro w hw
     exact wheelSystemA_no_z _ (hAsub (hPint w hw))
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system for the frame `(z, A₀)`, and let `Y`
 satisfy the hypotheses of the height-two theorem. Assume the theorem holds for every smaller hub,
 also inside induced subgraphs. Let `y ∈ Y` be adjacent to `z` with `Y₀ = Y \ {y}` empty or
@@ -129,7 +120,6 @@ theorem not_both_adj_path_interior_of_adj_second [Finite V] (G : SimpleGraph V) 
     ¬ ((∃ w ∈ interior P, G.Adj (x 2) w) ∧
       (∃ w ∈ interior P, G.Adj y w)) := by
   classical
-  have := Fintype.ofFinite V
   have hwsS : IsWheelSystem G z A₀ (swapFirstTwo x) 2 := isWheelSystem_swapFirstTwo hws
   have hHypS : HeightTwoHypothesis G z A₀ (swapFirstTwo x) Y :=
       heightTwoHypothesis_swapFirstTwo hHyp

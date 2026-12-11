@@ -118,7 +118,7 @@ private theorem exists_slice_of_subpath {G : SimpleGraph V} {p I : List V}
     have e1 : (p[f t]'(hf1 t htlt)) = (I[t]'htlt) := hf2 t htlt (hf1 t htlt)
     have e2 : (p[f (t + 1)]'(hf1 (t + 1) ht)) = (I[t + 1]'ht) := hf2 (t + 1) ht (hf1 (t + 1) ht)
     rw [← e1, ← e2] at hadjI
-    exact (path_adj_iff hp (hf1 t htlt) (hf1 (t + 1) ht)).mp hadjI
+    exact (hp.adj_iff (hf1 t htlt) (hf1 (t + 1) ht)).mp hadjI
   rcases const_direction hinj hstep with hdir | hdir
   · -- `f` increases: the slice starts at `f 0`
     have hlast := hf1 (I.length - 1) (by omega)

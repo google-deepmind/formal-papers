@@ -38,13 +38,12 @@ namespace PaperLib.PerfectGraph
 
 /-- Hall's theorem with dummy neighbours gives a cover of size at most two when every
 matching has size at most two. -/
-private theorem cover_of_matching_bound {L R : Type*} [Fintype L] [Finite R]
+private theorem cover_of_matching_bound {L R : Type*} [Fintype L]
     (t : L → Finset R)
     (hsmall : ∀ (P : L → Prop) [DecidablePred P] (f : {a // P a} → R),
       Function.Injective f → (∀ a, f a ∈ t a.1) → Fintype.card {a // P a} ≤ 2) :
     ∃ A : Finset L, ∃ B : Finset R, A.card + B.card ≤ 2 ∧
       ∀ a b, b ∈ t a → a ∈ A ∨ b ∈ B := by
-  have := Fintype.ofFinite R
   classical
   by_cases hL : Fintype.card L ≤ 2
   · exact ⟨Finset.univ, ∅, by simpa using hL, fun _ _ _ => Or.inl (Finset.mem_univ _)⟩

@@ -109,7 +109,6 @@ private theorem bullet_one [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
     (hab : OppositeWheelParity G C Y a b)
     (honly : ∀ u ∈ C, G.Adj v u → u = a ∨ u = b) :
     G.Adj a b ∧ VertexComplete G a Y ∧ VertexComplete G b Y := by
-  have := Fintype.ofFinite V
   classical
   have hC : IsHoleList G C := hw.isHoleList
   have hn6 : 6 ≤ C.length := hw.six_le_holeLength
@@ -404,7 +403,6 @@ private theorem bullet_two [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
       VertexComplete G p₁ (Y ∪ {v}) ∧ VertexComplete G p₂ (Y ∪ {v}) ∧
       VertexComplete G p₃ (Y ∪ {v}) ∧
       ∀ u ∈ C, G.Adj v u → u ≠ p₁ → u ≠ p₂ → u ≠ p₃ → SameWheelParity G C Y u p₁ := by
-  have := Fintype.ofFinite V
   classical
   have hC : IsHoleList G C := hw.isHoleList
   have hn6 : 6 ≤ C.length := hw.six_le_holeLength
@@ -511,7 +509,6 @@ private theorem wheel_of_two_arcs [Finite V] {G : SimpleGraph V} (hBerge : IsBer
       have := hw.six_le_holeLength; omega)))
       (C[(base + e') % C.length]'(Nat.mod_lt _ (by have := hw.six_le_holeLength; omega)))) :
     IsWheel G C (Y ∪ {v}) := by
-  have := Fintype.ofFinite V
   classical
   have hC : IsHoleList G C := hw.isHoleList
   have hlen6 : 6 ≤ holeLength C := hw.six_le_holeLength
@@ -592,7 +589,6 @@ private theorem bullet_three [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
     (hxne : x₁ ≠ x₂) (hyne : y₁ ≠ y₂)
     (hpx : π x₁ = π x₂) (hpy : π y₁ = π y₂) (hpxy : π x₁ ≠ π y₁) :
     IsWheel G C (Y ∪ {v}) := by
-  have := Fintype.ofFinite V
   classical
   have hC : IsHoleList G C := hw.isHoleList
   have hn6 : 6 ≤ C.length := hw.six_le_holeLength
@@ -677,7 +673,6 @@ private theorem second_assertion [Finite V] {G : SimpleGraph V} (hBerge : IsBerg
           VertexComplete G p₃ (Y ∪ {v}) ∧
           ∀ u ∈ C, G.Adj v u → u ≠ p₁ → u ≠ p₂ → u ≠ p₃ → SameWheelParity G C Y u p₁) ∨
       IsWheel G C (Y ∪ {v}) := by
-  have := Fintype.ofFinite V
   classical
   have hC : IsHoleList G C := hw.isHoleList
   have hn6 : 6 ≤ C.length := hw.six_le_holeLength
@@ -758,7 +753,6 @@ theorem outcomes_of_arcHasInteriorNeighbour [Finite V] {G : SimpleGraph V} (hBer
           VertexComplete G p₃ (Y ∪ {v}) ∧
           ∀ u ∈ C, G.Adj v u → u ≠ p₁ → u ≠ p₂ → u ≠ p₃ → SameWheelParity G C Y u p₁) ∨
       IsWheel G C (Y ∪ {v})) :=
-  haveI := Fintype.ofFinite V
   open scoped Classical in
   ⟨exists_completeEdge_on_path hBerge hw hcl hva hvb hab,
     second_assertion hBerge hw hvC hvY hvnc hcl hva hvb hab⟩

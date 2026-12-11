@@ -50,21 +50,20 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 /-- No vertex of `L ∪ M` is complete to `(N c₁ \ {r₁}) ∪ (N c₂ \ {r₂})`. -/
-private theorem not_vertexComplete_of_mem_L_union_M {V W : Type*} [Finite V] [Finite W]
+private theorem not_vertexComplete_of_mem_L_union_M {V W : Type*}
     {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V} {φ : H.lineGraph ≃g SimpleGraph.induce K G}
     {c₁ c₂ : W} {Y : Set V} (hYanti : AnticonnectedSet G Y)
-    (hYdom : ∀ y ∈ Y, IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) y)
+    (hYdom : ∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y)
     (hYmax : ∀ (Y' : Set V), Y ⊆ Y' → AnticonnectedSet G Y' → (∀ y ∈ Y',
-      IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) y) → Y' = Y) {X X₀ X₁ : Set V}
+      IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y) → Y' = Y) {X X₀ X₁ : Set V}
     (hX : X = {x : V | VertexComplete G x Y}) (hX₀ : X₀ = X \ K)
-    (hX₁ : X₁ = X ∩ (NSet G H K φ c₁ ∪ NSet G H K φ c₂)) {L M : Set V} {r₁ r₂ : V}
+    (hX₁ : X₁ = X ∩ (vertexStar G H K φ c₁ ∪ vertexStar G H K φ c₂)) {L M : Set V} {r₁ r₂ : V}
     (hmemA : ∀ (x : V), x ∈ L ∪ M ↔ x ∉ X₀ ∪ X₁ ∪ Y)
-    (hX₂ : X ∩ (K \ (NSet G H K φ c₁ ∪ NSet G H K φ c₂)) = ∅) :
-    ∀ v ∈ L ∪ M, ¬VertexComplete G v (NSet G H K φ c₁ \ {r₁} ∪ NSet G H K φ c₂ \ {r₂}) := by
-  have := Fintype.ofFinite W
-  have := Fintype.ofFinite V
+    (hX₂ : X ∩ (K \ (vertexStar G H K φ c₁ ∪ vertexStar G H K φ c₂)) = ∅) :
+    ∀ v ∈ L ∪ M, ¬VertexComplete G v (vertexStar G H K φ c₁ \ {r₁} ∪ vertexStar G H K φ c₂ \
+        {r₂}) := by
   intro v hv hcomp
-  have hdom : IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) v := by
+  have hdom : IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) v := by
     constructor
     · intro x hx y hy
       have hxr : x = r₁ := by
@@ -85,10 +84,10 @@ private theorem not_vertexComplete_of_mem_L_union_M {V W : Type*} [Finite V] [Fi
   by_cases hvX : v ∈ X
   · refine (hmemA v).mp hv ?_
     by_cases hvK : v ∈ K
-    · by_cases hvN : v ∈ NSet G H K φ c₁ ∪ NSet G H K φ c₂
+    · by_cases hvN : v ∈ vertexStar G H K φ c₁ ∪ vertexStar G H K φ c₂
       · exact Or.inl (Or.inr (by rw [hX₁]; exact ⟨hvX, hvN⟩))
       · exfalso
-        have hmem : v ∈ X ∩ (K \ (NSet G H K φ c₁ ∪ NSet G H K φ c₂)) := ⟨hvX, hvK, hvN⟩
+        have hmem : v ∈ X ∩ (K \ (vertexStar G H K φ c₁ ∪ vertexStar G H K φ c₂)) := ⟨hvX, hvK, hvN⟩
         rw [hX₂] at hmem
         exact hmem
     · exact Or.inl (Or.inl (by rw [hX₀]; exact ⟨hvX, hvK⟩))
@@ -107,7 +106,7 @@ private theorem not_vertexComplete_of_mem_L_union_M {V W : Type*} [Finite V] [Fi
     have hanti' : AnticonnectedSet G (Y ∪ {v}) :=
       anticonnectedSet_union_singleton_of_not_adj G Y hYanti hy₀Y hy₀ hvy
     have hall : ∀ z ∈ Y ∪ ({v} : Set V),
-        IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) z := by
+        IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) z := by
       rintro z (hz | hz)
       · exact hYdom z hz
       · have hzv : z = v := hz
@@ -118,34 +117,32 @@ private theorem not_vertexComplete_of_mem_L_union_M {V W : Type*} [Finite V] [Fi
 
 /-- Any vertex of `N c₁ \ {r₁}` and any vertex of `N c₂ \ {r₂}` are joined by an even path with
 interior in `L ∪ M`. -/
-private theorem exists_even_path_through_L_union_M {V U W : Type*} [Finite V] [Finite U] [Finite W]
+private theorem exists_even_path_through_L_union_M {V U W : Type*} [Finite U] [Finite W]
     {G : SimpleGraph V} {J : SimpleGraph U} (hJ : IsKConnected J 3) {H : SimpleGraph W} {K : Set V}
     {φ : H.lineGraph ≃g SimpleGraph.induce K G} (happ : IsAppearance G J H K) {B : List W}
     {c₁ c₂ : W} (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂) (hlen : 3 ≤ trackLength B)
     {Y X X₀ X₁ Rset : Set V}
     (hRset : Rset = {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet), e ∈ trackEdges B ∧
-      x = ↑(φ ⟨e, he⟩)}) (hX₀ : X₀ = X \ K) (hX₁ : X₁ = X ∩ (NSet G H K φ c₁ ∪ NSet G H K φ c₂))
+      x = ↑(φ ⟨e, he⟩)}) (hX₀ : X₀ = X \ K) (hX₁ : X₁ = X ∩ (vertexStar G H K φ c₁ ∪ vertexStar G H
+          K φ c₂))
     {L M : Set V} {col : H.Coloring (Fin 2)} (hc₁₂ : c₁ ≠ c₂) (hc₁b : c₁ ∈ branchVertices H)
     (hc₂b : c₂ ∈ branchVertices H) (hcol : col c₁ ≠ col c₂) {r₁ r₂ : V}
-    (hr₁ : NSet G H K φ c₁ ∩ Rset = {r₁}) (hr₂ : NSet G H K φ c₂ ∩ Rset = {r₂})
+    (hr₁ : vertexStar G H K φ c₁ ∩ Rset = {r₁}) (hr₂ : vertexStar G H K φ c₂ ∩ Rset = {r₂})
     (hYK : ∀ y ∈ Y, y ∉ K) (hmemA : ∀ (x : V), x ∈ L ∪ M ↔ x ∉ X₀ ∪ X₁ ∪ Y) :
-    ∀ u ∈ NSet G H K φ c₁ \ {r₁}, ∀ v ∈ NSet G H K φ c₂ \ {r₂}, ∃ (p : List V),
+    ∀ u ∈ vertexStar G H K φ c₁ \ {r₁}, ∀ v ∈ vertexStar G H K φ c₂ \ {r₂}, ∃ (p : List V),
       IsPathFrom G p u v ∧ (∀ x ∈ interior p, x ∈ L ∪ M) ∧ Even (pathLength p) := by
-  have := Fintype.ofFinite W
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite U
   rintro u ⟨hu, hur⟩ v ⟨hv, hvr⟩
   obtain ⟨e, he, hec, rfl⟩ := hu
   obtain ⟨f, hf, hfc, rfl⟩ := hv
   have hn₁ : e ∉ trackEdges B := by
     intro hcon
-    have hmem : (↑(φ ⟨e, he⟩) : V) ∈ NSet G H K φ c₁ ∩ Rset :=
+    have hmem : (↑(φ ⟨e, he⟩) : V) ∈ vertexStar G H K φ c₁ ∩ Rset :=
       ⟨⟨e, he, hec, rfl⟩, by rw [hRset]; exact ⟨e, he, hcon, rfl⟩⟩
     rw [hr₁] at hmem
     exact hur hmem
   have hn₂ : f ∉ trackEdges B := by
     intro hcon
-    have hmem : (↑(φ ⟨f, hf⟩) : V) ∈ NSet G H K φ c₂ ∩ Rset :=
+    have hmem : (↑(φ ⟨f, hf⟩) : V) ∈ vertexStar G H K φ c₂ ∩ Rset :=
       ⟨⟨f, hf, hfc, rfl⟩, by rw [hRset]; exact ⟨f, hf, hcon, rfl⟩⟩
     rw [hr₂] at hmem
     exact hvr hmem
@@ -170,35 +167,35 @@ private theorem false_of_odd_antipath_len_four {V W : Type*} [Finite V] {G : Sim
     {H : SimpleGraph W} {K : Set V} {φ : H.lineGraph ≃g SimpleGraph.induce K G} {c₁ c₂ : W}
     {Y X₀ X₁ L M : Set V} (hgoal : ¬AdmitsBalancedSkewPartition G) {r₁ r₂ : V}
     (hAB : IsSkewPartition G (L ∪ M) (X₀ ∪ X₁ ∪ Y))
-    (hWsub : NSet G H K φ c₁ \ {r₁} ∪ NSet G H K φ c₂ \ {r₂} ⊆ X₀ ∪ X₁ ∪ Y)
+    (hWsub : vertexStar G H K φ c₁ \ {r₁} ∪ vertexStar G H K φ c₂ \ {r₂} ⊆ X₀ ∪ X₁ ∪ Y)
     {A₁ : Set V} (hA₁comp : IsComponent G (L ∪ M) A₁)
-    (hpath : ∀ u ∈ NSet G H K φ c₁ \ {r₁} ∪ NSet G H K φ c₂ \ {r₂},
-      ∀ v ∈ NSet G H K φ c₁ \ {r₁} ∪ NSet G H K φ c₂ \ {r₂}, ¬G.Adj u v →
+    (hpath : ∀ u ∈ vertexStar G H K φ c₁ \ {r₁} ∪ vertexStar G H K φ c₂ \ {r₂},
+      ∀ v ∈ vertexStar G H K φ c₁ \ {r₁} ∪ vertexStar G H K φ c₂ \ {r₂}, ¬G.Adj u v →
       (∃ x ∈ A₁, G.Adj u x) → (∃ x ∈ A₁, G.Adj v x) →
       ∃ (p : List V), IsPathFrom G p u v ∧ (∀ x ∈ interior p, x ∈ L ∪ M) ∧ Even (pathLength p))
     {u v : V} (hu : u ∈ A₁) (hv : v ∈ A₁) (hadjuv : G.Adj u v)
     {p : List V} (hp : IsPathFrom Gᶜ p u v) (hlen4 : p.length = 4)
-    (hint : ∀ x ∈ interior p, x ∈ NSet G H K φ c₁ \ {r₁} ∪ NSet G H K φ c₂ \ {r₂}) :
+    (hint : ∀ x ∈ interior p, x ∈ vertexStar G H K φ c₁ \ {r₁} ∪ vertexStar G H K φ c₂ \ {r₂}) :
     False := by
   have hnd : p.Nodup := hp.nodup
   have he0 : p[0]'(by omega) = u := getElem_zero_of_head? hp.head?_eq (by omega)
   have he3 : p[3]'(by omega) = v := by
     have h := getElem_last_of_getLast? hp.getLast?_eq (by omega : 0 < p.length)
     rwa [getElem_eq_of_index_eq p (by omega : p.length - 1 = 3) (by omega) (by omega)] at h
-  have hw1 : p[1]'(by omega) ∈ (NSet G H K φ c₁ \ {r₁}) ∪ (NSet G H K φ c₂ \ {r₂}) :=
+  have hw1 : p[1]'(by omega) ∈ (vertexStar G H K φ c₁ \ {r₁}) ∪ (vertexStar G H K φ c₂ \ {r₂}) :=
     hint _ (mem_trackInterior_getElem p 0 (by omega))
-  have hw2 : p[2]'(by omega) ∈ (NSet G H K φ c₁ \ {r₁}) ∪ (NSet G H K φ c₂ \ {r₂}) :=
+  have hw2 : p[2]'(by omega) ∈ (vertexStar G H K φ c₁ \ {r₁}) ∪ (vertexStar G H K φ c₂ \ {r₂}) :=
     hint _ (mem_trackInterior_getElem p 1 (by omega))
   have a01 : Gᶜ.Adj (p[0]'(by omega)) (p[1]'(by omega)) :=
-    (hp.adj_iff 0 1 (by omega) (by omega)).mpr (Or.inl rfl)
+    (hp.adj_iff (i := 0) (j := 1) (by omega) (by omega)).mpr (Or.inl rfl)
   have a12 : Gᶜ.Adj (p[1]'(by omega)) (p[2]'(by omega)) :=
-    (hp.adj_iff 1 2 (by omega) (by omega)).mpr (Or.inl rfl)
+    (hp.adj_iff (i := 1) (j := 2) (by omega) (by omega)).mpr (Or.inl rfl)
   have a23 : Gᶜ.Adj (p[2]'(by omega)) (p[3]'(by omega)) :=
-    (hp.adj_iff 2 3 (by omega) (by omega)).mpr (Or.inl rfl)
+    (hp.adj_iff (i := 2) (j := 3) (by omega) (by omega)).mpr (Or.inl rfl)
   have n02 : ¬ Gᶜ.Adj (p[0]'(by omega)) (p[2]'(by omega)) := fun h => by
-    have := (hp.adj_iff 0 2 (by omega) (by omega)).mp h; omega
+    have := (hp.adj_iff (i := 0) (j := 2) (by omega) (by omega)).mp h; omega
   have n13 : ¬ Gᶜ.Adj (p[1]'(by omega)) (p[3]'(by omega)) := fun h => by
-    have := (hp.adj_iff 1 3 (by omega) (by omega)).mp h; omega
+    have := (hp.adj_iff (i := 1) (j := 3) (by omega) (by omega)).mp h; omega
   have hne : ∀ (i j : ℕ) (hi : i < p.length) (hj : j < p.length), i ≠ j → p[i]'hi ≠ p[j]'hj :=
     fun i j hi hj hij h => hij (hnd.getElem_inj_iff.mp h)
   have g13 : G.Adj (p[1]'(by omega)) (p[3]'(by omega)) := by
@@ -245,13 +242,13 @@ private theorem false_of_antipath_length_ge_six {V : Type*} {G : SimpleGraph V}
   have hm3 := hint _ (mem_trackInterior_getElem p 2 (by omega))
   have hm4 := hint _ (mem_trackInterior_getElem p 3 (by omega))
   have a12 : Gᶜ.Adj (p[1]'(by omega)) (p[2]'(by omega)) :=
-    (hp.adj_iff 1 2 (by omega) (by omega)).mpr (Or.inl rfl)
+    (hp.adj_iff (i := 1) (j := 2) (by omega) (by omega)).mpr (Or.inl rfl)
   have a23 : Gᶜ.Adj (p[2]'(by omega)) (p[3]'(by omega)) :=
-    (hp.adj_iff 2 3 (by omega) (by omega)).mpr (Or.inl rfl)
+    (hp.adj_iff (i := 2) (j := 3) (by omega) (by omega)).mpr (Or.inl rfl)
   have a34 : Gᶜ.Adj (p[3]'(by omega)) (p[4]'(by omega)) :=
-    (hp.adj_iff 3 4 (by omega) (by omega)).mpr (Or.inl rfl)
+    (hp.adj_iff (i := 3) (j := 4) (by omega) (by omega)).mpr (Or.inl rfl)
   have n14 : ¬ Gᶜ.Adj (p[1]'(by omega)) (p[4]'(by omega)) := fun h => by
-    have := (hp.adj_iff 1 4 (by omega) (by omega)).mp h; omega
+    have := (hp.adj_iff (i := 1) (j := 4) (by omega) (by omega)).mp h; omega
   rcases hpart _ hm1 _ hm2 a12 with ⟨q1, q2⟩ | ⟨q1, q2⟩
   · rcases hpart _ hm2 _ hm3 a23 with ⟨q2', q3⟩ | ⟨q2', q3⟩
     · exact hdisj _ q2' q2
@@ -270,33 +267,36 @@ private theorem exists_even_antipath_of_adj {V W : Type*} [Finite V] {G : Simple
     (hG : IsBerge G) {H : SimpleGraph W} {K : Set V} {φ : H.lineGraph ≃g SimpleGraph.induce K G}
     {c₁ c₂ : W} {Y X₀ X₁ L M : Set V} (hgoal : ¬AdmitsBalancedSkewPartition G) {r₁ r₂ : V}
     (hmemA : ∀ (x : V), x ∈ L ∪ M ↔ x ∉ X₀ ∪ X₁ ∪ Y) (hAB : IsSkewPartition G (L ∪ M) (X₀ ∪ X₁ ∪ Y))
-    (hWanti : AnticonnectedSet G (NSet G H K φ c₁ \ {r₁} ∪ NSet G H K φ c₂ \ {r₂}))
-    (hWsub : NSet G H K φ c₁ \ {r₁} ∪ NSet G H K φ c₂ \ {r₂} ⊆ X₀ ∪ X₁ ∪ Y)
-    (hPdisj12 : ∀ x ∈ NSet G H K φ c₁ \ {r₁}, x ∉ NSet G H K φ c₂ \ {r₂}) {A₁ : Set V}
+    (hWanti : AnticonnectedSet G (vertexStar G H K φ c₁ \ {r₁} ∪ vertexStar G H K φ c₂ \ {r₂}))
+    (hWsub : vertexStar G H K φ c₁ \ {r₁} ∪ vertexStar G H K φ c₂ \ {r₂} ⊆ X₀ ∪ X₁ ∪ Y)
+    (hPdisj12 : ∀ x ∈ vertexStar G H K φ c₁ \ {r₁}, x ∉ vertexStar G H K φ c₂ \ {r₂}) {A₁ : Set V}
     (hA₁comp : IsComponent G (L ∪ M) A₁)
-    (hpath : ∀ u ∈ NSet G H K φ c₁ \ {r₁} ∪ NSet G H K φ c₂ \ {r₂},
-      ∀ v ∈ NSet G H K φ c₁ \ {r₁} ∪ NSet G H K φ c₂ \ {r₂}, ¬G.Adj u v → (∃ x ∈ A₁, G.Adj u x) →
+    (hpath : ∀ u ∈ vertexStar G H K φ c₁ \ {r₁} ∪ vertexStar G H K φ c₂ \ {r₂},
+      ∀ v ∈ vertexStar G H K φ c₁ \ {r₁} ∪ vertexStar G H K φ c₂ \ {r₂}, ¬G.Adj u v → (∃ x ∈ A₁,
+          G.Adj u x) →
       (∃ x ∈ A₁, G.Adj v x) → ∃ (p : List V), IsPathFrom G p u v ∧ (∀ x ∈ interior p,
       x ∈ L ∪ M) ∧ Even (pathLength p))
-    (hpart : ∀ x ∈ NSet G H K φ c₁ \ {r₁} ∪ NSet G H K φ c₂ \ {r₂},
-      ∀ y ∈ NSet G H K φ c₁ \ {r₁} ∪ NSet G H K φ c₂ \ {r₂}, Gᶜ.Adj x y →
-      x ∈ NSet G H K φ c₁ \ {r₁} ∧ y ∈ NSet G H K φ c₂ \ {r₂} ∨ x ∈ NSet G H K φ c₂ \ {r₂} ∧
-      y ∈ NSet G H K φ c₁ \ {r₁})
-    (hcross : ∀ x ∈ NSet G H K φ c₁ \ {r₁}, ∀ y ∈ NSet G H K φ c₂ \ {r₂}, Gᶜ.Adj x y) :
-    ∀ u ∈ A₁, ∀ v ∈ A₁, G.Adj u v → (∃ w ∈ NSet G H K φ c₁ \ {r₁} ∪ NSet G H K φ c₂ \ {r₂},
-      ¬G.Adj u w) → (∃ w ∈ NSet G H K φ c₁ \ {r₁} ∪ NSet G H K φ c₂ \ {r₂}, ¬G.Adj v w) →
+    (hpart : ∀ x ∈ vertexStar G H K φ c₁ \ {r₁} ∪ vertexStar G H K φ c₂ \ {r₂},
+      ∀ y ∈ vertexStar G H K φ c₁ \ {r₁} ∪ vertexStar G H K φ c₂ \ {r₂}, Gᶜ.Adj x y →
+      x ∈ vertexStar G H K φ c₁ \ {r₁} ∧ y ∈ vertexStar G H K φ c₂ \ {r₂} ∨ x ∈ vertexStar G H K φ
+          c₂ \ {r₂} ∧
+      y ∈ vertexStar G H K φ c₁ \ {r₁})
+    (hcross : ∀ x ∈ vertexStar G H K φ c₁ \ {r₁}, ∀ y ∈ vertexStar G H K φ c₂ \ {r₂}, Gᶜ.Adj x y) :
+    ∀ u ∈ A₁, ∀ v ∈ A₁, G.Adj u v → (∃ w ∈ vertexStar G H K φ c₁ \ {r₁} ∪ vertexStar G H K φ c₂
+        \ {r₂},
+      ¬G.Adj u w) → (∃ w ∈ vertexStar G H K φ c₁ \ {r₁} ∪ vertexStar G H K φ c₂ \ {r₂}, ¬G.Adj
+          v w) →
       ∃ (p : List V), IsAntipathFrom G p u v ∧ (∀ x ∈ interior p, x ∈ X₀ ∪ X₁ ∪ Y) ∧
       Even (pathLength p) := by
-  have := Fintype.ofFinite V
   rintro u hu v hv hadjuv ⟨wu, hwu, hnu⟩ ⟨wv, hwv, hnv⟩
-  have huW : u ∉ (NSet G H K φ c₁ \ {r₁}) ∪ (NSet G H K φ c₂ \ {r₂}) :=
+  have huW : u ∉ (vertexStar G H K φ c₁ \ {r₁}) ∪ (vertexStar G H K φ c₂ \ {r₂}) :=
     fun h => (hmemA u).mp (hA₁comp.1 hu) (hWsub h)
-  have hvW : v ∉ (NSet G H K φ c₁ \ {r₁}) ∪ (NSet G H K φ c₂ \ {r₂}) :=
+  have hvW : v ∉ (vertexStar G H K φ c₁ \ {r₁}) ∪ (vertexStar G H K φ c₂ \ {r₂}) :=
     fun h => (hmemA v).mp (hA₁comp.1 hv) (hWsub h)
   have hnadjc : ¬ Gᶜ.Adj u v := fun h => ((SimpleGraph.compl_adj G u v).mp h).2 hadjuv
-  have hattu : ∃ f ∈ (NSet G H K φ c₁ \ {r₁}) ∪ (NSet G H K φ c₂ \ {r₂}), Gᶜ.Adj u f :=
+  have hattu : ∃ f ∈ (vertexStar G H K φ c₁ \ {r₁}) ∪ (vertexStar G H K φ c₂ \ {r₂}), Gᶜ.Adj u f :=
     ⟨wu, hwu, (SimpleGraph.compl_adj G u wu).mpr ⟨fun h => huW (h ▸ hwu), hnu⟩⟩
-  have hattv : ∃ f ∈ (NSet G H K φ c₁ \ {r₁}) ∪ (NSet G H K φ c₂ \ {r₂}), Gᶜ.Adj v f :=
+  have hattv : ∃ f ∈ (vertexStar G H K φ c₁ \ {r₁}) ∪ (vertexStar G H K φ c₂ \ {r₂}), Gᶜ.Adj v f :=
     ⟨wv, hwv, (SimpleGraph.compl_adj G v wv).mpr ⟨fun h => hvW (h ▸ hwv), hnv⟩⟩
   obtain ⟨p, hp, h3, hint, -, -, -⟩ :=
     exists_path_interior_attached (G := Gᶜ) hWanti hadjuv.ne hnadjc hattu hattv
@@ -320,19 +320,16 @@ private theorem skewPartition_and_anticomponent_of_separation {V U W : Type*} [F
     (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B) (hc₁₂ : c₁ ≠ c₂)
     (hc₁b : c₁ ∈ branchVertices H) (hc₂b : c₂ ∈ branchVertices H)
     {Y : Set V} (hYne : Y.Nonempty) (hYanti : AnticonnectedSet G Y)
-    (hYdom : ∀ y ∈ Y, IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) y)
+    (hYdom : ∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y)
     {X X₀ X₁ Rset S T L M : Set V} (hX : X = {x : V | VertexComplete G x Y})
     (hRset : Rset = {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
       e ∈ trackEdges B ∧ x = (↑(φ ⟨e, he⟩) : V)})
-    (hX₀ : X₀ = X \ K) (hX₁ : X₁ = X ∩ (NSet G H K φ c₁ ∪ NSet G H K φ c₂))
+    (hX₀ : X₀ = X \ K) (hX₁ : X₁ = X ∩ (vertexStar G H K φ c₁ ∪ vertexStar G H K φ c₂))
     (hS : S = Rset \ X₁) (hT : T = (K \ Rset) \ X₁)
     (hLM : L ∪ M = (X₀ ∪ X₁ ∪ Y)ᶜ) (hLMdisj : Disjoint L M)
     (hLManti : G.IsAntiCompleteBetween L M) (hSL : S ⊆ L) (hTM : T ⊆ M) :
     (L ∪ M).Nonempty ∧ IsSkewPartition G (L ∪ M) (X₀ ∪ X₁ ∪ Y) ∧
       IsAnticomponent G (X₀ ∪ X₁ ∪ Y) Y := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   classical
   have hXsub : X₀ ∪ X₁ ⊆ X := by
     rintro x (h | h)
@@ -406,10 +403,10 @@ private theorem skewPartition_and_anticomponent_of_separation {V U W : Type*} [F
 even path with interior in `L ∪ M`. -/
 private theorem even_path_in_kernel_of_nonadj {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
     {K : Set V} {φ : H.lineGraph ≃g G.induce K} {c₁ c₂ : W} {r₁ r₂ : V} {L M : Set V}
-    (hpathgen : ∀ u ∈ NSet G H K φ c₁ \ {r₁}, ∀ v ∈ NSet G H K φ c₂ \ {r₂},
+    (hpathgen : ∀ u ∈ vertexStar G H K φ c₁ \ {r₁}, ∀ v ∈ vertexStar G H K φ c₂ \ {r₂},
       ∃ p : List V, IsPathFrom G p u v ∧ (∀ x ∈ interior p, x ∈ L ∪ M) ∧ Even (pathLength p)) :
-    ∀ u ∈ (NSet G H K φ c₁ \ {r₁}) ∪ (NSet G H K φ c₂ \ {r₂}),
-      ∀ v ∈ (NSet G H K φ c₁ \ {r₁}) ∪ (NSet G H K φ c₂ \ {r₂}), ¬ G.Adj u v →
+    ∀ u ∈ (vertexStar G H K φ c₁ \ {r₁}) ∪ (vertexStar G H K φ c₂ \ {r₂}),
+      ∀ v ∈ (vertexStar G H K φ c₁ \ {r₁}) ∪ (vertexStar G H K φ c₂ \ {r₂}), ¬ G.Adj u v →
       ∃ p : List V, IsPathFrom G p u v ∧ (∀ x ∈ interior p, x ∈ L ∪ M) ∧ Even (pathLength p) := by
   intro u hu v hv hnadjuv
   by_cases huv : u = v
@@ -438,28 +435,25 @@ theorem balancedSkewPartition_of_separation_of_cliques_complete {V U W : Type*} 
     (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
     (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B)
     (Y : Set V) (hYne : Y.Nonempty) (hYanti : AnticonnectedSet G Y)
-    (hYdom : ∀ y ∈ Y, IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) y)
+    (hYdom : ∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y)
     (hYmax : ∀ Y' : Set V, Y ⊆ Y' → AnticonnectedSet G Y' →
-      (∀ y ∈ Y', IsDominantFor G (NSet G H K φ c₁) (NSet G H K φ c₂) y) → Y' = Y)
+      (∀ y ∈ Y', IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y) → Y' = Y)
     (X X₀ X₁ Rset S T : Set V)
     (hX : X = {x : V | VertexComplete G x Y})
     (hRset : Rset = {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
       e ∈ trackEdges B ∧ x = (↑(φ ⟨e, he⟩) : V)})
     (hX₀ : X₀ = X \ K)
-    (hX₁ : X₁ = X ∩ (NSet G H K φ c₁ ∪ NSet G H K φ c₂))
+    (hX₁ : X₁ = X ∩ (vertexStar G H K φ c₁ ∪ vertexStar G H K φ c₂))
     (hS : S = Rset \ X₁) (hT : T = (K \ Rset) \ X₁)
     (L M : Set V)
     (hLM : L ∪ M = (X₀ ∪ X₁ ∪ Y)ᶜ) (hLMdisj : Disjoint L M)
     (hLManti : G.IsAntiCompleteBetween L M) (hSL : S ⊆ L) (hTM : T ⊆ M)
     (hsideSubset : ∀ r₁ r₂ : V,
-      NSet G H K φ c₁ ∩ Rset = {r₁} → NSet G H K φ c₂ ∩ Rset = {r₂} →
-      X ∩ (K \ (NSet G H K φ c₁ ∪ NSet G H K φ c₂)) = ∅ →
-      (NSet G H K φ c₁ \ {r₁} ⊆ X₁) ∧
-        (NSet G H K φ c₂ \ {r₂} ⊆ X₁)) :
+      vertexStar G H K φ c₁ ∩ Rset = {r₁} → vertexStar G H K φ c₂ ∩ Rset = {r₂} →
+      X ∩ (K \ (vertexStar G H K φ c₁ ∪ vertexStar G H K φ c₂)) = ∅ →
+      (vertexStar G H K φ c₁ \ {r₁} ⊆ X₁) ∧
+        (vertexStar G H K φ c₂ \ {r₂} ⊆ X₁)) :
     AdmitsBalancedSkewPartition G := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   classical
   by_contra hgoal
   obtain ⟨col⟩ := happ.isBipartiteSubdivision.2
@@ -476,7 +470,7 @@ theorem balancedSkewPartition_of_separation_of_cliques_complete {V U W : Type*} 
       hYne hYanti hYdom hX hRset hX₀ hX₁ hS hT hLM hLMdisj hLManti hSL hTM
   by_cases hloose : IsLooseSkewPartition G (L ∪ M) (X₀ ∪ X₁ ∪ Y)
   · exact hgoal (balancedSkewPartition_of_loose G hG ⟨_, _, hloose⟩)
-  have hX₂ : X ∩ (K \ (NSet G H K φ c₁ ∪ NSet G H K φ c₂)) = ∅ := by
+  have hX₂ : X ∩ (K \ (vertexStar G H K φ c₁ ∪ vertexStar G H K φ c₂)) = ∅ := by
     rw [Set.eq_empty_iff_forall_notMem]
     rintro x ⟨hxX, hxK, hxN⟩
     refine hloose ⟨hAB, Or.inr ⟨x, ?_, Y, hYcomp, by rw [hX] at hxX; exact hxX⟩⟩
@@ -486,37 +480,38 @@ theorem balancedSkewPartition_of_separation_of_cliques_complete {V U W : Type*} 
     · rw [hX₁] at h; exact hxN h.2
     · exact hYK x h hxK
   obtain ⟨h3₁, h3₂⟩ := hsideSubset r₁ r₂ hr₁ hr₂ hX₂
-  have hNanti : G.IsAntiCompleteBetween (NSet G H K φ c₁) (NSet G H K φ c₂) :=
+  have hNanti : G.IsAntiCompleteBetween (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) :=
     nset_anticomplete col G K φ hcol hnadj
-  have hP₁ne : (NSet G H K φ c₁ \ {r₁}).Nonempty := by
+  have hP₁ne : (vertexStar G H K φ c₁ \ {r₁}).Nonempty := by
     obtain ⟨x, hx, hxr⟩ := nset_ne G H K φ c₁ hc₁b r₁; exact ⟨x, hx, hxr⟩
-  have hP₂ne : (NSet G H K φ c₂ \ {r₂}).Nonempty := by
+  have hP₂ne : (vertexStar G H K φ c₂ \ {r₂}).Nonempty := by
     obtain ⟨x, hx, hxr⟩ := nset_ne G H K φ c₂ hc₂b r₂; exact ⟨x, hx, hxr⟩
-  have hWanti : AnticonnectedSet G ((NSet G H K φ c₁ \ {r₁}) ∪ (NSet G H K φ c₂ \ {r₂})) :=
+  have hWanti : AnticonnectedSet G ((vertexStar G H K φ c₁ \ {r₁}) ∪ (vertexStar G H K φ c₂ \
+      {r₂})) :=
     anticonnectedSet_union_of_anticomplete G _ _ (fun x hx y hy => hNanti hx.1 hy.1) hP₁ne hP₂ne
-  have hWsub : (NSet G H K φ c₁ \ {r₁}) ∪ (NSet G H K φ c₂ \ {r₂}) ⊆ X₀ ∪ X₁ ∪ Y := by
+  have hWsub : (vertexStar G H K φ c₁ \ {r₁}) ∪ (vertexStar G H K φ c₂ \ {r₂}) ⊆ X₀ ∪ X₁ ∪ Y := by
     rintro x (hx | hx)
     · exact Or.inl (Or.inr (h3₁ hx))
     · exact Or.inl (Or.inr (h3₂ hx))
-  have hPdisj12 : ∀ x, x ∈ NSet G H K φ c₁ \ {r₁} → x ∉ NSet G H K φ c₂ \ {r₂} :=
+  have hPdisj12 : ∀ x, x ∈ vertexStar G H K φ c₁ \ {r₁} → x ∉ vertexStar G H K φ c₂ \ {r₂} :=
     fun x hx hx2 => nset_disjoint G K φ hc₁₂ hnadj x hx.1 hx2.1
   have hnoWcomp := not_vertexComplete_of_mem_L_union_M (r₁ := r₁) (r₂ := r₂)
     hYanti hYdom hYmax hX hX₀ hX₁ hmemA hX₂
   obtain ⟨A₁, hA₁comp, -⟩ := exists_isComponent_mem G (L ∪ M) hs₀A
   have hkernel : IsKernel G (L ∪ M) (X₀ ∪ X₁ ∪ Y)
-      ((NSet G H K φ c₁ \ {r₁}) ∪ (NSet G H K φ c₂ \ {r₂})) :=
+      ((vertexStar G H K φ c₁ \ {r₁}) ∪ (vertexStar G H K φ c₂ \ {r₂})) :=
     ⟨hAB, hWanti, hWsub, A₁, hA₁comp, fun v hv => hnoWcomp v (hA₁comp.1 hv)⟩
   have hpathgen := exists_even_path_through_L_union_M hJ happ hbranch hfrom hlen hRset hX₀ hX₁
     hc₁₂ hc₁b hc₂b hcol hr₁ hr₂ hYK hmemA
-  have hpath : ∀ u ∈ (NSet G H K φ c₁ \ {r₁}) ∪ (NSet G H K φ c₂ \ {r₂}),
-      ∀ v ∈ (NSet G H K φ c₁ \ {r₁}) ∪ (NSet G H K φ c₂ \ {r₂}), ¬ G.Adj u v →
+  have hpath : ∀ u ∈ (vertexStar G H K φ c₁ \ {r₁}) ∪ (vertexStar G H K φ c₂ \ {r₂}),
+      ∀ v ∈ (vertexStar G H K φ c₁ \ {r₁}) ∪ (vertexStar G H K φ c₂ \ {r₂}), ¬ G.Adj u v →
       (∃ x ∈ A₁, G.Adj u x) → (∃ x ∈ A₁, G.Adj v x) →
       ∃ p : List V, IsPathFrom G p u v ∧ (∀ x ∈ interior p, x ∈ L ∪ M) ∧ Even (pathLength p) :=
     fun u hu v hv hnadjuv _ _ => even_path_in_kernel_of_nonadj hpathgen u hu v hv hnadjuv
-  have hpart : ∀ x ∈ (NSet G H K φ c₁ \ {r₁}) ∪ (NSet G H K φ c₂ \ {r₂}),
-      ∀ y ∈ (NSet G H K φ c₁ \ {r₁}) ∪ (NSet G H K φ c₂ \ {r₂}), Gᶜ.Adj x y →
-      (x ∈ NSet G H K φ c₁ \ {r₁} ∧ y ∈ NSet G H K φ c₂ \ {r₂}) ∨
-      (x ∈ NSet G H K φ c₂ \ {r₂} ∧ y ∈ NSet G H K φ c₁ \ {r₁}) := by
+  have hpart : ∀ x ∈ (vertexStar G H K φ c₁ \ {r₁}) ∪ (vertexStar G H K φ c₂ \ {r₂}),
+      ∀ y ∈ (vertexStar G H K φ c₁ \ {r₁}) ∪ (vertexStar G H K φ c₂ \ {r₂}), Gᶜ.Adj x y →
+      (x ∈ vertexStar G H K φ c₁ \ {r₁} ∧ y ∈ vertexStar G H K φ c₂ \ {r₂}) ∨
+      (x ∈ vertexStar G H K φ c₂ \ {r₂} ∧ y ∈ vertexStar G H K φ c₁ \ {r₁}) := by
     rintro x (hx | hx) y (hy | hy) hadj
     · exact absurd (nset_clique G H K φ c₁ x hx.1 y hy.1
         ((SimpleGraph.compl_adj G x y).mp hadj).1) ((SimpleGraph.compl_adj G x y).mp hadj).2
@@ -524,13 +519,14 @@ theorem balancedSkewPartition_of_separation_of_cliques_complete {V U W : Type*} 
     · exact Or.inr ⟨hx, hy⟩
     · exact absurd (nset_clique G H K φ c₂ x hx.1 y hy.1
         ((SimpleGraph.compl_adj G x y).mp hadj).1) ((SimpleGraph.compl_adj G x y).mp hadj).2
-  have hcross : ∀ x ∈ NSet G H K φ c₁ \ {r₁}, ∀ y ∈ NSet G H K φ c₂ \ {r₂}, Gᶜ.Adj x y :=
+  have hcross : ∀ x ∈ vertexStar G H K φ c₁ \ {r₁}, ∀ y ∈ vertexStar G H K φ c₂ \ {r₂}, Gᶜ.Adj
+      x y :=
     fun x hx y hy => (SimpleGraph.compl_adj G x y).mpr
       ⟨fun h => hPdisj12 x hx (h ▸ hy), hNanti hx.1 hy.1⟩
   have hantipath :=
     exists_even_antipath_of_adj hG hgoal hmemA hAB hWanti hWsub hPdisj12 hA₁comp hpath hpart hcross
   exact hgoal (balancedSkewPartition_of_kernel_parity G hG (L ∪ M) (X₀ ∪ X₁ ∪ Y)
-    ((NSet G H K φ c₁ \ {r₁}) ∪ (NSet G H K φ c₂ \ {r₂})) A₁ hAB hkernel hA₁comp hpath
+    ((vertexStar G H K φ c₁ \ {r₁}) ∪ (vertexStar G H K φ c₂ \ {r₂})) A₁ hAB hkernel hA₁comp hpath
     hantipath)
 
 end PaperLib.PerfectGraph

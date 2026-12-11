@@ -56,7 +56,6 @@ theorem odd_prefix_of_first_complete [Finite V] (G : SimpleGraph V) (hG : IsBerg
     (b : V) (hbQ : VertexComplete G b Q)
     (hbanti : ∀ (k : ℕ) (hk : k < R.length), k < i → ¬ G.Adj b (R[k]'hk)) :
     Odd i := by
-  have := Fintype.ofFinite V
   classical
   have h0len : 0 < R.length := by omega
   -- the initial stretch `a₀`-`S`-`s` of `R`
@@ -152,7 +151,6 @@ theorem odd_suffix_of_last_complete [Finite V] (G : SimpleGraph V) (hG : IsBerge
     (b : V) (hbQ : VertexComplete G b Q)
     (hbanti : ∀ (k : ℕ) (hk : k < R.length), i < k → ¬ G.Adj b (R[k]'hk)) :
     Odd (R.length - 1 - i) := by
-  have := Fintype.ofFinite V
   classical
   have hrevlen : R.reverse.length = R.length := List.length_reverse
   have hrev : ∀ (k : ℕ) (hk : k < R.reverse.length),

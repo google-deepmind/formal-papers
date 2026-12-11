@@ -71,7 +71,6 @@ theorem wheel_or_triple_of_opposite_attachments [Finite V] (G : SimpleGraph V) (
       ∃ P : List V, IsPathFrom G P p₁ p₃ ∧ (∀ x ∈ interior P, x ∈ F) ∧
         ∀ x ∈ interior P, ∀ u ∈ C, u ≠ p₁ → u ≠ p₂ → u ≠ p₃ → ¬ G.Adj x u) := by
   classical
-  have := Fintype.ofFinite V
   subst hX
   exact outcome_of_attachment_facts hG hwheel
     (attachment_sets_not_both_mixed G)

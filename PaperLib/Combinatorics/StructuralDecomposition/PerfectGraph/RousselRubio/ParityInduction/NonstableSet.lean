@@ -156,7 +156,7 @@ private theorem exists_longest_antipath [Finite V] (G : SimpleGraph V) (T : Set 
   have hbdd : BddAbove Lset := by
     refine ⟨Fintype.card V, ?_⟩
     rintro n ⟨R, c, d, hR, hRT, rfl⟩
-    have hnd : R.Nodup := path_nodup hR.1
+    have hnd : R.Nodup := hR.1.nodup
     have := hnd.length_le_card
     simp only [pathLength]
     omega
@@ -442,16 +442,16 @@ private theorem both_ends_deletion_anticonnected {G : SimpleGraph V}
 /-! ### The positional complete-edge index set -/
 
 /-- The set `I(G,S,P)` of indices `i` such that the edge `P[i]P[i+1]` is `S`-complete. -/
-private def EIdx (G : SimpleGraph V) (S : Set V) (P : List V) : Set ℕ :=
+private def edgeCompleteIndices (G : SimpleGraph V) (S : Set V) (P : List V) : Set ℕ :=
   {i | i + 1 < P.length ∧ ∃ a b : V, P[i]? = some a ∧ P[i + 1]? = some b ∧
     EdgeComplete G S a b}
 
-private theorem EIdx_lt {G : SimpleGraph V} {S : Set V} {P : List V} {i : ℕ}
-    (h : i ∈ EIdx G S P) : i + 1 < P.length := h.1
+private theorem edgeCompleteIndices_lt {G : SimpleGraph V} {S : Set V} {P : List V} {i : ℕ}
+    (h : i ∈ edgeCompleteIndices G S P) : i + 1 < P.length := h.1
 
-private theorem mem_EIdx_iff {G : SimpleGraph V} {S : Set V} {P : List V} {i : ℕ}
+private theorem mem_edgeCompleteIndices_iff {G : SimpleGraph V} {S : Set V} {P : List V} {i : ℕ}
     (hP : IsPathList G P) (hi : i + 1 < P.length) :
-    i ∈ EIdx G S P ↔
+    i ∈ edgeCompleteIndices G S P ↔
       (VertexComplete G (P[i]'(by omega)) S ∧ VertexComplete G (P[i + 1]'hi) S) := by
   constructor
   · rintro ⟨-, a, b, ha, hb, _, h1, h2⟩
@@ -464,15 +464,15 @@ private theorem mem_EIdx_iff {G : SimpleGraph V} {S : Set V} {P : List V} {i : �
     refine ⟨hi, _, _, List.getElem?_eq_getElem (by omega), List.getElem?_eq_getElem hi,
       path_adj_succ hP hi, h1, h2⟩
 
-private theorem EIdx_mono {G : SimpleGraph V} {S S' : Set V} {P : List V}
-    (h : S ⊆ S') : EIdx G S' P ⊆ EIdx G S P := by
+private theorem edgeCompleteIndices_mono {G : SimpleGraph V} {S S' : Set V} {P : List V}
+    (h : S ⊆ S') : edgeCompleteIndices G S' P ⊆ edgeCompleteIndices G S P := by
   rintro i ⟨hi, a, b, ha, hb, hadj, h1, h2⟩
   exact ⟨hi, a, b, ha, hb, hadj, fun x hx => h1 x (h hx), fun x hx => h2 x (h hx)⟩
 
-private theorem EIdx_finite {G : SimpleGraph V} {S : Set V} {P : List V} :
-    (EIdx G S P).Finite :=
+private theorem edgeCompleteIndices_finite {G : SimpleGraph V} {S : Set V} {P : List V} :
+    (edgeCompleteIndices G S P).Finite :=
   Set.Finite.subset (Set.finite_Iio P.length) (fun i hi => by
-    have := EIdx_lt hi; simp only [Set.mem_Iio]; omega)
+    have := edgeCompleteIndices_lt hi; simp only [Set.mem_Iio]; omega)
 
 /-! ### Four ambient-complement cycles -/
 
@@ -782,12 +782,13 @@ private theorem false_of_even_antipath_separated_edges {G : SimpleGraph V} (hG :
     (hnoInt : ∀ z ∈ interior P, ¬ VertexComplete G z T)
     {Q : List V} {u v : V} (hQp : IsAntipathFrom G Q u v) (hQT : ∀ x ∈ Q, x ∈ T)
     (hk2 : 2 ≤ pathLength Q) (hkeven : Even (pathLength Q))
-    {i j : ℕ} (hiA : i ∈ EIdx G (T \ {u}) P) (hjB : j ∈ EIdx G (T \ {v}) P)
+    {i j : ℕ} (hiA : i ∈ edgeCompleteIndices G (T \ {u}) P) (hjB : j ∈ edgeCompleteIndices G (T \
+        {v}) P)
     (horder : i + 1 < j) : False := by
-  have hilt : i + 1 < P.length := EIdx_lt hiA
-  have hjlt : j + 1 < P.length := EIdx_lt hjB
-  obtain ⟨hca0, hca1⟩ := (mem_EIdx_iff hP.isPathList hilt).mp hiA
-  obtain ⟨hcb0, hcb1⟩ := (mem_EIdx_iff hP.isPathList hjlt).mp hjB
+  have hilt : i + 1 < P.length := edgeCompleteIndices_lt hiA
+  have hjlt : j + 1 < P.length := edgeCompleteIndices_lt hjB
+  obtain ⟨hca0, hca1⟩ := (mem_edgeCompleteIndices_iff hP.isPathList hilt).mp hiA
+  obtain ⟨hcb0, hcb1⟩ := (mem_edgeCompleteIndices_iff hP.isPathList hjlt).mp hjB
   have hb0 : i < P.length := by omega
   have hb2 : j < P.length := by omega
   have hPnot : ∀ (l : ℕ) (hl : l < P.length), (P[l]'hl) ∉ T := fun _ hl =>
@@ -807,7 +808,7 @@ private theorem false_of_even_antipath_separated_edges {G : SimpleGraph V} (hG :
     misses_of_not_complete hcb0 (hPint j hb2 (by omega) (by omega))
   by_cases hadj : G.Adj (P[i + 1]'hilt) (P[j]'hb2)
   · have hji : j = i + 2 := by
-      have := (path_adj_iff hP.isPathList hilt hb2).mp hadj
+      have := (hP.isPathList.adj_iff hilt hb2).mp hadj
       omega
     subst hji
     have hi0 : i = 0 := by
@@ -913,17 +914,17 @@ private theorem pathLength_three_of_odd_antipath_double_edge {G : SimpleGraph V}
     (hr : VertexComplete G r T) (hs : VertexComplete G s T)
     {Q : List V} {u v : V} (hQp : IsAntipathFrom G Q u v) (hQT : ∀ x ∈ Q, x ∈ T)
     (hk3 : 3 ≤ pathLength Q) (hkodd : Odd (pathLength Q))
-    {l : ℕ} (hl : l ∈ EIdx G (T \ {u, v}) P)
-    (hmissU : ¬ G.Adj (P[l]'(by have := EIdx_lt hl; omega)) u)
-    (hmissV : ¬ G.Adj (P[l + 1]'(EIdx_lt hl)) v) :
+    {l : ℕ} (hl : l ∈ edgeCompleteIndices G (T \ {u, v}) P)
+    (hmissU : ¬ G.Adj (P[l]'(by have := edgeCompleteIndices_lt hl; omega)) u)
+    (hmissV : ¬ G.Adj (P[l + 1]'(edgeCompleteIndices_lt hl)) v) :
     pathLength P = 3 ∧
       ∃ c d : V, interior P = [c, d] ∧
         ∃ R : List V, IsAntipathFrom G R c d ∧ Odd (pathLength R) ∧
           ∀ w ∈ interior R, w ∈ T := by
   have hPl : P.length = pathLength P + 1 := length_eq_pathLength_add_one hP.isPathList
-  have hllt : l + 1 < P.length := EIdx_lt hl
+  have hllt : l + 1 < P.length := edgeCompleteIndices_lt hl
   have hbl : l < P.length := by omega
-  obtain ⟨hcA, hcB⟩ := (mem_EIdx_iff hP.isPathList hllt).mp hl
+  obtain ⟨hcA, hcB⟩ := (mem_edgeCompleteIndices_iff hP.isPathList hllt).mp hl
   have hPnot : ∀ (n : ℕ) (hn : n < P.length), (P[n]'hn) ∉ T := fun _ hn =>
     hPT _ (List.getElem_mem hn)
   have hseeV : G.Adj (P[l]'hbl) v := by
@@ -979,7 +980,8 @@ private theorem two_le_longest_antipath_of_not_stable {G : SimpleGraph V} {T : S
 private theorem sep_of_no_internal_complete {G : SimpleGraph V} {T : Set V} {P : List V}
     {r s u v : V} (hP : IsPathFrom G P r s) (hPlen : 3 ≤ P.length) (huv : u ≠ v)
     (hnoInt : ∀ z ∈ interior P, ¬ VertexComplete G z T) :
-    ∀ i ∈ EIdx G (T \ {u}) P, ∀ j ∈ EIdx G (T \ {v}) P, i + 1 < j ∨ j + 1 < i := by
+    ∀ i ∈ edgeCompleteIndices G (T \ {u}) P, ∀ j ∈ edgeCompleteIndices G (T \ {v}) P, i + 1 < j ∨ j
+        + 1 < i := by
   have hunion : ∀ w : V, VertexComplete G w (T \ {u}) → VertexComplete G w (T \ {v}) →
       VertexComplete G w T := by
     intro w h1 h2 t ht
@@ -994,10 +996,10 @@ private theorem sep_of_no_internal_complete {G : SimpleGraph V} {T : Set V} {P :
       n = n' → VertexComplete G (P[n]'hn) S → VertexComplete G (P[n']'hn') S := by
     intro _ _ _ _ _ h hc; subst h; exact hc
   intro i hi j hj
-  have hilt : i + 1 < P.length := EIdx_lt hi
-  have hjlt : j + 1 < P.length := EIdx_lt hj
-  obtain ⟨hia, hib⟩ := (mem_EIdx_iff hP.isPathList hilt).mp hi
-  obtain ⟨hja, hjb⟩ := (mem_EIdx_iff hP.isPathList hjlt).mp hj
+  have hilt : i + 1 < P.length := edgeCompleteIndices_lt hi
+  have hjlt : j + 1 < P.length := edgeCompleteIndices_lt hj
+  obtain ⟨hia, hib⟩ := (mem_edgeCompleteIndices_iff hP.isPathList hilt).mp hi
+  obtain ⟨hja, hjb⟩ := (mem_edgeCompleteIndices_iff hP.isPathList hjlt).mp hj
   have hne1 : i ≠ j := by
     intro heq
     by_cases hi0 : i = 0
@@ -1022,28 +1024,28 @@ private theorem antipath_of_third_edge {G : SimpleGraph V} (hG : IsBerge G) {T :
     (hr : VertexComplete G r T) (hs : VertexComplete G s T)
     {Q : List V} {u v : V} (hQp : IsAntipathFrom G Q u v) (hQT : ∀ x ∈ Q, x ∈ T)
     (hk3 : 3 ≤ pathLength Q) (hkodd : Odd (pathLength Q))
-    {l : ℕ} (hlS : l ∈ EIdx G (T \ {u, v}) P)
-    (hlA : l ∉ EIdx G (T \ {u}) P) (hlB : l ∉ EIdx G (T \ {v}) P) :
+    {l : ℕ} (hlS : l ∈ edgeCompleteIndices G (T \ {u, v}) P)
+    (hlA : l ∉ edgeCompleteIndices G (T \ {u}) P) (hlB : l ∉ edgeCompleteIndices G (T \ {v}) P) :
     pathLength P = 3 ∧
       ∃ c d : V, interior P = [c, d] ∧
         ∃ R : List V, IsAntipathFrom G R c d ∧ Odd (pathLength R) ∧
           ∀ w ∈ interior R, w ∈ T := by
-  have hllt : l + 1 < P.length := EIdx_lt hlS
+  have hllt : l + 1 < P.length := edgeCompleteIndices_lt hlS
   have hbl : l < P.length := by omega
-  obtain ⟨hcA, hcB⟩ := (mem_EIdx_iff hP.isPathList hllt).mp hlS
+  obtain ⟨hcA, hcB⟩ := (mem_edgeCompleteIndices_iff hP.isPathList hllt).mp hlS
   have hPnotT : ∀ (n : ℕ) (hn : n < P.length), (P[n]'hn) ∉ T := fun _ hn =>
     hPT _ (List.getElem_mem hn)
   by_cases hαu : G.Adj (P[l]'hbl) u
   · have hβu : ¬ G.Adj (P[l + 1]'hllt) u := fun h =>
-      hlB ((mem_EIdx_iff hP.isPathList hllt).mpr
+      hlB ((mem_edgeCompleteIndices_iff hP.isPathList hllt).mpr
         ⟨vc_sdiff_of (complete_of_pair' hcA hαu), vc_sdiff_of (complete_of_pair' hcB h)⟩)
     have hβv : G.Adj (P[l + 1]'hllt) v := by
       by_contra h
       exact false_of_odd_antipath_missing_ends hG hQp hQT (by omega) hkodd (hPnotT _ hllt) hcB hβu h
     have hαv : ¬ G.Adj (P[l]'hbl) v := fun h =>
-      hlA ((mem_EIdx_iff hP.isPathList hllt).mpr
+      hlA ((mem_edgeCompleteIndices_iff hP.isPathList hllt).mpr
         ⟨vc_sdiff_of (complete_of_pair hcA h), vc_sdiff_of (complete_of_pair hcB hβv)⟩)
-    have hlS' : l ∈ EIdx G (T \ {v, u}) P := by rw [Set.pair_comm v u]; exact hlS
+    have hlS' : l ∈ edgeCompleteIndices G (T \ {v, u}) P := by rw [Set.pair_comm v u]; exact hlS
     exact pathLength_three_of_odd_antipath_double_edge hG hP hPT hr hs (isAntipathFrom_reverse hQp)
       (fun x hx => hQT x (List.mem_reverse.mp hx))
       (by rw [pathLength_reverse]; exact hk3)
@@ -1052,7 +1054,7 @@ private theorem antipath_of_third_edge {G : SimpleGraph V} (hG : IsBerge G) {T :
       by_contra h
       exact false_of_odd_antipath_missing_ends hG hQp hQT (by omega) hkodd (hPnotT _ hbl) hcA hαu h
     have hβv : ¬ G.Adj (P[l + 1]'hllt) v := fun h =>
-      hlA ((mem_EIdx_iff hP.isPathList hllt).mpr
+      hlA ((mem_edgeCompleteIndices_iff hP.isPathList hllt).mpr
         ⟨vc_sdiff_of (complete_of_pair hcA hαv), vc_sdiff_of (complete_of_pair hcB h)⟩)
     exact pathLength_three_of_odd_antipath_double_edge hG hP hPT hr hs hQp hQT hk3 hkodd hlS hαu hβv
 
@@ -1065,15 +1067,15 @@ private theorem parity_or_antipath_of_endpoint_parities {G : SimpleGraph V}
     (hr : VertexComplete G r T) (hs : VertexComplete G s T)
     (hnoInternalComplete : ∀ z ∈ interior P, ¬ VertexComplete G z T)
     (hQlong : LongestAntipathIn G T Q u v) (hk2 : 2 ≤ pathLength Q)
-    (hAp : (EIdx G (T \ {u}) P).ncard % 2 = pathLength P % 2)
-    (hBp : (EIdx G (T \ {v}) P).ncard % 2 = pathLength P % 2)
+    (hAp : (edgeCompleteIndices G (T \ {u}) P).ncard % 2 = pathLength P % 2)
+    (hBp : (edgeCompleteIndices G (T \ {v}) P).ncard % 2 = pathLength P % 2)
     (hS : AnticonnectedSet G (T \ {u, v}) →
-      ((EIdx G (T \ {u, v}) P).ncard % 2 = pathLength P % 2) ∨
+      ((edgeCompleteIndices G (T \ {u, v}) P).ncard % 2 = pathLength P % 2) ∨
       (pathLength P = 3 ∧
         ∃ c d : V, interior P = [c, d] ∧
           ∃ R : List V, IsAntipathFrom G R c d ∧ Odd (pathLength R) ∧
             ∀ w ∈ interior R, w ∈ T)) :
-    ((EIdx G T P).ncard % 2 = pathLength P % 2) ∨
+    ((edgeCompleteIndices G T P).ncard % 2 = pathLength P % 2) ∨
     (pathLength P = 3 ∧
       ∃ c d : V, interior P = [c, d] ∧
         ∃ R : List V, IsAntipathFrom G R c d ∧ Odd (pathLength R) ∧
@@ -1083,23 +1085,24 @@ private theorem parity_or_antipath_of_endpoint_parities {G : SimpleGraph V}
   have huv : u ≠ v := isPathFrom_ends_ne hQp (by omega)
   have hPl : P.length = pathLength P + 1 := length_eq_pathLength_add_one hP.isPathList
   have hsep := sep_of_no_internal_complete hP (by omega) huv hnoInternalComplete
-  have hdisj : Disjoint (EIdx G (T \ {u}) P) (EIdx G (T \ {v}) P) :=
+  have hdisj : Disjoint (edgeCompleteIndices G (T \ {u}) P) (edgeCompleteIndices G (T \ {v}) P) :=
     Set.disjoint_left.mpr fun i hiA hiB => by rcases hsep i hiA i hiB with h | h <;> omega
-  have hTsub : EIdx G T P ⊆ ∅ := fun i hi => by
-    rcases hsep i (EIdx_mono Set.sdiff_subset hi) i (EIdx_mono Set.sdiff_subset hi)
+  have hTsub : edgeCompleteIndices G T P ⊆ ∅ := fun i hi => by
+    rcases hsep i (edgeCompleteIndices_mono Set.sdiff_subset hi) i (edgeCompleteIndices_mono
+        Set.sdiff_subset hi)
       with h | h <;> omega
-  have hTempty : (EIdx G T P).ncard = 0 :=
-    (Set.ncard_eq_zero EIdx_finite).mpr (Set.subset_empty_iff.mp hTsub)
+  have hTempty : (edgeCompleteIndices G T P).ncard = 0 :=
+    (Set.ncard_eq_zero edgeCompleteIndices_finite).mpr (Set.subset_empty_iff.mp hTsub)
   by_cases hmeven : pathLength P % 2 = 0
   · left; rw [hTempty]; omega
-  have hAodd : (EIdx G (T \ {u}) P).ncard % 2 = 1 := by rw [hAp]; omega
-  have hBodd : (EIdx G (T \ {v}) P).ncard % 2 = 1 := by rw [hBp]; omega
-  obtain ⟨i0, hi0⟩ : (EIdx G (T \ {u}) P).Nonempty := by
-    rcases Set.eq_empty_or_nonempty (EIdx G (T \ {u}) P) with h | h
+  have hAodd : (edgeCompleteIndices G (T \ {u}) P).ncard % 2 = 1 := by rw [hAp]; omega
+  have hBodd : (edgeCompleteIndices G (T \ {v}) P).ncard % 2 = 1 := by rw [hBp]; omega
+  obtain ⟨i0, hi0⟩ : (edgeCompleteIndices G (T \ {u}) P).Nonempty := by
+    rcases Set.eq_empty_or_nonempty (edgeCompleteIndices G (T \ {u}) P) with h | h
     · rw [h] at hAodd; simp at hAodd
     · exact h
-  obtain ⟨j0, hj0⟩ : (EIdx G (T \ {v}) P).Nonempty := by
-    rcases Set.eq_empty_or_nonempty (EIdx G (T \ {v}) P) with h | h
+  obtain ⟨j0, hj0⟩ : (edgeCompleteIndices G (T \ {v}) P).Nonempty := by
+    rcases Set.eq_empty_or_nonempty (edgeCompleteIndices G (T \ {v}) P) with h | h
     · rw [h] at hBodd; simp at hBodd
     · exact h
   have hkodd : Odd (pathLength Q) := by
@@ -1119,11 +1122,15 @@ private theorem parity_or_antipath_of_endpoint_parities {G : SimpleGraph V}
       ⟨hx.1, fun h => hx.2 (Set.mem_insert_iff.mpr (Or.inl (Set.mem_singleton_iff.mp h)))⟩
     have hsub2 : T \ {u, v} ⊆ T \ {v} := fun _ hx =>
       ⟨hx.1, fun h => hx.2 (Set.mem_insert_iff.mpr (Or.inr h))⟩
-    have hnotsub : ¬ (EIdx G (T \ {u, v}) P ⊆ EIdx G (T \ {u}) P ∪ EIdx G (T \ {v}) P) := by
+    have hnotsub : ¬ (edgeCompleteIndices G (T \ {u, v}) P ⊆ edgeCompleteIndices G (T \ {u}) P ∪
+        edgeCompleteIndices G (T \ {v}) P) := by
       intro hsub
-      have heq : EIdx G (T \ {u, v}) P = EIdx G (T \ {u}) P ∪ EIdx G (T \ {v}) P :=
-        Set.Subset.antisymm hsub (Set.union_subset (EIdx_mono hsub1) (EIdx_mono hsub2))
-      rw [heq, Set.ncard_union_eq hdisj EIdx_finite EIdx_finite] at hSp
+      have heq : edgeCompleteIndices G (T \ {u, v}) P = edgeCompleteIndices G (T \ {u}) P ∪
+          edgeCompleteIndices G (T \ {v}) P :=
+        Set.Subset.antisymm hsub (Set.union_subset (edgeCompleteIndices_mono hsub1)
+            (edgeCompleteIndices_mono hsub2))
+      rw [heq, Set.ncard_union_eq hdisj edgeCompleteIndices_finite edgeCompleteIndices_finite]
+          at hSp
       omega
     obtain ⟨l, hlS, hlAB⟩ := Set.not_subset.mp hnotsub
     exact Or.inr (antipath_of_third_edge hG hP hPT hr hs hQp hQT hk3 hkodd hlS
@@ -1143,14 +1150,14 @@ private theorem mainAux [Finite V]
       Odd (pathLength P) ∧ 3 ≤ pathLength P ∧
         ∃ a ∈ T, ∃ b ∈ T, IsLeapForPath G P a b))
     (hproper : ∀ S : Set V, S ⊂ T → AnticonnectedSet G S →
-      ((EIdx G S P).ncard % 2 = pathLength P % 2) ∨
+      ((edgeCompleteIndices G S P).ncard % 2 = pathLength P % 2) ∨
       (Odd (pathLength P) ∧ 3 ≤ pathLength P ∧
         ∃ a ∈ S, ∃ b ∈ S, IsLeapForPath G P a b) ∨
       (pathLength P = 3 ∧
         ∃ c d : V, interior P = [c, d] ∧
           ∃ R : List V, IsAntipathFrom G R c d ∧ Odd (pathLength R) ∧
             ∀ w ∈ interior R, w ∈ S)) :
-    ((EIdx G T P).ncard % 2 = pathLength P % 2) ∨
+    ((edgeCompleteIndices G T P).ncard % 2 = pathLength P % 2) ∨
     (pathLength P = 3 ∧
       ∃ c d : V, interior P = [c, d] ∧
         ∃ R : List V, IsAntipathFrom G R c d ∧ Odd (pathLength R) ∧
@@ -1170,7 +1177,7 @@ private theorem mainAux [Finite V]
     endpoint_deletion_anticonnected hTanti (reverse_longest hQlong)
       (by rw [pathLength_reverse]; exact hk2)
   have lift : ∀ S : Set V, S ⊆ T → S ⊂ T → AnticonnectedSet G S →
-      ((EIdx G S P).ncard % 2 = pathLength P % 2) ∨
+      ((edgeCompleteIndices G S P).ncard % 2 = pathLength P % 2) ∨
       (pathLength P = 3 ∧
         ∃ c d : V, interior P = [c, d] ∧
           ∃ R : List V, IsAntipathFrom G R c d ∧ Odd (pathLength R) ∧
@@ -1229,7 +1236,6 @@ theorem completeEdge_parity_or_antipath_of_not_stable
         ∃ Q : List V, IsAntipathFrom G Q c d ∧ Odd (pathLength Q) ∧
           ∀ w ∈ interior Q, w ∈ T) := by
   classical
-  have := Fintype.ofFinite V
   exact mainAux G hG T hTne hTanti hTnonstable P r s hP hPT hr hs hnoInternalComplete
     hnoLeap hproper
 

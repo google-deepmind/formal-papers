@@ -43,9 +43,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 private theorem path_length_two_of_ne {G : SimpleGraph V} {P : List V} {a b : V}
     (hP : IsPathFrom G P a b) (hab : a ≠ b) : 2 ≤ P.length := by
   have hpos : 0 < P.length := path_length_pos hP.1
@@ -56,7 +55,6 @@ private theorem path_length_two_of_ne {G : SimpleGraph V} {P : List V} {a b : V}
   have hzb : z = b := Option.some.inj hP.2.2
   exact hab (hza.symm.trans hzb)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Appending `v` to `P` gives an induced path from `a` to `v` whose interior lies in `P.tail`. -/
 private theorem extended_banister_path
     {G : SimpleGraph V} {A C B : Set V} {a b r v : V} {P Q : List V}
@@ -81,9 +79,8 @@ private theorem extended_banister_path
     · exact absurd (List.mem_singleton.mp hzv) hd.2.2
   exact (mem_tail_iff_of_pathFrom hP.isPathFrom).2 ⟨hzP, hd.2.1⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Under the separation hypotheses, `a` must have at least one neighbour on `Q`. -/
-private theorem exists_adj_on_banister [Finite V]
+private theorem exists_adj_on_banister
     {G : SimpleGraph V} (hG : IsBerge G)
     (heven : ¬ ∃ (s t : Fin 3 → V) (R₁ R₂ R₃ : List V), IsEvenPrism G s t R₁ R₂ R₃)
     {A C B : Set V} (hS : StepConnected G A C B)
@@ -175,7 +172,6 @@ private theorem exists_adj_on_banister [Finite V]
     at hkp hkq hke hPlength hQlength
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Adding `a` before and `v` after a strip rung `a₁-U-d` gives an induced path `a :: (U ++ [v])`
 whose interior lies in `U`. -/
 private theorem path_via_rung
@@ -210,9 +206,8 @@ private theorem path_via_rung
   · exact hyU
   · exact absurd (List.mem_singleton.mp hyv) hd.2.2
 
-omit [DecidableEq V] [Fintype V] in
 /-- Under the separation hypotheses, any neighbour of `a` on `Q` must equal `r`. -/
-private theorem eq_left_end_of_adj_on_banister [Finite V]
+private theorem eq_left_end_of_adj_on_banister
     {G : SimpleGraph V} (hG : IsBerge G)
     (heven : ¬ ∃ (s t : Fin 3 → V) (R₁ R₂ R₃ : List V), IsEvenPrism G s t R₁ R₂ R₃)
     {A C B : Set V} (hS : StepConnected G A C B)
@@ -292,11 +287,10 @@ private theorem eq_left_end_of_adj_on_banister [Finite V]
     at hkp hku hke₁ hke₃ hPlength hUlength hMlength
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- In a Berge graph with no even prism, let `a-P-b` and `r-Q-v` be disjoint banisters with no link
 between their halves. If `a` misses `v` and `v` sees exactly `b` on `P`, then `a` sees exactly `r`
 on `Q`. -/
-theorem left_end_sees_exactly_left_end [Finite V]
+theorem left_end_sees_exactly_left_end
     {G : SimpleGraph V} (hG : IsBerge G)
     (heven : ¬ ∃ (s t : Fin 3 → V) (R₁ R₂ R₃ : List V),
       IsEvenPrism G s t R₁ R₂ R₃)

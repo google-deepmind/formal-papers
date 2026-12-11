@@ -58,7 +58,6 @@ theorem majorAttachmentOutcome_of_odd_antipath
     (hQY : ∀ v : V, v ∈ Q ↔ v ∈ Y) (hy : y₁ ≠ y₂)
     (hQodd : Odd (pathLength Q)) :
     MajorAttachmentOutcome G m J n H K φ Y := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨b, e₁, e₂, e₃, B₁, B₂, B₃, b₁, b₂, b₃, hbc⟩ :=
     exists_branchChoice G m J hJ n H K hsub φ Y hnotsat hmin

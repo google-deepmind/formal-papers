@@ -49,7 +49,7 @@ variable {F : Set V} {P : List V} {p₁ p₂ : V}
 branch `q₂`, and `p₁` has a unique neighbour `r` in the appearance whose edge of `H` has no
 branch-vertex end, then `r` can be linked onto a triangle with two vertices that are not adjacent to
 `r`. The hypotheses are in fact contradictory. -/
-theorem exists_link_of_first_end_interior_unique_neighbour [Finite V]
+theorem exists_link_of_first_end_interior_unique_neighbour
     (h : IsNonlocalAttachmentPath G m J n H K φ N F P p₁ p₂)
     {q₁ q₂ : List (Fin n)} (hq₁ : IsBranch H q₁) (hq₂ : IsBranch H q₂)
     (hX₁ : edgeAttachments φ (F \ {p₂}) ⊆ trackEdges q₁)
@@ -67,7 +67,7 @@ theorem exists_link_of_first_end_interior_unique_neighbour [Finite V]
 branch `q₂`, and `p₁` has two distinct nonadjacent neighbours in the appearance, then `p₁` can be
 linked onto a triangle with two vertices that are not adjacent to `p₁`. The hypotheses are in fact
 contradictory. -/
-theorem exists_link_of_first_end_nonadjacent_neighbours [Finite V]
+theorem exists_link_of_first_end_nonadjacent_neighbours
     (h : IsNonlocalAttachmentPath G m J n H K φ N F P p₁ p₂)
     {q₁ q₂ : List (Fin n)} (hq₁ : IsBranch H q₁) (hq₂ : IsBranch H q₂)
     (hX₁ : edgeAttachments φ (F \ {p₂}) ⊆ trackEdges q₁)

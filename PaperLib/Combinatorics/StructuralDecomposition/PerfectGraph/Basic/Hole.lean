@@ -23,7 +23,6 @@ complements and induced subgraphs.
 
 ## Main results
 
-* `hole_adj_iff`: adjacency on a hole
 * `isHoleList_reverse`: reversal gives a hole
 * `isHoleList_rotate`: rotation gives a hole
 
@@ -60,26 +59,11 @@ private theorem add_mod_cancel_right {n a b k : ℕ} :
 
 /-! ### Projections out of `IsHoleList` -/
 
-/-- A hole has at least four vertices. -/
-theorem hole_length_ge_four {G : SimpleGraph V} {c : List V} (h : IsHoleList G c) :
-    4 ≤ c.length := h.four_le_length
-
-/-- A hole has no repeated vertex. -/
-theorem hole_nodup {G : SimpleGraph V} {c : List V} (h : IsHoleList G c) :
-    c.Nodup := h.nodup
-
-/-- Two vertices of a hole are adjacent exactly when their indices are cyclically
-consecutive. -/
-theorem hole_adj_iff {G : SimpleGraph V} {c : List V} (h : IsHoleList G c)
-    {i j : ℕ} (hi : i < c.length) (hj : j < c.length) :
-    G.Adj ((c)[i]'hi) ((c)[j]'hj) ↔ (j = (i + 1) % c.length ∨ i = (j + 1) % c.length) :=
-  h.adj_iff i j hi hj
-
 /-- Consecutive vertices of a hole are adjacent. -/
 theorem hole_adj_succ {G : SimpleGraph V} {c : List V} (h : IsHoleList G c)
     {i : ℕ} (hi : i + 1 < c.length) :
     G.Adj ((c)[i]'(Nat.lt_of_succ_lt hi)) ((c)[i + 1]'hi) := by
-  refine (hole_adj_iff h (Nat.lt_of_succ_lt hi) hi).mpr (Or.inl ?_)
+  refine (h.adj_iff (Nat.lt_of_succ_lt hi) hi).mpr (Or.inl ?_)
   rw [Nat.mod_eq_of_lt hi]
 
 /-- The last and the first vertex of a hole are adjacent. -/
@@ -87,7 +71,7 @@ theorem hole_adj_wrap {G : SimpleGraph V} {c : List V} (h : IsHoleList G c) :
     G.Adj ((c)[c.length - 1]'(by have := h.four_le_length; omega))
       ((c)[0]'(by have := h.four_le_length; omega)) := by
   have h4 := h.four_le_length
-  refine (h.adj_iff (c.length - 1) 0 (by omega) (by omega)).mpr (Or.inl ?_)
+  refine (h.adj_iff (i := c.length - 1) (j := 0) (by omega) (by omega)).mpr (Or.inl ?_)
   have he : c.length - 1 + 1 = c.length := by omega
   rw [he, Nat.mod_self]
 
@@ -97,7 +81,7 @@ theorem hole_not_adj_of_gap {G : SimpleGraph V} {c : List V} (h : IsHoleList G c
     (h1 : j ≠ (i + 1) % c.length) (h2 : i ≠ (j + 1) % c.length) :
     ¬ G.Adj ((c)[i]'hi) ((c)[j]'hj) := by
   intro hadj
-  rcases (hole_adj_iff h hi hj).mp hadj with h' | h'
+  rcases (h.adj_iff hi hj).mp hadj with h' | h'
   · exact h1 h'
   · exact h2 h'
 
@@ -105,7 +89,7 @@ theorem hole_not_adj_of_gap {G : SimpleGraph V} {c : List V} (h : IsHoleList G c
 theorem hole_ne_of_ne_index {G : SimpleGraph V} {c : List V} (h : IsHoleList G c)
     {i j : ℕ} (hi : i < c.length) (hj : j < c.length) (hij : i ≠ j) :
     ((c)[i]'hi) ≠ ((c)[j]'hj) := fun he =>
-  hij ((List.Nodup.getElem_inj_iff (hole_nodup h)).mp he)
+  hij ((List.Nodup.getElem_inj_iff h.nodup).mp he)
 
 /-! ### The two symmetries of a cyclic order -/
 

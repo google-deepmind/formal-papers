@@ -37,9 +37,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system for the frame `(z, A₀)`, and let `Y`
 satisfy the hypotheses of the height-two theorem. Assume the theorem holds for every smaller hub,
 also inside induced subgraphs. Let `y ∈ Y` be adjacent to `z` with `Y₀ = Y \ {y}` empty or
@@ -61,7 +60,6 @@ theorem eq_of_connected_subset_with_three_neighbours [Finite V] (G : SimpleGraph
     ∀ F : Set V, F ⊆ A → ConnectedSet G F →
       (∃ a ∈ F, G.Adj (x 0) a) → (∃ a ∈ F, G.Adj (x 1) a) → (∃ a ∈ F, G.Adj (x 2) a) →
       F = A := by
-  have := Fintype.ofFinite V
   classical
   by_cases h2y : G.Adj (x 2) y
   · exact eq_of_connected_subset_of_adj_third_term G hG z A₀ hframe x hws Y hHyp ih y hyY hyz

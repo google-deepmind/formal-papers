@@ -123,7 +123,6 @@ theorem not_vertexComplete_of_mem_second_rung [Finite V]
     (hta₁ : ¬ G.Adj (R₀[iT]'hiT) a₁) (hta₂ : ¬ G.Adj (R₀[iT]'hiT) a₂)
     (ha₁Q : VertexComplete G a₁ Q) (ha₂Q : ¬ VertexComplete G a₂ Q) :
     ∀ w ∈ R₂, ¬ VertexComplete G w Q := by
-  have := Fintype.ofFinite V
   classical
   intro w hwR₂ hwQ
   have hlen0 : 0 < R₀.length := path_length_pos hR₀.isPathList
@@ -172,7 +171,7 @@ theorem not_vertexComplete_of_mem_second_rung [Finite V]
   have hP₃length : pathLength P₃ = j := by
     rw [pathLength.eq_1, length_slice R₂ (by omega) hj]; omega
   have hta₀ : ¬ G.Adj (R₀[iT]'hiT) a₀ := fun hadj => by
-    have := (path_adj_iff hR₀.isPathList hiT hlen0).mp (h00.symm ▸ hadj); omega
+    have := (hR₀.isPathList.adj_iff hiT hlen0).mp (h00.symm ▸ hadj); omega
   rcases h28 with (⟨h1, -⟩ | ⟨h1, -⟩ | ⟨-, h3⟩) |
       (⟨-, -, -, hall⟩ | ⟨-, -, -, hall⟩ | ⟨-, -, -, hall⟩)
   · rw [hP₁length] at h1; omega

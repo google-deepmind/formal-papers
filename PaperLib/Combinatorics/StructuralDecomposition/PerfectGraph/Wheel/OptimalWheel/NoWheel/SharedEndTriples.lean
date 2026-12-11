@@ -39,12 +39,11 @@ variable {V : Type*} {G : SimpleGraph V} {C : List V}
 /-- Let `C` be a hole of length at least six, and let `p`, `q` be distinct rim vertices with rim
 neighbours `x, u` and `v, x`. Then `u, p, x, q, v` are distinct, since a repeated vertex would give
 a triangle or a four-cycle inside the hole. -/
-theorem nodup_of_shared_end_triples [Finite V] (hC : IsHoleList G C) (hlen : 6 ≤ C.length)
+theorem nodup_of_shared_end_triples (hC : IsHoleList G C) (hlen : 6 ≤ C.length)
     {x p q u v : V} (hpC : p ∈ C) (hqC : q ∈ C) (hpq : p ≠ q)
     (hp : IsRimNeighbours G C p x u) (hq : IsRimNeighbours G C q v x) :
     [u, p, x, q, v].Nodup := by
   classical
-  have := Fintype.ofFinite V
   have ⟨hpne, hxC, huC, hpx, hpu, _⟩ := hp
   have ⟨hqne, _, _, hqv, hqx, _⟩ := hq
   have hpv : p ≠ v := by

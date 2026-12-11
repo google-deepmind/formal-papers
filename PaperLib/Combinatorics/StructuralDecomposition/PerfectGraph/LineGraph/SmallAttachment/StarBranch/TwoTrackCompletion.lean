@@ -80,7 +80,7 @@ theorem holes_of_two_tracks {t s₁ s₂ : V} {S₁ S₂ Q : List V} {y₀ y₁ 
 /-- In the context `StarBranchContext`, suppose `c` is on `q`, `R` is the rung of `q` from `r` to
 `t`, and `r` is the vertex of `R` in the clique at `c`. If `p₁` is adjacent to `s₁` and not to `s₂`,
 two other vertices of that clique, then there is a `TwoTrackCompletion`. -/
-theorem exists_twoTrackCompletion [Finite V]
+theorem exists_twoTrackCompletion
     (h : StarBranchContext G m J n H K φ N F P p₁ p₂ c q)
     (hcq : c ∈ q) (R : List V) (r t : V)
     (hR : IsPathFrom G R r t)

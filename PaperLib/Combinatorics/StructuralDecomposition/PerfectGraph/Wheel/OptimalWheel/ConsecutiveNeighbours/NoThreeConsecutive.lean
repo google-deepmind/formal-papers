@@ -335,7 +335,6 @@ private theorem endgame [Finite V] {G : SimpleGraph V} (hG : InF9 G)
       (∀ s ∈ interior Q, ¬ VertexComplete G s (wheelSystemX x t)) →
       P.length ≤ Q.length) :
     False := by
-  have := Fintype.ofFinite V
   classical
   have hgood' := hgood
   obtain ⟨ht1, -, -, hcond1, -, -, hux, hwx⟩ := hgood'
@@ -595,12 +594,12 @@ private theorem not_vertexComplete_zero_two_of_ge_three {G : SimpleGraph V} {D :
   intro hcomp
   have hb1 : G.Adj (D[i]'hi) (D[0]'(by omega)) := hcomp _ (Or.inl rfl)
   have hb3 : G.Adj (D[i]'hi) (D[2]'(by omega)) := hcomp _ (Or.inr rfl)
-  rcases (hole_adj_iff hDhole hi (by omega)).mp hb1 with e1 | e1
+  rcases (hDhole.adj_iff hi (by omega)).mp hb1 with e1 | e1
   · have hwrap : i + 1 = D.length := by
       by_cases hc : i + 1 = D.length
       · exact hc
       · rw [Nat.mod_eq_of_lt (by omega)] at e1; omega
-    rcases (hole_adj_iff hDhole hi (by omega)).mp hb3 with e2 | e2
+    rcases (hDhole.adj_iff hi (by omega)).mp hb3 with e2 | e2
     · rw [hwrap, Nat.mod_self] at e2; omega
     · rw [Nat.mod_eq_of_lt (by omega)] at e2; omega
   · rw [Nat.mod_eq_of_lt (by omega)] at e1; omega
@@ -614,7 +613,6 @@ theorem not_exists_three_consecutive_neighbours [Finite V] (G : SimpleGraph V) (
         ¬ ∃ v : V, v ∉ C ∧ ∃ c₁ c₂ c₃ : V,
             (∃ k : ℕ, [c₁, c₂, c₃] <+: C.rotate k) ∧
             G.Adj v c₁ ∧ G.Adj v c₂ ∧ G.Adj v c₃ := by
-  have := Fintype.ofFinite V
   classical
   rintro C hC h6 ⟨v, hvC, c₁, c₂, c₃, ⟨k, tl, htl⟩, hvc₁, hvc₂, hvc₃⟩
   set D : List V := C.rotate k with hD

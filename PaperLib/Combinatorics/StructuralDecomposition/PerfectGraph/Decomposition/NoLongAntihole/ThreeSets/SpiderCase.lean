@@ -40,14 +40,13 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-- Rewriting the *index* of a `getElem` is a motive error; this is the usable form. -/
 private theorem gidx {W : Type*} (q : List W) {a b : ℕ} (h : a = b)
     (ha : a < q.length) (hb : b < q.length) : q[a]'ha = q[b]'hb := by
   subst h; rfl
 
-omit [DecidableEq V] [Fintype V] in
 /-- The union of two legs gives a path that violates the parity result for paths with unique
 complete ends. -/
 private theorem legs_even [Finite V] (G : SimpleGraph V) (hG : InF11 G) (X : Fin 3 → Set V)
@@ -66,7 +65,6 @@ private theorem legs_even [Finite V] (G : SimpleGraph V) (hG : InF11 G) (X : Fin
     (l₁ l₂ : Fin 3) (hl : l₁ ≠ l₂) :
     Even ((P l₁).length + (P l₂).length - 1) := by
   classical
-  have := Fintype.ofFinite V
   have hp1 := hpath l₁
   have hp2 := hpath l₂
   have hl1 : 2 ≤ (P l₁).length := hlen l₁
@@ -74,7 +72,7 @@ private theorem legs_even [Finite V] (G : SimpleGraph V) (hG : InF11 G) (X : Fin
   have h2pos : 0 < (P l₂).length := by omega
   have hu2 : (P l₂)[(P l₂).length - 1]'(by have := hlen l₂; omega) = u :=
     getElem_last_of_getLast? hp2.2.2 h2pos
-  have hnd2 : (P l₂).Nodup := path_nodup hp2.1
+  have hnd2 : (P l₂).Nodup := hp2.1.nodup
   obtain ⟨D, hD, hDlen, hDmem⟩ := exists_isPathFrom_dropLast hp2 (hlen l₂)
   have hS : IsPathFrom G D.reverse ((P l₂)[(P l₂).length - 2]'(by have := hlen l₂; omega))
       (v l₂) := isPathFrom_reverse hD
@@ -106,7 +104,7 @@ private theorem legs_even [Finite V] (G : SimpleGraph V) (hG : InF11 G) (X : Fin
     have hyu : y ≠ u := hSneU y hy
     by_cases hxu : x = u
     · subst hxu
-      have hadj := path_adj_iff hp2.1
+      have hadj := hp2.1.adj_iff
         (show (P l₂).length - 1 < (P l₂).length by omega) hk
       rw [hu2] at hadj
       have hyeq : ((P l₂)[k]'hk = (P l₂)[(P l₂).length - 2]'(by omega)) ↔
@@ -137,7 +135,6 @@ private theorem legs_even [Finite V] (G : SimpleGraph V) (hG : InF11 G) (X : Fin
     have := hlen l₂; omega
   rwa [hlength] at heven
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₁₁`, and let `X 0, X 1, X 2` be disjoint, anticonnected and pairwise
 complete. Then no set `F` is a spider for the sets of `X i`-complete vertices. -/
 theorem false_of_spider [Finite V] (G : SimpleGraph V) (hG : InF11 G)
@@ -149,7 +146,6 @@ theorem false_of_spider [Finite V] (G : SimpleGraph V) (hG : InF11 G)
     (hshape : Spider G F (fun l => {w : V | VertexComplete G w (X l)}) v u P) :
     False := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hv, huniq, hune, hpath, hsub, hcr⟩ := hshape
   simp only [Set.mem_ofPred_eq] at hv huniq
   -- every leg has at least two vertices, since `u ≠ vᵢ`

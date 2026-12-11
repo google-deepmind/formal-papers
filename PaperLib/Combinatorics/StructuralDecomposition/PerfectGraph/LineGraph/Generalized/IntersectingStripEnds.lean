@@ -112,7 +112,6 @@ theorem admitsBalancedSkewPartition_of_intersecting_ends
     (hintersect : (A₁ ∩ A₂).Nonempty) :
     AdmitsBalancedSkewPartition G := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hunion, hdisj⟩ := hpartition
   -- a vertex `a` in both `A₁` and `A₂`
   obtain ⟨a, haA₁, haA₂⟩ := hintersect

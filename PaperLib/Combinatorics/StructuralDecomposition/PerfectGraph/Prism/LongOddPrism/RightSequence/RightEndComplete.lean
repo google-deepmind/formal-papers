@@ -38,9 +38,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Equal indices give equal list elements. -/
 private theorem getElem_eq_of_index_eq' {l : List V} {i j : ℕ}
     (hi : i < l.length) (hj : j < l.length) (hij : i = j) :
@@ -48,7 +47,6 @@ private theorem getElem_eq_of_index_eq' {l : List V} {i j : ℕ}
   subst j
   rfl
 
-omit [Fintype V] [DecidableEq V] in
 /-- An initial segment of an induced path is an induced path. -/
 private theorem take_pathFrom {G : SimpleGraph V} {p : List V} {u v : V}
     (hp : IsPathFrom G p u v) {k : ℕ} (hk : k < p.length) :
@@ -60,7 +58,6 @@ private theorem take_pathFrom {G : SimpleGraph V} {p : List V} {u v : V}
   · rw [List.getLast?_eq_getElem?, List.length_take, min_eq_left (by omega),
       Nat.add_sub_cancel, List.getElem?_take_of_lt (by omega), List.getElem?_eq_getElem hk]
 
-omit [Fintype V] [DecidableEq V] in
 /-- A left star other than `a₀` that is adjacent to `b₀` is not a vertex of the staircase. -/
 theorem leftStar_adj_rightEnd_outside
     {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ r : V} {R₀ : List V}
@@ -75,13 +72,12 @@ theorem leftStar_adj_rightEnd_outside
     exact hK.isBanister.interior_anticomplete hrint (Or.inl (Or.inl ha)) (hr.complete a ha)
   · exact hr.notMem hrS
 
-omit [DecidableEq V] [Fintype V] in
 /-- Every interior vertex of the prefix `d.r :: d.w.take m` of a short antipath to `b₀` is both
 left-diagonal and right-diagonal for the staircase. -/
-private theorem interior_diagonal_of_short_antipath [Finite V]
+private theorem interior_diagonal_of_short_antipath
     {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V} {R₀ x : List V} {i m : ℕ}
     (hStair : IsStaircase G A C B a₀ R₀ b₀)
-    (d : OptimalTrajectoryData G A C B a₀ b₀ R₀ x i)
+    (d : OptimalTrajectoryData G A C B a₀ b₀ x i)
     (hmlt : m < d.w.length) (hm1 : 1 ≤ m)
     (hQfrom : IsAntipathFrom G (d.r :: (d.w.take m ++ [b₀])) d.r b₀)
     (hLfrom : IsAntipathFrom G (d.r :: d.w.take m) d.r (d.w[m - 1]'(by omega)))
@@ -90,7 +86,6 @@ private theorem interior_diagonal_of_short_antipath [Finite V]
     (hwmLast : d.w[d.w.length - 1]'(by omega) = d.last) :
     ∀ z ∈ interior (d.r :: d.w.take m),
       LeftDiagonal G A C B R₀ b₀ z ∧ RightDiagonal G A C B a₀ R₀ z := by
-  have := Fintype.ofFinite V
   classical
   have hmle : m ≤ d.w.length := le_of_lt hmlt
   have ⟨⟨_, htrajNd, _⟩, _, _⟩ := d.trajectory_antipath
@@ -137,7 +132,6 @@ private theorem interior_diagonal_of_short_antipath [Finite V]
     · exact d.w_B_complete z hzw y hyB
     · exact (d.a₀_complete_w z hzw).symm
 
-omit [DecidableEq V] [Fintype V] in
 /-- A short trajectory antipath from `d.r` to `b₀` contradicts the diagonal-antipath theorem. -/
 private theorem not_short_antipath_to_rightEnd [Finite V]
     {G : SimpleGraph V} (hG : IsBerge G)
@@ -152,11 +146,10 @@ private theorem not_short_antipath_to_rightEnd [Finite V]
     (hx : IsRightSequence G A C B x)
     (hi : i < x.length)
     (hprev : ∀ (j : ℕ) (hj : j < i), G.Adj x[j] a₀)
-    (d : OptimalTrajectoryData G A C B a₀ b₀ R₀ x i)
+    (d : OptimalTrajectoryData G A C B a₀ b₀ x i)
     (hm1 : 1 ≤ m) (hmlt : m < d.w.length)
     (hQlist : IsAntipathList G (d.r :: (d.w.take m ++ [b₀]))) :
     False := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨hStair, _⟩, _⟩ := hK
   have ⟨hoptBan, _, _⟩ := d.optimal
@@ -250,7 +243,6 @@ private theorem not_short_antipath_to_rightEnd [Finite V]
   obtain ⟨a, ha⟩ := hStair.stepConnected.nonempty.1
   exact hwmStar.anticomplete a (Or.inl ha) (hwmA a ha)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let the staircase `(A, C, B)` with banister `a₀-R₀-b₀` be strongly maximal, let `x` be a
 right-sequence, and let `x[i]` be its first term not adjacent to `a₀`, with the data of
 `OptimalTrajectoryData`. Then `b₀` is complete to the tail of the trajectory. -/
@@ -267,9 +259,8 @@ theorem right_end_complete_trajectory [Finite V]
     (hx : IsRightSequence G A C B x)
     {i : ℕ} (hi : i < x.length)
     (hprev : ∀ (j : ℕ) (hj : j < i), G.Adj x[j] a₀)
-    (d : OptimalTrajectoryData G A C B a₀ b₀ R₀ x i) :
+    (d : OptimalTrajectoryData G A C B a₀ b₀ x i) :
     VertexComplete G b₀ {z : V | z ∈ d.w} := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨hStair, _⟩, _⟩ := hK
   have ⟨hoptBan, _, _⟩ := d.optimal

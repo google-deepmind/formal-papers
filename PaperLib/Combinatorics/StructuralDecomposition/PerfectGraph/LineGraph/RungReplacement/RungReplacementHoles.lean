@@ -40,15 +40,13 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- A top triangle vertex meets another rung only at its top end. -/
-theorem top_adj_rung [Finite V] {G : SimpleGraph V} {a b : Fin 3 → V} {R : Fin 3 → List V}
+theorem top_adj_rung {G : SimpleGraph V} {a b : Fin 3 → V} {R : Fin 3 → List V}
     (h : FormPrism G a b (R 0) (R 1) (R 2)) {i j : Fin 3} (hij : i ≠ j) :
     a i ∉ R j ∧ ∀ x ∈ R j, (G.Adj (a i) x ↔ x = a j) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hA, hB, hAB, hp, hc⟩ := formPrism_family.mp h
   have hai : a i ∈ R i := mem_of_head?_eq_some (hp i).2.1
   refine ⟨fun hx => FormPrism.paths_disjoint h hij hai hx, ?_⟩
@@ -56,18 +54,16 @@ theorem top_adj_rung [Finite V] {G : SimpleGraph V} {a b : Fin 3 → V} {R : Fin
   rw [hc i j hij _ hai x hx]
   simp [hAB i i]
 
-omit [DecidableEq V] [Fintype V] in
 /-- In a Berge graph, let `P` be an even path from `a` to `b` of length at least two, let `x` be
 adjacent on `P` only to `a`, and let `y` be adjacent to `x` and `b` but to no other vertex of `P`.
 This is impossible, since `y-x-P-y` would be an odd hole. -/
-theorem even_rung_hole_absurd [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
+theorem even_rung_hole_absurd {G : SimpleGraph V} (hG : IsBerge G)
     {P : List V} {a b x y : V} (hP : IsPathFrom G P a b)
     (heven : Even (pathLength P)) (hlen : 2 ≤ pathLength P)
     (hx : x ∉ P) (hxadj : ∀ z ∈ P, G.Adj x z ↔ z = a)
     (hyx : G.Adj y x) (hyb : G.Adj y b)
     (hytrim : ∀ z ∈ P.dropLast, ¬ G.Adj y z) : False := by
   classical
-  have := Fintype.ofFinite V
   have hlen' : 3 ≤ P.length := by dsimp [pathLength] at hlen; omega
   have hab : a ≠ b := by
     intro he

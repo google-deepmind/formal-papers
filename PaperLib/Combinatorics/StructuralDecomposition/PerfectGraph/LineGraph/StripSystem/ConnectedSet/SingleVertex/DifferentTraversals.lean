@@ -137,8 +137,6 @@ theorem false_of_hasDifferentTraversals_of_ends_eq {V U : Type*} [Finite V] [Fin
       BroadChoice G J S N (attachments G F (stripSystemVertices J S)) Rc)
     (hdiffTrav : HasDifferentTraversals G J S N F f₁ fn) :
     False := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   subst hfeq
   have hf₁F : f₁ ∈ F := by rw [hPF]; exact List.mem_of_mem_head? hP.head?_eq

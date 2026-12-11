@@ -52,7 +52,7 @@ private theorem last_anticomplete_dropLast {a b : V} {L : List V}
     exact hiv
   have hlast : (a :: (L ++ [b]))[L.length + 1]'(by omega) = b := by
     rw [List.getElem_cons_succ, List.getElem_concat_length rfl]
-  have h := (path_adj_iff hp (i := L.length + 1) (j := i + 1)
+  have h := (hp.adj_iff (i := L.length + 1) (j := i + 1)
     (by omega) (by omega)).mp (by rwa [hlast, heq])
   omega
 

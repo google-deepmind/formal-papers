@@ -61,7 +61,7 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-! ### The hypothesis package -/
 
@@ -81,7 +81,6 @@ overshadowed appearance of `K₄`, `(S, T)` is a maximal striation, and `f` is n
   MaximalStriation Gx S T ∧
   f ∉ striationVertices S T
 
-omit [Fintype V] [DecidableEq V] in
 /-- The hypotheses still hold when `G` is replaced by its complement and the strips and antistrips
 are exchanged. -/
 theorem MaximalStriationVertexHypotheses.compl {Gx : SimpleGraph V} {m n : ℕ}
@@ -237,7 +236,6 @@ end Helpers
 
 /-! ### Rungs and antirungs -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- A vertex `f` anticomplete to `P₁'` and complete to `Q₁'` contradicts a Berge knot. -/
 private theorem false_of_vertex_anti_path_comp_antipath {Gx : SimpleGraph V} (hB : IsBerge Gx)
     {P₁' Q₁' : List V} {a₁ b₁ x₁ y₁ f : V}
@@ -294,7 +292,6 @@ private theorem false_of_vertex_anti_path_comp_antipath {Gx : SimpleGraph V} (hB
       ((SimpleGraph.compl_adj Gx x₁ y₁).mp hxyadj).1
       hE11 d1q1 hfP' hfQ' hfnP
 
-omit [DecidableEq V] [Fintype V] in
 /-- Under `MaximalStriationVertexHypotheses`, let `X` be the set of neighbours of `f` in the
 striation. For every rung `P` of a strip and every antirung `Q` of an antistrip, the set `X` meets
 `P` or some vertex of `Q` is not in `X`. -/
@@ -305,7 +302,6 @@ theorem meets_rung_or_misses_antirung [Finite V] {Gx : SimpleGraph V} {m n : ℕ
     (∃ v ∈ P, v ∈ Gx.neighborSet f ∩ striationVertices S T) ∨
       (∃ v ∈ Q, v ∉ Gx.neighborSet f ∩ striationVertices S T) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hB, -, -, -, hmax, hf⟩ := hs
   have hL : IsStriation Gx S T := hmax.1
   by_contra hcon
@@ -355,7 +351,6 @@ theorem meets_rung_or_misses_antirung [Finite V] {Gx : SimpleGraph V} {m n : ℕ
 
 /-! ### At most one strip -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- A vertex off a knot cannot be adjacent to vertices on both paths while missing a vertex on each
 antipath. -/
 private theorem false_of_vertex_meets_both_knot_paths [Finite V] {Gx : SimpleGraph V}
@@ -373,7 +368,6 @@ private theorem false_of_vertex_meets_both_knot_paths [Finite V] {Gx : SimpleGra
     (huP' : u ∈ P₁') (hu'P' : u' ∈ P₂') (huadj : Gx.Adj f u) (hu'adj : Gx.Adj f u')
     (hv₁Q' : v₁ ∈ Q₁') (hv₂Q' : v₂ ∈ Q₂') (hv₁n : ¬ Gx.Adj f v₁) (hv₂n : ¬ Gx.Adj f v₂) :
     False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨a₁, b₁, a₂, b₂, x₁, y₁, x₂, y₂, hpa₁, hpa₂, hqa₁, hqa₂,
     -, -, -, -, -, -, -, -, -, -, hantiPP, hcompQQ, -⟩ := id hknot
@@ -449,7 +443,6 @@ private theorem false_of_vertex_meets_both_knot_paths [Finite V] {Gx : SimpleGra
     · exact hv₁n ((hsame v₁ (Set.mem_union_right _ hv₁Q')).mpr (hcompQQ hv₁Q' hx₂Q).symm)
     · exact hv₁n ((hsame v₁ (Set.mem_union_right _ hv₁Q')).mpr (hcompQQ hv₁Q' hy₂Q).symm)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Under `MaximalStriationVertexHypotheses`, let `X` be the set of neighbours of `f` in the
 striation, and suppose no antirung lies inside `X`. If `X` meets the strips `Sᵢ` and `Sᵢ'`, then `i
 = i'`. -/
@@ -463,7 +456,6 @@ theorem eq_of_neighbours_meet_strips [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
     (hi' : ((Gx.neighborSet f ∩ striationVertices S T) ∩ stripVertices (S i')).Nonempty) :
     i = i' := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hB, henl, hov, hovc, hmax, hf⟩ := hs
   have hL : IsStriation Gx S T := hmax.1
   by_contra hne
@@ -501,7 +493,6 @@ theorem eq_of_neighbours_meet_strips [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
 
 /-! ### Completeness between strip and antistrip neighbours -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- Under `MaximalStriationVertexHypotheses`, let `X` be the set of neighbours of `f` in the
 striation. Suppose no antirung lies inside `X` and `X` meets at most one strip. Then the vertices of
 `X` in strips are complete to the vertices of `X` in antistrips. -/
@@ -517,7 +508,6 @@ theorem neighbours_complete_strips_to_antistrips [Finite V] {Gx : SimpleGraph V}
       ((Gx.neighborSet f ∩ striationVertices S T) ∩ (⋃ i : Fin m, stripVertices (S i)))
       ((Gx.neighborSet f ∩ striationVertices S T) ∩
         (⋃ j : Fin n, stripVertices (T j))) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hG, hnoenl, hnoover, hnoovercompl, hmax, hfL⟩ := hs
   intro u hu w hw
@@ -546,7 +536,6 @@ theorem neighbours_complete_strips_to_antistrips [Finite V] {Gx : SimpleGraph V}
 
 /-! ### Locality when every antirung is missed -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- Under `MaximalStriationVertexHypotheses`, if no antirung lies inside the set of neighbours of
 `f` in the striation, then that set is local for the striation. -/
 theorem localForStriation_of_antirungs [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
@@ -555,7 +544,6 @@ theorem localForStriation_of_antirungs [Finite V] {Gx : SimpleGraph V} {m n : �
     (hanti : ∀ (j : Fin n) (Q : List V), IsSRung Gxᶜ (T j) Q →
       ∃ v ∈ Q, v ∉ Gx.neighborSet f ∩ striationVertices S T) :
     LocalForStriation Gx S T (Gx.neighborSet f ∩ striationVertices S T) :=
-  haveI := Fintype.ofFinite V
   open scoped Classical in
   ⟨fun i i' hi hi' => eq_of_neighbours_meet_strips hs hanti i i' hi hi', hanti,
     neighbours_complete_strips_to_antistrips hs hanti (fun i i' hi hi' =>

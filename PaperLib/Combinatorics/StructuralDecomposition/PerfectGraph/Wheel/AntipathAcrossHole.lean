@@ -54,27 +54,26 @@ private theorem not_adj_of_compl_adj {G : SimpleGraph V} {u v : V} (h : Gᶜ.Adj
 
 /-- An odd antipath whose ends are nonadjacent to `w` and whose interior is adjacent to `w`
 closes with `w` into an odd antihole, contradicting Berge. -/
-private theorem odd_antihole_absurd [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
+private theorem odd_antihole_absurd {G : SimpleGraph V} (hBerge : IsBerge G)
     {R : List V} {u v w : V} (hR : IsAntipathFrom G R u v) (hlen : 2 ≤ pathLength R)
     (hwune : w ≠ u) (hwu : ¬ G.Adj w u) (hwvne : w ≠ v) (hwv : ¬ G.Adj w v)
     (hwR : w ∉ R) (hwint : ∀ y ∈ interior R, G.Adj w y)
     (hodd : Odd (pathLength R)) : False := by
   classical
-  have := Fintype.ofFinite V
   have hhole : IsHoleList Gᶜ (w :: R) :=
     isHoleList_of_path_add_vertex (G := Gᶜ) hR hlen
       (by rw [SimpleGraph.compl_adj]; exact ⟨hwune, hwu⟩)
       (by rw [SimpleGraph.compl_adj]; exact ⟨hwvne, hwv⟩) hwR
       (fun y hy hc => not_adj_of_compl_adj hc (hwint y hy))
   have hev := hBerge.even_of_isHoleList_compl hhole
-  rw [holeLength_cons _ (path_ne_nil hR.1)] at hev
+  rw [holeLength_cons _ hR.1.ne_nil] at hev
   obtain ⟨k, hk⟩ := hev
   obtain ⟨j, hj⟩ := hodd
   omega
 
 /-- An even antipath with two nonadjacent vertices attached to its opposite ends closes into an
 odd antihole, contradicting Berge. -/
-private theorem odd_antihole_absurd_two [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
+private theorem odd_antihole_absurd_two {G : SimpleGraph V} (hBerge : IsBerge G)
     {R : List V} {u v s t : V} (hR : IsAntipathFrom G R u v) (hlen : 1 ≤ pathLength R)
     (hsune : s ≠ u) (hsu : ¬ G.Adj s u) (htvne : t ≠ v) (htv : ¬ G.Adj t v)
     (hstne : s ≠ t) (hst : ¬ G.Adj s t)
@@ -82,7 +81,6 @@ private theorem odd_antihole_absurd_two [Finite V] {G : SimpleGraph V} (hBerge :
     (hsint : ∀ y ∈ interior R, G.Adj s y) (htint : ∀ y ∈ interior R, G.Adj t y)
     (hpar : Even (pathLength R)) : False := by
   classical
-  have := Fintype.ofFinite V
   have hhole : IsHoleList Gᶜ (t :: s :: R) :=
     isHoleList_of_path_add_two_vertices (G := Gᶜ) hR hlen
       (by rw [SimpleGraph.compl_adj]; exact ⟨hsune, hsu⟩)
@@ -93,7 +91,7 @@ private theorem odd_antihole_absurd_two [Finite V] {G : SimpleGraph V} (hBerge :
       (fun y hy hc => not_adj_of_compl_adj hc (hsint y hy))
       (fun y hy hc => not_adj_of_compl_adj hc (htint y hy))
   have hev := hBerge.even_of_isHoleList_compl hhole
-  rw [holeLength_cons_cons _ _ (path_ne_nil hR.1)] at hev
+  rw [holeLength_cons_cons _ _ hR.1.ne_nil] at hev
   obtain ⟨k, hk⟩ := hev
   obtain ⟨j, hj⟩ := hpar
   omega
@@ -141,9 +139,8 @@ private theorem HoleAntipathCtx.cLen_pos (ctx : HoleAntipathCtx G C m D Q n) :
   have := ctx.hCm; have := ctx.hm; omega
 
 /-- The hole length `m` is even. -/
-private theorem HoleAntipathCtx.even_m [Finite V] (ctx : HoleAntipathCtx G C m D Q n) :
+private theorem HoleAntipathCtx.even_m (ctx : HoleAntipathCtx G C m D Q n) :
     Even m := by
-  have := Fintype.ofFinite V
   have h := ctx.isBerge.even_of_isHoleList ctx.hC
   simpa [holeLength, ctx.hCm] using h
 
@@ -464,11 +461,10 @@ private theorem HoleAntipathCtx.suffix_slice_antipath (ctx : HoleAntipathCtx G C
 
 section FiniteHelpers
 
-variable [Finite V]
 
 /-- When `Q[1] = D 2` and all later interior vertices of `Q` avoid `C`, `D 3` is not complete
 to either `dropLastSet Q` or `tailSet Q`. -/
-private theorem HoleAntipathCtx.not_complete_three_of_q1_eq_p3
+private theorem HoleAntipathCtx.not_complete_three_of_q1_eq_p3 [Finite V]
     (ctx : HoleAntipathCtx G C m D Q n)
     (hi : 1 < Q.length) (hteq : Q[1]'hi = D 2)
     (hother : ∀ (k : ℕ) (hk : k < Q.length), 2 ≤ k → k ≤ n → Q[k]'hk ∉ C) :
@@ -641,7 +637,7 @@ private theorem HoleAntipathCtx.not_complete_le_sub_three_of_qn_eq_pm
 
 /-- When `Q[n] = D (m - 1)` and all earlier interior vertices of `Q` avoid `C`, `D (m - 2)` is
 not complete to `dropLastSet Q` or `tailSet Q`. -/
-private theorem HoleAntipathCtx.not_complete_sub_two_of_qn_eq_pm
+private theorem HoleAntipathCtx.not_complete_sub_two_of_qn_eq_pm [Finite V]
     (ctx : HoleAntipathCtx G C m D Q n)
     (hi : n < Q.length) (hteq : Q[n]'hi = D (m - 1))
     (hother : ∀ (k : ℕ) (hk : k < Q.length), 1 ≤ k → k + 1 ≤ n → Q[k]'hk ∉ C) :
@@ -718,7 +714,8 @@ private theorem HoleAntipathCtx.not_complete_sub_two_of_qn_eq_pm
 
 /-- If some interior vertex of `Q` lies on `C`, at most one vertex among `D 2, …, D (m - 1)` is
 complete to `dropLastSet Q` or `tailSet Q`, and it must be `D 2` or `D (m - 1)`. -/
-private theorem HoleAntipathCtx.case_interior_meets_hole (ctx : HoleAntipathCtx G C m D Q n)
+private theorem HoleAntipathCtx.case_interior_meets_hole [Finite V]
+    (ctx : HoleAntipathCtx G C m D Q n)
     (hcase : ∃ x : V, x ∈ interior Q ∧ x ∈ C) :
     (∀ t, 2 ≤ t → t < m → CompleteEither G Q (D t) → (t = 2 ∨ t = m - 1)) ∧
       ¬ (CompleteEither G Q (D 2) ∧ CompleteEither G Q (D (m - 1))) := by
@@ -975,7 +972,7 @@ private theorem HoleAntipathCtx.not_both_ends_complete_both
 
 /-- A rim arc `D a, …, D (m + b)` whose endpoints are complete to `interior Q` contradicts odd `n`
 when `a` and `b` leave `D 0, D 1` in the interior of the arc. -/
-private theorem HoleAntipathCtx.not_both_complete_across_edge
+private theorem HoleAntipathCtx.not_both_complete_across_edge [Finite V]
     (ctx : HoleAntipathCtx G C m D Q n)
     (a b : ℕ) (ham : a < m) (hb2 : 2 ≤ b) (hbm : b + 1 < a)
     (ha1 : VertexComplete G (D a) (dropLastSet Q)) (ha2' : VertexComplete G (D a) (tailSet Q))
@@ -1019,7 +1016,7 @@ private theorem HoleAntipathCtx.not_both_complete_across_edge
 
 /-- When the interior of `Q` avoids `C`, if some `D t` (`2 ≤ t ≤ m - 2`) is complete to
 `dropLastSet Q`, then `D 2` is complete to both `dropLastSet Q` and `tailSet Q`. -/
-private theorem HoleAntipathCtx.complete_two_of_exists_dropLast
+private theorem HoleAntipathCtx.complete_two_of_exists_dropLast [Finite V]
     (ctx : HoleAntipathCtx G C m D Q n)
     (hQC : ∀ (k : ℕ) (hk : k < Q.length), 1 ≤ k → k ≤ n → Q[k]'hk ∉ C)
     (hZ1C : ∀ y ∈ dropLastSet Q, y ∉ C) (hZ2C : ∀ y ∈ tailSet Q, y ∉ C)
@@ -1119,7 +1116,7 @@ private theorem HoleAntipathCtx.complete_two_of_exists_dropLast
 
 /-- When the interior of `Q` avoids `C`, if some `D t` (`3 ≤ t < m`) is complete to `tailSet Q`,
 then `D (m - 1)` is complete to both `dropLastSet Q` and `tailSet Q`. -/
-private theorem HoleAntipathCtx.complete_last_of_exists_tail
+private theorem HoleAntipathCtx.complete_last_of_exists_tail [Finite V]
     (ctx : HoleAntipathCtx G C m D Q n)
     (hQC : ∀ (k : ℕ) (hk : k < Q.length), 1 ≤ k → k ≤ n → Q[k]'hk ∉ C)
     (hZ1C : ∀ y ∈ dropLastSet Q, y ∉ C) (hZ2C : ∀ y ∈ tailSet Q, y ∉ C)
@@ -1221,7 +1218,8 @@ private theorem HoleAntipathCtx.complete_last_of_exists_tail
 
 /-- If the interior of `Q` is disjoint from `C`, at most one vertex among `D 2, …, D (m - 1)` is
 complete to `dropLastSet Q` or `tailSet Q`, and it must be `D 2` or `D (m - 1)`. -/
-private theorem HoleAntipathCtx.case_interior_disjoint_hole (ctx : HoleAntipathCtx G C m D Q n)
+private theorem HoleAntipathCtx.case_interior_disjoint_hole [Finite V]
+    (ctx : HoleAntipathCtx G C m D Q n)
     (hcase : ¬ ∃ x : V, x ∈ interior Q ∧ x ∈ C) :
     (∀ t, 2 ≤ t → t < m → CompleteEither G Q (D t) → (t = 2 ∨ t = m - 1)) ∧
       ¬ (CompleteEither G Q (D 2) ∧ CompleteEither G Q (D (m - 1))) := by
@@ -1308,7 +1306,6 @@ theorem subsingleton_hole_vertices_complete_to_antipath [Finite V] (G : SimpleGr
       (VertexComplete G w {x : V | x ∈ (interior Q).dropLast} ∨
         VertexComplete G w {x : V | x ∈ (interior Q).tail}) →
       w = C[2] ∨ w = C[m - 1]) := by
-  have := Fintype.ofFinite V
   classical
   have hn : 0 < C.length := by omega
   obtain ⟨D, hD⟩ := rim_exists (C := C) hn 0

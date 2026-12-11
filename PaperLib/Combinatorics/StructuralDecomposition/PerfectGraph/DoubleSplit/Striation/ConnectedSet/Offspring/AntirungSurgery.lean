@@ -46,7 +46,7 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
+variable {V : Type*} {G : SimpleGraph V}
 
 /-- Some set inside `Z ∪ {x}` that contains `w` and `x` is connected in the complement of `G`. -/
 def ReachThroughZ (G : SimpleGraph V) (Z : Set V) (w x : V) : Prop :=
@@ -54,13 +54,11 @@ def ReachThroughZ (G : SimpleGraph V) (Z : Set V) (w x : V) : Prop :=
 
 /-! ### Reading `ReachThroughZ` off a piece of an antirung -/
 
-omit [Fintype V] [DecidableEq V] in
 /-- Extract `getLast` from `getLast? = some y`. -/
 private theorem getLast_eq {Q : List V} (hne : Q ≠ []) {y : V} (h : Q.getLast? = some y) :
     Q.getLast hne = y :=
   Option.some.inj ((List.getLast?_eq_some_getLast hne).symm.trans h)
 
-omit [Fintype V] [DecidableEq V] in
 /-- Any element of `Q` distinct from its head lies in `Q.tail`. -/
 private theorem mem_tail_of_ne_head {Q : List V} {x w : V} (hh : Q.head? = some x)
     (hw : w ∈ Q) (hne : w ≠ x) : w ∈ Q.tail := by
@@ -72,20 +70,17 @@ private theorem mem_tail_of_ne_head {Q : List V} {x w : V} (hh : Q.head? = some 
     · exact absurd hc hne
     · exact hw'
 
-omit [Fintype V] [DecidableEq V] in
 /-- Elements of `Q.tail` belong to `Q`. -/
 private theorem mem_of_mem_tail' {Q : List V} {w : V} (hw : w ∈ Q.tail) : w ∈ Q :=
   List.mem_of_mem_tail hw
 
-omit [DecidableEq V] [Fintype V] in
 /-- Every vertex of an antirung of `T` other than its end `y` in the last set reaches its end `x` in
 the first set through the middle set of `T`. -/
-theorem reachThroughZ_head [Finite V] {Tx : Set V × Set V × Set V} {Q : List V} (hQ : IsSRung
+theorem reachThroughZ_head {Tx : Set V × Set V × Set V} {Q : List V} (hQ : IsSRung
     Gᶜ Tx Q)
     {x y : V} (hxy : IsPathFrom Gᶜ Q x y) {w : V} (hw : w ∈ Q) (hwy : w ≠ y) :
     ReachThroughZ G Tx.2.1 w x := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨⟨hne, hnd, -⟩, hhd, hlt⟩ := id hxy
   have hlast : Q.getLast hne = y := getLast_eq hne hlt
   have hxQ : x ∈ Q := mem_of_head?_eq_some hhd
@@ -116,15 +111,13 @@ theorem reachThroughZ_head [Finite V] {Tx : Set V × Set V × Set V} {Q : List V
     · exact Or.inl hzx
     · exact Or.inr (hint z ((mem_interior_iff_of_pathFrom hxy).mpr ⟨hzQ, hzx, hzy⟩))
 
-omit [DecidableEq V] [Fintype V] in
 /-- Every vertex of an antirung of `T` other than its end `x` in the first set reaches its end `y`
 in the last set through the middle set of `T`. -/
-theorem reachThroughZ_last [Finite V] {Tx : Set V × Set V × Set V} {Q : List V} (hQ : IsSRung
+theorem reachThroughZ_last {Tx : Set V × Set V × Set V} {Q : List V} (hQ : IsSRung
     Gᶜ Tx Q)
     {x y : V} (hxy : IsPathFrom Gᶜ Q x y) {w : V} (hw : w ∈ Q) (hwx : w ≠ x) :
     ReachThroughZ G Tx.2.1 w y := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨⟨hne, -, -⟩, hhd, hlt⟩ := id hxy
   have hyQ : y ∈ Q := mem_of_getLast?_eq_some hlt
   have hint : ∀ v ∈ interior Q, v ∈ Tx.2.1 := mem_middle_of_mem_interior_sRung Tx Q hQ
@@ -156,18 +149,16 @@ theorem reachThroughZ_last [Finite V] {Tx : Set V × Set V × Set V} {Q : List V
 
 /-! ### Gluing two pieces along a nonedge -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `T` be an antistrip with `x` in its first set and `y` in its last set. If `u` reaches `x`
 and `v` reaches `y` through the middle set of `T`, and `u` and `v` are not adjacent, then `T` has an
 antirung from `x` to `y`. Here `u = v` is allowed. -/
-theorem exists_sRung_of_reachThroughZ [Finite V] {Tx : Set V × Set V × Set V} (hTx :
+theorem exists_sRung_of_reachThroughZ {Tx : Set V × Set V × Set V} (hTx :
     IsAntistrip G Tx)
     {u v x y : V} (hx : x ∈ Tx.1) (hy : y ∈ Tx.2.2)
     (hu : ReachThroughZ G Tx.2.1 u x) (hv : ReachThroughZ G Tx.2.1 v y)
     (huv : ¬ G.Adj u v) :
     ∃ Q : List V, IsSRung Gᶜ Tx Q ∧ IsPathFrom Gᶜ Q x y := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨A, hAconn, huA, hxA, hAsub⟩ := hu
   obtain ⟨B, hBconn, hvB, hyB, hBsub⟩ := hv
   have hlink : (A ∩ B).Nonempty ∨ ∃ a ∈ A, ∃ b ∈ B, Gᶜ.Adj a b := by

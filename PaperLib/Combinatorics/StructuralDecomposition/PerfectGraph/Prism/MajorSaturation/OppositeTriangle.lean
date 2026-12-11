@@ -43,13 +43,12 @@ open PaperLib.SimpleGraph (IsBerge)
 /-- If `y` has at least two neighbours among `c 0, c 1, c 2`, then `y` is adjacent to at least one
 of any two of them. -/
 theorem saturation_forbids_two_misses
-    {V : Type*} [Finite V]
+    {V : Type*}
     (G : SimpleGraph V) (c : Fin 3 → V) (y : V)
     (hsat : 2 ≤ (({c 0, c 1, c 2} : Set V) ∩ G.neighborSet y).ncard)
     (i j : Fin 3) (hij : i ≠ j)
     (hi : ¬ G.Adj (c i) y) (hj : ¬ G.Adj (c j) y) : False := by
   classical
-  have := Fintype.ofFinite V
   have hthird : ∃ k : Fin 3, ∀ m : Fin 3, m = i ∨ m = j ∨ m = k := by
     fin_cases i <;> fin_cases j <;> first | exact absurd rfl hij | decide
   obtain ⟨k, hk⟩ := hthird
@@ -81,14 +80,14 @@ private theorem path_ends_nonadj_of_length_ge_two
   have hadj' : G.Adj (p[0]'hpos) (p[p.length - 1]'(by omega)) := by
     rw [h0, hlast]
     exact hadj
-  have hidx := (path_adj_iff hp.1 hpos (by omega)).mp hadj'
+  have hidx := (hp.1.adj_iff hpos (by omega)).mp hadj'
   rw [pathLength] at hlen
   omega
 
 /-- An antipath between two triangle vertices with interior in major vertices has at least two
 interior vertices. -/
 private theorem two_le_length_interior_of_major_antipath
-    {V : Type*} [Finite V] {G : SimpleGraph V} {Y : Set V}
+    {V : Type*} {G : SimpleGraph V} {Y : Set V}
     {alpha beta : Fin 3 → V} {R : Fin 3 → List V} {q Q : List V}
     (hprism : FormPrism G alpha beta (R 0) (R 1) (R 2))
     (hYmajor : ∀ y ∈ Y, MajorForPrism G alpha beta y)
@@ -115,12 +114,12 @@ private theorem two_le_length_interior_of_major_antipath
       have hqx0 : ¬ G.Adj (alpha 0) x := by
         have hc : Gᶜ.Adj (alpha 0) x := by
           rw [← h0, ← h1]
-          exact (path_adj_iff hQantipath.1 (by omega) (by omega)).mpr (by omega)
+          exact (hQantipath.1.adj_iff (by omega) (by omega)).mpr (by omega)
         exact ((G.compl_adj _ _).mp hc).2
       have hqx1 : ¬ G.Adj (alpha 1) x := by
         have hc : Gᶜ.Adj (alpha 1) x := by
           rw [← h2, ← h1]
-          exact (path_adj_iff hQantipath.1 (by omega) (by omega)).mpr (by omega)
+          exact (hQantipath.1.adj_iff (by omega) (by omega)).mpr (by omega)
         exact ((G.compl_adj _ _).mp hc).2
       exact saturation_forbids_two_misses G alpha x (hYmajor x hxY).1 0 1 (by decide) hqx0 hqx1
     · simp only [List.length_cons] at hle
@@ -129,7 +128,7 @@ private theorem two_le_length_interior_of_major_antipath
 /-- If no vertex of the opposite triangle is complete to `q`, there is a closest pair of misses
 on `q` by two distinct vertices of that triangle, and it cannot span all of `q`. -/
 private theorem exists_closest_opposite_misses
-    {V : Type*} [Finite V] {G : SimpleGraph V} {Y : Set V}
+    {V : Type*} {G : SimpleGraph V} {Y : Set V}
     {alpha beta : Fin 3 → V} {q : List V}
     (hYmajor : ∀ y ∈ Y, MajorForPrism G alpha beta y)
     (hqY : ∀ x ∈ q, x ∈ Y)
@@ -192,7 +191,7 @@ private theorem exists_closest_opposite_misses
 /-- A closest pair of misses on `q` by `beta i` and `beta j` yields an antipath between them
 whose interior is the slice of `q` between the two indices. -/
 private theorem isAntipathFrom_slice_of_closest_misses
-    {V : Type*} [Finite V] {G : SimpleGraph V} {Y : Set V}
+    {V : Type*} {G : SimpleGraph V} {Y : Set V}
     {alpha beta : Fin 3 → V} {R : Fin 3 → List V} {q Q : List V}
     (hprism : FormPrism G alpha beta (R 0) (R 1) (R 2))
     (hRoutside : ∀ i v, v ∈ R i → v ∉ Y)
@@ -290,7 +289,7 @@ where neither end is `Y`-complete, and suppose `Q` is a shortest antipath with i
 between two vertices of one triangle that are not `Y`-complete. Then some `β i` is complete to `q`,
 and `Q` is even with length at least four. -/
 theorem exists_complete_opposite_and_even_of_shortest_antipath
-    {V : Type*} [Finite V]
+    {V : Type*}
     (G : SimpleGraph V) (hG : IsBerge G) (Y : Set V)
     (alpha beta : Fin 3 → V) (R : Fin 3 → List V) (q Q : List V)
     (hprism : FormPrism G alpha beta (R 0) (R 1) (R 2))
@@ -313,7 +312,6 @@ theorem exists_complete_opposite_and_even_of_shortest_antipath
       pathLength Q ≤ pathLength S) :
     (∃ i : Fin 3, VertexComplete G (beta i) {x : V | x ∈ q}) ∧
       4 ≤ pathLength Q ∧ Even (pathLength Q) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨-, hbTri, hdisj, -⟩ := id hprism
   have hq_len_two : 2 ≤ q.length :=

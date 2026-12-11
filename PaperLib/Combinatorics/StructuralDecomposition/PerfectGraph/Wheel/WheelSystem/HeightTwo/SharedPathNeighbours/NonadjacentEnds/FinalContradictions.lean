@@ -41,9 +41,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- The four end-to-interior incidences of `x₀-p₁-⋯-pₙ-x₁`. -/
 private theorem endpoint_facts {G : SimpleGraph V} {P : List V} {a b : V}
     (hP : IsPathFrom G P a b) (hP5 : 5 ≤ P.length) :
@@ -54,16 +53,15 @@ private theorem endpoint_facts {G : SimpleGraph V} {P : List V} {a b : V}
   have hN := getElem_last_of_getLast? hP.2.2 (by omega)
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · rw [← h0]
-    exact (path_adj_iff hP.1 (by omega) (by omega)).mpr (by omega)
+    exact (hP.1.adj_iff (by omega) (by omega)).mpr (by omega)
   · rw [← hN]
-    exact (path_adj_iff hP.1 (by omega) (by omega)).mpr (by omega)
+    exact (hP.1.adj_iff (by omega) (by omega)).mpr (by omega)
   · rw [← hN]
     exact path_not_adj_of_gap hP.1 (by omega) (by omega) (by omega) (by omega)
   · rw [← h0]
     exact path_not_adj_of_gap hP.1 (by omega) (by omega) (by omega) (by omega)
   · exact path_ne_of_ne_index hP.1 (by omega) (by omega) (by omega)
 
-omit [DecidableEq V] [Fintype V] in
 /-- In the setting of the height-two theorem, let `y ∈ Y`, and let `P = x₀-p₁-⋯-pₙ-x₁` be a path
 with interior in `A₁` and at least five vertices. Suppose `x₂` is `Y₀`-complete and adjacent to none
 of `y`, `x₀` and `x₁`. If `p₁` and `pₙ` are both adjacent to `x₂` and to `y`, and neither is
@@ -81,7 +79,6 @@ theorem false_of_complete_case_ends [Finite V] {G : SimpleGraph V} (hG : InF7 G)
     (hp1nc : ¬ VertexComplete G (P[1]'(by omega)) Y)
     (hpnnc : ¬ VertexComplete G (P[P.length - 2]'(by omega)) Y) : False := by
   classical
-  have := Fintype.ofFinite V
   have ⟨hYsub, hYanti, hYx0, hYx1, _, _⟩ := hHyp
   set p := P[1]'(by omega)
   set q := P[P.length - 2]'(by omega)
@@ -168,12 +165,11 @@ theorem false_of_complete_case_ends [Finite V] {G : SimpleGraph V} (hG : InF7 G)
     hpq.symm hqy hpy
   exact ((SimpleGraph.compl_adj G q y).mp hqycomp).2 hpny
 
-omit [DecidableEq V] [Fintype V] in
 /-- In the setting of the height-two theorem, let `y ∈ Y`, and let `P = x₀-p₁-⋯-pₙ-x₁` be a path
 with interior in `A₁` and at least five vertices. Suppose `x₂` is not `Y₀`-complete, is adjacent to
 `y`, and is adjacent to neither `x₀` nor `x₁`. If `p₁` and `pₙ` are both adjacent to `x₂`, both
 `Y₀`-complete, and both nonadjacent to `y`, then we get a contradiction. -/
-theorem false_of_wheel_case_ends [Finite V] {G : SimpleGraph V} (hG : InF7 G)
+theorem false_of_wheel_case_ends {G : SimpleGraph V} (hG : InF7 G)
     {z : V} {A₀ : Set V} {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2)
     {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y) {y : V} (hyY : y ∈ Y)
     {P : List V} (hP : IsPathFrom G P (x 0) (x 1)) (hP5 : 5 ≤ P.length)
@@ -187,7 +183,6 @@ theorem false_of_wheel_case_ends [Finite V] {G : SimpleGraph V} (hG : InF7 G)
     (hpnc : VertexComplete G (P[P.length - 2]'(by omega)) (Y \ {y}))
     (hyx : G.Adj y (x 2)) : False := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hYsub, hYanti, hYx0, hYx1, _, _⟩ := hHyp
   have hx2Y : x 2 ∉ Y := fun h => (hYsub _ h).2.2.2 rfl
   obtain ⟨Q, hQ, hQI⟩ := exists_antipath_to_removed_vertex hYanti hyY hx2nc

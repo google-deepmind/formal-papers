@@ -65,9 +65,9 @@ private theorem head_neighbour_unique {A : List V} {x y : V} (hA : IsPathFrom G 
   have hadju : G.Adj (A[0]'h0) (A[ku]'hku) := by rw [hx0, hkeu]; exact hxu
   have hadjv : G.Adj (A[0]'h0) (A[kv]'hkv) := by rw [hx0, hkev]; exact hxv
   have hu1 : ku = 1 := by
-    rcases (hA.adj_iff 0 ku h0 hku).mp hadju with h | h <;> omega
+    rcases (hA.adj_iff h0 hku).mp hadju with h | h <;> omega
   have hv1 : kv = 1 := by
-    rcases (hA.adj_iff 0 kv h0 hkv).mp hadjv with h | h <;> omega
+    rcases (hA.adj_iff h0 hkv).mp hadjv with h | h <;> omega
   rw [← hkeu, ← hkev]
   subst hu1; subst hv1; rfl
 
@@ -80,9 +80,9 @@ private theorem last_neighbour_unique {A : List V} {x y : V} (hA : IsPathFrom G 
   have hadju : G.Adj (A[A.length - 1]'hl) (A[ku]'hku) := by rw [hxl, hkeu]; exact hyu
   have hadjv : G.Adj (A[A.length - 1]'hl) (A[kv]'hkv) := by rw [hxl, hkev]; exact hyv
   have hu1 : ku = A.length - 2 := by
-    rcases (hA.adj_iff _ ku hl hku).mp hadju with h | h <;> omega
+    rcases (hA.adj_iff hl hku).mp hadju with h | h <;> omega
   have hv1 : kv = A.length - 2 := by
-    rcases (hA.adj_iff _ kv hl hkv).mp hadjv with h | h <;> omega
+    rcases (hA.adj_iff hl hkv).mp hadjv with h | h <;> omega
   rw [← hkeu, ← hkev]
   subst hu1; subst hv1; rfl
 
@@ -96,8 +96,8 @@ private theorem interior_two_neighbours {A : List V} {x y : V} (hA : IsPathFrom 
   · intro h
     have := (hA.nodup.getElem_inj_iff (i := k - 1) (j := k + 1) (hi := hk1) (hj := hk2)).mp h
     omega
-  · exact (hA.adj_iff k (k - 1) hk hk1).mpr (by omega)
-  · exact (hA.adj_iff k (k + 1) hk hk2).mpr (by omega)
+  · exact (hA.adj_iff hk hk1).mpr (by omega)
+  · exact (hA.adj_iff hk hk2).mpr (by omega)
 
 /-- **The ends of a path are determined by its vertex set.**
 

@@ -37,9 +37,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system for the frame `(z, A₀)`, and let `Y`
 satisfy the hypotheses of the height-two theorem. Assume the theorem holds for every smaller hub,
 also inside induced subgraphs. Let `y ∈ Y` be adjacent to `z` with `Y₀ = Y \ {y}` empty or
@@ -59,7 +58,6 @@ theorem exists_path_eq_goodSet [Finite V] (G : SimpleGraph V) (hG : InF7 G) (z :
     (hx20 : G.Adj (x 2) (x 0)) (h2y : ¬ G.Adj (x 2) y) :
     ∃ R : List V, ∃ f₁ fk : V, IsPathFrom G R f₁ fk ∧ {w : V | w ∈ R} = A ∧
       G.Adj (x 0) f₁ ∧ G.Adj (x 2) f₁ ∧ G.Adj (x 1) fk ∧ G.Adj y fk ∧ f₁ ≠ fk := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hYsub, _, hYx0, hYx1, _, _⟩ := hHyp
   have ⟨hAsub, hAconn, hAx0, hAx1, hAx2, _, hAy⟩ := hA

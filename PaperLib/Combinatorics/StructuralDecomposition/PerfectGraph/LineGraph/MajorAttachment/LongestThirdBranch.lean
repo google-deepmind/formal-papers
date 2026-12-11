@@ -69,7 +69,7 @@ def BranchChoiceMaximal {V : Type*} (G : SimpleGraph V) {n : ℕ} (H : SimpleGra
 configuration exists by `exists_branchChoice`, and the length of `B₃` is bounded by the number of
 vertices of `H`. -/
 theorem exists_maximal_branchChoice
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H)
@@ -83,7 +83,6 @@ theorem exists_maximal_branchChoice
     ∃ (b : Fin n) (e₁ e₂ e₃ : Sym2 (Fin n)) (B₁ B₂ B₃ : List (Fin n)) (b₁ b₂ b₃ : Fin n),
       BranchChoice G H K φ Y y₁ y₂ b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃ ∧
         BranchChoiceMaximal G H K φ Y y₁ y₂ B₃ := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨b₀, e₁₀, e₂₀, e₃₀, B₁₀, B₂₀, B₃₀, b₁₀, b₂₀, b₃₀, hchoice₀⟩ :=
     exists_branchChoice G m J hJ n H K hsub φ Y hnotsat hmin y₁ y₂ Q hQ hQY hy
@@ -132,7 +131,7 @@ theorem exists_maximal_branchChoice
 `b₃ b₁ b₂ b v` is even, starts with the complete edge `f`, ends with the complete edge `b v`, and
 its middle edges are not complete. By `PenultimateIncidence`, a complete edge at `b₂` contains `b₁`
 or `b`, which is false. -/
-private theorem false_of_fourth_edge_at_b {V : Type*} [Finite V] {G : SimpleGraph V} {n : ℕ}
+private theorem false_of_fourth_edge_at_b {V : Type*} {G : SimpleGraph V} {n : ℕ}
     {H : SimpleGraph (Fin n)} {K : Set V} {φ : H.lineGraph ≃g SimpleGraph.induce K G} {Y : Set V}
     (hmin : ∀ Y₁ ⊂ Y, AnticonnectedSet G Y₁ → SaturatesLineGraph H (completeEdges G H K φ Y₁))
     {y₁ y₂ : V} {Q : List V} (hQ : IsAntipathFrom G Q y₁ y₂) (hQY : ∀ (v : V), v ∈ Q ↔ v ∈ Y)
@@ -148,7 +147,6 @@ private theorem false_of_fourth_edge_at_b {V : Type*} [Finite V] {G : SimpleGrap
     (hgX : g ∈ completeEdges G H K φ Y) {v : Fin n} (hgeq : g = s(b, v)) (hbv : b ≠ v)
     (hvb₁ : v ≠ b₁) (hvb₂ : v ≠ b₂) (hvb₃ : v ≠ b₃) :
     False := by
-  have := Fintype.ofFinite V
   let P : List (Fin n) := [b₃, b₁, b₂, b, v]
   have hP : IsTrackList H P := by
     refine ⟨by simp [P], ?_, ?_⟩
@@ -214,7 +212,7 @@ private theorem false_of_fourth_edge_at_b {V : Type*} [Finite V] {G : SimpleGrap
   · exact hxb (by simpa [P] using hpen)
 
 /-- The branch-vertex `b` has exactly three neighbours in `H`. -/
-private theorem ncard_neighborSet_eq_three {V : Type*} [Finite V] {G : SimpleGraph V} {m : ℕ}
+private theorem ncard_neighborSet_eq_three {V : Type*} {G : SimpleGraph V} {m : ℕ}
     {J : SimpleGraph (Fin m)} (hJ : IsKConnected J 3) {n : ℕ} {H : SimpleGraph (Fin n)} {K : Set V}
     (hsub : IsBipartiteSubdivision J H) {φ : H.lineGraph ≃g SimpleGraph.induce K G} {Y : Set V}
     (hmin : ∀ Y₁ ⊂ Y, AnticonnectedSet G Y₁ → SaturatesLineGraph H (completeEdges G H K φ Y₁))
@@ -235,7 +233,6 @@ private theorem ncard_neighborSet_eq_three {V : Type*} [Finite V] {G : SimpleGra
     {a₁ : Sym2 (Fin n)} (ha₁ : a₁ ∈ incidentEdges H b₁ ∧ a₁ ∈ extraEdges G H K φ Y y₁)
     (he₂eq : e₂ = s(b, b₂)) (ha₁eq : a₁ = s(b₁, b₂)) :
     (H.neighborSet b).ncard = 3 := by
-  have := Fintype.ofFinite V
   by_contra hne3
   have hdeg4 : 4 ≤ (incidentEdges H b).ncard := by
     rw [incidentEdges_ncard]
@@ -288,7 +285,7 @@ private theorem ncard_neighborSet_eq_three {V : Type*} [Finite V] {G : SimpleGra
 subdivision from `b₂` to `b₃` is a branch of even length, so it has at least two edges. With the
 single edges from `b₂` to `b₁` and to `b`, it gives a choice of branches at `b₂` whose third branch
 is longer than `B₃`. This contradicts the choice of `B₃`. -/
-private theorem false_of_longer_branch_at_b₂ {V : Type*} [Finite V] {G : SimpleGraph V} {m : ℕ}
+private theorem false_of_longer_branch_at_b₂ {V : Type*} {G : SimpleGraph V} {m : ℕ}
     {J : SimpleGraph (Fin m)} {n : ℕ} {H : SimpleGraph (Fin n)} {K : Set V}
     (hsub : IsBipartiteSubdivision J H) {φ : H.lineGraph ≃g SimpleGraph.induce K G} {Y : Set V}
     {y₁ y₂ : V} {b : Fin n} {e₂ : Sym2 (Fin n)} {B₃ : List (Fin n)} {b₁ b₂ b₃ : Fin n}
@@ -316,7 +313,6 @@ private theorem false_of_longer_branch_at_b₂ {V : Type*} [Finite V] {G : Simpl
     (hH03 : H.Adj (ι u₀) (ι u₃)) (hH12 : H.Adj (ι u₁) (ι u₂)) (hJ02 : J.Adj u₀ u₂)
     (hJ12 : J.Adj u₁ u₂) (hJ23 : J.Adj u₂ u₃) :
     False := by
-  have := Fintype.ofFinite V
   let D : List (Fin n) := T u₂ u₃
   have hDfrom : IsTrackFrom H D b₂ b₃ := by
     dsimp [D]
@@ -410,7 +406,7 @@ private theorem false_of_longer_branch_at_b₂ {V : Type*} [Finite V] {G : Simpl
 `b₁`, `b₂` and `b₃` come from four vertices of `J`, and the vertices for `b` and `b₁` have degree
 three. So `J` has exactly these four vertices, and the vertices for `b₂` and `b₃` are adjacent in
 `J`. Then the last step applies. -/
-private theorem false_of_four_branchVertices {V : Type*} [Finite V] {G : SimpleGraph V} {m : ℕ}
+private theorem false_of_four_branchVertices {V : Type*} {G : SimpleGraph V} {m : ℕ}
     {J : SimpleGraph (Fin m)} (hJ : IsKConnected J 3) {n : ℕ} {H : SimpleGraph (Fin n)} {K : Set V}
     (hsub : IsBipartiteSubdivision J H) {φ : H.lineGraph ≃g SimpleGraph.induce K G} {Y : Set V}
     {y₁ y₂ : V} {b : Fin n} {e₂ e₃ : Sym2 (Fin n)} {B₁ B₃ : List (Fin n)} {b₁ b₂ b₃ : Fin n}
@@ -428,7 +424,6 @@ private theorem false_of_four_branchVertices {V : Type*} [Finite V] {G : SimpleG
     (ha₁ : a₁ ∈ incidentEdges H b₁ ∧ a₁ ∈ extraEdges G H K φ Y y₁) (he₂eq : e₂ = s(b, b₂))
     (ha₁eq : a₁ = s(b₁, b₂)) (hbdeg : (H.neighborSet b).ncard = 3) :
     False := by
-  have := Fintype.ofFinite V
   obtain ⟨ι, T, hι, htrack, hTlen, hrev, hdisj, hnew, hcover, hedges⟩ := hsub.1
   have hJdeg : ∀ u : Fin m, 3 ≤ (J.neighborSet u).ncard :=
     three_le_degree_of_three_connected J hJ
@@ -510,7 +505,7 @@ private theorem false_of_four_branchVertices {V : Type*} [Finite V] {G : SimpleG
     h2 h3 hH02 hH03 hH12 hJ02 hJ12 hJ23
 
 private theorem exists_complete_edge_missing_third_edge_left
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H)
@@ -527,7 +522,6 @@ private theorem exists_complete_edge_missing_third_edge_left
     (hbc : BranchChoice G H K φ Y y₁ y₂ b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃)
     (hmax : BranchChoiceMaximal G H K φ Y y₁ y₂ B₃) :
     ∃ f₁ ∈ completeEdges G H K φ Y, b₁ ∈ f₁ ∧ ¬ MeetEdges f₁ e₃ := by
-  have := Fintype.ofFinite V
   classical
   by_contra hcon
   push Not at hcon
@@ -580,7 +574,7 @@ private theorem exists_complete_edge_missing_third_edge_left
 /-- With `B₃` as long as possible, for `i = 1, 2` there is a `Y`-complete edge at `bᵢ` that does not
 meet `e₃`. -/
 theorem exists_complete_edges_missing_third_edge
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H)
@@ -601,7 +595,6 @@ theorem exists_complete_edges_missing_third_edge
     (hmax : BranchChoiceMaximal G H K φ Y y₁ y₂ B₃) :
     (∃ f₁ ∈ completeEdges G H K φ Y, b₁ ∈ f₁ ∧ ¬ MeetEdges f₁ e₃) ∧
       (∃ f₂ ∈ completeEdges G H K φ Y, b₂ ∈ f₂ ∧ ¬ MeetEdges f₂ e₃) := by
-  have := Fintype.ofFinite V
   classical
   refine ⟨exists_complete_edge_missing_third_edge_left G m J hJ n H K hsub φ Y
     hmin y₁ y₂ Q hQ hQY hy h8 h9 b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃ hbc hmax, ?_⟩
@@ -647,7 +640,7 @@ theorem exists_complete_edges_missing_third_edge
 /-- If there are `Y`-complete edges `f₁, f₂` at `b₁, b₂` that miss `e₃` and are both different from
 `b₁b₂`, then `MajorAttachmentOutcome` holds. -/
 theorem majorAttachmentOutcome_of_complete_edges_missing_third_edge
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H)
@@ -669,7 +662,6 @@ theorem majorAttachmentOutcome_of_complete_edges_missing_third_edge
     (hf₂X : f₂ ∈ completeEdges G H K φ Y) (hf₂b : b₂ ∈ f₂) (hf₂e : ¬ MeetEdges f₂ e₃)
     (hf₁ne : f₁ ≠ s(b₁, b₂)) (hf₂ne : f₂ ≠ s(b₁, b₂)) :
     MajorAttachmentOutcome G m J n H K φ Y := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨d₁, d₂, u, v, hd₁, hd₁X, hd₂, hd₂X, hf₁eq, hf₂eq,
       hd₁eq, hd₂eq, hu₁, hu₂, hv₁, hv₂, huv, hvdeg⟩ :=
@@ -754,7 +746,6 @@ theorem majorAttachmentOutcome_of_adjacent_far_ends
     (hadj : H.Adj b₁ b₂)
     (hXb : s(b₁, b₂) ∈ completeEdges G H K φ Y) :
     MajorAttachmentOutcome G m J n H K φ Y := by
-  have := Fintype.ofFinite V
   classical
   rcases branch_parity G m J n H K hsub φ Y y₁ y₂ b e₁ e₂ e₃ B₁ B₂ B₃
       b₁ b₂ b₃ hbc hadj with hpar | hpar

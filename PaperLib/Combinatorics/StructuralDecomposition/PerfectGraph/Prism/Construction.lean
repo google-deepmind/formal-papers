@@ -133,7 +133,7 @@ theorem isHoleList_of_path_add_vertex {G : SimpleGraph V} {p : List V} {u v w : 
   have hlast : p[p.length - 1]'(by omega) = v :=
     getElem_last_of_getLast? hlst hpos
   refine isHoleList_of_le (by simp only [List.length_cons]; omega)
-    (List.nodup_cons.mpr ⟨hw, path_nodup hpl⟩) ?_
+    (List.nodup_cons.mpr ⟨hw, hpl.nodup⟩) ?_
   intro i j hi hj hij
   have hi' : i < p.length + 1 := by simpa using hi
   have hj' : j < p.length + 1 := by simpa using hj
@@ -165,7 +165,7 @@ theorem isHoleList_of_path_add_vertex {G : SimpleGraph V} {p : List V} {u v w : 
     have hip : i' < p.length := by omega
     have hjp : j' < p.length := by omega
     simp only [List.getElem_cons_succ]
-    rw [path_adj_iff hpl hip hjp]
+    rw [hpl.adj_iff hip hjp]
     omega
 
 /-- Closing a path of length `ℓ` through one new vertex gives a hole of length `ℓ + 2`. -/
@@ -185,7 +185,7 @@ private theorem isHoleList_closeWith {G : SimpleGraph V} {p : List V} {u v w : V
     ∃ c : List V, IsHoleList G c ∧ holeLength c = pathLength p + 2 ∧
       ∀ y : V, y ∈ c ↔ (y = w ∨ y ∈ p) :=
   ⟨w :: p, isHoleList_of_path_add_vertex hp hlen hwu hwv hw hwint,
-    holeLength_cons w (path_ne_nil hp.1), fun _ => List.mem_cons⟩
+    holeLength_cons w hp.1.ne_nil, fun _ => List.mem_cons⟩
 
 /-- In a Berge graph, if a path `q` with at least four vertices has both ends, and no interior
 vertex, adjacent to a vertex `x` outside `q`, then `q.length + 1` is even. -/
@@ -260,7 +260,7 @@ theorem isHoleList_of_path_add_two_vertices {G : SimpleGraph V} {p : List V} {u 
   have hlast : p[p.length - 1]'(by omega) = v :=
     getElem_last_of_getLast? hlst hpos
   refine isHoleList_of_le (by simp only [List.length_cons]; omega) ?_ ?_
-  · refine List.nodup_cons.mpr ⟨?_, List.nodup_cons.mpr ⟨hs, path_nodup hpl⟩⟩
+  · refine List.nodup_cons.mpr ⟨?_, List.nodup_cons.mpr ⟨hs, hpl.nodup⟩⟩
     intro hmem
     rcases List.mem_cons.mp hmem with h | h
     · exact hst.ne' h
@@ -319,7 +319,7 @@ theorem isHoleList_of_path_add_two_vertices {G : SimpleGraph V} {p : List V} {u 
       have hip : i' < p.length := by omega
       have hjp : j' < p.length := by omega
       simp only [List.getElem_cons_succ]
-      rw [path_adj_iff hpl hip hjp]
+      rw [hpl.adj_iff hip hjp]
       omega
 
 /-- Length bookkeeping for `isHoleList_of_path_add_two_vertices`: closing a path

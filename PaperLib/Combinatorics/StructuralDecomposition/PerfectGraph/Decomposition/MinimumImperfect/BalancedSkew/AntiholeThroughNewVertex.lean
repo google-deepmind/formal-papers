@@ -114,14 +114,13 @@ private theorem exists_antipath_of_adjoinVertex_antihole {V : Type*}
 
 /-- Every antihole of `G' = adjoinVertex G B₁`, that is, every hole of `(G')ᶜ`, that passes
 through the new vertex `z = Sum.inr ()` has even length. -/
-theorem even_holeLength_compl_adjoinVertex {V : Type*} [Finite V]
+theorem even_holeLength_compl_adjoinVertex {V : Type*}
     {G : SimpleGraph V} {A B B₁ : Set V}
     (hAB : A ∪ B = Set.univ) (hbal : Balanced G A B)
     (hB₁ : IsAnticomponent G B B₁)
     {c : List (V ⊕ Unit)} (hc : IsHoleList ((adjoinVertex G B₁)ᶜ) c)
     (hz : (Sum.inr () : V ⊕ Unit) ∈ c) :
     Even (holeLength c) := by
-  have := Fintype.ofFinite V
   classical
   by_contra hnoteven
   rw [Nat.not_even_iff_odd, Nat.odd_iff] at hnoteven

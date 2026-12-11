@@ -62,8 +62,8 @@ private theorem cross_edges_of_odd_path_split_P
       (G.Adj x y ↔ (x = b ∧ y = b'') ∨ (x = a' ∧ y = a)) := by
   have ⟨_, hAB, hAC, hBC, _, _, _, _, _, _⟩ := hH
   have ⟨_, hb''B, hRpath, _⟩ := hR
-  have ha'A : a' ∈ A i := hs.PA i ha'
-  have hbB : b ∈ B s := hs.QB s hb
+  have ha'A : a' ∈ A i := hs.P_subset_A i ha'
+  have hbB : b ∈ B s := hs.Q_subset_B s hb
   have ha'nf : a' ∉ f := fun h => hfout a' h (mem_hyperVerts_iff.mpr ⟨i, Or.inl (Or.inl ha'A)⟩)
   have hbnf : b ∉ f := fun h => hfout b h (mem_hyperVerts_iff.mpr ⟨s, Or.inl (Or.inr hbB)⟩)
   have hanR : a ∉ R := fun h =>
@@ -153,8 +153,8 @@ private theorem complete_P_of_odd_path (hG : IsBerge G) (hH : IsHyperprism G A B
   have ⟨ha''A, _, hRpath, _⟩ := hR
   obtain ⟨t, htne, a, ha⟩ := hAsupp i
   obtain ⟨s, hsne, b, hb⟩ := hQsupp i
-  have ha'A : a' ∈ A i := hs.PA i ha'
-  have hbB : b ∈ B s := hs.QB s hb
+  have ha'A : a' ∈ A i := hs.P_subset_A i ha'
+  have hbB : b ∈ B s := hs.Q_subset_B s hb
   have ha'nf : a' ∉ f := fun h => hfout a' h (mem_hyperVerts_iff.mpr ⟨i, Or.inl (Or.inl ha'A)⟩)
   have hbnf : b ∉ f := fun h => hfout b h (mem_hyperVerts_iff.mpr ⟨s, Or.inl (Or.inr hbB)⟩)
   have hanf : a ∉ f := fun h => hfout a h (mem_hyperVerts_iff.mpr ⟨t, Or.inl (Or.inl ha.1)⟩)
@@ -215,7 +215,7 @@ private theorem complete_Q_of_odd_path (hG : IsBerge G) (hH : IsHyperprism G A B
     (hCnone : ∀ z ∈ f, ∀ (m : Fin 3) (c : V), c ∈ C m → ¬ G.Adj z c) :
     ∀ i : Fin 3, G.IsCompleteBetween (Q i) (B i \ Q i) := by
   have hswap : IsRungSplit G B A C Q P := by
-    refine ⟨hs.QB, hs.PA, ?_⟩
+    refine ⟨hs.Q_subset_B, hs.P_subset_A, ?_⟩
     intro m p a b hp
     obtain ⟨haB, hbA, hppath, hpint⟩ := hp
     have hrev : IsRungFrom G A B C m p.reverse b a :=

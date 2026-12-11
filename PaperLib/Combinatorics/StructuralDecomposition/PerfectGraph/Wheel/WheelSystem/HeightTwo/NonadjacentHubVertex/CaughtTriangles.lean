@@ -37,9 +37,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 private theorem triple_distinct {a b c : V} (h : ({a, b, c} : Set V).ncard = 3) :
     a ≠ b ∧ a ≠ c ∧ b ≠ c := by
   have pair_le : ∀ p q : V, ({p, q} : Set V).ncard ≤ 2 := by
@@ -58,16 +57,14 @@ private theorem triple_distinct {a b c : V} (h : ({a, b, c} : Set V).ncard = 3) 
     rw [he] at h
     exact (by have := pair_le a b; omega)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Every vertex of the first triangle of a reflection has a matched partner in the second,
 and no other vertex of the first triangle is adjacent to that partner. -/
-private theorem reflection_partner [Finite V] {G : SimpleGraph V} {a₀ a₁ a₂ b₀ b₁ b₂ u : V}
+private theorem reflection_partner {G : SimpleGraph V} {a₀ a₁ a₂ b₀ b₁ b₂ u : V}
     (h : IsReflectionOfTriangle G a₀ a₁ a₂ b₀ b₁ b₂)
     (hu : u ∈ ({a₀, a₁, a₂} : Set V)) :
     ∃ v ∈ ({b₀, b₁, b₂} : Set V), G.Adj u v ∧
       ∀ w ∈ ({a₀, a₁, a₂} : Set V), w ≠ u → ¬ G.Adj w v := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨_, hB, _, hcross⟩ := h
   obtain ⟨hb₀₁, hb₀₂, hb₁₂⟩ := triple_distinct hB.1
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hu
@@ -93,16 +90,14 @@ private theorem reflection_partner [Finite V] {G : SimpleGraph V} {a₀ a₁ a�
     · exact hb₁₂ hw.2.symm
     · exact hne hw.1
 
-omit [DecidableEq V] [Fintype V] in
 /-- A connected set `A` with an attached vertex `s` adjacent to `z` catches the triangle
 `{z, p, q}` when `p` and `q` each have a neighbour in `A`. -/
-private theorem catches_triangle_of_attached [Finite V] (G : SimpleGraph V) (z p q s : V)
+private theorem catches_triangle_of_attached (G : SimpleGraph V) (z p q s : V)
     (A : Set V) (hzp : G.Adj z p) (hzq : G.Adj z q) (hpq : G.Adj p q) (hzs : G.Adj z s)
     (hznep : z ≠ p) (hzneq : z ≠ q) (hpneq : p ≠ q) (hAconn : ConnectedSet G A)
     (hzAmem : z ∉ A) (hpA : p ∉ A) (hqA : q ∉ A) (hsnep : s ≠ p) (hsneq : s ≠ q)
     (hsnb : ∃ g ∈ A, G.Adj s g) (hpnb : ∃ g ∈ A, G.Adj p g) (hqnb : ∃ g ∈ A, G.Adj q g) :
     IsTriangle G ({z, p, q} : Set V) ∧ Catches G (A ∪ {s}) ({z, p, q} : Set V) := by
-  have := Fintype.ofFinite V
   classical
   let T : Set V := {z, p, q}
   let F : Set V := A ∪ {s}
@@ -144,7 +139,6 @@ private theorem catches_triangle_of_attached [Finite V] (G : SimpleGraph V) (z p
   · obtain ⟨g, hgA, hg⟩ := hqnb
     exact ⟨g, Or.inl hgA, hg⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- The two partners of a reflection: `z`'s partner is the attached vertex `s`, and the
 partner of a second triangle vertex `p` lies in `A` and is adjacent to `s`. -/
 private theorem two_partners [Finite V] (G : SimpleGraph V) (hG : InF7 G) (z p q s : V) (A : Set V)
@@ -159,7 +153,6 @@ private theorem two_partners [Finite V] (G : SimpleGraph V) (hG : InF7 G) (z p q
     (hpnb : ∃ g ∈ A, G.Adj p g) (hqnb : ∃ g ∈ A, G.Adj q g)
     (hnorefl : ∀ g ∈ A, ¬ (G.Adj p g ∧ G.Adj s g ∧ ¬ G.Adj q g)) :
     ∃ g ∈ A, G.Adj p g ∧ G.Adj q g := by
-  have := Fintype.ofFinite V
   classical
   let T : Set V := {z, p, q}
   let F : Set V := A ∪ {s}
@@ -231,7 +224,6 @@ private theorem two_partners [Finite V] (G : SimpleGraph V) (hG : InF7 G) (z p q
     · exact ⟨g, hgA, (h' ▸ hgb).symm, (h ▸ hga).symm⟩
     · exact absurd (h.trans h'.symm) hab
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`. Let `z` be adjacent to `x₀`, `x₁` and `x₂`, where `x₂` is adjacent to `x₀`
 but not to `x₁`, and `x₀`, `x₁` are distinct and nonadjacent. Let `A` be a connected set that misses
 `z`, `x₀`, `x₂` and all neighbours of `z`. Suppose no vertex of `A` is adjacent to both `x₀` and
@@ -248,14 +240,12 @@ theorem exists_common_neighbour_first_third [Finite V] (G : SimpleGraph V) (hG :
     (h0nb : ∃ g ∈ A, G.Adj x₀ g) (h1nb : ∃ g ∈ A, G.Adj x₁ g)
     (h2nb : ∃ g ∈ A, G.Adj x₂ g) :
     ∃ g ∈ A, G.Adj x₀ g ∧ G.Adj x₂ g :=
-  haveI := Fintype.ofFinite V
   open scoped Classical in
   two_partners G hG z x₀ x₂ x₁ A hzx0 hzx2 hx20.symm hzx1 hzx0.ne hzx2.ne hx20.ne'
     hAconn hzA hzAmem hx0A hx2A (Ne.symm hx01ne) hx12ne
     (fun h => hx01 h.symm) (fun h => hx21 h.symm) h1nb h0nb h2nb
     (fun g hg h => hnoc g hg ⟨h.1, h.2.1⟩)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`. Let `z` be adjacent to `x₀`, `x₁`, `x₂` and `y`, where `y` is adjacent to
 `x₀` and `x₁`, `x₂` is adjacent to `x₀` but to neither `x₁` nor `y`, and `x₀`, `x₁` are distinct and
 nonadjacent. Let `A` be a connected set that misses these vertices and all neighbours of `z`.
@@ -274,7 +264,6 @@ theorem exists_common_neighbour_second_hub_vertex [Finite V] (G : SimpleGraph V)
     (h2nb : ∃ g ∈ A, G.Adj x₂ g) :
     ∃ g ∈ A, G.Adj x₁ g ∧ G.Adj y g := by
   classical
-  have := Fintype.ofFinite V
   have ⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
   refine two_partners G hG z x₁ y x₂ A hzx1 hzy hy1.symm hzx2 hzx1.ne hzy.ne hy1.ne'
     hAconn hzA hzAmem hx1A hyA (Ne.symm hx12ne) hx2yne hx21 h2y h2nb h1nb hynb ?_

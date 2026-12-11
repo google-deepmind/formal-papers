@@ -170,11 +170,10 @@ private theorem front_end [Finite V] {G : SimpleGraph V} {A B C D : Set V}
     (hDeq : D = {z : V | z ∈ q})
     (hbB : VertexComplete G b B) :
     ∃ x ∈ A, ∀ f ∈ D, G.Adj x f → f = a := by
-  have := Fintype.ofFinite V
   by_contra hcon
   push Not at hcon
   obtain ⟨d12, d13, d23, n1, n2, n3, ac1, ac2, ac3, c12, c13, c23, hDsub, hDconn, htwo⟩ := hH
-  have hnd : q.Nodup := path_nodup hq.1
+  have hnd : q.Nodup := hq.1.nodup
   have hmemtail : ∀ z : V, z ∈ q.tail ↔ (z ∈ q ∧ z ≠ a) := fun z => mem_tail_iff hnd hq.2.1
   have hD'D : {z : V | z ∈ q.tail} ⊆ D := by
     intro z hz
@@ -231,7 +230,7 @@ those of `q` other than the head. -/
 private theorem tail_data {G : SimpleGraph V} {q : List V} {u v : V} (hq : IsPathFrom G q u v)
     (huv : u ≠ v) :
     IsPathList G q.tail ∧ (∀ z : V, z ∈ q.tail ↔ (z ∈ q ∧ z ≠ u)) := by
-  have hnd : q.Nodup := path_nodup hq.1
+  have hnd : q.Nodup := hq.1.nodup
   have hqlen : 2 ≤ q.length := two_le_length_of_ends_ne hq huv
   refine ⟨?_, fun z => mem_tail_iff hnd hq.2.1⟩
   have h := isPathList_drop hq.1 (k := 1) (by omega)
@@ -245,7 +244,6 @@ private theorem shrink_F [Finite V] {G : SimpleGraph V} {A B C D : Set V}
         (A ∪ B ∪ C ∪ D).ncard ≤ (Z₁ ∪ Z₂ ∪ Z₃ ∪ E).ncard)
     {D' : Set V} (hD'D : D' ⊆ D) {w : V} (hwD : w ∈ D) (hwD' : w ∉ D')
     (hconn : ConnectedSet G D') (htwo' : TwoOf G A B C D') : False := by
-  have := Fintype.ofFinite V
   obtain ⟨d12, d13, d23, n1, n2, n3, ac1, ac2, ac3, c12, c13, c23, hDsub, hDconn, htwo⟩ := hH
   have hHyp' : Hyp G A B C D' :=
     ⟨d12, d13, d23, n1, n2, n3, ac1, ac2, ac3, c12, c13, c23,
@@ -275,7 +273,6 @@ private theorem shrink_X1 [Finite V] {G : SimpleGraph V} {A B C D : Set V} (hH :
     {A' : Set V} (hA'A : A' ⊆ A) {w : V} (hwA : w ∈ A) (hwA' : w ∉ A')
     (hne' : A'.Nonempty) (hanti' : AnticonnectedSet G A') (hnbr' : Nbrs G A' D) :
     Concl G A' B C D := by
-  have := Fintype.ofFinite V
   by_contra hcon
   obtain ⟨d12, d13, d23, n1, n2, n3, ac1, ac2, ac3, c12, c13, c23, hDsub, hDconn, htwo⟩ := hH
   have hBC : Nbrs G B D ∨ Nbrs G C D := by
@@ -347,7 +344,7 @@ private theorem adj_ends_of_unique_nbrs [Finite V] {G : SimpleGraph V} (hG : InF
   have hint₂ : ∀ z ∈ interior p, ¬ G.Adj x₂ z := fun z hz hadj => by
     rw [mem_interior_iff_of_pathFrom hp] at hz
     exact hz.2.2 (hx₂uniq z (hpD z hz.1) hadj)
-  have hpne : p ≠ [] := path_ne_nil hp.1
+  have hpne : p ≠ [] := hp.1.ne_nil
   have hpl1 : 1 ≤ pathLength p := by rw [pathLength.eq_1]; omega
   have hhole : IsHoleList G (x₂ :: x₁ :: p) :=
     isHoleList_of_path_add_two_vertices hp hpl1 hadj_x₁a hadj_x₂b hadj_x₁x₂
@@ -447,7 +444,6 @@ private theorem case_A [Finite V] {G : SimpleGraph V} (hG : InF11 G)
     (hcA : ∃ f ∈ D, VertexComplete G f A) (hcB : ∃ f ∈ D, VertexComplete G f B) :
     False := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨d12, d13, d23, n1, n2, n3, ac1, ac2, ac3, c12, c13, c23, hDsub, hDconn, htwo⟩ := hH
   have hHfull : Hyp G A B C D :=
     ⟨d12, d13, d23, n1, n2, n3, ac1, ac2, ac3, c12, c13, c23, hDsub, hDconn, htwo⟩
@@ -677,7 +673,6 @@ private theorem case_B [Finite V] {G : SimpleGraph V} (hG : InF11 G)
     (hnbrA : Nbrs G A D) :
     False := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨d12, d13, d23, n1, n2, n3, ac1, ac2, ac3, c12, c13, c23, hDsub, hDconn, htwo⟩ := hH
   have hHfull : Hyp G A B C D :=
     ⟨d12, d13, d23, n1, n2, n3, ac1, ac2, ac3, c12, c13, c23, hDsub, hDconn, htwo⟩
@@ -759,7 +754,6 @@ private theorem case_B_dispatch [Finite V] {G : SimpleGraph V} (hG : InF11 G)
     (hnoB : ¬ ∃ f ∈ D, VertexComplete G f B) :
     False := by
   classical
-  have := Fintype.ofFinite V
   have ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, htwo⟩ := hH
   have hor : Nbrs G A D ∨ Nbrs G B D := by
     rcases htwo with ⟨h1, _⟩ | ⟨h1, _⟩ | ⟨h2, _⟩
@@ -798,7 +792,6 @@ theorem exists_vertex_complete_to_two_of_neighbours [Finite V] (G : SimpleGraph 
       (VertexComplete G f X₁ ∧ VertexComplete G f X₃) ∨
       (VertexComplete G f X₂ ∧ VertexComplete G f X₃) := by
   classical
-  have := Fintype.ofFinite V
   by_contra hcon
   have hyp0 : Hyp G X₁ X₂ X₃ F :=
     ⟨hd₁₂, hd₁₃, hd₂₃, hne₁, hne₂, hne₃, ha₁, ha₂, ha₃, hc₁₂, hc₁₃, hc₂₃, hF, hFconn, htwo⟩

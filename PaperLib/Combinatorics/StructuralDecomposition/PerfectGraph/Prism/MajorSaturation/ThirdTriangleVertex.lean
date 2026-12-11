@@ -39,7 +39,7 @@ to `α 1` with interior `q` in `Y`, where neither end is `Y`-complete, and suppo
 antipath with interior in `Y` between two vertices of one triangle that are not `Y`-complete. Then
 `α 2` is complete to `q`. -/
 theorem vertexComplete_third_of_shortest_antipath
-    {V : Type*} [Finite V]
+    {V : Type*}
     (G : SimpleGraph V) (Y : Set V)
     (α β : Fin 3 → V) (R : Fin 3 → List V) (q Q : List V)
     (hprism : FormPrism G α β (R 0) (R 1) (R 2))
@@ -59,7 +59,6 @@ theorem vertexComplete_third_of_shortest_antipath
       (∀ x ∈ interior S, x ∈ Y) →
       pathLength Q ≤ pathLength S) :
     VertexComplete G (α 2) {x : V | x ∈ q} := by
-  have := Fintype.ofFinite V
   classical
   intro x hxq
   by_contra hxmiss

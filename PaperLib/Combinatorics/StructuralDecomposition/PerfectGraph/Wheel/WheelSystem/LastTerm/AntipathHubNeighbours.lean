@@ -19,7 +19,7 @@ import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph.Wheel.WheelSy
 import Mathlib.Tactic.TypeStar
 
 /-!
-# Two tools for the hub step
+# Neighbours of the hub from antipaths
 
 The step showing that the hub sees the attaching path uses two arguments. The first applies the
 result on antipaths with ends missing a connected set, in the complement, to find a neighbour. The
@@ -43,9 +43,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge, let `A ⊆ B` be connected, and let `X` be anticonnected with every member
 having a neighbour in `A`. Let `z ∉ B` and `y ∉ B` have no neighbours in `B`, both `X`-complete. Let
 `u` and `f` be adjacent vertices outside `B` and `X`, neither `X`-complete and neither with a
@@ -66,7 +65,6 @@ theorem exists_adj_of_two_antipaths [Finite V] {G : SimpleGraph V} (hG : IsBerge
     (huNbr : ∃ b ∈ B, G.Adj u b)
     (hXNbr : ∀ w ∈ X, ∃ a ∈ A, G.Adj w a) :
     ∃ b ∈ B, G.Adj f b := by
-  have := Fintype.ofFinite V
   classical
   have hunc' : ∃ w ∈ X, ¬ G.Adj u w := by
     simpa only [VertexComplete, not_forall, exists_prop] using hunc
@@ -148,7 +146,6 @@ theorem exists_adj_of_two_antipaths [Finite V] {G : SimpleGraph V} (hG : IsBerge
   · exact (hyB b hb hyb).elim
   · exact hf
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇` and let `F` catch the triangle `T`. Let `u ≠ v` be vertices of `T`, where `z`
 is the only neighbour of `u` in `F` and no neighbour of `z` in `F` is adjacent to `v`. Then some
 vertex of `F` has at least two neighbours in `T`. -/
@@ -159,7 +156,6 @@ theorem false_of_catches_unique_neighbour [Finite V] {G : SimpleGraph V} (hG : I
     (hcommon : ∀ w ∈ F, G.Adj z w → ¬ G.Adj v w)
     (hone : ∀ w ∈ F, (G.neighborSet w ∩ T).ncard ≤ 1) : False := by
   classical
-  have := Fintype.ofFinite V
   rcases reflection_or_two_neighbours_of_catches G hG T hc.1 F
       hc with href | htwo
   · obtain ⟨a₁, a₂, a₃, b₁, b₂, b₃, heq, hbF, href⟩ := href

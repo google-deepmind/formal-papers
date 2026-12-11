@@ -88,7 +88,6 @@ private theorem shrink {V : Type*} [Finite V] {G : SimpleGraph V} {F : Set V} {v
     (hFconn : ConnectedSet G F) (hvF : v ∈ F) (hwF : w ∈ F) (hwv : w ≠ v) :
     ∃ D : Set V, D ⊆ F ∧ v ∉ D ∧ w ∈ D ∧ ConnectedSet G D ∧
       (∃ d ∈ D, G.Adj v d) ∧ D.ncard < F.ncard := by
-  have := Fintype.ofFinite V
   classical
   have hwmem : w ∈ F \ ({v} : Set V) := ⟨hwF, hwv⟩
   obtain ⟨D, hD, hwD⟩ :=
@@ -195,7 +194,7 @@ private theorem exists_complete_edge_after_second [Finite V] {G : SimpleGraph V}
     obtain ⟨iu, hiu, hueq⟩ := List.getElem_of_mem huP
     obtain ⟨iv, hiv, hveq⟩ := List.getElem_of_mem hvP
     have hadjidx : G.Adj (P[iu]'hiu) (P[iv]'hiv) := by rw [hueq, hveq]; exact hadjuv
-    rcases (path_adj_iff hP hiu hiv).mp hadjidx with h | h
+    rcases (hP.adj_iff hiu hiv).mp hadjidx with h | h
     · subst h
       exact ⟨iu, hiv, hueq.symm ▸ huY, hveq.symm ▸ hvY⟩
     · subst h
@@ -232,7 +231,7 @@ private theorem minimal_straddling_set_disjoint_path [Finite V] {G : SimpleGraph
       rintro rfl
       obtain ⟨l, hl, hlm, hlb⟩ := (hBmem b₀).mp hb₀B
       have hadj2 : G.Adj (P[l]'hl) (P[j]'hj) := by rw [hlb, hjz]; exact hadjb
-      have hcases := (path_adj_iff hP hl hj).mp hadj2
+      have hcases := (hP.adj_iff hl hj).mp hadj2
       omega
     obtain ⟨D, hDF, _, hfbD, hDconn, ⟨d, hdD, hdadj⟩, hDcard⟩ := shrink hFconn hzF hfbF hfbz
     have := hFmin D ⟨hDF.trans hFsub, hDconn, ⟨z, hzA, d, hdD, hdadj⟩,
@@ -243,7 +242,7 @@ private theorem minimal_straddling_set_disjoint_path [Finite V] {G : SimpleGraph
       rintro rfl
       obtain ⟨l, hl, hlm, hla⟩ := (hAmem a₀).mp ha₀A
       have hadj2 : G.Adj (P[l]'hl) (P[j]'hj) := by rw [hla, hjz]; exact hadja
-      have hcases := (path_adj_iff hP hl hj).mp hadj2
+      have hcases := (hP.adj_iff hl hj).mp hadj2
       omega
     obtain ⟨D, hDF, _, hfaD, hDconn, ⟨d, hdD, hdadj⟩, hDcard⟩ := shrink hFconn hzF hfaF hfaz
     have := hFmin D ⟨hDF.trans hFsub, hDconn, ⟨a₀, ha₀A, fa, hfaD, hadja⟩,

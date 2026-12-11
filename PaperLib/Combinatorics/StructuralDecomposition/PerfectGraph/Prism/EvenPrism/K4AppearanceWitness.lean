@@ -128,7 +128,7 @@ private theorem thetaAttachmentPoint
   obtain ⟨j, hj, hju⟩ := List.mem_iff_getElem.mp hu
   obtain ⟨k, hk, hku⟩ := List.mem_iff_getElem.mp hu'
   have hadj : G.Adj (R[j]'hj) (R[k]'hk) := by simpa [hju, hku] using huu'
-  rcases (path_adj_iff hR hj hk).mp hadj with hjk | hkj
+  rcases (hR.adj_iff hj hk).mp hadj with hjk | hkj
   · exact thetaAttachmentPoint_of_succ phi hTheta hQR hcorr hj hk hju hku hjk
   · obtain ⟨z, hz, hinc⟩ :=
       thetaAttachmentPoint_of_succ phi hTheta hQR hcorr hk hj hku hju hkj
@@ -140,7 +140,7 @@ there are no other edges from `f` to the prism. Then the prism together with `f`
 `K₄`. It is nondegenerate, or it is degenerate and the first two paths of the prism have length one.
 -/
 theorem exists_k4_appearance_witness
-    {V : Type*} [Finite V]
+    {V : Type*}
     (G : SimpleGraph V) (hG : IsBerge G)
     (a b : Fin 3 → V) (R : Fin 3 → List V)
     (K : Set V) (f : List V) (f₁ fn u u' w w' : V)
@@ -161,7 +161,6 @@ theorem exists_k4_appearance_witness
       (NondegenerateAppearance (⊤ : SimpleGraph (Fin 4)) H ∨
         (DegenerateAppearance (⊤ : SimpleGraph (Fin 4)) H ∧
           pathLength (R 0) = 1 ∧ pathLength (R 1) = 1)) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨-, -, hab, hR0, hR1, hR2, -, -, -⟩ := id hprism
   obtain ⟨Theta, x, y, Q, phi, hTheta⟩ := exists_isPrismTheta G a b R K hprism hK

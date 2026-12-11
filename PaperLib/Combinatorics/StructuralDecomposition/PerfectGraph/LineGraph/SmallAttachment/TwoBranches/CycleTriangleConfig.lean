@@ -65,23 +65,23 @@ structure CycleTriangleConfig (G : SimpleGraph V) (H : SimpleGraph (Fin n)) (K :
   /-- The cycle of `H` is a hole of `G`. -/
   hole : IsHoleList G Z
   /-- The hole lies in the appearance. -/
-  subK : ∀ z ∈ Z, z ∈ K
+  subset_K : ∀ z ∈ Z, z ∈ K
   /-- The two vertices in `N u` are not the deleted first vertex of `Z`. -/
   jpos : 1 ≤ j
   /-- Both positions are inside the hole. -/
   jlt : j + 1 < Z.length
   /-- The first vertex of the cut edge. -/
-  alphaZ : Z[j]? = some α
+  Z_getElem?_j : Z[j]? = some α
   /-- The second vertex of the cut edge. -/
-  betaZ : Z[j + 1]? = some β
+  Z_getElem?_j_add_one : Z[j + 1]? = some β
   /-- The cycle passes through the branch-vertex `u`. -/
   ubranch : u ∈ branchVertices H
   /-- `α` is one of the two edges of the cycle at `u`. -/
-  alphaN : α ∈ N u
+  α_mem_N : α ∈ N u
   /-- `β` is the other edge of the cycle at `u`. -/
-  betaN : β ∈ N u
+  β_mem_N : β ∈ N u
   /-- The third triangle vertex is the edge at `u` of the second branch. -/
-  tN : t ∈ N u
+  t_mem_N : t ∈ N u
   /-- The third path of the link. -/
   rpath : IsPathList G R
   /-- It starts at the third triangle vertex. -/
@@ -155,7 +155,7 @@ built here.
 
 /-- An edge of the track `T` meets an edge of the cycle only when it is the first edge of `T` and
 the cycle edge is one of the two edges of the cycle at position `pw`. -/
-private theorem track_edge_meets_cycle_edge {V : Type*} [Finite V] {G : SimpleGraph V} {n : ℕ}
+private theorem track_edge_meets_cycle_edge {V : Type*} {G : SimpleGraph V} {n : ℕ}
     {H : SimpleGraph (Fin n)} {K : Set V} {φ : H.lineGraph ≃g SimpleGraph.induce K G}
     {cy : List (Fin n)} {hcyc : IsCycleList H cy} {T : List (Fin n)} {hT : IsTrackList H T}
     (hT2 : 2 ≤ T.length) {w : Fin n} (hTw : T.head? = some w) (hTcy : ∀ z ∈ T, z ∈ cy → z = w)
@@ -172,7 +172,6 @@ private theorem track_edge_meets_cycle_edge {V : Type*} [Finite V] {G : SimpleGr
       T[i + 1]), trackEdge_mem_edgeSet hT i hi⟩)) :
     ∀ (i : ℕ) (hi : i + 1 < T.length) (k : ℕ) (hk : k < cy.length), ∀ v ∈ s(T[i], T[i + 1]),
       v ∈ cycleEdge cy k hk → i = 0 ∧ (k = pw ∨ k + 1 = pw) := by
-  have := Fintype.ofFinite V
   classical
   intro i hi k hk v hv1 hv2
   have hnxt : nxt cy k < cy.length := nxt_lt hk
@@ -507,7 +506,7 @@ private theorem config_of_third_path {V : Type*} {G : SimpleGraph V} {n : ℕ}
       rw [List.getElem_drop] at hz'i
       subst hz'i
       rw [← hP0]
-      rw [hPfrom.adj_iff 0 (1 + i) hPpos (by omega)]
+      rw [hPfrom.adj_iff (i := 0) (j := 1 + i) hPpos (by omega)]
       constructor
       · intro hh
         have : i = 0 := by omega
@@ -711,7 +710,7 @@ private theorem config_of_outside_path {V : Type*} {G : SimpleGraph V} {m n : �
 far end `p₂` of the outside path, and `pw` is the position of `w` on the cycle.  The hole is the
 list of edges of `cy`, the third path is the rung of `T` followed by the outside path run
 backwards from `p₂`. -/
-private theorem config_of_cycle_and_track [Finite V]
+private theorem config_of_cycle_and_track
     (h : IsNonlocalAttachmentPath G m J n H K φ N F P p₁ p₂)
     {q₁ q₂ : List (Fin n)} (hq₁ : IsBranch H q₁) (hq₂ : IsBranch H q₂)
     (hX₁ : edgeAttachments φ (F \ {p₂}) ⊆ trackEdges q₁)
@@ -809,7 +808,7 @@ private theorem config_of_cycle_and_track [Finite V]
 carries the edge `q₁[s + mm]q₁[s + mm + 1]` of the first branch, and the last position of the
 hole carries the edge `q₁[s - 1]q₁[s]`, the one the cut runs through.  The two vertices in the
 star of the apex sit at positions `j` and `j + 1`, past every edge of the first branch. -/
-private theorem exists_config_rotated [Finite V]
+private theorem exists_config_rotated
     (h : IsNonlocalAttachmentPath G m J n H K φ N F P p₁ p₂)
     {q₁ q₂ : List (Fin n)} (hq₁ : IsBranch H q₁) (hq₂ : IsBranch H q₂)
     (hX₁ : edgeAttachments φ (F \ {p₂}) ⊆ trackEdges q₁)
@@ -877,7 +876,7 @@ private theorem exists_config_rotated [Finite V]
 /-- If the attachments of `F \ {p₂}` lie in the branch `q₁` and those of `F \ {p₁}` lie in the
 branch `q₂`, and `w` is a vertex of the first rung whose edge of `H` has no branch-vertex end, then
 there is a `CycleTriangleConfig` whose hole starts at `w`. -/
-theorem cycle_config_at_interior_edge [Finite V]
+theorem cycle_config_at_interior_edge
     (h : IsNonlocalAttachmentPath G m J n H K φ N F P p₁ p₂)
     {q₁ q₂ : List (Fin n)} (hq₁ : IsBranch H q₁) (hq₂ : IsBranch H q₂)
     (hX₁ : edgeAttachments φ (F \ {p₂}) ⊆ trackEdges q₁)
@@ -920,7 +919,7 @@ theorem cycle_config_at_interior_edge [Finite V]
 /-- The separating configuration when the edge of `a` comes before the edge of `b` along the
 first branch: cut the cycle just after the edge of `a`, so that the edge of `b` sits at position
 `r - p - 1` of the hole and the edge of `a` at its last position. -/
-private theorem separating_aux [Finite V]
+private theorem separating_aux
     (h : IsNonlocalAttachmentPath G m J n H K φ N F P p₁ p₂)
     {q₁ q₂ : List (Fin n)} (hq₁ : IsBranch H q₁) (hq₂ : IsBranch H q₂)
     (hX₁ : edgeAttachments φ (F \ {p₂}) ⊆ trackEdges q₁)
@@ -964,7 +963,7 @@ private theorem separating_aux [Finite V]
 /-- If the attachments of `F \ {p₂}` lie in the branch `q₁` and those of `F \ {p₁}` lie in the
 branch `q₂`, and `a, b` are distinct nonadjacent vertices of the first rung, then there is a
 `CycleTriangleConfig` in which `a` and `b` lie on different sides of the cut edge of the hole. -/
-theorem cycle_config_separating [Finite V]
+theorem cycle_config_separating
     (h : IsNonlocalAttachmentPath G m J n H K φ N F P p₁ p₂)
     {q₁ q₂ : List (Fin n)} (hq₁ : IsBranch H q₁) (hq₂ : IsBranch H q₂)
     (hX₁ : edgeAttachments φ (F \ {p₂}) ⊆ trackEdges q₁)

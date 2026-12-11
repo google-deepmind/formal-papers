@@ -45,12 +45,11 @@ variable {V : Type*}
 
 /-- On a hole of length at least six, the two ends of three consecutive vertices are distinct and
 nonadjacent. -/
-private theorem consec_ends {V : Type*} [Finite V] {G : SimpleGraph V}
+private theorem consec_ends {V : Type*} {G : SimpleGraph V}
     {C : List V} (hC : IsHoleList G C) (hlen : 6 ≤ C.length)
     {p₁ p₂ p₃ : V} (h : ∃ k : ℕ, [p₁, p₂, p₃] <+: C.rotate k) :
     p₁ ≠ p₃ ∧ ¬ G.Adj p₁ p₃ := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨k, t, ht⟩ := h
   have hDhole : IsHoleList G (C.rotate k) :=
       isHoleList_rotate hC k
@@ -84,7 +83,6 @@ theorem exists_triple_path_of_optimalWheel [Finite V] (G : SimpleGraph V) (hG : 
       (∀ w ∈ interior P, w ∉ C ∧ w ∉ Y) ∧
       (∀ w ∈ interior P, ¬ VertexComplete G w Y) ∧
       (∀ w ∈ interior P, ∀ c ∈ C, c ≠ c₁ → c ≠ c₂ → c ≠ c₃ → ¬ G.Adj w c) := by
-  have := Fintype.ofFinite V
   classical
   have hF6 : InF6 G := hG.1.1
   have hwheel : IsWheel G C Y := hopt.1

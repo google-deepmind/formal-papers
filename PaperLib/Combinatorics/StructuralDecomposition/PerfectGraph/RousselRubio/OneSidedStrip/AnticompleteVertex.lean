@@ -49,7 +49,6 @@ theorem exists_anticomplete_of_strip [Finite V] (G : SimpleGraph V) (hG : InF7 G
     (hFa : ConnectedSet G (F \ {a})) :
     ∃ y ∈ Y, VertexAnticomplete G y (F \ {a}) := by
   classical
-  have := Fintype.ofFinite V
   exact exists_vertex_anticomplete_deleted G hG F Y hFY hF hY a₀ b₀ a b
     ha₀ hb₀ ha hb hpath ha₀Y hb₀Y haY hbY ha₀F hb₀F hFa
 

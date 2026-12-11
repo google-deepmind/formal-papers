@@ -59,11 +59,10 @@ private theorem connectedSet_interior' {G : SimpleGraph V} {R₀ : List V} (h : 
   exact connectedSet_setOf_mem_of_isChain hc'
 
 /-- The interior of a path in `G` is anticonnected in `Gᶜ`. -/
-private theorem anticonnectedSet_compl_interior [Finite V] {G : SimpleGraph V} {R₀ : List V}
+private theorem anticonnectedSet_compl_interior {G : SimpleGraph V} {R₀ : List V}
     (h : IsPathList G R₀) :
     AnticonnectedSet Gᶜ {z : V | z ∈ interior R₀} := by
   classical
-  have := Fintype.ofFinite V
   unfold AnticonnectedSet
   rw [compl_compl]
   exact connectedSet_interior' h
@@ -77,7 +76,6 @@ private theorem isAntipathFrom_extend_rung_ends [Finite V] {G : SimpleGraph V} {
     (ha₁A : a₁ ∈ A) (hb₁B : b₁ ∈ B) (ha₁b₁ : G.Adj a₁ b₁)
     (hq : IsAntipathFrom G q u v) (hqint : ∀ z ∈ interior q, z ∈ Q) (hqodd : Odd (pathLength q)) :
     IsAntipathFrom G (b₁ :: (q ++ [a₁])) b₁ a₁ ∧ Odd (pathLength (b₁ :: (q ++ [a₁]))) := by
-  have := Fintype.ofFinite V
   classical
   have ha₁Q := vertexComplete_of_mem_end_classes h a₁ (Or.inl ha₁A)
   have hb₁Q := vertexComplete_of_mem_end_classes h b₁ (Or.inr hb₁B)
@@ -126,7 +124,6 @@ private theorem odd_antipath_for_leap_explicit [Finite V] {G : SimpleGraph V} {A
       Odd (pathLength (b₁ :: (q ++ [a₁]))) ∧
       (∀ w ∈ interior (b₁ :: (q ++ [a₁])), ∃ z ∈ interior R₀, G.Adj w z) ∧
       (∀ z ∈ interior R₀, ¬ G.Adj b₁ z ∧ ¬ G.Adj a₁ z) := by
-  have := Fintype.ofFinite V
   classical
   have hCempty : C = ∅ := C_eq_empty_of_adj_stars h huv hu hv hunc hvnc
   have hunQ : ∃ x ∈ Q, ¬ G.Adj u x := by by_contra hno; push Not at hno; exact hunc hno
@@ -202,7 +199,6 @@ private theorem leap_of_odd_antipath [Finite V] {G : SimpleGraph V} {A C B : Set
     (hends : ∀ z ∈ interior R₀, ¬ G.Adj b₁ z ∧ ¬ G.Adj a₁ z) :
     ∃ a b : V, a ∈ interior R₀ ∧ b ∈ interior R₀ ∧ G.Adj a b ∧
       IsLeapForPath Gᶜ (b₁ :: (q ++ [a₁])) b a := by
-  have := Fintype.ofFinite V
   classical
   let X : Set V := {z : V | z ∈ interior R₀}
   set p : List V := b₁ :: (q ++ [a₁]) with hpdef
@@ -227,11 +223,11 @@ private theorem leap_of_odd_antipath [Finite V] {G : SimpleGraph V} {A C B : Set
     · exact ha₁R (interior_subset (hwa ▸ hwX))
     obtain ⟨k, hk, hk1, hk2, hkw⟩ := exists_getElem_of_mem_interior hpath.isPathList
       ((mem_interior_iff_of_pathFrom hpath).mpr ⟨hw, hwb, hwa⟩)
-    have e1 := (path_adj_iff hpath.isPathList hpos hk).mp (by rw [hp0, hkw]; exact hp₁ w hwX)
-    have e2 := (path_adj_iff hpath.isPathList (by omega : p.length - 1 < p.length) hk).mp
+    have e1 := (hpath.isPathList.adj_iff hpos hk).mp (by rw [hp0, hkw]; exact hp₁ w hwX)
+    have e2 := (hpath.isPathList.adj_iff (by omega : p.length - 1 < p.length) hk).mp
       (by rw [hplast, hkw]; exact hpn w hwX)
     omega
-  rcases completeEdge_or_leap_or_short_antipath Gᶜ h.berge.compl X
+  rcases completeEdge_or_leap_or_short_antipath Gᶜ h.isBerge.compl X
       (anticonnectedSet_compl_interior h.isPathList_banister) p b₁ a₁ hpath hpX hodd hp₁ hpn with
     hd1 | hd2 | hd3
   · exact absurd hd1 (not_exists_edgeComplete_compl ha₁b₁ hpath hint)
@@ -260,7 +256,6 @@ theorem exists_leap_of_adj_stars [Finite V] {G : SimpleGraph V} {A C B : Set V} 
       a ∈ interior R₀ ∧ b ∈ interior R₀ ∧ G.Adj a b ∧
       IsLeapForPath Gᶜ (b₁ :: (q ++ [a₁])) b a := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨a₁, b₁, q, ha₁A, hb₁B, ha₁b₁, hq, hqint, hqodd, hq3, hpath, hodd, hintw, hendsw⟩ :=
     odd_antipath_for_leap_explicit h huv hu hv hunc hvnc
   obtain ⟨a, b, haint, hbint, hab, hlp⟩ :=

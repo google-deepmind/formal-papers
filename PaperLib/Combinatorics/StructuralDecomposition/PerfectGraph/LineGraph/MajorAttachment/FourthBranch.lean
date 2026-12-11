@@ -52,7 +52,7 @@ open PaperLib.SimpleGraph (IsBerge)
 triple junctions to three tracks with common end `b₂`. The three arms are `B₄` extended through
 the complete edge, the edge `b₂b₁`, and the two-edge track through `b` and `e₃`. -/
 private theorem complete_at_fourth_meets
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H)
@@ -72,7 +72,6 @@ private theorem complete_at_fourth_meets
     (h4 : FourthBranch G H K φ Y y₁ b b₁ b₂ e₄ B₄ b₄)
     (g : Sym2 (Fin n)) (hg : g ∈ incidentEdges H b₄)
     (hgX : g ∈ completeEdges G H K φ Y) : MeetEdges g s(b₁, b₂) ∨ MeetEdges g e₃ := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hB₁pos, hB₂pos, hB₃pos, hbV, hb₁V, hb₂V, hb₃V,
     hbb₁, hbb₂, hbb₃, hb₁b₂, hb₁b₃, hb₂b₃⟩ :=
@@ -220,7 +219,7 @@ private theorem complete_at_fourth_subset_pair {V : Type*} {G : SimpleGraph V}
 its complete edges force two adjacent degree-three vertices with the same remaining neighbors.
 Cyclic 3-connectivity then excludes `b₃`. -/
 private theorem fourth_end_incident
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H)
@@ -239,7 +238,6 @@ private theorem fourth_end_incident
     (heven : Even (trackLength B₁)) (hshort : trackLength B₂ = 1)
     (e₄ : Sym2 (Fin n)) (B₄ : List (Fin n)) (b₄ : Fin n)
     (h4 : FourthBranch G H K φ Y y₁ b b₁ b₂ e₄ B₄ b₄) : b₄ ∈ e₃ := by
-  have := Fintype.ofFinite V
   classical
   have htriad := second_far_end_triad G m J hJ n H K hsub φ Y hmin y₁ y₂ Q hQ hQY hy h10
     b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃ hbc h9 hadj hXb heven
@@ -314,7 +312,7 @@ private theorem fourth_end_incident
 /-- In the last configuration of the even case there is a branch `B₄` from `b₂` through an edge `e₄`
 at `b₂` such that `B₄` ends at `b₃`, `B₃` has length one, `J` is `K₄`, and `B₄` is even. -/
 theorem fourth_branch_closes_k4
-    {V : Type*} [Finite V] (G : SimpleGraph V)
+    {V : Type*} (G : SimpleGraph V)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H) (φ : H.lineGraph ≃g G.induce K)
@@ -334,7 +332,6 @@ theorem fourth_branch_closes_k4
       e₄ ∈ incidentEdges H b₂ ∧ IsBranch H B₄ ∧ e₄ ∈ trackEdges B₄ ∧
       IsTrackFrom H B₄ b₂ b₄ ∧ b₄ = b₃ ∧ trackLength B₃ = 1 ∧
       Nonempty (J ≃g (⊤ : SimpleGraph (Fin 4))) ∧ Even (trackLength B₄) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hshort, e₄, B₄, b₄, h4⟩ := exists_fourthBranch G m J hJ n H K hsub φ Y hmin
     y₁ y₂ Q hQ hQY hy h10 b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃ hbc h8 h9 hadj hXb hB₁even

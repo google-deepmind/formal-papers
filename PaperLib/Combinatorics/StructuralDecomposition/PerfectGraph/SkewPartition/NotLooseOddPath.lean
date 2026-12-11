@@ -184,16 +184,16 @@ private theorem antipath_len3_in_far_anticomponent [Finite V] {G : SimpleGraph V
   have hb₂'B₂ : b₂' ∈ B₂ := hQint b₂' (by rw [hQeq, hQinteq]; simp)
   have hb₂B₂ : b₂ ∈ B₂ := hQint b₂ (by rw [hQeq, hQinteq]; simp)
   refine ⟨b₂, b₂', hb₂B₂, hb₂'B₂,
-    ((path_adj_iff hQl (i := 0) (j := 1) (by simp) (by simp)).mpr (Or.inl rfl)).2,
-    fun h => ((path_adj_iff hQl (i := 1) (j := 2) (by simp) (by simp)).mpr (Or.inl rfl)).2 h.symm,
-    ((path_adj_iff hQl (i := 2) (j := 3) (by simp) (by simp)).mpr (Or.inl rfl)).2, ?_, ?_⟩
+    ((hQl.adj_iff (i := 0) (j := 1) (by simp) (by simp)).mpr (Or.inl rfl)).2,
+    fun h => ((hQl.adj_iff (i := 1) (j := 2) (by simp) (by simp)).mpr (Or.inl rfl)).2 h.symm,
+    ((hQl.adj_iff (i := 2) (j := 3) (by simp) (by simp)).mpr (Or.inl rfl)).2, ?_, ?_⟩
   · by_contra hc
-    have := (path_adj_iff hQl (i := 0) (j := 2) (by simp) (by simp)).mp
+    have := (hQl.adj_iff (i := 0) (j := 2) (by simp) (by simp)).mp
       ((SimpleGraph.compl_adj G a₁ b₂).mpr
         ⟨fun he => hdisjAB a₁ ha₁A (he ▸ hB₂.1 hb₂B₂), fun h => hc h.symm⟩)
     omega
   · by_contra hc
-    have := (path_adj_iff hQl (i := 1) (j := 3) (by simp) (by simp)).mp
+    have := (hQl.adj_iff (i := 1) (j := 3) (by simp) (by simp)).mp
       ((SimpleGraph.compl_adj G b₂' a₁').mpr
         ⟨fun he => hdisjAB a₁' ha₁'A (he ▸ hB₂.1 hb₂'B₂), fun h => hc h.symm⟩)
     omega
@@ -251,11 +251,11 @@ private theorem path_len3_in_other_component [Finite V] {G : SimpleGraph V} (hG 
   have hRl : IsPathList G [b₁, a₂, a₂', b₁'] := hR.isPathList
   have hRinteq : interior ([b₁, a₂, a₂', b₁'] : List V) = [a₂, a₂'] := rfl
   refine ⟨a₂, a₂', hRint a₂ (by rw [hRinteq]; simp), hRint a₂' (by rw [hRinteq]; simp), hR,
-    (path_adj_iff hRl (i := 0) (j := 1) (by simp) (by simp)).mpr (Or.inl rfl),
-    (path_adj_iff hRl (i := 1) (j := 2) (by simp) (by simp)).mpr (Or.inl rfl),
-    (path_adj_iff hRl (i := 2) (j := 3) (by simp) (by simp)).mpr (Or.inl rfl),
-    fun h => by have := (path_adj_iff hRl (i := 0) (j := 2) (by simp) (by simp)).mp h; omega,
-    fun h => by have := (path_adj_iff hRl (i := 1) (j := 3) (by simp) (by simp)).mp h; omega⟩
+    (hRl.adj_iff (i := 0) (j := 1) (by simp) (by simp)).mpr (Or.inl rfl),
+    (hRl.adj_iff (i := 1) (j := 2) (by simp) (by simp)).mpr (Or.inl rfl),
+    (hRl.adj_iff (i := 2) (j := 3) (by simp) (by simp)).mpr (Or.inl rfl),
+    fun h => by have := (hRl.adj_iff (i := 0) (j := 2) (by simp) (by simp)).mp h; omega,
+    fun h => by have := (hRl.adj_iff (i := 1) (j := 3) (by simp) (by simp)).mp h; omega⟩
 
 /-- In the eight-vertex configuration, each of `b₂, b₂'` sees at least one of `a₂, a₂'`, and
 neither of `a₂, a₂'` sees both `b₂` and `b₂'`. -/
@@ -338,15 +338,15 @@ theorem no_odd_path_of_not_loose [Finite V] {G : SimpleGraph V} (hG : InF6 G) {A
   obtain ⟨a₁, a₁', rfl⟩ := path_three hP h3
   have hPl : IsPathList G [b₁, a₁, a₁', b₁'] := hP.isPathList
   have hb₁a₁ : G.Adj b₁ a₁ :=
-    (path_adj_iff hPl (i := 0) (j := 1) (by simp) (by simp)).mpr (Or.inl rfl)
+    (hPl.adj_iff (i := 0) (j := 1) (by simp) (by simp)).mpr (Or.inl rfl)
   have ha₁a₁' : G.Adj a₁ a₁' :=
-    (path_adj_iff hPl (i := 1) (j := 2) (by simp) (by simp)).mpr (Or.inl rfl)
+    (hPl.adj_iff (i := 1) (j := 2) (by simp) (by simp)).mpr (Or.inl rfl)
   have ha₁'b₁' : G.Adj a₁' b₁' :=
-    (path_adj_iff hPl (i := 2) (j := 3) (by simp) (by simp)).mpr (Or.inl rfl)
+    (hPl.adj_iff (i := 2) (j := 3) (by simp) (by simp)).mpr (Or.inl rfl)
   have hnb₁a₁' : ¬ G.Adj b₁ a₁' := fun h => by
-    have := (path_adj_iff hPl (i := 0) (j := 2) (by simp) (by simp)).mp h; omega
+    have := (hPl.adj_iff (i := 0) (j := 2) (by simp) (by simp)).mp h; omega
   have hna₁b₁' : ¬ G.Adj a₁ b₁' := fun h => by
-    have := (path_adj_iff hPl (i := 1) (j := 3) (by simp) (by simp)).mp h; omega
+    have := (hPl.adj_iff (i := 1) (j := 3) (by simp) (by simp)).mp h; omega
   have hintPeq : interior [b₁, a₁, a₁', b₁'] = [a₁, a₁'] := rfl
   have ha₁A : a₁ ∈ A := hintP a₁ (by rw [hintPeq]; simp)
   have ha₁'A : a₁' ∈ A := hintP a₁' (by rw [hintPeq]; simp)

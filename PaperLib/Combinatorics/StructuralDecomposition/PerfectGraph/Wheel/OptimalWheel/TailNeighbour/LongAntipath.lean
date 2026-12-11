@@ -134,7 +134,7 @@ private theorem antipath_avoids_A_and_tail {V : Type*} {G : SimpleGraph V}
     (hLint : ∀ w ∈ interior L, w ∈ wheelSystemX x t) :
     A ⊆ {w : V | w ∈ z :: (L ++ [y])}ᶜ ∧
       {w : V | w ∈ u₂ :: r} ⊆ {w : V | w ∈ z :: (L ++ [y])}ᶜ := by
-  have hnd : (z :: y :: u₁ :: u₂ :: r).Nodup := path_nodup hpath'
+  have hnd : (z :: y :: u₁ :: u₂ :: r).Nodup := hpath'.nodup
   have hzq : G.Adj z (x (t + 1)) := hzXq _ (Or.inr rfl)
   have hzNotU : z ∉ u₂ :: r := fun hzU => (List.nodup_cons.mp hnd).1 (by simp [hzU])
   have hyNotU : y ∉ u₂ :: r := fun hyU =>
@@ -180,9 +180,8 @@ private theorem antipath_avoid_and_even {V : Type*} [Finite V] {G : SimpleGraph 
     (hext : IsPathFrom Gᶜ (z :: (L ++ [y])) z y)
     (hlarge : 4 ≤ pathLength (z :: (L ++ [y]))) :
     Even (pathLength (z :: (L ++ [y]))) ∧ A ⊆ {w : V | w ∈ z :: (L ++ [y])}ᶜ := by
-  have := Fintype.ofFinite V
   classical
-  have hnd : (z :: y :: u₁ :: u₂ :: r).Nodup := path_nodup hpath'
+  have hnd : (z :: y :: u₁ :: u₂ :: r).Nodup := hpath'.nodup
   have hzy : G.Adj z y := by simpa using path_adj_succ hpath' (i := 0) (by simp)
   have hu₁u₂ : G.Adj u₁ u₂ := path_adj_succ hpath' (i := 2) (by simp)
   have hUPath : IsPathList G (u₂ :: r) := by
@@ -268,7 +267,6 @@ theorem exists_even_antipath_of_not_complete_first
       4 ≤ pathLength (z :: (L ++ [y])) ∧
       Even (pathLength (z :: (L ++ [y]))) ∧
       wheelSystemA G z A₀ x t ⊆ {w : V | w ∈ z :: (L ++ [y])}ᶜ := by
-  have := Fintype.ofFinite V
   classical
   have hcons := wheel_system_tail_facts hT hTshape hA₀ hhub hu
   obtain ⟨-, -, hA₀sub, -, hAconn, hzA, hAnoX, hxNbr, -, hXanti, -, -, hqX, hqYy, hqXnc, hzXq,
@@ -278,7 +276,7 @@ theorem exists_even_antipath_of_not_complete_first
   have hu₁drop : u₁ ∈ (u₁ :: u₂ :: r).dropLast := by cases r <;> simp
   have hzy : G.Adj z y := by simpa using path_adj_succ hpath (i := 0) (by simp)
   have hyu₁ : G.Adj y u₁ := path_adj_succ hpath (i := 1) (by simp)
-  have hzu₁ : z ≠ u₁ := fun heq => (List.nodup_cons.mp (path_nodup hpath)).1 (by simp [heq])
+  have hzu₁ : z ≠ u₁ := fun heq => (List.nodup_cons.mp hpath.nodup).1 (by simp [heq])
   have hzNotA : z ∉ wheelSystemA G z A₀ x t :=
     notMem_of_connected_anticomplete_pair hAconn (hA₀sub haA₀) (hA₀sub hbA₀) hab hzA
   have hu₁NotA : u₁ ∉ wheelSystemA G z A₀ x t :=

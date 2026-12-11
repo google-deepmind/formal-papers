@@ -44,7 +44,6 @@ theorem exists_anticomplete_split_of_not_connectedSet
     ∃ X Y : Set V,
       X.Nonempty ∧ Y.Nonempty ∧ Disjoint X Y ∧ X ∪ Y = A ∧
         K.IsAntiCompleteBetween X Y := by
-  have := Fintype.ofFinite V
   classical
   have hAne : A.Nonempty := by
     by_contra hAempty

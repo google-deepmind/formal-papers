@@ -46,9 +46,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Swapping the two rungs of a step gives a step. -/
 private theorem step_symm {G : SimpleGraph V} {A C B : Set V}
     {a₁ b₁ a₂ b₂ : V} {R₁ R₂ : List V}
@@ -69,7 +68,6 @@ private theorem exists_least_bounded {Q : ℕ → Prop} (n : ℕ)
   exact ⟨Nat.find hex, lt_of_le_of_lt (Nat.find_min' hex hQ) hk, Nat.find_spec hex,
     fun m hm => Nat.find_min hex hm⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- Membership in `p.take k` characterized by index. -/
 private theorem mem_take_iff (p : List V) (k : ℕ) (x : V) :
     x ∈ p.take k ↔ ∃ (i : ℕ) (hi : i < p.length), i < k ∧ p[i]'hi = x := by
@@ -82,7 +80,6 @@ private theorem mem_take_iff (p : List V) (k : ℕ) (x : V) :
     exact List.mem_iff_getElem.mpr ⟨i, by rw [List.length_take, lt_min_iff]; exact ⟨hik, hi⟩,
       List.getElem_take⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- If every neighbour of `w` in `{x, y, z}` equals `c`, then `w` has fewer than two neighbours in
 `{x, y, z}`. -/
 private theorem not_two_le_ncard {G : SimpleGraph V} {x y z c w : V}
@@ -100,7 +97,6 @@ private theorem not_two_le_ncard {G : SimpleGraph V} {x y z c w : V}
   rw [Set.ncard_singleton] at hcard
   omega
 
-omit [Fintype V] [DecidableEq V] in
 /-- A banister and a step form a prism with the banister as the middle rung. -/
 private theorem formPrism_mid {G : SimpleGraph V} {A C B : Set V}
     {a₀ b₀ a₁ b₁ a₂ b₂ : V} {R₀ R₁ R₂ : List V}
@@ -138,7 +134,6 @@ private theorem formPrism_mid {G : SimpleGraph V} {A C B : Set V}
   rw [haa, hbb, hRR] at hp
   exact hp
 
-omit [DecidableEq V] [Fintype V] in
 /-- The prefix of `P` before its first intersection with `R₀` is connected, disjoint from the
 prism `K`, contains `v`, is anticomplete to `A ∪ B ∪ C` away from `v`, and attaches to
 `R₀ \ {a₀}`. -/
@@ -218,7 +213,6 @@ private theorem prefix_before_banister_data {G : SimpleGraph V}
     hPavoid _ (List.getElem_mem hk') (Or.inr (Set.mem_singleton_iff.mpr he))
   exact ⟨F, hFK, hFconn, hvF, hFanti, P[j + 1]'hk', hzatt, hkR₀, hznea₀⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- The prefix of `P` before its first intersection with the banister `R₀` is a connected set
 disjoint from the prism `K = R₁ ∪ R₀ ∪ R₂`, with nonlocal attachments and no major vertex. -/
 private theorem prefix_before_banister_nonlocal_nonmajor {G : SimpleGraph V}
@@ -289,7 +283,6 @@ private theorem prefix_before_banister_nonlocal_nonmajor {G : SimpleGraph V}
       · exact (hFanti y hy hyv b₂ (Or.inl (Or.inr hb₂B)) hyb).elim
   exact ⟨F, hFK, hFconn, hFanti, hFloc, hFmaj⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `v` has a neighbour on one rung `R₁` of a step, it also has a neighbour on the other rung
 `R₂`. -/
 private theorem other_rung_neighbor [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
@@ -306,7 +299,6 @@ private theorem other_rung_neighbor [Finite V] (G : SimpleGraph V) (hG : IsBerge
     (hstep : IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂)
     (hn₁ : ∃ x ∈ R₁, G.Adj v x) :
     ∃ y ∈ R₂, G.Adj v y := by
-  have := Fintype.ofFinite V
   classical
   let K : Set V := {x : V | x ∈ R₁} ∪ {x : V | x ∈ R₀} ∪ {x : V | x ∈ R₂}
   obtain ⟨F, hFK, hFconn, hFanti, hFloc, hFmaj⟩ :=
@@ -335,7 +327,6 @@ private theorem other_rung_neighbor [Finite V] (G : SimpleGraph V) (hG : IsBerge
     exact hvB b₁ hstep.rung₁.right_mem hb₁f.symm
   · exact hFanti f hf hfv b₁ (Or.inl (Or.inr hstep.rung₁.right_mem)) hb₁f.symm
 
-omit [DecidableEq V] [Fintype V] in
 /-- Between `P.drop 1` and a subset `Q` of a rung `R`, the only possible edge is `(b₀, b)`. -/
 private theorem edge_drop_one_rung_iff {G : SimpleGraph V} {A C B : Set V}
     {b₀ v a b : V} {P R Q : List V}
@@ -365,10 +356,9 @@ private theorem edge_drop_one_rung_iff {G : SimpleGraph V} {A C B : Set V}
   · rintro ⟨rfl, rfl⟩
     exact hright.complete _ hr.right_mem
 
-omit [DecidableEq V] [Fintype V] in
 /-- Once both step rungs contain a neighbour, a further neighbour away from the left end of `R₁`
 links `v` onto the right triangle, contradicting the lemma on vertices linked onto a triangle. -/
-private theorem extra_neighbor_contradiction [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
+private theorem extra_neighbor_contradiction (G : SimpleGraph V) (hG : IsBerge G)
     (A C B : Set V) (a₀ b₀ : V) (R₀ : List V)
     (hban : IsBanister G A C B a₀ R₀ b₀)
     (v : V) (hvB : VertexAnticomplete G v B)
@@ -379,7 +369,6 @@ private theorem extra_neighbor_contradiction [Finite V] (G : SimpleGraph V) (hG 
     (hstep : IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂)
     (hn₁ : ∃ x ∈ R₁, x ≠ a₁ ∧ G.Adj v x)
     (hn₂ : ∃ x ∈ R₂, G.Adj v x) : False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨-, -, -, hright, -⟩ := id hban
   obtain ⟨hr₁, hr₂, hdisj, hcross⟩ := id hstep
@@ -462,7 +451,6 @@ private theorem extra_neighbor_contradiction [Finite V] (G : SimpleGraph V) (hG 
   · exact hvB b₂ hb₂B hvb₂
   · exact hvB b₁ hb₁B hvb₁
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `v` has a neighbour on `R₁`, then `v` is adjacent to `a₁` and `a₂` and to no other vertex of
 `R₁ ∪ R₂`. -/
 private theorem adj_left_ends_of_adj_first_rung [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
@@ -481,7 +469,6 @@ private theorem adj_left_ends_of_adj_first_rung [Finite V] (G : SimpleGraph V) (
     G.Adj v a₁ ∧ G.Adj v a₂ ∧
       ∀ x : V, (x ∈ R₁ ∨ x ∈ R₂) → G.Adj v x → (x = a₁ ∨ x = a₂) := by
   classical
-  have := Fintype.ofFinite V
   have hn₂ := other_rung_neighbor G hG hK4 A C B hS a₀ b₀ R₀ hban v hvB P hP
     hPavoid hPint a₁ R₁ b₁ a₂ R₂ b₂ hstep hn₁
   have honly₁ : ∀ x ∈ R₁, G.Adj v x → x = a₁ := by
@@ -502,7 +489,6 @@ private theorem adj_left_ends_of_adj_first_rung [Finite V] (G : SimpleGraph V) (
   · exact Or.inl (honly₁ x hx hvx)
   · exact Or.inr (honly₂ x hx hvx)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with no nondegenerate appearance of `K₄`. In the setting of the theorem on
 banisters of step-connected strips, let `v` have a neighbour on a step `a₁-R₁-b₁`, `a₂-R₂-b₂`. Then
 `v` is adjacent to `a₁` and `a₂`, and to no other vertex of `R₁ ∪ R₂`. -/
@@ -523,7 +509,6 @@ theorem adj_left_ends_of_adj_step [Finite V] (G : SimpleGraph V) (hG : IsBerge G
     G.Adj v a₁ ∧ G.Adj v a₂ ∧
       ∀ x : V, (x ∈ R₁ ∨ x ∈ R₂) → G.Adj v x → (x = a₁ ∨ x = a₂) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨x, hx, hvx⟩ := hnb
   rcases hx with hx | hx
   · exact adj_left_ends_of_adj_first_rung G hG hK4 A C B hS a₀ b₀ R₀ hban v hvB P hP hPavoid

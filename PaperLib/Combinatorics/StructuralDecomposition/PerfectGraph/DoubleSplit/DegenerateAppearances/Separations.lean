@@ -45,9 +45,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Any vertex of `X` adjacent to a member of a component `F` of `X` lies in `F`. -/
 private theorem component_add_adjacent {G : SimpleGraph V} {X F : Set V}
     (hF : IsComponent G X F) {x y : V} (hx : x ∈ F) (hy : y ∈ X)
@@ -67,7 +66,6 @@ private theorem eq_of_reachable_isolated {W : Type*} {H : SimpleGraph W} {a b : 
   | nil => rfl
   | cons hadj _ => exact absurd hadj (hiso _)
 
-omit [Fintype V] [DecidableEq V] in
 /-- A vertex of `X` with no neighbours in `X` forms a singleton component of `X`. -/
 private theorem singleton_component_of_isolated {H : SimpleGraph V} {X : Set V} {z : V}
     (hzX : z ∈ X) (hiso : ∀ x ∈ X, ¬ H.Adj z x) :
@@ -87,7 +85,6 @@ private theorem singleton_component_of_isolated {H : SimpleGraph V} {X : Set V} 
       simpa using (congrArg Subtype.val heq).symm
     · exact hzD
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `(S, T)` be a striation, and let `M` be the set of vertices off it. If some nonempty
 component of `M` has no attachments in the striation, then `G` is not connected. -/
 theorem not_connected_of_unattached_component [Finite V]
@@ -99,7 +96,6 @@ theorem not_connected_of_unattached_component [Finite V]
     (hatt : attachments G F (striationVertices S T) = ∅) :
     ¬ ConnectedSet G (Set.univ : Set V) := by
   classical
-  have := Fintype.ofFinite V
   have hFanti : G.IsAntiCompleteBetween F Fᶜ := by
     intro x hx y hy hadj
     by_cases hyM : y ∈ M
@@ -122,7 +118,6 @@ theorem not_connected_of_unattached_component [Finite V]
   exact not_connectedSet_of_anticomplete_split
     (by rw [Set.union_compl_self]) hFne hFcne disjoint_compl_right hFanti
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with a striation `(S, T)`, and let `M` be the set of vertices off it, where no
 vertex of `M` has a neighbour on an antistrip. Let `F` be a nonempty component of `M` whose
 attachments lie in `Sᵢ`. If the middle set of some antistrip is nonempty, then `G` admits a balanced
@@ -139,7 +134,6 @@ theorem balancedSkewPartition_of_middle_vertex [Finite V]
     (j : Fin n) (z : V) (hz : z ∈ middlePart (T j)) :
     AdmitsBalancedSkewPartition G := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hSstrip, -, hSS, -, hST, -, -, hm, -⟩ := id hL
   let B : Set V := stripVertices (S i) ∪ {z}
   let A : Set V := Bᶜ

@@ -79,7 +79,7 @@ end Helpers
 /-- If one of the three cases holds for `v` in the staircase with the two ends exchanged, then one
 of the three cases holds for `v` in the original staircase. The exchange fixes the first two cases
 and swaps the two parts of the third. -/
-theorem staircase_vertex_cases_of_swap {V : Type*} [Finite V] (G : SimpleGraph V)
+theorem staircase_vertex_cases_of_swap {V : Type*} (G : SimpleGraph V)
     (A C B : Set V) (a₀ b₀ : V) (R₀ : List V) (v : V)
     (h :
       (MinorForStaircase G B C A b₀ R₀.reverse a₀ v ∧
@@ -100,7 +100,6 @@ theorem staircase_vertex_cases_of_swap {V : Type*} [Finite V] (G : SimpleGraph V
       ((IsLeftStar G A C B v ∧ ∃ x ∈ R₀, x ≠ a₀ ∧ G.Adj v x) ∨
         (IsRightStar G A C B v ∧ ∃ x ∈ R₀, x ≠ b₀ ∧ G.Adj v x)) := by
   classical
-  have := Fintype.ofFinite V
   rcases h with ⟨hmin, h2, h3⟩ | ⟨hmaj, hd⟩ | (⟨hls, hx⟩ | ⟨hrs, hx⟩)
   · exact Or.inl ⟨minor_swap hmin, h3.imp isRightStar_swap.mp id, h2.imp isLeftStar_swap.mp id⟩
   · refine Or.inr (Or.inl ⟨majorForStaircase_swap.mpr hmaj, ?_⟩)

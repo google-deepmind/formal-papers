@@ -35,9 +35,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
-omit [Fintype W] [DecidableEq W] in
 /-- Given two lists whose first element of `P` lies in `Q`, finds the last index of `P` in `Q`. -/
 private theorem exists_last_intersection {P Q : List W} (hPne : 0 < P.length)
     (h0Q : P[0]'hPne ∈ Q) :
@@ -51,7 +50,6 @@ private theorem exists_last_intersection {P Q : List W} (hPne : 0 < P.length)
   intro r hr hgt hrQ
   exact Nat.findGreatest_is_greatest hgt (by omega) ⟨hr, hrQ⟩
 
-omit [Fintype W] [DecidableEq W] in
 /-- Appending a vertex `w` to a track ending at `b` puts `s(b, w)` in its edge set. -/
 private theorem last_edge_mem_concat_of_track {G : SimpleGraph W} {R : List W} {a b : W}
     (hR : IsTrackFrom G R a b) (w : W) : s(b, w) ∈ trackEdges (R ++ [w]) := by
@@ -60,7 +58,6 @@ private theorem last_edge_mem_concat_of_track {G : SimpleGraph W} {R : List W} {
   have h := last_edge_mem_concat hpos w
   rwa [hlast] at h
 
-omit [Fintype W] [DecidableEq W] in
 /-- Appending a vertex to a nontrivial suffix slice of a track in `H \ X` starts outside `X`. -/
 private theorem first_edge_slice_concat_notMem_X {H : SimpleGraph W} {X : Set (Sym2 W)}
     {R : List W} (hR : IsTrackList (H.deleteEdges X) R) {p : ℕ} (hp : p + 1 < R.length) (w : W)
@@ -79,7 +76,6 @@ private theorem first_edge_slice_concat_notMem_X {H : SimpleGraph W} {X : Set (S
   rw [e0, e1]
   exact edge_not_mem_of_delete hR hp
 
-omit [Fintype W] [DecidableEq W] in
 /-- Appending a vertex to a reversed nontrivial prefix slice in `H \ X` starts outside `X`. -/
 private theorem first_edge_rev_slice_concat_notMem_X {H : SimpleGraph W} {X : Set (Sym2 W)}
     {Q : List W} (hQ : IsTrackList (H.deleteEdges X) Q) {mq : ℕ}
@@ -106,7 +102,6 @@ private theorem first_edge_rev_slice_concat_notMem_X {H : SimpleGraph W} {X : Se
     getElem_eq_of_index_eq Q (by omega) _ _
   rwa [hidx] at hnot
 
-omit [Fintype W] [DecidableEq W] in
 /-- Appending distinct vertices `a ∉ B` and `b ∉ A` preserves intersection `{t}`. -/
 private theorem concat_inter_eq_of_pieces {A B : List W} {a b t : W}
     (hAB : ∀ z ∈ A, z ∈ B → z = t) (hbA : b ∉ A) (haB : a ∉ B) (hab : a ≠ b) :
@@ -118,7 +113,6 @@ private theorem concat_inter_eq_of_pieces {A B : List W} {a b t : W}
   · exact absurd (h1 ▸ h2) haB
   · exact absurd (h1.symm.trans h2) hab
 
-omit [DecidableEq W] [Fintype W] in
 /-- Two tracks in `H \ X` from `u` to `v` and `w`, together with disjoint marked edges at `u`, `v`
 and `w`, produce three tracks meeting only at a common end `t` with at least two starting outside
 `X`. -/
@@ -232,7 +226,6 @@ private theorem exists_three_marked_tracks_of_two_tracks
       first_edge_rev_slice_concat_notMem_X hQ.1 (by omega) hmqlt u' hlen₃⟩)
   · exact Or.inl ⟨first_edge_slice_concat_notMem_X hP.1 (by omega) v' hlen₁, h2first⟩
 
-omit [DecidableEq W] [Fintype W] in
 /-- If there are no three tracks as in `no_three_marked_tracks_at_vertex`, then for distinct `i, j,
 k`, no end of `x k` is joined in the auxiliary graph to an end of `x i` and to an end of `x j`. -/
 theorem no_double_foreign
@@ -269,9 +262,9 @@ theorem no_double_foreign
   have hadjj : H.Adj w w' := by have h := hxE j; rw [hxj] at h; exact h
   have hne : ∀ (a b : W) (p q : Fin 3), p ≠ q → a ∈ x p → b ∈ x q → a ≠ b :=
     fun a b p q hpq ha hb hab => hdisj p q hpq a ⟨ha, hab ▸ hb⟩
-  have hnotP : ∀ z : W, z ∈ Terminals x → z ≠ u → z ≠ v → z ∉ P :=
+  have hnotP : ∀ z : W, z ∈ terminals x → z ≠ u → z ≠ v → z ∉ P :=
     fun z hz h1 h2 hzP => (hPT z hzP hz).elim h1 h2
-  have hnotQ : ∀ z : W, z ∈ Terminals x → z ≠ u → z ≠ w → z ∉ Q :=
+  have hnotQ : ∀ z : W, z ∈ terminals x → z ≠ u → z ≠ w → z ∉ Q :=
     fun z hz h1 h2 hzQ => (hQT z hzQ hz).elim h1 h2
   exact hno_three_tracks (exists_three_marked_tracks_of_two_tracks hP hQ hadjk hadji hadjj
     (by rw [← hxk]; exact hxX k) (by rw [← hxi]; exact hxX i) (by rw [← hxj]; exact hxX j)

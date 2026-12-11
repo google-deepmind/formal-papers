@@ -88,7 +88,6 @@ theorem outcome_of_nonlocal_path_not_left_complete
         (IsRightStar G A C B u ∧
           (∃ x ∈ R₀, x ≠ b₀ ∧ G.Adj v x) ∧
           G.IsAntiCompleteBetween {w : V | w ∈ R ∧ w ≠ u} (A ∪ B ∪ C)))) := by
-  have := Fintype.ofFinite V
   classical
   have hK : IsStaircase G A C B a₀ R₀ b₀ := hMaximalStaircase.1
   obtain ⟨a₁, b₁, a₂, b₂, R₁, R₂, hstep, hy, hfa₂⟩ :=

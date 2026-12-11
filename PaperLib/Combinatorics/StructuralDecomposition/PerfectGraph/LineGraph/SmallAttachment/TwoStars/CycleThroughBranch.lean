@@ -40,13 +40,11 @@ namespace PaperLib.PerfectGraph
 
 /-! ## A long track of `J` between the ends of an edge -/
 
-variable {U : Type*} [Fintype U] [DecidableEq U]
+variable {U : Type*}
 
-omit [Fintype U] [DecidableEq U] in
 private theorem exists_long_track_off_edge [Finite U] {J : SimpleGraph U} (hJ : IsKConnected J 3)
     {u v : U} (huv : J.Adj u v) :
     ∃ p : List U, 4 ≤ p.length ∧ IsTrackFrom J p u v ∧ s(u, v) ∉ trackEdges p := by
-  have := Fintype.ofFinite U
   classical
   have hdeg := three_le_degree_of_three_connected J hJ
   have hcard : ({u, v} : Set U).ncard ≤ 2 :=
@@ -95,7 +93,6 @@ private theorem exists_long_track_off_edge [Finite U] {J : SimpleGraph U} (hJ : 
 
 variable {W : Type*} {J : SimpleGraph U} {H : SimpleGraph W} {ι : U → W} {T : U → U → List W}
 
-omit [Fintype U] [DecidableEq U] in
 /-- The expansion of a track of `J` has at least as many vertices as the track. -/
 theorem length_le_expandTracks (hS : SubdivWitness J H ι T) :
     ∀ p : List U, List.IsChain J.Adj p → p.length ≤ (expandTracks ι T p).length := by
@@ -118,7 +115,6 @@ theorem length_le_expandTracks (hS : SubdivWitness J H ι T) :
       simp only [List.length_cons] at this ⊢
       omega
 
-omit [Fintype U] [DecidableEq U] in
 /-- A vertex of the expansion of a track of `J` is the image of a vertex of the track or an internal
 vertex of the subdividing track of an edge of the track. -/
 theorem mem_expandTracks_edge (hS : SubdivWitness J H ι T) :
@@ -157,7 +153,6 @@ theorem mem_expandTracks_edge (hS : SubdivWitness J H ι T) :
 
 /-! ## The track of `H` from `v₁` to `v₂` off the branch -/
 
-omit [Fintype U] [DecidableEq U] in
 /-- Let `q` be a branch with at least two vertices between two branch-vertices `c₁` and `c₂` of a
 subdivision of a 3-connected graph. Then there is a track from `c₁` to `c₂` with at least four
 vertices and no edge in common with `q`. -/
@@ -167,8 +162,6 @@ theorem exists_cross_track [Finite U] [Finite W] {J : SimpleGraph U} {H : Simple
     (hq2 : 2 ≤ q.length) (hb₁ : c₁ ∈ branchVertices H) (hb₂ : c₂ ∈ branchVertices H) :
     ∃ Q : List W, 4 ≤ Q.length ∧ IsTrackFrom H Q c₁ c₂ ∧
       ∀ e ∈ trackEdges Q, e ∉ trackEdges q := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite W
   classical
   obtain ⟨ι, T, hι, htrack, hlen, hrev, hdisj, hnew, hcover, hedges⟩ := hsub
   have hdeg := three_le_degree_of_three_connected J hJ

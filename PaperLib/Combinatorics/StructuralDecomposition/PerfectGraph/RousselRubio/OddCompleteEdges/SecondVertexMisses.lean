@@ -44,11 +44,10 @@ vertex of `Y` missed by `p₁`. -/
 theorem second_not_adj_missed [Finite V] (hG : InF7 G) (s : FirstMissBlocks c)
     (hfirst : ∀ v ∈ c.core.p, (VertexComplete G v c.X ↔ v = c.core.p₁))
     (h1 : 1 < c.core.p.length) :
-    ¬ G.Adj (c.core.p[1]'h1) (s.qY[s.t₀]'s.ht₀) := by
+    ¬ G.Adj (c.core.p[1]'h1) (s.qY[s.t₀]'s.t₀_lt_length) := by
   classical
-  have := Fintype.ofFinite V
-  have hs := s.hXlong
-  have ht := s.ht₀
+  have hs := s.one_lt_length_qX
+  have ht := s.t₀_lt_length
   let xs : V := s.qX[s.qX.length - 1]'(by omega)
   let R : List V := xs :: (s.qY.take (s.t₀ + 1) ++ [c.core.p₁])
   have hdropX : s.qX.drop (s.qX.length - 1) = [xs] := by
@@ -77,10 +76,10 @@ theorem second_not_adj_missed [Finite V] (hG : InF7 G) (s : FirstMissBlocks c)
   have hQint : ∀ v ∈ interior R.reverse, v ∈ c.Y := by
     intro v hv
     rw [interior_reverse, List.mem_reverse, hint] at hv
-    exact (s.hYverts v).mp (List.take_subset _ _ hv)
-  have hQhead : (interior R.reverse).head? = some (s.qY[s.t₀]'s.ht₀) := by
+    exact (s.mem_qY_iff v).mp (List.take_subset _ _ hv)
+  have hQhead : (interior R.reverse).head? = some (s.qY[s.t₀]'s.t₀_lt_length) := by
     rw [interior_reverse, List.head?_reverse, hint, List.getLast?_take]
-    simp [List.getElem?_eq_getElem s.ht₀]
+    simp [List.getElem?_eq_getElem s.t₀_lt_length]
   let cs := swapCounterexample G z c hfirst
   have hlast1 : cs.core.p.dropLast.getLast? = some (c.core.p[1]'h1) := by
     dsimp only [cs, swapCounterexample]
@@ -88,13 +87,15 @@ theorem second_not_adj_missed [Finite V] (hG : InF7 G) (s : FirstMissBlocks c)
       List.head?_drop, List.getElem?_eq_getElem h1]
   have hpnNotY : ¬ VertexComplete G c.core.p₁ c.Y := by
     intro hc
-    have he := (c.core.hYuniq c.core.p₁ (mem_of_head?_eq_some c.core.hp.head?_eq)).mp hc
-    exact (isPathFrom_ends_ne c.core.hp (Nat.le_of_lt c.core.hlong)) he
+    have he := (c.core.vertexComplete_Y_iff c.core.p₁
+      (mem_of_head?_eq_some c.core.isPathFrom.head?_eq)).mp hc
+    exact (isPathFrom_ends_ne c.core.isPathFrom (Nat.le_of_lt c.core.one_lt_pathLength)) he
   exact not_adj_penultimate_of_antipath G hG
-    cs.core.p cs.core.p₁ (c.core.p[1]'h1) cs.core.pₙ cs.core.hp.isPathList cs.core.hlong
-    cs.core.hp.head?_eq cs.core.hp.getLast?_eq hlast1 cs.X cs.Y cs.core.houtX cs.core.houtY
-    cs.hYa cs.core.hp₁X cs.core.hYuniq z cs.hz cs.core.hzP
-    cs.hzXY cs.core.hzanti xs (s.qY[s.t₀]'s.ht₀)
-    ((s.hXverts xs).mp (List.getElem_mem (by omega))) R.reverse hQ hQint hQhead
+    cs.core.p cs.core.p₁ (c.core.p[1]'h1) cs.core.pₙ cs.core.isPathFrom.isPathList
+    cs.core.one_lt_pathLength cs.core.isPathFrom.head?_eq cs.core.isPathFrom.getLast?_eq hlast1
+    cs.X cs.Y cs.core.notMem_X cs.core.notMem_Y cs.anticonnectedSet_Y cs.core.vertexComplete_p₁
+    cs.core.vertexComplete_Y_iff z cs.z_notMem_union cs.core.z_notMem cs.vertexComplete_z
+    cs.core.vertexAnticomplete_z xs (s.qY[s.t₀]'s.t₀_lt_length)
+    ((s.mem_qX_iff xs).mp (List.getElem_mem (by omega))) R.reverse hQ hQint hQhead
 
 end PaperLib.PerfectGraph

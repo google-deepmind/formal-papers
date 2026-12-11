@@ -40,9 +40,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `(S, N)` be a nondegenerate `J`-strip system in a Berge graph `G`, where `J` is 3-connected.
 If no appearance of `J` in `G` is overshadowed, then for every choice of rungs forming `L(H)`, the
 appearance given by `H` is nondegenerate. This is statement 8.3 of Chudnovsky, Robertson, Seymour
@@ -57,9 +56,7 @@ theorem nondegenerateAppearance_of_formsLineGraph [Finite V] {U : Type*} [Finite
         IsAppearance G J H K' ∧ IsOvershadowedAppearance G H K' φ) :
     ∀ (n : ℕ) (H : SimpleGraph (Fin n)) (R : U → U → List V),
       FormsLineGraph G J S N R H → NondegenerateAppearance J H := by
-  have := Fintype.ofFinite U
   classical
-  have := Fintype.ofFinite V
   obtain ⟨n₀, H₀, R₀, hForms₀, hnd₀⟩ := hnd
   intro n H R hForms hdeg
   obtain ⟨u, v, huv, hzero, hpos⟩ :=

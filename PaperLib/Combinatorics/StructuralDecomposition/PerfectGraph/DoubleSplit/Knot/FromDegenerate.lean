@@ -91,9 +91,8 @@ private theorem sym2_meet_iff {W : Type*} (a b c d : W) :
     exacts [⟨_, Or.inl rfl, Or.inl rfl⟩, ⟨_, Or.inl rfl, Or.inr rfl⟩,
             ⟨_, Or.inr rfl, Or.inl rfl⟩, ⟨_, Or.inr rfl, Or.inr rfl⟩]
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- A two-vertex list of adjacent distinct vertices is a path of length one. -/
 private theorem isPathFrom_pair {G : SimpleGraph V} {u v : V} (hne : u ≠ v) (hadj : G.Adj u v) :
     IsPathFrom G [u, v] u v := by
@@ -107,7 +106,6 @@ private theorem isPathFrom_pair {G : SimpleGraph V} {u v : V} (hne : u ≠ v) (h
 
 /-! ### The combinatorial core -/
 
-omit [Fintype V] [DecidableEq V] in
 /-- Consecutive edges along an injective track are adjacent in the line graph exactly when their
 indices differ by one. -/
 private theorem adj_track_edges_iff {W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
@@ -141,7 +139,6 @@ private theorem adj_track_edges_iff {W : Type*} {G : SimpleGraph V} {H : SimpleG
       · exact Or.inr (Or.inr (Or.inl (by rw [h])))
       · exact Or.inr (Or.inl (by rw [h]))
 
-omit [Fintype V] [DecidableEq V] in
 /-- Consecutive edges along an injective track have equal labels only at equal indices. -/
 private theorem eq_track_edges_iff {W : Type*} {H : SimpleGraph W} {Ψ : W → W → V}
     (keyeq : ∀ a b c d : W, H.Adj a b → H.Adj c d → (Ψ a b = Ψ c d ↔ s(a, b) = s(c, d)))
@@ -156,7 +153,6 @@ private theorem eq_track_edges_iff {W : Type*} {H : SimpleGraph W} {Ψ : W → W
     req i (j + 1) (by omega) (by omega), req (i + 1) j (by omega) (by omega)]
   omega
 
-omit [Fintype V] [DecidableEq V] in
 /-- An injective sequence whose pairs are adjacent exactly at consecutive indices forms an induced
 path. -/
 private theorem isPathFrom_rangeMap {G : SimpleGraph V} {N : ℕ} {f : ℕ → V}
@@ -174,7 +170,6 @@ private theorem isPathFrom_rangeMap {G : SimpleGraph V} {N : ℕ} {f : ℕ → V
     rw [getElem_rangeMap f i hi, getElem_rangeMap f j hj]
     exact hadj i j hi' hj'
 
-omit [Fintype V] [DecidableEq V] in
 /-- Characterise edges between an indexed path and a pair of distinct vertices attached to its
 two ends. -/
 private theorem edge_clause_of_rangeMap {G : SimpleGraph V} {N : ℕ} {f : ℕ → V} {u₁ u₂ : V}
@@ -201,7 +196,6 @@ private theorem edge_clause_of_rangeMap {G : SimpleGraph V} {N : ℕ} {f : ℕ �
       · exact absurd h hu.symm
       · exact h
 
-omit [Fintype V] [DecidableEq V] in
 /-- Characterise nonedges between a two-vertex list `[u₁, u₂]` and the two ends of an indexed
 path. -/
 private theorem nonedge_clause_of_pair {G : SimpleGraph V} {N : ℕ} (hN : 1 ≤ N)
@@ -231,7 +225,6 @@ private theorem nonedge_clause_of_pair {G : SimpleGraph V} {N : ℕ} (hN : 1 ≤
       · exact absurd h hf0N.symm
       · exact absurd h hu.symm
 
-omit [DecidableEq V] [Fintype V] in
 /-- A line-graph isomorphism maps edges to vertices preserving adjacency and equality. -/
 private lemma lineGraph_edge_map {W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V}
     (φ : H.lineGraph ≃g G.induce K) {a₀ b₀ : W} (h₀ : H.Adj a₀ b₀) :
@@ -259,7 +252,6 @@ private lemma lineGraph_edge_map {W : Type*} {G : SimpleGraph V} {H : SimpleGrap
       fun h => congrArg (fun e => ((φ e : ↥K) : V))
         (Subtype.ext h : (⟨s(a, b), hab⟩ : H.edgeSet) = ⟨s(c, d), hcd⟩)⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- A track edge is adjacent in `G` to a cross edge iff one endpoint matches on that track. -/
 private lemma adj_track_cross_iff {W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
     {Ψ : W → W → V} {M L : ℕ} {p q : ℕ → W}
@@ -286,7 +278,6 @@ private lemma adj_track_cross_iff {W : Type*} {G : SimpleGraph V} {H : SimpleGra
       · exact Or.inl rfl
       · exact Or.inr (Or.inr (Or.inl (by rw [h])))
 
-omit [DecidableEq V] [Fintype V] in
 /-- Two cross edges are adjacent in `G` iff they are distinct and share one track endpoint. -/
 private lemma adj_cross_cross_iff {W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
     {Ψ : W → W → V} {M L : ℕ} {p q : ℕ → W}
@@ -316,7 +307,6 @@ private lemma adj_cross_cross_iff {W : Type*} {G : SimpleGraph V} {H : SimpleGra
       · exact Or.inl rfl
       · exact Or.inr (Or.inr (Or.inr rfl))
 
-omit [DecidableEq V] [Fintype V] in
 /-- A track edge is never equal to a cross edge between disjoint tracks. -/
 private lemma ne_track_cross {W : Type*} {H : SimpleGraph W} {Ψ : W → W → V} {M L : ℕ}
     {p q : ℕ → W}
@@ -331,7 +321,6 @@ private lemma ne_track_cross {W : Type*} {H : SimpleGraph W} {Ψ : W → W → V
   · exact hpq _ _ (by omega) (by omega) h2
   · exact hpq _ _ (by omega) (by omega) h1
 
-omit [DecidableEq V] [Fintype V] in
 /-- Two cross edges coincide iff both their track indices coincide. -/
 private lemma eq_cross_cross_iff {W : Type*} {H : SimpleGraph W} {Ψ : W → W → V} {M L : ℕ}
     {p q : ℕ → W}
@@ -348,7 +337,6 @@ private lemma eq_cross_cross_iff {W : Type*} {H : SimpleGraph W} {Ψ : W → W �
   · exact ⟨hpinj _ _ (by omega) (by omega) ha, hqinj _ _ (by omega) (by omega) hb⟩
   · exact absurd ha (hpq _ _ (by omega) (by omega))
 
-omit [DecidableEq V] [Fintype V] in
 /-- A range-mapped list is disjoint from a two-element list when every entry avoids both values. -/
 private lemma disjoint_rangeMap_pair {N : ℕ} {f : ℕ → V} {u w : V}
     (hu : ∀ i ≤ N, f i ≠ u) (hw : ∀ i ≤ N, f i ≠ w) :
@@ -359,7 +347,6 @@ private lemma disjoint_rangeMap_pair {N : ℕ} {f : ℕ → V} {u w : V}
   · exact hu i (by omega) h
   · exact hw i (by omega) h
 
-omit [DecidableEq V] [Fintype V] in
 /-- Line-graph images of two vertex-disjoint tracks are disjoint and anticomplete. -/
 private theorem rangeMap_disjoint_and_anticomplete {W : Type*} {G : SimpleGraph V}
     {H : SimpleGraph W} {Ψ : W → W → V}
@@ -386,7 +373,6 @@ private theorem rangeMap_disjoint_and_anticomplete {W : Type*} {G : SimpleGraph 
     rw [key _ _ _ _ (hpadj i (by omega)) (hqadj j (by omega))]
     rintro ⟨-, h | h | h | h⟩ <;> exact hpq _ _ (by omega) (by omega) h
 
-omit [DecidableEq V] [Fintype V] in
 /-- The two cross-edge pairs `[x₁, y₁]` and `[x₂, y₂]` form disjoint complete antiedges. -/
 private theorem cross_pairs_properties {W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
     {Ψ : W → W → V} {M L : ℕ} {p q : ℕ → W}
@@ -425,10 +411,9 @@ private theorem cross_pairs_properties {W : Type*} {G : SimpleGraph V} {H : Simp
       (rw [adjXX _ _ _ _ (by omega) (by omega) (by omega) (by omega) (by assumption)
         (by assumption)]; exact ⟨by omega, by omega⟩)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Build a knot with short antipaths and odd paths from the line-graph image of two disjoint
 odd tracks linked at their ends by four cross edges. -/
-private theorem knot_of_index_data [Finite V] {W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
+private theorem knot_of_index_data {W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
     {K : Set V}
     (φ : H.lineGraph ≃g G.induce K) (M L : ℕ) (hM : 1 ≤ M) (hL : 1 ≤ L)
     (hMo : Odd M) (hLo : Odd L) (p q : ℕ → W)
@@ -443,7 +428,6 @@ private theorem knot_of_index_data [Finite V] {W : Type*} {G : SimpleGraph V} {H
       IsKnot G P₁ P₂ Q₁ Q₂ ∧
       pathLength Q₁ = 1 ∧ pathLength Q₂ = 1 ∧
       Odd (pathLength P₁) ∧ Odd (pathLength P₂) := by
-  have := Fintype.ofFinite V
   obtain ⟨Ψ, key, keyeq⟩ := lineGraph_edge_map φ c1
   have hqp : ∀ j i, j ≤ L + 1 → i ≤ M + 1 → q j ≠ p i := fun j i hj hi h => hpq i j hi hj h.symm
   have hΨsymm : ∀ a b, H.Adj a b → Ψ a b = Ψ b a :=
@@ -539,10 +523,9 @@ private theorem knot_of_index_data [Finite V] {W : Type*} {G : SimpleGraph V} {H
 
 /-! ### Existence of a knot from a degenerate appearance -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `G` contains a degenerate appearance of `K₄`, then `G` has a knot `(P₁, P₂, Q₁, Q₂)` in which
 `Q₁` and `Q₂` have length one and `P₁` and `P₂` have odd length. -/
-theorem exists_knot_of_degenerate_appearance [Finite V] (G : SimpleGraph V)
+theorem exists_knot_of_degenerate_appearance (G : SimpleGraph V)
     {n : ℕ} {H : SimpleGraph (Fin n)} {K : Set V}
     (happ : IsAppearance G (⊤ : SimpleGraph (Fin 4)) H K)
     (hdeg : DegenerateK4Appearance H) :
@@ -551,7 +534,6 @@ theorem exists_knot_of_degenerate_appearance [Finite V] (G : SimpleGraph V)
       pathLength Q₁ = 1 ∧ pathLength Q₂ = 1 ∧
       Odd (pathLength P₁) ∧ Odd (pathLength P₂) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨⟨hsub, hbip⟩, ⟨φ⟩⟩ := happ
   obtain ⟨P, Q, hP3, hQ3, htP, htQ, hdisj, hoP, hoQ, e1, e2, e3, e4⟩ :=
     exists_two_tracks_of_degenerate hbip hsub hdeg

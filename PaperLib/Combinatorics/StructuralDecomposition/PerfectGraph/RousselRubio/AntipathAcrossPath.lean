@@ -64,7 +64,6 @@ theorem antipath_across_path_nonedges [Finite V] (G : SimpleGraph V) (hG : IsBer
         (¬ G.Adj x y ↔
           (x = p[s - 1] ∧ y = q[0]) ∨ (x = p[s] ∧ y = q[n - 1]) ∨
             (x = p[s + 1] ∧ y = q[0]))) := by
-  have := Fintype.ofFinite V
   classical
   rcases leap_antipath_cases
     G hG m n s p q hp hpm hs1 hs2 hqn hn2 hnodd hQ hqleft hqright with hleft | hright

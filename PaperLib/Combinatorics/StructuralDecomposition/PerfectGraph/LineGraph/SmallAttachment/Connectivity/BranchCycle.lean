@@ -39,9 +39,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [DecidableEq W] {H : SimpleGraph W}
+variable {W : Type*} {H : SimpleGraph W}
 
-omit [DecidableEq W] in
 /-- The last vertex of a track from `u` to `v` is `v`. -/
 theorem getElem_last_of_isTrackFrom {q : List W} {u v : W} (hq : IsTrackFrom H q u v)
     (h : 0 < q.length) : q[q.length - 1]'(by omega) = v := by
@@ -50,7 +49,6 @@ theorem getElem_last_of_isTrackFrom {q : List W} {u v : W} (hq : IsTrackFrom H q
       at h'
   exact Option.some_injective _ h'
 
-omit [DecidableEq W] in
 /-- The first vertex of a track from `u` to `v` is `u`. -/
 theorem getElem_zero_of_isTrackFrom {q : List W} {u v : W} (hq : IsTrackFrom H q u v)
     (h : 0 < q.length) : q[0]'h = u := by
@@ -60,20 +58,17 @@ theorem getElem_zero_of_isTrackFrom {q : List W} {u v : W} (hq : IsTrackFrom H q
 
 /-! ### The interior of a track, by index -/
 
-omit [DecidableEq W] in
 /-- The interior of a list has two fewer entries than the list. -/
 theorem trackInterior_length (D : List W) : (trackInterior D).length = D.length - 2 := by
   simp only [trackInterior, List.length_dropLast, List.length_tail]
   omega
 
-omit [DecidableEq W] in
 /-- Entry `t` of the interior of `D` is entry `t + 1` of `D`. -/
 theorem trackInterior_getElem (D : List W) (t : ℕ) (h : t < (trackInterior D).length) :
     (trackInterior D)[t] = D[t + 1]'(by rw [trackInterior_length] at h; omega) := by
   simp only [trackInterior] at h ⊢
   rw [List.getElem_dropLast, List.getElem_tail]
 
-omit [DecidableEq W] in
 private theorem mem_trackInterior_of_getElem (D : List W) (t : ℕ) (h : t <
     (trackInterior D).length) :
     D[t + 1]'(by rw [trackInterior_length] at h; omega) ∈ trackInterior D := by
@@ -85,20 +80,17 @@ private theorem mem_trackInterior_of_getElem (D : List W) (t : ℕ) (h : t <
 /-- The cycle of `H` formed by a branch `q` and a return track `D` with the same ends. -/
 @[expose] def baseCycle (q D : List W) : List W := q ++ (trackInterior D).reverse
 
-omit [DecidableEq W] in
 /-- The cycle of `q` and `D` has `|q| + |D| - 2` vertices. -/
 theorem baseCycle_length (q D : List W) :
     (baseCycle q D).length = q.length + (D.length - 2) := by
   classical
   simp only [baseCycle, List.length_append, List.length_reverse, trackInterior_length]
 
-omit [DecidableEq W] in
 /-- The first `|q|` vertices of `baseCycle q D` are those of `q`. -/
 theorem baseCycle_getElem_left (q D : List W) (j : ℕ) (hj : j < q.length)
     (h : j < (baseCycle q D).length) : (baseCycle q D)[j] = q[j] :=
   List.getElem_append_left hj
 
-omit [DecidableEq W] in
 /-- After the vertices of `q`, the list `baseCycle q D` runs through the interior of `D` backwards.
 -/
 theorem baseCycle_getElem_right (q D : List W) (j : ℕ) (hj : q.length ≤ j)
@@ -116,12 +108,10 @@ theorem baseCycle_getElem_right (q D : List W) (j : ℕ) (hj : q.length ≤ j)
   exact getElem_eq_of_index_eq D
     (by rw [trackInterior_length]; omega) _ _
 
-omit [DecidableEq W] in
 private theorem mem_baseCycle {q D : List W} {x : W} :
     x ∈ baseCycle q D ↔ x ∈ q ∨ x ∈ trackInterior D := by
   simp only [baseCycle, List.mem_append, List.mem_reverse]
 
-omit [DecidableEq W] in
 /-- **The branch and the return track form a cycle.** -/
 private theorem isCycleList_baseCycle {q D : List W} {v₁ v₂ : W}
     (hq : IsTrackFrom H q v₁ v₂) (hD : IsTrackFrom H D v₁ v₂)
@@ -208,7 +198,6 @@ private theorem isCycleList_baseCycle {q D : List W} {v₁ v₂ : W}
 
 /-! ### Rotating a cycle -/
 
-omit [DecidableEq W] in
 /-- A cycle may be listed starting at any of its vertices. -/
 private theorem isCycleList_rotate {cy : List W} (hc : IsCycleList H cy) (r : ℕ) :
     IsCycleList H (cy.rotate r) := by
@@ -231,21 +220,18 @@ private theorem isCycleList_rotate {cy : List W} (hc : IsCycleList H cy) (r : �
 /-- The cycle of the branch `q` and its return track `D`, listed from `q[s]`. -/
 @[expose] def cycleFrom (q D : List W) (s : ℕ) : List W := (baseCycle q D).rotate s
 
-omit [DecidableEq W] in
 /-- Listing the cycle from another vertex does not change its length. -/
 theorem cycleFrom_length (q D : List W) (s : ℕ) :
     (cycleFrom q D s).length = q.length + (D.length - 2) := by
   classical
   rw [cycleFrom, List.length_rotate, baseCycle_length]
 
-omit [DecidableEq W] in
 /-- The vertices of `cycleFrom q D s` are the vertices of `q` and the internal vertices of `D`. -/
 theorem mem_cycleFrom {q D : List W} {s : ℕ} {x : W} :
     x ∈ cycleFrom q D s ↔ x ∈ q ∨ x ∈ trackInterior D := by
   classical
   rw [cycleFrom, List.mem_rotate, mem_baseCycle]
 
-omit [DecidableEq W] in
 /-- If `q` and `D` are tracks from `v₁` to `v₂`, `q` has at least two vertices, `D` at least three,
 and the interior of `D` misses `q`, then `cycleFrom q D s` is a cycle of `H` for every `s`. -/
 theorem isCycleList_cycleFrom {q D : List W} {v₁ v₂ : W}
@@ -256,7 +242,6 @@ theorem isCycleList_cycleFrom {q D : List W} {v₁ v₂ : W}
   open scoped Classical in
   isCycleList_rotate (isCycleList_baseCycle hq hD hq2 hD3 hdisj) s
 
-omit [DecidableEq W] in
 /-- The first vertices of the rotated cycle are the tail of the branch. -/
 theorem cycleFrom_getElem_branch (q D : List W) (s m : ℕ) (hs : s + m < q.length)
     (h : m < (cycleFrom q D s).length) :
@@ -270,7 +255,6 @@ theorem cycleFrom_getElem_branch (q D : List W) (s m : ℕ) (hs : s + m < q.leng
     baseCycle_getElem_left q D (m + s) (by omega) (by omega)]
   exact getElem_eq_of_index_eq q (by omega) _ _
 
-omit [DecidableEq W] in
 /-- The last vertex of the rotated cycle is the branch vertex just before the cut. -/
 theorem cycleFrom_getElem_last (q D : List W) (s : ℕ) (hs : 1 ≤ s) (hsq : s ≤ q.length)
     (h : (cycleFrom q D s).length - 1 < (cycleFrom q D s).length) :

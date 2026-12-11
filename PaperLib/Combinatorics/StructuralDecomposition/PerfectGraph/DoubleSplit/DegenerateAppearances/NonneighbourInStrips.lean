@@ -54,13 +54,12 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-- The set of vertices of `G` that are complete to `N₁`. -/
 @[expose] def verticesCompleteTo (G : SimpleGraph V) (N₁ : Set V) : Set V :=
   {v : V | VertexComplete G v N₁}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Any vertex of `X` adjacent to a member of a component `F` of `X` lies in `F`. -/
 private theorem component_add_adjacent {G : SimpleGraph V} {X F : Set V}
     (hF : IsComponent G X F) {x y : V} (hx : x ∈ F) (hy : y ∈ X)
@@ -72,7 +71,6 @@ private theorem component_add_adjacent {G : SimpleGraph V} {X F : Set V}
   have hy' : y ∈ F ∪ {y} := Or.inr rfl
   rwa [heq] at hy'
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `(S, T)` be a striation of `G`. Suppose the complement of `G` is Berge with no appearance of
 a `K₄`-enlargement in `G` or its complement and no overshadowed appearance of `K₄` in either, and
 `(T, S)` is a maximal striation of the complement. Let `N₁` be an anticomponent of `N` off the
@@ -99,7 +97,6 @@ theorem verticesCompleteTo_resolves [Finite V]
       LocalForStriation Gᶜ T S (Gᶜ.neighborSet f ∩ striationVertices T S)) :
     ResolvesStriation G S T (verticesCompleteTo G N₁) := by
   classical
-  have := Fintype.ofFinite V
   let X := verticesCompleteTo G N₁
   let L := striationVertices S T
   have hswap : striationVertices T S = L := striationVertices_swap S T
@@ -156,7 +153,6 @@ theorem verticesCompleteTo_resolves [Finite V]
     · exact Or.inl huX.2
     · exact Or.inr hwX.2
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `(S, T)` be a striation, let `M ∪ N` be the set of vertices off it, let `X` resolve it, and
 suppose every component of `M` has local attachments. Let `u` be a vertex of `Sᵢ` outside `X ∪ N`,
 and let `U` be the component of the complement of `X ∪ N` that contains `u`. Then `U` meets the
@@ -174,7 +170,6 @@ theorem component_confined_to_strip [Finite V]
     (U ∩ striationVertices S T ⊆ stripVertices (S i)) ∧
       ∀ k : Fin m, k ≠ i → G.IsAntiCompleteBetween (stripVertices (S k)) U := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨-, -, -, -, -, -, -, -, -, hSanti, -⟩ := hL
   let W : Set V := (X ∪ N)ᶜ
   let Good : V → Prop := fun v =>
@@ -256,7 +251,6 @@ theorem component_confined_to_strip [Finite V]
         ⟨a, haatt, haS⟩ ⟨y, hyatt, hySk⟩
       exact hki hik.symm
 
-omit [Fintype V] [DecidableEq V] in
 /-- A connected set containing a vertex in `A` and a vertex outside `A` has an edge crossing `A`. -/
 private theorem connected_crossing_edge {G : SimpleGraph V} {P A : Set V}
     (hP : ConnectedSet G P) {u v : V} (huP : u ∈ P) (huA : u ∈ A)
@@ -275,7 +269,6 @@ private theorem connected_crossing_edge {G : SimpleGraph V} {P A : Set V}
         exact hno x.1 x.2 hxA y.1 y.2 hyA hadj
   exact hvA (preserve (hP ⟨u, huP⟩ ⟨v, hvP⟩) huA)
 
-omit [DecidableEq V] [Fintype V] in
 /-- A vertex `q` in another strip resolved by `X` lies outside `U ∪ N₁ ∪ X'` and belongs to `X`. -/
 private theorem exists_witness_in_other_strip {G : SimpleGraph V} {m n : ℕ}
     {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V}
@@ -300,7 +293,6 @@ private theorem exists_witness_in_other_strip {G : SimpleGraph V} {m n : ℕ}
     fun ⟨_, y, hyU, hqy⟩ => hanti k hki hqSk hyU hqy
   exact ⟨q, fun h => h.elim (fun h => h.elim hqNotU hqNotN₁) hqNotX', hqX⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `(S, T)` be a striation, let `N` lie off it, and let `N₁` be an anticomponent of `N` whose
 complete vertices resolve the striation. Let `u` be a vertex of `Sᵢ` that is not complete to `N₁`,
 and let `U` be the component of the complement of the union of `N` and the vertices complete to `N₁`
@@ -320,7 +312,6 @@ theorem admitsLooseSkewPartition_of_confined_component [Finite V]
     (hanti : ∀ k : Fin m, k ≠ i → G.IsAntiCompleteBetween (stripVertices (S k)) U) :
     AdmitsLooseSkewPartition G := by
   classical
-  have := Fintype.ofFinite V
   let X := verticesCompleteTo G N₁
   let X' : Set V := {x : V | x ∈ X ∧ ∃ y ∈ U, G.Adj x y}
   let V' : Set V := (U ∪ N₁ ∪ X')ᶜ

@@ -95,7 +95,7 @@ private theorem adj_and_noncomplete_to_third_end {V : Type*} {G : SimpleGraph V}
 /-- If `Q` is odd and the three branches at `b` are single edges, then the configuration
 `ShortBranchConfiguration` exists. -/
 theorem shortBranchConfiguration_of_odd
-    {V : Type*} [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
+    {V : Type*} (G : SimpleGraph V) (hG : IsBerge G)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H)
@@ -116,7 +116,6 @@ theorem shortBranchConfiguration_of_odd
     (hB₁ : trackLength B₁ = 1) (hB₂ : trackLength B₂ = 1)
     (hB₃ : trackLength B₃ = 1) :
     ∃ x₁ x₂ : Fin n, ShortBranchConfiguration G H K φ Y b₁ b₂ b₃ x₁ x₂ f₁ f₂ := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨-, -, -, -, -, -, -, hbb₁, hbb₂, -, hb₁b₂, hb₁b₃, hb₂b₃⟩ :=
     branchChoice_basic G m J hJ n H K hsub φ Y hmin y₁ y₂ Q hQ hQY hy
@@ -166,7 +165,7 @@ theorem shortBranchConfiguration_of_odd
 then `J` is `K₃,₃`, `L(H)` is degenerate, and a `J`-enlargement appears in `Gᶜ`. So
 `MajorAttachmentOutcome` holds. -/
 theorem majorAttachmentOutcome_of_short_branches
-    {V : Type*} [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
+    {V : Type*} (G : SimpleGraph V) (hG : IsBerge G)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H)
@@ -193,7 +192,6 @@ theorem majorAttachmentOutcome_of_short_branches
       DegenerateAppearance J H ∧
       ∃ (m' : ℕ) (J' : SimpleGraph (Fin m')),
         IsJEnlargement J J' ∧ Appears Gᶜ J' := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨x₁, x₂, hf₁eq, hf₂eq, hx₁x₂, hb₁x₁, hb₂x₂, hx₁b₃, hx₂b₃, _, _⟩ := hskeleton
   let a : Fin 3 → Fin n := ![b, x₁, x₂]

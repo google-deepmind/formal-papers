@@ -78,7 +78,7 @@ private theorem long_prism_third_rung {G : SimpleGraph V} {P : List V} {p₁ p�
     · obtain ⟨i, hi, -, -, rfl⟩ := (mem_slice_iff P (by omega) hd).mp hv
       refine ⟨fun ha => ?_, fun he => he ▸ hp₁p₂⟩
       rw [← hp0] at ha
-      have hh := (path_adj_iff hP.isPathList (by omega) hi).mp ha
+      have hh := (hP.isPathList.adj_iff (by omega) hi).mp ha
       have hi1 : i = 1 := by omega
       subst i; rfl
     · have he : v = y := List.mem_singleton.mp hv

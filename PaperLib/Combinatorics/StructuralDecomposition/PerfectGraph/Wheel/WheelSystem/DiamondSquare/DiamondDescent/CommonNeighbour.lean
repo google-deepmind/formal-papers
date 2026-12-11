@@ -45,16 +45,14 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- `Ḡ`-anticonnectedness is `G`-connectedness. -/
 private theorem anticonnected_compl {G : SimpleGraph V} {S : Set V} (h : ConnectedSet G S) :
     AnticonnectedSet Gᶜ S := by
   unfold AnticonnectedSet
   rwa [compl_compl]
 
-omit [Fintype V] [DecidableEq V] in
 /-- Being `Ḡ`-complete to `S` means being distinct from and nonadjacent to every vertex
 of `S`. -/
 private theorem vertexComplete_compl_iff {G : SimpleGraph V} {v : V} {S : Set V} :
@@ -68,7 +66,6 @@ private theorem vertexComplete_compl_iff {G : SimpleGraph V} {v : V} {S : Set V}
     rw [SimpleGraph.compl_adj]
     exact h s hs
 
-omit [DecidableEq V] [Fintype V] in
 /-- Extending the antipath `Q` by `z` and `x_t` yields an antipath of length at least four whose
 ends are `Ḡ`-complete to `S`, so `Q` has even length. -/
 private theorem even_pathLength_antipath_common_neighbour [Finite V] {G : SimpleGraph V}
@@ -84,7 +81,6 @@ private theorem even_pathLength_antipath_common_neighbour [Finite V] {G : Simple
     (hnbrS : ∀ w ∈ Q, ∃ s ∈ S, G.Adj w s) :
     Even (pathLength Q) := by
   classical
-  have := Fintype.ofFinite V
   have hQnlen : Q.length = pathLength Q + 1 := length_eq_pathLength_add_one hQp.1
   have hP : IsPathFrom Gᶜ (z :: (Q ++ [x t])) z (x t) := by
     refine isPathFrom_cons_concat hQp ?_ ?_ ?_ ?_ hzQ hxtQ ?_ ?_
@@ -130,7 +126,6 @@ private theorem even_pathLength_antipath_common_neighbour [Finite V] {G : Simple
   obtain ⟨k, hk⟩ := hPeven
   exact ⟨k - 1, by omega⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Once the antipath `Q` from `q` to `x_{t−1}` has even length, `x_t :: Q.reverse` is an odd
 antipath from `x_t` to `q`; if `q` had no neighbour in `A_{t−3}`, `z` would be adjacent in `Gᶜ` to
 an internal vertex of `x_t :: Q.reverse`, contradicting `hzadjQ`. -/
@@ -150,7 +145,6 @@ private theorem exists_adj_wheelSystemA_of_even_antipath [Finite V] {G : SimpleG
     (hnbrA3 : ∀ w ∈ Q, w ≠ q → ∃ a ∈ wheelSystemA G z A₀ x (t - 3), G.Adj w a) :
     ∃ b ∈ wheelSystemA G z A₀ x (t - 3), G.Adj q b := by
   classical
-  have := Fintype.ofFinite V
   by_contra hqno
   push Not at hqno
   have hQnlen : Q.length = pathLength Q + 1 := length_eq_pathLength_add_one hQp.1
@@ -208,16 +202,13 @@ private theorem exists_adj_wheelSystemA_of_even_antipath [Finite V] {G : SimpleG
   · rw [SimpleGraph.compl_adj] at hzw
     exact hzw.2 (hzadjQ w h hwq)
 
-omit [DecidableEq V] [Fintype V] in
-omit [DecidableEq V] [Fintype V] in
 /-- For `q ∈ A_{t-2}` adjacent to `x_{t-1}`, there is an antipath from `q` to `x_{t-1}` of
 length at least 2 whose interior lies in `X_{t-2}`. -/
-private theorem exists_antipath_q_to_prev [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+private theorem exists_antipath_q_to_prev {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} {t : ℕ} (hws : IsWheelSystem G z A₀ x t) (ht : 4 ≤ t)
     {q : V} (hqA : q ∈ wheelSystemA G z A₀ x (t - 2)) (hqt1 : G.Adj q (x (t - 1))) :
     ∃ Q : List V, IsAntipathFrom G Q q (x (t - 1)) ∧
       (∀ w ∈ interior Q, w ∈ wheelSystemX x (t - 2)) ∧ 2 ≤ pathLength Q := by
-  have := Fintype.ofFinite V
   classical
   have ⟨_, hinj, _, _, _, hcond3, _⟩ := hws
   have hxA2 : ∀ j ≤ t, x j ∉ wheelSystemA G z A₀ x (t - 2) := fun j hj =>
@@ -254,7 +245,6 @@ private theorem exists_antipath_q_to_prev [Finite V] {G : SimpleGraph V} {z : V}
     exact hadj.2 hqt1
   exact ⟨Q, hQ, hQint, by omega⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `(z, A₀)` be a frame, and let `x₀, …, x_t` be a `Y`-diamond with `t ≥
 4`. Let `q ∈ A_{t−2}` be adjacent to `x_t` and `x_{t−1}`. Let `S` be a connected set with `A_{t−3} ⊆
 S ⊆ A_{t−2}` such that `q` has a neighbour in `S` and `x_t` has none. If `x_{t−1}` has a neighbour
@@ -272,7 +262,6 @@ theorem exists_adj_mem_wheelSystemA_of_common_neighbour [Finite V] {G : SimpleGr
     (hxtS : ∀ s ∈ S, ¬ G.Adj (x t) s)
     (hnbr1 : ∃ a ∈ wheelSystemA G z A₀ x (t - 3), G.Adj (x (t - 1)) a) :
     ∃ b ∈ wheelSystemA G z A₀ x (t - 3), G.Adj q b := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨hF5, _⟩, _⟩ := hG
   have ⟨⟨⟨hBerge, _⟩, _⟩, _⟩ := hF5
@@ -356,10 +345,9 @@ theorem exists_adj_mem_wheelSystemA_of_common_neighbour [Finite V] {G : SimpleGr
   exact exists_adj_wheelSystemA_of_even_antipath hBerge hframe hqt hnonadj hxt_ne1
     (hxA3 t le_rfl) hqA3 hzA3 hzNadjA3 hxtA3 hQp hQeven hxtQ hQnotA3 hzadjQ hxtadjQ hnbrA3
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `x₀, …, x_t` be a `Y`-diamond with `t ≥ 4`. If `q ∈ A_{t−2} \ A_{t−3}` has a neighbour in
 `A_{t−3}`, then `q` is `X_{t−3}`-complete and not adjacent to `x_{t−2}`. -/
-theorem vertexComplete_of_common_neighbour [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+theorem vertexComplete_of_common_neighbour {G : SimpleGraph V} {z : V} {A₀ : Set V}
     (hframe : IsFrame G z A₀) {x : ℕ → V} {t : ℕ} {Y : Set V}
     (hd : IsYDiamond G z A₀ x t Y) (ht : 4 ≤ t)
     {q : V} (hqA : q ∈ wheelSystemA G z A₀ x (t - 2))
@@ -367,7 +355,6 @@ theorem vertexComplete_of_common_neighbour [Finite V] {G : SimpleGraph V} {z : V
     (hnbr : ∃ b ∈ wheelSystemA G z A₀ x (t - 3), G.Adj q b) :
     VertexComplete G q (wheelSystemX x (t - 3)) ∧ ¬ G.Adj q (x (t - 2)) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hws, -, -, -, -, -, ht3, -, -⟩ := id hd
   have hzq : ¬ G.Adj z q := wheelSystemA_no_nbr hqA
   have hcomp : VertexComplete G q (wheelSystemX x (t - 3)) :=

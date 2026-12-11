@@ -48,9 +48,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Outcome 2 of the knot attachment theorem yields the desired path on `F` copying one end of
 `P₀` on `Q ∪ Q'`. -/
 private lemma path_of_knot_one_end_copy {Gx : SimpleGraph V} {m n : ℕ}
@@ -132,7 +131,6 @@ private lemma path_of_knot_one_end_copy {Gx : SimpleGraph V} {m n : ℕ}
     · exact hantic hv (Or.inl (Or.inr ((mQ₁ zz).mpr hzz)))
     · exact hantic hv (Or.inr ((mQ₂ zz).mpr hzz))
 
-omit [DecidableEq V] [Fintype V] in
 /-- Outcome 3 of the knot attachment theorem contradicts that `Q₁` has a vertex with no neighbour
 in `F`. -/
 private lemma false_of_knot_both_ends_copy {Gx : SimpleGraph V} {P₁ P₂ Q₁ Q₂ P P' R : List V}
@@ -167,7 +165,6 @@ private lemma false_of_knot_both_ends_copy {Gx : SimpleGraph V} {P₁ P₂ Q₁ 
   · exact hzzn ⟨r₁, hRF r₁ hr₁R, ((hcopy₁ zz (Or.inl (Or.inr hzzQ))).mpr hadj.symm).symm⟩
   · exact hzzn ⟨r₂, hRF r₂ hr₂R, ((hcopy₂ zz (Or.inl (Or.inr hzzQ))).mpr hadj.symm).symm⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Outcome 4 of the knot attachment theorem contradicts that neither `Q₁` nor `Q₂` is covered by
 attachments of `F`. -/
 private lemma false_of_knot_copy_antipath_end {Gx : SimpleGraph V} {P₁ P₂ Q₁ Q₂ Qo : List V}
@@ -193,7 +190,6 @@ private lemma false_of_knot_copy_antipath_end {Gx : SimpleGraph V} {P₁ P₂ Q�
   · obtain ⟨zz, hzz, hzzn⟩ := hnQ₁
     exact hzzn ⟨f, hfF, ((hcopy zz (Or.inr hzz)).mpr (hcompQ hzz hy₂Q).symm).symm⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with no appearance of a `K₄`-enlargement in `G` or its complement and no
 overshadowed appearance of `K₄` in either, and let `(S, T)` be a striation. Let `F` be a connected
 set off the striation such that every connected subset of `F` whose attachments are not local equals
@@ -236,7 +232,6 @@ theorem path_copying_rung_end_on_two_antirungs [Finite V] {Gx : SimpleGraph V} {
       Gx.IsAntiCompleteBetween ({v : V | v ∈ R} \ {r}) ({v : V | v ∈ Q} ∪ {v : V | v ∈ Q'}) ∧
       (∃ z ∈ ({v : V | v ∈ P₀} \ {c} : Set V), Gx.Adj s z) ∧
       Gx.IsAntiCompleteBetween ({v : V | v ∈ R} \ {s}) ({v : V | v ∈ P₀} \ {c}) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨i', hii', htw⟩ := exists_twist_with_fixed_strip hL i hjj'
   obtain ⟨P₀', hP₀'⟩ := IsStrip.exists_sRung (hL.1 i')

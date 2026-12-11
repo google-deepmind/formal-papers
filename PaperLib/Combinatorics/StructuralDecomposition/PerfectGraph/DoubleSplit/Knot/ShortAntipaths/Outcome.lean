@@ -40,9 +40,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let a knot in a Berge graph have antipaths of length one and paths of odd length. Assume that no
 `K₄`-enlargement appears in `G` or its complement, and that `G` has no overshadowed appearance of
 `K₄`. If `NonlocalPathOutcome` holds for a set `F` and the appearance carried by the knot, then
@@ -70,7 +69,6 @@ theorem knotAttachmentOutcome_of_short_antipaths [Finite V]
     (h58 : NonlocalPathOutcome G H K phi N F) :
     KnotAttachmentOutcome G P₁ P₂ Q₁ Q₂ a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ K F := by
   classical
-  have := Fintype.ofFinite V
   have hdict' := hdict
   obtain ⟨hN, hnd, h12, h23, h34, h41, hbv, _⟩ := hdict'
   have hdeg : DegenerateK4Appearance H :=

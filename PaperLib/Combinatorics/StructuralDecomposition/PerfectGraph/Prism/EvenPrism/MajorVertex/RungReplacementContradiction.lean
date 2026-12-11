@@ -44,9 +44,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Cross-edges between a replacement first rung `R'` (contained in `f ∪ (R 0).tail`) and another
 rung `R j` (`j ≠ 0`) join only `f₁` to `a j` and `b 0` to `b j`. -/
 private lemma replacement_rung_cross_edges (G : SimpleGraph V) (a b : Fin 3 → V)
@@ -103,10 +102,9 @@ private lemma replacement_rung_cross_edges (G : SimpleGraph V) (a b : Fin 3 → 
       · exact False.elim (hfK f₁ hf₁mem (huf.symm ▸ hRmemK 0 u huR₀))
       · exact (formPrism_cross hform hj0.symm u huR₀ v hv).mpr (Or.inr ⟨hub, hvbj⟩)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Combining `f` with the tail of `R 0` yields a new first rung `R'` from `f₁` to `b 0` that forms
 a prism with `R 1` and `R 2`. -/
-private lemma exists_replacement_rung_formPrism [Finite V] (G : SimpleGraph V) (a b : Fin 3 → V)
+private lemma exists_replacement_rung_formPrism (G : SimpleGraph V) (a b : Fin 3 → V)
     (R : Fin 3 → List V) (K : Set V)
     (hform : FormPrism G a b (R 0) (R 1) (R 2))
     (hK : K = {x : V | x ∈ R 0} ∪ {x : V | x ∈ R 1} ∪ {x : V | x ∈ R 2})
@@ -116,7 +114,6 @@ private lemma exists_replacement_rung_formPrism [Finite V] (G : SimpleGraph V) (
     (hother : ∀ x ∈ f, ∀ k ∈ K, k ≠ a 0 → G.Adj x k →
       (x = f₁ ∧ (k = a 1 ∨ k = a 2)) ∨ (x = fₙ ∧ k ∈ R 0)) :
     ∃ R' : List V, IsPathFrom G R' f₁ (b 0) ∧ FormPrism G ![f₁, a 1, a 2] b R' (R 1) (R 2) := by
-  have := Fintype.ofFinite V
   classical
   have hform0 := hform
   obtain ⟨ha_adj, hb_adj, hab_ne, hP0, hP1, hP2, _, _, hcross12⟩ := hform
@@ -157,7 +154,6 @@ private lemma exists_replacement_rung_formPrism [Finite V] (G : SimpleGraph V) (
       (by decide) hf₁a₂)
     hcross12
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let the prism and `Y` be an optimal choice with `a 0` complete to `Y`. A path `f` off the prism
 whose first vertex is not `Y`-complete and sees `a 1, a 2`, whose last vertex sees a vertex of the
 first path other than `a 0`, and with no other edges to the prism except to the first path, leads to
@@ -178,7 +174,6 @@ theorem replacement_contradiction_left [Finite V] (G : SimpleGraph V) (hG : IsBe
     (hy : ∃ y ∈ R 0, y ≠ a 0 ∧ G.Adj fₙ y)
     (hother : ∀ x ∈ f, ∀ k ∈ K, k ≠ a 0 → G.Adj x k →
       (x = f₁ ∧ (k = a 1 ∨ k = a 2)) ∨ (x = fₙ ∧ k ∈ R 0)) : False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hform, heven0, heven1, heven2⟩ := hprism
   obtain ⟨R', hR', hnewForm⟩ := exists_replacement_rung_formPrism

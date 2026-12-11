@@ -45,9 +45,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge and let a knot have antipaths of length one, with vertex set `K`. Then
 `KnotAppearanceData` holds: `K` carries a degenerate appearance of `K₄` matched to the knot. This
 restates `knotAppearanceData_of_short_antipaths`. -/
@@ -61,11 +60,9 @@ theorem knotAppearanceData_of_knot [Finite V]
     (hlen₁ : pathLength Q₁ = 1) (hlen₂ : pathLength Q₂ = 1) :
     KnotAppearanceData G P₁ P₂ a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ K := by
   classical
-  have := Fintype.ofFinite V
   exact knotAppearanceData_of_short_antipaths G hG P₁ P₂ Q₁ Q₂
     a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ hknot hP₁ hP₂ hQ₁ hQ₂ K hK hlen₁ hlen₂
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with no appearance of a `K₄`-enlargement in `G` or its complement and no
 overshadowed appearance of `K₄` in `G`. Let a knot have antipaths of length one and paths of odd
 length. If `NonlocalPathOutcome` holds for `F` and the appearance carried by the knot, then
@@ -93,12 +90,10 @@ theorem knotAttachmentOutcome_of_nonlocalPathOutcome [Finite V]
     (h58 : NonlocalPathOutcome G H K phi N F) :
     KnotAttachmentOutcome G P₁ P₂ Q₁ Q₂ a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ K F := by
   classical
-  have := Fintype.ofFinite V
   exact knotAttachmentOutcome_of_short_antipaths G hG P₁ P₂ Q₁ Q₂ a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂
     hknot hP₁ hP₂ hQ₁ hQ₂ hQ₁len hQ₂len hoddP₁ hoddP₂ K hK hnoenl hnoover F
     H phi happ c₁ c₂ c₃ c₄ N hdict h58
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with no appearance of a `K₄`-enlargement in `G` or its complement and no
 overshadowed appearance of `K₄` in either. Let a knot have paths of length one, and let `f ∈ F` lie
 outside its vertex set `K`, with neighbours that do not resolve the knot. If `NonlocalPathOutcome`
@@ -123,12 +118,10 @@ theorem knotAttachmentOutcome_of_nonmajor_vertex [Finite V]
     (h58 : NonlocalPathOutcome Gᶜ H K phi N ({f} : Set V)) :
     KnotAttachmentOutcome G P₁ P₂ Q₁ Q₂ a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ K F := by
   classical
-  have := Fintype.ofFinite V
   exact knotAttachmentOutcome_of_nonmajor_compl G hG P₁ P₂ Q₁ Q₂ a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂
     hknot hP₁ hP₂ hQ₁ hQ₂ hP₁len hP₂len K hK hnoenl F f hfF hfK
     H phi happ c₁ c₂ c₃ c₄ N hdict h58
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with no appearance of a `K₄`-enlargement in `G` or its complement and no
 overshadowed appearance of `K₄` in either. Let a knot have paths of length one and antipaths not
 both of length one, and let `F` be a connected set outside its vertex set with nonlocal attachments.
@@ -159,7 +152,6 @@ theorem knotAttachmentOutcome_of_major_vertices [Finite V]
     (hallmajor : ∀ f ∈ F, MajorForLineGraph Gᶜ H K phi f) :
     KnotAttachmentOutcome G P₁ P₂ Q₁ Q₂ a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ K F := by
   classical
-  have := Fintype.ofFinite V
   exact knotAttachmentOutcome_of_all_major G hG P₁ P₂ Q₁ Q₂ a₁ b₁ a₂
       b₂ x₁ y₁ x₂ y₂ hknot hP₁ hP₂ hQ₁ hQ₂
     hP₁len hP₂len hQlong K hK hnoover hnoovercompl F hFsub hFconn hFattach

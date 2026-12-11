@@ -139,7 +139,7 @@ private theorem path_subset_of_connected {p : List V} {a₁ a₂ : V}
     connectedSet_subset_of_anticomplete hPQ hC hsub h₁ ha₁P
   obtain ⟨k, hk, hki, hak⟩ := hCP h₂
   have : k = p.length - 1 := by
-    have hnd := path_nodup hp.isPathList
+    have hnd := hp.isPathList.nodup
     have heq : p[k]'hk = p[p.length - 1]'(by omega) := by rw [← hak, hlast]
     exact hnd.getElem_inj_iff.mp heq
   omega
@@ -149,7 +149,7 @@ end PathSubset
 /-! ## The core statement -/
 
 /-- Every edge `uv` of `J` other than `b₁b₂` has a second edge `uw` at `u` that is not `b₁b₂`. -/
-private theorem exists_second_edge_at_end {V U : Type*} [Finite V] [Finite U] {G : SimpleGraph V}
+private theorem exists_second_edge_at_end {V U : Type*} [Finite U] {G : SimpleGraph V}
     {J : SimpleGraph U} (hJ : IsKConnected J 3) {S : U → U → Set V} {N : U → Set V} {Z : Set V}
     {b₁ b₂ : U} (hb₁b₂ : J.Adj b₁ b₂)
     (hselected : (∃ R₁ R₂, IsUVRung G J S N b₁ b₂ R₁ ∧ IsUVRung G J S N b₁ b₂ R₂ ∧
@@ -165,8 +165,6 @@ private theorem exists_second_edge_at_end {V U : Type*} [Finite V] [Finite U] {G
     (hstripB : ∀ (u v : U), J.Adj u v → s(u, v) ≠ s(b₁, b₂) → S u v ⊆ B) :
     ∀ (u v : U), J.Adj u v → s(u, v) ≠ s(b₁, b₂) → ∃ w, J.Adj u w ∧ w ≠ v ∧ s(u, w) ≠ s(b₁,
       b₂) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   intro u v huv hne
   have h3 : 3 ≤ (J.neighborSet u).ncard :=
     three_le_degree_of_three_connected J hJ u
@@ -192,7 +190,7 @@ private theorem exists_second_edge_at_end {V U : Type*} [Finite V] [Finite U] {G
       · exact hu2 h1
 
 /-- Every vertex of `J` has an edge other than `b₁b₂`. -/
-private theorem exists_edge_ne_at_vertex {V U : Type*} [Finite V] [Finite U] {G : SimpleGraph V}
+private theorem exists_edge_ne_at_vertex {V U : Type*} [Finite U] {G : SimpleGraph V}
     {J : SimpleGraph U} (hJ : IsKConnected J 3) {S : U → U → Set V} {N : U → Set V} {Z : Set V}
     {b₁ b₂ : U} (hb₁b₂ : J.Adj b₁ b₂)
     (hselected : (∃ R₁ R₂, IsUVRung G J S N b₁ b₂ R₁ ∧ IsUVRung G J S N b₁ b₂ R₂ ∧
@@ -209,8 +207,6 @@ private theorem exists_edge_ne_at_vertex {V U : Type*} [Finite V] [Finite U] {G 
     (hthird : ∀ (u v : U), J.Adj u v → s(u, v) ≠ s(b₁, b₂) → ∃ w, J.Adj u w ∧ w ≠ v ∧ s(u,
       w) ≠ s(b₁, b₂)) :
     ∀ (u : U), ∃ v, J.Adj u v ∧ s(u, v) ≠ s(b₁, b₂) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   intro u
   have h3 : 3 ≤ (J.neighborSet u).ncard :=
     three_le_degree_of_three_connected J hJ u
@@ -237,7 +233,7 @@ private theorem exists_edge_ne_at_vertex {V U : Type*} [Finite V] [Finite U] {G 
       · exact hu2 h1
 
 /-- Deleting the edge `b₁b₂` from `J` leaves `J` connected. -/
-private theorem reachable_deleteEdges {V U : Type*} [Finite V] [Finite U] {G : SimpleGraph V}
+private theorem reachable_deleteEdges {V U : Type*} [Finite U] {G : SimpleGraph V}
     {J : SimpleGraph U} (hJ : IsKConnected J 3) {S : U → U → Set V} {N : U → Set V} {Z : Set V}
     {b₁ b₂ : U} (hb₁b₂ : J.Adj b₁ b₂)
     (hselected : (∃ R₁ R₂, IsUVRung G J S N b₁ b₂ R₁ ∧ IsUVRung G J S N b₁ b₂ R₂ ∧
@@ -260,8 +256,6 @@ private theorem reachable_deleteEdges {V U : Type*} [Finite V] [Finite U] {G : S
     (hstep : ∀ (u v : U), J.Adj u v → s(u, v) ≠ s(b₁, b₂) → ReachIn G B (g u) (g v))
     (hJdadj : ∀ (u v : U), (J.deleteEdges {s(b₁, b₂)}).Adj u v ↔ J.Adj u v ∧ s(u, v) ≠ s(b₁, b₂)) :
     ∀ (u v : U), (J.deleteEdges {s(b₁, b₂)}).Reachable u v := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   have step : ∀ x y : U, x ≠ b₁ → y ≠ b₁ →
       (J.deleteEdges {s(b₁, b₂)}).Reachable x y := by
     intro x y hx hy
@@ -298,7 +292,7 @@ private theorem reachable_deleteEdges {V U : Type*} [Finite V] [Finite U] {G : S
   exact (hux.trans (step x y hx hy)).trans hvy.symm
 
 /-- Every vertex of `B` is reachable inside `B` from one of the vertices `g u`. -/
-private theorem exists_reachIn_of_mem {V U : Type*} [Finite V] [Finite U] {G : SimpleGraph V}
+private theorem exists_reachIn_of_mem {V U : Type*} [Finite V] {G : SimpleGraph V}
     {J : SimpleGraph U} {S : U → U → Set V} {N : U → Set V} {Z : Set V}
     (hLocal : ∀ (F : Set V), IsComponent G Z F → F.Nonempty → ∃! T,
       IsStripOfStripSystem J S T ∧
@@ -330,8 +324,6 @@ private theorem exists_reachIn_of_mem {V U : Type*} [Finite V] [Finite U] {G : S
     (hJdreach : ∀ (u v : U), (J.deleteEdges {s(b₁, b₂)}).Reachable u v)
     (hmemB' : ∀ x ∈ B, x ∈ stripSystemVertices J S ∧ x ∉ S b₁ b₂ ∨ x ∈ Z) :
     ∀ x ∈ B, ∃ u, ReachIn G B x (g u) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   intro x hx
   rcases hmemB' x hx with ⟨hxW, hxS⟩ | hxZ
   · obtain ⟨u, v, huv, hxuv⟩ := mem_stripSystemVertices_iff.mp hxW
@@ -374,13 +366,11 @@ private theorem exists_reachIn_of_mem {V U : Type*} [Finite V] [Finite U] {G : S
 
 /-- For every edge `cd` with `S c d = S b₁ b₂`, the end set `N c` has two vertices outside
 `S b₁ b₂`. -/
-private theorem exists_two_end_vertices_outside_strip {V U : Type*} [Finite V] [Finite U]
+private theorem exists_two_end_vertices_outside_strip {V U : Type*} [Finite U]
     {G : SimpleGraph V} {J : SimpleGraph U} (hJ : IsKConnected J 3) {S : U → U → Set V}
     {N : U → Set V} (hS : IsJStripSystem G J S N) {b₁ b₂ : U} :
     ∀ (c d : U), J.Adj c d → S c d = S b₁ b₂ → ∃ x y, x ∈ N c ∧ x ∉ S b₁ b₂ ∧ y ∈ N c ∧
       y ∉ S b₁ b₂ ∧ x ≠ y := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   intro c d hcd hSeq
   have h3 : 3 ≤ (J.neighborSet c).ncard :=
     three_le_degree_of_three_connected J hJ c
@@ -406,7 +396,7 @@ private theorem exists_two_end_vertices_outside_strip {V U : Type*} [Finite V] [
 
 /-- An edge between `A` and `B` goes between `A₁` and `B₁` or between `A₂` and `B₂`, and all such
 pairs are edges. -/
-private theorem adj_iff_of_mem_of_mem {V U : Type*} [Finite V] [Finite U] {G : SimpleGraph V}
+private theorem adj_iff_of_mem_of_mem {V U : Type*} [Finite V] {G : SimpleGraph V}
     {J : SimpleGraph U} {S : U → U → Set V} {N : U → Set V} (hS : IsJStripSystem G J S N)
     {Z : Set V}
     (hLocal : ∀ (F : Set V), IsComponent G Z F → F.Nonempty → ∃! T,
@@ -444,8 +434,6 @@ private theorem adj_iff_of_mem_of_mem {V U : Type*} [Finite V] [Finite U] {G : S
     (hy₁S : y₁ ∉ S b₁ b₂) {x₂ y₂ : V} (hx₂N : x₂ ∈ N b₂) (hx₂S : x₂ ∉ S b₁ b₂) (hy₂N : y₂ ∈ N b₂)
     (hy₂S : y₂ ∉ S b₁ b₂) :
     ∀ a ∈ A, ∀ b ∈ B, G.Adj a b ↔ a ∈ A₁ ∧ b ∈ B₁ ∨ a ∈ A₂ ∧ b ∈ B₂ := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   intro a ha b hb
   constructor
   · intro hadj
@@ -527,7 +515,7 @@ private theorem adj_iff_of_mem_of_mem {V U : Type*} [Finite V] [Finite U] {G : S
       exact stripSystemNuv_complete hS hb₂b₁ hw hwb₁ ha2' hbw
 
 /-- Every component of `A` meets both `A₁` and `A₂`. -/
-private theorem component_meets_both_sides {V U : Type*} [Finite V] [Finite U] {G : SimpleGraph V}
+private theorem component_meets_both_sides {V U : Type*} {G : SimpleGraph V}
     {J : SimpleGraph U} {S : U → U → Set V} {N : U → Set V} (hS : IsJStripSystem G J S N)
     {Z : Set V} {b₁ b₂ : U} (hb₁b₂ : J.Adj b₁ b₂) {A A₁ A₂ : Set V} (hA₁ : A₁ = N b₁ ∩ S b₁ b₂)
     (hA₂ : A₂ = N b₂ ∩ S b₁ b₂)
@@ -536,8 +524,6 @@ private theorem component_meets_both_sides {V U : Type*} [Finite V] [Finite U] {
     (hrungconn : ∀ (u v : U) (R : List V), IsUVRung G J S N u v R → ConnectedSet G {x | x ∈ R})
     (hAne : A.Nonempty) :
     ∀ (C : Set V), IsComponent G A C → (C ∩ A₁).Nonempty ∧ (C ∩ A₂).Nonempty := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   intro C hC
   obtain ⟨c, hc⟩ := nonempty_of_isComponent G hAne hC
   have hmeet : ∃ z ∈ C, z ∈ S b₁ b₂ := by
@@ -633,7 +619,7 @@ private theorem exists_mem_diff_sides {V U : Type*} {G : SimpleGraph V} {J : Sim
   · exact hnb₂ ((hmemB₂ x).mp h).1
 
 /-- The set `A` has at least two vertices. -/
-private theorem two_le_ncard_A {V U : Type*} [Finite V] [Finite U] {G : SimpleGraph V}
+private theorem two_le_ncard_A {V U : Type*} [Finite V] {G : SimpleGraph V}
     {J : SimpleGraph U} {S : U → U → Set V} {N : U → Set V} {Z : Set V} {b₁ b₂ : U}
     (hselected : (∃ (R₁ : List V) (R₂ : List V), IsUVRung G J S N b₁ b₂ R₁ ∧
       IsUVRung G J S N b₁ b₂ R₂ ∧ {x : V | x ∈ R₁} ≠ {x : V | x ∈ R₂}) ∨ ∃ (F : Set V),
@@ -643,8 +629,6 @@ private theorem two_le_ncard_A {V U : Type*} [Finite V] [Finite U] {G : SimpleGr
       (attachments G F (stripSystemVertices J S) ∩ S b₁ b₂).Nonempty) ∧ x ∈ F)
     (hZW : ∀ x ∈ stripSystemVertices J S, x ∉ Z) :
     2 ≤ A.ncard := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   rcases hselected with ⟨R₁, R₂, hR₁, hR₂, hRne⟩ | ⟨F, hFcomp, hFatt⟩
   · have hex : ∃ x : V, ¬ (x ∈ R₁ ↔ x ∈ R₂) := by
       by_contra hcon
@@ -735,7 +719,7 @@ private theorem not_isPathFrom_of_singletons {V U : Type*} {G : SimpleGraph V} {
 
 /-- Base-point reachability inside `B` across all strips other than `S b₁ b₂`, using the
 connectedness of `J` after deleting the edge `b₁b₂`. -/
-private theorem reachIn_B_off_selected_edge {V U : Type*} [Finite V] [Finite U]
+private theorem reachIn_B_off_selected_edge {V U : Type*} [Finite U]
     {G : SimpleGraph V} {J : SimpleGraph U} (hJ : IsKConnected J 3)
     {S : U → U → Set V} {N : U → Set V} (hS : IsJStripSystem G J S N)
     {Z : Set V} {b₁ b₂ : U} (hb₁b₂ : J.Adj b₁ b₂)
@@ -848,7 +832,6 @@ private theorem end_sets_basic_facts {V U : Type*} [Finite V]
       (∀ x : V, x ∈ B₁ ↔ x ∈ N b₁ ∧ x ∉ S b₁ b₂) ∧
       (∀ x : V, x ∈ B₂ ↔ x ∈ N b₂ ∧ x ∉ S b₁ b₂) ∧
       B₁.Nonempty ∧ B₁ ⊆ B ∧ 2 ≤ B₁.ncard ∧ B₂.Nonempty ∧ B₂ ⊆ B ∧ 2 ≤ B₂.ncard := by
-  have := Fintype.ofFinite V
   classical
   have hAne : A.Nonempty := by
     obtain ⟨z, hz⟩ := strip_nonempty hS hb₁b₂; exact ⟨z, (hmemA z).mpr (Or.inl hz)⟩
@@ -936,8 +919,6 @@ private theorem core {V U : Type*} [Finite V] [Finite U]
     2 ≤ A.ncard ∧ (B \ (B₁ ∪ B₂)).Nonempty ∧
     (∀ a₁ a₂ : V, A₁ = {a₁} → A₂ = {a₂} →
       ¬ ∃ p : List V, IsPathFrom G p a₁ a₂ ∧ {v : V | v ∈ p} = A) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   have hb₂b₁ : J.Adj b₂ b₁ := hb₁b₂.symm
   have hSsymm : S b₂ b₁ = S b₁ b₂ := (strip_symm hS hb₁b₂).symm
@@ -1046,7 +1027,6 @@ theorem separation_of_selected_strip
     (∀ a₁ a₂ : V, A₁ = {a₁} → A₂ = {a₂} →
       ¬ ∃ p : List V, IsPathFrom G p a₁ a₂ ∧ {v : V | v ∈ p} = A) := by
   classical
-  have := Fintype.ofFinite V
   intro A B A₁ A₂ B₁ B₂
   exact core G J hJ S N hS Z hZ hLocal b₁ b₂ hb₁b₂ hselected A B A₁ A₂ B₁ B₂ rfl rfl rfl rfl
     rfl rfl

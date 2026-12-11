@@ -42,7 +42,7 @@ containing `X` with these properties equals `X`, and `z` has no neighbour in `p`
 to `z`, lies outside `X`, is not `X`-complete, and is `Y`-complete, then `q` is not adjacent to
 `p₁`. -/
 theorem not_adj_of_maximal_admissible
-    {V : Type*} [Finite V]
+    {V : Type*}
     (G : SimpleGraph V) (X Y : Set V) (p : List V) (p₁ z q : V)
     (hX : AnticonnectedSet G X)
     (hXY : Disjoint X Y) (hcomp : G.IsCompleteBetween X Y)
@@ -63,7 +63,6 @@ theorem not_adj_of_maximal_admissible
     (hqY : VertexComplete G q Y) :
     ¬ G.Adj q p₁ := by
   classical
-  have := Fintype.ofFinite V
   intro hqp₁
   have hqnotp : q ∉ p := by
     intro hqp

@@ -46,9 +46,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Membership in a list is unchanged when the list is reversed. -/
 private theorem mem_iff_of_rev {l l' : List V} (h : l' = l ∨ l' = l.reverse) (v : V) :
     v ∈ l' ↔ v ∈ l := by
@@ -56,7 +55,6 @@ private theorem mem_iff_of_rev {l l' : List V} (h : l' = l ∨ l' = l.reverse) (
   · exact Iff.rfl
   · exact List.mem_reverse
 
-omit [Fintype V] [DecidableEq V] in
 /-- Every strip contains at least one rung. -/
 private theorem exists_rung {G : SimpleGraph V} {R : Set V × Set V × Set V}
     (h : IsStrip G R) : ∃ p : List V, IsSRung G R p := by
@@ -65,7 +63,6 @@ private theorem exists_rung {G : SimpleGraph V} {R : Set V × Set V × Set V}
   obtain ⟨p, hp, -⟩ := hcov a (Set.mem_union_left _ (Set.mem_union_left _ ha))
   exact ⟨p, hp⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- Two `IsPathFrom` witnesses for the same list have the same endpoints. -/
 private theorem end_eq_of_same_path {G : SimpleGraph V} {p : List V} {a b c d : V}
     (h : IsPathFrom G p a b) (h' : IsPathFrom G p c d) : a = c ∧ b = d := by
@@ -73,7 +70,6 @@ private theorem end_eq_of_same_path {G : SimpleGraph V} {p : List V} {a b c d : 
   · exact Option.some.inj (h.2.1.symm.trans h'.2.1)
   · exact Option.some.inj (h.2.2.symm.trans h'.2.2)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Propagate an end-copying relation from one antirung to any antirung of another antistrip. -/
 private theorem propagate_end_copy_to_antirung [Finite V] {G : SimpleGraph V} {m n : ℕ}
     {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V}
@@ -104,7 +100,6 @@ private theorem propagate_end_copy_to_antirung [Finite V] {G : SimpleGraph V} {m
     (hbt : jb ≠ jt) (hQb : IsSRung Gᶜ (T jb) Qb) (hQt : IsSRung Gᶜ (T jt) Qt)
     (hmatchb : ∀ z ∈ Qb, G.Adj f z ↔ G.Adj side z) :
     ∀ z ∈ Qt, G.Adj f z ↔ G.Adj side z := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨it, hiit, htwi⟩ := exists_twist_with_fixed_strip hL i hbt
   obtain ⟨Pt, hPt⟩ := exists_rung (hL.1 it)
@@ -175,7 +170,6 @@ private theorem propagate_end_copy_to_antirung [Finite V] {G : SimpleGraph V} {m
       exact (hcy ((hm y (Or.inl hyQ1)).1 hfy)).elim
     · simpa only [hs] using hm z (Or.inr hzQ2)
 
-omit [Fintype V] [DecidableEq V] in
 /-- A vertex outside a striation lies outside any knot formed from its rungs and antirungs. -/
 private theorem notMem_knot_of_notMem_striation {G : SimpleGraph V} {m n : ℕ}
     {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V} {f : V}
@@ -199,7 +193,6 @@ private theorem notMem_knot_of_notMem_striation {G : SimpleGraph V} {m n : ℕ}
   · exact Set.mem_union_right _ (Set.mem_iUnion.mpr ⟨j₂,
       mem_stripVertices_of_isSRung hQ₂ ((mem_iff_of_rev rQ₂ f).mp hq)⟩)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with no appearance of a `K₄`-enlargement in `G` or its complement and no
 overshadowed appearance of `K₄` in either. Let `f` be off the striation `(S, T)`, suppose no
 antirung lies inside the set `X` of neighbours of `f` in the striation, and suppose `X` meets at
@@ -232,7 +225,6 @@ theorem copy_one_end_on_all_antistrips [Finite V] {G : SimpleGraph V} {m n : ℕ
       ∀ k : Fin n, ∀ z ∈ stripVertices (T k), (G.Adj f z ↔ G.Adj a z)) ∨
     ((∃ p ∈ ({v : V | v ∈ P} \ {b} : Set V), G.Adj f p) ∧
       ∀ k : Fin n, ∀ z ∈ stripVertices (T k), (G.Adj f z ↔ G.Adj b z)) := by
-  have := Fintype.ofFinite V
   classical
   have hXi : ((G.neighborSet f ∩ striationVertices S T) ∩ stripVertices (S i)).Nonempty :=
     ⟨u, ⟨hfu, Set.mem_union_left _ (Set.mem_iUnion.mpr ⟨i, mem_stripVertices_of_isSRung hP huP⟩)⟩,

@@ -41,7 +41,7 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-- Build a long prism from two triangles `{a0, a1, a2}` and `{b0, b1, b2}`, three disjoint
 induced paths `P₁, P₂, P₃` between them, cross-edge specifications, and a witness that some path
@@ -142,7 +142,7 @@ private theorem exists_longPrism_of_leap {W : Type*} {G : SimpleGraph W}
   have hp0 : p[0]'h0lt = p₁ := getElem_zero_of_head? hp.2.1 h0lt
   have hpe : p[p.length - 1]'hnlt = pn := getElem_last_of_getLast? hp.2.2 h0lt
   have hadj (i j : ℕ) (hi : i < p.length) (hj : j < p.length) :
-      G.Adj (p[i]'hi) (p[j]'hj) ↔ (i + 1 = j ∨ j + 1 = i) := path_adj_iff hpl hi hj
+      G.Adj (p[i]'hi) (p[j]'hj) ↔ (i + 1 = j ∨ j + 1 = i) := hpl.adj_iff hi hj
   have hinj (i j : ℕ) (hi : i < p.length) (hj : j < p.length) :
       p[i]'hi = p[j]'hj ↔ i = j :=
     ⟨fun h => by_contra fun hne => path_ne_of_ne_index hpl hi hj hne h, fun h => by subst h; rfl⟩
@@ -216,7 +216,6 @@ private theorem exists_longPrism_of_leap {W : Type*} {G : SimpleGraph W}
     ⟨isPathList_pair hAn, rfl, rfl⟩
     hQpath e12 e13 e23 (Or.inr (Or.inr hlongQ))
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₅`, let `p` be an induced path of odd length, and let `X` be an anticonnected
 set off `p` such that both ends of `p` are `X`-complete. Then some edge of `p` is `X`-complete, or
 `p` has length three and there is an odd antipath joining its two internal vertices with interior in
@@ -230,7 +229,6 @@ theorem complete_edge_or_short_of_odd_path [Finite V] (G : SimpleGraph V) (hG : 
       ∃ q : List V, IsAntipathFrom G q c d ∧ Odd (pathLength q) ∧
         ∀ u ∈ interior q, u ∈ X) := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨⟨⟨hBerge, -⟩, -⟩, hnoLong, -⟩ := hG
   have hpX : ∀ w ∈ p, w ∉ X := fun w hw hwX => hXP hwX hw
   rcases completeEdge_or_leap_or_short_antipath G hBerge X hX p p₁ pn hp hpX hodd

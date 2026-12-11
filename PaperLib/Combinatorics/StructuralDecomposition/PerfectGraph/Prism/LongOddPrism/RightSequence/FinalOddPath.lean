@@ -47,15 +47,13 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 private theorem adj_of_not_compl_adj {G : SimpleGraph V} {u v : V}
     (hne : u ≠ v) (h : ¬ Gᶜ.Adj u v) : G.Adj u v := by
   by_contra hn
   exact h (by rw [SimpleGraph.compl_adj]; exact ⟨hne, hn⟩)
 
-omit [DecidableEq V] [Fintype V] in
 /-- A four-vertex antipath `[c, r, w, e]` with `G.Adj c e` and `¬ G.Adj r w` reorders to the
 induced path `[r, e, c, w]`. -/
 private theorem path_of_four_antipath {G : SimpleGraph V} {c r w e : V}
@@ -65,17 +63,17 @@ private theorem path_of_four_antipath {G : SimpleGraph V} {c r w e : V}
   have hlen : ([c, r, w, e] : List V).length = 4 := rfl
   have hre : G.Adj r e := adj_of_not_compl_adj
     (path_ne_of_ne_index hq.1 (i := 1) (j := 3) (by omega) (by omega) (by omega))
-    (fun h => by rcases (path_adj_iff hq.1 (i := 1) (j := 3) (by omega) (by omega)).mp h with
+    (fun h => by rcases (hq.1.adj_iff (i := 1) (j := 3) (by omega) (by omega)).mp h with
       h | h <;> omega)
   have hcw : G.Adj c w := adj_of_not_compl_adj
     (path_ne_of_ne_index hq.1 (i := 0) (j := 2) (by omega) (by omega) (by omega))
-    (fun h => by rcases (path_adj_iff hq.1 (i := 0) (j := 2) (by omega) (by omega)).mp h with
+    (fun h => by rcases (hq.1.adj_iff (i := 0) (j := 2) (by omega) (by omega)).mp h with
       h | h <;> omega)
   have hrc : ¬ G.Adj r c := by
-    have hc := (path_adj_iff hq.1 (i := 1) (j := 0) (by omega) (by omega)).mpr (Or.inr rfl)
+    have hc := (hq.1.adj_iff (i := 1) (j := 0) (by omega) (by omega)).mpr (Or.inr rfl)
     exact ((G.compl_adj r c).mp hc).2
   have hew : ¬ G.Adj e w := by
-    have hc := (path_adj_iff hq.1 (i := 2) (j := 3) (by omega) (by omega)).mpr (Or.inl rfl)
+    have hc := (hq.1.adj_iff (i := 2) (j := 3) (by omega) (by omega)).mpr (Or.inl rfl)
     exact fun h => ((G.compl_adj w e).mp hc).2 h.symm
   have hnd : ([r, e, c, w] : List V).Nodup := by
     simp only [List.nodup_cons, List.mem_cons, not_or,
@@ -83,17 +81,15 @@ private theorem path_of_four_antipath {G : SimpleGraph V} {c r w e : V}
     aesop
   exact ⟨isPathList_four hnd hre hce.symm hcw hrc hrw hew, rfl, rfl⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- The four-vertex antipath in the short Roussel–Rubio alternative can be read in the
 complementary order as a path through the two old interior vertices. -/
-private theorem path_of_short_antipath [Finite V]
+private theorem path_of_short_antipath
     {G : SimpleGraph V} {q : List V} {c e r w : V}
     (hq : IsAntipathFrom G q c e) (hqodd : Odd (pathLength q))
     (hqinner : ∀ z ∈ interior q, z = r ∨ z = w)
     (hce : G.Adj c e) (hrw : ¬ G.Adj r w) :
     ∃ P : List V, IsPathFrom G P r w ∧ Odd (pathLength P) ∧
       ∀ z, z ∈ interior P ↔ z ∈ [c, e] := by
-  have := Fintype.ofFinite V
   classical
   have hqnotone : pathLength q ≠ 1 := by
     intro hone
@@ -138,7 +134,6 @@ private theorem path_of_short_antipath [Finite V]
     intro z; simp [interior]
   · exact absurd rfl h12
 
-omit [DecidableEq V] [Fintype V] in
 /-- For a one-vertex trajectory tail, the two-vertex trajectory set `T` misses `R₀`, both ends of
 `R₀` are `T`-complete, and no edge of `R₀` is `T`-complete. -/
 private theorem banister_setup_for_single_tail [Finite V]
@@ -146,14 +141,13 @@ private theorem banister_setup_for_single_tail [Finite V]
     (heven : ¬ ∃ (s t : Fin 3 → V) (R₁ R₂ R₃ : List V), IsEvenPrism G s t R₁ R₂ R₃)
     {A C B : Set V} {a₀ b₀ : V} {R₀ x : List V} {i : ℕ}
     (hK : StronglyMaximalStaircase G A C B a₀ R₀ b₀)
-    (d : OptimalTrajectoryData G A C B a₀ b₀ R₀ x i)
+    (d : OptimalTrajectoryData G A C B a₀ b₀ x i)
     (hbW : VertexComplete G b₀ {z : V | z ∈ d.w})
     (hra : G.Adj a₀ d.r) (hlast : IsRightStar G A C B d.last)
     (hwshape : d.w = [d.last]) :
     let T : Set V := {z : V | z ∈ d.r :: d.w}
     (∀ z ∈ R₀, z ∉ T) ∧ VertexComplete G a₀ T ∧ VertexComplete G b₀ T ∧
       ¬ ∃ u ∈ R₀, ∃ v ∈ R₀, EdgeComplete G T u v := by
-  have := Fintype.ofFinite V
   classical
   have hStair := hK.1.1
   have hban₀ := hStair.isBanister
@@ -211,7 +205,6 @@ private theorem banister_setup_for_single_tail [Finite V]
   · exact ha₀b₀ huv.symm
   · exact G.irrefl huv
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let the staircase `(A, C, B)` with banister `a₀-R₀-b₀` be strongly maximal, let `x` be a
 right-sequence, and let `x[i]` be its first term not adjacent to `a₀`, with the data of
 `OptimalTrajectoryData`. If `b₀` is complete to the tail, `a₀` sees `r`, the last trajectory vertex
@@ -223,14 +216,13 @@ theorem exists_final_odd_path [Finite V]
       IsEvenPrism G s t R₁ R₂ R₃)
     {A C B : Set V} {a₀ b₀ : V} {R₀ x : List V} {i : ℕ}
     (hK : StronglyMaximalStaircase G A C B a₀ R₀ b₀)
-    (d : OptimalTrajectoryData G A C B a₀ b₀ R₀ x i)
+    (d : OptimalTrajectoryData G A C B a₀ b₀ x i)
     (hbW : VertexComplete G b₀ {z : V | z ∈ d.w})
     (hra : G.Adj a₀ d.r)
     (hlast : IsRightStar G A C B d.last)
     (hwone : d.w.length = 1) :
     ∃ P : List V, IsPathFrom G P d.r d.last ∧ Odd (pathLength P) ∧
       ∀ z, z ∈ interior P ↔ z ∈ interior R₀ := by
-  have := Fintype.ofFinite V
   classical
   have hStair := hK.1.1
   have hban₀ := hStair.isBanister

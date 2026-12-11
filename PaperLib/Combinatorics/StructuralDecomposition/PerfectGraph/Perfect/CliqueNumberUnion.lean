@@ -44,7 +44,6 @@ theorem cliqueNum_union_iUnion_le {V : Type*} [Finite V]
     (hsub : ∀ P : Set V, IsComponent G A P → f P ⊆ P)
     (hbound : ∀ P : Set V, IsComponent G A P → (G.induce (R ∪ f P)).cliqueNum ≤ k) :
     (G.induce (R ∪ ⋃ P ∈ {Q : Set V | IsComponent G A Q}, f P)).cliqueNum ≤ k := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨K, hKU, hK, hcard⟩ :=
     exists_clique_card_eq_cliqueNum G

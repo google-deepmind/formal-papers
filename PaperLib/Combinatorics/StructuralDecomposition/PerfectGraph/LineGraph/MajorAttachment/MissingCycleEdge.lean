@@ -352,7 +352,6 @@ private theorem canonical_long_oriented
         simp only [trackLength] at hlenP; omega), Bp[1]'(by
         simp only [trackLength] at hlenP; omega)) ∈ XB) :
     MajorAttachmentOutcome G m J n H K phi Y := by
-  have := Fintype.ofFinite V
   classical
   have hBp2 : 2 ≤ Bp.length := by simp only [trackLength] at hlenP; omega
   have hBq2 : 2 ≤ Bq.length := by simp only [trackLength] at hlenQ; omega
@@ -477,7 +476,6 @@ private theorem canonical_long
     (hbX : s(w₂, w₃) ∈ completeEdges G H K phi Y)
     (hdX : s(w₄, w₁) ∈ completeEdges G H K phi Y) :
     MajorAttachmentOutcome G m J n H K phi Y := by
-  have := Fintype.ofFinite V
   classical
   let X₁ := extraEdges G H K phi Y y₁
   let X₂ := extraEdges G H K phi Y y₂
@@ -564,7 +562,6 @@ theorem majorAttachmentOutcome_of_missing_cycle_edge
     (hbX : s(w₂, w₃) ∈ completeEdges G H K phi Y)
     (hdX : s(w₄, w₁) ∈ completeEdges G H K phi Y) :
     MajorAttachmentOutcome G m J n H K phi Y := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨Bp, Bq, hBp, hBq, hlenP, hlenQ, hevenP, hevenQ, hdisjPQ,
       havoidP, havoidQ, hedges⟩ :=

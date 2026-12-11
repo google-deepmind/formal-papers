@@ -62,12 +62,11 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-- The set `A ∪ V(R \ q)`, where `R` is a path whose first vertex is `q`. -/
 @[expose] def unionPathTail (A3 : Set V) (R : List V) : Set V := A3 ∪ {v : V | v ∈ R.tail}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Let `A` be connected and `R` a path from `q` to a vertex of `A` other than `q`. Then `A ∪ V(R \
 q)` is connected. -/
 theorem connectedSet_unionPathTail {G : SimpleGraph V} {A3 : Set V} (hA3 : ConnectedSet G A3)
@@ -103,7 +102,6 @@ theorem connectedSet_unionPathTail {G : SimpleGraph V} {A3 : Set V} (hA3 : Conne
     (connectedSet_setOf_mem_of_isPathList htail) ?_
   exact Or.inl ⟨rn, hrn, hrnmem⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- `q` has a neighbour in `V(R \ q)` when `R` is a path from `q` to some `rn ≠ q`. -/
 theorem exists_adj_tail {G : SimpleGraph V} {R : List V} {q rn : V}
     (hR : IsPathFrom G R q rn) (hqrn : q ≠ rn) : ∃ s ∈ R.tail, G.Adj q s := by
@@ -164,15 +162,12 @@ private theorem getLast?_dropLast_dropLast_getElem {α : Type*} (l : List α) (h
   rw [List.getElem_dropLast]
   exact getElem_of_index_eq l (by omega) (by omega) (by omega)
 
-omit [Fintype V] [DecidableEq V] in
 /-- A subset of a singleton has at most one element. -/
 theorem ncard_le_one_of_subset_singleton [Finite V] {S : Set V} {w : V} (h : S ⊆ {w}) : S.ncard ≤
     1 := by
-  have := Fintype.ofFinite V
   have := Set.ncard_le_ncard h (Set.finite_singleton w)
   simpa using this
 
-omit [Fintype V] [DecidableEq V] in
 /-- The three named vertices of a triangle written `{b₁,b₂,b₃}` are pairwise distinct. -/
 private theorem triangle_ne {G : SimpleGraph V} {b₁ b₂ b₃ : V}
     (h : IsTriangle G ({b₁, b₂, b₃} : Set V)) : b₁ ≠ b₂ ∧ b₁ ≠ b₃ ∧ b₂ ≠ b₃ := by
@@ -188,17 +183,15 @@ private theorem triangle_ne {G : SimpleGraph V} {b₁ b₂ b₃ : V}
   · convert hcard using 2; ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
   · convert hcard using 2; ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
 
-omit [DecidableEq V] [Fintype V] in
 /-- From a reflection of the triangle `{a₁,a₂,a₃}`: two distinct vertices `u ≠ v` of the
 triangle have *adjacent* partners `bu`, `bv` in the reflecting triangle. -/
-theorem reflection_pair [Finite V] {G : SimpleGraph V} {a₁ a₂ a₃ b₁ b₂ b₃ : V}
+theorem reflection_pair {G : SimpleGraph V} {a₁ a₂ a₃ b₁ b₂ b₃ : V}
     (h : IsReflectionOfTriangle G a₁ a₂ a₃ b₁ b₂ b₃)
     {u v : V} (hu : u ∈ ({a₁, a₂, a₃} : Set V)) (hv : v ∈ ({a₁, a₂, a₃} : Set V))
     (huv : u ≠ v) :
     ∃ bu ∈ ({b₁, b₂, b₃} : Set V), ∃ bv ∈ ({b₁, b₂, b₃} : Set V),
       G.Adj u bu ∧ G.Adj v bv ∧ G.Adj bu bv := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hA, hB, hdisj, hiff⟩ := h
   obtain ⟨hb12, hb13, hb23⟩ := triangle_ne hB
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hu hv
@@ -242,7 +235,6 @@ q)`. -/
   ¬ ((∃ s ∈ unionPathTail (wheelSystemA G z A₀ x (t - 3)) R, G.Adj (x t) s) ∧
      (∃ s ∈ unionPathTail (wheelSystemA G z A₀ x (t - 3)) R, G.Adj (x (t - 1)) s))
 
-omit [Fintype V] [DecidableEq V] in
 /-- A vertex of a path other than its first vertex lies in the tail. -/
 private theorem mem_tail_of_ne_head {G : SimpleGraph V} {L : List V} {u v : V}
     (hL : IsPathFrom G L u v) {w : V} (hw : w ∈ L) (hne : w ≠ u) : w ∈ L.tail := by
@@ -256,7 +248,6 @@ private theorem mem_tail_of_ne_head {G : SimpleGraph V} {L : List V} {u v : V}
       · exact absurd (hq.trans hc) hne
       · exact hq
 
-omit [Fintype V] [DecidableEq V] in
 /-- Each vertex of a reflected triangle is adjacent to its partner. -/
 private theorem reflection_partner {G : SimpleGraph V} {a₁ a₂ a₃ b₁ b₂ b₃ : V}
     (h : IsReflectionOfTriangle G a₁ a₂ a₃ b₁ b₂ b₃)
@@ -269,7 +260,6 @@ private theorem reflection_partner {G : SimpleGraph V} {a₁ a₂ a₃ b₁ b₂
   · exact ⟨b₂, by simp, (hcross _ (by simp) _ (by simp)).mpr (Or.inr (Or.inl ⟨rfl, rfl⟩))⟩
   · exact ⟨b₃, by simp, (hcross _ (by simp) _ (by simp)).mpr (Or.inr (Or.inr ⟨rfl, rfl⟩))⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- The first vertex of a path does not lie in its tail. -/
 theorem head_notMem_tail {G : SimpleGraph V} {R : List V} {u v : V}
     (hR : IsPathFrom G R u v) : u ∉ R.tail := by
@@ -280,9 +270,8 @@ theorem head_notMem_tail {G : SimpleGraph V} {R : List V} {u v : V}
       have ha : a = u := by simpa using hh
       simp only [List.tail_cons]
       rw [← ha]
-      exact (List.nodup_cons.mp (path_nodup hp)).1
+      exact (List.nodup_cons.mp hp.nodup).1
 
-omit [DecidableEq V] [Fintype V] in
 /-- Given the odd leap path `W = a :: ((c1 :: Prest) ++ [b])` where `c1` is not adjacent to `z`,
 `z` must be `Y`-complete. -/
 private theorem vertexComplete_z_of_leap_path [Finite V] {G : SimpleGraph V} (hF5 : InF5 G)
@@ -301,7 +290,6 @@ private theorem vertexComplete_z_of_leap_path [Finite V] {G : SimpleGraph V} (hF
     (hcomplW : ∀ w ∈ (a :: ((c1 :: Prest) ++ [b])),
       VertexComplete G w (Y ∪ {x t}) → w = a ∨ w = b ∨ w = c1) :
     VertexComplete G z Y := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hws, _, _, ⟨hzY, _⟩, hVC, _, _, hXc, _⟩ := id hd
   have ⟨_, _, hout, _, _, _, hzadj⟩ := hws
@@ -363,7 +351,6 @@ private theorem vertexComplete_z_of_leap_path [Finite V] {G : SimpleGraph V} (hF
     · exact hnc1 u hu' huc
   · exact absurd hlen3.1 (by omega)
 
-omit [DecidableEq V] [Fintype V] in
 /-- On the odd path `W = a :: (c1 :: Prest ++ [b])` obtained from a leap, both `c1` and `z` must be
 `Y`-complete. -/
 private theorem vertexComplete_c1_and_z_of_leap [Finite V] {G : SimpleGraph V} (hF5 : InF5 G)
@@ -378,7 +365,6 @@ private theorem vertexComplete_c1_and_z_of_leap [Finite V] {G : SimpleGraph V} (
     (hPmem : ∀ w ∈ c0 :: c1 :: Prest, w = x t ∨ w = x (t - 1) ∨ w ∈ F)
     (hzP : z ∉ c0 :: c1 :: Prest) :
     VertexComplete G c1 Y ∧ VertexComplete G z Y := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨_, _, hYanti, ⟨_, hxY⟩, hVC, hnVC, _, hXc, _⟩ := id hd
   obtain ⟨ja, hja, haje⟩ := id haX
@@ -387,7 +373,7 @@ private theorem vertexComplete_c1_and_z_of_leap [Finite V] {G : SimpleGraph V} (
   have hbxt : G.Adj b (x t) := (hXc b hbX).symm
   have hanext : a ≠ x t := fun h => G.irrefl (h ▸ haxt)
   have hbnext : b ≠ x t := fun h => G.irrefl (h ▸ hbxt)
-  have hnd : (c0 :: c1 :: Prest).Nodup := path_nodup hP.1
+  have hnd : (c0 :: c1 :: Prest).Nodup := hP.1.nodup
   have hPl : (c0 :: c1 :: Prest).length = pathLength (c0 :: c1 :: Prest) + 1 :=
     length_eq_pathLength_add_one hP.1
   have hYF : ∀ y ∈ Y, y ∉ F := fun y hy hm =>
@@ -471,7 +457,6 @@ private theorem vertexComplete_c1_and_z_of_leap [Finite V] {G : SimpleGraph V} (
       hzP hzc1n hcomplW
   exact ⟨fun y hy => hc1c y (Or.inl hy), hzYC⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Builds the wheel `z :: a :: c1 :: Prest` with hub `Y` once `c1` and `z` are `Y`-complete. -/
 private theorem wheel_of_leap_c1_z [Finite V] {G : SimpleGraph V}
     {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ} {Y : Set V}
@@ -485,13 +470,12 @@ private theorem wheel_of_leap_c1_z [Finite V] {G : SimpleGraph V}
     (hPmem : ∀ w ∈ c0 :: c1 :: Prest, w = x t ∨ w = x (t - 1) ∨ w ∈ F)
     (hzP : z ∉ c0 :: c1 :: Prest) (hc1Y : VertexComplete G c1 Y) (hzYC : VertexComplete G z Y) :
     IsWheel G (z :: (a :: (c1 :: Prest))) Y := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hws, hYne, hYanti, ⟨hzY, hxY⟩, hVC, _, _, _, _⟩ := id hd
   have ⟨_, hinj, hout, _, _, _, hzadj⟩ := hws
   obtain ⟨ja, hja, haje⟩ := id haX
   have hanez : a ≠ z := haje ▸ (hout ja (by omega)).2
-  have hnd : (c0 :: c1 :: Prest).Nodup := path_nodup hP.1
+  have hnd : (c0 :: c1 :: Prest).Nodup := hP.1.nodup
   have hzFnadj : ∀ v ∈ F, ¬ G.Adj z v := fun v hv => wheelSystemA_no_nbr (hFsub hv)
   have hYF : ∀ y ∈ Y, y ∉ F := fun y hy hm =>
     not_mem_wheelSystemA_of_mem_hub hVC (by omega : t - 2 < t) hy (hFsub hm)
@@ -552,10 +536,9 @@ private theorem wheel_of_leap_c1_z [Finite V] {G : SimpleGraph V}
     omega
   exact isWheel_of_three_yEdges hC1hole hC1len hYne hYanti hC1Y h3
 
-omit [DecidableEq V] [Fintype V] in
 /-- Extracts the extended path `a :: ((c1 :: Prest) ++ [b])` and its non-adjacency data from a leap
 `(a, b)` for `z :: P` at the edge `z - x_t`. -/
-private theorem leap_path_from_hole [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+private theorem leap_path_from_hole {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} {t : ℕ} {Y : Set V} (hd : IsYDiamond G z A₀ x t Y) (ht : 4 ≤ t)
     {F : Set V} (hFsub : F ⊆ wheelSystemA G z A₀ x (t - 2))
     {P : List V} (hP : IsPathFrom G P (x t) (x (t - 1))) (hPlen : 4 ≤ pathLength P)
@@ -568,11 +551,10 @@ private theorem leap_path_from_hole [Finite V] {G : SimpleGraph V} {z : V} {A₀
       IsPathFrom G (c1 :: Prest) c1 (x (t - 1)) ∧ G.Adj a c1 ∧
       a ∉ c1 :: Prest ∧ (∀ v ∈ c1 :: Prest, v ≠ c1 → ¬ G.Adj a v) ∧
       IsPathFrom G (a :: ((c1 :: Prest) ++ [b])) a b := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hws, _, _, _, _, _, _, hXc, _⟩ := id hd
   have ⟨_, hinj, hout, _, _, _, _⟩ := hws
-  have hCnd : (z :: P).Nodup := hole_nodup hCh
+  have hCnd : (z :: P).Nodup := hCh.nodup
   have hPl : P.length = pathLength P + 1 := length_eq_pathLength_add_one hP.1
   have hCl : (z :: P).length = P.length + 1 := by simp
   have hP0 : P[0]'(by omega) = x t := getElem_zero_of_head? hP.2.1 (by omega)
@@ -654,7 +636,6 @@ private theorem leap_path_from_hole [Finite V] {G : SimpleGraph V} {z : V} {A₀
   exact ⟨c0, c1, Prest, rfl, hP0, hPrest3, hnabG, hPr, hac1, haP', hsother,
     isPathFrom_cons_concat hPr hac1 hbx1 hnabG hab haP' hbP' hsother hbnadj⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `(z, A₀)` be a frame, and let `x₀, …, x_t` be a `Y`-diamond with `t ≥
 4`. Let `F ⊆ A_{t−2}` be connected, and let `P` be an even path from `x_t` to `x_{t−1}` of length at
 least four with interior in `F`, such that `z-P` is a hole. If two vertices of `X_{t−2}` form a leap
@@ -672,12 +653,11 @@ theorem exists_wheel_of_leap [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V
     (hleap : IsLeapForHole G (z :: P) z (x t) a b ∨
       IsLeapForHole G (z :: P) (x t) z a b) :
     VertexComplete G z Y ∧ ∃ C : List V, IsWheel G C Y := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨hF5, _⟩, _⟩ := hG
   obtain ⟨hws, _, _, _, _, _, _, hXc, _⟩ := id hd
   have ⟨_, _, hout, _, _, _, _⟩ := hws
-  have hCnd : (z :: P).Nodup := hole_nodup hCh
+  have hCnd : (z :: P).Nodup := hCh.nodup
   have hPl : P.length = pathLength P + 1 := length_eq_pathLength_add_one hP.1
   have hCl : (z :: P).length = P.length + 1 := by simp
   have hP0 : P[0]'(by omega) = x t := getElem_zero_of_head? hP.2.1 (by omega)
@@ -724,11 +704,10 @@ theorem exists_wheel_of_leap [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V
     have := (hB 1 h1).mp hbadj
     omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Takes `i` to be the largest index on `S` where `x_t` is adjacent to `S[i]`, and shows that
 `P' = x_t :: S.drop i` is an even path of length at least four from `x_t` to `x_{t−1}` whose
 interior lies in `F`. -/
-private theorem hat_endgame_subpath [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
+private theorem hat_endgame_subpath {G : SimpleGraph V} (hBerge : IsBerge G)
     {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ} {Y : Set V}
     (hd : IsYDiamond G z A₀ x t Y) (ht : 4 ≤ t)
     {F : Set V} (hFsub : F ⊆ wheelSystemA G z A₀ x (t - 2))
@@ -742,7 +721,6 @@ private theorem hat_endgame_subpath [Finite V] {G : SimpleGraph V} (hBerge : IsB
       (∀ w ∈ interior (x t :: S.drop i), w ∈ F) ∧
       Even (pathLength (x t :: S.drop i)) ∧
       4 ≤ pathLength (x t :: S.drop i) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hws, _, _, _, _, _, _, _, _⟩ := id hd
   have ⟨_, _, _, _, _, _, hzadj⟩ := hws
@@ -804,7 +782,7 @@ private theorem hat_endgame_subpath [Finite V] {G : SimpleGraph V} (hBerge : IsB
     · exfalso
       obtain ⟨k, hk, hik, hkw⟩ := hdropmem w hwd
       have h0 : S[k]'hk = S[0]'(by omega) := by rw [hkw, hq, ← hS0]
-      have := (List.Nodup.getElem_inj_iff (path_nodup hS.1)).mp h0
+      have := (List.Nodup.getElem_inj_iff hS.1.nodup).mp h0
       omega
     · exact absurd hq hwx1
     · exact hq
@@ -828,7 +806,6 @@ private theorem hat_endgame_subpath [Finite V] {G : SimpleGraph V} (hBerge : IsB
   have hP'4 : 4 ≤ pathLength (x t :: S.drop i) := by obtain ⟨k, hk⟩ := hP'even; omega
   exact ⟨i, hi1, hi2, hP', hP'int, hP'even, hP'4⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Finds a `Y`-complete edge on the path `S` by applying `odd_completeEdges_or_short_antipath`
 to the reversed subpath `(x t :: S.drop i).reverse`. -/
 private theorem exists_completeEdge_on_hat_subpath [Finite V] {G : SimpleGraph V} (hG : InF7 G)
@@ -843,7 +820,6 @@ private theorem exists_completeEdge_on_hat_subpath [Finite V] {G : SimpleGraph V
     (hP'even : Even (pathLength (x t :: S.drop i)))
     (hP'4 : 4 ≤ pathLength (x t :: S.drop i)) :
     ∃ u ∈ S, ∃ v ∈ S, EdgeComplete G Y u v := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hws, _, hYanti, ⟨_, hxY⟩, hVC, hnVC, _, hXc, _⟩ := id hd
   have ⟨_, _, _, _, _, hcond3, hzadj⟩ := hws
@@ -884,7 +860,7 @@ private theorem exists_completeEdge_on_hat_subpath [Finite V] {G : SimpleGraph V
         have hk' : k < S.length - i := by simpa only [List.length_drop] using hk
         have hdk : (S.drop i)[k]'hk = S[i + k]'(by omega) := List.getElem_drop
         have h0 : S[i + k]'(by omega) = S[0]'(by omega) := by rw [← hdk, hkw, hq', ← hS0]
-        have := (List.Nodup.getElem_inj_iff (path_nodup hS.1)).mp h0
+        have := (List.Nodup.getElem_inj_iff hS.1.nodup).mp h0
         omega
       · have he : t - 1 - 1 = t - 2 := by omega
         refine hcond3 (t - 1) (by omega) (by omega) ?_
@@ -910,7 +886,6 @@ private theorem exists_completeEdge_on_hat_subpath [Finite V] {G : SimpleGraph V
   exact ⟨u, List.mem_of_mem_drop ((hpmem u hu).resolve_left fun hq => hnVC (hq ▸ hedge.2.1)),
     v, List.mem_of_mem_drop ((hpmem v hv).resolve_left fun hq => hnVC (hq ▸ hedge.2.2)), hedge⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Uses the maximal attachment of `x_t` on `S` and `odd_completeEdges_or_short_antipath` to find a
 third `Y`-complete edge on `z :: S`, producing a wheel with hub `Y`. -/
 private theorem step2_hat_endgame [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {A₀ : Set V}
@@ -924,7 +899,6 @@ private theorem step2_hat_endgame [Finite V] {G : SimpleGraph V} (hG : InF7 G) {
     (hnocommon : ¬ ∃ g ∈ F, G.Adj (x t) g ∧ G.Adj (x (t - 1)) g)
     (hzYC : VertexComplete G z Y) :
     ∃ C : List V, IsWheel G C Y := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
   obtain ⟨hws, hYne, hYanti, ⟨hzY, hxY⟩, hVC, _, _, _, _⟩ := id hd
@@ -998,9 +972,8 @@ private theorem step2_hat_endgame [Finite V] {G : SimpleGraph V} (hG : InF7 G) {
     have hle := Set.ncard_le_ncard hsub (Set.toFinite _)
     omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- The union of the tails of `S` and `P` catches the triangle `{z, h, x_t}`. -/
-private theorem tails_catch_z_h_xt [Finite V] {G : SimpleGraph V}
+private theorem tails_catch_z_h_xt {G : SimpleGraph V}
     {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ} (hws : IsWheelSystem G z A₀ x t) (ht : 4 ≤ t)
     {F : Set V} (hFsub : F ⊆ wheelSystemA G z A₀ x (t - 2))
     {P S : List V} {h : V} (hhX : h ∈ wheelSystemX x (t - 2))
@@ -1012,7 +985,6 @@ private theorem tails_catch_z_h_xt [Finite V] {G : SimpleGraph V}
     IsTriangle G ({z, h, x t} : Set V) ∧
       ({v : V | v ∈ S.tail} ∪ {v : V | v ∈ P.tail}) ⊆ ({z, h, x t} : Set V)ᶜ ∧
       Catches G ({v : V | v ∈ S.tail} ∪ {v : V | v ∈ P.tail}) ({z, h, x t} : Set V) := by
-  have := Fintype.ofFinite V
   classical
   have ⟨_, hinj, hout, _, _, _, hzadj⟩ := hws
   obtain ⟨jh, hjh, hhje⟩ := id hhX
@@ -1059,10 +1031,9 @@ private theorem tails_catch_z_h_xt [Finite V] {G : SimpleGraph V}
   · exact ⟨S[1]'(by omega), Or.inl hS1t, hS0 ▸ path_adj_succ hS.1 (by omega)⟩
   · exact ⟨P[1]'(by omega), Or.inr hP1t, hP0 ▸ path_adj_succ hP.1 (by omega)⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Constructs a path `S` from `h` to `x_{t−1}` through `F` and shows that `S.tail ∪ P.tail`
 catches the triangle `{z, h, x_t}` with `x_{t−1}` as the only possible neighbour of `z`. -/
-private theorem hat_path_catches_triangle [Finite V] {G : SimpleGraph V}
+private theorem hat_path_catches_triangle {G : SimpleGraph V}
     {z : V} {A₀ : Set V} (hframe : IsFrame G z A₀) {x : ℕ → V} {t : ℕ}
     (hws : IsWheelSystem G z A₀ x t) (ht : 4 ≤ t)
     {F : Set V} (hFconn : ConnectedSet G F)
@@ -1077,7 +1048,6 @@ private theorem hat_path_catches_triangle [Finite V] {G : SimpleGraph V}
       ({v : V | v ∈ S.tail} ∪ {v : V | v ∈ P.tail}) ⊆ ({z, h, x t} : Set V)ᶜ ∧
       Catches G ({v : V | v ∈ S.tail} ∪ {v : V | v ∈ P.tail}) ({z, h, x t} : Set V) ∧
       (∀ v ∈ ({v : V | v ∈ S.tail} ∪ {v : V | v ∈ P.tail}), G.Adj z v → v = x (t - 1)) := by
-  have := Fintype.ofFinite V
   classical
   have ⟨_, hinj, _, _, _, _, _⟩ := hws
   obtain ⟨jh, hjh, hhje⟩ := id hhX
@@ -1142,7 +1112,6 @@ private theorem hat_path_catches_triangle [Finite V] {G : SimpleGraph V}
     tails_catch_z_h_xt hws ht hFsub hhX hzh hhxt hP (by omega) hS hS3 hF'conn hF'sub
   exact ⟨S, hS, hSint, htri, hF'A, hcatch, hzF'only⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- A reflection of the triangle `{z, h, x_t}` inside `F'` would form a 6-antihole meeting the hole
 `z :: P` in `{z, x_t, x_{t−1}}`, contradicting `ncard_hole_inter_antihole_le_two`. -/
 private theorem false_of_hat_triangle_reflection [Finite V] {G : SimpleGraph V} (hF6 : InF6 G)
@@ -1153,7 +1122,6 @@ private theorem false_of_hat_triangle_reflection [Finite V] {G : SimpleGraph V} 
     {a₁ a₂ a₃ b₁ b₂ b₃ : V} (hAeq : ({z, h, x t} : Set V) = {a₁, a₂, a₃})
     (hBF : ({b₁, b₂, b₃} : Set V) ⊆ F') (hRfl : IsReflectionOfTriangle G a₁ a₂ a₃ b₁ b₂ b₃) :
     False := by
-  have := Fintype.ofFinite V
   classical
   have hD : IsAntiholeList G [a₁, b₂, a₃, b₁, a₂, b₃] := isAntiholeList_of_reflection hRfl
   have hmemDa : ∀ w ∈ ({a₁, a₂, a₃} : Set V), w ∈ [a₁, b₂, a₃, b₁, a₂, b₃] := fun w hw => by
@@ -1179,7 +1147,6 @@ private theorem false_of_hat_triangle_reflection [Finite V] {G : SimpleGraph V} 
     hCh hClen6 hD (by rw [holeLength_reflection]; omega)
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `(z, A₀)` be a frame, and let `x₀, …, x_t` be a `Y`-diamond with `t ≥
 4`. Let `F` be connected with `A_{t−3} ⊆ F ⊆ A_{t−2}`, and let `P` be a path from `x_t` to `x_{t−1}`
 of length at least four with interior in `F`, such that `z-P` is a hole. Suppose some vertex of
@@ -1199,7 +1166,6 @@ theorem exists_wheel_of_hat [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V}
     (hnocommon : ¬ ∃ g ∈ F, G.Adj (x t) g ∧ G.Adj (x (t - 1)) g)
     (hzYC : VertexComplete G z Y) :
     ∃ C : List V, IsWheel G C Y := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hF6, _⟩ := hG
   obtain ⟨hws, _, _, _, _, _, _, _, _⟩ := id hd

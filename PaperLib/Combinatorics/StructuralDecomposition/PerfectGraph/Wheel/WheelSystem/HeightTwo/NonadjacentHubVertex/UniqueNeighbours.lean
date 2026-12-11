@@ -43,9 +43,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Two distinct nonadjacent vertices form an anticonnected set. -/
 theorem anticonnectedSet_pair_of_not_adj {G : SimpleGraph V} {u v : V} (hne : u ≠ v) (huv : ¬ G.Adj
     u v) :
@@ -55,7 +54,6 @@ theorem anticonnectedSet_pair_of_not_adj {G : SimpleGraph V} {u v : V} (hne : u 
   exact connectedSet_union_singleton
     (connectedSet_singleton Gᶜ v) ⟨v, rfl, ⟨hne, huv⟩⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- Deleting the first vertex of a path leaves the stretch from its second vertex on. -/
 private theorem tail_eq {G : SimpleGraph V} {R : List V} {f₁ fk : V}
     (hR : IsPathFrom G R f₁ fk) (hlen : 2 ≤ R.length) :
@@ -79,7 +77,6 @@ private theorem tail_eq {G : SimpleGraph V} {R : List V} {f₁ fk : V}
     · exact absurd h0 hne
     · omega
 
-omit [Fintype V] [DecidableEq V] in
 /-- Deleting the last vertex of a path leaves the stretch up to its second to last vertex. -/
 theorem setOf_mem_take_eq_diff_last {G : SimpleGraph V} {R : List V} {f₁ fk : V}
     (hR : IsPathFrom G R f₁ fk) (hlen : 2 ≤ R.length) :
@@ -103,7 +100,6 @@ theorem setOf_mem_take_eq_diff_last {G : SimpleGraph V} {R : List V} {f₁ fk : 
     by_contra hcon
     exact hne (by rw [← hl]; exact getElem_congr_idx R _ _ (by omega))
 
-omit [Fintype V] [DecidableEq V] in
 /-- The vertex set of a stretch of a path is connected (also when the stretch is a single
 vertex). -/
 private theorem connected_slice {G : SimpleGraph V} {p : List V} (hp : IsPathList G p) {i j : ℕ}
@@ -123,7 +119,6 @@ private theorem connected_slice {G : SimpleGraph V} {p : List V} (hp : IsPathLis
     rw [hset]
     exact connectedSet_singleton G _
 
-omit [DecidableEq V] [Fintype V] in
 /-- In a height-2 wheel system, if `x 2` is adjacent to `x 0`, it is not adjacent to `x 1`. -/
 private theorem not_adj_x2_x1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
     (hws : IsWheelSystem G z A₀ x 2) (hx20 : G.Adj (x 2) (x 0)) : ¬ G.Adj (x 2) (x 1) := by
@@ -134,7 +129,6 @@ private theorem not_adj_x2_x1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : �
   · exact hx20
   · exact hadj
 
-omit [DecidableEq V] [Fintype V] in
 /-- Adding a vertex `u ∉ A` to `A` satisfies `(A ∪ {u}) \ {u} = A` and records the singleton
 neighbourhoods of `z` and a vertex `b` with unique neighbour `f` in `A`. -/
 private theorem strip_singleton_sets {G : SimpleGraph V} {A : Set V} {u z b f : V}
@@ -155,7 +149,6 @@ private theorem strip_singleton_sets {G : SimpleGraph V} {A : Set V} {u z b f : 
     exact ⟨fun ⟨hw, hadj⟩ => hw.elim (fun h => hub w h hadj) (fun h => absurd (h ▸ hadj) hbu),
       fun h => ⟨Or.inl (h ▸ hfA), h ▸ hbf⟩⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Shows that `f₁` is the unique neighbour of `x 2` in `A`, ruling out any other neighbour via the
 one-sided strip `A ∪ {x 1}` against `{x 2, y}`. -/
 private theorem unique_third_term_neighbour_of_goodSet_path [Finite V] {G : SimpleGraph V}
@@ -168,7 +161,6 @@ private theorem unique_third_term_neighbour_of_goodSet_path [Finite V] {G : Simp
     (hL1 : ¬ ((∃ a ∈ A, a ≠ fk ∧ G.Adj (x 1) a) ∧ (∃ a ∈ A, a ≠ fk ∧ G.Adj y a)))
     (hL7 : ¬ ((∀ a ∈ A, G.Adj (x 0) a → a = f₁) ∧ (∀ a ∈ A, G.Adj (x 1) a → a = fk))) :
     ∀ a ∈ A, G.Adj (x 2) a → a = f₁ := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hYsub, _, hYx0, _, _, _⟩ := hHyp
   have ⟨hyz_ne, hy0_ne, hy1_ne, hy2_ne⟩ := hYsub y hyY
@@ -254,7 +246,6 @@ private theorem unique_third_term_neighbour_of_goodSet_path [Finite V] {G : Simp
   · rw [hw] at hwanti; exact hwanti f₁ hf₁A h2f₁
   · rw [hw] at hwanti; exact hwanti fk hfkA hyfk
 
-omit [DecidableEq V] [Fintype V] in
 /-- Shows that `y` has a neighbour in `A` other than `fk`, ruling out uniqueness via the one-sided
 strip `A ∪ {x 2}` against `{x 0, x 1}`. -/
 private theorem exists_other_hub_neighbour_of_goodSet_path [Finite V] {G : SimpleGraph V}
@@ -265,7 +256,6 @@ private theorem exists_other_hub_neighbour_of_goodSet_path [Finite V] {G : Simpl
     (h2f₁ : G.Adj (x 2) f₁) (h1fk : G.Adj (x 1) fk) (hyfk : G.Adj y fk) (hfne : f₁ ≠ fk)
     (hu2 : ∀ a ∈ A, G.Adj (x 2) a → a = f₁) :
     ∃ a ∈ A, a ≠ fk ∧ G.Adj y a := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hYsub, _, hYx0, hYx1, _, _⟩ := hHyp
   have ⟨hyz_ne, hy0_ne, hy1_ne, hy2_ne⟩ := hYsub y hyY
@@ -342,7 +332,6 @@ private theorem exists_other_hub_neighbour_of_goodSet_path [Finite V] {G : Simpl
   · exact hwanti f₁ hf₁A h0f₁
   · exact hwanti fk hfkA h1fk
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system for the frame `(z, A₀)`, and let `Y`
 satisfy the hypotheses of the height-two theorem. Assume the theorem holds for every smaller hub,
 also inside induced subgraphs. Let `y ∈ Y` be adjacent to `z` with `Y₀ = Y \ {y}` empty or
@@ -369,7 +358,6 @@ theorem unique_neighbours_of_goodSet_path [Finite V] (G : SimpleGraph V) (hG : I
     (hyfk : G.Adj y fk) (hfne : f₁ ≠ fk) :
     (∀ a ∈ A, G.Adj (x 2) a → a = f₁) ∧ (∀ a ∈ A, G.Adj (x 1) a → a = fk) ∧
       (∃ a ∈ A, a ≠ fk ∧ G.Adj y a) := by
-  have := Fintype.ofFinite V
   classical
   have hAsub : A ⊆ wheelSystemA G z A₀ x 1 := hA.1
   have hxA : ∀ j : ℕ, j ≤ 2 → x j ∉ A := fun j hj hm =>

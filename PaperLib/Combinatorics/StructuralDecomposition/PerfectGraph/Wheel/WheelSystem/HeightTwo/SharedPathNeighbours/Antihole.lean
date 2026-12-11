@@ -35,9 +35,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₆` and let `C` be a hole of length more than four. Let `Q` be an antipath from
 `p` to `y` with interior in `W`, where `u` and `b` are `W`-complete. Suppose `p` is adjacent to `y`
 and `u`, `y` is adjacent to `b`, and the pairs `yu`, `ub` and `pb` are nonadjacent. If `p`, `u` and
@@ -53,7 +52,6 @@ theorem false_of_antihole_extension [Finite V] {G : SimpleGraph V} (hG : InF6 G)
     (hC : IsHoleList G C) (hClen : 4 < holeLength C)
     (hpC : p ∈ C) (huC : u ∈ C) (hbC : b ∈ C) : False := by
   classical
-  have := Fintype.ofFinite V
   have hub' : Gᶜ.Adj u b := (SimpleGraph.compl_adj G u b).mpr ⟨hubne, hub⟩
   have hR : IsAntipathFrom G [y, u, b, p] y p := by
     apply isPathFrom_cons_concat

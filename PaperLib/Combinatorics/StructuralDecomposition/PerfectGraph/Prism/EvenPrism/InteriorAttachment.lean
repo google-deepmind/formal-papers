@@ -47,9 +47,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- A set attaching to an interior vertex of `R 0` and to a vertex off `R 0` is not local. -/
 private theorem not_local_of_interior_and_outside {G : SimpleGraph V} {a b : Fin 3 → V}
     {R : Fin 3 → List V} {K F₀ : Set V} (hprism : FormPrism G a b (R 0) (R 1) (R 2))
@@ -79,7 +78,6 @@ private theorem not_local_of_interior_and_outside {G : SimpleGraph V} {a b : Fin
     · exact hdisj (by decide : (0 : Fin 3) ≠ 1) x₁ hx₁mem.1 (h1 ▸ hmemB 1)
     · exact hdisj (by decide : (0 : Fin 3) ≠ 2) x₁ hx₁mem.1 (h1 ▸ hmemB 2)
 
-omit [DecidableEq V] [Fintype V] in
 /-- A vertex adjacent to two distinct vertices of a triangle has at least two neighbors in it. -/
 private theorem two_le_ncard_triangle_inter [Finite V] {G : SimpleGraph V} {e : Fin 3 → V}
     {i j : Fin 3} {v : V} (hne : e i ≠ e j) (hi : G.Adj v (e i)) (hj : G.Adj v (e j)) :
@@ -95,10 +93,9 @@ private theorem two_le_ncard_triangle_inter [Finite V] {G : SimpleGraph V} {e : 
   calc (2 : ℕ) = ({e i, e j} : Set V).ncard := (Set.ncard_pair hne).symm
     _ ≤ _ := Set.ncard_le_ncard hsub (Set.toFinite _)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Without a nondegenerate `K₄` appearance, the first path outcome forces both paths to have
 length 1. -/
-private theorem short_rungs_of_case_one [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
+private theorem short_rungs_of_case_one {G : SimpleGraph V} (hG : IsBerge G)
     (hK4 : ¬ ∃ (n : ℕ) (H : SimpleGraph (Fin n)) (K' : Set V),
       IsAppearance G (⊤ : SimpleGraph (Fin 4)) H K' ∧
         NondegenerateAppearance (⊤ : SimpleGraph (Fin 4)) H)
@@ -119,7 +116,6 @@ private theorem short_rungs_of_case_one [Finite V] {G : SimpleGraph V} (hG : IsB
     (hoth : ∀ x ∈ f, ∀ k ∈ K, G.Adj x k →
       (x = f₁ ∧ (k = u ∨ k = u')) ∨ (x = fn ∧ (k = w ∨ k = w'))) :
     pathLength (R (σ 0)) = 1 ∧ pathLength (R (σ 1)) = 1 := by
-  have := Fintype.ofFinite V
   classical
   rcases hab' with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   · have hp' := formPrism_perm hprism σ
@@ -152,7 +148,6 @@ private theorem short_rungs_of_case_one [Finite V] {G : SimpleGraph V} (hG : IsB
     · exact ⟨by simpa [pathLength] using h.1, by simpa [pathLength] using h.2⟩
     · exact absurd h hK4
 
-omit [DecidableEq V] [Fintype V] in
 /-- The first path outcome leads to a major vertex in `F₀`, contradicting `hF₀maj`. -/
 private theorem false_of_case_one [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
     (hK4 : ¬ ∃ (n : ℕ) (H : SimpleGraph (Fin n)) (K' : Set V),
@@ -177,7 +172,6 @@ private theorem false_of_case_one [Finite V] {G : SimpleGraph V} (hG : IsBerge G
         (∀ x ∈ f, ∀ k ∈ K, G.Adj x k →
           (x = f₁ ∧ (k = u ∨ k = u')) ∨ (x = fn ∧ (k = w ∨ k = w'))) ∧
         Appears G (⊤ : SimpleGraph (Fin 4))) : False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨u, u', hu0, hu'0, huu', hf₁u, hf₁u', w, w', hw1, hw'1, hww', hfnw, hfnw', hoth, hL⟩ :=
     hc1
@@ -226,9 +220,8 @@ private theorem false_of_case_one [Finite V] {G : SimpleGraph V} (hG : IsBerge G
     ⟨two_le_ncard_triangle_inter (hprism.1 (σ 0) (σ 1) hσ01).ne hva0 hva1,
      two_le_ncard_triangle_inter (hprism.2.1 (σ 0) (σ 1) hσ01).ne hvb0 hvb1⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- In the fourth path outcome, `σ 2 = 0` yields the desired path while `σ 2 ≠ 0` is impossible. -/
-private theorem outcome_of_case_four [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
+private theorem outcome_of_case_four {G : SimpleGraph V} (hG : IsBerge G)
     {a b a' c d : Fin 3 → V} {R : Fin 3 → List V} {K F₀ : Set V}
     (hprism : FormPrism G a b (R 0) (R 1) (R 2))
     (hK : K = {v : V | v ∈ R 0} ∪ {v : V | v ∈ R 1} ∪ {v : V | v ∈ R 2})
@@ -252,7 +245,6 @@ private theorem outcome_of_case_four [Finite V] {G : SimpleGraph V} (hG : IsBerg
       (G.Adj f₁ (b 1) ∧ G.Adj f₁ (b 2) ∧ (∃ y ∈ R 0, y ≠ b 0 ∧ G.Adj fn y) ∧
         (∀ x ∈ f, ∀ k ∈ K, k ≠ b 0 → G.Adj x k →
           (x = f₁ ∧ (k = b 1 ∨ k = b 2)) ∨ (x = fn ∧ k ∈ R 0))) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hA0, hA1, ⟨y, hy2, hyne, hfny⟩, hoth⟩ := hc4
   have hinj := σ.injective
@@ -323,7 +315,6 @@ private theorem outcome_of_case_four [Finite V] {G : SimpleGraph V} (hG : IsBerg
       · rw [hac 1] at h; exact Or.inr (Or.inl h)
     · exact Or.inr (Or.inr hmm)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Suppose there is no nondegenerate appearance of `K₄` in `G`. Let `F` be a connected set off a
 prism with no major vertex, attaching to an interior vertex of the first path and to a vertex off
 it. Then there is a path in `F` from `f₁` to `fn` such that `f₁` sees `a 1` and `a 2` (or `b 1` and
@@ -349,7 +340,6 @@ theorem exists_path_of_interior_attachment [Finite V] (G : SimpleGraph V) (hG : 
         (G.Adj f₁ (b 1) ∧ G.Adj f₁ (b 2) ∧ (∃ y ∈ R 0, y ≠ b 0 ∧ G.Adj fn y) ∧
           (∀ x ∈ f, ∀ k ∈ K, k ≠ b 0 → G.Adj x k →
             (x = f₁ ∧ (k = b 1 ∨ k = b 2)) ∨ (x = fn ∧ k ∈ R 0)))) := by
-  have := Fintype.ofFinite V
   classical
   -- Choose a minimal connected subset of `F` with the same attachment properties.
   obtain ⟨F₀, hF₀mem, hF₀min⟩ :=

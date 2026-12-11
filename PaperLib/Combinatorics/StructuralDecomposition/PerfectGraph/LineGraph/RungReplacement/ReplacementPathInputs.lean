@@ -67,7 +67,7 @@ private theorem isPathList_append {A B : List V} {a b : V}
     by_cases hiA : i < A.length
     · by_cases hjA : j < A.length
       · rw [List.getElem_append_left hiA, List.getElem_append_left hjA]
-        exact hA.adj_iff i j hiA hjA
+        exact hA.adj_iff hiA hjA
       · push Not at hjA
         rw [List.getElem_append_left hiA, List.getElem_append_right hjA]
         rw [hcross _ (List.getElem_mem hiA) _ (List.getElem_mem (by omega))]
@@ -114,7 +114,7 @@ private theorem isPathList_append {A B : List V} {a b : V}
             · rw [← hbB]; congr 1; omega
       · push Not at hjA
         rw [List.getElem_append_right hiA, List.getElem_append_right hjA]
-        rw [hB.adj_iff (i - A.length) (j - A.length) (by omega) (by omega)]
+        rw [hB.adj_iff (i := i - A.length) (j := j - A.length) (by omega) (by omega)]
         omega
 
 /-- If `p` sees a vertex of `Q` other than its first vertex `r₁`, then there is a last index

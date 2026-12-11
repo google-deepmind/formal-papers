@@ -36,11 +36,10 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [Fintype W] [DecidableEq W]
+variable {W : Type*}
 
-omit [DecidableEq W] [Fintype W] in
 /-- The same track shows that the final edge of `C` cannot belong to `X` at all. -/
-private theorem last_edge_not_X [Finite W] {H : SimpleGraph W} {X : Set (Sym2 W)}
+private theorem last_edge_not_X {H : SimpleGraph W} {X : Set (Sym2 W)}
     (hnotrack : NoEvenTrackBetweenEdges H X) {C R : List W} {c₁ c₂ a : W}
     (hC : IsTrackFrom H C c₁ c₂) (hClen : 3 ≤ C.length)
     (hsame : SameBiparity H c₁ c₂) (hR : IsTrackFrom H R c₁ c₂) (hRlen : 2 ≤ R.length)
@@ -49,7 +48,6 @@ private theorem last_edge_not_X [Finite W] {H : SimpleGraph W} {X : Set (Sym2 W)
     (hclean : ∀ e ∈ trackEdges R, e ∉ X) :
     s(C[C.length - 2], C[C.length - 1]) ∉ X := by
   classical
-  have := Fintype.ofFinite W
   intro hX
   obtain ⟨⟨-, hCnd, hCadj⟩, -, hClast⟩ := id hC
   let d := C[C.length - 2]'(by omega)
@@ -95,14 +93,13 @@ private theorem last_edge_not_X [Finite W] {H : SimpleGraph W} {X : Set (Sym2 W)
     Nat.even_iff, Nat.odd_iff] at hodd heven
   omega
 
-omit [DecidableEq W] [Fintype W] in
 /-- Let `C` be a track from `c₁` to `c₂` that contains an edge of `X`, with `c₁, c₂` on the same
 side of the bipartition, and let `a` be a common neighbour of `c₁, c₂` off `C` with `c₁a` and `c₂a`
 in `X`. Then there are no tracks `R` from `c₁` to `c₂` and `S` from `c₁` to `a` with no edge in `X`
 that meet `C` only as stated. A starting piece of `C` whose only edge in `X` is its first edge,
 followed by `R` and `c₂a`, must have odd length. The same piece followed by `S` and `ac₂` must also
 have odd length, which is impossible since `R` is even and `S` is odd. -/
-theorem two_routes_contradiction [Finite W] {H : SimpleGraph W} {X : Set (Sym2 W)}
+theorem two_routes_contradiction {H : SimpleGraph W} {X : Set (Sym2 W)}
     (hnotrack : NoEvenTrackBetweenEdges H X) {C R S : List W} {c₁ c₂ a : W}
     (hC : IsTrackFrom H C c₁ c₂) (hClen : 3 ≤ C.length)
     (hsame : SameBiparity H c₁ c₂) (hR : IsTrackFrom H R c₁ c₂)
@@ -115,7 +112,6 @@ theorem two_routes_contradiction [Finite W] {H : SimpleGraph W} {X : Set (Sym2 W
     (hRclean : ∀ e ∈ trackEdges R, e ∉ X) (hSclean : ∀ e ∈ trackEdges S, e ∉ X)
     (hCX : ∃ e ∈ trackEdges C, e ∈ X) : False := by
   classical
-  have := Fintype.ofFinite W
   have hlast := last_edge_not_X hnotrack hC hClen hsame hR hRlen hRmeet
     haC haR hadj₁ hX₁ hRclean
   obtain ⟨P, d, hPlen, hP, hPmem, hc₂P, hPfirst, hPclean⟩ :=

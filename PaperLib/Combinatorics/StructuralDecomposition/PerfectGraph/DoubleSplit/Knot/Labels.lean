@@ -85,7 +85,7 @@ theorem eq_pair_of_length_one {G : SimpleGraph V} {p : List V} {u v : V}
     (h : IsPathFrom G p u v) (hlen : pathLength p = 1) : p = [u, v] := by
   obtain ⟨hpath, hhead, hlast⟩ := h
   have hl : p.length = 2 := by
-    have := path_ne_nil hpath
+    have := hpath.ne_nil
     unfold pathLength at hlen
     cases p with
     | nil => simp at this

@@ -71,7 +71,6 @@ private theorem mem_other_end_of_local_singleton_branch {W : Type*} [Finite W] {
     (hsingle : ∀ f ∈ trackEdges (T p₀ q₀), f = x₁)
     (hax' : a ∉ x') (hloc : LocalForLineGraph H ({x₁, x'} : Set (Sym2 W))) :
     b ∈ x' := by
-  have := Fintype.ofFinite W
   have hax₁ : a ∈ x₁ := by rw [hx₁eq]; exact Sym2.mem_mk_left a b
   rcases hloc with ⟨c, _, hsub⟩ | ⟨qq, hqq, hsub⟩
   · have h1 : c ∈ x₁ := (hsub (Set.mem_insert _ _)).2
@@ -120,7 +119,6 @@ private theorem exists_nonlocal_pair_of_both_branch_ends {W : Type*} [Finite W] 
     (hb₁bv : b₁ ∈ branchVertices H) (hd : d ∈ branchVertices H) (hadj : H.Adj b₁ d)
     {u v : Fin m} (huv : J.Adj u v) (hx₁T : x₁ ∈ trackEdges (T u v)) :
     ∃ x₁' ∈ X, ∃ x₂' ∈ X, ¬ LocalForLineGraph H {x₁', x₂'} := by
-  have := Fintype.ofFinite W
   have hb₁x : b₁ ∈ x₁ := by rw [hx₁eq]; exact Sym2.mem_mk_left b₁ d
   have hdx : d ∈ x₁ := by rw [hx₁eq]; exact Sym2.mem_mk_right b₁ d
   obtain ⟨p₀, q₀, hpq, hb₁p, hdq, hx₁Tp⟩ :
@@ -218,7 +216,6 @@ private theorem exists_nonlocal_pair_of_branchVertex_ends {W : Type*} [Finite W]
     (hB : ∀ (u v : Fin m), J.Adj u v → ∃ e ∈ X, e ∉ trackEdges (T u v)) (hXne : X.Nonempty)
     (hcaseA : ¬∃ x ∈ X, ∀ c ∈ x, c ∉ branchVertices H) :
     ∃ x₁ ∈ X, ∃ x₂ ∈ X, ¬LocalForLineGraph H {x₁, x₂} := by
-  have := Fintype.ofFinite W
   have hbvend : ∀ x ∈ X, ∃ c ∈ x, c ∈ branchVertices H := by
     intro x hx
     by_contra hcon
@@ -322,7 +319,6 @@ private theorem not_local_pair_of_disjoint_ends_and_tracks {W : Type*} [Finite W
     {x y : Sym2 W} (h1 : ∀ c ∈ branchVertices H, ¬ (c ∈ x ∧ c ∈ y))
     (h2 : ∀ u v : Fin m, J.Adj u v → ¬ (x ∈ trackEdges (T u v) ∧ y ∈ trackEdges (T u v))) :
     ¬ LocalForLineGraph H ({x, y} : Set (Sym2 W)) := by
-  have := Fintype.ofFinite W
   intro hloc
   rcases hloc with ⟨c, hc, hsub⟩ | ⟨q, hq, hsub⟩
   · exact h1 c hc ⟨(hsub (Set.mem_insert _ _)).2,
@@ -342,7 +338,6 @@ theorem exists_pair_not_local_of_not_local {W : Type*} [Finite W]
     (X : Set (Sym2 W)) (hXE : X ⊆ H.edgeSet)
     (hnotlocal : ¬ LocalForLineGraph H X) :
     ∃ x₁ ∈ X, ∃ x₂ ∈ X, ¬ LocalForLineGraph H {x₁, x₂} := by
-  have := Fintype.ofFinite W
   classical
   obtain ⟨m, J, hJ, ι, T, hι, htrack, hlen, hrev, hdisjint, hnew, hcover, hedges⟩ := hc3
   -- ## Basic dictionary between `H` and its subdivision data

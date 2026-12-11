@@ -42,9 +42,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge and let `L(H)` be an overshadowed appearance of a 3-connected graph `J` in `G`.
 Then some `J`-enlargement has a nondegenerate appearance in `G` or `G` admits a balanced skew
 partition.
@@ -61,9 +60,6 @@ theorem enlargement_or_balancedSkewPartition_of_overshadowed [Finite V] {U W : T
         ∃ (n : ℕ) (H' : SimpleGraph (Fin n)) (K' : Set V),
           IsAppearance G J' H' K' ∧ NondegenerateAppearance J' H') ∨
       AdmitsBalancedSkewPartition G := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   classical
   by_contra hcon
   have hnoenl : ¬ (∃ (m : ℕ) (J' : SimpleGraph (Fin m)), IsJEnlargement J J' ∧
@@ -71,8 +67,8 @@ theorem enlargement_or_balancedSkewPartition_of_overshadowed [Finite V] {U W : T
         IsAppearance G J' H' K' ∧ NondegenerateAppearance J' H') := fun h => hcon (Or.inl h)
   have hnobal : ¬ AdmitsBalancedSkewPartition G := fun h => hcon (Or.inr h)
   obtain ⟨B, c₁, c₂, hbranch, hfrom, hodd, hlen, v₀, hv₀₁, hv₀₂⟩ := hover
-  set N₁ : Set V := NSet G H K φ c₁ with hN₁
-  set N₂ : Set V := NSet G H K φ c₂ with hN₂
+  set N₁ : Set V := vertexStar G H K φ c₁ with hN₁
+  set N₂ : Set V := vertexStar G H K φ c₂ with hN₂
   have hdom₀ : IsDominantFor G N₁ N₂ v₀ :=
     ⟨nset_nonneighbours_subsingleton
         G H K φ c₁ v₀ hv₀₁,

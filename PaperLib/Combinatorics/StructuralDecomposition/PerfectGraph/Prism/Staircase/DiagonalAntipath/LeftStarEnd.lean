@@ -92,7 +92,6 @@ theorem isLeftStar_first_of_complete_interior [Finite V]
     (t : V) (htint : t ∈ interior R₀)
     (htQ : VertexComplete G t {z : V | z ∈ q}) :
     IsLeftStar G A C B q₁ := by
-  have := Fintype.ofFinite V
   classical
   by_contra hnleft
   have hstair := hK.1.1

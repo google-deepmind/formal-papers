@@ -46,7 +46,7 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-- The data of a glued subdivision `Hs` of `J`. There is an injective map `ι` from the vertices of
 `J`, and for every edge `uv` a track `T u v` from `ι u` to `ι v` with at least one edge, where `T v
@@ -86,7 +86,6 @@ section Helpers
 variable {U Wt : Type*} {J : SimpleGraph U} {Hs : SimpleGraph Wt}
   {R : U → U → List V} {ι : U → Wt} {T : U → U → List Wt} {ρ : Sym2 Wt → V}
 
-omit [Fintype V] [DecidableEq V] in
 /-- The dictionary, in `getElem` form. -/
 private theorem dictGet (hD : GluedData J Hs R ι T ρ) {u v : U} (huv : J.Adj u v)
     (i : ℕ) (hi : i + 1 < (T u v).length) (hi' : i < (R u v).length) :
@@ -95,7 +94,6 @@ private theorem dictGet (hD : GluedData J Hs R ι T ρ) {u v : U} (huv : J.Adj u
   rw [List.getElem?_eq_getElem hi'] at h
   exact (Option.some_injective _ h).symm
 
-omit [Fintype V] [DecidableEq V] in
 /-- The `ρ`-image of a track edge is a vertex of the corresponding rung. -/
 private theorem rho_mem_rung (hD : GluedData J Hs R ι T ρ) {u v : U} (huv : J.Adj u v)
     {e : Sym2 Wt} (he : e ∈ trackEdges (T u v)) : ρ e ∈ R u v := by
@@ -125,7 +123,6 @@ private theorem track_mem_ends {W : Type*} {D : SimpleGraph W} {q : List W} {a b
       exact (getElem_eq_of_index_eq q hk' hk (by omega)).trans
         (track_getLast h (by omega))
 
-omit [Fintype V] [DecidableEq V] in
 /-- Reversing the edge of `J` does not change the edge set of the track. -/
 private theorem trackEdges_swap (hD : GluedData J Hs R ι T ρ) {u v : U} (huv : J.Adj u v) :
     trackEdges (T v u) = trackEdges (T u v) := by
@@ -140,7 +137,6 @@ private theorem sym2_ne_of_branch {u v w : U} (hvw : v ≠ w) :
   · exact hvw h2
   · exact hvw (h2.trans h1)
 
-omit [Fintype V] [DecidableEq V] in
 /-- Two tracks at a common branch-vertex `u` meet only at `ι u`. -/
 private theorem tracks_meet_branch (hD : GluedData J Hs R ι T ρ) {u v w : U}
     (huv : J.Adj u v) (huw : J.Adj u w) (hvw : v ≠ w)
@@ -155,7 +151,6 @@ private theorem tracks_meet_branch (hD : GluedData J Hs R ι T ρ) {u v w : U}
     · rw [h3] at h4; exact huv.ne' (hD.inj h4)
     · rw [h3] at h4; exact hvw (hD.inj h4)
 
-omit [Fintype V] [DecidableEq V] in
 /-- Two tracks on disjoint edges of `J` are vertex-disjoint. -/
 private theorem tracks_disjoint4 (hD : GluedData J Hs R ι T ρ) {u v w x : U}
     (huv : J.Adj u v) (hwx : J.Adj w x) (hnd : [u, v, w, x].Nodup)
@@ -186,7 +181,6 @@ private theorem path_head {W : Type*} {D : SimpleGraph W} {q : List W} {a b : W}
   rw [List.head?_eq_getElem?, List.getElem?_eq_getElem hlen] at h'
   exact Option.some_injective _ h'
 
-omit [Fintype V] [DecidableEq V] in
 /-- The branch-vertex `ι u` lies on the `k`-th edge of `T u v` exactly when `k = 0`. -/
 private theorem branch_mem_edge (hD : GluedData J Hs R ι T ρ) {u v : U} (huv : J.Adj u v)
     (k : ℕ) (hk : k + 1 < (T u v).length) :
@@ -204,7 +198,6 @@ private theorem branch_mem_edge (hD : GluedData J Hs R ι T ρ) {u v : U} (huv :
   · rintro rfl
     exact Or.inl h0.symm
 
-omit [Fintype V] [DecidableEq V] in
 /-- The `k`-th vertex of a `uv`-rung lies in `N u` exactly when `k = 0`. -/
 private theorem rung_mem_N_iff {U' : Type*} {G : SimpleGraph V} {J' : SimpleGraph U'}
     {S : U' → U' → Set V} {N : U' → Set V} {u v : U'} {Rl : List V}
@@ -223,17 +216,14 @@ private theorem rung_mem_N_iff {U' : Type*} {G : SimpleGraph V} {J' : SimpleGrap
 
 end Helpers
 
-omit [DecidableEq V] [Fintype V] in
 /-- **The edge dictionary is a bijection from the edges of `Hs` onto the union of the rungs.** -/
-private theorem glued_edge_dictionary_bijOn [Finite V] {U Wt : Type*} [Finite U]
+private theorem glued_edge_dictionary_bijOn {U Wt : Type*}
     (G : SimpleGraph V) (J : SimpleGraph U)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
     (R : U → U → List V) (hR : ∀ u v : U, J.Adj u v → IsUVRung G J S N u v (R u v))
     (Hs : SimpleGraph Wt) (ι : U → Wt) (T : U → U → List Wt) (ρ : Sym2 Wt → V)
     (hD : GluedData J Hs R ι T ρ) :
     Set.BijOn ρ Hs.edgeSet (⋃ (u : U) (v : U) (_ : J.Adj u v), {x : V | x ∈ R u v}) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   refine ⟨?_, ?_, ?_⟩
   · -- MapsTo
@@ -285,9 +275,8 @@ private theorem glued_edge_dictionary_bijOn [Finite V] {U Wt : Type*} [Finite U]
       exact ⟨u, v, huv, ⟨i, hi2, rfl⟩⟩
     · exact dictGet hD huv i hi2 hi
 
-omit [DecidableEq V] [Fintype V] in
 /-- **Case 1 and half of case 3: two edges of one and the same track.** -/
-private theorem glued_sameTrack_adj_iff [Finite V] {U Wt : Type*} [Finite U]
+private theorem glued_sameTrack_adj_iff {U Wt : Type*}
     (G : SimpleGraph V) (J : SimpleGraph U)
     (S : U → U → Set V) (N : U → Set V)
     (R : U → U → List V) (hR : ∀ u v : U, J.Adj u v → IsUVRung G J S N u v (R u v))
@@ -296,9 +285,7 @@ private theorem glued_sameTrack_adj_iff [Finite V] {U Wt : Type*} [Finite U]
     (u v : U) (huv : J.Adj u v) (e f : Hs.edgeSet)
     (he : (e : Sym2 Wt) ∈ trackEdges (T u v)) (hf : (f : Sym2 Wt) ∈ trackEdges (T u v)) :
     Hs.lineGraph.Adj e f ↔ G.Adj (ρ ↑e) (ρ ↑f) := by
-  have := Fintype.ofFinite U
   classical
-  have := Fintype.ofFinite V
   obtain ⟨i, hi, hei⟩ := he
   obtain ⟨j, hj, hfj⟩ := hf
   have hlen := hD.length u v huv
@@ -342,9 +329,8 @@ private theorem glued_sameTrack_adj_iff [Finite V] {U Wt : Type*} [Finite U]
         · rw [hfj, Sym2.mem_iff]
           exact Or.inr (getElem_eq_of_index_eq _ h.symm (by omega) hj)
 
-omit [DecidableEq V] [Fintype V] in
 /-- **Case 2 and the other half of case 3: two tracks meeting at a branch-vertex.** -/
-private theorem glued_branchMeet_adj_iff [Finite V] {U Wt : Type*} [Finite U]
+private theorem glued_branchMeet_adj_iff {U Wt : Type*}
     (G : SimpleGraph V) (J : SimpleGraph U)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
     (R : U → U → List V) (hR : ∀ u v : U, J.Adj u v → IsUVRung G J S N u v (R u v))
@@ -353,9 +339,7 @@ private theorem glued_branchMeet_adj_iff [Finite V] {U Wt : Type*} [Finite U]
     (u v w : U) (huv : J.Adj u v) (huw : J.Adj u w) (hvw : v ≠ w) (e f : Hs.edgeSet)
     (he : (e : Sym2 Wt) ∈ trackEdges (T u v)) (hf : (f : Sym2 Wt) ∈ trackEdges (T u w)) :
     Hs.lineGraph.Adj e f ↔ G.Adj (ρ ↑e) (ρ ↑f) := by
-  have := Fintype.ofFinite U
   classical
-  have := Fintype.ofFinite V
   have hne : s(u, v) ≠ s(u, w) := sym2_ne_of_branch hvw
   have hefne : e ≠ f := by
     intro h
@@ -406,9 +390,8 @@ private theorem glued_branchMeet_adj_iff [Finite V] {U Wt : Type*} [Finite U]
     exact ⟨(rung_mem_N_iff (hR u v huv) i hi').mp hn1,
       (rung_mem_N_iff (hR u w huw) j hj').mp hn2⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- **Case 4: two tracks on disjoint edges of `J`.** -/
-private theorem glued_disjointEdges_not_adj [Finite V] {U Wt : Type*} [Finite U]
+private theorem glued_disjointEdges_not_adj {U Wt : Type*}
     (G : SimpleGraph V) (J : SimpleGraph U)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
     (R : U → U → List V) (hR : ∀ u v : U, J.Adj u v → IsUVRung G J S N u v (R u v))
@@ -418,9 +401,7 @@ private theorem glued_disjointEdges_not_adj [Finite V] {U Wt : Type*} [Finite U]
     (e f : Hs.edgeSet)
     (he : (e : Sym2 Wt) ∈ trackEdges (T u v)) (hf : (f : Sym2 Wt) ∈ trackEdges (T w x)) :
     ¬ Hs.lineGraph.Adj e f ∧ ¬ G.Adj (ρ ↑e) (ρ ↑f) := by
-  have := Fintype.ofFinite U
   classical
-  have := Fintype.ofFinite V
   constructor
   · intro hadj
     rw [SimpleGraph.lineGraph_adj_iff_exists] at hadj
@@ -441,11 +422,10 @@ private theorem glued_disjointEdges_not_adj [Finite V] {U Wt : Type*} [Finite U]
       rung_subset_strip (hR w x hwx) _ (rho_mem_rung hD hwx hf)
     exact strip_anticomplete hSN huv hwx hnd h1 h2 hadj
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `(S, N)` be a `J`-strip system in a Berge graph `G`, where `J` is 3-connected, and let `R`
 be a symmetric choice of rungs. If `Hs`, `ι`, `T` and `ρ` satisfy `GluedData`, then the line graph
 of `Hs` is isomorphic to the subgraph of `G` induced on the vertices of the rungs. -/
-theorem glued_lineGraph_iso [Finite V] {U Wt : Type*} [Finite U]
+theorem glued_lineGraph_iso {U Wt : Type*}
     (G : SimpleGraph V) (J : SimpleGraph U)
     (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
     (R : U → U → List V) (hR : ∀ u v : U, J.Adj u v → IsUVRung G J S N u v (R u v))
@@ -453,8 +433,6 @@ theorem glued_lineGraph_iso [Finite V] {U Wt : Type*} [Finite U]
     (hD : GluedData J Hs R ι T ρ) :
     Nonempty (Hs.lineGraph ≃g
       G.induce (⋃ (u : U) (v : U) (_ : J.Adj u v), {x : V | x ∈ R u v})) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
   classical
   have hbij := glued_edge_dictionary_bijOn G J S N hSN R hR Hs ι T ρ hD
   have hmem : ∀ g : Hs.edgeSet, ∃ a b : U, J.Adj a b ∧ (↑g : Sym2 Wt) ∈ trackEdges (T a b) := by

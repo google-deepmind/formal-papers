@@ -39,14 +39,12 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- The vertex `z` does not lie in `A₁`. -/
-private theorem z_not_mem_A1 [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
+private theorem z_not_mem_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
     (hws : IsWheelSystem G z A₀ x 2) : z ∉ wheelSystemA G z A₀ x 1 := by
   classical
-  have := Fintype.ofFinite V
   intro hz
   apply not_vertexComplete_of_mem_wheelSystemA z hz
   rw [wheelSystemX_one_eq_pair]
@@ -55,14 +53,12 @@ private theorem z_not_mem_A1 [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set 
   · exact hws.adj 0 (by omega)
   · exact hws.adj 1 (by omega)
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `A ⊆ A₁`, then no vertex of `A` is adjacent to both `x₀` and `x₁`. -/
-theorem not_adj_both_of_subset_wheelSystemA [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x
+theorem not_adj_both_of_subset_wheelSystemA {G : SimpleGraph V} {z : V} {A₀ : Set V} {x
     : ℕ → V}
     {A : Set V} (hA : A ⊆ wheelSystemA G z A₀ x 1) :
     ∀ w ∈ A, ¬ (G.Adj w (x 0) ∧ G.Adj w (x 1)) := by
   classical
-  have := Fintype.ofFinite V
   rintro w hw ⟨h0, h1⟩
   apply not_vertexComplete_of_mem_wheelSystemA w (hA hw)
   rw [wheelSystemX_one_eq_pair]
@@ -71,18 +67,16 @@ theorem not_adj_both_of_subset_wheelSystemA [Finite V] {G : SimpleGraph V} {z : 
   · exact h0
   · exact h1
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge, let `A ⊆ A₁`, and let `P` be a path from `x₀` to `x₁` with interior in `A` and
 at least three vertices. Then `z` and `x₂` are not on `P`, `z-P` is a hole, and `P` has at least
 five vertices. -/
-theorem rim_path_facts [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {z : V} {A₀ : Set V}
+theorem rim_path_facts {G : SimpleGraph V} (hG : IsBerge G) {z : V} {A₀ : Set V}
     {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2) {A : Set V}
     (hA : A ⊆ wheelSystemA G z A₀ x 1) {P : List V}
     (hP : IsPathFrom G P (x 0) (x 1)) (hPI : ∀ w ∈ interior P, w ∈ A)
     (hlen : 3 ≤ P.length) :
     z ∉ P ∧ x 2 ∉ P ∧ IsHoleList G (z :: P) ∧ 5 ≤ P.length := by
   classical
-  have := Fintype.ofFinite V
   have hout : ∀ v, v ∉ A → v ≠ x 0 → v ≠ x 1 → v ∉ P := by
     intro v hv h0 h1 hvP
     exact hv (hPI v ((mem_interior_iff_of_pathFrom hP).mpr ⟨hvP, h0, h1⟩))
@@ -106,24 +100,22 @@ theorem rim_path_facts [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {z : V} {
     have h1 := getElem_last_of_getLast? hP.2.2 (by omega)
     have ha0 : G.Adj (P[1]'(by omega)) (x 0) := by
       rw [← h0]
-      exact (path_adj_iff hP.1 (by omega) (by omega)).mpr (by omega)
+      exact (hP.1.adj_iff (by omega) (by omega)).mpr (by omega)
     have ha1 : G.Adj (P[1]'(by omega)) (x 1) := by
       rw [← h1]
-      exact (path_adj_iff hP.1 (by omega) (by omega)).mpr (by omega)
+      exact (hP.1.adj_iff (by omega) (by omega)).mpr (by omega)
     exact not_adj_both_of_subset_wheelSystemA hA _
       (hPI _ (getElem_mem_interior hP.1 (by omega) (by omega) (by omega)))
       ⟨ha0, ha1⟩
   omega
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `Y` satisfies the hypotheses of the height-two theorem, `A ⊆ A₁`, and `P` is a path from `x₀`
 to `x₁` with interior in `A`, then no vertex of `P` lies in `Y`. -/
-theorem not_mem_hub_of_mem_path [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
+theorem not_mem_hub_of_mem_path {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
     {Y A : Set V} (hH : HeightTwoHypothesis G z A₀ x Y) (hA : A ⊆ wheelSystemA G z A₀ x 1)
     {P : List V} (hP : IsPathFrom G P (x 0) (x 1))
     (hPI : ∀ w ∈ interior P, w ∈ A) : ∀ w ∈ P, w ∉ Y := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hYsub, _, hYx0, hYx1, _, _⟩ := hH
   intro w hw hwY
   obtain ⟨_, h0, h1, _⟩ := hYsub w hwY
@@ -131,16 +123,14 @@ theorem not_mem_hub_of_mem_path [Finite V] {G : SimpleGraph V} {z : V} {A₀ : S
     (hPI w ((mem_interior_iff_of_pathFrom hP).mpr ⟨hw, h0, h1⟩))
     ⟨(hYx0 w hwY).symm, (hYx1 w hwY).symm⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `Y` be anticonnected with `y ∈ Y`, and let `u ∉ Y` be a vertex that is not `Y \
 {y}`-complete. Then there is an antipath from `u` to `y` with interior in `Y \ {y}`. -/
-theorem exists_antipath_to_removed_vertex [Finite V] {G : SimpleGraph V} {Y : Set V} {y u : V}
+theorem exists_antipath_to_removed_vertex {G : SimpleGraph V} {Y : Set V} {y u : V}
     (hY : AnticonnectedSet G Y) (hyY : y ∈ Y)
     (hu : ¬ VertexComplete G u (Y \ {y})) :
     ∃ Q : List V, IsAntipathFrom G Q u y ∧
       ∀ w ∈ interior Q, w ∈ Y \ {y} := by
   classical
-  have := Fintype.ofFinite V
   have hUY : AnticonnectedSet G (Y ∪ {u}) :=
     anticonnectedSet_union_singleton hY (fun h => hu (fun w hw => h w hw.1))
   obtain ⟨Q, hQ, hQsub⟩ := exists_isAntipathFrom_of_anticonnected
@@ -153,7 +143,6 @@ theorem exists_antipath_to_removed_vertex [Finite V] {G : SimpleGraph V} {Y : Se
   · exact hwY
   · exact (hwu hwU).elim
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system for the frame `(z, A₀)`, and let `Y`
 satisfy the hypotheses of the height-two theorem. Assume the theorem holds for every smaller hub,
 also inside induced subgraphs. Let `y ∈ Y` be adjacent to `z` with `Y \ {y}` empty or anticonnected.
@@ -168,7 +157,6 @@ theorem vertexComplete_z_of_not_complete [Finite V] {G : SimpleGraph V} {z : V} 
     (hY0 : Y \ {y} = ∅ ∨ AnticonnectedSet G (Y \ {y}))
     (hx2nc : ¬ VertexComplete G (x 2) (Y \ {y})) : VertexComplete G z Y := by
   classical
-  have := Fintype.ofFinite V
   have hY0a : AnticonnectedSet G (Y \ {y}) := by
     rcases hY0 with h | h
     · exact (hx2nc (by rw [h]; intro v hv; exact (Set.notMem_empty v hv).elim)).elim

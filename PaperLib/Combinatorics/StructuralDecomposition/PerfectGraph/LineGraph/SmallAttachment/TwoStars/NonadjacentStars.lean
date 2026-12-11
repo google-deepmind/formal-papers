@@ -59,7 +59,7 @@ private theorem stars_disjoint (hnb : ¬ ∃ q : List (Fin n), IsBranch H q ∧ 
 /-- If no branch contains both `c₁` and `c₂`, then no vertex of `H` lies on every edge of the parts
 of the two stars seen by `p₁` and `p₂`. Otherwise these edges would be local. The attachments of `F`
 lie among them, since the stars are disjoint, so the attachments would be local too. -/
-private theorem not_cover_adjParts [Finite V]
+private theorem not_cover_adjParts
     (hnb : ¬ ∃ q : List (Fin n), IsBranch H q ∧ c₁ ∈ q ∧ c₂ ∈ q) :
     ¬ ∃ w : Fin n, ∀ e ∈ adjPart G φ p₁ c₁ ∪ adjPart G φ p₂ c₂, w ∈ e := by
   have hAedge : ∀ e ∈ adjPart G φ p₁ c₁ ∪ adjPart G φ p₂ c₂, e ∈ H.edgeSet := by
@@ -94,7 +94,7 @@ second edge in `B₁` and last edge in `A₂`, possibly with `c₁` and `c₂` e
 set of vertices of `N_{c₁}` adjacent to `p₁`, `B₁ = N_{c₁} \ A₁`, and `A₂` is the set of vertices
 of `N_{c₂}` adjacent to `p₂`. No edges have to be avoided, so the set of edges to avoid is
 empty. -/
-private theorem exists_tracks [Finite V]
+private theorem exists_tracks
     (hnb : ¬ ∃ q : List (Fin n), IsBranch H q ∧ c₁ ∈ q ∧ c₂ ∈ q)
     (hB : (∃ x ∈ N c₁, ¬ G.Adj p₁ x) ∨ (∃ x ∈ N c₂, ¬ G.Adj p₂ x)) :
     TracksFound G H K φ p₁ p₂ c₁ c₂ ∅ ∨ TracksFound G H K φ p₂ p₁ c₂ c₁ ∅ := by
@@ -192,7 +192,7 @@ private theorem exists_tracks [Finite V]
 
 /-- If no branch contains both `c₁` and `c₂`, and some vertex of one clique is not adjacent to the
 corresponding end of `P`, then `G` has two holes of different parity. -/
-theorem holes_of_no_branch_between_stars [Finite V]
+theorem holes_of_no_branch_between_stars
     (hnb : ¬ ∃ q : List (Fin n), IsBranch H q ∧ c₁ ∈ q ∧ c₂ ∈ q)
     (hB : (∃ x ∈ N c₁, ¬ G.Adj p₁ x) ∨ (∃ x ∈ N c₂, ¬ G.Adj p₂ x)) :
     ∃ C D : List V, IsHoleList G C ∧ IsHoleList G D ∧ C.length % 2 ≠ D.length % 2 := by

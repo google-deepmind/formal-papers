@@ -47,7 +47,7 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-- The vertices of the strip `Sᵢ`, together with the vertices of every component of `M` whose
 attachments are nonempty and lie in `Sᵢ`. -/
@@ -75,7 +75,6 @@ private noncomputable def farRight (G : SimpleGraph V) {m n : ℕ}
   ⋃ j : Fin n, if ParallelStripAntistrip G (S i) (T j)
     then rightPart (T j) else leftPart (T j)
 
-omit [Fintype V] [DecidableEq V] in
 /-- A component of `X` contains every connected subset of `X` that intersects it. -/
 private theorem component_swallow {G : SimpleGraph V} {X D Z : Set V}
     (hD : IsComponent G X D) (hZ : ConnectedSet G Z) (hZX : Z ⊆ X)
@@ -89,7 +88,6 @@ private theorem component_swallow {G : SimpleGraph V} {X D Z : Set V}
   rw [← heq]
   exact Or.inr hz
 
-omit [Fintype V] [DecidableEq V] in
 /-- Any vertex of `X` adjacent to a member of a component `D` of `X` belongs to `D`. -/
 private theorem component_add_adjacent {G : SimpleGraph V} {X D : Set V}
     (hD : IsComponent G X D) {x y : V} (hx : x ∈ D) (hy : y ∈ X) (hxy : G.Adj x y) :
@@ -101,7 +99,6 @@ private theorem component_add_adjacent {G : SimpleGraph V} {X D : Set V}
   have : y ∈ D ∪ {y} := Or.inr rfl
   rwa [heq] at this
 
-omit [Fintype V] [DecidableEq V] in
 /-- A connected subset of an induced path which contains both ends contains the whole path. -/
 private theorem path_subset_of_connected {G : SimpleGraph V} {p : List V} {a b : V}
     (hp : IsPathFrom G p a b) {C : Set V} (hCsub : C ⊆ {v : V | v ∈ p})
@@ -155,10 +152,9 @@ private theorem path_subset_of_connected {G : SimpleGraph V} {p : List V} {a b :
   have hbP : b ∈ P := hreach (hC ⟨a, ha⟩ ⟨b, hb⟩) haP
   obtain ⟨k, hk, hki, hbk⟩ := hbP
   have heq : p[k]'hk = p[p.length - 1]'(by omega) := by rw [← hbk, hlast]
-  have := (path_nodup hp.1).getElem_inj_iff.mp heq
+  have := (hp.1.nodup).getElem_inj_iff.mp heq
   omega
 
-omit [Fintype V] [DecidableEq V] in
 /-- A path of length one from `a` to `b` is the two-element list `[a, b]`. -/
 private theorem eq_pair_of_pathLength_one {G : SimpleGraph V} {p : List V} {a b : V}
     (hp : IsPathFrom G p a b) (hlen : pathLength p = 1) : p = [a, b] := by
@@ -172,7 +168,6 @@ private theorem eq_pair_of_pathLength_one {G : SimpleGraph V} {p : List V} {a b 
   rw [hx, hy]
 
 open Classical in
-omit [Fintype V] [DecidableEq V] in
 /-- With empty antistrip middle, the striation relation gives the two crossing pairs. -/
 private theorem strip_antistrip_cross {G : SimpleGraph V}
     {S₀ T₀ : Set V × Set V × Set V}
@@ -216,7 +211,6 @@ private theorem strip_antistrip_cross {G : SimpleGraph V}
     · exact absurd hadj.symm (hc.2.1 hvY (Or.inr huC))
 
 open Classical in
-omit [DecidableEq V] [Fintype V] in
 /-- Edges between `stripSide` for `S i` and its complement are precisely the pairs between
 `leftPart (S i)` and `farLeft`, or between `rightPart (S i)` and `farRight`. -/
 private theorem cross_adj_stripSide [Finite V] {G : SimpleGraph V} {m n : ℕ}
@@ -230,7 +224,6 @@ private theorem cross_adj_stripSide [Finite V] {G : SimpleGraph V} {m n : ℕ}
     ∀ u ∈ stripSide G S T M i, ∀ v ∈ (stripSide G S T M i)ᶜ,
       G.Adj u v ↔ ((u ∈ leftPart (S i) ∧ v ∈ farLeft G S T i) ∨
         (u ∈ rightPart (S i) ∧ v ∈ farRight G S T i)) := by
-  have := Fintype.ofFinite V
   obtain ⟨hS, hT, hSS, -, -, -, -, -, -, hSanti, -, hpc, -, -⟩ := hL
   have hSX : stripVertices (S i) ⊆ stripSide G S T M i := fun _ hv => Or.inl hv
   have hFside : ∀ {F : Set V}, IsComponent G M F → F.Nonempty →
@@ -291,7 +284,6 @@ private theorem cross_adj_stripSide [Finite V] {G : SimpleGraph V} {m n : ℕ}
         exact ((hpc i j).resolve_left hp).1.2 huB (Set.mem_union_left _ hvj)
 
 open Classical in
-omit [DecidableEq V] [Fintype V] in
 /-- Every component of `(stripSide G S T M i)ᶜ` meets both `farLeft` and `farRight`. -/
 private theorem component_meets_far_ends [Finite V] {G : SimpleGraph V} {m n : ℕ}
     {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V}
@@ -305,7 +297,6 @@ private theorem component_meets_far_ends [Finite V] {G : SimpleGraph V} {m n : �
     (hSY : ∀ k : Fin m, k ≠ i → stripVertices (S k) ⊆ (stripSide G S T M i)ᶜ) :
     ∀ D : Set V, IsComponent G (stripSide G S T M i)ᶜ D →
       (D ∩ farLeft G S T i).Nonempty ∧ (D ∩ farRight G S T i).Nonempty := by
-  have := Fintype.ofFinite V
   obtain ⟨hS, hT, -, -, -, -, -, -, hn, -, hTcomp, hpc, -, -⟩ := hL
   let X := stripSide G S T M i
   let Y := Xᶜ
@@ -388,10 +379,9 @@ private theorem component_meets_far_ends [Finite V] {G : SimpleGraph V} {m n : �
     obtain ⟨j, t, htD, htT⟩ := fromS hki hwD hwSk
     exact fromT htD htT
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `leftPart (S i)` and `rightPart (S i)` are singletons and a path `p` spans `stripSide`, then
 `p` is an odd-length rung of length at least three. -/
-private theorem odd_length_of_singleton_stripSide [Finite V] {G : SimpleGraph V} {m n : ℕ}
+private theorem odd_length_of_singleton_stripSide {G : SimpleGraph V} {m n : ℕ}
     {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V}
     (hL : IsStriation G S T) {M : Set V} (i : Fin m)
     (hnondeg : 2 < (stripVertices (S i)).ncard ∨
@@ -399,7 +389,6 @@ private theorem odd_length_of_singleton_stripSide [Finite V] {G : SimpleGraph V}
     ∀ a b : V, leftPart (S i) = {a} → rightPart (S i) = {b} → ∀ p : List V,
       IsPathFrom G p a b → {v : V | v ∈ p} = stripSide G S T M i →
       Odd (pathLength p) ∧ 3 ≤ pathLength p := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hS, -, -, -, -, hoddS, -⟩ := hL
   have hSX : stripVertices (S i) ⊆ stripSide G S T M i := fun _ hv => Or.inl hv
@@ -428,7 +417,7 @@ private theorem odd_length_of_singleton_stripSide [Finite V] {G : SimpleGraph V}
     · simp only [List.tail_cons] at hv
       have hxa : x = a := by simpa using hp.2.1
       subst x
-      exact (List.nodup_cons.mp (path_nodup hp.1)).1 hv
+      exact (List.nodup_cons.mp hp.1.nodup).1 hv
   have hdropB : ∀ v ∈ p.dropLast, v ∉ rightPart (S i) := by
     intro v hv hB
     have hvb : v = b := by rw [hbeq] at hB; exact hB
@@ -436,7 +425,7 @@ private theorem odd_length_of_singleton_stripSide [Finite V] {G : SimpleGraph V}
     have hpne : p ≠ [] := hp.1.1
     have hlast : p.getLast hpne = b :=
       Option.some_injective _ (List.getLast?_eq_some_getLast hpne ▸ hp.2.2)
-    exact ((mem_dropLast_iff (path_nodup hp.1) hpne).mp hv).2 hlast.symm
+    exact ((mem_dropLast_iff hp.1.nodup hpne).mp hv).2 hlast.symm
   have hint : ∀ v ∈ interior p, v ∈ middlePart (S i) := by
     intro v hv
     have hvS : v ∈ stripVertices (S i) := hXeqS ▸ hpX ▸ interior_subset hv
@@ -469,7 +458,6 @@ private theorem odd_length_of_singleton_stripSide [Finite V] {G : SimpleGraph V}
   · exact hzS (hXeqS ▸ hzX)
 
 open Classical in
-omit [DecidableEq V] [Fintype V] in
 /-- The sets `farLeft` and `farRight` for a strip `S i` are disjoint. -/
 private theorem disjoint_farLeft_farRight {G : SimpleGraph V} {m n : ℕ}
     {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V}
@@ -494,9 +482,8 @@ private theorem disjoint_farLeft_farRight {G : SimpleGraph V} {m n : ℕ}
       · rw [ite_eq_left hp] at hvBk; exact rightPart_subset_stripVertices _ hvBk
       · rw [ite_eq_right hp] at hvBk; exact leftPart_subset_stripVertices _ hvBk
 
-omit [DecidableEq V] [Fintype V] in
 /-- Every component of `stripSide G S T M i` meets both end sets of `S i`. -/
-private theorem component_meets_strip_ends [Finite V] {G : SimpleGraph V} {m n : ℕ}
+private theorem component_meets_strip_ends {G : SimpleGraph V} {m n : ℕ}
     {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V}
     (hL : IsStriation G S T) {M : Set V}
     (hne : ∀ F : Set V, IsComponent G M F → F.Nonempty →
@@ -504,7 +491,6 @@ private theorem component_meets_strip_ends [Finite V] {G : SimpleGraph V} {m n :
     (i : Fin m) :
     ∀ D : Set V, IsComponent G (stripSide G S T M i) D →
       (D ∩ leftPart (S i)).Nonempty ∧ (D ∩ rightPart (S i)).Nonempty := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hS, -⟩ := id hL
   have hSX : stripVertices (S i) ⊆ stripSide G S T M i := fun _ hv => Or.inl hv
@@ -531,7 +517,6 @@ private theorem component_meets_strip_ends [Finite V] {G : SimpleGraph V} {m n :
     component_swallow hD hpdata.1 (fun _ hz => hSX (hpdata.2 hz)) ⟨w, hwD, hwp⟩
   exact ⟨⟨a, hpD (isPathFrom_ends_mem hpab).1, ha⟩, ⟨b, hpD (isPathFrom_ends_mem hpab).2, hb⟩⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `(S, T)` be a striation, and let `M` be the set of vertices off it. Suppose every component
 of `M` has its attachments inside one strip, every nonempty component has an attachment, and every
 antistrip has an empty middle set. If `Sᵢ` has more than two vertices, or `stripSide` for `Sᵢ` has a
@@ -550,7 +535,6 @@ theorem admitsProper2Join_of_stripSide [Finite V]
     (hnondeg : 2 < (stripVertices (S i)).ncard ∨
       ∃ v ∈ stripSide G S T M i, v ∉ stripVertices (S i)) :
     AdmitsProper2Join G := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hS, hT, hSS, hTT, hST, -, -, -, hn, -⟩ := id hL
   let X := stripSide G S T M i

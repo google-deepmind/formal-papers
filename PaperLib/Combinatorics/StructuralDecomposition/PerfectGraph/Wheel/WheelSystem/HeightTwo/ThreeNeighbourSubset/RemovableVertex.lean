@@ -34,9 +34,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `A` be a good set for `y` of minimum size, and let `F ⊆ A` be a connected proper subset that
 contains neighbours of `x₀`, `x₁` and `x₂`. Then there is `f ∈ A \ F` with `A \ {f}` connected, such
 that some `y₀ ∈ Y` nonadjacent to `x₂` has no neighbour in `A \ {f}`, or `y` has no neighbour in `A
@@ -51,7 +50,6 @@ theorem exists_removable_vertex_of_minimal [Finite V] (G : SimpleGraph V) (z : V
     ∃ f ∈ A \ F, ConnectedSet G (A \ {f}) ∧
       ((∃ y₀ ∈ Y, ¬ G.Adj y₀ (x 2) ∧ VertexAnticomplete G y₀ (A \ {f})) ∨
         VertexAnticomplete G y (A \ {f})) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨a₀, ha₀F, -⟩ := id hF0
   obtain ⟨f, hf, hconn⟩ :=

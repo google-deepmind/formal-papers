@@ -44,7 +44,6 @@ is the last sentence of statement 23.5 of Chudnovsky, Robertson, Seymour and Tho
 theorem inF11_or_compl_of_recalcitrant [Finite V] (G : SimpleGraph V) (hG : Recalcitrant G) :
     InF11 G ∨ InF11 Gᶜ := by
   classical
-  have := Fintype.ofFinite V
   have hF10 : InF10 G :=
     inF10_of_recalcitrant G hG
   have hB : IsBerge G := hG.1
@@ -53,7 +52,7 @@ theorem inF11_or_compl_of_recalcitrant [Finite V] (G : SimpleGraph V) (hG : Reca
   rcases hnotBoth with hP | hQ
   · refine Or.inr (inF11_compl_iff.mpr ⟨hF10, ?_⟩)
     intro c hc
-    have h4 : 4 ≤ c.length := hole_length_ge_four hc
+    have h4 : 4 ≤ c.length := hc.four_le_length
     have h6 : ¬ (6 ≤ c.length) := fun h => hP ⟨c, hc, h⟩
     have hev : c.length % 2 = 0 := Nat.even_iff.mp (hB.even_of_isHoleList hc)
     rw [holeLength]
@@ -61,7 +60,7 @@ theorem inF11_or_compl_of_recalcitrant [Finite V] (G : SimpleGraph V) (hG : Reca
   · refine Or.inl ⟨hF10, ?_⟩
     intro c hc
     have hc' : IsHoleList Gᶜ c := isAntiholeList_iff.mp hc
-    have h4 : 4 ≤ c.length := hole_length_ge_four hc'
+    have h4 : 4 ≤ c.length := hc'.four_le_length
     have h6 : ¬ (6 ≤ c.length) := fun h => hQ ⟨c, hc, h⟩
     have hev : c.length % 2 = 0 := Nat.even_iff.mp (hB.even_of_isHoleList_compl hc')
     rw [holeLength]

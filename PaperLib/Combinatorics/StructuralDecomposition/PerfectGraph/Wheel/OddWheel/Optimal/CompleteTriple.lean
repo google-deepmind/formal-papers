@@ -81,7 +81,6 @@ private theorem shrink [Finite V] {G : SimpleGraph V} {F : Set V} {v w : V}
     (hFconn : ConnectedSet G F) (hvF : v ∈ F) (hwF : w ∈ F) (hwv : w ≠ v) :
     ∃ D : Set V, D ⊆ F ∧ v ∉ D ∧ w ∈ D ∧ ConnectedSet G D ∧
       (∃ d ∈ D, G.Adj v d) ∧ D.ncard < F.ncard := by
-  have := Fintype.ofFinite V
   classical
   have hwmem : w ∈ F \ ({v} : Set V) := ⟨hwF, hwv⟩
   obtain ⟨D, hD, hwD⟩ :=
@@ -166,7 +165,6 @@ theorem exists_complete_triple_path [Finite V] {G : SimpleGraph V}
       VertexComplete G p₁ Y ∧ VertexComplete G p₂ Y ∧ VertexComplete G p₃ Y ∧
       IsPathFrom G P p₁ p₃ ∧ (∀ x ∈ interior P, x ∈ F) ∧
       (∀ x ∈ interior P, ∀ u ∈ C, u ≠ p₁ → u ≠ p₂ → u ≠ p₃ → ¬ G.Adj x u) := by
-  have := Fintype.ofFinite V
   classical
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hG
   have hw : IsWheel G C Y := hodd.1

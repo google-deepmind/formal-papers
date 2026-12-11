@@ -76,7 +76,6 @@ theorem not_overshadowed_and_local_of_maximal
         IsAppearance G J H K → ¬ IsOvershadowedAppearance G H K φ) ∧
     ∀ F : Set V, IsComponent G Z F →
       LocalForStripSystem J S N (attachments G F (stripSystemVertices J S)) := by
-  have := Fintype.ofFinite V
   classical
   have hnoOver : ∀ (m : ℕ) (H : SimpleGraph (Fin m)) (K : Set V)
       (φ : H.lineGraph ≃g G.induce K), IsAppearance G J H K →

@@ -69,9 +69,7 @@ theorem no_saturated_choice_of_no_major {V U : Type*} [Finite V] [Finite U]
     (∀ y ∈ F, ¬ SaturatesLineGraph H
         {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet, (↑(φ ⟨e, he⟩) : V) ∈ G.neighborSet y}) ∧
     (Nonempty (J ≃g (⊤ : SimpleGraph (Fin 4))) → NondegenerateAppearance J H) := by
-  have := Fintype.ofFinite U
   classical
-  have := Fintype.ofFinite V
   constructor
   · intro y hy hsat
     have hy' : y ∉ stripSystemVertices J S := hF hy

@@ -58,7 +58,7 @@ variable (hc : CommonNeighbourCase G m J n H K φ N F P p₁ p₂ c₁ c₂ w q 
 include hc
 
 /-- The first vertex of the branch after `v₁`. -/
-private theorem head_branch_edge [Finite V] :
+private theorem head_branch_edge :
     ∃ (z : Fin n) (hz : H.Adj c₁ z), z ≠ w ∧ z ∈ q ∧ s(c₁, z) ∈ trackEdges q ∧
       (∀ e ∈ trackEdges q, c₁ ∈ e → e = s(c₁, z)) ∧ r₁ = (φ ⟨s(c₁, z), hz⟩ : V) := by
   have h3 := CommonNeighbourCase.three_le_branch_length hc
@@ -108,7 +108,7 @@ private theorem w_not_mem_branch : w ∉ q := by
   · exact CommonNeighbourCase.w_ne₁ hc h
   · exact CommonNeighbourCase.w_ne₂ hc h
 
-private theorem exists_third_neighbour [Finite V] {z : Fin n} (hzedge : s(c₁, z) ∈ trackEdges q) :
+private theorem exists_third_neighbour {z : Fin n} (hzedge : s(c₁, z) ∈ trackEdges q) :
     ∃ a : Fin n, H.Adj c₁ a ∧ a ≠ z ∧ a ≠ w ∧ a ∉ q := by
   classical
   have h3 := CommonNeighbourCase.three_le_branch_length hc
@@ -161,7 +161,7 @@ private theorem exists_third_neighbour [Finite V] {z : Fin n} (hzedge : s(c₁, 
     have hin : s(c₁, c₂) ∈ trackEdges q := (image_mem_iff hadj12).mp hsub
     exact ends_edge_not_mem hc.from' h3 hin
 
-private theorem exists_track_to_w [Finite V] :
+private theorem exists_track_to_w :
     ∃ (W : List (Fin n)) (_h2 : 2 ≤ W.length) (_hW : IsTrackFrom H W c₁ w),
       (∀ e ∈ trackEdges W, e ∉ trackEdges q) ∧
       (∀ y ∈ W, y ≠ c₁ → y ∉ q) ∧ s(c₁, w) ∉ trackEdges W := by
@@ -221,7 +221,7 @@ private theorem exists_track_to_w [Finite V] :
 /-- There is a path `T` with at least two vertices in the appearance, from a vertex `a₃` of the
 clique at `w` to `r₁`. It avoids the clique at `c₂` and the vertex `a₁`, it meets the rung only in
 `r₁`, and it meets the clique at `w` only in `a₃`. -/
-theorem CommonNeighbourCase.exists_path_from_star_w [Finite V] :
+theorem CommonNeighbourCase.exists_path_from_star_w :
     ∃ (T : List V) (a₃ : V),
       IsPathFrom G T a₃ r₁ ∧ 2 ≤ T.length ∧ (∀ x ∈ T, x ∈ K) ∧ a₃ ∈ N w ∧
       (∀ x ∈ T, x ∉ N c₂) ∧ hc.a₁ ∉ T ∧

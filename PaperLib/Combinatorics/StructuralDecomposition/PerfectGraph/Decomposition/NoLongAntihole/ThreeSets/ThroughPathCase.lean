@@ -118,7 +118,7 @@ private lemma antipath_pair_cross_adj {G : SimpleGraph V} {Y Z : Set V}
     ∀ x ∈ A, ∀ y ∈ interior B.reverse,
       (Gᶜ.Adj x y ↔ (x = t ∧ y = B.reverse[1]'(by omega)) ∨
         (x = s ∧ y = B.reverse[B.reverse.length - 2]'(by omega))) := by
-  have hBrnd : B.reverse.Nodup := path_nodup hBrev.isPathList
+  have hBrnd : B.reverse.Nodup := hBrev.isPathList.nodup
   have hBr0 : B.reverse[0]'(by omega) = t := getElem_zero_of_head? hBrev.head?_eq (by omega)
   have hBrl : B.reverse[B.reverse.length - 1]'(by omega) = s :=
     getElem_last_of_getLast? hBrev.getLast?_eq (by omega)
@@ -129,13 +129,13 @@ private lemma antipath_pair_cross_adj {G : SimpleGraph V} {Y Z : Set V}
       e = B.reverse.length - 2 := hBrnd.getElem_inj_iff
   rcases hAdec x hx with rfl | rfl | h
   · rw [← hey, eq1, eq2]
-    have hadj := path_adj_iff hBrev.isPathList
+    have hadj := hBrev.isPathList.adj_iff
       (show B.reverse.length - 1 < B.reverse.length by omega) he
     rw [hBrl] at hadj; rw [hadj]
     exact ⟨fun _ => Or.inr ⟨rfl, by omega⟩,
       fun h' => h'.elim (fun ⟨hh, _⟩ => absurd hh hst.ne) (by omega)⟩
   · rw [← hey, eq1, eq2]
-    have hadj := path_adj_iff hBrev.isPathList (show (0 : ℕ) < B.reverse.length by omega) he
+    have hadj := hBrev.isPathList.adj_iff (show (0 : ℕ) < B.reverse.length by omega) he
     rw [hBr0] at hadj; rw [hadj]
     exact ⟨fun _ => Or.inl ⟨rfl, by omega⟩,
       fun h' => h'.elim (by omega) (fun ⟨hh, _⟩ => absurd hh.symm hst.ne)⟩
@@ -147,7 +147,7 @@ private lemma antipath_pair_cross_adj {G : SimpleGraph V} {Y Z : Set V}
 
 /-- Stated asymmetrically (it produces the vertex of `Y`); apply it twice, once with `(Y,Z)` and
 once with `(Z,Y)`. -/
-private theorem antipath_pair [Finite V] (G : SimpleGraph V) (hG : InF11 G)
+private theorem antipath_pair (G : SimpleGraph V) (hG : InF11 G)
     (Y Z : Set V) (hYZ : Disjoint Y Z)
     (hYa : AnticonnectedSet G Y) (hZa : AnticonnectedSet G Z) (hYZc : G.IsCompleteBetween Y Z)
     (s t : V) (hst : G.Adj s t)
@@ -156,7 +156,6 @@ private theorem antipath_pair [Finite V] (G : SimpleGraph V) (hG : InF11 G)
     (hsZ' : ∃ z ∈ Z, ¬ G.Adj s z) (htZ' : ∃ z ∈ Z, ¬ G.Adj t z) :
     ∃ y ∈ Y, ¬ G.Adj s y ∧ ¬ G.Adj t y := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨A, hA, hAint⟩ := exists_antipath_interior_in hYa hsY htY hsY' htY'
   obtain ⟨B, hB, hBint⟩ := exists_antipath_interior_in hZa hsZ htZ hsZ' htZ'
   have hA' : IsPathFrom Gᶜ A s t := hA
@@ -204,7 +203,6 @@ private theorem second_yEdge [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
     {e₀ : Sym2 V} (he₀ : e₀ ∈ yEdges G Y C) :
     ∃ e ∈ yEdges G Y C, e ≠ e₀ := by
   classical
-  have := Fintype.ofFinite V
   have h23 := (completeEdge_parity G hBerge Y hY C
       hCY).2 hC
   rcases h23 with heven | ⟨α, β, hset, -, -⟩
@@ -225,13 +223,12 @@ private theorem second_yEdge [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
 /-- The `F₁₀` clause of `InF11`, in the shape a caller with three *listed* consecutive
 vertices can use: no vertex of `Y` may be adjacent to three consecutive vertices of a hole of
 length `≥ 6`, so a hole cannot carry three consecutive `Y`-complete vertices. -/
-private theorem three_consecutive_absurd [Finite V] {G : SimpleGraph V}
+private theorem three_consecutive_absurd {G : SimpleGraph V}
     (hG : InF11 G) {Y : Set V} (hYne : Y.Nonempty) {C : List V} (hC : IsHoleList G C)
     (hC6 : 6 ≤ holeLength C) {c₀ c₁ c₂ : V} (hpre : [c₀, c₁, c₂] <+: C)
     (h0 : VertexComplete G c₀ Y) (h1 : VertexComplete G c₁ Y) (h2 : VertexComplete G c₂ Y) :
     False := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨y, hy⟩ := hYne
   exact noThreeConsecutive_of_inF11 hG C hC hC6
     ⟨y, c₀, c₁, c₂, ⟨0, by rw [List.rotate_zero]; exact hpre⟩,
@@ -329,7 +326,7 @@ private theorem exists_consecutive_complete [Finite V] {G : SimpleGraph V} (hG :
     exists_edgeComplete_of_odd_path G hG _ _ _ hslK hoddK (X k) (hXanti k) ht₀c ht₁c
   obtain ⟨sα, hsα, hsα1, hsα2, hsαe⟩ := (mem_slice_iff P (le_of_lt ht₀lt₁) ht₁lt).mp hαm
   obtain ⟨sβ, hsβ, hsβ1, hsβ2, hsβe⟩ := (mem_slice_iff P (le_of_lt ht₀lt₁) ht₁lt).mp hβm
-  rcases (path_adj_iff hP.isPathList hsα hsβ).mp (by rw [hsαe, hsβe]; exact hEC.1) with h | h
+  rcases (hP.isPathList.adj_iff hsα hsβ).mp (by rw [hsαe, hsβe]; exact hEC.1) with h | h
   · exact ⟨sα, by omega, by omega, ⟨hsα, by rw [hsαe]; exact hEC.2.1⟩,
       ⟨by omega, by rw [gidx P h (by omega) hsβ, hsβe]; exact hEC.2.2⟩⟩
   · exact ⟨sβ, by omega, by omega, ⟨hsβ, by rw [hsβe]; exact hEC.2.2⟩,
@@ -369,18 +366,18 @@ private theorem reroute_hole_data {G : SimpleGraph V} (hBerge : IsBerge G)
   have hκnbr : ∀ z ∈ R, G.Adj (P[κ]'hκlt) z → z = P[κ - 1]'(by omega) := fun z hz hadj => by
     rcases hRdec z hz with ⟨c, hc, hcκ, hce⟩ | he | he | ⟨c, hc, hcκ, hce⟩
     · rw [← hce] at hadj ⊢
-      have := (path_adj_iff hP.isPathList hκlt hc).mp hadj
+      have := (hP.isPathList.adj_iff hκlt hc).mp hadj
       exact gidx P (by omega) hc (by omega)
     · exact absurd (he ▸ hadj) hx₁a
     · exact absurd (he ▸ hadj) hx₂a
-    · rw [← hce] at hadj; have := (path_adj_iff hP.isPathList hκlt hc).mp hadj; omega
+    · rw [← hce] at hadj; have := (hP.isPathList.adj_iff hκlt hc).mp hadj; omega
   have hκ1nbr : ∀ z ∈ R, G.Adj (P[κ + 1]'hκ1lt) z → z = P[κ + 2]'(by omega) := fun z hz hadj => by
     rcases hRdec z hz with ⟨c, hc, hcκ, hce⟩ | he | he | ⟨c, hc, hcκ, hce⟩
-    · rw [← hce] at hadj; have := (path_adj_iff hP.isPathList hκ1lt hc).mp hadj; omega
+    · rw [← hce] at hadj; have := (hP.isPathList.adj_iff hκ1lt hc).mp hadj; omega
     · exact absurd (he ▸ hadj) hx₁b
     · exact absurd (he ▸ hadj) hx₂b
     · rw [← hce] at hadj ⊢
-      have := (path_adj_iff hP.isPathList hκ1lt hc).mp hadj
+      have := (hP.isPathList.adj_iff hκ1lt hc).mp hadj
       exact gidx P (by omega) hc (by omega)
   have hRlen2 : 2 ≤ R.length := by
     by_contra hc
@@ -391,16 +388,16 @@ private theorem reroute_hole_data {G : SimpleGraph V} (hBerge : IsBerge G)
     by_contra hc
     have hadj := path_adj_succ hR.isPathList (show 0 + 1 < R.length by omega)
     rw [hR0, gidx R (show 0 + 1 = R.length - 1 by omega) (by omega) (by omega), hRlst] at hadj
-    have := (path_adj_iff hP.isPathList (show κ + 2 < P.length by omega)
+    have := (hP.isPathList.adj_iff (show κ + 2 < P.length by omega)
       (show κ - 1 < P.length by omega)).mp hadj; omega
   have hna1 : ¬ G.Adj (P[κ + 1]'hκ1lt) (P[κ - 1]'(by omega)) := fun h => by
-    have := (path_adj_iff hP.isPathList hκ1lt (show κ - 1 < P.length by omega)).mp h; omega
+    have := (hP.isPathList.adj_iff hκ1lt (show κ - 1 < P.length by omega)).mp h; omega
   have hna2 : ¬ G.Adj (P[κ]'hκlt) (P[κ + 2]'(by omega)) := fun h => by
-    have := (path_adj_iff hP.isPathList hκlt (show κ + 2 < P.length by omega)).mp h; omega
+    have := (hP.isPathList.adj_iff hκlt (show κ + 2 < P.length by omega)).mp h; omega
   have hC : IsHoleList G ((P[κ]'hκlt) :: (P[κ + 1]'hκ1lt) :: R) :=
     isHoleList_of_path_add_two_vertices hR (by rw [pathLength.eq_1]; omega)
       (path_adj_succ hP.isPathList (show (κ + 1) + 1 < P.length by omega))
-      ((path_adj_iff hP.isPathList hκlt (show κ - 1 < P.length by omega)).mpr (Or.inr (by omega)))
+      ((hP.isPathList.adj_iff hκlt (show κ - 1 < P.length by omega)).mpr (Or.inr (by omega)))
       hκadj.symm hκ1R hκR hna1 hna2
       (fun z hz h =>
         ((mem_interior_iff_of_pathFrom hR).mp hz).2.1 (hκ1nbr z (interior_subset hz) h))
@@ -412,7 +409,7 @@ private theorem reroute_hole_data {G : SimpleGraph V} (hBerge : IsBerge G)
   have hCrev : IsHoleList G ((P[κ + 1]'hκ1lt) :: (P[κ]'hκlt) :: R.reverse) :=
     isHoleList_of_path_add_two_vertices (isPathFrom_reverse hR)
       (by rw [pathLength_reverse, pathLength.eq_1]; omega)
-      ((path_adj_iff hP.isPathList hκlt (show κ - 1 < P.length by omega)).mpr (Or.inr (by omega)))
+      ((hP.isPathList.adj_iff hκlt (show κ - 1 < P.length by omega)).mpr (Or.inr (by omega)))
       (path_adj_succ hP.isPathList (show (κ + 1) + 1 < P.length by omega)) hκadj
       (fun h => hκR (List.mem_reverse.mp h)) (fun h => hκ1R (List.mem_reverse.mp h)) hna2 hna1
       (fun z hz h => by
@@ -581,7 +578,7 @@ private theorem exists_reroute_path {G : SimpleGraph V}
       have := path_adj_succ hR.isPathList (show (m₀ - 1) + 1 < R.length by omega)
       rwa [gidx R (show (m₀ - 1) + 1 = m₀ by omega) (by omega) hm₀] at this
     rw [← hc₁e, ← hc₀e] at hadj
-    have := (path_adj_iff hP.isPathList hc₁ hc₀).mp hadj; omega
+    have := (hP.isPathList.adj_iff hc₁ hc₀).mp hadj; omega
 
 /-- Let `G` be in `F₁₁`, and let `X 0, X 1, X 2` be disjoint, nonempty, anticonnected and pairwise
 complete. Let `F` avoid them, with no vertex of `F` complete to two of them. Then `F` is not a
@@ -598,7 +595,6 @@ theorem false_of_throughPath [Finite V] (G : SimpleGraph V) (hG : InF11 G)
     (i j k : Fin 3) (P : List V) (a b : V)
     (hshape : ThroughPath G F (fun l => {w : V | VertexComplete G w (X l)}) i j k P a b) :
     False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨hij, hik, hjk, hP, hPF, haNi, hbNj, hauniq, hbuniq, hwex⟩ := hshape
   simp only [Set.mem_ofPred_eq] at haNi hbNj hauniq hbuniq hwex

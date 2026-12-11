@@ -92,7 +92,7 @@ section Build
 variable {H : SimpleGraph W} {X : Set W}
 
 /-- Every element of an adjacency chain inside `X` is reachable from its head inside `X`. -/
-private theorem rchIn_of_chain_head :
+private theorem reachableIn_of_chain_head :
     ∀ (t : List W) (x : W), List.IsChain H.Adj (x :: t) →
       (∀ z ∈ x :: t, z ∈ X) → ∀ b ∈ x :: t, ReachableIn H X x b := by
   intro t
@@ -118,8 +118,8 @@ theorem reachableIn_of_chain (q : List W) (hch : List.IsChain H.Adj q)
   cases q with
   | nil => simp at ha
   | cons x t =>
-    exact (rchIn_of_chain_head t x hch hX a ha).symm.trans
-      (rchIn_of_chain_head t x hch hX b hb)
+    exact (reachableIn_of_chain_head t x hch hX a ha).symm.trans
+      (reachableIn_of_chain_head t x hch hX b hb)
 
 /-- Let `f` map the vertices of a graph `K` into `X` so that adjacent vertices go to vertices that
 reach each other inside `X`. Then the ends of any walk of `K` go to vertices that reach each other
@@ -140,7 +140,7 @@ its two ends, and every surviving vertex of the track is in one of those pieces.
 
 /-- Let `A` contain at most one vertex.  Every vertex `w` of a track (a `Nodup` chain) that is
 not in `A` is joined, inside the complement of `A`, to one of the two ends of the track. -/
-private theorem rchIn_track_of_mem {H : SimpleGraph W} {A : Set W} (hA : A.Subsingleton)
+private theorem reachableIn_track_of_mem {H : SimpleGraph W} {A : Set W} (hA : A.Subsingleton)
     {q : List W}
     (hch : List.IsChain H.Adj q) (hnd : q.Nodup) {e₁ e₂ : W}
     (hhead : q.head? = some e₁) (hlast : q.getLast? = some e₂)
@@ -272,7 +272,7 @@ private theorem connectedSet_compl_of_subsingleton {H : SimpleGraph W}
       rw [← hx]
       exact ReachableIn.refl hw
     · have hwq : w ∈ T x y := mem_track_of_mem_trackInterior hint
-      rcases rchIn_track_of_mem hA (htrchain x y hxy) (htrnd x y hxy)
+      rcases reachableIn_track_of_mem hA (htrchain x y hxy) (htrnd x y hxy)
         (htrhead x y hxy) (htrlast x y hxy) hwq hw with h | h
       · exact ⟨x, h⟩
       · exact ⟨y, h⟩

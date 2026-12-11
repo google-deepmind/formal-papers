@@ -38,9 +38,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- If no two consecutive vertices of a path form a `Y`-complete edge, then no two vertices of the
 path form a `Y`-complete edge. -/
 theorem not_edgeComplete_of_no_consecutive {G : SimpleGraph V} {Y : Set V} {P : List V} (hP :
@@ -51,13 +50,12 @@ theorem not_edgeComplete_of_no_consecutive {G : SimpleGraph V} {Y : Set V} {P : 
   obtain ⟨i, hi, hiu⟩ := List.getElem_of_mem hu
   obtain ⟨j, hj, hjv⟩ := List.getElem_of_mem hv
   have hadj : G.Adj (P[i]'hi) (P[j]'hj) := by rw [hiu, hjv]; exact hE.1
-  rcases (path_adj_iff hP hi hj).mp hadj with hij | hji
+  rcases (hP.adj_iff hi hj).mp hadj with hij | hji
   · subst j
     exact hno i hj (by rwa [hiu, hjv])
   · subst i
     exact hno j hi (by rw [hiu, hjv]; exact ⟨hE.1.symm, hE.2.2, hE.2.1⟩)
 
-omit [DecidableEq V] [Fintype V] in
 private theorem only_complete_of_unique_edge [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
     {Y : Set V} (hY : AnticonnectedSet G Y) {C : List V} (hC : IsHoleList G C)
     (hCY : ∀ w ∈ C, w ∉ Y) {a b : V} (ha : a ∈ C) (hb : b ∈ C)
@@ -65,7 +63,6 @@ private theorem only_complete_of_unique_edge [Finite V] {G : SimpleGraph V} (hG 
     (honly : ∀ u ∈ C, ∀ v ∈ C, EdgeComplete G Y u v → s(u, v) = s(a, b)) :
     ∀ w ∈ C, VertexComplete G w Y → w = a ∨ w = b := by
   classical
-  have := Fintype.ofFinite V
   have hset : {e : Sym2 V | ∃ u ∈ C, ∃ v ∈ C, e = s(u,v) ∧ EdgeComplete G Y u v} = {s(a,b)} := by
     ext e
     constructor
@@ -91,7 +88,6 @@ private theorem only_complete_of_unique_edge [Finite V] {G : SimpleGraph V} (hG 
     rcases ha' with ha' | ha' <;> rcases hb' with hb' | hb' <;>
       rcases hw' with hw' | hw' <;> aesop
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge and `Y` anticonnected, and let `P` be a path from `a` to `b` with no
 `Y`-complete edge. Let `0 < i` be a position before the last one, and suppose `z`, `u` and the tail
 of `P` from position `i` form a hole off `Y`. Suppose `z` and `b` are adjacent and `Y`-complete, `u`
@@ -108,7 +104,6 @@ theorem complete_vertices_of_shorter_hole [Finite V] {G : SimpleGraph V} (hG : I
     (hno : ∀ k (hk : k + 1 < P.length), ¬ EdgeComplete G Y (P[k]'(by omega)) (P[k+1]'hk)) :
     ∀ w ∈ z :: u :: P.drop i, VertexComplete G w Y → w = z ∨ w = b := by
   classical
-  have := Fintype.ofFinite V
   have hmem : ∀ w ∈ P.drop i, w ∈ P ∧ (w = b ∨ w ∈ interior P) := by
     intro w hw
     obtain ⟨k, hk, hkw⟩ := List.getElem_of_mem hw

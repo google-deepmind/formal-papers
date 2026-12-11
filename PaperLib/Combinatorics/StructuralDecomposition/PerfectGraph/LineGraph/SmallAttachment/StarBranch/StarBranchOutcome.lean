@@ -49,11 +49,10 @@ variable {G : SimpleGraph V} {m n : ℕ} {J : SimpleGraph (Fin m)}
   {N : Fin n → Set V} {F : Set V} {P : List V} {p₁ p₂ : V}
   {c : Fin n} {q : List (Fin n)}
 
-private theorem no_bad_link [Finite V] (hG : IsBerge G) {v a b d : V}
+private theorem no_bad_link (hG : IsBerge G) {v a b d : V}
     (hl : VertexCanBeLinkedOntoTriangle G v a b d)
     (hna : ¬ G.Adj v a) (hnb : ¬ G.Adj v b) : False := by
   classical
-  have := Fintype.ofFinite V
   rcases adj_two_of_linked_onto_triangle G hG v a b d hl with hh | hh | hh
   · exact hna hh.1
   · exact hna hh.1
@@ -66,7 +65,7 @@ include h
 /-- In the context `StarBranchContext`, if the branch-vertex `c` lies on the branch `q`, then
 `PathAttachmentOutcome` holds. Parity forces `p₁` to be complete to the clique at `c` outside the
 rung. -/
-theorem pathAttachmentOutcome_of_branch_vertex_on_branch [Finite V] (hcq : c ∈ q) :
+theorem pathAttachmentOutcome_of_branch_vertex_on_branch (hcq : c ∈ q) :
     PathAttachmentOutcome G n H K φ N P p₁ p₂ := by
   classical
   obtain ⟨b, Q, hQ, hfrom, hQeq, hb⟩ := orient_incident h hcq
@@ -105,7 +104,7 @@ theorem pathAttachmentOutcome_of_branch_vertex_on_branch [Finite V] (hcq : c ∈
       rw [← hRq, hinter]
     simpa only [hRq] using edges_except_overlap h hoverlap
 
-private theorem two_adjacent_neighbors [Finite V] (hcq : c ∉ q) :
+private theorem two_adjacent_neighbors (hcq : c ∉ q) :
     ∃ r s : V, r ∈ edgeImage φ (trackEdges q) ∧ s ∈ edgeImage φ (trackEdges q) ∧
       G.Adj r s ∧ ∀ x ∈ K, G.Adj p₂ x ↔ x = r ∨ x = s := by
   classical
@@ -144,7 +143,7 @@ private theorem two_adjacent_neighbors [Finite V] (hcq : c ∉ q) :
     · exact hpr
     · exact hps
 
-private theorem complete_star [Finite V] (hcq : c ∉ q) {r s : V}
+private theorem complete_star (hcq : c ∉ q) {r s : V}
     (hr : r ∈ edgeImage φ (trackEdges q)) (hs : s ∈ edgeImage φ (trackEdges q))
     (hrs : G.Adj r s) (hneighbors : ∀ x ∈ K, G.Adj p₂ x ↔ x = r ∨ x = s) :
     ∀ x ∈ N c, G.Adj p₁ x := by
@@ -168,7 +167,7 @@ private theorem complete_star [Finite V] (hcq : c ∉ q) {r s : V}
     · exact hh' hh.1
     · exact hh' hh.2
 
-private theorem nonincident [Finite V] (hcq : c ∉ q) :
+private theorem nonincident (hcq : c ∉ q) :
     PathAttachmentOutcome G n H K φ N P p₁ p₂ := by
   obtain ⟨r, s, hr, hs, hrs, hneighbors⟩ := two_adjacent_neighbors h hcq
   obtain ⟨d, hd, hNd⟩ := adjacent_pair_star h hr hs hrs
@@ -187,7 +186,7 @@ private theorem nonincident [Finite V] (hcq : c ∉ q) :
 omit h in
 /-- If the attachments of `F \ {p₂}` lie at the branch-vertex `c` and those of `F \ {p₁}` lie in the
 branch `q`, then `PathAttachmentOutcome` holds for `P`. -/
-theorem pathAttachmentOutcome_of_branch_vertex_branch_attachments [Finite V]
+theorem pathAttachmentOutcome_of_branch_vertex_branch_attachments
     (hready : IsNonlocalAttachmentPath G m J n H K φ N F P p₁ p₂)
     (hc : c ∈ branchVertices H) (hq : IsBranch H q)
     (hX₁ : {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,

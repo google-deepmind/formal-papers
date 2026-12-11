@@ -195,7 +195,6 @@ theorem false_of_component_attachments_ac_or_bd [Finite V] {G : SimpleGraph V} {
     (hatt : (∀ w ∈ attachments G F₁ (A ∪ B ∪ C ∪ D), w ∈ A ∪ C) ∨
       (∀ w ∈ attachments G F₁ (A ∪ B ∪ C ∪ D), w ∈ B ∪ D)) :
     False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨⟨⟨dAB, dAC, dAD, dBC, dBD, dCD⟩, -⟩, -, -⟩ := hcube.1
   have hFmin : ∀ v ∈ F, MinorForCube G A B C D v := by intro v hv; rw [hFdef] at hv; exact hv

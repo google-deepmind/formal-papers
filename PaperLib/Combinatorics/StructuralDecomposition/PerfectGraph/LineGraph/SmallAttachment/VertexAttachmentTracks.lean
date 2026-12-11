@@ -40,9 +40,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- If no interior edge of the track `q` maps to an attachment of `y`, then `y` has no neighbour in
 the interior of `trackRung φ q hqt`. -/
 private theorem not_adj_interior_trackRung
@@ -85,7 +84,6 @@ private theorem not_adj_interior_trackRung
   rw [← hRk, hkz]
   exact hadj.symm
 
-omit [Fintype V] [DecidableEq V] in
 /-- Let `G` be Berge and let `y` be a vertex outside the appearance. Then the attachments of `y`,
 read as edges of `H`, have no even track between them, as in `NoEvenTrackBetweenEdges`. -/
 theorem noEvenTrackBetweenEdges_attachments_of_vertex

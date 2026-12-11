@@ -47,9 +47,7 @@ theorem exists_formsLineGraph_with_rung {V U : Type*} [Finite V] [Finite U]
     (u v : U) (huv : J.Adj u v) (R₀ : List V) (hR₀ : IsUVRung G J S N u v R₀) :
     ∃ (n : ℕ) (H : SimpleGraph (Fin n)) (R : U → U → List V),
       FormsLineGraph G J S N R H ∧ R u v = R₀ := by
-  have := Fintype.ofFinite U
   classical
-  have := Fintype.ofFinite V
   -- Choose an `ij`-rung for each edge `ij` of `J`, with the prescribed rung `R₀` at `uv`.
   -- Reversing the edge reverses the rung.
   obtain ⟨R, hR, hRrev, hRuv⟩ :=

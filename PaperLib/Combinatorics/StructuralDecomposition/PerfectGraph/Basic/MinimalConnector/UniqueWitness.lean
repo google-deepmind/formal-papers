@@ -45,7 +45,6 @@ theorem eq_witness_of_connected_delete
       (∀ j : Fin 3, ∃ x ∈ S, x ∈ N j) → F.ncard ≤ S.ncard)
     (i : Fin 3) (hconnected : ConnectedSet G (F \ {v i})) :
     ∀ w ∈ F, w ∈ N i → w = v i := by
-  have := Fintype.ofFinite V
   classical
   intro w hwF hwN
   by_contra hwi

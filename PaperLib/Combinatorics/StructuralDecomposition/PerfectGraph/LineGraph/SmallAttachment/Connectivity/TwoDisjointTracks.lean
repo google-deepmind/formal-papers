@@ -42,13 +42,12 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*} [DecidableEq W] {Γ : SimpleGraph W}
+variable {W : Type*} {Γ : SimpleGraph W}
 
 /-- Deleting any one vertex leaves every pair of the remaining vertices joined. -/
 @[expose] def NoCutvertex (Γ : SimpleGraph W) : Prop :=
   ∀ z p r : W, p ≠ z → r ≠ z → ReachableIn Γ ({z}ᶜ : Set W) p r
 
-omit [DecidableEq W] in
 /-- A track between two distinct vertices, avoiding a prescribed third vertex. -/
 private theorem exists_track_avoiding (h2 : NoCutvertex Γ) {z p r : W}
     (hp : p ≠ z) (hr : r ≠ z) :
@@ -58,7 +57,6 @@ private theorem exists_track_avoiding (h2 : NoCutvertex Γ) {z p r : W}
   obtain ⟨R, hR, hRsupp, -⟩ := exists_track_of_walk wlk
   exact ⟨R, hR, fun hmem => (hwlk z (hRsupp z hmem)) rfl⟩
 
-omit [DecidableEq W] in
 /-- The elements of a track are its two ends and its internal vertices. -/
 private theorem mem_track_cases {t : List W} {a b x : W} (ht : IsTrackFrom Γ t a b)
     (hx : x ∈ t) (hxa : x ≠ a) (hxb : x ≠ b) : x ∈ trackInterior t := by
@@ -68,7 +66,6 @@ private theorem mem_track_cases {t : List W} {a b x : W} (ht : IsTrackFrom Γ t 
   · exact hxa h
   · exact hxb h
 
-omit [DecidableEq W] in
 /-- **The rerouting step.**  Two tracks from `u` to `w` meeting only at their ends, a neighbour
 `v` of `w` off the second track, and a track from `v` to a vertex `z ≠ w` of the first track
 which meets the two tracks only at `z` (and at `v`), assemble into two tracks from `u` to `v`
@@ -224,7 +221,6 @@ private theorem two_tracks_of_reroute {W : Type*} {Γ : SimpleGraph W} (h2 : NoC
       (fun x hx hx' => hmeet x (Or.inr hx) hx')
       (fun x hx hx' => Or.inl (hmeet x (Or.inl hx) hx'))
 
-omit [DecidableEq W] in
 /-- **Whitney's induction.**  If every vertex has two distinct neighbours and deleting any one
 vertex leaves the rest connected, then any two distinct vertices joined by a track of at most
 `nn` vertices are joined by two tracks meeting only at those two vertices. -/
@@ -310,7 +306,6 @@ private theorem two_tracks (h2 : NoCutvertex Γ) (hdeg : ∀ x y : W, ∃ p : W,
       · exact step hR₀ hP₀ hd₀' hwv hvP htriv hvR hwv.ne' (by simp) (by simp)
       exact two_tracks_of_reroute h2 hgt ht hlen huv hge htl hwv hwu hP₀ hR₀ hd₀ hd₀' htriv hvP hvR
 
-omit [DecidableEq W] in
 /-- **Two internally disjoint tracks.**  A graph in which every vertex has two distinct
 neighbours and in which deleting any one vertex leaves the rest connected has, for any two
 distinct vertices, two tracks between them meeting only at those two vertices. -/

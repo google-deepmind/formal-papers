@@ -46,7 +46,6 @@ namespace PaperLib.PerfectGraph
 private theorem cliqueNum_union_le_add {V : Type*} [Finite V]
     (G : SimpleGraph V) {A B : Set V} (hABdisj : Disjoint A B) :
     (G.induce (A ∪ B)).cliqueNum ≤ (G.induce A).cliqueNum + (G.induce B).cliqueNum := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨RAB, hRABsub, hRABclique, hRABcard⟩ := exists_clique_card_eq_cliqueNum G (A ∪ B)
   let RA' := RAB.filter (fun x ↦ x ∈ A)
@@ -85,7 +84,6 @@ private theorem card_add_le_cliqueNum_of_complete {V : Type*} [Finite V]
     (R : Finset V) (hRsub : (↑R : Set V) ⊆ A ∪ B) (hRclique : G.IsClique (↑R : Set V))
     (hcross : ∀ c ∈ Csub, ∀ a ∈ R, G.Adj c.1 a) :
     Csub.card + R.card ≤ G.cliqueNum := by
-  have := Fintype.ofFinite V
   classical
   let valEmb : ↥((A ∪ B)ᶜ) ↪ V := ⟨Subtype.val, Subtype.val_injective⟩
   let Cold : Finset V := Csub.map valEmb

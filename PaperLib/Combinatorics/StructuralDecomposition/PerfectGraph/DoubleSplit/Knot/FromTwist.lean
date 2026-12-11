@@ -111,8 +111,8 @@ theorem isSRung_reverse {G : SimpleGraph V} {S : Set V × Set V × Set V} {p : L
     (h : IsSRung G S p) : IsSRung G (reverseStrip S) p.reverse := by
   obtain ⟨A, C, B⟩ := S
   obtain ⟨a, b, hpath, ha, hb, htail, hdrop, hint⟩ := h
-  have hnd : p.Nodup := path_nodup hpath.1
-  have hne : p ≠ [] := path_ne_nil hpath.1
+  have hnd : p.Nodup := hpath.1.nodup
+  have hne : p ≠ [] := hpath.1.ne_nil
   have hndr : p.reverse.Nodup := by simpa using hnd
   have hner : p.reverse ≠ [] := by simpa using hne
   have hlast : p.getLast hne = b := by

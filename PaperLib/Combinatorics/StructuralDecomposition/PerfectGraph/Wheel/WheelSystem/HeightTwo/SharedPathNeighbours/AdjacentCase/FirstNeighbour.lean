@@ -37,9 +37,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 /-- Let `G` be Berge and let `P` be a path from `a` to `b` with at least three vertices. Let `z`,
 `u` and `y` be vertices off `P`, where `z` is adjacent to `u` and `y` and to no internal vertex of
 `P`. Suppose `y` is adjacent to `a` but not to `u`, and `u` is adjacent to the second vertex of `P`

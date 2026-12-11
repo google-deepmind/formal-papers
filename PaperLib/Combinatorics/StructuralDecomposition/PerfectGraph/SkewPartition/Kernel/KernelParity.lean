@@ -64,7 +64,6 @@ theorem balancedSkewPartition_of_kernel_parity [Finite V] (G : SimpleGraph V) (h
       ∃ p : List V, IsAntipathFrom G p u v ∧ (∀ x ∈ interior p, x ∈ B) ∧
         Even (pathLength p)) :
     AdmitsBalancedSkewPartition G := by
-  have := Fintype.ofFinite V
   classical
   by_contra hcon
   obtain ⟨-, hWanti, hWB, A₀, hA₀, hnoWcomp⟩ := hW

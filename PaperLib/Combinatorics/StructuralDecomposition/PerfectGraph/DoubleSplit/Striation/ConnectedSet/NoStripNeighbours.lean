@@ -44,9 +44,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Given a path `R` on `F` whose distinct ends `r, s` are separated on an antirung `Qb` of `T jb`,
 propagate the end-copying and interior anticompleteness properties to any other antirung `Qk`. -/
 private theorem propagate_copy_to_antirung [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
@@ -77,7 +76,6 @@ private theorem propagate_copy_to_antirung [Finite V] {Gx : SimpleGraph V} {m n 
       a ∈ Sx.1 ∧ b ∈ Sx.2.2 ∧
       (Gx.Adj r z ↔ Gx.Adj a z) ∧ (Gx.Adj s z ↔ Gx.Adj b z)) ∧
     (∀ v ∈ interior R, ∀ z ∈ Qk, ¬ Gx.Adj v z) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨zA, hzAQ, hrzA, -⟩ := hsepA
   obtain ⟨zB, hzBQ, hszB, -⟩ := hsepB
@@ -132,7 +130,6 @@ private theorem propagate_copy_to_antirung [Finite V] {Gx : SimpleGraph V} {m n 
     · obtain ⟨A, C, B⟩ := Sx; exact hd
     · obtain ⟨A, C, B⟩ := Sx; exact hc
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge with no appearance of a `K₄`-enlargement in `G` or its complement and no
 overshadowed appearance of `K₄` in either, and let `(S, T)` be a striation. Let `F` be a connected
 set off the striation such that every connected subset of `F` with nonlocal attachments equals `F`.
@@ -168,7 +165,6 @@ theorem oddPath_copying_ends_of_no_strip_neighbours [Finite V] {Gx : SimpleGraph
           (Gx.Adj r z ↔ Gx.Adj a z) ∧ (Gx.Adj s z ↔ Gx.Adj b z)) ∧
       (∀ k : Fin n,
         Gx.IsAntiCompleteBetween {v : V | v ∈ interior R} (stripVertices (T k))) := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨-, hantis, -, -, -, -, -, hm2, hn2, -⟩ := id hL
   let i₀ : Fin m := ⟨0, by omega⟩

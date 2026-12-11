@@ -37,9 +37,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- If a graph `G` in `F₅` contains a double diamond as an induced subgraph, then `G` or its
 complement admits a proper 2-join, or `G` admits a balanced skew partition. This is statement 14.3
 of Chudnovsky, Robertson, Seymour and Thomas (2006). -/
@@ -47,7 +46,6 @@ theorem proper2Join_or_balancedSkewPartition_of_doubleDiamond [Finite V] (G : Si
     InF5 G)
     (hdd : ∃ a₁ a₂ a₃ a₄ b₁ b₂ b₃ b₄ : V, IsDoubleDiamond G a₁ a₂ a₃ a₄ b₁ b₂ b₃ b₄) :
     (AdmitsProper2Join G ∨ AdmitsProper2Join Gᶜ) ∨ AdmitsBalancedSkewPartition G := by
-  have := Fintype.ofFinite V
   classical
   by_contra hcon
   -- Assume `G` and `Gᶜ` have no proper 2-join and `G` has no balanced skew partition.

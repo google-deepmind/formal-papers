@@ -37,16 +37,15 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V U W : Type*} [Fintype V] [DecidableEq V] [Fintype U] [Fintype W]
+variable {V U W : Type*}
   {G : SimpleGraph V} {J : SimpleGraph U} {S : U → U → Set V} {N : U → Set V}
   {R : U → U → List V} {r : U → U → V} {H : SimpleGraph W}
 
-omit [Fintype U] [DecidableEq V] [Fintype V] [Fintype W] in
 /-- Let `(S, N)` be a `J`-strip system with `J` 3-connected, and let a symmetric choice of rungs `R`
 with named ends `r` form `L(H)` through `phi`. Then there is an injective map `ι` from the vertices
 of `J` onto the branch-vertices of `H` such that, for every vertex `u` of `J` and every edge `e` of
 `H`, the vertex `ι u` lies on `e` exactly when `phi e` lies in `N u`. -/
-theorem incidence_dictionary [Finite U] [Finite V] [Finite W] (hJ : IsKConnected J 3)
+theorem incidence_dictionary [Finite U] [Finite W] (hJ : IsKConnected J 3)
     (hSN : IsJStripSystem G J S N)
     (hForms : FormsLineGraph G J S N R H) (h : RungEnds G J S N R r)
     (hsym : ∀ u v, J.Adj u v → R v u = (R u v).reverse)
@@ -54,10 +53,7 @@ theorem incidence_dictionary [Finite U] [Finite V] [Finite W] (hJ : IsKConnected
       G.induce (⋃ (u : U) (v : U) (_ : J.Adj u v), {x | x ∈ R u v})) :
     ∃ ι : U → W, Function.Injective ι ∧ Set.range ι = branchVertices H ∧
       ∀ u (e : H.edgeSet), ι u ∈ (e : Sym2 W) ↔ (phi e : V) ∈ N u := by
-  have := Fintype.ofFinite U
   classical
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
   obtain ⟨ι, E, hinj, hrange, hEedge, hinc, -, hmap⟩ :=
     exists_rung_end_dictionary_of_iso G J hJ S N hSN H R hForms phi
   have hmap' : ∀ u v (huv : J.Adj u v), (phi ⟨E u v, hEedge u v huv⟩ : V) = r u v :=
@@ -96,7 +92,6 @@ theorem incidence_dictionary [Finite U] [Finite V] [Finite W] (hJ : IsKConnected
     subst w
     exact step v hvw.symm (by simpa [hsym v u hvw] using hx)
 
-omit [Fintype V] [DecidableEq V] [Fintype U] [Fintype W] in
 /-- Two selected rung ends in `X` give two incident `X`-edges at the corresponding
 branch vertex. This form uses the incidence dictionary without naming each end-edge. -/
 theorem fork_incident_nontrivial (hSN : IsJStripSystem G J S N)

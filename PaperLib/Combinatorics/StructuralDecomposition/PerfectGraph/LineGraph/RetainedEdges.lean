@@ -46,14 +46,13 @@ def retainedEdgeGraph {W : Type*} (H : SimpleGraph W) (X : Set H.edgeSet) : Simp
 is an isomorphism from the line graph of `H` restricted to `X` to the line graph of
 `retainedEdgeGraph H X` that keeps each edge. If `H` is bipartite, so is `retainedEdgeGraph H X`. -/
 theorem exists_iso_induce_lineGraph_retainedEdgeGraph
-    {W : Type*} [Finite W]
+    {W : Type*}
     (H : SimpleGraph W) (X : Set H.edgeSet) :
     retainedEdgeGraph H X ≤ H ∧
       ∃ φ : (H.lineGraph).induce X ≃g (retainedEdgeGraph H X).lineGraph,
         (∀ e : X, (φ e).val = e.val.val) ∧
           (H.IsBipartite → (retainedEdgeGraph H X).IsBipartite) := by
   classical
-  have := Fintype.ofFinite W
   let S : Set (Sym2 W) :=
     {e : Sym2 W | ∃ he : e ∈ H.edgeSet, (⟨e, he⟩ : H.edgeSet) ∈ X}
   have hret : retainedEdgeGraph H X = SimpleGraph.fromEdgeSet S := rfl

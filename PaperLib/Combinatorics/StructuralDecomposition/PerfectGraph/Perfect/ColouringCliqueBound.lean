@@ -42,7 +42,6 @@ theorem chromaticNumber_eq_cliqueNum_of_colorable_of_clique
       K.IsClique (↑Q : Set W) ∧ Q.card = k) :
     K.chromaticNumber = (K.cliqueNum : ℕ∞) := by
   classical
-  have := Fintype.ofFinite W
   obtain ⟨Q, hQclique, hQcard⟩ := hclique
   apply le_antisymm
   · calc

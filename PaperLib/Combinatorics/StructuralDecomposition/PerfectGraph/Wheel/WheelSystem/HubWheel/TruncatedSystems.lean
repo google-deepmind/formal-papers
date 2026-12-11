@@ -41,9 +41,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `(z, A₀)` be a frame, and let `Y` be a hub for `x₀, …, x_{t+1}` with `t
 ≥ 1`. If `x₀, x₁, x_{t+1}` is a wheel system and every member of `Y` has a neighbour in `A₁ ∪
 {x_{t+1}}`, then there is a wheel with hub `Y`. This follows from the height-two theorem. -/
@@ -57,7 +56,6 @@ theorem exists_wheel_of_height_two_truncation [Finite V] {G : SimpleGraph V} (hG
     (hnbr : ∀ y ∈ Y, ∃ a ∈ (wheelSystemA G z A₀ x 1 ∪ {x (t + 1)} : Set V), G.Adj y a) :
     ∃ C : List V, IsWheel G C Y := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hz, hxj⟩ := not_mem_hub_of_isHubForWheelSystem hhub
   obtain ⟨hws, hYne, hYanti, hYsub, hzc, hxc, hxnc⟩ := hhub
   have hA1 : wheelSystemA G z A₀ x' 1 = wheelSystemA G z A₀ x 1 :=
@@ -91,7 +89,6 @@ theorem exists_wheel_of_height_two_truncation [Finite V] {G : SimpleGraph V} (hG
       hnb).2
   exact ⟨C, hC⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₈`, let `(z, A₀)` be a frame, let `2 ≤ r ≤ t`, and let `Y` be a hub for the
 truncation `x₀, …, x_r, x_{t+1}`. Suppose at most one member of `Y` has no neighbour in `A₁`, and
 every member of `Y` has a neighbour in `A_r ∪ {x_{t+1}}`. If there is no wheel with hub `Y`, then
@@ -107,7 +104,6 @@ theorem exists_adj_last_term_of_truncation [Finite V] {G : SimpleGraph V} (hG : 
     (hno : ¬ ∃ C : List V, IsWheel G C Y) :
     ∃ a ∈ wheelSystemA G z A₀ x (r - 1), G.Adj (x (t + 1)) a := by
   classical
-  have := Fintype.ofFinite V
   by_contra hcon
   push Not at hcon
   have hAprev : wheelSystemA G z A₀ x' (r - 1) = wheelSystemA G z A₀ x (r - 1) :=
@@ -138,7 +134,6 @@ theorem exists_adj_last_term_of_truncation [Finite V] {G : SimpleGraph V} (hG : 
       subst ha
       exact absurd hya (hanti (x (t + 1)) (Or.inr htop.symm))
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `(z, A₀)` be a frame, let `2 ≤ r ≤ t`, and let `Y` be a hub for the
 truncation `x₀, …, x_r, x_{t+1}`. If `x_{t+1}` has a neighbour in `A_{r−1}` and there is no wheel
 with hub `Y`, then `x_{t+1}` is not `X_{r−1}`-complete. Otherwise the truncation would be a
@@ -153,7 +148,6 @@ theorem not_vertexComplete_last_term_of_truncation [Finite V] {G : SimpleGraph V
     (hno : ¬ ∃ C : List V, IsWheel G C Y) :
     ¬ VertexComplete G (x (t + 1)) (wheelSystemX x (r - 1)) := by
   classical
-  have := Fintype.ofFinite V
   intro hc
   have hidx : r + 1 - 2 = r - 1 := by omega
   have hAprev : wheelSystemA G z A₀ x' (r + 1 - 2) = wheelSystemA G z A₀ x (r - 1) := by

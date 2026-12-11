@@ -82,7 +82,6 @@ theorem exists_strong_staircase_of_long_odd_prism
       StronglyMaximalStaircase H A C B a₀ R₀ b₀ ∧
       Odd (pathLength R₀) ∧
       3 ≤ pathLength R₀ := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨s, t, R₁, R₂, R₃, hlong, hoddPrism⟩ := hprism
   have hinitial := exists_isStaircase_of_long_odd_prism G hG hlong hoddPrism
@@ -98,7 +97,7 @@ theorem exists_strong_staircase_of_long_odd_prism
   have hℳbdd : BddAbove ℳ := by
     refine ⟨Nat.card V, ?_⟩
     rintro n ⟨H, A, C, B, a₀, b₀, R₀, -, -, rfl⟩
-    exact ncard_le_card _
+    exact Set.ncard_le_card _
   obtain ⟨H, A, C, B, a₀, b₀, R₀, hHG, hstairs, hcard⟩ : sSup ℳ ∈ ℳ :=
     Nat.sSup_mem hℳne hℳbdd
   have hmaxCard : ∀ (H' : SimpleGraph V) (A' C' B' : Set V)

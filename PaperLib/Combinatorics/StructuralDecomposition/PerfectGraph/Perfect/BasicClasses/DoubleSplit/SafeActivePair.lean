@@ -154,7 +154,7 @@ and let `X` be a set of vertices. Call `j` active if `c j` or `d j` lies in `X`.
 here, the graph induced on `X` has a colouring and a clique of the same size, both indexed by the
 active `j`. -/
 theorem exists_coloring_and_clique_of_safe_pairs
-    {W : Type*} [Finite W]
+    {W : Type*}
     (K : SimpleGraph W)
     (m n : ℕ)
     (a b : Fin m → W) (c d : Fin n → W)
@@ -182,7 +182,6 @@ theorem exists_coloring_and_clique_of_safe_pairs
           ∃ y : W, y ∈ X ∧ (y = c j ∨ y = d j) ∧ K.Adj z y) →
     (K.induce X).Colorable q ∧
       ∃ Q : Finset X, (K.induce X).IsClique (↑Q : Set X) ∧ Q.card = q := by
-  have := Fintype.ofFinite W
   intro J q hJne hnouniv
   have hJmem : ∀ j : Fin n, j ∈ J ↔ (c j ∈ X ∨ d j ∈ X) := by
     intro j

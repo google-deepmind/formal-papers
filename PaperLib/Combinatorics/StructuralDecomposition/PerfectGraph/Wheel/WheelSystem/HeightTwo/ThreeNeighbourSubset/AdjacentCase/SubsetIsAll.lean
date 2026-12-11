@@ -44,9 +44,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Derives a contradiction when `x 2` is adjacent to `y` and no proper anticonnected subset of `Y`
 containing `y` still has a vertex nonadjacent to `x 2`. -/
 private theorem minimalHubContradiction [Finite V] (G : SimpleGraph V) (hG : InF7 G) (z : V)
@@ -63,7 +62,6 @@ private theorem minimalHubContradiction [Finite V] (G : SimpleGraph V) (hG : InF
     (h2y : G.Adj (x 2) y)
     (hminhub : ∀ Y₀ : Set V, Y₀ ⊆ Y → y ∈ Y₀ → AnticonnectedSet G Y₀ →
       (∃ v ∈ Y₀, ¬ G.Adj v (x 2)) → Y₀ = Y) : False := by
-  have := Fintype.ofFinite V
   classical
   have ⟨_, hYanti, _, _, hYx2, hYn2⟩ := hHyp
   -- Since `x 2` is not `Y`-complete, some `v ∈ Y` is nonadjacent to `x 2`, and `v ≠ y`.
@@ -102,7 +100,6 @@ private theorem minimalHubContradiction [Finite V] (G : SimpleGraph V) (hG : InF
   · exact hleft.2 h2y
   · exact hznot (fun q hq => hzY q hq.1)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Derives a contradiction when `y` has a unique neighbour `f` in `A` and `x 2` is adjacent to `y`.
 -/
 private theorem uniqueNeighbourContradiction [Finite V] (G : SimpleGraph V) (hG : InF7 G) (z : V)
@@ -118,7 +115,6 @@ private theorem uniqueNeighbourContradiction [Finite V] (G : SimpleGraph V) (hG 
     (hcex : ¬ HeightTwoConclusion G z A₀ x Y)
     (h2y : G.Adj (x 2) y)
     {f : V} (hyuniq : ∀ a ∈ A, G.Adj y a → a = f) : False := by
-  have := Fintype.ofFinite V
   classical
   refine minimalHubContradiction G hG z A₀ hframe x hws Y hHyp ih y hyY hyz hY0 A hA
     hcex h2y ?_
@@ -132,7 +128,6 @@ private theorem uniqueNeighbourContradiction [Finite V] (G : SimpleGraph V) (hG 
       Y₀ hsub hanti hx2c hcard0
   exact hcd ((hyuniq c hcA (hcY y hyY₀).symm).trans (hyuniq d hdA (hdY y hyY₀).symm).symm)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system for the frame `(z, A₀)`, and let `Y`
 satisfy the hypotheses of the height-two theorem. Assume the theorem holds for every smaller hub,
 also inside induced subgraphs. Let `y ∈ Y` be adjacent to `z` with `Y₀ = Y \ {y}` empty or
@@ -155,7 +150,6 @@ theorem eq_of_connected_subset_of_adj_third_term [Finite V] (G : SimpleGraph V) 
     ∀ F : Set V, F ⊆ A → ConnectedSet G F →
       (∃ a ∈ F, G.Adj (x 0) a) → (∃ a ∈ F, G.Adj (x 1) a) → (∃ a ∈ F, G.Adj (x 2) a) →
       F = A := by
-  have := Fintype.ofFinite V
   classical
   intro F hFA hFconn hF0 hF1 hF2
   by_contra hFne

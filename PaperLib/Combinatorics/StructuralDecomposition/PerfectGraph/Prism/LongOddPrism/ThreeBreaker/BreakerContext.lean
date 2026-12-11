@@ -52,11 +52,10 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-! ### Small facts about a step-connected strip -/
 
-omit [Fintype V] [DecidableEq V] in
 /-- If `S` is an induced path from `w₀` to `w₁` and `z` is off `S` and adjacent on `S` exactly to
 `w₀`, then `z :: S` is an induced path from `z` to `w₁`. -/
 theorem isPathFrom_cons_of_adj_head_only {G : SimpleGraph V} {S : List V} {w₀ w₁ z : V}
@@ -72,7 +71,6 @@ theorem isPathFrom_cons_of_adj_head_only {G : SimpleGraph V} {S : List V} {w₀ 
       exact (hadj y hy).trans ⟨fun h => ⟨rfl, h⟩, And.right⟩)
   exact h
 
-omit [Fintype V] [DecidableEq V] in
 /-- Every `B`-complete vertex lies outside the strip. -/
 private theorem bComplete_not_mem_strip' {G : SimpleGraph V} {A C B : Set V}
     (hS : StepConnected G A C B) {v : V} (hv : VertexComplete G v B) :
@@ -93,19 +91,16 @@ private theorem bComplete_not_mem_strip' {G : SimpleGraph V} {A C B : Set V}
     · exact (Set.disjoint_left.mp hAB hr1.left_mem) (hb1a ▸ hr1.right_mem)
     · exact G.irrefl (hvb ▸ hv v (hvb ▸ hr2.right_mem))
 
-omit [Fintype V] [DecidableEq V] in
 /-- The strip of a maximal staircase with its two end classes swapped. -/
 private theorem stepConnected_swap' {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V} {R₀ : List V}
     (hK : MaximalStaircase G A C B a₀ R₀ b₀) : StepConnected G B C A :=
   (maximalStaircase_swap.mp hK).1.stepConnected
 
-omit [DecidableEq V] [Fintype V] in
 /-- `A ∪ C` is connected. -/
 private theorem nearSideConnected {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V}
     {R₀ : List V} (hK : MaximalStaircase G A C B a₀ R₀ b₀) : ConnectedSet G (A ∪ C) :=
   connectedSet_far_side (stepConnected_swap' hK)
 
-omit [Fintype V] [DecidableEq V] in
 /-- Every vertex of `B` is the far end of some rung. -/
 theorem rung_of_mem_B {G : SimpleGraph V} {A C B : Set V}
     (hS : StepConnected G A C B) {b : V} (hb : b ∈ B) :
@@ -114,7 +109,6 @@ theorem rung_of_mem_B {G : SimpleGraph V} {A C B : Set V}
   have : b = b' := hr.eq_right b hmem hb
   exact ⟨a, p, this ▸ hr⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Every vertex of `B` has a neighbour in `A ∪ C`. -/
 theorem bVertex_has_neighbour_in_AC {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V}
     {R₀ : List V} (hK : MaximalStaircase G A C B a₀ R₀ b₀) :
@@ -124,7 +118,6 @@ theorem bVertex_has_neighbour_in_AC {G : SimpleGraph V} {A C B : Set V} {a₀ b�
 
 /-! ### Right-sequences -/
 
-omit [Fintype V] [DecidableEq V] in
 /-- Adding one vertex at the end of a right-sequence. -/
 theorem rightSequence_snoc {G : SimpleGraph V} {A C B : Set V} {x : List V} {v : V}
     (hx : IsRightSequence G A C B x) (hvx : v ∉ x)
@@ -181,7 +174,6 @@ theorem rightSequence_snoc {G : SimpleGraph V} {A C B : Set V} {x : List V} {v :
       rw [htake i (by omega), hix, List.take_length]
       exact hy
 
-omit [Fintype V] [DecidableEq V] in
 /-- A right-sequence of maximum length. -/
 theorem exists_max_rightSequence [Finite V] {G : SimpleGraph V} {A C B : Set V} {x₀ : List V}
     (h : IsRightSequence G A C B x₀) :
@@ -207,7 +199,6 @@ theorem exists_max_rightSequence [Finite V] {G : SimpleGraph V} {A C B : Set V} 
 Following predecessors from the earliest nonneighbour of a vertex in `x` until the first term that
 fails a predicate `LD` yields an antipath. -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- The chain of predecessors starting at `x[i]`, stopped at the first term failing `LD`.
 It is an antipath because each predecessor is the earliest nonneighbour. -/
 private theorem exists_predecessor_chain' {G : SimpleGraph V} {A C B : Set V} {x : List V}
@@ -297,17 +288,15 @@ private theorem exists_predecessor_chain' {G : SimpleGraph V} {A C B : Set V} {x
         fun w hw hwne => absurd (List.mem_singleton.mp hw) hwne,
         hLDi⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- For a vertex `v` off the right-sequence and not complete to it, there is an antipath from `v`
 into the right-sequence whose interior consists of terms satisfying `LD` and whose far end is a term
 failing `LD`. -/
-theorem exists_chain_from_vertex [Finite V] {G : SimpleGraph V} {A C B : Set V} {x : List V}
+theorem exists_chain_from_vertex {G : SimpleGraph V} {A C B : Set V} {x : List V}
     (hx : IsRightSequence G A C B x) (LD : V → Prop)
     (hLD : ∀ w : V, LD w → VertexComplete G w A)
     {v : V} (hvx : v ∉ x) (hvnc : ¬ VertexComplete G v {y : V | y ∈ x}) :
     ∃ (Q : List V) (z : V), IsAntipathFrom G Q v z ∧ z ∈ x ∧
       (∀ w ∈ interior Q, w ∈ x ∧ LD w) ∧ ¬ LD z := by
-  have := Fintype.ofFinite V
   classical
   -- the earliest nonneighbour of `v` in `X`
   have hex : ∃ k : ℕ, ∃ hk : k < x.length, ¬ G.Adj v (x[k]'hk) := by
@@ -351,8 +340,8 @@ theorem exists_chain_from_vertex [Finite V] {G : SimpleGraph V} {A C B : Set V} 
       subst hyh
       exact (SimpleGraph.compl_adj G _ _).mpr
         ⟨fun hcon => hvx (hcon ▸ List.getElem_mem hi₀x), hi₀adj⟩
-  have hpath : IsPathFrom Gᶜ (v :: L) v (x[j]'hj) := isPathFrom_cons_of_adj_head_only (G :=
-      Gᶜ) hL hvnotL hcons
+  have hpath : IsPathFrom Gᶜ (v :: L) v (x[j]'hj) := isPathFrom_cons_of_adj_head_only
+      (G := Gᶜ) hL hvnotL hcons
   refine ⟨v :: L, x[j]'hj, hpath, List.getElem_mem hj, ?_, hnLD⟩
   intro w hw
   rw [mem_interior_iff_of_pathFrom hpath] at hw
@@ -361,7 +350,6 @@ theorem exists_chain_from_vertex [Finite V] {G : SimpleGraph V} {A C B : Set V} 
   · exact absurd rfl hwv
   · exact ⟨hmemx w hwL, hLD' w hwL hwz⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- The two ends of a path of length `≥ 2` are nonadjacent. -/
 private theorem ends_not_adj {G : SimpleGraph V} {p : List V} {u v : V} (h : IsPathFrom G p u v)
     (hlen : 2 ≤ pathLength p) : ¬ G.Adj u v := by
@@ -374,7 +362,6 @@ private theorem ends_not_adj {G : SimpleGraph V} {p : List V} {u v : V} (h : IsP
 
 /-! ### Where the terms of the right-sequence live -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- A `B`-complete vertex adjacent to `a₀` lies outside the staircase. -/
 private theorem not_mem_staircaseVertices {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V}
     {R₀ : List V} (hK : IsStaircase G A C B a₀ R₀ b₀)
@@ -394,7 +381,6 @@ private theorem not_mem_staircaseVertices {G : SimpleGraph V} {A C B : Set V} {a
 
 /-! ### Major vertices -/
 
-omit [Fintype V] [DecidableEq V] in
 /-- A major vertex is not minor. -/
 private theorem not_minor_of_major {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V} {R₀ : List V}
     (hK : IsStaircase G A C B a₀ R₀ b₀) {v : V}
@@ -419,7 +405,6 @@ private theorem not_minor_of_major {G : SimpleGraph V} {A C B : Set V} {a₀ b�
     · exact (Set.disjoint_left.mp hSC.disjoint.1 hp) hpB
     · exact hban.isRightStar.notMem (Or.inl (Or.inl ((hpb : p = b₀) ▸ hp)))
 
-omit [DecidableEq V] [Fintype V] in
 /-- Suppose `G` is Berge with no appearance of `K₄`, no even prism, no 1-breaker and no 2-breaker. A
 major vertex outside a maximal staircase is left-diagonal, right-diagonal or central. -/
 theorem diagonal_or_central_of_major [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
@@ -432,7 +417,6 @@ theorem diagonal_or_central_of_major [Finite V] {G : SimpleGraph V} (hG : IsBerg
     LeftDiagonal G A C B R₀ b₀ v ∨ RightDiagonal G A C B a₀ R₀ v ∨
       CentralForStaircase G A C B a₀ R₀ b₀ v := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨i, hi, -⟩ :=
     existsUnique_staircase_vertex_case G hG hK4 hprism h1br A C B a₀ b₀ R₀ hK
         v hv
@@ -453,14 +437,14 @@ theorem diagonal_or_central_of_major [Finite V] {G : SimpleGraph V} (hG : IsBerg
 right-sequence `x` of maximum length. -/
 structure ThreeBreakerContext (G : SimpleGraph V) (A C B : Set V) (a₀ b₀ : V) (R₀ : List V)
     (x : List V) : Prop where
-  berge : IsBerge G
-  noK4 : ¬ Appears G (⊤ : SimpleGraph (Fin 4))
-  noPrism : ¬ ∃ (s t : Fin 3 → V) (R₁ R₂ R₃ : List V), IsEvenPrism G s t R₁ R₂ R₃
-  no1br : ¬ ∃ A' C' B' F Q : Set V, IsOneBreaker G A' C' B' F Q
-  no2br : ¬ ∃ (A' C' B' : Set V) (a' : V) (R' : List V) (b' : V) (Q : Set V),
+  isBerge : IsBerge G
+  not_appears_K4 : ¬ Appears G (⊤ : SimpleGraph (Fin 4))
+  not_exists_isEvenPrism : ¬ ∃ (s t : Fin 3 → V) (R₁ R₂ R₃ : List V), IsEvenPrism G s t R₁ R₂ R₃
+  not_exists_isOneBreaker : ¬ ∃ A' C' B' F Q : Set V, IsOneBreaker G A' C' B' F Q
+  not_exists_isTwoBreaker : ¬ ∃ (A' C' B' : Set V) (a' : V) (R' : List V) (b' : V) (Q : Set V),
       IsTwoBreaker G A' C' B' a' R' b' Q
-  strongMax : StronglyMaximalStaircase G A C B a₀ R₀ b₀
-  rseq : IsRightSequence G A C B x
+  stronglyMaximalStaircase : StronglyMaximalStaircase G A C B a₀ R₀ b₀
+  isRightSequence : IsRightSequence G A C B x
   maximal : ∀ y : List V, IsRightSequence G A C B y → y.length ≤ x.length
   nonempty : x ≠ []
 
@@ -479,106 +463,85 @@ namespace ThreeBreakerContext
 
 variable {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V} {R₀ : List V} {x : List V}
 
-omit [Fintype V] [DecidableEq V] in
 /-- The underlying staircase of the context. -/
 private theorem staircase
-    (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x) : IsStaircase G A C B a₀ R₀ b₀ := c.strongMax.1.1
+    (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x) : IsStaircase G A C B a₀ R₀ b₀ :=
+  c.stronglyMaximalStaircase.1.1
 
-omit [Fintype V] [DecidableEq V] in
 /-- The staircase is maximal. -/
 theorem staircase_maximal (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x) : MaximalStaircase G A C B
     a₀ R₀ b₀ :=
-  c.strongMax.1
+  c.stronglyMaximalStaircase.1
 
-omit [DecidableEq V] [Fintype V] in
 /-- The strip is step-connected. -/
-theorem strip_stepConnected [Finite V] (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x) : StepConnected
+theorem strip_stepConnected (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x) : StepConnected
     G A C B := by
   classical
-  have := Fintype.ofFinite V
   exact c.staircase.stepConnected
 
-omit [DecidableEq V] [Fintype V] in
 /-- The path `a₀-R₀-b₀` is a banister. -/
-theorem R₀_isBanister [Finite V] (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x) : IsBanister G A C B
+theorem R₀_isBanister (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x) : IsBanister G A C B
     a₀ R₀ b₀ := by
   classical
-  have := Fintype.ofFinite V
   exact c.staircase.isBanister
 
-omit [DecidableEq V] [Fintype V] in
 /-- The class `A` is nonempty. -/
-theorem A_nonempty [Finite V] (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x) : A.Nonempty := by
+theorem A_nonempty (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x) : A.Nonempty := by
   classical
-  have := Fintype.ofFinite V
   exact c.strip_stepConnected.nonempty.1
 
-omit [DecidableEq V] [Fintype V] in
 /-- The class `B` is nonempty. -/
-theorem B_nonempty [Finite V] (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x) : B.Nonempty := by
+theorem B_nonempty (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x) : B.Nonempty := by
   classical
-  have := Fintype.ofFinite V
   exact c.strip_stepConnected.nonempty.2
 
-omit [DecidableEq V] [Fintype V] in
 /-- The vertex `a₀` is a left star. -/
-theorem leftStar_a₀ [Finite V] (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x) : IsLeftStar G A C B
+theorem leftStar_a₀ (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x) : IsLeftStar G A C B
     a₀ := by
   classical
-  have := Fintype.ofFinite V
   exact c.R₀_isBanister.isLeftStar
 
-omit [DecidableEq V] [Fintype V] in
 /-- The vertex `b₀` is a right star. -/
-theorem rightStar_b₀ [Finite V] (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x) : IsRightStar G A C
+theorem rightStar_b₀ (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x) : IsRightStar G A C
     B b₀ :=
-  haveI := Fintype.ofFinite V
   open scoped Classical in
   c.R₀_isBanister.isRightStar
 
-omit [DecidableEq V] [Fintype V] in
 /-- Every term of the right-sequence is adjacent to `a₀`. -/
 theorem adj_a₀ [Finite V] (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x) : ∀ v ∈ x, G.Adj v a₀ :=
-  haveI := Fintype.ofFinite V
   open scoped Classical in
-  rightSequence_adj_left_end G c.berge c.noK4 c.noPrism c.no1br c.no2br
-    A C B a₀ b₀ R₀ c.strongMax x c.rseq
+  rightSequence_adj_left_end G c.isBerge c.not_appears_K4 c.not_exists_isEvenPrism
+    c.not_exists_isOneBreaker c.not_exists_isTwoBreaker A C B a₀ b₀ R₀ c.stronglyMaximalStaircase x
+    c.isRightSequence
 
-omit [Fintype V] [DecidableEq V] in
 /-- Every term of the right-sequence is complete to `B`. -/
 theorem vertexComplete_B (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x) : ∀ v ∈ x, VertexComplete G
     v B :=
-  c.rseq.1.2
+  c.isRightSequence.1.2
 
-omit [DecidableEq V] [Fintype V] in
 /-- No term of the right-sequence is a vertex of the staircase. -/
 theorem x_not_mem_staircase [Finite V] (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x) :
     ∀ v ∈ x, v ∉ staircaseVertices A C B R₀ :=
   fun v hv => not_mem_staircaseVertices c.staircase (c.vertexComplete_B v hv) (c.adj_a₀ v hv)
 
-omit [Fintype V] [DecidableEq V] in
 /-- The right-sequence has a term. -/
 theorem X_nonempty (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x) : (breakerTerms x).Nonempty := by
   obtain ⟨v, hv⟩ := List.exists_mem_of_ne_nil x c.nonempty
   exact ⟨v, hv⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- The vertex `a₀` lies in `Y`. -/
 theorem a₀_mem_Y [Finite V] (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x) : a₀ ∈ breakerCompleteSet
     G A C B x := by
   classical
-  have := Fintype.ofFinite V
   refine ⟨c.leftStar_a₀.notMem, ?_⟩
   rintro y (hy | hy)
   · exact c.leftStar_a₀.complete y hy
   · exact (c.adj_a₀ y hy).symm
 
-omit [DecidableEq V] [Fintype V] in
 /-- The vertex `b₀` is not in `X ∪ Y ∪ B`. -/
 theorem b₀_not_mem_W [Finite V] (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x) : b₀ ∉ breakerSide G A
     C B x := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨a, ha⟩ := c.A_nonempty
   rintro ((hb | hb) | hb)
   · exact c.x_not_mem_staircase b₀ hb
@@ -586,22 +549,18 @@ theorem b₀_not_mem_W [Finite V] (c : ThreeBreakerContext G A C B a₀ b₀ R�
   · exact c.rightStar_b₀.anticomplete a (Or.inl ha) (hb.2 a (Or.inl ha))
   · exact c.rightStar_b₀.notMem (Or.inl (Or.inr hb))
 
-omit [DecidableEq V] [Fintype V] in
 /-- Every vertex of `Y ∪ B` is adjacent to every term of the right-sequence. -/
-theorem YB_complete_X [Finite V] (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x) :
+theorem YB_complete_X (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x) :
     ∀ v ∈ breakerCompleteSet G A C B x ∪ B, ∀ u ∈ breakerTerms x, G.Adj v u := by
   classical
-  have := Fintype.ofFinite V
   rintro v (hv | hv) u hu
   · exact hv.2 u (Or.inr hu)
   · exact (c.vertexComplete_B u hu v hv).symm
 
-omit [DecidableEq V] [Fintype V] in
 /-- No vertex of `A ∪ C` lies in `X ∪ Y ∪ B`. -/
 theorem AC_disjoint_W [Finite V] (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x) : ∀ v ∈ A ∪ C, v ∉
     breakerSide G A C B x := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hAB, -, hBC⟩ := c.strip_stepConnected.disjoint
   rintro v hv ((hw | hw) | hw)
   · rcases hv with h | h
@@ -614,7 +573,6 @@ theorem AC_disjoint_W [Finite V] (c : ThreeBreakerContext G A C B a₀ b₀ R₀
     · exact (Set.disjoint_left.mp hAB h) hw
     · exact (Set.disjoint_left.mp hBC hw) h
 
-omit [DecidableEq V] [Fintype V] in
 /-- The set `A ∪ C` is connected. -/
 theorem AC_connected (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x) : ConnectedSet G (A
     ∪ C) :=

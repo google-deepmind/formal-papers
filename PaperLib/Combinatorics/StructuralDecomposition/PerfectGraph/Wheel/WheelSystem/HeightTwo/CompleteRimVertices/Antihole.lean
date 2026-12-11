@@ -40,9 +40,8 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- If `z` is not `Y`-complete, the induction hypothesis forces `x₂` to be `Y \ {y}`-complete and
 not adjacent to `y`. -/
 private theorem x2_complete_of_z_not_complete [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
@@ -55,7 +54,6 @@ private theorem x2_complete_of_z_not_complete [Finite V] {G : SimpleGraph V} {z 
     (hzY : ¬ VertexComplete G z Y) :
     VertexComplete G (x 2) (Y \ {y}) ∧ ¬ G.Adj (x 2) y := by
   classical
-  have := Fintype.ofFinite V
   obtain ⟨hYsub, _, hYx0, hYx1, hYx2, hYnb⟩ := hHyp
   have hx2 : VertexComplete G (x 2) (Y \ {y}) := by
     by_contra hn
@@ -86,7 +84,6 @@ private theorem x2_complete_of_z_not_complete [Finite V] {G : SimpleGraph V} {z 
   · simpa [he] using hxy
   · exact hx2 w ⟨hw, he⟩
 
-omit [Fintype V] [DecidableEq V] in
 /-- A vertex outside an anticonnected set `Y` that is not `Y`-complete has an antipath to any
 `y ∈ Y` with interior in `Y \ {y}`. -/
 private theorem antipath_to_member {G : SimpleGraph V} {Y : Set V}
@@ -109,17 +106,15 @@ private theorem antipath_to_member {G : SimpleGraph V} {Y : Set V}
   · exact hwY
   · exact (hi.2.1 hwz).elim
 
-omit [DecidableEq V] [Fintype V] in
 /-- For an internal vertex `w` of a path from `x 0` to `x 1` with interior in `A₁` that is
 adjacent to `x 2`, there is an antipath from `x 2` to `w` of length at least 3 with interior in
 `{x 0, x 1}`. -/
-private theorem exists_antipath_x2_to_interior [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V}
+private theorem exists_antipath_x2_to_interior {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2) {P : List V} (hP : IsPathFrom G P (x 0) (x 1))
     (hPint : ∀ w ∈ interior P, w ∈ wheelSystemA G z A₀ x 1)
     {w : V} (hw : w ∈ interior P) (hw2 : G.Adj w (x 2)) :
     ∃ R : List V, IsAntipathFrom G R (x 2) w ∧
       (∀ a ∈ interior R, a ∈ ({x 0, x 1} : Set V)) ∧ 3 ≤ R.length := by
-  have := Fintype.ofFinite V
   classical
   have hwends := (mem_interior_iff_of_pathFrom hP).mp hw
   have hx01 : x 0 ≠ x 1 := by
@@ -150,7 +145,6 @@ private theorem exists_antipath_x2_to_interior [Finite V] {G : SimpleGraph V} {z
   obtain ⟨R, hR, hRint⟩ := exists_antipath_interior_in hX hx2X hwX h2n hwn
   exact ⟨R, hR, hRint, three_le_length_of_antipath hR hw2.symm⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system for the frame `(z, A₀)`, and let `Y`
 satisfy the hypotheses of the height-two theorem. Assume the theorem holds for every smaller hub,
 also inside induced subgraphs. Let `y ∈ Y` be adjacent to `z` with `Y \ {y}` empty or anticonnected,
@@ -168,7 +162,6 @@ theorem vertexComplete_z_of_interior_complete [Finite V] {G : SimpleGraph V} (hG
     (hPint : ∀ w ∈ interior P, w ∈ wheelSystemA G z A₀ x 1) (hPlen : 3 ≤ P.length)
     {w : V} (hw : w ∈ interior P) (hwc : VertexComplete G w (Y ∪ {x 2})) :
     VertexComplete G z Y := by
-  have := Fintype.ofFinite V
   classical
   have ⟨hF6, _⟩ := hG
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hF6

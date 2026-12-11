@@ -40,9 +40,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge, `F` connected and anticomplete to `S`, with `S` disjoint from `F ∪ X`, and
 every vertex of `X` with a neighbour in `F`. If some `v ∈ S` is complete to `X` and has no neighbour
 in `F`, then `(S, X)` is balanced. The pair `(F, X)` is balanced first, and the balance is carried
@@ -56,12 +55,10 @@ theorem balanced_of_complete_star [Finite V] {G : SimpleGraph V} (hG : IsBerge G
     (hvX : VertexComplete G v X) (hvF : VertexAnticomplete G v F) :
     Balanced G S X := by
   classical
-  have := Fintype.ofFinite V
   have h1 : Balanced G F X :=
     balanced_of_complete_anticomplete_vertex G hG F X v hvFX hvX hvF
   exact (balanced_transfer G hG F X h1 S hSFX).1 hFconn hXnbr hFS
 
-omit [Fintype V] [DecidableEq V] in
 /-- If `(S, X)` is balanced, `p` is an odd path whose interior lies in `S` and none of whose
 vertices lies in `X`, then no two vertices `a, b ∈ X` form a leap for `p`. -/
 theorem not_leap_of_balanced_path {G : SimpleGraph V} {p : List V} {S X : Set V}

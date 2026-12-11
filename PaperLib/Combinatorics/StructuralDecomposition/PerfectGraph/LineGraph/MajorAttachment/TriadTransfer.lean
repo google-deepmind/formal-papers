@@ -74,7 +74,7 @@ theorem chosen_in_branch_is_triad
 `MajorAttachmentOutcome` holds. The proof reverses the branch at its triad end and applies the long
 third branch case. -/
 theorem majorAttachmentOutcome_of_chosen_in_long_branch
-    {V : Type*} [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
+    {V : Type*} (G : SimpleGraph V) (hG : IsBerge G)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H)
@@ -92,7 +92,6 @@ theorem majorAttachmentOutcome_of_chosen_in_long_branch
     (hcV : c ∈ branchVertices H)
     (hf : ChosenOutside G H K φ Y B c f) (hfB : f ∈ trackEdges B) :
     MajorAttachmentOutcome G m J n H K φ Y := by
-  have := Fintype.ofFinite V
   classical
   have hpos : 1 ≤ trackLength B := by omega
   have hctri := chosen_in_branch_is_triad hcV hfrom hpos hf hfB
@@ -138,7 +137,7 @@ theorem majorAttachmentOutcome_of_chosen_in_long_branch
 /-- If `v` is a triad and `vc` is a `Y`-complete edge, then `c` is also a triad. This applies the
 triad property of the far end with `vc` as the third branch. -/
 theorem triad_across_complete_edge
-    {V : Type*} [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
+    {V : Type*} (G : SimpleGraph V) (hG : IsBerge G)
     (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
     (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (hsub : IsBipartiteSubdivision J H)
@@ -157,7 +156,6 @@ theorem triad_across_complete_edge
     (hA : IsBranch H A) (heA : e ∈ trackEdges A) (hAfrom : IsTrackFrom H A v a)
     (hfinc : f ∈ incidentEdges H v) (hfX : f ∈ completeEdges G H K φ Y)
     (hfeq : f = s(v, c)) : Triad G H K φ Y c := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨-, -, -, ⟨a₂, ha₂, -⟩⟩ :=
     triad_facts G n H K φ Y hmin y₁ y₂ Q hQ hQY hy v hvtri

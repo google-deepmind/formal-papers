@@ -49,7 +49,7 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-! ### Oriented case with exceptional path `R 1`
 
@@ -59,7 +59,6 @@ sector retains its `a`-end, so the prism cross-edge condition leaves only the th
 `b`-triangle. Uniqueness of the attachment to `R 1 ∪ R 2` makes `F \ {v}` anticomplete to the other
 two sectors. -/
 
-omit [DecidableEq V] [Fintype V] in
 /-- Construct a path in `F ∪ (R 0).tail` from `v` to `b 0` and record the properties of its tail. -/
 private theorem exists_sector_path_of_oriented {G : SimpleGraph V}
     {a b : Fin 3 → V} {R : Fin 3 → List V} {K F : Set V}
@@ -111,7 +110,6 @@ private theorem exists_sector_path_of_oriented {G : SimpleGraph V}
     have hadj := path_adj_succ hq.1 (show 0 + 1 < q.length by omega)
     rwa [getElem_zero_of_head? hq.2.1 h0] at hadj
 
-omit [DecidableEq V] [Fintype V] in
 /-- The three sectors `(F \ {v}) ∪ (R 0).tail`, `(R 1).tail`, and `R 2` are pairwise disjoint and
 have only the `b`-triangle edges between them. -/
 private theorem oriented_sectors_disjoint_and_cross {G : SimpleGraph V}
@@ -203,10 +201,9 @@ private theorem oriented_sectors_disjoint_and_cross {G : SimpleGraph V}
     · exact (hcross12 z hz x hx hxz.symm).symm
     · exact False.elim (htu rfl)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Link `v` onto the `b`-triangle using the three sectors `(F \ {v}) ∪ (R 0).tail`, `(R 1).tail`,
 and `R 2`. -/
-private theorem linked_onto_b_triangle_of_oriented [Finite V] {G : SimpleGraph V}
+private theorem linked_onto_b_triangle_of_oriented {G : SimpleGraph V}
     {a b : Fin 3 → V} {R : Fin 3 → List V} {K F : Set V}
     (hprism : FormPrism G a b (R 0) (R 1) (R 2))
     (hK : K = {z : V | z ∈ R 0} ∪ {z : V | z ∈ R 1} ∪ {z : V | z ∈ R 2})
@@ -257,9 +254,8 @@ private theorem linked_onto_b_triangle_of_oriented [Finite V] {G : SimpleGraph V
     · exact ⟨y, (htailMem 1).2 ⟨hy, hyne⟩, hvy⟩
     · exact ⟨a 2, mem_of_head?_eq_some (hp 2).2.1, hva2⟩
 
-omit [DecidableEq V] [Fintype V] in
 /-- The oriented case with `c = a`, `d = b`, and exceptional path `R 1` is impossible. -/
-private theorem oriented_one [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
+private theorem oriented_one (G : SimpleGraph V) (hG : IsBerge G)
     (a b : Fin 3 → V) (R : Fin 3 → List V) (K F : Set V)
     (hprism : FormPrism G a b (R 0) (R 1) (R 2))
     (hK : K = {z : V | z ∈ R 0} ∪ {z : V | z ∈ R 1} ∪ {z : V | z ∈ R 2})
@@ -271,7 +267,6 @@ private theorem oriented_one [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
     (y : V) (hy : y ∈ R 1) (hyne : y ≠ a 1) (hvy : G.Adj v y)
     (hother : ∀ m ∈ K, m ≠ a 1 → G.Adj v m →
       m = a 0 ∨ m = a 2 ∨ m ∈ R 1) : False := by
-  have := Fintype.ofFinite V
   classical
   obtain ⟨-, -, hab, -, -, -, -, -, -⟩ := id hprism
   have hlink :=
@@ -294,10 +289,9 @@ private theorem oriented_one [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
   · exact hnb 0 (by decide) h.1
   · exact hnb 2 (by decide) h.2
 
-omit [DecidableEq V] [Fintype V] in
 /-- The oriented case with `c = a` and `d = b` is impossible for any exceptional path `R i` with
 `i ≠ 0`. -/
-private theorem oriented [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
+private theorem oriented (G : SimpleGraph V) (hG : IsBerge G)
     (a b : Fin 3 → V) (R : Fin 3 → List V) (K F : Set V)
     (hprism : FormPrism G a b (R 0) (R 1) (R 2))
     (hK : K = {z : V | z ∈ R 0} ∪ {z : V | z ∈ R 1} ∪ {z : V | z ∈ R 2})
@@ -310,7 +304,6 @@ private theorem oriented [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
     (y : V) (hy : y ∈ R i) (hyne : y ≠ a i) (hvy : G.Adj v y)
     (hother : ∀ m ∈ K, m ≠ a i → G.Adj v m →
       m = a j ∨ m = a k ∨ m ∈ R i) : False := by
-  have := Fintype.ofFinite V
   classical
   have hcases :
       (i = 1 ∧ j = 0 ∧ k = 2) ∨ (i = 1 ∧ j = 2 ∧ k = 0) ∨
@@ -361,12 +354,11 @@ private theorem oriented [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
     · exact Or.inl h
     · exact Or.inr (Or.inr h)
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `F` be minimal among connected sets that attach to the interior vertex `x₁` of the first
 path and to a vertex off that path. Let `c` be one of the two triangles and `i ≠ 0`. A vertex `v₁`
 of `F` that sees `c j`, `c k` and a vertex of `R i` other than `c i`, and whose other neighbours in
 the prism lie on `R i`, leads to a contradiction. -/
-theorem false_of_triangle_pair_and_other_path [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
+theorem false_of_triangle_pair_and_other_path (G : SimpleGraph V) (hG : IsBerge G)
     (a b : Fin 3 → V) (R : Fin 3 → List V) (K F : Set V)
     (hprism : FormPrism G a b (R 0) (R 1) (R 2))
     (hK : K = {v : V | v ∈ R 0} ∪ {v : V | v ∈ R 1} ∪ {v : V | v ∈ R 2})
@@ -381,7 +373,6 @@ theorem false_of_triangle_pair_and_other_path [Finite V] (G : SimpleGraph V) (hG
     (y : V) (hy : y ∈ R i) (hyne : y ≠ c i) (hadjy : G.Adj v₁ y)
     (hother : ∀ m ∈ K, m ≠ c i → G.Adj v₁ m → m = c j ∨ m = c k ∨ m ∈ R i) :
     False := by
-  have := Fintype.ofFinite V
   classical
   rcases hcd with ⟨hc, hd⟩ | ⟨hc, hd⟩
   · subst c

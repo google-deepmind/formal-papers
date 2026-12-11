@@ -42,9 +42,8 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [DecidableEq V] [Fintype V] in
 /-- Let `G` be Berge, let `L(H)` be an appearance in `G` of a 3-connected graph `J`, and let `Y` be
 an anticonnected set of major vertices. If the `Y`-complete vertices of `L(H)` do not saturate
 `L(H)`, then `MajorAttachmentOutcome` holds.
@@ -96,7 +95,6 @@ theorem majorAttachmentOutcome_of_not_saturates [Finite V] (G : SimpleGraph V) (
           {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet, G.Adj y' (↑(φ ⟨e, he⟩) : V)} ⊆
             ({a, b, c, d, p, s} : Set (Sym2 (Fin n)))) := by
   classical
-  have := Fintype.ofFinite V
   -- Replace `Y` by a minimal anticonnected subset whose common neighbours do not saturate `L(H)`.
   obtain ⟨Y₀, hY₀sub, hY₀anti, hY₀notsat, hY₀min⟩ :=
     exists_minimal_anticonnected_nonsaturating G H K φ Y hYanti hnotsat
