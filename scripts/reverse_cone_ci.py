@@ -296,6 +296,52 @@ def _git_grep_importers(repo_root: Path, modules: list[str]) -> list[str] | None
   ]
 
 
+def sparse_importers_of_deleted(repo_root: Path, deleted_lean: list[str]) -> list[str]:
+  """Returns DAG errors for sparse-excluded hub files that still import a deleted module.
+
+  In a sparse checkout the importers of a deleted or renamed module may sit outside the cone,
+  where the working-tree scans cannot see them. This reads those importers from the index
+  instead, so "who still imports this?" has the same answer as in a full checkout.
+  """
+  deleted_only = {p for p in deleted_lean if not (repo_root / p).is_file()}
+  if not deleted_only or is_standalone_paper(repo_root):
+    return []
+  skipped = _sparse_skipped_lean(repo_root) - deleted_only
+  if not skipped:
+    return []
+  git = ["git", "--no-optional-locks", "-C", str(repo_root)]
+  hub_pathspecs = ("PaperLib", "PaperLib.lean")
+  # Never lazily fetch blobs here: in a blobless clone that would download the whole hub.
+  env = {**os.environ, "GIT_NO_LAZY_FETCH": "1"}
+  patterns = "".join(f"{module_name_from_rel(p)}\n" for p in sorted(deleted_only))
+  res = subprocess.run(
+      [*git, "grep", "--cached", "-l", "-I", "-F", "-z", "-f", "-", "--", *hub_pathspecs],
+      input=patterns, capture_output=True, text=True, check=False, env=env,
+  )
+  if res.returncode not in (0, 1) or res.stderr.strip():
+    print(
+        "reverse_cone_ci: warning: could not read every sparse-excluded file from the index"
+        " (blobless clone?); importers outside the sparse cone were not fully checked.",
+        file=sys.stderr,
+    )
+  errors: list[str] = []
+  for rel in sorted(c for c in res.stdout.split("\0") if c in skipped):
+    blob = subprocess.run(
+        [*git, "show", f":{rel}"], capture_output=True, check=False, env=env,
+    )
+    if blob.returncode != 0:
+      continue
+    for mod in extract_header_imports(blob.stdout.decode("utf-8", errors="replace")):
+      segs = module_segments(mod)
+      imp_rel = "/".join(segs) + ".lean"
+      if segs and segs[0] == "PaperLib" and imp_rel in deleted_only:
+        errors.append(
+            f"{rel}: missing imported module `{mod}` (`{imp_rel}` not found;"
+            " importer is outside the sparse-checkout cone)"
+        )
+  return errors
+
+
 def incremental_hub_dag_and_cone(
     repo_root: Path,
     *,
@@ -352,6 +398,7 @@ def incremental_hub_dag_and_cone(
     errors.extend(file_errs)
     fwd[rel] = [d for d in deps if d in cone]
   errors.extend(_detect_cycles(fwd))
+  errors.extend(sparse_importers_of_deleted(repo_root, sorted(deleted_only)))
   if errors:
     return errors, []
   return [], sorted(cone)
@@ -568,6 +615,24 @@ def run_build_and_lint(
       subprocess.run([*kernel_prefix, "--module", mod], cwd=repo_root, check=True)
 
 
+def report_released_works(repo_root: Path, args: argparse.Namespace) -> None:
+  """Prints, and optionally appends to a summary file, the released works the change breaks."""
+  import prune_guard  # noqa: PLC0415  (imports search_paper_lib; only needed here)
+
+  report = prune_guard.run(
+      repo_root, args.diff_base, papers=args.released_works, clone=args.released_works_clone,
+      manifests_only=args.released_works_manifests_only,
+  )
+  md = prune_guard.format_markdown(report)
+  print(prune_guard.format_text(report), end="")
+  if args.released_works_summary:
+    with args.released_works_summary.open("a", encoding="utf-8") as fh:
+      fh.write(md)
+  if report["breaks"]:
+    print(f"reverse_cone_ci: warning: {len(report['breaks'])} released work(s) would break on their "
+          "next pin bump (listed above).", file=sys.stderr)
+
+
 def main() -> None:
   parser = argparse.ArgumentParser(description=__doc__)
   parser.add_argument("--repo-root", type=Path, default=Path(__file__).resolve().parent.parent)
@@ -576,8 +641,23 @@ def main() -> None:
   parser.add_argument("--dry-run", action="store_true")
   parser.add_argument("--execute", action="store_true")
   parser.add_argument("files", nargs="*", help="Explicit `.lean` seed files.")
+  works = parser.add_argument_group(
+      "released works",
+      "With --diff-base, also list works in the formal-papers-<period> repositories that the change "
+      "would break on their next PaperLib pin bump (see scripts/prune_guard.py). Never fails the run.",
+  )
+  works.add_argument("--released-works", nargs="+", type=Path, metavar="DIR",
+                     help="period repository checkouts (or single works) to check")
+  works.add_argument("--released-works-clone", action="store_true",
+                     help="shallow-clone every period repository to check it (needs network)")
+  works.add_argument("--released-works-manifests-only", action="store_true",
+                     help="only check formalization.yaml axioms, not .lean imports and names")
+  works.add_argument("--released-works-summary", type=Path, metavar="FILE",
+                     help="append the Markdown report here (for example $GITHUB_STEP_SUMMARY)")
   args = parser.parse_args()
   repo_root = args.repo_root.resolve()
+  if (args.released_works or args.released_works_clone) and not args.diff_base:
+    parser.error("--released-works and --released-works-clone need --diff-base")
 
   file_set, fwd, rev, dag_errors = _scan_project_imports(repo_root)
   if dag_errors := [*dag_errors, *_detect_cycles(fwd)]:
@@ -596,6 +676,11 @@ def main() -> None:
   if args.diff_base:
     diff_files, config_touched, deleted_lean = changed_files_since(repo_root, args.diff_base)
     seeds.extend(diff_files)
+    if sparse_errors := sparse_importers_of_deleted(repo_root, deleted_lean):
+      print("\n".join(sparse_errors), file=sys.stderr)
+      sys.exit(1)
+    if args.released_works or args.released_works_clone:
+      report_released_works(repo_root, args)
 
   targets, seed_mods = compute_targets(
       repo_root,
