@@ -131,8 +131,8 @@ theorem exists_isTower_of_unique_higher (hl : IsHeightLift c h) :
       ∃ p k, IsTower c p k ∧ p 0 = x ∧ p 1 = r := by
   classical
   intro x₀ r₀
-  obtain ⟨M, hM⟩ : ∃ M : ℤ, ∀ v, h v ≤ M :=
-    ⟨Finset.univ.sup' ⟨x₀, Finset.mem_univ x₀⟩ h, fun v ↦ Finset.le_sup' h (Finset.mem_univ v)⟩
+  set M : ℤ := Finset.univ.sup' ⟨x₀, Finset.mem_univ x₀⟩ h
+  have hM : ∀ v, h v ≤ M := fun v ↦ Finset.le_sup' h (Finset.mem_univ v)
   suffices H : ∀ N : ℕ, ∀ (x r : Fin m × Fin n), (M - h x).toNat ≤ N →
       (rectGridGraph m n).Adj x r → h r = h x + 1 →
       (∀ w, (rectGridGraph m n).Adj x w → w ≠ r → h w = h x - 1) →
@@ -760,7 +760,7 @@ theorem hasGoodLine_of_pos (hm : 2 ≤ m) (hn : 2 ≤ n) (hl₁ : IsHeightLift �
       · omega
       · omega
       · exact h
-    exact hasGoodLine_of_boundary hm hn hl₁ hl₂ hpar hmax hH h3 hz d.adj ho₁₂.1 ho₁₂.2
+    exact hasGoodLine_of_boundary hm hn hl₁ hl₂ hpar hmax hH h3 hz d.adj ho₁₂.left ho₁₂.right
   · obtain ⟨z, hzR, hzmax⟩ := (univ.filter fun u ↦ h₁ u - h₂ u = H).exists_max_image h₁
       ⟨z₀, by simp [hz₀]⟩
     have hz : h₁ z - h₂ z = H := (mem_filter.mp hzR).right

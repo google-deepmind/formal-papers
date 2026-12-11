@@ -271,8 +271,7 @@ private theorem pathEdges_support {V : Type*} {G : SimpleGraph V} {u v : V} (q :
   | nil => simp
   | @cons a b c h q ih =>
     rw [SimpleGraph.Walk.support_cons, SimpleGraph.Walk.darts_cons, List.map_cons]
-    obtain ⟨t, ht⟩ : ∃ t, q.support = b :: t := ⟨_, (SimpleGraph.Walk.cons_tail_support q).symm⟩
-    rw [ht] at ih ⊢
+    rw [← SimpleGraph.Walk.cons_tail_support q] at ih ⊢
     rw [pathEdges_cons_cons, ih]
 
 /-- A pair occurs at most once among the consecutive pairs of a path's vertex list. -/
@@ -290,8 +289,7 @@ private theorem count_pathEdges_support_le_one {V : Type*} [DecidableEq V] {G : 
 /-- The vertex list of a walk starts at its start. -/
 private theorem head?_support {V : Type*} {G : SimpleGraph V} {u v : V} (q : G.Walk u v) :
     q.support.head? = some u := by
-  obtain ⟨t, ht⟩ : ∃ t, q.support = u :: t := ⟨_, (SimpleGraph.Walk.cons_tail_support _).symm⟩
-  rw [ht]
+  rw [← SimpleGraph.Walk.cons_tail_support q]
   rfl
 
 /-- The vertex list of a walk ends at its end. -/
