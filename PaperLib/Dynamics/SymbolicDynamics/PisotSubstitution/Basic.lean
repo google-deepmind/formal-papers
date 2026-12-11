@@ -21,6 +21,10 @@ substitution subshifts, pure discrete spectrum, and the Pisot Substitution Conje
 * `applyWord`, `incidenceMatrix`, `count_applyWord_iterate_singleton`,
   `length_applyWord_iterate_singleton_eq_sum`, `IsNonErasing`, `IsPrimitive`, `IsIrreduciblePisot`,
   `IsIrreduciblePisot.isPrimitive`, `IsPrimitive.exists_length_ratio_bound`.
+* `PaperLib.SymbolicDynamics.Substitution.renameSubstitution`,
+  `PaperLib.SymbolicDynamics.Substitution.map_applyWord_eq_applyWord_renameSubstitution`,
+  `PaperLib.SymbolicDynamics.Substitution.incidenceMatrix_renameSubstitution`,
+  `PaperLib.SymbolicDynamics.Substitution.isIrreduciblePisot_renameSubstitution`.
 * `blockStart`, `IsFixedPoint`, `IsFixedPoint.applyWord_infSlice`,
   `IsFixedPoint.applyWord_iterate_prefix`, `IsProlongableAt`, `prolongFixedPoint`,
   `isFixedPoint_prolongFixedPoint`, `IsPrimitive.isUniformlyRecurrentOneSided_of_isFixedPoint`.
@@ -29,6 +33,14 @@ substitution subshifts, pure discrete spectrum, and the Pisot Substitution Conje
   `pisotSubstitutionConjecture_iff_forall_fintype`.
 * `pisotSubstitutionConjectureFor_fin_one`, `fibonacciSubstitution`, `twoConstSubstitution`,
   `thueMorseSubstitution` and their primitivity / irreducible-Pisot / spectral witnesses.
+
+## References
+
+* N. Pytheas Fogg, *Substitutions in Dynamics, Arithmetics and Combinatorics* (2002),
+  DOI 10.1007/b13861.
+* M. Queffélec, *Substitution Dynamical Systems – Spectral Analysis* (2010),
+  DOI 10.1007/978-3-642-11212-6.
+* M. Baake and U. Grimm, *Aperiodic Order*, vol. 1 (2013), DOI 10.1017/CBO9781139025256.
 -/
 
 @[expose] public section
@@ -240,6 +252,54 @@ theorem isIrreduciblePisot_def (φ : α → List α) :
         ((incidenceMatrix φ).map (Nat.cast : ℕ → ℤ)).IsPisotMatrix := Iff.rfl
 end FinIncidence
 end Incidence
+
+end SymbolicDynamics.Substitution
+
+namespace PaperLib.SymbolicDynamics.Substitution
+
+open _root_.SymbolicDynamics.Substitution
+
+variable {α β : Type*}
+
+/-- Transport a substitution along an equivalence of alphabets, relabeling the input
+and every letter of its image. -/
+def renameSubstitution (e : α ≃ β) (φ : α → List α) (b : β) : List β :=
+  (φ (e.symm b)).map e
+
+/-- Relabeling the substituted word gives the same word as applying the transported
+substitution to the relabeled word. -/
+theorem map_applyWord_eq_applyWord_renameSubstitution (e : α ≃ β) (φ : α → List α)
+    (w : List α) :
+    (applyWord φ w).map e = applyWord (renameSubstitution e φ) (w.map e) := by
+  induction w with
+  | nil => rfl
+  | cons a w ih => simp [renameSubstitution, ih]
+
+/-- Relabeling a substitution reindexes both coordinates of its incidence matrix. -/
+theorem incidenceMatrix_renameSubstitution [DecidableEq α] [DecidableEq β]
+    (e : α ≃ β) (φ : α → List α) :
+    incidenceMatrix (renameSubstitution e φ) = Matrix.reindex e e (incidenceMatrix φ) := by
+  ext b c
+  simp only [incidenceMatrix_apply, renameSubstitution, Matrix.reindex_apply,
+    Matrix.submatrix_apply]
+  simpa only [e.apply_symm_apply] using
+    List.count_map_of_injective (φ (e.symm b)) e e.injective (e.symm c)
+
+/-- Transport along an equivalence of finite alphabets preserves the irreducible
+Pisot property. -/
+theorem isIrreduciblePisot_renameSubstitution [Fintype α] [DecidableEq α]
+    [Fintype β] [DecidableEq β] (e : α ≃ β) {φ : α → List α}
+    (hφ : IsIrreduciblePisot φ) : IsIrreduciblePisot (renameSubstitution e φ) := by
+  have hmat := incidenceMatrix_renameSubstitution e φ
+  obtain ⟨hne, hirr, t, ht, hmult, hother⟩ := hφ
+  refine ⟨fun b ↦ by simpa [renameSubstitution] using hne (e.symm b), ?_, t, ht, ?_, ?_⟩
+  · simpa only [hmat, ← Matrix.reindex_map, Matrix.charpoly_reindex] using hirr
+  · simpa only [hmat, ← Matrix.reindex_map, Matrix.charpoly_reindex] using hmult
+  · simpa only [hmat, ← Matrix.reindex_map, Matrix.charpoly_reindex] using hother
+
+end PaperLib.SymbolicDynamics.Substitution
+
+namespace SymbolicDynamics.Substitution
 
 /-! ### 2. Complex Power-Trace Identity and Primitivity of Irreducible Pisot Substitutions -/
 
@@ -884,34 +944,19 @@ private lemma hasDiscreteSpectrum_of_measurableEquiv {X Y : Type*} [MeasurableSp
   obtain ⟨v, hvV, hvA⟩ := hw_pre (U ⁻¹' V) (hVo.preimage U.continuous) (by simpa using hwV)
   exact ⟨U v, hvV, hmap_le ⟨v, hvA, rfl⟩⟩
 
+open PaperLib.SymbolicDynamics.Substitution in
 private lemma pisotSubstitutionConjectureFor_of_equiv {α β : Type*} [Fintype α] [DecidableEq α]
     [TopologicalSpace α] [DiscreteTopology α] [Fintype β] [DecidableEq β] [TopologicalSpace β]
     [DiscreteTopology β] (e : α ≃ β) (hβ : PisotSubstitutionConjectureFor β) :
     PisotSubstitutionConjectureFor α := by
-  intro φ hφ; let ψ : β → List β := fun b ↦ (φ (e.symm b)).map e
-  have hmap_apply : ∀ w : List α, applyWord ψ (w.map e) = (applyWord φ w).map e := fun w ↦ by
-    induction w with | nil => simp | cons _ _ ih => simp [ψ, ih]
-  have hmap_iter : ∀ (n : ℕ) (a : α), (applyWord ψ)^[n] [e a] = ((applyWord φ)^[n] [a]).map e :=
-    fun n a ↦ by
-      induction n with
-      | zero => rfl | succ _ ih => rw [iterate_succ_apply', iterate_succ_apply', ih, hmap_apply]
-  have hmat : incidenceMatrix ψ = Matrix.reindex e e (incidenceMatrix φ) := by
-    ext b₁ b₂; simp only [incidenceMatrix_apply, ψ, Matrix.reindex_apply, Matrix.submatrix_apply]
-    simpa [e.apply_symm_apply] using
-      List.count_map_of_injective (φ (e.symm b₁)) e e.injective (e.symm b₂)
-  have hψ_irred : IsIrreduciblePisot ψ := by
-    obtain ⟨hne, hirr, β₀, hβ1, hmult, hother⟩ := hφ
-    refine ⟨fun b ↦ by simp [ψ, hne (e.symm b)], ?_, β₀, hβ1, ?_, ?_⟩
-    · rw [show (incidenceMatrix ψ).map (Nat.cast : ℕ → ℚ) =
-        Matrix.reindex e e ((incidenceMatrix φ).map (Nat.cast : ℕ → ℚ)) by rw [hmat]; ext _ _; rfl,
-        Matrix.charpoly_reindex]; exact hirr
-    · rw [show ((incidenceMatrix ψ).map (Nat.cast : ℕ → ℤ)).map (Int.cast : ℤ → ℝ) =
-        Matrix.reindex e e (((incidenceMatrix φ).map (Nat.cast : ℕ → ℤ)).map (Int.cast : ℤ → ℝ)) by
-          rw [hmat]; ext _ _; rfl, Matrix.charpoly_reindex]; exact hmult
-    · rw [show ((incidenceMatrix ψ).map (Nat.cast : ℕ → ℤ)).map (Int.cast : ℤ → ℂ) =
-        Matrix.reindex e e (((incidenceMatrix φ).map (Nat.cast : ℕ → ℤ)).map (Int.cast : ℤ → ℂ)) by
-          rw [hmat]; ext _ _; rfl, Matrix.charpoly_reindex]; exact hother
-  have hψ_pds := hβ ψ hψ_irred
+  intro φ hφ
+  let ψ := renameSubstitution e φ
+  have hmap : Semiconj (List.map e) (applyWord φ) (applyWord ψ) :=
+    map_applyWord_eq_applyWord_renameSubstitution e φ
+  have hmap_iter (n : ℕ) (a : α) :
+      (applyWord ψ)^[n] [e a] = ((applyWord φ)^[n] [a]).map e :=
+    (hmap.iterate_right n [a]).symm
+  have hψ_pds := hβ ψ (isIrreduciblePisot_renameSubstitution e hφ)
   let _ : MeasurableSpace α := ⊤; let _ : MeasurableSpace β := ⊤
   have hlang : ∀ w : List α, w.map e ∈ substitutionLanguage ψ ↔ w ∈ substitutionLanguage φ :=
     fun w ↦ ⟨fun ⟨n, b, hinf⟩ ↦ by

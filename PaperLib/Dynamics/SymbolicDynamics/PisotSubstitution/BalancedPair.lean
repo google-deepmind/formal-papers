@@ -48,11 +48,23 @@ Lean axioms:
   `SymbolicDynamics.Substitution.returnBalancedPairs`,
   `SymbolicDynamics.Substitution.isBalancedPair_of_mem_returnBalancedPairs`,
   `SymbolicDynamics.Substitution.TerminatesWithCoincidence`.
-* `SymbolicDynamics.Substitution.terminatesWithCoincidence_of_fin_one`,
+* `PaperLib.SymbolicDynamics.Substitution.isBalancedPair_mapPair_iterate`,
+  `PaperLib.SymbolicDynamics.Substitution.terminatesWithCoincidence_of_subsingleton`,
+  `SymbolicDynamics.Substitution.terminatesWithCoincidence_of_fin_one`,
   `SymbolicDynamics.Substitution.terminatesWithCoincidence_fibonacciSubstitution`,
   `SymbolicDynamics.Substitution.trivialCoincidenceFinset`,
   `SymbolicDynamics.Substitution.satisfiesCoincidenceCondition_trivialCoincidenceFinset`,
   `SymbolicDynamics.Substitution.not_covered_trivialCoincidenceFinset_fibonacci`.
+
+## References
+
+* A. N. Livshits, *A sufficient condition for weak mixing of substitutions and stationary
+  adic transformations*, Math. Notes **44** (1988), 920–925. DOI 10.1007/BF01158030.
+* M. Hollander and B. Solomyak, *Two-symbol Pisot substitutions have pure discrete spectrum*,
+  Ergodic Theory Dynam. Systems **23** (2003), no. 2, 533–540. DOI 10.1017/S0143385702001384.
+* S. Akiyama, M. Barge, V. Berthé, J.-Y. Lee and A. Siegel, *On the Pisot Substitution
+  Conjecture*, in *Mathematics of Aperiodic Order*, Progr. Math. **309** (2015), 33–72,
+  Theorem 5.3. DOI 10.1007/978-3-0348-0903-0_2.
 -/
 
 @[expose] public section
@@ -790,31 +802,57 @@ theorem satisfiesCoincidenceCondition_trivialCoincidenceFinset {α : Type*} [Fin
   · rcases mem_trivialCoincidenceFinset_iff.mp hp with ⟨_, b, _, rfl⟩
     exact ⟨0, ([b], [b]), List.mem_singleton_self _, ⟨b, rfl⟩⟩
 
-/-- **One-letter termination theorem**: on `Fin 1`, the balanced-pair algorithm terminates with
-coincidence on `[0]` for every non-erasing substitution `φ : Fin 1 → List (Fin 1)` and every
-`u : ℕ → Fin 1`. -/
-theorem terminatesWithCoincidence_of_fin_one {φ : Fin 1 → List (Fin 1)} (hφ : IsNonErasing φ)
-    (u : ℕ → Fin 1) : TerminatesWithCoincidence φ u [(0 : Fin 1)] := by
-  refine ⟨⟨List.cons_ne_nil 0 [], by simp [Subsingleton.elim (u 0) 0]⟩,
-    trivialCoincidenceFinset φ, satisfiesCoincidenceCondition_trivialCoincidenceFinset φ, ?_⟩
+end Witnesses
+end SymbolicDynamics.Substitution
+
+namespace PaperLib.SymbolicDynamics.Substitution
+
+open _root_.SymbolicDynamics.Substitution InfiniteWord
+
+variable {α : Type*}
+
+/-- Every iterate of a non-erasing substitution sends a balanced pair to a balanced pair. -/
+theorem isBalancedPair_mapPair_iterate [DecidableEq α] {φ : α → List α}
+    (hne : IsNonErasing φ) {p : List α × List α} (hp : IsBalancedPair p) (k : ℕ) :
+    IsBalancedPair ((mapPair φ)^[k] p) := by
+  induction k with
+  | zero => exact hp
+  | succ k ih =>
+    rw [Function.iterate_succ_apply']
+    exact ih.mapPair hne
+
+/-- On a subsingleton alphabet, every non-erasing substitution satisfies the balanced-pair
+termination criterion for every nonempty prefix of any one-sided word. -/
+theorem terminatesWithCoincidence_of_subsingleton [Fintype α] [DecidableEq α] [Subsingleton α]
+    {φ : α → List α} (hne : IsNonErasing φ) {u : ℕ → α} {x : List α}
+    (hx : IsNonemptyPrefix x u) : TerminatesWithCoincidence φ u x := by
+  have hconst (i : ℕ) : u i = u 0 := Subsingleton.elim _ _
+  refine ⟨hx, trivialCoincidenceFinset φ,
+    satisfiesCoincidenceCondition_trivialCoincidenceFinset φ, ?_⟩
   rintro p ⟨i, j, ⟨hij, _, _, hmid⟩, rfl⟩ q hq
-  have hj_eq : j = i + 1 := by
-    by_contra hne
-    exact hmid (i + 1) (Nat.lt_succ_self i) (by omega) (by simp [Subsingleton.elim (u (i + 1)) 0])
-  have hp_eq : (InfiniteWord.infSlice u i (j - i), InfiniteWord.infSlice u (i + 1) (j - i)) =
-      ([(0 : Fin 1)], [(0 : Fin 1)]) := by
-    rw [hj_eq, Nat.add_sub_cancel_left]
-    simp [Subsingleton.elim (u i) 0, Subsingleton.elim (u (i + 1)) 0]
-  rw [show ([(0 : Fin 1)] : List (Fin 1)).length = 1 from rfl, hp_eq,
-    decomposeBalancedPair_of_isIrreducibleBalancedPair
-      (IsCoincidence.isIrreducibleBalancedPair ⟨0, rfl⟩)] at hq
-  rcases List.mem_singleton.mp hq with rfl
-  cases hφ0 : φ 0 with
-  | nil => exact absurd hφ0 (hφ 0)
-  | cons b tail =>
-    have hb_mem : b ∈ φ 0 := hφ0 ▸ List.mem_cons_self ..
-    have hb0 : b = 0 := Subsingleton.elim b 0
-    exact mem_trivialCoincidenceFinset_iff.mpr ⟨0, 0, hb0 ▸ hb_mem, rfl⟩
+  have hj : j = i + 1 := by
+    by_contra h
+    apply hmid (i + 1) (Nat.lt_succ_self i) (by omega)
+    exact List.ext_getElem (by simp) (fun _ _ _ ↦ Subsingleton.elim _ _)
+  have hc : IsCoincidence ([u 0], [u 0]) := ⟨u 0, rfl⟩
+  simp only [hj, Nat.add_sub_cancel_left, infSlice_one,
+    hconst i, hconst (i + x.length), decomposeBalancedPair_of_isIrreducibleBalancedPair
+      hc.isIrreducibleBalancedPair, List.mem_singleton] at hq
+  obtain ⟨b, hb⟩ := List.exists_mem_of_ne_nil _ (hne (u 0))
+  exact mem_trivialCoincidenceFinset_iff.mpr ⟨u 0, u 0, Subsingleton.elim b (u 0) ▸ hb, hq⟩
+
+end PaperLib.SymbolicDynamics.Substitution
+
+namespace SymbolicDynamics.Substitution
+
+section Witnesses
+
+open PaperLib.SymbolicDynamics.Substitution in
+/-- On `Fin 1`, the balanced-pair algorithm terminates with coincidence on `[0]` for
+every non-erasing substitution `φ` and every one-sided word `u`. -/
+theorem terminatesWithCoincidence_of_fin_one {φ : Fin 1 → List (Fin 1)} (hφ : IsNonErasing φ)
+    (u : ℕ → Fin 1) : TerminatesWithCoincidence φ u [(0 : Fin 1)] :=
+  terminatesWithCoincidence_of_subsingleton hφ ⟨by simp, by simp [Subsingleton.elim (u 0) 0]⟩
 
 private lemma applyWord_fibonacciSubstitution_getElem_zero {w : List (Fin 2)}
     (h : 0 < (applyWord fibonacciSubstitution w).length) :
