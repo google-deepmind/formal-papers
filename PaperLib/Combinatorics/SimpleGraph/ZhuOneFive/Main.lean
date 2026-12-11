@@ -130,14 +130,13 @@ private theorem factorialPair_edgeH_eq (hE : ∀ e ∈ E, ¬ e.IsDiag) (K : Sym2
     (hK : ∀ e, K e ≠ 0 → e ∈ E) (f : MvPolynomial V ℝ) :
     factorialPair (edgeH K) f =
       factorialPair (monomial (K.mapDomain Sum.inr) 1) (aeval (nVar E) f) := by
-  revert hK f
-  refine Finsupp.induction K ?_ ?_
-  · intro _ f
+  induction K using Finsupp.induction generalizing f
+  next =>
     rw [edgeH_zero, Finsupp.mapDomain_zero, show (1 : MvPolynomial V ℝ) = monomial 0 1 by simp,
       factorialPair_monomial_one, factorialPair_monomial_one, ← constantCoeff_eq,
       ← constantCoeff_eq, constantCoeff_aeval_nVar, multiFactorial, multiFactorial,
       Finsupp.prod_zero_index, Finsupp.prod_zero_index]
-  · intro e n K' he hn ih hK f
+  next e n K' he hn ih =>
     have heE : e ∈ E := hK e (by
       rw [Finsupp.add_apply, Finsupp.single_eq_same, Finsupp.notMem_support_iff.mp he]
       simpa using hn)

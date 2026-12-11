@@ -257,9 +257,8 @@ theorem algCh_of_cover (hE : ∀ e ∈ E, ¬ e.IsDiag) {b : ℕ} (h₁ : AlgCh (
     split_ifs with h
     · rw [h.neg_one_pow]; ring
     · rw [(Nat.not_even_iff_odd.mp h).neg_one_pow]; ring
-  have hF₃ : (1 : ℝ) • zhuPhi P a (pathEnd a l) tp tm ∈
-      edgeW (2 • ∑ p ∈ P, walkK (a p :: l p)) := by
-    rw [one_smul, hφ]
+  have hF₃ : zhuPhi P a (pathEnd a l) tp tm ∈ edgeW (2 • ∑ p ∈ P, walkK (a p :: l p)) := by
+    rw [hφ]
     have h := prod_mem_edgeW (σ := V) P (fun p ↦ (X (a p) - (-1) ^ n p * X (pathEnd a l p)) *
         (X (a p) - (-1) ^ n p * X (pathEnd a l p)))
       (fun p ↦ walkK (a p :: l p) + walkK (a p :: l p))
@@ -275,7 +274,7 @@ theorem algCh_of_cover (hE : ∀ e ∈ E, ¬ e.IsDiag) {b : ℕ} (h₁ : AlgCh (
     (fun e he ↦ hE e ((mem_outEdges.mp (mem_edgesJ2.mp he).left).left))
     (fun e he f hf hef w hw hwf ↦ (mem_edgesJ2.mp hf).right e (mem_edgesJ2.mp he).left hef w hwf hw)
     hiE hjE (jEnd J) (fun e he ↦ jEnd_spec he) (fun e he ↦ (mem_edgesJ4.mp he).right)
-    (fun e he ↦ hE e (mem_edgesJ4.mp he).left) K₄ hK₄ ha hz hne one_ne_zero hF₃ hΨ
+    (fun e he ↦ hE e (mem_edgesJ4.mp he).left) K₄ hK₄ ha hz hne hF₃ hΨ
   rw [union_edgesJ] at key
   refine ⟨_, fun f ↦ ?_, fun f hf ↦ ?_, key⟩
   · have hKC := hb f

@@ -25,8 +25,8 @@ This file builds the vertex data required by `algCh_four_of_data` for a good sub
   neighbours are such ends, sees an end `p` with `u p ≠ j`. Then either both ends are non-cyclic
   and carry an extra path, or only `i₁` is.
 
-Besides `Nice E` and goodness of `J`, one more hypothesis is needed: no `j ∈ J` with a private
-neighbour has `bigOut E J j = {p}` for an end `p` of an isolated edge of `G - J`.
+Besides `E` having no loops and `J` being good, one more hypothesis is needed: no `j ∈ J` with
+a private neighbour has `bigOut E J j = {p}` for an end `p` of an isolated edge of `G - J`.
 
 ## Main definitions
 
@@ -34,7 +34,7 @@ neighbour has `bigOut E J j = {p}` for an end `p` of an isolated edge of `G - J`
 
 ## Main results
 
-* `algCh_four_of_isGood`: if `E` is nice, `J` is good, `edgesJ1 E J` is algebraically
+* `algCh_four_of_isGood`: if `E` has no loops, `J` is good, `edgesJ1 E J` is algebraically
   `(1,5)`-choosable and the hypothesis above holds, then `E` is algebraically `(1,5)`-choosable.
 
 All results are proved under the standard Lean axioms.
@@ -150,10 +150,11 @@ private theorem exists_hall_choice (o1 o2 : V → V) (Pset : Finset V)
       · exact Ne.symm h1
       · exact Ne.symm h2
 
-/-- [Zhu2022, Lemma 9]: if `E` is nice, `J` is good, `E_{J,1}` is algebraically `(1,5)`-choosable
-and no `j ∈ J` with a private neighbour has `bigOut E J j = {p}` for an end `p` of an isolated edge
-of `G - J`, then `E` is algebraically `(1,5)`-choosable. -/
-theorem algCh_four_of_isGood (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edgesJ1 E J) 4)
+/-- [Zhu2022, Lemma 9]: if `E` has no loops, `J` is good, `E_{J,1}` is algebraically
+`(1,5)`-choosable and no `j ∈ J` with a private neighbour has `bigOut E J j = {p}` for an end `p`
+of an isolated edge of `G - J`, then `E` is algebraically `(1,5)`-choosable. -/
+theorem algCh_four_of_isGood (hE : ∀ e ∈ E, ¬ e.IsDiag) (hJ : IsGood E J)
+    (h₁ : AlgCh (edgesJ1 E J) 4)
     (hspec : ∀ j ∈ J, (privN E J j).Nonempty → ∀ p, bigOut E J j = {p} →
       ∀ e ∈ edgesJ2 E J, p ∉ e) :
     AlgCh E 4 := by
@@ -166,7 +167,8 @@ theorem algCh_four_of_isGood (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edge
     intro e v hv; rw [← hab e] at hv; exact Sym2.mem_iff.mp hv
   have hga_mem : ∀ e, ga e ∈ e := fun e ↦ Sym2.out_fst_mem e
   have hgb_mem : ∀ e, gb e ∈ e := fun e ↦ Sym2.out_snd_mem e
-  have habne : ∀ e ∈ E, ga e ≠ gb e := fun e he h ↦ hE.ne (by rw [hab e]; exact he) h
+  have habne : ∀ e ∈ E, ga e ≠ gb e := fun e he h ↦
+    ne_of_forall_not_isDiag hE (by rw [hab e]; exact he) h
   have h2E : ∀ e ∈ edgesJ2 E J, e ∈ E := fun e he ↦ (mem_outEdges.mp (mem_edgesJ2.mp he).left).left
   have h2J : ∀ e ∈ edgesJ2 E J, ∀ v ∈ e, v ∉ J := fun e he ↦
     (mem_outEdges.mp (mem_edgesJ2.mp he).left).right
@@ -183,8 +185,10 @@ theorem algCh_four_of_isGood (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edge
     have h := hgOf (ie g) ((hTm _).mpr ⟨g, hg, rfl⟩)
     exact hinj h.left hg h.right
   -- the isolated edges of `G - J` whose ends need the assignment
-  obtain ⟨kC, hkC⟩ : ∃ kC : Sym2 V → Prop, ∀ e, kC e ↔ 2 ≤ (nJ E J (ga e)).card ∧
-      2 ≤ (nJ E J (gb e)).card ∧ ga e ∉ T ∧ gb e ∉ T := ⟨_, fun _ ↦ Iff.rfl⟩
+  set kC : Sym2 V → Prop := fun e ↦ 2 ≤ (nJ E J (ga e)).card ∧
+      2 ≤ (nJ E J (gb e)).card ∧ ga e ∉ T ∧ gb e ∉ T with hkC_def
+  have hkC : ∀ e, kC e ↔ 2 ≤ (nJ E J (ga e)).card ∧
+      2 ≤ (nJ E J (gb e)).card ∧ ga e ∉ T ∧ gb e ∉ T := fun _ ↦ Iff.rfl
   obtain ⟨Pset, hPm⟩ : ∃ P : Finset V, ∀ i, i ∈ P ↔ ∃ e ∈ edgesJ2 E J, i ∈ e ∧ kC e :=
     ⟨(E.biUnion Sym2.toFinset).filter fun i ↦ ∃ e ∈ edgesJ2 E J, i ∈ e ∧ kC e, fun i ↦ by
         simp only [mem_filter, and_iff_right_iff_imp]
@@ -228,8 +232,10 @@ theorem algCh_four_of_isGood (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edge
   obtain ⟨u, hu_nJ, hu_ne⟩ := exists_hall_choice o1 o2 Pset ho hN2'
     (fun p hp ↦ (hPs p hp).right.right)
   -- the two configurations of an isolated edge
-  obtain ⟨cfg, hcfg⟩ : ∃ cfg : Sym2 V → Prop, ∀ e, cfg e ↔ ∃ a ∈ nJ E J (ga e),
-      a ≠ u (ga e) ∧ ∃ b ∈ nJ E J (gb e), b ≠ u (gb e) ∧ a ≠ b := ⟨_, fun _ ↦ Iff.rfl⟩
+  set cfg : Sym2 V → Prop := fun e ↦ ∃ a ∈ nJ E J (ga e),
+      a ≠ u (ga e) ∧ ∃ b ∈ nJ E J (gb e), b ≠ u (gb e) ∧ a ≠ b with hcfg_def
+  have hcfg : ∀ e, cfg e ↔ ∃ a ∈ nJ E J (ga e),
+      a ≠ u (ga e) ∧ ∃ b ∈ nJ E J (gb e), b ≠ u (gb e) ∧ a ≠ b := fun _ ↦ Iff.rfl
   have hy12 : ∀ e, ∃ a b : V, e ∈ edgesJ2 E J → kC e →
       a ∈ nJ E J (ga e) ∧ a ≠ u (ga e) ∧
       (cfg e → b ∈ nJ E J (gb e) ∧ b ≠ u (gb e) ∧ a ≠ b) ∧

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Basic
 import Mathlib.Algebra.MvPolynomial.CommRing
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 
@@ -36,7 +37,8 @@ pairings are finite sums and no conjugation is needed. The integral is replaced 
 ## Main results
 
 * `coeffPair_self_pos`: the plain pairing is positive definite.
-* `PairIntertwines.sub_sq`, `PairIntertwines.add_sq`: the two edge identities.
+* `PairIntertwines.add_smul_sq`: the edge identity for `xₐ + c x_b` with `c * c = 1`. The two
+  cases used later are `PairIntertwines.sub_sq` (`c = -1`) and `PairIntertwines.add_sq` (`c = 1`).
 * `factorialPair_eq_coeffPair`: dividing the coefficients of one argument by the multi-index
   factorials turns the factorial-weighted pairing into the plain one.
 
@@ -206,32 +208,31 @@ private theorem pair_XX_XX (a b : σ) (f g : MvPolynomial σ α) :
     coeffPair (X a * X b * f) (X a * X b * g) = coeffPair f g := by
   rw [mul_assoc, mul_assoc, coeffPair_X_mul_X_mul, coeffPair_X_mul_X_mul]
 
+/-- The edge identity `((xₐ + c x_b)² f, xₐ x_b g) = c ((xₐ + c x_b) f, (xₐ + c x_b) g)` for a
+scalar with `c * c = 1`. The cases `c = -1` and `c = 1` are `sub_sq` and `add_sq`. -/
+theorem add_smul_sq (a b : σ) {c : α} (hc : c * c = 1) :
+    PairIntertwines ((X a + c • X b) ^ 2) (X a * X b) (X a + c • X b : MvPolynomial σ α) c :=
+  fun f g ↦ by
+  have e₁ : (X a + c • X b) ^ 2 * f =
+      X a ^ 2 * f + (2 * c) • (X a * X b * f) + (c * c) • (X b ^ 2 * f) := by
+    simp only [smul_eq_C_mul, map_mul, map_ofNat]; ring
+  have e₂ : (X a + c • X b) * f = X a * f + c • (X b * f) := by rw [add_mul, smul_mul_assoc]
+  have e₃ : (X a + c • X b) * g = X a * g + c • (X b * g) := by rw [add_mul, smul_mul_assoc]
+  rw [e₁, e₂, e₃]
+  simp only [coeffPair_add_left, coeffPair_add_right, coeffPair_smul_left, coeffPair_smul_right,
+    pair_X_X, pair_X_X', pair_XX_XX, coeffPair_X_mul_X_mul]
+  linear_combination (-coeffPair (X a * f) (X b * g) - c * coeffPair f g) * hc
+
 /-- The edge identity `((xₐ - x_b)² f, xₐ x_b g) = -((xₐ - x_b) f, (xₐ - x_b) g)`. This is the
 algebraic form of `(e^{iα} - e^{iβ})² / (e^{iα} e^{iβ}) = -|e^{iα} - e^{iβ}|²`. -/
 theorem sub_sq (a b : σ) :
-    PairIntertwines ((X a - X b) ^ 2) (X a * X b) (X a - X b : MvPolynomial σ α) (-1) :=
-  fun f g ↦ by
-  have e₁ : (X a - X b) ^ 2 * f = X a ^ 2 * f - (2 : α) • (X a * X b * f) + X b ^ 2 * f := by
-    rw [two_smul]; ring
-  have e₂ : (X a - X b) * f = X a * f - X b * f := by ring
-  have e₃ : (X a - X b) * g = X a * g - X b * g := by ring
-  rw [e₁, e₂, e₃, coeffPair_add_left, coeffPair_sub_left, coeffPair_smul_left, pair_X_X,
-    pair_X_X', pair_XX_XX, coeffPair_sub_left, coeffPair_sub_right, coeffPair_sub_right,
-    coeffPair_X_mul_X_mul, coeffPair_X_mul_X_mul]
-  ring
+    PairIntertwines ((X a - X b) ^ 2) (X a * X b) (X a - X b : MvPolynomial σ α) (-1) := by
+  simpa [sub_eq_add_neg] using add_smul_sq (α := α) a b (c := -1) (by norm_num)
 
 /-- The edge identity `((xₐ + x_b)² f, xₐ x_b g) = ((xₐ + x_b) f, (xₐ + x_b) g)`. -/
 theorem add_sq (a b : σ) :
-    PairIntertwines ((X a + X b) ^ 2) (X a * X b) (X a + X b : MvPolynomial σ α) 1 :=
-  fun f g ↦ by
-  have e₁ : (X a + X b) ^ 2 * f = X a ^ 2 * f + (2 : α) • (X a * X b * f) + X b ^ 2 * f := by
-    rw [two_smul]; ring
-  have e₂ : (X a + X b) * f = X a * f + X b * f := by ring
-  have e₃ : (X a + X b) * g = X a * g + X b * g := by ring
-  rw [e₁, e₂, e₃, coeffPair_add_left, coeffPair_add_left, coeffPair_smul_left, pair_X_X,
-    pair_X_X', pair_XX_XX, coeffPair_add_left, coeffPair_add_right, coeffPair_add_right,
-    coeffPair_X_mul_X_mul, coeffPair_X_mul_X_mul]
-  ring
+    PairIntertwines ((X a + X b) ^ 2) (X a * X b) (X a + X b : MvPolynomial σ α) 1 := by
+  simpa using add_smul_sq (α := α) a b (c := 1) (by norm_num)
 
 end PairIntertwines
 

@@ -20,7 +20,7 @@ disjoint. Suppose
 - `F₁ ∈ edgeW K₁` uses only the variables of `A` and `factorialPair F₁ (edgeQ E₁) ≠ 0`;
 - each `e ∈ E₂` comes with an end `iE e ∈ e` and a vertex `jE e ∈ J` (so that `s(iE e, jE e)`
   is the covering edge of `e`);
-- `c • φ ∈ edgeW K₃` for some `c ≠ 0` and the polynomial `φ = zhuPhi P u v tp tm` on vertices
+- `φ ∈ edgeW K₃` for the polynomial `φ = zhuPhi P u v tp tm` on vertices
   of `J`, where `u p ≠ v p` for every `p ∈ P` and the partner `ψ` dominates the monomial
   `∏_{e ∈ E₃} x_{J-end of e}`;
 - for each `e ∈ E₄` and each end `w` of `e`, `x_w ∈ edgeW (K₄ e)`;
@@ -153,8 +153,8 @@ theorem isSufficient_of_blocks [DecidableEq σ] {J : Finset σ} {A B : Set σ}
     (K₄ : Sym2 σ → Sym2 σ →₀ ℕ) (hK₄ : ∀ e ∈ E₄, ∀ w ∈ e, X w ∈ edgeW (K₄ e))
     -- the paths: Zhu's `φ`
     {P : Finset ι} {u v : ι → σ} {tp tm : ι → ℕ} (hu : ∀ p ∈ P, u p ∈ J)
-    (hv : ∀ p ∈ P, v p ∈ J) (huv : ∀ p ∈ P, u p ≠ v p) {K₃ : Sym2 σ →₀ ℕ} {c : ℝ}
-    (hc : c ≠ 0) (hF₃ : c • zhuPhi P u v tp tm ∈ edgeW K₃)
+    (hv : ∀ p ∈ P, v p ∈ J) (huv : ∀ p ∈ P, u p ≠ v p) {K₃ : Sym2 σ →₀ ℕ}
+    (hF₃ : zhuPhi P u v tp tm ∈ edgeW K₃)
     (hψ : ∑ e ∈ E₃, Finsupp.single (jt e) 1 ≤ zhuPsiExp P u v tp tm) :
     IsSufficient (E₁ ∪ E₂ ∪ E₃ ∪ E₄)
       (K₁ + ∑ e ∈ E₂, Finsupp.single s(iE e, jE e) 1 + K₃ + ∑ e ∈ E₄, K₄ e) := by
@@ -179,8 +179,8 @@ theorem isSufficient_of_blocks [DecidableEq σ] {J : Finset σ} {A B : Set σ}
   have hF₄eq : monomial (∑ e ∈ E₄, Finsupp.single (w e) 1) (1 : ℝ) = F₄ := by
     rw [monomial_sum_one]; rfl
   rw [hF₄eq] at hLne
-  -- Membership of `F = F₁ F₂ (c φ) F₄` in `W`.
-  set F := F₁ * F₂ * (c • φ) * F₄ with hF
+  -- Membership of `F = F₁ F₂ φ F₄` in `W`.
+  set F := F₁ * F₂ * φ * F₄ with hF
   have hFW : F ∈ edgeW
       (K₁ + ∑ e ∈ E₂, Finsupp.single s(iE e, jE e) 1 + K₃ + ∑ e ∈ E₄, K₄ e) := by
     refine edgeW_mul_mem (edgeW_mul_mem (edgeW_mul_mem hF₁ ?_) hF₃) ?_
@@ -237,8 +237,7 @@ theorem isSufficient_of_blocks [DecidableEq σ] {J : Finset σ} {A B : Set σ}
     rw [jdeg_sum, card_eq_sum_ones]
     exact sum_congr rfl fun e he ↦ jdeg_single_of_mem (hE₄ e he _ (hw e he)) 1
   set D := jdeg J Ψ + E₄.card with hD
-  have gφ : JDegGE J (jdeg J Ψ) (c • φ) := by
-    refine JDegGE.smul c ?_
+  have gφ : JDegGE J (jdeg J Ψ) φ := by
     rw [jΨ]
     refine (jDegGE_prod (J := J) P _ (fun p ↦ 2 * tp p * 1 + 2 * tm p * 1) fun p hp ↦
       ((jDegGE_X_sub_X (hu p hp) (hv p hp)).pow _).mul ((jDegGE_X_add_smul_X (hu p hp) (hv p hp)
@@ -272,7 +271,6 @@ theorem isSufficient_of_blocks [DecidableEq σ] {J : Finset σ} {A B : Set σ}
   have hb₃ : ∀ e ∈ E₃, JDegLE J 0 (edgeDiff e - C (s₃ e) * X (jt e)) := by
     intro e he
     obtain ⟨hj, o, ho, he'⟩ := hE₃ e he
-    have hjo : jt e ≠ o := fun h ↦ ho (h ▸ hj)
     have hout : s((Quot.out e).fst, (Quot.out e).snd) = s(jt e, o) :=
       (Sym2.mk_fst_out_snd_out e).trans he'
     rw [Sym2.eq_iff] at hout
@@ -297,10 +295,10 @@ theorem isSufficient_of_blocks [DecidableEq σ] {J : Finset σ} {A B : Set σ}
     congr 1
     rw [hψe, monomial_sum_one]; rfl
   -- Kill the terms of wrong `J`-degree.
-  have gG₀ : JDegGE J D (F₁ * X₂ * (c • φ) * F₄) := by
+  have gG₀ : JDegGE J D (F₁ * X₂ * φ * F₄) := by
     have := (((jDegGE_zero F₁).mul (jDegGE_zero X₂)).mul gφ).mul gF₄
     simpa [hD] using this
-  have gG₁ : JDegGE J (D + 1) (F₁ * R₂ * (c • φ) * F₄) := by
+  have gG₁ : JDegGE J (D + 1) (F₁ * R₂ * φ * F₄) := by
     have := (((jDegGE_zero F₁).mul gR₂).mul gφ).mul gF₄
     exact this.mono (by omega)
   have lQall : JDegLE J D (monomial m 1 * (Q₁ * Q₂ * Q₃ * Q₄)) := by
@@ -310,9 +308,9 @@ theorem isSufficient_of_blocks [DecidableEq σ] {J : Finset σ} {A B : Set σ}
     have := lM.mul_lt (((lQ₁.mul lQ₂).mul_lt lR₃).mul_le lQ₄)
     exact this.mono (by omega)
   have step₁ : factorialPair F (monomial m 1 * (Q₁ * Q₂ * Q₃ * Q₄)) =
-      factorialPair (F₁ * X₂ * (c • φ) * F₄)
+      factorialPair (F₁ * X₂ * φ * F₄)
         (monomial m 1 * (Q₁ * Q₂ * (C (∏ e ∈ E₃, s₃ e) * ∏ e ∈ E₃, X (jt e)) * Q₄)) := by
-    have e₁ : F = F₁ * X₂ * (c • φ) * F₄ + F₁ * R₂ * (c • φ) * F₄ := by
+    have e₁ : F = F₁ * X₂ * φ * F₄ + F₁ * R₂ * φ * F₄ := by
       rw [hF, hF₂']; ring
     have e₂ : monomial m 1 * (Q₁ * Q₂ * Q₃ * Q₄) =
         monomial m 1 * (Q₁ * Q₂ * (C (∏ e ∈ E₃, s₃ e) * ∏ e ∈ E₃, X (jt e)) * Q₄) +
@@ -326,9 +324,8 @@ theorem isSufficient_of_blocks [DecidableEq σ] {J : Finset σ} {A B : Set σ}
   have e₃ : monomial m 1 * (Q₁ * Q₂ * (C (∏ e ∈ E₃, s₃ e) * ∏ e ∈ E₃, X (jt e)) * Q₄) =
       Q₁ * (Q₂ * (C (∏ e ∈ E₃, s₃ e) * (zhuPsi P u v tp tm * Q₄))) := by
     rw [← hψM]; ring
-  have e₄ : F₁ * X₂ * (c • φ) * F₄ = F₁ * (X₂ * (c • (φ * F₄))) := by
-    rw [smul_eq_C_mul, smul_eq_C_mul]; ring
-  have sJ₁ : c • (φ * F₄) ∈ supported ℝ (J : Set σ) := Subalgebra.smul_mem _ (mul_mem sφ sF₄) c
+  have e₄ : F₁ * X₂ * φ * F₄ = F₁ * (X₂ * (φ * F₄)) := by ring
+  have sJ₁ : φ * F₄ ∈ supported ℝ (J : Set σ) := mul_mem sφ sF₄
   have sJ₂ : C (∏ e ∈ E₃, s₃ e) * (zhuPsi P u v tp tm * Q₄) ∈ supported ℝ (J : Set σ) :=
     mul_mem (by rw [← algebraMap_eq]; exact Subalgebra.algebraMap_mem _ _) (mul_mem sψ sQ₄)
   rw [e₃, e₄, factorialPair_mul_mul_of_supported (A := A) hF₁A sQ₁
@@ -345,7 +342,7 @@ theorem isSufficient_of_blocks [DecidableEq σ] {J : Finset σ} {A B : Set σ}
       exact Set.disjoint_left.mpr fun x hx hxf ↦ hE₂disj e he f hf hef x hx hxf
     · exact fun e he ↦ X_mem_supported.mpr (hiE e he)
     · exact fun e _ ↦ edgeDiff_mem_supported fun x hx ↦ hx
-  · rw [← smul_eq_C_mul, factorialPair_smul_left, factorialPair_smul_right]
-    exact mul_ne_zero hc (mul_ne_zero hc₃ hLne)
+  · rw [← smul_eq_C_mul, factorialPair_smul_right]
+    exact mul_ne_zero hc₃ hLne
 
 end PaperLib.ZhuOneFive

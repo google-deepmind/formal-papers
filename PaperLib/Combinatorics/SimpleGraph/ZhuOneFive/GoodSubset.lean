@@ -101,8 +101,14 @@ theorem mem_privN {j i : V} : i ∈ privN E J j ↔ i ∉ J ∧ s(j, i) ∈ E �
   simp [privN, mem_nOut, and_assoc]
 
 omit [DecidableEq V] in
-theorem Nice.ne {a b : V} (hE : Nice E) (h : s(a, b) ∈ E) : a ≠ b := fun hab ↦
-  hE.left _ h (by simp [hab])
+/-- If no edge of `E` is a loop, the ends of an edge `s(a, b)` are distinct. -/
+theorem ne_of_forall_not_isDiag {a b : V} (hE : ∀ e ∈ E, ¬ e.IsDiag) (h : s(a, b) ∈ E) :
+    a ≠ b := fun hab ↦
+  hE _ h (by simp [hab])
+
+omit [DecidableEq V] in
+theorem Nice.ne {a b : V} (hE : Nice E) (h : s(a, b) ∈ E) : a ≠ b :=
+  ne_of_forall_not_isDiag hE.left h
 
 omit [DecidableEq V] in
 /-- In a nice graph, every edge `s(a, b)` meets another edge at `a` or at `b`. -/

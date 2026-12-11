@@ -74,7 +74,8 @@ private theorem cover_mix_le_four {ie iE jE ga gb i₁ i₂ : Sym2 V → V} {x y
         (((edgesJ4 E J).filter fun e ↦ s(ga e, gb e) = f).card +
           ((edgesJ4 E J).filter fun e ↦ s(gb e, ie e) = f).card +
           ((edgesJ4 E J).filter fun e ↦ s(ie e, ga e) = f).card))
-    (hE : Nice E) (hinj : Set.InjOn ie (edgesJ4 E J)) (hab : ∀ e, s(ga e, gb e) = e)
+    (hE : ∀ e ∈ E, ¬ e.IsDiag) (hinj : Set.InjOn ie (edgesJ4 E J))
+    (hab : ∀ e, s(ga e, gb e) = e)
     (hT : ∀ g ∈ edgesJ4 E J, ie g ∈ NC ∧ x (ie g) = gb g ∧ y (ie g) = ga g)
     (hNC : ∀ i ∈ NC, i ∉ J ∧ x i ∈ nJ E J i ∧ y i ∈ nJ E J i ∧ x i ≠ y i)
     (hiE : ∀ e ∈ edgesJ2 E J, iE e ∈ e)
@@ -195,7 +196,7 @@ private theorem cover_mix_le_four {ie iE jE ga gb i₁ i₂ : Sym2 V → V} {x y
       (by rw [← (hP₂ e he).right.left, ← h]; exact Sym2.mem_mk_left _ _)
       (by rw [← (hP₂ e' he').right.left, ← h']; exact Sym2.mem_mk_right _ _)
     subst hee
-    refine hE.left e (hP₂E e he) ?_
+    refine hE e (hP₂E e he) ?_
     rw [← (hP₂ e he).right.left, h, h']
     exact Sym2.mk_isDiag_iff.mpr rfl
   have h₅ : c₅ = 0 := card_filter_eq_zero_iff.mpr fun e he h ↦
@@ -283,7 +284,8 @@ private theorem cover_card_le_four {ie iE jE ga gb i₁ i₂ : Sym2 V → V} {x 
         (((edgesJ4 E J).filter fun e ↦ s(ga e, gb e) = f).card +
           ((edgesJ4 E J).filter fun e ↦ s(gb e, ie e) = f).card +
           ((edgesJ4 E J).filter fun e ↦ s(ie e, ga e) = f).card))
-    (hE : Nice E) (hinj : Set.InjOn ie (edgesJ4 E J)) (hab : ∀ e, s(ga e, gb e) = e)
+    (hE : ∀ e ∈ E, ¬ e.IsDiag) (hinj : Set.InjOn ie (edgesJ4 E J))
+    (hab : ∀ e, s(ga e, gb e) = e)
     (hT : ∀ g ∈ edgesJ4 E J, ie g ∈ NC ∧ x (ie g) = gb g ∧ y (ie g) = ga g)
     (hNC : ∀ i ∈ NC, i ∉ J ∧ x i ∈ nJ E J i ∧ y i ∈ nJ E J i ∧ x i ≠ y i)
     (hiE : ∀ e ∈ edgesJ2 E J, iE e ∈ e)
@@ -363,7 +365,7 @@ private theorem cover_card_le_four {ie iE jE ga gb i₁ i₂ : Sym2 V → V} {x 
 
 /-- The covering step of [Zhu2022, Lemma 9]: abstract vertex data giving a covering family with edge
 multiplicities at most `4`. -/
-theorem algCh_four_of_data (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edgesJ1 E J) 4)
+theorem algCh_four_of_data (hE : ∀ e ∈ E, ¬ e.IsDiag) (hJ : IsGood E J) (h₁ : AlgCh (edgesJ1 E J) 4)
     (ie : Sym2 V → V) (hinj : Set.InjOn ie (edgesJ4 E J))
     (hie : ∀ e ∈ edgesJ4 E J, ie e ∉ J ∧ ∀ w ∈ e, s(ie e, w) ∈ E ∧ privN E J w = ∅)
     (NC : Finset V) (x y : V → V)
@@ -389,7 +391,7 @@ theorem algCh_four_of_data (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edgesJ
   have hb4 : ∀ e ∈ edgesJ4 E J, gb e ∈ J := fun e he ↦
     (mem_edgesJ4.mp he).right _ (Sym2.out_snd_mem e)
   have habne : ∀ e ∈ edgesJ4 E J, ga e ≠ gb e := fun e he h ↦
-    hE.ne (by rw [hab e]; exact (mem_edgesJ4.mp he).left) h
+    ne_of_forall_not_isDiag hE (by rw [hab e]; exact (mem_edgesJ4.mp he).left) h
   have hNC2 : ∀ i ∈ NC, 2 ≤ (nJ E J i).card := fun i hi ↦
     one_lt_card.mpr
         ⟨x i, (hNC i hi).right.left, y i, (hNC i hi).right.right.left, (hNC i hi).right.right.right⟩
@@ -464,7 +466,7 @@ theorem algCh_four_of_data (hE : Nice E) (hJ : IsGood E J) (h₁ : AlgCh (edgesJ
     hT hNC hiE hjEJ hcov hP₂ hP1 hP2 hP3
     (fun r hr ↦ ⟨(mem_P₁.mp hr).right.left, (mem_P₁.mp hr).right.right.right⟩)
     (fun i hi ↦ (hσ i).right hi)
-  refine algCh_of_cover hE.left h₁ iE jE hiE hjEJ (fun e he ↦ (mem_nJ.mp (hjE e he)).right) P st l
+  refine algCh_of_cover hE h₁ iE jE hiE hjEJ (fun e he ↦ (mem_nJ.mp (hjE e he)).right) P st l
     ?_ ?_ ?_ ?_ ?_ K₄ (fun e _ w hw ↦ ?_) (fun e he f hf ↦ ?_) (fun f ↦ (hcovK f).trans_le
     (hbound f)) ?_
   · rintro (r | e) hr

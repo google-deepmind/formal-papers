@@ -483,7 +483,7 @@ theorem algCh_four (hE : Nice E) : AlgCh E 4 := by
     exact algCh_of_light hE hl (ih _ (hn ▸ card_rest_lt hl.left) hnice rfl)
   push Not at hred
   obtain ⟨J, hJ, hmin⟩ := exists_isGood_min hE hne
-  exact algCh_four_of_isGood hE hJ (ih _ (hn ▸ card_edgesJ1_lt hJ) (hE.edgesJ1 J) rfl)
+  exact algCh_four_of_isGood hE.left hJ (ih _ (hn ▸ card_edgesJ1_lt hJ) (hE.edgesJ1 J) rfl)
     (no_special hE hJ hmin hred)
 
 omit [DecidableEq V] in

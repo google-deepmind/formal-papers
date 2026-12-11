@@ -193,10 +193,8 @@ theorem algCh_of_light_edge [DecidableEq V] {E : Finset (Sym2 V)} {b : ℕ} {u v
     rw [edgeQ, edgeQ]
     exact (mul_prod_erase _ _ huvD).symm
   -- the derivations `L = ∂_u + ∂_v` and `L₂ = ∂_u + ∂_w`
-  obtain ⟨L, hL⟩ : ∃ L : Derivation ℝ (MvPolynomial V ℝ) (MvPolynomial V ℝ),
-      L = pderiv u + pderiv v := ⟨_, rfl⟩
-  obtain ⟨L₂, hL₂⟩ : ∃ L₂ : Derivation ℝ (MvPolynomial V ℝ) (MvPolynomial V ℝ),
-      L₂ = pderiv u + pderiv w := ⟨_, rfl⟩
+  set L : Derivation ℝ (MvPolynomial V ℝ) (MvPolynomial V ℝ) := pderiv u + pderiv v with hL
+  set L₂ : Derivation ℝ (MvPolynomial V ℝ) (MvPolynomial V ℝ) := pderiv u + pderiv w with hL₂
   have hLu : L (X u) = 1 := by rw [hL, add_apply, pderiv_X_self, pderiv_X_of_ne hne, add_zero]
   have hLv : L (X v) = 1 := by
     rw [hL, add_apply, pderiv_X_self, pderiv_X_of_ne hne.symm, zero_add]
