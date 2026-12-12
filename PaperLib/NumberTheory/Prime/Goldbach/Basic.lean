@@ -273,50 +273,39 @@ theorem unorderedRepCount_le_repCount (m : ℕ) :
   rw [unorderedRepCount_def, repCount_def]
   exact Finset.card_filter_le _ _
 
-/-- Involution decomposition of the ordered Goldbach representation count:
-pairing `p < m / 2` with `m - p > m / 2` expresses `Goldbach.repCount m` as twice the strict
-lower-half prime count plus `1` if and only if `m` is even and `m / 2` is prime. -/
+/-- Reflection pairs the strict upper half with the strict lower half. The weak lower
+half already counts each unordered decomposition once, including any equal pair. -/
+private theorem repCount_eq_unordered_add_lt (m : ℕ) :
+    Goldbach.repCount m = Goldbach.unorderedRepCount m +
+      ((Goldbach.primesFinset m).filter fun p ↦ 2 * p < m).card := by
+  have h := Finset.card_filter_add_card_filter_not (s := Goldbach.primesFinset m)
+    (fun p ↦ 2 * p ≤ m)
+  refine h.symm.trans (congrArg (Goldbach.unorderedRepCount m + ·) ?_)
+  refine Finset.card_nbij' (m - ·) (m - ·) ?_ ?_ ?_ ?_
+  all_goals
+    intro p hp
+    rw [Finset.mem_coe, Finset.mem_filter, mem_primesFinset_iff_mem_primes] at hp
+    have hpm := le_of_mem_primes hp.1
+    first
+    | exact Nat.sub_sub_self hpm
+    | rw [Finset.mem_coe, Finset.mem_filter, mem_primesFinset_iff_mem_primes]
+      exact ⟨sub_mem_primes_of_mem hp.1, by dsimp only; omega⟩
+
+/-- Pairing `p` with `m - p` counts each decomposition with `2 * p < m` twice, and the equal
+pair once if it exists. Using `2 * p < m` rather than `p < m / 2` avoids rounding for odd `m`. -/
 theorem repCount_eq_two_mul_lt_add_ite (m : ℕ) :
     Goldbach.repCount m =
       2 * ((Goldbach.primesFinset m).filter fun p ↦ 2 * p < m).card +
         if Even m ∧ (m / 2).Prime then 1 else 0 := by
-  classical
   set s := Goldbach.primesFinset m
   set sLt := s.filter fun p ↦ 2 * p < m
   set sEq := s.filter fun p ↦ 2 * p = m
-  set sGt := s.filter fun p ↦ m < 2 * p
-  have hpart : s = (sLt ∪ sGt) ∪ sEq := by
-    ext p
-    simp only [sLt, sEq, sGt, Finset.mem_union, Finset.mem_filter]
-    constructor
-    · intro hp
-      rcases lt_trichotomy (2 * p) m with hlt | heq | hgt
-      · exact Or.inl (Or.inl ⟨hp, hlt⟩)
-      · exact Or.inr ⟨hp, heq⟩
-      · exact Or.inl (Or.inr ⟨hp, hgt⟩)
-    · rintro ((⟨hp, -⟩ | ⟨hp, -⟩) | ⟨hp, -⟩) <;> exact hp
-  have hdisj1 : Disjoint sLt sGt :=
-    Finset.disjoint_left.mpr fun p h1 h2 ↦ by
-      simp only [sLt, sGt, Finset.mem_filter] at h1 h2; omega
-  have hdisj2 : Disjoint (sLt ∪ sGt) sEq :=
-    Finset.disjoint_left.mpr fun p h1 h2 ↦ by
-      simp only [sLt, sGt, sEq, Finset.mem_union, Finset.mem_filter] at h1 h2
-      rcases h1 with ⟨-, hlt⟩ | ⟨-, hgt⟩ <;> omega
-  have hbij : sLt.card = sGt.card := by
-    refine Finset.card_bij (fun p _ ↦ m - p) ?_ ?_ ?_
-    · intro p hp
-      simp only [sLt, sGt, s, Finset.mem_filter, mem_primesFinset_iff] at hp ⊢
-      have hle : p ≤ m := le_of_mem_primes hp.1
-      exact ⟨sub_mem_primes_of_mem hp.1, by omega⟩
-    · intro p₁ hp₁ p₂ hp₂ heq
-      simp only [sLt, s, Finset.mem_filter, mem_primesFinset_iff] at hp₁ hp₂
-      have h1 := le_of_mem_primes hp₁.1
-      have h2 := le_of_mem_primes hp₂.1
-      omega
-    · intro q hq
-      simp only [sLt, sGt, s, Finset.mem_filter, mem_primesFinset_iff] at hq ⊢
-      have hle : q ≤ m := le_of_mem_primes hq.1
-      exact ⟨m - q, ⟨sub_mem_primes_of_mem hq.1, by omega⟩, by omega⟩
+  have hunord : Goldbach.unorderedRepCount m = sLt.card + sEq.card := by
+    have h := Finset.card_filter_add_card_filter_not (s := s.filter fun p ↦ 2 * p ≤ m)
+      (fun p ↦ 2 * p < m)
+    rw [Finset.filter_filter, Finset.filter_filter] at h
+    refine h.symm.trans (congrArg₂ (· + ·) ?_ ?_)
+    all_goals exact congrArg Finset.card (Finset.filter_congr fun p _ ↦ by omega)
   have hsEq : sEq.card = if Even m ∧ (m / 2).Prime then 1 else 0 := by
     split_ifs with hmid
     · rcases hmid with ⟨⟨k, rfl⟩, hk⟩
@@ -332,39 +321,15 @@ theorem repCount_eq_two_mul_lt_add_ite (m : ℕ) :
       intro p hp
       simp only [sEq, s, Finset.mem_filter, mem_primesFinset_iff] at hp
       exact hmid ⟨⟨p, by omega⟩, by rw [show m / 2 = p by omega]; exact hp.1.1⟩
-  rw [repCount_def, show Goldbach.primesFinset m = s from rfl, hpart,
-    Finset.card_union_of_disjoint hdisj2, Finset.card_union_of_disjoint hdisj1, ← hbij, hsEq]
-  omega
+  rw [repCount_eq_unordered_add_lt, hunord, hsEq, two_mul]
+  exact add_right_comm _ _ _
 
 /-- The ordered Goldbach count `Goldbach.repCount m` is at most twice the unordered count. -/
 theorem repCount_le_two_mul_unorderedRepCount (m : ℕ) :
     Goldbach.repCount m ≤ 2 * Goldbach.unorderedRepCount m := by
-  classical
-  set s := Goldbach.primesFinset m
-  set sLt := s.filter fun p ↦ 2 * p < m
-  set sEq := s.filter fun p ↦ 2 * p = m
-  have hunord : s.filter (fun p ↦ 2 * p ≤ m) = sLt ∪ sEq := by
-    ext p
-    simp only [sLt, sEq, Finset.mem_union, Finset.mem_filter]
-    exact ⟨fun ⟨hp, hle⟩ ↦ (lt_or_eq_of_le hle).imp (⟨hp, ·⟩) (⟨hp, ·⟩),
-      fun h ↦ h.elim (fun ⟨hp, hlt⟩ ↦ ⟨hp, hlt.le⟩) (fun ⟨hp, heq⟩ ↦ ⟨hp, heq.le⟩)⟩
-  have hdisj : Disjoint sLt sEq :=
-    Finset.disjoint_left.mpr fun p h1 h2 ↦ by
-      simp only [sLt, sEq, Finset.mem_filter] at h1 h2; omega
-  have hcard_unord : Goldbach.unorderedRepCount m = sLt.card + sEq.card := by
-    rw [unorderedRepCount_def, show Goldbach.primesFinset m = s from rfl, hunord,
-      Finset.card_union_of_disjoint hdisj]
-  have hsEq_iff : (Even m ∧ (m / 2).Prime) → 1 ≤ sEq.card := by
-    rintro ⟨⟨k, rfl⟩, hk⟩
-    have hk' : k.Prime := by simpa [show (k + k) / 2 = k by omega] using hk
-    refine Finset.one_le_card.mpr ⟨k, ?_⟩
-    simp only [sEq, s, Finset.mem_filter, mem_primesFinset_iff]
-    exact ⟨⟨hk', by simpa using hk'⟩, by omega⟩
-  rw [repCount_eq_two_mul_lt_add_ite, hcard_unord]
-  change 2 * sLt.card + (if Even m ∧ (m / 2).Prime then 1 else 0) ≤ 2 * (sLt.card + sEq.card)
-  split_ifs with hmid
-  · have h1 := hsEq_iff hmid; omega
-  · omega
+  rw [repCount_eq_unordered_add_lt, two_mul, unorderedRepCount_def]
+  exact Nat.add_le_add le_rfl (Finset.card_le_card
+    (Finset.monotone_filter_right _ fun _ _ h ↦ h.le))
 
 /-- `0 < Goldbach.unorderedRepCount m` iff `0 < Goldbach.repCount m`. -/
 @[simp, grind =]
