@@ -4,6 +4,7 @@ public import PaperLib.Meta.Megatheorem
 public import PaperLib.Combinatorics.BlockDesign.OrthogonalArray
 public import PaperLib.Combinatorics.BlockDesign.SteinerTripleExistence
 
+import PaperLib.Combinatorics.BlockDesign.SkolemSteinerTriple
 import PaperLib.Combinatorics.Design.KeevashExistence
 
 /-!
@@ -33,7 +34,7 @@ pillars:
      divisibility conditions (`Finset.not_exists_isTDesign_two_sixteen_six_one`,
      `BlockDesign.not_exists_isTGDD_four_two_four_one`), showing that the asymptotic thresholds
      `Γ₀` and `q₀` cannot be eliminated.
-4. **Asymptotic Existence Corollaries (`@[megatheorem_corollary]`)**:
+4. **Asymptotic Existence Corollaries**:
    - `Finset.keevash_exists_isTDesign` (asymptotic existence of `t`-designs deduced from
      `PaperLib.BlockDesign.exists_threshold_isTDesign_fin` and `Finset.exists_isTDesign_same`).
    - `BlockDesign.mohacsy_exists_isTGDD` (Mohácsy / Chowla–Erdős–Straus / Keevash asymptotic
@@ -41,6 +42,8 @@ pillars:
      `PaperLib.BlockDesign.exists_threshold_isTGDD_fin` for `t < L` and
      `BlockDesign.exists_isTGDD_same` for `t = L`).
    - Arbitrary-carrier and specialized `@[megatheorem_corollary]` consequences.
+   - In contrast, `Finset.exists_isTDesign_two_three_one_of_large` uses the Bose and Skolem
+     constructions and needs no asymptotic existence theorem.
 
 ## Main declarations
 
@@ -684,30 +687,15 @@ theorem keevash_exists_isTDesign_one {t L : ℕ} (ht : 1 ≤ t) (htL : t ≤ L) 
         ∀ i < t, (L - i).choose (t - i) ∣ 1 * (Γ - i).choose (t - i) :=
   keevash_exists_isTDesign ht htL Nat.one_pos (Or.inr rfl)
 
-/-- Asymptotic existence of Steiner triple systems `2-(Γ, 3, 1)` when `Γ % 6 = 1 ∨ Γ % 6 = 3`. -/
-@[megatheorem_corollary]
+/-- Steiner triple systems exist at all sufficiently large admissible orders.
+The Bose and Skolem constructions in fact give threshold zero. -/
 theorem exists_isTDesign_two_three_one_of_large :
     ∃ Γ₀ : ℕ, ∀ Γ > Γ₀, (Γ % 6 = 1 ∨ Γ % 6 = 3) →
       ∃ B : Finset (Finset (Fin Γ)), B.IsTDesign 2 Γ 3 1 := by
-  obtain ⟨Γ₀, hΓ₀⟩ := keevash_exists_isTDesign_of_dvd (t := 2) (L := 3) (lam := 1)
-    (by decide) (by decide) Nat.one_pos (Or.inl (by decide))
-  refine ⟨max Γ₀ 3, fun Γ hΓ hmod ↦ hΓ₀ Γ (lt_of_le_of_lt (le_max_left _ _) hΓ) fun i hi ↦ ?_⟩
-  have hi01 : i = 0 ∨ i = 1 := by omega
-  rcases hi01 with rfl | rfl
-  · simp only [Nat.sub_zero, one_mul]
-    rw [Nat.choose_two_right (n := Γ), show Nat.choose 3 2 = 3 by decide]
-    have h6 : 6 ∣ Γ * (Γ - 1) := by
-      rcases hmod with h1 | h3
-      · have hsub : Γ - 1 = 6 * (Γ / 6) := by omega
-        exact ⟨Γ * (Γ / 6), by rw [hsub]; ring⟩
-      · have hdiv3 : Γ = 3 * (Γ / 3) := by omega
-        have hdiv2 : Γ - 1 = 2 * ((Γ - 1) / 2) := by omega
-        have hprod : Γ * (Γ - 1) = (3 * (Γ / 3)) * (2 * ((Γ - 1) / 2)) :=
-          congrArg₂ (· * ·) hdiv3 hdiv2
-        exact ⟨(Γ / 3) * ((Γ - 1) / 2), by rw [hprod]; ring⟩
-    exact Nat.dvd_div_of_mul_dvd (by simpa [mul_comm] using h6)
-  · simp only [Nat.reduceSub, Nat.choose_one_right, one_mul]
-    omega
+  refine ⟨0, fun Γ _ hmod ↦ ?_⟩
+  obtain ⟨B, hB⟩ := SteinerTriple.exists_isSteinerTriple_fin_of_isAdmissibleOrder
+    (SteinerTriple.isAdmissibleOrder_iff.mpr hmod)
+  exact ⟨B, SteinerTriple.isSteinerTriple_and_card_eq_iff_isBIBD.mp ⟨hB, Fintype.card_fin Γ⟩⟩
 
 end Finset
 
