@@ -21,17 +21,18 @@ This module formalizes:
 2. **`@[megatheorem_corollary]` consequences**: bidirectional natural-number forms
    (`Nat.mihailescu_catalan_iff`, `Nat.mihailescu_catalan_sub_iff`), signed integer form
    (`Int.catalan_sub_eq_one_iff`), symmetric difference forms (`Nat.abs_pow_sub_pow_eq_one_iff`,
-   `Int.abs_pow_sub_pow_eq_one_iff`), and the even-exponent Nagell–Ljunggren theorem for all
-   $m > 2$ with $m \ne 4$ (`Nat.nagellLjunggren_even_of_ne_four`), proved by combining
-   `Nat.nagellLjunggren_even_of_odd`, `Nat.mihailescu_catalan`, and Fermat's quartic obstruction
+   `Int.abs_pow_sub_pow_eq_one_iff`).
+3. **Even-exponent Nagell–Ljunggren under standard Lean axioms**: for $m > 2$ with $m \ne 4$,
+   `Nat.nagellLjunggren_even_of_ne_four` follows from the odd-length results
+   `Nat.nagellLjunggren_sq_of_odd`, `Nat.nagellLjunggren_even_of_odd` and the quartic obstruction
    `Nat.pow_four_add_one_ne_two_mul_sq`.
-3. **Unconditional base cases (under standard Lean axioms)**: equal-exponent impossibility
+4. **Unconditional base cases (under standard Lean axioms)**: equal-exponent impossibility
    (`Nat.pow_sub_pow_ne_one_of_eq`, `Int.abs_pow_sub_pow_ne_one_of_eq`), both-even-exponent
    impossibility (`Int.pow_sub_pow_ne_one_of_even`, `Int.abs_pow_sub_pow_ne_one_of_even`), and
    base-$2$ classifications (`Nat.two_pow_ne_pow_add_one`, `Nat.pow_sub_two_pow_eq_one_iff`,
    `Nat.abs_two_pow_sub_pow_eq_one_iff_gt`) built directly on
    `PaperLib.NumberTheory.Diophantine.ConsecutivePowers`.
-4. **Sharpness witnesses (under standard Lean axioms)**: explicit arithmetic witnesses showing
+5. **Sharpness witnesses (under standard Lean axioms)**: explicit arithmetic witnesses showing
    that none of the strict inequalities $m > 1$, $n > 1$, $X > 1$, $Y > 1$ can be relaxed
    (`Nat.catalan_sharpness_exp_one_left`, `Nat.catalan_sharpness_exp_one_right`,
    `Nat.catalan_sharpness_base_one_zero`).
@@ -41,8 +42,9 @@ This module formalizes:
 - `Nat.mihailescu_catalan`: canonical `megatheorem` for Catalan's equation.
 - `Nat.mihailescu_catalan_iff`, `Nat.mihailescu_catalan_sub_iff`,
   `Nat.abs_pow_sub_pow_eq_one_iff`, `Int.catalan_sub_eq_one_iff`,
-  `Int.abs_pow_sub_pow_eq_one_iff`, `Nat.nagellLjunggren_even_of_ne_four`:
-  `@[megatheorem_corollary]` consequences.
+  `Int.abs_pow_sub_pow_eq_one_iff`: `@[megatheorem_corollary]` consequences.
+- `Nat.nagellLjunggren_even_of_ne_four`: even-exponent classification for $m \ne 4$
+  under standard Lean axioms.
 - `Nat.pow_sub_pow_ne_one_of_eq`, `Int.abs_pow_sub_pow_ne_one_of_eq`,
   `Int.pow_sub_pow_ne_one_of_even`, `Int.abs_pow_sub_pow_ne_one_of_even`,
   `Nat.two_pow_ne_pow_add_one`, `Nat.pow_sub_two_pow_eq_one_iff`,
@@ -202,6 +204,12 @@ theorem _root_.Int.abs_pow_sub_pow_eq_one_iff {X Y : ℤ} {m n : ℕ} (hX : 1 < 
   · rintro (⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ |
       ⟨rfl, rfl, rfl, rfl⟩) <;> norm_num
 
+end Corollaries
+
+/-! ### 3. Even-Exponent Nagell–Ljunggren (under standard Lean axioms) -/
+
+section NagellLjunggren
+
 private lemma coprime_sq_mul_eq_sq {u v w : ℕ} (hcop : u.Coprime v) (hmul : u * v = w ^ 2) :
     ∃ a b : ℕ, u = a ^ 2 ∧ v = b ^ 2 := by
   obtain ⟨a, ha⟩ := exists_eq_pow_of_mul_eq_pow (Nat.isUnit_iff.mpr hcop.gcd_eq_one) hmul
@@ -212,7 +220,6 @@ private lemma coprime_sq_mul_eq_sq {u v w : ℕ} (hcop : u.Coprime v) (hmul : u 
 /-- **Even-exponent Nagell–Ljunggren theorem for $m > 2$, $m \ne 4$**: for integers $X > 1$,
 $Y > 1$, $m > 2$ with $m \ne 4$, and even $n > 1$, $(X^m - 1)/(X - 1) = Y^n$ if and only if
 $(X, Y, m, n) = (3, 11, 5, 2)$. -/
-@[megatheorem_corollary]
 theorem nagellLjunggren_even_of_ne_four {X Y m n : ℕ} (hX : 1 < X) (hY : 1 < Y) (hm : 2 < m)
     (hm4 : m ≠ 4) (hn : 1 < n) (heven : 2 ∣ n) :
     (X ^ m - 1) / (X - 1) = Y ^ n ↔ X = 3 ∧ Y = 11 ∧ m = 5 ∧ n = 2 := by
@@ -249,23 +256,26 @@ theorem nagellLjunggren_even_of_ne_four {X Y m n : ℕ} (hX : 1 < X) (hY : 1 < Y
         rwa [show (X ^ k + 1) - (X ^ k - 1) = 2 by omega] at hsub
       rcases (Nat.dvd_prime Nat.prime_two).mp hgcd_dvd with hg1 | hg2
       · obtain ⟨a, b, ha, hb⟩ := coprime_sq_mul_eq_sq hg1 hfac
-        have hb_gt : 1 < b := by
-          by_contra hle
-          have hXk8 : 8 ≤ X ^ k := by
-            calc
-              8 = 2 ^ 3 := by decide
-              _ ≤ X ^ 3 := Nat.pow_le_pow_left hX 3
-              _ ≤ X ^ k := Nat.pow_le_pow_right (by omega) hk3
-          have hb1 : b ^ 2 ≤ 1 := by
-            have : b ≤ 1 := by omega
-            nlinarith
-          omega
-        obtain ⟨rfl, rfl, _, rfl⟩ := mihailescu_catalan hb_gt hX (by decide) (by omega) hb.symm
-        have ha_eq : a ^ 2 = 7 := by
-          rw [← ha]
-          decide
-        have ha_le : a ≤ 2 := by nlinarith
-        interval_cases a <;> omega
+        -- For even k the second factor is one above a positive square. For odd k
+        -- the first factor forces X = 3 and k = 5, so the second is 244.
+        obtain ⟨u, hl, hu⟩ : ∃ u : ℕ, u ^ 2 < X ^ k + 1 ∧ X ^ k + 1 < (u + 1) ^ 2 := by
+          rcases Nat.even_or_odd k with hk | hk
+          · obtain ⟨j, hj⟩ := even_iff_two_dvd.mp hk
+            rw [hj, mul_comm 2 j, pow_mul]
+            refine ⟨X ^ j, Nat.lt_succ_self _, ?_⟩
+            have hpos : 1 ≤ X ^ j := Nat.one_le_pow j X (by omega)
+            nlinarith only [hpos]
+          · have ha_gt : 1 < a := by
+              have hRk_gt : 1 < Rk := Nat.one_lt_pow_sub_one_div hX (by omega)
+              have ha2 : 1 < a ^ 2 := ha ▸ hRk_gt
+              nlinarith
+            obtain ⟨hx, _, hk5⟩ := (nagellLjunggren_sq_of_odd hX ha_gt hk3 hk).mp ha
+            rw [hx, hk5]
+            exact ⟨15, by decide, by decide⟩
+        rw [hb] at hl hu
+        rcases lt_or_ge u b with h | h
+        · exact hu.not_ge (Nat.pow_le_pow_left h 2)
+        · exact hl.not_ge (Nat.pow_le_pow_left h 2)
       · have h2_add : 2 ∣ X ^ k + 1 := hg2 ▸ Nat.gcd_dvd_right _ _
         have h2_Rk : 2 ∣ Rk := hg2 ▸ Nat.gcd_dvd_left _ _
         have hX_odd : Odd X := by
@@ -371,9 +381,9 @@ theorem nagellLjunggren_even_of_ne_four {X Y m n : ℕ} (hX : 1 < X) (hY : 1 < Y
   · rintro ⟨rfl, rfl, rfl, rfl⟩
     decide
 
-end Corollaries
+end NagellLjunggren
 
-/-! ### 3. Unconditional Base Cases (under standard Lean axioms) -/
+/-! ### 4. Unconditional Base Cases (under standard Lean axioms) -/
 
 section BaseCases
 
@@ -526,7 +536,7 @@ theorem abs_two_pow_sub_pow_eq_one_iff_gt {u Y v : ℕ} (hY : 1 < Y) (hv : 1 < v
 
 end BaseCases
 
-/-! ### 4. Hypothesis-Sharpness Witnesses (under standard Lean axioms) -/
+/-! ### 5. Hypothesis-Sharpness Witnesses (under standard Lean axioms) -/
 
 section SharpnessWitnesses
 
