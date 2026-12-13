@@ -102,11 +102,20 @@ difference. -/
 abbrev PathSeed (n : ℕ) := Fin n × Fin 3 × Fin 2
 
 /-- The value a seed puts at its coordinate. -/
-@[expose] def seedVal (θ : PathSeed n) : Fin 3 :=
+def seedVal (θ : PathSeed n) : Fin 3 :=
   if θ.fst.val = 0 then θ.snd.fst else ⟨θ.snd.snd.val + 1, by omega⟩
 
-private lemma seedVal_ne_zero {θ : PathSeed n} (h : θ.fst.val ≠ 0) : seedVal θ ≠ 0 := by
+/-- A seed at the first coordinate puts its color there. -/
+lemma seedVal_of_val_eq_zero {θ : PathSeed n} (h : θ.fst.val = 0) : seedVal θ = θ.snd.fst := by
+  rw [seedVal, ite_eq_left h]
+
+/-- A seed at a later coordinate puts its nonzero difference there. -/
+lemma seedVal_of_val_ne_zero {θ : PathSeed n} (h : θ.fst.val ≠ 0) :
+    seedVal θ = ⟨θ.snd.snd.val + 1, by omega⟩ := by
   rw [seedVal, ite_eq_right h]
+
+private lemma seedVal_ne_zero {θ : PathSeed n} (h : θ.fst.val ≠ 0) : seedVal θ ≠ 0 := by
+  rw [seedVal_of_val_ne_zero h]
   intro h0
   have := congrArg Fin.val h0
   simp at this
@@ -718,7 +727,7 @@ private lemma prod_map_adjSwap_reverse (L : List ℕ) :
       _root_.mul_inv_rev, adjSwap, Equiv.swap_inv]
 
 /-- The flips that carry coordinate `j` to the last cell, flip it there and carry it back. -/
-@[expose] def negRoute (n j : ℕ) : List ℕ :=
+def negRoute (n j : ℕ) : List ℕ :=
   List.range' j (n - 1 - j) ++ [n - 1] ++ (List.range' j (n - 1 - j)).reverse
 
 /-- The route `ProbabilityTheory.negRoute` negates coordinate `j` and keeps the others. -/
@@ -742,7 +751,7 @@ theorem pathVec_foldl_negRoute (hn : 2 ≤ n) {j : ℕ} (hj1 : 1 ≤ j) (hj2 : j
   simp only [Equiv.Perm.inv_eq_iff_eq, hσ]
 
 /-- The flip at the first cell followed by `ProbabilityTheory.negRoute` at the second. -/
-@[expose] def shiftRoute (n : ℕ) : List ℕ := 0 :: negRoute n 1
+def shiftRoute (n : ℕ) : List ℕ := 0 :: negRoute n 1
 
 /-- The route `ProbabilityTheory.shiftRoute` subtracts the second coordinate from the first,
 which shifts every color by the same amount. -/
@@ -755,7 +764,7 @@ theorem pathVec_foldl_shiftRoute (hn : 2 ≤ n) (x : (rectGridGraph 1 n).Colorin
 
 /-- The route used for label `k`: nothing, `ProbabilityTheory.negRoute`, or one or two copies of
 `ProbabilityTheory.shiftRoute`. -/
-@[expose] def pathRoute (n k : ℕ) : List ℕ :=
+def pathRoute (n k : ℕ) : List ℕ :=
   if k = 0 then [] else if k < n then negRoute n k else if k = n then shiftRoute n
     else shiftRoute n ++ shiftRoute n
 
@@ -763,6 +772,35 @@ theorem pathVec_foldl_shiftRoute (hn : 2 ≤ n) (x : (rectGridGraph 1 n).Colorin
 lemma length_pathRoute_le (n k : ℕ) : (pathRoute n k).length ≤ 4 * n + 4 := by
   unfold pathRoute
   split_ifs <;> simp [negRoute, shiftRoute] <;> omega
+
+/-- The route for label `0` is empty. -/
+@[simp]
+lemma pathRoute_zero (n : ℕ) : pathRoute n 0 = [] := by
+  rw [pathRoute, ite_eq_left rfl]
+
+private lemma count_range'_le (j l a : ℕ) : (List.range' j l).count a ≤ 1 :=
+  List.nodup_iff_count_le_one.mp (List.nodup_range' 1) a
+
+/-- A route `ProbabilityTheory.negRoute` flips each cell at most three times. -/
+lemma count_negRoute_le (n j a : ℕ) : (negRoute n j).count a ≤ 3 := by
+  rw [negRoute, List.count_append, List.count_append, List.count_reverse]
+  have h1 := count_range'_le j (n - 1 - j) a
+  have h2 : [n - 1].count a ≤ 1 := List.count_le_length.trans (by simp)
+  omega
+
+/-- A route `ProbabilityTheory.pathRoute` flips each cell at most eight times. -/
+lemma count_pathRoute_le (n k a : ℕ) : (pathRoute n k).count a ≤ 8 := by
+  have hs : (shiftRoute n).count a ≤ 4 := by
+    rw [shiftRoute, List.count_cons]
+    have := count_negRoute_le n 1 a
+    split_ifs <;> omega
+  unfold pathRoute
+  split_ifs
+  · simp
+  · exact (count_negRoute_le n k a).trans (by norm_num)
+  · exact hs.trans (by norm_num)
+  · rw [List.count_append]
+    omega
 
 /-- A move of the suffix-shift chain in coordinates. -/
 private lemma pathVec_pathStep (x : (rectGridGraph 1 n).Coloring (Fin 3)) (θ : PathSeed n) (k : ℕ) :
@@ -775,7 +813,7 @@ private lemma pathVec_pathStep (x : (rectGridGraph 1 n).Coloring (Fin 3)) (θ : 
 
 /-- The label of the route for a move: `0` when the move does nothing, the coordinate for a
 change of a difference, and `n` or `n + 1` for a change of the first color. -/
-@[expose] def pathLabel (x : (rectGridGraph 1 n).Coloring (Fin 3)) (θ : PathSeed n) : ℕ :=
+def pathLabel (x : (rectGridGraph 1 n).Coloring (Fin 3)) (θ : PathSeed n) : ℕ :=
   if θ.fst.val = 0 then
     (if seedVal θ = pathVec x 0 then 0 else if seedVal θ = pathVec x 0 - pathVec x 1 then n
       else n + 1)
@@ -787,6 +825,14 @@ lemma pathLabel_le (x : (rectGridGraph 1 n).Coloring (Fin 3)) (θ : PathSeed n) 
   have := θ.fst.isLt
   unfold pathLabel
   split_ifs <;> omega
+
+/-- A move that keeps the value at its coordinate has label `0`. -/
+lemma pathLabel_eq_zero {x : (rectGridGraph 1 n).Coloring (Fin 3)} {θ : PathSeed n}
+    (h : seedVal θ = pathVec x θ.fst.val) : pathLabel x θ = 0 := by
+  unfold pathLabel
+  by_cases h0 : θ.fst.val = 0
+  · rw [ite_eq_left h0, ite_eq_left (by rw [h, h0])]
+  · rw [ite_eq_right h0, ite_eq_left h]
 
 private lemma shift_key (c d s : Fin 3) (hd : d ≠ 0) (h1 : s ≠ c) (h2 : s ≠ c - d) :
     s = c - d - d := by

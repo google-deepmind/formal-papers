@@ -430,25 +430,6 @@ lemma auxExcess_comm (σ₁ σ₂ : (rectGridGraph m n).Coloring (Fin 3)) (x : F
     (col : Fin 3) : auxExcess σ₁ σ₂ x col = auxExcess σ₂ σ₁ x col := by
   rw [auxExcess_def, auxExcess_def, coupledExcess_comm, SimpleGraph.dist_comm]
 
-/-- The acceptance threshold is at most the common denominator. -/
-lemma auxAccept_le_auxDen (c : (rectGridGraph m n).Coloring (Fin 3)) (x : Fin m × Fin n)
-    (col : Fin 3) : auxAccept c x col ≤ auxDen m n := by
-  classical
-  have hF := Nat.factorial_pos (m + n)
-  rw [auxAccept, auxDen_def]
-  split_ifs
-  · nlinarith
-  · nlinarith
-  · exact (Nat.div_le_self _ _).trans (by nlinarith)
-  · exact (Nat.div_le_self _ _).trans (by nlinarith)
-  · exact Nat.zero_le _
-
-/-- A proposal that is neither a free recoloring nor a tower is never accepted. -/
-lemma auxAccept_of_not (hfree : ¬ IsFreeColor c x col) (h : ¬ HasTowerAt c x col) :
-    auxAccept c x col = 0 := by
-  classical
-  rw [auxAccept, ite_eq_right hfree, dite_eq_right h]
-
 open Classical in
 /-- Acceptance threshold of a tower proposal, in terms of any tower with that start. -/
 lemma auxAccept_of_isTowerAt {p : ℕ → Fin m × Fin n} {k : ℕ} (hfree : ¬ IsFreeColor c x col)

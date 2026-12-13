@@ -78,12 +78,12 @@ lemma hasTowerAt_def (c : (rectGridGraph m n).Coloring (Fin 3)) (x : Fin m × Fi
 variable {c : (rectGridGraph m n).Coloring (Fin 3)} {x : Fin m × Fin n} {col : Fin 3}
 
 /-- The cells of a chosen tower with the given start. -/
-@[expose] noncomputable def HasTowerAt.path (h : HasTowerAt c x col) : ℕ → Fin m × Fin n :=
+noncomputable def HasTowerAt.path (h : HasTowerAt c x col) : ℕ → Fin m × Fin n :=
   Classical.choose h
 
 /-- The index $k$ of the end cell of a chosen tower with the given start; the length is
 $k + 1$. -/
-@[expose] noncomputable def HasTowerAt.len (h : HasTowerAt c x col) : ℕ :=
+noncomputable def HasTowerAt.len (h : HasTowerAt c x col) : ℕ :=
   Classical.choose (Classical.choose_spec h)
 
 /-- The chosen tower is a tower with the given start. -/
@@ -236,7 +236,7 @@ open Classical in
 /-- Acceptance threshold of the proposal $(x, c)$ out of `ProbabilityTheory.auxDen` $m$ $n$:
 $4 (m+n)!$ (probability $1/4$) or $3 (m+n)!$ at a corner for a recoloring, and $(m+n)!/t$ or
 $2 (m+n)!/t$ for a boundary or other tower of length $t$. -/
-@[expose] noncomputable def auxAccept (c : (rectGridGraph m n).Coloring (Fin 3)) (x : Fin m × Fin n)
+noncomputable def auxAccept (c : (rectGridGraph m n).Coloring (Fin 3)) (x : Fin m × Fin n)
     (col : Fin 3) : ℕ :=
   if IsFreeColor c x col then
     (if IsGridCorner x then 3 else 4) * (m + n).factorial
@@ -254,7 +254,7 @@ noncomputable def towerMoveAt (c : (rectGridGraph m n).Coloring (Fin 3)) (x : Fi
 open Classical in
 /-- The proposed new coloring for $(x, c)$: a recoloring if `col` is free at `x`, otherwise the
 tower move, if any. -/
-@[expose] noncomputable def auxResult (c : (rectGridGraph m n).Coloring (Fin 3)) (x : Fin m × Fin n)
+noncomputable def auxResult (c : (rectGridGraph m n).Coloring (Fin 3)) (x : Fin m × Fin n)
     (col : Fin 3) : (rectGridGraph m n).Coloring (Fin 3) :=
   if IsFreeColor c x col then glauberStep c x col else towerMoveAt c x col
 
@@ -263,7 +263,7 @@ abbrev AuxSeed (m n : ℕ) : Type := (Fin m × Fin n) × Fin 3 × Fin (auxDen m 
 
 /-- One step of the chain with seed $(x, c, u)$: perform the proposal if $u$ is below its
 acceptance threshold. -/
-@[expose] noncomputable def auxStep (c : (rectGridGraph m n).Coloring (Fin 3)) (θ : AuxSeed m n) :
+noncomputable def auxStep (c : (rectGridGraph m n).Coloring (Fin 3)) (θ : AuxSeed m n) :
     (rectGridGraph m n).Coloring (Fin 3) :=
   if (θ.snd.snd : ℕ) < auxAccept c θ.fst θ.snd.fst then auxResult c θ.fst θ.snd.fst else c
 
@@ -271,7 +271,9 @@ acceptance threshold. -/
 lemma auxStep_def (c : (rectGridGraph m n).Coloring (Fin 3)) (θ : AuxSeed m n) :
     auxStep c θ =
       if (θ.snd.snd : ℕ) < auxAccept c θ.fst θ.snd.fst then auxResult c θ.fst θ.snd.fst
-      else c := rfl
+      else c := by
+  unfold auxStep
+  rfl
 
 /-- Transition matrix of the Goldberg–Martin–Paterson chain with tower moves. -/
 @[expose] noncomputable def auxMatrix (m n : ℕ) :
@@ -365,6 +367,25 @@ open Classical in
 lemma auxResult_of_not (hfree : ¬ IsFreeColor c x col) (h : ¬ HasTowerAt c x col) :
     auxResult c x col = c := by
   rw [auxResult, ite_eq_right hfree, towerMoveAt, dite_eq_right h]
+
+/-- The acceptance threshold is at most the common denominator. -/
+lemma auxAccept_le_auxDen (c : (rectGridGraph m n).Coloring (Fin 3)) (x : Fin m × Fin n)
+    (col : Fin 3) : auxAccept c x col ≤ auxDen m n := by
+  classical
+  have hF := Nat.factorial_pos (m + n)
+  rw [auxAccept, auxDen_def]
+  split_ifs
+  · nlinarith
+  · nlinarith
+  · exact (Nat.div_le_self _ _).trans (by nlinarith)
+  · exact (Nat.div_le_self _ _).trans (by nlinarith)
+  · exact Nat.zero_le _
+
+/-- A proposal that is neither a free recoloring nor a tower is never accepted. -/
+lemma auxAccept_of_not (hfree : ¬ IsFreeColor c x col) (h : ¬ HasTowerAt c x col) :
+    auxAccept c x col = 0 := by
+  classical
+  rw [auxAccept, ite_eq_right hfree, dite_eq_right h]
 
 /-- The tower move for a start that has a tower. -/
 lemma towerMoveAt_of_hasTowerAt (h : HasTowerAt c x col) :

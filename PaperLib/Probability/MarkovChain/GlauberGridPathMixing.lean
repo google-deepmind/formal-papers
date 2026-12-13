@@ -168,29 +168,6 @@ private lemma sum_range_getElem?_eq_count {α : Type*} [DecidableEq α] (l : Lis
     rw [List.getElem?_eq_none hs]
     simp
 
-private lemma count_range'_le (j l a : ℕ) : (List.range' j l).count a ≤ 1 :=
-  List.nodup_iff_count_le_one.mp (List.nodup_range' 1) a
-
-private lemma count_negRoute_le (n j a : ℕ) : (negRoute n j).count a ≤ 3 := by
-  rw [negRoute, List.count_append, List.count_append, List.count_reverse]
-  have h1 := count_range'_le j (n - 1 - j) a
-  have h2 : [n - 1].count a ≤ 1 := List.count_le_length.trans (by simp)
-  omega
-
-/-- A route flips each cell at most eight times. -/
-private lemma count_pathRoute_le (n k a : ℕ) : (pathRoute n k).count a ≤ 8 := by
-  have hs : (shiftRoute n).count a ≤ 4 := by
-    rw [shiftRoute, List.count_cons]
-    have := count_negRoute_le n 1 a
-    split_ifs <;> omega
-  unfold pathRoute
-  split_ifs
-  · simp
-  · exact (count_negRoute_le n k a).trans (by norm_num)
-  · exact hs.trans (by norm_num)
-  · rw [List.count_append]
-    omega
-
 /-- Two flips of the same coloring that give the same new coloring are at the same cell. -/
 private lemma eq_of_pathFlip_eq {z w : (rectGridGraph 1 n).Coloring (Fin 3)} {c c' : ℕ}
     (hzw : z ≠ w)
@@ -241,12 +218,15 @@ private theorem card_filter_pathStep_eq_le {x y : (rectGridGraph 1 n).Coloring (
   obtain ⟨hj, hsv⟩ := key _ _ h1 h2
   dsimp only at hj he
   subst hj
-  unfold seedVal at hsv
-  dsimp only at hsv
   by_cases h0 : j.val = 0
-  · rw [ite_eq_left h0, ite_eq_left h0] at hsv he
+  · rw [seedVal_of_val_eq_zero (θ := (j, c, b)) h0,
+      seedVal_of_val_eq_zero (θ := (j, c', b')) h0] at hsv
+    dsimp only at hsv
+    rw [ite_eq_left h0, ite_eq_left h0] at he
     rw [hsv, Fin.castSucc_inj.mp he]
-  · rw [ite_eq_right h0, ite_eq_right h0] at hsv he
+  · rw [seedVal_of_val_ne_zero (θ := (j, c, b)) h0,
+      seedVal_of_val_ne_zero (θ := (j, c', b')) h0] at hsv
+    rw [ite_eq_right h0, ite_eq_right h0] at he
     have hb : b = b' := Fin.ext (by have := congrArg Fin.val hsv; dsimp only at this; omega)
     rw [he, hb]
 
@@ -259,17 +239,14 @@ private lemma cmpLabel_self {x : (rectGridGraph 1 n).Coloring (Fin 3)} (h : ∃ 
     have e := pathCoord_pathStep x h.choose h.choose.fst
     rw [hθ, ite_eq_left rfl] at e
     rw [pathVec_val, e]
-  unfold pathLabel
-  by_cases h0 : h.choose.fst.val = 0
-  · rw [ite_eq_left h0, ite_eq_left (by rw [hv, h0])]
-  · rw [ite_eq_right h0, ite_eq_left hv]
+  exact pathLabel_eq_zero hv
 
 private lemma pathEdges_pathCmp_self {x : (rectGridGraph 1 n).Coloring (Fin 3)}
     (h : ∃ θ, pathStep x θ = x) : pathEdges (pathCmp x x) = [] := by
   rw [pathCmp_of_exists h, cmpLabel_self h]
   refine List.eq_nil_of_length_eq_zero ?_
   rw [length_pathEdges_scanl]
-  simp [pathRoute]
+  simp
 
 open Classical in
 /-- **Total visits, sharp form**: the comparison paths of all moves together use a step
