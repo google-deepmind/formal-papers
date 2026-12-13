@@ -16,10 +16,11 @@ Formalizes real-valued partial-quotient bounds (`PaperLib.Zaremba.HasBoundedZare
 establishes elementary logarithm-ratio positivity and finite-threshold absorption guards for
 Korobov's `O(log q / log log q)` scale (`q ≥ 3`), proves unconditional base cases (under standard
 Lean axioms via Niederreiter's prime-power theorems and conditional global Zaremba) together with
-sharp counterexamples at `q ≤ 2` and `a = 1`, registers the Moshchevitin–Murphy–Shkredov Korobov
-bound (IMRN 2026) as the canonical `megatheorem`
-`PaperLib.Zaremba.moshchevitin_murphy_shkredov_korobov_bound`, and derives its uniform squarefree,
-prime-power, large-prime-factor, and odd-prime consequences as `@[megatheorem_corollary]` theorems.
+sharp counterexamples at `q ≤ 2` and `a = 1`, and proves the fixed-prime eventual bound by folding.
+It registers the Moshchevitin–Murphy–Shkredov Korobov bound (IMRN 2026) as the canonical
+`megatheorem` `PaperLib.Zaremba.moshchevitin_murphy_shkredov_korobov_bound`, and derives its
+uniform squarefree, prime-power, large-prime-factor, and odd-prime consequences as
+`@[megatheorem_corollary]` theorems.
 
 ## Main definitions
 
@@ -49,13 +50,14 @@ prime-power, large-prime-factor, and odd-prime consequences as `@[megatheorem_co
   `PaperLib.Zaremba.log_div_log_log_two_neg`,
   `PaperLib.Zaremba.not_exists_pos_korobov_bound_two`,
   `PaperLib.Zaremba.exists_prime_not_maxPartialQuotient_one_div_le_korobov`.
+- **Fixed-prime eventual bound by folding (standard Lean axioms)**:
+  `PaperLib.Zaremba.moshchevitin_murphy_shkredov_prime_pow`.
 - **Canonical `megatheorem`**:
   `PaperLib.Zaremba.moshchevitin_murphy_shkredov_korobov_bound`.
 - **`@[megatheorem_corollary]` consequences**:
   `PaperLib.Zaremba.moshchevitin_murphy_shkredov_large_primeFactors`,
   `PaperLib.Zaremba.moshchevitin_murphy_shkredov_squarefree_eventually`,
   `PaperLib.Zaremba.moshchevitin_murphy_shkredov_squarefree`,
-  `PaperLib.Zaremba.moshchevitin_murphy_shkredov_prime_pow`,
   `PaperLib.Zaremba.moshchevitin_murphy_shkredov_prime_pow_uniform`,
   `PaperLib.Zaremba.moshchevitin_murphy_shkredov_prime`.
 
@@ -303,6 +305,66 @@ theorem exists_prime_not_maxPartialQuotient_one_div_le_korobov (C : ℝ) :
     _ < 2 * A ^ 2 + (p : ℝ) / 2 := hlog_bound
     _ < (p : ℝ) := by linarith
 
+/-- **Fixed-prime eventual prime-power Korobov bound**, under standard Lean axioms.
+The constant is absolute; the exponent threshold may depend on the prime. For `p ≥ 5`,
+fold the continued fraction of `2 / p` to bound the partial quotients independently of
+the exponent, then absorb this fixed bound into the growing Korobov scale. -/
+theorem moshchevitin_murphy_shkredov_prime_pow :
+    ∃ C > (0 : ℝ), ∀ p : ℕ, p.Prime → ∃ N₀ : ℕ, 1 ≤ N₀ ∧ ∀ n : ℕ, N₀ ≤ n → 3 ≤ p ^ n →
+      HasBoundedZarembaNumerator (p ^ n)
+        (C * (Real.log ((p ^ n : ℕ) : ℝ) / Real.log (Real.log ((p ^ n : ℕ) : ℝ)))) := by
+  refine ⟨4, by norm_num, fun p hp ↦ ?_⟩
+  by_cases hsmall : p = 2 ∨ p = 3
+  · have hmem : p ∈ ({2, 3, 5} : Set ℕ) := by rcases hsmall with rfl | rfl <;> simp
+    exact ⟨1, le_rfl, fun _ hn hq ↦
+      hasBoundedZarembaNumerator_prime_pow_of_mem_two_three_five hmem hn hq⟩
+  have hodd := hp.odd_of_ne_two (by omega)
+  have hp5 : 5 ≤ p := by
+    obtain ⟨k, hk⟩ := hodd
+    have := hp.two_le
+    omega
+  let E := Rat.maxPartialQuotient ((2 : ℚ) / p)
+  let M := max (E + 1) p
+  have hMp : p ≤ M := le_max_right _ _
+  have hEM : E + 1 ≤ M := le_max_left _ _
+  have hM : 0 < M := hp.pos.trans_le hMp
+  have hN : 1 ≤ M ^ 2 := Nat.one_le_pow _ _ hM
+  refine ⟨M ^ 2, hN, fun n hn hq ↦ ?_⟩
+  have hfixed : HasBoundedZarembaNumerator (p ^ n) (M : ℝ) := by
+    have hseed : (2 : ℕ).Coprime p := Nat.coprime_two_left.mpr hodd
+    obtain ⟨a, ha, halt, hcop, hfold⟩ :=
+      Nat.exists_coprime_pow_isFoldableTail hp.two_le hEM (by omega) (n₀ := 1) le_rfl
+        (fun k hk hk' ↦ by
+          rw [show k = 1 by omega, pow_one]
+          exact ⟨2, by omega, by omega, hseed,
+            (Rat.isFoldableTail_of_two_mul_lt le_rfl (by omega) hseed).mono
+              (le_refl E) (show E ≤ M by omega)⟩)
+        (hN.trans hn)
+    exact hasBoundedZarembaNumerator_iff_nat.mpr
+      ⟨a, ha, halt, hcop, Rat.maxPartialQuotient_le_of_isFoldableTail hfold⟩
+  -- If t = log (p ^ n) ≥ n ≥ M² then log t ≤ 2 log (t / M) ≤ 2t / M.
+  apply hfixed.mono
+  let t := Real.log ((p ^ n : ℕ) : ℝ)
+  have ht : 0 < t := zero_lt_one.trans (one_lt_log_natCast_of_three_le hq)
+  have hM' : 0 < (M : ℝ) := Nat.cast_pos.mpr hM
+  have hsq : (M : ℝ) ^ 2 ≤ t := by
+    dsimp only [t]
+    rw [Nat.cast_pow, Real.log_pow]
+    have hp' := one_lt_log_natCast_of_three_le (show 3 ≤ p by omega)
+    exact (show (M : ℝ) ^ 2 ≤ n by exact_mod_cast hn).trans
+      (le_mul_of_one_le_right (Nat.cast_nonneg n) hp'.le)
+  have hlog := Real.log_le_log (pow_pos hM' 2) hsq
+  rw [Real.log_pow, Nat.cast_ofNat] at hlog
+  have hdiv := Real.log_le_sub_one_of_pos (div_pos ht hM')
+  rw [Real.log_div ht.ne' hM'.ne'] at hdiv
+  have hbound : Real.log t ≤ 4 * (t / (M : ℝ)) := by
+    linarith only [hlog, hdiv, div_pos ht hM']
+  rw [← mul_div_assoc, le_div_iff₀ (log_log_natCast_pos_of_three_le hq)]
+  calc
+    (M : ℝ) * Real.log t ≤ (M : ℝ) * (4 * (t / (M : ℝ))) :=
+      mul_le_mul_of_nonneg_left hbound hM'.le
+    _ = 4 * t := by rw [mul_left_comm, mul_div_cancel₀ _ hM'.ne']
+
 end BaseCasesAndSharpness
 
 /-! ### 3. Canonical Megatheorem: Moshchevitin–Murphy–Shkredov Korobov Bound (IMRN 2026) -/
@@ -371,18 +433,6 @@ theorem moshchevitin_murphy_shkredov_squarefree :
       HasBoundedZarembaNumerator q (C * (Real.log q / Real.log (Real.log q))) := by
   obtain ⟨C, hC, Q₀, _, h_sqf⟩ := moshchevitin_murphy_shkredov_squarefree_eventually
   exact exists_pos_korobov_bound_of_eventually ⟨C, hC, Q₀, fun q hQ _ hsq ↦ h_sqf q hQ hsq⟩
-
-/-- **Fixed-prime eventual prime-power Korobov bound**: by
-`PaperLib.Zaremba.moshchevitin_murphy_shkredov_korobov_bound`, there exists `C > 0` such that for
-every prime `p`, all sufficiently large prime powers `p ^ n ≥ 3` satisfy
-`HasBoundedZarembaNumerator (p ^ n) (C * (log (p ^ n) / log log (p ^ n)))`. -/
-@[megatheorem_corollary]
-theorem moshchevitin_murphy_shkredov_prime_pow :
-    ∃ C > (0 : ℝ), ∀ p : ℕ, p.Prime → ∃ N₀ : ℕ, 1 ≤ N₀ ∧ ∀ n : ℕ, N₀ ≤ n → 3 ≤ p ^ n →
-      HasBoundedZarembaNumerator (p ^ n)
-        (C * (Real.log ((p ^ n : ℕ) : ℝ) / Real.log (Real.log ((p ^ n : ℕ) : ℝ)))) := by
-  obtain ⟨C, hC, _, _, _, _, _, _, h_ppow⟩ := moshchevitin_murphy_shkredov_korobov_bound
-  exact ⟨C, hC, h_ppow⟩
 
 /-- **Uniform prime-power Korobov bound across ALL primes `p` and exponents `n ≥ 1` with
 `3 ≤ p ^ n`**: combining the large-prime-factor regime (`p ≥ P₀`) from
