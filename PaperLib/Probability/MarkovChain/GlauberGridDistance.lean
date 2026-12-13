@@ -213,7 +213,7 @@ theorem exists_isHeightLift_even_sub {c : (rectGridGraph m n).Coloring (Fin 3)}
   · push Not at hall
     obtain ⟨u₀, hu₀⟩ := hall
     refine ⟨fun u ↦ heightLift c' u + 3 * 1, IsHeightLift.add_three_mul hl' 1, fun u ↦ ?_⟩
-    have hsame := hl.isHeightFn.emod_two_sub_eq hl'.isHeightFn u u₀
+    have hsame := hl.isHeightFn.emod_two_sub_eq (preconnected_rectGridGraph m n) hl'.isHeightFn u u₀
     -- beta-reduce the shifted lift at `u`
     change (h u - (heightLift c' u + 3 * 1)) % 2 = 0
     omega

@@ -32,11 +32,12 @@ height functions used by monotone couplings.
 
 ## Main results
 
-- `Combinatorics.Grid.eq_of_forall_adj_eq`: maps constant across every grid edge are constant.
+- `Combinatorics.Grid.eq_of_forall_adj_eq`: maps constant across every edge of a preconnected
+  graph are constant.
 - `Combinatorics.Grid.IsHeightFn.emod_two_sub_eq`, `Combinatorics.Grid.IsHeightFn.min`,
-  `Combinatorics.Grid.IsHeightFn.max`: two grid height functions keep the parity of their
-  difference everywhere, and for equal parity their pointwise minimum and maximum are again
-  height functions.
+  `Combinatorics.Grid.IsHeightFn.max`: two height functions on a preconnected graph keep the
+  parity of their difference everywhere, and for equal parity their pointwise minimum and maximum
+  are again height functions.
 - `Combinatorics.Grid.IsHeightLift.sub_eq_sub`, `Combinatorics.Grid.IsHeightLift.emod_three_sub`:
   two lifts of the same coloring differ by a constant in $3\mathbb{Z}$.
 
@@ -84,37 +85,37 @@ end Defs
 
 section Connectivity
 
-/-- A map on the grid that agrees across every edge is constant. -/
-theorem eq_of_forall_adj_eq {α : Type*} (f : Fin m × Fin n → α)
-    (hf : ∀ u v, (rectGridGraph m n).Adj u v → f u = f v) (u v : Fin m × Fin n) :
-    f u = f v := by
-  obtain ⟨p⟩ := preconnected_rectGridGraph m n u v
+/-- A map that agrees across every edge of a preconnected graph is constant. -/
+theorem eq_of_forall_adj_eq {V α : Type*} {G : SimpleGraph V} (hG : G.Preconnected)
+    (f : V → α) (hf : ∀ u v, G.Adj u v → f u = f v) (u v : V) : f u = f v := by
+  obtain ⟨p⟩ := hG u v
   induction p with
   | nil => rfl
   | cons hadj _ ih => exact (hf _ _ hadj).trans ih
 
+section Graph
+
+variable {V : Type*} {G : SimpleGraph V}
+
 /-- Across an edge a height function changes by $+1$ or $-1$. -/
-lemma IsHeightFn.sub_eq_one_or {h : Fin m × Fin n → ℤ}
-    (hh : IsHeightFn (rectGridGraph m n) h) {u v : Fin m × Fin n}
-    (hadj : (rectGridGraph m n).Adj u v) :
+lemma IsHeightFn.sub_eq_one_or {h : V → ℤ} (hh : IsHeightFn G h) {u v : V} (hadj : G.Adj u v) :
     h u - h v = 1 ∨ h u - h v = -1 := by
   have h1 := isHeightFn_iff.mp hh hadj
   omega
 
-/-- Two height functions keep the parity of their difference everywhere. -/
-theorem IsHeightFn.emod_two_sub_eq {h₁ h₂ : Fin m × Fin n → ℤ}
-    (hh₁ : IsHeightFn (rectGridGraph m n) h₁)
-    (hh₂ : IsHeightFn (rectGridGraph m n) h₂) (u v : Fin m × Fin n) :
+/-- On a preconnected graph, two height functions keep the parity of their difference
+everywhere. -/
+theorem IsHeightFn.emod_two_sub_eq {h₁ h₂ : V → ℤ} (hh₁ : IsHeightFn G h₁)
+    (hG : G.Preconnected) (hh₂ : IsHeightFn G h₂) (u v : V) :
     (h₁ u - h₂ u) % 2 = (h₁ v - h₂ v) % 2 := by
-  refine eq_of_forall_adj_eq (fun w ↦ (h₁ w - h₂ w) % 2) (fun a b hadj ↦ ?_) u v
+  refine eq_of_forall_adj_eq hG (fun w ↦ (h₁ w - h₂ w) % 2) (fun a b hadj ↦ ?_) u v
   rcases hh₁.sub_eq_one_or hadj with h1 | h1 <;> rcases hh₂.sub_eq_one_or hadj with h2 | h2 <;>
     omega
 
 /-- The pointwise minimum of two height functions of the same parity class is a height
 function. -/
-theorem IsHeightFn.min {h₁ h₂ : Fin m × Fin n → ℤ} (hh₁ : IsHeightFn (rectGridGraph m n) h₁)
-    (hh₂ : IsHeightFn (rectGridGraph m n) h₂) (hpar : ∀ u, (h₁ u - h₂ u) % 2 = 0) :
-    IsHeightFn (rectGridGraph m n) fun u ↦ Min.min (h₁ u) (h₂ u) := by
+theorem IsHeightFn.min {h₁ h₂ : V → ℤ} (hh₁ : IsHeightFn G h₁) (hh₂ : IsHeightFn G h₂)
+    (hpar : ∀ u, (h₁ u - h₂ u) % 2 = 0) : IsHeightFn G fun u ↦ Min.min (h₁ u) (h₂ u) := by
   rw [isHeightFn_iff]
   intro u v hadj
   have hu := hpar u
@@ -124,15 +125,16 @@ theorem IsHeightFn.min {h₁ h₂ : Fin m × Fin n → ℤ} (hh₁ : IsHeightFn 
 
 /-- The pointwise maximum of two height functions of the same parity class is a height
 function. -/
-theorem IsHeightFn.max {h₁ h₂ : Fin m × Fin n → ℤ} (hh₁ : IsHeightFn (rectGridGraph m n) h₁)
-    (hh₂ : IsHeightFn (rectGridGraph m n) h₂) (hpar : ∀ u, (h₁ u - h₂ u) % 2 = 0) :
-    IsHeightFn (rectGridGraph m n) fun u ↦ Max.max (h₁ u) (h₂ u) := by
+theorem IsHeightFn.max {h₁ h₂ : V → ℤ} (hh₁ : IsHeightFn G h₁) (hh₂ : IsHeightFn G h₂)
+    (hpar : ∀ u, (h₁ u - h₂ u) % 2 = 0) : IsHeightFn G fun u ↦ Max.max (h₁ u) (h₂ u) := by
   rw [isHeightFn_iff]
   intro u v hadj
   have hu := hpar u
   have hv := hpar v
   rcases hh₁.sub_eq_one_or hadj with h1 | h1 <;> rcases hh₂.sub_eq_one_or hadj with h2 | h2 <;>
     omega
+
+end Graph
 
 end Connectivity
 
@@ -186,7 +188,8 @@ theorem IsHeightLift.sub_eq_sub {c : (rectGridGraph m n).Coloring (Fin 3)}
     {h₁ h₂ : Fin m × Fin n → ℤ} (hl₁ : IsHeightLift c h₁) (hl₂ : IsHeightLift c h₂)
     (u v : Fin m × Fin n) :
     h₁ u - h₂ u = h₁ v - h₂ v := by
-  refine eq_of_forall_adj_eq (fun w ↦ h₁ w - h₂ w) (fun a b hadj ↦ ?_) u v
+  refine eq_of_forall_adj_eq (preconnected_rectGridGraph m n) (fun w ↦ h₁ w - h₂ w)
+    (fun a b hadj ↦ ?_) u v
   have ha₁ := hl₁.emod_three a
   have ha₂ := hl₂.emod_three a
   have hb₁ := hl₁.emod_three b
