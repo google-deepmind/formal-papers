@@ -19,7 +19,7 @@ difference $c(p_1) - c(p_0)$ to the color of every cell of the tower.
 In height coordinates (`Combinatorics.Grid.IsHeightLift`) the heights along a tower change by a
 constant slope $s = \pm 1$, every neighbor of $p_i$ off the tower sits at $h(p_i) - s$, and the
 tower move shifts every tower height by $-2 s$. The move is therefore a walk of $k + 1$ single-site
-recolorings in `ProbabilityTheory.glauberGraph` (recoloring $p_k, \dots, p_0$ in that order), and
+recolorings in `SimpleGraph.recoloringGraph` (recoloring $p_k, \dots, p_0$ in that order), and
 it is undone by the reversed tower.
 
 ## Main definitions
@@ -336,15 +336,16 @@ theorem towerShift_succ_self (ht : IsTower c p k) : towerShift ht (k + 1) = c :=
   rw [towerShift_apply, towerShiftColor_def, ite_eq_right hu]
 
 /-- Recoloring one more cell $p_j$ is a single-site recoloring step. -/
-theorem IsTower.glauberGraph_adj_towerShift (ht : IsTower c p k) {j : ℕ} (hj : j ≤ k) :
-    (glauberGraph m n).Adj (towerShift ht (j + 1)) (towerShift ht j) := by
+theorem IsTower.recoloringGraph_adj_towerShift (ht : IsTower c p k) {j : ℕ} (hj : j ≤ k) :
+    ((rectGridGraph m n).recoloringGraph (Fin 3)).Adj (towerShift ht (j + 1)) (towerShift ht j) :=
+        by
   have hpj : p j ∈ towerCells p j k := mem_towerCells.mpr ⟨j, le_rfl, hj, rfl⟩
   have hpj' : p j ∉ towerCells p (j + 1) k := fun hmem ↦ by
     obtain ⟨i, h1, h2, h3⟩ := mem_towerCells.mp hmem
     have := ht.injOn h2 hj h3
     omega
   have hδ : c (p 1) - c (p 0) ≠ 0 := sub_ne_zero.mpr (c.valid (ht.adj 0 ht.one_le)).symm
-  refine ⟨p j, ?_, fun u hu ↦ ?_⟩
+  refine SimpleGraph.recoloringGraph_adj_of_ne (p j) ?_ fun u hu ↦ ?_
   · simp only [towerShift_apply, towerShiftColor_def, ite_eq_right hpj', ite_eq_left hpj]
     intro heq
     exact hδ (by simpa using heq.symm)
@@ -363,9 +364,10 @@ theorem IsTower.glauberGraph_adj_towerShift (ht : IsTower c p k) {j : ℕ} (hj :
 /-- The walk of single-site recolorings from `ProbabilityTheory.towerShift` at $j$ to the tower
 move, recoloring $p_{j-1}, \dots, p_0$ in that order. -/
 @[expose] def towerWalkAux (ht : IsTower c p k) :
-    (j : ℕ) → j ≤ k + 1 → (glauberGraph m n).Walk (towerShift ht j) (towerMove ht)
+    (j : ℕ) → j ≤ k + 1 → ((rectGridGraph m n).recoloringGraph (Fin 3)).Walk (towerShift ht j)
+        (towerMove ht)
   | 0, _ => SimpleGraph.Walk.nil
-  | j + 1, hj => SimpleGraph.Walk.cons (ht.glauberGraph_adj_towerShift (by omega))
+  | j + 1, hj => SimpleGraph.Walk.cons (ht.recoloringGraph_adj_towerShift (by omega))
       (towerWalkAux ht j (by omega))
 
 /-- The length of `ProbabilityTheory.towerWalkAux` at $j$ is $j$. -/
@@ -378,7 +380,8 @@ theorem length_towerWalkAux (ht : IsTower c p k) (j : ℕ) (hj : j ≤ k + 1) :
 
 /-- **A tower move is a walk of single-site recolorings**, recoloring $p_k, \dots, p_0$ in that
 order ([GMP2004, remark after the definition of towers]). -/
-@[expose] def towerWalk (ht : IsTower c p k) : (glauberGraph m n).Walk c (towerMove ht) :=
+@[expose] def towerWalk (ht : IsTower c p k) : ((rectGridGraph m n).recoloringGraph (Fin 3)).Walk c
+    (towerMove ht) :=
   (towerWalkAux ht (k + 1) le_rfl).copy (towerShift_succ_self ht) rfl
 
 /-- The tower move walk has length $k + 1$, the number of tower cells. -/
@@ -387,7 +390,8 @@ theorem length_towerWalk (ht : IsTower c p k) : (towerWalk ht).length = k + 1 :=
   simp [towerWalk]
 
 /-- The recoloring distance of a tower move is at most its length. -/
-theorem dist_towerMove_le (ht : IsTower c p k) : (glauberGraph m n).dist c (towerMove ht) ≤ k + 1 :=
+theorem dist_towerMove_le (ht : IsTower c p k) : ((rectGridGraph m n).recoloringGraph (Fin 3)).dist
+    c (towerMove ht) ≤ k + 1 :=
   (length_towerWalk ht) ▸ SimpleGraph.dist_le _
 
 end Moves

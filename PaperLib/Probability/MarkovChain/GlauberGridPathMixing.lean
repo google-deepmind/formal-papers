@@ -89,12 +89,14 @@ private lemma pathCmp_getLast? (hn : 2 ≤ n) (x y : (rectGridGraph 1 n).Colorin
   · rfl
 
 /-- A flip that changes a coloring is an edge of the recoloring graph. -/
-private lemma glauberGraph_adj_pathFlip {z : (rectGridGraph 1 n).Coloring (Fin 3)} {c : ℕ}
-    (h : z ≠ pathFlip z c) : (glauberGraph 1 n).Adj z (pathFlip z c) := by
+private lemma recoloringGraph_adj_pathFlip {z : (rectGridGraph 1 n).Coloring (Fin 3)} {c : ℕ}
+    (h : z ≠ pathFlip z c) : ((rectGridGraph 1 n).recoloringGraph (Fin 3)).Adj z (pathFlip z c) :=
+        by
   have hc : c < n := by
     by_contra hc
     exact h (pathFlip_of_not z (fun h' ↦ hc h'.left)).symm
-  refine ⟨pcell ⟨c, hc⟩, fun hv ↦ h (DFunLike.ext _ _ fun u ↦ ?_), fun u hu ↦ ?_⟩
+  refine SimpleGraph.recoloringGraph_adj_of_ne (pcell ⟨c, hc⟩)
+    (fun hv ↦ h (DFunLike.ext _ _ fun u ↦ ?_)) fun u hu ↦ ?_
   · by_cases hu : u.snd.val = c
     · rw [eq_pcell u, show u.snd = ⟨c, hc⟩ from Fin.ext hu, hv]
     · exact (pathFlip_apply_of_ne z hu).symm
@@ -255,7 +257,7 @@ a step. -/
 private theorem sum_count_pathCmp_le_sharp (hn : 2 ≤ n) {z w : (rectGridGraph 1 n).Coloring (Fin 3)}
     (hzw : z ≠ w) :
     ∑ x, ∑ y, (if ∃ θ, pathStep x θ = y then (pathEdges (pathCmp x y)).count (z, w) else 0) ≤
-      if (glauberGraph 1 n).Adj z w then 8 * (n + 2) else 0 := by
+      if ((rectGridGraph 1 n).recoloringGraph (Fin 3)).Adj z w then 8 * (n + 2) else 0 := by
   split_ifs with hadj
   swap
   · refine le_of_eq (sum_eq_zero fun x _ ↦ sum_eq_zero fun y _ ↦ ?_)
@@ -264,7 +266,7 @@ private theorem sum_count_pathCmp_le_sharp (hn : 2 ≤ n) {z w : (rectGridGraph 
       intro hmem
       rw [pathCmp_of_exists h] at hmem
       obtain ⟨c, rfl⟩ := exists_eq_of_mem_pathEdges_scanl _ _ _ hmem
-      exact hadj (glauberGraph_adj_pathFlip hzw)
+      exact hadj (recoloringGraph_adj_pathFlip hzw)
     · rfl
   by_cases hc : ∃ c₀, pathFlip z c₀ = w
   swap
@@ -383,7 +385,7 @@ theorem pathLoad_pathCmp_le_sharp (hn : 2 ≤ n) {z w : (rectGridGraph 1 n).Colo
       rw [h0, zero_mul]
       exact Nat.zero_le _
   have hS : S ≤ 3 * ((4 * n + 4) *
-      (if (glauberGraph 1 n).Adj z w then 8 * (n + 2) else 0)) := by
+      (if ((rectGridGraph 1 n).recoloringGraph (Fin 3)).Adj z w then 8 * (n + 2) else 0)) := by
     calc S ≤ ∑ x, ∑ y, 3 * ((4 * n + 4) *
           (if ∃ θ, pathStep x θ = y then (pathEdges (pathCmp x y)).count (z, w) else 0)) :=
           sum_le_sum fun x _ ↦ sum_le_sum fun y _ ↦ hterm x y
@@ -397,7 +399,7 @@ theorem pathLoad_pathCmp_le_sharp (hn : 2 ≤ n) {z w : (rectGridGraph 1 n).Colo
     ring
   have hn' : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
   rw [hload, uniformDist_apply]
-  by_cases hadj : (glauberGraph 1 n).Adj z w
+  by_cases hadj : ((rectGridGraph 1 n).recoloringGraph (Fin 3)).Adj z w
   · have hP := le_glauberGridColoringMatrix_of_adj hadj
     rw [ite_eq_left hadj] at hS
     have hS' : (S : ℝ) ≤ 3 * ((4 * n + 4) * (8 * (n + 2))) := by exact_mod_cast hS

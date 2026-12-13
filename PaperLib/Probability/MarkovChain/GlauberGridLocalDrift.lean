@@ -15,7 +15,7 @@ $m \times n$ grid that differ exactly at the cell $v$, the coupled proposals at 
 neighbors of $v$ together have no excess. With the far cells
 (`ProbabilityTheory.auxExcess_nonpos_of_far`) this shows that the coupled chain
 `ProbabilityTheory.auxMatrix` does not increase the expected distance in
-`ProbabilityTheory.glauberGraph`.
+`SimpleGraph.recoloringGraph`.
 
 ## Main definitions
 
@@ -250,7 +250,7 @@ private lemma coupledExcess_zero_zero (d₁₂ d₁ d₂ : ℕ) : coupledExcess 
 copy times the length of its move. -/
 private lemma auxExcess_of_auxAccept_eq_zero (h : auxAccept σ₁ x col = 0) :
     auxExcess σ₁ σ₂ x col = (auxAccept σ₂ x col : ℤ) *
-      (glauberGraph m n).dist σ₂ (auxResult σ₂ x col) := by
+      ((rectGridGraph m n).recoloringGraph (Fin 3)).dist σ₂ (auxResult σ₂ x col) := by
   rw [auxExcess_def, coupledExcess_def, h]
   simp only [Nat.zero_min, Nat.cast_zero, zero_mul, sub_zero, zero_add]
 
@@ -260,7 +260,7 @@ boundary line and $2 \, (m + n)!$ otherwise. -/
 private theorem auxAccept_mul_dist_le {c : (rectGridGraph m n).Coloring (Fin 3)}
     {p : ℕ → Fin m × Fin n}
     {k : ℕ} (hfree : ¬ IsFreeColor c x col) (hp : IsTowerAt c x col p k) :
-    auxAccept c x col * (glauberGraph m n).dist c (auxResult c x col) ≤
+    auxAccept c x col * ((rectGridGraph m n).recoloringGraph (Fin 3)).dist c (auxResult c x col) ≤
       (if SharesLine x (p 1) then 1 else 2) * (m + n).factorial := by
   classical
   have hb : IsBoundaryTower p k ↔ SharesLine x (p 1) := by
@@ -275,7 +275,8 @@ private theorem auxAccept_mul_dist_le {c : (rectGridGraph m n).Coloring (Fin 3)}
 
 /-- If the two copies agree at $x$ and are at distance at most $1$, recoloring $x$ with its own
 color has no excess. -/
-private lemma auxExcess_self_nonpos (hd : (glauberGraph m n).dist σ₁ σ₂ ≤ 1) (hx : σ₁ x = σ₂ x) :
+private lemma auxExcess_self_nonpos (hd : ((rectGridGraph m n).recoloringGraph (Fin 3)).dist σ₁ σ₂ ≤
+    1) (hx : σ₁ x = σ₂ x) :
     auxExcess σ₁ σ₂ x (σ₁ x) ≤ 0 := by
   have h₂ : IsFreeColor σ₂ x (σ₁ x) := hx ▸ isFreeColor_self σ₂ x
   rw [auxExcess_def, auxAccept_of_isFreeColor (isFreeColor_self σ₁ x),
@@ -414,7 +415,7 @@ private theorem auxExcess_nbr_unique (hw : (rectGridGraph m n).Adj w v)
   have hle : auxAccept σ₁ w (σ₁ v) ≤ auxAccept σ₂ w (σ₁ v) := by
     rw [ha₂]
     rcases hb12 with h | h <;> rw [h] at ha₁ <;> omega
-  have hd₂ : (glauberGraph m n).dist σ₂ (auxResult σ₂ w (σ₁ v)) ≤ 1 := by
+  have hd₂ : ((rectGridGraph m n).recoloringGraph (Fin 3)).dist σ₂ (auxResult σ₂ w (σ₁ v)) ≤ 1 := by
     rw [auxResult_of_isFreeColor hf₂]
     refine dist_le_one_of_eq_off (v := w) fun u hu ↦ ?_
     rw [glauberStep_apply, ite_eq_left (show ∀ u', (rectGridGraph m n).Adj w u' → σ₁ v ≠ σ₂ u'
@@ -423,7 +424,8 @@ private theorem auxExcess_nbr_unique (hw : (rectGridGraph m n).Adj w v)
   have ha₁' : (auxAccept σ₁ w (σ₁ v) : ℤ) * 2 = b * F := by exact_mod_cast ha₁
   have ha₂' : (auxAccept σ₂ w (σ₁ v) : ℤ) = R := by exact_mod_cast ha₂
   have hle' : (auxAccept σ₁ w (σ₁ v) : ℤ) ≤ auxAccept σ₂ w (σ₁ v) := by exact_mod_cast hle
-  have hd₂' : ((glauberGraph m n).dist σ₂ (auxResult σ₂ w (σ₁ v)) : ℤ) ≤ 1 := by
+  have hd₂' : (((rectGridGraph m n).recoloringGraph (Fin 3)).dist σ₂ (auxResult σ₂ w (σ₁ v)) : ℤ) ≤
+      1 := by
     exact_mod_cast hd₂
   push_cast
   simp only [mul_neg, mul_one, sub_self, zero_mul, add_zero]
@@ -671,7 +673,8 @@ the neighbors of $v$, and the other proposals have no excess. -/
 theorem sum_auxExcess_nonpos (hm : 2 ≤ m) (hn : 2 ≤ n) (hne : σ₁ v ≠ σ₂ v)
     (heq : ∀ u, u ≠ v → σ₁ u = σ₂ u) : ∑ x, ∑ col, auxExcess σ₁ σ₂ x col ≤ 0 := by
   have heq' : ∀ u, u ≠ v → σ₂ u = σ₁ u := fun u hu ↦ (heq u hu).symm
-  have hd : (glauberGraph m n).dist σ₁ σ₂ ≤ 1 := dist_le_one_of_eq_off heq
+  have hd : ((rectGridGraph m n).recoloringGraph (Fin 3)).dist σ₁ σ₂ ≤ 1 := dist_le_one_of_eq_off
+      heq
   have hF := Nat.factorial_pos (m + n)
   set F := (m + n).factorial with hFdef
   set f : Fin m × Fin n → ℤ := fun x ↦ ∑ col, auxExcess σ₁ σ₂ x col with hfdef
@@ -783,23 +786,26 @@ theorem sum_auxExcess_nonpos (hm : 2 ≤ m) (hn : 2 ≤ n) (hne : σ₁ v ≠ σ
 started at colorings joined by a Glauber move end, summed over all seeds, at total distance at
 most the number of seeds. -/
 private theorem sum_dist_auxStep_le_of_adj (hm : 2 ≤ m) (hn : 2 ≤ n)
-    (h : (glauberGraph m n).Adj σ₁ σ₂) :
-    (∑ θ : AuxSeed m n, ((glauberGraph m n).dist (auxStep σ₁ θ) (auxStep σ₂ θ) : ℝ)) ≤
+    (h : ((rectGridGraph m n).recoloringGraph (Fin 3)).Adj σ₁ σ₂) :
+    (∑ θ : AuxSeed m n, (((rectGridGraph m n).recoloringGraph (Fin 3)).dist (auxStep σ₁ θ) (auxStep
+        σ₂ θ) : ℝ)) ≤
       Fintype.card (AuxSeed m n) := by
-  obtain ⟨v, hne, heq⟩ := glauberGraph_adj.mp h
+  obtain ⟨v, hne, heq⟩ := SimpleGraph.recoloringGraph_adj_iff_exists_ne.mp h
   have h₁ := sum_dist_auxStep_le (SimpleGraph.dist_eq_one_iff_adj.mpr h)
   have h₂ := sum_auxExcess_nonpos hm hn hne heq
-  have h₃ : (∑ θ : AuxSeed m n, ((glauberGraph m n).dist (auxStep σ₁ θ) (auxStep σ₂ θ) : ℤ)) ≤
+  have h₃ : (∑ θ : AuxSeed m n, (((rectGridGraph m n).recoloringGraph (Fin 3)).dist (auxStep σ₁ θ)
+      (auxStep σ₂ θ) : ℤ)) ≤
       Fintype.card (AuxSeed m n) := by linarith
   exact_mod_cast h₃
 
 /-- **Drift bound ([GMP2004, Section 6.A]).** For $m, n \ge 2$, the coupled chain
-with tower moves does not increase the expected distance in `ProbabilityTheory.glauberGraph`. -/
+with tower moves does not increase the expected distance in `SimpleGraph.recoloringGraph`. -/
 theorem sum_dist_auxStep_le_mul (hm : 2 ≤ m) (hn : 2 ≤ n)
     (σ τ : (rectGridGraph m n).Coloring (Fin 3)) :
-    (∑ θ : AuxSeed m n, ((glauberGraph m n).dist (auxStep σ θ) (auxStep τ θ) : ℝ)) ≤
-      Fintype.card (AuxSeed m n) * (glauberGraph m n).dist σ τ :=
-  sum_dist_seed_le_of_adj glauberGraph_connected auxStep
+    (∑ θ : AuxSeed m n, (((rectGridGraph m n).recoloringGraph (Fin 3)).dist (auxStep σ θ) (auxStep τ
+        θ) : ℝ)) ≤
+      Fintype.card (AuxSeed m n) * ((rectGridGraph m n).recoloringGraph (Fin 3)).dist σ τ :=
+  sum_dist_seed_le_of_adj recoloringGraph_rectGridGraph_connected auxStep
     (fun _ _ h ↦ sum_dist_auxStep_le_of_adj hm hn h) σ τ
 
 end Total

@@ -340,10 +340,12 @@ private lemma Improves.neg (hi : Improves h₁ h₂ σ' τ') :
   rwa [heightDist_neg, heightDist_neg]
 
 /-- An improving step lowers the distance of a pair whose lifts realize it. -/
-private lemma Improves.dist_lt (hd : 2 * (glauberGraph m n).dist σ τ = heightDist h₁ h₂)
-    (hi : Improves h₁ h₂ σ' τ') : (glauberGraph m n).dist σ' τ' < (glauberGraph m n).dist σ τ := by
+private lemma Improves.dist_lt (hd : 2 * ((rectGridGraph m n).recoloringGraph (Fin 3)).dist σ τ =
+    heightDist h₁ h₂)
+    (hi : Improves h₁ h₂ σ' τ') : ((rectGridGraph m n).recoloringGraph (Fin 3)).dist σ' τ' <
+        ((rectGridGraph m n).recoloringGraph (Fin 3)).dist σ τ := by
   obtain ⟨g₁, g₂, hg₁, hg₂, hpar, hlt⟩ := hi
-  have h3 : 2 * (glauberGraph m n).dist σ' τ' ≤ heightDist g₁ g₂ :=
+  have h3 : 2 * ((rectGridGraph m n).recoloringGraph (Fin 3)).dist σ' τ' ≤ heightDist g₁ g₂ :=
     two_mul_dist_le_heightDist hg₁ hg₂ hpar
   have h4 : heightDist g₁ g₂ < heightDist h₁ h₂ := hlt
   omega
@@ -385,10 +387,12 @@ private lemma HasGoodLine.of_neg
   simpa only [neg_neg, negColoring_negColoring] using this
 
 /-- A good line gives $(m+n-1)!$ seeds that change the distance. -/
-theorem HasGoodLine.card_le (hd : 2 * (glauberGraph m n).dist σ τ = heightDist h₁ h₂)
+theorem HasGoodLine.card_le (hd : 2 * ((rectGridGraph m n).recoloringGraph (Fin 3)).dist σ τ =
+    heightDist h₁ h₂)
     (hg : HasGoodLine h₁ h₂ σ τ) :
     (m + n - 1).factorial ≤ (univ.filter fun θ : AuxSeed m n ↦
-      (glauberGraph m n).dist (auxStep σ θ) (auxStep τ θ) ≠ (glauberGraph m n).dist σ τ).card := by
+      ((rectGridGraph m n).recoloringGraph (Fin 3)).dist (auxStep σ θ) (auxStep τ θ) ≠
+          ((rectGridGraph m n).recoloringGraph (Fin 3)).dist σ τ).card := by
   obtain ⟨x, col, lo, hlo, hgood⟩ := hg
   set F := (m + n - 1).factorial
   set S : Finset (Fin (auxDen m n)) := univ.filter fun u ↦ lo ≤ (u : ℕ) ∧ (u : ℕ) < lo + F
@@ -701,7 +705,8 @@ private theorem hasGoodLine_of_boundary (hm : 2 ≤ m) (hn : 2 ≤ n) (hl₁ : I
 distance and $h_1 > h_2$ somewhere, some window of $(m+n-1)!$ seeds improves. -/
 theorem hasGoodLine_of_pos (hm : 2 ≤ m) (hn : 2 ≤ n) (hl₁ : IsHeightLift σ h₁)
     (hl₂ : IsHeightLift τ h₂) (hpar : ∀ u, (h₁ u - h₂ u) % 2 = 0)
-    (hd : 2 * (glauberGraph m n).dist σ τ = heightDist h₁ h₂) (hpos : ∃ v, h₂ v < h₁ v) :
+    (hd : 2 * ((rectGridGraph m n).recoloringGraph (Fin 3)).dist σ τ = heightDist h₁ h₂) (hpos : ∃
+        v, h₂ v < h₁ v) :
     HasGoodLine h₁ h₂ σ τ := by
   classical
   have : NeZero m := ⟨by omega⟩
@@ -758,7 +763,8 @@ theorem hasGoodLine_of_pos (hm : 2 ≤ m) (hn : 2 ≤ n) (hl₁ : IsHeightLift �
 /-- At least $(m+n-1)!$ seeds change the distance of two distinct colorings. -/
 private theorem factorial_le_card_dist_auxStep_ne (hm : 2 ≤ m) (hn : 2 ≤ n) (hne : σ ≠ τ) :
     (m + n - 1).factorial ≤ (univ.filter fun θ : AuxSeed m n ↦
-      (glauberGraph m n).dist (auxStep σ θ) (auxStep τ θ) ≠ (glauberGraph m n).dist σ τ).card := by
+      ((rectGridGraph m n).recoloringGraph (Fin 3)).dist (auxStep σ θ) (auxStep τ θ) ≠
+          ((rectGridGraph m n).recoloringGraph (Fin 3)).dist σ τ).card := by
   have hl₁ := isHeightLift_heightLift σ
   obtain ⟨g, hl₂, hpar, hd⟩ := exists_isHeightLift_two_mul_dist_eq hl₁ τ
   by_cases hpos : ∃ v, g v < heightLift σ v
@@ -773,7 +779,8 @@ private theorem factorial_le_card_dist_auxStep_ne (hm : 2 ≤ m) (hn : 2 ≤ n) 
       · exact h
       · exact absurd ⟨u, h⟩ hpos
     exact congrArg Fin.val (color_eq_of_emod hl₁ hl₂ (by rw [h1]))
-  have hd' : 2 * (glauberGraph m n).dist τ σ = heightDist g (heightLift σ) := by
+  have hd' : 2 * ((rectGridGraph m n).recoloringGraph (Fin 3)).dist τ σ = heightDist g (heightLift
+      σ) := by
     rw [SimpleGraph.dist_comm, heightDist_comm]
     exact hd
   exact ((hasGoodLine_of_pos hm hn hl₂ hl₁ (fun u ↦ by have := hpar u; omega) hd'
@@ -800,8 +807,8 @@ theorem card_dist_auxStep_ne_ge (hm : 2 ≤ m) (hn : 2 ≤ n)
     {σ τ : (rectGridGraph m n).Coloring (Fin 3)} (hne : σ ≠ τ) :
     (1 / (48 * m * n * (m + n)) : ℝ) * Fintype.card (AuxSeed m n) ≤
       ((univ.filter fun θ : AuxSeed m n ↦
-        (glauberGraph m n).dist (auxStep σ θ) (auxStep τ θ) ≠
-          (glauberGraph m n).dist σ τ).card : ℝ) := by
+        ((rectGridGraph m n).recoloringGraph (Fin 3)).dist (auxStep σ θ) (auxStep τ θ) ≠
+          ((rectGridGraph m n).recoloringGraph (Fin 3)).dist σ τ).card : ℝ) := by
   refine le_trans (le_of_eq ?_) (Nat.cast_le.mpr (factorial_le_card_dist_auxStep_ne hm hn hne))
   have hfac : (m + n).factorial = (m + n) * (m + n - 1).factorial := by
     rw [← Nat.mul_factorial_pred (by omega)]
@@ -827,10 +834,10 @@ theorem mixingTime_auxMatrix_le (hm : 2 ≤ m) (hn : 2 ≤ n) :
   have : Nonempty (Fin m) := ⟨⟨0, by omega⟩⟩
   have : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
   rw [auxMatrix_def]
-  refine mixingTime_seedMatrix_le_of_drift (Φ := (glauberGraph m n).dist)
+  refine mixingTime_seedMatrix_le_of_drift (Φ := ((rectGridGraph m n).recoloringGraph (Fin 3)).dist)
     ((isReversibleMeasure_auxMatrix_uniformDist m n).isStationaryMeasure
       (isStochasticMatrix_auxMatrix (by omega) (by omega)))
-    (isProbDist_uniformDist _) (fun _ ↦ SimpleGraph.dist_self) dist_glauberGraph_le
+    (isProbDist_uniformDist _) (fun _ ↦ SimpleGraph.dist_self) dist_recoloringGraph_rectGridGraph_le
     (sum_dist_auxStep_le_mul hm hn) (fun _ _ h ↦ card_dist_auxStep_ne_ge hm hn h) ?_
   have : (0 : ℝ) < m := by exact_mod_cast (by omega : 0 < m)
   have : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)

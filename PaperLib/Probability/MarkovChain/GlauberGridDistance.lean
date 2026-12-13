@@ -5,12 +5,13 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import PaperLib.Combinatorics.SimpleGraph.Recoloring
 public import PaperLib.Probability.MarkovChain.GlauberGridHeight
 
 /-!
 # The Recoloring Distance on Grid $3$-Colorings
 
-The single-site recoloring graph `ProbabilityTheory.glauberGraph` joins two proper $3$-colorings
+The single-site recoloring graph `SimpleGraph.recoloringGraph` joins two proper $3$-colorings
 of `Combinatorics.Grid.rectGridGraph` $m$ $n$ that differ at exactly one cell; these are the
 transitions of single-site Glauber dynamics. Following [GMP2004], distances in
 this graph are read off height lifts: for lifts $h$, $h^*$ of two colorings whose difference is
@@ -23,22 +24,23 @@ $m n (m + n)$ ([GMP2004, Lemma 4.6]).
 
 ## Main definitions
 
-- `ProbabilityTheory.glauberGraph`: colorings differing at exactly one cell.
+- `SimpleGraph.recoloringGraph`: colorings differing at exactly one cell.
 - `ProbabilityTheory.heightDist`: the $\ell^1$ distance between two integer functions on the grid.
 
 ## Main results
 
-- `ProbabilityTheory.glauberGraph_adj_iff_exists`: adjacency is a Glauber move.
+- `ProbabilityTheory.recoloringGraph_adj_iff_exists_isGlauberMove`: adjacency is a Glauber move.
 - `ProbabilityTheory.exists_walk_of_isHeightLift`: [GMP2004, Lemma 4.3], a walk of length half the
   height
   distance.
 - `ProbabilityTheory.exists_isHeightLift_of_walk`: a walk of length $k$ moves a lift by at most
   $2 k$.
-- `ProbabilityTheory.glauberGraph_connected`: [GMP2004, Lemma 4.4].
+- `ProbabilityTheory.recoloringGraph_rectGridGraph_connected`: [GMP2004, Lemma 4.4].
 - `ProbabilityTheory.exists_isHeightLift_two_mul_dist_eq`: [GMP2004, Lemma 4.5], the distance is
   half the
   height distance of suitable lifts.
-- `ProbabilityTheory.dist_glauberGraph_le`: [GMP2004, Lemma 4.6], the diameter bound $m n (m + n)$.
+- `ProbabilityTheory.dist_recoloringGraph_rectGridGraph_le`: [GMP2004, Lemma 4.6], the diameter
+  bound $m n (m + n)$.
 
 ## References
 
@@ -59,46 +61,46 @@ variable {m n : ℕ}
 
 section Graph
 
-/-- The *single-site recoloring graph* on proper $3$-colorings of
-`Combinatorics.Grid.rectGridGraph` $m$ $n$: two colorings are adjacent when they differ at exactly
-one cell. -/
-@[expose] def glauberGraph (m n : ℕ) : SimpleGraph ((rectGridGraph m n).Coloring (Fin 3)) where
-  Adj c c' := ∃ v, c v ≠ c' v ∧ ∀ u, u ≠ v → c u = c' u
-  symm := ⟨fun _ _ ⟨v, hv, hu⟩ ↦ ⟨v, hv.symm, fun u huv ↦ (hu u huv).symm⟩⟩
-  loopless := ⟨fun _ ⟨_, hv, _⟩ ↦ hv rfl⟩
-
-/-- Adjacency in `ProbabilityTheory.glauberGraph`: the colorings differ at exactly one cell. -/
-lemma glauberGraph_adj {c c' : (rectGridGraph m n).Coloring (Fin 3)} :
-    (glauberGraph m n).Adj c c' ↔ ∃ v, c v ≠ c' v ∧ ∀ u, u ≠ v → c u = c' u := by rfl
+/-- Adjacency in `SimpleGraph.recoloringGraph`: the colorings differ at exactly one vertex. -/
+theorem _root_.SimpleGraph.recoloringGraph_adj_iff_exists_ne {V α : Type*} {G : SimpleGraph V}
+    {c c' : G.Coloring α} :
+    (G.recoloringGraph α).Adj c c' ↔ ∃ v, c v ≠ c' v ∧ ∀ u, u ≠ v → c u = c' u := by
+  refine ⟨fun h ↦ ?_, fun ⟨v, hv, hu⟩ ↦ SimpleGraph.recoloringGraph_adj_of_ne v hv hu⟩
+  obtain ⟨v, hv, huniq⟩ := SimpleGraph.recoloringGraph_adj_iff_existsUnique.mp h
+  exact ⟨v, hv, fun u hu ↦ by_contra fun hne ↦ hu (huniq u hne)⟩
 
 /-- A Glauber move joins the coloring to the coloring after the move. -/
-theorem IsGlauberMove.glauberGraph_adj {c : (rectGridGraph m n).Coloring (Fin 3)}
+theorem IsGlauberMove.recoloringGraph_adj {c : (rectGridGraph m n).Coloring (Fin 3)}
     {v : Fin m × Fin n} {k : Fin 3} (hmv : IsGlauberMove c v k) :
-    (glauberGraph m n).Adj c (glauberStep c v k) := by
-  refine ⟨v, ?_, fun u huv ↦ ?_⟩
+    ((rectGridGraph m n).recoloringGraph (Fin 3)).Adj c (glauberStep c v k) := by
+  refine SimpleGraph.recoloringGraph_adj_of_ne v ?_ fun u huv ↦ ?_
   · rw [hmv.glauberStep_apply, ite_eq_left rfl]
     exact hmv.ne_self.symm
   · rw [hmv.glauberStep_apply, ite_eq_right huv]
 
-/-- Adjacent colorings in `ProbabilityTheory.glauberGraph` are exactly those related by a Glauber
+/-- Adjacent colorings in `SimpleGraph.recoloringGraph` are exactly those related by a Glauber
 move. -/
-theorem glauberGraph_adj_iff_exists {c c' : (rectGridGraph m n).Coloring (Fin 3)} :
-    (glauberGraph m n).Adj c c' ↔ ∃ v k, IsGlauberMove c v k ∧ glauberStep c v k = c' := by
-  refine ⟨fun ⟨v, hv, hu⟩ ↦ ⟨v, c' v, ⟨fun w hadj heq ↦ ?_, hv.symm⟩, ?_⟩, ?_⟩
-  · have hwv : w ≠ v := ((rectGridGraph m n).ne_of_adj hadj).symm
-    rw [hu w hwv] at heq
-    exact c'.valid hadj heq
-  · have hmv : IsGlauberMove c v (c' v) := ⟨fun w hadj heq ↦ by
-      have hwv : w ≠ v := ((rectGridGraph m n).ne_of_adj hadj).symm
+theorem recoloringGraph_adj_iff_exists_isGlauberMove
+    {c c' : (rectGridGraph m n).Coloring (Fin 3)} :
+    ((rectGridGraph m n).recoloringGraph (Fin 3)).Adj c c' ↔
+      ∃ v k, IsGlauberMove c v k ∧ glauberStep c v k = c' := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · obtain ⟨v, hv, hu⟩ := SimpleGraph.recoloringGraph_adj_iff_exists_ne.mp h
+    refine ⟨v, c' v, ⟨fun w hadj heq ↦ ?_, hv.symm⟩, ?_⟩
+    · have hwv : w ≠ v := ((rectGridGraph m n).ne_of_adj hadj).symm
       rw [hu w hwv] at heq
-      exact c'.valid hadj heq, hv.symm⟩
-    ext u
-    rw [hmv.glauberStep_apply]
-    split_ifs with huv
-    · rw [huv]
-    · rw [hu u huv]
+      exact c'.valid hadj heq
+    · have hmv : IsGlauberMove c v (c' v) := ⟨fun w hadj heq ↦ by
+        have hwv : w ≠ v := ((rectGridGraph m n).ne_of_adj hadj).symm
+        rw [hu w hwv] at heq
+        exact c'.valid hadj heq, hv.symm⟩
+      ext u
+      rw [hmv.glauberStep_apply]
+      split_ifs with huv
+      · rw [huv]
+      · rw [hu u huv]
   · rintro ⟨v, k, hmv, rfl⟩
-    exact hmv.glauberGraph_adj
+    exact hmv.recoloringGraph_adj
 
 end Graph
 
@@ -162,9 +164,10 @@ theorem IsHeightLift.add_three_mul {c : (rectGridGraph m n).Coloring (Fin 3)}
 /-- One step of the recoloring graph moves a height lift at one cell by $\pm 2$: the new coloring
 has a lift at height distance $2$ whose difference from the old lift is even. -/
 theorem exists_isHeightLift_of_adj {c c' : (rectGridGraph m n).Coloring (Fin 3)}
-    {h : Fin m × Fin n → ℤ} (hl : IsHeightLift c h) (hadj : (glauberGraph m n).Adj c c') :
+    {h : Fin m × Fin n → ℤ} (hl : IsHeightLift c h) (hadj : ((rectGridGraph m n).recoloringGraph
+        (Fin 3)).Adj c c') :
     ∃ h', IsHeightLift c' h' ∧ heightDist h h' = 2 ∧ ∀ u, (h u - h' u) % 2 = 0 := by
-  obtain ⟨v, k, hmv, rfl⟩ := glauberGraph_adj_iff_exists.mp hadj
+  obtain ⟨v, k, hmv, rfl⟩ := recoloringGraph_adj_iff_exists_isGlauberMove.mp hadj
   refine ⟨Function.update h v (flipHeight (h v) k), hmv.isHeightLift_glauberStep hl, ?_,
     fun u ↦ ?_⟩
   · have hupd := heightDist_update h h v (flipHeight (h v) k)
@@ -182,7 +185,8 @@ theorem exists_isHeightLift_of_adj {c c' : (rectGridGraph m n).Coloring (Fin 3)}
 /-- A walk of length $k$ in the recoloring graph lifts: the endpoint has a lift at height distance
 at most $2 k$ from the given lift, with even difference. -/
 theorem exists_isHeightLift_of_walk {c c' : (rectGridGraph m n).Coloring (Fin 3)}
-    (p : (glauberGraph m n).Walk c c') {h : Fin m × Fin n → ℤ} (hl : IsHeightLift c h) :
+    (p : ((rectGridGraph m n).recoloringGraph (Fin 3)).Walk c c') {h : Fin m × Fin n → ℤ} (hl :
+        IsHeightLift c h) :
     ∃ h', IsHeightLift c' h' ∧ heightDist h h' ≤ 2 * p.length ∧
       ∀ u, (h u - h' u) % 2 = 0 := by
   induction p generalizing h with
@@ -227,7 +231,7 @@ is a Glauber move that brings the lift $2$ closer to $h^*$. -/
 theorem exists_adj_heightDist_add_two {c : (rectGridGraph m n).Coloring (Fin 3)}
     {h hs : Fin m × Fin n → ℤ} (hl : IsHeightLift c h) (hhs : IsHeightFn (rectGridGraph m n) hs)
     (hpar : ∀ u, (h u - hs u) % 2 = 0) (habove : ∃ v, hs v < h v) :
-    ∃ c' h', (glauberGraph m n).Adj c c' ∧ IsHeightLift c' h' ∧
+    ∃ c' h', ((rectGridGraph m n).recoloringGraph (Fin 3)).Adj c c' ∧ IsHeightLift c' h' ∧
       (∀ u, (h' u - hs u) % 2 = 0) ∧ heightDist h' hs + 2 = heightDist h hs := by
   classical
   have hne : (Finset.univ.filter fun v ↦ hs v < h v).Nonempty := by
@@ -245,7 +249,7 @@ theorem exists_adj_heightDist_add_two {c : (rectGridGraph m n).Coloring (Fin 3)}
       · have := hhs.sub_eq_one_or hadj
         omega
   obtain ⟨hmv, hflip⟩ := isGlauberMove_of_forall_adj_height_eq hl (Or.inr rfl) hnb
-  refine ⟨_, _, hmv.glauberGraph_adj, hmv.isHeightLift_glauberStep hl, fun u ↦ ?_, ?_⟩
+  refine ⟨_, _, hmv.recoloringGraph_adj, hmv.isHeightLift_glauberStep hl, fun u ↦ ?_, ?_⟩
   · rcases eq_or_ne u v with rfl | huv
     · rw [Function.update_self, hflip]
       have := hpar u
@@ -263,10 +267,12 @@ length exactly $\frac12 \sum_u |h(u) - h^*(u)|$. -/
 theorem exists_walk_of_isHeightLift {c cs : (rectGridGraph m n).Coloring (Fin 3)}
     {h hs : Fin m × Fin n → ℤ} (hl : IsHeightLift c h) (hls : IsHeightLift cs hs)
     (hpar : ∀ u, (h u - hs u) % 2 = 0) :
-    ∃ p : (glauberGraph m n).Walk c cs, 2 * p.length = heightDist h hs := by
+    ∃ p : ((rectGridGraph m n).recoloringGraph (Fin 3)).Walk c cs, 2 * p.length = heightDist h hs :=
+        by
   suffices H : ∀ d (c cs : (rectGridGraph m n).Coloring (Fin 3)) (h hs : Fin m × Fin n → ℤ),
       IsHeightLift c h → IsHeightLift cs hs → (∀ u, (h u - hs u) % 2 = 0) →
-      heightDist h hs = d → ∃ p : (glauberGraph m n).Walk c cs, 2 * p.length = heightDist h hs from
+      heightDist h hs = d → ∃ p : ((rectGridGraph m n).recoloringGraph (Fin 3)).Walk c cs, 2 *
+          p.length = heightDist h hs from
     H _ c cs h hs hl hls hpar rfl
   intro d
   induction d using Nat.strong_induction_on with
@@ -300,7 +306,8 @@ end Geodesics
 section Distance
 
 /-- The recoloring graph is preconnected. -/
-theorem glauberGraph_preconnected : (glauberGraph m n).Preconnected := by
+theorem recoloringGraph_rectGridGraph_preconnected : ((rectGridGraph m n).recoloringGraph (Fin
+    3)).Preconnected := by
   intro c cs
   obtain ⟨hs, hls, hpar⟩ := exists_isHeightLift_even_sub (isHeightLift_heightLift c) cs
   obtain ⟨p, -⟩ := exists_walk_of_isHeightLift (isHeightLift_heightLift c) hls hpar
@@ -308,17 +315,18 @@ theorem glauberGraph_preconnected : (glauberGraph m n).Preconnected := by
 
 /-- **[GMP2004, Lemma 4.4]**: the recoloring graph on proper $3$-colorings of
 the $m \times n$ grid is connected. -/
-theorem glauberGraph_connected : (glauberGraph m n).Connected :=
+theorem recoloringGraph_rectGridGraph_connected : ((rectGridGraph m n).recoloringGraph (Fin
+    3)).Connected :=
   have : Nonempty ((rectGridGraph m n).Coloring (Fin 3)) :=
     ⟨heightColoring (RectGridHeightFn.standard m n) (RectGridHeightFn.standard m n).isHeight⟩
-  ⟨glauberGraph_preconnected⟩
+  ⟨recoloringGraph_rectGridGraph_preconnected⟩
 
 /-- The recoloring distance is at most half the height distance of any two lifts with even
 difference. -/
 theorem two_mul_dist_le_heightDist {c cs : (rectGridGraph m n).Coloring (Fin 3)}
     {h hs : Fin m × Fin n → ℤ} (hl : IsHeightLift c h) (hls : IsHeightLift cs hs)
     (hpar : ∀ u, (h u - hs u) % 2 = 0) :
-    2 * (glauberGraph m n).dist c cs ≤ heightDist h hs := by
+    2 * ((rectGridGraph m n).recoloringGraph (Fin 3)).dist c cs ≤ heightDist h hs := by
   obtain ⟨p, hp⟩ := exists_walk_of_isHeightLift hl hls hpar
   have := SimpleGraph.dist_le p
   omega
@@ -329,8 +337,8 @@ $\frac12 \sum_u |h(u) - h^*(u)|$. -/
 theorem exists_isHeightLift_two_mul_dist_eq {c : (rectGridGraph m n).Coloring (Fin 3)}
     {h : Fin m × Fin n → ℤ} (hl : IsHeightLift c h) (cs : (rectGridGraph m n).Coloring (Fin 3)) :
     ∃ hs, IsHeightLift cs hs ∧ (∀ u, (h u - hs u) % 2 = 0) ∧
-      2 * (glauberGraph m n).dist c cs = heightDist h hs := by
-  obtain ⟨p, hp⟩ := (glauberGraph_preconnected c cs).exists_walk_length_eq_dist
+      2 * ((rectGridGraph m n).recoloringGraph (Fin 3)).dist c cs = heightDist h hs := by
+  obtain ⟨p, hp⟩ := (recoloringGraph_rectGridGraph_preconnected c cs).exists_walk_length_eq_dist
   obtain ⟨hs, hls, hd, hpar⟩ := exists_isHeightLift_of_walk p hl
   have := two_mul_dist_le_heightDist hl hls hpar
   exact ⟨hs, hls, hpar, by omega⟩
@@ -351,8 +359,8 @@ lemma natAbs_sub_gridCorner_le_of_isHeightFn {h : Fin m × Fin n → ℤ}
 
 /-- **[GMP2004, Lemma 4.6]**: any two proper $3$-colorings of the $m \times n$
 grid are at recoloring distance at most $m n (m + n)$. -/
-theorem dist_glauberGraph_le (c cs : (rectGridGraph m n).Coloring (Fin 3)) :
-    (glauberGraph m n).dist c cs ≤ m * n * (m + n) := by
+theorem dist_recoloringGraph_rectGridGraph_le (c cs : (rectGridGraph m n).Coloring (Fin 3)) :
+    ((rectGridGraph m n).recoloringGraph (Fin 3)).dist c cs ≤ m * n * (m + n) := by
   rcases Nat.eq_zero_or_pos m with rfl | hm
   · have hc : c = cs := by
       ext u

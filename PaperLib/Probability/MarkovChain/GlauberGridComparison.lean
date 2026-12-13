@@ -141,9 +141,9 @@ theorem third_le_glauberGridColoringMatrix_self (hm : 1 ≤ m) (hn : 1 ≤ n)
 /-- Glauber dynamics moves along each edge of the recoloring graph with probability at least
 $1 / (3 m n)$. -/
 theorem le_glauberGridColoringMatrix_of_adj {c c' : (rectGridGraph m n).Coloring (Fin 3)}
-    (h : (glauberGraph m n).Adj c c') :
+    (h : ((rectGridGraph m n).recoloringGraph (Fin 3)).Adj c c') :
     1 / ((m * n * 3 : ℕ) : ℝ) ≤ glauberGridColoringMatrix m n 3 c c' := by
-  obtain ⟨v, k, -, rfl⟩ := glauberGraph_adj_iff_exists.mp h
+  obtain ⟨v, k, -, rfl⟩ := recoloringGraph_adj_iff_exists_isGlauberMove.mp h
   rw [glauberGridColoringMatrix_apply]
   have hone : 1 ≤ (univ.filter fun p : (Fin m × Fin n) × Fin 3 ↦
       glauberStep c p.fst p.snd = glauberStep c v k).card :=
@@ -156,7 +156,7 @@ theorem le_glauberGridColoringMatrix_of_adj {c c' : (rectGridGraph m n).Coloring
 theorem isPrimitive_glauberGridColoringMatrix (hm : 1 ≤ m) (hn : 1 ≤ n) :
     (glauberGridColoringMatrix m n 3).IsPrimitive := by
   have hP := isStochasticMatrix_glauberGridColoringMatrix hm hn (by norm_num : 1 ≤ 3)
-  refine isPrimitive_of_connected glauberGraph_connected hP.nonneg
+  refine isPrimitive_of_connected recoloringGraph_rectGridGraph_connected hP.nonneg
     (fun c ↦ lt_of_lt_of_le (by norm_num) (third_le_glauberGridColoringMatrix_self hm hn c))
     (fun c c' h ↦ lt_of_lt_of_le ?_ (le_glauberGridColoringMatrix_of_adj h))
   have : 0 < m * n * 3 := by positivity
@@ -182,8 +182,8 @@ theorem auxMatrix_self_pos (hm : 1 ≤ m) (hn : 1 ≤ n) (c : (rectGridGraph m n
 /-- The chain with tower moves follows each edge of the recoloring graph with positive
 probability. -/
 theorem auxMatrix_pos_of_adj {c c' : (rectGridGraph m n).Coloring (Fin 3)}
-    (h : (glauberGraph m n).Adj c c') : 0 < auxMatrix m n c c' := by
-  obtain ⟨v, k, hmv, rfl⟩ := glauberGraph_adj_iff_exists.mp h
+    (h : ((rectGridGraph m n).recoloringGraph (Fin 3)).Adj c c') : 0 < auxMatrix m n c c' := by
+  obtain ⟨v, k, hmv, rfl⟩ := recoloringGraph_adj_iff_exists_isGlauberMove.mp h
   rw [auxMatrix_def, seedMatrix_apply]
   have hfree : IsFreeColor c v k := And.left hmv
   have hF := Nat.factorial_pos (m + n)
@@ -200,7 +200,8 @@ theorem auxMatrix_pos_of_adj {c c' : (rectGridGraph m n).Coloring (Fin 3)}
 
 /-- The chain with tower moves is primitive. -/
 theorem isPrimitive_auxMatrix (hm : 1 ≤ m) (hn : 1 ≤ n) : (auxMatrix m n).IsPrimitive :=
-  isPrimitive_of_connected glauberGraph_connected (isStochasticMatrix_auxMatrix hm hn).nonneg
+  isPrimitive_of_connected recoloringGraph_rectGridGraph_connected (isStochasticMatrix_auxMatrix hm
+      hn).nonneg
     (auxMatrix_self_pos hm hn) (fun _ _ h ↦ auxMatrix_pos_of_adj h)
 
 end Facts
@@ -528,7 +529,7 @@ variable {m n : ℕ} {x y : (rectGridGraph m n).Coloring (Fin 3)}
 theorem auxStep_eq_of_not_isTowerPair {v : Fin m × Fin n} (hv : x v ≠ y v)
     (hxy : ¬ IsTowerPair x y) {θ : AuxSeed m n} (hθ : auxStep x θ = y) :
     θ.fst = v ∧ θ.snd.fst = y v ∧ (θ.snd.snd : ℕ) < 4 * (m + n).factorial ∧
-      (glauberGraph m n).Adj x y := by
+      ((rectGridGraph m n).recoloringGraph (Fin 3)).Adj x y := by
   classical
   obtain ⟨w, col, u⟩ := θ
   have hne : x ≠ y := fun h ↦ hv (h ▸ rfl)
@@ -554,7 +555,8 @@ theorem auxStep_eq_of_not_isTowerPair {v : Fin m × Fin n} (hv : x v ≠ y v)
     by_contra h
     exact hv (by rw [happ, ite_eq_right h])
   subst hvw
-  refine ⟨rfl, by rw [happ, ite_eq_left rfl], hu.trans_le hacc, v, hv, fun t ht ↦ ?_⟩
+  refine ⟨rfl, by rw [happ, ite_eq_left rfl], hu.trans_le hacc,
+    SimpleGraph.recoloringGraph_adj_of_ne v hv fun t ht ↦ ?_⟩
   rw [happ, ite_eq_right ht]
 
 /-- A seed performing a tower move of `x` starts at one of the two end cells of the tower, with
@@ -675,7 +677,7 @@ private theorem card_auxStep_eq_le_of_not_isTowerPair (hne : x ≠ y) (hxy : ¬ 
 /-- A coloring that is neither `x`, a Glauber neighbor of `x`, nor a tower move of `x` is not
 reached in one step. -/
 private theorem card_auxStep_eq_eq_zero (hne : x ≠ y) (hxy : ¬ IsTowerPair x y)
-    (hadj : ¬ (glauberGraph m n).Adj x y) :
+    (hadj : ¬ ((rectGridGraph m n).recoloringGraph (Fin 3)).Adj x y) :
     (univ.filter fun θ : AuxSeed m n ↦ auxStep x θ = y).card = 0 := by
   obtain ⟨v, hv⟩ := DFunLike.exists_ne hne
   rw [card_eq_zero, filter_eq_empty_iff]
@@ -715,7 +717,8 @@ a Glauber move and for tower pairs through $(z, w)$, and $0$ otherwise. -/
 private theorem card_mul_load_le (hzw : z ≠ w) (x y : (rectGridGraph m n).Coloring (Fin 3)) :
     (univ.filter fun θ : AuxSeed m n ↦ auxStep x θ = y).card *
         ((pathEdges (cmpPath x y)).length * (pathEdges (cmpPath x y)).count (z, w)) ≤
-      4 * (m + n).factorial * ((if x = z ∧ y = w ∧ (glauberGraph m n).Adj z w then 1 else 0) +
+      4 * (m + n).factorial * ((if x = z ∧ y = w ∧ ((rectGridGraph m n).recoloringGraph (Fin 3)).Adj
+          z w then 1 else 0) +
         (if (x, y) ∈ towerPairsThrough z w then 1 else 0)) := by
   classical
   by_cases h : IsTowerPair x y
@@ -736,7 +739,7 @@ private theorem card_mul_load_le (hzw : z ≠ w) (x y : (rectGridGraph m n).Colo
     · obtain ⟨rfl, rfl⟩ := hxy
       simp only [pathEdges_cons_cons, pathEdges_singleton, List.length_singleton,
         List.count_singleton_self, mul_one, add_zero, true_and]
-      by_cases hadj : (glauberGraph m n).Adj x y
+      by_cases hadj : ((rectGridGraph m n).recoloringGraph (Fin 3)).Adj x y
       · rw [ite_eq_left hadj, mul_one]
         exact card_auxStep_eq_le_of_not_isTowerPair hzw h
       · rw [ite_eq_right hadj, card_auxStep_eq_eq_zero hzw h hadj, mul_zero]
@@ -798,10 +801,10 @@ private lemma card_filter_fst_eq_or_snd_eq_le (v : Fin m × Fin n) :
 /-- **Counting tower pairs.** At most $(m + n)^2$ tower pairs route through one Glauber step:
 such a pair is determined by the two end cells of its tower, which lie in the row or column of
 the recolored cell. -/
-theorem card_towerPairsThrough_le (hadj : (glauberGraph m n).Adj z w) :
+theorem card_towerPairsThrough_le (hadj : ((rectGridGraph m n).recoloringGraph (Fin 3)).Adj z w) :
     (towerPairsThrough z w).card ≤ (m + n) ^ 2 := by
   classical
-  obtain ⟨v, hv, -⟩ := hadj
+  obtain ⟨v, hv, -⟩ := SimpleGraph.recoloringGraph_adj_iff_exists_ne.mp hadj
   set R := univ.filter fun u : Fin m × Fin n ↦ u.fst = v.fst ∨ u.snd = v.snd with hRdef
   let f : (rectGridGraph m n).Coloring (Fin 3) × (rectGridGraph m n).Coloring (Fin 3) →
       (Fin m × Fin n) × (Fin m × Fin n) := fun xy ↦
@@ -856,11 +859,11 @@ theorem card_towerPairsThrough_le (hadj : (glauberGraph m n).Adj z w) :
 /-- Tower pairs route only through Glauber steps. -/
 private theorem adj_of_mem_towerPairsThrough {xy : (rectGridGraph m n).Coloring (Fin 3) ×
     (rectGridGraph m n).Coloring (Fin 3)} (hxy : xy ∈ towerPairsThrough z w) :
-    (glauberGraph m n).Adj z w := by
+    ((rectGridGraph m n).recoloringGraph (Fin 3)).Adj z w := by
   obtain ⟨h, hmem⟩ := mem_towerPairsThrough.mp hxy
   rw [cmpPath_of_isTowerPair h] at hmem
   obtain ⟨i, hi, rfl, rfl⟩ := mem_pathEdges_towerWalk h.isTower hmem
-  exact h.isTower.glauberGraph_adj_towerShift hi
+  exact h.isTower.recoloringGraph_adj_towerShift hi
 
 end LoadBound
 
@@ -883,10 +886,11 @@ through it, and to $0$ otherwise. -/
 private theorem sum_card_mul_load_le {z w : (rectGridGraph m n).Coloring (Fin 3)} (hzw : z ≠ w) :
     ∑ x, ∑ y, (univ.filter fun θ : AuxSeed m n ↦ auxStep x θ = y).card *
         ((pathEdges (cmpPath x y)).length * (pathEdges (cmpPath x y)).count (z, w)) ≤
-      4 * (m + n).factorial * ((if (glauberGraph m n).Adj z w then 1 else 0) +
+      4 * (m + n).factorial * ((if ((rectGridGraph m n).recoloringGraph (Fin 3)).Adj z w then 1 else
+          0) +
         (towerPairsThrough z w).card) := by
   calc _ ≤ ∑ x, ∑ y, 4 * (m + n).factorial *
-        ((if x = z ∧ y = w ∧ (glauberGraph m n).Adj z w then 1 else 0) +
+        ((if x = z ∧ y = w ∧ ((rectGridGraph m n).recoloringGraph (Fin 3)).Adj z w then 1 else 0) +
           (if (x, y) ∈ towerPairsThrough z w then 1 else 0)) :=
         sum_le_sum fun x _ ↦ sum_le_sum fun y _ ↦ card_mul_load_le hzw x y
     _ = _ := by
@@ -920,7 +924,7 @@ theorem pathLoad_cmpPath_le {z w : (rectGridGraph m n).Coloring (Fin 3)} (hzw : 
   have hsum : S ≤ _ := sum_card_mul_load_le hzw
   have hπ : (0 : ℝ) ≤ (Fintype.card ((rectGridGraph m n).Coloring (Fin 3)) : ℝ)⁻¹ := by positivity
   rw [hload, uniformDist_apply]
-  by_cases hadj : (glauberGraph m n).Adj z w
+  by_cases hadj : ((rectGridGraph m n).recoloringGraph (Fin 3)).Adj z w
   · have hP := le_glauberGridColoringMatrix_of_adj hadj
     have hT := card_towerPairsThrough_le hadj
     rw [ite_eq_left hadj] at hsum

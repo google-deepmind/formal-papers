@@ -12,13 +12,13 @@ public import PaperLib.Probability.MarkovChain.GlauberGridTowerChain
 
 [GMP2004, Section 6.A]: running two copies of the chain
 `ProbabilityTheory.auxMatrix` with a common seed from two colorings that differ at a single cell
-does not increase their expected distance in `ProbabilityTheory.glauberGraph`.
+does not increase their expected distance in `SimpleGraph.recoloringGraph`.
 
 ## Main definitions
 
 - `ProbabilityTheory.coupledExcess`: excess over the distance $1$ of two coupled threshold moves.
 - `ProbabilityTheory.auxExcess`: coupled excess of one proposal for two copies of the chain,
-  measured in `ProbabilityTheory.glauberGraph`.
+  measured in `SimpleGraph.recoloringGraph`.
 
 ## Main results
 
@@ -407,23 +407,24 @@ section Excess
 variable {c : (rectGridGraph m n).Coloring (Fin 3)} {x : Fin m × Fin n} {col : Fin 3}
 
 /-- Coupled excess of the proposal $(x, c)$ for the copies started at $\sigma_1$ and $\sigma_2$,
-measured in `ProbabilityTheory.glauberGraph`. -/
+measured in `SimpleGraph.recoloringGraph`. -/
 @[expose]
 noncomputable def auxExcess (σ₁ σ₂ : (rectGridGraph m n).Coloring (Fin 3)) (x : Fin m × Fin n)
     (col : Fin 3) : ℤ :=
   coupledExcess (auxAccept σ₁ x col) (auxAccept σ₂ x col)
-    ((glauberGraph m n).dist (auxResult σ₁ x col) (auxResult σ₂ x col))
-    ((glauberGraph m n).dist σ₁ (auxResult σ₁ x col))
-    ((glauberGraph m n).dist σ₂ (auxResult σ₂ x col))
+    (((rectGridGraph m n).recoloringGraph (Fin 3)).dist (auxResult σ₁ x col) (auxResult σ₂ x col))
+    (((rectGridGraph m n).recoloringGraph (Fin 3)).dist σ₁ (auxResult σ₁ x col))
+    (((rectGridGraph m n).recoloringGraph (Fin 3)).dist σ₂ (auxResult σ₂ x col))
 
 /-- Definitional unfolding of `ProbabilityTheory.auxExcess`. -/
 lemma auxExcess_def (σ₁ σ₂ : (rectGridGraph m n).Coloring (Fin 3)) (x : Fin m × Fin n)
     (col : Fin 3) :
     auxExcess σ₁ σ₂ x col =
       coupledExcess (auxAccept σ₁ x col) (auxAccept σ₂ x col)
-        ((glauberGraph m n).dist (auxResult σ₁ x col) (auxResult σ₂ x col))
-        ((glauberGraph m n).dist σ₁ (auxResult σ₁ x col))
-        ((glauberGraph m n).dist σ₂ (auxResult σ₂ x col)) := rfl
+        (((rectGridGraph m n).recoloringGraph (Fin 3)).dist (auxResult σ₁ x col) (auxResult σ₂ x
+            col))
+        (((rectGridGraph m n).recoloringGraph (Fin 3)).dist σ₁ (auxResult σ₁ x col))
+        (((rectGridGraph m n).recoloringGraph (Fin 3)).dist σ₂ (auxResult σ₂ x col)) := rfl
 
 /-- `ProbabilityTheory.auxExcess` is symmetric in the two copies. -/
 lemma auxExcess_comm (σ₁ σ₂ : (rectGridGraph m n).Coloring (Fin 3)) (x : Fin m × Fin n)
@@ -453,7 +454,8 @@ lemma auxResult_of_isTowerAt {p : ℕ → Fin m × Fin n} {k : ℕ} (hfree : ¬ 
 
 /-- Colorings that agree away from one cell are at distance at most $1$. -/
 lemma dist_le_one_of_eq_off {c c' : (rectGridGraph m n).Coloring (Fin 3)} {v : Fin m × Fin n}
-    (h : ∀ u, u ≠ v → c u = c' u) : (glauberGraph m n).dist c c' ≤ 1 := by
+    (h : ∀ u, u ≠ v → c u = c' u) : ((rectGridGraph m n).recoloringGraph (Fin 3)).dist c c' ≤ 1 :=
+        by
   by_cases hcc : c = c'
   · rw [hcc, SimpleGraph.dist_self]
     exact Nat.zero_le 1
@@ -462,14 +464,16 @@ lemma dist_le_one_of_eq_off {c c' : (rectGridGraph m n).Coloring (Fin 3)} {v : F
     by_cases huv : u = v
     · rw [huv, hv]
     · rw [h u huv])
-  have hadj : (glauberGraph m n).Adj c c' := glauberGraph_adj.mpr ⟨v, hv, h⟩
+  have hadj : ((rectGridGraph m n).recoloringGraph (Fin 3)).Adj c c' :=
+      SimpleGraph.recoloringGraph_adj_iff_exists_ne.mpr ⟨v, hv, h⟩
   exact (SimpleGraph.dist_eq_one_iff_adj.mpr hadj).le
 
 /-- **One step of the coupled chain.** From colorings at distance $1$, the total distance after
 one coupled step over all seeds is at most the number of seeds plus the sum of the excesses. -/
 theorem sum_dist_auxStep_le {σ₁ σ₂ : (rectGridGraph m n).Coloring (Fin 3)}
-    (h : (glauberGraph m n).dist σ₁ σ₂ = 1) :
-    (∑ θ : AuxSeed m n, ((glauberGraph m n).dist (auxStep σ₁ θ) (auxStep σ₂ θ) : ℤ)) ≤
+    (h : ((rectGridGraph m n).recoloringGraph (Fin 3)).dist σ₁ σ₂ = 1) :
+    (∑ θ : AuxSeed m n, (((rectGridGraph m n).recoloringGraph (Fin 3)).dist (auxStep σ₁ θ) (auxStep
+        σ₂ θ) : ℤ)) ≤
       Fintype.card (AuxSeed m n) + ∑ x, ∑ col, auxExcess σ₁ σ₂ x col := by
   have hstep : ∀ (c : (rectGridGraph m n).Coloring (Fin 3)) x col (u : Fin (auxDen m n)),
       auxStep c (x, col, u) = if (u : ℕ) < auxAccept c x col then auxResult c x col else c := by
@@ -478,11 +482,13 @@ theorem sum_dist_auxStep_le {σ₁ σ₂ : (rectGridGraph m n).Coloring (Fin 3)}
     · rw [auxStep_of_lt hu, ite_eq_left hu]
     · rw [auxStep_of_not_lt hu, ite_eq_right hu]
   have key : ∀ x col, (∑ u : Fin (auxDen m n),
-      ((glauberGraph m n).dist (auxStep σ₁ (x, col, u)) (auxStep σ₂ (x, col, u)) : ℤ)) ≤
+      (((rectGridGraph m n).recoloringGraph (Fin 3)).dist (auxStep σ₁ (x, col, u)) (auxStep σ₂ (x,
+          col, u)) : ℤ)) ≤
       auxDen m n + auxExcess σ₁ σ₂ x col := by
     intro x col
     simp only [hstep]
-    exact sum_dist_threshold_le glauberGraph_connected h (auxAccept_le_auxDen σ₁ x col)
+    exact sum_dist_threshold_le recoloringGraph_rectGridGraph_connected h (auxAccept_le_auxDen σ₁ x
+        col)
       (auxAccept_le_auxDen σ₂ x col)
   rw [Fintype.sum_prod_type]
   calc _ ≤ ∑ x : Fin m × Fin n, ∑ col : Fin 3, ((auxDen m n : ℤ) + auxExcess σ₁ σ₂ x col) := by
@@ -574,14 +580,15 @@ theorem auxExcess_nonpos_of_extend {A B : (rectGridGraph m n).Coloring (Fin 3)}
     rw [haA]; exact_mod_cast Nat.div_mul_cancel hdA
   have eB : (auxAccept B x col : ℤ) * (k + 1 + 1) = b * (m + n).factorial := by
     rw [haB]; exact_mod_cast Nat.div_mul_cancel hdB
-  have hd : (glauberGraph m n).dist A (auxResult A x col) ≤ k + 1 := by
+  have hd : ((rectGridGraph m n).recoloringGraph (Fin 3)).dist A (auxResult A x col) ≤ k + 1 := by
     rw [auxResult_of_isTowerAt hfA hp]
     exact dist_towerMove_le hp.left
   have hres : auxResult A x col = auxResult B x col := by
     rw [auxResult_of_isTowerAt hfA hp, auxResult_of_isTowerAt hfB hq, hmove]
   rw [auxExcess_def, coupledExcess_def, hres, SimpleGraph.dist_self, min_eq_right hle]
   have hle' : (auxAccept B x col : ℤ) ≤ auxAccept A x col := by exact_mod_cast hle
-  have hd' : ((glauberGraph m n).dist A (auxResult B x col) : ℤ) ≤ k + 1 := by
+  have hd' : (((rectGridGraph m n).recoloringGraph (Fin 3)).dist A (auxResult B x col) : ℤ) ≤ k + 1
+      := by
     rw [← hres]; exact_mod_cast hd
   simp only [sub_self, zero_mul, add_zero, Nat.cast_zero, zero_sub]
   nlinarith [mul_le_mul_of_nonneg_left hd' (sub_nonneg.mpr hle')]
@@ -601,7 +608,8 @@ theorem auxExcess_nonpos_of_far (hne : σ₁ v ≠ σ₂ v) (heq : ∀ u, u ≠ 
     (hxv : x ≠ v) (hxW : ¬ (rectGridGraph m n).Adj x v) : auxExcess σ₁ σ₂ x col ≤ 0 := by
   classical
   have heq' : ∀ u, u ≠ v → σ₂ u = σ₁ u := fun u hu ↦ (heq u hu).symm
-  have h12 : (glauberGraph m n).dist σ₁ σ₂ ≤ 1 := dist_le_one_of_eq_off heq
+  have h12 : ((rectGridGraph m n).recoloringGraph (Fin 3)).dist σ₁ σ₂ ≤ 1 := dist_le_one_of_eq_off
+      heq
   have hfree := isFreeColor_iff_of_far (col := col) heq hxW
   by_cases hf : IsFreeColor σ₁ x col
   · -- the same recoloring in both copies
