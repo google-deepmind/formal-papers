@@ -129,6 +129,48 @@ end Derivation
 
 /-! ### 2. The Reduction -/
 
+/-- `∂_u + ∂_v` sends `x_p - x_q` to a nonzero constant for every edge `pq ≠ uv` that meets
+`{u, v}`. -/
+private theorem derivation_edgeDiff_eq_C [DecidableEq V] {E : Finset (Sym2 V)} {u v : V}
+    (hloop : ∀ e ∈ E, ¬ e.IsDiag) (hne : u ≠ v) :
+    ∀ e ∈ (E.filter fun e ↦ u ∈ e ∨ v ∈ e).erase s(u, v), ∃ c : ℝ, c ≠ 0 ∧
+      (pderiv u + pderiv v : Derivation ℝ (MvPolynomial V ℝ) (MvPolynomial V ℝ)) (edgeDiff e) =
+        C c := by
+  set L : Derivation ℝ (MvPolynomial V ℝ) (MvPolynomial V ℝ) := pderiv u + pderiv v with hL
+  have hLu : L (X u) = 1 := by rw [hL, add_apply, pderiv_X_self, pderiv_X_of_ne hne, add_zero]
+  have hLv : L (X v) = 1 := by
+    rw [hL, add_apply, pderiv_X_self, pderiv_X_of_ne hne.symm, zero_add]
+  have hLX : ∀ t, L (X t) = C (if u = t ∨ v = t then 1 else 0) := by
+    intro t
+    by_cases htu : u = t
+    · subst htu; rw [hLu]; simp
+    by_cases htv : v = t
+    · subst htv; rw [hLv]; simp
+    rw [hL, add_apply, pderiv_X_of_ne (Ne.symm htu), pderiv_X_of_ne (Ne.symm htv), add_zero]
+    simp [htu, htv]
+  intro e he
+  obtain ⟨hne', he⟩ := mem_erase.mp he
+  obtain ⟨heE, hin⟩ := mem_filter.mp he
+  induction e using Sym2.ind with
+  | h p q =>
+  simp only [Sym2.mem_iff] at hin
+  have hd : p ≠ q := fun h ↦ hloop _ heE (by rw [h]; exact Sym2.mk_isDiag_iff.mpr rfl)
+  have hone : (u = p ∨ v = p) ∨ (u = q ∨ v = q) := by tauto
+  have hnot : ¬ ((u = p ∨ v = p) ∧ (u = q ∨ v = q)) := by
+    rintro ⟨hp, hq⟩
+    apply hne'
+    rcases hp with rfl | rfl <;> rcases hq with rfl | rfl <;>
+      first | exact absurd rfl hd | rfl | exact Sym2.eq_swap
+  have hc : ((if u = p ∨ v = p then 1 else 0) - (if u = q ∨ v = q then 1 else 0) : ℝ) ≠ 0 := by
+    by_cases hp : u = p ∨ v = p <;> by_cases hq : u = q ∨ v = q
+    · exact absurd ⟨hp, hq⟩ hnot
+    · simp [hp, hq]
+    · simp [hp, hq]
+    · exact absurd hone (by tauto)
+  rcases edgeDiff_mk p q with h | h <;> rw [h]
+  · exact ⟨_, hc, by rw [map_sub, hLX, hLX, ← C_sub]⟩
+  · exact ⟨_, neg_ne_zero.mpr hc, by rw [map_neg, map_sub, hLX, hLX, ← C_sub, ← C_neg]⟩
+
 /-- Removing a light edge: if `uv` is an edge, `u` has another neighbour `w`, at most `b + 1`
 edges meet `{u, v}`, and the remaining edges form an algebraically `(1, b+1)`-choosable graph,
 then so does `E`. -/
@@ -198,14 +240,6 @@ theorem algCh_of_light_edge [DecidableEq V] {E : Finset (Sym2 V)} {b : ℕ} {u v
   have hLu : L (X u) = 1 := by rw [hL, add_apply, pderiv_X_self, pderiv_X_of_ne hne, add_zero]
   have hLv : L (X v) = 1 := by
     rw [hL, add_apply, pderiv_X_self, pderiv_X_of_ne hne.symm, zero_add]
-  have hLX : ∀ t, L (X t) = C (if u = t ∨ v = t then 1 else 0) := by
-    intro t
-    by_cases htu : u = t
-    · subst htu; rw [hLu]; simp
-    by_cases htv : v = t
-    · subst htv; rw [hLv]; simp
-    rw [hL, add_apply, pderiv_X_of_ne (Ne.symm htu), pderiv_X_of_ne (Ne.symm htv), add_zero]
-    simp [htu, htv]
   have hL0 : ∀ p ∈ supported ℝ S, L p = 0 := by
     intro p hp
     rw [mem_supported] at hp
@@ -218,30 +252,7 @@ theorem algCh_of_light_edge [DecidableEq V] {E : Finset (Sym2 V)} {b : ℕ} {u v
     rw [hL₂, add_apply, map_sub, map_sub, pderiv_X_self, pderiv_X_of_ne hne.symm,
       pderiv_X_of_ne hwu.symm, pderiv_X_of_ne hwv.symm, sub_zero, sub_self, add_zero]
   -- every factor of `R` is sent to `±1`
-  have hRc : ∀ e ∈ Dg.erase s(u, v), ∃ c : ℝ, c ≠ 0 ∧ L (edgeDiff e) = C c := by
-    intro e he
-    obtain ⟨hne', he⟩ := mem_erase.mp he
-    obtain ⟨heE, hin⟩ := mem_filter.mp he
-    induction e using Sym2.ind with
-    | h p q =>
-    simp only [Sym2.mem_iff] at hin
-    have hd : p ≠ q := fun h ↦ hloop _ heE (by rw [h]; exact Sym2.mk_isDiag_iff.mpr rfl)
-    have hone : (u = p ∨ v = p) ∨ (u = q ∨ v = q) := by tauto
-    have hnot : ¬ ((u = p ∨ v = p) ∧ (u = q ∨ v = q)) := by
-      rintro ⟨hp, hq⟩
-      apply hne'
-      rcases hp with rfl | rfl <;> rcases hq with rfl | rfl <;>
-        first | exact absurd rfl hd | rfl | exact Sym2.eq_swap
-    have hc : ((if u = p ∨ v = p then 1 else 0) - (if u = q ∨ v = q then 1 else 0) : ℝ) ≠ 0 := by
-      by_cases hp : u = p ∨ v = p <;> by_cases hq : u = q ∨ v = q
-      · exact absurd ⟨hp, hq⟩ hnot
-      · simp [hp, hq]
-      · simp [hp, hq]
-      · exact absurd hone (by tauto)
-    rcases edgeDiff_mk p q with h | h <;> rw [h]
-    · exact ⟨_, hc, by rw [map_sub, hLX, hLX, ← C_sub]⟩
-    · exact ⟨_, neg_ne_zero.mpr hc, by rw [map_neg, map_sub, hLX, hLX, ← C_sub, ← C_neg]⟩
-  choose! c hc0 hcL using hRc
+  choose! c hc0 hcL using derivation_edgeDiff_eq_C hloop hne
   have hRL := derivation_pow_prod L (Dg.erase s(u, v)) edgeDiff c hcL
   rw [card_erase_of_mem huvD, ← hm] at hRL
   set κ : ℝ := (m.factorial : ℝ) * ∏ k ∈ Dg.erase s(u, v), c k with hκ
