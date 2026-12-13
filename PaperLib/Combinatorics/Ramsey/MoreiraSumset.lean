@@ -6,6 +6,7 @@ public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.Data.PNat.Basic
 
 import PaperLib.Dynamics.Ergodic.ProgressiveCubeMeasure
+import PaperLib.Dynamics.LinearDynamics.UpperDensity.Extraction
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Data.Nat.Log
 import Mathlib.Data.Nat.Nth
@@ -20,9 +21,9 @@ This module proves the Moreira--Richter--Robertson sumset theorem (resolving Erd
 conjecture) for subsets of $\mathbb{N}$ of positive upper natural density on the canonical
 `Dynamics.upperNaturalDensity` carrier as a `@[megatheorem_corollary]` consequence of the
 Kra--Moreira--Richter--Robertson progressive cube measure theorem
-(`MeasureTheory.kmrr_exists_folner_progressive_system`), proves its positive-integer and
-finite-coloring corollaries, and establishes unmarked base cases and sharpness witnesses under
-standard Lean axioms.
+(`MeasureTheory.kmrr_exists_folner_progressive_system`) and derives its positive-integer
+corollary. The finite-coloring result, base cases and sharpness witnesses are proved separately
+under standard Lean axioms.
 
 ## Main declarations
 
@@ -32,9 +33,10 @@ standard Lean axioms.
   Moreira--Richter--Robertson sumset theorem on `Set ℕ`, deduced from
   `MeasureTheory.kmrr_exists_folner_progressive_system` at $k = 2$.
 - `Combinatorics.moreira_richter_robertson_sumset_pos`,
-  `Combinatorics.moreira_richter_robertson_sumset_pnat`,
-  `Combinatorics.exists_color_pos_upperNaturalDensity_and_infinite_add_subset`:
-  `@[megatheorem_corollary]` consequences on `Set ℕ`, `Set ℕ+`, and finite colorings.
+  `Combinatorics.moreira_richter_robertson_sumset_pnat`:
+  `@[megatheorem_corollary]` consequences on `Set ℕ` and `Set ℕ+`.
+- `Combinatorics.exists_color_pos_upperNaturalDensity_and_infinite_add_subset`:
+  finite-coloring result by positive-density refinement under standard Lean axioms.
 - `Combinatorics.exists_infinite_add_subset_univ`,
   `Combinatorics.exists_infinite_add_subset_of_infinite_arithProg`,
   `Combinatorics.upperNaturalDensity_range_two_pow_eq_zero`,
@@ -327,93 +329,115 @@ theorem moreira_richter_robertson_sumset_pnat {A : Set ℕ+}
   have hba : b + c = a := PNat.coe_injective (by simpa [PNat.add_coe] using haeq.symm)
   exact hba ▸ haA
 
-private lemma sum_prefixCardIcc_eq_self {κ : Type*} [Fintype κ] (c : ℕ → κ) (N : ℕ) :
-    ∑ i : κ, Dynamics.prefixCardIcc {n | c n = i} N = N := by
-  classical
-  have hsum : ∑ i : κ, Dynamics.prefixCardIcc {n | c n = i} N =
-      ∑ i : κ, ((Finset.Icc 1 N).filter (fun n ↦ c n = i)).card := by
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    exact Dynamics.prefixCardIcc_eq_card_filter {n | c n = i} N
-  rw [hsum]
-  simp_rw [Finset.card_filter]
-  rw [Finset.sum_comm]
-  have hinner : ∀ n ∈ Finset.Icc 1 N, (∑ i : κ, if c n = i then 1 else 0) = 1 := by
-    intro n _
-    simp
-  rw [Finset.sum_congr rfl hinner, Finset.sum_const]
-  simp [Nat.card_Icc]
+end Pillar
 
-private lemma exists_color_lower_density_witness {κ : Type*} [Finite κ] [Nonempty κ]
-    (c : ℕ → κ) :
-    ∃ i : κ, 0 < Dynamics.upperNaturalDensity {n | c n = i} := by
+section Coloring
+
+open Dynamics
+
+/-- In a finite partition of a positive-density set, some part still has positive upper
+density. If all parts had upper density zero, their prefix bounds would hold simultaneously
+for every sufficiently large prefix. -/
+private lemma exists_pos_density_fiber {κ : Type*} [Finite κ] [Nonempty κ]
+    (c : ℕ → κ) {S : Set ℕ} (hS : 0 < upperNaturalDensity S) :
+    ∃ i : κ, 0 < upperNaturalDensity {n ∈ S | c n = i} := by
   classical
-  have _ : Fintype κ := Fintype.ofFinite κ
-  let r : ℕ := Fintype.card κ
-  have hr_pos : 0 < r := Fintype.card_pos
-  have hstep : ∀ N : {n : ℕ // 1 ≤ n},
-      ∃ i : κ, (N : ℕ) ≤ r * Dynamics.prefixCardIcc {n | c n = i} N := by
-    intro N
-    by_contra hlt
-    push Not at hlt
-    have hsum_lt :
-        ∑ i : κ, r * Dynamics.prefixCardIcc {n | c n = i} N < ∑ _i : κ, (N : ℕ) :=
-      Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty fun i _ ↦ hlt i
-    rw [← Finset.mul_sum, sum_prefixCardIcc_eq_self c N, Finset.sum_const, smul_eq_mul] at hsum_lt
-    simp [r, Nat.mul_comm] at hsum_lt
-  choose g hg using hstep
-  have hIci_inf : (Set.Ici (1 : ℕ)).Infinite := by
-    have hrange : Set.range Nat.succ = Set.Ici (1 : ℕ) := by
-      ext n
-      exact ⟨by rintro ⟨k, rfl⟩; exact Nat.succ_pos k,
-        fun hn ↦ ⟨n - 1, Nat.succ_pred_eq_of_pos hn⟩⟩
-    rw [← hrange]
-    exact Set.infinite_range_of_injective Nat.succ_injective
-  have _ : Infinite {n : ℕ // 1 ≤ n} := Set.infinite_coe_iff.mpr hIci_inf
-  obtain ⟨i, hi_inf⟩ := Finite.exists_infinite_fiber g
-  let S : Set ℕ := Subtype.val '' (g ⁻¹' {i})
-  have hS_inf : S.Infinite :=
-    (Set.infinite_coe_iff.mp hi_inf).image Subtype.val_injective.injOn
-  let seq : ℕ → ℕ := Nat.nth (· ∈ S)
-  have hseq_tendsto : Tendsto seq atTop atTop := (Nat.nth_strictMono hS_inf).tendsto_atTop
-  have hratio : ∀ k : ℕ, 1 / (r : ℝ) ≤
-      (Dynamics.prefixCardIcc {n | c n = i} (seq k) : ℝ) / (seq k : ℝ) := by
-    intro k
-    have hmem : seq k ∈ S := Nat.nth_mem_of_infinite hS_inf k
-    rcases hmem with ⟨N, hNg, hNeq⟩
-    rw [← hNeq]
-    have hN1 : 1 ≤ (N : ℕ) := N.2
-    have hN_pos : (0 : ℝ) < (N : ℕ) := Nat.cast_pos.mpr hN1
-    have hr_real : (0 : ℝ) < r := Nat.cast_pos.mpr hr_pos
-    have hgi : g N = i := by simpa using hNg
-    have hmul_nat : (N : ℕ) ≤ r * Dynamics.prefixCardIcc {n | c n = i} N := hgi ▸ hg N
-    have hmul_real : ((N : ℕ) : ℝ) ≤
-        (r : ℝ) * (Dynamics.prefixCardIcc {n | c n = i} N : ℝ) := by
-      exact_mod_cast hmul_nat
-    rw [div_le_div_iff₀ hr_real hN_pos]
-    linarith
-  have hliminf : 1 / (r : ℝ) ≤
-      Filter.liminf (fun k ↦ (Dynamics.prefixCardIcc {n | c n = i} (seq k) : ℝ) / (seq k : ℝ))
-        Filter.atTop :=
-    Filter.le_liminf_of_le (Dynamics.isCoboundedUnder_ge_prefixCardIcc_div_comp _ seq)
-      (Eventually.of_forall hratio)
-  have hdens : 1 / (r : ℝ) ≤ Dynamics.upperNaturalDensity {n | c n = i} :=
-    Dynamics.le_upperNaturalDensity_of_le_liminf_subseq_Icc hseq_tendsto hliminf
-  have hr_inv_pos : (0 : ℝ) < 1 / (r : ℝ) := by positivity
-  exact ⟨i, lt_of_lt_of_le hr_inv_pos hdens⟩
+  let _ := Fintype.ofFinite κ
+  let A (i : κ) := {n ∈ S | c n = i}
+  let δ := upperNaturalDensity S / 2 / (Fintype.card κ : ℝ)
+  have hr : (0 : ℝ) < Fintype.card κ := Nat.cast_pos.mpr Fintype.card_pos
+  have hd : 0 < δ := div_pos (half_pos hS) hr
+  by_contra! h
+  have hsmall : ∀ᶠ n : ℕ in atTop, ∀ i : κ, (prefixCard (A i) n : ℝ) / n < δ := by
+    refine eventually_all.mpr fun i ↦
+      eventually_lt_of_limsup_lt ?_ (isBoundedUnder_prefixCard_div _)
+    rw [← upperNaturalDensity_eq_limsup_prefixCard]
+    exact lt_of_le_of_lt (h i) hd
+  have hcover : S ⊆ ⋃ i ∈ (Finset.univ : Finset κ), A i := fun x hx ↦
+    Set.mem_iUnion₂.mpr ⟨c x, Finset.mem_univ _, hx, rfl⟩
+  apply (half_lt_self hS).not_ge
+  refine upperNaturalDensity_le_of_eventually_le_const (hsmall.mono fun n hn ↦ ?_)
+  calc
+    (prefixCard S n : ℝ) / n ≤ ∑ i : κ, (prefixCard (A i) n : ℝ) / n := by
+      rw [← Finset.sum_div, ← Nat.cast_sum]
+      exact div_le_div_of_nonneg_right (Nat.cast_le.mpr
+        ((prefixCard_mono hcover n).trans (prefixCard_biUnion_le _ A n))) (Nat.cast_nonneg n)
+    _ ≤ ∑ _i : κ, δ := Finset.sum_le_sum fun i _ ↦ (hn i).le
+    _ = upperNaturalDensity S / 2 := by
+      rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+      exact mul_div_cancel₀ _ hr.ne'
 
 /-- Every finite coloring of $\mathbb{N}$ admits a color class of positive upper natural density
-that contains an infinite sumset $B + C$ with $B, C \subseteq \mathbb{N}^+$. -/
-@[megatheorem_corollary]
+that contains an infinite sumset $B + C$ with $B, C \subseteq \mathbb{N}^+$. This coloring
+case uses only successive refinements of positive-density sets and infinite pigeonhole. -/
 theorem exists_color_pos_upperNaturalDensity_and_infinite_add_subset
     {κ : Type*} [Finite κ] [Nonempty κ] (c : ℕ → κ) :
     ∃ i : κ, 0 < Dynamics.upperNaturalDensity {n | c n = i} ∧
       ∃ B C : Set ℕ, B.Infinite ∧ C.Infinite ∧
         (∀ b ∈ B, 0 < b) ∧ (∀ c' ∈ C, 0 < c') ∧ B + C ⊆ {n | c n = i} := by
-  obtain ⟨i, hi⟩ := exists_color_lower_density_witness c
-  obtain ⟨B, C, hB, hC, hBp, hCp, hBC⟩ := moreira_richter_robertson_sumset _ hi
-  exact ⟨i, hi, B, C, hB, hC, hBp, hCp, hBC⟩
+  classical
+  let P := {S : Set ℕ // 0 < upperNaturalDensity S}
+  -- Pick a point and retain a positive-density tail on which all sums with it have one color.
+  have step : ∀ S : P, ∃ (x : ℕ) (j : κ) (T : P), x ∈ S.val ∧ 0 < x ∧
+      0 < upperNaturalDensity {n | c n = j} ∧ ∀ y ∈ T.val, y ∈ S.val ∧ x < y ∧ c (x + y) = j := by
+    intro S
+    obtain ⟨x, hx, hx0⟩ := (infinite_of_upperNaturalDensity_pos S.property).exists_gt 0
+    have htail : 0 < upperNaturalDensity (S.val \ Set.Iic x) := by
+      rw [upperNaturalDensity_diff_finite _ (Set.finite_Iic _)]
+      exact S.property
+    obtain ⟨j, hj⟩ := exists_pos_density_fiber (fun y ↦ c (x + y)) htail
+    refine ⟨x, j, ⟨_, hj⟩, hx, hx0, ?_, ?_⟩
+    · rw [← upperNaturalDensity_preimage_add _ x]
+      refine hj.trans_le (upperNaturalDensity_mono fun y hy ↦ ?_)
+      change c (y + x) = j
+      rw [add_comm]
+      exact hy.2
+    · exact fun _ hy ↦ ⟨hy.1.1, lt_of_not_ge hy.1.2, hy.2⟩
+  choose x color refineTail hstep using step
+  let start : P := ⟨Set.univ, by rw [upperNaturalDensity_univ]; exact zero_lt_one⟩
+  let A : ℕ → P := fun n ↦ refineTail^[n] start
+  have hs (n : ℕ) : A (n + 1) = refineTail (A n) := Function.iterate_succ_apply' refineTail n start
+  have hanti : Antitone (fun n ↦ (A n).val) := by
+    refine antitone_nat_of_succ_le fun n ↦ ?_
+    rw [hs]
+    exact fun y hy ↦ ((hstep (A n)).2.2.2 y hy).1
+  have hpairs {m n : ℕ} (hmn : m < n) :
+      x (A m) < x (A n) ∧ c (x (A m) + x (A n)) = color (A m) := by
+    have hmem : x (A n) ∈ (A (m + 1)).val := hanti hmn (hstep (A n)).1
+    rw [hs] at hmem
+    exact ((hstep (A m)).2.2.2 _ hmem).2
+  -- Keep an infinite set of steps of one color. Every earlier step fixes all later sums.
+  obtain ⟨i, hi⟩ := Finite.exists_infinite_fiber (fun n ↦ color (A n))
+  have hI : {n | color (A n) = i}.Infinite := Set.infinite_coe_iff.mp hi
+  let q := Nat.nth (fun n ↦ color (A n) = i)
+  have hq : StrictMono q := Nat.nth_strictMono hI
+  have hcolor (n : ℕ) : color (A (q n)) = i := Nat.nth_mem_of_infinite hI n
+  let a (n : ℕ) := x (A (q n))
+  have ha : StrictMono a := fun _ _ h ↦ (hpairs (hq h)).1
+  have hsum {m n : ℕ} (h : m < n) : c (a m + a n) = i :=
+    (hpairs (hq h)).2.trans (hcolor m)
+  refine ⟨i, ?_, Set.range (fun n ↦ a (2 * n)), Set.range (fun n ↦ a (2 * n + 1)),
+    ?_, ?_, ?_, ?_, ?_⟩
+  · rw [← hcolor 0]
+    exact (hstep (A (q 0))).2.2.1
+  · exact Set.infinite_range_of_injective fun m n h ↦ by
+      have := ha.injective h
+      omega
+  · exact Set.infinite_range_of_injective fun m n h ↦ by
+      have := ha.injective h
+      omega
+  · rintro _ ⟨n, rfl⟩
+    exact (hstep _).2.1
+  · rintro _ ⟨n, rfl⟩
+    exact (hstep _).2.1
+  · rintro _ ⟨_, ⟨m, rfl⟩, _, ⟨n, rfl⟩, rfl⟩
+    change c (a (2 * m) + a (2 * n + 1)) = i
+    rcases le_or_gt m n with h | h
+    · exact hsum (by omega)
+    · rw [add_comm]
+      exact hsum (by omega)
 
-end Pillar
+end Coloring
 
 section BaseCasesAndSharpness
 
