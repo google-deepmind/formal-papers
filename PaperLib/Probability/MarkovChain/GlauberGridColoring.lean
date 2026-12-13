@@ -20,6 +20,8 @@ chain updates the color at $v$ to $k$; otherwise the configuration remains uncha
 - `ProbabilityTheory.gridColoringEquivSubtype`: explicit equivalence between
   `(Combinatorics.Grid.rectGridGraph m n).Coloring (Fin q)` and the subtype of proper colorings,
   inducing `DecidableEq` and `Fintype` instances.
+- `ProbabilityTheory.nontrivial_coloring`, `ProbabilityTheory.card_coloring_le`: a nonempty grid
+  has two distinct proper $3$-colorings, and at most $3^{m n}$ of them.
 - `ProbabilityTheory.glauberRecolor`, `ProbabilityTheory.glauberStep`: single-site recoloring
   and Glauber update proposal on proper grid colorings.
 - `ProbabilityTheory.glauberGridColoringMatrix`: transition matrix of single-site uniform
@@ -94,6 +96,32 @@ instance instDecidableEqGridColoring (m n q : ℕ) :
 instance instFintypeGridColoring (m n q : ℕ) :
     Fintype ((Combinatorics.Grid.rectGridGraph m n).Coloring (Fin q)) :=
   Fintype.ofEquiv _ (gridColoringEquivSubtype m n q).symm
+
+/-- A grid with at least one cell has two distinct proper $3$-colorings: the parity
+$2$-coloring and its shift by one. -/
+theorem nontrivial_coloring {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) :
+    Nontrivial ((Combinatorics.Grid.rectGridGraph m n).Coloring (Fin 3)) := by
+  let c₀ : (Combinatorics.Grid.rectGridGraph m n).Coloring (Fin 3) :=
+    SimpleGraph.Coloring.mk (fun u ↦ if (u.1.val + u.2.val) % 2 = 0 then 0 else 1)
+      fun {u v} hadj heq ↦ by
+        rw [Combinatorics.Grid.rectGridGraph_adj, Combinatorics.Grid.rectGridDist_def] at hadj
+        split_ifs at heq <;> omega
+  let c₁ : (Combinatorics.Grid.rectGridGraph m n).Coloring (Fin 3) :=
+    SimpleGraph.Coloring.mk (fun u ↦ c₀ u + 1) fun {u v} hadj heq ↦
+      c₀.valid hadj (add_right_cancel heq)
+  refine ⟨c₀, c₁, fun h ↦ ?_⟩
+  have hu := congrArg
+    (fun c : (Combinatorics.Grid.rectGridGraph m n).Coloring (Fin 3) ↦ c (⟨0, hm⟩, ⟨0, hn⟩)) h
+  have h1 : (1 : Fin 3) = 0 := add_eq_left.mp hu.symm
+  exact absurd h1 (by decide)
+
+/-- A grid has at most $3^{m n}$ proper $3$-colorings. -/
+theorem card_coloring_le (m n : ℕ) :
+    Fintype.card ((Combinatorics.Grid.rectGridGraph m n).Coloring (Fin 3)) ≤ 3 ^ (m * n) := by
+  have h := Fintype.card_le_of_injective
+    (fun c : (Combinatorics.Grid.rectGridGraph m n).Coloring (Fin 3) ↦ (c : Fin m × Fin n → Fin 3))
+    DFunLike.coe_injective
+  simpa using h
 
 end ColoringFintype
 

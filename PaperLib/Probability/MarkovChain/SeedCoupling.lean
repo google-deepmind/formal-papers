@@ -25,6 +25,8 @@ expectation and moves with probability at least $\alpha$ off the diagonal.
 ## Main results
 
 - `ProbabilityTheory.isStochasticMatrix_seedMatrix`: row-stochasticity.
+- `ProbabilityTheory.isPrimitive_of_connected`: a nonnegative matrix with positive diagonal that is
+  positive along the edges of a connected graph is primitive.
 - `ProbabilityTheory.sum_pow_seedPair_mul_fst`, `ProbabilityTheory.sum_pow_seedPair_mul_snd`:
   the two marginals of the coupled chain are copies of the original chain.
 - `ProbabilityTheory.tvDistVec_pow_seedMatrix_le`: the coupling inequality.
@@ -548,5 +550,47 @@ theorem sum_dist_seed_le_of_adj {S Θ : Type*} [Fintype Θ] {G : SimpleGraph S}
   exact key w
 
 end PathCoupling
+
+/-! ### Primitivity from a connected graph -/
+
+section Primitive
+
+variable {S : Type*} [Fintype S] [DecidableEq S]
+
+open Matrix
+
+/-- Along a walk of a graph on whose edges a nonnegative matrix is positive, the power of the
+matrix at the walk length is positive. -/
+private theorem pow_length_apply_pos_of_walk {A : Matrix S S ℝ} {G : SimpleGraph S}
+    (hnn : ∀ x y, 0 ≤ A x y) (hadj : ∀ x y, G.Adj x y → 0 < A x y) {x y : S} (w : G.Walk x y) :
+    0 < (A ^ w.length) x y := by
+  induction w with
+  | nil => simp
+  | @cons a b c h w ih =>
+    rw [SimpleGraph.Walk.length_cons, add_comm]
+    exact pow_apply_add_pos_of_pos hnn (by rw [pow_one]; exact hadj a b h) ih
+
+/-- Powers of a nonnegative matrix with positive diagonal have positive diagonal. -/
+private theorem pow_apply_self_pos {A : Matrix S S ℝ} (hnn : ∀ x y, 0 ≤ A x y)
+    (hdiag : ∀ x, 0 < A x x)
+    (j : ℕ) (x : S) : 0 < (A ^ j) x x := by
+  induction j with
+  | zero => simp
+  | succ j ih => exact pow_apply_add_pos_of_pos hnn ih (by rw [pow_one]; exact hdiag x)
+
+/-- A nonnegative matrix with positive diagonal that is positive along the edges of a connected
+graph is primitive. -/
+theorem isPrimitive_of_connected {A : Matrix S S ℝ} {G : SimpleGraph S} (hG : G.Connected)
+    (hnn : ∀ x y, 0 ≤ A x y) (hdiag : ∀ x, 0 < A x x) (hadj : ∀ x y, G.Adj x y → 0 < A x y) :
+    A.IsPrimitive := by
+  refine ⟨hnn, Fintype.card S, Fintype.card_pos_iff.mpr ⟨hG.nonempty.some⟩, fun x y ↦ ?_⟩
+  obtain ⟨w⟩ := hG.preconnected x y
+  set p := w.toPath
+  have hlt : (p : G.Walk x y).length < Fintype.card S := p.property.length_lt
+  have h := pow_apply_add_pos_of_pos hnn (pow_apply_self_pos hnn hdiag
+    (Fintype.card S - (p : G.Walk x y).length) x) (pow_length_apply_pos_of_walk hnn hadj p.val)
+  rwa [Nat.sub_add_cancel hlt.le] at h
+
+end Primitive
 
 end ProbabilityTheory

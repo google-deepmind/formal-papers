@@ -31,8 +31,6 @@ spectral gap of the chain with tower moves to Glauber dynamics.
 
 ## Main results
 
-- `ProbabilityTheory.isPrimitive_of_connected`: a nonnegative matrix with positive diagonal that is
-  positive along the edges of a connected graph is primitive.
 - `ProbabilityTheory.card_towerPairsThrough_le`: at most $(m + n)^2$ tower moves use one step.
 - `ProbabilityTheory.pathLoad_cmpPath_le`: the load bound.
 - `ProbabilityTheory.min_spectralGap_auxMatrix_div_le_absSpectralGap`: comparison of the gaps.
@@ -54,46 +52,6 @@ public section
 open Finset Matrix Combinatorics.Grid
 
 namespace ProbabilityTheory
-
-/-! ### Primitivity from a connected graph -/
-
-section Primitive
-
-variable {S : Type*} [Fintype S] [DecidableEq S]
-
-/-- Along a walk of a graph on whose edges a nonnegative matrix is positive, the power of the
-matrix at the walk length is positive. -/
-private theorem pow_length_apply_pos_of_walk {A : Matrix S S ℝ} {G : SimpleGraph S}
-    (hnn : ∀ x y, 0 ≤ A x y) (hadj : ∀ x y, G.Adj x y → 0 < A x y) {x y : S} (w : G.Walk x y) :
-    0 < (A ^ w.length) x y := by
-  induction w with
-  | nil => simp
-  | @cons a b c h w ih =>
-    rw [SimpleGraph.Walk.length_cons, add_comm]
-    exact pow_apply_add_pos_of_pos hnn (by rw [pow_one]; exact hadj a b h) ih
-
-/-- Powers of a nonnegative matrix with positive diagonal have positive diagonal. -/
-private theorem pow_apply_self_pos {A : Matrix S S ℝ} (hnn : ∀ x y, 0 ≤ A x y)
-    (hdiag : ∀ x, 0 < A x x)
-    (j : ℕ) (x : S) : 0 < (A ^ j) x x := by
-  induction j with
-  | zero => simp
-  | succ j ih => exact pow_apply_add_pos_of_pos hnn ih (by rw [pow_one]; exact hdiag x)
-
-/-- A nonnegative matrix with positive diagonal that is positive along the edges of a connected
-graph is primitive. -/
-theorem isPrimitive_of_connected {A : Matrix S S ℝ} {G : SimpleGraph S} (hG : G.Connected)
-    (hnn : ∀ x y, 0 ≤ A x y) (hdiag : ∀ x, 0 < A x x) (hadj : ∀ x y, G.Adj x y → 0 < A x y) :
-    A.IsPrimitive := by
-  refine ⟨hnn, Fintype.card S, Fintype.card_pos_iff.mpr ⟨hG.nonempty.some⟩, fun x y ↦ ?_⟩
-  obtain ⟨w⟩ := hG.preconnected x y
-  set p := w.toPath
-  have hlt : (p : G.Walk x y).length < Fintype.card S := p.property.length_lt
-  have h := pow_apply_add_pos_of_pos hnn (pow_apply_self_pos hnn hdiag
-    (Fintype.card S - (p : G.Walk x y).length) x) (pow_length_apply_pos_of_walk hnn hadj p.val)
-  rwa [Nat.sub_add_cancel hlt.le] at h
-
-end Primitive
 
 /-! ### Basic facts about the two chains -/
 
@@ -970,18 +928,6 @@ theorem pathLoad_cmpPath_le {z w : (rectGridGraph m n).Coloring (Fin 3)} (hzw : 
       positivity
     positivity
 
-/-- A grid with at least one cell has two distinct proper $3$-colorings. -/
-theorem nontrivial_coloring (hm : 1 ≤ m) (hn : 1 ≤ n) :
-    Nontrivial ((rectGridGraph m n).Coloring (Fin 3)) := by
-  let c₀ := heightColoring (RectGridHeightFn.standard m n) (RectGridHeightFn.standard m n).isHeight
-  let c₁ : (rectGridGraph m n).Coloring (Fin 3) :=
-    SimpleGraph.Coloring.mk (fun u ↦ c₀ u + 1) fun {u v} hadj heq ↦
-      c₀.valid hadj (add_right_cancel heq)
-  refine ⟨c₀, c₁, fun h ↦ ?_⟩
-  have hu := congrArg (fun c : (rectGridGraph m n).Coloring (Fin 3) ↦ c (⟨0, hm⟩, ⟨0, hn⟩)) h
-  have h1 : (1 : Fin 3) = 0 := add_eq_left.mp hu.symm
-  exact absurd h1 (by decide)
-
 /-- **Comparison of spectral gaps** ([GMP2004, Section 7]): the absolute spectral
 gap of Glauber dynamics is at least $\min(\gamma / A, 2/3)$, where $\gamma$ is the spectral gap of
 the chain with tower moves and $A = ((m + n)^2 + 1) / 4$. -/
@@ -1102,14 +1048,6 @@ theorem mixingTime_glauberGridColoringMatrix_le_max (hm : 2 ≤ m) (hn : 2 ≤ n
         Nat.one_le_cast.mpr Fintype.card_pos
       linarith)
   exact hup.trans (mul_le_mul_of_nonneg_right hrel hlog0)
-
-/-- A grid has at most $3^{m n}$ proper $3$-colorings. -/
-theorem card_coloring_le (m n : ℕ) :
-    Fintype.card ((rectGridGraph m n).Coloring (Fin 3)) ≤ 3 ^ (m * n) := by
-  have h := Fintype.card_le_of_injective
-    (fun c : (rectGridGraph m n).Coloring (Fin 3) ↦ (c : Fin m × Fin n → Fin 3))
-    DFunLike.coe_injective
-  simpa using h
 
 /-- The mixing bound of the chain with tower moves is at most $192 D^3 + 2$, $D = m n (m + n)$. -/
 private theorem auxMixingBound_le (hm : 1 ≤ m) (hn : 1 ≤ n) :
