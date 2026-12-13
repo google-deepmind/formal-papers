@@ -1,6 +1,5 @@
 module
 
-public import PaperLib.Meta.Megatheorem
 public import PaperLib.Combinatorics.Grid.RectGrid
 public import PaperLib.Probability.MarkovChain.FiniteMixing
 public import PaperLib.Probability.MarkovChain.GroupActionMixing
@@ -21,6 +20,8 @@ chain updates the color at $v$ to $k$; otherwise the configuration remains uncha
 - `ProbabilityTheory.gridColoringEquivSubtype`: explicit equivalence between
   `(Combinatorics.Grid.rectGridGraph m n).Coloring (Fin q)` and the subtype of proper colorings,
   inducing `DecidableEq` and `Fintype` instances.
+- `ProbabilityTheory.nontrivial_coloring`, `ProbabilityTheory.card_coloring_le`: a nonempty grid
+  has two distinct proper $3$-colorings, and at most $3^{m n}$ of them.
 - `ProbabilityTheory.glauberRecolor`, `ProbabilityTheory.glauberStep`: single-site recoloring
   and Glauber update proposal on proper grid colorings.
 - `ProbabilityTheory.glauberGridColoringMatrix`: transition matrix of single-site uniform
@@ -30,8 +31,6 @@ chain updates the color at $v$ to $k$; otherwise the configuration remains uncha
   `ProbabilityTheory.isReversibleMeasure_glauberGridColoringMatrix_uniformDist`,
   `ProbabilityTheory.isStationaryMeasure_glauberGridColoringMatrix_uniformDist`: matrix symmetry,
   row-stochasticity, detailed balance, and stationarity with respect to `uniformDist`.
-- `ProbabilityTheory.glauber_grid_three_coloring_mixing`: canonical `megatheorem` for the
-  Goldberg–Martin–Paterson $O(m^4 n^9)$ mixing-time upper bound for $3$-colorings.
 - `ProbabilityTheory.glauberGridColoringMatrix_one_one_three_apply`,
   `ProbabilityTheory.isPrimitive_glauberGridColoringMatrix_one_one_three`,
   `ProbabilityTheory.mixingTime_glauberGridColoringMatrix_one_one_three`: unconditional
@@ -43,7 +42,7 @@ chain updates the color at $v$ to $k$; otherwise the configuration remains uncha
   the $2 \times 1$ grid is frozen and never mixes.
 -/
 
-@[expose] public section
+public section
 
 open scoped BigOperators Matrix
 open Finset
@@ -57,7 +56,7 @@ section ColoringFintype
 /-- Equivalence between proper $q$-colorings of `Combinatorics.Grid.rectGridGraph` $m$ $n$ and the
 subtype of maps $\mathrm{Fin}\,m \times \mathrm{Fin}\,n \to \mathrm{Fin}\,q$ assigning distinct
 colors to adjacent grid vertices. -/
-def gridColoringEquivSubtype (m n q : ℕ) :
+@[expose] def gridColoringEquivSubtype (m n q : ℕ) :
     (Combinatorics.Grid.rectGridGraph m n).Coloring (Fin q) ≃
       {c : Fin m × Fin n → Fin q //
         ∀ u v, (Combinatorics.Grid.rectGridGraph m n).Adj u v → c u ≠ c v} where
@@ -98,6 +97,32 @@ instance instFintypeGridColoring (m n q : ℕ) :
     Fintype ((Combinatorics.Grid.rectGridGraph m n).Coloring (Fin q)) :=
   Fintype.ofEquiv _ (gridColoringEquivSubtype m n q).symm
 
+/-- A grid with at least one cell has two distinct proper $3$-colorings: the parity
+$2$-coloring and its shift by one. -/
+theorem nontrivial_coloring {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) :
+    Nontrivial ((Combinatorics.Grid.rectGridGraph m n).Coloring (Fin 3)) := by
+  let c₀ : (Combinatorics.Grid.rectGridGraph m n).Coloring (Fin 3) :=
+    SimpleGraph.Coloring.mk (fun u ↦ if (u.1.val + u.2.val) % 2 = 0 then 0 else 1)
+      fun {u v} hadj heq ↦ by
+        rw [Combinatorics.Grid.rectGridGraph_adj, Combinatorics.Grid.rectGridDist_def] at hadj
+        split_ifs at heq <;> omega
+  let c₁ : (Combinatorics.Grid.rectGridGraph m n).Coloring (Fin 3) :=
+    SimpleGraph.Coloring.mk (fun u ↦ c₀ u + 1) fun {u v} hadj heq ↦
+      c₀.valid hadj (add_right_cancel heq)
+  refine ⟨c₀, c₁, fun h ↦ ?_⟩
+  have hu := congrArg
+    (fun c : (Combinatorics.Grid.rectGridGraph m n).Coloring (Fin 3) ↦ c (⟨0, hm⟩, ⟨0, hn⟩)) h
+  have h1 : (1 : Fin 3) = 0 := add_eq_left.mp hu.symm
+  exact absurd h1 (by decide)
+
+/-- A grid has at most $3^{m n}$ proper $3$-colorings. -/
+theorem card_coloring_le (m n : ℕ) :
+    Fintype.card ((Combinatorics.Grid.rectGridGraph m n).Coloring (Fin 3)) ≤ 3 ^ (m * n) := by
+  have h := Fintype.card_le_of_injective
+    (fun c : (Combinatorics.Grid.rectGridGraph m n).Coloring (Fin 3) ↦ (c : Fin m × Fin n → Fin 3))
+    DFunLike.coe_injective
+  simpa using h
+
 end ColoringFintype
 
 /-! ### 2. Single-site recoloring and Glauber transition matrix -/
@@ -106,7 +131,7 @@ section GlauberMatrix
 
 /-- Recolors a proper $q$-coloring $c$ of `Combinatorics.Grid.rectGridGraph` $m$ $n$ at vertex $v$
 with color $k$, given that $k$ differs from $c(w)$ for every neighbor $w$ of $v$. -/
-def glauberRecolor {m n q : ℕ}
+@[expose] def glauberRecolor {m n q : ℕ}
     (c : (Combinatorics.Grid.rectGridGraph m n).Coloring (Fin q))
     (v : Fin m × Fin n) (k : Fin q)
     (h : ∀ w, (Combinatorics.Grid.rectGridGraph m n).Adj v w → k ≠ c w) :
@@ -152,7 +177,7 @@ lemma glauberRecolor_apply {m n q : ℕ}
 
 /-- Deterministic outcome of proposing color $k$ at vertex $v$ from proper coloring $c$: updates
 $v$ to $k$ when valid, and retains $c$ otherwise. -/
-def glauberStep {m n q : ℕ}
+@[expose] def glauberStep {m n q : ℕ}
     (c : (Combinatorics.Grid.rectGridGraph m n).Coloring (Fin q))
     (v : Fin m × Fin n) (k : Fin q) :
     (Combinatorics.Grid.rectGridGraph m n).Coloring (Fin q) :=
@@ -186,7 +211,7 @@ lemma glauberStep_apply {m n q : ℕ}
 
 /-- Transition matrix of single-site uniform Glauber dynamics on proper $q$-colorings of
 `Combinatorics.Grid.rectGridGraph` $m$ $n$. -/
-noncomputable def glauberGridColoringMatrix (m n q : ℕ) :
+@[expose] noncomputable def glauberGridColoringMatrix (m n q : ℕ) :
     Matrix ((Combinatorics.Grid.rectGridGraph m n).Coloring (Fin q))
       ((Combinatorics.Grid.rectGridGraph m n).Coloring (Fin q)) ℝ :=
   Matrix.of fun c c' ↦
@@ -316,24 +341,7 @@ theorem isStationaryMeasure_glauberGridColoringMatrix_uniformDist {m n q : ℕ}
 
 end GlauberMatrix
 
-/-! ### 3. Goldberg–Martin–Paterson polynomial mixing pillar for $3$-colorings -/
-
-section GoldbergMartinPaterson
-
-/-- **Goldberg–Martin–Paterson Polynomial Mixing Theorem for Grid $3$-Colorings**
-(L. A. Goldberg, R. Martin, and M. Paterson, *Random Structures Algorithms* **24** (2004), no. 3,
-279–302, Theorem 3.1): there exists a universal constant $C > 0$ such that for all $m, n \ge 1$,
-single-site uniform Glauber dynamics on proper $3$-colorings of the $m \times n$ rectangular grid
-mixes to total-variation distance $1 / 4$ in at most $C m^4 n^9$ steps. -/
-megatheorem glauber_grid_three_coloring_mixing :
-    ∃ C > 0, ∀ (m n : ℕ), 1 ≤ m → 1 ≤ n →
-      ((glauberGridColoringMatrix m n 3).mixingTime
-        (uniformDist ((Combinatorics.Grid.rectGridGraph m n).Coloring (Fin 3))) (1 / 4) : ℝ) ≤
-        C * (m : ℝ) ^ 4 * (n : ℝ) ^ 9
-
-end GoldbergMartinPaterson
-
-/-! ### 4. Unconditional base-case and sharpness theorems under standard Lean axioms -/
+/-! ### 3. Unconditional base-case and sharpness theorems under standard Lean axioms -/
 
 section StandardAxiomWitnesses
 

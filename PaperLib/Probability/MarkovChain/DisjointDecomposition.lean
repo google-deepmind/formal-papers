@@ -25,7 +25,9 @@ Martin–Randall disjoint state-space decomposition theorem.
   `spectralGap_hypercubeFinFour`, `bottleneckPathFinFour`, `exists_finFour_spectralGap_lt_mul`.
 * `Matrix`: `dirichletForm`, `dirichletEnergy`, `dirichletForm_symm`,
   `dirichletForm_eq_half_sum_mul_sub`, `dirichletEnergy_eq_half_sum_sq_sub`,
-  `dirichletEnergy_nonneg`, `dirichletEnergy_indicator`, `l2Inner_mulVec_nonneg_of_half_le_diag`,
+  `dirichletEnergy_nonneg`, `dirichletEnergy_indicator`, `mul_l2Inner_le_l2Inner_mulVec_of_le_diag`,
+  `l2Inner_mulVec_nonneg_of_half_le_diag`, `le_of_mem_spectrum_of_le_diag`,
+  `min_spectralGap_le_absSpectralGap_of_le_diag`,
   `spectralGap`, `spectralGap_of_subsingleton`, `spectralGap_le_two`,
   `nonneg_of_mem_spectrum_of_l2Inner_nonneg`, `absSpectralGap_eq_spectralGap_of_l2Inner_nonneg`,
   `spectralGap_mul_l2Var_le_dirichletEnergy`, `le_spectralGap_iff_forall_mul_l2Var_le`,
@@ -309,44 +311,55 @@ theorem dirichletEnergy_le_of_offDiag_le {P Q : Matrix S S ℝ} {π : S → ℝ}
       ring).trans_le (mul_le_mul_of_nonneg_right
         (mul_le_mul_of_nonneg_left (hoff x y hxy) (hπ x)) (sq_nonneg _))
 
-/-- Positive-semidefinite quadratic form criterion from diagonal dominance $P(x, x) \ge 1 / 2$:
-writing $P = \frac{1}{2} I + \frac{1}{2} (2 P - I)$ gives $\langle f, P f \rangle_\pi \ge 0$. -/
+/-- Pointwise bound behind `mul_l2Inner_le_l2Inner_mulVec_of_le_diag`: off the diagonal,
+$(a - b)^2 \le 2 a^2 + 2 b^2$; on the diagonal both sides vanish. -/
+private lemma mul_sq_sub_le_of_le_diag [DecidableEq S] {P : Matrix S S ℝ} {π : S → ℝ}
+    (hP : IsStochasticMatrix P) (hπ : ∀ x, 0 ≤ π x) (f : S → ℝ) (x y : S) :
+    π x * P x y * (f x - f y) ^ 2 ≤
+      2 * (π x * P x y * (f x * f x)) + 2 * (π x * P x y * (f y * f y)) -
+        if x = y then 4 * (π x * P x y * (f x * f x)) else 0 := by
+  split_ifs with hxy
+  · subst hxy
+    exact le_of_eq (by ring)
+  · have hsq := mul_nonneg (mul_nonneg (hπ x) (hP.nonneg x y)) (sq_nonneg (f x + f y))
+    have hid : 2 * (π x * P x y * (f x * f x)) + 2 * (π x * P x y * (f y * f y)) - 0 -
+        π x * P x y * (f x - f y) ^ 2 = π x * P x y * (f x + f y) ^ 2 := by ring
+    linarith
+
+/-- If `P(x, x) ≥ d` for every `x`, then
+$\langle f, P f \rangle_\pi \ge (2 d - 1) \langle f, f \rangle_\pi$. -/
+theorem mul_l2Inner_le_l2Inner_mulVec_of_le_diag {P : Matrix S S ℝ} {π : S → ℝ} {d : ℝ}
+    (hP : IsStochasticMatrix P) (hstat : IsStationaryMeasure P π) (hπ : ∀ x, 0 ≤ π x)
+    (hdiag : ∀ x, d ≤ P x x) (f : S → ℝ) :
+    (2 * d - 1) * l2Inner π f f ≤ l2Inner π f (P *ᵥ f) := by
+  classical
+  have hsplit : P.dirichletEnergy π f = l2Inner π f f - l2Inner π f (P *ᵥ f) := by
+    rw [dirichletEnergy_def, dirichletForm_def, l2Inner_def, l2Inner_def, l2Inner_def,
+      ← sum_sub_distrib]
+    exact sum_congr rfl fun x _ ↦ by rw [Pi.sub_apply]; ring
+  have hrow := ProbabilityTheory.sum_mul_row_eq_l2Inner hP π f f
+  have hcol := ProbabilityTheory.sum_mul_col_eq_l2Inner hstat f f
+  have hdiagsum : 4 * (d * l2Inner π f f) ≤ ∑ x, ∑ y,
+      (if x = y then 4 * (π x * P x y * (f x * f x)) else 0) := by
+    rw [l2Inner_def, mul_sum, mul_sum]
+    refine sum_le_sum fun x _ ↦ ?_
+    simp only [sum_ite_eq, mem_univ, ↓reduceIte]
+    have hfx := mul_nonneg (hπ x) (mul_self_nonneg (f x))
+    nlinarith [hdiag x]
+  have hsum := sum_le_sum fun x (_ : x ∈ univ) ↦ sum_le_sum fun y (_ : y ∈ univ) ↦
+    mul_sq_sub_le_of_le_diag hP hπ f x y
+  simp only [sum_sub_distrib, sum_add_distrib, ← mul_sum] at hsum
+  rw [hrow, hcol] at hsum
+  have hE := dirichletEnergy_eq_half_sum_sq_sub hP hstat f
+  linarith
+
+/-- Positive-semidefinite quadratic form criterion from diagonal dominance $P(x, x) \ge 1 / 2$,
+the case $d = 1 / 2$ of `Matrix.mul_l2Inner_le_l2Inner_mulVec_of_le_diag`. -/
 theorem l2Inner_mulVec_nonneg_of_half_le_diag {P : Matrix S S ℝ} {π : S → ℝ}
     (hP : IsStochasticMatrix P) (hstat : IsStationaryMeasure P π) (hπ : ∀ x, 0 ≤ π x)
     (hdiag : ∀ x, 1 / 2 ≤ P x x) (f : S → ℝ) : 0 ≤ l2Inner π f (P *ᵥ f) := by
-  classical
-  let Q : Matrix S S ℝ := Matrix.of fun x y ↦ 2 * P x y - if x = y then 1 else 0
-  have hQ : IsStochasticMatrix Q := ⟨fun x y ↦ by
-    simp only [Q, of_apply]
-    by_cases hxy : x = y
-    · subst hxy; simp only [↓reduceIte]; linarith [hdiag x]
-    · simp only [hxy, ↓reduceIte, sub_zero]; linarith [hP.nonneg x y], fun x ↦ by
-    simp only [Q, of_apply, sum_sub_distrib, ← mul_sum, hP.row_sum x, sum_ite_eq, mem_univ,
-      ↓reduceIte]; ring⟩
-  have hQstat : IsStationaryMeasure Q π := by
-    ext y; have hy := congrFun ((isStationaryMeasure_iff P π).mp hstat) y
-    simp only [vecMul, dotProduct, Q, of_apply, mul_sub, sum_sub_distrib] at hy ⊢
-    have h1 : ∑ x : S, π x * (2 * P x y) = 2 * ∑ x : S, π x * P x y := by
-      rw [mul_sum]; exact sum_congr rfl fun _ _ ↦ by ring
-    have h2 : (∑ x : S, π x * if x = y then 1 else 0) = π y := by simp [mul_ite]
-    linarith
-  have hmulQ : Q *ᵥ f = (2 : ℝ) • (P *ᵥ f) - f := by
-    ext x; simp only [Q, mulVec, dotProduct, of_apply, sub_mul, sum_sub_distrib, Pi.sub_apply,
-      Pi.smul_apply, smul_eq_mul, ite_mul, one_mul, zero_mul, sum_ite_eq, mem_univ, ↓reduceIte]
-    congr 1; rw [mul_sum]; exact sum_congr rfl fun _ _ ↦ by ring
-  have hsum : (1 / 4 : ℝ) * ∑ x : S, ∑ y : S, π x * Q x y * (f x + f y) ^ 2 =
-      l2Inner π f (P *ᵥ f) := by
-    have hpt (x y : S) : π x * Q x y * (f x + f y) ^ 2 =
-        π x * Q x y * (f x * f x) + π x * Q x y * (f y * f y) +
-          2 * (π x * Q x y * (f x * f y)) := by ring
-    simp_rw [hpt, sum_add_distrib, ← mul_sum]
-    rw [ProbabilityTheory.sum_mul_row_eq_l2Inner hQ,
-      ProbabilityTheory.sum_mul_col_eq_l2Inner hQstat,
-      ProbabilityTheory.sum_mul_cross_eq_l2Inner_mulVec, hmulQ, l2Inner_sub_right,
-      l2Inner_comm π f ((2 : ℝ) • (P *ᵥ f)), l2Inner_smul_left, l2Inner_comm π (P *ᵥ f) f]; ring
-  rw [← hsum]
-  exact mul_nonneg (by norm_num) (sum_nonneg fun x _ ↦ sum_nonneg fun y _ ↦
-    mul_nonneg (mul_nonneg (hπ x) (hQ.nonneg x y)) (sq_nonneg _))
+  have h := mul_l2Inner_le_l2Inner_mulVec_of_le_diag hP hstat hπ hdiag f
+  rwa [show (2 : ℝ) * (1 / 2) - 1 = 0 by norm_num, zero_mul] at h
 end DirichletForm
 
 /-! ### 3. Algebraic spectral gap, variational theory, and ceiling mixing-time bound -/
@@ -454,6 +467,49 @@ theorem absSpectralGap_eq_spectralGap_of_half_le_diag {P : Matrix S S ℝ} {π :
     (hπ : ∀ x, 0 < π x) (hdiag : ∀ x, 1 / 2 ≤ P x x) : P.absSpectralGap = P.spectralGap :=
   absSpectralGap_eq_spectralGap_of_l2Inner_nonneg hP hrev hπ_prob hπ
     (l2Inner_mulVec_nonneg_of_half_le_diag hP (hrev.isStationaryMeasure hP) hπ_prob.nonneg hdiag)
+
+/-- If `P(x, x) ≥ d` for every `x` and `π > 0` is stationary, every real eigenvalue of `P` is at
+least `2 d - 1`. -/
+theorem le_of_mem_spectrum_of_le_diag {P : Matrix S S ℝ} {π : S → ℝ} {d : ℝ}
+    (hP : IsStochasticMatrix P) (hstat : IsStationaryMeasure P π) (hπ : ∀ x, 0 < π x)
+    (hdiag : ∀ x, d ≤ P x x) {r : ℝ} (hr : r ∈ spectrum ℝ P) : 2 * d - 1 ≤ r := by
+  obtain ⟨f, hf_ne, hPf⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.mp hr
+  have hlow := mul_l2Inner_le_l2Inner_mulVec_of_le_diag hP hstat (fun x ↦ (hπ x).le) hdiag f
+  have hrf : l2Inner π f (P *ᵥ f) = r * l2Inner π f f := by
+    rw [hPf, l2Inner_def, l2Inner_def, mul_sum]
+    exact sum_congr rfl fun x _ ↦ by rw [Pi.smul_apply, smul_eq_mul]; ring
+  obtain ⟨x₀, hx₀⟩ := Function.ne_iff.mp hf_ne
+  have hpos : 0 < l2Inner π f f := by
+    rw [l2Inner_def]
+    exact lt_of_lt_of_le (mul_pos (hπ x₀) (mul_self_pos.mpr hx₀))
+      (single_le_sum (fun x _ ↦ mul_nonneg (hπ x).le (mul_self_nonneg (f x))) (mem_univ x₀))
+  rw [hrf] at hlow
+  exact le_of_mul_le_mul_right hlow hpos
+
+/-- Diagonal lower bound on the absolute spectral gap: if `P(x, x) ≥ d` for every `x`, then
+`min (γ(P), 2 d) ≤ 1 - λ_*(P)`. -/
+theorem min_spectralGap_le_absSpectralGap_of_le_diag {P : Matrix S S ℝ} {π : S → ℝ} {d : ℝ}
+    (hP : IsStochasticMatrix P) (hrev : IsReversibleMeasure P π) (hπ_prob : IsProbDist π)
+    (hπ : ∀ x, 0 < π x) (hdiag : ∀ x, d ≤ P x x) :
+    min P.spectralGap (2 * d) ≤ P.absSpectralGap := by
+  by_cases hsub : Subsingleton S
+  · have : Nonempty S := hπ_prob.nonempty
+    rw [absSpectralGap_def, secondEigenvalueAbs_eq_zero_of_subsingleton hP hrev hπ_prob hπ,
+      sub_zero, ← spectralGap_of_subsingleton hP]
+    exact min_le_left _ _
+  · have : Nontrivial S := not_subsingleton_iff_nontrivial.mp hsub
+    have hle : P.secondEigenvalueAbs ≤ max P.secondEigenvalue (1 - 2 * d) := by
+      rw [secondEigenvalueAbs_eq_sup'_abs_meanZeroEigenvalues hP hrev hπ_prob hπ]
+      refine sup'_le _ _ fun j _ ↦ abs_le.mpr ⟨?_, ?_⟩
+      · have hlo := le_of_mem_spectrum_of_le_diag hP (hrev.isStationaryMeasure hP) hπ hdiag
+          (meanZeroEigenvalues_mem_spectrum_real hP hrev hπ_prob hπ j)
+        linarith [le_max_right P.secondEigenvalue (1 - 2 * d)]
+      · rw [secondEigenvalue_eq_sup'_meanZeroEigenvalues hP hrev hπ_prob hπ]
+        exact (le_sup' (meanZeroEigenvalues hP hrev hπ) (mem_univ j)).trans (le_max_left _ _)
+    rw [absSpectralGap_def, spectralGap_def]
+    rcases le_max_iff.mp hle with h | h
+    · exact (min_le_left _ _).trans (by linarith)
+    · exact (min_le_right _ _).trans (by linarith)
 
 private lemma spectral_expansion_meanZero {P : Matrix S S ℝ} {π : S → ℝ}
     (hP : IsStochasticMatrix P) (hrev : IsReversibleMeasure P π) (hπ_prob : IsProbDist π)
