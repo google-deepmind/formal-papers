@@ -94,25 +94,6 @@ theorem multiFactorial_eq_prod_of_subset {m : σ →₀ ℕ} {s : Finset σ} (h 
     multiFactorial m = ∏ v ∈ s, (m v).factorial :=
   Finsupp.prod_of_support_subset _ h _ fun _ _ ↦ Nat.factorial_zero
 
-theorem multiFactorial_add_single (m : σ →₀ ℕ) (v : σ) :
-    multiFactorial (m + Finsupp.single v 1) = (m v + 1) * multiFactorial m := by
-  classical
-  have h₁ : (m + Finsupp.single v 1).support ⊆ insert v m.support := by
-    intro w hw
-    rw [Finsupp.mem_support_iff, Finsupp.add_apply] at hw
-    by_cases hwv : w = v
-    · exact hwv ▸ mem_insert_self _ _
-    · rw [Finsupp.single_eq_of_ne hwv, add_zero] at hw
-      exact mem_insert_of_mem (Finsupp.mem_support_iff.mpr hw)
-  rw [multiFactorial_eq_prod_of_subset h₁, multiFactorial_eq_prod_of_subset (subset_insert v _),
-    ← Finset.mul_prod_erase _ _ (mem_insert_self v _),
-    ← Finset.mul_prod_erase _ _ (mem_insert_self v _)]
-  have hrest : ∏ x ∈ (insert v m.support).erase v, ((m + Finsupp.single v 1 : σ →₀ ℕ) x).factorial =
-      ∏ x ∈ (insert v m.support).erase v, (m x).factorial :=
-    Finset.prod_congr rfl fun x hx ↦ by
-      rw [Finsupp.add_apply, Finsupp.single_eq_of_ne (ne_of_mem_erase hx), add_zero]
-  rw [hrest, Finsupp.add_apply, Finsupp.single_eq_same, Nat.factorial_succ, mul_assoc]
-
 /-- Over disjoint supports, multi-index factorials multiply. -/
 theorem multiFactorial_add_of_disjoint {a b : σ →₀ ℕ}
     (h : ∀ v, a v = 0 ∨ b v = 0) :
