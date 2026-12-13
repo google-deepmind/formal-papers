@@ -386,10 +386,7 @@ P^t(y, \cdot))$. -/
 lemma tvDistVec_pow_le_sum_of_isStationaryMeasure {P : Matrix S S ℝ} {π : S → ℝ}
     (hstat : IsStationaryMeasure P π) (hπ : IsProbDist π) (t : ℕ) (x : S) :
     tvDistVec ((P ^ t) x) π ≤ ∑ y, π y * tvDistVec ((P ^ t) x) ((P ^ t) y) := by
-  have hpow : π ᵥ* P ^ t = π := by
-    induction t with
-    | zero => simp
-    | succ t ih => rw [pow_succ, ← Matrix.vecMul_vecMul, ih]; exact hstat
+  have hpow : π ᵥ* P ^ t = π := hstat.pow t
   have h := Matrix.tvDistVec_vecMul_le_sum (P ^ t) ((P ^ t) x) hπ
   rw [hpow, tvDistVec_comm] at h
   exact h.trans_eq (sum_congr rfl fun y _ ↦ by rw [tvDistVec_comm])

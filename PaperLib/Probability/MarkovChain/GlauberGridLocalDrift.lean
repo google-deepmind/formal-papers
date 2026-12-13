@@ -235,13 +235,8 @@ variable {σ₁ σ₂ : (rectGridGraph m n).Coloring (Fin 3)} {v w x : Fin m × 
 
 /-- Recoloring a cell with its own color changes nothing. -/
 lemma glauberStep_self (c : (rectGridGraph m n).Coloring (Fin 3)) (x : Fin m × Fin n) :
-    glauberStep c x (c x) = c := by
-  ext u
-  rw [glauberStep_apply]
-  by_cases hu : u = x
-  · subst hu
-    split_ifs <;> rfl
-  · simp only [hu, ↓reduceIte, ite_self]
+    glauberStep c x (c x) = c :=
+  glauberStep_eq_self_of_not_isGlauberMove fun h ↦ h.ne_self rfl
 
 /-- The own color of a cell is free for it. -/
 lemma isFreeColor_self (c : (rectGridGraph m n).Coloring (Fin 3)) (x : Fin m × Fin n) :

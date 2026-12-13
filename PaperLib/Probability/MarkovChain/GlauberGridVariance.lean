@@ -95,13 +95,13 @@ private lemma exists_square_of_adj {x r w : Fin m × Fin n} (hxr : (rectGridGrap
 
 variable {c : (rectGridGraph m n).Coloring (Fin 3)} {h : Fin m × Fin n → ℤ}
 
-/-- Two cells with the same height in a height lift have the same color. -/
-private lemma color_eq_of_isHeightLift (hl : IsHeightLift c h) {u v : Fin m × Fin n}
-    (he : h u = h v) : c u = c v := by
-  have hu := hl.emod_three u
-  have hv := hl.emod_three v
-  rw [he, hv] at hu
-  exact Fin.ext (by exact_mod_cast hu.symm)
+/-- Two cells of two height lifts whose heights agree modulo $3$ have the same color. -/
+private lemma color_eq_of_emod {σ τ : (rectGridGraph m n).Coloring (Fin 3)}
+    {g g' : Fin m × Fin n → ℤ} (hl : IsHeightLift σ g) (hl' : IsHeightLift τ g')
+    {u v : Fin m × Fin n} (he : g u % 3 = g' v % 3) : σ u = τ v := by
+  have h1 := hl.emod_three u
+  have h2 := hl'.emod_three v
+  exact Fin.ext (by omega)
 
 /-- Two cells with the same color in a height lift have heights congruent modulo $3$. -/
 private lemma emod_eq_of_isHeightLift (hl : IsHeightLift c h) {u v : Fin m × Fin n}
@@ -205,7 +205,7 @@ theorem exists_isTower_of_unique_higher (hl : IsHeightLift c h) :
         exact hunique w hw hc
       · intro w w' hw hw'
         simp only [one_ne_zero, ↓reduceIte] at hw hw'
-        exact color_eq_of_isHeightLift hl ((hall w hw).trans (hall w' hw').symm)
+        exact color_eq_of_emod hl hl (by rw [(hall w hw).trans (hall w' hw').symm])
 
 /-- Non-vacuity: three cells of one column in a straight line. -/
 example : IsStraightStep (m := 3) (n := 1) (0, 0) (1, 0) (2, 0) := ⟨by decide, by decide⟩
@@ -420,11 +420,6 @@ section Moves
 variable {c σ τ σ' τ' : (rectGridGraph m n).Coloring (Fin 3)} {h₁ h₂ : Fin m × Fin n → ℤ}
   {x : Fin m × Fin n} {col : Fin 3}
 
-private lemma auxStep_of_le {u : Fin (auxDen m n)} (hu : auxAccept c x col ≤ (u : ℕ)) :
-    auxStep c (x, col, u) = c := by
-  rw [auxStep_def]
-  exact ite_eq_right (Nat.not_lt.mpr hu)
-
 /-- A tower move is accepted with threshold at most $(m+n)!$. -/
 lemma auxAccept_le_of_not_free (hf : ¬ IsFreeColor c x col) :
     auxAccept c x col ≤ (m + n).factorial := by
@@ -435,12 +430,6 @@ lemma auxAccept_le_of_not_free (hf : ¬ IsFreeColor c x col) :
     split_ifs <;> nlinarith [Nat.factorial_pos (m + n)]
   · rw [auxAccept_of_not hf ht]
     exact Nat.zero_le _
-
-private lemma color_eq_of_emod {g g' : Fin m × Fin n → ℤ} (hl : IsHeightLift σ g)
-    (hl' : IsHeightLift τ g') {u v : Fin m × Fin n} (he : g u % 3 = g' v % 3) : σ u = τ v := by
-  have h1 := hl.emod_three u
-  have h2 := hl'.emod_three v
-  exact Fin.ext (by omega)
 
 /-- Heights rise by at most one per step along a tower. -/
 private lemma height_le_of_isTower {p : ℕ → Fin m × Fin n} {k : ℕ} (ht : IsTower c p k)
@@ -474,7 +463,7 @@ omit hmax in
 /-- **The flip move.** At a cell $z$ of maximal $h_1 - h_2 = H \ge 2$ that is a local maximum of
 $h_1$, recoloring $z$ downwards in $h_1$ improves for $2 (m+n)!$ thresholds, unless
 $H \equiv 0 \pmod 3$ and $z$ is also a local maximum of $h_2$. -/
-theorem hasGoodLine_of_flip (hm : 1 ≤ m) (hn : 1 ≤ n) {z : Fin m × Fin n}
+theorem hasGoodLine_of_flip {z : Fin m × Fin n}
     (hz : h₁ z - h₂ z = H) (hH : 2 ≤ H)
     (hloc : ∀ w, (rectGridGraph m n).Adj z w → h₁ w = h₁ z - 1)
     (hcase : H % 3 ≠ 0 ∨ ∃ o, (rectGridGraph m n).Adj z o ∧ h₂ o = h₂ z + 1) :
@@ -528,7 +517,7 @@ theorem hasGoodLine_of_flip (hm : 1 ≤ m) (hn : 1 ≤ n) {z : Fin m × Fin n}
       have hb : flipHeight (h₂ z) col = h₂ z + 2 := by rw [flipHeight_def, ite_eq_left key]
       rw [hb] at hg₂
       exact improves_update hpar hg₁ hg₂ (by omega) (by omega)
-  · rw [auxStep_of_le (by have := auxAccept_le_of_not_free hf; omega)]
+  · rw [auxStep_of_not_lt (by have := auxAccept_le_of_not_free hf; omega)]
     exact improves_update hpar hg₁ hl₂' (by omega) (by omega)
 
 /-- **The tower move.** At a cell $z$ of maximal $h_1 - h_2 = H \ge 2$, $H \equiv 0 \pmod 3$,
@@ -570,7 +559,7 @@ theorem hasGoodLine_of_tower (hm : 1 ≤ m) (hn : 1 ≤ n) {z : Fin m × Fin n}
   · rw [auxDen_def, hfac]
     nlinarith
   rw [auxStep_of_lt (by omega), auxResult_of_isTowerAt hnf hat,
-    auxStep_of_le (by rw [auxAccept_of_not hnf₂ hnt₂]; omega)]
+    auxStep_of_not_lt (by rw [auxAccept_of_not hnf₂ hnt₂]; omega)]
   have hg₁ := ht.isHeightLift_towerShift hl₁ 0
   have hslope : h₁ (p 1) - h₁ (p 0) = 1 := by rw [hp0, hp1, hr]; ring
   have hcell : ∀ v ∈ towerCells p 0 k, 2 ≤ h₁ v - h₂ v := by
@@ -611,15 +600,6 @@ lemma nbr_cases (hl₁ : IsHeightLift σ h₁) (hl₂ : IsHeightLift τ h₂) {H
   have := hmax w
   rcases hl₁.isHeightFn.sub_eq_one_or hw with h | h <;>
     rcases hl₂.isHeightFn.sub_eq_one_or hw with h' | h' <;> omega
-
-private lemma isHeightLift_add_six (hl : IsHeightLift τ h₂) :
-    IsHeightLift τ (fun u ↦ h₂ u + 6) := by
-  refine ⟨isHeightFn_iff.mpr fun a b hab ↦ ?_, fun u ↦ ?_⟩
-  · have := isHeightFn_iff.mp hl.isHeightFn hab
-    rwa [show h₂ a + 6 - (h₂ b + 6) = h₂ a - h₂ b by ring]
-  · have := hl.emod_three u
-    beta_reduce
-    omega
 
 private lemma not_five_nbrs (hm : 2 ≤ m) (hn : 2 ≤ n) {z r r' e e' o : Fin m × Fin n}
     (hzr : (rectGridGraph m n).Adj z r) (hzr' : (rectGridGraph m n).Adj z r')
@@ -669,10 +649,10 @@ private theorem hasGoodLine_of_boundary (hm : 2 ≤ m) (hn : 2 ≤ n) (hl₁ : I
     (ho₂ : h₂ o = h₂ z + 1) : HasGoodLine h₁ h₂ σ τ := by
   obtain ⟨hn₁, hn₂, hpar', hmax'⟩ := neg_pair_facts hl₁ hl₂ hpar hmax
   by_cases hU : ∀ w, (rectGridGraph m n).Adj z w → h₁ w = h₁ z - 1
-  · exact hasGoodLine_of_flip hl₁ hl₂ hpar (by omega) (by omega) hz hH hU (Or.inr ⟨o, hzo, ho₂⟩)
+  · exact hasGoodLine_of_flip hl₁ hl₂ hpar hz hH hU (Or.inr ⟨o, hzo, ho₂⟩)
   by_cases hD : ∀ w, (rectGridGraph m n).Adj z w → h₂ w = h₂ z + 1
   · apply HasGoodLine.of_neg
-    refine hasGoodLine_of_flip hn₁ hn₂ hpar' (by omega) (by omega) (z := z) (by omega)
+    refine hasGoodLine_of_flip hn₁ hn₂ hpar' (z := z) (by omega)
       hH (fun w hw ↦ ?_) (Or.inr ⟨o, hzo, by omega⟩)
     have := hD w hw
     omega
@@ -746,7 +726,8 @@ theorem hasGoodLine_of_pos (hm : 2 ≤ m) (hn : 2 ≤ n) (hl₁ : IsHeightLift �
       have hH6 : 6 ≤ H := by
         have := hpar z₀
         omega
-      have h6 := two_mul_dist_le_heightDist hl₁ (isHeightLift_add_six hl₂)
+      have h6 := two_mul_dist_le_heightDist hl₁
+        (by simpa using IsHeightLift.add_three_mul hl₂ 2 : IsHeightLift τ (fun u ↦ h₂ u + 6))
         (fun u ↦ by have := hpar u; omega)
       have hlt : heightDist h₁ (fun u ↦ h₂ u + 6) < heightDist h₁ h₂ := by
         simp only [heightDist_def]
@@ -767,7 +748,7 @@ theorem hasGoodLine_of_pos (hm : 2 ≤ m) (hn : 2 ≤ n) (hl₁ : IsHeightLift �
   · obtain ⟨z, hzR, hzmax⟩ := (univ.filter fun u ↦ h₁ u - h₂ u = H).exists_max_image h₁
       ⟨z₀, by simp [hz₀]⟩
     have hz : h₁ z - h₂ z = H := (mem_filter.mp hzR).right
-    refine hasGoodLine_of_flip hl₁ hl₂ hpar (by omega) (by omega) hz hH (fun w hw ↦ ?_) (Or.inl h3)
+    refine hasGoodLine_of_flip hl₁ hl₂ hpar hz hH (fun w hw ↦ ?_) (Or.inl h3)
     rcases nbr_cases hl₁ hl₂ hmax hz hw with h | h | h
     · have := hzmax w (by simp only [mem_filter, mem_univ, true_and]; omega)
       omega
