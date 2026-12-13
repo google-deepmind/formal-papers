@@ -3,6 +3,7 @@ module
 public import PaperLib.Meta.Megatheorem
 public import PaperLib.NumberTheory.ExponentialEquation.GaussianPowerSum
 
+import PaperLib.NumberTheory.Diophantine.PellPowerPrime
 import PaperLib.NumberTheory.Diophantine.QuarticBinomialPade
 import PaperLib.NumberTheory.ExponentialEquation.NegativePellRecurrence
 import PaperLib.NumberTheory.LehmerSequence.BiluHanrotVoutier
@@ -26,17 +27,14 @@ consequences:
    combining the negative Pell recurrence classification for `z ≤ 2 * 10 ^ 21` with diagonal
    Padé approximants to `(1 - z) ^ (1 / 4)` at `z₀ = (1 - i) / (120 + 119 * i)` for
    `z > 2 * 10 ^ 21`.
-3. **Cohn's perfect Pell powers theorem, odd powers of consecutive-square sums, and Zhu–Le–Togbé
-   (`@[megatheorem_corollary]`)**: isolates the shared Lehmer-pair primitive-divisor reduction at
-   odd prime exponents `q ≥ 7` via the twice-prime Bilu–Hanrot–Voutier corollary
-   `IsLehmerPair.exists_isLehmerPrimitiveDivisor_two_mul_prime_of_two_mul_sq` and deduces:
-   * Cohn's (1996) theorem `Nat.two_mul_pow_eq_sq_add_one_iff` classifying `2 * z ^ k = y ^ 2 + 1`
-     for all `k > 2`,
-   * the odd perfect-power exclusion `Nat.pow_ne_sq_add_succ_sq_of_odd`
-     (`y ^ q ≠ a ^ 2 + (a + 1) ^ 2` for odd `q ≥ 3` and `y, a > 0`), and
-   * the theorem of Zhu, Le, and Togbé (2012) `Nat.sq_add_prime_even_pow_ne_two_mul_pow`
-     (`x ^ 2 + p ^ (2 * m) ≠ 2 * y ^ n` for primes `p` and `n > 3` and coprime `x, y > 0`, `m > 0`
-     with `y` not a sum of two consecutive squares).
+3. **Cohn's perfect Pell powers theorem and odd powers of consecutive-square sums** (standard
+   Lean axioms): for `k > 2`, reduce to Ljunggren's quartic theorem when `4 ∣ k`, and otherwise
+   apply `Nat.sq_add_one_eq_two_mul_pow_odd_prime` at an odd prime divisor of `k`. This also
+   excludes `y ^ q = a ^ 2 + (a + 1) ^ 2` for odd `q ≥ 3` and `y, a > 0`.
+4. **Zhu–Le–Togbé (2012)** (`@[megatheorem_corollary]`): for a prime `p`, a prime `n > 3`,
+   and coprime `x, y > 0` with `m > 0` and `y` not a sum of two consecutive squares, exclude
+   `x ^ 2 + p ^ (2 * m) = 2 * y ^ n`. This result still uses the Bilu–Hanrot–Voutier
+   primitive-divisor theorem at prime exponents `n ≥ 7`.
 
 ## Main declarations
 
@@ -50,9 +48,9 @@ consequences:
   `Nat.ljunggren_two_mul_pow_four_eq_sq_add_one_iff`: Ljunggren's (1942) quartic Pell theorem
   and its bidirectional equivalence, proved unconditionally with standard Lean axioms.
 * `Nat.two_mul_pow_eq_sq_add_one_iff`: Cohn's (1996) perfect Pell powers theorem (`k > 2`,
-  `@[megatheorem_corollary]`).
+  standard Lean axioms).
 * `Nat.pow_ne_sq_add_succ_sq_of_odd`: impossibility of `y ^ q = a ^ 2 + (a + 1) ^ 2` for odd
-  `q ≥ 3` and `y, a > 0` (`@[megatheorem_corollary]`).
+  `q ≥ 3` and `y, a > 0` (standard Lean axioms).
 * `Nat.sq_add_prime_even_pow_ne_two_mul_pow`: nonexistence of `x ^ 2 + p ^ (2 * m) = 2 * y ^ n`
   for primes `p` and `n > 3` (`@[megatheorem_corollary]`).
 -/
@@ -923,7 +921,7 @@ theorem ljunggren_two_mul_pow_four_eq_sq_add_one_iff {y z : ℕ} :
 
 /-! ### 3. Cohn's Perfect Pell Powers Theorem and Zhu–Le–Togbé Corollaries -/
 
-/-- Shared Lehmer-pair and Bilu–Hanrot–Voutier primitive-divisor reduction at an odd prime
+/-- Lehmer-pair and Bilu–Hanrot–Voutier primitive-divisor reduction for Zhu–Le–Togbé at prime
 exponent `q ≥ 7`: if `z > 1` is odd and coprime `X, Y : ℤ` satisfy `X ^ 2 + Y ^ 2 = z ^ q`, then
 Mordell's Gaussian parametrization produces `z = c ^ 2 + d ^ 2`, `(u, v) = (c ∓ d, c ± d)`, the
 Lehmer companion value `v_q = lehmerCompanionInt (2 * u ^ 2) z q` satisfying
@@ -1186,7 +1184,6 @@ private lemma exists_odd_prime_dvd_of_gt_two_of_not_four_dvd {k : ℕ} (hk : 2 <
 `2 * z ^ k = y ^ 2 + 1` if and only if `(y, z) = (1, 1)` or `(k, y, z) = (4, 239, 13)`.
 
 Reference: J. H. E. Cohn, *Perfect Pell powers*, Glasgow Math. J. **38**(1) (1996), 19–20. -/
-@[megatheorem_corollary]
 theorem two_mul_pow_eq_sq_add_one_iff {y z k : ℕ} (hk : 2 < k) :
     2 * z ^ k = y ^ 2 + 1 ↔ (y = 1 ∧ z = 1) ∨ (k = 4 ∧ y = 239 ∧ z = 13) := by
   constructor
@@ -1225,39 +1222,13 @@ theorem two_mul_pow_eq_sq_add_one_iff {y z k : ℕ} (hk : 2 < k) :
         have hz₁_gt1 : 1 < z₁ := Nat.one_lt_pow hr_pos.ne' hz1
         have heq_q : 2 * z₁ ^ q = y ^ 2 + 1 := by
           dsimp [z₁]; rwa [← pow_mul, mul_comm r q]
-        have hq_ge3 : 3 ≤ q := by
-          have hq_ge2 := hq.two_le
-          have hq_ne2 : q ≠ 2 := by rintro rfl; exact absurd hq_odd (by decide)
-          omega
-        by_cases hq3 : q = 3
-        · subst hq3
-          exact hz₁_gt1.ne' (two_mul_pow_three_eq_sq_add_one_iff.mp heq_q).2
-        · by_cases hq5 : q = 5
-          · subst hq5
-            exact hz₁_gt1.ne' (two_mul_pow_five_eq_sq_add_one_iff.mp heq_q).2
-          · have hq7 : 7 ≤ q := by
-              have hq4 : q ≠ 4 := by rintro rfl; exact absurd hq (by decide)
-              have hq6 : q ≠ 6 := by rintro rfl; exact absurd hq (by decide)
-              omega
-            obtain ⟨_, hz₁_odd, X, Y, hXY_sub, hXY_cop, hXY_sq⟩ :=
-              exists_coprime_sq_add_sq_of_two_mul_odd_pow_eq_sq_add_one hq_odd heq_q
-            have hz₁_odd_z : Odd (z₁ : ℤ) := by
-              rcases hz₁_odd with ⟨t, ht⟩; exact ⟨t, by exact_mod_cast ht⟩
-            obtain ⟨_, _, u, _, vq, ℓ, _, _, habs, hℓ, hdvd_vq, _⟩ :=
-              exists_lehmer_primitive_prime_of_sq_add_sq_eq_prime_pow hq hq7
-                (by exact_mod_cast hz₁_gt1) hz₁_odd_z hXY_cop hXY_sq
-            rw [hXY_sub, show (1 : ℤ).natAbs = 1 by decide, Int.natAbs_mul] at habs
-            have hvq1 : vq.natAbs = 1 := Nat.eq_one_of_mul_eq_one_left habs
-            have hℓ1 : ℓ ∣ 1 :=
-              hvq1 ▸ Int.natCast_dvd_natCast.mp (Int.dvd_natAbs.mpr hdvd_vq)
-            exact hℓ.not_dvd_one hℓ1
+        exact hz₁_gt1.ne' (sq_add_one_eq_two_mul_pow_odd_prime hq hq_odd heq_q.symm).2
   · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩)
     · simp
     · decide
 
 /-- **Odd perfect powers are never positive sums of two consecutive squares**: for every odd
 exponent `q ≥ 3` and all positive integers `y, a > 0`, `y ^ q ≠ a ^ 2 + (a + 1) ^ 2`. -/
-@[megatheorem_corollary]
 theorem pow_ne_sq_add_succ_sq_of_odd {y a q : ℕ} (hq_odd : Odd q) (hq : 3 ≤ q)
     (hy : 0 < y) (ha : 0 < a) :
     y ^ q ≠ a ^ 2 + (a + 1) ^ 2 := by
