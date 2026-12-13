@@ -349,4 +349,58 @@ theorem min_spectralGap_div_le_absSpectralGap_of_pathLoad_le [Nontrivial S]
 
 end Diagonal
 
+/-! ### Edges of a run of moves -/
+
+section Scan
+
+variable {S α : Type*}
+
+/-- The steps of `a` followed by a `List.scanl` list start with `(a, b)`. -/
+lemma pathEdges_cons_scanl (f : S → α → S) (a b : S) (l : List α) :
+    pathEdges (a :: List.scanl f b l) = (a, b) :: pathEdges (List.scanl f b l) := by
+  cases l <;> simp [List.scanl_nil, List.scanl_cons]
+
+/-- A `List.scanl` list over `l` has exactly `l.length` steps. -/
+lemma length_pathEdges_scanl (f : S → α → S) (x : S) (l : List α) :
+    (pathEdges (List.scanl f x l)).length = l.length := by
+  induction l generalizing x with
+  | nil => simp
+  | cons c l ih =>
+    rw [List.scanl_cons, pathEdges_cons_scanl, List.length_cons, ih, List.length_cons]
+
+/-- Each edge of a run of moves is a move. -/
+lemma exists_eq_of_mem_pathEdges_scanl (f : S → α → S) (x : S) (l : List α) {u v : S}
+    (h : (u, v) ∈ pathEdges (List.scanl f x l)) : ∃ c, v = f u c := by
+  induction l generalizing x with
+  | nil => simp at h
+  | cons c l ih =>
+    rw [List.scanl_cons, pathEdges_cons_scanl, List.mem_cons] at h
+    rcases h with h | h
+    · simp only [Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      exact ⟨c, rfl⟩
+    · exact ih _ h
+
+/-- An edge occurs in a run of moves at most as often as the run visits its start. -/
+lemma count_pathEdges_scanl_le [DecidableEq S] (f : S → α → S) (x z w : S) (l : List α) :
+    (pathEdges (List.scanl f x l)).count (z, w) ≤
+      ∑ s ∈ range l.length, if (l.take s).foldl f x = z then 1 else 0 := by
+  induction l generalizing x with
+  | nil => simp
+  | cons c l ih =>
+    rw [List.scanl_cons, pathEdges_cons_scanl, List.count_cons, List.length_cons, sum_range_succ']
+    simp only [List.take_succ_cons, List.foldl_cons, List.take_zero, List.foldl_nil]
+    have h1 : (if ((x, f x c) == (z, w)) = true then 1 else 0) ≤ (if x = z then 1 else 0) := by
+      split_ifs with h1 h2 <;> simp_all
+    exact Nat.add_le_add (ih (f x c)) h1
+
+/-- A fold of injective moves is injective. -/
+lemma foldl_injective (f : S → α → S) (hf : ∀ c, Function.Injective (f · c)) (l : List α) :
+    Function.Injective (fun x ↦ l.foldl f x) := by
+  induction l with
+  | nil => exact fun _ _ h ↦ h
+  | cons c l ih => exact fun x y h ↦ hf c (ih h)
+
+end Scan
+
 end PaperLib.MarkovChain
