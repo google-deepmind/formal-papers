@@ -231,6 +231,54 @@ private theorem obstruction (hE : Nice E) (hirr : ∀ a b t, Light E a b t → �
 
 /-! ### 4. Removing a Vertex From a Good Subset -/
 
+/-- (J5) for `J \ {q}` in [Zhu2022, Lemma 5]: an isolated edge of `G - (J \ {q})` avoids `q`, so it
+is an isolated edge of `G - J`, and its ends keep a neighbour in `J \ {q}`. -/
+private theorem isGood_erase_cover₂ (hJ : IsGood E J) {q : V} (hpr : (privN E J q).Nonempty)
+    (hbig : (bigOut E J q).Nonempty) :
+    ∀ e ∈ edgesJ2 E (J.erase q), ∀ w ∈ e, (nJ E (J.erase q) w).Nonempty := by
+  intro e he w hw
+  obtain ⟨heo, hiso⟩ := mem_edgesJ2.mp he
+  obtain ⟨heE, hout⟩ := mem_outEdges.mp heo
+  obtain ⟨i, hi⟩ := hpr
+  obtain ⟨o, ho⟩ := hbig
+  obtain ⟨hiJ, hqi, hiN⟩ := mem_privN.mp hi
+  obtain ⟨hon, ho2⟩ := mem_bigOut.mp ho
+  obtain ⟨hoJ, hqo⟩ := mem_nOut.mp hon
+  have hout' : ∀ z, z ∉ J → z ∉ J.erase q := fun z hz h ↦ hz (mem_of_mem_erase h)
+  have hqe : q ∉ e := by
+    intro hqe
+    have hi_out : s(q, i) ∈ outEdges E (J.erase q) := mem_outEdges.mpr ⟨hqi, fun z hz ↦ by
+      rcases Sym2.mem_iff.mp hz with rfl | rfl
+      · exact notMem_erase _ _
+      · exact hout' _ hiJ⟩
+    have ho_out : s(q, o) ∈ outEdges E (J.erase q) := mem_outEdges.mpr ⟨hqo, fun z hz ↦ by
+      rcases Sym2.mem_iff.mp hz with rfl | rfl
+      · exact notMem_erase _ _
+      · exact hout' _ hoJ⟩
+    have hio : i ≠ o := fun h ↦ by
+      rw [← h, hiN, card_singleton] at ho2; omega
+    by_cases hei : s(q, i) = e
+    · refine hiso _ ho_out (fun h ↦ hio ?_) q hqe (Sym2.mem_mk_left q o)
+      exact Sym2.congr_right.mp (hei.trans h.symm)
+    · exact hiso _ hi_out hei q hqe (Sym2.mem_mk_left q i)
+  have hJe : ∀ z ∈ e, z ∉ J := fun z hz h ↦
+    hout z hz (mem_erase.mpr ⟨fun h' ↦ hqe (h' ▸ hz), h⟩)
+  have he2 : e ∈ edgesJ2 E J := mem_edgesJ2.mpr ⟨mem_outEdges.mpr ⟨heE, hJe⟩,
+    fun f hf hfe z hz hzf ↦ hiso f (mem_outEdges.mpr ⟨(mem_outEdges.mp hf).left,
+      fun y hy ↦ hout' y ((mem_outEdges.mp hf).right y hy)⟩) hfe z hz hzf⟩
+  rw [show nJ E (J.erase q) w = (nJ E J w).erase q by
+    ext z; simp only [mem_nJ, mem_erase]; tauto]
+  have hqw : q ∉ nJ E J w := by
+    intro hqw
+    have hwq : s(w, q) ∈ outEdges E (J.erase q) := mem_outEdges.mpr ⟨(mem_nJ.mp hqw).right,
+      fun z hz ↦ by
+        rcases Sym2.mem_iff.mp hz with rfl | rfl
+        · exact hout z hw
+        · exact notMem_erase _ _⟩
+    exact hiso _ hwq (fun h ↦ hqe (h ▸ Sym2.mem_mk_right w q)) w hw (Sym2.mem_mk_left w q)
+  rw [erase_eq_of_notMem hqw]
+  exact hJ.cover₂ e he2 w hw
+
 /-- [Zhu2022, Lemma 5]: if `q ∈ J` has a private neighbour, and its other neighbours outside `J` (of
 which there is one) have at least three neighbours in `J`, then `J \ {q}` is good. -/
 private theorem isGood_erase (hJ : IsGood E J) {q : V} (hq : q ∈ J) (hpr : (privN E J q).Nonempty)
@@ -314,48 +362,7 @@ private theorem isGood_erase (hJ : IsGood E J) {q : V} (hq : q ∈ J) (hpr : (pr
       (mem_of_mem_erase h), fun w hw ↦ ⟨((hie e (h4 he)).right w hw).left, ?_⟩⟩⟩
     obtain ⟨hwq, hwJ⟩ := mem_erase.mp ((mem_edgesJ4.mp he).right w hw)
     rw [hpriv w hwJ hwq]; exact ((hie e (h4 he)).right w hw).right
-  · -- cover₂
-    intro e he w hw
-    obtain ⟨heo, hiso⟩ := mem_edgesJ2.mp he
-    obtain ⟨heE, hout⟩ := mem_outEdges.mp heo
-    obtain ⟨i, hi⟩ := hpr
-    obtain ⟨o, ho⟩ := hbig
-    obtain ⟨hiJ, hqi, hiN⟩ := mem_privN.mp hi
-    obtain ⟨hon, ho2⟩ := mem_bigOut.mp ho
-    obtain ⟨hoJ, hqo⟩ := mem_nOut.mp hon
-    have hout' : ∀ z, z ∉ J → z ∉ J.erase q := fun z hz h ↦ hz (mem_of_mem_erase h)
-    have hqe : q ∉ e := by
-      intro hqe
-      have hi_out : s(q, i) ∈ outEdges E (J.erase q) := mem_outEdges.mpr ⟨hqi, fun z hz ↦ by
-        rcases Sym2.mem_iff.mp hz with rfl | rfl
-        · exact notMem_erase _ _
-        · exact hout' _ hiJ⟩
-      have ho_out : s(q, o) ∈ outEdges E (J.erase q) := mem_outEdges.mpr ⟨hqo, fun z hz ↦ by
-        rcases Sym2.mem_iff.mp hz with rfl | rfl
-        · exact notMem_erase _ _
-        · exact hout' _ hoJ⟩
-      have hio : i ≠ o := fun h ↦ by
-        rw [← h, hiN, card_singleton] at ho2; omega
-      by_cases hei : s(q, i) = e
-      · refine hiso _ ho_out (fun h ↦ hio ?_) q hqe (Sym2.mem_mk_left q o)
-        exact Sym2.congr_right.mp (hei.trans h.symm)
-      · exact hiso _ hi_out hei q hqe (Sym2.mem_mk_left q i)
-    have hJe : ∀ z ∈ e, z ∉ J := fun z hz h ↦
-      hout z hz (mem_erase.mpr ⟨fun h' ↦ hqe (h' ▸ hz), h⟩)
-    have he2 : e ∈ edgesJ2 E J := mem_edgesJ2.mpr ⟨mem_outEdges.mpr ⟨heE, hJe⟩,
-      fun f hf hfe z hz hzf ↦ hiso f (mem_outEdges.mpr ⟨(mem_outEdges.mp hf).left,
-        fun y hy ↦ hout' y ((mem_outEdges.mp hf).right y hy)⟩) hfe z hz hzf⟩
-    rw [hnJ]
-    have hqw : q ∉ nJ E J w := by
-      intro hqw
-      have hwq : s(w, q) ∈ outEdges E (J.erase q) := mem_outEdges.mpr ⟨(mem_nJ.mp hqw).right,
-        fun z hz ↦ by
-          rcases Sym2.mem_iff.mp hz with rfl | rfl
-          · exact hout z hw
-          · exact notMem_erase _ _⟩
-      exact hiso _ hwq (fun h ↦ hqe (h ▸ Sym2.mem_mk_right w q)) w hw (Sym2.mem_mk_left w q)
-    rw [erase_eq_of_notMem hqw]
-    exact hJ.cover₂ e he2 w hw
+  · exact isGood_erase_cover₂ hJ hpr hbig
 
 /-! ### 5. The Extra Hypothesis for a Minimum Good Subset -/
 
