@@ -2,13 +2,20 @@ module
 
 public import PaperLib.NumberTheory.LehmerSequence.Defs
 
+import Mathlib.Algebra.Module.LinearMap.End
+import Mathlib.Algebra.Module.Prod
 import Mathlib.Algebra.QuadraticAlgebra.Basic
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Analysis.Complex.Norm
 import Mathlib.Data.Int.GCD
+import Mathlib.Data.Int.ModEq
+import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Data.ZMod.Basic
 import Mathlib.RingTheory.Polynomial.RationalRoot
+import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Zify
 
@@ -27,6 +34,9 @@ $u_n \overline{u_1} = (y - 1) y w_0$ with $\mathrm{N}(w_0) = y^{2m}$. Iterated N
 modulo powers of every prime $p \mid y$ shows that $y^{2m}$ divides $w_0 \overline{\omega}^m$ in
 $R_y$, forcing $w_0 = \pm \omega^m$, $u_n = \pm u_1 \omega^m$, and hence
 $|U_{2m+1}(y - 1, y)| = 1$.
+
+For $y ≥ 3$, a separate elementary lifting argument below rules out every such unit term
+with $m ≥ 2$ without appealing to a general primitive-divisor theorem.
 
 ## Main declarations
 
@@ -52,6 +62,8 @@ $|U_{2m+1}(y - 1, y)| = 1$.
   `PaperLib.Nat.lehmerSeqInt_goormaghtigh_two_thirteen`: explicit polynomial evaluations and
   `|U_k| ≠ 1` eliminations for `k ∈ {5, 7, 9, 11}`, together with sporadic `y = 2` boundary
   witnesses.
+- `PaperLib.Nat.lehmerSeqInt_goormaghtigh_natAbs_ne_one`: uniform exclusion for all `y ≥ 3`
+  and `m ≥ 2` by lifting a fourth power of the companion endomorphism.
 -/
 
 public section
@@ -842,5 +854,276 @@ theorem lehmerSeqInt_goormaghtigh_two_five :
 theorem lehmerSeqInt_goormaghtigh_two_thirteen :
     (lehmerSeqInt ((2 : ℤ) - 1) (2 : ℤ) 13).natAbs = 1 := by
   decide
+
+/-! ### 5. Uniform exclusion of unit terms for `y ≥ 3` -/
+
+namespace GoormaghtighLift
+
+open Finset
+
+variable {R : Type*} [Ring R]
+
+/- First, a lifting argument in an arbitrary ring.
+Write Sₙ(A) = 1 + A + ⋯ + A^(n-1). For A = 1 + thD, expansion through first order
+shows S_d(A) = d(1 + tW) whenever d divides t and d divides h * choose(d, 2).
+Taking d = gcd(t, n) then reduces a vanishing linear observation of Sₙ(A) to
+one of S_(n/d)(A^d), with the same observation modulo t. -/
+private lemma block_sum (A : R) (d n : ℕ) :
+    ∑ i ∈ range (d * n), A ^ i =
+      (∑ i ∈ range n, (A ^ d) ^ i) * ∑ i ∈ range d, A ^ i := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Nat.mul_succ, sum_range_add, ih, sum_range_succ, add_mul, ← pow_mul]
+    simp only [pow_add, mul_sum]
+
+private lemma expand_sum (A D : R) (s : ℕ) (h : A = 1 + s • D) (n : ℕ) :
+    ∃ W : R, ∑ i ∈ range n, A ^ i =
+      n • (1 : R) + s • ((n.choose 2) • D + s • W) := by
+  induction n with
+  | zero => exact ⟨0, by simp⟩
+  | succ n ih =>
+    obtain ⟨W, hW⟩ := ih
+    refine ⟨W + D * ((n.choose 2) • D + s • W), ?_⟩
+    rw [geom_sum_succ, hW, h, add_mul, one_mul, smul_mul_assoc, mul_add D, mul_smul_comm,
+      mul_one, Nat.choose_succ_succ' n 1, Nat.choose_one_right]
+    simp only [Nat.reduceAdd, add_smul, smul_add, one_smul, mul_smul_comm, mul_add]
+    abel
+
+private lemma block_near (A D : R) (t h d : ℕ) (ha : A = 1 + (t * h) • D)
+    (hd : d ∣ t) (hc : d ∣ h * d.choose 2) :
+    ∃ W : R, (∑ i ∈ range d, A ^ i) = d • ((1 : R) + t • W) := by
+  obtain ⟨V, hV⟩ := expand_sum A D (t * h) ha d
+  obtain ⟨c, hc⟩ := hc
+  obtain ⟨b, hb⟩ := hd
+  refine ⟨c • D + h • ((b * h) • V), ?_⟩
+  rw [hV, mul_smul t h, smul_add h, ← mul_smul h (d.choose 2), hc, mul_smul d c, hb]
+  rw [Nat.mul_assoc d b h, mul_smul d (b * h), smul_comm h d, ← smul_add d,
+    smul_comm (d * b) d, smul_add d (1 : R)]
+
+private lemma divide_block (A D : R) (t h : ℕ) (ha : A = 1 + (t * h) • D)
+    (hc : ∀ d : ℕ, d ∣ t → d ∣ h * d.choose 2)
+    (n : ℕ) (hn : 0 < n) (φ : R →+ ℤ)
+    (hz : φ (∑ i ∈ range n, A ^ i) = 0) : (t : ℤ) ∣ φ 1 := by
+  induction n using Nat.strong_induction_on generalizing A D φ
+  · rename_i n ih
+    by_cases hcop : t.Coprime n
+    · obtain ⟨W, hW⟩ := expand_sum A D (t * h) ha n
+      rw [hW, mul_smul t h, map_add, map_nsmul, map_nsmul, nsmul_eq_mul, nsmul_eq_mul] at hz
+      have hdiv : (t : ℤ) ∣ (n : ℤ) * φ 1 := by
+        rw [eq_neg_of_add_eq_zero_left hz]
+        exact dvd_neg.mpr (dvd_mul_right _ _)
+      apply Int.natCast_dvd.mpr
+      exact hcop.dvd_of_dvd_mul_left (by simpa [Int.natAbs_mul] using Int.natCast_dvd.mp hdiv)
+    let d := Nat.gcd t n
+    have hdt := Nat.gcd_dvd_left t n
+    have hdn := Nat.gcd_dvd_right t n
+    have hd : 1 < d := Nat.one_lt_iff_ne_zero_and_ne_one.mpr
+      ⟨(Nat.gcd_pos_of_pos_right t hn).ne', fun he ↦ hcop (Nat.coprime_iff_gcd_eq_one.mpr he)⟩
+    obtain ⟨m, he⟩ : ∃ m, n = d * m := hdn
+    have hm : 0 < m := Nat.pos_of_ne_zero (fun h0 ↦ by simp [h0] at he; omega)
+    have hmn : m < n := by
+      rw [he]
+      exact (one_mul m).symm.trans_lt (Nat.mul_lt_mul_of_pos_right hd hm)
+    obtain ⟨W, hW⟩ := block_near A D t h d ha hdt (hc d hdt)
+    let ψ : R →+ ℤ :=
+      { toFun := fun z ↦ φ (z * (1 + t • W))
+        map_zero' := by simp
+        map_add' := by intros; simp [add_mul] }
+    have hzero : ψ (∑ i ∈ range m, (A ^ d) ^ i) = 0 := by
+      rw [he, block_sum, hW, mul_smul_comm, map_nsmul, nsmul_eq_mul] at hz
+      exact (mul_eq_zero.mp hz).resolve_left (by exact_mod_cast (show d ≠ 0 by omega))
+    have hp : A ^ d = 1 + (t * h) • ((∑ i ∈ range d, A ^ i) * D) := by
+      rw [← mul_smul_comm, show (t * h) • D = A - 1 by rw [ha]; abel, geom_sum_mul]
+      abel
+    have hrec := ih m hmn _ _ hp hm ψ hzero
+    change (t : ℤ) ∣ φ (1 * (1 + t • W)) at hrec
+    rw [one_mul, map_add, map_nsmul, nsmul_eq_mul] at hrec
+    exact (dvd_add_left (dvd_mul_right (t : ℤ) (φ W))).mp hrec
+
+/- Negating alternate terms of the odd subsequence gives the companion recurrence
+v₀ = v₁ = 1, v_(m+2) = (y+1)v_(m+1) - y²v_m. Modulo y, a unit must be +1,
+and modulo y + 1 it must have index 0 or 1 modulo 4. -/
+private def v (y : ℤ) (m : ℕ) : ℤ := (-1) ^ m * lehmerSeqInt (y - 1) y (2 * m + 1)
+
+private lemma v_zero (y : ℤ) : v y 0 = 1 := by simp [v]
+
+private lemma v_one (y : ℤ) : v y 1 = 1 := by
+  norm_num [v]
+
+private lemma v_add_two {y : ℕ} (hy : 3 ≤ y) (m : ℕ) :
+    v y (m + 2) = ((y : ℤ) + 1) * v y (m + 1) - (y : ℤ) ^ 2 * v y m := by
+  have h := @IsLehmerPair.lehmerSeqInt_add_four (goormaghtighLehmerZeta y)
+    (goormaghtighLehmerEta y) ((y : ℤ) - 1) (y : ℤ)
+    (isLehmerPair_goormaghtighLehmer (by omega : 2 ≤ y)) (2 * m + 1)
+  unfold v
+  rw [show 2 * (m + 2) + 1 = 2 * m + 1 + 4 by omega,
+    show 2 * (m + 1) + 1 = 2 * m + 1 + 2 by omega, h,
+    pow_succ (-1 : ℤ) (m + 1), pow_succ (-1 : ℤ) m]
+  ring
+
+private lemma v_one_mod {y : ℕ} (hy : 3 ≤ y) (m : ℕ) : v y m ≡ 1 [ZMOD y] := by
+  induction m using Nat.twoStepInduction with
+  | zero => rw [v_zero]
+  | one => rw [v_one]
+  | more m _ ih =>
+    have hz : (y : ℤ) ≡ 0 [ZMOD y] := Int.modEq_zero_iff_dvd.mpr (dvd_refl _)
+    rw [v_add_two hy]
+    simpa using (((hz.add (Int.ModEq.refl 1)).mul ih).sub
+      ((hz.pow 2).mul (Int.ModEq.refl (v y m))))
+
+private lemma v_neg_mod {y : ℕ} (hy : 3 ≤ y) (m : ℕ) :
+    v y (m + 2) ≡ -v y m [ZMOD (y : ℤ) + 1] := by
+  have hz : (y : ℤ) + 1 ≡ 0 [ZMOD (y : ℤ) + 1] :=
+    Int.modEq_zero_iff_dvd.mpr (dvd_refl _)
+  have hs : (y : ℤ) ≡ -1 [ZMOD (y : ℤ) + 1] := Int.modEq_iff_dvd.mpr ⟨-1, by ring⟩
+  rw [v_add_two hy]
+  simpa using ((hz.mul (Int.ModEq.refl (v y (m + 1)))).sub
+    ((hs.pow 2).mul (Int.ModEq.refl (v y m))))
+
+private lemma v_four_mod {y : ℕ} (hy : 3 ≤ y) (k r : ℕ) :
+    v y (4 * k + r) ≡ v y r [ZMOD (y : ℤ) + 1] := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [show 4 * (k + 1) + r = 4 * k + r + 2 + 2 by omega]
+    have h := (v_neg_mod hy (4 * k + r + 2)).trans (v_neg_mod hy (4 * k + r)).neg
+    rw [neg_neg] at h
+    exact h.trans ih
+
+/- If P ≡ -1 modulo t then P² ≡ 1 modulo t. When t is even the factor P - 1
+also contributes a factor of 2, exactly what the binomial coefficient needs. -/
+private lemma square_near (P E : R) (t : ℕ) (hp : P + 1 = t • E) :
+    ∃ (h : ℕ) (D : R), P ^ 2 = 1 + (t * h) • D ∧ (∀ d : ℕ, d ∣ t → d ∣ h * d.choose 2) := by
+  have hs : P ^ 2 = 1 + t • (E * (P - 1)) := by
+    rw [← smul_mul_assoc, ← hp, add_mul, mul_sub, one_mul, mul_one, pow_two]
+    abel
+  rcases Nat.even_or_odd t with ht | ht
+  · obtain ⟨b, hb⟩ := ht
+    have h₂ : P - 1 = 2 • (b • E - 1) := by
+      rw [two_smul, sub_add_sub_comm, ← add_smul, ← hb, ← hp]
+      abel
+    refine ⟨2, E * (b • E - 1), ?_, ?_⟩
+    · rw [hs, h₂, mul_smul_comm, mul_smul]
+    · intro d _
+      have hC := Nat.choose_succ_right_eq d 1
+      rw [Nat.choose_one_right] at hC
+      exact ⟨d - 1, by rw [Nat.mul_comm]; exact hC⟩
+  · refine ⟨1, E * (P - 1), by simpa using hs, ?_⟩
+    rintro d ⟨b, hb⟩
+    rw [hb] at ht
+    obtain ⟨k, hk⟩ := Nat.Odd.of_mul_left ht
+    refine ⟨k, ?_⟩
+    have hC := Nat.choose_succ_right_eq d 1
+    rw [Nat.choose_one_right, show d - 1 = 2 * k by omega, ← Nat.mul_assoc, Nat.mul_comm d 2,
+      Nat.mul_assoc] at hC
+    rw [one_mul, ← Nat.mul_left_cancel_iff (by decide : 0 < 2), Nat.mul_comm 2 (d.choose 2)]
+    exact hC
+
+private abbrev PairEnd := Module.End ℤ (ℤ × ℤ)
+
+private def mat (a b c d : ℤ) : PairEnd where
+  toFun x := (a * x.1 + b * x.2, c * x.1 + d * x.2)
+  map_add' := by intros; ext <;> simp <;> ring
+  map_smul' := by intros; ext <;> simp <;> ring
+
+private def companion (y : ℤ) : PairEnd := mat (y + 1) (-(y ^ 2)) 1 0
+
+private lemma companion_apply {y : ℕ} (hy : 3 ≤ y) (m : ℕ) :
+    (companion y ^ m) (1, 1) = (v y (m + 1), v y m) := by
+  induction m with
+  | zero => simp [v_zero, v_one]
+  | succ m ih =>
+    rw [_root_.pow_succ']
+    change companion y ((companion y ^ m) (1, 1)) = _
+    rw [ih, v_add_two hy]
+    simp [companion, mat, sub_eq_add_neg]
+
+private lemma companion_near (y : ℕ) :
+    ∃ (h : ℕ) (D : PairEnd), companion y ^ 4 = 1 + ((y + 1) * h) • D ∧
+      (∀ d : ℕ, d ∣ y + 1 → d ∣ h * d.choose 2) := by
+  rw [show 4 = 2 * 2 by rfl, pow_mul]
+  apply square_near _ (mat 2 (-((y : ℤ) ^ 2)) 1 (1 - (y : ℤ)))
+  apply LinearMap.ext
+  intro x
+  apply Prod.ext <;> simp [pow_two, companion, mat, nsmul_eq_mul] <;> ring
+
+private def residual (y : ℤ) : ℤ × ℤ := (y ^ 2 - 2 * y - 4, -3)
+
+private lemma companion_residual (y : ℤ) :
+    (companion y ^ 4 - 1 : PairEnd) (1, 1) = (y * (y - 1) * (y + 1)) • residual y := by
+  rw [show 4 = 2 * 2 by rfl, pow_mul, pow_two, pow_two]
+  ext <;> simp [companion, mat, residual] <;> ring
+
+/- For the companion matrix A, put B = A⁴. The difference after 4k steps is
+Sₖ(B)(B - 1)(1, 1). Remove the nonzero common scalar y(y-1)(y+1); if a coordinate
+vanishes, the lifting argument forces that coordinate of the residual vector
+to vanish modulo y + 1. But its coordinates are congruent to -1 and -3. -/
+private lemma residual_dvd {y k : ℕ} (hy : 3 ≤ y) (hk : 0 < k) (π : ℤ × ℤ →+ ℤ)
+    (he : π (v y (4 * k + 1), v y (4 * k)) = π (1, 1)) :
+    (y : ℤ) + 1 ∣ π (residual y) := by
+  obtain ⟨h, D, hD, hc⟩ := companion_near y
+  let φ : PairEnd →+ ℤ :=
+    { toFun := fun M ↦ π (M (residual y))
+      map_zero' := by simp
+      map_add' := by intros; simp }
+  have hz : φ (∑ i ∈ range k, (companion y ^ 4) ^ i) = 0 := by
+    let M : PairEnd := ∑ i ∈ range k, (companion y ^ 4) ^ i
+    have hzero : π ((M * (companion y ^ 4 - 1) : PairEnd) (1, 1)) = 0 := by
+      unfold M
+      rw [geom_sum_mul, ← pow_mul, LinearMap.sub_apply, companion_apply hy, map_sub, he]
+      exact sub_self _
+    change π (M ((companion y ^ 4 - 1 : PairEnd) (1, 1))) = 0 at hzero
+    rw [companion_residual, map_smul, map_zsmul, zsmul_eq_mul, Int.cast_id] at hzero
+    have hne : (y : ℤ) * (y - 1) * (y + 1) ≠ 0 :=
+      mul_ne_zero (mul_ne_zero (by omega) (by omega)) (by omega)
+    exact (mul_eq_zero.mp hzero).resolve_left hne
+  simpa [φ] using divide_block _ _ _ _ hD hc k hk φ hz
+
+private lemma v_ne_one {y m : ℕ} (hy : 3 ≤ y) (hm : 2 ≤ m) : v y m ≠ 1 := by
+  intro h
+  let k := m / 4
+  have hn : ¬ (1 : ℤ) ≡ -1 [ZMOD (y : ℤ) + 1] := by
+    intro he
+    have ht : (y : ℤ) + 1 ∣ 2 := by
+      simpa using Int.modEq_iff_dvd.mp he.symm
+    have := Int.le_of_dvd (by decide : (0 : ℤ) < 2) ht
+    omega
+  rcases (show m = 4 * k ∨ m = 4 * k + 1 ∨ m = 4 * k + 2 ∨ m = 4 * k + 3 by
+    dsimp [k]; omega) with h0 | h1 | h2 | h3
+  · have ht : (y : ℤ) + 1 ∣ -3 :=
+      residual_dvd hy (show 0 < k by omega) (AddMonoidHom.snd ℤ ℤ) (by simpa [h0] using h)
+    have := Int.le_of_dvd (by decide : (0 : ℤ) < 3) (dvd_neg.mp ht)
+    omega
+  · have ht : (y : ℤ) + 1 ∣ (y : ℤ) ^ 2 - 2 * y - 4 :=
+      residual_dvd hy (show 0 < k by omega) (AddMonoidHom.fst ℤ ℤ) (by simpa [h1] using h)
+    have ht' : (y : ℤ) + 1 ∣ 1 := by
+      have hd := dvd_sub (dvd_mul_right ((y : ℤ) + 1) (y - 3)) ht
+      rwa [show ((y : ℤ) + 1) * (y - 3) - (y ^ 2 - 2 * y - 4) = 1 by ring] at hd
+    have := Int.le_of_dvd (by decide : (0 : ℤ) < 1) ht'
+    omega
+  · have hh := (v_four_mod hy k 2).trans (v_neg_mod hy 0)
+    rw [← h2, h, v_zero] at hh
+    exact hn hh
+  · have hh := (v_four_mod hy k 3).trans (v_neg_mod hy 1)
+    rw [← h3, h, v_one] at hh
+    exact hn hh
+
+end GoormaghtighLift
+
+/-- For the Goormaghtigh parameters with `y ≥ 3`, no odd-index Lehmer number starting
+at index five is a unit. The exceptional base `y = 2` has units at indices five and thirteen. -/
+theorem lehmerSeqInt_goormaghtigh_natAbs_ne_one {y m : ℕ} (hy : 3 ≤ y) (hm : 2 ≤ m) :
+    (lehmerSeqInt ((y : ℤ) - 1) (y : ℤ) (2 * m + 1)).natAbs ≠ 1 := by
+  intro hu
+  have ha : (GoormaghtighLift.v y m).natAbs = 1 := by
+    simp [GoormaghtighLift.v, Int.natAbs_mul, Int.natAbs_pow, hu]
+  rcases Int.natAbs_eq_iff.mp ha with h | h
+  · exact GoormaghtighLift.v_ne_one hy hm h
+  · have hh := Int.modEq_iff_dvd.mp (GoormaghtighLift.v_one_mod hy m)
+    rw [h] at hh
+    have ht : (y : ℤ) ∣ 2 := by simpa using hh
+    have := Int.le_of_dvd (by decide : (0 : ℤ) < 2) ht
+    omega
 
 end PaperLib.Nat

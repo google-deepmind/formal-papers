@@ -1,15 +1,14 @@
 module
 
-public import PaperLib.Meta.Megatheorem
 public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Data.Nat.Digits.Defs
 
 import PaperLib.NumberTheory.Diophantine.RamanujanNagell
-import PaperLib.NumberTheory.LehmerSequence.BiluHanrotVoutier
 import PaperLib.NumberTheory.Diophantine.PalindromicDigits.GoormaghtighLehmerReduction
 import PaperLib.NumberTheory.Diophantine.PalindromicDigits.GoormaghtighPellReduction
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Zify
 
@@ -51,10 +50,10 @@ encoded cleanly on natural numbers via geometric sums
    classification at `(m, n) = (3, 5)` for all bases
    (`PaperLib.Nat.IsGoormaghtighSolution.eq_five_and_two_of_three_five`).
 4. **Yuan's `m = 3` theorem and corollaries** (proved via `GoormaghtighPellReduction`,
-   `GoormaghtighLehmerReduction`, and `LehmerSequence.biluHanrotVoutier_ge_thirteen`):
+   `GoormaghtighLehmerReduction`, and an elementary four-step recurrence argument):
    `PaperLib.Nat.yuan_goormaghtigh_three`, resolving the `m = 3` Goormaghtigh equation for odd
    right exponent `n ≥ 3` (`Odd n`, Yuan 2005; even `n ≥ 4` with even `y ≥ 4` remains an open
-   subcase of Goormaghtigh's conjecture), together with `@[megatheorem_corollary]` consequences
+   subcase of Goormaghtigh's conjecture), together with the consequences
    `PaperLib.Nat.goormaghtigh_three_left`,
    `PaperLib.Nat.not_isGoormaghtighSolution_three_of_three_le`,
    `PaperLib.Nat.not_isGoormaghtighSolution_three_of_odd`,
@@ -504,10 +503,8 @@ diophantine equation $(x^3 - 1)/(x - 1) = (y^n - 1)/(y - 1)$*, *J. Number Theory
 Proved here by combining the Ramanujan–Nagell classification at `y = 2`, quadratic sandwiching at
 `n = 5`, generalized Pell orbit congruence descent (`PaperLib.Nat.exists_sign_two_mul_pow_dvd_sub`),
 quadratic-algebra Hensel descent (`PaperLib.Nat.lehmerSeqInt_natAbs_eq_one_of_goormaghtigh_three`),
-explicit small-index Lehmer polynomial bounds
-(`PaperLib.Nat.lehmerSeqInt_natAbs_ne_one_of_le_five`), and the Bilu–Hanrot–Voutier
-primitive-divisor theorem (`LehmerSequence.biluHanrotVoutier_ge_thirteen`). -/
-@[megatheorem_corollary]
+and a four-step lifting argument for the resulting integer Lehmer sequence
+(`PaperLib.Nat.lehmerSeqInt_goormaghtigh_natAbs_ne_one`). -/
 theorem yuan_goormaghtigh_three {x y n : ℕ} (h : IsGoormaghtighSolution x y 3 n) (hn : Odd n) :
     IsSporadicGoormaghtighSolution x y 3 n := by
   rcases eq_or_lt_of_le h.1 with rfl | hy3
@@ -550,29 +547,11 @@ theorem yuan_goormaghtigh_three {x y n : ℕ} (h : IsGoormaghtighSolution x y 3 
           exists_sign_two_mul_pow_dvd_sub hy3' hm3' hX_odd h4
         have hU_eq := lehmerSeqInt_natAbs_eq_one_of_goormaghtigh_three
           (by omega : 2 ≤ y) hX'_odd hX'_eq hdvd
-        by_cases hm5 : m ≤ 5
-        · exact lehmerSeqInt_natAbs_ne_one_of_le_five (by omega : 2 ≤ y) hm3' hm5 hU_eq
-        · have hm6 : 6 ≤ m := by omega
-          have hk13 : 13 ≤ 2 * m + 1 := by omega
-          rcases @LehmerSequence.biluHanrotVoutier_ge_thirteen
-              (goormaghtighLehmerZeta y) (goormaghtighLehmerEta y)
-              ((y : ℤ) - 1) (y : ℤ) (isLehmerPair_goormaghtighLehmer (by omega : 2 ≤ y))
-              (2 * m + 1) hk13 with hmem | ⟨p, hp⟩
-          · simp only [show (0 : ℤ) < (y : ℤ) - 1 by omega, ↓reduceIte] at hmem
-            have h_no : ∀ t ∈ LehmerSequence.bhvSporadicLehmerTriples,
-                Odd t.1 → 3 ≤ t.2.2 → t.2.1 ≠ t.2.2 - 1 := by decide
-            exact h_no _ hmem ⟨m, rfl⟩ (by dsimp; omega) (by ring)
-          · rw [LehmerSequence.isLehmerPrimitiveDivisor_iff] at hp
-            rcases hp with ⟨hp_prime, hpdvd, -, -⟩
-            have hp_nat : p ∣ (lehmerSeqInt ((y : ℤ) - 1) (y : ℤ) (2 * m + 1)).natAbs :=
-              Int.natCast_dvd.mp hpdvd
-            rw [hU_eq] at hp_nat
-            exact hp_prime.ne_one (Nat.dvd_one.mp hp_nat)
+        exact lehmerSeqInt_goormaghtigh_natAbs_ne_one hy3' hm2' hU_eq
 
 /-- Explicit classification of Goormaghtigh solutions with left exponent `m = 3` and odd right
 exponent `n`: any solution `(x, y, 3, n)` with `Odd n` satisfies `(x, y, n) = (5, 2, 5)` or
 `(x, y, n) = (90, 2, 13)`. -/
-@[megatheorem_corollary]
 theorem goormaghtigh_three_left {x y n : ℕ} (h : IsGoormaghtighSolution x y 3 n) (hn : Odd n) :
     (x = 5 ∧ y = 2 ∧ n = 5) ∨ (x = 90 ∧ y = 2 ∧ n = 13) := by
   rcases yuan_goormaghtigh_three h hn with ⟨rfl, rfl, -, rfl⟩ | ⟨rfl, rfl, -, rfl⟩
@@ -582,7 +561,6 @@ theorem goormaghtigh_three_left {x y n : ℕ} (h : IsGoormaghtighSolution x y 3 
 /-- Nonexistence of Goormaghtigh solutions with `m = 3`, smaller base `3 ≤ y`, and odd right
 exponent `n`: no `3`-digit base-`x` repunit equals an odd-length base-`y` repunit (`n ≥ 3` odd)
 when `3 ≤ y < x`. -/
-@[megatheorem_corollary]
 theorem not_isGoormaghtighSolution_three_of_three_le {x y n : ℕ} (hy : 3 ≤ y) (hn : Odd n) :
     ¬ IsGoormaghtighSolution x y 3 n := by
   intro h
@@ -591,7 +569,6 @@ theorem not_isGoormaghtighSolution_three_of_three_le {x y n : ℕ} (hy : 3 ≤ y
 /-- Unconditional nonexistence of Goormaghtigh solutions with `m = 3` and odd smaller base `y`: for
 any odd `y`, parity forces `Odd n` and `2 ≤ y` forces `3 ≤ y`, so no Goormaghtigh solution
 `(x, y, 3, n)` exists. -/
-@[megatheorem_corollary]
 theorem not_isGoormaghtighSolution_three_of_odd {x y n : ℕ} (hy : Odd y) :
     ¬ IsGoormaghtighSolution x y 3 n := fun h ↦
   not_isGoormaghtighSolution_three_of_three_le
@@ -601,7 +578,6 @@ theorem not_isGoormaghtighSolution_three_of_odd {x y n : ℕ} (hy : Odd y) :
 /-- Uniqueness of `3`-digit repunits against odd-length repunits of length `≥ 3` in bases `≥ 3`:
 if `3 ≤ x`, `3 ≤ y`, `3 ≤ n`, `Odd n`, and
 `∑ i ∈ Finset.range 3, x ^ i = ∑ j ∈ Finset.range n, y ^ j`, then `x = y` and `n = 3`. -/
-@[megatheorem_corollary]
 theorem eq_of_geom_sum_three_eq_geom_sum_of_three_le {x y n : ℕ}
     (hx : 3 ≤ x) (hy : 3 ≤ y) (hn : 3 ≤ n) (hn_odd : Odd n)
     (heq : ∑ i ∈ Finset.range 3, x ^ i = ∑ j ∈ Finset.range n, y ^ j) :
@@ -618,7 +594,6 @@ theorem eq_of_geom_sum_three_eq_geom_sum_of_three_le {x y n : ℕ}
 length `n ≥ 3` in any odd base `y ≥ 2`: parity automatically forces `Odd n` (`1 + x + x ^ 2` is odd
 while `∑ j ∈ Finset.range n, y ^ j ≡ n [MOD 2]`) and `Odd y` with `2 ≤ y` gives `3 ≤ y`, yielding
 `x = y` and `n = 3`. -/
-@[megatheorem_corollary]
 theorem eq_of_geom_sum_three_eq_geom_sum_of_odd {x y n : ℕ}
     (hx : 3 ≤ x) (hy : 2 ≤ y) (hy_odd : Odd y) (hn : 3 ≤ n)
     (heq : ∑ i ∈ Finset.range 3, x ^ i = ∑ j ∈ Finset.range n, y ^ j) :
