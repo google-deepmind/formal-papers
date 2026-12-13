@@ -272,58 +272,209 @@ private theorem exists_maxIndep_minIso (E : Finset (Sym2 V)) :
   exact ⟨J₀, hJ₀.left.left, hJ₀.left.right, fun J hJW hJ ↦ hJ₀.right ▸ hmax J ⟨hJW, hJ⟩,
     fun J hJW hJ hc ↦ hmin J ⟨⟨hJW, hJ⟩, hc.trans hJ₀.right⟩⟩
 
+/-- Both ends of an edge are vertices of the graph. -/
+private theorem ends_mem_vertices {a b : V} (h : s(a, b) ∈ E) :
+    a ∈ E.biUnion Sym2.toFinset ∧ b ∈ E.biUnion Sym2.toFinset :=
+  ⟨mem_biUnion.mpr ⟨_, h, Sym2.mem_toFinset.mpr (Sym2.mem_mk_left _ _)⟩,
+    mem_biUnion.mpr ⟨_, h, Sym2.mem_toFinset.mpr (Sym2.mem_mk_right _ _)⟩⟩
+
+/-- (P1) in the proof of [Zhu2022, Lemma 3]: for a maximum independent set `J₀`, every vertex
+outside `J₀` has a neighbour in `J₀`. -/
+private theorem nJ_nonempty_of_maxIndep (hE : Nice E) {J₀ : Finset V}
+    (hJ₀W : J₀ ⊆ E.biUnion Sym2.toFinset) (hJ₀ : IsIndep E J₀)
+    (hmax : ∀ J ⊆ E.biUnion Sym2.toFinset, IsIndep E J → J.card ≤ J₀.card) :
+    ∀ v ∈ E.biUnion Sym2.toFinset, v ∉ J₀ → (nJ E J₀ v).Nonempty := by
+  intro v hvW hv
+  by_contra h
+  rw [not_nonempty_iff_eq_empty] at h
+  have hind : IsIndep E (insert v J₀) := isIndep_insert hE hJ₀ fun b hb hab ↦ by
+    have : b ∈ nJ E J₀ v := mem_nJ.mpr ⟨hb, hab⟩
+    rw [h] at this; simp at this
+  have := hmax _ (insert_subset hvW hJ₀W) hind
+  rw [card_insert_of_notMem hv] at this; omega
+
+/-- (P2) in the proof of [Zhu2022, Lemma 3]: a maximum independent set `J₀` with fewest
+isolated edges in `G_{J₀,3}` has none. -/
+private theorem isoSet_eq_empty_of_minIso (hE : Nice E) {J₀ : Finset V}
+    (hJ₀W : J₀ ⊆ E.biUnion Sym2.toFinset) (hJ₀ : IsIndep E J₀)
+    (hmin : ∀ J ⊆ E.biUnion Sym2.toFinset, IsIndep E J → J.card = J₀.card →
+      (isoSet E J₀).card ≤ (isoSet E J).card) :
+    isoSet E J₀ = ∅ := by
+  by_contra h
+  obtain ⟨i, hi⟩ := nonempty_iff_ne_empty.mpr h
+  obtain ⟨hiJ, j, hij, hji⟩ := mem_isoSet.mp hi
+  have hj : j ∈ J₀ := (mem_nJ.mp (hij ▸ mem_singleton_self j)).left
+  have hind := isIndep_swap hE hJ₀ hij
+  have hcard : (insert i (J₀.erase j)).card = J₀.card := by
+    rw [card_insert_of_notMem (fun h ↦ hiJ (mem_erase.mp h).right), card_erase_of_mem hj]
+    have := card_pos.mpr ⟨j, hj⟩; omega
+  have h₁ := hmin _
+    (insert_subset (isoSet_subset hi) ((erase_subset _ _).trans hJ₀W)) hind hcard
+  have h₂ := card_le_card (isoSet_swap_subset hE hJ₀ hiJ hj hij hji)
+  rw [card_erase_of_mem hi] at h₂
+  have := card_pos.mpr ⟨i, hi⟩; omega
+
+/-- (P3) in the proof of [Zhu2022, Lemma 3]: for a maximum independent set `J₀`, the private
+neighbourhoods are cliques. -/
+private theorem privN_clique_of_maxIndep (hE : Nice E) {J₀ : Finset V}
+    (hJ₀W : J₀ ⊆ E.biUnion Sym2.toFinset) (hJ₀ : IsIndep E J₀)
+    (hmax : ∀ J ⊆ E.biUnion Sym2.toFinset, IsIndep E J → J.card ≤ J₀.card) :
+    ∀ j ∈ J₀, ∀ a ∈ privN E J₀ j, ∀ b ∈ privN E J₀ j, a ≠ b → s(a, b) ∈ E := by
+  have hW : ∀ {a b : V}, s(a, b) ∈ E →
+      a ∈ E.biUnion Sym2.toFinset ∧ b ∈ E.biUnion Sym2.toFinset := ends_mem_vertices
+  intro j hj a ha b hb hab
+  by_contra h
+  obtain ⟨haJ, -, haj⟩ := mem_privN.mp ha
+  obtain ⟨hbJ, -, hbj⟩ := mem_privN.mp hb
+  have key : ∀ x, nJ E J₀ x = {j} → ∀ y ∈ J₀.erase j, s(x, y) ∉ E := fun x hx y hy hxy ↦ by
+    have : y ∈ nJ E J₀ x := mem_nJ.mpr ⟨(mem_erase.mp hy).right, hxy⟩
+    rw [hx, mem_singleton] at this; exact (mem_erase.mp hy).left this
+  have hind : IsIndep E (insert a (insert b (J₀.erase j))) :=
+    isIndep_insert hE (isIndep_insert hE (isIndep_erase hJ₀ j) (key _ hbj)) fun y hy hxy ↦ by
+      rcases mem_insert.mp hy with rfl | hy
+      · exact h hxy
+      · exact key _ haj y hy hxy
+  have := hmax _ (insert_subset (hW (mem_privN.mp ha).right.left).right
+    (insert_subset (hW (mem_privN.mp hb).right.left).right ((erase_subset _ _).trans hJ₀W))) hind
+  rw [card_insert_of_notMem (by simp [hab, haJ]), card_insert_of_notMem (by simp [hbJ]),
+    card_erase_of_mem hj] at this
+  have := card_pos.mpr ⟨j, hj⟩; omega
+
+/-- (J2) in the proof of [Zhu2022, Lemma 3]: adding a maximal independent set `S` of the large
+private neighbourhoods to `J₀` leaves `G_{J,3}` without isolated edges. -/
+private theorem no_iso_union {J₀ S D : Finset V}
+    (hP1 : ∀ v ∈ E.biUnion Sym2.toFinset, v ∉ J₀ → (nJ E J₀ v).Nonempty) (hP2 : isoSet E J₀ = ∅)
+    (mem_D : ∀ {i}, i ∈ D ↔ ∃ j ∈ J₀, i ∈ privN E J₀ j ∧ 2 ≤ (privN E J₀ j).card)
+    (hSD : S ⊆ D) (hSmax' : ∀ d ∈ D, d ∉ S → ∃ t ∈ S, s(d, t) ∈ E)
+    (hSJ₀ : ∀ i ∈ S, i ∉ J₀)
+    (hDown : ∀ i ∈ D, ∀ j ∈ J₀, s(i, j) ∈ E → i ∈ privN E J₀ j ∧ 2 ≤ (privN E J₀ j).card) :
+    ∀ j ∈ J₀ ∪ S, ∀ i ∉ J₀ ∪ S, s(i, j) ∈ E →
+      2 ≤ (nJ E (J₀ ∪ S) i).card ∨ 2 ≤ (nOut E (J₀ ∪ S) j).card := by
+  have hW : ∀ {a b : V}, s(a, b) ∈ E →
+      a ∈ E.biUnion Sym2.toFinset ∧ b ∈ E.biUnion Sym2.toFinset := ends_mem_vertices
+  have hJ₀J : J₀ ⊆ J₀ ∪ S := subset_union_left
+  set J := J₀ ∪ S
+  intro j hj i hi hij
+  have hiJ₀ : i ∉ J₀ := fun h ↦ hi (hJ₀J h)
+  have two : ∀ {T : Finset V} {a b : V}, a ∈ T → b ∈ T → a ≠ b → 2 ≤ T.card :=
+    fun ha hb hab ↦ one_lt_card.mpr ⟨_, ha, _, hb, hab⟩
+  rcases mem_union.mp hj with hj | hj
+  · by_contra hc
+    push Not at hc
+    obtain ⟨hc₁, hc₂⟩ := hc
+    have hiprv : nJ E J₀ i = {j} := by
+      refine Subset.antisymm (fun k hk ↦ ?_) (singleton_subset_iff.mpr (mem_nJ.mpr ⟨hj, hij⟩))
+      by_contra hkj
+      exact absurd (two (nJ_mono hJ₀J i hk) (mem_nJ.mpr ⟨hJ₀J hj, hij⟩)
+        (by simpa using hkj)) (by omega)
+    have hiout : i ∈ nOut E J₀ j := mem_nOut.mpr ⟨hiJ₀, by rwa [Sym2.eq_swap]⟩
+    have hneq : nOut E J₀ j ≠ {i} := fun h ↦ by
+      have := mem_isoSet_of hiJ₀ hiprv h; rw [hP2] at this; simp at this
+    obtain ⟨i₂, hi₂, hi₂i⟩ : ∃ i₂ ∈ nOut E J₀ j, i₂ ≠ i := by
+      by_contra h; push Not at h
+      exact hneq (eq_singleton_iff_unique_mem.mpr ⟨hiout, h⟩)
+    obtain ⟨hi₂J₀, hji₂⟩ := mem_nOut.mp hi₂
+    by_cases hi₂S : i₂ ∈ S
+    · have hc2 := (hDown i₂ (hSD hi₂S) j hj (by rwa [Sym2.eq_swap])).right
+      have hiD : i ∈ D := mem_D.mpr ⟨j, hj, mem_privN.mpr ⟨hiJ₀, by rwa [Sym2.eq_swap],
+        hiprv⟩, hc2⟩
+      obtain ⟨t, ht, hit⟩ := hSmax' i hiD fun h ↦ hi (subset_union_right h)
+      exact absurd (two (T := nJ E J i) (mem_nJ.mpr ⟨subset_union_right ht, hit⟩)
+        (mem_nJ.mpr ⟨hJ₀J hj, hij⟩)
+        fun h ↦ hSJ₀ t ht (h ▸ hj)) (by omega)
+    · have : i₂ ∈ nOut E J j := mem_nOut.mpr ⟨by simp [hi₂J₀, hi₂S, J], hji₂⟩
+      exact absurd (two this (mem_nOut.mpr ⟨hi, by rwa [Sym2.eq_swap]⟩) hi₂i) (by omega)
+  · left
+    obtain ⟨k, hk⟩ := hP1 i (hW hij).left hiJ₀
+    exact two (nJ_mono hJ₀J i hk) (mem_nJ.mpr ⟨subset_union_right hj, hij⟩)
+      fun h ↦ hSJ₀ j hj (h ▸ (mem_nJ.mp hk).left)
+
+/-- (J4) in the proof of [Zhu2022, Lemma 3]: each edge `s(t, j)` inside `J = J₀ ∪ S` gets a
+second private neighbour of `j` as its triangle vertex. -/
+private theorem tri_union {J₀ S : Finset V} (hne : E.Nonempty) (hSJ₀ : ∀ i ∈ S, i ∉ J₀)
+    (hP3 : ∀ j ∈ J₀, ∀ a ∈ privN E J₀ j, ∀ b ∈ privN E J₀ j, a ≠ b → s(a, b) ∈ E)
+    (hS1 : ∀ j ∈ J₀, ∀ a ∈ S, ∀ b ∈ S, a ∈ privN E J₀ j → b ∈ privN E J₀ j → a = b)
+    (hH : ∀ j i, i ∈ privN E (J₀ ∪ S) j →
+      j ∈ J₀ ∧ i ∈ privN E J₀ j ∧ (privN E J₀ j).card ≤ 1)
+    (hE4 : ∀ e ∈ edgesJ4 E (J₀ ∪ S), ∃ t ∈ S, ∃ j ∈ J₀, t ∈ privN E J₀ j ∧
+      2 ≤ (privN E J₀ j).card ∧ e = s(t, j))
+    (hmatch : ∀ e ∈ edgesJ4 E (J₀ ∪ S), ∀ f ∈ edgesJ4 E (J₀ ∪ S), e ≠ f → ∀ w ∈ e, w ∉ f) :
+    ∃ ie : Sym2 V → V, Set.InjOn ie (edgesJ4 E (J₀ ∪ S)) ∧ ∀ e ∈ edgesJ4 E (J₀ ∪ S),
+      ie e ∉ J₀ ∪ S ∧ ∀ w ∈ e, s(ie e, w) ∈ E ∧ privN E (J₀ ∪ S) w = ∅ := by
+  set J := J₀ ∪ S
+  have hex : ∀ e ∈ edgesJ4 E J, ∃ t, t ∉ J ∧ (∀ w ∈ e, s(t, w) ∈ E) ∧
+      ∃ w ∈ e, w ∈ J₀ ∧ nJ E J₀ t = {w} := by
+    intro e he
+    obtain ⟨s₀, hs₀, j, hj, hs₀j, hc, rfl⟩ := hE4 e he
+    obtain ⟨t, ht, hts⟩ := exists_mem_ne (by omega : 1 < (privN E J₀ j).card) s₀
+    obtain ⟨htJ₀, hjt, htj⟩ := mem_privN.mp ht
+    refine ⟨t, ?_, ?_, j, Sym2.mem_mk_right _ _, hj, htj⟩
+    · rw [mem_union, not_or]
+      exact ⟨htJ₀, fun htS ↦ hts (hS1 j hj t htS s₀ hs₀ ht hs₀j)⟩
+    · intro w hw
+      rcases Sym2.mem_iff.mp hw with rfl | rfl
+      · exact hP3 j hj t ht w hs₀j hts
+      · rwa [Sym2.eq_swap]
+  have : Nonempty V := ⟨(Quot.out hne.choose).fst⟩
+  choose! ie hie using hex
+  refine ⟨ie, fun e he f hf hef ↦ ?_, fun e he ↦ ⟨(hie e he).left, fun w hw ↦
+    ⟨(hie e he).right.left w hw, ?_⟩⟩⟩
+  · obtain ⟨-, -, w, hw, -, hwt⟩ := hie e he
+    obtain ⟨-, -, w', hw', -, hwt'⟩ := hie f hf
+    rw [hef, hwt'] at hwt
+    have hww : w' = w := singleton_injective hwt
+    subst hww
+    by_contra hne'
+    exact hmatch e he f hf hne' w' hw hw'
+  · obtain ⟨s₀, hs₀, j, hj, -, hc, rfl⟩ := hE4 e he
+    rw [eq_empty_iff_forall_notMem]
+    intro i hi
+    obtain ⟨hwJ₀, -, hc'⟩ := hH w i hi
+    rcases Sym2.mem_iff.mp hw with rfl | rfl
+    · exact hSJ₀ w hs₀ hwJ₀
+    · omega
+
+/-- (H) in the proof of [Zhu2022, Lemma 3]: a private neighbour for `J = J₀ ∪ S` is a private
+neighbour for `J₀`, of a vertex whose private neighbourhood for `J₀` has at most one element. -/
+private theorem privN_union_sub {J₀ S D : Finset V}
+    (hP1 : ∀ v ∈ E.biUnion Sym2.toFinset, v ∉ J₀ → (nJ E J₀ v).Nonempty)
+    (mem_D : ∀ {i}, i ∈ D ↔ ∃ j ∈ J₀, i ∈ privN E J₀ j ∧ 2 ≤ (privN E J₀ j).card)
+    (hSmax' : ∀ d ∈ D, d ∉ S → ∃ t ∈ S, s(d, t) ∈ E) (hSJ₀ : ∀ i ∈ S, i ∉ J₀) :
+    ∀ j i, i ∈ privN E (J₀ ∪ S) j →
+      j ∈ J₀ ∧ i ∈ privN E J₀ j ∧ (privN E J₀ j).card ≤ 1 := by
+  have hW : ∀ {a b : V}, s(a, b) ∈ E →
+      a ∈ E.biUnion Sym2.toFinset ∧ b ∈ E.biUnion Sym2.toFinset := ends_mem_vertices
+  have hJ₀J : J₀ ⊆ J₀ ∪ S := subset_union_left
+  set J := J₀ ∪ S
+  intro j i hi
+  obtain ⟨hiJ, hji, hij⟩ := mem_privN.mp hi
+  have hiJ₀ : i ∉ J₀ := fun h ↦ hiJ (hJ₀J h)
+  obtain ⟨k, hk⟩ := hP1 i (hW hji).right hiJ₀
+  have hkj : k = j := by
+    have := nJ_mono hJ₀J i hk; rwa [hij, mem_singleton] at this
+  subst hkj
+  have hkJ₀ := (mem_nJ.mp hk).left
+  have hij₀ : nJ E J₀ i = {k} :=
+    Subset.antisymm (hij ▸ nJ_mono hJ₀J i) (singleton_subset_iff.mpr hk)
+  have hpriv : i ∈ privN E J₀ k := mem_privN.mpr ⟨hiJ₀, hji, hij₀⟩
+  refine ⟨hkJ₀, hpriv, ?_⟩
+  by_contra hc
+  push Not at hc
+  have hiD : i ∈ D := mem_D.mpr ⟨k, hkJ₀, hpriv, hc⟩
+  obtain ⟨t, ht, hit⟩ := hSmax' i hiD fun h ↦ hiJ (subset_union_right h)
+  have : t ∈ nJ E J i := mem_nJ.mpr ⟨subset_union_right ht, hit⟩
+  rw [hij, mem_singleton] at this
+  exact hSJ₀ t ht (this ▸ hkJ₀)
+
 /-- [Zhu2022, Lemma 3]: a nice graph with an edge has a good subset. -/
 theorem exists_isGood (hE : Nice E) (hne : E.Nonempty) : ∃ J, IsGood E J := by
   classical
   obtain ⟨J₀, hJ₀W, hJ₀, hmax, hmin⟩ := exists_maxIndep_minIso E
   have hW : ∀ {a b : V}, s(a, b) ∈ E →
-      a ∈ E.biUnion Sym2.toFinset ∧ b ∈ E.biUnion Sym2.toFinset := fun h ↦
-    ⟨mem_biUnion.mpr ⟨_, h, Sym2.mem_toFinset.mpr (Sym2.mem_mk_left _ _)⟩,
-      mem_biUnion.mpr ⟨_, h, Sym2.mem_toFinset.mpr (Sym2.mem_mk_right _ _)⟩⟩
-  -- (P1) every vertex outside `J₀` has a neighbour in `J₀`
-  have hP1 : ∀ v ∈ E.biUnion Sym2.toFinset, v ∉ J₀ → (nJ E J₀ v).Nonempty := by
-    intro v hvW hv
-    by_contra h
-    rw [not_nonempty_iff_eq_empty] at h
-    have hind : IsIndep E (insert v J₀) := isIndep_insert hE hJ₀ fun b hb hab ↦ by
-      have : b ∈ nJ E J₀ v := mem_nJ.mpr ⟨hb, hab⟩
-      rw [h] at this; simp at this
-    have := hmax _ (insert_subset hvW hJ₀W) hind
-    rw [card_insert_of_notMem hv] at this; omega
-  -- (P2) `G_{J₀,3}` has no isolated edge
-  have hP2 : isoSet E J₀ = ∅ := by
-    by_contra h
-    obtain ⟨i, hi⟩ := nonempty_iff_ne_empty.mpr h
-    obtain ⟨hiJ, j, hij, hji⟩ := mem_isoSet.mp hi
-    have hj : j ∈ J₀ := (mem_nJ.mp (hij ▸ mem_singleton_self j)).left
-    have hind := isIndep_swap hE hJ₀ hij
-    have hcard : (insert i (J₀.erase j)).card = J₀.card := by
-      rw [card_insert_of_notMem (fun h ↦ hiJ (mem_erase.mp h).right), card_erase_of_mem hj]
-      have := card_pos.mpr ⟨j, hj⟩; omega
-    have h₁ := hmin _
-      (insert_subset (isoSet_subset hi) ((erase_subset _ _).trans hJ₀W)) hind hcard
-    have h₂ := card_le_card (isoSet_swap_subset hE hJ₀ hiJ hj hij hji)
-    rw [card_erase_of_mem hi] at h₂
-    have := card_pos.mpr ⟨i, hi⟩; omega
-  -- (P3) private neighbourhoods are cliques
-  have hP3 : ∀ j ∈ J₀, ∀ a ∈ privN E J₀ j, ∀ b ∈ privN E J₀ j, a ≠ b → s(a, b) ∈ E := by
-    intro j hj a ha b hb hab
-    by_contra h
-    obtain ⟨haJ, -, haj⟩ := mem_privN.mp ha
-    obtain ⟨hbJ, -, hbj⟩ := mem_privN.mp hb
-    have key : ∀ x, nJ E J₀ x = {j} → ∀ y ∈ J₀.erase j, s(x, y) ∉ E := fun x hx y hy hxy ↦ by
-      have : y ∈ nJ E J₀ x := mem_nJ.mpr ⟨(mem_erase.mp hy).right, hxy⟩
-      rw [hx, mem_singleton] at this; exact (mem_erase.mp hy).left this
-    have hind : IsIndep E (insert a (insert b (J₀.erase j))) :=
-      isIndep_insert hE (isIndep_insert hE (isIndep_erase hJ₀ j) (key _ hbj)) fun y hy hxy ↦ by
-        rcases mem_insert.mp hy with rfl | hy
-        · exact h hxy
-        · exact key _ haj y hy hxy
-    have := hmax _ (insert_subset (hW (mem_privN.mp ha).right.left).right
-      (insert_subset (hW (mem_privN.mp hb).right.left).right ((erase_subset _ _).trans hJ₀W))) hind
-    rw [card_insert_of_notMem (by simp [hab, haJ]), card_insert_of_notMem (by simp [hbJ]),
-      card_erase_of_mem hj] at this
-    have := card_pos.mpr ⟨j, hj⟩; omega
+      a ∈ E.biUnion Sym2.toFinset ∧ b ∈ E.biUnion Sym2.toFinset := ends_mem_vertices
+  have hP1 := nJ_nonempty_of_maxIndep hE hJ₀W hJ₀ hmax
+  have hP2 := isoSet_eq_empty_of_minIso hE hJ₀W hJ₀ hmin
+  have hP3 := privN_clique_of_maxIndep hE hJ₀W hJ₀ hmax
   -- the union `D` of the private neighbourhoods of size at least two
   set D : Finset V := (E.biUnion Sym2.toFinset).filter fun i ↦
     ∃ j ∈ J₀, i ∈ privN E J₀ j ∧ 2 ≤ (privN E J₀ j).card
@@ -366,27 +517,7 @@ theorem exists_isGood (hE : Nice E) (hne : E.Nonempty) : ∃ J, IsGood E J := by
   have hnJ : ∀ v ∈ E.biUnion Sym2.toFinset, v ∉ J → (nJ E J v).Nonempty := fun v hvW hv ↦
     (hP1 v hvW fun h ↦ hv (hJ₀J h)).mono (nJ_mono hJ₀J v)
   -- (H) private neighbours for `J` are private for `J₀`, with a small owner set
-  have hH : ∀ j i, i ∈ privN E J j →
-      j ∈ J₀ ∧ i ∈ privN E J₀ j ∧ (privN E J₀ j).card ≤ 1 := by
-    intro j i hi
-    obtain ⟨hiJ, hji, hij⟩ := mem_privN.mp hi
-    have hiJ₀ : i ∉ J₀ := fun h ↦ hiJ (hJ₀J h)
-    obtain ⟨k, hk⟩ := hP1 i (hW hji).right hiJ₀
-    have hkj : k = j := by
-      have := nJ_mono hJ₀J i hk; rwa [hij, mem_singleton] at this
-    subst hkj
-    have hkJ₀ := (mem_nJ.mp hk).left
-    have hij₀ : nJ E J₀ i = {k} :=
-      Subset.antisymm (hij ▸ nJ_mono hJ₀J i) (singleton_subset_iff.mpr hk)
-    have hpriv : i ∈ privN E J₀ k := mem_privN.mpr ⟨hiJ₀, hji, hij₀⟩
-    refine ⟨hkJ₀, hpriv, ?_⟩
-    by_contra hc
-    push Not at hc
-    have hiD : i ∈ D := mem_D.mpr ⟨k, hkJ₀, hpriv, hc⟩
-    obtain ⟨t, ht, hit⟩ := hSmax' i hiD fun h ↦ hiJ (subset_union_right h)
-    have : t ∈ nJ E J i := mem_nJ.mpr ⟨subset_union_right ht, hit⟩
-    rw [hij, mem_singleton] at this
-    exact hSJ₀ t ht (this ▸ hkJ₀)
+  have hH := privN_union_sub hP1 mem_D hSmax' hSJ₀
   -- the edges inside `J`
   have hE4 : ∀ e ∈ edgesJ4 E J, ∃ t ∈ S, ∃ j ∈ J₀, t ∈ privN E J₀ j ∧
       2 ≤ (privN E J₀ j).card ∧ e = s(t, j) := by
@@ -430,41 +561,7 @@ theorem exists_isGood (hE : Nice E) (hne : E.Nonempty) : ∃ J, IsGood E J := by
     · exact ⟨_, he, a, Sym2.mem_mk_left a b, hJ₀J ha⟩
     · obtain ⟨k, hk⟩ := hP1 a (hW he).left ha
       exact ⟨_, (mem_nJ.mp hk).right, k, Sym2.mem_mk_right a k, hJ₀J (mem_nJ.mp hk).left⟩
-  · -- (J2)
-    intro j hj i hi hij
-    have hiJ₀ : i ∉ J₀ := fun h ↦ hi (hJ₀J h)
-    have two : ∀ {T : Finset V} {a b : V}, a ∈ T → b ∈ T → a ≠ b → 2 ≤ T.card :=
-      fun ha hb hab ↦ one_lt_card.mpr ⟨_, ha, _, hb, hab⟩
-    rcases mem_union.mp hj with hj | hj
-    · by_contra hc
-      push Not at hc
-      obtain ⟨hc₁, hc₂⟩ := hc
-      have hiprv : nJ E J₀ i = {j} := by
-        refine Subset.antisymm (fun k hk ↦ ?_) (singleton_subset_iff.mpr (mem_nJ.mpr ⟨hj, hij⟩))
-        by_contra hkj
-        exact absurd (two (nJ_mono hJ₀J i hk) (mem_nJ.mpr ⟨hJ₀J hj, hij⟩)
-          (by simpa using hkj)) (by omega)
-      have hiout : i ∈ nOut E J₀ j := mem_nOut.mpr ⟨hiJ₀, by rwa [Sym2.eq_swap]⟩
-      have hneq : nOut E J₀ j ≠ {i} := fun h ↦ by
-        have := mem_isoSet_of hiJ₀ hiprv h; rw [hP2] at this; simp at this
-      obtain ⟨i₂, hi₂, hi₂i⟩ : ∃ i₂ ∈ nOut E J₀ j, i₂ ≠ i := by
-        by_contra h; push Not at h
-        exact hneq (eq_singleton_iff_unique_mem.mpr ⟨hiout, h⟩)
-      obtain ⟨hi₂J₀, hji₂⟩ := mem_nOut.mp hi₂
-      by_cases hi₂S : i₂ ∈ S
-      · have hc2 := (hDown i₂ (hSD hi₂S) j hj (by rwa [Sym2.eq_swap])).right
-        have hiD : i ∈ D := mem_D.mpr ⟨j, hj, mem_privN.mpr ⟨hiJ₀, by rwa [Sym2.eq_swap],
-          hiprv⟩, hc2⟩
-        obtain ⟨t, ht, hit⟩ := hSmax' i hiD fun h ↦ hi (subset_union_right h)
-        exact absurd (two (T := nJ E J i) (mem_nJ.mpr ⟨subset_union_right ht, hit⟩)
-          (mem_nJ.mpr ⟨hJ₀J hj, hij⟩)
-          fun h ↦ hSJ₀ t ht (h ▸ hj)) (by omega)
-      · have : i₂ ∈ nOut E J j := mem_nOut.mpr ⟨by simp [hi₂J₀, hi₂S, J], hji₂⟩
-        exact absurd (two this (mem_nOut.mpr ⟨hi, by rwa [Sym2.eq_swap]⟩) hi₂i) (by omega)
-    · left
-      obtain ⟨k, hk⟩ := hP1 i (hW hij).left hiJ₀
-      exact two (nJ_mono hJ₀J i hk) (mem_nJ.mpr ⟨subset_union_right hj, hij⟩)
-        fun h ↦ hSJ₀ j hj (h ▸ (mem_nJ.mp hk).left)
+  · exact no_iso_union hP1 hP2 mem_D hSD hSmax' hSJ₀ hDown
   · -- (J3)
     intro j _
     by_cases h : privN E J j = ∅
@@ -472,38 +569,7 @@ theorem exists_isGood (hE : Nice E) (hne : E.Nonempty) : ∃ J, IsGood E J := by
     obtain ⟨i, hi⟩ := nonempty_iff_ne_empty.mpr h
     obtain ⟨-, -, hc⟩ := hH j i hi
     exact (card_le_card fun x hx ↦ (hH j x hx).right.left).trans hc
-  · -- (J4)
-    have hex : ∀ e ∈ edgesJ4 E J, ∃ t, t ∉ J ∧ (∀ w ∈ e, s(t, w) ∈ E) ∧
-        ∃ w ∈ e, w ∈ J₀ ∧ nJ E J₀ t = {w} := by
-      intro e he
-      obtain ⟨s₀, hs₀, j, hj, hs₀j, hc, rfl⟩ := hE4 e he
-      obtain ⟨t, ht, hts⟩ := exists_mem_ne (by omega : 1 < (privN E J₀ j).card) s₀
-      obtain ⟨htJ₀, hjt, htj⟩ := mem_privN.mp ht
-      refine ⟨t, ?_, ?_, j, Sym2.mem_mk_right _ _, hj, htj⟩
-      · rw [mem_union, not_or]
-        exact ⟨htJ₀, fun htS ↦ hts (hS1 j hj t htS s₀ hs₀ ht hs₀j)⟩
-      · intro w hw
-        rcases Sym2.mem_iff.mp hw with rfl | rfl
-        · exact hP3 j hj t ht w hs₀j hts
-        · rwa [Sym2.eq_swap]
-    have : Nonempty V := ⟨(Quot.out hne.choose).fst⟩
-    choose! ie hie using hex
-    refine ⟨ie, fun e he f hf hef ↦ ?_, fun e he ↦ ⟨(hie e he).left, fun w hw ↦
-      ⟨(hie e he).right.left w hw, ?_⟩⟩⟩
-    · obtain ⟨-, -, w, hw, -, hwt⟩ := hie e he
-      obtain ⟨-, -, w', hw', -, hwt'⟩ := hie f hf
-      rw [hef, hwt'] at hwt
-      have hww : w' = w := singleton_injective hwt
-      subst hww
-      by_contra hne'
-      exact hmatch e he f hf hne' w' hw hw'
-    · obtain ⟨s₀, hs₀, j, hj, -, hc, rfl⟩ := hE4 e he
-      rw [eq_empty_iff_forall_notMem]
-      intro i hi
-      obtain ⟨hwJ₀, -, hc'⟩ := hH w i hi
-      rcases Sym2.mem_iff.mp hw with rfl | rfl
-      · exact hSJ₀ w hs₀ hwJ₀
-      · omega
+  · exact tri_union hne hSJ₀ hP3 hS1 hH hE4 hmatch
   · -- (J5)
     intro e he w hw
     exact hnJ w (mem_biUnion.mpr ⟨e, (mem_outEdges.mp (mem_edgesJ2.mp he).left).left,
