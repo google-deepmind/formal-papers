@@ -68,7 +68,7 @@ one cell. -/
   loopless := ⟨fun _ ⟨_, hv, _⟩ ↦ hv rfl⟩
 
 /-- Adjacency in `ProbabilityTheory.glauberGraph`: the colorings differ at exactly one cell. -/
-@[simp] lemma glauberGraph_adj {c c' : (rectGridGraph m n).Coloring (Fin 3)} :
+lemma glauberGraph_adj {c c' : (rectGridGraph m n).Coloring (Fin 3)} :
     (glauberGraph m n).Adj c c' ↔ ∃ v, c v ≠ c' v ∧ ∀ u, u ≠ v → c u = c' u := by rfl
 
 /-- A Glauber move joins the coloring to the coloring after the move. -/
