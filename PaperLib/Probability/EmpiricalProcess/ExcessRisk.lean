@@ -10,6 +10,7 @@ import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.Probability.Kernel.Composition.ParallelComp
 import Mathlib.Probability.Kernel.Disintegration.Integral
 import TauCeti.Probability.Moments.Bernstein
+import TauCeti.Probability.Moments.SubGaussian.Basic
 
 /-!
 # Squared-Loss Excess Risk, Pollard $L^1$-Covering Tail, and Györfi Relative Concentration
@@ -211,10 +212,6 @@ private lemma ae_rademacherPi_eq_pm_one (m : ℕ) :
     ∀ᵐ σ ∂rademacherPi m, ∀ i : Fin m, σ i = 1 ∨ σ i = -1 := ae_all_iff.mpr fun i ↦
   TauCeti.Probability.ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure
     ((measurePreserving_eval (fun _ : Fin m ↦ TauCeti.Probability.rademacherMeasure) i).map_eq)
-private lemma hasSubgaussianMGF_mono {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    {X : Ω → ℝ} {c₁ c₂ : ℝ≥0} (h : HasSubgaussianMGF X c₁ μ) (hle : c₁ ≤ c₂) :
-    HasSubgaussianMGF X c₂ μ :=
-  ⟨h.integrable_exp_mul, fun t ↦ (h.mgf_le t).trans (Real.exp_le_exp.mpr (by gcongr))⟩
 
 private lemma rademacherPi_abs_sum_gt_le {m : ℕ} (w : Fin m → ℝ) {v t : ℝ} (hv : 0 < v)
     (hw : ∑ i : Fin m, w i ^ 2 ≤ v) (ht : 0 ≤ t) :
@@ -231,7 +228,7 @@ private lemma rademacherPi_abs_sum_gt_le {m : ℕ} (w : Fin m → ℝ) {v t : �
       TauCeti.Probability.rademacherMeasure) i).map_eq ▸ hasSubgaussianMGF_id_rademacherMeasure)
       ).const_mul (w i)
   let c_top : ℝ≥0 := ⟨v, hv.le⟩
-  have hsum := hasSubgaussianMGF_mono (HasSubgaussianMGF.sum_of_iIndepFun hindep (s := Finset.univ)
+  have hsum := HasSubgaussianMGF.mono (HasSubgaussianMGF.sum_of_iIndepFun hindep (s := Finset.univ)
     fun i _ ↦ hsub i) (NNReal.coe_le_coe.mp (by rw [NNReal.coe_sum]; exact hw) : ∑ i, wi i ≤ c_top)
   have hpos : {σ : Fin m → ℝ | t < |∑ i : Fin m, X i σ|} ⊆ {σ | t ≤ ∑ i : Fin m, X i σ} ∪
       {σ | t ≤ -∑ i : Fin m, X i σ} := fun σ hσ ↦

@@ -7,6 +7,7 @@ import PaperLib.Probability.StochasticCalculus.LocalIntegral.Stopping
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Probability.BrownianMotion.UsualFiltration
 import TauCeti.Probability.Martingale.ContinuousStopping
 import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Process.StochasticInterval
@@ -62,18 +63,6 @@ private lemma martingale_ambientNullAugmentation [IsFiniteMeasure P]
   obtain ⟨_, B, hB, hAB⟩ := (ℱ.measurableSet_ambientNullAugmentation_iff P s A).mp hA
   exact (setIntegral_congr_set hAB).trans
     ((hM.setIntegral_eq hst hB).trans (setIntegral_congr_set hAB.symm))
-private lemma isFilteredPreBrownianReal_ambientNullAugmentation
-    {ℱ : Filtration ℝ≥0 mΩ} {W : ℝ≥0 → Ω → ℝ} (hW : IsFilteredPreBrownianReal ℱ W P) :
-    IsFilteredPreBrownianReal (ℱ.ambientNullAugmentation P) W P where
-  toIsPreBrownianReal := hW.toIsPreBrownianReal
-  adapted t := (hW.adapted t).mono (ℱ.le_ambientNullAugmentation P t) le_rfl
-  indep_sub s t hst := by
-    rw [Indep_iff]; intro t₁ t₂ ht₁ ht₂
-    obtain ⟨_, u₂, hu₂, ht₂u₂⟩ := (ℱ.measurableSet_ambientNullAugmentation_iff P s t₂).mp ht₂
-    have hinter : (t₁ ∩ t₂ : Set Ω) =ᵐ[P] (t₁ ∩ u₂ : Set Ω) :=
-      ht₂u₂.mono fun ω hω ↦ and_congr_right fun (_ : ω ∈ t₁) ↦ hω
-    rw [measure_congr hinter, measure_congr ht₂u₂]
-    exact (Indep_iff _ _ _).mp (hW.indep_sub hst) t₁ u₂ ht₁ hu₂
 private lemma brownianIntegrable_ambientNullAugmentation
     {ℱ : Filtration ℝ≥0 mΩ} {H : ℝ≥0 → Ω → ℝ} (hH : BrownianIntegrable ℱ P H) :
     BrownianIntegrable (ℱ.ambientNullAugmentation P) P H :=
@@ -127,11 +116,11 @@ private lemma itoIntegral_ambientNullAugmentation_indist
     {ℱ : Filtration ℝ≥0 mΩ} {W H : ℝ≥0 → Ω → ℝ}
     (hW : IsFilteredPreBrownianReal ℱ W P) (hc : ∀ᵐ ω ∂P, Continuous (fun t ↦ W t ω))
     (hH : BrownianIntegrable ℱ P H) :
-    (isFilteredPreBrownianReal_ambientNullAugmentation hW).itoIntegral H ≡ᵐ[P]
+    hW.ambientNullAugmentation.itoIntegral H ≡ᵐ[P]
       hW.itoIntegral H := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
   let ℱ₁ := ℱ.ambientNullAugmentation P
-  let hW₁ := isFilteredPreBrownianReal_ambientNullAugmentation hW
+  let hW₁ := hW.ambientNullAugmentation
   have hH₁ : BrownianIntegrable ℱ₁ P H := brownianIntegrable_ambientNullAugmentation hH
   have hI₀ := hW.isBrownianItoIntegral_itoIntegral hc hH
   refine IsBrownianItoIntegral.indist hW₁ hH₁
@@ -502,14 +491,13 @@ private lemma lift_sde_coord_ambientNullAugmentation {N : ℕ}
     IsMultiItoProcess
       ((multiWienerFiltration (Fin N)).ambientNullAugmentation (multiWienerMeasure (Fin N)))
       (multiWienerCoord (κ := Fin N)) (multiWienerMeasure (Fin N))
-      (fun j ↦ isFilteredPreBrownianReal_ambientNullAugmentation
-        (isFilteredPreBrownianReal_multiWienerCoord j))
+      (fun j ↦ (isFilteredPreBrownianReal_multiWienerCoord j).ambientNullAugmentation)
       (fun t ω ↦ (Z'k t ω).ofLp i) (fun _ ↦ z₀.ofLp i)
       (fun t ω ↦ (bk (Z'k t ω)).ofLp i) (fun j t ω ↦ σk (Z'k t ω) i j) := by
   let P₀ := multiWienerMeasure (Fin N)
   let ℱ₁ := (multiWienerFiltration (Fin N)).ambientNullAugmentation P₀
   let hW₀ := fun j : Fin N ↦ isFilteredPreBrownianReal_multiWienerCoord (κ := Fin N) j
-  let hW₁ := fun j : Fin N ↦ isFilteredPreBrownianReal_ambientNullAugmentation (hW₀ j)
+  let hW₁ := fun j : Fin N ↦ (hW₀ j).ambientNullAugmentation
   have hW_cont (j : Fin N) : ∀ᵐ ω ∂P₀, Continuous (fun t ↦ multiWienerCoord j t ω) :=
     .of_forall (continuous_multiWienerCoord j)
   have hci := hSDE.coord i
@@ -638,7 +626,7 @@ theorem exists_isExplodingRiemannianBrownianMotion.{u}
   have hW_cont (j : Fin N) : ∀ᵐ ω ∂P₀, Continuous (fun t ↦ W_coord j t ω) :=
     .of_forall (continuous_multiWienerCoord j)
   let ℱ₁ : Filtration ℝ≥0 (inferInstance : MeasurableSpace Ω₀) := ℱ₀.ambientNullAugmentation P₀
-  let hW₁ := fun j : Fin N ↦ isFilteredPreBrownianReal_ambientNullAugmentation (hW₀ j)
+  let hW₁ := fun j : Fin N ↦ (hW₀ j).ambientNullAugmentation
   have hZ_good : ∀ᵐ ω ∂P₀, ∀ k : ℕ, Z k 0 ω = f y ∧ Continuous (fun t ↦ Z k t ω) ∧
       ∀ t : ℝ≥0, Z k t ω ∈ W ∧ Z k t ω = f (r (Z k t ω)) ∧
         r (Z k t ω) ∈ Metric.ball y (k + 3 : ℝ) :=

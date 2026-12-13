@@ -6,6 +6,7 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 
 /-!
 # Fractional Brownian Sobolev Space: Hölder Embedding and Dyadic Approximation Rate
@@ -170,23 +171,13 @@ private theorem lintegral_ofReal_sq_eq_eLpNorm_sq {α : Type*} [MeasurableSpace 
   exact lintegral_congr fun x ↦ by
     rw [Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
 
-private theorem setLIntegral_Ioo_rpow {α a : ℝ} (hα : -1 < α) (ha : 0 ≤ a) :
-    ∫⁻ t in Ioo (0 : ℝ) a, ENNReal.ofReal (t ^ α) = ENNReal.ofReal (a ^ (α + 1) / (α + 1)) := by
-  have hpos : 0 < α + 1 := by linarith
-  rcases ha.eq_or_lt with rfl | hlt
-  · simp [Real.zero_rpow hpos.ne']
-  · have hnn : ∀ᵐ t ∂(volume.restrict (Ioo 0 a)), 0 ≤ t ^ α :=
-      ae_restrict_of_forall_mem measurableSet_Ioo fun t ht ↦ Real.rpow_nonneg ht.1.le _
-    rw [← ofReal_integral_eq_lintegral_ofReal ((intervalIntegral.integrableOn_Ioo_rpow_iff hlt).mpr
-        hα) hnn, ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hlt.le,
-      integral_rpow (Or.inl hα), Real.zero_rpow hpos.ne', sub_zero]
-
 private theorem setLIntegral_Ioo_sub_left_rpow {α c : ℝ} (hα : -1 < α) (hc : 0 ≤ c) :
     ∫⁻ y in Ioo (0 : ℝ) c, ENNReal.ofReal ((c - y) ^ α) =
       ENNReal.ofReal (c ^ (α + 1) / (α + 1)) := by
   have hchg := (measurePreserving_sub_left_real c).setLIntegral_comp_preimage_emb
     (Homeomorph.subLeft c).measurableEmbedding (fun t : ℝ ↦ ENNReal.ofReal (t ^ α)) (Ioo 0 c)
-  rw [preimage_sub_left_Ioo, sub_self, sub_zero] at hchg; rw [hchg, setLIntegral_Ioo_rpow hα hc]
+  rw [preimage_sub_left_Ioo, sub_self, sub_zero] at hchg
+  rw [hchg, TauCeti.lintegral_ofReal_rpow_Ioo hα hc]
 
 private theorem setLIntegral_Ioi_rpow_neg {H c : ℝ} (hH1 : H < 1 / 2) (hc : 0 < c) :
     ∫⁻ t in Ioi c, ENNReal.ofReal (t ^ (-(2 - 2 * H))) =
@@ -226,7 +217,7 @@ private theorem setLIntegral_Ioo_symm_abs_rpow {H γ : ℝ} (hγ : 1 / 2 - H < �
       rw [show (fun y : ℝ ↦ y - x) ⁻¹' Ioo (0 : ℝ) (1 - x) = Ioo x (1 : ℝ) from
         Set.ext fun _ ↦ ⟨fun ⟨h1, h2⟩ ↦ ⟨by linarith, by linarith⟩,
           fun ⟨h1, h2⟩ ↦ ⟨by linarith, by linarith⟩⟩] at hchg
-      rw [← setLIntegral_Ioo_rpow hα (sub_nonneg.mpr hx.2.le), ← hchg]
+      rw [← TauCeti.lintegral_ofReal_rpow_Ioo hα (sub_nonneg.mpr hx.2.le), ← hchg]
       exact setLIntegral_congr_fun measurableSet_Ioo fun y hy ↦ by
         rw [abs_sub_comm, abs_of_pos (sub_pos.mpr hy.1)]
     have hdisj : Disjoint (Ioo (0 : ℝ) x) (Ioo x 1) :=
@@ -236,7 +227,7 @@ private theorem setLIntegral_Ioo_symm_abs_rpow {H γ : ℝ} (hγ : 1 / 2 - H < �
   rw [setLIntegral_congr_fun measurableSet_Ioo hinner,
     lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
     lintegral_add_left (Measurable.ennreal_ofReal (by fun_prop)),
-    setLIntegral_Ioo_rpow (by linarith) zero_le_one,
+    TauCeti.lintegral_ofReal_rpow_Ioo (by linarith) zero_le_one,
     setLIntegral_Ioo_sub_left_rpow (by linarith) zero_le_one, Real.one_rpow,
     ← ENNReal.ofReal_add (div_nonneg zero_le_one (by linarith))
       (div_nonneg zero_le_one (by linarith)), ← ENNReal.ofReal_mul (inv_nonneg.mpr hα1.le)]
@@ -342,7 +333,7 @@ private theorem setLIntegral_Ioo_sq_add_rpow_le {H h : ℝ} (hH0 : 0 < H) (hH1 :
       rw [one_div, Real.rpow_neg (by linarith [hu.1, mem_Ioi.mp hv])]).le
   refine (setLIntegral_mono_ae' measurableSet_Ioo (.of_forall hinner)).trans ?_
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-    setLIntegral_Ioo_rpow (by linarith : -1 < 2 * H - 1) hh.le,
+    TauCeti.lintegral_ofReal_rpow_Ioo (by linarith : -1 < 2 * H - 1) hh.le,
     show (2 * H - 1) + 1 = 2 * H by ring, ← ENNReal.ofReal_mul (inv_nonneg.mpr (by linarith))]
   exact ENNReal.ofReal_le_ofReal (le_of_eq (by field_simp (disch := linarith)))
 
@@ -963,7 +954,7 @@ private theorem dyadic_near_lintegral_le {H γ L : ℝ} (hγ : 1 / 2 - H < γ) {
   rw [hs]
   simp_rw [ENNReal.ofReal_mul (by positivity : 0 ≤ 2 * L ^ 2),
     lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-  rw [setLIntegral_Ioo_rpow (by linarith) hh_pos.le,
+  rw [TauCeti.lintegral_ofReal_rpow_Ioo (by linarith) hh_pos.le,
     show 2 * γ + 2 * H - 2 + 1 = 2 * γ + 2 * H - 1 by ring,
     show (2 : ℝ≥0∞) = ENNReal.ofReal 2 by norm_num, ← ENNReal.ofReal_mul (by positivity),
     ← ENNReal.ofReal_mul zero_le_two]
