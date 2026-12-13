@@ -37,8 +37,6 @@ spectral gap of the chain with tower moves to Glauber dynamics.
 - `ProbabilityTheory.mixingTime_glauberGridColoringMatrix_le_poly`,
   `ProbabilityTheory.mixingTime_glauberGridColoringMatrix_le_min_max`: for $m, n \ge 2$, Glauber
   dynamics mixes within $600 (m + n)^5 (m n)^4 \le 19200 \min(m, n)^4 \max(m, n)^9$ steps.
-- `ProbabilityTheory.glauber_grid_three_coloring_mixing_of_two_le_of_le`: the paper's theorem,
-  $C m^4 n^9$ for $2 \le m \le n$.
 
 ## References
 
@@ -1156,19 +1154,6 @@ theorem mixingTime_glauberGridColoringMatrix_le_min_max (hm : 2 ≤ m) (hn : 2 �
     calc 600 * ((m : ℝ) + n) ^ 5 * ((m : ℝ) * n) ^ 4 =
           600 * ((n : ℝ) + m) ^ 5 * ((n : ℝ) * m) ^ 4 := by ring
       _ ≤ _ := this
-
-/-- The Goldberg–Martin–Paterson theorem in the form the paper proves it (it assumes
-$2 \le m \le n$): Glauber dynamics on proper $3$-colorings of the $m \times n$ grid mixes to
-total-variation distance $1/4$ in at most $C m^4 n^9$ steps. This is
-`glauber_grid_three_coloring_mixing` restricted to $2 \le m \le n$. -/
-theorem glauber_grid_three_coloring_mixing_of_two_le_of_le :
-    ∃ C > 0, ∀ (m n : ℕ), 2 ≤ m → m ≤ n →
-      ((glauberGridColoringMatrix m n 3).mixingTime
-        (uniformDist ((rectGridGraph m n).Coloring (Fin 3))) (1 / 4) : ℝ) ≤
-        C * (m : ℝ) ^ 4 * (n : ℝ) ^ 9 := by
-  refine ⟨19200, by norm_num, fun m n hm hmn ↦ ?_⟩
-  have h := mixingTime_glauberGridColoringMatrix_le_min_max hm (hm.trans hmn)
-  rwa [min_eq_left hmn, max_eq_right hmn] at h
 
 end GlauberMixing
 
