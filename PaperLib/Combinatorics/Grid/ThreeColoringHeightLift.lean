@@ -292,9 +292,53 @@ theorem IsHeightLift.eq_heightLift {c : (rectGridGraph m n).Coloring (Fin 3)}
 
 /-- Normalized height functions on the grid: height functions whose corner value lies in
 $\{0, 1, 2\}$. -/
-abbrev NormalizedGridHeight (hm : 0 < m) (hn : 0 < n) : Type :=
-  {h : Fin m × Fin n → ℤ //
-    IsHeightFn (rectGridGraph m n) h ∧ 0 ≤ h (gridCorner hm hn) ∧ h (gridCorner hm hn) < 3}
+structure NormalizedGridHeight (hm : 0 < m) (hn : 0 < n) where
+  /-- Underlying integer-valued function on grid cells. -/
+  toFun : Fin m × Fin n → ℤ
+  /-- Unit-step height condition along every edge of `Combinatorics.Grid.rectGridGraph`. -/
+  isHeight' : IsHeightFn (rectGridGraph m n) toFun
+  /-- The corner value is nonnegative. -/
+  corner_nonneg' : 0 ≤ toFun (gridCorner hm hn)
+  /-- The corner value is less than $3$. -/
+  corner_lt_three' : toFun (gridCorner hm hn) < 3
+
+/-- Function-like coercion from `Combinatorics.Grid.NormalizedGridHeight` to
+$\mathrm{Fin}\,m \times \mathrm{Fin}\,n \to \mathbb{Z}$. -/
+instance instDFunLikeNormalizedGridHeight (hm : 0 < m) (hn : 0 < n) :
+    DFunLike (NormalizedGridHeight hm hn) (Fin m × Fin n) (fun _ ↦ ℤ) where
+  coe := NormalizedGridHeight.toFun
+  coe_injective f g h := by cases f; cases g; congr
+
+namespace NormalizedGridHeight
+
+variable {hm : 0 < m} {hn : 0 < n}
+
+/-- Coercion of a `Combinatorics.Grid.NormalizedGridHeight` constructed via `mk` recovers the
+underlying function. -/
+@[simp, grind =] lemma coe_mk (f : Fin m × Fin n → ℤ) (hf : IsHeightFn (rectGridGraph m n) f)
+    (h₀ : 0 ≤ f (gridCorner hm hn)) (h₃ : f (gridCorner hm hn) < 3) :
+    ⇑(mk f hf h₀ h₃ : NormalizedGridHeight hm hn) = f := rfl
+
+/-- The `toFun` projection equals the function coercion. -/
+lemma toFun_eq_coe (h : NormalizedGridHeight hm hn) : h.toFun = ⇑h := rfl
+
+/-- Pointwise extensionality for `Combinatorics.Grid.NormalizedGridHeight`. -/
+@[ext] theorem ext {h₁ h₂ : NormalizedGridHeight hm hn} (H : ∀ v, h₁ v = h₂ v) : h₁ = h₂ :=
+  DFunLike.ext h₁ h₂ H
+
+/-- A normalized height function is a height function. -/
+lemma isHeight (h : NormalizedGridHeight hm hn) : IsHeightFn (rectGridGraph m n) h :=
+  h.isHeight'
+
+/-- The corner value of a normalized height function is nonnegative. -/
+lemma corner_nonneg (h : NormalizedGridHeight hm hn) : 0 ≤ h (gridCorner hm hn) :=
+  h.corner_nonneg'
+
+/-- The corner value of a normalized height function is less than $3$. -/
+lemma corner_lt_three (h : NormalizedGridHeight hm hn) : h (gridCorner hm hn) < 3 :=
+  h.corner_lt_three'
+
+end NormalizedGridHeight
 
 /-- Proper $3$-colorings of a nonempty grid are in bijection with normalized height functions:
 lift with `Combinatorics.Grid.heightLift`, and reduce modulo $3$ with
@@ -304,24 +348,27 @@ lift with `Combinatorics.Grid.heightLift`, and reduce modulo $3$ with
   toFun c := ⟨heightLift c, isHeightFn_heightLift c, by
     have hb := (c (gridCorner hm hn)).isLt
     rw [heightLift_gridCorner]
+    omega, by
+    have hb := (c (gridCorner hm hn)).isLt
+    rw [heightLift_gridCorner]
     omega⟩
-  invFun h := heightColoring h.val h.property.left
+  invFun h := heightColoring h h.isHeight
   left_inv c := heightColoring_heightLift c
-  right_inv h := Subtype.ext
-    ((isHeightLift_heightColoring h.val h.property.left).eq_heightLift hm hn
-      h.property.right.left h.property.right.right).symm
+  right_inv h := NormalizedGridHeight.ext fun u ↦ congrFun
+    ((isHeightLift_heightColoring h h.isHeight).eq_heightLift hm hn
+      h.corner_nonneg h.corner_lt_three).symm u
 
 /-- The forward map of `Combinatorics.Grid.gridColoringEquivHeight` is the explicit lift. -/
 @[simp]
 lemma gridColoringEquivHeight_apply_coe (hm : 0 < m) (hn : 0 < n)
     (c : (rectGridGraph m n).Coloring (Fin 3)) :
-    (gridColoringEquivHeight hm hn c).val = heightLift c := rfl
+    ⇑(gridColoringEquivHeight hm hn c) = heightLift c := rfl
 
 /-- The inverse map of `Combinatorics.Grid.gridColoringEquivHeight` reduces modulo $3$. -/
 @[simp]
 lemma gridColoringEquivHeight_symm_apply (hm : 0 < m) (hn : 0 < n)
     (h : NormalizedGridHeight hm hn) :
-    (gridColoringEquivHeight hm hn).symm h = heightColoring h.val h.property.left := rfl
+    (gridColoringEquivHeight hm hn).symm h = heightColoring h h.isHeight := rfl
 
 end Normalized
 
