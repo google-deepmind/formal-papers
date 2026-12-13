@@ -5,7 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Probability.MarkovChain.GlauberGridDrift
+public import PaperLib.Probability.MarkovChain.Glauber.GlauberGridDrift
 
 /-!
 # Drift Near the Disagreement

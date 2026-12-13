@@ -5,7 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Probability.MarkovChain.GlauberGridTowerChain
+public import PaperLib.Probability.MarkovChain.Glauber.GlauberGridTowerChain
 
 /-!
 # Drift of the Coupled Chain with Tower Moves

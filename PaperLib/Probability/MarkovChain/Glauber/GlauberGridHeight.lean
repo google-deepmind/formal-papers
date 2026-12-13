@@ -6,7 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Probability.MarkovChain.GlauberGridColoring
-public import PaperLib.Combinatorics.Grid.ThreeColoringHeightLift
+public import PaperLib.Combinatorics.Grid.Three.ThreeColoringHeightLift
 
 /-!
 # Glauber Dynamics on Grid $3$-Colorings in Height Coordinates

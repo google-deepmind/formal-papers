@@ -5,13 +5,14 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Probability.MarkovChain.GlauberGridPath
-import PaperLib.Probability.MarkovChain.GlauberGridComparison
+public import PaperLib.Probability.MarkovChain.Glauber.GlauberGridPath
+import PaperLib.Probability.MarkovChain.Glauber.GlauberGridComparison
 
 /-!
 # Glauber dynamics on $3$-colorings of a path
 
-Each move of the suffix-shift chain of `PaperLib.Probability.MarkovChain.GlauberGridPath` is a
+Each move of the suffix-shift chain of
+`PaperLib.Probability.MarkovChain.Glauber.GlauberGridPath` is a
 run of at most $4 n + 4$ single-cell flips. A move comes from at most $3$ seeds, and the runs of
 all moves pass through a given flip at most $8 (n + 2)$ times. A path-comparison argument then
 transfers the spectral gap of the suffix-shift chain to Glauber dynamics. For $n \ge 2$ the

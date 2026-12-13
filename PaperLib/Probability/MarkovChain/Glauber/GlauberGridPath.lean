@@ -17,7 +17,7 @@ first cell and the differences between consecutive cells. The *suffix-shift chai
 these $n$ coordinates uniformly and resamples it, which shifts all colors from that cell on. Its
 grand coupling contracts the number of differing coordinates by a factor $1 - 1/n$ per step, so
 its relaxation time is at most $2 n + 1$. Each of its moves is a run of at most $4 n + 4$
-single-cell flips. `PaperLib.Probability.MarkovChain.GlauberGridPathMixing` compares it with
+single-cell flips. `PaperLib.Probability.MarkovChain.Glauber.GlauberGridPathMixing` compares it with
 Glauber dynamics.
 
 ## Main definitions

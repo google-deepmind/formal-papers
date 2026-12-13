@@ -6,7 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Combinatorics.SimpleGraph.Recoloring
-public import PaperLib.Probability.MarkovChain.GlauberGridHeight
+public import PaperLib.Probability.MarkovChain.Glauber.GlauberGridHeight
 
 /-!
 # The Recoloring Distance on Grid $3$-Colorings

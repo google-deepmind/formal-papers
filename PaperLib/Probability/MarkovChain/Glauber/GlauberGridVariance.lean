@@ -5,8 +5,8 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Probability.MarkovChain.GlauberGridTowerChain
-import PaperLib.Probability.MarkovChain.GlauberGridLocalDrift
+public import PaperLib.Probability.MarkovChain.Glauber.GlauberGridTowerChain
+import PaperLib.Probability.MarkovChain.Glauber.GlauberGridLocalDrift
 
 /-!
 # Variance of the Coupled Chain with Tower Moves

@@ -5,10 +5,10 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Probability.MarkovChain.GlauberGridTowerChain
+public import PaperLib.Probability.MarkovChain.Glauber.GlauberGridTowerChain
 public import PaperLib.Probability.MarkovChain.PathComparison
 public import PaperLib.Probability.MarkovChain.GlauberGridColoring
-import PaperLib.Probability.MarkovChain.GlauberGridVariance
+import PaperLib.Probability.MarkovChain.Glauber.GlauberGridVariance
 
 /-!
 # Comparing the tower chain with Glauber dynamics

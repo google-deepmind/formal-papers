@@ -5,7 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Probability.MarkovChain.GlauberGridDistance
+public import PaperLib.Probability.MarkovChain.Glauber.GlauberGridDistance
 
 /-!
 # Tower Moves on Grid $3$-Colorings

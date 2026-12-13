@@ -5,7 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Probability.MarkovChain.GlauberGridTower
+public import PaperLib.Probability.MarkovChain.Glauber.GlauberGridTower
 public import PaperLib.Probability.MarkovChain.SeedCoupling
 
 /-!

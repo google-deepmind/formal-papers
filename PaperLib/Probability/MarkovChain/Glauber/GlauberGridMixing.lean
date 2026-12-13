@@ -6,9 +6,9 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Probability.MarkovChain.GlauberGridColoring
-import PaperLib.Probability.MarkovChain.GlauberGridComparison
-import PaperLib.Probability.MarkovChain.GlauberGridPathMixing
-import PaperLib.Probability.MarkovChain.GlauberGridTranspose
+import PaperLib.Probability.MarkovChain.Glauber.GlauberGridComparison
+import PaperLib.Probability.MarkovChain.Glauber.GlauberGridPathMixing
+import PaperLib.Probability.MarkovChain.Glauber.GlauberGridTranspose
 
 /-!
 # Assembling the Goldberg–Martin–Paterson bound
