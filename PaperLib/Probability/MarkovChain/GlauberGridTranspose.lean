@@ -21,8 +21,6 @@ moves, so single-site Glauber dynamics on $3$-colorings has the same mixing time
 
 ## Main results
 
-- `ProbabilityTheory.mixingTime_submatrix_equiv`: relabeling the states of a chain along an
-  equivalence does not change its mixing time.
 - `ProbabilityTheory.mixingTime_glauberGridColoringMatrix_comm`: the Glauber mixing time on the
   $m \times n$ grid equals the one on the $n \times m$ grid.
 
@@ -39,58 +37,6 @@ open scoped BigOperators Matrix
 open Finset
 
 namespace ProbabilityTheory
-
-section Relabel
-
-variable {S T : Type*} [Fintype S] [Fintype T] [DecidableEq S] [DecidableEq T]
-
-/-- Powers commute with relabeling along an equivalence. -/
-lemma submatrix_pow_equiv (e : S ≃ T) (P : Matrix T T ℝ) (t : ℕ) :
-    (P.submatrix e e) ^ t = (P ^ t).submatrix e e := by
-  induction t with
-  | zero => simp
-  | succ t ih => rw [pow_succ, ih, Matrix.submatrix_mul_equiv, ← pow_succ]
-
-omit [DecidableEq S] [DecidableEq T] in
-/-- Total-variation distance does not change under relabeling. -/
-lemma tvDistVec_comp_equiv (e : S ≃ T) (μ ν : T → ℝ) :
-    tvDistVec (μ ∘ e) (ν ∘ e) = tvDistVec μ ν := by
-  rw [tvDistVec_apply, tvDistVec_apply]
-  congr 1
-  exact Equiv.sum_comp e fun x ↦ |μ x - ν x|
-
-omit [DecidableEq S] [DecidableEq T] in
-/-- A probability vector relabeled along an equivalence is a probability vector. -/
-lemma isProbDist_comp_equiv (e : S ≃ T) {ν : T → ℝ} (h : IsProbDist ν) :
-    IsProbDist (ν ∘ e) := by
-  rw [isProbDist_def] at h ⊢
-  refine ⟨fun x ↦ h.left (e x), ?_⟩
-  rw [← h.right]
-  exact Equiv.sum_comp e ν
-
-/-- The worst-case total-variation distance does not change under relabeling. -/
-lemma maxTvDist_submatrix_equiv (e : S ≃ T) (P : Matrix T T ℝ) (π : T → ℝ) (t : ℕ) :
-    (P.submatrix e e).maxTvDist (π ∘ e) t = P.maxTvDist π t := by
-  rw [Matrix.maxTvDist_def, Matrix.maxTvDist_def]
-  congr 1
-  ext r
-  simp only [Set.mem_ofPred_eq, submatrix_pow_equiv, Matrix.submatrix_vecMul_equiv,
-    tvDistVec_comp_equiv]
-  constructor
-  · rintro ⟨ν, hν, rfl⟩
-    exact ⟨ν ∘ e.symm, isProbDist_comp_equiv e.symm hν, rfl⟩
-  · rintro ⟨ν, hν, rfl⟩
-    refine ⟨ν ∘ e, isProbDist_comp_equiv e hν, ?_⟩
-    congr 2
-    ext x
-    simp
-
-/-- Relabeling the states of a chain along an equivalence does not change its mixing time. -/
-theorem mixingTime_submatrix_equiv (e : S ≃ T) (P : Matrix T T ℝ) (π : T → ℝ) (ε : ℝ) :
-    (P.submatrix e e).mixingTime (π ∘ e) ε = P.mixingTime π ε := by
-  simp only [Matrix.mixingTime_def, maxTvDist_submatrix_equiv]
-
-end Relabel
 
 section Transpose
 
