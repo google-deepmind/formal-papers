@@ -388,6 +388,171 @@ private theorem cover_card_le_four {ie iE jE ga gb i₁ i₂ : Sym2 V → V} {x 
         card_filter_eq_zero_iff.mpr fun e he h ↦ (hout h).right (ha4 e he)]
       omega
 
+/-- At each vertex `i` there is a permutation that maps the `J`-neighbours of `i` to themselves,
+moves each of them when `i` has at least two, and sends `x i` to `y i` at a cover vertex. -/
+private theorem exists_cover_perm {x y : V → V} {NC : Finset V}
+    (hNC : ∀ i ∈ NC, i ∉ J ∧ x i ∈ nJ E J i ∧ y i ∈ nJ E J i ∧ x i ≠ y i) (i : V) :
+    ∃ σ : Equiv.Perm V, (∀ t ∈ nJ E J i, σ t ∈ nJ E J i ∧
+      σ.symm t ∈ nJ E J i ∧ (2 ≤ (nJ E J i).card → σ t ≠ t)) ∧ (i ∈ NC → σ (x i) = y i) := by
+  by_cases h : i ∈ NC
+  · obtain ⟨-, hx, hy, hxy⟩ := hNC i h
+    obtain ⟨σ, hσx, hσT⟩ := exists_perm_fpf hx hy hxy
+    exact ⟨σ, fun t ht ↦ ⟨(hσT t ht).left, (hσT t ht).right.left, fun _ ↦ (hσT t ht).right.right⟩,
+      fun _ ↦ hσx⟩
+  · by_cases h2 : 2 ≤ (nJ E J i).card
+    · obtain ⟨x', hx, y', hy, hxy⟩ := one_lt_card.mp h2
+      obtain ⟨σ, -, hσT⟩ := exists_perm_fpf hx hy hxy
+      exact ⟨σ, fun t ht ↦
+          ⟨(hσT t ht).left, (hσT t ht).right.left, fun _ ↦ (hσT t ht).right.right⟩,
+        fun h' ↦ absurd h' h⟩
+    · exact ⟨1, fun t ht ↦ ⟨ht, ht, fun h' ↦ absurd h' h2⟩, fun h' ↦ absurd h' h⟩
+
+/-- The condition on `ψ` in the covering step: at each `j ∈ J`, the `edgesJ3` edges ending at
+`j` are at most the paths of the covering family that start or end at `j`. -/
+private theorem cover_jEnd_card_le {x y : V → V} {NC : Finset V} {σ : V → Equiv.Perm V}
+    {P₁ : Finset (V × V)} {P₂ : Finset (Sym2 V)} {i₁ i₂ : Sym2 V → V} (hJ : IsGood E J)
+    (hσ : ∀ i, (∀ t ∈ nJ E J i, σ i t ∈ nJ E J i ∧ (σ i).symm t ∈ nJ E J i ∧
+      (2 ≤ (nJ E J i).card → σ i t ≠ t)) ∧ (i ∈ NC → σ i (x i) = y i))
+    (mem_P₁ : ∀ {p : V × V}, p ∈ P₁ ↔ p.fst ∉ J ∧ 2 ≤ (nJ E J p.fst).card ∧
+      p.snd ∈ nJ E J p.fst ∧ ¬ (p.fst ∈ NC ∧ p.snd = x p.fst))
+    (hwit : ∀ j ∈ J, (privN E J j).Nonempty →
+      (∃ o ∈ nOut E J j, 2 ≤ (nJ E J o).card ∧ (o ∉ NC ∨ (j ≠ x o ∧ j ≠ y o))) ∨
+      ∃ e ∈ P₂, y (i₁ e) = j ∨ y (i₂ e) = j) (j : V) :
+    ((edgesJ3 E J).filter fun e ↦ jEnd J e = j).card ≤
+      (P₁.filter fun p ↦ p.snd = j).card + (P₂.filter fun e ↦ y (i₁ e) = j).card +
+        ((P₁.filter fun p ↦ σ p.fst p.snd = j).card + (P₂.filter fun e ↦ y (i₂ e) = j).card) := by
+  by_cases hjJ : j ∉ J
+  · rw [(card_filter_eq_zero_iff (p := fun e ↦ jEnd J e = j)).mpr
+      fun e he h ↦ hjJ (h ▸ (jEnd_spec he).left)]
+    exact Nat.zero_le _
+  push Not at hjJ
+  have h₁ : ((edgesJ3 E J).filter fun e ↦ jEnd J e = j).card ≤ (nOut E J j).card := by
+    refine (card_le_card fun e he ↦ ?_).trans (card_image_le (f := fun o ↦ s(j, o)))
+    obtain ⟨he, hje⟩ := mem_filter.mp he
+    obtain ⟨-, o, ho, hoe⟩ := jEnd_spec he
+    rw [hje] at hoe
+    exact mem_image.mpr ⟨o, mem_nOut.mpr ⟨ho, hoe ▸ (mem_edgesJ3.mp he).left⟩, hoe.symm⟩
+  set F₁ := (nOut E J j).filter fun o ↦ 2 ≤ (nJ E J o).card with hF₁
+  set F₂ := (nOut E J j).filter fun o ↦ ¬ 2 ≤ (nJ E J o).card with hF₂
+  have hsplit : F₁.card + F₂.card = (nOut E J j).card :=
+    card_filter_add_card_filter_not _
+  have hjo : ∀ o ∈ nOut E J j, j ∈ nJ E J o := fun o ho ↦
+    mem_nJ.mpr ⟨hjJ, by rw [Sym2.eq_swap]; exact (mem_nOut.mp ho).right⟩
+  have hF₂priv : F₂ ⊆ privN E J j := by
+    intro o ho
+    obtain ⟨ho, hc⟩ := mem_filter.mp ho
+    refine mem_privN.mpr ⟨(mem_nOut.mp ho).left, (mem_nOut.mp ho).right,
+      eq_singleton_iff_unique_mem.mpr ⟨hjo o ho, fun x hx ↦ ?_⟩⟩
+    exact card_le_one.mp (by omega) x hx j (hjo o ho)
+  have hF₂le : F₂.card ≤ 1 := (card_le_card hF₂priv).trans (hJ.priv j hjJ)
+  set FA := F₁.filter fun o ↦ (o, j) ∈ P₁
+  set FB := F₁.filter fun o ↦ (o, (σ o).symm j) ∈ P₁
+  have hA : FA.card ≤ (P₁.filter fun p ↦ p.snd = j).card :=
+    card_le_card_of_injOn (fun o ↦ (o, j)) (by
+      intro o ho; exact mem_filter.mpr ⟨(mem_filter.mp ho).right, rfl⟩)
+      (fun o _ o' _ h ↦ (Prod.mk.inj h).left)
+  have hB : FB.card ≤ (P₁.filter fun p ↦ σ p.fst p.snd = j).card :=
+    card_le_card_of_injOn (fun o ↦ (o, (σ o).symm j)) (by
+      intro o ho; exact mem_filter.mpr ⟨(mem_filter.mp ho).right, Equiv.apply_symm_apply _ _⟩)
+      (fun o _ o' _ h ↦ (Prod.mk.inj h).left)
+  have hbase : ∀ o ∈ F₁, ∀ t ∈ nJ E J o, ((o, t) ∈ P₁ ↔ ¬ (o ∈ NC ∧ t = x o)) := by
+    intro o ho t ht
+    obtain ⟨ho, hc⟩ := mem_filter.mp ho
+    simp only [mem_P₁]
+    exact ⟨fun h ↦ h.right.right.right, fun h ↦ ⟨(mem_nOut.mp ho).left, hc, ht, h⟩⟩
+  have hsymm : ∀ o ∈ F₁, (σ o).symm j ∈ nJ E J o := fun o ho ↦
+    ((hσ o).left j (hjo o (mem_filter.mp ho).left)).right.left
+  have hcovAB : F₁ ⊆ FA ∪ FB := by
+    intro o ho
+    suffices h' : (o, j) ∈ P₁ ∨ (o, (σ o).symm j) ∈ P₁ by
+      rcases h' with h' | h'
+      · exact mem_union_left _ (mem_filter.mpr ⟨ho, h'⟩)
+      · exact mem_union_right _ (mem_filter.mpr ⟨ho, h'⟩)
+    rw [hbase o ho j (hjo o (mem_filter.mp ho).left), hbase o ho _ (hsymm o ho)]
+    by_contra h
+    push Not at h
+    obtain ⟨⟨-, hjx⟩, -, hjx'⟩ := h
+    have hfix := ((hσ o).left j (hjo o (mem_filter.mp ho).left)).right.right
+        (mem_filter.mp ho).right
+    apply hfix
+    rw [← hjx] at hjx'
+    rw [Equiv.symm_apply_eq] at hjx'
+    exact hjx'.symm
+  have hAB := (card_le_card hcovAB).trans (card_union_le _ _)
+  by_cases hF₂0 : F₂.card = 0
+  · omega
+  · have hpriv : (privN E J j).Nonempty := by
+      obtain ⟨o, ho⟩ := card_pos.mp (Nat.pos_of_ne_zero hF₂0)
+      exact ⟨o, hF₂priv ho⟩
+    rcases hwit j hjJ hpriv with ⟨o, ho, ho2, hoc⟩ | ⟨e, he, hej⟩
+    · have hoF : o ∈ F₁ := mem_filter.mpr ⟨ho, ho2⟩
+      have hoA : o ∈ FA := mem_filter.mpr ⟨hoF, (hbase o hoF j (hjo o ho)).mpr fun h ↦ by
+        rcases hoc with h' | h'
+        · exact h' h.left
+        · exact h'.left h.right⟩
+      have hoB : o ∈ FB := mem_filter.mpr ⟨hoF, (hbase o hoF _ (hsymm o hoF)).mpr fun h ↦ by
+        rcases hoc with h' | h'
+        · exact h' h.left
+        · apply h'.right
+          rw [← (hσ o).right h.left, ← h.right, Equiv.apply_symm_apply]⟩
+      have hI : 1 ≤ (FA ∩ FB).card := card_pos.mpr ⟨o, mem_inter.mpr ⟨hoA, hoB⟩⟩
+      have hU := card_union_add_card_inter FA FB
+      have hcU := card_le_card hcovAB
+      omega
+    · have hC : 1 ≤ (P₂.filter fun e ↦ y (i₁ e) = j).card +
+          (P₂.filter fun e ↦ y (i₂ e) = j).card := by
+        rcases hej with h | h
+        · have := (card_pos (s := P₂.filter fun e ↦ y (i₁ e) = j)).mpr
+            ⟨e, mem_filter.mpr ⟨he, h⟩⟩
+          omega
+        · have := (card_pos (s := P₂.filter fun e ↦ y (i₂ e) = j)).mpr
+            ⟨e, mem_filter.mpr ⟨he, h⟩⟩
+          omega
+      omega
+
+/-- An edge of `edgesJ1 E J` gets multiplicity `0` in the covering family of `algCh_four_of_data`:
+each path and triangle of the family meets `J` or runs along an isolated edge of `G - J`. -/
+private theorem cover_count_edgesJ1_eq_zero {ie iE jE ga gb i₁ i₂ : Sym2 V → V} {y : V → V}
+    {NC : Finset V} {σ : V → Equiv.Perm V} {P₁ : Finset (V × V)} {P₂ : Finset (Sym2 V)}
+    (C : Sym2 V → ℕ)
+    (hC : ∀ f, C f =
+      ((edgesJ2 E J).filter fun e ↦ s(iE e, jE e) = f).card +
+        2 * ((P₁.filter fun p ↦ s(p.snd, p.fst) = f).card +
+          (P₁.filter fun p ↦ s(p.fst, σ p.fst p.snd) = f).card +
+          (P₂.filter fun e ↦ s(y (i₁ e), i₁ e) = f).card +
+          (P₂.filter fun e ↦ s(i₁ e, i₂ e) = f).card +
+          (P₂.filter fun e ↦ s(i₂ e, y (i₂ e)) = f).card) +
+        (((edgesJ4 E J).filter fun e ↦ s(ga e, gb e) = f).card +
+          ((edgesJ4 E J).filter fun e ↦ s(gb e, ie e) = f).card +
+          ((edgesJ4 E J).filter fun e ↦ s(ie e, ga e) = f).card))
+    (hab : ∀ e, s(ga e, gb e) = e) (hyJ : ∀ i ∈ NC, y i ∈ J)
+    (hjEJ : ∀ e ∈ edgesJ2 E J, jE e ∈ J)
+    (hP₂ : ∀ e ∈ P₂, e ∈ edgesJ2 E J ∧ s(i₁ e, i₂ e) = e ∧ i₁ e ∈ NC ∧ i₂ e ∈ NC ∧
+      y (i₁ e) ≠ y (i₂ e) ∧ ∀ g ∈ edgesJ4 E J, ie g ≠ i₁ e ∧ ie g ≠ i₂ e)
+    (hP2 : ∀ p ∈ P₁, p.snd ∈ J) (hP3 : ∀ p ∈ P₁, σ p.fst p.snd ∈ J) {f : Sym2 V}
+    (hf : f ∈ edgesJ1 E J) : C f = 0 := by
+  have ha4 : ∀ e ∈ edgesJ4 E J, ga e ∈ J := fun e he ↦ (mem_edgesJ4.mp he).right _ (by
+    have h := Sym2.mem_mk_left (ga e) (gb e); rwa [hab e] at h)
+  have hb4 : ∀ e ∈ edgesJ4 E J, gb e ∈ J := fun e he ↦ (mem_edgesJ4.mp he).right _ (by
+    have h := Sym2.mem_mk_right (ga e) (gb e); rwa [hab e] at h)
+  have hout : ∀ w ∈ f, w ∉ J := (mem_outEdges.mp (mem_edgesJ1.mp hf).left).right
+  have hin : ∀ {u w : V}, s(u, w) = f → u ∉ J ∧ w ∉ J := fun h ↦
+    ⟨hout _ (h ▸ Sym2.mem_mk_left _ _), hout _ (h ▸ Sym2.mem_mk_right _ _)⟩
+  have hmid : ∀ e ∈ P₂, s(i₁ e, i₂ e) ≠ f := fun e he h ↦ by
+    rw [(hP₂ e he).right.left] at h
+    subst h
+    exact (mem_edgesJ1.mp hf).right (mem_edgesJ2.mp (hP₂ e he).left).right
+  simp only [hC, card_filter_eq_zero_iff.mpr fun e he h ↦ (hin h).right (hjEJ e he),
+    card_filter_eq_zero_iff.mpr fun r hr h ↦ (hin h).left (hP2 r hr),
+    card_filter_eq_zero_iff.mpr fun r hr h ↦ (hin h).right (hP3 r hr),
+    card_filter_eq_zero_iff.mpr fun e he h ↦ (hin h).left (hyJ _ (hP₂ e he).right.right.left),
+    card_filter_eq_zero_iff.mpr fun e he h ↦ hmid e he h,
+    card_filter_eq_zero_iff.mpr fun e he h ↦
+      (hin h).right (hyJ _ (hP₂ e he).right.right.right.left),
+    card_filter_eq_zero_iff.mpr fun e he h ↦ (hin h).left (ha4 e he),
+    card_filter_eq_zero_iff.mpr fun e he h ↦ (hin h).left (hb4 e he),
+    card_filter_eq_zero_iff.mpr fun e he h ↦ (hin h).right (ha4 e he)]
+
 /-- The covering step of [Zhu2022, Lemma 9]: abstract vertex data giving a covering family with edge
 multiplicities at most `4`. -/
 theorem algCh_four_of_data (hE : ∀ e ∈ E, ¬ e.IsDiag) (hJ : IsGood E J) (h₁ : AlgCh (edgesJ1 E J) 4)
@@ -411,32 +576,8 @@ theorem algCh_four_of_data (hE : ∀ e ∈ E, ¬ e.IsDiag) (hJ : IsGood E J) (h�
   set ga : Sym2 V → V := fun e ↦ (Quot.out e).fst with hga
   set gb : Sym2 V → V := fun e ↦ (Quot.out e).snd with hgb
   have hab : ∀ e, s(ga e, gb e) = e := Sym2.mk_fst_out_snd_out
-  have ha4 : ∀ e ∈ edgesJ4 E J, ga e ∈ J := fun e he ↦
-    (mem_edgesJ4.mp he).right _ (Sym2.out_fst_mem e)
-  have hb4 : ∀ e ∈ edgesJ4 E J, gb e ∈ J := fun e he ↦
-    (mem_edgesJ4.mp he).right _ (Sym2.out_snd_mem e)
-  have habne : ∀ e ∈ edgesJ4 E J, ga e ≠ gb e := fun e he h ↦
-    ne_of_forall_not_isDiag hE (by rw [hab e]; exact (mem_edgesJ4.mp he).left) h
-  have hNC2 : ∀ i ∈ NC, 2 ≤ (nJ E J i).card := fun i hi ↦
-    one_lt_card.mpr
-        ⟨x i, (hNC i hi).right.left, y i, (hNC i hi).right.right.left, (hNC i hi).right.right.right⟩
   -- the permutations
-  have hσ : ∀ i, ∃ σ : Equiv.Perm V, (∀ t ∈ nJ E J i, σ t ∈ nJ E J i ∧
-      σ.symm t ∈ nJ E J i ∧ (2 ≤ (nJ E J i).card → σ t ≠ t)) ∧ (i ∈ NC → σ (x i) = y i) := by
-    intro i
-    by_cases h : i ∈ NC
-    · obtain ⟨-, hx, hy, hxy⟩ := hNC i h
-      obtain ⟨σ, hσx, hσT⟩ := exists_perm_fpf hx hy hxy
-      exact ⟨σ, fun t ht ↦ ⟨(hσT t ht).left, (hσT t ht).right.left, fun _ ↦ (hσT t ht).right.right⟩,
-        fun _ ↦ hσx⟩
-    · by_cases h2 : 2 ≤ (nJ E J i).card
-      · obtain ⟨x', hx, y', hy, hxy⟩ := one_lt_card.mp h2
-        obtain ⟨σ, -, hσT⟩ := exists_perm_fpf hx hy hxy
-        exact ⟨σ, fun t ht ↦
-            ⟨(hσT t ht).left, (hσT t ht).right.left, fun _ ↦ (hσT t ht).right.right⟩,
-          fun h' ↦ absurd h' h⟩
-      · exact ⟨1, fun t ht ↦ ⟨ht, ht, fun h' ↦ absurd h' h2⟩, fun h' ↦ absurd h' h⟩
-  choose σ hσ using hσ
+  choose σ hσ using exists_cover_perm (J := J) hNC
   -- the paths
   set P₁ : Finset (V × V) := ((E.biUnion Sym2.toFinset) ×ˢ J).filter fun p ↦
     p.fst ∉ J ∧ 2 ≤ (nJ E J p.fst).card ∧
@@ -460,12 +601,7 @@ theorem algCh_four_of_data (hE : ∀ e ∈ E, ¬ e.IsDiag) (hJ : IsGood E J) (h�
   have hP1 : ∀ p ∈ P₁, p.fst ∉ J := fun p hp ↦ (mem_P₁.mp hp).left
   have hP2 : ∀ p ∈ P₁, p.snd ∈ J := fun p hp ↦ (mem_nJ.mp (mem_P₁.mp hp).right.right.left).left
   have hP3 : ∀ p ∈ P₁, σ p.fst p.snd ∈ J := fun p hp ↦ (mem_nJ.mp (hσJ p hp)).left
-  have hie4 : ∀ e ∈ edgesJ4 E J, ie e ∉ J := fun e he ↦ (hie e he).left
-  have hNCJ : ∀ i ∈ NC, i ∉ J := fun i hi ↦ (hNC i hi).left
-  have hxJ : ∀ i ∈ NC, x i ∈ J := fun i hi ↦ (mem_nJ.mp (hNC i hi).right.left).left
   have hyJ : ∀ i ∈ NC, y i ∈ J := fun i hi ↦ (mem_nJ.mp (hNC i hi).right.right.left).left
-  have hiE2 : ∀ e ∈ edgesJ2 E J, iE e ∉ J := fun e he ↦
-    (mem_outEdges.mp (mem_edgesJ2.mp he).left).right _ (hiE e he)
   have hjEJ : ∀ e ∈ edgesJ2 E J, jE e ∈ J := fun e he ↦ (mem_nJ.mp (hjE e he)).left
   have hP₂E : ∀ e ∈ P₂, e ∈ E := fun e he ↦
     (mem_outEdges.mp (mem_edgesJ2.mp (hP₂ e he).left).left).left
@@ -522,98 +658,7 @@ theorem algCh_four_of_data (hE : ∀ e ∈ E, ¬ e.IsDiag) (hJ : IsGood E J) (h�
     simp only [Finsupp.finsetSum_apply, Finsupp.add_apply, Finsupp.single_apply,
       sum_add_distrib, sum_boole, Nat.cast_id, P, sum_disjSum, hend₁, hend₂, st,
       Sum.elim_inl, Sum.elim_inr]
-    -- `simp only` leaves the counts as `Finset.card` of filters; restate them by name.
-    change ((edgesJ3 E J).filter fun e ↦ jEnd J e = j).card ≤
-      (P₁.filter fun p ↦ p.snd = j).card + (P₂.filter fun e ↦ y (i₁ e) = j).card +
-        ((P₁.filter fun p ↦ σ p.fst p.snd = j).card + (P₂.filter fun e ↦ y (i₂ e) = j).card)
-    by_cases hjJ : j ∉ J
-    · rw [(card_filter_eq_zero_iff (p := fun e ↦ jEnd J e = j)).mpr
-        fun e he h ↦ hjJ (h ▸ (jEnd_spec he).left)]
-      exact Nat.zero_le _
-    push Not at hjJ
-    have h₁ : ((edgesJ3 E J).filter fun e ↦ jEnd J e = j).card ≤ (nOut E J j).card := by
-      refine (card_le_card fun e he ↦ ?_).trans (card_image_le (f := fun o ↦ s(j, o)))
-      obtain ⟨he, hje⟩ := mem_filter.mp he
-      obtain ⟨-, o, ho, hoe⟩ := jEnd_spec he
-      rw [hje] at hoe
-      exact mem_image.mpr ⟨o, mem_nOut.mpr ⟨ho, hoe ▸ (mem_edgesJ3.mp he).left⟩, hoe.symm⟩
-    set F₁ := (nOut E J j).filter fun o ↦ 2 ≤ (nJ E J o).card with hF₁
-    set F₂ := (nOut E J j).filter fun o ↦ ¬ 2 ≤ (nJ E J o).card with hF₂
-    have hsplit : F₁.card + F₂.card = (nOut E J j).card :=
-      card_filter_add_card_filter_not _
-    have hjo : ∀ o ∈ nOut E J j, j ∈ nJ E J o := fun o ho ↦
-      mem_nJ.mpr ⟨hjJ, by rw [Sym2.eq_swap]; exact (mem_nOut.mp ho).right⟩
-    have hF₂priv : F₂ ⊆ privN E J j := by
-      intro o ho
-      obtain ⟨ho, hc⟩ := mem_filter.mp ho
-      refine mem_privN.mpr ⟨(mem_nOut.mp ho).left, (mem_nOut.mp ho).right,
-        eq_singleton_iff_unique_mem.mpr ⟨hjo o ho, fun x hx ↦ ?_⟩⟩
-      exact card_le_one.mp (by omega) x hx j (hjo o ho)
-    have hF₂le : F₂.card ≤ 1 := (card_le_card hF₂priv).trans (hJ.priv j hjJ)
-    set FA := F₁.filter fun o ↦ (o, j) ∈ P₁
-    set FB := F₁.filter fun o ↦ (o, (σ o).symm j) ∈ P₁
-    have hA : FA.card ≤ (P₁.filter fun p ↦ p.snd = j).card :=
-      card_le_card_of_injOn (fun o ↦ (o, j)) (by
-        intro o ho; exact mem_filter.mpr ⟨(mem_filter.mp ho).right, rfl⟩)
-        (fun o _ o' _ h ↦ (Prod.mk.inj h).left)
-    have hB : FB.card ≤ (P₁.filter fun p ↦ σ p.fst p.snd = j).card :=
-      card_le_card_of_injOn (fun o ↦ (o, (σ o).symm j)) (by
-        intro o ho; exact mem_filter.mpr ⟨(mem_filter.mp ho).right, Equiv.apply_symm_apply _ _⟩)
-        (fun o _ o' _ h ↦ (Prod.mk.inj h).left)
-    have hbase : ∀ o ∈ F₁, ∀ t ∈ nJ E J o, ((o, t) ∈ P₁ ↔ ¬ (o ∈ NC ∧ t = x o)) := by
-      intro o ho t ht
-      obtain ⟨ho, hc⟩ := mem_filter.mp ho
-      simp only [mem_P₁]
-      exact ⟨fun h ↦ h.right.right.right, fun h ↦ ⟨(mem_nOut.mp ho).left, hc, ht, h⟩⟩
-    have hsymm : ∀ o ∈ F₁, (σ o).symm j ∈ nJ E J o := fun o ho ↦
-      ((hσ o).left j (hjo o (mem_filter.mp ho).left)).right.left
-    have hcovAB : F₁ ⊆ FA ∪ FB := by
-      intro o ho
-      suffices h' : (o, j) ∈ P₁ ∨ (o, (σ o).symm j) ∈ P₁ by
-        rcases h' with h' | h'
-        · exact mem_union_left _ (mem_filter.mpr ⟨ho, h'⟩)
-        · exact mem_union_right _ (mem_filter.mpr ⟨ho, h'⟩)
-      rw [hbase o ho j (hjo o (mem_filter.mp ho).left), hbase o ho _ (hsymm o ho)]
-      by_contra h
-      push Not at h
-      obtain ⟨⟨-, hjx⟩, -, hjx'⟩ := h
-      have hfix := ((hσ o).left j (hjo o (mem_filter.mp ho).left)).right.right
-          (mem_filter.mp ho).right
-      apply hfix
-      rw [← hjx] at hjx'
-      rw [Equiv.symm_apply_eq] at hjx'
-      exact hjx'.symm
-    have hAB := (card_le_card hcovAB).trans (card_union_le _ _)
-    by_cases hF₂0 : F₂.card = 0
-    · omega
-    · have hpriv : (privN E J j).Nonempty := by
-        obtain ⟨o, ho⟩ := card_pos.mp (Nat.pos_of_ne_zero hF₂0)
-        exact ⟨o, hF₂priv ho⟩
-      rcases hwit j hjJ hpriv with ⟨o, ho, ho2, hoc⟩ | ⟨e, he, hej⟩
-      · have hoF : o ∈ F₁ := mem_filter.mpr ⟨ho, ho2⟩
-        have hoA : o ∈ FA := mem_filter.mpr ⟨hoF, (hbase o hoF j (hjo o ho)).mpr fun h ↦ by
-          rcases hoc with h' | h'
-          · exact h' h.left
-          · exact h'.left h.right⟩
-        have hoB : o ∈ FB := mem_filter.mpr ⟨hoF, (hbase o hoF _ (hsymm o hoF)).mpr fun h ↦ by
-          rcases hoc with h' | h'
-          · exact h' h.left
-          · apply h'.right
-            rw [← (hσ o).right h.left, ← h.right, Equiv.apply_symm_apply]⟩
-        have hI : 1 ≤ (FA ∩ FB).card := card_pos.mpr ⟨o, mem_inter.mpr ⟨hoA, hoB⟩⟩
-        have hU := card_union_add_card_inter FA FB
-        have hcU := card_le_card hcovAB
-        omega
-      · have hC : 1 ≤ (P₂.filter fun e ↦ y (i₁ e) = j).card +
-            (P₂.filter fun e ↦ y (i₂ e) = j).card := by
-          rcases hej with h | h
-          · have := (card_pos (s := P₂.filter fun e ↦ y (i₁ e) = j)).mpr
-              ⟨e, mem_filter.mpr ⟨he, h⟩⟩
-            omega
-          · have := (card_pos (s := P₂.filter fun e ↦ y (i₂ e) = j)).mpr
-              ⟨e, mem_filter.mpr ⟨he, h⟩⟩
-            omega
-        omega
+    exact cover_jEnd_card_le hJ hσ mem_P₁ hwit j
   · rcases Sym2.mem_iff.mp (show w ∈ s(ga e, gb e) by rwa [hab e]) with rfl | rfl
     · exact (X_mem_edgeW_triangle _ _ _).left
     · exact (X_mem_edgeW_triangle _ _ _).right
@@ -626,22 +671,6 @@ theorem algCh_four_of_data (hE : ∀ e ∈ E, ¬ e.IsDiag) (hJ : IsGood E J) (h�
     simp [K₄, walkK_triangle, n₁, n₂, n₃]
   · intro f hf
     rw [hcovK f]
-    have hout : ∀ w ∈ f, w ∉ J := (mem_outEdges.mp (mem_edgesJ1.mp hf).left).right
-    have hin : ∀ {u w : V}, s(u, w) = f → u ∉ J ∧ w ∉ J := fun h ↦
-      ⟨hout _ (h ▸ Sym2.mem_mk_left _ _), hout _ (h ▸ Sym2.mem_mk_right _ _)⟩
-    have hmid : ∀ e ∈ P₂, s(i₁ e, i₂ e) ≠ f := fun e he h ↦ by
-      rw [(hP₂ e he).right.left] at h
-      subst h
-      exact (mem_edgesJ1.mp hf).right (mem_edgesJ2.mp (hP₂ e he).left).right
-    simp only [C, card_filter_eq_zero_iff.mpr fun e he h ↦ (hin h).right (hjEJ e he),
-      card_filter_eq_zero_iff.mpr fun r hr h ↦ (hin h).left (hP2 r hr),
-      card_filter_eq_zero_iff.mpr fun r hr h ↦ (hin h).right (hP3 r hr),
-      card_filter_eq_zero_iff.mpr fun e he h ↦ (hin h).left (hyJ _ (hP₂ e he).right.right.left),
-      card_filter_eq_zero_iff.mpr fun e he h ↦ hmid e he h,
-      card_filter_eq_zero_iff.mpr fun e he h ↦
-        (hin h).right (hyJ _ (hP₂ e he).right.right.right.left),
-      card_filter_eq_zero_iff.mpr fun e he h ↦ (hin h).left (ha4 e he),
-      card_filter_eq_zero_iff.mpr fun e he h ↦ (hin h).left (hb4 e he),
-      card_filter_eq_zero_iff.mpr fun e he h ↦ (hin h).right (ha4 e he)]
+    exact cover_count_edgesJ1_eq_zero C (fun _ ↦ rfl) hab hyJ hjEJ hP₂ hP2 hP3 hf
 
 end PaperLib.ZhuOneFive
