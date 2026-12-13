@@ -40,7 +40,7 @@ chain updates the color at $v$ to $k$; otherwise the configuration remains uncha
   the $2 \times 1$ grid is frozen and never mixes.
 -/
 
-@[expose] public section
+public section
 
 open scoped BigOperators Matrix
 open Finset
@@ -54,7 +54,7 @@ section ColoringFintype
 /-- Equivalence between proper $q$-colorings of `Combinatorics.Grid.rectGridGraph` $m$ $n$ and the
 subtype of maps $\mathrm{Fin}\,m \times \mathrm{Fin}\,n \to \mathrm{Fin}\,q$ assigning distinct
 colors to adjacent grid vertices. -/
-def gridColoringEquivSubtype (m n q : ℕ) :
+@[expose] def gridColoringEquivSubtype (m n q : ℕ) :
     (Combinatorics.Grid.rectGridGraph m n).Coloring (Fin q) ≃
       {c : Fin m × Fin n → Fin q //
         ∀ u v, (Combinatorics.Grid.rectGridGraph m n).Adj u v → c u ≠ c v} where
@@ -103,7 +103,7 @@ section GlauberMatrix
 
 /-- Recolors a proper $q$-coloring $c$ of `Combinatorics.Grid.rectGridGraph` $m$ $n$ at vertex $v$
 with color $k$, given that $k$ differs from $c(w)$ for every neighbor $w$ of $v$. -/
-def glauberRecolor {m n q : ℕ}
+@[expose] def glauberRecolor {m n q : ℕ}
     (c : (Combinatorics.Grid.rectGridGraph m n).Coloring (Fin q))
     (v : Fin m × Fin n) (k : Fin q)
     (h : ∀ w, (Combinatorics.Grid.rectGridGraph m n).Adj v w → k ≠ c w) :
@@ -149,7 +149,7 @@ lemma glauberRecolor_apply {m n q : ℕ}
 
 /-- Deterministic outcome of proposing color $k$ at vertex $v$ from proper coloring $c$: updates
 $v$ to $k$ when valid, and retains $c$ otherwise. -/
-def glauberStep {m n q : ℕ}
+@[expose] def glauberStep {m n q : ℕ}
     (c : (Combinatorics.Grid.rectGridGraph m n).Coloring (Fin q))
     (v : Fin m × Fin n) (k : Fin q) :
     (Combinatorics.Grid.rectGridGraph m n).Coloring (Fin q) :=
@@ -183,7 +183,7 @@ lemma glauberStep_apply {m n q : ℕ}
 
 /-- Transition matrix of single-site uniform Glauber dynamics on proper $q$-colorings of
 `Combinatorics.Grid.rectGridGraph` $m$ $n$. -/
-noncomputable def glauberGridColoringMatrix (m n q : ℕ) :
+@[expose] noncomputable def glauberGridColoringMatrix (m n q : ℕ) :
     Matrix ((Combinatorics.Grid.rectGridGraph m n).Coloring (Fin q))
       ((Combinatorics.Grid.rectGridGraph m n).Coloring (Fin q)) ℝ :=
   Matrix.of fun c c' ↦
