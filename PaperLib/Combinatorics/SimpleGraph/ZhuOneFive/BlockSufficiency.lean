@@ -192,6 +192,57 @@ private theorem exists_edgeQ_eq_C_mul_prod_add {J : Finset σ} {E₃ : Finset (S
   · rw [map_prod, ← prod_mul_distrib, ← hR₃]
     exact prod_congr rfl fun e he ↦ hQ₃split e he
 
+/-- The `J`-degree of `φ` is at least `|Ψ|_J`, the `J`-degree of the exponent of `ψ`. -/
+private theorem jDegGE_zhuPhi {J : Finset σ} {P : Finset ι} {u v : ι → σ} (tp tm : ι → ℕ)
+    (hu : ∀ p ∈ P, u p ∈ J) (hv : ∀ p ∈ P, v p ∈ J) :
+    JDegGE J (jdeg J (zhuPsiExp P u v tp tm)) (zhuPhi P u v tp tm) := by
+  have jΨ : jdeg J (zhuPsiExp P u v tp tm) = ∑ p ∈ P, (tp p + tm p) * 2 := by
+    rw [zhuPsiExp, jdeg_sum]
+    refine sum_congr rfl fun p hp ↦ ?_
+    rw [jdeg_nsmul, jdeg_add, jdeg_single_of_mem (hu p hp), jdeg_single_of_mem (hv p hp)]
+  rw [jΨ]
+  refine (jDegGE_prod (J := J) P _ (fun p ↦ 2 * tp p * 1 + 2 * tm p * 1) fun p hp ↦
+    ((jDegGE_X_sub_X (hu p hp) (hv p hp)).pow _).mul ((jDegGE_X_add_smul_X (hu p hp) (hv p hp)
+      (1 : ℝ)).pow _ |> fun h ↦ by simpa using h)).mono (le_of_eq ?_)
+  refine sum_congr rfl fun p _ ↦ ?_
+  ring
+
+/-- A sum of single exponents at points of `J`, one per edge, has `J`-degree `|E|`. -/
+private theorem jdeg_sum_single {J : Finset σ} {E : Finset (Sym2 σ)} {f : Sym2 σ → σ}
+    (h : ∀ e ∈ E, f e ∈ J) : jdeg J (∑ e ∈ E, Finsupp.single (f e) 1) = E.card := by
+  rw [jdeg_sum, card_eq_sum_ones]
+  exact sum_congr rfl fun e he ↦ jdeg_single_of_mem (h e he) 1
+
+/-- The graph polynomial `edgeQ E` has `J`-degree at most `|E|`, at most one per factor. -/
+private theorem jDegLE_edgeQ (J : Finset σ) (E : Finset (Sym2 σ)) : JDegLE J E.card (edgeQ E) := by
+  have h : JDegLE J E.card (∏ e ∈ E, edgeDiff e) := by
+    simpa using jDegLE_prod (J := J) E edgeDiff (fun _ ↦ 1) fun e _ ↦ jDegLE_edgeDiff e
+  exact h
+
+/-- `x^{ψ_E} x^m = ψ` when the exponents add up to `Ψ`. -/
+private theorem prod_X_mul_monomial_eq_zhuPsi {P : Finset ι} {u v : ι → σ} {tp tm : ι → ℕ}
+    (jt : Sym2 σ → σ) {E : Finset (Sym2 σ)} {m : σ →₀ ℕ}
+    (hm : ∑ e ∈ E, Finsupp.single (jt e) 1 + m = zhuPsiExp P u v tp tm) :
+    (∏ e ∈ E, X (jt e)) * monomial m (1 : ℝ) = zhuPsi P u v tp tm := by
+  rw [zhuPsi_eq_monomial, ← hm, show (monomial (∑ e ∈ E, Finsupp.single (jt e) 1 + m)) (1 : ℝ) =
+      monomial (∑ e ∈ E, Finsupp.single (jt e) 1) 1 * monomial m 1 by
+    rw [monomial_mul_monomial, mul_one]]
+  congr 1
+  rw [monomial_sum_one]; rfl
+
+/-- Pairing `∏ₑ x_{i e}` with `∏ₑ (x_{e.out.1} - x_{e.out.2})` over vertex-disjoint edges, with
+`i e ∈ e`, gives a nonzero number. -/
+private theorem factorialPair_prod_X_prod_edgeDiff_ne_zero {E : Finset (Sym2 σ)} (iE : Sym2 σ → σ)
+    (hEd : ∀ e ∈ E, ¬ e.IsDiag) (hEdisj : ∀ e ∈ E, ∀ f ∈ E, e ≠ f → ∀ w ∈ e, w ∉ f)
+    (hiE : ∀ e ∈ E, iE e ∈ e) :
+    factorialPair (∏ e ∈ E, X (iE e)) (∏ e ∈ E, edgeDiff e) ≠ 0 := by
+  rw [factorialPair_prod_prod_of_supported (A := fun e ↦ {w | w ∈ e})]
+  · exact prod_ne_zero_iff.mpr fun e he ↦ factorialPair_X_edgeDiff_ne_zero (hiE e he) (hEd e he)
+  · intro e he f hf hef
+    exact Set.disjoint_left.mpr fun x hx hxf ↦ hEdisj e he f hf hef x hx hxf
+  · exact fun e he ↦ X_mem_supported.mpr (hiE e he)
+  · exact fun e _ ↦ edgeDiff_mem_supported fun x hx ↦ hx
+
 /-- Algebraic core of [Zhu2022, Lemma 2]. See the module docstring for the hypotheses. -/
 theorem isSufficient_of_blocks [DecidableEq σ] {J : Finset σ} {A B : Set σ}
     (hAJ : ∀ w ∈ J, w ∉ A) (hBJ : ∀ w ∈ J, w ∉ B) (hAB : Disjoint A B)
@@ -220,8 +271,8 @@ theorem isSufficient_of_blocks [DecidableEq σ] {J : Finset σ} {A B : Set σ}
   -- Split `Q₃ = c₃ ∏ₑ x_{jt e} + R₃` with `R₃` of smaller `J`-degree.
   obtain ⟨c₃, hc₃, R₃, lR₃, hQ₃'⟩ := exists_edgeQ_eq_C_mul_prod_add jt hE₃
   -- Notation.
-  set Ψ := zhuPsiExp P u v tp tm with hΨ
-  set ψe : σ →₀ ℕ := ∑ e ∈ E₃, Finsupp.single (jt e) 1 with hψe
+  set Ψ := zhuPsiExp P u v tp tm
+  set ψe : σ →₀ ℕ := ∑ e ∈ E₃, Finsupp.single (jt e) 1
   set m : σ →₀ ℕ := Ψ - ψe with hm
   have hmψ : ψe + m = Ψ := by rw [hm, add_tsub_cancel_of_le hψ]
   set Q₁ := edgeQ E₁
@@ -264,50 +315,26 @@ theorem isSufficient_of_blocks [DecidableEq σ] {J : Finset σ} {A B : Set σ}
   have sφ : φ ∈ supported ℝ (J : Set σ) := zhuPhi_mem_supported tp tm hu hv
   have sψ : zhuPsi P u v tp tm ∈ supported ℝ (J : Set σ) := zhuPsi_mem_supported tp tm hu hv
   -- `J`-degrees.
-  have jΨ : jdeg J Ψ = ∑ p ∈ P, (tp p + tm p) * 2 := by
-    rw [hΨ, zhuPsiExp, jdeg_sum]
-    refine sum_congr rfl fun p hp ↦ ?_
-    rw [jdeg_nsmul, jdeg_add, jdeg_single_of_mem (hu p hp), jdeg_single_of_mem (hv p hp)]
-  have jψe : jdeg J ψe = E₃.card := by
-    rw [hψe, jdeg_sum, card_eq_sum_ones]
-    exact sum_congr rfl fun e he ↦ jdeg_single_of_mem (hE₃ e he).left 1
+  have jψe : jdeg J ψe = E₃.card := jdeg_sum_single fun e he ↦ (hE₃ e he).left
   have jm : jdeg J m + E₃.card = jdeg J Ψ := by rw [← jψe, add_comm, ← jdeg_add, hmψ]
-  have jL : jdeg J (∑ e ∈ E₄, Finsupp.single (w e) 1) = E₄.card := by
-    rw [jdeg_sum, card_eq_sum_ones]
-    exact sum_congr rfl fun e he ↦ jdeg_single_of_mem (hE₄ e he _ (hw e he)) 1
+  have jL : jdeg J (∑ e ∈ E₄, Finsupp.single (w e) 1) = E₄.card :=
+    jdeg_sum_single fun e he ↦ hE₄ e he _ (hw e he)
   set D := jdeg J Ψ + E₄.card with hD
-  have gφ : JDegGE J (jdeg J Ψ) φ := by
-    rw [jΨ]
-    refine (jDegGE_prod (J := J) P _ (fun p ↦ 2 * tp p * 1 + 2 * tm p * 1) fun p hp ↦
-      ((jDegGE_X_sub_X (hu p hp) (hv p hp)).pow _).mul ((jDegGE_X_add_smul_X (hu p hp) (hv p hp)
-        (1 : ℝ)).pow _ |> fun h ↦ by simpa using h)).mono (le_of_eq ?_)
-    refine sum_congr rfl fun p _ ↦ ?_
-    ring
+  have gφ : JDegGE J (jdeg J Ψ) φ := jDegGE_zhuPhi tp tm hu hv
   have gF₄ : JDegGE J E₄.card F₄ := by
     rw [← hF₄eq, ← jL]; exact jDegGE_monomial _ _
   have lQ₁ : JDegLE J 0 Q₁ := jDegLE_zero_of_mem_supported (fun x hx h ↦ hAJ x hx h) sQ₁
   have lQ₂ : JDegLE J 0 Q₂ := jDegLE_zero_of_mem_supported (fun x hx h ↦ hBJ x hx h) sQ₂
-  have lQ₃ : JDegLE J E₃.card Q₃ := by
-    have : JDegLE J E₃.card (∏ e ∈ E₃, edgeDiff e) := by
-      simpa using jDegLE_prod (J := J) E₃ edgeDiff (fun _ ↦ 1) fun e _ ↦ jDegLE_edgeDiff e
-    exact this
-  have lQ₄ : JDegLE J E₄.card Q₄ := by
-    have : JDegLE J E₄.card (∏ e ∈ E₄, edgeDiff e) := by
-      simpa using jDegLE_prod (J := J) E₄ edgeDiff (fun _ ↦ 1) fun e _ ↦ jDegLE_edgeDiff e
-    exact this
+  have lQ₃ : JDegLE J E₃.card Q₃ := jDegLE_edgeQ J E₃
+  have lQ₄ : JDegLE J E₄.card Q₄ := jDegLE_edgeQ J E₄
   have lM : JDegLE J (jdeg J m) (monomial m (1 : ℝ)) := jDegLE_monomial _ _
   -- Split `F₂ = X₂ + R₂`.
   obtain ⟨R₂, gR₂, hR₂⟩ := exists_prod_add_eq_of_jDegGE (α := ℝ) (J := J) E₂ (fun e ↦ X (iE e))
     (fun e ↦ X (jE e)) fun e he ↦ jDegGE_X (hjE e he)
   have hF₂' : F₂ = X₂ + R₂ := by
     rw [hF₂, ← hR₂]; exact prod_congr rfl fun e _ ↦ edgeSum_mk _ _
-  have hψM : (∏ e ∈ E₃, X (jt e)) * monomial m (1 : ℝ) = zhuPsi P u v tp tm := by
-    rw [zhuPsi_eq_monomial, ← hΨ, ← hmψ,
-      -- split the monomial `ψe + m` into a product of two monomials
-      show (monomial (ψe + m) (1 : ℝ)) = monomial ψe 1 * monomial m 1 by
-        rw [monomial_mul_monomial, mul_one]]
-    congr 1
-    rw [hψe, monomial_sum_one]; rfl
+  have hψM : (∏ e ∈ E₃, X (jt e)) * monomial m (1 : ℝ) = zhuPsi P u v tp tm :=
+    prod_X_mul_monomial_eq_zhuPsi jt hmψ
   -- Kill the terms of wrong `J`-degree.
   have gG₀ : JDegGE J D (F₁ * X₂ * φ * F₄) := by
     have := (((jDegGE_zero F₁).mul (jDegGE_zero X₂)).mul gφ).mul gF₄
@@ -348,14 +375,7 @@ theorem isSufficient_of_blocks [DecidableEq σ] {J : Finset σ} {A B : Set σ}
     factorialPair_mul_mul_of_supported (A := B) sX₂ sQ₂ (supported_mono hJB sJ₁)
       (supported_mono hJB sJ₂)]
   refine mul_ne_zero hF₁Q (mul_ne_zero ?_ ?_)
-  · -- unfold the second factor of the product back to its two named products
-    change factorialPair (∏ e ∈ E₂, X (iE e)) (∏ e ∈ E₂, edgeDiff e) ≠ 0
-    rw [factorialPair_prod_prod_of_supported (A := fun e ↦ {w | w ∈ e})]
-    · exact prod_ne_zero_iff.mpr fun e he ↦ factorialPair_X_edgeDiff_ne_zero (hiE e he) (hE₂d e he)
-    · intro e he f hf hef
-      exact Set.disjoint_left.mpr fun x hx hxf ↦ hE₂disj e he f hf hef x hx hxf
-    · exact fun e he ↦ X_mem_supported.mpr (hiE e he)
-    · exact fun e _ ↦ edgeDiff_mem_supported fun x hx ↦ hx
+  · exact factorialPair_prod_X_prod_edgeDiff_ne_zero iE hE₂d hE₂disj hiE
   · rw [← smul_eq_C_mul, factorialPair_smul_right]
     exact mul_ne_zero hc₃ hLne
 
