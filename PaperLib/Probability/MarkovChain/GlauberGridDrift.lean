@@ -125,7 +125,7 @@ private lemma fin_three_step : ∀ x y z : Fin 3, x ≠ y → y ≠ z → x ≠ 
   decide
 
 /-- **Colors along a tower** change by the constant step $c(p_1) - c(p_0)$. -/
-theorem IsTower.color_succ_sub (ht : IsTower c p k) :
+private theorem IsTower.color_succ_sub (ht : IsTower c p k) :
     ∀ i < k, c (p (i + 1)) - c (p i) = c (p 1) - c (p 0) := by
   intro i hi
   induction i with
@@ -202,8 +202,7 @@ lemma color_eq_of_adj_of_adj {σ₁ σ₂ : (rectGridGraph m n).Coloring (Fin 3)
 
 /-- A tower stays a tower in a coloring that agrees on its cells and their neighbors. -/
 private theorem isTower_of_agree {c c' : (rectGridGraph m n).Coloring (Fin 3)}
-    {p : ℕ → Fin m × Fin n}
-    {k : ℕ} (ht : IsTower c p k)
+    {p : ℕ → Fin m × Fin n} {k : ℕ} (ht : IsTower c p k)
     (h : ∀ i ≤ k, ∀ u, (u = p i ∨ (rectGridGraph m n).Adj (p i) u) → c u = c' u) :
     IsTower c' p k where
   one_le := ht.one_le
@@ -517,7 +516,7 @@ lemma fin_three_next : ∀ e x y : Fin 3, x ≠ e → x ≠ y → y ≠ e → x 
 continues to $v$ in $B$, where $A$ and $B$ differ exactly at $v$, the two tower moves give the
 same coloring, and the coupled proposal has no excess: the two thresholds $K / t$ and
 $K / (t + 1)$ make the expected change $-K/(t+1) + t \, (K/t - K/(t+1)) = 0$. -/
-theorem auxExcess_nonpos_of_extend {A B : (rectGridGraph m n).Coloring (Fin 3)}
+private theorem auxExcess_nonpos_of_extend {A B : (rectGridGraph m n).Coloring (Fin 3)}
     {p q : ℕ → Fin m × Fin n} {k : ℕ} (hne : A v ≠ B v) (heq : ∀ u, u ≠ v → A u = B u)
     (hfA : ¬ IsFreeColor A x col) (hfB : ¬ IsFreeColor B x col) (hp : IsTowerAt A x col p k)
     (hpv : ∀ i ≤ k, p i ≠ v) (hq : IsTowerAt B x col q (k + 1)) (hqp : ∀ i ≤ k, q i = p i)

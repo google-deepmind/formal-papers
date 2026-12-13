@@ -194,7 +194,7 @@ lemma isBoundaryTower_congr {p q : ℕ → Fin m × Fin n} {k : ℕ} (h : ∀ i 
     e (fun u ↦ (u.snd : ℕ) = 0), e (fun u ↦ (u.snd : ℕ) + 1 = n)]
 
 /-- Being a boundary tower is unchanged by reversing the tower. -/
-lemma isBoundaryTower_reverse (p : ℕ → Fin m × Fin n) (k : ℕ) :
+private lemma isBoundaryTower_reverse (p : ℕ → Fin m × Fin n) (k : ℕ) :
     IsBoundaryTower (fun i ↦ p (k - i)) k ↔ IsBoundaryTower p k := by
   have e : ∀ P : Fin m × Fin n → Prop, (∀ i ≤ k, P (p (k - i))) ↔ ∀ i ≤ k, P (p i) := fun P ↦
     ⟨fun hp i hi ↦ by simpa [Nat.sub_sub_self hi] using hp (k - i) (Nat.sub_le k i),
@@ -299,7 +299,7 @@ theorem isStochasticMatrix_auxMatrix (hm : 1 ≤ m) (hn : 1 ≤ n) :
 open Classical in
 /-- The reverse seed: a recoloring of `x` is undone by recoloring `x` back, and a tower move is
 undone by the reversed tower, which starts at the old end cell. -/
-noncomputable def auxReverse (c : (rectGridGraph m n).Coloring (Fin 3)) (θ : AuxSeed m n) :
+private noncomputable def auxReverse (c : (rectGridGraph m n).Coloring (Fin 3)) (θ : AuxSeed m n) :
     AuxSeed m n :=
   if IsFreeColor c θ.fst θ.snd.fst then (θ.fst, c θ.fst, θ.snd.snd)
   else if h : HasTowerAt c θ.fst θ.snd.fst then
@@ -319,7 +319,7 @@ lemma HasTowerAt.reverse (h : HasTowerAt c x col) :
 
 /-- A recoloring of `x` with a free color is undone by recoloring `x` back with `c x`, which is
 free in the new coloring. -/
-lemma isFreeColor_glauberStep (hfree : IsFreeColor c x col) :
+private lemma isFreeColor_glauberStep (hfree : IsFreeColor c x col) :
     IsFreeColor (glauberStep c x col) x (c x) ∧ glauberStep (glauberStep c x col) x (c x) = c ∧
       glauberStep c x col x = col := by
   have happ : ∀ u, glauberStep c x col u = if u = x then col else c u := fun u ↦ by
@@ -388,7 +388,7 @@ lemma auxAccept_of_not (hfree : ¬ IsFreeColor c x col) (h : ¬ HasTowerAt c x c
   rw [auxAccept, ite_eq_right hfree, dite_eq_right h]
 
 /-- The tower move for a start that has a tower. -/
-lemma towerMoveAt_of_hasTowerAt (h : HasTowerAt c x col) :
+private lemma towerMoveAt_of_hasTowerAt (h : HasTowerAt c x col) :
     towerMoveAt c x col = towerMove h.spec.left := by
   classical
   exact dite_eq_left h
@@ -407,25 +407,26 @@ lemma auxStep_of_not_lt {u : Fin (auxDen m n)} (hu : ¬ (u : ℕ) < auxAccept c 
 
 open Classical in
 /-- Reverse seed of a recoloring proposal. -/
-lemma auxReverse_of_isFreeColor {u : Fin (auxDen m n)} (hfree : IsFreeColor c x col) :
+private lemma auxReverse_of_isFreeColor {u : Fin (auxDen m n)} (hfree : IsFreeColor c x col) :
     auxReverse c (x, col, u) = (x, c x, u) := by
   simp only [auxReverse, ite_eq_left hfree]
 
 open Classical in
 /-- Reverse seed of a tower proposal. -/
-lemma auxReverse_of_hasTowerAt {u : Fin (auxDen m n)} (hfree : ¬ IsFreeColor c x col)
+private lemma auxReverse_of_hasTowerAt {u : Fin (auxDen m n)} (hfree : ¬ IsFreeColor c x col)
     (h : HasTowerAt c x col) :
     auxReverse c (x, col, u) = (h.path h.len, towerMoveAt c x col (h.path (h.len - 1)), u) := by
   simp only [auxReverse, ite_eq_right hfree, dite_eq_left h]
 
 /-- The start color of a tower is used by a neighbor of the start cell, so it is not free. -/
-lemma IsTowerAt.not_isFreeColor {p : ℕ → Fin m × Fin n} {k : ℕ} (hp : IsTowerAt c x col p k) :
+private lemma IsTowerAt.not_isFreeColor {p : ℕ → Fin m × Fin n} {k : ℕ}
+    (hp : IsTowerAt c x col p k) :
     ¬ IsFreeColor c x col := fun hfree ↦
   hfree (p 1) (hp.right.left ▸ hp.left.adj 0 hp.left.one_le) hp.right.right.symm
 
 /-- **Every move of the chain is undone by the reverse seed**, and reversing twice gives back the
 original seed. -/
-theorem auxStep_auxReverse (θ : AuxSeed m n) (hθ : auxStep c θ ≠ c) :
+private theorem auxStep_auxReverse (θ : AuxSeed m n) (hθ : auxStep c θ ≠ c) :
     auxStep (auxStep c θ) (auxReverse c θ) = c ∧
       auxReverse (auxStep c θ) (auxReverse c θ) = θ := by
   obtain ⟨x, col, u⟩ := θ

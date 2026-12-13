@@ -50,11 +50,11 @@ variable {m n : ℕ}
 section UniqueHigher
 
 /-- `s` continues the step from `a` to `b` in a straight line. -/
-def IsStraightStep (a b s : Fin m × Fin n) : Prop :=
+private def IsStraightStep (a b s : Fin m × Fin n) : Prop :=
   (a.fst : ℕ) + s.fst = 2 * b.fst ∧ (a.snd : ℕ) + s.snd = 2 * b.snd
 
 /-- Definitional unfolding of `ProbabilityTheory.IsStraightStep`. -/
-lemma isStraightStep_def (a b s : Fin m × Fin n) :
+private lemma isStraightStep_def (a b s : Fin m × Fin n) :
     IsStraightStep a b s ↔ (a.fst : ℕ) + s.fst = 2 * b.fst ∧ (a.snd : ℕ) + s.snd = 2 * b.snd :=
   Iff.rfl
 
@@ -110,7 +110,7 @@ private lemma emod_eq_of_isHeightLift (hl : IsHeightLift c h) {u v : Fin m × Fi
 
 /-- If `r` is the only neighbor above `x`, then every neighbor of `r` other than the straight
 continuation of the step from `x` to `r` lies at the height of `x`. -/
-lemma height_eq_of_unique_higher (hl : IsHeightLift c h) {x r : Fin m × Fin n}
+private lemma height_eq_of_unique_higher (hl : IsHeightLift c h) {x r : Fin m × Fin n}
     (hxr : (rectGridGraph m n).Adj x r) (hr : h r = h x + 1)
     (hlow : ∀ w, (rectGridGraph m n).Adj x w → w ≠ r → h w = h x - 1) {w : Fin m × Fin n}
     (hrw : (rectGridGraph m n).Adj r w) (hs : ¬ IsStraightStep x r w) : h w = h x := by
@@ -217,18 +217,18 @@ end UniqueHigher
 section Neg
 
 /-- The coloring $u \mapsto -c(u)$, which is proper since negation on `Fin 3` is injective. -/
-@[expose]
-def negColoring (c : (rectGridGraph m n).Coloring (Fin 3)) : (rectGridGraph m n).Coloring (Fin 3) :=
+private def negColoring (c : (rectGridGraph m n).Coloring (Fin 3)) :
+    (rectGridGraph m n).Coloring (Fin 3) :=
   SimpleGraph.Coloring.mk (fun u ↦ -c u) fun hadj heq ↦ c.valid hadj (neg_injective heq)
 
 /-- Pointwise evaluation of `ProbabilityTheory.negColoring`. -/
 @[simp]
-lemma negColoring_apply (c : (rectGridGraph m n).Coloring (Fin 3)) (u : Fin m × Fin n) :
+private lemma negColoring_apply (c : (rectGridGraph m n).Coloring (Fin 3)) (u : Fin m × Fin n) :
     negColoring c u = -c u := rfl
 
 /-- Negating twice gives back the coloring. -/
 @[simp]
-lemma negColoring_negColoring (c : (rectGridGraph m n).Coloring (Fin 3)) :
+private lemma negColoring_negColoring (c : (rectGridGraph m n).Coloring (Fin 3)) :
     negColoring (negColoring c) = c := by
   ext u
   simp
@@ -237,7 +237,7 @@ private lemma fin_three_neg_val (a : Fin 3) : (((-a : Fin 3) : ℕ) : ℤ) = (-(
   fin_cases a <;> rfl
 
 /-- Negated heights lift the negated coloring. -/
-theorem isHeightLift_neg {c : (rectGridGraph m n).Coloring (Fin 3)} {h : Fin m × Fin n → ℤ}
+private theorem isHeightLift_neg {c : (rectGridGraph m n).Coloring (Fin 3)} {h : Fin m × Fin n → ℤ}
     (hl : IsHeightLift c h) : IsHeightLift (negColoring c) (fun u ↦ -h u) := by
   refine ⟨hl.isHeightFn.neg, fun u ↦ ?_⟩
   -- the lifted height at `u` is `-h u` by beta reduction
@@ -302,7 +302,7 @@ private lemma auxResult_neg :
 
 /-- **Color negation commutes with the chain**: the seed $(x, -c, u)$ moves $-\sigma$ to the
 negation of where $(x, c, u)$ moves $\sigma$. -/
-theorem auxStep_neg (u : Fin (auxDen m n)) :
+private theorem auxStep_neg (u : Fin (auxDen m n)) :
     auxStep (negColoring c) (x, -col, u) = negColoring (auxStep c (x, col, u)) := by
   simp only [auxStep_def, auxAccept_neg, auxResult_neg]
   split_ifs <;> rfl
@@ -315,14 +315,15 @@ section Improve
 
 /-- The colorings $\sigma'$, $\tau'$ have lifts of equal parity that are closer than $h_1$, $h_2$
 in `ProbabilityTheory.heightDist`. -/
-def Improves (h₁ h₂ : Fin m × Fin n → ℤ) (σ' τ' : (rectGridGraph m n).Coloring (Fin 3)) : Prop :=
+private def Improves (h₁ h₂ : Fin m × Fin n → ℤ) (σ' τ' : (rectGridGraph m n).Coloring (Fin 3))
+    : Prop :=
   ∃ g₁ g₂, IsHeightLift σ' g₁ ∧ IsHeightLift τ' g₂ ∧ (∀ u, (g₁ u - g₂ u) % 2 = 0) ∧
     heightDist g₁ g₂ < heightDist h₁ h₂
 
 variable {h₁ h₂ : Fin m × Fin n → ℤ} {σ τ σ' τ' : (rectGridGraph m n).Coloring (Fin 3)}
 
 /-- `Improves` is symmetric in the two colorings and their lifts. -/
-lemma Improves.swap (hi : Improves h₁ h₂ σ' τ') : Improves h₂ h₁ τ' σ' := by
+private lemma Improves.swap (hi : Improves h₁ h₂ σ' τ') : Improves h₂ h₁ τ' σ' := by
   obtain ⟨g₁, g₂, hg₁, hg₂, hpar, hlt⟩ := hi
   refine ⟨g₂, g₁, hg₂, hg₁, fun u ↦ by have := hpar u; omega, ?_⟩
   rwa [heightDist_comm, heightDist_comm h₂]
@@ -351,7 +352,7 @@ private lemma Improves.dist_lt (hd : 2 * ((rectGridGraph m n).recoloringGraph (F
   omega
 
 /-- Pointwise no farther and strictly closer somewhere is an improvement. -/
-lemma improves_of_le {g₁ g₂ : Fin m × Fin n → ℤ} (hg₁ : IsHeightLift σ' g₁)
+private lemma improves_of_le {g₁ g₂ : Fin m × Fin n → ℤ} (hg₁ : IsHeightLift σ' g₁)
     (hg₂ : IsHeightLift τ' g₂) (hpar : ∀ u, (g₁ u - g₂ u) % 2 = 0)
     (hle : ∀ u, (g₁ u - g₂ u).natAbs ≤ (h₁ u - h₂ u).natAbs)
     (hlt : ∃ u, (g₁ u - g₂ u).natAbs < (h₁ u - h₂ u).natAbs) : Improves h₁ h₂ σ' τ' := by
@@ -362,14 +363,14 @@ lemma improves_of_le {g₁ g₂ : Fin m × Fin n → ℤ} (hg₁ : IsHeightLift 
 
 /-- Seeds $(x, c, u)$ with $u$ in a window of $(m+n-1)!$ consecutive thresholds that all give
 improving steps. -/
-def HasGoodLine (h₁ h₂ : Fin m × Fin n → ℤ) (σ τ : (rectGridGraph m n).Coloring (Fin 3)) :
+private def HasGoodLine (h₁ h₂ : Fin m × Fin n → ℤ) (σ τ : (rectGridGraph m n).Coloring (Fin 3)) :
     Prop :=
   ∃ x col lo, lo + (m + n - 1).factorial ≤ auxDen m n ∧
     ∀ u : Fin (auxDen m n), lo ≤ (u : ℕ) → (u : ℕ) < lo + (m + n - 1).factorial →
       Improves h₁ h₂ (auxStep σ (x, col, u)) (auxStep τ (x, col, u))
 
 /-- `HasGoodLine` is symmetric in the two colorings and their lifts. -/
-lemma HasGoodLine.swap (hg : HasGoodLine h₁ h₂ σ τ) : HasGoodLine h₂ h₁ τ σ := by
+private lemma HasGoodLine.swap (hg : HasGoodLine h₁ h₂ σ τ) : HasGoodLine h₂ h₁ τ σ := by
   obtain ⟨x, col, lo, hlo, hu⟩ := hg
   exact ⟨x, col, lo, hlo, fun u h1 h2 ↦ (hu u h1 h2).swap⟩
 
@@ -387,8 +388,8 @@ private lemma HasGoodLine.of_neg
   simpa only [neg_neg, negColoring_negColoring] using this
 
 /-- A good line gives $(m+n-1)!$ seeds that change the distance. -/
-theorem HasGoodLine.card_le (hd : 2 * ((rectGridGraph m n).recoloringGraph (Fin 3)).dist σ τ =
-    heightDist h₁ h₂)
+private theorem HasGoodLine.card_le
+    (hd : 2 * ((rectGridGraph m n).recoloringGraph (Fin 3)).dist σ τ = heightDist h₁ h₂)
     (hg : HasGoodLine h₁ h₂ σ τ) :
     (m + n - 1).factorial ≤ (univ.filter fun θ : AuxSeed m n ↦
       ((rectGridGraph m n).recoloringGraph (Fin 3)).dist (auxStep σ θ) (auxStep τ θ) ≠
@@ -467,9 +468,8 @@ omit hmax in
 /-- **The flip move.** At a cell $z$ of maximal $h_1 - h_2 = H \ge 2$ that is a local maximum of
 $h_1$, recoloring $z$ downwards in $h_1$ improves for $2 (m+n)!$ thresholds, unless
 $H \equiv 0 \pmod 3$ and $z$ is also a local maximum of $h_2$. -/
-theorem hasGoodLine_of_flip {z : Fin m × Fin n}
-    (hz : h₁ z - h₂ z = H) (hH : 2 ≤ H)
-    (hloc : ∀ w, (rectGridGraph m n).Adj z w → h₁ w = h₁ z - 1)
+private theorem hasGoodLine_of_flip {z : Fin m × Fin n}
+    (hz : h₁ z - h₂ z = H) (hH : 2 ≤ H) (hloc : ∀ w, (rectGridGraph m n).Adj z w → h₁ w = h₁ z - 1)
     (hcase : H % 3 ≠ 0 ∨ ∃ o, (rectGridGraph m n).Adj z o ∧ h₂ o = h₂ z + 1) :
     HasGoodLine h₁ h₂ σ τ := by
   obtain ⟨hmv, hflip⟩ := isGlauberMove_of_forall_adj_height_eq hl₁ (s := -1) (Or.inr rfl)
@@ -527,7 +527,7 @@ theorem hasGoodLine_of_flip {z : Fin m × Fin n}
 /-- **The tower move.** At a cell $z$ of maximal $h_1 - h_2 = H \ge 2$, $H \equiv 0 \pmod 3$,
 with exactly one neighbor $r$ above it in $h_1$ and a neighbor $o$ below it in $h_1$ and above it
 in $h_2$, the tower move of $h_1$ through $r$ improves, and $h_2$ cannot move. -/
-theorem hasGoodLine_of_tower (hm : 1 ≤ m) (hn : 1 ≤ n) {z : Fin m × Fin n}
+private theorem hasGoodLine_of_tower (hm : 1 ≤ m) (hn : 1 ≤ n) {z : Fin m × Fin n}
     (hz : h₁ z - h₂ z = H) (hH : 2 ≤ H) (h3 : H % 3 = 0) {r : Fin m × Fin n}
     (hzr : (rectGridGraph m n).Adj z r) (hr : h₁ r = h₁ z + 1)
     (hlow : ∀ w, (rectGridGraph m n).Adj z w → w ≠ r → h₁ w = h₁ z - 1) {o : Fin m × Fin n}
@@ -596,7 +596,7 @@ section Variance
 variable {σ τ : (rectGridGraph m n).Coloring (Fin 3)} {h₁ h₂ : Fin m × Fin n → ℤ}
 
 /-- The three kinds of neighbor of a cell where $h_1 - h_2$ is maximal. -/
-lemma nbr_cases (hl₁ : IsHeightLift σ h₁) (hl₂ : IsHeightLift τ h₂) {H : ℤ}
+private lemma nbr_cases (hl₁ : IsHeightLift σ h₁) (hl₂ : IsHeightLift τ h₂) {H : ℤ}
     (hmax : ∀ u, h₁ u - h₂ u ≤ H) {z w : Fin m × Fin n} (hz : h₁ z - h₂ z = H)
     (hw : (rectGridGraph m n).Adj z w) :
     (h₁ w = h₁ z + 1 ∧ h₂ w = h₂ z + 1) ∨ (h₁ w = h₁ z - 1 ∧ h₂ w = h₂ z - 1) ∨
@@ -703,7 +703,7 @@ private theorem hasGoodLine_of_boundary (hm : 2 ≤ m) (hn : 2 ≤ n) (hl₁ : I
 
 /-- **Variance step ([GMP2004, Section 6.B]).** If lifts $h_1, h_2$ of $\sigma, \tau$ realize their
 distance and $h_1 > h_2$ somewhere, some window of $(m+n-1)!$ seeds improves. -/
-theorem hasGoodLine_of_pos (hm : 2 ≤ m) (hn : 2 ≤ n) (hl₁ : IsHeightLift σ h₁)
+private theorem hasGoodLine_of_pos (hm : 2 ≤ m) (hn : 2 ≤ n) (hl₁ : IsHeightLift σ h₁)
     (hl₂ : IsHeightLift τ h₂) (hpar : ∀ u, (h₁ u - h₂ u) % 2 = 0)
     (hd : 2 * ((rectGridGraph m n).recoloringGraph (Fin 3)).dist σ τ = heightDist h₁ h₂) (hpos : ∃
         v, h₂ v < h₁ v) :
@@ -803,7 +803,7 @@ theorem isReversibleMeasure_auxMatrix_uniformDist (m n : ℕ) :
 
 /-- The variance bound in real form: a $1 / (48 m n (m + n))$ fraction of the seeds changes the
 distance of two distinct colorings. -/
-theorem card_dist_auxStep_ne_ge (hm : 2 ≤ m) (hn : 2 ≤ n)
+private theorem card_dist_auxStep_ne_ge (hm : 2 ≤ m) (hn : 2 ≤ n)
     {σ τ : (rectGridGraph m n).Coloring (Fin 3)} (hne : σ ≠ τ) :
     (1 / (48 * m * n * (m + n)) : ℝ) * Fintype.card (AuxSeed m n) ≤
       ((univ.filter fun θ : AuxSeed m n ↦

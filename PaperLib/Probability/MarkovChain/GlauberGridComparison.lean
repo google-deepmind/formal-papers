@@ -58,7 +58,8 @@ section Facts
 variable {m n : ℕ}
 
 /-- Every acceptance threshold is at most $4 (m+n)!$. -/
-lemma auxAccept_le (c : (rectGridGraph m n).Coloring (Fin 3)) (x : Fin m × Fin n) (col : Fin 3) :
+private lemma auxAccept_le (c : (rectGridGraph m n).Coloring (Fin 3)) (x : Fin m × Fin n)
+    (col : Fin 3) :
     auxAccept c x col ≤ 4 * (m + n).factorial := by
   classical
   by_cases hf : IsFreeColor c x col
@@ -216,7 +217,7 @@ private theorem isPath_towerWalkAux (ht : IsTower c p k) :
     exact ht.towerShift_ne (by omega : i < j + 1) hj heq
 
 /-- The tower move walk is a path. -/
-theorem isPath_towerWalk (ht : IsTower c p k) : (towerWalk ht).IsPath := by
+private theorem isPath_towerWalk (ht : IsTower c p k) : (towerWalk ht).IsPath := by
   unfold towerWalk
   rw [SimpleGraph.Walk.isPath_copy]
   exact isPath_towerWalkAux ht (k + 1) le_rfl
@@ -233,8 +234,7 @@ private theorem pathEdges_support {V : Type*} {G : SimpleGraph V} {u v : V} (q :
 
 /-- A pair occurs at most once among the consecutive pairs of a path's vertex list. -/
 private theorem count_pathEdges_support_le_one {V : Type*} [DecidableEq V] {G : SimpleGraph V}
-    {u v : V}
-    {q : G.Walk u v} (hq : q.IsPath) (e : V × V) : (pathEdges q.support).count e ≤ 1 := by
+    {u v : V} {q : G.Walk u v} (hq : q.IsPath) (e : V × V) : (pathEdges q.support).count e ≤ 1 := by
   rw [pathEdges_support]
   refine List.nodup_iff_count_le_one.mp (List.Nodup.map ?_
     (SimpleGraph.Walk.darts_nodup_of_support_nodup hq.support_nodup)) e
@@ -312,7 +312,7 @@ theorem IsTower.exists_dir (ht : IsTower c p k) :
     omega
 
 /-- All cells of a tower lie in one row or one column. -/
-theorem IsTower.fst_eq_or_snd_eq (ht : IsTower c p k) {i j : ℕ} (hi : i ≤ k) (hj : j ≤ k) :
+private theorem IsTower.fst_eq_or_snd_eq (ht : IsTower c p k) {i j : ℕ} (hi : i ≤ k) (hj : j ≤ k) :
     (p i).fst = (p j).fst ∨ (p i).snd = (p j).snd := by
   obtain ⟨a, b, hab, h⟩ := ht.exists_dir
   obtain ⟨hi1, hi2⟩ := h i hi
@@ -385,7 +385,7 @@ open PaperLib.MarkovChain
 variable {m n : ℕ} {c x y : (rectGridGraph m n).Coloring (Fin 3)} {p : ℕ → Fin m × Fin n} {k : ℕ}
 
 /-- A partial tower move changes exactly the moved cells. -/
-theorem IsTower.towerShift_apply_ne_iff (ht : IsTower c p k) (j : ℕ) (u : Fin m × Fin n) :
+private theorem IsTower.towerShift_apply_ne_iff (ht : IsTower c p k) (j : ℕ) (u : Fin m × Fin n) :
     towerShift ht j u ≠ c u ↔ u ∈ towerCells p j k := by
   have hδ : c (p 1) - c (p 0) ≠ 0 := sub_ne_zero.mpr (c.valid (ht.adj 0 ht.one_le)).symm
   rw [towerShift_apply, towerShiftColor_def]
@@ -394,7 +394,7 @@ theorem IsTower.towerShift_apply_ne_iff (ht : IsTower c p k) (j : ℕ) (u : Fin 
   · exact ⟨fun h ↦ absurd rfl h, fun h ↦ absurd h hu⟩
 
 /-- A tower has $k + 1$ distinct cells. -/
-theorem IsTower.card_towerCells (ht : IsTower c p k) : (towerCells p 0 k).card = k + 1 := by
+private theorem IsTower.card_towerCells (ht : IsTower c p k) : (towerCells p 0 k).card = k + 1 := by
   rw [towerCells, card_image_of_injOn, Nat.card_Icc]
   · omega
   · intro i hi j hj h
@@ -402,27 +402,27 @@ theorem IsTower.card_towerCells (ht : IsTower c p k) : (towerCells p 0 k).card =
     exact ht.injOn hi.right hj.right h
 
 /-- `y` is the tower move of some tower of `x`. -/
-def IsTowerPair (x y : (rectGridGraph m n).Coloring (Fin 3)) : Prop :=
+private def IsTowerPair (x y : (rectGridGraph m n).Coloring (Fin 3)) : Prop :=
   ∃ (p : ℕ → Fin m × Fin n) (k : ℕ), ∃ ht : IsTower x p k, towerMove ht = y
 
 /-- The cells of a chosen tower whose move is `y`. -/
-noncomputable def IsTowerPair.path (h : IsTowerPair x y) : ℕ → Fin m × Fin n :=
+private noncomputable def IsTowerPair.path (h : IsTowerPair x y) : ℕ → Fin m × Fin n :=
   Classical.choose h
 
 /-- The end index of a chosen tower whose move is `y`. -/
-noncomputable def IsTowerPair.len (h : IsTowerPair x y) : ℕ :=
+private noncomputable def IsTowerPair.len (h : IsTowerPair x y) : ℕ :=
   Classical.choose (Classical.choose_spec h)
 
 /-- The chosen cells form a tower of `x`. -/
-theorem IsTowerPair.isTower (h : IsTowerPair x y) : IsTower x h.path h.len :=
+private theorem IsTowerPair.isTower (h : IsTowerPair x y) : IsTower x h.path h.len :=
   (Classical.choose_spec (Classical.choose_spec h)).fst
 
 /-- The chosen tower moves `x` to `y`. -/
-theorem IsTowerPair.towerMove_eq (h : IsTowerPair x y) : towerMove h.isTower = y :=
+private theorem IsTowerPair.towerMove_eq (h : IsTowerPair x y) : towerMove h.isTower = y :=
   (Classical.choose_spec (Classical.choose_spec h)).snd
 
 /-- Two colorings that agree off one cell are not related by a tower move. -/
-theorem not_isTowerPair_of_eq_off {v : Fin m × Fin n} (h : ∀ u, u ≠ v → x u = y u) :
+private theorem not_isTowerPair_of_eq_off {v : Fin m × Fin n} (h : ∀ u, u ≠ v → x u = y u) :
     ¬ IsTowerPair x y := by
   rintro ⟨p, k, ht, rfl⟩
   have h0 := (ht.towerShift_apply_ne_iff 0 (p 0)).mpr
@@ -443,13 +443,13 @@ noncomputable def cmpPath (x y : (rectGridGraph m n).Coloring (Fin 3)) :
   if h : IsTowerPair x y then (towerWalk h.isTower).support else [x, y]
 
 /-- The comparison path of a tower move. -/
-lemma cmpPath_of_isTowerPair (h : IsTowerPair x y) :
+private lemma cmpPath_of_isTowerPair (h : IsTowerPair x y) :
     cmpPath x y = (towerWalk h.isTower).support := by
   unfold cmpPath
   rw [dite_eq_left h]
 
 /-- The comparison path of a pair that is not a tower move. -/
-lemma cmpPath_of_not_isTowerPair (h : ¬ IsTowerPair x y) : cmpPath x y = [x, y] := by
+private lemma cmpPath_of_not_isTowerPair (h : ¬ IsTowerPair x y) : cmpPath x y = [x, y] := by
   unfold cmpPath
   rw [dite_eq_right h]
 
@@ -482,7 +482,7 @@ variable {m n : ℕ} {x y : (rectGridGraph m n).Coloring (Fin 3)}
 /-- A seed moving `x` to a coloring `y` that is neither `x` nor a tower move of `x` recolors a cell
 `v` where they differ to `y v`, with threshold below $4 (m+n)!$, and `y` is a Glauber neighbor of
 `x`. -/
-theorem auxStep_eq_of_not_isTowerPair {v : Fin m × Fin n} (hv : x v ≠ y v)
+private theorem auxStep_eq_of_not_isTowerPair {v : Fin m × Fin n} (hv : x v ≠ y v)
     (hxy : ¬ IsTowerPair x y) {θ : AuxSeed m n} (hθ : auxStep x θ = y) :
     θ.fst = v ∧ θ.snd.fst = y v ∧ (θ.snd.snd : ℕ) < 4 * (m + n).factorial ∧
       ((rectGridGraph m n).recoloringGraph (Fin 3)).Adj x y := by
@@ -651,13 +651,13 @@ open PaperLib.MarkovChain
 variable {m n : ℕ} {x y z w : (rectGridGraph m n).Coloring (Fin 3)}
 
 /-- The pairs whose comparison path is a tower walk through the step $(z, w)$. -/
-noncomputable def towerPairsThrough (z w : (rectGridGraph m n).Coloring (Fin 3)) :
+private noncomputable def towerPairsThrough (z w : (rectGridGraph m n).Coloring (Fin 3)) :
     Finset ((rectGridGraph m n).Coloring (Fin 3) × (rectGridGraph m n).Coloring (Fin 3)) := by
   classical
   exact univ.filter fun xy ↦ IsTowerPair xy.fst xy.snd ∧ (z, w) ∈ pathEdges (cmpPath xy.fst xy.snd)
 
 /-- Membership in `ProbabilityTheory.towerPairsThrough`. -/
-lemma mem_towerPairsThrough {xy : (rectGridGraph m n).Coloring (Fin 3) ×
+private lemma mem_towerPairsThrough {xy : (rectGridGraph m n).Coloring (Fin 3) ×
     (rectGridGraph m n).Coloring (Fin 3)} :
     xy ∈ towerPairsThrough z w ↔
       IsTowerPair xy.fst xy.snd ∧ (z, w) ∈ pathEdges (cmpPath xy.fst xy.snd) := by
@@ -757,7 +757,8 @@ private lemma card_filter_fst_eq_or_snd_eq_le (v : Fin m × Fin n) :
 /-- **Counting tower pairs.** At most $(m + n)^2$ tower pairs route through one Glauber step:
 such a pair is determined by the two end cells of its tower, which lie in the row or column of
 the recolored cell. -/
-theorem card_towerPairsThrough_le (hadj : ((rectGridGraph m n).recoloringGraph (Fin 3)).Adj z w) :
+private theorem card_towerPairsThrough_le
+    (hadj : ((rectGridGraph m n).recoloringGraph (Fin 3)).Adj z w) :
     (towerPairsThrough z w).card ≤ (m + n) ^ 2 := by
   classical
   obtain ⟨v, hv, -⟩ := SimpleGraph.recoloringGraph_adj_iff_exists_ne.mp hadj
@@ -832,7 +833,7 @@ open PaperLib.MarkovChain
 variable {m n : ℕ}
 
 /-- The number of seeds is $3 m n \cdot 16 (m+n)!$. -/
-lemma card_auxSeed : Fintype.card (AuxSeed m n) = m * n * (3 * auxDen m n) := by
+private lemma card_auxSeed : Fintype.card (AuxSeed m n) = m * n * (3 * auxDen m n) := by
   simp [Fintype.card_prod]
 
 open Classical in

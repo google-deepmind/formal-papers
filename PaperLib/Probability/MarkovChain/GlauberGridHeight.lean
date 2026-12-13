@@ -153,7 +153,7 @@ private lemma fin_three_coe_bounds (a : Fin 3) : 0 ≤ ((a : ℕ) : ℤ) ∧ ((a
   ⟨Int.natCast_nonneg _, by exact_mod_cast a.isLt⟩
 
 /-- Every neighbor of a moved cell sits at the midpoint of its old and new heights. -/
-theorem IsGlauberMove.two_mul_height_neighbor {c : (rectGridGraph m n).Coloring (Fin 3)}
+private theorem IsGlauberMove.two_mul_height_neighbor {c : (rectGridGraph m n).Coloring (Fin 3)}
     {h : Fin m × Fin n → ℤ} (hl : IsHeightLift c h) {v : Fin m × Fin n} {k : Fin 3}
     (hmv : IsGlauberMove c v k) {w : Fin m × Fin n} (hadj : (rectGridGraph m n).Adj v w) :
     2 * h w = h v + flipHeight (h v) k := by
@@ -169,7 +169,8 @@ theorem IsGlauberMove.two_mul_height_neighbor {c : (rectGridGraph m n).Coloring 
   rcases hl.isHeightFn.sub_eq_one_or hadj with h1 | h1 <;> split_ifs <;> omega
 
 /-- After a move, the new height at the moved cell differs by one from each neighbor. -/
-lemma IsGlauberMove.natAbs_flipHeight_sub_neighbor {c : (rectGridGraph m n).Coloring (Fin 3)}
+private lemma IsGlauberMove.natAbs_flipHeight_sub_neighbor
+    {c : (rectGridGraph m n).Coloring (Fin 3)}
     {h : Fin m × Fin n → ℤ} (hl : IsHeightLift c h) {v : Fin m × Fin n} {k : Fin 3}
     (hmv : IsGlauberMove c v k) {w : Fin m × Fin n} (hadj : (rectGridGraph m n).Adj v w) :
     (flipHeight (h v) k - h w).natAbs = 1 := by

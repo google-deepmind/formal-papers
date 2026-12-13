@@ -71,8 +71,8 @@ def pathCoord (x : (rectGridGraph 1 n).Coloring (Fin 3)) (j : Fin n) : Fin 3 :=
   if hj : j.val = 0 then x (pcell j) else x (pcell j) - x (pcell ⟨j.val - 1, by omega⟩)
 
 /-- At a cell other than the first, the color is the previous color plus the coordinate. -/
-lemma apply_eq_add_pathCoord (x : (rectGridGraph 1 n).Coloring (Fin 3)) {u v : Fin 1 × Fin n}
-    (h : v.snd.val + 1 = u.snd.val) : x u = x v + pathCoord x u.snd := by
+private lemma apply_eq_add_pathCoord (x : (rectGridGraph 1 n).Coloring (Fin 3))
+    {u v : Fin 1 × Fin n} (h : v.snd.val + 1 = u.snd.val) : x u = x v + pathCoord x u.snd := by
   have hu : u.snd.val ≠ 0 := by omega
   have hv : v = pcell ⟨u.snd.val - 1, by omega⟩ :=
     Prod.ext (Subsingleton.elim (α := Fin 1) _ _) (Fin.ext (by simp only [pcell]; omega))
@@ -80,7 +80,8 @@ lemma apply_eq_add_pathCoord (x : (rectGridGraph 1 n).Coloring (Fin 3)) {u v : F
   abel
 
 /-- Consecutive cells have different colors. -/
-lemma pathCoord_ne_zero (x : (rectGridGraph 1 n).Coloring (Fin 3)) {j : Fin n} (hj : j.val ≠ 0) :
+private lemma pathCoord_ne_zero (x : (rectGridGraph 1 n).Coloring (Fin 3)) {j : Fin n}
+    (hj : j.val ≠ 0) :
     pathCoord x j ≠ 0 := by
   have hadj : (rectGridGraph 1 n).Adj (pcell j) (pcell ⟨j.val - 1, by omega⟩) := by
     rw [rectGridGraph_one_adj]
@@ -217,7 +218,7 @@ theorem eq_of_pathCoord_eq {x y : (rectGridGraph 1 n).Coloring (Fin 3)}
 lemma pathMatrix_def (n : ℕ) : pathMatrix n = seedMatrix (pathStep (n := n)) := rfl
 
 /-- The seed that undoes a move of the suffix-shift chain. -/
-def pathSeedBack (x : (rectGridGraph 1 n).Coloring (Fin 3)) (θ : PathSeed n) : PathSeed n :=
+private def pathSeedBack (x : (rectGridGraph 1 n).Coloring (Fin 3)) (θ : PathSeed n) : PathSeed n :=
   if θ.fst.val = 0 then (θ.fst, pathCoord x θ.fst, θ.snd.snd)
   else (θ.fst, θ.snd.fst, if pathCoord x θ.fst = 1 then 0 else 1)
 
@@ -280,11 +281,11 @@ end Chain
 section PathMixing
 
 /-- The number of coordinates on which two colorings of the path differ. -/
-def pathDist (x y : (rectGridGraph 1 n).Coloring (Fin 3)) : ℕ :=
+private def pathDist (x y : (rectGridGraph 1 n).Coloring (Fin 3)) : ℕ :=
   (univ.filter fun k ↦ pathCoord x k ≠ pathCoord y k).card
 
 /-- A coloring is at suffix-shift distance $0$ from itself. -/
-lemma pathDist_self (x : (rectGridGraph 1 n).Coloring (Fin 3)) : pathDist x x = 0 := by
+private lemma pathDist_self (x : (rectGridGraph 1 n).Coloring (Fin 3)) : pathDist x x = 0 := by
   simp [pathDist]
 
 private lemma pathDist_le (x y : (rectGridGraph 1 n).Coloring (Fin 3)) : pathDist x y ≤ n :=
@@ -292,7 +293,7 @@ private lemma pathDist_le (x y : (rectGridGraph 1 n).Coloring (Fin 3)) : pathDis
 
 /-- Under a common seed the set of differing coordinates loses the seed's coordinate and keeps
 the others. -/
-lemma filter_pathStep_subset (x y : (rectGridGraph 1 n).Coloring (Fin 3)) (θ : PathSeed n) :
+private lemma filter_pathStep_subset (x y : (rectGridGraph 1 n).Coloring (Fin 3)) (θ : PathSeed n) :
     (univ.filter fun k ↦ pathCoord (pathStep x θ) k ≠ pathCoord (pathStep y θ) k) ⊆
       (univ.filter fun k ↦ pathCoord x k ≠ pathCoord y k).erase θ.fst := by
   intro k hk
@@ -319,7 +320,7 @@ end PathMixing
 section PathGap
 
 /-- The first coordinate of a reverse seed is the coordinate of the seed. -/
-lemma pathSeedBack_fst (x : (rectGridGraph 1 n).Coloring (Fin 3)) (θ : PathSeed n) :
+private lemma pathSeedBack_fst (x : (rectGridGraph 1 n).Coloring (Fin 3)) (θ : PathSeed n) :
     (pathSeedBack x θ).fst = θ.fst := by
   unfold pathSeedBack
   split_ifs <;> rfl
@@ -339,7 +340,7 @@ private lemma reachable_pathStep (x : (rectGridGraph 1 n).Coloring (Fin 3)) (θ 
   · exact SimpleGraph.Adj.reachable ⟨h, θ, rfl⟩
 
 /-- The coloring that agrees with `y` on the first `k` coordinates and with `x` on the rest. -/
-def pathTowards (x y : (rectGridGraph 1 n).Coloring (Fin 3)) :
+private def pathTowards (x y : (rectGridGraph 1 n).Coloring (Fin 3)) :
     ℕ → (rectGridGraph 1 n).Coloring (Fin 3)
   | 0 => x
   | k + 1 => if h : k < n then pathStep (pathTowards x y k) (pathSeedBack y (⟨k, h⟩, 0, 0))
@@ -417,7 +418,7 @@ end PathGap
 section Flip
 
 /-- The colors of a coloring of the path, indexed by `ℕ` and zero past the end. -/
-def pathCol (x : (rectGridGraph 1 n).Coloring (Fin 3)) (k : ℕ) : Fin 3 :=
+private def pathCol (x : (rectGridGraph 1 n).Coloring (Fin 3)) (k : ℕ) : Fin 3 :=
   if h : k < n then x (pcell ⟨k, h⟩) else 0
 
 private lemma pathCol_of_lt (x : (rectGridGraph 1 n).Coloring (Fin 3)) {k : ℕ} (h : k < n) :
@@ -437,7 +438,7 @@ private lemma eq_of_pathVec_eq {x y : (rectGridGraph 1 n).Coloring (Fin 3)}
   eq_of_pathCoord_eq fun j ↦ by rw [← pathVec_val, ← pathVec_val, h]
 
 /-- The coordinates in terms of the colors. -/
-lemma pathVec_eq_pathCol (x : (rectGridGraph 1 n).Coloring (Fin 3)) (k : ℕ) :
+private lemma pathVec_eq_pathCol (x : (rectGridGraph 1 n).Coloring (Fin 3)) (k : ℕ) :
     pathVec x k = if k < n then (if k = 0 then pathCol x 0 else pathCol x k - pathCol x (k - 1))
       else 0 := by
   unfold pathVec
@@ -450,7 +451,7 @@ lemma pathVec_eq_pathCol (x : (rectGridGraph 1 n).Coloring (Fin 3)) (k : ℕ) :
   · rfl
 
 /-- Consecutive cells have different colors. -/
-lemma pathCol_succ_ne (x : (rectGridGraph 1 n).Coloring (Fin 3)) {k : ℕ} (h : k + 1 < n) :
+private lemma pathCol_succ_ne (x : (rectGridGraph 1 n).Coloring (Fin 3)) {k : ℕ} (h : k + 1 < n) :
     pathCol x (k + 1) ≠ pathCol x k := by
   rw [pathCol_of_lt x h, pathCol_of_lt x (by omega)]
   refine x.valid ?_
@@ -459,11 +460,11 @@ lemma pathCol_succ_ne (x : (rectGridGraph 1 n).Coloring (Fin 3)) {k : ℕ} (h : 
 
 /-- The cell whose color a flip avoids besides the old color: the cell before, or the second
 cell for the first one. -/
-def flipNb (i : ℕ) : ℕ := if i = 0 then 1 else i - 1
+private def flipNb (i : ℕ) : ℕ := if i = 0 then 1 else i - 1
 
 /-- The color a flip at cell `i` tries to put there: the third color besides those of `i` and
 `flipNb i`. -/
-def flipCol (x : (rectGridGraph 1 n).Coloring (Fin 3)) (i : ℕ) : Fin 3 :=
+private def flipCol (x : (rectGridGraph 1 n).Coloring (Fin 3)) (i : ℕ) : Fin 3 :=
   -(pathCol x i + pathCol x (flipNb i))
 
 /-- A *flip* at cell `i`: the Glauber move that recolors `i` with `flipCol x i` if allowed. Out
@@ -478,7 +479,7 @@ lemma pathFlip_of_not (x : (rectGridGraph 1 n).Coloring (Fin 3)) {i : ℕ}
   rw [pathFlip, dite_eq_right h]
 
 /-- The neighbours of a cell of the path are the cells before and after it. -/
-lemma forall_adj_pcell_iff (x : (rectGridGraph 1 n).Coloring (Fin 3)) {i : ℕ} (hi : i < n)
+private lemma forall_adj_pcell_iff (x : (rectGridGraph 1 n).Coloring (Fin 3)) {i : ℕ} (hi : i < n)
     (k : Fin 3) :
     (∀ w, (rectGridGraph 1 n).Adj (pcell ⟨i, hi⟩) w → k ≠ x w) ↔
       ((1 ≤ i → k ≠ pathCol x (i - 1)) ∧ (i + 1 < n → k ≠ pathCol x (i + 1))) := by
@@ -503,7 +504,8 @@ lemma forall_adj_pcell_iff (x : (rectGridGraph 1 n).Coloring (Fin 3)) {i : ℕ} 
       exact h1 (by omega)
 
 /-- A flip keeps every other cell. -/
-lemma pathCol_pathFlip_of_ne (x : (rectGridGraph 1 n).Coloring (Fin 3)) {i k : ℕ} (hk : k ≠ i) :
+private lemma pathCol_pathFlip_of_ne (x : (rectGridGraph 1 n).Coloring (Fin 3)) {i k : ℕ}
+    (hk : k ≠ i) :
     pathCol (pathFlip x i) k = pathCol x k := by
   unfold pathFlip
   split_ifs with h
@@ -518,9 +520,8 @@ lemma pathCol_pathFlip_of_ne (x : (rectGridGraph 1 n).Coloring (Fin 3)) {i k : �
   · rfl
 
 /-- An allowed flip recolors its cell. -/
-lemma pathCol_pathFlip_self_of_acc (x : (rectGridGraph 1 n).Coloring (Fin 3)) {i : ℕ}
-    (hi : i < n) (hn : 2 ≤ n)
-    (hacc : (1 ≤ i → flipCol x i ≠ pathCol x (i - 1)) ∧
+private lemma pathCol_pathFlip_self_of_acc (x : (rectGridGraph 1 n).Coloring (Fin 3)) {i : ℕ}
+    (hi : i < n) (hn : 2 ≤ n) (hacc : (1 ≤ i → flipCol x i ≠ pathCol x (i - 1)) ∧
       (i + 1 < n → flipCol x i ≠ pathCol x (i + 1))) :
     pathCol (pathFlip x i) i = flipCol x i := by
   rw [pathFlip, dite_eq_left ⟨hi, hn⟩, pathCol_of_lt _ hi, glauberStep_apply,
@@ -528,8 +529,7 @@ lemma pathCol_pathFlip_self_of_acc (x : (rectGridGraph 1 n).Coloring (Fin 3)) {i
 
 /-- A forbidden flip does nothing. -/
 private lemma pathCol_pathFlip_self_of_not_acc (x : (rectGridGraph 1 n).Coloring (Fin 3)) {i : ℕ}
-    (hi : i < n)
-    (hacc : ¬ ((1 ≤ i → flipCol x i ≠ pathCol x (i - 1)) ∧
+    (hi : i < n) (hacc : ¬ ((1 ≤ i → flipCol x i ≠ pathCol x (i - 1)) ∧
       (i + 1 < n → flipCol x i ≠ pathCol x (i + 1)))) :
     pathCol (pathFlip x i) i = pathCol x i := by
   unfold pathFlip
@@ -555,8 +555,8 @@ private lemma flip_key_first (a b : Fin 3) (hb : b ≠ a) :
   decide
 
 /-- An interior flip swaps the two coordinates at its cell. -/
-theorem pathVec_pathFlip_mid (x : (rectGridGraph 1 n).Coloring (Fin 3)) {i : ℕ} (hi1 : 1 ≤ i)
-    (hi2 : i + 1 < n) (k : ℕ) :
+private theorem pathVec_pathFlip_mid (x : (rectGridGraph 1 n).Coloring (Fin 3)) {i : ℕ}
+    (hi1 : 1 ≤ i) (hi2 : i + 1 < n) (k : ℕ) :
     pathVec (pathFlip x i) k = pathVec x (Equiv.swap i (i + 1) k) := by
   set a := pathCol x (i - 1)
   set b := pathCol x i
@@ -592,7 +592,8 @@ theorem pathVec_pathFlip_mid (x : (rectGridGraph 1 n).Coloring (Fin 3)) {i : ℕ
     pathCol_pathFlip_of_ne x (show 0 ≠ i by omega)]
 
 /-- The flip at the last cell negates the last coordinate. -/
-theorem pathVec_pathFlip_last (x : (rectGridGraph 1 n).Coloring (Fin 3)) (hn : 2 ≤ n) (k : ℕ) :
+private theorem pathVec_pathFlip_last (x : (rectGridGraph 1 n).Coloring (Fin 3)) (hn : 2 ≤ n)
+    (k : ℕ) :
     pathVec (pathFlip x (n - 1)) k = if k = n - 1 then -pathVec x k else pathVec x k := by
   set a := pathCol x (n - 2)
   set b := pathCol x (n - 1)
@@ -622,7 +623,8 @@ theorem pathVec_pathFlip_last (x : (rectGridGraph 1 n).Coloring (Fin 3)) (hn : 2
 
 /-- The flip at the first cell subtracts the second coordinate from the first and negates the
 second. -/
-theorem pathVec_pathFlip_first (x : (rectGridGraph 1 n).Coloring (Fin 3)) (hn : 2 ≤ n) (k : ℕ) :
+private theorem pathVec_pathFlip_first (x : (rectGridGraph 1 n).Coloring (Fin 3)) (hn : 2 ≤ n)
+    (k : ℕ) :
     pathVec (pathFlip x 0) k = if k = 0 then pathVec x 0 - pathVec x 1
       else if k = 1 then -pathVec x 1 else pathVec x k := by
   set a := pathCol x 0
@@ -652,7 +654,7 @@ theorem pathVec_pathFlip_first (x : (rectGridGraph 1 n).Coloring (Fin 3)) (hn : 
     pathCol_pathFlip_of_ne x (show k - 1 ≠ 0 by omega)]
 
 /-- Flips are involutions. -/
-theorem pathFlip_pathFlip (x : (rectGridGraph 1 n).Coloring (Fin 3)) (i : ℕ) :
+private theorem pathFlip_pathFlip (x : (rectGridGraph 1 n).Coloring (Fin 3)) (i : ℕ) :
     pathFlip (pathFlip x i) i = x := by
   by_cases h : i < n ∧ 2 ≤ n
   · obtain ⟨hi, hn⟩ := h
@@ -695,7 +697,7 @@ section Route
 def adjSwap (i : ℕ) : Equiv.Perm ℕ := Equiv.swap i (i + 1)
 
 /-- A run of interior flips permutes the coordinates. -/
-theorem pathVec_foldl_mid (L : List ℕ) (hL : ∀ i ∈ L, 1 ≤ i ∧ i + 1 < n)
+private theorem pathVec_foldl_mid (L : List ℕ) (hL : ∀ i ∈ L, 1 ≤ i ∧ i + 1 < n)
     (x : (rectGridGraph 1 n).Coloring (Fin 3)) (k : ℕ) :
     pathVec (L.foldl pathFlip x) k = pathVec x ((L.map adjSwap).prod k) := by
   induction L generalizing x with
@@ -730,7 +732,7 @@ def negRoute (n j : ℕ) : List ℕ :=
   List.range' j (n - 1 - j) ++ [n - 1] ++ (List.range' j (n - 1 - j)).reverse
 
 /-- The route `ProbabilityTheory.negRoute` negates coordinate `j` and keeps the others. -/
-theorem pathVec_foldl_negRoute (hn : 2 ≤ n) {j : ℕ} (hj1 : 1 ≤ j) (hj2 : j < n)
+private theorem pathVec_foldl_negRoute (hn : 2 ≤ n) {j : ℕ} (hj1 : 1 ≤ j) (hj2 : j < n)
     (x : (rectGridGraph 1 n).Coloring (Fin 3)) (k : ℕ) :
     pathVec ((negRoute n j).foldl pathFlip x) k = if k = j then -pathVec x k else pathVec x k := by
   have hL : ∀ i ∈ List.range' j (n - 1 - j), 1 ≤ i ∧ i + 1 < n := fun i hi ↦ by
@@ -754,7 +756,7 @@ def shiftRoute (n : ℕ) : List ℕ := 0 :: negRoute n 1
 
 /-- The route `ProbabilityTheory.shiftRoute` subtracts the second coordinate from the first,
 which shifts every color by the same amount. -/
-theorem pathVec_foldl_shiftRoute (hn : 2 ≤ n) (x : (rectGridGraph 1 n).Coloring (Fin 3))
+private theorem pathVec_foldl_shiftRoute (hn : 2 ≤ n) (x : (rectGridGraph 1 n).Coloring (Fin 3))
     (k : ℕ) : pathVec ((shiftRoute n).foldl pathFlip x) k =
       if k = 0 then pathVec x 0 - pathVec x 1 else pathVec x k := by
   rw [shiftRoute, List.foldl_cons, pathVec_foldl_negRoute hn le_rfl (by omega)]

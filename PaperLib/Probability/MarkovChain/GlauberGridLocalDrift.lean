@@ -52,19 +52,19 @@ variable {m n : ℕ}
 section Geometry
 
 /-- Two cells lie on one common boundary row or boundary column of the grid. -/
-def SharesLine (w u : Fin m × Fin n) : Prop :=
+private def SharesLine (w u : Fin m × Fin n) : Prop :=
   ((w.fst : ℕ) = 0 ∧ (u.fst : ℕ) = 0) ∨ ((w.fst : ℕ) + 1 = m ∧ (u.fst : ℕ) + 1 = m) ∨
     ((w.snd : ℕ) = 0 ∧ (u.snd : ℕ) = 0) ∨ ((w.snd : ℕ) + 1 = n ∧ (u.snd : ℕ) + 1 = n)
 
 /-- Definitional unfolding of `ProbabilityTheory.SharesLine`. -/
-lemma sharesLine_def (w u : Fin m × Fin n) :
+private lemma sharesLine_def (w u : Fin m × Fin n) :
     SharesLine w u ↔
       ((w.fst : ℕ) = 0 ∧ (u.fst : ℕ) = 0) ∨ ((w.fst : ℕ) + 1 = m ∧ (u.fst : ℕ) + 1 = m) ∨
         ((w.snd : ℕ) = 0 ∧ (u.snd : ℕ) = 0) ∨ ((w.snd : ℕ) + 1 = n ∧ (u.snd : ℕ) + 1 = n) :=
   Iff.rfl
 
 /-- `ProbabilityTheory.SharesLine` is symmetric. -/
-lemma sharesLine_comm (w u : Fin m × Fin n) : SharesLine w u ↔ SharesLine u w := by
+private lemma sharesLine_comm (w u : Fin m × Fin n) : SharesLine w u ↔ SharesLine u w := by
   simp only [sharesLine_def]
   tauto
 
@@ -75,7 +75,7 @@ private lemma forall_le_one {P : ℕ → Prop} : (∀ i ≤ 1, P i) ↔ P 0 ∧ 
     exacts [h.left, h.right]⟩
 
 /-- A two-cell run is a boundary run exactly when its cells share a boundary line. -/
-lemma isBoundaryTower_one_iff (p : ℕ → Fin m × Fin n) :
+private lemma isBoundaryTower_one_iff (p : ℕ → Fin m × Fin n) :
     IsBoundaryTower p 1 ↔ SharesLine (p 0) (p 1) := by
   simp only [isBoundaryTower_def, forall_le_one, sharesLine_def]
 
@@ -90,7 +90,7 @@ lemma mem_gridNbrs {w u : Fin m × Fin n} : u ∈ gridNbrs w ↔ (rectGridGraph 
   simp only [gridNbrs, mem_filter, mem_univ, true_and]
 
 /-- Number of neighbors of an index in a path of length at least $2$. -/
-lemma card_fin_adj (hn : 2 ≤ n) (j : Fin n) :
+private lemma card_fin_adj (hn : 2 ≤ n) (j : Fin n) :
     #(univ.filter fun j' : Fin n ↦ (j' : ℕ) + 1 = j ∨ (j : ℕ) + 1 = j') =
       if (j : ℕ) = 0 ∨ (j : ℕ) + 1 = n then 1 else 2 := by
   have hj := j.isLt
@@ -115,17 +115,17 @@ lemma card_fin_adj (hn : 2 ≤ n) (j : Fin n) :
   omega
 
 /-- Neighbors in the same row. -/
-noncomputable def gridRowNbrs (w : Fin m × Fin n) : Finset (Fin m × Fin n) :=
+private noncomputable def gridRowNbrs (w : Fin m × Fin n) : Finset (Fin m × Fin n) :=
   (univ.filter fun j : Fin n ↦ (j : ℕ) + 1 = w.snd ∨ (w.snd : ℕ) + 1 = j).image
     fun j ↦ (w.fst, j)
 
 /-- Neighbors in the same column. -/
-noncomputable def gridColNbrs (w : Fin m × Fin n) : Finset (Fin m × Fin n) :=
+private noncomputable def gridColNbrs (w : Fin m × Fin n) : Finset (Fin m × Fin n) :=
   (univ.filter fun i : Fin m ↦ (i : ℕ) + 1 = w.fst ∨ (w.fst : ℕ) + 1 = i).image
     fun i ↦ (i, w.snd)
 
 /-- Membership in `ProbabilityTheory.gridRowNbrs`. -/
-lemma mem_gridRowNbrs {w u : Fin m × Fin n} :
+private lemma mem_gridRowNbrs {w u : Fin m × Fin n} :
     u ∈ gridRowNbrs w ↔ u.fst = w.fst ∧ ((u.snd : ℕ) + 1 = w.snd ∨ (w.snd : ℕ) + 1 = u.snd) := by
   simp only [gridRowNbrs, mem_image, mem_filter, mem_univ, true_and]
   constructor
@@ -135,7 +135,7 @@ lemma mem_gridRowNbrs {w u : Fin m × Fin n} :
     exact ⟨u.snd, hj, Prod.ext h.symm rfl⟩
 
 /-- Membership in `ProbabilityTheory.gridColNbrs`. -/
-lemma mem_gridColNbrs {w u : Fin m × Fin n} :
+private lemma mem_gridColNbrs {w u : Fin m × Fin n} :
     u ∈ gridColNbrs w ↔ u.snd = w.snd ∧ ((u.fst : ℕ) + 1 = w.fst ∨ (w.fst : ℕ) + 1 = u.fst) := by
   simp only [gridColNbrs, mem_image, mem_filter, mem_univ, true_and]
   constructor
@@ -145,7 +145,8 @@ lemma mem_gridColNbrs {w u : Fin m × Fin n} :
     exact ⟨u.fst, hi, Prod.ext rfl h.symm⟩
 
 /-- The neighbors of a cell are its row neighbors and its column neighbors. -/
-lemma gridNbrs_eq_union (w : Fin m × Fin n) : gridNbrs w = gridRowNbrs w ∪ gridColNbrs w := by
+private lemma gridNbrs_eq_union (w : Fin m × Fin n) :
+    gridNbrs w = gridRowNbrs w ∪ gridColNbrs w := by
   ext u
   rw [mem_gridNbrs, mem_union, mem_gridRowNbrs, mem_gridColNbrs, rectGridGraph_adj_iff]
   constructor
@@ -157,7 +158,7 @@ lemma gridNbrs_eq_union (w : Fin m × Fin n) : gridNbrs w = gridRowNbrs w ∪ gr
     · exact Or.inr ⟨h.symm, h'.symm⟩
 
 /-- No cell is both a row neighbor and a column neighbor. -/
-lemma disjoint_gridRowNbrs_gridColNbrs (w : Fin m × Fin n) :
+private lemma disjoint_gridRowNbrs_gridColNbrs (w : Fin m × Fin n) :
     Disjoint (gridRowNbrs w) (gridColNbrs w) := by
   rw [disjoint_left]
   intro u hr hc
@@ -168,13 +169,13 @@ lemma disjoint_gridRowNbrs_gridColNbrs (w : Fin m × Fin n) :
   omega
 
 /-- Number of row neighbors. -/
-lemma card_gridRowNbrs (hn : 2 ≤ n) (w : Fin m × Fin n) :
+private lemma card_gridRowNbrs (hn : 2 ≤ n) (w : Fin m × Fin n) :
     #(gridRowNbrs w) = if (w.snd : ℕ) = 0 ∨ (w.snd : ℕ) + 1 = n then 1 else 2 := by
   rw [gridRowNbrs, card_image_of_injective _ fun j j' h ↦ (Prod.ext_iff.mp h).right,
     card_fin_adj hn]
 
 /-- Number of column neighbors. -/
-lemma card_gridColNbrs (hm : 2 ≤ m) (w : Fin m × Fin n) :
+private lemma card_gridColNbrs (hm : 2 ≤ m) (w : Fin m × Fin n) :
     #(gridColNbrs w) = if (w.fst : ℕ) = 0 ∨ (w.fst : ℕ) + 1 = m then 1 else 2 := by
   rw [gridColNbrs, card_image_of_injective _ fun i i' h ↦ (Prod.ext_iff.mp h).left,
     card_fin_adj hm]
@@ -239,7 +240,7 @@ lemma glauberStep_self (c : (rectGridGraph m n).Coloring (Fin 3)) (x : Fin m × 
   glauberStep_eq_self_of_not_isGlauberMove fun h ↦ h.ne_self rfl
 
 /-- The own color of a cell is free for it. -/
-lemma isFreeColor_self (c : (rectGridGraph m n).Coloring (Fin 3)) (x : Fin m × Fin n) :
+private lemma isFreeColor_self (c : (rectGridGraph m n).Coloring (Fin 3)) (x : Fin m × Fin n) :
     IsFreeColor c x (c x) := fun _ hw ↦ c.valid hw
 
 /-- No excess if neither copy accepts. -/
@@ -258,8 +259,7 @@ open Classical in
 /-- A tower proposal, weighted by the length of its move, is worth at most $(m + n)!$ along a
 boundary line and $2 \, (m + n)!$ otherwise. -/
 private theorem auxAccept_mul_dist_le {c : (rectGridGraph m n).Coloring (Fin 3)}
-    {p : ℕ → Fin m × Fin n}
-    {k : ℕ} (hfree : ¬ IsFreeColor c x col) (hp : IsTowerAt c x col p k) :
+    {p : ℕ → Fin m × Fin n} {k : ℕ} (hfree : ¬ IsFreeColor c x col) (hp : IsTowerAt c x col p k) :
     auxAccept c x col * ((rectGridGraph m n).recoloringGraph (Fin 3)).dist c (auxResult c x col) ≤
       (if SharesLine x (p 1) then 1 else 2) * (m + n).factorial := by
   classical
@@ -498,7 +498,7 @@ open Classical in
 of the other neighbors of $w$ colored $c$: the free-recoloring threshold $R$ minus the tower
 weight $K_v$ towards $v$ when $S$ is empty, the tower weight towards the one cell of $S$ when
 there is one, and $0$ otherwise. -/
-noncomputable def nearBound {ι : Type*} (R Kv F : ℕ) (K : ι → ℕ) (S : Finset ι) : ℤ :=
+private noncomputable def nearBound {ι : Type*} (R Kv F : ℕ) (K : ι → ℕ) (S : Finset ι) : ℤ :=
   if S = ∅ then (R : ℤ) - ((Kv * F : ℕ) : ℤ)
   else if #S = 1 then (((∑ u ∈ S, K u) * F : ℕ) : ℤ) else 0
 

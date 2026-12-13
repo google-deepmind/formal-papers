@@ -54,7 +54,7 @@ open PaperLib.MarkovChain
 
 open Classical in
 /-- The label of the route used for a pair: the label of a seed that moves `x` to `y`, if any. -/
-noncomputable def cmpLabel (x y : (rectGridGraph 1 n).Coloring (Fin 3)) : ℕ :=
+private noncomputable def cmpLabel (x y : (rectGridGraph 1 n).Coloring (Fin 3)) : ℕ :=
   if h : ∃ θ, pathStep x θ = y then pathLabel x h.choose else 0
 
 open Classical in
@@ -105,7 +105,7 @@ private lemma recoloringGraph_adj_pathFlip {z : (rectGridGraph 1 n).Coloring (Fi
     exact congrArg pcell (Fin.ext h')
 
 /-- The pairs whose route visits `z` after `s` flips. -/
-noncomputable def cmpVisits (z : (rectGridGraph 1 n).Coloring (Fin 3)) (s : ℕ) :
+private noncomputable def cmpVisits (z : (rectGridGraph 1 n).Coloring (Fin 3)) (s : ℕ) :
     Finset ((rectGridGraph 1 n).Coloring (Fin 3) × (rectGridGraph 1 n).Coloring (Fin 3)) :=
   univ.filter fun xy ↦ (∃ θ, pathStep xy.fst θ = xy.snd) ∧
     s < (pathRoute n (cmpLabel xy.fst xy.snd)).length ∧
@@ -113,7 +113,8 @@ noncomputable def cmpVisits (z : (rectGridGraph 1 n).Coloring (Fin 3)) (s : ℕ)
 
 open Classical in
 /-- The comparison path of a move is its run of flips. -/
-lemma pathCmp_of_exists {x y : (rectGridGraph 1 n).Coloring (Fin 3)} (h : ∃ θ, pathStep x θ = y) :
+private lemma pathCmp_of_exists {x y : (rectGridGraph 1 n).Coloring (Fin 3)}
+    (h : ∃ θ, pathStep x θ = y) :
     pathCmp x y = List.scanl pathFlip x (pathRoute n (cmpLabel x y)) := by
   rw [pathCmp, ite_eq_left h]
 
@@ -172,8 +173,7 @@ private lemma sum_range_getElem?_eq_count {α : Type*} [DecidableEq α] (l : Lis
 
 /-- Two flips of the same coloring that give the same new coloring are at the same cell. -/
 private lemma eq_of_pathFlip_eq {z w : (rectGridGraph 1 n).Coloring (Fin 3)} {c c' : ℕ}
-    (hzw : z ≠ w)
-    (h : pathFlip z c = w) (h' : pathFlip z c' = w) : c = c' := by
+    (hzw : z ≠ w) (h : pathFlip z c = w) (h' : pathFlip z c' = w) : c = c' := by
   obtain ⟨u, hu⟩ : ∃ u, z u ≠ w u := by
     by_contra hall
     push Not at hall

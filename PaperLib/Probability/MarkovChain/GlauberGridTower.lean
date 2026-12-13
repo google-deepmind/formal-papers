@@ -96,7 +96,7 @@ lemma IsTower.color_ne_add_two (ht : IsTower c p k) {i : ℕ} (hi : i + 1 < k) :
   ht.ne_add_two hi (ht.unique (i + 1) hi (p i) (ht.adj i (by omega)).symm heq)
 
 /-- Along a tower, consecutive heights change by the start slope. -/
-theorem IsTower.height_succ_sub (ht : IsTower c p k) {h : Fin m × Fin n → ℤ}
+private theorem IsTower.height_succ_sub (ht : IsTower c p k) {h : Fin m × Fin n → ℤ}
     (hl : IsHeightLift c h) {i : ℕ} (hi : i < k) :
     h (p (i + 1)) - h (p i) = h (p 1) - h (p 0) := by
   induction i with
@@ -113,7 +113,8 @@ theorem IsTower.height_succ_sub (ht : IsTower c p k) {h : Fin m × Fin n → ℤ
       rcases hl.isHeightFn.sub_eq_one_or hadj₂ with h2 | h2 <;> omega
 
 /-- The start slope of a tower is $\pm 1$. -/
-lemma IsTower.slope_eq (ht : IsTower c p k) {h : Fin m × Fin n → ℤ} (hl : IsHeightLift c h) :
+private lemma IsTower.slope_eq (ht : IsTower c p k) {h : Fin m × Fin n → ℤ}
+    (hl : IsHeightLift c h) :
     h (p 1) - h (p 0) = 1 ∨ h (p 1) - h (p 0) = -1 := by
   have hadj : (rectGridGraph m n).Adj (p 0) (p 1) := ht.adj 0 ht.one_le
   rcases hl.isHeightFn.sub_eq_one_or hadj with h1 | h1 <;> omega
@@ -138,8 +139,8 @@ theorem IsTower.injOn (ht : IsTower c p k) {i j : ℕ} (hi : i ≤ k) (hj : j �
   rcases ht.slope_eq hl with hs | hs <;> rw [hs] at h1 h2 <;> omega
 
 /-- Two cells of a tower are adjacent only if they are consecutive. -/
-theorem IsTower.eq_add_one_or_of_adj (ht : IsTower c p k) {i j : ℕ} (hi : i ≤ k) (hj : j ≤ k)
-    (hadj : (rectGridGraph m n).Adj (p i) (p j)) : j = i + 1 ∨ i = j + 1 := by
+private theorem IsTower.eq_add_one_or_of_adj (ht : IsTower c p k) {i j : ℕ} (hi : i ≤ k)
+    (hj : j ≤ k) (hadj : (rectGridGraph m n).Adj (p i) (p j)) : j = i + 1 ∨ i = j + 1 := by
   have hl := isHeightLift_heightLift c
   have h1 := ht.height_eq hl hi
   have h2 := ht.height_eq hl hj
@@ -147,7 +148,7 @@ theorem IsTower.eq_add_one_or_of_adj (ht : IsTower c p k) {i j : ℕ} (hi : i �
   rcases ht.slope_eq hl with hs | hs <;> rw [hs] at h1 h2 <;> omega
 
 /-- A neighbor of a non-final tower cell $p_i$ other than $p_{i+1}$ sits at height $h(p_i) - s$. -/
-theorem IsTower.height_adj_of_lt (ht : IsTower c p k) {h : Fin m × Fin n → ℤ}
+private theorem IsTower.height_adj_of_lt (ht : IsTower c p k) {h : Fin m × Fin n → ℤ}
     (hl : IsHeightLift c h) {i : ℕ} (hi : i < k) {w : Fin m × Fin n}
     (hadj : (rectGridGraph m n).Adj (p i) w) (hw : w ≠ p (i + 1)) :
     h w = h (p i) - (h (p 1) - h (p 0)) := by
@@ -159,7 +160,7 @@ theorem IsTower.height_adj_of_lt (ht : IsTower c p k) {h : Fin m × Fin n → �
     rcases hl.isHeightFn.sub_eq_one_or hnext with h2 | h2 <;> omega
 
 /-- Every neighbor of the end cell $p_k$ sits at height $h(p_k) - s$. -/
-theorem IsTower.height_adj_last (ht : IsTower c p k) {h : Fin m × Fin n → ℤ}
+private theorem IsTower.height_adj_last (ht : IsTower c p k) {h : Fin m × Fin n → ℤ}
     (hl : IsHeightLift c h) {w : Fin m × Fin n} (hadj : (rectGridGraph m n).Adj (p k) w) :
     h w = h (p k) - (h (p 1) - h (p 0)) := by
   obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by have := ht.one_le; omega⟩
@@ -179,7 +180,7 @@ lemma mem_towerCells {p : ℕ → Fin m × Fin n} {j k : ℕ} {u : Fin m × Fin 
 
 /-- A neighbor $w \notin \{p_j, \dots, p_k\}$ of a cell $a \in \{p_j, \dots, p_k\}$ sits at height
 $h(a) - s$. -/
-theorem IsTower.height_adj_of_mem_not_mem (ht : IsTower c p k) {h : Fin m × Fin n → ℤ}
+private theorem IsTower.height_adj_of_mem_not_mem (ht : IsTower c p k) {h : Fin m × Fin n → ℤ}
     (hl : IsHeightLift c h) {j : ℕ} {a w : Fin m × Fin n} (ha : a ∈ towerCells p j k)
     (hadj : (rectGridGraph m n).Adj a w) (hw : w ∉ towerCells p j k) :
     h w = h a - (h (p 1) - h (p 0)) := by
@@ -263,7 +264,7 @@ lemma towerShiftColor_def (c : (rectGridGraph m n).Coloring (Fin 3)) (p : ℕ �
       if u ∈ towerCells p j k then c u + (c (p 1) - c (p 0)) else c u := rfl
 
 /-- The shifted heights form a height function. -/
-theorem IsTower.isHeightFn_towerShiftHeight (ht : IsTower c p k) {h : Fin m × Fin n → ℤ}
+private theorem IsTower.isHeightFn_towerShiftHeight (ht : IsTower c p k) {h : Fin m × Fin n → ℤ}
     (hl : IsHeightLift c h) (j : ℕ) :
     IsHeightFn (rectGridGraph m n) (towerShiftHeight h p j k) := by
   refine isHeightFn_iff.mpr fun a b hadj ↦ ?_
@@ -281,7 +282,7 @@ theorem IsTower.isHeightFn_towerShiftHeight (ht : IsTower c p k) {h : Fin m × F
   · rw [ite_eq_right ha, ite_eq_right hb, hab]
 
 /-- The shifted heights reduce modulo $3$ to the shifted colors. -/
-theorem IsTower.towerShiftHeight_emod_three (ht : IsTower c p k) {h : Fin m × Fin n → ℤ}
+private theorem IsTower.towerShiftHeight_emod_three (ht : IsTower c p k) {h : Fin m × Fin n → ℤ}
     (hl : IsHeightLift c h) (j : ℕ) (u : Fin m × Fin n) :
     towerShiftHeight h p j k u % 3 = ((towerShiftColor c p j k u : ℕ) : ℤ) := by
   simp only [towerShiftHeight_def, towerShiftColor_def]
@@ -414,7 +415,7 @@ lemma towerCells_reverse (p : ℕ → Fin m × Fin n) (k : ℕ) :
 
 /-- After the tower move, every neighbor $w \ne p_{a-1}$ of a tower cell $p_a$ sits at height
 $h'(p_a) + s$, where $h'$ is the shifted height. -/
-theorem IsTower.towerShiftHeight_adj (ht : IsTower c p k) {h : Fin m × Fin n → ℤ}
+private theorem IsTower.towerShiftHeight_adj (ht : IsTower c p k) {h : Fin m × Fin n → ℤ}
     (hl : IsHeightLift c h) {a : ℕ} (ha : a ≤ k) {w : Fin m × Fin n}
     (hadj : (rectGridGraph m n).Adj (p a) w) (hw : w ≠ p (a - 1)) :
     towerShiftHeight h p 0 k w = towerShiftHeight h p 0 k (p a) + (h (p 1) - h (p 0)) := by
