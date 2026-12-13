@@ -23,8 +23,8 @@ height functions used by monotone couplings.
 ## Main definitions
 
 - `Combinatorics.Grid.IsHeightLift`: height lifts of a proper $\mathrm{Fin}\,3$-coloring.
-- `Combinatorics.Grid.heightLift`, `Combinatorics.Grid.isHeightLift_heightLift`: an explicit
-  height lift of every proper $\mathrm{Fin}\,3$-coloring.
+- `Combinatorics.Grid.heightLift`, `Combinatorics.Grid.isHeightLift_heightLift`: a height lift
+  of every proper $\mathrm{Fin}\,3$-coloring, built from `Combinatorics.Grid.coloringToHeightFn`.
 - `Combinatorics.Grid.heightColoring`, `Combinatorics.Grid.isHeightLift_heightColoring`: the proper
   $\mathrm{Fin}\,3$-coloring obtained by reducing a height function modulo $3$.
 - `Combinatorics.Grid.gridColoringEquivHeight`: proper $\mathrm{Fin}\,3$-colorings of a nonempty
@@ -140,155 +140,39 @@ end Connectivity
 
 section Lift
 
-/-- The color of cell $(i, j)$ as an integer in $\{0, 1, 2\}$, and $0$ outside the grid. -/
-@[expose] def colorAt (c : (rectGridGraph m n).Coloring (Fin 3)) (i j : ℕ) : ℤ :=
-  if hij : i < m ∧ j < n then ((c (⟨i, hij.left⟩, ⟨j, hij.right⟩) : ℕ) : ℤ) else 0
-
-/-- Definitional unfolding of `Combinatorics.Grid.colorAt`. -/
-lemma colorAt_def (c : (rectGridGraph m n).Coloring (Fin 3)) (i j : ℕ) :
-    colorAt c i j =
-      if hij : i < m ∧ j < n then ((c (⟨i, hij.left⟩, ⟨j, hij.right⟩) : ℕ) : ℤ) else 0 := rfl
-
-/-- `Combinatorics.Grid.colorAt` takes values in $\{0, 1, 2\}$. -/
-lemma colorAt_bounds (c : (rectGridGraph m n).Coloring (Fin 3)) (i j : ℕ) :
-    0 ≤ colorAt c i j ∧ colorAt c i j < 3 := by
-  rw [colorAt_def]
-  split_ifs with hij
-  · exact ⟨Int.natCast_nonneg _, by exact_mod_cast (c (⟨i, hij.left⟩, ⟨j, hij.right⟩)).isLt⟩
-  · exact ⟨le_rfl, by norm_num⟩
-
-/-- On a grid cell, `Combinatorics.Grid.colorAt` is the color of that cell. -/
-lemma colorAt_coe (c : (rectGridGraph m n).Coloring (Fin 3)) (u : Fin m × Fin n) :
-    colorAt c u.fst u.snd = ((c u : ℕ) : ℤ) := by
-  rw [colorAt_def, dite_eq_left ⟨u.fst.isLt, u.snd.isLt⟩]
-
-/-- Horizontally adjacent cells receive different colors. -/
-lemma colorAt_ne_succ_right (c : (rectGridGraph m n).Coloring (Fin 3)) {i j : ℕ} (hi : i < m)
-    (hj : j + 1 < n) :
-    colorAt c i j ≠ colorAt c i (j + 1) := by
-  have hadj : (rectGridGraph m n).Adj (⟨i, hi⟩, ⟨j, by omega⟩) (⟨i, hi⟩, ⟨j + 1, hj⟩) :=
-    rectGridGraph_adj_iff.mpr (Or.inl ⟨rfl, Or.inl rfl⟩)
-  rw [colorAt_def, colorAt_def, dite_eq_left ⟨hi, by omega⟩,
-    dite_eq_left ⟨hi, hj⟩]
-  intro heq
-  exact c.valid hadj (Fin.ext (by exact_mod_cast heq))
-
-/-- Vertically adjacent cells receive different colors. -/
-lemma colorAt_ne_succ_left (c : (rectGridGraph m n).Coloring (Fin 3)) {i j : ℕ} (hi : i + 1 < m)
-    (hj : j < n) :
-    colorAt c i j ≠ colorAt c (i + 1) j := by
-  have hadj : (rectGridGraph m n).Adj (⟨i, by omega⟩, ⟨j, hj⟩) (⟨i + 1, hi⟩, ⟨j, hj⟩) :=
-    rectGridGraph_adj_iff.mpr (Or.inr ⟨rfl, Or.inl rfl⟩)
-  rw [colorAt_def, colorAt_def, dite_eq_left ⟨by omega, hj⟩,
-    dite_eq_left ⟨hi, hj⟩]
-  intro heq
-  exact c.valid hadj (Fin.ext (by exact_mod_cast heq))
-
-/-- The neighbor of height $x$ in $\{x - 1, x + 1\}$ whose residue modulo $3$ is $b$, when $b$ is
-a residue different from that of $x$. -/
-@[expose] def heightStepTo (x b : ℤ) : ℤ := x + if (x + 1) % 3 = b then 1 else -1
-
-/-- Definitional unfolding of `Combinatorics.Grid.heightStepTo`. -/
-lemma heightStepTo_def (x b : ℤ) : heightStepTo x b = x + if (x + 1) % 3 = b then 1 else -1 := rfl
-
-/-- `Combinatorics.Grid.heightStepTo` moves by exactly one. -/
-lemma natAbs_heightStepTo_sub (x b : ℤ) : (heightStepTo x b - x).natAbs = 1 := by
-  rw [heightStepTo_def]
-  split_ifs <;> omega
-
-/-- `Combinatorics.Grid.heightStepTo` reaches residue $b$ when $b \in \{0, 1, 2\}$ differs from
-the residue of $x$. -/
-lemma heightStepTo_emod {x b : ℤ} (hb₀ : 0 ≤ b) (hb₃ : b < 3) (hb : b ≠ x % 3) :
-    heightStepTo x b % 3 = b := by
-  rw [heightStepTo_def]
-  split_ifs <;> omega
-
-/-- Heights of the first column of the explicit lift, built downward from the corner. -/
-def liftCol (c : (rectGridGraph m n).Coloring (Fin 3)) : ℕ → ℤ
-  | 0 => colorAt c 0 0
-  | i + 1 => heightStepTo (liftCol c i) (colorAt c (i + 1) 0)
-
-/-- Heights of row $i$ of the explicit lift, built rightward from the first column. -/
-def liftRow (c : (rectGridGraph m n).Coloring (Fin 3)) (i : ℕ) : ℕ → ℤ
-  | 0 => liftCol c i
-  | j + 1 => heightStepTo (liftRow c i j) (colorAt c i (j + 1))
-
-/-- The explicit height lift of a proper $3$-coloring: start at the corner with its color, walk
-down the first column, then along each row, stepping by $\pm 1$ to the next color. -/
+/-- The height lift of a proper $3$-coloring $c$: the origin-normalized lift
+`Combinatorics.Grid.coloringToHeightFn` $c$, shifted by the color of the corner $(0, 0)$. -/
 @[expose] def heightLift (c : (rectGridGraph m n).Coloring (Fin 3)) (u : Fin m × Fin n) : ℤ :=
-  liftRow c u.fst u.snd
+  coloringToHeightFn c u + ((c (⟨0, u.1.pos⟩, ⟨0, u.2.pos⟩) : ℕ) : ℤ)
 
 /-- Definitional unfolding of `Combinatorics.Grid.heightLift`. -/
 lemma heightLift_def (c : (rectGridGraph m n).Coloring (Fin 3)) (u : Fin m × Fin n) :
-    heightLift c u = liftRow c u.fst u.snd := rfl
+    heightLift c u = coloringToHeightFn c u + ((c (⟨0, u.1.pos⟩, ⟨0, u.2.pos⟩) : ℕ) : ℤ) := rfl
 
-/-- The first column of the explicit lift has the right residues. -/
-private lemma liftCol_emod (c : (rectGridGraph m n).Coloring (Fin 3)) (hn : 0 < n) :
-    ∀ i, i < m → liftCol c i % 3 = colorAt c i 0
-  | 0, hi => by
-    have hb := colorAt_bounds c 0 0
-    rw [liftCol]
-    omega
-  | i + 1, hi => by
-    have ih := liftCol_emod c hn i (by omega)
-    have hb := colorAt_bounds c (i + 1) 0
-    have hne := colorAt_ne_succ_left c hi hn
-    rw [liftCol]
-    exact heightStepTo_emod hb.left hb.right (by omega)
-
-/-- Each row of the explicit lift has the right residues. -/
-private lemma liftRow_emod (c : (rectGridGraph m n).Coloring (Fin 3)) {i : ℕ} (hi : i < m) :
-    ∀ j, j < n → liftRow c i j % 3 = colorAt c i j
-  | 0, hj => liftCol_emod c hj i hi
-  | j + 1, hj => by
-    have ih := liftRow_emod c hi j (by omega)
-    have hb := colorAt_bounds c i (j + 1)
-    have hne := colorAt_ne_succ_right c hi hj
-    rw [liftRow]
-    exact heightStepTo_emod hb.left hb.right (by omega)
-
-/-- Horizontal steps of the explicit lift change the height by exactly one. -/
-private lemma natAbs_liftRow_succ_sub (c : (rectGridGraph m n).Coloring (Fin 3)) (i j : ℕ) :
-    (liftRow c i (j + 1) - liftRow c i j).natAbs = 1 :=
-  natAbs_heightStepTo_sub _ _
-
-/-- Vertical steps of the explicit lift change the height by exactly one. -/
-private lemma natAbs_liftRow_succ_left_sub (c : (rectGridGraph m n).Coloring (Fin 3)) {i : ℕ}
-    (hi : i + 1 < m) :
-    ∀ j, j < n → (liftRow c (i + 1) j - liftRow c i j).natAbs = 1
-  | 0, _ => natAbs_heightStepTo_sub _ _
-  | j + 1, hj => by
-    have ih := natAbs_liftRow_succ_left_sub c hi j (by omega)
-    have ha := natAbs_liftRow_succ_sub c i j
-    have hb := natAbs_liftRow_succ_sub c (i + 1) j
-    have hra := liftRow_emod c (i := i) (by omega) (j + 1) hj
-    have hrb := liftRow_emod c hi (j + 1) hj
-    have hne := colorAt_ne_succ_left c hi hj
-    omega
-
-/-- The explicit lift is a height function. -/
+/-- The lift is a height function. -/
 theorem isHeightFn_heightLift (c : (rectGridGraph m n).Coloring (Fin 3)) :
     IsHeightFn (rectGridGraph m n) (heightLift c) := by
   rw [isHeightFn_iff]
-  intro u v hadj
+  intro u v huv
+  have h := isHeightFn_iff.mp (coloringToHeightFn c).isHeight huv
   rw [heightLift_def, heightLift_def]
-  rcases rectGridGraph_adj_iff.mp hadj with ⟨h1, h2 | h2⟩ | ⟨h1, h2 | h2⟩
-  · have key := natAbs_liftRow_succ_sub c v.fst u.snd
-    rw [h1, ← h2]
-    omega
-  · rw [h1, ← h2]
-    exact natAbs_liftRow_succ_sub c _ _
-  · have key := natAbs_liftRow_succ_left_sub c (h2 ▸ v.fst.isLt) _ v.snd.isLt
-    rw [h1, ← h2]
-    omega
-  · rw [h1, ← h2]
-    exact natAbs_liftRow_succ_left_sub c (h2 ▸ u.fst.isLt) _ v.snd.isLt
+  omega
 
-/-- The explicit lift is a height lift of $c$. -/
+/-- The lift is a height lift of $c$. -/
 theorem isHeightLift_heightLift (c : (rectGridGraph m n).Coloring (Fin 3)) :
-    IsHeightLift c (heightLift c) :=
-  ⟨isHeightFn_heightLift c, fun u ↦ by
-    rw [heightLift_def, liftRow_emod c u.fst.isLt _ u.snd.isLt, colorAt_coe]⟩
+    IsHeightLift c (heightLift c) := by
+  refine ⟨isHeightFn_heightLift c, fun u ↦ ?_⟩
+  set c₀ := c (⟨0, u.1.pos⟩, ⟨0, u.2.pos⟩)
+  have h := coloringToHeightFn_zmod_eq c u.1.pos u.2.pos u
+  have h₁ : coloringToHeightFn c u % 3 = ((coloringToHeightFn c u : ZMod 3).val : ℤ) :=
+    (ZMod.val_intCast _).symm
+  rw [h] at h₁
+  have h₂ : ((c u - c₀ : Fin 3) : ℕ) = (3 - c₀ + c u) % 3 := Fin.val_sub _ _
+  change coloringToHeightFn c u % 3 = (((c u - c₀ : Fin 3) : ℕ) : ℤ) at h₁
+  have hu := (c u).isLt
+  have h₀ := c₀.isLt
+  rw [heightLift_def]
+  omega
 
 end Lift
 
@@ -390,8 +274,7 @@ lemma gridCorner_def (hm : 0 < m) (hn : 0 < n) : gridCorner hm hn = (⟨0, hm⟩
 lemma heightLift_gridCorner (c : (rectGridGraph m n).Coloring (Fin 3)) (hm : 0 < m)
     (hn : 0 < n) :
     heightLift c (gridCorner hm hn) = ((c (gridCorner hm hn) : ℕ) : ℤ) := by
-  rw [heightLift_def, gridCorner_def]
-  exact colorAt_coe c (⟨0, hm⟩, ⟨0, hn⟩)
+  rw [heightLift_def, gridCorner_def, (coloringToHeightFn c).origin_zero hm hn, zero_add]
 
 /-- A lift whose corner value lies in $\{0, 1, 2\}$ is the explicit lift. -/
 theorem IsHeightLift.eq_heightLift {c : (rectGridGraph m n).Coloring (Fin 3)}
@@ -416,9 +299,9 @@ lift with `Combinatorics.Grid.heightLift`, and reduce modulo $3$ with
 @[expose] def gridColoringEquivHeight (hm : 0 < m) (hn : 0 < n) :
     (rectGridGraph m n).Coloring (Fin 3) ≃ NormalizedGridHeight hm hn where
   toFun c := ⟨heightLift c, isHeightFn_heightLift c, by
-    have hb := colorAt_bounds c 0 0
-    rw [heightLift_gridCorner, ← colorAt_coe]
-    exact hb⟩
+    have hb := (c (gridCorner hm hn)).isLt
+    rw [heightLift_gridCorner]
+    omega⟩
   invFun h := heightColoring h.val h.property.left
   left_inv c := heightColoring_heightLift c
   right_inv h := Subtype.ext
