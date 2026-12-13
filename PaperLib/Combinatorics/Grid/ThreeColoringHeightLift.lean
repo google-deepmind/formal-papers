@@ -365,6 +365,15 @@ theorem heightColoring_heightLift (c : (rectGridGraph m n).Coloring (Fin 3)) :
     heightColoring (heightLift c) (isHeightFn_heightLift c) = c :=
   (isHeightLift_heightLift c).heightColoring_eq
 
+/-- Two neighbors of one cell have the same color if and only if they sit at the same height. -/
+theorem IsHeightLift.eq_iff_of_adj {c : (rectGridGraph m n).Coloring (Fin 3)}
+    {h : Fin m × Fin n → ℤ} (hl : IsHeightLift c h) {u w w' : Fin m × Fin n}
+    (hw : (rectGridGraph m n).Adj u w) (hw' : (rectGridGraph m n).Adj u w') :
+    c w = c w' ↔ h w = h w' := by
+  rw [Fin.ext_iff, ← Nat.cast_inj (R := ℤ), ← hl.emod_three w, ← hl.emod_three w']
+  rcases hl.isHeightFn.sub_eq_one_or hw with h1 | h1 <;>
+    rcases hl.isHeightFn.sub_eq_one_or hw' with h2 | h2 <;> omega
+
 end Uniqueness
 
 /-! ### 5. Normalized heights -/

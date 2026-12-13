@@ -289,11 +289,7 @@ theorem exists_walk_of_isHeightLift {c cs : (rectGridGraph m n).Coloring (Fin 3)
       · push Not at habove hbelow
         have heq : h = hs := funext fun u ↦ le_antisymm (habove u) (hbelow u)
         subst heq
-        have hc : c = cs := by
-          ext u
-          have h1 := hl.emod_three u
-          have h2 := hls.emod_three u
-          exact_mod_cast h1.symm.trans h2
+        have hc : c = cs := hl.heightColoring_eq.symm.trans hls.heightColoring_eq
         subst hc
         exact ⟨.nil, by simp⟩
 

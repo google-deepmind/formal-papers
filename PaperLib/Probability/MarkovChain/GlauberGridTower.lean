@@ -55,44 +55,7 @@ open Combinatorics.Grid
 
 variable {m n : ℕ}
 
-end ProbabilityTheory
-
-namespace Combinatorics.Grid
-
-variable {m n : ℕ}
-
-/-! ### 1. Colors and heights at the neighbors of a cell -/
-
-section Neighbors
-
-/-- Two neighbors of one cell have the same color if and only if they sit at the same height. -/
-theorem IsHeightLift.eq_iff_of_adj {c : (rectGridGraph m n).Coloring (Fin 3)}
-    {h : Fin m × Fin n → ℤ} (hl : IsHeightLift c h) {u w w' : Fin m × Fin n}
-    (hw : (rectGridGraph m n).Adj u w) (hw' : (rectGridGraph m n).Adj u w') :
-    c w = c w' ↔ h w = h w' := by
-  rw [Fin.ext_iff, ← Nat.cast_inj (R := ℤ), ← hl.emod_three w, ← hl.emod_three w']
-  rcases hl.isHeightFn.sub_eq_one_or hw with h1 | h1 <;>
-    rcases hl.isHeightFn.sub_eq_one_or hw' with h2 | h2 <;> omega
-
-/-- Two colorings with a common height lift are equal. -/
-theorem IsHeightLift.coloring_eq {c c' : (rectGridGraph m n).Coloring (Fin 3)}
-    {h : Fin m × Fin n → ℤ} (hl : IsHeightLift c h) (hl' : IsHeightLift c' h) : c = c' := by
-  ext u
-  have h1 := hl.emod_three u
-  have h2 := hl'.emod_three u
-  omega
-
-end Neighbors
-
-end Combinatorics.Grid
-
-namespace ProbabilityTheory
-
-open Combinatorics.Grid
-
-variable {m n : ℕ}
-
-/-! ### 2. Towers and their height profile -/
+/-! ### 1. Towers and their height profile -/
 
 section Towers
 
@@ -270,7 +233,7 @@ theorem IsTower.eq_of_start {q : ℕ → Fin m × Fin n} {k' : ℕ} (ht : IsTowe
 
 end Towers
 
-/-! ### 3. Partial tower moves -/
+/-! ### 2. Partial tower moves -/
 
 section Moves
 
@@ -429,7 +392,7 @@ theorem dist_towerMove_le (ht : IsTower c p k) : (glauberGraph m n).dist c (towe
 
 end Moves
 
-/-! ### 4. Reversing a tower -/
+/-! ### 3. Reversing a tower -/
 
 section Reverse
 
@@ -500,7 +463,7 @@ theorem towerMove_reverse (ht : IsTower c p k) : towerMove ht.reverse = c := by
   have hl := isHeightLift_heightLift c
   have hl' := ht.isHeightLift_towerShift hl 0
   have hl'' := ht.reverse.isHeightLift_towerShift hl' 0
-  refine hl''.coloring_eq ?_
+  refine hl''.heightColoring_eq.symm.trans (IsHeightLift.heightColoring_eq ?_)
   convert hl using 1
   funext u
   have hk := ht.one_le
