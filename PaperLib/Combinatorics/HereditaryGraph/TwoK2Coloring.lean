@@ -2,7 +2,6 @@ module
 
 public import PaperLib.Combinatorics.HereditaryGraph.ChiBounded
 public import PaperLib.Combinatorics.SimpleGraph.VertexCritical
-public import PaperLib.Meta.Megatheorem
 
 import PaperLib.Combinatorics.SimpleGraph.Mycielski.Coloring
 import PaperLib.Combinatorics.SimpleGraph.OddGirth
@@ -17,8 +16,8 @@ import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph
 
 This module develops base cases and sharpness witnesses (under standard Lean axioms) together with
 a full proof of the **Gaspers–Huang theorem** (2019) on Mathlib `SimpleGraph` carriers as a
-`@[megatheorem_corollary]` of the Strong Perfect Graph Theorem
-(`SimpleGraph.IsBerge.isPerfect_of_finite`):
+consequence of the Strong Perfect Graph Theorem (`SimpleGraph.IsBerge.isPerfect_of_finite`), all
+under standard Lean axioms:
 
 1. **Base cases and sharpness witnesses (under standard Lean axioms)**:
    - `SimpleGraph.colorable_three_of_twoK2Graph_free_of_cliqueFree_three`: every
@@ -33,7 +32,7 @@ a full proof of the **Gaspers–Huang theorem** (2019) on Mathlib `SimpleGraph` 
    - `SimpleGraph.not_colorable_four_mycielski_cycleGraph_five`: applying two Mycielski
      iterations to `cycleGraph 5` yields a finite `K_3`-free (hence `K_4`-free) graph that is not
      `4`-colorable, proving sharpness of the `2K_2`-freeness hypothesis.
-2. **Gaspers–Huang theorem and corollaries (`@[megatheorem_corollary]`, from SPGT)**:
+2. **Gaspers–Huang theorem and corollaries (from SPGT)**:
    - `SimpleGraph.colorable_four_of_twoK2Graph_free_of_cliqueFree_four`: every finite
      `(2K_2, K_4)`-free simple graph is `4`-colorable (Gaspers–Huang, *SIAM J. Discrete Math.*
      **33**(2) (2019), 1095–1120). Proved by combining:
@@ -810,7 +809,6 @@ open PaperLib.SimpleGraph in
 /-- **Gaspers–Huang theorem** (S. Gaspers and S. Huang, *$(2P_2, K_4)$-free graphs are
 4-colorable*, *SIAM J. Discrete Math.* **33**(2) (2019), 1095–1120): every finite `(2K_2, K_4)`-free
 simple graph is `4`-colorable. -/
-@[megatheorem_corollary]
 theorem colorable_four_of_twoK2Graph_free_of_cliqueFree_four {V : Type*} [Finite V]
     {G : SimpleGraph V} (h2K2 : G.IsInducedSubgraphFree twoK2Graph) (hK4 : G.CliqueFree 4) :
     G.Colorable 4 := by
@@ -837,7 +835,6 @@ theorem colorable_four_of_twoK2Graph_free_of_cliqueFree_four {V : Type*} [Finite
 
 /-- Chromatic number bound from the Gaspers–Huang theorem: every finite `(2K_2, K_4)`-free graph
 has chromatic number at most `4`. -/
-@[megatheorem_corollary]
 theorem chromaticNumber_le_four_of_twoK2Graph_free_of_cliqueFree_four {V : Type*} [Finite V]
     {G : SimpleGraph V} (h2K2 : G.IsInducedSubgraphFree twoK2Graph) (hK4 : G.CliqueFree 4) :
     G.chromaticNumber ≤ 4 :=
@@ -846,7 +843,6 @@ theorem chromaticNumber_le_four_of_twoK2Graph_free_of_cliqueFree_four {V : Type*
 
 /-- Clique-number reformulation of the Gaspers–Huang theorem: every finite `2K_2`-free graph with
 clique number at most `3` is `4`-colorable. -/
-@[megatheorem_corollary]
 theorem colorable_four_of_twoK2Graph_free_of_cliqueNum_le_three {V : Type*} [Finite V]
     {G : SimpleGraph V} (h2K2 : G.IsInducedSubgraphFree twoK2Graph) (hω : G.cliqueNum ≤ 3) :
     G.Colorable 4 := by
