@@ -3,7 +3,6 @@ module
 public import PaperLib.Combinatorics.FiniteFieldIncidence.IsoscelesTriples
 public import PaperLib.Combinatorics.PlanarDistance.BisectorEnergy
 public import PaperLib.Combinatorics.PlanarDistance.IsoscelesIncidence
-public import PaperLib.Meta.Megatheorem
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Data.ZMod.Basic
 
@@ -18,7 +17,7 @@ import Mathlib.Tactic.Positivity
 This module records unconditional combinatorial base cases, a bridge from planar non-isotropic
 isosceles triples (`PlanarDistance.isoscelesTriples`) to nonzero-distance isosceles triples
 (`FiniteFieldIncidence.nonzeroIsoscelesTriples`), the canonical Murphy–Petridis–Pham–Rudnev–Stevens
-asymptotic prime-field bound derived as a `@[megatheorem_corollary]` from
+asymptotic prime-field bound derived from
 `FiniteFieldIncidence.exists_const_card_nonzeroIsoscelesTriples_zmod_le`, the arbitrary-field
 `K * |E| ^ (7 / 3)` bound subject to the positive-characteristic cutoff
 `|E| ≤ (ringChar F) ^ (4 / 3)` (proved in `IsoscelesIncidence`), and medium-regime inhabitation
@@ -47,11 +46,11 @@ and sharpness counterexamples.
     `isoscelesTriples E E ≤ (FiniteFieldIncidence.nonzeroIsoscelesTriples E).card + 2 * E.card ^ 2`
     over every field `F`.
 - **Murphy–Petridis–Pham–Rudnev–Stevens prime-field corollaries and arbitrary-field bound**:
-  - `PlanarDistance.murphy_isoscelesTriples_prime_le` (`@[megatheorem_corollary]`):
+  - `PlanarDistance.murphy_isoscelesTriples_prime_le`:
     asymptotic prime-field bound
     `∃ C > 0, isoscelesTriples E E ≤ C * (|E|^3 / p + p^(2/3) * |E|^(5/3) + p^(1/4) * |E|^2)`
     derived directly from `FiniteFieldIncidence.exists_const_card_nonzeroIsoscelesTriples_zmod_le`.
-  - `PlanarDistance.murphy_isoscelesTriples_prime_le_cube_div` (`@[megatheorem_corollary]`):
+  - `PlanarDistance.murphy_isoscelesTriples_prime_le_cube_div`:
     cubic main-term bound `isoscelesTriples E E ≤ K * (|E| ^ 3 / p)` above `C₀ * p ^ (5 / 4) ≤ |E|`
     for every `C₀ > 0`.
   - `PlanarDistance.murphy_isoscelesTriples_arbitrary_field`,
@@ -397,7 +396,6 @@ subset `E ⊆ (ZMod p) × (ZMod p)`,
 `isoscelesTriples E E ≤ C * (|E| ^ 3 / p + p ^ (2 / 3) * |E| ^ (5 / 3) + p ^ (1 / 4) * |E| ^ 2)`.
 Derived from `FiniteFieldIncidence.exists_const_card_nonzeroIsoscelesTriples_zmod_le` by bounding
 zero-leg non-isotropic triples by `2 * |E| ^ 2`. -/
-@[megatheorem_corollary]
 theorem murphy_isoscelesTriples_prime_le :
     ∃ C : ℝ, 0 < C ∧
       ∀ (p : ℕ) [Fact p.Prime] (E : Finset (ZMod p × ZMod p)),
@@ -429,7 +427,6 @@ theorem murphy_isoscelesTriples_prime_le :
 /-- Absorbed cubic main-term consequence of `murphy_isoscelesTriples_prime_le`: for any `C₀ > 0`,
 above the threshold `C₀ * p ^ (5 / 4) ≤ |E|`, both remainder terms are absorbed into
 `K * |E| ^ 3 / p`. -/
-@[megatheorem_corollary]
 theorem murphy_isoscelesTriples_prime_le_cube_div {C₀ : ℝ} (hC₀ : 0 < C₀) :
     ∃ K : ℝ, 0 < K ∧
       ∀ (p : ℕ) [Fact p.Prime] (E : Finset (ZMod p × ZMod p)),

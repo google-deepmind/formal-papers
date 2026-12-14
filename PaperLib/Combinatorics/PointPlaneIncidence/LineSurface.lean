@@ -1016,7 +1016,7 @@ private lemma det_ne_zero_of_irreducible_bilinear {g : MvPolynomial (Fin 4) K}
   · exact not_isUnit_of_isHomogeneous_one _ hhom_l hl
   · exact not_isUnit_of_isHomogeneous_one _ hhom_r hr
 
-private lemma bil_form_of_deg_two_vanish_axes {g : MvPolynomial (Fin 4) K}
+lemma bil_form_of_deg_two_vanish_axes {g : MvPolynomial (Fin 4) K}
     (hg2 : g.IsHomogeneous 2) (hIrr : Irreducible g)
     (h1 : ∀ x : Fin 4 → K, x 2 = 0 → x 3 = 0 → MvPolynomial.eval x g = 0)
     (h2 : ∀ x : Fin 4 → K, x 0 = 0 → x 1 = 0 → MvPolynomial.eval x g = 0) :

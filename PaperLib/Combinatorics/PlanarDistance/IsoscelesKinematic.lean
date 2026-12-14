@@ -42,20 +42,20 @@ section Defs
 variable {F : Type*} [Field F]
 
 /-- Multiplication on `F × F` read as `F[i]` with `i ^ 2 = -1`. -/
-def kinMul (x y : F × F) : F × F := (x.1 * y.1 - x.2 * y.2, x.1 * y.2 + x.2 * y.1)
+@[expose] def kinMul (x y : F × F) : F × F := (x.1 * y.1 - x.2 * y.2, x.1 * y.2 + x.2 * y.1)
 
 /-- Conjugation on `F × F` read as `F[i]`. -/
-def kinConj (x : F × F) : F × F := (x.1, -x.2)
+@[expose] def kinConj (x : F × F) : F × F := (x.1, -x.2)
 
 variable [DecidableEq F]
 
 /-- The rotation part of the kinematic map, relative to a reference vector `u₀`: the "half-angle"
 `conj u₀ * (u₀ + v)`, or `2 i |u₀|²` in the one direction `v = -u₀` where that vanishes. -/
-def kinEta (u₀ v : F × F) : F × F :=
+@[expose] def kinEta (u₀ v : F × F) : F × F :=
   if u₀ + v = 0 then (0, 2 * planarNormSq u₀) else kinMul (kinConj u₀) (u₀ + v)
 
 /-- The point-side vector `(conj (a * e), e)` attached to a start `a` and a rotation `e`. -/
-def kinVec (a e : F × F) : Fin 4 → F :=
+@[expose] def kinVec (a e : F × F) : Fin 4 → F :=
   ![(kinMul (kinConj a) (kinConj e)).1, (kinMul (kinConj a) (kinConj e)).2, e.1, e.2]
 
 /-- The plane-side vector attached to a start `b` and a rotation `e`. -/
@@ -63,7 +63,7 @@ def kinVec' (b e : F × F) : Fin 4 → F :=
   ![e.1, -e.2, -(kinMul b (kinConj e)).1, (kinMul b (kinConj e)).2]
 
 /-- The point-side kinematic vector of the segment `s = (a, c)`. -/
-def kinPoint (u₀ : F × F) (s : (F × F) × (F × F)) : Fin 4 → F :=
+@[expose] def kinPoint (u₀ : F × F) (s : (F × F) × (F × F)) : Fin 4 → F :=
   kinVec s.1 (kinEta u₀ (kinConj (s.2 - s.1)))
 
 /-- The plane-side kinematic vector of the segment `s = (b, d)`. -/

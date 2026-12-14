@@ -536,24 +536,17 @@ private lemma exists_matrix_good_pair_pq {p q : Fin 4 → K} (hp : p ≠ 0) (hq 
       simp [Einv, Matrix.mulVec, dotProduct, Fin.sum_univ_four, Matrix.single, h123.2.1]
     simp [h2, hq0]
 
-/-- Over an infinite field `K`, any finite point–plane configuration `(P, Q)` in `ℙ³(K)` can be
-mapped by the Klein–stereographic construction (after a generic `GL₄(K)` change of coordinates) to
-two families `𝒜, ℬ` of pairwise-skew projective lines in `ℙ³(K)` preserving cardinality, incidences,
-and pairwise common-neighbor collinearity bounds. -/
-theorem exists_skew_projLines_of_point_plane [Infinite K]
-    (P Q : Finset (ℙ K (Fin 4 → K))) (k : ℕ)
-    (hk : ∀ L : Finset (ℙ K (Fin 4 → K)), L ⊆ P → IsCollinear (L : Set (ℙ K (Fin 4 → K))) →
-      #L ≤ k) :
-    ∃ (𝒜 ℬ : Finset (ProjLine K)),
-      #𝒜 = #P ∧ #ℬ = #Q ∧
-      (∀ L₁ ∈ 𝒜, ∀ L₂ ∈ 𝒜, L₁ ≠ L₂ → ¬ L₁.Meets L₂) ∧
-      (∀ M₁ ∈ ℬ, ∀ M₂ ∈ ℬ, M₁ ≠ M₂ → ¬ M₁.Meets M₂) ∧
-      (∀ [DecidablePred fun x : ProjLine K × ProjLine K ↦ x.1.Meets x.2]
-         [DecidablePred fun x : ℙ K (Fin 4 → K) × ℙ K (Fin 4 → K) ↦ x.1.orthogonal x.2],
-        #{x ∈ 𝒜 ×ˢ ℬ | x.1.Meets x.2} = #{x ∈ P ×ˢ Q | x.1.orthogonal x.2}) ∧
-      (∀ M₁ ∈ ℬ, ∀ M₂ ∈ ℬ, M₁ ≠ M₂ →
-        ∀ [DecidablePred fun L : ProjLine K ↦ L.Meets M₁ ∧ L.Meets M₂],
-        #{L ∈ 𝒜 | L.Meets M₁ ∧ L.Meets M₂} ≤ k) := by
+/-- Map-returning form of the Klein–stereographic projection: over any infinite field `K`, any two
+finite point/plane sets `P, Q` in `ℙ³(K)` admit injective maps `mapP, mapQ` into `ProjLine K`
+sending `P` and `Q` to pairwise-skew families of lines such that `(mapP p).Meets (mapQ q)` iff
+`p.orthogonal q`. -/
+theorem exists_skew_projLines_maps_of_point_plane [Infinite K]
+    (P Q : Finset (ℙ K (Fin 4 → K))) :
+    ∃ (mapP mapQ : ℙ K (Fin 4 → K) → ProjLine K),
+      Set.InjOn mapP P ∧ Set.InjOn mapQ Q ∧
+      (∀ p₁ ∈ P, ∀ p₂ ∈ P, p₁ ≠ p₂ → ¬ (mapP p₁).Meets (mapP p₂)) ∧
+      (∀ q₁ ∈ Q, ∀ q₂ ∈ Q, q₁ ≠ q₂ → ¬ (mapQ q₁).Meets (mapQ q₂)) ∧
+      (∀ p ∈ P, ∀ q ∈ Q, (mapP p).Meets (mapQ q) ↔ p.orthogonal q) := by
   classical
   let repP (p : ℙ K (Fin 4 → K)) : Fin 4 → K := p.rep
   let repQ (q : ℙ K (Fin 4 → K)) : Fin 4 → K := q.rep
@@ -793,6 +786,52 @@ theorem exists_skew_projLines_of_point_plane [Infinite K]
   have hinjQ : Set.InjOn mapQ Q := fun q₁ hq₁ q₂ hq₂ heq ↦ by
     by_contra hne
     exact hskewQ q₁ hq₁ q₂ hq₂ hne (heq ▸ ProjLine.meets_self _)
+  exact ⟨mapP, mapQ, hinjP, hinjQ, hskewP, hskewQ, hmeetsPQ⟩
+
+/-- **Klein–stereographic projection theorem**: over any infinite field `K`, any two finite
+point/plane sets `P, Q` in `ℙ³(K)` with at most `k` points of `P` on any projective line can be
+mapped by the Klein–stereographic construction (after a generic `GL₄(K)` change of coordinates) to
+two families `𝒜, ℬ` of pairwise-skew projective lines in `ℙ³(K)` preserving cardinality, incidences,
+and pairwise common-neighbor collinearity bounds. -/
+theorem exists_skew_projLines_of_point_plane [Infinite K]
+    (P Q : Finset (ℙ K (Fin 4 → K))) (k : ℕ)
+    (hk : ∀ L : Finset (ℙ K (Fin 4 → K)), L ⊆ P → IsCollinear (L : Set (ℙ K (Fin 4 → K))) →
+      #L ≤ k) :
+    ∃ (𝒜 ℬ : Finset (ProjLine K)),
+      #𝒜 = #P ∧ #ℬ = #Q ∧
+      (∀ L₁ ∈ 𝒜, ∀ L₂ ∈ 𝒜, L₁ ≠ L₂ → ¬ L₁.Meets L₂) ∧
+      (∀ M₁ ∈ ℬ, ∀ M₂ ∈ ℬ, M₁ ≠ M₂ → ¬ M₁.Meets M₂) ∧
+      (∀ [DecidablePred fun x : ProjLine K × ProjLine K ↦ x.1.Meets x.2]
+         [DecidablePred fun x : ℙ K (Fin 4 → K) × ℙ K (Fin 4 → K) ↦ x.1.orthogonal x.2],
+        #{x ∈ 𝒜 ×ˢ ℬ | x.1.Meets x.2} = #{x ∈ P ×ˢ Q | x.1.orthogonal x.2}) ∧
+      (∀ M₁ ∈ ℬ, ∀ M₂ ∈ ℬ, M₁ ≠ M₂ →
+        ∀ [DecidablePred fun L : ProjLine K ↦ L.Meets M₁ ∧ L.Meets M₂],
+        #{L ∈ 𝒜 | L.Meets M₁ ∧ L.Meets M₂} ≤ k) := by
+  classical
+  obtain ⟨mapP, mapQ, hinjP, hinjQ, hskewP, hskewQ, hmeetsPQ⟩ :=
+    exists_skew_projLines_maps_of_point_plane P Q
+  let repQ (q : ℙ K (Fin 4 → K)) : Fin 4 → K := q.rep
+  have hli_of_ne : ∀ {x y : ℙ K (Fin 4 → K)}, x ≠ y → LinearIndependent K ![x.rep, y.rep] := by
+    intro x y hxy
+    rw [Fintype.linearIndependent_iff]
+    intro g hg
+    have hsum : g 0 • x.rep + g 1 • y.rep = 0 := by simpa [Fin.sum_univ_two] using hg
+    have hg1 : g 1 = 0 := by
+      by_contra h1
+      have hmk : y = x := by
+        rw [← Projectivization.mk_rep y, ← Projectivization.mk_rep x,
+          Projectivization.mk_eq_mk_iff']
+        refine ⟨-(g 1)⁻¹ * g 0, ?_⟩
+        have h2 : g 1 • y.rep = -(g 0 • x.rep) := eq_neg_of_add_eq_zero_right hsum
+        calc (-(g 1)⁻¹ * g 0) • x.rep = (g 1)⁻¹ • (-(g 0 • x.rep)) := by
+              rw [smul_neg, ← mul_smul]; simp [neg_mul]
+          _ = (g 1)⁻¹ • (g 1 • y.rep) := by rw [← h2]
+          _ = y.rep := inv_smul_smul₀ h1 _
+      exact hxy hmk.symm
+    have hg0 : g 0 = 0 := by
+      rw [hg1, zero_smul, add_zero, smul_eq_zero] at hsum
+      exact hsum.resolve_right (Projectivization.rep_ne_zero x)
+    intro i; fin_cases i <;> assumption
   let 𝒜 : Finset (ProjLine K) := P.image mapP
   let ℬ : Finset (ProjLine K) := Q.image mapQ
   refine ⟨𝒜, ℬ, Finset.card_image_of_injOn hinjP, Finset.card_image_of_injOn hinjQ,
