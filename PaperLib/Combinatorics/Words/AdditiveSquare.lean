@@ -22,7 +22,8 @@ import Mathlib.Tactic.Ring
 This module develops additive powers and additive squares in finite words `List M` and
 right-infinite words `ℕ → M` over an additive commutative monoid `M`, double arithmetic
 progressions in strictly increasing sequences of positive integers, the ternary abelian-square
-length bound, and the canonical open Brown–Freedman conjecture:
+length bound, and the two equivalent forms of the Brown–Freedman conjecture, which is false
+(see item 4).
 
 1. **Additive powers and additive squares on finite words (`List`)**:
    `List.IsAdditivePower`, `List.IsAdditiveSquare`, `List.IsAdditiveCube`,
@@ -41,11 +42,18 @@ length bound, and the canonical open Brown–Freedman conjecture:
 4. **Double arithmetic progressions and the Brown–Freedman conjecture (`Nat`)**:
    `Nat.HasDoubleArithProg`, `Nat.HasDoubleThreeAP`, exact difference/prefix-sum correspondence
    between additive `m`-powers in consecutive differences and double `(m + 1)`-term arithmetic
-   progressions (`Nat.hasAdditivePower_diff_iff_hasDoubleArithProg`), the canonical open
-   conjecture predicates `Nat.AdditiveSquareConjecture` and `Nat.BrownFreedmanConjecture`
-   (Brown–Freedman 1987), their equivalence
-   `Nat.additiveSquareConjecture_iff_brownFreedmanConjecture`, the unconditional `K = 1` base
-   case, and non-bounded-gap sharpness witness `n ↦ 2 ^ (n + 1)`.
+   progressions (`Nat.hasAdditivePower_diff_iff_hasDoubleArithProg`), the conjecture predicates
+   `Nat.AdditiveSquareConjecture` and `Nat.BrownFreedmanConjecture` (Brown–Freedman 1987),
+   their equivalence `Nat.additiveSquareConjecture_iff_brownFreedmanConjecture`, the unconditional
+   `K = 1` base case, and non-bounded-gap sharpness witness `n ↦ 2 ^ (n + 1)`.
+   Daniel Gabrić and Jeffrey Shallit constructed an infinite additive-square-free word on
+   five integers ([arXiv:2611.24441v2](https://arxiv.org/abs/2611.24441v2)), disproving both
+   equivalent conjectures. Chunqing Liu and Chuyu Liu give a construction on four positive
+   integers and prove that three do not suffice.
+   External Lean 4 verification:
+   Four-integer construction and minimum alphabet size:
+   <https://github.com/smilexiaoyu/four-integers-additive-square-free/tree/144d71e>.
+   Full commit SHA: `144d71ea821b871700de7f1a595cbfeec4bdabb6`.
 
 ## Main declarations
 
@@ -873,7 +881,13 @@ theorem prefixSum_diff {w : ℕ → ℕ} (a₀ n : ℕ) :
 infinite word `w : ℕ → ℕ` taking values in `{1, ..., K}` contains an additive square.
 
 Reference: T. C. Brown and A. R. Freedman, *Arithmetic progressions in lacunary sets*,
-Rocky Mountain J. Math. **17** (1987), no. 3, 587–596. -/
+Rocky Mountain J. Math. **17** (1987), no. 3, 587–596.
+
+External Lean 4 verification:
+Four-integer counterexample by Chunqing Liu and Chuyu Liu:
+<https://github.com/smilexiaoyu/four-integers-additive-square-free/tree/144d71e>.
+See `verification/lean/R29/lean/src/FourPositive.lean`, lines 134–138,
+at commit `144d71ea821b871700de7f1a595cbfeec4bdabb6`. -/
 def AdditiveSquareConjecture : Prop :=
   ∀ K : ℕ, 1 ≤ K → ∀ w : ℕ → ℕ, (∀ n : ℕ, 1 ≤ w n ∧ w n ≤ K) →
     InfiniteWord.HasAdditiveSquare w
@@ -895,7 +909,13 @@ increasing sequence of positive integers `a : ℕ → ℕ` with gaps bounded by 
 `3`-term arithmetic progression.
 
 Reference: T. C. Brown and A. R. Freedman, *Arithmetic progressions in lacunary sets*,
-Rocky Mountain J. Math. **17** (1987), no. 3, 587–596. -/
+Rocky Mountain J. Math. **17** (1987), no. 3, 587–596.
+
+External Lean 4 verification:
+Four-integer counterexample by Chunqing Liu and Chuyu Liu:
+<https://github.com/smilexiaoyu/four-integers-additive-square-free/tree/144d71e>.
+See `verification/lean/R29/lean/src/FourPositive.lean`, lines 134–138,
+at commit `144d71ea821b871700de7f1a595cbfeec4bdabb6`. -/
 def BrownFreedmanConjecture : Prop :=
   ∀ K : ℕ, 1 ≤ K → ∀ a : ℕ → ℕ, StrictMono a → (∀ n : ℕ, 1 ≤ a n) →
     (∀ n : ℕ, a (n + 1) - a n ≤ K) → HasDoubleThreeAP a
