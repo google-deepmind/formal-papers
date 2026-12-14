@@ -4,6 +4,7 @@ public import PaperLib.Probability.Coupling.MaximalCoupling
 public import PaperLib.Probability.Coupling.MonotoneCoupling
 
 import PaperLib.Probability.Coupling.PseudoMinorization
+import TauCeti.Probability.Cdf
 
 /-!
 # The Kolmogorov Monotone-Observable Metric, Total Variation Domination, and Coupling Bounds
@@ -458,17 +459,13 @@ end FinitePartialOrderMetric
 
 section RealLineCDF
 
-private lemma measureReal_Ioi_eq_one_sub_cdf (μ : Measure ℝ) [IsProbabilityMeasure μ] (x : ℝ) :
-    μ.real (Ioi x) = 1 - cdf μ x := by
-  rw [← compl_Iic, measureReal_compl measurableSet_Iic, probReal_univ, cdf_eq_real]
-
 /-- For Borel probability measures `μ` and `ν` on `ℝ` and every threshold `x : ℝ`,
 `|cdf μ x - cdf ν x| ≤ kolmogorovDist μ ν`. -/
 theorem abs_cdf_sub_le_kolmogorovDist (μ ν : Measure ℝ)
     [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (x : ℝ) :
     |cdf μ x - cdf ν x| ≤ kolmogorovDist μ ν := by
   have hdiff : |cdf μ x - cdf ν x| = |μ.real (Ioi x) - ν.real (Ioi x)| := by
-    rw [measureReal_Ioi_eq_one_sub_cdf μ x, measureReal_Ioi_eq_one_sub_cdf ν x,
+    rw [Measure.measureReal_Ioi_eq_one_sub_cdf μ x, Measure.measureReal_Ioi_eq_one_sub_cdf ν x,
       show (1 - cdf μ x) - (1 - cdf ν x) = -(cdf μ x - cdf ν x) by ring, abs_neg]
   rw [hdiff]
   exact abs_measureReal_upperSet_le_kolmogorovDist measurableSet_Ioi (IsUpperSet.Ioi x)
@@ -486,7 +483,7 @@ theorem kolmogorovDist_eq_iSup_abs_cdf_sub (μ ν : Measure ℝ)
     (ciSup_le (abs_cdf_sub_le_kolmogorovDist μ ν))
   have hIoi_le : ∀ a : ℝ, |μ.real (Ioi a) - ν.real (Ioi a)| ≤ ⨆ y : ℝ, |cdf μ y - cdf ν y| := by
     intro a
-    rw [measureReal_Ioi_eq_one_sub_cdf μ a, measureReal_Ioi_eq_one_sub_cdf ν a,
+    rw [Measure.measureReal_Ioi_eq_one_sub_cdf μ a, Measure.measureReal_Ioi_eq_one_sub_cdf ν a,
       show (1 - cdf μ a) - (1 - cdf ν a) = -(cdf μ a - cdf ν a) by ring, abs_neg]
     exact hle_c a
   rcases eq_empty_or_nonempty U with rfl | hUne

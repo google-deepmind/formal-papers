@@ -766,11 +766,6 @@ section SpatialSliceAndIto
 
 variable {Ω E : Type*} [MeasurableSpace E]
 
-private theorem isPRM_poissonLaw {X : Type*} [MeasurableSpace X] (Λ : Measure X) [SigmaFinite Λ] :
-    TauCeti.Probability.IsPoissonRandomMeasure Λ.poissonLaw id Λ :=
-  TauCeti.Probability.isPoissonRandomMeasure_of_laplaceFunctional measurable_id
-    (fun _ hf ↦ Measure.laplaceFunctional_poissonLaw Λ hf)
-
 private theorem prod_restrict_fst (μ : Measure ℝ) [SFinite μ] (Q : Measure E) [SFinite Q]
     (I : Set ℝ) : (μ.prod Q).restrict (I ×ˢ univ) = (μ.restrict I).prod Q := by
   simpa only [Measure.restrict_univ] using (Measure.prod_restrict (μ := μ) (ν := Q) I univ).symm
@@ -797,7 +792,8 @@ theorem lintegral_spatialSliceMeasure_Icc_eq [MeasurableSpace Ω] {P : Measure �
       ENNReal.ofReal (t - s) * ∫⁻ x, f x ∂Q := by
   let Λ : Measure (ℝ × E) := (volume.restrict (Ioi 0)).prod Q
   have hP := hN.isProbabilityMeasure
-  have hmap : P.map N = Λ.poissonLaw := by simpa using (hN.identDistrib (isPRM_poissonLaw Λ)).map_eq
+  have hmap : P.map N = Λ.poissonLaw := by
+    simpa using (hN.identDistrib (Measure.isPoissonRandomMeasure_poissonLaw Λ)).map_eq
   let g : ℝ × E → ℝ≥0∞ := (Icc s t ×ˢ univ).indicator (fun p ↦ f p.2)
   have hg : Measurable g := (hf.comp measurable_snd).indicator (measurableSet_Icc.prod .univ)
   simp_rw [(fun ω ↦ by rw [spatialSliceMeasure_def, lintegral_map hf measurable_snd,
@@ -1100,7 +1096,7 @@ theorem isSubordinator_prmSubordinator {Q : Measure ℝ} [SigmaFinite Q]
     (hQ : IsSubordinatorLevyMeasure Q) :
     IsSubordinator ((volume.restrict (Ioi (0 : ℝ))).prod Q).poissonLaw (prmSubordinator Q) := by
   let Λ : Measure (ℝ × ℝ) := (volume.restrict (Ioi (0 : ℝ))).prod Q
-  let P := Λ.poissonLaw; have hPRM := isPRM_poissonLaw Λ
+  let P := Λ.poissonLaw; have hPRM := Measure.isPoissonRandomMeasure_poissonLaw Λ
   have hzero (ω : Measure (ℝ × ℝ)) : prmSubordinator Q 0 ω = 0 := by
     classical rw [prmSubordinator_def]; split_ifs <;> simp
   let φ (μ : Measure (ℝ × ℝ)) : ℝ := (∫⁻ p in univ ×ˢ Ioi 0, ENNReal.ofReal p.2 ∂μ).toReal
@@ -1378,7 +1374,7 @@ theorem hasLaw_unitPoissonProcess {t : ℝ} (ht : 0 ≤ t) :
     HasLaw (unitPoissonProcess t) ((poissonMeasure t.toNNReal).map (Nat.cast : ℕ → ℝ))
       (((volume.restrict (Ioi (0 : ℝ))).prod (Measure.dirac (1 : ℝ))).poissonLaw) := by
   let Λ : Measure (ℝ × ℝ) := (volume.restrict (Ioi (0 : ℝ))).prod (Measure.dirac (1 : ℝ))
-  let P := Λ.poissonLaw; have hPRM := isPRM_poissonLaw Λ
+  let P := Λ.poissonLaw; have hPRM := Measure.isPoissonRandomMeasure_poissonLaw Λ
   have hA1 : MeasurableSet (Ioc 0 t ×ˢ ({1} : Set ℝ)) :=
     measurableSet_Ioc.prod (measurableSet_singleton 1)
   have hA0 : MeasurableSet (Ioc 0 t ×ˢ (Ioi (0 : ℝ) \ {1})) :=
