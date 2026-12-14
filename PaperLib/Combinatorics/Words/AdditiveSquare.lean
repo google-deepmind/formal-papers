@@ -51,7 +51,9 @@ length bound, and the two equivalent forms of the Brown–Freedman conjecture, w
    equivalent conjectures. Chunqing Liu and Chuyu Liu give a construction on four positive
    integers and prove that three do not suffice.
    External Lean 4 verification:
-   [four-integer construction and minimum alphabet size](https://github.com/smilexiaoyu/four-integers-additive-square-free/tree/144d71ea821b871700de7f1a595cbfeec4bdabb6).
+   Four-integer construction and minimum alphabet size:
+   <https://github.com/smilexiaoyu/four-integers-additive-square-free/tree/144d71e>.
+   Full commit SHA: `144d71ea821b871700de7f1a595cbfeec4bdabb6`.
 
 ## Main declarations
 
@@ -882,7 +884,10 @@ Reference: T. C. Brown and A. R. Freedman, *Arithmetic progressions in lacunary 
 Rocky Mountain J. Math. **17** (1987), no. 3, 587–596.
 
 External Lean 4 verification:
-[four-integer counterexample by Chunqing Liu and Chuyu Liu](https://github.com/smilexiaoyu/four-integers-additive-square-free/blob/144d71ea821b871700de7f1a595cbfeec4bdabb6/verification/lean/R29/lean/src/FourPositive.lean#L134-L138). -/
+Four-integer counterexample by Chunqing Liu and Chuyu Liu:
+<https://github.com/smilexiaoyu/four-integers-additive-square-free/tree/144d71e>.
+See `verification/lean/R29/lean/src/FourPositive.lean`, lines 134–138,
+at commit `144d71ea821b871700de7f1a595cbfeec4bdabb6`. -/
 def AdditiveSquareConjecture : Prop :=
   ∀ K : ℕ, 1 ≤ K → ∀ w : ℕ → ℕ, (∀ n : ℕ, 1 ≤ w n ∧ w n ≤ K) →
     InfiniteWord.HasAdditiveSquare w
@@ -907,7 +912,10 @@ Reference: T. C. Brown and A. R. Freedman, *Arithmetic progressions in lacunary 
 Rocky Mountain J. Math. **17** (1987), no. 3, 587–596.
 
 External Lean 4 verification:
-[four-integer counterexample by Chunqing Liu and Chuyu Liu](https://github.com/smilexiaoyu/four-integers-additive-square-free/blob/144d71ea821b871700de7f1a595cbfeec4bdabb6/verification/lean/R29/lean/src/FourPositive.lean#L134-L138). -/
+Four-integer counterexample by Chunqing Liu and Chuyu Liu:
+<https://github.com/smilexiaoyu/four-integers-additive-square-free/tree/144d71e>.
+See `verification/lean/R29/lean/src/FourPositive.lean`, lines 134–138,
+at commit `144d71ea821b871700de7f1a595cbfeec4bdabb6`. -/
 def BrownFreedmanConjecture : Prop :=
   ∀ K : ℕ, 1 ≤ K → ∀ a : ℕ → ℕ, StrictMono a → (∀ n : ℕ, 1 ≤ a n) →
     (∀ n : ℕ, a (n + 1) - a n ≤ K) → HasDoubleThreeAP a
