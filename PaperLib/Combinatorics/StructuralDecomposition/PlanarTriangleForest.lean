@@ -18,9 +18,8 @@ arbitrary simple graphs (every simple cycle has length `3`, equivalently every b
 is an isolated vertex, an edge, or a triangle), develops its permanence and compactness properties
 under standard Lean axioms, proves unconditional base cases and hypothesis-sharpness
 counterexamples under standard Lean axioms, and states the **planar triangle-forest
-vertex-partition theorem** (provable via Wagner's planarity characterization, separating-triangle
-decomposition, and dominating cycles in cyclically $4$-edge-connected cubic planar duals via
-Tutte 1956, Harary–Nash-Williams 1965, Thomassen 1983, and Thomas–Yu 1994) as a canonical
+vertex-partition theorem** (Thomassen 1995, Theorem 4.1, via separating-triangle decomposition
+and Tutte cycles in cubic planar duals after Tutte 1956 and Thomas–Yu 1994) as a canonical
 `megatheorem` together with its infinite, topologically planar, and graph-minor
 `@[megatheorem_corollary]` consequences:
 
@@ -55,9 +54,8 @@ Tutte 1956, Harary–Nash-Williams 1965, Thomassen 1983, and Thomas–Yu 1994) a
    (`thm:ptf_partition`, `cor:ptf_partition_consequences`)**:
    - `SimpleGraph.IsWagnerPlanar.exists_partition_isTriangleForest`: every finite Wagner-planar
      simple graph admits a partition $V = V_1 \sqcup V_2$ into two induced triangle-forests
-     (provable via Wagner 1937, Tutte 1956, Harary–Nash-Williams 1965, Thomassen 1983, and
-     Thomas–Yu 1994; distinct from Thomassen 1995's partition into a $1$-degenerate forest and a
-     $2$-degenerate induced subgraph).
+     (Thomassen 1995, *J. Combin. Theory Ser. B* 65, Theorem 4.1; see also Knauer, Rambaud, and
+     Ueckerdt, arXiv:2401.15394).
    - `SimpleGraph.IsWagnerPlanar.exists_partition_isTriangleForest_general`: arbitrary (possibly
      infinite) Wagner-planar vertex types via compactness.
    - `SimpleGraph.IsTopologicallyPlanar.exists_partition_isTriangleForest`: arbitrary
@@ -84,6 +82,25 @@ Tutte 1956, Harary–Nash-Williams 1965, Thomassen 1983, and Thomas–Yu 1994) a
 * `SimpleGraph.IsWagnerPlanar.exists_partition_isTriangleForest_general`,
   `SimpleGraph.IsTopologicallyPlanar.exists_partition_isTriangleForest`,
   `SimpleGraph.IsWagnerPlanar.exists_partition_isTriangleForest_of_isMinor`
+
+## References
+
+* C. Thomassen, “Decomposing a planar graph into degenerate graphs,” *Journal of
+  Combinatorial Theory, Series B* **65** (1995), no. 2, 305–314.
+  [doi:10.1006/jctb.1995.1057](https://doi.org/10.1006/jctb.1995.1057).
+* K. Knauer, C. Rambaud, and T. Ueckerdt, “Partitioning a Planar Graph into two
+  Triangle-Forests,” arXiv:2401.15394 (2024).
+* W. T. Tutte, “A theorem on planar graphs,” *Transactions of the American
+  Mathematical Society* **82** (1956), no. 1, 99–116.
+  [doi:10.1090/S0002-9947-1956-0081471-8](https://doi.org/10.1090/S0002-9947-1956-0081471-8).
+* C. Thomassen, “A theorem on paths in planar graphs,” *Journal of Graph Theory*
+  **7** (1983), no. 2, 169–176.
+  [doi:10.1002/jgt.3190070205](https://doi.org/10.1002/jgt.3190070205).
+* R. Thomas and X. Yu, “4-connected projective-planar graphs are Hamiltonian,”
+  *Journal of Combinatorial Theory, Series B* **62** (1994), no. 1, 114–132.
+  [doi:10.1006/jctb.1994.1058](https://doi.org/10.1006/jctb.1994.1058).
+* K. Wagner, “Über eine Eigenschaft der ebenen Komplexe,” *Mathematische Annalen*
+  **114** (1937), no. 1, 570–590. [doi:10.1007/BF01594196](https://doi.org/10.1007/BF01594196).
 -/
 
 public section
@@ -382,12 +399,15 @@ Wagner-planar simple graph (excluding $K_5$ and $K_{3,3}$ as connected branch-se
 partitions into two disjoint subsets whose induced subgraphs are triangle-forests (every simple
 cycle has length `3`, equivalently every biconnected block has order at most `3`).
 
-For finite maximal planar graphs (via Wagner 1937), this follows by separating-triangle
-decomposition together with dominating cycles in cyclically $4$-edge-connected cubic planar duals
-(equivalently Hamiltonian cycles in their $4$-connected planar line graphs with prescribed facial
-boundary constraints via Tutte 1956, Harary–Nash-Williams 1965, Thomassen 1983, and
-Thomas–Yu 1994). Note that Thomassen (1995, *J. Combin. Theory Ser. B* 65(2):305–314) instead
-proves a vertex-partition into a $1$-degenerate forest and a $2$-degenerate induced subgraph. -/
+Reference: C. Thomassen, *Decomposing a planar graph into degenerate graphs*, J. Combin. Theory
+Ser. B **65** (1995), 305–314, Theorem 4.1, doi:10.1006/jctb.1995.1057, which proves the stronger
+statement that every
+$2$-coloring of the outer triangle of a plane triangulation extends to a $2$-coloring with no
+monochromatic cycle of length $> 3$. The proof inducts over separating triangles and, for
+triangulations without separating triangles, takes the two color classes to be the faces inside
+and outside a Tutte cycle of the cubic planar dual (Tutte 1956; Thomassen 1983; Thomas–Yu 1994).
+Finite planar graphs reduce to triangulations via Wagner 1937. See also K. Knauer, C. Rambaud, and
+T. Ueckerdt (2024), *Partitioning a planar graph into two triangle-forests*, arXiv:2401.15394. -/
 megatheorem IsWagnerPlanar.exists_partition_isTriangleForest {V : Type*} [Finite V]
     {G : SimpleGraph V} (hG : G.IsWagnerPlanar) :
     ∃ V₁ V₂ : Set V, Disjoint V₁ V₂ ∧ V₁ ∪ V₂ = Set.univ ∧
