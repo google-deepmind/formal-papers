@@ -187,11 +187,6 @@ section Derivatives
 
 variable [NormedSpace ℂ F] {φ : ContDiffBump (0 : E)}
 
-private theorem littlewoodPaleyBlock_lineDerivOp_comm (j : ℕ) (m : E) (u : 𝓢'(E, F)) :
-    littlewoodPaleyBlock F φ j (∂_{m} u) = ∂_{m} (littlewoodPaleyBlock F φ j u) := by
-  rw [lineDeriv_eq_fourierMultiplierCLM, lineDeriv_eq_fourierMultiplierCLM, map_smul,
-    littlewoodPaleyBlock_fourierMultiplierCLM_comm φ (by fun_prop) j u]
-
 variable [CompleteSpace F] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 private theorem exists_lineDerivOp_littlewoodPaleyBlock_eq_and_norm_le
@@ -221,7 +216,7 @@ theorem MemBesov.lineDerivOp {s : ℝ} {q : ℝ≥0∞} {u : 𝓢'(E, F)}
   obtain ⟨f, hf, hmem⟩ := memBesov_iff.1 hu
   choose g hg hgf using fun j ↦ hD j u (f j) (hf j) m
   refine memBesov_iff.2 ⟨g, fun j ↦ ?_, (hmem.const_mul (C * ‖m‖)).mono fun j ↦ ?_⟩
-  · rw [littlewoodPaleyBlock_lineDerivOp_comm, hg j]
+  · rw [TemperedDistribution.littlewoodPaleyBlock_lineDerivOp, hg j]
   · rw [Real.norm_of_nonneg (by positivity), ← Real.rpow_sub_mul_mul_rpow_mul two_pos s 1 j,
       one_mul, Real.rpow_natCast]
     exact (mul_le_mul_of_nonneg_left (hgf j) (by positivity)).trans_eq (by ring)
@@ -260,7 +255,7 @@ private theorem exists_norm_lineDerivOp_le {p : ℝ≥0∞} [Fact (1 ≤ p)] (φ
   obtain ⟨g, hg, hgf⟩ := hD j u.toDistr (u.block j) (coe_block u j).symm m
   have hvg : v.block j = g := LinearMap.ker_eq_bot.1 Lp.ker_toTemperedDistributionCLM_eq_bot <| by
     simp only [ContinuousLinearMap.coe_coe, Lp.toTemperedDistributionCLM_apply, coe_block, ← hv,
-      TemperedDistribution.littlewoodPaleyBlock_lineDerivOp_comm, hg]
+      TemperedDistribution.littlewoodPaleyBlock_lineDerivOp, hg]
   rw [norm_weightedBlocks_apply, hvg, lp.coeFn_smul, Pi.smul_apply, norm_smul,
     Complex.norm_of_nonneg hCm, norm_weightedBlocks_apply,
     ← Real.rpow_sub_mul_mul_rpow_mul two_pos s 1 j, one_mul, Real.rpow_natCast]
@@ -293,7 +288,7 @@ theorem coe_block_lineDerivOpCLM {s : ℝ} {p q : ℝ≥0∞} [Fact (1 ≤ p)] [
     (m : E) (u : BesovSpace F φ s p q) (j : ℕ) :
     ((lineDerivOpCLM F φ s p q m u).block j : 𝓢'(E, F)) = ∂_{m} (u.block j : 𝓢'(E, F)) := by
   rw [coe_block, toDistr_lineDerivOpCLM,
-    TemperedDistribution.littlewoodPaleyBlock_lineDerivOp_comm, coe_block]
+    TemperedDistribution.littlewoodPaleyBlock_lineDerivOp, coe_block]
 
 variable (F φ) in
 /-- **Uniform operator bound for directional derivatives on Besov spaces.** There exists `C ≥ 0`,
@@ -367,7 +362,7 @@ private theorem exists_rpow_add_one_mul_norm_le_of_orthonormalBasis
       simp only [Set.mem_union, Set.mem_compl_iff, Set.mem_sdiff] at hξ ⊢
       tauto
     have hderiv (i : ι) : ∂_{b i} (f (j + 1) : 𝓢'(E, F)) = g i (j + 1) := by
-      rw [← hf (j + 1), ← littlewoodPaleyBlock_lineDerivOp_comm, hg i (j + 1)]
+      rw [← hf (j + 1), ← TemperedDistribution.littlewoodPaleyBlock_lineDerivOp, hg i (j + 1)]
     have hle := hrev (mul_pos (pow_pos two_pos j) φ.rIn_pos) (f (j + 1)) (fun i ↦ g i (j + 1))
       hvan hderiv
     have hweight : (2 : ℝ) ^ ((s + 1) * (j + 1 : ℕ)) = 2 * 2 ^ j * 2 ^ (s * (j + 1 : ℕ)) := by
@@ -441,7 +436,7 @@ theorem coe_block_lineDerivOpAddOneCLM {s : ℝ} {p q : ℝ≥0∞}
     [Fact (1 ≤ p)] [Fact (1 ≤ q)] (m : E) (u : BesovSpace F φ (s + 1) p q) (j : ℕ) :
     ((lineDerivOpAddOneCLM F φ s p q m u).block j : 𝓢'(E, F)) = ∂_{m} (u.block j : 𝓢'(E, F)) := by
   rw [coe_block, toDistr_lineDerivOpAddOneCLM,
-    TemperedDistribution.littlewoodPaleyBlock_lineDerivOp_comm, coe_block]
+    TemperedDistribution.littlewoodPaleyBlock_lineDerivOp, coe_block]
 
 variable (F φ) in
 /-- **Two-sided first-order derivative norm equivalence on `B^{s+1}_{p,q}(E; F)`.** For any finite

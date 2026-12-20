@@ -548,22 +548,6 @@ private lemma map_mk'_conj_smul {G : Type*} [Group G] {M₀ K : Subgroup G} [M�
     rw [h1, hky]
     simp [MulAut.smul_def, MulAut.conj_apply, mul_assoc]
 
-private lemma isComplement'_conj_smul {G : Type*} [Group G] {N K : Subgroup G} [N.Normal]
-    (hNK : N.IsComplement' K) (x : G) : N.IsComplement' (MulAut.conj x • K) := by
-  rw [← Subgroup.isLocalComplement_top_iff, Subgroup.isLocalComplement_iff, ← disjoint_iff]
-  have heq : MulAut.conj x • N = N := by ext g; simp
-  refine ⟨?_, ?_⟩
-  · rw [disjoint_iff_inf_le]
-    intro g ⟨hgN, hgK⟩
-    have hgN' : (MulAut.conj x)⁻¹ g ∈ N :=
-      Subgroup.mem_pointwise_smul_iff_inv_smul_mem.mp (heq.symm ▸ hgN)
-    have hgK' : (MulAut.conj x)⁻¹ g ∈ K := Subgroup.mem_pointwise_smul_iff_inv_smul_mem.mp hgK
-    exact Subgroup.mem_bot.mpr ((MulAut.conj x)⁻¹.injective
-      (by simpa using Subgroup.mem_bot.mp (hNK.disjoint.le_bot ⟨hgN', hgK'⟩)))
-  · have hsup := congrArg ((MulAut.conj x) • ·) hNK.sup_eq_top
-    rw [Subgroup.smul_sup, heq] at hsup
-    simpa using hsup
-
 private lemma isComplement'_map_quotient_left {G : Type*} [Group G] {N K M₀ : Subgroup G}
     [N.Normal] [M₀.Normal] (hNK : N.IsComplement' K) (hM₀N : M₀ ≤ N) :
     (N.map (QuotientGroup.mk' M₀)).IsComplement' (K.map (QuotientGroup.mk' M₀)) := by
@@ -843,7 +827,7 @@ private lemma exists_conj_eq_of_isSolvable_left_aux :
           (isComplement'_map_quotient_left hNM hM₀_le_N) hcop_q
         obtain ⟨x, rfl⟩ := hq_surj qx
         let K' : Subgroup G := MulAut.conj x • K
-        have hNK' : N.IsComplement' K' := isComplement'_conj_smul hNK x
+        have hNK' : N.IsComplement' K' := Subgroup.IsComplement'.conj_smul hNK x
         have hmap_eq : K'.map q = M.map q := by rw [map_mk'_conj_smul, hqx]
         have hle_H : K' ≤ M₀ ⊔ M := by
           intro k hk
@@ -921,7 +905,7 @@ private lemma exists_conj_eq_of_isSolvable_right_aux :
     · obtain ⟨H, P₁, h, _, hH_norm, _, hP₁_ne, hK'H, hMH⟩ :=
         sylow_step_of_isSolvable_right hNK hNM hcop hKbot
       let K' : Subgroup G := MulAut.conj h • K
-      have hNK' : N.IsComplement' K' := isComplement'_conj_smul hNK h
+      have hNK' : N.IsComplement' K' := Subgroup.IsComplement'.conj_smul hNK h
       have hK'_solv : Group.IsSolvable K' :=
         (MulEquiv.isSolvable_congr ((MulAut.conj h).subgroupMap K)).mp inferInstance
       have hK'P₁ : P₁ ≤ K' := hK'H ▸ inf_le_left

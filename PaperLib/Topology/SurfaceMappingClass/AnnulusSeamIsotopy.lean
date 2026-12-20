@@ -39,15 +39,8 @@ namespace TauCeti
 
 section SingleSeamCrossing
 
-private lemma circle_re_sq_add_im_sq' (z : Circle) :
-    (z : ℂ).re ^ 2 + (z : ℂ).im ^ 2 = 1 := by
-  have h1 : Complex.normSq (z : ℂ) = 1 := by
-    rw [Complex.normSq_eq_norm_sq, Circle.norm_coe, one_pow]
-  rw [Complex.normSq_apply] at h1
-  nlinarith
-
 private lemma circle_re_mem_Icc' (z : Circle) : (z : ℂ).re ∈ Icc (-1 : ℝ) 1 := by
-  have hsq := circle_re_sq_add_im_sq' z
+  have hsq := Circle.re_sq_add_im_sq z
   have him : 0 ≤ (z : ℂ).im ^ 2 := sq_nonneg _
   exact ⟨by nlinarith, by nlinarith⟩
 
@@ -83,7 +76,7 @@ private lemma circle_exp_two_pi_mul_circleAngleUnit (z : Circle) :
     Circle.exp (2 * Real.pi * circleAngleUnit z) = z := by
   have hpi : Real.pi ≠ 0 := Real.pi_ne_zero
   have hre_Icc := circle_re_mem_Icc' z
-  have hsq := circle_re_sq_add_im_sq' z
+  have hsq := Circle.re_sq_add_im_sq z
   dsimp only [circleAngleUnit]
   split_ifs with him
   · apply Subtype.ext; apply Complex.ext

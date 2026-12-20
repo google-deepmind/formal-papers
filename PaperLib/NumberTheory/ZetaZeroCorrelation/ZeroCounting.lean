@@ -270,19 +270,11 @@ theorem filter_one_sub_conj_eq_self_zetaZerosIoc (T : ℝ) :
   ext ρ
   simp [one_sub_conj_eq_self_iff]
 
-private lemma analyticAt_completedRiemannZeta {s : ℂ} (hs0 : s ≠ 0) (hs1 : s ≠ 1) :
-    AnalyticAt ℂ completedRiemannZeta s := by
-  have hU : IsOpen ({0, 1}ᶜ : Set ℂ) := (Set.toFinite {0, 1}).isClosed.isOpen_compl
-  have hsU : s ∈ ({0, 1}ᶜ : Set ℂ) := by simp [hs0, hs1]
-  have hdiff : DifferentiableOn ℂ completedRiemannZeta ({0, 1}ᶜ : Set ℂ) := fun z hz ↦ by
-    simp only [Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hz
-    exact (differentiableAt_completedZeta hz.1 hz.2).differentiableWithinAt
-  exact hdiff.analyticAt (hU.mem_nhds hsU)
-
 private lemma analyticOrderAt_riemannZeta_eq_completed {s : ℂ} (hre : 0 < s.re) (hs1 : s ≠ 1) :
     analyticOrderAt riemannZeta s = analyticOrderAt completedRiemannZeta s := by
   have hs0 : s ≠ 0 := fun h ↦ by simp [h] at hre
-  have hcomp_an : AnalyticAt ℂ completedRiemannZeta s := analyticAt_completedRiemannZeta hs0 hs1
+  have hcomp_an : AnalyticAt ℂ completedRiemannZeta s :=
+    TauCeti.analyticAt_completedRiemannZeta hs0 hs1
   have hgam_an : AnalyticAt ℂ (fun z ↦ (Complex.Gammaℝ z)⁻¹) s :=
     Complex.differentiable_Gammaℝ_inv.analyticAt s
   have hgam_ord : analyticOrderAt (fun z ↦ (Complex.Gammaℝ z)⁻¹) s = 0 :=
@@ -313,7 +305,8 @@ theorem analyticOrderNatAt_zetaEntireCompletion_eq_zeroMultiplicity {s : ℂ}
     analyticAt_id.mul (analyticAt_id.sub analyticAt_const)
   have hp_ord : analyticOrderAt (fun z : ℂ ↦ z * (z - 1)) s = 0 :=
     hp_an.analyticOrderAt_eq_zero.mpr (mul_ne_zero hs0 (sub_ne_zero.mpr hs1))
-  have hcomp_an : AnalyticAt ℂ completedRiemannZeta s := analyticAt_completedRiemannZeta hs0 hs1
+  have hcomp_an : AnalyticAt ℂ completedRiemannZeta s :=
+    TauCeti.analyticAt_completedRiemannZeta hs0 hs1
   have heq : TauCeti.LFunctions.zetaEntireCompletion =ᶠ[𝓝 s]
       fun z : ℂ ↦ (z * (z - 1)) * completedRiemannZeta z := by
     filter_upwards [eventually_ne_nhds hs0, eventually_ne_nhds hs1] with z hz0 hz1

@@ -570,20 +570,12 @@ theorem mulRingHom_comp_map (α : A →+* A') (φ : B →+* B')
   · ext b; simp
   · ext b; simp
 
-/-- Pointwise naturality of `CompletedTensor.mulRingHom` along `CompletedTensor.map`. -/
-theorem mulRingHom_map_apply (α : A →+* A') (φ : B →+* B')
-    (hsq : φ.comp (algebraMap A B) = (algebraMap A' B').comp α) (hφ : Continuous φ)
-    (z : CompletedTensor A B B) :
-    mulRingHom A' B' (CompletedTensor.map α φ φ hsq hsq hφ hφ z) =
-      φ (mulRingHom A B z) :=
-  RingHom.congr_fun (mulRingHom_comp_map α φ hsq hφ) z
-
 /-- The completed tensor map `B ⊗̂_A B →+* B' ⊗̂_{A'} B'` carries `I_{B/A}` into `I_{B'/A'}`. -/
 theorem map_mem_ideal (α : A →+* A') (φ : B →+* B')
     (hsq : φ.comp (algebraMap A B) = (algebraMap A' B').comp α) (hφ : Continuous φ)
     {z : CompletedTensor A B B} (hz : z ∈ ideal A B) :
     CompletedTensor.map α φ φ hsq hsq hφ hφ z ∈ ideal A' B' := by
-  rw [mem_ideal_iff, mulRingHom_map_apply, mem_ideal_iff.mp hz, map_zero]
+  rw [mem_ideal_iff, TauCeti.Huber.CompletedTensor.mulRingHom_map, mem_ideal_iff.mp hz, map_zero]
 
 /-- Compatibility of `ContinuousKaehlerDifferential.mapSemilinear` with the algebraic Kähler
 differential comparison `fromKaehler` along a scalar tower square. -/
@@ -829,7 +821,7 @@ noncomputable def baseChangeEquivOfEq
       (by rw [RingHom.id_comp, ← IsScalarTower.algebraMap_eq]) continuous_id
   have hmulG : ∀ w : CompletedTensor A' B B, mulRingHom A B (E.symm w) = mulRingHom A' B w := by
     intro w
-    have hw := mulRingHom_map_apply (A := A) (B := B) (A' := A') (B' := B)
+    have hw := TauCeti.Huber.CompletedTensor.mulRingHom_map (A := A) (B := B) (A' := A') (B' := B)
       (algebraMap A A') (RingHom.id B)
       (by rw [RingHom.id_comp, ← IsScalarTower.algebraMap_eq]) continuous_id (E.symm w)
     have hFE : CompletedTensor.map (algebraMap A A') (RingHom.id B) (RingHom.id B)

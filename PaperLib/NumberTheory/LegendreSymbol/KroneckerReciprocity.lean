@@ -19,7 +19,7 @@ modulo `4 * a` on odd integers, and supplementary evaluation at `-2`.
 * `Int.oddPart`: the signed odd part `a / 2 ^ (a.natAbs.factorization 2)` of an integer `a : ℤ`.
 * `Int.two_pow_mul_oddPart`, `Int.odd_oddPart`, `Int.oddPart_of_odd`, `Int.oddPart_mul`,
   `Int.oddPart_two_pow_mul_of_odd`: structural and multiplicative properties of `Int.oddPart`.
-* `TauCeti.kroneckerSym_mul_left_of_ne_neg_one_kronecker_reciprocity`: complete multiplicativity of
+* `TauCeti.kroneckerSym_mul_left_of_ne_neg_one`: complete multiplicativity of
   `kroneckerSym` in the numerator for any denominator `b ≠ -1`.
 * `TauCeti.eq_kroneckerSym_of_mul_right`: uniqueness of `kroneckerSym` among right-multiplicative
   functions matching its values at `-1`, `2`, and odd primes.
@@ -181,26 +181,11 @@ namespace TauCeti
 
 /-! ### Complete left multiplicativity and uniqueness characterization -/
 
-/-- For a denominator other than `-1`, the Kronecker symbol is completely multiplicative in the
-numerator (dual to `TauCeti.kroneckerSym_mul_right_of_ne_neg_one`). At `b = -1` this fails for
-`a₁ = 0`, `a₂ = -1`, since `(0 / -1) = 1` whereas `(-1 / -1) = -1`. -/
-theorem kroneckerSym_mul_left_of_ne_neg_one_kronecker_reciprocity {b : ℤ} (hb : b ≠
-    -1) (a₁ a₂ : ℤ) :
-    kroneckerSym (a₁ * a₂) b = kroneckerSym a₁ b * kroneckerSym a₂ b := by
-  by_cases hb₁ : b = 1
-  · simp [hb₁]
-  have h₀ : kroneckerSym 0 b = 0 := by simp [hb, hb₁]
-  rcases eq_or_ne a₁ 0 with rfl | ha₁
-  · rw [zero_mul, h₀, zero_mul]
-  rcases eq_or_ne a₂ 0 with rfl | ha₂
-  · rw [mul_zero, h₀, mul_zero]
-  exact kroneckerSym_mul_left ha₁ ha₂ b
-
 /-- For any positive denominator `b > 0`, the Kronecker symbol is completely multiplicative in the
 numerator. -/
 theorem kroneckerSym_mul_left_of_pos {b : ℤ} (hb : 0 < b) (a₁ a₂ : ℤ) :
     kroneckerSym (a₁ * a₂) b = kroneckerSym a₁ b * kroneckerSym a₂ b :=
-  kroneckerSym_mul_left_of_ne_neg_one_kronecker_reciprocity (by omega) a₁ a₂
+  TauCeti.kroneckerSym_mul_left_of_ne_neg_one (by omega) a₁ a₂
 
 /-- **Uniqueness characterization of the Kronecker symbol.** Any function `f : ℤ → ℤ → ℤ` that is
 multiplicative in nonzero denominators and matches the Kronecker symbol at `-1`, `2`, and odd

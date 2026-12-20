@@ -61,15 +61,8 @@ private lemma upperSemicircle_union_lowerSemicircle :
     upperSemicircle ∪ lowerSemicircle = univ := by
   ext z; exact ⟨fun _ ↦ trivial, fun _ ↦ le_total 0 (z : ℂ).im⟩
 
-private lemma circle_re_sq_add_im_sq (z : Circle) :
-    (z : ℂ).re ^ 2 + (z : ℂ).im ^ 2 = 1 := by
-  have h1 : Complex.normSq (z : ℂ) = 1 := by
-    rw [Complex.normSq_eq_norm_sq, Circle.norm_coe, one_pow]
-  rw [Complex.normSq_apply] at h1
-  nlinarith
-
 private lemma circle_re_mem_Icc (z : Circle) : (z : ℂ).re ∈ Icc (-1 : ℝ) 1 := by
-  have hsq := circle_re_sq_add_im_sq z
+  have hsq := Circle.re_sq_add_im_sq z
   have him : 0 ≤ (z : ℂ).im ^ 2 := sq_nonneg _
   exact ⟨by nlinarith, by nlinarith⟩
 
@@ -95,7 +88,7 @@ private noncomputable def upperSemicircleHomeo : I ≃ₜ upperSemicircle where
       Real.cos_arccos (circle_re_mem_Icc z.1).1 (circle_re_mem_Icc z.1).2]) (by
     change (Complex.exp ((Real.pi * (Real.arccos (z.1 : ℂ).re / Real.pi) : ℝ) * Complex.I)).im = _
     rw [Complex.exp_ofReal_mul_I_im, mul_div_cancel₀ _ Real.pi_ne_zero, Real.sin_arccos]
-    have hsq : 1 - (z.1 : ℂ).re ^ 2 = (z.1 : ℂ).im ^ 2 := by linarith [circle_re_sq_add_im_sq z.1]
+    have hsq : 1 - (z.1 : ℂ).re ^ 2 = (z.1 : ℂ).im ^ 2 := by linarith [Circle.re_sq_add_im_sq z.1]
     rw [hsq, Real.sqrt_sq z.2])
   continuous_toFun := by
     refine Continuous.subtype_mk ?_ _
@@ -128,7 +121,7 @@ private noncomputable def lowerSemicircleHomeo : I ≃ₜ lowerSemicircle where
     rw [Complex.exp_ofReal_mul_I_im, Real.sin_neg, mul_div_cancel₀ _ Real.pi_ne_zero,
       Real.sin_arccos]
     have hsq : 1 - (z.1 : ℂ).re ^ 2 = (-(z.1 : ℂ).im) ^ 2 := by
-      linarith [circle_re_sq_add_im_sq z.1]
+      linarith [Circle.re_sq_add_im_sq z.1]
     rw [hsq, Real.sqrt_sq (neg_nonneg.mpr z.2), neg_neg])
   continuous_toFun := by
     refine Continuous.subtype_mk ?_ _
@@ -165,7 +158,7 @@ private lemma mem_upper_and_lower_iff (z : Circle) :
   constructor
   · rintro ⟨hu, hl⟩
     have him : (z : ℂ).im = 0 := le_antisymm hl hu
-    have hre2 : (z : ℂ).re ^ 2 = 1 := by nlinarith [circle_re_sq_add_im_sq z, him]
+    have hre2 : (z : ℂ).re ^ 2 = 1 := by nlinarith [Circle.re_sq_add_im_sq z, him]
     rcases sq_eq_one_iff.mp hre2 with h1 | h1
     · exact Or.inl (Subtype.ext (Complex.ext h1 him))
     · exact Or.inr (Subtype.ext (Complex.ext (by simpa using h1) (by simpa using him)))

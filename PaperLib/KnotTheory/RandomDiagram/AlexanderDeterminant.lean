@@ -1226,10 +1226,6 @@ theorem natAbs_evalNegOne_det_reducedAlexanderMatrix_eq_foxDeterminant
   simp [PDCode.foxDeterminant, hn, e_b, v_b]
 end RowRedundancy
 
-private theorem crossingComponentCount_of_zero (D : PDCode 0) : D.crossingComponentCount = 0 := by
-  have : IsEmpty (Fin (4 * 0)) := ⟨fun x ↦ by have := x.isLt; omega⟩
-  rw [PDCode.crossingComponentCount_def, orbitCount_def, Nat.card_of_isEmpty]
-
 /-- **Normalized Alexander polynomial** `Δ_D(T) ∈ ℤ[T;T⁻¹]` of `D : OrientedPDCode n`: `1` when
 `n = 0`, `normalizeAlexanderLaurent (reducedAlexanderMatrix (edge 0) 0).det` when `1 ≤ n` and
 `D.toPDCode.IsPlanar ∧ D.componentCount = 1`, and `0` otherwise. -/
@@ -1256,7 +1252,7 @@ theorem span_singleton_normalizedAlexanderPoly {n : ℕ} (D : OrientedPDCode n)
     (hplanar : D.toPDCode.IsPlanar) (hcomp : D.componentCount = 1) :
     Ideal.span {D.normalizedAlexanderPoly} = D.elementaryIdeal 1 := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
-  · have hc0 := crossingComponentCount_of_zero D.toPDCode
+  · have hc0 := TauCeti.PDCode.crossingComponentCount_eq_zero D.toPDCode
     have hsum := D.toPDCode.componentCount_eq
     rw [normalizedAlexanderPoly_of_zero_crossings, Ideal.span_singleton_one,
       D.elementaryIdeal_of_zero_crossings 1, show D.crossinglessComponentCount = 1 by omega]; simp
@@ -1384,7 +1380,7 @@ theorem ReidemeisterEquiv.foxDeterminant_eq {n m : ℕ} {D₁ : PDCode n} {D₂ 
 
 private theorem componentCount_unknot_eq_one (o : Bool) :
     (OrientedPDCode.unknot o).toPDCode.componentCount = 1 := by
-  rw [PDCode.componentCount_eq, OrientedPDCode.crossingComponentCount_of_zero, zero_add,
+  rw [PDCode.componentCount_eq, TauCeti.PDCode.crossingComponentCount_eq_zero, zero_add,
     ← (OrientedPDCode.unknot o).card_crossinglessComponents,
     OrientedPDCode.crossinglessComponents_unknot]; rfl
 

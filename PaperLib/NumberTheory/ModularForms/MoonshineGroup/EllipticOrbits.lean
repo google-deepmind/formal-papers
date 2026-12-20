@@ -669,10 +669,6 @@ theorem isOneCuspSignature_moonshineSignature_of_genusRat_eq {N g : ℕ}
 
 /-! ### Geometric bridges to `(moonshineGroup N).detOnePSLImage` and `moonshineCurve N` -/
 
-private lemma hurwitzClassNumber_three : TauCeti.hurwitzClassNumber 3 = 1 / 3 := by
-  rw [hurwitzClassNumber_eq_fastHurwitzClassNumber]
-  decide +kernel
-
 /-- For squarefree $N > 0$ and $d \mid N$ ($d > 1$), `atkinLehnerElliptic2Contrib N d` equals the
 exact number of order-$2$ Atkin–Lehner elliptic orbits of `(moonshineGroup N).detOnePSLImage`
 attached to the exact divisor $d$. -/
@@ -682,7 +678,7 @@ theorem atkinLehnerElliptic2Contrib_eq_card {N d : ℕ} (hN : 0 < N) (hsq : Squa
       (Nat.card { q : MulAction.orbitRel.Quotient (moonshineGroup N).detOnePSLImage ℍ //
         IsAtkinLehnerOrderTwoOrbit N d q } : ℚ) := by
   rw [atkinLehnerElliptic2Contrib_eq_hurwitzClassNumber, atkinLehnerSplittingFactor,
-    card_atkinLehnerOrderTwoOrbit hN hsq hd hurwitzClassNumber_three, mul_comm]
+    card_atkinLehnerOrderTwoOrbit hN hsq hd TauCeti.hurwitzClassNumber_three, mul_comm]
   congr 1
   by_cases h2 : 2 ∣ N / d
   · simp [h2]

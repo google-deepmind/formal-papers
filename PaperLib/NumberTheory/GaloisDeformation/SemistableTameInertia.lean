@@ -175,16 +175,9 @@ private lemma map_pointCast_eq {F K : Type*} [Field F] [Field K] [DecidableEq K]
     pointCast (congrArg (fun E : WeierstrassCurve F ↦ (E.baseChange K).toAffine) h)
       (Affine.Point.map (W' := W₁.toAffine) f P) := by subst h; rfl
 
-private lemma nodePolynomial_coeff_zero_eq {A : Type*} [CommRing A] (W : WeierstrassCurve A) :
-    W.nodePolynomial.coeff 0 = -(54 * W.b₆ - 3 * W.b₂ * W.b₄ + W.a₂ * W.c₄) := by
-  rw [nodePolynomial_def]
-  simp only [Polynomial.coeff_sub, Polynomial.coeff_add, Polynomial.coeff_C_mul,
-    Polynomial.coeff_X_pow, Polynomial.coeff_X_zero, Polynomial.coeff_C_zero, mul_zero,
-    ite_eq_right (by decide : (0 : ℕ) ≠ 2), add_zero, zero_sub]
-
 private lemma nodePolynomial_disc_identity {A : Type*} [CommRing A] (W : WeierstrassCurve A) :
     W.a₁ ^ 2 * W.c₄ - 4 * W.nodePolynomial.coeff 0 = -W.c₆ := by
-  rw [nodePolynomial_coeff_zero_eq]; simp only [c₄, c₆, b₂, b₄, b₆]; ring
+  rw [WeierstrassCurve.nodePolynomial_coeff_zero]; simp only [c₄, c₆, b₂, b₄, b₆]; ring
 
 private lemma quadratic_elem_eq_trace_norm {L M : Type*} [Field L] [Field M] [Algebra L M]
     [Algebra.IsQuadraticExtension L M] {θ : M} (hθ : θ ∉ Set.range (algebraMap L M)) :
@@ -268,7 +261,7 @@ private lemma isSquare_neg_c₆_div_c₄_of_hasSplitMultiplicativeReduction
     rw [nodePolynomial_def]
     have hcn : W_int.c₄ * n_int =
         -(54 * W_int.b₆ - 3 * W_int.b₂ * W_int.b₄ + W_int.a₂ * W_int.c₄) := by
-      dsimp only [n_int]; rw [nodePolynomial_coeff_zero_eq]
+      dsimp only [n_int]; rw [WeierstrassCurve.nodePolynomial_coeff_zero]
       linear_combination
         -(54 * W_int.b₆ - 3 * W_int.b₂ * W_int.b₄ + W_int.a₂ * W_int.c₄) * hc₄_mul_inv
     dsimp only [P]; rw [mul_add, mul_add, ← mul_assoc, ← Polynomial.C_mul, ← Polynomial.C_mul, hcn,

@@ -73,16 +73,11 @@ private theorem affineIsometryEquiv_contDiff {P Q : Type*}
   exact e.linearIsometryEquiv.toContinuousLinearEquiv.toContinuousLinearMap.contDiff.add
     contDiff_const
 
-private theorem normalGraphEmbedding_eq {V : Type*} (g : V → ℝ) (y : V) :
-    normalGraphEmbedding g y = WithLp.toLp 2 (g y, y) :=
-  WithLp.ofLp_injective 2
-    (Prod.ext (TauCeti.normalGraphEmbedding_fst g y) (TauCeti.normalGraphEmbedding_snd g y))
-
 private theorem continuous_normalGraphEmbedding {V : Type*} [NormedAddCommGroup V]
     {g : V → ℝ} (hg : Continuous g) :
     Continuous (normalGraphEmbedding g) := by
   have h : normalGraphEmbedding g = fun y ↦ WithLp.toLp 2 (g y, y) :=
-    funext (normalGraphEmbedding_eq g)
+    funext (TauCeti.normalGraphEmbedding_apply g)
   rw [h]
   exact (WithLp.homeomorphProd 2 ℝ V).symm.continuous.comp (hg.prodMk continuous_id)
 
@@ -138,7 +133,7 @@ theorem surfaceMeasure_lt_top (hn : 2 ≤ n) {Ω : Set (EuclideanSpace ℝ (Fin 
       refine ⟨(WithLp.ofLp z).2, hsnd, ?_⟩
       dsimp only
       congr 1
-      rw [normalGraphEmbedding_eq]
+      rw [TauCeti.normalGraphEmbedding_apply]
       exact WithLp.ofLp_injective 2 (Prod.ext hfst.symm rfl)
     -- `g` is `C¹` with compact support, hence globally Lipschitz.
     obtain ⟨K, hK⟩ :=
@@ -904,7 +899,7 @@ private theorem linear_gradient_defining_eq_graphNormal
     have hw := congrArg (fun L : E →L[ℝ] ℝ ↦ L w) hfd_eq
     simp only [ContinuousLinearMap.comp_apply, zero_apply,
       InnerProductSpace.toDual_apply_apply, WithLp.prod_inner_apply,
-      ContinuousLinearMap.normalGraphL_apply, normalGraphEmbedding_eq] at hw
+      ContinuousLinearMap.normalGraphL_apply, TauCeti.normalGraphEmbedding_apply] at hw
     have hg_fd : fderiv ℝ g y w = ⟪gradient g y, w⟫_ℝ := by
       have h := (hasGradientAt_iff_hasFDerivAt.mp
         (hg_cd.differentiable (by simp) y).hasGradientAt).fderiv
@@ -949,7 +944,7 @@ private theorem linear_gradient_defining_eq_graphNormal
         (hmem_Ω _ ht).mpr (by change g y < g y + t; linarith)
       exact div_nonneg (sub_nonneg.mpr (hρ_pos _ htΩ).le) htpos.le
     have hψ0 : ψ (WithLp.toLp 2 (g y, y)) = 0 := by
-      have h0 : WithLp.toLp 2 (g y, y) = z₀ := (normalGraphEmbedding_eq g y).symm
+      have h0 : WithLp.toLp 2 (g y, y) = z₀ := (TauCeti.normalGraphEmbedding_apply g y).symm
       rw [h0]
       exact hρ_zero _ hx₀_fr
     have hslope := hline_deriv.tendsto_slope_zero_right
@@ -1059,7 +1054,7 @@ private theorem gaussGreen_local_chart {Ω : Set (EuclideanSpace ℝ (Fin n))}
     intro y hy
     have hnot : normalGraphEmbedding g y ∉ tsupport G := fun h ↦ hy (hG_supp h)
     have hG0 : G (WithLp.toLp 2 (g y, y)) = 0 := by
-      rw [← normalGraphEmbedding_eq]
+      rw [← TauCeti.normalGraphEmbedding_apply]
       exact image_eq_zero_of_notMem_tsupport hnot
     simp [hG0]
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hzero_off_s]
@@ -1076,7 +1071,7 @@ private theorem gaussGreen_local_chart {Ω : Set (EuclideanSpace ℝ (Fin n))}
         Real.sqrt (1 + ‖fderiv ℝ g y‖ ^ 2) •
           e.linear (gradient ρ (e.symm (normalGraphEmbedding g y))) := by
       rw [hν, smul_smul, mul_inv_cancel₀ hsq_pos.ne', one_smul]
-    rw [← normalGraphEmbedding_eq g y, hvec, real_inner_smul_right, smul_eq_mul]
+    rw [← TauCeti.normalGraphEmbedding_apply g y, hvec, real_inner_smul_right, smul_eq_mul]
     congr 1
     exact e.linearIsometryEquiv.inner_map_map _ _
   rw [hrew,
@@ -1094,7 +1089,7 @@ private theorem gaussGreen_local_chart {Ω : Set (EuclideanSpace ℝ (Fin n))}
       subst hzw
       have hfst : (WithLp.ofLp z).1 = g (WithLp.ofLp z).2 := (hmem_fr z hw).mp hzfr
       have hng : normalGraphEmbedding g z.snd = z := by
-        rw [normalGraphEmbedding_eq]
+        rw [TauCeti.normalGraphEmbedding_apply]
         exact WithLp.ofLp_injective 2 (Prod.ext hfst.symm rfl)
       refine ⟨z.snd, ?_, hng⟩
       change z.snd ∈ normalGraphEmbedding g ⁻¹' normalCylinder a b

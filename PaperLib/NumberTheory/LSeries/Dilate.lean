@@ -38,8 +38,8 @@ additive composition, and convolution distributivity under index-power twisting
   analytic multiplication of $L(f, s)$ by $q^{-s}$, invariance of $\sigma_a(f)$ and $\sigma_c(f)$
   for $q \ne 0$, logarithmic multiplication rule, and finite Euler-factor modification
   $L(f - c f_{[q]}, s) = (1 - c q^{-s}) L(f, s)$.
-- `TauCeti.LSeries.LSeriesSummable_mul_natCast_cpow_neg_iff_dilate`,
-  `TauCeti.LSeries.LSeriesHasSum_mul_natCast_cpow_neg_iff_dilate`,
+- `TauCeti.LSeries.LSeriesSummable_mul_natCast_cpow_neg_iff`,
+  `TauCeti.LSeries.LSeriesHasSum_mul_natCast_cpow_neg_iff`,
   `TauCeti.LSeries.LSeriesConverges_mul_natCast_cpow_neg_iff`,
   `TauCeti.LSeries.abscissaOfAbsConv_mul_natCast_cpow_neg`,
   `TauCeti.LSeries.abscissaOfConv_mul_natCast_cpow_neg`,
@@ -685,21 +685,6 @@ theorem LSeries_sub_smul_dilate {q : ℕ} (hq : q ≠ 0) {f : ℕ → ℂ} {s : 
 
 namespace TauCeti.LSeries
 
-/-- Twisting the coefficients of `f` by `n ^ (-z)` translates `LSeriesSummable` from `s` to
-`s + z`. -/
-@[simp]
-theorem LSeriesSummable_mul_natCast_cpow_neg_iff_dilate (f : ℕ → ℂ) (z s : ℂ) :
-    LSeriesSummable (fun n ↦ f n * (n : ℂ) ^ (-z)) s ↔ LSeriesSummable f (s + z) :=
-  summable_congr (term_mul_natCast_cpow_neg f z s)
-
-/-- Twisting the coefficients of `f` by `n ^ (-z)` translates `LSeriesHasSum` from `s` to
-`s + z`. -/
-@[simp]
-theorem LSeriesHasSum_mul_natCast_cpow_neg_iff_dilate (f : ℕ → ℂ) (z s L : ℂ) :
-    LSeriesHasSum (fun n ↦ f n * (n : ℂ) ^ (-z)) s L ↔ LSeriesHasSum f (s + z) L := by
-  rw [LSeriesHasSum_iff, LSeriesHasSum_iff, LSeriesSummable_mul_natCast_cpow_neg_iff_dilate,
-    LSeries_mul_natCast_cpow_neg]
-
 /-- Twisting the coefficients of `f` by `n ^ (-z)` translates `TauCeti.LSeriesConverges` from `s`
 to `s + z`. -/
 @[simp]
@@ -717,7 +702,7 @@ private lemma abscissaOfAbsConv_mul_natCast_cpow_neg_le (f : ℕ → ℂ) (z : �
     _root_.LSeries.abscissaOfAbsConv (fun n ↦ f n * (n : ℂ) ^ (-z)) ≤
       _root_.LSeries.abscissaOfAbsConv f - z.re := by
   refine _root_.LSeries.abscissaOfAbsConv_le_of_forall_lt_LSeriesSummable' fun y hy ↦ ?_
-  rw [LSeriesSummable_mul_natCast_cpow_neg_iff_dilate]
+  rw [TauCeti.LSeries.LSeriesSummable_mul_natCast_cpow_neg_iff]
   refine LSeriesSummable_of_abscissaOfAbsConv_lt_re ?_
   simpa [Complex.add_re, EReal.coe_add] using
     (EReal.sub_lt_iff (.inl (EReal.coe_ne_bot z.re)) (.inl (EReal.coe_ne_top z.re))).mp hy

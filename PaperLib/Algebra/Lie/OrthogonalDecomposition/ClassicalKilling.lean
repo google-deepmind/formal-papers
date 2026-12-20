@@ -40,7 +40,7 @@ rings `R`.
   `R`, `killingForm R (sl n R) X Y = 2 * Fintype.card n * ((X : Matrix n n R) * Y).trace`.
 * `PaperLib.LieAlgebra.Symplectic.instModuleFreeSp`,
   `PaperLib.LieAlgebra.Symplectic.instModuleFiniteSp`,
-  `PaperLib.LieAlgebra.Symplectic.finrank_sp`: `sp l R` is finite and free over every commutative
+  `TauCeti.LieAlgebra.Symplectic.finrank_sp`: `sp l R` is finite and free over every commutative
   ring `R` with rank `Fintype.card l * (2 * Fintype.card l + 1)`.
 * `PaperLib.LieAlgebra.Symplectic.two_mul_killingForm_apply_ring`,
   `PaperLib.LieAlgebra.Symplectic.killingForm_apply_of_isUnit_two`: exact Killing form formulas
@@ -203,20 +203,6 @@ scoped instance instModuleFreeSp : Module.Free R (sp l R) :=
 `TauCeti.LieAlgebra.Symplectic.rootEntryBasis`. -/
 scoped instance instModuleFiniteSp : Module.Finite R (sp l R) :=
   Module.Finite.of_basis (TauCeti.LieAlgebra.Symplectic.rootEntryBasis l R)
-
-/-- Over any nontrivial commutative ring `R`, `sp l R` has rank `card l * (2 * card l + 1)`. -/
-theorem finrank_sp [Nontrivial R] :
-    Module.finrank R (sp l R) = Fintype.card l * (2 * Fintype.card l + 1) := by
-  rw [Module.finrank_eq_card_basis (TauCeti.LieAlgebra.Symplectic.rootEntryBasis l R)]
-  have hcard : Fintype.card (TauCeti.LieAlgebra.Symplectic.RootEntryIndex l) =
-      Fintype.card ((l × l) ⊕ (Sym2 l ⊕ Sym2 l)) := rfl
-  rw [hcard, Fintype.card_sum, Fintype.card_sum, Fintype.card_prod, Sym2.card]
-  have hchoose : (Fintype.card l + 1).choose 2 + (Fintype.card l + 1).choose 2 =
-      Fintype.card l * (Fintype.card l + 1) := by
-    rw [← two_mul, Nat.choose_two_right, Nat.add_sub_cancel, mul_comm (Fintype.card l + 1)]
-    exact Nat.mul_div_cancel' (Nat.even_mul_succ_self (Fintype.card l)).two_dvd
-  rw [hchoose]
-  ring
 
 /-- The linear involution `Z ↦ J Zᵀ J` on `(2l) × (2l)` matrices, whose fixed points form
 `sp l R`. -/

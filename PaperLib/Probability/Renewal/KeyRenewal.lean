@@ -1043,21 +1043,13 @@ section Witnesses
 
 open TauCeti.Probability
 
-private lemma map_coe_nnrealExpMeasure (r : ℝ) :
-    (nnrealExpMeasure r).map ((↑) : ℝ≥0 → ℝ) = expMeasure r := by
-  rw [nnrealExpMeasure_def, Measure.map_map measurable_coe_nnreal_real measurable_real_toNNReal]
-  have hae : (((↑) : ℝ≥0 → ℝ) ∘ Real.toNNReal) =ᵐ[expMeasure r] id := by
-    filter_upwards [ae_pos_expMeasure r] with x hx
-    exact Real.coe_toNNReal x hx.le
-  rw [Measure.map_congr hae, Measure.map_id]
-
 private lemma lintegral_coe_nnrealExpMeasure_one :
     ∫⁻ u, (u : ℝ≥0∞) ∂nnrealExpMeasure 1 = 1 := by
   have := isProbabilityMeasure_nnrealExpMeasure one_pos
   have hint : ∫ ω, (ω : ℝ) ∂nnrealExpMeasure 1 = 1 := by
     change ∫ ω, id (ω : ℝ) ∂nnrealExpMeasure 1 = 1
     rw [← integral_map measurable_coe_nnreal_real.aemeasurable aestronglyMeasurable_id,
-      map_coe_nnrealExpMeasure 1]
+      TauCeti.Probability.nnrealExpMeasure_map_coe 1]
     simp [integral_id_expMeasure one_pos]
   have h1 := integral_eq_lintegral_of_nonneg_ae (Eventually.of_forall fun u : ℝ≥0 ↦ u.coe_nonneg)
     measurable_coe_nnreal_real.aestronglyMeasurable (μ := nnrealExpMeasure 1)
@@ -1067,7 +1059,8 @@ private lemma lintegral_coe_nnrealExpMeasure_one :
       (integrable_pow_expMeasure one_pos 1).congr (Eventually.of_forall fun x ↦ by simp)
     have hmem : Integrable (fun u : ℝ≥0 ↦ (u : ℝ)) (nnrealExpMeasure 1) :=
       (integrable_map_measure aestronglyMeasurable_id
-        measurable_coe_nnreal_real.aemeasurable).mp (map_coe_nnrealExpMeasure 1 ▸ hmap)
+        measurable_coe_nnreal_real.aemeasurable).mp
+            (TauCeti.Probability.nnrealExpMeasure_map_coe 1 ▸ hmap)
     have hf := hmem.hasFiniteIntegral.ne
     simpa only [HasFiniteIntegral, Real.eNorm_of_nonneg (NNReal.coe_nonneg _),
       ENNReal.ofReal_coe_nnreal] using hf
@@ -1087,7 +1080,7 @@ theorem not_isLattice_nnrealExpMeasure {r : ℝ} (hr : 0 < r) :
       rw [expMeasure_eq_withDensity]
       exact withDensity_absolutelyContinuous _ _
     rw [← hinj, ← Measure.map_apply measurable_coe_nnreal_real (measurableSet_singleton (x : ℝ)),
-      map_coe_nnrealExpMeasure r]
+      TauCeti.Probability.nnrealExpMeasure_map_coe r]
     exact hac (Real.volume_singleton)
   exact Measure.not_isLattice (μ := nnrealExpMeasure r) (IsProbabilityMeasure.ne_zero _)
 

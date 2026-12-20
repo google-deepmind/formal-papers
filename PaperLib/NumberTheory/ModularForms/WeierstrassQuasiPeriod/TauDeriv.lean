@@ -32,7 +32,8 @@ the normalized quasi-periodic function $\zeta_1(\tau, z)$:
 ## Main declarations
 
 - `UpperHalfPlane.dotG`, `UpperHalfPlane.dotG_def`, `UpperHalfPlane.hasDerivAt_G`,
-  `UpperHalfPlane.mdifferentiable_G`, `UpperHalfPlane.dotG_eq_tsum`, `UpperHalfPlane.dotG_of_odd`
+  `UpperHalfPlane.mdifferentiable_G_periodPair`, `UpperHalfPlane.dotG_eq_tsum`,
+  `UpperHalfPlane.dotG_of_odd`
 - `UpperHalfPlane.dotG2`, `UpperHalfPlane.dotG2_def`, `UpperHalfPlane.hasDerivAt_g2`,
   `UpperHalfPlane.dotG2_eq`, `UpperHalfPlane.dotG2_eq_ramanujan`
 - `UpperHalfPlane.dotG3`, `UpperHalfPlane.dotG3_def`, `UpperHalfPlane.hasDerivAt_g3`,
@@ -288,12 +289,6 @@ theorem hasDerivAt_G {n : ℕ} (hn : 3 ≤ n) (τ : ℍ) :
     HasDerivAt (fun w : ℂ ↦ (ofComplex w).periodPair.G n) (τ.dotG n) τ := by
   have hd := hasDerivAt_G_aux hn τ
   rwa [dotG_def, hd.deriv]
-
-/-- Holomorphy of $\tau \mapsto G_n(\mathbb{Z}\tau + \mathbb{Z})$ on $\mathbb{H}$ for $n \ge 3$. -/
-theorem mdifferentiable_G {n : ℕ} (hn : 3 ≤ n) :
-    MDiff fun τ : ℍ ↦ τ.periodPair.G n :=
-  mdifferentiable_iff.mpr fun z hz ↦
-    (hasDerivAt_G hn ⟨z, hz⟩).differentiableAt.differentiableWithinAt
 
 /-- Series formula for `UpperHalfPlane.dotG` ($n \ge 3$). -/
 theorem dotG_eq_tsum {n : ℕ} (hn : 3 ≤ n) (τ : ℍ) :

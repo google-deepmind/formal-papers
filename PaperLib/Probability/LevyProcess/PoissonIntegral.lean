@@ -54,15 +54,11 @@ open Filter Function MeasureTheory ProbabilityTheory Real Set
 open TauCeti.Probability
 open scoped ENNReal NNReal ProbabilityTheory Topology
 
-private lemma isPoissonRandomMeasure_poissonLaw {L : Type*} [MeasurableSpace L]
-    (ℓ : Measure L) [SigmaFinite ℓ] : IsPoissonRandomMeasure ℓ.poissonLaw id ℓ :=
-  isPoissonRandomMeasure_of_laplaceFunctional measurable_id fun _ hf ↦
-    Measure.laplaceFunctional_poissonLaw ℓ hf
-
 private lemma map_eq_poissonLaw {Ω L : Type*} [MeasurableSpace Ω] [MeasurableSpace L]
     {P : Measure Ω} {N : Ω → Measure L} {ℓ : Measure L} [SigmaFinite ℓ]
     (h : IsPoissonRandomMeasure P N ℓ) : P.map N = ℓ.poissonLaw := by
-  simpa only [Measure.map_id] using (h.identDistrib (isPoissonRandomMeasure_poissonLaw ℓ)).map_eq
+  simpa only [Measure.map_id] using (h.identDistrib
+      (MeasureTheory.Measure.isPoissonRandomMeasure_poissonLaw ℓ)).map_eq
 
 /-! ### Poisson suspension pushforward and `poissonLaw` identities -/
 
@@ -120,13 +116,14 @@ theorem MeasurePreserving.poissonSuspension {ℓ : Measure L} [SigmaFinite ℓ] 
         Measure.laplaceFunctional_poissonLaw ℓ (hf.comp hT.measurable)]
       congr 2; exact hT.lintegral_comp (measurable_one.sub (measurable_coe_nnreal_ennreal.comp
         (ENNReal.measurable_expNeg.comp hf)))
-  simpa only [Measure.map_id] using (hprm.identDistrib (isPoissonRandomMeasure_poissonLaw ℓ)).map_eq
+  simpa only [Measure.map_id] using (hprm.identDistrib
+      (MeasureTheory.Measure.isPoissonRandomMeasure_poissonLaw ℓ)).map_eq
 
 /-- For a finite intensity measure `ℓ`, the empty-configuration probability under `ℓ.poissonLaw`
 is `exp (-(ℓ Set.univ).toReal)`. -/
 theorem poissonLaw_empty_prob (ℓ : Measure L) [IsFiniteMeasure ℓ] :
     ℓ.poissonLaw {θ | θ Set.univ = 0} = ENNReal.ofReal (Real.exp (-(ℓ Set.univ).toReal)) := by
-  have hlaw := (isPoissonRandomMeasure_poissonLaw ℓ).hasLaw MeasurableSet.univ
+  have hlaw := (MeasureTheory.Measure.isPoissonRandomMeasure_poissonLaw ℓ).hasLaw MeasurableSet.univ
     (measure_lt_top ℓ Set.univ)
   simp only [id_eq] at hlaw
   rw [show ℓ.poissonLaw {θ | θ Set.univ = 0} =
@@ -161,25 +158,27 @@ forward to `(ℓ.restrict A).poissonLaw`. -/
 theorem Measure.poissonLaw_map_restrict (ℓ : Measure L) [SigmaFinite ℓ] {A : Set L}
     (hA : MeasurableSet A) :
     ℓ.poissonLaw.map (fun θ ↦ θ.restrict A) = (ℓ.restrict A).poissonLaw :=
-  map_eq_poissonLaw ((isPoissonRandomMeasure_poissonLaw ℓ).restrict hA)
+  map_eq_poissonLaw ((MeasureTheory.Measure.isPoissonRandomMeasure_poissonLaw ℓ).restrict hA)
 
 /-- Independent superposition of `ℓ₁.poissonLaw` and `ℓ₂.poissonLaw` via measure addition equals
 `(ℓ₁ + ℓ₂).poissonLaw`. -/
 theorem poissonLaw_add_eq_map_add (ℓ₁ ℓ₂ : Measure L) [SigmaFinite ℓ₁] [SigmaFinite ℓ₂] :
     (ℓ₁.poissonLaw.prod ℓ₂.poissonLaw).map (fun p ↦ p.1 + p.2) = (ℓ₁ + ℓ₂).poissonLaw := by
   have h1 : IsPoissonRandomMeasure (ℓ₁.poissonLaw.prod ℓ₂.poissonLaw) Prod.fst ℓ₁ :=
-    (isPoissonRandomMeasure_poissonLaw ℓ₁).of_identDistrib measurable_fst
+    (MeasureTheory.Measure.isPoissonRandomMeasure_poissonLaw ℓ₁).of_identDistrib measurable_fst
       ⟨measurable_id.aemeasurable, measurable_fst.aemeasurable, by simp [Measure.map_fst_prod]⟩
   have h2 : IsPoissonRandomMeasure (ℓ₁.poissonLaw.prod ℓ₂.poissonLaw) Prod.snd ℓ₂ :=
-    (isPoissonRandomMeasure_poissonLaw ℓ₂).of_identDistrib measurable_snd
+    (MeasureTheory.Measure.isPoissonRandomMeasure_poissonLaw ℓ₂).of_identDistrib measurable_snd
       ⟨measurable_id.aemeasurable, measurable_snd.aemeasurable, by simp [Measure.map_snd_prod]⟩
   have hind : IndepFun (Prod.fst : Measure L × Measure L → Measure L) Prod.snd
       (ℓ₁.poissonLaw.prod ℓ₂.poissonLaw) := indepFun_prod measurable_id measurable_id
   exact map_eq_poissonLaw <|
     isPoissonRandomMeasure_of_laplaceFunctional measurable_add fun f hf ↦ by
     rw [hind.laplaceFunctional_add measurable_fst measurable_snd hf,
-      (h1.identDistrib (isPoissonRandomMeasure_poissonLaw ℓ₁)).laplaceFunctional_eq hf,
-      (h2.identDistrib (isPoissonRandomMeasure_poissonLaw ℓ₂)).laplaceFunctional_eq hf,
+      (h1.identDistrib
+          (MeasureTheory.Measure.isPoissonRandomMeasure_poissonLaw ℓ₁)).laplaceFunctional_eq hf,
+      (h2.identDistrib
+          (MeasureTheory.Measure.isPoissonRandomMeasure_poissonLaw ℓ₂)).laplaceFunctional_eq hf,
       Measure.laplaceFunctional_poissonLaw ℓ₁ hf, Measure.laplaceFunctional_poissonLaw ℓ₂ hf,
       ← ENNReal.coe_mul, ← ENNReal.expNeg_add, lintegral_add_measure]
 
@@ -454,7 +453,7 @@ private lemma ae_integrableOn_of_measure_lt_top (ℓ : Measure L) [SigmaFinite �
     ⟨hx.1, (Nat.cast_le.mpr hij).trans (show (_ : ℝ) ≤ |f _| from hx.2)⟩
   have hE_empty : (⋂ k : ℕ, E k) = ∅ := Set.eq_empty_of_forall_notMem fun x hx ↦
     let ⟨k, hk⟩ := exists_nat_gt |f x|; hk.not_ge (Set.mem_iInter.mp hx k).2
-  have hprm := isPoissonRandomMeasure_poissonLaw ℓ
+  have hprm := MeasureTheory.Measure.isPoissonRandomMeasure_poissonLaw ℓ
   filter_upwards [hprm.ae_lt_top hB hℓB, ae_all_iff.mpr fun k ↦
       hprm.ae_exists_eq_natCast (hEm k) ((measure_mono Set.inter_subset_left).trans_lt hℓB)]
     with θ hθB hθE
@@ -599,7 +598,8 @@ private lemma integrable_sq_compTruncInt_sub (ℓ : Measure L) [SigmaFinite ℓ]
     rw [h1.2, h2.2, ← integral_sub h2.1 h1.1]
   have hae : (fun θ ↦ (compTruncInt ℓ B₂ f θ - compTruncInt ℓ B₁ f θ) ^ 2) =ᵐ[ℓ.poissonLaw]
       fun θ ↦ (truncSetIntegral Set.univ g (θ.restrict U) - ∫ x, g x ∂μ) ^ 2 := by
-    filter_upwards [(isPoissonRandomMeasure_poissonLaw ℓ).ae_lt_top hU hℓU] with θ hθU
+    filter_upwards [(MeasureTheory.Measure.isPoissonRandomMeasure_poissonLaw ℓ).ae_lt_top hU hℓU]
+        with θ hθU
     dsimp only [id_eq] at hθU
     have : IsFiniteMeasure (θ.restrict U) := isFiniteMeasure_restrict.mpr hθU.ne
     have htr_i {B : Set L} (hB : MeasurableSet B) (hsub : B ⊆ U) (hbd : ∀ x ∈ B, |f x| ≤ 1) :
@@ -1140,7 +1140,8 @@ theorem integral_exp_I_sum_mul_poissonIntegral (ℓ : Measure L) [SigmaFinite �
     let c_n : ℝ := ∑ i, t i * ∫ x in S_i i n, f i x ∂ℓ
     have h_ae : (fun θ ↦ ∑ i, t i * Y i n θ) =ᵐ[ℓ.poissonLaw]
         fun θ ↦ truncSetIntegral Set.univ F (θ.restrict (K n)) - c_n := by
-      filter_upwards [(isPoissonRandomMeasure_poissonLaw ℓ).ae_lt_top (hKm n) (hK_lt n),
+      filter_upwards [(MeasureTheory.Measure.isPoissonRandomMeasure_poissonLaw ℓ).ae_lt_top
+          (hKm n) (hK_lt n),
         ae_all_iff.mpr fun i ↦ (ae_integrableOn_of_measure_lt_top ℓ (hSm i n) (hS_lt i n)
           (hf i).measurable).and (ae_integrableOn_of_measure_lt_top ℓ (hBm i)
           ((hf i).measure_abs_gt_lt_top zero_lt_one) (hf i).measurable)] with θ hθK hθi
@@ -1344,7 +1345,7 @@ theorem poissonIntegral_indicator_one (ℓ : Measure L) [SigmaFinite ℓ] {A : S
   filter_upwards [smallJumpIntegral_ae_eq_compTruncInt ℓ hf hA hℓA
       (fun x _ ↦ by by_cases hx : x ∈ A <;> simp [hx])
       (fun x _ hx0 ↦ by by_contra hnot; exact hx0 (Set.indicator_of_notMem hnot _)),
-    (isPoissonRandomMeasure_poissonLaw ℓ).ae_lt_top hA hℓA] with θ hs hθA
+    (MeasureTheory.Measure.isPoissonRandomMeasure_poissonLaw ℓ).ae_lt_top hA hℓA] with θ hs hθA
   dsimp only [id_eq] at hθA; rw [poissonIntegral_def ℓ hf]; dsimp only
   rw [show {x | 1 < |A.indicator (1 : L → ℝ) x|} = ∅ from
       Set.eq_empty_of_forall_notMem fun x ↦ by by_cases hx : x ∈ A <;> simp [hx],

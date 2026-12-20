@@ -627,34 +627,6 @@ section Helpers
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasCoproducts.{w} C]
 
-/-- Evaluating the degree-zero constant cocycle with value `e : R ⟶ M` via the singular Kronecker
-map recovers the singular augmentation `X.singularHomology₀ε R` followed by `e`. -/
-private lemma singularKronecker_zero_constSingularCocycle (X : TopCat.{w}) (k : Type*) [Ring k]
-    [Linear k C] {R M : C} (e : R ⟶ M) :
-    X.singularKronecker k 0
-        ((X.singularCochainComplex R k M).homologyπ 0 (X.constSingularCocycle k e)) =
-      X.singularHomology₀ε R ≫ e := by
-  apply SSet.homology₀_hom_ext
-  intro x
-  have hL : SSet.ιHomology₀ R x ≫
-      X.singularKronecker k 0
-        ((X.singularCochainComplex R k M).homologyπ 0 (X.constSingularCocycle k e)) = e := by
-    refine (congrArg (· ≫ _) (SSet.ιHomology₀_def R x)).trans ?_
-    refine (Category.assoc _ _ _).trans ?_
-    refine (congrArg (_ ≫ ·) (TopCat.singularKronecker_homologyπ X k 0
-      (X.constSingularCocycle k e))).trans ?_
-    let c₀ : ((TopCat.toSSet.obj X).chainComplex R).X 0 ⟶ M :=
-      (X.singularCochainComplex R k M).iCycles 0 (X.constSingularCocycle k e)
-    have hc₀ : c₀ = (TopCat.toSSet.obj X).constCochain e :=
-      TopCat.iCycles_constSingularCocycle X k e
-    exact ((Category.assoc _ _ c₀).symm.trans
-      (congrArg (· ≫ c₀) (HomologicalComplex.liftCycles_i _ _ 0 _ _))).trans
-      ((congrArg (_ ≫ ·) hc₀).trans (SSet.ιChainComplex_constCochain _ e x))
-  have hR : SSet.ιHomology₀ R x ≫ X.singularHomology₀ε R ≫ e = e :=
-    (Category.assoc _ _ _).symm.trans
-      ((congrArg (· ≫ e) (SSet.ιHomology₀_homology₀ε R x)).trans (Category.id_comp e))
-  exact hL.trans hR.symm
-
 end Helpers
 
 section DiskAndCubeWitnesses
@@ -687,7 +659,7 @@ private lemma pathConnectedCohomologyZeroEquiv_constSingularCocycle
   have hinv : inv (X.singularHomology₀ε (𝟙_ (ModuleCat.{w} R))) =
       TauCeti.singularHomology₀Section (𝟙_ (ModuleCat.{w} R)) x₀ :=
     IsIso.inv_eq_of_inv_hom_id (TauCeti.singularHomology₀Section_singularHomology₀ε _ x₀)
-  rw [asIso_inv, hinv, singularKronecker_zero_constSingularCocycle, Category.comp_id,
+  rw [asIso_inv, hinv, TopCat.singularKronecker_constSingularCocycle, Category.comp_id,
     TauCeti.singularHomology₀Section_singularHomology₀ε]
   rfl
 
@@ -820,7 +792,7 @@ theorem isLefschetzDualityPair_diskBoundaryPair (n : ℕ) :
             ext β
             have h1 := ConcreteCategory.congr_hom
               (P.singularCap_comp_constSingularCocycle_kronecker R (n + 1) hpq β) μ
-            rw [singularKronecker_zero_constSingularCocycle, Category.comp_id] at h1
+            rw [TopCat.singularKronecker_constSingularCocycle, Category.comp_id] at h1
             simp only [krRel, εEquiv, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
               TopPair.leftSingularCapWith_apply, LinearEquiv.trans_apply,
               TopPair.singularKroneckerEquivOfProjectiveHomology_apply,

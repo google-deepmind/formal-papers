@@ -81,16 +81,11 @@ instance instIsProbabilityMeasureFvPrmLaw (ν : Measure ℝ) [SigmaFinite ν] :
     IsProbabilityMeasure (fvPrmLaw ν) := by
   rw [fvPrmLaw_def]; infer_instance
 
-private lemma isPRM_poissonLaw {X : Type*} [MeasurableSpace X] (Λ : Measure X) [SigmaFinite Λ] :
-    IsPoissonRandomMeasure Λ.poissonLaw id Λ :=
-  TauCeti.Probability.isPoissonRandomMeasure_of_laplaceFunctional measurable_id
-    fun _ hf ↦ Measure.laplaceFunctional_poissonLaw Λ hf
-
 /-- Under `fvPrmLaw ν`, the identity coordinate map is a Poisson random measure with intensity
 `fvPrmIntensity ν`. -/
 theorem isPoissonRandomMeasure_fvPrmLaw (ν : Measure ℝ) [SigmaFinite ν] :
     IsPoissonRandomMeasure (fvPrmLaw ν) id (fvPrmIntensity ν) :=
-  isPRM_poissonLaw (fvPrmIntensity ν)
+  MeasureTheory.Measure.isPoissonRandomMeasure_poissonLaw (fvPrmIntensity ν)
 
 private lemma measurable_prmAbsLinteg {A : Set (ℝ × ℝ)} (hA : MeasurableSet A) :
     Measurable (fun ω : Measure (ℝ × ℝ) ↦ ∫⁻ p in A, ENNReal.ofReal |p.2| ∂ω) := by
@@ -149,7 +144,7 @@ private lemma ae_lintegral_lt_top_of_fin_meas {Λ : Measure (ℝ × ℝ)} [Sigma
     ⟨hx.1, (Nat.cast_le.mpr hij).trans (show (_ : ℝ) ≤ f _ from hx.2)⟩
   have hE_empty : (⋂ k : ℕ, E k) = ∅ := Set.eq_empty_of_forall_notMem fun p hp ↦
     let ⟨k, hk⟩ := exists_nat_gt (f p); hk.not_ge (Set.mem_iInter.mp hp k).2
-  have hprm := isPRM_poissonLaw Λ
+  have hprm := MeasureTheory.Measure.isPoissonRandomMeasure_poissonLaw Λ
   filter_upwards [hprm.ae_lt_top hB hΛ, ae_all_iff.mpr fun k : ℕ ↦
       hprm.ae_exists_eq_natCast (hEm k) ((measure_mono inter_subset_left).trans_lt hΛ)]
     with ω hωB hωE
@@ -184,7 +179,7 @@ surely. -/
 theorem ae_fvPrmGood {ν : Measure ℝ} [SigmaFinite ν] (hν : IsFiniteVariationLevyMeasure ν) :
     ∀ᵐ ω ∂fvPrmLaw ν, fvPrmGood ω := by
   let Λ := fvPrmIntensity ν
-  have hprm := isPRM_poissonLaw Λ
+  have hprm := MeasureTheory.Measure.isPoissonRandomMeasure_poissonLaw Λ
   have hpos_small (n : ℕ) :
       ∀ᵐ ω ∂fvPrmLaw ν, ∫⁻ p in Ioc (0 : ℝ) n ×ˢ Ioc (0 : ℝ) 1, ENNReal.ofReal p.2 ∂ω < ∞ := by
     refine ae_lt_top (measurable_prmPosLinteg (measurableSet_Ioc.prod measurableSet_Ioc)) ?_
@@ -351,7 +346,7 @@ private lemma poissonMeasure_ge_two_le (r : ℝ≥0) :
 theorem ae_fvPrmTimeSimple {ν : Measure ℝ} [SigmaFinite ν] (hν : IsLevyMeasure ν) :
     ∀ᵐ ω ∂fvPrmLaw ν, fvPrmTimeSimple ω := by
   let Λ := fvPrmIntensity ν
-  have hprm := isPRM_poissonLaw Λ
+  have hprm := MeasureTheory.Measure.isPoissonRandomMeasure_poissonLaw Λ
   have hint : ∀ᵐ ω ∂fvPrmLaw ν, ω.IsIntegerValued := hprm.ae_isIntegerValued
   have hzero : ∀ᵐ ω ∂fvPrmLaw ν, ω (Ioi (0 : ℝ) ×ˢ {0}) = 0 := by
     have hΛ0 : Λ (Ioi (0 : ℝ) ×ˢ {0}) = 0 := by
@@ -821,7 +816,8 @@ theorem isLevyProcess_fvPrmProcess {ν : Measure ℝ} [SigmaFinite ν]
       · exact (this j i hij.symm (lt_of_le_of_ne (not_lt.mp hlt) hij.symm)).symm
       exact Set.disjoint_prod.mpr (Or.inl (disjoint_left.mpr fun _ h1 h2 ↦ not_lt_of_ge
         (h1.2.trans (NNReal.coe_le_coe.mpr (ht (Fin.succ_le_castSucc_iff.mpr hlt)))) h2.1))
-    have hres := (isPRM_poissonLaw (fvPrmIntensity ν)).iIndepFun_restrict
+    have hres := (MeasureTheory.Measure.isPoissonRandomMeasure_poissonLaw
+        (fvPrmIntensity ν)).iIndepFun_restrict
       (fun _ ↦ measurableSet_Ioc.prod .univ) hdisj
     let φ (i : Fin n) (μ : Measure (ℝ × ℝ)) : ℝ :=
       a * ((t i.succ : ℝ) - (t i.castSucc : ℝ)) + fvPrmProcess 0 S (t i.succ : ℝ) μ
@@ -842,11 +838,12 @@ theorem isLevyProcess_fvPrmProcess {ν : Measure ℝ} [SigmaFinite ν]
       (Measure.measurable_map shift hmp.measurable).comp
         (measurable_restrict_set (measurableSet_Ioi.prod .univ))
     have hPRM_N : IsPoissonRandomMeasure P N (fvPrmIntensity ν) := by
-      have h1 := ((isPRM_poissonLaw (fvPrmIntensity ν)).restrict (s := Ioi s ×ˢ Set.univ)
+      have h1 := ((MeasureTheory.Measure.isPoissonRandomMeasure_poissonLaw
+          (fvPrmIntensity ν)).restrict (s := Ioi s ×ˢ Set.univ)
         (measurableSet_Ioi.prod .univ)).map hmp.measurable
       simpa only [N, shift, P, id_eq, hmp.map_eq, ← fvPrmLaw_def] using h1
     have hmap_N : P.map N = P :=
-      (hPRM_N.identDistrib (isPRM_poissonLaw _)).map_eq.trans
+      (hPRM_N.identDistrib (MeasureTheory.Measure.isPoissonRandomMeasure_poissonLaw _)).map_eq.trans
         (by simp only [Measure.map_id, P, fvPrmLaw_def])
     have hae_N : ∀ᵐ ω ∂P, fvPrmGood (N ω) :=
       (ae_map_iff hNm.aemeasurable measurableSet_fvPrmGood).mp
@@ -991,7 +988,8 @@ theorem indepFun_fvPrmD01_of_disjoint {ν : Measure ℝ} [SigmaFinite ν]
     IndepFun (fvPrmD01 a₁ S₁) (fvPrmD01 a₂ S₂) (fvPrmLaw ν) := by
   have hdisj_prod : Disjoint ((Set.univ : Set ℝ) ×ˢ S₁) ((Set.univ : Set ℝ) ×ˢ S₂) :=
     Set.disjoint_prod.mpr (Or.inr hdisj)
-  have hind := (isPRM_poissonLaw (fvPrmIntensity ν)).indepFun_restrict
+  have hind := (MeasureTheory.Measure.isPoissonRandomMeasure_poissonLaw
+      (fvPrmIntensity ν)).indepFun_restrict
     (MeasurableSet.univ.prod hS₁) (MeasurableSet.univ.prod hS₂) hdisj_prod
   refine (hind.comp (measurable_fvPrmD01 a₁ S₁) (measurable_fvPrmD01 a₂ S₂)).congr ?_ ?_
   · filter_upwards [ae_fvPrmGood hν] with ω hω

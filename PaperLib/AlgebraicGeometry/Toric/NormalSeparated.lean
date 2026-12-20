@@ -177,16 +177,10 @@ theorem mem_dualSemigroup_of_nsmul_mem (hi : IsIntegralLattice i) {σ : PointedC
   exact nonneg_of_mul_nonneg_right (by simpa [map_nsmul, nsmul_eq_mul] using hkm hx)
     (Nat.cast_pos.mpr hk)
 
-/-- `dualSemigroup hi σ` is `NSMulSaturated` inside `N →+ ℤ`. -/
-theorem nsmulSaturated_dualSemigroup_normal_separated (hi : IsIntegralLattice i)
-    (σ : PointedCone ℝ V) :
-    (dualSemigroup hi σ).NSMulSaturated := fun k _ hkm ↦
-  (eq_or_ne k 0).imp id fun hk ↦ mem_dualSemigroup_of_nsmul_mem hi (Nat.pos_of_ne_zero hk) hkm
-
 /-- Saturating `dualSemigroup hi σ` by positive natural multiples in `N →+ ℤ` is a no-op. -/
 theorem nsmulSaturation_dualSemigroup (hi : IsIntegralLattice i) (σ : PointedCone ℝ V) :
     (dualSemigroup hi σ).nsmulSaturation = dualSemigroup hi σ :=
-  AddSubmonoid.nsmulSaturation_eq_self (nsmulSaturated_dualSemigroup_normal_separated hi σ)
+  AddSubmonoid.nsmulSaturation_eq_self (TauCeti.Toric.nsmulSaturated_dualSemigroup hi σ)
 
 /-- Every dual semigroup `dualSemigroup hi σ` is a normal additive commutative monoid. -/
 instance instIsNormalAddMonoidDualSemigroup (hi : IsIntegralLattice i) (σ : PointedCone ℝ V) :

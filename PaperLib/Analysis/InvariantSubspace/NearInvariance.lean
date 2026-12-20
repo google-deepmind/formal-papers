@@ -1142,9 +1142,6 @@ private lemma hardyBasis_repr_smul (c : ℂ) (x : TauCeti.HardySpace) (k : ℕ) 
     TauCeti.hardyBasis.repr (c • x) k = c * TauCeti.hardyBasis.repr x k := by
   simp [map_smul, lp.coeFn_smul]
 
-private lemma hardyBasis_ne_zero (n : ℕ) : TauCeti.hardyBasis n ≠ 0 := fun h ↦ by
-  have h1 := TauCeti.hardyBasis.orthonormal.1 n; rw [h, norm_zero] at h1; exact zero_ne_one h1
-
 private lemma diskFunction_hardyBasis_zero (n : ℕ) :
     (TauCeti.hardyBasis n).diskFunction 0 = if n = 0 then 1 else 0 := by
   rw [TauCeti.HardySpace.diskFunction_hardyBasis]; cases n <;> simp
@@ -1232,7 +1229,7 @@ theorem witness_isAlmostInvariantWithDefect_hardyBackwardShift_range_hardyShift 
     rw [← sub_add_cancel g (c • TauCeti.hardyBasis 0), ← hSh]
     exact Submodule.add_mem _ (Submodule.mem_sup_left ⟨h, rfl⟩)
       (Submodule.mem_sup_right (F.smul_mem c (Submodule.subset_span (Set.mem_singleton _))))
-  refine ⟨F, inferInstance, finrank_span_singleton (hardyBasis_ne_zero 0), hdisj, hmem,
+  refine ⟨F, inferInstance, finrank_span_singleton (TauCeti.hardyBasis_ne_zero 0), hdisj, hmem,
     fun F' _ _ hm' ↦ ?_⟩
   by_contra hlt
   have hF'bot : F' = ⊥ := Submodule.finrank_eq_zero.mp (by omega)
@@ -1406,7 +1403,7 @@ theorem witness_isNearlyBackwardShiftInvariantWithDefect_span_zero_two :
   let M : Submodule ℂ TauCeti.HardySpace :=
     Submodule.span ℂ {TauCeti.hardyBasis 0, TauCeti.hardyBasis 2}
   let F : Submodule ℂ TauCeti.HardySpace := ℂ ∙ TauCeti.hardyBasis 1
-  refine ⟨fun htop ↦ ?_, F, inferInstance, finrank_span_singleton (hardyBasis_ne_zero 1),
+  refine ⟨fun htop ↦ ?_, F, inferInstance, finrank_span_singleton (TauCeti.hardyBasis_ne_zero 1),
     ?_, ?_, ?_⟩
   · have h3 : TauCeti.hardyBasis 3 ∈ M := by
       change TauCeti.hardyBasis 3 ∈ Submodule.span ℂ _; rw [htop]; exact Submodule.mem_top

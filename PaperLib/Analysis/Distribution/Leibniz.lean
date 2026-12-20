@@ -17,7 +17,7 @@ differentiated Dirac distributions:
    `ContDiff.iterate_lineDerivFun`), and satisfies linearity and affine-functional reduction laws.
 2. **Smooth multiplier algebra and regular-distribution compatibility**: ring-action laws for
    `TestFunction.smulLeftCLM` and `Distribution.smulLeftCLM`, commutation with continuous linear
-   postcomposition (`Distribution.mapCLM_smulLeftCLM_leibniz`, `Distribution.lineDerivOp_mapCLM`),
+   postcomposition (`Distribution.mapCLM_smulLeftCLM`, `Distribution.lineDerivOp_mapCLM`),
      and
    compatibility with regular distributions (`Distribution.locallyIntegrableOn_smul_of_contDiff`,
    `Distribution.smulLeftCLM_ofFun`).
@@ -47,7 +47,7 @@ differentiated Dirac distributions:
 * `Distribution.smulLeftCLM_zero`, `Distribution.smulLeftCLM_one`,
   `Distribution.smulLeftCLM_add`, `Distribution.smulLeftCLM_neg`,
   `Distribution.smulLeftCLM_sub`, `Distribution.smulLeftCLM_smul`,
-  `Distribution.smulLeftCLM_comm`, `Distribution.mapCLM_smulLeftCLM_leibniz`,
+  `Distribution.smulLeftCLM_comm`, `Distribution.mapCLM_smulLeftCLM`,
   `Distribution.lineDerivOp_mapCLM`, `Distribution.locallyIntegrableOn_smul_of_contDiff`,
   `Distribution.smulLeftCLM_ofFun`
 * `TestFunction.lineDerivOp_smulLeftCLM`, `TestFunction.iterate_lineDerivOp_smulLeftCLM`,
@@ -341,14 +341,6 @@ theorem smulLeftCLM_comm (hg : ContDiff ℝ n g) (hh : ContDiff ℝ n h) (T : �
   ext φ
   rw [smulLeftCLM_apply, smulLeftCLM_apply, smulLeftCLM_apply, smulLeftCLM_apply,
     TestFunction.smulLeftCLM_comm]
-
-/-- Postcomposition of distributions with a continuous linear map `A : F →L[ℝ] F'` commutes with
-smooth scalar multiplication. -/
-@[simp]
-theorem mapCLM_smulLeftCLM_leibniz (A : F →L[ℝ] F') (hg : ContDiff ℝ n g) (T : 𝓓'^{n}(Ω, F)) :
-    mapCLM A (smulLeftCLM hg T) = smulLeftCLM hg (mapCLM A T) := by
-  ext φ
-  simp
 
 /-- Directional differentiation of distributions at any regularity orders commutes with continuous
 linear postcomposition. -/

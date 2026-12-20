@@ -226,14 +226,6 @@ private lemma regularizedHGFunCoeff_singleton (a b : ℂ) (n : ℕ) :
     regularizedHGFunCoeff {a} {b} n = (ascPochhammer ℂ n).eval a / (n ! * Gamma (b + n)) := by
   simp [regularizedHGFunCoeff]
 
-private lemma inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add_aux (s : ℂ) (m : ℕ) :
-    (Gamma s)⁻¹ = (ascPochhammer ℂ m).eval s * (Gamma (s + m))⁻¹ := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [ih, one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (s + m), ascPochhammer_succ_eval,
-      Nat.cast_succ, add_assoc]; ring
-
 private lemma Gamma_mul_regularizedHGFunCoeff_singleton (a : ℂ) {b : ℂ} (hb : ∀ n : ℕ, b + n ≠ 0)
     (n : ℕ) :
     Gamma b * regularizedHGFunCoeff {a} {b} n =
@@ -472,7 +464,7 @@ theorem regularizedHGFun_singleton_kummer_transform (a b z : ℂ) :
           (ascPochhammer ℂ (n - k)).eval (b + k)) := by
     intro k hk
     have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
-    have hG := inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add_aux (b + k) (n - k)
+    have hG := Complex.inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add (b + k) (n - k)
     rw [show b + (k : ℂ) + ((n - k : ℕ) : ℂ) = b + n by rw [Nat.cast_sub hkn]; ring] at hG
     have hzpow : z ^ (n - k) * (-z) ^ k = (-1 : ℂ) ^ k * z ^ n := by
       rw [neg_eq_neg_one_mul z, mul_pow, mul_left_comm, ← pow_add, Nat.sub_add_cancel hkn]

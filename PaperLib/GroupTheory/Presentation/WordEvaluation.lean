@@ -281,22 +281,6 @@ section HomEquiv
 
 variable {α β G : Type*} [Group G]
 
-/-- The canonical isomorphism `PresentedGroup.equivOfNormalClosureEq` preserves every canonical
-generator `PresentedGroup.of i`. -/
-@[grind =]
-theorem equivOfNormalClosureEq_of_word_evaluation {S T : Set (FreeGroup α)}
-    (h : Subgroup.normalClosure S = Subgroup.normalClosure T) (i : α) :
-    equivOfNormalClosureEq h (of i) = of i :=
-  equivOfNormalClosureEq_mk h (FreeGroup.of i)
-
-/-- The inverse of `PresentedGroup.equivOfNormalClosureEq` preserves every canonical generator
-`PresentedGroup.of i`. -/
-@[grind =]
-theorem equivOfNormalClosureEq_symm_of_word_evaluation {S T : Set (FreeGroup α)}
-    (h : Subgroup.normalClosure S = Subgroup.normalClosure T) (i : α) :
-    (equivOfNormalClosureEq h).symm (of i) = of i :=
-  equivOfNormalClosureEq_symm_mk h (FreeGroup.of i)
-
 /-- For any set of relators $R \subseteq \mathrm{F}(\alpha)$ and group $G$, evaluating a group
 homomorphism $\varphi : \mathrm{Pres}(R) \to^* G$ on the canonical generators $\iota_R(i)$
 ($i \in \alpha$) defines a canonical bijection onto the subtype of generator tuples

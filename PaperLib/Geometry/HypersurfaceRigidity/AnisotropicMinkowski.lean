@@ -84,16 +84,11 @@ private lemma affineIsometryEquiv_contDiff {P Q : Type*}
   exact e.linearIsometryEquiv.toContinuousLinearEquiv.toContinuousLinearMap.contDiff.add
     contDiff_const
 
-private lemma normalGraphEmbedding_eq {V : Type*} (g : V → ℝ) (y : V) :
-    TauCeti.normalGraphEmbedding g y = WithLp.toLp 2 (g y, y) :=
-  WithLp.ofLp_injective 2
-    (Prod.ext (TauCeti.normalGraphEmbedding_fst g y) (TauCeti.normalGraphEmbedding_snd g y))
-
 private lemma continuous_normalGraphEmbedding {V : Type*} [NormedAddCommGroup V]
     {g : V → ℝ} (hg : Continuous g) :
     Continuous (TauCeti.normalGraphEmbedding g) := by
   have h : TauCeti.normalGraphEmbedding g = fun y ↦ WithLp.toLp 2 (g y, y) :=
-    funext (normalGraphEmbedding_eq g)
+    funext (TauCeti.normalGraphEmbedding_apply g)
   rw [h]
   exact (WithLp.homeomorphProd 2 ℝ V).symm.continuous.comp (hg.prodMk continuous_id)
 
@@ -460,7 +455,8 @@ theorem exists_c2GraphChart_of_isC2BoundedOpen {n : ℕ} (hn : 1 ≤ n)
       have hv := congrArg (fun M : Euc[n] →L[ℝ] ℝ ↦ M v) hfd_eq
       simp only [ContinuousLinearMap.comp_apply, smul_apply, zero_apply,
         InnerProductSpace.toDual_apply_apply, WithLp.prod_inner_apply,
-        ContinuousLinearMap.normalGraphL_apply, normalGraphEmbedding_eq, smul_eq_mul] at hv
+        ContinuousLinearMap.normalGraphL_apply, TauCeti.normalGraphEmbedding_apply,
+          smul_eq_mul] at hv
       have hv' := (mul_eq_zero.mp hv).resolve_left hgnx_pos.ne'
       have hg_fd : fderiv ℝ g y v = inner ℝ (gradient g y) v := by
         have h := (hasGradientAt_iff_hasFDerivAt.mp
@@ -494,7 +490,7 @@ theorem exists_c2GraphChart_of_isC2BoundedOpen {n : ℕ} (hn : 1 ≤ n)
           ‖gradient φx x‖ * w.ofLp.1
         simp
       have hψx0 : ψx (WithLp.toLp 2 (g y, y)) = 0 := by
-        rw [show WithLp.toLp 2 (g y, y) = z₀ from (normalGraphEmbedding_eq g y).symm]
+        rw [show WithLp.toLp 2 (g y, y) = z₀ from (TauCeti.normalGraphEmbedding_apply g y).symm]
         dsimp [ψx]; rw [(hφx_fr x hxUx).mp hx_fr, neg_zero]
       have hcont_t : Continuous (fun t : ℝ ↦ WithLp.toLp 2 (g y + t, y)) :=
         (WithLp.homeomorphProd 2 ℝ Euc[n]).symm.continuous.comp
@@ -1181,7 +1177,7 @@ private lemma gaussGreen_local_c2Chart {n : ℕ} {Ω : Set Euc[n + 1]} (hΩopen 
       inner ℝ (G (WithLp.toLp 2 (g y, y))) (WithLp.toLp 2 ((1 : ℝ), -gradient g y)) = 0 := by
     intro y hy
     have hG0 : G (WithLp.toLp 2 (g y, y)) = 0 := by
-      rw [← normalGraphEmbedding_eq]
+      rw [← TauCeti.normalGraphEmbedding_apply]
       exact image_eq_zero_of_notMem_tsupport fun h ↦ hy (hG_supp h)
     simp [hG0]
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hzero_off_s, ← integral_neg]
@@ -1199,7 +1195,7 @@ private lemma gaussGreen_local_c2Chart {n : ℕ} {Ω : Set Euc[n + 1]} (hΩopen 
           e.linear (N (e.symm (TauCeti.normalGraphEmbedding g y))) := by
       rw [hN_eq _ hx_fr, hnorm_formula y hy, smul_smul, mul_neg,
         mul_inv_cancel₀ hsq_pos.ne', neg_one_smul]
-    rw [← inner_neg_right, ← normalGraphEmbedding_eq g y, hvec,
+    rw [← inner_neg_right, ← TauCeti.normalGraphEmbedding_apply g y, hvec,
       real_inner_smul_right, smul_eq_mul]
     congr 1
     exact e.linearIsometryEquiv.inner_map_map _ _
@@ -1216,7 +1212,7 @@ private lemma gaussGreen_local_c2Chart {n : ℕ} {Ω : Set Euc[n + 1]} (hΩopen 
       have hzw : z = w := e.symm.injective hwz.symm; subst hzw
       have hfst : (WithLp.ofLp z).1 = g (WithLp.ofLp z).2 := (hmem_fr z hw).mp hzfr
       have hng : TauCeti.normalGraphEmbedding g z.snd = z := by
-        rw [normalGraphEmbedding_eq]
+        rw [TauCeti.normalGraphEmbedding_apply]
         exact WithLp.ofLp_injective 2 (Prod.ext hfst.symm rfl)
       refine ⟨z.snd, ?_, hng⟩
       change z.snd ∈ TauCeti.normalGraphEmbedding g ⁻¹' TauCeti.normalCylinder a b

@@ -30,7 +30,7 @@ in particular to pairs of subsets `A, B : Set X` satisfying `interior A ∪ inte
 
 ## Main results
 
-- `TopCat.isIso_homologyMap_smallSingularChainι_of_interior_cover`: the small-chain
+- `TauCeti.isIso_homologyMap_smallSingularChainι`: the small-chain
   inclusion for an excisive cover `U` induces an isomorphism on homology in every degree.
 - `TopCat.excisiveMayerVietoris_exact₁`,
   `TopCat.excisiveMayerVietoris_exact₂`,
@@ -374,14 +374,6 @@ lemma excisiveSmallSingularHomologyIso_hom [CategoryWithHomology C] (n : ℕ) :
       HomologicalComplex.homologyMap
         (SSet.chainComplexMap (X.smallSingularSubcomplex U).ι R) n := by
   rfl
-
-/-- The inclusion of the chains subordinate to an excisive cover `U` (`⋃ i, interior (U i) =
-Set.univ`) induces an isomorphism on homology in every degree. -/
-theorem isIso_homologyMap_smallSingularChainι_of_interior_cover [CategoryWithHomology C] (n : ℕ) :
-    IsIso (HomologicalComplex.homologyMap
-      (SSet.chainComplexMap (X.smallSingularSubcomplex U).ι R) n) := by
-  rw [← excisiveSmallSingularHomologyIso_hom R U hcov n]
-  infer_instance
 
 end ExcisiveSmallChains
 

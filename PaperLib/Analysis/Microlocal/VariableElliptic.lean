@@ -335,14 +335,6 @@ private theorem norm_prod_inner_le_var {r : ℕ} (w : Fin r → E) (S : Finset (
     _ ≤ (2 * Real.pi * ‖w j‖) * (1 + ‖η‖) := by
         have := Real.pi_pos; nlinarith [norm_nonneg (w j), norm_nonneg η]
 
-private theorem localFourier_sum_dist {ι : Type*} (t : Finset ι) (S : ι → 𝓓'(Ω, ℂ))
-    (φ : 𝓓(Ω, ℂ)) (η : E) :
-    (∑ i ∈ t, S i).localFourier φ η = ∑ i ∈ t, (S i).localFourier φ η := by
-  classical
-  induction t using Finset.induction_on with
-  | empty => simp
-  | insert i t hi ih => rw [Finset.sum_insert hi, localFourier_add, ih, Finset.sum_insert hi]
-
 private def IsSmoothCutoffFamily (K₁ : Set E) (Φ : E × E → ℂ) : Prop :=
   ContDiff ℝ ∞ Φ ∧ ∀ u, tsupport (fun x ↦ Φ (x, u)) ⊆ K₁
 
@@ -786,7 +778,8 @@ private theorem bootstrap_varDiffOp_localFourier {ι : Type*} {k : ι → ℕ} {
             ∑ i ∈ s, ∑ J ∈ Finset.univ.filter (fun J : Finset (Fin (k i)) ↦ J.Nonempty),
               (∏ j ∈ Jᶜ, (2 * Real.pi * Complex.I * (⟪v i j, η⟫ : ℂ))) *
                 T.localFourier (sliceTestFun hK₁ hK₁Ω (hΨ_rem i J) u) η := by
-        rw [varDiffOp_apply, localFourier_sum_dist, ← Finset.sum_add_distrib, ← Finset.sum_attach s]
+        rw [varDiffOp_apply, Distribution.localFourier_sum, ← Finset.sum_add_distrib,
+          ← Finset.sum_attach s]
         exact Finset.sum_congr rfl fun i _ ↦ by
           rw [localFourier_smulLeftOnCLM, hsmul_slice i.1 i.2, hrem_eq i.1 T u η]
       have htop : ∑ i ∈ s.filter (fun i ↦ k i = m),

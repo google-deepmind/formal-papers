@@ -745,17 +745,6 @@ theorem exists_hInfty_apply_eq_of_isUniformlySeparatedSeq {z w : ℕ → ℂ} {�
     exact Complex.ofReal_ne_zero.mpr (by nlinarith [norm_nonneg (z m)])
   rw [hden_eq, div_self h1m_ne, one_pow, mul_one]
 
-private lemma pseudoHyperbolicExpr_comm (a b : ℂ) :
-    TauCeti.pseudoHyperbolicExpr a b = TauCeti.pseudoHyperbolicExpr b a := by
-  rw [TauCeti.pseudoHyperbolicExpr_eq_norm_div_norm,
-    TauCeti.pseudoHyperbolicExpr_eq_norm_div_norm, norm_sub_rev]
-  congr 1
-  calc ‖1 - starRingEnd ℂ b * a‖
-      = ‖starRingEnd ℂ (1 - starRingEnd ℂ b * a)‖ := (Complex.norm_conj _).symm
-    _ = ‖1 - starRingEnd ℂ a * b‖ := by
-        simp only [map_sub, map_one, map_mul, RingHomCompTriple.comp_apply,
-          RingHom.id_apply, mul_comm]
-
 private lemma fin_jones_telescope {n : ℕ} (z : Fin n → ℂ) {c : Fin n → ℝ}
     (ord : Fin n → Fin n → Prop) [DecidableRel ord]
     (hord : ∀ k j, ord k j ↔ ‖z k‖ < ‖z j‖ ∨ (‖z k‖ = ‖z j‖ ∧ k ≤ j))
@@ -913,7 +902,7 @@ theorem exists_hInfty_apply_eq_of_finset_separated {F : Finset ℂ} {w : ℂ →
     have hprod_eq : ∏ j ∈ Finset.univ.erase k, TauCeti.pseudoHyperbolicExpr (z k) (z j) =
         ∏ b ∈ F.erase (z k), TauCeti.pseudoHyperbolicExpr b (z k) := by
       rw [← himg, Finset.prod_image (fun i _ j _ hij ↦ hz_inj hij)]
-      exact Finset.prod_congr rfl fun j _ ↦ pseudoHyperbolicExpr_comm (z k) (z j)
+      exact Finset.prod_congr rfl fun j _ ↦ TauCeti.pseudoHyperbolicExpr_comm (z k) (z j)
     rw [hprod_eq]; exact hsep (z k) (hz_mem k)
   have hB_self_ne : ∀ k, B k (z k) ≠ 0 := fun k ↦
     norm_pos_iff.mp (hδ.trans_le (hB_self_ge k))
@@ -988,7 +977,7 @@ theorem exists_hInfty_apply_eq_of_finset_separated {F : Finset ℂ} {w : ℂ →
       have hge := hB_self_ge k; rw [hB_norm] at hge
       have hcomm : ∏ j ∈ Finset.univ.erase k, TauCeti.pseudoHyperbolicExpr (z k) (z j) =
           ∏ j ∈ Finset.univ.erase k, TauCeti.pseudoHyperbolicExpr (z j) (z k) :=
-        Finset.prod_congr rfl fun j _ ↦ pseudoHyperbolicExpr_comm (z k) (z j)
+        Finset.prod_congr rfl fun j _ ↦ TauCeti.pseudoHyperbolicExpr_comm (z k) (z j)
       rw [hcomm] at hge
       exact hge.trans (Finset.prod_le_prod_of_subset_of_le_one₀ hs_sub
         (fun j _ ↦ TauCeti.pseudoHyperbolicExpr_nonneg _ _)

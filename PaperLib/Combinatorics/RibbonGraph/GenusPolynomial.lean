@@ -451,16 +451,6 @@ theorem partialDualGenusPoly_dual (M : RibbonGraph.{u}) :
     have hg : N.surfaceGenus = (M.partialDual A'ᶜ).surfaceGenus := by omega
     exact congrArg (fun g : ℕ ↦ (Polynomial.X : Polynomial ℤ) ^ g) hg
 
-private theorem sumCongr_zpow {α β : Type*} (σ : Perm α) (τ : Perm β) (k : ℤ) :
-    Perm.sumCongr σ τ ^ k = Perm.sumCongr (σ ^ k) (τ ^ k) := by
-  induction k using Int.induction_on with
-  | zero => ext x; rcases x with a | b <;> rfl
-  | succ k ih =>
-    rw [zpow_add, zpow_add, zpow_add, zpow_one, zpow_one, zpow_one, ih, Perm.sumCongr_mul]
-  | pred k ih =>
-    rw [sub_eq_add_neg, zpow_add, zpow_add, zpow_add, zpow_neg_one, zpow_neg_one, zpow_neg_one,
-      ih, Perm.sumCongr_inv, Perm.sumCongr_mul]
-
 private def ribbonJoinEdgeEquiv (M₁ M₂ : RibbonGraph.{u}) (d₁ : M₁.D) (d₂ : M₂.D) :
     (M₁.ribbonJoin M₂ d₁ d₂).Edge ≃ M₁.Edge ⊕ M₂.Edge where
   toFun := Quotient.lift
@@ -468,7 +458,7 @@ private def ribbonJoinEdgeEquiv (M₁ M₂ : RibbonGraph.{u}) (d₁ : M₁.D) (d
     fun u v huv ↦ by
       obtain ⟨k, hk⟩ := (huv : (M₁.ribbonJoin M₂ d₁ d₂).edgeRev.SameCycle u v)
       change (Perm.sumCongr M₁.edgeRev M₂.edgeRev ^ k) u = v at hk
-      rw [sumCongr_zpow] at hk
+      rw [Equiv.Perm.sumCongr_zpow] at hk
       rcases u with x₁ | y₁ <;> rcases v with x₂ | y₂
       · exact congrArg Sum.inl (Quotient.sound ⟨k, Sum.inl.inj hk⟩)
       · exact absurd hk Sum.inl_ne_inr
