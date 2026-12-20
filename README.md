@@ -179,6 +179,40 @@ If you use **Formal Papers** or **PaperLib** in your work, please cite this repo
 
 If you rely on a specific formalized paper (or a `PaperLib` module with literature links under `annotations/`), please also cite the original source paper(s).
 
+## Source & Attribution
+
+### Infinite matching
+
+The [undirected Menger theorem](PaperLib/Combinatorics/InfiniteMatching/InfiniteMenger.lean)
+and its [support modules](PaperLib/Combinatorics/InfiniteMatching/Menger) adapt
+[Ali Uyar's Lean proof](https://github.com/lefttosolve2/open-math-agents/blob/bf9b1e33524f04531bf08013db15bdb5d20d46cb/proofs/Erdos599.erdos_599.variants.aharoni_berger.lean)
+([aliuyar1234, PR #88555](https://github.com/lefttosolve2/open-math-agents/pull/88555))
+from [Left to Solve](https://lefttosolve.com).
+Copyright 2026 Guillaume Baud and the Left to Solve contributors.
+The [original statement](https://github.com/google-deepmind/formal-conjectures/blob/9097e2f90e66d2f6244209cb1c07f7120d17ec53/FormalConjectures/ErdosProblems/599.lean#L68)
+is the Aharoni–Berger variant in Formal Conjectures.
+Copyright 2026 The Formal Conjectures Authors.
+
+The source proof credits the following earlier contributions.
+
+- [dk8827, PR #2099](https://github.com/lefttosolve2/open-math-agents/pull/2099) contributed the wave and concatenation arguments.
+- [yuka30240, PR #21488](https://github.com/lefttosolve2/open-math-agents/pull/21488) contributed the compactness argument.
+- [AttaQ, PR #23980](https://github.com/lefttosolve2/open-math-agents/pull/23980) contributed the source-trimming argument.
+
+The upstream [LICENSE](https://github.com/lefttosolve2/open-math-agents/blob/bf9b1e33524f04531bf08013db15bdb5d20d46cb/LICENSE)
+and [NOTICE](https://github.com/lefttosolve2/open-math-agents/blob/bf9b1e33524f04531bf08013db15bdb5d20d46cb/NOTICE)
+publish the Lean sources under Apache-2.0. The NOTICE explains that contributions
+merged before 29 November 2026 had no explicit licence line and are published on
+the same terms with an option for their authors to request removal. The three
+components listed above fall in that period. PR #88555 was merged on 29 November.
+
+Chunqing Liu and Chuyu Liu generalized the vertex and index types to arbitrary
+universes, adapted the proof to Lean 4.36 and organized it into modules. They
+also supplied the [first-edge reduction](PaperLib/Combinatorics/InfiniteMatching/AharoniKonig.lean)
+from the undirected Menger theorem to the existing bipartite matching statement.
+The mathematical theorems are due to Aharoni and to Aharoni and Berger.
+The port, refactoring and verification used AI-assisted coding.
+
 ## License
 
 All code and documentation in `formal-papers` and `formal-papers-<period>` are licensed under the [Apache License, Version 2.0](LICENSE). We only publish formalizations of permissively licensed works (such as CC BY, CC0, MIT, Apache-2.0, or public domain), and do not redistribute the works themselves.
