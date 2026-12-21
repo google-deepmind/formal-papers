@@ -828,7 +828,17 @@ theorem IsNonincreasingGenLyndonFact.hasInfGenLyndonSuffix_of_finite
   exact ⟨init.flatten.length, hshift.symm ▸ hlast⟩
 
 /-- **Burcroff–Winsor Extension Conjecture**: every finite generalized Lyndon word of length at
-least `2` over an alphabet `α : Type u` is a prefix of some infinite generalized Lyndon word. -/
+least `2` over an alphabet `α : Type u` is a prefix of some infinite generalized Lyndon word.
+
+Proved by Chunqing Liu and Chuyu Liu (Liu–Liu) in
+*An Eventually Periodic Extension Theorem for Generalized Lyndon Words*
+([Hexagon:2612.05310v1](https://hexagonmath.org/2612.05310v1)).
+
+External Lean 4 verification:
+`Papers.BurcroffWinsor.extension` proves this exact proposition.
+<https://github.com/smilexiaoyu/LiuLiuMath-Research/tree/10a22bb>
+See `works/burcroff-winsor-lyndon-extension/verification/README.md` at commit
+`10a22bb62c673ce3c5a1f54615156c952d777ad2`. -/
 def BurcroffWinsorConjecture.{u} : Prop :=
   ∀ {α : Type u} (ord : ℕ → LinearOrder α) (v : List α),
     List.IsGenLyndon ord v → 2 ≤ v.length →
