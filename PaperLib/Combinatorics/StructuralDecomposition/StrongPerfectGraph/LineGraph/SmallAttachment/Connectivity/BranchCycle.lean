@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.HoleOfCycle
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
 
@@ -41,50 +42,18 @@ namespace PaperLib.PerfectGraph
 
 variable {W : Type*} {H : SimpleGraph W}
 
-/-- The last vertex of a track from `u` to `v` is `v`. -/
-theorem getElem_last_of_isTrackFrom {q : List W} {u v : W} (hq : IsTrackFrom H q u v)
-    (h : 0 < q.length) : q[q.length - 1]'(by omega) = v := by
-  have h' := hq.getLast?_eq
-  rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega : q.length - 1 < q.length)]
-      at h'
-  exact Option.some_injective _ h'
-
-/-- The first vertex of a track from `u` to `v` is `u`. -/
-theorem getElem_zero_of_isTrackFrom {q : List W} {u v : W} (hq : IsTrackFrom H q u v)
-    (h : 0 < q.length) : q[0]'h = u := by
-  have h' := hq.head?_eq
-  rw [List.head?_eq_getElem?, List.getElem?_eq_getElem h] at h'
-  exact Option.some_injective _ h'
-
 /-! ### The interior of a track, by index -/
-
-/-- The interior of a list has two fewer entries than the list. -/
-theorem trackInterior_length (D : List W) : (trackInterior D).length = D.length - 2 := by
-  simp only [trackInterior, List.length_dropLast, List.length_tail]
-  omega
-
-/-- Entry `t` of the interior of `D` is entry `t + 1` of `D`. -/
-theorem trackInterior_getElem (D : List W) (t : ℕ) (h : t < (trackInterior D).length) :
-    (trackInterior D)[t] = D[t + 1]'(by rw [trackInterior_length] at h; omega) := by
-  simp only [trackInterior] at h ⊢
-  rw [List.getElem_dropLast, List.getElem_tail]
-
-private theorem mem_trackInterior_of_getElem (D : List W) (t : ℕ) (h : t <
-    (trackInterior D).length) :
-    D[t + 1]'(by rw [trackInterior_length] at h; omega) ∈ trackInterior D := by
-  classical
-  rw [← trackInterior_getElem D t h]; exact List.getElem_mem h
 
 /-! ### The cycle -/
 
 /-- The cycle of `H` formed by a branch `q` and a return track `D` with the same ends. -/
-@[expose] def baseCycle (q D : List W) : List W := q ++ (trackInterior D).reverse
+@[expose] def baseCycle (q D : List W) : List W := q ++ (interior D).reverse
 
 /-- The cycle of `q` and `D` has `|q| + |D| - 2` vertices. -/
 theorem baseCycle_length (q D : List W) :
     (baseCycle q D).length = q.length + (D.length - 2) := by
   classical
-  simp only [baseCycle, List.length_append, List.length_reverse, trackInterior_length]
+  simp only [baseCycle, List.length_append, List.length_reverse, length_interior]
 
 /-- The first `|q|` vertices of `baseCycle q D` are those of `q`. -/
 theorem baseCycle_getElem_left (q D : List W) (j : ℕ) (hj : j < q.length)
@@ -99,32 +68,32 @@ theorem baseCycle_getElem_right (q D : List W) (j : ℕ) (hj : q.length ≤ j)
       rw [baseCycle_length] at h; omega) := by
   classical
   have h' : j < q.length + (D.length - 2) := by rw [baseCycle_length] at h; exact h
-  have hlen : (trackInterior D).reverse.length = D.length - 2 := by
-    rw [List.length_reverse, trackInterior_length]
+  have hlen : (interior D).reverse.length = D.length - 2 := by
+    rw [List.length_reverse, length_interior]
   have h1 : (baseCycle q D)[j] =
-      (trackInterior D).reverse[j - q.length]'(by rw [hlen]; omega) :=
+      (interior D).reverse[j - q.length]'(by rw [hlen]; omega) :=
     List.getElem_append_right hj
-  rw [h1, List.getElem_reverse, trackInterior_getElem]
+  rw [h1, List.getElem_reverse, getElem_interior]
   exact getElem_eq_of_index_eq D
-    (by rw [trackInterior_length]; omega) _ _
+    (by rw [length_interior]; omega) _ _
 
 private theorem mem_baseCycle {q D : List W} {x : W} :
-    x ∈ baseCycle q D ↔ x ∈ q ∨ x ∈ trackInterior D := by
+    x ∈ baseCycle q D ↔ x ∈ q ∨ x ∈ interior D := by
   simp only [baseCycle, List.mem_append, List.mem_reverse]
 
 /-- **The branch and the return track form a cycle.** -/
 private theorem isCycleList_baseCycle {q D : List W} {v₁ v₂ : W}
     (hq : IsTrackFrom H q v₁ v₂) (hD : IsTrackFrom H D v₁ v₂)
     (hq2 : 2 ≤ q.length) (hD3 : 3 ≤ D.length)
-    (hdisj : ∀ x ∈ trackInterior D, x ∉ q) :
+    (hdisj : ∀ x ∈ interior D, x ∉ q) :
     IsCycleList H (baseCycle q D) := by
   classical
   have hlen := baseCycle_length q D
   have hqlen : 0 < q.length := by omega
-  have hq0 : q[0]'hqlen = v₁ := getElem_zero_of_isTrackFrom hq hqlen
-  have hql : q[q.length - 1]'(by omega) = v₂ := getElem_last_of_isTrackFrom hq hqlen
-  have hD0 : D[0]'(by omega) = v₁ := getElem_zero_of_isTrackFrom hD (by omega)
-  have hDl : D[D.length - 1]'(by omega) = v₂ := getElem_last_of_isTrackFrom hD (by omega)
+  have hq0 : q[0]'hqlen = v₁ := track_head hq hqlen
+  have hql : q[q.length - 1]'(by omega) = v₂ := track_getLast hq hqlen
+  have hD0 : D[0]'(by omega) = v₁ := track_head hD (by omega)
+  have hDl : D[D.length - 1]'(by omega) = v₂ := track_getLast hD (by omega)
   refine ⟨by omega, ?_, ?_⟩
   · rw [baseCycle, List.nodup_append]
     refine ⟨hq.nodup, (List.nodup_reverse).mpr ?_, ?_⟩
@@ -228,7 +197,7 @@ theorem cycleFrom_length (q D : List W) (s : ℕ) :
 
 /-- The vertices of `cycleFrom q D s` are the vertices of `q` and the internal vertices of `D`. -/
 theorem mem_cycleFrom {q D : List W} {s : ℕ} {x : W} :
-    x ∈ cycleFrom q D s ↔ x ∈ q ∨ x ∈ trackInterior D := by
+    x ∈ cycleFrom q D s ↔ x ∈ q ∨ x ∈ interior D := by
   classical
   rw [cycleFrom, List.mem_rotate, mem_baseCycle]
 
@@ -237,7 +206,7 @@ and the interior of `D` misses `q`, then `cycleFrom q D s` is a cycle of `H` for
 theorem isCycleList_cycleFrom {q D : List W} {v₁ v₂ : W}
     (hq : IsTrackFrom H q v₁ v₂) (hD : IsTrackFrom H D v₁ v₂)
     (hq2 : 2 ≤ q.length) (hD3 : 3 ≤ D.length)
-    (hdisj : ∀ x ∈ trackInterior D, x ∉ q) (s : ℕ) :
+    (hdisj : ∀ x ∈ interior D, x ∉ q) (s : ℕ) :
     IsCycleList H (cycleFrom q D s) :=
   open scoped Classical in
   isCycleList_rotate (isCycleList_baseCycle hq hD hq2 hD3 hdisj) s

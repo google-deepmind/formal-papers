@@ -19,7 +19,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.O
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.RimSurgery
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.TriplePath.ExistsTriplePath
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Exactly four complete rim edges
@@ -141,7 +140,7 @@ private theorem exists_disjoint_yEdges (hC : IsHoleList G C)
 
 /-- A hole of length at least six, disjoint from a nonempty anticonnected `Y` and carrying at least
 three `Y`-complete edges, is the rim of a wheel with hub `Y`. -/
-private theorem isWheel_of_three_yEdges' (hC : IsHoleList G C) (hlen : 6 ≤ holeLength C)
+private theorem isWheel_of_three_yEdges' (hC : IsHoleList G C) (hlen : 6 ≤ C.length)
     (hYne : Y.Nonempty) (hYa : AnticonnectedSet G Y) (hCY : ∀ v ∈ C, v ∉ Y)
     (h3 : 3 ≤ yEdgeCount G Y C) : IsWheel G C Y :=
   ⟨hC, hlen, hYne, hYa, hCY, exists_disjoint_yEdges hC h3⟩
@@ -254,7 +253,7 @@ theorem exactly_four_yEdges [Finite V] (G : SimpleGraph V) (hG : InF8 G)
   classical
   have hw : IsWheel G C Y := hopt.1
   have hC : IsHoleList G C := hw.isHoleList
-  have hn6 : 6 ≤ C.length := hw.six_le_holeLength
+  have hn6 : 6 ≤ C.length := hw.six_le_length
   have ⟨⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
   obtain ⟨c₁, c₂, c₃, P, hblock, h1Y, h2Y, h3Y, hP, hPne, hPCY, hPnc, hPno⟩ :=
     exists_triple_path_of_optimalWheel G hG hbsp C Y hopt

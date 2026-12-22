@@ -9,12 +9,12 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.Traversal.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.Traversal.FromBranchOutcome
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.RungChoices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.EnlargeStrip
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Two choices of rungs with different traversals
@@ -133,12 +133,6 @@ section Main
 
 variable {G : SimpleGraph V} {J : SimpleGraph U} {S : U → U → Set V} {N : U → Set V}
 
-/-- A `uv`-rung has at most one vertex in `N u`. -/
-theorem eq_of_mem_rung_of_mem_N {u v : U} {Q : List V} (hQ : IsUVRung G J S N u v Q)
-    {x y : V} (hx : x ∈ Q) (hxN : x ∈ N u) (hy : y ∈ Q) (hyN : y ∈ N u) : x = y := by
-  obtain ⟨s, -, -, -, huniq⟩ := exists_rung_head hQ
-  rw [huniq x hx hxN, huniq y hy hyN]
-
 /-- A choice of rungs whose rung for `ab` passes through a given vertex `x` of `S a b`. -/
 private theorem exists_choice_through [Finite U] (hSN : IsJStripSystem G J S N)
     {a b : U} (hab : J.Adj a b) {x : V} (hx : x ∈ S a b) :
@@ -221,7 +215,7 @@ private theorem orientation [Finite U] (hSN : IsJStripSystem G J S N)
       obtain ⟨-, -, htr3B, -⟩ := htrav₃
       obtain ⟨-, htrA, -, -⟩ := htrav
       obtain ⟨r, hrR₃, hrN, -, -, hadjr, -⟩ := htr3B w' hw'i hjw'
-      have hry : r = y' := eq_of_mem_rung_of_mem_N (hR₃.1 j w' hjw') hrR₃ hrN hy'R₃ hy'N
+      have hry : r = y' := eq_of_mem_rung_inter_N (hR₃.1 j w' hjw') hrR₃ hrN hy'R₃ hy'N
       subst hry
       obtain ⟨r', hr'R, hr'N, -, -, -, huniq⟩ := htrA w' hw'i hjw'
       exact ((huniq r hy'R fn hfn hadjr).2).symm
@@ -230,7 +224,7 @@ private theorem orientation [Finite U] (hSN : IsJStripSystem G J S N)
       obtain ⟨-, -, htr3B, -⟩ := htrav₃
       obtain ⟨-, htr0A, -, -⟩ := htrav₀
       obtain ⟨r, hrR₃, hrN, -, -, hadjr, -⟩ := htr3B w hwj hiw
-      have hry : r = y := eq_of_mem_rung_of_mem_N (hR₃.1 i w hiw) hrR₃ hrN hyR₃ hyN
+      have hry : r = y := eq_of_mem_rung_inter_N (hR₃.1 i w hiw) hrR₃ hrN hyR₃ hyN
       subst hry
       obtain ⟨r', hr'R, hr'N, -, -, -, huniq⟩ := htr0A w hwj hiw
       exact ((huniq r hyR₀ fn hfn hadjr).2).symm
@@ -263,7 +257,7 @@ private theorem attachment_dichotomy [Finite U] (hSN : IsJStripSystem G J S N)
     refine hxS ?_
     rcases Sym2.eq_iff.mp h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · exact hxab
-    · rw [strip_symm hSN hab] at hxab
+    · rw [IsJStripSystem.symm hSN _ _ hab] at hxab
       exact hxab
   obtain ⟨R, hR, hxR⟩ := exists_choice_through hSN hab hxab
   obtain ⟨p, q, htrav, -⟩ := hbroadUnique R (hallBroad R hR)
@@ -300,12 +294,12 @@ private theorem rung_end_adj_left [Finite U] (hSN : IsJStripSystem G J S N)
     ⟨hpi, hqj⟩ | ⟨hpj, hqi, heq⟩
   · rw [hpi, hqj] at htrav
     obtain ⟨r, hrR, hrN, -, -, hadjr, -⟩ := htrav.2.1 w hwj hiw
-    have : r = y := eq_of_mem_rung_of_mem_N (hR.1 i w hiw) hrR hrN hyR hyN
+    have : r = y := eq_of_mem_rung_inter_N (hR.1 i w hiw) hrR hrN hyR hyN
     exact this ▸ hadjr
   · rw [hpj, hqi] at htrav
     obtain ⟨-, -, htrB, -⟩ := htrav
     obtain ⟨r, hrR, hrN, -, -, hadjr, -⟩ := htrB w hwj hiw
-    have : r = y := eq_of_mem_rung_of_mem_N (hR.1 i w hiw) hrR hrN hyR hyN
+    have : r = y := eq_of_mem_rung_inter_N (hR.1 i w hiw) hrR hrN hyR hyN
     rw [← this, heq]
     exact hadjr
 
@@ -331,12 +325,12 @@ private theorem rung_end_adj_right [Finite U] (hSN : IsJStripSystem G J S N)
   · rw [hpi, hqj] at htrav
     obtain ⟨-, -, htrB, -⟩ := htrav
     obtain ⟨r, hrR, hrN, -, -, hadjr, -⟩ := htrB w hwi hjw
-    have : r = y := eq_of_mem_rung_of_mem_N (hR.1 j w hjw) hrR hrN hyR hyN
+    have : r = y := eq_of_mem_rung_inter_N (hR.1 j w hjw) hrR hrN hyR hyN
     exact this ▸ hadjr
   · rw [hpj, hqi] at htrav
     obtain ⟨-, htrA, -, -⟩ := htrav
     obtain ⟨r, hrR, hrN, -, -, hadjr, -⟩ := htrA w hwi hjw
-    have : r = y := eq_of_mem_rung_of_mem_N (hR.1 j w hjw) hrR hrN hyR hyN
+    have : r = y := eq_of_mem_rung_inter_N (hR.1 j w hjw) hrR hrN hyR hyN
     rw [← this, ← heq]
     exact hadjr
 
@@ -349,7 +343,7 @@ private theorem cover_enlarged_strip (hSN : IsJStripSystem G J S N)
     (hS'uv : S' i j = S i j ∪ F) (hN'u : N' i = N i ∪ {f₁}) (hN'v : N' j = N j ∪ {fn}) :
     ∀ x ∈ S i j ∪ F, ∃ Q : List V, IsUVRung G J S' N' i j Q ∧ x ∈ Q := by
   rintro x (hx | hx)
-  · obtain ⟨Q, ⟨-, s, t, hpath, hsub, hNi, hNj⟩, hxQ⟩ := exists_uvRung_of_mem_strip hSN hij hx
+  · obtain ⟨Q, ⟨-, s, t, hpath, hsub, hNi, hNj⟩, hxQ⟩ := IsJStripSystem.exists_rung hSN _ _ hij _ hx
     refine ⟨Q, ⟨hij, s, t, hpath, ?_, ?_, ?_⟩, hxQ⟩
     · intro z hz; rw [hS'uv]; exact Or.inl (hsub z hz)
     · intro z hz

@@ -23,7 +23,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.H
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Symmetry
 import Mathlib.Tactic.Lemma
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The case where the left set is not all of `A`
@@ -136,7 +135,7 @@ private theorem even_internal_path_cannot_close {G : SimpleGraph V} {f : List V}
       omega) hwu hwv hw hwint
   have hev := hG.even_of_isHoleList hhole
   have hev' : Even (f.length + 3) := by
-    simpa [holeLength, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hev
+    simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hev
   exact (Nat.not_even_iff_odd.mpr (heven.add_odd (by decide))) hev'
 
 /-- Convenience form of `even_internal_path_cannot_close` stated directly in terms of `f`. -/
@@ -199,7 +198,7 @@ private theorem formPrism_of_square_and_cd {G : SimpleGraph V} {A B C D : Set V}
     · exact ⟨fun h => (n13 h).elim,
         by rintro (⟨h, -⟩ | ⟨-, h⟩); exacts [(ne01 h.symm).elim, (ne23 h.symm).elim]⟩
     · exact ⟨fun _ => Or.inr ⟨rfl, rfl⟩, fun _ => e12⟩
-  exact formPrism_of_triangles_and_paths e30.symm (cAC ha₁A hcC) (cAC ha₂A hcC) e12
+  exact formPrism_of_data e30.symm (cAC ha₁A hcC) (cAC ha₂A hcC) e12
     (cBD hb₁B hdD) (cBD hb₂B hdD) ne01 ne02
     (fun h => Set.disjoint_left.mp dAD ha₁A (h ▸ hdD)) ne13.symm ne23.symm
     (fun h => Set.disjoint_left.mp dAD ha₂A (h ▸ hdD))
@@ -259,14 +258,14 @@ private theorem not_adj_last_b2 [Finite V] (G : SimpleGraph V) (hG : InF5 G)
   have ha₂b₁ : ¬ G.Adj a₂ b₁ := fun h => n13 h.symm
   rcases attachment_indices_span hcfg ha₂A hb₁B ha₂b₁ hia hib ha₂xa hb₁xb with hor | hor
   · have ha₂f₁ : G.Adj a₂ (f[0]'hfpos) :=
-      (getElem_eq_iff hfnd hia hfpos).mpr hor.1 ▸ ha₂xa
+      (List.Nodup.getElem_inj_iff hfnd).mpr hor.1 ▸ ha₂xa
     have hb₁fk : G.Adj b₁ (f[f.length - 1]'hlast) :=
-      (getElem_eq_iff hfnd hib hlast).mpr hor.2 ▸ hb₁xb
+      (List.Nodup.getElem_inj_iff hfnd).mpr hor.2 ▸ hb₁xb
     exact ha₂notA' ⟨ha₂A, ha₂f₁, b₁, hb₁B, ha₂b₁, hb₁fk⟩
   · have hb₁f₁ : G.Adj b₁ (f[0]'hfpos) :=
-      (getElem_eq_iff hfnd hib hfpos).mpr hor.1 ▸ hb₁xb
+      (List.Nodup.getElem_inj_iff hfnd).mpr hor.1 ▸ hb₁xb
     have ha₂fk : G.Adj a₂ (f[f.length - 1]'hlast) :=
-      (getElem_eq_iff hfnd hia hlast).mpr hor.2 ▸ ha₂xa
+      (List.Nodup.getElem_inj_iff hfnd).mpr hor.2 ▸ ha₂xa
     have hb₁only : ∀ (i : ℕ) (hi : i < f.length), G.Adj b₁ (f[i]'hi) → i = 0 := by
       intro i hi hbi
       rcases attachment_indices_span hcfg ha₂A hb₁B ha₂b₁ hlast hi ha₂fk hbi with h | h
@@ -289,11 +288,11 @@ private theorem not_adj_last_b2 [Finite V] (G : SimpleGraph V) (hG : InF5 G)
       obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hx
       rcases hk with (hk0 | hk1) | hk2
       · rcases (by simpa [R] using hk0 : k = a₁ ∨ k = b₁) with rfl | rfl
-        · exact Or.inl ⟨(getElem_eq_iff hfnd hi hfpos).mpr (ha₁only i hi hxk.symm), Or.inl rfl⟩
-        · exact Or.inl ⟨(getElem_eq_iff hfnd hi hfpos).mpr (hb₁only i hi hxk.symm), Or.inr rfl⟩
+        · exact Or.inl ⟨(List.Nodup.getElem_inj_iff hfnd).mpr (ha₁only i hi hxk.symm), Or.inl rfl⟩
+        · exact Or.inl ⟨(List.Nodup.getElem_inj_iff hfnd).mpr (hb₁only i hi hxk.symm), Or.inr rfl⟩
       · rcases (by simpa [R] using hk1 : k = a₂ ∨ k = b₂) with rfl | rfl
-        · exact Or.inr ⟨(getElem_eq_iff hfnd hi hlast).mpr (ha₂only i hi hxk.symm), Or.inl rfl⟩
-        · exact Or.inr ⟨(getElem_eq_iff hfnd hi hlast).mpr (hb₂only i hi hxk.symm), Or.inr rfl⟩
+        · exact Or.inr ⟨(List.Nodup.getElem_inj_iff hfnd).mpr (ha₂only i hi hxk.symm), Or.inl rfl⟩
+        · exact Or.inr ⟨(List.Nodup.getElem_inj_iff hfnd).mpr (hb₂only i hi hxk.symm), Or.inr rfl⟩
       · rcases (by simpa [R] using hk2 : k = c ∨ k = d) with rfl | rfl
         · exact (hCD (Or.inl hcC) (List.getElem_mem hi) hxk.symm).elim
         · exact (hCD (Or.inr hdD) (List.getElem_mem hi) hxk.symm).elim
@@ -350,7 +349,7 @@ private theorem false_of_only_b2_attaches (G : SimpleGraph V) (hG : InF5 G)
     (fun u hu => hCD (Or.inl hcC) hu) (fun u hu => hCD (Or.inr hdD) hu)
   have hlongPrism : FormPrism G ![a₁, a₂, c] ![b, b₂, d]
       (a₁ :: (f ++ [b])) [a₂, b₂] [c, d] :=
-    formPrism_of_triangles_and_paths e30.symm (cAC ha₁A hcC) (cAC ha₂A hcC) hb₂b.symm
+    formPrism_of_data e30.symm (cAC ha₁A hcC) (cAC ha₂A hcC) hb₂b.symm
       (cBD hbB hdD) (cBD hb₂B hdD) ha₁ne_b ne02
       (fun h => Set.disjoint_left.mp dAD ha₁A (h ▸ hdD))
       (fun h => Set.disjoint_left.mp dAB ha₂A (h ▸ hbB)) ne23.symm
@@ -384,28 +383,28 @@ private theorem not_adj_b1_of_mem_path {G : SimpleGraph V} (hBerge : IsBerge G)
   have ha₂b₁ : ¬ G.Adj a₂ b₁ := fun h => n13 h.symm
   rcases attachment_indices_span hcfg ha₂A hb₁B ha₂b₁ hi hj ha₂y hb₁x with h | h
   · have ha₂f₁ : G.Adj a₂ (f[0]'hfpos) :=
-      (getElem_eq_iff hfnd hi hfpos).mpr h.1 ▸ ha₂y
+      (List.Nodup.getElem_inj_iff hfnd).mpr h.1 ▸ ha₂y
     have hb₁fk : G.Adj b₁ (f[f.length - 1]'hlast) :=
-      (getElem_eq_iff hfnd hj hlast).mpr h.2 ▸ hb₁x
+      (List.Nodup.getElem_inj_iff hfnd).mpr h.2 ▸ hb₁x
     exact ha₂notA' ⟨ha₂A, ha₂f₁, b₁, hb₁B, ha₂b₁, hb₁fk⟩
   · have hb₁f₁ : G.Adj b₁ (f[0]'hfpos) :=
-      (getElem_eq_iff hfnd hj hfpos).mpr h.1 ▸ hb₁x
+      (List.Nodup.getElem_inj_iff hfnd).mpr h.1 ▸ hb₁x
     have ha₂fk : G.Adj a₂ (f[f.length - 1]'hlast) :=
-      (getElem_eq_iff hfnd hi hlast).mpr h.2 ▸ ha₂y
+      (List.Nodup.getElem_inj_iff hfnd).mpr h.2 ▸ ha₂y
     have hb₁other : ∀ z ∈ f, z ≠ f[0]'hfpos → ¬ G.Adj b₁ z := by
       intro z hz hz1 hbz
       obtain ⟨t, ht, rfl⟩ := List.mem_iff_getElem.mp hz
       rcases attachment_indices_span hcfg ha₂A hb₁B ha₂b₁ hlast ht ha₂fk hbz with r | r
       · have := hcfg.len
         omega
-      · exact hz1 ((getElem_eq_iff hfnd ht hfpos).mpr r.1)
+      · exact hz1 ((List.Nodup.getElem_inj_iff hfnd).mpr r.1)
     have ha₂other : ∀ z ∈ f, z ≠ f[f.length - 1]'hlast → ¬ G.Adj a₂ z := by
       intro z hz hzk haz
       obtain ⟨t, ht, rfl⟩ := List.mem_iff_getElem.mp hz
       rcases attachment_indices_span hcfg ha₂A hb₁B ha₂b₁ ht hfpos haz hb₁f₁ with r | r
       · have := hcfg.len
         omega
-      · exact hzk ((getElem_eq_iff hfnd ht hlast).mpr r.2)
+      · exact hzk ((List.Nodup.getElem_inj_iff hfnd).mpr r.2)
     have hp : IsPathFrom G (b₁ :: (f ++ [a₂])) b₁ a₂ :=
       isPathFrom_cons_concat (isPathFrom_self hcfg.path hfpos) hb₁f₁ ha₂fk n13 ne13
         (fun hm => hcfg.outside b₁ hm (Or.inl (Or.inl (Or.inr hb₁B))))
@@ -482,7 +481,7 @@ private lemma a2_adj_b_and_f {G : SimpleGraph V} {A B C D F : Set V}
     intro x hx hb₂x
     obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hx
     rcases attachment_indices_span hcfg ha₁A hb₂B n02 hfpos hi ha₁f₁ hb₂x with h | h
-    · exact hnotfkb₂ (((getElem_eq_iff hfnd hi hlast).mpr h.2) ▸ hb₂x.symm)
+    · exact hnotfkb₂ (((List.Nodup.getElem_inj_iff hfnd).mpr h.2) ▸ hb₂x.symm)
     · have := hcfg.len; omega
   have ha₂attF' : a₂ ∈ attachments G ({x : V | x ∈ f} ∪ {b})
       ({v : V | v ∈ [a₁, b₁]} ∪ {v : V | v ∈ [a₂, b₂]} ∪ {v : V | v ∈ [c, d]}) := by
@@ -508,7 +507,7 @@ private lemma a2_adj_b_and_f {G : SimpleGraph V} {A B C D F : Set V}
     obtain ⟨x, hx, ha₂x⟩ := ha₂F
     obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hx
     rcases attachment_indices_span hcfg ha₂A hbB ha₂b hi hlast ha₂x hbfk with h | h
-    · exact ha₂notA' ⟨ha₂A, ((getElem_eq_iff hfnd hi hfpos).mpr h.1) ▸ ha₂x, b, hbB, ha₂b, hbfk⟩
+    · exact ha₂notA' ⟨ha₂A, ((List.Nodup.getElem_inj_iff hfnd).mpr h.1) ▸ ha₂x, b, hbB, ha₂b, hbfk⟩
     · have := hcfg.len; omega
   exact ⟨hb₂noF, ha₂F, ha₂b⟩
 
@@ -521,7 +520,7 @@ private lemma false_of_singleton_jump [Finite V] {G : SimpleGraph V}
   let Fb : Set V := {b}
   let K : Set V := {v : V | v ∈ [a₁, b₁]} ∪ {v : V | v ∈ [a₂, b₂]} ∪ {v : V | v ∈ [c, d]}
   have hFbconn : ConnectedSet G Fb := fun x y =>
-    (Subtype.ext (x.2.trans y.2.symm)) ▸ SimpleGraph.Reachable.refl x
+    (Subtype.ext (x.property.trans y.property.symm)) ▸ SimpleGraph.Reachable.refl x
   have hFbK : Fb ⊆ Kᶜ := fun _ hx => (Set.mem_singleton_iff.mp hx) ▸ hbK
   let σ : Equiv.Perm (Fin 3) :=
     { toFun := ![(1 : Fin 3), (2 : Fin 3), (0 : Fin 3)]

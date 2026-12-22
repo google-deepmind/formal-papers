@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Berge
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.BergeStructure
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.MinimumImperfect.NoBalancedSkewPartition
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.MinimumImperfect.NoProperHomogeneousPair

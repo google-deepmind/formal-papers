@@ -8,7 +8,6 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -17,7 +16,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGra
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A minimal nonlocal set is a path
@@ -60,7 +58,7 @@ private theorem nonlocal_pair_ne_and_not_adj {G : SimpleGraph V} {m : ℕ}
     range_subset_branchVertices hι htrack hlenT hdisjint hnew hdeg
   have hbv₂ : branchVertices H ⊆ Set.range ι :=
     branchVertices_subset_range htrack hrev hdisjint hcover hedges
-  have hTint : ∀ a b : Fin m, J.Adj a b → ∀ w ∈ trackInterior (T a b),
+  have hTint : ∀ a b : Fin m, J.Adj a b → ∀ w ∈ interior (T a b),
       w ∉ branchVertices H := fun a b hab w hw hbr => hnew a b hab w hw (hbv₂ hbr)
   have hTbranch : ∀ a b : Fin m, J.Adj a b → IsBranch H (T a b) := fun a b hab =>
     isBranch_of_ends_branch (htrack a b hab) (fun h => hab.ne (hι h))
@@ -128,7 +126,7 @@ private theorem local_of_remove_path_last {G : SimpleGraph V} {n : ℕ} {H : Sim
         (↑(φ ⟨g, hg⟩) : V) ∈ attachments G (F \ {e}) K} := by
   have hlastEq : L.getLast hLne = e :=
     Option.some_injective _ ((List.getLast?_eq_some_getLast hLne).symm.trans hLlast)
-  have heF : e ∈ F := by rw [← hLF]; exact mem_of_getLast?_eq_some hLlast
+  have heF : e ∈ F := by rw [← hLF]; exact List.mem_of_mem_getLast? hLlast
   have hFdiff : F \ {e} = {z : V | z ∈ L.dropLast} := by
     rw [← hLF]
     ext z
@@ -136,7 +134,7 @@ private theorem local_of_remove_path_last {G : SimpleGraph V} {n : ℕ} {H : Sim
     rw [mem_dropLast_iff hL.nodup hLne, hlastEq]
   have hconnDrop : ConnectedSet G {z : V | z ∈ L.dropLast} := by
     by_cases hd : L.dropLast = []
-    · rw [hd]; intro a _; exact absurd a.2 (by simp)
+    · rw [hd]; intro a _; exact absurd a.property (by simp)
     · have h1 : 0 < L.dropLast.length := List.length_pos_of_ne_nil hd
       rw [List.length_dropLast] at h1
       rw [List.dropLast_eq_take]

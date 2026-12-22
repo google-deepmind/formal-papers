@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Data.List.GetD
@@ -160,9 +161,9 @@ theorem sym2_exists_mem (e : Sym2 W) : ∃ w : W, w ∈ e := by
   | _ a b => exact ⟨a, Sym2.mem_mk_left a b⟩
 
 /-- The number of edges of `H` at `w` equals the number of neighbours of `w`. -/
-theorem incidentEdges_ncard (w : W) :
-    (incidentEdges H w).ncard = (H.neighborSet w).ncard := by
-  have himg : incidentEdges H w = (fun x => s(w, x)) '' (H.neighborSet w) := by
+theorem incidenceSet_ncard (w : W) :
+    (H.incidenceSet w).ncard = (H.neighborSet w).ncard := by
+  have himg : H.incidenceSet w = (fun x => s(w, x)) '' (H.neighborSet w) := by
     ext e
     constructor
     · rintro ⟨he, hw⟩
@@ -174,14 +175,6 @@ theorem incidentEdges_ncard (w : W) :
   refine Set.InjOn.ncard_image ?_
   intro a _ b _ hab
   exact (Sym2.congr_right).mp hab
-
-/-- The last entry of a track from `a` to `b` is `b`. -/
-theorem track_getElem_length_sub_one {q : List W} {a b : W} (h : IsTrackFrom H q a b) (hlen : 0 <
-    q.length) :
-    q[q.length - 1]'(by omega) = b := by
-  have h' := h.getLast?_eq
-  rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)] at h'
-  exact Option.some_injective _ h'
 
 end GeneralGraph
 
@@ -196,9 +189,9 @@ edge of the track of some edge of `J` at `p`. -/
 theorem ncard_neighborSet_branch_le
     (hι : Function.Injective ι)
     (htrack : ∀ u v : U, J.Adj u v → IsTrackFrom H (T u v) (ι u) (ι v))
-    (hlen : ∀ u v : U, J.Adj u v → 1 ≤ trackLength (T u v))
+    (hlen : ∀ u v : U, J.Adj u v → 1 ≤ pathLength (T u v))
     (hrev : ∀ u v : U, J.Adj u v → T v u = (T u v).reverse)
-    (hnew : ∀ u v : U, J.Adj u v → ∀ w ∈ trackInterior (T u v), w ∉ Set.range ι)
+    (hnew : ∀ u v : U, J.Adj u v → ∀ w ∈ interior (T u v), w ∉ Set.range ι)
     (hedges : H.edgeSet = ⋃ (u : U) (v : U) (_ : J.Adj u v), trackEdges (T u v))
     (p : U) :
     (H.neighborSet (ι p)).ncard ≤ (J.neighborSet p).ncard := by
@@ -210,13 +203,13 @@ theorem ncard_neighborSet_branch_le
     simp only [Set.mem_iUnion] at hxe
     obtain ⟨c, d, hcd, i, hi, hie⟩ := hxe
     have hlen2 : 2 ≤ (T c d).length := by
-      have := hlen c d hcd; simp only [trackLength] at this; omega
+      have := hlen c d hcd; simp only [pathLength] at this; omega
     rcases Sym2.eq_iff.mp hie with ⟨e1, e2⟩ | ⟨e1, e2⟩
     · -- `ι p` is the `i`-th vertex; it must be the first
       have hi0 : i = 0 := by
         by_contra hne
         obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := ⟨i - 1, by omega⟩
-        exact hnew c d hcd _ (mem_trackInterior_getElem (T c d) j (by omega)) ⟨p, e1⟩
+        exact hnew c d hcd _ (getElem_succ_mem_interior (T c d) j (by omega)) ⟨p, e1⟩
       subst hi0
       have hpc : p = c := hι (by rw [e1, track_head (htrack c d hcd) (by omega)])
       subst hpc
@@ -227,10 +220,10 @@ theorem ncard_neighborSet_branch_le
     · -- `ι p` is the `(i+1)`-st vertex; it must be the last
       have hilast : i + 2 = (T c d).length := by
         by_contra hne
-        exact hnew c d hcd _ (mem_trackInterior_getElem (T c d) i (by omega)) ⟨p, e1⟩
+        exact hnew c d hcd _ (getElem_succ_mem_interior (T c d) i (by omega)) ⟨p, e1⟩
       have hpd : p = d := by
         refine hι ?_
-        rw [e1, ← track_getElem_length_sub_one (htrack c d hcd) (by omega)]
+        rw [e1, ← track_getLast (htrack c d hcd) (by omega)]
         exact getElem_eq_of_index_eq (T c d) (by omega) _ _
       subst hpd
       refine ⟨c, hcd.symm, ?_⟩
@@ -280,7 +273,7 @@ private theorem exists_common_vertex_of_rung_edges {U W : Type*} [Finite U]
     · exact absurd huv (by rw [h2]; exact J.loopless.irrefl u)
   have hsne : ∀ u v v' : U, J.Adj u v → J.Adj u v' → v ≠ v' → sfun u v ≠ sfun u v' := by
     intro u v v' huv huv' hne hcon
-    have hd := strip_disjoint hSN huv huv' (hEdgeNe u v v' huv huv' hne)
+    have hd := IsJStripSystem.disjoint hSN _ _ _ _ huv huv' (hEdgeNe u v v' huv huv' hne)
     exact Set.disjoint_left.mp hd (hsStrip u v huv) (hcon ▸ hsStrip u v' huv')
   have hEne : ∀ u v v' : U, J.Adj u v → J.Adj u v' → v ≠ v' → Emap u v ≠ Emap u v' := by
     intro u v v' huv huv' hne heq
@@ -408,7 +401,7 @@ private theorem branch_and_injective_of_rung_map {U W : Type*} [Finite U] [Finit
         rcases Sym2.eq_iff.mp hcon2 with ⟨h1, -⟩ | ⟨h1, -⟩
         · exact hne h1
         · exact hwu h1.symm
-      exact Set.disjoint_left.mp (strip_disjoint hSN huv hu'w hsymne)
+      exact Set.disjoint_left.mp (IsJStripSystem.disjoint hSN _ _ _ _ huv hu'w hsymne)
         (hsStrip u v huv) (hcon ▸ hsStrip u' w hu'w)
     have hEdgeNe2 : (φ.symm ⟨sfun u v, hsK u v huv⟩ : H.edgeSet)
         ≠ φ.symm ⟨sfun u' w, hsK u' w hu'w⟩ := fun hcon =>
@@ -423,7 +416,7 @@ private theorem branch_and_injective_of_rung_map {U W : Type*} [Finite U] [Finit
 omit [Fintype V] [DecidableEq V] in
 /-- Counting degrees over the subdivision shows `Set.range ι = branchVertices H` and identifies
 all edges incident to `ι u` with `{Emap u v | J.Adj u v}`. -/
-private theorem range_and_incidentEdges_of_rung_map {U W : Type*} [Finite U] [Finite W]
+private theorem range_and_incidenceSet_of_rung_map {U W : Type*} [Finite U] [Finite W]
     {J : SimpleGraph U} {H : SimpleGraph W} (hsub : IsSubdivision J H)
     (hdeg : ∀ u : U, 3 ≤ (J.neighborSet u).ncard)
     {Emap : U → U → Sym2 W}
@@ -432,7 +425,7 @@ private theorem range_and_incidentEdges_of_rung_map {U W : Type*} [Finite U] [Fi
     {ι : U → W} (hιmem : ∀ u v : U, J.Adj u v → ι u ∈ Emap u v)
     (hιbranch : ∀ u : U, ι u ∈ branchVertices H) (hιinj : Function.Injective ι) :
     Set.range ι = branchVertices H ∧
-      ∀ u : U, incidentEdges H (ι u) = {e : Sym2 W | ∃ v : U, J.Adj u v ∧ e = Emap u v} := by
+      ∀ u : U, H.incidenceSet (ι u) = {e : Sym2 W | ∃ v : U, J.Adj u v ∧ e = Emap u v} := by
   have := Fintype.ofFinite U
   have := Fintype.ofFinite W
   classical
@@ -449,12 +442,12 @@ private theorem range_and_incidentEdges_of_rung_map {U W : Type*} [Finite U] [Fi
     · obtain ⟨u, rfl⟩ := hw; exact hιbranch u
     · rw [hbranchrange, hrangecard ι₀ hι₀, hrangecard ι hιinj]
   have hincl : ∀ u : U, {e : Sym2 W | ∃ v : U, J.Adj u v ∧ e = Emap u v} ⊆
-      incidentEdges H (ι u) := by
+      H.incidenceSet (ι u) := by
     rintro u e ⟨v, hv, rfl⟩; exact ⟨hEedge u v hv, hιmem u v hv⟩
   have hinjOn : ∀ u : U, Set.InjOn (Emap u) (J.neighborSet u) := fun u v hv v' hv' heq => by
     by_contra h; exact hEne u v v' hv hv' h heq
   have hle : ∀ u : U, (J.neighborSet u).ncard ≤ (H.neighborSet (ι u)).ncard := fun u => by
-    rw [← incidentEdges_ncard (H := H) (ι u)]
+    rw [← incidenceSet_ncard (H := H) (ι u)]
     exact Set.ncard_le_ncard_of_injOn (Emap u)
       (fun v hv => ⟨hEedge u v hv, hιmem u v hv⟩) (hinjOn u) (Set.toFinite _)
   have hsigmaEx : ∀ u : U, ∃ p : U, ι₀ p = ι u := fun u => by
@@ -472,8 +465,8 @@ private theorem range_and_incidentEdges_of_rung_map {U W : Type*} [Finite U] [Fi
       ncard_neighborSet_branch_le hι₀ htrack hlen hrev hnew hedges p
   have hdegeq : ∀ u : U, (J.neighborSet u).ncard = (H.neighborSet (ι u)).ncard := fun u =>
     (Finset.sum_eq_sum_iff_of_le (fun i _ => hle i)).mp hsumle u (Finset.mem_univ u)
-  have hcount : ∀ u : U, (incidentEdges H (ι u)).ncard = (J.neighborSet u).ncard := fun u => by
-    rw [incidentEdges_ncard, ← hdegeq u]
+  have hcount : ∀ u : U, (H.incidenceSet (ι u)).ncard = (J.neighborSet u).ncard := fun u => by
+    rw [incidenceSet_ncard, ← hdegeq u]
   have himg : ∀ u : U, {e : Sym2 W | ∃ v : U, J.Adj u v ∧ e = Emap u v}
       = (Emap u) '' (J.neighborSet u) := fun u => by
     ext e; constructor <;> (rintro ⟨v, hv, rfl⟩; exact ⟨v, hv, rfl⟩)
@@ -497,7 +490,7 @@ theorem exists_rung_end_dictionary_of_iso {U W : Type*} [Finite U] [Finite W]
       Function.Injective ι ∧
       Set.range ι = branchVertices H ∧
       (∀ u v : U, J.Adj u v → E u v ∈ H.edgeSet) ∧
-      (∀ u : U, incidentEdges H (ι u) = {e : Sym2 W | ∃ v : U, J.Adj u v ∧ e = E u v}) ∧
+      (∀ u : U, H.incidenceSet (ι u) = {e : Sym2 W | ∃ v : U, J.Adj u v ∧ e = E u v}) ∧
       (∀ u v v' : U, J.Adj u v → J.Adj u v' → E u v = E u v' → v = v') ∧
       (∀ u v : U, J.Adj u v → ∀ he : E u v ∈ H.edgeSet, ∀ s t : V,
         IsPathFrom G (R u v) s t → (↑(φ ⟨E u v, he⟩) : V) = s) := by
@@ -531,7 +524,7 @@ theorem exists_rung_end_dictionary_of_iso {U W : Type*} [Finite U] [Finite W]
       Emap u v = (↑(φ.symm ⟨sfun u v, hsK u v h⟩) : Sym2 W) := fun u v h => by
     rw [hEmapDef]; exact dite_eq_left h
   have hEedge : ∀ u v : U, J.Adj u v → Emap u v ∈ H.edgeSet := fun u v h => by
-    rw [hEmap u v h]; exact (φ.symm ⟨sfun u v, hsK u v h⟩).2
+    rw [hEmap u v h]; exact (φ.symm ⟨sfun u v, hsK u v h⟩).property
   have hEφ : ∀ (u v : U) (h : J.Adj u v) (he : Emap u v ∈ H.edgeSet),
       (↑(φ ⟨Emap u v, he⟩) : V) = sfun u v := fun u v h he => by
     have : (⟨Emap u v, he⟩ : H.edgeSet) = φ.symm ⟨sfun u v, hsK u v h⟩ :=
@@ -542,7 +535,7 @@ theorem exists_rung_end_dictionary_of_iso {U W : Type*} [Finite U] [Finite W]
   obtain ⟨hιbranch, hιinj⟩ :=
     branch_and_injective_of_rung_map hSN hdeg hsStrip hsK hEmap hEedge hEne hιmem
   obtain ⟨hrange, hincid⟩ :=
-    range_and_incidentEdges_of_rung_map hsub hdeg hEedge hEne hιmem hιbranch hιinj
+    range_and_incidenceSet_of_rung_map hsub hdeg hEedge hEne hιmem hιbranch hιinj
   refine ⟨ι, Emap, hιinj, hrange, hEedge, hincid, fun u v v' huv huv' heq => ?_,
     fun u v huv he s t hst => ?_⟩
   · by_contra hne; exact hEne u v v' huv huv' hne heq
@@ -566,7 +559,7 @@ theorem exists_iso_rung_end_dictionary {U W : Type*} [Finite U] [Finite W]
       Function.Injective ι ∧
       Set.range ι = branchVertices H ∧
       (∀ u v : U, J.Adj u v → E u v ∈ H.edgeSet) ∧
-      (∀ u : U, incidentEdges H (ι u) = {e : Sym2 W | ∃ v : U, J.Adj u v ∧ e = E u v}) ∧
+      (∀ u : U, H.incidenceSet (ι u) = {e : Sym2 W | ∃ v : U, J.Adj u v ∧ e = E u v}) ∧
       (∀ u v v' : U, J.Adj u v → J.Adj u v' → E u v = E u v' → v = v') ∧
       (∀ u v : U, J.Adj u v → ∀ he : E u v ∈ H.edgeSet, ∀ s t : V,
         IsPathFrom G (R u v) s t → (↑(φ ⟨E u v, he⟩) : V) = s) := by

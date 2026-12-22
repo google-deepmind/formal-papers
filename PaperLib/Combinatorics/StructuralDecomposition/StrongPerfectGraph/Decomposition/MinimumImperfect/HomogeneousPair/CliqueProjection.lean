@@ -17,7 +17,6 @@ import Mathlib.Combinatorics.Matroid.Basic
 import Mathlib.Logic.Equiv.PartialEquiv
 import Mathlib.Tactic.Lemma
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Projecting the cover of the outer gadget
@@ -80,9 +79,9 @@ clique of `G`. -/
 private theorem card_add_le_cliqueNum_of_complete {V : Type*} [Finite V]
     (G : SimpleGraph V) {A B : Set V}
     (Csub : Finset ↥((A ∪ B)ᶜ))
-    (hCclique : ∀ c ∈ Csub, ∀ d ∈ Csub, c ≠ d → G.Adj c.1 d.1)
+    (hCclique : ∀ c ∈ Csub, ∀ d ∈ Csub, c ≠ d → G.Adj c.val d.val)
     (R : Finset V) (hRsub : (↑R : Set V) ⊆ A ∪ B) (hRclique : G.IsClique (↑R : Set V))
-    (hcross : ∀ c ∈ Csub, ∀ a ∈ R, G.Adj c.1 a) :
+    (hcross : ∀ c ∈ Csub, ∀ a ∈ R, G.Adj c.val a) :
     Csub.card + R.card ≤ G.cliqueNum := by
   classical
   let valEmb : ↥((A ∪ B)ᶜ) ↪ V := ⟨Subtype.val, Subtype.val_injective⟩
@@ -97,7 +96,7 @@ private theorem card_add_le_cliqueNum_of_complete {V : Type*} [Finite V]
     rw [Finset.disjoint_left]
     intro x hxCold hxR
     rcases Finset.mem_map.mp hxCold with ⟨c, -, rfl⟩
-    exact c.2 (hRsub hxR)
+    exact c.property (hRsub hxR)
   have hunionClique : G.IsClique (↑(Cold ∪ R) : Set V) := by
     intro x hx y hy hxy
     rcases Finset.mem_union.mp hx with hxC | hxR <;>
@@ -144,13 +143,13 @@ private theorem weighted_clique_le_cliqueNum {V : Type*} [Finite V]
     (H : SimpleGraph (↥((A ∪ B)ᶜ) ⊕ Fin 4))
     (hH : ∀ x y, H.Adj x y ↔
       match x, y with
-      | Sum.inl c, Sum.inl d => G.Adj c.1 d.1
+      | Sum.inl c, Sum.inl d => G.Adj c.val d.val
       | Sum.inl c, Sum.inr i =>
-          (((i = 0 ∨ i = 1) ∧ VertexComplete G c.1 A) ∨
-            ((i = 2 ∨ i = 3) ∧ VertexComplete G c.1 B))
+          (((i = 0 ∨ i = 1) ∧ VertexComplete G c.val A) ∨
+            ((i = 2 ∨ i = 3) ∧ VertexComplete G c.val B))
       | Sum.inr i, Sum.inl c =>
-          (((i = 0 ∨ i = 1) ∧ VertexComplete G c.1 A) ∨
-            ((i = 2 ∨ i = 3) ∧ VertexComplete G c.1 B))
+          (((i = 0 ∨ i = 1) ∧ VertexComplete G c.val A) ∨
+            ((i = 2 ∨ i = 3) ∧ VertexComplete G c.val B))
       | Sum.inr i, Sum.inr j =>
           (i = 0 ∧ j = 3) ∨ (i = 3 ∧ j = 0) ∨
           (i = 3 ∧ j = 1) ∨ (i = 1 ∧ j = 3) ∨
@@ -177,15 +176,15 @@ private theorem weighted_clique_le_cliqueNum {V : Type*} [Finite V]
   obtain ⟨RB, hRBsub, hRBclique, hRBcard⟩ := exists_clique_card_eq_cliqueNum G B
   let Csub : Finset ↥((A ∪ B)ᶜ) := Finset.univ.filter (fun c ↦ Sum.inl c ∈ Q)
   have hcQ : ∀ {c : ↥((A ∪ B)ᶜ)}, c ∈ Csub → Sum.inl c ∈ Q := fun hc => by simpa [Csub] using hc
-  have hCclique : ∀ c ∈ Csub, ∀ d ∈ Csub, c ≠ d → G.Adj c.1 d.1 := fun c hc d hd hcd =>
+  have hCclique : ∀ c ∈ Csub, ∀ d ∈ Csub, c ≠ d → G.Adj c.val d.val := fun c hc d hd hcd =>
     (hH (Sum.inl c) (Sum.inl d)).mp (hQ (hcQ hc) (hcQ hd) (by simpa using hcd))
   have hcompA : (Sum.inr (0 : Fin 4) ∈ Q ∨ Sum.inr (1 : Fin 4) ∈ Q) →
-      ∀ c ∈ Csub, VertexComplete G c.1 A := by
+      ∀ c ∈ Csub, VertexComplete G c.val A := by
     rintro (h0 | h1) c hc
     · simpa using (hH (Sum.inl c) (Sum.inr 0)).mp (hQ (hcQ hc) h0 (by simp))
     · simpa using (hH (Sum.inl c) (Sum.inr 1)).mp (hQ (hcQ hc) h1 (by simp))
   have hcompB : (Sum.inr (2 : Fin 4) ∈ Q ∨ Sum.inr (3 : Fin 4) ∈ Q) →
-      ∀ c ∈ Csub, VertexComplete G c.1 B := by
+      ∀ c ∈ Csub, VertexComplete G c.val B := by
     rintro (h2 | h3) c hc
     · simpa using (hH (Sum.inl c) (Sum.inr 2)).mp (hQ (hcQ hc) h2 (by simp))
     · simpa using (hH (Sum.inl c) (Sum.inr 3)).mp (hQ (hcQ hc) h3 (by simp))
@@ -240,13 +239,13 @@ private theorem exists_cover_partition_bounds {V : Type*}
     (H : SimpleGraph (↥((A ∪ B)ᶜ) ⊕ Fin 4))
     (hH : ∀ x y, H.Adj x y ↔
       match x, y with
-      | Sum.inl c, Sum.inl d => G.Adj c.1 d.1
+      | Sum.inl c, Sum.inl d => G.Adj c.val d.val
       | Sum.inl c, Sum.inr i =>
-          (((i = 0 ∨ i = 1) ∧ VertexComplete G c.1 A) ∨
-            ((i = 2 ∨ i = 3) ∧ VertexComplete G c.1 B))
+          (((i = 0 ∨ i = 1) ∧ VertexComplete G c.val A) ∨
+            ((i = 2 ∨ i = 3) ∧ VertexComplete G c.val B))
       | Sum.inr i, Sum.inl c =>
-          (((i = 0 ∨ i = 1) ∧ VertexComplete G c.1 A) ∨
-            ((i = 2 ∨ i = 3) ∧ VertexComplete G c.1 B))
+          (((i = 0 ∨ i = 1) ∧ VertexComplete G c.val A) ∨
+            ((i = 2 ∨ i = 3) ∧ VertexComplete G c.val B))
       | Sum.inr i, Sum.inr j =>
           (i = 0 ∧ j = 3) ∨ (i = 3 ∧ j = 0) ∨
           (i = 3 ∧ j = 1) ∨ (i = 1 ∧ j = 3) ∨
@@ -347,13 +346,13 @@ theorem exists_outer_cover_projection
     (H : SimpleGraph (↥((A ∪ B)ᶜ) ⊕ Fin 4))
     (hH : ∀ x y, H.Adj x y ↔
       match x, y with
-      | Sum.inl c, Sum.inl d => G.Adj c.1 d.1
+      | Sum.inl c, Sum.inl d => G.Adj c.val d.val
       | Sum.inl c, Sum.inr i =>
-          (((i = 0 ∨ i = 1) ∧ VertexComplete G c.1 A) ∨
-            ((i = 2 ∨ i = 3) ∧ VertexComplete G c.1 B))
+          (((i = 0 ∨ i = 1) ∧ VertexComplete G c.val A) ∨
+            ((i = 2 ∨ i = 3) ∧ VertexComplete G c.val B))
       | Sum.inr i, Sum.inl c =>
-          (((i = 0 ∨ i = 1) ∧ VertexComplete G c.1 A) ∨
-            ((i = 2 ∨ i = 3) ∧ VertexComplete G c.1 B))
+          (((i = 0 ∨ i = 1) ∧ VertexComplete G c.val A) ∨
+            ((i = 2 ∨ i = 3) ∧ VertexComplete G c.val B))
       | Sum.inr i, Sum.inr j =>
           (i = 0 ∧ j = 3) ∨ (i = 3 ∧ j = 0) ∨
           (i = 3 ∧ j = 1) ∨ (i = 1 ∧ j = 3) ∨

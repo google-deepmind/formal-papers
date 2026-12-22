@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.FiveHole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.MajorNeighbourhood
@@ -60,7 +61,7 @@ private theorem adj_pair_path_iff {V : Type*} (G : SimpleGraph V) (A B : Set V)
       have hi0 : i = 0 := by
         by_contra hi0
         exact hnoA u haA i hi (by omega) hadj
-      exact Or.inl ⟨rfl, (getElem_eq_iff hfnd hi hfpos).mpr hi0⟩
+      exact Or.inl ⟨rfl, (List.Nodup.getElem_inj_iff hfnd).mpr hi0⟩
     · rintro (⟨-, h⟩ | ⟨h, -⟩)
       · rw [h]
         exact (hAcomplete u haA hfpos).symm
@@ -70,7 +71,7 @@ private theorem adj_pair_path_iff {V : Type*} (G : SimpleGraph V) (A B : Set V)
       have hilast : i = f.length - 1 := by
         by_contra hilast
         exact hnoB u hbB i hi (by omega) hadj
-      exact Or.inr ⟨rfl, (getElem_eq_iff hfnd hi hlast).mpr hilast⟩
+      exact Or.inr ⟨rfl, (List.Nodup.getElem_inj_iff hfnd).mpr hilast⟩
     · rintro (⟨h, -⟩ | ⟨-, h⟩)
       · exact absurd h hab.symm
       · rw [h]
@@ -119,7 +120,7 @@ private theorem length_eq_two_of_path_ends_complete_ab {V : Type*}
     ha₂A hb₂B ne23.symm
   have hprism : FormPrism G ![a₁, a₂, f[0]'hfpos]
       ![b₁, b₂, f[f.length - 1]'hlast] [a₁, b₁] [a₂, b₂] f := by
-    refine formPrism_of_triangles_and_paths e30.symm (hAcomplete a₁ ha₁A hfpos).symm
+    refine formPrism_of_data e30.symm (hAcomplete a₁ ha₁A hfpos).symm
       (hAcomplete a₂ ha₂A hfpos).symm e12
       (hBcomplete b₁ hb₁B hlast).symm (hBcomplete b₂ hb₂B hlast).symm
       ne01 ne02 (hfne _ (List.getElem_mem hlast) a₁ (Or.inl (Or.inl (Or.inl ha₁A)))).symm
@@ -130,7 +131,7 @@ private theorem length_eq_two_of_path_ends_complete_ab {V : Type*}
       ⟨isPathList_pair e23.symm, rfl, rfl⟩
       (isPathFrom_self hfpath hfpos) hcross12 hcross13 hcross23
     intro he
-    have := (getElem_eq_iff hfnd hfpos hlast).mp he
+    have := (List.Nodup.getElem_inj_iff hfnd).mp he
     omega
   have hle : f.length ≤ 2 := by
     by_contra hle
@@ -226,7 +227,7 @@ theorem false_of_path_ends_complete_ab {V : Type*}
     rw [hfpath.adj_iff hfpos hi1]
     omega
   have hlast_eq_one : f[f.length - 1]'hlast = f[1]'hi1 :=
-    (getElem_eq_iff hfpath.2.1 hlast hi1).mpr (by omega)
+    (List.Nodup.getElem_inj_iff hfpath.2.1).mpr (by omega)
   have hnewCube : IsCube G A B (C ∪ {f[0]'hfpos}) (D ∪ {f[1]'hi1}) :=
     isCube_adjoin_edge G A B C D hcube.1
       (hfout _ (List.getElem_mem hfpos)) (hfout _ (List.getElem_mem hi1)) hf01

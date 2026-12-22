@@ -9,9 +9,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.ThreeTracksPrism
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.Connectivity.ThreeTracks
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackGlue
 import Mathlib.Tactic.TypeStar
 
@@ -131,13 +131,13 @@ theorem lastTrackEdge_append_tail {A B : List W} (hglue : A.getLast? = B.head?)
 
 /-- For `α < β < q.length`, the prefix slice `q[0..α]` and reversed suffix slice `q[β..last]` are
 disjoint tracks from `v₁` to `q[α]` and from `v₂` to `q[β]` avoiding the opposite ends. -/
-private theorem trackSlice_ends_disjoint {q : List W} {v₁ v₂ : W} {α β : ℕ}
+private theorem slice_ends_disjoint {q : List W} {v₁ v₂ : W} {α β : ℕ}
     (hq : IsTrackFrom H q v₁ v₂) (hαβ : α < β) (hβ : β < q.length) :
-    IsTrackFrom H (trackSlice q 0 α) v₁ (q[α]'(by omega)) ∧
-      IsTrackFrom H (trackSlice q β (q.length - 1)).reverse v₂ (q[β]'hβ) ∧
-      v₂ ∉ trackSlice q 0 α ∧
-      v₁ ∉ (trackSlice q β (q.length - 1)).reverse ∧
-      ∀ z ∈ trackSlice q 0 α, z ∉ (trackSlice q β (q.length - 1)).reverse := by
+    IsTrackFrom H ((q.drop 0).take (α - 0 + 1)) v₁ (q[α]'(by omega)) ∧
+      IsTrackFrom H ((q.drop β).take (q.length - 1 - β + 1)).reverse v₂ (q[β]'hβ) ∧
+      v₂ ∉ (q.drop 0).take (α - 0 + 1) ∧
+      v₁ ∉ ((q.drop β).take (q.length - 1 - β + 1)).reverse ∧
+      ∀ z ∈ (q.drop 0).take (α - 0 + 1), z ∉ ((q.drop β).take (q.length - 1 - β + 1)).reverse := by
   have hq0 : q[0]'(by omega) = v₁ := by
     have h := hq.head?_eq
     rw [List.head?_eq_getElem?, List.getElem?_eq_getElem (by omega)] at h
@@ -147,29 +147,29 @@ private theorem trackSlice_ends_disjoint {q : List W} {v₁ v₂ : W} {α β : �
     rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)] at h
     exact Option.some_injective _ h
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · have h := isTrackFrom_trackSlice hq.isTrackList (show α < q.length by omega) (Nat.zero_le α)
+  · have h := isTrackFrom_slice hq.isTrackList (show α < q.length by omega) (Nat.zero_le α)
     rwa [hq0] at h
-  · have h := isTrackFrom_trackSlice hq.isTrackList (show q.length - 1 < q.length by omega)
+  · have h := isTrackFrom_slice hq.isTrackList (show q.length - 1 < q.length by omega)
       (show β ≤ q.length - 1 by omega)
     rw [hql] at h
     exact isTrackFrom_reverse h
   · intro hc
     obtain ⟨t, ht, -, htα, htv⟩ :=
-      (mem_trackSlice_iff (show α < q.length by omega) (Nat.zero_le α)).mp hc
+      (mem_slice_iff _ (Nat.zero_le α) (show α < q.length by omega)).mp hc
     have : t = q.length - 1 := hq.nodup.getElem_inj_iff.mp (by rw [htv, hql])
     omega
   · intro hc
     obtain ⟨t, ht, hβt, -, htv⟩ :=
-      (mem_trackSlice_iff (show q.length - 1 < q.length by omega)
-        (show β ≤ q.length - 1 by omega)).mp (List.mem_reverse.mp hc)
+      (mem_slice_iff _ (show β ≤ q.length - 1 by omega) (show q.length - 1 < q.length by omega)).mp
+          (List.mem_reverse.mp hc)
     have : t = 0 := hq.nodup.getElem_inj_iff.mp (by rw [htv, hq0])
     omega
   · intro z hz hz'
     obtain ⟨t, ht, -, htα, htv⟩ :=
-      (mem_trackSlice_iff (show α < q.length by omega) (Nat.zero_le α)).mp hz
+      (mem_slice_iff _ (Nat.zero_le α) (show α < q.length by omega)).mp hz
     obtain ⟨u, hu, hβu, -, huv⟩ :=
-      (mem_trackSlice_iff (show q.length - 1 < q.length by omega)
-        (show β ≤ q.length - 1 by omega)).mp (List.mem_reverse.mp hz')
+      (mem_slice_iff _ (show β ≤ q.length - 1 by omega) (show q.length - 1 < q.length by omega)).mp
+          (List.mem_reverse.mp hz')
     have : t = u := hq.nodup.getElem_inj_iff.mp (by rw [htv, huv])
     omega
 
@@ -193,47 +193,51 @@ private theorem firstTrackEdge_of_append_tail_branch {A B D q : List W} {w v_ok 
       rwa [h0, e] at hadj
     · exact absurd (e ▸ List.getElem_mem _) hbad
 
-/-- When `1 ≤ α`, the last edge of `A ++ (trackSlice q 0 α).tail` is `s(q[α - 1], q[α])`. -/
-private theorem lastTrackEdge_append_trackSlice_zero {A q : List W} {w v₁ : W} {α : ℕ}
+/-- When `1 ≤ α`, the last edge of `A` followed by the piece of `q` from position `0` to position
+`α` without its first vertex is `s(q[α - 1], q[α])`. -/
+private theorem lastTrackEdge_append_slice_zero {A q : List W} {w v₁ : W} {α : ℕ}
     (hα : α < q.length) (h1 : 1 ≤ α) (hA : IsTrackFrom H A w v₁)
-    (hB0 : IsTrackFrom H (trackSlice q 0 α) v₁ (q[α]'hα))
-    (hlen : 2 ≤ (A ++ (trackSlice q 0 α).tail).length) :
-    lastTrackEdge (A ++ (trackSlice q 0 α).tail) hlen =
+    (hB0 : IsTrackFrom H ((q.drop 0).take (α - 0 + 1)) v₁ (q[α]'hα))
+    (hlen : 2 ≤ (A ++ ((q.drop 0).take (α - 0 + 1)).tail).length) :
+    lastTrackEdge (A ++ ((q.drop 0).take (α - 0 + 1)).tail) hlen =
       s(q[α - 1]'(by omega), q[α]'hα) := by
-  have hsl : (trackSlice q 0 α).length = α - 0 + 1 := length_trackSlice q hα (Nat.zero_le α)
-  have hglue : A.getLast? = (trackSlice q 0 α).head? := by rw [hA.getLast?_eq, hB0.head?_eq]
+  have hsl : ((q.drop 0).take (α - 0 + 1)).length = α - 0 + 1 := length_slice q (Nat.zero_le α) hα
+  have hglue : A.getLast? = ((q.drop 0).take (α - 0 + 1)).head? := by
+    rw [hA.getLast?_eq, hB0.head?_eq]
   refine (lastTrackEdge_append_tail hglue (by omega) hlen).trans ?_
   simp only [lastTrackEdge]
-  have e1 : (trackSlice q 0 α)[(trackSlice q 0 α).length - 2]'(by omega) =
+  have e1 : ((q.drop 0).take (α - 0 + 1))[((q.drop 0).take (α - 0 + 1)).length - 2]'(by omega) =
       q[α - 1]'(by omega) := by
-    rw [getElem_trackSlice q (by omega) (by omega)]
+    rw [getElem_slice q (by omega)]
     exact getElem_eq_of_index_eq q (by omega) _ _
-  have e2 : (trackSlice q 0 α)[(trackSlice q 0 α).length - 1]'(by omega) = q[α]'hα := by
-    rw [getElem_trackSlice q (by omega) (by omega)]
+  have e2 : ((q.drop 0).take (α - 0 + 1))[((q.drop 0).take (α - 0 + 1)).length - 1]'(by omega) =
+      q[α]'hα := by
+    rw [getElem_slice q (by omega)]
     exact getElem_eq_of_index_eq q (by omega) _ _
   rw [e1, e2]
 
-/-- When `β + 1 < q.length`, the last edge of `A ++ (trackSlice q β (q.length - 1)).reverse.tail`
-is `s(q[β + 1], q[β])`. -/
-private theorem lastTrackEdge_append_trackSlice_reverse {A q : List W} {w v₂ : W} {β : ℕ}
+/-- When `β + 1 < q.length`, take the piece of `q` from position `β` to the end, reversed and
+without its first vertex. The last edge of `A` followed by this piece is `s(q[β + 1], q[β])`. -/
+private theorem lastTrackEdge_append_slice_reverse {A q : List W} {w v₂ : W} {β : ℕ}
     (h1 : β + 1 < q.length) (hA : IsTrackFrom H A w v₂)
-    (hB1 : IsTrackFrom H (trackSlice q β (q.length - 1)).reverse v₂ (q[β]'(by omega)))
-    (hlen : 2 ≤ (A ++ (trackSlice q β (q.length - 1)).reverse.tail).length) :
-    lastTrackEdge (A ++ (trackSlice q β (q.length - 1)).reverse.tail) hlen =
+    (hB1 : IsTrackFrom H ((q.drop β).take (q.length - 1 - β + 1)).reverse v₂ (q[β]'(by omega)))
+    (hlen : 2 ≤ (A ++ ((q.drop β).take (q.length - 1 - β + 1)).reverse.tail).length) :
+    lastTrackEdge (A ++ ((q.drop β).take (q.length - 1 - β + 1)).reverse.tail) hlen =
       s(q[β + 1]'h1, q[β]'(by omega)) := by
-  have hsl : (trackSlice q β (q.length - 1)).length = q.length - 1 - β + 1 :=
-    length_trackSlice q (by omega) (by omega)
-  have hslr : (trackSlice q β (q.length - 1)).reverse.length = q.length - 1 - β + 1 := by
+  have hsl : ((q.drop β).take (q.length - 1 - β + 1)).length = q.length - 1 - β + 1 :=
+    length_slice q (by omega) (by omega)
+  have hslr : ((q.drop β).take (q.length - 1 - β + 1)).reverse.length = q.length - 1 - β + 1 := by
     rw [List.length_reverse]; exact hsl
-  have hglue : A.getLast? = (trackSlice q β (q.length - 1)).reverse.head? := by
+  have hglue : A.getLast? = ((q.drop β).take (q.length - 1 - β + 1)).reverse.head? := by
     rw [hA.getLast?_eq, hB1.head?_eq]
   refine (lastTrackEdge_append_tail hglue (by omega) hlen).trans ?_
   simp only [lastTrackEdge]
-  have key : ∀ (t : ℕ) (ht : t < (trackSlice q β (q.length - 1)).reverse.length)
+  have key : ∀ (t : ℕ) (ht : t < ((q.drop β).take (q.length - 1 - β + 1)).reverse.length)
       (ht' : β + (q.length - β - 1 - t) < q.length),
-      (trackSlice q β (q.length - 1)).reverse[t]'ht = q[β + (q.length - β - 1 - t)]'ht' := by
+      ((q.drop β).take (q.length - 1 - β + 1)).reverse[t]'ht = q[β + (q.length - β - 1 -
+          t)]'ht' := by
     intro t ht ht'
-    rw [List.getElem_reverse, getElem_trackSlice q (by omega) (by omega)]
+    rw [List.getElem_reverse, getElem_slice q (by omega)]
     exact getElem_eq_of_index_eq q (by omega) _ _
   rw [key _ (by omega) (by omega), key _ (by omega) (by omega)]
   congr 1
@@ -247,35 +251,39 @@ private theorem extended_tracks_pairwise_meet {D q Sm : List W} {v₁ v₂ w : W
     (hmt : ∀ i j : Fin 3, i ≠ j → ∀ z ∈ SS i, z ∈ SS j → z = w)
     (hsub0 : ∀ z ∈ SS 0, z ∈ D) (hsub1 : ∀ z ∈ SS 1, z ∈ D) (hSSm : ∀ z ∈ SS 2, z ∈ Sm)
     (hv2S0 : v₂ ∉ SS 0) (hv1S1 : v₁ ∉ SS 1)
-    (hv2B0 : v₂ ∉ trackSlice q 0 α) (hv1B1 : v₁ ∉ (trackSlice q β (q.length - 1)).reverse)
-    (hB0B1 : ∀ z ∈ trackSlice q 0 α, z ∉ (trackSlice q β (q.length - 1)).reverse)
-    (hm0 : ∀ z ∈ SS 0 ++ (trackSlice q 0 α).tail, z ∈ SS 0 ∨ z ∈ trackSlice q 0 α)
-    (hm1 : ∀ z ∈ SS 1 ++ (trackSlice q β (q.length - 1)).reverse.tail,
-      z ∈ SS 1 ∨ z ∈ (trackSlice q β (q.length - 1)).reverse) :
+    (hv2B0 : v₂ ∉ (q.drop 0).take (α - 0 + 1)) (hv1B1 : v₁ ∉ ((q.drop β).take (q.length - 1 - β +
+        1)).reverse)
+    (hB0B1 : ∀ z ∈ (q.drop 0).take (α - 0 + 1), z ∉ ((q.drop β).take (q.length - 1 - β +
+        1)).reverse)
+    (hm0 : ∀ z ∈ SS 0 ++ ((q.drop 0).take (α - 0 + 1)).tail, z ∈ SS 0 ∨ z ∈ (q.drop 0).take (α -
+        0 + 1))
+    (hm1 : ∀ z ∈ SS 1 ++ ((q.drop β).take (q.length - 1 - β + 1)).reverse.tail,
+      z ∈ SS 1 ∨ z ∈ ((q.drop β).take (q.length - 1 - β + 1)).reverse) :
     ∀ i j : Fin 3, i ≠ j →
-      ∀ z ∈ ![SS 0 ++ (trackSlice q 0 α).tail,
-              SS 1 ++ (trackSlice q β (q.length - 1)).reverse.tail, SS 2] i,
-        z ∈ ![SS 0 ++ (trackSlice q 0 α).tail,
-              SS 1 ++ (trackSlice q β (q.length - 1)).reverse.tail, SS 2] j → z = w := by
-  have key01 : ∀ z : W, z ∈ SS 0 ++ (trackSlice q 0 α).tail →
-      z ∈ SS 1 ++ (trackSlice q β (q.length - 1)).reverse.tail → z = w := by
+      ∀ z ∈ ![SS 0 ++ ((q.drop 0).take (α - 0 + 1)).tail,
+              SS 1 ++ ((q.drop β).take (q.length - 1 - β + 1)).reverse.tail, SS 2] i,
+        z ∈ ![SS 0 ++ ((q.drop 0).take (α - 0 + 1)).tail,
+              SS 1 ++ ((q.drop β).take (q.length - 1 - β + 1)).reverse.tail, SS 2] j → z = w := by
+  have key01 : ∀ z : W, z ∈ SS 0 ++ ((q.drop 0).take (α - 0 + 1)).tail →
+      z ∈ SS 1 ++ ((q.drop β).take (q.length - 1 - β + 1)).reverse.tail → z = w := by
     intro z hz hz'
     rcases hm0 z hz with h | h <;> rcases hm1 z hz' with h' | h'
     · exact hmt 0 1 (by decide) z h h'
-    · rcases hDq z (hsub0 z h) (mem_of_mem_trackSlice (List.mem_reverse.mp h')) with e | e
+    · rcases hDq z (hsub0 z h) (mem_of_mem_slice (List.mem_reverse.mp h')) with e | e
       · exact absurd (e ▸ h') hv1B1
       · exact absurd (e ▸ h) hv2S0
-    · rcases hDq z (hsub1 z h') (mem_of_mem_trackSlice h) with e | e
+    · rcases hDq z (hsub1 z h') (mem_of_mem_slice h) with e | e
       · exact absurd (e ▸ h') hv1S1
       · exact absurd (e ▸ h) hv2B0
     · exact absurd h' (hB0B1 z h)
-  have key02 : ∀ z : W, z ∈ SS 0 ++ (trackSlice q 0 α).tail → z ∈ SS 2 → z = w := fun z hz hz' =>
+  have key02 : ∀ z : W, z ∈ SS 0 ++ ((q.drop 0).take (α - 0 + 1)).tail → z ∈ SS 2 → z = w :=
+      fun z hz hz' =>
     (hm0 z hz).elim (fun h => hmt 0 2 (by decide) z h hz')
-      (fun h => absurd (mem_of_mem_trackSlice h) (hSmq z (hSSm z hz')))
-  have key12 : ∀ z : W, z ∈ SS 1 ++ (trackSlice q β (q.length - 1)).reverse.tail →
+      (fun h => absurd (mem_of_mem_slice h) (hSmq z (hSSm z hz')))
+  have key12 : ∀ z : W, z ∈ SS 1 ++ ((q.drop β).take (q.length - 1 - β + 1)).reverse.tail →
       z ∈ SS 2 → z = w := fun z hz hz' =>
     (hm1 z hz).elim (fun h => hmt 1 2 (by decide) z h hz')
-      (fun h => absurd (mem_of_mem_trackSlice (List.mem_reverse.mp h)) (hSmq z (hSSm z hz')))
+      (fun h => absurd (mem_of_mem_slice (List.mem_reverse.mp h)) (hSmq z (hSSm z hz')))
   intro i j hij z hz hz'
   fin_cases i <;> fin_cases j <;> dsimp only at hz hz' ⊢
   · exact absurd rfl hij
@@ -305,8 +313,8 @@ theorem exists_extended_tracks
       (hlen : ∀ i, 2 ≤ (S i).length),
       b 0 = q[α]'(by omega) ∧ b 1 = q[β]'hβ ∧ b 2 = c ∧
       (∀ i j : Fin 3, i ≠ j → ∀ z ∈ S i, z ∈ S j → z = w) ∧
-      (∀ z ∈ S 0, z ∈ D ∨ z ∈ trackSlice q 0 α) ∧
-      (∀ z ∈ S 1, z ∈ D ∨ z ∈ trackSlice q β (q.length - 1)) ∧
+      (∀ z ∈ S 0, z ∈ D ∨ z ∈ (q.drop 0).take (α - 0 + 1)) ∧
+      (∀ z ∈ S 1, z ∈ D ∨ z ∈ (q.drop β).take (q.length - 1 - β + 1)) ∧
       (∀ z ∈ S 2, z ∈ Sm) ∧ v₂ ∉ S 0 ∧ v₁ ∉ S 1 ∧
       (∃ z₀ ∈ D, firstTrackEdge (S 0) (hlen 0) = s(w, z₀) ∧ (z₀ ∈ q → z₀ = v₁ ∧ H.Adj w v₁)) ∧
       (∃ z₁ ∈ D, firstTrackEdge (S 1) (hlen 1) = s(w, z₁) ∧ (z₁ ∈ q → z₁ = v₂ ∧ H.Adj w v₂)) ∧
@@ -337,20 +345,20 @@ theorem exists_extended_tracks
   have hSSm : ∀ z ∈ SS 2, z ∈ Sm := fun z hz => List.mem_reverse.mp (hSS2 ▸ hz)
   have hv2S0 : v₂ ∉ SS 0 := fun hc => hwv2 (hmt 0 1 (by decide) v₂ hc (hbb1 ▸ hend 1)).symm
   have hv1S1 : v₁ ∉ SS 1 := fun hc => hwv1 (hmt 1 0 (by decide) v₁ hc (hbb0 ▸ hend 0)).symm
-  obtain ⟨hB0, hB1, hv2B0, hv1B1, hB0B1⟩ := trackSlice_ends_disjoint hq hαβ hβ
-  have hc0 : ∀ z : W, z ∈ SS 0 → z ∈ trackSlice q 0 α → z = v₁ := fun z hz hz' =>
-    (hDq z (hsub0 z hz) (mem_of_mem_trackSlice hz')).resolve_right (fun h => hv2S0 (h ▸ hz))
-  have hc1 : ∀ z : W, z ∈ SS 1 → z ∈ (trackSlice q β (q.length - 1)).reverse → z = v₂ :=
+  obtain ⟨hB0, hB1, hv2B0, hv1B1, hB0B1⟩ := slice_ends_disjoint hq hαβ hβ
+  have hc0 : ∀ z : W, z ∈ SS 0 → z ∈ (q.drop 0).take (α - 0 + 1) → z = v₁ := fun z hz hz' =>
+    (hDq z (hsub0 z hz) (mem_of_mem_slice hz')).resolve_right (fun h => hv2S0 (h ▸ hz))
+  have hc1 : ∀ z : W, z ∈ SS 1 → z ∈ ((q.drop β).take (q.length - 1 - β + 1)).reverse → z = v₂ :=
     fun z hz hz' =>
-      (hDq z (hsub1 z hz) (mem_of_mem_trackSlice (List.mem_reverse.mp hz'))).resolve_left
+      (hDq z (hsub1 z hz) (mem_of_mem_slice (List.mem_reverse.mp hz'))).resolve_left
         (fun h => hv1S1 (h ▸ hz))
-  obtain ⟨hg0, hm0⟩ := isTrackFrom_append_tail H (SS 0) (trackSlice q 0 α) w v₁
+  obtain ⟨hg0, hm0⟩ := isTrackFrom_append_tail H (SS 0) ((q.drop 0).take (α - 0 + 1)) w v₁
     (q[α]'(by omega)) (hbb0 ▸ htr 0) hB0 hc0
   obtain ⟨hg1, hm1⟩ := isTrackFrom_append_tail H (SS 1)
-    (trackSlice q β (q.length - 1)).reverse w v₂ (q[β]'hβ) (hbb1 ▸ htr 1) hB1 hc1
+    ((q.drop β).take (q.length - 1 - β + 1)).reverse w v₂ (q[β]'hβ) (hbb1 ▸ htr 1) hB1 hc1
   refine ⟨![q[α]'(by omega), q[β]'hβ, c],
-    ![SS 0 ++ (trackSlice q 0 α).tail,
-      SS 1 ++ (trackSlice q β (q.length - 1)).reverse.tail, SS 2],
+    ![SS 0 ++ ((q.drop 0).take (α - 0 + 1)).tail,
+      SS 1 ++ ((q.drop β).take (q.length - 1 - β + 1)).reverse.tail, SS 2],
     ?_, ?_, rfl, rfl, rfl,
     extended_tracks_pairwise_meet hDq hSmq hmt hsub0 hsub1 hSSm hv2S0 hv1S1 hv2B0 hv1B1 hB0B1
       hm0 hm1,
@@ -360,8 +368,8 @@ theorem exists_extended_tracks
     firstTrackEdge_of_append_tail_branch (hbb0 ▸ htr 0) (hln 0) _ hsub0 hDq hv2S0,
     firstTrackEdge_of_append_tail_branch (hbb1 ▸ htr 1) (hln 1) _ hsub1
       (fun z hz hzq => (hDq z hz hzq).symm) hv1S1, ?_,
-    fun h1 => lastTrackEdge_append_trackSlice_zero (by omega) h1 (hbb0 ▸ htr 0) hB0 _,
-    fun h1 => lastTrackEdge_append_trackSlice_reverse h1 (hbb1 ▸ htr 1) hB1 _, hSS2⟩
+    fun h1 => lastTrackEdge_append_slice_zero (by omega) h1 (hbb0 ▸ htr 0) hB0 _,
+    fun h1 => lastTrackEdge_append_slice_reverse h1 (hbb1 ▸ htr 1) hB1 _, hSS2⟩
   · intro i; fin_cases i
     · exact hg0
     · exact hg1
@@ -369,9 +377,9 @@ theorem exists_extended_tracks
   · rintro ⟨_ | _ | _ | i, hi⟩
     · simp only [Fin.mk_zero, Matrix.cons_val_zero, List.length_append]; have := hln 0; omega
     · have h1 :
-          (![SS 0 ++ (trackSlice q 0 α).tail,
-            SS 1 ++ (trackSlice q β (q.length - 1)).reverse.tail, SS 2] ⟨1, hi⟩) =
-          SS 1 ++ (trackSlice q β (q.length - 1)).reverse.tail := rfl
+          (![SS 0 ++ ((q.drop 0).take (α - 0 + 1)).tail,
+            SS 1 ++ ((q.drop β).take (q.length - 1 - β + 1)).reverse.tail, SS 2] ⟨1, hi⟩) =
+          SS 1 ++ ((q.drop β).take (q.length - 1 - β + 1)).reverse.tail := rfl
       rw [h1, List.length_append]
       have := hln 1; omega
     · exact hln 2

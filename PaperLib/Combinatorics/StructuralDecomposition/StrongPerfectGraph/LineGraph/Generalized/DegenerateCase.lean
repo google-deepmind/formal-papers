@@ -16,7 +16,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGra
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ZeroRungOfDegenerate
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Saturation inside two end sets forces a degenerate appearance

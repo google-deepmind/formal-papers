@@ -80,8 +80,8 @@ theorem exists_k33_vertices {H : SimpleGraph W} (J : H.Subgraph)
     intro s t hst
     exact EquivLike.injective φ.symm (Subtype.val_injective hst)
   refine ⟨fun i => ((φ.symm (Sum.inl i) : ↥J.verts) : W),
-    fun j => ((φ.symm (Sum.inr j) : ↥J.verts) : W), fun i => (φ.symm (Sum.inl i)).2,
-    fun j => (φ.symm (Sum.inr j)).2, ?_, ?_, ?_, ?_, ?_⟩
+    fun j => ((φ.symm (Sum.inr j) : ↥J.verts) : W), fun i => (φ.symm (Sum.inl i)).property,
+    fun j => (φ.symm (Sum.inr j)).property, ?_, ?_, ?_, ?_, ?_⟩
   · intro i j h
     exact Sum.inl_injective (hinj h)
   · intro i j h

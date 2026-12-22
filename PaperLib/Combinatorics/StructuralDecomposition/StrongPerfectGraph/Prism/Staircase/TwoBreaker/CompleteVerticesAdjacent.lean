@@ -71,7 +71,7 @@ private theorem exists_strictly_between_complete [Finite V]
     obtain ⟨w, hwint, hadj⟩ := exists_interior_adj_of_vertexComplete G hG Q hQanti M
       (R₀[iS]'hiS) (R₀[iT]'hiT) hMfrom hMQ (by rw [pathLength.eq_1, hMlen]; simpa using hoddD)
       hsQ htQ hno a₁ ha₁Q
-    obtain ⟨k, hk, hk1, _, rfl⟩ := (mem_interior_slice_iff hR₀.isPathList hlt hiT).mp hwint
+    obtain ⟨k, hk, hk1, _, rfl⟩ := (mem_interior_slice_iff _ (le_of_lt hlt) hiT).mp hwint
     have := (ha₁R₀ k hk).mp hadj
     omega
   obtain ⟨u, huM, v, hvM, hadjuv, huQ, hvQ⟩ := hMedge

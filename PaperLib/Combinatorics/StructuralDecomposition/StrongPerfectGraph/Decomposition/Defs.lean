@@ -11,7 +11,6 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import Mathlib.Order.CompletePartialOrder
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Proper 2-joins, homogeneous pairs and skew partitions
@@ -168,7 +167,7 @@ private theorem not_connectedSet_pair {W : Type*} {H : SimpleGraph W} {a b : W} 
   rw [Set.mem_singleton_iff] at hd hd'
   have hadj := d.adj
   rw [hd, SimpleGraph.induce_adj] at hadj
-  rcases d.snd.2 with h | h
+  rcases d.snd.property with h | h
   · exact hd' (Subtype.ext h)
   · exact hn (h ▸ hadj)
 

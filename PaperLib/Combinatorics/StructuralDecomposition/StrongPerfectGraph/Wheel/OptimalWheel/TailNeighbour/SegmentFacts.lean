@@ -31,7 +31,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.O
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.ParityFunction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Facts about the minimal segment
@@ -214,10 +213,10 @@ theorem exists_isMinimalTailSegment {G : SimpleGraph V} {C : List V} {Y :
     ∃ u : List V, IsMinimalTailSegment G z A₀ x t Y T y u := by
   classical
   subst hTshape
-  have hw := tail_isWheel hT
-  have hC : IsHoleList G C := wheel_isHoleList hw
-  have hlen5 : 5 ≤ C.length := by have := wheel_six_le_length hw; omega
-  have hzC : z ∈ C := tail_mem_rim hT
+  have hw := IsTail.isWheel hT
+  have hC : IsHoleList G C := IsWheel.isHoleList hw
+  have hlen5 : 5 ≤ C.length := by have := IsWheel.six_le_length hw; omega
+  have hzC : z ∈ C := IsTail.mem hT
   have hnb := tail_rimNeighbours hT
   obtain ⟨-, -, hc1⟩ := tail_complete_triple hT
   obtain ⟨y', R', hTeq0, hRne', -, -, hy1', -, -, -, -, -, -, -⟩ := tail_snd_spec hT
@@ -241,7 +240,7 @@ theorem exists_isMinimalTailSegment {G : SimpleGraph V} {C : List V} {Y :
     rw [wheelSystemX_one]
     exact ha
   have hA₀sub : A₀ ⊆ wheelSystemA G z A₀ x t := A₀_subset_wheelSystemA hframe hnoXt
-  obtain ⟨w, hpath, hwC, hwz, hw0, hw1⟩ := tail_exists_end hT
+  obtain ⟨w, hpath, hwC, hwz, hw0, hw1⟩ := IsTail.exists_end hT
   have hwA : w ∈ wheelSystemA G z A₀ x t := by
     refine hA₀sub ?_
     rw [hA₀]
@@ -314,7 +313,7 @@ theorem even_length_of_isMinimalTailSegment [Finite V] {G : SimpleGraph V} (hG :
       a, ha, -, -, -, -, -, -, haY, -⟩ := hcons
   let un := u.getLast hune
   have hun : u.getLast? = some un := List.getLast?_eq_some_getLast hune
-  have hunmem : un ∈ u := mem_of_getLast?_eq_some hun
+  have hunmem : un ∈ u := List.mem_of_mem_getLast? hun
   have hundata := hulast un (by simp [hun])
   have hunY : un ∉ B := hunotY un hunmem
   have hAB : (A ∩ B).Nonempty := ⟨a, hA₀sub ha, haY⟩
@@ -382,7 +381,7 @@ private theorem cons_path_isPathFrom_of_tail {G : SimpleGraph V}
     (hzq : G.Adj z q) (hqz_ne : q ≠ z) (hqu : q ≠ un)
     (hzu : ∀ w ∈ u, ¬ G.Adj z w) (hzA : VertexAnticomplete G z A) (hzNotA : z ∉ A) :
     2 ≤ N.length ∧ IsPathFrom G (z :: N) z un := by
-  have hunmem : un ∈ u := mem_of_getLast?_eq_some hun
+  have hunmem : un ∈ u := List.mem_of_mem_getLast? hun
   have hNpos : 0 < N.length := path_length_pos hN.1
   have hN2 : 2 ≤ N.length := by
     by_contra hlt
@@ -535,7 +534,7 @@ theorem exists_mem_dropLast_adj_next_term [Finite V] {G : SimpleGraph V} (hG : I
       -, -, hyX, -, hpath, hzu, -⟩ := hcons
   let un := u.getLast hune
   have hun : u.getLast? = some un := List.getLast?_eq_some_getLast hune
-  have hunmem : un ∈ u := mem_of_getLast?_eq_some hun
+  have hunmem : un ∈ u := List.mem_of_mem_getLast? hun
   have hundata := hulast un (by simp [hun])
   have hunX : VertexComplete G un X := hundata.2
   have hzq : G.Adj z q := hzXq q (Or.inr rfl)
@@ -647,15 +646,15 @@ theorem not_complete_of_mem_segment_dropLast [Finite V] {G : SimpleGraph V} (hG 
     apply h.2
     simpa only [Set.mem_insert_iff, Set.mem_singleton_iff, or_assoc, or_left_comm,
       or_comm] using hmem
-  have hw := tail_isWheel hT
-  have hhole := wheel_isHoleList hw
+  have hw := IsTail.isWheel hT
+  have hhole := IsWheel.isHoleList hw
   have ⟨⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
   have heven := even_cycCount_of_wheel hBerge hw
   have hopp : OppositeWheelParity G C Y a b :=
     ⟨hab, haC, hbC, not_sameWheelParity_of_edgeComplete hhole heven haC hbC ⟨habAdj, haY, hbY⟩⟩
   exact false_of_adj_opposite_pair_and_tail_start
     hG.1.1 hopt hnokite hqC hqY hqnc hab haC hbC habAdj haY hbY hopp
-    (tail_mem_rim hT) hqa hqb hqz haOutside hbOutside (tail_rimNeighbours hT)
+    (IsTail.mem hT) hqa hqb hqz haOutside hbOutside (tail_rimNeighbours hT)
 
 /-- Let `G` be in `F₈`, let `(C, Y)` be an optimal wheel, and let `T` be a tail for it that starts
 `z-y`. Let `x` be a wheel system with hub `Y ∪ {y}` and height `t + 1`, and suppose `y` has no
@@ -681,7 +680,7 @@ theorem false_of_next_term_adj_segment [Finite V] {G : SimpleGraph V} (hG : InF8
     exists_least_neighbour_hole hG hT hTshape hA₀ hhub hcon hu hlen hadj hXt
   let H := [z, y] ++ u.take (k + 1) ++ [x (t + 1)]
   have ⟨hHhole, hHlen, hHout, hHcomp⟩ :
-      IsHoleList G H ∧ 6 ≤ holeLength H ∧ (∀ w ∈ H, w ∉ wheelSystemX x t) ∧
+      IsHoleList G H ∧ 6 ≤ H.length ∧ (∀ w ∈ H, w ∉ wheelSystemX x t) ∧
         (∀ w ∈ H, VertexComplete G w (wheelSystemX x t) ↔ w = z ∨ w = y) := hH
   have hcons := wheel_system_tail_facts hT hTshape hA₀ hhub hu
   obtain ⟨-, -, -, -, -, -, -, -, -, hXanti, -, -, -, -, -, -, -, -, -, -, hpath, -⟩ := hcons

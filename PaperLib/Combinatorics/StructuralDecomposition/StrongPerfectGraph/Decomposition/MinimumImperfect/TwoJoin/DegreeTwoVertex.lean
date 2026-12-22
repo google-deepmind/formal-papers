@@ -12,7 +12,6 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 public import Mathlib.Order.CompletePartialOrder
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A vertex of degree two

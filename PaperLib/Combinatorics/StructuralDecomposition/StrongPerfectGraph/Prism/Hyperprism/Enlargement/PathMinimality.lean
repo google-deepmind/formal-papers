@@ -15,7 +15,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.Rungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.Symmetry
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Consequences of minimality for an attachment path
@@ -67,8 +66,8 @@ theorem exists_ends_of_attachment_path
   let f₁ := (xA :: (f ++ [xB]))[1]'(by omega)
   let fn := (xA :: (f ++ [xB]))[(xA :: (f ++ [xB])).length - 2]'(by omega)
   have hfpath : IsPathFrom G f f₁ fn := hint
-  have hf₁mem : f₁ ∈ f := mem_of_head?_eq_some hfpath.2.1
-  have hfnmem : fn ∈ f := mem_of_getLast?_eq_some hfpath.2.2
+  have hf₁mem : f₁ ∈ f := List.mem_of_mem_head? hfpath.2.1
+  have hfnmem : fn ∈ f := List.mem_of_mem_getLast? hfpath.2.2
   refine ⟨f₁, fn, hfpath, (hleft f₁ hf₁mem).mpr hfpath.2.1, ?_⟩
   exact (hright fn hfnmem).mpr hfpath.2.2
 
@@ -92,7 +91,7 @@ theorem local_attachments_diff_first
     (hf : IsPathFrom G f f₁ fn) (h2 : 2 ≤ f.length)
     (hFeq : F = {z : V | z ∈ f}) :
     LocalForHyperprism A B C (attachments G (F \ {f₁}) (hyperVerts A B C)) := by
-  have hfirst : f₁ ∈ F := by rw [hFeq]; exact mem_of_head?_eq_some hf.2.1
+  have hfirst : f₁ ∈ F := by rw [hFeq]; exact List.mem_of_mem_head? hf.2.1
   have hproper : F \ {f₁} ≠ F := by
     intro heq
     have : f₁ ∈ F \ {f₁} := heq.symm ▸ hfirst
@@ -117,7 +116,7 @@ theorem local_attachments_diff_last
     (hf : IsPathFrom G f f₁ fn) (h2 : 2 ≤ f.length)
     (hFeq : F = {z : V | z ∈ f}) :
     LocalForHyperprism A B C (attachments G (F \ {fn}) (hyperVerts A B C)) := by
-  have hlast : fn ∈ F := by rw [hFeq]; exact mem_of_getLast?_eq_some hf.2.2
+  have hlast : fn ∈ F := by rw [hFeq]; exact List.mem_of_mem_getLast? hf.2.2
   have hproper : F \ {fn} ≠ F := by
     intro heq
     have : fn ∈ F \ {fn} := heq.symm ▸ hlast
@@ -144,7 +143,7 @@ theorem eq_first_of_adj_A
     (hb : b ∈ B j) (hfnb : G.Adj fn b) :
     ∀ z ∈ f, ∀ a ∈ A k, G.Adj z a → z = f₁ := by
   have hlocal := local_attachments_diff_first hF hf h2 hFeq
-  have hfnF : fn ∈ F := by rw [hFeq]; exact mem_of_getLast?_eq_some hf.2.2
+  have hfnF : fn ∈ F := by rw [hFeq]; exact List.mem_of_mem_getLast? hf.2.2
   have hne : fn ≠ f₁ := (isPathFrom_ends_ne hf (by
     simp only [pathLength]
     omega)).symm
@@ -172,7 +171,7 @@ theorem eq_last_of_adj_B
     (ha : a ∈ A i) (hf₁a : G.Adj f₁ a) :
     ∀ z ∈ f, ∀ b ∈ B k, G.Adj z b → z = fn := by
   have hlocal := local_attachments_diff_last hF hf h2 hFeq
-  have hf₁F : f₁ ∈ F := by rw [hFeq]; exact mem_of_head?_eq_some hf.2.1
+  have hf₁F : f₁ ∈ F := by rw [hFeq]; exact List.mem_of_mem_head? hf.2.1
   have hne : f₁ ≠ fn := isPathFrom_ends_ne hf (by
     simp only [pathLength]
     omega)

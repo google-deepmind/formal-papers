@@ -14,7 +14,7 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.DegenerateAppearances.Reduction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.MaximalStriationOutcome
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.StriationFromDegenerate
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.K4AppearanceSize
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.K4AppearanceCount
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -70,7 +70,7 @@ theorem doubleSplit_or_decomposition_of_degenerate_k4 [Finite V] (G : SimpleGrap
     (fun Gx =>
       exists_striation_of_degenerate_k4 Gx)
     (fun Gx =>
-      eight_le_card_of_appears_k4 Gx)
+      eight_le_card_of_appears Gx)
     (fun Gx =>
       outcome_of_maximalStriation Gx)
 

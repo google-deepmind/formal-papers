@@ -8,7 +8,6 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.NoEvenTrackOutcomes
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.CleanTrack
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.EndGraphContradiction
@@ -16,7 +15,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivi
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackParity
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Clean connections between edges of `X`
@@ -204,17 +202,17 @@ theorem endpointCleanConnection_different_color
     extended_track_of_clean_connection heAdj hfAdj hef hP
   let T : List W := u' :: (P ++ [v'])
   have hTlen : T.length = P.length + 2 := by simp [T]
-  have hevenP : Even (trackLength P) := (even_trackLength_iff col hPH).mpr hcol
-  have hevenT : Even (trackLength T) := by
-    have hlen : trackLength T = trackLength P + 2 := by
-      rw [trackLength, hTlen, trackLength]
+  have hevenP : Even (pathLength P) := (even_pathLength_iff col hPH).mpr hcol
+  have hevenT : Even (pathLength T) := by
+    have hlen : pathLength T = pathLength P + 2 := by
+      rw [pathLength, hTlen, pathLength]
       omega
     rw [hlen]
     exact hevenP.add (by decide)
   have hTlarge : 5 ≤ T.length := by
     rw [hTlen]
     obtain ⟨k, hk⟩ := hevenP
-    rw [trackLength] at hk
+    rw [pathLength] at hk
     omega
   have hT2 : 2 ≤ (u' :: (P ++ [v'])).length := by simp
   apply hnotrack

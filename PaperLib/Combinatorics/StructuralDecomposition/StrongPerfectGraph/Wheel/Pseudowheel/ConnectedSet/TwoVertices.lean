@@ -46,7 +46,7 @@ theorem two_le_ncard_of_not_hasCoveringSubpath [Finite V] (G : SimpleGraph V) (h
     (F : Set V) (hF : IsAttachingSet G X Y P F) (hne : ¬ HasCoveringSubpath G X Y P p₁ pₙ F) :
     2 ≤ F.ncard := by
   by_contra hlt
-  have hp₁P : p₁ ∈ P := mem_of_head?_eq_some hhead
+  have hp₁P : p₁ ∈ P := List.mem_of_mem_head? hhead
   obtain ⟨s, t, hst⟩ := List.append_of_mem hp₁P
   have hinfix : [p₁] <:+: P := ⟨s, t, by rw [hst]; simp⟩
   have hint : ∀ w ∈ interior [p₁], ¬ VertexComplete G w Y := by

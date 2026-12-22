@@ -14,10 +14,8 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoBranches.AdjacentNeighbourPairs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoBranches.CycleThirdTrack
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchEnds
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackParity
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A cycle through the first branch and its triangle
@@ -108,7 +106,7 @@ the star of `u`: two would give a triangle of `H`, which is bipartite. -/
 theorem no_two_star_neighbors (hbip : H.IsBipartite)
     (hN : ∀ c : Fin n, N c =
       {x : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-        e ∈ incidentEdges H c ∧ x = (↑(φ ⟨e, he⟩) : V)})
+        e ∈ H.incidenceSet c ∧ x = (↑(φ ⟨e, he⟩) : V)})
     {u : Fin n} {x y : V} (hx : x ∈ N u) (hy : y ∈ N u) (hxy : x ≠ y)
     {g : Sym2 (Fin n)} (hg : g ∈ H.edgeSet) (hu : u ∉ g)
     (hwx : G.Adj (↑(φ ⟨g, hg⟩) : V) x) (hwy : G.Adj (↑(φ ⟨g, hg⟩) : V) y) : False := by
@@ -210,7 +208,7 @@ private theorem adj_iff_edges_meet (e f : Sym2 (Fin n)) (he : e ∈ H.edgeSet) (
   · rintro ⟨hne, v, h1, h2⟩
     exact ⟨fun hh => hne (Subtype.ext hh), v, h1, h2⟩
   · rintro ⟨hne, v, h1, h2⟩
-    exact ⟨fun hh => hne (congrArg (fun d : H.edgeSet => d.1) hh), v, h1, h2⟩
+    exact ⟨fun hh => hne (congrArg (fun d : H.edgeSet => d.val) hh), v, h1, h2⟩
 
 /-- A vertex of `H` with three distinct neighbours is a branch-vertex. -/
 private theorem mem_branchVertices_of_three_adj {w a b c : Fin n} (ha : H.Adj w a)
@@ -381,21 +379,21 @@ private theorem third_path_cross_hole {V : Type*} {G : SimpleGraph V} {n : ℕ}
         exact Or.inl rfl
     · rintro ⟨h1, h2⟩
       have e1 : s(T[i]'(by omega), T[i + 1]'hi) = eτ :=
-        congrArg (fun d : H.edgeSet => d.1) (φ.injective (Subtype.ext h1))
+        congrArg (fun d : H.edgeSet => d.val) (φ.injective (Subtype.ext h1))
       rcases h2 with h2 | h2
       · have e2 : cycleEdge cy k hk = eα :=
-          congrArg (fun d : H.edgeSet => d.1) (φ.injective (Subtype.ext h2))
+          congrArg (fun d : H.edgeSet => d.val) (φ.injective (Subtype.ext h2))
         rw [e1, e2]
         exact ⟨hTneCe 0 hT1 (pw - 1) hjlt, w, hwτ, hwα⟩
       · have e2 : cycleEdge cy k hk = eβ :=
-          congrArg (fun d : H.edgeSet => d.1) (φ.injective (Subtype.ext h2))
+          congrArg (fun d : H.edgeSet => d.val) (φ.injective (Subtype.ext h2))
         rw [e1, e2]
         exact ⟨hTneCe 0 hT1 pw hpwlt, w, hwτ, hwβ⟩
   · constructor
     · intro hadj
       exact absurd hadj (hFnotZ z (hmemrev z hz') zz hzz)
     · rintro ⟨rfl, -⟩
-      exact absurd (hRTsub _ (mem_of_head?_eq_some hRThead)) (hFK (hdropmem _ (hmemrev _ hz')).1)
+      exact absurd (hRTsub _ (List.mem_of_mem_head? hRThead)) (hFK (hdropmem _ (hmemrev _ hz')).1)
 
 /-- The last step of `config_of_cycle_and_track`. Check the fields of `CycleTriangleConfig` for the
 hole, the triangle `α β t` at `w`, and the third path, which is the rung of `T` followed by the
@@ -479,7 +477,7 @@ private theorem config_of_third_path {V : Type*} {G : SimpleGraph V} {n : ℕ}
     · obtain ⟨i, hi, rfl⟩ := hRTmem z hz'
       obtain ⟨k, hk, hcon⟩ := hZmem _ hzZ
       exact hTneCe i hi k hk
-        (congrArg (fun d : H.edgeSet => d.1) (φ.injective (Subtype.ext hcon)))
+        (congrArg (fun d : H.edgeSet => d.val) (φ.injective (Subtype.ext hcon)))
     · exact hFK (hdropmem z (hmemrev z hz')).1 (cycleRung_subset_K φ hcyc z hzZ)
   · exact third_path_cross_hole hP2 hP1lt hT2 hTpos hT1 hpw hpw2 hZlen hcyw hZget hRTlen hRTget
       hRTmem hZmem hshare hnxtj rfl rfl rfl hval hwα hwβ hwτ hFK hPl hdropmem hTq₁ hFnotZ hRTsub rfl
@@ -570,7 +568,7 @@ private theorem config_of_track_rung {V : Type*} {G : SimpleGraph V} {m n : ℕ}
   set eτ : Sym2 (Fin n) := s(T[0]'hTpos, T[1]'hT1) with heτdef
   -- the rung of `T`
   have hRTpath : IsPathList G (trackRung φ T hT) :=
-    trackRung_isPathList φ T hT (by simp only [trackLength]; omega)
+    trackRung_isPathList φ T hT (by simp only [pathLength]; omega)
   have hRTsub : ∀ z ∈ trackRung φ T hT, z ∈ K := trackRung_subset_K φ T hT
   have hRTpos : 0 < (trackRung φ T hT).length := by rw [hRTlen]; omega
   have hRThead : (trackRung φ T hT).head? = some (↑(φ ⟨eτ, heτE⟩) : V) := by
@@ -596,7 +594,7 @@ private theorem config_of_track_rung {V : Type*} {G : SimpleGraph V} {m n : ℕ}
   have hmemrev : ∀ x ∈ (P.drop 1).reverse, x ∈ P.drop 1 := fun x hx =>
     List.mem_reverse.mp hx
   -- the third path
-  have hzlmem : zl ∈ trackRung φ T hT := mem_of_getLast?_eq_some hzl
+  have hzlmem : zl ∈ trackRung φ T hT := List.mem_of_mem_getLast? hzl
   have hglue : IsPathFrom G (trackRung φ T hT ++ (P.drop 1).reverse) tv P1 := by
     refine glue_path ⟨hRTpath, hRThead, hzl⟩ hrev ?_ ?_
     · intro x hx hx'
@@ -677,8 +675,8 @@ private theorem config_of_outside_path {V : Type*} {G : SimpleGraph V} {m n : �
     rw [← hP0, ← hPl]
     exact getElem_eq_of_index_eq P (by omega) hPpos (by omega)
   have hPnd : P.Nodup := hPfrom.nodup
-  have hp₁F : p₁ ∈ F := by rw [← hPF]; exact mem_of_head?_eq_some hPfrom.head?_eq
-  have hp₂F : p₂ ∈ F := by rw [← hPF]; exact mem_of_getLast?_eq_some hPfrom.getLast?_eq
+  have hp₁F : p₁ ∈ F := by rw [← hPF]; exact List.mem_of_mem_head? hPfrom.head?_eq
+  have hp₂F : p₂ ∈ F := by rw [← hPF]; exact List.mem_of_mem_getLast? hPfrom.getLast?_eq
   have hp₁K : p₁ ∉ K := hFK hp₁F
   have hp₂K : p₂ ∉ K := hFK hp₂F
   -- membership in the tail of the outside path
@@ -687,10 +685,10 @@ private theorem config_of_outside_path {V : Type*} {G : SimpleGraph V} {m n : �
   -- attachments of the two ends
   have hattach₁ : ∀ x ∈ F, x ≠ p₂ → ∀ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
       G.Adj x (↑(φ ⟨e, he⟩) : V) → e ∈ trackEdges q₁ :=
-    fun x hxF hx2 e he hadj => hX₁ ⟨he, (φ ⟨e, he⟩).2, x, ⟨hxF, hx2⟩, hadj.symm⟩
+    fun x hxF hx2 e he hadj => hX₁ ⟨he, (φ ⟨e, he⟩).property, x, ⟨hxF, hx2⟩, hadj.symm⟩
   have hattach₂ : ∀ x ∈ F, x ≠ p₁ → ∀ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
       G.Adj x (↑(φ ⟨e, he⟩) : V) → e ∈ trackEdges q₂ :=
-    fun x hxF hx1 e he hadj => hX₂ ⟨he, (φ ⟨e, he⟩).2, x, ⟨hxF, hx1⟩, hadj.symm⟩
+    fun x hxF hx1 e he hadj => hX₂ ⟨he, (φ ⟨e, he⟩).property, x, ⟨hxF, hx1⟩, hadj.symm⟩
   have hdisjq : Disjoint (trackEdges q₁) (trackEdges q₂) :=
     branches_disjoint h hq₁ hq₂ hX₁ hX₂
   -- no edge of `T` lies on the first branch
@@ -881,8 +879,8 @@ theorem cycle_config_at_interior_edge
     {q₁ q₂ : List (Fin n)} (hq₁ : IsBranch H q₁) (hq₂ : IsBranch H q₂)
     (hX₁ : edgeAttachments φ (F \ {p₂}) ⊆ trackEdges q₁)
     (hX₂ : edgeAttachments φ (F \ {p₁}) ⊆ trackEdges q₂)
-    {w : V} (hwK : w ∈ K) (hwq : (φ.symm ⟨w, hwK⟩).1 ∈ trackEdges q₁)
-    (hwint : ∀ c ∈ branchVertices H, c ∉ (φ.symm ⟨w, hwK⟩).1) :
+    {w : V} (hwK : w ∈ K) (hwq : (φ.symm ⟨w, hwK⟩).val ∈ trackEdges q₁)
+    (hwint : ∀ c ∈ branchVertices H, c ∉ (φ.symm ⟨w, hwK⟩).val) :
     ∃ (Z R : List V) (j : ℕ) (α β t : V) (u : Fin n),
       CycleTriangleConfig G H K N p₁ Z R j α β t u ∧ Z[0]? = some w := by
   classical
@@ -896,7 +894,7 @@ theorem cycle_config_at_interior_edge
     · rw [List.head?_eq_some_head hq₁ne, List.head_eq_getElem]
     · rw [List.getLast?_eq_some_getLast hq₁ne, List.getLast_eq_getElem]
   obtain ⟨hbv₁, hbv₂⟩ := branchEnds_mem_branchVertices J hJ H hsub q₁ _ _
-    hq₁ hq₁from (by simp only [trackLength]; omega)
+    hq₁ hq₁from (by simp only [pathLength]; omega)
   have hs1 : 1 ≤ s := by
     rcases Nat.eq_zero_or_pos s with h0 | h0
     · refine absurd ?_ (hwint _ hbv₁)
@@ -926,8 +924,8 @@ private theorem separating_aux
     (hX₂ : edgeAttachments φ (F \ {p₁}) ⊆ trackEdges q₂)
     {a b : V} (haK : a ∈ K) (hbK : b ∈ K)
     {p r : ℕ} (hp : p + 1 < q₁.length) (hr : r + 1 < q₁.length)
-    (hea : (φ.symm ⟨a, haK⟩).1 = s(q₁[p]'(by omega), q₁[p + 1]'hp))
-    (heb : (φ.symm ⟨b, hbK⟩).1 = s(q₁[r]'(by omega), q₁[r + 1]'hr))
+    (hea : (φ.symm ⟨a, haK⟩).val = s(q₁[p]'(by omega), q₁[p + 1]'hp))
+    (heb : (φ.symm ⟨b, hbK⟩).val = s(q₁[r]'(by omega), q₁[r + 1]'hr))
     (hpr : p + 2 ≤ r) :
     ∃ (Z R : List V) (j : ℕ) (α β t : V) (u : Fin n),
       CycleTriangleConfig G H K N p₁ Z R j α β t u ∧
@@ -947,7 +945,7 @@ private theorem separating_aux
     have i2 : q₁[(p + 1) + (r - (p + 1)) + 1]'(by omega) = q₁[r + 1]'hr :=
       getElem_eq_of_index_eq q₁ (by omega) _ _
     have hsym : s(q₁[(p + 1) + (r - (p + 1))]'(by omega),
-        q₁[(p + 1) + (r - (p + 1)) + 1]'(by omega)) = (φ.symm ⟨b, hbK⟩).1 := by
+        q₁[(p + 1) + (r - (p + 1)) + 1]'(by omega)) = (φ.symm ⟨b, hbK⟩).val := by
       rw [heb, i1, i2]
     have hsu : (⟨_, hem⟩ : H.edgeSet) = φ.symm ⟨b, hbK⟩ := Subtype.ext hsym
     rw [hfwd (r - (p + 1)) (by omega) hem, hsu, φ.apply_symm_apply]
@@ -956,7 +954,7 @@ private theorem separating_aux
     have i1 : q₁[(p + 1) - 1]'(by omega) = q₁[p]'(by omega) :=
       getElem_eq_of_index_eq q₁ (by omega) _ _
     have hsym : s(q₁[(p + 1) - 1]'(by omega), q₁[p + 1]'(by omega))
-        = (φ.symm ⟨a, haK⟩).1 := by rw [hea, i1]
+        = (φ.symm ⟨a, haK⟩).val := by rw [hea, i1]
     have hsu : (⟨_, hem⟩ : H.edgeSet) = φ.symm ⟨a, haK⟩ := Subtype.ext hsym
     rw [hlst hem, hsu, φ.apply_symm_apply]
 
@@ -969,8 +967,8 @@ theorem cycle_config_separating
     (hX₁ : edgeAttachments φ (F \ {p₂}) ⊆ trackEdges q₁)
     (hX₂ : edgeAttachments φ (F \ {p₁}) ⊆ trackEdges q₂)
     {a b : V} (haK : a ∈ K) (hbK : b ∈ K)
-    (haq : (φ.symm ⟨a, haK⟩).1 ∈ trackEdges q₁)
-    (hbq : (φ.symm ⟨b, hbK⟩).1 ∈ trackEdges q₁)
+    (haq : (φ.symm ⟨a, haK⟩).val ∈ trackEdges q₁)
+    (hbq : (φ.symm ⟨b, hbK⟩).val ∈ trackEdges q₁)
     (hab : a ≠ b) (hnadj : ¬ G.Adj a b) :
     ∃ (Z R : List V) (j : ℕ) (α β t : V) (u : Fin n),
       CycleTriangleConfig G H K N p₁ Z R j α β t u ∧
@@ -982,7 +980,7 @@ theorem cycle_config_separating
   have hnee : φ.symm ⟨a, haK⟩ ≠ φ.symm ⟨b, hbK⟩ := by
     intro hh
     exact hab (congrArg Subtype.val (φ.symm.injective hh))
-  have hnoshare : ∀ v, v ∈ (φ.symm ⟨a, haK⟩).1 → v ∈ (φ.symm ⟨b, hbK⟩).1 → False := by
+  have hnoshare : ∀ v, v ∈ (φ.symm ⟨a, haK⟩).val → v ∈ (φ.symm ⟨b, hbK⟩).val → False := by
     intro v h1 h2
     apply hnadj
     have hlg : H.lineGraph.Adj (φ.symm ⟨a, haK⟩) (φ.symm ⟨b, hbK⟩) :=

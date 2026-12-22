@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
@@ -67,8 +68,8 @@ private theorem isPathFrom_odd_cut {G : SimpleGraph V} (hG : InF7 G)
   have h2P : x 2 ∉ P := by
     intro h2
     have h21 : x 2 ≠ x 1 := fun he => by have := hws.inj 2 (by omega) 1 (by omega) he; omega
-    exact wheelSystemA_no_z _
-      (hPint _ ((mem_interior_iff_of_pathFrom hP).mpr ⟨h2, h02.ne.symm, h21⟩))
+    exact wheelSystemA_no_nbr (hPint _ ((mem_interior_iff_of_pathFrom hP).mpr ⟨h2, h02.ne.symm,
+        h21⟩))
       (hzx 2 (by omega))
   have hS : IsPathFrom G (P.drop i) (P[i]'(by omega)) (x 1) :=
     ⟨isPathList_drop hPl (by omega),
@@ -103,10 +104,10 @@ private theorem isPathFrom_odd_cut {G : SimpleGraph V} (hG : InF7 G)
       · exact (hne he).elim
       · exact (hSmem a he).2.2
   have hC : IsHoleList G (z :: x 2 :: P.drop i) :=
-    isHoleList_cons_cons_drop hP hPint (fun a ha => wheelSystemA_no_z a ha)
+    isHoleList_cons_cons_drop hP hPint (fun a ha => wheelSystemA_no_nbr ha)
       (hzx 1 (by omega)) (hzx 2 (by omega)) hzP h2P (by omega) (by omega) hmax
   obtain ⟨k, hk⟩ := hBerge.even_of_isHoleList hC
-  simp only [holeLength, List.length_cons, List.length_drop] at hk
+  simp only [List.length_cons, List.length_drop] at hk
   refine ⟨hT, by simp only [List.length_cons, List.length_drop]; omega,
     ⟨k - 1, by simp only [pathLength, List.length_cons, List.length_drop]; omega⟩, hzP, hSmem⟩
 
@@ -165,7 +166,7 @@ theorem false_of_late_last_neighbour [Finite V] {G : SimpleGraph V} (hG : InF7 G
       · exact (hYx2 fun b hb => hc b (Or.inl hb)).elim
       · by_cases ha1 : a = x 1
         · exact Or.inr ha1
-        · exact (wheelSystemA_no_z a (hSA a he ha1) (hc z (Or.inr rfl)).symm).elim
+        · exact (wheelSystemA_no_nbr (hSA a he ha1) (hc z (Or.inr rfl)).symm).elim
     have hXP : Y ∪ {z} ⊆ {a : V | a ∈ x 0 :: x 2 :: P.drop i}ᶜ := by
       rintro a (ha | ha) hm
       · exact (hTout a hm).1 ha
@@ -185,7 +186,7 @@ theorem false_of_late_last_neighbour [Finite V] {G : SimpleGraph V} (hG : InF7 G
       intro a ha hc
       simp only [List.mem_cons] at ha
       rcases ha with rfl | rfl | he
-      · exact mem_of_head?_eq_some hP.2.1
+      · exact List.mem_of_mem_head? hP.2.1
       · exact (hYx2 hc).elim
       · exact (hSmem a he).1
     exact hcex (heightTwoConclusion_of_completeEdge hBerge hws hHyp hzY hP hPint hPlen

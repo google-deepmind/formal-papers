@@ -50,17 +50,17 @@ theorem triad_of_four_edge_track
     (h9 : PenultimateIncidence G H K φ Y y₁ y₂)
     {b b₁ b₂ u v : Fin n} {e₁ e₂ d₁ d₂ f₁ g : Sym2 (Fin n)}
     (hbV : b ∈ branchVertices H)
-    (he₁ : e₁ ∈ incidentEdges H b) (he₁X : e₁ ∈ extraEdges G H K φ Y y₁)
-    (he₂ : e₂ ∈ incidentEdges H b) (he₂X : e₂ ∈ extraEdges G H K φ Y y₂)
-    (hd₁ : d₁ ∈ incidentEdges H b₁) (hd₁X : d₁ ∈ extraEdges G H K φ Y y₂)
-    (hd₂ : d₂ ∈ incidentEdges H b₂) (hd₂X : d₂ ∈ extraEdges G H K φ Y y₁)
+    (he₁ : e₁ ∈ H.incidenceSet b) (he₁X : e₁ ∈ extraEdges G H K φ Y y₁)
+    (he₂ : e₂ ∈ H.incidenceSet b) (he₂X : e₂ ∈ extraEdges G H K φ Y y₂)
+    (hd₁ : d₁ ∈ H.incidenceSet b₁) (hd₁X : d₁ ∈ extraEdges G H K φ Y y₂)
+    (hd₂ : d₂ ∈ H.incidenceSet b₂) (hd₂X : d₂ ∈ extraEdges G H K φ Y y₁)
     (hf₁X : f₁ ∈ completeEdges G H K φ Y)
     (he₁eq : e₁ = s(b, b₁)) (he₂eq : e₂ = s(b, b₂))
     (hd₁eq : d₁ = s(b₁, v)) (hd₂eq : d₂ = s(b₂, v))
     (hf₁eq : f₁ = s(b₁, u))
     (hbb₁ : b ≠ b₁) (hbb₂ : b ≠ b₂)
     (hv₁ : v ≠ b₁) (hv₂ : v ≠ b₂) (hub : u ≠ b) (huv : u ≠ v)
-    (hg : g ∈ incidentEdges H v) (hgd₁ : g ≠ d₁) (hgd₂ : g ≠ d₂) :
+    (hg : g ∈ H.incidenceSet v) (hgd₁ : g ≠ d₁) (hgd₂ : g ≠ d₂) :
     Triad G H K φ Y b := by
   classical
   have h9swap : PenultimateIncidence G H K φ Y y₂ y₁ := by
@@ -70,10 +70,10 @@ theorem triad_of_four_edge_track
     · exact Or.inl h
     · exact Or.inr (Or.inr h)
     · exact Or.inr (Or.inl h)
-  have hd₁v : d₁ ∈ incidentEdges H v := ⟨hd₁.1, by rw [hd₁eq]; simp⟩
-  have hd₂v : d₂ ∈ incidentEdges H v := ⟨hd₂.1, by rw [hd₂eq]; simp⟩
-  have he₁b₁ : e₁ ∈ incidentEdges H b₁ := ⟨he₁.1, by rw [he₁eq]; simp⟩
-  have he₂b₂ : e₂ ∈ incidentEdges H b₂ := ⟨he₂.1, by rw [he₂eq]; simp⟩
+  have hd₁v : d₁ ∈ H.incidenceSet v := ⟨hd₁.1, by rw [hd₁eq]; simp⟩
+  have hd₂v : d₂ ∈ H.incidenceSet v := ⟨hd₂.1, by rw [hd₂eq]; simp⟩
+  have he₁b₁ : e₁ ∈ H.incidenceSet b₁ := ⟨he₁.1, by rw [he₁eq]; simp⟩
+  have he₂b₂ : e₂ ∈ H.incidenceSet b₂ := ⟨he₂.1, by rw [he₂eq]; simp⟩
   have hde₁ : d₁ = s(v, b₁) := hd₁eq.trans Sym2.eq_swap
   have hde₂ : d₂ = s(v, b₂) := hd₂eq.trans Sym2.eq_swap
   have hed₁ : e₁ = s(b₁, b) := he₁eq.trans Sym2.eq_swap

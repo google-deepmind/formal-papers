@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.LeftStarBanister.MinimalPath
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
@@ -20,7 +21,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.S
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.SelectedRungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.VertexClassification.ExactlyOneCase
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Facts about a minimal path from a left star
@@ -78,7 +78,7 @@ variable {V : Type*}
 theorem mem_far_side_of_mem_rung {G : SimpleGraph V} {A C B : Set V}
     {a b w : V} {p : List V} (h : IsRungOfStrip G A C B a p b)
     (hw : w ∈ p) (hwa : w ≠ a) : w ∈ B ∪ C := by
-  rcases rung_mem_strip h w hw with (hwA | hwB) | hwC
+  rcases IsRungOfStrip.mem_strip h w hw with (hwA | hwB) | hwC
   · exact (hwa (h.eq_left w hw hwA)).elim
   · exact Or.inl hwB
   · exact Or.inr hwC
@@ -93,7 +93,7 @@ theorem banister_rung_adj_iff {G : SimpleGraph V} {A C B : Set V}
   intro u hu w hw
   constructor
   · intro hadj
-    have hwS := rung_mem_strip hr w hw
+    have hwS := IsRungOfStrip.mem_strip hr w hw
     by_cases hua : u = a₀
     · subst u
       refine Or.inl ⟨rfl, ?_⟩
@@ -115,12 +115,6 @@ theorem banister_rung_adj_iff {G : SimpleGraph V} {A C B : Set V}
     rcases h with h | h
     · exact h.1 ▸ h.2 ▸ hLS.complete _ hr.left_mem
     · exact h.1 ▸ h.2 ▸ hRS.complete _ hr.right_mem
-
-/-- Two entries of a list at equal indices are equal. -/
-theorem getElem_eq_getElem_of_eq {W : Type*} (p : List W) {i j : ℕ}
-    (hi : i < p.length) (hj : j < p.length) (hij : i = j) : p[i]'hi = p[j]'hj := by
-  subst j
-  rfl
 
 /-- The last neighbour of `v` on a nonempty finite stretch of a path. -/
 theorem exists_max_adj_on_list {G : SimpleGraph V} (v : V) (p : List V)
@@ -165,44 +159,6 @@ theorem exists_min_adj_on_list {G : SimpleGraph V} (v : V) (p : List V)
     simp only [I, Finset.mem_filter, Finset.mem_range]
     exact ⟨hj, hj, hjadj⟩
   exact (not_lt_of_ge (Finset.min'_le I j hjI)) hjk
-
-/-- A vertex lies in `p.drop i` if and only if it is `p[j]` for some `j ≥ i`. -/
-theorem mem_drop_with_index {W : Type*} (p : List W) (i : ℕ) {x : W} :
-    x ∈ p.drop i ↔ ∃ (j : ℕ) (hj : j < p.length), i ≤ j ∧ p[j]'hj = x := by
-  constructor
-  · intro hx
-    obtain ⟨k, hk, hkx⟩ := List.mem_iff_getElem.mp hx
-    rw [List.length_drop] at hk
-    refine ⟨i + k, by omega, by omega, ?_⟩
-    rw [← hkx, List.getElem_drop]
-  · rintro ⟨j, hj, hij, rfl⟩
-    have hk : j - i < (p.drop i).length := by
-      rw [List.length_drop]
-      omega
-    have hm := List.getElem_mem hk
-    have heq : (p.drop i)[j - i]'hk = p[j]'hj := by
-      simp only [List.getElem_drop]
-      congr 1
-      omega
-    rwa [heq] at hm
-
-/-- Dropping the first `i` vertices of a path gives a path from `p[i]` to the last vertex. -/
-theorem isPathFrom_drop_to_last {G : SimpleGraph V} {p : List V} {u v : V}
-    (hp : IsPathFrom G p u v) (i : ℕ) (hi : i < p.length) :
-    IsPathFrom G (p.drop i) (p[i]'hi) v := by
-  refine ⟨isPathList_drop hp.isPathList hi, ?_, ?_⟩
-  · rw [List.head?_drop, List.getElem?_eq_getElem hi]
-  · rw [List.getLast?_drop, ite_eq_right (by omega)]
-    exact hp.getLast?_eq
-
-/-- Keeping the first `i + 1` vertices of a path gives a path from the first vertex to `p[i]`. -/
-theorem isPathFrom_take_to_index {G : SimpleGraph V} {p : List V} {u v : V}
-    (hp : IsPathFrom G p u v) (i : ℕ) (hi : i < p.length) :
-    IsPathFrom G (p.take (i + 1)) u (p[i]'hi) := by
-  refine ⟨isPathList_take hp.isPathList (by omega), ?_, ?_⟩
-  · simpa [List.head?_take] using hp.head?_eq
-  · have h := getLast?_slice p (i := 0) (j := i) (by omega) hi
-    simpa using h
 
 /-- Extracts the pair `(σ 0, σ 1)` as either `(0, 1)` or `(1, 0)` when neither maps to `2`. -/
 private theorem equiv_fin3_pair_of_ne_two (σ : Equiv.Perm (Fin 3)) (h0 : σ 0 ≠ 2) (h1 : σ 1 ≠ 2) :
@@ -459,7 +415,7 @@ private theorem suffix_avoids_banister_and_anticomplete [Finite V]
       exact hmax (i + 1) (by omega) (by omega) ⟨by omega, hnext, Or.inr
         ⟨f[i]'hilt, hmem, fun hc => hb₀ (hc ▸ List.getElem_mem hilt),
           (path_adj_succ hfpath.isPathList hnext).symm⟩⟩
-    · have hik : (f[i]'hilt) = fk := (getElem_eq_getElem_of_eq f hilt (by omega) (by omega)).trans
+    · have hik : (f[i]'hilt) = fk := (getElem_eq_of_index_eq f (by omega) hilt (by omega)).trans
         hflast
       rw [hik]
       intro hmem
@@ -474,11 +430,11 @@ private theorem suffix_avoids_banister_and_anticomplete [Finite V]
     (eq_or_lt_of_le hij).elim (fun he => he ▸ hfiR)
       (fun hlt hmem => hmax j hlt (by omega) ⟨by omega, hj, Or.inl hmem⟩)
   have hfS : ∀ w ∈ f.drop i, w ∈ f := fun w hw => (List.drop_sublist i f).subset hw
-  have hfiS : (f[i]'hilt) ∈ f.drop i := (mem_drop_with_index f i).mpr ⟨i, hilt, le_rfl, rfl⟩
+  have hfiS : (f[i]'hilt) ∈ f.drop i := (mem_drop_iff_exists_le_getElem).mpr ⟨i, hilt, le_rfl, rfl⟩
   have hfkS : fk ∈ f.drop i :=
-    (mem_drop_with_index f i).mpr ⟨f.length - 1, by omega, by omega, hflast⟩
+    (mem_drop_iff_exists_le_getElem).mpr ⟨f.length - 1, by omega, by omega, hflast⟩
   have hFK : {w : V | w ∈ f.drop i} ⊆ (staircaseVertices A C B R₀)ᶜ := fun w hw hmem => by
-    obtain ⟨k, hk, hik, hkw⟩ := (mem_drop_with_index f i).mp hw
+    obtain ⟨k, hk, hik, hkw⟩ := (mem_drop_iff_exists_le_getElem).mp hw
     exact hmem.elim (fun hR => hno k hk hik (hkw ▸ hR)) (hfVS w (hfS w hw))
   obtain ⟨x0, hx0R₀, hx0ne, hx0adj⟩ := hBi'.resolve_left hfiR
   have hx0att : x0 ∈ attachments G {w : V | w ∈ f.drop i} (staircaseVertices A C B R₀) :=
@@ -505,7 +461,7 @@ private theorem suffix_avoids_banister_and_anticomplete [Finite V]
   · have huf : u ∈ f := hfS u (hRsub u (isPathFrom_ends_mem hRpath).1)
     rcases hcase with ⟨hls, -, -⟩ | ⟨hrs', -, -⟩
     · obtain ⟨k, hk, hik, hkw⟩ :=
-        (mem_drop_with_index f i).mp (hRsub u (isPathFrom_ends_mem hRpath).1)
+        (mem_drop_iff_exists_le_getElem).mp (hRsub u (isPathFrom_ends_mem hRpath).1)
       have : k = 0 := (List.Nodup.getElem_inj_iff hfpath.nodup).mp
         (by rw [hkw, hf₁uniq u huf hls, hf0])
       omega
@@ -643,12 +599,12 @@ private theorem formPrism_step_banister_third {G : SimpleGraph V} {A C B : Set V
     (hban.isRightStar.complete b₂ hr₂.right_mem).symm
     (fun e => Set.disjoint_left.mp hAB (e ▸ hr₁.left_mem) hr₁.right_mem)
     (fun e => Set.disjoint_left.mp hAB (e ▸ hr₁.left_mem) hr₂.right_mem)
-    (fun e => hban.notMem b₀ hb₀R₀ (e ▸ rung_mem_strip hr₁ a₁ ha₁R₁))
+    (fun e => hban.notMem b₀ hb₀R₀ (e ▸ IsRungOfStrip.mem_strip hr₁ a₁ ha₁R₁))
     (fun e => Set.disjoint_left.mp hAB (e ▸ hr₂.left_mem) hr₁.right_mem)
     (fun e => Set.disjoint_left.mp hAB (e ▸ hr₂.left_mem) hr₂.right_mem)
-    (fun e => hban.notMem b₀ hb₀R₀ (e ▸ rung_mem_strip hr₂ a₂ ha₂R₂))
-    (fun e => hban.notMem a₀ ha₀R₀ (e ▸ rung_mem_strip hr₁ b₁ hb₁R₁))
-    (fun e => hban.notMem a₀ ha₀R₀ (e ▸ rung_mem_strip hr₂ b₂ hb₂R₂))
+    (fun e => hban.notMem b₀ hb₀R₀ (e ▸ IsRungOfStrip.mem_strip hr₂ a₂ ha₂R₂))
+    (fun e => hban.notMem a₀ ha₀R₀ (e ▸ IsRungOfStrip.mem_strip hr₁ b₁ hb₁R₁))
+    (fun e => hban.notMem a₀ ha₀R₀ (e ▸ IsRungOfStrip.mem_strip hr₂ b₂ hb₂R₂))
     (fun e => hban.isRightStar.anticomplete a₁ (Or.inl hr₁.left_mem)
       (e ▸ hban.isLeftStar.complete a₁ hr₁.left_mem))
     hr₁.isPathFrom hr₂.isPathFrom hban.isPathFrom hcross₁₂ hcross₁₀ hcross₂₀
@@ -683,8 +639,8 @@ private theorem not_adj_last_second_rung [Finite V]
   let KP : Set V := {z : V | z ∈ R₁} ∪ {z : V | z ∈ R₂} ∪ {z : V | z ∈ R₀}
   have hfknotK : fk ∉ KP := by
     rintro ((h | h) | h)
-    · exact hFout (hFeq ▸ hfkmem) (rung_mem_strip hr₁ fk h)
-    · exact hFout (hFeq ▸ hfkmem) (rung_mem_strip hr₂ fk h)
+    · exact hFout (hFeq ▸ hfkmem) (IsRungOfStrip.mem_strip hr₁ fk h)
+    · exact hFout (hFeq ▸ hfkmem) (IsRungOfStrip.mem_strip hr₂ fk h)
     · exact hdisj fk hfkmem h
   have hx₁att : x₁ ∈ attachments G ({fk} : Set V) KP := ⟨Or.inl (Or.inl hx₁R₁), fk, rfl, hfkx₁.symm⟩
   have hvatt : v ∈ attachments G ({fk} : Set V) KP := ⟨Or.inl (Or.inr hvR₂), fk, rfl, hfkv.symm⟩
@@ -693,21 +649,21 @@ private theorem not_adj_last_second_rung [Finite V]
     rintro (h | h | h | h | h)
     · exact hR₁R₂ v (h hvatt) hvR₂
     · exact hR₁R₂ x₁ hx₁R₁ (h hx₁att)
-    · exact hban.notMem x₁ (h hx₁att) (rung_mem_strip hr₁ x₁ hx₁R₁)
+    · exact hban.notMem x₁ (h hx₁att) (IsRungOfStrip.mem_strip hr₁ x₁ hx₁R₁)
     · have hx := h hx₁att
       simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
         Matrix.cons_val_two, Matrix.tail_cons, Set.mem_insert_iff, Set.mem_singleton_iff] at hx
       rcases hx with e | e | e
       · exact hx₁ne e
       · exact hR₁R₂ x₁ hx₁R₁ (e ▸ ha₂R₂)
-      · exact hban.notMem a₀ ha₀R₀ (e ▸ rung_mem_strip hr₁ x₁ hx₁R₁)
+      · exact hban.notMem a₀ ha₀R₀ (e ▸ IsRungOfStrip.mem_strip hr₁ x₁ hx₁R₁)
     · have hv' := h hvatt
       simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
         Matrix.cons_val_two, Matrix.tail_cons, Set.mem_insert_iff, Set.mem_singleton_iff] at hv'
       rcases hv' with e | e | e
       · exact hR₁R₂ b₁ hb₁R₁ (e ▸ hvR₂)
       · exact hfkb₂ (e ▸ hfkv)
-      · exact hban.notMem b₀ hb₀R₀ (e ▸ rung_mem_strip hr₂ v hvR₂)
+      · exact hban.notMem b₀ hb₀R₀ (e ▸ IsRungOfStrip.mem_strip hr₂ v hvR₂)
   have hR₀nbr : ∃ z ∈ R₀, G.Adj fk z := by
     by_contra hn
     push Not at hn
@@ -736,16 +692,16 @@ private theorem not_adj_last_second_rung [Finite V]
     have hx₁N : x₁ ∈ G.neighborSet fk ∩ staircaseVertices A C B R₀ :=
       ⟨hfkx₁, Or.inr (hx₁BC.elim (fun h => Or.inl (Or.inr h)) Or.inr)⟩
     have hvN : v ∈ G.neighborSet fk ∩ staircaseVertices A C B R₀ :=
-      ⟨hfkv, Or.inr (rung_mem_strip hr₂ v hvR₂)⟩
+      ⟨hfkv, Or.inr (IsRungOfStrip.mem_strip hr₂ v hvR₂)⟩
     rcases hminor.2 with h | h | h | h
     · exact hban.notMem z hzR₀ (h hzN)
-    · exact hban.notMem x₁ (h hx₁N) (rung_mem_strip hr₁ x₁ hx₁R₁)
+    · exact hban.notMem x₁ (h hx₁N) (IsRungOfStrip.mem_strip hr₁ x₁ hx₁R₁)
     · rcases h hx₁N with hxA | hxa₀
       · exact hx₁BC.elim (Set.disjoint_left.mp hAB hxA) (Set.disjoint_left.mp hAC hxA)
-      · exact hban.notMem a₀ ha₀R₀ (hxa₀ ▸ rung_mem_strip hr₁ x₁ hx₁R₁)
+      · exact hban.notMem a₀ ha₀R₀ (hxa₀ ▸ IsRungOfStrip.mem_strip hr₁ x₁ hx₁R₁)
     · rcases h hvN with hvB | hvb₀
       · exact hfkb₂ (hr₂.eq_right v hvR₂ hvB ▸ hfkv)
-      · exact hban.notMem b₀ hb₀R₀ (hvb₀ ▸ rung_mem_strip hr₂ v hvR₂)
+      · exact hban.notMem b₀ hb₀R₀ (hvb₀ ▸ IsRungOfStrip.mem_strip hr₂ v hvR₂)
   · exact hnomajor fk (hFeq ▸ hfkmem) hi.1
   · rcases hi with hleft | hright
     · obtain ⟨y, hy, hfky⟩ := hfkatt
@@ -768,21 +724,21 @@ private theorem not_localForPrism_of_step_attachments
   rintro (h | h | h | h | h)
   · exact hR₁R₂ a₂ (h ha₂S) ha₂R₂
   · exact hR₁R₂ x₁ hx₁R₁ (h hx₁S)
-  · exact hban.notMem x₁ (h hx₁S) (rung_mem_strip hr₁ x₁ hx₁R₁)
+  · exact hban.notMem x₁ (h hx₁S) (IsRungOfStrip.mem_strip hr₁ x₁ hx₁R₁)
   · have hx := h hx₁S
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
       Matrix.cons_val_two, Matrix.tail_cons, Set.mem_insert_iff, Set.mem_singleton_iff] at hx
     rcases hx with e | e | e
     · exact hx₁ne e
     · exact hR₁R₂ x₁ hx₁R₁ (e ▸ ha₂R₂)
-    · exact hban.notMem a₀ ha₀R₀ (e ▸ rung_mem_strip hr₁ x₁ hx₁R₁)
+    · exact hban.notMem a₀ ha₀R₀ (e ▸ IsRungOfStrip.mem_strip hr₁ x₁ hx₁R₁)
   · have ha := h ha₂S
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
       Matrix.cons_val_two, Matrix.tail_cons, Set.mem_insert_iff, Set.mem_singleton_iff] at ha
     rcases ha with e | e | e
     · exact Set.disjoint_left.mp hAB (e ▸ hr₂.left_mem) hr₁.right_mem
     · exact Set.disjoint_left.mp hAB (e ▸ hr₂.left_mem) hr₂.right_mem
-    · exact hban.notMem b₀ hb₀R₀ (e ▸ rung_mem_strip hr₂ a₂ ha₂R₂)
+    · exact hban.notMem b₀ hb₀R₀ (e ▸ IsRungOfStrip.mem_strip hr₂ a₂ ha₂R₂)
 
 /-- No vertex of `f` other than `f₁` is adjacent to `a₂`. -/
 private theorem not_adj_tail_second_rung_left [Finite V]
@@ -817,19 +773,19 @@ private theorem not_adj_tail_second_rung_left [Finite V]
   have hjpos : 1 ≤ j :=
     (Nat.eq_zero_or_pos j).elim (fun h0 => (huf₁ (by subst h0; exact hju.symm.trans hf0)).elim) id
   have hfS : ∀ w ∈ f.drop j, w ∈ f := fun w hw => (List.drop_sublist j f).subset hw
-  have hfjS : f[j]'hj ∈ f.drop j := (mem_drop_with_index f j).mpr ⟨j, hj, le_rfl, rfl⟩
-  have hfkS : fk ∈ f.drop j := (mem_drop_with_index f j).mpr
+  have hfjS : f[j]'hj ∈ f.drop j := (mem_drop_iff_exists_le_getElem).mpr ⟨j, hj, le_rfl, rfl⟩
+  have hfkS : fk ∈ f.drop j := (mem_drop_iff_exists_le_getElem).mpr
     ⟨f.length - 1, by omega, by omega, getElem_last_of_getLast? hfpath.getLast?_eq hpos⟩
   have htail_ne_f₁ : ∀ w ∈ f.drop j, w ≠ f₁ := fun w hw heq => by
-    obtain ⟨r, hr, hjr, hrw⟩ := (mem_drop_with_index f j).mp hw
+    obtain ⟨r, hr, hjr, hrw⟩ := (mem_drop_iff_exists_le_getElem).mp hw
     have : r = 0 := (List.Nodup.getElem_inj_iff hfpath.nodup).mp (by rw [hrw, heq, hf0])
     omega
   let KP : Set V := {z : V | z ∈ R₁} ∪ {z : V | z ∈ R₂} ∪ {z : V | z ∈ R₀}
   let FT : Set V := {w : V | w ∈ f.drop j}
   have hFTK : FT ⊆ KPᶜ := by
     rintro w hw ((h | h) | h)
-    · exact hFout (hFeq ▸ hfS w hw) (rung_mem_strip hr₁ w h)
-    · exact hFout (hFeq ▸ hfS w hw) (rung_mem_strip hr₂ w h)
+    · exact hFout (hFeq ▸ hfS w hw) (IsRungOfStrip.mem_strip hr₁ w h)
+    · exact hFout (hFeq ▸ hfS w hw) (IsRungOfStrip.mem_strip hr₂ w h)
     · exact hdisj w (hfS w hw) h
   have hFTconn : ConnectedSet G FT :=
     connectedSet_setOf_mem_of_isPathList (isPathList_drop hfpath.isPathList hj)
@@ -866,13 +822,13 @@ private theorem not_adj_tail_second_rung_left [Finite V]
       (attachments G FT (staircaseVertices A C B R₀)) := by
     rintro (h | h | h | h)
     · exact hban.notMem b₀ hb₀R₀ (h hb₀att)
-    · exact hban.notMem x₁ (h hx₁attK) (rung_mem_strip hr₁ x₁ hx₁R₁)
+    · exact hban.notMem x₁ (h hx₁attK) (IsRungOfStrip.mem_strip hr₁ x₁ hx₁R₁)
     · rcases h hx₁attK with hxA | hxa₀
       · exact hx₁BC.elim (Set.disjoint_left.mp hAB hxA) (Set.disjoint_left.mp hAC hxA)
-      · exact hban.notMem a₀ ha₀R₀ (hxa₀ ▸ rung_mem_strip hr₁ x₁ hx₁R₁)
+      · exact hban.notMem a₀ ha₀R₀ (hxa₀ ▸ IsRungOfStrip.mem_strip hr₁ x₁ hx₁R₁)
     · rcases h ha₂attK with haB | hab₀
       · exact Set.disjoint_left.mp hAB hr₂.left_mem haB
-      · exact hban.notMem b₀ hb₀R₀ (hab₀ ▸ rung_mem_strip hr₂ a₂ ha₂R₂)
+      · exact hban.notMem b₀ hb₀R₀ (hab₀ ▸ IsRungOfStrip.mem_strip hr₂ a₂ ha₂R₂)
   rcases major_or_banister_or_star_path_of_not_local G hG hK4 hprism hbreaker A C B a₀ b₀ R₀ hK
       FT hFTstair hFTconn hstairNotlocal with
     ⟨w, hw, hwmaj⟩ | ⟨_, q, _, hQsub, hQban, -⟩ | ⟨p, _, _, hQsub, hQpath, hcase⟩

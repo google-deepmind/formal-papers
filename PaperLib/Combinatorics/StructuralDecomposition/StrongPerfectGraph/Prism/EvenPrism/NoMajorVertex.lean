@@ -16,7 +16,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.RungParity
 import Mathlib.Tactic.Lemma
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # No major vertex when the third path is avoided
@@ -173,7 +172,7 @@ theorem not_major_of_no_attachment_in_third (G : SimpleGraph V) (hG : IsBerge G)
     hole_through_vertex_and_third_rung G a b R K hprism hK v (hFK hv) hvR2 hva0 hvb1
   have heven2 : Even (pathLength (R 2)) := by
     have := hG.even_of_isHoleList hhole
-    simp only [holeLength, List.length_append, List.length_cons, List.length_nil] at this
+    simp only [List.length_append, List.length_cons, List.length_nil] at this
     rw [length_eq_pathLength_add_one hP2.1] at this
     rcases this with ⟨k, hk⟩
     exact ⟨k - 2, by omega⟩

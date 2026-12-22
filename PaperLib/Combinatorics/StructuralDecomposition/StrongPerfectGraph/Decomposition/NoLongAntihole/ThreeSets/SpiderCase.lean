@@ -123,7 +123,7 @@ private theorem legs_even [Finite V] (G : SimpleGraph V) (hG : InF11 G) (X : Fin
     · exact hsub l₁ w h
     · exact hsub l₂ w (hSinP2 w h)
   have hvne : v l₁ ≠ v l₂ :=
-    (hcr l₁ l₂ hl (v l₁) (mem_of_head?_eq_some hp1.2.1) (v l₂) (mem_of_head?_eq_some hp2.2.1)
+    (hcr l₁ l₂ hl (v l₁) (List.mem_of_mem_head? hp1.2.1) (v l₂) (List.mem_of_mem_head? hp2.2.1)
       (hune l₁).symm (hune l₂).symm).1
   have heven := even_length_of_unique_ends G hG (X l₁) (X l₂)
     (hXdisj l₁ l₂ hl) (hXanti l₁) (hXanti l₂) (hXcomp l₁ l₂ hl)

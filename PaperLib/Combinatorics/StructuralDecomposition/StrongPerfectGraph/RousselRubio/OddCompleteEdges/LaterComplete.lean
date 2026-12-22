@@ -57,7 +57,7 @@ private theorem odd_W_edges [Finite V] {G : SimpleGraph V} {z : V} (c : EvenEdge
       have hiv : b.qY[i]'(lt_trans hit t.t₀_lt_length) = v := by
         simpa only [List.getElem_take] using he
       exact hiv ▸ t.adj_getElem_of_lt i hit
-  have hxX : b.x₁ ∈ c.X := (b.mem_qX_iff _).mp (mem_of_head?_eq_some b.head?_qX_eq)
+  have hxX : b.x₁ ∈ c.X := (b.mem_qX_iff _).mp (List.mem_of_mem_head? b.head?_qX_eq)
   have hxY : b.x₁ ∉ c.Y := fun hy => Set.disjoint_left.mp (AntipathBlocks.disjoint b) hxX hy
   have hxW : b.x₁ ∉ firstMissSet b t := by
     rintro (hx | hx)
@@ -149,7 +149,7 @@ theorem exists_later_complete_vertex [Finite V] {G : SimpleGraph V} {z : V} (c :
   have hnot := not_vertexComplete_last_neighbour c hfirst b last h5
   have hnotW : ¬ VertexComplete G (c.core.p[last.h]'last.h_lt_length) (firstMissSet b t) :=
     fun h => hnot (fun v hv => h v (Or.inl hv))
-  have hxX : b.x₁ ∈ c.X := (b.mem_qX_iff _).mp (mem_of_head?_eq_some b.head?_qX_eq)
+  have hxX : b.x₁ ∈ c.X := (b.mem_qX_iff _).mp (List.mem_of_mem_head? b.head?_qX_eq)
   have hp0 := getElem_zero_of_head? c.core.isPathFrom.head?_eq
     (path_length_pos c.core.isPathFrom.isPathList)
   have heven : Even (completePathEdges G (firstMissSet b t)

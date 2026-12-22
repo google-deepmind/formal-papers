@@ -14,7 +14,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.A
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.KiteTail
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.TailNeighbour.BasicFacts
 import Mathlib.Algebra.Order.Ring.Star
 import Mathlib.Tactic.TypeStar
@@ -116,7 +115,7 @@ private theorem exists_odd_antipath_in_hub {V : Type*} {G : SimpleGraph V}
       (by simp only [List.length_cons, List.length_nil]; omega)
   have hLYodd : Odd (pathLength LY) := by
     have hmod := Nat.even_iff.mp (hBerge.even_of_isHoleList_compl hhole)
-    simp only [holeLength, List.length_append, List.length_cons, List.length_nil] at hmod
+    simp only [List.length_append, List.length_cons, List.length_nil] at hmod
     rw [Nat.odd_iff]
     simp only [pathLength]
     omega
@@ -169,7 +168,7 @@ theorem pathLength_ne_two_from_next_term
   have hza : z ≠ a := fun h => (by simpa [h] using hcon a (Or.inl haA) : ¬ G.Adj y z) hzy.symm
   have hzrne : z ≠ r := fun h => (by simpa [h] using hcon r (Or.inl hrA) : ¬ G.Adj y z) hzy.symm
   obtain ⟨LY, hLY, hLYint, hLYodd⟩ := exists_odd_antipath_in_hub hBerge
-    (wheel_hub_anticonnected (tail_isWheel hT)) hqa har hqr hqrne hza hzrne
+    (IsWheel.anticonnected (IsTail.isWheel hT)) hqa har hqr hqrne hza hzrne
     (hzA r hrA) (fun h => hzA a haA h.symm) (hzXq _ (Or.inr rfl))
     (fun h => hqYy (Or.inl h)) (fun h => Set.disjoint_left.mp hAY haA h)
     (fun w hw => hzYy w (Or.inl hw)) hr hqY (hRnc a (by simp) har.ne)

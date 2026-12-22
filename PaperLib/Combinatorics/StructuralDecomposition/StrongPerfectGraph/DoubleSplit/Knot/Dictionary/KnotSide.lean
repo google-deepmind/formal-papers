@@ -15,7 +15,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleS
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.Labels
 import Mathlib.Tactic.Lemma
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Local and resolving sets of a knot with short antipaths
@@ -312,14 +311,14 @@ private lemma knot_triangle_is_corner (G : SimpleGraph V) (P₁ P₂ Q₁ Q₂ :
     · exact noEdge2 r s hr hs hrs
     · exact noEdge2 s t hs ht hst
     · exact noEdge2 s t hs ht hst
-  rcases kind (u : V) u.2 with cU | cU <;> rcases kind (v : V) v.2 with cZ | cZ <;>
-    rcases kind (w : V) w.2 with cW | cW
-  · exact (pairwise _ _ _ cU cZ w.2 huv hwu.symm hvw).elim
-  · exact (pairwise _ _ _ cU cZ w.2 huv hwu.symm hvw).elim
-  · exact (pairwise _ _ _ cU cW v.2 hwu.symm huv hvw.symm).elim
+  rcases kind (u : V) u.property with cU | cU <;> rcases kind (v : V) v.property with cZ | cZ <;>
+    rcases kind (w : V) w.property with cW | cW
+  · exact (pairwise _ _ _ cU cZ w.property huv hwu.symm hvw).elim
+  · exact (pairwise _ _ _ cU cZ w.property huv hwu.symm hvw).elim
+  · exact (pairwise _ _ _ cU cW v.property hwu.symm huv hvw.symm).elim
   · exact knot_corner_of_one_path_two_antipath ha₁b₁ ha₂b₂ hnQ₁ hnQ₂ p1x p1y p2a p2b
       cU cZ cW huv hwu.symm hvw
-  · exact (pairwise _ _ _ cZ cW u.2 hvw huv.symm hwu).elim
+  · exact (pairwise _ _ _ cZ cW u.property hvw huv.symm hwu).elim
   · rw [triple_swap12]
     exact knot_corner_of_one_path_two_antipath ha₁b₁ ha₂b₂ hnQ₁ hnQ₂ p1x p1y p2a p2b
       cZ cU cW huv.symm hvw hwu.symm
@@ -600,7 +599,8 @@ private lemma localForKnot_of_flat_component {G : SimpleGraph V} {P₁ P₂ Q₁
   · exact pathLocal1 fun z hz => False.elim (by
       have h1 : (⟨z, hX hz⟩ : ↥K) ∈ {v : ↥K | (v : V) ∈ X} := hz; rw [hempty] at h1; exact h1)
   · have hAkind : (A : V) ∈ P₁ ∨ (A : V) ∈ P₂ ∨ (A : V) ∈ Q₁ ∨ (A : V) ∈ Q₂ := by
-      have hAmem := hK.subset A.2; simp only [Set.mem_union, Set.mem_ofPred_eq] at hAmem; tauto
+      have hAmem := hK.subset A.property;
+          simp only [Set.mem_union, Set.mem_ofPred_eq] at hAmem; tauto
     rcases hAkind with h | h | h | h
     · refine pathLocal1 fun z hz => ?_
       have hall : ∀ B : ↥K, Relation.ReflTransGen (FlatAdj (G.induce K)) A B → (B : V) ∈ P₁ := by

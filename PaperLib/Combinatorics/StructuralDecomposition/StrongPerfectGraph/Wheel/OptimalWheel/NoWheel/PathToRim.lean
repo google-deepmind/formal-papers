@@ -8,8 +8,6 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.KiteTail
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
@@ -19,9 +17,7 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathToFirstTarget
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.NoWheel.PathPrefix
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.NoWheel.RimRemainder
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.NoWheel.ThirdVertexNeighbours
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A path from the tail to the rim
@@ -47,38 +43,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {V : Type*} {G : SimpleGraph V}
-
-/-- Let `G` be in `F₈` with no balanced skew partition, and let `(C, Y)` be an optimal wheel.
-Suppose the `Y`-complete edges of the rim are exactly the edges of two triples `x₀-z-x₁` and
-`c₁-c₂-c₃` of consecutive rim vertices. Let `T = z-y-v₁-w` be a path from `z` to a rim vertex `w ∉
-{z, x₀, x₁}`, avoiding `x₀` and `x₁`, with `y` and `v₁` not in `Y` and not `Y`-complete. Suppose `y`
-is not adjacent to both `x₀` and `x₁`, and has no rim neighbour outside `{z, x₀, x₁}`. Then no rim
-neighbour of `v₁` outside `{z, x₀, x₁}` is `Y`-complete. -/
-theorem not_vertexComplete_of_adj_third_vertex_short [Finite V] (G : SimpleGraph V) (hG : InF8 G)
-    (hbsp : ¬ AdmitsBalancedSkewPartition G)
-    (C : List V) (Y : Set V) (hopt : OptimalWheel G C Y)
-    (x₀ z x₁ c₁ c₂ c₃ : V) (k d : ℕ)
-    (hd2 : 2 ≤ d) (hdn : d + 2 ≤ C.length)
-    (hpre1 : [x₀, z, x₁] <+: C.rotate k)
-    (hpre2 : [c₁, c₂, c₃] <+: C.rotate (k + d))
-    (h0Y : VertexComplete G x₀ Y) (hzY : VertexComplete G z Y)
-    (h1Y : VertexComplete G x₁ Y) (hc1Y : VertexComplete G c₁ Y)
-    (hc2Y : VertexComplete G c₂ Y) (hc3Y : VertexComplete G c₃ Y)
-    (hnb : IsRimNeighbours G C z x₀ x₁) (hnbc : IsRimNeighbours G C c₂ c₁ c₃)
-    (hexh : ∀ u v : V, u ∈ C → v ∈ C → EdgeComplete G Y u v →
-      ({u, v} : Set V) = {x₀, z} ∨ ({u, v} : Set V) = {z, x₁} ∨
-      ({u, v} : Set V) = {c₁, c₂} ∨ ({u, v} : Set V) = {c₂, c₃})
-    (T : List V) (y v₁ w : V) (hTeq : T = [z, y, v₁, w])
-    (hpath : IsPathFrom G T z w)
-    (hwA : w ∈ ({q : V | q ∈ C} \ ({z, x₀, x₁} : Set V)))
-    (havoid : ∀ v ∈ T, v ≠ x₀ ∧ v ≠ x₁)
-    (hint : ∀ v ∈ interior T, v ∉ Y ∧ ¬ VertexComplete G v Y)
-    (h3 : VertexAnticomplete G y ({q : V | q ∈ C} \ ({z, x₀, x₁} : Set V)))
-    (u : V) (hu : u ∈ ({q : V | q ∈ C} \ ({z, x₀, x₁} : Set V)))
-    (huadj : G.Adj v₁ u) :
-    ¬ VertexComplete G u Y :=
-  not_vertexComplete_of_adj_third_vertex G hG hbsp C Y hopt x₀ z x₁ c₁ c₂ c₃ k d hd2 hdn hpre1 hpre2
-    h0Y hzY h1Y hc1Y hc2Y hc3Y hnb hnbc hexh T y v₁ w hTeq hpath hwA havoid hint h3 u hu huadj
 
 /-- The constructed path `z :: P₀` has length at least four. -/
 private theorem tail_path_length_ge_four {G : SimpleGraph V} {C : List V} {Y : Set V}

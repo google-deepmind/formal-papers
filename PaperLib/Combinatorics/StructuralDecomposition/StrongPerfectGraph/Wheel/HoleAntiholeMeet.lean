@@ -95,16 +95,14 @@ private theorem exists_rotate_adj_pair {G : SimpleGraph V} {C : List V}
   rcases (hC.adj_iff hi hj).mp hxy with h | h
   · refine ⟨i, fun h0 h1 => Or.inl ⟨?_, ?_⟩⟩
     · simp only [List.getElem_rotate]
-      exact getElem_congr_idx C _ hi
-        (by rw [Nat.zero_add, Nat.mod_eq_of_lt hi])
+      exact getElem_eq_of_index_eq C (by rw [Nat.zero_add, Nat.mod_eq_of_lt hi]) _ hi
     · simp only [List.getElem_rotate]
-      exact getElem_congr_idx C _ hj (by rw [Nat.add_comm]; exact h.symm)
+      exact getElem_eq_of_index_eq C (by rw [Nat.add_comm]; exact h.symm) _ hj
   · refine ⟨j, fun h0 h1 => Or.inr ⟨?_, ?_⟩⟩
     · simp only [List.getElem_rotate]
-      exact getElem_congr_idx C _ hj
-        (by rw [Nat.zero_add, Nat.mod_eq_of_lt hj])
+      exact getElem_eq_of_index_eq C (by rw [Nat.zero_add, Nat.mod_eq_of_lt hj]) _ hj
     · simp only [List.getElem_rotate]
-      exact getElem_congr_idx C _ hi (by rw [Nat.add_comm]; exact h.symm)
+      exact getElem_eq_of_index_eq C (by rw [Nat.add_comm]; exact h.symm) _ hi
 
 /-! ### Deleting a vertex from a hole -/
 
@@ -135,7 +133,7 @@ private theorem antipath_through {K : SimpleGraph V} {D : List V} (hD : IsHoleLi
     intro h
     apply hab
     rw [← hiaa, ← hibb]
-    exact getElem_congr_idx (D.rotate r) hia hib h
+    exact getElem_eq_of_index_eq (D.rotate r) h hia hib
   -- the interior of the deleted hole
   have hint : ∀ u ∈ interior (D.rotate r).tail, u ∈ D ∧ u ≠ z ∧ ¬ K.Adj z u := by
     intro u hu
@@ -149,8 +147,8 @@ private theorem antipath_through {K : SimpleGraph V} {D : List V} (hD : IsHoleLi
         refine (hole_adj_head_iff hR hR5 hm).mp ?_
         rw [hR0, hmu]; exact hadj
       rcases this with h | h
-      · exact hu1 (by rw [← hmu]; exact getElem_congr_idx _ hm (by omega) h)
-      · exact hu2 (by rw [← hmu]; exact getElem_congr_idx _ hm (by omega) h)
+      · exact hu1 (by rw [← hmu]; exact getElem_eq_of_index_eq _ h hm (by omega))
+      · exact hu2 (by rw [← hmu]; exact getElem_eq_of_index_eq _ h hm (by omega))
   have htailpath := isPathFrom_tail_of_isHoleList hR hR5
   have htaillen : (D.rotate r).tail.length = D.length - 1 := by
     simp only [List.length_tail]; omega
@@ -159,10 +157,10 @@ private theorem antipath_through {K : SimpleGraph V} {D : List V} (hD : IsHoleLi
     have h2 : ib = (D.rotate r).length - 1 := by omega
     have ea : ((D.rotate r)[1]'(by omega)) = a := by
       refine Eq.trans ?_ hiaa
-      exact getElem_congr_idx _ (by omega) hia h1.symm
+      exact getElem_eq_of_index_eq _ h1.symm (by omega) hia
     have eb : ((D.rotate r)[(D.rotate r).length - 1]'(by omega)) = b := by
       refine Eq.trans ?_ hibb
-      exact getElem_congr_idx _ (by omega) hib h2.symm
+      exact getElem_eq_of_index_eq _ h2.symm (by omega) hib
     refine ⟨(D.rotate r).tail, ?_, htaillen, hint⟩
     rw [← ea, ← eb]
     exact htailpath
@@ -170,10 +168,10 @@ private theorem antipath_through {K : SimpleGraph V} {D : List V} (hD : IsHoleLi
     have h2 : ib = 1 := by omega
     have ea : ((D.rotate r)[(D.rotate r).length - 1]'(by omega)) = a := by
       refine Eq.trans ?_ hiaa
-      exact getElem_congr_idx _ (by omega) hia h1.symm
+      exact getElem_eq_of_index_eq _ h1.symm (by omega) hia
     have eb : ((D.rotate r)[1]'(by omega)) = b := by
       refine Eq.trans ?_ hibb
-      exact getElem_congr_idx _ (by omega) hib h2.symm
+      exact getElem_eq_of_index_eq _ h2.symm (by omega) hib
     refine ⟨(D.rotate r).tail.reverse, ?_, by rw [List.length_reverse]; exact htaillen, ?_⟩
     · rw [← ea, ← eb]
       exact isPathFrom_reverse htailpath
@@ -221,7 +219,7 @@ private theorem core [Finite V] (G : SimpleGraph V) (hG : InF6 G) (C D : List V)
       simp only [List.length_drop]; omega
     have hget : ((C.drop 2)[k - 2]'hlen2) = z := by
       rw [List.getElem_drop]
-      exact (getElem_congr_idx C _ hk (by omega)).trans hkz
+      exact (getElem_eq_of_index_eq C (by omega) _ hk).trans hkz
     exact hget ▸ List.getElem_mem hlen2
   -- `z` is complete to the interior of `Q`, hence to `(interior Q).dropLast`.
   have hcomplete : VertexComplete G z {x : V | x ∈ (interior Q).dropLast} := by
@@ -268,22 +266,20 @@ have at most two common vertices. This is statement 15.7 of Chudnovsky, Robertso
 Thomas (2006). -/
 theorem ncard_hole_inter_antihole_le_two [Finite V] (G : SimpleGraph V) (hG : InF6 G)
     (C D : List V)
-    (hC : IsHoleList G C) (hCl : 4 < holeLength C)
-    (hD : IsAntiholeList G D) (hDl : 4 < holeLength D) :
+    (hC : IsHoleList G C) (hCl : 4 < C.length)
+    (hD : IsAntiholeList G D) (hDl : 4 < D.length) :
     ({w : V | w ∈ C} ∩ {w : V | w ∈ D}).ncard ≤ 2 := by
   classical
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hG
   have hCeven : Even C.length := by
-    have := hBerge.even_of_isHoleList hC; simpa [holeLength] using this
+    have := hBerge.even_of_isHoleList hC; simpa using this
   have hDeven : Even D.length := by
-    have := hBerge.even_of_isHoleList_compl hD; simpa [holeLength] using this
+    have := hBerge.even_of_isHoleList_compl hD; simpa using this
   have hCn : 6 ≤ C.length := by
     obtain ⟨t, ht⟩ := hCeven
-    simp only [holeLength] at hCl
     omega
   have hDn : 6 ≤ D.length := by
     obtain ⟨t, ht⟩ := hDeven
-    simp only [holeLength] at hDl
     omega
   have hG' : InF6 Gᶜ := inF6_compl.mpr hG
   have hCc : IsHoleList (Gᶜ)ᶜ C := by rw [compl_compl]; exact hC

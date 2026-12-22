@@ -13,7 +13,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivi
 import Mathlib.Logic.Equiv.PartialEquiv
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A six-vertex subdivision of `K₄` is degenerate

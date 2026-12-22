@@ -54,11 +54,6 @@ theorem succ_mod_eq {n i : ℕ} (hi : i < n) :
 
 /-! ## Fixed-length lists -/
 
-/-- A list of length two is a two-element literal. -/
-theorem length_eq_two {α : Type*} {l : List α} (h : l.length = 2) : ∃ a b, l = [a, b] := by
-  match l, h with
-  | [a, b], _ => exact ⟨a, b, rfl⟩
-
 /-- A list of length four is a four-element literal. -/
 theorem length_eq_four {α : Type*} {l : List α} (h : l.length = 4) :
     ∃ a b c d, l = [a, b, c, d] := by
@@ -76,7 +71,7 @@ theorem mem_of_pathLength_one {G : SimpleGraph V} {P : List V} {a b : V}
     (hP : IsPathFrom G P a b) (h1 : pathLength P = 1) : ∀ x ∈ P, x = a ∨ x = b := by
   have hlen : P.length = 2 := by
     have := length_eq_pathLength_add_one hP.1; omega
-  obtain ⟨c, d, rfl⟩ := length_eq_two hlen
+  obtain ⟨c, d, rfl⟩ := List.length_eq_two.mp hlen
   have hc : c = a := by simpa using hP.2.1
   have hd : d = b := by simpa using hP.2.2
   intro x hx

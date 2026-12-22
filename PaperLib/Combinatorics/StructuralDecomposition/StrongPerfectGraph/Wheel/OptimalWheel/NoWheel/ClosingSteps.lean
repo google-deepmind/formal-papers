@@ -11,6 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.KiteTail
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.NoWheel.ThirdVertexNeighbours
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.OddPathCompleteEnds
@@ -24,7 +25,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.O
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.Construction
 import Mathlib.Algebra.Order.Ring.Star
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The remaining steps of the no-wheel argument
@@ -114,7 +114,7 @@ private theorem exists_tailRimPathData [Finite V] (G : SimpleGraph V) (hG : InF8
   classical
   have hw : IsWheel G C Y := hopt.1
   have hC : IsHoleList G C := hw.isHoleList
-  have hn6 : 6 ≤ C.length := hw.six_le_holeLength
+  have hn6 : 6 ≤ C.length := hw.six_le_length
   have hn : 0 < C.length := by omega
   have hCY : ∀ v ∈ C, v ∉ Y := hw.notMem
   obtain ⟨-, hc2C, -, -⟩ := hole_triple hC ⟨k + d, hpre2⟩
@@ -171,7 +171,7 @@ private theorem exists_tailRimPathData [Finite V] (G : SimpleGraph V) (hG : InF8
       · exact absurd hv hvy
       · exact hv
     subst hv'
-    exact not_vertexComplete_of_adj_third_vertex_short G hG hbsp C Y hopt x₀ z x₁ c₁ c₂ c₃ k d
+    exact not_vertexComplete_of_adj_third_vertex G hG hbsp C Y hopt x₀ z x₁ c₁ c₂ c₃ k d
         hd2 hdn
       hpre1 hpre2 h0Y hzY h1Y hc1Y hc2Y hc3Y hnb hnbc hexh T y v w' hTeq4 hpath hwA
       havoid hint h3 u hu hadj
@@ -195,9 +195,9 @@ private theorem even_pathLength_tailRimPath [Finite V] (G : SimpleGraph V) (hG :
     have hYP : Y ⊆ {v : V | v ∈ data.P}ᶜ := fun v hvY hvP => (data.outside v hvP).1 hvY
     have hYanti : AnticonnectedSet G Y := hopt.1.anticonnected
     have hzY : VertexComplete G z Y :=
-      (data.hubComplete z (mem_of_head?_eq_some data.path.2.1)).mpr (Or.inl rfl)
+      (data.hubComplete z (List.mem_of_mem_head? data.path.2.1)).mpr (Or.inl rfl)
     have hpnY : VertexComplete G data.pn Y :=
-      (data.hubComplete data.pn (mem_of_getLast?_eq_some data.path.2.2)).mpr (Or.inr rfl)
+      (data.hubComplete data.pn (List.mem_of_mem_getLast? data.path.2.2)).mpr (Or.inr rfl)
     have hlen : 5 ≤ data.P.length := by
       have hlong := data.long; rw [pathLength.eq_1] at hlong; omega
     have hzn : ¬ G.Adj z data.pn := fun hadj => by
@@ -225,7 +225,7 @@ private theorem anticomplete_interior_of_tailRimPath_ext {G : SimpleGraph V}
     VertexAnticomplete G b {v : V | v ∈ interior T} := by
   have hlen : 5 ≤ data.P.length := by have hlong := data.long; rw [pathLength.eq_1] at hlong; omega
   have hpnY : VertexComplete G data.pn Y :=
-    (data.hubComplete data.pn (mem_of_getLast?_eq_some data.path.2.2)).mpr (Or.inr rfl)
+    (data.hubComplete data.pn (List.mem_of_mem_getLast? data.path.2.2)).mpr (Or.inr rfl)
   exact vertexAnticomplete_interior_of_path_extension (by omega) data.path.2.2
     hpnY data.tailContains (fun v hv => (hint v hv).2) hpath
 
@@ -278,7 +278,7 @@ theorem end_anticomplete_tail_interior [Finite V] (G : SimpleGraph V) (hG : InF8
     rimNeighbours_not_adj hC hzC hnb
   have hsingle : AnticonnectedSet G ({x₀} : Set V) := by
     intro p q
-    exact (Subtype.ext (p.2.trans q.2.symm) ▸ SimpleGraph.Reachable.refl p)
+    exact (Subtype.ext (p.property.trans q.property.symm) ▸ SimpleGraph.Reachable.refl p)
   have hpairAnti : AnticonnectedSet G pair := by
     have heq : pair = ({x₀} : Set V) ∪ {x₁} := by
       ext v
@@ -326,7 +326,7 @@ theorem end_anticomplete_tail_interior [Finite V] (G : SimpleGraph V) (hG : InF8
     have hlong := data.long
     rw [pathLength.eq_1] at hlong
     omega
-  have hzmem : z ∈ data.P := mem_of_head?_eq_some data.path.2.1
+  have hzmem : z ∈ data.P := List.mem_of_mem_head? data.path.2.1
   have hpairUnique : ∀ v ∈ data.P, VertexComplete G v pair ↔ v = z :=
     unique_vertexComplete_of_no_pseudowheel
       hG.2.1 hdisj hYne hpairNe hYanti hpairAnti hYpair data.path data.second

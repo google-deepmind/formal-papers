@@ -47,7 +47,7 @@ theorem exists_long_hole_through_gap {G : SimpleGraph V} (hG : IsBerge G)
     (hi : 1 ≤ i) (hin : i + 2 < p.length) {x : V} (hxp : x ∉ p)
     (hxfirst : G.Adj x p[0]) (hxlast : G.Adj x p[p.length - 1])
     (hxi : ¬ G.Adj x p[i]) (hxi1 : ¬ G.Adj x p[i + 1]) :
-    ∃ C : List V, IsHoleList G C ∧ 6 ≤ holeLength C ∧ x ∈ C ∧
+    ∃ C : List V, IsHoleList G C ∧ 6 ≤ C.length ∧ x ∈ C ∧
       (∀ v ∈ C, v = x ∨ v ∈ p) ∧
       (∀ k (hk : k < p.length), i - 1 ≤ k → k ≤ i + 2 → p[k] ∈ C) := by
   classical
@@ -81,11 +81,11 @@ theorem exists_long_hole_through_gap {G : SimpleGraph V} (hG : IsBerge G)
   have hhole : IsHoleList G (x :: q) := isHoleList_of_path_add_vertex hq
     (by simp only [pathLength, hqlen]; omega) hxa hxb (fun hx => hxp (hqsub x hx)) (by
       intro v hv
-      obtain ⟨k, hk, hak, hkb, rfl⟩ := (mem_interior_slice_iff hp hab hbp).mp hv
+      obtain ⟨k, hk, hak, hkb, rfl⟩ := (mem_interior_slice_iff _ (le_of_lt hab) hbp).mp hv
       exact hxmid k hk hak hkb)
   have heven := hG.even_of_isHoleList hhole
-  have hlen6 : 6 ≤ holeLength (x :: q) := by
-    simp only [holeLength, List.length_cons, hqlen, Nat.even_iff] at heven ⊢
+  have hlen6 : 6 ≤ (x :: q).length := by
+    simp only [List.length_cons, hqlen, Nat.even_iff] at heven ⊢
     omega
   refine ⟨x :: q, hhole, hlen6, List.mem_cons_self, ?_, ?_⟩
   · intro v hv

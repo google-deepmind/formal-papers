@@ -9,6 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.OddPathCompleteEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.HatOrLeap
@@ -17,7 +19,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.W
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.PathParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.PathFacts
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The shorter hole has length four
@@ -75,14 +76,14 @@ private theorem leap_adj_facts_of_shorter_hole {G : SimpleGraph V}
   have hlastP : (P[P.length - 1]'(by omega)) = x 1 := getElem_last_of_getLast? hP.2.2 (by omega)
   have hC1last : ∀ (h : C₁.length - 1 < C₁.length), (C₁[C₁.length - 1]'h) = x 1 := by
     intro h
-    rw [getElem_idx_congr (l := C₁) (by omega : C₁.length - 1 = (P.length - 1) - i + 2) h
+    rw [getElem_eq_of_index_eq C₁ (by omega : C₁.length - 1 = (P.length - 1) - i + 2) h
         (by omega),
       getElem_shorter_hole (by omega) (by omega) (by rw [← hC₁def]; omega)]
     exact hlastP
   have hC1pen : ∀ (h : C₁.length - 2 < C₁.length),
       (C₁[C₁.length - 2]'h) = (P[P.length - 2]'(by omega)) := by
     intro h
-    rw [getElem_idx_congr (l := C₁) (by omega : C₁.length - 2 = (P.length - 2) - i + 2) h
+    rw [getElem_eq_of_index_eq C₁ (by omega : C₁.length - 2 = (P.length - 2) - i + 2) h
         (by omega)]
     exact getElem_shorter_hole (by omega) (by omega) (by rw [← hC₁def]; omega)
   have hdel : ∀ c ∈ Y, ∀ w : V, (G.deleteEdges {s(x 1, z)}).Adj c w ↔ G.Adj c w := by
@@ -162,14 +163,14 @@ private theorem isPathFrom_leap_shorter_hole {G : SimpleGraph V}
   have hTP : ∀ w ∈ T, w ∈ P := fun w hw => by
     obtain ⟨m, hm, -, -, rfl⟩ := hTmem w hw; exact List.getElem_mem hm
   have hR1 : IsPathFrom G (x 2 :: T) (x 2) (P[P.length - 2]'(by omega)) := by
-    refine isPathFrom_cons_of_only_adj_start hT hxI (fun hmem => hx2P (hTP _ hmem)) ?_
+    refine isPathFrom_cons hT hxI (fun hmem => hx2P (hTP _ hmem)) ?_
     intro w hw hwne hadj
     obtain ⟨m, hm, him, _, rfl⟩ := hTmem w hw
     exact hwne (hPnd.getElem_inj_iff.mpr ((hlast m hm him).mp hadj))
   have ⟨_, _, _, hane2⟩ := hYsub a haY
   have ⟨_, _, _, hbne2⟩ := hYsub b hbY
   have hR2 : IsPathFrom G (a :: x 2 :: T) a (P[P.length - 2]'(by omega)) := by
-    refine isPathFrom_cons_of_only_adj_start hR1 hax2 ?_ ?_
+    refine isPathFrom_cons hR1 hax2 ?_ ?_
     · intro hmem
       rcases List.mem_cons.mp hmem with he | he
       · exact hane2 he
@@ -179,7 +180,7 @@ private theorem isPathFrom_leap_shorter_hole {G : SimpleGraph V}
       · exact absurd he hwne
       · obtain ⟨m, hm, him, _, rfl⟩ := hTmem w he
         exact hanot m hm him (by omega)
-  refine ⟨isPathFrom_snoc hR2 hbpn ?_ ?_, ?_⟩
+  refine ⟨isPathFrom_concat hR2 hbpn ?_ ?_, ?_⟩
   · intro hmem
     rcases List.mem_cons.mp hmem with he | he
     · exact hane he.symm
@@ -317,14 +318,14 @@ theorem last_neighbour_eq_last_of_complete [Finite V] {G : SimpleGraph V} (hG : 
   obtain ⟨hzP, hx2P, _, -⟩ := rim_path_facts hBerge hws Set.Subset.rfl hP hPI (by omega)
   have hYout := not_mem_hub_of_mem_path hHyp Set.Subset.rfl hP hPI
   have hlastP : (P[P.length - 1]'(by omega)) = x 1 := getElem_last_of_getLast? hPlast (by omega)
-  have hzint : ∀ w ∈ interior P, ¬ G.Adj z w := fun w hw => wheelSystemA_no_z w (hPI w hw)
+  have hzint : ∀ w ∈ interior P, ¬ G.Adj z w := fun w hw => wheelSystemA_no_nbr (hPI w hw)
   by_contra hine
   have hi3 : i + 2 < P.length := by omega
   set C₁ : List V := z :: x 2 :: P.drop i
   have hC₁len : C₁.length = P.length - i + 2 := by
     simp only [C₁, List.length_cons, List.length_drop]
   have hC₁ : IsHoleList G C₁ :=
-    isHoleList_cons_cons_drop hP hPI (fun w hw => wheelSystemA_no_z w hw)
+    isHoleList_cons_cons_drop hP hPI (fun w hw => wheelSystemA_no_nbr hw)
       (hws.adj 1 (by omega))
       (hws.adj 2 le_rfl) hzP hx2P hi (by omega) hlast
   have hC₁even : Even C₁.length := hBerge.even_of_isHoleList hC₁
@@ -364,7 +365,7 @@ theorem last_neighbour_eq_last_of_complete [Finite V] {G : SimpleGraph V} (hG : 
     · exact ⟨_, hmemP k (by omega) hik, hPne1 k (by omega) (by omega), hPnez k (by omega),
         (hkc w ⟨hw, hwy⟩).symm⟩
   rcases hat_or_leap_of_complete_edge G hBerge Y hYanti C₁ hC₁ hCY
-      (by simp only [holeLength]; omega) (x 1) z hx1C hzC
+      (by omega) (x 1) z hx1C hzC
       (hws.adj 1 (by omega)).symm hYx1 hzY
       (fun w hw hwc => (honly w hw hwc).symm) with ⟨h, hhY, hhat⟩ | ⟨a, haY, b, hbY, hl⟩
   · obtain ⟨_, _, _, _, _, _, hhatNo⟩ := hhat

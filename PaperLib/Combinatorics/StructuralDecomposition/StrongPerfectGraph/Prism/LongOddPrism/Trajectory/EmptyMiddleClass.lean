@@ -10,12 +10,12 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.Rungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.RightSequence.RightSequenceFacts
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Trajectory.TrajectoryAntipath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.OddRungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteVertexNeighbour
 import Mathlib.Tactic.TypeStar
@@ -106,7 +106,7 @@ private theorem false_of_middle_vertex_complete_dropLast
     · rintro (⟨hzl, -⟩ | ⟨hza, -⟩)
       · rw [hzl]
         exact (G.compl_adj last v).2
-          ⟨fun he => hvout (he ▸ List.mem_cons.mpr (Or.inr (mem_of_getLast?_eq_some hlastW))),
+          ⟨fun he => hvout (he ▸ List.mem_cons.mpr (Or.inr (List.mem_of_mem_getLast? hlastW))),
             fun h => hvlast h.symm⟩
       · rw [hza]
         exact (G.compl_adj a v).2
@@ -115,7 +115,7 @@ private theorem false_of_middle_vertex_complete_dropLast
     glue_hole hanti hvpath (fun z hz h => hvout (List.mem_singleton.mp h ▸ hz)) hcross
       (by simp only [List.length_cons, List.length_nil]; omega)
   have hev := hG.even_of_isHoleList_compl hhole
-  simp only [holeLength, List.length_append, List.length_cons, List.length_nil] at hev
+  simp only [List.length_append, List.length_cons, List.length_nil] at hev
   obtain ⟨ko, hko⟩ := hodd
   obtain ⟨ke, hke⟩ := hev
   omega
@@ -222,7 +222,7 @@ theorem middle_empty_of_last_rightStar [Finite V]
     obtain ⟨z, hzint, hzb₂⟩ := exists_interior_adj_of_vertexComplete G hG W hWanti
       R₁ a₁ b₁ hs.rung₁.isPathFrom hR₁W hR₁odd ha₁W hb₁W hnoedge b₂ hb₂W
     have hcross := (hs.adj_iff z (interior_subset hzint)
-      b₂ (mem_of_getLast?_eq_some hs.rung₂.isPathFrom.2.2)).1 hzb₂.symm
+      b₂ (List.mem_of_mem_getLast? hs.rung₂.isPathFrom.2.2)).1 hzb₂.symm
     obtain ⟨-, hza₁, hzb₁⟩ := (mem_interior_iff_of_pathFrom hs.rung₁.isPathFrom).1 hzint
     rcases hcross with h | h
     · exact hza₁ h.1

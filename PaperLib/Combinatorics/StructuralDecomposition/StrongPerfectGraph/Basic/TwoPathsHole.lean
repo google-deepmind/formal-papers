@@ -55,7 +55,7 @@ theorem odd_hole_of_two_paths {G : SimpleGraph V} {p p' : List V} {u v : V}
     (hdisj : ∀ x ∈ interior p, x ∉ interior p')
     (hanti : ∀ x ∈ interior p, ∀ y ∈ interior p', ¬ G.Adj x y) :
     IsHoleList G (p ++ (interior p').reverse) ∧
-      holeLength (p ++ (interior p').reverse) = pathLength p + pathLength p' := by
+      (p ++ (interior p').reverse).length = pathLength p + pathLength p' := by
   have hIlen : (interior p').length = p'.length - 2 := length_interior p'
   have hint' : IsPathFrom G (interior p')
       (p'[1]'(by omega)) (p'[p'.length - 2]'(by omega)) :=
@@ -120,7 +120,7 @@ theorem odd_hole_of_two_paths {G : SimpleGraph V} {p p' : List V} {u v : V}
   have hlen : 4 ≤ p.length + (interior p').reverse.length := by
     rw [List.length_reverse, hIlen]; omega
   refine ⟨glue_hole hp hR hdisjP hcross hlen, ?_⟩
-  simp only [holeLength, List.length_append, List.length_reverse, hIlen, pathLength]
+  simp only [List.length_append, List.length_reverse, hIlen, pathLength]
   omega
 
 /-- In a Berge graph, if `p` and `p'` are paths from `u` to `v`, each with at least three vertices,

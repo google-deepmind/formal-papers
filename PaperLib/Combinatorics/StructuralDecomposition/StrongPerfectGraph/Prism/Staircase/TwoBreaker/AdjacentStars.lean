@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.TwoBreaker.MaximalSet
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AntipathParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
@@ -21,7 +22,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.S
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteVertexNeighbour
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.NotLooseOddPath
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Adjacent stars that miss `Q`
@@ -63,18 +63,6 @@ private theorem pathLength_one_of_ends_adj {G : SimpleGraph V} {p : List V} {a b
     (by rw [h0, hl]; exact hadj)
   have := pathLength.eq_1 p
   omega
-
-/-- Every vertex of a rung lies in `A ∪ B ∪ C`. -/
-theorem rung_vertex_mem_strip {G : SimpleGraph V} {A C B : Set V} {a b : V} {R : List V}
-    (hrung : IsRungOfStrip G A C B a R b) : ∀ w ∈ R, w ∈ A ∪ B ∪ C := by
-  classical
-  intro w hw
-  by_cases hwa : w = a
-  · exact Or.inl (Or.inl (hwa ▸ hrung.left_mem))
-  by_cases hwb : w = b
-  · exact Or.inl (Or.inr (hwb ▸ hrung.right_mem))
-  · exact Or.inr (hrung.interior_mem w
-      ((mem_interior_iff_of_pathFrom hrung.isPathFrom).mpr ⟨hw, hwa, hwb⟩))
 
 /-! ## The antipath `u-q₁-⋯-q_k-v` -/
 
@@ -185,8 +173,8 @@ theorem odd_antipath_of_adj_stars [Finite V] {G : SimpleGraph V} {A C B : Set V}
         hqint x ((mem_interior_iff_of_pathFrom hq).mpr ⟨hx, hxu, hxv⟩)
       exact ⟨fun hcadj => hcadj.2 (ha₁Q x hxQ).symm, fun hcadj => hcadj.2 (hb₂Q x hxQ).symm⟩
   have heven := h.isBerge.even_of_isHoleList_compl hhole
-  have hlen : holeLength (q ++ [a₁, b₂]) = pathLength q + 3 :=
-    holeLength_add_edge a₁ b₂ (by omega)
+  have hlen : (q ++ [a₁, b₂]).length = pathLength q + 3 :=
+    length_append_pair_eq_pathLength_add_three a₁ b₂ (by omega)
   rw [hlen] at heven
   have := pathLength.eq_1 q
   rw [Nat.even_iff] at heven
@@ -259,7 +247,7 @@ private theorem rung_len_one [Finite V] {G : SimpleGraph V} {A C B : Set V} {a�
   have ha₂A : a₂ ∈ A := hrung₂.left_mem
   have ha₂R₂ : a₂ ∈ R₂ := (isPathFrom_ends_mem hrung₂.isPathFrom).1
   have hR₁Q : ∀ x ∈ R₁, x ∉ Q :=
-    fun x hx => h.not_mem_Q_of_mem_strip x (rung_vertex_mem_strip hrung₁ x hx)
+    fun x hx => h.not_mem_Q_of_mem_strip x (IsRungOfStrip.mem_strip hrung₁ x hx)
   -- the interior of `R₁` lies in `C`, so no internal vertex is `Q`-complete
   have hncint : ∀ x ∈ R₁, x ≠ a₁ → x ≠ b₁ → ¬ VertexComplete G x Q := by
     intro x hx hxa hxb
@@ -372,7 +360,7 @@ theorem rung_is_edge {G : SimpleGraph V} {A C B : Set V} {a b : V} {R : List V}
       (getElem_mem_interior hrung.isPathFrom.isPathList h1 (by omega) (by omega)))
       (Set.notMem_empty _)
   have hR2 : R.length = 2 := by have := pathLength.eq_1 R; omega
-  obtain ⟨c, d, hcd⟩ := length_eq_two hR2
+  obtain ⟨c, d, hcd⟩ := List.length_eq_two.mp hR2
   subst hcd
   have ha : c = a := by simpa using hrung.isPathFrom.head?_eq
   have hb : d = b := by simpa using hrung.isPathFrom.getLast?_eq

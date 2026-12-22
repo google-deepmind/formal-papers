@@ -9,6 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.CompleteEdgeParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.OppositeNeighbours
@@ -72,11 +74,11 @@ private theorem same_parity [Finite V] {G : SimpleGraph V} (hG : InF7 G)
   have hlastP : (P[P.length - 1]'(by omega)) = x 1 :=
     getElem_last_of_getLast? hPlast (by omega)
   have hzint : ∀ w ∈ interior P, ¬ G.Adj z w :=
-    fun w hw => wheelSystemA_no_z w (hPI w hw)
+    fun w hw => wheelSystemA_no_nbr (hPI w hw)
   -- the arc `Q = pᵢ-⋯-pₙ-x₁-z`
   set Q : List V := P.drop i ++ [z]
   have hQfrom : IsPathFrom G Q (P[i]'(by omega)) z := by
-    refine isPathFrom_snoc
+    refine isPathFrom_concat
       (isPathFrom_drop_getElem hPl hin) ?_ ?_ ?_
     · rw [hlastP]
       exact hws.adj 1 (by omega)

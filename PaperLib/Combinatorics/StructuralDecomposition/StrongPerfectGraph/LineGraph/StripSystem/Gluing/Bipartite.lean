@@ -8,8 +8,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Logic.Equiv.PartialEquiv
 import Mathlib.Tactic.TypeStar
@@ -289,17 +289,6 @@ section Colour
 
 variable {U Wt : Type*}
 
-/-- An entry of a list at a position which is neither the first nor the last is an interior
-vertex of the corresponding track. -/
-private theorem mem_trackInterior_getElem' (q : List Wt) (k : ℕ) (hk : k + 2 < q.length) :
-    q[k + 1]'(by omega) ∈ trackInterior q := by
-  have hlen : k < q.tail.dropLast.length := by
-    simp only [List.length_dropLast, List.length_tail]
-    omega
-  have hmem := List.getElem_mem hlen
-  simp only [List.getElem_dropLast, List.getElem_tail] at hmem
-  exact hmem
-
 private theorem getElem_congr_index (q : List Wt) (m m' : ℕ) (hm : m < q.length)
     (hm' : m' < q.length)
     (h : m = m') : q[m]'hm = q[m']'hm' := by
@@ -367,7 +356,7 @@ private theorem gcol_eq_on_diff_edge {U Wt : Type*} {J : SimpleGraph U} {Hs : Si
     (hιinj : Function.Injective ι)
     (htrack : ∀ u v : U, J.Adj u v → IsTrackFrom Hs (T u v) (ι u) (ι v))
     (hdisjint : ∀ u v u' v' : U, J.Adj u v → J.Adj u' v' → s(u, v) ≠ s(u', v') →
-      ∀ w ∈ trackInterior (T u v), w ∉ T u' v')
+      ∀ w ∈ interior (T u v), w ∉ T u' v')
     (hf : ∀ x y : U, J.Adj x y → f y = f x + ((((T x y).length - 1 : ℕ)) : ZMod 2))
     {w : Wt} {a b u v : U} (hab : J.Adj a b) (huv : J.Adj u v)
     (hdiff : s(u, v) ≠ s(a, b)) {j i : ℕ} (hj : (T a b)[j]? = some w) (hi : (T u v)[i]? = some w) :
@@ -379,10 +368,10 @@ private theorem gcol_eq_on_diff_edge {U Wt : Type*} {J : SimpleGraph U} {Hs : Si
   have hlast : ∀ x y : U, J.Adj x y → (T x y)[(T x y).length - 1]? = some (ι y) := fun x y hxy => by
     have h := (htrack x y hxy).getLast?_eq; rwa [List.getLast?_eq_getElem?] at h
   have hend : ∀ (x y : U) (hxy : J.Adj x y) (k : ℕ) (hk : k < (T x y).length),
-      (T x y)[k]'hk = w → w ∉ trackInterior (T x y) → k = 0 ∨ k = (T x y).length - 1 := by
+      (T x y)[k]'hk = w → w ∉ interior (T x y) → k = 0 ∨ k = (T x y).length - 1 := by
     intro x y _ k hk hkw hnot
     by_contra hc; push Not at hc; obtain ⟨hc0, hc1⟩ := hc
-    have hmem := mem_trackInterior_getElem' (T x y) (k - 1) (by omega)
+    have hmem := getElem_succ_mem_interior (T x y) (k - 1) (by omega)
     rw [getElem_congr_index (T x y) (k - 1 + 1) k (by omega) hk (by omega), hkw] at hmem
     exact hnot hmem
   have hicase := hend u v huv i hilt hiw
@@ -411,29 +400,29 @@ theorem glued_isBipartite {U : Type*} {Wt : Type*}
     (htrack : ∀ u v : U, J.Adj u v → IsTrackFrom Hs (T u v) (ι u) (ι v))
     (hrev : ∀ u v : U, J.Adj u v → T v u = (T u v).reverse)
     (hdisjint : ∀ u v u' v' : U, J.Adj u v → J.Adj u' v' → s(u, v) ≠ s(u', v') →
-      ∀ w ∈ trackInterior (T u v), w ∉ T u' v')
+      ∀ w ∈ interior (T u v), w ∉ T u' v')
     (hedges : Hs.edgeSet = ⋃ (u : U) (v : U) (_ : J.Adj u v), trackEdges (T u v))
-    (hTlen : ∀ u v : U, J.Adj u v → trackLength (T u v) = pathLength (R u v) + 1)
+    (hTlen : ∀ u v : U, J.Adj u v → pathLength (T u v) = pathLength (R u v) + 1)
     (hcycle : ∀ c : List U, 3 ≤ c.length → c.Nodup →
       (∀ p ∈ c.zip (c.rotate 1), J.Adj p.1 p.2) →
       ((c.zip (c.rotate 1)).map (fun p => pathLength (R p.1 p.2))).sum ≡ c.length [MOD 2]) :
     Hs.IsBipartite := by
   classical
-  have hsym : ∀ x y : U, J.Adj x y → trackLength (T x y) = trackLength (T y x) := fun x y hxy => by
-    rw [hrev x y hxy]; simp [trackLength]
+  have hsym : ∀ x y : U, J.Adj x y → pathLength (T x y) = pathLength (T y x) := fun x y hxy => by
+    rw [hrev x y hxy]; simp [pathLength]
   have hcyc : ∀ c : List U, 3 ≤ c.length → c.Nodup →
       (∀ pr ∈ c.zip (c.rotate 1), J.Adj pr.1 pr.2) →
-      Even (((c.zip (c.rotate 1)).map (fun pr => trackLength (T pr.1 pr.2))).sum) := by
+      Even (((c.zip (c.rotate 1)).map (fun pr => pathLength (T pr.1 pr.2))).sum) := by
     intro c h3 hnd hadj
     have h1 := hcycle c h3 hnd hadj
-    have hmap : ((c.zip (c.rotate 1)).map (fun pr => trackLength (T pr.1 pr.2))) =
+    have hmap : ((c.zip (c.rotate 1)).map (fun pr => pathLength (T pr.1 pr.2))) =
         (c.zip (c.rotate 1)).map (fun pr => pathLength (R pr.1 pr.2) + 1) :=
       List.map_congr_left (fun pr hpr => hTlen pr.1 pr.2 (hadj pr hpr))
     have hlenzip : (c.zip (c.rotate 1)).length = c.length := by simp [List.length_zip]
     rw [hmap, sum_map_add_one, hlenzip, Nat.even_iff]
     unfold Nat.ModEq at h1
     omega
-  obtain ⟨f, hf⟩ := exists_potential (J := J) (fun x y => trackLength (T x y)) hsym hcyc
+  obtain ⟨f, hf⟩ := exists_potential (J := J) (fun x y => pathLength (T x y)) hsym hcyc
   have huniq : ∀ (w : Wt) (a b : U), J.Adj a b → ∀ j : ℕ, (T a b)[j]? = some w →
       ∀ (u v : U), J.Adj u v → ∀ i : ℕ, (T u v)[i]? = some w →
       f a + ((j : ℕ) : ZMod 2) = f u + ((i : ℕ) : ZMod 2) := by

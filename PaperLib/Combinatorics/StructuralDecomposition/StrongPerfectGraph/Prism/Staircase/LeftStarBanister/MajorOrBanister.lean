@@ -15,7 +15,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.LeftStarBanister.BanisterInPath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Symmetry
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Connected sets with a left star

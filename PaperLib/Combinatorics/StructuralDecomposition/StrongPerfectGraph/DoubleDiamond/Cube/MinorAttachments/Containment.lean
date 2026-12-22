@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.FiveHole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
@@ -121,14 +122,14 @@ private theorem adj_last (h : EndAttachments G K f X1 X2) {x : V} (hx : x ∈ X2
 private theorem adj_iff_eq_head (h : EndAttachments G K f X1 X2) {x : V} (hx : x ∈ X1)
     (hpos : 0 < f.length) {v : V} (hv : v ∈ f) : G.Adj x v ↔ v = f[0]'hpos := by
   obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hv
-  rw [h.adj_left_iff x hx i hi, getElem_eq_iff h.path.nodup hi hpos]
+  rw [h.adj_left_iff x hx i hi, List.Nodup.getElem_inj_iff h.path.nodup]
 
 /-- A vertex of `X2` is adjacent to a vertex `v` of `f` exactly when `v` is the last vertex. -/
 private theorem adj_iff_eq_last (h : EndAttachments G K f X1 X2) {x : V} (hx : x ∈ X2)
     (hlast : f.length - 1 < f.length) {v : V} (hv : v ∈ f) :
     G.Adj x v ↔ v = f[f.length - 1]'hlast := by
   obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hv
-  rw [h.adj_right_iff x hx i hi, getElem_eq_iff h.path.nodup hi hlast]
+  rw [h.adj_right_iff x hx i hi, List.Nodup.getElem_inj_iff h.path.nodup]
 
 /-- A vertex of `K` outside `X1` and `X2` has no neighbour in `f`, since every vertex of `f` lies in
 `f` without its last vertex or in `f` without its first vertex. -/
@@ -310,9 +311,9 @@ private theorem false_of_squares_hole {G : SimpleGraph V} {A B C D : Set V}
         qne12 qne01.symm
         (fun h => Set.disjoint_left.mp dBD hb₂B (h ▸ hd₂D))
         (fun h => Set.disjoint_left.mp dBC hb₂B (h ▸ hc₁C)) qne02.symm)
-      (cBD hb₂B hd₁D).symm (cBD hb₂B hd₂D) (adj_of_not_adj_compl qne02 qn02).symm
-      (not_adj_of_compl_adj q12)
-      (fun h => not_adj_of_compl_adj q01 h.symm)
+      (cBD hb₂B hd₁D).symm (cBD hb₂B hd₂D) (adj_of_not_compl_adj qne02 qn02).symm
+      (not_adj_of_adj_compl q12)
+      (fun h => not_adj_of_adj_compl q01 h.symm)
       (aBC hb₂B hc₁C), rfl, rfl⟩
   have hhole : IsHoleList G ([a₁] ++ f ++ [d₁, b₂, d₂, c₁]) := by
     refine hE.isHoleList ha₁X1 hreturn ?_ ?_ hd₁X2 ?_ ?_
@@ -335,7 +336,7 @@ private theorem false_of_squares_hole {G : SimpleGraph V} {A B C D : Set V}
           (fun h => Set.disjoint_left.mp dBC hb₂B (h ▸ hc₁C))
       · exact iff_of_false (fun h => aAD ha₁A hd₂D h.symm) fun h => qne02 h.symm
       · exact iff_of_true (cAC ha₁A hc₁C).symm rfl
-  have hev := no_odd_hole hG hhole
+  have hev := PaperLib.SimpleGraph.IsBerge.even_of_isHoleList hG hhole
   simp only [List.length_append, List.length_cons, List.length_nil] at hev
   obtain ⟨m, hm⟩ := hfeven
   obtain ⟨n, hn⟩ := hev
@@ -388,7 +389,7 @@ private theorem false_of_pathConfig_ab_cd
       (fun h => Set.disjoint_left.mp dAC haA (List.mem_singleton.mp h ▸ hc₀C)) hc₀X2
       (List.forall_mem_singleton.mpr fun h => (h rfl).elim)
       (List.forall_mem_singleton.mpr (iff_of_true (cAC haA hc₀C).symm rfl))
-    have hev := no_odd_hole hG.isBerge hhole
+    have hev := PaperLib.SimpleGraph.IsBerge.even_of_isHoleList hG.isBerge hhole
     simp only [List.length_append, List.length_cons, List.length_nil] at hev
     obtain ⟨n, hn⟩ := hev
     exact ⟨n - 1, by omega⟩
@@ -422,7 +423,7 @@ private theorem false_of_pathConfig_ab_cd
   have hf0b₂ : ¬ G.Adj (f[0]'hfpos) b₂ := fun hadj =>
     n02 (adj_of_minorForCube hf0 (hX1f0 a₁ ha₁X1) (Or.inl ha₁A) hadj (Or.inl hb₂B))
   have hlastc₁ : ¬ G.Adj (f[f.length - 1]'hlast) c₁ := fun hadj =>
-    not_adj_of_compl_adj q01
+    not_adj_of_adj_compl q01
       (adj_of_minorForCube hfl hadj (Or.inr hc₁C) (hX2fl d₁ hd₁X2) (Or.inr hd₁D))
   exact false_of_squares_hole hG.isBerge hcube.isCube hE hfeven habsq hcdsq ha₁X1 hd₁X2
     ⟨fun h => hf0b₂ (hX1f0 _ h), hnotX2 _ (Or.inr hb₂B)⟩ ⟨hnotX1 _ (Or.inr hd₂D), hd₂notX2⟩
@@ -473,7 +474,7 @@ private theorem length_le_two_of_ac_bd {G : SimpleGraph V} {A B C D : Set V}
       simp [hc₀d'.ne']
   have hprism : FormPrism G ![a, c₀, f[0]'hfpos]
       ![b, d', f[f.length - 1]'hlast] [a, b] [c₀, d'] f := by
-    refine formPrism_of_triangles_and_paths (cAC haA hc₀C) (hE.adj_head haX1 hfpos)
+    refine formPrism_of_data (cAC haA hc₀C) (hE.adj_head haX1 hfpos)
       (hE.adj_head hc₀X1 hfpos) (cBD hbB hd'D) (hE.adj_last hbX2 hlast)
       (hE.adj_last hd'X2 hlast) hab.ne (fun h => Set.disjoint_left.mp dAD haA (h ▸ hd'D))
       (hE.ne_of_mem (List.getElem_mem hlast) (hmA haA)).symm
@@ -484,7 +485,7 @@ private theorem length_le_two_of_ac_bd {G : SimpleGraph V} {A B C D : Set V}
       ⟨isPathList_pair hab, rfl, rfl⟩ ⟨isPathList_pair hc₀d', rfl, rfl⟩
       (isPathFrom_self hE.path hfpos) hcross12 hcross13 hcross23
     intro h
-    have := (getElem_eq_iff hE.path.nodup hfpos hlast).mp h
+    have := (List.Nodup.getElem_inj_iff hE.path.nodup).mp h
     omega
   by_contra hlong
   exact hG.not_isLongPrism
@@ -636,7 +637,7 @@ private theorem false_of_even_of_induced_path {G : SimpleGraph V} {K : Set V} {f
       rintro y (rfl | rfl)
       · exact iff_of_false (fun h => hnpq h.symm) hqr.ne
       · exact iff_of_true hrp rfl
-  have hev := no_odd_hole hG hhole
+  have hev := PaperLib.SimpleGraph.IsBerge.even_of_isHoleList hG hhole
   simp only [List.length_append, List.length_cons, List.length_nil] at hev
   obtain ⟨m, hm⟩ := hfeven
   obtain ⟨n, hn⟩ := hev
@@ -712,10 +713,10 @@ private theorem false_of_pathConfig_ac_bd_even {G : SimpleGraph V} {A B C D : Se
   have hd₁D : d₁ ∈ D := hcdsq.b₁_mem
   have hd₂D : d₂ ∈ D := hcdsq.b₂_mem
   obtain ⟨-, q12, q23, -, qn02, qn13, -, qne02, -, qne12, qne13, qne23⟩ := square_adj hcdsq
-  have hc₂d₁ : G.Adj c₂ d₁ := (adj_of_not_adj_compl qne13 qn13).symm
+  have hc₂d₁ : G.Adj c₂ d₁ := (adj_of_not_compl_adj qne13 qn13).symm
   have hd₂X2 : d₂ ∈ X2 := by
     by_contra hd₂not
-    exact hCin_Dout ⟨hc₁C, hc₁X1⟩ ⟨hd₂D, hd₂not⟩ (adj_of_not_adj_compl qne02 qn02)
+    exact hCin_Dout ⟨hc₁C, hc₁X1⟩ ⟨hd₂D, hd₂not⟩ (adj_of_not_compl_adj qne02 qn02)
   have hd₁notX2 : d₁ ∉ X2 := fun hd₁X2 => hCout_Din ⟨hc₂C, hc₂notX1⟩ ⟨hd₁D, hd₁X2⟩ hc₂d₁
   by_cases hAcomp : ∀ a₀ ∈ A, G.Adj (f[0]'hfpos) a₀
   · exact false_of_ac_bd_complete_A hcube hE hX1sub hX2sub hfpos h1 hlen hc₂C hd₁D hc₂notX1
@@ -803,7 +804,7 @@ private theorem false_of_ac_bd_odd_prism {G : SimpleGraph V} {A B C D : Set V} (
       simp [hc₂d₁.ne']
   have hprism : FormPrism G ![a₂, c₂, a₁]
       ![b₂, d₁, f[f.length - 1]'hlast] [a₂, b₂] [c₂, d₁] (a₁ :: f) :=
-    formPrism_of_triangles_and_paths (cAC ha₂A hc₂C) e30 (cAC ha₁A hc₂C).symm
+    formPrism_of_data (cAC ha₂A hc₂C) e30 (cAC ha₁A hc₂C).symm
       (cBD hb₂B hd₁D) (hE.adj_last hb₂X2 hlast) (hE.adj_last hd₁X2 hlast) e23.ne'
       (fun h => Set.disjoint_left.mp dAD ha₂A (h ▸ hd₁D))
       (hE.ne_of_mem (List.getElem_mem hlast) (hmA ha₂A)).symm
@@ -845,7 +846,7 @@ private theorem false_of_pathConfig_ac_bd_odd {G : SimpleGraph V} {A B C D : Set
       (fun h => Set.disjoint_left.mp hE.disjoint hx (List.mem_singleton.mp h ▸ hy)) hy
       (List.forall_mem_singleton.mpr fun h => (h rfl).elim)
       (List.forall_mem_singleton.mpr (iff_of_true hxy.symm rfl))
-    have hev := no_odd_hole hG.isBerge hhole
+    have hev := PaperLib.SimpleGraph.IsBerge.even_of_isHoleList hG.isBerge hhole
     simp only [List.length_append, List.length_cons, List.length_nil] at hev
     obtain ⟨m, hm⟩ := hfodd
     obtain ⟨n, hn⟩ := hev
@@ -867,7 +868,7 @@ private theorem false_of_pathConfig_ac_bd_odd {G : SimpleGraph V} {A B C D : Set
   have hd₁D : d₁ ∈ D := hcdsq.b₁_mem
   obtain ⟨-, -, e23, e30, n02, -, -, ne02, ne03, -, -, ne23⟩ := square_adj habsq
   obtain ⟨-, -, -, -, -, qn13, -, -, -, -, qne13, -⟩ := square_adj hcdsq
-  have hc₂d₁ : G.Adj c₂ d₁ := (adj_of_not_adj_compl qne13 qn13).symm
+  have hc₂d₁ : G.Adj c₂ d₁ := (adj_of_not_compl_adj qne13 qn13).symm
   have hc₂notX1 : c₂ ∉ X1 := fun hc₂X1 => hantiX hc₂X1 hd₁X2 hc₂d₁
   have hnoa₂ := hE.not_adj (hmA ha₂A) ha₂notX1 (hnotX2 a₂ (Or.inl ha₂A))
   by_cases hb₂X2 : b₂ ∈ X2
@@ -875,7 +876,7 @@ private theorem false_of_pathConfig_ac_bd_odd {G : SimpleGraph V} {A B C D : Set
       hnoa₂ (hE.not_adj (hmC hc₂C) hc₂notX1 (hnotX2 c₂ (Or.inr hc₂C))) e30 e23 n02 hc₂d₁
   -- Otherwise `a₁ f d₁ b₂ a₂` is an odd hole.
   have hreturn : IsPathFrom G [d₁, b₂, a₂] d₁ a₂ := by
-    refine ⟨isPathList_triple ?_ (cBD hb₂B hd₁D).symm e23
+    refine ⟨isPathList_of_two_edges ?_ (cBD hb₂B hd₁D).symm e23
       (fun h => aAD ha₂A hd₁D h.symm), rfl, rfl⟩
     have hd₁b₂ : d₁ ≠ b₂ := fun h => Set.disjoint_left.mp dBD hb₂B (h.symm ▸ hd₁D)
     have hd₁a₂ : d₁ ≠ a₂ := fun h => Set.disjoint_left.mp dAD ha₂A (h.symm ▸ hd₁D)
@@ -901,7 +902,7 @@ private theorem false_of_pathConfig_ac_bd_odd {G : SimpleGraph V} {A B C D : Set
           fun h => Set.disjoint_left.mp dAD ha₂A (h ▸ hd₁D)
       · exact iff_of_false (fun h => n02 h.symm) ne23
       · exact iff_of_true e30 rfl
-  have hev := no_odd_hole hG.isBerge hhole
+  have hev := PaperLib.SimpleGraph.IsBerge.even_of_isHoleList hG.isBerge hhole
   simp only [List.length_append, List.length_cons, List.length_nil] at hev
   obtain ⟨m, hm⟩ := hfodd
   obtain ⟨n, hn⟩ := hev

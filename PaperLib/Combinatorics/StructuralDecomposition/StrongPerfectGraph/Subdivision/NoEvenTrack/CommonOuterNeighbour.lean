@@ -9,13 +9,14 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.MinimalWindow
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.CleanTrackJoin
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.WindowComplementConnected
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.WindowDeletion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackGlue
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A common neighbour of the window ends
@@ -39,27 +40,19 @@ namespace PaperLib.PerfectGraph
 
 variable {W : Type*}
 
-/-- A single edge, read as a track. -/
-theorem pair_track {H : SimpleGraph W} {a b : W} (hab : H.Adj a b) :
-    IsTrackFrom H [a, b] a b := by
-  refine ⟨⟨by simp, by simp [hab.ne], ?_⟩, rfl, rfl⟩
-  intro k hk
-  have hk0 : k = 0 := by simpa using hk
-  subst k
-  exact hab
-
 /-- Any two outer marked edges at the ends of a same-biparity window share their far end. -/
 private theorem outer_neighbors_equal [Finite W] (H : SimpleGraph W)
     (hc3 : CyclicallyThreeConnected H)
     (X : Set (Sym2 W)) (hnotrack : NoEvenTrackBetweenEdges H X) {B : List W} (hB : IsBranch H B)
     {i j : ℕ} (hij : i < j) (hj : j < B.length)
-    (houtside : X \ trackEdges (trackSlice B i j) ⊆ incidentEdges H B[i] ∪ incidentEdges H B[j])
+    (houtside : X \ trackEdges ((B.drop i).take (j - i + 1)) ⊆ H.incidenceSet B[i] ∪
+        H.incidenceSet B[j])
     (hsame : SameBiparity H B[i] B[j]) {a₁ a₂ : W}
-    (hA₁ : s(B[i], a₁) ∈ markedEdgesOffTrack H X (trackSlice B i j) B[i])
-    (hA₂ : s(B[j], a₂) ∈ markedEdgesOffTrack H X (trackSlice B i j) B[j]) : a₁ = a₂ := by
+    (hA₁ : s(B[i], a₁) ∈ markedEdgesOffTrack H X ((B.drop i).take (j - i + 1)) B[i])
+    (hA₂ : s(B[j], a₂) ∈ markedEdgesOffTrack H X ((B.drop i).take (j - i + 1)) B[j]) : a₁ = a₂ := by
   classical
   by_contra hne
-  let C := trackSlice B i j
+  let C := (B.drop i).take (j - i + 1)
   obtain ⟨⟨⟨hadj₁, -⟩, hA₁X⟩, hA₁not⟩ := hA₁
   obtain ⟨⟨⟨hadj₂, -⟩, hA₂X⟩, hA₂not⟩ := hA₂
   obtain ⟨⟨-, hBnd, -⟩, -, -⟩ := id hB
@@ -84,7 +77,7 @@ private theorem outer_neighbors_equal [Finite W] (H : SimpleGraph W)
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
       exact ⟨ha₂i, hadj₂.ne.symm⟩⟩
   obtain ⟨R, ⟨⟨hRpne, hRpnd, hRpadj⟩, hRpends⟩, hRmem⟩ := exists_isPathFrom_of_connected
-    (window_complement_connected H hc3 hB hij hj) ha₁ ha₂
+    (complement_connected H hc3 hB hij hj) ha₁ ha₂
   have hRdadj : ∀ k, (hk : k + 1 < R.length) → (H.deleteEdges (trackEdges C)).Adj R[k] R[k + 1] :=
     fun k hk => (hRpadj k (k + 1) (by omega) hk).2 (Or.inl rfl)
   have hR : IsTrackFrom H R a₁ a₂ :=
@@ -113,7 +106,7 @@ private theorem outer_neighbors_equal [Finite W] (H : SimpleGraph W)
     · rcases Sym2.mem_iff.mp he.2 with h | h
       · exact hjR (h ▸ List.getElem_mem (by omega))
       · exact hjR (h ▸ List.getElem_mem hk)
-  have hP := pair_track hadj₁
+  have hP := isTrackFrom_pair hadj₁
   have hcommon : ∀ w ∈ [B[i]'(by omega), a₁], w ∈ R → w = a₁ := by
     intro w hw hwR
     rcases List.mem_cons.mp hw with h | h
@@ -136,7 +129,7 @@ private theorem outer_neighbors_equal [Finite W] (H : SimpleGraph W)
     · exact hjP h
     · exact hjR h
   have heven := hsame _ (isTrackFrom_concat hglue hadj₂.symm hjglue)
-  simp only [trackLength, List.length_append, List.length_cons, List.length_nil,
+  simp only [pathLength, List.length_append, List.length_cons, List.length_nil,
     List.length_tail, Nat.even_iff, Nat.odd_iff] at heven hodd
   omega
 
@@ -147,12 +140,13 @@ and `c₂a` are the only edges of `X` at `c₁` and `c₂` outside `C`. -/
 theorem common_outer_neighbor [Finite W] (H : SimpleGraph W) (hc3 : CyclicallyThreeConnected H)
     (X : Set (Sym2 W)) (hnotrack : NoEvenTrackBetweenEdges H X) {B : List W} (hB : IsBranch H B)
     {i j : ℕ} (hij : i < j) (hj : j < B.length)
-    (hA₁ : (markedEdgesOffTrack H X (trackSlice B i j) B[i]).Nonempty)
-    (hA₂ : (markedEdgesOffTrack H X (trackSlice B i j) B[j]).Nonempty)
-    (houtside : X \ trackEdges (trackSlice B i j) ⊆ incidentEdges H B[i] ∪ incidentEdges H B[j])
+    (hA₁ : (markedEdgesOffTrack H X ((B.drop i).take (j - i + 1)) B[i]).Nonempty)
+    (hA₂ : (markedEdgesOffTrack H X ((B.drop i).take (j - i + 1)) B[j]).Nonempty)
+    (houtside : X \ trackEdges ((B.drop i).take (j - i + 1)) ⊆ H.incidenceSet B[i] ∪
+        H.incidenceSet B[j])
     (hsame : SameBiparity H B[i] B[j]) :
-    ∃ a : W, markedEdgesOffTrack H X (trackSlice B i j) B[i] = {s(B[i], a)} ∧
-      markedEdgesOffTrack H X (trackSlice B i j) B[j] = {s(B[j], a)} := by
+    ∃ a : W, markedEdgesOffTrack H X ((B.drop i).take (j - i + 1)) B[i] = {s(B[i], a)} ∧
+      markedEdgesOffTrack H X ((B.drop i).take (j - i + 1)) B[j] = {s(B[j], a)} := by
   classical
   obtain ⟨e, he⟩ := hA₁
   obtain ⟨f, hf⟩ := hA₂

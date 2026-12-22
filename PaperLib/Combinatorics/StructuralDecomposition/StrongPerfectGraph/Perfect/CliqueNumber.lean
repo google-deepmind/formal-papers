@@ -9,9 +9,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.SimpleGraph.Chordal.Defs
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The clique number of a set of vertices
@@ -46,7 +46,7 @@ theorem card_le_cliqueNum_induce {V : Type*} [Finite V]
   classical
   -- carry `K` up into the subtype `↥X`
   set K' : Finset ↥X :=
-    K.attach.map ⟨fun a => ⟨a.1, hKX (by simp)⟩,
+    K.attach.map ⟨fun a => ⟨a.val, hKX (by simp)⟩,
       by intro a b hab; exact Subtype.ext (by simpa using hab)⟩ with hK'
   have hcard : K'.card = K.card := by
     rw [hK', Finset.card_map, Finset.card_attach]
@@ -56,7 +56,7 @@ theorem card_le_cliqueNum_induce {V : Type*} [Finite V]
     obtain ⟨x, -, rfl⟩ := ha
     obtain ⟨y, -, rfl⟩ := hb
     have hxy : (x : V) ≠ (y : V) := fun h => hab (Subtype.ext h)
-    exact hK x.2 y.2 hxy
+    exact hK x.property y.property hxy
   calc K.card = K'.card := hcard.symm
     _ ≤ (G.induce X).cliqueNum := SimpleGraph.IsClique.card_le_cliqueNum (tc := hclique)
 
@@ -72,13 +72,14 @@ theorem exists_clique_card_eq_cliqueNum {V : Type*}
   · intro x hx
     simp only [Finset.coe_map, Function.Embedding.coeFn_mk, Set.mem_image, Finset.mem_coe] at hx
     obtain ⟨a, -, rfl⟩ := hx
-    exact a.2
+    exact a.property
   · rintro x hx y hy hxy
     simp only [Finset.coe_map, Function.Embedding.coeFn_mk, Set.mem_image, Finset.mem_coe] at hx hy
     obtain ⟨a, ha, rfl⟩ := hx
     obtain ⟨b, hb, rfl⟩ := hy
-    exact hs.1 (by simpa using ha) (by simpa using hb) (fun h => hxy (congrArg Subtype.val h))
-  · rw [Finset.card_map]; exact hs.2
+    exact hs.isClique (by simpa using ha) (by simpa using hb) (fun h =>
+        hxy (congrArg Subtype.val h))
+  · rw [Finset.card_map]; exact hs.card_eq
 
 /-- If `X ⊆ Y`, then `ω(X) ≤ ω(Y)`, where `ω(X)` is the clique number of the subgraph induced on
 `X`. -/
@@ -132,14 +133,14 @@ theorem cliqueNum_induce_le_ncard_image {V α : Type*} [Finite V] (G : SimpleGra
   classical
   obtain ⟨Q, hQsub, hQclique, hQcard⟩ := exists_clique_card_eq_cliqueNum G (C ∩ T)
   set Q' : Finset ↥T :=
-    Q.attach.map ⟨fun a => ⟨a.1, (hQsub (Finset.mem_coe.mpr a.2)).2⟩,
+    Q.attach.map ⟨fun a => ⟨a.val, (hQsub (Finset.mem_coe.mpr a.property)).2⟩,
       fun a b hab => Subtype.ext (by simpa using hab)⟩ with hQ'
   have hcard' : Q'.card = Q.card := by rw [hQ', Finset.card_map, Finset.card_attach]
   have hmem : ∀ a : ↥T, a ∈ (↑Q' : Set ↥T) → (a : V) ∈ (↑Q : Set V) := by
     intro a ha
     simp only [hQ', Finset.coe_map, Set.mem_image, Finset.mem_coe, Finset.mem_attach] at ha
     obtain ⟨x, -, rfl⟩ := ha
-    exact Finset.mem_coe.mpr x.2
+    exact Finset.mem_coe.mpr x.property
   have hsub : (↑Q' : Set ↥T) ⊆ {v : T | (v : V) ∈ C} := fun a ha => (hQsub (hmem a ha)).1
   have hinj : Set.InjOn col (↑Q' : Set ↥T) := by
     intro a ha b hb hcol

@@ -15,7 +15,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.OddPathCompleteEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.RightSequence.NoLeap
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # No leap in the closing step
@@ -65,8 +64,8 @@ theorem false_of_leap_on_closing_hole [Finite V] {G : SimpleGraph V} (hG : InF5 
     intro w hw
     obtain ⟨hwP, hwv, hwu⟩ := (mem_interior_iff_of_pathFrom hP).mp hw
     exact hDB w (List.mem_rotate.mp hwP) hwu hwv
-  have huD : u ∈ D := List.mem_rotate.mp (mem_of_getLast?_eq_some hlast)
-  have hvD : v ∈ D := List.mem_rotate.mp (mem_of_head?_eq_some hhead)
+  have huD : u ∈ D := List.mem_rotate.mp (List.mem_of_mem_getLast? hlast)
+  have hvD : v ∈ D := List.mem_rotate.mp (List.mem_of_mem_head? hhead)
   let K := a :: (interior P ++ [b])
   obtain ⟨hKdel, hKlen⟩ := leap_path hP
     (by rw [pathLength.eq_1]; omega) hPY ha hb hL
@@ -94,7 +93,7 @@ theorem false_of_leap_on_closing_hole [Finite V] {G : SimpleGraph V} (hG : InF5 
     omega
   have hKodd : Odd (pathLength K) := by
     have heven := hBerge.even_of_isHoleList hD
-    rw [holeLength, Nat.even_iff] at heven
+    rw [Nat.even_iff] at heven
     rw [hKlen, pathLength.eq_1, hPlen, Nat.odd_iff]
     omega
   have hKout : ∀ w ∈ K, w ∉ X := by

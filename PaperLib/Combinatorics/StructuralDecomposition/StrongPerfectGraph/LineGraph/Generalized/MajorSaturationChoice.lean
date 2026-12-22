@@ -93,7 +93,7 @@ theorem saturatesLineGraph_of_major_anticomponent
   have hJf : IsKConnected Jf 3 :=
     isKConnected_of_iso eJ hJ
   have hsubf : IsBipartiteSubdivision Jf H :=
-    ⟨isSubdivision_of_iso_base eJ hR.2.1.1, hR.2.1.2⟩
+    ⟨isSubdivision_of_iso_base eJ hR.2.isBipartiteSubdivision.1, hR.2.isBipartiteSubdivision.2⟩
   have hshape_transport :
       (Nonempty (Jf ≃g completeBipartiteGraph (Fin 3) (Fin 3)) ∨
         Nonempty (Jf ≃g (⊤ : SimpleGraph (Fin 4)))) →

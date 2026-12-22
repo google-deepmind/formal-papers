@@ -17,7 +17,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.O
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.ParityCount
 import Mathlib.Algebra.Order.Ring.Star
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The third vertex of a short path
@@ -56,17 +55,17 @@ private theorem rim_arc_data [Finite V] {hG : InF8 G} {C : List V} {Y : Set V}
       ({u, v} : Set V) = {c₁, c₂} ∨ ({u, v} : Set V) = {c₂, c₃})
     (hzC : z ∈ C) (hzY : VertexComplete G z Y)
     (hsY : VertexComplete G
-      (C[(k + s) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_holeLength; omega))) Y)
+      (C[(k + s) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_length; omega))) Y)
     (heY : VertexComplete G
-      (C[(k + e) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_holeLength; omega))) Y)
+      (C[(k + e) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_length; omega))) Y)
     (hzNot : z ∉ (C.rotate (k + s)).take (e - s + 1))
     (hc2Not : c₂ ∉ (C.rotate (k + s)).take (e - s + 1)) :
     let A0 := (C.rotate (k + s)).take (e - s + 1)
-    IsPathFrom G A0 (C[(k + s) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_holeLength; omega)))
-      (C[(k + e) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_holeLength; omega))) ∧
+    IsPathFrom G A0 (C[(k + s) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_length; omega)))
+      (C[(k + e) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_length; omega))) ∧
       A0.length = e - s + 1 ∧ (∀ v ∈ A0, v ∈ C) ∧ Even (pathLength A0) := by
   have hC : IsHoleList G C := hw.isHoleList
-  have hn6 : 6 ≤ C.length := hw.six_le_holeLength
+  have hn6 : 6 ≤ C.length := hw.six_le_length
   have hn : 0 < C.length := by omega
   have ⟨⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
   set A0 : List V := (C.rotate (k + s)).take (e - s + 1)
@@ -92,8 +91,8 @@ private theorem rim_arc_data [Finite V] {hG : InF8 G} {C : List V} {Y : Set V}
   have hA0even : Even (pathLength A0) :=
     even_length_arc_without_complete_edge hBerge hC hw.notMem hw.anticonnected A0 (k + s)
       (List.take_prefix _ _) _ _ hA0from hsY heY z hzC hzY
-      (fun he => hzNot (he ▸ mem_of_head?_eq_some hA0from.2.1))
-      (fun he => hzNot (he ▸ mem_of_getLast?_eq_some hA0from.2.2)) hempty
+      (fun he => hzNot (he ▸ List.mem_of_mem_head? hA0from.2.1))
+      (fun he => hzNot (he ▸ List.mem_of_mem_getLast? hA0from.2.2)) hempty
   exact ⟨hA0from, hA0len, hA0sub, hA0even⟩
 
 /-- Case `x₀ = c₃` of `not_vertexComplete_of_adj_third_vertex`, using the reversed arc from `x₁`
@@ -110,13 +109,13 @@ private theorem false_of_third_vertex_adj_eq_ends [Finite V] {G : SimpleGraph V}
       ({p, q} : Set V) = {x₀, z} ∨ ({p, q} : Set V) = {z, x₁} ∨
       ({p, q} : Set V) = {c₁, c₂} ∨ ({p, q} : Set V) = {c₂, c₃})
     (hzC : z ∈ C) (hc2C : c₂ ∈ C)
-    (p0 : C[(k + 0) % C.length]'(Nat.mod_lt _ (by have := hopt.1.six_le_holeLength; omega)) = x₀)
-    (p1 : C[(k + 1) % C.length]'(Nat.mod_lt _ (by have := hopt.1.six_le_holeLength; omega)) = z)
-    (p2 : C[(k + 2) % C.length]'(Nat.mod_lt _ (by have := hopt.1.six_le_holeLength; omega)) = x₁)
-    (pd : C[(k + d) % C.length]'(Nat.mod_lt _ (by have := hopt.1.six_le_holeLength; omega)) = c₁)
-    (pd1 : C[(k + (d + 1)) % C.length]'(Nat.mod_lt _ (by have := hopt.1.six_le_holeLength; omega)) =
+    (p0 : C[(k + 0) % C.length]'(Nat.mod_lt _ (by have := hopt.1.six_le_length; omega)) = x₀)
+    (p1 : C[(k + 1) % C.length]'(Nat.mod_lt _ (by have := hopt.1.six_le_length; omega)) = z)
+    (p2 : C[(k + 2) % C.length]'(Nat.mod_lt _ (by have := hopt.1.six_le_length; omega)) = x₁)
+    (pd : C[(k + d) % C.length]'(Nat.mod_lt _ (by have := hopt.1.six_le_length; omega)) = c₁)
+    (pd1 : C[(k + (d + 1)) % C.length]'(Nat.mod_lt _ (by have := hopt.1.six_le_length; omega)) =
       c₂)
-    (pd2 : C[(k + (d + 2)) % C.length]'(Nat.mod_lt _ (by have := hopt.1.six_le_holeLength; omega)) =
+    (pd2 : C[(k + (d + 2)) % C.length]'(Nat.mod_lt _ (by have := hopt.1.six_le_length; omega)) =
       c₃)
     (hzc2 : z ≠ c₂) (hzc1 : z ≠ c₁) (h1c2 : x₁ ≠ c₂)
     (h0c2 : x₀ ≠ c₂) (h0c1 : x₀ ≠ c₁) (hx0c3 : x₀ = c₃)
@@ -128,7 +127,7 @@ private theorem false_of_third_vertex_adj_eq_ends [Finite V] {G : SimpleGraph V}
     (hyanti : ∀ c ∈ C, c ≠ z → c ≠ x₀ → c ≠ x₁ → ¬ G.Adj y c) : False := by
   have hw : IsWheel G C Y := hopt.1
   have hC : IsHoleList G C := hw.isHoleList
-  have hn6 : 6 ≤ C.length := hw.six_le_holeLength
+  have hn6 : 6 ≤ C.length := hw.six_le_length
   have hn : 0 < C.length := by omega
   have hmod : (k + 0) % C.length = (k + (d + 2)) % C.length :=
     hC.2.1.getElem_inj_iff.mp (p0.trans (hx0c3.trans pd2.symm))
@@ -281,7 +280,7 @@ theorem not_vertexComplete_of_adj_third_vertex [Finite V] (G : SimpleGraph V) (h
   intro huY
   have hw : IsWheel G C Y := hopt.1
   have hC : IsHoleList G C := hw.isHoleList
-  have hn6 : 6 ≤ C.length := hw.six_le_holeLength
+  have hn6 : 6 ≤ C.length := hw.six_le_length
   have hn : 0 < C.length := by omega
   obtain ⟨-, hzC, -, -⟩ := hole_triple hC ⟨k, hpre1⟩
   obtain ⟨-, hc2C, -, -⟩ := hole_triple hC ⟨k + d, hpre2⟩

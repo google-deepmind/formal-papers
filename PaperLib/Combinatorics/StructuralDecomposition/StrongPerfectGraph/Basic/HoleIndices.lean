@@ -11,6 +11,7 @@ module
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Tactic.ToDual
 public import Batteries.Data.List.Basic
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import Mathlib.Tactic.TypeStar
 
@@ -39,12 +40,6 @@ public section
 -- length after `getElem_rotate` is a motive error.
 
 namespace PaperLib.PerfectGraph
-
-/-- Entries of a list at equal positions are equal. This avoids rewriting inside the index of
-`l[i]`. -/
-theorem getElem_congr_idx {α : Type*} (l : List α) {a b : ℕ} (ha : a < l.length)
-    (hb : b < l.length) (h : a = b) : (l[a]'ha) = (l[b]'hb) := by
-  subst h; rfl
 
 /-! ## Two distance facts on a cycle -/
 
@@ -100,7 +95,7 @@ private theorem rot_head_last {α : Type*} (L : List α) {a b : ℕ} (ha : a < L
     have hg : ((L.rotate b)[0]'hpos) = ((L)[(0 + b) % L.length]'hlt) := by
       simp only [List.getElem_rotate]
     rw [hg]
-    exact getElem_congr_idx L hlt hb (by rw [Nat.zero_add, Nat.mod_eq_of_lt hb])
+    exact getElem_eq_of_index_eq L (by rw [Nat.zero_add, Nat.mod_eq_of_lt hb]) hlt hb
   · rw [List.getLast?_eq_getElem?,
       List.getElem?_eq_getElem (show (L.rotate b).length - 1 < (L.rotate b).length by omega)]
     congr 1
@@ -109,7 +104,7 @@ private theorem rot_head_last {α : Type*} (L : List α) {a b : ℕ} (ha : a < L
         = ((L)[(L.length - 1 + b) % L.length]'hlt) := by
       simp only [List.getElem_rotate, List.length_rotate]
     rw [hg]
-    exact getElem_congr_idx L hlt ha (rot_last ha h)
+    exact getElem_eq_of_index_eq L (rot_last ha h) hlt ha
 
 /-- Every member `z` of a list `L` is the first entry of some rotation of `L`. -/
 theorem exists_rotate_head {α : Type*} {L : List α} {z : α} (hz : z ∈ L) :
@@ -121,6 +116,6 @@ theorem exists_rotate_head {α : Type*} {L : List α} {z : α} (hz : z ∈ L) :
   have hg : ((L.rotate j)[0]'h) = ((L)[(0 + j) % L.length]'hjlt) := by
     simp only [List.getElem_rotate]
   rw [hg]
-  exact (getElem_congr_idx L hjlt hj (by rw [Nat.zero_add, Nat.mod_eq_of_lt hj])).trans hjz
+  exact (getElem_eq_of_index_eq L (by rw [Nat.zero_add, Nat.mod_eq_of_lt hj]) hjlt hj).trans hjz
 
 end PaperLib.PerfectGraph

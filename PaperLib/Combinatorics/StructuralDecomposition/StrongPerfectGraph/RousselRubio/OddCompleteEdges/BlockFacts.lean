@@ -11,7 +11,6 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddCompleteEdges.CounterexampleStructure
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Facts about the antipath blocks
@@ -35,22 +34,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
-/-- A vertex lies in `p.drop k` if and only if it is `p[i]` for some `i ≥ k`. -/
-theorem mem_drop_iff_exists_index (p : List V) (k : ℕ) (v : V) :
-    v ∈ p.drop k ↔ ∃ i, ∃ hi : i < p.length, k ≤ i ∧ p[i]'hi = v := by
-  constructor
-  · intro hv
-    obtain ⟨i, hi, he⟩ := List.getElem_of_mem hv
-    have hki : k + i < p.length := by simp only [List.length_drop] at hi; omega
-    exact ⟨k + i, hki, by omega, (List.getElem_drop ..).symm.trans he⟩
-  · rintro ⟨i, hi, hki, rfl⟩
-    have hsub : i - k < (p.drop k).length := by rw [List.length_drop]; omega
-    have he : (p.drop k)[i-k]'hsub = p[i]'hi := by
-      simp only [List.getElem_drop]
-      congr 1
-      omega
-    exact he ▸ List.getElem_mem hsub
-
 /-- The first block starts with `x₁` followed by a second vertex `x₂`. -/
 theorem AntipathBlocks.exists_qX_eq_cons_cons {G : SimpleGraph V} {X Y : Set V} (b : AntipathBlocks
     G X Y) :

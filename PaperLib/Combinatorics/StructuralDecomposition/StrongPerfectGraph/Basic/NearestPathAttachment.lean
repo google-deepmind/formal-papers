@@ -11,7 +11,6 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A shortest connection to a path

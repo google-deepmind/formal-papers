@@ -34,18 +34,6 @@ namespace PaperLib.PerfectGraph
 
 variable {W : Type*}
 
-/-- If the head of `R` is `a`, then the first entry of `R` is `a`. -/
-theorem getElem_zero_eq_of_head?_eq_some {R : List W} {a : W} (h : R.head? = some a)
-    (hne : 0 < R.length) : R[0]'hne = a := by
-  rw [List.head?_eq_getElem?, List.getElem?_eq_getElem hne] at h
-  exact Option.some_injective _ h
-
-/-- If the last element of `R` is `b`, then the entry of `R` at position `R.length - 1` is `b`. -/
-theorem getElem_length_sub_one_eq_of_getLast?_eq_some {R : List W} {b : W} (h : R.getLast? = some b)
-    (hne : 0 < R.length) : R[R.length - 1]'(by omega) = b := by
-  rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)] at h
-  exact Option.some_injective _ h
-
 /-- A track of `H \ X` is a track of `H`. -/
 private theorem isTrackList_of_delete {H : SimpleGraph W} {X : Set (Sym2 W)} {R : List W}
     (h : IsTrackList (H.deleteEdges X) R) : IsTrackList H R :=
@@ -87,9 +75,5 @@ theorem first_edge_concat {R : List W} (hne : 2 ≤ R.length) (y : W) :
         (R ++ [y])[1]'(by simp only [List.length_append, List.length_cons, List.length_nil]; omega))
       = s(R[0]'(by omega), R[1]'(by omega)) := by
   rw [List.getElem_append_left (by omega), List.getElem_append_left (by omega)]
-
-/-- A vertex lies on `R ++ [y]` exactly when it lies on `R` or equals `y`. -/
-theorem mem_concat_iff {R : List W} {y z : W} : z ∈ R ++ [y] ↔ z ∈ R ∨ z = y := by
-  simp
 
 end PaperLib.PerfectGraph

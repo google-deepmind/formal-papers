@@ -73,7 +73,7 @@ private theorem reversed_suffix_completeness {G : SimpleGraph V} {X Y : Set V}
   · intro u hu
     obtain ⟨k, hk, hk1, hk2, rfl⟩ := (hmemS u).mp (List.mem_reverse.mp hu)
     refine ⟨fun hcu => ?_, fun h =>
-      h ▸ (hXuniq pₙ (mem_of_getLast?_eq_some hlast)).mpr (Or.inr rfl)⟩
+      h ▸ (hXuniq pₙ (List.mem_of_mem_getLast? hlast)).mpr (Or.inr rfl)⟩
     rcases (hXuniq _ (List.getElem_mem hk)).mp hcu with h | h
     · exact absurd (h.trans hp0.symm) (path_ne_of_ne_index hp hk h0lt (by omega))
     · exact h

@@ -9,14 +9,16 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.MinimalWindow
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.CommonNeighbourParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.CommonOuterNeighbour
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.WindowComplementConnected
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.TwoRoutesAroundWindow
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.WindowDeletion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.WindowEdgesExhausted
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackParity
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The two parity cases for a window
@@ -51,14 +53,14 @@ theorem same_or_different_biparity (H : SimpleGraph W) (hbip : H.IsBipartite) (u
   by_cases huv : col u = col v
   · left
     intro q hq
-    exact (even_trackLength_iff col hq).2
+    exact (even_pathLength_iff col hq).2
         huv
   · right
     intro q hq
     apply Nat.not_even_iff_odd.mp
     intro heven
     exact huv
-      ((even_trackLength_iff col hq).1
+      ((even_pathLength_iff col hq).1
           heven)
 
 /-- Let `C` be a stretch of a branch such that every edge of `X` outside `C` is at an end of `C`,
@@ -68,21 +70,21 @@ theorem same_biparity_impossible [Finite W] (H : SimpleGraph W) (hc3 : Cyclicall
     (X : Set (Sym2 W)) (hnotrack : NoEvenTrackBetweenEdges H X)
     (hdisj : TwoDisjointEdges X) {B : List W} (hB : IsBranch H B) {i j : ℕ}
     (hij : i < j) (hj : j < B.length)
-    (hA₁ : (markedEdgesOffTrack H X (trackSlice B i j) B[i]).Nonempty)
-    (hA₂ : (markedEdgesOffTrack H X (trackSlice B i j) B[j]).Nonempty)
-    (houtside : X \ trackEdges (trackSlice B i j) ⊆
-      incidentEdges H B[i] ∪ incidentEdges H B[j])
+    (hA₁ : (markedEdgesOffTrack H X ((B.drop i).take (j - i + 1)) B[i]).Nonempty)
+    (hA₂ : (markedEdgesOffTrack H X ((B.drop i).take (j - i + 1)) B[j]).Nonempty)
+    (houtside : X \ trackEdges ((B.drop i).take (j - i + 1)) ⊆
+      H.incidenceSet B[i] ∪ H.incidenceSet B[j])
     (hsame : SameBiparity H B[i] B[j]) : False := by
   classical
   obtain ⟨a, hAeq₁, hAeq₂⟩ :=
     common_outer_neighbor
       H hc3 X hnotrack hB hij hj hA₁ hA₂ houtside hsame
-  let C := trackSlice B i j
-  have hC : IsTrackFrom H C B[i] B[j] := isTrackFrom_trackSlice hB.1 hj (by omega)
+  let C := (B.drop i).take (j - i + 1)
+  have hC : IsTrackFrom H C B[i] B[j] := isTrackFrom_slice hB.1 hj (by omega)
   have hClen : 3 ≤ C.length := by
-    have hlen : C.length = j - i + 1 := length_trackSlice B hj (by omega)
+    have hlen : C.length = j - i + 1 := length_slice B (by omega) hj
     have heven := hsame C hC
-    rw [trackLength, Nat.even_iff] at heven
+    rw [pathLength, Nat.even_iff] at heven
     omega
   have he₁ : s(B[i], a) ∈ markedEdgesOffTrack H X C B[i] := by rw [hAeq₁]; simp
   have he₂ : s(B[j], a) ∈ markedEdgesOffTrack H X C B[j] := by rw [hAeq₂]; simp
@@ -137,21 +139,21 @@ theorem different_biparity_exhaustion [Finite W] (H : SimpleGraph W) (hbip : H.I
     (hc3 : CyclicallyThreeConnected H) (X : Set (Sym2 W))
     (hnotrack : NoEvenTrackBetweenEdges H X) {B : List W} (hB : IsBranch H B) {i j : ℕ}
     (hij : i < j) (hj : j < B.length)
-    (hA₁ : (markedEdgesOffTrack H X (trackSlice B i j) B[i]).Nonempty)
-    (hA₂ : (markedEdgesOffTrack H X (trackSlice B i j) B[j]).Nonempty)
-    (houtside : X \ trackEdges (trackSlice B i j) ⊆
-      incidentEdges H B[i] ∪ incidentEdges H B[j])
+    (hA₁ : (markedEdgesOffTrack H X ((B.drop i).take (j - i + 1)) B[i]).Nonempty)
+    (hA₂ : (markedEdgesOffTrack H X ((B.drop i).take (j - i + 1)) B[j]).Nonempty)
+    (houtside : X \ trackEdges ((B.drop i).take (j - i + 1)) ⊆
+      H.incidenceSet B[i] ∪ H.incidenceSet B[j])
     (hdiff : DifferentBiparity H B[i] B[j]) :
-    unmarkedEdgesOffTrack H X (trackSlice B i j) B[i] ∪ unmarkedEdgesOffTrack H X (trackSlice B i
-        j) B[j] = ∅ := by
+    unmarkedEdgesOffTrack H X ((B.drop i).take (j - i + 1)) B[i] ∪ unmarkedEdgesOffTrack H X
+        ((B.drop i).take (j - i + 1)) B[j] = ∅ := by
   classical
   apply exhaustion_of_connectivity
     H hbip hc3 X hnotrack hB hij hj hA₁ hA₂ houtside hdiff
-  · exact window_complement_connected
+  · exact complement_connected
       H hc3 hB hij hj
   · intro e he u v heq
     subst e
-    apply window_complement_delete_incident_connected
+    apply complement_delete_incident_connected
       H hc3 hB hij hj
     rcases he with he | he
     · exact Or.inl he.1.1

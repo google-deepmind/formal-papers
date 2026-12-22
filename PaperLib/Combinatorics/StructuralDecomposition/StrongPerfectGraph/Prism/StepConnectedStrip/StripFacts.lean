@@ -15,9 +15,7 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathThroughConnectedSet
-import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Facts about strips and paths
@@ -52,7 +50,7 @@ theorem exists_cross_edge {G : SimpleGraph V} {T S : Set V}
   obtain ⟨p⟩ := hT ⟨s, hST hs⟩ ⟨t, ht⟩
   obtain ⟨d, -, hd1, hd2⟩ :=
     p.exists_boundary_dart {u : ↥T | (u : V) ∈ S} hs hts
-  exact ⟨(d.snd : V), d.snd.2, hd2, (d.fst : V), hd1, d.adj.symm⟩
+  exact ⟨(d.snd : V), d.snd.property, hd2, (d.fst : V), hd1, d.adj.symm⟩
 
 /-- An anticonnected subset of `N` is contained in an anticomponent of `N`. -/
 private theorem exists_anticomponent_containing [Finite V] {G : SimpleGraph V} {N Q : Set V}
@@ -66,7 +64,7 @@ private theorem exists_anticomponent_containing [Finite V] {G : SimpleGraph V} {
   exact ⟨N₁, hN₁, fun x hx => heq ▸ Or.inl hx, hqN₁⟩
 
 /-- Every vertex of a rung lies in `A ∪ B ∪ C`. -/
-theorem forall_mem_rung_mem_strip {G : SimpleGraph V} {A C B : Set V} {a b : V} {p : List V}
+theorem IsRungOfStrip.mem_strip {G : SimpleGraph V} {A C B : Set V} {a b : V} {p : List V}
     (h : IsRungOfStrip G A C B a p b) : ∀ w ∈ p, w ∈ A ∪ B ∪ C := by
   intro w hw
   by_cases hwa : w = a
@@ -101,34 +99,6 @@ theorem exists_nonneighbour_in_B {G : SimpleGraph V} {A C B : Set V}
     · exact hne a₁ hr₁.left_mem b₁ hr₁.right_mem h1.symm
     · exact hne a ha b₂ hr₂.right_mem h2
 
-/-- Two entries of a list at equal indices agree. -/
-theorem getElem_eq_index {alpha : Type*} (l : List alpha) {i j : ℕ} (hi : i < l.length)
-    (hj : j < l.length) (h : i = j) : l[i]'hi = l[j]'hj := by
-  subst h; rfl
-
-/-- A list of three distinct vertices with the two consecutive edges present and the end pair absent
-is a path. -/
-theorem isPathList_of_two_edges {G : SimpleGraph V} {a b c : V}
-    (hnd : [a, b, c].Nodup) (h1 : G.Adj a b) (h2 : G.Adj b c) (n1 : ¬ G.Adj a c) :
-    IsPathList G [a, b, c] := by
-  have key : ∀ i j : ℕ, i < 3 → j < 3 →
-      ∀ (hi : i < [a, b, c].length) (hj : j < [a, b, c].length),
-        (G.Adj ([a, b, c][i]'hi) ([a, b, c][j]'hj) ↔ (i + 1 = j ∨ j + 1 = i)) := by
-    intro i j hi3 hj3
-    interval_cases i <;> interval_cases j <;> intro hi hj <;>
-    simp only [List.getElem_cons_zero, List.getElem_cons_succ] <;>
-    first
-      | exact iff_of_false G.irrefl (by decide)
-      | exact iff_of_true h1 (by decide)
-      | exact iff_of_true h2 (by decide)
-      | exact iff_of_true h1.symm (by decide)
-      | exact iff_of_true h2.symm (by decide)
-      | exact iff_of_false n1 (by decide)
-      | exact iff_of_false (fun h => n1 h.symm) (by decide)
-  exact ⟨List.cons_ne_nil _ _, hnd, fun i j hi hj =>
-    key i j (by simpa only [List.length_cons, List.length_nil] using hi)
-      (by simpa only [List.length_cons, List.length_nil] using hj) hi hj⟩
-
 /-- Interior membership, indexed. -/
 theorem mem_interior_iff_index {G : SimpleGraph V} {p : List V} {u w : V}
     (hp : IsPathFrom G p u w) {x : V} :
@@ -146,11 +116,11 @@ theorem mem_interior_iff_index {G : SimpleGraph V} {p : List V} {u w : V}
     · by_contra hc
       refine hxu ?_
       rw [← hkx, ← h0]
-      exact getElem_eq_index p hk hpos (by omega)
+      exact getElem_eq_of_index_eq p (by omega) hk hpos
     · by_contra hc
       refine hxw ?_
       rw [← hkx, ← hl]
-      exact getElem_eq_index p hk (by omega) (by omega)
+      exact getElem_eq_of_index_eq p (by omega) hk (by omega)
   · rintro ⟨k, hk, h1, h2, rfl⟩
     exact getElem_mem_interior hp.1 hk h1 h2
 
@@ -173,7 +143,7 @@ private theorem interior_ends {G : SimpleGraph V} {p : List V} {u w a b : V}
     exact path_adj_succ hp.1 (by omega)
   · have hadj := path_adj_succ hp.1 (i := p.length - 2) (by omega)
     have he : p[p.length - 2 + 1]'(by omega) = p[p.length - 1]'(by omega) :=
-      getElem_eq_index p _ _ (by omega)
+      getElem_eq_of_index_eq p (by omega) _ _
     rw [hb, ← hl, ← he]
     exact hadj.symm
   · intro z hz hadj
@@ -182,7 +152,7 @@ private theorem interior_ends {G : SimpleGraph V} {p : List V} {u w a b : V}
     rw [← h0] at hadj
     rcases (hp.1.adj_iff hpos hk).mp hadj with h | h
     · rw [ha]
-      exact getElem_eq_index p hk (by omega) (by omega)
+      exact getElem_eq_of_index_eq p (by omega) hk (by omega)
     · exact absurd h (by omega)
   · intro z hz hadj
     rw [mem_interior_iff_index hp] at hz
@@ -191,7 +161,7 @@ private theorem interior_ends {G : SimpleGraph V} {p : List V} {u w a b : V}
     rcases (hp.1.adj_iff (by omega) hk).mp hadj with h | h
     · exact absurd h (by omega)
     · rw [hb]
-      exact getElem_eq_index p hk (by omega) (by omega)
+      exact getElem_eq_of_index_eq p (by omega) hk (by omega)
 
 /-- Let `P` be a path whose ends lie outside the strip and differ from `z`, and whose interior lies
 in a set `F` outside the strip not containing `z`. Then no vertex of `P` lies in `A ∪ B ∪ C` or
@@ -218,23 +188,12 @@ theorem path_not_mem_strip_union_singleton {G : SimpleGraph V} {A C B F : Set V}
     · exact hFout w hwF hc
     · exact hzF ((Set.mem_singleton_iff.mp hc) ▸ hwF)
 
-/-- A path with two distinct ends has at least two vertices. -/
-theorem two_le_length_of_ne {G : SimpleGraph V} {P : List V} {x y : V}
-    (hP : IsPathFrom G P x y) (hxy : x ≠ y) : 2 ≤ P.length := by
-  have h0 : 0 < P.length := path_length_pos hP.1
-  by_contra hcon
-  have hone : P.length = 1 := by omega
-  obtain ⟨c, rfl⟩ := List.length_eq_one_iff.mp hone
-  have h1 : c = x := Option.some_injective _ hP.2.1
-  have h2 : c = y := Option.some_injective _ hP.2.2
-  exact hxy (h1.symm.trans h2)
-
 /-- A rung with its `A`-end removed: a path inside `B ∪ C` containing the `B`-end. -/
 private theorem rung_tail {G : SimpleGraph V} {A C B : Set V} {a b : V} {p : List V}
     (hdAB : Disjoint A B) (h : IsRungOfStrip G A C B a p b) :
     ∃ t : List V, p = a :: t ∧ IsPathList G t ∧ (∀ w ∈ t, w ∈ B ∪ C) ∧ b ∈ t := by
   have hne : a ≠ b := fun hc => Set.disjoint_left.mp hdAB h.left_mem (hc ▸ h.right_mem)
-  have hlen : 2 ≤ p.length := two_le_length_of_ne h.isPathFrom hne
+  have hlen : 2 ≤ p.length := two_le_length_of_ends_ne h.isPathFrom hne
   obtain ⟨c, t, hct⟩ : ∃ c t, p = c :: t := by
     cases p with
     | nil => simp only [List.length_nil] at hlen; omega
@@ -250,7 +209,7 @@ private theorem rung_tail {G : SimpleGraph V} {A C B : Set V} {a b : V} {p : Lis
     have hwc : w ≠ c := by
       rintro rfl
       exact (List.nodup_cons.mp hnodup).1 hw
-    rcases forall_mem_rung_mem_strip h w hwp with (hA | hB) | hC
+    rcases IsRungOfStrip.mem_strip h w hwp with (hA | hB) | hC
     · exact absurd (h.eq_left w hwp hA) hwc
     · exact Or.inl hB
     · exact Or.inr hC

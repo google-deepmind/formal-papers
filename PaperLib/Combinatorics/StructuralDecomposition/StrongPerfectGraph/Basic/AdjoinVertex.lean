@@ -132,13 +132,6 @@ theorem isPathFrom_compl_map_inl (G : SimpleGraph V) (S : Set V) (p : List V) (u
 
 /-! ### (d) The interior commutes with `List.map` -/
 
-/-- The interior of a mapped list is the mapped interior.  (Mathlib's names here are
-`List.map_tail` and `List.map_dropLast`; there is no `List.tail_map` nor
-`List.dropLast_map`.) -/
-theorem interior_map (f : V → W) (p : List V) :
-    interior (p.map f) = (interior p).map f := by
-  simp only [interior, List.map_tail, List.map_dropLast]
-
 /-! ### (e) Lists over `V ⊕ Unit` avoiding the new vertex come from `V` -/
 
 /-- A list over `V ⊕ Unit` with no entry equal to the new vertex is the image of a

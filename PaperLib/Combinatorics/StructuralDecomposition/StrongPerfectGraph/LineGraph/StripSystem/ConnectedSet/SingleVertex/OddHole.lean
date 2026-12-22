@@ -64,8 +64,8 @@ theorem odd_pathLength_rung_of_adj_ends {G : SimpleGraph V} (hG : IsBerge G) {J 
   have hrs : r = s := (hsN r hrL).mp hrN
   subst hrs
   -- the two strips at `j`
-  have hSjh : S j h = S h j := (strip_symm hSN hhj).symm
-  have hSji : S j i = S i j := (strip_symm hSN hij).symm
+  have hSjh : S j h = S h j := (IsJStripSystem.symm hSN _ _ hhj).symm
+  have hSji : S j i = S i j := (IsJStripSystem.symm hSN _ _ hij).symm
   have hjh : J.Adj j h := hhj.symm
   have hji : J.Adj j i := hij.symm
   have hhine : h ≠ i := hhi
@@ -127,7 +127,7 @@ theorem odd_pathLength_rung_of_adj_ends {G : SimpleGraph V} (hG : IsBerge G) {J 
       simp only [List.length_cons, List.length_nil]
       omega
   have heven := hG.even_of_isHoleList hhole
-  simp only [holeLength, List.length_append, List.length_cons, List.length_nil] at heven
+  simp only [List.length_append, List.length_cons, List.length_nil] at heven
   simp only [pathLength] at hpos ⊢
   have hlen : 0 < L.length := path_length_pos hpath.1
   rw [Nat.even_iff] at heven

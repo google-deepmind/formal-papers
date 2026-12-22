@@ -172,7 +172,7 @@ private theorem false_of_leap_no_interior_adj {G : SimpleGraph V} (hG : IsBerge 
       · rw [hfi, hfj, G.adj_comm, hadjb (i - 1) hki]; omega
       · rw [hfi, hfj, hp.adj_iff hki hkj]; omega
   have hfin := hG.even_of_isHoleList hhole
-  simp only [holeLength, List.length_map, List.length_range] at hfin
+  simp only [List.length_map, List.length_range] at hfin
   obtain ⟨r, hr⟩ := hfin; obtain ⟨k, hk⟩ := hodd; have := pathLength.eq_1 p; omega
 
 /-- If `p` has length three and `q` is an odd antipath between its two interior vertices with
@@ -243,7 +243,7 @@ private theorem false_of_short_antipath_no_interior_adj {G : SimpleGraph V} (hG 
           · rw [hqlast]; exact hdv.symm⟩
       · rw [hei, hej, hq.adj_iff hki hkj]; omega
   have hfin := hG.even_of_isHoleList_compl hhole
-  simp only [holeLength, List.length_map, List.length_range] at hfin
+  simp only [List.length_map, List.length_range] at hfin
   obtain ⟨r, hr⟩ := hfin; obtain ⟨k, hk⟩ := hqodd; have := pathLength.eq_1 q; omega
 
 end Helpers

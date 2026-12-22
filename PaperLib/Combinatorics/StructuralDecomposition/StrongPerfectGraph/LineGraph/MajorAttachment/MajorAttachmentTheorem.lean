@@ -8,7 +8,6 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Overshadowed
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.EvenAntipathCase
@@ -82,10 +81,10 @@ theorem majorAttachmentOutcome_of_not_saturates [Finite V] (G : SimpleGraph V) (
           branchVertices H = ({v₁, v₂, v₃, v₄} : Set (Fin n)) ∧
           H.Adj v₁ v₂ ∧ H.Adj v₂ v₃ ∧ H.Adj v₃ v₄ ∧ H.Adj v₄ v₁ ∧
           a = s(v₁, v₂) ∧ b = s(v₂, v₃) ∧ c = s(v₃, v₄) ∧ d = s(v₄, v₁) ∧
-          p ∈ incidentEdges H v₂ ∧ p ≠ a ∧ p ≠ b ∧
-          q ∈ incidentEdges H v₃ ∧ q ≠ b ∧ q ≠ c ∧
-          r ∈ incidentEdges H v₄ ∧ r ≠ c ∧ r ≠ d ∧
-          s ∈ incidentEdges H v₁ ∧ s ≠ d ∧ s ≠ a ∧
+          p ∈ H.incidenceSet v₂ ∧ p ≠ a ∧ p ≠ b ∧
+          q ∈ H.incidenceSet v₃ ∧ q ≠ b ∧ q ≠ c ∧
+          r ∈ H.incidenceSet v₄ ∧ r ≠ c ∧ r ≠ d ∧
+          s ∈ H.incidenceSet v₁ ∧ s ≠ d ∧ s ≠ a ∧
           ({a, b, d, q, r} : Set (Sym2 (Fin n))) ⊆
             {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet, G.Adj y (↑(φ ⟨e, he⟩) : V)} ∧
           {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet, G.Adj y (↑(φ ⟨e, he⟩) : V)} ⊆

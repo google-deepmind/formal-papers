@@ -13,7 +13,6 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.OddPathCompleteEnds
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.KiteTail
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.TailNeighbour.BasicFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.TailNeighbour.NoShortPath
 import Mathlib.Tactic.TypeStar
@@ -76,7 +75,7 @@ theorem odd_pathLength_from_next_term [Finite V] {G : SimpleGraph V} (hG : InF8 
     intro hqr
     apply hxt1
     rwa [hqr]
-  have hrRp : r ∈ Rp := mem_of_getLast?_eq_some hRp.2.2
+  have hrRp : r ∈ Rp := List.mem_of_mem_getLast? hRp.2.2
   have hrA : r ∈ wheelSystemA G z A₀ x t := hRsub r hrRp hqrne.symm
   have hzr : ¬ G.Adj z r := hzA r hrA
   have hzNotRp : z ∉ Rp := by
@@ -102,7 +101,7 @@ theorem odd_pathLength_from_next_term [Finite V] {G : SimpleGraph V} (hG : InF8 
   have hlenZR : pathLength (z :: Rp) = pathLength Rp + 1 := by
     rw [pathLength_cons, length_eq_pathLength_add_one hRp.1]
   have hYanti : AnticonnectedSet G Y :=
-    wheel_hub_anticonnected (tail_isWheel hT)
+    IsWheel.anticonnected (IsTail.isWheel hT)
   have hYP : Y ⊆ {v : V | v ∈ z :: Rp}ᶜ := by
     intro w hwY hwP
     simp only [List.mem_cons] at hwP

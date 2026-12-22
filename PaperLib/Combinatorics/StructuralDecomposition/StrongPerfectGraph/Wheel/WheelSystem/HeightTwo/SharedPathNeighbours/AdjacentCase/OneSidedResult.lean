@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.KiteTail
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.CommonFacts
@@ -77,7 +78,7 @@ private theorem false_of_adj_first_complete_case [Finite V] {G : SimpleGraph V} 
     · exact hx2c w ⟨hw, hwy⟩
   have hyp1 : G.Adj y (P[1]'(by omega)) :=
     adj_second_of_first_neighbour hBerge hP (by omega) hzP hx2P
-      (fun h => hYdisj y h hyY) (fun w hw => wheelSystemA_no_z w (hAsub (hPint w hw)))
+      (fun h => hYdisj y h hyY) (fun w hw => wheelSystemA_no_nbr (hAsub (hPint w hw)))
       (hws.adj 2 le_rfl) hyz.symm (hYx0 y hyY).symm hx2y hx1 hxonly hyI
   have hp1nc0 : ¬ VertexComplete G (P[1]'(by omega)) (Y \ {y}) := by
     intro hc
@@ -97,7 +98,7 @@ private theorem false_of_adj_first_complete_case [Finite V] {G : SimpleGraph V} 
       · exact hxonly k hk hk1 (by omega) h
     · rintro rfl; exact hx1
   have hC1 : IsHoleList G (z :: x 2 :: P.drop 1) :=
-    isHoleList_cons_cons_drop hP hPint (fun w hw => wheelSystemA_no_z w (hAsub hw))
+    isHoleList_cons_cons_drop hP hPint (fun w hw => wheelSystemA_no_nbr (hAsub hw))
       (hws.adj 1 (by omega))
       (hws.adj 2 le_rfl) hzP hx2P (by omega) (by omega) hxcut
   have hp1b : ¬ G.Adj (P[1]'(by omega)) (x 1) := by
@@ -109,7 +110,7 @@ private theorem false_of_adj_first_complete_case [Finite V] {G : SimpleGraph V} 
     (fun h => by have := hws.inj 2 le_rfl 1 (by omega) h; omega)
     ((mem_interior_iff_of_pathFrom hP).mp hp1I).2.2 hx2c
     (fun w hw => hYx1 w hw.1) hC1
-    (by simp only [holeLength, List.length_cons, List.length_drop]; omega)
+    (by simp only [List.length_cons, List.length_drop]; omega)
   · simp only [List.mem_cons]
     exact Or.inr (Or.inr (by
       rw [List.mem_iff_getElem]
@@ -164,7 +165,7 @@ theorem not_both_adj_path_interior_of_adj_first [Finite V] (G : SimpleGraph V) (
   have hx21 : ¬ G.Adj (x 2) (x 1) := by
     intro h21
     apply hws.not_vertexComplete 2 (by omega) le_rfl
-    rw [show (2 : ℕ) - 1 = 1 by omega, wheelSystemX_one_eq_pair]
+    rw [show (2 : ℕ) - 1 = 1 by omega, wheelSystemX_one]
     rintro v (rfl | rfl)
     · exact h02.symm
     · exact h21

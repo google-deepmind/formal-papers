@@ -126,7 +126,7 @@ private theorem reachable_induce_mono {H : SimpleGraph V} {A B : Set V}
     (H.induce B).Reachable ⟨u, hAB hu⟩ ⟨v, hAB hv⟩ := by
   obtain ⟨p⟩ := hr
   exact ⟨SimpleGraph.Walk.map
-    (⟨fun w => ⟨w.1, hAB w.2⟩, fun {_ _} hab => hab⟩ : (H.induce A) →g (H.induce B)) p⟩
+    (⟨fun w => ⟨w.val, hAB w.property⟩, fun {_ _} hab => hab⟩ : (H.induce A) →g (H.induce B)) p⟩
 
 /-- If `A₀` is nonempty, then `Aᵢ` is connected, since every set in the family contains `A₀`. -/
 theorem connectedSet_wheelSystemA {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
@@ -145,7 +145,7 @@ theorem connectedSet_wheelSystemA {G : SimpleGraph V} {z : V} {A₀ : Set V} {x 
   intro u v
   by_cases haU : a ∈ wheelSystemA G z A₀ x i
   · exact (key u haU).trans (key v haU).symm
-  · exact absurd (u.2) (by
+  · exact absurd (u.property) (by
       intro hu
       obtain ⟨A, hA, _⟩ := hu
       exact haU (subset_wheelSystemA hA (hA.1 ha)))

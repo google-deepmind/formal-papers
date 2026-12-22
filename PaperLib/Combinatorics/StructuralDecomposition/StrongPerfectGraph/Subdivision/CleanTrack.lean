@@ -8,7 +8,6 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
 import Mathlib.Tactic.TypeStar
 
@@ -163,7 +162,7 @@ theorem exists_track_meeting_sets_only_at_ends
       exact ⟨a₀, ha₀, hab ▸ hb₀⟩
     obtain ⟨w, hw⟩ := hS.exists_isPath ⟨a₀, hAS ha₀⟩ ⟨b₀, hBS hb₀⟩
     let f : H.induce S →g H :=
-      { toFun := fun z => z.1
+      { toFun := fun z => z.val
         map_rel' := fun h => h }
     let p : H.Walk a₀ b₀ := w.map f
     have hp : p.IsPath := by
@@ -181,7 +180,7 @@ theorem exists_track_meeting_sets_only_at_ends
       dsimp only [P₀, p] at hv
       rw [SimpleGraph.Walk.support_map] at hv
       obtain ⟨z, hz, rfl⟩ := List.mem_map.mp hv
-      exact z.2
+      exact z.property
     have hlenpos : 0 < P₀.length := List.length_pos_of_ne_nil hP₀.1.1
     have hlen2 : 2 ≤ P₀.length := by
       by_contra h

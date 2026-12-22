@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.SingleVertex.CompleteWindow
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.InducedPathEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AntipathParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
@@ -31,7 +32,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.SingleVertex.WindowPaths
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.SingleVertex.Windows
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Every single vertex has a covering subpath
@@ -76,7 +76,7 @@ private theorem suffix_slice_properties {G : SimpleGraph V} {X Y : Set V} {P : L
   have hp0 : P[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
   have hpn : P[P.length - 1]'hnlt = pₙ := getElem_last_of_getLast? hlast h0lt
   have hnd : P.Nodup := hP.nodup
-  have hpₙX : VertexComplete G pₙ X := (hXuniq pₙ (mem_of_getLast?_eq_some hlast)).mpr (Or.inr rfl)
+  have hpₙX : VertexComplete G pₙ X := (hXuniq pₙ (List.mem_of_mem_getLast? hlast)).mpr (Or.inr rfl)
   have hTsub : ∀ z ∈ T, z ∈ P := fun z hz => List.drop_subset _ _ (List.take_subset _ _ hz)
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · have hs := isPathFrom_slice hP hklast hnlt
@@ -121,8 +121,8 @@ private theorem penultimate_not_complete_yv [Finite V] {G : SimpleGraph V} (hG :
   have ⟨⟨hF5, _⟩, _⟩ := hG
   have h0lt : 0 < P.length := by omega
   have hp0 : P[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
-  have hp₁X : VertexComplete G p₁ X := (hXuniq p₁ (mem_of_head?_eq_some hhead)).mpr (Or.inl rfl)
-  have hpₙX : VertexComplete G pₙ X := (hXuniq pₙ (mem_of_getLast?_eq_some hlast)).mpr (Or.inr rfl)
+  have hp₁X : VertexComplete G p₁ X := (hXuniq p₁ (List.mem_of_mem_head? hhead)).mpr (Or.inl rfl)
+  have hpₙX : VertexComplete G pₙ X := (hXuniq pₙ (List.mem_of_mem_getLast? hlast)).mpr (Or.inr rfl)
   have hp₁Yv : VertexComplete G p₁ (Y ∪ {v}) := fun z hz =>
     hz.elim (fun hzY => hp₁Y z hzY) (fun hzv => (Set.mem_singleton_iff.mp hzv ▸ hv0).symm)
   have hPoutYv : ∀ z ∈ P, z ∉ Y ∪ {v} := fun z hz hzyv =>
@@ -181,8 +181,8 @@ private theorem penultimate_not_complete_yv [Finite V] {G : SimpleGraph V} (hG :
   have hToutYv : ∀ z ∈ T, z ∉ Y ∪ {v} := fun z hz h =>
     h.elim (hToutY z hz) (fun hzv => hvT (Set.mem_singleton_iff.mp hzv ▸ hz))
   have hp1outXYv : p₁ ∉ (Y ∪ {v}) ∪ X := fun h =>
-    h.elim (hPoutYv p₁ (mem_of_head?_eq_some hhead))
-      (fun hx => houtU p₁ (mem_of_head?_eq_some hhead) (Or.inl hx))
+    h.elim (hPoutYv p₁ (List.mem_of_mem_head? hhead))
+      (fun hx => houtU p₁ (List.mem_of_mem_head? hhead) (Or.inl hx))
   have hp1comp : VertexComplete G p₁ ((Y ∪ {v}) ∪ X) := fun z hz =>
     hz.elim (hp₁Yv z) (hp₁X z)
   have hpₙNotYv : ¬ VertexComplete G pₙ (Y ∪ {v}) := fun h => hpₙY (fun y hy => h y (Or.inl hy))
@@ -252,15 +252,15 @@ private theorem not_adj_last_of_adj_first [Finite V] {G : SimpleGraph V} (hG : I
   have hp0 : P[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
   have hpn : P[P.length - 1]'hnlt = pₙ := getElem_last_of_getLast? hlast h0lt
   have hnd : P.Nodup := hP.nodup
-  have hp₁X : VertexComplete G p₁ X := (hXuniq p₁ (mem_of_head?_eq_some hhead)).mpr (Or.inl rfl)
-  have hpₙX : VertexComplete G pₙ X := (hXuniq pₙ (mem_of_getLast?_eq_some hlast)).mpr (Or.inr rfl)
+  have hp₁X : VertexComplete G p₁ X := (hXuniq p₁ (List.mem_of_mem_head? hhead)).mpr (Or.inl rfl)
+  have hpₙX : VertexComplete G pₙ X := (hXuniq pₙ (List.mem_of_mem_getLast? hlast)).mpr (Or.inr rfl)
   intro hvpn
   have haj : a ≤ j := (hminmax a ha (by omega) haY).2
   have hjaEven : Even (j - a) := by
     rw [Nat.even_iff]; rw [Nat.odd_iff] at haOdd hjOdd; omega
   let R : List V := (P.drop a).take (j - a + 1)
   have hRfrom : IsPathFrom G R (P[a]'ha) (P[j]'hj) := by
-    simpa [R] using isPathFrom_slice_le hP haj hj
+    simpa [R] using isPathFrom_slice' hP haj hj
   have hRlen : pathLength R = j - a := by
     rw [pathLength.eq_1]; dsimp only [R]; rw [length_slice P haj hj]; omega
   have hRedgeEven : Even {e : Sym2 V | ∃ u ∈ R, ∃ w ∈ R,
@@ -270,7 +270,7 @@ private theorem not_adj_last_of_adj_first [Finite V] {G : SimpleGraph V} (hG : I
         hpar | hOnly
     · rw [Nat.even_iff]; rw [Nat.even_iff] at hjaEven; rw [hpar, hRlen]; exact hjaEven
     · exfalso
-      rcases hOnly p₁ (mem_of_head?_eq_some hhead) hp₁Y with he | he <;>
+      rcases hOnly p₁ (List.mem_of_mem_head? hhead) hp₁Y with he | he <;>
         (rw [← hp0] at he; have := hnd.getElem_inj_iff.mp he; omega)
   let T : List V := (P.drop a).take ((P.length - 1) - a + 1)
   obtain ⟨hTfrom, hTlen, hToutX, hToutY, hvT, hTXuniq, hp1notT, hp1antiT, -⟩ :=
@@ -306,9 +306,9 @@ private theorem not_adj_last_of_adj_first [Finite V] {G : SimpleGraph V} (hG : I
        hw.elim (hpₙX w) (fun hwv => (Set.mem_singleton_iff.mp hwv ▸ hvpn).symm)⟩
   have hp1outYXv : p₁ ∉ Y ∪ (X ∪ {v}) := by
     rintro (hy | hx | hv)
-    · exact houtU p₁ (mem_of_head?_eq_some hhead) (Or.inr hy)
-    · exact houtU p₁ (mem_of_head?_eq_some hhead) (Or.inl hx)
-    · exact hvP (Set.mem_singleton_iff.mp hv ▸ mem_of_head?_eq_some hhead)
+    · exact houtU p₁ (List.mem_of_mem_head? hhead) (Or.inr hy)
+    · exact houtU p₁ (List.mem_of_mem_head? hhead) (Or.inl hx)
+    · exact hvP (Set.mem_singleton_iff.mp hv ▸ List.mem_of_mem_head? hhead)
   have hp1compYXv : VertexComplete G p₁ (Y ∪ (X ∪ {v})) := fun z hz =>
     hz.elim (hp₁Y z)
       (fun h => h.elim (hp₁X z) (fun hzv => (Set.mem_singleton_iff.mp hzv ▸ hv0).symm))
@@ -328,7 +328,7 @@ private theorem pos_index_of_odd_yAntipath {G : SimpleGraph V} {Y : Set V} {P : 
   have h0lt : 0 < P.length := by omega
   have hp0 : P[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
   by_contra hc; have hm0 : m = 0 := by omega
-  have hpm0 : P[m]'hm = p₁ := (getElem_of_eq_index P hm0 hm h0lt).trans hp0
+  have hpm0 : P[m]'hm = p₁ := (getElem_eq_of_index_eq P hm0 hm h0lt).trans hp0
   have hSYne1 : pathLength SY ≠ 1 := fun hlen1 => by
     have hadjc := isPathFrom_ends_adj_of_length_one hSY hlen1
     rw [SimpleGraph.compl_adj] at hadjc
@@ -340,7 +340,7 @@ private theorem pos_index_of_odd_yAntipath {G : SimpleGraph V} {Y : Set V} {P : 
   have hadjc : Gᶜ.Adj (SY[SY.length - 2]'(by omega)) (SY[SY.length - 1]'(by omega)) := by
     have hadj := path_adj_succ hSY.1 (i := SY.length - 2) (by omega)
     have heq : SY[SY.length - 2 + 1]'(by omega) = SY[SY.length - 1]'(by omega) :=
-      getElem_of_eq_index SY (by omega) (by omega) (by omega)
+      getElem_eq_of_index_eq SY (by omega) (by omega) (by omega)
     rwa [heq] at hadj
   have hlastSY : SY[SY.length - 1]'(by omega) = p₁ := by
     simpa [hpm0] using getElem_last_of_getLast? hSY.2.2 (by omega)
@@ -371,8 +371,8 @@ private theorem no_odd_yAntipath_of_adj_first [Finite V] {G : SimpleGraph V} (hG
   have hp0 : P[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
   have hpn : P[P.length - 1]'hnlt = pₙ := getElem_last_of_getLast? hlast h0lt
   have hnd : P.Nodup := hP.nodup
-  have hp₁X : VertexComplete G p₁ X := (hXuniq p₁ (mem_of_head?_eq_some hhead)).mpr (Or.inl rfl)
-  have hpₙX : VertexComplete G pₙ X := (hXuniq pₙ (mem_of_getLast?_eq_some hlast)).mpr (Or.inr rfl)
+  have hp₁X : VertexComplete G p₁ X := (hXuniq p₁ (List.mem_of_mem_head? hhead)).mpr (Or.inl rfl)
+  have hpₙX : VertexComplete G pₙ X := (hXuniq pₙ (List.mem_of_mem_getLast? hlast)).mpr (Or.inr rfl)
   have hvNotX : v ∉ X := fun hx => hvXY (Or.inl hx)
   have hmpos : 0 < m := pos_index_of_odd_yAntipath hhead hp₁Y hv0 hm SY hSY hSYint hSYodd
   have hmlast : m < P.length - 1 := by
@@ -396,7 +396,7 @@ private theorem no_odd_yAntipath_of_adj_first [Finite V] {G : SimpleGraph V} (hG
     have hpnm : ¬ G.Adj pₙ (P[m]'hm) := by
       rw [← hpn]; exact path_not_adj_of_gap hP hnlt hm (by omega) (by omega)
     have hSXeven := even_pathLength_of_witness hBerge hvm hpₙX (fun hadj => hnvpₙ hadj.symm) hpnm
-      (fun he => hvP (he ▸ mem_of_getLast?_eq_some hlast))
+      (fun he => hvP (he ▸ List.mem_of_mem_getLast? hlast))
       (by rw [← hpn]; exact path_ne_of_ne_index hP hnlt hm (by omega)) hSX hSXint
     exact (Nat.not_even_iff_odd.mpr hSXodd) hSXeven
   have hmOdd : Odd m := by
@@ -430,9 +430,9 @@ private theorem no_odd_yAntipath_of_adj_first [Finite V] {G : SimpleGraph V} (hG
     hz.elim (hYj z) (fun hzv => (Set.mem_singleton_iff.mp hzv ▸ hvj).symm)
   have hp1outXYv : p₁ ∉ X ∪ (Y ∪ {v}) := by
     rintro (hx | hy | hzv)
-    · exact houtU p₁ (mem_of_head?_eq_some hhead) (Or.inl hx)
-    · exact houtU p₁ (mem_of_head?_eq_some hhead) (Or.inr hy)
-    · exact hvP (Set.mem_singleton_iff.mp hzv ▸ mem_of_head?_eq_some hhead)
+    · exact houtU p₁ (List.mem_of_mem_head? hhead) (Or.inl hx)
+    · exact houtU p₁ (List.mem_of_mem_head? hhead) (Or.inr hy)
+    · exact hvP (Set.mem_singleton_iff.mp hzv ▸ List.mem_of_mem_head? hhead)
   have hp1compXYv : VertexComplete G p₁ (X ∪ (Y ∪ {v})) := fun z hz =>
     hz.elim (hp₁X z)
       (fun h => h.elim (hp₁Y z) (fun hzv => (Set.mem_singleton_iff.mp hzv ▸ hv0).symm))
@@ -460,7 +460,7 @@ private theorem prefix_shortcut_isPathFrom {G : SimpleGraph V} {X : Set V} {P : 
   have hp0 : P[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
   have hpn : P[P.length - 1]'hnlt = pₙ := getElem_last_of_getLast? hlast h0lt
   have hnd : P.Nodup := hP.nodup
-  have hp₁X : VertexComplete G p₁ X := (hXuniq p₁ (mem_of_head?_eq_some hhead)).mpr (Or.inl rfl)
+  have hp₁X : VertexComplete G p₁ X := (hXuniq p₁ (List.mem_of_mem_head? hhead)).mpr (Or.inl rfl)
   let Suf : List V := (P.drop k).take ((P.length - 1) - k + 1)
   have hSufFrom : IsPathFrom G Suf (P[k]'hk) pₙ := by
     have hs := isPathFrom_slice hP hkLast hnlt; rw [hpn] at hs; simpa [Suf] using hs
@@ -468,9 +468,9 @@ private theorem prefix_shortcut_isPathFrom {G : SimpleGraph V} {X : Set V} {P : 
   have hvSufOther : ∀ z ∈ Suf, z ≠ P[k]'hk → ¬ G.Adj v z := fun z hz hzne hadj => by
     obtain ⟨t, ht, hkt, -, rfl⟩ := (mem_slice_iff P (show k ≤ P.length - 1 by omega) hnlt).mp hz
     have htk := hext t ht hadj
-    exact hzne (getElem_of_eq_index P (by omega) ht hk)
+    exact hzne (getElem_eq_of_index_eq P (by omega) ht hk)
   have hvSufFrom : IsPathFrom G (v :: Suf) v pₙ := isPathFrom_cons hSufFrom hvk hvSuf hvSufOther
-  have hp1neV : p₁ ≠ v := fun he => hvP (he ▸ mem_of_head?_eq_some hhead)
+  have hp1neV : p₁ ≠ v := fun he => hvP (he ▸ List.mem_of_mem_head? hhead)
   have hp1notSuf : p₁ ∉ Suf := fun hz => by
     obtain ⟨t, ht, hkt, -, heq⟩ := (mem_slice_iff P (show k ≤ P.length - 1 by omega) hnlt).mp hz
     rw [← hp0] at heq; have := hnd.getElem_inj_iff.mp heq; omega
@@ -488,7 +488,7 @@ private theorem prefix_shortcut_isPathFrom {G : SimpleGraph V} {X : Set V} {P : 
   rcases List.mem_cons.mp hz with rfl | hzS
   · exact ⟨fun hc => absurd hc hvX,
       fun h => h.elim (fun he => absurd he.symm hp1neV)
-        (fun he => absurd (he ▸ mem_of_getLast?_eq_some hlast) hvP)⟩
+        (fun he => absurd (he ▸ List.mem_of_mem_getLast? hlast) hvP)⟩
   have hzP := List.drop_subset k P (List.take_subset _ (P.drop k) hzS)
   refine ⟨fun hzX => ?_, fun h => h.elim (fun hz1 => (hp1notSuf (hz1 ▸ hzS)).elim)
     (fun hzn => (hXuniq z hzP).mpr (Or.inr hzn))⟩
@@ -538,7 +538,7 @@ private theorem last_yComplete_lt_last_nbr [Finite V] {G : SimpleGraph V} (hG : 
     simp only [B, Suf, List.length_cons, List.length_take, List.length_drop]; omega
   have hBout : ∀ z ∈ B, z ∉ X ∧ z ∉ Y := fun z hz => by
     rcases List.mem_cons.mp hz with hz1 | hz
-    · subst z; have hp := mem_of_head?_eq_some hhead
+    · subst z; have hp := List.mem_of_mem_head? hhead
       exact ⟨fun hx => houtU p₁ hp (Or.inl hx), fun hy => houtU p₁ hp (Or.inr hy)⟩
     rcases List.mem_cons.mp hz with hzv | hzS
     · subst z; exact ⟨fun hx => hvXY (Or.inl hx), fun hy => hvXY (Or.inr hy)⟩
@@ -555,7 +555,7 @@ private theorem last_yComplete_lt_last_nbr [Finite V] {G : SimpleGraph V} (hG : 
       {z : V | z ∈ P ∧ VertexComplete G z Y} := by
     rintro z ⟨hzB, hzY⟩; refine ⟨?_, hzY⟩
     rcases List.mem_cons.mp hzB with rfl | hz
-    · exact mem_of_head?_eq_some hhead
+    · exact List.mem_of_mem_head? hhead
     rcases List.mem_cons.mp hz with rfl | hzS
     · exact (hvY hzY).elim
     exact List.drop_subset k P (List.take_subset _ (P.drop k) hzS)
@@ -586,12 +586,12 @@ private theorem odd_pathLength_of_window_path [Finite V] {G : SimpleGraph V} (hF
   have h0lt : 0 < P.length := by omega
   have hp0 : P[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
   have hnd : P.Nodup := hP.nodup
-  have hqQ : q ∈ Q := mem_of_getLast?_eq_some hQ.2.2
+  have hqQ : q ∈ Q := List.mem_of_mem_getLast? hQ.2.2
   by_contra hnotOdd
   have hQeven : Even (pathLength Q) := Nat.not_odd_iff_even.mp hnotOdd
   have hp1notQ : p₁ ∉ Q := fun hz => by
     by_cases he : p₁ = v
-    · exact hvP (he ▸ mem_of_head?_eq_some hhead)
+    · exact hvP (he ▸ List.mem_of_mem_head? hhead)
     obtain ⟨t, ht, hit, -, heq⟩ := hQsub p₁ hz he
     rw [← hp0] at heq; have := hnd.getElem_inj_iff.mp heq; omega
   have hp1Qother : ∀ z ∈ Q, z ≠ v → ¬ G.Adj p₁ z := fun z hz hzv => by
@@ -611,7 +611,7 @@ private theorem odd_pathLength_of_window_path [Finite V] {G : SimpleGraph V} (hF
         fun h => h.elim (fun he => (hp1notQ (he ▸ hzQ)).elim) (hQY z hzQ).mpr⟩
   have hAoutY : ∀ z ∈ A, z ∉ Y := fun z hz hzY => by
     rcases List.mem_cons.mp hz with hz1 | hzQ
-    · subst z; exact houtU p₁ (mem_of_head?_eq_some hhead) (Or.inr hzY)
+    · subst z; exact houtU p₁ (List.mem_of_mem_head? hhead) (Or.inr hzY)
     by_cases hzv : z = v
     · exact hvXY (Or.inr (hzv ▸ hzY))
     obtain ⟨t, ht, -, -, rfl⟩ := hQsub z hzQ hzv
@@ -662,8 +662,8 @@ private theorem even_last_nbr_index [Finite V] {G : SimpleGraph V} (hF5 : InF5 G
   have h0lt : 0 < P.length := by omega
   have hnlt : P.length - 1 < P.length := by omega
   have hpn : P[P.length - 1]'hnlt = pₙ := getElem_last_of_getLast? hlast h0lt
-  have hp₁X : VertexComplete G p₁ X := (hXuniq p₁ (mem_of_head?_eq_some hhead)).mpr (Or.inl rfl)
-  have hpₙX : VertexComplete G pₙ X := (hXuniq pₙ (mem_of_getLast?_eq_some hlast)).mpr (Or.inr rfl)
+  have hp₁X : VertexComplete G p₁ X := (hXuniq p₁ (List.mem_of_mem_head? hhead)).mpr (Or.inl rfl)
+  have hpₙX : VertexComplete G pₙ X := (hXuniq pₙ (List.mem_of_mem_getLast? hlast)).mpr (Or.inr rfl)
   apply Nat.not_odd_iff_even.mp; intro hkOdd
   have hkLast : k < P.length - 1 := by
     by_contra hc; exact hnvpₙ (hpn ▸ by simpa [show k = P.length - 1 by omega] using hvk)
@@ -679,7 +679,7 @@ private theorem even_last_nbr_index [Finite V] {G : SimpleGraph V} (hF5 : InF5 G
     rw [pathLength.eq_1, Nat.even_iff] at hevenP; rw [Nat.odd_iff] at hkOdd; omega
   have hBoutX : ∀ z ∈ B, z ∉ X := fun z hz => by
     rcases List.mem_cons.mp hz with hz1 | hz
-    · subst z; exact fun hx => houtU p₁ (mem_of_head?_eq_some hhead) (Or.inl hx)
+    · subst z; exact fun hx => houtU p₁ (List.mem_of_mem_head? hhead) (Or.inl hx)
     rcases List.mem_cons.mp hz with hzv | hzS
     · subst z; exact fun hx => hvXY (Or.inl hx)
     exact fun hx => houtU z (List.drop_subset _ _ (List.take_subset _ _ hzS)) (Or.inl hx)
@@ -696,7 +696,7 @@ private theorem even_last_nbr_index [Finite V] {G : SimpleGraph V} (hF5 : InF5 G
       have hs := isPathFrom_slice hP hkLast hnlt; rw [hpn] at hs; simpa [Suf] using hs
     have hSlen : Suf.length = 2 := by
       dsimp only [Suf]; rw [length_slice P (show k ≤ P.length - 1 by omega) hnlt]; omega
-    obtain ⟨s0, s1, hSeq⟩ := length_eq_two hSlen
+    obtain ⟨s0, s1, hSeq⟩ := List.length_eq_two.mp hSlen
     have hs0 : s0 = P[k]'hk := Option.some_injective _ (by simpa [hSeq] using hSufFrom.2.1)
     have hs1 : s1 = pₙ := Option.some_injective _ (by simpa [hSeq] using hSufFrom.2.2)
     have hBshape : B = [p₁, v, P[k]'hk, pₙ] := by dsimp only [B]; rw [hSeq, hs0, hs1]
@@ -743,8 +743,8 @@ private theorem false_of_odd_window_path_and_even_last_nbr [Finite V] {G : Simpl
   have hp0 : P[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
   have hpn : P[P.length - 1]'hnlt = pₙ := getElem_last_of_getLast? hlast h0lt
   have hnd : P.Nodup := hP.nodup
-  have hpₙX : VertexComplete G pₙ X := (hXuniq pₙ (mem_of_getLast?_eq_some hlast)).mpr (Or.inr rfl)
-  have hqQ : q ∈ Q := mem_of_getLast?_eq_some hQ.2.2
+  have hpₙX : VertexComplete G pₙ X := (hXuniq pₙ (List.mem_of_mem_getLast? hlast)).mpr (Or.inr rfl)
+  have hqQ : q ∈ Q := List.mem_of_mem_getLast? hQ.2.2
   have hkLast : k < P.length - 1 := by
     by_contra hc; exact hnvpₙ (hpn ▸ by simpa [show k = P.length - 1 by omega] using hvk)
   let Suf : List V := (P.drop k).take ((P.length - 1) - k + 1)
@@ -766,7 +766,7 @@ private theorem false_of_odd_window_path_and_even_last_nbr [Finite V] {G : Simpl
     · subst x
       refine ⟨fun hadj => ?_, fun ⟨_, h⟩ => h ▸ hvk⟩
       have hsk := hext s hs (heqS ▸ hadj)
-      exact ⟨rfl, heqS ▸ getElem_of_eq_index P (by omega) hs hk⟩
+      exact ⟨rfl, heqS ▸ getElem_eq_of_index_eq P (by omega) hs hk⟩
     · obtain ⟨t, ht, -, htj, heqQ⟩ := hQsub x hxQ' hxv
       refine ⟨fun hadj => ?_, fun ⟨he, _⟩ => absurd he hxv⟩
       rw [← heqQ, ← heqS] at hadj
@@ -785,7 +785,7 @@ private theorem false_of_odd_window_path_and_even_last_nbr [Finite V] {G : Simpl
     rcases List.mem_append.mp hz with hzQ | hzS
     · have hzQ' := List.mem_reverse.mp hzQ
       refine ⟨fun hzX => ?_, fun hzp =>
-        (hQSdisj pₙ (hzp ▸ hzQ) (mem_of_getLast?_eq_some hSufFrom.2.2)).elim⟩
+        (hQSdisj pₙ (hzp ▸ hzQ) (List.mem_of_mem_getLast? hSufFrom.2.2)).elim⟩
       by_cases hzv : z = v
       · exact (hvX (hzv ▸ hzX)).elim
       obtain ⟨t, ht, hit, htj, rfl⟩ := hQsub z hzQ' hzv
@@ -839,7 +839,7 @@ private theorem nonx_adj_good [Finite V] (G : SimpleGraph V) (hG : InF7 G) (X Y 
   rcases vertexHasCoveringSubpath_or_exists_path G hG X Y P p₁ pₙ v hopt hhead hlast hvXY hvP hvY
       i j hi hj h1i hYi hYj hminmax with hdone | ⟨Q, q, hQ, hQY, hQsub⟩
   · exact hbad hdone
-  have hqY : VertexComplete G q Y := (hQY q (mem_of_getLast?_eq_some hQ.2.2)).mpr rfl
+  have hqY : VertexComplete G q Y := (hQY q (List.mem_of_mem_getLast? hQ.2.2)).mpr rfl
   have hvq : v ≠ q := fun he => hvY (he ▸ hqY)
   have hQlen1 : 1 ≤ pathLength Q := by
     rw [pathLength.eq_1]; have hQpos := path_length_pos hQ.1; by_contra hc
@@ -947,7 +947,7 @@ private theorem two_le_ncard_of_counterexample [Finite V] (G : SimpleGraph V) (h
     2 ≤ F.ncard := by
   classical
   by_contra hlt
-  have hp₁P : p₁ ∈ P := mem_of_head?_eq_some hhead
+  have hp₁P : p₁ ∈ P := List.mem_of_mem_head? hhead
   obtain ⟨s, t, hst⟩ := List.append_of_mem hp₁P
   have hinfix : [p₁] <:+: P := ⟨s, t, by rw [hst, List.append_assoc, List.singleton_append]⟩
   have hint : ∀ w ∈ interior [p₁], ¬ VertexComplete G w Y := fun w hw => by

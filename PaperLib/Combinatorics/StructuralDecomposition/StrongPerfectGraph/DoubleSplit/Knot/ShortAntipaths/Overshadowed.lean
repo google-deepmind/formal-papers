@@ -8,9 +8,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Overshadowed
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.ShortAntipaths.SixBranches
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.AppearanceTransport
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Degree
@@ -28,7 +28,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivi
 import Mathlib.Data.List.GetD
 import Mathlib.Tactic.Lemma
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # An overshadowed appearance from a one-edge branch
@@ -64,7 +63,7 @@ private theorem adj_of_short_branch {G : SimpleGraph V} {n : ℕ} {H : SimpleGra
     {K : Set V}
     (phi : H.lineGraph ≃g G.induce K) {N : Fin n → Set V}
     (hN : ∀ c, N c = {v : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-      e ∈ incidentEdges H c ∧ v = (↑(phi ⟨e, he⟩) : V)})
+      e ∈ H.incidenceSet c ∧ v = (↑(phi ⟨e, he⟩) : V)})
     {d₁ d₂ : Fin n} (hne : d₁ ≠ d₂) {x : V} (h₁ : x ∈ N d₁) (h₂ : x ∈ N d₂) :
     ∃ hadj : H.Adj d₁ d₂, (↑(phi ⟨s(d₁, d₂), hadj⟩) : V) = x := by
   rw [hN d₁] at h₁
@@ -98,7 +97,7 @@ private theorem lineGraph_adj_iff' {n : ℕ} {H : SimpleGraph (Fin n)} (a b : H.
 private theorem mem_N_iff {G : SimpleGraph V} {n : ℕ} {H : SimpleGraph (Fin n)} {K : Set V}
     {phi : H.lineGraph ≃g G.induce K} {N : Fin n → Set V}
     (hN : ∀ c, N c = {v : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-      e ∈ incidentEdges H c ∧ v = (↑(phi ⟨e, he⟩) : V)})
+      e ∈ H.incidenceSet c ∧ v = (↑(phi ⟨e, he⟩) : V)})
     (c : Fin n) (v : V) :
     v ∈ N c ↔ ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet), c ∈ e ∧ v = (↑(phi ⟨e, he⟩) : V) := by
   rw [hN c]
@@ -115,7 +114,7 @@ private theorem not_complete_of_mem_K {G : SimpleGraph V} {n : ℕ} {H : SimpleG
     {K : Set V}
     (phi : H.lineGraph ≃g G.induce K) (col : H.Coloring (Fin 2)) {N : Fin n → Set V}
     (hN : ∀ c, N c = {v : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-      e ∈ incidentEdges H c ∧ v = (↑(phi ⟨e, he⟩) : V)})
+      e ∈ H.incidenceSet c ∧ v = (↑(phi ⟨e, he⟩) : V)})
     {c c' : Fin n} (hdeg : 3 ≤ (H.neighborSet c).ncard) (hcc' : H.Adj c c')
     {x : V} (hx : (↑(phi ⟨s(c, c'), hcc'⟩) : V) = x)
     {v : V} (hv : v ∈ K) (hvx : v ≠ x) (hall : ∀ w ∈ N c \ {x}, G.Adj v w) : False := by
@@ -138,7 +137,7 @@ private theorem not_complete_of_mem_K {G : SimpleGraph V} {n : ℕ} {H : SimpleG
       apply hvx
       rw [← hphif, ← hx]
       exact congrArg (fun t : H.edgeSet => (↑(phi t) : V)) (Subtype.ext hcon)
-    have := hall _ (hmem (f : Sym2 (Fin n)) f.2 hcf hfne)
+    have := hall _ (hmem (f : Sym2 (Fin n)) f.property hcf hfne)
     rw [Subtype.coe_eta, hphif] at this
     exact G.irrefl this
   · -- two neighbours of `c` other than `c'`
@@ -163,7 +162,7 @@ private theorem not_complete_of_mem_K {G : SimpleGraph V} {n : ℕ} {H : SimpleG
       · exact hz1
     have hfeq : (f : Sym2 (Fin n)) = s(w₁, w₂) :=
       (Sym2.mem_and_mem_iff hw12).mp ⟨key w₁ hw₁, key w₂ hw₂⟩
-    have hadj12 : H.Adj w₁ w₂ := by have := f.2; rwa [hfeq] at this
+    have hadj12 : H.Adj w₁ w₂ := by have := f.property; rwa [hfeq] at this
     have c1 : col c ≠ col w₁ := col.valid hw₁.1
     have c2 : col c ≠ col w₂ := col.valid hw₂.1
     have c3 : col w₁ ≠ col w₂ := col.valid hadj12
@@ -191,7 +190,7 @@ private theorem two_neighbours_in_K {G : SimpleGraph V} {n : ℕ} {H : SimpleGra
   obtain ⟨a, b, hab⟩ : ∃ a b : Fin n, (f : Sym2 (Fin n)) = s(a, b) := by
     induction (f : Sym2 (Fin n)) using Sym2.ind with
     | _ a b => exact ⟨a, b, rfl⟩
-  have habE : H.Adj a b := by have := f.2; rwa [hab] at this
+  have habE : H.Adj a b := by have := f.property; rwa [hab] at this
   obtain ⟨c, hac, hcb⟩ := hother a b habE
   obtain ⟨c', hbc', hc'a⟩ := hother b a habE.symm
   have hg₁ : s(a, c) ∈ H.edgeSet := hac
@@ -212,7 +211,8 @@ private theorem two_neighbours_in_K {G : SimpleGraph V} {n : ℕ} {H : SimpleGra
     rcases Sym2.eq_iff.mp h' with ⟨h1, -⟩ | ⟨-, h2⟩
     · exact habE.ne h1
     · exact hcb h2
-  refine ⟨↑(phi ⟨s(a, c), hg₁⟩), ↑(phi ⟨s(b, c'), hg₂⟩), (phi _).2, (phi _).2, ?_, ?_, ?_⟩
+  refine ⟨↑(phi ⟨s(a, c), hg₁⟩), ↑(phi ⟨s(b, c'), hg₂⟩), (phi _).property, (phi _).property, ?_,
+      ?_, ?_⟩
   · rw [← hphif]
     exact (adj_iff phi _ _).mpr ((lineGraph_adj_iff' _ _).mpr
       ⟨hne₁.symm, a, by rw [hab]; simp, by simp⟩)
@@ -228,7 +228,7 @@ private theorem path_off_appearance {G : SimpleGraph V} {n : ℕ} {H : SimpleGra
     (phi : H.lineGraph ≃g G.induce K) (col : H.Coloring (Fin 2))
     (hdeg2 : ∀ w : Fin n, 2 ≤ (H.neighborSet w).ncard) {N : Fin n → Set V}
     (hN : ∀ c, N c = {v : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-      e ∈ incidentEdges H c ∧ v = (↑(phi ⟨e, he⟩) : V)})
+      e ∈ H.incidenceSet c ∧ v = (↑(phi ⟨e, he⟩) : V)})
     {d₁ d₂ : Fin n} (hdeg₁ : 3 ≤ (H.neighborSet d₁).ncard)
     (hdeg₂ : 3 ≤ (H.neighborSet d₂).ncard) (hadj : H.Adj d₁ d₂)
     {x : V} (hx : (↑(phi ⟨s(d₁, d₂), hadj⟩) : V) = x)
@@ -277,10 +277,10 @@ private theorem path_off_appearance {G : SimpleGraph V} {n : ℕ} {H : SimpleGra
       exact congrArg (fun t : H.edgeSet => (↑(phi t) : V)) (Subtype.ext (Sym2.eq_swap)))
     have hv₁K : v₁ ∈ K := by
       obtain ⟨g, hg, -, hvg⟩ := (mem_N_iff hN d₁ v₁).mp hv₁.1
-      rw [hvg]; exact (phi _).2
+      rw [hvg]; exact (phi _).property
     have hv₂K : v₂ ∈ K := by
       obtain ⟨g, hg, -, hvg⟩ := (mem_N_iff hN d₂ v₂).mp hv₂.1
-      rw [hvg]; exact (phi _).2
+      rw [hvg]; exact (phi _).property
     have hv₁x : v₁ ≠ x := hv₁.2
     have hv₂x : v₂ ≠ x := hv₂.2
     have e₁ := hno x hxmem v₁ hv₁K hv₁x hxv₁
@@ -337,15 +337,16 @@ private theorem deleted_iso {G : SimpleGraph V} {n : ℕ} {H : SimpleGraph (Fin 
       phi.injective (Subtype.ext (by simpa using hcon.trans hx.symm))
     exact hne he (congrArg Subtype.val hEq)
   let f : H₀.edgeSet → (K \ {x} : Set V) :=
-    fun e => ⟨(↑(phi ⟨(e : Sym2 (Fin n)), hsub e.2⟩) : V),
-      ⟨(phi ⟨(e : Sym2 (Fin n)), hsub e.2⟩).2, Set.mem_singleton_iff.not.mpr (hvne _ e.2)⟩⟩
+    fun e => ⟨(↑(phi ⟨(e : Sym2 (Fin n)), hsub e.property⟩) : V),
+      ⟨(phi ⟨(e : Sym2 (Fin n)), hsub e.property⟩).property, Set.mem_singleton_iff.not.mpr (hvne _
+          e.property)⟩⟩
   have hfinj : Function.Injective f := by
     intro a b hab
-    have : (↑(phi ⟨(a : Sym2 (Fin n)), hsub a.2⟩) : V)
-        = (↑(phi ⟨(b : Sym2 (Fin n)), hsub b.2⟩) : V) :=
+    have : (↑(phi ⟨(a : Sym2 (Fin n)), hsub a.property⟩) : V)
+        = (↑(phi ⟨(b : Sym2 (Fin n)), hsub b.property⟩) : V) :=
       congrArg (fun t : (K \ {x} : Set V) => (t : V)) hab
-    have h2 : (⟨(a : Sym2 (Fin n)), hsub a.2⟩ : H.edgeSet)
-        = ⟨(b : Sym2 (Fin n)), hsub b.2⟩ := phi.injective (Subtype.ext this)
+    have h2 : (⟨(a : Sym2 (Fin n)), hsub a.property⟩ : H.edgeSet)
+        = ⟨(b : Sym2 (Fin n)), hsub b.property⟩ := phi.injective (Subtype.ext this)
     exact Subtype.ext (congrArg (fun t : H.edgeSet => (t : Sym2 (Fin n))) h2)
   have hfsurj : Function.Surjective f := by
     rintro ⟨v, hv, hvx⟩
@@ -358,7 +359,7 @@ private theorem deleted_iso {G : SimpleGraph V} {n : ℕ} {H : SimpleGraph (Fin 
       exact congrArg (fun t : H.edgeSet => (↑(phi t) : V)) (Subtype.ext hcon)
     have hgmem : (g : Sym2 (Fin n)) ∈ H₀.edgeSet := by
       rw [hH₀, SimpleGraph.edgeSet_deleteEdges]
-      exact ⟨g.2, by simpa using hgne⟩
+      exact ⟨g.property, by simpa using hgne⟩
     refine ⟨⟨(g : Sym2 (Fin n)), hgmem⟩, ?_⟩
     apply Subtype.ext
     dsimp only [f]
@@ -366,9 +367,11 @@ private theorem deleted_iso {G : SimpleGraph V} {n : ℕ} {H : SimpleGraph (Fin 
   have hfbij : Function.Bijective f := ⟨hfinj, hfsurj⟩
   refine ⟨⟨Equiv.ofBijective f hfbij, ?_⟩, ?_⟩
   · intro a b
-    have ha : (↑(Equiv.ofBijective f hfbij a) : V) = (↑(phi ⟨(a : Sym2 (Fin n)), hsub a.2⟩) : V) :=
+    have ha : (↑(Equiv.ofBijective f hfbij a) : V) = (↑(phi ⟨(a : Sym2 (Fin n)), hsub a.property⟩)
+        : V) :=
       rfl
-    have hb : (↑(Equiv.ofBijective f hfbij b) : V) = (↑(phi ⟨(b : Sym2 (Fin n)), hsub b.2⟩) : V) :=
+    have hb : (↑(Equiv.ofBijective f hfbij b) : V) = (↑(phi ⟨(b : Sym2 (Fin n)), hsub b.property⟩)
+        : V) :=
       rfl
     rw [SimpleGraph.induce_adj, ha, hb, adj_iff phi, lineGraph_adj_iff', lineGraph_adj_iff']
     constructor
@@ -397,7 +400,7 @@ private lemma short_branch_track_eq_pair {n : ℕ} {H : SimpleGraph (Fin n)}
     intro u v huv hmem
     obtain ⟨h1, h2⟩ := mem_of_mem_trackEdges hmem
     have hend : ∀ z : Fin 4, ι z ∈ T u v → z = u ∨ z = v := fun z hz => by
-      have hnotint : ι z ∉ trackInterior (T u v) := fun hc => hs.new u v huv _ hc ⟨z, rfl⟩
+      have hnotint : ι z ∉ interior (T u v) := fun hc => hs.new u v huv _ hc ⟨z, rfl⟩
       rcases mem_ends_of_mem (hs.track u v huv).head?_eq (hs.track u v huv).getLast?_eq
         hz hnotint with h | h
       · exact Or.inl (hs.inj h)
@@ -418,7 +421,7 @@ private lemma short_branch_track_eq_pair {n : ℕ} {H : SimpleGraph (Fin n)}
     · rw [hs.rev _ _ huv, trackEdges_reverse]; exact hmem
   have hABadj : (⊤ : SimpleGraph (Fin 4)).Adj a b := hab
   obtain ⟨⟨-, hnd, -⟩, hhd, hlt⟩ := hs.track a b hABadj
-  have hint : ∀ z : Fin n, z ∈ Set.range ι → z ∉ trackInterior (T a b) :=
+  have hint : ∀ z : Fin n, z ∈ Set.range ι → z ∉ interior (T a b) :=
     fun z hz hc => hs.new a b hABadj z hc hz
   have hlen : (T a b).length = 2 := length_eq_two_of_ends_adjacent hnd (List.mem_of_mem_head? hhd)
     (List.mem_of_getLast? hlt) (fun hc => hint _ ⟨a, rfl⟩ hc) (fun hc => hint _ ⟨b, rfl⟩ hc) hmem'
@@ -474,7 +477,7 @@ private theorem short_branch_isSubdivisionWith {n : ℕ} {H : SimpleGraph (Fin n
     rcases hs.cover t with h | ⟨u, v, huv, hint⟩
     · exact Or.inl h
     · by_cases hsuv : s(u, v) = s(a, b)
-      · rcases hTuv u v huv hsuv with h | h <;> rw [h] at hint <;> simp [trackInterior] at hint
+      · rcases hTuv u v huv hsuv with h | h <;> rw [h] at hint <;> simp [interior] at hint
       · exact Or.inr ⟨u, v, SimpleGraph.deleteEdges_adj.mpr ⟨huv, by simpa using hsuv⟩, hint⟩
   · ext e
     rw [SimpleGraph.edgeSet_deleteEdges]
@@ -485,7 +488,7 @@ private theorem short_branch_isSubdivisionWith {n : ℕ} {H : SimpleGraph (Fin n
       obtain ⟨u, v, huv, hmem⟩ := he
       by_cases hsuv : s(u, v) = s(a, b)
       · exfalso; apply hne
-        rcases hTuv u v huv hsuv with h | h <;> rw [h, trackEdges_two_vertex_list] at hmem <;>
+        rcases hTuv u v huv hsuv with h | h <;> rw [h, trackEdges_pair] at hmem <;>
           simp only [Set.mem_singleton_iff] at hmem
         · exact hmem
         · rw [hmem, Sym2.eq_swap]
@@ -521,10 +524,10 @@ private theorem ext_adj_iff (hext : IsBranchExtension H₀ c₁ c₂ D rho qq) (
 
 /-- An internal vertex of the new track has degree at most two. -/
 private theorem ext_interior_degree [Finite Z] (hext : IsBranchExtension H₀ c₁ c₂ D rho qq)
-    {z : Z} (hz : z ∈ trackInterior qq) : (D.neighborSet z).ncard ≤ 2 := by
+    {z : Z} (hz : z ∈ interior qq) : (D.neighborSet z).ncard ≤ 2 := by
   classical
   obtain ⟨⟨-, hnd, -⟩, -, -⟩ := hext.track
-  have hzq : z ∈ qq := mem_track_of_mem_trackInterior
+  have hzq : z ∈ qq := interior_subset
       hz
   obtain ⟨j, hj, hjz⟩ := List.mem_iff_getElem.mp hzq
   have hzrange : z ∉ Set.range rho := hext.notMem_range z hz
@@ -563,8 +566,8 @@ private theorem ext_end_degree [Finite W] [Finite Z] (hext : IsBranchExtension H
   have hnt : (H₀.neighborSet c₁).Nontrivial := by
     rw [← Set.one_lt_ncard_iff_nontrivial]; omega
   obtain ⟨u₁, hu₁, u₂, hu₂, h12⟩ := hnt
-  have hz : qq[1]'(by omega) ∈ trackInterior qq :=
-    mem_trackInterior_getElem qq 0 (by omega)
+  have hz : qq[1]'(by omega) ∈ interior qq :=
+    getElem_succ_mem_interior qq 0 (by omega)
   have hznew : qq[1]'(by omega) ∉ Set.range rho := hext.notMem_range _ hz
   have hhead : qq[0]'(by omega) = rho c₁ :=
     track_head hext.track (by omega)
@@ -591,25 +594,25 @@ end Extension
 private theorem transport_subsingleton {G : SimpleGraph V} {α β : Type*} {D : SimpleGraph α}
     {D' : SimpleGraph β} (θ : D ≃g D') {K : Set V} (psi : D.lineGraph ≃g G.induce K)
     {v : V} {c : α}
-    (hc : (incidentEdges D c \
+    (hc : (D.incidenceSet c \
       {e : Sym2 α | ∃ he : e ∈ D.edgeSet, G.Adj v (↑(psi ⟨e, he⟩) : V)}).Subsingleton) :
-    (incidentEdges D' (θ c) \
+    (D'.incidenceSet (θ c) \
       {e : Sym2 β | ∃ he : e ∈ D'.edgeSet,
         G.Adj v (↑(((lineGraphIso θ).symm.trans psi)
             ⟨e, he⟩) : V)}
       ).Subsingleton := by
   classical
-  have hpull : ∀ f : Sym2 β, f ∈ incidentEdges D' (θ c) →
+  have hpull : ∀ f : Sym2 β, f ∈ D'.incidenceSet (θ c) →
       (f ∉ {e : Sym2 β | ∃ he : e ∈ D'.edgeSet,
         G.Adj v (↑(((lineGraphIso θ).symm.trans psi)
             ⟨e, he⟩) : V)}) →
-      Sym2.map θ.symm f ∈ incidentEdges D c \
+      Sym2.map θ.symm f ∈ D.incidenceSet c \
         {e : Sym2 α | ∃ he : e ∈ D.edgeSet, G.Adj v (↑(psi ⟨e, he⟩) : V)} := by
     intro f hf hf'
     have hfeq : Sym2.map θ (Sym2.map (⇑θ.symm) f) = f :=
       sym2_map_symm' θ f
-    have hmem : Sym2.map (⇑θ.symm) f ∈ incidentEdges D c := by
-      rw [← mem_incidentEdges_map θ c
+    have hmem : Sym2.map (⇑θ.symm) f ∈ D.incidenceSet c := by
+      rw [← mem_incidenceSet_map θ c
           (Sym2.map (⇑θ.symm) f), hfeq]
       exact hf
     refine ⟨hmem, ?_⟩
@@ -646,14 +649,14 @@ private theorem ext_symm {W Z : Type*} {H₀ : SimpleGraph W} {D : SimpleGraph Z
   length := by simpa using hext.length
   notMem_range := by
     intro z hz
-    rw [trackInterior_reverse, List.mem_reverse] at hz
+    rw [interior_reverse, List.mem_reverse] at hz
     exact hext.notMem_range z hz
   cover := by
     intro z
     rcases hext.cover z with h | h
     · exact Or.inl h
     · exact Or.inr (by
-        rw [trackInterior_reverse, List.mem_reverse]
+        rw [interior_reverse, List.mem_reverse]
         exact h)
   edges := by
     rw [hext.edges, trackEdges_reverse]
@@ -677,7 +680,7 @@ private theorem miss_subsingleton {n m : ℕ} {G : SimpleGraph V} {H : SimpleGra
       (hd : Sym2.map (@Sum.inl (Fin n) (Fin m)) e ∈ D.edgeSet),
       (↑(psi ⟨Sym2.map (@Sum.inl (Fin n) (Fin m)) e, hd⟩) : V)
         = (↑(phi ⟨e, hH₀ e he₀⟩) : V)) :
-    (incidentEdges D (Sum.inl c) \
+    (D.incidenceSet (Sum.inl c) \
       {f : Sym2 (Fin n ⊕ Fin m) | ∃ hf : f ∈ D.edgeSet,
         G.Adj x (↑(psi ⟨f, hf⟩) : V)}).Subsingleton := by
   classical
@@ -724,8 +727,8 @@ private theorem overshadowed_map {G : SimpleGraph V} {α β : Type*} {D : Simple
         θ).symm.trans psi) := by
   classical
   obtain ⟨B, b₁, b₂, hbranch, htrack, hodd, hlong, v, hv₁, hv₂⟩ := h
-  have hlen : trackLength (B.map θ) = trackLength B := by
-    simp [trackLength]
+  have hlen : pathLength (B.map θ) = pathLength B := by
+    simp [pathLength]
   refine ⟨B.map θ, θ b₁, θ b₂, isBranch_map θ hbranch,
     ⟨isTrackList_map θ htrack.1, ?_, ?_⟩,
     by rwa [hlen], by rwa [hlen], v, ?_, ?_⟩
@@ -743,7 +746,7 @@ private theorem bipartite_subdivision_of_replaced_edge {n m : ℕ} {H : SimpleGr
     {d₁ d₂ : Fin n} (hd₁ : d₁ ∈ branchVertices H) (hd₂ : d₂ ∈ branchVertices H)
     (hadj : H.Adj d₁ d₂) {D : SimpleGraph (Fin n ⊕ Fin m)} {qq : List (Fin n ⊕ Fin m)}
     (hext : IsBranchExtension (H.deleteEdges {s(d₁, d₂)}) d₁ d₂ D Sum.inl qq)
-    (hoddqq : ¬ Even (trackLength qq)) :
+    (hoddqq : ¬ Even (pathLength qq)) :
     IsSubdivision (⊤ : SimpleGraph (Fin 4)) D ∧ D.IsBipartite := by
   obtain ⟨a, b, ι, T, hab, ha, hb, hsd⟩ :=
     short_branch_isSubdivisionWith hbipsub.1 hd₁ hd₂ hadj
@@ -770,7 +773,7 @@ private theorem bipartite_subdivision_of_replaced_edge {n m : ℕ} {H : SimpleGr
   have hle : H.deleteEdges {s(d₁, d₂)} ≤ H := SimpleGraph.deleteEdges_le _
   let col₀ : (H.deleteEdges {s(d₁, d₂)}).Coloring Bool :=
     SimpleGraph.Coloring.mk colB (fun {u v} h => colB.valid (hle h))
-  have hpar : Even (trackLength qq) ↔ col₀ d₁ = col₀ d₂ :=
+  have hpar : Even (pathLength qq) ↔ col₀ d₁ = col₀ d₂ :=
     ⟨fun h => absurd h hoddqq, fun h => absurd h (colB.valid hadj)⟩
   exact ⟨hDsub, bipartite_of_parity hext col₀ hpar⟩
 
@@ -811,7 +814,7 @@ private theorem isBranch_of_replaced_edge {n m : ℕ} {H : SimpleGraph (Fin n)}
     mem_branchVertices_iff.mpr (ext_end_degree hext hdeg₀₁ hqq3)
   have hbv₂ : Sum.inl d₂ ∈ branchVertices D :=
     mem_branchVertices_iff.mpr (ext_end_degree (ext_symm hext) hdeg₀₂ (by simpa using hqq3))
-  have hint : ∀ w ∈ trackInterior qq, w ∉ branchVertices D := by
+  have hint : ∀ w ∈ interior qq, w ∉ branchVertices D := by
     intro w hw hcon
     have h1 : 3 ≤ (D.neighborSet w).ncard := mem_branchVertices_iff.mp hcon
     have h2 := ext_interior_degree hext hw
@@ -827,7 +830,7 @@ private lemma exists_replaced_edge_extension {G : SimpleGraph V} {n : ℕ}
     {H : SimpleGraph (Fin n)} {K : Set V} (phi : H.lineGraph ≃g G.induce K)
     {N : Fin n → Set V}
     (hN : ∀ c, N c = {v : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-      e ∈ incidentEdges H c ∧ v = (↑(phi ⟨e, he⟩) : V)})
+      e ∈ H.incidenceSet c ∧ v = (↑(phi ⟨e, he⟩) : V)})
     {d₁ d₂ : Fin n} (hdne : d₁ ≠ d₂) (hadj : H.Adj d₁ d₂)
     {x : V} (hx : (↑(phi ⟨s(d₁, d₂), hadj⟩) : V) = x)
     {P : List V} {p₁ p₂ : V} (hP : IsPathFrom G P p₁ p₂) (hPK : ∀ u ∈ P, u ∉ K)
@@ -892,7 +895,7 @@ theorem exists_overshadowed_of_even_path_at_edge_branch (G : SimpleGraph V) {n :
     (H : SimpleGraph (Fin n)) (K : Set V) (phi : H.lineGraph ≃g G.induce K)
     (happ : IsAppearance G (⊤ : SimpleGraph (Fin 4)) H K) (N : Fin n → Set V)
     (hN : ∀ c, N c = {v : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-      e ∈ incidentEdges H c ∧ v = (↑(phi ⟨e, he⟩) : V)})
+      e ∈ H.incidenceSet c ∧ v = (↑(phi ⟨e, he⟩) : V)})
     (d₁ d₂ : Fin n) (q : List (Fin n)) (R : List V) (x : V)
     (hd₁ : d₁ ∈ branchVertices H) (hd₂ : d₂ ∈ branchVertices H)
     (hqt : IsTrackFrom H q d₁ d₂)
@@ -940,9 +943,9 @@ theorem exists_overshadowed_of_even_path_at_edge_branch (G : SimpleGraph V) {n :
     exact hcon.2 rfl
   obtain ⟨D, qq, psi, hext, hqqlen, hcompat⟩ :=
     exists_replaced_edge_extension phi hN hdne hadj hx hP hPK hfirst hlast hno
-  have hlenqq : trackLength qq = P.length := by simp only [trackLength, hqqlen]; omega
+  have hlenqq : pathLength qq = P.length := by simp only [pathLength, hqqlen]; omega
   have hPlen3 : 3 ≤ P.length := by rcases heven with ⟨k, hk⟩; simp only [pathLength] at hk; omega
-  have hoddqq : ¬ Even (trackLength qq) := by
+  have hoddqq : ¬ Even (pathLength qq) := by
     rw [hlenqq]; rcases heven with ⟨k, hk⟩; simp only [pathLength] at hk; rintro ⟨j, hj⟩; omega
   obtain ⟨hDsub, hbip⟩ :=
     bipartite_subdivision_of_replaced_edge happ.isBipartiteSubdivision hd₁ hd₂ hadj hext hoddqq

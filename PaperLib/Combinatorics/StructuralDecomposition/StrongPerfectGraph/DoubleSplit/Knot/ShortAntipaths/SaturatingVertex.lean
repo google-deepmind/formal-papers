@@ -14,7 +14,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.Labels
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A vertex that sees two vertices of every triangle
@@ -194,10 +193,10 @@ private theorem closing_hole {G : SimpleGraph V} {P₁ : List V} {a₁ b₁ x₁
     (hfanti : ∀ v ∈ P₁, ¬ G.Adj f v)
     (h2 : 2 ≤ P₁.length) :
     IsHoleList G (([P₁, [y₁], [f], [x₁]] : List (List V)).flatMap id) ∧
-      holeLength (([P₁, [y₁], [f], [x₁]] : List (List V)).flatMap id) = P₁.length + 3 := by
+      (([P₁, [y₁], [f], [x₁]] : List (List V)).flatMap id).length = P₁.length + 3 := by
   have hnadj' : ¬ G.Adj y₁ x₁ := fun h => hnadj h.symm
   have hfanti' : ∀ v ∈ P₁, ¬ G.Adj v f := fun v hv h => hfanti v hv h.symm
-  refine ⟨?_, by simp [holeLength]⟩
+  refine ⟨?_, by simp⟩
   refine isHoleList_flatMap_of_cyclic G
     ([P₁, [y₁], [f], [x₁]] : List (List V))
     (fun i => if i = 0 then a₁ else if i = 1 then y₁ else if i = 2 then f else x₁)

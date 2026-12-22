@@ -11,6 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathPrepend
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
@@ -19,7 +20,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.S
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.SelectedRungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.VertexOntoTriangle
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A vertex seeing the left end is right-diagonal
@@ -166,7 +166,7 @@ theorem exists_neighbour_on_second_rung {V : Type*} [Finite V]
   have hvABC : v ∉ A ∪ B ∪ C := fun h => hv (Set.mem_union_right _ h)
   have hvR0 : v ∉ R₀ := fun h => hv (Set.mem_union_left _ h)
   obtain ⟨hr1, hr2, hdis, -⟩ := id hstep
-  have ha₀mem : a₀ ∈ R₀ := mem_of_head?_eq_some hban.isPathFrom.head?_eq
+  have ha₀mem : a₀ ∈ R₀ := List.mem_of_mem_head? hban.isPathFrom.head?_eq
   let aa : Fin 3 → V := ![a₁, a₀, a₂]
   let bb : Fin 3 → V := ![b₁, b₀, b₂]
   let RR : Fin 3 → List V := ![R₁, R₀, R₂]
@@ -176,21 +176,21 @@ theorem exists_neighbour_on_second_rung {V : Type*} [Finite V]
     intro y hy hK
     rw [(hy : y = v)] at hK
     rcases hK with (h | h) | h
-    · exact hvABC (rung_mem_strip hr1 v h)
+    · exact hvABC (IsRungOfStrip.mem_strip hr1 v h)
     · exact hvR0 h
-    · exact hvABC (rung_mem_strip hr2 v h)
+    · exact hvABC (IsRungOfStrip.mem_strip hr2 v h)
   have hFconn : ConnectedSet G ({v} : Set V) := fun p q => by
-    have : p = q := Subtype.ext (p.2.trans q.2.symm); rw [this]
+    have : p = q := Subtype.ext (p.property.trans q.property.symm); rw [this]
   have hFmaj : IsEvenPrism G aa bb (RR 0) (RR 1) (RR 2) →
       ∀ z ∈ ({v} : Set V), ¬ MajorForPrism G aa bb z :=
     fun hev => absurd ⟨aa, bb, RR 0, RR 1, RR 2, hev⟩ hprism
   have hwatt : w ∈ attachments G ({v} : Set V) K := ⟨Or.inl (Or.inl hwR₁), v, rfl, hvw.symm⟩
   have ha₀att : a₀ ∈ attachments G ({v} : Set V) K := ⟨Or.inl (Or.inr ha₀mem), v, rfl, ha.symm⟩
-  have hwS : w ∈ A ∪ B ∪ C := rung_mem_strip hr1 w hwR₁
+  have hwS : w ∈ A ∪ B ∪ C := IsRungOfStrip.mem_strip hr1 w hwR₁
   have ha₀S : a₀ ∉ A ∪ B ∪ C := hban.isLeftStar.notMem
   have hFloc : ¬ LocalForPrism aa bb (RR 0) (RR 1) (RR 2) (attachments G ({v} : Set V) K) := by
     rintro (h | h | h | h | h)
-    · exact ha₀S (rung_mem_strip hr1 a₀ (h ha₀att))
+    · exact ha₀S (IsRungOfStrip.mem_strip hr1 a₀ (h ha₀att))
     · exact hban.notMem w (h hwatt) hwS
     · exact hdis w hwR₁ (h hwatt)
     · have : w = a₁ ∨ w = a₀ ∨ w = a₂ := by simpa [aa] using h hwatt
@@ -200,10 +200,10 @@ theorem exists_neighbour_on_second_rung {V : Type*} [Finite V]
       · exact hdis w hwR₁ (isPathFrom_ends_mem hr2.isPathFrom).1
     · have : a₀ = b₁ ∨ a₀ = b₀ ∨ a₀ = b₂ := by simpa [bb] using h ha₀att
       rcases this with hh | hh | hh
-      · exact ha₀S (hh ▸ rung_mem_strip hr1 b₁ (isPathFrom_ends_mem hr1.isPathFrom).2)
+      · exact ha₀S (hh ▸ IsRungOfStrip.mem_strip hr1 b₁ (isPathFrom_ends_mem hr1.isPathFrom).2)
       · exact hban.isRightStar.anticomplete a₁ (Or.inl hr1.left_mem)
           (hh ▸ hban.isLeftStar.complete a₁ hr1.left_mem)
-      · exact ha₀S (hh ▸ rung_mem_strip hr2 b₂ (isPathFrom_ends_mem hr2.isPathFrom).2)
+      · exact ha₀S (hh ▸ IsRungOfStrip.mem_strip hr2 b₂ (isPathFrom_ends_mem hr2.isPathFrom).2)
   have hR₃ : ∀ y ∈ attachments G ({v} : Set V) K, y ∉ RR 2 := fun y ⟨_, f, hf, hadjf⟩ hyR =>
     hcon y hyR ((hf : f = v) ▸ hadjf).symm
   have h104 := attachments_eq_rung_ends_of_none_in_third G hG
@@ -239,12 +239,12 @@ private theorem adj_b1_b2 {V : Type*}
   have hlink : VertexCanBeLinkedOntoTriangle G v b₀ b₁ b₂ := by
     refine ⟨R₀, R₁.drop m1, R₂.drop m2,
       ⟨hban.isPathFrom.isPathList, hp2.isPathList, hp3.isPathList⟩,
-      ⟨fun y hy hy' => hban.notMem y hy (rung_mem_strip hr1 y (hsub1 y hy')),
-        fun y hy hy' => hban.notMem y hy (rung_mem_strip hr2 y (hsub2 y hy')),
+      ⟨fun y hy hy' => hban.notMem y hy (IsRungOfStrip.mem_strip hr1 y (hsub1 y hy')),
+        fun y hy hy' => hban.notMem y hy (IsRungOfStrip.mem_strip hr2 y (hsub2 y hy')),
         fun y hy hy' => hdis y (hsub1 y hy) (hsub2 y hy')⟩,
       ⟨Or.inr hban.isPathFrom.getLast?_eq, Or.inr hp2.getLast?_eq, Or.inr hp3.getLast?_eq⟩,
       ⟨?_, ?_, ?_⟩,
-      ⟨⟨a₀, mem_of_head?_eq_some hban.isPathFrom.head?_eq, ha⟩,
+      ⟨⟨a₀, List.mem_of_mem_head? hban.isPathFrom.head?_eq, ha⟩,
         ⟨R₁[m1]'hm1lt, (mem_drop_iff' R₁ m1 _).mpr ⟨m1, hm1lt, le_rfl, rfl⟩, hm1adj⟩,
         ⟨R₂[m2]'hm2lt, (mem_drop_iff' R₂ m2 _).mpr ⟨m2, hm2lt, le_rfl, rfl⟩, hm2adj⟩⟩⟩
     · intro x hx y hy
@@ -289,8 +289,8 @@ private theorem isStep_adjoin_left_vertex {V : Type*}
     ∃ (m1 : ℕ), IsStep G (A ∪ {v}) C B v (v :: R₁.drop m1) b₁ a₂ R₂ b₂ := by
   obtain ⟨hr1, hr2, hdis, hedge⟩ := hstep
   have hvb : v ∉ B := fun h => hvABC (Or.inl (Or.inr h))
-  have hvR1 : v ∉ R₁ := fun h => hvABC (rung_mem_strip hr1 v h)
-  have hvR2 : v ∉ R₂ := fun h => hvABC (rung_mem_strip hr2 v h)
+  have hvR1 : v ∉ R₁ := fun h => hvABC (IsRungOfStrip.mem_strip hr1 v h)
+  have hvR2 : v ∉ R₂ := fun h => hvABC (IsRungOfStrip.mem_strip hr2 v h)
   have hb₁v : b₁ ≠ v := fun h => hvb (h ▸ hr1.right_mem)
   obtain ⟨m1, hm1lt, hstretch, _, hsub1, hne1, hadjstretch⟩ :=
     exists_last_adj_suffix hr1.isPathFrom hn1
@@ -315,7 +315,7 @@ private theorem isStep_adjoin_left_vertex {V : Type*}
   have hr2up : IsRungOfStrip G (A ∪ {v}) C B a₂ R₂ b₂ :=
     ⟨hr2.isPathFrom, Or.inl hr2.left_mem, hr2.right_mem,
       fun w hw hwA => hwA.elim (hr2.eq_left w hw)
-        (fun h => absurd (rung_mem_strip hr2 w hw) ((h : w = v) ▸ hvABC)),
+        (fun h => absurd (IsRungOfStrip.mem_strip hr2 w hw) ((h : w = v) ▸ hvABC)),
       hr2.eq_right, hr2.interior_mem⟩
   refine ⟨m1, hnewrung, hr2up, ?_, ?_⟩
   · intro x hx
@@ -342,7 +342,7 @@ private theorem stepConnected_adjoin_left_vertex {V : Type*}
       IsRungOfStrip G (A ∪ {v}) C B a p b := fun hp =>
     ⟨hp.isPathFrom, Or.inl hp.left_mem, hp.right_mem,
       fun w hw hwA => hwA.elim (hp.eq_left w hw)
-        (fun h => absurd (rung_mem_strip hp w hw) ((h : w = v) ▸ hvABC)),
+        (fun h => absurd (IsRungOfStrip.mem_strip hp w hw) ((h : w = v) ▸ hvABC)),
       hp.eq_right, hp.interior_mem⟩
   have step_up : ∀ {c₁ d₁ c₂ d₂ : V} {P₁ P₂ : List V}, IsStep G A C B c₁ P₁ d₁ c₂ P₂ d₂ →
       IsStep G (A ∪ {v}) C B c₁ P₁ d₁ c₂ P₂ d₂ :=
@@ -418,10 +418,10 @@ private theorem enlarged_contradiction {V : Type*}
     · exact hban.notMem y hy (Or.inr h)
   have hbannew : IsBanister G (A ∪ {v}) C B a₀ R₀ b₀ := by
     refine ⟨hban.isPathFrom, hnotMem,
-      ⟨hnotMem a₀ (mem_of_head?_eq_some hban.isPathFrom.head?_eq),
+      ⟨hnotMem a₀ (List.mem_of_mem_head? hban.isPathFrom.head?_eq),
         fun y hy => hy.elim (hban.isLeftStar.complete y) (fun h => h ▸ ha.symm),
         hban.isLeftStar.anticomplete⟩,
-      ⟨hnotMem b₀ (mem_of_getLast?_eq_some hban.isPathFrom.getLast?_eq),
+      ⟨hnotMem b₀ (List.mem_of_mem_getLast? hban.isPathFrom.getLast?_eq),
         hban.isRightStar.complete, ?_⟩, ?_⟩
     · rintro y ((hy | rfl) | hy)
       · exact hban.isRightStar.anticomplete y (Or.inl hy)

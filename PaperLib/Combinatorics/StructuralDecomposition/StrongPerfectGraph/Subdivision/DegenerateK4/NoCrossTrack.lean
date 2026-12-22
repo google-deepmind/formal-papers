@@ -9,13 +9,13 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.CyclicallyThreeConnected
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.TwoOddTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import Mathlib.Tactic.Lemma
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # No cross track gives a subdivision of `K₄`
@@ -52,7 +52,7 @@ theorem walk_of_reachableIn {H : SimpleGraph W} {X : Set W} {a b : W} (h : Reach
   intro t ht
   rw [SimpleGraph.Walk.support_map] at ht
   obtain ⟨z, -, rfl⟩ := List.mem_map.mp ht
-  exact z.2
+  exact z.property
 
 /-- A set closed under `H`-adjacency inside `X` absorbs every walk that stays in `X`. -/
 private theorem walk_stays {H : SimpleGraph W} {X C : Set W}
@@ -170,9 +170,10 @@ private theorem branch_avoiding_two {H : SimpleGraph W} {X : Set W} {n : ℕ}
   obtain ⟨wk⟩ := hc.preconnected ⟨p, hpm⟩ ⟨q, hqm⟩
   exact reachableIn_of_walk (H := H) (X := X)
     (fun c : ↥((({a, b} : Set (Fin n)))ᶜ) => ι (c : Fin n))
-    (fun c => hmem _ (fun h => c.2 (Or.inl h)) (fun h => c.2 (Or.inr h)))
-    (fun c d hcd => hedge c.1 d.1 hcd (fun h => c.2 (Or.inl h)) (fun h => c.2 (Or.inr h))
-      (fun h => d.2 (Or.inl h)) (fun h => d.2 (Or.inr h))) wk
+    (fun c => hmem _ (fun h => c.property (Or.inl h)) (fun h => c.property (Or.inr h)))
+    (fun c d hcd =>
+        hedge c.val d.val hcd (fun h => c.property (Or.inl h)) (fun h => c.property (Or.inr h))
+      (fun h => d.property (Or.inl h)) (fun h => d.property (Or.inr h))) wk
 
 /-- In a cyclically 3-connected graph, deleting two branch-vertices leaves all other branch-vertices
 connected to each other. -/
@@ -204,7 +205,7 @@ theorem branch_reachableIn_of_two [Finite W] {H : SimpleGraph W}
       (List.mem_of_head? hhd) (List.mem_of_getLast? hlt)
     intro t ht hbad
     have hta : t = ι a ∨ t = ι b := hbad
-    by_cases hint : t ∈ trackInterior (T c d)
+    by_cases hint : t ∈ interior (T c d)
     · refine hS.new c d hcd t hint ?_
       rcases hta with h | h
       · exact ⟨a, h.symm⟩
@@ -233,22 +234,22 @@ private theorem branchless_interior [Finite W] {H : SimpleGraph W} {n : ℕ}
     (hxr : x ∈ Set.range ι) (hyr : y ∈ Set.range ι) {E : Set W}
     (hEcl : ∀ c ∈ E, ∀ t ∈ ((({x, y} : Set W))ᶜ), H.Adj c t → t ∈ E)
     (hEnb : ∀ c ∈ E, c ∉ branchVertices H) (hEne : E.Nonempty) :
-    ∃ c d : Fin n, J.Adj c d ∧ (∃ t, t ∈ trackInterior (T c d)) ∧
-      (∀ t ∈ trackInterior (T c d), t ∈ E) ∧
+    ∃ c d : Fin n, J.Adj c d ∧ (∃ t, t ∈ interior (T c d)) ∧
+      (∀ t ∈ interior (T c d), t ∈ E) ∧
       ι c ∈ (({x, y} : Set W)) ∧ ι d ∈ (({x, y} : Set W)) := by
   have hbr : branchVertices H = Set.range ι := branch_eq_range hJ hS
   obtain ⟨e₀, he₀⟩ := hEne
   have he₀r : e₀ ∉ Set.range ι := by
     intro h; exact hEnb e₀ he₀ (by rw [hbr]; exact h)
   -- the head of a track whose interior lies in `E` is `x` or `y`
-  have hhead : ∀ c d : Fin n, J.Adj c d → (∀ t ∈ trackInterior (T c d), t ∈ E) →
-      (∃ t, t ∈ trackInterior (T c d)) → ι c ∈ (({x, y} : Set W)) := by
+  have hhead : ∀ c d : Fin n, J.Adj c d → (∀ t ∈ interior (T c d), t ∈ E) →
+      (∃ t, t ∈ interior (T c d)) → ι c ∈ (({x, y} : Set W)) := by
     intro c d hcd hsubE hne
     obtain ⟨t₀, ht₀⟩ := hne
-    obtain ⟨j, hj, -⟩ := (mem_trackInterior_iff _ _).mp ht₀
+    obtain ⟨j, hj, -⟩ := (mem_interior_iff_exists_getElem_succ _ _).mp ht₀
     have hlen3 : 2 < (T c d).length := by omega
-    have h1int : (T c d)[1]'(by omega) ∈ trackInterior (T c d) := by
-      have := mem_trackInterior_getElem (T c d) 0 (by omega)
+    have h1int : (T c d)[1]'(by omega) ∈ interior (T c d) := by
+      have := getElem_succ_mem_interior (T c d) 0 (by omega)
       exact this
     have h1E : (T c d)[1]'(by omega) ∈ E := hsubE _ h1int
     have h0eq : (T c d)[0]'(by omega) = ι c :=
@@ -262,29 +263,29 @@ private theorem branchless_interior [Finite W] {H : SimpleGraph W} {n : ℕ}
     exact hEnb _ hmemE (by rw [hbr]; exact ⟨c, rfl⟩)
   rcases hS.cover e₀ with ⟨c, hc⟩ | ⟨c, d, hcd, hint⟩
   · exact absurd ⟨c, hc.symm⟩ he₀r
-  have hintX : ∀ t ∈ trackInterior (T c d), t ∈ ((({x, y} : Set W))ᶜ) := by
+  have hintX : ∀ t ∈ interior (T c d), t ∈ ((({x, y} : Set W))ᶜ) := by
     intro t ht hbad
     refine hS.new c d hcd t ht ?_
     rcases hbad with h | h
     · rw [h]; exact hxr
     · rw [h]; exact hyr
   obtain ⟨⟨-, -, hadjT⟩, -, -⟩ := hS.track c d hcd
-  have hchain : List.IsChain H.Adj (trackInterior (T c d)) :=
+  have hchain : List.IsChain H.Adj (interior (T c d)) :=
     ((List.isChain_iff_getElem.mpr hadjT).tail).dropLast
-  have hsubE : ∀ t ∈ trackInterior (T c d), t ∈ E := by
+  have hsubE : ∀ t ∈ interior (T c d), t ∈ E := by
     intro t ht
     exact reachableIn_closed hEcl he₀ (reachableIn_of_chain _ hchain hintX hint ht)
   refine ⟨c, d, hcd, ⟨e₀, hint⟩, hsubE, hhead c d hcd hsubE ⟨e₀, hint⟩, ?_⟩
   -- the other end, via the reversed track
   have hcd' : J.Adj d c := hcd.symm
   have hrevT : T d c = (T c d).reverse := hS.rev c d hcd
-  have hsubE' : ∀ t ∈ trackInterior (T d c), t ∈ E := by
+  have hsubE' : ∀ t ∈ interior (T d c), t ∈ E := by
     intro t ht
     rw [hrevT] at ht
-    exact hsubE t (mem_trackInterior_reverse.mp ht)
+    exact hsubE t (mem_interior_reverse.mp ht)
   refine hhead d c hcd' hsubE' ⟨e₀, ?_⟩
   rw [hrevT]
-  exact mem_trackInterior_reverse.mpr hint
+  exact mem_interior_reverse.mpr hint
 
 /-- **After deleting two branch-vertices there is at most one branch-free piece.** -/
 private theorem no_two_branchless [Finite W] {H : SimpleGraph W}
@@ -325,12 +326,12 @@ private theorem no_two_branchless [Finite W] {H : SimpleGraph W}
     · rw [← h1, ← h2]; exact hcd
     · rw [← h2, ← h1]; exact hcd.symm
   have hTab : ∀ (u v : Fin n), ((u = a ∧ v = b) ∨ (u = b ∧ v = a)) →
-      ∀ t : W, t ∈ trackInterior (T u v) ↔ t ∈ trackInterior (T a b) := by
+      ∀ t : W, t ∈ interior (T u v) ↔ t ∈ interior (T a b) := by
     intro u v h t
     rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
     · rw [h1, h2]
     · rw [h1, h2, hS.rev a b hJab]
-      exact mem_trackInterior_reverse
+      exact mem_interior_reverse
   have hstep1 := (hTab c d (hdec c d hcd hcx hdx) t₀).mp ht₀
   have hstep2 := (hTab c' d' (hdec c' d' hcd' hcx' hdx') t₀).mpr hstep1
   exact hCD t₀ (hCsub t₀ ht₀) (hDsub t₀ hstep2)
@@ -363,20 +364,20 @@ private theorem interior_core [Finite W] {H : SimpleGraph W}
     · rw [← hy] at h
       have := hnd.getElem_inj_iff.mp h
       omega
-  have hchain : List.IsChain H.Adj (trackInterior P) :=
+  have hchain : List.IsChain H.Adj (interior P) :=
     ((List.isChain_iff_getElem.mpr htP.2.2).tail).dropLast
-  have hintX : ∀ t ∈ trackInterior P, t ∈ ((({x, y} : Set W))ᶜ) := by
+  have hintX : ∀ t ∈ interior P, t ∈ ((({x, y} : Set W))ᶜ) := by
     intro t ht
-    obtain ⟨j, hj, hjt⟩ := (mem_trackInterior_iff P t).mp ht
+    obtain ⟨j, hj, hjt⟩ := (mem_interior_iff_exists_getElem_succ P t).mp ht
     rw [← hjt]
     exact hAc j hj
-  have h1int : (P[1]'(by omega)) ∈ trackInterior P :=
-    mem_trackInterior_getElem P 0 (by omega)
+  have h1int : (P[1]'(by omega)) ∈ interior P :=
+    getElem_succ_mem_interior P 0 (by omega)
   have hrch : ∀ (j : ℕ) (hj : j + 2 < P.length),
       ReachableIn H ((({x, y} : Set W))ᶜ) (P[1]'(by omega)) (P[j + 1]'(by omega)) := by
     intro j hj
-    exact reachableIn_of_chain (trackInterior P) hchain hintX h1int
-      (mem_trackInterior_getElem P j hj)
+    exact reachableIn_of_chain (interior P) hchain hintX h1int
+      (getElem_succ_mem_interior P j hj)
   have hzA : zz ∈ ((({x, y} : Set W))ᶜ) := by
     intro hbad
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hbad
@@ -501,21 +502,13 @@ private lemma mem_ends_or_interior_of_mem_track {R : List W} {a b t : W}
       rw [← hit]; exact getElem_eq_of_index_eq R (by omega) (by omega) hi
 
 /-- An interior vertex of a track belongs to the track and differs from both ends. -/
-private lemma mem_trackInterior_spec {H : SimpleGraph W} {R : List W} {a b t : W}
+private lemma mem_interior_spec {H : SimpleGraph W} {R : List W} {a b t : W}
     (hR : 3 ≤ R.length) (htR : IsTrackList H R) (ha : R[0] = a) (hb : R[R.length - 1] = b)
-    (ht : t ∈ trackInterior R) : t ∈ R ∧ t ≠ a ∧ t ≠ b := by
-  obtain ⟨j, hj, hjt⟩ := (mem_trackInterior_iff R t).mp ht
+    (ht : t ∈ interior R) : t ∈ R ∧ t ≠ a ∧ t ≠ b := by
+  obtain ⟨j, hj, hjt⟩ := (mem_interior_iff_exists_getElem_succ R t).mp ht
   refine ⟨by rw [← hjt]; exact List.getElem_mem _, ?_, ?_⟩
   · rw [← hjt, ← ha]; intro hc; have := htR.nodup.getElem_inj_iff.mp hc; omega
   · rw [← hjt, ← hb]; intro hc; have := htR.nodup.getElem_inj_iff.mp hc; omega
-
-/-- Two adjacent vertices form a length-one track between them. -/
-private lemma isTrackFrom_pair {H : SimpleGraph W} {a b : W} (hab : H.Adj a b) :
-    IsTrackFrom H [a, b] a b := by
-  refine ⟨⟨by simp, by simp [hab.ne], ?_⟩, by simp, by simp⟩
-  intro i hi
-  have hi0 : i = 0 := by simp only [List.length_cons, List.length_nil] at hi; omega
-  subst hi0; exact hab
 
 /-- Two adjacent vertices of a track with consecutive indices form a track edge. -/
 private lemma mem_trackEdges_of_consec {H : SimpleGraph W} {R : List W} {a b : W}
@@ -589,33 +582,33 @@ private lemma k4Track_interior_disjoint {H : SimpleGraph W} {P Q : List W} {x y 
     (htP : IsTrackList H P) (htQ : IsTrackList H Q) (hdisj : ∀ t ∈ P, t ∉ Q)
     (hx : P[0] = x) (hy : P[P.length - 1] = y) (hz : Q[0] = z) (hw : Q[Q.length - 1] = w) :
     (∀ u v u' v' : Fin 4, s(u, v) ≠ s(u', v') →
-      ∀ t ∈ trackInterior (k4Track P Q x y z w u v), t ∉ k4Track P Q x y z w u' v') ∧
-    (∀ u v : Fin 4, ∀ t ∈ trackInterior (k4Track P Q x y z w u v),
+      ∀ t ∈ interior (k4Track P Q x y z w u v), t ∉ k4Track P Q x y z w u' v') ∧
+    (∀ u v : Fin 4, ∀ t ∈ interior (k4Track P Q x y z w u v),
       t ∉ Set.range (k4Vert x y z w)) := by
   have hxP : x ∈ P := hx ▸ List.getElem_mem _
   have hyP : y ∈ P := hy ▸ List.getElem_mem _
   have hzQ : z ∈ Q := hz ▸ List.getElem_mem _
   have hwQ : w ∈ Q := hw ▸ List.getElem_mem _
-  have hPintι : ∀ t ∈ trackInterior P, ∀ i : Fin 4, t ≠ k4Vert x y z w i := by
+  have hPintι : ∀ t ∈ interior P, ∀ i : Fin 4, t ≠ k4Vert x y z w i := by
     intro t ht i
-    obtain ⟨htP', htx, hty⟩ := mem_trackInterior_spec hP htP hx hy ht
+    obtain ⟨htP', htx, hty⟩ := mem_interior_spec hP htP hx hy ht
     rcases fin4_cases i with rfl | rfl | rfl | rfl
     · exact htx
     · exact hty
     · intro hc; exact hdisj t htP' (by rw [hc]; exact hzQ)
     · intro hc; exact hdisj t htP' (by rw [hc]; exact hwQ)
-  have hQintι : ∀ t ∈ trackInterior Q, ∀ i : Fin 4, t ≠ k4Vert x y z w i := by
+  have hQintι : ∀ t ∈ interior Q, ∀ i : Fin 4, t ≠ k4Vert x y z w i := by
     intro t ht i
-    obtain ⟨htQ', htz, htw⟩ := mem_trackInterior_spec hQ htQ hz hw ht
+    obtain ⟨htQ', htz, htw⟩ := mem_interior_spec hQ htQ hz hw ht
     rcases fin4_cases i with rfl | rfl | rfl | rfl
     · intro hc; dsimp only [k4Vert] at hc; exact hdisj x hxP (hc ▸ htQ')
     · intro hc; dsimp only [k4Vert] at hc; exact hdisj y hyP (hc ▸ htQ')
     · exact htz
     · exact htw
   have hPnotmem : ∀ u' v' : Fin 4, s((0 : Fin 4), 1) ≠ s(u', v') →
-      ∀ t ∈ trackInterior P, t ∉ k4Track P Q x y z w u' v' := by
+      ∀ t ∈ interior P, t ∉ k4Track P Q x y z w u' v' := by
     intro u' v' hne t ht
-    obtain ⟨htP', -, -⟩ := mem_trackInterior_spec hP htP hx hy ht
+    obtain ⟨htP', -, -⟩ := mem_interior_spec hP htP hx hy ht
     rcases fin4_cases u' with rfl | rfl | rfl | rfl <;>
       rcases fin4_cases v' with rfl | rfl | rfl | rfl <;>
       simp only [k4Track, List.mem_reverse] <;>
@@ -625,9 +618,9 @@ private lemma k4Track_interior_disjoint {H : SimpleGraph W} {P Q : List W} {x y 
         | (intro hc; simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
            rcases hc with h | h <;> exact hPintι t ht _ h)
   have hQnotmem : ∀ u' v' : Fin 4, s((2 : Fin 4), 3) ≠ s(u', v') →
-      ∀ t ∈ trackInterior Q, t ∉ k4Track P Q x y z w u' v' := by
+      ∀ t ∈ interior Q, t ∉ k4Track P Q x y z w u' v' := by
     intro u' v' hne t ht
-    obtain ⟨htQ', -, -⟩ := mem_trackInterior_spec hQ htQ hz hw ht
+    obtain ⟨htQ', -, -⟩ := mem_interior_spec hQ htQ hz hw ht
     rcases fin4_cases u' with rfl | rfl | rfl | rfl <;>
       rcases fin4_cases v' with rfl | rfl | rfl | rfl <;>
       simp only [k4Track, List.mem_reverse] <;>
@@ -640,21 +633,21 @@ private lemma k4Track_interior_disjoint {H : SimpleGraph W} {P Q : List W} {x y 
   · intro u v u' v' hne t ht
     rcases fin4_cases u with rfl | rfl | rfl | rfl <;>
       rcases fin4_cases v with rfl | rfl | rfl | rfl <;>
-      simp only [k4Track, trackInterior_reverse, List.mem_reverse] at ht <;>
+      simp only [k4Track, interior_reverse, List.mem_reverse] at ht <;>
       first
         | exact hPnotmem u' v' hne t ht
         | exact hPnotmem u' v' (by rw [Sym2.eq_swap]; exact hne) t ht
         | exact hQnotmem u' v' hne t ht
         | exact hQnotmem u' v' (by rw [Sym2.eq_swap]; exact hne) t ht
-        | exact absurd ht (by simp [trackInterior])
+        | exact absurd ht (by simp [interior])
   · intro u v t ht ⟨i, hi⟩
     rcases fin4_cases u with rfl | rfl | rfl | rfl <;>
       rcases fin4_cases v with rfl | rfl | rfl | rfl <;>
-      simp only [k4Track, trackInterior_reverse, List.mem_reverse] at ht <;>
+      simp only [k4Track, interior_reverse, List.mem_reverse] at ht <;>
       first
         | exact hPintι t ht i hi.symm
         | exact hQintι t ht i hi.symm
-        | exact absurd ht (by simp [trackInterior])
+        | exact absurd ht (by simp [interior])
 
 /-- Every edge of `H` lies in one of the six tracks `k4Track P Q x y z w`. -/
 private lemma edgeSet_eq_iUnion_k4Track {H : SimpleGraph W} {P Q : List W} {x y z w : W}
@@ -736,7 +729,7 @@ private theorem isSubdivision_k4_of_two_tracks_cover {H : SimpleGraph W}
   · intro u v _
     rcases fin4_cases u with rfl | rfl | rfl | rfl <;>
       rcases fin4_cases v with rfl | rfl | rfl | rfl <;>
-      simp only [k4Track, trackLength, List.length_reverse] <;>
+      simp only [k4Track, pathLength, List.length_reverse] <;>
       first | omega | simp
   · intro u v _
     rcases fin4_cases u with rfl | rfl | rfl | rfl <;>
@@ -752,12 +745,12 @@ private theorem isSubdivision_k4_of_two_tracks_cover {H : SimpleGraph W}
       · exact Or.inl ⟨0, h⟩
       · exact Or.inl ⟨1, h⟩
       · exact Or.inr ⟨0, 1, by decide,
-          by rw [k4Track, ← hjt]; exact mem_trackInterior_getElem P j hj⟩
+          by rw [k4Track, ← hjt]; exact getElem_succ_mem_interior P j hj⟩
     · rcases mem_ends_or_interior_of_mem_track hQ hz hw htQ' with h | h | ⟨j, hj, hjt⟩
       · exact Or.inl ⟨2, h⟩
       · exact Or.inl ⟨3, h⟩
       · exact Or.inr ⟨2, 3, by decide,
-          by rw [k4Track, ← hjt]; exact mem_trackInterior_getElem Q j hj⟩
+          by rw [k4Track, ← hjt]; exact getElem_succ_mem_interior Q j hj⟩
 
 /-! ### Building a `K₄` subdivision when there is no cross track -/
 

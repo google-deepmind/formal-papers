@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.RightSequence.RightSequenceFacts
@@ -54,18 +55,6 @@ w.length`. -/
       (pathLength R = 1 ∧
         ∃ m : ℕ, Even m ∧ 1 ≤ m ∧ m < w.length ∧
           IsAntipathList G (a :: (w.take m ++ [b]))))
-
-/-- Every vertex of a rung of a strip lies in `A ∪ B ∪ C`. -/
-theorem IsRungOfStrip.mem_strip {G : SimpleGraph V} {A C B : Set V}
-    {a b : V} {R : List V} (hR : IsRungOfStrip G A C B a R b) :
-    ∀ z ∈ R, z ∈ A ∪ B ∪ C := by
-  classical
-  intro z hz
-  by_cases hza : z = a
-  · exact Or.inl (Or.inl (hza ▸ hR.left_mem))
-  by_cases hzb : z = b
-  · exact Or.inl (Or.inr (hzb ▸ hR.right_mem))
-  exact Or.inr (hR.interior_mem z ((mem_interior_iff_of_pathFrom hR.isPathFrom).2 ⟨hz, hza, hzb⟩))
 
 /-- The earliest earlier non-neighbour of a term of a right-sequence is unique. -/
 private theorem predecessor_unique {G : SimpleGraph V} {x : List V} {u p q : V}
@@ -215,29 +204,6 @@ theorem IsTrajectoryOfVertex.exists_isBirth_isAntipathFrom
   subst wc
   exact ⟨i, hi, j, hj, hbirth, hanti, hidx⟩
 
-/-- Every vertex of the left class of a step-connected strip has a non-neighbour in its right class.
--/
-theorem exists_right_nonneighbor
-    {G : SimpleGraph V} {A C B : Set V}
-    (hS : StepConnected G A C B) {a : V} (ha : a ∈ A) :
-    ∃ b ∈ B, ¬ G.Adj a b := by
-  obtain ⟨⟨hdAB, -, -⟩, -, -, hinstep, -⟩ := hS
-  obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hstep, hmem⟩ := hinstep a (Or.inl (Or.inl ha))
-  obtain ⟨hr₁, hr₂, -, hcross⟩ := hstep
-  have hne : ∀ x ∈ A, ∀ y ∈ B, x ≠ y := fun x hx y hy hxy =>
-    Set.disjoint_left.mp hdAB hx (hxy ▸ hy)
-  rcases hmem with hmem | hmem
-  · refine ⟨b₂, hr₂.right_mem, fun hadj => ?_⟩
-    rcases (hcross a hmem b₂ (isPathFrom_ends_mem hr₂.isPathFrom).2).mp hadj with
-      ⟨-, h2⟩ | ⟨h1, -⟩
-    · exact hne a₂ hr₂.left_mem b₂ hr₂.right_mem h2.symm
-    · exact hne a ha b₁ hr₁.right_mem h1
-  · refine ⟨b₁, hr₁.right_mem, fun hadj => ?_⟩
-    rcases (hcross b₁ (isPathFrom_ends_mem hr₁.isPathFrom).2 a hmem).mp hadj.symm with
-      ⟨h1, -⟩ | ⟨-, h2⟩
-    · exact hne a₁ hr₁.left_mem b₁ hr₁.right_mem h1.symm
-    · exact hne a ha b₂ hr₂.right_mem h2
-
 /-- A prescribed vertex of `A` can be used as the left end of the first rung of a step. -/
 theorem exists_step_with_left_end
     {G : SimpleGraph V} {A C B : Set V}
@@ -344,7 +310,7 @@ theorem trajectory_tail_odd
   obtain ⟨a₂, ha₂A, hlasta₂⟩ := trajectory_last_misses_left htraj hanti'
   have hbeforeA := trajectory_before_last_left_complete htraj hanti'
   have hwB := trajectory_tail_right_complete hS hx ha htraj
-  obtain ⟨b₁, hb₁B, ha₂b₁⟩ := exists_right_nonneighbor hS ha₂A
+  obtain ⟨b₁, hb₁B, ha₂b₁⟩ := exists_nonneighbour_in_B hS ha₂A
   have ha₂_ne_b₁ : a₂ ≠ b₁ := fun heq => Set.disjoint_left.mp hS.disjoint.1 ha₂A (heq ▸ hb₁B)
   have hR : IsPathFrom Gᶜ [a₂, b₁] a₂ b₁ :=
     ⟨isPathList_pair ((G.compl_adj a₂ b₁).mpr ⟨ha₂_ne_b₁, ha₂b₁⟩), rfl, rfl⟩
@@ -368,7 +334,7 @@ theorem trajectory_tail_odd
           (fun hzw => hbeforeA z hzw hzne a₂ ha₂A))
       · rintro (⟨rfl, -⟩ | ⟨-, hbad⟩)
         · exact (G.compl_adj last a₂).mpr
-            ⟨fun heq => hQout last (List.mem_cons_of_mem a (mem_of_getLast?_eq_some hlastW))
+            ⟨fun heq => hQout last (List.mem_cons_of_mem a (List.mem_of_mem_getLast? hlastW))
                 (heq ▸ Or.inl (Or.inl ha₂A)), hlasta₂⟩
         · exact absurd hbad ha₂_ne_b₁
     · refine ⟨fun hzb₁ => Or.inr ⟨?_, rfl⟩, ?_⟩
@@ -384,7 +350,7 @@ theorem trajectory_tail_odd
     glue_hole hanti' hR hdisj hcross
       (by simp only [List.length_cons, List.length_nil]; omega)
   have hev := hG.even_of_isHoleList_compl hhole
-  simp only [holeLength, List.length_append, List.length_cons, List.length_nil] at hev
+  simp only [List.length_append, List.length_cons, List.length_nil] at hev
   rw [Nat.even_iff] at hev
   rw [Nat.odd_iff]
   omega

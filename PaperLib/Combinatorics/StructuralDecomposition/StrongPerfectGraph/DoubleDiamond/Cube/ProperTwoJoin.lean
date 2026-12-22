@@ -12,7 +12,6 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.AttachmentSides
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.MaximalCube
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.SidePairAB
@@ -47,7 +46,7 @@ variable {V : Type*}
 private theorem connectedSet_singleton (G : SimpleGraph V) (v : V) :
     ConnectedSet G ({v} : Set V) := by
   intro a b
-  exact (Subtype.ext (a.2.trans b.2.symm) ▸ SimpleGraph.Reachable.refl a)
+  exact (Subtype.ext (a.property.trans b.property.symm) ▸ SimpleGraph.Reachable.refl a)
 
 /-- A nontrivial set `A` vacuously satisfies the singleton-path condition of a proper 2-join. -/
 private theorem pathCond_of_nontrivial (G : SimpleGraph V) (X A Bb : Set V) (h : A.Nontrivial) :

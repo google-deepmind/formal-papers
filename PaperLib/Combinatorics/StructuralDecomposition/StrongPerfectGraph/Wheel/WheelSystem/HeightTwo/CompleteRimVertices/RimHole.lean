@@ -9,10 +9,10 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The hole through `z`
@@ -47,8 +47,8 @@ theorem not_adj_both_of_mem_wheelSystemA {G : SimpleGraph V} {z : V} {A₀ : Set
     ¬ (G.Adj a (x 0) ∧ G.Adj a (x 1)) := by
   classical
   rintro ⟨h0, h1⟩
-  apply not_vertexComplete_of_mem_wheelSystemA a ha
-  rw [wheelSystemX_one_eq_pair]
+  apply wheelSystemA_no_complete ha
+  rw [wheelSystemX_one]
   rintro b (rfl | rfl)
   · exact h0
   · exact h1
@@ -72,7 +72,7 @@ theorem isHoleList_rim_of_path {G : SimpleGraph V} (hG : IsBerge G) {z : V} {A�
     (hws : IsWheelSystem G z A₀ x 2) {P : List V}
     (hP : IsPathFrom G P (x 0) (x 1))
     (hPint : ∀ w ∈ interior P, w ∈ wheelSystemA G z A₀ x 1) (hPlen : 3 ≤ P.length) :
-    IsHoleList G (z :: P) ∧ 6 ≤ holeLength (z :: P) := by
+    IsHoleList G (z :: P) ∧ 6 ≤ (z :: P).length := by
   classical
   have hz0 := hws.adj 0 (by omega)
   have hz1 := hws.adj 1 (by omega)
@@ -82,7 +82,7 @@ theorem isHoleList_rim_of_path {G : SimpleGraph V} (hG : IsBerge G) {z : V} {A�
     exact not_adj_both_of_mem_wheelSystemA (hPint z hzi) ⟨hz0, hz1⟩
   have hC : IsHoleList G (z :: P) :=
     isHoleList_of_path_add_vertex hP (by simp only [pathLength]; omega)
-      hz0 hz1 hzP (fun w hw => wheelSystemA_no_z w (hPint w hw))
+      hz0 hz1 hzP (fun w hw => wheelSystemA_no_nbr (hPint w hw))
   refine ⟨hC, ?_⟩
   have hnot3 : P.length ≠ 3 := by
     intro h3
@@ -96,7 +96,7 @@ theorem isHoleList_rim_of_path {G : SimpleGraph V} (hG : IsBerge G) {z : V} {A�
     · rw [← h1]
       exact (hP.1.adj_iff (by omega) (by omega)).mpr (Or.inl (by omega))
   obtain ⟨k, hk⟩ := hG.even_of_isHoleList hC
-  simp only [holeLength, List.length_cons] at hk ⊢
+  simp only [List.length_cons] at hk ⊢
   omega
 
 /-- Let `G` be Berge, let `Y` satisfy the hypotheses of the height-two theorem with `z`
@@ -115,8 +115,8 @@ theorem heightTwoConclusion_of_completeEdge {G : SimpleGraph V} (hG : IsBerge G)
   obtain ⟨hC, hC6⟩ := isHoleList_rim_of_path hG hws hP hPint hPlen
   have ⟨_, hCnd, _⟩ := hC
   have hzP : z ∉ P := (List.nodup_cons.mp hCnd).1
-  have h0 := mem_of_head?_eq_some hP.2.1
-  have h1 := mem_of_getLast?_eq_some hP.2.2
+  have h0 := List.mem_of_mem_head? hP.2.1
+  have h1 := List.mem_of_mem_getLast? hP.2.2
   have hdisj : ∀ w ∈ z :: P, w ∉ Y := by
     intro w hw hwY
     obtain ⟨hwz, hw0, hw1, _⟩ := hYsub w hwY

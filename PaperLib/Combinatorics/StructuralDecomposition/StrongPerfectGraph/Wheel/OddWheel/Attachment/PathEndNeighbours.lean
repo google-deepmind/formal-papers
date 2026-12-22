@@ -12,7 +12,6 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.Attachment.IndexedConfig
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ExtremalChoice
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.HoleIndices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteVertexNeighbour
@@ -23,7 +22,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.O
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.ParityFunction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.TwoCompleteEdges.CrossingPathRotated
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Where the end of the path sees the hole
@@ -174,7 +172,7 @@ private theorem exists_yComplete_in_open_arc [Finite V] {G : SimpleGraph V} (hBe
     (hconfR : ∀ e : ℕ, c ≤ e → e + 2 ≤ C.length → ¬ VertexComplete G (cyc D hDpos (β + e)) Y) :
     ∃ e : ℕ, 2 ≤ e ∧ e + 2 ≤ c ∧ VertexComplete G (cyc D hDpos (β + e)) Y := by
   have hCh : IsHoleList G C := hw.isHoleList
-  have hn6 : 6 ≤ C.length := hw.six_le_holeLength
+  have hn6 : 6 ≤ C.length := hw.six_le_length
   have hcyccount : Even (cycCount G Y C C.length) := even_cycCount_of_wheel hBerge hw
   have hstep : ∀ x y : V, x ∈ C → y ∈ C → G.Adj x y → (π x ≠ π y ↔ EdgeComplete G Y x y) :=
     fun x y hx hy hadj => parity_step hCh hcyccount hπ hx hy hadj
@@ -379,7 +377,7 @@ private theorem odd_path_from_base_absurd [Finite V] {G : SimpleGraph V} (hG : I
     (hAsub : ∀ w : V, w ∈ A → ∃ z : ℕ, min g h ≤ z ∧ z ≤ max g h ∧ cyc D hDpos (β + z) = w)
     (hpar : Even (k + (C.length - c) + 1)) (hW2par : Even ((C.length - c) + A.length))
     (hnbrk : ∀ u : V, u ∈ C → G.Adj (f k) u → π u ≠ π (cyc D hDpos β)) : False := by
-  have hn6 : 6 ≤ C.length := hw.six_le_holeLength
+  have hn6 : 6 ≤ C.length := hw.six_le_length
   have hCY : ∀ w ∈ C, w ∉ Y := hw.notMem
   have hrmem : ∀ t : ℕ, cyc D hDpos (β + t) ∈ C := fun t => (hDC _).mp (cyc_mem hDpos _)
   have hfkC : f k ∉ C := hfnotC k (by omega) le_rfl
@@ -509,7 +507,7 @@ private theorem no_far_neighbours_one_side [Finite V] {G : SimpleGraph V} (hG : 
     ∀ e : ℕ, 2 ≤ e → e + 2 ≤ c → ¬ G.Adj (f k) (cyc D hDpos (β + e)) := by
   intro d hd2 hdc hadjd
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hG
-  have hn6 : 6 ≤ C.length := hw.six_le_holeLength
+  have hn6 : 6 ≤ C.length := hw.six_le_length
   have hrmem : ∀ t : ℕ, cyc D hDpos (β + t) ∈ C := fun t => (hDC _).mp (cyc_mem hDpos _)
   have hrinj : ∀ s t : ℕ, s < C.length → t < C.length →
       cyc D hDpos (β + s) = cyc D hDpos (β + t) → s = t := fun s t hs ht he => by
@@ -1077,7 +1075,7 @@ private theorem cyc_reverse_eq_rimReader {G : SimpleGraph V} {C : List V} {Y : S
   rw [rimReader_eq_cyc hs hp (C.length - t)]
   simp only [cyc]
   rw [List.getElem_reverse]
-  refine getElem_congr_idx C _ _ ?_
+  refine getElem_eq_of_index_eq C ?_ _ _
   rw [List.length_reverse]
   have hsum : (((C.length - 1 - b + t) % C.length) + ((b + (C.length - t)) % C.length))
       % C.length = (C.length - 1) % C.length := by

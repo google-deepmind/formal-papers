@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Enlargement.SplitTransport
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.RungBranch
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
@@ -69,7 +70,7 @@ private theorem exists_mark_data {J : SimpleGraph U} {H : SimpleGraph W} {ι : U
       0 < p ∧ (T i j)[p]'(by omega) = c := by
   rcases hS.cover c with ⟨u, hu⟩ | ⟨i, j, hij, hw⟩
   · exact absurd ⟨u, hu.symm⟩ hc
-  · obtain ⟨p, hp, h1, h2, h3⟩ := mem_trackInterior_iff_exists_getElem.mp hw
+  · obtain ⟨p, hp, h1, h2, h3⟩ := mem_interior_iff_exists_getElem.mp hw
     exact ⟨i, j, p, hij, h2, h1, h3⟩
 
 /-- **The refined skeleton has the required properties.**  Every vertex of the refined
@@ -222,7 +223,7 @@ theorem promotionData_of_no_common_branch [Finite U] [Finite W] (J : SimpleGraph
       refine hsep u v huv ⟨?_, ?_⟩ <;>
         · rw [hu]
           exact List.mem_of_mem_head? (hS.track u v huv).2.1
-    · have hmem := mem_track_of_mem_trackInterior hw
+    · have hmem := interior_subset hw
       exact hsep i j hij ⟨hmem, hmem⟩
   rcases hint with h | h
   · exact promotionData_of_internal_first hJ hS c₁ c₂ hne hsep (fun hc => h (hbvLower hc))

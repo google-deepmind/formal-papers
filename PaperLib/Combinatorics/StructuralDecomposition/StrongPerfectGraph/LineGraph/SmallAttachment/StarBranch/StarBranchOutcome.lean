@@ -92,7 +92,6 @@ theorem pathAttachmentOutcome_of_branch_vertex_on_branch (hcq : c ∈ q) :
           hs₁r hs₂ has₁ hns₂
     obtain ⟨u, hu⟩ := h.ready.1.even_of_isHoleList hC
     obtain ⟨v, hv⟩ := h.ready.1.even_of_isHoleList hD
-    simp only [holeLength] at hu hv
     omega
   refine Or.inr ⟨c, b, Q, R, r, s, h.star, hb, hQ, hfrom, hR.1,
     hRset, hinter, hlastinter, Or.inl ⟨hcomplete, ?_, ?_⟩⟩
@@ -190,7 +189,7 @@ theorem pathAttachmentOutcome_of_branch_vertex_branch_attachments
     (hready : IsNonlocalAttachmentPath G m J n H K φ N F P p₁ p₂)
     (hc : c ∈ branchVertices H) (hq : IsBranch H q)
     (hX₁ : {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,
-        (φ ⟨e, he⟩ : V) ∈ attachments G (F \ {p₂}) K} ⊆ incidentEdges H c)
+        (φ ⟨e, he⟩ : V) ∈ attachments G (F \ {p₂}) K} ⊆ H.incidenceSet c)
     (hX₂ : {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,
         (φ ⟨e, he⟩ : V) ∈ attachments G (F \ {p₁}) K} ⊆ trackEdges q) :
     PathAttachmentOutcome G n H K φ N P p₁ p₂ := by

@@ -9,12 +9,12 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.Branches
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.RungBranch
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A zero-length rung from a degenerate choice
@@ -65,23 +65,6 @@ private theorem length_one_of_subsingleton_setOf_mem {l : List W} (hne : l ≠ [
   have := hnd.getElem_inj_iff.mp this
   omega
 
-/-- The only edge of the two-vertex track `[x, y]` is `xy`. -/
-theorem trackEdges_list_pair (x y : W) : trackEdges [x, y] = ({s(x, y)} : Set (Sym2 W)) := by
-  ext e
-  simp only [trackEdges, Set.mem_ofPred_eq, Set.mem_singleton_iff]
-  constructor
-  · rintro ⟨i, hi, rfl⟩
-    have hi0 : i = 0 := by simp only [List.length_cons, List.length_nil] at hi; omega
-    subst hi0
-    rfl
-  · rintro rfl
-    exact ⟨0, by simp, rfl⟩
-
-private theorem trackEdges_subset_edgeSet {H : SimpleGraph W} {q : List W}
-    (hq : IsTrackList H q) : trackEdges q ⊆ H.edgeSet := by
-  rintro e ⟨i, hi, rfl⟩
-  exact hq.adj i hi
-
 private theorem length_le_two_of_trackEdges_subsingleton {H : SimpleGraph W} {q : List W}
     (hq : IsTrackList H q) (hs : (trackEdges q).Subsingleton) : q.length ≤ 2 := by
   by_contra hcon
@@ -118,9 +101,9 @@ private theorem two_le_length_of_trackFrom_ne {H : SimpleGraph W} {q : List W} {
   rw [hq.getLast?_eq] at hlast
   exact hab (h0 ▸ (Option.some_injective _ hlast).symm ▸ rfl)
 
-private theorem three_le_length_of_mem_trackInterior {q : List W} {w : W}
-    (h : w ∈ trackInterior q) : 3 ≤ q.length := by
-  rw [mem_trackInterior_iff] at h
+private theorem three_le_length_of_mem_interior {q : List W} {w : W}
+    (h : w ∈ interior q) : 3 ≤ q.length := by
+  rw [mem_interior_iff_exists_getElem_succ] at h
   obtain ⟨j, hj, -⟩ := h
   omega
 
@@ -144,7 +127,7 @@ theorem exists_branch_dictionary_of_formsLineGraph {V U W : Type*} [Finite U] [F
       (∀ q : List W, IsBranch H q →
         ∃ u v : U, J.Adj u v ∧ trackEdges q = trackEdges (B u v)) := by
   classical
-  obtain ⟨φ⟩ := hForms.2.2
+  obtain ⟨φ⟩ := hForms.2.nonempty_iso
   obtain ⟨ι, B, hιinj, hrange, hbranch, himg, hsurj⟩ :=
     exists_branch_dictionary_of_iso G J hJ S N hSN H R hForms φ
   refine ⟨ι, B, hιinj, hrange, hbranch, ?_, hsurj⟩
@@ -176,7 +159,7 @@ theorem exists_branch_dictionary_of_formsLineGraph {V U W : Type*} [Finite U] [F
     exact eq_pair_of_length_two (hbranch u v huv).2 (by omega)
   · intro hpair
     have hE : trackEdges (B u v) = ({s(ι u, ι v)} : Set (Sym2 W)) := by
-      rw [hpair]; exact trackEdges_list_pair _ _
+      rw [hpair]; exact trackEdges_pair _ _
     have hRsub : {z : V | z ∈ R u v}.Subsingleton := by
       rw [← hsub]
       rintro x ⟨e₁, he₁, hm₁, rfl⟩ y ⟨e₂, he₂, hm₂, rfl⟩
@@ -222,10 +205,10 @@ private theorem edge_to_zero_rung {V U W : Type*} {J : SimpleGraph U} {H : Simpl
   have hbr : IsBranch H [x, y] := by
     refine isBranch_of_ends_branch htrackxy hne ?_ hx hy
     intro w hw
-    simp [trackInterior] at hw
+    simp [interior] at hw
   obtain ⟨p, q, hpq, hEeq⟩ := hsurj [x, y] hbr
   have hE : trackEdges (B p q) = ({s(x, y)} : Set (Sym2 W)) := by
-    rw [← hEeq, trackEdges_list_pair]
+    rw [← hEeq, trackEdges_pair]
   have hsub : (trackEdges (B p q)).Subsingleton := by
     rw [hE]; exact Set.subsingleton_singleton
   have hle := length_le_two_of_trackEdges_subsingleton (hbranch p q hpq).2.isTrackList hsub
@@ -233,7 +216,7 @@ private theorem edge_to_zero_rung {V U W : Type*} {J : SimpleGraph U} {H : Simpl
   have h2 := two_le_length_of_trackFrom_ne (hbranch p q hpq).2 hιne
   have hpair : B p q = [ι p, ι q] := eq_pair_of_length_two (hbranch p q hpq).2 (by omega)
   refine ⟨p, q, hpq, (hdict p q hpq).mpr hpair, ?_⟩
-  rw [hpair, trackEdges_list_pair] at hE
+  rw [hpair, trackEdges_pair] at hE
   exact Set.singleton_eq_singleton_iff.mp hE
 
 end Core
@@ -349,7 +332,7 @@ private theorem iso_k33_of_zero_rungs {V U : Type*} [Finite U]
     obtain ⟨hbr', htf'⟩ := hbranch' p q hpq
     have hlen : (B' p q).length ≤ 2 := by
       by_contra hc
-      exact hbr'.2.1 _ (mem_trackInterior_getElem (B' p q) 0 (by omega))
+      exact hbr'.2.1 _ (getElem_succ_mem_interior (B' p q) 0 (by omega))
         (hbvuniv ▸ Set.mem_univ _)
     have h2 := two_le_length_of_trackFrom_ne htf' (fun h => hpq.ne (hι'inj h))
     exact (hdictH' p q hpq).mpr (eq_pair_of_length_two htf' (by omega))
@@ -366,14 +349,14 @@ private theorem iso_k33_of_zero_rungs {V U : Type*} [Finite U]
     obtain ⟨x, y, hxy, hEq⟩ := hsurj (T p q) hbr
     have hBpair : B x y = [ι x, ι y] := (hdictH x y hxy).mp (hallN x y hxy)
     have hsub : (trackEdges (T p q)).Subsingleton := by
-      rw [hEq, hBpair, trackEdges_list_pair]; exact Set.subsingleton_singleton
+      rw [hEq, hBpair, trackEdges_pair]; exact Set.subsingleton_singleton
     exact length_le_two_of_trackEdges_subsingleton (htrack0 p q hpq).isTrackList hsub
   have hιsurj : Function.Surjective ι := by
     intro w
     rcases hcover0 w with ⟨u, rfl⟩ | ⟨p, q, hpq, hw⟩
     · have hmem : ι₀ u ∈ Set.range ι := by rw [hrange, ← hrange0]; exact ⟨u, rfl⟩
       exact hmem
-    · have h1 := three_le_length_of_mem_trackInterior hw
+    · have h1 := three_le_length_of_mem_interior hw
       have h2 := hTshort p q hpq
       omega
   have hadj_iff : ∀ x y : U, H.Adj (ι x) (ι y) ↔ J.Adj x y := fun x y =>

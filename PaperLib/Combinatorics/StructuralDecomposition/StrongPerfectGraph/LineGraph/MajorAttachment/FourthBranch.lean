@@ -10,6 +10,8 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.EvenCaseProperties
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.TriadBranchChoice
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.AdjacentFarEndsTriads
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.EvenTrackCompleteEdges
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.FourthBranchChoice
@@ -17,13 +19,10 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGra
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.K4BranchLinks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.SubdivisionBranchFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.RungEnds
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.TrackRungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.SecondSubdivisionTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackParity
 import Mathlib.Algebra.Order.Ring.Star
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The fourth branch closes a `K₄`
@@ -67,10 +66,10 @@ private theorem complete_at_fourth_meets
     (b₁ b₂ b₃ : Fin n)
     (hbc : BranchChoice G H K φ Y y₁ y₂ b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃)
     (hadj : H.Adj b₁ b₂) (hXb : s(b₁, b₂) ∈ completeEdges G H K φ Y)
-    (hshort : trackLength B₂ = 1)
+    (hshort : pathLength B₂ = 1)
     (e₄ : Sym2 (Fin n)) (B₄ : List (Fin n)) (b₄ : Fin n)
     (h4 : FourthBranch G H K φ Y y₁ b b₁ b₂ e₄ B₄ b₄)
-    (g : Sym2 (Fin n)) (hg : g ∈ incidentEdges H b₄)
+    (g : Sym2 (Fin n)) (hg : g ∈ H.incidenceSet b₄)
     (hgX : g ∈ completeEdges G H K φ Y) : MeetEdges g s(b₁, b₂) ∨ MeetEdges g e₃ := by
   classical
   obtain ⟨hB₁pos, hB₂pos, hB₃pos, hbV, hb₁V, hb₂V, hb₃V,
@@ -97,8 +96,8 @@ private theorem complete_at_fourth_meets
   have hgp : DisjointEdges g s(b₁, b₂) := Classical.byContradiction (fun h => hn (Or.inl h))
   have hge : DisjointEdges g e₃ := Classical.byContradiction (fun h => hn (Or.inr h))
   have hb₂g : b₂ ∉ g := fun h => hgp b₂ ⟨h, by simp⟩
-  have hB₄pos := one_le_trackLength_of_mem h4.edge
-  have hB₄2 : 2 ≤ B₄.length := by simp only [trackLength] at hB₄pos; omega
+  have hB₄pos := one_le_pathLength_of_mem h4.edge
+  have hB₄2 : 2 ≤ B₄.length := by simp only [pathLength] at hB₄pos; omega
   have notMem_B₄ : ∀ w ∈ branchVertices H, w ≠ b₂ → w ≠ b₄ → w ∉ B₄ := fun w hw h2 h4w hm =>
     (mem_ends_of_mem h4.track.head?_eq h4.track.getLast?_eq hm
       (fun hi => h4.branch.2.1 w hi hw)).elim h2 h4w
@@ -143,7 +142,7 @@ private theorem complete_at_fourth_meets
       · exact False.elim (hb₁z h)
   have hpfirst : s(P[0]'(by omega), P[1]'(by omega)) ∉ completeEdges G H K φ Y := by
     have heP := trackEdge_at_head h4.track hB₄2 (hPfirst hP2)
-      (by rw [head_getElem hP.head?_eq (by omega)]; simp)
+      (by rw [getElem_zero_of_head? hP.head?_eq (by omega)]; simp)
     have he₄ := trackEdge_at_head h4.track hB₄2 h4.edge h4.incident.2
     exact fun hx => h4.extra.2 ((heP.trans he₄.symm) ▸ hx)
   have hlongfirst : s(([b₂, b, z] : List (Fin n))[0], [b₂, b, z][1]) ∉
@@ -164,25 +163,25 @@ private theorem degree_three_of_complete_subset_pair {V : Type*} {G : SimpleGrap
     {Y : Set V} {y₂ : V} {v : Fin n} {e₁ e₂ : Sym2 (Fin n)}
     (hv : v ∈ branchVertices H)
     (hsat₂ : SaturatesLineGraph H (completeEdges G H K φ Y ∪ extraEdges G H K φ Y y₂))
-    (hno₂ : ∀ d ∈ incidentEdges H v, d ∉ extraEdges G H K φ Y y₂)
-    (hXsub : incidentEdges H v ∩ completeEdges G H K φ Y ⊆ {e₁, e₂}) :
+    (hno₂ : ∀ d ∈ H.incidenceSet v, d ∉ extraEdges G H K φ Y y₂)
+    (hXsub : H.incidenceSet v ∩ completeEdges G H K φ Y ⊆ {e₁, e₂}) :
     (H.neighborSet v).ncard = 3 := by
-  have hnotXsub : (incidentEdges H v \ completeEdges G H K φ Y).Subsingleton := fun f hf g hg =>
+  have hnotXsub : (H.incidenceSet v \ completeEdges G H K φ Y).Subsingleton := fun f hf g hg =>
     hsat₂ v hv ⟨hf.1, fun h => h.elim hf.2 (hno₂ f hf.1)⟩
       ⟨hg.1, fun h => h.elim hg.2 (hno₂ g hg.1)⟩
-  have hn1 : (incidentEdges H v \ completeEdges G H K φ Y).ncard ≤ 1 :=
+  have hn1 : (H.incidenceSet v \ completeEdges G H K φ Y).ncard ≤ 1 :=
     (Set.ncard_le_one (Set.toFinite _)).mpr hnotXsub
-  have hn2 : (incidentEdges H v ∩ completeEdges G H K φ Y).ncard ≤ 2 := by
+  have hn2 : (H.incidenceSet v ∩ completeEdges G H K φ Y).ncard ≤ 2 := by
     have h := Set.ncard_le_ncard hXsub (Set.toFinite _)
     have hp : ({e₁, e₂} : Set (Sym2 (Fin n))).ncard ≤ 2 := by
       simpa using Set.ncard_insert_le e₁ ({e₂} : Set (Sym2 (Fin n)))
     omega
-  have hsplit : incidentEdges H v = (incidentEdges H v ∩ completeEdges G H K φ Y) ∪
-      (incidentEdges H v \ completeEdges G H K φ Y) := by
+  have hsplit : H.incidenceSet v = (H.incidenceSet v ∩ completeEdges G H K φ Y) ∪
+      (H.incidenceSet v \ completeEdges G H K φ Y) := by
     ext e; simp only [Set.mem_union, Set.mem_inter_iff, Set.mem_sdiff]; tauto
-  have hn := Set.ncard_union_le (incidentEdges H v ∩ completeEdges G H K φ Y)
-    (incidentEdges H v \ completeEdges G H K φ Y)
-  rw [← hsplit, incidentEdges_ncard] at hn
+  have hn := Set.ncard_union_le (H.incidenceSet v ∩ completeEdges G H K φ Y)
+    (H.incidenceSet v \ completeEdges G H K φ Y)
+  rw [← hsplit, incidenceSet_ncard] at hn
   have hdeg3 : 3 ≤ (H.neighborSet v).ncard := mem_branchVertices_iff.mp hv
   omega
 
@@ -192,14 +191,14 @@ private theorem complete_at_fourth_subset_pair {V : Type*} {G : SimpleGraph V}
     {n : ℕ} {H : SimpleGraph (Fin n)} (hbip : H.IsBipartite) {K : Set V}
     {φ : H.lineGraph ≃g G.induce K} {Y : Set V} {b b₁ b₄ : Fin n}
     {B₁ : List (Fin n)} {e₃ : Sym2 (Fin n)}
-    (hfrom₁ : IsTrackFrom H B₁ b b₁) (heven : Even (trackLength B₁))
-    (he₃inc : e₃ ∈ incidentEdges H b) (h41 : H.Adj b₄ b₁)
+    (hfrom₁ : IsTrackFrom H B₁ b b₁) (heven : Even (pathLength B₁))
+    (he₃inc : e₃ ∈ H.incidenceSet b) (h41 : H.Adj b₄ b₁)
     (hneb : b₄ ≠ b) (hneb₁ : b₄ ≠ b₁) (hmiss : b₄ ∉ e₃)
-    (hmeet : ∀ g ∈ incidentEdges H b₄, g ∈ completeEdges G H K φ Y →
+    (hmeet : ∀ g ∈ H.incidenceSet b₄, g ∈ completeEdges G H K φ Y →
       b₁ ∈ g ∨ MeetEdges g e₃) :
-    incidentEdges H b₄ ∩ completeEdges G H K φ Y ⊆ {s(b₄, b₁), s(b₄, b)} := by
+    H.incidenceSet b₄ ∩ completeEdges G H K φ Y ⊆ {s(b₄, b₁), s(b₄, b)} := by
   obtain ⟨col⟩ := exists_boolColoring_of_isBipartite hbip
-  have hc40 : col b₄ ≠ col b := (even_trackLength_iff col hfrom₁).mp heven ▸ col.valid h41
+  have hc40 : col b₄ ≠ col b := (even_pathLength_iff col hfrom₁).mp heven ▸ col.valid h41
   intro f hf
   rcases hmeet f hf.1 hf.2 with h1 | hm
   · exact Or.inl (eq_sym2_of_mem_mem hneb₁ hf.1.2 h1)
@@ -235,7 +234,7 @@ private theorem fourth_end_incident
     (hbc : BranchChoice G H K φ Y y₁ y₂ b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃)
     (h8 : ExtraEdgesMeet G H K φ Y y₁ y₂) (h9 : PenultimateIncidence G H K φ Y y₁ y₂)
     (hadj : H.Adj b₁ b₂) (hXb : s(b₁, b₂) ∈ completeEdges G H K φ Y)
-    (heven : Even (trackLength B₁)) (hshort : trackLength B₂ = 1)
+    (heven : Even (pathLength B₁)) (hshort : pathLength B₂ = 1)
     (e₄ : Sym2 (Fin n)) (B₄ : List (Fin n)) (b₄ : Fin n)
     (h4 : FourthBranch G H K φ Y y₁ b b₁ b₂ e₄ B₄ b₄) : b₄ ∈ e₃ := by
   classical
@@ -253,8 +252,8 @@ private theorem fourth_end_incident
   have h02 : H.Adj b b₂ := H.mem_edgeSet.mp (he₂eq ▸ he₂inc.1)
   have hno₂ := no_second_extra_edge_away_from_centre G m J hJ n H K hsub φ Y hmin y₁ y₂ Q hQ hQY
     hy b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃ hbc h8 heven he₂eq b₄ h4.vertex h4.ne_b h4.ne_b1 h4.ne_b2
-  have hB₄pos := one_le_trackLength_of_mem h4.edge
-  have hb₂miss : ∀ g ∈ incidentEdges H b₄, g ∈ completeEdges G H K φ Y → b₂ ∉ g := by
+  have hB₄pos := one_le_pathLength_of_mem h4.edge
+  have hb₂miss : ∀ g ∈ H.incidenceSet b₄, g ∈ completeEdges G H K φ Y → b₂ ∉ g := by
     intro g hg hgX hm
     have hgeq := eq_sym2_of_mem_mem h4.ne_b2.symm hm hg.2
     have hshort₄ := branch_length_one_of_adj J hJ H hsub.1 h4.branch h4.track hB₄pos
@@ -262,7 +261,7 @@ private theorem fourth_end_incident
     have he := h4.edge
     rw [trackEdges_eq_singleton_of_length_one h4.track hshort₄] at he
     exact h4.extra.2 ((hgeq.trans he.symm) ▸ hgX)
-  have hmeet : ∀ g ∈ incidentEdges H b₄, g ∈ completeEdges G H K φ Y →
+  have hmeet : ∀ g ∈ H.incidenceSet b₄, g ∈ completeEdges G H K φ Y →
       b₁ ∈ g ∨ MeetEdges g e₃ := fun g hg hgX => by
     rcases hgMeet g hg hgX with hp | he
     · obtain ⟨w, hwg, hwp⟩ := exists_common_end hp
@@ -273,7 +272,7 @@ private theorem fourth_end_incident
   obtain ⟨g₁, hg₁, g₂, hg₂, hgg⟩ :=
     Set.not_subsingleton_iff.mp (fun h => h4.nontriad ⟨h4.vertex, h⟩)
   by_contra hmiss
-  obtain ⟨g, hg, -, hb₁g⟩ : ∃ g ∈ incidentEdges H b₄, g ∈ completeEdges G H K φ Y ∧ b₁ ∈ g := by
+  obtain ⟨g, hg, -, hb₁g⟩ : ∃ g ∈ H.incidenceSet b₄, g ∈ completeEdges G H K φ Y ∧ b₁ ∈ g := by
     rcases hmeet g₁ hg₁.1 hg₁.2 with h1 | h1
     · exact ⟨g₁, hg₁.1, hg₁.2, h1⟩
     rcases hmeet g₂ hg₂.1 hg₂.2 with h2 | h2
@@ -283,7 +282,7 @@ private theorem fourth_end_incident
   have h41 : H.Adj b₄ b₁ := H.mem_edgeSet.mp (eq_sym2_of_mem_mem h4.ne_b1 hg.2 hb₁g ▸ hg.1)
   have hXsub := complete_at_fourth_subset_pair hsub.2 hfrom₁ heven he₃inc h41
     h4.ne_b h4.ne_b1 hmiss hmeet
-  obtain ⟨f, hf, hfeq⟩ : ∃ f ∈ incidentEdges H b₄, f = s(b₄, b) := by
+  obtain ⟨f, hf, hfeq⟩ : ∃ f ∈ H.incidenceSet b₄, f = s(b₄, b) := by
     rcases hXsub hg₁ with h1 | h1
     · rcases hXsub hg₂ with h2 | h2
       · exact False.elim (hgg (h1.trans h2.symm))
@@ -327,11 +326,11 @@ theorem fourth_branch_closes_k4
     (b₁ b₂ b₃ : Fin n)
     (hbc : BranchChoice G H K φ Y y₁ y₂ b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃)
     (hadj : H.Adj b₁ b₂) (hXb : s(b₁, b₂) ∈ completeEdges G H K φ Y)
-    (hB₁even : Even (trackLength B₁)) :
+    (hB₁even : Even (pathLength B₁)) :
     ∃ (e₄ : Sym2 (Fin n)) (B₄ : List (Fin n)) (b₄ : Fin n),
-      e₄ ∈ incidentEdges H b₂ ∧ IsBranch H B₄ ∧ e₄ ∈ trackEdges B₄ ∧
-      IsTrackFrom H B₄ b₂ b₄ ∧ b₄ = b₃ ∧ trackLength B₃ = 1 ∧
-      Nonempty (J ≃g (⊤ : SimpleGraph (Fin 4))) ∧ Even (trackLength B₄) := by
+      e₄ ∈ H.incidenceSet b₂ ∧ IsBranch H B₄ ∧ e₄ ∈ trackEdges B₄ ∧
+      IsTrackFrom H B₄ b₂ b₄ ∧ b₄ = b₃ ∧ pathLength B₃ = 1 ∧
+      Nonempty (J ≃g (⊤ : SimpleGraph (Fin 4))) ∧ Even (pathLength B₄) := by
   classical
   obtain ⟨hshort, e₄, B₄, b₄, h4⟩ := exists_fourthBranch G m J hJ n H K hsub φ Y hmin
     y₁ y₂ Q hQ hQY hy h10 b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃ hbc h8 h9 hadj hXb hB₁even
@@ -345,7 +344,7 @@ theorem fourth_branch_closes_k4
   obtain ⟨-, hnon, he₁inc, he₁X₁, he₂inc, he₂X₂, he₃inc,
     he₃e₁, he₃e₂, hB₁, he₁B₁, hfrom₁, hB₂, he₂B₂, hfrom₂,
     hB₃, he₃B₃, hfrom₃⟩ := hbc
-  have hb₄B₃ := endpoints_mem_of_mem_trackEdges he₃B₃ hb₄e₃
+  have hb₄B₃ := ends_mem_of_mem_trackEdges he₃B₃ hb₄e₃
   have hb₄ : b₄ = b₃ := by
     rcases mem_ends_of_mem hfrom₃.head?_eq hfrom₃.getLast?_eq hb₄B₃
       (fun hi => hB₃.2.1 b₄ hi h4.vertex) with h | h
@@ -361,7 +360,7 @@ theorem fourth_branch_closes_k4
   obtain ⟨-, -, -, -, -, hd12, -, -⟩ := completeEdges_extraEdges_disjoint_saturate G H K φ Y hmin
       y₁ y₂ Q hQ hQY hy
   have he₁e₂ : e₁ ≠ e₂ := fun h => Set.disjoint_left.mp hd12 (h ▸ he₁X₁) he₂X₂
-  have hall : ∀ e ∈ incidentEdges H b, e = e₁ ∨ e = e₂ ∨ e = e₃ := by
+  have hall : ∀ e ∈ H.incidenceSet b, e = e₁ ∨ e = e₂ ∨ e = e₃ := by
     intro e he
     by_cases h1 : e = e₁
     · exact Or.inl h1
@@ -377,13 +376,13 @@ theorem fourth_branch_closes_k4
     have hb₄e := fourth_end_incident G m J hJ n H K hsub φ Y hmin y₁ y₂ Q hQ hQY hy h10
       b e₁ e₂ e B₁ B₂ C b₁ b₂ c hc h8 h9 hadj hXb hB₁even hshort e₄ B₄ b₄ h4
     exact Or.inr (Or.inr ((eq_sym2_of_mem_mem h4.ne_b.symm he.2 hb₄e).trans he₃eq.symm))
-  have hinc : incidentEdges H b = {e₁, e₂, e₃} := by
+  have hinc : H.incidenceSet b = {e₁, e₂, e₃} := by
     ext e
     constructor
     · exact hall e
     · rintro (rfl | rfl | rfl) <;> assumption
   have hbdeg : (H.neighborSet b).ncard = 3 := by
-    rw [← incidentEdges_ncard]
+    rw [← incidenceSet_ncard]
     exact Set.ncard_eq_three.mpr ⟨e₁, e₂, e₃, he₁e₂, he₃e₁.symm, he₃e₂.symm, hinc⟩
   have htriad := second_far_end_triad G m J hJ n H K hsub φ Y hmin y₁ y₂ Q hQ hQY hy h10
     b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃ hbcCopy h9 hadj hXb hB₁even
@@ -394,7 +393,7 @@ theorem fourth_branch_closes_k4
   obtain ⟨hJiso, -⟩ := k4_of_two_triads hJ hsub.1 hnd hbV hb₂V hb₁V hb₃V hbdeg hb₂deg
     (linkedByBranch_of_adj hbV hb₂V h02) ⟨B₁, hB₁, hfrom₁, hB₁pos⟩
     (linkedByBranch_of_adj hbV hb₃V h03) (linkedByBranch_of_adj hb₂V hb₁V hadj.symm)
-    ⟨B₄, h4.branch, hfrom₄, one_le_trackLength_of_mem h4.edge⟩
+    ⟨B₄, h4.branch, hfrom₄, one_le_pathLength_of_mem h4.edge⟩
   have hB₄even := fourth_branch_even hsub.2 hfrom₁ hB₁even hadj h03 hfrom₄
   exact ⟨e₄, B₄, b₄, h4.incident, h4.branch, h4.edge, h4.track, hb₄, hB₃one, hJiso, hB₄even⟩
 

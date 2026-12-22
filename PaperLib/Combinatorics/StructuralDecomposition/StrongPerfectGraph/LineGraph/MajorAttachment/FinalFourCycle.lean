@@ -11,6 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.EvenCaseProperties
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.MajorAttachmentOutcome
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.TriadBranchChoice
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.AdjacentFarEndsTriads
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.BranchFourCycle
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.FinalFourCycleEdges
@@ -62,8 +63,8 @@ theorem majorAttachmentOutcome_of_final_four_cycle
     (b₁ b₂ b₃ : Fin n)
     (hbc : BranchChoice G H K φ Y y₁ y₂ b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃)
     (hadj : H.Adj b₁ b₂) (hXb : s(b₁, b₂) ∈ completeEdges G H K φ Y)
-    (hB₁even : Even (trackLength B₁))
-    (hB₃one : trackLength B₃ = 1)
+    (hB₁even : Even (pathLength B₁))
+    (hB₃one : pathLength B₃ = 1)
     (hJiso : Nonempty (J ≃g (⊤ : SimpleGraph (Fin 4))))
     :
     MajorAttachmentOutcome G m J n H K φ Y := by
@@ -90,25 +91,26 @@ theorem majorAttachmentOutcome_of_final_four_cycle
   have h03 : H.Adj b b₃ := H.mem_edgeSet.mp (he₃eq ▸ he₃inc.1)
   have h02 : H.Adj b b₂ := H.mem_edgeSet.mp (he₂eq ▸ he₂inc.1)
   obtain ⟨B₅, hB₅, hfrom₅, hpos₅⟩ := linkedByBranch_of_k4 hJ hsub.1 hJiso hb₁V hb₃V hb₁b₃
-  have hodd₅ : Odd (trackLength B₅) := by
+  have hodd₅ : Odd (pathLength B₅) := by
     obtain ⟨col⟩ := exists_boolColoring_of_isBipartite hsub.2
-    have h01 := (even_trackLength_iff col hfrom₁).mp hB₁even
+    have h01 := (even_pathLength_iff col hfrom₁).mp hB₁even
     apply Nat.not_even_iff_odd.mp
     intro heven
-    exact col.valid h03 (h01.trans ((even_trackLength_iff col hfrom₅).mp
+    exact col.valid h03 (h01.trans ((even_pathLength_iff col hfrom₅).mp
         heven))
-  by_cases hlong₅ : 3 ≤ trackLength B₅
+  by_cases hlong₅ : 3 ≤ pathLength B₅
   · have hy₁Y : y₁ ∈ Y := (hQY y₁).mp (List.mem_of_mem_head? hQ.head?_eq)
     have hover := overshadowed_of_major_branch φ hB₅ hfrom₅ hodd₅ hlong₅ hb₁V hb₃V
       (hYmajor y₁ hy₁Y)
     exact Or.inl ⟨Or.inr hJiso, n, H, K, φ, ⟨hsub, ⟨φ⟩⟩, hover⟩
-  have hshort₅ : trackLength B₅ = 1 := by
+  have hshort₅ : pathLength B₅ = 1 := by
     obtain ⟨k, hk⟩ := hodd₅
     omega
-  have hlen₅ : B₅.length = 2 := by simp only [trackLength] at hshort₅; omega
-  have hhead₅ : B₅[0]'(by omega) = b₁ := head_getElem hfrom₅.2.1 (by omega)
-  have hlast₅ : B₅[1]'(by omega) = b₃ := (geq B₅ (show 1 = B₅.length - 1 by omega)
-    (by omega) (by omega)).trans (last_getElem hfrom₅.2.2 (by omega))
+  have hlen₅ : B₅.length = 2 := by simp only [pathLength] at hshort₅; omega
+  have hhead₅ : B₅[0]'(by omega) = b₁ := getElem_zero_of_head? hfrom₅.2.1 (by omega)
+  have hlast₅ : B₅[1]'(by omega) = b₃ :=
+      (getElem_eq_of_index_eq B₅ (show 1 = B₅.length - 1 by omega)
+    (by omega) (by omega)).trans (getElem_last_of_getLast? hfrom₅.2.2 (by omega))
   have h13 : H.Adj b₁ b₃ := by
     have h := hfrom₅.1.2.2 0 (by omega)
     simpa only [hhead₅, hlast₅] using h
@@ -117,8 +119,8 @@ theorem majorAttachmentOutcome_of_final_four_cycle
   have hbvs := branchVertices_eq_four hJ hsub.1 hJiso hnd hbV hb₂V hb₁V hb₃V
   obtain ⟨C₁, C₄, hD⟩ := exists_fourCycleDiagonals hsub.1 hsub.2 hJiso hnd hbvs h02 hadj.symm h13
       h03.symm
-  have hC12 : 2 ≤ C₁.length := by have h := hD.pos₁; simp only [trackLength] at h; omega
-  have hC42 : 2 ≤ C₄.length := by have h := hD.pos₄; simp only [trackLength] at h; omega
+  have hC12 : 2 ≤ C₁.length := by have h := hD.pos₁; simp only [pathLength] at h; omega
+  have hC42 : 2 ≤ C₄.length := by have h := hD.pos₄; simp only [pathLength] at h; omega
   have hE₁ := same_branch_edges hJ hsub.1 hB₁ hfrom₁ hB₁pos
     hD.branch₁ hD.track₁ (by have := hD.pos₁; omega) hbV hb₁V
   have he₁C₁ : e₁ ∈ trackEdges C₁ := hE₁ ▸ he₁B₁
@@ -127,9 +129,9 @@ theorem majorAttachmentOutcome_of_final_four_cycle
     he₁first ▸ he₁X₁
   let f := s(C₄[0]'(by omega), C₄[1]'(by omega))
   have hfC : f ∈ trackEdges C₄ := ⟨0, by omega, rfl⟩
-  have hfinc : f ∈ incidentEdges H b₂ := ⟨hD.track₄.1.2.2 0 (by omega), by
+  have hfinc : f ∈ H.incidenceSet b₂ := ⟨hD.track₄.1.2.2 0 (by omega), by
     dsimp [f]
-    rw [head_getElem hD.track₄.2.1 (by omega)]
+    rw [getElem_zero_of_head? hD.track₄.2.1 (by omega)]
     simp⟩
   have hfb : b ∉ f := trackEdge_avoids (fun h => (hD.avoids₄ b h).1 rfl) hfC
   have hfb₁ : b₁ ∉ f := trackEdge_avoids (fun h => (hD.avoids₄ b₁ h).2 rfl) hfC

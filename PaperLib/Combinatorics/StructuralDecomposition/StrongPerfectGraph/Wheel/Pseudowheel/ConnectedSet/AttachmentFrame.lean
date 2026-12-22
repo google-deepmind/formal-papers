@@ -19,7 +19,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.O
 import Mathlib.Tactic.TypeStar
 import Aesop.Frontend.Tactic
 import Aesop.Main
-import Cslib.Tactic.Membership
 
 /-!
 # The frame of attachments
@@ -75,12 +74,6 @@ theorem exists_greatest_index_below {Q : ℕ → Prop} : ∀ n : ℕ, (∃ k, k 
       · exact hmax m h hQm
       · exact absurd (h ▸ hQm) hQ
 
-/-- Equal indices give equal list entries. -/
-theorem getElem_index_congr {W : Type*} (q : List W) {a b : ℕ} (h : a = b)
-    (ha : a < q.length) (hb : b < q.length) : q[a]'ha = q[b]'hb := by
-  subst h
-  rfl
-
 /-- Counting the positions of `Y`-complete edges commutes with taking an initial segment. -/
 theorem ncard_completeEdgeIndices_take (G : SimpleGraph V) (Y : Set V) (p : List V)
     {a : ℕ} (ha : a < p.length) :
@@ -123,21 +116,6 @@ theorem tail_head?_getElem {W : Type*} {l : List W} (h : 1 < l.length) :
     l.tail.head? = some (l[1]'h) := by
   rw [List.head?_eq_getElem?, List.getElem?_eq_getElem (by rw [List.length_tail]; omega)]
   simp
-
-/-- The slice of a path from position `i` to position `j ≥ i` is a path between the vertices at
-these positions. -/
-theorem isPathFrom_drop_take_of_le {G : SimpleGraph V} {p : List V} (h : IsPathList G p)
-    {i j : ℕ} (hij : i ≤ j) (hj : j < p.length) :
-    IsPathFrom G ((p.drop i).take (j - i + 1)) (p[i]'(by omega)) (p[j]'hj) := by
-  refine ⟨?_, head?_slice p hij hj, getLast?_slice p hij hj⟩
-  rcases eq_or_lt_of_le hij with he | hlt
-  · have hlen : ((p.drop i).take (j - i + 1)).length = 1 := by
-      rw [length_slice p hij hj]
-      omega
-    obtain ⟨x, hx⟩ := List.length_eq_one_iff.mp hlen
-    rw [hx]
-    exact isPathList_singleton G x
-  · exact isPathList_slice h hlt hj
 
 /-- Removing the first and last vertices from a hole leaves the long arc between their
 neighbours. -/
@@ -182,8 +160,8 @@ private theorem leap_vertices_outside_and_adj {G : SimpleGraph V} {p : List V} {
         G.Adj b (p[k]'hk) ↔ k = 0 ∨ k = p.length - 2 ∨ k = p.length - 1) := by
   have hn4p : 4 ≤ p.length := hp.1
   have hpos : 0 < p.length := by omega
-  have huP : u ∈ p := mem_of_getLast?_eq_some hlast
-  have hvP : v ∈ p := mem_of_head?_eq_some hhead
+  have huP : u ∈ p := List.mem_of_mem_getLast? hlast
+  have hvP : v ∈ p := List.mem_of_mem_head? hhead
   have hanot : a ∉ p := fun haP => by
     obtain ⟨k, hk, hka⟩ := List.getElem_of_mem haP
     have h0 : (G.deleteEdges {s(u, v)}).Adj (p[k]'hk) (p[0]'hpos) :=
@@ -284,7 +262,7 @@ theorem false_of_leap_common_neighbour {G : SimpleGraph V} (hBerge : IsBerge G)
     · exact Or.inl ⟨h, rfl⟩
   obtain ⟨r, hr⟩ := hpEven
   obtain ⟨s, hs⟩ := hBerge.even_of_isHoleList hHole
-  simp only [holeLength, List.length_append, List.length_singleton, hLlen] at hs
+  simp only [List.length_append, List.length_singleton, hLlen] at hs
   omega
 
 /-- Let `G` be in `F₇` and `C` a hole of length at least six with disjoint edges `uv` and `cd`. A

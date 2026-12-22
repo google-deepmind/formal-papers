@@ -12,7 +12,6 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.FromTwist
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Edges at the ends of knots and rungs
@@ -49,22 +48,6 @@ theorem mem_iff_mem_of_eq_or_reverse {l l' : List V} (h : l' = l ∨ l' = l.reve
   rcases h with rfl | rfl
   · exact Iff.rfl
   · exact List.mem_reverse
-
-/-- Every strip has a rung. -/
-theorem IsStrip.exists_sRung {G : SimpleGraph V} {R : Set V × Set V × Set V}
-    (h : IsStrip G R) : ∃ p : List V, IsSRung G R p := by
-  obtain ⟨A, C, B⟩ := R
-  obtain ⟨-, -, -, ⟨a, ha⟩, -, hcov⟩ := h
-  obtain ⟨p, hp, -⟩ := hcov a (Set.mem_union_left _ (Set.mem_union_left _ ha))
-  exact ⟨p, hp⟩
-
-/-- Every vertex of a strip lies on some rung. -/
-theorem IsStrip.exists_sRung_mem {G : SimpleGraph V} {Sx : Set V × Set V × Set V}
-    (h : IsStrip G Sx) {v : V} (hv : v ∈ stripVertices Sx) :
-    ∃ p : List V, IsSRung G Sx p ∧ v ∈ p := by
-  obtain ⟨A, C, B⟩ := Sx
-  obtain ⟨-, -, -, -, -, hcov⟩ := h
-  exact hcov v hv
 
 /-- The two ends of a path are determined by the list. -/
 theorem end_eq_of_same_path {G : SimpleGraph V} {p : List V} {a b c d : V}

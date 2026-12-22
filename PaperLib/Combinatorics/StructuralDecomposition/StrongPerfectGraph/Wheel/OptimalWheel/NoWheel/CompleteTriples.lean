@@ -200,7 +200,7 @@ theorem exists_two_complete_triples [Finite V] (G : SimpleGraph V) (hG : InF8 G)
   classical
   have hw : IsWheel G C Y := hopt.1
   have hC : IsHoleList G C := hw.isHoleList
-  have hn6 : 6 ≤ C.length := hw.six_le_holeLength
+  have hn6 : 6 ≤ C.length := hw.six_le_length
   have hn : 0 < C.length := by omega
   have ⟨⟨_, hnoOdd, _⟩, _⟩ := hG
   have hno : ¬ IsOddWheel G C Y := fun h => hnoOdd ⟨C, Y, h⟩

@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
@@ -83,9 +84,9 @@ private theorem card_edgeSet_le_of_subdivision_k33 {U W : Type*} [Finite W]
       (mem_branchVertices_iff.mpr (hdeg w))
   have htlen : ∀ u v : U, J.Adj u v → (T u v).length = 2 := by
     intro u v huv
-    have h1 : 2 ≤ (T u v).length := by have := hlen u v huv; simp only [trackLength] at this; omega
+    have h1 : 2 ≤ (T u v).length := by have := hlen u v huv; simp only [pathLength] at this; omega
     by_contra hne
-    exact hnew u v huv _ (mem_trackInterior_getElem _ 0 (by omega)) (hrange _)
+    exact hnew u v huv _ (getElem_succ_mem_interior _ 0 (by omega)) (hrange _)
   have hmapedge : ∀ e ∈ J.edgeSet, Sym2.map ι e ∈ H₀.edgeSet := by
     intro e he
     induction e using Sym2.ind with
@@ -97,7 +98,7 @@ private theorem card_edgeSet_le_of_subdivision_k33 {U W : Type*} [Finite W]
       rw [track_head (htrack u v huv) (by omega), track_last (htrack u v huv) h2] at hadj
       simpa only [Sym2.map_mk, SimpleGraph.mem_edgeSet] using hadj
   refine Fintype.card_le_of_surjective
-    (fun e => (⟨Sym2.map ι e.1, hmapedge e.1 e.2⟩ : ↥H₀.edgeSet)) ?_
+    (fun e => (⟨Sym2.map ι e.val, hmapedge e.val e.property⟩ : ↥H₀.edgeSet)) ?_
   rintro ⟨f, hf⟩
   rw [hedges] at hf
   simp only [Set.mem_iUnion] at hf
@@ -137,7 +138,7 @@ theorem not_iso_k33_of_disjoint_rung_ends
   have hle : Fintype.card ↥H₀.edgeSet ≤ Fintype.card ↥J.edgeSet :=
     card_edgeSet_le_of_subdivision_k33 hsubdiv.1 φ
   have hex : ∀ z : ↥Kset, ∃ p : U × U, J.Adj p.1 p.2 ∧ (z : V) ∈ R₀ p.1 p.2 := fun z => by
-    obtain ⟨u, v, huv, hmem⟩ := (hKmem (z : V)).mp z.2; exact ⟨(u, v), huv, hmem⟩
+    obtain ⟨u, v, huv, hmem⟩ := (hKmem (z : V)).mp z.property; exact ⟨(u, v), huv, hmem⟩
   choose fpair hfadj hfmem using hex
   have hkey : ∀ (z : ↥Kset) (u v : U), J.Adj u v → (z : V) ∈ S₀ u v →
       s((fpair z).1, (fpair z).2) = s(u, v) := fun z u v huv hzS =>

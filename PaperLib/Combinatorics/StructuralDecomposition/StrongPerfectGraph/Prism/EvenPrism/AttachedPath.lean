@@ -22,7 +22,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.E
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Symmetry
 import Mathlib.Data.Set.Finite.Lemmas
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Paths attached to a prism
@@ -357,7 +356,7 @@ private theorem local_sdiff_ends_of_minimal (G : SimpleGraph V) (a b : Fin 3 →
     have hd := isPathList_take hgpath.1 (k := g.length - 1) (by omega)
     rwa [← List.dropLast_eq_take] at hd
   have hgnF₀ : gn ∈ F₀ := by
-    rw [hgF]; exact mem_of_getLast?_eq_some hgpath.2.2
+    rw [hgF]; exact List.mem_of_mem_getLast? hgpath.2.2
   have hloc2 : LocalForPrism a b (R 0) (R 1) (R 2) (attachments G (F₀ \ {gn}) K) := by
     by_contra hc
     have heq := hF₀min _ Set.sdiff_subset hconn2 hc

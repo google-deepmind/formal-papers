@@ -20,7 +20,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.C
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.ParityInduction.BaseCases
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The case of a set that is not stable
@@ -62,9 +61,9 @@ differ from `u`, then either they are reachable inside `S \ {u}`, or `a` reaches
 `S \ {u}`) a vertex `w` adjacent to `u`. -/
 private theorem exists_exit {K : SimpleGraph V} {S : Set V} {u : V} :
     ∀ (a b : ↥S) (_W : (K.induce S).Walk a b) (hau : (a : V) ≠ u) (hbu : (b : V) ≠ u),
-      (K.induce (S \ {u})).Reachable ⟨(a : V), ⟨a.2, hau⟩⟩ ⟨(b : V), ⟨b.2, hbu⟩⟩ ∨
+      (K.induce (S \ {u})).Reachable ⟨(a : V), ⟨a.property, hau⟩⟩ ⟨(b : V), ⟨b.property, hbu⟩⟩ ∨
       ∃ w : V, ∃ hw : w ∈ S \ {u}, K.Adj w u ∧
-        (K.induce (S \ {u})).Reachable ⟨(a : V), ⟨a.2, hau⟩⟩ ⟨w, hw⟩ := by
+        (K.induce (S \ {u})).Reachable ⟨(a : V), ⟨a.property, hau⟩⟩ ⟨w, hw⟩ := by
   intro a b W
   induction W with
   | nil =>
@@ -75,7 +74,7 @@ private theorem exists_exit {K : SimpleGraph V} {S : Set V} {u : V} :
       intro hau hbu
       by_cases hyu : (y : V) = u
       · right
-        refine ⟨(x : V), ⟨x.2, hau⟩, ?_, SimpleGraph.Reachable.refl _⟩
+        refine ⟨(x : V), ⟨x.property, hau⟩, ?_, SimpleGraph.Reachable.refl _⟩
         have : K.Adj (x : V) (y : V) := hxy
         rw [hyu] at this
         exact this
@@ -119,7 +118,7 @@ private theorem reachIn_of_preconnected {K : SimpleGraph V} {S : Set V}
 private theorem preconnected_of_reachIn {K : SimpleGraph V} {S : Set V}
     (h : ∀ x ∈ S, ∀ y ∈ S, ReachIn K S x y) : (K.induce S).Preconnected := by
   intro a b
-  obtain ⟨ha, hb, hr⟩ := h (a : V) a.2 (b : V) b.2
+  obtain ⟨ha, hb, hr⟩ := h (a : V) a.property (b : V) b.property
   exact hr
 
 private theorem exists_exit' {K : SimpleGraph V} {S : Set V} {u : V} {a b : V}
@@ -176,7 +175,7 @@ private theorem reach_closed {K : SimpleGraph V} {S C : Set V}
   | nil => intro ha; exact ⟨ha, SimpleGraph.Reachable.refl _⟩
   | @cons x y z hxy p ih =>
       intro ha
-      have hyC : (y : V) ∈ C := hclosed _ ha _ y.2 hxy
+      have hyC : (y : V) ∈ C := hclosed _ ha _ y.property hxy
       obtain ⟨hb, hr⟩ := ih hyC
       have hxy' : K.Adj x y := hxy
       exact ⟨hb, SimpleGraph.Reachable.trans
@@ -497,7 +496,7 @@ private theorem hole_aQb {a b : V}
     (hau : ¬ G.Adj a u) (hbv : ¬ G.Adj b v)
     (haC : ∀ t ∈ T, t ≠ u → G.Adj a t) (hbC : ∀ t ∈ T, t ≠ v → G.Adj b t)
     (hab : ¬ G.Adj a b) (hne : a ≠ b) :
-    IsHoleList Gᶜ (b :: a :: Q) ∧ holeLength (b :: a :: Q) = pathLength Q + 3 := by
+    IsHoleList Gᶜ (b :: a :: Q) ∧ (b :: a :: Q).length = pathLength Q + 3 := by
   obtain ⟨huT, hvT⟩ := ends_mem hQp hQT
   have huv : u ≠ v := isPathFrom_ends_ne hQp hk
   have hanu : a ≠ u := fun h => haT (h ▸ huT)
@@ -520,7 +519,7 @@ private theorem hole_aQb {a b : V}
   · intro x hx hcon
     obtain ⟨hxT, hxu, hxv⟩ := interior_mem hQp hQT hx
     exact hcon.2 (hbC x hxT hxv)
-  · simp only [holeLength, List.length_cons]
+  · simp only [List.length_cons]
     omega
 
 /-- The antipath `a-u-q₁-⋯-q_{k-1}-v-b`, of length `k+2`. -/
@@ -558,7 +557,7 @@ private theorem hole_wQ {w : V}
     (hQp : IsAntipathFrom G Q u v) (hQT : ∀ x ∈ Q, x ∈ T) (hk : 2 ≤ pathLength Q)
     (hwT : w ∉ T) (hwu : ¬ G.Adj w u) (hwv : ¬ G.Adj w v)
     (hwC : ∀ t ∈ T, t ≠ u → t ≠ v → G.Adj w t) :
-    IsHoleList Gᶜ (w :: Q) ∧ holeLength (w :: Q) = pathLength Q + 2 := by
+    IsHoleList Gᶜ (w :: Q) ∧ (w :: Q).length = pathLength Q + 2 := by
   obtain ⟨huT, hvT⟩ := ends_mem hQp hQT
   have hQlen : Q.length = pathLength Q + 1 :=
     length_eq_pathLength_add_one hQp.1
@@ -569,7 +568,7 @@ private theorem hole_wQ {w : V}
   · intro x hx hcon
     obtain ⟨hxT, hxu, hxv⟩ := interior_mem hQp hQT hx
     exact hcon.2 (hwC x hxT hxu hxv)
-  · simp only [holeLength, List.length_cons]
+  · simp only [List.length_cons]
     omega
 
 /-- The cycle `w-a-u-q₁-⋯-q_{k-1}-v-b-w`, of length `k+4`. -/
@@ -581,7 +580,7 @@ private theorem hole_w_aQb {a b w : V}
     (hwa : ¬ G.Adj w a) (hwb : ¬ G.Adj w b) (hwnea : w ≠ a) (hwneb : w ≠ b)
     (hwQ : w ∉ Q) (hwC : VertexComplete G w T) :
     IsHoleList Gᶜ (w :: (a :: (Q ++ [b]))) ∧
-      holeLength (w :: (a :: (Q ++ [b]))) = pathLength Q + 4 := by
+      (w :: (a :: (Q ++ [b]))).length = pathLength Q + 4 := by
   have hQlen : Q.length = pathLength Q + 1 := by
     have := length_eq_pathLength_add_one hpath.1
     simp only [List.length_cons, List.length_append, List.length_nil] at this
@@ -598,7 +597,7 @@ private theorem hole_w_aQb {a b w : V}
   · intro x hx hcon
     rw [hint] at hx
     exact hcon.2 (hwC x (hQT x hx))
-  · simp only [holeLength, List.length_cons, List.length_append, List.length_nil]
+  · simp only [List.length_cons, List.length_append, List.length_nil]
     omega
 
 /-- The cycle `w-a-u-q₁-⋯-q_{k-1}-v-b-z-w`, of length `k+5`. -/
@@ -613,7 +612,7 @@ private theorem hole_two_aQb {a b w z : V}
     (hwQ : w ∉ Q) (hzQ : z ∉ Q)
     (hwC : VertexComplete G w T) (hzC : VertexComplete G z T) :
     IsHoleList Gᶜ (z :: w :: (a :: (Q ++ [b]))) ∧
-      holeLength (z :: w :: (a :: (Q ++ [b]))) = pathLength Q + 5 := by
+      (z :: w :: (a :: (Q ++ [b]))).length = pathLength Q + 5 := by
   have hQlen : Q.length = pathLength Q + 1 := by
     simp only [pathLength] at hk ⊢; omega
   have hcount : (a :: (Q ++ [b])).length = Q.length + 2 := by simp
@@ -644,7 +643,7 @@ private theorem hole_two_aQb {a b w z : V}
   · intro x hx hcon
     rw [hint] at hx
     exact hcon.2 (hzC x (hQT x hx))
-  · simp only [holeLength, List.length_cons, List.length_append, List.length_nil]
+  · simp only [List.length_cons, List.length_append, List.length_nil]
     omega
 
 end Cycles

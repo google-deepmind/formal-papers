@@ -83,11 +83,11 @@ theorem saturatesLineGraph_iff_rung_ends {U W : Type*} [Finite U] [Finite W]
   constructor
   · intro hsat u v v' huv huv' hnv hnv'
     have hbr : ι u ∈ branchVertices H := by rw [← hrange]; exact ⟨u, rfl⟩
-    have h1 : E u v ∈ incidentEdges H (ι u) \
+    have h1 : E u v ∈ H.incidenceSet (ι u) \
         {e : Sym2 W | ∃ he : e ∈ H.edgeSet, (↑(φ ⟨e, he⟩) : V) ∈ X} := by
       refine ⟨?_, (hmemX u v huv).mp hnv⟩
       rw [hincid u]; exact ⟨v, huv, rfl⟩
-    have h2 : E u v' ∈ incidentEdges H (ι u) \
+    have h2 : E u v' ∈ H.incidenceSet (ι u) \
         {e : Sym2 W | ∃ he : e ∈ H.edgeSet, (↑(φ ⟨e, he⟩) : V) ∈ X} := by
       refine ⟨?_, (hmemX u v' huv').mp hnv'⟩
       rw [hincid u]; exact ⟨v', huv', rfl⟩
@@ -233,9 +233,9 @@ theorem exists_adjacent_choices_saturated_unsaturated [Finite V] {U : Type*} [Fi
   obtain ⟨a, b, R, R', hJab, hRrung, hRsym, hR'rung, hR'sym, hSatR, hnSatR', hagree⟩ :=
     exists_adjacent_rung_families hForms₀.1 hsym₀ hfam₀ hForms₁.1 hsym₁ hnfam₁
   obtain ⟨n, H, hForms⟩ := exists_formsLineGraph_of_rungs G hG J hJ S N hSN R hRrung hRsym
-  obtain ⟨φ⟩ := hForms.2.2
+  obtain ⟨φ⟩ := hForms.2.nonempty_iso
   obtain ⟨n', H', hForms'⟩ := exists_formsLineGraph_of_rungs G hG J hJ S N hSN R' hR'rung hR'sym
-  obtain ⟨φ'⟩ := hForms'.2.2
+  obtain ⟨φ'⟩ := hForms'.2.nonempty_iso
   refine ⟨a, b, n, H, R, φ, n', H', R', φ', hJab, hForms, hRsym, hForms', hR'sym, ?_, ?_, hagree⟩
   · exact (saturatesLineGraph_iff_rung_ends G J hJ S N hSN H R hForms φ X).mpr hSatR
   · exact fun hc => hnSatR'

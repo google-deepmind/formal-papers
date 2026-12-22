@@ -9,13 +9,11 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.HoleIndices
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteEdgeParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.CompleteRuns
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Only two complete vertices on a hole
@@ -66,11 +64,11 @@ private theorem exists_consecutive_index {G : SimpleGraph V} {C : List V}
     (hC.adj_iff ha hb).mp (by rw [hau, hbv]; exact huv)
   rcases hcyc with hcyc | hcyc
   · refine ⟨a, by rwa [Nat.mod_eq_of_lt ha], Nat.mod_lt _ hn, Or.inl ⟨?_, ?_⟩⟩
-    · exact (getElem_congr_idx C _ ha (Nat.mod_eq_of_lt ha)).trans hau
-    · exact (getElem_congr_idx C _ hb hcyc.symm).trans hbv
+    · exact (getElem_eq_of_index_eq C (Nat.mod_eq_of_lt ha) _ ha).trans hau
+    · exact (getElem_eq_of_index_eq C hcyc.symm _ hb).trans hbv
   · refine ⟨b, by rwa [Nat.mod_eq_of_lt hb], Nat.mod_lt _ hn, Or.inr ⟨?_, ?_⟩⟩
-    · exact (getElem_congr_idx C _ hb (Nat.mod_eq_of_lt hb)).trans hbv
-    · exact (getElem_congr_idx C _ ha hcyc.symm).trans hau
+    · exact (getElem_eq_of_index_eq C (Nat.mod_eq_of_lt hb) _ hb).trans hbv
+    · exact (getElem_eq_of_index_eq C hcyc.symm _ ha).trans hau
 
 /-- An even number of `Y`-complete edges on `C`, together with an isolated `Y`-complete edge `uv`,
 produces an odd wheel `(C, Y)`. -/
@@ -114,7 +112,7 @@ private theorem false_of_even_complete_edges [Finite V] {G : SimpleGraph V}
   obtain ⟨hb'u, hb'v⟩ := hkey b' hb'C a' ha'C hcb' hca' hadj'.symm
     (by rw [Sym2.eq_swap]; exact hene)
   have hwheel : IsWheel G C Y :=
-    ⟨hC, by simpa only [holeLength] using h6, hYne, hYanti, hCY,
+    ⟨hC, h6, hYne, hYanti, hCY,
       u, v, a', b', hu, hv, ha'C, hb'C, ⟨huv, hcu, hcv⟩, ⟨hadj', hca', hcb'⟩,
       fun he => ha'u he.symm, fun he => hb'u he.symm,
       fun he => ha'v he.symm, fun he => hb'v he.symm⟩
@@ -148,7 +146,7 @@ private theorem false_of_even_complete_edges [Finite V] {G : SimpleGraph V}
         have hh := adj_of_succ_pos hC hn (k + (C.length - 1))
         have heq : (k + (C.length - 1) + 1) % C.length = k % C.length := by
           rw [show k + (C.length - 1) + 1 = k + C.length from by omega, Nat.add_mod_right]
-        rwa [getElem_congr_idx C (Nat.mod_lt _ hn) hk heq] at hh
+        rwa [getElem_eq_of_index_eq C heq (Nat.mod_lt _ hn) hk] at hh
       rcases hnb w (hwe ▸ List.getElem_mem hwlt)
           (Or.inl (by rw [← hwe, ← hkc]; exact hadjw)) hwY with he | he
       · rw [← hwe, ← hkc] at he

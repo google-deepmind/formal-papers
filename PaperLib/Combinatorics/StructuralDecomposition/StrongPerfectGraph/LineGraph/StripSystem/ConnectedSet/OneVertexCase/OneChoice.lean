@@ -52,10 +52,10 @@ private theorem mem_attachments_iff_mem_N_on_rung
     {Nc : W → Set V}
     (hNc : ∀ c : W, Nc c =
       {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
-        e ∈ incidentEdges H c ∧ x = (↑(phi ⟨e, he⟩) : V)})
+        e ∈ H.incidenceSet c ∧ x = (↑(phi ⟨e, he⟩) : V)})
     {iota : U → W} {E : U → U → Sym2 W}
     (hEedge : ∀ u v : U, J.Adj u v → E u v ∈ H.edgeSet)
-    (hincident : ∀ u : U, incidentEdges H (iota u) = {e : Sym2 W | ∃ v : U, J.Adj u v ∧ e = E u v})
+    (hincident : ∀ u : U, H.incidenceSet (iota u) = {e : Sym2 W | ∃ v : U, J.Adj u v ∧ e = E u v})
     (hEphi : ∀ (u v : U), J.Adj u v → ∀ (he : E u v ∈ H.edgeSet) (s t : V),
       IsPathFrom G (Rchoice u v) s t → (↑(phi ⟨E u v, he⟩) : V) = s)
     {P : List V} {p1 p2 r1 : V} (hp1F : p1 ∈ F) (hFP : {z : V | z ∈ P} = F)
@@ -123,7 +123,7 @@ theorem exists_attachments_iff_mem_N_of_first_subcase [Finite U] [Finite W]
     (Nc : W → Set V)
     (hNc : ∀ c : W, Nc c =
       {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
-        e ∈ incidentEdges H c ∧ x = (↑(phi ⟨e, he⟩) : V)})
+        e ∈ H.incidenceSet c ∧ x = (↑(phi ⟨e, he⟩) : V)})
     (P : List V) (p1 p2 : V) (hP : IsPathFrom G P p1 p2) (hPF : ∀ x ∈ P, x ∈ F)
     (b1 b2 : W) (q : List W) (Rline : List V) (r1 r2 : V)
     (hb1 : b1 ∈ branchVertices H) (hb2 : b2 ∈ branchVertices H)
@@ -159,7 +159,7 @@ theorem exists_attachments_iff_mem_N_of_first_subcase [Finite U] [Finite W]
   have hp2P : p2 ∈ P := List.mem_of_getLast? hP.getLast?_eq
   have hp1F : p1 ∈ F := hPF p1 hp1P
   have hcomp1' : ∀ x ∈ {z : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
-      e ∈ incidentEdges H (iota a1) ∧ z = (↑(phi ⟨e, he⟩) : V)} \ {r1}, G.Adj p1 x :=
+      e ∈ H.incidenceSet (iota a1) ∧ z = (↑(phi ⟨e, he⟩) : V)} \ {r1}, G.Adj p1 x :=
     fun x hx => hcomp1 x (by rw [hNc b1, ← ha1]; exact hx)
   obtain ⟨w1, w1', haw1, haw1', hn1, hm1, hm1'⟩ :=
     two_active_strips_at_branch

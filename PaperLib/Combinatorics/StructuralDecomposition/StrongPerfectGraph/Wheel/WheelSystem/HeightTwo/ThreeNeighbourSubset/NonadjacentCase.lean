@@ -9,13 +9,14 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.FiveHole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathThroughConnectedSet
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OneSidedStrip.AnticompleteVertex
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OneSidedStrip.ComponentSplit
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TriangleReflection
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.CommonFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.FourNeighbourSubset
@@ -26,7 +27,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.W
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.ThreeNeighbourSubset.RemovableVertexNonadjacent
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The case where `x₂` misses `y`
@@ -353,7 +353,7 @@ private theorem adj_third_term_of_unique_hub_neighbour [Finite V] {G : SimpleGra
     · rcases h with h | h
       · exact hy0_ne h
       · exact hy1_ne h
-  obtain ⟨w, hwW, hwanti⟩ := exists_anticomplete_of_strip G hG B W hBW hBconn hWanti
+  obtain ⟨w, hwW, hwanti⟩ := exists_vertex_anticomplete_deleted G hG B W hBW hBconn hWanti
     z y (x 2) f hzNotBW hyNotBW (Or.inr rfl) (Or.inl hfA) hpath hzW hyW hx2nW hfnW hzB hyB
     (by rw [hBdiff]; exact hAconn)
   rw [hBdiff] at hwanti
@@ -540,7 +540,7 @@ private theorem wheel_alternative_of_five_path [Finite V] {G : SimpleGraph V} (h
             by simp, by simp [Q], ⟨huv.1.symm, huv.2.2, huv.2.1⟩, hedge1, hvz, hv1, huz, hu1⟩
         · exact ⟨u, v, z, x 0, List.mem_cons_of_mem z huQ, List.mem_cons_of_mem z hvQ,
             by simp, by simp [Q], huv, hedge0, huz, hu0, hvz, hv0⟩
-    refine ⟨⟨hQhole, by simp [holeLength], Set.nonempty_iff_ne_empty.mpr hYempty, hanti,
+    refine ⟨⟨hQhole, by simp, Set.ne_empty_iff_nonempty.mp hYempty, hanti,
       hdisj, hwheelEdges⟩, ?_⟩
     obtain ⟨c, hcP, d, hdP, hcd, hc, hd⟩ := exists_two_complete_interior hws hA.1 hP hPint hcard
     exact ⟨c, Set.mem_ofPred.mp (hBQeq.symm ▸ hPint c hcP),
@@ -573,19 +573,19 @@ theorem eq_of_connected_subset_of_not_adj_third_term [Finite V] (G : SimpleGraph
   by_contra hFne
   have ⟨hAA1, _, _, _, _, hAynbr, _⟩ := hA
   have hzx : ∀ i ≤ 2, G.Adj z (x i) := hws.adj
-  have hzA : ∀ a ∈ A, ¬ G.Adj z a := fun a ha => wheelSystemA_no_z a (hAA1 ha)
+  have hzA : ∀ a ∈ A, ¬ G.Adj z a := fun a ha => wheelSystemA_no_nbr (hAA1 ha)
   have hxiA : ∀ i ≤ 2, x i ∉ A := fun i hi hmem => hzA (x i) hmem (hzx i hi)
   have hznotA : z ∉ A := by
     intro hzmem
-    refine not_vertexComplete_of_mem_wheelSystemA z (hAA1 hzmem) ?_
-    rw [wheelSystemX_one_eq_pair]
+    refine wheelSystemA_no_complete (hAA1 hzmem) ?_
+    rw [wheelSystemX_one]
     rintro v (rfl | rfl)
     · exact hzx 0 (by omega)
     · exact hzx 1 (by omega)
   have hnoc : ∀ a ∈ A, ¬ (G.Adj a (x 0) ∧ G.Adj a (x 1)) := by
     intro a ha hc
-    refine not_vertexComplete_of_mem_wheelSystemA a (hAA1 ha) ?_
-    rw [wheelSystemX_one_eq_pair]
+    refine wheelSystemA_no_complete (hAA1 ha) ?_
+    rw [wheelSystemX_one]
     rintro v (rfl | rfl)
     · exact hc.1
     · exact hc.2

@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.SelectedRungs
 import Mathlib.Tactic.TypeStar
@@ -47,7 +48,7 @@ theorem isRungOfStrip_adjoin_left {p a b : V} {D : Set V} {R : List V}
   rintro z hz (hzA | hzp)
   · exact hR.eq_left z hz hzA
   · subst z
-    exact (hp (rung_mem_strip hR p hz)).elim
+    exact (hp (IsRungOfStrip.mem_strip hR p hz)).elim
 
 /-- Let the strip `(A, C, B)` be step-connected, let `p` be outside the strip and `D` a set of
 outside vertices not containing `p`. If there is a step of the enlarged strip `(A ∪ {p}, C ∪ D, B)`
@@ -73,7 +74,7 @@ theorem stepConnected_adjoin_left
       z ∈ A ∪ B ∪ C ∨ z ∈ T := by
     rintro z (((hzA | rfl) | hzB) | (hzC | hzD))
     · exact Or.inl (Or.inl (Or.inl hzA))
-    · exact Or.inr (mem_of_head?_eq_some hnew.rung₁.isPathFrom.2.1)
+    · exact Or.inr (List.mem_of_mem_head? hnew.rung₁.isPathFrom.2.1)
     · exact Or.inl (Or.inl (Or.inr hzB))
     · exact Or.inl (Or.inr hzC)
     · exact Or.inr (hcover z hzD)
@@ -150,8 +151,8 @@ theorem false_of_stepConnected_adjoin_left
     (hcross : ∀ x ∈ q, ∀ z ∈ R₀, (G.Adj x z ↔ x = p ∧ z = a₀)) : False := by
   let D : Set V := {x | x ∈ q ∧ x ≠ p}
   have hban := hMax.1.isBanister
-  have haR := mem_of_head?_eq_some hban.isPathFrom.2.1
-  have hbR := mem_of_getLast?_eq_some hban.isPathFrom.2.2
+  have haR := List.mem_of_mem_head? hban.isPathFrom.2.1
+  have hbR := List.mem_of_mem_getLast? hban.isPathFrom.2.2
   have hab : a₀ ≠ b₀ := isPathFrom_ends_ne hban.isPathFrom (by
     exact le_trans (by decide : 1 ≤ 3) hMax.1.three_le_length)
   have hout : ∀ z ∈ R₀, z ∉ (A ∪ {p}) ∪ B ∪ (C ∪ D) := by

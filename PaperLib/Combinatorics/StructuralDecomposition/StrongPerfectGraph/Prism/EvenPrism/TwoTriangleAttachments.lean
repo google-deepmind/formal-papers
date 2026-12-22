@@ -19,7 +19,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.R
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Symmetry
 import Mathlib.Data.Fintype.Perm
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Attachments in both triangles
@@ -117,7 +116,7 @@ private theorem cross_edges_two_triangles {G : SimpleGraph V} {a b : Fin 3 → V
   classical
   obtain ⟨-, -, hABne, -, -⟩ := formPrism_family.mp hprism
   have hfne : f₁ ≠ fn := isPathFrom_ends_ne hf (by unfold pathLength; omega)
-  have hf₁F : f₁ ∈ F := by rw [hfF]; exact mem_of_head?_eq_some hf.2.1
+  have hf₁F : f₁ ∈ F := by rw [hfF]; exact List.mem_of_mem_head? hf.2.1
   have hRK : ∀ i : Fin 3, ∀ x : V, x ∈ R i → x ∈ K := by
     intro i x hx
     rw [hK]; simp only [Set.mem_union, Set.mem_ofPred_eq]
@@ -176,7 +175,7 @@ private theorem even_add_of_adj_same_rung {G : SimpleGraph V} (hG : IsBerge G)
     refine ⟨fun hadj => (hcrossOnly i r hr x hx hadj).symm, ?_⟩
     rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
     exacts [hfb.symm, hfna.symm]
-  simpa only [holeLength, List.length_append] using hG.even_of_isHoleList hhole
+  simpa only [List.length_append] using hG.even_of_isHoleList hhole
 
 /-- If `fn` attaches to `a i` and not `a j`, and `f₁` attaches to `b j` (`i ≠ j`), then
 `a i :: (R j ++ f)` is an even hole. -/
@@ -191,7 +190,7 @@ private theorem even_add_one_of_not_adj_a {G : SimpleGraph V} (hG : IsBerge G)
     (hnot : ¬ G.Adj fn (a j)) : Even ((R j).length + f.length + 1) := by
   obtain ⟨hAtri, -, hABne, hp, hedge⟩ := formPrism_family.mp hprism
   have hlen := FormPrism.two_le_length hprism j
-  have hmemA : ∀ t : Fin 3, a t ∈ R t := fun t => mem_of_head?_eq_some (hp t).2.1
+  have hmemA : ∀ t : Fin 3, a t ∈ R t := fun t => List.mem_of_mem_head? (hp t).2.1
   have hpath : IsPathFrom G (R j ++ f) (a j) fn := by
     refine glue_path (hp j) hf (fun r hr hrf => hfK r hrf j hr) ?_
     intro r hr x hx
@@ -218,7 +217,7 @@ private theorem even_add_one_of_not_adj_a {G : SimpleGraph V} (hG : IsBerge G)
     isHoleList_of_path_add_vertex hpath
       (by rw [pathLength.eq_1, List.length_append]; omega)
       (hAtri i j hij) hfni.symm hai hint
-  simpa only [holeLength, List.length_cons, List.length_append, Nat.add_assoc] using
+  simpa only [List.length_cons, List.length_append, Nat.add_assoc] using
     hG.even_of_isHoleList hhole
 
 /-- Symmetric version of `even_add_one_of_not_adj_a`: if `fn` attaches to `a i`, `f₁` attaches to
@@ -254,8 +253,8 @@ private theorem even_add_two_of_neither_third {G : SimpleGraph V} (hG : IsBerge 
     Even ((R 2).length + f.length + 2) := by
   obtain ⟨hAtri, hBtri, hABne, hp, hedge⟩ := formPrism_family.mp hprism
   have hlen := FormPrism.two_le_length hprism 2
-  have hmemA : ∀ t : Fin 3, a t ∈ R t := fun t => mem_of_head?_eq_some (hp t).2.1
-  have hmemB : ∀ t : Fin 3, b t ∈ R t := fun t => mem_of_getLast?_eq_some (hp t).2.2
+  have hmemA : ∀ t : Fin 3, a t ∈ R t := fun t => List.mem_of_mem_head? (hp t).2.1
+  have hmemB : ∀ t : Fin 3, b t ∈ R t := fun t => List.mem_of_mem_getLast? (hp t).2.2
   have hq : IsPathFrom G (b 1 :: f) (b 1) fn := by
     refine isPathFrom_cons hf hf₁b1.symm (fun hm => hfK (b 1) hm 1 (hmemB 1)) ?_
     intro x hx hxne hadj
@@ -302,7 +301,7 @@ private theorem even_add_two_of_neither_third {G : SimpleGraph V} (hG : IsBerge 
     isHoleList_of_path_add_vertex hpath
       (by rw [pathLength.eq_1, List.length_append, List.length_cons]; omega)
       (hAtri 0 2 (by decide)) hfn0.symm ha0not hint
-  simpa only [holeLength, List.length_cons, List.length_append, Nat.add_assoc] using
+  simpa only [List.length_cons, List.length_append, Nat.add_assoc] using
     hG.even_of_isHoleList hhole
 
 /-- If `f₁` attaches to `b 1`, `fn` attaches to `a 2`, and `f₁` does not attach to `b 2`, then
@@ -318,8 +317,8 @@ private theorem even_add_one_of_adj_a2_not_b2 {G : SimpleGraph V} (hG : IsBerge 
     Even ((R 2).length + f.length + 1) := by
   obtain ⟨-, hBtri, hABne, hp, hedge⟩ := formPrism_family.mp hprism
   have hlen := FormPrism.two_le_length hprism 2
-  have hmemA : ∀ t : Fin 3, a t ∈ R t := fun t => mem_of_head?_eq_some (hp t).2.1
-  have hmemB : ∀ t : Fin 3, b t ∈ R t := fun t => mem_of_getLast?_eq_some (hp t).2.2
+  have hmemA : ∀ t : Fin 3, a t ∈ R t := fun t => List.mem_of_mem_head? (hp t).2.1
+  have hmemB : ∀ t : Fin 3, b t ∈ R t := fun t => List.mem_of_mem_getLast? (hp t).2.2
   obtain ⟨hP, ha2P, hPfirst⟩ := drop_one_data (hp 2) hlen
   let d : V := (R 2)[1]'(by omega)
   have hdP : d ∈ (R 2).drop 1 := mem_drop_iff_exists_getElem.mpr ⟨0, by omega, rfl⟩
@@ -368,7 +367,7 @@ private theorem even_add_one_of_adj_a2_not_b2 {G : SimpleGraph V} (hG : IsBerge 
   have heq :
       ((R 2).drop 1).length + (b 1 :: (f ++ [a 2])).length = (R 2).length + f.length + 1 := by
     simp only [List.length_drop, List.length_cons, List.length_append, List.length_nil]; omega
-  rwa [holeLength, List.length_append, heq] at hev
+  rwa [List.length_append, heq] at hev
 
 /-- Symmetric version of `even_add_one_of_adj_a2_not_b2` for `f₁` attached to `b 2` and `fn` not
 attached to `a 2`. -/
@@ -435,8 +434,8 @@ private theorem outcome_odd_two_triangles {G : SimpleGraph V} {a b : Fin 3 → V
     (hxor : (G.Adj fn (a 2) ∧ ¬ G.Adj f₁ (b 2)) ∨ (G.Adj f₁ (b 2) ∧ ¬ G.Adj fn (a 2))) :
     PrismPathOutcome G a b R K f f₁ fn ∨ PrismPathOutcome G a b R K f.reverse fn f₁ := by
   obtain ⟨-, -, hABne, hp, -⟩ := formPrism_family.mp hprism
-  have hmemA : ∀ i : Fin 3, a i ∈ R i := fun i => mem_of_head?_eq_some (hp i).2.1
-  have hmemB : ∀ i : Fin 3, b i ∈ R i := fun i => mem_of_getLast?_eq_some (hp i).2.2
+  have hmemA : ∀ i : Fin 3, a i ∈ R i := fun i => List.mem_of_mem_head? (hp i).2.1
+  have hmemB : ∀ i : Fin 3, b i ∈ R i := fun i => List.mem_of_mem_getLast? (hp i).2.2
   rcases hxor with ⟨hfn2, hfb2⟩ | ⟨hfb2, hfn2⟩
   · right
     obtain ⟨σ, hσ0, hσ1, hσ2⟩ :=
@@ -569,9 +568,9 @@ private theorem exists_distinct_triangle_attachments {G : SimpleGraph V} {a b : 
   classical
   obtain ⟨-, -, hABne, hp, -⟩ := formPrism_family.mp hprism
   have hfne : f₁ ≠ fn := isPathFrom_ends_ne hf (by unfold pathLength; omega)
-  have hf₁F : f₁ ∈ F := by rw [hfF]; exact mem_of_head?_eq_some hf.2.1
-  have hmemA : ∀ i : Fin 3, a i ∈ R i := fun i => mem_of_head?_eq_some (hp i).2.1
-  have hmemB : ∀ i : Fin 3, b i ∈ R i := fun i => mem_of_getLast?_eq_some (hp i).2.2
+  have hf₁F : f₁ ∈ F := by rw [hfF]; exact List.mem_of_mem_head? hf.2.1
+  have hmemA : ∀ i : Fin 3, a i ∈ R i := fun i => List.mem_of_mem_head? (hp i).2.1
+  have hmemB : ∀ i : Fin 3, b i ∈ R i := fun i => List.mem_of_mem_getLast? (hp i).2.2
   have hAindex : ∀ x : V, x ∈ ({a 0, a 1, a 2} : Set V) → ∃ i : Fin 3, x = a i := by
     intro x hx; simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
     rcases hx with h | h | h

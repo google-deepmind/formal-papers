@@ -9,13 +9,13 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.SingleVertexAttachments
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.FromEvenPrism
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Logic.Equiv.PartialEquiv
 import Mathlib.Tactic.Lemma
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Degrees in an even prism on nine vertices
@@ -162,7 +162,7 @@ private lemma rung_length_eq_three_of_nine_vertex_evenPrism
     exact hn
   have hge3 : ∀ i : Fin 3, 3 ≤ (R i).length := by
     intro i
-    have h2 := formPrism_two_le_length hform i
+    have h2 := FormPrism.two_le_length hform i
     have hE : Even (pathLength (R i)) := by
       fin_cases i
       exacts [hev0, hev1, hev2]

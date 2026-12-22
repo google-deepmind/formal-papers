@@ -19,7 +19,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.H
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.Symmetry
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # An odd attachment path gives a two-ended extension
@@ -90,8 +89,8 @@ private theorem package_two_ended_extension
        let C'' := fun k : Fin 3 => if k = 0 then
          C' k ∪ {z : V | z ∈ p ∧ z ≠ u ∧ z ≠ v} else C' k
        ∃ q : List V, IsRungOfHyperprism G A'' B'' C'' 0 q ∧ ∀ z ∈ p, z ∈ q) := by
-  refine ⟨A₀, B₀, C₀, f, f₁, fn, hH₀, hverts, mem_of_head?_eq_some hf.2.1,
-    mem_of_getLast?_eq_some hf.2.2, hne, hf.1.nodup, ?_, hu, hv, hcr, ?_⟩
+  refine ⟨A₀, B₀, C₀, f, f₁, fn, hH₀, hverts, List.mem_of_mem_head? hf.2.1,
+    List.mem_of_mem_getLast? hf.2.2, hne, hf.1.nodup, ?_, hu, hv, hcr, ?_⟩
   · intro z hz
     rw [hverts]
     exact hfout z hz

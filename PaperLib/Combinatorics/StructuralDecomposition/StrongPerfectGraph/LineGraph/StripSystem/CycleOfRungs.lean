@@ -81,7 +81,8 @@ private theorem cycle_rungs_disjoint {V U : Type*} {G : SimpleGraph V} {J : Simp
   have hxi := rung_subset_strip (hrungAt i hic) x hx
   have hyj := rung_subset_strip (hrungAt j hjc) x hy
   exact (Set.disjoint_left.mp
-    (strip_disjoint hSN (rung_adj (hrungAt i hic)) (rung_adj (hrungAt j hjc)) he) hxi) hyj
+    (IsJStripSystem.disjoint hSN _ _ _ _ (rung_adj (hrungAt i hic)) (rung_adj (hrungAt j hjc)) he)
+        hxi) hyj
 
 /-- Two cyclically consecutive rungs around a cycle of length at least four have an edge between
 them precisely at their shared end-clique vertices. -/
@@ -114,7 +115,7 @@ private theorem cycle_rungs_consecutive_adj_iff {V U : Type*} {G : SimpleGraph V
   have had : C[i]'hic ≠ C[((i + 1) % C.length + 1) % C.length]'(hnext_lt _) := fun heq =>
     hnext_next_ne i hic ((List.Nodup.getElem_inj_iff hnd).mp heq).symm
   have hxSba : x ∈ S (C[(i + 1) % C.length]'hni) (C[i]'hic) := by
-    rw [← strip_symm hSN hab]; exact rung_subset_strip hri x hx
+    rw [← IsJStripSystem.symm hSN _ _ hab]; exact rung_subset_strip hri x hx
   have hySbd := rung_subset_strip hrn y hy'
   have hxN := ht i hic x hx
   have hyN := hs ((i + 1) % C.length) hni y hy'
@@ -153,7 +154,8 @@ private theorem cycle_rungs_nonconsecutive_not_adj {V U : Type*} {G : SimpleGrap
     exact ⟨⟨cne i _ hic hni (hnext_ne i hic).symm, cne i j hic hjc hij, cne i _ hic hnj hinj⟩,
       ⟨cne _ j hni hjc hjni.symm, cne _ _ hni hnj (fun heq => hij (hnext_inj i j hic hjc heq))⟩,
       cne j _ hjc hnj (hnext_ne j hjc).symm⟩
-  exact strip_anticomplete hSN (rung_adj (hrungAt i hic)) (rung_adj (hrungAt j hjc)) hfour
+  exact IsJStripSystem.anticomplete hSN _ _ _ _ (rung_adj (hrungAt i hic)) (rung_adj (hrungAt j
+      hjc)) hfour
     (rung_subset_strip (hrungAt i hic) x hx) (rung_subset_strip (hrungAt j hjc) y hy)
 
 /-- Let `(S, N)` be a `J`-strip system in a Berge graph, and let `C` be a list of at least four
@@ -217,8 +219,8 @@ theorem even_cycle_sum {V U : Type*}
           have hpos := path_length_pos (hdata i hic).1.isPathList
           omega
         simpa using hle
-  have heven : Even (holeLength (P.flatMap id)) := hG.even_of_isHoleList hhole
-  rw [holeLength_flatMap] at heven
+  have heven : Even ((P.flatMap id).length) := hG.even_of_isHoleList hhole
+  simp only [List.length_flatMap, id_eq] at heven
   have hlengths : (P.map List.length).sum =
       (E.map (fun p => pathLength (R p.1 p.2))).sum + C.length := by
     have hmap : P.map List.length = E.map (fun p => pathLength (R p.1 p.2) + 1) := by

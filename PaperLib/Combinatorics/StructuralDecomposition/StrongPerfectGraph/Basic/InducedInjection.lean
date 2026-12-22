@@ -69,13 +69,13 @@ private theorem edgeComplete_map (u v : W) (Y : Set W) :
 /-- Let `f` be an injective map that preserves and reflects adjacency from `G'` to `G`. Then `f`
 restricts to an isomorphism from `G'` induced on `Y` onto `G` induced on `f '' Y`. -/
 @[expose] noncomputable def inducedImageIso (Y : Set W) : G'.induce Y ≃g G.induce (f '' Y) := by
-  refine ⟨Equiv.ofBijective (fun w => ⟨f w.1, ⟨w.1, w.2, rfl⟩⟩) ⟨?_, ?_⟩, ?_⟩
+  refine ⟨Equiv.ofBijective (fun w => ⟨f w.val, ⟨w.val, w.property, rfl⟩⟩) ⟨?_, ?_⟩, ?_⟩
   · rintro ⟨a, ha⟩ ⟨b, hb⟩ h
     exact Subtype.ext (hf (congrArg Subtype.val h))
   · rintro ⟨v, w, hw, rfl⟩
     exact ⟨⟨w, hw⟩, rfl⟩
   · intro a b
-    exact (hadj a.1 b.1).symm
+    exact (hadj a.val b.val).symm
 
 /-- Let `f` be an injective map that preserves and reflects adjacency from `G'` to `G`. A set is
 connected in `G'` if and only if its image is connected in `G`. -/
@@ -106,7 +106,7 @@ theorem isWheel_map {C : List W} {Y : Set W} (h : IsWheel G' C Y) :
     IsWheel G (C.map f) (f '' Y) := by
   obtain ⟨hhole, hlen, hne, hanti, hdisj, a, b, c, d, ha, hb, hc, hd, hab, hcd,
     hac, had, hbc, hbd⟩ := h
-  refine ⟨(isHoleList_map hf hadj C).mp hhole, by simpa [holeLength] using hlen, hne.image f,
+  refine ⟨(isHoleList_map hf hadj C).mp hhole, by simpa using hlen, hne.image f,
     (anticonnectedSet_map hf hadj Y).mp hanti, ?_,
     f a, f b, f c, f d, List.mem_map_of_mem ha, List.mem_map_of_mem hb,
     List.mem_map_of_mem hc, List.mem_map_of_mem hd,

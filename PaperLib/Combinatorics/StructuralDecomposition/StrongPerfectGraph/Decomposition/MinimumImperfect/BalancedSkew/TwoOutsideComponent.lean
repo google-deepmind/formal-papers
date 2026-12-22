@@ -52,7 +52,7 @@ theorem exists_two_mem_sdiff {V : Type*} [Finite V]
   obtain ⟨hPA, hPconn, hPmax⟩ := hP
   -- `A \ P` is nonempty since `A` is not connected.
   obtain ⟨a, ha⟩ : (A \ P).Nonempty := by
-    rw [Set.nonempty_iff_ne_empty]
+    rw [← Set.ne_empty_iff_nonempty]
     intro h
     rw [Set.sdiff_eq_empty] at h
     exact hAnotconn (Set.Subset.antisymm h hPA ▸ hPconn)

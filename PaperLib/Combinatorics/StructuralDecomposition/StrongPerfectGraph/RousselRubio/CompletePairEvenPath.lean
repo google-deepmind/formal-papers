@@ -22,7 +22,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Roussel
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddPathLeap
 import Mathlib.Basic.Finite.Sum
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # An even path seen twice by one set
@@ -137,7 +136,7 @@ private theorem auxG0_hole_hat_or_leap [Finite V] {G : SimpleGraph V} {X : Set V
           (Sum.inr ()) (Sum.inl p₁) a b ∨
         IsLeapForHole (auxG0 G p X p₁ pn) (Sum.inr () :: p.map Sum.inl)
           (Sum.inl p₁) (Sum.inr ()) a b)) := by
-  have hp₁mem : p₁ ∈ p := mem_of_head?_eq_some hhead
+  have hp₁mem : p₁ ∈ p := List.mem_of_mem_head? hhead
   have hPF : IsPathFrom G p p₁ pn := ⟨hp, hhead, hlast⟩
   have hpmap : IsPathFrom (auxG0 G p X p₁ pn) (p.map Sum.inl) (Sum.inl p₁) (Sum.inl pn) :=
     (isPathFrom_map_inl (auxG G p X) (auxS X p₁ pn) p p₁ pn).mp
@@ -179,7 +178,7 @@ private theorem auxG0_hole_hat_or_leap [Finite V] {G : SimpleGraph V} {X : Set V
   refine ⟨hhole, hat_or_leap_of_complete_edge (auxG0 G p X p₁ pn) hBerge (Sum.inl '' X)
     (anticonnectedSet_adjoinVertex_restrictTo (fun _ hz => Or.inr hz) hXa)
     (Sum.inr () :: p.map Sum.inl) hhole hcX
-    (by simp only [holeLength, List.length_cons, hylen]; omega)
+    (by simp only [List.length_cons, hylen]; omega)
     (Sum.inr ()) (Sum.inl p₁) (by simp) ((hmemC _).mpr (Or.inr ⟨p₁, hp₁mem, rfl⟩)) hyp1
     (by rintro z ⟨x, hx, rfl⟩; exact (auxG0_adj_inr' x ()).mpr (Or.inl hx))
     (by
@@ -374,8 +373,8 @@ private theorem odd_antipath_of_glue_complete {G : SimpleGraph V} (hG : IsBerge 
       · exact hne.2.2 hcc
       · exact hne.2.1 hcc
   have heven2 := hG.even_of_isHoleList_compl (glue_hole hQ₀ hRrev hdisj hcross (by omega))
-  have hlenhole : holeLength (Q₀ ++ (interior R).reverse) = Q₀.length + (R.length - 2) := by
-    simp only [holeLength, List.length_append, List.length_reverse, length_interior]
+  have hlenhole : (Q₀ ++ (interior R).reverse).length = Q₀.length + (R.length - 2) := by
+    simp only [List.length_append, List.length_reverse, length_interior]
   rw [hlenhole, Nat.even_iff] at heven2
   have := length_eq_pathLength_add_one hQ₀.isPathList
   omega
@@ -398,8 +397,8 @@ private theorem branch_antihole_finish {G : SimpleGraph V} (hG : IsBerge G) {X Y
   classical
   have hp0 : p[0]'(by omega) = p₁ := getElem_zero_of_head? hhead (by omega)
   have hplast : p[p.length - 1]'(by omega) = pn := getElem_last_of_getLast? hlast (by omega)
-  have hp₁mem : p₁ ∈ p := mem_of_head?_eq_some hhead
-  have hpnmem : pn ∈ p := mem_of_getLast?_eq_some hlast
+  have hp₁mem : p₁ ∈ p := List.mem_of_mem_head? hhead
+  have hpnmem : pn ∈ p := List.mem_of_mem_getLast? hlast
   have hncY : ∀ w ∈ p, w ≠ p₁ → w ≠ pn → ∃ z ∈ Y, ¬ G.Adj w z := fun w hw h1 hn => by
     by_contra hcon; push Not at hcon; exact ((hYuniq w hw).mp hcon).elim h1 hn
   obtain ⟨R, hR, hRint⟩ := exists_antipath_interior_in hYa
@@ -479,13 +478,12 @@ private theorem branch_antihole {G : SimpleGraph V} (hG : IsBerge G) {X Y : Set 
     (hhead : p.head? = some p₁) (hlast : p.getLast? = some pn)
     (hYuniq : ∀ w ∈ p, (VertexComplete G w Y ↔ (w = p₁ ∨ w = pn)))
     (d : List (V ⊕ Unit)) (hd : IsHoleList ((auxG0 G p X p₁ pn)ᶜ) d) :
-    Even (holeLength d) := by
+    Even d.length := by
   classical
-  have hp₁mem : p₁ ∈ p := mem_of_head?_eq_some hhead
-  have hpnmem : pn ∈ p := mem_of_getLast?_eq_some hlast
+  have hp₁mem : p₁ ∈ p := List.mem_of_mem_head? hhead
+  have hpnmem : pn ∈ p := List.mem_of_mem_getLast? hlast
   by_contra hnoteven
   rw [Nat.not_even_iff_odd, Nat.odd_iff] at hnoteven
-  simp only [holeLength] at hnoteven
   have h4 : 4 ≤ d.length := hd.four_le_length
   by_cases hy : (Sum.inr () : V ⊕ Unit) ∈ d
   case neg =>
@@ -493,7 +491,7 @@ private theorem branch_antihole {G : SimpleGraph V} (hG : IsBerge G) {X Y : Set 
     have h1 : IsHoleList (auxG G p X)ᶜ d₀ :=
       (isHoleList_compl_map_inl (auxG G p X) (auxS X p₁ pn) d₀).mpr (hd₀eq ▸ hd)
     have h3 := hG.even_of_isHoleList_compl (isHoleList_compl_of_restrict h1)
-    rw [Nat.even_iff] at h3; simp only [holeLength] at h3; omega
+    rw [Nat.even_iff] at h3; omega
   obtain ⟨e, hc, hclen, hc0, _⟩ := rotate_hole_to_inr hd hy
   have hc5 : 5 ≤ e.length := by omega
   have hcy : e[0]'(by omega) = Sum.inr () := hc0 (by omega)
@@ -594,7 +592,7 @@ private theorem odd_path_of_auxG0_hole {G : SimpleGraph V} (hG : IsBerge G) {X :
     have h1 : IsHoleList (auxG G p X) d₀ :=
       (isHoleList_map_inl (auxG G p X) (auxS X p₁ pn) d₀).mpr (hd₀eq ▸ hd)
     have h3 := hG.even_of_isHoleList (isHoleList_of_restrict h1)
-    rw [Nat.even_iff] at h3; simp only [holeLength] at h3; omega
+    rw [Nat.even_iff] at h3; omega
   obtain ⟨e, hc, hclen, hc0, _⟩ := rotate_hole_to_inr hd hy
   have hc5 : 5 ≤ e.length := by omega
   have hcy : e[0]'(by omega) = Sum.inr () := hc0 (by omega)
@@ -674,8 +672,8 @@ private theorem false_of_leap_in_interior {G : SimpleGraph V} (hG : IsBerge G)
   classical
   have hp0 : p[0]'(by omega) = p₁ := getElem_zero_of_head? hhead (by omega)
   have hplast : p[p.length - 1]'(by omega) = pn := getElem_last_of_getLast? hlast (by omega)
-  have hp₁mem : p₁ ∈ p := mem_of_head?_eq_some hhead
-  have hpnmem : pn ∈ p := mem_of_getLast?_eq_some hlast
+  have hp₁mem : p₁ ∈ p := List.mem_of_mem_head? hhead
+  have hpnmem : pn ∈ p := List.mem_of_mem_getLast? hlast
   have hQ₀len := length_eq_pathLength_add_one hQ₀l
   obtain ⟨-, -, hyab, hnyab, hAd, hBd⟩ := hleap
   have hIQ : IsPathFrom G (interior Q₀) (Q₀[1]'(by omega)) (Q₀[Q₀.length - 2]'(by omega)) :=
@@ -758,23 +756,22 @@ private theorem branch_hole [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {X Y
     (hhead : p.head? = some p₁) (hlast : p.getLast? = some pn)
     (hYuniq : ∀ w ∈ p, (VertexComplete G w Y ↔ (w = p₁ ∨ w = pn)))
     (hanti : ∀ dd : List (V ⊕ Unit), IsHoleList ((auxG0 G p X p₁ pn)ᶜ) dd →
-      Even (holeLength dd))
+      Even dd.length)
     (d : List (V ⊕ Unit)) (hd : IsHoleList (auxG0 G p X p₁ pn) d) :
-    Even (holeLength d) := by
+    Even d.length := by
   classical
-  have hp₁mem : p₁ ∈ p := mem_of_head?_eq_some hhead
-  have hpnmem : pn ∈ p := mem_of_getLast?_eq_some hlast
+  have hp₁mem : p₁ ∈ p := List.mem_of_mem_head? hhead
+  have hpnmem : pn ∈ p := List.mem_of_mem_getLast? hlast
   have hpY : ∀ w ∈ p, w ∉ Y := fun w hw hcc => hpXY w hw (Or.inr hcc)
   by_contra hnoteven
   rw [Nat.not_even_iff_odd, Nat.odd_iff] at hnoteven
-  simp only [holeLength] at hnoteven
   have h4 : 4 ≤ d.length := hd.four_le_length
   have h7 : 7 ≤ d.length := by
     rcases (by omega : d.length = 5 ∨ 7 ≤ d.length) with h5 | h7
     · exfalso
       have := hanti _ (isHoleList_compl_of_length_five hd h5)
       rw [Nat.even_iff] at this
-      simp only [holeLength, List.length_cons, List.length_nil] at this; omega
+      simp only [List.length_cons, List.length_nil] at this; omega
     · exact h7
   obtain ⟨Q₀, qa, qb, hQ₀from, hQ₀odd, hQ₀5, hqa, hqb, hQ₀W, hQ₀int⟩ :=
     odd_path_of_auxG0_hole hG hp₁mem hpnmem hd hnoteven h7
@@ -836,7 +833,7 @@ theorem anticomplete_or_path_of_complete_pair [Finite V] (G : SimpleGraph V) (hG
   have hpX : ∀ w ∈ p, w ∉ X := fun w hw hcc => hpXY w hw (Or.inl hcc)
   have hpY : ∀ w ∈ p, w ∉ Y := fun w hw hcc => hpXY w hw (Or.inr hcc)
   have hanti : ∀ dd : List (V ⊕ Unit), IsHoleList ((auxG0 G p X p₁ pn)ᶜ) dd →
-      Even (holeLength dd) :=
+      Even dd.length :=
     fun dd hdd => branch_antihole hG hYa hcompl hp hpY hn5 hhead hlast hYuniq dd hdd
   have hB : IsBerge (auxG0 G p X p₁ pn) :=
     .of_forall_isHoleList (fun cc hcc =>

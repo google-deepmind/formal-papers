@@ -154,7 +154,7 @@ theorem lineGraph_xor_selected_strip
         · rintro ⟨u, v, huv, hx⟩
           exact ⟨u, v, huv, hCover u v huv x hx⟩
       have hLuniv : L = Set.univ := hLK₀.trans hK₀univ
-      obtain ⟨φ⟩ := hForms.2.2
+      obtain ⟨φ⟩ := hForms.2.nonempty_iso
       have φ' : H₀.lineGraph ≃g G.induce L := by exact φ
       rw [hLuniv] at φ'
       exact hline ⟨((SimpleGraph.induceUnivIso G).comp φ').symm⟩

@@ -9,7 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -40,15 +40,6 @@ theorem length_append_tail (T₁ T₂ : List W) :
     (T₁ ++ T₂.tail).length = T₁.length + (T₂.length - 1) := by
   simp only [List.length_append, List.length_tail]
 
-/-- A vertex lies in `T₁ ++ T₂.tail` exactly when it lies in `T₁` or in `T₂.tail`. -/
-theorem mem_append_tail {T₁ T₂ : List W} {z : W} :
-    z ∈ T₁ ++ T₂.tail ↔ z ∈ T₁ ∨ z ∈ T₂.tail := List.mem_append
-
-/-- The first `|T₁|` entries of `T₁ ++ T₂.tail` are those of `T₁`. -/
-theorem getElem_append_tail_left (T₁ T₂ : List W) (i : ℕ) (hi : i < T₁.length)
-    (h : i < (T₁ ++ T₂.tail).length) : (T₁ ++ T₂.tail)[i] = T₁[i] :=
-  List.getElem_append_left hi
-
 /-- If `T₁` is a track ending at `b` and `T₂` a track starting at `b`, then entry `|T₁| - 1 + k` of
 `T₁ ++ T₂.tail` is entry `k` of `T₂`. For `k = 0` this is the common vertex `b`. -/
 theorem getElem_append_tail_right {T₁ T₂ : List W} {a b d : W}
@@ -69,7 +60,7 @@ theorem getElem_append_tail_right {T₁ T₂ : List W} {a b d : W}
       rw [List.head?_eq_getElem?, List.getElem?_eq_getElem (by omega : 0 < T₂.length)] at h'
       exact Option.some_injective _ h'
     simp only [Nat.add_zero] at h ⊢
-    rw [getElem_append_tail_left T₁ T₂ _ (by omega) h, hb1, hb2]
+    rw [List.getElem_append_left (by omega), hb1, hb2]
   · have hge : T₁.length ≤ T₁.length - 1 + k := by omega
     rw [List.getElem_append_right hge]
     have : T₁.length - 1 + k - T₁.length < T₂.tail.length := by
@@ -113,8 +104,8 @@ theorem isTrackFrom_append {T₁ T₂ : List W} {a b d : W}
   · intro i hi
     rw [hlen] at hi
     rcases Nat.lt_or_ge (i + 1) T₁.length with hcase | hcase
-    · rw [getElem_append_tail_left T₁ T₂ i (by omega) (by rw [hlen]; omega),
-        getElem_append_tail_left T₁ T₂ (i + 1) hcase (by rw [hlen]; omega)]
+    · rw [List.getElem_append_left (by omega),
+        List.getElem_append_left hcase]
       exact h₁.adj i hcase
     · have hi1 : i = T₁.length - 1 + (i + 1 - T₁.length) := by omega
       have he1 : (T₁ ++ T₂.tail)[i]'(by rw [hlen]; omega)

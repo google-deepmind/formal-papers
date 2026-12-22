@@ -65,9 +65,9 @@ private theorem restrictIncident_induce_eq {U : Type*} (J : SimpleGraph U) (c x 
   · intro h
     refine ⟨h, ?_, ?_⟩
     · intro hac
-      exact (hc (hac ▸ a.2)).elim
+      exact (hc (hac ▸ a.property)).elim
     · intro hbc
-      exact (hc (hbc ▸ b.2)).elim
+      exact (hc (hbc ▸ b.property)).elim
 
 /-- Attaching a vertex adjacent to a connected induced subgraph preserves connectedness. -/
 private theorem connected_induce_insert {U : Type*} (G : SimpleGraph U) (A : Set U) (c : U)
@@ -78,7 +78,7 @@ private theorem connected_induce_insert {U : Type*} (G : SimpleGraph U) (A : Set
     fun a ha => Set.mem_insert_of_mem _ ha
   have hcmem : c ∈ insert c A := Set.mem_insert _ _
   let φ : (G.induce A) →g (G.induce (insert c A)) :=
-    ⟨fun z => ⟨z.1, hincl z.1 z.2⟩, fun {_ _} h => h⟩
+    ⟨fun z => ⟨z.val, hincl z.val z.property⟩, fun {_ _} h => h⟩
   have key : ∀ a : ↥(insert c A), (G.induce (insert c A)).Reachable ⟨c, hcmem⟩ a := by
     rintro ⟨a, ha⟩
     rcases Set.mem_insert_iff.mp ha with rfl | ha'

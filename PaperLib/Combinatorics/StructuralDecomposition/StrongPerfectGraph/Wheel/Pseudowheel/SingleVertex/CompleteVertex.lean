@@ -73,14 +73,14 @@ private theorem odd_first_nbr_of_xComplete [Finite V] {G : SimpleGraph V} (hF5 :
     · exact G.irrefl huw
   rcases complete_edge_or_short_of_odd_path G hF5 LV p₁ v hLVfrom hLVodd X
       (fun x hx hmem => hLVoutX x hmem hx) hXanti
-      ((hLVX p₁ (mem_of_head?_eq_some hLVfrom.2.1)).mpr (Or.inl rfl)) hvX with
+      ((hLVX p₁ (List.mem_of_mem_head? hLVfrom.2.1)).mpr (Or.inl rfl)) hvX with
       hedge | ⟨hlen3, -⟩
   · exact hnoedge hedge
   · have hpₙX : VertexComplete G pₙ X :=
-      (hXuniq pₙ (mem_of_getLast?_eq_some hlast)).mpr (Or.inr rfl)
+      (hXuniq pₙ (List.mem_of_mem_getLast? hlast)).mpr (Or.inr rfl)
     obtain ⟨w, hwint, hpnw⟩ := exists_interior_adj_of_vertexComplete G hBerge X hXanti LV p₁ v
       hLVfrom hLVoutX hLVodd
-      ((hLVX p₁ (mem_of_head?_eq_some hLVfrom.2.1)).mpr (Or.inl rfl)) hvX hnoedge pₙ hpₙX
+      ((hLVX p₁ (List.mem_of_mem_head? hLVfrom.2.1)).mpr (Or.inl rfl)) hvX hnoedge pₙ hpₙX
     have hwLV := (mem_interior_iff_of_pathFrom hLVfrom).mp hwint
     rcases List.mem_append.mp hwLV.1 with hwL | hwv
     · obtain ⟨t, ht, hth, rfl⟩ := (hLmem w).mp hwL
@@ -225,7 +225,7 @@ private theorem xComplete_path_Q_odd [Finite V] {G : SimpleGraph V} (hBerge : Is
     · rw [← hpn] at hn; have := hnd.getElem_inj_iff.mp hn; omega
   have hp1NotQ : p₁ ∉ Q := fun hpQ => by
     rcases eq_or_ne p₁ v with he | hne
-    · exact hvP (he ▸ mem_of_head?_eq_some hhead)
+    · exact hvP (he ▸ List.mem_of_mem_head? hhead)
     · obtain ⟨t, ht, hit, -, heqt⟩ := hQsub p₁ hpQ hne
       rw [← hp0] at heqt; have := hnd.getElem_inj_iff.mp heqt; omega
   have hp1AntiQ : ∀ x ∈ Q, ¬ G.Adj p₁ x := fun x hx => by
@@ -233,16 +233,16 @@ private theorem xComplete_path_Q_odd [Finite V] {G : SimpleGraph V} (hBerge : Is
     · exact fun h => hv0 h.symm
     · obtain ⟨t, ht, hit, -, rfl⟩ := hQsub x hx hxv
       rw [← hp0]; exact path_not_adj_of_gap hP h0lt ht (by omega) (by omega)
-  have hp1X : VertexComplete G p₁ X := (hXuniq p₁ (mem_of_head?_eq_some hhead)).mpr (Or.inl rfl)
+  have hp1X : VertexComplete G p₁ X := (hXuniq p₁ (List.mem_of_mem_head? hhead)).mpr (Or.inl rfl)
   have hbalX : Balanced G ({x : V | x ∈ Q} \ {v}) X :=
     balanced_of_complete_anticomplete_vertex G hBerge _ X p₁
       (fun h => h.elim (fun hpA => hp1NotQ hpA.1)
-        (fun hpX => houtU p₁ (mem_of_head?_eq_some hhead) (Or.inl hpX)))
+        (fun hpX => houtU p₁ (List.mem_of_mem_head? hhead) (Or.inl hpX)))
       hp1X (fun x hxA => hp1AntiQ x hxA.1)
   have hbalY : Balanced G ({x : V | x ∈ Q} \ {q}) Y :=
     balanced_of_complete_anticomplete_vertex G hBerge _ Y p₁
       (fun h => h.elim (fun hpA => hp1NotQ hpA.1)
-        (fun hpY => houtU p₁ (mem_of_head?_eq_some hhead) (Or.inr hpY)))
+        (fun hpY => houtU p₁ (List.mem_of_mem_head? hhead) (Or.inr hpY)))
       hp₁Y (fun x hxA => hp1AntiQ x hxA.1)
   by_contra hnot
   have hbal := paths_or_antipaths_of_complete_pair G hBerge X Y hXY hXanti hYanti hcompl
@@ -268,7 +268,7 @@ private theorem prefix_glue_Q_properties {G : SimpleGraph V} {X Y : Set V} {P Q 
   have h0lt : 0 < P.length := by omega
   have hp0 : P[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
   have hnd : P.Nodup := hP.nodup
-  have hqQ : q ∈ Q := mem_of_getLast?_eq_some hQ.2.2
+  have hqQ : q ∈ Q := List.mem_of_mem_getLast? hQ.2.2
   let L : List V := P.take (h + 1)
   have hLfrom : IsPathFrom G L p₁ (P[h]'hh) := by
     have hs := isPathFrom_slice hP hhpos hh; rw [hp0] at hs; simpa [L] using hs
@@ -288,7 +288,7 @@ private theorem prefix_glue_Q_properties {G : SimpleGraph V} {X Y : Set V} {P Q 
       exact fun h => houtU _ (List.getElem_mem ht) (Or.inr h)
   have hp1NotQ : p₁ ∉ Q := fun hpQ => by
     rcases eq_or_ne p₁ v with he | hne
-    · exact hvP (he ▸ mem_of_head?_eq_some hhead)
+    · exact hvP (he ▸ List.mem_of_mem_head? hhead)
     · obtain ⟨t, ht, hit, -, heqt⟩ := hQsub p₁ hpQ hne
       rw [← hp0] at heqt; have := hnd.getElem_inj_iff.mp heqt; omega
   have hLQdisj : ∀ x ∈ L, x ∉ Q := fun x hxL hxQ => by
@@ -303,7 +303,7 @@ private theorem prefix_glue_Q_properties {G : SimpleGraph V} {X Y : Set V} {P Q 
       subst hy; have hsEq : s = h := hnd.getElem_inj_iff.mp heq; subst hsEq; exact hvh.symm⟩
     rcases eq_or_ne y v with rfl | hyv
     · have := hminh s hs hadj.symm
-      exact ⟨getElem_of_eq_index P (by omega) hs hh, rfl⟩
+      exact ⟨getElem_eq_of_index_eq P (by omega) hs hh, rfl⟩
     · obtain ⟨t, ht, hit, -, rfl⟩ := hQsub y hyQ hyv
       have := (hP.adj_iff hs ht).mp hadj; omega
   refine ⟨glue_path hLfrom hQ hLQdisj hLQCross, ?_, ?_, ?_⟩
@@ -324,7 +324,7 @@ private theorem prefix_glue_Q_properties {G : SimpleGraph V} {X Y : Set V} {P Q 
           subst ht0; simpa [hp0] using hp₁Y)
         (fun hq => (hLQdisj _ hxL (hq ▸ hqQ)).elim)⟩
       by_cases ht0 : t = 0
-      · exact Or.inl ((getElem_of_eq_index P ht0 ht h0lt).trans hp0)
+      · exact Or.inl ((getElem_eq_of_index_eq P ht0 ht h0lt).trans hp0)
       · exact absurd htY (hnoLeftY t ht (by omega) hth)
     · exact ⟨fun hxY => Or.inr ((hQY x hxQ).mp hxY),
         fun hor => hor.elim (fun hp => (hp1NotQ (hp ▸ hxQ)).elim) (hQY x hxQ).mpr⟩
@@ -348,7 +348,7 @@ private theorem xComplete_adj_second_and_Y_cover [Finite V] {G : SimpleGraph V} 
   have ⟨⟨⟨hBerge, _⟩, _⟩, _⟩ := hF5
   have h0lt : 0 < P.length := by omega
   have hp0 : P[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
-  have hqY : VertexComplete G q Y := (hQY q (mem_of_getLast?_eq_some hQ.2.2)).mpr rfl
+  have hqY : VertexComplete G q Y := (hQY q (List.mem_of_mem_getLast? hQ.2.2)).mpr rfl
   let L : List V := P.take (h + 1)
   have hLfrom : IsPathFrom G L p₁ (P[h]'hh) := by
     have hs := isPathFrom_slice hP hhpos hh; rw [hp0] at hs; simpa [L] using hs
@@ -375,10 +375,10 @@ private theorem xComplete_adj_second_and_Y_cover [Finite V] {G : SimpleGraph V} 
   have hLeq : L = [p₁, P[1]'(by omega)] := by
     have hLone : pathLength L = 1 := by
       rw [pathLength.eq_1]; simp only [L, List.length_take]; omega
-    have he := eq_pair_of_pathLength_one hLfrom hLone
-    simpa [getElem_of_eq_index P hh1 hh (by omega)] using he
+    have he := eq_pair_of_length_one hLfrom hLone
+    simpa [getElem_eq_of_index_eq P hh1 hh (by omega)] using he
   have hAeq : A = [p₁, P[1]'(by omega), v, q] := by
-    simp [A, hLeq, eq_pair_of_pathLength_one hQ hQone]
+    simp [A, hLeq, eq_pair_of_length_one hQ hQone]
   refine ⟨hh1, fun t ht htY ht0 ht2 => ?_⟩
   obtain ⟨w, hw, hzw⟩ := exists_interior_adj_of_vertexComplete G hBerge Y hYanti A p₁ q hAfrom
     hAnotY hAodd hp₁Y hqY hnoAYedge (P[t]'ht) htY
@@ -423,7 +423,7 @@ theorem vertexHasCoveringSubpath_of_xComplete [Finite V] (G : SimpleGraph V) (hG
   rcases vertexHasCoveringSubpath_or_exists_path G hG X Y P p₁ pₙ v hopt hhead hlast hvXY hvP hvY
       i j hi hj h1i hYi hYj hminmax with hdone | ⟨Q, q, hQ, hQY, hQsub⟩
   · exact hbad hdone
-  have hqY : VertexComplete G q Y := (hQY q (mem_of_getLast?_eq_some hQ.2.2)).mpr rfl
+  have hqY : VertexComplete G q Y := (hQY q (List.mem_of_mem_getLast? hQ.2.2)).mpr rfl
   have hQlen1 : 1 ≤ pathLength Q := by
     rw [pathLength.eq_1]
     have hQpos := path_length_pos hQ.1

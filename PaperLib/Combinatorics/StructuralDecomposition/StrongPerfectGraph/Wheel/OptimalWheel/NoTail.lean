@@ -54,10 +54,10 @@ theorem not_exists_tail_of_optimalWheel [Finite V] (G : SimpleGraph V) (hG : InF
   classical
   rintro z hzC ⟨x₀, x₁, T, hT⟩
   -- Basic data of the wheel and of the rim neighbours.
-  have hwheel : IsWheel G C Y := tail_isWheel hT
-  have hC : IsHoleList G C := wheel_isHoleList hwheel
+  have hwheel : IsWheel G C Y := IsTail.isWheel hT
+  have hC : IsHoleList G C := IsWheel.isHoleList hwheel
   have hlen5 : 5 ≤ C.length := by
-    have := wheel_six_le_length hwheel; omega
+    have := IsWheel.six_le_length hwheel; omega
   obtain ⟨x, hx0, hx1⟩ : ∃ x : ℕ → V, x 0 = x₀ ∧ x 1 = x₁ :=
     ⟨fun i => if i = 0 then x₀ else x₁, by simp, by simp⟩
   have hnb' : IsRimNeighbours G C z (x 0) (x 1) := by

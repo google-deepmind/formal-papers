@@ -86,9 +86,9 @@ theorem exists_overshadowed_of_mixed_rungs [Finite V] {U : Type*} [Finite U] (G 
     exists_branch_of_rung G J hJ S N hSN H R hForms u
         v huv
   have hlenR : pathLength (R u v) = pathLength R₁ := by rw [hRuv]
-  have hodd : Odd (trackLength B) := by
+  have hodd : Odd (pathLength B) := by
     rw [hBlen, hlenR]; exact hev.add_one
-  have hge3 : 3 ≤ trackLength B := by
+  have hge3 : 3 ≤ pathLength B := by
     obtain ⟨k, hk⟩ := hev
     rw [hBlen, hlenR]
     omega

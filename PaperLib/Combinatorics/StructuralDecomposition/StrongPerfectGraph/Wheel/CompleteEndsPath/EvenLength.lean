@@ -52,15 +52,15 @@ theorem even_pathLength_of_complete_ends_on_hole [Finite V] (G : SimpleGraph V) 
     (hint : ∀ w ∈ interior P, ¬ VertexComplete G w X) :
     Even (pathLength P) := by
   classical
-  -- `G` is Berge, so `holeLength C` is even and at least `4`, hence `4` or at least `6`.
+  -- `G` is Berge, so `C.length` is even and at least `4`, hence `4` or at least `6`.
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hG
-  have heven : Even (holeLength C) := hBerge.even_of_isHoleList hC
-  have hge4 : 4 ≤ holeLength C := hC.1
-  rcases Nat.lt_or_ge (holeLength C) 6 with hlt | hge
-  · have h4 : holeLength C = 4 := by
+  have heven : Even C.length := hBerge.even_of_isHoleList hC
+  have hge4 : 4 ≤ C.length := hC.1
+  rcases Nat.lt_or_ge C.length 6 with hlt | hge
+  · have h4 : C.length = 4 := by
       obtain ⟨m, hm⟩ := heven
       omega
-    exact even_of_holeLength_four G C hC h4 P hP.1 hPC hPlen
-  · exact even_of_holeLength_ge_six G hG C hC hge X hXC hXanti P u v hP hPC hPlen hu hv hint
+    exact even_of_length_four G C hC h4 P hP.1 hPC hPlen
+  · exact even_of_length_ge_six G hG C hC hge X hXC hXanti P u v hP hPC hPlen hu hv hint
 
 end PaperLib.PerfectGraph

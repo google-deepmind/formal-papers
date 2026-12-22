@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.CleanTrackJoin
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
@@ -67,33 +68,29 @@ theorem exists_initial_clean {H : SimpleGraph W} {X : Set (Sym2 W)}
     rwa [getElem_eq_of_index_eq C hk' (by omega) (by omega),
       getElem_eq_of_index_eq C hk'' (by omega) (by omega)] at hkX
   obtain ⟨⟨-, hCnd, -⟩, -, -⟩ := id hC
-  let Q := trackSlice C 0 (k + 1)
-  have hQlen : Q.length = k + 2 := by
-    dsimp [Q]
-    rw [length_trackSlice C hk (by omega)]
-    omega
-  have hslice : (trackSlice C 0 (k + 1)).length = k + 2 := hQlen
+  let Q := (C.drop 0).take (k + 1 - 0 + 1)
+  have hQlen : Q.length = k + 2 := (length_slice C (Nat.zero_le _) hk).trans (by omega)
+  have hslice : ((C.drop 0).take (k + 1 - 0 + 1)).length = k + 2 := hQlen
   have hQ : IsTrackFrom H Q c₁ C[k + 1] := by
-    have h := isTrackFrom_trackSlice hC.1 hk (by omega : 0 ≤ k + 1)
+    have h := isTrackFrom_slice hC.1 hk (by omega : 0 ≤ k + 1)
     rwa [track_head hC] at h
   let P := Q.reverse
   have hPlen : P.length = k + 2 := by simpa only [P, List.length_reverse] using hQlen
   have hP : IsTrackFrom H P C[k + 1] c₁ := isTrackFrom_reverse hQ
   have hPmem : ∀ w ∈ P, w ∈ C := by
     intro w hw
-    exact mem_of_mem_trackSlice (List.mem_reverse.mp hw)
+    exact mem_of_mem_slice (List.mem_reverse.mp hw)
   have hc₂P : c₂ ∉ P := by
     intro h
-    obtain ⟨l, hl, _, hlk, hlc⟩ := (mem_trackSlice_iff hk (by omega : 0 ≤ k + 1)).mp
+    obtain ⟨l, hl, _, hlk, hlc⟩ := (mem_slice_iff _ (by omega : 0 ≤ k + 1) hk).mp
       (List.mem_reverse.mp h)
     have hidx := hCnd.getElem_inj_iff.mp (hlc.trans (last_vertex hC).symm)
     omega
   have hfirst : s(P[0]'(by omega), P[1]'(by omega)) = s(C[k + 1]'hk, C[k]'(by omega)) := by
     dsimp only [P]
     simp only [List.getElem_reverse]
-    rw [getElem_trackSlice C (i := 0)
-        (j := k + 1) (by omega) (by omega), getElem_trackSlice C (i := 0)
-        (j := k + 1) (by omega) (by omega),
+    rw [getElem_slice (i := 0) (j := k + 1) C (by omega),
+      getElem_slice (i := 0) (j := k + 1) C (by omega),
       getElem_eq_of_index_eq C (by omega : 0 + (Q.length - 1 - 0) = k + 1)
         (by omega) (by omega),
       getElem_eq_of_index_eq C (by omega : 0 + (Q.length - 1 - 1) = k)
@@ -106,9 +103,8 @@ theorem exists_initial_clean {H : SimpleGraph W} {X : Set (Sym2 W)}
     obtain ⟨l, hl, hel⟩ := heQ
     have hlC : l + 1 < C.length := by omega
     have heq : e = s(C[l]'(by omega), C[l + 1]'hlC) := by
-      rw [getElem_trackSlice C (i := 0)
-          (j := k + 1) (by omega) (by omega), getElem_trackSlice C (i := 0)
-          (j := k + 1) (by omega) (by omega)] at hel
+      rw [getElem_slice (i := 0) (j := k + 1) C (by omega),
+      getElem_slice (i := 0) (j := k + 1) C (by omega)] at hel
       simpa only [Nat.zero_add] using hel
     have hlk : l = k := by
       by_contra h

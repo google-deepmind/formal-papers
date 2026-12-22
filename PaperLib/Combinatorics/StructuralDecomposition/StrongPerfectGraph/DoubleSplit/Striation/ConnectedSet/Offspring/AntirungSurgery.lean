@@ -83,7 +83,7 @@ theorem reachThroughZ_head {Tx : Set V × Set V × Set V} {Q : List V} (hQ : IsS
   classical
   obtain ⟨⟨hne, hnd, -⟩, hhd, hlt⟩ := id hxy
   have hlast : Q.getLast hne = y := getLast_eq hne hlt
-  have hxQ : x ∈ Q := mem_of_head?_eq_some hhd
+  have hxQ : x ∈ Q := List.mem_of_mem_head? hhd
   have hint : ∀ v ∈ interior Q, v ∈ Tx.2.1 := mem_middle_of_mem_interior_sRung Tx Q hQ
   have hlen2 : 2 ≤ Q.length := by
     match Q, hne with
@@ -119,7 +119,7 @@ theorem reachThroughZ_last {Tx : Set V × Set V × Set V} {Q : List V} (hQ : IsS
     ReachThroughZ G Tx.2.1 w y := by
   classical
   obtain ⟨⟨hne, -, -⟩, hhd, hlt⟩ := id hxy
-  have hyQ : y ∈ Q := mem_of_getLast?_eq_some hlt
+  have hyQ : y ∈ Q := List.mem_of_mem_getLast? hlt
   have hint : ∀ v ∈ interior Q, v ∈ Tx.2.1 := mem_middle_of_mem_interior_sRung Tx Q hQ
   have hlen2 : 2 ≤ Q.length := by
     match Q, hne with

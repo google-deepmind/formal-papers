@@ -9,6 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.AttachmentOutcomes
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.TwoStarsOutcome
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.StarBranch.StarBranchOutcome
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.LocalAttachmentCases
 import Mathlib.Tactic.TypeStar
 
@@ -51,7 +53,7 @@ theorem pathAttachmentOutcome_of_local_ends
     (N : Fin n → Set V)
     (hN : ∀ c : Fin n, N c =
       {x : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-        e ∈ incidentEdges H c ∧ x = (↑(φ ⟨e, he⟩) : V)})
+        e ∈ H.incidenceSet c ∧ x = (↑(φ ⟨e, he⟩) : V)})
     (F : Set V) (hFK : F ⊆ Kᶜ)
     (hnotlocal : ¬ LocalForLineGraph H
       {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,
@@ -71,12 +73,9 @@ theorem pathAttachmentOutcome_of_local_ends
     ⟨hG, hJ, hsub, hN, hFK, hnotlocal, hP, hPF, hcard⟩
   rcases hlocal₁ with ⟨c₁, hc₁, hX₁⟩ | ⟨q₁, hq₁, hX₁⟩
   · rcases hlocal₂ with ⟨c₂, hc₂, hX₂⟩ | ⟨q₂, hq₂, hX₂⟩
-    · exact pathAttachmentOutcome_of_both_at_branch_vertices
-        (G := G) (m := m) (J := J) (n := n) (H := H) (K := K) (φ := φ) (N := N) (F := F)
-        (P := P) (p₁ := p₁) (p₂ := p₂) hready c₁ c₂ hc₁ hc₂ hX₁ hX₂
-    · exact Or.inl <| pathAttachmentOutcome_of_branch_vertex_and_branch
-        (G := G) (m := m) (J := J) (n := n) (H := H) (K := K) (φ := φ) (N := N) (F := F)
-        (P := P) (p₁ := p₁) (p₂ := p₂) hready c₁ hc₁ q₂ hq₂ hX₁ hX₂
+    · exact pathAttachmentOutcome_or_reverse_of_branch_vertices hready hc₁ hc₂ hX₁ hX₂
+    · exact Or.inl <| pathAttachmentOutcome_of_branch_vertex_branch_attachments
+        hready hc₁ hq₂ hX₁ hX₂
   · rcases hlocal₂ with ⟨c₂, hc₂, hX₂⟩ | ⟨q₂, hq₂, hX₂⟩
     · exact pathAttachmentOutcome_of_branch_and_branch_vertex
         (G := G) (m := m) (J := J) (n := n) (H := H) (K := K) (φ := φ) (N := N) (F := F)

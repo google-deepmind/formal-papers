@@ -13,11 +13,9 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.Basic
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.NineVertices
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Hyperprisms with local attachments
@@ -197,8 +195,8 @@ private theorem component_meets (hH : IsHyperprism G A B C)
     refine key (connectedSet_setOf_mem_of_isPathList hpPath) ?_ ⟨w, hwD, hwp⟩
     intro z hz
     exact hWl (S_subset_sideSet l (rung_mem_S hp z hz))
-  exact ⟨⟨x, hpD (mem_of_head?_eq_some hpHead), hxA⟩,
-    ⟨y, hpD (mem_of_getLast?_eq_some hpLast), hyB⟩⟩
+  exact ⟨⟨x, hpD (List.mem_of_mem_head? hpHead), hxA⟩,
+    ⟨y, hpD (List.mem_of_mem_getLast? hpLast), hyB⟩⟩
 
 /-! ### Proper 2-join from a non-degenerate side set -/
 

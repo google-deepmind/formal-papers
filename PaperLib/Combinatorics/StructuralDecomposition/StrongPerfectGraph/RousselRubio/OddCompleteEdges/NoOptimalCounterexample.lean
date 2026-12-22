@@ -17,7 +17,7 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Roussel
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddCompleteEdges.BlockFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddCompleteEdges.LaterComplete
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddCompleteEdges.SecondMissed
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OneSidedStrip.AnticompleteVertex
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OneSidedStrip.ComponentSplit
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -104,14 +104,14 @@ private theorem strip_path_and_neighbors {G : SimpleGraph V} {z : V}
   have hx₂P : x₂ ∉ c.core.p := fun hv => c.core.notMem_X _ hv hx₂X
   have hphP : ph ∈ c.core.p := List.getElem_mem _
   have hphTail : ph ∈ tail :=
-    (mem_drop_iff_exists_index _ _ _).mpr ⟨last.h, last.h_lt_length, le_rfl, rfl⟩
+    (mem_drop_iff_exists_le_getElem).mpr ⟨last.h, last.h_lt_length, le_rfl, rfl⟩
   have hpjTail : c.core.p[j]'hj ∈ tail :=
-    (mem_drop_iff_exists_index _ _ _).mpr ⟨j, hj, by omega, rfl⟩
-  have hpnP : c.core.pₙ ∈ c.core.p := mem_of_getLast?_eq_some c.core.isPathFrom.getLast?_eq
+    (mem_drop_iff_exists_le_getElem).mpr ⟨j, hj, by omega, rfl⟩
+  have hpnP : c.core.pₙ ∈ c.core.p := List.mem_of_mem_getLast? c.core.isPathFrom.getLast?_eq
   have hpLast := getElem_last_of_getLast? c.core.isPathFrom.getLast?_eq
     (path_length_pos c.core.isPathFrom.isPathList)
   have hpnTail : c.core.pₙ ∈ tail :=
-    (mem_drop_iff_exists_index _ _ _).mpr ⟨c.core.p.length - 1, by omega, by omega, hpLast⟩
+    (mem_drop_iff_exists_le_getElem).mpr ⟨c.core.p.length - 1, by omega, by omega, hpLast⟩
   have hzx₁ : G.Adj z blocks.x₁ := c.vertexComplete_z _ (Or.inl hx₁X)
   have hzx₂ : G.Adj z x₂ := c.vertexComplete_z _ (Or.inl hx₂X)
   have hphx₂ : ph ≠ x₂ := fun he => hx₂P (he ▸ hphP)
@@ -136,7 +136,7 @@ private theorem strip_path_and_neighbors {G : SimpleGraph V} {z : V}
   · ext f
     refine ⟨fun ⟨hf, ha⟩ => ?_, fun hf => ?_⟩
     · rcases hf with hf | hf
-      · obtain ⟨i, hi, hhi, he⟩ := (mem_drop_iff_exists_index _ _ _).mp hf
+      · obtain ⟨i, hi, hhi, he⟩ := (mem_drop_iff_exists_le_getElem).mp hf
         have hle := last.le_h_of_adj i hi (he ▸ ha)
         have hie : i = last.h := by omega
         subst i; exact he.symm
@@ -187,7 +187,7 @@ private theorem final_setup [Finite V]
     head_pair_facts
       (by simpa only [hx, List.cons_append] using blocks.isAntipathFrom.isAntipathList.isPathList)
         hRne
-  have hx₁X : blocks.x₁ ∈ c.X := (blocks.mem_qX_iff _).mp (mem_of_head?_eq_some blocks.head?_qX_eq)
+  have hx₁X : blocks.x₁ ∈ c.X := (blocks.mem_qX_iff _).mp (List.mem_of_mem_head? blocks.head?_qX_eq)
   have hx₂X : x₂ ∈ c.X := (blocks.mem_qX_iff _).mp (by simp [hx])
   have hTsub : T ⊆ c.X ∪ c.Y := fun v hv => (List.mem_append.mp hv).elim
     (fun hvr => Or.inl ((blocks.mem_qX_iff _).mp (by simp [hx, hvr])))
@@ -198,9 +198,9 @@ private theorem final_setup [Finite V]
   have hx₂P : x₂ ∉ c.core.p := fun hv => c.core.notMem_X _ hv hx₂X
   have hphP : ph ∈ c.core.p := List.getElem_mem _
   have hphTail : ph ∈ tail :=
-    (mem_drop_iff_exists_index _ _ _).mpr ⟨last.h, last.h_lt_length, le_rfl, rfl⟩
+    (mem_drop_iff_exists_le_getElem).mpr ⟨last.h, last.h_lt_length, le_rfl, rfl⟩
   have hpjTail : pj ∈ tail :=
-    (mem_drop_iff_exists_index _ _ _).mpr ⟨j, hj, by omega, rfl⟩
+    (mem_drop_iff_exists_le_getElem).mpr ⟨j, hj, by omega, rfl⟩
   have hpLast := getElem_last_of_getLast? c.core.isPathFrom.getLast?_eq
     (path_length_pos c.core.isPathFrom.isPathList)
   have hphnepn : ph ≠ c.core.pₙ := fun he => by
@@ -239,7 +239,7 @@ private theorem finalSetup_absurd [Finite V]
     (G : SimpleGraph V) (hG : InF7 G) (s : StripApplicationData G) : False := by
   classical
   obtain ⟨y, hyT, hyanti⟩ :=
-    exists_anticomplete_of_strip
+    exists_vertex_anticomplete_deleted
       G hG s.F s.T s.hFT s.hF s.hT
       s.a₀ s.b₀ s.a s.b s.ha₀ s.hb₀ s.ha s.hb s.hpath
       s.ha₀T s.hb₀T s.haT s.hbT s.ha₀F s.hb₀F s.hFa

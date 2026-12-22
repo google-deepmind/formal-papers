@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AntipathParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
@@ -20,7 +21,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.H
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.ParityFunction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Facts used in several steps
@@ -55,7 +55,7 @@ private theorem reachable_induce_mono {G : SimpleGraph V} {A B : Set V} (hAB : A
     (G.induce B).Reachable ⟨u, hAB hu⟩ ⟨v, hAB hv⟩ := by
   obtain ⟨p⟩ := hr
   exact ⟨SimpleGraph.Walk.map
-    (⟨fun w => ⟨w.1, hAB w.2⟩, fun {_ _} h => h⟩ : (G.induce A) →g (G.induce B)) p⟩
+    (⟨fun w => ⟨w.val, hAB w.property⟩, fun {_ _} h => h⟩ : (G.induce A) →g (G.induce B)) p⟩
 
 /-- Let `F ⊆ A` be connected sets with `F` nonempty and `F ≠ A`. Then some `f ∈ A \ F` leaves `A \
 {f}` connected. -/
@@ -72,9 +72,9 @@ theorem exists_noncut_outside [Finite V] {G : SimpleGraph V} {A F : Set V}
     · exact h
   have : Nonempty ↥(A \ F) := ⟨⟨hAFne.choose, hAFne.choose_spec⟩⟩
   obtain ⟨fz, hfmax⟩ :=
-    Finite.exists_max (fun z : ↥(A \ F) => (G.induce A).dist ⟨r, hrA⟩ ⟨z.1, z.2.1⟩)
+    Finite.exists_max (fun z : ↥(A \ F) => (G.induce A).dist ⟨r, hrA⟩ ⟨z.val, z.property.1⟩)
   set f : V := (fz : V) with hfdef
-  have hf : f ∈ A \ F := fz.2
+  have hf : f ∈ A \ F := fz.property
   have hfmax' : ∀ (x : V) (hxA : x ∈ A) (hxF : x ∉ F),
       (G.induce A).dist ⟨r, hrA⟩ ⟨x, hxA⟩ ≤ (G.induce A).dist ⟨r, hrA⟩ ⟨f, hf.1⟩ :=
     fun x hxA hxF => hfmax ⟨x, ⟨hxA, hxF⟩⟩
@@ -121,7 +121,7 @@ theorem exists_noncut_outside [Finite V] {G : SimpleGraph V} {A F : Set V}
             rw [SimpleGraph.Walk.take_length] at h
             omega
           have hbridge : (G.induce A).dist ⟨r, hrA⟩
-                ⟨((w.getVert (d - 1) : ↥A) : V), (w.getVert (d - 1)).2⟩
+                ⟨((w.getVert (d - 1) : ↥A) : V), (w.getVert (d - 1)).property⟩
               = (G.induce A).dist ⟨r, hrA⟩ (w.getVert (d - 1)) := rfl
           have hyf : ((w.getVert (d - 1) : ↥A) : V) ≠ f := by
             intro he
@@ -136,7 +136,7 @@ theorem exists_noncut_outside [Finite V] {G : SimpleGraph V} {A F : Set V}
           by_cases hyF : ((w.getVert (d - 1) : ↥A) : V) ∈ F
           · refine (reachF _ hyF).trans (SimpleGraph.Adj.reachable ?_)
             exact hadjG
-          · have hreach := ih ((w.getVert (d - 1) : ↥A) : V) (w.getVert (d - 1)).2 hyF
+          · have hreach := ih ((w.getVert (d - 1) : ↥A) : V) (w.getVert (d - 1)).property hyF
               (by simpa using hyf) (by omega)
             refine hreach.trans (SimpleGraph.Adj.reachable ?_)
             exact hadjG
@@ -191,11 +191,11 @@ theorem isHoleList_cons_cons_drop {G : SimpleGraph V} {A : Set V} {P : List V} {
     exact absurd ((huadj n hn (by omega)).mp hc) (by omega)
   · exact hzA _ (hPint _ (getElem_mem_interior hPl hilt hi (by omega)))
   · intro x hx
-    obtain ⟨k, hk, hk1, hk2, rfl⟩ := (mem_interior_slice_iff hPl hin hn).mp hx
+    obtain ⟨k, hk, hk1, hk2, rfl⟩ := (mem_interior_slice_iff _ (le_of_lt hin) hn).mp hx
     intro hc
     exact absurd ((huadj k hk (by omega)).mp hc) (by omega)
   · intro x hx
-    obtain ⟨k, hk, hk1, hk2, rfl⟩ := (mem_interior_slice_iff hPl hin hn).mp hx
+    obtain ⟨k, hk, hk1, hk2, rfl⟩ := (mem_interior_slice_iff _ (le_of_lt hin) hn).mp hx
     exact hzA _ (hPint _ (getElem_mem_interior hPl hk (by omega) (by omega)))
 
 /-- Let `G` be in `F₆`, let `u` and `v` be adjacent, let `Q` be an antipath from `u` to `v` with
@@ -208,7 +208,7 @@ theorem false_of_antihole_meets_hole [Finite V] {G : SimpleGraph V} (hG : InF6 G
     (hQ : IsAntipathFrom G Q u v) (hQint : ∀ w ∈ interior Q, w ∈ W)
     (hR : IsAntipathFrom G R v u) (hRlen : 4 ≤ R.length)
     (hRint : ∀ w ∈ interior R, VertexComplete G w W)
-    {C : List V} (hC : IsHoleList G C) (hClen : 4 < holeLength C)
+    {C : List V} (hC : IsHoleList G C) (hClen : 4 < C.length)
     {c₀ c₁ c₂ : V} (h01 : c₀ ≠ c₁) (h02 : c₀ ≠ c₂) (h12 : c₁ ≠ c₂)
     (hc₀ : c₀ ∈ C) (hc₁ : c₁ ∈ C) (hc₂ : c₂ ∈ C)
     (hd₀ : c₀ ∈ Q ++ interior R) (hd₁ : c₁ ∈ Q ++ interior R)
@@ -274,8 +274,8 @@ theorem false_of_antihole_meets_hole [Finite V] {G : SimpleGraph V} (hG : InF6 G
     rw [length_interior]; omega
   have hD : IsAntiholeList G (Q ++ interior R) :=
     glue_hole hQp hIR hdisj hcross hlen
-  have hDl : 4 < holeLength (Q ++ interior R) := by
-    simp only [holeLength, List.length_append, length_interior]
+  have hDl : 4 < (Q ++ interior R).length := by
+    simp only [List.length_append, length_interior]
     omega
   have hncard := ncard_hole_inter_antihole_le_two G hG C
     (Q ++ interior R) hC hClen hD hDl
@@ -324,7 +324,7 @@ theorem false_of_oppositeWheelParity [Finite V] {G : SimpleGraph V} (hG : InF7 G
   have ⟨hF6, hnoOdd, _⟩ := hG
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hF6
   have hC : IsHoleList G C := hW.isHoleList
-  have hn6 : 6 ≤ C.length := hW.six_le_holeLength
+  have hn6 : 6 ≤ C.length := hW.six_le_length
   have hn : 0 < C.length := by omega
   have heven := even_cycCount_of_wheel hBerge hW
   have hno : ¬ IsOddWheel G C W := fun h => hnoOdd ⟨C, W, h⟩
@@ -410,8 +410,8 @@ theorem exists_two_complete_interior [Finite V] {G : SimpleGraph V} {z : V} {A�
   -- no vertex of `A ⊆ A₁` is `{x₀,x₁}`-complete
   have hnoc : ∀ u ∈ A, ¬ (G.Adj u (x 0) ∧ G.Adj u (x 1)) := by
     rintro u hu ⟨h0, h1⟩
-    refine not_vertexComplete_of_mem_wheelSystemA u (hAsub hu) ?_
-    rw [wheelSystemX_one_eq_pair]
+    refine wheelSystemA_no_complete (hAsub hu) ?_
+    rw [wheelSystemX_one]
     intro v hv
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hv
     rcases hv with rfl | rfl

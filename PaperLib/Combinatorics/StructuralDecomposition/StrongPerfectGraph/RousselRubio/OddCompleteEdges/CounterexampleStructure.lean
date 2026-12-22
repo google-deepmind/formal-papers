@@ -113,8 +113,8 @@ private theorem disjoint_and_unique_nonneighbor_of_bad_union [Finite V]
   have hYne : c.Y.Nonempty := by
     by_contra hneY
     have hYempty : c.Y = ∅ := Set.not_nonempty_iff_eq_empty.mp hneY
-    have hp₁mem : c.core.p₁ ∈ c.core.p := mem_of_head?_eq_some c.core.isPathFrom.head?_eq
-    have hpₙmem : c.core.pₙ ∈ c.core.p := mem_of_getLast?_eq_some c.core.isPathFrom.getLast?_eq
+    have hp₁mem : c.core.p₁ ∈ c.core.p := List.mem_of_mem_head? c.core.isPathFrom.head?_eq
+    have hpₙmem : c.core.pₙ ∈ c.core.p := List.mem_of_mem_getLast? c.core.isPathFrom.getLast?_eq
     have hp₁Y : VertexComplete G c.core.p₁ c.Y := by
       simp [hYempty, VertexComplete]
     have hp₁eq := (c.core.vertexComplete_Y_iff c.core.p₁ hp₁mem).mp hp₁Y
@@ -367,8 +367,8 @@ theorem exists_first_miss
     (b : AntipathBlocks G c.X c.Y) :
     Nonempty (FirstMissContext c.core.p₁ b) := by
   classical
-  have hp₁mem : c.core.p₁ ∈ c.core.p := mem_of_head?_eq_some c.core.isPathFrom.head?_eq
-  have hpₙmem : c.core.pₙ ∈ c.core.p := mem_of_getLast?_eq_some c.core.isPathFrom.getLast?_eq
+  have hp₁mem : c.core.p₁ ∈ c.core.p := List.mem_of_mem_head? c.core.isPathFrom.head?_eq
+  have hpₙmem : c.core.pₙ ∈ c.core.p := List.mem_of_mem_getLast? c.core.isPathFrom.getLast?_eq
   have hp₁nepₙ : c.core.p₁ ≠ c.core.pₙ :=
     isPathFrom_ends_ne c.core.isPathFrom (Nat.le_of_lt c.core.one_lt_pathLength)
   have hp₁notY : ¬ VertexComplete G c.core.p₁ c.Y := by
@@ -442,21 +442,21 @@ theorem exists_last_neighbor
     (b : AntipathBlocks G c.X c.Y) :
     Nonempty (LastNeighborContext c b) := by
   classical
-  have hp₁mem : c.core.p₁ ∈ c.core.p := mem_of_head?_eq_some c.core.isPathFrom.head?_eq
+  have hp₁mem : c.core.p₁ ∈ c.core.p := List.mem_of_mem_head? c.core.isPathFrom.head?_eq
   have hx₁q : b.x₁ ∈ b.qX := List.mem_of_mem_head? b.head?_qX_eq
   have hx₁X : b.x₁ ∈ c.X := (b.mem_qX_iff b.x₁).mp hx₁q
   have hp₁x₁ : G.Adj c.core.p₁ b.x₁ := c.core.vertexComplete_p₁ b.x₁ hx₁X
   have hpos : 0 < c.core.p.length := path_length_pos c.core.isPathFrom.isPathList
   have hp0 : c.core.p[0]'hpos = c.core.p₁ := getElem_zero_of_head? c.core.isPathFrom.head?_eq hpos
   let S : Finset (Fin c.core.p.length) :=
-    Finset.univ.filter (fun j => G.Adj b.x₁ c.core.p[j.1])
+    Finset.univ.filter (fun j => G.Adj b.x₁ c.core.p[j.val])
   have hSne : S.Nonempty := by
     refine ⟨⟨0, hpos⟩, ?_⟩
     simp only [S, Finset.mem_filter, Finset.mem_univ, true_and]
     rw [hp0]
     exact hp₁x₁.symm
-  obtain ⟨j, hjS, hjmax⟩ := Finset.exists_max_image S (fun k => k.1) hSne
-  refine ⟨⟨j.1, j.2, ?_, ?_⟩⟩
+  obtain ⟨j, hjS, hjmax⟩ := Finset.exists_max_image S (fun k => k.val) hSne
+  refine ⟨⟨j.val, j.isLt, ?_, ?_⟩⟩
   · exact (Finset.mem_filter.mp hjS).2
   · intro k hk hadj
     exact hjmax ⟨k, hk⟩ (by

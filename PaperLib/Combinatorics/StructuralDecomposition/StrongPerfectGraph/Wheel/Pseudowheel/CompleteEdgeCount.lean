@@ -15,12 +15,11 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteEdgeParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.AntipathAcrossPath
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.EdgeParity.OnlyEndsComplete
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.EdgeParity.Combined
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Segment
 import Mathlib.Data.List.GetD
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Complete edges of a pseudowheel
@@ -265,7 +264,7 @@ private theorem isOddWheel_of_unique_complete_edge {G : SimpleGraph V}
       fun h => hdisj.1 h.symm, fun h => hdisj.2.2.1 h.symm,
       fun h => hdisj.2.1 h.symm, fun h => hdisj.2.2.2 h.symm⟩
     obtain ⟨m, hm⟩ := hBerge.even_of_isHoleList hC
-    rw [holeLength, hCl] at hm ⊢
+    rw [hCl] at hm ⊢
     omega
   have hcyc : ∀ (k : ℕ) (hk : k < P.length), a ≤ k → k ≤ b →
       (CycVert G Y C ((k - a) + 1) ↔ VertexComplete G (P[k]'hk) Y) := fun k hk h1 h2 => by
@@ -407,7 +406,7 @@ theorem odd_completeEdges_of_pseudowheel [Finite V] (G : SimpleGraph V) (hG : In
     · by_contra hcon
       exact hpₙY
         (by rw [← hpₙeq, ← gidx P (by omega : k + 1 = P.length - 1) hk (by omega)]; exact h2)
-  have hpar := completeEdge_parity_of_only_ends_complete G hG X Y hXY hXanti hYanti hcompl
+  have hpar := even_pathLength_and_completeEdge_parity G hG X Y hXY hXanti hYanti hcompl
     P p₁ pₙ hP (fun w hw h => h.elim (hPX w hw) (hPY w hw)) hPlen hPfrom.2.1 hPfrom.2.2 hXuniq
   have h2vert : 2 ≤ {w : V | w ∈ P ∧ VertexComplete G w Y}.ncard := by
     obtain ⟨v, hvP, hvne, hvY⟩ := hother

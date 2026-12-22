@@ -52,18 +52,6 @@ variable {V : Type*} {G : SimpleGraph V} {A B C : Fin 3 → Set V}
 private theorem dl {X Y : Set V} (h : Disjoint X Y) {x : V} (hx : x ∈ X) : x ∉ Y :=
   Set.disjoint_left.mp h hx
 
-/-- A path whose two ends are distinct has at least two vertices. -/
-theorem two_le_length_of_ends_ne {p : List V} {x y : V} (hp : IsPathFrom G p x y)
-    (hxy : x ≠ y) : 2 ≤ p.length := by
-  have hpos : 0 < p.length := path_length_pos hp.1
-  by_cases h2 : 2 ≤ p.length
-  · exact h2
-  · exfalso
-    obtain ⟨c, rfl⟩ := List.length_eq_one_iff.mp (by omega : p.length = 1)
-    have hx : c = x := Option.some.inj hp.2.1
-    have hy : c = y := Option.some.inj hp.2.2
-    exact hxy (hx.symm.trans hy)
-
 /-! ### `V(H)` -/
 
 /-- The vertex set of a hyperprism: the union of its nine sets. -/

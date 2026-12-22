@@ -58,7 +58,7 @@ private theorem endgame [Finite V] (G : SimpleGraph V) : HyperprismLocalOutcome 
         (by rw [hFe]; exact Set.empty_subset _)))
   · refine evenPrismOutcome_of_local_attachments hG hH ?_ hloc
     intro F hF hFne
-    rw [Set.nonempty_iff_ne_empty]
+    rw [← Set.ne_empty_iff_nonempty]
     intro hcon
     exact hemp ⟨F, hF, hFne, hcon⟩
 

@@ -7,10 +7,10 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.Cograph
 public import PaperLib.Combinatorics.StructuralDecomposition.Split
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 import Mathlib.Tactic.Lemma
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 /-!

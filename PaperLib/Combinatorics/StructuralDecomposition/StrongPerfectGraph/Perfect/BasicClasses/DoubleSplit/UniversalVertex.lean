@@ -224,7 +224,7 @@ private theorem colorable_card_add_one {W : Type*} {K : SimpleGraph W} {X : Set 
   classical
   obtain ⟨j0, hj0⟩ := hJne
   obtain ⟨mk, hmk_val⟩ :
-      ∃ mk : Fin n → {j : Fin n // j ∈ J}, ∀ j, j ∈ J → (mk j).1 = j := by
+      ∃ mk : Fin n → {j : Fin n // j ∈ J}, ∀ j, j ∈ J → (mk j).val = j := by
     refine ⟨fun j => if h : j ∈ J then ⟨j, h⟩ else ⟨j0, hj0⟩, ?_⟩
     intro j hj
     dsimp only
@@ -243,11 +243,11 @@ private theorem colorable_card_add_one {W : Type*} {K : SimpleGraph W} {X : Set 
     · simp
     · exact absurd (congrArg Sum.inr (Subsingleton.elim u v)) hne
   have hC : (K.induce X).Coloring ({j : Fin n // j ∈ J} ⊕ Unit) :=
-    SimpleGraph.Coloring.mk (fun x => Sum.map mk id (colu x.1)) (by
+    SimpleGraph.Coloring.mk (fun x => Sum.map mk id (colu x.val)) (by
       intro x y hxy
-      have hadj : K.Adj x.1 y.1 := SimpleGraph.induce_adj.mp hxy
-      exact hmapne _ _ (hcolu_mem x.1 x.2) (hcolu_mem y.1 y.2)
-        (hproper x.1 y.1 x.2 y.2 hadj))
+      have hadj : K.Adj x.val y.val := SimpleGraph.induce_adj.mp hxy
+      exact hmapne _ _ (hcolu_mem x.val x.property) (hcolu_mem y.val y.property)
+        (hproper x.val y.val x.property y.property hadj))
   have hcc := hC.colorable
   have hcard : Fintype.card ({j : Fin n // j ∈ J} ⊕ Unit) = J.card + 1 := by
     simp [Fintype.card_sum, Fintype.card_coe]
@@ -289,13 +289,13 @@ private theorem exists_clique_of_universal_vertex
     · exact hridx_c j
     · exact hridx_d j
   have hyy_inj : Function.Injective
-      (fun j : {x : Fin n // x ∈ J} => (⟨yy j.1, (hyy j.1 j.2).1⟩ : X)) := by
+      (fun j : {x : Fin n // x ∈ J} => (⟨yy j.val, (hyy j.val j.property).1⟩ : X)) := by
     intro j j' h
-    have hv : yy j.1 = yy j'.1 := congrArg Subtype.val h
-    have h1 := hyy_ridx j.1 j.2
-    have h2 := hyy_ridx j'.1 j'.2
+    have hv : yy j.val = yy j'.val := congrArg Subtype.val h
+    have h1 := hyy_ridx j.val j.property
+    have h2 := hyy_ridx j'.val j'.property
     exact Subtype.ext (Option.some_injective _ (by rw [← h1, ← h2, hv]))
-  set Y : Finset X := J.attach.image (fun j => (⟨yy j.1, (hyy j.1 j.2).1⟩ : X))
+  set Y : Finset X := J.attach.image (fun j => (⟨yy j.val, (hyy j.val j.property).1⟩ : X))
     with hY
   have hYcard : Y.card = J.card := by
     rw [hY, Finset.card_image_of_injective _ hyy_inj, Finset.card_attach]
@@ -303,7 +303,7 @@ private theorem exists_clique_of_universal_vertex
     intro u hu
     rw [hY] at hu
     obtain ⟨j, -, hju⟩ := Finset.mem_image.mp hu
-    exact ⟨j.1, j.2, by rw [← hju]⟩
+    exact ⟨j.val, j.property, by rw [← hju]⟩
   have hzY : (⟨z, hzX⟩ : X) ∉ Y := by
     intro hcon
     obtain ⟨j, hj, hzj⟩ := hYmem _ hcon

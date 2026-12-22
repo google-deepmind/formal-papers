@@ -285,12 +285,6 @@ theorem isSRung_of_enlarged_strip {A C B A' C' B' : Set V}
   · intro v hv hvB
     exact hlast v hv (hB v (hmem (List.mem_of_mem_dropLast hv)) hvB)
 
-/-- Reversing a strip does not change its vertex set. -/
-theorem stripVertices_reverseStrip_eq (S : Set V × Set V × Set V) :
-    stripVertices (reverseStrip S) = stripVertices S := by
-  obtain ⟨A, C, B⟩ := S
-  exact congrArg (· ∪ C) (Set.union_comm B A)
-
 /-- Let `G` be Berge with a maximal striation `(S, T)`, and let `F` lie off it with no neighbours in
 strips other than `Sᵢ`. Let `S₀` be `Sᵢ` or its reverse, and let `U` be a strip whose vertex set
 contains that of `S₀`, lies in it together with `F`, and contains a vertex of `F`. If `U` is
@@ -311,10 +305,10 @@ theorem false_of_larger_strip_of_maximal {m n : ℕ}
   · exact maximal_absurd hG hmax hF i hanti U hU hsub hsupport hrF hrU hp hc
   · apply maximal_absurd hG hmax hF i hanti (reverseStrip U)
       (isStrip_reverseStrip hU)
-    · simpa only [stripVertices_reverseStrip_eq] using hsub
-    · simpa only [stripVertices_reverseStrip_eq] using hsupport
+    · simpa only [stripVertices_reverseStrip] using hsub
+    · simpa only [stripVertices_reverseStrip] using hsupport
     · exact hrF
-    · simpa only [stripVertices_reverseStrip_eq] using hrU
+    · simpa only [stripVertices_reverseStrip] using hrU
     · intro j hpar
       exact (parallel_reverseStrip_left U (T j)).mpr
         (hc j ((coParallel_reverseStrip_left (S i) (T j)).mpr hpar))
@@ -350,8 +344,8 @@ theorem isStrip_insert_path_ends {A C B : Set V} (hS : IsStrip G (A, C, B))
     (hout : ∀ v ∈ R, v ∉ A ∪ B ∪ C) :
     IsStrip G (insert r A, C ∪ {v | v ∈ interior R}, insert s B) := by
   obtain ⟨hdAB, hdAC, hdBC, -, -, hcov⟩ := hS
-  have hr := mem_of_head?_eq_some hR.2.1
-  have hs := mem_of_getLast?_eq_some hR.2.2
+  have hr := List.mem_of_mem_head? hR.2.1
+  have hs := List.mem_of_mem_getLast? hR.2.2
   have hrout := hout r hr
   have hsout := hout s hs
   have hdisj : Disjoint (insert r A) (insert s B) ∧
@@ -509,7 +503,7 @@ theorem false_of_path_copying_both_rung_ends {m n : ℕ}
     intro j v hv
     exact hv.imp id (fun hv => hantiT j hv)
   apply maximal_absurd hG hmax hF i hantiS U hU
-    (r := r) (hrF := hRF r (mem_of_head?_eq_some hR.2.1))
+    (r := r) (hrF := hRF r (List.mem_of_mem_head? hR.2.1))
   · rw [hSi]
     intro v hv
     rcases hv with (hv | hv) | hv
@@ -519,9 +513,9 @@ theorem false_of_path_copying_both_rung_ends {m n : ℕ}
   · intro v hv
     rw [hSi]
     rcases hv with ((heq | hv) | (heq | hv)) | (hv | hv)
-    · exact Or.inr (heq ▸ hRF r (mem_of_head?_eq_some hR.2.1))
+    · exact Or.inr (heq ▸ hRF r (List.mem_of_mem_head? hR.2.1))
     · exact Or.inl (Or.inl (Or.inl hv))
-    · exact Or.inr (heq ▸ hRF s (mem_of_getLast?_eq_some hR.2.2))
+    · exact Or.inr (heq ▸ hRF s (List.mem_of_mem_getLast? hR.2.2))
     · exact Or.inl (Or.inl (Or.inr hv))
     · exact Or.inl (Or.inr hv)
     · exact Or.inr (hRF v (interior_subset hv))

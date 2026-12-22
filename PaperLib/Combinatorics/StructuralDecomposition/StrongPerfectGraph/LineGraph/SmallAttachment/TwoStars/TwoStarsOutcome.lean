@@ -15,6 +15,7 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGra
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoBranches.DistinctBranches
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.BranchBetweenStars
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.HolesOfDifferentParity
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.NonadjacentStars
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -53,7 +54,6 @@ private theorem no_parity_pair (hG : IsBerge G)
   obtain ⟨C, D, hC, hD, hne⟩ := hCD
   obtain ⟨u, hu⟩ := hG.even_of_isHoleList hC
   obtain ⟨v, hv⟩ := hG.even_of_isHoleList hD
-  simp only [holeLength] at hu hv
   omega
 
 variable (h : StarStarContext G m J n H K φ N F P p₁ p₂ c₁ c₂)
@@ -70,7 +70,7 @@ private theorem nonadjacent
     exact hnb ⟨[c₁, c₂], StarStarContext.isBranch_pair h (StarStarContext.adj_of_mem_star_inter h
         ⟨hx₁, hx₂⟩), by simp, by simp⟩
   have key : ¬ ((∃ x ∈ N c₁, ¬ G.Adj p₁ x) ∨ (∃ x ∈ N c₂, ¬ G.Adj p₂ x)) := fun hB =>
-    no_parity_pair (StarStarContext.berge h) (holes_of_nonadjacent_stars h hnb hB)
+    no_parity_pair (StarStarContext.berge h) (holes_of_no_branch_between_stars h hnb hB)
   push Not at key
   refine Or.inl ⟨c₁, c₂, hnb, key.1, key.2, ?_⟩
   intro x hx y hy ha
@@ -97,7 +97,7 @@ private theorem outcome_reverse_of_not_adj_first_end {V : Type*} {G : SimpleGrap
   -- to the reversed path
   push Not at hA₁
   have hX₁ : {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,
-      (φ ⟨e, he⟩ : V) ∈ attachments G (F \ {p₁}) K} ⊆ incidentEdges H c₂ := by
+      (φ ⟨e, he⟩ : V) ∈ attachments G (F \ {p₁}) K} ⊆ H.incidenceSet c₂ := by
     rintro e ⟨he, hatt⟩
     apply (image_mem_iff (φ := φ) he).mp
     rw [← StarStarContext.star_eq h c₂]
@@ -189,7 +189,7 @@ private theorem adjacent {q : List (Fin n)}
             exact absurd ((hinter₁ y hm).symm.trans (hinter₂ y hm)) hrr
     · push Not at hA₂
       have hX₁ : {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,
-          (φ ⟨e, he⟩ : V) ∈ attachments G (F \ {p₂}) K} ⊆ incidentEdges H c₁ := by
+          (φ ⟨e, he⟩ : V) ∈ attachments G (F \ {p₂}) K} ⊆ H.incidenceSet c₁ := by
         rintro e ⟨he, hatt⟩
         apply (image_mem_iff (φ := φ) he).mp
         rw [← StarStarContext.star_eq h c₁]
@@ -218,9 +218,9 @@ theorem pathAttachmentOutcome_or_reverse_of_branch_vertices
     (hready : IsNonlocalAttachmentPath G m J n H K φ N F P p₁ p₂)
     (hc₁ : c₁ ∈ branchVertices H) (hc₂ : c₂ ∈ branchVertices H)
     (hX₁ : {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,
-        (↑(φ ⟨e, he⟩) : V) ∈ attachments G (F \ {p₂}) K} ⊆ incidentEdges H c₁)
+        (↑(φ ⟨e, he⟩) : V) ∈ attachments G (F \ {p₂}) K} ⊆ H.incidenceSet c₁)
     (hX₂ : {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,
-        (↑(φ ⟨e, he⟩) : V) ∈ attachments G (F \ {p₁}) K} ⊆ incidentEdges H c₂) :
+        (↑(φ ⟨e, he⟩) : V) ∈ attachments G (F \ {p₁}) K} ⊆ H.incidenceSet c₂) :
     PathAttachmentOutcome G n H K φ N P p₁ p₂ ∨
       PathAttachmentOutcome G n H K φ N P.reverse p₂ p₁ := by
   classical

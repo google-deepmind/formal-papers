@@ -8,7 +8,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominantVertices
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
 
@@ -85,8 +87,8 @@ theorem index_of_rho (hext : IsBranchExtension H₀ c₁ c₂ D rho q') (c : W) 
   · rcases Nat.lt_or_ge j (q'.length - 1) with hlt | hge
     · exfalso
       obtain ⟨k, rfl⟩ : ∃ k, j = k + 1 := ⟨j - 1, by omega⟩
-      have hint : q'[k + 1]'hj ∈ trackInterior q' :=
-        mem_trackInterior_getElem q' k
+      have hint : q'[k + 1]'hj ∈ interior q' :=
+        getElem_succ_mem_interior q' k
             (by omega)
       exact hext.notMem_range _ (hjc ▸ hint) ⟨c, rfl⟩
     · have hjeq : j = q'.length - 1 := by omega

@@ -15,7 +15,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.EdgeParity.Lines
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.EdgeParity.OddLine
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Parity of complete edges between two complete sets
@@ -83,7 +82,7 @@ private theorem not_unique_YComplete [Finite V] {G : SimpleGraph V} {Y : Set V} 
 /-- If a maximal subpath `q` of `p` with no `Y`-complete internal vertex has a non-`Y`-complete
 end, that end must be the corresponding end of `p`. -/
 private theorem maximal_slice_ends {G : SimpleGraph V} {Y : Set V} {p q : List V} {i j : ℕ}
-    (hp : IsPathList G p) (hij : i < j) (hj : j < p.length)
+    (hij : i < j) (hj : j < p.length)
     (hqs' : q = (p.drop i).take (j - i + 1)) (hql : q.length = j - i + 1)
     (hIint : ∀ (k : ℕ) (hk : k < p.length), i < k → k < j → ¬ VertexComplete G (p[k]'hk) Y)
     (hqmax : ∀ r : List V, r <:+: p →
@@ -103,7 +102,7 @@ private theorem maximal_slice_ends {G : SimpleGraph V} {Y : Set V} {p q : List V
         ¬ VertexComplete G w Y := by
       intro w hw
       obtain ⟨k, hk, h1, h2', rfl⟩ :=
-        (mem_interior_slice_iff hp (by omega : i - 1 < j) hj).mp hw
+        (mem_interior_slice_iff _ (le_of_lt (by omega : i - 1 < j)) hj).mp hw
       rcases Nat.lt_or_ge i k with hlt | hge
       · exact hIint k hk hlt h2'
       · have hki : k = i := by omega
@@ -120,7 +119,7 @@ private theorem maximal_slice_ends {G : SimpleGraph V} {Y : Set V} {p q : List V
         ¬ VertexComplete G w Y := by
       intro w hw
       obtain ⟨k, hk, h1, h2', rfl⟩ :=
-        (mem_interior_slice_iff hp (by omega : i < j + 1) hj1).mp hw
+        (mem_interior_slice_iff _ (le_of_lt (by omega : i < j + 1)) hj1).mp hw
       rcases Nat.lt_or_ge k j with hlt | hge
       · exact hIint k hk h1 hlt
       · have hkj : k = j := by omega
@@ -296,8 +295,10 @@ private theorem line_parity [Finite V]
   have hIint : ∀ (k : ℕ) (hk : k < p.length), i < k → k < j →
       ¬ VertexComplete G (p[k]'hk) Y := fun k hk h1 h2' hc =>
     hqint (p[k]'hk)
-      (by rw [hqs']; exact (mem_interior_slice_iff hp hij hj).mpr ⟨k, hk, h1, h2', rfl⟩) hc
-  obtain ⟨end_left, end_right⟩ := maximal_slice_ends hp hij hj hqs' hql hIint hqmax
+      (by
+          rw [hqs'];
+              exact (mem_interior_slice_iff _ (le_of_lt hij) hj).mpr ⟨k, hk, h1, h2', rfl⟩) hc
+  obtain ⟨end_left, end_right⟩ := maximal_slice_ends hij hj hqs' hql hIint hqmax
   by_cases hca : VertexComplete G (p[i]'hi) Y <;> by_cases hcb : VertexComplete G (p[j]'hj) Y
   · have hev := line_even_of_both_ends_YComplete G hG5 X Y hXY hXa hYa
       hcompl p p₁ pₙ hp hpXY hn hhead hlast hXuniq i j (by omega) hj hIint hca hcb

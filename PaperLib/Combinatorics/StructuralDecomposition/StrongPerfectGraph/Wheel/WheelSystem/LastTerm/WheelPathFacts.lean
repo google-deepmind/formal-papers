@@ -83,8 +83,8 @@ theorem WheelPathHypotheses.even [Finite V] {G : SimpleGraph V} {X Y : Set V} {P
     simpa only [hfirst, hlast] using hh
   rcases complete_edge_or_short_of_odd_path G hG P a b h.isPathFrom hodd X
       (fun v hv hvP => (h.notMem v hvP).1 hv) h.anticonnectedSet_X
-      ((h.vertexComplete_iff a (mem_of_head?_eq_some h.isPathFrom.2.1)).mpr (Or.inl rfl))
-      ((h.vertexComplete_iff b (mem_of_getLast?_eq_some h.isPathFrom.2.2)).mpr (Or.inr rfl)) with
+      ((h.vertexComplete_iff a (List.mem_of_mem_head? h.isPathFrom.2.1)).mpr (Or.inl rfl))
+      ((h.vertexComplete_iff b (List.mem_of_mem_getLast? h.isPathFrom.2.2)).mpr (Or.inr rfl)) with
     ⟨u, hu, v, hv, huv, huX, hvX⟩ | hshort
   · rcases (h.vertexComplete_iff u hu).mp huX with rfl | rfl <;>
       rcases (h.vertexComplete_iff v hv).mp hvX with he | he

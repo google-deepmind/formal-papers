@@ -241,7 +241,7 @@ private theorem inF10_compl : InF10 Gᶜ ↔ InF10 G := by
 in terms of `G`.  The missing content is the second conjunct: `InF11 G` bounds the
 *antiholes* of `G`, `InF11 Gᶜ` bounds its *holes*. -/
 theorem inF11_compl_iff :
-    InF11 Gᶜ ↔ (InF10 G ∧ ∀ c : List V, IsHoleList G c → holeLength c = 4) := by
+    InF11 Gᶜ ↔ (InF10 G ∧ ∀ c : List V, IsHoleList G c → c.length = 4) := by
   simp only [InF11, IsAntiholeList, compl_compl, inF10_compl]
 
 end Classes

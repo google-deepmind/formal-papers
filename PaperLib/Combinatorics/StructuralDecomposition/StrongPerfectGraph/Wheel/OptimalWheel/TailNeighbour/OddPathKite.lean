@@ -13,7 +13,6 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AntipathParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathSplice
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.OddPathCompleteEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.CompleteEdgeParity
@@ -24,7 +23,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.O
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.ParityFunction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # An odd path would give a kite
@@ -134,7 +132,7 @@ private theorem spliced_tail_path_facts {V : Type*} {G : SimpleGraph V}
   have hQpath : IsPathFrom G ([z, y] ++ u ++ P.tail) z p :=
     spliced_tail_isPathFrom hAconn ha hb hab hzA hcon hpath huNonnil hun huAanti hP hPsub
   obtain ⟨S, hpre⟩ := huPre
-  obtain ⟨w, hTfrom, hwC, -⟩ := tail_exists_end hT
+  obtain ⟨w, hTfrom, hwC, -⟩ := IsTail.exists_end hT
   have hznotu : z ∉ u := fun h =>
     (List.nodup_cons.mp hpath.nodup).1 (List.mem_cons_of_mem _ h)
   have huNotYMem : ∀ v ∈ u, v ∉ Y := by
@@ -142,8 +140,8 @@ private theorem spliced_tail_path_facts {V : Type*} {G : SimpleGraph V}
     have hvT : v ∈ T := by rw [← hpre]; simp [hv]
     have hvz : v ≠ z := fun hvz => hznotu (hvz ▸ hv)
     by_cases hvw : v = w
-    · exact wheel_rim_notMem_hub (tail_isWheel hT) w hwC (hvw ▸ hvY)
-    · exact (tail_interior hT v
+    · exact IsWheel.notMem (IsTail.isWheel hT) w hwC (hvw ▸ hvY)
+    · exact (IsTail.interior_notMem hT v
         ((mem_interior_iff_of_pathFrom hTfrom).mpr ⟨hvT, hvz, hvw⟩)).1 hvY
   obtain ⟨y', R', hTspec, -, -, -, -, -, -, -, -, -, hyNotY', hyNC'⟩ := tail_snd_spec hT
   have hyy : y = y' :=
@@ -152,7 +150,7 @@ private theorem spliced_tail_path_facts {V : Type*} {G : SimpleGraph V}
   have hyNC : ¬ VertexComplete G y Y := hyy ▸ hyNC'
   have hPnotY : ∀ v ∈ P, v ∉ Y := fun v hv hvY =>
     if hvp : v = p then G.irrefl (hp p (hvp ▸ hvY))
-    else if hvun : v = un then huNotYMem un (mem_of_getLast?_eq_some hun) (hvun ▸ hvY)
+    else if hvun : v = un then huNotYMem un (List.mem_of_mem_getLast? hun) (hvun ▸ hvY)
     else Set.disjoint_left.mp hAY (hPsub v hv hvun) hvY
   have hYoutside : Y ⊆ {v : V | v ∈ ([z, y] ++ u ++ P.tail)}ᶜ := fun v hvY hvQ => by
     simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hvQ
@@ -230,7 +228,7 @@ private theorem kite_of_length_three_tail_path {V : Type*} [Finite V] {G : Simpl
     (hL : IsAntipathFrom G L y un) (hLodd : Odd (pathLength L))
     (hLint : ∀ w ∈ interior L, w ∈ Y) : False := by
   classical
-  have hw : IsWheel G C Y := tail_isWheel hT
+  have hw : IsWheel G C Y := IsTail.isWheel hT
   have hyun : G.Adj y un := by have h := path_adj_succ hpath (i := 1) (by simp); simpa using h
   have hcover : ∀ w : V, VertexComplete G w Y → G.Adj w y ∨ G.Adj w un := by
     intro w hwY
@@ -247,7 +245,7 @@ private theorem kite_of_length_three_tail_path {V : Type*} [Finite V] {G : Simpl
   obtain ⟨S, hpre⟩ := huPre
   have hunT : un ∈ T := by rw [← hpre]; simp
   have hunz : un ≠ z := fun huz => (List.nodup_cons.mp hpath.nodup).1 (by simp [huz])
-  obtain ⟨hun0avoid, hun1avoid⟩ := tail_avoids hT un hunT
+  obtain ⟨hun0avoid, hun1avoid⟩ := IsTail.ne_of_mem hT un hunT
   have hunNotC : un ∉ C := fun hunC => by
     have hunA₀ : un ∈ A₀ := by
       rw [hA₀]
@@ -276,7 +274,7 @@ private theorem kite_of_length_three_tail_path {V : Type*} [Finite V] {G : Simpl
     · exact ⟨haC, huna⟩
     · exact ⟨hbC, hunb⟩
   have hopp : OppositeWheelParity G C Y a b :=
-    ⟨hab, haC, hbC, not_sameWheelParity_of_edgeComplete (wheel_isHoleList hw)
+    ⟨hab, haC, hbC, not_sameWheelParity_of_edgeComplete (IsWheel.isHoleList hw)
       (even_cycCount_of_wheel hBerge hw) haC hbC ⟨habAdj, haY, hbY⟩⟩
   rcases (rim_neighbours_of_opposite_parity G hF6 C Y hw un
       hunNotC hunNotY hunNC a b huna hunb hopp).2 with htwo | hthree | hwplus
@@ -343,7 +341,7 @@ theorem not_odd_of_path_from_segment_end
       (fun v hv => hcon v (Or.inl hv)) hzY hAY hpath huPre huNonnil hun huAanti huNotY
       hP hPsub hp hPunique hPpos
   rcases complete_edge_or_short_of_odd_path G hF5 ([z, y] ++ u ++ P.tail) z p hQpath hodd Y
-      hYoutside (wheel_hub_anticonnected (tail_isWheel hT)) hzY hp with
+      hYoutside (IsWheel.anticonnected (IsTail.isWheel hT)) hzY hp with
       hedge | ⟨hQ3, c, d, hint, L, hL, hLodd, hLint⟩
   · exact hnoedge hedge
   · have huLen : u.length = 1 := by
@@ -353,7 +351,7 @@ theorem not_odd_of_path_from_segment_end
     obtain ⟨un', rfl⟩ := List.length_eq_one_iff.mp huLen
     have hun' : un' = un := by simpa using hun
     subst un'
-    obtain ⟨p₀, p₁, rfl⟩ := length_eq_two hPlen
+    obtain ⟨p₀, p₁, rfl⟩ := List.length_eq_two.mp hPlen
     have hp₀ : p₀ = un := by simpa using hP.2.1
     have hp₁ : p₁ = p := by simpa using hP.2.2
     subst p₀; subst p₁

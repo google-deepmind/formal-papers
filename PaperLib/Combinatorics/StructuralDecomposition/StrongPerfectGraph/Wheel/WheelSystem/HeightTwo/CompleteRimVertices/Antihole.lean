@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AntipathParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
@@ -136,7 +137,7 @@ private theorem exists_antipath_x2_to_interior {G : SimpleGraph V} {z : V} {A₀
     · exact hwends.2.2 he
   have h2n : ∃ a ∈ ({x 0, x 1} : Set V), ¬ G.Adj (x 2) a := by
     have hn := hws.not_vertexComplete 2 (by omega) (by omega)
-    rw [show (2 : ℕ) - 1 = 1 from rfl, wheelSystemX_one_eq_pair] at hn
+    rw [show (2 : ℕ) - 1 = 1 from rfl, wheelSystemX_one] at hn
     simpa only [VertexComplete, not_forall, exists_prop] using hn
   have hwn : ∃ a ∈ ({x 0, x 1} : Set V), ¬ G.Adj w a := by
     by_cases h0 : G.Adj w (x 0)
@@ -205,7 +206,7 @@ theorem vertexComplete_z_of_interior_complete [Finite V] {G : SimpleGraph V} (hG
   have hS : IsAntipathFrom G (y :: (R ++ [z])) y z := by
     apply isPathFrom_cons_concat hR
     · exact ⟨hyx2, fun h => h2y h.symm⟩
-    · exact ⟨fun he => hzP (he ▸ hwP), wheelSystemA_no_z w (hPint w hw)⟩
+    · exact ⟨fun he => hzP (he ▸ hwP), wheelSystemA_no_nbr (hPint w hw)⟩
     · exact fun h => h.2 hyz
     · exact hyz.ne
     · exact hyR
@@ -237,8 +238,8 @@ theorem vertexComplete_z_of_interior_complete [Finite V] {G : SimpleGraph V} (hG
   have hrX := hRint r hr
   have hrP : r ∈ P := by
     rcases hrX with he | he
-    · rw [he]; exact mem_of_head?_eq_some hP.2.1
-    · rw [he]; exact mem_of_getLast?_eq_some hP.2.2
+    · rw [he]; exact List.mem_of_mem_head? hP.2.1
+    · rw [he]; exact List.mem_of_mem_getLast? hP.2.2
   have hwr : w ≠ r := fun he => hwX (he ▸ hrX)
   apply false_of_antihole_meets_hole hF6 hyz.symm hQ hQint hS
     (by simp only [List.length_cons, List.length_append]; omega)
@@ -246,8 +247,8 @@ theorem vertexComplete_z_of_interior_complete [Finite V] {G : SimpleGraph V} (hG
     (c₀ := z) (c₁ := w) (c₂ := r)
     (fun he => hzP (he ▸ hwP)) (fun he => hzP (he ▸ hrP)) hwr
     List.mem_cons_self (List.mem_cons_of_mem _ hwP) (List.mem_cons_of_mem _ hrP)
-  · exact List.mem_append_left _ (mem_of_head?_eq_some hQ.2.1)
-  · rw [hSint]; exact List.mem_append_right _ (mem_of_getLast?_eq_some hR.2.2)
+  · exact List.mem_append_left _ (List.mem_of_mem_head? hQ.2.1)
+  · rw [hSint]; exact List.mem_append_right _ (List.mem_of_mem_getLast? hR.2.2)
   · rw [hSint]; exact List.mem_append_right _ (interior_subset hr)
 
 end PaperLib.PerfectGraph

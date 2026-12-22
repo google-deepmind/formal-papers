@@ -114,7 +114,7 @@ theorem even_tail_of_last_complete (G : SimpleGraph V) (z : V) (c :
   · refine ⟨by omega, ?_⟩
     rw [hlastidx]
     exact (c.core.vertexComplete_Y_iff _
-      (mem_of_getLast?_eq_some c.core.isPathFrom.getLast?_eq)).mpr rfl
+      (List.mem_of_mem_getLast? c.core.isPathFrom.getLast?_eq)).mpr rfl
   · intro k hik _ hk
     by_contra hn
     exact hlast k (by omega) hk

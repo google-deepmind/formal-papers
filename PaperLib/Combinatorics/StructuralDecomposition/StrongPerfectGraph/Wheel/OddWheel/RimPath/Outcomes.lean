@@ -111,7 +111,7 @@ private theorem bullet_one [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
     G.Adj a b ∧ VertexComplete G a Y ∧ VertexComplete G b Y := by
   classical
   have hC : IsHoleList G C := hw.isHoleList
-  have hn6 : 6 ≤ C.length := hw.six_le_holeLength
+  have hn6 : 6 ≤ C.length := hw.six_le_length
   have hn : 0 < C.length := by omega
   have heven : Even (cycCount G Y C C.length) := even_cycCount_of_wheel hBerge hw
   have hnd : C.Nodup := hC.2.1
@@ -405,7 +405,7 @@ private theorem bullet_two [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
       ∀ u ∈ C, G.Adj v u → u ≠ p₁ → u ≠ p₂ → u ≠ p₃ → SameWheelParity G C Y u p₁ := by
   classical
   have hC : IsHoleList G C := hw.isHoleList
-  have hn6 : 6 ≤ C.length := hw.six_le_holeLength
+  have hn6 : 6 ≤ C.length := hw.six_le_length
   have hn : 0 < C.length := by omega
   have hnd : C.Nodup := hC.2.1
   have heven : Even (cycCount G Y C C.length) := even_cycCount_of_wheel hBerge hw
@@ -503,15 +503,15 @@ private theorem wheel_of_two_arcs [Finite V] {G : SimpleGraph V} (hBerge : IsBer
     (hns' : CycVert G ({v} : Set V) C (base + s'))
     (hne' : CycVert G ({v} : Set V) C (base + e'))
     (hopp1 : OppositeWheelParity G C Y (C[(base + s) % C.length]'(Nat.mod_lt _ (by
-      have := hw.six_le_holeLength; omega)))
-      (C[(base + e) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_holeLength; omega))))
+      have := hw.six_le_length; omega)))
+      (C[(base + e) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_length; omega))))
     (hopp2 : OppositeWheelParity G C Y (C[(base + s') % C.length]'(Nat.mod_lt _ (by
-      have := hw.six_le_holeLength; omega)))
-      (C[(base + e') % C.length]'(Nat.mod_lt _ (by have := hw.six_le_holeLength; omega)))) :
+      have := hw.six_le_length; omega)))
+      (C[(base + e') % C.length]'(Nat.mod_lt _ (by have := hw.six_le_length; omega)))) :
     IsWheel G C (Y ∪ {v}) := by
   classical
   have hC : IsHoleList G C := hw.isHoleList
-  have hlen6 : 6 ≤ holeLength C := hw.six_le_holeLength
+  have hlen6 : 6 ≤ C.length := hw.six_le_length
   have hn6 : 6 ≤ C.length := hlen6
   have hn : 0 < C.length := by omega
   have hYanti : AnticonnectedSet G Y := hw.anticonnected
@@ -591,7 +591,7 @@ private theorem bullet_three [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
     IsWheel G C (Y ∪ {v}) := by
   classical
   have hC : IsHoleList G C := hw.isHoleList
-  have hn6 : 6 ≤ C.length := hw.six_le_holeLength
+  have hn6 : 6 ≤ C.length := hw.six_le_length
   have hn : 0 < C.length := by omega
   obtain ⟨b₀, hb₀lt, hb₀eq⟩ := exists_offset_getElem_eq hC hn 0 hx₁.1
   obtain ⟨o₂, ho₂lt, ho₂eq⟩ := exists_offset_getElem_eq hC hn b₀ hx₂.1
@@ -675,7 +675,7 @@ private theorem second_assertion [Finite V] {G : SimpleGraph V} (hBerge : IsBerg
       IsWheel G C (Y ∪ {v}) := by
   classical
   have hC : IsHoleList G C := hw.isHoleList
-  have hn6 : 6 ≤ C.length := hw.six_le_holeLength
+  have hn6 : 6 ≤ C.length := hw.six_le_length
   have heven : Even (cycCount G Y C C.length) :=
     even_cycCount_of_wheel hBerge hw
   obtain ⟨π, hπ2, hπ⟩ := exists_parity_function hC heven

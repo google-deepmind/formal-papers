@@ -20,7 +20,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.H
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.Symmetry
 import Mathlib.Data.Fintype.Perm
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # An even attachment path gives a bigger hyperprism
@@ -197,7 +196,7 @@ private theorem evenDirectAtZero
       · exact Or.inr ⟨hzf, hz.2.1⟩
       · exact absurd (List.mem_singleton.mp hzx) hz.2.2
   have hbigSwap := biggerHyperprism_of_path_extension G B A C (isHyperprism_swap hH) f.reverse fn
-    (List.mem_reverse.mpr (mem_of_getLast?_eq_some hf.2.2))
+    (List.mem_reverse.mpr (List.mem_of_mem_getLast? hf.2.2))
     (fun z hz hmem => hfout z (List.mem_reverse.mp hz) (by rwa [hyperVerts_swap] at hmem))
     (fun k hk b hb => by
       apply hcompFn b
@@ -372,7 +371,7 @@ private theorem biggerHyperprism_of_regroup_even_path {V : Type*}
       · exact Or.inr ⟨h, hz.2.1⟩
       · exact absurd (List.mem_singleton.mp h) hz.2.2
   have hbigPerm := biggerHyperprism_of_path_extension G (fun r => Areg (σ r))
-    (fun r => Breg (σ r)) (fun r => Creg (σ r)) hHperm f f₁ (mem_of_head?_eq_some hf.2.1)
+    (fun r => Breg (σ r)) (fun r => Creg (σ r)) hHperm f f₁ (List.mem_of_mem_head? hf.2.1)
     (fun z hz hmem => hfout z hz (by rwa [hyperVerts_perm, hyperVerts_regroup hH hs] at hmem))
     (fun r hr a ha => by
       rcases fin3_cases r with rfl | rfl | rfl

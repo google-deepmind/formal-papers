@@ -176,7 +176,7 @@ private theorem optimal_with_same_traversal [Finite V] [Finite U]
         ∃ z ∈ attachments G F (stripSystemVertices J S), z ∈ L) := by
     by_cases hne : (attachments G F (stripSystemVertices J S) ∩ S i j).Nonempty
     · obtain ⟨z, hzX, hzS⟩ := hne
-      obtain ⟨L, hL, hzL⟩ := exists_uvRung_of_mem_strip hSN hij hzS
+      obtain ⟨L, hL, hzL⟩ := IsJStripSystem.exists_rung hSN _ _ hij _ hzS
       exact ⟨L, hL, fun _ => ⟨z, hzX, hzL⟩⟩
     · exact ⟨R i j, hR.1 i j hij, fun hc => absurd hc hne⟩
   obtain ⟨R', hR', hR'ij, hR'eq⟩ :=
@@ -201,7 +201,7 @@ private theorem optimal_with_same_traversal [Finite V] [Finite U]
     · have hXij : (attachments G F (stripSystemVertices J S) ∩ S i j).Nonempty := by
         rcases Sym2.eq_iff.mp hs with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
         · exact hXuv
-        · rwa [strip_symm hSN huv] at hXuv
+        · rwa [IsJStripSystem.symm hSN _ _ huv] at hXuv
       obtain ⟨z, hzX, hzL⟩ := hLX hXij
       rcases Sym2.eq_iff.mp hs with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       · exact ⟨z, hzX, by rw [hR'ij]; exact hzL⟩

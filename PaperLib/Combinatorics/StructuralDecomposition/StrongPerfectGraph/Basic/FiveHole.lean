@@ -93,7 +93,7 @@ theorem five_hole_absurd {G : SimpleGraph V} (hB : IsBerge G) {x y z w t : V}
     (n1 : ¬ G.Adj x z) (n2 : ¬ G.Adj x w) (n3 : ¬ G.Adj y w) (n4 : ¬ G.Adj y t)
     (n5 : ¬ G.Adj z t) : False := by
   have h := hB.even_of_isHoleList (isHoleList_five hnd e1 e2 e3 e4 e5 n1 n2 n3 n4 n5)
-  have h5 : holeLength ([x, y, z, w, t] : List V) = 5 := by simp [holeLength]
+  have h5 : ([x, y, z, w, t] : List V).length = 5 := by simp
   rw [h5] at h
   exact (by decide : ¬ Even 5) h
 

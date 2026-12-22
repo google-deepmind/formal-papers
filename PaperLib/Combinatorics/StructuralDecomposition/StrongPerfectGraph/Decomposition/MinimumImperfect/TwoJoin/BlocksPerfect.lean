@@ -18,7 +18,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decompo
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.CliqueNumber
 import Mathlib.Tactic.Lemma
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Perfection across a 2-join
@@ -145,7 +144,7 @@ private lemma one_add_card_le_of_single_marker {V : Type*} [Finite V] {F : Simpl
     1 + D.card ≤ n := by
   by_cases hDempty : D = ∅
   · rw [hDempty]; simp only [Finset.card_empty, add_zero]; omega
-  · obtain ⟨d₀, hd₀⟩ := Finset.nonempty_iff_ne_empty.mpr hDempty
+  · obtain ⟨d₀, hd₀⟩ := Finset.ne_empty_iff_nonempty.mp hDempty
     rcases hDsub d₀ hd₀ with ⟨hma, -⟩ | ⟨hmb, -⟩
     · have hDA : (↑D : Set V) ⊆ A ∩ S := fun d hd => by
         rcases hDsub d hd with ⟨-, hdA⟩ | ⟨hmb, -⟩
@@ -246,8 +245,8 @@ private theorem glue_colorings {V : Type*}
     · exact absurd h hx
     · exact h
   refine ⟨SimpleGraph.Coloring.mk
-    (fun v : ↥S => if h : (v : V) ∈ X₁ then col₁ ⟨(v : V), ⟨h, v.2⟩⟩
-      else col₂ ⟨(v : V), ⟨hmem (v : V) h, v.2⟩⟩) ?_⟩
+    (fun v : ↥S => if h : (v : V) ∈ X₁ then col₁ ⟨(v : V), ⟨h, v.property⟩⟩
+      else col₂ ⟨(v : V), ⟨hmem (v : V) h, v.property⟩⟩) ?_⟩
   intro u v huv
   have hadj : F.Adj (u : V) (v : V) := huv
   by_cases hu : (u : V) ∈ X₁ <;> by_cases hv : (v : V) ∈ X₁
@@ -256,17 +255,17 @@ private theorem glue_colorings {V : Type*}
   · simp only [dite_eq_left hu, dite_eq_right hv]
     intro hcol
     rcases (hcross _ hu _ (hmem _ hv)).mp hadj with ⟨huA, hvA⟩ | ⟨huB, hvB⟩
-    · exact Set.disjoint_left.mp hA ⟨⟨(u : V), ⟨hu, u.2⟩⟩, huA, rfl⟩
-        ⟨⟨(v : V), ⟨hmem _ hv, v.2⟩⟩, hvA, hcol.symm⟩
-    · exact Set.disjoint_left.mp hB ⟨⟨(u : V), ⟨hu, u.2⟩⟩, huB, rfl⟩
-        ⟨⟨(v : V), ⟨hmem _ hv, v.2⟩⟩, hvB, hcol.symm⟩
+    · exact Set.disjoint_left.mp hA ⟨⟨(u : V), ⟨hu, u.property⟩⟩, huA, rfl⟩
+        ⟨⟨(v : V), ⟨hmem _ hv, v.property⟩⟩, hvA, hcol.symm⟩
+    · exact Set.disjoint_left.mp hB ⟨⟨(u : V), ⟨hu, u.property⟩⟩, huB, rfl⟩
+        ⟨⟨(v : V), ⟨hmem _ hv, v.property⟩⟩, hvB, hcol.symm⟩
   · simp only [dite_eq_right hu, dite_eq_left hv]
     intro hcol
     rcases (hcross _ hv _ (hmem _ hu)).mp hadj.symm with ⟨hvA, huA⟩ | ⟨hvB, huB⟩
-    · exact Set.disjoint_left.mp hA ⟨⟨(v : V), ⟨hv, v.2⟩⟩, hvA, rfl⟩
-        ⟨⟨(u : V), ⟨hmem _ hu, u.2⟩⟩, huA, hcol⟩
-    · exact Set.disjoint_left.mp hB ⟨⟨(v : V), ⟨hv, v.2⟩⟩, hvB, rfl⟩
-        ⟨⟨(u : V), ⟨hmem _ hu, u.2⟩⟩, huB, hcol⟩
+    · exact Set.disjoint_left.mp hA ⟨⟨(v : V), ⟨hv, v.property⟩⟩, hvA, rfl⟩
+        ⟨⟨(u : V), ⟨hmem _ hu, u.property⟩⟩, huA, hcol⟩
+    · exact Set.disjoint_left.mp hB ⟨⟨(v : V), ⟨hv, v.property⟩⟩, hvB, rfl⟩
+        ⟨⟨(u : V), ⟨hmem _ hu, u.property⟩⟩, huB, hcol⟩
   · simp only [dite_eq_right hu, dite_eq_right hv]
     exact col₂.valid hadj
 
@@ -290,7 +289,7 @@ private theorem palette_empty {V : Type*} {F : SimpleGraph V} {n : ℕ} {X S C :
   rw [Set.image_eq_empty]
   rw [Set.eq_empty_iff_forall_notMem]
   rintro v hv
-  have : (v : V) ∈ C ∩ S := ⟨hv, v.2.2⟩
+  have : (v : V) ∈ C ∩ S := ⟨hv, v.property.2⟩
   rw [hC] at this
   exact this
 
@@ -465,8 +464,8 @@ private theorem side_palette_interface {V : Type*} [Finite V] {F : SimpleGraph V
             min (F.induce (A ∩ (X ∩ S))).cliqueNum (F.induce (B ∩ (X ∩ S))).cliqueNum)) := by
   have hPX : Disjoint X {v : V | v ∈ Q} :=
     Set.disjoint_left.mpr fun x hx hx2 => Set.disjoint_left.mp hsides hx (hQY x hx2)
-  have ha'Q : a' ∈ Q := mem_of_head?_eq_some hQ.head?_eq
-  have hb'Q : b' ∈ Q := mem_of_getLast?_eq_some hQ.getLast?_eq
+  have ha'Q : a' ∈ Q := List.mem_of_mem_head? hQ.head?_eq
+  have hb'Q : b' ∈ Q := List.mem_of_mem_getLast? hQ.getLast?_eq
   have hpA : ∀ x ∈ X, F.Adj a' x ↔ x ∈ A := fun x =>
     adj_iff_of_cross hcross (hQY a' ha'Q) ha' (fun h => hab' ((hBmem a' ha'Q).mp h))
   have hpB : ∀ x ∈ X, F.Adj b' x ↔ x ∈ B := fun x =>

@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Trajectory.TrajectoryAntipath
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -135,7 +136,7 @@ private theorem false_of_long_banister_no_complete_edge [Finite V]
   have hR3 : 3 ≤ pathLength R := by obtain ⟨m, hm⟩ := hRodd; omega
   have hRlen : R.length = pathLength R + 1 := length_eq_pathLength_add_one hR.isPathFrom.1
   obtain ⟨a₁, ha₁A⟩ := hS.nonempty.1
-  obtain ⟨b₂, hb₂B, ha₁b₂⟩ := exists_right_nonneighbor hS ha₁A
+  obtain ⟨b₂, hb₂B, ha₁b₂⟩ := exists_nonneighbour_in_B hS ha₁A
   have ha₁ne : a₁ ≠ b₂ := fun he => Set.disjoint_left.mp hS.disjoint.1 ha₁A (he ▸ hb₂B)
   have ha₁a : G.Adj a₁ a := (hR.isLeftStar.complete a₁ ha₁A).symm
   have hb₂b : G.Adj b₂ b := (hR.isRightStar.complete b₂ hb₂B).symm

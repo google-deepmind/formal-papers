@@ -14,7 +14,6 @@ import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.TypeStar
 import Aesop.Frontend.Tactic
 import Aesop.Main
-import Cslib.Tactic.Membership
 
 /-!
 # The induction in Dirac's theorem

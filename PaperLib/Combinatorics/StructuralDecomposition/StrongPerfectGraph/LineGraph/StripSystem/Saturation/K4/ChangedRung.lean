@@ -138,8 +138,10 @@ theorem pathLength_changed_rung_eq_zero [Finite U]
   have hsbd_ad : s(b, d) ≠ s(a, d) := by simp [hab.ne', had.ne', hbd.ne]
   have htout : ∀ v, v = c ∨ v = d → r b a ∉ R' a v := by
     rintro v (hv | hv) hx <;> subst v
-    · exact Set.disjoint_left.mp (strip_disjoint hSN hab hac hsab_ac) htS (h'.sub a c hac _ hx)
-    · exact Set.disjoint_left.mp (strip_disjoint hSN hab had hsab_ad) htS (h'.sub a d had _ hx)
+    · exact Set.disjoint_left.mp (IsJStripSystem.disjoint hSN _ _ _ _ hab hac hsab_ac) htS (h'.sub
+        a c hac _ hx)
+    · exact Set.disjoint_left.mp (IsJStripSystem.disjoint hSN _ _ _ _ hab had hsab_ad) htS (h'.sub
+        a d had _ hx)
   have htanti : ∀ v, v = c ∨ v = d → ∀ x ∈ R' a v, ¬ G.Adj (r b a) x := by
     rintro v (hv | hv) x hx htx <;> subst v
     · exact htNa (mem_N_of_adj hSN hab hac hbc.ne htS (h'.sub a c hac _ hx) htx).1
@@ -155,8 +157,8 @@ theorem pathLength_changed_rung_eq_zero [Finite U]
     simpa using h'.cross hSN hbd hab.symm had.ne' (r' b d) (h'.head_mem hbd) x hx
   have hzQ : ∀ x ∈ R' a d, ¬ G.Adj (r' b d) x := fun x hx hzx => hzNd <|
     (mem_N_of_adj hSN hbd.symm had.symm hab.ne'
-      (by rw [strip_symm hSN hbd.symm]; exact h'.head_strip hbd)
-      (by rw [strip_symm hSN had.symm]; exact h'.sub a d had x hx) hzx).1
+      (by rw [IsJStripSystem.symm hSN _ _ hbd.symm]; exact h'.head_strip hbd)
+      (by rw [IsJStripSystem.symm hSN _ _ had.symm]; exact h'.sub a d had x hx) hzx).1
   have hyout : ∀ u v, J.Adj u v → y ∉ R' u v := fun u v huv hyR =>
     hy (strip_subset_vertices huv (h'.sub u v huv y hyR))
   have htz : G.Adj (r b a) (r' b d) :=

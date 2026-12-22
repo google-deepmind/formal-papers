@@ -10,13 +10,11 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddCompleteEdges.BlockData
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddCompleteEdges.HoleMeetsAntihole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddCompleteEdges.LongPrism
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddCompleteEdges.SecondCompleteVertex
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.OddEdgeCount.CompleteEdgesPrefix
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The vertex `x₁` has several neighbours on the path
@@ -70,9 +68,9 @@ private theorem antiPrefix_eq_triple_of_unique_neighbor [Finite V] (hG : InF7 G)
   have hxp₂ : s.x₁ ≠ p₂ := fun he => FirstMissBlocks.x₁_notMem_path s (he ▸ hp₂P)
   have hyp₂ : y ≠ p₂ := fun he => hyP (he ▸ hp₂P)
   have hxD : s.x₁ ∈ D := List.mem_cons_of_mem _
-    (mem_of_head?_eq_some (FirstMissBlocks.isAntipathFrom_antiPrefix s).head?_eq)
+    (List.mem_of_mem_head? (FirstMissBlocks.isAntipathFrom_antiPrefix s).head?_eq)
   have hyD : y ∈ D := List.mem_cons_of_mem _
-    (mem_of_getLast?_eq_some (FirstMissBlocks.isAntipathFrom_antiPrefix s).getLast?_eq)
+    (List.mem_of_mem_getLast? (FirstMissBlocks.isAntipathFrom_antiPrefix s).getLast?_eq)
   have hp₂C : p₂ ∈ C := List.mem_cons_of_mem _
     (List.mem_append_left _ (getElem_mem_take c.core.p h1 (by omega)))
   have hDlen : D.length = 4 := length_eq_four_of_three_shared hG.1 C D hC
@@ -84,7 +82,7 @@ private theorem antiPrefix_eq_triple_of_unique_neighbor [Finite V] (hG : InF7 G)
     omega
   have hs2 : s.qX.length = 2 := by have := s.one_lt_length_qX; have := s.t₀_lt_length; omega
   have ht0 : s.t₀ = 0 := by have := s.one_lt_length_qX; have := s.t₀_lt_length; omega
-  obtain ⟨a, x₂, hq⟩ := exists_eq_pair_of_length_eq_two hs2
+  obtain ⟨a, x₂, hq⟩ := List.length_eq_two.mp hs2
   have ha : a = s.x₁ := by have hh := s.head?_qX_eq; rw [hq] at hh; simpa using hh
   have hqX : s.qX = [s.x₁, x₂] := by simpa only [ha] using hq
   have hx₂X : x₂ ∈ c.X := (s.mem_qX_iff x₂).mp (by rw [hqX]; simp)

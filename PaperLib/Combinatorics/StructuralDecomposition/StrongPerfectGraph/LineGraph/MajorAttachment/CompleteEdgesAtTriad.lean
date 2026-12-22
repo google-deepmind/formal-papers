@@ -9,17 +9,16 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.TriadBranchChoice
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchExternalEdge
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.CompleteEdgeExtraPair
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.HangingTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.SubdivisionBranchFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.RungEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.RungBranch
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.TrackRungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Complete edges near a triad
@@ -62,7 +61,7 @@ theorem complete_meets_noncomplete_at_triad
     (v : Fin n) (hv : Triad G H K φ Y v)
     (g : Sym2 (Fin n)) (hgX : g ∈ completeEdges G H K φ Y) :
     ∃ a : Sym2 (Fin n),
-      a ∈ incidentEdges H v ∧ a ∉ completeEdges G H K φ Y ∧ MeetEdges g a := by
+      a ∈ H.incidenceSet v ∧ a ∉ completeEdges G H K φ Y ∧ MeetEdges g a := by
   classical
   obtain ⟨-, -, ⟨a₁, ha₁, -⟩, ⟨a₂, ha₂, -⟩⟩ :=
     triad_facts G n H K φ Y hmin y₁ y₂ Q hQ hQY hy v hv
@@ -91,8 +90,8 @@ theorem complete_meets_one_of_two_noncomplete
     (hQY : ∀ v : V, v ∈ Q ↔ v ∈ Y) (hy : y₁ ≠ y₂)
     (hQodd : Odd (pathLength Q))
     (v : Fin n) (hv : v ∈ branchVertices H)
-    (a₁ a₂ : Sym2 (Fin n)) (ha₁ : a₁ ∈ incidentEdges H v)
-    (ha₂ : a₂ ∈ incidentEdges H v) (ha₁a₂ : a₁ ≠ a₂)
+    (a₁ a₂ : Sym2 (Fin n)) (ha₁ : a₁ ∈ H.incidenceSet v)
+    (ha₂ : a₂ ∈ H.incidenceSet v) (ha₁a₂ : a₁ ≠ a₂)
     (ha₁X : a₁ ∉ completeEdges G H K φ Y)
     (ha₂X : a₂ ∉ completeEdges G H K φ Y)
     (g : Sym2 (Fin n)) (hgX : g ∈ completeEdges G H K φ Y) :
@@ -145,14 +144,14 @@ theorem long_branch_at_triad
     (hQodd : Odd (pathLength Q))
     (B : List (Fin n)) (b c : Fin n) (e f : Sym2 (Fin n))
     (hB : IsBranch H B) (hfrom : IsTrackFrom H B b c)
-    (hlong : 1 < trackLength B)
+    (hlong : 1 < pathLength B)
     (heB : e ∈ trackEdges B) (heb : b ∈ e)
     (heX : e ∈ completeEdges G H K φ Y)
-    (hfinc : f ∈ incidentEdges H c) (hfX : f ∈ completeEdges G H K φ Y)
+    (hfinc : f ∈ H.incidenceSet c) (hfX : f ∈ completeEdges G H K φ Y)
     (hctriad : Triad G H K φ Y c) :
-    trackLength B = 2 ∧ f ∉ trackEdges B := by
+    pathLength B = 2 ∧ f ∉ trackEdges B := by
   classical
-  have hpos : 1 ≤ trackLength B := by omega
+  have hpos : 1 ≤ pathLength B := by omega
   have hbc : b ≠ c := track_ends_ne hfrom hpos
   obtain ⟨a, hainc, haX, hmea⟩ :=
     complete_meets_noncomplete_at_triad G hG H K φ Y hYmajor hmin
@@ -160,7 +159,7 @@ theorem long_branch_at_triad
   have haB : a ∈ trackEdges B := by
     by_contra haout
     obtain ⟨w, hwe, hwa⟩ := exists_common_end hmea
-    rcases external_edge_meets_branch_at_end
+    rcases external_edge_meets_branch_only_at_ends
         hB hfrom heB hainc.1 haout hwa hwe with hwb | hwc
     · have haeq : a = s(b, c) := eq_sym2_of_mem_mem hbc (hwb ▸ hwa) hainc.2
       have hadj : H.Adj b c := by
@@ -177,12 +176,12 @@ theorem long_branch_at_triad
         exact hfrom.adj i hi
       exact (branchEnds_ne_and_not_adj
         J hJ H hsub.1 B b c hB hfrom (by omega)).2.2.2 hadj
-  have hle : trackLength B ≤ 2 :=
-    trackLength_le_two_of_end_edges_meet hfrom hpos heB heb haB hainc.2 hmea
-  have hlen : trackLength B = 2 := by omega
+  have hle : pathLength B ≤ 2 :=
+    pathLength_le_two_of_end_edges_meet hfrom hpos heB heb haB hainc.2 hmea
+  have hlen : pathLength B = 2 := by omega
   refine ⟨hlen, ?_⟩
   intro hfB
-  have hlist : 2 ≤ B.length := by simp only [trackLength] at hpos; omega
+  have hlist : 2 ≤ B.length := by simp only [pathLength] at hpos; omega
   have hfa := (trackEdge_at_last hfrom hlist hfB hfinc.2).trans
     (trackEdge_at_last hfrom hlist haB hainc.2).symm
   apply haX
@@ -196,16 +195,16 @@ theorem same_branch_complete_shape
     (hsub : IsSubdivision J H)
     (B : List W) (b c : W) (e f : Sym2 W)
     (hB : IsBranch H B) (hfrom : IsTrackFrom H B b c)
-    (hlong : 1 < trackLength B)
+    (hlong : 1 < pathLength B)
     (heB : e ∈ trackEdges B) (heb : b ∈ e)
-    (hfinc : f ∈ incidentEdges H c) (hef : e ≠ f) (hmeet : MeetEdges f e) :
-    trackLength B = 2 ∧ f ∈ trackEdges B := by
-  have hpos : 1 ≤ trackLength B := by omega
+    (hfinc : f ∈ H.incidenceSet c) (hef : e ≠ f) (hmeet : MeetEdges f e) :
+    pathLength B = 2 ∧ f ∈ trackEdges B := by
+  have hpos : 1 ≤ pathLength B := by omega
   have hbc : b ≠ c := track_ends_ne hfrom hpos
   have hfB : f ∈ trackEdges B := by
     by_contra hfout
     obtain ⟨w, hwf, hwe⟩ := exists_common_end hmeet
-    rcases external_edge_meets_branch_at_end
+    rcases external_edge_meets_branch_only_at_ends
         hB hfrom heB hfinc.1 hfout hwf hwe with hwb | hwc
     · have hfeq : f = s(b, c) := eq_sym2_of_mem_mem hbc (hwb ▸ hwf) hfinc.2
       have hadj : H.Adj b c := by
@@ -227,7 +226,7 @@ theorem same_branch_complete_shape
     apply hmeet
     intro w hw
     exact hd w ⟨hw.2, hw.1⟩
-  have hle := trackLength_le_two_of_end_edges_meet
+  have hle := pathLength_le_two_of_end_edges_meet
     hfrom hpos heB heb hfB hfinc.2 hmeet'
   exact ⟨by omega, hfB⟩
 
@@ -237,7 +236,7 @@ theorem exists_branch_through_incident_edge
     {U W : Type*} [Finite U] [Finite W]
     (J : SimpleGraph U) (hJ : IsKConnected J 3) (H : SimpleGraph W)
     (hsub : IsSubdivision J H) (b : W) (hb : b ∈ branchVertices H)
-    (e : Sym2 W) (he : e ∈ incidentEdges H b) :
+    (e : Sym2 W) (he : e ∈ H.incidenceSet b) :
     ∃ (B : List W) (c : W), IsBranch H B ∧ e ∈ trackEdges B ∧ IsTrackFrom H B b c := by
   obtain ⟨ι, T, hι, htrack, hlen, hrev, hdisj, hnew, hcover, hedges⟩ := hsub
   have hdeg : ∀ u : U, 3 ≤ (J.neighborSet u).ncard :=
@@ -248,7 +247,7 @@ theorem exists_branch_through_incident_edge
   have hbrange : branchVertices H ⊆ Set.range ι :=
     branchVertices_subset_range
       htrack hrev hdisj hcover hedges
-  have hinterior : ∀ u v : U, J.Adj u v → ∀ w ∈ trackInterior (T u v),
+  have hinterior : ∀ u v : U, J.Adj u v → ∀ w ∈ interior (T u v),
       w ∉ branchVertices H := by
     intro u v huv w hw hwbranch
     exact hnew u v huv w hw (hbrange hwbranch)
@@ -262,9 +261,9 @@ theorem exists_branch_through_incident_edge
   simp only [Set.mem_iUnion] at heE
   obtain ⟨u, v, huv, heT⟩ := heE
   have hbT : b ∈ T u v :=
-    endpoints_mem_of_mem_trackEdges
+    ends_mem_of_mem_trackEdges
       heT he.2
-  have hbnotint : b ∉ trackInterior (T u v) := fun hbint => hinterior u v huv b hbint hb
+  have hbnotint : b ∉ interior (T u v) := fun hbint => hinterior u v huv b hbint hb
   rcases mem_ends_of_mem
       (htrack u v huv).2.1 (htrack u v huv).2.2 hbT hbnotint with hbU | hbV
   · refine ⟨T u v, ι v, hTbranch u v huv, heT, ?_⟩

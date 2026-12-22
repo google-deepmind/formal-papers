@@ -22,7 +22,7 @@ that if this line graph appears in a Berge graph, the two track lengths have an 
 
 ## Main results
 
-* `even_trackLength_add_of_common_ends`: the lengths have an even sum
+* `even_pathLength_add_of_common_ends`: the lengths have an even sum
 
 ## References
 
@@ -39,14 +39,14 @@ open PaperLib.SimpleGraph (IsBerge)
 /-- Let `G` be Berge and `φ` an isomorphism from `L(H)` to an induced subgraph of `G`. Let `p` and
 `q` be tracks of `H` from `a` to `b` with disjoint edges, meeting only at `a` and `b`, with total
 length at least four. Then the sum of their lengths is even. -/
-theorem even_trackLength_add_of_common_ends {V W : Type*} {G : SimpleGraph V} (hG : IsBerge G)
+theorem even_pathLength_add_of_common_ends {V W : Type*} {G : SimpleGraph V} (hG : IsBerge G)
     {H : SimpleGraph W} {K : Set V} (φ : H.lineGraph ≃g G.induce K)
     {p q : List W} {a b : W} (hp : IsTrackFrom H p a b) (hq : IsTrackFrom H q a b)
     (hp2 : 2 ≤ p.length) (hq2 : 2 ≤ q.length)
     (hdisj : Disjoint (trackEdges p) (trackEdges q))
     (hmeet : ∀ z ∈ p, z ∈ q → z = a ∨ z = b)
-    (hlen : 4 ≤ trackLength p + trackLength q) :
-    Even (trackLength p + trackLength q) := by
+    (hlen : 4 ≤ pathLength p + pathLength q) :
+    Even (pathLength p + pathLength q) := by
   have edge_vertex : ∀ {r : List W} {e : Sym2 W}, e ∈ trackEdges r →
       ∀ z ∈ e, z ∈ r := by
     rintro r e ⟨i, hi, rfl⟩ z hz
@@ -110,7 +110,7 @@ theorem even_trackLength_add_of_common_ends {V W : Type*} {G : SimpleGraph V} (h
       have h := hcross x hx y (List.mem_reverse.mp hy)
       simpa only [or_comm] using h)
     (by simpa only [List.length_reverse, trackRung_length] using hlen)
-  simpa only [holeLength, List.length_append, List.length_reverse, trackRung_length]
+  simpa only [List.length_append, List.length_reverse, trackRung_length]
     using hG.even_of_isHoleList hh
 
 end PaperLib.PerfectGraph

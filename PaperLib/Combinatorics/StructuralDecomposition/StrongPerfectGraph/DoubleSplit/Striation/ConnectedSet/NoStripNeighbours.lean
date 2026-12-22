@@ -11,6 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Overshadowed
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.StripParts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.FromTwist
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.ConnectedSet.EndPatterns
@@ -179,8 +180,8 @@ theorem oddPath_copying_ends_of_no_strip_neighbours [Finite V] {Gx : SimpleGraph
     oddPath_copying_ends_on_two_antirungs hG hnoenl hnoover hnoovercompl hL hFsub hFconn hminEq hno
       i₀ hjj' hQ hQ' hQall
   have hrs : r ≠ s := isPathFrom_ends_ne hR (by obtain ⟨t, ht⟩ := hodd; omega)
-  have hrF : r ∈ F := by rw [← hRset]; exact mem_of_head?_eq_some hR.head?_eq
-  have hsF : s ∈ F := by rw [← hRset]; exact mem_of_getLast?_eq_some hR.getLast?_eq
+  have hrF : r ∈ F := by rw [← hRset]; exact List.mem_of_mem_head? hR.head?_eq
+  have hsF : s ∈ F := by rw [← hRset]; exact List.mem_of_mem_getLast? hR.getLast?_eq
   have hQ'all : ∀ v ∈ Q', ∃ f ∈ F, Gx.Adj v f := by
     intro v hv
     rcases adj_or_adj_of_parallel_or_coParallel (hpar₀ j') hc₀ hd₀ v

@@ -18,7 +18,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPar
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.FourCompleteEdges
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.NoWheel.FourCompleteEdges
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A path from `z` to the rest of the rim
@@ -64,7 +63,7 @@ theorem exists_clean_path_to_rim_remainder [Finite V] (G : SimpleGraph V) (hG : 
   classical
   have hw : IsWheel G C Y := hopt.1
   have hC : IsHoleList G C := hw.isHoleList
-  have hn6 : 6 ≤ C.length := hw.six_le_holeLength
+  have hn6 : 6 ≤ C.length := hw.six_le_length
   have hn : 0 < C.length := by omega
   have hCY : ∀ v ∈ C, v ∉ Y := hw.notMem
   have hYne : Y.Nonempty := hw.nonempty

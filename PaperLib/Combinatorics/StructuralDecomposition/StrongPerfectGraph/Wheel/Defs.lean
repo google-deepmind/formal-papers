@@ -48,7 +48,7 @@ structure IsWheel (G : SimpleGraph V) (C : List V) (Y : Set V) : Prop where
   /-- The rim `C` is a hole. -/
   isHoleList : IsHoleList G C
   /-- The rim has length at least six. -/
-  six_le_holeLength : 6 ≤ holeLength C
+  six_le_length : 6 ≤ C.length
   /-- The hub `Y` is nonempty. -/
   nonempty : Y.Nonempty
   /-- The hub `Y` is anticonnected. -/
@@ -128,9 +128,10 @@ example : IsWheel wheelWitnessGraph [0, 1, 2, 3, 4, 5] {6} where
     refine ⟨by decide, by decide, fun i j hi hj => ?_⟩
     simp only [List.length_cons, List.length_nil] at hi hj
     interval_cases i <;> interval_cases j <;> decide +revert
-  six_le_holeLength := by decide
+  six_le_length := by decide
   nonempty := Set.singleton_nonempty 6
-  anticonnected := fun p q => Subtype.ext (p.2.trans q.2.symm) ▸ SimpleGraph.Reachable.refl p
+  anticonnected := fun p q =>
+      Subtype.ext (p.property.trans q.property.symm) ▸ SimpleGraph.Reachable.refl p
   notMem v hv h := by
     rw [Set.mem_singleton_iff] at h
     subst h

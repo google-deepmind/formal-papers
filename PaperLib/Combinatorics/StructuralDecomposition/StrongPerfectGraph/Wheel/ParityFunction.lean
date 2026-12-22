@@ -276,7 +276,7 @@ theorem exists_two_nonComplete_opposite [Finite V] {G : SimpleGraph V}
   classical
   have heven := even_cycCount_of_wheel hBerge hw
   have hhole : IsHoleList G C := hw.isHoleList
-  have hn6 : 6 ≤ C.length := hw.six_le_holeLength
+  have hn6 : 6 ≤ C.length := hw.six_le_length
   have hn : 0 < C.length := by omega
   obtain ⟨-, S, hS, hSodd⟩ := hodd
   obtain ⟨k, hL1, hLn, hall⟩ := isSegment_arc hhole hS

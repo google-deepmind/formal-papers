@@ -95,7 +95,7 @@ theorem no_k4_enlargement_appears (Gx : SimpleGraph V)
     have happ : IsAppearance Gx (⊤ : SimpleGraph (Fin 4)) H'' K'' :=
       ⟨⟨isSubdivision_of_iso ψ hsubK4,
         SimpleGraph.Colorable.of_hom ψ.symm.toHom
-          (SimpleGraph.Colorable.of_hom (subgraphCopy Ssub).toHom hbip')⟩,
+          (SimpleGraph.Colorable.of_hom Ssub.hom hbip')⟩,
        ⟨ψ.lineGraph.symm.trans θ⟩⟩
     rcases hdeg _ H'' K'' happ with ⟨-, hdk⟩ | ⟨hnk, -, -⟩
     · exact hnondeg (Or.inl ⟨⟨SimpleGraph.Iso.refl⟩,

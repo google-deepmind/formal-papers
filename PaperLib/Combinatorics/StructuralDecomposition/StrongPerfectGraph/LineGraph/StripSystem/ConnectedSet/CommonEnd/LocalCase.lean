@@ -71,8 +71,8 @@ theorem common_end_of_local_choice
       simp only [K, Set.mem_iUnion, Set.mem_ofPred_eq]
       exact ⟨a, b, hab, hzR⟩
     let fe : H.edgeSet := phi.symm ⟨z, hzK⟩
-    let f : Sym2 W := fe.1
-    have hf : f ∈ H.edgeSet := fe.2
+    let f : Sym2 W := fe.val
+    have hf : f ∈ H.edgeSet := fe.property
     have hphi : (↑(phi ⟨f, hf⟩) : V) = z := by
       have heq : (⟨f, hf⟩ : H.edgeSet) = fe := rfl
       rw [heq]
@@ -82,7 +82,7 @@ theorem common_end_of_local_choice
       refine ⟨hf, ?_⟩
       rw [hphi]
       exact ⟨hzK, hzX.2⟩
-    have hfc : f ∈ incidentEdges H c := hsub hfX
+    have hfc : f ∈ H.incidenceSet c := hsub hfX
     rw [← hd, hincident d] at hfc
     obtain ⟨w, hdw, hfw⟩ := hfc
     obtain ⟨-, s, t, hp, hRsub, -, -⟩ := hForms.1 d w hdw
@@ -113,8 +113,8 @@ theorem common_end_of_local_choice
       simp only [K, Set.mem_iUnion, Set.mem_ofPred_eq]
       exact ⟨a, b, hab, hzR⟩
     let fe : H.edgeSet := phi.symm ⟨z, hzK⟩
-    let f : Sym2 W := fe.1
-    have hf : f ∈ H.edgeSet := fe.2
+    let f : Sym2 W := fe.val
+    have hf : f ∈ H.edgeSet := fe.property
     have hphi : (↑(phi ⟨f, hf⟩) : V) = z := by
       have heq : (⟨f, hf⟩ : H.edgeSet) = fe := rfl
       rw [heq]

@@ -14,7 +14,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.W
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.NonadjacentEnds.SeparatedNeighbour
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.NonadjacentEnds.ShorterHole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.NonadjacentEnds.WheelParity
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.PathParity
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -65,10 +64,10 @@ private theorem noncomplete_short_cut_of_contact [Finite V] {G : SimpleGraph V} 
   have hiend : i = P.length - 2 := last_neighbour_eq_last_of_complete hG hws hHyp hyY hP hPI
     hP5 hx20 hzY hno hi hin hxI hlast hycontact hk hik hkc
   have hkc' : VertexComplete G (P[P.length - 2]'(by omega)) (Y \ {y}) := by
-    rw [getElem_idx_congr (l := P) (by omega : P.length - 2 = k) (by omega) (by omega)]
+    rw [getElem_eq_of_index_eq P (by omega : P.length - 2 = k) (by omega) (by omega)]
     exact hkc
   have hpi : VertexComplete G (P[i]'(by omega)) (Y \ {y}) := by
-    rw [getElem_idx_congr (l := P) hiend (by omega) (by omega)]
+    rw [getElem_eq_of_index_eq P hiend (by omega) (by omega)]
     exact hkc'
   refine ⟨hiend, hpi, ?_⟩
   rcases hycontact with h | h
@@ -79,8 +78,8 @@ private theorem noncomplete_short_cut_of_contact [Finite V] {G : SimpleGraph V} 
       by_cases hwy : w = y
       · subst hwy; exact h.symm
       · exact hkc' w ⟨hw, hwy⟩
-    · rw [getElem_idx_congr (l := P)
-        (by omega : P.length - 2 + 1 = P.length - 1) (by omega) (by omega),
+    · rw [getElem_eq_of_index_eq P (by omega : P.length - 2 + 1 = P.length - 1) (by omega)
+        (by omega),
         getElem_last_of_getLast? hP.2.2 (by omega)]
       exact hYx1
 

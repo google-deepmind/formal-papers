@@ -9,8 +9,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.ThreeBreaker.BreakerContext
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathThroughConnectedSet
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathPrepend
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInsideConnectedSet
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.VertexClassification.ExactlyOneCase
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.OddRungs
@@ -60,7 +61,7 @@ private theorem exists_even_path_of_both_adj_b₀ {G : SimpleGraph V} {A C B : S
     · obtain ⟨a, ha⟩ := c.A_nonempty
       exact ⟨a, Or.inl ha, hwY.2 a (Or.inl ha)⟩
     · exact bVertex_has_neighbour_in_AC c.staircase_maximal w hwB
-  obtain ⟨p, hp, hpint⟩ := exists_path_interior_subset c.AC_connected
+  obtain ⟨p, hp, hpint⟩ := exists_path_interior_in c.AC_connected
     (hneighAC s hs) (hneighAC t ht)
   have hplen2 : 2 ≤ pathLength p := by
     have hpos := path_length_pos hp.1
@@ -152,7 +153,7 @@ private theorem exists_even_path_of_nonadj_b₀ [Finite V] {G : SimpleGraph V} {
       · exact hsY.1 (hsa ▸ Or.inl (Or.inl ha))
       · exact hsne hst'
     have hp : IsPathFrom G [s, a, t] s t := by
-      apply isPathFrom_cons_of_adj_head_only (S := [a, t]) ⟨isPathList_pair hat, rfl, rfl⟩ hsnot
+      apply isPathFrom_cons_of_unique_adj (S := [a, t]) ⟨isPathList_pair hat, rfl, rfl⟩ hsnot
       intro z hz
       simp only [List.mem_cons, List.mem_nil_iff, or_false] at hz
       rcases hz with rfl | rfl
@@ -188,7 +189,7 @@ private theorem exists_even_path_of_nonadj_b₀ [Finite V] {G : SimpleGraph V} {
       · intro hza
         exact hza ▸ hleft.complete a hR.left_mem
     have hp : IsPathFrom G (s :: R) s t :=
-      isPathFrom_cons_of_adj_head_only hR.isPathFrom hsnotR hadj
+      isPathFrom_cons_of_unique_adj hR.isPathFrom hsnotR hadj
     have hpint : ∀ z ∈ interior (s :: R), z ∈ A ∪ C := by
       intro z hz
       obtain ⟨hzmem, hzs, hzt⟩ := (mem_interior_iff_of_pathFrom hp).mp hz

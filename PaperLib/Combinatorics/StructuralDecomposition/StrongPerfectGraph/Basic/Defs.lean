@@ -11,7 +11,6 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Berge
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Paths, holes and complete sets
@@ -33,7 +32,6 @@ sets and minimum imperfect graphs.
 * `IsPathFrom`: a path with given ends
 * `IsAntipathFrom`: an antipath with given ends
 * `IsHoleList`: a list of vertices that forms an induced cycle of length at least four
-* `holeLength`: the length of a hole
 * `IsAntiholeList`: a hole of the complement
 * `VertexComplete`: a vertex adjacent to every vertex of a set
 * `VertexAnticomplete`: a vertex with no neighbour in a set
@@ -67,10 +65,11 @@ induced path in order. -/
     ∀ (i j : ℕ) (hi : i < p.length) (hj : j < p.length),
       (G.Adj (p[i]'hi) (p[j]'hj) ↔ (i + 1 = j ∨ j + 1 = i))
 
-/-- The length of a path, which is its number of edges: one less than its number of vertices. -/
+/-- The length of a path or a track, which is its number of edges: one less than its number of
+vertices. -/
 @[expose] def pathLength (p : List V) : ℕ := p.length - 1
 
-/-- The internal vertices of a path: the list with its first and last entries removed. -/
+/-- The internal vertices of a path or a track: the list with its first and last entries removed. -/
 @[expose] def interior (p : List V) : List V := p.tail.dropLast
 
 /-- The list `p` is an antipath of `G`, that is, a path of the complement `Gᶜ`. -/
@@ -91,10 +90,6 @@ of an induced cycle of length at least four in cyclic order. -/
   4 ≤ c.length ∧ c.Nodup ∧
     ∀ (i j : ℕ) (hi : i < c.length) (hj : j < c.length),
       (G.Adj ((c)[i]'hi) ((c)[j]'hj) ↔ (j = (i + 1) % c.length ∨ i = (j + 1) % c.length))
-
-/-- The length of a cycle is its number of edges, which for a cycle equals its
-number of vertices. -/
-@[expose] def holeLength (c : List V) : ℕ := c.length
 
 /-- The list `c` is an antihole of `G`, that is, a hole of the complement `Gᶜ`. -/
 @[expose] def IsAntiholeList (G : SimpleGraph V) (c : List V) : Prop := IsHoleList Gᶜ c
@@ -317,7 +312,7 @@ private theorem isComponent_cycleGraph_five : IsComponent (SimpleGraph.cycleGrap
   have hadj := d.adj
   have hfst : (d.fst : Fin 5) = 3 := by rw [hd]
   rw [SimpleGraph.induce_adj, hfst] at hadj
-  rcases hDA d.snd.2 with h | h | h
+  rcases hDA d.snd.property with h | h | h
   · rw [h] at hadj; revert hadj; decide
   · rw [h] at hadj; revert hadj; decide
   · exact hd' (Subtype.ext h)
@@ -341,7 +336,7 @@ example : IsAnticomponent (SimpleGraph.cycleGraph 5) {0, 2, 1} {0, 2} := by
   have hadj := d.adj
   have hfst : (d.fst : Fin 5) = 1 := by rw [hd]
   rw [SimpleGraph.induce_adj, hfst] at hadj
-  rcases hDA d.snd.2 with h | h | h
+  rcases hDA d.snd.property with h | h | h
   · rw [h] at hadj; revert hadj; decide
   · rw [h] at hadj; revert hadj; decide
   · exact hd' (Subtype.ext h)
@@ -410,7 +405,7 @@ private theorem exists_isHoleList_iff_isIndContained (G : SimpleGraph V) {n : �
 /-- A graph has no odd hole if and only if every hole of it, given as a list, has even length.
 A hole has at least four vertices, so a hole of odd length has at least five. -/
 private theorem not_hasOddHole_iff_forall_isHoleList (G : SimpleGraph V) :
-    ¬ HasOddHole G ↔ ∀ c : List V, IsHoleList G c → Even (holeLength c) := by
+    ¬ HasOddHole G ↔ ∀ c : List V, IsHoleList G c → Even c.length := by
   constructor
   · intro h c hc
     by_contra heven
@@ -427,24 +422,24 @@ private theorem not_hasOddHole_iff_forall_isHoleList (G : SimpleGraph V) :
 /-- A graph is Berge if and only if every hole of the graph and every hole of its complement,
 given as lists, have even length. -/
 theorem isBerge_iff_forall_isHoleList :
-    IsBerge G ↔ (∀ c : List V, IsHoleList G c → Even (holeLength c)) ∧
-      ∀ c : List V, IsHoleList Gᶜ c → Even (holeLength c) :=
+    IsBerge G ↔ (∀ c : List V, IsHoleList G c → Even c.length) ∧
+      ∀ c : List V, IsHoleList Gᶜ c → Even c.length :=
   and_congr (not_hasOddHole_iff_forall_isHoleList G) (not_hasOddHole_iff_forall_isHoleList Gᶜ)
 
 /-- Every hole of a Berge graph has even length. -/
 theorem IsBerge.even_of_isHoleList (hG : IsBerge G) {c : List V} (hc : IsHoleList G c) :
-    Even (holeLength c) :=
+    Even c.length :=
   (isBerge_iff_forall_isHoleList.mp hG).1 c hc
 
 /-- Every antihole of a Berge graph, that is, every hole of its complement, has even length. -/
 theorem IsBerge.even_of_isHoleList_compl (hG : IsBerge G) {c : List V}
-    (hc : IsHoleList Gᶜ c) : Even (holeLength c) :=
+    (hc : IsHoleList Gᶜ c) : Even c.length :=
   (isBerge_iff_forall_isHoleList.mp hG).2 c hc
 
 /-- A graph is Berge if every hole of the graph and every hole of its complement have even
 length. -/
-theorem IsBerge.of_forall_isHoleList (h : ∀ c : List V, IsHoleList G c → Even (holeLength c))
-    (hc : ∀ c : List V, IsHoleList Gᶜ c → Even (holeLength c)) : IsBerge G :=
+theorem IsBerge.of_forall_isHoleList (h : ∀ c : List V, IsHoleList G c → Even c.length)
+    (hc : ∀ c : List V, IsHoleList Gᶜ c → Even c.length) : IsBerge G :=
   isBerge_iff_forall_isHoleList.mpr ⟨h, hc⟩
 
 end PaperLib.SimpleGraph

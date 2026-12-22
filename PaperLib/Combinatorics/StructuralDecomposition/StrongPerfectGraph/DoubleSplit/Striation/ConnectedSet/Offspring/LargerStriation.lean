@@ -11,6 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Overshadowed
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.StripParts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.ConnectedSet.EndPatterns
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.ConnectedSet.NoStripNeighbours
@@ -82,7 +83,7 @@ private theorem exists_twist_of_ne_offspring {Gx : SimpleGraph V} {m n : ℕ}
     (p q : {p : Fin n × Bool // (offVertsAt Gx T r s p).Nonempty}) (hpq : p ≠ q) :
     ∃ o o' : Option (Fin m), o ≠ o' ∧
       IsTwist Gx (stripsWithNew S R r s o) (stripsWithNew S R r s o')
-        (offAt Gx T r s p.1) (offAt Gx T r s q.1) := by
+        (offAt Gx T r s p.val) (offAt Gx T r s q.val) := by
   obtain ⟨-, -, -, -, -, -, -, hm2, -, -, -, hparL, -, htwT_L⟩ := hL
   let i₀ : Fin m := ⟨0, by omega⟩
   obtain ⟨⟨j, b⟩, _hpne⟩ := p
@@ -127,7 +128,7 @@ private theorem vertices_enlarged_striation {Gx : SimpleGraph V} {m n : ℕ}
       offVertsAt Gx T r s (j, true) ∪ offVertsAt Gx T r s (j, false) = stripVertices (T j)) :
     (⋃ o : Option (Fin m), stripVertices (stripsWithNew S R r s o)) ∪
         (⋃ p : {p : Fin n × Bool // (offVertsAt Gx T r s p).Nonempty},
-          stripVertices (offAt Gx T r s p.1)) =
+          stripVertices (offAt Gx T r s p.val)) =
       striationVertices S T ∪ F := by
   have hOVsub : ∀ p : Fin n × Bool, offVertsAt Gx T r s p ⊆ stripVertices (T p.1) :=
     fun _ => offspringVertices_subset _ _
@@ -141,7 +142,7 @@ private theorem vertices_enlarged_striation {Gx : SimpleGraph V} {m n : ℕ}
       | some i => exact Or.inl (Or.inl (Set.mem_iUnion_of_mem i ho))
     · obtain ⟨p, hp⟩ := Set.mem_iUnion.mp hv
       rw [hOVeq] at hp
-      exact Or.inl (Or.inr (Set.mem_iUnion_of_mem p.1.1 (hOVsub p.1 hp)))
+      exact Or.inl (Or.inr (Set.mem_iUnion_of_mem p.val.1 (hOVsub p.val hp)))
   · rintro ((hv | hv) | hv)
     · obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hv
       exact Or.inl (Set.mem_iUnion_of_mem (some i) hi)
@@ -205,7 +206,7 @@ private lemma exists_twist_of_ne_stripsWithNew {Gx : SimpleGraph V} {m n : ℕ}
     {a b : Option (Fin m)} (hne : a ≠ b) :
     ∃ p q : {p : Fin n × Bool // (offVertsAt Gx T r s p).Nonempty}, p ≠ q ∧
       IsTwist Gx (stripsWithNew S R r s a) (stripsWithNew S R r s b)
-        (offAt Gx T r s p.1) (offAt Gx T r s q.1) := by
+        (offAt Gx T r s p.val) (offAt Gx T r s q.val) := by
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, htwS_L, -⟩ := id hL
   rcases a with _ | i <;> rcases b with _ | i'
   · exact absurd rfl hne
@@ -215,7 +216,7 @@ private lemma exists_twist_of_ne_stripsWithNew {Gx : SimpleGraph V} {m n : ℕ}
     exact ⟨⟨p, hpne⟩, ⟨q, hqne⟩, fun h => hpq (congrArg Subtype.val h), isTwist_swap_strips htw⟩
   · have key : ∀ k k' : Fin m, k < k' →
         ∃ p q : {p : Fin n × Bool // (offVertsAt Gx T r s p).Nonempty}, p ≠ q ∧
-          IsTwist Gx (S k) (S k') (offAt Gx T r s p.1) (offAt Gx T r s q.1) := by
+          IsTwist Gx (S k) (S k') (offAt Gx T r s p.val) (offAt Gx T r s q.val) := by
       intro k k' h
       obtain ⟨j, j', hjj, htw⟩ := htwS_L k k' h
       obtain ⟨c, hc⟩ := hsome j; obtain ⟨c', hc'⟩ := hsome j'
@@ -271,9 +272,9 @@ private theorem striation_of_offspring_twists {Gx : SimpleGraph V} {m n : ℕ}
   obtain ⟨m', n', S', T', hstr, heq⟩ :=
     isStriation_of_finite_index (G := Gx)
       (ι := Option (Fin m)) (κ := {p : Fin n × Bool // (offVertsAt Gx T r s p).Nonempty})
-      (stripsWithNew S R r s) (fun p => offAt Gx T r s p.1)
+      (stripsWithNew S R r s) (fun p => offAt Gx T r s p.val)
       (by rintro (_ | i); exacts [pathStrip_isStrip hR hrs, hSstrip i])
-      (fun p => offspring_isAntistrip (hTanti p.1.1) _ p.2)
+      (fun p => offspring_isAntistrip (hTanti p.val.1) _ p.property)
       (by
         rintro (_ | i) (_ | i') hne
         · exact absurd rfl hne
@@ -288,9 +289,9 @@ private theorem striation_of_offspring_twists {Gx : SimpleGraph V} {m n : ℕ}
         rintro (_ | i) p
         · dsimp only [stripsWithNew]; rw [hVnew, hOVeq]
           exact Set.disjoint_left.mpr fun _ hv hv' =>
-            hFsub hv (stripVertices_T_subset S T p.1.1 (hOVsub p.1 hv'))
+            hFsub hv (stripVertices_T_subset S T p.val.1 (hOVsub p.val hv'))
         · dsimp only [stripsWithNew]; rw [hOVeq]
-          exact Set.disjoint_of_subset (fun _ h => h) (hOVsub p.1) (hdisjST i p.1.1))
+          exact Set.disjoint_of_subset (fun _ h => h) (hOVsub p.val) (hdisjST i p.val.1))
       (by
         rintro (_ | i) q hq
         · refine odd_rung_of_two_complete_antistrips hG (pathStrip_isStrip hR hrs)
@@ -304,7 +305,7 @@ private theorem striation_of_offspring_twists {Gx : SimpleGraph V} {m n : ℕ}
                   (fun h => hj₀₁ (congrArg Prod.fst h))).2)
             (hS0pc (j₀, b₀)) (hS0pc (j₁, b₁)) hq
         · exact hoddS i q hq)
-      (fun p q hq => hoddT p.1.1 q (isSRung_of_isSRung_offspring hq))
+      (fun p q hq => hoddT p.val.1 q (isSRung_of_isSRung_offspring hq))
       ⟨none, some i₀, by simp⟩
       ⟨⟨(j₀, b₀), hb₀⟩, ⟨(j₁, b₁), hb₁⟩,
         fun h => hj₀₁ (congrArg (fun x => (Subtype.val x).1) h)⟩
@@ -320,8 +321,8 @@ private theorem striation_of_offspring_twists {Gx : SimpleGraph V} {m n : ℕ}
         rw [hOVeq, hOVeq]; exact (hoffDC (fun h => hpq (Subtype.ext h))).2)
       (by
         rintro (_ | i) p
-        · exact hS0pc p.1
-        · exact parallel_or_coParallel_offspring _ (hparL i p.1.1))
+        · exact hS0pc p.val
+        · exact parallel_or_coParallel_offspring _ (hparL i p.val.1))
       (fun _ _ hne => exists_twist_of_ne_stripsWithNew hL hsome hbullet hne)
       (exists_twist_of_ne_offspring hL hS0par hS0cop)
   exact ⟨m', n', S', T', hstr, heq.trans (vertices_enlarged_striation hVnew hcov)⟩
@@ -360,8 +361,8 @@ private theorem offspring_striation {Gx : SimpleGraph V} {m n : ℕ}
     obtain ⟨Q, hQ⟩ := IsStrip.exists_sRung (hTanti j)
     obtain ⟨a, b, hpath, ha, -, -, -, -⟩ := id hQ
     rcases hcover j a (hXsub (T j) ha) with h | h
-    · exact ⟨true, a, Q, hQ, mem_of_head?_eq_some hpath.head?_eq, a, hpath.head?_eq, h⟩
-    · exact ⟨false, a, Q, hQ, mem_of_head?_eq_some hpath.head?_eq, a, hpath.head?_eq, h⟩
+    · exact ⟨true, a, Q, hQ, List.mem_of_mem_head? hpath.head?_eq, a, hpath.head?_eq, h⟩
+    · exact ⟨false, a, Q, hQ, List.mem_of_mem_head? hpath.head?_eq, a, hpath.head?_eq, h⟩
   have hS0par : ∀ j : Fin n,
       ParallelStripAntistrip Gx (pathStrip R r s) (offAt Gx T r s (j, true)) :=
     fun j => parallel_pathStrip_offspring (hTanti j) (hsplit j) (hZ j) (hXY j) (hint j)

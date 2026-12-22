@@ -89,7 +89,7 @@ theorem exists_attachments_iff_mem_N_on_rungs [Finite U] [Finite V]
   obtain ⟨n, H, hForms⟩ :=
     exists_formsLineGraph_of_rungs
       G hG J hJ S N hSN R hR hRsymm
-  obtain ⟨phi⟩ := hForms.2.2
+  obtain ⟨phi⟩ := hForms.2.nonempty_iso
   let K : Set V := ⋃ (a : U) (b : U) (_ : J.Adj a b), {z : V | z ∈ R a b}
   have hc1K : c1 ∈ K := by
     simp only [K, Set.mem_iUnion, Set.mem_ofPred_eq]
@@ -121,10 +121,11 @@ theorem exists_attachments_iff_mem_N_on_rungs [Finite U] [Finite V]
     exact hclaim.1 y hy hmajor.2
   let Nc : Fin n → Set V := fun c =>
     {z : V | ∃ (f : Sym2 (Fin n)) (hf : f ∈ H.edgeSet),
-      f ∈ incidentEdges H c ∧ z = (↑(hphiK ⟨f, hf⟩) : V)}
+      f ∈ H.incidenceSet c ∧ z = (↑(hphiK ⟨f, hf⟩) : V)}
   obtain ⟨Q, p1, p2, hQ, hQF, hout⟩ :=
     exists_path_of_nonlocal_attachments_of_fintype
-      G hG J hJ n H K hFormsK.2.1 hphiK Nc (fun _ => rfl) F hFK hFconn hnotlocal hnomajor
+      G hG J hJ n H K hFormsK.2.isBipartiteSubdivision hphiK Nc (fun _ => rfl) F hFK hFconn
+          hnotlocal hnomajor
   rcases hout with hfirst | hbranch
   · obtain ⟨d1, d2, hnb, hd1, hd2, hattach⟩ := hfirst
     exact absurd

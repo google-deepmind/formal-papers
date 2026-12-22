@@ -11,6 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ExtremalChoice
@@ -20,7 +21,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathThroughConnectedSet
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.SelectedRungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Symmetry
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.CompleteOrLeftStar
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.LeftStarCriterion
@@ -28,9 +28,7 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Roussel
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.BalancedTransfer
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteVertexNeighbour
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.FourSets
-import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Facts for the 1-breaker theorem
@@ -100,16 +98,6 @@ theorem oneBreaker_swap {G : SimpleGraph V} {A C B F Q : Set V}
 
 /-! ### Connectivity bookkeeping -/
 
-/-- A connected set has an edge leaving any nonempty proper subset. -/
-theorem exists_edge_leaving_subset {G : SimpleGraph V} {T S : Set V}
-    (hT : ConnectedSet G T) (hST : S ⊆ T) {s t : V} (hs : s ∈ S) (ht : t ∈ T) (hts : t ∉ S) :
-    ∃ x, x ∈ T ∧ x ∉ S ∧ ∃ y ∈ S, G.Adj x y := by
-  classical
-  obtain ⟨p⟩ := hT ⟨s, hST hs⟩ ⟨t, ht⟩
-  obtain ⟨d, -, hd1, hd2⟩ :=
-    p.exists_boundary_dart {u : ↥T | (u : V) ∈ S} hs hts
-  exact ⟨(d.snd : V), d.snd.2, hd2, (d.fst : V), hd1, d.adj.symm⟩
-
 /-- An anticonnected subset of `N` is contained in an anticomponent of `N`. -/
 theorem exists_anticomponent_superset [Finite V] {G : SimpleGraph V} {N Q : Set V}
     (hQN : Q ⊆ N) (hQ : AnticonnectedSet G Q) {q : V} (hq : q ∈ Q) :
@@ -120,57 +108,6 @@ theorem exists_anticomponent_superset [Finite V] {G : SimpleGraph V} {N Q : Set 
   have heq : Q ∪ N₁ = N₁ :=
     hN₁.2.2 (Q ∪ N₁) Set.subset_union_right (Set.union_subset hQN hN₁.1) hconn
   exact ⟨N₁, hN₁, fun x hx => heq ▸ Or.inl hx, hqN₁⟩
-
-/-- In a step-connected strip, every vertex of `A` has a nonneighbour in `B`. It is the left end of
-a rung of some step, and the right end of the other rung is not adjacent to it. -/
-theorem exists_nonadj_mem_B_of_mem_A {G : SimpleGraph V} {A C B : Set V}
-    (hS : StepConnected G A C B) {a : V} (ha : a ∈ A) : ∃ b ∈ B, ¬ G.Adj a b := by
-  obtain ⟨⟨hdAB, -, -⟩, -, -, hinstep, -⟩ := hS
-  obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hstep, hmem⟩ := hinstep a (Or.inl (Or.inl ha))
-  obtain ⟨hr₁, hr₂, -, hcross⟩ := hstep
-  have hne : ∀ x ∈ A, ∀ y ∈ B, x ≠ y := by
-    intro x hx y hy hxy
-    exact Set.disjoint_left.mp hdAB hx (hxy ▸ hy)
-  rcases hmem with hmem | hmem
-  · -- `a` is a vertex of `R₁` lying in `A`, hence `a = a₁`
-    refine ⟨b₂, hr₂.right_mem, ?_⟩
-    intro hadj
-    rcases (hcross a hmem b₂ (isPathFrom_ends_mem hr₂.isPathFrom).2).mp hadj
-        with ⟨-, h2⟩ | ⟨h1, -⟩
-    · exact hne a₂ hr₂.left_mem b₂ hr₂.right_mem h2.symm
-    · exact hne a ha b₁ hr₁.right_mem h1
-  · refine ⟨b₁, hr₁.right_mem, ?_⟩
-    intro hadj
-    rcases (hcross b₁ (isPathFrom_ends_mem hr₁.isPathFrom).2 a hmem).mp hadj.symm with
-      ⟨h1, -⟩ | ⟨-, h2⟩
-    · exact hne a₁ hr₁.left_mem b₁ hr₁.right_mem h1.symm
-    · exact hne a ha b₂ hr₂.right_mem h2
-
-/-- Two entries of a list at equal indices are equal. -/
-theorem getElem_congr_index {alpha : Type*} (l : List alpha) {i j : ℕ} (hi : i < l.length)
-    (hj : j < l.length) (h : i = j) : l[i]'hi = l[j]'hj := by
-  subst h; rfl
-
-/-- A list of three distinct vertices with the two consecutive edges present and the end pair absent
-is a path. -/
-theorem isPathList_three_of_adj {G : SimpleGraph V} {a b c : V}
-    (hnd : [a, b, c].Nodup) (h1 : G.Adj a b) (h2 : G.Adj b c) (n1 : ¬ G.Adj a c) :
-    IsPathList G [a, b, c] := by
-  have key : ∀ i j : ℕ, i < 3 → j < 3 →
-      ∀ (hi : i < [a, b, c].length) (hj : j < [a, b, c].length),
-        (G.Adj ([a, b, c][i]'hi) ([a, b, c][j]'hj) ↔ (i + 1 = j ∨ j + 1 = i)) := by
-    intro i j hi3 hj3
-    interval_cases i <;> interval_cases j <;> intro hi hj <;>
-    simp only [List.getElem_cons_zero, List.getElem_cons_succ] <;>
-    first
-      | exact iff_of_false G.irrefl (by decide)
-      | exact iff_of_true h1 (by decide)
-      | exact iff_of_true h2 (by decide)
-      | exact iff_of_true h1.symm (by decide)
-      | exact iff_of_true h2.symm (by decide)
-      | exact iff_of_false n1 (by decide)
-      | exact iff_of_false (fun h => n1 h.symm) (by decide)
-  exact ⟨by simp, hnd, fun i j hi hj => key i j (by simpa using hi) (by simpa using hj) hi hj⟩
 
 /-- Interior membership, indexed. -/
 private theorem mem_interior_iff_index' {G : SimpleGraph V} {p : List V} {u w : V}
@@ -189,11 +126,11 @@ private theorem mem_interior_iff_index' {G : SimpleGraph V} {p : List V} {u w : 
     · by_contra hc
       refine hxu ?_
       rw [← hkx, ← h0]
-      exact getElem_congr_index p hk hpos (by omega)
+      exact getElem_eq_of_index_eq p (by omega) hk hpos
     · by_contra hc
       refine hxw ?_
       rw [← hkx, ← hl]
-      exact getElem_congr_index p hk (by omega) (by omega)
+      exact getElem_eq_of_index_eq p (by omega) hk (by omega)
   · rintro ⟨k, hk, h1, h2, rfl⟩
     exact getElem_mem_interior hp.1 hk h1 h2
 
@@ -216,7 +153,7 @@ theorem adj_interior_ends_of_isPathFrom {G : SimpleGraph V} {p : List V} {u w a 
     exact path_adj_succ hp.1 (show 0 + 1 < p.length by omega)
   · have hadj := path_adj_succ hp.1 (show p.length - 2 + 1 < p.length by omega)
     have he : p[p.length - 2 + 1]'(show p.length - 2 + 1 < p.length by omega)
-        = p[p.length - 1]'(by omega) := getElem_congr_index p _ _ (by omega)
+        = p[p.length - 1]'(by omega) := getElem_eq_of_index_eq p (by omega) _ _
     rw [hb, ← hl, ← he]
     exact hadj.symm
   · intro z hz hadj
@@ -225,7 +162,7 @@ theorem adj_interior_ends_of_isPathFrom {G : SimpleGraph V} {p : List V} {u w a 
     rw [← h0] at hadj
     rcases (hp.1.adj_iff hpos hk).mp hadj with h | h
     · rw [ha]
-      exact getElem_congr_index p hk (by omega) (by omega)
+      exact getElem_eq_of_index_eq p (by omega) hk (by omega)
     · exact absurd h (by omega)
   · intro z hz hadj
     rw [mem_interior_iff_index' hp] at hz
@@ -235,7 +172,7 @@ theorem adj_interior_ends_of_isPathFrom {G : SimpleGraph V} {p : List V} {u w a 
       with h | h
     · exact absurd h (by omega)
     · rw [hb]
-      exact getElem_congr_index p hk (by omega) (by omega)
+      exact getElem_eq_of_index_eq p (by omega) hk (by omega)
 
 /-- The routine avoidance bookkeeping for a path built through `F`: its ends lie outside
 `V(S)` and differ from the excluded star `z`, and its interior lies in `F`. -/
@@ -260,23 +197,12 @@ private theorem path_avoid {G : SimpleGraph V} {A C B F : Set V} {x y z : V} {P 
     · exact hFout w hwF hc
     · exact hzF ((Set.mem_singleton_iff.mp hc) ▸ hwF)
 
-/-- A path with two distinct ends has at least two vertices. -/
-theorem two_le_length_of_isPathFrom_ne {G : SimpleGraph V} {P : List V} {x y : V}
-    (hP : IsPathFrom G P x y) (hxy : x ≠ y) : 2 ≤ P.length := by
-  have h0 : 0 < P.length := path_length_pos hP.1
-  by_contra hcon
-  have hone : P.length = 1 := by omega
-  obtain ⟨c, rfl⟩ := List.length_eq_one_iff.mp hone
-  have h1 : c = x := by simpa using hP.2.1
-  have h2 : c = y := by simpa using hP.2.2
-  exact hxy (h1.symm.trans h2)
-
 /-- A rung with its `A`-end removed: a path inside `B ∪ C` containing the `B`-end. -/
 private theorem rung_tail {G : SimpleGraph V} {A C B : Set V} {a b : V} {p : List V}
     (hdAB : Disjoint A B) (h : IsRungOfStrip G A C B a p b) :
     ∃ t : List V, p = a :: t ∧ IsPathList G t ∧ (∀ w ∈ t, w ∈ B ∪ C) ∧ b ∈ t := by
   have hne : a ≠ b := fun hc => Set.disjoint_left.mp hdAB h.left_mem (hc ▸ h.right_mem)
-  have hlen : 2 ≤ p.length := two_le_length_of_isPathFrom_ne h.isPathFrom hne
+  have hlen : 2 ≤ p.length := two_le_length_of_ends_ne h.isPathFrom hne
   obtain ⟨c, t, hct⟩ : ∃ c t, p = c :: t := by
     cases p with
     | nil => simp at hlen
@@ -292,7 +218,7 @@ private theorem rung_tail {G : SimpleGraph V} {A C B : Set V} {a b : V} {p : Lis
     have hwc : w ≠ c := by
       rintro rfl
       exact (List.nodup_cons.mp hnodup).1 hw
-    rcases rung_mem_strip h w hwp with (hA | hB) | hC
+    rcases IsRungOfStrip.mem_strip h w hwp with (hA | hB) | hC
     · exact absurd (h.eq_left w hwp hA) hwc
     · exact Or.inl hB
     · exact Or.inr hC
@@ -374,38 +300,6 @@ private theorem bc_connected [Finite V] {G : SimpleGraph V} {A C B : Set V}
   rw [← hKeq]
   exact hK.2.1
 
-/-- If `F` has no neighbour in the strip, a vertex with a neighbour in the strip is not in `F`. -/
-theorem not_mem_set_of_adj_strip {G : SimpleGraph V} {A C B F : Set V}
-    (hFanti : G.IsAntiCompleteBetween F (A ∪ B ∪ C)) {x y : V} (hy : y ∈ A ∪ B ∪ C)
-    (hadj : G.Adj x y) : x ∉ F := fun hx => hFanti hx hy hadj
-
-/-- Let `F` be a connected set outside the strip and anticomplete to it. If a left star `a₀` and a
-right star `b₀` each have a neighbour in `F`, and `A` and `B` are nonempty, then there is a banister
-from `a₀` to `b₀` with interior in `F`. -/
-theorem exists_banister_with_interior_in {G : SimpleGraph V} {A C B F : Set V} {a₀ b₀ : V}
-    (hFout : ∀ v ∈ F, v ∉ A ∪ B ∪ C)
-    (hFanti : G.IsAntiCompleteBetween F (A ∪ B ∪ C)) (hFconn : ConnectedSet G F)
-    (hLS : IsLeftStar G A C B a₀) (hRS : IsRightStar G A C B b₀)
-    (hAne : A.Nonempty) (hBne : B.Nonempty)
-    (ha₀F : ∃ f ∈ F, G.Adj a₀ f) (hb₀F : ∃ f ∈ F, G.Adj b₀ f) :
-    ∃ R₀ : List V, IsBanister G A C B a₀ R₀ b₀ ∧ (∀ w ∈ interior R₀, w ∈ F) := by
-  obtain ⟨x, hx⟩ := hAne
-  obtain ⟨y, hy⟩ := hBne
-  have ha₀ : a₀ ∉ F := not_mem_set_of_adj_strip hFanti (Or.inl (Or.inl hx)) (hLS.complete x hx)
-  have hb₀ : b₀ ∉ F := not_mem_set_of_adj_strip hFanti (Or.inl (Or.inr hy)) (hRS.complete y hy)
-  obtain ⟨p, hp, hint⟩ :=
-    exists_path_interior_in hFconn ha₀F hb₀F
-  refine ⟨p, ⟨hp, ?_, hLS, hRS, ?_⟩, hint⟩
-  · intro w hw
-    by_cases hwa : w = a₀
-    · exact hwa ▸ hLS.notMem
-    by_cases hwb : w = b₀
-    · exact hwb ▸ hRS.notMem
-    · exact hFout w
-        (hint w ((mem_interior_iff_of_pathFrom hp).mpr ⟨hw, hwa, hwb⟩))
-  · intro w hw z hz
-    exact hFanti (hint w hw) hz
-
 section CoreHelpers
 
 variable {V : Type*}
@@ -438,7 +332,7 @@ private theorem exists_adj_B_of_no_leftStar [Finite V] {G : SimpleGraph V} (hG :
   have hxu₀ : x ≠ u₀ := fun hc => hu₀N₁ (hc ▸ hx)
   have hw₀nF : w₀ ∉ F := by
     obtain ⟨y, hy⟩ := hBne
-    exact not_mem_set_of_adj_strip hFanti (Or.inl (Or.inr hy)) (hw₀RS.complete y hy)
+    exact not_mem_of_adj_strip hFanti (Or.inl (Or.inr hy)) (hw₀RS.complete y hy)
   obtain ⟨P, hP, hPint⟩ :=
     exists_path_interior_in hFconn hxN.2 hw₀F
   refine hnoLS₁ x hx (isLeftStar_of_path_to_right_end G hG hK4nd A C B hSC u₀ w₀ R₀ hban x hxS ?_
@@ -481,7 +375,7 @@ theorem exists_star_mem_anticomponent [Finite V] {G : SimpleGraph V} (hG : IsBer
     obtain ⟨f, hf, hadj⟩ := hx.2
     exact hFanti hf hxS hadj.symm
   have hu₀N : u₀ ∈ N :=
-    ⟨not_mem_set_of_adj_strip hFanti (Or.inl (Or.inl haqA)) (hu₀LS.complete aq haqA), hu₀F⟩
+    ⟨not_mem_of_adj_strip hFanti (Or.inl (Or.inl haqA)) (hu₀LS.complete aq haqA), hu₀F⟩
   have hu₀nw₀ : u₀ ≠ w₀ := fun hc =>
       hw₀RS.anticomplete aq (Or.inl haqA) (hc ▸ hu₀LS.complete aq haqA)
   have hN₁complete : ∀ x ∈ N, x ∉ N₁ → ∀ y ∈ N₁, G.Adj x y := by
@@ -632,9 +526,9 @@ theorem vertexComplete_B_of_not_star [Finite V] {G : SimpleGraph V} (hG : IsBerg
   obtain ⟨-, ⟨hAne, hBne⟩, -⟩ := id hSC
   obtain ⟨xa, hxa⟩ := hAne
   obtain ⟨xb, hxb⟩ := hBne
-  have hu₀nF : u₀ ∉ F := not_mem_set_of_adj_strip hFanti (Or.inl (Or.inl hxa)) (hu₀LS.complete
+  have hu₀nF : u₀ ∉ F := not_mem_of_adj_strip hFanti (Or.inl (Or.inl hxa)) (hu₀LS.complete
       xa hxa)
-  have hw₀nF : w₀ ∉ F := not_mem_set_of_adj_strip hFanti (Or.inl (Or.inr hxb)) (hw₀RS.complete
+  have hw₀nF : w₀ ∉ F := not_mem_of_adj_strip hFanti (Or.inl (Or.inr hxb)) (hw₀RS.complete
       xb hxb)
   have hu₀nw₀ : u₀ ≠ w₀ := fun hc => hw₀RS.anticomplete xa (Or.inl hxa) (hc ▸ hu₀LS.complete xa hxa)
   have hvnew₀ : v ≠ w₀ := fun hc => hvnotRS (hc ▸ hw₀RS)
@@ -725,7 +619,7 @@ theorem complete_cross_pairs_of_antipath_end {G : SimpleGraph V} (hG : IsBerge G
     have haw₀ : a ≠ w₀ := fun hc => hw₀RS.notMem (Or.inl (Or.inl (hc ▸ haA)))
     have hba : b ≠ a := fun hc => Set.disjoint_left.mp hdAB haA (hc ▸ hbB)
     have hR : IsPathFrom Gᶜ [b, a, w₀] b w₀ := by
-      refine ⟨isPathList_three_of_adj (by simp [hba, hbw₀, haw₀]) ?_ ?_ ?_, rfl, by simp⟩
+      refine ⟨isPathList_of_two_edges (by simp [hba, hbw₀, haw₀]) ?_ ?_ ?_, rfl, by simp⟩
       · exact (SimpleGraph.compl_adj G b a).mpr ⟨hba, fun hc => hnab hc.symm⟩
       · exact (SimpleGraph.compl_adj G a w₀).mpr
           ⟨haw₀, fun hc => hw₀RS.anticomplete a (Or.inl haA) hc.symm⟩
@@ -745,7 +639,7 @@ theorem complete_cross_pairs_of_antipath_end {G : SimpleGraph V} (hG : IsBerge G
           (fun w hw => hintAB w hw b (Or.inr hbB)) (fun w hw => hintAB w hw a (Or.inl haA))
           hbw₀ haw₀ hba
     have hev := hG.even_of_isHoleList_compl hhole
-    simp only [holeLength, List.length_append, List.length_cons, List.length_nil] at hev
+    simp only [List.length_append, List.length_cons, List.length_nil] at hev
     rw [Nat.even_iff] at hev
     rw [Nat.even_iff] at hpqEven
     omega
@@ -755,7 +649,7 @@ theorem complete_cross_pairs_of_antipath_end {G : SimpleGraph V} (hG : IsBerge G
     have hau₀ : a ≠ u₀ := fun hc => hu₀LS.notMem (Or.inl (Or.inl (hc ▸ haA)))
     have hab : a ≠ b := fun hc => Set.disjoint_left.mp hdAB haA (hc ▸ hbB)
     have hR : IsPathFrom Gᶜ [a, b, u₀] a u₀ := by
-      refine ⟨isPathList_three_of_adj (by simp [hab, hbu₀, hau₀]) ?_ ?_ ?_, rfl, by simp⟩
+      refine ⟨isPathList_of_two_edges (by simp [hab, hbu₀, hau₀]) ?_ ?_ ?_, rfl, by simp⟩
       · exact (SimpleGraph.compl_adj G a b).mpr ⟨hab, hnab⟩
       · exact (SimpleGraph.compl_adj G b u₀).mpr
           ⟨hbu₀, fun hc => hu₀LS.anticomplete b (Or.inl hbB) hc.symm⟩
@@ -775,7 +669,7 @@ theorem complete_cross_pairs_of_antipath_end {G : SimpleGraph V} (hG : IsBerge G
           (fun w hw => hintAB w hw a (Or.inl haA)) (fun w hw => hintAB w hw b (Or.inr hbB))
           hau₀ hbu₀ hab
     have hev := hG.even_of_isHoleList_compl hhole
-    simp only [holeLength, List.length_append, List.length_cons, List.length_nil] at hev
+    simp only [List.length_append, List.length_cons, List.length_nil] at hev
     rw [Nat.even_iff] at hev
     rw [Nat.even_iff] at hpqEven
     omega
@@ -799,9 +693,9 @@ theorem exists_adj_mem_B_of_not_leftStar [Finite V] {G : SimpleGraph V} (hG : Is
   obtain ⟨-, ⟨hAne, hBne⟩, -⟩ := id hSC
   obtain ⟨xa, hxa⟩ := hAne
   obtain ⟨xb, hxb⟩ := hBne
-  have hu₀nF : u₀ ∉ F := not_mem_set_of_adj_strip hFanti (Or.inl (Or.inl hxa)) (hu₀LS.complete
+  have hu₀nF : u₀ ∉ F := not_mem_of_adj_strip hFanti (Or.inl (Or.inl hxa)) (hu₀LS.complete
       xa hxa)
-  have hw₀nF : w₀ ∉ F := not_mem_set_of_adj_strip hFanti (Or.inl (Or.inr hxb)) (hw₀RS.complete
+  have hw₀nF : w₀ ∉ F := not_mem_of_adj_strip hFanti (Or.inl (Or.inr hxb)) (hw₀RS.complete
       xb hxb)
   have hu₀nw₀ : u₀ ≠ w₀ := fun hc => hw₀RS.anticomplete xa (Or.inl hxa) (hc ▸ hu₀LS.complete xa hxa)
   have hqkneu₀ : qk ≠ u₀ := fun hc => hqknoLS (hc ▸ hu₀LS)
@@ -870,7 +764,7 @@ private theorem not_adj_stars_of_common_anti {G : SimpleGraph V} (hG : IsBerge G
     · exact fun hc => hvnu₀ (h ▸ hc).symm
     · exact fun hc => hvnw₀ (h ▸ hc).symm
   have hev := hG.even_of_isHoleList hhole
-  simp only [holeLength, List.length_cons, List.length_nil] at hev
+  simp only [List.length_cons, List.length_nil] at hev
   rw [Nat.even_iff] at hev
   omega
 
@@ -916,7 +810,7 @@ private theorem not_common_neighbour_of_stars {G : SimpleGraph V} (hG : IsBerge 
     · exact fun hadj => hFanti hfF ha₁S (h ▸ hadj)
     · exact fun hadj => hFanti hfF hb₁S (h ▸ hadj)
   have hev := hG.even_of_isHoleList hhole
-  simp only [holeLength, List.length_cons, List.length_nil] at hev
+  simp only [List.length_cons, List.length_nil] at hev
   rw [Nat.even_iff] at hev
   omega
 
@@ -952,7 +846,7 @@ private theorem exists_adj_interior_of_common_anti {G : SimpleGraph V} (hG : IsB
   have hvnea₁ : v ≠ a₁ := fun hc => hvS (hc ▸ ha₁S)
   have hb₂nea₁ : bb₂ ≠ a₁ := (hABne a₁ ha₁A bb₂ hb₂B).symm
   have hR : IsPathFrom G [bb₂, v, a₁] bb₂ a₁ := by
-    refine ⟨isPathList_three_of_adj (by simp [hb₂nev, hvnea₁, hb₂nea₁]) ?_ ?_ ?_, rfl, by simp⟩
+    refine ⟨isPathList_of_two_edges (by simp [hb₂nev, hvnea₁, hb₂nea₁]) ?_ ?_ ?_, rfl, by simp⟩
     · exact (hvAB bb₂ (Or.inr hb₂B)).symm
     · exact hvAB a₁ (Or.inl ha₁A)
     · exact fun hc => hna₁b₂ hc.symm
@@ -998,7 +892,7 @@ private theorem exists_adj_interior_of_common_anti {G : SimpleGraph V} (hG : IsB
         · exact h1)))
     · exact hPPoutS x hx (h ▸ ha₁S)
   have hev := hG.even_of_isHoleList hhole
-  simp only [holeLength, List.length_append, List.length_cons, List.length_nil] at hev
+  simp only [List.length_append, List.length_cons, List.length_nil] at hev
   rw [Nat.even_iff] at hev
   rw [Nat.even_iff] at hPPeven
   omega
@@ -1078,7 +972,7 @@ theorem not_adj_ends_and_interior_neighbours {G : SimpleGraph V} (hG : IsBerge G
       · exact hPPoutS x hx (h ▸ hb₂S)
       · exact hPPoutS x hx (h ▸ ha₂S)
     have hev := hG.even_of_isHoleList hhole1
-    simp only [holeLength, List.length_append, List.length_cons, List.length_nil] at hev
+    simp only [List.length_append, List.length_cons, List.length_nil] at hev
     rw [Nat.even_iff] at hev ⊢
     omega
   have hvPP : ∃ z ∈ interior PP, G.Adj v z :=
@@ -1098,7 +992,7 @@ theorem not_adj_ends_and_interior_neighbours {G : SimpleGraph V} (hG : IsBerge G
         (by rw [pathLength.eq_1]; omega) (hu₀Q qk hqkQ).symm (hw₀Q qk hqkQ).symm
         hqknotPP hcon'
     have hev := hG.even_of_isHoleList hhole
-    simp only [holeLength, List.length_cons] at hev
+    simp only [List.length_cons] at hev
     rw [Nat.even_iff] at hev
     rw [Nat.even_iff] at hPPeven
     omega
@@ -1425,14 +1319,14 @@ theorem false_of_antipath_hook [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
     obtain ⟨k, hk, hki, hkx⟩ := (hpremem x).mp hx
     have hkne : k ≠ i := by
       intro hc
-      exact hxne (by rw [← hkx]; exact getElem_congr_index (pq ++ [ee]) hk hi hc)
+      exact hxne (by rw [← hkx]; exact getElem_eq_of_index_eq (pq ++ [ee]) hc hk hi)
     have hklt : k < i := by omega
     have hkpq : k < pq.length := by omega
     refine ⟨?_, by rw [← hkx]; exact hextidx k hk hkpq⟩
     rcases Nat.eq_zero_or_pos k with hk0 | hk0
     · have hv' : ((pq ++ [ee])[k]'hk) = v := by
         rw [← hext0]
-        exact getElem_congr_index (pq ++ [ee]) hk (by omega) hk0
+        exact getElem_eq_of_index_eq (pq ++ [ee]) hk0 hk (by omega)
       rw [← hkx, hv']
       exact hvFp
     · rw [← hkx]

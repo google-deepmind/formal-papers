@@ -12,7 +12,6 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A reflection of a triangle is an antihole of length six
@@ -140,10 +139,5 @@ theorem isAntiholeList_of_reflection {V : Type*} {G : SimpleGraph V}
   interval_cases i <;> interval_cases j <;>
     simp [h1b2, hn12, e1, hn12', e2, hn31, e3, hn21', e4, hn23, h1b3, hn13,
       hGa13, hGab11, hGa12, hGb21, hGab22', hGb23, hGa32, hGab33, hGb13]
-
-/-- The antihole produced by `isAntiholeList_of_reflection` has length `6`. -/
-theorem holeLength_reflection {V : Type*} (a₁ a₂ a₃ b₁ b₂ b₃ : V) :
-    holeLength [a₁, b₂, a₃, b₁, a₂, b₃] = 6 := by
-  simp [holeLength]
 
 end PaperLib.PerfectGraph

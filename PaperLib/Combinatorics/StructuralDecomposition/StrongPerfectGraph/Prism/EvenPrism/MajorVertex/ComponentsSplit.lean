@@ -164,7 +164,7 @@ theorem no_component_attaches_both [Finite V] (G : SimpleGraph V) (hG : IsBerge 
     exists_path_of_interior_attachment G hG hK4 a b R K C hform hK hCK hC.2.1
       hCmajor x₁ x₂ hx₁att hx₁int hx₂att hx₂notR₀
   have hfK : ∀ x ∈ f, x ∉ K := fun x hx ↦ hCK (hfC x hx)
-  have hf₁C : f₁ ∈ C := hfC f₁ (mem_of_head?_eq_some hf.2.1)
+  have hf₁C : f₁ ∈ C := hfC f₁ (List.mem_of_mem_head? hf.2.1)
   have hf₁not : ¬ VertexComplete G f₁ Y := fun hc ↦
     hCZ f₁ hf₁C (Or.inl (Or.inl ⟨hc, hCK hf₁C⟩))
   rcases hcase with ⟨hf₁a₁, hf₁a₂, hy, hother⟩ | ⟨hf₁b₁, hf₁b₂, hy, hother⟩

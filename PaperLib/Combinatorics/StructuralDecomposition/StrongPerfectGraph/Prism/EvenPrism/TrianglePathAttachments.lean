@@ -16,7 +16,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.S
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.VertexOntoTriangle
 import Mathlib.Data.Fintype.Perm
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Attachments in a triangle and a path
@@ -70,7 +69,7 @@ private theorem tri_own_path {G : SimpleGraph V} {a b : Fin 3 → V}
   have hthird : ∀ i k : Fin 3, i ≠ k → ∃ m : Fin 3, m ≠ i ∧ m ≠ k := by decide
   by_contra hne
   obtain ⟨m, hmi, hmk⟩ := hthird i k (fun hc => hne hc.symm)
-  have ham : a m ∈ R m := mem_of_head?_eq_some (hp m).2.1
+  have ham : a m ∈ R m := List.mem_of_mem_head? (hp m).2.1
   rcases (hedge i m (Ne.symm hmi) (a k) hk (a m) ham).mp
       (hA k m (Ne.symm hmk)) with hki | hkb
   · have hadj := hA k i hne
@@ -85,7 +84,7 @@ private theorem tri_own_path' {G : SimpleGraph V} {a b : Fin 3 → V}
   have hthird : ∀ i k : Fin 3, i ≠ k → ∃ m : Fin 3, m ≠ i ∧ m ≠ k := by decide
   by_contra hne
   obtain ⟨m, hmi, hmk⟩ := hthird i k (fun hc => hne hc.symm)
-  have hbm : b m ∈ R m := mem_of_getLast?_eq_some (hp m).2.2
+  have hbm : b m ∈ R m := List.mem_of_mem_getLast? (hp m).2.2
   rcases (hedge i m (Ne.symm hmi) (b k) hk (b m) hbm).mp
       (hB k m (Ne.symm hmk)) with hba | hki
   · exact hAB i k hba.1.symm
@@ -225,8 +224,8 @@ private theorem outcome_of_adj_a1_a2 {G : SimpleGraph V} {a b : Fin 3 → V}
     {y : V} (hy0 : y ∈ R 0) (hyne : y ≠ a 0) (hyadj : G.Adj f₁ y) :
     PrismPathOutcome G a b R K f.reverse fn f₁ := by
   classical
-  have hf₁F : f₁ ∈ F := by rw [hfF]; exact mem_of_head?_eq_some hf.2.1
-  have hfnF : fn ∈ F := by rw [hfF]; exact mem_of_getLast?_eq_some hf.2.2
+  have hf₁F : f₁ ∈ F := by rw [hfF]; exact List.mem_of_mem_head? hf.2.1
+  have hfnF : fn ∈ F := by rw [hfF]; exact List.mem_of_mem_getLast? hf.2.2
   obtain ⟨σ, hσ0, hσ1, hσ2⟩ :=
     perm_of_three (1 : Fin 3) (2 : Fin 3) (0 : Fin 3) (by decide) (by decide) (by decide)
   refine ⟨fun i => a (σ i), fun i => b (σ i), fun i => R (σ i), σ,
@@ -314,7 +313,7 @@ private theorem false_of_not_adj_a2 {G : SimpleGraph V} (hG : IsBerge G)
   obtain ⟨hAtri, hBtri, hABne, hp, hedge⟩ := formPrism_family.mp hprism
   have hlen2 := two_le_length hprism
   obtain ⟨⟨-, hnd1, -⟩, hhead1?, -⟩ := hp 1
-  have hf₁F : f₁ ∈ F := by rw [hfF]; exact mem_of_head?_eq_some hf.2.1
+  have hf₁F : f₁ ∈ F := by rw [hfF]; exact List.mem_of_mem_head? hf.2.1
   have hmemP1 : ∀ x : V, x ∈ f.reverse ++ (R 0).drop k ↔ (x ∈ f ∨ x ∈ (R 0).drop k) :=
     fun x => by rw [List.mem_append, List.mem_reverse]
   have h1lt : 1 < (R 1).length := by have := hlen2 1; omega
@@ -382,13 +381,13 @@ private theorem false_of_not_adj_a2 {G : SimpleGraph V} (hG : IsBerge G)
         rcases (hedge 1 2 (by decide) x (List.mem_of_mem_drop hx) y hy).mp hadj with ha | hb
         · exact False.elim (ha1P2 (ha.1 ▸ hx))
         · exact hb)
-      ⟨fn, (hmemP1 fn).mpr (Or.inl (mem_of_getLast?_eq_some hf.2.2)), hfn1.symm⟩
-      ⟨(R 1)[1]'h1lt, mem_of_head?_eq_some hP2.2.1, ha1next⟩
-      ⟨a 2, mem_of_head?_eq_some (hp 2).2.1, hAtri 1 2 (by decide)⟩
+      ⟨fn, (hmemP1 fn).mpr (Or.inl (List.mem_of_mem_getLast? hf.2.2)), hfn1.symm⟩
+      ⟨(R 1)[1]'h1lt, List.mem_of_mem_head? hP2.2.1, ha1next⟩
+      ⟨a 2, List.mem_of_mem_head? (hp 2).2.1, hAtri 1 2 (by decide)⟩
   have hnotB : ∀ i : Fin 3, i ≠ 1 → ¬ G.Adj (a 1) (b i) := by
     intro i hi hadj
-    rcases (hedge 1 i (Ne.symm hi) (a 1) (mem_of_head?_eq_some (hp 1).2.1)
-        (b i) (mem_of_getLast?_eq_some (hp i).2.2)).mp hadj with ha | hb
+    rcases (hedge 1 i (Ne.symm hi) (a 1) (List.mem_of_mem_head? (hp 1).2.1)
+        (b i) (List.mem_of_mem_getLast? (hp i).2.2)).mp hadj with ha | hb
     · exact hABne i i ha.2.symm
     · exact hABne 1 1 hb.1
   rcases adj_two_of_linked_onto_triangle G hG (a 1) (b 0) (b 1) (b 2) hlink with h | h | h
@@ -412,7 +411,7 @@ private theorem prismPathOutcome_reverse_of_adj_a1 (G : SimpleGraph V) (hG : IsB
   have hlen2 := two_le_length hprism
   obtain ⟨⟨-, hnd0, -⟩, hhead0?, -⟩ := hp 0
   have hfne : f₁ ≠ fn := isPathFrom_ends_ne hf (by unfold pathLength; omega)
-  have hf₁F : f₁ ∈ F := by rw [hfF]; exact mem_of_head?_eq_some hf.2.1
+  have hf₁F : f₁ ∈ F := by rw [hfF]; exact List.mem_of_mem_head? hf.2.1
   have hRK : ∀ i : Fin 3, ∀ x : V, x ∈ R i → x ∈ K := by
     intro i x hx
     rw [hK]
@@ -480,7 +479,7 @@ theorem prismPathOutcome_reverse_of_triangle_and_path (G : SimpleGraph V) (hG : 
   classical
   obtain ⟨-, -, -, hp, -⟩ := formPrism_family.mp hprism
   have hfne : f₁ ≠ fn := isPathFrom_ends_ne hf (by unfold pathLength; omega)
-  have hfnF : fn ∈ F := by rw [hfF]; exact mem_of_getLast?_eq_some hf.2.2
+  have hfnF : fn ∈ F := by rw [hfF]; exact List.mem_of_mem_getLast? hf.2.2
   have _hfnNotMajor : ¬ MajorForPrism G a b fn := hFmaj fn hfnF
   have hfnA : G.Adj fn (a 1) ∨ G.Adj fn (a 2) := by
     by_contra hnone
@@ -494,7 +493,7 @@ theorem prismPathOutcome_reverse_of_triangle_and_path (G : SimpleGraph V) (hG : 
         hX1 ⟨hxK, fn, ⟨hfnF, Set.notMem_singleton_iff.mpr hfne.symm⟩, hadj⟩
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hxA
       rcases hxA with rfl | rfl | rfl
-      · exact mem_of_head?_eq_some (hp 0).2.1
+      · exact List.mem_of_mem_head? (hp 0).2.1
       · exact False.elim (hnone.1 hadj.symm)
       · exact False.elim (hnone.2 hadj.symm)
     · exact hX2 ⟨hxK, w, ⟨hwF, Set.notMem_singleton_iff.mpr hw⟩, hadj⟩

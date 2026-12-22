@@ -13,7 +13,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import Mathlib.Order.Interval.Set.Nat
 import Mathlib.Tactic.NormNum.Eq
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Base cases of the parity form

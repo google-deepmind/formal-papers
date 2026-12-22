@@ -9,10 +9,10 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.EndGraphConfiguration
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.CleanTrack
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.CrossingEdge
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.DeleteEdgeEndsConnected
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.InternalVertexTracks
@@ -21,7 +21,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivi
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Finishing the argument on the six ends
@@ -52,9 +51,9 @@ private theorem length_ge_three_of_kAdj_marked {H : SimpleGraph W} {X : Set (Sym
     {P3 : List W} {u v : W} (hP3t : IsTrackFrom (H.deleteEdges X) P3 u v)
     (huv : u ≠ v) (hX : s(u, v) ∈ X) : 3 ≤ P3.length := by
   have hP3ne : 0 < P3.length := List.length_pos_of_ne_nil hP3t.1.1
-  have hP30 : P3[0]'hP3ne = u := getElem_zero_eq_of_head?_eq_some hP3t.2.1 hP3ne
+  have hP30 : P3[0]'hP3ne = u := getElem_zero_of_head? hP3t.2.1 hP3ne
   have hP3l : P3[P3.length - 1]'(by omega) = v :=
-    getElem_length_sub_one_eq_of_getLast?_eq_some hP3t.2.2 hP3ne
+    getElem_last_of_getLast? hP3t.2.2 hP3ne
   by_contra hc
   rcases Nat.lt_or_ge P3.length 2 with h1 | h1
   · refine huv ?_
@@ -81,9 +80,9 @@ private theorem notMem_terminals_of_mem_interior_component
   classical
   obtain ⟨⟨hP3ne_nil, hP3nd, -⟩, hP3head, hP3last⟩ := id hP3t
   have hP3ne : 0 < P3.length := List.length_pos_of_ne_nil hP3ne_nil
-  have hP30 : P3[0]'hP3ne = a k := getElem_zero_eq_of_head?_eq_some hP3head hP3ne
+  have hP30 : P3[0]'hP3ne = a k := getElem_zero_of_head? hP3head hP3ne
   have hP3l : P3[P3.length - 1]'(by omega) = b k :=
-    getElem_length_sub_one_eq_of_getLast?_eq_some hP3last hP3ne
+    getElem_last_of_getLast? hP3last hP3ne
   intro t0 ht0S ht0T
   obtain ⟨p, ⟨hpP3, hpS⟩, t, ⟨htS, htT⟩, R, hRt, hRS, hRcleanA, hRcleanB⟩ :=
     exists_track_meeting_sets_only_at_ends (H.deleteEdges X) S
@@ -107,56 +106,58 @@ private theorem notMem_terminals_of_mem_interior_component
         rw [← hpn, ← hP3l]
         exact getElem_eq_of_index_eq P3 h hn (by omega)
       exact hbkS (hpb ▸ hpS)
-  have hPre : IsTrackFrom (H.deleteEdges X) (trackSlice P3 0 n) (a k) p := by
-    have h := isTrackFrom_trackSlice (i := 0) (j := n) hP3t.1 hn (Nat.zero_le _)
+  have hPre : IsTrackFrom (H.deleteEdges X) ((P3.drop 0).take (n - 0 + 1)) (a k) p := by
+    have h := isTrackFrom_slice (i := 0) (j := n) hP3t.1 hn (Nat.zero_le _)
     rwa [hP30, hpn] at h
-  have hSuf : IsTrackFrom (H.deleteEdges X) (trackSlice P3 n (P3.length - 1)) p (b k) := by
-    have h := isTrackFrom_trackSlice (i := n) (j := P3.length - 1) hP3t.1
+  have hSuf : IsTrackFrom (H.deleteEdges X) ((P3.drop n).take (P3.length - 1 - n + 1)) p (b k) := by
+    have h := isTrackFrom_slice (i := n) (j := P3.length - 1) hP3t.1
       (by omega : P3.length - 1 < P3.length) (by omega)
     rwa [hP3l, hpn] at h
-  have hcommon1 : ∀ z : W, z ∈ trackSlice P3 0 n → z ∈ R → z = p := fun z h1 h2 =>
-    hRcleanA z h2 ⟨mem_of_mem_trackSlice h1, hRS z h2⟩
-  have hcommon2 : ∀ z : W, z ∈ R.reverse → z ∈ trackSlice P3 n (P3.length - 1) → z = p :=
+  have hcommon1 : ∀ z : W, z ∈ (P3.drop 0).take (n - 0 + 1) → z ∈ R → z = p := fun z h1 h2 =>
+    hRcleanA z h2 ⟨mem_of_mem_slice h1, hRS z h2⟩
+  have hcommon2 : ∀ z : W, z ∈ R.reverse → z ∈ (P3.drop n).take (P3.length - 1 - n + 1) → z = p :=
     fun z h1 h2 =>
-      hRcleanA z (List.mem_reverse.mp h1) ⟨mem_of_mem_trackSlice h2, hRS z (List.mem_reverse.mp h1)⟩
+      hRcleanA z (List.mem_reverse.mp h1) ⟨mem_of_mem_slice h2, hRS z (List.mem_reverse.mp h1)⟩
   obtain ⟨hQ1, hQ1mem⟩ :=
-    isTrackFrom_append_tail (H.deleteEdges X) (trackSlice P3 0 n) R (a k) p t hPre hRt hcommon1
+    isTrackFrom_append_tail (H.deleteEdges X) ((P3.drop 0).take (n - 0 + 1)) R (a k) p t hPre hRt
+        hcommon1
   obtain ⟨hQ2, hQ2mem⟩ :=
-    isTrackFrom_append_tail (H.deleteEdges X) R.reverse (trackSlice P3 n (P3.length - 1)) t p (b k)
+    isTrackFrom_append_tail (H.deleteEdges X) R.reverse ((P3.drop n).take (P3.length - 1 - n + 1))
+        t p (b k)
       (isTrackFrom_reverse hRt) hSuf hcommon2
-  have hbkPre : b k ∉ trackSlice P3 0 n := by
+  have hbkPre : b k ∉ (P3.drop 0).take (n - 0 + 1) := by
     intro h
-    obtain ⟨r, hr, -, hrn, hrb⟩ := (mem_trackSlice_iff hn (Nat.zero_le n)).mp h
+    obtain ⟨r, hr, -, hrn, hrb⟩ := (mem_slice_iff _ (Nat.zero_le n) hn).mp h
     have hrr : r = P3.length - 1 := hP3nd.getElem_inj_iff.mp (by rw [hrb, hP3l])
     omega
-  have hakSuf : a k ∉ trackSlice P3 n (P3.length - 1) := by
+  have hakSuf : a k ∉ (P3.drop n).take (P3.length - 1 - n + 1) := by
     intro h
     obtain ⟨r, hr, hnr, -, hra⟩ :=
-      (mem_trackSlice_iff (by omega : P3.length - 1 < P3.length) (by omega)).mp h
+      (mem_slice_iff _ (by omega) (by omega : P3.length - 1 < P3.length)).mp h
     have hrr : r = 0 := hP3nd.getElem_inj_iff.mp (by rw [hra, hP30])
     omega
   have hKleft : KAdj H X A x (a k) t := by
-    refine ⟨trackSlice P3 0 n ++ R.tail, hQ1, ?_, ?_⟩
+    refine ⟨(P3.drop 0).take (n - 0 + 1) ++ R.tail, hQ1, ?_, ?_⟩
     · intro z hz
       rcases hQ1mem z hz with h | h
-      · exact hP3A z (mem_of_mem_trackSlice h)
+      · exact hP3A z (mem_of_mem_slice h)
       · exact hSA z (hRS z h)
     · intro z hz hzT
       rcases hQ1mem z hz with h | h
-      · rcases hP3T z (mem_of_mem_trackSlice h) hzT with h' | h'
+      · rcases hP3T z (mem_of_mem_slice h) hzT with h' | h'
         · exact Or.inl h'
         · exact absurd (h' ▸ h) hbkPre
       · exact Or.inr (hRcleanB z h ⟨hRS z h, hzT⟩)
   have hKright : KAdj H X A x t (b k) := by
-    refine ⟨R.reverse ++ (trackSlice P3 n (P3.length - 1)).tail, hQ2, ?_, ?_⟩
+    refine ⟨R.reverse ++ ((P3.drop n).take (P3.length - 1 - n + 1)).tail, hQ2, ?_, ?_⟩
     · intro z hz
       rcases hQ2mem z hz with h | h
       · exact hSA z (hRS z (List.mem_reverse.mp h))
-      · exact hP3A z (mem_of_mem_trackSlice h)
+      · exact hP3A z (mem_of_mem_slice h)
     · intro z hz hzT
       rcases hQ2mem z hz with h | h
       · exact Or.inl (hRcleanB z (List.mem_reverse.mp h) ⟨hRS z (List.mem_reverse.mp h), hzT⟩)
-      · rcases hP3T z (mem_of_mem_trackSlice h) hzT with h' | h'
+      · rcases hP3T z (mem_of_mem_slice h) hzT with h' | h'
         · exact absurd (h' ▸ h) hakSuf
         · exact Or.inr h'
   obtain ⟨m, rfl | rfl⟩ := terminal_cases hs htT
@@ -175,9 +176,9 @@ private theorem notMem_component_of_track_to_cut_end
     ∀ z ∈ P, z ∉ S := by
   obtain ⟨⟨hPne_nil, hPnd, -⟩, hPhead, hPlast⟩ := id hPt
   have hPne : 0 < P.length := List.length_pos_of_ne_nil hPne_nil
-  have hP0 : P[0]'hPne = u := getElem_zero_eq_of_head?_eq_some hPhead hPne
+  have hP0 : P[0]'hPne = u := getElem_zero_of_head? hPhead hPne
   have hPl : P[P.length - 1]'(by omega) = v :=
-    getElem_length_sub_one_eq_of_getLast?_eq_some hPlast hPne
+    getElem_last_of_getLast? hPlast hPne
   intro z hz hzS
   obtain ⟨m, hm, rfl⟩ := List.mem_iff_getElem.mp hz
   have hml : m ≠ P.length - 1 := by
@@ -185,25 +186,26 @@ private theorem notMem_component_of_track_to_cut_end
     refine hnoterm _ hzS ?_
     rw [getElem_eq_of_index_eq P h hm (by omega), hPl]
     exact hvT
-  have hall : ∀ y : W, y ∈ (trackSlice P 0 m).reverse → y ∈ {z | z ∈ A ∧ z ≠ v ∧ z ≠ w} := by
+  have hall : ∀ y : W, y ∈ ((P.drop 0).take (m - 0 + 1)).reverse → y ∈ {z | z ∈ A ∧ z ≠ v ∧ z ≠
+      w} := by
     intro y hy
     obtain ⟨r, hr, -, hrm, rfl⟩ :=
-      (mem_trackSlice_iff hm (Nat.zero_le m)).mp (List.mem_reverse.mp hy)
+      (mem_slice_iff _ (Nat.zero_le m) hm).mp (List.mem_reverse.mp hy)
     refine ⟨hPA _ (List.getElem_mem hr), ?_, ?_⟩
     · intro hcon
       have hrr : r = P.length - 1 := hPnd.getElem_inj_iff.mp (by rw [hcon, hPl])
       omega
     · intro hcon
       exact hwP (hcon ▸ List.getElem_mem hr)
-  have htr : IsTrackFrom (H.deleteEdges X) (trackSlice P 0 m).reverse (P[m]'hm) u := by
-    have h := isTrackFrom_trackSlice (i := 0) (j := m) hPt.1 hm (Nat.zero_le _)
+  have htr : IsTrackFrom (H.deleteEdges X) ((P.drop 0).take (m - 0 + 1)).reverse (P[m]'hm) u := by
+    have h := isTrackFrom_slice (i := 0) (j := m) hPt.1 hm (Nat.zero_le _)
     rw [hP0] at h
     exact isTrackFrom_reverse h
   have huS : u ∈ S :=
     mem_of_track hSclose htr hall hzS u
       (by
         rw [List.mem_reverse]
-        exact (mem_trackSlice_iff hm (Nat.zero_le m)).mpr ⟨0, hPne, le_rfl, Nat.zero_le m, hP0⟩)
+        exact (mem_slice_iff _ (Nat.zero_le m) hm).mpr ⟨0, hPne, le_rfl, Nat.zero_le m, hP0⟩)
   exact hnoterm _ huS huT
 
 /-- Builds the maximal connected component `S` of `A \ {a k, b k}` containing the interior of
@@ -221,9 +223,9 @@ private theorem exists_interior_component_of_track [Finite W]
   classical
   obtain ⟨⟨hP3ne_nil, hP3nd, -⟩, hP3head, hP3last⟩ := id hP3t
   have hP3ne : 0 < P3.length := List.length_pos_of_ne_nil hP3ne_nil
-  have hP30 : P3[0]'hP3ne = a k := getElem_zero_eq_of_head?_eq_some hP3head hP3ne
+  have hP30 : P3[0]'hP3ne = a k := getElem_zero_of_head? hP3head hP3ne
   have hP3l : P3[P3.length - 1]'(by omega) = b k :=
-    getElem_length_sub_one_eq_of_getLast?_eq_some hP3last hP3ne
+    getElem_last_of_getLast? hP3last hP3ne
   have hindexB : ∀ (r : ℕ) (h : r < P3.length), 1 ≤ r → r ≤ P3.length - 2 →
       (P3[r]'h ∈ A ∧ P3[r]'h ≠ a k ∧ P3[r]'h ≠ b k) := by
     intro r h h1 h2
@@ -248,14 +250,14 @@ private theorem exists_interior_component_of_track [Finite W]
     by_cases hl : r = P3.length - 1
     · exact Or.inr (Or.inl (by rw [← hP3l]; exact getElem_eq_of_index_eq P3 hl hr (by omega)))
     · right; right
-      have htr : IsTrackFrom (H.deleteEdges X) (trackSlice P3 1 r)
-          (P3[1]'(by omega)) (P3[r]'hr) := isTrackFrom_trackSlice hP3t.1 hr (by omega)
-      have hall : ∀ y ∈ trackSlice P3 1 r, y ∈ B := by
+      have htr : IsTrackFrom (H.deleteEdges X) ((P3.drop 1).take (r - 1 + 1))
+          (P3[1]'(by omega)) (P3[r]'hr) := isTrackFrom_slice hP3t.1 hr (by omega)
+      have hall : ∀ y ∈ (P3.drop 1).take (r - 1 + 1), y ∈ B := by
         intro y hy
-        obtain ⟨t, ht, h1t, htr', rfl⟩ := (mem_trackSlice_iff hr (by omega)).mp hy
+        obtain ⟨t, ht, h1t, htr', rfl⟩ := (mem_slice_iff _ (by omega) hr).mp hy
         exact hindexB t ht h1t (by omega)
       exact mem_of_track hSclose htr hall hs0S _
-        ((mem_trackSlice_iff hr (by omega)).mpr ⟨r, hr, by omega, le_rfl, rfl⟩)
+        ((mem_slice_iff _ (by omega) hr).mpr ⟨r, hr, by omega, le_rfl, rfl⟩)
   exact ⟨S, hSB, hSconn, hs0S, hSclose, hP3S⟩
 
 /-- A marked crossing edge `s(sw, v)` leaving `S` contradicts the absence of three marked tracks. -/
@@ -328,9 +330,9 @@ private theorem false_of_crossing_edge_from_component
     by_cases hvinP1 : v ∈ P1
     · obtain ⟨m, hm, hvm⟩ := List.mem_iff_getElem.mp hvinP1
       have hP1ne : 0 < P1.length := List.length_pos_of_ne_nil hP1t.1.1
-      have hP10 : P1[0]'hP1ne = a i := getElem_zero_eq_of_head?_eq_some hP1t.2.1 hP1ne
+      have hP10 : P1[0]'hP1ne = a i := getElem_zero_of_head? hP1t.2.1 hP1ne
       have hP1l : P1[P1.length - 1]'(by omega) = b k :=
-        getElem_length_sub_one_eq_of_getLast?_eq_some hP1t.2.2 hP1ne
+        getElem_last_of_getLast? hP1t.2.2 hP1ne
       have hm0 : m ≠ 0 := fun h =>
         hvai (by rw [← hvm, ← hP10]; exact getElem_eq_of_index_eq P1 h hm hP1ne)
       have hml : m ≠ P1.length - 1 := fun h =>

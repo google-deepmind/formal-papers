@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.ThreeTracksPrism
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.Connectivity.AvoidingTrack
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.CycleThroughBranch
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.TwoTracks
@@ -45,9 +46,9 @@ variable {U W : Type*}
 /-- The second vertex of a subdividing track is either an internal vertex of it or the image
 of the far end. -/
 private theorem second_vertex_cases {t : List W} (h2 : 2 ≤ t.length) :
-    t[1]'(by omega) ∈ trackInterior t ∨ t[1]'(by omega) = t[t.length - 1]'(by omega) := by
+    t[1]'(by omega) ∈ interior t ∨ t[1]'(by omega) = t[t.length - 1]'(by omega) := by
   by_cases hlen : 3 ≤ t.length
-  · exact Or.inl ((mem_trackInterior_iff t _).mpr ⟨0, by omega, rfl⟩)
+  · exact Or.inl ((mem_interior_iff_exists_getElem_succ t _).mpr ⟨0, by omega, rfl⟩)
   · right
     congr 1
     omega
@@ -86,7 +87,7 @@ theorem end_not_mem_edge [Finite U] [Finite W] {J : SimpleGraph U} {H : SimpleGr
     edge_at_embedded_vertex hS hedges he hce
   intro hve
   have hvT : ι β ∈ T α ξ := mem_of_mem_edge heT hve
-  have hvint : ι β ∉ trackInterior (T α ξ) := fun hh => hnew α ξ hαξ _ hh ⟨β, rfl⟩
+  have hvint : ι β ∉ interior (T α ξ) := fun hh => hnew α ξ hαξ _ hh ⟨β, rfl⟩
   rcases mem_ends_of_mem (hS.track_head? hαξ) (hS.track_getLast? hαξ) hvT hvint with hh | hh
   · exact hαβ.ne' (hι hh)
   · have : ξ = β := hι hh.symm
@@ -143,15 +144,15 @@ private theorem expandTracks_disjoint_branch {J : SimpleGraph U} {H : SimpleGrap
     ∀ g ∈ trackEdges (expandTracks ι T p), g ∉ trackEdges (T α β) := by
   set t := expandTracks ι T p
   have htfrom : IsTrackFrom H t (ι α) (ι β) := expandTracks_isTrackFrom hS hp
-  have key : ∀ z ∈ t, z ∉ trackInterior (T α β) := by
+  have key : ∀ z ∈ t, z ∉ interior (T α β) := by
     intro z hz hint
     rcases mem_expandTracks_edge hS p hpch z hz with
       ⟨x, _, rfl⟩ | ⟨x, y, hxy, hadjxy, hzint⟩
     · exact hS.new α β hαβ (ι x) hint ⟨x, rfl⟩
     · have hne : s(x, y) ≠ s(α, β) := fun hc => hpedge (hc ▸ hxy)
-      exact hS.disj x y α β hadjxy hαβ hne z hzint (mem_track_of_mem_trackInterior hint)
+      exact hS.disj x y α β hadjxy hαβ hne z hzint (interior_subset hint)
   have hTlen : 0 < (T α β).length := by
-    have := hS.len α β hαβ; simp only [trackLength] at this; omega
+    have := hS.len α β hαβ; simp only [pathLength] at this; omega
   have hTtrack := hS.track α β hαβ
   obtain ⟨⟨_, hTnd, _⟩, _, _⟩ := id hTtrack
   have hhead : (T α β)[0]'hTlen = ι α := track_head hTtrack hTlen
@@ -211,7 +212,7 @@ private theorem expandTracks_tail_avoids_edge {J : SimpleGraph U} {H : SimpleGra
           rcases Sym2.eq_iff.mp hc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
           · exact hpξf (mem_of_mem_trackEdges hxy).2
           · exact hpξf (mem_of_mem_trackEdges hxy).1
-        exact hS.disj x y α ξf hadjxy hαξf hne _ hzint (mem_track_of_mem_trackInterior hint)
+        exact hS.disj x y α ξf hadjxy hαξf hne _ hzint (interior_subset hint)
       · exact hS.new x y hadjxy _ hzint ⟨ξf, (hlz.trans hlastf).symm⟩
   intro g hgt hge w hwg hwf
   rw [hfz] at hwf

@@ -8,7 +8,6 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Berge
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
 public import Mathlib.Combinatorics.SimpleGraph.LineGraph
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Enlargement.TwoTrackHole
@@ -27,7 +26,7 @@ colour in a two-colouring of `H`.
 
 ## Main results
 
-* `even_trackLength_iff_of_branchExtension`: the parity of the new track
+* `even_pathLength_iff_of_branchExtension`: the parity of the new track
 
 ## References
 
@@ -45,13 +44,13 @@ open PaperLib.SimpleGraph (IsBerge)
 `r` be a track of `H` from `a` to `b` of length at least three. If `L(D)` is isomorphic to an
 induced subgraph of `G` and `col` is a two-colouring of `H`, then `p` is even exactly when `a` and
 `b` have the same colour. -/
-theorem even_trackLength_iff_of_branchExtension {V W Z : Type*} {G : SimpleGraph V} (hG : IsBerge G)
+theorem even_pathLength_iff_of_branchExtension {V W Z : Type*} {G : SimpleGraph V} (hG : IsBerge G)
     {H : SimpleGraph W} {D : SimpleGraph Z} {a b : W}
     {rho : W → Z} {p : List Z} {r : List W}
     (hext : IsBranchExtension H a b D rho p) (hnadj : ¬ H.Adj a b)
-    (hr : IsTrackFrom H r a b) (hrlen : 3 ≤ trackLength r)
+    (hr : IsTrackFrom H r a b) (hrlen : 3 ≤ pathLength r)
     {K : Set V} (φ : D.lineGraph ≃g G.induce K) (col : H.Coloring Bool) :
-    Even (trackLength p) ↔ col a = col b := by
+    Even (pathLength p) ↔ col a = col b := by
   have hrD : IsTrackFrom D (r.map rho) (rho a) (rho b) := by
     refine ⟨⟨?_, hr.nodup.map hext.inj, ?_⟩, ?_, ?_⟩
     · intro hn
@@ -104,13 +103,13 @@ theorem even_trackLength_iff_of_branchExtension {V W Z : Type*} {G : SimpleGraph
   have hp2 := hext.length
   have hr2 : 2 ≤ (r.map rho).length := by
     simp only [List.length_map]
-    dsimp only [trackLength] at hrlen
+    dsimp only [pathLength] at hrlen
     omega
-  have hsum := even_trackLength_add_of_common_ends hG φ hext.track hrD hp2 hr2
-    hdisj hmeet (by simp only [trackLength, List.length_map] at *; omega)
-  have hsame : Even (trackLength p) ↔ Even (trackLength r) := by
-    simp only [Nat.even_iff, trackLength, List.length_map] at hsum ⊢
+  have hsum := even_pathLength_add_of_common_ends hG φ hext.track hrD hp2 hr2
+    hdisj hmeet (by simp only [pathLength, List.length_map] at *; omega)
+  have hsame : Even (pathLength p) ↔ Even (pathLength r) := by
+    simp only [Nat.even_iff, pathLength, List.length_map] at hsum ⊢
     omega
-  exact hsame.trans (even_trackLength_iff col hr)
+  exact hsame.trans (even_pathLength_iff col hr)
 
 end PaperLib.PerfectGraph

@@ -10,10 +10,10 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
 public import Mathlib.Combinatorics.SimpleGraph.LineGraph
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Degrees in a line graph and its appearance
@@ -71,7 +71,7 @@ private theorem lineGraph_neighborSet_finite {a b : W} (hab : s(a, b) ∈ H.edge
     simpa [Sym2.mem_iff] using hwe
   obtain ⟨x, hx⟩ := Sym2.mem_iff_exists.mp hwg
   have hgadj : H.Adj w x := by
-    have : (g : Sym2 W) ∈ H.edgeSet := g.2
+    have : (g : Sym2 W) ∈ H.edgeSet := g.property
     rw [hx] at this
     exact this
   rcases hw with rfl | rfl
@@ -124,14 +124,14 @@ theorem two_le_degree_of_isSubdivision {U : Type*} [Finite U] {J : SimpleGraph U
     exact Set.finite_univ_iff.mp hfin
   -- the second vertex of the track `T u v`
   have hsecond : ∀ u v : U, J.Adj u v →
-      ∃ z : W, H.Adj (ι u) z ∧ z ∈ T u v ∧ (z = ι v ∨ z ∈ trackInterior (T u v)) := by
+      ∃ z : W, H.Adj (ι u) z ∧ z ∈ T u v ∧ (z = ι v ∨ z ∈ interior (T u v)) := by
     intro u v huv
     have htf := htrack u v huv
     obtain ⟨htl, hhead, hlast⟩ := htf
     obtain ⟨hnil, hnodup, hadjs⟩ := htl
     have hlen2 : 2 ≤ (T u v).length := by
       have := hlen u v huv
-      unfold trackLength at this
+      unfold pathLength at this
       omega
     have h0 : (T u v)[0]'(by omega) = ι u :=
       track_head (htrack u v huv) (by omega)
@@ -143,7 +143,7 @@ theorem two_le_degree_of_isSubdivision {U : Type*} [Finite U] {J : SimpleGraph U
       · left
         exact track_last (htrack u v huv) (by omega)
       · right
-        have := mem_trackInterior_getElem (T u v) 0 (by omega)
+        have := getElem_succ_mem_interior (T u v) 0 (by omega)
         simpa using this
   rcases hcover w with ⟨u, rfl⟩ | ⟨u, v, huv, hw⟩
   · -- `w = ι u` is an old vertex: it has degree `≥ 3` in `J`, hence at least two `H`-neighbours
@@ -181,7 +181,7 @@ theorem two_le_degree_of_isSubdivision {U : Type*} [Finite U] {J : SimpleGraph U
   · -- `w` is an internal vertex of the track `T u v`
     obtain ⟨htl, hhead, hlast⟩ := htrack u v huv
     obtain ⟨hnil, hnodup, hadjs⟩ := htl
-    obtain ⟨j, hj, hjw⟩ := (mem_trackInterior_iff (T u v) w).mp hw
+    obtain ⟨j, hj, hjw⟩ := (mem_interior_iff_exists_getElem_succ (T u v) w).mp hw
     have hA : H.Adj ((T u v)[j]'(by omega)) ((T u v)[j + 1]'(by omega)) := hadjs j (by omega)
     have hB : H.Adj ((T u v)[j + 1]'(by omega)) ((T u v)[j + 2]'(by omega)) := by
       have := hadjs (j + 1) (by omega)
@@ -333,10 +333,10 @@ private theorem lineGraph_degree_le_two_of_not_branch {a b : W} (hab : s(a, b) �
         obtain ⟨x, hx⟩ := Sym2.mem_iff_exists.mp hfa'
         obtain ⟨y, hy⟩ := Sym2.mem_iff_exists.mp hga'
         have hxadj : H.Adj a x := by
-          have : (f : Sym2 W) ∈ H.edgeSet := f.2
+          have : (f : Sym2 W) ∈ H.edgeSet := f.property
           rw [hx] at this; exact this
         have hyadj : H.Adj a y := by
-          have : (g : Sym2 W) ∈ H.edgeSet := g.2
+          have : (g : Sym2 W) ∈ H.edgeSet := g.property
           rw [hy] at this; exact this
         have hxb : x ≠ b := by
           intro hcon
@@ -355,10 +355,10 @@ private theorem lineGraph_degree_le_two_of_not_branch {a b : W} (hab : s(a, b) �
         obtain ⟨x, hx⟩ := Sym2.mem_iff_exists.mp hfb'
         obtain ⟨y, hy⟩ := Sym2.mem_iff_exists.mp hgb'
         have hxadj : H.Adj b x := by
-          have : (f : Sym2 W) ∈ H.edgeSet := f.2
+          have : (f : Sym2 W) ∈ H.edgeSet := f.property
           rw [hx] at this; exact this
         have hyadj : H.Adj b y := by
-          have : (g : Sym2 W) ∈ H.edgeSet := g.2
+          have : (g : Sym2 W) ∈ H.edgeSet := g.property
           rw [hy] at this; exact this
         have hxa : x ≠ a := by
           intro hcon
@@ -489,7 +489,7 @@ private theorem exists_two_neighbours_in_N [Finite U] (hSN : IsJStripSystem G J 
     · exact he₂₁ h.symm
     · subst h
       exact J.irrefl hce₂
-  have hdisj := strip_disjoint hSN hce₁ hce₂ hedge
+  have hdisj := IsJStripSystem.disjoint hSN _ _ _ _ hce₁ hce₂ hedge
   have hs12 : s₁ ≠ s₂ := by
     intro h
     subst h
@@ -564,7 +564,7 @@ private theorem exists_third_neighbour_head [Finite U] (hSN : IsJStripSystem G J
     have hxt : x = t := by rw [hxs, ← hhead]; exact hlast
     have hxd : x ∈ N d := (htN x hx).mpr hxt
     have hxS : x ∈ S c d := hsubS x hx
-    have hxSdc : x ∈ S d c := by rw [← strip_symm hSN hcd]; exact hxS
+    have hxSdc : x ∈ S d c := by rw [← IsJStripSystem.symm hSN _ _ hcd]; exact hxS
     have hdeg : 3 ≤ (J.neighborSet d).ncard :=
       three_le_degree_of_three_connected J hJ d
     obtain ⟨f, hf, hfc⟩ := Set.exists_ne_of_one_lt_ncard (s := J.neighborSet d) (by omega) c
@@ -646,18 +646,18 @@ private theorem not_adj_of_interior_of_ne_edge (hSN : IsJStripSystem G J S N)
       have hbc : b ≠ c := by
         rintro rfl
         exact hne (Sym2.eq_swap)
-      have hxS : x ∈ S a c := by rw [← strip_symm hSN hcd]; exact hx
+      have hxS : x ∈ S a c := by rw [← IsJStripSystem.symm hSN _ _ hcd]; exact hx
       exact hxd (mem_N_of_adj hSN hcd.symm hab (Ne.symm hbc) hxS hy hadj).1
     · by_cases hbc : b = c
       · subst hbc
         have hadne : a ≠ d := fun h => had h
-        have hyS : y ∈ S b a := by rw [← strip_symm hSN hab]; exact hy
+        have hyS : y ∈ S b a := by rw [← IsJStripSystem.symm hSN _ _ hab]; exact hy
         exact hxc (mem_N_of_adj hSN hcd hab.symm (Ne.symm hadne) hx hyS hadj).1
       · by_cases hbd : b = d
         · subst hbd
           have hacne : a ≠ c := fun h => hac h
-          have hxS : x ∈ S b c := by rw [← strip_symm hSN hcd]; exact hx
-          have hyS : y ∈ S b a := by rw [← strip_symm hSN hab]; exact hy
+          have hxS : x ∈ S b c := by rw [← IsJStripSystem.symm hSN _ _ hcd]; exact hx
+          have hyS : y ∈ S b a := by rw [← IsJStripSystem.symm hSN _ _ hab]; exact hy
           exact hxd
             (mem_N_of_adj hSN hcd.symm hab.symm (Ne.symm hacne) hxS hyS hadj).1
         · -- the two edges are disjoint
@@ -671,7 +671,7 @@ private theorem not_adj_of_interior_of_ne_edge (hSN : IsJStripSystem G J S N)
             simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, List.nodup_nil, or_false,
               not_or]
             tauto
-          exact strip_anticomplete hSN hcd hab hnd hx hy hadj
+          exact IsJStripSystem.anticomplete hSN _ _ _ _ hcd hab hnd hx hy hadj
 
 /-! ### The statements that need edge-indexed rungs
 
@@ -717,7 +717,7 @@ private theorem neighbor_mem_rung_of_not_end (hSN : IsJStripSystem G J S N)
       rw [Sym2.eq_iff] at hedge
       rcases hedge with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       · exact hyS
-      · rw [strip_symm hSN hcd]; exact hyS
+      · rw [IsJStripSystem.symm hSN _ _ hcd]; exact hyS
     exact mem_rung_of_mem_strip hSN hR hRsym hcd hyK hyScd
   · exact absurd hadj (not_adj_of_interior_of_ne_edge hSN hcd hab hedge hxS hyS hxc hxd)
 
@@ -794,7 +794,7 @@ private theorem three_le_rung_degree_iff [Finite U] [Finite V] (hSN : IsJStripSy
         (rung_subset_strip (hR c d hcd) x hx) hyK hxy hyN
     · obtain ⟨y, hyK, hxy, hyN⟩ := exists_third_neighbour_last hSN hJ hR hcd hx hxd
       have hxS : x ∈ S d c := by
-        rw [← strip_symm hSN hcd]
+        rw [← IsJStripSystem.symm hSN _ _ hcd]
         exact rung_subset_strip (hR c d hcd) x hx
       exact three_le_rung_degree_aux hSN hJ hR hcd.symm hxd hxS hyK hxy hyN
 

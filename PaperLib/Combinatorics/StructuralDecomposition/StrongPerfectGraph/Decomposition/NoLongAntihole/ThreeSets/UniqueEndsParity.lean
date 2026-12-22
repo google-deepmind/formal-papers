@@ -162,8 +162,8 @@ private theorem false_of_two_antipaths_on_three_path {G : SimpleGraph V} (hG : I
         · rw [hR0]; exact (hp₁X _ hxX).symm
         · exact hcompl hxX (hRint _ (getElem_mem_interior hR'.isPathList hk hk0 (by omega)))
   have hhole : IsHoleList Gᶜ (Q ++ D) := glue_hole hQ' hD hdisj hcross (by omega)
-  have h4 := antihole_length_of_inF11 hG (Q ++ D) hhole
-  simp only [holeLength, List.length_append] at h4
+  have h4 := InF11.length_eq_four hG hhole
+  simp only [List.length_append] at h4
   omega
 
 /-- Let `G` be in `F₁₁`, and let `X, Y` be disjoint, nonempty, anticonnected and complete to each

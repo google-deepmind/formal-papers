@@ -35,16 +35,6 @@ namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
 
-/-- The `j`-th element of `interior p` is the `(j + 1)`-th element of `p`. -/
-private theorem interior_getElem {p : List V}
-    (j : ℕ) (hj : j < (interior p).length) :
-    (interior p)[j]'hj = p[j + 1]'(by
-      have := length_interior p
-      omega) := by
-  have h1 : (interior p) = p.tail.dropLast := rfl
-  simp only [h1] at hj ⊢
-  rw [List.getElem_dropLast, List.getElem_tail]
-
 /-- A path of length at least two splits into its first end, its interior, and its last end. -/
 private theorem eq_cons_interior_append {G : SimpleGraph V} {p : List V} {u v : V}
     (h : IsPathFrom G p u v) (hlen : 2 ≤ p.length) :
@@ -62,7 +52,7 @@ private theorem eq_cons_interior_append {G : SimpleGraph V} {p : List V} {u v : 
       simp only [List.getElem_cons_succ]
       by_cases hk : k < (interior p).length
       · rw [List.getElem_append_left hk]
-        exact (interior_getElem k hk).symm
+        exact (getElem_interior _ k hk).symm
       · have hklen : k = (interior p).length := by
           simp only [List.length_cons, List.length_append, List.length_nil, hint] at hi'
           omega
@@ -91,7 +81,7 @@ theorem antipath_prefix {G : SimpleGraph V} {a b : V} {w Q : List V}
       (Gᶜ.Adj ((a :: w)[i]'hi) ((a :: w)[j]'hj) ↔ (i + 1 = j ∨ j + 1 = i)) :=
     fun i j hi hj => hw.adj_iff hi hj
   have hIQ : ∀ (j : ℕ) (hj : j < (interior Q).length),
-      (interior Q)[j]'hj = Q[j + 1]'(by omega) := interior_getElem
+      (interior Q)[j]'hj = Q[j + 1]'(by omega) := getElem_interior Q
   have key : ∀ (j : ℕ) (hj : j < (interior Q).length),
       ∃ hjw : j < w.length, (interior Q)[j]'hj = w[j]'hjw := by
     intro j

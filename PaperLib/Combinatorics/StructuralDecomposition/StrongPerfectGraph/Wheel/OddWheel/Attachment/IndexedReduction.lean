@@ -11,7 +11,6 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.Attachment.IndexedConfig
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.Attachment.PathConfiguration
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ExtremalChoice
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.HoleIndices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.Attachment.TransitionArcs
 import Mathlib.Tactic.TypeStar
@@ -81,7 +80,7 @@ private theorem exists_path_indexing {G : SimpleGraph V} {C : List V} {Y F : Set
   have hfx₂ : f (k + 1) = x₂ := by
     rw [hfval (k + 1) (by omega),
       ← getElem_last_of_getLast? h.isPathFrom.2.2 (show 0 < P.length by omega)]
-    exact getElem_congr_idx P _ _ (by omega)
+    exact getElem_eq_of_index_eq P (by omega) _ _
   refine ⟨k, f, hplen, by omega, hfdef, hf0, hf1, hfk, hfx₂, ?_, ?_, ?_, ?_⟩
   · have := path_adj_succ hP (i := 0) (by omega)
     rwa [← hfval 0 (by omega), ← hfval 1 (by omega), hf0, hf1] at this
@@ -101,7 +100,7 @@ theorem noSingleRimNeighbourEnd_of_impossible {G : SimpleGraph V}
   classical
   rintro C Y F P x₁ x₂ f₁ fk h hX₁ hX₂ hcross hone
   have hC : IsHoleList G C := h.isWheel.isHoleList
-  have hn6 : 6 ≤ C.length := h.isWheel.six_le_holeLength
+  have hn6 : 6 ≤ C.length := h.isWheel.six_le_length
   have hnpos : 0 < C.length := by omega
   obtain ⟨k, f, hplen, hk2, hfdef, hf0, hf1, hfk, _, hx₁f₁, hfkx₂, hfF, hfne⟩ :=
     exists_path_indexing h
@@ -129,9 +128,9 @@ theorem noSingleRimNeighbourEnd_of_impossible {G : SimpleGraph V}
   -- `X₁` and `X₂` are disjoint.
   have hdisj : ∀ u : V, u ∈ rimAttachments G C (F \ {fk}) →
       u ∈ rimAttachments G C (F \ {f₁}) → False :=
-    fun u h1 h2 => (hcross u h1 u h2).1 rfl
+    fun u h1 h2 => (hcross u h1 u h2).ne rfl
   obtain ⟨d₂, hd₂lt, hd₂x⟩ := exists_offset_cyc hnpos b hx₂C
-  have hd₂0 : d₂ ≠ 0 := fun he => h.oppositeWheelParity.1 (by rwa [he, hq0] at hd₂x)
+  have hd₂0 : d₂ ≠ 0 := fun he => h.oppositeWheelParity.ne (by rwa [he, hq0] at hd₂x)
   have hd₂1 : d₂ ≠ 1 := fun he => h.not_adj (by rw [← hq0, ← hd₂x, he]; exact hadj01)
   have hd₂n : d₂ ≠ C.length - 1 := fun he => h.not_adj (by rw [← hq0, ← hd₂x, he]; exact hadj0n)
   have hd₂adj : G.Adj (f k) (cyc C hnpos (b + d₂)) := by rw [hfk, hd₂x]; exact hfkx₂

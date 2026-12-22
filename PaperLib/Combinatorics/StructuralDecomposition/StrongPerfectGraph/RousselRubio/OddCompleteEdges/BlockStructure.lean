@@ -52,8 +52,8 @@ private theorem path_of_two_noncut [Finite V] (H : SimpleGraph V) (S : Set V)
   classical
   obtain ⟨p, hp, hsub⟩ :=
     exists_isPathFrom_of_connected hS ha hb
-  have haP : a ∈ p := mem_of_head?_eq_some hp.head?_eq
-  have hbP : b ∈ p := mem_of_getLast?_eq_some hp.getLast?_eq
+  have haP : a ∈ p := List.mem_of_mem_head? hp.head?_eq
+  have hbP : b ∈ p := List.mem_of_mem_getLast? hp.getLast?_eq
   have hcover : {v | v ∈ p} = S := by
     by_contra hne
     obtain ⟨v, hv, hdel⟩ := exists_noncut_outside hS
@@ -123,7 +123,7 @@ theorem isAntipathFrom_append_reverse_blocks (G : SimpleGraph V) (X Y : Set V)
     (hx : ∀ v ∈ X, ((∃ w ∈ Y, ¬ G.Adj v w) ↔ v = x))
     (hy : ∀ v ∈ Y, ((∃ w ∈ X, ¬ G.Adj v w) ↔ v = y)) :
     IsAntipathFrom G (p ++ q.reverse) a b := by
-  have hxX : x ∈ X := (hpX x).mp (mem_of_getLast?_eq_some hp.getLast?_eq)
+  have hxX : x ∈ X := (hpX x).mp (List.mem_of_mem_getLast? hp.getLast?_eq)
   obtain ⟨w, hwY, hxw⟩ := (hx x hxX).mpr rfl
   have hwy : w = y := (hy w hwY).mp ⟨x, hxX, fun h => hxw h.symm⟩
   have hxy : ¬ G.Adj x y := hwy ▸ hxw

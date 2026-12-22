@@ -15,7 +15,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Symmetry
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Facts about a diagonal antipath
@@ -238,8 +237,8 @@ theorem stars_of_complete_ends_and_interior_neighbours
     q₁ hS ⟨hFout, hFconn, hFant, ⟨a₀, hban.isLeftStar, fL, hfLF, ha₀fL⟩,
       ⟨b₀, hban.isRightStar, fR, hfRF, hb₀fR⟩⟩
     ⟨hQout, hQanti⟩
-    ⟨⟨a, haA, qk, mem_of_getLast?_eq_some hq.getLast?_eq, fun h => hqa h.symm⟩,
-      ⟨b, hbB, q₁, mem_of_head?_eq_some hq.head?_eq, fun h => hqb h.symm⟩⟩
+    ⟨⟨a, haA, qk, List.mem_of_mem_getLast? hq.getLast?_eq, fun h => hqa h.symm⟩,
+      ⟨b, hbB, q₁, List.mem_of_mem_head? hq.head?_eq, fun h => hqb h.symm⟩⟩
     (fun z hz => ⟨hqF z hz, hQstripNbr z hz⟩)
     ⟨a₀, hban.isLeftStar, ⟨fL, hfLF, ha₀fL⟩, ha₀Q⟩ honlyLeft
   have hright : IsRightStar G A C B qk := isRightStar_swap.mpr <|
@@ -250,8 +249,8 @@ theorem stars_of_complete_ends_and_interior_neighbours
         ⟨b₀, isRightStar_swap.mp hban.isRightStar, fR, hfRF, hb₀fR⟩,
         ⟨a₀, isLeftStar_swap.mp hban.isLeftStar, fL, hfLF, ha₀fL⟩⟩
       ⟨fun z hz h => hQout z hz (by simpa [Set.union_comm A B] using h), hQanti⟩
-      ⟨⟨b, hbB, q₁, mem_of_head?_eq_some hq.head?_eq, fun h => hqb h.symm⟩,
-        ⟨a, haA, qk, mem_of_getLast?_eq_some hq.getLast?_eq, fun h => hqa h.symm⟩⟩
+      ⟨⟨b, hbB, q₁, List.mem_of_mem_head? hq.head?_eq, fun h => hqb h.symm⟩,
+        ⟨a, haA, qk, List.mem_of_mem_getLast? hq.getLast?_eq, fun h => hqa h.symm⟩⟩
       (fun z hz => ⟨hqF z hz, let ⟨w, hw, hzw⟩ := hQstripNbr z hz;
         ⟨w, by simpa [Set.union_comm A B] using hw, hzw⟩⟩)
       ⟨b₀, isRightStar_swap.mp hban.isRightStar, ⟨fR, hfRF, hb₀fR⟩, hb₀Q⟩

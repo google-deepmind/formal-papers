@@ -19,7 +19,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.O
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.NoWheel.IsolatedCompleteEdge
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.NoWheel.LeapCase
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The other neighbour of an inactive end
@@ -54,7 +53,7 @@ private theorem false_of_leap_catching_hole [Finite V] {G : SimpleGraph V} (hF5 
     (hleap : IsLeapForHole G D z p a b ∨ IsLeapForHole G D p z a b) : False := by
   have ⟨hpu_ne, hpC, huC, _, _, _⟩ := hnb
   have hsingle : AnticonnectedSet G ({p} : Set V) := fun x₁ x₂ =>
-    Subtype.ext (x₁.2.trans x₂.2.symm) ▸ SimpleGraph.Reachable.refl x₁
+    Subtype.ext (x₁.property.trans x₂.property.symm) ▸ SimpleGraph.Reachable.refl x₁
   have hpair : AnticonnectedSet G ({p, u} : Set V) := by
     have hunion : ({p, u} : Set V) = {p} ∪ {u} := by ext v; simp [or_comm]
     rw [hunion]
@@ -117,7 +116,7 @@ theorem vertexComplete_other_neighbour_of_inactive [Finite V] {G : SimpleGraph V
         (hr.eq_s_of_adj_p a (hSB a (interior_subset ha)) hpa))
   have hD6 : 6 ≤ (p :: z :: S).length := by
     have he := hBerge.even_of_isHoleList hD
-    rw [holeLength, Nat.even_iff] at he
+    rw [Nat.even_iff] at he
     simp only [List.length_cons] at he ⊢
     omega
   have hDY : ∀ a ∈ p :: z :: S, a ∉ Y := by
@@ -130,8 +129,8 @@ theorem vertexComplete_other_neighbour_of_inactive [Finite V] {G : SimpleGraph V
       exact haY
   have hpD : p ∈ p :: z :: S := by simp
   have hzD : z ∈ p :: z :: S := by simp
-  have hyD : y ∈ p :: z :: S := by simp [mem_of_head?_eq_some hS.2.1]
-  have hsD : s ∈ p :: z :: S := by simp [mem_of_getLast?_eq_some hS.2.2]
+  have hyD : y ∈ p :: z :: S := by simp [List.mem_of_mem_head? hS.2.1]
+  have hsD : s ∈ p :: z :: S := by simp [List.mem_of_mem_getLast? hS.2.2]
   have hDB : ∀ a ∈ p :: z :: S, a ≠ z → a ≠ p → a ∈ B := fun a ha haz hap =>
     hSB a (by simpa only [List.mem_cons, hap, haz, false_or] using ha)
   have hseg := isSegment_of_isolated_complete_edge hD hD6 hS hpY hzY hr.not_vertexComplete_y hsY
@@ -147,10 +146,10 @@ theorem vertexComplete_other_neighbour_of_inactive [Finite V] {G : SimpleGraph V
       · exact hap
       exact (hr.not_vertexComplete_y (hr.eq_y_of_adj_z a (hDB a ha hza.ne' hap) hza ▸ haY)).elim)
   rcases hat_or_leap_of_complete_edge G hBerge Y hw.anticonnected
-      _ hD hDY (by rw [holeLength]; omega)
+      _ hD hDY (by omega)
       z p hzD hpD hzp hzY hpY (fun a ha hc => (honly a ha hc).symm) with
       ⟨h, hh, hhat⟩ | ⟨a, ha, b, hb, hleap⟩
-  · exact false_of_hat_catching_triangle hF7 hw.isHoleList hw.six_le_holeLength hzC hpC
+  · exact false_of_hat_catching_triangle hF7 hw.isHoleList hw.six_le_length hzC hpC
       hr.s_mem_C hr.connectedSet (fun v hv => by
         obtain ⟨hvz, hvp, _, hvY⟩ := hr.ne_of_mem v hv
         exact ⟨hvz, hvp, hvY⟩)

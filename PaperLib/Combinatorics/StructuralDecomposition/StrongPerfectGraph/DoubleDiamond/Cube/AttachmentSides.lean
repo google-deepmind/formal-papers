@@ -11,7 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.AttachmentsInAB
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.AttachmentsInCD
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.MinorAttachments.TwoSides
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.MinorAttachments.Containment
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -54,7 +54,7 @@ theorem attachments_two_sides_and_complete_of_minor [Finite V] (G : SimpleGraph 
   classical
   -- First show `X` lies in one of the four two-side unions.
   have hfirst :=
-    attachments_subset_of_connected_minor
+    minor_attachments_subset_of_maximalCube
       G hG A B C D hcube F hF hFconn hFminor X hX
   refine ⟨hfirst, ?_⟩
   obtain ⟨⟨⟨dAB, dAC, dAD, dBC, dBD, dCD⟩, -⟩, -, -⟩ := hcube.1

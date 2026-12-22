@@ -11,6 +11,8 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.EvenCaseProperties
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.MajorAttachmentOutcome
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.TriadBranchChoice
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.JunctionAtBranchEnd
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.DegreeThreeJunction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.DegreeTwoJunction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.HangingTracks
@@ -24,7 +26,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivi
 import Mathlib.Algebra.Order.Ring.Star
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The steps of the even case
@@ -63,7 +64,7 @@ def BranchChoiceMaximal {V : Type*} (G : SimpleGraph V) {n : ℕ} (H : SimpleGra
   ∀ (b' : Fin n) (e₁' e₂' e₃' : Sym2 (Fin n)) (B₁' B₂' B₃' : List (Fin n))
       (b₁' b₂' b₃' : Fin n),
     BranchChoice G H K φ Y y₁ y₂ b' e₁' e₂' e₃' B₁' B₂' B₃' b₁' b₂' b₃' →
-      trackLength B₃' ≤ trackLength B₃
+      pathLength B₃' ≤ pathLength B₃
 
 /-- There is a configuration as in `BranchChoice` whose third branch is as long as possible. Such a
 configuration exists by `exists_branchChoice`, and the length of `B₃` is bounded by the number of
@@ -99,17 +100,17 @@ theorem exists_maximal_branchChoice
     ∃ (b : Fin n) (e₁ e₂ e₃ : Sym2 (Fin n))
         (B₁ B₂ B₃ : List (Fin n)) (b₁ b₂ b₃ : Fin n),
       BranchChoice G H K φ Y y₁ y₂ b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃ ∧
-        trackLength B₃ = k
+        pathLength B₃ = k
   let S : Finset ℕ := (Finset.range (n + 1)).filter P
   have hlength₀ : B₃₀.length ≤ n := by
     simpa using (branchChoice_nodup hchoice₀).length_le_card
-  have hmem₀ : trackLength B₃₀ ∈ S := by
+  have hmem₀ : pathLength B₃₀ ∈ S := by
     refine Finset.mem_filter.mpr ⟨?_, ?_⟩
     · apply Finset.mem_range.mpr
-      unfold trackLength
+      unfold pathLength
       omega
     · exact ⟨b₀, e₁₀, e₂₀, e₃₀, B₁₀, B₂₀, B₃₀, b₁₀, b₂₀, b₃₀, hchoice₀, rfl⟩
-  have hS : S.Nonempty := ⟨trackLength B₃₀, hmem₀⟩
+  have hS : S.Nonempty := ⟨pathLength B₃₀, hmem₀⟩
   have hmaxmem : S.max' hS ∈ S := Finset.max'_mem S hS
   rcases Finset.mem_filter.mp hmaxmem with ⟨_, hmaxP⟩
   rcases hmaxP with
@@ -118,14 +119,14 @@ theorem exists_maximal_branchChoice
   intro b' e₁' e₂' e₃' B₁' B₂' B₃' b₁' b₂' b₃' hchoice'
   have hlength' : B₃'.length ≤ n := by
     simpa using (branchChoice_nodup hchoice').length_le_card
-  have hmem' : trackLength B₃' ∈ S := by
+  have hmem' : pathLength B₃' ∈ S := by
     refine Finset.mem_filter.mpr ⟨?_, ?_⟩
     · apply Finset.mem_range.mpr
-      unfold trackLength
+      unfold pathLength
       omega
     · exact ⟨b', e₁', e₂', e₃', B₁', B₂', B₃', b₁', b₂', b₃', hchoice', rfl⟩
   rw [hlength]
-  exact Finset.le_max' S (trackLength B₃') hmem'
+  exact Finset.le_max' S (pathLength B₃') hmem'
 
 /-- The last step of `ncard_neighborSet_eq_three`. With a fourth edge `b v` at `b`, the track
 `b₃ b₁ b₂ b v` is even, starts with the complete edge `f`, ends with the complete edge `b v`, and
@@ -137,13 +138,13 @@ private theorem false_of_fourth_edge_at_b {V : Type*} {G : SimpleGraph V} {n : �
     {y₁ y₂ : V} {Q : List V} (hQ : IsAntipathFrom G Q y₁ y₂) (hQY : ∀ (v : V), v ∈ Q ↔ v ∈ Y)
     (hy : y₁ ≠ y₂) (h9 : PenultimateIncidence G H K φ Y y₁ y₂) {b : Fin n} {e₂ : Sym2 (Fin n)}
     {b₁ b₂ b₃ : Fin n} {f : Sym2 (Fin n)} (hfX : f ∈ completeEdges G H K φ Y) (hfeq : f = s(b₁, b₃))
-    (he₂inc : e₂ ∈ incidentEdges H b) (he₂X₂ : e₂ ∈ extraEdges G H K φ Y y₂)
+    (he₂inc : e₂ ∈ H.incidenceSet b) (he₂X₂ : e₂ ∈ extraEdges G H K φ Y y₂)
     (hb₂V : b₂ ∈ branchVertices H) (hbb₁ : b ≠ b₁) (hbb₂ : b ≠ b₂) (hbb₃ : b ≠ b₃) (hb₁b₂ : b₁ ≠ b₂)
     (hb₁b₃ : b₁ ≠ b₃) (hb₂b₃ : b₂ ≠ b₃)
     (hXX₁ : Disjoint (completeEdges G H K φ Y) (extraEdges G H K φ Y y₁))
     (hXX₂ : Disjoint (completeEdges G H K φ Y) (extraEdges G H K φ Y y₂)) {a₁ : Sym2 (Fin n)}
-    (ha₁ : a₁ ∈ incidentEdges H b₁ ∧ a₁ ∈ extraEdges G H K φ Y y₁) (he₂eq : e₂ = s(b, b₂))
-    (ha₁eq : a₁ = s(b₁, b₂)) {g : Sym2 (Fin n)} (hginc : g ∈ incidentEdges H b)
+    (ha₁ : a₁ ∈ H.incidenceSet b₁ ∧ a₁ ∈ extraEdges G H K φ Y y₁) (he₂eq : e₂ = s(b, b₂))
+    (ha₁eq : a₁ = s(b₁, b₂)) {g : Sym2 (Fin n)} (hginc : g ∈ H.incidenceSet b)
     (hgX : g ∈ completeEdges G H K φ Y) {v : Fin n} (hgeq : g = s(b, v)) (hbv : b ≠ v)
     (hvb₁ : v ≠ b₁) (hvb₂ : v ≠ b₂) (hvb₃ : v ≠ b₃) :
     False := by
@@ -204,7 +205,7 @@ private theorem false_of_fourth_edge_at_b {V : Type*} {G : SimpleGraph V} {n : �
     exact (Set.disjoint_left.mp hXX₂ hxX) (by rw [hxeq, ← he₂eq]; exact he₂X₂)
   have hpen := h9 Y (Or.inl rfl) P hP (by simp [P]) (by
     refine ⟨2, ?_⟩
-    simp only [trackLength, List.length_cons, List.length_nil, zero_add, Nat.reduceAdd,
+    simp only [pathLength, List.length_cons, List.length_nil, zero_add, Nat.reduceAdd,
         Nat.add_one_sub_one, P])
     hPfirst hPlast hPint x hxX
   rcases hpen with hpen | hpen
@@ -219,9 +220,9 @@ private theorem ncard_neighborSet_eq_three {V : Type*} {G : SimpleGraph V} {m : 
     {y₁ y₂ : V} {Q : List V} (hQ : IsAntipathFrom G Q y₁ y₂) (hQY : ∀ (v : V), v ∈ Q ↔ v ∈ Y)
     (hy : y₁ ≠ y₂) (h9 : PenultimateIncidence G H K φ Y y₁ y₂) {b : Fin n} {e₁ e₂ e₃ : Sym2 (Fin n)}
     {B₁ : List (Fin n)} {b₁ b₂ b₃ : Fin n} {f : Sym2 (Fin n)} (hfX : f ∈ completeEdges G H K φ Y)
-    (hfeq : f = s(b₁, b₃)) (he₃eq : e₃ = s(b, b₃)) (hB₁long : 2 ≤ trackLength B₁)
-    (hbV : b ∈ branchVertices H) (he₁inc : e₁ ∈ incidentEdges H b)
-    (he₁X₁ : e₁ ∈ extraEdges G H K φ Y y₁) (he₂inc : e₂ ∈ incidentEdges H b)
+    (hfeq : f = s(b₁, b₃)) (he₃eq : e₃ = s(b, b₃)) (hB₁long : 2 ≤ pathLength B₁)
+    (hbV : b ∈ branchVertices H) (he₁inc : e₁ ∈ H.incidenceSet b)
+    (he₁X₁ : e₁ ∈ extraEdges G H K φ Y y₁) (he₂inc : e₂ ∈ H.incidenceSet b)
     (he₂X₂ : e₂ ∈ extraEdges G H K φ Y y₂) (hB₁ : IsBranch H B₁) (hfrom₁ : IsTrackFrom H B₁ b b₁)
     (hb₂V : b₂ ∈ branchVertices H) (hbb₁ : b ≠ b₁) (hbb₂ : b ≠ b₂) (hbb₃ : b ≠ b₃) (hb₁b₂ : b₁ ≠ b₂)
     (hb₁b₃ : b₁ ≠ b₃) (hb₂b₃ : b₂ ≠ b₃)
@@ -230,14 +231,14 @@ private theorem ncard_neighborSet_eq_three {V : Type*} {G : SimpleGraph V} {m : 
     (hX₁X₂ : Disjoint (extraEdges G H K φ Y y₁) (extraEdges G H K φ Y y₂))
     (hsat₁ : SaturatesLineGraph H (completeEdges G H K φ Y ∪ extraEdges G H K φ Y y₁))
     (hsat₂ : SaturatesLineGraph H (completeEdges G H K φ Y ∪ extraEdges G H K φ Y y₂))
-    {a₁ : Sym2 (Fin n)} (ha₁ : a₁ ∈ incidentEdges H b₁ ∧ a₁ ∈ extraEdges G H K φ Y y₁)
+    {a₁ : Sym2 (Fin n)} (ha₁ : a₁ ∈ H.incidenceSet b₁ ∧ a₁ ∈ extraEdges G H K φ Y y₁)
     (he₂eq : e₂ = s(b, b₂)) (ha₁eq : a₁ = s(b₁, b₂)) :
     (H.neighborSet b).ncard = 3 := by
   by_contra hne3
-  have hdeg4 : 4 ≤ (incidentEdges H b).ncard := by
-    rw [incidentEdges_ncard]
+  have hdeg4 : 4 ≤ (H.incidenceSet b).ncard := by
+    rw [incidenceSet_ncard]
     exact lt_of_le_of_ne (mem_branchVertices_iff.mp hbV) (Ne.symm hne3)
-  have hnsub : ¬ incidentEdges H b ⊆ ({e₁, e₂, e₃} : Set (Sym2 (Fin n))) := by
+  have hnsub : ¬ H.incidenceSet b ⊆ ({e₁, e₂, e₃} : Set (Sym2 (Fin n))) := by
     intro hs
     have hle := Set.ncard_le_ncard hs (Set.toFinite _)
     have hthree : ({e₁, e₂, e₃} : Set (Sym2 (Fin n))).ncard ≤ 3 := by
@@ -289,24 +290,24 @@ private theorem false_of_longer_branch_at_b₂ {V : Type*} {G : SimpleGraph V} {
     {J : SimpleGraph (Fin m)} {n : ℕ} {H : SimpleGraph (Fin n)} {K : Set V}
     (hsub : IsBipartiteSubdivision J H) {φ : H.lineGraph ≃g SimpleGraph.induce K G} {Y : Set V}
     {y₁ y₂ : V} {b : Fin n} {e₂ : Sym2 (Fin n)} {B₃ : List (Fin n)} {b₁ b₂ b₃ : Fin n}
-    (hmax : BranchChoiceMaximal G H K φ Y y₁ y₂ B₃) (hB₃one : trackLength B₃ = 1)
-    (hbV : b ∈ branchVertices H) (he₂inc : e₂ ∈ incidentEdges H b)
+    (hmax : BranchChoiceMaximal G H K φ Y y₁ y₂ B₃) (hB₃one : pathLength B₃ = 1)
+    (hbV : b ∈ branchVertices H) (he₂inc : e₂ ∈ H.incidenceSet b)
     (he₂X₂ : e₂ ∈ extraEdges G H K φ Y y₂) (hb₁V : b₁ ∈ branchVertices H)
     (hb₂V : b₂ ∈ branchVertices H) (hbb₂ : b ≠ b₂) (hbb₃ : b ≠ b₃) (hb₁b₂ : b₁ ≠ b₂)
     (hb₁b₃ : b₁ ≠ b₃) (hXX₁ : Disjoint (completeEdges G H K φ Y) (extraEdges G H K φ Y y₁))
     (hXX₂ : Disjoint (completeEdges G H K φ Y) (extraEdges G H K φ Y y₂))
     (hX₁X₂ : Disjoint (extraEdges G H K φ Y y₁) (extraEdges G H K φ Y y₂)) {a₁ : Sym2 (Fin n)}
-    (ha₁ : a₁ ∈ incidentEdges H b₁ ∧ a₁ ∈ extraEdges G H K φ Y y₁) (he₂eq : e₂ = s(b, b₂))
+    (ha₁ : a₁ ∈ H.incidenceSet b₁ ∧ a₁ ∈ extraEdges G H K φ Y y₁) (he₂eq : e₂ = s(b, b₂))
     (ha₁eq : a₁ = s(b₁, b₂)) {ι : Fin m → Fin n} {T : Fin m → Fin m → List (Fin n)}
     (hι : Function.Injective ι)
     (htrack : ∀ (u v : Fin m), J.Adj u v → IsTrackFrom H (T u v) (ι u) (ι v))
-    (hTlen : ∀ (u v : Fin m), J.Adj u v → 1 ≤ trackLength (T u v))
+    (hTlen : ∀ (u v : Fin m), J.Adj u v → 1 ≤ pathLength (T u v))
     (hrev : ∀ (u v : Fin m), J.Adj u v → T v u = (T u v).reverse)
     (hdisj : ∀ (u v u' v' : Fin m), J.Adj u v → J.Adj u' v' → s(u, v) ≠ s(u', v') →
-      ∀ w ∈ trackInterior (T u v), w ∉ T u' v')
-    (hnew : ∀ (u v : Fin m), J.Adj u v → ∀ w ∈ trackInterior (T u v), w ∉ Set.range ι)
+      ∀ w ∈ interior (T u v), w ∉ T u' v')
+    (hnew : ∀ (u v : Fin m), J.Adj u v → ∀ w ∈ interior (T u v), w ∉ Set.range ι)
     (hcover : ∀ (w : Fin n), (∃ (u : Fin m), w = ι u) ∨ ∃ (u : Fin m) (v : Fin m), J.Adj u v ∧
-      w ∈ trackInterior (T u v))
+      w ∈ interior (T u v))
     (hedges : H.edgeSet = ⋃ (u : Fin m), ⋃ (v : Fin m), ⋃ (_ : J.Adj u v), trackEdges (T u v))
     (hJdeg : ∀ (u : Fin m), 3 ≤ (J.neighborSet u).ncard) {u₀ u₁ u₂ u₃ : Fin m} (h0 : b = ι u₀)
     (h1 : b₁ = ι u₁) (h2 : b₂ = ι u₂) (h3 : b₃ = ι u₃) (hH02 : H.Adj (ι u₀) (ι u₂))
@@ -318,7 +319,7 @@ private theorem false_of_longer_branch_at_b₂ {V : Type*} {G : SimpleGraph V} {
     dsimp [D]
     rw [h2, h3]
     exact htrack u₂ u₃ hJ23
-  have hDpos : 1 ≤ trackLength D := hTlen u₂ u₃ hJ23
+  have hDpos : 1 ≤ pathLength D := hTlen u₂ u₃ hJ23
   have hDbranch : IsBranch H D :=
     subdivision_track_isBranch hι htrack hTlen hrev hdisj hnew hcover hedges hJdeg hJ23
   obtain ⟨col⟩ :=
@@ -329,10 +330,10 @@ private theorem false_of_longer_branch_at_b₂ {V : Type*} {G : SimpleGraph V} {
   have hcol23 : col b₂ = col b₃ := by
     rw [h2, h3]
     exact bool_eq_of_ne_ne (col (ι u₀)) (col (ι u₂)) (col (ι u₃)) hcol02 hcol03
-  have hDeven : Even (trackLength D) :=
-    (even_trackLength_iff
+  have hDeven : Even (pathLength D) :=
+    (even_pathLength_iff
       (H := H) (q := D) (a := b₂) (b := b₃) col hDfrom).mpr hcol23
-  have hDlong : 2 ≤ trackLength D := by
+  have hDlong : 2 ≤ pathLength D := by
     rcases hDeven with ⟨k, hk⟩
     omega
   let C₁ : List (Fin n) := T u₂ u₁
@@ -361,14 +362,14 @@ private theorem false_of_longer_branch_at_b₂ {V : Type*} {G : SimpleGraph V} {
     rw [trackEdges_of_len_two hC₂from hC₂len,
       he₂eq, Sym2.eq_swap]
     exact Set.mem_singleton _
-  have hDlen : 2 ≤ D.length := by simp only [trackLength] at hDpos; omega
+  have hDlen : 2 ≤ D.length := by simp only [pathLength] at hDpos; omega
   let d : Sym2 (Fin n) := s(D[0]'(by omega), D[1]'(by omega))
   have hdD : d ∈ trackEdges D := ⟨0, by omega, rfl⟩
   have hdE : d ∈ H.edgeSet := hDfrom.adj 0 (by omega)
   have hD0 : D[0]'(by omega) = b₂ :=
-    head_getElem hDfrom.head?_eq (by omega)
+    getElem_zero_of_head? hDfrom.head?_eq (by omega)
   have hb₂d : b₂ ∈ d := by dsimp [d]; rw [← hD0]; simp
-  have hdinc : d ∈ incidentEdges H b₂ := ⟨hdE, hb₂d⟩
+  have hdinc : d ∈ H.incidenceSet b₂ := ⟨hdE, hb₂d⟩
   have hdne₁ : d ≠ a₁ := by
     intro h
     have hb₁d : b₁ ∈ d := h ▸ ha₁.1.2
@@ -382,11 +383,11 @@ private theorem false_of_longer_branch_at_b₂ {V : Type*} {G : SimpleGraph V} {
   have ha₁ne₂ : a₁ ≠ e₂ := by
     intro h
     exact (Set.disjoint_left.mp hX₁X₂ ha₁.2) (h ▸ he₂X₂)
-  have he₂atb₂ : e₂ ∈ incidentEdges H b₂ := by
+  have he₂atb₂ : e₂ ∈ H.incidenceSet b₂ := by
     refine ⟨he₂inc.1, ?_⟩
     rw [he₂eq]
     simp
-  have ha₁atb₂ : a₁ ∈ incidentEdges H b₂ := by
+  have ha₁atb₂ : a₁ ∈ H.incidenceSet b₂ := by
     refine ⟨ha₁.1.1, ?_⟩
     rw [ha₁eq]
     simp
@@ -411,17 +412,17 @@ private theorem false_of_four_branchVertices {V : Type*} {G : SimpleGraph V} {m 
     (hsub : IsBipartiteSubdivision J H) {φ : H.lineGraph ≃g SimpleGraph.induce K G} {Y : Set V}
     {y₁ y₂ : V} {b : Fin n} {e₂ e₃ : Sym2 (Fin n)} {B₁ B₃ : List (Fin n)} {b₁ b₂ b₃ : Fin n}
     (hmax : BranchChoiceMaximal G H K φ Y y₁ y₂ B₃) {f : Sym2 (Fin n)}
-    (hfX : f ∈ completeEdges G H K φ Y) (hfeq : f = s(b₁, b₃)) (hB₃one : trackLength B₃ = 1)
-    (he₃eq : e₃ = s(b, b₃)) (hbV : b ∈ branchVertices H) (he₂inc : e₂ ∈ incidentEdges H b)
-    (he₂X₂ : e₂ ∈ extraEdges G H K φ Y y₂) (he₃inc : e₃ ∈ incidentEdges H b) (hB₁ : IsBranch H B₁)
-    (hfrom₁ : IsTrackFrom H B₁ b b₁) (hB₁pos : 1 ≤ trackLength B₁) (hb₁V : b₁ ∈ branchVertices H)
+    (hfX : f ∈ completeEdges G H K φ Y) (hfeq : f = s(b₁, b₃)) (hB₃one : pathLength B₃ = 1)
+    (he₃eq : e₃ = s(b, b₃)) (hbV : b ∈ branchVertices H) (he₂inc : e₂ ∈ H.incidenceSet b)
+    (he₂X₂ : e₂ ∈ extraEdges G H K φ Y y₂) (he₃inc : e₃ ∈ H.incidenceSet b) (hB₁ : IsBranch H B₁)
+    (hfrom₁ : IsTrackFrom H B₁ b b₁) (hB₁pos : 1 ≤ pathLength B₁) (hb₁V : b₁ ∈ branchVertices H)
     (hb₂V : b₂ ∈ branchVertices H) (hb₃V : b₃ ∈ branchVertices H) (hbb₁ : b ≠ b₁) (hbb₂ : b ≠ b₂)
     (hbb₃ : b ≠ b₃) (hb₁b₂ : b₁ ≠ b₂) (hb₁b₃ : b₁ ≠ b₃) (hb₂b₃ : b₂ ≠ b₃)
     (hXX₁ : Disjoint (completeEdges G H K φ Y) (extraEdges G H K φ Y y₁))
     (hXX₂ : Disjoint (completeEdges G H K φ Y) (extraEdges G H K φ Y y₂))
     (hX₁X₂ : Disjoint (extraEdges G H K φ Y y₁) (extraEdges G H K φ Y y₂))
     (hb₁deg : (H.neighborSet b₁).ncard = 3) {a₁ : Sym2 (Fin n)}
-    (ha₁ : a₁ ∈ incidentEdges H b₁ ∧ a₁ ∈ extraEdges G H K φ Y y₁) (he₂eq : e₂ = s(b, b₂))
+    (ha₁ : a₁ ∈ H.incidenceSet b₁ ∧ a₁ ∈ extraEdges G H K φ Y y₁) (he₂eq : e₂ = s(b, b₂))
     (ha₁eq : a₁ = s(b₁, b₂)) (hbdeg : (H.neighborSet b).ncard = 3) :
     False := by
   obtain ⟨ι, T, hι, htrack, hTlen, hrev, hdisj, hnew, hcover, hedges⟩ := hsub.1
@@ -669,7 +670,7 @@ theorem majorAttachmentOutcome_of_complete_edges_missing_third_edge
       hQ hQY hy h8 h9 h10 b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃ hbc f₁ f₂
       hf₁X hf₁b hf₁e hf₂X hf₂b hf₂e hf₁ne hf₂ne
   by_cases hvb₃ : v = b₃
-  · exact majorAttachmentOutcome_of_even_case_junction_at_end G m J hJ n H K hsub φ Y
+  · exact majorAttachmentOutcome_of_junction_at_branch_end G m J hJ n H K hsub φ Y
       hmin y₁ y₂ Q hQ hQY hy h8 h9 h10 b e₁ e₂ e₃ B₁ B₂ B₃
       b₁ b₂ b₃ hbc f₁ f₂ d₁ d₂ u v hf₁X hf₁b hf₁e hf₂X hf₂b hf₂e
       hf₁ne hf₂ne hd₁ hd₁X hd₂ hd₂X hf₁eq hf₂eq hd₁eq hd₂eq hu₁ hu₂ hv₁
@@ -679,7 +680,7 @@ theorem majorAttachmentOutcome_of_complete_edges_missing_third_edge
         y₁ y₂ Q hQ hQY hy hQeven h8 h9 h10 b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃
         hbc f₁ f₂ d₁ d₂ u v hf₁X hf₁b hf₁e hf₂X hf₂b hf₂e hf₁ne hf₂ne
         hd₁ hd₁X hd₂ hd₂X hf₁eq hf₂eq hd₁eq hd₂eq hu₁ hu₂ hv₁ hv₂ huv hvdeg
-    · exact majorAttachmentOutcome_of_even_case_junction_degree_three G m J hJ n H K hsub φ Y
+    · exact majorAttachmentOutcome_of_degree_three_junction G m J hJ n H K hsub φ Y
         hYmajor hmin y₁ y₂ Q hQ hQY hy hQeven h8 h9 h10 b e₁ e₂ e₃
         B₁ B₂ B₃ b₁ b₂ b₃ hbc f₁ f₂ d₁ d₂ u v hf₁X hf₁b hf₁e hf₂X hf₂b
         hf₂e hf₁ne hf₂ne hd₁ hd₁X hd₂ hd₂X hf₁eq hf₂eq hd₁eq hd₂eq hu₁ hu₂
@@ -687,8 +688,8 @@ theorem majorAttachmentOutcome_of_complete_edges_missing_third_edge
 
 /-- Exactly one of `B₁` and `B₂` is even, once `b₁b₂` is an edge. So by symmetry we may assume
 that `B₁` is even and `B₂` is odd. `B₁`, followed by the edge `b₁b₂`, followed by the
-reverse of `B₂`, is a cycle of `H` through `b` of length `trackLength B₁ + trackLength B₂ + 1`;
-since `H` is bipartite that length is even, so `trackLength B₁ + trackLength B₂` is odd. -/
+reverse of `B₂`, is a cycle of `H` through `b` of length `pathLength B₁ + pathLength B₂ + 1`;
+since `H` is bipartite that length is even, so `pathLength B₁ + pathLength B₂` is odd. -/
 private theorem branch_parity
     {V : Type*} (G : SimpleGraph V)
     (m : ℕ) (J : SimpleGraph (Fin m))
@@ -699,19 +700,19 @@ private theorem branch_parity
     (b : Fin n) (e₁ e₂ e₃ : Sym2 (Fin n)) (B₁ B₂ B₃ : List (Fin n)) (b₁ b₂ b₃ : Fin n)
     (hbc : BranchChoice G H K φ Y y₁ y₂ b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃)
     (hadj : H.Adj b₁ b₂) :
-    (Even (trackLength B₁) ∧ Odd (trackLength B₂)) ∨
-      (Odd (trackLength B₁) ∧ Even (trackLength B₂)) := by
+    (Even (pathLength B₁) ∧ Odd (pathLength B₂)) ∨
+      (Odd (pathLength B₁) ∧ Even (pathLength B₂)) := by
   classical
   rcases hbc with
     ⟨_, _, _, _, _, _, _, _, _, _, _, hfrom₁, _, _, hfrom₂, _, _, _⟩
   obtain ⟨col⟩ :=
     exists_boolColoring_of_isBipartite hsub.2
   have hcolne : col b₁ ≠ col b₂ := col.valid hadj
-  have hpar₁ : Even (trackLength B₁) ↔ col b = col b₁ :=
-    even_trackLength_iff col hfrom₁
-  have hpar₂ : Even (trackLength B₂) ↔ col b = col b₂ :=
-    even_trackLength_iff col hfrom₂
-  rcases Nat.even_or_odd (trackLength B₁) with heven₁ | hodd₁
+  have hpar₁ : Even (pathLength B₁) ↔ col b = col b₁ :=
+    even_pathLength_iff col hfrom₁
+  have hpar₂ : Even (pathLength B₂) ↔ col b = col b₂ :=
+    even_pathLength_iff col hfrom₂
+  rcases Nat.even_or_odd (pathLength B₁) with heven₁ | hodd₁
   · refine Or.inl ⟨heven₁, Nat.not_even_iff_odd.mp ?_⟩
     intro heven₂
     exact hcolne ((hpar₁.mp heven₁).symm.trans (hpar₂.mp heven₂))

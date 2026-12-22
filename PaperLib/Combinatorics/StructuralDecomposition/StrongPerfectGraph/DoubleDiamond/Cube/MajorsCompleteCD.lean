@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.MinorAttachments.PathConfiguration
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AnticompleteComponents
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Complement
@@ -22,7 +23,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleD
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.Loose
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.NotLoose
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Major vertices complete to `C ∪ D`
@@ -223,7 +223,8 @@ private theorem not_isCompleteBetween_A_and_B [Finite V] {A B C D Y Y₁ : Set V
       ext v
       simp only [Set.mem_ofPred_eq]
       exact ⟨fun h => majorForCube_swap h, fun h => majorForCube_swap h⟩
-    refine false_of_anticomponent_complete_ad hG hno (maximalCube_swap hcube) hYdef' hYne Y₁ hY₁ ?_
+    refine false_of_anticomponent_complete_ad hG hno (maximalCube_swap_pairs hcube) hYdef' hYne Y₁
+        hY₁ ?_
     intro y hy z hz
     rcases hz with hz | hz
     · exact hcomp hy hz

@@ -93,8 +93,8 @@ private theorem false_of_unique_complete_second_banister [Finite V]
   classical
   obtain ⟨hoptBan, -, -⟩ := d.optimal
   let W : Set V := {z : V | z ∈ w}
-  have hlastR' : d.last ∈ R' := mem_of_getLast?_eq_some hopt'Ban.isPathFrom.2.2
-  have hr'R' : r' ∈ R' := mem_of_head?_eq_some hopt'Ban.isPathFrom.2.1
+  have hlastR' : d.last ∈ R' := List.mem_of_mem_getLast? hopt'Ban.isPathFrom.2.2
+  have hr'R' : r' ∈ R' := List.mem_of_mem_head? hopt'Ban.isPathFrom.2.1
   have hlastW : VertexComplete G d.last W := (hunique d.last hlastR').mpr rfl
   have hr'notW : ¬ VertexComplete G r' W := fun hc =>
     hr'last.ne ((hunique r' hr'R').mp hc)
@@ -102,7 +102,7 @@ private theorem false_of_unique_complete_second_banister [Finite V]
   have hwtw : wt = w := (List.cons.inj hshape).2.symm
   subst wt
   obtain ⟨vm, hvmLast, a₁, ha₁A, hvma⟩ := hwt.2.1
-  have hvmW : vm ∈ W := mem_of_getLast?_eq_some hvmLast
+  have hvmW : vm ∈ W := List.mem_of_mem_getLast? hvmLast
   have ha₁notW : ¬ VertexComplete G a₁ W := fun hc => hvma (hc vm hvmW).symm
   have hr'a₁ : G.Adj r' a₁ := hopt'Ban.isLeftStar.complete a₁ ha₁A
   have ha₁r : G.Adj a₁ d.r := (hoptBan.isLeftStar.complete a₁ ha₁A).symm

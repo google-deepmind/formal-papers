@@ -217,7 +217,7 @@ theorem attachment_edges_meet_traversal [Finite V] [Finite U]
     tauto
   -- change the choice on the edge `uv` so that its rung passes through an attachment
   obtain ⟨x, hxX, hxS⟩ := hK
-  obtain ⟨L, hL, hxL⟩ := exists_uvRung_of_mem_strip hSN huv hxS
+  obtain ⟨L, hL, hxL⟩ := IsJStripSystem.exists_rung hSN _ _ huv _ hxS
   obtain ⟨R₂, hR₂, hR₂uv, hR₂eq⟩ := exists_rung_choice_replacing hSN R hR huv hL
   obtain ⟨i₂, j₂, htrav₂, -⟩ := hbroadUnique R₂ (hallBroad R₂ hR₂)
   have hi₂j₂ : J.Adj i₂ j₂ := htrav₂.1

@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.NoLongAntihole.CompletePairPath.NoFarVertex
@@ -52,7 +53,7 @@ variable {V : Type*}
 private theorem anticonnected_singleton {G : SimpleGraph V} (x : V) :
     AnticonnectedSet G ({x} : Set V) := by
   intro a b
-  have h : a = b := Subtype.ext (a.2.trans b.2.symm)
+  have h : a = b := Subtype.ext (a.property.trans b.property.symm)
   rw [h]
 
 /-- The first `m` vertices of a hole form an induced path, as long as at least one vertex of the
@@ -87,16 +88,16 @@ private theorem prefix_three' {l : List V} {x y z : V} (h : 3 ≤ l.length)
   | (a :: b :: c :: t), _ => exact ⟨t, by simp⟩
 
 variable {V : Type*}
-/-- The end of the proof of `holeLength_eq_four_of_adj_last_two`. Here `u, v` are the last two
+/-- The end of the proof of `length_eq_four_of_adj_last_two`. Here `u, v` are the last two
 vertices of a hole, and `z` is adjacent to `u`, to `v` and to the first or third-to-last vertex.
 Since `G` is in `F₁₁`, the hole has length four, and the vertex seen by `z` is the required third
 vertex. -/
-private theorem holeLength_eq_four_of_adj_end {G : SimpleGraph V} (hG : InF11 G) {cyc : List V}
+private theorem length_eq_four_of_adj_end {G : SimpleGraph V} (hG : InF11 G) {cyc : List V}
     (hc : IsHoleList G cyc) (hM : 4 ≤ cyc.length) {z u v : V}
     (hu' : (cyc[cyc.length - 2]'(by omega)) = u) (hv' : (cyc[cyc.length - 1]'(by omega)) = v)
     (hzu : G.Adj z u) (hzv : G.Adj z v)
     (hzend : G.Adj z (cyc[0]'(by omega)) ∨ G.Adj z (cyc[cyc.length - 3]'(by omega))) :
-    holeLength cyc = 4 ∧ ∃ w ∈ cyc, w ≠ u ∧ w ≠ v ∧ G.Adj z w := by
+    cyc.length = 4 ∧ ∃ w ∈ cyc, w ≠ u ∧ w ≠ v ∧ G.Adj z w := by
   have hberge : IsBerge G := hG.isBerge
   have hnd : cyc.Nodup := hc.nodup
   set M := cyc.length with hMdef
@@ -113,10 +114,10 @@ private theorem holeLength_eq_four_of_adj_end {G : SimpleGraph V} (hG : InF11 G)
   refine ⟨?_, ?_⟩
   · -- `G` is in `F₁₁`, so `C` has length four
     by_contra hM4
-    have hHL : holeLength cyc = M := rfl
+    have hHL : cyc.length = M := rfl
     have hM6 : 6 ≤ M := by
-      have heven : Even (holeLength cyc) := hberge.even_of_isHoleList hc
-      rw [hHL] at heven hM4
+      have heven : Even cyc.length := hberge.even_of_isHoleList hc
+      rw [hHL] at heven
       obtain ⟨k, hk⟩ := heven
       omega
     have hgc : ∀ (i j : ℕ) (hi : i < cyc.length) (hj : j < cyc.length), i = j →
@@ -128,7 +129,7 @@ private theorem holeLength_eq_four_of_adj_end {G : SimpleGraph V} (hG : InF11 G)
     rcases hzend with hz1 | hz2
     · refine hG.inF10.not_exists_adj_consecutive (isHoleList_rotate hc (M - 2)) ?_
         ⟨z, u, v, (cyc[0]'(by omega)), ⟨0, ?_⟩, hzu, hzv, hz1⟩
-      · rw [holeLength_rotate, hHL]; omega
+      · rw [List.length_rotate, hHL]; omega
       · rw [List.rotate_zero]
         refine prefix_three' (by rw [List.length_rotate]; omega) ?_ ?_ ?_
         · simp only [List.getElem_rotate]
@@ -142,7 +143,7 @@ private theorem holeLength_eq_four_of_adj_end {G : SimpleGraph V} (hG : InF11 G)
             rw [show 2 + (M - 2) = cyc.length by omega, Nat.mod_self])
     · refine hG.inF10.not_exists_adj_consecutive (isHoleList_rotate hc (M - 3)) ?_
         ⟨z, (cyc[M - 3]'(by omega)), u, v, ⟨0, ?_⟩, hz2, hzu, hzv⟩
-      · rw [holeLength_rotate, hHL]; omega
+      · rw [List.length_rotate, hHL]; omega
       · rw [List.rotate_zero]
         refine prefix_three' (by rw [List.length_rotate]; omega) ?_ ?_ ?_
         · simp only [List.getElem_rotate]
@@ -209,13 +210,13 @@ hole whose last two vertices `u, v` are the two adjacent neighbours of `z`. Let 
 rest of the hole. In it, `p₁` is the only neighbour of `v` and `pₙ` is the only neighbour of `u`.
 If `z` missed both `p₁` and `pₙ`, then `z` would be complete to `{u, v}` and miss both ends of
 the path, which `not_exists_complete_vertex_missing_path_ends` rules out. So `z` sees `p₁` or
-`pₙ`, and `holeLength_eq_four_of_adj_end` finishes the proof. -/
-private theorem holeLength_eq_four_of_adj_last_two [Finite V] {G : SimpleGraph V} (hG : InF11 G)
+`pₙ`, and `length_eq_four_of_adj_end` finishes the proof. -/
+private theorem length_eq_four_of_adj_last_two [Finite V] {G : SimpleGraph V} (hG : InF11 G)
     (hbsp : ¬ AdmitsBalancedSkewPartition G) (cyc : List V) (hc : IsHoleList G cyc) (z u v : V)
     (hzc : z ∉ cyc) (hu : ∀ h : cyc.length - 2 < cyc.length, (cyc[cyc.length - 2]'h) = u)
     (hv : ∀ h : cyc.length - 1 < cyc.length, (cyc[cyc.length - 1]'h) = v)
     (hzu : G.Adj z u) (hzv : G.Adj z v) :
-    holeLength cyc = 4 ∧ ∃ w ∈ cyc, w ≠ u ∧ w ≠ v ∧ G.Adj z w := by
+    cyc.length = 4 ∧ ∃ w ∈ cyc, w ≠ u ∧ w ≠ v ∧ G.Adj z w := by
   have hM : 4 ≤ cyc.length := hc.four_le_length
   have hnd : cyc.Nodup := hc.nodup
   set M := cyc.length
@@ -256,16 +257,16 @@ private theorem holeLength_eq_four_of_adj_last_two [Finite V] {G : SimpleGraph V
     · exact fun h => hzc (by rw [show z = u from h, ← hu']; exact List.getElem_mem _)
     · exact fun x hx => hx.elim (fun h => by rw [show x = v from h]; exact hzv)
         (fun h => by rw [show x = u from h]; exact hzu)
-  exact holeLength_eq_four_of_adj_end hG hc hM hu' hv' hzu hzv hzend
+  exact length_eq_four_of_adj_end hG hc hM hu' hv' hzu hzv hzend
 
 /-- The first part of statement 24.6 of Chudnovsky, Robertson, Seymour and Thomas (2006). If a
 vertex `z` off a hole `C` is adjacent to two adjacent vertices `a, b` of `C`, then `C` has length
 four and `z` is adjacent to a third vertex of `C`. The proof rotates `C` so that `a` and `b` are its
-last two vertices and applies `holeLength_eq_four_of_adj_last_two`. -/
-private theorem holeLength_eq_four_of_adj_adj [Finite V] {G : SimpleGraph V} (hG : InF11 G)
+last two vertices and applies `length_eq_four_of_adj_last_two`. -/
+private theorem length_eq_four_of_adj_adj [Finite V] {G : SimpleGraph V} (hG : InF11 G)
     (hbsp : ¬ AdmitsBalancedSkewPartition G) {C : List V} (hC : IsHoleList G C) {z a b : V}
     (hzC : z ∉ C) (haC : a ∈ C) (hbC : b ∈ C) (hza : G.Adj z a) (hzb : G.Adj z b)
-    (hab : G.Adj a b) : holeLength C = 4 ∧ ∃ c ∈ C, c ≠ a ∧ c ≠ b ∧ G.Adj z c := by
+    (hab : G.Adj a b) : C.length = 4 ∧ ∃ c ∈ C, c ≠ a ∧ c ≠ b ∧ G.Adj z c := by
   have hM : 4 ≤ C.length := hC.four_le_length
   have hgc : ∀ (s t : ℕ) (hs : s < C.length) (ht : t < C.length), s = t →
       (C[s]'hs) = (C[t]'ht) := by
@@ -277,9 +278,9 @@ private theorem holeLength_eq_four_of_adj_adj [Finite V] {G : SimpleGraph V} (hG
       (C[i]'hi) = u →
       (C[(i + 1) % C.length]'(Nat.mod_lt _ (by omega))) = v →
       G.Adj z u → G.Adj z v →
-      holeLength C = 4 ∧ ∃ w ∈ C, w ≠ u ∧ w ≠ v ∧ G.Adj z w := by
+      C.length = 4 ∧ ∃ w ∈ C, w ≠ u ∧ w ≠ v ∧ G.Adj z w := by
     intro u v i hi hiu hiv hzu hzv
-    have hres := holeLength_eq_four_of_adj_last_two hG hbsp (C.rotate (i + 2))
+    have hres := length_eq_four_of_adj_last_two hG hbsp (C.rotate (i + 2))
       (isHoleList_rotate hC (i + 2)) z u v
       (fun h => hzC (List.mem_rotate.mp h))
       (by
@@ -297,7 +298,7 @@ private theorem holeLength_eq_four_of_adj_adj [Finite V] {G : SimpleGraph V} (hG
       hzu hzv
     obtain ⟨hlen4, w, hwmem, hwu, hwv, hwadj⟩ := hres
     refine ⟨?_, w, List.mem_rotate.mp hwmem, hwu, hwv, hwadj⟩
-    rw [← holeLength_rotate C (i + 2)]
+    rw [← List.length_rotate C (i + 2)]
     exact hlen4
   obtain ⟨i, hi, hia⟩ := List.getElem_of_mem haC
   obtain ⟨j, hj, hjb⟩ := List.getElem_of_mem hbC
@@ -319,14 +320,14 @@ theorem hole_triangle_and_no_antipath_of_length_four [Finite V] (G : SimpleGraph
     (∀ C : List V, IsHoleList G C →
         ∀ z a b : V, z ∉ C → a ∈ C → b ∈ C →
           G.Adj z a → G.Adj z b → G.Adj a b →
-            holeLength C = 4 ∧ ∃ c ∈ C, c ≠ a ∧ c ≠ b ∧ G.Adj z c) ∧
+            C.length = 4 ∧ ∃ c ∈ C, c ≠ a ∧ c ≠ b ∧ G.Adj z c) ∧
     (¬ ∃ q : List V, IsAntipathList G q ∧ pathLength q = 4) := by
   have part1 : ∀ C : List V, IsHoleList G C →
       ∀ z a b : V, z ∉ C → a ∈ C → b ∈ C →
         G.Adj z a → G.Adj z b → G.Adj a b →
-          holeLength C = 4 ∧ ∃ c ∈ C, c ≠ a ∧ c ≠ b ∧ G.Adj z c :=
+          C.length = 4 ∧ ∃ c ∈ C, c ≠ a ∧ c ≠ b ∧ G.Adj z c :=
     fun _ hC _ _ _ hzC haC hbC hza hzb hab =>
-      holeLength_eq_four_of_adj_adj hG hbsp hC hzC haC hbC hza hzb hab
+      length_eq_four_of_adj_adj hG hbsp hC hzC haC hbC hza hzb hab
   refine ⟨part1, ?_⟩
   -- second conclusion: `G` has no antipath of length four
   rintro ⟨q, hq, hqlen⟩
@@ -334,7 +335,7 @@ theorem hole_triangle_and_no_antipath_of_length_four [Finite V] (G : SimpleGraph
     have h1 := pathLength.eq_1 q
     have h2 : 0 < q.length := path_length_pos (hq : IsPathList Gᶜ q)
     omega
-  obtain ⟨r0, r1, r2, r3, r4, hqe⟩ := exists_eq_five_of_length_eq_five hq5
+  obtain ⟨r0, r1, r2, r3, r4, hqe⟩ := length_eq_five hq5
   subst hqe
   have hnd5 : ([r0, r1, r2, r3, r4] : List V).Nodup := hq.2.1
   -- the four non-edges of `G`: the consecutive pairs of the antipath

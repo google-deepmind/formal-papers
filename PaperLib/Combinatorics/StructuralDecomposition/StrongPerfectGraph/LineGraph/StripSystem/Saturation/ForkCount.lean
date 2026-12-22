@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Overshadowed
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Enlargement.NonlocalPath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.AnyVertexType
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.RungEnds
@@ -77,7 +78,7 @@ theorem ncard_forking_branchVertices_eq {U W : Type*} [Finite U] [Finite W]
     (H : SimpleGraph W) (R : U → U → List V) (hForms : FormsLineGraph G J S N R H)
     (φ : H.lineGraph ≃g G.induce (⋃ (a : U) (b : U) (_ : J.Adj a b), {x : V | x ∈ R a b}))
     (X : Set V) :
-    {b ∈ branchVertices H | (incidentEdges H b ∩
+    {b ∈ branchVertices H | (H.incidenceSet b ∩
         {e : Sym2 W | ∃ he : e ∈ H.edgeSet, (↑(φ ⟨e, he⟩) : V) ∈ X}).Nontrivial}.ncard
       = {u : U | ForkAt J R X u}.ncard := by
   classical
@@ -89,7 +90,7 @@ theorem ncard_forking_branchVertices_eq {U W : Type*} [Finite U] [Finite W]
     obtain ⟨-, s, t, hp, -, -, -⟩ := hForms.1 u v huv
     rw [hEφ u v huv he s t hp]
     exact hp.2.1
-  have hkey : {b ∈ branchVertices H | (incidentEdges H b ∩
+  have hkey : {b ∈ branchVertices H | (H.incidenceSet b ∩
       {e : Sym2 W | ∃ he : e ∈ H.edgeSet, (↑(φ ⟨e, he⟩) : V) ∈ X}).Nontrivial}
       = ι '' {u : U | ForkAt J R X u} := by
     ext w
@@ -112,7 +113,7 @@ theorem ncard_forking_branchVertices_eq {U W : Type*} [Finite U] [Finite W]
     · rintro ⟨u, ⟨v, v', huv, huv', hvv', ⟨s, hs, hsX⟩, ⟨s', hs', hs'X⟩⟩, rfl⟩
       have hbr : ι u ∈ branchVertices H := by rw [← hrange]; exact ⟨u, rfl⟩
       have hmem : ∀ (w : U) (hw : J.Adj u w) (z : V), (R u w).head? = some z → z ∈ X →
-          E u w ∈ incidentEdges H (ι u) ∩
+          E u w ∈ H.incidenceSet (ι u) ∩
             {e : Sym2 W | ∃ he : e ∈ H.edgeSet, (↑(φ ⟨e, he⟩) : V) ∈ X} := by
         intro w hw z hz hzX
         refine ⟨by rw [hincid u]; exact ⟨w, hw, rfl⟩, hEedge u w hw, ?_⟩
@@ -189,7 +190,7 @@ private theorem outcome_of_fork_count {V : Type*} [Finite V] {U : Type*} [Finite
     (hForms' : FormsLineGraph G J S N R' H')
     (hSat : SaturatesLineGraph H {e : Sym2 (Fin n) | ∃ (he : e ∈ H.edgeSet), ↑(φ ⟨e, he⟩) ∈ X})
     (hdiff : ∀ (u v : U), J.Adj u v → s(u, v) ≠ s(a, b) → R u v = R' u v)
-    (hfork : {b : Fin n' | b ∈ branchVertices H' ∧ (incidentEdges H' b ∩ {e :
+    (hfork : {b : Fin n' | b ∈ branchVertices H' ∧ (H'.incidenceSet b ∩ {e :
       Sym2 (Fin n') | ∃ (he : e ∈ H'.edgeSet), ↑(φ' ⟨e, he⟩) ∈ X}).Nontrivial}.ncard ≤ 2) :
     (∃ (m : ℕ) (J' : SimpleGraph (Fin m)), IsJEnlargement J J' ∧ ∃ (k : ℕ) (H'' :
       SimpleGraph (Fin k)) (K'' : Set V), IsAppearance G J' H'' K'' ∧
@@ -277,7 +278,7 @@ private theorem noEvenTrack_of_neighborSet {V : Type*} {n' : ℕ}
     (φ' : H'.lineGraph ≃g G.induce K') {y : V} (hyK' : y ∉ K')
     {X : Set V} (hX : X = G.neighborSet y) :
     ¬ ∃ (q : List (Fin n')) (_hq : 5 ≤ q.length),
-      IsTrackList H' q ∧ Even (trackLength q) ∧
+      IsTrackList H' q ∧ Even (pathLength q) ∧
       s(q[0], q[1]) ∈
         {e : Sym2 (Fin n') | ∃ he : e ∈ H'.edgeSet, (↑(φ' ⟨e, he⟩) : V) ∈ X} ∧
       s(q[q.length - 2], q[q.length - 1]) ∈
@@ -288,8 +289,8 @@ private theorem noEvenTrack_of_neighborSet {V : Type*} {n' : ℕ}
   rintro ⟨q, hq5, hqt, hqeven, hfirst, hlast, hmid⟩
   have hnodup : q.Nodup := hqt.nodup
   obtain ⟨m, hm⟩ : ∃ m : ℕ, q.length = m + 2 := ⟨q.length - 2, by omega⟩
-  have h1le : 1 ≤ trackLength q := by simp only [trackLength]; omega
-  have htlq : trackLength q = m + 1 := by simp only [trackLength]; omega
+  have h1le : 1 ≤ pathLength q := by simp only [pathLength]; omega
+  have htlq : pathLength q = m + 1 := by simp only [pathLength]; omega
   set p : List V := trackRung φ' q hqt with hpdef
   have hplenm : p.length = m + 1 := by rw [trackRung_length φ' q hqt, htlq]
   have hpl : pathLength p = m := by rw [trackRung_pathLength φ' q hqt, htlq]; omega
@@ -339,7 +340,7 @@ private theorem noEvenTrack_of_neighborSet {V : Type*} {n' : ℕ}
     exact hxL'
   have hintp : ∀ x ∈ interior p, ¬ G.Adj y x := by
     intro x hx
-    obtain ⟨j, hj, hjx⟩ := (mem_trackInterior_iff p x).mp hx
+    obtain ⟨j, hj, hjx⟩ := (mem_interior_iff_exists_getElem_succ p x).mp hx
     have hi1 : j + 1 + 1 < q.length := by omega
     have he : s(q[j + 1]'(by omega), q[j + 1 + 1]'hi1) ∈ H'.edgeSet :=
       trackEdge_mem_edgeSet hqt (j + 1) hi1
@@ -356,8 +357,8 @@ private theorem noEvenTrack_of_neighborSet {V : Type*} {n' : ℕ}
   have hyp : y ∉ p := fun hmem => hyK' (trackRung_subset_K φ' q hqt y hmem)
   have hhole : IsHoleList G (y :: p) :=
     isHoleList_of_path_add_vertex hpst (by omega) hadjs hadjt hyp hintp
-  have hlen : holeLength (y :: p) = pathLength p + 2 :=
-    holeLength_cons y (by intro hc; rw [hc] at hplenm; simp at hplenm)
+  have hlen : (y :: p).length = pathLength p + 2 :=
+    length_cons_eq_pathLength_add_two y (by intro hc; rw [hc] at hplenm; simp at hplenm)
   obtain ⟨c, hc⟩ := hG.even_of_isHoleList hhole
   obtain ⟨d, hd⟩ := hqeven
   rw [hlen, hpl] at hc
@@ -400,11 +401,11 @@ theorem enlargement_or_k4_of_adjacent_choices [Finite V] {U : Type*} [Finite U]
   classical
   by_cases hK4 : Nonempty (J ≃g (⊤ : SimpleGraph (Fin 4)))
   · exact Or.inr (Or.inr hK4)
-  have hbip' : H'.IsBipartite := hForms'.2.1.2
+  have hbip' : H'.IsBipartite := hForms'.2.isBipartiteSubdivision.2
   obtain ⟨J₀, ⟨eJ⟩⟩ := exists_iso_fin J
   have hc3 : CyclicallyThreeConnected H' :=
     ⟨Nat.card U, J₀, isKConnected_of_iso eJ hJ,
-      isSubdivision_of_iso_base eJ hForms'.2.1.1⟩
+      isSubdivision_of_iso_base eJ hForms'.2.isBipartiteSubdivision.1⟩
   have hXE : {e : Sym2 (Fin n') | ∃ he : e ∈ H'.edgeSet, (↑(φ' ⟨e, he⟩) : V) ∈ X}
       ⊆ H'.edgeSet := by
     rintro e ⟨he, -⟩
@@ -431,7 +432,7 @@ theorem enlargement_or_k4_of_adjacent_choices [Finite V] {U : Type*} [Finite U]
       G hG J hJ n' H' (⋃ (u : U) (v : U) (_ : J.Adj u v), {x : V | x ∈ R' u v})
       hForms'.2 φ'
       (fun c => {x : V | ∃ (e : Sym2 (Fin n')) (he : e ∈ H'.edgeSet),
-        e ∈ incidentEdges H' c ∧ x = (↑(φ' ⟨e, he⟩) : V)})
+        e ∈ H'.incidenceSet c ∧ x = (↑(φ' ⟨e, he⟩) : V)})
       (fun c => rfl) [y] y y ?_ ?_ c₁ c₂ hnb ?_ ?_ ?_ (fun h => absurd h hK4)
     · -- `[y]` is a path of `G` from `y` to `y`
       refine ⟨⟨by simp, by simp, ?_⟩, rfl, rfl⟩
@@ -470,12 +471,12 @@ theorem enlargement_or_k4_of_adjacent_choices [Finite V] {U : Type*} [Finite U]
         exact hadj
       have hezX : ((φ'.symm ⟨z, hz⟩ : H'.edgeSet) : Sym2 (Fin n'))
           ∈ {e : Sym2 (Fin n') | ∃ he : e ∈ H'.edgeSet, (↑(φ' ⟨e, he⟩) : V) ∈ X} :=
-        ⟨(φ'.symm ⟨z, hz⟩).2, hzX⟩
+        ⟨(φ'.symm ⟨z, hz⟩).property, hzX⟩
       have hzeq : (↑(φ' (φ'.symm ⟨z, hz⟩)) : V) = z := by rw [RelIso.apply_symm_apply]
       rw [hXeq] at hezX
       rcases hezX with h | h
-      · exact Or.inl ⟨rfl, ⟨_, (φ'.symm ⟨z, hz⟩).2, h, hzeq.symm⟩⟩
-      · exact Or.inr ⟨rfl, ⟨_, (φ'.symm ⟨z, hz⟩).2, h, hzeq.symm⟩⟩
+      · exact Or.inl ⟨rfl, ⟨_, (φ'.symm ⟨z, hz⟩).property, h, hzeq.symm⟩⟩
+      · exact Or.inr ⟨rfl, ⟨_, (φ'.symm ⟨z, hz⟩).property, h, hzeq.symm⟩⟩
   · exact outcome_of_fork_count hJ hSN hForms hForms' hSat hdiff hfork
 
 end PaperLib.PerfectGraph

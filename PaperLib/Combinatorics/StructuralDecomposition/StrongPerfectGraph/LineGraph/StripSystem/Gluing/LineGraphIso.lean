@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
@@ -61,16 +62,16 @@ structure GluedData {U Wt : Type*} (J : SimpleGraph U) (Hs : SimpleGraph Wt)
   /-- each edge of `J` carries a track of `Hs` between the images of its ends -/
   track : ∀ u v : U, J.Adj u v → IsTrackFrom Hs (T u v) (ι u) (ι v)
   /-- each such track has at least one edge -/
-  len : ∀ u v : U, J.Adj u v → 1 ≤ trackLength (T u v)
+  len : ∀ u v : U, J.Adj u v → 1 ≤ pathLength (T u v)
   /-- reversing the edge reverses the track -/
   rev : ∀ u v : U, J.Adj u v → T v u = (T u v).reverse
   /-- distinct edges of `J` give tracks meeting only in their ends -/
   disj : ∀ u v u' v' : U, J.Adj u v → J.Adj u' v' → s(u, v) ≠ s(u', v') →
-    ∀ w ∈ trackInterior (T u v), w ∉ T u' v'
+    ∀ w ∈ interior (T u v), w ∉ T u' v'
   /-- the interior vertices of the tracks really are new -/
-  new : ∀ u v : U, J.Adj u v → ∀ w ∈ trackInterior (T u v), w ∉ Set.range ι
+  new : ∀ u v : U, J.Adj u v → ∀ w ∈ interior (T u v), w ∉ Set.range ι
   /-- `Hs` has no other vertices -/
-  cover : ∀ w : Wt, (∃ u : U, w = ι u) ∨ ∃ u v : U, J.Adj u v ∧ w ∈ trackInterior (T u v)
+  cover : ∀ w : Wt, (∃ u : U, w = ι u) ∨ ∃ u v : U, J.Adj u v ∧ w ∈ interior (T u v)
   /-- `Hs` has no other edges -/
   edges : Hs.edgeSet = ⋃ (u : U) (v : U) (_ : J.Adj u v), trackEdges (T u v)
   /-- the track along `uv` has one vertex more than the rung `R u v` -/
@@ -100,16 +101,9 @@ private theorem rho_mem_rung (hD : GluedData J Hs R ι T ρ) {u v : U} (huv : J.
   obtain ⟨i, hi, rfl⟩ := he
   exact List.mem_of_getElem? (hD.dict u v huv i hi)
 
-/-- The last vertex of a track named by `IsTrackFrom`. -/
-private theorem track_getLast {W : Type*} {D : SimpleGraph W} {q : List W} {a b : W}
-    (h : IsTrackFrom D q a b) (hlen : 0 < q.length) : q[q.length - 1]'(by omega) = b := by
-  have h' := h.getLast?_eq
-  rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)] at h'
-  exact Option.some_injective _ h'
-
 /-- A vertex of a track which is not internal is one of its two ends. -/
 private theorem track_mem_ends {W : Type*} {D : SimpleGraph W} {q : List W} {a b : W}
-    (h : IsTrackFrom D q a b) {z : W} (hz : z ∈ q) (hz' : z ∉ trackInterior q) :
+    (h : IsTrackFrom D q a b) {z : W} (hz : z ∈ q) (hz' : z ∉ interior q) :
     z = a ∨ z = b := by
   obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.mp hz
   rcases Nat.eq_zero_or_pos k with rfl | hpos
@@ -117,7 +111,7 @@ private theorem track_mem_ends {W : Type*} {D : SimpleGraph W} {q : List W} {a b
   · rcases Nat.lt_or_ge k (q.length - 1) with hlt | hge
     · exfalso
       obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-      exact hz' (mem_trackInterior_getElem q j (by omega))
+      exact hz' (getElem_succ_mem_interior q j (by omega))
     · refine Or.inr ?_
       have hk' : k = q.length - 1 := by omega
       exact (getElem_eq_of_index_eq q hk' hk (by omega)).trans
@@ -142,8 +136,8 @@ private theorem tracks_meet_branch (hD : GluedData J Hs R ι T ρ) {u v w : U}
     (huv : J.Adj u v) (huw : J.Adj u w) (hvw : v ≠ w)
     {z : Wt} (hz1 : z ∈ T u v) (hz2 : z ∈ T u w) : z = ι u := by
   have hne : s(u, v) ≠ s(u, w) := sym2_ne_of_branch hvw
-  have h1 : z ∉ trackInterior (T u v) := fun hm => hD.disj u v u w huv huw hne z hm hz2
-  have h2 : z ∉ trackInterior (T u w) := fun hm => hD.disj u w u v huw huv (Ne.symm hne) z hm hz1
+  have h1 : z ∉ interior (T u v) := fun hm => hD.disj u v u w huv huw hne z hm hz2
+  have h2 : z ∉ interior (T u w) := fun hm => hD.disj u w u v huw huv (Ne.symm hne) z hm hz1
   rcases track_mem_ends (hD.track u v huv) hz1 h1 with h3 | h3
   · exact h3
   · exfalso
@@ -164,8 +158,8 @@ private theorem tracks_disjoint4 (hD : GluedData J Hs R ι T ρ) {u v w x : U}
     rcases Sym2.eq_iff.mp h with ⟨h1, -⟩ | ⟨h1, -⟩
     · exact huw' h1
     · exact hux' h1
-  have h1 : z ∉ trackInterior (T u v) := fun hm => hD.disj u v w x huv hwx hne z hm hz2
-  have h2 : z ∉ trackInterior (T w x) := fun hm => hD.disj w x u v hwx huv (Ne.symm hne) z hm hz1
+  have h1 : z ∉ interior (T u v) := fun hm => hD.disj u v w x huv hwx hne z hm hz2
+  have h2 : z ∉ interior (T w x) := fun hm => hD.disj w x u v hwx huv (Ne.symm hne) z hm hz1
   rcases track_mem_ends (hD.track u v huv) hz1 h1 with h3 | h3 <;>
     rcases track_mem_ends (hD.track w x hwx) hz2 h2 with h4 | h4 <;>
       rw [h3] at h4
@@ -420,7 +414,7 @@ private theorem glued_disjointEdges_not_adj {U Wt : Type*}
       rung_subset_strip (hR u v huv) _ (rho_mem_rung hD huv he)
     have h2 : ρ ↑f ∈ S w x :=
       rung_subset_strip (hR w x hwx) _ (rho_mem_rung hD hwx hf)
-    exact strip_anticomplete hSN huv hwx hnd h1 h2 hadj
+    exact IsJStripSystem.anticomplete hSN _ _ _ _ huv hwx hnd h1 h2 hadj
 
 /-- Let `(S, N)` be a `J`-strip system in a Berge graph `G`, where `J` is 3-connected, and let `R`
 be a symmetric choice of rungs. If `Hs`, `ι`, `T` and `ρ` satisfy `GluedData`, then the line graph
@@ -438,7 +432,7 @@ theorem glued_lineGraph_iso {U Wt : Type*}
   have hmem : ∀ g : Hs.edgeSet, ∃ a b : U, J.Adj a b ∧ (↑g : Sym2 Wt) ∈ trackEdges (T a b) := by
     intro g
     have hg : (↑g : Sym2 Wt) ∈ ⋃ (a : U) (b : U) (_ : J.Adj a b), trackEdges (T a b) := by
-      rw [← hD.edges]; exact g.2
+      rw [← hD.edges]; exact g.property
     simp only [Set.mem_iUnion] at hg
     obtain ⟨a, b, hab, hgab⟩ := hg
     exact ⟨a, b, hab, hgab⟩

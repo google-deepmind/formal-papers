@@ -26,7 +26,7 @@ which balance forbids.
 
 ## Main results
 
-* `even_holeLength_compl_adjoinVertex`: antiholes through the new vertex are even
+* `even_length_compl_adjoinVertex`: antiholes through the new vertex are even
 
 ## References
 
@@ -114,19 +114,19 @@ private theorem exists_antipath_of_adjoinVertex_antihole {V : Type*}
 
 /-- Every antihole of `G' = adjoinVertex G B₁`, that is, every hole of `(G')ᶜ`, that passes
 through the new vertex `z = Sum.inr ()` has even length. -/
-theorem even_holeLength_compl_adjoinVertex {V : Type*}
+theorem even_length_compl_adjoinVertex {V : Type*}
     {G : SimpleGraph V} {A B B₁ : Set V}
     (hAB : A ∪ B = Set.univ) (hbal : Balanced G A B)
     (hB₁ : IsAnticomponent G B B₁)
     {c : List (V ⊕ Unit)} (hc : IsHoleList ((adjoinVertex G B₁)ᶜ) c)
     (hz : (Sum.inr () : V ⊕ Unit) ∈ c) :
-    Even (holeLength c) := by
+    Even c.length := by
   classical
   by_contra hnoteven
   rw [Nat.not_even_iff_odd, Nat.odd_iff] at hnoteven
   have hc4 : 4 ≤ c.length := hc.four_le_length
   have hlen5 : 5 ≤ c.length := by
-    have : holeLength c = c.length := rfl
+    have : c.length = c.length := rfl
     omega
   obtain ⟨m, hm, hmz⟩ := List.getElem_of_mem hz
   let d := c.rotate m
@@ -165,7 +165,7 @@ theorem even_holeLength_compl_adjoinVertex {V : Type*}
   have hodd : Odd (pathLength q₀) := by
     rw [Nat.odd_iff]
     have : pathLength q₀ = q₀.length - 1 := rfl
-    have : holeLength c = c.length := rfl
+    have : c.length = c.length := rfl
     omega
   exact hbal.2 x₀ y₀ q₀ hx₀A hy₀A hadjxy hpath0 (fun u hu => hB₁.1 (hintB₁ u hu)) hodd
 

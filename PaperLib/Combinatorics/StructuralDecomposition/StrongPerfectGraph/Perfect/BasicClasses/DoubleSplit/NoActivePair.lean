@@ -62,13 +62,13 @@ theorem exists_coloring_and_clique_of_no_active_pair
       exact Finset.notMem_empty j
     simpa [not_or] using hj
   -- every vertex of `X` is some `a i` or `b i`
-  have hcover : ∀ v : ↥X, (∃ i, v.1 = a i) ∨ ∃ i, v.1 = b i := by
+  have hcover : ∀ v : ↥X, (∃ i, v.val = a i) ∨ ∃ i, v.val = b i := by
     intro v
-    rcases exists_eq_of_bijective_sumElim hbij v.1 with h | h | ⟨j, h⟩ | ⟨j, h⟩
+    rcases exists_eq_of_bijective_sumElim hbij v.val with h | h | ⟨j, h⟩ | ⟨j, h⟩
     · exact Or.inl h
     · exact Or.inr h
-    · exact ((hcd j).1 (h ▸ v.2)).elim
-    · exact ((hcd j).2 (h ▸ v.2)).elim
+    · exact ((hcd j).1 (h ▸ v.property)).elim
+    · exact ((hcd j).2 (h ▸ v.property)).elim
   by_cases hX : X = ∅
   · subst X
     refine ⟨0, ?_, ?_⟩
@@ -79,7 +79,7 @@ theorem exists_coloring_and_clique_of_no_active_pair
   by_cases hpair : ∃ i : Fin m, a i ∈ X ∧ b i ∈ X
   · -- two colours: the `a i` against the `b i`
     rcases hpair with ⟨i₀, hai₀, hbi₀⟩
-    let color : ↥X → Bool := fun v => if ∃ i, v.1 = a i then false else true
+    let color : ↥X → Bool := fun v => if ∃ i, v.val = a i then false else true
     have hproper : ∀ {v w : ↥X}, (K.induce X).Adj v w → color v ≠ color w := by
       intro v w hvw
       rw [SimpleGraph.induce_adj] at hvw
@@ -89,11 +89,11 @@ theorem exists_coloring_and_clique_of_no_active_pair
         by_cases hij : i = j
         · subst j; exact (hvw.ne rfl).elim
         · exact ((hleft i j hij).1 hvw).elim
-      · have hva : ∃ k, v.1 = a k := ⟨i, hvi⟩
-        have hwb : ¬ ∃ k, w.1 = a k := fun ⟨k, hk⟩ => hab_ne k j (hk.symm.trans hwj)
+      · have hva : ∃ k, v.val = a k := ⟨i, hvi⟩
+        have hwb : ¬ ∃ k, w.val = a k := fun ⟨k, hk⟩ => hab_ne k j (hk.symm.trans hwj)
         simp [color, hva, hwb]
-      · have hvb : ¬ ∃ k, v.1 = a k := fun ⟨k, hk⟩ => hab_ne k i (hk.symm.trans hvi)
-        have hwa : ∃ k, w.1 = a k := ⟨j, hwj⟩
+      · have hvb : ¬ ∃ k, v.val = a k := fun ⟨k, hk⟩ => hab_ne k i (hk.symm.trans hvi)
+        have hwa : ∃ k, w.val = a k := ⟨j, hwj⟩
         simp [color, hvb, hwa]
       · rw [hvi, hwj] at hvw
         by_cases hij : i = j
@@ -117,9 +117,9 @@ theorem exists_coloring_and_clique_of_no_active_pair
         by_cases hij : i = j
       · subst j; exact hvw.ne rfl
       · exact (hleft i j hij).1 hvw
-      · subst j; exact hpair ⟨i, hvi ▸ v.2, hwj ▸ w.2⟩
+      · subst j; exact hpair ⟨i, hvi ▸ v.property, hwj ▸ w.property⟩
       · exact (hleft i j hij).2.1 hvw
-      · subst j; exact hpair ⟨i, hwj ▸ w.2, hvi ▸ v.2⟩
+      · subst j; exact hpair ⟨i, hwj ▸ w.property, hvi ▸ v.property⟩
       · obtain ⟨-, -, h, -⟩ := hleft i j hij
         exact h hvw
       · subst j; exact hvw.ne rfl
@@ -127,7 +127,7 @@ theorem exists_coloring_and_clique_of_no_active_pair
         exact h hvw
     have hcolor : (K.induce X).Colorable 1 := by
       simpa using (SimpleGraph.Coloring.mk (fun _ => ()) fun hvw => (hnoedge hvw).elim).colorable
-    obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hX
+    obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hX
     exact ⟨1, hcolor, {⟨x, hx⟩}, by simp, by simp⟩
 
 end PaperLib.PerfectGraph

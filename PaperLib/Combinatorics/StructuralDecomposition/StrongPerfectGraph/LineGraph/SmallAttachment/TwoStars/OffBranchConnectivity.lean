@@ -8,8 +8,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.CyclicallyThreeConnected
@@ -17,7 +17,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivi
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.DeleteEdgeEndsConnected
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.WindowEdgeStructure
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Connectivity after deleting a branch and an edge
@@ -65,13 +64,13 @@ private theorem reachableIn_diff {H : SimpleGraph W} {X D : Set W} {b : W}
       intro x y p hp hy
       cases p with
       | nil =>
-        exact ⟨fun hc => absurd hc hy, fun _ => ReachableIn.refl (X := X \ D) ⟨x.2, hy⟩⟩
+        exact ⟨fun hc => absurd hc hy, fun _ => ReachableIn.refl (X := X \ D) ⟨x.property, hy⟩⟩
       | cons _ _ => simp at hp
     | succ k ih =>
       intro x y p hp hy
       cases p with
       | nil =>
-        exact ⟨fun hc => absurd hc hy, fun _ => ReachableIn.refl (X := X \ D) ⟨x.2, hy⟩⟩
+        exact ⟨fun hc => absurd hc hy, fun _ => ReachableIn.refl (X := X \ D) ⟨x.property, hy⟩⟩
       | cons hxz p' =>
         rename_i z
         have hlen : p'.length ≤ k := by
@@ -80,14 +79,14 @@ private theorem reachableIn_diff {H : SimpleGraph W} {X D : Set W} {b : W}
         refine ⟨fun hxD => ?_, fun hxD => ?_⟩
         · by_cases hzD : (z : W) ∈ D
           · exact (ih z y p' hlen hy).1 hzD
-          · have hzb : (z : W) = b := hexit _ hxD _ z.2 hzD hadj
+          · have hzb : (z : W) = b := hexit _ hxD _ z.property hzD hadj
             have hres := (ih z y p' hlen hy).2 hzD
             rwa [hzb] at hres
         · by_cases hzD : (z : W) ∈ D
-          · have hxb : (x : W) = b := hexit _ hzD _ x.2 hxD hadj.symm
+          · have hxb : (x : W) = b := hexit _ hzD _ x.property hxD hadj.symm
             have hres := (ih z y p' hlen hy).1 hzD
             rwa [← hxb] at hres
-          · exact (ReachableIn.of_adj (X := X \ D) ⟨x.2, hxD⟩ ⟨z.2, hzD⟩ hadj).trans
+          · exact (ReachableIn.of_adj (X := X \ D) ⟨x.property, hxD⟩ ⟨z.property, hzD⟩ hadj).trans
               ((ih z y p' hlen hy).2 hzD)
   exact (key p.length ⟨u, huX⟩ ⟨v, hvX⟩ p le_rfl hv).2 hu
 
@@ -97,35 +96,11 @@ private theorem connectedSet_diff {H : SimpleGraph W} {X D : Set W} {b : W}
     (hX : ConnectedSet H X) : ConnectedSet H (X \ D) := by
   classical
   intro u v
-  have hu : (u : W) ∈ X \ D := u.2
-  have hv : (v : W) ∈ X \ D := v.2
+  have hu : (u : W) ∈ X \ D := u.property
+  have hv : (v : W) ∈ X \ D := v.property
   obtain ⟨h1, h2, hr⟩ :=
     reachableIn_diff hexit hu.2 hv.2 ⟨hu.1, hv.1, hX ⟨(u : W), hu.1⟩ ⟨(v : W), hv.1⟩⟩
   exact hr
-
-/-! ## The ends of a track are not internal vertices -/
-
-/-- The first vertex of a track without repeated vertices is not internal to it. -/
-theorem head_notMem_trackInterior {q : List W} (hnd : q.Nodup) {c : W}
-    (hh : q.head? = some c) : c ∉ trackInterior q := by
-  intro hc
-  obtain ⟨j, hj, hjc⟩ := (mem_trackInterior_iff q c).mp hc
-  have h0 : q[0]'(by omega) = c := by
-    rw [List.head?_eq_getElem?, List.getElem?_eq_getElem (by omega)] at hh
-    exact Option.some_injective _ hh
-  have : (j + 1) = 0 := hnd.getElem_inj_iff.mp (hjc.trans h0.symm)
-  omega
-
-/-- The last vertex of a track without repeated vertices is not internal to it. -/
-theorem getLast_notMem_trackInterior {q : List W} (hnd : q.Nodup) {c : W}
-    (hl : q.getLast? = some c) : c ∉ trackInterior q := by
-  intro hc
-  obtain ⟨j, hj, hjc⟩ := (mem_trackInterior_iff q c).mp hc
-  have h0 : q[q.length - 1]'(by omega) = c := by
-    rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)] at hl
-    exact Option.some_injective _ hl
-  have : (j + 1) = q.length - 1 := hnd.getElem_inj_iff.mp (hjc.trans h0.symm)
-  omega
 
 /-- The two ends of a track with at least two vertices and no repeated vertex are distinct. -/
 theorem ends_ne_of_isTrackFrom {H : SimpleGraph W} {q : List W} {c₁ c₂ : W} (hnd : q.Nodup)
@@ -144,15 +119,15 @@ theorem ends_ne_of_isTrackFrom {H : SimpleGraph W} {q : List W} {c₁ c₂ : W} 
 /-- A vertex of the branch is either internal or one of its two ends. -/
 theorem mem_iff_interior_or_end {H : SimpleGraph W} {q : List W} {c₁ c₂ x : W}
     (hfrom : IsTrackFrom H q c₁ c₂) :
-    x ∈ q ↔ (x ∈ trackInterior q ∨ x = c₁ ∨ x = c₂) := by
+    x ∈ q ↔ (x ∈ interior q ∨ x = c₁ ∨ x = c₂) := by
   classical
   constructor
   · intro hx
-    by_cases hint : x ∈ trackInterior q
+    by_cases hint : x ∈ interior q
     · exact Or.inl hint
     · exact Or.inr (mem_ends_of_mem hfrom.head?_eq hfrom.getLast?_eq hx hint)
   · rintro (hx | rfl | rfl)
-    · exact mem_track_of_mem_trackInterior hx
+    · exact interior_subset hx
     · exact List.mem_of_head? hfrom.head?_eq
     · exact List.mem_of_getLast? hfrom.getLast?_eq
 
@@ -160,12 +135,12 @@ theorem mem_iff_interior_or_end {H : SimpleGraph W} {q : List W} {c₁ c₂ x : 
 edge joining its two ends. -/
 theorem trackEdge_endpoint {H : SimpleGraph W} {q : List W} {c₁ c₂ : W}
     (hfrom : IsTrackFrom H q c₁ c₂) {e : Sym2 W} (he : e ∈ trackEdges q) :
-    (∃ z ∈ trackInterior q, z ∈ e) ∨ e = s(c₁, c₂) := by
+    (∃ z ∈ interior q, z ∈ e) ∨ e = s(c₁, c₂) := by
   classical
   obtain ⟨i, hi, rfl⟩ := he
-  by_cases h1 : q[i]'(by omega) ∈ trackInterior q
+  by_cases h1 : q[i]'(by omega) ∈ interior q
   · exact Or.inl ⟨_, h1, Sym2.mem_mk_left _ _⟩
-  by_cases h2 : q[i + 1]'hi ∈ trackInterior q
+  by_cases h2 : q[i + 1]'hi ∈ interior q
   · exact Or.inl ⟨_, h2, Sym2.mem_mk_right _ _⟩
   have hlen : q.length = 2 := track_edge_len_two q i hi h1 h2
   have hi0 : i = 0 := by omega
@@ -185,13 +160,15 @@ theorem interior_edge_complement_connected [Finite W] {H : SimpleGraph W}
     (hq : IsBranch H q) (hfrom : IsTrackFrom H q c₁ c₂)
     {c d a : W} (hc : c = c₁ ∨ c = c₂) (hd : d = c₁ ∨ d = c₂) (hcd : c ≠ d)
     (haq : a ∉ q) (hadj : H.Adj c a) :
-    ConnectedSet H ((({c, a} : Set W)ᶜ) \ {x : W | x ∈ trackInterior q}) := by
+    ConnectedSet H ((({c, a} : Set W)ᶜ) \ {x : W | x ∈ interior q}) := by
   classical
   have hnd : q.Nodup := hq.1.2.1
-  have hc₁int : c₁ ∉ trackInterior q := head_notMem_trackInterior hnd hfrom.head?_eq
-  have hc₂int : c₂ ∉ trackInterior q := getLast_notMem_trackInterior hnd hfrom.getLast?_eq
-  have hcint : c ∉ trackInterior q := by rcases hc with rfl | rfl <;> assumption
-  have hdint : d ∉ trackInterior q := by rcases hd with rfl | rfl <;> assumption
+  have hc₁int : c₁ ∉ interior q :=
+    fun h => ne_head_of_mem_interior hnd hfrom.head?_eq h rfl
+  have hc₂int : c₂ ∉ interior q :=
+    fun h => ne_getLast_of_mem_interior hnd hfrom.getLast?_eq h rfl
+  have hcint : c ∉ interior q := by rcases hc with rfl | rfl <;> assumption
+  have hdint : d ∉ interior q := by rcases hd with rfl | rfl <;> assumption
   have hc₁q : c₁ ∈ q := List.mem_of_head? hfrom.head?_eq
   have hc₂q : c₂ ∈ q := List.mem_of_getLast? hfrom.getLast?_eq
   have hdq : d ∈ q := by rcases hd with rfl | rfl <;> assumption
@@ -203,9 +180,9 @@ theorem interior_edge_complement_connected [Finite W] {H : SimpleGraph W}
     (connected_compl_edge H hc3 hadj)
   intro z hz y hy hyD hzy
   -- `z` is an internal vertex of the branch, so every edge at `z` is an edge of the branch
-  obtain ⟨j, hj, hjz⟩ := (mem_trackInterior_iff q z).mp hz
-  have hsub : incidentEdges H (q[j + 1]'(by omega)) ⊆ trackEdges q :=
-    incidentEdges_internal_subset hq (by omega) (by omega)
+  obtain ⟨j, hj, hjz⟩ := (mem_interior_iff_exists_getElem_succ q z).mp hz
+  have hsub : H.incidenceSet (q[j + 1]'(by omega)) ⊆ trackEdges q :=
+    incidenceSet_internal_subset hq (by omega) (by omega)
   rw [hjz] at hsub
   have hmem : s(z, y) ∈ trackEdges q := hsub ⟨hzy, Sym2.mem_mk_left _ _⟩
   have hyq : y ∈ q := (mem_of_mem_trackEdges hmem).2

@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.MinimumImperfect.NoAntitwins
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.MinimumImperfect.SmallerPerfect
 import Mathlib.Basic.Finite.Sum
@@ -46,9 +47,9 @@ private theorem not_both_inr_of_minimal_imperfect {V : Type*} [Finite V]
     {F : SimpleGraph (↥(A ∪ B) ⊕ Fin 2)}
     (hF : ∀ x y, F.Adj x y ↔
       match x, y with
-      | Sum.inl a, Sum.inl b => G.Adj a.1 b.1
-      | Sum.inl a, Sum.inr i => (i = 0 ∧ a.1 ∈ A) ∨ (i = 1 ∧ a.1 ∈ B)
-      | Sum.inr i, Sum.inl a => (i = 0 ∧ a.1 ∈ A) ∨ (i = 1 ∧ a.1 ∈ B)
+      | Sum.inl a, Sum.inl b => G.Adj a.val b.val
+      | Sum.inl a, Sum.inr i => (i = 0 ∧ a.val ∈ A) ∨ (i = 1 ∧ a.val ∈ B)
+      | Sum.inr i, Sum.inl a => (i = 0 ∧ a.val ∈ A) ∨ (i = 1 ∧ a.val ∈ B)
       | Sum.inr i, Sum.inr j => (i = 0 ∧ j = 1) ∨ (i = 1 ∧ j = 0))
     {X : Set (↥(A ∪ B) ⊕ Fin 2)} (hXnonperfect : ¬ (F.induce X).IsPerfect)
     (hXproper : ∀ Y : Set X, Y ≠ Set.univ → ((F.induce X).induce Y).IsPerfect) :
@@ -58,17 +59,17 @@ private theorem not_both_inr_of_minimal_imperfect {V : Type*} [Finite V]
   let x₂ : X := ⟨Sum.inr 1, h1⟩
   have hx₁x₂ : x₁ ≠ x₂ := by
     intro h
-    have := congrArg (fun z : X ↦ z.1) h
+    have := congrArg (fun z : X ↦ z.val) h
     simp [x₁, x₂] at this
   apply not_exists_antitwins (F.induce X) hXnonperfect hXproper
   refine ⟨x₁, x₂, hx₁x₂, ?_⟩
   intro z hzx₁ hzx₂
   rcases z with ⟨(a | i), hai⟩
   · simp only [SimpleGraph.induce_adj, x₁, x₂, hF]
-    rcases a.2 with haA | haB
-    · have haB' : a.1 ∉ B := fun haB ↦ Set.disjoint_left.mp hABdisj haA haB
+    rcases a.property with haA | haB
+    · have haB' : a.val ∉ B := fun haB ↦ Set.disjoint_left.mp hABdisj haA haB
       simp [haA, haB']
-    · have haA' : a.1 ∉ A := fun haA ↦ Set.disjoint_left.mp hABdisj haA haB
+    · have haA' : a.val ∉ A := fun haA ↦ Set.disjoint_left.mp hABdisj haA haB
       simp [haA', haB]
   · fin_cases i
     · exact False.elim (hzx₁ (Subtype.ext rfl))
@@ -81,31 +82,31 @@ private theorem exists_proper_iso_of_not_both_inr {V : Type*}
     {F : SimpleGraph (↥(A ∪ B) ⊕ Fin 2)}
     (hF : ∀ x y, F.Adj x y ↔
       match x, y with
-      | Sum.inl a, Sum.inl b => G.Adj a.1 b.1
-      | Sum.inl a, Sum.inr i => (i = 0 ∧ a.1 ∈ A) ∨ (i = 1 ∧ a.1 ∈ B)
-      | Sum.inr i, Sum.inl a => (i = 0 ∧ a.1 ∈ A) ∨ (i = 1 ∧ a.1 ∈ B)
+      | Sum.inl a, Sum.inl b => G.Adj a.val b.val
+      | Sum.inl a, Sum.inr i => (i = 0 ∧ a.val ∈ A) ∨ (i = 1 ∧ a.val ∈ B)
+      | Sum.inr i, Sum.inl a => (i = 0 ∧ a.val ∈ A) ∨ (i = 1 ∧ a.val ∈ B)
       | Sum.inr i, Sum.inr j => (i = 0 ∧ j = 1) ∨ (i = 1 ∧ j = 0))
     {c₁₂ c₂₁ : V} (hc₁₂C : c₁₂ ∈ (A ∪ B)ᶜ) (hc₂₁C : c₂₁ ∈ (A ∪ B)ᶜ) (hcne : c₁₂ ≠ c₂₁)
-    (hc₁₂_old : ∀ a : ↥(A ∪ B), G.Adj a.1 c₁₂ ↔ a.1 ∈ A)
-    (hc₂₁_old : ∀ a : ↥(A ∪ B), G.Adj a.1 c₂₁ ↔ a.1 ∈ B)
+    (hc₁₂_old : ∀ a : ↥(A ∪ B), G.Adj a.val c₁₂ ↔ a.val ∈ A)
+    (hc₂₁_old : ∀ a : ↥(A ∪ B), G.Adj a.val c₂₁ ↔ a.val ∈ B)
     {X : Set (↥(A ∪ B) ⊕ Fin 2)}
     (hnotboth : ¬ (Sum.inr (0 : Fin 2) ∈ X ∧ Sum.inr (1 : Fin 2) ∈ X)) :
     ∃ R : Set V, R ≠ Set.univ ∧ Nonempty (F.induce X ≃g G.induce R) := by
   let f : X → V := fun x ↦
-    match x.1 with
-    | Sum.inl a => a.1
+    match x.val with
+    | Sum.inl a => a.val
     | Sum.inr i => if i = 0 then c₁₂ else c₂₁
   have hf_injective : Function.Injective f := by
     rintro ⟨(a | i), hai⟩ ⟨(b | j), hbj⟩ hab
     · exact Subtype.ext (congrArg Sum.inl (Subtype.ext hab))
     · dsimp only [f] at hab
       split at hab
-      · exact False.elim (hc₁₂C (hab ▸ a.2))
-      · exact False.elim (hc₂₁C (hab ▸ a.2))
+      · exact False.elim (hc₁₂C (hab ▸ a.property))
+      · exact False.elim (hc₂₁C (hab ▸ a.property))
     · dsimp only [f] at hab
       split at hab
-      · exact False.elim (hc₁₂C (hab.symm ▸ b.2))
-      · exact False.elim (hc₂₁C (hab.symm ▸ b.2))
+      · exact False.elim (hc₁₂C (hab.symm ▸ b.property))
+      · exact False.elim (hc₂₁C (hab.symm ▸ b.property))
     · have hij : i = j := by
         fin_cases i <;> fin_cases j
         · rfl
@@ -141,8 +142,8 @@ private theorem exists_proper_iso_of_not_both_inr {V : Type*}
     · have h1 : Sum.inr (1 : Fin 2) ∉ X := fun h1 => hnotboth ⟨h0, h1⟩
       have hc₂₁range : c₂₁ ∉ Set.range f := by
         rintro ⟨⟨(a | i), hai⟩, hi⟩
-        · have ha : a.1 = c₂₁ := by simpa only [f] using hi
-          exact hc₂₁C (ha ▸ a.2)
+        · have ha : a.val = c₂₁ := by simpa only [f] using hi
+          exact hc₂₁C (ha ▸ a.property)
         · fin_cases i
           · exact hcne (by simpa [f] using hi)
           · exact h1 hai
@@ -150,8 +151,8 @@ private theorem exists_proper_iso_of_not_both_inr {V : Type*}
       exact hc₂₁range (h.symm ▸ Set.mem_univ c₂₁)
     · have hc₁₂range : c₁₂ ∉ Set.range f := by
         rintro ⟨⟨(a | i), hai⟩, hi⟩
-        · have ha : a.1 = c₁₂ := by simpa only [f] using hi
-          exact hc₁₂C (ha ▸ a.2)
+        · have ha : a.val = c₁₂ := by simpa only [f] using hi
+          exact hc₁₂C (ha ▸ a.property)
         · fin_cases i
           · exact h0 hai
           · exact hcne (by simpa [f] using hi.symm)
@@ -169,11 +170,11 @@ theorem isPerfect_innerGadget
     (F : SimpleGraph (↥(A ∪ B) ⊕ Fin 2))
     (hF : ∀ x y, F.Adj x y ↔
       match x, y with
-      | Sum.inl a, Sum.inl b => G.Adj a.1 b.1
+      | Sum.inl a, Sum.inl b => G.Adj a.val b.val
       | Sum.inl a, Sum.inr i =>
-          (i = 0 ∧ a.1 ∈ A) ∨ (i = 1 ∧ a.1 ∈ B)
+          (i = 0 ∧ a.val ∈ A) ∨ (i = 1 ∧ a.val ∈ B)
       | Sum.inr i, Sum.inl a =>
-          (i = 0 ∧ a.1 ∈ A) ∨ (i = 1 ∧ a.1 ∈ B)
+          (i = 0 ∧ a.val ∈ A) ∨ (i = 1 ∧ a.val ∈ B)
       | Sum.inr i, Sum.inr j =>
           (i = 0 ∧ j = 1) ∨ (i = 1 ∧ j = 0)) :
     F.IsPerfect := by
@@ -188,22 +189,22 @@ theorem isPerfect_innerGadget
     intro h
     obtain ⟨a, haA⟩ := hAne
     exact hc₂₁A a haA (h ▸ hc₁₂A a haA)
-  have hc₁₂_old (a : ↥(A ∪ B)) : G.Adj a.1 c₁₂ ↔ a.1 ∈ A := by
+  have hc₁₂_old (a : ↥(A ∪ B)) : G.Adj a.val c₁₂ ↔ a.val ∈ A := by
     constructor
     · intro hac
-      rcases a.2 with haA | haB
+      rcases a.property with haA | haB
       · exact haA
-      · exact False.elim (hc₁₂B a.1 haB hac.symm)
+      · exact False.elim (hc₁₂B a.val haB hac.symm)
     · intro haA
-      exact (hc₁₂A a.1 haA).symm
-  have hc₂₁_old (a : ↥(A ∪ B)) : G.Adj a.1 c₂₁ ↔ a.1 ∈ B := by
+      exact (hc₁₂A a.val haA).symm
+  have hc₂₁_old (a : ↥(A ∪ B)) : G.Adj a.val c₂₁ ↔ a.val ∈ B := by
     constructor
     · intro hac
-      rcases a.2 with haA | haB
-      · exact False.elim (hc₂₁A a.1 haA hac.symm)
+      rcases a.property with haA | haB
+      · exact False.elim (hc₂₁A a.val haA hac.symm)
       · exact haB
     · intro haB
-      exact (hc₂₁B a.1 haB).symm
+      exact (hc₂₁B a.val haB).symm
   have hcritical : ∀ n : ℕ, ∀ X : Set (↥(A ∪ B) ⊕ Fin 2), Nat.card X = n →
       (F.induce X).IsPerfect := by
     intro n
@@ -214,12 +215,12 @@ theorem isPerfect_innerGadget
       have hXproper : ∀ Y : Set X, Y ≠ Set.univ → ((F.induce X).induce Y).IsPerfect := by
         intro Y hY
         let Z : Set (↥(A ∪ B) ⊕ Fin 2) := Subtype.val '' Y
-        have hZX : Z ⊆ X := by rintro z ⟨y, -, rfl⟩; exact y.2
+        have hZX : Z ⊆ X := by rintro z ⟨y, -, rfl⟩; exact y.property
         have hZXstrict : Z ⊂ X := by
           refine ⟨hZX, fun hXZ => hY ?_⟩
           ext y
           simp only [Set.mem_univ, iff_true]
-          rcases hXZ y.2 with ⟨z, hzY, hz⟩
+          rcases hXZ y.property with ⟨z, hzY, hz⟩
           simpa [Subtype.ext hz] using hzY
         have hZcard : Nat.card Z < n := by
           rw [← hXcard]

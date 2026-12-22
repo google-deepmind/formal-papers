@@ -44,7 +44,7 @@ variable {m n : ℕ}
 /-- The vertices of `knotGraph m n`, read as edges of the host graph through `knotEdgeOf`. -/
 def knotToEdge (u : (Set.univ : Set (KnotVertex m n))) :
     (knotHost m n).edgeSet :=
-  ⟨knotEdgeOf m n u.1, knotEdgeOf_mem_edgeSet u.1⟩
+  ⟨knotEdgeOf m n u.val, knotEdgeOf_mem_edgeSet u.val⟩
 
 /-- For `m, n ≥ 2`, the map `knotToEdge` is a bijection onto the edges of the host graph. -/
 theorem knotToEdge_bijective (hm : 2 ≤ m) (hn : 2 ≤ n) :

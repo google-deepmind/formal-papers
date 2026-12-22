@@ -9,7 +9,6 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.HoleIndices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.OddPathCompleteEnds
@@ -120,12 +119,12 @@ theorem exists_odd_antipath_of_four_vertex_path [Finite V] {G : SimpleGraph V} (
     have hd0 : Q[0]'(by omega) = a := getElem_zero_of_head? hQ.2.1 (by omega)
     have hd1 : Q[1]'(by omega) = b := by
       have hh := getElem_last_of_getLast? hQ.2.2 (show 0 < Q.length by omega)
-      rw [getElem_congr_idx Q (show 1 < Q.length by omega)
-        (show Q.length - 1 < Q.length by omega) (by omega)]
+      rw [getElem_eq_of_index_eq Q (by omega) (show 1 < Q.length by omega) (show Q.length - 1 <
+          Q.length by omega)]
       exact hh
     have hadjc := path_adj_succ hQ.1 (i := 0) (by omega)
-    rw [hd0, getElem_congr_idx Q (show 0 + 1 < Q.length by omega)
-      (show 1 < Q.length by omega) rfl, hd1] at hadjc
+    rw [hd0, getElem_eq_of_index_eq Q rfl (show 0 + 1 < Q.length by omega) (show 1 < Q.length by
+        omega), hd1] at hadjc
     exact (SimpleGraph.compl_adj .. |>.mp hadjc).2 hab
 
 end PaperLib.PerfectGraph

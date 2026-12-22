@@ -8,7 +8,6 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
 public import Mathlib.Combinatorics.SimpleGraph.LineGraph
 import Mathlib.Logic.Equiv.Fin.Basic
@@ -129,16 +128,16 @@ private theorem thetaP_nodup (m ℓ : ℕ) (z z' : Fin m) (hzz' : z ≠ z') :
 
 /-- The interior of the model branch path `p₀` is the list of newly added vertices. -/
 private theorem thetaP_interior (m ℓ : ℕ) (z z' : Fin m) :
-    trackInterior
+    interior
       (Sum.inl z :: (List.ofFn (fun i : Fin (ℓ - 1) => Sum.inr i) ++ [Sum.inl z']) :
         List (Fin m ⊕ Fin (ℓ - 1))) =
       List.ofFn (fun i : Fin (ℓ - 1) => Sum.inr i) := by
-  simp [trackInterior]
+  simp [interior]
 
 /-- Every vertex of `Fin m ⊕ Fin (ℓ - 1)` is either an old vertex or in the interior of `p₀`. -/
 private theorem thetaP_cover (m ℓ : ℕ) (z z' : Fin m) (v : Fin m ⊕ Fin (ℓ - 1)) :
     v ∈ Set.range (@Sum.inl (Fin m) (Fin (ℓ - 1))) ∨
-      v ∈ trackInterior
+      v ∈ interior
         (Sum.inl z :: (List.ofFn (fun i : Fin (ℓ - 1) => Sum.inr i) ++ [Sum.inl z']) :
           List (Fin m ⊕ Fin (ℓ - 1))) := by
   cases v with
@@ -567,7 +566,7 @@ private theorem isBranchExtension_add_path_branch {m ℓ : ℕ} {Θ : SimpleGrap
     rw [hp₀last]; rfl
   · simp only [List.length_map, hp₀len, Nat.reduceLeDiff]; omega
   · intro v hv
-    have hinter : trackInterior p = (trackInterior p₀).map finEquiv := by simp [p, trackInterior]
+    have hinter : interior p = (interior p₀).map finEquiv := by simp [p, interior]
     rw [hinter] at hv
     obtain ⟨x, hx, hxv⟩ := List.mem_map.mp hv
     rw [hp₀def, thetaP_interior] at hx
@@ -580,7 +579,7 @@ private theorem isBranchExtension_add_path_branch {m ℓ : ℕ} {Θ : SimpleGrap
     · exact Or.inl ⟨c, by simpa using congrArg finEquiv hc⟩
     · refine Or.inr ?_
       rw [← hp₀def] at hx
-      have hinter : trackInterior p = (trackInterior p₀).map finEquiv := by simp [p, trackInterior]
+      have hinter : interior p = (interior p₀).map finEquiv := by simp [p, interior]
       rw [hinter]
       exact List.mem_map.mpr ⟨finEquiv.symm v, hx, finEquiv.apply_symm_apply v⟩
   · rw [SimpleGraph.edgeSet_map, hDedges, Set.image_union]

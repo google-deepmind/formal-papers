@@ -43,8 +43,8 @@ private theorem exists_track_through_connected {H : SimpleGraph W} {F : Set W}
     (hF : ConnectedSet H F) {u₁ u₂ f₁ f₂ : W}
     (hf₁ : f₁ ∈ F) (hf₂ : f₂ ∈ F) (hu₁ : u₁ ∉ F) (hu₂ : u₂ ∉ F) (hne : u₁ ≠ u₂)
     (ha₁ : H.Adj u₁ f₁) (ha₂ : H.Adj u₂ f₂) :
-    ∃ P : List W, IsTrackFrom H P u₁ u₂ ∧ 2 ≤ trackLength P ∧
-      (∀ w ∈ trackInterior P, w ∈ F) := by
+    ∃ P : List W, IsTrackFrom H P u₁ u₂ ∧ 2 ≤ pathLength P ∧
+      (∀ w ∈ interior P, w ∈ F) := by
   classical
   obtain ⟨p⟩ := hF ⟨f₁, hf₁⟩ ⟨f₂, hf₂⟩
   -- a *path* of `H.induce F` from `f₁` to `f₂`
@@ -53,7 +53,7 @@ private theorem exists_track_through_connected {H : SimpleGraph W} {F : Set W}
   have hLmem : ∀ w ∈ L, w ∈ F := by
     intro w hw
     obtain ⟨x, -, rfl⟩ := List.mem_map.mp hw
-    exact x.2
+    exact x.property
   have hLnd : L.Nodup := hqpath.support_nodup.map Subtype.val_injective
   have hLne : L ≠ [] := by
     rw [hLdef]
@@ -104,7 +104,7 @@ private theorem exists_track_through_connected {H : SimpleGraph W} {F : Set W}
     rw [List.getLast?_cons_of_ne_nil (by simp), hlastapp]
   · -- length
     have : 1 ≤ L.length := List.length_pos_iff.mpr hLne
-    simp only [trackLength, List.length_cons, List.length_append]
+    simp only [pathLength, List.length_cons, List.length_append]
     omega
   · -- interior
     intro w hw
@@ -118,7 +118,7 @@ are distinct `u₁, u₂ ∈ S` and a track from `u₁` to `u₂` of length at l
 theorem exists_two_attachments_track [Finite W] {H : SimpleGraph W}
     (hc3 : CyclicallyThreeConnected H) (S : Set W) (hS : 2 ≤ S.ncard) {v : W} (hv : v ∉ S) :
     ∃ (u₁ u₂ : W) (P : List W), u₁ ∈ S ∧ u₂ ∈ S ∧ u₁ ≠ u₂ ∧
-      IsTrackFrom H P u₁ u₂ ∧ 2 ≤ trackLength P ∧ (∀ w ∈ trackInterior P, w ∉ S) := by
+      IsTrackFrom H P u₁ u₂ ∧ 2 ≤ pathLength P ∧ (∀ w ∈ interior P, w ∉ S) := by
   classical
   obtain ⟨F, hF, hvF⟩ := exists_isComponent_mem H Sᶜ hv
   have hFS : ∀ w ∈ F, w ∉ S := fun w hw => hF.1 hw

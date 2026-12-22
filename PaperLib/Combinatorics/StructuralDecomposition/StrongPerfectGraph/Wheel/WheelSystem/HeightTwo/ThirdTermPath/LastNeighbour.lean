@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -59,7 +60,7 @@ theorem not_adj_third_term_last_of_adj_first [Finite V] {G : SimpleGraph V} (hG 
   intro h2p
   obtain ⟨hC, hC6⟩ := isHoleList_rim_of_path hBerge hws hP hPint hPlen
   have hlen : 5 ≤ P.length := by
-    simpa only [holeLength, List.length_cons, Nat.succ_le_succ_iff] using hC6
+    simpa only [List.length_cons, Nat.succ_le_succ_iff] using hC6
   let p := P[P.length - 2]'(by omega)
   have hpint : p ∈ interior P :=
     getElem_mem_interior hP.1 (by omega) (by omega) (by omega)
@@ -85,7 +86,7 @@ theorem not_adj_third_term_last_of_adj_first [Finite V] {G : SimpleGraph V} (hG 
   have h21 : ¬ G.Adj (x 2) (x 1) := by
     intro he
     apply hws.not_vertexComplete 2 (by omega) (by omega)
-    rw [show (2 : ℕ) - 1 = 1 from rfl, wheelSystemX_one_eq_pair]
+    rw [show (2 : ℕ) - 1 = 1 from rfl, wheelSystemX_one]
     rintro a (rfl | rfl)
     · exact h02.symm
     · exact he
@@ -129,11 +130,11 @@ theorem not_adj_third_term_last_of_adj_first [Finite V] {G : SimpleGraph V} (hG 
     hRc hC (by omega)
     (c₀ := x 0) (c₁ := x 1) (c₂ := p)
     (hxne 0 (by omega) 1 (by omega) (by omega)) hpends.2.1.symm hpends.2.2.symm
-    (List.mem_cons_of_mem _ (mem_of_head?_eq_some hP.2.1))
-    (List.mem_cons_of_mem _ (mem_of_getLast?_eq_some hP.2.2))
+    (List.mem_cons_of_mem _ (List.mem_of_mem_head? hP.2.1))
+    (List.mem_cons_of_mem _ (List.mem_of_mem_getLast? hP.2.2))
     (List.mem_cons_of_mem _ hpmem)
   · rw [hRi]; exact List.mem_append_right _ (by simp)
   · rw [hRi]; exact List.mem_append_right _ (by simp)
-  · exact List.mem_append_left _ (mem_of_head?_eq_some hQ.2.1)
+  · exact List.mem_append_left _ (List.mem_of_mem_head? hQ.2.1)
 
 end PaperLib.PerfectGraph

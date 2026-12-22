@@ -9,15 +9,15 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.InducedPathEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AntipathParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.EvenPathCompleteEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.OddPathCompleteEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.CompleteEdgeCount
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.EdgeParity.EdgeIndices
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.EdgeParity.OnlyEndsComplete
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.EdgeParity.Combined
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.SingleVertex.Windows
 import Mathlib.Order.Interval.Set.Nat
 import Mathlib.Tactic.TypeStar
@@ -63,12 +63,6 @@ abbrev VertexHasCoveringSubpath (G : SimpleGraph V) (X Y : Set V) (P : List V)
     (∀ w ∈ interior q, ¬ VertexComplete G w Y) ∧
     (VertexComplete G v X → ({w : V | w ∈ q} = {p₁} ∨ pₙ ∈ q))
 
-/-- Equal indices give equal list entries. -/
-theorem getElem_of_eq_index (q : List V) {a b : ℕ} (hab : a = b)
-    (ha : a < q.length) (hb : b < q.length) : q[a]'ha = q[b]'hb := by
-  subst b
-  rfl
-
 /-- A path whose ends are adjacent has length one. -/
 theorem pathLength_one_of_ends_adj {G : SimpleGraph V} {p : List V} {a b : V}
     (hp : IsPathFrom G p a b) (hadj : G.Adj a b) : pathLength p = 1 := by
@@ -79,16 +73,6 @@ theorem pathLength_one_of_ends_adj {G : SimpleGraph V} {p : List V} {a b : V}
     (by rw [h0, hl]; exact hadj)
   rw [pathLength.eq_1]; omega
 
-/-- A path of length one from `a` to `b` is the list `[a, b]`. -/
-theorem eq_pair_of_pathLength_one {G : SimpleGraph V} {p : List V} {a b : V}
-    (hp : IsPathFrom G p a b) (hlen : pathLength p = 1) : p = [a,b] := by
-  have hlen2 : p.length = 2 := by rw [pathLength.eq_1] at hlen; omega
-  obtain ⟨x, y, hxy⟩ := length_eq_two hlen2
-  rw [hxy] at hp ⊢
-  have hx : x = a := Option.some_injective _ hp.2.1
-  have hy : y = b := by simpa using Option.some_injective _ hp.2.2
-  rw [hx, hy]
-
 /-- The ends of a path of length at least two are not adjacent. -/
 theorem not_adj_of_two_le_pathLength {G : SimpleGraph V} {p : List V} {a b : V}
     (hp : IsPathFrom G p a b) (hlen : 2 ≤ pathLength p) : ¬ G.Adj a b := by
@@ -98,18 +82,6 @@ theorem not_adj_of_two_le_pathLength {G : SimpleGraph V} {p : List V} {a b : V}
   rw [← h0, ← hl]
   apply path_ends_not_adj hp.1
   rw [pathLength.eq_1] at hlen; omega
-
-/-- The slice of a path from position `i` to position `j ≥ i` is a path between the vertices at
-these positions. -/
-theorem isPathFrom_slice_le {G : SimpleGraph V} {p : List V}
-    (h : IsPathList G p) {i j : ℕ} (hij : i ≤ j) (hj : j < p.length) :
-    IsPathFrom G ((p.drop i).take (j - i + 1)) (p[i]'(by omega)) (p[j]'hj) := by
-  refine ⟨?_, head?_slice p hij hj, getLast?_slice p hij hj⟩
-  rcases eq_or_lt_of_le hij with he | hlt
-  · have hlen : ((p.drop i).take (j - i + 1)).length = 1 := by rw [length_slice p hij hj]; omega
-    obtain ⟨x, hx⟩ := List.length_eq_one_iff.mp hlen
-    rw [hx]; exact isPathList_singleton G x
-  · exact isPathList_slice h hlt hj
 
 /-- Let `G` be in `F₇`, and let `(X, Y, P)` be an optimal pseudowheel, where `P` runs from `p₁` to
 `pₙ`. If every `Y`-complete vertex after `p₁` lies at a position from `i ≥ 1` to `j`, then `j - i ≥
@@ -187,7 +159,8 @@ theorem even_first_complete_index [Finite V] (G : SimpleGraph V) (hG : InF7 G) (
   have hqfrom : IsPathFrom G q p₁ (P[i]'hi) := hp0 ▸ isPathFrom_slice hP (by omega) hi
   have hqinf : q <:+: P := slice_infix P 0 (i - 0 + 1)
   have hqint : ∀ w ∈ interior q, ¬ VertexComplete G w Y := fun w hw hwY => by
-    obtain ⟨t, ht, ht0, hti, rfl⟩ := (mem_interior_slice_iff hP (by omega : 0 < i) hi).mp hw
+    obtain ⟨t, ht, ht0, hti, rfl⟩ := (mem_interior_slice_iff _ (le_of_lt (by omega : 0 < i))
+        hi).mp hw
     exact (not_lt_of_ge (hmin t ht (by omega) hwY)) hti
   have hqLen : q.length = i + 1 := by simp only [q, List.drop_zero, List.length_take]; omega
   have hmax : ∀ (r : List V), r <:+: P →
@@ -220,16 +193,16 @@ theorem even_first_complete_index [Finite V] (G : SimpleGraph V) (hG : InF7 G) (
       by_contra h
       have hmemint : P[i]'hi ∈ interior r := by
         rw [hrEq0]
-        exact (mem_interior_slice_iff hP (show 0 < r.length - 1 by omega) hrend0).mpr
+        exact (mem_interior_slice_iff _ (le_of_lt (show 0 < r.length - 1 by omega)) hrend0).mpr
           ⟨i, hi, by omega, by omega, rfl⟩
       exact hrint _ hmemint hYi
     have hrlen : r.length = i + 1 := by omega
     rw [hrEq, hrlen]; rfl
   obtain ⟨t, ht, ht1, htY⟩ := hYex
   have htwo : 2 ≤ {w : V | w ∈ P ∧ VertexComplete G w Y}.ncard :=
-    (Set.one_lt_ncard (Set.toFinite _)).mpr ⟨p₁, ⟨mem_of_head?_eq_some hhead, hp₁Y⟩, P[t]'ht,
+    (Set.one_lt_ncard (Set.toFinite _)).mpr ⟨p₁, ⟨List.mem_of_mem_head? hhead, hp₁Y⟩, P[t]'ht,
       ⟨List.getElem_mem ht, htY⟩, fun h => path_ne_of_ne_index hP ht h0lt (by omega) (hp0 ▸ h.symm)⟩
-  have hpar := ((completeEdge_parity_of_only_ends_complete G hG X Y hXY hXanti hYanti hcompl
+  have hpar := ((even_pathLength_and_completeEdge_parity G hG X Y hXY hXanti hYanti hcompl
       P p₁ pₙ hP houtU (by omega) hhead hlast hXuniq).2 htwo).1 q p₁ (P[i]'hi)
       hqinf hqfrom hqint hmax (by rw [pathLength.eq_1, hqLen]; omega)
   have hendempty : {w : V | (w = p₁ ∨ w = P[i]'hi) ∧
@@ -360,7 +333,7 @@ private theorem suffix_path_even_of_left_only [Finite V] {G : SimpleGraph V} (hF
     · exact hvXY (Or.inl hxX)
     · obtain ⟨t, ht, -, -, rfl⟩ := (hSmem x).mp hxS
       exact houtU _ (List.getElem_mem ht) (Or.inl hxX)
-  have hpnX : VertexComplete G pₙ X := (hXuniq pₙ (mem_of_getLast?_eq_some hlast)).mpr (Or.inr rfl)
+  have hpnX : VertexComplete G pₙ X := (hXuniq pₙ (List.mem_of_mem_getLast? hlast)).mpr (Or.inr rfl)
   have hRX : ∀ w ∈ Rpath, VertexComplete G w X ↔ (w = v ∨ w = pₙ) := fun w hw => by
     refine ⟨fun hwX => ?_, by rintro (rfl | rfl); exacts [hvX, hpnX]⟩
     rcases List.mem_cons.mp hw with rfl | hwS
@@ -430,7 +403,7 @@ private theorem left_only_xcomplete_absurd [Finite V] (G : SimpleGraph V) (hG : 
     exact hv0 (hp0 ▸ by simpa [show k = 0 by omega] using hkadj)
   have hnlt : P.length - 1 < P.length := by omega
   have hpn : P[P.length - 1]'hnlt = pₙ := getElem_last_of_getLast? hlast (by omega)
-  have hpnX : VertexComplete G pₙ X := (hXuniq pₙ (mem_of_getLast?_eq_some hlast)).mpr (Or.inr rfl)
+  have hpnX : VertexComplete G pₙ X := (hXuniq pₙ (List.mem_of_mem_getLast? hlast)).mpr (Or.inr rfl)
   have hReven : Even (P.length - k) := suffix_path_even_of_left_only hF5 hXanti hP hlen7 hhead
     hlast houtU hXuniq hvXY hvP hvX hj hgap hklt hkpos hki hkadj hkmax
   let Tbase : List V := (P.drop k).take (i - k + 1)
@@ -438,7 +411,7 @@ private theorem left_only_xcomplete_absurd [Finite V] (G : SimpleGraph V) (hG : 
       k ≤ t ∧ t ≤ i ∧ P[t]'ht = w := fun _ => mem_slice_iff P hki hi
   let T : List V := v :: Tbase
   have hTfrom : IsPathFrom G T v (P[i]'hi) :=
-    isPathFrom_cons (isPathFrom_slice_le hP hki hi) hkadj
+    isPathFrom_cons (isPathFrom_slice' hP hki hi) hkadj
       (fun hv => by
         obtain ⟨t, ht, -, -, heq⟩ := (hTmem v).mp hv
         exact hvP (heq ▸ List.getElem_mem ht))
@@ -470,7 +443,7 @@ private theorem left_only_xcomplete_absurd [Finite V] (G : SimpleGraph V) (hG : 
   have hik : i = k + 1 := by rw [hTlen] at hT2; omega
   have hc : c = P[k]'hklt := by
     have hT1 : 1 < T.length := by rw [pathLength.eq_1] at hT2; omega
-    have hbase0 := getElem_zero_of_head? (isPathFrom_slice_le hP hki hi).2.1
+    have hbase0 := getElem_zero_of_head? (isPathFrom_slice' hP hki hi).2.1
       (by rw [hTbaseLen]; omega)
     have hshape1 : T[1]'hT1 = c := by simp [hTshape]
     rw [← hshape1]; exact hbase0

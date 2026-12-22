@@ -88,13 +88,13 @@ theorem eq_pair_of_hasOppositeParityPair {G : SimpleGraph V} {C : List V} {Y : S
     by_contra hc
     exact hnn ⟨p, hp, q, hq, hne, hc⟩
   obtain ⟨u, hu, v, hv, hopuv⟩ := hopp
-  refine ⟨u, v, hu, hv, hadjall u hu v hv hopuv.1, hopuv, ?_⟩
+  refine ⟨u, v, hu, hv, hadjall u hu v hv hopuv.ne, hopuv, ?_⟩
   intro z hz
   by_contra hcon
   push Not at hcon
   exact hole_no_triangle_mem hC (hZC z hz) (hZC u hu) (hZC v hv)
     (hadjall z hz u hu hcon.1) (hadjall z hz v hv hcon.2)
-    (hadjall u hu v hv hopuv.1)
+    (hadjall u hu v hv hopuv.ne)
 
 /-! ### The two rim edges are disjoint -/
 
@@ -297,7 +297,7 @@ private theorem false_of_disjoint_attachment_edges {G : SimpleGraph V} {C : List
       ((g = f₁ ∧ (w = a ∨ w = b)) ∨ (g = fk ∧ (w = c ∨ w = d)))) : False := by
   have hl := h.four_le_length
   have hC : IsHoleList G C := h.isWheel.isHoleList
-  have hn6 : 6 ≤ C.length := h.isWheel.six_le_holeLength
+  have hn6 : 6 ≤ C.length := h.isWheel.six_le_length
   have hSpath : IsPathFrom G ((P.drop 1).take (P.length - 2 - 1 + 1)) f₁ fk := by
     have hsl := isPathFrom_slice h.isPathFrom.1
       (show (1 : ℕ) < P.length - 2 by omega) (show P.length - 2 < P.length by omega)

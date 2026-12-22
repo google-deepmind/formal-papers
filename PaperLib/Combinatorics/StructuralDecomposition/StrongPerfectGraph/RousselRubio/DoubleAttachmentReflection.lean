@@ -12,7 +12,6 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TriangleCatching
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A path attached to two consecutive vertices gives a reflection
@@ -295,9 +294,9 @@ private theorem formPrism_of_three_paths {V : Type*} {G : SimpleGraph V}
   have ha₃A : a₃ ∈ A := by rw [hAeq]; simp
   have hnotAF : ∀ a ∈ A, ∀ v ∈ F, a ≠ v := fun a ha v hv hav =>
     (Set.disjoint_left.mp hdisj) (hav ▸ hv) ha
-  have hxF : x ∈ F := hL₃F x (mem_of_getLast?_eq_some hL₃.getLast?_eq)
-  have hyF : y ∈ F := hL₁F y (mem_of_getLast?_eq_some hL₁.getLast?_eq)
-  have hzF : z ∈ F := hL₂F z (mem_of_getLast?_eq_some hL₂.getLast?_eq)
+  have hxF : x ∈ F := hL₃F x (List.mem_of_mem_getLast? hL₃.getLast?_eq)
+  have hyF : y ∈ F := hL₁F y (List.mem_of_mem_getLast? hL₁.getLast?_eq)
+  have hzF : z ∈ F := hL₂F z (List.mem_of_mem_getLast? hL₂.getLast?_eq)
   have hpath₁ : IsPathFrom G (a₁ :: L₁) a₁ y :=
     isPathFrom_cons hL₁ (fun h => hnotAF a₁ ha₁A _ (hL₁F a₁ h) rfl)
       (fun v hv => (hadj v (hL₁F v hv)).1)
@@ -328,27 +327,27 @@ private theorem formPrism_of_three_paths {V : Type*} {G : SimpleGraph V}
   have hcrossC₁₂ : ∀ u ∈ a₁ :: L₁, ∀ v ∈ a₂ :: L₂,
       G.Adj u v ↔ (u = a₁ ∧ v = a₂) ∨ (u = y ∧ v = z) :=
     cross_cons (hA.2 a₁ ha₁A a₂ ha₂A haDistinct.1)
-      (fun v hv h => hL₁L₂disj b₁ (mem_of_head?_eq_some hL₁.head?_eq) v hv
+      (fun v hv h => hL₁L₂disj b₁ (List.mem_of_mem_head? hL₁.head?_eq) v hv
         ((hadj v (hL₂F v hv)).1.mp h).symm)
-      (fun u hu h => hL₁L₂disj u hu b₂ (mem_of_head?_eq_some hL₂.head?_eq)
+      (fun u hu h => hL₁L₂disj u hu b₂ (List.mem_of_mem_head? hL₂.head?_eq)
         ((hadj u (hL₁F u hu)).2.1.mp h.symm))
       hcross₁₂ (hnotAF a₁ ha₁A y hyF) (hnotAF a₂ ha₂A z hzF)
       (fun h => hnotAF a₁ ha₁A _ (hL₁F a₁ h) rfl) (fun h => hnotAF a₂ ha₂A _ (hL₂F a₂ h) rfl)
   have hcrossC₁₃ : ∀ u ∈ a₁ :: L₁, ∀ v ∈ a₃ :: L₃,
       G.Adj u v ↔ (u = a₁ ∧ v = a₃) ∨ (u = y ∧ v = x) :=
     cross_cons (hA.2 a₁ ha₁A a₃ ha₃A haDistinct.2.1)
-      (fun v hv h => hL₁L₃disj b₁ (mem_of_head?_eq_some hL₁.head?_eq) v hv
+      (fun v hv h => hL₁L₃disj b₁ (List.mem_of_mem_head? hL₁.head?_eq) v hv
         ((hadj v (hL₃F v hv)).1.mp h).symm)
-      (fun u hu h => hL₁L₃disj u hu b₃ (mem_of_head?_eq_some hL₃.head?_eq)
+      (fun u hu h => hL₁L₃disj u hu b₃ (List.mem_of_mem_head? hL₃.head?_eq)
         ((hadj u (hL₁F u hu)).2.2.mp h.symm))
       hcross₁₃ (hnotAF a₁ ha₁A y hyF) (hnotAF a₃ ha₃A x hxF)
       (fun h => hnotAF a₁ ha₁A _ (hL₁F a₁ h) rfl) (fun h => hnotAF a₃ ha₃A _ (hL₃F a₃ h) rfl)
   have hcrossC₂₃ : ∀ u ∈ a₂ :: L₂, ∀ v ∈ a₃ :: L₃,
       G.Adj u v ↔ (u = a₂ ∧ v = a₃) ∨ (u = z ∧ v = x) :=
     cross_cons (hA.2 a₂ ha₂A a₃ ha₃A haDistinct.2.2)
-      (fun v hv h => hL₂L₃disj b₂ (mem_of_head?_eq_some hL₂.head?_eq) v hv
+      (fun v hv h => hL₂L₃disj b₂ (List.mem_of_mem_head? hL₂.head?_eq) v hv
         ((hadj v (hL₃F v hv)).2.1.mp h).symm)
-      (fun u hu h => hL₂L₃disj u hu b₃ (mem_of_head?_eq_some hL₃.head?_eq)
+      (fun u hu h => hL₂L₃disj u hu b₃ (List.mem_of_mem_head? hL₃.head?_eq)
         ((hadj u (hL₂F u hu)).2.2.mp h.symm))
       hcross₂₃ (hnotAF a₂ ha₂A z hzF) (hnotAF a₃ ha₃A x hxF)
       (fun h => hnotAF a₂ ha₂A _ (hL₂F a₂ h) rfl) (fun h => hnotAF a₃ ha₃A _ (hL₃F a₃ h) rfl)

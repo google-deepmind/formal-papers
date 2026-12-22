@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.CommonFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.Antihole
@@ -106,7 +107,7 @@ theorem penultimate_adj_of_complete_case [Finite V] {G : SimpleGraph V} (hG : In
   have hpiI := getElem_mem_interior hP.1 (by omega : i < P.length) hi hin
   have hpiP := interior_subset hpiI
   have hC1 : IsHoleList G (z :: x 2 :: P.drop i) :=
-    isHoleList_cons_cons_drop hP hPI (fun w hw => wheelSystemA_no_z w hw)
+    isHoleList_cons_cons_drop hP hPI (fun w hw => wheelSystemA_no_nbr hw)
       (hws.adj 1 (by omega))
       (hws.adj 2 le_rfl) hzP hx2P hi (by omega) hlast
   have hpiC : (P[i]'(by omega)) ∈ z :: x 2 :: P.drop i := by
@@ -124,8 +125,8 @@ theorem penultimate_adj_of_complete_case [Finite V] {G : SimpleGraph V} (hG : In
     simpa only [he] using getElem_last_of_getLast? hP.2.2 (by omega)
   have hinend : i = P.length - 2 := by
     by_contra hine
-    have hClen : 4 < holeLength (z :: x 2 :: P.drop i) := by
-      simp only [holeLength, List.length_cons, List.length_drop]
+    have hClen : 4 < (z :: x 2 :: P.drop i).length := by
+      simp only [List.length_cons, List.length_drop]
       omega
     have hpic : VertexComplete G (P[i]'(by omega)) Y := by
       by_contra hpinc
@@ -162,7 +163,7 @@ theorem penultimate_adj_of_complete_case [Finite V] {G : SimpleGraph V} (hG : In
       · exact hYout w (List.mem_of_mem_drop hw) hwY
     have hclass := complete_vertices_of_shorter_hole hBerge hYanti hP hi hin
       hC1 hCY hzY hYx1 hYx2 (hws.adj 1 (by omega))
-      (fun w hw => wheelSystemA_no_z w (hPI w hw)) (hno hzY) _ hpiC hpic
+      (fun w hw => wheelSystemA_no_nbr (hPI w hw)) (hno hzY) _ hpiC hpic
     rcases hclass with hpiz | hpib
     · exact hzP (hpiz ▸ hpiP)
     · exact ((mem_interior_iff_of_pathFrom hP).mp hpiI).2.2 hpib

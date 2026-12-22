@@ -11,13 +11,12 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.EvenCaseProperties
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.MajorAttachmentOutcome
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.TriadBranchChoice
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.ComplementK4Appearance
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.HangingTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.JunctionTriads
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.SubdivisionBranchFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.RungEnds
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A junction of degree two
@@ -50,12 +49,12 @@ private theorem outcome_of_last_edge_of_B₃ {V : Type*} {G : SimpleGraph V} {m 
     (hQeven : Even (pathLength Q)) {b : Fin n} {e₁ e₂ e₃ : Sym2 (Fin n)} {B₃ : List (Fin n)}
     {b₁ b₂ b₃ : Fin n} {f₁ f₂ d₁ d₂ : Sym2 (Fin n)} {v : Fin n}
     (hf₁X : f₁ ∈ completeEdges G H K φ Y) (hf₂X : f₂ ∈ completeEdges G H K φ Y)
-    (hd₁ : d₁ ∈ incidentEdges H b₁) (hd₁X : d₁ ∈ extraEdges G H K φ Y y₂)
-    (hd₂ : d₂ ∈ incidentEdges H b₂) (hd₂X : d₂ ∈ extraEdges G H K φ Y y₁) (hd₁eq : d₁ = s(b₁, v))
+    (hd₁ : d₁ ∈ H.incidenceSet b₁) (hd₁X : d₁ ∈ extraEdges G H K φ Y y₂)
+    (hd₂ : d₂ ∈ H.incidenceSet b₂) (hd₂X : d₂ ∈ extraEdges G H K φ Y y₁) (hd₁eq : d₁ = s(b₁, v))
     (hd₂eq : d₂ = s(b₂, v)) (hv₁ : v ≠ b₁) (hv₂ : v ≠ b₂) (hvdeg : (H.neighborSet v).ncard = 2)
-    (he₁ : e₁ ∈ incidentEdges H b) (he₁X : e₁ ∈ extraEdges G H K φ Y y₁)
-    (he₂ : e₂ ∈ incidentEdges H b) (he₂X : e₂ ∈ extraEdges G H K φ Y y₂)
-    (he₃ : e₃ ∈ incidentEdges H b) (he₃ne₁ : e₃ ≠ e₁) (he₃ne₂ : e₃ ≠ e₂) (hB₃ : IsBranch H B₃)
+    (he₁ : e₁ ∈ H.incidenceSet b) (he₁X : e₁ ∈ extraEdges G H K φ Y y₁)
+    (he₂ : e₂ ∈ H.incidenceSet b) (he₂X : e₂ ∈ extraEdges G H K φ Y y₂)
+    (he₃ : e₃ ∈ H.incidenceSet b) (he₃ne₁ : e₃ ≠ e₁) (he₃ne₂ : e₃ ≠ e₂) (hB₃ : IsBranch H B₃)
     (hfrom₃ : IsTrackFrom H B₃ b b₃) (hb₁V : b₁ ∈ branchVertices H) (hb₂V : b₂ ∈ branchVertices H)
     (hbb₁ : b ≠ b₁) (hbb₂ : b ≠ b₂) (hbb₃ : b ≠ b₃) (hb₁b₂ : b₁ ≠ b₂) (hb₁b₃ : b₁ ≠ b₃)
     (hb₂b₃ : b₂ ≠ b₃) (he₁eq : e₁ = s(b, b₁)) (he₂eq : e₂ = s(b, b₂))
@@ -66,7 +65,7 @@ private theorem outcome_of_last_edge_of_B₃ {V : Type*} {G : SimpleGraph V} {m 
     (disjoint_pair : ∀ {a c : Fin n} {e : Sym2 (Fin n)}, a ∉ e → c ∉ e → DisjointEdges e s(a, c))
     (he₃d₂ : DisjointEdges e₃ d₂) (he₃f₂ : DisjointEdges e₃ f₂) (he₃f₁ : DisjointEdges e₃ f₁)
     (he₃d₁ : DisjointEdges e₃ d₁) (he₃m₁ : MeetEdges e₃ e₁) (he₃m₂ : MeetEdges e₃ e₂)
-    (hB₃two : 2 ≤ trackLength B₃) :
+    (hB₃two : 2 ≤ pathLength B₃) :
     ((Nonempty (J ≃g completeBipartiteGraph (Fin 3) (Fin 3)) ∨ Nonempty (J ≃g (⊤ :
       SimpleGraph (Fin 4)))) ∧ ∃ (n' : ℕ) (H' : SimpleGraph (Fin n')) (K' :
       Set V) (φ' : H'.lineGraph ≃g SimpleGraph.induce K' G),
@@ -85,13 +84,13 @@ private theorem outcome_of_last_edge_of_B₃ {V : Type*} {G : SimpleGraph V} {m 
       Sym2 (Fin n)) (q : Sym2 (Fin n)) (r : Sym2 (Fin n)) (s : Sym2 (Fin n)), [v₁, v₂, v₃,
       v₄].Nodup ∧ branchVertices H = {v₁, v₂, v₃, v₄} ∧ H.Adj v₁ v₂ ∧ H.Adj v₂ v₃ ∧
       H.Adj v₃ v₄ ∧ H.Adj v₄ v₁ ∧ a = s(v₁, v₂) ∧ b = s(v₂, v₃) ∧ c = s(v₃, v₄) ∧ d = s(v₄, v₁) ∧
-      p ∈ incidentEdges H v₂ ∧ p ≠ a ∧ p ≠ b ∧ q ∈ incidentEdges H v₃ ∧ q ≠ b ∧ q ≠ c ∧
-      r ∈ incidentEdges H v₄ ∧ r ≠ c ∧ r ≠ d ∧ s ∈ incidentEdges H v₁ ∧ s ≠ d ∧ s ≠ a ∧ {a, b, d,
+      p ∈ H.incidenceSet v₂ ∧ p ≠ a ∧ p ≠ b ∧ q ∈ H.incidenceSet v₃ ∧ q ≠ b ∧ q ≠ c ∧
+      r ∈ H.incidenceSet v₄ ∧ r ≠ c ∧ r ≠ d ∧ s ∈ H.incidenceSet v₁ ∧ s ≠ d ∧ s ≠ a ∧ {a, b, d,
       q, r} ⊆ {e : Sym2 (Fin n) | ∃ (he : e ∈ H.edgeSet), G.Adj y ↑(φ ⟨e, he⟩)} ∧ {e :
       Sym2 (Fin n) | ∃ (he : e ∈ H.edgeSet), G.Adj y ↑(φ ⟨e, he⟩)} ⊆ {a, b, c, d, q, r} ∧ {b, c,
       d, p, s} ⊆ {e : Sym2 (Fin n) | ∃ (he : e ∈ H.edgeSet), G.Adj y' ↑(φ ⟨e, he⟩)} ∧ {e :
       Sym2 (Fin n) | ∃ (he : e ∈ H.edgeSet), G.Adj y' ↑(φ ⟨e, he⟩)} ⊆ {a, b, c, d, p, s} := by
-  have hB₃len : 3 ≤ B₃.length := by simp only [trackLength] at hB₃two; omega
+  have hB₃len : 3 ≤ B₃.length := by simp only [pathLength] at hB₃two; omega
   let g : Sym2 (Fin n) := s(B₃[B₃.length - 2]'(by omega), B₃[B₃.length - 1]'(by omega))
   have hgB : g ∈ trackEdges B₃ := by
     refine ⟨B₃.length - 2, by omega, ?_⟩
@@ -103,7 +102,7 @@ private theorem outcome_of_last_edge_of_B₃ {V : Type*} {G : SimpleGraph V} {m 
     simpa only [hi] using hfrom₃.1.2.2 (B₃.length - 2) (by omega)
   have hbg : b ∉ g := by
     intro hbg
-    have hhead : B₃[0]'(by omega) = b := head_getElem hfrom₃.2.1 (by omega)
+    have hhead : B₃[0]'(by omega) = b := getElem_zero_of_head? hfrom₃.2.1 (by omega)
     rcases Sym2.mem_iff.mp hbg with h | h
     · rw [← hhead] at h
       have hi := hB₃.1.2.1.getElem_inj_iff.mp h
@@ -123,17 +122,17 @@ private theorem outcome_of_last_edge_of_B₃ {V : Type*} {G : SimpleGraph V} {m 
     exact hb₂g (h ▸ hd₂.2)
   have hvg : v ∉ g := by
     intro hvg
-    have hd₁v : d₁ ∈ incidentEdges H v := ⟨hd₁.1, by rw [hd₁eq]; simp⟩
-    have hd₂v : d₂ ∈ incidentEdges H v := ⟨hd₂.1, by rw [hd₂eq]; simp⟩
-    have hgv : g ∈ incidentEdges H v := ⟨hgE, hvg⟩
-    have hsubinc : ({d₁, d₂, g} : Set (Sym2 (Fin n))) ⊆ incidentEdges H v := by
+    have hd₁v : d₁ ∈ H.incidenceSet v := ⟨hd₁.1, by rw [hd₁eq]; simp⟩
+    have hd₂v : d₂ ∈ H.incidenceSet v := ⟨hd₂.1, by rw [hd₂eq]; simp⟩
+    have hgv : g ∈ H.incidenceSet v := ⟨hgE, hvg⟩
+    have hsubinc : ({d₁, d₂, g} : Set (Sym2 (Fin n))) ⊆ H.incidenceSet v := by
       intro e he
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at he
       rcases he with rfl | rfl | rfl <;> assumption
     have hc : ({d₁, d₂, g} : Set (Sym2 (Fin n))).ncard = 3 :=
       Set.ncard_eq_three.mpr ⟨d₁, d₂, g, hd₁d₂, hgd₁.symm, hgd₂.symm, rfl⟩
     have hle := Set.ncard_le_ncard hsubinc (Set.toFinite _)
-    rw [hc, incidentEdges_ncard, hvdeg] at hle
+    rw [hc, incidenceSet_ncard, hvdeg] at hle
     omega
   have hgd₂dis : DisjointEdges g d₂ := by rw [hd₂eq]; exact disjoint_pair hb₂g hvg
   have hge₁ : DisjointEdges g e₁ := by rw [he₁eq]; exact disjoint_pair hbg hb₁g
@@ -166,14 +165,14 @@ private theorem outcome_of_k4_junction {V : Type*} {G : SimpleGraph V} {m : ℕ}
     {b₁ b₂ b₃ : Fin n} {f₁ f₂ d₁ d₂ : Sym2 (Fin n)} {v : Fin n}
     (hf₁X : f₁ ∈ completeEdges G H K φ Y) (hf₁b : b₁ ∈ f₁) (hf₁e : ¬MeetEdges f₁ e₃)
     (hf₂X : f₂ ∈ completeEdges G H K φ Y) (hf₂b : b₂ ∈ f₂) (hf₂e : ¬MeetEdges f₂ e₃)
-    (hd₁ : d₁ ∈ incidentEdges H b₁) (hd₁X : d₁ ∈ extraEdges G H K φ Y y₂)
-    (hd₂ : d₂ ∈ incidentEdges H b₂) (hd₂X : d₂ ∈ extraEdges G H K φ Y y₁) (hd₁eq : d₁ = s(b₁, v))
+    (hd₁ : d₁ ∈ H.incidenceSet b₁) (hd₁X : d₁ ∈ extraEdges G H K φ Y y₂)
+    (hd₂ : d₂ ∈ H.incidenceSet b₂) (hd₂X : d₂ ∈ extraEdges G H K φ Y y₁) (hd₁eq : d₁ = s(b₁, v))
     (hd₂eq : d₂ = s(b₂, v)) (hv₁ : v ≠ b₁) (hv₂ : v ≠ b₂) (hvdeg : (H.neighborSet v).ncard = 2)
-    (he₁ : e₁ ∈ incidentEdges H b) (he₁X : e₁ ∈ extraEdges G H K φ Y y₁)
-    (he₂ : e₂ ∈ incidentEdges H b) (he₂X : e₂ ∈ extraEdges G H K φ Y y₂)
-    (he₃ : e₃ ∈ incidentEdges H b) (he₃ne₁ : e₃ ≠ e₁) (he₃ne₂ : e₃ ≠ e₂) (hB₃ : IsBranch H B₃)
+    (he₁ : e₁ ∈ H.incidenceSet b) (he₁X : e₁ ∈ extraEdges G H K φ Y y₁)
+    (he₂ : e₂ ∈ H.incidenceSet b) (he₂X : e₂ ∈ extraEdges G H K φ Y y₂)
+    (he₃ : e₃ ∈ H.incidenceSet b) (he₃ne₁ : e₃ ≠ e₁) (he₃ne₂ : e₃ ≠ e₂) (hB₃ : IsBranch H B₃)
     (he₃B₃ : e₃ ∈ trackEdges B₃) (hfrom₃ : IsTrackFrom H B₃ b b₃)
-    (hbc' : BranchChoice G H K φ Y y₁ y₂ b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃) (hB₃pos : 1 ≤ trackLength B₃)
+    (hbc' : BranchChoice G H K φ Y y₁ y₂ b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃) (hB₃pos : 1 ≤ pathLength B₃)
     (hb₁V : b₁ ∈ branchVertices H) (hb₂V : b₂ ∈ branchVertices H) (hbb₁ : b ≠ b₁) (hbb₂ : b ≠ b₂)
     (hbb₃ : b ≠ b₃) (hb₁b₂ : b₁ ≠ b₂) (hb₁b₃ : b₁ ≠ b₃) (hb₂b₃ : b₂ ≠ b₃) (he₁eq : e₁ = s(b, b₁))
     (he₂eq : e₂ = s(b, b₂)) (hXE : completeEdges G H K φ Y ⊆ H.edgeSet)
@@ -200,8 +199,8 @@ private theorem outcome_of_k4_junction {V : Type*} {G : SimpleGraph V} {m : ℕ}
       Sym2 (Fin n)) (q : Sym2 (Fin n)) (r : Sym2 (Fin n)) (s : Sym2 (Fin n)), [v₁, v₂, v₃,
       v₄].Nodup ∧ branchVertices H = {v₁, v₂, v₃, v₄} ∧ H.Adj v₁ v₂ ∧ H.Adj v₂ v₃ ∧
       H.Adj v₃ v₄ ∧ H.Adj v₄ v₁ ∧ a = s(v₁, v₂) ∧ b = s(v₂, v₃) ∧ c = s(v₃, v₄) ∧ d = s(v₄, v₁) ∧
-      p ∈ incidentEdges H v₂ ∧ p ≠ a ∧ p ≠ b ∧ q ∈ incidentEdges H v₃ ∧ q ≠ b ∧ q ≠ c ∧
-      r ∈ incidentEdges H v₄ ∧ r ≠ c ∧ r ≠ d ∧ s ∈ incidentEdges H v₁ ∧ s ≠ d ∧ s ≠ a ∧ {a, b, d,
+      p ∈ H.incidenceSet v₂ ∧ p ≠ a ∧ p ≠ b ∧ q ∈ H.incidenceSet v₃ ∧ q ≠ b ∧ q ≠ c ∧
+      r ∈ H.incidenceSet v₄ ∧ r ≠ c ∧ r ≠ d ∧ s ∈ H.incidenceSet v₁ ∧ s ≠ d ∧ s ≠ a ∧ {a, b, d,
       q, r} ⊆ {e : Sym2 (Fin n) | ∃ (he : e ∈ H.edgeSet), G.Adj y ↑(φ ⟨e, he⟩)} ∧ {e :
       Sym2 (Fin n) | ∃ (he : e ∈ H.edgeSet), G.Adj y ↑(φ ⟨e, he⟩)} ⊆ {a, b, c, d, q, r} ∧ {b, c,
       d, p, s} ⊆ {e : Sym2 (Fin n) | ∃ (he : e ∈ H.edgeSet), G.Adj y' ↑(φ ⟨e, he⟩)} ∧ {e :
@@ -229,10 +228,10 @@ private theorem outcome_of_k4_junction {V : Type*} {G : SimpleGraph V} {m : ℕ}
     exact hb₂e₃ (h ▸ hd₂.2)
   have hve₃ : v ∉ e₃ := by
     intro hve₃
-    have hd₁v : d₁ ∈ incidentEdges H v := ⟨hd₁.1, by rw [hd₁eq]; simp⟩
-    have hd₂v : d₂ ∈ incidentEdges H v := ⟨hd₂.1, by rw [hd₂eq]; simp⟩
-    have he₃v : e₃ ∈ incidentEdges H v := ⟨he₃.1, hve₃⟩
-    have hsubinc : ({d₁, d₂, e₃} : Set (Sym2 (Fin n))) ⊆ incidentEdges H v := by
+    have hd₁v : d₁ ∈ H.incidenceSet v := ⟨hd₁.1, by rw [hd₁eq]; simp⟩
+    have hd₂v : d₂ ∈ H.incidenceSet v := ⟨hd₂.1, by rw [hd₂eq]; simp⟩
+    have he₃v : e₃ ∈ H.incidenceSet v := ⟨he₃.1, hve₃⟩
+    have hsubinc : ({d₁, d₂, e₃} : Set (Sym2 (Fin n))) ⊆ H.incidenceSet v := by
       intro e he
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at he
       rcases he with rfl | rfl | rfl <;> assumption
@@ -240,7 +239,7 @@ private theorem outcome_of_k4_junction {V : Type*} {G : SimpleGraph V} {m : ℕ}
       Set.ncard_eq_three.mpr
         ⟨d₁, d₂, e₃, hd₁d₂, he₃d₁ne.symm, he₃d₂ne.symm, rfl⟩
     have hle := Set.ncard_le_ncard hsubinc (Set.toFinite _)
-    rw [hc, incidentEdges_ncard, hvdeg] at hle
+    rw [hc, incidenceSet_ncard, hvdeg] at hle
     omega
   have disjoint_pair {a c : Fin n} {e : Sym2 (Fin n)} (ha : a ∉ e) (hc : c ∉ e) :
       DisjointEdges e s(a, c) := by
@@ -260,9 +259,9 @@ private theorem outcome_of_k4_junction {V : Type*} {G : SimpleGraph V} {m : ℕ}
     unfold MeetEdges DisjointEdges
     push Not
     exact ⟨b, he₃.2, he₂.2⟩
-  have hB₃two : 2 ≤ trackLength B₃ := by
+  have hB₃two : 2 ≤ pathLength B₃ := by
     by_contra hlt
-    have hone : trackLength B₃ = 1 := by omega
+    have hone : pathLength B₃ = 1 := by omega
     have hset := trackEdges_eq_singleton_of_length_one hfrom₃ hone
     have heq : e₃ = s(b, b₃) := by
       rw [hset] at he₃B₃
@@ -301,8 +300,8 @@ theorem majorAttachmentOutcome_of_degree_two_junction
     (hf₂X : f₂ ∈ completeEdges G H K φ Y) (hf₂b : b₂ ∈ f₂)
     (hf₂e : ¬ MeetEdges f₂ e₃)
     (hf₁ne : f₁ ≠ s(b₁, b₂)) (hf₂ne : f₂ ≠ s(b₁, b₂))
-    (hd₁ : d₁ ∈ incidentEdges H b₁) (hd₁X : d₁ ∈ extraEdges G H K φ Y y₂)
-    (hd₂ : d₂ ∈ incidentEdges H b₂) (hd₂X : d₂ ∈ extraEdges G H K φ Y y₁)
+    (hd₁ : d₁ ∈ H.incidenceSet b₁) (hd₁X : d₁ ∈ extraEdges G H K φ Y y₂)
+    (hd₂ : d₂ ∈ H.incidenceSet b₂) (hd₂X : d₂ ∈ extraEdges G H K φ Y y₁)
     (hf₁eq : f₁ = s(b₁, u)) (hf₂eq : f₂ = s(b₂, u))
     (hd₁eq : d₁ = s(b₁, v)) (hd₂eq : d₂ = s(b₂, v))
     (hu₁ : u ≠ b₁) (hu₂ : u ≠ b₂) (hv₁ : v ≠ b₁) (hv₂ : v ≠ b₂)

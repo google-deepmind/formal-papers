@@ -13,7 +13,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.C
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Skew partitions from separators
@@ -51,7 +50,7 @@ private theorem walk_stays {H : SimpleGraph V} {D E : Set V}
   revert hx
   induction p with
   | nil => exact id
-  | @cons a b _ hab _ ih => exact fun ha => ih (hclosed _ ha _ b.2 hab)
+  | @cons a b _ hab _ ih => exact fun ha => ih (hclosed _ ha _ b.property hab)
 
 /-- If `D ⊆ S ∪ T`, the sets `S` and `T` are complete to each other, and `D` meets both `S` and `T`,
 then `D` is not anticonnected. In the complement there is no edge from `S` to `T`, so a walk of the

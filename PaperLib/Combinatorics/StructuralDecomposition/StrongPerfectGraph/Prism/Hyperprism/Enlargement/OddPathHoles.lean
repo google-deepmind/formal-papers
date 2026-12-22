@@ -52,7 +52,7 @@ theorem even_length_add_of_glued_paths (hG : IsBerge G) {P Q : List V} {u₀ u�
     (hcross : ∀ x ∈ P, ∀ y ∈ Q, (G.Adj x y ↔ (x = u₁ ∧ y = w₀) ∨ (x = u₀ ∧ y = w₁)))
     (hlen : 4 ≤ P.length + Q.length) : Even (P.length + Q.length) := by
   have h := hG.even_of_isHoleList (glue_hole hP hQ hdisj hcross hlen)
-  simpa only [holeLength, List.length_append] using h
+  simpa only [List.length_append] using h
 
 /-- In a hyperprism of a Berge graph there is no edge from any `A`-set to any `B`-set. -/
 theorem not_adj_A_B_of_isHyperprism (hG : IsBerge G) (hH : IsHyperprism G A B C)
@@ -123,7 +123,7 @@ theorem exists_adj_B_end_of_odd_path (hG : IsBerge G) (hH : IsHyperprism G A B C
         · exact Or.inl ⟨rfl, rung_eq_B hH hR hy hh.2⟩
       · rintro (⟨-, rfl⟩ | ⟨h, -⟩)
         · exact complete_B hH (Ne.symm hij) hxBB hb₀B
-        · exact absurd h.symm (fun hh => hxBnf (hh ▸ mem_of_head?_eq_some hf.2.1))
+        · exact absurd h.symm (fun hh => hxBnf (hh ▸ List.mem_of_mem_head? hf.2.1))
   have hRlen : R.length = pathLength R + 1 := length_eq_pathLength_add_one hRpath.1
   have hRev := rung_even hG hH hR
   have hR2 : 2 ≤ R.length := rung_two_le_length hH hR
@@ -193,7 +193,7 @@ theorem exists_adj_A_end_of_odd_path (hG : IsBerge G) (hH : IsHyperprism G A B C
         · exact absurd hh.1 (Set.disjoint_left.mp (hH.2.1 i i) hxAA)
       · rintro (⟨-, rfl⟩ | ⟨h, -⟩)
         · exact complete_A hH hij hxAA ha₁A
-        · exact absurd h.symm (fun hh => hxAnf (hh ▸ mem_of_getLast?_eq_some hf.2.2))
+        · exact absurd h.symm (fun hh => hxAnf (hh ▸ List.mem_of_mem_getLast? hf.2.2))
   have hRlen : R.length = pathLength R + 1 := length_eq_pathLength_add_one hRpath.1
   have hRev := rung_even hG hH hR
   have hR2 : 2 ≤ R.length := rung_two_le_length hH hR
@@ -268,7 +268,7 @@ private theorem adj_last_of_adj_first_of_odd_path (hG : IsBerge G) (hH : IsHyper
     {t : Fin 3} (htm : t ≠ m) {b' : V} (hb' : b' ∈ B t)
     (hfnb' : G.Adj fn b') (hfa : G.Adj f₁ a) : G.Adj fn b := by
   have ⟨_, hbB, hRpath, _⟩ := hR
-  have hf₁f : f₁ ∈ f := mem_of_head?_eq_some hf.2.1
+  have hf₁f : f₁ ∈ f := List.mem_of_mem_head? hf.2.1
   have hb'nf : b' ∉ f := fun h =>
     hfout b' h (mem_hyperVerts_iff.mpr ⟨t, Or.inl (Or.inr hb')⟩)
   by_contra hnb
@@ -333,7 +333,7 @@ private theorem adj_first_of_adj_last_of_odd_path (hG : IsBerge G) (hH : IsHyper
     {t : Fin 3} (htm : t ≠ m) {a' : V} (ha' : a' ∈ A t)
     (hf₁a' : G.Adj f₁ a') (hfb : G.Adj fn b) : G.Adj f₁ a := by
   have ⟨haA, _, hRpath, _⟩ := hR
-  have hfnf : fn ∈ f := mem_of_getLast?_eq_some hf.2.2
+  have hfnf : fn ∈ f := List.mem_of_mem_getLast? hf.2.2
   have ha'nf : a' ∉ f := fun h =>
     hfout a' h (mem_hyperVerts_iff.mpr ⟨t, Or.inl (Or.inl ha')⟩)
   by_contra hna

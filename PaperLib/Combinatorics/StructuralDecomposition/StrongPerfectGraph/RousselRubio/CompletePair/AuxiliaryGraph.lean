@@ -22,7 +22,6 @@ import Mathlib.Algebra.Order.Ring.Star
 import Mathlib.Basic.Finite.Sum
 import Mathlib.Logic.Equiv.PartialEquiv
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The auxiliary graph for a complete pair
@@ -138,8 +137,8 @@ theorem not_balanced_of_cases {G : SimpleGraph V} {X Y : Set V} {p : List V} {p�
   have hplen : p.length = pathLength p + 1 := length_eq_pathLength_add_one hp
   have hnd : p.Nodup := hp.2.1
   have hne : p ≠ [] := hp.ne_nil
-  have hp₁mem : p₁ ∈ p := mem_of_head?_eq_some hhead
-  have hpnmem : pn ∈ p := mem_of_getLast?_eq_some hlast
+  have hp₁mem : p₁ ∈ p := List.mem_of_mem_head? hhead
+  have hpnmem : pn ∈ p := List.mem_of_mem_getLast? hlast
   have hPF : IsPathFrom G p p₁ pn := ⟨hp, hhead, hlast⟩
   have hne1n : p₁ ≠ pn := isPathFrom_ends_ne hPF (by omega)
   have hpcons : p = p₁ :: p.tail := by
@@ -374,8 +373,8 @@ theorem antipaths_of_length_two {G : SimpleGraph V} (hG : IsBerge G) {X Y : Set 
         ((hXuniq p₁ hp₁p).mpr rfl) ((hYuniq pn hpnp).mpr rfl) hQ hQint hR hRint hR3)
       (by simp only [List.length_cons, length_interior]; omega)
   have heven := hG.even_of_isHoleList_compl hhole
-  have hlenhole : holeLength (Q ++ p₁ :: interior R) = Q.length + (R.length - 1) := by
-    simp only [holeLength, List.length_append, List.length_cons, length_interior]; omega
+  have hlenhole : (Q ++ p₁ :: interior R).length = Q.length + (R.length - 1) := by
+    simp only [List.length_append, List.length_cons, length_interior]; omega
   rw [hlenhole, Nat.even_iff] at heven
   rcases Nat.even_or_odd (pathLength Q) with hq | hq
   · rw [Nat.even_iff] at hq
@@ -406,7 +405,7 @@ private theorem auxGraph_extended_path {G : SimpleGraph V} {X : Set V} {p : List
     ¬ ∃ w ∈ P', ∃ w' ∈ P', EdgeComplete G0 (Sum.inl '' X) w w' := by
   intro G0 P'
   have hplen := length_eq_pathLength_add_one hp
-  have hp₁mem : p₁ ∈ p := mem_of_head?_eq_some hhead
+  have hp₁mem : p₁ ∈ p := List.mem_of_mem_head? hhead
   have hPF : IsPathFrom G p p₁ pn := ⟨hp, hhead, hlast⟩
   have hne1n : p₁ ≠ pn := isPathFrom_ends_ne hPF (by omega)
   have hpmap : IsPathFrom G0 (p.map Sum.inl) (Sum.inl p₁) (Sum.inl pn) :=

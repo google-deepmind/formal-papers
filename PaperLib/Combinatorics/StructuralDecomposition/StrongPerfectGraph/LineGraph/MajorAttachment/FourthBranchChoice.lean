@@ -15,7 +15,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGra
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.SubdivisionBranchFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.RungBranch
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.SecondSubdivisionTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import Mathlib.Tactic.TypeStar
 
@@ -50,7 +49,7 @@ structure FourthBranch
     {V : Type*} (G : SimpleGraph V) {n : ℕ} (H : SimpleGraph (Fin n)) (K : Set V)
     (φ : H.lineGraph ≃g G.induce K) (Y : Set V) (y₁ : V)
     (b b₁ b₂ : Fin n) (e₄ : Sym2 (Fin n)) (B₄ : List (Fin n)) (b₄ : Fin n) : Prop where
-  incident : e₄ ∈ incidentEdges H b₂
+  incident : e₄ ∈ H.incidenceSet b₂
   extra : e₄ ∈ extraEdges G H K φ Y y₁
   branch : IsBranch H B₄
   edge : e₄ ∈ trackEdges B₄
@@ -80,8 +79,8 @@ theorem exists_fourthBranch
     (hbc : BranchChoice G H K φ Y y₁ y₂ b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃)
     (h8 : ExtraEdgesMeet G H K φ Y y₁ y₂) (h9 : PenultimateIncidence G H K φ Y y₁ y₂)
     (hadj : H.Adj b₁ b₂) (hXb : s(b₁, b₂) ∈ completeEdges G H K φ Y)
-    (heven : Even (trackLength B₁)) :
-    trackLength B₂ = 1 ∧ ∃ e₄ B₄ b₄, FourthBranch G H K φ Y y₁ b b₁ b₂ e₄ B₄ b₄ := by
+    (heven : Even (pathLength B₁)) :
+    pathLength B₂ = 1 ∧ ∃ e₄ B₄ b₄, FourthBranch G H K φ Y y₁ b b₁ b₂ e₄ B₄ b₄ := by
   classical
   have htriad := second_far_end_triad G m J hJ n H K hsub φ Y hmin y₁ y₂ Q hQ hQY hy h10
     b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃ hbc h9 hadj hXb heven
@@ -99,10 +98,10 @@ theorem exists_fourthBranch
   obtain ⟨-, -, he₄uniq, -⟩ := triad_facts G n H K φ Y hmin y₁ y₂ Q hQ hQY hy b₂ htriad
   obtain ⟨e₄, he₄, -⟩ := he₄uniq
   obtain ⟨B₄, b₄, hB₄, he₄B₄, hfrom₄⟩ := branch_from_incident hJ hsub.1 hb₂V he₄.1
-  have he₂inc₂ : e₂ ∈ incidentEdges H b₂ := ⟨he₂inc.1, by rw [he₂eq]; simp⟩
+  have he₂inc₂ : e₂ ∈ H.incidenceSet b₂ := ⟨he₂inc.1, by rw [he₂eq]; simp⟩
   have hpair : IsTrackFrom H [b₂, b₁] b₂ b₁ := isTrackFrom_pair hadj.symm
   have hpairBr : IsBranch H [b₂, b₁] := isBranch_of_ends_branch hpair
-    hb₁b₂.symm (by simp [trackInterior]) hb₂V hb₁V
+    hb₁b₂.symm (by simp [interior]) hb₂V hb₁V
   obtain ⟨-, -, -, -, -, hd12, -, -⟩ := completeEdges_extraEdges_disjoint_saturate G H K φ Y hmin
       y₁ y₂ Q hQ hQY hy
   have he₄e₂ : e₄ ≠ e₂ := by
@@ -114,7 +113,7 @@ theorem exists_fourthBranch
       B₄ B₂.reverse [b₂, b₁] b₄ b b₁ := by
     refine ⟨hb₂V, ⟨e₄, he₄.1, e₂, he₂inc₂, he₄e₂, he₄.2.2, he₂X₂.2⟩,
       he₄.1, he₄.2, he₂inc₂, he₂X₂, ⟨H.mem_edgeSet.mpr hadj, by simp⟩,
-      hp₄, hp₂, hB₄, he₄B₄, hfrom₄, isBranch_reverse hB₂, ?_,
+      hp₄, hp₂, hB₄, he₄B₄, hfrom₄, IsBranch.reverse hB₂, ?_,
       isTrackFrom_reverse hfrom₂, hpairBr, ?_, hpair⟩
     · rwa [trackEdges_reverse]
     · refine ⟨0, by simp, ?_⟩

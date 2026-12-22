@@ -17,7 +17,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Roussel
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddCompleteEdges.HoleMeetsAntihole
 import Mathlib.Combinatorics.Matroid.Basic
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The first vertex complete to `X` without its last vertex
@@ -230,7 +229,7 @@ theorem first_other_complete [Finite V] (hG : InF7 G) (s : FirstMissBlocks c)
     have hv' : v ∈ interior ((c.core.p.drop 0).take (Nat.find hex - 0 + 1)) := by
       simpa only [List.drop_zero, Nat.sub_zero] using hv
     obtain ⟨i, hi, hi0, hik, hiv⟩ :=
-      (mem_interior_slice_iff c.core.isPathFrom.isPathList hkpos hk).mp hv'
+      (mem_interior_slice_iff _ (le_of_lt hkpos) hk).mp hv'
     exact hmin i hi hi0 hik (hiv ▸ hc)
   have heven := even_of_clean_path hG.isBerge hUa hK (by rw [hKlen]; omega)
     (fun v hv hu => c.core.notMem_X v (List.take_subset _ _ hv) hu.1)

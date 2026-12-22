@@ -11,7 +11,6 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.RightSequence.RightSequenceFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Trajectory.CompleteInteriorVertex
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Trajectory.EarlyMiss
@@ -91,7 +90,7 @@ private theorem trajectoryConclusion_step [Finite V] {G : SimpleGraph V} (hG : I
       hzB hdnotz hAnb ⟨aMiss, haMissA, hlastMiss⟩
   · push Not at hAnb
     have hlastAntiA : VertexAnticomplete G last A := fun u hu => hAnb u hu
-    have hlastB : VertexComplete G last B := hzB last (mem_of_getLast?_eq_some hlastZ)
+    have hlastB : VertexComplete G last B := hzB last (List.mem_of_mem_getLast? hlastZ)
     have hlastStar : IsRightStar G A C B last := by
       by_cases heq : last = b₀
       · exact heq ▸ hKstair.isBanister.isRightStar

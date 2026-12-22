@@ -10,7 +10,6 @@ module
 
 public import PaperLib.Combinatorics.SimpleGraph.VertexCritical
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
-public import Mathlib.Order.CompletePartialOrder
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Tactic.TypeStar
 

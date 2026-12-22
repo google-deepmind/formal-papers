@@ -9,14 +9,13 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.SubdivisionBranchFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.RungBranch
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.SecondSubdivisionTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Branch-vertices of a `K₄` subdivision
@@ -47,7 +46,7 @@ namespace PaperLib.PerfectGraph
 
 /-- The branch-vertices `a` and `b` are joined by a branch of `H`, listed from `a` to `b`. -/
 @[expose] def LinkedByBranch {W : Type*} (H : SimpleGraph W) (a b : W) : Prop :=
-  ∃ B, IsBranch H B ∧ IsTrackFrom H B a b ∧ 1 ≤ trackLength B
+  ∃ B, IsBranch H B ∧ IsTrackFrom H B a b ∧ 1 ≤ pathLength B
 
 /-- Two adjacent branch-vertices are joined by a branch. -/
 theorem linkedByBranch_of_adj {W : Type*} {H : SimpleGraph W} {a b : W}
@@ -55,13 +54,13 @@ theorem linkedByBranch_of_adj {W : Type*} {H : SimpleGraph W} {a b : W}
         b := by
   have hfrom := isTrackFrom_pair hab
   exact ⟨[a, b], isBranch_of_ends_branch hfrom hab.ne
-    (by simp [trackInterior]) ha hb, hfrom, by simp [trackLength]⟩
+    (by simp [interior]) ha hb, hfrom, by simp [pathLength]⟩
 
 private theorem linked_symm {W : Type*} {H : SimpleGraph W} {a b : W} (h : LinkedByBranch H a b) :
     LinkedByBranch H b a := by
   obtain ⟨B, hB, hfrom, hpos⟩ := h
-  exact ⟨B.reverse, isBranch_reverse hB, isTrackFrom_reverse hfrom,
-    by simpa [trackLength] using hpos⟩
+  exact ⟨B.reverse, IsBranch.reverse hB, isTrackFrom_reverse hfrom,
+    by simpa [pathLength] using hpos⟩
 
 /-- Two branch-vertices of degree three, joined by a branch and with the same two other branch
 neighbours, exhaust the subdivided 3-connected graph. So that graph is `K₄`, and its branch-vertices
@@ -191,14 +190,14 @@ theorem same_branch_edges
     {m n : ℕ} {J : SimpleGraph (Fin m)} (hJ : IsKConnected J 3)
     {H : SimpleGraph (Fin n)} (hsub : IsSubdivision J H)
     {B C : List (Fin n)} {a b : Fin n}
-    (hB : IsBranch H B) (hBfrom : IsTrackFrom H B a b) (hBpos : 1 ≤ trackLength B)
-    (hC : IsBranch H C) (hCfrom : IsTrackFrom H C a b) (hCpos : 1 ≤ trackLength C)
+    (hB : IsBranch H B) (hBfrom : IsTrackFrom H B a b) (hBpos : 1 ≤ pathLength B)
+    (hC : IsBranch H C) (hCfrom : IsTrackFrom H C a b) (hCpos : 1 ≤ pathLength C)
     (ha : a ∈ branchVertices H) (hb : b ∈ branchVertices H) : trackEdges B = trackEdges C := by
   obtain ⟨ι, T, hι, htrack, hlen, hrev, hdisj, hnew, hcover, hedges⟩ := hsub
   have hdeg := three_le_degree_of_three_connected J hJ
   exact trackEdges_eq_of_same_ends hι htrack hlen hrev hdisj hnew hcover hedges
-    hdeg hB (by simp only [trackLength] at hBpos; omega) hBfrom hC
-    (by simp only [trackLength] at hCpos; omega) hCfrom ha hb (Or.inl ⟨rfl, rfl⟩)
+    hdeg hB (by simp only [pathLength] at hBpos; omega) hBfrom hC
+    (by simp only [pathLength] at hCpos; omega) hCfrom ha hb (Or.inl ⟨rfl, rfl⟩)
 
 /-- A subdivision of a 3-connected graph has no isolated vertex. -/
 theorem exists_adj_of_subdivision
@@ -215,7 +214,7 @@ theorem exists_adj_of_subdivision
       rw [← Set.ncard_pos (Set.toFinite _)]
       omega
     exact ⟨x, hx⟩
-  · obtain ⟨j, hj, hjw⟩ := (mem_trackInterior_iff _ _).mp hw
+  · obtain ⟨j, hj, hjw⟩ := (mem_interior_iff_exists_getElem_succ _ _).mp hw
     refine ⟨(T a b)[j + 2]'(by omega), ?_⟩
     rw [← hjw]
     exact (htrack a b hab).1.2.2 (j + 1) (by omega)

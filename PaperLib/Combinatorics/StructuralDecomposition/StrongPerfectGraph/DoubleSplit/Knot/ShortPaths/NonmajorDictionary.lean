@@ -14,7 +14,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGra
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Bookkeeping for a vertex that is not major
@@ -371,9 +370,9 @@ theorem isBranch_and_trackEdges_pair {n : ℕ} {H : SimpleGraph (Fin n)} {u v : 
     subst hi0
     simpa using hadj
   have hfrom : IsTrackFrom H [u, v] u v := ⟨hlist, by simp, by simp⟩
-  have hint : ∀ w ∈ trackInterior ([u, v] : List (Fin n)), w ∉ branchVertices H := by
+  have hint : ∀ w ∈ interior ([u, v] : List (Fin n)), w ∉ branchVertices H := by
     intro w hw
-    simp [trackInterior] at hw
+    simp [interior] at hw
   have hedges : trackEdges ([u, v] : List (Fin n)) = ({s(u, v)} : Set (Sym2 (Fin n))) := by
     ext e
     constructor

@@ -11,7 +11,6 @@ module
 public import PaperLib.Combinatorics.SimpleGraph.Chordal.Defs
 public import Mathlib.Order.CompletePartialOrder
 import PaperLib.Combinatorics.SimpleGraph.WeakPerfect.Replication
-import Cslib.Tactic.Membership
 
 /-!
 # Blowing up a vertex into a clique
@@ -61,7 +60,7 @@ theorem exists_blowup {W : Type u} [Finite W] (K : SimpleGraph W) (v : W) (n : �
   -- `v` gets `n` copies and every other vertex gets one copy
   obtain ⟨w, hwv, hw⟩ : ∃ w : W → ℕ, w v = n ∧ ∀ a : {u : W // u ≠ v}, w a = 1 :=
     ⟨Function.update (fun _ ↦ 1) v n, Function.update_self .., fun a ↦
-      Function.update_of_ne a.2 _ _⟩
+      Function.update_of_ne a.property _ _⟩
   have hZ : {p : (u : W) × Fin (w u) | p.1 = v} = Set.range (Sigma.mk v) := by
     ext ⟨u, i⟩
     constructor
@@ -75,7 +74,7 @@ theorem exists_blowup {W : Type u} [Finite W] (K : SimpleGraph W) (v : W) (n : �
     fun hK ↦ hK.cliqueReplication w⟩
   · rw [Set.disjoint_left]
     rintro _ ⟨a, rfl⟩ h
-    exact a.2 h
+    exact a.property h
   · ext ⟨u, i⟩
     simp only [Set.mem_union, Set.mem_range, Set.mem_univ, iff_true]
     by_cases hu : u = v
@@ -83,7 +82,7 @@ theorem exists_blowup {W : Type u} [Finite W] (K : SimpleGraph W) (v : W) (n : �
     · -- `u` has a single copy, so `i = 0`
       have hi : i.val = 0 := by
         have h1 : w u = 1 := hw ⟨u, hu⟩
-        have := i.2
+        have := i.isLt
         omega
       exact Or.inl ⟨⟨u, hu⟩, Sigma.ext rfl (heq_of_eq (Fin.ext hi.symm))⟩
   · rw [hZ, Set.ncard_range_of_injective sigma_mk_injective, Nat.card_eq_fintype_card,
@@ -93,6 +92,6 @@ theorem exists_blowup {W : Type u} [Finite W] (K : SimpleGraph W) (v : W) (n : �
     refine SimpleGraph.cliqueReplication_adj.mpr (Or.inl ⟨hab, fun h ↦ hij ?_⟩)
     exact Sigma.ext hab ((Fin.heq_ext_iff (congrArg w hab)).mpr h)
   · rintro ⟨a, i⟩ (rfl : a = v) c
-    simp [Ne.symm c.2]
+    simp [Ne.symm c.property]
 
 end PaperLib.PerfectGraph

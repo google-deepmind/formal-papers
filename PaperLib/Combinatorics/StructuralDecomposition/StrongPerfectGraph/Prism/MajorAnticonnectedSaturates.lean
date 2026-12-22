@@ -10,7 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.MajorSaturation.MinimalAntipath
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.MajorSaturation.NoShortestAntipath
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.MajorSaturation.AntipathOnHole
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.TypeStar
 
@@ -73,7 +73,7 @@ theorem saturatesPrism_of_major_anticonnected [Finite V] (G : SimpleGraph V) (hG
       G Y a b P hY hprismP hPoutside hPlength hYmajor hunsaturated with
     ⟨σ, swapped, α, β, R, q, Q, hforward, hreverse, hprismR, hRoutside,
       hRlength, hYmajorR, hQshape, hQantipath, hqY, hα0, hα1, hminimal⟩
-  exact false_of_shortest_major_antipath
+  exact false_of_shortest_major_antipath_of_hole
     G hG Y α β R q Q hprismR hRoutside hRlength hYmajorR hQshape hQantipath
       hqY hα0 hminimal
 

@@ -15,10 +15,8 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.C
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TriangleReflection
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.KiteTail
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.TailNeighbour.BasicFacts
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # No hat on the least hole
@@ -198,11 +196,11 @@ private theorem hat_catching_set_catches {V : Type*} {G : SimpleGraph V}
   have huPath : IsPathList G u := by
     have hp := isPathList_drop hpath (k := 2) (by simp only [List.length_cons]; omega)
     simpa using hp
-  have hUconn : ConnectedSet G {v : V | v ∈ u} := connectedSet_of_isPathList huPath
+  have hUconn : ConnectedSet G {v : V | v ∈ u} := connectedSet_setOf_mem_of_isPathList huPath
   have hAUconn : ConnectedSet G (A ∪ {v : V | v ∈ u}) := by
     obtain ⟨c, hcA, hunc⟩ := hulastA
     refine connectedSet_union hAconn hUconn (Or.inr ⟨c, hcA, u.getLast hunonnil, ?_, hunc.symm⟩)
-    exact mem_of_getLast?_eq_some (List.getLast?_eq_some_getLast hunonnil)
+    exact List.mem_of_mem_getLast? (List.getLast?_eq_some_getLast hunonnil)
   have hFconn : ConnectedSet G ((A ∪ {v : V | v ∈ u}) ∪ {q}) := by
     obtain ⟨c, hcA, hqc⟩ := hxNbr (t + 1) le_rfl
     exact connectedSet_union_singleton hAUconn ⟨c, Or.inl hcA, hqeq.symm ▸ hqc⟩
@@ -272,7 +270,7 @@ theorem false_of_hat_on_least_hole
     (hH :
       let H := [z, y] ++ u.take (k + 1) ++ [x (t + 1)]
       IsHoleList G H ∧
-      6 ≤ holeLength H ∧
+      6 ≤ H.length ∧
       (∀ w ∈ H, w ∉ wheelSystemX x t) ∧
       (∀ w ∈ H, VertexComplete G w (wheelSystemX x t) ↔ w = z ∨ w = y)) :
     let H := [z, y] ++ u.take (k + 1) ++
@@ -297,7 +295,7 @@ theorem false_of_hat_on_least_hole
   have htakeLen : (u.take (k + 1)).length = k + 1 := by rw [List.length_take]; omega
   have hHlen : H.length = k + 4 := by
     simp only [H, q, List.length_append, List.length_cons, List.length_nil, htakeLen]; omega
-  have hk2 : 2 ≤ k := by rw [holeLength] at h6; change 6 ≤ H.length at h6; omega
+  have hk2 : 2 ≤ k := by change 6 ≤ H.length at h6; omega
   have huPos : 0 < u.length := by omega
   have hdropPos : 0 < u.dropLast.length := by omega
   let u₁ := u[0]'huPos

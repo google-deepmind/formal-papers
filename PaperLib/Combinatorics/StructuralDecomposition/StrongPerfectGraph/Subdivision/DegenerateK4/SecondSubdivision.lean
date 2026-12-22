@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.K4Datum
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.SecondSubdivisionTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.TwoOddTracks
@@ -45,12 +46,12 @@ variable {W : Type*}
 private theorem exists_zone_code {P Q R : List W} {i j : ℕ}
     (hPnd : P.Nodup) (hQnd : Q.Nodup) (hm : 3 ≤ P.length) (hn : 3 ≤ Q.length)
     (hi : i ≤ P.length - 2) (hj : j ≤ Q.length - 2)
-    (hPQ : ∀ x ∈ P, x ∉ Q) (hRint : ∀ w ∈ trackInterior R, w ∉ P ∧ w ∉ Q)
+    (hPQ : ∀ x ∈ P, x ∉ Q) (hRint : ∀ w ∈ interior R, w ∉ P ∧ w ∉ Q)
     {ι : Fin 4 → W}
     (hι0 : ι 0 = P[i]'(by omega)) (hι1 : ι 1 = Q[j]'(by omega))
     (hι2 : ι 2 = P[P.length - 1]'(by omega)) (hι3 : ι 3 = Q[Q.length - 1]'(by omega)) :
     ∃ f : W → ℕ,
-      (∀ x ∈ trackInterior R, f x = 1) ∧
+      (∀ x ∈ interior R, f x = 1) ∧
       (∀ (k : ℕ) (h : k < P.length), i < k → k < P.length - 1 → f (P[k]'h) = 2) ∧
       (∀ (k : ℕ) (h : k < P.length), k < i → f (P[k]'h) = 3) ∧
       (∀ (k : ℕ) (h : k < Q.length), k < j → f (Q[k]'h) = 4) ∧
@@ -66,7 +67,7 @@ private theorem exists_zone_code {P Q R : List W} {i j : ℕ}
   have hQinj : ∀ (a b : ℕ) (ha : a < Q.length) (hb : b < Q.length),
       (Q[a]'ha) = (Q[b]'hb) → a = b := fun _ _ _ _ h => hQnd.getElem_inj_iff.mp h
   refine ⟨fun x =>
-    if x ∈ trackInterior R then 1
+    if x ∈ interior R then 1
     else if ∃ (k : ℕ) (h : k < P.length), i < k ∧ k < P.length - 1 ∧ P[k]'h = x then 2
     else if ∃ (k : ℕ) (h : k < P.length), k < i ∧ P[k]'h = x then 3
     else if ∃ (k : ℕ) (h : k < Q.length), k < j ∧ Q[k]'h = x then 4
@@ -104,9 +105,9 @@ private theorem exists_zone_code {P Q R : List W} {i j : ℕ}
       ite_eq_right (by rintro ⟨k', h', ha, hc⟩; have := hQinj _ _ _ _ hc; omega),
       ite_eq_left ⟨k, h, h1, h2, rfl⟩]
   · intro u
-    have hnP : ∀ (a : ℕ) (ha : a < P.length), (P[a]'ha) ∉ trackInterior R :=
+    have hnP : ∀ (a : ℕ) (ha : a < P.length), (P[a]'ha) ∉ interior R :=
       fun _ ha hc => (hRint _ hc).1 (List.getElem_mem ha)
-    have hnQ : ∀ (a : ℕ) (ha : a < Q.length), (Q[a]'ha) ∉ trackInterior R :=
+    have hnQ : ∀ (a : ℕ) (ha : a < Q.length), (Q[a]'ha) ∉ interior R :=
       fun _ ha hc => (hRint _ hc).2 (List.getElem_mem ha)
     fin_cases u <;>
       simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, hι0, hι1, hι2, hι3]
@@ -177,21 +178,21 @@ private lemma crossK4Tracks_zone_specs {H : SimpleGraph W} {P Q R A02 A03 A12 A1
       x = P[P.length - 1]'(by omega))
     (m13 : ∀ x, x ∈ A13 ↔ ∃ (k : ℕ) (h : k < Q.length), j ≤ k ∧ Q[k]'h = x)
     (m23 : ∀ x, x ∈ A23 ↔ x = P[P.length - 1]'(by omega) ∨ x = Q[Q.length - 1]'(by omega))
-    (n02 : ∀ x, x ∈ trackInterior A02 ↔
+    (n02 : ∀ x, x ∈ interior A02 ↔
       ∃ (k : ℕ) (h : k < P.length), i < k ∧ k < P.length - 1 ∧ P[k]'h = x)
-    (n03 : ∀ x, x ∈ trackInterior A03 ↔ ∃ (k : ℕ) (h : k < P.length), k < i ∧ P[k]'h = x)
-    (n12 : ∀ x, x ∈ trackInterior A12 ↔ ∃ (k : ℕ) (h : k < Q.length), k < j ∧ Q[k]'h = x)
-    (n13 : ∀ x, x ∈ trackInterior A13 ↔
+    (n03 : ∀ x, x ∈ interior A03 ↔ ∃ (k : ℕ) (h : k < P.length), k < i ∧ P[k]'h = x)
+    (n12 : ∀ x, x ∈ interior A12 ↔ ∃ (k : ℕ) (h : k < Q.length), k < j ∧ Q[k]'h = x)
+    (n13 : ∀ x, x ∈ interior A13 ↔
       ∃ (k : ℕ) (h : k < Q.length), j < k ∧ k < Q.length - 1 ∧ Q[k]'h = x)
-    (n23 : trackInterior A23 = [])
-    (zR : ∀ x ∈ trackInterior R, zid x = 1)
+    (n23 : interior A23 = [])
+    (zR : ∀ x ∈ interior R, zid x = 1)
     (zP2 : ∀ (k : ℕ) (h : k < P.length), i < k → k < P.length - 1 → zid (P[k]'h) = 2)
     (zP3 : ∀ (k : ℕ) (h : k < P.length), k < i → zid (P[k]'h) = 3)
     (zQ4 : ∀ (k : ℕ) (h : k < Q.length), k < j → zid (Q[k]'h) = 4)
     (zQ5 : ∀ (k : ℕ) (h : k < Q.length), j < k → k < Q.length - 1 → zid (Q[k]'h) = 5) :
     let T := crossK4Tracks R A02 A03 A12 A13 A23
     (∀ u v : Fin 4, u ≠ v →
-      ∀ x ∈ trackInterior (T u v), zid x = crossK4Code u v ∧ crossK4Code u v ≠ 0) ∧
+      ∀ x ∈ interior (T u v), zid x = crossK4Code u v ∧ crossK4Code u v ≠ 0) ∧
     (∀ u v : Fin 4, u ≠ v →
       ∀ x ∈ T u v, x = ι u ∨ x = ι v ∨ zid x = crossK4Code u v) := by
   intro T
@@ -199,7 +200,7 @@ private lemma crossK4Tracks_zone_specs {H : SimpleGraph W} {P Q R A02 A03 A12 A1
   have hcsymm : ∀ u v : Fin 4, crossK4Code u v = crossK4Code v u := by decide
   have hR0 : 0 < R.length := by omega
   have hint0 : ∀ u v : Fin 4, u < v →
-      ∀ x ∈ trackInterior (T u v), zid x = crossK4Code u v ∧ crossK4Code u v ≠ 0 := by
+      ∀ x ∈ interior (T u v), zid x = crossK4Code u v ∧ crossK4Code u v ≠ 0 := by
     intro u v huv x hx
     fin_cases u <;> fin_cases v <;>
       simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, T, crossK4Tracks, crossK4Code,
@@ -218,7 +219,7 @@ private lemma crossK4Tracks_zone_specs {H : SimpleGraph W} {P Q R A02 A03 A12 A1
       simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, T, crossK4Tracks, crossK4Code,
         Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at huv hx ⊢ <;>
       try exact absurd huv (by decide)
-    · by_cases hc : x ∈ trackInterior R
+    · by_cases hc : x ∈ interior R
       · exact Or.inr (Or.inr (zR x hc))
       · rcases mem_ends_of_notMem_interior hx hc hR0 with he | he
         · exact Or.inl (by rw [hι0, he]; exact track_head hR hR0)
@@ -254,7 +255,7 @@ private lemma crossK4Tracks_zone_specs {H : SimpleGraph W} {P Q R A02 A03 A12 A1
   · rcases lt_or_gt_of_ne huv with h | h
     · exact hint0 u v h x hx
     · have hh := hint0 v u h x
-        (by rw [hTrev v u, trackInterior_reverse, List.mem_reverse] at hx; exact hx)
+        (by rw [hTrev v u, interior_reverse, List.mem_reverse] at hx; exact hx)
       rwa [← hcsymm u v] at hh
   · rcases lt_or_gt_of_ne huv with h | h
     · exact hmem0 u v h x hx
@@ -308,7 +309,7 @@ theorem exists_k4Datum_of_cross_track {H : SimpleGraph W} {P Q R : List W} {i j 
     (hPQ : ∀ x ∈ P, x ∉ Q)
     (hR : IsTrackFrom H R (P[i]'(by omega)) (Q[j]'(by omega)))
     (hRlen : 2 ≤ R.length)
-    (hRint : ∀ w ∈ trackInterior R, w ∉ P ∧ w ∉ Q)
+    (hRint : ∀ w ∈ interior R, w ∉ P ∧ w ∉ Q)
     (e1n : H.Adj (P[0]'(by omega)) (Q[Q.length - 1]'(by omega)))
     (em1 : H.Adj (P[P.length - 1]'(by omega)) (Q[0]'(by omega)))
     (emn : H.Adj (P[P.length - 1]'(by omega)) (Q[Q.length - 1]'(by omega))) :
@@ -352,13 +353,13 @@ theorem exists_k4Datum_of_cross_track {H : SimpleGraph W} {P Q R : List W} {i j 
         Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at huv ⊢ <;>
       try exact absurd huv (by decide)
     all_goals omega
-  have hlen : ∀ u v : Fin 4, u ≠ v → 1 ≤ trackLength (T u v) := by
+  have hlen : ∀ u v : Fin 4, u ≠ v → 1 ≤ pathLength (T u v) := by
     intro u v huv
     have h2 : 2 ≤ (T u v).length := by
       rcases lt_or_gt_of_ne huv with h | h
       · exact hlen0 u v h
       · rw [hTrev v u, List.length_reverse]; exact hlen0 v u h
-    simp only [trackLength]; omega
+    simp only [pathLength]; omega
   refine ⟨ι, T, ⟨crossK4_injective hP.nodup hQ.nodup hm hn hi hj hPQ, htrack, hlen,
     fun u v _ => hTrev u v, ?_, ?_⟩, rfl, rfl, rfl, rfl, rfl, l02, l03, l12, l13, l23⟩
   · intro u v u' v' huv huv' hs w hw hmemw

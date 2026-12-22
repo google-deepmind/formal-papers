@@ -8,10 +8,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The graph with a branch deleted
@@ -66,13 +64,13 @@ theorem connectedSet_deleteEdgesInduce {T : Set ↥S} {Y : Set W}
   classical
   intro u v
   set GB := (deleteEdgesInduce H E S).induce T with hGB
-  have hmemY : ∀ w : ↥T, ((w : ↥S) : W) ∈ Y := fun w => (hYT _).mpr ⟨(w : ↥S).2, w.2⟩
+  have hmemY : ∀ w : ↥T, ((w : ↥S) : W) ∈ Y := fun w => (hYT _).mpr ⟨(w : ↥S).property, w.property⟩
   let f : ↥Y → ↥T := fun x =>
-    ⟨⟨(x : W), ((hYT (x : W)).mp x.2).choose⟩, ((hYT (x : W)).mp x.2).choose_spec⟩
+    ⟨⟨(x : W), ((hYT (x : W)).mp x.property).choose⟩, ((hYT (x : W)).mp x.property).choose_spec⟩
   have hf : ∀ {x y : ↥Y}, (H.induce Y).Adj x y → GB.Adj (f x) (f y) := by
     intro x y hxy
     have hadj : H.Adj (x : W) (y : W) := hxy
-    refine deleteEdgesInduce_adj.mpr ⟨hadj, hE _ x.2 _ y.2⟩
+    refine deleteEdgesInduce_adj.mpr ⟨hadj, hE _ x.property _ y.property⟩
   have hmap : GB.Reachable (f ⟨((u : ↥S) : W), hmemY u⟩) (f ⟨((v : ↥S) : W), hmemY v⟩) :=
     (hconn ⟨((u : ↥S) : W), hmemY u⟩ ⟨((v : ↥S) : W), hmemY v⟩).map
       (⟨f, hf⟩ : (H.induce Y) →g GB)
@@ -83,13 +81,13 @@ theorem connectedSet_deleteEdgesInduce {T : Set ↥S} {Y : Set W}
 /-! ## Incident edges -/
 
 /-- The edges at a surviving vertex `c` are the edges of `H` at `c` that are not in `E`. -/
-theorem incidentEdges_deleteEdgesInduce {c : W} (hc : c ∈ S) :
-    incidentEdges (deleteEdgesInduce H E S) ⟨c, hc⟩
-      = Sym2.map Subtype.val ⁻¹' (incidentEdges H c \ E) := by
+theorem incidenceSet_deleteEdgesInduce {c : W} (hc : c ∈ S) :
+    (deleteEdgesInduce H E S).incidenceSet ⟨c, hc⟩
+      = Sym2.map Subtype.val ⁻¹' (H.incidenceSet c \ E) := by
   ext e
   induction e using Sym2.ind with
   | _ x y =>
-    simp only [incidentEdges, Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_sdiff,
+    simp only [SimpleGraph.incidenceSet, Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_sdiff,
       Sym2.map_mk, SimpleGraph.mem_edgeSet]
     constructor
     · rintro ⟨hadj, hmem⟩

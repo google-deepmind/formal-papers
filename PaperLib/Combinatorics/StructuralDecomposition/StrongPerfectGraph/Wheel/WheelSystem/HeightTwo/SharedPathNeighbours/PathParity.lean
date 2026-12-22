@@ -15,7 +15,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.L
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteEdgeParity
 import Mathlib.Data.List.GetD
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Path extensions and parity
@@ -26,7 +25,6 @@ tails of paths, and count complete edges by position.
 
 ## Main results
 
-* `isPathFrom_cons_of_only_adj_start`: attach a vertex at the start
 * `ncard_pathEdges`: count complete edges by position
 
 ## References
@@ -42,67 +40,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-/-- Attach a vertex `s` at the front of a path `p` from `u` to `v`, when `s` is adjacent to `u` and
-to no other vertex of `p`. -/
-theorem isPathFrom_cons_of_only_adj_start {G : SimpleGraph V} {p : List V} {u v s : V}
-    (hp : IsPathFrom G p u v) (hsu : G.Adj s u) (hs : s ∉ p)
-    (hsint : ∀ w ∈ p, w ≠ u → ¬ G.Adj s w) :
-    IsPathFrom G (s :: p) s v := by
-  obtain ⟨hpl, hhd, hlst⟩ := hp
-  have hpos : 0 < p.length := path_length_pos hpl
-  have h0 : p[0]'hpos = u := getElem_zero_of_head? hhd hpos
-  refine ⟨⟨by simp, List.nodup_cons.mpr ⟨hs, hpl.2.1⟩, ?_⟩, by simp, ?_⟩
-  · intro i j hi hj
-    simp only [List.length_cons] at hi hj
-    by_cases hi0 : i = 0
-    · subst hi0
-      by_cases hj0 : j = 0
-      · subst hj0
-        simp only [List.getElem_cons_zero]
-        exact iff_of_false G.irrefl (by omega)
-      · obtain ⟨j', rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega⟩
-        have hjp : j' < p.length := by omega
-        simp only [List.getElem_cons_zero, List.getElem_cons_succ]
-        by_cases hj1 : j' = 0
-        · subst hj1
-          rw [h0]
-          exact iff_of_true hsu (Or.inl rfl)
-        · refine iff_of_false ?_ (by omega)
-          exact hsint _ (List.getElem_mem hjp)
-            (fun he => hj1 (hpl.2.1.getElem_inj_iff.mp (he.trans h0.symm)))
-    · obtain ⟨i', rfl⟩ : ∃ i', i = i' + 1 := ⟨i - 1, by omega⟩
-      have hip : i' < p.length := by omega
-      by_cases hj0 : j = 0
-      · subst hj0
-        simp only [List.getElem_cons_zero, List.getElem_cons_succ]
-        by_cases hi1 : i' = 0
-        · subst hi1
-          rw [h0]
-          exact iff_of_true hsu.symm (Or.inr rfl)
-        · refine iff_of_false ?_ (by omega)
-          intro hadj
-          exact hsint _ (List.getElem_mem hip)
-            (fun he => hi1 (hpl.2.1.getElem_inj_iff.mp (he.trans h0.symm))) hadj.symm
-      · obtain ⟨j', rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega⟩
-        have hjp : j' < p.length := by omega
-        simp only [List.getElem_cons_succ]
-        rw [hpl.adj_iff hip hjp]
-        omega
-  · rw [List.getLast?_cons_of_ne_nil hpl.ne_nil]
-    exact hlst
-
-/-- Attach a vertex `t` at the end of a path `p` from `u` to `v`, when `t` is
-adjacent to `v` and to no other vertex of `p`. -/
-theorem isPathFrom_snoc {G : SimpleGraph V} {p : List V} {u v t : V}
-    (hp : IsPathFrom G p u v) (htv : G.Adj t v) (ht : t ∉ p)
-    (htint : ∀ w ∈ p, w ≠ v → ¬ G.Adj t w) :
-    IsPathFrom G (p ++ [t]) u t := by
-  classical
-  have hr := isPathFrom_reverse hp
-  have h := isPathFrom_cons_of_only_adj_start hr htv (by simpa using ht)
-    (fun w hw hwv => htint w (List.mem_reverse.mp hw) hwv)
-  simpa using isPathFrom_reverse h
 
 /-- The tail of a path from position `i` is a path from its vertex at position `i` to its last
 vertex. -/
@@ -131,11 +68,6 @@ theorem anticonnectedSet_pair {G : SimpleGraph V} {u v : V} (hne : u ≠ v) (huv
   rw [AnticonnectedSet, he]
   exact connectedSet_union_singleton
     (connectedSet_singleton Gᶜ v) ⟨v, rfl, ⟨hne, huv⟩⟩
-
-/-- Two equal indices give the same entry. -/
-theorem getElem_idx_congr {l : List V} {a b : ℕ} (h : a = b)
-    (ha : a < l.length) (hb : b < l.length) : l[a]'ha = l[b]'hb := by
-  subst h; rfl
 
 /-- The head of a rotation, in `getElem?` form. -/
 private theorem head?_rotate {H : List V} (hn : 0 < H.length) (k : ℕ) :
@@ -190,7 +122,7 @@ theorem exists_nonneighbour_of_anticonnected {G : SimpleGraph V} {Y : Set V}
   have hadj' : Gᶜ.Adj y ((p.snd : ↥Y) : V) := p.adj_snd hnil
   intro hc
   have h2 : ((p.snd : ↥Y) : V) ∈ Y \ {y} := by
-    refine ⟨(p.snd : ↥Y).2, ?_⟩
+    refine ⟨(p.snd : ↥Y).property, ?_⟩
     simp only [Set.mem_singleton_iff]
     intro he
     exact Gᶜ.irrefl (he ▸ hadj')

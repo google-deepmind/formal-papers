@@ -11,7 +11,6 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.Flow.MaxFlowMinCut
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.Flow.PathSubtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.Flow.SourceSinkPath
-import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Tactic.TypeStar
 
 /-!

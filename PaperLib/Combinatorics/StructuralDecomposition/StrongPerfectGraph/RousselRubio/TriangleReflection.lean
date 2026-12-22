@@ -13,13 +13,11 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.MinimalConnector.PenultimateAttachment
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.NearestPathAttachment
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.DoubleAttachmentReflection
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.MinimalCatch
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TriangleNeighbours
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Catching a triangle
@@ -63,19 +61,19 @@ private theorem penultimate_cases_of_minimal_catch [Finite V]
         s + 1 < P.length ∧ ∀ (d : ℕ) (hd : d < P.length),
           G.Adj (R[R.length - 2]'(by omega)) (P[d]'hd) ↔ d = s ∨ d = s + 1) := by
   classical
-  have hb₁P : b₁ ∈ P := mem_of_head?_eq_some hP.head?_eq
-  have hb₂P : b₂ ∈ P := mem_of_getLast?_eq_some hP.getLast?_eq
+  have hb₁P : b₁ ∈ P := List.mem_of_mem_head? hP.head?_eq
+  have hb₂P : b₂ ∈ P := List.mem_of_mem_getLast? hP.getLast?_eq
   obtain ⟨R, w, hR, hRF, hwP, hRlen, hinter, hclean⟩ :=
     exists_nearest_path_attachment G Fm P b₃ hFmConn hP.isPathList hPF hb₃F hb₃P
   have hunionConn : ConnectedSet G ({x : V | x ∈ P} ∪ {x : V | x ∈ R}) :=
     connectedSet_union (connectedSet_setOf_mem_of_isPathList hP.isPathList)
       (connectedSet_setOf_mem_of_isPathList hR.isPathList)
-      (Or.inl ⟨w, hwP, mem_of_getLast?_eq_some hR.getLast?_eq⟩)
+      (Or.inl ⟨w, hwP, List.mem_of_mem_getLast? hR.getLast?_eq⟩)
   have hunionSub : ({x : V | x ∈ P} ∪ {x : V | x ∈ R}) ⊆ Fm := fun x hx =>
     hx.elim (hPF x) (hRF x)
   have hcover : Fm = {x : V | x ∈ P} ∪ {x : V | x ∈ R} :=
     (hterminal _ hunionSub hunionConn (Or.inl hb₁P) (Or.inl hb₂P)
-      (Or.inr (mem_of_head?_eq_some hR.head?_eq))).symm
+      (Or.inr (List.mem_of_mem_head? hR.head?_eq))).symm
   let v : Fin 3 → V := ![b₁, b₂, b₃]
   let N : Fin 3 → Set V := fun i => {v i}
   have hv : ∀ i : Fin 3, v i ∈ Fm ∧ v i ∈ N i := fun i => by
@@ -125,8 +123,8 @@ theorem reflection_or_two_neighbours_of_catches [Finite V] (G : SimpleGraph V) (
     exists_unique_neighbours_of_minimal_catch G hG A Fm a₁ a₂ a₃ hA hAeq
       ⟨ha₁₂, ha₁₃, ha₂₃⟩ hcatchm hatMostOne hmin
   obtain ⟨P, hP, hPF⟩ := exists_isPathFrom_of_connected hFmConn hb₁F hb₂F
-  have hb₁P : b₁ ∈ P := mem_of_head?_eq_some hP.head?_eq
-  have hb₂P : b₂ ∈ P := mem_of_getLast?_eq_some hP.getLast?_eq
+  have hb₁P : b₁ ∈ P := List.mem_of_mem_head? hP.head?_eq
+  have hb₂P : b₂ ∈ P := List.mem_of_mem_getLast? hP.getLast?_eq
   have hb₃P : b₃ ∉ P := fun hb₃P => hnoThreePath ⟨P, hP.isPathList, hPF, hb₁P, hb₂P, hb₃P⟩
   obtain ⟨R, w, s, hs, hR, hRF, hRlen, hinter, hclean, hcases⟩ :=
     penultimate_cases_of_minimal_catch hFmConn hb₁F hb₂F hb₃F hterminal hP hPF hb₃P

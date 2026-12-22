@@ -11,13 +11,12 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.OddBanisterPrism
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.SelectedRungs
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The prism of a step and the banister
@@ -139,8 +138,8 @@ theorem not_localForPrism_of_step
   dsimp only
   have hS := hK.stepConnected
   have hban := hK.isBanister
-  have hR₁S := rung_mem_strip hstep.rung₁
-  have hR₂S := rung_mem_strip hstep.rung₂
+  have hR₁S := IsRungOfStrip.mem_strip hstep.rung₁
+  have hR₂S := IsRungOfStrip.mem_strip hstep.rung₂
   have hFprism : F ⊆
       ({z : V | z ∈ R₁} ∪ {z : V | z ∈ R₂} ∪ {z : V | z ∈ R₀})ᶜ := by
     intro x hxF hxK
@@ -170,9 +169,9 @@ theorem not_localForPrism_of_step
     rcases hh with hyb₁' | hyb₂ | hyb₀
     · exact hyb₁ hyb₁'
     · exact hstep.disjoint y hyR₁
-        (hyb₂.symm ▸ mem_of_getLast?_eq_some hstep.rung₂.isPathFrom.getLast?_eq)
+        (hyb₂.symm ▸ List.mem_of_mem_getLast? hstep.rung₂.isPathFrom.getLast?_eq)
     · exact hban.notMem y
-        (hyb₀.symm ▸ mem_of_getLast?_eq_some hban.isPathFrom.getLast?_eq)
+        (hyb₀.symm ▸ List.mem_of_mem_getLast? hban.isPathFrom.getLast?_eq)
         (hR₁S y hyR₁)
 
 /-- Attaching opposite ends `a₁` and `b₂` of a step to the banister `a₀-R₀-b₀` forms an induced
@@ -186,8 +185,8 @@ private theorem isPathFrom_step_ends_banister
   have ha₁A := hstep.rung₁.left_mem
   have hb₂B := hstep.rung₂.right_mem
   have ha₁b₂ : ¬ G.Adj a₁ b₂ := fun hadj => by
-    rcases (hstep.adj_iff a₁ (mem_of_head?_eq_some hstep.rung₁.isPathFrom.head?_eq) b₂
-        (mem_of_getLast?_eq_some hstep.rung₂.isPathFrom.getLast?_eq)).mp hadj with h | h
+    rcases (hstep.adj_iff a₁ (List.mem_of_mem_head? hstep.rung₁.isPathFrom.head?_eq) b₂
+        (List.mem_of_mem_getLast? hstep.rung₂.isPathFrom.getLast?_eq)).mp hadj with h | h
     · exact Set.disjoint_left.mp hAB hstep.rung₂.left_mem (h.2 ▸ hb₂B)
     · exact Set.disjoint_left.mp hAB ha₁A (h.1.symm ▸ hstep.rung₁.right_mem)
   have ha₁other : ∀ z ∈ R₀, z ≠ a₀ → ¬ G.Adj a₁ z := by
@@ -245,9 +244,9 @@ theorem majorForStaircase_of_majorForPrism
     · exact ⟨hv, ⟨a₂, ha₂A, hva₂⟩, ⟨b₂, hb₂B, hvb₂⟩, hR⟩
   · push Not at hR
     have ⟨hva₁, _⟩ := adj_other_two_of_saturated hsatA
-      (hR a₀ (mem_of_head?_eq_some hban.isPathFrom.head?_eq))
+      (hR a₀ (List.mem_of_mem_head? hban.isPathFrom.head?_eq))
     have ⟨_, hvb₂⟩ := adj_other_two_of_saturated hsatB
-      (hR b₀ (mem_of_getLast?_eq_some hban.isPathFrom.getLast?_eq))
+      (hR b₀ (List.mem_of_mem_getLast? hban.isPathFrom.getLast?_eq))
     let P : List V := a₁ :: (R₀ ++ [b₂])
     have hP : IsPathFrom G P a₁ b₂ := isPathFrom_step_ends_banister hK hstep
     have hvP : v ∉ P := fun hvp => by
@@ -264,8 +263,8 @@ theorem majorForStaircase_of_majorForPrism
     have heven := hBerge.even_of_isHoleList hhole
     have hoddR₀ := (formPrism_odd_of_step_banister G A C B a₀ b₀ a₁ b₁ a₂ b₂ R₀ R₁ R₂ hK hstep
       hBerge hNoEvenPrism).2.1
-    have hoddHole : Odd (holeLength (v :: P)) := by
-      rw [holeLength_cons v hP.ne_nil, hPlen,
+    have hoddHole : Odd ((v :: P).length) := by
+      rw [length_cons_eq_pathLength_add_two v hP.ne_nil, hPlen,
         length_eq_pathLength_add_one hban.isPathFrom.isPathList]
       simpa [Nat.add_assoc] using hoddR₀.add_even (by decide : Even 4)
     exact (Nat.not_even_iff_odd.mpr hoddHole heven).elim

@@ -8,7 +8,6 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
 public import Mathlib.Combinatorics.SimpleGraph.LineGraph
 import Mathlib.Order.CompletePartialOrder
@@ -111,15 +110,15 @@ private theorem newTrack_nodup (l : ℕ) {c₁ c₂ : W} (hc : c₁ ≠ c₂) :
     exact Sum.inr_ne_inl
 
 private theorem newTrack_interior (l : ℕ) (c₁ c₂ : W) :
-    trackInterior (newTrack l c₁ c₂) = List.ofFn (fun i : Fin (l - 1) => Sum.inr i) := by
-  simp [newTrack, trackInterior]
+    interior (newTrack l c₁ c₂) = List.ofFn (fun i : Fin (l - 1) => Sum.inr i) := by
+  simp [newTrack, interior]
 
 private theorem newTrack_getLast? (l : ℕ) (c₁ c₂ : W) :
     (newTrack l c₁ c₂).getLast? = some (Sum.inl c₂) := by
   rw [newTrack, ← List.cons_append, List.getLast?_concat]
 
 private theorem newTrack_cover (l : ℕ) (c₁ c₂ : W) (v : W ⊕ Fin (l - 1)) :
-    v ∈ Set.range (@Sum.inl W (Fin (l - 1))) ∨ v ∈ trackInterior (newTrack l c₁ c₂) := by
+    v ∈ Set.range (@Sum.inl W (Fin (l - 1))) ∨ v ∈ interior (newTrack l c₁ c₂) := by
   cases v with
   | inl c => exact Or.inl ⟨c, rfl⟩
   | inr i =>

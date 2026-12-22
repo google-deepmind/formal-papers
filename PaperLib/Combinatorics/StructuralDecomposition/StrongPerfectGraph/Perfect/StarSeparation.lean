@@ -9,11 +9,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.SimpleGraph.VertexCritical
-public import Mathlib.Order.CompletePartialOrder
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.CliqueNumber
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.ColourClass
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A stable set across a star separation
@@ -60,13 +58,13 @@ private theorem sideTransversal
     exists_indepSet_meets_maximum_cliques (K.induce U) ⟨v, hvU⟩ hchi
   refine ⟨Subtype.val '' T', ⟨⟨v, hvU⟩, hvT', rfl⟩, ?_, ?_, ?_⟩
   · rintro z ⟨w, -, rfl⟩
-    exact w.2
+    exact w.property
   · rintro p ⟨p', hp', rfl⟩ q ⟨q', hq', rfl⟩ hpq
     exact hT'ind hp' hq' (fun h => hpq (congrArg Subtype.val h))
   · intro Q hQclique hQcard hQU
     -- carry `Q` up into the subtype `↥U`
     set Q' : Finset ↥U :=
-      Q.attach.map ⟨fun a => ⟨a.1, hQU (by simp)⟩,
+      Q.attach.map ⟨fun a => ⟨a.val, hQU (by simp)⟩,
         by intro a b hab; exact Subtype.ext (by simpa using hab)⟩ with hQ'
     have hcard : Q'.card = Q.card := by
       rw [hQ', Finset.card_map, Finset.card_attach]
@@ -77,21 +75,21 @@ private theorem sideTransversal
       obtain ⟨x, -, rfl⟩ := ha
       obtain ⟨y, -, rfl⟩ := hb
       have hxy : (x : V) ≠ (y : V) := fun h => hab (Subtype.ext h)
-      exact hQclique x.2 y.2 hxy
+      exact hQclique x.property y.property hxy
     have hle1 : (K.induce U).cliqueNum ≤ K.cliqueNum := K.cliqueNum_induce_le U
     have hle2 : Q.card ≤ (K.induce U).cliqueNum :=
       card_le_cliqueNum_induce K hQU hQclique
     have hQ'card : Q'.card = (K.induce U).cliqueNum := by
       rw [hcard]; omega
     obtain ⟨q', hq'Q, hq'T⟩ := hT'hit Q' hclique hQ'card
-    refine ⟨q'.1, ?_, ⟨q', hq'T, rfl⟩⟩
+    refine ⟨q'.val, ?_, ⟨q', hq'T, rfl⟩⟩
     rw [hQ'] at hq'Q
     simp only [Finset.mem_map, Finset.mem_attach,
       true_and] at hq'Q
     obtain ⟨x, hx⟩ := hq'Q
     have hval : (q' : V) = (x : V) := by rw [← hx]; rfl
     rw [hval]
-    exact x.2
+    exact x.property
 
 /-- Let `X`, `Y` and `B` cover the vertices of `K`, with `X` and `Y` disjoint and anticomplete, `v ∈
 B`, and `v` adjacent to every other vertex of `B`. If `K` restricted to `X ∪ B` and `K` restricted

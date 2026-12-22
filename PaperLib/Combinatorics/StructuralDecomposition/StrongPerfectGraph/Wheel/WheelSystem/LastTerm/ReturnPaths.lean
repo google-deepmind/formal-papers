@@ -10,7 +10,6 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.LastTerm.OddIndex
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.HoleIndices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -25,7 +24,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.W
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.LastTerm.ShortOddAntipath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.SetFacts
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Return paths are odd
@@ -333,7 +331,8 @@ private theorem not_adj_xt_penultimate_and_last_term [Finite V] {G : SimpleGraph
       rw [List.head?_eq_getElem?, List.getElem?_eq_getElem hpne]
     have hp₁eq : p₁ = pm := by
       rw [hhead] at hp₁
-      have h0 : (p[0]'hpne) = pm := by rw [hpmeq]; exact getElem_congr_idx p hpne hMlt (by omega)
+      have h0 : (p[0]'hpne) = pm := by
+        rw [hpmeq]; exact getElem_eq_of_index_eq p (by omega) hpne hMlt
       rw [← h0]; exact (Option.some.inj hp₁).symm
     rw [hp₁eq] at hsp₁
     have hs : s = t := by
@@ -349,7 +348,7 @@ private theorem exists_hole_through_qm [Finite V] {G : SimpleGraph V} {Y : Set V
     (hpmc : VertexComplete G pm (wheelSystemX x (t - 1)))
     (hxtpm : ¬ G.Adj (x t) pm) (hpmqm : G.Adj pm qm)
     (hqmA : qm ∈ wheelSystemA G z A₀ x (t - 1)) (hxtqm : G.Adj (x t) qm) :
-    ∃ R : List V, IsHoleList G ([qm] ++ R) ∧ 4 < holeLength ([qm] ++ R) ∧
+    ∃ R : List V, IsHoleList G ([qm] ++ R) ∧ 4 < ([qm] ++ R).length ∧
       x t ∈ R ∧ pm ∈ R := by
   classical
   have ⟨_, _, _, ht, hhub, hxt1A, _, _⟩ := h
@@ -397,7 +396,7 @@ private theorem exists_hole_through_qm [Finite V] {G : SimpleGraph V} {Y : Set V
       · exact absurd (he ▸ hadj) (fun hc => hxt1A qm hqmA hc.symm)
       · obtain ⟨j, hj, hjw⟩ := List.getElem_of_mem he
         have hjA : j + 1 = p.length := (hpatt j hj).mp ⟨qm, hqmA, by rw [hjw]; exact hadj.symm⟩
-        exact Or.inr (by rw [← hjw, hpmeq, getElem_congr_idx p hj hMlt (by omega)]),
+        exact Or.inr (by rw [← hjw, hpmeq, getElem_eq_of_index_eq p (by omega) hj hMlt]),
       fun hc => hc.elim (fun h => h ▸ hxtqm.symm) (fun h => h ▸ hpmqm.symm)⟩
   have hqmR : qm ∉ R := fun hmem => by
     rcases hRmem qm hmem with he | he | he | he
@@ -409,17 +408,18 @@ private theorem exists_hole_through_qm [Finite V] {G : SimpleGraph V} {Y : Set V
     by_contra hcon
     rcases (by omega : R.length = 1 ∨ R.length = 2 ∨ R.length = 3) with hn | hn | hn
     · exact x_notMem_wheelSystemA hws (j := t) (by omega)
-        (by rw [← hR0, getElem_congr_idx R hRpos hRlt (by omega), hRlast]; exact hpmA)
+        (by rw [← hR0, getElem_eq_of_index_eq R (by omega) hRpos hRlt, hRlast]; exact hpmA)
     · refine hxtpm ?_
       have hadj := path_adj_succ hR.1 (i := 0) (by omega); rw [hR0] at hadj
-      rwa [← hRlast, getElem_congr_idx R hRlt (show 0 + 1 < R.length by omega) (by omega)]
+      rwa [← hRlast, getElem_eq_of_index_eq R (by omega) hRlt (show 0 + 1 < R.length by omega)]
     · have h1lt : 1 < R.length := by omega
       have hadj1 : G.Adj (x t) (R[1]'h1lt) := by
         have hadj := path_adj_succ hR.1 (i := 0) (by omega)
-        rwa [hR0, getElem_congr_idx R (show 0 + 1 < R.length by omega) h1lt rfl] at hadj
+        rwa [hR0, getElem_eq_of_index_eq R rfl (show 0 + 1 < R.length by omega) h1lt] at hadj
       have hadj2 : G.Adj (R[1]'h1lt) pm := by
         have hadj := path_adj_succ hR.1 (i := 1) (by omega)
-        rwa [getElem_congr_idx R (show 1 + 1 < R.length by omega) hRlt (by omega), hRlast] at hadj
+        rwa [getElem_eq_of_index_eq R (by omega) (show 1 + 1 < R.length by omega) hRlt, hRlast]
+            at hadj
       rcases hRmem _ (List.getElem_mem h1lt) with he | he | he | he
       · have := (hR.1.nodup).getElem_inj_iff.mp (by rw [hR0, he] : R[0]'hRpos = R[1]'h1lt)
         omega
@@ -436,7 +436,7 @@ private theorem exists_hole_through_qm [Finite V] {G : SimpleGraph V} {Y : Set V
     glue_hole ⟨isPathList_singleton G qm, rfl, rfl⟩ hR (fun w hw => List.mem_singleton.mp hw ▸ hqmR)
       (fun w hw y hy => by rw [List.mem_singleton.mp hw, hqmadj y hy]; tauto)
       (by simp only [List.length_singleton]; omega)
-  refine ⟨R, hhole, by simp only [holeLength, List.length_append, List.length_singleton]; omega,
+  refine ⟨R, hhole, by simp only [List.length_append, List.length_singleton]; omega,
     by rw [← hR0]; exact List.getElem_mem hRpos, by rw [← hRlast]; exact List.getElem_mem hRlt⟩
 
 /-- A hole through `x t`, `qm ∈ A_{t - 1}`, and `pm` meets the antihole `[z] ++ (Q.reverse ++ [pm])`
@@ -504,9 +504,9 @@ private theorem false_of_odd_antipath_to_A_neighbour [Finite V] {G : SimpleGraph
     ([qm] ++ R) ([z] ++ (Q.reverse ++ [pm])) hhole hholeLen hanti
     (by
       have := pathLength.eq_1 Q
-      simp only [holeLength, List.length_append, List.length_singleton, List.length_reverse]; omega)
-  have hxtQ : x t ∈ Q := mem_of_head?_eq_some hQ.2.1
-  have hqmQ : qm ∈ Q := mem_of_getLast?_eq_some hQ.2.2
+      simp only [List.length_append, List.length_singleton, List.length_reverse]; omega)
+  have hxtQ : x t ∈ Q := List.mem_of_mem_head? hQ.2.1
+  have hqmQ : qm ∈ Q := List.mem_of_mem_getLast? hQ.2.2
   have hsub3 : ({x t, qm, pm} : Set V) ⊆
       ({w : V | w ∈ [qm] ++ R} ∩ {w : V | w ∈ [z] ++ (Q.reverse ++ [pm])}) := by
     intro w hw
@@ -569,7 +569,7 @@ private theorem adj_last_of_odd_antipath {G : SimpleGraph V} (hBerge : IsBerge G
     glue_hole hsing hQ (fun w hw => List.mem_singleton.mp hw ▸ hpmQ) hcross
       (by have := pathLength.eq_1 Q; simp only [List.length_singleton]; omega)
   obtain ⟨w2, hw2⟩ := hBerge.even_of_isHoleList_compl hhole
-  simp only [holeLength, List.length_append, List.length_singleton] at hw2
+  simp only [List.length_append, List.length_singleton] at hw2
   obtain ⟨dd, hdd⟩ := hQodd
   have hql := pathLength.eq_1 Q
   omega
@@ -615,11 +615,11 @@ private theorem false_of_short_return_antipath [Finite V] {G : SimpleGraph V} {Y
     have hd0 : Q[0]'(by omega) = a := getElem_zero_of_head? hQ.2.1 (by omega)
     have hd1 : Q[1]'(by omega) = b := by
       have hh := getElem_last_of_getLast? hQ.2.2 (by omega)
-      rwa [← getElem_congr_idx Q (show 1 < Q.length by omega)
-        (show Q.length - 1 < Q.length by omega) (by omega)] at hh
+      rwa [← getElem_eq_of_index_eq Q (by omega) (show 1 < Q.length by omega) (show Q.length - 1 <
+          Q.length by omega)] at hh
     have hadjc := path_adj_succ hQ.1 (i := 0) (by omega)
-    rw [hd0, getElem_congr_idx Q (show 0 + 1 < Q.length by omega)
-      (show 1 < Q.length by omega) rfl, hd1] at hadjc
+    rw [hd0, getElem_eq_of_index_eq Q rfl (show 0 + 1 < Q.length by omega) (show 1 < Q.length by
+        omega), hd1] at hadjc
     exact hadjc.2 hxtqm
   have hpmA : (p[p.length - 1]'hMlt) ∈ wheelSystemA G z A₀ x t :=
     (hpAboth _ (List.getElem_mem hMlt)).1
@@ -659,7 +659,7 @@ private theorem odd_pathLength_of_return_path [Finite V] {G : SimpleGraph V} {Y 
   have heven : Even (pathLength R) := Nat.not_odd_iff_even.mp hnodd
   have hRA : ∀ v ∈ R, v ≠ x t → v ∈ wheelSystemA G z A₀ x t := fun v hv hvne =>
     (hin v hv hvne).elim (fun hh => wheelSystemA_mono (by omega) hh) (fun hh => (hp.2.2.1 v hh).1)
-  have hrmem : r ∈ R := mem_of_getLast?_eq_some hR.2.2
+  have hrmem : r ∈ R := List.mem_of_mem_getLast? hR.2.2
   have hrc : VertexComplete G r (wheelSystemX x (t - 1)) := (huniq r hrmem).mpr rfl
   have hrne : r ≠ x t := fun he => hws.not_vertexComplete t (by omega) (by omega) (he ▸ hrc)
   have hzX : VertexComplete G z (wheelSystemX x (t - 1)) := fun _ ⟨j, hj, he⟩ =>
@@ -731,7 +731,7 @@ theorem oddReturnPaths_of_isAttachingPath [Finite V] {G : SimpleGraph V} {Y : Se
   have hrne : r ≠ x t := by
     rw [← hR0, ← hR1]
     exact fun he => by have := (hR.1.nodup).getElem_inj_iff.mp he; omega
-  have hrmem : r ∈ R := mem_of_getLast?_eq_some hR.2.2
+  have hrmem : r ∈ R := List.mem_of_mem_getLast? hR.2.2
   have hrc : VertexComplete G r (wheelSystemX x (t - 1)) := (huniq r hrmem).mpr rfl
   have hadj : G.Adj (x t) r := by
     have := path_adj_succ hR.1 (i := 0) (by omega)
@@ -884,7 +884,7 @@ private theorem isPathFrom_glued_prefix_return {G : SimpleGraph V} {Y : Set V}
         · refine ⟨?_, he⟩
           by_contra hne
           have hlne : l ≠ i - 1 := fun hcon =>
-            hne (by rw [← hlw]; exact getElem_congr_idx p hl hi1p hcon)
+            hne (by rw [← hlw]; exact getElem_eq_of_index_eq p hcon hl hi1p)
           have hqmem : q[l]'(by have := hpref.length_le; omega) ∈ (x (t + 1) :: q).take i := by
             rw [hsplit]; refine List.mem_cons_of_mem _ ?_
             have hlen : l < (q.take (i - 1)).length := by
@@ -967,7 +967,8 @@ private theorem false_of_glued_prefix_and_return [Finite V] {G : SimpleGraph V} 
           by_cases hle : l + 2 ≤ i
           · exact (hnone l hle (by have := hpref.length_le; omega)
               (by rw [(hpref.getElem hl).symm, hlw]; exact hc)).elim
-          · exact (hinotX' (by rw [← getElem_congr_idx p hl hi1p (by omega), hlw]; exact hc)).elim
+          · exact (hinotX' (by
+              rw [← getElem_eq_of_index_eq p (by omega) hl hi1p, hlw]; exact hc)).elim
       · rw [hRu v hv]
         exact ⟨Or.inr, fun h => h.elim (fun he => absurd (he ▸ hv) hxt1R) id⟩
   have hev := hPF.even hGF.inF6.inF5
@@ -1040,14 +1041,14 @@ theorem not_vertexComplete_last_term_of_extended [Finite V] {G : SimpleGraph V} 
       (wheelSystemA_no_nbr (hpAboth _ (List.getElem_mem hMp)).1)
       (hpAboth _ (List.getElem_mem hMp)).2 ((hpatt (p.length - 1) hMp).mpr (by omega))
   have hilt : i < p.length := (Nat.lt_or_ge i p.length).resolve_right fun hge =>
-    hinotX' (by rw [getElem_congr_idx p hi1p hMp (by omega)]; exact hpmc)
+    hinotX' (by rw [getElem_eq_of_index_eq p (by omega) hi1p hMp]; exact hpmc)
   have hile : i + 2 ≤ p.length := by
     rcases Nat.lt_or_ge (i + 1) p.length with hlt | hge
     · omega
     · exfalso
       refine no_short_return_to_last ht hws hp hMp hpmc hc5 hi1p hinotX' (by omega) hspi' ?_
       have hadj := path_adj_succ hppath (i := i - 1) (by omega)
-      rwa [getElem_congr_idx p (a := i - 1 + 1) (b := p.length - 1) (by omega) hMp (by omega)]
+      rwa [getElem_eq_of_index_eq (a := i - 1 + 1) (b := p.length - 1) p (by omega) (by omega) hMp]
         at hadj
   obtain ⟨R, hRpath, hRint⟩ := exists_path_interior_in (F := wheelSystemA G z A₀ x (t - 1))
     (connectedSet_wheelSystemA hframe.nonempty)

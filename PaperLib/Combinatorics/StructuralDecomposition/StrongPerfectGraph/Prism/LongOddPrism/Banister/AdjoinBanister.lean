@@ -9,12 +9,11 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.Rungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Banister.OptimalSeparation
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.SelectedRungs
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Adding a banister to a strip
@@ -53,18 +52,18 @@ private theorem rung_adjoin_banister {G : SimpleGraph V} {A C B : Set V}
     {r v a b : V} {Q R : List V} (hQ : IsBanister G A C B r Q v)
     (hR : IsRungOfStrip G A C B a R b) :
     IsRungOfStrip G (A ∪ {r}) (C ∪ {z : V | z ∈ interior Q}) (B ∪ {v}) a R b := by
-  have hrQ : r ∈ Q := mem_of_head?_eq_some hQ.isPathFrom.2.1
-  have hvQ : v ∈ Q := mem_of_getLast?_eq_some hQ.isPathFrom.2.2
+  have hrQ : r ∈ Q := List.mem_of_mem_head? hQ.isPathFrom.2.1
+  have hvQ : v ∈ Q := List.mem_of_mem_getLast? hQ.isPathFrom.2.2
   refine ⟨hR.isPathFrom, Or.inl hR.left_mem, Or.inl hR.right_mem, ?_, ?_,
     fun z hz => Or.inl (hR.interior_mem z hz)⟩
   · rintro z hz (hzA | hzr)
     · exact hR.eq_left z hz hzA
     · rw [Set.mem_singleton_iff.mp hzr] at hz
-      exact absurd (rung_mem_strip hR r hz) (hQ.notMem r hrQ)
+      exact absurd (IsRungOfStrip.mem_strip hR r hz) (hQ.notMem r hrQ)
   · rintro z hz (hzB | hzv)
     · exact hR.eq_right z hz hzB
     · rw [Set.mem_singleton_iff.mp hzv] at hz
-      exact absurd (rung_mem_strip hR v hz) (hQ.notMem v hvQ)
+      exact absurd (IsRungOfStrip.mem_strip hR v hz) (hQ.notMem v hvQ)
 
 /-- A banister `r-Q-v` becomes a rung of the strip enlarged by `r`, `v`, and `interior Q`. -/
 private theorem isRungOfStrip_of_banister {G : SimpleGraph V} {A C B : Set V}
@@ -85,9 +84,9 @@ private theorem isStep_of_banister_rung {G : SimpleGraph V} {A C B : Set V}
     IsStep G (A ∪ {r}) (C ∪ {z : V | z ∈ interior Q}) (B ∪ {v}) r Q v a₁ R b := by
   classical
   refine ⟨isRungOfStrip_of_banister hQ, rung_adjoin_banister hQ hR,
-    fun z hzQ hzR => hQ.notMem z hzQ (rung_mem_strip hR z hzR), ?_⟩
+    fun z hzQ hzR => hQ.notMem z hzQ (IsRungOfStrip.mem_strip hR z hzR), ?_⟩
   intro q hq y hy
-  have hyS := rung_mem_strip hR y hy
+  have hyS := IsRungOfStrip.mem_strip hR y hy
   constructor
   · intro hqy
     by_cases hqr : q = r
@@ -163,8 +162,8 @@ private theorem stepConnected_adjoin_banister
     {r v : V} {Q : List V} (hQ : IsBanister G A C B r Q v) :
     StepConnected G (A ∪ {r}) (C ∪ {z : V | z ∈ interior Q}) (B ∪ {v}) := by
   let D : Set V := {z : V | z ∈ interior Q}
-  have hrQ : r ∈ Q := mem_of_head?_eq_some hQ.isPathFrom.2.1
-  have hvQ : v ∈ Q := mem_of_getLast?_eq_some hQ.isPathFrom.2.2
+  have hrQ : r ∈ Q := List.mem_of_mem_head? hQ.isPathFrom.2.1
+  have hvQ : v ∈ Q := List.mem_of_mem_getLast? hQ.isPathFrom.2.2
   have hrne : r ≠ v := by
     obtain ⟨a, ha⟩ := hS.nonempty.1
     intro hrv
@@ -268,10 +267,10 @@ private theorem isBanister_adjoin_banister
     hP.isRightStar.anticomplete a₁ (Or.inl ha₁) (h ▸ hP.isLeftStar.complete a₁ ha₁)
   have hrv : r ≠ v := fun h =>
     hQ.isRightStar.anticomplete a₁ (Or.inl ha₁) (h ▸ hQ.isLeftStar.complete a₁ ha₁)
-  have haP : a ∈ P := mem_of_head?_eq_some hP.isPathFrom.2.1
-  have hbP : b ∈ P := mem_of_getLast?_eq_some hP.isPathFrom.2.2
-  have hrQ : r ∈ Q := mem_of_head?_eq_some hQ.isPathFrom.2.1
-  have hvQ : v ∈ Q := mem_of_getLast?_eq_some hQ.isPathFrom.2.2
+  have haP : a ∈ P := List.mem_of_mem_head? hP.isPathFrom.2.1
+  have hbP : b ∈ P := List.mem_of_mem_getLast? hP.isPathFrom.2.2
+  have hrQ : r ∈ Q := List.mem_of_mem_head? hQ.isPathFrom.2.1
+  have hvQ : v ∈ Q := List.mem_of_mem_getLast? hQ.isPathFrom.2.2
   have hbTail : b ∈ P.tail := (mem_tail_iff_of_pathFrom hP.isPathFrom).2 ⟨hbP, hab.symm⟩
   have hrDrop : r ∈ Q.dropLast := (mem_dropLast_iff_of_pathFrom hQ.isPathFrom).2 ⟨hrQ, hrv⟩
   have hDmem : ∀ z ∈ D, z ∈ Q := fun z hz => (mem_interior_iff_of_pathFrom hQ.isPathFrom).1 hz |>.1

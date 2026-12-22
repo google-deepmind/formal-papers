@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominantVertices
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.AppearanceCliqueFacts
@@ -21,7 +22,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Roussel
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.SetOntoTriangle
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.WindowEdgeStructure
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -334,7 +334,7 @@ private theorem reversed_branch_prism_facts {V U W : Type*} [Finite V] [Finite U
     {G : SimpleGraph V} {J : SimpleGraph U} (hJ : IsKConnected J 3) {H : SimpleGraph W}
     {K : Set V} {φ : H.lineGraph ≃g G.induce K} (happ : IsAppearance G J H K)
     {B : List W} {c₁ c₂ : W} (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
-    (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B) (hc₂b : c₂ ∈ branchVertices H)
+    (hodd : Odd (pathLength B)) (hlen : 3 ≤ pathLength B) (hc₂b : c₂ ∈ branchVertices H)
     {Rset : Set V} (hRset : Rset = {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
       e ∈ trackEdges B ∧ x = (↑(φ ⟨e, he⟩) : V)})
     {r₁ r₂ n₂ : V} (hr₁ : vertexStar G H K φ c₁ ∩ Rset = {r₁})
@@ -352,9 +352,9 @@ private theorem reversed_branch_prism_facts {V U W : Type*} [Finite V] [Finite U
       (∀ u ∈ Pr₂, u ∈ vertexStar G H K φ c₂ → u = n₂) ∧
       r₁ ∉ Pr₂ ∧ r₂ ∉ Pr₂ ∧ (∀ v ∈ Pr₂, G.Adj α₁ v ↔ v = α₂) ∧ ¬ G.Adj α₂ r₂ := by
   classical
-  have hbranchR : IsBranch H B.reverse := isBranch_list_reverse hbranch
+  have hbranchR : IsBranch H B.reverse := IsBranch.reverse hbranch
   have hfromR : IsTrackFrom H B.reverse c₂ c₁ := isTrackFrom_reverse hfrom
-  have htlR : trackLength B.reverse = trackLength B := by simp [trackLength]
+  have htlR : pathLength B.reverse = pathLength B := by simp [pathLength]
   obtain ⟨ρ₂, ρ₁, hρ₂N, hρ₁N, hρ₂R, hρ₁R, hmain⟩ :=
     exists_prism_through_branch G J hJ H K φ happ B.reverse c₂ c₁ hbranchR hfromR
       (htlR.symm ▸ hodd) (htlR.symm ▸ hlen)
@@ -446,7 +446,7 @@ theorem secondClique_diff_subset_of_firstClique_diff_subset {V U W : Type*} [Fin
     (happ : IsAppearance G J H K)
     (B : List W) (c₁ c₂ : W)
     (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
-    (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B)
+    (hodd : Odd (pathLength B)) (hlen : 3 ≤ pathLength B)
     (Y : Set V) (hYanti : AnticonnectedSet G Y)
     (hYdom : ∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y)
     (X Rset F : Set V)

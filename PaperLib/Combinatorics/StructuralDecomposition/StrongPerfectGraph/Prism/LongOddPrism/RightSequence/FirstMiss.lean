@@ -44,7 +44,7 @@ variable {V : Type*}
 private theorem anticonnected_singleton {G : SimpleGraph V} (v : V) :
     AnticonnectedSet G ({v} : Set V) := by
   intro a b
-  have hab : a = b := Subtype.ext (a.2.trans b.2.symm)
+  have hab : a = b := Subtype.ext (a.property.trans b.property.symm)
   subst b
   exact SimpleGraph.Reachable.refl a
 
@@ -72,7 +72,7 @@ private theorem not_leftDiagonal_of_first_nonadj [Finite V]
       (fun w hw a ha => hw.2 a (Or.inl ha)) i hi
   have hz_ne_v : x[j] ≠ v := fun heq => hnleft (by simpa [v, heq] using hvleft)
   have hjle : j ≤ i := by
-    obtain ⟨k, _, hki, hkz⟩ := hidx x[j] (mem_of_getLast?_eq_some hL.2.2)
+    obtain ⟨k, _, hki, hkz⟩ := hidx x[j] (List.mem_of_mem_getLast? hL.2.2)
     have hkj : k = j := (List.Nodup.getElem_inj_iff hx.1.1).mp hkz
     simpa [hkj] using hki
   have hjlt : j < i := lt_of_le_of_ne hjle (fun h => hz_ne_v (by subst h; rfl))

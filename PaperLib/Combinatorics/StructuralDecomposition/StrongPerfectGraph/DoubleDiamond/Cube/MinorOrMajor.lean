@@ -13,7 +13,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleD
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.MajorNeighbourhood
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.OneSideNeighbours
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Vertices outside a maximal cube are minor or major

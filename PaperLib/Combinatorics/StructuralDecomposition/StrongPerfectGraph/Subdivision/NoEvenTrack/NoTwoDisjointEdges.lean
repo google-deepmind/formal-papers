@@ -67,7 +67,7 @@ theorem edgesAtBranchVertex_or_edgesInBranch_of_not_twoDisjointEdges [Finite W] 
     · rcases hcover b with ⟨u, rfl⟩ | ⟨u, v, huv, hbint⟩
       · exact absurd (hbv₁ ⟨u, rfl⟩) hbBV
       · right
-        have hTint : ∀ w ∈ trackInterior (T u v), w ∉ branchVertices H := by
+        have hTint : ∀ w ∈ interior (T u v), w ∉ branchVertices H := by
           intro w hw hwbv
           exact hnew u v huv w hw (hbv₂ hwbv)
         have hbranch : IsBranch H (T u v) :=
@@ -75,7 +75,7 @@ theorem edgesAtBranchVertex_or_edgesInBranch_of_not_twoDisjointEdges [Finite W] 
             (fun h ↦ huv.ne (hι h)) hTint (hbv₁ ⟨u, rfl⟩) (hbv₁ ⟨v, rfl⟩)
         refine ⟨T u v, hbranch, ?_⟩
         intro e he
-        exact incidentEdges_subset_trackEdges hrev hdisjint hedges huv hbint
+        exact incidenceSet_subset_trackEdges hrev hdisjint hedges huv hbint
           ⟨hXE he, hb e he⟩
   · obtain ⟨n, J, hJ, ι, T, hι, htrack, hlen, hrev, hdisjint, hnew, hcover, hedges⟩ := hc3
     have hdeg : ∀ u : Fin n, 3 ≤ (J.neighborSet u).ncard := fun u ↦

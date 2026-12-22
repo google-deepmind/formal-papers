@@ -89,13 +89,13 @@ private theorem replacement_absurd [Finite V] (hG : InF8 G) (hw : IsWheel G C Y)
   classical
   obtain ⟨⟨⟨⟨⟨⟨hBerge, -⟩, -⟩, -⟩, -⟩, hnoOW, -⟩, -⟩ := hG
   have ⟨_, hpC, _, hxp, _, _⟩ := hnb
-  have hQC := interior_outside hw.isHoleList hw.six_le_holeLength hxC hnb hxY hQ hQnc hQiso
+  have hQC := interior_outside hw.isHoleList hw.six_le_length hxC hnb hxY hQ hQnc hQiso
   obtain ⟨a, b, r, k, hrot⟩ := exists_rim_normal_form hw.isHoleList hxC
   have hpre : [a, x, b] <+: C.rotate k := ⟨r, hrot.symm⟩
   obtain ⟨-, -, -, habnb⟩ := hole_triple hw.isHoleList ⟨k, hpre⟩
   have heq := rimNeighbours_pair_eq habnb hnb
   have hor : (a = p ∧ b = q) ∨ (a = q ∧ b = p) := Set.pair_eq_pair_iff.mp heq
-  have hsurgery : ∃ D : List V, IsHoleList G D ∧ 6 ≤ holeLength D ∧
+  have hsurgery : ∃ D : List V, IsHoleList G D ∧ 6 ≤ D.length ∧
       (∀ v ∈ D, v ∉ Y) ∧
       (∀ v : V, v ∈ D ↔ ((v ∈ C ∧ v ≠ x) ∨ v ∈ interior Q)) := by
     rcases hor with ⟨ha, hb⟩ | ⟨ha, hb⟩
@@ -189,7 +189,7 @@ theorem false_of_shared_end_triples [Finite V] (hG : InF8 G) (hw : IsWheel G C Y
     intro he
     have hqu : G.Adj q u := he ▸ hqv
     exact hole_no_four_cycle hC
-      (by have := hw.six_le_holeLength; rw [holeLength] at this; omega)
+      (by have := hw.six_le_length; omega)
       hpC huC hqC hxC hpu.ne hpq hpx.ne huq hpne.symm hqx.ne
       hpu hqu.symm hqx hpx.symm
   have hux : u ≠ x := hpne.symm

@@ -54,7 +54,7 @@ theorem enlargement_or_balancedSkewPartition_of_link_size_le {V U : Type*} [Fini
     ∀ (m : ℕ) (H : SimpleGraph (Fin m)) (K : Set V) (φ : H.lineGraph ≃g G.induce K),
       IsAppearance G J H K →
     ∀ (B : List (Fin m)) (c₁ c₂ : Fin m), IsBranch H B → IsTrackFrom H B c₁ c₂ →
-      Odd (trackLength B) → 3 ≤ trackLength B →
+      Odd (pathLength B) → 3 ≤ pathLength B →
     ∀ (Y : Set V), Y.Nonempty → AnticonnectedSet G Y →
       (∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y) →
       (∀ Y' : Set V, Y ⊆ Y' → AnticonnectedSet G Y' →

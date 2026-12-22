@@ -121,7 +121,7 @@ theorem false_of_long_prism_paths (G : SimpleGraph V) (hG : InF5 G)
     (hybefore : ∀ i (hi : i < P.length), i < d → ¬ G.Adj y (P[i]'hi)) : False := by
   let p₂ := P[1]'h1
   let R := (P.drop 1).take (d - 1 + 1) ++ [y]
-  have hp₁P := mem_of_head?_eq_some hP.head?_eq
+  have hp₁P := List.mem_of_mem_head? hP.head?_eq
   have hp₂P : p₂ ∈ P := List.getElem_mem h1
   have hp0 := getElem_zero_of_head? hP.head?_eq (by omega)
   have hp₁p₂ : G.Adj p₁ p₂ := by simpa only [hp0] using path_adj_succ hP.isPathList (i := 0) h1

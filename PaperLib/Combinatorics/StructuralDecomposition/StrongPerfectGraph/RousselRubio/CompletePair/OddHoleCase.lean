@@ -75,7 +75,7 @@ private theorem mem_cW_of_mem_hole {V : Type*} {G : SimpleGraph V} {p : List V} 
 private theorem inr_mem_odd_hole_auxGraph {V : Type*} {G : SimpleGraph V} (hG : IsBerge G)
     {X : Set V} {p : List V} {pn : V}
     {C : List (V ⊕ Unit)} (hC : IsHoleList (completePairAuxGraph G p X pn) C)
-    (hCodd : Odd (holeLength C)) : (Sum.inr () : V ⊕ Unit) ∈ C := by
+    (hCodd : Odd C.length) : (Sum.inr () : V ⊕ Unit) ∈ C := by
   by_contra hy
   obtain ⟨C₀, hC₀, hC₀len⟩ := exists_eq_map_inl fun x hx hxe => hy (hxe ▸ hx)
   have hhole0 : IsHoleList (completePairRestrict G p X) C₀ :=
@@ -92,7 +92,7 @@ lie in `X ∪ {pₙ}` and its interior in `V(P) \ {pₙ}`. -/
 private theorem exists_odd_path {V : Type*} {G : SimpleGraph V} (hG : IsBerge G) {X : Set V}
     {p : List V} {pn : V} (hpn : pn ∈ p)
     {C : List (V ⊕ Unit)} (hC : IsHoleList (completePairAuxGraph G p X pn) C)
-    (hCodd : Odd (holeLength C)) (hC7 : 7 ≤ holeLength C) :
+    (hCodd : Odd C.length) (hC7 : 7 ≤ C.length) :
     ∃ (Q : List V) (q₁ qm : V), IsPathFrom G Q q₁ qm ∧
       pathLength Q = C.length - 2 ∧
       (q₁ ∈ X ∨ q₁ = pn) ∧ (qm ∈ X ∨ qm = pn) ∧
@@ -143,9 +143,9 @@ private theorem exists_odd_path {V : Type*} {G : SimpleGraph V} (hG : IsBerge G)
       rw [← hy0, ← hieq] at hadjz
       rcases (hole_adj_head_iff hDhole hD5 hi).mp hadjz with h1 | h1
       · exact hne.2.1 (Sum.inl_injective (by
-          rw [hq₁, ← hieq]; exact getElem_congr_idx D hi (by omega) h1))
+          rw [hq₁, ← hieq]; exact getElem_eq_of_index_eq D h1 hi (by omega)))
       · exact hne.2.2 (Sum.inl_injective (by
-          rw [hqm, ← hieq]; exact getElem_congr_idx D hi (by omega) h1))
+          rw [hqm, ← hieq]; exact getElem_eq_of_index_eq D h1 hi (by omega)))
     exact ⟨(mem_completePairKeptSet.mp (hQW z hzQ)).resolve_right (fun h => hnotXpn (Or.inl h)),
       fun hcon => hnotXpn (Or.inr hcon)⟩
   exact ⟨Q, q₁, qm, hQG, by simp only [pathLength]; omega, hq₁mem, hqmmem, hQW, hint⟩
@@ -168,11 +168,11 @@ private theorem isPathFrom_of_leap {V : Type*} {G : SimpleGraph V} {Y : Set V}
   · intro x hx hxne hadj
     obtain ⟨k, hk, hk1, hk2, rfl⟩ := exists_getElem_of_mem_interior hQl hx
     have hcase := (hAd k hk).mp hadj
-    exact hxne (getElem_congr_idx Q hk (by omega) (by omega))
+    exact hxne (getElem_eq_of_index_eq Q (by omega) hk (by omega))
   · intro x hx hxne hadj
     obtain ⟨k, hk, hk1, hk2, rfl⟩ := exists_getElem_of_mem_interior hQl hx
     have hcase := (hBd k hk).mp hadj
-    exact hxne (getElem_congr_idx Q hk (by omega) (by omega))
+    exact hxne (getElem_eq_of_index_eq Q (by omega) hk (by omega))
 
 /-- In a Berge graph, a `Y`-complete vertex `pn ∉ Y` outside `interior Q` has a neighbour in
 `interior Q` whenever `y₁ :: (interior Q ++ [y₂])` is an odd path of length at least five with
@@ -238,7 +238,8 @@ private theorem false_of_leap_slice_ge_two {V : Type*} [Finite V] {G : SimpleGra
     intro z hz hadj
     obtain ⟨kz, hkz, hkzeq⟩ := List.getElem_of_mem (hQint z hz)
     have hcase := (hp.adj_iff (i := 0) (j := kz) (by omega) hkz).mp (by rw [hp0, hkzeq]; exact hadj)
-    exact hp1notM (by rw [(getElem_congr_idx p (by omega) hkz (by omega)).trans hkzeq]; exact hz)
+    exact hp1notM (by
+        rw [(getElem_eq_of_index_eq p (by omega) (by omega) hkz).trans hkzeq]; exact hz)
   have hRnotX : ∀ z ∈ y₁ :: (interior Q ++ [y₂]), z ∉ X := fun z hz => by
     rcases mem_cons_append_singleton.mp hz with h | h | h
     · exact h ▸ hYnX y₁ hy₁Y
@@ -263,7 +264,7 @@ private theorem false_of_leap_slice_ge_two {V : Type*} [Finite V] {G : SimpleGra
   obtain ⟨z, hz, hadjz⟩ := exists_interior_adj_of_vertexComplete G hG X hXa
     (y₁ :: (interior Q ++ [y₂])) y₁ y₂ hR hRnotX hRoddp
     (fun x hx => (hcompl hx hy₁Y).symm) (fun x hx => (hcompl hx hy₂Y).symm) hnoedgeR
-    p₁ ((hXuniq p₁ (mem_of_head?_eq_some hhead)).mpr rfl)
+    p₁ ((hXuniq p₁ (List.mem_of_mem_head? hhead)).mpr rfl)
   rw [show interior (y₁ :: (interior Q ++ [y₂])) = interior Q by simp [interior]] at hz
   exact hp₁nonbr z hz hadjz
 
@@ -282,7 +283,7 @@ theorem exists_path_of_odd_hole_auxGraph {V : Type*} [Finite V]
     (hXuniq : ∀ w ∈ p, (VertexComplete G w X ↔ w = p₁))
     (hYuniq : ∀ w ∈ p, (VertexComplete G w Y ↔ w = pn))
     {C : List (V ⊕ Unit)} (hC : IsHoleList (completePairAuxGraph G p X pn) C)
-    (hCodd : Odd (holeLength C)) (hC7 : 7 ≤ holeLength C) :
+    (hCodd : Odd C.length) (hC7 : 7 ≤ C.length) :
     ∃ y₁ ∈ Y, ∃ y₂ ∈ Y, ¬ G.Adj y₁ y₂ ∧ IsPathList G (y₁ :: (p.dropLast ++ [y₂])) := by
   classical
   have hC7' : 7 ≤ C.length := hC7
@@ -290,7 +291,7 @@ theorem exists_path_of_odd_hole_auxGraph {V : Type*} [Finite V]
   have hplen : p.length = pathLength p + 1 := length_eq_pathLength_add_one hp
   have hplen5 : 5 ≤ p.length := by omega
   have hpevenm : pathLength p % 2 = 0 := Nat.even_iff.mp heven
-  have hpnmem : pn ∈ p := mem_of_getLast?_eq_some hlast
+  have hpnmem : pn ∈ p := List.mem_of_mem_getLast? hlast
   have hplast : p[p.length - 1]'(by omega) = pn := getElem_last_of_getLast? hlast (by omega)
   have hpX : ∀ w ∈ p, w ∉ X := fun w hw hc => hpXY w hw (Or.inl hc)
   have hpY : ∀ w ∈ p, w ∉ Y := fun w hw hc => hpXY w hw (Or.inr hc)
@@ -333,7 +334,7 @@ theorem exists_path_of_odd_hole_auxGraph {V : Type*} [Finite V]
         (by rw [hplast, hkweq]; exact hadjpnw)
       omega
     have hpn2M : p[p.length - 2]'(by omega) ∈ interior Q := by
-      rw [(getElem_congr_idx p (by omega) hkw hkwval.symm).trans hkweq]; exact hwM
+      rw [(getElem_eq_of_index_eq p hkwval.symm (by omega) hkw).trans hkweq]; exact hwM
     obtain ⟨r, hrle, hrmem, hror⟩ :=
       exists_index_of_subpath hp (isPathFrom_interior hQl (by omega)).isPathList
         (fun z hz => (hQint z hz).1)

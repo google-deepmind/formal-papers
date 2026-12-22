@@ -13,11 +13,9 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.CompleteEdgesAtTriad
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.HangingTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.LongThirdBranch
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.SubdivisionBranchFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.ThirdBranchEndTriad
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.RungBranch
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.SecondSubdivisionTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import Mathlib.Tactic.TypeStar
 
@@ -54,19 +52,19 @@ theorem chosen_in_branch_is_triad
     {φ : H.lineGraph ≃g G.induce K} {Y : Set V}
     {B : List (Fin n)} {b c : Fin n} {f : Sym2 (Fin n)}
     (hcV : c ∈ branchVertices H) (hfrom : IsTrackFrom H B b c)
-    (hpos : 1 ≤ trackLength B)
+    (hpos : 1 ≤ pathLength B)
     (hf : ChosenOutside G H K φ Y B c f) (hfB : f ∈ trackEdges B) :
     Triad G H K φ Y c := by
   refine ⟨hcV, ?_⟩
   intro g hg k hk
   have all_in : ∀ x : Sym2 (Fin n),
-      x ∈ incidentEdges H c → x ∈ completeEdges G H K φ Y → x ∈ trackEdges B := by
+      x ∈ H.incidenceSet c → x ∈ completeEdges G H K φ Y → x ∈ trackEdges B := by
     intro x hxinc hxX
     by_contra hxout
     exact hf.2.2 ⟨x, hxX, hxinc, hxout⟩ hfB
   have hgB := all_in g hg.1 hg.2
   have hkB := all_in k hk.1 hk.2
-  have hlist : 2 ≤ B.length := by simp only [trackLength] at hpos; omega
+  have hlist : 2 ≤ B.length := by simp only [pathLength] at hpos; omega
   exact (trackEdge_at_last hfrom hlist hgB hg.1.2).trans
     (trackEdge_at_last hfrom hlist hkB hk.1.2).symm
 
@@ -88,12 +86,12 @@ theorem majorAttachmentOutcome_of_chosen_in_long_branch
     (hQodd : Odd (pathLength Q))
     (B : List (Fin n)) (b c : Fin n) (f : Sym2 (Fin n))
     (hB : IsBranch H B) (hfrom : IsTrackFrom H B b c)
-    (hlong : 1 < trackLength B)
+    (hlong : 1 < pathLength B)
     (hcV : c ∈ branchVertices H)
     (hf : ChosenOutside G H K φ Y B c f) (hfB : f ∈ trackEdges B) :
     MajorAttachmentOutcome G m J n H K φ Y := by
   classical
-  have hpos : 1 ≤ trackLength B := by omega
+  have hpos : 1 ≤ pathLength B := by omega
   have hctri := chosen_in_branch_is_triad hcV hfrom hpos hf hfB
   obtain ⟨-, ⟨x, hx, -⟩, ⟨a₁, ha₁, -⟩, ⟨a₂, ha₂, -⟩⟩ :=
     triad_facts G n H K φ Y hmin y₁ y₂ Q hQ hQY hy c hctri
@@ -114,10 +112,10 @@ theorem majorAttachmentOutcome_of_chosen_in_long_branch
   have hfa₂ : f ≠ a₂ := by intro h; exact ha₂X (h ▸ hf.1)
   have hfrev : f ∈ trackEdges B.reverse := by
     simpa [trackEdges_reverse] using hfB
-  have hBrev : IsBranch H B.reverse := isBranch_reverse hB
+  have hBrev : IsBranch H B.reverse := IsBranch.reverse hB
   have hfromrev : IsTrackFrom H B.reverse c b :=
     isTrackFrom_reverse hfrom
-  have hfinc : f ∈ incidentEdges H c := hf.2.1
+  have hfinc : f ∈ H.incidenceSet c := hf.2.1
   have hchoice : BranchChoice G H K φ Y y₁ y₂
       c a₁ a₂ f C₁ C₂ B.reverse c₁ c₂ b :=
     ⟨hcV, ⟨a₁, ha₁.1, a₂, ha₂.1, ha₁a₂, ha₁X, ha₂X⟩,
@@ -132,7 +130,7 @@ theorem majorAttachmentOutcome_of_chosen_in_long_branch
       y₁ y₂ Q hQ hQY hy hQodd c a₁ a₂ f C₁ C₂ B.reverse c₁ c₂ b
       hchoice g₁ g₂ g₃ hg
   left
-  simpa [trackLength] using hlong
+  simpa [pathLength] using hlong
 
 /-- If `v` is a triad and `vc` is a `Y`-complete edge, then `c` is also a triad. This applies the
 triad property of the far end with `vc` as the third branch. -/
@@ -152,9 +150,9 @@ theorem triad_across_complete_edge
     (v a c : Fin n) (e f : Sym2 (Fin n)) (A : List (Fin n))
     (hvtri : Triad G H K φ Y v)
     (hcV : c ∈ branchVertices H) (hvc : v ≠ c)
-    (heinc : e ∈ incidentEdges H v) (heX₁ : e ∈ extraEdges G H K φ Y y₁)
+    (heinc : e ∈ H.incidenceSet v) (heX₁ : e ∈ extraEdges G H K φ Y y₁)
     (hA : IsBranch H A) (heA : e ∈ trackEdges A) (hAfrom : IsTrackFrom H A v a)
-    (hfinc : f ∈ incidentEdges H v) (hfX : f ∈ completeEdges G H K φ Y)
+    (hfinc : f ∈ H.incidenceSet v) (hfX : f ∈ completeEdges G H K φ Y)
     (hfeq : f = s(v, c)) : Triad G H K φ Y c := by
   classical
   obtain ⟨-, -, -, ⟨a₂, ha₂, -⟩⟩ :=
@@ -180,7 +178,7 @@ theorem triad_across_complete_edge
     apply isBranch_of_ends_branch
       hpairfrom hvc
     · intro w hw
-      simp [trackInterior] at hw
+      simp [interior] at hw
     · exact hvtri.1
     · exact hcV
   have hfPair : f ∈ trackEdges [v, c] := by

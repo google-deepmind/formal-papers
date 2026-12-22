@@ -9,9 +9,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
-import Cslib.Tactic.Membership
 
 /-!
 # An added branch is a subdivided edge
@@ -69,16 +69,16 @@ theorem subdivision_of_extension {m n : ℕ} (D : SimpleGraph (Fin m))
     have h1' : ¬ (v = z ∧ u = z') := fun h => h2 ⟨h.2, h.1⟩
     have h2' : ¬ (v = z' ∧ u = z) := fun h => h1 ⟨h.2, h.1⟩
     simp [T, h1, h2, h1', h2']
-  have noOld : ∀ u v w, w ∈ trackInterior (T u v) → w ∉ Set.range ρ := by
+  have noOld : ∀ u v w, w ∈ interior (T u v) → w ∉ Set.range ρ := by
     intro u v w hw
     by_cases h1 : u = z ∧ v = z'
     · obtain ⟨rfl, rfl⟩ := h1; rw [hT] at hw; exact hint w hw
     by_cases h2 : u = z' ∧ v = z
     · obtain ⟨rfl, rfl⟩ := h2
       rw [hTr] at hw
-      have hr := trackInterior_reverse p
+      have hr := interior_reverse p
       exact hint w (by simpa [hr] using hw)
-    simp [T, h1, h2, trackInterior] at hw
+    simp [T, h1, h2, interior] at hw
   refine ⟨ρ, T, hρ, ?_, ?_, fun u v _ => hrev u v, ?_, ?_, ?_, ?_⟩
   · intro u v huv
     rcases splitAdj u v huv with huv | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -91,9 +91,9 @@ theorem subdivision_of_extension {m n : ℕ} (D : SimpleGraph (Fin m))
     · rw [hTr]; exact hpR
   · intro u v huv
     rcases splitAdj u v huv with huv | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · simp [hTo u v huv, trackLength]
-    · rw [hT]; dsimp [trackLength]; omega
-    · rw [hTr]; simp only [trackLength, List.length_reverse]; omega
+    · simp [hTo u v huv, pathLength]
+    · rw [hT]; dsimp [pathLength]; omega
+    · rw [hTr]; simp only [pathLength, List.length_reverse]; omega
   · intro u v u' v' _ _ hneE w hw hw'
     have hnot := noOld u v w hw
     have h1 : ¬ (u' = z ∧ v' = z') := by
@@ -102,14 +102,14 @@ theorem subdivision_of_extension {m n : ℕ} (D : SimpleGraph (Fin m))
       · exact hneE (by rw [h.1, h.2, huz, hvz])
       by_cases h' : u = z' ∧ v = z
       · exact hneE (by rw [h'.1, h'.2, huz, hvz, Sym2.eq_swap])
-      simp [T, h, h', trackInterior] at hw
+      simp [T, h, h', interior] at hw
     have h2 : ¬ (u' = z' ∧ v' = z) := by
       rintro ⟨huz, hvz⟩
       by_cases h : u = z ∧ v = z'
       · exact hneE (by rw [h.1, h.2, huz, hvz, Sym2.eq_swap])
       by_cases h' : u = z' ∧ v = z
       · exact hneE (by rw [h'.1, h'.2, huz, hvz])
-      simp [T, h, h', trackInterior] at hw
+      simp [T, h, h', interior] at hw
     simp only [T, ite_eq_right h1, ite_eq_right h2, List.mem_cons, List.not_mem_nil, or_false]
         at hw'
     rcases hw' with rfl | rfl

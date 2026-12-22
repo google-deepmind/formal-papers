@@ -45,8 +45,8 @@ private theorem anticonnectedSet_image_inl {H : SimpleGraph V} {S A : Set V}
   -- the homomorphism must be written inline: binding it with `have` makes it opaque, and the
   -- surjectivity goal then no longer reduces.
   refine SimpleGraph.Preconnected.map
-    (⟨fun a => ⟨Sum.inl a.1, ⟨a.1, a.2, rfl⟩⟩,
-      fun {a b} hab => (adjoinVertex_compl_adj_inl_inl H S a.1 b.1).mpr hab⟩ :
+    (⟨fun a => ⟨Sum.inl a.val, ⟨a.val, a.property, rfl⟩⟩,
+      fun {a b} hab => (adjoinVertex_compl_adj_inl_inl H S a.val b.val).mpr hab⟩ :
       (Hᶜ.induce A) →g (((adjoinVertex H S)ᶜ).induce (Sum.inl '' A))) ?_ h
   rintro ⟨z, hz⟩
   obtain ⟨x, hx, rfl⟩ := hz

@@ -14,7 +14,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.NoWheel.FirstRimPath
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The region that catches the triangle
@@ -94,13 +93,13 @@ theorem exists_catchingRegion [Finite V] {G : SimpleGraph V} {C : List V} {Y : S
   classical
   have ⟨_, hpC, _, hzp, _, hzonly⟩ := hnb
   have hC := hw.isHoleList
-  have hC6 : 6 ≤ C.length := hw.six_le_holeLength
+  have hC6 : 6 ≤ C.length := hw.six_le_length
   let A : Set V := {a : V | a ∈ C} \ ({z,p,u} : Set V)
   let F : Set V := {a : V | a ∈ interior T}
   let B := F ∪ A
   have hyT : y ∈ T := by rw [hTeq]; simp
-  have hzT : z ∈ T := mem_of_head?_eq_some hT.2.1
-  have hwT : w ∈ T := mem_of_getLast?_eq_some hT.2.2
+  have hzT : z ∈ T := List.mem_of_mem_head? hT.2.1
+  have hwT : w ∈ T := List.mem_of_mem_getLast? hT.2.2
   have hT2 : 2 ≤ T.length := by rw [hTeq]; simp
   have hfirst : T[0]'(by omega) = z := getElem_zero_of_head? hT.2.1 (by omega)
   have hsecond : T[1]'(by omega) = y := by

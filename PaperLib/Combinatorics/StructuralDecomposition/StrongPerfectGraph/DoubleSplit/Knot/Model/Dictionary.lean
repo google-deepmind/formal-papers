@@ -39,9 +39,9 @@ variable {m n : ℕ}
 
 /-- For `m, n ≥ 2`, the edge of a vertex `u` lies at the vertex `c` of the host graph exactly when
 `c` is an end of that edge. -/
-theorem knotEdgeOf_mem_incidentEdges_iff (c : KnotHost m n) (u :
+theorem knotEdgeOf_mem_incidenceSet_iff (c : KnotHost m n) (u :
     KnotVertex m n) :
-    knotEdgeOf m n u ∈ incidentEdges (knotHost m n) c ↔ c ∈ knotEdgeOf m n u :=
+    knotEdgeOf m n u ∈ (knotHost m n).incidenceSet c ↔ c ∈ knotEdgeOf m n u :=
   ⟨fun h => h.2, fun h => ⟨knotEdgeOf_mem_edgeSet u, h⟩⟩
 
 /-- The corner `c₁` is an end of the edge of `u` exactly when `u` is `x₁`, `x₂` or the first vertex

@@ -17,7 +17,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Roussel
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Segment
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # No path in a catching set sees the whole triangle
@@ -46,7 +45,7 @@ open PaperLib.SimpleGraph (IsBerge)
 private theorem anticonnected_singleton {V : Type*} {G : SimpleGraph V} (c : V) :
     AnticonnectedSet G ({c} : Set V) := by
   intro u v
-  have huv : u = v := Subtype.ext (u.2.trans v.2.symm)
+  have huv : u = v := Subtype.ext (u.property.trans v.property.symm)
   subst v
   exact SimpleGraph.Reachable.refl u
 
@@ -161,8 +160,8 @@ private theorem oddWheel_of_three_colored_path
   classical
   have hQlength : 1 ≤ pathLength Q := by simp only [pathLength]; omega
   have hxy : x ≠ y := isPathFrom_ends_ne hQ hQlength
-  have hxQ : x ∈ Q := mem_of_head?_eq_some hQ.head?_eq
-  have hyQ : y ∈ Q := mem_of_getLast?_eq_some hQ.getLast?_eq
+  have hxQ : x ∈ Q := List.mem_of_mem_head? hQ.head?_eq
+  have hyQ : y ∈ Q := List.mem_of_mem_getLast? hQ.getLast?_eq
   have hhole : IsHoleList G (b :: a :: Q) := by
     refine isHoleList_of_path_add_two_vertices hQ hQlength
       ((ha x hxQ).mpr rfl) ((hb y hyQ).mpr rfl) hab haQ hbQ
@@ -213,7 +212,7 @@ private theorem oddWheel_of_three_colored_path
       a, b, u, v, by simp, by simp, huC, hvC, ⟨hab, haY, hbY⟩, huvE, hau, hav, hbu, hbv⟩
     have heven := hBerge.even_of_isHoleList hhole
     rw [Nat.even_iff] at heven
-    simp only [holeLength, List.length_cons] at heven ⊢
+    simp only [List.length_cons] at heven ⊢
     omega
   have hseg := isSegment_ba_of_three_colored hQ hQlen hhole haY hbY hcends
   exact hnoOddWheel ⟨b :: a :: Q, Y, hWheel, [b, a], hseg, by simp [pathLength]⟩
@@ -298,8 +297,8 @@ private theorem exists_minimal_three_colored_subpath {V : Type*} [Finite V]
   refine ⟨Q, x, y, i, j, k, hQsub, hQfrom, hQlen3, hij, hik, hjk,
     fun q hq => ⟨hi_only q hq, fun h => h ▸ hxadj⟩,
     fun q hq => ⟨hj_only q hq, fun h => h ▸ hyadj⟩,
-    fun h => hcolor x (hQsub x (mem_of_head?_eq_some hQfrom.head?_eq)) k i hik ⟨h, hxadj⟩,
-    fun h => hcolor y (hQsub y (mem_of_getLast?_eq_some hQfrom.getLast?_eq)) k j hjk ⟨h, hyadj⟩,
+    fun h => hcolor x (hQsub x (List.mem_of_mem_head? hQfrom.head?_eq)) k i hik ⟨h, hxadj⟩,
+    fun h => hcolor y (hQsub y (List.mem_of_mem_getLast? hQfrom.getLast?_eq)) k j hjk ⟨h, hyadj⟩,
     z, (mem_interior_iff_of_pathFrom hQfrom).mpr ⟨hzQ,
       fun hzx => hcolor z (hQsub z hzQ) k i hik ⟨hzad, hzx ▸ hxadj⟩,
       fun hzy => hcolor z (hQsub z hzQ) k j hjk ⟨hzad, hzy ▸ hyadj⟩⟩, hzad⟩

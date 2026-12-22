@@ -38,16 +38,6 @@ namespace PaperLib.PerfectGraph
 
 variable {U W : Type*}
 
-/-- Both ends of an edge belonging to a track occur on the track. -/
-theorem endpoints_mem_of_mem_trackEdges {q : List W} {e : Sym2 W}
-    (he : e ∈ trackEdges q) {z : W} (hz : z ∈ e) : z ∈ q := by
-  obtain ⟨i, hi, rfl⟩ := he
-  rcases Sym2.mem_iff.mp hz with h | h
-  · rw [h]
-    exact List.getElem_mem _
-  · rw [h]
-    exact List.getElem_mem _
-
 /-- An edge at position `i` of a track is incident with the named first end exactly at
 position zero. -/
 theorem left_endpoint_mem_edge_iff {H : SimpleGraph W} {q : List W} {a b : W}
@@ -55,7 +45,7 @@ theorem left_endpoint_mem_edge_iff {H : SimpleGraph W} {q : List W} {a b : W}
     (i : ℕ) (hi : i + 1 < q.length) :
     a ∈ s(q[i]'(by omega), q[i + 1]'hi) ↔ i = 0 := by
   have hpos : 0 < q.length := by
-    simpa only [trackLength] using (show 0 < q.length from by omega)
+    simpa only [pathLength] using (show 0 < q.length from by omega)
   have hzero : q[0]'hpos = a := track_head hq hpos
   constructor
   · intro hmem
@@ -99,10 +89,10 @@ theorem range_mem_track_iff_end
     {J : SimpleGraph U} {H : SimpleGraph W} {ι : U → W} {T : U → U → List W}
     (hι : Function.Injective ι)
     (htrack : ∀ u v : U, J.Adj u v → IsTrackFrom H (T u v) (ι u) (ι v))
-    (hnew : ∀ u v : U, J.Adj u v → ∀ z ∈ trackInterior (T u v), z ∉ Set.range ι)
+    (hnew : ∀ u v : U, J.Adj u v → ∀ z ∈ interior (T u v), z ∉ Set.range ι)
     {u p q : U} (hpq : J.Adj p q) (hmem : ι u ∈ T p q) : u = p ∨ u = q := by
   have hpos : 0 < (T p q).length := (htrack p q hpq).1.1 |> List.length_pos_of_ne_nil
-  have hnint : ι u ∉ trackInterior (T p q) := fun hint =>
+  have hnint : ι u ∉ interior (T p q) := fun hint =>
     hnew p q hpq (ι u) hint ⟨u, rfl⟩
   rcases mem_ends_of_notMem_interior
       hmem hnint hpos with hleft | hright
@@ -121,7 +111,7 @@ theorem common_vertex_of_distinct_tracks
     (hι : Function.Injective ι)
     (htrack : ∀ u v : U, J.Adj u v → IsTrackFrom H (T u v) (ι u) (ι v))
     (hdisj : ∀ u v p q : U, J.Adj u v → J.Adj p q → s(u, v) ≠ s(p, q) →
-      ∀ z ∈ trackInterior (T u v), z ∉ T p q)
+      ∀ z ∈ interior (T u v), z ∉ T p q)
     {u v p q : U} (huv : J.Adj u v) (hpq : J.Adj p q)
     (hne : s(u, v) ≠ s(p, q)) {z : W} (hzuv : z ∈ T u v) (hzpq : z ∈ T p q) :
     (u = p ∧ z = ι u) ∨ (u = q ∧ z = ι u) ∨
@@ -130,9 +120,9 @@ theorem common_vertex_of_distinct_tracks
     List.length_pos_of_ne_nil (htrack u v huv).1.1
   have hpospq : 0 < (T p q).length :=
     List.length_pos_of_ne_nil (htrack p q hpq).1.1
-  have hnintuv : z ∉ trackInterior (T u v) := fun hz =>
+  have hnintuv : z ∉ interior (T u v) := fun hz =>
     hdisj u v p q huv hpq hne z hz hzpq
-  have hnintpq : z ∉ trackInterior (T p q) := fun hz =>
+  have hnintpq : z ∉ interior (T p q) := fun hz =>
     hdisj p q u v hpq huv (Ne.symm hne) z hz hzuv
   rcases mem_ends_of_notMem_interior
       hzuv hnintuv hposuv with hzU | hzV <;>
@@ -165,7 +155,7 @@ private theorem trackRung_mem_end_iff
     {V : Type*} {H : SimpleGraph W} {G : SimpleGraph V} {K : Set V}
     (phi : H.lineGraph ≃g G.induce K) (L : List W) (hL : IsTrackList H L)
     (E : Set V) (w : W)
-    (hE : ∀ z : V, z ∈ E ↔ ∃ e : H.edgeSet, w ∈ e.1 ∧ z = (phi e : V))
+    (hE : ∀ z : V, z ∈ E ↔ ∃ e : H.edgeSet, w ∈ e.val ∧ z = (phi e : V))
     {k : ℕ} (hk : k < (trackRung phi L hL).length)
     (hinc : ∀ j (hjT : j + 1 < L.length), w ∈ s(L[j]'(by omega), L[j + 1]'hjT) ↔ j = k)
     {y : V} (hy : (trackRung phi L hL)[k]'hk = y)
@@ -175,7 +165,7 @@ private theorem trackRung_mem_end_iff
   obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hx
   have hjT : j + 1 < L.length := by
     rw [trackRung_length] at hj
-    simp only [trackLength] at hj
+    simp only [pathLength] at hj
     omega
   have hedge : s(L[j]'(by omega), L[j + 1]'hjT) ∈ H.edgeSet :=
     trackEdge_mem_edgeSet hL j hjT
@@ -201,12 +191,12 @@ theorem trackRung_isUVRung
     {V : Type*} {G : SimpleGraph V} {J : SimpleGraph U} {H : SimpleGraph W} {K : Set V}
     (phi : H.lineGraph ≃g G.induce K) (iota : U → W) (T : U → U → List W)
     (htrack : ∀ u v : U, J.Adj u v → IsTrackFrom H (T u v) (iota u) (iota v))
-    (hlen : ∀ u v : U, J.Adj u v → 1 ≤ trackLength (T u v))
+    (hlen : ∀ u v : U, J.Adj u v → 1 ≤ pathLength (T u v))
     (S : U → U → Set V) (N : U → Set V) {u v : U} (huv : J.Adj u v)
     (hS : ∀ z : V,
       z ∈ S u v ↔ z ∈ trackRung phi (T u v) (htrack u v huv).1)
     (hN : ∀ (r : U) (z : V),
-      z ∈ N r ↔ ∃ e : H.edgeSet, iota r ∈ e.1 ∧ z = (phi e : V)) :
+      z ∈ N r ↔ ∃ e : H.edgeSet, iota r ∈ e.val ∧ z = (phi e : V)) :
     IsUVRung G J S N u v (trackRung phi (T u v) (htrack u v huv).1) := by
   obtain ⟨s, t, hpath⟩ :=
     trackRung_exists_isPathFrom phi (T u v) (htrack u v huv).1 (hlen u v huv)
@@ -220,7 +210,7 @@ theorem trackRung_isUVRung
   · exact trackRung_mem_end_iff phi (T u v) (htrack u v huv).1 (N v) (iota v) (hN v)
       (by omega)
       (fun j hjT => (right_endpoint_mem_edge_iff (htrack u v huv) j hjT).trans
-        (by rw [trackRung_length, trackLength]; omega))
+        (by rw [trackRung_length, pathLength]; omega))
       (getElem_last_of_getLast? hpath.getLast?_eq hRpos) hpath.nodup
 
 end PaperLib.PerfectGraph

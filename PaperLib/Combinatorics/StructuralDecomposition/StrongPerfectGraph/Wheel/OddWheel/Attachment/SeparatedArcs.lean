@@ -11,12 +11,10 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.HoleCompleteEdgeCount
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.Attachment.TransitionArcs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.HoleIndices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.Attachment.CompleteEdgeCount
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Separated arcs of a hole
@@ -614,11 +612,11 @@ theorem no_square_on_long_hole {G : SimpleGraph V} {C : List V}
   have hiad : ia ≠ id := by
     intro he
     exact had (hiaa.symm.trans
-      ((getElem_congr_idx C hia hid he).trans hidd))
+      ((getElem_eq_of_index_eq C he hia hid).trans hidd))
   have hibc : ib ≠ ic := by
     intro he
     exact hbc (hibb.symm.trans
-      ((getElem_congr_idx C hib hic he).trans hicc))
+      ((getElem_eq_of_index_eq C he hib hic).trans hicc))
   exact two_common_nbrs (by omega : 5 ≤ C.length)
     hia hid hib hic hiad hibc
     ((hC.adj_iff hia hib).mp (by simpa [hiaa, hibb] using habE))

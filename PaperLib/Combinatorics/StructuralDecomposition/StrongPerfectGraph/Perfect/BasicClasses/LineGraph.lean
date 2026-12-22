@@ -10,10 +10,10 @@ module
 
 public import PaperLib.Combinatorics.SimpleGraph.Chordal.Defs
 public import Mathlib.Combinatorics.SimpleGraph.LineGraph
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RetainedEdges
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.ColouringCliqueBound
 import TauCeti.Combinatorics.Graph.Matching.EdgeColoring
-import Mathlib.Tactic.TypeStar
 
 /-!
 # Line graphs of bipartite graphs are perfect
@@ -68,7 +68,7 @@ theorem isPerfect_lineGraph_of_isBipartite
         have hmem : ∀ e : {e : Sym2 W // e ∈ K.incidenceFinset v},
             (e : Sym2 W) ∈ K.edgeSet ∧ v ∈ (e : Sym2 W) := by
           intro e
-          have h2 := e.2
+          have h2 := e.property
           rw [K.mem_incidenceFinset] at h2
           exact ⟨h2.1, h2.2⟩
         let inc : {e : Sym2 W // e ∈ K.incidenceFinset v} ↪ K.edgeSet :=

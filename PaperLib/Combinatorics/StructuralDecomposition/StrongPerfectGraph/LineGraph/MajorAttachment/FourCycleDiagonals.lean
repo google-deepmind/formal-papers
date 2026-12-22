@@ -11,14 +11,11 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.HangingTracks
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.SubdivisionBranchFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.AnyVertexType
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.RungBranch
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.TrackRungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The diagonals of the final four-cycle
@@ -48,17 +45,17 @@ namespace PaperLib.PerfectGraph
 
 /-- An internal vertex of a track differs from its named ends. -/
 theorem interior_ne_ends {W : Type*} {H : SimpleGraph W} {B : List W} {a b w : W}
-    (hB : IsTrackFrom H B a b) (hw : w ∈ trackInterior B) : w ≠ a ∧ w ≠ b := by
-  obtain ⟨i, hi, hiw⟩ := (mem_trackInterior_iff _ _).mp hw
+    (hB : IsTrackFrom H B a b) (hw : w ∈ interior B) : w ≠ a ∧ w ≠ b := by
+  obtain ⟨i, hi, hiw⟩ := (mem_interior_iff_exists_getElem_succ _ _).mp hw
   constructor
   · intro h
     have he : B[i + 1]'(by omega) = B[0]'(by omega) :=
-      hiw.trans (h.trans (head_getElem hB.head?_eq (by omega)).symm)
+      hiw.trans (h.trans (getElem_zero_of_head? hB.head?_eq (by omega)).symm)
     have := hB.nodup.getElem_inj_iff.mp he
     omega
   · intro h
     have he : B[i + 1]'(by omega) = B[B.length - 1]'(by omega) :=
-      hiw.trans (h.trans (last_getElem hB.getLast?_eq (by omega)).symm)
+      hiw.trans (h.trans (getElem_last_of_getLast? hB.getLast?_eq (by omega)).symm)
     have := hB.nodup.getElem_inj_iff.mp he
     omega
 
@@ -70,10 +67,10 @@ structure FourCycleDiagonals {n : ℕ} (H : SimpleGraph (Fin n)) (b b₁ b₂ b�
   track₄ : IsTrackFrom H C₄ b₂ b₃
   branch₁ : IsBranch H C₁
   branch₄ : IsBranch H C₄
-  pos₁ : 2 ≤ trackLength C₁
-  pos₄ : 2 ≤ trackLength C₄
-  even₁ : Even (trackLength C₁)
-  even₄ : Even (trackLength C₄)
+  pos₁ : 2 ≤ pathLength C₁
+  pos₄ : 2 ≤ pathLength C₄
+  even₁ : Even (pathLength C₁)
+  even₄ : Even (pathLength C₄)
   disjoint : ∀ x ∈ C₁, x ∉ C₄
   avoids₁ : ∀ x ∈ C₁, x ≠ b₂ ∧ x ≠ b₃
   avoids₄ : ∀ x ∈ C₄, x ≠ b ∧ x ≠ b₁
@@ -122,10 +119,10 @@ theorem exists_fourCycleDiagonals
     · exact (hRavoids w hmem).1 h
     · exact hne.1 h
     · exact (hRavoids w hmem).2 h
-  refine ⟨R.reverse, P, isTrackFrom_reverse hR, hP, isBranch_reverse hRBr, hPBr,
+  refine ⟨R.reverse, P, isTrackFrom_reverse hR, hP, IsBranch.reverse hRBr, hPBr,
     ?_, hPpos, ?_, hPeven, ?_, ?_, hPavoids, ?_⟩
-  · simpa [trackLength] using hRpos
-  · simpa [trackLength] using hReven
+  · simpa [pathLength] using hRpos
+  · simpa [pathLength] using hReven
   · intro w hw hw'
     exact hPR w hw' (List.mem_reverse.mp hw)
   · intro w hw
@@ -134,8 +131,8 @@ theorem exists_fourCycleDiagonals
 
 /-- A two-edge track has a unique internal vertex. -/
 private theorem eq_three_of_length_two {W : Type*} {H : SimpleGraph W} {B : List W} {a b : W}
-    (hB : IsTrackFrom H B a b) (hlen : trackLength B = 2) : ∃ x, B = [a, x, b] := by
-  have hlen3 : B.length = 3 := by simp only [trackLength] at hlen; omega
+    (hB : IsTrackFrom H B a b) (hlen : pathLength B = 2) : ∃ x, B = [a, x, b] := by
+  have hlen3 : B.length = 3 := by simp only [pathLength] at hlen; omega
   obtain ⟨u, x, v, rfl⟩ := List.length_eq_three.mp hlen3
   have hu : u = a := by simpa using hB.head?_eq
   have hv : v = b := by simpa using hB.getLast?_eq
@@ -147,7 +144,7 @@ theorem card_eq_six_of_two_edge_diagonals
     {n : ℕ} {H : SimpleGraph (Fin n)} {b b₁ b₂ b₃ : Fin n} {C₁ C₄ : List (Fin n)}
     (hD : FourCycleDiagonals H b b₁ b₂ b₃ C₁ C₄)
     (hnbr : ∀ w, ∃ x, H.Adj w x)
-    (hlen₁ : trackLength C₁ = 2) (hlen₄ : trackLength C₄ = 2) : Fintype.card (Fin n) = 6 := by
+    (hlen₁ : pathLength C₁ = 2) (hlen₄ : pathLength C₄ = 2) : Fintype.card (Fin n) = 6 := by
   classical
   obtain ⟨x, hx⟩ := eq_three_of_length_two hD.track₁ hlen₁
   obtain ⟨y, hy⟩ := eq_three_of_length_two hD.track₄ hlen₄
@@ -164,12 +161,12 @@ theorem card_eq_six_of_two_edge_diagonals
     · have hm : w ∈ s(w, z) := by simp
       rcases he with he | he | he | he <;> rw [he] at hm <;>
         simp only [Sym2.mem_iff] at hm <;> rcases hm with h | h <;> simp [h]
-    · have hm := endpoints_mem_of_mem_trackEdges he
+    · have hm := ends_mem_of_mem_trackEdges he
         (show w ∈ s(w, z) by simp)
       rw [hy] at hm
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hm ⊢
       tauto
-    · have hm := endpoints_mem_of_mem_trackEdges he
+    · have hm := ends_mem_of_mem_trackEdges he
         (show w ∈ s(w, z) by simp)
       rw [hx] at hm
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hm ⊢

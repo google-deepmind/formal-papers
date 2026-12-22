@@ -131,7 +131,7 @@ private theorem prism_hole_first_two_rungs
     let pm : V := (R 0)[1]'(by have := hlen 0; omega)
     let rest : List V := (R 1).drop 2 ++ (R 0).tail.reverse
     let C : List V := a 0 :: (R 1 ++ (R 0).tail.reverse)
-    IsHoleList G C ∧ 6 ≤ holeLength C ∧
+    IsHoleList G C ∧ 6 ≤ C.length ∧
       C = a 0 :: a 1 :: p3 :: rest ∧ C.getLast? = some pm ∧
       R 1 = a 1 :: p3 :: (R 1).drop 2 ∧
       VertexAnticomplete G (a 2) {x : V | x ∈ C.drop 2} := by
@@ -192,10 +192,10 @@ private theorem prism_hole_first_two_rungs
   have hC : IsHoleList G C := by
     rw [← hrot]
     exact isHoleList_rotate hbase ((R 0).length - 1)
-  have hC6 : 6 ≤ holeLength C := by
+  have hC6 : 6 ≤ C.length := by
     have h0 := hlen 0
     have h1 := hlen 1
-    simp only [holeLength, C, List.length_cons, List.length_append, List.length_reverse,
+    simp only [C, List.length_cons, List.length_append, List.length_reverse,
       List.length_tail]
     omega
   have ha2C : VertexAnticomplete G (a 2) {x : V | x ∈ C.drop 2} := by
@@ -218,11 +218,11 @@ private theorem prism_hole_first_two_rungs
     intro hadj
     rcases hxpaths with hx0 | hx1
     · rcases (formPrism_cross hp (i := 2) (j := 0) (by decide)
-          (a 2) (mem_of_head?_eq_some (hpath 2).2.1) x hx0).mp hadj with ⟨-, he⟩ | ⟨he, -⟩
+          (a 2) (List.mem_of_mem_head? (hpath 2).2.1) x hx0).mp hadj with ⟨-, he⟩ | ⟨he, -⟩
       · exact hxne0 he
       · exact hdisj 2 2 he
     · rcases (formPrism_cross hp (i := 2) (j := 1) (by decide)
-          (a 2) (mem_of_head?_eq_some (hpath 2).2.1) x hx1).mp hadj with ⟨-, he⟩ | ⟨he, -⟩
+          (a 2) (List.mem_of_mem_head? (hpath 2).2.1) x hx1).mp hadj with ⟨-, he⟩ | ⟨he, -⟩
       · exact hxne1 he
       · exact hdisj 2 2 he
   exact ⟨hC, hC6, hCdef, hpm, hs1, ha2C⟩
@@ -264,8 +264,8 @@ private theorem long_prism_forbids_opposite_ends
     · exact haTri 2 1 (by decide)
   have huniq := unique_complete_vertex_of_antipath_on_hole G hG C (a 0) (a 1) p3 pm rest
     hC hC6 hCdef hpm q Q hQshape hQa hQ4 hQeven (a 2) ha2Q ha2C
-  have hb0mem : b 0 ∈ R 0 := mem_of_getLast?_eq_some (hpath 0).2.2
-  have hb1mem : b 1 ∈ R 1 := mem_of_getLast?_eq_some (hpath 1).2.2
+  have hb0mem : b 0 ∈ R 0 := List.mem_of_mem_getLast? (hpath 0).2.2
+  have hb1mem : b 1 ∈ R 1 := List.mem_of_mem_getLast? (hpath 1).2.2
   have hb0nepm : b 0 ≠ pm := end_ne_getElem_one_of_isPathFrom (hpath 0) (hlen 0)
   have hb1nep3 : b 1 ≠ p3 := end_ne_getElem_one_of_isPathFrom (hpath 1) (hlen 1)
   have hb0tail : b 0 ∈ (R 0).tail := by
@@ -376,7 +376,7 @@ private theorem isAntipathFrom_slice_of_closest_pair
     let S : List V := beta i :: (sl ++ [beta j])
     IsAntipathFrom G S (beta i) (beta j) ∧ ∀ x ∈ interior S, x ∈ Y := by
   have hbeta_notY : ∀ k : Fin 3, beta k ∉ Y := fun k =>
-    hRoutside k (beta k) (mem_of_getLast?_eq_some (formPrism_path hprism k).2.2)
+    hRoutside k (beta k) (List.mem_of_mem_getLast? (formPrism_path hprism k).2.2)
   have hqpath : IsPathList Gᶜ q := by
     have hslice := isPathList_slice hQantipath.1 (i := 1) (j := q.length) (by omega)
       (by simp only [hQ, List.length_cons, List.length_append, List.length_nil]; omega)

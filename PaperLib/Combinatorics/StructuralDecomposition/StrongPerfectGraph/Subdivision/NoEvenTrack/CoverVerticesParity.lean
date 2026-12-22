@@ -8,12 +8,11 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.NoEvenTrackOutcomes
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.CleanTrack
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackParity
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The two covering vertices have different colours
@@ -45,16 +44,6 @@ private theorem head_getElem {l : List W} {a : W} (h : l.head? = some a)
   | nil => simp at h0
   | cons x t => simp only [List.head?_cons, Option.some.injEq] at h; simpa using h
 
-/-- The last element of a nonempty list equals its `getLast?` value. -/
-private theorem last_getElem {l : List W} {b : W} (h : l.getLast? = some b)
-    (h0 : 0 < l.length) : l[l.length - 1]'(by omega) = b := by
-  have hne : l ≠ [] := by intro hc; subst hc; simp at h0
-  have h1 := List.getLast?_eq_some_getLast hne
-  rw [h] at h1
-  have h2 : b = l.getLast hne := Option.some_injective _ h1
-  rw [h2]
-  exact (List.getLast_eq_getElem hne).symm
-
 /-- Equal list indices give equal elements. -/
 private theorem getElem_idx_eq {l : List W} {i j : ℕ} (hij : i = j)
     (hi : i < l.length) (hj : j < l.length) : l[i]'hi = l[j]'hj := by
@@ -65,11 +54,11 @@ private theorem getElem_idx_eq {l : List W} {i j : ℕ} (hij : i = j)
 track between `c₁` and `c₂`. -/
 private theorem exists_odd_track_between_cover {H : SimpleGraph W} {X : Set (Sym2 W)}
     (hnotrack : NoEvenTrackBetweenEdges H X) {c₁ c₂ a₁ a₂ : W} {P : List W}
-    (hcover : X ⊆ incidentEdges H c₁ ∪ incidentEdges H c₂)
+    (hcover : X ⊆ H.incidenceSet c₁ ∪ H.incidenceSet c₂)
     (hc₁c₂ : c₁ ≠ c₂) (ha₁a₂ : a₁ ≠ a₂) (hc₁a₁ : H.Adj c₁ a₁) (hc₂a₂ : H.Adj c₂ a₂)
     (hX₁ : s(c₁, a₁) ∈ X) (hX₂ : s(c₂, a₂) ∈ X)
     (hP : IsTrackFrom H P a₁ a₂) (hc₁P : c₁ ∉ P) (hc₂P : c₂ ∉ P) :
-    ∃ Q : List W, IsTrackFrom H Q c₁ c₂ ∧ ¬ Even (trackLength Q) := by
+    ∃ Q : List W, IsTrackFrom H Q c₁ c₂ ∧ ¬ Even (pathLength Q) := by
   obtain ⟨⟨hPne, hPnd, hPadj⟩, hPhead, hPlast⟩ := hP
   have hPlen : 2 ≤ P.length := by
     have hpos : 0 < P.length := List.length_pos_of_ne_nil hPne
@@ -112,7 +101,7 @@ private theorem exists_odd_track_between_cover {H : SimpleGraph W} {X : Set (Sym
   obtain ⟨⟨-, hQnd, -⟩, -, hQlast⟩ := id hQ
   have hQlen : Q.length = P.length + 2 := by simp [Q]
   have hP0 : P[0]'(by omega) = a₁ := head_getElem hPhead (by omega)
-  have hPl : P[P.length - 1]'(by omega) = a₂ := last_getElem hPlast (by omega)
+  have hPl : P[P.length - 1]'(by omega) = a₂ := getElem_last_of_getLast? hPlast (by omega)
   have hQ0 : Q[0]'(by omega) = c₁ := by simp [Q]
   have hQ1 : Q[1]'(by omega) = a₁ := by
     simp only [Q, List.getElem_cons_succ]
@@ -121,7 +110,7 @@ private theorem exists_odd_track_between_cover {H : SimpleGraph W} {X : Set (Sym
     rw [getElem_idx_eq (by omega : Q.length - 2 = (P.length - 1) + 1) (by omega) (by omega)]
     simp only [Q, List.getElem_cons_succ]
     rw [List.getElem_append_left (by omega), hPl]
-  have hQn1 : Q[Q.length - 1]'(by omega) = c₂ := last_getElem hQlast (by omega)
+  have hQn1 : Q[Q.length - 1]'(by omega) = c₂ := getElem_last_of_getLast? hQlast (by omega)
   have hfirstX : s(Q[0], Q[1]) ∈ X := by rw [hQ0, hQ1]; exact hX₁
   have hlastX : s(Q[Q.length - 2], Q[Q.length - 1]) ∈ X := by
     rw [hQn2, hQn1, Sym2.eq_swap]; exact hX₂
@@ -147,7 +136,7 @@ private theorem exists_odd_track_between_cover {H : SimpleGraph W} {X : Set (Sym
   refine ⟨Q, hQ, fun heven => ?_⟩
   have h5 : 5 ≤ Q.length := by
     obtain ⟨k, hk⟩ := heven
-    simp only [trackLength] at hk
+    simp only [pathLength] at hk
     omega
   exact hnotrack ⟨Q, h5, hQ.1, heven, hfirstX, hlastX, hclean⟩
 
@@ -157,13 +146,13 @@ connected set, then `c₁` and `c₂` lie on different sides of the bipartition.
 theorem differentBiparity_of_two_vertex_cover (H : SimpleGraph W) (hbip : H.IsBipartite)
     (X : Set (Sym2 W)) (hnotrack : NoEvenTrackBetweenEdges H X)
     (c₁ c₂ : W) (hconn : ConnectedSet H (({c₁, c₂} : Set W)ᶜ))
-    (hcover : X ⊆ incidentEdges H c₁ ∪ incidentEdges H c₂)
+    (hcover : X ⊆ H.incidenceSet c₁ ∪ H.incidenceSet c₂)
     (hdisj : TwoDisjointEdges X) :
     DifferentBiparity H c₁ c₂ := by
   classical
   obtain ⟨e, heX, f, hfX, hef⟩ := hdisj
   obtain ⟨e₁, ⟨⟨he₁E, he₁c⟩, he₁X⟩, e₂, ⟨⟨he₂E, he₂c⟩, he₂X⟩, he₁e₂⟩ :
-      ∃ e₁ ∈ incidentEdges H c₁ ∩ X, ∃ e₂ ∈ incidentEdges H c₂ ∩ X,
+      ∃ e₁ ∈ H.incidenceSet c₁ ∩ X, ∃ e₂ ∈ H.incidenceSet c₂ ∩ X,
         DisjointEdges e₁ e₂ := by
     rcases hcover heX with he1 | he2
     · rcases hcover hfX with hf1 | hf2
@@ -206,10 +195,10 @@ theorem differentBiparity_of_two_vertex_cover (H : SimpleGraph W) (hbip : H.IsBi
     hc₁a₁ hc₂a₂ (he₁eq ▸ he₁X) (he₂eq ▸ he₂X) hP hc₁P hc₂P
   obtain ⟨col⟩ := exists_boolColoring_of_isBipartite hbip
   have hcolne : col c₁ ≠ col c₂ := fun hsame =>
-    hQnotEven ((even_trackLength_iff col hQ).mpr hsame)
+    hQnotEven ((even_pathLength_iff col hQ).mpr hsame)
   intro R hR
   apply Nat.not_even_iff_odd.mp
   intro hReven
-  exact hcolne ((even_trackLength_iff col hR).mp hReven)
+  exact hcolne ((even_pathLength_iff col hR).mp hReven)
 
 end PaperLib.PerfectGraph

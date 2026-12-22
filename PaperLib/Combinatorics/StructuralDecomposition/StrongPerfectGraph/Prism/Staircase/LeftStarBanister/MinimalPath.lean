@@ -181,8 +181,8 @@ private theorem minimalPathPackage {V : Type*}
   have hpos : 0 < p.length := path_length_pos hp.isPathList
   have hPeq : {z : V | z ∈ p} = F' := hmin _ hpF
     ⟨fun z hz => hFc1 (hpF z hz), connectedSet_setOf_mem_of_isPathList hp.isPathList,
-      ⟨u, mem_of_head?_eq_some hp.head?_eq, hu⟩,
-      ⟨y, hyBC, w, mem_of_getLast?_eq_some hp.getLast?_eq, hyw⟩⟩
+      ⟨u, List.mem_of_mem_head? hp.head?_eq, hu⟩,
+      ⟨y, hyBC, w, List.mem_of_mem_getLast? hp.getLast?_eq, hyw⟩⟩
   have huw : u ≠ w := fun h => hu.anticomplete y hyBC (h ▸ hyw.symm)
   have h2len : 2 ≤ p.length := by
     by_contra hc

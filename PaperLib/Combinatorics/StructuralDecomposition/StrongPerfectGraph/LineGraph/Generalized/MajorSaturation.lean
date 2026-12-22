@@ -55,7 +55,7 @@ private theorem majorForLineGraph_of_majorForStripSystem
     (hRange : Set.range ι = branchVertices H)
     (hEdges : ∀ u v : U, J.Adj u v → E u v ∈ H.edgeSet)
     (hIncident : ∀ u : U,
-      incidentEdges H (ι u) = {e : Sym2 (Fin n) | ∃ v : U, J.Adj u v ∧ e = E u v})
+      H.incidenceSet (ι u) = {e : Sym2 (Fin n) | ∃ v : U, J.Adj u v ∧ e = E u v})
     (hEnd : ∀ u v : U, J.Adj u v → ∀ he : E u v ∈ H.edgeSet, ∀ s t : V,
       IsPathFrom G (R u v) s t → (↑(φ ⟨E u v, he⟩) : V) = s)
     {y : V} (hyStrip : MajorForStripSystem G J S N y) :
@@ -179,7 +179,7 @@ theorem saturatesStripSystem_of_major_anticomponent
     hDegenerate' YPrime hYPrime.2.1 X hX n H R hForms φ hMajor
   have hmissing : ∀ (z : U) (huz : J.Adj u z) (a b : V),
       IsPathFrom G (R u z) a b → a ∉ X →
-      E u z ∈ incidentEdges H (ι u) \
+      E u z ∈ H.incidenceSet (ι u) \
         {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet, (↑(φ ⟨e, he⟩) : V) ∈ X} := by
     intro z huz a b hPath haNotX
     refine ⟨by rw [hIncident u]; exact ⟨z, huz, rfl⟩, ?_⟩

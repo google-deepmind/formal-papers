@@ -8,6 +8,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
 public import PaperLib.Combinatorics.SimpleGraph.VertexCritical
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominantVertices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchExternalEdge
@@ -62,7 +63,7 @@ theorem rung_side_anticomplete_other_side {V W : Type*} [Finite W]
     intro heB
     apply htT'.1.2
     rw [hRset]
-    exact ⟨eₜ, eₜ.2, heB, heₜφ.symm⟩
+    exact ⟨eₜ, eₜ.property, heB, heₜφ.symm⟩
   have hline : H.lineGraph.Adj ⟨eₛ, heₛE⟩ eₜ := by
     apply φ.map_adj_iff.mp
     -- unfold the goal: the steps below need this form
@@ -73,18 +74,18 @@ theorem rung_side_anticomplete_other_side {V W : Type*} [Finite W]
   obtain ⟨-, w, hweₛ, hweₜ⟩ := hline
   have hwends :=
     external_edge_meets_branch_only_at_ends
-      hbranch hfrom heₛB eₜ.2 heₜB hweₜ hweₛ
+      hbranch hfrom heₛB eₜ.property heₜB hweₜ hweₛ
   have hne : s ≠ t := fun h => htT'.1.2 (h ▸ hsS'.1)
   rcases hwends with hw₁ | hw₂
   · subst w
     have hsN : s ∈ vertexStar G H K φ c₁ := ⟨eₛ, heₛE, ⟨heₛE, hweₛ⟩, hsφ⟩
-    have htN : t ∈ vertexStar G H K φ c₁ := ⟨eₜ, eₜ.2, ⟨eₜ.2, hweₜ⟩, heₜφ.symm⟩
+    have htN : t ∈ vertexStar G H K φ c₁ := ⟨eₜ, eₜ.property, ⟨eₜ.property, hweₜ⟩, heₜφ.symm⟩
     have hsX : s ∉ X := fun hsx => hsS'.2 (by rw [hX₁]; exact ⟨hsx, Or.inl hsN⟩)
     have htX : t ∉ X := fun htx => htT'.2 (by rw [hX₁]; exact ⟨htx, Or.inl htN⟩)
     exact hne (hsmall.1 ⟨hsN, hsX⟩ ⟨htN, htX⟩)
   · subst w
     have hsN : s ∈ vertexStar G H K φ c₂ := ⟨eₛ, heₛE, ⟨heₛE, hweₛ⟩, hsφ⟩
-    have htN : t ∈ vertexStar G H K φ c₂ := ⟨eₜ, eₜ.2, ⟨eₜ.2, hweₜ⟩, heₜφ.symm⟩
+    have htN : t ∈ vertexStar G H K φ c₂ := ⟨eₜ, eₜ.property, ⟨eₜ.property, hweₜ⟩, heₜφ.symm⟩
     have hsX : s ∉ X := fun hsx => hsS'.2 (by rw [hX₁]; exact ⟨hsx, Or.inr hsN⟩)
     have htX : t ∉ X := fun htx => htT'.2 (by rw [hX₁]; exact ⟨htx, Or.inr htN⟩)
     exact hne (hsmall.2 ⟨hsN, hsX⟩ ⟨htN, htX⟩)

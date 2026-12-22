@@ -125,7 +125,7 @@ private theorem extended_tail_path_properties {G : SimpleGraph V}
     IsPathFrom G Q z p ∧ (∀ v ∈ Q, v ∉ Y) ∧ (∀ v ∈ Q, v ∉ X ∪ {q}) ∧
       (∀ v ∈ Q, VertexComplete G v Y ↔ v = z ∨ v = p) := by
   classical
-  have hunmem : un ∈ u := mem_of_getLast?_eq_some hun
+  have hunmem : un ∈ u := List.mem_of_mem_getLast? hun
   have hyAanti : VertexAnticomplete G y A := fun v hv => hcon v (Or.inl hv)
   have hzPanti : VertexAnticomplete G z {v : V | v ∈ P} := fun v hv =>
     if hvun : v = un then hvun ▸ hzu un hunmem else hzA v (hPsub v hv hvun)
@@ -133,7 +133,7 @@ private theorem extended_tail_path_properties {G : SimpleGraph V}
   have hQpath : IsPathFrom G Q z p :=
     extended_tail_isPathFrom hAconn ha hb hab hzA hyAanti hpath huNonnil hun huAanti hP hPsub
   obtain ⟨S, hpre⟩ := huPre
-  obtain ⟨wlast, hTfrom, hwlastC, -⟩ := tail_exists_end hT
+  obtain ⟨wlast, hTfrom, hwlastC, -⟩ := IsTail.exists_end hT
   have hznotu : z ∉ u := fun h =>
     (List.nodup_cons.mp hpath.nodup).1 (List.mem_cons_of_mem _ h)
   have huNotYMem : ∀ v ∈ u, v ∉ Y := by
@@ -141,8 +141,9 @@ private theorem extended_tail_path_properties {G : SimpleGraph V}
     have hvT : v ∈ T := by rw [← hpre]; simp [hv]
     have hvz : v ≠ z := fun hvz => hznotu (hvz ▸ hv)
     by_cases hvw : v = wlast
-    · exact wheel_rim_notMem_hub (tail_isWheel hT) wlast hwlastC (hvw ▸ hvY)
-    · exact (tail_interior hT v ((mem_interior_iff_of_pathFrom hTfrom).mpr ⟨hvT, hvz, hvw⟩)).1 hvY
+    · exact IsWheel.notMem (IsTail.isWheel hT) wlast hwlastC (hvw ▸ hvY)
+    · exact (IsTail.interior_notMem hT v ((mem_interior_iff_of_pathFrom hTfrom).mpr ⟨hvT, hvz,
+        hvw⟩)).1 hvY
   obtain ⟨y', R', hTspec, -, -, -, -, -, -, -, -, -, hyNotY', hyNC'⟩ := tail_snd_spec hT
   have hyy : y = y' :=
     (by simpa only [List.cons.injEq, true_and] using hTshape.symm.trans hTspec : y = y' ∧ R = R').1
@@ -262,7 +263,7 @@ theorem not_vertexComplete_next_term [Finite V] {G : SimpleGraph V} (hG : InF8 G
   have ⟨huPre, huNonnil, huLast, huAanti, huNotY⟩ := hu
   let un := u.getLast huNonnil
   have hun : u.getLast? = some un := List.getLast?_eq_some_getLast huNonnil
-  have hunmem : un ∈ u := mem_of_getLast?_eq_some hun
+  have hunmem : un ∈ u := List.mem_of_mem_getLast? hun
   have hundata := huLast un (by simp [hun])
   let B : Set V := {w | VertexComplete G w Y}
   obtain ⟨p, ⟨hpA, hpY⟩, P, hP, hPpos, hPsub, hPunique⟩ :=
@@ -273,10 +274,10 @@ theorem not_vertexComplete_next_term [Finite V] {G : SimpleGraph V} (hG : InF8 G
     fun w hw hwp hwY => hwp ((hPunique w hw).mp hwY)
   have hPodd : Odd (pathLength P) :=
     odd_pathLength_from_segment_end hG hopt hT hTshape hA₀ hhub hu hun hP hPunion hpY hPnc
-  have hw : IsWheel G C Y := tail_isWheel hT
+  have hw : IsWheel G C Y := IsTail.isWheel hT
   have ⟨⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
-  have hYne : Y.Nonempty := wheel_hub_nonempty hw
-  have hYanti : AnticonnectedSet G Y := wheel_hub_anticonnected hw
+  have hYne : Y.Nonempty := IsWheel.nonempty hw
+  have hYanti : AnticonnectedSet G Y := IsWheel.anticonnected hw
   obtain ⟨hQpath, hQNotY, hQNotXq, hYunique⟩ :=
     extended_tail_path_properties hT hTshape hAconn (hA₀sub ha) (hA₀sub hb) hab hzA hcon
       hqYy hzXq hzYy hyX hAY hpath hzu huPre huNonnil hun huAanti huNotY hP hPsub hpY hPnc

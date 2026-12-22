@@ -47,7 +47,7 @@ theorem knotAppearanceData_of_dictionary {V W : Type*} [Finite W] {G : SimpleGra
     (hsub : IsBipartiteSubdivision (⊤ : SimpleGraph (Fin 4)) H)
     (hdeg : DegenerateK4Appearance H)
     (hN : ∀ c : W, N c = {v : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
-      e ∈ incidentEdges H c ∧ v = (↑(φ ⟨e, he⟩) : V)})
+      e ∈ H.incidenceSet c ∧ v = (↑(φ ⟨e, he⟩) : V)})
     (hnd : [c₁, c₂, c₃, c₄].Nodup)
     (h12 : H.Adj c₁ c₂) (h23 : H.Adj c₂ c₃) (h34 : H.Adj c₃ c₄) (h41 : H.Adj c₄ c₁)
     (hbv : branchVertices H = ({c₁, c₂, c₃, c₄} : Set W))
@@ -102,14 +102,14 @@ theorem knotAppearanceData_of_dictionary {V W : Type*} [Finite W] {G : SimpleGra
     · rintro ⟨e, he, hec, rfl⟩
       refine ⟨Sym2.map ψ e, map_mem_edgeSet ψ e he, ?_,
           ?_⟩
-      · have h := (mem_incidentEdges_map ψ (ψ.symm c)
+      · have h := (mem_incidenceSet_map ψ (ψ.symm c)
             e).mpr hec
         rwa [RelIso.apply_symm_apply] at h
       · exact (hedge e he).symm
     · rintro ⟨e', he', hec', rfl⟩
       refine ⟨Sym2.map ψ.symm e', map_mem_edgeSet ψ.symm
           e' he', ?_, ?_⟩
-      · refine (mem_incidentEdges_map ψ (ψ.symm c) _).mp
+      · refine (mem_incidenceSet_map ψ (ψ.symm c) _).mp
             ?_
         rw [sym2_map_symm' ψ, RelIso.apply_symm_apply]
         exact hec'

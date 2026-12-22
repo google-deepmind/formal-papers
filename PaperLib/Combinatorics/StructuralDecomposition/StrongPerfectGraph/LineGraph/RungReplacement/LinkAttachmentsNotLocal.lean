@@ -50,7 +50,7 @@ private theorem branchVertex_on_branch_edge_is_end {W : Type*} {H : SimpleGraph 
       exact List.getElem_mem _
     · rw [h₁]
       exact List.getElem_mem _
-  have hvint : v ∉ trackInterior B := fun hint => hbranch.2.1 v hint hv
+  have hvint : v ∉ interior B := fun hint => hbranch.2.1 v hint hv
   exact mem_ends_of_mem
     hfrom.head?_eq hfrom.getLast?_eq hvB hvint
 
@@ -62,7 +62,7 @@ theorem link_attachments_not_local {V U W : Type*} [Finite U]
     (H : SimpleGraph W) (K : Set V)
     (φ : H.lineGraph ≃g G.induce K) (happ : IsAppearance G J H K)
     (B : List W) (c₁ c₂ : W) (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
-    (hlen : 3 ≤ trackLength B)
+    (hlen : 3 ≤ pathLength B)
     (X X₁ Rset S T : Set V)
     (hRset : Rset = {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
       e ∈ trackEdges B ∧ x = (↑(φ ⟨e, he⟩) : V)})
@@ -96,9 +96,9 @@ theorem link_attachments_not_local {V U W : Type*} [Finite U]
     intro heB
     apply htT'.1.2
     rw [hRset]
-    exact ⟨eₜ, eₜ.2, heB, heₜφ.symm⟩
+    exact ⟨eₜ, eₜ.property, heB, heₜφ.symm⟩
   have heₜA : (eₜ : Sym2 W) ∈ A := by
-    refine ⟨eₜ.2, ?_⟩
+    refine ⟨eₜ.property, ?_⟩
     rw [heₜφ]
     exact ⟨htT'.1.1, fₜ, hfₜF, htfₜ⟩
   have hst : s ≠ t := by
@@ -113,13 +113,13 @@ theorem link_attachments_not_local {V U W : Type*} [Finite U]
     rcases branchVertex_on_branch_edge_is_end hbranch hfrom heₛB heₛv.2 hv with hv₁ | hv₂
     · subst v
       have hsN : s ∈ vertexStar G H K φ c₁ := ⟨eₛ, heₛE, heₛv, hsφ⟩
-      have htN : t ∈ vertexStar G H K φ c₁ := ⟨eₜ, eₜ.2, heₜv, heₜφ.symm⟩
+      have htN : t ∈ vertexStar G H K φ c₁ := ⟨eₜ, eₜ.property, heₜv, heₜφ.symm⟩
       have hsX : s ∉ X := fun hsx => hsS'.2 (by rw [hX₁]; exact ⟨hsx, Or.inl hsN⟩)
       have htX : t ∉ X := fun htx => htT'.2 (by rw [hX₁]; exact ⟨htx, Or.inl htN⟩)
       exact hst (hsmall.1 ⟨hsN, hsX⟩ ⟨htN, htX⟩)
     · subst v
       have hsN : s ∈ vertexStar G H K φ c₂ := ⟨eₛ, heₛE, heₛv, hsφ⟩
-      have htN : t ∈ vertexStar G H K φ c₂ := ⟨eₜ, eₜ.2, heₜv, heₜφ.symm⟩
+      have htN : t ∈ vertexStar G H K φ c₂ := ⟨eₜ, eₜ.property, heₜv, heₜφ.symm⟩
       have hsX : s ∉ X := fun hsx => hsS'.2 (by rw [hX₁]; exact ⟨hsx, Or.inr hsN⟩)
       have htX : t ∉ X := fun htx => htT'.2 (by rw [hX₁]; exact ⟨htx, Or.inr htN⟩)
       exact hst (hsmall.2 ⟨hsN, hsX⟩ ⟨htN, htX⟩)
@@ -127,7 +127,7 @@ theorem link_attachments_not_local {V U W : Type*} [Finite U]
     obtain ⟨ι, R, hι, htrack, hlenR, hrev, hdisj, hnew, hcover, hedges⟩ := hsub
     have hdeg : ∀ u : U, 3 ≤ (J.neighborSet u).ncard :=
       three_le_degree_of_three_connected J hJ
-    have hBlen : 2 ≤ B.length := by simp only [trackLength] at hlen; omega
+    have hBlen : 2 ≤ B.length := by simp only [pathLength] at hlen; omega
     have hqlen : 2 ≤ q.length := by
       obtain ⟨i, hi, -⟩ := hAq heₛA
       omega

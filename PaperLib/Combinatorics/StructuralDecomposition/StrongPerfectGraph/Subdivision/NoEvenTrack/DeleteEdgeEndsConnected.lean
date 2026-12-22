@@ -8,15 +8,14 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchFreeSide
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchVerticesReachable
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.NoCrossTrack
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Deleting the ends of an edge
@@ -86,12 +85,12 @@ private theorem closed_set_has_branch [Finite W] (H : SimpleGraph W)
   obtain ⟨n, J, hJ, hsub⟩ := hc3
   obtain ⟨ι, T, hS⟩ := hsub
   obtain ⟨z, hz⟩ := hne
-  obtain ⟨a, b, hab, hzint⟩ : ∃ a b, J.Adj a b ∧ z ∈ trackInterior (T a b) := by
+  obtain ⟨a, b, hab, hzint⟩ : ∃ a b, J.Adj a b ∧ z ∈ interior (T a b) := by
     rcases hS.cover z with ⟨a, rfl⟩ | h
     · exact (hnb _ hz (by rw [branch_eq_range hJ hS]; exact ⟨a, rfl⟩)).elim
     · exact h
   obtain ⟨k, hk, hkz⟩ :=
-    (mem_trackInterior_iff (T a b) z).mp hzint
+    (mem_interior_iff_exists_getElem_succ (T a b) z).mp hzint
   obtain ⟨i, j, hi, hj, hik, hkj, his, hjs⟩ :=
     separator_hits_both_sides hJ hS {u, v} E hES hcl hnb hab hk (hkz ▸ hz)
   obtain ⟨⟨-, hnd, -⟩, -, -⟩ := hS.track a b hab
@@ -125,8 +124,8 @@ theorem connected_compl_edge [Finite W] (H : SimpleGraph W) (hc3 : CyclicallyThr
       ⟨x, ReachableIn.refl hx⟩ hES hcl
     exact ⟨b, hbb, hb⟩
   intro x y
-  obtain ⟨a, ha, hxa⟩ := hreach x x.2
-  obtain ⟨b, hb, hyb⟩ := hreach y y.2
+  obtain ⟨a, ha, hxa⟩ := hreach x x.property
+  obtain ⟨b, hb, hyb⟩ := hreach y y.property
   have hab := branch_reachableIn_compl_pair
     hc3 ha hb hxa.mem_right hyb.mem_right
   exact (hxa.trans (hab.trans hyb.symm)).choose_spec.choose_spec

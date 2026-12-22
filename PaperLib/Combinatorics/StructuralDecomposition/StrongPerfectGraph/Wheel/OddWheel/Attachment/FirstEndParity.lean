@@ -8,6 +8,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.Attachment.MixedFirstAttachments
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.Attachment.PathConfiguration
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ExtremalChoice
@@ -21,13 +22,11 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Roussel
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.VertexOntoTriangle
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.CompleteEdgeParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.Attachment.CompleteEdgeCount
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.Attachment.MixedFirstAttachments
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.Attachment.NotBothMixed
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.Attachment.PathEndNeighbours
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.Attachment.RimIndexing
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.Attachment.TransitionArcs
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The first end sees one parity class
@@ -192,7 +191,7 @@ private theorem FirstEndCtx.hCY (_ctx : FirstEndCtx h hs D S hpos) : ∀ z ∈ C
 
 /-- The reoriented rim `D` has length at least six. -/
 private theorem FirstEndCtx.hD6 (ctx : FirstEndCtx h hs D S hpos) : 6 ≤ D.length := by
-  have : 6 ≤ C.length := h.isWheel.six_le_holeLength
+  have : 6 ≤ C.length := h.isWheel.six_le_length
   have := ctx.hDn
   omega
 
@@ -275,10 +274,10 @@ private theorem FirstEndCtx.exists_fk_nbr_outside_edge (ctx : FirstEndCtx h hs D
       · exact hup
     rcases hall x₁ h.x₁_mem_rimAttachments with hx | hx <;>
       rcases hall x₂ h.x₂_mem_rimAttachments with hy | hy
-    · exact h.oppositeWheelParity.1 (hx.trans hy.symm)
+    · exact h.oppositeWheelParity.ne (hx.trans hy.symm)
     · exact h.not_adj (hx ▸ hy ▸ hs.adj_p₁_p₂)
     · exact h.not_adj (hx ▸ hy ▸ hs.adj_p₁_p₂.symm)
-    · exact h.oppositeWheelParity.1 (hx.trans hy.symm)
+    · exact h.oppositeWheelParity.ne (hx.trans hy.symm)
   obtain ⟨r₀i, hr₀il, hr₀ie⟩ := cyc_surj hpos ((ctx.hDC r₀).mpr hr₀C)
   have hr₀i2 : 2 ≤ r₀i := by
     by_contra hc
@@ -362,7 +361,7 @@ private theorem FirstEndCtx.false_of_unique_fk_nbr
   have heR := ctx.isBerge.even_of_isHoleList hright
   have heC := ctx.isBerge.even_of_isHoleList h.isWheel.isHoleList
   have hP4 := h.four_le_length; have hDn := ctx.hDn
-  simp only [holeLength, List.length_append, List.length_reverse, cycArc_length,
+  simp only [List.length_append, List.length_reverse, cycArc_length,
     ctx.hSlen] at heL heR heC
   obtain ⟨a, ha⟩ := heL; obtain ⟨b, hb⟩ := heR; obtain ⟨c, hc⟩ := heC
   omega
@@ -930,7 +929,7 @@ private theorem FirstEndCtx.exists_mid_fk_nbr [Finite V]
       (hu₀i2 ▸ hfku₀i) (hjlast ▸ hfkj) hfkA₀ hfkA₀int
   have hDeven : Even D.length := ctx.hDn ▸ ctx.isBerge.even_of_isHoleList h.isWheel.isHoleList
   have hevenlen := ctx.isBerge.even_of_isHoleList hoddHole
-  simp only [holeLength, List.length_cons, hA₀len] at hevenlen
+  simp only [List.length_cons, hA₀len] at hevenlen
   obtain ⟨m, hm⟩ := hDeven; obtain ⟨b, hb⟩ := hevenlen; omega
 
 /-! ### Closest middle pair and the final odd-path contradiction -/

@@ -90,9 +90,9 @@ private theorem covering_rung {A C B : Set V} (hS : IsStrip G (A, C, B))
   have hbb : b' = b := Option.some.inj (hP'.2.2.symm.trans hPend.2.2)
   subst a'; subst b'
   have hp : IsSRung G (A, C, B) P := ⟨a, b, hPend, ha', hb', htail, hlast, hint⟩
-  have hsout := hout s (mem_of_getLast?_eq_some hR.2.2)
+  have hsout := hout s (List.mem_of_mem_getLast? hR.2.2)
   have hPtail : P.tail ≠ [] := by
-    have hbP := mem_of_getLast?_eq_some hPend.2.2
+    have hbP := List.mem_of_mem_getLast? hPend.2.2
     have hba : b ≠ a := fun h => Set.disjoint_left.mp hS.1 (h ▸ ha') hb'
     have hbTail := (mem_tail hPend).mpr ⟨hbP, hba⟩
     intro hnil
@@ -105,7 +105,7 @@ private theorem covering_rung {A C B : Set V} (hS : IsStrip G (A, C, B))
     connectedSet_setOf_mem_of_isPathList
       (by simpa only [List.drop_one] using isPathList_drop hPend.1 hlen)
   have hbTail : b ∈ P.tail := (mem_tail hPend).mpr
-    ⟨mem_of_getLast?_eq_some hPend.2.2, fun h => Set.disjoint_left.mp hS.1 (h ▸ ha') hb'⟩
+    ⟨List.mem_of_mem_getLast? hPend.2.2, fun h => Set.disjoint_left.mp hS.1 (h ▸ ha') hb'⟩
   obtain ⟨t, ht, Q, hQ, hQpos, hQmem, hQB⟩ :=
     exists_path_to_first_target G
       {v | v ∈ P.tail} B s hconn
@@ -176,7 +176,7 @@ private theorem strip_add_one_end {A C B : Set V} (hS : IsStrip G (A, C, B))
     IsStrip G (insert r A, C ∪ ({v | v ∈ R} \ {r}), B) := by
   classical
   obtain ⟨hdAB, hdAC, hdBC, -, hBne, hcov⟩ := id hS
-  have hrout := hout r (mem_of_head?_eq_some hR.2.1)
+  have hrout := hout r (List.mem_of_mem_head? hR.2.1)
   obtain ⟨Q, hQ, hRQ⟩ := covering_rung hS hP hPend hR hout hattach hanti
   refine ⟨Set.disjoint_left.mpr ?_, Set.disjoint_left.mpr ?_, Set.disjoint_left.mpr ?_,
     ⟨r, Or.inl rfl⟩, hBne, ?_⟩
@@ -205,7 +205,7 @@ private theorem strip_add_one_end {A C B : Set V} (hS : IsStrip G (A, C, B))
       · exact hwA
     · refine ⟨Q, hQ, hRQ v ?_⟩
       rcases hv with ((heq | hvA) | hvB) | (hvC | hvR)
-      · exact heq ▸ mem_of_head?_eq_some hR.2.1
+      · exact heq ▸ List.mem_of_mem_head? hR.2.1
       · exact (hvold (Or.inl (Or.inl hvA))).elim
       · exact (hvold (Or.inl (Or.inr hvB))).elim
       · exact (hvold (Or.inr hvC)).elim
@@ -237,7 +237,7 @@ theorem false_of_path_copying_one_rung_end {m n : ℕ}
   have hvertices : stripVertices S₀ = stripVertices (S i) := by
     rcases hor with h | h
     · rw [h]
-    · rw [h, stripVertices_reverseStrip_eq]
+    · rw [h, stripVertices_reverseStrip]
   obtain ⟨A, C, B⟩ := S₀
   have haA : a ∈ A := by
     obtain ⟨a', b', hp', ha, _⟩ := hP
@@ -261,7 +261,7 @@ theorem false_of_path_copying_one_rung_end {m n : ℕ}
   have hcopyC : ∀ j v, v ∈ U.2.1 → v ∈ C ∨ VertexAnticomplete G v (stripVertices (T j)) :=
     fun j _ hv => hv.imp id (fun h => hantiT j h)
   apply false_of_larger_strip_of_maximal hG hmax hF i hantiS (A, C, B) U hor hU
-    (r := r) (hrF := hRF r (mem_of_head?_eq_some hR.2.1))
+    (r := r) (hrF := hRF r (List.mem_of_mem_head? hR.2.1))
   · intro v hv
     rcases hv with (hvA | hvB) | hvC
     · exact Or.inl (Or.inl (Or.inr hvA))
@@ -269,7 +269,7 @@ theorem false_of_path_copying_one_rung_end {m n : ℕ}
     · exact Or.inr (Or.inl hvC)
   · intro v hv
     rcases hv with ((heq | hvA) | hvB) | (hvC | hvR)
-    · exact Or.inr (heq ▸ hRF r (mem_of_head?_eq_some hR.2.1))
+    · exact Or.inr (heq ▸ hRF r (List.mem_of_mem_head? hR.2.1))
     · exact Or.inl (Or.inl (Or.inl hvA))
     · exact Or.inl (Or.inl (Or.inr hvB))
     · exact Or.inl (Or.inr hvC)

@@ -17,7 +17,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.O
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.Attachment.TrackPairs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.ParityFunction
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # One end of the path has one neighbour on the hole
@@ -220,7 +219,7 @@ private theorem false_of_short_attaching_path_two_yEdges [Finite V] {G : SimpleG
     ⟨isPathList_pair hrE.1, rfl, rfl⟩ (by simp) hQS hRS hQRd hQatt hRatt hQRss
     hSnotY hQY hRY hSnc hQpair hqE.1 hRpair hrE.1
     (by rw [hSshort]; exact ⟨2, rfl⟩) (by rw [hSshort]; exact ⟨2, rfl⟩)
-    (fun _ _ _ h11 h22 => no_square_on_long_hole hC hw.six_le_holeLength
+    (fun _ _ _ h11 h22 => no_square_on_long_hole hC hw.six_le_length
       (hZ₁C q₁ hq₁) (hZ₂C q₂ hq₂) (hZ₁C r₁ hr₁) (hZ₂C r₂ hr₂)
       hq₁r₂ hq₂r₁ hqE.1 hrE.1 h11 h22)
 
@@ -248,7 +247,7 @@ private theorem false_of_short_attaching_path_covering_YComplete [Finite V] {G :
   have hCY := hw.notMem
   by_cases hfour : 4 ≤ (yEdges G Y C).ncard
   · obtain ⟨a, b, c, d, haC, hbC, hcC, hdC, hab, hcd, hanti⟩ :=
-      four_yEdges_give_anticomplete_pair hC hp hw.six_le_holeLength hfour
+      four_yEdges_give_anticomplete_pair hC hp hw.six_le_length hfour
     obtain ⟨q₁, q₂, hq₁, hq₂, hqE, hqo⟩ := orient_yComplete_edge hZ₁C hZ₂C hZ₁ne hZ₂ne hπ2 hstep
       hπcross hall hZ₁def hZ₂def haC hbC hab
     obtain ⟨r₁, r₂, hr₁, hr₂, hrE, hro⟩ := orient_yComplete_edge hZ₁C hZ₂C hZ₁ne hZ₂ne hπ2 hstep
@@ -312,7 +311,7 @@ private theorem attaching_slice_setup [Finite V] {G : SimpleGraph V} {C P : List
     have hx₂ := hall x₂ h.x₂_mem_rimAttachments
     exact h.not_hasOppositeParityPair_and_hasNonadjacentPair₂
       ⟨⟨x₁, hx₁, x₂, hx₂, h.oppositeWheelParity⟩,
-        ⟨x₁, hx₁, x₂, hx₂, h.oppositeWheelParity.1, h.not_adj⟩⟩
+        ⟨x₁, hx₁, x₂, hx₂, h.oppositeWheelParity.ne, h.not_adj⟩⟩
   have hZ₂nonempty : Z₂.Nonempty := by
     by_contra hne
     rw [Set.not_nonempty_iff_eq_empty] at hne
@@ -323,7 +322,7 @@ private theorem attaching_slice_setup [Finite V] {G : SimpleGraph V} {C P : List
     have hx₂ := hall x₂ h.x₂_mem_rimAttachments
     exact h.not_hasOppositeParityPair_and_hasNonadjacentPair₁
       ⟨⟨x₁, hx₁, x₂, hx₂, h.oppositeWheelParity⟩,
-        ⟨x₁, hx₁, x₂, hx₂, h.oppositeWheelParity.1, h.not_adj⟩⟩
+        ⟨x₁, hx₁, x₂, hx₂, h.oppositeWheelParity.ne, h.not_adj⟩⟩
   have hZ₁two : 2 ≤ Z₁.ncard := by
     have := (Set.ncard_pos (Set.toFinite Z₁)).mpr hZ₁nonempty
     have hn : Z₁.ncard ≠ 1 := hZ₁ne
@@ -405,7 +404,7 @@ theorem single_neighbour_end_of_odd_wheel [Finite V] (G : SimpleGraph V) : Singl
   have hR2 : 2 ≤ R.length := by rw [hRlen]; omega
   have hQRnat := separated_arcs_adj_iff hC hp hs.2.1 hsep₁ hsep₂
   have hdisjNat := separated_arcs_disjoint hC hp hs.2.1 hsep₁ hsep₂
-  have hshortNat := separated_short_not_both hC hp h.isWheel.six_le_holeLength hsep₁ hsep₂
+  have hshortNat := separated_short_not_both hC hp h.isWheel.six_le_length hsep₁ hsep₂
   have hfinal : S.length = 2 →
       (∀ w : V, VertexComplete G w Y → ∃ z ∈ ([f₁, fk] : List V), G.Adj w z) → False :=
     fun hSshort hall => false_of_short_attaching_path_covering_YComplete h.inF6 h.isWheel hp

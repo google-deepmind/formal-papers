@@ -9,9 +9,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchExternalEdge
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.SubdivisionBranchFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.RungEnds
-import Cslib.Tactic.Membership
 
 /-!
 # The third edge at a degree-three junction
@@ -42,19 +42,19 @@ theorem third_edge_at_degree_three_junction
     {X : Set (Sym2 (Fin n))} {b b₁ b₃ v : Fin n}
     {B₃ : List (Fin n)} {e₃ d₁ d₂ : Sym2 (Fin n)}
     (hB₃ : IsBranch H B₃) (hfrom₃ : IsTrackFrom H B₃ b b₃)
-    (hB₃pos : 1 ≤ trackLength B₃) (he₃B₃ : e₃ ∈ trackEdges B₃)
-    (he₃ : e₃ ∈ incidentEdges H b) (hbb₃ : b ≠ b₃)
+    (hB₃pos : 1 ≤ pathLength B₃) (he₃B₃ : e₃ ∈ trackEdges B₃)
+    (he₃ : e₃ ∈ H.incidenceSet b) (hbb₃ : b ≠ b₃)
     (h01 : H.Adj b b₁) (h1v : H.Adj b₁ v)
     (hvb : v ≠ b) (hvb₃ : v ≠ b₃)
     (hvdeg : (H.neighborSet v).ncard = 3)
     (hd₁d₂ : d₁ ≠ d₂)
-    (hother : ∀ g ∈ incidentEdges H v, g ≠ d₁ → g ≠ d₂ → g ∈ X ∧ MeetEdges g e₃) :
-    s(v, b₃) ∈ incidentEdges H v ∧ s(v, b₃) ≠ d₁ ∧ s(v, b₃) ≠ d₂ ∧
-      s(v, b₃) ∈ X ∧ e₃ = s(b, b₃) ∧ trackLength B₃ = 1 := by
+    (hother : ∀ g ∈ H.incidenceSet v, g ≠ d₁ → g ≠ d₂ → g ∈ X ∧ MeetEdges g e₃) :
+    s(v, b₃) ∈ H.incidenceSet v ∧ s(v, b₃) ≠ d₁ ∧ s(v, b₃) ≠ d₂ ∧
+      s(v, b₃) ∈ X ∧ e₃ = s(b, b₃) ∧ pathLength B₃ = 1 := by
   classical
-  obtain ⟨g, hg, hg₁, hg₂⟩ : ∃ g ∈ incidentEdges H v, g ≠ d₁ ∧ g ≠ d₂ := by
+  obtain ⟨g, hg, hg₁, hg₂⟩ : ∃ g ∈ H.incidenceSet v, g ≠ d₁ ∧ g ≠ d₂ := by
     by_contra hn
-    have hs : incidentEdges H v ⊆ ({d₁, d₂} : Set (Sym2 (Fin n))) := by
+    have hs : H.incidenceSet v ⊆ ({d₁, d₂} : Set (Sym2 (Fin n))) := by
       intro e he
       by_cases h₁ : e = d₁
       · simp [h₁]
@@ -62,7 +62,7 @@ theorem third_edge_at_degree_three_junction
       · simp [h₂]
       exact False.elim (hn ⟨e, he, h₁, h₂⟩)
     have hle := Set.ncard_le_ncard hs (Set.toFinite _)
-    rw [incidentEdges_ncard, hvdeg, Set.ncard_pair hd₁d₂] at hle
+    rw [incidenceSet_ncard, hvdeg, Set.ncard_pair hd₁d₂] at hle
     omega
   obtain ⟨hgX, hmeet⟩ := hother g hg hg₁ hg₂
   have hvV : v ∈ branchVertices H := by rw [mem_branchVertices_iff]; omega
@@ -70,7 +70,7 @@ theorem third_edge_at_degree_three_junction
     branch_edge_avoids_other_branchVertex hB₃ hfrom₃ h hvV hvb hvb₃ hg.2
   obtain ⟨w, hwg, hwe⟩ := exists_common_end hmeet
   have hwb₃ : w = b₃ := by
-    rcases external_edge_meets_branch_at_end hB₃ hfrom₃ he₃B₃ hg.1 hgB hwg hwe with hw | hw
+    rcases external_edge_meets_branch_only_at_ends hB₃ hfrom₃ he₃B₃ hg.1 hgB hwg hwe with hw | hw
     · have heq : g = s(b, v) := eq_sym2_of_mem_mem hvb.symm (hw ▸ hwg) hg.2
       exact False.elim (no_triangle_of_bipartite hsub.2 h01 h1v
         (H.mem_edgeSet.mp (heq ▸ hg.1)))

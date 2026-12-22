@@ -10,7 +10,6 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import Mathlib.Order.CompletePartialOrder
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompletePair.OddAntiholeCase
@@ -78,8 +77,8 @@ theorem paths_or_antipaths_of_complete_pair [Finite V] (G : SimpleGraph V) (hG :
   classical
   have hpX : ∀ w ∈ p, w ∉ X := fun w hw hc => hpXY w hw (Or.inl hc)
   have hplen : p.length = pathLength p + 1 := length_eq_pathLength_add_one hp
-  -- `Odd (holeLength [a,b,c,d,e])`, used for the `C₅` reindexing below.
-  have hodd5 : ∀ a b c d e : V ⊕ Unit, Odd (holeLength [a, b, c, d, e]) := by
+  -- The list `[a, b, c, d, e]` has odd length. This is used for the `C₅` reindexing below.
+  have hodd5 : ∀ a b c d e : V ⊕ Unit, Odd [a, b, c, d, e].length := by
     intro a b c d e
     exact ⟨2, rfl⟩
   have hfirst :
@@ -107,19 +106,19 @@ theorem paths_or_antipaths_of_complete_pair [Finite V] (G : SimpleGraph V) (hG :
             heven hB⟩
       · -- the auxiliary graph is not Berge
         have hB' : ¬ ((∀ c : List (V ⊕ Unit), IsHoleList (completePairAuxGraph G p X pn) c →
-              Even (holeLength c)) ∧
+              Even c.length) ∧
             (∀ c : List (V ⊕ Unit), IsHoleList (completePairAuxGraph G p X pn)ᶜ c →
-              Even (holeLength c))) :=
+              Even c.length)) :=
           fun h => hB (PaperLib.SimpleGraph.isBerge_iff_forall_isHoleList.mpr h)
         rcases not_and_or.mp hB' with hno | hno
         · -- `G₀` has an odd hole `C`
           obtain ⟨C, hCimp⟩ := not_forall.mp hno
           rw [Classical.not_imp] at hCimp
           obtain ⟨hC, hCne⟩ := hCimp
-          have hCodd : Odd (holeLength C) := Nat.not_even_iff_odd.mp hCne
-          have hC4 : 4 ≤ holeLength C := hC.four_le_length
+          have hCodd : Odd C.length := Nat.not_even_iff_odd.mp hCne
+          have hC4 : 4 ≤ C.length := hC.four_le_length
           obtain ⟨k, hk⟩ := hCodd
-          rcases (by omega : holeLength C = 5 ∨ 7 ≤ holeLength C) with h5 | h7
+          rcases (by omega : C.length = 5 ∨ 7 ≤ C.length) with h5 | h7
           · -- an odd hole of length five is also an odd antihole
             exact absurd (false_of_odd_antihole_auxGraph hG hXY hXa hYa hcompl hp hpXY h4
               hhead hlast hXuniq hYuniq

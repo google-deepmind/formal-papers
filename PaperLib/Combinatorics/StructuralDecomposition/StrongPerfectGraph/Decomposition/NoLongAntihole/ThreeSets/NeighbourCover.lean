@@ -18,7 +18,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.NoLongAntihole.TriangleOnHole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A connected set seen by two of three complete sets
@@ -142,19 +141,6 @@ private theorem exists_antipath_length_four {G : SimpleGraph V} {R : List V}
     isPathList_slice hR (by omega) (by omega), ?_⟩
   rw [pathLength.eq_1,
     length_slice R (i := 0) (j := 4) (by omega) (by omega)]
-
-/-- A path whose two ends differ has at least two vertices. -/
-private theorem two_le_length_of_ends_ne {G : SimpleGraph V} {p : List V} {u v : V}
-    (hp : IsPathFrom G p u v) (huv : u ≠ v) : 2 ≤ p.length := by
-  by_contra hlt
-  have h1 : p.length = 1 := by
-    have := path_length_pos hp.1
-    omega
-  obtain ⟨x, hx⟩ := List.length_eq_one_iff.mp h1
-  rw [hx] at hp
-  have h2 : x = u := by simpa using hp.2.1
-  have h3 : x = v := by simpa using hp.2.2
-  exact huv (h2.symm.trans h3)
 
 /-! ### The two halves of the proof -/
 
@@ -362,7 +348,7 @@ private theorem adj_ends_of_unique_nbrs [Finite V] {G : SimpleGraph V} (hG : InF
     (c13 hx₁A hx₃C).symm (c23 hx₂B hx₃C).symm hadj_x₁x₂
   have hplen1 : pathLength p = 1 := by
     have h := hkey.1
-    rw [holeLength_cons_cons x₁ x₂ hpne] at h
+    rw [length_cons_cons_eq_pathLength_add_three x₁ x₂ hpne] at h
     omega
   exact isPathFrom_ends_adj_of_length_one hp hplen1
 
@@ -657,7 +643,7 @@ private theorem case_B_nadj_branch [Finite V] {G : SimpleGraph V} (hG : InF11 G)
     (x₂ :: (x₁ :: (P.reverse ++ [x₁']))) hhole x₃ x₁ x₂ hx₃nin (by simp) List.mem_cons_self
     (c13 hx₁A hx₃C).symm (c23 hx₂B hx₃C).symm (c12 hx₁A hx₂B)
   have hlen4 := hkey.1
-  rw [holeLength_cons x₂ (List.cons_ne_nil _ _),
+  rw [length_cons_eq_pathLength_add_two x₂ (List.cons_ne_nil _ _),
     pathLength_cons_append_singleton, List.length_reverse] at hlen4
   omega
 

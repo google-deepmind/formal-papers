@@ -13,7 +13,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import Mathlib.Logic.Equiv.PartialEquiv
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # No mixed four-cycle in the odd case
@@ -178,9 +177,9 @@ private theorem third_edge_mem_completeEdges {n : ℕ} {H : SimpleGraph (Fin n)}
     (hsat₁ : SaturatesLineGraph H (completeEdges G H K φ Y ∪ extraEdges G H K φ Y y₁))
     (hsat₂ : SaturatesLineGraph H (completeEdges G H K φ Y ∪ extraEdges G H K φ Y y₂)) :
     s(v, t) ∈ completeEdges G H K φ Y := by
-  have hincF : s(v, t) ∈ incidentEdges H v := ⟨heF, by simp⟩
-  have hinc₁ : s(u, v) ∈ incidentEdges H v := ⟨he₁, by simp⟩
-  have hinc₂ : s(v, w) ∈ incidentEdges H v := ⟨he₂, by simp⟩
+  have hincF : s(v, t) ∈ H.incidenceSet v := ⟨heF, by simp⟩
+  have hinc₁ : s(u, v) ∈ H.incidenceSet v := ⟨he₁, by simp⟩
+  have hinc₂ : s(v, w) ∈ H.incidenceSet v := ⟨he₂, by simp⟩
   have hFX₁ : s(v, t) ∈ completeEdges G H K φ Y ∪ extraEdges G H K φ Y y₁ := by
     by_contra hcon
     refine hFne₂ (hsat₁ v hbv ⟨hincF, hcon⟩ ⟨hinc₂, ?_⟩)
@@ -343,8 +342,8 @@ theorem no_mixed_four_cycle_of_odd_antipath
   have hnadj₂ : ¬ G.Adj z₂ y₂ := not_adj_of_mem_extraEdges hX₂
   have hy₁Y : y₁ ∈ Y := (hQY y₁).mp (List.mem_of_mem_head? hQ.head?_eq)
   have hy₂Y : y₂ ∈ Y := (hQY y₂).mp (List.mem_of_mem_getLast? hQ.getLast?_eq)
-  have hz₁ny₁ : z₁ ≠ y₁ := fun h => (hYmajor y₁ hy₁Y).1 (h ▸ (φ ⟨s(u, v), he₁'⟩).2)
-  have hz₂ny₂ : z₂ ≠ y₂ := fun h => (hYmajor y₂ hy₂Y).1 (h ▸ (φ ⟨s(v, w), he₂'⟩).2)
+  have hz₁ny₁ : z₁ ≠ y₁ := fun h => (hYmajor y₁ hy₁Y).1 (h ▸ (φ ⟨s(u, v), he₁'⟩).property)
+  have hz₂ny₂ : z₂ ≠ y₂ := fun h => (hYmajor y₂ hy₂Y).1 (h ▸ (φ ⟨s(v, w), he₂'⟩).property)
   have hRpath : IsPathFrom Gᶜ [z₂, z₄, zf, z₃, z₁] z₂ z₁ :=
     isPathFrom_five_antipath φ huv hvw hwx hxu huw hvx hvt.ne htu htw htx he₁' he₂' he₃' he₄' heF'
   have hdisjQ : ∀ q ∈ Q, q ∉ [z₂, z₄, zf, z₃, z₁] := by
@@ -363,7 +362,7 @@ theorem no_mixed_four_cycle_of_odd_antipath
   have hhole : IsHoleList Gᶜ (Q ++ [z₂, z₄, zf, z₃, z₁]) :=
     glue_hole hQ hRpath hdisjQ hcross (by simp only [List.length_cons, List.length_nil]; omega)
   have heven := hG.even_of_isHoleList_compl hhole
-  simp only [holeLength, List.length_append, List.length_cons, List.length_nil] at heven
+  simp only [List.length_append, List.length_cons, List.length_nil] at heven
   rw [Nat.even_iff] at heven
   rw [pathLength, Nat.odd_iff] at hQodd
   omega

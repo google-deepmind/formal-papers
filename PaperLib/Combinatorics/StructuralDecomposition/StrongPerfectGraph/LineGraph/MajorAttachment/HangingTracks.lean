@@ -19,7 +19,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivi
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import Mathlib.Logic.Equiv.PartialEquiv
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Hanging edges on a track
@@ -46,24 +45,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
-
-/-- Equal indices give equal entries of a list. -/
-theorem geq {α : Type*} (l : List α) {i j : ℕ} (h : i = j) (hi : i < l.length)
-    (hj : j < l.length) : l[i]'hi = l[j]'hj := by subst h; rfl
-
-/-- If the head of `l` is `a`, then the first entry of `l` is `a`. -/
-theorem head_getElem {α : Type*} {l : List α} {a : α} (h : l.head? = some a)
-    (h0 : 0 < l.length) : l[0]'h0 = a := by
-  cases l with
-  | nil => simp at h0
-  | cons x t => simpa using h
-
-/-- If the last element of `l` is `a`, then the entry of `l` at position `l.length - 1` is `a`. -/
-theorem last_getElem {α : Type*} {l : List α} {a : α} (h : l.getLast? = some a)
-    (h0 : 0 < l.length) : l[l.length - 1]'(by omega) = a := by
-  rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (show l.length - 1 < l.length by
-    omega)] at h
-  exact Option.some_inj.mp h
 
 /-- The edge set of a two-vertex track is the single edge joining its ends. -/
 theorem trackEdges_of_len_two {W : Type*} {D : SimpleGraph W} {q : List W} {x y : W}
@@ -146,8 +127,8 @@ theorem hang_edges {W : Type*} {D : SimpleGraph W} {B : List W} {x y u v : W}
   have hlen : (u :: (B ++ [v])).length = B.length + 2 := by
     simp only [List.length_cons, List.length_append, List.length_nil]
   have hpos : 0 < B.length := by omega
-  have hx : B[0]'hpos = x := head_getElem hB.head?_eq hpos
-  have hy : B[B.length - 1]'(by omega) = y := last_getElem hB.getLast?_eq hpos
+  have hx : B[0]'hpos = x := getElem_zero_of_head? hB.head?_eq hpos
+  have hy : B[B.length - 1]'(by omega) = y := getElem_last_of_getLast? hB.getLast?_eq hpos
   have hget : ∀ (k : ℕ) (hk : k < B.length) (hk' : k + 1 < (u :: (B ++ [v])).length),
       (u :: (B ++ [v]))[k + 1]'hk' = B[k]'hk := by
     intro k hk hk'
@@ -168,18 +149,19 @@ theorem hang_edges {W : Type*} {D : SimpleGraph W} {B : List W} {x y u v : W}
       have h := hget (B.length - 1) (show B.length - 1 < B.length by omega)
         (show (B.length - 1) + 1 < (u :: (B ++ [v])).length by omega)
       rw [hy] at h
-      rw [geq (u :: (B ++ [v]))
+      rw [getElem_eq_of_index_eq (u :: (B ++ [v]))
         (show (u :: (B ++ [v])).length - 2 = (B.length - 1) + 1 by omega) (by omega) (by omega)]
       exact h
     have e2 : (u :: (B ++ [v]))[(u :: (B ++ [v])).length - 1]'(by omega) = v := by
-      rw [geq (u :: (B ++ [v]))
+      rw [getElem_eq_of_index_eq (u :: (B ++ [v]))
         (show (u :: (B ++ [v])).length - 1 = B.length + 1 by omega) (by omega) (by omega)]
       exact hlast (by omega)
     rw [e1, e2]
   · intro i hi1 hi
     have hi' : i + 2 < B.length + 2 := by rwa [hlen] at hi
     have e1 : (u :: (B ++ [v]))[i]'(by omega) = B[i - 1]'(by omega) := by
-      rw [geq (u :: (B ++ [v])) (show i = (i - 1) + 1 by omega) (by omega) (by omega)]
+      rw [getElem_eq_of_index_eq (u :: (B ++ [v])) (show i = (i - 1) + 1 by omega) (by omega) (by
+          omega)]
       exact hget (i - 1) (by omega) (by omega)
     have e2 : (u :: (B ++ [v]))[i + 1]'(by omega) = B[i]'(by omega) :=
       hget i (by omega) (by omega)
@@ -214,7 +196,7 @@ theorem leap_of_odd_track_complete_ends
   classical
   set p : List V := trackRung φ T hT with hpdef
   have hlen : p.length = T.length - 1 := by
-    simp [hpdef, trackRung_length, trackLength]
+    simp [hpdef, trackRung_length, pathLength]
   have hplen : 4 ≤ p.length := by omega
   have hval : ∀ (i : ℕ) (hi : i < p.length) (hi' : i + 1 < T.length)
       (he : s(T[i]'(by omega), T[i + 1]'hi') ∈ H.edgeSet),
@@ -222,7 +204,7 @@ theorem leap_of_odd_track_complete_ends
     intro i hi hi' he
     exact trackRung_getElem φ T hT i hi hi' he
   have hpath : IsPathList G p := trackRung_isPathList φ T hT (by
-    simp only [trackLength]; omega)
+    simp only [pathLength]; omega)
   have hpfrom : IsPathFrom G p (p[0]'(by omega)) (p[p.length - 1]'(by omega)) := by
     refine ⟨hpath, ?_, ?_⟩
     · rw [List.head?_eq_getElem?, List.getElem?_eq_getElem (show 0 < p.length by omega)]
@@ -242,9 +224,9 @@ theorem leap_of_odd_track_complete_ends
         T[p.length - 1 + 1]'(show p.length - 1 + 1 < T.length by omega))
         = s(T[T.length - 2]'(show T.length - 2 < T.length by omega),
             T[T.length - 1]'(show T.length - 1 < T.length by omega)) := by
-      rw [geq T (show p.length - 1 = T.length - 2 by omega)
+      rw [getElem_eq_of_index_eq T (show p.length - 1 = T.length - 2 by omega)
         (show p.length - 1 < T.length by omega) (show T.length - 2 < T.length by omega),
-        geq T (show p.length - 1 + 1 = T.length - 1 by omega)
+        getElem_eq_of_index_eq T (show p.length - 1 + 1 = T.length - 1 by omega)
         (show p.length - 1 + 1 < T.length by omega) (show T.length - 1 < T.length by omega)]
     rw [hval (p.length - 1) (by omega) (by omega) hek, edge_subtype_congr hek he hEq]
     exact hc
@@ -285,7 +267,7 @@ theorem trackEdge_at_head {W : Type*} {D : SimpleGraph W} {B : List W} {x y : W}
     e = s(B[0]'(by omega), B[1]'(by omega)) := by
   obtain ⟨i, hi, rfl⟩ := he
   have hnd : B.Nodup := hB.nodup
-  have hx0 : B[0]'(by omega) = x := head_getElem hB.head?_eq (by omega)
+  have hx0 : B[0]'(by omega) = x := getElem_zero_of_head? hB.head?_eq (by omega)
   have h : x = B[i]'(by omega) ∨ x = B[i + 1]'hi := by simpa using hx
   have hi0 : i = 0 := by
     rcases h with h | h
@@ -301,7 +283,7 @@ theorem trackEdge_at_last {W : Type*} {D : SimpleGraph W} {B : List W} {x y : W}
     e = s(B[B.length - 2]'(by omega), B[B.length - 1]'(by omega)) := by
   obtain ⟨i, hi, rfl⟩ := he
   have hnd : B.Nodup := hB.nodup
-  have hyl : B[B.length - 1]'(by omega) = y := last_getElem hB.getLast?_eq (by omega)
+  have hyl : B[B.length - 1]'(by omega) = y := getElem_last_of_getLast? hB.getLast?_eq (by omega)
   have h : y = B[i]'(by omega) ∨ y = B[i + 1]'hi := by simpa using hy
   have hi0 : i = B.length - 2 := by
     rcases h with h | h
@@ -309,7 +291,7 @@ theorem trackEdge_at_last {W : Type*} {D : SimpleGraph W} {B : List W} {x y : W}
     · have := hnd.getElem_inj_iff.mp (hyl.trans h) ; omega
   subst hi0
   congr 1
-  exact geq B (by omega) _ _
+  exact getElem_eq_of_index_eq B (by omega) _ _
 
 /-- An edge of a track never contains a vertex off the track. -/
 theorem trackEdge_avoids {W : Type*} {B : List W} {v : W} (hv : v ∉ B)
@@ -327,9 +309,9 @@ private theorem k4_diagonals_disjoint_and_avoid {n : ℕ} {H : SimpleGraph (Fin 
     {ι : Fin 4 → Fin n} {T : Fin 4 → Fin 4 → List (Fin n)}
     (hdisjint : ∀ u v u' v' : Fin 4,
       (⊤ : SimpleGraph (Fin 4)).Adj u v → (⊤ : SimpleGraph (Fin 4)).Adj u' v' →
-      s(u, v) ≠ s(u', v') → ∀ x ∈ trackInterior (T u v), x ∉ T u' v')
+      s(u, v) ≠ s(u', v') → ∀ x ∈ interior (T u v), x ∉ T u' v')
     (hnew : ∀ u v : Fin 4, (⊤ : SimpleGraph (Fin 4)).Adj u v →
-      ∀ x ∈ trackInterior (T u v), x ∉ Set.range ι)
+      ∀ x ∈ interior (T u v), x ∉ Set.range ι)
     {w₁ w₂ w₃ w₄ : Fin n} (hnd : [w₁, w₂, w₃, w₄].Nodup)
     {a₁ a₂ a₃ a₄ : Fin 4}
     (ha₁ : ι a₁ = w₁) (ha₂ : ι a₂ = w₂) (ha₃ : ι a₃ = w₃) (ha₄ : ι a₄ = w₄)
@@ -349,23 +331,23 @@ private theorem k4_diagonals_disjoint_and_avoid {n : ℕ} {H : SimpleGraph (Fin 
   have i24 : a₂ ≠ a₄ := fun h => d24 (by rw [← ha₂, ← ha₄, h])
   have hposP : 0 < (T a₂ a₄).length := List.length_pos_of_ne_nil hBp.ne_nil
   have hposQ : 0 < (T a₃ a₁).length := List.length_pos_of_ne_nil hBq.ne_nil
-  have hendsP : ∀ x ∈ T a₂ a₄, x ∈ trackInterior (T a₂ a₄) ∨ x = w₂ ∨ x = w₄ := by
+  have hendsP : ∀ x ∈ T a₂ a₄, x ∈ interior (T a₂ a₄) ∨ x = w₂ ∨ x = w₄ := by
     intro x hx
-    by_cases hint : x ∈ trackInterior (T a₂ a₄)
+    by_cases hint : x ∈ interior (T a₂ a₄)
     · exact Or.inl hint
     · rcases mem_ends_of_notMem_interior hx hint hposP with h | h
-      · exact Or.inr (Or.inl (by rw [h, head_getElem hBp.head?_eq hposP]))
-      · exact Or.inr (Or.inr (by rw [h, last_getElem hBp.getLast?_eq hposP]))
-  have hendsQ : ∀ x ∈ T a₃ a₁, x ∈ trackInterior (T a₃ a₁) ∨ x = w₃ ∨ x = w₁ := by
+      · exact Or.inr (Or.inl (by rw [h, getElem_zero_of_head? hBp.head?_eq hposP]))
+      · exact Or.inr (Or.inr (by rw [h, getElem_last_of_getLast? hBp.getLast?_eq hposP]))
+  have hendsQ : ∀ x ∈ T a₃ a₁, x ∈ interior (T a₃ a₁) ∨ x = w₃ ∨ x = w₁ := by
     intro x hx
-    by_cases hint : x ∈ trackInterior (T a₃ a₁)
+    by_cases hint : x ∈ interior (T a₃ a₁)
     · exact Or.inl hint
     · rcases mem_ends_of_notMem_interior hx hint hposQ with h | h
-      · exact Or.inr (Or.inl (by rw [h, head_getElem hBq.head?_eq hposQ]))
-      · exact Or.inr (Or.inr (by rw [h, last_getElem hBq.getLast?_eq hposQ]))
-  have hintP : ∀ x ∈ trackInterior (T a₂ a₄), x ∉ ({w₁, w₂, w₃, w₄} : Set (Fin n)) := by
+      · exact Or.inr (Or.inl (by rw [h, getElem_zero_of_head? hBq.head?_eq hposQ]))
+      · exact Or.inr (Or.inr (by rw [h, getElem_last_of_getLast? hBq.getLast?_eq hposQ]))
+  have hintP : ∀ x ∈ interior (T a₂ a₄), x ∉ ({w₁, w₂, w₃, w₄} : Set (Fin n)) := by
     intro x hx; rw [← hrange]; exact hnew a₂ a₄ i24 x hx
-  have hintQ : ∀ x ∈ trackInterior (T a₃ a₁), x ∉ ({w₁, w₂, w₃, w₄} : Set (Fin n)) := by
+  have hintQ : ∀ x ∈ interior (T a₃ a₁), x ∉ ({w₁, w₂, w₃, w₄} : Set (Fin n)) := by
     intro x hx; rw [← hrange]; exact hnew a₃ a₁ i13.symm x hx
   have hpairne : s(a₂, a₄) ≠ s(a₃, a₁) := by
     intro hcon; rcases Sym2.eq_iff.mp hcon with ⟨h1, -⟩ | ⟨h1, -⟩
@@ -472,8 +454,8 @@ theorem k4_structure {n : ℕ} {H : SimpleGraph (Fin n)}
     (hc₁ : H.Adj w₁ w₂) (hc₂ : H.Adj w₂ w₃) (hc₃ : H.Adj w₃ w₄) (hc₄ : H.Adj w₄ w₁) :
     ∃ Bp Bq : List (Fin n),
       IsTrackFrom H Bp w₂ w₄ ∧ IsTrackFrom H Bq w₃ w₁ ∧
-      2 ≤ trackLength Bp ∧ 2 ≤ trackLength Bq ∧
-      Even (trackLength Bp) ∧ Even (trackLength Bq) ∧
+      2 ≤ pathLength Bp ∧ 2 ≤ pathLength Bq ∧
+      Even (pathLength Bp) ∧ Even (pathLength Bq) ∧
       (∀ x ∈ Bp, x ∉ Bq) ∧
       (∀ x ∈ Bp, x ≠ w₁ ∧ x ≠ w₃) ∧ (∀ x ∈ Bq, x ≠ w₂ ∧ x ≠ w₄) ∧
       H.edgeSet =
@@ -521,18 +503,20 @@ theorem k4_structure {n : ℕ} {H : SimpleGraph (Fin n)}
     have := hcolval w₂ w₃ hc₂; have := hcolval w₁ w₂ hc₁; omega
   have hposP : 0 < (T a₂ a₄).length := List.length_pos_of_ne_nil hBp.ne_nil
   have hposQ : 0 < (T a₃ a₁).length := List.length_pos_of_ne_nil hBq.ne_nil
-  have hevenP : Even (trackLength (T a₂ a₄)) := by
+  have hevenP : Even (pathLength (T a₂ a₄)) := by
     have hcc := track_color col hBp.isTrackList ((T a₂ a₄).length - 1) (by omega) hposP
-    rw [last_getElem hBp.getLast?_eq hposP, head_getElem hBp.head?_eq hposP] at hcc
-    rw [trackLength, Nat.even_iff]; omega
-  have hevenQ : Even (trackLength (T a₃ a₁)) := by
+    rw [getElem_last_of_getLast? hBp.getLast?_eq hposP, getElem_zero_of_head? hBp.head?_eq hposP]
+        at hcc
+    rw [pathLength, Nat.even_iff]; omega
+  have hevenQ : Even (pathLength (T a₃ a₁)) := by
     have hcc := track_color col hBq.isTrackList ((T a₃ a₁).length - 1) (by omega) hposQ
-    rw [last_getElem hBq.getLast?_eq hposQ, head_getElem hBq.head?_eq hposQ] at hcc
-    rw [trackLength, Nat.even_iff]; omega
-  have h1P : 1 ≤ trackLength (T a₂ a₄) := hlenT a₂ a₄ (top _ _ i24)
-  have h1Q : 1 ≤ trackLength (T a₃ a₁) := hlenT a₃ a₁ (top _ _ i13.symm)
-  have hpP : trackLength (T a₂ a₄) % 2 = 0 := Nat.even_iff.mp hevenP
-  have hpQ : trackLength (T a₃ a₁) % 2 = 0 := Nat.even_iff.mp hevenQ
+    rw [getElem_last_of_getLast? hBq.getLast?_eq hposQ, getElem_zero_of_head? hBq.head?_eq hposQ]
+        at hcc
+    rw [pathLength, Nat.even_iff]; omega
+  have h1P : 1 ≤ pathLength (T a₂ a₄) := hlenT a₂ a₄ (top _ _ i24)
+  have h1Q : 1 ≤ pathLength (T a₃ a₁) := hlenT a₃ a₁ (top _ _ i13.symm)
+  have hpP : pathLength (T a₂ a₄) % 2 = 0 := Nat.even_iff.mp hevenP
+  have hpQ : pathLength (T a₃ a₁) % 2 = 0 := Nat.even_iff.mp hevenQ
   obtain ⟨hdisjPQ, hPavoid, hQavoid⟩ :=
     k4_diagonals_disjoint_and_avoid hdisjint hnew hnd ha₁ ha₂ ha₃ ha₄ hrange hBp hBq
   refine ⟨T a₂ a₄, T a₃ a₁, hBp, hBq, by omega, by omega, hevenP, hevenQ, hdisjPQ, hPavoid,

@@ -18,7 +18,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathToFirstTarget
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.EvenPathCompleteEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteVertexNeighbour
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.KiteTail
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.TailNeighbour.BasicFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.TailNeighbour.FirstSegmentVertex
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.TailNeighbour.NextTermNotComplete
@@ -290,7 +289,7 @@ private theorem splice_paths_length_one {V : Type*} [Finite V] {G : SimpleGraph 
   obtain ⟨-, c, hPshape, QX, LY, hQX, hLY, hxor⟩ :=
     length_two_and_antipaths_of_even_path G hF5 X Y hXYdisj hXanti hYanti hXY
       P s r hP.1 hPeven (by rw [hPlen]; omega) hP.2.1 hP.2.2 hPuniqX hPuniqY
-  have hqP : q ∈ P := List.mem_append_left _ (List.mem_reverse.mpr (mem_of_head?_eq_some hS.2.1))
+  have hqP : q ∈ P := List.mem_append_left _ (List.mem_reverse.mpr (List.mem_of_mem_head? hS.2.1))
   have hqc : q = c := by
     rw [hPshape] at hqP
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hqP
@@ -390,7 +389,7 @@ theorem short_paths_of_complete_segment_vertex
   obtain ⟨-, -, hA₀sub, -, hAconn, -, hAnoX, hxNbr, -, hXanti, -, -, hqX, hqYy, hqXnc, hzXq,
       -, hXY, hyX, -, hpath, hzu, hyu, a, ha, b, hb, hab, haC, hbC, habAdj, haY, hbY⟩ := hcons
   have ⟨_, huNonnil, _, huAanti, huNotY⟩ := hu
-  have hYanti : AnticonnectedSet G Y := wheel_hub_anticonnected (tail_isWheel hT)
+  have hYanti : AnticonnectedSet G Y := IsWheel.anticonnected (IsTail.isWheel hT)
   have ⟨⟨⟨hF5, _⟩, _⟩, _⟩ := hG
   have ⟨⟨⟨hBerge, _⟩, _⟩, _⟩ := hF5
   have hqY : ¬ VertexComplete G (x (t + 1)) Y :=
@@ -410,7 +409,7 @@ theorem short_paths_of_complete_segment_vertex
     have hne : u.dropLast ≠ [] := fun he => by rw [he] at hv; simp at hv
     simpa only [List.length_dropLast] using List.length_pos_of_ne_nil hne
   have hdropConn : ConnectedSet G {v : V | v ∈ u.dropLast} :=
-    connectedSet_of_isPathList
+    connectedSet_setOf_mem_of_isPathList
       (by simpa only [List.dropLast_eq_take] using isPathList_take huPath hdroppos)
   obtain ⟨s, ⟨hsdrop, hsX⟩, S, hS, hSpos, hSsub, hSunique⟩ :=
     exists_path_to_first_target G {v : V | v ∈ u.dropLast}

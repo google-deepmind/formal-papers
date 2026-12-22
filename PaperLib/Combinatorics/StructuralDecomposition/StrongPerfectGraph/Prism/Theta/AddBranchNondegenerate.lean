@@ -8,14 +8,12 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Theta.PrismLineGraph
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
 import Mathlib.Logic.Equiv.PartialEquiv
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # When the appearance of `K₄` is nondegenerate
@@ -49,7 +47,7 @@ on that same track. -/
 private theorem theta_edge_on_internal_track {m : ℕ} {Theta : SimpleGraph (Fin m)}
     {x y : Fin m} {Q : Fin 3 → List (Fin m)}
     (hTheta : IsThetaDatum Theta x y Q) {i : Fin 3} {w v : Fin m}
-    (hw : w ∈ trackInterior (Q i)) (hvw : Theta.Adj v w) :
+    (hw : w ∈ interior (Q i)) (hvw : Theta.Adj v w) :
     s(v, w) ∈ trackEdges (Q i) := by
   obtain ⟨-, -, -, hQdisj, -, -, hΘedges⟩ := hTheta
   have he : s(v, w) ∈ Theta.edgeSet := hvw
@@ -92,13 +90,13 @@ that track has exactly three vertices. -/
 private theorem theta_track_len_three_of_adj_ends {m : ℕ}
     {Theta : SimpleGraph (Fin m)} {x y : Fin m} {Q : Fin 3 → List (Fin m)}
     (hTheta : IsThetaDatum Theta x y Q) {i : Fin 3} {w : Fin m}
-    (hw : w ∈ trackInterior (Q i)) (hxw : Theta.Adj x w) (hwy : Theta.Adj w y) :
+    (hw : w ∈ interior (Q i)) (hxw : Theta.Adj x w) (hwy : Theta.Adj w y) :
     (Q i).length = 3 := by
   have ⟨_, hQtrack, hQlen, _, hQends, _, _⟩ := hTheta
   have htrack : IsTrackFrom Theta (Q i) x y := hQtrack i
   have ⟨⟨_, hnd, _⟩, _, hlast?⟩ := htrack
   have h2 : 2 ≤ (Q i).length := hQlen i
-  obtain ⟨j, hj, -⟩ := (mem_trackInterior_iff (Q i) w).mp hw
+  obtain ⟨j, hj, -⟩ := (mem_interior_iff_exists_getElem_succ (Q i) w).mp hw
   have h3 : 3 ≤ (Q i).length := by omega
   have hxedge : s(x, w) ∈ trackEdges (Q i) :=
     theta_edge_on_internal_track hTheta (w := w) (v := x) hw hxw
@@ -209,14 +207,14 @@ private theorem theta_not_adj_ends_of_three_le_len {m : ℕ}
   rw [hΘedges] at he
   simp only [Set.mem_iUnion] at he
   obtain ⟨i, k, hk, heq⟩ := he
-  have hnot_of_mem : ∀ {w : Fin m}, w ∈ s(x, y) → w ∉ trackInterior (Q i) := by
+  have hnot_of_mem : ∀ {w : Fin m}, w ∈ s(x, y) → w ∉ interior (Q i) := by
     intro w hw hint
     rcases Sym2.mem_iff.mp hw with h | h
     · exact (hQends i w hint).1 h
     · exact (hQends i w hint).2 h
-  have hnotk : (Q i)[k]'(by omega) ∉ trackInterior (Q i) :=
+  have hnotk : (Q i)[k]'(by omega) ∉ interior (Q i) :=
     hnot_of_mem (heq.symm ▸ Sym2.mem_mk_left _ _)
-  have hnotks : (Q i)[k + 1]'hk ∉ trackInterior (Q i) :=
+  have hnotks : (Q i)[k + 1]'hk ∉ interior (Q i) :=
     hnot_of_mem (heq.symm ▸ Sym2.mem_mk_right _ _)
   have hlen2 : (Q i).length = 2 := track_edge_len_two (Q i) k hk hnotk hnotks
   have := h3 i
@@ -237,7 +235,7 @@ private theorem theta_adj_of_branchExtension_adj {m m' : ℕ}
   · have heq : e = s(c, d) := Sym2.map.injective hρ (hemap.trans (Sym2.map_mk ρ c d).symm)
     exact (SimpleGraph.mem_edgeSet Θ).mp (heq ▸ he)
   · have hcp : ρ c ∈ p := mem_of_mem_trackEdges hp (Sym2.mem_mk_left (ρ c) (ρ d))
-    have hcnot : ρ c ∉ trackInterior p := fun hcint => hpNew (ρ c) hcint ⟨c, rfl⟩
+    have hcnot : ρ c ∉ interior p := fun hcint => hpNew (ρ c) hcint ⟨c, rfl⟩
     rcases mem_ends_of_mem hpTrack.2.1 hpTrack.2.2 hcp hcnot with hc | hc
     · exact (hcz (hρ hc)).elim
     · exact (hcz' (hρ hc)).elim
@@ -250,7 +248,7 @@ theorem nondegenerate_or_short_rungs_of_thetaBranchExtension {V : Type*} (R : Fi
     (m m' : ℕ) (Θ : SimpleGraph (Fin m)) (x y : Fin m) (Q : Fin 3 → List (Fin m))
     (hΘ : IsThetaDatum Θ x y Q)
     (hQR : ∀ i : Fin 3, (Q i).length = (R i).length + 1)
-    (z z' : Fin m) (hz : z ∈ trackInterior (Q 0)) (hz' : z' ∈ trackInterior (Q 1))
+    (z z' : Fin m) (hz : z ∈ interior (Q 0)) (hz' : z' ∈ interior (Q 1))
     (H : SimpleGraph (Fin m')) (ρ : Fin m → Fin m') (p : List (Fin m'))
     (hext : IsBranchExtension Θ z z' H ρ p)
     (hbranch : branchVertices H = ({ρ x, ρ y, ρ z, ρ z'} : Set (Fin m'))) :
@@ -264,7 +262,7 @@ theorem nondegenerate_or_short_rungs_of_thetaBranchExtension {V : Type*} (R : Fi
   have hz'_ne_x : z' ≠ x := (hQends 1 z' hz').1
   have hz'_ne_y : z' ≠ y := (hQends 1 z' hz').2
   have hz_ne_z' : z ≠ z' := fun hzz' =>
-    hQdisj 0 1 (by decide) z hz (hzz' ▸ mem_track_of_mem_trackInterior hz')
+    hQdisj 0 1 (by decide) z hz (hzz' ▸ interior_subset hz')
   have hxyTheta : ¬ Θ.Adj x y := theta_not_adj_ends_of_three_le_len hΘ (fun i => by
     have := hQR i; have := hR i; omega)
   have hnxy : ¬ H.Adj (ρ x) (ρ y) := fun hxy =>

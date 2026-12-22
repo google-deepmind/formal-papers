@@ -81,7 +81,7 @@ private theorem exists_chain_of_connected {S : Set V} (hS : ConnectedSet G S) {u
   · rw [List.getLast?_map, hl]; rfl
   · intro z hz
     obtain ⟨a, -, rfl⟩ := List.mem_map.mp hz
-    exact a.2
+    exact a.property
   · exact (List.isChain_map _).2 w.isChain_adj_support
 
 /-- Truncating a chain at a position that already carries the last vertex. -/
@@ -234,8 +234,8 @@ theorem isChain_of_isPathList {p : List V} (h : IsPathList G p) : List.IsChain G
 theorem connectedSet_setOf_mem_of_isChain {p : List V} (h : List.IsChain G.Adj p) :
     ConnectedSet G {z : V | z ∈ p} := by
   intro a b
-  obtain ⟨i, hi, hia⟩ := List.getElem_of_mem a.2
-  obtain ⟨j, hj, hjb⟩ := List.getElem_of_mem b.2
+  obtain ⟨i, hi, hia⟩ := List.getElem_of_mem a.property
+  obtain ⟨j, hj, hjb⟩ := List.getElem_of_mem b.property
   have hpos : 0 < p.length := by omega
   have key : ∀ (k : ℕ) (hk : k < p.length),
       (G.induce {z : V | z ∈ p}).Reachable

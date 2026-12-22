@@ -25,7 +25,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.W
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.SetFacts
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Reindexing wheel systems
@@ -75,11 +74,6 @@ private theorem two_le_pathLength_of_nonadj {G : SimpleGraph V} {p : List V} {u 
   rcases Nat.eq_or_lt_of_le h1 with h | h
   · exact absurd (isPathFrom_ends_adj_of_length_one hp h.symm) hnadj
   · omega
-
-/-- Adjacent vertices of the complement are not adjacent in `G`. -/
-theorem not_adj_of_adj_compl {G : SimpleGraph V} {u v : V} (h : Gᶜ.Adj u v) :
-    ¬ G.Adj u v := by
-  rw [SimpleGraph.compl_adj] at h; exact h.2
 
 /-- If `a ≠ c`, `a` and `b` are adjacent, `b` and `c` are adjacent, and `a` and `c` are not, then
 `a-b-c` is a path from `a` to `c`. -/
@@ -746,7 +740,7 @@ private theorem exists_even_path_q_to_prev {G : SimpleGraph V} (hBerge : IsBerge
       (fun y hy => hxt1noA2 y (hSsub (hRint y hy)))
   have hReven : Even (pathLength R) := by
     have hev := hBerge.even_of_isHoleList hhole
-    rw [holeLength_cons _ hR.1.ne_nil] at hev
+    rw [length_cons_eq_pathLength_add_two _ hR.1.ne_nil] at hev
     obtain ⟨k, hk⟩ := hev; exact ⟨k - 1, by omega⟩
   exact ⟨R, hR, hRmem, hRint, hReven⟩
 
@@ -900,7 +894,7 @@ theorem odd_antipath_to_middle_vertex {G : SimpleGraph V} (hBerge : IsBerge G)
     · intro y hy h; exact not_adj_of_adj_compl h (hqX2 y (hQint y hy))
     · intro y hy h; exact not_adj_of_adj_compl h (hzX2 y (hQint y hy))
   have hev := hBerge.even_of_isHoleList_compl hantihole
-  rw [holeLength_cons_cons q z hQ.1.ne_nil] at hev
+  rw [length_cons_cons_eq_pathLength_add_three q z hQ.1.ne_nil] at hev
   obtain ⟨k, hk⟩ := hev
   exact ⟨k - 2, by omega⟩
 
@@ -950,7 +944,7 @@ private theorem adj_prev_of_middle_vertex {G : SimpleGraph V} (hBerge : IsBerge 
       have hyr : y = r := by simpa [interior] using hy
       rw [hyr]; exact fun h => hrx2 h.symm
   have hev := hBerge.even_of_isHoleList hhole5
-  rw [holeLength_cons_cons z (x (t - 2)) (by simp)] at hev
+  rw [length_cons_cons_eq_pathLength_add_three z (x (t - 2)) (by simp)] at hev
   rw [show pathLength [x (t - 1), r, q] = 2 from rfl] at hev
   obtain ⟨k, hk⟩ := hev; omega
 

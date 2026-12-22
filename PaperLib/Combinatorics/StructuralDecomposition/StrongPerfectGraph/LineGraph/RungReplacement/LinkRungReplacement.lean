@@ -47,7 +47,7 @@ theorem enlargement_or_balancedSkewPartition_of_link_rung_replacement {V U : Typ
     (ih : ∀ (m : ℕ) (H : SimpleGraph (Fin m)) (K : Set V) (φ : H.lineGraph ≃g G.induce K),
       IsAppearance G J H K →
       ∀ (B : List (Fin m)) (c₁ c₂ : Fin m), IsBranch H B → IsTrackFrom H B c₁ c₂ →
-        Odd (trackLength B) → 3 ≤ trackLength B →
+        Odd (pathLength B) → 3 ≤ pathLength B →
       ∀ (Y : Set V), Y.Nonempty → AnticonnectedSet G Y →
         (∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y) →
         (∀ Y' : Set V, Y ⊆ Y' → AnticonnectedSet G Y' →
@@ -70,7 +70,7 @@ theorem enlargement_or_balancedSkewPartition_of_link_rung_replacement {V U : Typ
     (happ : IsAppearance G J H K)
     (B : List (Fin m)) (c₁ c₂ : Fin m)
     (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
-    (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B)
+    (hodd : Odd (pathLength B)) (hlen : 3 ≤ pathLength B)
     (Y : Set V) (hYne : Y.Nonempty) (hYanti : AnticonnectedSet G Y)
     (hYdom : ∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y)
     (hYmax : ∀ Y' : Set V, Y ⊆ Y' → AnticonnectedSet G Y' →

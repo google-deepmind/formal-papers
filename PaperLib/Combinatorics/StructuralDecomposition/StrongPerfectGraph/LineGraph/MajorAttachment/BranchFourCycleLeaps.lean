@@ -21,7 +21,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivi
 import Mathlib.Algebra.Order.Ring.Star
 import Mathlib.Logic.Equiv.PartialEquiv
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Leaps along the diagonals of a four-cycle
@@ -111,7 +110,7 @@ theorem split_two_extra
     {W : Type*} {H : SimpleGraph W} {X X₁ X₂ : Set (Sym2 W)} {v : W}
     (hv : v ∈ branchVertices H) (hsat₁ : SaturatesLineGraph H (X ∪ X₁))
     (hsat₂ : SaturatesLineGraph H (X ∪ X₂)) (hdisj : Disjoint X₁ X₂)
-    {e f : Sym2 W} (he : e ∈ incidentEdges H v) (hf : f ∈ incidentEdges H v)
+    {e f : Sym2 W} (he : e ∈ H.incidenceSet v) (hf : f ∈ H.incidenceSet v)
     (hef : e ≠ f) (heX : e ∉ X) (hfX : f ∉ X) :
     (e ∈ X₁ ∧ f ∈ X₂) ∨ (e ∈ X₂ ∧ f ∈ X₁) := by
   have h₁ : e ∈ X₁ ∨ f ∈ X₁ := by
@@ -154,7 +153,7 @@ private theorem hung_track_edge_image
     (i : ℕ) (hi : i + 1 < B.length)
     (he : s(B[i]'(by omega), B[i + 1]'hi) ∈ H.edgeSet) :
     (trackRung phi T hT)[i + 1]'(by
-        rw [trackRung_length, trackLength, hTdef]
+        rw [trackRung_length, pathLength, hTdef]
         simp only [List.length_cons, List.length_append, List.length_nil]
         omega) =
       (↑(phi ⟨s(B[i]'(by omega), B[i + 1]'hi), he⟩) : V) := by
@@ -168,12 +167,12 @@ private theorem hung_track_edge_image
     trackEdge_mem_edgeSet hT (i + 1) (by rw [hTlen]; omega)
   have hv := trackRung_getElem phi (u :: (B ++ [v])) hT
     (i + 1) (by
-      rw [trackRung_length, trackLength, hTlen]
+      rw [trackRung_length, pathLength, hTlen]
       omega)
     (by rw [hTlen]; omega) heT
   calc
     (trackRung phi (u :: (B ++ [v])) hT)[i + 1]'(by
-        rw [trackRung_length, trackLength, hTlen]
+        rw [trackRung_length, pathLength, hTlen]
         omega) = (↑(phi ⟨_, heT⟩) : V) := hv
     _ = (↑(phi ⟨s(B[i]'(by omega), B[i + 1]'hi), he⟩) : V) :=
       congrArg (fun z : ↑H.edgeSet => (↑(phi z) : V))
@@ -201,13 +200,14 @@ theorem leap_hung_track_edges
     simp only [List.length_cons, List.length_append, List.length_nil]
   have hLlen : L.length = B.length + 1 := by
     rw [trackRung_length]
-    simp only [trackLength, hTlen]
+    simp only [pathLength, hTlen]
     omega
   obtain ⟨-, -, -, -, hAlpha, hBeta⟩ := hleap
   have hlastEdge :
       s(B[B.length - 2]'(by omega), B[B.length - 1]'(by omega)) =
         s(B[B.length - 2]'(by omega), B[B.length - 2 + 1]'(by omega)) := by
-    rw [geq B (show B.length - 1 = B.length - 2 + 1 by omega) (by omega) (by omega)]
+    rw [getElem_eq_of_index_eq B (show B.length - 1 = B.length - 2 + 1 by omega) (by omega) (by
+        omega)]
   have hEdges := hang_edges (u := u) (v := v) hB hB2
   have hread : ∀ (i : ℕ) (hi : i + 1 < B.length)
       (he : s(B[i]'(by omega), B[i + 1]'hi) ∈ H.edgeSet),
@@ -300,7 +300,7 @@ private theorem no_common_closer
     rw [pathLength.eq_1]; omega) hends.1 hends.2 hzP hint
   have heven := hG.even_of_isHoleList hh
   rw [Nat.odd_iff] at hodd
-  simp only [holeLength, List.length_cons] at heven
+  simp only [List.length_cons] at heven
   rw [Nat.even_iff] at heven
   rw [pathLength.eq_1] at hodd
   omega
@@ -393,7 +393,7 @@ private theorem track_len_three_adj_iff
       (G.Adj beta (↑(phi ⟨e, he⟩) : V) ↔ e = s(B[0]'(by omega), B[1]'(by omega)))) := by
   have hLastNorm : s(B[B.length - 2]'(by omega), B[B.length - 2 + 1]'(by omega)) =
       s(B[B.length - 2]'(by omega), B[B.length - 1]'(by omega)) :=
-    congrArg (fun z => s(B[B.length - 2]'(by omega), z)) (geq B (by omega) _ _)
+    congrArg (fun z => s(B[B.length - 2]'(by omega), z)) (getElem_eq_of_index_eq B (by omega) _ _)
   have hne01 : s(B[0]'(by omega), B[1]'(by omega)) ≠
       s(B[B.length - 2]'(by omega), B[B.length - 1]'(by omega)) := fun h => by
     have := (track_edge_injective hB.nodup (show 0 + 1 < B.length by omega)
@@ -412,7 +412,7 @@ private theorem track_len_three_adj_iff
       congrArg (fun z : ↑H.edgeSet => (↑(phi z) : V)) (edge_subtype_congr he hLastEdge hLastNorm)
     rw [hm]; exact ⟨fun h => absurd h hbLast, fun h => absurd (hLastNorm.symm.trans h).symm hne01⟩
 
-/-- The short-antipath outcome of `second_hung_track_edges` when `trackLength B = 2`. -/
+/-- The short-antipath outcome of `second_hung_track_edges` when `pathLength B = 2`. -/
 private theorem second_hung_track_edges_short
     {V : Type*} {G : SimpleGraph V} {n : ℕ} {H : SimpleGraph (Fin n)} {K : Set V}
     (phi : H.lineGraph ≃g G.induce K) {B : List (Fin n)} {x y u v : Fin n}
@@ -437,14 +437,14 @@ private theorem second_hung_track_edges_short
   have hLlen : L.length = 4 := by rw [pathLength] at hPL; omega
   have hBlen : B.length = 3 := by
     have hTlen : T.length = B.length + 2 := by rw [hTdef]; simp
-    have hRlen : L.length = trackLength T := trackRung_length phi T hT
-    rw [trackLength] at hRlen
+    have hRlen : L.length = pathLength T := trackRung_length phi T hT
+    rw [pathLength] at hRlen
     omega
   have hFirstEdge : s(B[0]'(by omega), B[1]'(by omega)) ∈ H.edgeSet :=
     trackEdge_mem_edgeSet hB.isTrackList 0 (by omega)
   have hLastNorm : s(B[B.length - 2]'(by omega), B[B.length - 2 + 1]'(by omega)) =
       s(B[B.length - 2]'(by omega), B[B.length - 1]'(by omega)) :=
-    congrArg (fun z => s(B[B.length - 2]'(by omega), z)) (geq B (by omega) _ _)
+    congrArg (fun z => s(B[B.length - 2]'(by omega), z)) (getElem_eq_of_index_eq B (by omega) _ _)
   have hLastRaw : s(B[B.length - 2]'(by omega), B[B.length - 2 + 1]'(by omega)) ∈ H.edgeSet :=
     trackEdge_mem_edgeSet hB.isTrackList (B.length - 2) (by omega)
   have hLastEdge : s(B[B.length - 2]'(by omega), B[B.length - 1]'(by omega)) ∈ H.edgeSet := by
@@ -455,7 +455,7 @@ private theorem second_hung_track_edges_short
     hFirstEdge
   have hsv : L[2]'(by omega) = sv := by
     have hm := hung_track_edge_image phi hB hB2 T hTdef hT (B.length - 2) (by omega) hLastRaw
-    exact (geq L (by omega) _ _).trans
+    exact (getElem_eq_of_index_eq L (by omega) _ _).trans
       (hm.trans (congrArg (fun z : ↑H.edgeSet => (↑(phi z) : V))
         (edge_subtype_congr hLastRaw hLastEdge hLastNorm)))
   obtain ⟨z₀, z₁, z₂, z₃, hshape⟩ := length_eq_four hLlen
@@ -465,7 +465,7 @@ private theorem second_hung_track_edges_short
   have hdd : dd = L[2]'(by omega) := by simpa [hshape] using hInt'.2.symm
   have hLpath : IsPathList G L := trackRung_isPathList phi T hT (by
     have hTlen : T.length = B.length + 2 := by rw [hTdef]; simp
-    simp only [trackLength]; omega)
+    simp only [pathLength]; omega)
   have hqs : G.Adj qv sv := by rw [← hqv, ← hsv]; exact path_adj_succ hLpath (i := 1) (by omega)
   have hqK : qv ∈ K := Subtype.coe_prop _
   have hsK : sv ∈ K := Subtype.coe_prop _
@@ -528,7 +528,7 @@ theorem second_hung_track_edges
         s(B[B.length - 2]'(by omega), B[B.length - 2 + 1]'(by omega)) =
           s(B[B.length - 2]'(by omega), B[B.length - 1]'(by omega)) := by
       apply congrArg (fun z => s(B[B.length - 2]'(by omega), z))
-      apply geq
+      apply getElem_eq_of_index_eq
       omega
     have hLastEdge : s(B[B.length - 2]'(by omega), B[B.length - 1]'(by omega)) ∈
         H.edgeSet := by
@@ -644,7 +644,7 @@ theorem no_common_neighbor_on_disjoint_track
     congrArg List.length hTdef.symm
   have hLlenT : L.length = T.length - 1 := by
     dsimp only [L]
-    rw [trackRung_length, trackLength]
+    rw [trackRung_length, pathLength]
   have hhang := hang_edges (u := u) (v := v) hB hB2
   have hdecode : ∀ z ∈ interior L,
       ∃ e : Sym2 (Fin n), ∃ he : e ∈ H.edgeSet, e ∈ trackEdges B ∧
@@ -661,7 +661,7 @@ theorem no_common_neighbor_on_disjoint_track
       simp only [hTdef]
       rw [heq]
       apply congrArg (fun z => s(B[i - 1]'(by omega), z))
-      apply geq
+      apply getElem_eq_of_index_eq
       omega
     refine ⟨e, he, heB, ?_⟩
     rw [← hiz]

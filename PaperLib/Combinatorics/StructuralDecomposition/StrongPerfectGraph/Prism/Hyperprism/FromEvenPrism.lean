@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.Basic
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.SingleVertexAttachments
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ExtremalChoice
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.NineVertexLineGraph
@@ -64,12 +65,6 @@ theorem formPrism_path {a b : Fin 3 → V} {R : Fin 3 → List V}
   · exact hR1
   · exact hR2
 
-/-- Each path of a prism has at least two vertices. -/
-theorem formPrism_two_le_length {a b : Fin 3 → V} {R : Fin 3 → List V}
-    (h : FormPrism G a b (R 0) (R 1) (R 2)) (i : Fin 3) : 2 ≤ (R i).length := by
-  have ⟨_, _, hAB, _, _, _, _, _, _⟩ := h
-  exact two_le_length_of_ends_ne (formPrism_path h i) (hAB i i)
-
 /-- The cross-edge condition of a prism holds for every ordered pair of distinct indices. -/
 theorem formPrism_cross {a b : Fin 3 → V} {R : Fin 3 → List V}
     (h : FormPrism G a b (R 0) (R 1) (R 2)) {i j : Fin 3} (hij : i ≠ j) :
@@ -93,9 +88,9 @@ theorem formPrism_disjoint {a b : Fin 3 → V} {R : Fin 3 → List V}
   have ⟨hA, hB, hAB, _, _, _, _, _, _⟩ := h
   intro u hu huj
   obtain ⟨v, hv, hadjv⟩ :=
-    exists_adj_mem_of_isPathList (formPrism_path h j).1 (formPrism_two_le_length h j) huj
+    exists_adj_mem_of_isPathList (formPrism_path h j).1 (FormPrism.two_le_length h j) huj
   obtain ⟨v', hv', hadjv'⟩ :=
-    exists_adj_mem_of_isPathList (formPrism_path h i).1 (formPrism_two_le_length h i) hu
+    exists_adj_mem_of_isPathList (formPrism_path h i).1 (FormPrism.two_le_length h i) hu
   have h1 := (formPrism_cross h hij u hu v hv).mp hadjv
   have h2 := (formPrism_cross h hij.symm u huj v' hv').mp hadjv'
   rcases h1 with ⟨e1, -⟩ | ⟨e1, -⟩ <;> rcases h2 with ⟨e2, -⟩ | ⟨e2, -⟩
@@ -125,16 +120,16 @@ private theorem mem_R_of_mem_S {a b : Fin 3 → V} {R : Fin 3 → List V}
     (hv : v ∈ prismA a i ∪ prismB b i ∪ prismC R i) : v ∈ R i := by
   rcases hv with (hv | hv) | hv
   · rw [Set.mem_singleton_iff.mp hv]
-    exact mem_of_head?_eq_some (formPrism_path h i).2.1
+    exact List.mem_of_mem_head? (formPrism_path h i).2.1
   · rw [Set.mem_singleton_iff.mp hv]
-    exact mem_of_getLast?_eq_some (formPrism_path h i).2.2
+    exact List.mem_of_mem_getLast? (formPrism_path h i).2.2
   · exact prismC_subset i hv
 
 /-- An even prism path has at least three vertices. -/
 private theorem three_le_length_of_even {a b : Fin 3 → V} {R : Fin 3 → List V}
     (h : FormPrism G a b (R 0) (R 1) (R 2)) {i : Fin 3} (hev : Even (pathLength (R i))) :
     3 ≤ (R i).length := by
-  have h2 := formPrism_two_le_length h i
+  have h2 := FormPrism.two_le_length h i
   rw [pathLength.eq_1, Nat.even_iff] at hev
   omega
 
@@ -159,14 +154,14 @@ private theorem isHyperprism_of_isEvenPrism {a b : Fin 3 → V} {R : Fin 3 → L
     · rw [hij] at hcon
       exact ((mem_interior_iff_of_pathFrom (formPrism_path hp j)).mp hcon).2.1 rfl
     · exact formPrism_disjoint hp hij (a i)
-        (mem_of_head?_eq_some (formPrism_path hp i).2.1) (prismC_subset j hcon)
+        (List.mem_of_mem_head? (formPrism_path hp i).2.1) (prismC_subset j hcon)
   have hbC : ∀ i j : Fin 3, b i ∉ prismC R j := by
     intro i j hcon
     by_cases hij : i = j
     · rw [hij] at hcon
       exact ((mem_interior_iff_of_pathFrom (formPrism_path hp j)).mp hcon).2.2 rfl
     · exact formPrism_disjoint hp hij (b i)
-        (mem_of_getLast?_eq_some (formPrism_path hp i).2.2) (prismC_subset j hcon)
+        (List.mem_of_mem_getLast? (formPrism_path hp i).2.2) (prismC_subset j hcon)
   refine ⟨fun i => ⟨⟨a i, rfl⟩, ⟨b i, rfl⟩, hCne i⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i j
     refine Set.disjoint_left.mpr fun x hx hx' => ?_

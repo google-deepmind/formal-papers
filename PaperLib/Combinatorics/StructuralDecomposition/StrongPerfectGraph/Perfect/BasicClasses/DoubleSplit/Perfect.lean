@@ -15,7 +15,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.BasicClasses.DoubleSplit.UniversalVertex
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.ColouringCliqueBound
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Double split graphs are perfect
@@ -62,7 +61,7 @@ theorem isPerfect_of_isDoubleSplitGraph
         rw [hJ] at hjJ
         simp at hjJ)
     exact chromaticNumber_eq_cliqueNum_of_colorable_of_clique (K.induce X) k hcolor hclique
-  · have hJne : J.Nonempty := Finset.nonempty_iff_ne_empty.mpr hJ
+  · have hJne : J.Nonempty := Finset.ne_empty_iff_nonempty.mp hJ
     by_cases hUniversal : ∃ z : W,
         z ∈ X ∧ (∃ i : Fin m, z = a i ∨ z = b i) ∧
           ∀ j : Fin n, j ∈ J →

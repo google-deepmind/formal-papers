@@ -13,12 +13,10 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInsideConnectedSet
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathThroughConnectedSet
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.CompletePairOutside
 import Mathlib.Tactic.Lemma
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A path from a complete vertex to the start of the path
@@ -87,7 +85,7 @@ private theorem exists_path_outside_complete_pair {V : Type*} [Finite V]
   obtain ⟨hconn, hattach⟩ :=
     (connectedSet_outside_complete_pair G hG hbsp C X ⟨z, hzcomp⟩ hX hCX hCcomplete).2 hnotuniv
   obtain ⟨Q, hQ, hQint⟩ :=
-    exists_path_interior_subset hconn (hattach hCnt z hzcomp) (hattach hCnt p₁ hp₁comp)
+    exists_path_interior_in hconn (hattach hCnt z hzcomp) (hattach hCnt p₁ hp₁comp)
   exact ⟨Q, hQ, fun v hv =>
     ⟨fun hvX => hQint v hv (Or.inr hvX), fun hvc => hQint v hv (Or.inl hvc)⟩⟩
 
@@ -117,8 +115,8 @@ theorem exists_path_from_complete_vertex_to_head
       (∀ v ∈ interior Q, v ∉ X ∧ ¬ VertexComplete G v X) ∧
       ((∃ w ∈ p, G.Adj z w) → ∀ v ∈ Q, v = z ∨ v ∈ p) := by
   classical
-  have hp₁mem : p₁ ∈ p := mem_of_head?_eq_some hhead
-  have hpₙmem : pₙ ∈ p := mem_of_getLast?_eq_some hlast
+  have hp₁mem : p₁ ∈ p := List.mem_of_mem_head? hhead
+  have hpₙmem : pₙ ∈ p := List.mem_of_mem_getLast? hlast
   have hpos : 0 < p.length := by omega
   have hp₁val : p[0]'hpos = p₁ := getElem_zero_of_head? hhead hpos
   have hpₙval : p[p.length - 1]'(by omega) = pₙ := getElem_last_of_getLast? hlast hpos

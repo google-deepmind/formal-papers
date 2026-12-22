@@ -18,8 +18,8 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGra
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.TwoTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.WindowEdgeStructure
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Two cliques joined by a branch, with a common neighbour
@@ -59,7 +59,7 @@ private theorem cov_swap :
     CommonNeighbourCase G m J n H K φ N F P.reverse p₂ p₁ c₂ c₁ w q.reverse R.reverse r₂ r₁ := by
   have hrev : {x : V | x ∈ R.reverse} = {x : V | x ∈ R} := by ext x; simp
   refine ⟨StarStarContext.reverse hc.ctx,
-    isBranch_list_reverse hc.branch, isTrackFrom_reverse hc.from',
+    IsBranch.reverse hc.branch, isTrackFrom_reverse hc.from',
     by simpa using hc.len2, isPathFrom_reverse hc.rung, ?_, ?_, ?_,
     hc.adjw₂, hc.adjw₁, ?_, ?_, hc.sing₂, hc.sing₁, hc.ne₂, hc.ne₁⟩
   · rw [trackEdges_reverse, hrev]
@@ -75,8 +75,8 @@ private theorem end_of_rung_attaches : G.Adj p₁ r₁ ∨ G.Adj p₂ r₂ := by
   classical
   have hnl := hc.ctx.ready.not_local
   have hnotsub : ¬ ({e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,
-      (φ ⟨e, he⟩ : V) ∈ attachments G F K} ⊆ incidentEdges H w) := fun hsub =>
-    hnl (localForLineGraph_of_subset_incidentEdges hc.ctx.ready.isKConnected
+      (φ ⟨e, he⟩ : V) ∈ attachments G F K} ⊆ H.incidenceSet w) := fun hsub =>
+    hnl (localForLineGraph_of_subset_incidenceSet hc.ctx.ready.isKConnected
       hc.ctx.ready.isSubdivision hsub)
   rw [Set.not_subset] at hnotsub
   obtain ⟨e, ⟨he, hatt⟩, hnw⟩ := hnotsub

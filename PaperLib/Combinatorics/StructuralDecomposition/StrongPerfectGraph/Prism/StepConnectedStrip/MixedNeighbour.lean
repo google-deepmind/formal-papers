@@ -61,7 +61,7 @@ private theorem linked_onto_right_triangle_of_second_rung_nbr {G : SimpleGraph V
   have hb₂B : b₂ ∈ B := hR₂.right_mem
   have hb₁R₁ : b₁ ∈ R₁ := (isPathFrom_ends_mem hR₁.isPathFrom).2
   have hb₂R₂ : b₂ ∈ R₂ := (isPathFrom_ends_mem hR₂.isPathFrom).2
-  have hR₂S : ∀ x ∈ R₂, x ∈ A ∪ B ∪ C := fun x hx => forall_mem_rung_mem_strip hR₂ x hx
+  have hR₂S : ∀ x ∈ R₂, x ∈ A ∪ B ∪ C := fun x hx => IsRungOfStrip.mem_strip hR₂ x hx
   have ha₁b₁ : a₁ ≠ b₁ := fun he =>
     hban.isLeftStar.anticomplete b₁ (Or.inl hb₁B) (he ▸ hban.isLeftStar.complete a₁ ha₁A)
   have hP3 : 3 ≤ P.length := three_le_length_of_not_adj hP hqb₀ (fun h => hb₀q h.symm)
@@ -85,7 +85,7 @@ private theorem linked_onto_right_triangle_of_second_rung_nbr {G : SimpleGraph V
     · exact Or.inl (hPint x ((mem_interior_iff_of_pathFrom hP).mpr
         ⟨List.mem_of_mem_drop hx, fun he => hqP0 (he ▸ hx), hxb⟩))
   have hqP0nbr : ∃ x ∈ P.drop 1, G.Adj q x := by
-    refine ⟨P[1]'(by omega), mem_of_head?_eq_some hP0.2.1, ?_⟩
+    refine ⟨P[1]'(by omega), List.mem_of_mem_head? hP0.2.1, ?_⟩
     rw [← hPzero]
     exact path_adj_succ hP.1 (by omega)
   obtain ⟨i₂, hi₂, hi₂y⟩ := List.mem_iff_getElem.mp hy₂R₂
@@ -96,7 +96,7 @@ private theorem linked_onto_right_triangle_of_second_rung_nbr {G : SimpleGraph V
       exact hR₂.isPathFrom.2.2
   have hP2sub : ∀ x ∈ R₂.drop i₂, x ∈ R₂ := fun x hx => List.mem_of_mem_drop hx
   have hqP2nbr : ∃ x ∈ R₂.drop i₂, G.Adj q x :=
-    ⟨R₂[i₂]'hi₂, mem_of_head?_eq_some hP2.2.1, hi₂y ▸ hqy₂⟩
+    ⟨R₂[i₂]'hi₂, List.mem_of_mem_head? hP2.2.1, hi₂y ▸ hqy₂⟩
   have hb₀b₁ : G.Adj b₀ b₁ := hban.isRightStar.complete b₁ hb₁B
   have hb₀b₂ : G.Adj b₀ b₂ := hban.isRightStar.complete b₂ hb₂B
   have hb₁b₂ : G.Adj b₁ b₂ := (hRcross b₁ hb₁R₁ b₂ hb₂R₂).mpr (Or.inr ⟨rfl, rfl⟩)

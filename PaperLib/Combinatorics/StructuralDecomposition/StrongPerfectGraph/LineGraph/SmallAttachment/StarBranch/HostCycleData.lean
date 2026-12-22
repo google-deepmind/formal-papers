@@ -51,7 +51,7 @@ private theorem branch_ends (h : StarBranchContext G m J n H K φ N F P p₁ p�
   · have := branchEnds_mem_branchVertices J h.ready.isKConnected H h.ready.isSubdivision q
       (q.head hne) (q.getLast hne) h.branch
       ⟨h.branch.1, List.head?_eq_some_head hne, List.getLast?_eq_some_getLast hne⟩
-      (by simp only [trackLength]; omega)
+      (by simp only [pathLength]; omega)
     first
       | exact this.1
       | exact this.2

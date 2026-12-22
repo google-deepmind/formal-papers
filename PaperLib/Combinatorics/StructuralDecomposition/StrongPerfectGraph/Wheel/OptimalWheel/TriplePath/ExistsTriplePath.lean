@@ -17,7 +17,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.O
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.NoKite
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.TriplePath.OppositeAttachments
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A path over three complete vertices
@@ -87,7 +86,7 @@ theorem exists_triple_path_of_optimalWheel [Finite V] (G : SimpleGraph V) (hG : 
   have hF6 : InF6 G := hG.1.1
   have hwheel : IsWheel G C Y := hopt.1
   have hCh : IsHoleList G C := hwheel.isHoleList
-  have hClen : 6 ≤ C.length := hwheel.six_le_holeLength
+  have hClen : 6 ≤ C.length := hwheel.six_le_length
   obtain ⟨F, hFC, hFY, hFconn, hFnc, a, ha, b, hb, hopp, hnadjab⟩ :=
     exists_opposite_attachments_set G hG hbsp C Y hopt
   have key : ∀ (q₁ q₂ q₃ : V) (Q : List V),

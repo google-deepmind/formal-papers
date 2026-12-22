@@ -42,7 +42,7 @@ theorem dominant_not_mem_appearance {V U W : Type*} [Finite U]
     (happ : IsAppearance G J H K)
     (B : List W) (c₁ c₂ : W)
     (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
-    (hlen : 3 ≤ trackLength B)
+    (hlen : 3 ≤ pathLength B)
     (y : V) (hy : IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y) :
     y ∉ K := by
   classical
@@ -70,7 +70,7 @@ theorem dominant_not_mem_appearance {V U W : Type*} [Finite U]
       by_contra hw
       have hedge : (↑e₀ : Sym2 W) = s(w₁, w₂) := (Sym2.mem_and_mem_iff hw).mp ⟨hw₁e, hw₂e⟩
       have hw₁w₂ : H.Adj w₁ w₂ := by
-        have : (↑e₀ : Sym2 W) ∈ H.edgeSet := e₀.2
+        have : (↑e₀ : Sym2 W) ∈ H.edgeSet := e₀.property
         rw [hedge] at this
         exact this
       have h1 : col c ≠ col w₁ := col.valid hw₁n
@@ -134,7 +134,7 @@ theorem dominant_not_mem_appearance {V U W : Type*} [Finite U]
   · have h₂ : c₂ ∉ (↑e₀ : Sym2 W) := by
       intro h₂
       have hedge : (↑e₀ : Sym2 W) = s(c₁, c₂) := (Sym2.mem_and_mem_iff hne).mp ⟨h₁, h₂⟩
-      have : (↑e₀ : Sym2 W) ∈ H.edgeSet := e₀.2
+      have : (↑e₀ : Sym2 W) ∈ H.edgeSet := e₀.property
       rw [hedge] at this
       exact hnadj this
     exact key c₂ hc₂b h₂ hy.2

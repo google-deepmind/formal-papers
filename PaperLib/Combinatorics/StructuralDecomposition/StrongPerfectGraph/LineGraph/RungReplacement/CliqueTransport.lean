@@ -47,8 +47,8 @@ theorem nset_map {A : SimpleGraph α} {B : SimpleGraph β} (χ : A ≃g B)
       map_mem_edgeSet χ.symm e' he'
     have hmap : Sym2.map χ (Sym2.map χ.symm e') = e' :=
         sym2_map_symm' χ e'
-    have hinc' : Sym2.map χ.symm e' ∈ incidentEdges A z := by
-      rw [← mem_incidentEdges_map χ z, hmap]
+    have hinc' : Sym2.map χ.symm e' ∈ A.incidenceSet z := by
+      rw [← mem_incidenceSet_map χ z, hmap]
       exact hinc
     refine ⟨Sym2.map χ.symm e', heA, hinc', ?_⟩
     have hb := phi_bridge χ φ (Sym2.map χ.symm e') heA
@@ -59,7 +59,7 @@ theorem nset_map {A : SimpleGraph α} {B : SimpleGraph β} (χ : A ≃g B)
     exact hb.symm
   · rintro ⟨e, he, hinc, rfl⟩
     refine ⟨Sym2.map χ e, map_mem_edgeSet χ e he,
-      (mem_incidentEdges_map χ z e).mpr hinc, ?_⟩
+      (mem_incidenceSet_map χ z e).mpr hinc, ?_⟩
     exact (phi_bridge χ φ e he).symm
 
 end PaperLib.PerfectGraph

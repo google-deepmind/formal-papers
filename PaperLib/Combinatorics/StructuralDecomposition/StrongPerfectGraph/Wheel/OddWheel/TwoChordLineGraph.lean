@@ -59,7 +59,7 @@ private theorem iot_injective : Function.Injective (twoChordBranch n P R Q) := b
 private theorem Hg_cover (w : Fin n) :
     (∃ u : Fin 4, w = twoChordBranch n P R Q u) ∨
       ∃ u v : Fin 4, (⊤ : SimpleGraph (Fin 4)).Adj u v ∧
-        w ∈ trackInterior (twoChordTrack n P R Q u v) := by
+        w ∈ interior (twoChordTrack n P R Q u v) := by
   have hw : w.val < n := w.isLt
   have hcy : ∀ k : ℕ, k < n → w.val = k → w = twoChordVertex n k := by
     intro k hk hwk
@@ -73,20 +73,20 @@ private theorem Hg_cover (w : Fin n) :
   · exact Or.inl ⟨2, by rw [twoChordBranch_two]; exact hcy P (by omega) h⟩
   · exact Or.inl ⟨3, by rw [twoChordBranch_three]; exact hcy Q (by omega) h⟩
   · refine Or.inr ⟨0, 1, by decide, ?_⟩
-    rw [twoChordTrack_zero_one, mem_trackInterior_twoChordArc_iff]
+    rw [twoChordTrack_zero_one, mem_interior_twoChordArc_iff]
     exact ⟨w.val, by omega, by omega, by rw [Nat.zero_add]; exact hcy w.val hw rfl⟩
   · refine Or.inr ⟨1, 2, by decide, ?_⟩
-    rw [twoChordTrack_one_two, mem_trackInterior_twoChordArc_iff]
+    rw [twoChordTrack_one_two, mem_interior_twoChordArc_iff]
     refine ⟨w.val - R, by omega, by omega, ?_⟩
     rw [show R + (w.val - R) = w.val from by omega]
     exact hcy w.val hw rfl
   · refine Or.inr ⟨2, 3, by decide, ?_⟩
-    rw [twoChordTrack_two_three, mem_trackInterior_twoChordArc_iff]
+    rw [twoChordTrack_two_three, mem_interior_twoChordArc_iff]
     refine ⟨w.val - P, by omega, by omega, ?_⟩
     rw [show P + (w.val - P) = w.val from by omega]
     exact hcy w.val hw rfl
   · refine Or.inr ⟨3, 0, by decide, ?_⟩
-    rw [twoChordTrack_three_zero, mem_trackInterior_twoChordArc_iff]
+    rw [twoChordTrack_three_zero, mem_interior_twoChordArc_iff]
     refine ⟨w.val - Q, by omega, by omega, ?_⟩
     rw [show Q + (w.val - Q) = w.val from by omega]
     exact hcy w.val hw rfl
@@ -229,13 +229,13 @@ private theorem Hg_isSubdivision : IsSubdivision (⊤ : SimpleGraph (Fin 4)) (tw
     exact twoChordTrack_isTrackFrom h0R hRP hPQ hQn u v (by simpa using huv)
   · intro u v huv
     have h2 := two_le_twoChordTrack_length h0R hRP hPQ hQn u v (by simpa using huv)
-    unfold trackLength
+    unfold pathLength
     omega
   · intro u v huv
     exact twoChordTrack_reverse u v (by simpa using huv)
   · intro u v u' v' huv huv' hs w hw hmem
     have h1 : InTwoChordArc n P R Q u v w.val :=
-      inTwoChordArc_of_mem_trackInterior h0R hRP hPQ hQn u v (by simpa using huv) w hw
+      inTwoChordArc_of_mem_interior h0R hRP hPQ hQn u v (by simpa using huv) w hw
     rcases mem_twoChordTrack_cases hRP hPQ hQn u' v' (by simpa using huv') w hmem with h | h | h
     · exact ne_twoChordPos_of_inTwoChordArc h0R hRP hPQ h1 u' h
     · exact ne_twoChordPos_of_inTwoChordArc h0R hRP hPQ h1 v' h
@@ -243,7 +243,7 @@ private theorem Hg_isSubdivision : IsSubdivision (⊤ : SimpleGraph (Fin 4)) (tw
         (twoChordArcEdge_eq_of_inTwoChordArc hRP hPQ h).symm)
   · rintro u v huv w hw ⟨x, hx⟩
     have h1 : InTwoChordArc n P R Q u v w.val :=
-      inTwoChordArc_of_mem_trackInterior h0R hRP hPQ hQn u v (by simpa using huv) w hw
+      inTwoChordArc_of_mem_interior h0R hRP hPQ hQn u v (by simpa using huv) w hw
     refine ne_twoChordPos_of_inTwoChordArc h0R hRP hPQ h1 x ?_
     rw [← hx, twoChordBranch_val h0R hRP hPQ hQn x]
   · exact Hg_cover h0R hRP hPQ hQn

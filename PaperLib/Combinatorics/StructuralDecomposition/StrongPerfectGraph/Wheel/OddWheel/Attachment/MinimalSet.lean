@@ -10,7 +10,6 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ExtremalChoice
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathThroughConnectedSet
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.CompleteEdgeParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.Attachment.SingleVertex
@@ -312,7 +311,7 @@ private theorem claimOneHolds_of_wheel [Finite V] (hG : InF6 G)
   intro F hF hno
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hG
   have hC : IsHoleList G C := hwheel.isHoleList
-  have hn6 : 6 ≤ C.length := hwheel.six_le_holeLength
+  have hn6 : 6 ≤ C.length := hwheel.six_le_length
   have heven : Even (cycCount G Y C C.length) := even_cycCount_of_wheel hBerge hwheel
   obtain ⟨π, hπ2, hπ⟩ := exists_parity_function hC heven
   obtain ⟨hconn, hFC, _, _, ⟨a, ha, b, hb, hab⟩, ⟨x, hxa, y, hyb, hxyne, hnadj⟩⟩ :

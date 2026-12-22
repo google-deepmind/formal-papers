@@ -10,11 +10,9 @@ module
 
 public import PaperLib.Combinatorics.SimpleGraph.VertexCritical
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
-public import Mathlib.Order.CompletePartialOrder
 import Mathlib.Combinatorics.Matroid.Basic
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Step-connected strips and staircases

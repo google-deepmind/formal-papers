@@ -14,7 +14,6 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ExtremalChoice
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MaximalAppearance
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
-import Mathlib.Algebra.Order.Ring.Star
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -96,7 +95,7 @@ theorem lineGraph_or_proper2Join_or_balancedSkewPartition_of_k4_appearance [Fini
   have h54 := eq_lineGraph_or_proper2Join_or_balancedSkewPartition_of_no_enlargement G hG m J hJ3
       hnoenl n₁ H₁ K₁ happ₁ (fun hd => absurd hd hnd₁)
   rcases h54 with hiso | ⟨-, h2join⟩ | hskew
-  · exact Or.inl ⟨n₁, H₁, happ₁.1.2, hiso⟩
+  · exact Or.inl ⟨n₁, H₁, happ₁.isBipartiteSubdivision.2, hiso⟩
   · exact Or.inr (Or.inl h2join)
   · exact Or.inr (Or.inr hskew)
 

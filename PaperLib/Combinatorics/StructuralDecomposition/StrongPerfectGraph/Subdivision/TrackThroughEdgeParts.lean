@@ -8,7 +8,6 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.EdgePartitionEnds
 public import Mathlib.Order.CompletePartialOrder
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.PartitionedEndTracks
@@ -48,8 +47,8 @@ theorem exists_track_through_edge_parts {W : Type*} (H : SimpleGraph W) (c₁ c�
     (hnadj : ¬ H.Adj c₁ c₂)
     (hconn : ConnectedSet H (({c₁, c₂} : Set W)ᶜ))
     (A₁ B₁ A₂ B₂ : Set (Sym2 W))
-    (hpart₁ : A₁ ∪ B₁ = incidentEdges H c₁) (hdisj₁ : Disjoint A₁ B₁)
-    (hpart₂ : A₂ ∪ B₂ = incidentEdges H c₂) (hdisj₂ : Disjoint A₂ B₂)
+    (hpart₁ : A₁ ∪ B₁ = H.incidenceSet c₁) (hdisj₁ : Disjoint A₁ B₁)
+    (hpart₂ : A₂ ∪ B₂ = H.incidenceSet c₂) (hdisj₂ : Disjoint A₂ B₂)
     (hA₁ : A₁.Nonempty) (hA₂ : A₂.Nonempty) (hB : B₁.Nonempty ∨ B₂.Nonempty)
     (hAconn : ∀ e ∈ A₁ ∪ A₂, ∀ u v : W, e = s(u, v) → ConnectedSet H (({u, v} : Set W)ᶜ))
     (hnocover : ¬ ∃ w : W, ∀ e ∈ A₁ ∪ A₂, w ∈ e) :

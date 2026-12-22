@@ -21,7 +21,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPar
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.NoCompleteVertex.NoCompleteNeighbour
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # No vertex with three consecutive neighbours
@@ -609,7 +608,7 @@ six. Then no vertex off `C` is adjacent to three consecutive vertices of `C`. Th
 of Chudnovsky, Robertson, Seymour and Thomas (2006). -/
 theorem not_exists_three_consecutive_neighbours [Finite V] (G : SimpleGraph V) (hG : InF9 G)
     (hbsp : ¬ AdmitsBalancedSkewPartition G) :
-    ∀ C : List V, IsHoleList G C → 6 ≤ holeLength C →
+    ∀ C : List V, IsHoleList G C → 6 ≤ C.length →
         ¬ ∃ v : V, v ∉ C ∧ ∃ c₁ c₂ c₃ : V,
             (∃ k : ℕ, [c₁, c₂, c₃] <+: C.rotate k) ∧
             G.Adj v c₁ ∧ G.Adj v c₂ ∧ G.Adj v c₃ := by

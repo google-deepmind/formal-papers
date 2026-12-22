@@ -95,11 +95,11 @@ theorem StarStarContext.ends_ne : p₁ ≠ p₂ :=
 
 private theorem first_mem : p₁ ∈ F := by
   rw [← StarStarContext.vertexSet_eq h]
-  exact mem_of_head?_eq_some (StarStarContext.isPathFrom_ends h).2.1
+  exact List.mem_of_mem_head? (StarStarContext.isPathFrom_ends h).2.1
 
 private theorem last_mem : p₂ ∈ F := by
   rw [← StarStarContext.vertexSet_eq h]
-  exact mem_of_getLast?_eq_some (StarStarContext.isPathFrom_ends h).2.2
+  exact List.mem_of_mem_getLast? (StarStarContext.isPathFrom_ends h).2.2
 
 /-- Every vertex of `F` lies on `P`. -/
 theorem StarStarContext.mem_path {z : V} (hz : z ∈ F) : z ∈ P := by
@@ -108,7 +108,7 @@ theorem StarStarContext.mem_path {z : V} (hz : z ∈ F) : z ∈ P := by
   exact (this z).mpr hz
 
 /-- The set `N d` is the image of the edges of `H` at `d`. -/
-theorem StarStarContext.star_eq (d : Fin n) : N d = edgeImage φ (incidentEdges H d) :=
+theorem StarStarContext.star_eq (d : Fin n) : N d = edgeImage φ (H.incidenceSet d) :=
     h.ready.star_eq d
 
 /-- The set `N d` lies in the appearance. -/
@@ -200,6 +200,6 @@ theorem StarStarContext.isBranch_pair (hadj : H.Adj c₁ c₂) : IsBranch H [c�
     simpa using hadj
   refine isBranch_of_ends_branch htrack (StarStarContext.stars_ne h) ?_ h.star₁ h.star₂
   intro w hw
-  simp [trackInterior] at hw
+  simp [interior] at hw
 
 end PaperLib.PerfectGraph

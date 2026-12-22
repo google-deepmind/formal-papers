@@ -9,7 +9,6 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.CycleOfRungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.CycleThroughEdge
 import Mathlib.Tactic.TypeStar
@@ -57,7 +56,7 @@ theorem even_pathLength_iff_of_isUVRung {U : Type*} [Finite U] (G : SimpleGraph 
   obtain ⟨w, hw2, hnd, hadj⟩ :=
     exists_cycle_through_edge J hJ huv
   -- a rung for every other edge of the cycle
-  obtain ⟨Rs, hRs, -⟩ := exists_special_rungs
+  obtain ⟨Rs, hRs, -⟩ := IsJStripSystem.exists_special_rungs
       hSN
   have hlen : 4 ≤ (u :: v :: w).length := by
     simp only [List.length_cons]

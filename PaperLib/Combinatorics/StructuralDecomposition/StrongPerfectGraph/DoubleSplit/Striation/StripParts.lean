@@ -14,7 +14,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.FromTwist
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.OddLengths
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.StriationComplement
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -123,7 +122,7 @@ theorem two_le_strip_ncard [Finite V] {G : SimpleGraph V}
   exact Set.ncard_le_ncard hsub (Set.toFinite _)
 
 /-- Every vertex of a strip lies on a rung. -/
-theorem exists_rung_mem_of_isStrip {G : SimpleGraph V} {R : Set V × Set V × Set V}
+theorem IsStrip.exists_sRung_mem {G : SimpleGraph V} {R : Set V × Set V × Set V}
     (hR : IsStrip G R) {v : V} (hv : v ∈ stripVertices R) :
     ∃ p : List V, IsSRung G R p ∧ v ∈ p := by
   obtain ⟨A, C, B⟩ := R
@@ -131,10 +130,10 @@ theorem exists_rung_mem_of_isStrip {G : SimpleGraph V} {R : Set V × Set V × Se
   exact hcov v hv
 
 /-- Every strip has a rung. -/
-theorem exists_rung_of_isStrip {G : SimpleGraph V} {R : Set V × Set V × Set V}
+theorem IsStrip.exists_sRung {G : SimpleGraph V} {R : Set V × Set V × Set V}
     (hR : IsStrip G R) : ∃ p : List V, IsSRung G R p := by
   obtain ⟨a, ha⟩ := leftPart_nonempty hR
-  obtain ⟨p, hp, -⟩ := exists_rung_mem_of_isStrip hR (leftPart_subset_stripVertices R ha)
+  obtain ⟨p, hp, -⟩ := IsStrip.exists_sRung_mem hR (leftPart_subset_stripVertices R ha)
   exact ⟨p, hp⟩
 
 /-- The vertex set of a rung is connected and is contained in its strip. -/
@@ -160,7 +159,7 @@ theorem middlePart_eq_empty_of_rungs_one {G : SimpleGraph V}
     middlePart R = ∅ := by
   refine Set.eq_empty_iff_forall_notMem.mpr ?_
   intro z hz
-  obtain ⟨p, hp, hzp⟩ := exists_rung_mem_of_isStrip hR (middlePart_subset_stripVertices R hz)
+  obtain ⟨p, hp, hzp⟩ := IsStrip.exists_sRung_mem hR (middlePart_subset_stripVertices R hz)
   obtain ⟨A, C, B⟩ := R
   obtain ⟨-, hdAC, hdBC, -⟩ := hR
   obtain ⟨a, b, hab, ha, hb, htail, hdrop, hint⟩ := hp
@@ -268,8 +267,8 @@ theorem all_rungs_one_of_long_antirung
   classical
   intro i P hP
   obtain ⟨i', j', hii, hjj, htw⟩ := exists_twist_at_corner hL i j
-  obtain ⟨P', hP'⟩ := exists_rung_of_isStrip (hL.1 i')
-  obtain ⟨Q', hQ'⟩ := exists_rung_of_isStrip (hL.2.1 j')
+  obtain ⟨P', hP'⟩ := IsStrip.exists_sRung (hL.1 i')
+  obtain ⟨Q', hQ'⟩ := IsStrip.exists_sRung (hL.2.1 j')
   obtain ⟨P₁, P₂, Q₁, Q₂, eP₁, eP₂, eQ₁, eQ₂, hknot⟩ :=
     exists_knot_of_twist hL hii hjj htw hP hP' hQ
         hQ'
@@ -360,7 +359,7 @@ theorem middle_vertex_complete_strip
     ∀ v ∈ stripVertices (S i), G.Adj z v := by
   classical
   obtain ⟨hstrips, hantis, -, -, -, -, -, -, -, -, -, hpar, -⟩ := id hL
-  obtain ⟨Q, hQ, hzQ⟩ := exists_rung_mem_of_isStrip (hantis j)
+  obtain ⟨Q, hQ, hzQ⟩ := IsStrip.exists_sRung_mem (hantis j)
     (middlePart_subset_stripVertices _ hz)
   obtain ⟨c, d, hQcd, hc, hd, hQtail, hQdrop, hQint⟩ := hQ
   have hzc : z ≠ c := by
@@ -387,13 +386,13 @@ theorem middle_vertex_complete_strip
   have hSedge := all_rungs_one_of_long_antirung hG hL
     ⟨c, d, hQcd, hc, hd, hQtail, hQdrop, hQint⟩ hQlong
   intro v hv
-  obtain ⟨P, hP, hvP⟩ := exists_rung_mem_of_isStrip (hstrips i) hv
+  obtain ⟨P, hP, hvP⟩ := IsStrip.exists_sRung_mem (hstrips i) hv
   obtain ⟨a, b, hPab, ha, hb, hPtail, hPdrop, hPint⟩ := hP
   have hPone := hSedge i P ⟨a, b, hPab, ha, hb, hPtail, hPdrop, hPint⟩
   have hPlen : P.length = 2 := by
     rw [pathLength.eq_1] at hPone
     omega
-  obtain ⟨x, y, hPxy⟩ := exists_eq_pair_of_length_eq_two hPlen
+  obtain ⟨x, y, hPxy⟩ := List.length_eq_two.mp hPlen
   have hxa : x = a := by rw [hPxy] at hPab; simpa using hPab.2.1
   have hyb : y = b := by rw [hPxy] at hPab; simpa using hPab.2.2
   rw [hPxy, hxa, hyb] at hvP

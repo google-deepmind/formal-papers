@@ -41,7 +41,7 @@ matching has size at most two. -/
 private theorem cover_of_matching_bound {L R : Type*} [Fintype L]
     (t : L → Finset R)
     (hsmall : ∀ (P : L → Prop) [DecidablePred P] (f : {a // P a} → R),
-      Function.Injective f → (∀ a, f a ∈ t a.1) → Fintype.card {a // P a} ≤ 2) :
+      Function.Injective f → (∀ a, f a ∈ t a.val) → Fintype.card {a // P a} ≤ 2) :
     ∃ A : Finset L, ∃ B : Finset R, A.card + B.card ≤ 2 ∧
       ∀ a b, b ∈ t a → a ∈ A ∨ b ∈ B := by
   classical
@@ -52,23 +52,23 @@ private theorem cover_of_matching_bound {L R : Type*} [Fintype L]
   have hnot : ¬ ∃ f : L → R ⊕ Fin d, Function.Injective f ∧ ∀ a, f a ∈ t' a := by
     rintro ⟨f, hfi, hft⟩
     let P : L → Prop := fun a => (f a).isLeft
-    let g : {a // P a} → R := fun a => (f a.1).getLeft a.2
+    let g : {a // P a} → R := fun a => (f a.val).getLeft a.property
     have hg : Function.Injective g := by
       intro a b hab
       apply Subtype.ext
       apply hfi
       have hh := congrArg (Sum.inl : R → R ⊕ Fin d) hab
       simpa only [g, Sum.inl_getLeft] using hh
-    have hgt : ∀ a, g a ∈ t a.1 := by
+    have hgt : ∀ a, g a ∈ t a.val := by
       intro a
-      have hh := hft a.1
-      rw [← Sum.inl_getLeft (f a.1) a.2] at hh
+      have hh := hft a.val
+      rw [← Sum.inl_getLeft (f a.val) a.property] at hh
       simpa only [t', Finset.inl_mem_disjSum] using hh
     have hP := hsmall P g hg hgt
     have hQ : Fintype.card {a // ¬ P a} ≤ d := by
-      let g' : {a // ¬ P a} → Fin d := fun a => (f a.1).getRight (by
-        have := a.2
-        cases h : f a.1 <;> simp_all [P])
+      let g' : {a // ¬ P a} → Fin d := fun a => (f a.val).getRight (by
+        have := a.property
+        cases h : f a.val <;> simp_all [P])
       have hgi : Function.Injective g' := by
         intro a b hab
         apply Subtype.ext
@@ -114,10 +114,10 @@ theorem two_vertex_cover {W : Type*} [Finite W] [Nonempty W]
   obtain ⟨col⟩ := hbip
   let L := {a : W // col a = 0}
   let R := {b : W // col b ≠ 0}
-  let t : L → Finset R := fun a => Finset.univ.filter (fun b => s(a.1, b.1) ∈ X)
-  have hcross : ∀ a : L, ∀ b : R, a.1 ≠ b.1 := by
+  let t : L → Finset R := fun a => Finset.univ.filter (fun b => s(a.val, b.val) ∈ X)
+  have hcross : ∀ a : L, ∀ b : R, a.val ≠ b.val := by
     intro a b heq
-    exact b.2 (heq ▸ a.2)
+    exact b.property (heq ▸ a.property)
   obtain ⟨A, B, hcard, hcover⟩ := cover_of_matching_bound t (by
     intro P _ f hfi hft
     by_contra hn

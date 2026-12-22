@@ -10,7 +10,6 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The line graph of `K₃,₃` minus an edge
@@ -44,18 +43,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 /-! ### Generic facts about short tracks -/
-
-/-- A two-vertex track has exactly one edge. -/
-private theorem trackEdges_pair {W : Type*} (a b : W) : trackEdges [a, b] = {s(a, b)} := by
-  ext e
-  constructor
-  · rintro ⟨i, hi, rfl⟩
-    have hlen : ([a, b] : List W).length = 2 := rfl
-    have hi0 : i = 0 := by omega
-    subst hi0
-    rfl
-  · rintro rfl
-    exact ⟨0, by simp, rfl⟩
 
 /-- A three-vertex track has exactly two edges. -/
 private theorem trackEdges_triple {W : Type*} (a b c : W) :
@@ -179,7 +166,7 @@ private theorem k33MinusEdge_isSubdivision : IsSubdivision (⊤ : SimpleGraph (F
   · -- every vertex is a branch vertex or internal to a track
     intro w
     have : (∃ u, w = k33eIota u) ∨
-        ∃ u v : Fin 4, u ≠ v ∧ w ∈ trackInterior (k33eTrack u v) := by revert w; decide
+        ∃ u v : Fin 4, u ≠ v ∧ w ∈ interior (k33eTrack u v) := by revert w; decide
     rcases this with h | ⟨u, v, huv, hw⟩
     · exact Or.inl h
     · exact Or.inr ⟨u, v, by rw [SimpleGraph.top_adj]; exact huv, hw⟩

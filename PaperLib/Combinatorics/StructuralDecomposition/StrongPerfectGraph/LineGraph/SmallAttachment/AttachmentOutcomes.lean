@@ -8,7 +8,6 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 import Mathlib.Tactic.TypeStar
 
@@ -91,7 +90,7 @@ least two vertices. -/
   IsBerge G ∧ IsKConnected J 3 ∧ IsBipartiteSubdivision J H ∧
   (∀ c : Fin n, N c =
     {x : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-      e ∈ incidentEdges H c ∧ x = (↑(φ ⟨e, he⟩) : V)}) ∧
+      e ∈ H.incidenceSet c ∧ x = (↑(φ ⟨e, he⟩) : V)}) ∧
   F ⊆ Kᶜ ∧
   (¬ LocalForLineGraph H
     {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,
@@ -127,7 +126,7 @@ theorem isBipartite : H.IsBipartite := by
 /-- The set `N c` is the clique of `L(H)` at `c`. -/
 theorem star_eq (c : Fin n) : N c =
     {x : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-      e ∈ incidentEdges H c ∧ x = (↑(φ ⟨e, he⟩) : V)} := by
+      e ∈ H.incidenceSet c ∧ x = (↑(φ ⟨e, he⟩) : V)} := by
   obtain ⟨-, -, -, hN, -⟩ := h
   exact hN c
 

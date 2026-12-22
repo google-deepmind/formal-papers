@@ -31,7 +31,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.W
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.SetFacts
 import Mathlib.Algebra.Order.Ring.Star
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Descent for diamonds
@@ -190,7 +189,7 @@ private theorem exists_even_hole_path_of_no_common_nbr {G : SimpleGraph V}
     intro h2
     have h0 : P[0]'(by omega) = x t := getElem_zero_of_head? hP.2.1 (by omega)
     have hl2 : P[2]'(by omega) = x (t - 1) := by
-      rw [getElem_of_index_eq P (by omega : (2 : ℕ) = P.length - 1) (by omega) (by omega)]
+      rw [getElem_eq_of_index_eq P (by omega : (2 : ℕ) = P.length - 1) (by omega) (by omega)]
       exact getElem_last_of_getLast? hP.2.2 (by omega)
     refine hnocommon ⟨P[1]'(by omega), hPint _ (getElem_mem_interior hP.1 (by omega)
       (by omega) (by omega)), ?_, ?_⟩
@@ -207,8 +206,8 @@ private theorem exists_even_hole_path_of_no_common_nbr {G : SimpleGraph V}
   have hCh : IsHoleList G (z :: P) :=
     isHoleList_of_path_add_vertex hP (by omega) (hws.adj t le_rfl)
       (hws.adj (t - 1) (by omega)) hzP (fun v hv => hzFnadj v (hPint v hv))
-  have hClen : holeLength (z :: P) = pathLength P + 2 := by
-    simp only [holeLength, List.length_cons]; omega
+  have hClen : (z :: P).length = pathLength P + 2 := by
+    simp only [List.length_cons]; omega
   have hPeven : Even (pathLength P) := by
     have h := hBerge.even_of_isHoleList hCh; rw [hClen] at h
     obtain ⟨k, hk⟩ := h; exact ⟨k - 1, by omega⟩
@@ -278,8 +277,8 @@ private theorem step2_no_common_nbr [Finite V] {G : SimpleGraph V} (hG : InF7 G)
       · exact absurd hwc (wheelSystemA_no_complete (hFsub h'))
   have hzc : VertexComplete G z (wheelSystemX x (t - 2)) := by
     rintro v ⟨j, hj, rfl⟩; exact hzadj j (by omega)
-  have hClen4 : 4 < holeLength (z :: P) := by
-    simp only [holeLength, List.length_cons]; omega
+  have hClen4 : 4 < (z :: P).length := by
+    simp only [List.length_cons]; omega
   rcases hat_or_leap_of_complete_edge G hBerge (wheelSystemX x (t - 2))
       hXanti (z :: P) hCh hcX hClen4 z (x t) (by simp)
       (by simp [(isPathFrom_ends_mem hP).1]) (hzadj t le_rfl)
@@ -792,7 +791,7 @@ private theorem caseA [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {A₀
     refine ⟨?_, rfl, by simpa using hR.2.2⟩
     have := isPathList_drop hR.1 (k := 1) (by simp)
     simpa using this
-  have hrnmem : rn ∈ c2 :: rest := mem_of_getLast?_eq_some (by simpa using hR.2.2)
+  have hrnmem : rn ∈ c2 :: rest := List.mem_of_mem_getLast? (by simpa using hR.2.2)
   have hc1nern : c1 ≠ rn := fun h =>
     (List.nodup_cons.mp (List.nodup_cons.mp hnd).2).1 (h ▸ hrnmem)
   have hS'conn : ConnectedSet G

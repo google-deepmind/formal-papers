@@ -9,6 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.InducedPathEnds
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathThroughConnectedSet
@@ -16,10 +18,8 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGra
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.RungEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.EnlargeStrip
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.KiteTail
 import Mathlib.Combinatorics.Matroid.Basic
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Adding the set to a strip
@@ -49,13 +49,6 @@ namespace PaperLib.PerfectGraph
 
 variable {V U : Type*}
 
-/-- A stretch of a path, with named ends, allowing the one-vertex stretch `i = j`. -/
-private theorem isPathFrom_slice' {G : SimpleGraph V} {p : List V} (h : IsPathList G p) {i j : ℕ}
-    (hij : i ≤ j) (hj : j < p.length) :
-    IsPathFrom G ((p.drop i).take (j - i + 1)) (p[i]'(by omega)) (p[j]'hj) :=
-  ⟨isPathList_take (isPathList_drop h (by omega)) (by omega),
-    head?_slice p hij hj, getLast?_slice p hij hj⟩
-
 /-- **A vertex of `S_uv \ N_v` and a vertex of `N_v \ S_uv` never form a local pair.**  The
 first lies in `N_w` only for `w = u`, and `N_u ∩ N_v ⊆ S_uv`; and the two lie in different
 strips. -/
@@ -79,7 +72,7 @@ private theorem pair_not_local {G : SimpleGraph V} {J : SimpleGraph U} {S : U �
     have h2 : S c d = S u v := by
       rcases Sym2.eq_iff.mp h1 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       · rfl
-      · exact strip_symm hSN hcd
+      · exact IsJStripSystem.symm hSN _ _ hcd
     exact hwS (h2 ▸ hsub (by simp))
 
 /-- **Minimality forbids a proper stretch of the path from carrying a non-local pair.**
@@ -122,7 +115,7 @@ private theorem subpath_not_all (G : SimpleGraph V) (J : SimpleGraph U)
     · exact Or.inl ⟨c, by rintro y (rfl | rfl); exacts [hc haA, hc hbA]⟩
     · exact Or.inr ⟨c, d, hcd, by rintro y (rfl | rfl); exacts [hcsub haA, hcsub hbA]⟩
   have hF₁F : F₁ = F :=
-    hFmin F₁ hsub (connectedSet_of_isPathList hslice) hnotlocal
+    hFmin F₁ hsub (connectedSet_setOf_mem_of_isPathList hslice) hnotlocal
   have hkF : (P[k]'hk) ∈ F := by rw [hPF]; exact List.getElem_mem hk
   rw [← hF₁F] at hkF
   obtain ⟨m, hm, hmi, hmj, hmk⟩ := (mem_slice_iff P hij hj).mp hkF
@@ -156,14 +149,14 @@ private theorem path_structure
   have hy0V : y0 ∈ stripSystemVertices J S :=
     N_subset_vertices hSN v hy0N
   have hne : x ≠ y0 := fun h => hy0S (h ▸ hxS)
-  have hxSvu : x ∈ S v u := by rw [← strip_symm hSN huv]; exact hxS
+  have hxSvu : x ∈ S v u := by rw [← IsJStripSystem.symm hSN _ _ huv]; exact hxS
   have hnadj : ¬ G.Adj x y0 := by
-    have h1 := N_subset_iUnion hSN v hy0N
+    have h1 := IsJStripSystem.subset_iUnion hSN v hy0N
     simp only [Set.mem_iUnion] at h1
     obtain ⟨a, hva, hy0Sa⟩ := h1
     have hau : a ≠ u := by
       rintro rfl
-      exact hy0S (by rw [strip_symm hSN huv]; exact hy0Sa)
+      exact hy0S (by rw [IsJStripSystem.symm hSN _ _ huv]; exact hy0Sa)
     intro hadj
     obtain ⟨-, hno⟩ := hSN.common_end v u a huv.symm hva (Ne.symm hau)
     exact hxNv (hno x hxSvu y0 hy0Sa hadj).1
@@ -239,7 +232,8 @@ private theorem exists_enlarged_uvRung_covering_F
   classical
   have hPsubF : ∀ z ∈ P, z ∈ F := fun z hz => by rw [hFP]; exact hz
   have hp1F : p1 ∈ F := by rw [hFP]; exact List.mem_of_getLast? hPfrom.getLast?_eq
-  obtain ⟨R0, ⟨-, s0, t0, hp0, hsub0, hs0, ht0⟩, hxR0⟩ := exists_uvRung_of_mem_strip hSN huv hxS
+  obtain ⟨R0, ⟨-, s0, t0, hp0, hsub0, hs0, ht0⟩, hxR0⟩ :=
+      IsJStripSystem.exists_rung hSN _ _ huv _ hxS
   have hR0len : 0 < R0.length := path_length_pos hp0.isPathList
   have hR0last : R0[R0.length - 1]'(by omega) = t0 :=
     getElem_last_of_getLast? hp0.getLast?_eq hR0len
@@ -354,7 +348,7 @@ theorem false_of_attachments_diff_strip_eq [Finite U]
     · exact hw.2 h2
   obtain ⟨y0, hy0N, hy0Sw⟩ := stripSystemNuv_nonempty hSN hw.1
   have hy0S : y0 ∉ S u v := fun h =>
-    Set.disjoint_left.mp (strip_disjoint hSN hw.1 huv hsne) hy0Sw h
+    Set.disjoint_left.mp (IsJStripSystem.disjoint hSN _ _ _ _ hw.1 huv hsne) hy0Sw h
   have hy0X : y0 ∈ attachments G F (stripSystemVertices J S) := hNtoX y0 hy0N hy0S
   obtain ⟨P, p1, p2, hPfrom, hFP, hstripAtP2, hendAtP1⟩ :=
     path_structure G J S N hSN F hFconn hFmin u v huv x y0 hxX.2 hxS hxNv
@@ -383,7 +377,7 @@ theorem false_of_attachments_diff_strip_eq [Finite U]
     hstripAtP2 hxS hxNv hxp2 hSuv' hNu' hNv'
   have hcover : ∀ z ∈ S u v ∪ F, ∃ R : List V, IsUVRung G J S' N' u v R ∧ z ∈ R := by
     rintro z (hz | hz)
-    · obtain ⟨R, hR, hzR⟩ := exists_uvRung_of_mem_strip hSN huv hz
+    · obtain ⟨R, hR, hzR⟩ := IsJStripSystem.exists_rung hSN _ _ huv _ hz
       exact ⟨R, holdrung R hR, hzR⟩
     · exact ⟨Rnew, hnewrung, hRnewF z hz⟩
   refine false_of_enlarge_strip_by_set
@@ -405,7 +399,7 @@ theorem false_of_attachments_diff_strip_eq [Finite U]
       · exact huv.ne h1.symm
       · exact hau h2
     have hyS : y ∉ S u v := fun h =>
-      Set.disjoint_left.mp (strip_disjoint hSN hva huv hsne') hy.2 h
+      Set.disjoint_left.mp (IsJStripSystem.disjoint hSN _ _ _ _ hva huv hsne') hy.2 h
     obtain ⟨g, hgF, hyg⟩ := (hNtoX y hy.1 hyS).2
     exact (hendAtP1 y hy.1 hyS g hgF hyg ▸ hyg).symm
 

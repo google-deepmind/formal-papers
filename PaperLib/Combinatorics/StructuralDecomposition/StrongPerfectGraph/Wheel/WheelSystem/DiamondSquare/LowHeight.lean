@@ -22,7 +22,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.W
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Small heights
@@ -165,7 +164,7 @@ private theorem exists_odd_path_via_A1 {G : SimpleGraph V} (hBerge : IsBerge G)
       (fun y hy => hwA1 y (hQint y hy))
   have hQeven : Even (pathLength Q) := by
     have hev := hBerge.even_of_isHoleList hhole1
-    rw [holeLength_cons w hQ.ne_nil] at hev
+    rw [length_cons_eq_pathLength_add_two w hQ.ne_nil] at hev
     obtain ⟨k, hk⟩ := hev
     exact ⟨k - 1, by omega⟩
   have hznotQ : z ∉ Q := by
@@ -297,7 +296,7 @@ private theorem exists_six_antihole_of_antipath {G : SimpleGraph V}
     (ha1A1 : a1 ∈ wheelSystemA G z A₀ x 1) (hqa1 : G.Adj q a1) (ha1x2 : G.Adj a1 (x 2))
     {qa : List V} (hqa : IsAntipathFrom G qa a1 (x 2)) (hqaodd : Odd (pathLength qa))
     (hqaint : ∀ y ∈ interior qa, y ∈ wheelSystemX x 1) :
-    ∃ D : List V, IsAntiholeList G D ∧ holeLength D = 6 ∧ x 0 ∈ D ∧ x 1 ∈ D ∧ z ∈ D := by
+    ∃ D : List V, IsAntiholeList G D ∧ D.length = 6 ∧ x 0 ∈ D ∧ x 1 ∈ D ∧ z ∈ D := by
   classical
   have hX1 : wheelSystemX x 1 = ({x 0, x 1} : Set V) := wheelSystemX_one x
   have hzq : ¬ G.Adj z q := wheelSystemA_no_nbr hqA2
@@ -337,7 +336,7 @@ private theorem exists_six_antihole_of_antipath {G : SimpleGraph V}
   have hqale : pathLength qa ≤ 3 := by have := pathLength.eq_1 qa; omega
   have hqaeq3 : pathLength qa = 3 := by obtain ⟨k, hk⟩ := hqaodd; omega
   have hIlen2 : (interior qa).length = 2 := by have := pathLength.eq_1 qa; omega
-  obtain ⟨e0, e1, he⟩ := exists_eq_pair_of_length_eq_two hIlen2
+  obtain ⟨e0, e1, he⟩ := List.length_eq_two.mp hIlen2
   have he0 : e0 = x 0 ∨ e0 = x 1 := by
     have := hqaint e0 (by rw [he]; simp); rw [hX1] at this; simpa using this
   have he1 : e1 = x 0 ∨ e1 = x 1 := by
@@ -386,7 +385,7 @@ private theorem exists_six_antihole_of_antipath {G : SimpleGraph V}
     · intro y hy h; rw [SimpleGraph.compl_adj] at h; exact h.2 (hzX1 y (hqaint y hy))
     · intro y hy h; rw [SimpleGraph.compl_adj] at h; exact h.2 (hqX1 y (hqaint y hy))
   refine ⟨q :: z :: qa, hantihole, ?_, ?_, ?_, ?_⟩
-  · rw [holeLength_cons_cons z q hqa.ne_nil, hqaeq3]
+  · rw [length_cons_cons_eq_pathLength_add_three z q hqa.ne_nil, hqaeq3]
   · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (interior_subset hx0mem))
   · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (interior_subset hx1mem))
   · exact List.mem_cons_of_mem _ (List.mem_cons_self ..)
@@ -396,7 +395,7 @@ containing `x 0`, `x 1`, and `z`. -/
 private theorem exists_long_hole_containing_X1_z {G : SimpleGraph V}
     {z : V} {A₀ : Set V} (hframe : IsFrame G z A₀) {x : ℕ → V} {t : ℕ}
     (hws : IsWheelSystem G z A₀ x t) (ht : 1 ≤ t) :
-    ∃ C : List V, IsHoleList G C ∧ 4 < holeLength C ∧ x 0 ∈ C ∧ x 1 ∈ C ∧ z ∈ C := by
+    ∃ C : List V, IsHoleList G C ∧ 4 < C.length ∧ x 0 ∈ C ∧ x 1 ∈ C ∧ z ∈ C := by
   classical
   obtain ⟨hnb0, hnb1, hA0nc⟩ := hws.start
   have hx0nex1 : x 0 ≠ x 1 := fun h => absurd (hws.inj 0 (by omega) 1 ht h) (by omega)
@@ -455,9 +454,9 @@ private theorem exists_long_hole_containing_X1_z {G : SimpleGraph V}
     isHoleList_of_path_add_vertex hP (by omega) (hws.adj 0 (by omega)) (hws.adj 1 ht) hznotP
       (fun y hy => hframe.not_adj y (hPint y hy))
   refine ⟨z :: P, hholeC, ?_, ?_, ?_, List.mem_cons_self ..⟩
-  · rw [holeLength_cons z hP.ne_nil]; omega
-  · exact List.mem_cons_of_mem _ (mem_of_head?_eq_some hP.head?_eq)
-  · exact List.mem_cons_of_mem _ (mem_of_getLast?_eq_some hP.getLast?_eq)
+  · rw [length_cons_eq_pathLength_add_two z hP.ne_nil]; omega
+  · exact List.mem_cons_of_mem _ (List.mem_of_mem_head? hP.head?_eq)
+  · exact List.mem_cons_of_mem _ (List.mem_of_mem_getLast? hP.getLast?_eq)
 
 /-- Common contradiction ruling out both a height-3 square and a height-4 polished diamond. -/
 private theorem square_core [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {A₀ : Set V}

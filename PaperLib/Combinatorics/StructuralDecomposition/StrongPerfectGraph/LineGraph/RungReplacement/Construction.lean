@@ -11,6 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.BranchDeletion
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominantVertices
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungLength
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Enlargement.AddTrack
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.CliqueTransport
@@ -77,7 +78,7 @@ structure IsRungReplacement {V U W : Type*} (G : SimpleGraph V) (J : SimpleGraph
   /-- The new branch joins the images of the ends of the old one. -/
   isTrackFrom : IsTrackFrom H' q' (ι b₁) (ι b₂)
   /-- The new branch has one more edge than the replacement rung has vertices minus one. -/
-  trackLength_eq : trackLength q' = pathLength R' + 1
+  pathLength_eq : pathLength q' = pathLength R' + 1
   /-- The new appearance is the old one with the old rung swapped out for the new one. -/
   K'_eq : K' = (K \ {x : V | x ∈ R}) ∪ {x : V | x ∈ R'}
   /-- The rung of the new branch is the replacement path. -/
@@ -88,11 +89,11 @@ structure IsRungReplacement {V U W : Type*} (G : SimpleGraph V) (J : SimpleGraph
   vertexStar_right : vertexStar G H' K' φ' (ι b₂) = (vertexStar G H K φ b₂ \ {r₂}) ∪ {r₂'}
   /-- Every other vertex `c` of `H` keeps its clique, unless it is internal to the replaced branch.
 
-  The condition `c ∉ trackInterior q` holds for the branch-vertices of `H`, which are the vertices
+  The condition `c ∉ interior q` holds for the branch-vertices of `H`, which are the vertices
   of `J`, since no branch-vertex is internal to a branch. It is needed: an internal vertex `c` of
   the replaced branch has `N_c ⊆ V(R)`, and the vertices of `R` are usually deleted, so no vertex
   of `H'` carries the clique `N_c`. -/
-  vertexStar_other : ∀ c : W, c ∉ trackInterior q → c ≠ b₁ → c ≠ b₂ →
+  vertexStar_other : ∀ c : W, c ∉ interior q → c ≠ b₁ → c ≠ b₂ →
     vertexStar G H' K' φ' (ι c) = vertexStar G H K φ c
   /-- Every other branch of `H` survives, with the same ends and the same rung. -/
   map_other_branch : ∀ (p : List W) (u v : W), IsBranch H p → IsTrackFrom H p u v →
@@ -106,7 +107,7 @@ private theorem residual_branch_extension_of_replacement {V U W : Type*} [Finite
     [Finite W] {G : SimpleGraph V} {J : SimpleGraph U} (hJ : IsKConnected J 3)
     {H : SimpleGraph W} {K : Set V} {φ : H.lineGraph ≃g G.induce K} (hsub : IsSubdivision J H)
     {q : List W} {b₁ b₂ : W} (hq : IsBranch H q) (hqf : IsTrackFrom H q b₁ b₂) (hq2 : 2 ≤ q.length)
-    (hb₁int : b₁ ∉ trackInterior q) (hb₂int : b₂ ∉ trackInterior q)
+    (hb₁int : b₁ ∉ interior q) (hb₂int : b₂ ∉ interior q)
     {R : List V} (hR : IsPathList G R) (hrung : rungSet G H K φ q = {x : V | x ∈ R})
     {r₁ r₂ : V} (hr₁ : vertexStar G H K φ b₁ ∩ {x : V | x ∈ R} = {r₁})
     (hr₂ : vertexStar G H K φ b₂ ∩ {x : V | x ∈ R} = {r₂})
@@ -131,10 +132,10 @@ private theorem residual_branch_extension_of_replacement {V U W : Type*} [Finite
       (∀ (i : ℕ) (hi : i + 1 < q'Z.length) (hiP : i < R'.length)
         (he : s(q'Z[i]'(by omega), q'Z[i + 1]'hi) ∈ D.edgeSet),
         (psi ⟨s(q'Z[i]'(by omega), q'Z[i + 1]'hi), he⟩ : V) = R'[i]'hiP) ∧
-      (Even (trackLength q'Z) ↔ Even (trackLength q)) := by
+      (Even (pathLength q'Z) ↔ Even (pathLength q)) := by
   classical
   have hNK : ∀ c : W, vertexStar G H K φ c ⊆ K := by
-    rintro c x ⟨e, he, -, rfl⟩; exact (φ ⟨e, he⟩).2
+    rintro c x ⟨e, he, -, rfl⟩; exact (φ ⟨e, he⟩).property
   have hb₁₂ : b₁ ≠ b₂ := by
     intro hcon
     have h0 : q[0]'(by omega) = b₁ := track_head hqf (by omega)
@@ -185,10 +186,10 @@ private theorem residual_branch_extension_of_replacement {V U W : Type*} [Finite
       hR' hPK ⟨b₁, hb₁int⟩ ⟨b₂, hb₂int⟩ hne0 hnadj h₁ h₂ hno
   have hR'pos : 0 < R'.length := List.length_pos_of_ne_nil hR'.ne_nil
   have hRpos : 0 < R.length := List.length_pos_of_ne_nil hR.ne_nil
-  have hRlen : R.length = trackLength q :=
-    length_eq_trackLength_of_rungSet φ q hq.1 (by simp only [trackLength]; omega) R hR hrung.symm
-  have hparZ : Even (trackLength q'Z) ↔ Even (trackLength q) := by
-    have h1 : trackLength q'Z = R'.length := by simp only [trackLength, hqlen]; omega
+  have hRlen : R.length = pathLength q :=
+    rung_length_eq_pathLength φ q hq.1 (by simp only [pathLength]; omega) R hR hrung.symm
+  have hparZ : Even (pathLength q'Z) ↔ Even (pathLength q) := by
+    have h1 : pathLength q'Z = R'.length := by simp only [pathLength, hqlen]; omega
     rw [h1, ← hRlen]
     have e1 := hpar
     simp only [pathLength, Nat.even_iff] at e1 ⊢
@@ -201,7 +202,7 @@ private theorem rung_replacement_other_branch {V U W : Type*} [Finite U] [Finite
     {G : SimpleGraph V} {J : SimpleGraph U} (hJ : IsKConnected J 3)
     {H : SimpleGraph W} {K : Set V} {φ : H.lineGraph ≃g G.induce K} (hsub : IsSubdivision J H)
     {q : List W} {b₁ b₂ : W} (hq : IsBranch H q) (hqf : IsTrackFrom H q b₁ b₂) (hq2 : 2 ≤ q.length)
-    (hb₁int : b₁ ∉ trackInterior q) (hb₂int : b₂ ∉ trackInterior q)
+    (hb₁int : b₁ ∉ interior q) (hb₂int : b₂ ∉ interior q)
     (φ₀ : (resGraph H q).lineGraph ≃g G.induce (K \ rungSet G H K φ q))
     (hlab : ∀ (f : Sym2 (resVerts q)) (hf : f ∈ (resGraph H q).edgeSet),
       (φ₀ ⟨f, hf⟩ : V) = (φ ⟨Sym2.map Subtype.val f, ((mem_resGraph_edgeSet f).mp hf).1⟩ : V))
@@ -285,8 +286,8 @@ theorem exists_isRungReplacement {V U W : Type*} [Finite U] [Finite W]
   have hq2 : 2 ≤ q.length := by
     obtain ⟨e, -, ⟨i, hi, -⟩, -⟩ : r₁ ∈ rungSet G H K φ q := hRset ▸ hr₁mem.2
     omega
-  have hb₁int : b₁ ∉ trackInterior q := fun h => hq.2.1 b₁ h hb₁
-  have hb₂int : b₂ ∉ trackInterior q := fun h => hq.2.1 b₂ h hb₂
+  have hb₁int : b₁ ∉ interior q := fun h => hq.2.1 b₁ h hb₁
+  have hb₂int : b₂ ∉ interior q := fun h => hq.2.1 b₂ h hb₂
   have hrung : rungSet G H K φ q = {x : V | x ∈ R} := hRset.symm
   have hclosed := edges_off_branch_avoid_interior hJ hsub hq hq2
   obtain ⟨φ₀, hlab⟩ := exists_resIso G H K φ q hclosed
@@ -326,7 +327,7 @@ theorem exists_isRungReplacement {V U W : Type*} [Finite U] [Finite W]
     injOn_branchVertices := ?_
     isBranch := isBranch_map χ (isBranch_new hJ hsub hq hqf hq2 hb₁int hb₂int hext)
     isTrackFrom := by rw [hembb₁, hembb₂]; exact isTrackFrom_map χ hext.track
-    trackLength_eq := by simp only [trackLength, List.length_map, hqlen, pathLength]; omega
+    pathLength_eq := by simp only [pathLength, List.length_map, hqlen]; omega
     K'_eq := by rw [hrung]
     rungSet_eq := by rw [hrungTrans q'Z]; exact rung_new hext hqlen hnew
     vertexStar_left := by
@@ -340,8 +341,8 @@ theorem exists_isRungReplacement {V U W : Type*} [Finite U] [Finite W]
       rung_replacement_other_branch hJ hsub hq hqf hq2 hb₁int hb₂int φ₀ hlab
         hext hold χ hrungTrans hp hpf hpne }⟩
   · intro c hc c' hc' hcc
-    have h1 : c ∉ trackInterior q := fun h => hq.2.1 c h hc
-    have h2 : c' ∉ trackInterior q := fun h => hq.2.1 c' h hc'
+    have h1 : c ∉ interior q := fun h => hq.2.1 c h hc
+    have h2 : c' ∉ interior q := fun h => hq.2.1 c' h hc'
     have h3 := (EquivLike.injective χ) hcc
     rw [resEmb_of_notMem q b₁ hb₁int h1, resEmb_of_notMem q b₁ hb₁int h2] at h3
     exact congrArg Subtype.val (Sum.inl_injective h3)

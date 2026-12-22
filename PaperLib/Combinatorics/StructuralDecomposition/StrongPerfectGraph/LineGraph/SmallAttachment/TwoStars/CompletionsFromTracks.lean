@@ -69,7 +69,7 @@ private theorem secondTrackEdge_mem_trackEdges {Q : List (Fin n)} (h3 : 3 ≤ Q.
 
 /-- A vertex of the rung of `Q` lying in the star of the first end of `Q` is the first vertex
 of the rung. -/
-theorem eq_firstRungVertex (hstar : ∀ d : Fin n, N d = edgeImage φ (incidentEdges H d))
+theorem eq_firstRungVertex (hstar : ∀ d : Fin n, N d = edgeImage φ (H.incidenceSet d))
     {Q : List (Fin n)} {a b : Fin n} (hfrom : IsTrackFrom H Q a b) (h2 : 2 ≤ Q.length)
     {x : V} (hx : x ∈ N a) (hxR : x ∈ trackRung φ Q hfrom.isTrackList) :
     x = firstRungVertex φ Q hfrom.isTrackList h2 := by
@@ -83,7 +83,7 @@ theorem eq_firstRungVertex (hstar : ∀ d : Fin n, N d = edgeImage φ (incidentE
 
 /-- A vertex of the rung of `Q` lying in the star of the last end of `Q` is the last vertex of
 the rung. -/
-theorem eq_lastRungVertex (hstar : ∀ d : Fin n, N d = edgeImage φ (incidentEdges H d))
+theorem eq_lastRungVertex (hstar : ∀ d : Fin n, N d = edgeImage φ (H.incidenceSet d))
     {Q : List (Fin n)} {a b : Fin n} (hfrom : IsTrackFrom H Q a b) (h2 : 2 ≤ Q.length)
     {x : V} (hx : x ∈ N b) (hxR : x ∈ trackRung φ Q hfrom.isTrackList) :
     x = lastRungVertex φ Q hfrom.isTrackList h2 := by
@@ -96,7 +96,7 @@ theorem eq_lastRungVertex (hstar : ∀ d : Fin n, N d = edgeImage φ (incidentEd
   exact congrArg (fun z : H.edgeSet => (φ z : V)) (Subtype.ext hE)
 
 /-- The first vertex of the rung lies in the star of the first end of the track. -/
-theorem firstRungVertex_mem_star (hstar : ∀ d : Fin n, N d = edgeImage φ (incidentEdges H d))
+theorem firstRungVertex_mem_star (hstar : ∀ d : Fin n, N d = edgeImage φ (H.incidenceSet d))
     {Q : List (Fin n)} {a b : Fin n} (hfrom : IsTrackFrom H Q a b) (h2 : 2 ≤ Q.length) :
     firstRungVertex φ Q hfrom.isTrackList h2 ∈ N a := by
   rw [hstar a]
@@ -104,7 +104,7 @@ theorem firstRungVertex_mem_star (hstar : ∀ d : Fin n, N d = edgeImage φ (inc
     ⟨firstTrackEdge_mem hfrom.isTrackList h2, firstTrackEdge_contains hfrom h2⟩, rfl⟩
 
 /-- The last vertex of the rung lies in the star of the last end of the track. -/
-theorem lastRungVertex_mem_star (hstar : ∀ d : Fin n, N d = edgeImage φ (incidentEdges H d))
+theorem lastRungVertex_mem_star (hstar : ∀ d : Fin n, N d = edgeImage φ (H.incidenceSet d))
     {Q : List (Fin n)} {a b : Fin n} (hfrom : IsTrackFrom H Q a b) (h2 : 2 ≤ Q.length) :
     lastRungVertex φ Q hfrom.isTrackList h2 ∈ N b := by
   rw [hstar b]
@@ -114,7 +114,7 @@ theorem lastRungVertex_mem_star (hstar : ∀ d : Fin n, N d = edgeImage φ (inci
 /-- A vertex of the rung lying in the star of the *second* vertex of the track is one of the
 first two vertices of the rung: the second vertex of the track lies on exactly the first two
 edges of the track. -/
-private theorem eq_first_or_second (hstar : ∀ d : Fin n, N d = edgeImage φ (incidentEdges H d))
+private theorem eq_first_or_second (hstar : ∀ d : Fin n, N d = edgeImage φ (H.incidenceSet d))
     {Q : List (Fin n)} (hQ : IsTrackList H Q) (h3 : 3 ≤ Q.length)
     {x : V} (hx : x ∈ N (Q[1]'(by omega))) (hxR : x ∈ trackRung φ Q hQ) :
     x = firstRungVertex φ Q hQ (by omega) ∨ x = secondRungVertex φ Q hQ h3 := by
@@ -173,10 +173,10 @@ private theorem completion_of_rung {Q : List (Fin n)} {u : Fin n}
 
 private theorem opposite_parity {Q₁ Q₂ : List (Fin n)} {u : Fin n}
     (hQ₁ : IsTrackFrom H Q₁ c₁ c₂) (hQ₂ : IsTrackFrom H Q₂ u c₂) (hadj : H.Adj u c₁) :
-    trackLength Q₁ % 2 ≠ trackLength Q₂ % 2 := by
+    pathLength Q₁ % 2 ≠ pathLength Q₂ % 2 := by
   obtain ⟨col⟩ := exists_boolColoring_of_isBipartite h.ready.isBipartite
-  have h₁ := even_trackLength_iff col hQ₁
-  have h₂ := even_trackLength_iff col hQ₂
+  have h₁ := even_pathLength_iff col hQ₁
+  have h₂ := even_pathLength_iff col hQ₂
   have hne : col u ≠ col c₁ := col.valid hadj
   simp only [Nat.even_iff] at h₁ h₂
   rcases hb₁ : col c₁ <;> rcases hb₂ : col c₂ <;> rcases hbu : col u <;>

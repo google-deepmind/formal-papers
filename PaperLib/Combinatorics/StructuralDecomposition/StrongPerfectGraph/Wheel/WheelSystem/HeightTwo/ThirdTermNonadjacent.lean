@@ -9,13 +9,14 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.ThirdTermLeap
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.NonadjacentHubVertex.MissesFirstTwo
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SwapFirstTwo
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.ThirdTermCore
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The third term misses the first two
@@ -76,7 +77,7 @@ private theorem no_adj_zero [Finite V] (G : SimpleGraph V) (hG : InF7 G) (z : V)
     intro hx21
     have hnot := hws.not_vertexComplete 2 (by omega) (by omega)
     apply hnot
-    rw [show 2 - 1 = 1 by omega, wheelSystemX_one_eq_pair]
+    rw [show 2 - 1 = 1 by omega, wheelSystemX_one]
     intro w hw
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hw
     rcases hw with rfl | rfl
@@ -84,8 +85,8 @@ private theorem no_adj_zero [Finite V] (G : SimpleGraph V) (hG : InF7 G) (z : V)
     · exact hx21
   have h1f : ¬ G.Adj (x 1) f := by
     intro h1f
-    refine not_vertexComplete_of_mem_wheelSystemA f (hA.1 hfA) ?_
-    rw [wheelSystemX_one_eq_pair]
+    refine wheelSystemA_no_complete (hA.1 hfA) ?_
+    rw [wheelSystemX_one]
     intro w hw
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hw
     rcases hw with rfl | rfl
@@ -106,7 +107,7 @@ private theorem no_adj_zero [Finite V] (G : SimpleGraph V) (hG : InF7 G) (z : V)
     · subst w
       exact h2y
     · exact h2Y0 w ⟨hwY, hwy⟩
-  exact false_of_third_term_adj_first G hG z A₀ hframe x hws Y hHyp ih y hyY hyz
+  exact false_of_third_term_adj_first_and_y G hG z A₀ hframe x hws Y hHyp ih y hyY hyz
     hY0 A hA hAmin hcex P hP hPint hPlen hchoice f hfA hfC hfadj hfuniq
     hx21 h0f h2y h2Y0
 
@@ -165,8 +166,8 @@ theorem not_adj_third_term_first_two [Finite V] (G : SimpleGraph V) (hG : InF7 G
     exact hPint w (mem_interior_reverse.mp hw)
   have hznotA : z ∉ A := by
     intro hzA
-    refine not_vertexComplete_of_mem_wheelSystemA z (hA.1 hzA) ?_
-    rw [wheelSystemX_one_eq_pair]
+    refine wheelSystemA_no_complete (hA.1 hzA) ?_
+    rw [wheelSystemX_one]
     intro w hw
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hw
     rcases hw with rfl | rfl
@@ -183,7 +184,7 @@ theorem not_adj_third_term_first_two [Finite V] (G : SimpleGraph V) (hG : InF7 G
     exact hznotA (hPint z hzI)
   have hzanti : ∀ w ∈ interior P.reverse, ¬ G.Adj z w := by
     intro w hw
-    exact wheelSystemA_no_z w (hA.1 (hPint' w hw))
+    exact wheelSystemA_no_nbr (hA.1 (hPint' w hw))
   have hchoice' : VertexComplete G (xs 2) (Y \ {y}) ∨
       (IsWheel G (z :: P.reverse) (Y \ {y}) ∧
         ∃ c ∈ interior P.reverse, ∃ d ∈ interior P.reverse, c ≠ d ∧

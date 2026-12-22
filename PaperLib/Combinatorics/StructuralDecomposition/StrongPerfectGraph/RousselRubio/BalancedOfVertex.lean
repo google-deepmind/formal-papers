@@ -46,7 +46,7 @@ variable {V : Type*}
 `A' ∪ B'`, complete to `B'` and anticomplete to `A'`, turns an odd path between
 nonadjacent vertices of `B'` with interior in `A'` into an odd hole. -/
 private theorem no_odd_path {H : SimpleGraph V}
-    (hHberge : ∀ c : List V, IsHoleList H c → Even (holeLength c))
+    (hHberge : ∀ c : List V, IsHoleList H c → Even c.length)
     (A' B' : Set V) (w : V) (hw : w ∉ A' ∪ B')
     (hwB : VertexComplete H w B') (hwA : VertexAnticomplete H w A')
     (u v : V) (p : List V) (hu : u ∈ B') (hv : v ∈ B') (hnadj : ¬ H.Adj u v)

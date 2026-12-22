@@ -65,18 +65,6 @@ theorem mem_tail_iff_of_pathFrom {p : List V} {u v : V} (h : IsPathFrom G p u v)
       · exact absurd (hxa.trans ha) hxu
       · exact hx'
 
-/-- A vertex lies in a path to `v` without its last vertex exactly when it lies on the path and
-differs from `v`. -/
-theorem mem_dropLast_iff_of_pathFrom {p : List V} {u v : V} (h : IsPathFrom G p u v) {x : V} :
-    x ∈ p.dropLast ↔ (x ∈ p ∧ x ≠ v) := by
-  have hne : p ≠ [] := h.1.1
-  rw [mem_dropLast_iff h.1.nodup hne]
-  have hv : p.getLast hne = v := by
-    have hg := h.2.2
-    rw [List.getLast?_eq_some_getLast hne] at hg
-    exact Option.some_injective _ hg
-  rw [hv]
-
 /-- Removing the last vertex of a path with at least two vertices gives a path. -/
 theorem isPathList_dropLast {p : List V} (h : IsPathList G p) (hlen : 2 ≤ p.length) :
     IsPathList G p.dropLast := by

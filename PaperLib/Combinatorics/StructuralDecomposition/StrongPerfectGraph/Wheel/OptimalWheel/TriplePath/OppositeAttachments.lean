@@ -12,7 +12,6 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.CompletePairOutside
@@ -52,7 +51,7 @@ variable {V : Type*}
 private theorem singleton_connected (H : SimpleGraph V) (v : V) :
     ConnectedSet H ({v} : Set V) := by
   intro p q
-  have hpq : p = q := Subtype.ext (p.2.trans q.2.symm)
+  have hpq : p = q := Subtype.ext (p.property.trans q.property.symm)
   rw [hpq]
 
 /-- Every vertex lies in a maximal anticonnected set of `G`. -/
@@ -127,7 +126,7 @@ private theorem exists_nonadj_complete_opposite {G : SimpleGraph V} {C : List V}
     ∃ a b : V, a ∈ C ∧ b ∈ C ∧ VertexComplete G a Y ∧ VertexComplete G b Y ∧
       a ≠ b ∧ ¬ G.Adj a b ∧ ¬ SameWheelParity G C Y a b := by
   have hCh : IsHoleList G C := hwheel.isHoleList
-  have hClen : 6 ≤ C.length := hwheel.six_le_holeLength
+  have hClen : 6 ≤ C.length := hwheel.six_le_length
   obtain ⟨p, q, r, s, hpC, hqC, hrC, hsC, hEpq, hErs, hpr, hps, hqr, hqs⟩ := hwheel.exists_edges
   have hpq : G.Adj p q := hEpq.1
   have hrs : G.Adj r s := hErs.1
@@ -263,7 +262,7 @@ private theorem exists_set_of_opposite_path {G : SimpleGraph V} {C P : List V} {
             exact hQP _ (List.getElem_mem hidx)
           · intro z hz
             obtain ⟨idx, hidx, hlo, hhi, rfl⟩ :=
-              (mem_interior_slice_iff hQ.1 hklt hlast).mp hz
+              (mem_interior_slice_iff _ (le_of_lt hklt) hlast).mp hz
             exact hQint _ (getElem_mem_interior hQ.1 hidx (by omega) (by omega))
         · have hk0 : (0 : ℕ) < k := by omega
           refine ih ((Q.drop 0).take (k - 0 + 1)) u t ?_
@@ -278,7 +277,7 @@ private theorem exists_set_of_opposite_path {G : SimpleGraph V} {C P : List V} {
             obtain ⟨idx, hidx, -, -, rfl⟩ := (mem_slice_iff Q (Nat.zero_le k) hk).mp hz
             exact hQP _ (List.getElem_mem hidx)
           · intro z hz
-            obtain ⟨idx, hidx, hlo, hhi, rfl⟩ := (mem_interior_slice_iff hQ.1 hk0 hk).mp hz
+            obtain ⟨idx, hidx, hlo, hhi, rfl⟩ := (mem_interior_slice_iff _ (le_of_lt hk0) hk).mp hz
             exact hQint _ (getElem_mem_interior hQ.1 hidx (by omega) (by omega))
       · push Not at hint
         exact exists_set_of_clean_opposite_path hCh heven hnadjab hP hPprop hQ hQP hQint
@@ -302,7 +301,7 @@ theorem exists_opposite_attachments_set [Finite V] (G : SimpleGraph V) (hG : InF
   classical
   have hwheel : IsWheel G C Y := hopt.1
   have hCh : IsHoleList G C := hwheel.isHoleList
-  have hClen : 6 ≤ C.length := hwheel.six_le_holeLength
+  have hClen : 6 ≤ C.length := hwheel.six_le_length
   have ⟨⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
   have hF6 : InF6 G := hG.1.1
   have heven := even_cycCount_of_wheel hBerge hwheel

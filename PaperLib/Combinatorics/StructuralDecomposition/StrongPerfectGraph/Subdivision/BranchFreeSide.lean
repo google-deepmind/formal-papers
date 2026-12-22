@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.RungBranch
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
@@ -70,11 +71,11 @@ theorem same_original_edge_of_two_common
     (hxab : x ∈ T a b) (hyab : y ∈ T a b)
     (hxcd : x ∈ T c d) (hycd : y ∈ T c d) : s(a, b) = s(c, d) := by
   by_contra hne
-  have hxabi : x ∉ trackInterior (T a b) := fun hx => hS.disj a b c d hab hcd hne x hx hxcd
-  have hyabi : y ∉ trackInterior (T a b) := fun hy => hS.disj a b c d hab hcd hne y hy hycd
-  have hxcdi : x ∉ trackInterior (T c d) :=
+  have hxabi : x ∉ interior (T a b) := fun hx => hS.disj a b c d hab hcd hne x hx hxcd
+  have hyabi : y ∉ interior (T a b) := fun hy => hS.disj a b c d hab hcd hne y hy hycd
+  have hxcdi : x ∉ interior (T c d) :=
     fun hx => hS.disj c d a b hcd hab (Ne.symm hne) x hx hxab
-  have hycdi : y ∉ trackInterior (T c d) :=
+  have hycdi : y ∉ interior (T c d) :=
     fun hy => hS.disj c d a b hcd hab (Ne.symm hne) y hy hyab
   have hxabEnds : x = ι a ∨ x = ι b :=
     mem_ends_of_mem
@@ -139,14 +140,13 @@ theorem separator_hits_both_sides [Finite W]
       i < k + 1 ∧ (T a b)[i]'hi ∈ S := by
     by_contra hnone
     push Not at hnone
-    let L := trackSlice (T a b) 0 (k + 1)
-    have hL := isTrackFrom_trackSlice
+    let L := ((T a b).drop 0).take (k + 1 - 0 + 1)
+    have hL := isTrackFrom_slice
       (i := 0) (j := k + 1) hq.1 (by omega) (by omega)
     have hLX : ∀ w ∈ L, w ∈ Sᶜ := by
       intro w hw hwS
       obtain ⟨i, hi, -, hik, hiw⟩ :=
-        (mem_trackSlice_iff (R := T a b) (by omega)
-            (by omega)).mp hw
+        (mem_slice_iff (T a b) (by omega) (by omega)).mp hw
       have hilt : i < k + 1 := by
         by_contra hnot
         have hieq : i = k + 1 := by omega
@@ -156,12 +156,10 @@ theorem separator_hits_both_sides [Finite W]
       have hiS : (T a b)[i]'hi ∈ S := by rw [hiw]; exact hwS
       exact hnone i hi hilt hiS
     have hstart : (T a b)[k + 1]'(by omega) ∈ L := by
-      apply (mem_trackSlice_iff (R := T a b) (by omega)
-          (by omega)).mpr
+      apply (mem_slice_iff (T a b) (by omega) (by omega)).mpr
       exact ⟨k + 1, by omega, by omega, by omega, rfl⟩
     have hend : (T a b)[0]'(by omega) ∈ L := by
-      apply (mem_trackSlice_iff (R := T a b) (by omega)
-          (by omega)).mpr
+      apply (mem_slice_iff (T a b) (by omega) (by omega)).mpr
       exact ⟨0, by omega, by omega, by omega, rfl⟩
     obtain ⟨⟨-, -, hLadj⟩, -, -⟩ := hL
     have hrch : ReachableIn H Sᶜ ((T a b)[k + 1]'(by omega)) ((T a b)[0]'(by omega)) :=
@@ -174,14 +172,13 @@ theorem separator_hits_both_sides [Finite W]
       k + 1 < j ∧ (T a b)[j]'hj ∈ S := by
     by_contra hnone
     push Not at hnone
-    let R := trackSlice (T a b) (k + 1) ((T a b).length - 1)
-    have hR := isTrackFrom_trackSlice
+    let R := ((T a b).drop (k + 1)).take (((T a b).length - 1) - (k + 1) + 1)
+    have hR := isTrackFrom_slice
       (i := k + 1) (j := (T a b).length - 1) hq.1 (by omega) (by omega)
     have hRX : ∀ w ∈ R, w ∈ Sᶜ := by
       intro w hw hwS
       obtain ⟨j, hj, hkj, -, hjw⟩ :=
-        (mem_trackSlice_iff (R := T a b) (by omega)
-            (by omega)).mp hw
+        (mem_slice_iff (T a b) (by omega) (by omega)).mp hw
       have hgt : k + 1 < j := by
         by_contra hnot
         have hjeq : j = k + 1 := by omega
@@ -191,12 +188,10 @@ theorem separator_hits_both_sides [Finite W]
       have hjS : (T a b)[j]'hj ∈ S := by rw [hjw]; exact hwS
       exact hnone j hj hgt hjS
     have hstart : (T a b)[k + 1]'(by omega) ∈ R := by
-      apply (mem_trackSlice_iff (R := T a b) (by omega)
-          (by omega)).mpr
+      apply (mem_slice_iff (T a b) (by omega) (by omega)).mpr
       exact ⟨k + 1, by omega, by omega, by omega, rfl⟩
     have hend : (T a b)[(T a b).length - 1]'(by omega) ∈ R := by
-      apply (mem_trackSlice_iff (R := T a b) (by omega)
-          (by omega)).mpr
+      apply (mem_slice_iff (T a b) (by omega) (by omega)).mpr
       exact ⟨(T a b).length - 1, by omega, by omega, by omega, rfl⟩
     obtain ⟨⟨-, -, hRadj⟩, -, -⟩ := hR
     have hrch : ReachableIn H Sᶜ ((T a b)[k + 1]'(by omega))
@@ -268,12 +263,12 @@ theorem branchless_side_contained [Finite W]
     rw [branch_eq_range hJ hSdata]
     exact hz
   obtain ⟨a, b, hab, hzint⟩ :
-      ∃ a b : Fin n, J.Adj a b ∧ z ∈ trackInterior (T a b) := by
+      ∃ a b : Fin n, J.Adj a b ∧ z ∈ interior (T a b) := by
     rcases hSdata.cover z with hz | hz
     · exact absurd ⟨hz.choose, hz.choose_spec.symm⟩ hznotRange
     · exact hz
   obtain ⟨k, hk, hkz⟩ :=
-    (mem_trackInterior_iff (T a b) z).mp hzint
+    (mem_interior_iff_exists_getElem_succ (T a b) z).mp hzint
   have hkE : (T a b)[k + 1]'(by omega) ∈ E := by rw [hkz]; exact hzE
   obtain ⟨i, j, hi, hj, hik, hkj, hiS, hjS⟩ :=
     separator_hits_both_sides hJ hSdata S E hES hEcl hEnb hab hk hkE
@@ -305,11 +300,11 @@ theorem branchless_side_contained [Finite W]
       rw [branch_eq_range hJ hSdata]
       exact hw
     obtain ⟨c, d, hcd, hwint⟩ :
-        ∃ c d : Fin n, J.Adj c d ∧ w ∈ trackInterior (T c d) := by
+        ∃ c d : Fin n, J.Adj c d ∧ w ∈ interior (T c d) := by
       rcases hSdata.cover w with hw | hw
       · exact absurd ⟨hw.choose, hw.choose_spec.symm⟩ hwRange
       · exact hw
-    obtain ⟨m, hm, hmw⟩ := (mem_trackInterior_iff (T c d) w).mp hwint
+    obtain ⟨m, hm, hmw⟩ := (mem_interior_iff_exists_getElem_succ (T c d) w).mp hwint
     have hmE : (T c d)[m + 1]'(by omega) ∈ E := by rw [hmw]; exact hwE
     obtain ⟨i', j', hi', hj', hi'lt, hj'gt, hi'S, hj'S⟩ :=
       separator_hits_both_sides hJ hSdata S E hES hEcl hEnb hcd hm hmE
@@ -319,7 +314,7 @@ theorem branchless_side_contained [Finite W]
     have hedgeEq := same_original_edge_of_two_common hSdata hab hcd hxy
       (List.getElem_mem _) (List.getElem_mem _) hxT hyT
     have hwlist : w ∈ T c d :=
-      mem_track_of_mem_trackInterior hwint
+      interior_subset hwint
     rcases Sym2.eq_iff.mp hedgeEq with ⟨hac, hbd⟩ | ⟨had, hbc⟩
     · subst c
       subst d

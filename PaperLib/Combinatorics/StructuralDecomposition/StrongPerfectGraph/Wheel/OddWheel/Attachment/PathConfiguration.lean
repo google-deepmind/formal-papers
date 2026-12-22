@@ -9,13 +9,11 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.HoleIndices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathThroughConnectedSet
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.CompleteEdgeParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.ParityFunction
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The attachment path configuration
@@ -130,8 +128,8 @@ private theorem sdiff_last_eq {G : SimpleGraph V} {P : List V} (hP : IsPathList 
       = {z : V | z ∈ interior ((P.drop 0).take (P.length - 2 - 0 + 1))} := by
   ext z
   simp only [Set.mem_sdiff, Set.mem_ofPred_eq, Set.mem_singleton_iff,
-    mem_interior_slice_iff hP (show (0 : ℕ) < P.length - 2 by omega)
-      (show P.length - 2 < P.length by omega)]
+    mem_interior_slice_iff _ (le_of_lt (show (0 : ℕ) < P.length - 2 by omega)) (show P.length - 2 <
+        P.length by omega)]
   constructor
   · rintro ⟨hzin, hzne⟩
     obtain ⟨k, hk, h1, h2, rfl⟩ := exists_getElem_of_mem_interior hP hzin
@@ -152,8 +150,8 @@ private theorem sdiff_first_eq {G : SimpleGraph V} {P : List V} (hP : IsPathList
       = {z : V | z ∈ interior ((P.drop 1).take (P.length - 1 - 1 + 1))} := by
   ext z
   simp only [Set.mem_sdiff, Set.mem_ofPred_eq, Set.mem_singleton_iff,
-    mem_interior_slice_iff hP (show (1 : ℕ) < P.length - 1 by omega)
-      (show P.length - 1 < P.length by omega)]
+    mem_interior_slice_iff _ (le_of_lt (show (1 : ℕ) < P.length - 1 by omega)) (show P.length - 1 <
+        P.length by omega)]
   constructor
   · rintro ⟨hzin, hzne⟩
     obtain ⟨k, hk, h1, h2, rfl⟩ := exists_getElem_of_mem_interior hP hzin
@@ -389,7 +387,7 @@ private theorem config_reverse {G : SimpleGraph V} {C : List V} {Y : Set V} {F :
       have := h.four_le_length
       exact congrArg some (by
         simp only [List.getElem_reverse]
-        exact getElem_congr_idx P _ _ (by omega))
+        exact getElem_eq_of_index_eq P (by omega) _ _)
     rw [h1]; exact h.getElem?_length_sub_two
   · have h1 : P.reverse[P.reverse.length - 2]? = P[1]? := by
       rw [List.getElem?_eq_getElem (show P.reverse.length - 2 < P.reverse.length by
@@ -398,7 +396,7 @@ private theorem config_reverse {G : SimpleGraph V} {C : List V} {Y : Set V} {F :
       have := h.four_le_length
       exact congrArg some (by
         simp only [List.getElem_reverse]
-        exact getElem_congr_idx P _ _ (by omega))
+        exact getElem_eq_of_index_eq P (by omega) _ _)
     rw [h1]; exact h.getElem?_one
   · have ho := h.oppositeWheelParity
     exact ⟨ho.ne.symm, ho.right_mem, ho.left_mem, fun hs => ho.not_same (sameWheelParity_symm hs)⟩
@@ -516,7 +514,7 @@ private theorem cross_parity [Finite V] {G : SimpleGraph V} {C : List V} {Y : Se
   have hdisj : ∀ z, z ∈ rimAttachments G C (F \ {fk}) → z ∈ rimAttachments G C (F \ {f₁}) →
       False := by
     intro z hz₁ hz₂
-    exact (hcross z hz₁ z hz₂).1 rfl
+    exact (hcross z hz₁ z hz₂).ne rfl
   have hf₁mem : f₁ ∈ F \ {fk} := ⟨AttachmentPathConfig.first_mem h, fun hc =>
       AttachmentPathConfig.first_ne_last h hc⟩
   have hfkmem : fk ∈ F \ {f₁} := ⟨AttachmentPathConfig.last_mem h, fun hc =>

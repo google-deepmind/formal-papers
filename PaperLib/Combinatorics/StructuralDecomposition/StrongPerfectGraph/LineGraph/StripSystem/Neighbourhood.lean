@@ -56,7 +56,7 @@ private theorem mem_of_walk {P Q C : Set V} (hPQ : G.IsAntiCompleteBetween P Q) 
       intro hx
       refine ih ?_
       have hadj' : G.Adj (x : V) (y : V) := hadj
-      rcases hsub y.2 with hy | hy
+      rcases hsub y.property with hy | hy
       · exact hy
       · exact absurd hadj' (hPQ hx hy)
 
@@ -158,7 +158,7 @@ private theorem exists_adj_avoiding [Finite U] (hJ : IsKConnected J 3) (v : U) :
     exact hba (congrArg Subtype.val hcon).symm
   obtain ⟨c, hcadj⟩ :=
     exists_adj_of_reachable (hc.preconnected ⟨a, ha⟩ ⟨b, hb⟩) hne
-  exact ⟨a, (c : U), hcadj, ha, c.2⟩
+  exact ⟨a, (c : U), hcadj, ha, c.property⟩
 
 /-- If `J` is 3-connected, then for every vertex `v` of `J` some vertex of the strip system lies
 outside `N_v`. A strip on an edge of `J` that avoids `v` gives one. -/

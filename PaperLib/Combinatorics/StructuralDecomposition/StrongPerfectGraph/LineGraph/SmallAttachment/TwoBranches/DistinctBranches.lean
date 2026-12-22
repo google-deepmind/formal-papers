@@ -15,7 +15,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivi
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.WindowEdgeStructure
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The two branches are different
@@ -100,12 +99,12 @@ private theorem branch_edges_eq_of_common (hJ : IsKConnected J 3) (hsub : IsSubd
 /-- Any branch through an internal vertex of another branch has the same edges. -/
 theorem branch_edges_eq_of_internal (hJ : IsKConnected J 3) (hsub : IsSubdivision J H)
     {q r : List (Fin n)} (hq : IsBranch H q) (hr : IsBranch H r)
-    {c : Fin n} (hcq : c ∈ trackInterior q) (hcr : c ∈ r) :
+    {c : Fin n} (hcq : c ∈ interior q) (hcr : c ∈ r) :
     trackEdges q = trackEdges r := by
-  obtain ⟨k, hk, hkc⟩ := (mem_trackInterior_iff q c).mp hcq
-  have hinc : incidentEdges H c ⊆ trackEdges q := by
+  obtain ⟨k, hk, hkc⟩ := (mem_interior_iff_exists_getElem_succ q c).mp hcq
+  have hinc : H.incidenceSet c ⊆ trackEdges q := by
     rw [← hkc]
-    exact incidentEdges_internal_subset hq (by omega) (by omega)
+    exact incidenceSet_internal_subset hq (by omega) (by omega)
   by_cases hr2 : 2 ≤ r.length
   · obtain ⟨i, hi, hc⟩ := exists_edge_of_mem hr2 hcr
     have he : s(r[i]'(by omega), r[i + 1]'hi) ∈ trackEdges r := ⟨i, hi, rfl⟩
@@ -184,10 +183,10 @@ theorem adjacent_vertex_is_end (h : IsNonlocalAttachmentPath G m J n H K φ N F 
   have hne₂ : x ≠ p₂ := fun heq => hends (Or.inr heq)
   let e := φ.symm ⟨y, hy⟩
   have he : (↑(φ e) : V) = y := congrArg Subtype.val (φ.apply_symm_apply ⟨y, hy⟩)
-  have he₁ : e.1 ∈ edgeAttachments φ (F \ {p₂}) :=
-    ⟨e.2, he.symm ▸ hy, x, ⟨hx, hne₂⟩, he.symm ▸ hxy.symm⟩
-  have he₂ : e.1 ∈ edgeAttachments φ (F \ {p₁}) :=
-    ⟨e.2, he.symm ▸ hy, x, ⟨hx, hne₁⟩, he.symm ▸ hxy.symm⟩
+  have he₁ : e.val ∈ edgeAttachments φ (F \ {p₂}) :=
+    ⟨e.property, he.symm ▸ hy, x, ⟨hx, hne₂⟩, he.symm ▸ hxy.symm⟩
+  have he₂ : e.val ∈ edgeAttachments φ (F \ {p₁}) :=
+    ⟨e.property, he.symm ▸ hy, x, ⟨hx, hne₁⟩, he.symm ▸ hxy.symm⟩
   exact Set.disjoint_left.mp (branches_disjoint h hq₁ hq₂ hX₁ hX₂) (hX₁ he₁) (hX₂ he₂)
 
 /-- Nonlocality forces each path end to have a neighbor in `K`. -/

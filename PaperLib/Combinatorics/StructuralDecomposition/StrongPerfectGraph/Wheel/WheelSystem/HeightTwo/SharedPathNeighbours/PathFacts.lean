@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
@@ -46,8 +47,8 @@ private theorem z_not_mem_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ
     (hws : IsWheelSystem G z A₀ x 2) : z ∉ wheelSystemA G z A₀ x 1 := by
   classical
   intro hz
-  apply not_vertexComplete_of_mem_wheelSystemA z hz
-  rw [wheelSystemX_one_eq_pair]
+  apply wheelSystemA_no_complete hz
+  rw [wheelSystemX_one]
   intro w hw
   rcases hw with rfl | rfl
   · exact hws.adj 0 (by omega)
@@ -60,8 +61,8 @@ theorem not_adj_both_of_subset_wheelSystemA {G : SimpleGraph V} {z : V} {A₀ : 
     ∀ w ∈ A, ¬ (G.Adj w (x 0) ∧ G.Adj w (x 1)) := by
   classical
   rintro w hw ⟨h0, h1⟩
-  apply not_vertexComplete_of_mem_wheelSystemA w (hA hw)
-  rw [wheelSystemX_one_eq_pair]
+  apply wheelSystemA_no_complete (hA hw)
+  rw [wheelSystemX_one]
   intro v hv
   rcases hv with rfl | rfl
   · exact h0
@@ -83,17 +84,17 @@ theorem rim_path_facts {G : SimpleGraph V} (hG : IsBerge G) {z : V} {A₀ : Set 
   have hzP : z ∉ P := hout z (fun h => z_not_mem_A1 hws (hA h))
     (hws.notMem_and_ne 0 (by omega)).2.symm (hws.notMem_and_ne 1 (by omega)).2.symm
   have hx2P : x 2 ∉ P := hout (x 2)
-    (fun h => wheelSystemA_no_z _ (hA h) (hws.adj 2 le_rfl))
+    (fun h => wheelSystemA_no_nbr (hA h) (hws.adj 2 le_rfl))
     (fun h => by have := hws.inj 2 le_rfl 0 (by omega) h; omega)
     (fun h => by have := hws.inj 2 le_rfl 1 (by omega) h; omega)
   have hC : IsHoleList G (z :: P) := isHoleList_of_path_add_vertex hP
     (by simp only [pathLength]; omega) (hws.adj 0 (by omega))
     (hws.adj 1 (by omega)) hzP
-    (fun w hw => wheelSystemA_no_z w (hA (hPI w hw)))
+    (fun w hw => wheelSystemA_no_nbr (hA (hPI w hw)))
   refine ⟨hzP, hx2P, hC, ?_⟩
   have heven := hG.even_of_isHoleList hC
   rw [Nat.even_iff] at heven
-  simp only [holeLength, List.length_cons] at heven
+  simp only [List.length_cons] at heven
   have hnot3 : P.length ≠ 3 := by
     intro h3
     have h0 := getElem_zero_of_head? hP.2.1 (by omega)

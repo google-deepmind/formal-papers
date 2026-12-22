@@ -15,7 +15,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.C
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddCompleteEdges.SecondVertexMisses
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.HoleAntiholeMeet
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A hole meeting an antihole
@@ -55,7 +54,7 @@ theorem exists_first_neighbour_of_missed [Finite V] (hG : InF7 G) (s : FirstMiss
         ¬ G.Adj (s.qY[s.t₀]'s.t₀_lt_length) (c.core.p[i]'hi) := by
   classical
   have hpₙY := (c.core.vertexComplete_Y_iff c.core.pₙ
-    (mem_of_getLast?_eq_some c.core.isPathFrom.getLast?_eq)).mpr rfl
+    (List.mem_of_mem_getLast? c.core.isPathFrom.getLast?_eq)).mpr rfl
   have hyY : s.qY[s.t₀]'s.t₀_lt_length ∈ c.Y := (s.mem_qY_iff _).mp
     (List.getElem_mem s.t₀_lt_length)
   have hpos := path_length_pos c.core.isPathFrom.isPathList
@@ -158,7 +157,7 @@ theorem length_eq_four_of_three_shared [Finite V] (hG : InF6 G) (C D : List V)
   have hD4 : 4 ≤ D.length := hD.four_le_length
   by_contra hne
   have hle := ncard_hole_inter_antihole_le_two G hG C D hC hCl hD
-    (by simp only [holeLength]; omega)
+    (by omega)
   have hsub : ({u, v, w} : Set V) ⊆ {x | x ∈ C} ∩ {x | x ∈ D} := by
     intro x hx
     rcases hx with rfl | rfl | rfl

@@ -11,6 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.AttachmentOutcome
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.ShortPaths.CommonNonneighbours
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddCompleteEdges.CleanPaths
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.Labels
@@ -18,7 +19,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleS
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteVertexNeighbour
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddPathLeap
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The saturating case and the first leap
@@ -114,7 +114,7 @@ private theorem extended_antipath_setup {G : SimpleGraph V}
       · exact ha.1
     exact hF hwF hwK
   have hnoedge : ¬ ∃ u ∈ b :: (Q ++ [a]), ∃ v ∈ b :: (Q ++ [a]), EdgeComplete Gᶜ F u v := by
-    apply no_complete_edge hp (by omega)
+    apply no_completeEdge_of_clean hp (by omega)
     intro w hw hcomplete
     have hwQ : w ∈ Q := by simpa [interior] using hw
     exact Set.disjoint_left.mp hmiss ⟨hQK w hwQ, hcomplete⟩ hwQ

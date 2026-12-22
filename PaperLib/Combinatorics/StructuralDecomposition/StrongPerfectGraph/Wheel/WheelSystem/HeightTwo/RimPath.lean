@@ -99,7 +99,7 @@ theorem exists_path_of_wheel_through_vertex [Finite V] {G : SimpleGraph V} (hG :
       · exact Or.inr hv
       · exact (G.irrefl (hv ▸ hadj)).elim
     · exact (hAz v hv hadj).elim
-  have hlen : 5 ≤ C.length := le_trans (by omega) hW.six_le_holeLength
+  have hlen : 5 ≤ C.length := le_trans (by omega) hW.six_le_length
   obtain ⟨P, hP, hmem⟩ := delete_vertex hW.isHoleList hlen hz honly
   have hzP : z ∉ P := fun h => (hmem z).mp h |>.2 rfl
   refine ⟨P, hP, ?_, ?_⟩

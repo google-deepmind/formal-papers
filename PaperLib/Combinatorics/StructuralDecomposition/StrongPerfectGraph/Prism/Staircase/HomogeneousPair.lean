@@ -69,8 +69,8 @@ private theorem not_vertexComplete_left_of_mem_right {V : Type*} {H : SimpleGrap
   have hnAB : ∀ x : V, x ∈ A → x ∈ B → False := fun x hx => Set.disjoint_left.mp hsc.disjoint.1 hx
   obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hs, hmem⟩ := hsc.exists_step b (Or.inl (Or.inr hb))
   obtain ⟨hr1, hr2, -, hadj⟩ := hs
-  have ha₁mem : a₁ ∈ R₁ := mem_of_head?_eq_some hr1.isPathFrom.head?_eq
-  have ha₂mem : a₂ ∈ R₂ := mem_of_head?_eq_some hr2.isPathFrom.head?_eq
+  have ha₁mem : a₁ ∈ R₁ := List.mem_of_mem_head? hr1.isPathFrom.head?_eq
+  have ha₂mem : a₂ ∈ R₂ := List.mem_of_mem_head? hr2.isPathFrom.head?_eq
   rcases hmem with h | h
   · rcases (hadj b h a₂ ha₂mem).mp (hcomp a₂ hr2.left_mem) with ⟨he, -⟩ | ⟨-, he⟩
     · exact hnAB b (he ▸ hr1.left_mem) hb
@@ -87,8 +87,8 @@ private theorem not_vertexComplete_right_of_mem_left {V : Type*} {H : SimpleGrap
   have hnAB : ∀ x : V, x ∈ A → x ∈ B → False := fun x hx => Set.disjoint_left.mp hsc.disjoint.1 hx
   obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hs, hmem⟩ := hsc.exists_step a (Or.inl (Or.inl ha))
   obtain ⟨hr1, hr2, -, hadj⟩ := hs
-  have hb₁mem : b₁ ∈ R₁ := mem_of_getLast?_eq_some hr1.isPathFrom.getLast?_eq
-  have hb₂mem : b₂ ∈ R₂ := mem_of_getLast?_eq_some hr2.isPathFrom.getLast?_eq
+  have hb₁mem : b₁ ∈ R₁ := List.mem_of_mem_getLast? hr1.isPathFrom.getLast?_eq
+  have hb₂mem : b₂ ∈ R₂ := List.mem_of_mem_getLast? hr2.isPathFrom.getLast?_eq
   rcases hmem with h | h
   · rcases (hadj a h b₂ hb₂mem).mp (hcomp b₂ hr2.right_mem) with ⟨-, he⟩ | ⟨he, -⟩
     · exact hnAB a₂ hr2.left_mem (he.symm ▸ hr2.right_mem)

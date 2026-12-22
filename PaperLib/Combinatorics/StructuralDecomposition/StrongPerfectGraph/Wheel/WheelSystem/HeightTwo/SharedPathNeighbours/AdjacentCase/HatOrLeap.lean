@@ -12,7 +12,6 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.HatOrLeap
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # No hat and no leap
@@ -62,7 +61,7 @@ private theorem leap_misses_interior {G : SimpleGraph V} {P : List V} {z x₀ x�
     ∀ w ∈ interior P, ¬ G.Adj b w := by
   classical
   have hp0 := getElem_zero_of_head? hP.2.1 (by omega)
-  have hx₀P := mem_of_head?_eq_some hP.2.1
+  have hx₀P := List.mem_of_mem_head? hP.2.1
   have hbz : b ≠ z := fun h => hb (by simp [h])
   have hbx₀ : b ≠ x₀ := fun h => hb (by simp [h, hx₀P])
   rcases hl with hl | hl
@@ -108,9 +107,9 @@ theorem false_of_hat_or_leap [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {S 
     (honly : ∀ w ∈ z :: P, VertexComplete G w S → w = z ∨ w = x₀)
     (hnb : ∀ s ∈ S, ∃ w ∈ interior P, G.Adj s w) : False := by
   classical
-  have hxP := mem_of_head?_eq_some hP.2.1
+  have hxP := List.mem_of_mem_head? hP.2.1
   rcases hat_or_leap_of_complete_edge G hG S hS (z :: P) hC hdisj
-      (by simp only [holeLength, List.length_cons]; omega) z x₀ (by simp)
+      (by simp only [List.length_cons]; omega) z x₀ (by simp)
       (by simp [hxP]) hzx hzS hxS honly with ⟨s, hs, hh⟩ | ⟨a, ha, b, hb, hl⟩
   · obtain ⟨_, _, _, _, _, _, hhat⟩ := hh
     obtain ⟨w, hw, hsw⟩ := hnb s hs

@@ -9,7 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Enlargement.SplitTracks
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -94,8 +94,8 @@ theorem adj_of_common_branch {X : Type*} {B : SimpleGraph X} {a b : X} (hab : a 
       have : max p r < q.length := by
         rcases max_cases p r with ⟨h, -⟩ | ⟨h, -⟩ <;> omega
       omega
-    have hint : q[c] ∈ trackInterior q := by
-      have := mem_trackInterior_getElem q
+    have hint : q[c] ∈ interior q := by
+      have := getElem_succ_mem_interior q
           (c - 1)
         (by omega)
       rwa [getElem_eq_of_index_eq q

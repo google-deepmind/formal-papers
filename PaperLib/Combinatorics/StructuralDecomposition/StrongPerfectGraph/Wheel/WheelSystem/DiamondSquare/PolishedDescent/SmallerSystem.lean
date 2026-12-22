@@ -246,7 +246,7 @@ private theorem adj_top_prev_of_middle_vertex {G : SimpleGraph V} (hBerge : IsBe
       have hyq : y = q := by simpa [interior] using hy
       rw [hyq]; exact fun h => hqx1 h.symm
   have hev := hBerge.even_of_isHoleList hhole5
-  rw [holeLength_cons_cons z (x (t - 1)) (by simp)] at hev
+  rw [length_cons_cons_eq_pathLength_add_three z (x (t - 1)) (by simp)] at hev
   rw [show pathLength [x t, q, r] = 2 from rfl] at hev
   obtain ⟨k, hk⟩ := hev; omega
 

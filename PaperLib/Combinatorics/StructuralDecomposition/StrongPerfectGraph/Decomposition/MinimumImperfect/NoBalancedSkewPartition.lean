@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import PaperLib.Combinatorics.HereditaryGraph.ChiBounded
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Anticomponent
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
@@ -18,7 +19,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.MinimumImperfect.NotColourable
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.MinimumImperfect.SmallerPerfect
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Minimum imperfect graphs have no balanced skew partition
@@ -105,11 +105,11 @@ theorem not_admitsBalancedSkewPartition_of_minimumImperfect [Finite V] (G : Simp
   -- `A` and `B` are nonempty (`∅` is connected and anticonnected).
   have hAne : A.Nonempty := by
     rcases Set.eq_empty_or_nonempty A with rfl | h
-    · exact absurd (by intro u v; exact absurd u.2 (Set.notMem_empty _)) hAnc
+    · exact absurd (by intro u v; exact absurd u.property (Set.notMem_empty _)) hAnc
     · exact h
   have hBne : B.Nonempty := by
     rcases Set.eq_empty_or_nonempty B with rfl | h
-    · exact absurd (by intro u v; exact absurd u.2 (Set.notMem_empty _)) hBna
+    · exact absurd (by intro u v; exact absurd u.property (Set.notMem_empty _)) hBna
     · exact h
   -- take an anticomponent `B₁` of `B`
   obtain ⟨b, hb⟩ := hBne

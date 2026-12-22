@@ -10,6 +10,8 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.EvenCaseProperties
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.TriadBranchChoice
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchExternalEdge
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.EvenTrackCompleteEdges
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.HangingTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.SubdivisionBranchFacts
@@ -70,8 +72,8 @@ private theorem no_complete_left
   obtain ⟨hbV, -, he₁inc, he₁X₁, he₂inc, he₂X₂, he₃inc,
     he₃e₁, he₃e₂, hB₁, he₁B₁, hfrom₁, hB₂, he₂B₂, hfrom₂,
     hB₃, he₃B₃, hfrom₃⟩ := hbc
-  have hB₁len : 2 ≤ B₁.length := by rw [trackLength] at hB₁pos; omega
-  have hB₂len : 2 ≤ B₂.length := by rw [trackLength] at hB₂pos; omega
+  have hB₁len : 2 ≤ B₁.length := by rw [pathLength] at hB₁pos; omega
+  have hB₂len : 2 ≤ B₂.length := by rw [pathLength] at hB₂pos; omega
   obtain ⟨hXE, -, -, hXX₁, hXX₂, hX₁X₂, hsat₁, hsat₂⟩ :=
     completeEdges_extraEdges_disjoint_saturate G H K φ Y hmin y₁ y₂ Q hQ hQY hy
   have he₁notX : e₁ ∉ completeEdges G H K φ Y := fun he => Set.disjoint_left.mp hXX₁ he he₁X₁
@@ -126,7 +128,7 @@ private theorem no_complete_left
     he₁notX (trackEdge_at_head hfrom₁ hB₁len he₁B₁ he₁inc.2 ▸ hh)
   have hfirst2 : s(P₂[0]'(by omega), P₂[1]'(by omega)) ∉ completeEdges G H K φ Y := by
     have hbfirst : b ∈ s(P₂[0]'(by omega), P₂[1]'(by omega)) := by
-      rw [head_getElem hP₂.head?_eq (by omega)]; simp
+      rw [getElem_zero_of_head? hP₂.head?_eq (by omega)]; simp
     have hpEq := trackEdge_at_head hfrom₂ hB₂len (hP₂first hP₂len) hbfirst
     have heEq := trackEdge_at_head hfrom₂ hB₂len he₂B₂ he₂inc.2
     exact fun hh => he₂notX ((hpEq.trans heEq.symm) ▸ hh)
@@ -154,7 +156,7 @@ theorem second_far_end_triad
     (hbc : BranchChoice G H K φ Y y₁ y₂ b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃)
     (h9 : PenultimateIncidence G H K φ Y y₁ y₂)
     (hadj : H.Adj b₁ b₂) (hXb : s(b₁, b₂) ∈ completeEdges G H K φ Y)
-    (heven : Even (trackLength B₁)) : Triad G H K φ Y b₂ := by
+    (heven : Even (pathLength B₁)) : Triad G H K φ Y b₂ := by
   classical
   obtain ⟨hB₁pos, hB₂pos, hB₃pos, hbV, hb₁V, hb₂V, hb₃V,
     hbb₁, hbb₂, hbb₃, hb₁b₂, hb₁b₃, hb₂b₃⟩ :=
@@ -181,7 +183,7 @@ theorem second_far_end_triad
   have hz₃B₁ : z₃ ∉ B₁ := fun hz => h03.ne (hB₁B₃ z₃ hz hz₃B₃).symm
   have hb₂B₁ : b₂ ∉ B₁ := by
     intro hb₂B₁
-    have hn : b₂ ∉ trackInterior B₁ := fun hi => hB₁.2.1 b₂ hi hb₂V
+    have hn : b₂ ∉ interior B₁ := fun hi => hB₁.2.1 b₂ hi hb₂V
     rcases mem_ends_of_mem hfrom₁.2.1 hfrom₁.2.2 hb₂B₁ hn with h | h
     · exact hbb₂ h.symm
     · exact hb₁b₂ h.symm
@@ -189,9 +191,9 @@ theorem second_far_end_triad
     intro h
     exact hb₂not_e₃ (by rw [he₃eq, h]; simp)
   obtain ⟨col⟩ := exists_boolColoring_of_isBipartite hsub.2
-  have hcol01 := (even_trackLength_iff col hfrom₁).mp heven
+  have hcol01 := (even_pathLength_iff col hfrom₁).mp heven
   have hcol02 : col b ≠ col b₂ := hcol01.symm ▸ col.valid hadj
-  have hbf : ∀ f ∈ incidentEdges H b₂, f ∈ completeEdges G H K φ Y → b ∉ f := by
+  have hbf : ∀ f ∈ H.incidenceSet b₂, f ∈ completeEdges G H K φ Y → b ∉ f := by
     intro f hf hfX hbf
     have hfeq := eq_sym2_of_mem_mem hbb₂ hbf hf.2
     have h02 : H.Adj b b₂ := H.mem_edgeSet.mp (hfeq ▸ hf.1)
@@ -201,7 +203,7 @@ theorem second_far_end_triad
       rw [trackEdges_eq_singleton_of_length_one hfrom₂ hshort] at he
       exact he
     exact he₂X₂.2 ((hfeq.trans he₂eq.symm) ▸ hfX)
-  have unique : ∀ f ∈ incidentEdges H b₂, f ∈ completeEdges G H K φ Y → f = s(b₁, b₂) := by
+  have unique : ∀ f ∈ H.incidenceSet b₂, f ∈ completeEdges G H K φ Y → f = s(b₁, b₂) := by
     intro f hf hfX
     by_contra hne
     have hfm : ¬ MeetEdges f e₃ := by
@@ -245,8 +247,8 @@ theorem second_branch_single_edge
     (b₁ b₂ b₃ : Fin n)
     (hbc : BranchChoice G H K φ Y y₁ y₂ b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃)
     (h8 : ExtraEdgesMeet G H K φ Y y₁ y₂)
-    (hadj : H.Adj b₁ b₂) (heven : Even (trackLength B₁))
-    (htriad : Triad G H K φ Y b₂) : trackLength B₂ = 1 ∧ e₂ = s(b, b₂) := by
+    (hadj : H.Adj b₁ b₂) (heven : Even (pathLength B₁))
+    (htriad : Triad G H K φ Y b₂) : pathLength B₂ = 1 ∧ e₂ = s(b, b₂) := by
   classical
   obtain ⟨hB₁pos, hB₂pos, hB₃pos, hbV, hb₁V, hb₂V, hb₃V,
     hbb₁, hbb₂, hbb₃, hb₁b₂, hb₁b₃, hb₂b₃⟩ :=
@@ -267,7 +269,7 @@ theorem second_branch_single_edge
     have hbw : H.Adj b w := H.mem_edgeSet.mp (heq ▸ he₁inc.1)
     have h2w : H.Adj b₂ w := H.mem_edgeSet.mp (hdq ▸ hd.1.1)
     obtain ⟨col⟩ := exists_boolColoring_of_isBipartite hsub.2
-    have h01 := (even_trackLength_iff col hfrom₁).mp heven
+    have h01 := (even_pathLength_iff col hfrom₁).mp heven
     have h02 : col b ≠ col b₂ := h01.symm ▸ col.valid hadj
     exact h02 (bool_eq_of_ne_ne (col w) (col b) (col b₂)
       (col.valid hbw).symm (col.valid h2w).symm)
@@ -294,9 +296,9 @@ theorem no_second_extra_edge_away_from_centre
     (b₁ b₂ b₃ : Fin n)
     (hbc : BranchChoice G H K φ Y y₁ y₂ b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃)
     (h8 : ExtraEdgesMeet G H K φ Y y₁ y₂)
-    (heven : Even (trackLength B₁)) (he₂eq : e₂ = s(b, b₂))
+    (heven : Even (pathLength B₁)) (he₂eq : e₂ = s(b, b₂))
     (c : Fin n) (hcV : c ∈ branchVertices H)
-    (hcb : c ≠ b) (hcb₁ : c ≠ b₁) (hcb₂ : c ≠ b₂) : ∀ d ∈ incidentEdges H c,
+    (hcb : c ≠ b) (hcb₁ : c ≠ b₁) (hcb₂ : c ≠ b₂) : ∀ d ∈ H.incidenceSet c,
         d ∉ extraEdges G H K φ Y y₂ := by
   classical
   obtain ⟨hB₁pos, hB₂pos, hB₃pos, hbV, hb₁V, hb₂V, hb₃V,
@@ -320,7 +322,7 @@ theorem no_second_extra_edge_away_from_centre
   have hdout : d ∉ trackEdges B₁ := fun hm =>
     branch_edge_avoids_other_branchVertex hB₁ hfrom₁ hm hcV hcb hcb₁ hdInc.2
   have hw : w = b := by
-    rcases external_edge_meets_branch_at_end hB₁ hfrom₁ he₁B₁ hdInc.1 hdout hwd hwe
+    rcases external_edge_meets_branch_only_at_ends hB₁ hfrom₁ he₁B₁ hdInc.1 hdout hwd hwe
       with hw | hw
     · exact hw
     · exact False.elim (hb₁not_e₁ (hw ▸ hwe))
@@ -350,7 +352,7 @@ theorem not_triad_of_away_from_centre
     (b₁ b₂ b₃ : Fin n)
     (hbc : BranchChoice G H K φ Y y₁ y₂ b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃)
     (h8 : ExtraEdgesMeet G H K φ Y y₁ y₂)
-    (heven : Even (trackLength B₁)) (he₂eq : e₂ = s(b, b₂))
+    (heven : Even (pathLength B₁)) (he₂eq : e₂ = s(b, b₂))
     (c : Fin n) (hcV : c ∈ branchVertices H)
     (hcb : c ≠ b) (hcb₁ : c ≠ b₁) (hcb₂ : c ≠ b₂) : ¬ Triad G H K φ Y c := by
   intro htriad

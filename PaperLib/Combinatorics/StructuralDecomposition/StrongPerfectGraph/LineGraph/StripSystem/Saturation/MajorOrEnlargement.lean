@@ -13,7 +13,7 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ChoiceFormsLineGraph
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.RungEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.PrescribedRungs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ReversedRungs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.RungSymmetry
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Saturation.AdjacentChoices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Saturation.ForkCount
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Saturation.K4.Outcome
@@ -106,7 +106,7 @@ private theorem unsaturatedChoice [Finite V] {U : Type*} [Finite U]
   have hPathRuv : IsPathFrom G (R u v) x t := by rw [hRuv]; exact hPathP
   have hPathRuw : IsPathFrom G (R u w) x' t' := by rw [hRuw]; exact hPathQ
   have hBranch : ι u ∈ branchVertices H := by rw [← hRange]; exact ⟨u, rfl⟩
-  have heMissing : E u v ∈ incidentEdges H (ι u) \
+  have heMissing : E u v ∈ H.incidenceSet (ι u) \
       {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet, (↑(φ ⟨e, he⟩) : V) ∈ X} := by
     refine ⟨?_, ?_⟩
     · rw [hIncident u]
@@ -114,7 +114,7 @@ private theorem unsaturatedChoice [Finite V] {U : Type*} [Finite U]
     · rintro ⟨he, heX⟩
       rw [hEnd u v huv he x t hPathRuv] at heX
       exact hx heX
-  have hfMissing : E u w ∈ incidentEdges H (ι u) \
+  have hfMissing : E u w ∈ H.incidenceSet (ι u) \
       {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet, (↑(φ ⟨e, he⟩) : V) ∈ X} := by
     refine ⟨?_, ?_⟩
     · rw [hIncident u]
@@ -161,7 +161,7 @@ theorem saturatesStripSystem_or_enlargement_or_overshadowed [Finite V] {U : Type
   obtain ⟨n₀, H₀, R₀, K₀, φ₀, hK₀, hForms₀, hSat₀⟩ := hsat
   subst hK₀
   have hsym₀ : ∀ u v : U, J.Adj u v → R₀ v u = (R₀ u v).reverse :=
-    formsLineGraph_symm
+    rung_reverse_of_formsLineGraph
       G J hJ S N hSN H₀ R₀ hForms₀
   -- two choices of rungs that differ on one edge of `J`, the first saturated and the second not
   obtain ⟨a, b, n, H, R, φ, n', H', R', φ', hab, hForms, hsym, hForms', hsym',

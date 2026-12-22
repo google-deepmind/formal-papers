@@ -9,7 +9,6 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.HoleIndices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
@@ -66,7 +65,7 @@ private theorem odd_antihole_absurd {G : SimpleGraph V} (hBerge : IsBerge G)
       (by rw [SimpleGraph.compl_adj]; exact ⟨hwvne, hwv⟩) hwR
       (fun y hy hc => not_adj_of_compl_adj hc (hwint y hy))
   have hev := hBerge.even_of_isHoleList_compl hhole
-  rw [holeLength_cons _ hR.1.ne_nil] at hev
+  rw [length_cons_eq_pathLength_add_two _ hR.1.ne_nil] at hev
   obtain ⟨k, hk⟩ := hev
   obtain ⟨j, hj⟩ := hodd
   omega
@@ -91,7 +90,7 @@ private theorem odd_antihole_absurd_two {G : SimpleGraph V} (hBerge : IsBerge G)
       (fun y hy hc => not_adj_of_compl_adj hc (hsint y hy))
       (fun y hy hc => not_adj_of_compl_adj hc (htint y hy))
   have hev := hBerge.even_of_isHoleList_compl hhole
-  rw [holeLength_cons_cons _ _ hR.1.ne_nil] at hev
+  rw [length_cons_cons_eq_pathLength_add_three _ _ hR.1.ne_nil] at hev
   obtain ⟨k, hk⟩ := hev
   obtain ⟨j, hj⟩ := hpar
   omega
@@ -142,7 +141,7 @@ private theorem HoleAntipathCtx.cLen_pos (ctx : HoleAntipathCtx G C m D Q n) :
 private theorem HoleAntipathCtx.even_m (ctx : HoleAntipathCtx G C m D Q n) :
     Even m := by
   have h := ctx.isBerge.even_of_isHoleList ctx.hC
-  simpa [holeLength, ctx.hCm] using h
+  simpa [ctx.hCm] using h
 
 /-- The number `n` of interior vertices of `Q` is odd. -/
 private theorem HoleAntipathCtx.odd_n (ctx : HoleAntipathCtx G C m D Q n) : Odd n := by
@@ -194,8 +193,8 @@ private theorem HoleAntipathCtx.getElem_last_Q (ctx : HoleAntipathCtx G C m D Q 
     Q[n + 1]'(by have := ctx.hQn; omega) = D 1 := by
   have hpos : 0 < Q.length := path_length_pos ctx.hQp.1
   have h := getElem_last_of_getLast? ctx.hQp.2.2 hpos
-  rw [getElem_congr_idx Q (show n + 1 < Q.length by have := ctx.hQn; omega)
-    (show Q.length - 1 < Q.length by omega) (by have := ctx.hQn; omega)]
+  rw [getElem_eq_of_index_eq Q (by have := ctx.hQn; omega) (show n + 1 < Q.length by
+      have := ctx.hQn; omega) (show Q.length - 1 < Q.length by omega)]
   exact h
 
 /-- Distinct indices in `Q` give distinct vertices. -/
@@ -244,7 +243,7 @@ private theorem HoleAntipathCtx.mem_dropLastSet_iff (ctx : HoleAntipathCtx G C m
       rw [List.length_dropLast]; omega
     have he : ((interior Q).dropLast)[i - 1]'hj = Q[i]'hi := by
       rw [List.getElem_dropLast, ctx.getElem_interior_Q (i - 1) (by omega)]
-      exact getElem_congr_idx Q (by have := ctx.hQn; omega) hi (by omega)
+      exact getElem_eq_of_index_eq Q (by omega) (by have := ctx.hQn; omega) hi
     rw [← he]
     exact List.getElem_mem hj
 
@@ -265,7 +264,7 @@ private theorem HoleAntipathCtx.mem_tailSet_iff (ctx : HoleAntipathCtx G C m D Q
       rw [List.length_tail]; omega
     have he : ((interior Q).tail)[i - 2]'hj = Q[i]'hi := by
       rw [List.getElem_tail, ctx.getElem_interior_Q (i - 2 + 1) (by omega)]
-      exact getElem_congr_idx Q (by have := ctx.hQn; omega) hi (by omega)
+      exact getElem_eq_of_index_eq Q (by omega) (by have := ctx.hQn; omega) hi
     rw [← he]
     exact List.getElem_mem hj
 
@@ -284,7 +283,7 @@ private theorem HoleAntipathCtx.mem_interior_Q_iff (ctx : HoleAntipathCtx G C m 
     have hj : i - 1 < (interior Q).length := by omega
     have he : (interior Q)[i - 1]'hj = Q[i]'hi := by
       rw [ctx.getElem_interior_Q (i - 1) (by omega)]
-      exact getElem_congr_idx Q (by have := ctx.hQn; omega) hi (by omega)
+      exact getElem_eq_of_index_eq Q (by omega) (by have := ctx.hQn; omega) hi
     rw [← he]
     exact List.getElem_mem hj
 
@@ -510,7 +509,7 @@ private theorem HoleAntipathCtx.not_complete_three_of_q1_eq_p3 [Finite V]
     refine hnVC2 ((ctx.vc_tail_iff _).mpr fun k hk h2 h3 => ?_)
     rcases Nat.lt_or_ge k n with h | h
     · exact hVC1 _ ((ctx.mem_dropLastSet_iff _).mpr ⟨k, hk, by omega, by omega, rfl⟩)
-    · rw [getElem_congr_idx Q hk (show n < Q.length by omega) (by omega)]; exact hadj
+    · rw [getElem_eq_of_index_eq Q (by omega) hk (show n < Q.length by omega)]; exact hadj
   obtain ⟨hslice, hsl⟩ := ctx.prefix_slice_antipath
   refine odd_antihole_absurd (w := D 3) ctx.isBerge hslice (by omega) ?_ ?_ ?_ hnadjqn ?_ ?_
     (by rw [hsl]; exact ctx.odd_n)
@@ -525,19 +524,18 @@ private theorem HoleAntipathCtx.not_complete_three_of_q1_eq_p3 [Finite V]
       (mem_slice_iff Q (show (0 : ℕ) ≤ n by omega) (show n < Q.length by omega)).mp hmem
     rcases Nat.lt_or_ge k 1 with h | h
     · have he : Q[0]'(by omega) = D 3 := by
-        rw [← hke]; exact getElem_congr_idx Q (by omega) hk (by omega)
+        rw [← hke]; exact getElem_eq_of_index_eq Q (by omega) (by omega) hk
       rw [ctx.getElem_zero_Q] at he
       exact ctx.rim_ne (by omega) (by omega) (by omega) he
     rcases Nat.lt_or_ge k 2 with h' | h'
     · have he : Q[1]'hi = D 3 := by
-        rw [← hke]; exact getElem_congr_idx Q hi hk (by omega)
+        rw [← hke]; exact getElem_eq_of_index_eq Q (by omega) hi hk
       rw [hteq] at he
       exact ctx.rim_ne (show (2 : ℕ) < m by omega) (show (3 : ℕ) < m by omega) (by omega) he
     · exact hother k hk h' hkn (hke ▸ ctx.rim_mem 3)
   · intro y hy
     obtain ⟨k, hk, hk0, hkn, rfl⟩ :=
-      (mem_interior_slice_iff ctx.hQp.1 (show 0 < n by omega)
-        (show n < Q.length by omega)).mp hy
+      (mem_interior_slice_iff _ (le_of_lt (show 0 < n by omega)) (show n < Q.length by omega)).mp hy
     exact hVC1 _ ((ctx.mem_dropLastSet_iff _).mpr ⟨k, hk, by omega, by omega, rfl⟩)
 
 /-- When `Q[1] = D 2` and all later interior vertices of `Q` avoid `C`, no `D t'` with
@@ -573,19 +571,19 @@ private theorem HoleAntipathCtx.not_complete_ge_four_of_q1_eq_p3
         (show n + 1 < Q.length by omega)).mp hmem
     rcases Nat.lt_or_ge k 2 with h | h
     · have he : Q[1]'hi = D t' := by
-        rw [← hke]; exact getElem_congr_idx Q hi hk (by omega)
+        rw [← hke]; exact getElem_eq_of_index_eq Q (by omega) hi hk
       rw [hteq] at he
       exact ctx.rim_ne (show (2 : ℕ) < m by omega) htm' (by omega) he
     rcases Nat.lt_or_ge k (n + 1) with h' | h'
     · exact hother k hk h (by omega) (hke ▸ ctx.rim_mem t')
     · have he : Q[n + 1]'(by omega) = D t' := by
-        rw [← hke]; exact getElem_congr_idx Q (by omega) hk (by omega)
+        rw [← hke]; exact getElem_eq_of_index_eq Q (by omega) (by omega) hk
       rw [ctx.getElem_last_Q] at he
       exact ctx.rim_ne (show (1 : ℕ) < m by omega) htm' (by omega) he
   · intro y hy
     obtain ⟨k, hk, hk0, hkn, rfl⟩ :=
-      (mem_interior_slice_iff ctx.hQp.1 (show 1 < n + 1 by omega)
-        (show n + 1 < Q.length by omega)).mp hy
+      (mem_interior_slice_iff _ (le_of_lt (show 1 < n + 1 by omega)) (show n + 1 < Q.length by
+          omega)).mp hy
     exact hVC2' _ ((ctx.mem_tailSet_iff _).mpr ⟨k, hk, by omega, by omega, rfl⟩)
 
 /-- When `Q[n] = D (m - 1)` and all earlier interior vertices of `Q` avoid `C`, no `D t'` with
@@ -620,19 +618,18 @@ private theorem HoleAntipathCtx.not_complete_le_sub_three_of_qn_eq_pm
       (mem_slice_iff Q (show (0 : ℕ) ≤ n by omega) (show n < Q.length by omega)).mp hmem
     rcases Nat.lt_or_ge k 1 with h | h
     · have he : Q[0]'(by omega) = D t' := by
-        rw [← hke]; exact getElem_congr_idx Q (by omega) hk (by omega)
+        rw [← hke]; exact getElem_eq_of_index_eq Q (by omega) (by omega) hk
       rw [ctx.getElem_zero_Q] at he
       exact ctx.rim_ne (by omega) (show t' < m by omega) (by omega) he
     rcases Nat.lt_or_ge (k + 1) (n + 1) with h' | h'
     · exact hother k hk h (by omega) (hke ▸ ctx.rim_mem t')
     · have he : Q[n]'hi = D t' := by
-        rw [← hke]; exact getElem_congr_idx Q hi hk (by omega)
+        rw [← hke]; exact getElem_eq_of_index_eq Q (by omega) hi hk
       rw [hteq] at he
       exact ctx.rim_ne (show m - 1 < m by omega) (show t' < m by omega) (by omega) he
   · intro y hy
     obtain ⟨k, hk, hk0, hkn, rfl⟩ :=
-      (mem_interior_slice_iff ctx.hQp.1 (show 0 < n by omega)
-        (show n < Q.length by omega)).mp hy
+      (mem_interior_slice_iff _ (le_of_lt (show 0 < n by omega)) (show n < Q.length by omega)).mp hy
     exact hVCa _ ((ctx.mem_dropLastSet_iff _).mpr ⟨k, hk, by omega, by omega, rfl⟩)
 
 /-- When `Q[n] = D (m - 1)` and all earlier interior vertices of `Q` avoid `C`, `D (m - 2)` is
@@ -680,7 +677,7 @@ private theorem HoleAntipathCtx.not_complete_sub_two_of_qn_eq_pm [Finite V]
     intro hadj
     refine hnVC1 ((ctx.vc_dropLast_iff _).mpr fun k hk h1 h2 => ?_)
     rcases Nat.lt_or_ge k 2 with h | h
-    · rw [getElem_congr_idx Q hk (show 1 < Q.length by omega) (by omega)]; exact hadj
+    · rw [getElem_eq_of_index_eq Q (by omega) hk (show 1 < Q.length by omega)]; exact hadj
     · exact hVCb _ ((ctx.mem_tailSet_iff _).mpr ⟨k, hk, by omega, by omega, rfl⟩)
   obtain ⟨hslice, hsl⟩ := ctx.suffix_slice_antipath
   refine odd_antihole_absurd (w := D (m - 2)) ctx.isBerge hslice (by omega)
@@ -699,17 +696,17 @@ private theorem HoleAntipathCtx.not_complete_sub_two_of_qn_eq_pm [Finite V]
     · exact hother k hk hk0 (by omega) (hke ▸ ctx.rim_mem (m - 2))
     rcases Nat.lt_or_ge k (n + 1) with h' | h'
     · have he : Q[n]'hi = D (m - 2) := by
-        rw [← hke]; exact getElem_congr_idx Q hi hk (by omega)
+        rw [← hke]; exact getElem_eq_of_index_eq Q (by omega) hi hk
       rw [hteq] at he
       exact ctx.rim_ne (show m - 1 < m by omega) (show m - 2 < m by omega) (by omega) he
     · have he : Q[n + 1]'(by omega) = D (m - 2) := by
-        rw [← hke]; exact getElem_congr_idx Q (by omega) hk (by omega)
+        rw [← hke]; exact getElem_eq_of_index_eq Q (by omega) (by omega) hk
       rw [ctx.getElem_last_Q] at he
       exact ctx.rim_ne (show (1 : ℕ) < m by omega) (show m - 2 < m by omega) (by omega) he
   · intro y hy
     obtain ⟨k, hk, hk0, hkn, rfl⟩ :=
-      (mem_interior_slice_iff ctx.hQp.1 (show 1 < n + 1 by omega)
-        (show n + 1 < Q.length by omega)).mp hy
+      (mem_interior_slice_iff _ (le_of_lt (show 1 < n + 1 by omega)) (show n + 1 < Q.length by
+          omega)).mp hy
     exact hVCb _ ((ctx.mem_tailSet_iff _).mpr ⟨k, hk, by omega, by omega, rfl⟩)
 
 /-- If some interior vertex of `Q` lies on `C`, at most one vertex among `D 2, …, D (m - 1)` is
@@ -793,7 +790,7 @@ private theorem HoleAntipathCtx.vc_tail_or_last_of_vc_dropLast
     refine hnot2 ((ctx.vc_tail_iff _).mpr fun k hk hk2 hkn => ?_)
     rcases Nat.lt_or_ge (k + 1) (n + 1) with h | h
     · exact (ctx.vc_dropLast_iff _).mp h1 k hk (by omega) (by omega)
-    · rw [getElem_congr_idx Q hk (show n < Q.length by omega) (by omega)]; exact hadj
+    · rw [getElem_eq_of_index_eq Q (by omega) hk (show n < Q.length by omega)]; exact hadj
   obtain ⟨hsliceA, hslA⟩ := ctx.prefix_slice_antipath
   refine odd_antihole_absurd (w := D t) ctx.isBerge hsliceA (by omega) ?_ ?_ ?_ hqn ?_ ?_
     (by rw [hslA]; exact ctx.odd_n)
@@ -808,14 +805,13 @@ private theorem HoleAntipathCtx.vc_tail_or_last_of_vc_dropLast
       (mem_slice_iff Q (show (0 : ℕ) ≤ n by omega) (show n < Q.length by omega)).mp hmem
     rcases Nat.lt_or_ge k 1 with h | h
     · have he : Q[0]'(by omega) = D t := by
-        rw [← hke]; exact getElem_congr_idx Q (by omega) hk (by omega)
+        rw [← hke]; exact getElem_eq_of_index_eq Q (by omega) (by omega) hk
       rw [ctx.getElem_zero_Q] at he
       exact ctx.rim_ne (by omega) htm (by omega) he
     · exact hQC k hk h hkn (hke ▸ ctx.rim_mem t)
   · intro y hy
     obtain ⟨k, hk, hk0, hkn, rfl⟩ :=
-      (mem_interior_slice_iff ctx.hQp.1 (show 0 < n by omega)
-        (show n < Q.length by omega)).mp hy
+      (mem_interior_slice_iff _ (le_of_lt (show 0 < n by omega)) (show n < Q.length by omega)).mp hy
     exact (ctx.vc_dropLast_iff _).mp h1 k hk (by omega) (by omega)
 
 /-- When the interior of `Q` avoids `C`, any `D t` (`2 ≤ t < m`) complete to `tailSet Q` is
@@ -834,7 +830,7 @@ private theorem HoleAntipathCtx.vc_dropLast_or_two_of_vc_tail
     intro hadj
     refine hnot1 ((ctx.vc_dropLast_iff _).mpr fun k hk hk1 hkn => ?_)
     rcases Nat.lt_or_ge k 2 with h | h
-    · rw [getElem_congr_idx Q hk (show 1 < Q.length by omega) (by omega)]; exact hadj
+    · rw [getElem_eq_of_index_eq Q (by omega) hk (show 1 < Q.length by omega)]; exact hadj
     · exact (ctx.vc_tail_iff _).mp h1 k hk (by omega) (by omega)
   obtain ⟨hsliceB, hslB⟩ := ctx.suffix_slice_antipath
   refine odd_antihole_absurd (w := D t) ctx.isBerge hsliceB (by omega) ?_ hq1 ?_ ?_ ?_ ?_
@@ -852,13 +848,13 @@ private theorem HoleAntipathCtx.vc_dropLast_or_two_of_vc_tail
     rcases Nat.lt_or_ge k (n + 1) with h | h
     · exact hQC k hk hk0 (by omega) (hke ▸ ctx.rim_mem t)
     · have he : Q[n + 1]'(by omega) = D t := by
-        rw [← hke]; exact getElem_congr_idx Q (by omega) hk (by omega)
+        rw [← hke]; exact getElem_eq_of_index_eq Q (by omega) (by omega) hk
       rw [ctx.getElem_last_Q] at he
       exact ctx.rim_ne (by omega) htm (by omega) he
   · intro y hy
     obtain ⟨k, hk, hk0, hkn, rfl⟩ :=
-      (mem_interior_slice_iff ctx.hQp.1 (show 1 < n + 1 by omega)
-        (show n + 1 < Q.length by omega)).mp hy
+      (mem_interior_slice_iff _ (le_of_lt (show 1 < n + 1 by omega)) (show n + 1 < Q.length by
+          omega)).mp hy
     exact (ctx.vc_tail_iff _).mp h1 k hk (by omega) (by omega)
 
 /-- It is impossible for `D 2` to be complete only to `tailSet Q` while `D (m - 1)` is complete
@@ -875,14 +871,14 @@ private theorem HoleAntipathCtx.not_opposite_only_complete
     intro hadj
     refine h2nVC1 ((ctx.vc_dropLast_iff _).mpr fun k hk hk1 hkn => ?_)
     rcases Nat.lt_or_ge k 2 with h | h
-    · rw [getElem_congr_idx Q hk (show 1 < Q.length by omega) (by omega)]; exact hadj
+    · rw [getElem_eq_of_index_eq Q (by omega) hk (show 1 < Q.length by omega)]; exact hadj
     · exact (ctx.vc_tail_iff _).mp h2VC2 k hk (by omega) (by omega)
   have hnqn : ¬ G.Adj (D (m - 1)) (Q[n]'(by omega)) := by
     intro hadj
     refine hmnVC2 ((ctx.vc_tail_iff _).mpr fun k hk hk2 hkn => ?_)
     rcases Nat.lt_or_ge (k + 1) (n + 1) with h | h
     · exact (ctx.vc_dropLast_iff _).mp hmVC1 k hk (by omega) (by omega)
-    · rw [getElem_congr_idx Q hk (show n < Q.length by omega) (by omega)]; exact hadj
+    · rw [getElem_eq_of_index_eq Q (by omega) hk (show n < Q.length by omega)]; exact hadj
   have hsliceC : IsAntipathFrom G ((Q.drop 1).take (n - 1 + 1))
       (Q[1]'(by omega)) (Q[n]'(by omega)) :=
     isPathFrom_slice ctx.hQp.1 (show 1 < n by omega) (show n < Q.length by omega)
@@ -911,13 +907,11 @@ private theorem HoleAntipathCtx.not_opposite_only_complete
   · exact (ctx.vc_dropLast_iff _).mp hmVC1 1 (by omega) (by omega) (by omega)
   · intro y hy
     obtain ⟨k, hk, hk1, hkn, rfl⟩ :=
-      (mem_interior_slice_iff ctx.hQp.1 (show 1 < n by omega)
-        (show n < Q.length by omega)).mp hy
+      (mem_interior_slice_iff _ (le_of_lt (show 1 < n by omega)) (show n < Q.length by omega)).mp hy
     exact (ctx.vc_tail_iff _).mp h2VC2 k hk (by omega) (by omega)
   · intro y hy
     obtain ⟨k, hk, hk1, hkn, rfl⟩ :=
-      (mem_interior_slice_iff ctx.hQp.1 (show 1 < n by omega)
-        (show n < Q.length by omega)).mp hy
+      (mem_interior_slice_iff _ (le_of_lt (show 1 < n by omega)) (show n < Q.length by omega)).mp hy
     exact (ctx.vc_dropLast_iff _).mp hmVC1 k hk (by omega) (by omega)
 
 /-- It is impossible for both `D 2` and `D (m - 1)` to be complete to all of `interior Q`. -/
@@ -934,13 +928,13 @@ private theorem HoleAntipathCtx.not_both_ends_complete_both
     obtain ⟨k, hk, hke⟩ := List.getElem_of_mem hmem
     rcases Nat.lt_or_ge k 1 with h | h
     · have he : Q[0]'(by omega) = D w := by
-        rw [← hke]; exact getElem_congr_idx Q (by omega) hk (by omega)
+        rw [← hke]; exact getElem_eq_of_index_eq Q (by omega) (by omega) hk
       rw [ctx.getElem_zero_Q] at he
       exact ctx.rim_ne (by omega) hwm (by omega) he
     rcases Nat.lt_or_ge k (n + 1) with h' | h'
     · exact hQC k hk h (by omega) (hke ▸ ctx.rim_mem w)
     · have he : Q[n + 1]'(by omega) = D w := by
-        rw [← hke]; exact getElem_congr_idx Q (by omega) hk (by omega)
+        rw [← hke]; exact getElem_eq_of_index_eq Q (by omega) (by omega) hk
       rw [ctx.getElem_last_Q] at he
       exact ctx.rim_ne (by omega) hwm (by omega) he
   have hQlen1 : 1 ≤ pathLength Q := by have := pathLength.eq_1 Q; omega
@@ -1312,8 +1306,7 @@ theorem subsingleton_hole_vertices_complete_to_antipath [Finite V] (G : SimpleGr
   have hDeq : ∀ (t : ℕ) (ht : t < C.length), C[t]'ht = D t := by
     intro t ht
     rw [← rim_eq_getElem hn hD t]
-    exact getElem_congr_idx C ht (Nat.mod_lt _ hn)
-      (by rw [Nat.zero_add, Nat.mod_eq_of_lt ht])
+    exact getElem_eq_of_index_eq C (by rw [Nat.zero_add, Nat.mod_eq_of_lt ht]) ht (Nat.mod_lt _ hn)
   have hD0 : D 0 = C[0]'(by omega) := (hDeq 0 (by omega)).symm
   have hD1 : D 1 = C[1]'(by omega) := (hDeq 1 (by omega)).symm
   have hD2 : D 2 = C[2]'(by omega) := (hDeq 2 (by omega)).symm
@@ -1331,8 +1324,8 @@ theorem subsingleton_hole_vertices_complete_to_antipath [Finite V] (G : SimpleGr
       have hjm : t - 2 < (C.drop 2).length := by rw [List.length_drop]; omega
       have : (C.drop 2)[t - 2]'hjm = D t := by
         rw [List.getElem_drop]
-        rw [getElem_congr_idx C (by omega) (show t < C.length by omega)
-          (show 2 + (t - 2) = t by omega)]
+        rw [getElem_eq_of_index_eq C (show 2 + (t - 2) = t by omega) (by omega) (show t < C.length
+            by omega)]
         exact hDeq t (by omega)
       rw [← this]
       exact List.getElem_mem hjm

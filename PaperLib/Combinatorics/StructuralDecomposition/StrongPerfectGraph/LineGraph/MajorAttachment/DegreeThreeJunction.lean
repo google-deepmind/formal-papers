@@ -69,8 +69,8 @@ theorem majorAttachmentOutcome_of_degree_three_junction
     (hf₂X : f₂ ∈ completeEdges G H K φ Y) (hf₂b : b₂ ∈ f₂)
     (hf₂e : ¬ MeetEdges f₂ e₃)
     (hf₁ne : f₁ ≠ s(b₁, b₂)) (hf₂ne : f₂ ≠ s(b₁, b₂))
-    (hd₁ : d₁ ∈ incidentEdges H b₁) (hd₁X : d₁ ∈ extraEdges G H K φ Y y₂)
-    (hd₂ : d₂ ∈ incidentEdges H b₂) (hd₂X : d₂ ∈ extraEdges G H K φ Y y₁)
+    (hd₁ : d₁ ∈ H.incidenceSet b₁) (hd₁X : d₁ ∈ extraEdges G H K φ Y y₂)
+    (hd₂ : d₂ ∈ H.incidenceSet b₂) (hd₂X : d₂ ∈ extraEdges G H K φ Y y₁)
     (hf₁eq : f₁ = s(b₁, u)) (hf₂eq : f₂ = s(b₂, u))
     (hd₁eq : d₁ = s(b₁, v)) (hd₂eq : d₂ = s(b₂, v))
     (hu₁ : u ≠ b₁) (hu₂ : u ≠ b₂) (hv₁ : v ≠ b₁) (hv₂ : v ≠ b₂)
@@ -132,9 +132,9 @@ theorem majorAttachmentOutcome_of_degree_three_junction
   obtain ⟨hJiso, huV, B, hB, hfrom, hodd, hdeg⟩ := k33_and_odd_branch_of_junction J hJ H hsub
     hnd hb₃V hbb₁A hbb₂A hbb₃A hb₁vA hvb₂A.symm hvb₃A.symm hb₁uA hub₂A.symm
     hbdeg hb₁deg hb₂deg hvdeg
-  by_cases hone : trackLength B = 1
+  by_cases hone : pathLength B = 1
   · have hdegapp := hdeg hone
-    have htwo : B.length = 2 := by simp only [trackLength] at hone; omega
+    have htwo : B.length = 2 := by simp only [pathLength] at hone; omega
     have h3u : H.Adj b₃ u := by
       have hh := hfrom.adj 0 (by omega)
       rw [track_head hfrom (by omega), track_last hfrom htwo] at hh
@@ -153,7 +153,7 @@ theorem majorAttachmentOutcome_of_degree_three_junction
       ⟨⟨isSubdivision_of_iso_base σ.symm happ.isBipartiteSubdivision.1,
         happ.isBipartiteSubdivision.2⟩, happ.nonempty_iso⟩
     exact Or.inr (Or.inl ⟨Or.inl ⟨σ⟩, hdegapp, n', H', K', φ', happJ, hover⟩)
-  · have hlong : 3 ≤ trackLength B := by obtain ⟨k, hk⟩ := hodd; omega
+  · have hlong : 3 ≤ pathLength B := by obtain ⟨k, hk⟩ := hodd; omega
     have hy₁Y : y₁ ∈ Y := (hQY y₁).mp (List.mem_of_mem_head? hQ.head?_eq)
     have hover := overshadowed_of_major_branch φ hB hfrom hodd hlong hb₃V huV (hYmajor y₁ hy₁Y)
     exact Or.inl ⟨Or.inl hJiso, n, H, K, φ, ⟨hsub, ⟨φ⟩⟩, hover⟩

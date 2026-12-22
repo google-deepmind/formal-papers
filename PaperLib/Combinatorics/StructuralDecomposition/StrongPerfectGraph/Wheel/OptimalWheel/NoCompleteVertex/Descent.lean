@@ -15,7 +15,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.C
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.HeightDescent
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The descent step
@@ -151,7 +150,7 @@ theorem exists_lower_height_configuration [Finite V] (G : SimpleGraph V) (hG : I
     exact ⟨hyA₀, hyz, hyx⟩
   have hYne : ({y} : Set V).Nonempty := ⟨y, rfl⟩
   have hYanti : AnticonnectedSet G ({y} : Set V) := fun a b => by
-    have hab : a = b := Subtype.ext (a.2.trans b.2.symm)
+    have hab : a = b := Subtype.ext (a.property.trans b.property.symm)
     rw [hab]
   have hzY : VertexComplete G z ({y} : Set V) := by
     rintro w rfl; exact hyzadj.symm

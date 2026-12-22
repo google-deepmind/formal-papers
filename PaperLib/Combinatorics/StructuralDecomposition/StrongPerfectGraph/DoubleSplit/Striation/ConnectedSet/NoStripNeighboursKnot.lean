@@ -11,6 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Overshadowed
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.StripParts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.AttachmentTheorem
@@ -245,7 +246,7 @@ theorem oddPath_copying_ends_on_two_antirungs [Finite V] {Gx : SimpleGraph V} {m
   · obtain ⟨f, hfF, -, ⟨v, ⟨hfv, -⟩, hvP⟩, -, -⟩ := h1
     exact (hnoP₁ v hvP f hfF hfv.symm).elim
   · obtain ⟨e, P, P', hcase, R, r₁, r₂, hR, hRF, -, -, ⟨z, ⟨hzP, -⟩, hr₂z⟩, -⟩ := h2
-    have hr₂F : r₂ ∈ F := hRF r₂ (mem_of_getLast?_eq_some hR.getLast?_eq)
+    have hr₂F : r₂ ∈ F := hRF r₂ (List.mem_of_mem_getLast? hR.getLast?_eq)
     rcases hcase with h | h | h | h <;> simp only [Prod.mk.injEq] at h <;>
       obtain ⟨rfl, rfl, rfl⟩ := h
     · exact (hnoP₁ z hzP r₂ hr₂F hr₂z.symm).elim

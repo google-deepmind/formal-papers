@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Trajectory.TrajectoryAntipath
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AntipathParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
@@ -22,7 +23,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.S
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddPathLeap
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.SetOntoTriangle
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # When the last trajectory vertex sees the left class
@@ -129,7 +129,7 @@ private theorem setLinkedOntoTriangle_of_first_complete_prefixes
   have ha₁A : a₁ ∈ A := hstep.rung₁.left_mem
   have hb₁B : b₁ ∈ B := hstep.rung₁.right_mem
   have ha₂A : a₂ ∈ A := hstep.rung₂.left_mem
-  have ha₁R₁ : a₁ ∈ R₁ := mem_of_head?_eq_some hstep.rung₁.isPathFrom.2.1
+  have ha₁R₁ : a₁ ∈ R₁ := List.mem_of_mem_head? hstep.rung₁.isPathFrom.2.1
   have hRpos : 0 < R.length := path_length_pos hR.isPathFrom.1
   have hRb : R[R.length - 1]'(by omega) = b := getElem_last_of_getLast? hR.isPathFrom.2.2 hRpos
   have hRnodup : R.Nodup := hR.isPathFrom.1.nodup
@@ -181,7 +181,7 @@ private theorem setLinkedOntoTriangle_of_first_complete_prefixes
     have hxa₁ : x = a₁ := List.mem_singleton.mp hx
     have hyR₂ : y ∈ R₂ := List.mem_of_mem_take hy
     refine ⟨fun hadj => ⟨hxa₁, ?_⟩, fun ⟨hx1, hy2⟩ =>
-      hx1 ▸ hy2 ▸ (hstep.adj_iff a₁ ha₁R₁ a₂ (mem_of_head?_eq_some hstep.rung₂.isPathFrom.2.1)).2
+      hx1 ▸ hy2 ▸ (hstep.adj_iff a₁ ha₁R₁ a₂ (List.mem_of_mem_head? hstep.rung₂.isPathFrom.2.1)).2
         (Or.inl ⟨rfl, rfl⟩)⟩
     rcases (hstep.adj_iff a₁ ha₁R₁ y hyR₂).1 (hxa₁ ▸ hadj) with h | h
     · exact h.2
@@ -204,8 +204,8 @@ private theorem false_of_complete_vertex_off_right_end_with_step [Finite V]
   have hb₁B : b₁ ∈ B := hstep.rung₁.right_mem
   have ha₂A : a₂ ∈ A := hstep.rung₂.left_mem
   have hb₂B : b₂ ∈ B := hstep.rung₂.right_mem
-  have hb₁R₁ : b₁ ∈ R₁ := mem_of_getLast?_eq_some hstep.rung₁.isPathFrom.2.2
-  have ha₂R₂ : a₂ ∈ R₂ := mem_of_head?_eq_some hstep.rung₂.isPathFrom.2.1
+  have hb₁R₁ : b₁ ∈ R₁ := List.mem_of_mem_getLast? hstep.rung₁.isPathFrom.2.2
+  have ha₂R₂ : a₂ ∈ R₂ := List.mem_of_mem_head? hstep.rung₂.isPathFrom.2.1
   have hb₁a₂ : ¬ G.Adj b₁ a₂ := by
     intro hadj
     rcases (hstep.adj_iff b₁ hb₁R₁ a₂ ha₂R₂).1 hadj with h | h
@@ -429,8 +429,8 @@ private theorem trajectoryConclusion_of_no_complete_on_banister [Finite V]
   have hRlen : R.length = pathLength R + 1 := length_eq_pathLength_add_one hR.isPathFrom.1
   have ha₁b₂ : ¬ G.Adj a₁ b₂ := by
     intro hadj
-    rcases (hstep.adj_iff a₁ (mem_of_head?_eq_some hstep.rung₁.isPathFrom.2.1)
-        b₂ (mem_of_getLast?_eq_some hstep.rung₂.isPathFrom.2.2)).1 hadj with h | h
+    rcases (hstep.adj_iff a₁ (List.mem_of_mem_head? hstep.rung₁.isPathFrom.2.1)
+        b₂ (List.mem_of_mem_getLast? hstep.rung₂.isPathFrom.2.2)).1 hadj with h | h
     · exact Set.disjoint_left.mp hS.disjoint.1 ha₂A (h.2 ▸ hb₂B)
     · exact Set.disjoint_left.mp hS.disjoint.1 ha₁A (h.1.symm ▸ hb₁B)
   have ha₁a : G.Adj a₁ a := (hR.isLeftStar.complete a₁ ha₁A).symm
@@ -520,7 +520,7 @@ theorem trajectoryConclusion_of_last_has_left_neighbour [Finite V]
     have h := hanti.2.2
     rw [List.getLast?_cons_of_ne_nil hwne] at h
     exact h
-  have hlastw : last ∈ w := mem_of_getLast?_eq_some hlastW
+  have hlastw : last ∈ w := List.mem_of_mem_getLast? hlastW
   set W : Set V := {u : V | u ∈ w}
   have hWanti : AnticonnectedSet G W :=
     connectedSet_setOf_mem_of_isPathList

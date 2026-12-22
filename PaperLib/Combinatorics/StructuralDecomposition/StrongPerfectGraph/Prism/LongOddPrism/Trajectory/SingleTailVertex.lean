@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Trajectory.TrajectoryAntipath
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AntipathParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
@@ -132,7 +133,7 @@ private theorem false_of_no_adj_auxiliary_banister_unique [Finite V]
     (hb₂B : b₂ ∈ B) (ha₁b₂ : ¬ G.Adj a₁ b₂)
     (hunique : ∀ q ∈ Q, (VertexComplete G q {u : V | u ∈ t} ↔ q = last)) : False := by
   classical
-  have hlastQ : last ∈ Q := mem_of_getLast?_eq_some hQlast.isPathFrom.2.2
+  have hlastQ : last ∈ Q := List.mem_of_mem_getLast? hQlast.isPathFrom.2.2
   have ha₁r : G.Adj a₁ r := (hQlast.isLeftStar.complete a₁ ha₁A).symm
   have ha₁notQ : a₁ ∉ Q := fun hm => hQlast.notMem a₁ hm (Or.inl (Or.inl ha₁A))
   have ha₁other : ∀ q ∈ Q, q ≠ r → ¬ G.Adj a₁ q := by
@@ -214,15 +215,15 @@ private theorem exists_adj_on_auxiliary_banister [Finite V]
   have htlast : endR ∈ t := by
     have h := hantiR.2.2
     rw [List.getLast?_cons_of_ne_nil htne] at h
-    exact mem_of_getLast?_eq_some h
+    exact List.mem_of_mem_getLast? h
   have htanti : AnticonnectedSet G {u : V | u ∈ t} :=
     connectedSet_setOf_mem_of_isPathList
       (isPathList_tail hantiR.1 (by simp only [List.length_cons]; omega))
-  have hrQ : r ∈ Q := mem_of_head?_eq_some hQlast.isPathFrom.2.1
+  have hrQ : r ∈ Q := List.mem_of_mem_head? hQlast.isPathFrom.2.1
   by_contra hnb
   push Not at hnb
   obtain ⟨a₁, ha₁A, henda₁⟩ := trajectory_last_misses_left htrajR hantiR
-  obtain ⟨b₂, hb₂B, ha₁b₂⟩ := exists_right_nonneighbor hS ha₁A
+  obtain ⟨b₂, hb₂B, ha₁b₂⟩ := exists_nonneighbour_in_B hS ha₁A
   rcases hrec.2 with hunique | halt
   · exact false_of_no_adj_auxiliary_banister_unique hG hS ha hlast hanlast hQlast hQodd haNotQ
       htlast htanti htB haT hQtDisj hnb ha₁A henda₁ hb₂B ha₁b₂ hunique
@@ -330,7 +331,7 @@ private theorem eq_left_end_of_adj_on_auxiliary_banister [Finite V]
   classical
   have hS : StepConnected G A C B := hKstair.stepConnected
   have hQlen : Q.length = pathLength Q + 1 := length_eq_pathLength_add_one hQlast.isPathFrom.1
-  have hlastQ : last ∈ Q := mem_of_getLast?_eq_some hQlast.isPathFrom.2.2
+  have hlastQ : last ∈ Q := List.mem_of_mem_getLast? hQlast.isPathFrom.2.2
   have htpos : 0 < t.length := by obtain ⟨k, hk⟩ := hrec.1; omega
   have htanti : AnticonnectedSet G {u : V | u ∈ t} :=
     connectedSet_setOf_mem_of_isPathList
@@ -405,7 +406,7 @@ private theorem exists_adj_on_banister_of_length_one
   have hQlen : Q.length = pathLength Q + 1 := length_eq_pathLength_add_one hQlast.isPathFrom.1
   have hP2 : 2 ≤ P.length := by obtain ⟨mm, hmm⟩ := hPodd; omega
   have hQ2 : 2 ≤ Q.length := by obtain ⟨mm, hmm⟩ := hQodd; omega
-  have hlastQ : last ∈ Q := mem_of_getLast?_eq_some hQlast.isPathFrom.2.2
+  have hlastQ : last ∈ Q := List.mem_of_mem_getLast? hQlast.isPathFrom.2.2
   have hlastNotP : last ∉ P := fun h => hdisj last h hlastQ
   have hdropIff : ∀ z : V, z ∈ Q.dropLast ↔ (z ∈ Q ∧ z ≠ last) := fun z =>
     mem_dropLast_iff_of_pathFrom hQlast.isPathFrom
@@ -565,7 +566,8 @@ private theorem false_of_adj_off_right_end_of_length_one
   classical
   have hQlen : Q.length = pathLength Q + 1 := length_eq_pathLength_add_one hQlast.isPathFrom.1
   have hQ2 : 2 ≤ Q.length := by obtain ⟨mm, hmm⟩ := hQodd; omega
-  have hlastNotP : last ∉ P := fun h => hdisj last h (mem_of_getLast?_eq_some hQlast.isPathFrom.2.2)
+  have hlastNotP : last ∉ P := fun h =>
+      hdisj last h (List.mem_of_mem_getLast? hQlast.isPathFrom.2.2)
   have hdropIff : ∀ z : V, z ∈ Q.dropLast ↔ (z ∈ Q ∧ z ≠ last) := fun z =>
     mem_dropLast_iff_of_pathFrom hQlast.isPathFrom
   have hPtail : ∀ u ∈ P, u ≠ a → u ∈ P.tail := by
@@ -735,7 +737,7 @@ theorem trajectoryConclusion_of_length_one [Finite V]
   have ⟨⟨hxnodup, _⟩, _, hxanti⟩ := hx
   have hPodd : Odd (pathLength P) :=
     (odd_rungs_and_odd_banister G hG heven A C B hS a b P hP).2
-  have haP : a ∈ P := mem_of_head?_eq_some hP.isPathFrom.2.1
+  have haP : a ∈ P := List.mem_of_mem_head? hP.isPathFrom.2.1
   have hantiOne : pathLength (a :: w) = 1 := by simp only [pathLength, List.length_cons, hwone]
   have hac : Gᶜ.Adj a last := isPathFrom_ends_adj_of_length_one hanti hantiOne
   have hanlast : ¬ G.Adj a last := hac.2
@@ -743,7 +745,7 @@ theorem trajectoryConclusion_of_length_one [Finite V]
   have hlastw : last ∈ w := by
     have h := hanti.2.2
     rw [List.getLast?_cons_of_ne_nil hwne] at h
-    exact mem_of_getLast?_eq_some h
+    exact List.mem_of_mem_getLast? h
   obtain ⟨i, hi, j, hj, habirth, hantiData, hidx⟩ :=
     IsTrajectoryOfVertex.exists_isBirth_isAntipathFrom hS hx hP.isLeftStar htraj
   have hxjlast : x[j] = last := Option.some.inj (hantiData.2.2.symm.trans hanti.2.2)
@@ -781,7 +783,7 @@ theorem trajectoryConclusion_of_length_one [Finite V]
   have hdisj := banisters_disjoint_of_halves_not_linked hS.nonempty.1 hP hQlast hnolink
   have hsep := halves_anticomplete_of_not_linked hnolink
   have haNotQ : a ∉ Q := hdisj a haP
-  have harne : a ≠ r := fun he => haNotQ (he ▸ mem_of_head?_eq_some hQlast.isPathFrom.2.1)
+  have harne : a ≠ r := fun he => haNotQ (he ▸ List.mem_of_mem_head? hQlast.isPathFrom.2.1)
   obtain ⟨t, _, _, lastIndex, _, htrajR, _, hantiR₀, htidx⟩ :=
     exists_isTrajectoryOfVertex_of_isLeftStar hS hyseq hoptQ.1.isLeftStar hoptQ.2.1
   have hoptQlast : BOptimalBanister G A C B y r Q last := hxilast ▸ hoptQ

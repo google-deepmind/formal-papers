@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Algebra.Order.Ring.Star
 import Mathlib.Basic.Finite.Sum
 import Mathlib.Data.List.GetD
@@ -16,7 +17,6 @@ import Mathlib.Logic.Equiv.PartialEquiv
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.Tactic.NormNum.Ineq
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Counting edges of subdivisions
@@ -27,10 +27,6 @@ A subdivision has at least as many edges as the graph it subdivides, and a prope
 proves them, together with routine facts about tracks, transfer of subdivisions along isomorphisms,
 the 3-connectivity of `K₄` and `K₃,₃`, and the fact that a subgraph of the host of an appearance
 gives an appearance on fewer vertices.
-
-## Main definitions
-
-* `subgraphCopy`: a subgraph as a copy
 
 ## Main results
 
@@ -49,22 +45,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 /-! ### Positions along a track -/
-
-/-- An entry of a track at a position which is neither the first nor the last is an internal
-vertex of the track. -/
-theorem mem_trackInterior_getElem {W : Type*} (q : List W) (j : ℕ)
-    (h : j + 2 < q.length) : q[j + 1]'(by omega) ∈ trackInterior q := by
-  have hlen : j < q.tail.dropLast.length := by
-    simp only [List.length_dropLast, List.length_tail]
-    omega
-  have hmem := List.getElem_mem hlen
-  simp only [List.getElem_dropLast, List.getElem_tail] at hmem
-  exact hmem
-
-/-- Rewriting the *index* of a `getElem` is a motive error; this is the usable form. -/
-theorem getElem_eq_of_index_eq {W : Type*} (q : List W) {a b : ℕ} (h : a = b)
-    (ha : a < q.length) (hb : b < q.length) : q[a]'ha = q[b]'hb := by
-  subst h; rfl
 
 /-- A track and its reverse are the same subgraph, so they have the same edges. -/
 theorem trackEdges_reverse {W : Type*} (q : List W) : trackEdges q.reverse = trackEdges q := by
@@ -90,39 +70,62 @@ theorem trackEdges_reverse {W : Type*} (q : List W) : trackEdges q.reverse = tra
   rw [List.reverse_reverse] at h2
   exact h2 he
 
-/-- Internal vertices of a track, by index. -/
-theorem mem_trackInterior_iff {W : Type*} (q : List W) (w : W) :
-    w ∈ trackInterior q ↔ ∃ (j : ℕ) (h : j + 2 < q.length), q[j + 1]'(by omega) = w := by
+/-- Both ends of an edge of a track are vertices of the track. -/
+theorem ends_mem_of_mem_trackEdges {W : Type*} {R : List W} {e : Sym2 W} (he : e ∈ trackEdges R)
+    {z : W} (hz : z ∈ e) : z ∈ R := by
+  obtain ⟨i, hi, rfl⟩ := he
+  rcases Sym2.mem_iff.mp hz with hh | hh <;> rw [hh] <;> exact List.getElem_mem _
+
+/-- Every edge of a track of `H` is an edge of `H`. -/
+theorem trackEdges_subset_edgeSet {W : Type*} {H : SimpleGraph W} {q : List W}
+    (hq : IsTrackList H q) : trackEdges q ⊆ H.edgeSet := by
+  rintro e ⟨i, hi, rfl⟩
+  exact hq.adj i hi
+
+/-- The only edge of the track `[a, b]` is `ab`. -/
+theorem trackEdges_pair {W : Type*} (a b : W) : trackEdges [a, b] = {s(a, b)} := by
+  ext e
   constructor
-  · intro hw
-    have hw' : w ∈ q.tail.dropLast := hw
-    obtain ⟨j, hj, hjw⟩ := List.mem_iff_getElem.mp hw'
-    have hj2 : j + 2 < q.length := by
-      have h' : j < q.tail.dropLast.length := hj
-      simp only [List.length_dropLast, List.length_tail] at h'
-      omega
-    refine ⟨j, hj2, ?_⟩
-    rw [List.getElem_dropLast, List.getElem_tail] at hjw
-    exact hjw
-  · rintro ⟨j, hj, rfl⟩
-    exact mem_trackInterior_getElem q j hj
+  · rintro ⟨i, hi, rfl⟩
+    simp only [List.length_cons, List.length_nil] at hi
+    obtain rfl : i = 0 := by omega
+    simp
+  · rintro rfl
+    exact ⟨0, by simp, by simp⟩
+
+/-- A single edge is a track. -/
+theorem isTrackFrom_pair {W : Type*} {H : SimpleGraph W} {a b : W} (hab : H.Adj a b) :
+    IsTrackFrom H [a, b] a b := by
+  refine ⟨⟨by simp, by simp [hab.ne], ?_⟩, rfl, rfl⟩
+  intro k hk
+  have hk2 : k + 1 < 2 := hk
+  obtain rfl : k = 0 := by omega
+  exact hab
 
 /-- If neither end of an edge of a track is an internal vertex of that track, then the track
 has exactly two vertices. -/
 theorem track_edge_len_two {W : Type*} (q : List W) (i : ℕ) (hi : i + 1 < q.length)
-    (h1 : q[i]'(by omega) ∉ trackInterior q)
-    (h2 : q[i + 1]'hi ∉ trackInterior q) : q.length = 2 := by
+    (h1 : q[i]'(by omega) ∉ interior q)
+    (h2 : q[i + 1]'hi ∉ interior q) : q.length = 2 := by
   by_contra hne
   rcases Nat.eq_zero_or_pos i with rfl | hpos
-  · exact h2 (mem_trackInterior_getElem q 0 (by omega))
+  · exact h2 (getElem_succ_mem_interior q 0 (by omega))
   · obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := ⟨i - 1, by omega⟩
-    exact h1 (mem_trackInterior_getElem q j (by omega))
+    exact h1 (getElem_succ_mem_interior q j (by omega))
 
 /-- The first vertex of a track named by `IsTrackFrom`. -/
 theorem track_head {W : Type*} {D : SimpleGraph W} {q : List W} {a b : W}
     (h : IsTrackFrom D q a b) (hlen : 0 < q.length) : q[0]'hlen = a := by
   have h' := h.2.1
   rw [List.head?_eq_getElem?, List.getElem?_eq_getElem hlen] at h'
+  exact Option.some_injective _ h'
+
+/-- The last vertex of a track from `a` to `b` is `b`. -/
+theorem track_getLast {W : Type*} {D : SimpleGraph W} {q : List W} {a b : W}
+    (h : IsTrackFrom D q a b) (hlen : 0 < q.length) :
+    q[q.length - 1]'(by omega) = b := by
+  have h' := h.2.2
+  rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)] at h'
   exact Option.some_injective _ h'
 
 /-- The last vertex of a two-vertex track named by `IsTrackFrom`. -/
@@ -144,9 +147,9 @@ the pair of its ends, and injectivity of `ι` finishes. -/
 theorem trackEdges_disjoint {U W : Type*} {J : SimpleGraph U} {D : SimpleGraph W}
     {ι : U → W} {T : U → U → List W} (hι : Function.Injective ι)
     (htrack : ∀ u v : U, J.Adj u v → IsTrackFrom D (T u v) (ι u) (ι v))
-    (hlen : ∀ u v : U, J.Adj u v → 1 ≤ trackLength (T u v))
+    (hlen : ∀ u v : U, J.Adj u v → 1 ≤ pathLength (T u v))
     (hdisjint : ∀ u v u' v' : U, J.Adj u v → J.Adj u' v' → s(u, v) ≠ s(u', v') →
-      ∀ w ∈ trackInterior (T u v), w ∉ T u' v')
+      ∀ w ∈ interior (T u v), w ∉ T u' v')
     (u v u' v' : U) (huv : J.Adj u v) (hu'v' : J.Adj u' v')
     (f : Sym2 W) (hf1 : f ∈ trackEdges (T u v)) (hf2 : f ∈ trackEdges (T u' v')) :
     s(u, v) = s(u', v') := by
@@ -155,11 +158,11 @@ theorem trackEdges_disjoint {U W : Type*} {J : SimpleGraph U} {D : SimpleGraph W
   obtain ⟨j, hj, hfj⟩ := hf2
   have hq2 : 2 ≤ (T u v).length := by
     have := hlen u v huv
-    simp only [trackLength] at this
+    simp only [pathLength] at this
     omega
   have hr2 : 2 ≤ (T u' v').length := by
     have := hlen u' v' hu'v'
-    simp only [trackLength] at this
+    simp only [pathLength] at this
     omega
   have heq : s((T u v)[i]'(by omega), (T u v)[i + 1]'hi)
       = s((T u' v')[j]'(by omega), (T u' v')[j + 1]'hj) := by rw [← hfi, ← hfj]
@@ -208,14 +211,14 @@ theorem edgeSet_ncard_le_of_isSubdivision {U W : Type*} [Finite W]
       obtain ⟨⟨-, -, htadj⟩, -, -⟩ := htrack u v huv
       have h2 : 2 ≤ (T u v).length := by
         have := hlen u v huv
-        simp only [trackLength] at this
+        simp only [pathLength] at this
         omega
       refine ⟨s((T u v)[0]'(by omega), (T u v)[1]'(by omega)), ⟨u, v, huv, rfl, ?_⟩, ?_⟩
       · exact ⟨0, by omega, rfl⟩
       · exact (SimpleGraph.mem_edgeSet _).mpr (htadj 0 (by omega))
   choose Φ₀ hΦ₀ using key
   have hinj : Function.Injective
-      (fun e : ↥J.edgeSet => (⟨Φ₀ e.1 e.2, (hΦ₀ e.1 e.2).2⟩ : ↥D.edgeSet)) := by
+      (fun e : ↥J.edgeSet => (⟨Φ₀ e.val e.property, (hΦ₀ e.val e.property).2⟩ : ↥D.edgeSet)) := by
     rintro ⟨e₁, he₁⟩ ⟨e₂, he₂⟩ heq
     have heq' : Φ₀ e₁ he₁ = Φ₀ e₂ he₂ := congrArg Subtype.val heq
     obtain ⟨u, v, huv, rfl, hm1⟩ := (hΦ₀ e₁ he₁).1
@@ -299,8 +302,8 @@ theorem edgeSet_ncard_lt_of_ne_top {U' : Type*} [Finite U'] (J' : SimpleGraph U'
       | _ x y =>
         rw [Sym2.map_mk] at hee
         rcases Sym2.eq_iff.mp hee with ⟨p1, -⟩ | ⟨-, p2⟩
-        · exact hv₀ (p1 ▸ x.2)
-        · exact hv₀ (p2 ▸ y.2)
+        · exact hv₀ (p1 ▸ x.property)
+        · exact hv₀ (p2 ▸ y.property)
   obtain ⟨x₀, hx₀, hx₀'⟩ := hmiss
   have hss : Sym2.map (Subtype.val : ↥S.verts → U') '' S.coe.edgeSet ⊂ J'.edgeSet :=
     ⟨himg, fun hcon => hx₀' (hcon hx₀)⟩
@@ -324,7 +327,7 @@ theorem three_le_degree_of_three_connected {U' : Type*} [Finite U'] (J' : Simple
     intro h
     exact hwv (congrArg Subtype.val h).symm
   obtain ⟨c, hcadj⟩ := exists_adj_of_reachable (hc.preconnected ⟨v, hvmem⟩ ⟨w, hw⟩) hne
-  exact c.2 hcadj
+  exact c.property hcadj
 
 /-- `K₃,₃` is bipartite. -/
 theorem k33_bipartite : (completeBipartiteGraph (Fin 3) (Fin 3)).IsBipartite :=
@@ -386,10 +389,10 @@ theorem range_subset_branchVertices {U W : Type*} [Finite W] {J : SimpleGraph U}
     {H : SimpleGraph W} {ι : U → W} {T : U → U → List W}
     (hι : Function.Injective ι)
     (htrack : ∀ u v : U, J.Adj u v → IsTrackFrom H (T u v) (ι u) (ι v))
-    (hlen : ∀ u v : U, J.Adj u v → 1 ≤ trackLength (T u v))
+    (hlen : ∀ u v : U, J.Adj u v → 1 ≤ pathLength (T u v))
     (hdisjint : ∀ u v u' v' : U, J.Adj u v → J.Adj u' v' → s(u, v) ≠ s(u', v') →
-      ∀ w ∈ trackInterior (T u v), w ∉ T u' v')
-    (hnew : ∀ u v : U, J.Adj u v → ∀ w ∈ trackInterior (T u v), w ∉ Set.range ι)
+      ∀ w ∈ interior (T u v), w ∉ T u' v')
+    (hnew : ∀ u v : U, J.Adj u v → ∀ w ∈ interior (T u v), w ∉ Set.range ι)
     (hdeg : ∀ u : U, 3 ≤ (J.neighborSet u).ncard) :
     Set.range ι ⊆ branchVertices H := by
   rintro w ⟨u, rfl⟩
@@ -397,7 +400,7 @@ theorem range_subset_branchVertices {U W : Type*} [Finite W] {J : SimpleGraph U}
   have hlen2 : ∀ v : U, J.Adj u v → 2 ≤ (T u v).length := by
     intro v hv
     have h := hlen u v hv
-    simp only [trackLength] at h
+    simp only [pathLength] at h
     omega
   have hgv : ∀ v : U, ∀ hv : J.Adj u v,
       (T u v).getD 1 (ι u) = (T u v)[1]'(by have := hlen2 v hv; omega) := by
@@ -426,15 +429,15 @@ theorem range_subset_branchVertices {U W : Type*} [Finite W] {J : SimpleGraph U}
       rw [← hgv v₁ hv₁, ← hgv v₂ hv₂]
       exact heq
     by_cases hl1 : 3 ≤ (T u v₁).length
-    · have hmem : (T u v₁)[1]'(by omega) ∈ trackInterior (T u v₁) :=
-        mem_trackInterior_getElem _ 0 (by omega)
+    · have hmem : (T u v₁)[1]'(by omega) ∈ interior (T u v₁) :=
+        getElem_succ_mem_interior _ 0 (by omega)
       exact hdisjint u v₁ u v₂ hv₁ hv₂ hs _ hmem
         (by rw [heq']; exact List.getElem_mem _)
     · have hl1' : (T u v₁).length = 2 := by have := hlen2 v₁ hv₁; omega
       have hx1 : (T u v₁)[1]'(by omega) = ι v₁ := track_last (htrack u v₁ hv₁) hl1'
       by_cases hl2 : 3 ≤ (T u v₂).length
-      · have hmem : (T u v₂)[1]'(by omega) ∈ trackInterior (T u v₂) :=
-          mem_trackInterior_getElem _ 0 (by omega)
+      · have hmem : (T u v₂)[1]'(by omega) ∈ interior (T u v₂) :=
+          getElem_succ_mem_interior _ 0 (by omega)
         exact hnew u v₂ hv₂ _ hmem ⟨v₁, by rw [← heq', hx1]⟩
       · have hl2' : (T u v₂).length = 2 := by have := hlen2 v₂ hv₂; omega
         have hx2 : (T u v₂)[1]'(by omega) = ι v₂ := track_last (htrack u v₂ hv₂) hl2'
@@ -450,16 +453,16 @@ theorem branchVertices_subset_range {U W : Type*} {J : SimpleGraph U} {H : Simpl
     (htrack : ∀ u v : U, J.Adj u v → IsTrackFrom H (T u v) (ι u) (ι v))
     (hrev : ∀ u v : U, J.Adj u v → T v u = (T u v).reverse)
     (hdisjint : ∀ u v u' v' : U, J.Adj u v → J.Adj u' v' → s(u, v) ≠ s(u', v') →
-      ∀ w ∈ trackInterior (T u v), w ∉ T u' v')
+      ∀ w ∈ interior (T u v), w ∉ T u' v')
     (hcover : ∀ w : W, (∃ u : U, w = ι u) ∨
-      ∃ u v : U, J.Adj u v ∧ w ∈ trackInterior (T u v))
+      ∃ u v : U, J.Adj u v ∧ w ∈ interior (T u v))
     (hedges : H.edgeSet = ⋃ (u : U) (v : U) (_ : J.Adj u v), trackEdges (T u v)) :
     branchVertices H ⊆ Set.range ι := by
   intro w hw
   by_contra hwr
   rcases hcover w with ⟨u, rfl⟩ | ⟨u, v, huv, hwint⟩
   · exact hwr ⟨u, rfl⟩
-  obtain ⟨j, hj, rfl⟩ := (mem_trackInterior_iff _ _).mp hwint
+  obtain ⟨j, hj, rfl⟩ := (mem_interior_iff_exists_getElem_succ _ _).mp hwint
   obtain ⟨⟨-, hnd, -⟩, -, -⟩ := htrack u v huv
   have hnb : H.neighborSet ((T u v)[j + 1]'(by omega)) ⊆
       {(T u v)[j]'(by omega), (T u v)[j + 2]'(by omega)} := by
@@ -511,13 +514,13 @@ theorem isSubdivision_self {U : Type*} (J : SimpleGraph U) : IsSubdivision J J :
     obtain rfl : i = 0 := by omega
     simpa using huv
   · intro u v _
-    simp [trackLength]
+    simp [pathLength]
   · intro u v _
     simp
   · intro u v u' v' _ _ _ w hw
-    simp [trackInterior] at hw
+    simp [interior] at hw
   · intro u v _ w hw
-    simp [trackInterior] at hw
+    simp [interior] at hw
   · intro w
     exact Or.inl ⟨w, rfl⟩
   · ext e
@@ -578,11 +581,6 @@ theorem trackEdges_map {Vx Wx : Type*} (f : Vx → Wx) (q : List Vx) :
   · rintro ⟨g, ⟨i, hi, rfl⟩, rfl⟩
     exact ⟨i, by simpa using hi, by simp [List.getElem_map]⟩
 
-/-- The interior of the image of a list is the image of its interior. -/
-theorem trackInterior_map {Vx Wx : Type*} (f : Vx → Wx) (q : List Vx) :
-    trackInterior (q.map f) = (trackInterior q).map f := by
-  simp [trackInterior, List.map_tail, List.map_dropLast]
-
 /-- An isomorphism maps a track from `a` to `b` to a track from the image of `a` to the image of
 `b`. -/
 theorem isTrackFrom_map {Vx Wx : Type*} {A : SimpleGraph Vx} {B : SimpleGraph Wx} (ψ : A ≃g B)
@@ -607,18 +605,18 @@ theorem isSubdivision_of_iso {U Vx Wx : Type*} {J : SimpleGraph U} {A : SimpleGr
     exact isTrackFrom_map ψ (htrack u v huv)
   · intro u v huv
     have := hlen u v huv
-    simp only [trackLength, List.length_map] at *
+    simp only [pathLength, List.length_map] at *
     omega
   · intro u v huv
     rw [hrev u v huv, List.map_reverse]
   · intro u v u' v' huv hu'v' hs w hw hmem
-    rw [trackInterior_map] at hw
+    rw [interior_map] at hw
     obtain ⟨w0, hw0, rfl⟩ := List.mem_map.mp hw
     obtain ⟨z, hz, hzeq⟩ := List.mem_map.mp hmem
     exact hdisjint u v u' v' huv hu'v' hs w0 hw0
       (by rwa [(EquivLike.injective ψ) hzeq] at hz)
   · intro u v huv w hw
-    rw [trackInterior_map] at hw
+    rw [interior_map] at hw
     obtain ⟨w0, hw0, rfl⟩ := List.mem_map.mp hw
     rintro ⟨u0, hu0⟩
     exact hnew u v huv w0 hw0 ⟨u0, (EquivLike.injective ψ) hu0⟩
@@ -628,7 +626,7 @@ theorem isSubdivision_of_iso {U Vx Wx : Type*} {J : SimpleGraph U} {A : SimpleGr
       rw [← hu]
       simp
     · refine Or.inr ⟨u, v, huv, ?_⟩
-      rw [trackInterior_map]
+      rw [interior_map]
       exact List.mem_map.mpr ⟨ψ.symm w, hint, by simp⟩
   · ext e
     rw [← edgeSet_image_of_iso ψ]
@@ -706,16 +704,10 @@ private noncomputable def isoRange {α β : Type*} {A : SimpleGraph α} {B : Sim
       intro a b
       exact f.map_rel_iff }
 
-/-- A subgraph of `H`, viewed as a graph in its own right, sits inside `H` as a (not
-necessarily induced) copy. -/
-def subgraphCopy {W : Type*} {H : SimpleGraph W} (S : H.Subgraph) :
-    SimpleGraph.Copy S.coe H :=
-  ⟨⟨fun x => (x : W), fun {_ _} h => S.adj_sub h⟩, Subtype.val_injective⟩
-
 /-- `L(S)` embeds in `L(H)` as an **induced** subgraph, for any subgraph `S` of `H`. -/
 private def lineGraphEmbeddingOfSubgraph {W : Type*} {H : SimpleGraph W} (S : H.Subgraph) :
     S.coe.lineGraph ↪g H.lineGraph :=
-  (subgraphCopy S).toLineGraphEmbedding
+  S.coeCopy.toLineGraphEmbedding
 
 /-- `L(S)` for a subgraph `S ⊆ H`, embedded (inducingly) into `G` through an appearance
 `φ : L(H) ≃g G|K`. -/
@@ -734,6 +726,6 @@ theorem exists_lineGraph_iso_induce_of_subgraph {Vx W : Type*} {G : SimpleGraph 
   refine ⟨Set.range ((lineGraphEmbeddingOfAppearance φ S : _ → Vx)), ?_,
     ⟨isoRange (lineGraphEmbeddingOfAppearance φ S)⟩⟩
   rintro x ⟨e, rfl⟩
-  exact (φ (lineGraphEmbeddingOfSubgraph S e)).2
+  exact (φ (lineGraphEmbeddingOfSubgraph S e)).property
 
 end PaperLib.PerfectGraph

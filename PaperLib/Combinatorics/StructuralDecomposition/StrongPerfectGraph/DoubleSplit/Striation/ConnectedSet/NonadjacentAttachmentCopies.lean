@@ -11,6 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Overshadowed
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.StripParts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.FromTwist
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.ConnectedSet.EndPatterns
@@ -92,7 +93,7 @@ private theorem propagate_copy_rung_end [Finite V] {Gx : SimpleGraph V} {m n : �
   obtain ⟨c₂, R₂, r₂, s₂, hcab₂, hR₂, hRset₂, hcopy₂, hantic₂, -, -⟩ :=
     path_copying_rung_end_on_two_antirungs hG hnoenl hnoover hnoovercompl hL hFsub hFconn hminEq
       hone hanti hbk hP₀ hP₀ab hQb hQk hu'P hu'X hw'Q hw'X hu'w'
-  have hr₂F : r₂ ∈ F := hRset₂ ▸ mem_of_head?_eq_some hR₂.head?_eq
+  have hr₂F : r₂ ∈ F := hRset₂ ▸ List.mem_of_mem_head? hR₂.head?_eq
   have hr₂r : r₂ = r := by
     rcases hcab₂ with h | h
     · exact uniq r₂ hr₂F za hzaQ ((hcopy₂ za (Or.inl hzaQ)).mpr (h ▸ haza))
@@ -100,7 +101,7 @@ private theorem propagate_copy_rung_end [Finite V] {Gx : SimpleGraph V} {m n : �
   have hc₂c : c₂ = c := by
     have hza : Gx.Adj r za ↔ Gx.Adj c za := hrb za hzaQ
     have hza₂ : Gx.Adj r za ↔ Gx.Adj c₂ za := hr₂r ▸ hcopy₂ za (Or.inl hzaQ)
-    have hnb : ¬ Gx.Adj b₀ za := honlya b₀ (mem_of_getLast?_eq_some hP₀ab.getLast?_eq) hab₀.symm
+    have hnb : ¬ Gx.Adj b₀ za := honlya b₀ (List.mem_of_mem_getLast? hP₀ab.getLast?_eq) hab₀.symm
     rcases hcab with h | h <;> rcases hcab₂ with h2 | h2
     · rw [h, h2]
     · exact absurd (hza₂.mp (hza.mpr (h ▸ haza))) (h2 ▸ hnb)
@@ -165,8 +166,8 @@ theorem path_copying_rung_end_of_nonadj_attachments [Finite V] {Gx : SimpleGraph
   obtain ⟨c, R, r, s, hcab, hR, hRset, hcopy, hantic, hwit, hantic2⟩ :=
     path_copying_rung_end_on_two_antirungs hG hnoenl hnoover hnoovercompl hL hFsub hFconn
       hminEq hone hanti hjj' hP₀ hP₀ab hQ₀ hQ₁ huP huX hwQ hwX huw
-  have hrF : r ∈ F := hRset ▸ mem_of_head?_eq_some hR.head?_eq
-  have hsF : s ∈ F := hRset ▸ mem_of_getLast?_eq_some hR.getLast?_eq
+  have hrF : r ∈ F := hRset ▸ List.mem_of_mem_head? hR.head?_eq
+  have hsF : s ∈ F := hRset ▸ List.mem_of_mem_getLast? hR.getLast?_eq
   obtain ⟨p, ⟨hpP, hpc⟩, hsp⟩ := hwit
   have hpair₁ : ∃ u' ∈ P₀, ∃ w' ∈ Q₁, (∃ f ∈ F, Gx.Adj u' f) ∧ (∃ f ∈ F, Gx.Adj w' f) ∧
       ¬ Gx.Adj u' w' := by

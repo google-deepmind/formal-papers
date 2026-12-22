@@ -106,13 +106,13 @@ theorem completeEdgeIndices_equiv_completeEdges
     (∃ f : {i : ℕ // i ∈ completeEdgeIndices} ≃
         {e : Sym2 V // e ∈ completeEdges},
         ∀ i : {i : ℕ // i ∈ completeEdgeIndices},
-          (f i).1 =
-            s(P[i.1]'(by
-              have hi : i.1 + 1 < P.length := by
-                simpa only [Set.mem_ofPred_eq] using i.2.1
+          (f i).val =
+            s(P[i.val]'(by
+              have hi : i.val + 1 < P.length := by
+                simpa only [Set.mem_ofPred_eq] using i.property.1
               omega),
-              P[i.1 + 1]'(by
-                simpa only [Set.mem_ofPred_eq] using i.2.1))) ∧
+              P[i.val + 1]'(by
+                simpa only [Set.mem_ofPred_eq] using i.property.1))) ∧
       completeEdgeIndices.ncard = completeEdges.ncard ∧
       (0 < completeEdgeIndices.ncard →
         ∃ u ∈ P, ∃ v ∈ P, EdgeComplete G T u v) := by
@@ -121,9 +121,9 @@ theorem completeEdgeIndices_equiv_completeEdges
   have hBij : Set.BijOn F CEI CE := bijOn_completeEdgeIndices G T P r s hP
   refine ⟨⟨Set.BijOn.equiv F hBij, ?_⟩, ?_, ?_⟩
   · intro i
-    have hi1 : i.1 + 1 < P.length := i.2.1
+    have hi1 : i.val + 1 < P.length := i.property.1
     simp only [Set.BijOn.equiv, Equiv.ofBijective_apply, Set.MapsTo.val_restrict_apply, hFdef]
-    rw [List.getD_eq_getElem P r (show i.1 < P.length by omega), List.getD_eq_getElem P r hi1]
+    rw [List.getD_eq_getElem P r (show i.val < P.length by omega), List.getD_eq_getElem P r hi1]
   · have himg : F '' CEI = CE := hBij.image_eq
     rw [← himg, hBij.injOn.ncard_image]
   · intro hpos

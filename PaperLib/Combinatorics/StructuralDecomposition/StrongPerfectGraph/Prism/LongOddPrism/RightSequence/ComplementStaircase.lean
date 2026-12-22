@@ -373,7 +373,7 @@ private theorem path_eq_cons_append_of_inner_path
   have his0 : is ≠ 0 := by
     intro hz
     have hxs : x = s := hQ0.symm.trans ((hQnd.getElem_inj_iff.mpr (by omega)).trans heis)
-    exact hxT (hxs ▸ mem_of_getLast?_eq_some hT.2.2)
+    exact hxT (hxs ▸ List.mem_of_mem_getLast? hT.2.2)
   have his1 : is ≠ 1 := by
     intro hz
     exact hrs (heir.symm.trans ((hQnd.getElem_inj_iff.mpr (by omega)).trans heis))
@@ -425,7 +425,7 @@ private theorem inner_head_adj_outer_end
     (hrQ : r ∈ Q) : H.Adj x r ∨ H.Adj y r := by
   classical
   have ⟨⟨_, hQnd, _⟩, hQhead, hQgetLast⟩ := hQ
-  have hrT : r ∈ T := mem_of_head?_eq_some hT.2.1
+  have hrT : r ∈ T := List.mem_of_mem_head? hT.2.1
   have hrx : r ≠ x := fun he => hxT (he.symm ▸ hrT)
   have hry : r ≠ y := fun he => hyT (he.symm ▸ hrT)
   have hrint : r ∈ interior Q := (mem_interior_iff_of_pathFrom hQ).mpr ⟨hrQ, hrx, hry⟩
@@ -564,8 +564,8 @@ theorem staircase_compl_of_outer_path
     intro z hz
     exact head_adj_iff_of_cons_append (isPathFrom_reverse hT) hQrev z (List.mem_reverse.mpr hz)
   have hrs : r ≠ s := isPathFrom_ends_ne hT (by omega)
-  have hrT : r ∈ T := mem_of_head?_eq_some hT.2.1
-  have hsT : s ∈ T := mem_of_getLast?_eq_some hT.2.2
+  have hrT : r ∈ T := List.mem_of_mem_head? hT.2.1
+  have hsT : s ∈ T := List.mem_of_mem_getLast? hT.2.2
   have hTdisj : ∀ z ∈ T, z ∉ (B ∪ {x}) ∪ (A ∪ {y}) ∪ (∅ : Set V) := by
     intro z hz hznew
     rcases hznew with ((hzB | hzx) | (hzA | hzy)) | hz0

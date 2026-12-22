@@ -25,7 +25,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.W
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.SetFacts
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Descent for squares
@@ -72,10 +71,6 @@ private theorem two_le_pathLength_of_nonadj {G : SimpleGraph V} {p : List V} {u 
   rcases Nat.eq_or_lt_of_le h1 with h | h
   · exact absurd (isPathFrom_ends_adj_of_length_one hp h.symm) hnadj
   · omega
-
-private theorem not_adj_of_adj_compl {G : SimpleGraph V} {u v : V} (h : Gᶜ.Adj u v) :
-    ¬ G.Adj u v := by
-  rw [SimpleGraph.compl_adj] at h; exact h.2
 
 private theorem isPathFrom_triple {G : SimpleGraph V} {a b c : V}
     (hab : G.Adj a b) (hbc : G.Adj b c) (hac : ¬ G.Adj a c) (hne : a ≠ c) :
@@ -420,7 +415,7 @@ private theorem exists_middle_vertex_sq [Finite V] {G : SimpleGraph V} (hG : InF
       (fun y hy => hnoA2 y (hRint y hy))
   have hReven : Even (pathLength R) := by
     have hev := hBerge.even_of_isHoleList hhole
-    rw [holeLength_cons _ hR.1.ne_nil] at hev
+    rw [length_cons_eq_pathLength_add_two _ hR.1.ne_nil] at hev
     obtain ⟨k, hk⟩ := hev; exact ⟨k - 1, by omega⟩
   have hznotR : z ∉ R := by
     intro hm
@@ -519,7 +514,7 @@ private theorem adj_prev_of_middle_vertex_sq {G : SimpleGraph V} (hBerge : IsBer
       have hyr : y = r := by simpa [interior] using hy
       rw [hyr]; exact fun h => hrx2 h.symm
   have hev := hBerge.even_of_isHoleList hhole5
-  rw [holeLength_cons_cons z (x (t - 2)) (by simp)] at hev
+  rw [length_cons_cons_eq_pathLength_add_three z (x (t - 2)) (by simp)] at hev
   rw [show pathLength [x (t - 1), r, q] = 2 from rfl] at hev
   obtain ⟨k, hk⟩ := hev; omega
 
@@ -582,7 +577,7 @@ private theorem isYSquare_singleton_of_no_adj_sub_three [Finite V] {G : SimpleGr
     · intro y hy h; exact not_adj_of_adj_compl h (hzX2 y (hQint y hy))
   have hQodd : Odd (pathLength Q) := by
     have hev := hBerge.even_of_isHoleList_compl hantihole
-    rw [holeLength_cons_cons q z hQ.1.ne_nil] at hev
+    rw [length_cons_cons_eq_pathLength_add_three q z hQ.1.ne_nil] at hev
     obtain ⟨k, hk⟩ := hev; exact ⟨k - 2, by omega⟩
   have hQnotA3 : ∀ w ∈ Q, w ∉ wheelSystemA G z A₀ x (t - 3) := by
     intro w hw

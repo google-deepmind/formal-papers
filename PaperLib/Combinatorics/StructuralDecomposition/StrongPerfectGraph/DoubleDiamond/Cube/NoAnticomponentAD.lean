@@ -424,12 +424,12 @@ private theorem no_odd_antipath_between_L {G : SimpleGraph V} (hBerge : IsBerge 
           exact absurd (hcomp hxY (Or.inr hyD)) hadj.2
         · rintro (⟨h, -⟩ | ⟨h, -⟩)
           exacts [absurd h hxv, absurd h hxu]
-  have heven : Even (holeLength (q ++ (interior q₂).reverse)) :=
+  have heven : Even ((q ++ (interior q₂).reverse).length) :=
     hBerge.even_of_isHoleList_compl hhole
   have hodd₂ : Odd (pathLength q₂) := by
     rw [Nat.even_iff] at heven
     rw [Nat.odd_iff] at hodd ⊢
-    simp only [holeLength, List.length_append, List.length_reverse, length_interior] at heven
+    simp only [List.length_append, List.length_reverse, length_interior] at heven
     rw [pathLength.eq_1] at hodd ⊢
     omega
   exact hbalLD.2 u v q₂ huL hvL huv hq₂ hq₂int hodd₂

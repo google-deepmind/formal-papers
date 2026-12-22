@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.StripParts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.FromTwist
@@ -16,7 +17,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleS
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.ConnectedSet.Offspring.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.StriationComplement
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -151,7 +151,7 @@ private theorem false_of_length_one_antirung_same_end {Gx : SimpleGraph V} {m n 
   have hpodd : Odd (pathLength p) := hoddS i₀ p hp
   have hplen : p.length = pathLength p + 1 := length_eq_pathLength_add_one hpab.1
   have heven := hG.even_of_isHoleList hhole
-  rw [holeLength, List.length_append] at heven
+  rw [List.length_append] at heven
   simp only [List.length_cons, List.length_nil] at heven
   rw [Nat.even_iff] at heven; rw [Nat.odd_iff] at hpodd; omega
 
@@ -189,7 +189,7 @@ theorem false_of_antirung_ends_adj_same_path_end {Gx : SimpleGraph V} {m n : ℕ
         (ht'z v (mem_middle_of_mem_interior_sRung (T j) Q hQ v hv))
     have heven := hG.even_of_isHoleList_compl
       (isHoleList_of_path_add_vertex hQxy hQ2 hadjx hadjy ht'Q hintno)
-    rw [holeLength] at heven; simp only [List.length_cons] at heven
+    simp only [List.length_cons] at heven
     rw [Nat.even_iff] at heven; rw [Nat.odd_iff] at hQodd
     have hQlen : Q.length = pathLength Q + 1 := length_eq_pathLength_add_one hQxy.1
     omega

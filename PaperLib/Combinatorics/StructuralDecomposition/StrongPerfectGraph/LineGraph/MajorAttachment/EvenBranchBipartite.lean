@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 
 /-!
@@ -36,7 +37,7 @@ namespace PaperLib.PerfectGraph
 theorem bipartite_of_even_extension {m n : ℕ} (D : SimpleGraph (Fin m))
     (z z' : Fin m) (col : D.Coloring (Fin 2)) (hz : col z = 0) (hz' : col z' = 0)
     (H : SimpleGraph (Fin n)) (ρ : Fin m → Fin n) (p : List (Fin n))
-    (hext : IsBranchExtension D z z' H ρ p) (heven : Even (trackLength p)) :
+    (hext : IsBranchExtension D z z' H ρ p) (heven : Even (pathLength p)) :
     H.IsBipartite := by
   classical
   obtain ⟨hρ, hhom, hp, hplen, hint, hcover, hedges⟩ := hext
@@ -61,8 +62,8 @@ theorem bipartite_of_even_extension {m n : ℕ} (D : SimpleGraph (Fin m))
         by_contra h
         have hi0 : 0 < i := by omega
         have hiL : i + 1 < p.length := by omega
-        have hiI : p[i] ∈ trackInterior p := by
-          apply (mem_trackInterior_iff p _).mpr
+        have hiI : p[i] ∈ interior p := by
+          apply (mem_interior_iff_exists_getElem_succ p _).mpr
           refine ⟨i - 1, by omega, ?_⟩
           exact getElem_eq_of_index_eq p (by omega) _ _
         exact hint _ hiI ⟨u, hu⟩

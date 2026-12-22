@@ -215,8 +215,8 @@ theorem pathStrip_isStrip {R : List V} {r s : V} (hR : IsPathFrom G R r s) (hrs 
   · intro v hv
     refine ⟨R, newStrip_srung hR, ?_⟩
     rcases hv with (hv | hv) | hv
-    · exact hv ▸ mem_of_head?_eq_some hR.2.1
-    · exact hv ▸ mem_of_getLast?_eq_some hR.2.2
+    · exact hv ▸ List.mem_of_mem_head? hR.2.1
+    · exact hv ▸ List.mem_of_mem_getLast? hR.2.2
     · exact interior_subset hv
 
 /-- The vertex set of the path strip of `R` is the vertex set of `R`. -/
@@ -226,8 +226,8 @@ theorem stripVertices_pathStrip {R : List V} {r s : V} (hR : IsPathFrom G R r s)
     fun {x} => mem_interior_iff_of_pathFrom hR
   refine Set.ext (fun v => ⟨?_, ?_⟩)
   · rintro ((hv | hv) | hv)
-    · exact hv ▸ mem_of_head?_eq_some hR.2.1
-    · exact hv ▸ mem_of_getLast?_eq_some hR.2.2
+    · exact hv ▸ List.mem_of_mem_head? hR.2.1
+    · exact hv ▸ List.mem_of_mem_getLast? hR.2.2
     · exact interior_subset hv
   · intro hv
     by_cases hvr : v = r

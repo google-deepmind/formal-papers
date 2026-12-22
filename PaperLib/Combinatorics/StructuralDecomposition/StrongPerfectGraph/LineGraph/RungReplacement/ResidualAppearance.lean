@@ -10,9 +10,8 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.BranchDeletion
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominantVertices
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.TrackRung
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchEnds
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchInterior
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
 
@@ -51,12 +50,12 @@ rung. -/
 theorem nset_resGraph
     (G : SimpleGraph V) (H : SimpleGraph W) (K : Set V) (φ : H.lineGraph ≃g G.induce K)
     (q : List W)
-    (hclosed : ∀ e ∈ H.edgeSet, e ∉ trackEdges q → ∀ w ∈ e, w ∉ trackInterior q)
+    (hclosed : ∀ e ∈ H.edgeSet, e ∉ trackEdges q → ∀ w ∈ e, w ∉ interior q)
     (φ₀ : (resGraph H q).lineGraph ≃g G.induce (K \ rungSet G H K φ q))
     (hlab : ∀ (f : Sym2 (resVerts q)) (hf : f ∈ (resGraph H q).edgeSet),
       (↑(φ₀ ⟨f, hf⟩) : V)
         = (↑(φ ⟨Sym2.map Subtype.val f, ((mem_resGraph_edgeSet f).mp hf).1⟩) : V))
-    (b : W) (hb : b ∉ trackInterior q) (r : V)
+    (b : W) (hb : b ∉ interior q) (r : V)
     (hr : vertexStar G H K φ b ∩ rungSet G H K φ q = {r}) :
     vertexStar G (resGraph H q) (K \ rungSet G H K φ q) φ₀ ⟨b, hb⟩ = vertexStar G H K φ b \
         {r} := by
@@ -99,7 +98,7 @@ edge, that edge is deleted. If it is longer, its ends are already nonadjacent in
 theorem not_resGraph_adj_ends [Finite U] [Finite W]
     {J : SimpleGraph U} {H : SimpleGraph W} (hJ : IsKConnected J 3) (hsub : IsSubdivision J H)
     {q : List W} {b₁ b₂ : W} (hq : IsBranch H q) (hqf : IsTrackFrom H q b₁ b₂)
-    (hq2 : 2 ≤ q.length) (hb₁ : b₁ ∉ trackInterior q) (hb₂ : b₂ ∉ trackInterior q) :
+    (hq2 : 2 ≤ q.length) (hb₁ : b₁ ∉ interior q) (hb₂ : b₂ ∉ interior q) :
     ¬ (resGraph H q).Adj ⟨b₁, hb₁⟩ ⟨b₂, hb₂⟩ := by
   rintro ⟨hadj, hnot⟩
   rcases Nat.lt_or_ge q.length 3 with hlt | hge
@@ -109,14 +108,14 @@ theorem not_resGraph_adj_ends [Finite U] [Finite W]
     have h1 : q[1]'(by omega) = b₂ :=
       track_last hqf hlen
     exact hnot ⟨0, by omega, by rw [h0, h1]⟩
-  · have hlen : 2 ≤ trackLength q := by simp only [trackLength]; omega
+  · have hlen : 2 ≤ pathLength q := by simp only [pathLength]; omega
     exact (branchEnds_ne_and_not_adj J hJ H hsub q b₁ b₂
       hq hqf hlen).2.2.2 hadj
 
 /-- Every vertex of a track is one of its two ends or an internal vertex. -/
 theorem mem_track_cases {H : SimpleGraph W} {q : List W} {b₁ b₂ w : W}
     (hqf : IsTrackFrom H q b₁ b₂) (hq2 : 2 ≤ q.length) (hw : w ∈ q) :
-    w = b₁ ∨ w = b₂ ∨ w ∈ trackInterior q := by
+    w = b₁ ∨ w = b₂ ∨ w ∈ interior q := by
   obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hw
   have h0 : q[0]'(by omega) = b₁ :=
     track_head hqf (by omega)
@@ -129,7 +128,7 @@ theorem mem_track_cases {H : SimpleGraph W} {q : List W} {b₁ b₂ w : W}
   · rcases Nat.lt_or_ge j (q.length - 1) with hlt | hge
     · obtain ⟨k, rfl⟩ : ∃ k, j = k + 1 := ⟨j - 1, by omega⟩
       exact Or.inr (Or.inr
-        (mem_trackInterior_getElem q k
+        (getElem_succ_mem_interior q k
             (by omega)))
     · refine Or.inr (Or.inl ?_)
       rw [getElem_eq_of_index_eq q
@@ -140,12 +139,12 @@ theorem mem_track_cases {H : SimpleGraph W} {q : List W} {b₁ b₂ w : W}
 theorem nset_resGraph_of_notMem
     (G : SimpleGraph V) (H : SimpleGraph W) (K : Set V) (φ : H.lineGraph ≃g G.induce K)
     (q : List W)
-    (hclosed : ∀ e ∈ H.edgeSet, e ∉ trackEdges q → ∀ w ∈ e, w ∉ trackInterior q)
+    (hclosed : ∀ e ∈ H.edgeSet, e ∉ trackEdges q → ∀ w ∈ e, w ∉ interior q)
     (φ₀ : (resGraph H q).lineGraph ≃g G.induce (K \ rungSet G H K φ q))
     (hlab : ∀ (f : Sym2 (resVerts q)) (hf : f ∈ (resGraph H q).edgeSet),
       (↑(φ₀ ⟨f, hf⟩) : V)
         = (↑(φ ⟨Sym2.map Subtype.val f, ((mem_resGraph_edgeSet f).mp hf).1⟩) : V))
-    (c : W) (hc : c ∉ q) (hc' : c ∉ trackInterior q) :
+    (c : W) (hc : c ∉ q) (hc' : c ∉ interior q) :
     vertexStar G (resGraph H q) (K \ rungSet G H K φ q) φ₀ ⟨c, hc'⟩ = vertexStar G H K φ c := by
   ext x
   constructor
@@ -155,7 +154,7 @@ theorem nset_resGraph_of_notMem
       ⟨hmap.1, Sym2.mem_map.mpr ⟨⟨c, hc'⟩, hcf, rfl⟩⟩, hlab f hf⟩
   · rintro ⟨e, he, ⟨-, hce⟩, rfl⟩
     have henot : e ∉ trackEdges q := fun hcon =>
-      hc (mem_list_of_mem_trackEdges
+      hc (ends_mem_of_mem_trackEdges
           hcon hce)
     obtain ⟨f, hfval⟩ := exists_sym2_lift (q := q) e (hclosed e he henot)
     have hf : f ∈ (resGraph H q).edgeSet := by
@@ -174,12 +173,12 @@ theorem nset_resGraph_of_notMem
 /-- **The rung of a retained track is unchanged.** -/
 theorem rung_resGraph
     (G : SimpleGraph V) (H : SimpleGraph W) (K : Set V) (φ : H.lineGraph ≃g G.induce K)
-    (q : List W) (b : W) (hb : b ∉ trackInterior q)
+    (q : List W) (b : W) (hb : b ∉ interior q)
     (φ₀ : (resGraph H q).lineGraph ≃g G.induce (K \ rungSet G H K φ q))
     (hlab : ∀ (f : Sym2 (resVerts q)) (hf : f ∈ (resGraph H q).edgeSet),
       (↑(φ₀ ⟨f, hf⟩) : V)
         = (↑(φ ⟨Sym2.map Subtype.val f, ((mem_resGraph_edgeSet f).mp hf).1⟩) : V))
-    (p : List W) (hpin : ∀ w ∈ p, w ∉ trackInterior q)
+    (p : List W) (hpin : ∀ w ∈ p, w ∉ interior q)
     (hpE : ∀ (i : ℕ) (hi : i + 1 < p.length),
       s(p[i]'(by omega), p[i + 1]'hi) ∈ H.edgeSet)
     (hpq : ∀ (i : ℕ) (hi : i + 1 < p.length),
@@ -223,43 +222,5 @@ theorem rung_resGraph
         show (⟨Sym2.map Subtype.val (Sym2.map (resEmb q b hb)
             s(p[i]'(by omega), p[i + 1]'hi)), _⟩ : H.edgeSet)
           = ⟨s(p[i]'(by omega), p[i + 1]'hi), he⟩ from Subtype.ext (hkey i hi)]
-
-/-- A path of `G` whose vertex set is the rung `rungSet G H K φ q` of a track `q` with at least one
-edge has exactly `trackLength q` vertices. This is `rung_length_eq_trackLength`, stated with
-`rungSet` in place of `rungSet`. -/
-theorem length_eq_trackLength_of_rungSet {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V}
-    (φ : H.lineGraph ≃g G.induce K) (q : List W) (hq : IsTrackList H q)
-    (hlen : 1 ≤ trackLength q) (R : List V) (hR : IsPathList G R)
-    (hRset : {x : V | x ∈ R} = rungSet G H K φ q) : R.length = trackLength q := by
-  classical
-  have hset : rungSet G H K φ q = {x : V | x ∈ trackRung φ q hq} := by
-    have hlen' : (trackRung φ q hq).length = q.length - 1 := by
-      rw [trackRung_length]; rfl
-    ext x
-    constructor
-    · rintro ⟨e, he, ⟨i, hi, rfl⟩, rfl⟩
-      have hidx : i < (trackRung φ q hq).length := by rw [hlen']; omega
-      rw [← trackRung_getElem φ q hq i hidx hi he]
-      exact List.getElem_mem _
-    · intro hx
-      obtain ⟨i, hidx, hxi⟩ := List.mem_iff_getElem.mp hx
-      have hi : i + 1 < q.length := by rw [hlen'] at hidx; omega
-      have he : s(q[i]'(by omega), q[i + 1]'hi) ∈ H.edgeSet :=
-        trackEdge_mem_edgeSet hq i hi
-      exact ⟨_, he, ⟨i, hi, rfl⟩, by
-        rw [← hxi]; exact trackRung_getElem φ q hq i hidx hi he⟩
-  have hnd : (trackRung φ q hq).Nodup :=
-    (trackRung_isPathList φ q hq hlen).2.1
-  have hcard := congrArg Set.ncard (hRset.trans hset)
-  have h1 : {x : V | x ∈ R}.ncard = R.length := by
-    have : {x : V | x ∈ R} = (↑R.toFinset : Set V) := by ext y; simp
-    rw [this, Set.ncard_coe_finset, List.toFinset_card_of_nodup hR.nodup]
-  have h2 : {x : V | x ∈ trackRung φ q hq}.ncard
-      = (trackRung φ q hq).length := by
-    have : {x : V | x ∈ trackRung φ q hq}
-        = (↑(trackRung φ q hq).toFinset : Set V) := by ext y; simp
-    rw [this, Set.ncard_coe_finset, List.toFinset_card_of_nodup hnd]
-  rw [h1, h2, trackRung_length] at hcard
-  exact hcard
 
 end PaperLib.PerfectGraph

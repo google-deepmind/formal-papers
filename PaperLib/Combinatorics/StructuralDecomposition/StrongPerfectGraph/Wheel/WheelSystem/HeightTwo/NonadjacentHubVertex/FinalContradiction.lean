@@ -9,7 +9,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.HoleIndices
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.PathParity
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathThroughConnectedSet
@@ -21,7 +23,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.W
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.NonadjacentHubVertex.BasicFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.NonadjacentHubVertex.UniqueNeighbours
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The final contradiction
@@ -53,7 +54,7 @@ private theorem not_adj_x2_x1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : �
     (hws : IsWheelSystem G z A₀ x 2) (hx20 : G.Adj (x 2) (x 0)) : ¬ G.Adj (x 2) (x 1) := by
   intro hadj
   refine hws.not_vertexComplete 2 (by omega) (by omega) ?_
-  rw [show (2 : ℕ) - 1 = 1 from rfl, wheelSystemX_one_eq_pair]
+  rw [show (2 : ℕ) - 1 = 1 from rfl, wheelSystemX_one]
   rintro w (rfl | rfl)
   · exact hx20
   · exact hadj
@@ -83,7 +84,7 @@ private theorem not_vertexComplete_last_of_goodSet_path [Finite V] {G : SimpleGr
   have hpnadj : G.Adj (P[P.length - 2]'(by omega)) (P[P.length - 1]'(by omega)) := by
     have h := path_adj_succ hP.1 (i := P.length - 2) (by omega)
     have hidx : P[P.length - 2 + 1]'(by omega) = P[P.length - 1]'(by omega) :=
-      getElem_congr_idx _ _ _ (by omega)
+      getElem_eq_of_index_eq _ (by omega) _ _
     rwa [hidx] at h
   have hpnfk : (P[P.length - 2]'(by omega)) = fk := hu1 _ (hPint _ hpnint) (hPL ▸ hpnadj.symm)
   obtain ⟨_, hnoEdge, _, _⟩ := rim_path_complete_vertices G hG z A₀ x hws Y hHyp ih y
@@ -91,7 +92,7 @@ private theorem not_vertexComplete_last_of_goodSet_path [Finite V] {G : SimpleGr
   intro hc
   refine hnoEdge hzY (P.length - 2) (by omega) ⟨path_adj_succ hP.1 (by omega), hpnfk ▸ hc, ?_⟩
   have hidx : P[P.length - 2 + 1]'(by omega) = P[P.length - 1]'(by omega) :=
-    getElem_congr_idx _ _ _ (by omega)
+    getElem_eq_of_index_eq _ (by omega) _ _
   rw [hidx, hPL]
   exact hYx1
 
@@ -123,11 +124,11 @@ private theorem isHoleList_goodSet_rim [Finite V] {G : SimpleGraph V} (hG : InF7
   have ⟨hYsub, hYanti, hYx0, hYx1, hYx2, _⟩ := hHyp
   have ⟨hAsub, _, _, _, _, _, _⟩ := hA
   have hzx : ∀ j : ℕ, j ≤ 2 → G.Adj z (x j) := hws.adj
-  have hzA : ∀ g ∈ A, ¬ G.Adj z g := fun g hg => wheelSystemA_no_z g (hAsub hg)
+  have hzA : ∀ g ∈ A, ¬ G.Adj z g := fun g hg => wheelSystemA_no_nbr (hAsub hg)
   have hxA : ∀ j : ℕ, j ≤ 2 → x j ∉ A := fun j hj hm => hzA _ hm (hzx j hj)
   have hzAmem : z ∉ A := z_not_mem_of_subset_wheelSystemA hws hAsub
   have hnoc : ∀ g ∈ A, ¬ (G.Adj (x 0) g ∧ G.Adj (x 1) g) := fun g hg hc =>
-    not_adj_both_of_mem_subset_wheelSystemA hAsub g hg ⟨hc.1.symm, hc.2.symm⟩
+    not_adj_both_of_subset_wheelSystemA hAsub g hg ⟨hc.1.symm, hc.2.symm⟩
   have hx21 : ¬ G.Adj (x 2) (x 1) := not_adj_x2_x1 hws hx20
   have hxne : ∀ i j : ℕ, i ≤ 2 → j ≤ 2 → i ≠ j → x i ≠ x j := fun i j hi hj hij he =>
     hij (hws.inj i hi j hj he)
@@ -141,7 +142,7 @@ private theorem isHoleList_goodSet_rim [Finite V] {G : SimpleGraph V} (hG : InF7
   have hlR : R[R.length - 1]'(by omega) = fk := getElem_last_of_getLast? hR.2.2 hpos
   have hlen2 : 2 ≤ R.length := by
     by_contra hcon
-    exact hfne (h0R.symm.trans ((getElem_congr_idx R _ _ (by omega)).symm.trans hlR))
+    exact hfne (h0R.symm.trans ((getElem_eq_of_index_eq R (by omega) _ _).symm.trans hlR))
   have hS : IsPathFrom G (x 2 :: R) (x 2) fk :=
     isPathFrom_cons hR h2f₁ (fun h => hxA 2 (by omega) (hRmemA _ h))
       (fun w hw hwne hadj => hwne (hu2 w (hRmemA w hw) hadj))
@@ -168,7 +169,7 @@ private theorem isHoleList_goodSet_rim [Finite V] {G : SimpleGraph V} (hG : InF7
   have hDlen : (x 1 :: z :: (x 2 :: R)).length = R.length + 3 := by simp only [List.length_cons]
   have hRodd : Odd R.length := by
     have heven := hBerge.even_of_isHoleList hD
-    simp only [holeLength, hDlen] at heven; obtain ⟨m, hm⟩ := heven; exact ⟨m - 2, by omega⟩
+    simp only [hDlen] at heven; obtain ⟨m, hm⟩ := heven; exact ⟨m - 2, by omega⟩
   have hRlen3 : 3 ≤ R.length := by obtain ⟨m, hm⟩ := hRodd; omega
   have hD6 : 6 ≤ (x 1 :: z :: (x 2 :: R)).length := by rw [hDlen]; omega
   have hfkNotY : ¬ VertexComplete G fk Y :=
@@ -224,11 +225,11 @@ private theorem false_of_leap_endpoints_goodSet [Finite V] {G : SimpleGraph V} (
   have ⟨hYsub, _, hYx0, hYx1, _, _⟩ := hHyp
   have ⟨_, ha0, ha1, ha2ne⟩ := hYsub a haY
   have ⟨_, hb0, hb1, hb2ne⟩ := hYsub b hbY
-  have hzA : ∀ g ∈ A, ¬ G.Adj z g := fun g hg => wheelSystemA_no_z g (hAsub hg)
+  have hzA : ∀ g ∈ A, ¬ G.Adj z g := fun g hg => wheelSystemA_no_nbr (hAsub hg)
   have hxA : ∀ j : ℕ, j ≤ 2 → x j ∉ A := fun j hj hm => hzA _ hm (hws.adj j hj)
   have hzAmem : z ∉ A := z_not_mem_of_subset_wheelSystemA hws hAsub
   have hnoc : ∀ g ∈ A, ¬ (G.Adj (x 0) g ∧ G.Adj (x 1) g) := fun g hg hc =>
-    not_adj_both_of_mem_subset_wheelSystemA hAsub g hg ⟨hc.1.symm, hc.2.symm⟩
+    not_adj_both_of_subset_wheelSystemA hAsub g hg ⟨hc.1.symm, hc.2.symm⟩
   have hYA : ∀ w ∈ Y, w ∉ A := fun w hwY hwA => hnoc w hwA ⟨hYx0 w hwY, hYx1 w hwY⟩
   have hx21 : ¬ G.Adj (x 2) (x 1) := not_adj_x2_x1 hws hx20
   have hxne : ∀ i j : ℕ, i ≤ 2 → j ≤ 2 → i ≠ j → x i ≠ x j := fun i j hi hj hij he =>
@@ -275,7 +276,7 @@ private theorem false_of_leap_endpoints_goodSet [Finite V] {G : SimpleGraph V} (
     · exact hxA 0 (by omega) h
     · exact hxA 1 (by omega) h
   have hXanti : AnticonnectedSet G ({x 0, x 1} : Set V) :=
-    anticonnectedSet_pair_of_not_adj (hxne 0 1 (by omega) (by omega) (by omega)) (x0_not_adj_x1 hws)
+    anticonnectedSet_pair (hxne 0 1 (by omega) (by omega) (by omega)) (x0_not_adj_x1 hws)
   have hcomplete : ∀ w ∈ Y, VertexComplete G w ({x 0, x 1} : Set V) := by
     rintro w hwY v (rfl | rfl); exacts [(hYx0 w hwY).symm, (hYx1 w hwY).symm]
   have hnotcomplete : ∀ w ∈ (a :: ((x 2 :: R) ++ [b])),
@@ -324,7 +325,7 @@ theorem false_of_goodSet_path [Finite V] (G : SimpleGraph V) (hG : InF7 G) (z : 
   have ⟨_, hYanti, _, hYx1, _, _⟩ := hHyp
   have ⟨hAsub, _, _, _, _, hAynbr, _⟩ := hA
   have hzx : ∀ j : ℕ, j ≤ 2 → G.Adj z (x j) := hws.adj
-  have hzA : ∀ g ∈ A, ¬ G.Adj z g := fun g hg => wheelSystemA_no_z g (hAsub hg)
+  have hzA : ∀ g ∈ A, ¬ G.Adj z g := fun g hg => wheelSystemA_no_nbr (hAsub hg)
   have hxA : ∀ j : ℕ, j ≤ 2 → x j ∉ A := fun j hj hm => hzA _ hm (hzx j hj)
   have hzAmem : z ∉ A := z_not_mem_of_subset_wheelSystemA hws hAsub
   have hx21 : ¬ G.Adj (x 2) (x 1) := not_adj_x2_x1 hws hx20
@@ -343,8 +344,8 @@ theorem false_of_goodSet_path [Finite V] (G : SimpleGraph V) (hG : InF7 G) (z : 
     rcases List.mem_cons.mp hw with h | hw
     · exact Or.inr (Or.inr (Or.inl h))
     · exact Or.inr (Or.inr (Or.inr (hRA ▸ hw)))
-  have hDlen4 : 4 < holeLength (x 1 :: z :: (x 2 :: R)) := by
-    simp only [holeLength, List.length_cons]; omega
+  have hDlen4 : 4 < (x 1 :: z :: (x 2 :: R)).length := by
+    simp only [List.length_cons]; omega
   rcases hat_or_leap_of_complete_edge G hBerge Y hYanti
       (x 1 :: z :: (x 2 :: R)) hD hDY hDlen4 (x 1) z List.mem_cons_self
       (List.mem_cons_of_mem _ List.mem_cons_self) ((hzx 1 (by omega)).symm)

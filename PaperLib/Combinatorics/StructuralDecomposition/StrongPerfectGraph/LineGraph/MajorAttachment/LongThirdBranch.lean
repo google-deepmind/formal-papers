@@ -58,7 +58,7 @@ theorem majorAttachmentOutcome_of_long_third_branch
     (f₁ f₂ f₃ : Sym2 (Fin n))
     (hf : BranchEndEdgeChoice G H K φ Y B₁ B₂ B₃ b₁ b₂ b₃ f₁ f₂ f₃)
     -- Either `B₃` has length greater than one or `b` is not a triad.
-    (hcase : 1 < trackLength B₃ ∨ ¬ Triad G H K φ Y b) :
+    (hcase : 1 < pathLength B₃ ∨ ¬ Triad G H K φ Y b) :
     MajorAttachmentOutcome G m J n H K φ Y := by
   classical
   rcases hbc with ⟨hbV, hnon, he₁inc, he₁X₁, he₂inc, he₂X₂, he₃inc,
@@ -70,11 +70,11 @@ theorem majorAttachmentOutcome_of_long_third_branch
       hB₁, he₁B₁, hfrom₁, hB₂, he₂B₂, hfrom₂, hB₃, he₃B₃, hfrom₃⟩
   have hf' : BranchEndEdgeChoice G H K φ Y B₁ B₂ B₃ b₁ b₂ b₃ f₁ f₂ f₃ :=
     ⟨hf₁, hf₂, hf₃⟩
-  have hB₃pos : 1 ≤ trackLength B₃ := by
+  have hB₃pos : 1 ≤ pathLength B₃ := by
     obtain ⟨i, hi, -⟩ := he₃B₃
-    simp only [trackLength]
+    simp only [pathLength]
     omega
-  by_cases hlong : 1 < trackLength B₃
+  by_cases hlong : 1 < pathLength B₃
   · have hmeet : MeetEdges e₁ e₂ := by
       intro hd
       exact hd b ⟨he₁inc.2, he₂inc.2⟩
@@ -106,7 +106,7 @@ theorem majorAttachmentOutcome_of_long_third_branch
         G hG m J hJ n H K hsub φ Y hYmajor hmin
           y₂ y₁ Q.reverse hQrev hQYrev hy.symm hoddrev
           b e₂ e₁ e₃ B₂ B₁ B₃ b₂ b₁ b₃ hbcSwap f₂ f₁ f₃ hfSwap hlong hm
-  · have hone : trackLength B₃ = 1 := by omega
+  · have hone : pathLength B₃ = 1 := by omega
     have htri := triad_of_short_third_branch
       G hG m J hJ n H K hsub φ Y hYmajor hmin
         y₁ y₂ Q hQ hQY hy hQodd b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃

@@ -55,7 +55,6 @@ theorem inF11_or_compl_of_recalcitrant [Finite V] (G : SimpleGraph V) (hG : Reca
     have h4 : 4 ≤ c.length := hc.four_le_length
     have h6 : ¬ (6 ≤ c.length) := fun h => hP ⟨c, hc, h⟩
     have hev : c.length % 2 = 0 := Nat.even_iff.mp (hB.even_of_isHoleList hc)
-    rw [holeLength]
     omega
   · refine Or.inl ⟨hF10, ?_⟩
     intro c hc
@@ -63,7 +62,6 @@ theorem inF11_or_compl_of_recalcitrant [Finite V] (G : SimpleGraph V) (hG : Reca
     have h4 : 4 ≤ c.length := hc'.four_le_length
     have h6 : ¬ (6 ≤ c.length) := fun h => hQ ⟨c, hc, h⟩
     have hev : c.length % 2 = 0 := Nat.even_iff.mp (hB.even_of_isHoleList_compl hc')
-    rw [holeLength]
     omega
 
 end PaperLib.PerfectGraph

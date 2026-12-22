@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.RungEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.RungBranch
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchTracks
@@ -65,9 +66,9 @@ theorem two_le_length_of_isBranch_of_forall_exists_adj {H : SimpleGraph W} (hnbr
       have : i = 0 := by simp only [List.length_cons, List.length_nil] at hi; omega
       subst this
       exact hadj
-  have hint' : ∀ v ∈ trackInterior ([w, x] : List W), v ∉ branchVertices H := by
+  have hint' : ∀ v ∈ interior ([w, x] : List W), v ∉ branchVertices H := by
     intro v hv
-    simp [trackInterior] at hv
+    simp [interior] at hv
   have hsub : trackEdges ([w] : List W) ⊆ trackEdges ([w, x] : List W) := by
     rintro e ⟨i, hi, rfl⟩
     simp at hi
@@ -106,7 +107,8 @@ theorem exists_branch_dictionary_of_iso {V : Type*} {U W : Type*}
           e ∈ trackEdges (B u v) ∧ x = (↑(φ ⟨e, he⟩) : V)} = {x : V | x ∈ R u v}) ∧
       (∀ q : List W, IsBranch H q → ∃ u v : U, J.Adj u v ∧ trackEdges q = trackEdges (B u v)) := by
   classical
-  obtain ⟨ι₀, T, hι₀, htrack, hlen, hrev, hdisjint, hnew, hcover, hedges⟩ := hForms.2.1.1
+  obtain ⟨ι₀, T, hι₀, htrack, hlen, hrev, hdisjint, hnew, hcover, hedges⟩ :=
+      hForms.2.isBipartiteSubdivision.1
   have hdeg : ∀ u : U, 3 ≤ (J.neighborSet u).ncard :=
     fun u => three_le_degree_of_three_connected J hJ u
   obtain ⟨ι, E, hιinj, hrange, hEedge, hincid, hEinj, hEφ⟩ :=
@@ -132,7 +134,7 @@ theorem exists_branch_dictionary_of_iso {V : Type*} {U W : Type*}
       obtain ⟨x, hx⟩ : (H.neighborSet (ι₀ a)).Nonempty := by
         rw [← Set.ncard_pos (Set.toFinite _)]; omega
       exact ⟨x, hx⟩
-    · rw [mem_trackInterior_iff] at hw
+    · rw [mem_interior_iff_exists_getElem_succ] at hw
       obtain ⟨j, hj, hjw⟩ := hw
       refine ⟨(T a b)[j + 2]'(by omega), ?_⟩
       rw [← hjw]
@@ -148,7 +150,7 @@ theorem exists_branch_dictionary_of_iso {V : Type*} {U W : Type*}
     -- the first edge of `T a b`
     have hTlen : 2 ≤ (T a b).length := by
       have := hlen a b hab
-      simp only [trackLength] at this
+      simp only [pathLength] at this
       omega
     have hT0 : (T a b)[0]'(by omega) = ι₀ a :=
       track_head (htrack a b hab) (by omega)
@@ -165,7 +167,7 @@ theorem exists_branch_dictionary_of_iso {V : Type*} {U W : Type*}
       range_subset_branchVertices hι₀ htrack hlen hdisjint hnew hdeg
         ⟨a, rfl⟩
     obtain ⟨u, hu⟩ : ι₀ a ∈ Set.range ι := by rw [hrange]; exact hbr
-    have hfincid : f ∈ incidentEdges H (ι u) := ⟨hfE, by rw [hu]; exact hfmem⟩
+    have hfincid : f ∈ H.incidenceSet (ι u) := ⟨hfE, by rw [hu]; exact hfmem⟩
     rw [hincid u] at hfincid
     obtain ⟨w, huw, hfw⟩ := hfincid
     -- the branch `B u w` also carries the edge `f`

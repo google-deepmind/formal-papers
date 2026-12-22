@@ -63,7 +63,7 @@ private theorem nonlocal_of_left_obstruction
     rcases hu with huA | huC
     · exact Set.disjoint_left.mp hK.stepConnected.disjoint.1 huA
     · exact fun huB => Set.disjoint_left.mp hK.stepConnected.disjoint.2.2 huB huC
-  have hbR : b₀ ∈ R₀ := mem_of_getLast?_eq_some hban.isPathFrom.getLast?_eq
+  have hbR : b₀ ∈ R₀ := List.mem_of_mem_getLast? hban.isPathFrom.getLast?_eq
   have hub : u ≠ b₀ := by
     intro hub
     exact hRout b₀ hbR (hub ▸ huS)
@@ -108,7 +108,7 @@ private theorem nonlocal_of_right_obstruction
     rcases hu with huB | huC
     · exact fun huA => Set.disjoint_left.mp hK.stepConnected.disjoint.1 huA huB
     · exact fun huA => Set.disjoint_left.mp hK.stepConnected.disjoint.2.1 huA huC
-  have haR : a₀ ∈ R₀ := mem_of_head?_eq_some hban.isPathFrom.head?_eq
+  have haR : a₀ ∈ R₀ := List.mem_of_mem_head? hban.isPathFrom.head?_eq
   have hua : u ≠ a₀ := by
     intro hua
     exact hRout a₀ haR (hua ▸ huS)

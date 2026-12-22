@@ -9,9 +9,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.TwoOddTracks
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # An edge between branch-vertices is a branch
@@ -36,38 +36,18 @@ namespace PaperLib.PerfectGraph
 
 variable {W : Type*}
 
-/-- The track `[u, v]` has the single edge `uv`. -/
-theorem trackEdges_two_vertex_list (u v : W) : trackEdges [u, v] = {s(u, v)} := by
-  ext e
-  constructor
-  · rintro ⟨i, hi, rfl⟩
-    have : i = 0 := by simp only [List.length_cons, List.length_nil] at hi; omega
-    subst this
-    rfl
-  · rintro rfl
-    exact ⟨0, by simp, rfl⟩
-
-/-- If `uv` is an edge of `H`, then `[u, v]` is a track from `u` to `v`. -/
-theorem isTrackFrom_pair_of_adj {H : SimpleGraph W} {u v : W} (h : H.Adj u v) :
-    IsTrackFrom H [u, v] u v := by
-  refine ⟨⟨by simp, by simp [h.ne], ?_⟩, by simp, by simp⟩
-  intro i hi
-  have : i = 0 := by simp only [List.length_cons, List.length_nil] at hi; omega
-  subst this
-  exact h
-
 /-- A track whose two ends are `u` and `v`, and on which `u` and `v` are consecutive, has
 exactly two vertices. -/
 theorem length_eq_two_of_ends_adjacent {q : List W} {u v : W}
     (hnd : q.Nodup) (hu : u ∈ q) (hv : v ∈ q)
-    (hune : u ∉ trackInterior q) (hvne : v ∉ trackInterior q)
+    (hune : u ∉ interior q) (hvne : v ∉ interior q)
     (hedge : s(u, v) ∈ trackEdges q) : q.length = 2 := by
   have h0 : 0 < q.length := by
     rcases q with _ | ⟨a, l⟩
     · simp at hu
     · simp
   -- a vertex of `q` that is not internal sits at index `0` or at index `q.length - 1`
-  have hidx : ∀ (j : ℕ) (hj : j < q.length), (q[j]'hj) ∉ trackInterior q →
+  have hidx : ∀ (j : ℕ) (hj : j < q.length), (q[j]'hj) ∉ interior q →
       j = 0 ∨ j = q.length - 1 := by
     intro j hj hjn
     rcases mem_ends_of_notMem_interior (List.getElem_mem hj) hjn h0 with
@@ -84,11 +64,11 @@ theorem length_eq_two_of_ends_adjacent {q : List W} {u v : W}
 /-- **An edge joining two branch-vertices is a branch.** -/
 theorem isBranch_pair {H : SimpleGraph W} {u v : W} (h : H.Adj u v)
     (hu : u ∈ branchVertices H) (hv : v ∈ branchVertices H) : IsBranch H [u, v] := by
-  refine ⟨(isTrackFrom_pair_of_adj h).1, by intro w hw; simp [trackInterior] at hw, ?_⟩
+  refine ⟨(isTrackFrom_pair h).1, by intro w hw; simp [interior] at hw, ?_⟩
   intro q' hq' hq'int hsub hmem
   have hu' : u ∈ q' := hmem u (by simp)
   have hv' : v ∈ q' := hmem v (by simp)
-  have hedge : s(u, v) ∈ trackEdges q' := hsub (by rw [trackEdges_two_vertex_list]; rfl)
+  have hedge : s(u, v) ∈ trackEdges q' := hsub (by rw [trackEdges_pair]; rfl)
   have hlen : q'.length = 2 :=
     length_eq_two_of_ends_adjacent hq'.2.1 hu' hv'
       (fun hc => hq'int u hc hu) (fun hc => hq'int v hc hv) hedge
@@ -102,7 +82,7 @@ theorem isBranch_pair {H : SimpleGraph W} {u v : W} (h : H.Adj u v)
       rfl
     · rintro rfl
       exact ⟨0, by omega, rfl⟩
-  rw [this, trackEdges_two_vertex_list]
+  rw [this, trackEdges_pair]
   rw [this] at hedge
   simp only [Set.mem_singleton_iff] at hedge
   rw [hedge]

@@ -11,6 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathPrepend
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.AvoidedThirdPath
@@ -20,7 +21,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.S
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.VertexClassification.MinorVertex
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.CompleteOrLeftStar
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Vertices missing both banister ends
@@ -162,7 +162,7 @@ private theorem exists_banister_paths_from_vertex {V : Type*}
       · exact hvABC h
       · exact hR0S w (List.mem_of_mem_drop (List.mem_of_mem_take (List.mem_reverse.mp hwP))) h
     · rcases List.mem_cons.mp hw with rfl | hwP
-      · exact hvR0 ((h : w = b₀) ▸ mem_of_getLast?_eq_some hR0.getLast?_eq)
+      · exact hvR0 ((h : w = b₀) ▸ List.mem_of_mem_getLast? hR0.getLast?_eq)
       · obtain ⟨k, hk, -, hk2, hkw⟩ :=
           (mem_slice_iff R₀ (Nat.zero_le j) hjltn).mp (List.mem_reverse.mp hwP)
         exact path_ne_of_ne_index hR0.isPathList hk hjlt (by omega)
@@ -172,7 +172,7 @@ private theorem exists_banister_paths_from_vertex {V : Type*}
       · exact hvABC h
       · exact hR0S w (List.mem_of_mem_drop (List.mem_of_mem_take hwQ)) h
     · rcases List.mem_cons.mp hw with rfl | hwQ
-      · exact hvR0 ((h : w = a₀) ▸ mem_of_head?_eq_some hR0.head?_eq)
+      · exact hvR0 ((h : w = a₀) ▸ List.mem_of_mem_head? hR0.head?_eq)
       · obtain ⟨k, hk, hk1, -, hkw⟩ := (mem_slice_iff R₀ (le_of_lt hij) hjlt).mp hwQ
         exact path_ne_of_ne_index hR0.isPathList hk hzlt (by omega)
           (hkw.trans ((h : w = a₀).trans ha0.symm))
@@ -252,11 +252,11 @@ private theorem false_of_step_first_rung_adj {V : Type*} [Finite V]
     intro y hy hK
     rw [(hy : y = v)] at hK
     rcases hK with (h | h) | h
-    · exact hvABC (rung_mem_strip hr1 v h)
-    · exact hvABC (rung_mem_strip hr2 v h)
+    · exact hvABC (IsRungOfStrip.mem_strip hr1 v h)
+    · exact hvABC (IsRungOfStrip.mem_strip hr2 v h)
     · exact hvR0 h
   have hFconn : ConnectedSet G ({v} : Set V) := fun p q => by
-    have : p = q := Subtype.ext (p.2.trans q.2.symm); rw [this]
+    have : p = q := Subtype.ext (p.property.trans q.property.symm); rw [this]
   have hFmaj : IsEvenPrism G aa bb (RR 0) (RR 1) (RR 2) →
       ∀ z ∈ ({v} : Set V), ¬ MajorForPrism G aa bb z :=
     fun hev => absurd ⟨aa, bb, RR 0, RR 1, RR 2, hev⟩ hprism

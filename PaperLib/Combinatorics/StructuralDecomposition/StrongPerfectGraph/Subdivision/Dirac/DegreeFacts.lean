@@ -13,7 +13,6 @@ import Mathlib.Order.CompletePartialOrder
 import Mathlib.Tactic.TypeStar
 import Aesop.Frontend.Tactic
 import Aesop.Main
-import Cslib.Tactic.Membership
 
 /-!
 # Degree facts for Dirac's theorem
@@ -266,13 +265,13 @@ private theorem hasK4Datum_top : HasK4Datum (⊤ : SimpleGraph (Fin 4)) := by
     subst i
     simpa [topTrack, SimpleGraph.top_adj] using hab
   · intro a b hab
-    simp [topTrack, trackLength]
+    simp [topTrack, pathLength]
   · intro a b hab
     simp [topTrack]
   · intro a b a' b' hab hab' hs w hw
-    simp [topTrack, trackInterior] at hw
+    simp [topTrack, interior] at hw
   · intro a b hab w hw
-    simp [topTrack, trackInterior] at hw
+    simp [topTrack, interior] at hw
 
 /-- Four pairwise adjacent vertices give a subdivision of `K₄`. -/
 theorem hasK4Datum_of_four_clique {G : SimpleGraph U} (kappa : Fin 4 → U)

@@ -9,7 +9,6 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.RightSequence.OptimalTrajectoryData
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Banister.OptimalBanister
 import Mathlib.Tactic.TypeStar
 
@@ -52,7 +51,7 @@ theorem exists_second_optimal
   have hlastMem : d.last ∈ d.w := by
     have hc := d.trajectory_antipath.2.2
     rw [List.getLast?_cons_of_ne_nil hwne] at hc
-    exact mem_of_getLast?_eq_some hc
+    exact List.mem_of_mem_getLast? hc
   obtain ⟨k, hk, hkBirth, hkLast⟩ := d.w_indices d.last hlastMem
   have hantiA : VertexAnticomplete G x[k] A := by
     intro z hz

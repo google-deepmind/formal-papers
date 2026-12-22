@@ -188,10 +188,10 @@ theorem exists_mixedFirstAttachments [Finite V] {G : SimpleGraph V} {C : List V}
       · exact absurd hm (hcon x₂)
     refine h.not_adj ?_
     rcases hall x₁ hx₁ with rfl | rfl <;> rcases hall x₂ hx₂ with rfl | rfl
-    · exact absurd rfl h.oppositeWheelParity.1
+    · exact absurd rfl h.oppositeWheelParity.ne
     · exact huv
     · exact huv.symm
-    · exact absurd rfl h.oppositeWheelParity.1
+    · exact absurd rfl h.oppositeWheelParity.ne
   -- Label `p₂` as the member of `X₁` whose wheel parity matches `X₂`.
   by_cases hcase : π z₀ = π u
   · exact ⟨v, u, π, mk_mixedFirstAttachments h hπ2 hπ (by rw [hX₁eq, Set.pair_comm])

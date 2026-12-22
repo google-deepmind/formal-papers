@@ -11,6 +11,8 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.BranchDeletion
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominanceUnderCliqueSwap
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.ReplacedAppearanceData
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.ReplacementPathParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungLength
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.CliqueSwapPrisms
@@ -20,7 +22,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGra
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.TwoOddTracks
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.WindowEdgeStructure
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -86,7 +87,7 @@ private theorem sym2_ends_eq_of_trackEdges_eq {W : Type*} {H : SimpleGraph W}
     · exact List.getElem_mem _
   have hends : ∀ d : W, (d = d₁' ∨ d = d₂') → d ∈ branchVertices H → d = d₁ ∨ d = d₂ := by
     intro d hd hdb
-    have hnot : d ∉ trackInterior q := fun hc => hq.2.1 d hc hdb
+    have hnot : d ∉ interior q := fun hc => hq.2.1 d hc hdb
     rcases mem_ends_of_notMem_interior
       (hmem d hd) hnot (by omega) with h | h
     · exact Or.inl (by rw [h, hq0])
@@ -170,9 +171,9 @@ private theorem replacement_path_of_cases {V U : Type*} [Finite U]
           · exact Or.inr ⟨h.1, by rw [hQset]; exact h.2.1, h.2.2⟩)
     refine ⟨R', r₂, h1, h2, h5, ?_, h3, Or.inr rfl⟩
     subst hQdef
-    exact rung_replacement_parity_of_berge G hG J hJ H K φ happ q b₁ b₂ hb₁ hb₂ hq hqf hqlen2
-      r₁ r₂ hr₁Q hr₂Q R' p₁ r₂ h1
-      (fun hcon => hp₁K (hcon ▸ hQK r₂ (mem_of_getLast?_eq_some hQfrom.getLast?_eq))) h2 h5
+    exact parity_from_return_track G hG hJ K φ happ q b₁ b₂ hb₁ hb₂ hq hqf hqlen2 r₁ r₂ hr₁Q hr₂Q
+      R' p₁ r₂ h1
+      (fun hcon => hp₁K (hcon ▸ hQK r₂ (List.mem_of_mem_getLast? hQfrom.getLast?_eq))) h2 h5
   · obtain ⟨hd, hb⟩ := replacement_path_of_end_attachments (G := G) K (vertexStar G H K φ b₁)
       (vertexStar G H K φ b₂) Q r₁ r₂ hQfrom P p₁ p₂ hPK hc1 hc2 hc3
     exact ⟨P, p₂, hP, hd, hb, by rw [hQlen]; exact hc4, hp₁P, Or.inl hp₂K⟩
@@ -196,7 +197,7 @@ private theorem new_nset_inter_K_subset {V U : Type*} {G : SimpleGraph V} {J : S
     {ι : Fin m → Fin m'} {q' : List (Fin m')}
     (res : IsRungReplacement G J H K φ q b₁ b₂ Q R' r₁ r₂ p₁ s₂ H' K' φ' ι q')
     (hp₁K : p₁ ∉ K) (hs₂ : s₂ ∉ K ∨ s₂ = r₂) (hr₂ : r₂ ∈ vertexStar G H K φ b₂)
-    {c : Fin m} (hcint : c ∉ trackInterior q) :
+    {c : Fin m} (hcint : c ∉ interior q) :
     vertexStar G H' K' φ' (ι c) ∩ K ⊆ vertexStar G H K φ c := by
   intro x hx
   by_cases h1 : c = b₁
@@ -222,10 +223,10 @@ private theorem oneCliqueReplacement_of_rungReplacement {V U : Type*} [Finite U]
     {m : ℕ} {H : SimpleGraph (Fin m)} {K : Set V} {φ : H.lineGraph ≃g G.induce K}
     (happ : IsAppearance G J H K)
     {B : List (Fin m)} {c₁ c₂ : Fin m} (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
-    (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B) (hcne : c₁ ≠ c₂)
+    (hodd : Odd (pathLength B)) (hlen : 3 ≤ pathLength B) (hcne : c₁ ≠ c₂)
     {q : List (Fin m)} {b₁ b₂ : Fin m} (hq : IsBranch H q) (hqf : IsTrackFrom H q b₁ b₂)
     (hendsne : s(b₁, b₂) ≠ s(c₁, c₂)) (hdiff : trackEdges q ≠ trackEdges B)
-    (hc₁int : c₁ ∉ trackInterior q) (hc₂int : c₂ ∉ trackInterior q)
+    (hc₁int : c₁ ∉ interior q) (hc₂int : c₂ ∉ interior q)
     {Q R' : List V} {r₁ r₂ p₁ s₂ : V}
     (hQlist : IsPathList G Q) (hQrung : {x : V | x ∈ Q} = rungSet G H K φ q)
     (hr₁Q : vertexStar G H K φ b₁ ∩ {x : V | x ∈ Q} = {r₁})
@@ -244,10 +245,10 @@ private theorem oneCliqueReplacement_of_rungReplacement {V U : Type*} [Finite U]
       (vertexStar G H' K' φ' (ι c₁)) (vertexStar G H' K' φ' (ι c₂)) := by
   have hnb : ¬ (c₁ = b₁ ∧ c₂ = b₂) := fun h => hendsne (by rw [h.1, h.2])
   have hnb' : ¬ (c₁ = b₂ ∧ c₂ = b₁) := fun h => hendsne (by rw [h.1, h.2]; exact Sym2.eq_swap)
-  have hbranchR : IsBranch H B.reverse := isBranch_list_reverse hbranch
+  have hbranchR : IsBranch H B.reverse := IsBranch.reverse hbranch
   have hfromR : IsTrackFrom H B.reverse c₂ c₁ := isTrackFrom_reverse hfrom
-  have hlenR : trackLength B.reverse = trackLength B := by
-    simp only [trackLength, List.length_reverse]
+  have hlenR : pathLength B.reverse = pathLength B := by
+    simp only [pathLength, List.length_reverse]
   have hdiffR : trackEdges q ≠ trackEdges B.reverse := by rw [trackEdges_reverse]; exact hdiff
   have hdiff_self : (vertexStar G H K φ b₂ \ {r₂}) ∪ {r₂} = vertexStar G H K φ b₂ :=
     Set.sdiff_union_of_subset (Set.singleton_subset_iff.mpr hr₂)
@@ -298,7 +299,7 @@ theorem other_branch_rung_replacement_outcome {V U : Type*} [Finite U]
     (m : ℕ) (H : SimpleGraph (Fin m)) (K : Set V) (φ : H.lineGraph ≃g G.induce K)
     (happ : IsAppearance G J H K)
     (B : List (Fin m)) (c₁ c₂ : Fin m) (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
-    (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B)
+    (hodd : Odd (pathLength B)) (hlen : 3 ≤ pathLength B)
     (q : List (Fin m)) (b₁ b₂ : Fin m)
     (hb₁ : b₁ ∈ branchVertices H) (hb₂ : b₂ ∈ branchVertices H)
     (hq : IsBranch H q) (hqf : IsTrackFrom H q b₁ b₂)
@@ -344,7 +345,7 @@ theorem other_branch_rung_replacement_outcome {V U : Type*} [Finite U]
   have hqlen2 : 2 ≤ q.length := by
     obtain ⟨e, -, ⟨i, hi, -⟩, -⟩ := hRs ▸ hr₁mem.2
     omega
-  have hBlen2 : 2 ≤ B.length := by simp only [trackLength] at hlen; omega
+  have hBlen2 : 2 ≤ B.length := by simp only [pathLength] at hlen; omega
   obtain ⟨hcne, hc₁b, hc₂b, -⟩ :=
     branchEnds_ne_and_not_adj J hJ H happ.isBipartiteSubdivision.1 B c₁ c₂
       hbranch hfrom (by omega)
@@ -379,8 +380,8 @@ theorem other_branch_rung_replacement_outcome {V U : Type*} [Finite U]
     have h := rung_boundary φ hq hqf hqlen2 (x := x) (y := y) hx hyK hyQ
     rwa [hfirst, hlast] at h
   have hQlen : pathLength Q = pathLength R := by
-    have h := rung_length_eq_trackLength φ q hq.1 (by simp only [trackLength]; omega) R hR hRs
-    have h2 : Q.length = trackLength q := by rw [hQdef, trackRung_length]
+    have h := rung_length_eq_pathLength φ q hq.1 (by simp only [pathLength]; omega) R hR hRs
+    have h2 : Q.length = pathLength q := by rw [hQdef, trackRung_length]
     simp only [pathLength]
     omega
   obtain ⟨R', s₂, hR'from, hR'disj, hR'bdry, hpar, hp₁R', hs₂⟩ :=
@@ -390,14 +391,14 @@ theorem other_branch_rung_replacement_outcome {V U : Type*} [Finite U]
     exists_isRungReplacement G J hJ H K φ happ q b₁ b₂ hb₁ hb₂ hq hqf
     Q hQfrom.isPathList hQrung r₁ r₂ hr₁Q hr₂Q R' p₁ s₂ hR'from hR'disj hR'bdry hpar
   obtain ⟨hBb, hBf, hBr⟩ := res.map_other_branch B c₁ c₂ hbranch hfrom (fun hc => hdiff hc.symm)
-  have hlenmap : trackLength (B.map ι) = trackLength B := by
-    simp only [trackLength, List.length_map]
-  have hc₁int : c₁ ∉ trackInterior q := fun hc => hq.2.1 c₁ hc hc₁b
-  have hc₂int : c₂ ∉ trackInterior q := fun hc => hq.2.1 c₂ hc hc₂b
+  have hlenmap : pathLength (B.map ι) = pathLength B := by
+    simp only [pathLength, List.length_map]
+  have hc₁int : c₁ ∉ interior q := fun hc => hq.2.1 c₁ hc hc₁b
+  have hc₂int : c₂ ∉ interior q := fun hc => hq.2.1 c₂ hc hc₂b
   refine ⟨{ m := m', H := H', K := K', φ := φ', isAppearance := res.isAppearance,
             B := B.map ι, c₁ := ι c₁, c₂ := ι c₂, isBranch := hBb, isTrackFrom := hBf,
-            odd_trackLength := by rw [hlenmap]; exact hodd,
-            three_le_trackLength := by rw [hlenmap]; exact hlen },
+            odd_pathLength := by rw [hlenmap]; exact hodd,
+            three_le_pathLength := by rw [hlenmap]; exact hlen },
     ?_, ?_, ?_, ?_, ?_⟩
   · rintro x ⟨hx | hx, hxK⟩
     · exact Or.inl (new_nset_inter_K_subset res hp₁K hs₂ hr₂mem.1 hc₁int ⟨hx, hxK⟩)

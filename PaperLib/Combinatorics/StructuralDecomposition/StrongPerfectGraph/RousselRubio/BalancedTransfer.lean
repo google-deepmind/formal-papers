@@ -19,7 +19,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Roussel
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Polynomial.Basic
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Moving a balanced pair
@@ -210,9 +209,9 @@ private theorem not_odd_antipath_transfer {G : SimpleGraph V} (hG : IsBerge G)
     exact hCB x (hPint x ((mem_interior_iff_of_pathFrom hP).mpr ⟨hx, h1, h2⟩)) hxB
   have hhole : IsHoleList Gᶜ (P ++ (interior Q).reverse) :=
     glue_hole hP hR hdisj (antipath_cross_adj_iff huv' hBC hP hPint hQ hQint hQ3) (by omega)
-  have heven : Even (holeLength (P ++ (interior Q).reverse)) := hG.even_of_isHoleList_compl hhole
-  have hlenhole : holeLength (P ++ (interior Q).reverse) = P.length + (Q.length - 2) := by
-    simp only [holeLength, List.length_append, List.length_reverse, length_interior]
+  have heven : Even ((P ++ (interior Q).reverse).length) := hG.even_of_isHoleList_compl hhole
+  have hlenhole : (P ++ (interior Q).reverse).length = P.length + (Q.length - 2) := by
+    simp only [List.length_append, List.length_reverse, length_interior]
   rw [hlenhole] at heven
   have h1 : (P.length + (Q.length - 2)) % 2 = 0 := Nat.even_iff.mp heven
   have h2 : pathLength Q % 2 = 0 := Nat.even_iff.mp (Nat.not_odd_iff_even.mp hQeven)

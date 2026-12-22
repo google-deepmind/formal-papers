@@ -12,7 +12,6 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.TwoBreaker.PathsMeetComplete
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.TwoBreaker.SkewPartition
 import Mathlib.Tactic.TypeStar
@@ -63,9 +62,9 @@ theorem balancedSkewPartition_of_twoBreaker [Finite V] (G : SimpleGraph V) (hG :
     intro q hq
     exact (hQempty ⟨q, hq⟩).elim
   have ha₀Q : a₀ ∉ Q :=
-    h.not_mem_Q_of_mem_banister a₀ (mem_of_head?_eq_some h.isPathFrom_banister.2.1)
+    h.not_mem_Q_of_mem_banister a₀ (List.mem_of_mem_head? h.isPathFrom_banister.2.1)
   have hb₀Q : b₀ ∉ Q :=
-    h.not_mem_Q_of_mem_banister b₀ (mem_of_getLast?_eq_some h.isPathFrom_banister.2.2)
+    h.not_mem_Q_of_mem_banister b₀ (List.mem_of_mem_getLast? h.isPathFrom_banister.2.2)
   have hb₀att : ∃ z ∈ B ∪ C, G.Adj b₀ z :=
     ⟨b, Or.inl hbB, h.isRightStar_b₀.complete b hbB⟩
   exact balancedSkewPartition_of_paths_meet_complete

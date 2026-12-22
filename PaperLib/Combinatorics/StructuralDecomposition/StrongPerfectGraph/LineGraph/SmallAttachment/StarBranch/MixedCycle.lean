@@ -9,6 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.StarBranch.StarBranchContext
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Degree
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.Connectivity.BranchInterior
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.Connectivity.SplitVertexPaths
@@ -16,7 +18,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGra
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.CyclicallyThreeConnected
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.WindowEdgeStructure
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -54,7 +55,7 @@ private theorem glued_track_interior_disjoint_branch
     (hmeet : ∀ z ∈ tA, z ∈ tB → z = c)
     (hD : IsTrackFrom H (tA.reverse ++ tB.tail) w₁ w₂)
     (hQbr : IsBranch H Q) (hQfrom : IsTrackFrom H Q w₁ w₂) (hQ2 : 2 ≤ Q.length) (hcQ : c ∉ Q) :
-    ∀ z ∈ trackInterior (tA.reverse ++ tB.tail), z ∉ Q := by
+    ∀ z ∈ interior (tA.reverse ++ tB.tail), z ∉ Q := by
   have hAmemA : w₁ ∈ tA := List.mem_of_mem_getLast? htA.getLast?_eq
   have hBmemB : w₂ ∈ tB := List.mem_of_mem_getLast? htB.getLast?_eq
   have hQ0 : Q[0]'(by omega) = w₁ := track_head hQfrom (by omega)
@@ -63,7 +64,7 @@ private theorem glued_track_interior_disjoint_branch
     rw [List.getLast?_eq_getElem?,
       List.getElem?_eq_getElem (by omega : Q.length - 1 < Q.length)] at h'
     exact Option.some_injective _ h'
-  have hQrev : IsBranch H Q.reverse := isBranch_list_reverse hQbr
+  have hQrev : IsBranch H Q.reverse := IsBranch.reverse hQbr
   have hQrevFrom : IsTrackFrom H Q.reverse w₂ w₁ := isTrackFrom_reverse hQfrom
   have hQrevl : Q.reverse[Q.reverse.length - 1]'(by rw [List.length_reverse]; omega) = w₁ := by
     have h' := hQrevFrom.getLast?_eq
@@ -71,9 +72,9 @@ private theorem glued_track_interior_disjoint_branch
       List.getElem?_eq_getElem
         (by rw [List.length_reverse]; omega : Q.reverse.length - 1 < Q.reverse.length)] at h'
     exact Option.some_injective _ h'
-  have hQends : ∀ x : Fin n, (x = w₁ ∨ x = w₂) → x ∉ trackInterior Q := by
+  have hQends : ∀ x : Fin n, (x = w₁ ∨ x = w₂) → x ∉ interior Q := by
     intro x hx hmem
-    obtain ⟨j, hj, hjx⟩ := (mem_trackInterior_iff Q x).mp hmem
+    obtain ⟨j, hj, hjx⟩ := (mem_interior_iff_exists_getElem_succ Q x).mp hmem
     rcases hx with rfl | rfl
     · have := (hQfrom.nodup.getElem_inj_iff (hi := (by omega : j + 1 < Q.length))
         (hj := (by omega : 0 < Q.length))).mp (by rw [hjx, hQ0])
@@ -85,34 +86,34 @@ private theorem glued_track_interior_disjoint_branch
     hcQ (hmeet w₂ hc hBmemB ▸ (by rw [← hQl]; exact List.getElem_mem _))
   have hw₁B : w₁ ∉ tB := fun hc =>
     hcQ ((hmeet w₁ hAmemA hc) ▸ (by rw [← hQ0]; exact List.getElem_mem _))
-  have hAint : ∀ x ∈ trackInterior Q, x ∉ tA := by
+  have hAint : ∀ x ∈ interior Q, x ∉ tA := by
     refine interior_disjoint_of_last_not_mem hQbr hQ2 htA.isTrackList ?_ (hQl ▸ hw₂A)
     intro x _ hend
     rcases hend with hh | hh
     · rw [htA.head?_eq] at hh
       have : x = c := (Option.some_injective _ hh).symm
-      exact fun hc => hcQ (this ▸ mem_track_of_mem_trackInterior hc)
+      exact fun hc => hcQ (this ▸ interior_subset hc)
     · rw [htA.getLast?_eq] at hh
       have : x = w₁ := (Option.some_injective _ hh).symm
       exact this ▸ hQends _ (Or.inl rfl)
-  have hBint : ∀ x ∈ trackInterior Q, x ∉ tB := by
+  have hBint : ∀ x ∈ interior Q, x ∉ tB := by
     have hkey := interior_disjoint_of_last_not_mem
       hQrev (by rw [List.length_reverse]; omega) htB.isTrackList ?_ (hQrevl ▸ hw₁B)
-    · exact fun x hx => hkey x (mem_trackInterior_reverse.mpr hx)
+    · exact fun x hx => hkey x (mem_interior_reverse.mpr hx)
     · intro x _ hend
       rcases hend with hh | hh
       · rw [htB.head?_eq] at hh
         have : x = c := (Option.some_injective _ hh).symm
         exact fun hc => hcQ
-          (this ▸ mem_track_of_mem_trackInterior (mem_trackInterior_reverse.mp hc))
+          (this ▸ interior_subset (mem_interior_reverse.mp hc))
       · rw [htB.getLast?_eq] at hh
         have : x = w₂ := (Option.some_injective _ hh).symm
-        exact fun hc => hQends _ (Or.inr rfl) (this ▸ mem_trackInterior_reverse.mp hc)
+        exact fun hc => hQends _ (Or.inr rfl) (this ▸ mem_interior_reverse.mp hc)
   intro z hz hzQ
-  have hzD : z ∈ tA.reverse ++ tB.tail := mem_track_of_mem_trackInterior hz
-  have hz1 : z ≠ w₁ := ne_head_of_mem_trackInterior hD.nodup hD.head?_eq hz
-  have hz2 : z ≠ w₂ := ne_getLast_of_mem_trackInterior hD.nodup hD.getLast?_eq hz
-  have hzint : z ∉ trackInterior Q := by
+  have hzD : z ∈ tA.reverse ++ tB.tail := interior_subset hz
+  have hz1 : z ≠ w₁ := ne_head_of_mem_interior hD.nodup hD.head?_eq hz
+  have hz2 : z ≠ w₂ := ne_getLast_of_mem_interior hD.nodup hD.getLast?_eq hz
+  have hzint : z ∉ interior Q := by
     rcases List.mem_append.mp hzD with hh | hh
     · exact fun hc => hAint z hc (List.mem_reverse.mp hh)
     · exact fun hc => hBint z hc (List.mem_of_mem_tail hh)
@@ -136,14 +137,14 @@ private theorem glued_track_junction_getElem?
   refine ⟨?_, ?_, ?_⟩
   · have hb : tA.length - 1 < (tA.reverse ++ tB.tail).length := by omega
     rw [List.getElem?_eq_getElem hb,
-      getElem_append_tail_left _ _ _ (by rw [List.length_reverse]; omega) hb,
+      List.getElem_append_left (by rw [List.length_reverse]; omega),
       List.getElem_reverse,
       getElem_eq_of_index_eq tA (by omega : tA.length - 1 - (tA.length - 1) = 0)
         (by omega) (by omega),
       track_head htA (by omega)]
   · have hb : tA.length - 1 - 1 < (tA.reverse ++ tB.tail).length := by omega
     rw [List.getElem?_eq_getElem hb,
-      getElem_append_tail_left _ _ _ (by rw [List.length_reverse]; omega) hb,
+      List.getElem_append_left (by rw [List.length_reverse]; omega),
       List.getElem_reverse,
       getElem_eq_of_index_eq tA (by omega : tA.length - 1 - (tA.length - 1 - 1) = 1)
         (by omega) (by omega),
@@ -164,7 +165,7 @@ theorem exists_mixed_track (h : StarBranchContext G m J n H K φ N F P p₁ p₂
     ∃ (Q D : List (Fin n)) (w₁ w₂ xA xB : Fin n) (j : ℕ),
       s(c, xA) ∈ H.edgeSet ∧ xA ∈ Av ∧ s(c, xB) ∈ H.edgeSet ∧ xB ∉ Av ∧
       IsTrackFrom H Q w₁ w₂ ∧ 2 ≤ Q.length ∧ trackEdges Q = trackEdges q ∧
-      IsTrackFrom H D w₁ w₂ ∧ 3 ≤ D.length ∧ (∀ z ∈ trackInterior D, z ∉ Q) ∧
+      IsTrackFrom H D w₁ w₂ ∧ 3 ≤ D.length ∧ (∀ z ∈ interior D, z ∉ Q) ∧
       1 ≤ j ∧ j + 1 < D.length ∧
       D[j]? = some c ∧ D[j - 1]? = some xA ∧ D[j + 1]? = some xB := by
   classical
@@ -212,7 +213,7 @@ theorem exists_mixed_track (h : StarBranchContext G m J n H K φ N F P p₁ p₂
     have hqrev2 : 2 ≤ q.reverse.length := by rw [List.length_reverse]; omega
     exact ⟨q.reverse, tA.reverse ++ tB.tail, _, _, xA, xB, tA.length - 1, hxAadj, hxAmem, hxBadj,
       hxBmem, hqrevFrom, hqrev2, trackEdges_reverse q, hD, by omega,
-      glued_track_interior_disjoint_branch htA htB hmeet hD (isBranch_list_reverse hqbr)
+      glued_track_interior_disjoint_branch htA htB hmeet hD (IsBranch.reverse hqbr)
         hqrevFrom hqrev2 (by rw [List.mem_reverse]; exact hcq),
       by omega, by omega, hDj, hDj1, hDj2⟩
 

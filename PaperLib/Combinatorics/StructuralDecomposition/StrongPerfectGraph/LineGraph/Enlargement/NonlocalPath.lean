@@ -8,7 +8,6 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Enlargement.AddTrack
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Enlargement.BranchExtension
@@ -62,7 +61,7 @@ theorem exists_enlargement_of_nonlocal_attachment_path {V : Type*} [Finite V]
     (happ : IsAppearance G J H K) (φ : H.lineGraph ≃g G.induce K)
     (Nc : Fin n → Set V)
     (hN : ∀ c : Fin n, Nc c = {x : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-      e ∈ incidentEdges H c ∧ x = (↑(φ ⟨e, he⟩) : V)})
+      e ∈ H.incidenceSet c ∧ x = (↑(φ ⟨e, he⟩) : V)})
     (P : List V) (p₁ p₂ : V) (hP : IsPathFrom G P p₁ p₂) (hPK : ∀ x ∈ P, x ∉ K)
     (c₁ c₂ : Fin n) (hnb : ¬ ∃ q : List (Fin n), IsBranch H q ∧ c₁ ∈ q ∧ c₂ ∈ q)
     (h₁ : ∀ x ∈ Nc c₁, G.Adj p₁ x) (h₂ : ∀ x ∈ Nc c₂, G.Adj p₂ x)

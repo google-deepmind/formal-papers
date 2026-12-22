@@ -42,11 +42,11 @@ def IsOvershadowedAppearance {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph 
     (φ : H.lineGraph ≃g G.induce K) : Prop :=
   ∃ (B : List W) (b₁ b₂ : W),
     IsBranch H B ∧ IsTrackFrom H B b₁ b₂ ∧
-    Odd (trackLength B) ∧ 3 ≤ trackLength B ∧
+    Odd (pathLength B) ∧ 3 ≤ pathLength B ∧
     ∃ v : V,
-      (incidentEdges H b₁ \
+      (H.incidenceSet b₁ \
           {e : Sym2 W | ∃ he : e ∈ H.edgeSet, G.Adj v (↑(φ ⟨e, he⟩) : V)}).Subsingleton ∧
-      (incidentEdges H b₂ \
+      (H.incidenceSet b₂ \
           {e : Sym2 W | ∃ he : e ∈ H.edgeSet, G.Adj v (↑(φ ⟨e, he⟩) : V)}).Subsingleton
 
 /-- Encoding.  The track `P` is given by the list of its vertices in order; "a vertex of `P`" is

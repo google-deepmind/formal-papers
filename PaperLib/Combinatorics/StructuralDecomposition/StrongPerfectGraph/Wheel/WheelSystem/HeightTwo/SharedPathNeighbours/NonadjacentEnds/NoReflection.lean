@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TriangleCatching
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -18,7 +19,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Roussel
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.HoleAntiholeMeet
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.PathFacts
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # No reflection of the triangle
@@ -49,7 +49,7 @@ variable {V : Type*}
 distinct vertices of `C`, where `q` is the only neighbour of `b` in `F`. Then `F` contains no
 reflection of the triangle `{a, b, y}`. -/
 theorem not_exists_reflection_of_hole [Finite V] {G : SimpleGraph V} (hG : InF6 G)
-    {C : List V} (hC : IsHoleList G C) (hClen : 4 < holeLength C)
+    {C : List V} (hC : IsHoleList G C) (hClen : 4 < C.length)
     {a b y q : V} {F : Set V} (haC : a ∈ C) (hbC : b ∈ C) (hqC : q ∈ C)
     (hab : a ≠ b) (haq : a ≠ q) (hbq : b ≠ q)
     (huniq : ∀ v ∈ F, G.Adj b v → v = q) :
@@ -88,7 +88,7 @@ theorem not_exists_reflection_of_hole [Finite V] {G : SimpleGraph V} (hG : InF6 
   have h3 : ({a,b,q} : Set V).ncard = 3 := by
     rw [Set.ncard_insert_of_notMem (by simp [hab, haq]), Set.ncard_pair hbq]
   have hcard := ncard_hole_inter_antihole_le_two G hG C _ hC hClen hD
-      (by simp [holeLength])
+      (by simp)
   have hle := Set.ncard_le_ncard hsub (Set.toFinite _)
   omega
 
@@ -200,7 +200,7 @@ theorem adj_third_term_or_last [Finite V] {G : SimpleGraph V} (hG : InF7 G)
   have huniqA : ∀ v ∈ F, G.Adj z v → v = x 2 := by
     intro v hv hzv
     rcases hv with hv | hv
-    · exact (wheelSystemA_no_z v (hPI v hv) hzv).elim
+    · exact (wheelSystemA_no_nbr (hPI v hv) hzv).elim
     · exact hv
   have huniqB : ∀ v ∈ F, G.Adj (x 1) v → v = q := by
     intro v hv hbv
@@ -215,8 +215,8 @@ theorem adj_third_term_or_last [Finite V] {G : SimpleGraph V} (hG : InF7 G)
     · exact (hx21 (hv ▸ hbv.symm)).elim
   apply adj_unique_neighbour_of_catches hG hcatch huniqA huniqB
     (fun he => hx2P (he ▸ hqP))
-  apply not_exists_reflection_of_hole hF6 hC (by simp only [holeLength, List.length_cons]; omega)
-    (by simp) (by simp [mem_of_getLast?_eq_some hPlast]) (by simp [hqP])
+  apply not_exists_reflection_of_hole hF6 hC (by simp only [List.length_cons]; omega)
+    (by simp) (by simp [List.mem_of_mem_getLast? hPlast]) (by simp [hqP])
     hzb.ne (fun he => hzP (he ▸ hqP)) hbq.ne huniqB
 
 end PaperLib.PerfectGraph

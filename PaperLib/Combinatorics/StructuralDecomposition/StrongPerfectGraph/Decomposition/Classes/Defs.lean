@@ -120,18 +120,18 @@ double diamond. -/
 `Ḡ`. -/
 @[expose] def InF10 (G : SimpleGraph V) : Prop :=
   InF9 G ∧
-    (∀ C : List V, IsHoleList G C → 6 ≤ holeLength C →
+    (∀ C : List V, IsHoleList G C → 6 ≤ C.length →
         ¬ ∃ v x y z : V,
             (∃ k : ℕ, [x, y, z] <+: C.rotate k) ∧
               G.Adj v x ∧ G.Adj v y ∧ G.Adj v z) ∧
-      (∀ C : List V, IsHoleList Gᶜ C → 6 ≤ holeLength C →
+      (∀ C : List V, IsHoleList Gᶜ C → 6 ≤ C.length →
           ¬ ∃ v x y z : V,
               (∃ k : ℕ, [x, y, z] <+: C.rotate k) ∧
                 Gᶜ.Adj v x ∧ Gᶜ.Adj v y ∧ Gᶜ.Adj v z)
 
 /-- `G` is in `F₁₁` if `G` is in `F₁₀` and every antihole of `G` has length four. -/
 @[expose] def InF11 (G : SimpleGraph V) : Prop :=
-  InF10 G ∧ ∀ c : List V, IsAntiholeList G c → holeLength c = 4
+  InF10 G ∧ ∀ c : List V, IsAntiholeList G c → c.length = 4
 
 end PaperLib.PerfectGraph
 
@@ -247,14 +247,14 @@ theorem InF10.isBerge (h : InF10 G) : IsBerge G := h.1.isBerge
 /-- In a graph in `F₁₀`, no vertex is adjacent to three consecutive vertices of a hole of length at
 least six. -/
 theorem InF10.not_exists_adj_consecutive (h : InF10 G) {C : List V} (hC : IsHoleList G C)
-    (h6 : 6 ≤ holeLength C) :
+    (h6 : 6 ≤ C.length) :
     ¬ ∃ v x y z : V, (∃ k : ℕ, [x, y, z] <+: C.rotate k) ∧ G.Adj v x ∧ G.Adj v y ∧ G.Adj v z :=
   h.2.1 C hC h6
 
 /-- In the complement of a graph in `F₁₀`, no vertex is adjacent to three consecutive vertices of a
 hole of length at least six. -/
 theorem InF10.not_exists_adj_consecutive_compl (h : InF10 G) {C : List V}
-    (hC : IsHoleList Gᶜ C) (h6 : 6 ≤ holeLength C) :
+    (hC : IsHoleList Gᶜ C) (h6 : 6 ≤ C.length) :
     ¬ ∃ v x y z : V, (∃ k : ℕ, [x, y, z] <+: C.rotate k) ∧ Gᶜ.Adj v x ∧ Gᶜ.Adj v y ∧ Gᶜ.Adj v z :=
   h.2.2 C hC h6
 
@@ -265,7 +265,7 @@ theorem InF11.inF10 (h : InF11 G) : InF10 G := h.1
 theorem InF11.isBerge (h : InF11 G) : IsBerge G := h.1.isBerge
 
 /-- Every antihole of a graph in `F₁₁` has length four. -/
-theorem InF11.holeLength_eq_four (h : InF11 G) {c : List V} (hc : IsAntiholeList G c) :
-    holeLength c = 4 := h.2 c hc
+theorem InF11.length_eq_four (h : InF11 G) {c : List V} (hc : IsAntiholeList G c) :
+    c.length = 4 := h.2 c hc
 
 end PaperLib.PerfectGraph

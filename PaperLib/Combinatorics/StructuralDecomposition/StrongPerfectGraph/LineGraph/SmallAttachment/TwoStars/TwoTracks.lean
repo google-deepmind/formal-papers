@@ -13,10 +13,8 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.HangingTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.CleanTrack
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The two tracks of the two-clique case
@@ -86,7 +84,7 @@ theorem exists_track_hung {D : SimpleGraph W} {S : Set W} (hS : ConnectedSet D S
     isTrackFrom_cons hcat hca hcP', ?_, ?_, ?_, ?_, ?_⟩
   · have h1 : (c :: (P ++ [d]))[1]'(by simp) = a := by
       rw [List.getElem_cons_succ, List.getElem_append_left hPpos]
-      exact head_getElem hP.2.1 hPpos
+      exact getElem_zero_of_head? hP.2.1 hPpos
     simp only [firstTrackEdge]
     rw [h1]
     rfl
@@ -95,7 +93,7 @@ theorem exists_track_hung {D : SimpleGraph W} {S : Set W} (hS : ConnectedSet D S
       rw [getElem_eq_of_index_eq (c :: (P ++ [d]))
         (show (c :: (P ++ [d])).length - 2 = P.length - 1 + 1 by omega) (by omega) (by omega),
         List.getElem_cons_succ, List.getElem_append_left (show P.length - 1 < P.length by omega)]
-      exact last_getElem hP.2.2 hPpos
+      exact getElem_last_of_getLast? hP.2.2 hPpos
     have hd2 : (c :: (P ++ [d]))[(c :: (P ++ [d])).length - 1]'(by omega) = d := by
       rw [getElem_eq_of_index_eq (c :: (P ++ [d]))
         (show (c :: (P ++ [d])).length - 1 = P.length + 1 by omega) (by omega) (by omega),
@@ -122,7 +120,7 @@ theorem ends_edge_not_mem {D : SimpleGraph W} {Q : List W} {a b : W}
   rintro ⟨i, hi, hEq⟩
   have h0 : Q[0]'(by omega) = a := getElem_zero_of_head? hQ.head?_eq (by omega)
   have hl : Q[Q.length - 1]'(by omega) = b :=
-    last_getElem hQ.getLast?_eq (by omega)
+    getElem_last_of_getLast? hQ.getLast?_eq (by omega)
   have hnd := hQ.nodup
   rcases Sym2.eq_iff.mp hEq with ⟨e1, e2⟩ | ⟨e1, e2⟩
   · have hi0 : (0 : ℕ) = i := hnd.getElem_inj_iff.mp (h0.trans e1)
@@ -183,7 +181,7 @@ theorem mem_incident_of_nonAdjPart {p : V} {c : Fin n} {e : Sym2 (Fin n)}
 
 /-- The two parts together are the edges at `c`. -/
 theorem adjPart_union_nonAdjPart (p : V) (c : Fin n) :
-    adjPart G φ p c ∪ nonAdjPart G φ p c = incidentEdges H c := by
+    adjPart G φ p c ∪ nonAdjPart G φ p c = H.incidenceSet c := by
   classical
   ext e
   constructor
@@ -203,7 +201,7 @@ theorem disjoint_adjPart_nonAdjPart (p : V) (c : Fin n) :
 
 /-- A vertex of `L(H)` lies in the star of `c` exactly when its edge is incident with `c`. -/
 theorem mem_star_iff {N : Fin n → Set V}
-    (hstar : ∀ d : Fin n, N d = edgeImage φ (incidentEdges H d))
+    (hstar : ∀ d : Fin n, N d = edgeImage φ (H.incidenceSet d))
     {c : Fin n} {e : Sym2 (Fin n)} (he : e ∈ H.edgeSet) :
     (φ ⟨e, he⟩ : V) ∈ N c ↔ c ∈ e := by
   classical
@@ -212,7 +210,7 @@ theorem mem_star_iff {N : Fin n → Set V}
 
 /-- A vertex of the star of `c` that is adjacent to `p` comes from an edge of `adjPart`. -/
 theorem exists_adjPart_edge {N : Fin n → Set V}
-    (hstar : ∀ d : Fin n, N d = edgeImage φ (incidentEdges H d))
+    (hstar : ∀ d : Fin n, N d = edgeImage φ (H.incidenceSet d))
     {p : V} {c : Fin n} {x : V} (hx : x ∈ N c) (hadj : G.Adj p x) :
     ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
       e ∈ adjPart G φ p c ∧ x = (φ ⟨e, he⟩ : V) := by
@@ -223,7 +221,7 @@ theorem exists_adjPart_edge {N : Fin n → Set V}
 /-- A vertex of the star of `c` that is not adjacent to `p` comes from an edge of
 `nonAdjPart`. -/
 theorem exists_nonAdjPart_edge {N : Fin n → Set V}
-    (hstar : ∀ d : Fin n, N d = edgeImage φ (incidentEdges H d))
+    (hstar : ∀ d : Fin n, N d = edgeImage φ (H.incidenceSet d))
     {p : V} {c : Fin n} {x : V} (hx : x ∈ N c) (hadj : ¬ G.Adj p x) :
     ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
       e ∈ nonAdjPart G φ p c ∧ x = (φ ⟨e, he⟩ : V) := by

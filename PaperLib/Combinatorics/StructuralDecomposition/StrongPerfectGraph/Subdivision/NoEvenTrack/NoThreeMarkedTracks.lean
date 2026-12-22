@@ -173,8 +173,8 @@ private theorem eq_zero_of_even_first_marked {H : SimpleGraph W} {X : Set (Sym2 
       rw [hBget k (by omega) (by omega) (by omega), hBget (k + 1) (by omega) (by omega) (by omega)]
       simpa only [(by omega : k + 1 - (n + 1) = k - (n + 1) + 1)] using
         hminQ (k - (n + 1)) (by omega) (by omega)
-  have hevenR : Even (trackLength R) := by
-    have hlen : trackLength R = (n + 1) + (m + 1) := by rw [trackLength, hRlen]; omega
+  have hevenR : Even (pathLength R) := by
+    have hlen : pathLength R = (n + 1) + (m + 1) := by rw [pathLength, hRlen]; omega
     rwa [hlen]
   by_contra hzero
   have hlarge : 5 ≤ R.length := by

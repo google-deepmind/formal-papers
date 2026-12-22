@@ -9,8 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.TwoOddTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import Mathlib.Tactic.TypeStar
 
@@ -40,13 +40,13 @@ variable {W : Type*}
 
 /-- A sub-track uses only edges of the original track. -/
 private theorem trackEdges_slice_subset (R : List W) {i j : ℕ} (hj : j < R.length) (hij : i ≤ j) :
-    trackEdges (trackSlice R i j) ⊆ trackEdges R := by
+    trackEdges ((R.drop i).take (j - i + 1)) ⊆ trackEdges R := by
   rintro e ⟨k, hk, rfl⟩
-  have hlen := length_trackSlice R hj hij
-  have hk' : k < (trackSlice R i j).length := by omega
+  have hlen := length_slice R hij hj
+  have hk' : k < ((R.drop i).take (j - i + 1)).length := by omega
   refine ⟨i + k, by omega, ?_⟩
-  rw [getElem_trackSlice R hk' (by omega : i + k < R.length),
-    getElem_trackSlice R hk (by omega : i + (k + 1) < R.length),
+  rw [getElem_slice R hk',
+    getElem_slice R hk,
     getElem_eq_of_index_eq R (by omega : i + (k + 1) = i + k + 1)
       (by omega : i + (k + 1) < R.length) (by omega : i + k + 1 < R.length)]
 
@@ -58,7 +58,7 @@ theorem exists_normalized_cross_track {H : SimpleGraph W} {P Q R : List W} {a b 
     (hPQ : ∀ x ∈ P, x ∉ Q) :
     ∃ (R' : List W) (i j : ℕ) (hiP : i < P.length) (hjQ : j < Q.length),
       IsTrackFrom H R' (P[i]'hiP) (Q[j]'hjQ) ∧ 2 ≤ R'.length ∧
-      (∀ w ∈ trackInterior R', w ∉ P ∧ w ∉ Q) ∧
+      (∀ w ∈ interior R', w ∉ P ∧ w ∉ Q) ∧
       trackEdges R' ⊆ trackEdges R := by
   classical
   have hRne : R ≠ [] := hR.1.1
@@ -79,14 +79,14 @@ theorem exists_normalized_cross_track {H : SimpleGraph W} {P Q R : List W} {a b 
       (R.length - 1) 0 (R.length - 1) (by omega) (by omega) (by omega) hR0P hRLQ
   obtain ⟨ip, hip, hipe⟩ := List.mem_iff_getElem.mp hiP'
   obtain ⟨jq, hjq, hjqe⟩ := List.mem_iff_getElem.mp hjQ'
-  refine ⟨trackSlice R i' j', ip, jq, hip, hjq, ?_, ?_, ?_,
+  refine ⟨(R.drop i').take (j' - i' + 1), ip, jq, hip, hjq, ?_, ?_, ?_,
     trackEdges_slice_subset R hj' (by omega)⟩
   · rw [hipe, hjqe]
-    exact isTrackFrom_trackSlice hR.1 hj' (by omega)
-  · rw [length_trackSlice R hj' (by omega)]
+    exact isTrackFrom_slice hR.1 hj' (by omega)
+  · rw [length_slice R (by omega) hj']
     omega
   · intro w hw
-    obtain ⟨k, hk, hik, hkj, rfl⟩ := (mem_trackInterior_trackSlice_iff hj' (by omega)).mp hw
+    obtain ⟨k, hk, hik, hkj, rfl⟩ := (mem_interior_slice_iff _ (by omega) hj').mp hw
     exact hclean k hk hik hkj
 
 end PaperLib.PerfectGraph

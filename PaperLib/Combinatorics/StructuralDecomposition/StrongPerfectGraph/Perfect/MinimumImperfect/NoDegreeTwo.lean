@@ -15,7 +15,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.MinimumImperfect.SmallerPerfect
 import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # No vertex of degree two
@@ -164,7 +163,7 @@ private theorem berge_nonbipartite_has_triangle {V : Type*}
     by_contra hne
     obtain ⟨L, hhole, hLlen⟩ := exists_hole_of_shortest_odd_walk w hwlen hnodd (by omega) hmin
     have heven := hB.even_of_isHoleList hhole
-    rw [holeLength, hLlen, Nat.even_iff] at heven
+    rw [hLlen, Nat.even_iff] at heven
     omega
   refine ⟨w.getVert 0, w.getVert 1, w.getVert 2, by simpa using hadjsucc 0 (by omega),
     by simpa using hadjsucc 1 (by omega), ?_⟩

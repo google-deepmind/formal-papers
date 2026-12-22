@@ -8,10 +8,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddCompleteEdges.OptimalCounterexample
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddCompleteEdges.OptimalCounterexample
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Exchanging the two sets
@@ -48,7 +47,7 @@ variable {V : Type*}
     EvenEdgeCounterexample G z := by
   classical
   have hpₙmem : c.core.pₙ ∈ c.core.p :=
-    mem_of_getLast?_eq_some c.core.isPathFrom.getLast?_eq
+    List.mem_of_mem_getLast? c.core.isPathFrom.getLast?_eq
   have hpₙY : VertexComplete G c.core.pₙ c.Y :=
     (c.core.vertexComplete_Y_iff c.core.pₙ hpₙmem).mpr rfl
   have hEmpty : {e : Sym2 V | ∃ u ∈ c.core.p.reverse,

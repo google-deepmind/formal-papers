@@ -9,14 +9,14 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Theta.PrismLineGraph
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.FromEvenPrism
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.InducedPathEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Symmetry
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # When a theta graph with an extra branch is bipartite
@@ -54,21 +54,6 @@ private theorem pair_mem_iff_of_injective_pair {X : Type*} {a b c d : X}
   · simp only [ha, hb, or_comm]
   · exact (hab (ha.trans hb.symm)).elim
 
-/-- A nonempty sub-slice of an induced path is an induced path between its endpoints. -/
-private theorem isPathFrom_slice_le {V : Type*} {G : SimpleGraph V} {q : List V}
-    (hq : IsPathList G q) {i j : ℕ} (hij : i ≤ j) (hj : j < q.length) :
-    IsPathFrom G (trackSlice q i j)
-      (q[i]'(by omega)) (q[j]'hj) := by
-  refine ⟨?_, head?_slice q hij hj, getLast?_slice q hij hj⟩
-  rcases eq_or_lt_of_le hij with heq | hlt
-  · have hlen : (trackSlice q i j).length = 1 := by
-      rw [length_trackSlice q hj hij]
-      omega
-    obtain ⟨v, hv⟩ := List.length_eq_one_iff.mp hlen
-    rw [hv]
-    exact isPathList_singleton G v
-  · exact isPathList_slice hq hlt hj
-
 /-- Equivalent evenness implies equality modulo two. -/
 private theorem mod_two_eq_of_even_iff {r s : ℕ} (h : Even r ↔ Even s) :
     r % 2 = s % 2 := by
@@ -82,7 +67,7 @@ coloring agreeing with index parity along every track. -/
 private theorem exists_theta_parity_coloring {m : ℕ}
     (Θ : SimpleGraph (Fin m)) (x y : Fin m) (Q : Fin 3 → List (Fin m))
     (hΘ : IsThetaDatum Θ x y Q)
-    (hQpar : ∀ i : Fin 3, trackLength (Q i) % 2 = trackLength (Q 0) % 2) :
+    (hQpar : ∀ i : Fin 3, pathLength (Q i) % 2 = pathLength (Q 0) % 2) :
     ∃ cΘ : Fin m → ℕ,
       (∀ v, cΘ v < 2) ∧
       (∀ (i : Fin 3) (k : ℕ) (hk : k < (Q i).length), cΘ ((Q i)[k]'hk) = k % 2) ∧
@@ -94,7 +79,7 @@ private theorem exists_theta_parity_coloring {m : ℕ}
     rcases hQcover v with rfl | rfl | ⟨i, hi⟩
     · exact ⟨0, List.mem_of_mem_head? (hQtrack 0).2.1⟩
     · exact ⟨0, List.mem_of_mem_getLast? (hQtrack 0).2.2⟩
-    · exact ⟨i, mem_track_of_mem_trackInterior hi⟩
+    · exact ⟨i, interior_subset hi⟩
   let RepΘ := Σ i : Fin 3, Fin ((Q i).length)
   have hRepΘ : ∀ v : Fin m, ∃ r : RepΘ, (Q r.1)[r.2.val]'r.2.isLt = v := by
     intro v
@@ -114,9 +99,9 @@ private theorem exists_theta_parity_coloring {m : ℕ}
     · subst j
       have hkij : ki = kj := hndi.getElem_inj_iff.mp heq
       omega
-    · have hni : (Q i)[ki]'hki ∉ trackInterior (Q i) := fun hint =>
+    · have hni : (Q i)[ki]'hki ∉ interior (Q i) := fun hint =>
         hQdisj i j hij _ hint (heq.symm ▸ List.getElem_mem hkj)
-      have hnj : (Q j)[kj]'hkj ∉ trackInterior (Q j) := fun hint =>
+      have hnj : (Q j)[kj]'hkj ∉ interior (Q j) := fun hint =>
         hQdisj j i (Ne.symm hij) _ hint (heq ▸ List.getElem_mem hki)
       have hiEnds := mem_ends_of_mem hheadi? hlasti? (List.getElem_mem hki) hni
       have hjEnds := mem_ends_of_mem hheadj? hlastj? (List.getElem_mem hkj) hnj
@@ -136,8 +121,8 @@ private theorem exists_theta_parity_coloring {m : ℕ}
       · exact (hxy (hjX.symm.trans (heq.symm.trans hiY))).elim
       · have eki : ki = (Q i).length - 1 := hndi.getElem_inj_iff.mp (hiY.trans hlasti.symm)
         have ekj : kj = (Q j).length - 1 := hndj.getElem_inj_iff.mp (hjY.trans hlastj.symm)
-        have hpij : trackLength (Q i) % 2 = trackLength (Q j) % 2 := by rw [hQpar i, hQpar j]
-        simp only [trackLength] at hpij
+        have hpij : pathLength (Q i) % 2 = pathLength (Q j) % 2 := by rw [hQpar i, hQpar j]
+        simp only [pathLength] at hpij
         omega
   let cΘ : Fin m → ℕ := fun v => (repΘ v).2.val % 2
   have hcΘ_at : ∀ (i : Fin 3) (k : ℕ) (hk : k < (Q i).length), cΘ ((Q i)[k]'hk) = k % 2 :=
@@ -164,8 +149,8 @@ private theorem thetaExtension_isBipartite_of_parity {m m' : ℕ}
     (hzpos : (Q 0)[k0]'hk0 = z) (hz'pos : (Q 1)[k1]'hk1 = z')
     (H : SimpleGraph (Fin m')) (ρ : Fin m → Fin m') (p : List (Fin m'))
     (hext : IsBranchExtension Θ z z' H ρ p)
-    (hQpar : ∀ i : Fin 3, trackLength (Q i) % 2 = trackLength (Q 0) % 2)
-    (hpPar : (k0 + trackLength p) % 2 = k1 % 2) :
+    (hQpar : ∀ i : Fin 3, pathLength (Q i) % 2 = pathLength (Q 0) % 2)
+    (hpPar : (k0 + pathLength p) % 2 = k1 % 2) :
     H.IsBipartite := by
   classical
   obtain ⟨hρ, -, hpTrack, hp2, hpNew, hHcover, hHedges⟩ := hext
@@ -178,7 +163,7 @@ private theorem thetaExtension_isBipartite_of_parity {m m' : ℕ}
     intro v
     rcases hHcover v with ⟨c, rfl⟩ | hv
     · exact ⟨Sum.inl c, rfl⟩
-    · obtain ⟨k, hk, hkv⟩ := List.mem_iff_getElem.mp (mem_track_of_mem_trackInterior hv)
+    · obtain ⟨k, hk, hkv⟩ := List.mem_iff_getElem.mp (interior_subset hv)
       exact ⟨Sum.inr ⟨k, hk⟩, hkv⟩
   let repH : Fin m' → RepH := fun v => Classical.choose (hRepH v)
   have hrepH : ∀ v : Fin m', repVal (repH v) = v := fun v => Classical.choose_spec (hRepH v)
@@ -190,7 +175,7 @@ private theorem thetaExtension_isBipartite_of_parity {m m' : ℕ}
         repColor (Sum.inl c) = repColor (Sum.inr j) := by
     intro c j hrs
     simp only [repVal, Sum.elim_inl, Sum.elim_inr] at hrs
-    have hjnot : p[j.val]'j.isLt ∉ trackInterior p := fun hjint => hpNew _ hjint ⟨c, hrs⟩
+    have hjnot : p[j.val]'j.isLt ∉ interior p := fun hjint => hpNew _ hjint ⟨c, hrs⟩
     rcases mem_ends_of_mem hphead? hplast? (List.getElem_mem j.isLt) hjnot with hjz | hjz'
     · have hc : c = z := hρ (hrs.trans hjz)
       have hj0 : j.val = 0 := hpnd.getElem_inj_iff.mp (hjz.trans (track_head hpTrack hpPos).symm)
@@ -202,7 +187,7 @@ private theorem thetaExtension_isBipartite_of_parity {m m' : ℕ}
         hpnd.getElem_inj_iff.mp (hjz'.trans (getElem_last_of_getLast? hplast? hpPos).symm)
       subst c
       simp only [repColor, Sum.elim_inl, Sum.elim_inr, hcΘz']
-      simp only [trackLength] at hpPar
+      simp only [pathLength] at hpPar
       omega
   have hrepColor : ∀ {r s : RepH}, repVal r = repVal s → repColor r = repColor s := by
     intro r s hrs
@@ -287,12 +272,12 @@ private theorem prism_track_split_attachments {V : Type*} {G : SimpleGraph V}
   · rcases hpairR with h | h <;> simpa only [h]
 
 /-- A vertex of a duplicate-free list at an index outside `[a, b]` does not lie in
-`trackSlice q a b`. -/
-private theorem getElem_not_mem_trackSlice {V : Type*} {q : List V} (hnd : q.Nodup)
+the piece of `q` from position `a` to position `b`. -/
+private theorem getElem_not_mem_slice {V : Type*} {q : List V} (hnd : q.Nodup)
     {a b t : ℕ} (hb : b < q.length) (hab : a ≤ b) (ht : t < q.length)
-    (hout : ¬ (a ≤ t ∧ t ≤ b)) : q[t]'ht ∉ trackSlice q a b := by
+    (hout : ¬ (a ≤ t ∧ t ≤ b)) : q[t]'ht ∉ (q.drop a).take (b - a + 1) := by
   intro hc
-  obtain ⟨s, hs, has, hsb, heq⟩ := (mem_trackSlice_iff hb hab).mp hc
+  obtain ⟨s, hs, has, hsb, heq⟩ := (mem_slice_iff _ hab hb).mp hc
   have hst : s = t := hnd.getElem_inj_iff.mp heq
   exact hout ⟨hst ▸ has, hst ▸ hsb⟩
 
@@ -367,7 +352,7 @@ private theorem prism_side_hole_even {V : Type*} {G : SimpleGraph V} (hG : IsBer
   have hhole : IsHoleList G (S0 ++ (f ++ S1.reverse)) := by
     refine glue_hole hS0 hpath_fS1 hdisj_S0_fS1 hcross_side ?_
     simpa only [List.length_append, List.length_reverse, add_assoc] using h4
-  simpa only [holeLength, List.length_append, List.length_reverse, add_assoc] using
+  simpa only [List.length_append, List.length_reverse, add_assoc] using
     hG.even_of_isHoleList hhole
 
 /-- A vertex adjacent to two ends of the `a`-triangle and two ends of the `b`-triangle is major
@@ -415,16 +400,16 @@ private theorem prism_split_sides_even {V : Type*} {G : SimpleGraph V} (hG : IsB
   have ⟨_, _, _, hR, hcross⟩ := formPrism_family.mp hprism
   have ⟨⟨_, hR0nd, _⟩, hR0head?, hR0last?⟩ := hR 0
   have ⟨⟨_, hR1nd, _⟩, hR1head?, hR1last?⟩ := hR 1
-  let L0 := trackSlice (R 0) 0 (k0 - 1)
-  let U0 := trackSlice (R 0) k0 ((R 0).length - 1)
-  let L1 := trackSlice (R 1) 0 (k1 - 1)
-  let U1 := trackSlice (R 1) k1 ((R 1).length - 1)
-  have hL0len : L0.length = k0 := by rw [length_trackSlice (R 0) (by omega) (by omega)]; omega
+  let L0 := ((R 0).drop 0).take (k0 - 1 - 0 + 1)
+  let U0 := ((R 0).drop k0).take (((R 0).length - 1) - k0 + 1)
+  let L1 := ((R 1).drop 0).take (k1 - 1 - 0 + 1)
+  let U1 := ((R 1).drop k1).take (((R 1).length - 1) - k1 + 1)
+  have hL0len : L0.length = k0 := by rw [length_slice (R 0) (by omega) (by omega)]; omega
   have hU0len : U0.length = (R 0).length - k0 := by
-    rw [length_trackSlice (R 0) (by omega) (by omega)]; omega
-  have hL1len : L1.length = k1 := by rw [length_trackSlice (R 1) (by omega) (by omega)]; omega
+    rw [length_slice (R 0) (by omega) (by omega)]; omega
+  have hL1len : L1.length = k1 := by rw [length_slice (R 1) (by omega) (by omega)]; omega
   have hU1len : U1.length = (R 1).length - k1 := by
-    rw [length_trackSlice (R 1) (by omega) (by omega)]; omega
+    rw [length_slice (R 1) (by omega) (by omega)]; omega
   have hR0head : (R 0)[0]'(by omega) = a 0 := getElem_zero_of_head? hR0head? (by omega)
   have hR0last : (R 0)[(R 0).length - 1]'(by omega) = b 0 :=
     getElem_last_of_getLast? hR0last? (by omega)
@@ -432,42 +417,42 @@ private theorem prism_split_sides_even {V : Type*} {G : SimpleGraph V} (hG : IsB
   have hR1last : (R 1)[(R 1).length - 1]'(by omega) = b 1 :=
     getElem_last_of_getLast? hR1last? (by omega)
   have hL0 : IsPathFrom G L0 (a 0) ((R 0)[k0 - 1]'(by omega)) :=
-    hR0head ▸ isPathFrom_slice_le (hR 0).1 (by omega) (by omega)
+    hR0head ▸ isPathFrom_slice' (hR 0).1 (by omega) (by omega)
   have hU0 : IsPathFrom G U0 ((R 0)[k0]'hk0R) (b 0) :=
-    hR0last ▸ isPathFrom_slice_le (hR 0).1 (by omega) (by omega)
+    hR0last ▸ isPathFrom_slice' (hR 0).1 (by omega) (by omega)
   have hL1 : IsPathFrom G L1 (a 1) ((R 1)[k1 - 1]'(by omega)) :=
-    hR1head ▸ isPathFrom_slice_le (hR 1).1 (by omega) (by omega)
+    hR1head ▸ isPathFrom_slice' (hR 1).1 (by omega) (by omega)
   have hU1 : IsPathFrom G U1 ((R 1)[k1]'hk1R) (b 1) :=
-    hR1last ▸ isPathFrom_slice_le (hR 1).1 (by omega) (by omega)
+    hR1last ▸ isPathFrom_slice' (hR 1).1 (by omega) (by omega)
   have hdisj01 : ∀ q ∈ R 0, q ∉ R 1 := formPrism_disjoint hprism (by decide)
   have hL0_no_r : (R 0)[k0]'hk0R ∉ L0 :=
-    getElem_not_mem_trackSlice hR0nd (by omega) (by omega) hk0R (by omega)
+    getElem_not_mem_slice hR0nd (by omega) (by omega) hk0R (by omega)
   have hL1_no_r : (R 1)[k1]'hk1R ∉ L1 :=
-    getElem_not_mem_trackSlice hR1nd (by omega) (by omega) hk1R (by omega)
+    getElem_not_mem_slice hR1nd (by omega) (by omega) hk1R (by omega)
   have hU0_no_l : (R 0)[k0 - 1]'(by omega) ∉ U0 :=
-    getElem_not_mem_trackSlice hR0nd (by omega) (by omega) (by omega) (by omega)
+    getElem_not_mem_slice hR0nd (by omega) (by omega) (by omega) (by omega)
   have hU1_no_l : (R 1)[k1 - 1]'(by omega) ∉ U1 :=
-    getElem_not_mem_trackSlice hR1nd (by omega) (by omega) (by omega) (by omega)
+    getElem_not_mem_slice hR1nd (by omega) (by omega) (by omega) (by omega)
   have hL0_no_b : b 0 ∉ L0 := hR0last ▸
-    getElem_not_mem_trackSlice hR0nd (by omega) (by omega) (by omega) (by omega)
+    getElem_not_mem_slice hR0nd (by omega) (by omega) (by omega) (by omega)
   have hU0_no_a : a 0 ∉ U0 := hR0head ▸
-    getElem_not_mem_trackSlice hR0nd (by omega) (by omega) (by omega) (by omega)
+    getElem_not_mem_slice hR0nd (by omega) (by omega) (by omega) (by omega)
   refine ⟨fun h4 => ?_, fun h4 => ?_⟩
   · have he := prism_side_hole_even hG hK hdisj01 hf hfK hu hu' hw hw' hother hL0 hL1
-      (fun _ => mem_of_mem_trackSlice) (fun _ => mem_of_mem_trackSlice)
+      (fun _ => mem_of_mem_slice) (fun _ => mem_of_mem_slice)
       (List.mem_of_mem_head? hR1head?)
       (fun q hq hqu => ((hpair0 q).mpr hqu).resolve_right (fun hr => hL0_no_r (hr ▸ hq)))
       (fun q hq hqw => ((hpair1 q).mpr hqw).resolve_right (fun hr => hL1_no_r (hr ▸ hq)))
       hf1r0L hfnr1L
       (fun q hq r hr => by
-        rw [hcross 0 1 (by decide) q (mem_of_mem_trackSlice hq) r (mem_of_mem_trackSlice hr)]
+        rw [hcross 0 1 (by decide) q (mem_of_mem_slice hq) r (mem_of_mem_slice hr)]
         exact ⟨fun h => h.resolve_right (fun hb => hL0_no_b (hb.1 ▸ hq)), Or.inl⟩)
       (by simpa only [hL0len, hL1len] using h4)
     simpa only [hL0len, hL1len] using he
   · have he := prism_side_hole_even hG hK hdisj01 hf hfK hu hu' hw hw' hother
       (isPathFrom_reverse hU0) (isPathFrom_reverse hU1)
-      (fun _ hq => mem_of_mem_trackSlice (List.mem_reverse.mp hq))
-      (fun _ hq => mem_of_mem_trackSlice (List.mem_reverse.mp hq))
+      (fun _ hq => mem_of_mem_slice (List.mem_reverse.mp hq))
+      (fun _ hq => mem_of_mem_slice (List.mem_reverse.mp hq))
       (List.mem_of_mem_getLast? hR1last?)
       (fun q hq hqu => ((hpair0 q).mpr hqu).resolve_left
         (fun hl => hU0_no_l (hl ▸ List.mem_reverse.mp hq)))
@@ -475,8 +460,8 @@ private theorem prism_split_sides_even {V : Type*} {G : SimpleGraph V} (hG : IsB
         (fun hl => hU1_no_l (hl ▸ List.mem_reverse.mp hq)))
       hf1r0R hfnr1R
       (fun q hq r hr => by
-        rw [hcross 0 1 (by decide) q (mem_of_mem_trackSlice (List.mem_reverse.mp hq)) r
-          (mem_of_mem_trackSlice (List.mem_reverse.mp hr))]
+        rw [hcross 0 1 (by decide) q (mem_of_mem_slice (List.mem_reverse.mp hq)) r
+          (mem_of_mem_slice (List.mem_reverse.mp hr))]
         exact ⟨fun h => h.resolve_left (fun ha =>
           hU0_no_a (ha.1 ▸ List.mem_reverse.mp hq)), Or.inr⟩)
       (by simpa only [List.length_reverse, hU0len, hU1len] using h4)
@@ -496,7 +481,7 @@ theorem isBipartite_thetaBranchExtension_of_prism {V : Type*}
     (m : ℕ) (Θ : SimpleGraph (Fin m)) (x y : Fin m) (Q : Fin 3 → List (Fin m))
     (φ : Θ.lineGraph ≃g G.induce K)
     (hΘ : IsPrismTheta G R K Θ x y Q φ)
-    (z z' : Fin m) (hz : z ∈ trackInterior (Q 0)) (hz' : z' ∈ trackInterior (Q 1))
+    (z z' : Fin m) (hz : z ∈ interior (Q 0)) (hz' : z' ∈ interior (Q 1))
     (f : List V) (f₁ fn u u' w w' : V)
     (hf : IsPathFrom G f f₁ fn)
     (hfK : ∀ v ∈ f, v ∈ Kᶜ)
@@ -518,8 +503,8 @@ theorem isBipartite_thetaBranchExtension_of_prism {V : Type*}
   classical
   have ⟨hA, hB, _, hR, _⟩ := formPrism_family.mp hprism
   have ⟨hΘdatum, hQlenR, _⟩ := hΘ
-  obtain ⟨j0, hj0, hzpos0⟩ := (mem_trackInterior_iff (Q 0) z).mp hz
-  obtain ⟨j1, hj1, hzpos1⟩ := (mem_trackInterior_iff (Q 1) z').mp hz'
+  obtain ⟨j0, hj0, hzpos0⟩ := (mem_interior_iff_exists_getElem_succ (Q 0) z).mp hz
+  obtain ⟨j1, hj1, hzpos1⟩ := (mem_interior_iff_exists_getElem_succ (Q 1) z').mp hz'
   let k0 := j0 + 1
   let k1 := j1 + 1
   have hk0 : k0 < (Q 0).length := by dsimp only [k0]; omega
@@ -540,13 +525,13 @@ theorem isBipartite_thetaBranchExtension_of_prism {V : Type*}
     hf1r0L hf1r0R hfnr1L hfnr1R
   have hRlenPar01 : (R 0).length % 2 = (R 1).length % 2 := by
     have h := mod_two_eq_of_even_iff h72.1
-    have h0 := formPrism_two_le_length hprism 0
-    have h1 := formPrism_two_le_length hprism 1
+    have h0 := FormPrism.two_le_length hprism 0
+    have h1 := FormPrism.two_le_length hprism 1
     simp only [pathLength] at h; omega
   have hRlenPar02 : (R 0).length % 2 = (R 2).length % 2 := by
     have h := mod_two_eq_of_even_iff h72.2
-    have h0 := formPrism_two_le_length hprism 0
-    have h2 := formPrism_two_le_length hprism 2
+    have h0 := FormPrism.two_le_length hprism 0
+    have h2 := FormPrism.two_le_length hprism 2
     simp only [pathLength] at h; omega
   have hleft4 : 4 ≤ k0 + f.length + k1 := by
     by_contra hnot
@@ -577,17 +562,17 @@ theorem isBipartite_thetaBranchExtension_of_prism {V : Type*}
         (majorForPrism_of_adj_four_ends (hA 0 1 (by decide)).ne (hB 0 1 (by decide)).ne
           (hr0La ▸ hf1r0L) (hf1fn ▸ hr1La ▸ hfnr1L) (hr0Rb ▸ hf1r0R) (hf1fn ▸ hr1Rb ▸ hfnr1R))
   have hleftE : (k0 + f.length + k1) % 2 = 0 := Nat.even_iff.mp (hleftEven hleft4)
-  have hQpar : ∀ i : Fin 3, trackLength (Q i) % 2 = trackLength (Q 0) % 2 := by
+  have hQpar : ∀ i : Fin 3, pathLength (Q i) % 2 = pathLength (Q 0) % 2 := by
     intro i
-    have htr : ∀ j : Fin 3, trackLength (Q j) = (R j).length := fun j => by
-      have := hQlenR j; simp only [trackLength]; omega
+    have htr : ∀ j : Fin 3, pathLength (Q j) = (R j).length := fun j => by
+      have := hQlenR j; simp only [pathLength]; omega
     rw [htr i, htr 0]
     match i with
     | 0 => rfl
     | 1 => exact hRlenPar01.symm
     | 2 => exact hRlenPar02.symm
-  have hpPar : (k0 + trackLength p) % 2 = k1 % 2 := by
-    simp only [trackLength]
+  have hpPar : (k0 + pathLength p) % 2 = k1 % 2 := by
+    simp only [pathLength]
     omega
   exact thetaExtension_isBipartite_of_parity Θ x y Q hΘdatum z z' k0 k1 hk0 hk1 hzpos0 hzpos1
     H ρ p hext hQpar hpPar
@@ -603,8 +588,8 @@ theorem isBipartite_thetaBranchExtension_of_parity {m m' : ℕ}
     (hzpos : (Q 0)[k0]'hk0 = z) (hz'pos : (Q 1)[k1]'hk1 = z')
     (H : SimpleGraph (Fin m')) (ρ : Fin m → Fin m') (p : List (Fin m'))
     (hext : IsBranchExtension Θ z z' H ρ p)
-    (hQpar : ∀ i : Fin 3, trackLength (Q i) % 2 = trackLength (Q 0) % 2)
-    (hpPar : (k0 + trackLength p) % 2 = k1 % 2) :
+    (hQpar : ∀ i : Fin 3, pathLength (Q i) % 2 = pathLength (Q 0) % 2)
+    (hpPar : (k0 + pathLength p) % 2 = k1 % 2) :
     H.IsBipartite :=
   thetaExtension_isBipartite_of_parity Θ x y Q hΘ z z' k0 k1 hk0 hk1 hzpos hz'pos
     H ρ p hext hQpar hpPar

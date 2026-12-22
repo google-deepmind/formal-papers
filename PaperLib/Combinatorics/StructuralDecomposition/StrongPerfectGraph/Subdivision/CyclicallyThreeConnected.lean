@@ -8,8 +8,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
@@ -198,7 +198,7 @@ private theorem branch_avoiding (hJ : IsKConnected J 3) (ι : Fin n → W) (u₀
     hJ.connected_induce_compl ({u₀} : Set (Fin n)) (by rw [Set.ncard_singleton]; omega)
   obtain ⟨p⟩ := hc.preconnected ⟨x, hx⟩ ⟨y, hy⟩
   exact reachableIn_of_walk (H := H) (X := X) (fun z : ↥(({u₀} : Set (Fin n))ᶜ) => ι (z : Fin n))
-    (fun z => hmem _ z.2) (fun z w hzw => hedge z.1 w.1 hzw z.2 w.2) p
+    (fun z => hmem _ z.property) (fun z w hzw => hedge z.val w.val hzw z.property w.property) p
 
 /-- All branch-vertices are `ReachableIn`-connected, given that every edge of `J` other than `cd`
 gives an `ReachableIn`-connection.  The extra work over `branch_avoiding` is routing out of `c`:
@@ -271,7 +271,7 @@ private theorem connectedSet_compl_of_subsingleton {H : SimpleGraph W}
     · refine ⟨x, ?_⟩
       rw [← hx]
       exact ReachableIn.refl hw
-    · have hwq : w ∈ T x y := mem_track_of_mem_trackInterior hint
+    · have hwq : w ∈ T x y := interior_subset hint
       rcases reachableIn_track_of_mem hA (htrchain x y hxy) (htrnd x y hxy)
         (htrhead x y hxy) (htrlast x y hxy) hwq hw with h | h
       · exact ⟨x, h⟩
@@ -303,7 +303,7 @@ private theorem connectedSet_compl_of_subsingleton {H : SimpleGraph W}
             (List.mem_of_head? (htrhead z w hzw)) (List.mem_of_getLast? (htrlast z w hzw))
           intro a ha hacon
           have hav : a = v := Set.mem_singleton_iff.mp hacon
-          by_cases hintr : a ∈ trackInterior (T z w)
+          by_cases hintr : a ∈ interior (T z w)
           · exact hnew z w hzw a hintr ⟨u₀, hu₀.trans hav.symm⟩
           · rcases mem_ends_of_mem (htrhead z w hzw) (htrlast z w hzw)
               ha hintr with h | h
@@ -324,8 +324,8 @@ private theorem connectedSet_compl_of_subsingleton {H : SimpleGraph W}
           exact hvnot (Set.mem_singleton_iff.mp hacon ▸ ha)
   -- assemble
   intro pp qq
-  obtain ⟨x, hxr⟩ := hreduce (pp : W) pp.2
-  obtain ⟨y, hyr⟩ := hreduce (qq : W) qq.2
+  obtain ⟨x, hxr⟩ := hreduce (pp : W) pp.property
+  obtain ⟨y, hyr⟩ := hreduce (qq : W) qq.property
   have hfin : ReachableIn H Aᶜ (pp : W) (qq : W) :=
     hxr.trans ((hbranch x y hxr.mem_right hyr.mem_right).trans hyr.symm)
   obtain ⟨h1, h2, hr⟩ := hfin
@@ -393,7 +393,7 @@ theorem two_attachments_of_component [Finite W] {H : SimpleGraph W}
     intro a b p
     induction p with
     | nil => exact id
-    | @cons u v w hadj _ ih => exact fun hu => ih (hclosed (u : W) hu (v : W) v.2 hadj)
+    | @cons u v w hadj _ ih => exact fun hu => ih (hclosed (u : W) hu (v : W) v.property hadj)
   obtain ⟨f₀, hf₀⟩ := hFne
   have hall : ∀ z : ↥(Attᶜ : Set W), (z : W) ∈ F := by
     intro z

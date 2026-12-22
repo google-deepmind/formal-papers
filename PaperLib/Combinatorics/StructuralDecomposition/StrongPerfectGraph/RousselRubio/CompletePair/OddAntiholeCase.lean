@@ -91,7 +91,7 @@ private theorem glue_antihole {G : SimpleGraph V} {Q R : List V} {u v : V}
     (hdisj : ∀ x ∈ Q, x ∉ interior R)
     (hcr : ∀ x ∈ interior Q, ∀ z ∈ interior R, G.Adj x z) :
     IsHoleList Gᶜ (Q ++ (interior R).reverse) ∧
-      holeLength (Q ++ (interior R).reverse) = pathLength Q + pathLength R := by
+      (Q ++ (interior R).reverse).length = pathLength Q + pathLength R := by
   have hQ' : IsPathFrom Gᶜ Q u v := hQ
   have hR' : IsPathFrom Gᶜ R u v := hR
   have hQl : IsPathList Gᶜ Q := hQ'.1
@@ -141,8 +141,8 @@ private theorem glue_antihole {G : SimpleGraph V} {Q R : List V} {u v : V}
   have hlen : 4 ≤ Q.length + (interior R).reverse.length := by
     rw [hrevlen]; omega
   refine ⟨glue_hole hQ' hIRrev hdisj' hcross hlen, ?_⟩
-  have e1 : holeLength (Q ++ (interior R).reverse) = Q.length + (R.length - 2) := by
-    rw [holeLength, List.length_append, hrevlen]
+  have e1 : (Q ++ (interior R).reverse).length = Q.length + (R.length - 2) := by
+    rw [List.length_append, hrevlen]
   rw [e1, pathLength.eq_1, pathLength.eq_1]
   omega
 
@@ -152,11 +152,11 @@ private theorem close_antipath {G : SimpleGraph V} {R : List V} {u v w : V}
     (hR : IsAntipathFrom G R u v) (hR3 : 3 ≤ R.length) (hwR : w ∉ R)
     (hwu : ¬ G.Adj w u) (hwv : ¬ G.Adj w v)
     (hwint : ∀ z ∈ interior R, G.Adj w z) :
-    IsHoleList Gᶜ (R ++ [w]) ∧ holeLength (R ++ [w]) = pathLength R + 2 := by
+    IsHoleList Gᶜ (R ++ [w]) ∧ (R ++ [w]).length = pathLength R + 2 := by
   have hR' : IsPathFrom Gᶜ R u v := hR
   have hRl : IsPathList Gᶜ R := hR'.1
-  have humem : u ∈ R := mem_of_head?_eq_some hR'.2.1
-  have hvmem : v ∈ R := mem_of_getLast?_eq_some hR'.2.2
+  have humem : u ∈ R := List.mem_of_mem_head? hR'.2.1
+  have hvmem : v ∈ R := List.mem_of_mem_getLast? hR'.2.2
   have hwu' : w ≠ u := fun h => hwR (h ▸ humem)
   have hwv' : w ≠ v := fun h => hwR (h ▸ hvmem)
   have hsing : IsPathFrom Gᶜ [w] w w := ⟨isPathList_singleton Gᶜ w, rfl, rfl⟩
@@ -185,8 +185,8 @@ private theorem close_antipath {G : SimpleGraph V} {R : List V} {u v w : V}
   have hslen : ([w] : List V).length = 1 := rfl
   have hlen : 4 ≤ R.length + ([w] : List V).length := by rw [hslen]; omega
   refine ⟨glue_hole hR' hsing hdisj hcross hlen, ?_⟩
-  have e1 : holeLength (R ++ [w]) = R.length + 1 := by
-    rw [holeLength, List.length_append, hslen]
+  have e1 : (R ++ [w]).length = R.length + 1 := by
+    rw [List.length_append, hslen]
   rw [e1, pathLength.eq_1]
   omega
 
@@ -218,7 +218,7 @@ vertices in `p ∪ X` and interior in `X ∪ {pn}`. -/
 private theorem exists_odd_antipath_of_aux_antihole {G : SimpleGraph V}
     (hG : IsBerge G) {X : Set V} {p : List V} {pn : V} (hpnmem : pn ∈ p)
     {D : List (V ⊕ Unit)} (hD : IsHoleList (completePairAuxGraph G p X pn)ᶜ D)
-    (hDodd : Odd (holeLength D)) :
+    (hDodd : Odd D.length) :
     ∃ (u v : V) (Q : List V),
       u ∈ p ∧ v ∈ p ∧ u ∉ X ∧ v ∉ X ∧ u ≠ pn ∧ v ≠ pn ∧ G.Adj u v ∧
       IsAntipathFrom G Q u v ∧ 3 ≤ Q.length ∧ Odd (pathLength Q) ∧
@@ -359,15 +359,15 @@ theorem false_of_odd_antihole_auxGraph {V : Type*}
     (hXuniq : ∀ w ∈ p, (VertexComplete G w X ↔ w = p₁))
     (hYuniq : ∀ w ∈ p, (VertexComplete G w Y ↔ w = pn))
     {D : List (V ⊕ Unit)} (hD : IsHoleList (completePairAuxGraph G p X pn)ᶜ D)
-    (hDodd : Odd (holeLength D)) :
+    (hDodd : Odd D.length) :
     False := by
   classical
   have hm5 : 5 ≤ p.length := by have := length_eq_pathLength_add_one hp; omega
   have hpX : ∀ w ∈ p, w ∉ X := fun w hw hc => hpXY w hw (Or.inl hc)
   have hpY : ∀ w ∈ p, w ∉ Y := fun w hw hc => hpXY w hw (Or.inr hc)
   have hXnY : ∀ x ∈ X, x ∉ Y := fun x hx hc => (Set.disjoint_left.mp hXY) hx hc
-  have hp₁mem : p₁ ∈ p := mem_of_head?_eq_some hhead
-  have hpnmem : pn ∈ p := mem_of_getLast?_eq_some hlast
+  have hp₁mem : p₁ ∈ p := List.mem_of_mem_head? hhead
+  have hpnmem : pn ∈ p := List.mem_of_mem_getLast? hlast
   have hpnY : VertexComplete G pn Y := (hYuniq pn hpnmem).mpr rfl
   have hp₁X : VertexComplete G p₁ X := (hXuniq p₁ hp₁mem).mpr rfl
   obtain ⟨u, v, Q, hup, hvp, _, _, hupn, hvpn, hadjuv, hQanti, hQ3, hQodd, hQmemW, hQint⟩ :=

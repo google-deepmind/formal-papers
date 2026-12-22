@@ -63,8 +63,8 @@ theorem majorAttachmentOutcome_of_junction_at_branch_end
     (hf₂X : f₂ ∈ completeEdges G H K φ Y) (hf₂b : b₂ ∈ f₂)
     (hf₂e : ¬ MeetEdges f₂ e₃)
     (hf₁ne : f₁ ≠ s(b₁, b₂)) (hf₂ne : f₂ ≠ s(b₁, b₂))
-    (hd₁ : d₁ ∈ incidentEdges H b₁) (hd₁X : d₁ ∈ extraEdges G H K φ Y y₂)
-    (hd₂ : d₂ ∈ incidentEdges H b₂) (hd₂X : d₂ ∈ extraEdges G H K φ Y y₁)
+    (hd₁ : d₁ ∈ H.incidenceSet b₁) (hd₁X : d₁ ∈ extraEdges G H K φ Y y₂)
+    (hd₂ : d₂ ∈ H.incidenceSet b₂) (hd₂X : d₂ ∈ extraEdges G H K φ Y y₁)
     (hf₁eq : f₁ = s(b₁, u)) (hf₂eq : f₂ = s(b₂, u))
     (hd₁eq : d₁ = s(b₁, v)) (hd₂eq : d₂ = s(b₂, v))
     (hu₁ : u ≠ b₁) (hu₂ : u ≠ b₂) (hv₁ : v ≠ b₁) (hv₂ : v ≠ b₂)
@@ -113,7 +113,7 @@ theorem majorAttachmentOutcome_of_junction_at_branch_end
   obtain ⟨hB₃two, -, hb₃deg⟩ := third_branch_complete_of_junction_at_end H hsub.2
     hB₃ hfrom₃ hB₃pos hb₁V hb₂V hbb₁ hbb₂ hbb₃ hb₁b₃ hb₂b₃
     he₃B₃ he₃.2 he₃X hd₁ hd₁eq hd₂ hd₂eq hbb₂A hd₁d₂ hvdeg hother
-  have hlen : B₃.length = 3 := by simp only [trackLength] at hB₃two; omega
+  have hlen : B₃.length = 3 := by simp only [pathLength] at hB₃two; omega
   obtain ⟨a, z, c, hlist⟩ := List.length_eq_three.mp hlen
   have ha : a = b := by simpa [hlist] using hfrom₃.head?_eq
   have hc : c = b₃ := by simpa [hlist] using hfrom₃.getLast?_eq
@@ -121,7 +121,7 @@ theorem majorAttachmentOutcome_of_junction_at_branch_end
   have hB : IsBranch H [b, z, b₃] := hlist ▸ hB₃
   have hbz : b ≠ z := (List.nodup_cons.mp hB.1.nodup).1 ∘ (fun h => by simp [h])
   have hzb₃ : z ≠ b₃ := by simpa using (List.nodup_cons.mp (List.nodup_cons.mp hB.1.nodup).2).1
-  have hzV : z ∉ branchVertices H := hB.2.1 z (by simp [trackInterior])
+  have hzV : z ∉ branchVertices H := hB.2.1 z (by simp [interior])
   have hzb₁ : z ≠ b₁ := fun h => hzV (h ▸ hb₁V)
   have hzb₂ : z ≠ b₂ := fun h => hzV (h ▸ hb₂V)
   have he₃eq : e₃ = s(b, z) := by
@@ -133,7 +133,7 @@ theorem majorAttachmentOutcome_of_junction_at_branch_end
       hzb₁.symm, hb₂b₃, hu₂.symm, hzb₂.symm, huv.symm, hzb₃.symm, huz]
   have h0z : H.Adj b z := by simpa using hB.1.adj 0 (by simp)
   have h3z : H.Adj b₃ z := (by simpa using hB.1.adj 1 (by simp) : H.Adj z b₃).symm
-  have hg : s(b₃, z) ∈ incidentEdges H b₃ := ⟨h3z, by simp⟩
+  have hg : s(b₃, z) ∈ H.incidenceSet b₃ := ⟨h3z, by simp⟩
   have hgd₁ : s(b₃, z) ≠ d₁ := by rw [hd₁eq]; simp [hb₁b₃.symm, hzb₁]
   have hgd₂ : s(b₃, z) ≠ d₂ := by rw [hd₂eq]; simp [hb₂b₃.symm, hzb₂]
   have htri := triad_of_four_edge_track G n H K hsub.2 φ Y hmin y₁ y₂ Q hQ hQY hy h9

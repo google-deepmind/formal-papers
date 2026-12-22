@@ -8,12 +8,10 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Berge
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.TrackRung
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -53,7 +51,7 @@ private theorem not_adj_interior_trackRung
       e ∉ {f : Sym2 (Fin n) | ∃ hf : f ∈ H.edgeSet,
         (↑(φ ⟨f, hf⟩) : V) ∈ attachments G {y} K}) :
     ∀ z ∈ interior (trackRung φ q hqt), ¬ G.Adj y z := by
-  have hlen1 : 1 ≤ trackLength q := by simp only [trackLength]; omega
+  have hlen1 : 1 ≤ pathLength q := by simp only [pathLength]; omega
   have hRlen' : (trackRung φ q hqt).length = q.length - 1 := by
     rw [trackRung_length φ q hqt]; rfl
   have hpath : IsPathList G (trackRung φ q hqt) := trackRung_isPathList φ q hqt hlen1
@@ -92,7 +90,7 @@ theorem noEvenTrackBetweenEdges_attachments_of_vertex
     (φ : H.lineGraph ≃g G.induce K)
     (y : V) (hyK : y ∉ K) :
     ¬ ∃ (q : List (Fin n)) (_hq : 5 ≤ q.length),
-      IsTrackList H q ∧ Even (trackLength q) ∧
+      IsTrackList H q ∧ Even (pathLength q) ∧
       s(q[0], q[1]) ∈ {f : Sym2 (Fin n) | ∃ hf : f ∈ H.edgeSet,
         (↑(φ ⟨f, hf⟩) : V) ∈ attachments G {y} K} ∧
       s(q[q.length - 2], q[q.length - 1]) ∈ {f : Sym2 (Fin n) | ∃ hf : f ∈ H.edgeSet,
@@ -102,8 +100,8 @@ theorem noEvenTrackBetweenEdges_attachments_of_vertex
         e ∉ {f : Sym2 (Fin n) | ∃ hf : f ∈ H.edgeSet,
           (↑(φ ⟨f, hf⟩) : V) ∈ attachments G {y} K} := by
   rintro ⟨q, hq5, hqt, hqeven, hfirst, hlast, hother⟩
-  have hlen1 : 1 ≤ trackLength q := by simp only [trackLength]; omega
-  have hRlen : (trackRung φ q hqt).length = trackLength q := trackRung_length φ q hqt
+  have hlen1 : 1 ≤ pathLength q := by simp only [pathLength]; omega
+  have hRlen : (trackRung φ q hqt).length = pathLength q := trackRung_length φ q hqt
   have hRlen' : (trackRung φ q hqt).length = q.length - 1 := by rw [hRlen]; rfl
   have hRpos : 0 < (trackRung φ q hqt).length := by omega
   obtain ⟨s, t, hpf⟩ := trackRung_exists_isPathFrom φ q hqt hlen1

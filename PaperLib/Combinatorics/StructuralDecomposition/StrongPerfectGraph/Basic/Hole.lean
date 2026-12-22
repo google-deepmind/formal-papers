@@ -130,14 +130,6 @@ theorem isHoleList_rotate {G : SimpleGraph V} {c : List V} (h : IsHoleList G c) 
 
 /-! ### Length and vertex set are invariant -/
 
-/-- Reversing a hole does not change its length. -/
-theorem holeLength_reverse (c : List V) : holeLength c.reverse = holeLength c := by
-  simp [holeLength]
-
-/-- Rotating a hole does not change its length. -/
-theorem holeLength_rotate (c : List V) (k : ℕ) : holeLength (c.rotate k) = holeLength c := by
-  simp [holeLength]
-
 /-- Reversal does not change `V(C)`. -/
 private theorem setOf_mem_reverse (c : List V) : {v : V | v ∈ c.reverse} = {v : V | v ∈ c} := by
   ext v; exact List.mem_reverse

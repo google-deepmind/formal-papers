@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.CompleteExtraEdges
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.MajorAttachmentOutcome
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.BranchFourCycleLeaps
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.HangingTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.ShortDiagonalsSixVertices
@@ -17,7 +18,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivi
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import Mathlib.Logic.Equiv.PartialEquiv
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The four-cycle case with a missing edge
@@ -72,7 +72,7 @@ private theorem exists_leap_on_first_track
     (hYmajor : ∀ y ∈ Y, MajorForLineGraph G H K phi y)
     {w₁ w₂ w₃ w₄ : Fin n} (h13 : w₁ ≠ w₃) (hc₂ : H.Adj w₂ w₃) (hc₄ : H.Adj w₄ w₁)
     {Bp Bq : List (Fin n)} (hBp : IsTrackFrom H Bp w₂ w₄) (hBp2 : 2 ≤ Bp.length)
-    (hevenP : Even (trackLength Bp)) (hLong : 4 ≤ trackLength Bp)
+    (hevenP : Even (pathLength Bp)) (hLong : 4 ≤ pathLength Bp)
     (hdisjPQ : ∀ z ∈ Bp, z ∉ Bq) (havoidP : ∀ z ∈ Bp, z ≠ w₁ ∧ z ≠ w₃)
     (hBpNotX : ∀ e ∈ trackEdges Bp, e ∉ completeEdges G H K phi Y)
     (hbX : s(w₂, w₃) ∈ completeEdges G H K phi Y)
@@ -91,10 +91,10 @@ private theorem exists_leap_on_first_track
   have hT1def : T1 = w₃ :: (Bp ++ [w₁]) := rfl
   have hT1track : IsTrackList H T1 := hT1.1.1
   have hT1len : T1.length = Bp.length + 2 := hT1.2.1
-  have hT1five : 5 ≤ T1.length := by simp only [trackLength] at hLong; omega
+  have hT1five : 5 ≤ T1.length := by simp only [pathLength] at hLong; omega
   have hT1par : T1.length % 2 = 1 := by
     obtain ⟨k, hk⟩ := hevenP
-    simp only [trackLength] at hk
+    simp only [pathLength] at hk
     omega
   have hhangP := hang_edges (u := w₃) (v := w₁) hBp hBp2
   have hT1first : s(T1[0]'(by omega), T1[1]'(by omega)) ∈ completeEdges G H K phi Y := by
@@ -115,16 +115,16 @@ private theorem exists_leap_on_first_track
       have hilen : i + 2 < Bp.length + 2 := by simpa [T1] using hi
       omega, by
       apply congrArg (fun z => s(Bp[i - 1]'(by omega), z))
-      apply geq
+      apply getElem_eq_of_index_eq
       omega⟩ heX
   have hYK : ∀ y ∈ Y, y ∉ K := fun y hy => (hYmajor y hy).1
   have hRR := leap_of_odd_track_complete_ends G hG phi Y hYanti hYK T1 hT1track hT1five hT1par
     hT1first hT1last hT1internal
   obtain ⟨hP5, alpha, haY, beta, hbY, hleap⟩ := hRR.resolve_right (by
     rintro ⟨h3, -⟩
-    rw [trackRung_pathLength, trackLength] at h3
+    rw [trackRung_pathLength, pathLength] at h3
     simp only [T1, List.length_cons, List.length_append, List.length_nil] at h3
-    simp only [trackLength] at hLong
+    simp only [pathLength] at hLong
     omega)
   obtain ⟨haP, hbP⟩ := leap_hung_track_edges phi hBp hBp2
     T1 hT1def hT1track hleap
@@ -132,9 +132,9 @@ private theorem exists_leap_on_first_track
   refine ⟨alpha, haY, beta, hbY, hab, hnadj, haP, hbP, fun e he heB => ?_⟩
   exact no_common_neighbor_on_disjoint_track hG phi hBp hBp2
     T1 hT1def hT1track hP5 (by
-      rw [trackRung_pathLength, trackLength]
+      rw [trackRung_pathLength, pathLength]
       obtain ⟨k, hk⟩ := hevenP
-      simp only [trackLength] at hk
+      simp only [pathLength] at hk
       simp only [T1, List.length_cons, List.length_append, List.length_nil]
       exact ⟨k, by omega⟩)
     hdisjPQ (hYmajor alpha haY).1 (hYmajor beta hbY).1 hleap he heB
@@ -149,7 +149,7 @@ private theorem second_track_edges_of_leap
     {Y : Set V} (hYmajor : ∀ y ∈ Y, MajorForLineGraph G H K phi y)
     {w₁ w₂ w₃ w₄ : Fin n} (h24 : w₂ ≠ w₄) (hc₂ : H.Adj w₂ w₃) (hc₄ : H.Adj w₄ w₁)
     {Bq : List (Fin n)} (hBq : IsTrackFrom H Bq w₃ w₁) (hBq2 : 2 ≤ Bq.length)
-    (hlenQ : 2 ≤ trackLength Bq) (hevenQ : Even (trackLength Bq))
+    (hlenQ : 2 ≤ pathLength Bq) (hevenQ : Even (pathLength Bq))
     (havoidQ : ∀ z ∈ Bq, z ≠ w₂ ∧ z ≠ w₄)
     (hbX : s(w₂, w₃) ∈ completeEdges G H K phi Y)
     (hdX : s(w₄, w₁) ∈ completeEdges G H K phi Y)
@@ -172,10 +172,10 @@ private theorem second_track_edges_of_leap
   have hT2def : T2 = w₂ :: (Bq ++ [w₄]) := rfl
   have hT2track : IsTrackList H T2 := hT2.1.1
   have hT2len : T2.length = Bq.length + 2 := hT2.2.1
-  have hT2five : 5 ≤ T2.length := by simp only [trackLength] at hlenQ; omega
+  have hT2five : 5 ≤ T2.length := by simp only [pathLength] at hlenQ; omega
   have hT2par : T2.length % 2 = 1 := by
     obtain ⟨k, hk⟩ := hevenQ
-    simp only [trackLength] at hk
+    simp only [pathLength] at hk
     omega
   have hhangQ := hang_edges (u := w₂) (v := w₄) hBq hBq2
   have hpairY : ∀ z ∈ ({alpha, beta} : Set V), z ∈ Y := by
@@ -209,7 +209,7 @@ private theorem second_track_edges_of_leap
       · have hilen : i + 2 < Bq.length + 2 := by simpa [T2] using hi
         omega
       apply congrArg (fun z => s(Bq[i - 1]'(by omega), z))
-      apply geq
+      apply getElem_eq_of_index_eq
       omega
     exact hNoCommon _ he heB ⟨(hc alpha (by simp)).symm, (hc beta (by simp)).symm⟩
   have hpairAnti : AnticonnectedSet G ({alpha, beta} : Set V) := by
@@ -247,8 +247,8 @@ private theorem outcome_of_four_cycle_leap
     (hpB : p ∈ trackEdges Bp) (hrB : r ∈ trackEdges Bp)
     (hqB : q ∈ trackEdges Bq) (hsB : s' ∈ trackEdges Bq)
     (hpE : p ∈ H.edgeSet) (hrE : r ∈ H.edgeSet) (hqE : q ∈ H.edgeSet) (hsE : s' ∈ H.edgeSet)
-    (hpInc : p ∈ incidentEdges H w₂) (hrInc : r ∈ incidentEdges H w₄)
-    (hqInc : q ∈ incidentEdges H w₃) (hsInc : s' ∈ incidentEdges H w₁)
+    (hpInc : p ∈ H.incidenceSet w₂) (hrInc : r ∈ H.incidenceSet w₄)
+    (hqInc : q ∈ H.incidenceSet w₃) (hsInc : s' ∈ H.incidenceSet w₁)
     (hpa : p ≠ s(w₁, w₂)) (hqc : q ≠ s(w₃, w₄)) (hsb : s' ≠ s(w₁, w₂))
     (haP : ∀ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet), e ∈ trackEdges Bp →
       (G.Adj alpha (↑(phi ⟨e, he⟩) : V) ↔ e = s(Bp[0]'(by omega), Bp[1]'(by omega))))
@@ -310,7 +310,7 @@ private theorem outcome_of_four_cycle_leap
     · have heq : e = s' := ((haQ e _ he).mp hadj).trans hsdef.symm
       simp [heq]
 
-/-- In the oriented four-cycle case with `4 ≤ trackLength Bp`, `w₁w₂ ∈ XA`, and the first edge of
+/-- In the oriented four-cycle case with `4 ≤ pathLength Bp`, `w₁w₂ ∈ XA`, and the first edge of
 `Bp` in `XB`, the leap on `Bp` forces the fifth disjunct of `MajorAttachmentOutcome`. -/
 private theorem canonical_long_oriented
     {V : Type*} [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
@@ -332,15 +332,15 @@ private theorem canonical_long_oriented
     (hc₃ : H.Adj w₃ w₄) (hc₄ : H.Adj w₄ w₁)
     (Bp Bq : List (Fin n))
     (hBp : IsTrackFrom H Bp w₂ w₄) (hBq : IsTrackFrom H Bq w₃ w₁)
-    (hlenP : 2 ≤ trackLength Bp) (hlenQ : 2 ≤ trackLength Bq)
-    (hevenP : Even (trackLength Bp)) (hevenQ : Even (trackLength Bq))
+    (hlenP : 2 ≤ pathLength Bp) (hlenQ : 2 ≤ pathLength Bq)
+    (hevenP : Even (pathLength Bp)) (hevenQ : Even (pathLength Bq))
     (hdisjPQ : ∀ z ∈ Bp, z ∉ Bq)
     (havoidP : ∀ z ∈ Bp, z ≠ w₁ ∧ z ≠ w₃)
     (havoidQ : ∀ z ∈ Bq, z ≠ w₂ ∧ z ≠ w₄)
     (hedges : H.edgeSet =
       ({s(w₁, w₂), s(w₂, w₃), s(w₃, w₄), s(w₄, w₁)} :
         Set (Sym2 (Fin n))) ∪ trackEdges Bp ∪ trackEdges Bq)
-    (hLong : 4 ≤ trackLength Bp)
+    (hLong : 4 ≤ pathLength Bp)
     (hXC : completeEdges G H K phi Y ⊆
       ({s(w₁, w₂), s(w₂, w₃), s(w₃, w₄), s(w₄, w₁)} :
         Set (Sym2 (Fin n))))
@@ -349,20 +349,22 @@ private theorem canonical_long_oriented
     (hdX : s(w₄, w₁) ∈ completeEdges G H K phi Y)
     (haXA : s(w₁, w₂) ∈ XA)
     (hpXB : s(Bp[0]'(by
-        simp only [trackLength] at hlenP; omega), Bp[1]'(by
-        simp only [trackLength] at hlenP; omega)) ∈ XB) :
+        simp only [pathLength] at hlenP; omega), Bp[1]'(by
+        simp only [pathLength] at hlenP; omega)) ∈ XB) :
     MajorAttachmentOutcome G m J n H K phi Y := by
   classical
-  have hBp2 : 2 ≤ Bp.length := by simp only [trackLength] at hlenP; omega
-  have hBq2 : 2 ≤ Bq.length := by simp only [trackLength] at hlenQ; omega
+  have hBp2 : 2 ≤ Bp.length := by simp only [pathLength] at hlenP; omega
+  have hBq2 : 2 ≤ Bq.length := by simp only [pathLength] at hlenQ; omega
   let p := s(Bp[0]'(by omega), Bp[1]'(by omega))
   let r := s(Bp[Bp.length - 2]'(by omega), Bp[Bp.length - 1]'(by omega))
   let q := s(Bq[0]'(by omega), Bq[1]'(by omega))
   let s' := s(Bq[Bq.length - 2]'(by omega), Bq[Bq.length - 1]'(by omega))
   have hrnorm : s(Bp[Bp.length - 2]'(by omega), Bp[Bp.length - 2 + 1]'(by omega)) = r :=
-    congrArg (fun z => s(Bp[Bp.length - 2]'(by omega), z)) (geq Bp (by omega) _ _)
+    congrArg (fun z => s(Bp[Bp.length - 2]'(by omega), z)) (getElem_eq_of_index_eq Bp (by
+        omega) _ _)
   have hsnorm : s(Bq[Bq.length - 2]'(by omega), Bq[Bq.length - 2 + 1]'(by omega)) = s' :=
-    congrArg (fun z => s(Bq[Bq.length - 2]'(by omega), z)) (geq Bq (by omega) _ _)
+    congrArg (fun z => s(Bq[Bq.length - 2]'(by omega), z)) (getElem_eq_of_index_eq Bq (by
+        omega) _ _)
   have hpB : p ∈ trackEdges Bp := ⟨0, by omega, rfl⟩
   have hrB : r ∈ trackEdges Bp := ⟨Bp.length - 2, by omega, hrnorm.symm⟩
   have hqB : q ∈ trackEdges Bq := ⟨0, by omega, rfl⟩
@@ -375,23 +377,23 @@ private theorem canonical_long_oriented
     have h := trackEdge_mem_edgeSet hBq.isTrackList (Bq.length - 2) (by omega); rwa [hsnorm] at h
   have h13 : w₁ ≠ w₃ := by rintro rfl; simp at hnd
   have h24 : w₂ ≠ w₄ := by rintro rfl; simp at hnd
-  have hpInc : p ∈ incidentEdges H w₂ :=
-    ⟨hpE, Sym2.mem_iff.mpr (Or.inl (head_getElem hBp.head?_eq (by omega)).symm)⟩
-  have hrInc : r ∈ incidentEdges H w₄ :=
-    ⟨hrE, Sym2.mem_iff.mpr (Or.inr (last_getElem hBp.getLast?_eq (by omega)).symm)⟩
-  have hqInc : q ∈ incidentEdges H w₃ :=
-    ⟨hqE, Sym2.mem_iff.mpr (Or.inl (head_getElem hBq.head?_eq (by omega)).symm)⟩
-  have hsInc : s' ∈ incidentEdges H w₁ :=
-    ⟨hsE, Sym2.mem_iff.mpr (Or.inr (last_getElem hBq.getLast?_eq (by omega)).symm)⟩
+  have hpInc : p ∈ H.incidenceSet w₂ :=
+    ⟨hpE, Sym2.mem_iff.mpr (Or.inl (getElem_zero_of_head? hBp.head?_eq (by omega)).symm)⟩
+  have hrInc : r ∈ H.incidenceSet w₄ :=
+    ⟨hrE, Sym2.mem_iff.mpr (Or.inr (getElem_last_of_getLast? hBp.getLast?_eq (by omega)).symm)⟩
+  have hqInc : q ∈ H.incidenceSet w₃ :=
+    ⟨hqE, Sym2.mem_iff.mpr (Or.inl (getElem_zero_of_head? hBq.head?_eq (by omega)).symm)⟩
+  have hsInc : s' ∈ H.incidenceSet w₁ :=
+    ⟨hsE, Sym2.mem_iff.mpr (Or.inr (getElem_last_of_getLast? hBq.getLast?_eq (by omega)).symm)⟩
   have hBpNotX : ∀ e ∈ trackEdges Bp, e ∉ completeEdges G H K phi Y := fun e he =>
     trackEdge_not_mem_of_avoid (fun e he => (mem_or_mem_of_mem_four_cycle (hXC he)).1)
       (fun hw => (havoidP w₁ hw).1 rfl) (fun hw => (havoidP w₃ hw).2 rfl) he
   have hsNotX : s' ∉ completeEdges G H K phi Y :=
     trackEdge_not_mem_of_avoid (fun e he => (mem_or_mem_of_mem_four_cycle (hXC he)).2)
       (fun hw => (havoidQ w₂ hw).1 rfl) (fun hw => (havoidQ w₄ hw).2 rfl) hsB
-  have haInc1 : s(w₁, w₂) ∈ incidentEdges H w₁ := ⟨(SimpleGraph.mem_edgeSet H).mpr hc₁, by simp⟩
-  have haInc2 : s(w₁, w₂) ∈ incidentEdges H w₂ := ⟨(SimpleGraph.mem_edgeSet H).mpr hc₁, by simp⟩
-  have hcInc3 : s(w₃, w₄) ∈ incidentEdges H w₃ := ⟨(SimpleGraph.mem_edgeSet H).mpr hc₃, by simp⟩
+  have haInc1 : s(w₁, w₂) ∈ H.incidenceSet w₁ := ⟨(SimpleGraph.mem_edgeSet H).mpr hc₁, by simp⟩
+  have haInc2 : s(w₁, w₂) ∈ H.incidenceSet w₂ := ⟨(SimpleGraph.mem_edgeSet H).mpr hc₁, by simp⟩
+  have hcInc3 : s(w₃, w₄) ∈ H.incidenceSet w₃ := ⟨(SimpleGraph.mem_edgeSet H).mpr hc₃, by simp⟩
   have hpa : p ≠ s(w₁, w₂) := fun h =>
     trackEdge_avoids (fun hw => (havoidP w₁ hw).1 rfl) hpB (h ▸ by simp)
   have hsb : s' ≠ s(w₁, w₂) := fun h =>
@@ -407,7 +409,7 @@ private theorem canonical_long_oriented
     have hi := (track_edge_injective hBp.nodup (show 0 + 1 < Bp.length by omega)
       (show Bp.length - 2 + 1 < Bp.length by omega)).mp
       (((hbP p hpE hpB).mp hadj).trans hrnorm.symm)
-    simp only [trackLength] at hLong; omega
+    simp only [pathLength] at hLong; omega
   have hbeta : beta = yB := by
     by_contra hne; rw [hXBdef, extraEdges] at hpXB
     exact hbNotP (hpXB.1.2 beta ⟨hbY, hne⟩).symm
@@ -435,7 +437,7 @@ private theorem canonical_long_oriented
     have hi := (track_edge_injective hBq.nodup (show 0 + 1 < Bq.length by omega)
       (show Bq.length - 2 + 1 < Bq.length by omega)).mp
       (((haQ q he hqB).mp hadj).trans hsnorm.symm)
-    simp only [trackLength] at hlenQ; omega
+    simp only [pathLength] at hlenQ; omega
   exact outcome_of_four_cycle_leap hJiso hnd hbv hc₁ hc₂ hc₃ hc₄ hBp2 hBq2 havoidP havoidQ hedges
     hbX hdX haY hbY hnadj rfl rfl rfl rfl hpB hrB hqB hsB hpE hrE hqE hsE hpInc hrInc hqInc hsInc
     hpa hqc hsb haP hbP haQ hbQ haS hbetaA halphaC
@@ -460,15 +462,15 @@ private theorem canonical_long
     (hc₃ : H.Adj w₃ w₄) (hc₄ : H.Adj w₄ w₁)
     (Bp Bq : List (Fin n))
     (hBp : IsTrackFrom H Bp w₂ w₄) (hBq : IsTrackFrom H Bq w₃ w₁)
-    (hlenP : 2 ≤ trackLength Bp) (hlenQ : 2 ≤ trackLength Bq)
-    (hevenP : Even (trackLength Bp)) (hevenQ : Even (trackLength Bq))
+    (hlenP : 2 ≤ pathLength Bp) (hlenQ : 2 ≤ pathLength Bq)
+    (hevenP : Even (pathLength Bp)) (hevenQ : Even (pathLength Bq))
     (hdisjPQ : ∀ z ∈ Bp, z ∉ Bq)
     (havoidP : ∀ z ∈ Bp, z ≠ w₁ ∧ z ≠ w₃)
     (havoidQ : ∀ z ∈ Bq, z ≠ w₂ ∧ z ≠ w₄)
     (hedges : H.edgeSet =
       ({s(w₁, w₂), s(w₂, w₃), s(w₃, w₄), s(w₄, w₁)} :
         Set (Sym2 (Fin n))) ∪ trackEdges Bp ∪ trackEdges Bq)
-    (hLong : 4 ≤ trackLength Bp)
+    (hLong : 4 ≤ pathLength Bp)
     (hXC : completeEdges G H K phi Y ⊆
       ({s(w₁, w₂), s(w₂, w₃), s(w₃, w₄), s(w₄, w₁)} :
         Set (Sym2 (Fin n))))
@@ -481,17 +483,17 @@ private theorem canonical_long
   let X₂ := extraEdges G H K phi Y y₂
   obtain ⟨-, -, -, -, -, hdisj₁₂, hsat₁, hsat₂⟩ :=
     completeEdges_extraEdges_disjoint_saturate G H K phi Y hmin y₁ y₂ Q hQ hQY hy
-  have hBp2 : 2 ≤ Bp.length := by simp only [trackLength] at hlenP; omega
+  have hBp2 : 2 ≤ Bp.length := by simp only [pathLength] at hlenP; omega
   let p := s(Bp[0]'(by omega), Bp[1]'(by omega))
   have hpE : p ∈ H.edgeSet := by
     dsimp only [p]
     exact trackEdge_mem_edgeSet hBp.isTrackList 0 (by omega)
   have hpB : p ∈ trackEdges Bp := ⟨0, by omega, rfl⟩
-  have hpInc : p ∈ incidentEdges H w₂ := by
+  have hpInc : p ∈ H.incidenceSet w₂ := by
     refine ⟨hpE, ?_⟩
     dsimp only [p]
     simp only [Sym2.mem_iff]
-    exact Or.inl (head_getElem hBp.head?_eq (by omega)).symm
+    exact Or.inl (getElem_zero_of_head? hBp.head?_eq (by omega)).symm
   have hpa : p ≠ s(w₁, w₂) := by
     intro h
     have hw1 : w₁ ∉ p := trackEdge_avoids (fun hw => (havoidP w₁ hw).1 rfl) hpB
@@ -499,7 +501,7 @@ private theorem canonical_long
   have hpNotX : p ∉ completeEdges G H K phi Y :=
     trackEdge_not_mem_of_avoid (fun e he => (mem_or_mem_of_mem_four_cycle (hXC he)).1)
       (fun hw => (havoidP w₁ hw).1 rfl) (fun hw => (havoidP w₃ hw).2 rfl) hpB
-  have haInc : s(w₁, w₂) ∈ incidentEdges H w₂ :=
+  have haInc : s(w₁, w₂) ∈ H.incidenceSet w₂ :=
     ⟨(SimpleGraph.mem_edgeSet H).mpr hc₁, by simp⟩
   rcases split_two_extra (by rw [hbv]; simp) hsat₁ hsat₂ hdisj₁₂
     haInc hpInc hpa.symm haNotX hpNotX with h | h
@@ -566,12 +568,12 @@ theorem majorAttachmentOutcome_of_missing_cycle_edge
   obtain ⟨Bp, Bq, hBp, hBq, hlenP, hlenQ, hevenP, hevenQ, hdisjPQ,
       havoidP, havoidQ, hedges⟩ :=
     k4_structure hsub4 hbip w₁ w₂ w₃ w₄ hnd hbv hc₁ hc₂ hc₃ hc₄
-  by_cases hp2 : trackLength Bp = 2
-  · by_cases hq2 : trackLength Bq = 2
+  by_cases hp2 : pathLength Bp = 2
+  · by_cases hq2 : pathLength Bq = 2
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨hJiso,
         card_six_of_short_diagonals hsub4 w₁ w₂ w₃ w₄ hnd
           Bp Bq hBp hBq hp2 hq2 hdisjPQ havoidP havoidQ hedges⟩)))
-    · have hLongQ : 4 ≤ trackLength Bq := by
+    · have hLongQ : 4 ≤ pathLength Bq := by
         obtain ⟨k, hk⟩ := hevenQ
         omega
       obtain ⟨hnd', hverts, hcycle⟩ := reflect_four_cycle hnd
@@ -602,22 +604,22 @@ theorem majorAttachmentOutcome_of_missing_cycle_edge
             Set (Sym2 (Fin n))) := by
         rw [hcycle]
         exact hXC
-      have hlenQ' : 2 ≤ trackLength Bq.reverse := by
-        simpa only [trackLength, List.length_reverse] using hlenQ
-      have hlenP' : 2 ≤ trackLength Bp.reverse := by
-        simpa only [trackLength, List.length_reverse] using hlenP
-      have hevenQ' : Even (trackLength Bq.reverse) := by
-        simpa only [trackLength, List.length_reverse] using hevenQ
-      have hevenP' : Even (trackLength Bp.reverse) := by
-        simpa only [trackLength, List.length_reverse] using hevenP
-      have hLongQ' : 4 ≤ trackLength Bq.reverse := by
-        simpa only [trackLength, List.length_reverse] using hLongQ
+      have hlenQ' : 2 ≤ pathLength Bq.reverse := by
+        simpa only [pathLength, List.length_reverse] using hlenQ
+      have hlenP' : 2 ≤ pathLength Bp.reverse := by
+        simpa only [pathLength, List.length_reverse] using hlenP
+      have hevenQ' : Even (pathLength Bq.reverse) := by
+        simpa only [pathLength, List.length_reverse] using hevenQ
+      have hevenP' : Even (pathLength Bp.reverse) := by
+        simpa only [pathLength, List.length_reverse] using hevenP
+      have hLongQ' : 4 ≤ pathLength Bq.reverse := by
+        simpa only [pathLength, List.length_reverse] using hLongQ
       exact canonical_long G hG m J n H K phi Y hYanti hYmajor hmin y₁ y₂ Q hQ hQY hy
         hJiso w₂ w₁ w₄ w₃ hnd' hbv' hc₁.symm hc₄.symm hc₃.symm hc₂.symm
         Bq.reverse Bp.reverse hP' hQ' hlenQ' hlenP' hevenQ' hevenP'
         hdisj' hAvoidP' hAvoidQ' hedges' hLongQ' hXC'
         (by rwa [Sym2.eq_swap]) (by rwa [Sym2.eq_swap]) (by rwa [Sym2.eq_swap])
-  · have hLongP : 4 ≤ trackLength Bp := by
+  · have hLongP : 4 ≤ pathLength Bp := by
       obtain ⟨k, hk⟩ := hevenP
       omega
     exact canonical_long G hG m J n H K phi Y hYanti hYmajor hmin y₁ y₂ Q hQ hQY hy

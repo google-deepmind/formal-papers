@@ -19,7 +19,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPar
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.KiteTail
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A component attached inside one end set
@@ -78,7 +77,7 @@ private theorem reachable_mono {A B : Set V} (hAB : A ⊆ B) {x y : V} (hx : x �
     (G.induce B).Reachable ⟨x, hAB hx⟩ ⟨y, hAB hy⟩ := by
   obtain ⟨p⟩ := hr
   exact ⟨SimpleGraph.Walk.map
-    (⟨fun z => ⟨z.1, hAB z.2⟩, fun {_ _} hab => hab⟩ : (G.induce A) →g (G.induce B)) p⟩
+    (⟨fun z => ⟨z.val, hAB z.property⟩, fun {_ _} hab => hab⟩ : (G.induce A) →g (G.induce B)) p⟩
 
 /-! ## Attachments inside one end set -/
 
@@ -94,7 +93,7 @@ private theorem vu_rung_decomposition (h : IsJStripSystem G J S N)
       (l ≠ [] → ∃ z ∈ l, G.Adj n₁ z) ∧ (l = [] → G.Adj n₁ a) ∧
       (∀ b : V, ∀ l' : List V, l = b :: l' → G.Adj a b) := by
   let K : Set V := {n₁} ∪ (S v u₁ \ stripSystemNuv S N v u₁)
-  have hSsymm : S v u₁ = S u₁ v := strip_symm h hvu₁
+  have hSsymm : S v u₁ = S u₁ v := IsJStripSystem.symm h _ _ hvu₁
   have hn₁compl : ∀ z, z ∈ N u₁ → z ∈ S u₁ v → G.Adj n₁ z := fun z hzN hzS =>
     stripSystemNuv_complete h hu₁w hvu₁.symm hwv ⟨hn₁N, hn₁S⟩ ⟨hzN, hzS⟩
   obtain ⟨-, s, t, ⟨hpl, hhead, hlast⟩, hsub, hs, ht⟩ := hR
@@ -163,7 +162,7 @@ private theorem connected_and_balanced_strip_complement
       intro x hx
       rcases hx with rfl | hx2
       · exact SimpleGraph.Reachable.refl _
-      · obtain ⟨R, hR, hxR⟩ := exists_uvRung_of_mem_strip h hvu₁ hx2.1
+      · obtain ⟨R, hR, hxR⟩ := IsJStripSystem.exists_rung h _ _ hvu₁ _ hx2.1
         obtain ⟨a, l, rfl, hs, hlK, hlconn, hlz, -, -⟩ :=
           vu_rung_decomposition h hvu₁ hu₁w hwv hn₁N hn₁S R hR
         have hxa : x ≠ a := fun hc => hx2.2 ⟨(hs x hxR).mpr hc, hx2.1⟩
@@ -173,10 +172,10 @@ private theorem connected_and_balanced_strip_complement
           (hlconn ⟨x, hxl⟩ ⟨z, hzl⟩)).trans
           (SimpleGraph.Adj.reachable (show (G.induce K).Adj ⟨z, hlK z hzl⟩ ⟨n₁, hn₁K⟩ from
             hzadj.symm))
-    intro p q; exact (key p.1 p.2).trans (key q.1 q.2).symm
+    intro p q; exact (key p.val p.property).trans (key q.val q.property).symm
   have hYnbr : ∀ y ∈ Y, ∃ x ∈ K, G.Adj y x := by
     intro y hy
-    obtain ⟨R, hR, hyR⟩ := exists_uvRung_of_mem_strip h hvu₁ hy.2
+    obtain ⟨R, hR, hyR⟩ := IsJStripSystem.exists_rung h _ _ hvu₁ _ hy.2
     obtain ⟨a, l, rfl, hs, hlK, -, -, hnil, hcons⟩ :=
       vu_rung_decomposition h hvu₁ hu₁w hwv hn₁N hn₁S R hR
     have hya : y = a := (hs y hyR).mp hy.1
@@ -187,7 +186,7 @@ private theorem connected_and_balanced_strip_complement
   have hn₂notS : n₂ ∉ S v u₁ := fun hc => by
     have hne : s(v, u₂) ≠ s(v, u₁) := fun hcon =>
       (Sym2.eq_iff.mp hcon).elim (fun ⟨_, h2⟩ => hu₂u₁ h2) (fun ⟨h1, _⟩ => hvu₁.ne h1)
-    exact (Set.disjoint_left.mp (strip_disjoint h hvu₂ hvu₁ hne) hn₂S) hc
+    exact (Set.disjoint_left.mp (IsJStripSystem.disjoint h _ _ _ _ hvu₂ hvu₁ hne) hn₂S) hc
   have hn₂notin : n₂ ∉ K ∪ Y := by
     rintro ((h1 | hc) | hc)
     · exact hSu₁wNv n₁ hn₁S (h1 ▸ hn₂N)

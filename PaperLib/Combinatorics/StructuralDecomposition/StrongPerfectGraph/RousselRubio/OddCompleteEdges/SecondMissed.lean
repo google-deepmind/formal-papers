@@ -13,7 +13,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.A
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddCompleteEdges.BlockFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddCompleteEdges.LaterComplete
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.DiamondDescent.AntipathFacts
 import Mathlib.Tactic.TypeStar
@@ -59,7 +58,7 @@ private theorem exists_even_first_miss_antipath {G : SimpleGraph V} (hG : InF7 G
   let pj := c.core.p[j]'hj
   have hphP : ph ∈ c.core.p := List.getElem_mem _
   have hpjP : pj ∈ c.core.p := List.getElem_mem _
-  have hxX : b.x₁ ∈ c.X := (b.mem_qX_iff _).mp (mem_of_head?_eq_some b.head?_qX_eq)
+  have hxX : b.x₁ ∈ c.X := (b.mem_qX_iff _).mp (List.mem_of_mem_head? b.head?_qX_eq)
   have hqpath : IsPathList Gᶜ b.qX := by
     have h := isPathList_take b.isAntipathFrom.isAntipathList (k := b.qX.length)
       (by have := b.one_lt_length_qX; omega)
@@ -135,7 +134,7 @@ theorem not_adj_second_of_last_neighbour [Finite V] {G : SimpleGraph V} (hG : In
   let ph := c.core.p[last.h]'last.h_lt_length
   let pj := c.core.p[j]'hj
   have hphP : ph ∈ c.core.p := List.getElem_mem _
-  have hxX : b.x₁ ∈ c.X := (b.mem_qX_iff _).mp (mem_of_head?_eq_some b.head?_qX_eq)
+  have hxX : b.x₁ ∈ c.X := (b.mem_qX_iff _).mp (List.mem_of_mem_head? b.head?_qX_eq)
   obtain ⟨k, hk, hkpos, hmiss, hQ, hQeven⟩ :=
     exists_even_first_miss_antipath hG c hfirst b last h5 hj hjh hjX
   let q := b.qX.take (k + 1)
@@ -169,17 +168,17 @@ theorem not_adj_second_of_last_neighbour [Finite V] {G : SimpleGraph V} (hG : In
     connectedSet_setOf_mem_of_isChain ((isChain_of_isPathList c.core.isPathFrom.isPathList).drop _)
   have hTP (v : V) (hv : v ∈ T) : v ∈ c.core.p := List.drop_subset _ _ hv
   have hphT : ph ∉ T := fun hv => by
-    obtain ⟨i, hi, hhi, he⟩ := (mem_drop_iff_exists_index _ _ _).mp hv
+    obtain ⟨i, hi, hhi, he⟩ := (mem_drop_iff_exists_le_getElem).mp hv
     have := c.core.isPathFrom.nodup.getElem_inj_iff.mp he; omega
   have hQT : ∀ v ∈ Q ++ [z], v ∉ T := fun v hv hvT => (List.mem_append.mp hv).elim
     (fun hvQ => (hQmem v hvQ).elim (fun hvq => c.core.notMem_X v (hTP v hvT) (hqsub v hvq))
       (fun he => hphT (he ▸ hvT)))
     (fun hvz => c.core.z_notMem (List.mem_singleton.mp hvz ▸ hTP v hvT))
   have hxT : ∀ v ∈ T, ¬ G.Adj b.x₁ v := fun v hv ha => by
-    obtain ⟨i, hi, hhi, he⟩ := (mem_drop_iff_exists_index _ _ _).mp hv
+    obtain ⟨i, hi, hhi, he⟩ := (mem_drop_iff_exists_le_getElem).mp hv
     have hle := last.le_h_of_adj i hi (he ▸ ha); omega
   have hzT : ∀ v ∈ T, ¬ G.Adj z v := fun v hv => c.core.vertexAnticomplete_z v (hTP v hv)
-  have hjT : pj ∈ T := (mem_drop_iff_exists_index _ _ _).mpr ⟨j, hj, by omega, rfl⟩
+  have hjT : pj ∈ T := (mem_drop_iff_exists_le_getElem).mpr ⟨j, hj, by omega, rfl⟩
   have hintT : ∀ v ∈ interior (Q ++ [z]), ∃ a ∈ T, G.Adj v a := by
     intro v hv
     obtain ⟨hvQz, hvx, hvz⟩ := (mem_interior_iff_of_pathFrom hQz).mp hv
@@ -188,7 +187,7 @@ theorem not_adj_second_of_last_neighbour [Finite V] {G : SimpleGraph V} (hG : In
       · exact ⟨pj, hjT, (hjX v ⟨hqsub v hvq, hvx⟩).symm⟩
       · subst v
         have hnext : last.h + 1 < c.core.p.length := by omega
-        exact ⟨_, (mem_drop_iff_exists_index _ _ _).mpr ⟨last.h + 1, hnext, le_rfl, rfl⟩,
+        exact ⟨_, (mem_drop_iff_exists_le_getElem).mpr ⟨last.h + 1, hnext, le_rfl, rfl⟩,
           path_adj_succ c.core.isPathFrom.isPathList hnext⟩
     · exact (hvz (List.mem_singleton.mp hvz')).elim
   have hlen := antipath_length_three_of_odd hG.1.1

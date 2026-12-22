@@ -63,11 +63,11 @@ private theorem adj_iff_of_common_end (h : IsJStripSystem G J S N) {a b c d w : 
   have ⟨b', hwb', hxb', heq1⟩ : ∃ b', J.Adj w b' ∧ x ∈ S w b' ∧ s(w, b') = s(a, b) := by
     rcases hw1 with rfl | rfl
     · exact ⟨b, hab, hx, rfl⟩
-    · exact ⟨a, hab.symm, (strip_symm h hab).symm ▸ hx, Sym2.eq_swap⟩
+    · exact ⟨a, hab.symm, (IsJStripSystem.symm h _ _ hab).symm ▸ hx, Sym2.eq_swap⟩
   have ⟨d', hwd', hyd', heq2⟩ : ∃ d', J.Adj w d' ∧ y ∈ S w d' ∧ s(w, d') = s(c, d) := by
     rcases hw2 with rfl | rfl
     · exact ⟨d, hcd, hy, rfl⟩
-    · exact ⟨c, hcd.symm, (strip_symm h hcd).symm ▸ hy, Sym2.eq_swap⟩
+    · exact ⟨c, hcd.symm, (IsJStripSystem.symm h _ _ hcd).symm ▸ hy, Sym2.eq_swap⟩
   have hbd' : b' ≠ d' := fun hh => hne (by rw [← heq1, ← heq2, hh])
   exact adj_iff_of_shared h hwb' hwd' hbd' hxb' hyd'
 

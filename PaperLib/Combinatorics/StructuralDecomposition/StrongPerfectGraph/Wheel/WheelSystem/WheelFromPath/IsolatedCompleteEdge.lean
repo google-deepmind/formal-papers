@@ -43,7 +43,7 @@ at least six. Let `uv` be a `Y`-complete edge of `C` such that no other `Y`-comp
 is adjacent to `u` or `v`. If some vertex `z ≠ u, v` of `C` is `Y`-complete, then `(C, Y)` is a
 wheel. -/
 theorem wheel_of_isolated_complete_edge [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
-    {C : List V} (hC : IsHoleList G C) (hlen : 6 ≤ holeLength C)
+    {C : List V} (hC : IsHoleList G C) (hlen : 6 ≤ C.length)
     {Y : Set V} (hYne : Y.Nonempty) (hYanti : AnticonnectedSet G Y)
     (hCY : ∀ w ∈ C, w ∉ Y) {u v z : V}
     (hu : u ∈ C) (hv : v ∈ C) (hz : z ∈ C)

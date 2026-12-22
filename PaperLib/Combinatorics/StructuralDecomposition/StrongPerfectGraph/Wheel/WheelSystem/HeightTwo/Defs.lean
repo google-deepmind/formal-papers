@@ -10,9 +10,9 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Definitions for the height-two theorem
@@ -54,21 +54,7 @@ private theorem reachable_induce_mono {G : SimpleGraph V} {A B : Set V} (hAB : A
     (G.induce B).Reachable ⟨u, hAB hu⟩ ⟨v, hAB hv⟩ := by
   obtain ⟨p⟩ := hr
   exact ⟨SimpleGraph.Walk.map
-    (⟨fun w => ⟨w.1, hAB w.2⟩, fun {_ _} h => h⟩ : (G.induce A) →g (G.induce B)) p⟩
-
-/-- `X₁ = {x₀, x₁}`. -/
-theorem wheelSystemX_one_eq_pair (x : ℕ → V) :
-    wheelSystemX x 1 = ({x 0, x 1} : Set V) := by
-  ext v
-  simp only [wheelSystemX, Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
-  constructor
-  · rintro ⟨j, hj, rfl⟩
-    interval_cases j
-    · exact Or.inl rfl
-    · exact Or.inr rfl
-  · rintro (rfl | rfl)
-    · exact ⟨0, by omega, rfl⟩
-    · exact ⟨1, by omega, rfl⟩
+    (⟨fun w => ⟨w.val, hAB w.property⟩, fun {_ _} h => h⟩ : (G.induce A) →g (G.induce B)) p⟩
 
 /-- Membership in `Aᵢ` exhibits a member of the defining family. -/
 theorem mem_wheelSystemA {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
@@ -84,23 +70,6 @@ private theorem subset_wheelSystemA {G : SimpleGraph V} {z : V} {A₀ : Set V} {
     A ⊆ wheelSystemA G z A₀ x i :=
   fun _w hw => ⟨A, ⟨hA, hAc, hAz, hAX⟩, hw⟩
 
-/-- `Aᵢ` contains no neighbour of `z`. -/
-theorem wheelSystemA_no_z {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
-    {i : ℕ} : ∀ v ∈ wheelSystemA G z A₀ x i, ¬ G.Adj z v := by
-  classical
-  intro v hv
-  obtain ⟨A, ⟨-, -, hAz, -⟩, hvA⟩ := mem_wheelSystemA hv
-  exact hAz v hvA
-
-/-- No vertex of `Aᵢ` is `Xᵢ`-complete. -/
-theorem not_vertexComplete_of_mem_wheelSystemA {G : SimpleGraph V} {z : V} {A₀ : Set V}
-    {x : ℕ → V} {i : ℕ} :
-    ∀ v ∈ wheelSystemA G z A₀ x i, ¬ VertexComplete G v (wheelSystemX x i) := by
-  classical
-  intro v hv
-  obtain ⟨A, ⟨-, -, -, hAX⟩, hvA⟩ := mem_wheelSystemA hv
-  exact hAX v hvA
-
 /-- `A₀ ⊆ A₁`. The set `A₀` belongs to the family that defines `A₁`, because no vertex of `A₀` is
 adjacent to both `x₀` and `x₁`. -/
 theorem subset_wheelSystemA_one {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
@@ -109,7 +78,7 @@ theorem subset_wheelSystemA_one {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : 
   classical
   refine subset_wheelSystemA Set.Subset.rfl hframe.connectedSet hframe.not_adj ?_
   intro w hw
-  rw [wheelSystemX_one_eq_pair]
+  rw [wheelSystemX_one]
   exact hws.start.2.2 w hw
 
 /-- `A₁` is connected. -/
@@ -307,7 +276,7 @@ private theorem aux [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : �
         intro Y hcard hHyp
         exfalso
         have hYe : Y = ∅ := (Set.ncard_eq_zero (Set.toFinite Y)).mp (Nat.le_zero.mp hcard)
-        exact absurd hYe (Set.nonempty_iff_ne_empty.mp (nonempty_of_heightTwoHypothesis hHyp))
+        exact absurd hYe (Set.ne_empty_iff_nonempty.mpr (nonempty_of_heightTwoHypothesis hHyp))
     | succ n ihn =>
         intro Y hcard hHyp
         exact step Y hHyp (fun Y' hlt hHyp' => ihn Y' (by omega) hHyp')

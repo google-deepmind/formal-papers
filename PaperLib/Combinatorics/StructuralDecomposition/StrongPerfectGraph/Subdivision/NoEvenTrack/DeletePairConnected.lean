@@ -8,15 +8,12 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.RungBranch
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.DeleteEdgeEndsConnected
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.SmallSeparation
-import Mathlib.Combinatorics.SimpleGraph.Connectivity.Finite
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Deleting two vertices that share no branch
@@ -139,11 +136,11 @@ private theorem exists_two_separation_of_not_connected_compl_pair [Finite W]
     have hPle : P.ncard ≤ 2 :=
       (Set.ncard_insert_le c₁ {c₂}).trans (by simp only [Set.ncard_singleton]; omega)
     omega
-  have huR : (u : W) ∈ R := ⟨u.2, SimpleGraph.Reachable.refl u⟩
+  have huR : (u : W) ∈ R := ⟨u.property, SimpleGraph.Reachable.refl u⟩
   have hCne : C.verts ≠ Set.univ := (Set.ne_univ_iff_exists_notMem CV).mpr
-    ⟨(v : W), fun hvC => hvC.elim (fun ⟨_, hr⟩ => huv hr) v.2⟩
+    ⟨(v : W), fun hvC => hvC.elim (fun ⟨_, hr⟩ => huv hr) v.property⟩
   have hDne : D.verts ≠ Set.univ := (Set.ne_univ_iff_exists_notMem DV).mpr
-    ⟨(u : W), fun huD => huD.elim (fun h => h.2 huR) u.2⟩
+    ⟨(u : W), fun huD => huD.elim (fun h => h.2 huR) u.property⟩
   exact ⟨C, D, hunion, hcap, hCne, hDne,
     Or.inr (by simp [P]), Or.inr (by simp [P]), Or.inr (by simp [P]), Or.inr (by simp [P])⟩
 

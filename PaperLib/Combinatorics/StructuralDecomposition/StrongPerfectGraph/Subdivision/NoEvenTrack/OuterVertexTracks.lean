@@ -8,10 +8,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.CleanTrack
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.TrackListFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
@@ -61,9 +60,9 @@ private theorem exists_track_to_s_through_component
   have has : a = s := ha
   rw [has] at hR
   have hP3ne : 0 < P3.length := List.length_pos_of_ne_nil hP3ne_nil
-  have hP30 : P3[0]'hP3ne = γ' := getElem_zero_eq_of_head?_eq_some hP3head hP3ne
+  have hP30 : P3[0]'hP3ne = γ' := getElem_zero_of_head? hP3head hP3ne
   have hP3l : P3[P3.length - 1]'(by omega) = γ :=
-    getElem_length_sub_one_eq_of_getLast?_eq_some hP3last hP3ne
+    getElem_last_of_getLast? hP3last hP3ne
   obtain ⟨n, hn, hpn⟩ := List.mem_iff_getElem.mp hpP3
   have hn0 : 0 < n := by
     rcases Nat.eq_zero_or_pos n with h | h
@@ -79,23 +78,24 @@ private theorem exists_track_to_s_through_component
       have hpγ : p = γ := by
         rw [← hpn, ← hP3l]; exact getElem_eq_of_index_eq P3 h hn (by omega)
       exact hγS (hpγ ▸ hpS)
-  have hSuf : IsTrackFrom (H.deleteEdges X) (trackSlice P3 n (P3.length - 1)) p γ := by
-    have h := isTrackFrom_trackSlice (i := n) (j := P3.length - 1) hP3.1
+  have hSuf : IsTrackFrom (H.deleteEdges X) ((P3.drop n).take (P3.length - 1 - n + 1)) p γ := by
+    have h := isTrackFrom_slice (i := n) (j := P3.length - 1) hP3.1
       (by omega : P3.length - 1 < P3.length) (by omega)
     rwa [hP3l, hpn] at h
-  have hcommon : ∀ z : W, z ∈ (trackSlice P3 n (P3.length - 1)).reverse → z ∈ R.reverse → z = p :=
+  have hcommon : ∀ z : W, z ∈ ((P3.drop n).take (P3.length - 1 - n + 1)).reverse → z ∈ R.reverse →
+      z = p :=
     fun z h1 h2 =>
       hRclean z (List.mem_reverse.mp h2)
-        ⟨mem_of_mem_trackSlice (List.mem_reverse.mp h1), hRS z (List.mem_reverse.mp h2)⟩
+        ⟨mem_of_mem_slice (List.mem_reverse.mp h1), hRS z (List.mem_reverse.mp h2)⟩
   obtain ⟨hW, hWmem⟩ :=
     isTrackFrom_append_tail (H.deleteEdges X)
-      (trackSlice P3 n (P3.length - 1)).reverse R.reverse γ p s
+      ((P3.drop n).take (P3.length - 1 - n + 1)).reverse R.reverse γ p s
       (isTrackFrom_reverse hSuf) (isTrackFrom_reverse hR) hcommon
-  set Wk : List W := (trackSlice P3 n (P3.length - 1)).reverse ++ R.reverse.tail
+  set Wk : List W := ((P3.drop n).take (P3.length - 1 - n + 1)).reverse ++ R.reverse.tail
   have hWne : 0 < Wk.length := List.length_pos_of_ne_nil hW.1.1
-  have hW0 : Wk[0]'hWne = γ := getElem_zero_eq_of_head?_eq_some hW.2.1 hWne
+  have hW0 : Wk[0]'hWne = γ := getElem_zero_of_head? hW.2.1 hWne
   have hWl : Wk[Wk.length - 1]'(by omega) = s :=
-    getElem_length_sub_one_eq_of_getLast?_eq_some hW.2.2 hWne
+    getElem_last_of_getLast? hW.2.2 hWne
   have hWlen : 2 ≤ Wk.length := by
     by_contra hc
     have h1 : Wk.length = 1 := by omega
@@ -106,7 +106,7 @@ private theorem exists_track_to_s_through_component
     intro hz
     rcases hWmem γ' hz with h | h
     · obtain ⟨k, hk, hnk, -, hkγ'⟩ :=
-        (mem_trackSlice_iff (by omega : P3.length - 1 < P3.length) (by omega)).mp
+        (mem_slice_iff _ (by omega) (by omega : P3.length - 1 < P3.length)).mp
           (List.mem_reverse.mp h)
       have hk0 : k = 0 := hP3nd.getElem_inj_iff.mp (by rw [hkγ', hP30])
       omega
@@ -114,7 +114,7 @@ private theorem exists_track_to_s_through_component
   refine ⟨Wk, hW, hWlen, ?_, hγ'W⟩
   intro z hz
   rcases hWmem z hz with h | h
-  · rcases hP3S z (mem_of_mem_trackSlice (List.mem_reverse.mp h)) with h' | rfl | h'
+  · rcases hP3S z (mem_of_mem_slice (List.mem_reverse.mp h)) with h' | rfl | h'
     · exact Or.inl h'
     · exact (hγ'W hz).elim
     · exact Or.inr h'
@@ -175,9 +175,9 @@ theorem false_of_marked_edge_off_track
     subst this
     simpa using hadjγ
   have hPlen : 0 < P.length := List.length_pos_of_ne_nil hP.1.1
-  have hP0 : P[0]'hPlen = u := getElem_zero_eq_of_head?_eq_some hP.2.1 hPlen
+  have hP0 : P[0]'hPlen = u := getElem_zero_of_head? hP.2.1 hPlen
   have hPl : P[P.length - 1]'(by omega) = γ :=
-    getElem_length_sub_one_eq_of_getLast?_eq_some hP.2.2 hPlen
+    getElem_last_of_getLast? hP.2.2 hPlen
   have hPlen2 : 2 ≤ P.length := by
     by_contra hc
     have h1 : P.length = 1 := by omega
@@ -190,13 +190,13 @@ theorem false_of_marked_edge_off_track
     simp only [List.length_append, List.length_cons, List.length_nil]; omega
   have hlen1 : 2 ≤ ([γ, γ'] : List W).length := by simp
   have hE2 : s(u, u') ∈ trackEdges (P.reverse ++ [u']) := by
-    have hlast := getElem_length_sub_one_eq_of_getLast?_eq_some hPr.2.2
+    have hlast := getElem_last_of_getLast? hPr.2.2
       (by simp only [List.length_reverse]; omega)
     have h := last_edge_mem_concat
       (by simp only [List.length_reverse]; omega : 0 < P.reverse.length) u'
     rwa [hlast] at h
   have hE3 : s(s, v) ∈ trackEdges (Wk ++ [v]) := by
-    have hlast := getElem_length_sub_one_eq_of_getLast?_eq_some hW.2.2 (by omega)
+    have hlast := getElem_last_of_getLast? hW.2.2 (by omega)
     have h := last_edge_mem_concat (by omega : 0 < Wk.length) v
     rwa [hlast] at h
   have hE1 : s(γ, γ') ∈ trackEdges ([γ, γ'] : List W) := ⟨0, by simp, by simp⟩
@@ -208,7 +208,8 @@ theorem false_of_marked_edge_off_track
     exact edge_not_mem_of_delete hW.1 (by omega)
   have hd23 : ∀ z : W, z ∈ P.reverse ++ [u'] → z ∈ Wk ++ [v] → z = γ := by
     intro z h2 h3
-    rcases mem_concat_iff.mp h2 with h2 | h2 <;> rcases mem_concat_iff.mp h3 with h3 | h3
+    rw [List.mem_append, List.mem_singleton] at h2 h3
+    rcases h2 with h2 | h2 <;> rcases h3 with h3 | h3
     · exact (hWsub z h3).resolve_right (hPS z (List.mem_reverse.mp h2))
     · exact absurd (h3 ▸ List.mem_reverse.mp h2) hvP
     · exact absurd (h2 ▸ h3) hu'W
@@ -217,14 +218,16 @@ theorem false_of_marked_edge_off_track
     intro z h2 h1
     rcases List.mem_pair.mp h1 with rfl | rfl
     · rfl
-    · rcases mem_concat_iff.mp h2 with h2 | h2
+    · rw [List.mem_append, List.mem_singleton] at h2
+      rcases h2 with h2 | h2
       · exact absurd (List.mem_reverse.mp h2) hγ'P
       · exact absurd h2.symm hu'γ'
   have hd31 : ∀ z : W, z ∈ Wk ++ [v] → z ∈ ([γ, γ'] : List W) → z = γ := by
     intro z h3 h1
     rcases List.mem_pair.mp h1 with rfl | rfl
     · rfl
-    · rcases mem_concat_iff.mp h3 with h3 | h3
+    · rw [List.mem_append, List.mem_singleton] at h3
+      rcases h3 with h3 | h3
       · exact absurd h3 hγ'W
       · exact absurd h3.symm hvγ'
   exact hno_three_tracks ⟨γ, u', v, γ',

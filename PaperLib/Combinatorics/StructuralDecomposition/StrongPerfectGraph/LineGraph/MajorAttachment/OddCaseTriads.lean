@@ -69,7 +69,7 @@ theorem triad_of_nonadjacent_triad
   have hua : u ≠ a := fun h => hnadj (by rw [h]; exact hva.symm)
   have huc : u ≠ c := fun h => hnadj (by rw [h]; exact hvc.symm)
   have hmeet : MeetEdges g₁ g₂ := fun h => h v ⟨hg₁.1.2, hg₂.1.2⟩
-  have form : ∀ f ∈ incidentEdges H u ∩ completeEdges G H K φ Y,
+  have form : ∀ f ∈ H.incidenceSet u ∩ completeEdges G H K φ Y,
       f = s(u, a) ∨ f = s(u, c) := by
     intro f hf
     have identify : ∀ g z, u ≠ z → g = s(v, z) → MeetEdges f g → f = s(u, z) := by
@@ -123,7 +123,7 @@ theorem adjacent_to_complete_end
   obtain ⟨_, _, ⟨g₁, hg₁, _⟩, ⟨g₂, hg₂, _⟩⟩ :=
     triad_facts G n H K φ Y hmin y₁ y₂ Q hQ hQY hy u hu
   have hm : MeetEdges g₁ g₂ := fun h => h u ⟨hg₁.1.2, hg₂.1.2⟩
-  have finish : ∀ g, g ∈ incidentEdges H u →
+  have finish : ∀ g, g ∈ H.incidenceSet u →
       g ∉ completeEdges G H K φ Y → MeetEdges s(a, c) g →
       H.Adj u c ∧ s(u, c) ∉ completeEdges G H K φ Y := by
     intro g hg hgn hm
@@ -145,7 +145,7 @@ theorem opposite_extra_class
     (hdisj : Disjoint (extraEdges G H K φ Y y) (extraEdges G H K φ Y z))
     (hsat : SaturatesLineGraph H (completeEdges G H K φ Y ∪ extraEdges G H K φ Y z))
     {v : Fin n} (hv : v ∈ branchVertices H) {e f : Sym2 (Fin n)}
-    (he : e ∈ incidentEdges H v) (hf : f ∈ incidentEdges H v)
+    (he : e ∈ H.incidenceSet v) (hf : f ∈ H.incidenceSet v)
     (hey : e ∈ extraEdges G H K φ Y y) (hfn : f ∉ completeEdges G H K φ Y)
     (hne : f ≠ e) : f ∈ extraEdges G H K φ Y z := by
   by_contra h

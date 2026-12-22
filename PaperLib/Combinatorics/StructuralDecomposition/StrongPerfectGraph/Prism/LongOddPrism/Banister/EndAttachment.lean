@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
@@ -17,7 +18,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.TwoPathsHole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.Rungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Banister.OptimalSeparation
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.SelectedRungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.OddRungs
 import Mathlib.Tactic.TypeStar
 
@@ -62,8 +62,8 @@ private theorem extended_banister_path
     (hvonly : ∀ z ∈ P, (G.Adj z v ↔ z = b))
     (hdisj : ∀ z ∈ P, z ∉ Q) :
     IsPathFrom G (P ++ [v]) a v ∧ ∀ z ∈ interior (P ++ [v]), z ∈ P.tail := by
-  have hvQ : v ∈ Q := mem_of_getLast?_eq_some hQ.isPathFrom.2.2
-  have hbP : b ∈ P := mem_of_getLast?_eq_some hP.isPathFrom.2.2
+  have hvQ : v ∈ Q := List.mem_of_mem_getLast? hQ.isPathFrom.2.2
+  have hbP : b ∈ P := List.mem_of_mem_getLast? hP.isPathFrom.2.2
   have hvP : v ∉ P := fun hv => hdisj v hv hvQ
   have hvaP : G.Adj v b := ((hvonly b hbP).2 rfl).symm
   have hvotherP : ∀ z ∈ P, z ≠ b → ¬ G.Adj v z := fun z hz hzb hvz =>
@@ -93,7 +93,7 @@ private theorem exists_adj_on_banister
     (hdisj : ∀ z ∈ P, z ∉ Q) :
     ∃ z ∈ Q, G.Adj a z := by
   obtain ⟨a₁, ha₁⟩ := hS.nonempty.1
-  have haP : a ∈ P := mem_of_head?_eq_some hP.isPathFrom.2.1
+  have haP : a ∈ P := List.mem_of_mem_head? hP.isPathFrom.2.1
   have hnoMeet : ∀ p ∈ P.tail, ∀ q ∈ Q.dropLast, p ≠ q := fun p hp q hq hpq =>
     hnolink (Or.inl ⟨p, hp, hpq ▸ hq⟩)
   have hnoEdge := halves_anticomplete_of_not_linked hnolink
@@ -179,17 +179,17 @@ private theorem path_via_rung
     (hP : IsBanister G A C B a P b) (hQ : IsBanister G A C B r Q v)
     (hU : IsRungOfStrip G A C B a₁ U d) (hav : ¬ G.Adj a v) (hab : a ≠ v) :
     IsPathFrom G (a :: (U ++ [v])) a v ∧ ∀ y ∈ interior (a :: (U ++ [v])), y ∈ U := by
-  have haU : a ∉ U := fun haU => hP.isLeftStar.notMem (rung_mem_strip hU a haU)
-  have hvU : v ∉ U := fun hvU => hQ.isRightStar.notMem (rung_mem_strip hU v hvU)
+  have haU : a ∉ U := fun haU => hP.isLeftStar.notMem (IsRungOfStrip.mem_strip hU a haU)
+  have hvU : v ∉ U := fun hvU => hQ.isRightStar.notMem (IsRungOfStrip.mem_strip hU v hvU)
   have haotherU : ∀ y ∈ U, y ≠ a₁ → ¬ G.Adj a y := by
     intro y hy hya₁
-    rcases rung_mem_strip hU y hy with (hyA | hyB) | hyC
+    rcases IsRungOfStrip.mem_strip hU y hy with (hyA | hyB) | hyC
     · exact absurd (hU.eq_left y hy hyA) hya₁
     · exact hP.isLeftStar.anticomplete y (Or.inl hyB)
     · exact hP.isLeftStar.anticomplete y (Or.inr hyC)
   have hvotherU : ∀ y ∈ U, y ≠ d → ¬ G.Adj v y := by
     intro y hy hyd
-    rcases rung_mem_strip hU y hy with (hyA | hyB) | hyC
+    rcases IsRungOfStrip.mem_strip hU y hy with (hyA | hyB) | hyC
     · exact hQ.isRightStar.anticomplete y (Or.inl hyA)
     · exact absurd (hU.eq_right y hy hyB) hyd
     · exact hQ.isRightStar.anticomplete y (Or.inr hyC)
@@ -221,7 +221,7 @@ private theorem eq_left_end_of_adj_on_banister
       ∃ p ∈ P.tail, ∃ q ∈ Q.dropLast, G.Adj p q))
     {z : V} (hzQ : z ∈ Q) (haz : G.Adj a z) : z = r := by
   obtain ⟨a₁, ha₁⟩ := hS.nonempty.1
-  have hvQ : v ∈ Q := mem_of_getLast?_eq_some hQ.isPathFrom.2.2
+  have hvQ : v ∈ Q := List.mem_of_mem_getLast? hQ.isPathFrom.2.2
   have hnoMeet : ∀ p ∈ P.tail, ∀ q ∈ Q.dropLast, p ≠ q := fun p hp q hq hpq =>
     hnolink (Or.inl ⟨p, hp, hpq ▸ hq⟩)
   have hnoEdge := halves_anticomplete_of_not_linked hnolink
@@ -270,8 +270,9 @@ private theorem eq_left_end_of_adj_on_banister
     omega
   obtain ⟨hhole₃, hhlen₃⟩ := odd_hole_of_two_paths hM hP₃ hMlen3 hP₃len
     (fun q hq hqP => hQ.notMem q ((mem_interior_iff_of_pathFrom hQ.isPathFrom).1 (hMintQ q hq)).1
-      (rung_mem_strip hU q (hP₃int q hqP)))
-    (fun q hq y hy => hQ.interior_anticomplete (hMintQ q hq) (rung_mem_strip hU y (hP₃int y hy)))
+      (IsRungOfStrip.mem_strip hU q (hP₃int q hqP)))
+    (fun q hq y hy =>
+        hQ.interior_anticomplete (hMintQ q hq) (IsRungOfStrip.mem_strip hU y (hP₃int y hy)))
   have he₁ := hG.even_of_isHoleList hhole₁
   have he₃ := hG.even_of_isHoleList hhole₃
   rw [hhlen₁] at he₁

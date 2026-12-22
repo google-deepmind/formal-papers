@@ -38,18 +38,6 @@ namespace PaperLib.PerfectGraph
 
 variable {W : Type*}
 
-/-- A bipartite graph has no triangle. -/
-theorem bipartite_no_triangle {H : SimpleGraph W} (hbip : H.IsBipartite) {x y z : W}
-    (h1 : H.Adj x y) (h2 : H.Adj x z) (h3 : H.Adj y z) : False := by
-  obtain ⟨col⟩ := hbip
-  have v1 := (col x).isLt
-  have v2 := (col y).isLt
-  have v3 := (col z).isLt
-  have n1 : ((col x : ℕ)) ≠ ((col y : ℕ)) := fun h => col.valid h1 (Fin.val_injective h)
-  have n2 : ((col x : ℕ)) ≠ ((col z : ℕ)) := fun h => col.valid h2 (Fin.val_injective h)
-  have n3 : ((col y : ℕ)) ≠ ((col z : ℕ)) := fun h => col.valid h3 (Fin.val_injective h)
-  omega
-
 /-- The index computation behind the cross track. The hypothesis `hcase` lists the two possible
 degenerate four-cycles that remain after excluding triangles. The first would make `R` the edge
 between the first vertices of `P` and `Q`, which is excluded. The second forces `t = 2`, `i = m - 2`

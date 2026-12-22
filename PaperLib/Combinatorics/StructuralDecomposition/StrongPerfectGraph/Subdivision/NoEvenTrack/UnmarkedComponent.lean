@@ -8,14 +8,13 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.NoCrossTrack
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.DeleteEdgeEndsConnected
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A large component with no edges of `X`
@@ -77,10 +76,10 @@ private theorem no_branch_two_neighbours [Finite W] (H : SimpleGraph W)
   have hik : i ≠ k := by
     intro h
     exact hac (hia.symm.trans ((getElem_eq_of_index_eq (T u v) h hi hk).trans hkc))
-  have hjint : (T u v)[j]'hj ∈ trackInterior (T u v) := by
-    apply (mem_trackInterior_iff _ _).mpr
+  have hjint : (T u v)[j]'hj ∈ interior (T u v) := by
+    apply (mem_interior_iff_exists_getElem_succ _ _).mpr
     exact ⟨j - 1, by omega, getElem_eq_of_index_eq _ (by omega) _ _⟩
-  have hbint : b ∈ trackInterior (T u v) := hjb ▸ hjint
+  have hbint : b ∈ interior (T u v) := hjb ▸ hjint
   exact hS.new u v huv b hbint ((branch_eq_range hJ hS) ▸ hb)
 
 /-- If some branch-vertex of a cyclically 3-connected graph `H` has two edges not in `X`, then some
@@ -92,7 +91,7 @@ theorem exists_component [Finite W] (H : SimpleGraph W) (hc3 : CyclicallyThreeCo
       (¬ ∃ q : List W, IsBranch H q ∧ A ⊆ {v | v ∈ q}) ∧
       (∀ u ∈ A, ∀ v ∉ A, H.Adj u v → s(u, v) ∈ X) := by
   classical
-  have hex : ∃ b ∈ branchVertices H, ¬ (incidentEdges H b \ X).Subsingleton := by
+  have hex : ∃ b ∈ branchVertices H, ¬ (H.incidenceSet b \ X).Subsingleton := by
     simpa only [SaturatesLineGraph, not_forall, exists_prop] using hnotsat
   obtain ⟨b, hb, hbad⟩ := hex
   obtain ⟨e, he, f, hf, hef⟩ := Set.not_subsingleton_iff.mp hbad

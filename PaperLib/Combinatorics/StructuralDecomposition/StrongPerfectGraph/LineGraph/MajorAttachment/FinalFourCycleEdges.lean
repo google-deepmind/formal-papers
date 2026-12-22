@@ -46,8 +46,8 @@ private theorem internal_edge_misses_ends
     (hB : IsTrackFrom H B a b) (i : ℕ) (hi : 1 ≤ i) (hi' : i + 2 < B.length) :
     a ∉ s(B[i]'(by omega), B[i + 1]'(by omega)) ∧
       b ∉ s(B[i]'(by omega), B[i + 1]'(by omega)) := by
-  have h0 := head_getElem hB.head?_eq (show 0 < B.length by omega)
-  have hl := last_getElem hB.getLast?_eq (show 0 < B.length by omega)
+  have h0 := getElem_zero_of_head? hB.head?_eq (show 0 < B.length by omega)
+  have hl := getElem_last_of_getLast? hB.getLast?_eq (show 0 < B.length by omega)
   constructor
   · intro hm
     rcases Sym2.mem_iff.mp hm with h | h
@@ -111,7 +111,7 @@ theorem four_cycle_complete_edges_or_short_diagonals
     (completeEdges G H K φ Y ⊆
       ({s(b, b₂), s(b₂, b₁), s(b₁, b₃), s(b₃, b)} : Set (Sym2 (Fin n))) ∧
       (completeEdges G H K φ Y).ncard ≤ 3) ∨
-    (trackLength C₁ = 2 ∧ trackLength C₄ = 2) := by
+    (pathLength C₁ = 2 ∧ pathLength C₄ = 2) := by
   classical
   have hX30 : s(b₃, b) ∈ completeEdges G H K φ Y := by rwa [Sym2.eq_swap]
   have hX12 : s(b₁, b₂) ∈ completeEdges G H K φ Y := by rwa [Sym2.eq_swap]
@@ -148,12 +148,12 @@ theorem four_cycle_complete_edges_or_short_diagonals
     have hint₁ := internal_edge_not_complete_diff h8 hD.track₁ hb₂C₁ hX₂ hterm₁
     have hint₄ := internal_edge_not_complete_diff h8 hD.track₄ hbC₄
       (by rwa [Sym2.eq_swap]) hterm₄
-    have hmiss₁ : ∀ w ∈ trackInterior C₁, w ∉ s(b, b₃) := by
+    have hmiss₁ : ∀ w ∈ interior C₁, w ∉ s(b, b₃) := by
       intro w hw he
       rcases Sym2.mem_iff.mp he with h | h
       · exact (interior_ne_ends hD.track₁ hw).1 h
       · exact (hD.avoids₁ w (interior_subset hw)).2 h
-    have hmiss₄ : ∀ w ∈ trackInterior C₄, w ∉ s(b, b₃) := by
+    have hmiss₄ : ∀ w ∈ interior C₄, w ∉ s(b, b₃) := by
       intro w hw he
       rcases Sym2.mem_iff.mp he with h | h
       · exact (hD.avoids₄ w (interior_subset hw)).1 h

@@ -61,7 +61,7 @@ private theorem adj_left_end_of_complete_dropLast
     have hh := hlastW
     rw [List.getLast?_eq_some_getLast hwne] at hh
     exact Option.some.inj hh
-  have hlastw : last ∈ w := mem_of_getLast?_eq_some hlastW
+  have hlastw : last ∈ w := List.mem_of_mem_getLast? hlastW
   have hW'mem : ∀ z, z ∈ w.dropLast ↔ (z ∈ w ∧ z ≠ last) := fun z => by
     rw [mem_dropLast_iff hwnodup hwne, hlastEq]
   by_contra hnadj
@@ -89,7 +89,7 @@ private theorem adj_left_end_of_complete_dropLast
     glue_hole hanti hone hdisj hcross
       (by simp only [List.length_cons, List.length_nil]; omega)
   have hev := hG.even_of_isHoleList_compl hhole
-  simp only [holeLength, List.length_append, List.length_cons, List.length_nil] at hev
+  simp only [List.length_append, List.length_cons, List.length_nil] at hev
   obtain ⟨kk, hkk⟩ := hodd
   rw [Nat.even_iff] at hev
   omega
@@ -149,7 +149,7 @@ theorem trajectoryConclusion_of_no_complete_vertex [Finite V]
     exact Option.some.inj hh
   have hW'mem : ∀ z, z ∈ w.dropLast ↔ (z ∈ w ∧ z ≠ last) := fun z => by
     rw [mem_dropLast_iff hwnodup hwne, hlastEq]
-  have hbP : b ∈ R := mem_of_getLast?_eq_some hR.isPathFrom.2.2
+  have hbP : b ∈ R := List.mem_of_mem_getLast? hR.isPathFrom.2.2
   have hRpos : 0 < R.length := path_length_pos hR.isPathFrom.1
   have hR0 : R[0]'hRpos = a := getElem_zero_of_head? hR.isPathFrom.2.1 hRpos
   have hRb : R[R.length - 1]'(by omega) = b := getElem_last_of_getLast? hR.isPathFrom.2.2 hRpos

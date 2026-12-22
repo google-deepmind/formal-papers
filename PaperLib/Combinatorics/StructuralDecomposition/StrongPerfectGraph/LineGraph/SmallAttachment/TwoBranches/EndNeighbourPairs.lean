@@ -9,7 +9,6 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoBranches.DistinctBranches
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoBranches.AdjacentNeighbourPairs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoBranches.TriangleLinks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoBranches.UniqueNeighbourOutcome
@@ -57,7 +56,7 @@ private theorem first_attachment_iff
     (hX₁ : edgeAttachments φ (F \ {p₂}) ⊆ trackEdges q₁)
     (hX₂ : edgeAttachments φ (F \ {p₁}) ⊆ trackEdges q₂)
     (e : H.edgeSet) :
-    e.1 ∈ edgeAttachments φ (F \ {p₂}) ↔ G.Adj p₁ (↑(φ e) : V) := by
+    e.val ∈ edgeAttachments φ (F \ {p₂}) ↔ G.Adj p₁ (↑(φ e) : V) := by
   constructor
   · rintro ⟨_, hyK, x, hx, hyx⟩
     rcases adjacent_vertex_is_end h hq₁ hq₂ hX₁ hX₂ hx.1 hyK hyx.symm with hxp | hxp
@@ -66,8 +65,8 @@ private theorem first_attachment_iff
   · intro hpy
     have hpF : p₁ ∈ F := by
       rw [← h.vertexSet_eq]
-      exact mem_of_head?_eq_some h.isPathFrom.head?_eq
-    exact ⟨e.2, (φ e).2, p₁, ⟨hpF, IsNonlocalAttachmentPath.ends_ne h⟩, hpy.symm⟩
+      exact List.mem_of_mem_head? h.isPathFrom.head?_eq
+    exact ⟨e.property, (φ e).property, p₁, ⟨hpF, IsNonlocalAttachmentPath.ends_ne h⟩, hpy.symm⟩
 
 private theorem no_link_with_two_nonneighbors (hG : IsBerge G) {r a b c : V}
     (hlink : VertexCanBeLinkedOntoTriangle G r a b c)
@@ -86,22 +85,22 @@ private theorem not_unique_neighbor
     (hX₁ : edgeAttachments φ (F \ {p₂}) ⊆ trackEdges q₁)
     (hX₂ : edgeAttachments φ (F \ {p₁}) ⊆ trackEdges q₂)
     (hstar : ∀ c ∈ branchVertices H,
-      edgeAttachments φ (F \ {p₂}) ⊆ incidentEdges H c →
+      edgeAttachments φ (F \ {p₂}) ⊆ H.incidenceSet c →
       PathAttachmentOutcome G n H K φ N P p₁ p₂)
     {r : V} (hrK : r ∈ K) (hpr : G.Adj p₁ r)
     (hunique : ∀ y ∈ K, G.Adj p₁ y → y = r) : False := by
   let e := φ.symm ⟨r, hrK⟩
   have her : (↑(φ e) : V) = r := congrArg Subtype.val (φ.apply_symm_apply ⟨r, hrK⟩)
-  by_cases hend : ∃ c ∈ branchVertices H, c ∈ e.1
+  by_cases hend : ∃ c ∈ branchVertices H, c ∈ e.val
   · obtain ⟨c, hc, hce⟩ := hend
-    have hinc : edgeAttachments φ (F \ {p₂}) ⊆ incidentEdges H c := by
+    have hinc : edgeAttachments φ (F \ {p₂}) ⊆ H.incidenceSet c := by
       rintro d ⟨hd, hdatt⟩
       have hpd := (first_attachment_iff h hq₁ hq₂ hX₁ hX₂ ⟨d, hd⟩).mp ⟨hd, hdatt⟩
-      have hde : d = e.1 := congrArg (fun e : H.edgeSet => e.1)
-        (φ.injective (Subtype.ext ((hunique _ (φ ⟨d, hd⟩).2 hpd).trans her.symm)))
+      have hde : d = e.val := congrArg (fun e : H.edgeSet => e.val)
+        (φ.injective (Subtype.ext ((hunique _ (φ ⟨d, hd⟩).property hpd).trans her.symm)))
       exact ⟨hd, hde.symm ▸ hce⟩
     exact not_outcome_of_unique_neighbor h hunique (hstar c hc hinc)
-  · have hint : ∀ c ∈ branchVertices H, c ∉ (φ.symm ⟨r, hrK⟩).1 := by
+  · have hint : ∀ c ∈ branchVertices H, c ∉ (φ.symm ⟨r, hrK⟩).val := by
       intro c hc hce
       exact hend ⟨c, hc, hce⟩
     obtain ⟨a, b, c, hlink, ha, hb⟩ :=
@@ -137,8 +136,8 @@ private theorem pair_of_adjacent_neighbors
   let f := φ.symm ⟨b, hbK⟩
   have hea : (↑(φ e) : V) = a := congrArg Subtype.val (φ.apply_symm_apply ⟨a, haK⟩)
   have hfb : (↑(φ f) : V) = b := congrArg Subtype.val (φ.apply_symm_apply ⟨b, hbK⟩)
-  have heA : e.1 ∈ A := (first_attachment_iff h hq₁ hq₂ hX₁ hX₂ e).mpr (hea.symm ▸ hpa)
-  have hfA : f.1 ∈ A := (first_attachment_iff h hq₁ hq₂ hX₁ hX₂ f).mpr (hfb.symm ▸ hpb)
+  have heA : e.val ∈ A := (first_attachment_iff h hq₁ hq₂ hX₁ hX₂ e).mpr (hea.symm ▸ hpa)
+  have hfA : f.val ∈ A := (first_attachment_iff h hq₁ hq₂ hX₁ hX₂ f).mpr (hfb.symm ▸ hpb)
   have hAE : A ⊆ H.edgeSet := by rintro d ⟨hd, _⟩; exact hd
   have hmeet : ∀ d ∈ A, ∀ g ∈ A, ¬ DisjointEdges d g := by
     intro d hd g hg
@@ -152,22 +151,22 @@ private theorem pair_of_adjacent_neighbors
         intro hv
         exact hdg (congrArg Subtype.val (φ.injective (Subtype.ext hv)))
       have hadj : H.lineGraph.Adj ⟨d, hAE hd⟩ ⟨g, hAE hg⟩ :=
-        φ.map_rel_iff.mp (hclique _ (φ ⟨d, hAE hd⟩).2 _ (φ ⟨g, hAE hg⟩).2 hpd hpg hne)
+        φ.map_rel_iff.mp (hclique _ (φ ⟨d, hAE hd⟩).property _ (φ ⟨g, hAE hg⟩).property hpd hpg hne)
       obtain ⟨_, c, hcd, hcg⟩ := SimpleGraph.lineGraph_adj_iff_exists.mp hadj
       exact fun hn => hn c ⟨hcd, hcg⟩
-  obtain ⟨c, hc⟩ := exists_common_vertex h.isBipartite A hAE ⟨e.1, heA⟩ hmeet
-  have hef : e.1 ≠ f.1 := by
+  obtain ⟨c, hc⟩ := exists_common_vertex h.isBipartite A hAE ⟨e.val, heA⟩ hmeet
+  have hef : e.val ≠ f.val := by
     intro hef
     exact hab (hea.symm.trans ((congrArg (fun d : H.edgeSet => (↑(φ d) : V))
       (Subtype.ext hef)).trans hfb))
   have hint := internal_of_two_edges hq₁.1.2.1 (hX₁ heA) (hX₁ hfA) hef (hc _ heA) (hc _ hfA)
-  have hstar : incidentEdges H c = {e.1, f.1} := by
-    have hsub : ({e.1, f.1} : Set (Sym2 (Fin n))) ⊆ incidentEdges H c := by
+  have hstar : H.incidenceSet c = {e.val, f.val} := by
+    have hsub : ({e.val, f.val} : Set (Sym2 (Fin n))) ⊆ H.incidenceSet c := by
       rintro d (rfl | rfl)
-      · exact ⟨e.2, hc _ heA⟩
-      · exact ⟨f.2, hc _ hfA⟩
+      · exact ⟨e.property, hc _ heA⟩
+      · exact ⟨f.property, hc _ hfA⟩
     apply (Set.eq_of_subset_of_ncard_le hsub ?_ (Set.toFinite _)).symm
-    rw [incidentEdges_ncard, Set.ncard_pair hef]
+    rw [incidenceSet_ncard, Set.ncard_pair hef]
     have hn := hq₁.2.1 c hint
     rw [mem_branchVertices_iff] at hn
     omega
@@ -177,14 +176,14 @@ private theorem pair_of_adjacent_neighbors
   · intro hpy
     let d := φ.symm ⟨y, hyK⟩
     have hdy : (↑(φ d) : V) = y := congrArg Subtype.val (φ.apply_symm_apply ⟨y, hyK⟩)
-    have hdA : d.1 ∈ A := (first_attachment_iff h hq₁ hq₂ hX₁ hX₂ d).mpr (hdy.symm ▸ hpy)
-    have hdstar : d.1 ∈ incidentEdges H c := ⟨d.2, hc _ hdA⟩
+    have hdA : d.val ∈ A := (first_attachment_iff h hq₁ hq₂ hX₁ hX₂ d).mpr (hdy.symm ▸ hpy)
+    have hdstar : d.val ∈ H.incidenceSet c := ⟨d.property, hc _ hdA⟩
     rw [hstar] at hdstar
     rcases hdstar with hde | hdf
     · exact Or.inl (hdy.symm.trans ((congrArg (fun t : H.edgeSet => (↑(φ t) : V))
         (Subtype.ext hde)).trans hea))
     · exact Or.inr (hdy.symm.trans ((congrArg (fun t : H.edgeSet => (↑(φ t) : V))
-        (Subtype.ext (show d.1 = f.1 from hdf))).trans hfb))
+        (Subtype.ext (show d.val = f.val from hdf))).trans hfb))
   · rintro (rfl | rfl)
     · exact hpa
     · exact hpb
@@ -196,7 +195,7 @@ private theorem first_end_pair
     (hX₁ : edgeAttachments φ (F \ {p₂}) ⊆ trackEdges q₁)
     (hX₂ : edgeAttachments φ (F \ {p₁}) ⊆ trackEdges q₂)
     (hstar : ∀ c ∈ branchVertices H,
-      edgeAttachments φ (F \ {p₂}) ⊆ incidentEdges H c →
+      edgeAttachments φ (F \ {p₂}) ⊆ H.incidenceSet c →
       PathAttachmentOutcome G n H K φ N P p₁ p₂) :
     TwoAdjacentNeighbors G K p₁ := by
   obtain ⟨a, haK, hpa⟩ := first_end_has_neighbor h hq₂ hX₂
@@ -220,10 +219,10 @@ theorem pathAttachmentOutcome_of_branches_of_star_cases
     (hX₁ : edgeAttachments φ (F \ {p₂}) ⊆ trackEdges q₁)
     (hX₂ : edgeAttachments φ (F \ {p₁}) ⊆ trackEdges q₂)
     (hstar₁ : ∀ c ∈ branchVertices H,
-      edgeAttachments φ (F \ {p₂}) ⊆ incidentEdges H c →
+      edgeAttachments φ (F \ {p₂}) ⊆ H.incidenceSet c →
       PathAttachmentOutcome G n H K φ N P p₁ p₂)
     (hstar₂ : ∀ c ∈ branchVertices H,
-      edgeAttachments φ (F \ {p₁}) ⊆ incidentEdges H c →
+      edgeAttachments φ (F \ {p₁}) ⊆ H.incidenceSet c →
       PathAttachmentOutcome G n H K φ N P.reverse p₂ p₁) :
     PathAttachmentOutcome G n H K φ N P p₁ p₂ := by
   have hpair₁ := first_end_pair h hq₁ hq₂ hX₁ hX₂ hstar₁

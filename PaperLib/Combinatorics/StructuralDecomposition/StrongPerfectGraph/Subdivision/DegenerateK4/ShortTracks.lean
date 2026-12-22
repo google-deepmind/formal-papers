@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
 
@@ -45,7 +46,7 @@ theorem short_track_of_mem_trackEdges {D : SimpleGraph X}
     (hι : Function.Injective ι)
     (htrack : ∀ u v : Fin 4, u ≠ v → IsTrackFrom D (T u v) (ι u) (ι v))
     (hrev : ∀ u v : Fin 4, u ≠ v → T v u = (T u v).reverse)
-    (hnew : ∀ u v : Fin 4, u ≠ v → ∀ w ∈ trackInterior (T u v), w ∉ Set.range ι)
+    (hnew : ∀ u v : Fin 4, u ≠ v → ∀ w ∈ interior (T u v), w ∉ Set.range ι)
     {p q u v : Fin 4} (huv : u ≠ v) (hmem : s(ι p, ι q) ∈ trackEdges (T u v)) :
     (T p q).length = 2 := by
   obtain ⟨i, hi, heq⟩ := hmem
@@ -80,7 +81,7 @@ theorem adj_branch_forces_short_track {D : SimpleGraph X}
       IsTrackFrom D (T u v) (ι u) (ι v))
     (hrev : ∀ u v : Fin 4, (⊤ : SimpleGraph (Fin 4)).Adj u v → T v u = (T u v).reverse)
     (hnew : ∀ u v : Fin 4, (⊤ : SimpleGraph (Fin 4)).Adj u v →
-      ∀ w ∈ trackInterior (T u v), w ∉ Set.range ι)
+      ∀ w ∈ interior (T u v), w ∉ Set.range ι)
     (hedges : D.edgeSet =
       ⋃ (u : Fin 4) (v : Fin 4) (_ : (⊤ : SimpleGraph (Fin 4)).Adj u v), trackEdges (T u v))
     {p q : Fin 4} (hadj : D.Adj (ι p) (ι q)) :

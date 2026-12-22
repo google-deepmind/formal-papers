@@ -167,8 +167,8 @@ private theorem false_of_middle_adj_one_side (hG : InF8 G) (C : List V) (Y : Set
   have ⟨⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
   obtain ⟨hab, -, -, hza, -, hzonly⟩ := hnb
   obtain ⟨-, -, -, hc2f, -, hc2only⟩ := hnbc
-  have haQ : a ∈ Q := mem_of_getLast?_eq_some hQ.2.2
-  have hfQ : f ∈ Q := mem_of_head?_eq_some hQ.2.1
+  have haQ : a ∈ Q := List.mem_of_mem_getLast? hQ.2.2
+  have hfQ : f ∈ Q := List.mem_of_mem_head? hQ.2.1
   have hQ2 : 2 ≤ pathLength Q := by
     obtain ⟨r, hr⟩ := hQeven
     omega
@@ -282,14 +282,14 @@ arc from `c₁` to `x₁`. -/
 private theorem false_of_middle_adj_shared_end [Finite V] (hG : InF8 G) (C : List V) (Y : Set V)
     (hw : IsWheel G C Y)
     (x₀ z x₁ c₁ c₂ c₃ y : V) (k d : ℕ)
-    (hd2 : 2 ≤ d) (hdn : d + 2 ≤ C.length)
+    (hdn : d + 2 ≤ C.length)
     (hzC : z ∈ C) (hc2C : c₂ ∈ C) (hzc2 : z ≠ c₂)
-    (p0 : C[(k + 0) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_holeLength; omega)) = x₀)
-    (p1 : C[(k + 1) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_holeLength; omega)) = z)
-    (p2 : C[(k + 2) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_holeLength; omega)) = x₁)
-    (pd : C[(k + d) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_holeLength; omega)) = c₁)
-    (pd1 : C[(k + (d + 1)) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_holeLength; omega)) = c₂)
-    (pd2 : C[(k + (d + 2)) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_holeLength; omega)) = c₃)
+    (p0 : C[(k + 0) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_length; omega)) = x₀)
+    (p1 : C[(k + 1) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_length; omega)) = z)
+    (p2 : C[(k + 2) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_length; omega)) = x₁)
+    (pd : C[(k + d) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_length; omega)) = c₁)
+    (pd1 : C[(k + (d + 1)) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_length; omega)) = c₂)
+    (pd2 : C[(k + (d + 2)) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_length; omega)) = c₃)
     (hzY : VertexComplete G z Y) (h1Y : VertexComplete G x₁ Y)
     (hc1Y : VertexComplete G c₁ Y) (hc2Y : VertexComplete G c₂ Y)
     (hnb : IsRimNeighbours G C z x₀ x₁) (hnbc : IsRimNeighbours G C c₂ c₁ c₃)
@@ -302,7 +302,7 @@ private theorem false_of_middle_adj_shared_end [Finite V] (hG : InF8 G) (C : Lis
   classical
   have ⟨⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
   have hC := hw.isHoleList
-  have hn6 : 6 ≤ C.length := hw.six_le_holeLength
+  have hn6 : 6 ≤ C.length := hw.six_le_length
   have hn : 0 < C.length := by omega
   have hmod : (k + 0) % C.length = (k + (d + 2)) % C.length :=
     hC.2.1.getElem_inj_iff.mp (p0.trans (hx0c3.trans pd2.symm))
@@ -323,8 +323,8 @@ private theorem false_of_middle_adj_shared_end [Finite V] (hG : InF8 G) (C : Lis
   have hA0even : Even (pathLength A0) :=
     even_length_arc_without_complete_edge hBerge hC hw.notMem hw.anticonnected A0 (k + 2)
       (List.take_prefix _ _) x₁ c₁ hA0from h1Y hc1Y z hzC hzY
-      (fun he => hzA (he ▸ mem_of_head?_eq_some hA0from.2.1))
-      (fun he => hzA (he ▸ mem_of_getLast?_eq_some hA0from.2.2)) hempty
+      (fun he => hzA (he ▸ List.mem_of_mem_head? hA0from.2.1))
+      (fun he => hzA (he ▸ List.mem_of_mem_getLast? hA0from.2.2)) hempty
   refine false_of_middle_adj_one_side hG C Y hw.notMem hw.nonempty hw.anticonnected
     x₁ z x₀ c₃ c₂ c₁ y A0.reverse (isPathFrom_reverse hA0from)
     (fun v hv => hA0sub v (List.mem_reverse.mp hv)) ?_ ?_
@@ -334,7 +334,7 @@ private theorem false_of_middle_adj_shared_end [Finite V] (hG : InF8 G) (C : Lis
     hyz hyC hyY hyNC hyc2
   · rwa [pathLength_reverse]
   · rw [pathLength_reverse, pathLength.eq_1, hA0len]; omega
-  · exact fun he => hc3A (he ▸ mem_of_head?_eq_some hA0from.2.1)
+  · exact fun he => hc3A (he ▸ List.mem_of_mem_head? hA0from.2.1)
   · rw [← p2, ← pd]
     exact cyclic_getElem_ne hC.2.1 hn k 2 d
       (by rw [mod_eq_ite_of_le (by omega), mod_eq_ite_of_le (by omega)]; split_ifs <;> omega)
@@ -357,12 +357,12 @@ private theorem false_of_middle_adj_disjoint_end [Finite V] (hG : InF8 G) (C : L
     (x₀ z x₁ c₁ c₂ c₃ y : V) (k d : ℕ)
     (hd2 : 2 ≤ d) (hdn : d + 2 ≤ C.length)
     (hzC : z ∈ C) (hc2C : c₂ ∈ C) (hzc2 : z ≠ c₂)
-    (p0 : C[(k + 0) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_holeLength; omega)) = x₀)
-    (p1 : C[(k + 1) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_holeLength; omega)) = z)
-    (p2 : C[(k + 2) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_holeLength; omega)) = x₁)
-    (pd : C[(k + d) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_holeLength; omega)) = c₁)
-    (pd1 : C[(k + (d + 1)) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_holeLength; omega)) = c₂)
-    (pd2 : C[(k + (d + 2)) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_holeLength; omega)) = c₃)
+    (p0 : C[(k + 0) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_length; omega)) = x₀)
+    (p1 : C[(k + 1) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_length; omega)) = z)
+    (p2 : C[(k + 2) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_length; omega)) = x₁)
+    (pd : C[(k + d) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_length; omega)) = c₁)
+    (pd1 : C[(k + (d + 1)) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_length; omega)) = c₂)
+    (pd2 : C[(k + (d + 2)) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_length; omega)) = c₃)
     (h0Y : VertexComplete G x₀ Y) (hzY : VertexComplete G z Y)
     (hc2Y : VertexComplete G c₂ Y) (hc3Y : VertexComplete G c₃ Y)
     (hnb : IsRimNeighbours G C z x₀ x₁) (hnbc : IsRimNeighbours G C c₂ c₁ c₃)
@@ -375,7 +375,7 @@ private theorem false_of_middle_adj_disjoint_end [Finite V] (hG : InF8 G) (C : L
   classical
   have ⟨⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
   have hC := hw.isHoleList
-  have hn6 : 6 ≤ C.length := hw.six_le_holeLength
+  have hn6 : 6 ≤ C.length := hw.six_le_length
   have hn : 0 < C.length := by omega
   have hlt : d + 2 < C.length := by
     rcases Nat.lt_or_ge (d + 2) C.length with h | h
@@ -432,14 +432,14 @@ private theorem false_of_middle_adj_disjoint_end [Finite V] (hG : InF8 G) (C : L
   have hA0even : Even (pathLength A0) :=
     even_length_arc_without_complete_edge hBerge hC hw.notMem hw.anticonnected A0 (k + (d + 2))
       (List.take_prefix _ _) c₃ x₀ hA0from hc3Y h0Y z hzC hzY
-      (fun he => hzA (he ▸ mem_of_head?_eq_some hA0from.2.1))
-      (fun he => hzA (he ▸ mem_of_getLast?_eq_some hA0from.2.2)) hempty
+      (fun he => hzA (he ▸ List.mem_of_mem_head? hA0from.2.1))
+      (fun he => hzA (he ▸ List.mem_of_mem_getLast? hA0from.2.2)) hempty
   refine false_of_middle_adj_one_side hG C Y hw.notMem hw.nonempty hw.anticonnected
     x₀ z x₁ c₁ c₂ c₃ y A0 hA0from hA0sub hA0even ?_ hzA hx1A hc1A hc2A
     hnb (isRimNeighbours_symm hnbc) ?_ hx0c3 ?_ hzc2
     hzC hc2C h0Y hzY hc2Y hc3Y hexh hnone hyz hyC hyY hyNC hyc2
   · rw [pathLength.eq_1, hA0len]; omega
-  · exact fun he => hc1A (he ▸ mem_of_getLast?_eq_some hA0from.2.2)
+  · exact fun he => hc1A (he ▸ List.mem_of_mem_getLast? hA0from.2.2)
   · rw [← pd1, ← p2]
     exact cyclic_getElem_ne hC.2.1 hn k (d + 1) 2
       (by rw [mod_eq_ite_of_le (by omega), mod_eq_ite_of_le (by omega)]; split_ifs <;> omega)
@@ -468,7 +468,7 @@ theorem not_adj_second_vertex_middle [Finite V] (hG : InF8 G) (C : List V) (Y : 
   intro hyc2
   have hw : IsWheel G C Y := hopt.1
   have hC : IsHoleList G C := hw.isHoleList
-  have hn6 : 6 ≤ C.length := hw.six_le_holeLength
+  have hn6 : 6 ≤ C.length := hw.six_le_length
   have hn : 0 < C.length := by omega
   obtain ⟨_, hzC, _, -⟩ := hole_triple hC ⟨k, hpre1⟩
   obtain ⟨_, hc2C, _, -⟩ := hole_triple hC ⟨k + d, hpre2⟩
@@ -489,7 +489,7 @@ theorem not_adj_second_vertex_middle [Finite V] (hG : InF8 G) (C : List V) (Y : 
     exact cyclic_getElem_ne hC.2.1 hn k 1 (d + 1)
       (by rw [mod_eq_ite_of_le (by omega), mod_eq_ite_of_le (by omega)]; split_ifs <;> omega)
   by_cases hx0c3 : x₀ = c₃
-  · exact false_of_middle_adj_shared_end hG C Y hw x₀ z x₁ c₁ c₂ c₃ y k d hd2 hdn hzC hc2C hzc2
+  · exact false_of_middle_adj_shared_end hG C Y hw x₀ z x₁ c₁ c₂ c₃ y k d hdn hzC hc2C hzc2
       p0 p1 p2 pd pd1 pd2 hzY h1Y hc1Y hc2Y hnb hnbc hexh hyz hyC hyY hyNC hnone hyc2 hx0c3
   · exact false_of_middle_adj_disjoint_end hG C Y hw x₀ z x₁ c₁ c₂ c₃ y k d hd2 hdn hzC hc2C hzc2
       p0 p1 p2 pd pd1 pd2 h0Y hzY hc2Y hc3Y hnb hnbc hexh hyz hyC hyY hyNC hnone hyc2 hx0c3

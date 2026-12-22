@@ -65,8 +65,8 @@ theorem cross_pair_parity (G : SimpleGraph V) (hG : IsBerge G)
     (hznu : z ≠ u) (hznv : z ≠ v) :
     (¬ G.Adj u v → Odd (pathLength Q)) ∧
     (G.Adj u v → Even (pathLength Q)) := by
-  have hx₁X := hQX x₁ (mem_of_head?_eq_some hQ.head?_eq)
-  have hx₂X := hQX x₂ (mem_of_getLast?_eq_some hQ.getLast?_eq)
+  have hx₁X := hQX x₁ (List.mem_of_mem_head? hQ.head?_eq)
+  have hx₂X := hQX x₂ (List.mem_of_mem_getLast? hQ.getLast?_eq)
   have huQ : u ∉ Q := fun h => hu (hQX u h)
   have hvQ : v ∉ Q := fun h => hv (hQX v h)
   have hux : Gᶜ.Adj u x₁ := ⟨fun he => hu (he ▸ hx₁X), humiss⟩
@@ -89,14 +89,14 @@ theorem cross_pair_parity (G : SimpleGraph V) (hG : IsBerge G)
     have huvc : Gᶜ.Adj u v := ⟨huv, hnuv⟩
     have hhole := isHoleList_of_path_add_two_vertices hQ hQlen
       hux hvx huvc huQ hvQ
-      (huother x₂ (mem_of_getLast?_eq_some hQ.getLast?_eq) hne.symm)
-      (hvother x₁ (mem_of_head?_eq_some hQ.head?_eq) hne)
+      (huother x₂ (List.mem_of_mem_getLast? hQ.getLast?_eq) hne.symm)
+      (hvother x₁ (List.mem_of_mem_head? hQ.head?_eq) hne)
       (fun w hw => huother w (interior_subset hw)
         ((mem_interior_iff_of_pathFrom hQ).mp hw).2.1)
       (fun w hw => hvother w (interior_subset hw)
         ((mem_interior_iff_of_pathFrom hQ).mp hw).2.2)
     have he := hG.even_of_isHoleList_compl hhole
-    rw [holeLength_cons_cons u v hQ.ne_nil, Nat.even_iff] at he
+    rw [length_cons_cons_eq_pathLength_add_three u v hQ.ne_nil, Nat.even_iff] at he
     rw [Nat.odd_iff]
     omega
   · intro huvAdj
@@ -115,7 +115,7 @@ theorem cross_pair_parity (G : SimpleGraph V) (hG : IsBerge G)
       have hwQ : w ∈ Q := by simpa [interior] using hw
       exact hc.2 (hzX w (hQX w hwQ)))
     have he := hG.even_of_isHoleList_compl hhole
-    rw [holeLength_cons z hpath.ne_nil, hlen, Nat.even_iff] at he
+    rw [length_cons_eq_pathLength_add_two z hpath.ne_nil, hlen, Nat.even_iff] at he
     rw [Nat.even_iff]
     omega
 

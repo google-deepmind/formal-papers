@@ -13,7 +13,6 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.Labels
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The flat edges of a knot with short antipaths
@@ -106,7 +105,7 @@ private theorem flatAdj_of_mem_path {G : SimpleGraph V} {P P' : List V} {a b x�
   rintro ⟨c, hc1, hc2⟩
   have hc1' : G.Adj (u : V) (c : V) := hc1
   have hc2' : G.Adj (v : V) (c : V) := hc2
-  rcases hkind (c : V) c.2 with hc | hc | rfl | rfl | rfl | rfl
+  rcases hkind (c : V) c.property with hc | hc | rfl | rfl | rfl | rfl
   · exact path_no_triangle hP hu hv hc huv hc2' hc1'.symm
   · exact hanti hu hc hc1'
   · exact huv.ne ((hpx _ hu _ (Or.inl rfl) hc1').trans (hpx _ hv _ (Or.inl rfl) hc2').symm)
@@ -247,7 +246,7 @@ theorem knot_flat_branches (G : SimpleGraph V) (P₁ P₂ Q₁ Q₂ : List V)
     fun u v hf => ?_⟩
   have hkind2 : ∀ t ∈ K, (t ∈ P₁ ∨ t ∈ P₂) ∨ (t = x₁ ∨ t = y₁ ∨ t = x₂ ∨ t = y₂) := fun t ht => by
     rcases kind t ht with h | h | h | h | h | h <;> tauto
-  rcases hkind2 _ u.2 with hu | hu <;> rcases hkind2 _ v.2 with hv | hv
+  rcases hkind2 _ u.property with hu | hu <;> rcases hkind2 _ v.property with hv | hv
   · rcases hu with hu | hu <;> rcases hv with hv | hv
     · exact Or.inl ⟨hu, hv⟩
     · exact absurd hf.1 (hanti hu hv)

@@ -9,9 +9,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Swapping the first two terms
@@ -49,7 +49,7 @@ theorem isWheel_congr {G : SimpleGraph V} {W : Set V} {C D : List V}
     hac, had, hbc, hbd⟩ := h
   refine ⟨hD, ?_, hWne, hWanti, ?_, a, b, c, d, (hmem a).mpr ha, (hmem b).mpr hb,
     (hmem c).mpr hc, (hmem d).mpr hd, hab, hcd, hac, had, hbc, hbd⟩
-  · simpa [holeLength, ← hlen] using hC6
+  · simpa [← hlen] using hC6
   · intro v hv
     exact hWdisj v ((hmem v).mp hv)
 
@@ -84,7 +84,7 @@ theorem swapFirstTwo_swapFirstTwo (x : ℕ → V) : swapFirstTwo (swapFirstTwo x
 private theorem sw_X1 (x : ℕ → V) : wheelSystemX (swapFirstTwo x) 1 = wheelSystemX x
     1 := by
   classical
-  rw [wheelSystemX_one_eq_pair, wheelSystemX_one_eq_pair, swapFirstTwo_zero, swapFirstTwo_one]
+  rw [wheelSystemX_one, wheelSystemX_one, swapFirstTwo_zero, swapFirstTwo_one]
   exact Set.pair_comm _ _
 
 /-- The swap does not change `A₁`. -/

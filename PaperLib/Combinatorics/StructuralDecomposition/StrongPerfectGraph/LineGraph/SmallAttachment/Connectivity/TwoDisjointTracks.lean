@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.CyclicallyThreeConnected
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.Connectivity.TrackConcat
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
@@ -59,7 +60,7 @@ private theorem exists_track_avoiding (h2 : NoCutvertex Γ) {z p r : W}
 
 /-- The elements of a track are its two ends and its internal vertices. -/
 private theorem mem_track_cases {t : List W} {a b x : W} (ht : IsTrackFrom Γ t a b)
-    (hx : x ∈ t) (hxa : x ≠ a) (hxb : x ≠ b) : x ∈ trackInterior t := by
+    (hx : x ∈ t) (hxa : x ≠ a) (hxb : x ≠ b) : x ∈ interior t := by
   classical
   by_contra hc
   rcases mem_ends_of_mem ht.head?_eq ht.getLast?_eq hx hc with h | h
@@ -94,20 +95,20 @@ private theorem step {u v w z : W} {P₀ R₀ S : List W}
     · exact absurd (by rw [← hzi, getElem_eq_of_index_eq P₀
         (by omega : i = P₀.length - 1) hi (by omega), hPl]) hzw
   -- the first new track: `u` along `P₀` to `z`, then `S` backwards to `v`
-  have hT₁ : IsTrackFrom Γ (trackSlice P₀ 0 i) u z := by
-    have := isTrackFrom_trackSlice hP₀.isTrackList hi (Nat.zero_le i)
+  have hT₁ : IsTrackFrom Γ ((P₀.drop 0).take (i - 0 + 1)) u z := by
+    have := isTrackFrom_slice hP₀.isTrackList hi (Nat.zero_le i)
     rwa [getElem_eq_of_index_eq P₀ (rfl : (0:ℕ) = 0) (by omega) hPne,
       hP0, hzi] at this
   have hT₂ : IsTrackFrom Γ S.reverse z v := isTrackFrom_reverse hS
-  have hslice_mem : ∀ x ∈ trackSlice P₀ 0 i, x ∈ P₀ :=
-    fun x hx => mem_of_mem_trackSlice hx
-  have hwslice : w ∉ trackSlice P₀ 0 i := by
+  have hslice_mem : ∀ x ∈ (P₀.drop 0).take (i - 0 + 1), x ∈ P₀ :=
+    fun x hx => mem_of_mem_slice hx
+  have hwslice : w ∉ (P₀.drop 0).take (i - 0 + 1) := by
     intro hw
-    obtain ⟨k, hk, -, hki, hkw⟩ := (mem_trackSlice_iff hi (Nat.zero_le i)).mp hw
+    obtain ⟨k, hk, -, hki, hkw⟩ := (mem_slice_iff _ (Nat.zero_le i) hi).mp hw
     have : k = P₀.length - 1 :=
       hP₀.nodup.getElem_inj_iff (hi := hk) (hj := (by omega)) |>.mp (by rw [hkw, hPl])
     omega
-  have hPp : IsTrackFrom Γ (trackSlice P₀ 0 i ++ S.reverse.tail) u v := by
+  have hPp : IsTrackFrom Γ ((P₀.drop 0).take (i - 0 + 1) ++ S.reverse.tail) u v := by
     refine isTrackFrom_append hT₁ hT₂ ?_
     intro x hx hx'
     exact hmeetP x (hslice_mem x hx) (List.mem_reverse.mp hx')
@@ -282,14 +283,14 @@ private theorem two_tracks (h2 : NoCutvertex Γ) (hdeg : ∀ x y : W, ∃ p : W,
         have : t.length - 2 = 0 :=
           ht.1.2.1.getElem_inj_iff (hi := (by omega)) (hj := htne) |>.mp (by rw [hh, ht0])
         omega
-      have ht' : IsTrackFrom Γ (trackSlice t 0 (t.length - 2)) u
+      have ht' : IsTrackFrom Γ ((t.drop 0).take (t.length - 2 - 0 + 1)) u
           (t[t.length - 2]'(by omega)) := by
-        have hh := isTrackFrom_trackSlice ht.1 (by omega : t.length - 2 < t.length)
+        have hh := isTrackFrom_slice ht.1 (by omega : t.length - 2 < t.length)
           (Nat.zero_le _)
         rwa [getElem_eq_of_index_eq t (rfl : (0:ℕ) = 0) (by omega) htne,
           ht0] at hh
-      have hlen' : (trackSlice t 0 (t.length - 2)).length ≤ nn := by
-        rw [length_trackSlice t (by omega) (Nat.zero_le _)]; omega
+      have hlen' : ((t.drop 0).take (t.length - 2 - 0 + 1)).length ≤ nn := by
+        rw [length_slice t (Nat.zero_le _) (by omega)]; omega
       obtain ⟨P₀, R₀, hP₀, hR₀, hd₀⟩ := ih u _ _ ht' hlen' (Ne.symm hwu)
       have hd₀' : ∀ x ∈ R₀, x ∈ P₀ → x = u ∨ x = (t[t.length - 2]'(by omega)) :=
         fun x hx hx' => hd₀ x hx' hx

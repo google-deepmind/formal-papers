@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.CompleteRimVertices.RimFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.ThirdTermPath.LastNeighbour
@@ -73,7 +74,7 @@ theorem not_adj_third_term_of_adj_first [Finite V] (G : SimpleGraph V) (hG : InF
   have h21 : ¬ G.Adj (x 2) (x 1) := by
     intro he
     apply hws.not_vertexComplete 2 (by omega) (by omega)
-    rw [show (2 : ℕ) - 1 = 1 from rfl, wheelSystemX_one_eq_pair]
+    rw [show (2 : ℕ) - 1 = 1 from rfl, wheelSystemX_one]
     rintro a (rfl | rfl)
     · exact h02.symm
     · exact he

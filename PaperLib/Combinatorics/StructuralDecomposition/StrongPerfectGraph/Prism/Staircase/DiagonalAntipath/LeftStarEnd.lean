@@ -135,9 +135,9 @@ theorem isLeftStar_first_of_complete_interior [Finite V]
   refine no_anticonnected_set_between_stars G hG hK4 hprism A C B hS F hFsub
     hFconn hFant ⟨Q, hQsub, hQanti, ?_, ?_, ?_, ?_, hQstripNbr, hQnoLeft⟩
   · exact ⟨b₀, hban.isRightStar, ⟨fR, hfRF, hb₀fR⟩,
-      qk, mem_of_getLast?_eq_some hq.getLast?_eq, fun h => hqkb₀ h.symm⟩
+      qk, List.mem_of_mem_getLast? hq.getLast?_eq, fun h => hqkb₀ h.symm⟩
   · obtain ⟨b, hbB, hqb⟩ := hBmiss
-    exact ⟨b, hbB, q₁, mem_of_head?_eq_some hq.head?_eq, fun h => hqb h.symm⟩
+    exact ⟨b, hbB, q₁, List.mem_of_mem_head? hq.head?_eq, fun h => hqb h.symm⟩
   · exact ⟨a₀, hban.isLeftStar, ⟨fL, hfLF, ha₀fL⟩, ha₀Q⟩
   · exact fun z hz => ⟨t, htint, (htQ z hz).symm⟩
 

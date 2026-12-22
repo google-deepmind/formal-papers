@@ -20,7 +20,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.OddEdgeCount.LastCompleteIndex
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.OddEdgeCount.PenultimateIndex
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # An odd number of complete edges
@@ -183,7 +182,7 @@ private theorem false_of_short_odd_prefix {G : SimpleGraph V}
   have hdMiss : ∃ y ∈ Y, ¬ G.Adj d y := by by_contra h; push Not at h; exact hdNotC h
   obtain ⟨R, hR, hRint⟩ := exists_antipath_interior_in hYa hcY hdY hcMiss hdMiss
   have hadjcd : G.Adj c d := by rw [hc, hd]; exact path_adj_succ hp (i := 1) (by omega)
-  have hpₙY : VertexComplete G pₙ Y := (hYuniq pₙ (mem_of_getLast?_eq_some hlast)).mpr rfl
+  have hpₙY : VertexComplete G pₙ Y := (hYuniq pₙ (List.mem_of_mem_getLast? hlast)).mpr rfl
   have hReven : Even (pathLength R) :=
     even_pathLength_of_witness hBerge hadjcd hpₙY
       (by

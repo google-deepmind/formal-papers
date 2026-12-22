@@ -11,7 +11,10 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Overshadowed
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.SingleVertex.DistinctEnds
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.Traversal.Restated
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.Traversal.DifferentTraversals
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.Traversal.EveryChoiceBroad
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.Traversal.OptimalChoices
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.Traversal.UniqueTraversal
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -91,7 +94,7 @@ theorem false_of_minimal_nonlocal_path {V U : Type*} [Finite V] [Finite U]
         BroadChoice G J S N (attachments G F (stripSystemVertices J S)) R →
         HasUniqueTraversal G J N F f₁ fn R := by
       intro R hBroad
-      exact hasUniqueTraversal_of_broadChoice_of_minimal
+      exact hasUniqueTraversal_of_broadChoice
         G hG J hJ S N hSN hnoenl F hFcompl hFconn hFmin hallNotSat
           P f₁ fn hP hfne hPF R hBroad
     have hf₁F : f₁ ∈ F := by
@@ -102,13 +105,12 @@ theorem false_of_minimal_nonlocal_path {V U : Type*} [Finite V] [Finite U]
       exact List.mem_of_getLast? hP.getLast?_eq
     have hallBroad' : ∀ R : U → U → List V, RungChoice G J S N R →
         BroadChoice G J S N (attachments G F (stripSystemVertices J S)) R :=
-      every_rungChoice_broad
+      broadChoice_of_rungChoice
         G J hJ S N F f₁ fn hf₁F hfnF hBroadExists hbroadUnique'
     have hdiffTrav' : HasDifferentTraversals G J S N F f₁ fn :=
-      hasDifferentTraversals_of_minimal
-        G J hJ S N hSN hmax F hFcompl hFne hdisjActive
-          P f₁ fn hP hPF hbroadUnique' hallBroad'
-    exact closing_optimal_choices_give_odd_hole
+      hasDifferentTraversals_of_maximal hJ hSN hmax hFcompl hFne hdisjActive P hP hPF hbroadUnique'
+          hallBroad'
+    exact false_of_hasDifferentTraversals
       G hG J hJ S N hSN hK₄ F hallNotSat
         P f₁ fn hP hPF hbroadUnique' hallBroad' hdiffTrav'
 

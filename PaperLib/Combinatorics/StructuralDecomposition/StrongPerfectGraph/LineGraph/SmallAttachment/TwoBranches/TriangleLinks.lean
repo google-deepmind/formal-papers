@@ -56,7 +56,7 @@ theorem exists_link_of_first_end_interior_unique_neighbour
     (hX₂ : edgeAttachments φ (F \ {p₁}) ⊆ trackEdges q₂)
     {r : V} (hrK : r ∈ K) (hpr : G.Adj p₁ r)
     (hunique : ∀ y ∈ K, G.Adj p₁ y → y = r)
-    (hinternal : ∀ c ∈ branchVertices H, c ∉ (φ.symm ⟨r, hrK⟩).1) :
+    (hinternal : ∀ c ∈ branchVertices H, c ∉ (φ.symm ⟨r, hrK⟩).val) :
     ∃ a b c : V, VertexCanBeLinkedOntoTriangle G r a b c ∧
       ¬ G.Adj r a ∧ ¬ G.Adj r b := by
   exfalso

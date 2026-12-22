@@ -12,7 +12,9 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.Enlargement.AttachmentPath
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.Enlargement.ThreeCases
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.Enlargement.EvenPath
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.Enlargement.InteriorAttachment
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.Enlargement.OddPath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.Symmetry
 import Mathlib.Tactic.TypeStar
 
@@ -73,7 +75,7 @@ theorem balancedSkewPartition_or_local_of_maximal_hyperprism
       by_cases hInterior : ∃ (i : Fin 3) (x : V),
           x ∈ attachments G F (hyperVerts A' B' C') ∧ x ∈ C' i
       · exact
-          biggerHyperprism_case_interior
+          biggerHyperprism_of_interior_attachment
             G A' B' C' F hG' hK4' hNoBalanced hH' hF hInterior
       have hNoC : ∀ (k : Fin 3) (x : V),
           x ∈ attachments G F (hyperVerts A' B' C') → x ∉ C' k := by
@@ -94,12 +96,12 @@ theorem balancedSkewPartition_or_local_of_maximal_hyperprism
           G A' B' C' F hH' hF i j hij xA xB hxAatt hxAA hxBatt hxBB
       rcases Nat.even_or_odd f.length with heven | hodd
       · exact
-          biggerHyperprism_case_even_path
+          biggerHyperprism_of_even_attachment_path
             G A' B' C' F hG' hH' hF (fun x hx k => hNoC k x hx) i j hij xA xB
               hxAA hxBB
               ⟨f, hfne, hfF, hpath, hxAend, hxBend, hFf, heven⟩
       · exact
-          biggerHyperprism_case_odd_path
+          biggerHyperprism_of_odd_attachment_path
             G A' B' C' F hG' hK4' hNoBalanced hH' hF hNoC hij hxAA hxBB
               ⟨f, hfne, hfF, hpath, hxAend, hxBend, hFf, hodd⟩)
   apply hclaim hG hK4 A B C hH

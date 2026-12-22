@@ -15,7 +15,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPar
 import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 import Mathlib.SetTheory.ZFC.PSet
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Graphs in `F₁₁` are complete, bipartite or decomposable
@@ -221,7 +220,7 @@ private theorem exists_triangle_of_not_bipartite {V : Type*}
     by_contra hne
     have hhole : IsHoleList G L := ⟨by omega, hcnd, hcadj⟩
     have heven := hB.even_of_isHoleList hhole
-    rw [holeLength, hclen] at heven
+    rw [hclen] at heven
     rw [Nat.even_iff] at heven
     omega
   refine ⟨w.getVert 0, w.getVert 1, w.getVert 2, by simpa using hadjsucc 0 (by omega),
@@ -237,7 +236,7 @@ private theorem reachable_induce_mono {V : Type*} {H : SimpleGraph V} {A B : Set
     (H.induce B).Reachable ⟨x, hAB hx⟩ ⟨y, hAB hy⟩ := by
   obtain ⟨p⟩ := hr
   exact ⟨SimpleGraph.Walk.map
-    (⟨fun z => ⟨z.1, hAB z.2⟩, fun {_ _} hab => hab⟩ : (H.induce A) →g (H.induce B)) p⟩
+    (⟨fun z => ⟨z.val, hAB z.property⟩, fun {_ _} hab => hab⟩ : (H.induce A) →g (H.induce B)) p⟩
 
 /-- If no edge of `H` leaves `E` inside `D`, a walk of `H|D` starting in `E` stays in `E`. -/
 private theorem walk_stays {V : Type*} {H : SimpleGraph V} {D E : Set V}
@@ -246,7 +245,7 @@ private theorem walk_stays {V : Type*} {H : SimpleGraph V} {D E : Set V}
   revert hx
   induction p with
   | nil => exact fun h => h
-  | @cons a b _ hab _ ih => exact fun ha => ih (hclosed _ ha _ b.2 hab)
+  | @cons a b _ hab _ ih => exact fun ha => ih (hclosed _ ha _ b.property hab)
 
 /-- A good family: at least three pairwise disjoint nonempty anticonnected sets that are pairwise
 complete to each other. The proof of statement 24.1 picks a good family with largest union. -/
@@ -264,7 +263,7 @@ private theorem goodFam_of_triangle {G : SimpleGraph V} {a b d : V} (hab : G.Adj
     GoodFam G ({({a} : Set V), {b}, {d}} : Set (Set V)) := by
   have hsingle : ∀ x : V, AnticonnectedSet G ({x} : Set V) := by
     intro x p q
-    have h : p = q := Subtype.ext (p.2.trans q.2.symm)
+    have h : p = q := Subtype.ext (p.property.trans q.property.symm)
     exact h ▸ SimpleGraph.Reachable.refl p
   have hab' : a ≠ b := hab.ne
   have hbd' : b ≠ d := hbd.ne
@@ -341,7 +340,7 @@ private theorem exists_goodFam_insert {G : SimpleGraph V} {𝒳 : Set (Set V)} (
       · subst hzv
         exact SimpleGraph.Reachable.refl _
     intro p q
-    exact (hkey p.1 p.2).trans (hkey q.1 q.2).symm
+    exact (hkey p.val p.property).trans (hkey q.val q.property).symm
   have hWdisjZ : ∀ E ∈ 𝒵, Disjoint W E := by
     intro E hE
     rw [Set.disjoint_left]

@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.StarBranch.StarBranchContext
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.HoleMirror
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.Connectivity.BranchCycle
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
@@ -124,10 +125,10 @@ private theorem cycleFrom_getElem_props {W : Type*} {H : SimpleGraph W}
     (∀ (i : ℕ) (hi : i < Q.length) (hm : j + i < cy.length), cy[j + i]'hm = Q[i]'hi) ∧
     (∀ (hm : NN - 1 < cy.length), cy[NN - 1]'hm = D[j + 1]'(by omega)) := by
   intro NN cy
-  have hQ0 : Q[0]'(by omega) = w₁ := getElem_zero_of_isTrackFrom hQ (by omega)
-  have hQl : Q[Q.length - 1]'(by omega) = w₂ := getElem_last_of_isTrackFrom hQ (by omega)
-  have hD0 : D[0]'(by omega) = w₁ := getElem_zero_of_isTrackFrom hD (by omega)
-  have hDl : D[D.length - 1]'(by omega) = w₂ := getElem_last_of_isTrackFrom hD (by omega)
+  have hQ0 : Q[0]'(by omega) = w₁ := track_head hQ (by omega)
+  have hQl : Q[Q.length - 1]'(by omega) = w₂ := track_getLast hQ (by omega)
+  have hD0 : D[0]'(by omega) = w₁ := track_head hD (by omega)
+  have hDl : D[D.length - 1]'(by omega) = w₂ := track_getLast hD (by omega)
   have hcylen : cy.length = NN := by simp only [cy, cycleFrom_length]; omega
   have hBlen : (baseCycle Q D).length = NN := by rw [baseCycle_length]; omega
   have hrot : ∀ (mm : ℕ) (hm : mm < cy.length) (t : ℕ) (ht : t < NN),
@@ -264,7 +265,7 @@ private theorem exists_hole_unordered
     {Q D : List (Fin n)} {w₁ w₂ : Fin n} {j : ℕ} {xA xB : Fin n} {y₁ y₂ : V}
     (hQ : IsTrackFrom H Q w₁ w₂) (hQ2 : 2 ≤ Q.length)
     (hD : IsTrackFrom H D w₁ w₂) (hD3 : 3 ≤ D.length)
-    (hdisj : ∀ z ∈ trackInterior D, z ∉ Q)
+    (hdisj : ∀ z ∈ interior D, z ∉ Q)
     (hj1 : 1 ≤ j) (hj2 : j + 1 < D.length)
     (hcj : D[j]? = some c) (hxA : D[j - 1]? = some xA) (hxB : D[j + 1]? = some xB)
     (hAedge : s(c, xA) ∈ H.edgeSet)
@@ -359,7 +360,7 @@ theorem exists_hole
     {Q D : List (Fin n)} {w₁ w₂ : Fin n} {j : ℕ} {xA xB : Fin n} {y₁ y₂ : V}
     (hQ : IsTrackFrom H Q w₁ w₂) (hQ2 : 2 ≤ Q.length)
     (hD : IsTrackFrom H D w₁ w₂) (hD3 : 3 ≤ D.length)
-    (hdisj : ∀ z ∈ trackInterior D, z ∉ Q)
+    (hdisj : ∀ z ∈ interior D, z ∉ Q)
     (hj1 : 1 ≤ j) (hj2 : j + 1 < D.length)
     (hcj : D[j]? = some c) (hxA : D[j - 1]? = some xA) (hxB : D[j + 1]? = some xB)
     (hAedge : s(c, xA) ∈ H.edgeSet)

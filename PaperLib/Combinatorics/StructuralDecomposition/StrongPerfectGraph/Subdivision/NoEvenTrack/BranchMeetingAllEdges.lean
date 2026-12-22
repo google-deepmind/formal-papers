@@ -48,8 +48,8 @@ theorem noEvenTrackOutcome_of_someBranchMeetsAll [Finite W] (H : SimpleGraph W) 
   classical
   obtain ⟨B, i, j, hi, hj, hbranch, hij, hmeet, hA₁, hA₂, -⟩ :=
     exists_minimal_window H X hXE hdisj hB
-  have houtside : X \ trackEdges (trackSlice B i j) ⊆
-      incidentEdges H B[i] ∪ incidentEdges H B[j] :=
+  have houtside : X \ trackEdges ((B.drop i).take (j - i + 1)) ⊆
+      H.incidenceSet B[i] ∪ H.incidenceSet B[j] :=
     edges_outside_window_meet_an_end
       H X hXE hbranch hij hj hmeet
   rcases same_or_different_biparity

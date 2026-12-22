@@ -11,6 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.BranchDeletion
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominanceUnderCliqueSwap
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.ReplacedAppearanceData
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.ReplacementPathParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.CliqueSwapPrisms
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.Construction
@@ -51,7 +52,7 @@ private theorem distinguished_outcome_of_replacement {V U : Type*} [Finite U]
     {G : SimpleGraph V} {J : SimpleGraph U} (hJ : IsKConnected J 3) {m : ℕ}
     {H : SimpleGraph (Fin m)} {K : Set V} {φ : H.lineGraph ≃g SimpleGraph.induce K G}
     (happ : IsAppearance G J H K) {B : List (Fin m)} {c₁ c₂ : Fin m} (hbranch : IsBranch H B)
-    (hfrom : IsTrackFrom H B c₁ c₂) (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B)
+    (hfrom : IsTrackFrom H B c₁ c₂) (hodd : Odd (pathLength B)) (hlen : 3 ≤ pathLength B)
     {R : List V} {r₁ r₂ p₁ : V} (hb₁ : c₁ ∈ branchVertices H) (hb₂ : c₂ ∈ branchVertices H)
     (Q : List V) (hQdef : Q = trackRung φ B hbranch.1) (hQset : {x : V | x ∈ Q} = {x : V | x ∈ R})
     (hQrung : {x : V | x ∈ Q} = rungSet G H K φ B) (hQK : ∀ x ∈ Q, x ∈ K)
@@ -87,10 +88,10 @@ private theorem distinguished_outcome_of_replacement {V U : Type*} [Finite U]
             c₂ := ι c₂
             isBranch := res.isBranch
             isTrackFrom := res.isTrackFrom
-            odd_trackLength := ?_
-            three_le_trackLength := ?_ }, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [res.trackLength_eq]; exact hR'even.add_one
-  · rw [res.trackLength_eq]; omega
+            odd_pathLength := ?_
+            three_le_pathLength := ?_ }, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [res.pathLength_eq]; exact hR'even.add_one
+  · rw [res.pathLength_eq]; omega
   · -- unfold the goal: the steps below need this form
     change vertexStar G H' K' φ' (ι c₁) = _
     rw [res.vertexStar_left]
@@ -141,7 +142,7 @@ theorem distinguished_rung_replacement_outcome {V U : Type*} [Finite U]
     (m : ℕ) (H : SimpleGraph (Fin m)) (K : Set V) (φ : H.lineGraph ≃g G.induce K)
     (happ : IsAppearance G J H K)
     (B : List (Fin m)) (c₁ c₂ : Fin m) (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
-    (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B)
+    (hodd : Odd (pathLength B)) (hlen : 3 ≤ pathLength B)
     (R : List V) (hRs : {x : V | x ∈ R} = rungSet G H K φ B)
     (r₁ r₂ : V)
     (hr₁ : vertexStar G H K φ c₁ ∩ {x : V | x ∈ R} = {r₁})
@@ -161,7 +162,7 @@ theorem distinguished_rung_replacement_outcome {V U : Type*} [Finite U]
       p₁ ∈ a.rung := by
   classical
   -- the canonical oriented rung of the distinguished branch
-  have h2 : 2 ≤ B.length := by simp only [trackLength] at hlen; omega
+  have h2 : 2 ≤ B.length := by simp only [pathLength] at hlen; omega
   obtain ⟨-, hb₁, hb₂, -⟩ :=
     branchEnds_ne_and_not_adj J hJ H happ.isBipartiteSubdivision.1 B c₁ c₂
       hbranch hfrom (by omega)
@@ -216,7 +217,7 @@ theorem distinguished_rung_replacement_outcome {V U : Type*} [Finite U]
   -- the two ends of the replacement path are distinct, because `p₁` is outside the appearance
   have hp₁K : p₁ ∉ K := hPK p₁ (isPathFrom_ends_mem
       hP).1
-  have hr₂K : r₂ ∈ K := hQK r₂ (mem_of_getLast?_eq_some hQfrom.getLast?_eq)
+  have hr₂K : r₂ ∈ K := hQK r₂ (List.mem_of_mem_getLast? hQfrom.getLast?_eq)
   have hne : p₁ ≠ r₂ := fun hc => hp₁K (hc ▸ hr₂K)
   -- parity, and hence the length of the new branch
   have hQeven : Even (pathLength Q) := by
@@ -224,8 +225,7 @@ theorem distinguished_rung_replacement_outcome {V U : Type*} [Finite U]
     obtain ⟨k, hk⟩ := hodd
     exact ⟨k, by omega⟩
   have hpar : Even (pathLength R') ↔ Even (pathLength Q) :=
-    rung_replacement_parity_of_berge
-      G hG J hJ H K φ happ B c₁ c₂ hb₁ hb₂ hbranch hfrom h2 r₁ r₂ hr₁Q hr₂Q
+    parity_from_return_track G hG hJ K φ happ B c₁ c₂ hb₁ hb₂ hbranch hfrom h2 r₁ r₂ hr₁Q hr₂Q
       R' p₁ r₂ hR'from hne hR'disj hR'bdry
   have hR'even : Even (pathLength R') := hpar.mpr hQeven
   have hR'len : 2 ≤ pathLength R' := by

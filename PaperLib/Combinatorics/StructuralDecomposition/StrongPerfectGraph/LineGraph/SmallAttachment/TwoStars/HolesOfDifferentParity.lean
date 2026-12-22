@@ -12,9 +12,7 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.AdjacentStarPaths
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.HoleCompletion
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.NonadjacentStars
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The three constructions of the two-clique case
@@ -25,7 +23,6 @@ completely outside the rung, shows that `P` and the rung have the same parity.
 
 ## Main results
 
-* `holes_of_nonadjacent_stars`: two holes when no branch joins `c₁` and `c₂`
 * `even_path_iff_even_rung_of_stars_complete`: the parity of `P` and the rung agree
 * `holes_of_adjacent_stars`: two holes when a branch joins `c₁` and `c₂`
 
@@ -47,14 +44,6 @@ variable {G : SimpleGraph V} {m n : ℕ} {J : SimpleGraph (Fin m)}
 variable (h : StarStarContext G m J n H K φ N F P p₁ p₂ c₁ c₂)
 
 include h
-
-/-- If no branch contains both `c₁` and `c₂`, and some vertex of one clique is not adjacent to the
-corresponding end of `P`, then `G` has two holes of different parity. -/
-theorem holes_of_nonadjacent_stars
-    (hnb : ¬ ∃ q : List (Fin n), IsBranch H q ∧ c₁ ∈ q ∧ c₂ ∈ q)
-    (hB : (∃ x ∈ N c₁, ¬ G.Adj p₁ x) ∨ (∃ x ∈ N c₂, ¬ G.Adj p₂ x)) :
-    ∃ C D : List V, IsHoleList G C ∧ IsHoleList G D ∧ C.length % 2 ≠ D.length % 2 := by
-  exact holes_of_no_branch_between_stars h hnb hB
 
 variable {q : List (Fin n)} {R : List V} {r₁ r₂ : V}
 
@@ -148,7 +137,7 @@ theorem even_path_iff_even_rung_of_stars_complete
   have hCe := (StarStarContext.berge h).even_of_isHoleList hC
   have hDe := (StarStarContext.berge h).even_of_isHoleList hD
   have hP2 := StarStarContext.two_le_length h
-  simp only [holeLength, List.length_append, List.length_reverse, Nat.even_iff] at hCe hDe
+  simp only [List.length_append, List.length_reverse, Nat.even_iff] at hCe hDe
   simp only [pathLength, Nat.even_iff]
   omega
 

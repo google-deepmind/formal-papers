@@ -8,14 +8,13 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.MinimalWindow
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.WindowRemoved
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.MixedTrackParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackThroughEdgeParts
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Edges at the window ends are in `X`
@@ -66,7 +65,7 @@ edge at `a` when `a` and `b` have different biparity. -/
 private theorem not_exists_first_second_last_outside {H : SimpleGraph W}
     {X : Set (Sym2 W)} {C : List W} (hnotrack : NoEvenTrackBetweenEdges H X) {a b : trackExterior C}
     (hdiff : DifferentBiparity H a.val b.val)
-    (hout : X \ trackEdges C ⊆ incidentEdges H a.val ∪ incidentEdges H b.val) :
+    (hout : X \ trackEdges C ⊆ H.incidenceSet a.val ∪ H.incidenceSet b.val) :
     ¬ ∃ (q : List (trackExterior C)) (_hlen : 3 ≤ q.length),
       IsTrackList (outsideGraph H C) q ∧
       Sym2.map (Subtype.val : trackExterior C → W) s(q[0], q[1]) ∈ markedEdgesOffTrack H X C a.val ∧
@@ -93,23 +92,24 @@ theorem exhaustion_of_connectivity [Finite W] (H : SimpleGraph W) (hbip : H.IsBi
     (hc3 : CyclicallyThreeConnected H) (X : Set (Sym2 W))
     (hnotrack : NoEvenTrackBetweenEdges H X) {B : List W} (hB : IsBranch H B) {i j : ℕ}
     (hij : i < j) (hj : j < B.length)
-    (hA₁ : (markedEdgesOffTrack H X (trackSlice B i j) B[i]).Nonempty)
-    (hA₂ : (markedEdgesOffTrack H X (trackSlice B i j) B[j]).Nonempty)
-    (houtside : X \ trackEdges (trackSlice B i j) ⊆
-      incidentEdges H B[i] ∪ incidentEdges H B[j])
+    (hA₁ : (markedEdgesOffTrack H X ((B.drop i).take (j - i + 1)) B[i]).Nonempty)
+    (hA₂ : (markedEdgesOffTrack H X ((B.drop i).take (j - i + 1)) B[j]).Nonempty)
+    (houtside : X \ trackEdges ((B.drop i).take (j - i + 1)) ⊆
+      H.incidenceSet B[i] ∪ H.incidenceSet B[j])
     (hdiff : DifferentBiparity H B[i] B[j])
-    (hconn : ConnectedSet (H.deleteEdges (trackEdges (trackSlice B i j)))
-      (trackExterior (trackSlice B i j) \ {B[i], B[j]}))
-    (hAconn : ∀ e ∈ markedEdgesOffTrack H X (trackSlice B i j) B[i] ∪ markedEdgesOffTrack H X
-        (trackSlice B i j) B[j],
+    (hconn : ConnectedSet (H.deleteEdges (trackEdges ((B.drop i).take (j - i + 1))))
+      (trackExterior ((B.drop i).take (j - i + 1)) \ {B[i], B[j]}))
+    (hAconn : ∀ e ∈ markedEdgesOffTrack H X ((B.drop i).take (j - i + 1)) B[i] ∪
+        markedEdgesOffTrack H X
+        ((B.drop i).take (j - i + 1)) B[j],
       ∀ u v : W, e = s(u, v) →
-        ConnectedSet (H.deleteEdges (trackEdges (trackSlice B i j)))
-          (trackExterior (trackSlice B i j) \ {u, v})) :
-    unmarkedEdgesOffTrack H X (trackSlice B i j) B[i] ∪ unmarkedEdgesOffTrack H X (trackSlice B i
-        j) B[j] = ∅ := by
+        ConnectedSet (H.deleteEdges (trackEdges ((B.drop i).take (j - i + 1))))
+          (trackExterior ((B.drop i).take (j - i + 1)) \ {u, v})) :
+    unmarkedEdgesOffTrack H X ((B.drop i).take (j - i + 1)) B[i] ∪ unmarkedEdgesOffTrack H X
+        ((B.drop i).take (j - i + 1)) B[j] = ∅ := by
   classical
-  let C := trackSlice B i j
-  have hC : IsTrackFrom H C B[i] B[j] := isTrackFrom_trackSlice hB.1 hj (by omega)
+  let C := (B.drop i).take (j - i + 1)
+  have hC : IsTrackFrom H C B[i] B[j] := isTrackFrom_slice hB.1 hj (by omega)
   let u : trackExterior C := ⟨B[i], (ends_outside hC).1⟩
   let v : trackExterior C := ⟨B[j], (ends_outside hC).2⟩
   let A₁ : Set (Sym2 (trackExterior C)) :=
@@ -125,7 +125,7 @@ theorem exhaustion_of_connectivity [Finite W] (H : SimpleGraph W) (hbip : H.IsBi
   have hpart : ∀ c : trackExterior C,
       (Sym2.map (Subtype.val : trackExterior C → W) ⁻¹' markedEdgesOffTrack H X C c.val) ∪
         (Sym2.map (Subtype.val : trackExterior C → W) ⁻¹' unmarkedEdgesOffTrack H X C c.val) =
-            incidentEdges (outsideGraph H C) c := by
+            (outsideGraph H C).incidenceSet c := by
     intro c
     ext e
     rw [incident_lift_iff]
@@ -156,7 +156,7 @@ theorem exhaustion_of_connectivity [Finite W] (H : SimpleGraph W) (hbip : H.IsBi
       map_rel' := fun h => col.valid (SimpleGraph.deleteEdges_adj.mp h).1 }
   have hcols : col' u ≠ col' v := by
     intro h
-    have heven := (even_trackLength_iff col hC).2 h
+    have heven := (even_pathLength_iff col hC).2 h
     exact (Nat.not_even_iff_odd.mpr (hdiff C hC)) heven
   have hnocover := no_common_end col' hnadj hcols huA hvA
     (fun _ h => (incident_lift_iff u _).2 ⟨h.1.1, h.2⟩)
@@ -173,7 +173,7 @@ theorem exhaustion_of_connectivity [Finite W] (H : SimpleGraph W) (hbip : H.IsBi
       rfl
   have hdiffrev : DifferentBiparity H v.val u.val := by
     intro q hq
-    simpa only [trackLength, List.length_reverse] using hdiff q.reverse (isTrackFrom_reverse hq)
+    simpa only [pathLength, List.length_reverse] using hdiff q.reverse (isTrackFrom_reverse hq)
   apply Set.eq_empty_iff_forall_notMem.mpr
   intro e he
   have heE : e ∈ H.edgeSet ∧ e ∉ trackEdges C := by

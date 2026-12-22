@@ -10,12 +10,12 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Saturation.ForkCount
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Saturation.K4.RungEnds
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Saturation.K4.Incidence
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Saturation.K4.OddHoleArguments
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ZeroRungOfDegenerate
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A single-edge branch lies opposite the changed edge
@@ -70,7 +70,7 @@ private theorem adj_iff_mem_N_of_edge_set_eq (hSN : IsJStripSystem G J S N)
     (hinc : ∀ (u : U) (e : H.edgeSet), ι u ∈ (e : Sym2 W) ↔ (phi e : V) ∈ N u)
     {e₀ : H.edgeSet} (he₀val : (e₀ : Sym2 W) = s(ι c, ι d)) (heS : (phi e₀ : V) ∈ S c d)
     (hEq' : {e : Sym2 W | ∃ he : e ∈ H.edgeSet, (phi ⟨e, he⟩ : V) ∈ X} \ {s(ι c, ι d)} =
-      (incidentEdges H (ι c) ∪ incidentEdges H (ι d)) \ {s(ι c, ι d)})
+      (H.incidenceSet (ι c) ∪ H.incidenceSet (ι d)) \ {s(ι c, ι d)})
     {u v : U} (huv : J.Adj u v) (hne : s(u, v) ≠ s(c, d)) {x : V} (hx : x ∈ R u v) :
     G.Adj y x ↔ x ∈ N c ∨ x ∈ N d := by
   have hxK : x ∈ ⋃ (u : U) (v : U) (_ : J.Adj u v), {x | x ∈ R u v} := by
@@ -89,7 +89,7 @@ private theorem adj_iff_mem_N_of_edge_set_eq (hSN : IsJStripSystem G J S N)
   have hxmem : (∃ he : (e : Sym2 W) ∈ H.edgeSet, (phi ⟨e, he⟩ : V) ∈ X) ↔ G.Adj y x := by
     constructor
     · rintro ⟨_, hx'⟩; rwa [hX, hex] at hx'
-    · intro hx'; exact ⟨e.2, by rw [hX, hex]; exact hx'⟩
+    · intro hx'; exact ⟨e.property, by rw [hX, hex]; exact hx'⟩
   rw [hxmem] at hiff
   rw [hiff]
   constructor
@@ -97,8 +97,8 @@ private theorem adj_iff_mem_N_of_edge_set_eq (hSN : IsJStripSystem G J S N)
     · exact Or.inl (hex ▸ (hinc c e).mp hc.2)
     · exact Or.inr (hex ▸ (hinc d e).mp hd.2)
   · rintro (hc | hd)
-    · exact Or.inl ⟨e.2, (hinc c e).mpr (hex.symm ▸ hc)⟩
-    · exact Or.inr ⟨e.2, (hinc d e).mpr (hex.symm ▸ hd)⟩
+    · exact Or.inl ⟨e.property, (hinc c e).mpr (hex.symm ▸ hc)⟩
+    · exact Or.inr ⟨e.property, (hinc d e).mpr (hex.symm ▸ hd)⟩
 
 /-- Let `(S, N)` be a `J`-strip system with `J` 3-connected, let a symmetric choice of rungs `R`
 with named ends `r` form `L(H)` through `phi`, and let `a, b, c, d` be four pairwise adjacent
@@ -118,30 +118,32 @@ theorem rung_attachments_of_short_branch [Finite U] [Finite W] (hJ : IsKConnecte
     {y : V} {X : Set V} (hX : X = G.neighborSet y)
     (hfc : ForkAt J R X c)
     (hfd : ForkAt J R X d)
-    {q : List W} {s t : W} (hq : IsTrackFrom H q s t) (hlen : trackLength q = 1)
+    {q : List W} {s t : W} (hq : IsTrackFrom H q s t) (hlen : pathLength q = 1)
     (hEq : {e : Sym2 W | ∃ he : e ∈ H.edgeSet, (phi ⟨e, he⟩ : V) ∈ X} \ trackEdges q =
-      (incidentEdges H s ∪ incidentEdges H t) \ trackEdges q) :
+      (H.incidenceSet s ∪ H.incidenceSet t) \ trackEdges q) :
     pathLength (R c d) = 0 ∧
     (∀ x ∈ R a b, ¬ G.Adj y x) ∧
     (∀ u, u = a ∨ u = b → ∀ v, v = c ∨ v = d →
       ∀ x ∈ R u v, G.Adj y x ↔ x = r v u) := by
   classical
-  have hqlen : q.length = 2 := by simp only [trackLength] at hlen; omega
+  have hqlen : q.length = 2 := by simp only [pathLength] at hlen; omega
   have hpair := eq_pair_of_length_two hq hqlen
   have hst : H.Adj s t := by
     have hh := hq.isTrackList
     rw [hpair] at hh
     exact hh.adj 0 (by simp)
-  rw [hpair, trackEdges_list_pair] at hEq
+  rw [hpair, trackEdges_pair] at hEq
   obtain ⟨ι, hinj, -, hinc⟩ := incidence_dictionary hJ hSN hForms h hsym phi
   have hcfork := fork_incident_nontrivial hSN h phi ι hinc hfc
   have hdfork := fork_incident_nontrivial hSN h phi ι hinc hfd
   have hcs : ι c = s ∨ ι c = t := by
     by_contra hh; push Not at hh
-    exact hcfork.not_subsingleton (outside_stars_subsingleton hForms.2.1.2 hst hh.1 hh.2 hEq)
+    exact hcfork.not_subsingleton (outside_stars_subsingleton hForms.2.isBipartiteSubdivision.2 hst
+        hh.1 hh.2 hEq)
   have hds : ι d = s ∨ ι d = t := by
     by_contra hh; push Not at hh
-    exact hdfork.not_subsingleton (outside_stars_subsingleton hForms.2.1.2 hst hh.1 hh.2 hEq)
+    exact hdfork.not_subsingleton (outside_stars_subsingleton hForms.2.isBipartiteSubdivision.2 hst
+        hh.1 hh.2 hEq)
   have hicd : ι c ≠ ι d := fun hh => hcd.ne (hinj hh)
   have hcdH : H.Adj (ι c) (ι d) := by
     rcases hcs with hc | hc <;> rcases hds with hd | hd
@@ -150,7 +152,7 @@ theorem rung_attachments_of_short_branch [Finite U] [Finite W] (hJ : IsKConnecte
     · rw [hc, hd]; exact hst.symm
     · exact (hicd (hc.trans hd.symm)).elim
   have hEq' : {e : Sym2 W | ∃ he : e ∈ H.edgeSet, (phi ⟨e, he⟩ : V) ∈ X} \ {s(ι c, ι d)} =
-      (incidentEdges H (ι c) ∪ incidentEdges H (ι d)) \ {s(ι c, ι d)} := by
+      (H.incidenceSet (ι c) ∪ H.incidenceSet (ι d)) \ {s(ι c, ι d)} := by
     rcases hcs with hc | hc <;> rcases hds with hd | hd
     · exact (hicd (hc.trans hd.symm)).elim
     · rwa [hc, hd]
@@ -160,7 +162,7 @@ theorem rung_attachments_of_short_branch [Finite U] [Finite W] (hJ : IsKConnecte
   have hec : (phi e₀ : V) ∈ N c := (hinc c e₀).mp (by simp [e₀])
   have hed : (phi e₀ : V) ∈ N d := (hinc d e₀).mp (by simp [e₀])
   have heS : (phi e₀ : V) ∈ S c d := N_inter_N_subset_strip hSN hcd.ne hcd ⟨hec, hed⟩
-  have heR : (phi e₀ : V) ∈ R c d := mem_rung_of_mem_strip hSN h hsym (phi e₀).2 hcd heS
+  have heR : (phi e₀ : V) ∈ R c d := mem_rung_of_mem_strip hSN h hsym (phi e₀).property hcd heS
   have hzero : pathLength (R c d) = 0 :=
     (h.zero_iff hcd).mpr
       (((h.first c d hcd _ heR).mp hec).symm.trans ((h.last c d hcd _ heR).mp hed))

@@ -111,7 +111,7 @@ private theorem isUVRung_of_enlarges (h₀ : IsJStripSystem G J S₀ N₀) (h : 
     · intro hxN
       have hsub₀' : ∀ y ∈ R, y ∈ S₀ v u := by
         intro y hy
-        rw [← strip_symm h₀ huv]
+        rw [← IsJStripSystem.symm h₀ _ _ huv]
         exact hsub₀ y hy
       exact (ht₀ x hx).mp (key v u huv.symm hwv x hx hsub₀' hxN)
     · rintro rfl
@@ -155,7 +155,7 @@ theorem strip_eq_of_unique_rung
     (huniq : ∀ R' : List V, IsUVRung G J S N u v R' → {x : V | x ∈ R'} = {x : V | x ∈ R}) :
     S u v = S₀ u v := by
   refine Set.Subset.antisymm (fun x hx => ?_) (strip_subset hE huv)
-  obtain ⟨R', hR', hxR'⟩ := exists_uvRung_of_mem_strip h huv hx
+  obtain ⟨R', hR', hxR'⟩ := IsJStripSystem.exists_rung h _ _ huv _ hx
   have : x ∈ ({x : V | x ∈ R} : Set V) := by rw [← huniq R' hR']; exact hxR'
   rw [hRS]
   exact this

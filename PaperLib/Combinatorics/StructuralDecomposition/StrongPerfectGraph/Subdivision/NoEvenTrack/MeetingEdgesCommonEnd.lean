@@ -22,7 +22,7 @@ every edge at an internal vertex of a subdividing track lies on that track.
 ## Main results
 
 * `exists_common_vertex`: pairwise meeting edges of a bipartite graph have a common end
-* `incidentEdges_subset_trackEdges`: edges at an internal vertex of a subdividing track lie on the
+* `incidenceSet_subset_trackEdges`: edges at an internal vertex of a subdividing track lie on the
   track
 
 ## References
@@ -111,14 +111,14 @@ theorem exists_common_vertex {H : SimpleGraph W} (hbip : H.IsBipartite)
 
 /-- If a vertex is internal to one subdividing track, every edge at that vertex lies on that
 track. -/
-theorem incidentEdges_subset_trackEdges {U : Type*} {J : SimpleGraph U} {H : SimpleGraph W}
+theorem incidenceSet_subset_trackEdges {U : Type*} {J : SimpleGraph U} {H : SimpleGraph W}
     {T : U → U → List W}
     (hrev : ∀ u v : U, J.Adj u v → T v u = (T u v).reverse)
     (hdisjint : ∀ u v u' v' : U, J.Adj u v → J.Adj u' v' →
-      s(u, v) ≠ s(u', v') → ∀ w ∈ trackInterior (T u v), w ∉ T u' v')
+      s(u, v) ≠ s(u', v') → ∀ w ∈ interior (T u v), w ∉ T u' v')
     (hedges : H.edgeSet = ⋃ (u : U) (v : U) (_ : J.Adj u v), trackEdges (T u v))
-    {u v : U} (huv : J.Adj u v) {w : W} (hw : w ∈ trackInterior (T u v)) :
-    incidentEdges H w ⊆ trackEdges (T u v) := by
+    {u v : U} (huv : J.Adj u v) {w : W} (hw : w ∈ interior (T u v)) :
+    H.incidenceSet w ⊆ trackEdges (T u v) := by
   intro e he
   have heH : e ∈ H.edgeSet := he.1
   have hwe : w ∈ e := he.2

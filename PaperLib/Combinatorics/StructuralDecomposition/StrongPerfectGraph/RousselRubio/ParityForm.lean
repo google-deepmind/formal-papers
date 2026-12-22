@@ -19,7 +19,6 @@ import Mathlib.Algebra.Order.Ring.Star
 import Mathlib.Tactic.NormNum.Ineq
 import Mathlib.Tactic.NormNum.Pow
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The parity form of the Roussel–Rubio lemma
@@ -148,7 +147,7 @@ private theorem ie_mod_two {ι : Type*} [DecidableEq ι] (Tf : Finset ι) (R : F
         (N i).powerset.erase ∅ := by
       ext S
       simp only [Finset.mem_filter, Finset.mem_powerset, Finset.mem_erase,
-        Finset.nonempty_iff_ne_empty]
+        Finset.ne_empty_iff_nonempty]
       constructor
       · rintro ⟨⟨-, hne⟩, hsub⟩; exact ⟨hne, hsub⟩
       · rintro ⟨hne, hsub⟩; exact ⟨⟨hsub.trans (hN i), hne⟩, hsub⟩
@@ -281,7 +280,7 @@ private theorem interval_ends_eq_one_and_penultimate {G : SimpleGraph V} (hG : I
         obtain ⟨k, hk, h1, h2, rfl⟩ := hslmem x hx'
         exact path_not_adj_of_gap hP.isPathList (by omega) hk (by omega) (by omega)
     have heven := hG.even_of_isHoleList hhole
-    simp only [holeLength, List.length_cons, hlen1] at heven
+    simp only [List.length_cons, hlen1] at heven
     obtain ⟨t, ht⟩ := heven; omega
   · by_contra hcm
     have hhole : IsHoleList G ((P[P.length - 1]'(by omega)) :: (v :: (sl.reverse ++ [u]))) := by
@@ -299,7 +298,7 @@ private theorem interval_ends_eq_one_and_penultimate {G : SimpleGraph V} (hG : I
         obtain ⟨k, hk, h1, h2, rfl⟩ := hslmem x (List.mem_reverse.mp hx')
         exact path_not_adj_of_gap hP.isPathList (by omega) hk (by omega) (by omega)
     have heven := hG.even_of_isHoleList hhole
-    simp only [holeLength, List.length_cons, hlen2] at heven
+    simp only [List.length_cons, hlen2] at heven
     obtain ⟨t, ht⟩ := heven; omega
 
 /-- When `a = 1` and `c = P.length - 2` with no `T`-neighbours strictly between them, `u, v` form
@@ -427,10 +426,10 @@ private theorem marked_consecutive_parity_and_common {G : SimpleGraph V} (hG : I
         obtain ⟨k, hk, -, -, he⟩ := (mem_slice_iff P (le_of_lt hac) hcP).mp hmem
         exact hPT _ (List.getElem_mem hk) (he ▸ htT)
       · intro x hx hadj
-        obtain ⟨k, hk, h1, h2, rfl⟩ := (mem_interior_slice_iff hP.isPathList hac hcP).mp hx
+        obtain ⟨k, hk, h1, h2, rfl⟩ := (mem_interior_slice_iff _ (le_of_lt hac) hcP).mp hx
         exact hbetween k hk h1 h2 t htT hadj.symm
     have heven := hG.even_of_isHoleList hhole
-    simp only [holeLength, List.length_cons, hsllen] at heven
+    simp only [List.length_cons, hsllen] at heven
     obtain ⟨q, hq⟩ := heven; omega
   have hparity := marked_parity Mk good (pathLength P) 0 (pathLength P)
     (by omega) (by omega) hMk0 hMkm
@@ -457,7 +456,7 @@ private theorem ie_mod_two_top {α : Type*} [DecidableEq α]
   have heven : ((Tf.powerset.filter (fun S => S.Nonempty)).erase Tf).card % 2 = 0 := by
     have hEq : Tf.powerset.filter (fun S => S.Nonempty) = Tf.powerset.erase ∅ := by
       ext S; simp only [Finset.mem_filter, Finset.mem_powerset, Finset.mem_erase,
-        Finset.nonempty_iff_ne_empty]; tauto
+        Finset.ne_empty_iff_nonempty]; tauto
     rw [Finset.card_erase_of_mem hTfA, hEq, Finset.card_erase_of_mem (Finset.empty_mem_powerset _),
       Finset.card_powerset]
     have hTfpos : 0 < Tf.card := Finset.card_pos.mpr hTf
@@ -641,7 +640,8 @@ private theorem parityFormAux [Finite V]
             by_cases hxy : (x : V) = y
             · rw [Subtype.ext hxy]
             · exact SimpleGraph.Adj.reachable
-                ((SimpleGraph.compl_adj ..).mpr ⟨hxy, hstable (hsub x.2) (hsub y.2) hxy⟩)
+                ((SimpleGraph.compl_adj ..).mpr ⟨hxy, hstable (hsub x.property) (hsub
+                    y.property) hxy⟩)
           have hIH : ∀ S : Set V, S.Nonempty → S ⊂ T →
               (edgeCompleteIndices G S P).ncard % 2 = pathLength P % 2 := by
             intro S _ hSss

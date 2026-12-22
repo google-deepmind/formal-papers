@@ -14,7 +14,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteVertexNeighbour
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Parity of complete edges
@@ -413,10 +412,6 @@ private theorem key [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {X : Set V}
       · exact Or.inl (key_base_adj hq hca hcb hab)
       · exact key_base_nonadj hG hX hpX hsub hnbr hq hca hcb honly hab
 
-private theorem getElem_eq_of_index_eq (l : List V) {c d : ℕ} (hc : c < l.length)
-    (hd : d < l.length)
-    (h : c = d) : (l[c]'hc) = (l[d]'hd) := by subst h; rfl
-
 private theorem rotate_take_left (l : List V) {n t : ℕ} (hn : n ≤ l.length)
     (ht : t + n ≤ l.length) :
     (l.rotate n).take t = (l.drop n).take t := by
@@ -501,11 +496,11 @@ private theorem completeEdgeSet_split_hole_at [Finite V] {G : SimpleGraph V} {X 
     · obtain ⟨c', hc', hc'1, hc'e⟩ := mem_drop_iff.mp h
       have hcc : c = c' := by
         by_contra hne; exact hole_ne_of_ne_index hphole hc hc' hne (hce.trans hc'e.symm)
-      exact Or.inr (hce.symm.trans (getElem_eq_of_index_eq p hc hib (by omega)))
+      exact Or.inr (hce.symm.trans (getElem_eq_of_index_eq p (by omega) hc hib))
     · obtain ⟨c', hc', hc'1, hc'e⟩ := mem_take_iff.mp h
       have hcc : c = c' := by
         by_contra hne; exact hole_ne_of_ne_index hphole hc hc' hne (hce.trans hc'e.symm)
-      exact Or.inl (hce.symm.trans (getElem_eq_of_index_eq p hc hia (by omega)))
+      exact Or.inl (hce.symm.trans (getElem_eq_of_index_eq p (by omega) hc hia))
   refine completeEdgeSet_split (fun z hz => List.drop_subset _ _ (List.take_subset _ _ hz)) ?_ ?_ ?_
   · intro z hz
     rcases List.mem_append.mp hz with h | h
@@ -571,7 +566,7 @@ private theorem even_completeEdgeSet_of_nonadj_complete_pair [Finite V] {G : Sim
       have hz : (p.take (ia + 1)).length = 0 := by rw [hc]; rfl
       simp only [List.length_take] at hz; omega
     rw [List.getLast?_append_of_ne_nil _ hnenil, getLast?_take_eq_some (by omega) (by omega)]
-    exact congrArg _ (getElem_eq_of_index_eq p (by omega) hia (by omega))
+    exact congrArg _ (getElem_eq_of_index_eq p (by omega) (by omega) hia)
   have hpre1 : (p.drop ia).take (ib - ia + 1) <+: p.rotate ia := by
     rw [← rotate_take_left p (by omega) (by omega)]; exact List.take_prefix _ _
   have hpre2 : p.drop ib ++ p.take (ia + 1) <+: p.rotate ib := by
@@ -612,8 +607,8 @@ private theorem even_completeEdgeSet_or_unique_adj_pair_of_all_adj {G : SimpleGr
     · rintro ⟨hwp, hcw⟩
       by_contra hcon; push Not at hcon
       obtain ⟨c, hc, rfl⟩ := List.getElem_of_mem hwp
-      have hcia : c ≠ ia := fun h => hcon.1 (getElem_eq_of_index_eq p hc hia h)
-      have hcib : c ≠ ib := fun h => hcon.2 (getElem_eq_of_index_eq p hc hib h)
+      have hcia : c ≠ ia := fun h => hcon.1 (getElem_eq_of_index_eq p h hc hia)
+      have hcib : c ≠ ib := fun h => hcon.2 (getElem_eq_of_index_eq p h hc hib)
       have hadj : ∀ {r : ℕ} (hr : r < p.length), c ≠ r → VertexComplete G (p[r]'hr) X →
           G.Adj (p[r]'hr) (p[c]'hc) := fun {r} hr hcr hcrX => by
         rcases lt_or_gt_of_ne hcr with h | h

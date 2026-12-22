@@ -122,12 +122,12 @@ private theorem suppressionWitness {G : SimpleGraph U} {u a b : U}
         simpa using hold
   · intro x y _
     by_cases hp : s((x : U), (y : U)) = s(a, b) <;>
-      simp [suppressTrack, hp, trackLength]
+      simp [suppressTrack, hp, pathLength]
   · intro x y _
     exact suppressTrack_reverse u a b x y
   · intro x y x' y' hxy hxy' hedge w hw hmem
     by_cases hp : s((x : U), (y : U)) = s(a, b)
-    · have hw' : w = u := by simpa [suppressTrack, hp, trackInterior] using hw
+    · have hw' : w = u := by simpa [suppressTrack, hp, interior] using hw
       subst w
       have hp' : s((x' : U), (y' : U)) ≠ s(a, b) := by
         intro h
@@ -139,14 +139,14 @@ private theorem suppressionWitness {G : SimpleGraph U} {u a b : U}
       rcases hmem with h | h
       · exact x'.property h.symm
       · exact y'.property h.symm
-    · simp [suppressTrack, hp, trackInterior] at hw
+    · simp [suppressTrack, hp, interior] at hw
   · intro x y hxy w hw hrange
     by_cases hp : s((x : U), (y : U)) = s(a, b)
-    · have hw' : w = u := by simpa [suppressTrack, hp, trackInterior] using hw
+    · have hw' : w = u := by simpa [suppressTrack, hp, interior] using hw
       subst w
       rcases hrange with ⟨z, hz⟩
       exact z.property hz
-    · simp [suppressTrack, hp, trackInterior] at hw
+    · simp [suppressTrack, hp, interior] at hw
 
 omit [DecidableEq U] in
 /-- A datum in the graph obtained by suppressing `u` lifts to the original graph. -/

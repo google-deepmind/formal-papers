@@ -50,7 +50,7 @@ theorem enlargement_or_balancedSkewPartition_of_connected_link {V U W : Type*} [
     (happ : IsAppearance G J H K)
     (B : List W) (c₁ c₂ : W)
     (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
-    (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B)
+    (hodd : Odd (pathLength B)) (hlen : 3 ≤ pathLength B)
     (Y : Set V) (hYne : Y.Nonempty) (hYanti : AnticonnectedSet G Y)
     (hYdom : ∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y)
     (hYmax : ∀ Y' : Set V, Y ⊆ Y' → AnticonnectedSet G Y' →
@@ -86,18 +86,18 @@ theorem enlargement_or_balancedSkewPartition_of_connected_link {V U W : Type*} [
     exact isBranch_map ψ hbranch
   have hfrom' : IsTrackFrom H' B' (ψ c₁) (ψ c₂) := by
     exact isTrackFrom_map ψ hfrom
-  have hodd' : Odd (trackLength B') := by
-    simpa [B', trackLength] using hodd
-  have hlen' : 3 ≤ trackLength B' := by
-    simpa [B', trackLength] using hlen
+  have hodd' : Odd (pathLength B') := by
+    simpa [B', pathLength] using hodd
+  have hlen' : 3 ≤ pathLength B' := by
+    simpa [B', pathLength] using hlen
   have hN (c : W) : vertexStar G H' K φ' (ψ c) = vertexStar G H K φ c := by
     ext x
     constructor
     · rintro ⟨e', he', hec', hx⟩
       have he : Sym2.map ψ.symm e' ∈ H.edgeSet :=
         map_mem_edgeSet ψ.symm e' he'
-      have hec : Sym2.map ψ.symm e' ∈ incidentEdges H c := by
-        refine (mem_incidentEdges_map ψ c
+      have hec : Sym2.map ψ.symm e' ∈ H.incidenceSet c := by
+        refine (mem_incidenceSet_map ψ c
           (Sym2.map ψ.symm e')).mp ?_
         rw [sym2_map_symm' ψ]
         exact hec'
@@ -112,7 +112,7 @@ theorem enlargement_or_balancedSkewPartition_of_connected_link {V U W : Type*} [
     · rintro ⟨e, he, hec, hx⟩
       refine ⟨Sym2.map ψ e, map_mem_edgeSet ψ e he, ?_,
           ?_⟩
-      · exact (mem_incidentEdges_map ψ c e).mpr hec
+      · exact (mem_incidenceSet_map ψ c e).mpr hec
       · exact hx.trans (phi_bridge ψ φ e he).symm
   have hYdom' : ∀ y ∈ Y,
       IsDominantFor G (vertexStar G H' K φ' (ψ c₁)) (vertexStar G H' K φ' (ψ c₂)) y := by

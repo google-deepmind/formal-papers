@@ -55,7 +55,7 @@ private theorem isWheel_reverse {G : SimpleGraph V} {C : List V} {Y : Set V}
   refine ⟨isHoleList_reverse hC, ?_, hne, hanti, ?_,
     a, b, c, d, List.mem_reverse.mpr ha, List.mem_reverse.mpr hb, List.mem_reverse.mpr hc,
     List.mem_reverse.mpr hd, hab, hcd, e1, e2, e3, e4⟩
-  · rwa [holeLength_reverse]
+  · rwa [List.length_reverse]
   · intro w hw'
     exact hdisj w (List.mem_reverse.mp hw')
 
@@ -211,11 +211,11 @@ theorem arc_has_interior_neighbour [Finite V] {G : SimpleGraph V} (hG : InF6 G)
   have hL2 : 2 ≤ L := by omega
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hG
   have hC : IsHoleList G C := hw.isHoleList
-  have h6 : 6 ≤ C.length := hw.six_le_holeLength
+  have h6 : 6 ≤ C.length := hw.six_le_length
   have hn : 0 < C.length := by omega
   have hneven : Even C.length := by
     have h := hBerge.even_of_isHoleList hC
-    rwa [holeLength] at h
+    exact h
   obtain ⟨D, hD⟩ := rim_exists (C := C) hn k
   have hx0 : D 0 = x := by
     have h := hD 0

@@ -99,11 +99,11 @@ theorem exists_rungEnds (y : V)
 
 /-- The end `r u v` lies on the rung `R u v`. -/
 theorem RungEnds.head_mem (h : RungEnds G J S N R r) {u v : U} (huv : J.Adj u v) :
-    r u v ∈ R u v := mem_of_head?_eq_some (h.path u v huv).2.1
+    r u v ∈ R u v := List.mem_of_mem_head? (h.path u v huv).2.1
 
 /-- The end `r v u` lies on the rung `R u v`. -/
 theorem RungEnds.last_mem (h : RungEnds G J S N R r) {u v : U} (huv : J.Adj u v) :
-    r v u ∈ R u v := mem_of_getLast?_eq_some (h.path u v huv).2.2
+    r v u ∈ R u v := List.mem_of_mem_getLast? (h.path u v huv).2.2
 
 /-- The end `r u v` lies in `N u`. -/
 theorem RungEnds.head_N (h : RungEnds G J S N R r) {u v : U} (huv : J.Adj u v) :
@@ -138,7 +138,7 @@ theorem RungEnds.disjoint (h : RungEnds G J S N R r) (hSN : IsJStripSystem G J S
     {u v w z : U} (huv : J.Adj u v) (hwz : J.Adj w z)
     (hne : s(u, v) ≠ s(w, z)) : ∀ x ∈ R u v, x ∉ R w z := by
   intro x hx hx'
-  exact Set.disjoint_left.mp (strip_disjoint hSN huv hwz hne)
+  exact Set.disjoint_left.mp (IsJStripSystem.disjoint hSN _ _ _ _ huv hwz hne)
     (h.sub u v huv x hx) (h.sub w z hwz x hx')
 
 /-- Let `uv` and `uw` be edges of `J` with `v ≠ w`. The only edge between the rungs `R u v` and `R u
@@ -178,7 +178,7 @@ private theorem cycle_parity [Finite U] (hG : IsBerge G) (hJ : IsKConnected J 3)
     ((c.zip (c.rotate 1)).map (fun p => pathLength (R p.1 p.2))).sum
       ≡ c.length [MOD 2] := by
   classical
-  obtain ⟨R₀, hR₀, hcycle₀⟩ := exists_special_rungs hSN
+  obtain ⟨R₀, hR₀, hcycle₀⟩ := IsJStripSystem.exists_special_rungs hSN
   apply (Nat.ModEq.listSum_map (l := c.zip (c.rotate 1))
     (f := fun p => pathLength (R p.1 p.2))
     (g := fun p => pathLength (R₀ p.1 p.2)) ?_).trans (hcycle₀ c hlen hnd hadj)

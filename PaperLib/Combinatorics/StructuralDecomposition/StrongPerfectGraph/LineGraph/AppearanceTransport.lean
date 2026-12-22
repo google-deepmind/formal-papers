@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominantVertices
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Enlargement.NonlocalPath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.AnyVertexType
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
@@ -86,10 +87,10 @@ theorem sym2_map_inj {A : SimpleGraph α} {B : SimpleGraph β} (ψ : A ≃g B) {
 /-- An isomorphism `A ≃g B` induces an isomorphism `L(A) ≃g L(B)`. -/
 @[expose] def lineGraphIso {A : SimpleGraph α} {B : SimpleGraph β} (ψ : A ≃g B) :
     A.lineGraph ≃g B.lineGraph where
-  toFun e := ⟨Sym2.map ψ e.1, map_mem_edgeSet ψ e.1 e.2⟩
-  invFun e := ⟨Sym2.map ψ.symm e.1, map_mem_edgeSet ψ.symm e.1 e.2⟩
-  left_inv e := Subtype.ext (sym2_map_symm ψ e.1)
-  right_inv e := Subtype.ext (sym2_map_symm' ψ e.1)
+  toFun e := ⟨Sym2.map ψ e.val, map_mem_edgeSet ψ e.val e.property⟩
+  invFun e := ⟨Sym2.map ψ.symm e.val, map_mem_edgeSet ψ.symm e.val e.property⟩
+  left_inv e := Subtype.ext (sym2_map_symm ψ e.val)
+  right_inv e := Subtype.ext (sym2_map_symm' ψ e.val)
   map_rel_iff' {e f} := by
     rw [SimpleGraph.lineGraph_adj_iff_exists, SimpleGraph.lineGraph_adj_iff_exists]
     constructor
@@ -113,12 +114,12 @@ theorem sym2_map_inj {A : SimpleGraph α} {B : SimpleGraph β} (ψ : A ≃g B) {
     (e : B.edgeSet) : (((lineGraphIso ψ).symm e : A.edgeSet) : Sym2 α)
       = Sym2.map ψ.symm (e : Sym2 β) := rfl
 
-/-! ### `incidentEdges`, `branchVertices`, `IsBranch` along an isomorphism -/
+/-! ### `SimpleGraph.incidenceSet`, `branchVertices`, `IsBranch` along an isomorphism -/
 
 /-- The image of an edge under `ψ` is incident to `ψ v` exactly when the edge is incident to `v`. -/
-theorem mem_incidentEdges_map {A : SimpleGraph α} {B : SimpleGraph β} (ψ : A ≃g B)
+theorem mem_incidenceSet_map {A : SimpleGraph α} {B : SimpleGraph β} (ψ : A ≃g B)
     (v : α) (e : Sym2 α) :
-    Sym2.map ψ e ∈ incidentEdges B (ψ v) ↔ e ∈ incidentEdges A v := by
+    Sym2.map ψ e ∈ B.incidenceSet (ψ v) ↔ e ∈ A.incidenceSet v := by
   constructor
   · rintro ⟨he, hv⟩
     refine ⟨?_, ?_⟩
@@ -153,7 +154,7 @@ theorem isBranch_map {A : SimpleGraph α} {B : SimpleGraph β} (ψ : A ≃g B) {
     (h : IsBranch A q) : IsBranch B (q.map ψ) := by
   refine ⟨isTrackList_map ψ h.1, ?_, ?_⟩
   · intro v hv
-    rw [trackInterior_map] at hv
+    rw [interior_map] at hv
     obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hv
     rw [branchVertices_image_of_iso ψ]
     rintro ⟨z, hz, hzw⟩
@@ -163,9 +164,9 @@ theorem isBranch_map {A : SimpleGraph α} {B : SimpleGraph β} (ψ : A ≃g B) {
     have hq'' : IsTrackList A (q'.map ψ.symm) := by
       have := isTrackList_map ψ.symm hq'
       exact this
-    have hint' : ∀ v ∈ trackInterior (q'.map ⇑ψ.symm), v ∉ branchVertices A := by
+    have hint' : ∀ v ∈ interior (q'.map ⇑ψ.symm), v ∉ branchVertices A := by
       intro v hv
-      rw [trackInterior_map] at hv
+      rw [interior_map] at hv
       obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hv
       intro hcon
       refine hint w hw ?_
@@ -214,7 +215,7 @@ private theorem localForLineGraph_map {A : SimpleGraph α} {B : SimpleGraph β} 
     · rw [branchVertices_image_of_iso ψ]
       exact ⟨v, hv, rfl⟩
     · rintro e ⟨e0, he0, rfl⟩
-      exact (mem_incidentEdges_map ψ v e0).mpr (hsub he0)
+      exact (mem_incidenceSet_map ψ v e0).mpr (hsub he0)
   · refine Or.inr ⟨q.map ψ, isBranch_map ψ hq, ?_⟩
     rintro e ⟨e0, he0, rfl⟩
     rw [trackEdges_map_iso ψ]
@@ -227,11 +228,11 @@ private theorem saturatesLineGraph_map {A : SimpleGraph α} {B : SimpleGraph β}
   rw [branchVertices_image_of_iso ψ] at hv
   obtain ⟨w, hw, rfl⟩ := hv
   intro x hx y hy
-  have hback : ∀ z : Sym2 β, z ∈ incidentEdges B (ψ w) \ Sym2.map ψ '' X →
-      Sym2.map ψ.symm z ∈ incidentEdges A w \ X := by
+  have hback : ∀ z : Sym2 β, z ∈ B.incidenceSet (ψ w) \ Sym2.map ψ '' X →
+      Sym2.map ψ.symm z ∈ A.incidenceSet w \ X := by
     intro z hz
     refine ⟨?_, ?_⟩
-    · refine (mem_incidentEdges_map ψ w (Sym2.map ψ.symm z)).mp ?_
+    · refine (mem_incidenceSet_map ψ w (Sym2.map ψ.symm z)).mp ?_
       rw [sym2_map_symm' ψ]
       exact hz.1
     · intro hcon
@@ -307,7 +308,7 @@ theorem exists_enlargement_of_nonlocal_attachment_path_of_finite [Finite U] [Fin
     (happ : IsAppearance G J H K) (φ : H.lineGraph ≃g G.induce K)
     (Nc : W → Set V)
     (hN : ∀ c : W, Nc c = {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
-      e ∈ incidentEdges H c ∧ x = (↑(φ ⟨e, he⟩) : V)})
+      e ∈ H.incidenceSet c ∧ x = (↑(φ ⟨e, he⟩) : V)})
     (P : List V) (p₁ p₂ : V) (hP : IsPathFrom G P p₁ p₂) (hPK : ∀ x ∈ P, x ∉ K)
     (c₁ c₂ : W) (hnb : ¬ ∃ q : List W, IsBranch H q ∧ c₁ ∈ q ∧ c₂ ∈ q)
     (h₁ : ∀ x ∈ Nc c₁, G.Adj p₁ x) (h₂ : ∀ x ∈ Nc c₂, G.Adj p₂ x)
@@ -333,12 +334,12 @@ theorem exists_enlargement_of_nonlocal_attachment_path_of_finite [Finite U] [Fin
     constructor
     · rintro ⟨e, he, hec, rfl⟩
       refine ⟨Sym2.map ψ e, map_mem_edgeSet ψ e he, ?_, ?_⟩
-      · have h := (mem_incidentEdges_map ψ (ψ.symm c) e).mpr hec
+      · have h := (mem_incidenceSet_map ψ (ψ.symm c) e).mpr hec
         rwa [RelIso.apply_symm_apply] at h
       · exact (phi_bridge ψ φ e he).symm
     · rintro ⟨e', he', hec', rfl⟩
       refine ⟨Sym2.map ψ.symm e', map_mem_edgeSet ψ.symm e' he', ?_, ?_⟩
-      · refine (mem_incidentEdges_map ψ (ψ.symm c) (Sym2.map ψ.symm e')).mp ?_
+      · refine (mem_incidenceSet_map ψ (ψ.symm c) (Sym2.map ψ.symm e')).mp ?_
         rw [sym2_map_symm' ψ, RelIso.apply_symm_apply]
         exact hec'
       · have hb := phi_bridge ψ φ (Sym2.map ψ.symm e') (map_mem_edgeSet ψ.symm e' he')
@@ -439,7 +440,7 @@ private theorem five8_transport [Finite U] [Finite V] (G : SimpleGraph V) (hG : 
     (ψ : H ≃g H') (K : Set V) (hsub : IsBipartiteSubdivision J H)
     (φ : H.lineGraph ≃g G.induce K) (N : W → Set V)
     (hN : ∀ c : W, N c = {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
-      e ∈ incidentEdges H c ∧ x = (↑(φ ⟨e, he⟩) : V)})
+      e ∈ H.incidenceSet c ∧ x = (↑(φ ⟨e, he⟩) : V)})
     (F : Set V) (hFK : F ⊆ Kᶜ) (hFconn : ConnectedSet G F)
     (hnotlocal : ¬ LocalForLineGraph H
       {e : Sym2 W | ∃ he : e ∈ H.edgeSet, (↑(φ ⟨e, he⟩) : V) ∈ attachments G F K})
@@ -475,18 +476,18 @@ private theorem five8_transport [Finite U] [Finite V] (G : SimpleGraph V) (hG : 
             Even (pathLength P))))) := by
   classical
   have hN' : ∀ c : Fin n, N (ψ.symm c) = {x : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H'.edgeSet),
-      e ∈ incidentEdges H' c ∧ x = (↑(((lineGraphIso ψ).symm.trans φ) ⟨e, he⟩) : V)} := by
+      e ∈ H'.incidenceSet c ∧ x = (↑(((lineGraphIso ψ).symm.trans φ) ⟨e, he⟩) : V)} := by
     intro c
     rw [hN (ψ.symm c)]
     ext x
     constructor
     · rintro ⟨e, he, hec, rfl⟩
       refine ⟨Sym2.map ψ e, map_mem_edgeSet ψ e he, ?_, (phi_bridge ψ φ e he).symm⟩
-      have h := (mem_incidentEdges_map ψ (ψ.symm c) e).mpr hec
+      have h := (mem_incidenceSet_map ψ (ψ.symm c) e).mpr hec
       rwa [RelIso.apply_symm_apply] at h
     · rintro ⟨e', he', hec', rfl⟩
       refine ⟨Sym2.map ψ.symm e', map_mem_edgeSet ψ.symm e' he', ?_, ?_⟩
-      · refine (mem_incidentEdges_map ψ (ψ.symm c) (Sym2.map ψ.symm e')).mp ?_
+      · refine (mem_incidenceSet_map ψ (ψ.symm c) (Sym2.map ψ.symm e')).mp ?_
         rw [sym2_map_symm' ψ, RelIso.apply_symm_apply]
         exact hec'
       · have hb := phi_bridge ψ φ (Sym2.map ψ.symm e') (map_mem_edgeSet ψ.symm e' he')
@@ -534,7 +535,7 @@ theorem exists_path_of_nonlocal_attachments_of_finite [Finite U] [Finite V] (G :
     (hsub : IsBipartiteSubdivision J H)
     (φ : H.lineGraph ≃g G.induce K) (N : W → Set V)
     (hN : ∀ c : W, N c = {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
-      e ∈ incidentEdges H c ∧ x = (↑(φ ⟨e, he⟩) : V)})
+      e ∈ H.incidenceSet c ∧ x = (↑(φ ⟨e, he⟩) : V)})
     (F : Set V) (hFK : F ⊆ Kᶜ) (hFconn : ConnectedSet G F)
     (hnotlocal : ¬ LocalForLineGraph H
       {e : Sym2 W | ∃ he : e ∈ H.edgeSet, (↑(φ ⟨e, he⟩) : V) ∈ attachments G F K})
@@ -601,7 +602,7 @@ private theorem reachable_of_subset (Γ : SimpleGraph V) {S S' : Set V} (hSS' : 
     (ha' : a ∈ S') (hb' : b ∈ S') :
     (Γ.induce S').Reachable ⟨a, ha'⟩ ⟨b, hb'⟩ :=
   (hS ⟨a, ha⟩ ⟨b, hb⟩).map
-    ({ toFun := fun z => ⟨(z : V), hSS' z.2⟩, map_rel' := fun h => h } :
+    ({ toFun := fun z => ⟨(z : V), hSS' z.property⟩, map_rel' := fun h => h } :
       Γ.induce S →g Γ.induce S')
 
 /-- If `Y` is anticonnected and `v ≠ y₀` is a nonneighbour of some `y₀ ∈ Y`, then `Y ∪ {v}` is
@@ -639,14 +640,14 @@ private theorem dominant_of_major {G : SimpleGraph V} {H : SimpleGraph α}
     intro c hc x hx y hy
     obtain ⟨e, he, hec, hxe⟩ := hx.1
     obtain ⟨f, hf, hfc, hyf⟩ := hy.1
-    have hesat : e ∈ incidentEdges H c \
+    have hesat : e ∈ H.incidenceSet c \
         {e : Sym2 α | ∃ he : e ∈ H.edgeSet, G.Adj v (↑(φ ⟨e, he⟩) : V)} := by
       refine ⟨hec, ?_⟩
       rintro ⟨he', hadj⟩
       refine hx.2 ?_
       rw [hxe]
       exact hadj
-    have hfsat : f ∈ incidentEdges H c \
+    have hfsat : f ∈ H.incidenceSet c \
         {e : Sym2 α | ∃ he : e ∈ H.edgeSet, G.Adj v (↑(φ ⟨e, he⟩) : V)} := by
       refine ⟨hfc, ?_⟩
       rintro ⟨hf', hadj⟩

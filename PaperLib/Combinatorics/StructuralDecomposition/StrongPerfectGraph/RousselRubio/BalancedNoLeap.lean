@@ -167,7 +167,7 @@ theorem not_leap_of_balanced {G : SimpleGraph V}
   obtain ⟨-, i, hhead, hlast, hlp⟩ := hleap
   refine key (p := c.rotate i) (u := u) (v := v) (isHoleList_rotate hc i)
     (by simpa using heven) (fun w hw => hcB w (List.mem_rotate.mp hw)) ?_ ha hb
-    (mem_of_getLast?_eq_some hlast) (mem_of_head?_eq_some hhead) hlp
+    (List.mem_of_mem_getLast? hlast) (List.mem_of_mem_head? hhead) hlp
   rw [setOf_mem_rotate]
   exact hbal
 

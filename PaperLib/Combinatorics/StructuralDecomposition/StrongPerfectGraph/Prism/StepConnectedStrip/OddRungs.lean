@@ -10,11 +10,11 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.RungParity
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.SelectedRungs
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -68,7 +68,7 @@ private theorem banister_rung_edges {G : SimpleGraph V} {A C B : Set V} {a₀ b�
   intro u hu w hw
   constructor
   · intro hadj
-    have hwS : w ∈ A ∪ B ∪ C := rung_mem_strip hr w hw
+    have hwS : w ∈ A ∪ B ∪ C := IsRungOfStrip.mem_strip hr w hw
     by_cases hua : u = a₀
     · subst u
       refine Or.inl ⟨rfl, ?_⟩
@@ -109,7 +109,7 @@ private theorem rung_odd_of_banister_odd {G : SimpleGraph V} {A C B : Set V}
   have hhole : IsHoleList G (R₀ ++ R.reverse) := by
     refine glue_hole hR₀path hRrev ?_ ?_ ?_
     · intro x hx hx'
-      exact hR₀out x hx (rung_mem_strip hr x (List.mem_reverse.mp hx'))
+      exact hR₀out x hx (IsRungOfStrip.mem_strip hr x (List.mem_reverse.mp hx'))
     · intro x hx y hy
       rw [hcross x hx y (List.mem_reverse.mp hy)]
       exact Or.comm

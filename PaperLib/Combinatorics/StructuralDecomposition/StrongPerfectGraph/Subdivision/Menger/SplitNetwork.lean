@@ -156,8 +156,8 @@ theorem two_le_splitCutCapacity
     intro h
     exact huv (congrArg Subtype.val h)
   have propagate : ∀ {a b : ↑(Sᶜ)} (q : (G.induce Sᶜ).Walk a b),
-      (a.1, true) ∈ X →
-      (b.1, true) ∈ X ∧ (q.length = 0 ∨ (b.1, false) ∈ X) := by
+      (a.val, true) ∈ X →
+      (b.val, true) ∈ X ∧ (q.length = 0 ∨ (b.val, false) ∈ X) := by
     intro a b q
     induction q with
     | nil =>
@@ -165,9 +165,9 @@ theorem two_le_splitCutCapacity
         exact ⟨ha, Or.inl rfl⟩
     | @cons a b c hab q ih =>
         intro ha
-        have habG : G.Adj a.1 b.1 := hab
-        have hbIn : (b.1, false) ∈ X := hedge_cross habG ha
-        have hbOut : (b.1, true) ∈ X := by
+        have habG : G.Adj a.val b.val := hab
+        have hbIn : (b.val, false) ∈ X := hedge_cross habG ha
+        have hbOut : (b.val, true) ∈ X := by
           by_contra hbOut
           exact b.property ⟨hbIn, hbOut⟩
         obtain ⟨hcOut, hq⟩ := ih hbOut

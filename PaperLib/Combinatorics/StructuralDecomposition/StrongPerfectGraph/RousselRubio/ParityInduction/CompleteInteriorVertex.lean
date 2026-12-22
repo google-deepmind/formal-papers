@@ -14,7 +14,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import Mathlib.Logic.Equiv.PartialEquiv
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A `T`-complete interior vertex
@@ -170,7 +169,7 @@ private theorem no_leap_or_antipath_take {V : Type*}
   have hrE : P[0]'hpos = r := getElem_zero_of_head? hP.head?_eq hpos
   have hsE : P[P.length - 1]'(by omega) = s := getElem_last_of_getLast? hP.getLast?_eq hpos
   have hzE : P[j]'hjP = z := Option.some_injective _ (by rwa [List.getElem?_eq_getElem hjP] at hz)
-  have hsT : s ∉ T := hPT s (mem_of_getLast?_eq_some hP.getLast?_eq)
+  have hsT : s ∉ T := hPT s (List.mem_of_mem_getLast? hP.getLast?_eq)
   have hPLlen : (P.take (j + 1)).length = j + 1 := by rw [List.length_take]; omega
   have hPL : IsPathFrom G (P.take (j + 1)) r z := by
     refine ⟨isPathList_take hP.isPathList (by omega), ?_, ?_⟩
@@ -241,7 +240,7 @@ private theorem no_leap_or_antipath_drop {V : Type*}
   have hrE : P[0]'hpos = r := getElem_zero_of_head? hP.head?_eq hpos
   have hsE : P[P.length - 1]'(by omega) = s := getElem_last_of_getLast? hP.getLast?_eq hpos
   have hzE : P[j]'hjP = z := Option.some_injective _ (by rwa [List.getElem?_eq_getElem hjP] at hz)
-  have hrT : r ∉ T := hPT r (mem_of_head?_eq_some hP.head?_eq)
+  have hrT : r ∉ T := hPT r (List.mem_of_mem_head? hP.head?_eq)
   have hPRlen : (P.drop j).length = P.length - j := List.length_drop
   have hPR : IsPathFrom G (P.drop j) z s := by
     refine ⟨isPathList_drop hP.isPathList (by omega), ?_, ?_⟩

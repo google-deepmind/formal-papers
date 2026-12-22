@@ -77,7 +77,7 @@ private theorem exists_tail_path_to_right {V : Type*} (G : SimpleGraph V)
   have hjlt : R₀.length - 1 < R₀.length := by omega
   have ha0 : R₀[0]'(by omega) = a₀ := getElem_zero_of_head? hR0.head?_eq (by omega)
   have hb0 : R₀[R₀.length - 1]'hjlt = b₀ := getElem_last_of_getLast? hR0.getLast?_eq (by omega)
-  have ha0mem : a₀ ∈ R₀ := mem_of_head?_eq_some hR0.head?_eq
+  have ha0mem : a₀ ∈ R₀ := List.mem_of_mem_head? hR0.head?_eq
   obtain ⟨x, hxint, hvx⟩ := hint
   obtain ⟨k0, hk0, hk01, -, hk0x⟩ := exists_getElem_of_mem_interior hR0.isPathList hxint
   have hk0adj : G.Adj v (R₀[k0]'hk0) := by rw [hk0x]; exact hvx
@@ -157,8 +157,8 @@ theorem vertexComplete_B_or_leftStar_of_adj_interior {V : Type*} [Finite V]
   have hjlt : R₀.length - 1 < R₀.length := by omega
   have ha0 : R₀[0]'(by omega) = a₀ := getElem_zero_of_head? hR0.head?_eq (by omega)
   have hb0 : R₀[R₀.length - 1]'hjlt = b₀ := getElem_last_of_getLast? hR0.getLast?_eq (by omega)
-  have ha0mem : a₀ ∈ R₀ := mem_of_head?_eq_some hR0.head?_eq
-  have hb0mem : b₀ ∈ R₀ := mem_of_getLast?_eq_some hR0.getLast?_eq
+  have ha0mem : a₀ ∈ R₀ := List.mem_of_mem_head? hR0.head?_eq
+  have hb0mem : b₀ ∈ R₀ := List.mem_of_mem_getLast? hR0.getLast?_eq
   have hvABC : v ∉ A ∪ B ∪ C := fun h => hv (Set.mem_union_right _ h)
   have hvR0 : v ∉ R₀ := fun h => hv (Set.mem_union_left _ h)
   have ha0b0 : a₀ ≠ b₀ := by

@@ -13,7 +13,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.C
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.CliqueNumber
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Anticomponents of a set that is not anticonnected
@@ -63,7 +62,7 @@ theorem sdiff_nonempty_of_isAnticomponent {V : Type*} (G : SimpleGraph V)
     {B B₁ : Set V} (hB₁ : IsAnticomponent G B B₁) (hB : ¬ AnticonnectedSet G B) :
     (B \ B₁).Nonempty := by
   classical
-  rw [Set.nonempty_iff_ne_empty]
+  rw [← Set.ne_empty_iff_nonempty]
   intro h
   rw [Set.sdiff_eq_empty] at h
   -- `B ⊆ B₁ ⊆ B` would make `B = B₁` anticonnected
@@ -76,9 +75,9 @@ theorem nonempty_of_isAnticomponent {V : Type*} (G : SimpleGraph V)
   classical
   refine nonempty_of_isComponent Gᶜ ?_ hB₁
   -- `B` is nonempty, since `∅` is anticonnected
-  rw [Set.nonempty_iff_ne_empty]
+  rw [← Set.ne_empty_iff_nonempty]
   rintro rfl
-  exact hB (fun a _ => absurd a.2 (Set.notMem_empty _))
+  exact hB (fun a _ => absurd a.property (Set.notMem_empty _))
 
 private theorem one_le_cliqueNum {V : Type*} [Finite V] (G : SimpleGraph V)
     {B B₁ : Set V} (hB₁ : IsAnticomponent G B B₁) (hB : ¬ AnticonnectedSet G B) :

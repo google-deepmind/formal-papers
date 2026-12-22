@@ -9,7 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInsideConnectedSet
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathThroughConnectedSet
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.MixedParity
 import Mathlib.Tactic.TypeStar
 
@@ -55,7 +55,7 @@ theorem exists_odd_path_in_component [Finite V] {G : SimpleGraph V} (hG : IsBerg
     by_contra hcon
     push Not at hcon
     exact hnl ⟨hAB, Or.inl ⟨b, hb, C, hC, fun x hx => hcon x hx⟩⟩
-  obtain ⟨R, hR, hRint⟩ := exists_path_interior_subset
+  obtain ⟨R, hR, hRint⟩ := exists_path_interior_in
     hA'.2.1 (hnb u hu A' hA') (hnb v hv A' hA')
   refine ⟨R, hR, hRint, ?_⟩
   by_contra hodd

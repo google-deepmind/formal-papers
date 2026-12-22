@@ -9,19 +9,20 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.PathParity
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.HoleIndices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Regions.StripConnectivity
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OneSidedStrip.AnticompleteVertex
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OneSidedStrip.ComponentSplit
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.FourNeighbourSubset
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.NonadjacentHubVertex.BasicFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.NoSharedNeighbours
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Unique neighbours at the ends
@@ -44,15 +45,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
-
-/-- Two distinct nonadjacent vertices form an anticonnected set. -/
-theorem anticonnectedSet_pair_of_not_adj {G : SimpleGraph V} {u v : V} (hne : u ≠ v) (huv : ¬ G.Adj
-    u v) :
-    AnticonnectedSet G ({u, v} : Set V) := by
-  have he : ({u, v} : Set V) = {v} ∪ {u} := by rw [Set.union_singleton]
-  rw [AnticonnectedSet, he]
-  exact connectedSet_union_singleton
-    (connectedSet_singleton Gᶜ v) ⟨v, rfl, ⟨hne, huv⟩⟩
 
 /-- Deleting the first vertex of a path leaves the stretch from its second vertex on. -/
 private theorem tail_eq {G : SimpleGraph V} {R : List V} {f₁ fk : V}
@@ -98,7 +90,7 @@ theorem setOf_mem_take_eq_diff_last {G : SimpleGraph V} {R : List V} {f₁ fk : 
     obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.mp hw
     refine ⟨k, hk, by omega, ?_, rfl⟩
     by_contra hcon
-    exact hne (by rw [← hl]; exact getElem_congr_idx R _ _ (by omega))
+    exact hne (by rw [← hl]; exact getElem_eq_of_index_eq R (by omega) _ _)
 
 /-- The vertex set of a stretch of a path is connected (also when the stretch is a single
 vertex). -/
@@ -113,7 +105,7 @@ private theorem connected_slice {G : SimpleGraph V} {p : List V} (hp : IsPathLis
       rw [Set.mem_ofPred_eq, mem_slice_iff p hij hj, Set.mem_singleton_iff]
       constructor
       · rintro ⟨k, hk, h1, h2, rfl⟩
-        exact getElem_congr_idx p _ _ (by omega)
+        exact getElem_eq_of_index_eq p (by omega) _ _
       · rintro rfl
         exact ⟨j, hj, by omega, by omega, rfl⟩
     rw [hset]
@@ -124,7 +116,7 @@ private theorem not_adj_x2_x1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : �
     (hws : IsWheelSystem G z A₀ x 2) (hx20 : G.Adj (x 2) (x 0)) : ¬ G.Adj (x 2) (x 1) := by
   intro hadj
   refine hws.not_vertexComplete 2 (by omega) (by omega) ?_
-  rw [show (2 : ℕ) - 1 = 1 from rfl, wheelSystemX_one_eq_pair]
+  rw [show (2 : ℕ) - 1 = 1 from rfl, wheelSystemX_one]
   rintro w (rfl | rfl)
   · exact hx20
   · exact hadj
@@ -166,12 +158,12 @@ private theorem unique_third_term_neighbour_of_goodSet_path [Finite V] {G : Simp
   have ⟨hyz_ne, hy0_ne, hy1_ne, hy2_ne⟩ := hYsub y hyY
   have ⟨hAsub, hAconn, _, _, _, _, _⟩ := hA
   have hzx : ∀ j : ℕ, j ≤ 2 → G.Adj z (x j) := hws.adj
-  have hzA : ∀ g ∈ A, ¬ G.Adj z g := fun g hg => wheelSystemA_no_z g (hAsub hg)
+  have hzA : ∀ g ∈ A, ¬ G.Adj z g := fun g hg => wheelSystemA_no_nbr (hAsub hg)
   have hxA : ∀ j : ℕ, j ≤ 2 → x j ∉ A := fun j hj hm => hzA _ hm (hzx j hj)
   have hzAmem : z ∉ A := z_not_mem_of_subset_wheelSystemA hws hAsub
   have hyA : y ∉ A := fun hm => hzA _ hm hyz.symm
   have hnoc : ∀ g ∈ A, ¬ (G.Adj (x 0) g ∧ G.Adj (x 1) g) := fun g hg hc =>
-    not_adj_both_of_mem_subset_wheelSystemA hAsub g hg ⟨hc.1.symm, hc.2.symm⟩
+    not_adj_both_of_subset_wheelSystemA hAsub g hg ⟨hc.1.symm, hc.2.symm⟩
   have hx21 : ¬ G.Adj (x 2) (x 1) := not_adj_x2_x1 hws hx20
   have hx01 : ¬ G.Adj (x 0) (x 1) := x0_not_adj_x1 hws
   have hxne : ∀ i j : ℕ, i ≤ 2 → j ≤ 2 → i ≠ j → x i ≠ x j := fun i j hi hj hij he =>
@@ -228,9 +220,9 @@ private theorem unique_third_term_neighbour_of_goodSet_path [Finite V] {G : Simp
       rcases h with h | h
       · exact hxne 0 2 (by omega) (by omega) (by omega) h
       · exact hy0_ne h.symm
-  obtain ⟨w, hw, hwanti⟩ := exists_anticomplete_of_strip G hG (A ∪ {x 1}) ({x 2, y} : Set V)
+  obtain ⟨w, hw, hwanti⟩ := exists_vertex_anticomplete_deleted G hG (A ∪ {x 1}) ({x 2, y} : Set V)
     hdisj (connectedSet_union_singleton hAconn ⟨fk, hfkA, h1fk⟩)
-    (anticonnectedSet_pair_of_not_adj hy2_ne.symm h2y) z (x 0) (x 1) f₁ hz₀ hb₀
+    (anticonnectedSet_pair hy2_ne.symm h2y) z (x 0) (x 1) f₁ hz₀ hb₀
     (Or.inr rfl) (Or.inl hf₁A) hpath
     (by rintro v (rfl | rfl)
         · exact hzx 2 (by omega)
@@ -261,12 +253,12 @@ private theorem exists_other_hub_neighbour_of_goodSet_path [Finite V] {G : Simpl
   have ⟨hyz_ne, hy0_ne, hy1_ne, hy2_ne⟩ := hYsub y hyY
   have ⟨hAsub, hAconn, _, _, _, _, _⟩ := hA
   have hzx : ∀ j : ℕ, j ≤ 2 → G.Adj z (x j) := hws.adj
-  have hzA : ∀ g ∈ A, ¬ G.Adj z g := fun g hg => wheelSystemA_no_z g (hAsub hg)
+  have hzA : ∀ g ∈ A, ¬ G.Adj z g := fun g hg => wheelSystemA_no_nbr (hAsub hg)
   have hxA : ∀ j : ℕ, j ≤ 2 → x j ∉ A := fun j hj hm => hzA _ hm (hzx j hj)
   have hzAmem : z ∉ A := z_not_mem_of_subset_wheelSystemA hws hAsub
   have hyA : y ∉ A := fun hm => hzA _ hm hyz.symm
   have hnoc : ∀ g ∈ A, ¬ (G.Adj (x 0) g ∧ G.Adj (x 1) g) := fun g hg hc =>
-    not_adj_both_of_mem_subset_wheelSystemA hAsub g hg ⟨hc.1.symm, hc.2.symm⟩
+    not_adj_both_of_subset_wheelSystemA hAsub g hg ⟨hc.1.symm, hc.2.symm⟩
   have hx21 : ¬ G.Adj (x 2) (x 1) := not_adj_x2_x1 hws hx20
   have hx01 : ¬ G.Adj (x 0) (x 1) := x0_not_adj_x1 hws
   have hxne : ∀ i j : ℕ, i ≤ 2 → j ≤ 2 → i ≠ j → x i ≠ x j := fun i j hi hj hij he =>
@@ -315,9 +307,9 @@ private theorem exists_other_hub_neighbour_of_goodSet_path [Finite V] {G : Simpl
       rcases h with h | h
       · exact hy0_ne h
       · exact hy1_ne h
-  obtain ⟨w, hw, hwanti⟩ := exists_anticomplete_of_strip G hG (A ∪ {x 2}) ({x 0, x 1} : Set V)
+  obtain ⟨w, hw, hwanti⟩ := exists_vertex_anticomplete_deleted G hG (A ∪ {x 2}) ({x 0, x 1} : Set V)
     hdisj (connectedSet_union_singleton hAconn ⟨f₁, hf₁A, h2f₁⟩)
-    (anticonnectedSet_pair_of_not_adj (hxne 0 1 (by omega) (by omega) (by omega)) hx01)
+    (anticonnectedSet_pair (hxne 0 1 (by omega) (by omega) (by omega)) hx01)
     z y (x 2) fk hz₀ hb₀ (Or.inr rfl) (Or.inl hfkA) hpath
     (by rintro v (rfl | rfl)
         · exact hzx 0 (by omega)
@@ -361,7 +353,7 @@ theorem unique_neighbours_of_goodSet_path [Finite V] (G : SimpleGraph V) (hG : I
   classical
   have hAsub : A ⊆ wheelSystemA G z A₀ x 1 := hA.1
   have hxA : ∀ j : ℕ, j ≤ 2 → x j ∉ A := fun j hj hm =>
-    wheelSystemA_no_z _ (hAsub hm) (hws.adj j hj)
+    wheelSystemA_no_nbr (hAsub hm) (hws.adj j hj)
   have hx01 : ¬ G.Adj (x 0) (x 1) := x0_not_adj_x1 hws
   have hxne : ∀ i j : ℕ, i ≤ 2 → j ≤ 2 → i ≠ j → x i ≠ x j := fun i j hi hj hij he =>
     hij (hws.inj i hi j hj he)
@@ -372,7 +364,7 @@ theorem unique_neighbours_of_goodSet_path [Finite V] (G : SimpleGraph V) (hG : I
   have hlR : R[R.length - 1]'(by omega) = fk := getElem_last_of_getLast? hR.2.2 hpos
   have hlen : 2 ≤ R.length := by
     by_contra hcon
-    exact hfne (h0R.symm.trans ((getElem_congr_idx R _ _ (by omega)).symm.trans hlR))
+    exact hfne (h0R.symm.trans ((getElem_eq_of_index_eq R (by omega) _ _).symm.trans hlR))
   have hconnTail : ConnectedSet G (A \ {f₁}) := by
     have := connected_slice hR.1 (i := 1) (j := R.length - 1) (by omega) (by omega)
     rwa [tail_eq hR hlen, hRA] at this

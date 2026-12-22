@@ -9,11 +9,11 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.BranchOutcome
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.RungEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.KiteTail
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -60,11 +60,11 @@ private theorem common_end_of_first_subcase
     {Nc : W → Set V}
     (hNc : ∀ c : W, Nc c =
       {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
-        e ∈ incidentEdges H c ∧ x = (↑(phi ⟨e, he⟩) : V)})
+        e ∈ H.incidenceSet c ∧ x = (↑(phi ⟨e, he⟩) : V)})
     {P : List V} {p1 p2 : V} (hP : IsPathFrom G P p1 p2) (hPF : ∀ x ∈ P, x ∈ F)
     {iota : U → W} {E : U → U → Sym2 W}
     (hEedge : ∀ u v : U, J.Adj u v → E u v ∈ H.edgeSet)
-    (hincident : ∀ u : U, incidentEdges H (iota u) = {e : Sym2 W | ∃ v : U, J.Adj u v ∧ e = E u v})
+    (hincident : ∀ u : U, H.incidenceSet (iota u) = {e : Sym2 W | ∃ v : U, J.Adj u v ∧ e = E u v})
     (hEphi : ∀ (u v : U), J.Adj u v → ∀ (he : E u v ∈ H.edgeSet) (s t : V),
       IsPathFrom G (Rchoice u v) s t → (↑(phi ⟨E u v, he⟩) : V) = s)
     {b1 : W} {Rline : List V} {r1 : V} {a1 a2 : U}
@@ -126,7 +126,7 @@ private theorem common_end_of_first_subcase
       · exact ha1ne2 h3
   have hFP : {x : V | x ∈ P} = F :=
     hFmin {x : V | x ∈ P} (fun x hx => hPF x hx)
-      (connectedSet_of_isPathList hP.isPathList) hnotlocal
+      (connectedSet_setOf_mem_of_isPathList hP.isPathList) hnotlocal
   refine ⟨a1, ?_⟩
   intro c d hcd hactive
   obtain ⟨z, hzX, hzR⟩ := hmeet c d hcd hactive
@@ -169,10 +169,10 @@ private theorem false_of_both_ends_complete
     {Nc : W → Set V}
     (hNc : ∀ c : W, Nc c =
       {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
-        e ∈ incidentEdges H c ∧ x = (↑(phi ⟨e, he⟩) : V)})
+        e ∈ H.incidenceSet c ∧ x = (↑(phi ⟨e, he⟩) : V)})
     {iota : U → W} {E : U → U → Sym2 W}
     (hEedge : ∀ u v : U, J.Adj u v → E u v ∈ H.edgeSet)
-    (hincident : ∀ u : U, incidentEdges H (iota u) = {e : Sym2 W | ∃ v : U, J.Adj u v ∧ e = E u v})
+    (hincident : ∀ u : U, H.incidenceSet (iota u) = {e : Sym2 W | ∃ v : U, J.Adj u v ∧ e = E u v})
     (hEphi : ∀ (u v : U), J.Adj u v → ∀ (he : E u v ∈ H.edgeSet) (s t : V),
       IsPathFrom G (Rchoice u v) s t → (↑(phi ⟨E u v, he⟩) : V) = s)
     {p1 p2 r1 r2 : V} (hp1F : p1 ∈ F) (hp2F : p2 ∈ F)
@@ -183,10 +183,10 @@ private theorem false_of_both_ends_complete
       (↑(phi ⟨E a2 w, hEedge a2 w hw⟩) : V) ≠ r2)
     (hc1 : ∀ x ∈ Nc b1 \ {r1}, G.Adj p1 x) (hc2 : ∀ x ∈ Nc b2 \ {r2}, G.Adj p2 x) : False := by
   have hc1' : ∀ x ∈ {z : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
-      e ∈ incidentEdges H (iota a1) ∧ z = (↑(phi ⟨e, he⟩) : V)} \ {r1}, G.Adj p1 x :=
+      e ∈ H.incidenceSet (iota a1) ∧ z = (↑(phi ⟨e, he⟩) : V)} \ {r1}, G.Adj p1 x :=
     fun x hx => hc1 x (by rw [hNc b1, ← ha1]; exact hx)
   have hc2' : ∀ x ∈ {z : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
-      e ∈ incidentEdges H (iota a2) ∧ z = (↑(phi ⟨e, he⟩) : V)} \ {r2}, G.Adj p2 x :=
+      e ∈ H.incidenceSet (iota a2) ∧ z = (↑(phi ⟨e, he⟩) : V)} \ {r2}, G.Adj p2 x :=
     fun x hx => hc2 x (by rw [hNc b2, ← ha2]; exact hx)
   have hd1 : 2 ≤ (J.neighborSet a1 \ {a2}).ncard :=
     two_le_ncard_diff (three_le_degree_of_three_connected J hJ a1)
@@ -244,7 +244,7 @@ theorem common_end_of_branch_outcome
     (Nc : W → Set V)
     (hNc : ∀ c : W, Nc c =
       {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
-        e ∈ incidentEdges H c ∧ x = (↑(phi ⟨e, he⟩) : V)})
+        e ∈ H.incidenceSet c ∧ x = (↑(phi ⟨e, he⟩) : V)})
     (P : List V) (p1 p2 : V) (hP : IsPathFrom G P p1 p2) (hPF : ∀ x ∈ P, x ∈ F)
     (b1 b2 : W) (q : List W) (Rline : List V) (r1 r2 : V)
     (hb1 : b1 ∈ branchVertices H) (hb2 : b2 ∈ branchVertices H)

@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.Branches
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.RungEnds
@@ -62,7 +63,7 @@ private theorem exists_adj_in_subdivision [Finite U] [Finite W]
     obtain ⟨x, hx⟩ : (H.neighborSet (ι₀ a)).Nonempty := by
       rw [← Set.ncard_pos (Set.toFinite _)]; omega
     exact ⟨x, hx⟩
-  · rw [mem_trackInterior_iff] at hw
+  · rw [mem_interior_iff_exists_getElem_succ] at hw
     obtain ⟨k, hk, hkw⟩ := hw
     refine ⟨(T a b)[k + 2]'(by omega), ?_⟩
     rw [← hkw]
@@ -108,7 +109,7 @@ theorem exists_edge_of_branch_outcome [Finite U] [Finite W]
     (Nc : W → Set V)
     (hNc : ∀ c : W, Nc c =
       {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
-        e ∈ incidentEdges H c ∧ x = (↑(φ ⟨e, he⟩) : V)})
+        e ∈ H.incidenceSet c ∧ x = (↑(φ ⟨e, he⟩) : V)})
     (b1 b2 : W) (q : List W) (Rline : List V) (r1 r2 : V)
     (hb1 : b1 ∈ branchVertices H) (hb2 : b2 ∈ branchVertices H)
     (hq : IsBranch H q) (hqfrom : IsTrackFrom H q b1 b2)

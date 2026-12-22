@@ -119,7 +119,7 @@ theorem rim_isHoleList (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) : 
 
 /-- The rim has at least six vertices. -/
 theorem six_le_rim_length (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) : 6 ≤ C.length :=
-    hs.isWheel.six_le_holeLength
+    hs.isWheel.six_le_length
 
 /-- Every `q t` is a vertex of the rim. -/
 theorem rimReader_mem (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) (hp : 0 <

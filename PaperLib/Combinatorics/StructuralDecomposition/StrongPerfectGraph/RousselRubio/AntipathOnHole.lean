@@ -9,7 +9,6 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.HoleIndices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -111,7 +110,7 @@ private theorem odd_antihole_absurd {G : SimpleGraph V} (hG : IsBerge G)
       (by rw [SimpleGraph.compl_adj]; exact ⟨hwvne, hwv⟩) hwR
       (fun y hy hc => not_adj_of_compl_adj hc (hwint y hy))
   have heven := hG.even_of_isHoleList_compl hhole
-  rw [holeLength_cons _ hR.ne_nil] at heven
+  rw [length_cons_eq_pathLength_add_two _ hR.ne_nil] at heven
   obtain ⟨k, hk⟩ := heven
   obtain ⟨j, hj⟩ := hodd
   omega
@@ -140,7 +139,7 @@ private theorem odd_antihole_absurd_two {G : SimpleGraph V} (hG : IsBerge G)
       (fun y hy hc => not_adj_of_compl_adj hc (hsint y hy))
       (fun y hy hc => not_adj_of_compl_adj hc (htint y hy))
   have heven := hG.even_of_isHoleList_compl hhole
-  rw [holeLength_cons_cons _ _ hR.ne_nil] at heven
+  rw [length_cons_cons_eq_pathLength_add_three _ _ hR.ne_nil] at heven
   obtain ⟨k, hk⟩ := heven
   obtain ⟨j, hj⟩ := hpar
   omega
@@ -184,14 +183,14 @@ private theorem AntipathOnHoleCtx.hnodd (ctx : AntipathOnHoleCtx G C q Q m n D z
 private theorem AntipathOnHoleCtx.hmeven (ctx : AntipathOnHoleCtx G C q Q m n D z) :
     Even m := by
   have h := ctx.hG.even_of_isHoleList ctx.hC
-  simpa only [holeLength, ctx.hCm] using h
+  simpa only [ctx.hCm] using h
 
 /-- Indexing `C` agrees with the rim function `D`. -/
 private theorem AntipathOnHoleCtx.getElem_eq (ctx : AntipathOnHoleCtx G C q Q m n D z)
     (t : ℕ) (ht : t < C.length) : C[t]'ht = D t := by
   rw [← rim_eq_getElem ctx.hmpos ctx.hD t]
-  exact getElem_congr_idx C ht (Nat.mod_lt _ ctx.hmpos)
-    (by rw [Nat.zero_add, Nat.mod_eq_of_lt ht])
+  exact getElem_eq_of_index_eq C (by rw [Nat.zero_add, Nat.mod_eq_of_lt ht]) ht (Nat.mod_lt _
+      ctx.hmpos)
 
 /-- Adjacency on the rim `D`. -/
 private theorem AntipathOnHoleCtx.radj (ctx : AntipathOnHoleCtx G C q Q m n D z)
@@ -233,7 +232,7 @@ private theorem AntipathOnHoleCtx.mem_drop_two_iff (ctx : AntipathOnHoleCtx G C 
     have hjm : t - 2 < (C.drop 2).length := by rw [List.length_drop]; omega
     have he : (C.drop 2)[t - 2]'hjm = D t := by
       rw [List.getElem_drop,
-        getElem_congr_idx C (by omega) (by omega) (by omega : 2 + (t - 2) = t)]
+        getElem_eq_of_index_eq C (by omega : 2 + (t - 2) = t) (by omega) (by omega)]
       exact ctx.getElem_eq t (by omega)
     rw [← he]
     exact List.getElem_mem hjm
@@ -248,7 +247,7 @@ private theorem AntipathOnHoleCtx.Q_last (ctx : AntipathOnHoleCtx G C q Q m n D 
     Q[n + 1]'(by have := ctx.hQn; omega) = D 1 := by
   have h := getElem_last_of_getLast? ctx.hQp.getLast?_eq (path_length_pos ctx.hQp.isPathList)
   have hQn := ctx.hQn
-  rw [getElem_congr_idx Q (by omega) (by omega) (by omega : n + 1 = Q.length - 1)]
+  rw [getElem_eq_of_index_eq Q (by omega : n + 1 = Q.length - 1) (by omega) (by omega)]
   exact h
 
 /-- Distinct indices of `Q` give distinct vertices. -/
@@ -298,7 +297,7 @@ private theorem AntipathOnHoleCtx.mem_dropLast_iff (ctx : AntipathOnHoleCtx G C 
     have hj : i - 1 < q.dropLast.length := by rw [List.length_dropLast]; omega
     have he : q.dropLast[i - 1]'hj = Q[i]'hi := by
       rw [List.getElem_dropLast, ctx.q_getElem (i - 1) (by omega)]
-      exact getElem_congr_idx Q (by omega) hi (by omega)
+      exact getElem_eq_of_index_eq Q (by omega) (by omega) hi
     rw [← he]
     exact List.getElem_mem hj
 
@@ -317,7 +316,7 @@ private theorem AntipathOnHoleCtx.mem_tail_iff (ctx : AntipathOnHoleCtx G C q Q 
     have hj : i - 2 < q.tail.length := by rw [List.length_tail]; omega
     have he : q.tail[i - 2]'hj = Q[i]'hi := by
       rw [List.getElem_tail, ctx.q_getElem (i - 2 + 1) (by omega)]
-      exact getElem_congr_idx Q (by omega) hi (by omega)
+      exact getElem_eq_of_index_eq Q (by omega) (by omega) hi
     rw [← he]
     exact List.getElem_mem hj
 
@@ -333,7 +332,7 @@ private theorem AntipathOnHoleCtx.mem_q_iff (ctx : AntipathOnHoleCtx G C q Q m n
     have hj : i - 1 < q.length := by omega
     have he : q[i - 1]'hj = Q[i]'hi := by
       rw [ctx.q_getElem (i - 1) (by omega)]
-      exact getElem_congr_idx Q (by omega) hi (by omega)
+      exact getElem_eq_of_index_eq Q (by omega) (by omega) hi
     rw [← he]
     exact List.getElem_mem hj
 
@@ -525,14 +524,14 @@ private theorem AntipathOnHoleCtx.D_notMem_Q (ctx : AntipathOnHoleCtx G C q Q m 
   rcases Nat.lt_or_ge k 1 with h | h
   · have he : Q[0]'(by omega) = D w := by
       rw [← hke]
-      exact getElem_congr_idx Q (by omega) hk (by omega)
+      exact getElem_eq_of_index_eq Q (by omega) (by omega) hk
     rw [ctx.Q_zero] at he
     exact ctx.rne 0 w (by omega) hwm (by omega) he
   rcases Nat.lt_or_ge k (n + 1) with h' | h'
   · exact ctx.Q_notMem_C k hk h (by omega) (hke ▸ ctx.rmem w)
   · have he : Q[n + 1]'(by omega) = D w := by
       rw [← hke]
-      exact getElem_congr_idx Q (by omega) hk (by omega)
+      exact getElem_eq_of_index_eq Q (by omega) (by omega) hk
     rw [ctx.Q_last] at he
     exact ctx.rne 1 w (by omega) hwm (by omega) he
 
@@ -583,7 +582,7 @@ private theorem AntipathOnHoleCtx.complete_tail_or_last
     intro k hk hk2 hkn
     rcases Nat.lt_or_ge (k + 1) (n + 1) with h | h
     · exact (ctx.vc_dropLast_iff _).mp ht1 k hk (by omega) (by omega)
-    · rw [getElem_congr_idx Q hk (by omega) (by omega : k = n)]
+    · rw [getElem_eq_of_index_eq Q (by omega : k = n) hk (by omega)]
       exact hadj
   have hslice : IsAntipathFrom G ((Q.drop 0).take (n - 0 + 1))
       (Q[0]'(by omega)) (Q[n]'(by omega)) :=
@@ -601,13 +600,13 @@ private theorem AntipathOnHoleCtx.complete_tail_or_last
       (mem_slice_iff Q (by omega : (0 : ℕ) ≤ n) (by omega)).mp hmem
     rcases Nat.lt_or_ge k 1 with h | h
     · have he : Q[0]'(by omega) = D t := by
-        rw [← hke]; exact getElem_congr_idx Q (by omega) hk (by omega)
+        rw [← hke]; exact getElem_eq_of_index_eq Q (by omega) (by omega) hk
       rw [ctx.Q_zero] at he
       exact ctx.rne 0 t (by omega) htm (by omega) he
     · exact ctx.Q_notMem_C k hk h hkn (hke ▸ ctx.rmem t)
   · intro y hy
     obtain ⟨k, hk, hk0, hkn, rfl⟩ :=
-      (mem_interior_slice_iff ctx.hQp.isPathList (by omega : 0 < n) (by omega)).mp hy
+      (mem_interior_slice_iff _ (le_of_lt (by omega : 0 < n)) (by omega)).mp hy
     exact (ctx.vc_dropLast_iff _).mp ht1 k hk (by omega) (by omega)
 
 /-- Any rim vertex complete to `q.tail` is also complete to `q.dropLast`, unless it is `D 2`. -/
@@ -625,7 +624,7 @@ private theorem AntipathOnHoleCtx.complete_dropLast_or_two
     refine hnot1 ((ctx.vc_dropLast_iff _).mpr ?_)
     intro k hk hk1 hkn
     rcases Nat.lt_or_ge k 2 with h | h
-    · rw [getElem_congr_idx Q hk (by omega) (by omega : k = 1)]
+    · rw [getElem_eq_of_index_eq Q (by omega : k = 1) hk (by omega)]
       exact hadj
     · exact (ctx.vc_tail_iff _).mp ht2c k hk (by omega) (by omega)
   have hslice : IsAntipathFrom G ((Q.drop 1).take (n + 1 - 1 + 1))
@@ -645,12 +644,12 @@ private theorem AntipathOnHoleCtx.complete_dropLast_or_two
     rcases Nat.lt_or_ge k (n + 1) with h | h
     · exact ctx.Q_notMem_C k hk hk0 (by omega) (hke ▸ ctx.rmem t)
     · have he : Q[n + 1]'(by omega) = D t := by
-        rw [← hke]; exact getElem_congr_idx Q (by omega) hk (by omega)
+        rw [← hke]; exact getElem_eq_of_index_eq Q (by omega) (by omega) hk
       rw [ctx.Q_last] at he
       exact ctx.rne 1 t (by omega) htm (by omega) he
   · intro y hy
     obtain ⟨k, hk, hk0, hkn, rfl⟩ :=
-      (mem_interior_slice_iff ctx.hQp.isPathList (by omega : 1 < n + 1) (by omega)).mp hy
+      (mem_interior_slice_iff _ (le_of_lt (by omega : 1 < n + 1)) (by omega)).mp hy
     exact (ctx.vc_tail_iff _).mp ht2c k hk (by omega) (by omega)
 
 /-- `D 2` and `D (m - 1)` cannot both be complete to `q.dropLast` and `q.tail`. -/
@@ -691,14 +690,14 @@ private theorem AntipathOnHoleCtx.false_of_opposite_ends
     intro hadj
     refine h2nVC1 ((ctx.vc_dropLast_iff _).mpr fun k hk _ _ => ?_)
     rcases Nat.lt_or_ge k 2 with h | h
-    · rw [getElem_congr_idx Q hk (by omega) (by omega : k = 1)]; exact hadj
+    · rw [getElem_eq_of_index_eq Q (by omega : k = 1) hk (by omega)]; exact hadj
     · exact (ctx.vc_tail_iff _).mp h2VC2 k hk (by omega) (by omega)
   have hnqn : ¬ G.Adj (D (m - 1)) (Q[n]'(by omega)) := by
     intro hadj
     refine hmnVC2 ((ctx.vc_tail_iff _).mpr fun k hk _ _ => ?_)
     rcases Nat.lt_or_ge (k + 1) (n + 1) with h | h
     · exact (ctx.vc_dropLast_iff _).mp hmVC1 k hk (by omega) (by omega)
-    · rw [getElem_congr_idx Q hk (by omega) (by omega : k = n)]; exact hadj
+    · rw [getElem_eq_of_index_eq Q (by omega : k = n) hk (by omega)]; exact hadj
   have hslice : IsAntipathFrom G ((Q.drop 1).take (n - 1 + 1))
       (Q[1]'(by omega)) (Q[n]'(by omega)) :=
     isPathFrom_slice ctx.hQp.isPathList (by omega : 1 < n) (by omega)
@@ -710,7 +709,7 @@ private theorem AntipathOnHoleCtx.false_of_opposite_ends
     fun y hy => (mem_slice_iff Q (by omega : (1 : ℕ) ≤ n) (by omega)).mp hy
   have hint : ∀ y, y ∈ interior ((Q.drop 1).take (n - 1 + 1)) →
       ∃ (k : ℕ) (hk : k < Q.length), 1 < k ∧ k < n ∧ Q[k]'hk = y :=
-    fun y hy => (mem_interior_slice_iff ctx.hQp.isPathList (by omega : 1 < n) (by omega)).mp hy
+    fun y hy => (mem_interior_slice_iff _ (le_of_lt (by omega : 1 < n)) (by omega)).mp hy
   refine odd_antihole_absurd_two ctx.hG hslice (by omega) ?_ hnq1 ?_ hnqn ?_ ?_ ?_ ?_
     ?_ ?_ ?_ ?_ ?_
   · exact fun he => ctx.Q_notMem_C 1 (by omega) (by omega) (by omega) (he ▸ ctx.rmem 2)
@@ -997,7 +996,7 @@ to `{q₁, …, q_{n-1}}` or to `{q₂, …, q_n}`, and such a vertex is `p₃` 
 3.3 of Chudnovsky, Robertson, Seymour and Thomas (2006). -/
 theorem unique_complete_vertex_of_antipath_on_hole [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
     (C : List V) (p₁ p₂ p₃ pm : V) (rest : List V)
-    (hC : IsHoleList G C) (hC6 : 6 ≤ holeLength C)
+    (hC : IsHoleList G C) (hC6 : 6 ≤ C.length)
     (hCdef : C = p₁ :: p₂ :: p₃ :: rest) (hpm : C.getLast? = some pm)
     (q Q : List V) (hQdef : Q = p₁ :: (q ++ [p₂]))
     (hQanti : IsAntipathFrom G Q p₁ p₂)
@@ -1017,14 +1016,15 @@ theorem unique_complete_vertex_of_antipath_on_hole [Finite V] (G : SimpleGraph V
   have hCm : C.length = m := rfl
   have hQn : Q.length = n + 2 := by
     simp only [hQdef, List.length_cons, List.length_append, List.length_nil, n]
-  have hm6 : 6 ≤ m := by simpa only [holeLength, hCm] using hC6
+  have hm6 : 6 ≤ m := by simpa only [hCm] using hC6
   have hn3 : 3 ≤ n := by rw [pathLength, hQn] at hQlen; omega
   have hmpos : 0 < C.length := by omega
   obtain ⟨D, hD⟩ := rim_exists (C := C) hmpos 0
   have hDeq : ∀ (t : ℕ) (ht : t < C.length), C[t]'ht = D t := by
     intro t ht
     rw [← rim_eq_getElem hmpos hD t]
-    exact getElem_congr_idx C ht (Nat.mod_lt _ hmpos) (by rw [Nat.zero_add, Nat.mod_eq_of_lt ht])
+    exact getElem_eq_of_index_eq C (by rw [Nat.zero_add, Nat.mod_eq_of_lt ht]) ht (Nat.mod_lt _
+        hmpos)
   have hD0 : D 0 = p₁ :=
     (hDeq 0 (by omega)).symm.trans (by simp only [hCdef, List.getElem_cons_zero])
   have hD1 : D 1 = p₂ :=

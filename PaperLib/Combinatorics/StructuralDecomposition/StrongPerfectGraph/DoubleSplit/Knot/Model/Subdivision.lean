@@ -10,12 +10,12 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.Model.Host
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.Model.Chains
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.RungBranch
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import Mathlib.Algebra.Order.Ring.Star
-import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The host graph is a subdivision of `K₄`
@@ -50,23 +50,6 @@ namespace PaperLib.PerfectGraph
 variable {m n : ℕ}
 
 /-! ### Generalities on tracks -/
-
-/-- The edge set of a two-vertex track `[x, y]` is `{s(x, y)}`. -/
-private theorem trackEdges_pair {α : Type*} (x y : α) : trackEdges [x, y] = {s(x, y)} := by
-  ext e
-  constructor
-  · rintro ⟨i, hi, rfl⟩
-    simp only [List.length_cons, List.length_nil] at hi
-    obtain rfl : i = 0 := by omega
-    simp
-  · rintro rfl
-    exact ⟨0, by simp, rfl⟩
-
-/-- Every edge of a track belongs to the graph's edge set. -/
-private theorem trackEdges_subset_edgeSet {α : Type*} {G : SimpleGraph α} {q : List α}
-    (hq : IsTrackList G q) : trackEdges q ⊆ G.edgeSet := by
-  rintro e ⟨i, hi, rfl⟩
-  exact hq.2.2 i hi
 
 /-! ### The two chains -/
 
@@ -115,16 +98,16 @@ theorem mem_trackEdges_knotChainB {e : Sym2 (KnotHost m n)} :
   mem_trackEdges_ofFn
 
 /-- Interior vertices of `knotChainA` are `Sum.inl i` with `0 < i < m`. -/
-private theorem mem_trackInterior_chainA {w : KnotHost m n} :
-    w ∈ trackInterior (knotChainA m n) ↔
+private theorem mem_interior_chainA {w : KnotHost m n} :
+    w ∈ interior (knotChainA m n) ↔
       ∃ i : Fin (m + 1), 0 < i.val ∧ i.val < m ∧ w = Sum.inl i :=
-  mem_trackInterior_ofFn
+  mem_interior_ofFn
 
 /-- Interior vertices of `knotChainB` are `Sum.inr i` with `0 < i < n`. -/
-private theorem mem_trackInterior_chainB {w : KnotHost m n} :
-    w ∈ trackInterior (knotChainB m n) ↔
+private theorem mem_interior_chainB {w : KnotHost m n} :
+    w ∈ interior (knotChainB m n) ↔
       ∃ i : Fin (n + 1), 0 < i.val ∧ i.val < n ∧ w = Sum.inr i :=
-  mem_trackInterior_ofFn
+  mem_interior_ofFn
 
 /-! ### The subdivision data -/
 
@@ -142,15 +125,6 @@ four-cycle. -/
   else if u.val = 1 ∧ v.val = 3 then knotChainB m n
   else if u.val = 3 ∧ v.val = 1 then (knotChainB m n).reverse
   else [knotCorner m n u, knotCorner m n v]
-
-/-- A pair of adjacent vertices forms a track of length one. -/
-private theorem isTrackFrom_pair {α : Type*} {G : SimpleGraph α} {x y : α} (h : G.Adj x y) :
-    IsTrackFrom G [x, y] x y := by
-  refine ⟨⟨by simp, by simp [h.ne], ?_⟩, rfl, rfl⟩
-  intro i hi
-  simp only [List.length_cons, List.length_nil] at hi
-  obtain rfl : i = 0 := by omega
-  simpa using h
 
 /-- For `m, n ≥ 2`, the four corners of the host graph are distinct. -/
 private theorem corner_injective (hm : 2 ≤ m) (hn : 2 ≤ n) :
@@ -305,32 +279,32 @@ private theorem inr_interior_not_corner {i : Fin (n + 1)}
 
 /-- Interior vertices of a subdivision track of `knotHost` avoid all other subdivision tracks. -/
 private theorem knotTrack_interior_disj {u v u' v' : Fin 4} (hne : s(u, v) ≠ s(u', v'))
-    {w : KnotHost m n} (hw : w ∈ trackInterior (knotTrack m n u v)) :
+    {w : KnotHost m n} (hw : w ∈ interior (knotTrack m n u v)) :
     w ∉ knotTrack m n u' v' := by
   intro hmem
   rcases track_cases (m := m) (n := n) u v with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
     ⟨rfl, rfl⟩ | ⟨he, -, -⟩
   · rw [knotTrack_zero_two] at hw
-    obtain ⟨i, h0, hi, rfl⟩ := mem_trackInterior_chainA.mp hw
+    obtain ⟨i, h0, hi, rfl⟩ := mem_interior_chainA.mp hw
     rcases mem_track_of_ne_A (Ne.symm hne) hmem with hB | hR
     · obtain ⟨j, hj⟩ := mem_chainB.mp hB; exact absurd hj (by simp)
     · exact inl_interior_not_corner h0 hi hR
-  · rw [knotTrack_two_zero, mem_trackInterior_reverse] at hw
-    obtain ⟨i, h0, hi, rfl⟩ := mem_trackInterior_chainA.mp hw
+  · rw [knotTrack_two_zero, mem_interior_reverse] at hw
+    obtain ⟨i, h0, hi, rfl⟩ := mem_interior_chainA.mp hw
     rcases mem_track_of_ne_A (Ne.symm (Sym2.eq_swap ▸ hne)) hmem with hB | hR
     · obtain ⟨j, hj⟩ := mem_chainB.mp hB; exact absurd hj (by simp)
     · exact inl_interior_not_corner h0 hi hR
   · rw [knotTrack_one_three] at hw
-    obtain ⟨i, h0, hi, rfl⟩ := mem_trackInterior_chainB.mp hw
+    obtain ⟨i, h0, hi, rfl⟩ := mem_interior_chainB.mp hw
     rcases mem_track_of_ne_B (Ne.symm hne) hmem with hA | hR
     · obtain ⟨j, hj⟩ := mem_chainA.mp hA; exact absurd hj (by simp)
     · exact inr_interior_not_corner h0 hi hR
-  · rw [knotTrack_three_one, mem_trackInterior_reverse] at hw
-    obtain ⟨i, h0, hi, rfl⟩ := mem_trackInterior_chainB.mp hw
+  · rw [knotTrack_three_one, mem_interior_reverse] at hw
+    obtain ⟨i, h0, hi, rfl⟩ := mem_interior_chainB.mp hw
     rcases mem_track_of_ne_B (Ne.symm (Sym2.eq_swap ▸ hne)) hmem with hA | hR
     · obtain ⟨j, hj⟩ := mem_chainA.mp hA; exact absurd hj (by simp)
     · exact inr_interior_not_corner h0 hi hR
-  · rw [he] at hw; simp [trackInterior] at hw
+  · rw [he] at hw; simp [interior] at hw
 
 /-- The edge set of `knotHost m n` is the union of the edge sets of its six subdivision tracks. -/
 private theorem knotHost_edgeSet_eq :
@@ -376,11 +350,11 @@ theorem knotHost_isSubdivision (hm : 2 ≤ m) (hn : 2 ≤ n) :
   · intro u v _
     rcases track_cases (m := m) (n := n) u v with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
       ⟨rfl, rfl⟩ | ⟨he, -, -⟩
-    · rw [knotTrack_zero_two, trackLength, knotChainA_length]; omega
-    · rw [knotTrack_two_zero, trackLength, List.length_reverse, knotChainA_length]; omega
-    · rw [knotTrack_one_three, trackLength, knotChainB_length]; omega
-    · rw [knotTrack_three_one, trackLength, List.length_reverse, knotChainB_length]; omega
-    · rw [he]; simp [trackLength]
+    · rw [knotTrack_zero_two, pathLength, knotChainA_length]; omega
+    · rw [knotTrack_two_zero, pathLength, List.length_reverse, knotChainA_length]; omega
+    · rw [knotTrack_one_three, pathLength, knotChainB_length]; omega
+    · rw [knotTrack_three_one, pathLength, List.length_reverse, knotChainB_length]; omega
+    · rw [he]; simp [pathLength]
   · intro u v _
     rcases track_cases (m := m) (n := n) u v with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
       ⟨rfl, rfl⟩ | ⟨he, he', -⟩
@@ -395,18 +369,18 @@ theorem knotHost_isSubdivision (hm : 2 ≤ m) (hn : 2 ≤ n) :
     rcases track_cases (m := m) (n := n) u v with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
       ⟨rfl, rfl⟩ | ⟨he, -, -⟩
     · rw [knotTrack_zero_two] at hw
-      obtain ⟨i, h0, hi, rfl⟩ := mem_trackInterior_chainA.mp hw
+      obtain ⟨i, h0, hi, rfl⟩ := mem_interior_chainA.mp hw
       exact inl_interior_not_corner h0 hi
-    · rw [knotTrack_two_zero, mem_trackInterior_reverse] at hw
-      obtain ⟨i, h0, hi, rfl⟩ := mem_trackInterior_chainA.mp hw
+    · rw [knotTrack_two_zero, mem_interior_reverse] at hw
+      obtain ⟨i, h0, hi, rfl⟩ := mem_interior_chainA.mp hw
       exact inl_interior_not_corner h0 hi
     · rw [knotTrack_one_three] at hw
-      obtain ⟨i, h0, hi, rfl⟩ := mem_trackInterior_chainB.mp hw
+      obtain ⟨i, h0, hi, rfl⟩ := mem_interior_chainB.mp hw
       exact inr_interior_not_corner h0 hi
-    · rw [knotTrack_three_one, mem_trackInterior_reverse] at hw
-      obtain ⟨i, h0, hi, rfl⟩ := mem_trackInterior_chainB.mp hw
+    · rw [knotTrack_three_one, mem_interior_reverse] at hw
+      obtain ⟨i, h0, hi, rfl⟩ := mem_interior_chainB.mp hw
       exact inr_interior_not_corner h0 hi
-    · rw [he] at hw; simp [trackInterior] at hw
+    · rw [he] at hw; simp [interior] at hw
   · rintro (i | i)
     · by_cases h0 : i.val = 0
       · exact Or.inl ⟨0, by
@@ -416,7 +390,7 @@ theorem knotHost_isSubdivision (hm : 2 ≤ m) (hn : 2 ≤ n) :
           rw [knotCorner_two]; exact congrArg Sum.inl (Fin.ext (by simpa using hM))⟩
       refine Or.inr ⟨0, 2, by simp, ?_⟩
       rw [knotTrack_zero_two]
-      exact mem_trackInterior_chainA.mpr ⟨i, by omega, by have := i.isLt; omega, rfl⟩
+      exact mem_interior_chainA.mpr ⟨i, by omega, by have := i.isLt; omega, rfl⟩
     · by_cases h0 : i.val = 0
       · exact Or.inl ⟨1, by
           rw [knotCorner_one]; exact congrArg Sum.inr (Fin.ext (by simpa using h0))⟩
@@ -425,7 +399,7 @@ theorem knotHost_isSubdivision (hm : 2 ≤ m) (hn : 2 ≤ n) :
           rw [knotCorner_three]; exact congrArg Sum.inr (Fin.ext (by simpa using hM))⟩
       refine Or.inr ⟨1, 3, by simp, ?_⟩
       rw [knotTrack_one_three]
-      exact mem_trackInterior_chainB.mpr ⟨i, by omega, by have := i.isLt; omega, rfl⟩
+      exact mem_interior_chainB.mpr ⟨i, by omega, by have := i.isLt; omega, rfl⟩
 
 /-! ### Bipartiteness -/
 
@@ -481,7 +455,7 @@ theorem knotChainA_isBranch (hm : 2 ≤ m) (hn : 2 ≤ n) : IsBranch (knotHost m
     n) := by
   refine isBranch_of_ends_branch knotChainA_isTrackFrom (c1_ne_c3 hm) ?_ ?_ ?_
   · intro w hw
-    obtain ⟨i, h0, hi, rfl⟩ := mem_trackInterior_chainA.mp hw
+    obtain ⟨i, h0, hi, rfl⟩ := mem_interior_chainA.mp hw
     rw [branchVertices_knotHost hm hn]
     intro hmem
     exact inl_interior_not_corner (n := n) h0 hi
@@ -495,7 +469,7 @@ theorem knotChainB_isBranch (hm : 2 ≤ m) (hn : 2 ≤ n) : IsBranch (knotHost m
     n) := by
   refine isBranch_of_ends_branch knotChainB_isTrackFrom (c2_ne_c4 hn) ?_ ?_ ?_
   · intro w hw
-    obtain ⟨i, h0, hi, rfl⟩ := mem_trackInterior_chainB.mp hw
+    obtain ⟨i, h0, hi, rfl⟩ := mem_interior_chainB.mp hw
     rw [branchVertices_knotHost hm hn]
     intro hmem
     exact inr_interior_not_corner (m := m) h0 hi

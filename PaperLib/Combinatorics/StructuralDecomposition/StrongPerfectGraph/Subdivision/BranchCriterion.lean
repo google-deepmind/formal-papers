@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
 
@@ -96,7 +97,7 @@ theorem eq_of_trackEdges_subset {t t' : List Z} {u v : Z}
 
 /-- **A track with branch-vertex ends and no branch-vertex inside is a branch.** -/
 theorem isBranch_of_ends {t : List Z} {u v : Z} (ht : IsTrackFrom D t u v)
-    (h2 : 2 ≤ t.length) (hint : ∀ x ∈ trackInterior t, x ∉ branchVertices D)
+    (h2 : 2 ≤ t.length) (hint : ∀ x ∈ interior t, x ∉ branchVertices D)
     (hu : u ∈ branchVertices D) (hv : v ∈ branchVertices D) : IsBranch D t := by
   obtain ⟨⟨-, hnd, -⟩, hhd, hlt⟩ := id ht
   refine ⟨ht.1, hint, ?_⟩
@@ -130,7 +131,7 @@ theorem isBranch_of_ends {t : List Z} {u v : Z} (ht : IsTrackFrom D t u v)
     · rcases Nat.lt_or_ge j (t'.length - 1) with hlt | hge
       · exfalso
         obtain ⟨k, rfl⟩ : ∃ k, j = k + 1 := ⟨j - 1, by omega⟩
-        exact hint' _ (mem_trackInterior_getElem t' k (by omega)) hwb
+        exact hint' _ (getElem_succ_mem_interior t' k (by omega)) hwb
       · exact Or.inr (getElem_eq_of_index_eq t' (by omega) hj (by omega))
   have h0' : t'[0]'hpos' = u ∨ t'[0]'hpos' = v := by
     rcases hb0 u hu' hu with h | h

@@ -9,9 +9,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.BigBranchVertexBound
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.BigBranchVertexCount
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.BranchMeetingAllEdges
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.NoCoveringBranch
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.TwoVertexCoverOutcome
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.NoTwoDisjointEdges
 import Mathlib.Tactic.TypeStar
 
@@ -54,31 +54,31 @@ theorem noEvenTrack_outcomes_and_count {W : Type*} [Finite W] (H : SimpleGraph W
     (hbip : H.IsBipartite) (hc3 : CyclicallyThreeConnected H)
     (X : Set (Sym2 W)) (hXE : X ⊆ H.edgeSet)
     (hnotrack : ¬ ∃ (q : List W) (_hq : 5 ≤ q.length),
-      IsTrackList H q ∧ Even (trackLength q) ∧
+      IsTrackList H q ∧ Even (pathLength q) ∧
       s(q[0], q[1]) ∈ X ∧ s(q[q.length - 2], q[q.length - 1]) ∈ X ∧
       ∀ e ∈ trackEdges q, e ≠ s(q[0], q[1]) →
         e ≠ s(q[q.length - 2], q[q.length - 1]) → e ∉ X) :
     (SaturatesLineGraph H X ∨
-     (∃ b ∈ branchVertices H, X ⊆ incidentEdges H b) ∨
+     (∃ b ∈ branchVertices H, X ⊆ H.incidenceSet b) ∨
      (∃ q : List W, IsBranch H q ∧ X ⊆ trackEdges q) ∨
      (∃ (q : List W) (b₁ b₂ : W), IsBranch H q ∧ IsTrackFrom H q b₁ b₂ ∧
-       X \ trackEdges q = incidentEdges H b₁ \ trackEdges q) ∨
+       X \ trackEdges q = H.incidenceSet b₁ \ trackEdges q) ∨
      (∃ (q : List W) (b₁ b₂ : W), IsBranch H q ∧ IsTrackFrom H q b₁ b₂ ∧
-       Odd (trackLength q) ∧
-       X \ trackEdges q = (incidentEdges H b₁ ∪ incidentEdges H b₂) \ trackEdges q) ∨
+       Odd (pathLength q) ∧
+       X \ trackEdges q = (H.incidenceSet b₁ ∪ H.incidenceSet b₂) \ trackEdges q) ∨
      (∃ c₁ c₂ : W, DifferentBiparity H c₁ c₂ ∧
        (¬ ∃ q : List W, IsBranch H q ∧ c₁ ∈ q ∧ c₂ ∈ q) ∧
-       X = incidentEdges H c₁ ∪ incidentEdges H c₂)) ∧
+       X = H.incidenceSet c₁ ∪ H.incidenceSet c₂)) ∧
     ((SaturatesLineGraph H X ∨
       (∃ c₁ c₂ : W, DifferentBiparity H c₁ c₂ ∧
         (¬ ∃ q : List W, IsBranch H q ∧ c₁ ∈ q ∧ c₂ ∈ q) ∧
-        X = incidentEdges H c₁ ∪ incidentEdges H c₂)) ∨
-     ({b ∈ branchVertices H | (incidentEdges H b ∩ X).Nontrivial}.ncard ≤ 2 ∧
-      ({b ∈ branchVertices H | (incidentEdges H b ∩ X).Nontrivial}.ncard = 2 →
+        X = H.incidenceSet c₁ ∪ H.incidenceSet c₂)) ∨
+     ({b ∈ branchVertices H | (H.incidenceSet b ∩ X).Nontrivial}.ncard ≤ 2 ∧
+      ({b ∈ branchVertices H | (H.incidenceSet b ∩ X).Nontrivial}.ncard = 2 →
         ∃ (q : List W) (b₁ b₂ : W), IsBranch H q ∧ IsTrackFrom H q b₁ b₂ ∧
-          Odd (trackLength q) ∧
+          Odd (pathLength q) ∧
           X \ trackEdges q =
-            (incidentEdges H b₁ ∪ incidentEdges H b₂) \ trackEdges q))) := by
+            (H.incidenceSet b₁ ∪ H.incidenceSet b₂) \ trackEdges q))) := by
   classical
   have hnotrack' : NoEvenTrackBetweenEdges H X := hnotrack
   have hfirst : NoEvenTrackOutcome H X := by
@@ -89,13 +89,13 @@ theorem noEvenTrack_outcomes_and_count {W : Type*} [Finite W] (H : SimpleGraph W
       · exact noEvenTrackOutcome_of_someBranchMeetsAll
           H hbip hc3 X hXE hnotrack' htwo hbranch
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (edgesAtTwoVertices_of_not_someBranchMeetsAll
+          (edgesAtTwoVertices_of_not_saturatesLineGraph
             H hbip hc3 X hXE hnotrack' htwo hbranch hsat)))))
     · rcases edgesAtBranchVertex_or_edgesInBranch_of_not_twoDisjointEdges
         H hbip hc3 X hXE htwo with h2 | h3
       · exact Or.inr (Or.inl h2)
       · exact Or.inr (Or.inr (Or.inl h3))
   exact ⟨hfirst,
-    noEvenTrackFinalOutcome_of_outcome H hbip hc3 X hXE hfirst⟩
+    noEvenTrackFinalOutcome_of_noEvenTrackOutcome H hbip hc3 X hXE hfirst⟩
 
 end PaperLib.PerfectGraph

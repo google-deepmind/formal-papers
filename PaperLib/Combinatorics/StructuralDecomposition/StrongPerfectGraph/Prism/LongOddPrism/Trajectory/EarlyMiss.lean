@@ -9,15 +9,14 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AntipathParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Banister.OptimalBanister
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.RightSequence.RightSequenceFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Trajectory.TrajectoryAntipath
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Edge cases for trajectories
@@ -43,18 +42,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-/-- A named path of length one is the two-element list of its ends. -/
-theorem path_eq_pair_of_length_one {G : SimpleGraph V} {P : List V} {a b : V}
-    (hP : IsPathFrom G P a b) (hlen : pathLength P = 1) : P = [a, b] := by
-  have hPtwo : P.length = 2 := by
-    rw [pathLength.eq_1] at hlen
-    have hpos := path_length_pos hP.1
-    omega
-  obtain ⟨p, q, rfl⟩ := length_eq_two hPtwo
-  have hp : p = a := Option.some.inj hP.2.1
-  have hq : q = b := Option.some.inj hP.2.2
-  rw [hp, hq]
 
 /-- The right end of an optimal banister cannot occur in the trajectory tail. Otherwise the
 right-sequence property at that occurrence supplies a strictly earlier-born banister with the same
@@ -202,7 +189,7 @@ theorem early_miss_gives_second_outcome
   have hQfrom : IsAntipathFrom G Q a b :=
     antipath_prefix_concat_right_end hab hanti hbnotw k hk hbmiss hbprev
   obtain ⟨a₁, ha₁A⟩ := hS.nonempty.1
-  obtain ⟨b₂, hb₂B, ha₁b₂⟩ := exists_right_nonneighbor hS ha₁A
+  obtain ⟨b₂, hb₂B, ha₁b₂⟩ := exists_nonneighbour_in_B hS ha₁A
   let S : List V := [b, a₁, b₂, a]
   have hSfrom : IsAntipathFrom G S b a :=
     antipath_four_through_strip hS ha hb hab ha₁A hb₂B ha₁b₂

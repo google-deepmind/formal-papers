@@ -8,16 +8,14 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import Mathlib.Order.CompletePartialOrder
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathThroughConnectedSet
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInsideConnectedSet
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.CompleteExtraEdges
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A minimal set is an antipath
@@ -93,8 +91,8 @@ private theorem exists_antipath_interior_notsat
       rw [SimpleGraph.lineGraph_adj_iff_exists]
       exact ⟨fun hcon => hef (congrArg Subtype.val hcon), v, hve, hvf⟩
     exact φ.map_rel_iff.mpr hlg
-  have huY : u ∉ Y := fun hc => (hYmajor u hc).1 (φ ⟨e, heE⟩).2
-  have hwY : w ∉ Y := fun hc => (hYmajor w hc).1 (φ ⟨f, hfE⟩).2
+  have huY : u ∉ Y := fun hc => (hYmajor u hc).1 (φ ⟨e, heE⟩).property
+  have hwY : w ∉ Y := fun hc => (hYmajor w hc).1 (φ ⟨f, hfE⟩).property
   have hunc : ∃ a ∈ Y, Gᶜ.Adj u a := by
     by_contra hc
     refine heX ⟨heE, fun x hx => ?_⟩
@@ -105,7 +103,7 @@ private theorem exists_antipath_interior_notsat
     refine hfX ⟨hfE, fun x hx => ?_⟩
     by_contra hadj
     exact hc ⟨x, hx, (G.compl_adj w x).mpr ⟨by rintro rfl; exact hwY hx, hadj⟩⟩
-  obtain ⟨q, hq, hqint⟩ := exists_path_interior_subset (G := Gᶜ) hYanti hunc hwnc
+  obtain ⟨q, hq, hqint⟩ := exists_path_interior_in (G := Gᶜ) hYanti hunc hwnc
   have hpos : 0 < q.length := List.length_pos_iff.mpr hq.ne_nil
   have hu0 : q[0]'hpos = u := getElem_zero_of_head?' hq.head?_eq hpos
   have hwl : q[q.length - 1]'(by omega) = w := getElem_last_of_getLast?' hq.getLast?_eq hpos
@@ -162,7 +160,7 @@ theorem exists_antipath_of_minimal_major_set
         fun ⟨he, hadj⟩ => ⟨he, by rintro x rfl; exact (G.adj_comm _ _).mp hadj⟩⟩
     rw [hEq]; exact hsat
   have hex : ∃ v ∈ branchVertices H,
-      (incidentEdges H v \ completeEdges G H K φ Y).Nontrivial := by
+      (H.incidenceSet v \ completeEdges G H K φ Y).Nontrivial := by
     by_contra hc; apply hnotsat; intro v hv
     rw [← Set.not_nontrivial_iff]; exact fun hnt => hc ⟨v, hv, hnt⟩
   obtain ⟨v, hv, e, ⟨⟨heE, hve⟩, heX⟩, f, ⟨⟨hfE, hvf⟩, hfX⟩, hef⟩ := hex

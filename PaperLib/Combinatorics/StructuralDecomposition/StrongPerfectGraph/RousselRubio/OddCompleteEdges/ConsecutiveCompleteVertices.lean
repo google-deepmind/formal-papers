@@ -102,7 +102,7 @@ private theorem hole_with_x₁_of_interval [Finite V] (s : FirstMissBlocks c)
   have hxint : ∀ v ∈ interior T, ¬ G.Adj s.x₁ v := by
     intro v hv
     obtain ⟨k, hk, hak, hkd, hkv⟩ :=
-      (mem_interior_slice_iff c.core.isPathFrom.isPathList had hd).mp hv
+      (mem_interior_slice_iff _ (le_of_lt had) hd).mp hv
     exact hkv ▸ hno k hk hak hkd
   have hC : IsHoleList G (s.x₁ :: T) := isHoleList_of_path_add_vertex hT
     (by simp only [pathLength, hTlen]; omega) hxa hxd hxT hxint
@@ -154,7 +154,7 @@ theorem two_consecutive_complete_vertices [Finite V] (hG : InF7 G) (s : FirstMis
   have hpar : Even (d - a) := by
     have hh := hB.even_of_isHoleList hC
     rw [Nat.even_iff] at hh ⊢
-    simp only [holeLength, List.length_cons] at hh
+    simp only [List.length_cons] at hh
     dsimp only [T, P] at hTlen
     rw [hTlen] at hh
     omega

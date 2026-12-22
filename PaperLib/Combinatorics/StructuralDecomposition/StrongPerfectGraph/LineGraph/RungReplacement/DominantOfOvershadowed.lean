@@ -35,16 +35,16 @@ namespace PaperLib.PerfectGraph
 most one vertex of the clique at `c`. -/
 theorem nset_nonneighbours_subsingleton {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W)
     (K : Set V) (φ : H.lineGraph ≃g G.induce K) (c : W) (v : V)
-    (h : (incidentEdges H c \
+    (h : (H.incidenceSet c \
       {e : Sym2 W | ∃ he : e ∈ H.edgeSet, G.Adj v (↑(φ ⟨e, he⟩) : V)}).Subsingleton) :
     (vertexStar G H K φ c \ G.neighborSet v).Subsingleton := by
   rintro x ⟨⟨e, he, hec, rfl⟩, hxn⟩ y ⟨⟨f, hf, hfc, rfl⟩, hyn⟩
-  have hekey : e ∈ incidentEdges H c \
+  have hekey : e ∈ H.incidenceSet c \
       {e : Sym2 W | ∃ he : e ∈ H.edgeSet, G.Adj v (↑(φ ⟨e, he⟩) : V)} := by
     refine ⟨hec, ?_⟩
     rintro ⟨he', hadj⟩
     exact hxn hadj
-  have hfkey : f ∈ incidentEdges H c \
+  have hfkey : f ∈ H.incidenceSet c \
       {e : Sym2 W | ∃ he : e ∈ H.edgeSet, G.Adj v (↑(φ ⟨e, he⟩) : V)} := by
     refine ⟨hfc, ?_⟩
     rintro ⟨hf', hadj⟩

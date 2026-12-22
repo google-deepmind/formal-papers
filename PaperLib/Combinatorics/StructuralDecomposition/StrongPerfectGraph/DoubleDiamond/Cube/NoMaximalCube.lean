@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.MinorAttachments.PathConfiguration
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Complement
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.AttachmentSides
@@ -21,7 +22,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleD
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.SidePairAB
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.SidePairCD
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A maximal cube gives a decomposition
@@ -166,7 +166,7 @@ private theorem not_complete_ad_or_bc [Finite V] {G : SimpleGraph V} {A B C D Y 
       ext v
       simp only [Set.mem_ofPred_eq]
       exact ⟨fun h => majorForCube_swap h, fun h => majorForCube_swap h⟩
-    exact false_of_anticomponent_complete_ad hG hno (maximalCube_swap hcube) hYdef'
+    exact false_of_anticomponent_complete_ad hG hno (maximalCube_swap_pairs hcube) hYdef'
       hYne Y₁ hY₁ hcomp
 
 /-- When both `F` and `Y` are nonempty and no anticomponent of `Y` is complete to `A ∪ B`, every

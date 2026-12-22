@@ -140,11 +140,11 @@ theorem k33_enlargement_appears_compl
     Gᶜ (Set.range w) 6 k33Model φ₀ 0 1 (by decide) (by decide) Q y₁ y₂ hQ hQout hattach
   have hsub := subdivision_of_extension k33Model 0 1
     (by decide) (by decide) H' ρ p hext
-  have heven : Even (trackLength p) := by
+  have heven : Even (pathLength p) := by
     rw [Nat.even_iff]
     rw [Nat.odd_iff] at hodd
     simp only [pathLength] at hodd
-    simp only [trackLength, hplen]
+    simp only [pathLength, hplen]
     omega
   have hbip := bipartite_of_even_extension k33Model 0 1 k33ModelColoring
     (by rfl) (by rfl) H' ρ p hext heven

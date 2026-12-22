@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AdjoinVertex
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Anticomponent
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.HoleMinusVertex
@@ -25,7 +26,7 @@ the rest of the hole is an odd path with ends in `B₁` and interior in `A`, whi
 
 ## Main results
 
-* `even_holeLength_adjoinVertex`: holes through the new vertex are even
+* `even_length_adjoinVertex`: holes through the new vertex are even
 
 ## References
 
@@ -89,19 +90,19 @@ private theorem mem_B_eq_ends_of_adjoinVertex_hole {V : Type*}
 
 /-- Every hole of `G' = adjoinVertex G B₁` that passes through the new vertex `z = Sum.inr ()`
 has even length. -/
-theorem even_holeLength_adjoinVertex {V : Type*}
+theorem even_length_adjoinVertex {V : Type*}
     {G : SimpleGraph V} {A B B₁ : Set V}
     (hAB : A ∪ B = Set.univ) (hbal : Balanced G A B)
     (hB₁ : IsAnticomponent G B B₁)
     {c : List (V ⊕ Unit)} (hc : IsHoleList (adjoinVertex G B₁) c)
     (hz : (Sum.inr () : V ⊕ Unit) ∈ c) :
-    Even (holeLength c) := by
+    Even c.length := by
   classical
   by_contra hnoteven
   rw [Nat.not_even_iff_odd, Nat.odd_iff] at hnoteven
   have hc4 : 4 ≤ c.length := hc.four_le_length
   have hlen5 : 5 ≤ c.length := by
-    have : holeLength c = c.length := rfl
+    have : c.length = c.length := rfl
     omega
   obtain ⟨m, hm, hmz⟩ := List.getElem_of_mem hz
   let d := c.rotate m
@@ -155,7 +156,7 @@ theorem even_holeLength_adjoinVertex {V : Type*}
     have hpl : pathLength (q₀.map (Sum.inl : V → V ⊕ Unit)) = pathLength q₀ :=
       pathLength_map Sum.inl q₀
     rw [← hpl, ← hq₀, pathLength_tail, Nat.odd_iff]
-    have : holeLength c = c.length := rfl
+    have : c.length = c.length := rfl
     omega
   exact hbal.1 x₀ y₀ q₀ (hB₁.1 hx0B₁) (hB₁.1 hy0B₁) hnadj hpath0 hint hodd
 

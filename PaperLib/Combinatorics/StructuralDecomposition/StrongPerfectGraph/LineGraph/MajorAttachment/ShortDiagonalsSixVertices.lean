@@ -9,10 +9,10 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.HangingTracks
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.TrackRung
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Logic.Equiv.PartialEquiv
-import Cslib.Tactic.Membership
 
 /-!
 # Six vertices when both diagonals are short
@@ -47,14 +47,14 @@ private theorem vertex_incident_of_k4_subdivision
     have hT := htrack a b hab
     have h2 : 2 ≤ (T a b).length := by
       have := hlen a b hab
-      simp only [trackLength] at this
+      simp only [pathLength] at this
       omega
     let e := s((T a b)[0]'(by omega), (T a b)[1]'(by omega))
     refine ⟨e, trackEdge_mem_edgeSet hT.1 0 (by omega), ?_⟩
-    have hh := head_getElem hT.2.1 (show 0 < (T a b).length by omega)
+    have hh := getElem_zero_of_head? hT.2.1 (show 0 < (T a b).length by omega)
     simp only [e, Sym2.mem_iff]
     exact Or.inl hh.symm
-  · obtain ⟨j, hj, hjz⟩ := (mem_trackInterior_iff (T a b) z).mp hz
+  · obtain ⟨j, hj, hjz⟩ := (mem_interior_iff_exists_getElem_succ (T a b) z).mp hz
     let e := s((T a b)[j]'(by omega), (T a b)[j + 1]'(by omega))
     refine ⟨e, trackEdge_mem_edgeSet (htrack a b hab).1 j (by omega), ?_⟩
     simp only [e, Sym2.mem_iff]
@@ -68,7 +68,7 @@ theorem card_six_of_short_diagonals
     (w₁ w₂ w₃ w₄ : Fin n) (hnd : [w₁, w₂, w₃, w₄].Nodup)
     (Bp Bq : List (Fin n))
     (hBp : IsTrackFrom H Bp w₂ w₄) (hBq : IsTrackFrom H Bq w₃ w₁)
-    (hlenP : trackLength Bp = 2) (hlenQ : trackLength Bq = 2)
+    (hlenP : pathLength Bp = 2) (hlenQ : pathLength Bq = 2)
     (hdisj : ∀ x ∈ Bp, x ∉ Bq)
     (havoidP : ∀ x ∈ Bp, x ≠ w₁ ∧ x ≠ w₃)
     (havoidQ : ∀ x ∈ Bq, x ≠ w₂ ∧ x ≠ w₄)
@@ -77,18 +77,18 @@ theorem card_six_of_short_diagonals
         Set (Sym2 (Fin n))) ∪ trackEdges Bp ∪ trackEdges Bq) :
     Fintype.card (Fin n) = 6 := by
   classical
-  have hlenP' : Bp.length = 3 := by simp only [trackLength] at hlenP; omega
-  have hlenQ' : Bq.length = 3 := by simp only [trackLength] at hlenQ; omega
+  have hlenP' : Bp.length = 3 := by simp only [pathLength] at hlenP; omega
+  have hlenQ' : Bq.length = 3 := by simp only [pathLength] at hlenQ; omega
   let zp := Bp[1]'(by omega)
   let zq := Bq[1]'(by omega)
-  have hp0 : Bp[0]'(by omega) = w₂ := head_getElem hBp.head?_eq (by omega)
+  have hp0 : Bp[0]'(by omega) = w₂ := getElem_zero_of_head? hBp.head?_eq (by omega)
   have hp2 : Bp[2]'(by omega) = w₄ := by
-    have h := last_getElem hBp.getLast?_eq (by omega)
-    convert h using 1; apply geq; omega
-  have hq0 : Bq[0]'(by omega) = w₃ := head_getElem hBq.head?_eq (by omega)
+    have h := getElem_last_of_getLast? hBp.getLast?_eq (by omega)
+    convert h using 1; apply getElem_eq_of_index_eq; omega
+  have hq0 : Bq[0]'(by omega) = w₃ := getElem_zero_of_head? hBq.head?_eq (by omega)
   have hq2 : Bq[2]'(by omega) = w₁ := by
-    have h := last_getElem hBq.getLast?_eq (by omega)
-    convert h using 1; apply geq; omega
+    have h := getElem_last_of_getLast? hBq.getLast?_eq (by omega)
+    convert h using 1; apply getElem_eq_of_index_eq; omega
   have hall : ∀ z : Fin n, z ∈ ({w₁, w₂, w₃, w₄, zp, zq} : Set (Fin n)) := by
     intro z
     obtain ⟨e, he, hze⟩ := vertex_incident_of_k4_subdivision hsub z

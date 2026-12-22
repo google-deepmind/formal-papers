@@ -45,7 +45,7 @@ theorem inF10_of_recalcitrant [Finite V] (G : SimpleGraph V) (hG : Recalcitrant 
     InF10 G := by
   classical
   have hole_no3 : ∀ (H : SimpleGraph V) (C : List V), IsHoleList H C →
-      6 ≤ holeLength C → ∀ v : V, v ∈ C →
+      6 ≤ C.length → ∀ v : V, v ∈ C →
       ¬ ∃ x y z : V, (∃ k : ℕ, [x, y, z] <+: C.rotate k) ∧
         H.Adj v x ∧ H.Adj v y ∧ H.Adj v z := by
     rintro H C hC h6 v hv ⟨x, y, z, ⟨k, t, ht⟩, hvx, hvy, -⟩

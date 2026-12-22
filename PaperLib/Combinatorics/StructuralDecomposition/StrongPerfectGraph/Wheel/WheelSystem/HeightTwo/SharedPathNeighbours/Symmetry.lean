@@ -9,12 +9,12 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.AdjacentCase.OneSidedResult
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SwapFirstTwo
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The mirror of the one-sided case
@@ -51,8 +51,8 @@ private theorem z_notMem_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ 
     {t : ℕ} (hws : IsWheelSystem G z A₀ x t) : z ∉ wheelSystemA G z A₀ x 1 := by
   classical
   intro hz
-  refine not_vertexComplete_of_mem_wheelSystemA _ hz ?_
-  rw [wheelSystemX_one_eq_pair]
+  refine wheelSystemA_no_complete hz ?_
+  rw [wheelSystemX_one]
   intro w hw
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hw
   rcases hw with rfl | rfl
@@ -88,7 +88,7 @@ private theorem hole_zP {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → 
   · have := pathLength.eq_1 P
     omega
   · intro w hw
-    exact wheelSystemA_no_z _ (hAsub (hPint w hw))
+    exact wheelSystemA_no_nbr (hAsub (hPint w hw))
 
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system for the frame `(z, A₀)`, and let `Y`
 satisfy the hypotheses of the height-two theorem. Assume the theorem holds for every smaller hub,

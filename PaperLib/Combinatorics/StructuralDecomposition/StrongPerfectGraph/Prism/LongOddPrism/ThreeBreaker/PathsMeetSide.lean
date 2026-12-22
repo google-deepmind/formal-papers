@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.ThreeBreaker.BreakerContext
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.RightSequence.RightSequenceFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.DiagonalAntipath.StarEnds
@@ -69,7 +70,7 @@ private theorem false_of_major_outside_breakerSide [Finite V] {G : SimpleGraph V
     have hmax := c.maximal (x ++ [v]) hseq
     rw [List.length_append, List.length_singleton] at hmax
     omega
-  · have hdiag := diagonal_or_central_of_major c.isBerge c.not_appears_K4 c.not_exists_isEvenPrism
+  · have hdiag := major_diagonal_or_central c.isBerge c.not_appears_K4 c.not_exists_isEvenPrism
       c.not_exists_isOneBreaker c.staircase_maximal hvmaj.notMem hvmaj
     have hnright : ¬ RightDiagonal G A C B a₀ R₀ v := fun hr =>
       hvB (fun b hb => hr.2 b (Or.inl hb))
@@ -81,7 +82,7 @@ private theorem false_of_major_outside_breakerSide [Finite V] {G : SimpleGraph V
       · intro q hq
         exact (Set.mem_singleton_iff.mp hq).symm ▸ hvmaj.notMem
       · intro q₁ q₂
-        have heq : q₁ = q₂ := Subtype.ext (q₁.2.trans q₂.2.symm)
+        have heq : q₁ = q₂ := Subtype.ext (q₁.property.trans q₂.property.symm)
         rw [heq]
       · obtain ⟨a, ha⟩ := c.A_nonempty
         exact ⟨a, ha, fun q hq =>
@@ -253,8 +254,8 @@ theorem ThreeBreakerContext.exists_interior_mem_breakerSide [Finite V] {G : Simp
     · exact hout (Or.inl (Or.inl hwA))
     · exact hout (Or.inr hwC)
   have hFconn : ConnectedSet G F := connectedSet_setOf_mem_of_isPathList hR.1
-  have hbF : b₀ ∈ F := mem_of_getLast?_eq_some hR.2.2
-  have hqF : P[i + 1]'hiNext ∈ F := mem_of_head?_eq_some hR.2.1
+  have hbF : b₀ ∈ F := List.mem_of_mem_getLast? hR.2.2
+  have hqF : P[i + 1]'hiNext ∈ F := List.mem_of_mem_head? hR.2.1
   have hatt : (attachments G F (A ∪ C)).Nonempty :=
     ⟨P[i]'hiP, hiAC, P[i + 1]'hiNext, hqF, path_adj_succ hP.1 hiNext⟩
   have hmaxswap : MaximalStaircase G B C A b₀ R₀.reverse a₀ :=
@@ -267,7 +268,7 @@ theorem ThreeBreakerContext.exists_interior_mem_breakerSide [Finite V] {G : Simp
   · exact false_of_major_outside_breakerSide c (hRoutside v hvF) (hRoutsideW v hvF)
       (majorForStaircase_swap.mpr hvmajSwap)
   · exact false_of_banister_on_suffix c hbanSwap
-      (hRoutsideW r (hQF r (mem_of_head?_eq_some hbanSwap.isPathFrom.2.1)))
-      (hRoutsideW s (hQF s (mem_of_getLast?_eq_some hbanSwap.isPathFrom.2.2)))
+      (hRoutsideW r (hQF r (List.mem_of_mem_head? hbanSwap.isPathFrom.2.1)))
+      (hRoutsideW s (hQF s (List.mem_of_mem_getLast? hbanSwap.isPathFrom.2.2)))
 
 end PaperLib.PerfectGraph

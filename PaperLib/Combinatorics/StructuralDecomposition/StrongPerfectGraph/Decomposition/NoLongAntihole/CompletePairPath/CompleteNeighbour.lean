@@ -14,7 +14,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.NoLongAntihole.ThreeSets.CompleteToTwo
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A complete neighbour of the outside vertex
@@ -137,8 +136,8 @@ theorem exists_yComplete_neighbour
     ∃ f ∈ (({v : V | v ∈ Q} \ {z}) ∪ {v : V | v ∈ p}),
       VertexComplete G f Y ∧ G.Adj f z := by
   classical
-  have hp₁mem : p₁ ∈ p := mem_of_head?_eq_some hhead
-  have hpₙmem : pₙ ∈ p := mem_of_getLast?_eq_some hlast
+  have hp₁mem : p₁ ∈ p := List.mem_of_mem_head? hhead
+  have hpₙmem : pₙ ∈ p := List.mem_of_mem_getLast? hlast
   have hpos : 0 < p.length := by omega
   have hp₁pₙ : p₁ ≠ pₙ := by
     intro heq
@@ -153,7 +152,7 @@ theorem exists_yComplete_neighbour
   have hYz : Disjoint Y ({z} : Set V) :=
     Set.disjoint_left.mpr fun _ hyY hyz => hzY ((by simpa using hyz) ▸ hyY)
   have hzanti : AnticonnectedSet G ({z} : Set V) := fun a b =>
-    Subtype.ext (a.2.trans b.2.symm) ▸ SimpleGraph.Reachable.refl a
+    Subtype.ext (a.property.trans b.property.symm) ▸ SimpleGraph.Reachable.refl a
   have hXzcomp : G.IsCompleteBetween X ({z} : Set V) := fun x hx _ hv =>
     (Set.mem_singleton_iff.mp hv).symm ▸ (hzcomp x (Or.inl hx)).symm
   have hYzcomp : G.IsCompleteBetween Y ({z} : Set V) := fun y hy _ hv =>

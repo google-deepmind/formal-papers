@@ -361,7 +361,7 @@ theorem doubleSplitOutcome_of_no_resolving_vertices [Finite V] {Gx : SimpleGraph
       Gx S T M F hL hpartM hF hFne hatt
     have hedge : ∃ u v : V, Gx.Adj u v := by
       let i : Fin m := ⟨0, by omega⟩
-      obtain ⟨P, hP⟩ := exists_rung_of_isStrip (hSstrip i)
+      obtain ⟨P, hP⟩ := IsStrip.exists_sRung (hSstrip i)
       obtain ⟨a, b, hPab, ha, hb', htail, hdrop, hint⟩ := hP
       obtain ⟨q, hq⟩ := hSodd i P ⟨a, b, hPab, ha, hb', htail, hdrop, hint⟩
       have hlen := length_eq_pathLength_add_one hPab.1

@@ -12,7 +12,6 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.SingleVertexBlock
 import Mathlib.Combinatorics.SimpleGraph.Connectivity.Finite
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A disconnected graph has a balanced skew partition
@@ -74,7 +73,7 @@ private theorem not_connectedSet_of_isolated {H : SimpleGraph W} {X : Set W} {a 
     ¬ ConnectedSet H X := by
   intro h
   have h' : (⟨a, ha⟩ : ↥X) = ⟨b, hb⟩ :=
-    eq_of_reachable_isolated (fun z hz => hiso z.1 z.2 hz) (h ⟨a, ha⟩ ⟨b, hb⟩)
+    eq_of_reachable_isolated (fun z hz => hiso z.val z.property hz) (h ⟨a, ha⟩ ⟨b, hb⟩)
   exact hab (congrArg Subtype.val h')
 
 /-- A list shorter than the vertex set misses a vertex. -/
@@ -126,7 +125,8 @@ private theorem key {G : SimpleGraph V} (hB : IsBerge G)
     refine ⟨fun a ha => Or.inl ha, ?_, ?_⟩
     · intro a b
       have hab : a = b :=
-        Subtype.ext ((show (a : V) = x from a.2).trans (show (b : V) = x from b.2).symm)
+        Subtype.ext ((show (a : V) = x from a.property).trans (show (b : V) = x from
+            b.property).symm)
       rw [hab]
     · intro D hD1 hD2 hD3
       have hyD : y ∉ D := by
@@ -161,7 +161,7 @@ theorem admitsBalancedSkewPartition_of_not_connected [Finite V]
     rw [ConnectedSet, SimpleGraph.Preconnected] at hdisc
     push Not at hdisc
     obtain ⟨a, b, hab⟩ := hdisc
-    exact ⟨a.1, b.1, fun h => hab (SimpleGraph.Reachable.map (univHom G) h)⟩
+    exact ⟨a.val, b.val, fun h => hab (SimpleGraph.Reachable.map (univHom G) h)⟩
   -- some vertex is outside the component of `u`
   obtain ⟨z, hz⟩ : ∃ z : V, ¬ G.Reachable u z := by
     by_contra hcon

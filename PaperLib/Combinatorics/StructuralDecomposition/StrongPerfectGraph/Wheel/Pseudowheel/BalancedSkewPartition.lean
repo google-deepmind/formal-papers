@@ -15,9 +15,8 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.C
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.CompletePairOutside
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.CompleteEdgeCount
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.ConnectedSet.CoveringSubpath
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.ConnectedSet.Combined
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Pseudowheels
@@ -80,7 +79,7 @@ private theorem walk_stays {V : Type*} {H : SimpleGraph V} {D E : Set V}
   revert hx
   induction p with
   | nil => exact fun h => h
-  | @cons a b _ hab _ ih => exact fun ha => ih (hclosed _ ha _ b.2 hab)
+  | @cons a b _ hab _ ih => exact fun ha => ih (hclosed _ ha _ b.property hab)
 
 /-- Given a connected set `F` and distinct vertices `v, w ∈ F`, the component `D` of `F \ {v}`
 containing `w` is a strictly smaller connected subset of `F` with a neighbour of `v`. -/
@@ -308,7 +307,7 @@ theorem balancedSkewPartition_of_pseudowheel [Finite V] (G : SimpleGraph V) :
     exact ⟨fun h => h.elim (fun hx => hfF₀.1 (hXYcompl hx)) hfF₀.2, hFnotP f hf⟩
   have hFY : ∀ f ∈ F, ¬ VertexComplete G f Y := fun f hf => ((hF₀mem f).mp (hFsub hf)).1
   obtain ⟨q, hqpath, hqinfix, hqatt, hqint, -⟩ :=
-    exists_covering_subpath_of_connected_set G hG X Y P p₁ pₙ hopt hPfrom.2.1 hPfrom.2.2 F hFcond
+    setHasCoveringSubpath_of_optimalPseudowheel G hG X Y P p₁ pₙ hopt hPfrom.2.1 hPfrom.2.2 F hFcond
       hFconn hFY
   obtain ⟨la, hla, hlam, hlaeq⟩ := ha₀A
   obtain ⟨lb, hlb, hlbm, hlbeq⟩ := hb₀B

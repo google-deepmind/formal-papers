@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Complement
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.DatumDegeneracy
@@ -82,19 +83,19 @@ private theorem isK4Datum_of_lt {W : Type*} {H : SimpleGraph W}
     {ι : Fin 4 → W} {T : Fin 4 → Fin 4 → List W}
     (hιinj : Function.Injective ι)
     (htrack : ∀ u v : Fin 4, u ≠ v → IsTrackFrom H (T u v) (ι u) (ι v))
-    (hlen : ∀ u v : Fin 4, u ≠ v → 1 ≤ trackLength (T u v))
+    (hlen : ∀ u v : Fin 4, u ≠ v → 1 ≤ pathLength (T u v))
     (hrev : ∀ u v : Fin 4, u ≠ v → T v u = (T u v).reverse)
     (hdisj0 : ∀ u v u' v' : Fin 4, u < v → u' < v' → s(u, v) ≠ s(u', v') →
-      ∀ w ∈ trackInterior (T u v), w ∉ T u' v')
-    (hnew0 : ∀ u v : Fin 4, u < v → ∀ w ∈ trackInterior (T u v), w ∉ Set.range ι) :
+      ∀ w ∈ interior (T u v), w ∉ T u' v')
+    (hnew0 : ∀ u v : Fin 4, u < v → ∀ w ∈ interior (T u v), w ∉ Set.range ι) :
     IsK4Datum H ι T := by
   have hswapMem : ∀ u v : Fin 4, u ≠ v → ∀ x, x ∈ T v u ↔ x ∈ T u v := by
     intro u v huv x
     rw [hrev u v huv, List.mem_reverse]
   have hswapInt : ∀ u v : Fin 4, u ≠ v → ∀ x,
-      x ∈ trackInterior (T v u) ↔ x ∈ trackInterior (T u v) := by
+      x ∈ interior (T v u) ↔ x ∈ interior (T u v) := by
     intro u v huv x
-    rw [hrev u v huv, trackInterior_reverse, List.mem_reverse]
+    rw [hrev u v huv, interior_reverse, List.mem_reverse]
   refine ⟨hιinj, htrack, hlen, hrev, ?_, ?_⟩
   · intro u v u' v' huv huv' hs w hw hmem
     rcases lt_or_gt_of_ne huv with h | h <;> rcases lt_or_gt_of_ne huv' with h' | h'
@@ -114,21 +115,21 @@ private theorem isK4Datum_of_lt {W : Type*} {H : SimpleGraph W}
 private theorem sameSide_disj {W : Type*} {S₀ : Set W} {a b : Fin 3 → W}
     (haS : ∀ i, a i ∈ S₀) (hbS : ∀ i, b i ∈ S₀)
     (hb : Function.Injective b) (habne : ∀ i j, a i ≠ b j)
-    {P : List W} (hPint : ∀ w ∈ trackInterior P, w ∉ S₀) (hbP : ∀ i, b i ∉ P) :
+    {P : List W} (hPint : ∀ w ∈ interior P, w ∉ S₀) (hbP : ∀ i, b i ∉ P) :
     let T : Fin 4 → Fin 4 → List W :=
       ![![[], P, [a 0, b 2, a 2], [a 0, b 1]],
         ![P.reverse, [], [a 1, b 0, a 2], [a 1, b 1]],
         ![[a 2, b 2, a 0], [a 2, b 0, a 1], [], [a 2, b 1]],
         ![[b 1, a 0], [b 1, a 1], [b 1, a 2], []]]
     ∀ u v u' v' : Fin 4, u < v → u' < v' → s(u, v) ≠ s(u', v') →
-      ∀ w ∈ trackInterior (T u v), w ∉ T u' v' := by
+      ∀ w ∈ interior (T u v), w ∉ T u' v' := by
   intro T u v u' v' huv huv' hs w hw hmem
   have db01 : b 0 ≠ b 1 := fun e => absurd (hb e) (by decide)
   have db02 : b 0 ≠ b 2 := fun e => absurd (hb e) (by decide)
   have db12 : b 1 ≠ b 2 := fun e => absurd (hb e) (by decide)
   rcases fin4_lt_cases huv with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
     ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · have hwP : w ∈ trackInterior P := by simpa [T] using hw
+  · have hwP : w ∈ interior P := by simpa [T] using hw
     rcases fin4_lt_cases huv' with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
       ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · exact hs rfl
@@ -149,7 +150,7 @@ private theorem sameSide_disj {W : Type*} {S₀ : Set W} {a b : Fin 3 → W}
     · rcases mem_pair hmem with rfl | rfl
       · exact hPint _ hwP (haS 2)
       · exact hPint _ hwP (hbS 1)
-  · have hwb : w = b 2 := by simpa [T, trackInterior] using hw
+  · have hwb : w = b 2 := by simpa [T, interior] using hw
     subst hwb
     rcases fin4_lt_cases huv' with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
       ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -168,8 +169,8 @@ private theorem sameSide_disj {W : Type*} {S₀ : Set W} {a b : Fin 3 → W}
     · rcases mem_pair hmem with h | h
       · exact (habne 2 2).symm h
       · exact db12.symm h
-  · simp [T, trackInterior] at hw
-  · have hwb : w = b 0 := by simpa [T, trackInterior] using hw
+  · simp [T, interior] at hw
+  · have hwb : w = b 0 := by simpa [T, interior] using hw
     subst hwb
     rcases fin4_lt_cases huv' with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
       ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -188,8 +189,8 @@ private theorem sameSide_disj {W : Type*} {S₀ : Set W} {a b : Fin 3 → W}
     · rcases mem_pair hmem with h | h
       · exact (habne 2 0).symm h
       · exact db01 h
-  · simp [T, trackInterior] at hw
-  · simp [T, trackInterior] at hw
+  · simp [T, interior] at hw
+  · simp [T, interior] at hw
 
 /-- An outside track between two vertices on the same side of `K₃,₃` yields a nondegenerate `K₄`. -/
 private theorem sameSide
@@ -200,8 +201,8 @@ private theorem sameSide
     (habne : ∀ i j, a i ≠ b j)
     (hadj : ∀ i j, H.Adj (a i) (b j))
     (P : List W) (hP : IsTrackFrom H P (a 0) (a 1))
-    (hPlen : 2 ≤ trackLength P)
-    (hPint : ∀ w ∈ trackInterior P, w ∉ S₀) :
+    (hPlen : 2 ≤ pathLength P)
+    (hPint : ∀ w ∈ interior P, w ∉ S₀) :
     ∃ S : H.Subgraph,
       IsSubdivision (⊤ : SimpleGraph (Fin 4)) S.coe ∧
       NondegenerateAppearance (⊤ : SimpleGraph (Fin 4)) S.coe := by
@@ -212,12 +213,12 @@ private theorem sameSide
       ![P.reverse, [], [a 1, b 0, a 2], [a 1, b 1]],
       ![[a 2, b 2, a 0], [a 2, b 0, a 1], [], [a 2, b 1]],
       ![[b 1, a 0], [b 1, a 1], [b 1, a 2], []]]
-  have hP0 : 0 < P.length := by simp only [trackLength] at hPlen; omega
+  have hP0 : 0 < P.length := by simp only [pathLength] at hPlen; omega
   have hPhead : P[0]'hP0 = a 0 := track_head hP hP0
   have hPlast : P[P.length - 1]'(by omega) = a 1 := track_getLast hP hP0
   have hbP : ∀ i, b i ∉ P := by
     intro i h
-    have hnint : b i ∉ trackInterior P := fun hx => hPint _ hx (hbS i)
+    have hnint : b i ∉ interior P := fun hx => hPint _ hx (hbS i)
     rcases mem_ends_of_notMem_interior h hnint hP0 with e | e
     · exact habne 0 i (hPhead.symm.trans e.symm)
     · exact habne 1 i (hPlast.symm.trans e.symm)
@@ -255,49 +256,49 @@ private theorem sameSide
       | exact e12 | exact isTrackFrom_reverse e12
       | exact e13 | exact isTrackFrom_reverse e13
       | exact e23 | exact isTrackFrom_reverse e23
-  have hlen : ∀ u v : Fin 4, u ≠ v → 1 ≤ trackLength (T u v) := by
+  have hlen : ∀ u v : Fin 4, u ≠ v → 1 ≤ pathLength (T u v) := by
     intro u v huv
-    have hP1 : 1 ≤ trackLength P := by omega
-    have hPr1 : 1 ≤ trackLength P.reverse := by
-      simp only [trackLength, List.length_reverse]
-      simp only [trackLength] at hP1
+    have hP1 : 1 ≤ pathLength P := by omega
+    have hPr1 : 1 ≤ pathLength P.reverse := by
+      simp only [pathLength, List.length_reverse]
+      simp only [pathLength] at hP1
       exact hP1
     fin_cases u <;> fin_cases v
     all_goals first
       | exact (huv rfl).elim
       | exact hP1
       | exact hPr1
-      | simp [T, trackLength]
+      | simp [T, pathLength]
   have hrev : ∀ u v : Fin 4, u ≠ v → T v u = (T u v).reverse := by
     intro u v huv
     fin_cases u <;> fin_cases v <;> simp only [T, Fin.isValue] at huv ⊢ <;> simp
-  have hnew0 : ∀ u v : Fin 4, u < v → ∀ w ∈ trackInterior (T u v), w ∉ Set.range ι := by
+  have hnew0 : ∀ u v : Fin 4, u < v → ∀ w ∈ interior (T u v), w ∉ Set.range ι := by
     intro u v huv w hw ⟨k, hk⟩
     subst hk
     rcases fin4_lt_cases huv with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
       ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · exact hPint _ (by simpa [T] using hw) (by fin_cases k <;> simp [ι, haS, hbS])
-    · have hkb : ι k = b 2 := by simpa [T, trackInterior] using hw
+    · have hkb : ι k = b 2 := by simpa [T, interior] using hw
       fin_cases k
       · exact habne 0 2 hkb
       · exact habne 1 2 hkb
       · exact habne 2 2 hkb
       · exact db12 hkb
-    · simp [T, trackInterior] at hw
-    · have hkb : ι k = b 0 := by simpa [T, trackInterior] using hw
+    · simp [T, interior] at hw
+    · have hkb : ι k = b 0 := by simpa [T, interior] using hw
       fin_cases k
       · exact habne 0 0 hkb
       · exact habne 1 0 hkb
       · exact habne 2 0 hkb
       · exact db01.symm hkb
-    · simp [T, trackInterior] at hw
-    · simp [T, trackInterior] at hw
+    · simp [T, interior] at hw
+    · simp [T, interior] at hw
   have hd : IsK4Datum H ι T :=
     isK4Datum_of_lt hιinj htrack hlen hrev (sameSide_disj haS hbS hb habne hPint hbP) hnew0
   refine ⟨dsubgraph H ι T hd, isSubdivision_dsubgraph hd, ?_⟩
   rw [nondegenerateAppearance_K4_iff]
   apply nondegenerate_of_two_long hd
-  · simp only [trackLength] at hPlen
+  · simp only [pathLength] at hPlen
     have hP3 : 3 ≤ P.length := by omega
     simpa [T] using hP3
   · simp [T]
@@ -306,7 +307,7 @@ private theorem sameSide
 private theorem oppositeSide_disj {W : Type*} {S₀ : Set W} {a b : Fin 3 → W}
     (haS : ∀ i, a i ∈ S₀) (hbS : ∀ i, b i ∈ S₀)
     (ha : Function.Injective a) (hb : Function.Injective b) (habne : ∀ i j, a i ≠ b j)
-    {P : List W} (hPint : ∀ w ∈ trackInterior P, w ∉ S₀)
+    {P : List W} (hPint : ∀ w ∈ interior P, w ∉ S₀)
     (ha1P : a 1 ∉ P) (hb1P : b 1 ∉ P) :
     let T : Fin 4 → Fin 4 → List W :=
       ![![[], P, [a 0, b 1, a 2], [a 0, b 2]],
@@ -314,7 +315,7 @@ private theorem oppositeSide_disj {W : Type*} {S₀ : Set W} {a b : Fin 3 → W}
         ![[a 2, b 1, a 0], [a 2, b 0], [], [a 2, b 2]],
         ![[b 2, a 0], [b 2, a 1, b 0], [b 2, a 2], []]]
     ∀ u v u' v' : Fin 4, u < v → u' < v' → s(u, v) ≠ s(u', v') →
-      ∀ w ∈ trackInterior (T u v), w ∉ T u' v' := by
+      ∀ w ∈ interior (T u v), w ∉ T u' v' := by
   intro T u v u' v' huv huv' hs w hw hmem
   have da01 : a 0 ≠ a 1 := fun e => absurd (ha e) (by decide)
   have da12 : a 1 ≠ a 2 := fun e => absurd (ha e) (by decide)
@@ -322,7 +323,7 @@ private theorem oppositeSide_disj {W : Type*} {S₀ : Set W} {a b : Fin 3 → W}
   have db12 : b 1 ≠ b 2 := fun e => absurd (hb e) (by decide)
   rcases fin4_lt_cases huv with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
     ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · have hwP : w ∈ trackInterior P := by simpa [T] using hw
+  · have hwP : w ∈ interior P := by simpa [T] using hw
     rcases fin4_lt_cases huv' with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
       ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · exact hs rfl
@@ -343,7 +344,7 @@ private theorem oppositeSide_disj {W : Type*} {S₀ : Set W} {a b : Fin 3 → W}
     · rcases mem_pair hmem with rfl | rfl
       · exact hPint _ hwP (haS 2)
       · exact hPint _ hwP (hbS 2)
-  · have hwb : w = b 1 := by simpa [T, trackInterior] using hw
+  · have hwb : w = b 1 := by simpa [T, interior] using hw
     subst hwb
     rcases fin4_lt_cases huv' with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
       ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -362,9 +363,9 @@ private theorem oppositeSide_disj {W : Type*} {S₀ : Set W} {a b : Fin 3 → W}
     · rcases mem_pair hmem with h | h
       · exact (habne 2 1).symm h
       · exact db12 h
-  · simp [T, trackInterior] at hw
-  · simp [T, trackInterior] at hw
-  · have hwa : w = a 1 := by simpa [T, trackInterior] using hw
+  · simp [T, interior] at hw
+  · simp [T, interior] at hw
+  · have hwa : w = a 1 := by simpa [T, interior] using hw
     subst hwa
     rcases fin4_lt_cases huv' with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
       ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -383,20 +384,20 @@ private theorem oppositeSide_disj {W : Type*} {S₀ : Set W} {a b : Fin 3 → W}
     · rcases mem_pair hmem with h | h
       · exact da12 h
       · exact habne 1 2 h
-  · simp [T, trackInterior] at hw
+  · simp [T, interior] at hw
 
 /-- Interior vertices of the opposite-side `K₄` track matrix avoid the four branch vertices. -/
 private theorem oppositeSide_new {W : Type*} {S₀ : Set W} {a b : Fin 3 → W}
     (haS : ∀ i, a i ∈ S₀) (hbS : ∀ i, b i ∈ S₀)
     (ha : Function.Injective a) (hb : Function.Injective b) (habne : ∀ i j, a i ≠ b j)
-    {P : List W} (hPint : ∀ w ∈ trackInterior P, w ∉ S₀) :
+    {P : List W} (hPint : ∀ w ∈ interior P, w ∉ S₀) :
     let ι : Fin 4 → W := ![a 0, b 0, a 2, b 2]
     let T : Fin 4 → Fin 4 → List W :=
       ![![[], P, [a 0, b 1, a 2], [a 0, b 2]],
         ![P.reverse, [], [b 0, a 2], [b 0, a 1, b 2]],
         ![[a 2, b 1, a 0], [a 2, b 0], [], [a 2, b 2]],
         ![[b 2, a 0], [b 2, a 1, b 0], [b 2, a 2], []]]
-    ∀ u v : Fin 4, u < v → ∀ w ∈ trackInterior (T u v), w ∉ Set.range ι := by
+    ∀ u v : Fin 4, u < v → ∀ w ∈ interior (T u v), w ∉ Set.range ι := by
   intro ι T u v huv w hw ⟨k, hk⟩
   subst hk
   have da01 : a 0 ≠ a 1 := fun e => absurd (ha e) (by decide)
@@ -406,21 +407,21 @@ private theorem oppositeSide_new {W : Type*} {S₀ : Set W} {a b : Fin 3 → W}
   rcases fin4_lt_cases huv with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
     ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   · exact hPint _ (by simpa [T] using hw) (by fin_cases k <;> simp [ι, haS, hbS])
-  · have hkb : ι k = b 1 := by simpa [T, trackInterior] using hw
+  · have hkb : ι k = b 1 := by simpa [T, interior] using hw
     fin_cases k
     · exact habne 0 1 hkb
     · exact db01 hkb
     · exact habne 2 1 hkb
     · exact db12.symm hkb
-  · simp [T, trackInterior] at hw
-  · simp [T, trackInterior] at hw
-  · have hka : ι k = a 1 := by simpa [T, trackInterior] using hw
+  · simp [T, interior] at hw
+  · simp [T, interior] at hw
+  · have hka : ι k = a 1 := by simpa [T, interior] using hw
     fin_cases k
     · exact da01 hka
     · exact (habne 1 0).symm hka
     · exact da12.symm hka
     · exact (habne 1 2).symm hka
-  · simp [T, trackInterior] at hw
+  · simp [T, interior] at hw
 
 /-- An outside track between opposite sides of `K₃,₃` yields a nondegenerate `K₄`. -/
 private theorem oppositeSide
@@ -431,8 +432,8 @@ private theorem oppositeSide
     (habne : ∀ i j, a i ≠ b j)
     (hadj : ∀ i j, H.Adj (a i) (b j))
     (P : List W) (hP : IsTrackFrom H P (a 0) (b 0))
-    (hPlen : 2 ≤ trackLength P)
-    (hPint : ∀ w ∈ trackInterior P, w ∉ S₀) :
+    (hPlen : 2 ≤ pathLength P)
+    (hPint : ∀ w ∈ interior P, w ∉ S₀) :
     ∃ S : H.Subgraph,
       IsSubdivision (⊤ : SimpleGraph (Fin 4)) S.coe ∧
       NondegenerateAppearance (⊤ : SimpleGraph (Fin 4)) S.coe := by
@@ -443,7 +444,7 @@ private theorem oppositeSide
       ![P.reverse, [], [b 0, a 2], [b 0, a 1, b 2]],
       ![[a 2, b 1, a 0], [a 2, b 0], [], [a 2, b 2]],
       ![[b 2, a 0], [b 2, a 1, b 0], [b 2, a 2], []]]
-  have hP0 : 0 < P.length := by simp only [trackLength] at hPlen; omega
+  have hP0 : 0 < P.length := by simp only [pathLength] at hPlen; omega
   have hPhead : P[0]'hP0 = a 0 := track_head hP hP0
   have hPlast : P[P.length - 1]'(by omega) = b 0 := track_getLast hP hP0
   have ha1P : a 1 ∉ P := fun hi => by
@@ -485,15 +486,15 @@ private theorem oppositeSide
       | exact e12 | exact isTrackFrom_reverse e12
       | exact e13 | exact isTrackFrom_reverse e13
       | exact e23 | exact isTrackFrom_reverse e23
-  have hlen : ∀ u v : Fin 4, u ≠ v → 1 ≤ trackLength (T u v) := by
+  have hlen : ∀ u v : Fin 4, u ≠ v → 1 ≤ pathLength (T u v) := by
     intro u v huv
-    have hP1 : 1 ≤ trackLength P := by omega
-    have hPr1 : 1 ≤ trackLength P.reverse := by
-      simp only [trackLength, List.length_reverse]
-      simp only [trackLength] at hP1
+    have hP1 : 1 ≤ pathLength P := by omega
+    have hPr1 : 1 ≤ pathLength P.reverse := by
+      simp only [pathLength, List.length_reverse]
+      simp only [pathLength] at hP1
       exact hP1
     fin_cases u <;> fin_cases v
-    all_goals first | exact (huv rfl).elim | exact hP1 | exact hPr1 | simp [T, trackLength]
+    all_goals first | exact (huv rfl).elim | exact hP1 | exact hPr1 | simp [T, pathLength]
   have hrev : ∀ u v : Fin 4, u ≠ v → T v u = (T u v).reverse := by
     intro u v huv
     fin_cases u <;> fin_cases v <;> simp only [T, Fin.isValue] at huv ⊢ <;> simp
@@ -504,7 +505,7 @@ private theorem oppositeSide
   refine ⟨dsubgraph H ι T hd, isSubdivision_dsubgraph hd, ?_⟩
   rw [nondegenerateAppearance_K4_iff]
   apply nondegenerate_of_two_long hd
-  · simp only [trackLength] at hPlen; simpa [T] using (by omega : 3 ≤ P.length)
+  · simp only [pathLength] at hPlen; simpa [T] using (by omega : 3 ≤ P.length)
   · simp [T]
 
 /-- Cyclic shift on `Fin 3`. -/
@@ -529,8 +530,8 @@ private theorem oppositeSideIndexed
     (habne : ∀ i j, a i ≠ b j)
     (hadj : ∀ i j, H.Adj (a i) (b j))
     (i j : Fin 3) (P : List W) (hP : IsTrackFrom H P (a i) (b j))
-    (hPlen : 2 ≤ trackLength P)
-    (hPint : ∀ w ∈ trackInterior P, w ∉ S₀) :
+    (hPlen : 2 ≤ pathLength P)
+    (hPint : ∀ w ∈ interior P, w ∉ S₀) :
     ∃ S : H.Subgraph,
       IsSubdivision (⊤ : SimpleGraph (Fin 4)) S.coe ∧
       NondegenerateAppearance (⊤ : SimpleGraph (Fin 4)) S.coe := by
@@ -571,8 +572,8 @@ private theorem sameSideIndexed
     (habne : ∀ i j, a i ≠ b j)
     (hadj : ∀ i j, H.Adj (a i) (b j))
     (i j : Fin 3) (hij : i ≠ j) (P : List W) (hP : IsTrackFrom H P (a i) (a j))
-    (hPlen : 2 ≤ trackLength P)
-    (hPint : ∀ w ∈ trackInterior P, w ∉ S₀) :
+    (hPlen : 2 ≤ pathLength P)
+    (hPint : ∀ w ∈ interior P, w ∉ S₀) :
     ∃ S : H.Subgraph,
       IsSubdivision (⊤ : SimpleGraph (Fin 4)) S.coe ∧
       NondegenerateAppearance (⊤ : SimpleGraph (Fin 4)) S.coe :=
@@ -623,13 +624,13 @@ theorem exists_nondegenerate_k4_of_k33_subgraph
     exact oppositeSideIndexed H J.verts a b haS hbS ha hb habne hadj i j P hP hPlen hPint
   · subst hj
     have hPr := isTrackFrom_reverse hP
-    have hPintr : ∀ w ∈ trackInterior P.reverse, w ∉ J.verts := by
+    have hPintr : ∀ w ∈ interior P.reverse, w ∉ J.verts := by
       intro w hw
-      rw [trackInterior_reverse, List.mem_reverse]
+      rw [interior_reverse, List.mem_reverse]
           at hw
       exact hPint w hw
     exact oppositeSideIndexed H J.verts a b haS hbS ha hb habne hadj j i P.reverse hPr
-      (by simpa [trackLength] using hPlen) hPintr
+      (by simpa [pathLength] using hPlen) hPintr
   · subst hj
     have hij : i ≠ j := fun e => hne (congrArg b e)
     exact sameSideIndexed H J.verts b a hbS haS hb ha

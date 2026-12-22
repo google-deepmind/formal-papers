@@ -42,7 +42,7 @@ private theorem connectedSet_sdiff_of_max_dist {S : Set V} (hS : ConnectedSet G 
     (hmax : ∀ x : ↥S, (G.induce S).dist r x ≤ (G.induce S).dist r a)
     (hra : (r : V) ≠ (a : V)) :
     ConnectedSet G (S \ {(a : V)}) := by
-  have hrT : (r : V) ∈ S \ {(a : V)} := ⟨r.2, hra⟩
+  have hrT : (r : V) ∈ S \ {(a : V)} := ⟨r.property, hra⟩
   -- every vertex other than `a` can be reached from `r` without using `a`
   have key : ∀ (n : ℕ) (x : V) (hxS : x ∈ S) (hxa : x ≠ (a : V)),
       (G.induce S).dist r ⟨x, hxS⟩ ≤ n →
@@ -81,7 +81,7 @@ private theorem connectedSet_sdiff_of_max_dist {S : Set V} (hS : ConnectedSet G 
             rw [this] at hdy
             have := hmax ⟨x, hxS⟩
             omega
-          have hreach := ih ((w.getVert (d - 1) : ↥S) : V) (w.getVert (d - 1)).2 hya
+          have hreach := ih ((w.getVert (d - 1) : ↥S) : V) (w.getVert (d - 1)).property hya
             (le_trans hdy (by omega))
           refine hreach.trans (SimpleGraph.Adj.reachable ?_)
           rw [SimpleGraph.induce_adj]
@@ -90,10 +90,12 @@ private theorem connectedSet_sdiff_of_max_dist {S : Set V} (hS : ConnectedSet G 
           exact this
   intro p q
   have hp : (G.induce (S \ {(a : V)})).Reachable ⟨(r : V), hrT⟩ p := by
-    have := key ((G.induce S).dist r ⟨(p : V), p.2.1⟩) (p : V) p.2.1 p.2.2 le_rfl
+    have := key ((G.induce S).dist r ⟨(p : V), p.property.1⟩) (p : V) p.property.1 p.property.2
+        le_rfl
     convert this using 2
   have hq : (G.induce (S \ {(a : V)})).Reachable ⟨(r : V), hrT⟩ q := by
-    have := key ((G.induce S).dist r ⟨(q : V), q.2.1⟩) (q : V) q.2.1 q.2.2 le_rfl
+    have := key ((G.induce S).dist r ⟨(q : V), q.property.1⟩) (q : V) q.property.1 q.property.2
+        le_rfl
     convert this using 2
   exact hp.symm.trans hq
 
@@ -134,7 +136,7 @@ theorem exists_two_noncut [Finite V] {S : Set V} (hS : ConnectedSet G S)
     simp only [SimpleGraph.dist_self] at h2
     omega
   have h2 : ConnectedSet G (S \ {(b : V)}) := connectedSet_sdiff_of_max_dist hS hbmax hab
-  exact ⟨(a : V), a.2, (b : V), b.2, hab, h1, h2⟩
+  exact ⟨(a : V), a.property, (b : V), b.property, hab, h1, h2⟩
 
 /-- An anticonnected set with more than one vertex has two distinct vertices whose removal leaves it
 anticonnected. -/

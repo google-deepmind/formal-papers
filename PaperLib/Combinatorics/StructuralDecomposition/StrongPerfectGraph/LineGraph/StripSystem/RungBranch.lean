@@ -9,12 +9,12 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.RungEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The branch of a rung
@@ -165,7 +165,7 @@ theorem eq_of_trackEdges_subset_of_nodup {p p' : List W} {x y : W}
 branch.**  (Maximality: any larger such track would have a branch-vertex in its interior.) -/
 theorem isBranch_of_ends_branch {H : SimpleGraph W} {q : List W} {a b : W}
     (hq : IsTrackFrom H q a b) (hab : a ≠ b)
-    (hint : ∀ w ∈ trackInterior q, w ∉ branchVertices H)
+    (hint : ∀ w ∈ interior q, w ∉ branchVertices H)
     (ha : a ∈ branchVertices H) (hb : b ∈ branchVertices H) :
     IsBranch H q := by
   refine ⟨hq.isTrackList, hint, ?_⟩
@@ -179,8 +179,8 @@ theorem isBranch_of_ends_branch {H : SimpleGraph W} {q : List W} {a b : W}
     | cons c l => exact ⟨c, by simp⟩
   obtain ⟨y', hy'⟩ : ∃ y', q'.getLast? = some y' :=
     ⟨q'.getLast hq'ne, List.getLast?_eq_some_getLast hq'ne⟩
-  have hane : a ∉ trackInterior q' := fun hmem => hint' a hmem ha
-  have hbne : b ∉ trackInterior q' := fun hmem => hint' b hmem hb
+  have hane : a ∉ interior q' := fun hmem => hint' a hmem ha
+  have hbne : b ∉ interior q' := fun hmem => hint' b hmem hb
   have ha' := mem_ends_of_mem hx' hy' haq' hane
   have hb' := mem_ends_of_mem hx' hy' hbq' hbne
   rcases ha' with rfl | rfl
@@ -303,7 +303,7 @@ private theorem last_edge_meets_edges_at_far_end {V U W : Type*} {G : SimpleGrap
     have := hNv t₀ (List.mem_of_getLast? hpath.2.2)
     exact this.mpr rfl
   have hidxSvu : idx ((R u v).length - 1) ∈ S v u := by
-    rw [← strip_symm hSN huv]
+    rw [← IsJStripSystem.symm hSN _ _ huv]
     exact hstrip _ (hidxMem _)
   have hadjG : G.Adj (idx ((R u v).length - 1)) (sf v w hvw) :=
     stripSystemNuv_complete hSN huv.symm hvw hwu
@@ -398,7 +398,7 @@ private theorem walk_end_eq_far_branchVertex {V U W : Type*} {N : U → Set V} {
   · exact h.symm
 
 /-- No interior vertex of the track `B` is a branch-vertex of `H`. -/
-private theorem trackInterior_not_mem_branchVertices {V U W : Type*} {N : U → Set V}
+private theorem interior_not_mem_branchVertices {V U W : Type*} {N : U → Set V}
     {H : SimpleGraph W} {R : U → U → List V} {ι : U → W} (hrange : Set.range ι = branchVertices H)
     {u v : U} (hn1 : 1 ≤ (R u v).length) {idx : ℕ → V}
     (hkeyNu : ∀ i < (R u v).length, idx i ∈ N u → i = 0)
@@ -408,9 +408,9 @@ private theorem trackInterior_not_mem_branchVertices {V U W : Type*} {N : U → 
     (hinv : ∀ i < (R u v).length, wf i ∈ ee i ∧ (i + 1 < (R u v).length → wf i ∉ ee (i + 1)))
     (hwfMemPrev : ∀ i < (R u v).length, wf (i + 1) ∈ ee i) {B : List W}
     (hBlen : B.length = (R u v).length + 1) (hBget : ∀ (i : ℕ) (hi : i < B.length), B[i] = wf i) :
-    ∀ w ∈ trackInterior B, w ∉ branchVertices H := by
+    ∀ w ∈ interior B, w ∉ branchVertices H := by
   intro w hw hbr
-  rw [mem_trackInterior_iff] at hw
+  rw [mem_interior_iff_exists_getElem_succ] at hw
   obtain ⟨j, hj, hjw⟩ := hw
   have hi1 : 1 ≤ j + 1 := by omega
   have hin : j + 1 < (R u v).length := by omega
@@ -475,7 +475,7 @@ private theorem rung_edge_sequence_facts {V U W : Type*} {G : SimpleGraph V} {J 
     {φ : H.lineGraph ≃g G.induce (⋃ (a : U) (b : U) (_ : J.Adj a b), {x : V | x ∈ R a b})}
     {ι : U → W} {E : U → U → Sym2 W}
     (hEedge : ∀ u v : U, J.Adj u v → E u v ∈ H.edgeSet)
-    (hincid : ∀ u : U, incidentEdges H (ι u) = {e : Sym2 W | ∃ v : U, J.Adj u v ∧ e = E u v})
+    (hincid : ∀ u : U, H.incidenceSet (ι u) = {e : Sym2 W | ∃ v : U, J.Adj u v ∧ e = E u v})
     {sf : ∀ a b : U, J.Adj a b → V}
     (hsfHead : ∀ a b : U, ∀ hab : J.Adj a b, (R a b).head? = some (sf a b hab))
     (hsfN : ∀ a b : U, ∀ hab : J.Adj a b, sf a b hab ∈ N a)
@@ -496,7 +496,7 @@ private theorem rung_edge_sequence_facts {V U W : Type*} {G : SimpleGraph V} {J 
       (∀ (a : U) (m : ℕ), m < (R u v).length → ι a ∈ ee m → a = u ∨ a = v) := by
   have hn1 : 1 ≤ (R u v).length := List.length_pos_of_ne_nil hpath.ne_nil
   have hLnodup : (R u v).Nodup := hpath.nodup
-  have heeEdge : ∀ i : ℕ, ee i ∈ H.edgeSet := fun i => heedef i ▸ (ef i).2
+  have heeEdge : ∀ i : ℕ, ee i ∈ H.edgeSet := fun i => heedef i ▸ (ef i).property
   have hefNe : ∀ i j : ℕ, i < (R u v).length → j < (R u v).length → i ≠ j → ef i ≠ ef j := by
     intro i j hi hj hij hcon
     have h1 : idx i = idx j := by rw [← hefφ i, ← hefφ j, hcon]
@@ -540,7 +540,7 @@ private theorem rung_edge_sequence_facts {V U W : Type*} {G : SimpleGraph V} {J 
     rw [heedef 0, φ.injective h4]
   have hstepN : ∀ (a : U) (m : ℕ), m < (R u v).length → ι a ∈ ee m → idx m ∈ N a := by
     intro a m hm hmem
-    have hmem' : ee m ∈ incidentEdges H (ι a) := ⟨heeEdge m, hmem⟩
+    have hmem' : ee m ∈ H.incidenceSet (ι a) := ⟨heeEdge m, hmem⟩
     rw [hincid a] at hmem'
     obtain ⟨b, hb, hEq⟩ := hmem'
     have h5 : ef m = ⟨E a b, hEedge a b hb⟩ := Subtype.ext (by rw [← heedef m]; exact hEq)
@@ -586,7 +586,7 @@ private theorem branch_of_walk_and_edges {V U W : Type*} {G : SimpleGraph V} {J 
       {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
         e ∈ trackEdges B ∧ x = (↑(φ ⟨e, he⟩) : V)} = {x : V | x ∈ R u v} ∧
       B.length = (R u v).length + 1 := by
-  have heeEdge : ∀ i : ℕ, ee i ∈ H.edgeSet := fun i => heedef i ▸ (ef i).2
+  have heeEdge : ∀ i : ℕ, ee i ∈ H.edgeSet := fun i => heedef i ▸ (ef i).property
   let B : List W := List.ofFn (fun i : Fin ((R u v).length + 1) => wf (i : ℕ))
   have hBlen : B.length = (R u v).length + 1 := by simp only [B, List.length_ofFn]
   have hBget : ∀ (i : ℕ) (hi : i < B.length), B[i]'hi = wf i := fun i hi => by
@@ -613,8 +613,8 @@ private theorem branch_of_walk_and_edges {V U W : Type*} {G : SimpleGraph V} {J 
   have hιuv : ι u ≠ ι v := fun h => huv.ne (hιinj h)
   have hwfEnd : wf ((R u v).length) = ι v :=
     walk_end_eq_far_branchVertex hn1 hkeyNv hstepN hwf0 hedge hwfMemPrev hBlen hIotaVmem hιuv
-  have hBint : ∀ w ∈ trackInterior B, w ∉ branchVertices H :=
-    trackInterior_not_mem_branchVertices hrange hn1 hkeyNu hkeyNv hstepN hstepUV hinv hwfMemPrev
+  have hBint : ∀ w ∈ interior B, w ∉ branchVertices H :=
+    interior_not_mem_branchVertices hrange hn1 hkeyNu hkeyNv hstepN hstepUV hinv hwfMemPrev
       hBlen hBget
   have hBfrom : IsTrackFrom H B (ι u) (ι v) := ⟨hBtrack, hBhead, by rw [hBlast, hwfEnd]⟩
   have hBbranch : IsBranch H B :=
@@ -658,7 +658,7 @@ theorem exists_branch_of_rung_dictionary {V U W : Type*} [Finite U]
     (hιinj : Function.Injective ι)
     (hrange : Set.range ι = branchVertices H)
     (hEedge : ∀ u v : U, J.Adj u v → E u v ∈ H.edgeSet)
-    (hincid : ∀ u : U, incidentEdges H (ι u) = {e : Sym2 W | ∃ v : U, J.Adj u v ∧ e = E u v})
+    (hincid : ∀ u : U, H.incidenceSet (ι u) = {e : Sym2 W | ∃ v : U, J.Adj u v ∧ e = E u v})
     (hEinj : ∀ u v v' : U, J.Adj u v → J.Adj u v' → E u v = E u v' → v = v')
     (hEφ : ∀ u v : U, J.Adj u v → ∀ he : E u v ∈ H.edgeSet, ∀ s t : V,
         IsPathFrom G (R u v) s t → (↑(φ ⟨E u v, he⟩) : V) = s)
@@ -669,7 +669,7 @@ theorem exists_branch_of_rung_dictionary {V U W : Type*} [Finite U]
         e ∈ trackEdges B ∧ x = (↑(φ ⟨e, he⟩) : V)} = {x : V | x ∈ R u v} ∧
       B.length = (R u v).length + 1 := by
   classical
-  have hbip : H.IsBipartite := hForms.2.1.2
+  have hbip : H.IsBipartite := hForms.2.isBipartiteSubdivision.2
   have hheadData : ∀ a b : U, J.Adj a b → ∃ s : V,
       (R a b).head? = some s ∧ s ∈ R a b ∧ s ∈ S a b ∧ s ∈ N a ∧
       (∀ he : E a b ∈ H.edgeSet, (↑(φ ⟨E a b, he⟩) : V) = s) := by
@@ -679,7 +679,7 @@ theorem exists_branch_of_rung_dictionary {V U W : Type*} [Finite U]
     exact ⟨s, hp.head?_eq, hsR, hsubs s hsR, (hs s hsR).mpr rfl, fun he => hEφ a b hab he s t hp⟩
   choose! sf hsfHead hsfMem hsfStrip hsfN hsfφ using hheadData
   have hEmemIncid : ∀ a b : U, J.Adj a b → ι a ∈ E a b := fun a b hab => by
-    have hmem : E a b ∈ incidentEdges H (ι a) := by rw [hincid a]; exact ⟨b, hab, rfl⟩
+    have hmem : E a b ∈ H.incidenceSet (ι a) := by rw [hincid a]; exact ⟨b, hab, rfl⟩
     exact hmem.2
   obtain ⟨-, s₀, t₀, hpath, hstrip, hNu, hNv⟩ := hForms.1 u v huv
   have hn1 : 1 ≤ (R u v).length := List.length_pos_of_ne_nil hpath.ne_nil
@@ -695,7 +695,7 @@ theorem exists_branch_of_rung_dictionary {V U W : Type*} [Finite U]
   have hefφ : ∀ i : ℕ, (↑(φ (ef i)) : V) = idx i := fun i => by
     simp only [ef, RelIso.apply_symm_apply]
   let ee : ℕ → Sym2 W := fun i => ((ef i : H.edgeSet) : Sym2 W)
-  have heeEdge : ∀ i : ℕ, ee i ∈ H.edgeSet := fun i => (ef i).2
+  have heeEdge : ∀ i : ℕ, ee i ∈ H.edgeSet := fun i => (ef i).property
   obtain ⟨hefNe, hMeet, hDisj, hee0, hstepN, hstepUV⟩ :=
     rung_edge_sequence_facts hSN hEedge hincid hsfHead hsfN hsfφ huv hpath hstrip hidxlt hidxMem
       hefφ (fun _ => rfl)
@@ -740,15 +740,16 @@ theorem exists_branch_of_rung {V U W : Type*} [Finite U]
     ∃ (φ : H.lineGraph ≃g G.induce (⋃ (a : U) (b : U) (_ : J.Adj a b), {x : V | x ∈ R a b}))
       (B : List W) (b₁ b₂ : W),
       IsBranch H B ∧ IsTrackFrom H B b₁ b₂ ∧
-      trackLength B = pathLength (R u v) + 1 ∧
-      (∀ e ∈ incidentEdges H b₁, ∀ he : e ∈ H.edgeSet, (↑(φ ⟨e, he⟩) : V) ∈ N u) ∧
-      (∀ e ∈ incidentEdges H b₂, ∀ he : e ∈ H.edgeSet, (↑(φ ⟨e, he⟩) : V) ∈ N v) ∧
-      {e ∈ incidentEdges H b₁ | ∀ he : e ∈ H.edgeSet, (↑(φ ⟨e, he⟩) : V) ∈ S u v}.Subsingleton ∧
-      {e ∈ incidentEdges H b₂ | ∀ he : e ∈ H.edgeSet,
+      pathLength B = pathLength (R u v) + 1 ∧
+      (∀ e ∈ H.incidenceSet b₁, ∀ he : e ∈ H.edgeSet, (↑(φ ⟨e, he⟩) : V) ∈ N u) ∧
+      (∀ e ∈ H.incidenceSet b₂, ∀ he : e ∈ H.edgeSet, (↑(φ ⟨e, he⟩) : V) ∈ N v) ∧
+      {e ∈ H.incidenceSet b₁ | ∀ he : e ∈ H.edgeSet, (↑(φ ⟨e, he⟩) : V) ∈ S u v}.Subsingleton ∧
+      {e ∈ H.incidenceSet b₂ | ∀ he : e ∈ H.edgeSet,
         (↑(φ ⟨e, he⟩) : V) ∈ S u v}.Subsingleton := by
   classical
-  have hbip : H.IsBipartite := hForms.2.1.2
-  obtain ⟨ι₀, T, hι₀inj, htrack0, hlen0, hrev0, hdisj0, hnew0, hcover0, hedges0⟩ := hForms.2.1.1
+  have hbip : H.IsBipartite := hForms.2.isBipartiteSubdivision.2
+  obtain ⟨ι₀, T, hι₀inj, htrack0, hlen0, hrev0, hdisj0, hnew0, hcover0, hedges0⟩ :=
+      hForms.2.isBipartiteSubdivision.1
   have : Finite W := by
     have hsubset : (Set.univ : Set W) ⊆
         Set.range ι₀ ∪ ⋃ (a : U) (b : U), {w : W | w ∈ T a b} := by
@@ -757,7 +758,7 @@ theorem exists_branch_of_rung {V U W : Type*} [Finite U]
       · exact Or.inl ⟨a, rfl⟩
       · refine Or.inr ?_
         simp only [Set.mem_iUnion, Set.mem_ofPred_eq]
-        exact ⟨a, b, mem_track_of_mem_trackInterior hw⟩
+        exact ⟨a, b, interior_subset hw⟩
     have hfin : (Set.univ : Set W).Finite :=
       Set.Finite.subset (Set.Finite.union (Set.finite_range _)
         (Set.finite_iUnion fun a => Set.finite_iUnion fun b => (T a b).finite_toSet)) hsubset
@@ -777,7 +778,7 @@ theorem exists_branch_of_rung {V U W : Type*} [Finite U]
   choose! sf hsfHead hsfMem hsfStrip hsfN hsfφ using hheadData
   refine ⟨φ, B, ι u, ι v, hBbranch, hBfrom, ?_, ?_, ?_, ?_, ?_⟩
   · have hpos : 0 < (R u v).length := List.length_pos_of_mem (hsfMem u v huv)
-    unfold trackLength pathLength
+    unfold pathLength
     omega
   · intro e he' he
     rw [hincid u] at he'

@@ -9,12 +9,11 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.SubdivisionBranchFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
 import Mathlib.Logic.Equiv.PartialEquiv
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A six-vertex subdivision of `K₄`
@@ -59,7 +58,7 @@ private theorem card_six_of_closed_six_vertices {m n : ℕ} {J : SimpleGraph (Fi
     {H : SimpleGraph (Fin n)} {ι : Fin m → Fin n} {T : Fin m → Fin m → List (Fin n)}
     (htrack : ∀ u v : Fin m, J.Adj u v → IsTrackFrom H (T u v) (ι u) (ι v))
     (hcover : ∀ w : Fin n, (∃ u : Fin m, w = ι u) ∨
-      ∃ u v : Fin m, J.Adj u v ∧ w ∈ trackInterior (T u v))
+      ∃ u v : Fin m, J.Adj u v ∧ w ∈ interior (T u v))
     {b b₁ b₂ b₃ u z : Fin n} (hnd : [b, b₁, b₂, b₃, u, z].Nodup)
     (h01 : H.Adj b b₁) (h02 : H.Adj b b₂) (h13 : H.Adj b₁ b₃) (h23 : H.Adj b₂ b₃)
     (h1u : H.Adj b₁ u) (h2u : H.Adj b₂ u) (h0z : H.Adj b z) (h3z : H.Adj b₃ z)
@@ -92,7 +91,7 @@ private theorem card_six_of_closed_six_vertices {m n : ℕ} {J : SimpleGraph (Fi
     rcases hcover x with ⟨j, rfl⟩ | ⟨p, q, hpq, hx⟩
     · exact hold j
     · have ht := htrack p q hpq
-      obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem (mem_track_of_mem_trackInterior hx)
+      obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem (interior_subset hx)
       have hiS : ∀ i (hi : i < (T p q).length), (T p q)[i]'hi ∈ S := fun i => by
         induction i with
         | zero => intro hi; rw [track_head ht hi]; exact hold p
@@ -140,7 +139,7 @@ theorem six_vertex_k4
   obtain ⟨j₃, hj₃⟩ := hbrange hb₃V
   have hfrom : IsTrackFrom H [b, z, b₃] b b₃ := ⟨hB.1, rfl, rfl⟩
   have hJ03 := original_adj_of_branch_ends hι htrack hlen hrev hdisj hnew hcover hedges
-    hJdeg hB hfrom (by simp [trackLength]) hj₀.symm hj₃.symm
+    hJdeg hB hfrom (by simp [pathLength]) hj₀.symm hj₃.symm
   have lift_adj {p q : Fin m} (h : H.Adj (ι p) (ι q)) : J.Adj p q :=
     original_adj_of_subdivision_adj hι htrack hnew hedges h
   have hJ01 : J.Adj j₀ j₁ := lift_adj (by simpa [hj₀, hj₁] using h01)
@@ -187,7 +186,7 @@ theorem six_vertex_k4
     intro hu
     have := hBV u hu
     omega
-  have hzV : z ∉ branchVertices H := hB.2.1 z (by simp [trackInterior])
+  have hzV : z ∉ branchVertices H := hB.2.1 z (by simp [interior])
   have hold : ∀ j, ι j ∈ ({x | x ∈ [b, b₁, b₂, b₃, u, z]} : Set (Fin n)) := fun j => by
     have := hBV (ι j) (hrange ⟨j, rfl⟩)
     simpa using (show ι j = b ∨ ι j = b₁ ∨ ι j = b₂ ∨ ι j = b₃ ∨ ι j = u ∨ ι j = z by tauto)

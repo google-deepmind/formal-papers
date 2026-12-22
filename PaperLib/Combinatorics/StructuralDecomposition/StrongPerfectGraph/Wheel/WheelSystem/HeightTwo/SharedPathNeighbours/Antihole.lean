@@ -49,7 +49,7 @@ theorem false_of_antihole_extension [Finite V] {G : SimpleGraph V} (hG : InF6 G)
     (hyu : ¬ G.Adj y u) (hub : ¬ G.Adj u b) (hpb : ¬ G.Adj p b)
     (hyune : y ≠ u) (hubne : u ≠ b) (hpbne : p ≠ b)
     (huW : VertexComplete G u W) (hbW : VertexComplete G b W)
-    (hC : IsHoleList G C) (hClen : 4 < holeLength C)
+    (hC : IsHoleList G C) (hClen : 4 < C.length)
     (hpC : p ∈ C) (huC : u ∈ C) (hbC : b ∈ C) : False := by
   classical
   have hub' : Gᶜ.Adj u b := (SimpleGraph.compl_adj G u b).mpr ⟨hubne, hub⟩
@@ -82,7 +82,7 @@ theorem false_of_antihole_extension [Finite V] {G : SimpleGraph V} (hG : InF6 G)
       · exact huW
       · exact hbW)
     hC hClen hpu.ne hpbne hubne hpC huC hbC
-  · exact List.mem_append_left _ (mem_of_head?_eq_some hQ.2.1)
+  · exact List.mem_append_left _ (List.mem_of_mem_head? hQ.2.1)
   · simp [interior]
   · simp [interior]
 

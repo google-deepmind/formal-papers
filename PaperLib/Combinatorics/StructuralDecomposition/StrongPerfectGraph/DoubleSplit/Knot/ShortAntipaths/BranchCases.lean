@@ -12,7 +12,6 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.ShortAntipaths.ShortBranch
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Overshadowed
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.ShortAntipaths.Enlargement
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.ShortAntipaths.Overshadowed
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.ShortAntipaths.SixBranches
 import Mathlib.Tactic.TypeStar
@@ -36,7 +35,6 @@ attached around a short branch gives an overshadowed appearance of `K₄`.
 ## Main results
 
 * `longBranchCase_or_shortBranchCase`: every branch is long or short
-* `exists_enlargement_of_path_off_branches`: an enlargement appears
 * `exists_overshadowed_of_short_branch`: an overshadowed appearance exists
 
 ## References
@@ -100,30 +98,6 @@ theorem longBranchCase_or_shortBranchCase {V : Type*}
     hlen₁ hlen₂ hodd₁ hodd₂ K hK H phi happ c₁ c₂ c₃ c₄ N hdict d₁ d₂ q R r₁ r₂ hd₁ hd₂ hq hqt
     hR hRset hR₁ hR₂
 
-/-- Let `H` give a degenerate appearance of `K₄` in a Berge graph. Write `N d` for the set of
-vertices of `G` that carry the edges of `H` at `d`. Let `d₁, d₂` be vertices of `H` that lie on no
-common branch, and let `P` be a path from `p₁` to `p₂`. Suppose `p₁` is complete to `N d₁`, `p₂` is
-complete to `N d₂`, and these are the only edges between `P` and the appearance. Then some
-`K₄`-enlargement appears in `G`. -/
-theorem exists_enlargement_of_path_off_branches {V : Type*} [Finite V]
-    (G : SimpleGraph V) (hG : IsBerge G) {n : ℕ}
-    (H : SimpleGraph (Fin n)) (K : Set V) (phi : H.lineGraph ≃g G.induce K)
-    (happ : IsAppearance G (⊤ : SimpleGraph (Fin 4)) H K)
-    (N : Fin n → Set V)
-    (hN : ∀ c, N c = {v | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-      e ∈ incidentEdges H c ∧ v = (↑(phi ⟨e, he⟩) : V)})
-    (P : List V) (p₁ p₂ : V) (hP : IsPathFrom G P p₁ p₂)
-    (d₁ d₂ : Fin n)
-    (hnb : ¬ ∃ q, IsBranch H q ∧ d₁ ∈ q ∧ d₂ ∈ q)
-    (h₁ : ∀ x ∈ N d₁, G.Adj p₁ x) (h₂ : ∀ x ∈ N d₂, G.Adj p₂ x)
-    (hno : ∀ x ∈ P, ∀ y ∈ K, G.Adj x y →
-      (x = p₁ ∧ y ∈ N d₁) ∨ (x = p₂ ∧ y ∈ N d₂)) :
-    ∃ (m : ℕ) (J' : SimpleGraph (Fin m)),
-      IsJEnlargement (⊤ : SimpleGraph (Fin 4)) J' ∧ Appears G J' :=
-  open scoped Classical in
-  exists_enlargement_of_clique_attachment_path G hG H K phi happ N hN P p₁ p₂ hP
-    d₁ d₂ hnb h₁ h₂ hno
-
 /-- An even path with distinct ends attaching around a single-edge branch produces an overshadowed
 appearance of `K₄`. -/
 private theorem even_short_path_overshadowed_gap {V : Type*}
@@ -132,7 +106,7 @@ private theorem even_short_path_overshadowed_gap {V : Type*}
     (happ : IsAppearance G (⊤ : SimpleGraph (Fin 4)) H K)
     (N : Fin n → Set V)
     (hN : ∀ c, N c = {v | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-      e ∈ incidentEdges H c ∧ v = (↑(phi ⟨e, he⟩) : V)})
+      e ∈ H.incidenceSet c ∧ v = (↑(phi ⟨e, he⟩) : V)})
     (d₁ d₂ : Fin n) (q : List (Fin n)) (R : List V) (x : V)
     (hd₁ : d₁ ∈ branchVertices H) (hd₂ : d₂ ∈ branchVertices H)
     (hqt : IsTrackFrom H q d₁ d₂)
@@ -162,7 +136,7 @@ theorem exists_overshadowed_of_short_branch {V : Type*}
     (happ : IsAppearance G (⊤ : SimpleGraph (Fin 4)) H K)
     (N : Fin n → Set V)
     (hN : ∀ c, N c = {v | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-      e ∈ incidentEdges H c ∧ v = (↑(phi ⟨e, he⟩) : V)})
+      e ∈ H.incidenceSet c ∧ v = (↑(phi ⟨e, he⟩) : V)})
     (d₁ d₂ : Fin n) (q : List (Fin n)) (R : List V) (x : V)
     (hd₁ : d₁ ∈ branchVertices H) (hd₂ : d₂ ∈ branchVertices H)
     (hqt : IsTrackFrom H q d₁ d₂) (hR : IsPathList G R)

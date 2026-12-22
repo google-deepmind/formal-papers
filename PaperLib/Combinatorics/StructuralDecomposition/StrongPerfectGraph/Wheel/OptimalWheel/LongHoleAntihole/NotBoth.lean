@@ -15,7 +15,6 @@ import Mathlib.Algebra.Order.Ring.Star
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Data.List.GetD
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Long holes and long antiholes
@@ -47,7 +46,7 @@ variable {V : Type*}
 private theorem anticonn_singleton (G : SimpleGraph V) (v : V) :
     AnticonnectedSet G ({v} : Set V) := by
   intro p q
-  exact (Subtype.ext (p.2.trans q.2.symm) ▸ SimpleGraph.Reachable.refl p)
+  exact (Subtype.ext (p.property.trans q.property.symm) ▸ SimpleGraph.Reachable.refl p)
 
 /-- The first three elements of a list of length at least three form a prefix. -/
 private theorem prefix_three {α : Type*} (l : List α) (h : 3 ≤ l.length) :
@@ -75,7 +74,7 @@ private theorem hole_adj_index {G : SimpleGraph V} {cl : List V} (hc : IsHoleLis
 /-- `F₁₀`'s clause, in index form: no vertex has three cyclically consecutive
 neighbours on a hole of length at least six. -/
 private theorem no_three {G : SimpleGraph V}
-    (hG10 : ∀ C : List V, IsHoleList G C → 6 ≤ holeLength C →
+    (hG10 : ∀ C : List V, IsHoleList G C → 6 ≤ C.length →
         ¬ ∃ v x y z : V, (∃ k : ℕ, [x, y, z] <+: C.rotate k) ∧
           G.Adj v x ∧ G.Adj v y ∧ G.Adj v z)
     {C : List V} (hC : IsHoleList G C) (hm : 6 ≤ C.length) (v : V) (p : ℕ) (hp : p < C.length)
@@ -100,7 +99,7 @@ private theorem no_three {G : SimpleGraph V}
 
 /-- The vertex form: no path `x-y-z` inside the hole has all three vertices adjacent to `v`. -/
 private theorem no_three_v {G : SimpleGraph V}
-    (hG10 : ∀ C : List V, IsHoleList G C → 6 ≤ holeLength C →
+    (hG10 : ∀ C : List V, IsHoleList G C → 6 ≤ C.length →
         ¬ ∃ v x y z : V, (∃ k : ℕ, [x, y, z] <+: C.rotate k) ∧
           G.Adj v x ∧ G.Adj v y ∧ G.Adj v z)
     {C : List V} (hC : IsHoleList G C) (hm : 6 ≤ C.length) {v x y z : V}
@@ -149,7 +148,7 @@ private theorem no_three_v {G : SimpleGraph V}
 adjacent neighbours on it. -/
 private theorem indep_or_two [Finite V] {G : SimpleGraph V} (hberge : IsBerge G)
     (hnowheel : ¬ ∃ (C : List V) (Y : Set V), IsWheel G C Y)
-    (hG10 : ∀ C : List V, IsHoleList G C → 6 ≤ holeLength C →
+    (hG10 : ∀ C : List V, IsHoleList G C → 6 ≤ C.length →
         ¬ ∃ v x y z : V, (∃ k : ℕ, [x, y, z] <+: C.rotate k) ∧
           G.Adj v x ∧ G.Adj v y ∧ G.Adj v z)
     {C : List V} (hC : IsHoleList G C) (hm : 6 ≤ C.length) {v : V} (hv : v ∉ C) :
@@ -593,7 +592,7 @@ private theorem final_config {G : SimpleGraph V} {C D : List V}
 equality case its neighbours form a maximal independent set covering every edge of `C`. -/
 private theorem half_facts [Finite V] [DecidableEq V] {G : SimpleGraph V} (hberge : IsBerge G)
     (hnw : ¬ ∃ (C : List V) (Y : Set V), IsWheel G C Y)
-    (hf10 : ∀ C : List V, IsHoleList G C → 6 ≤ holeLength C →
+    (hf10 : ∀ C : List V, IsHoleList G C → 6 ≤ C.length →
         ¬ ∃ v x y z : V, (∃ k : ℕ, [x, y, z] <+: C.rotate k) ∧
           G.Adj v x ∧ G.Adj v y ∧ G.Adj v z)
     {C : List V} (hC : IsHoleList G C) (hm : 6 ≤ C.length) {v : V} (hv : v ∉ C) :
@@ -681,8 +680,8 @@ private theorem double_sum_nbrCount_le [DecidableEq V] {G : SimpleGraph V} {H : 
 antihole of length at least six. This is statement 23.5 of Chudnovsky, Robertson, Seymour and Thomas
 (2006). -/
 theorem not_long_hole_and_long_antihole [Finite V] (G : SimpleGraph V) (hG : InF10 G) :
-    ¬ ((∃ C : List V, IsHoleList G C ∧ 6 ≤ holeLength C) ∧
-        (∃ D : List V, IsAntiholeList G D ∧ 6 ≤ holeLength D)) := by
+    ¬ ((∃ C : List V, IsHoleList G C ∧ 6 ≤ C.length) ∧
+        (∃ D : List V, IsAntiholeList G D ∧ 6 ≤ D.length)) := by
   classical
   rintro ⟨⟨C, hC, hm⟩, ⟨D, hD, hn⟩⟩
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨hberge, _⟩, _⟩, _⟩, hndd⟩, _⟩, _⟩, hnw, hnwc⟩, hf10, hf10c⟩ := hG

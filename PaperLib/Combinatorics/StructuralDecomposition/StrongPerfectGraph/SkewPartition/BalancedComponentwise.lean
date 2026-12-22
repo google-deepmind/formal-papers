@@ -53,7 +53,7 @@ private theorem connectedSet_interior {G : SimpleGraph V} {p : List V}
       exact List.eq_nil_of_length_eq_zero (by omega)
     intro a b
     rw [hnil] at a
-    exact absurd a.2 (by simp)
+    exact absurd a.property (by simp)
 
 /-- A connected subset of `A` meeting a component `C` of `A` is contained in `C`. -/
 private theorem subset_component {G : SimpleGraph V} {A S C : Set V}

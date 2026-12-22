@@ -14,7 +14,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivi
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A theta graph with an extra branch is a subdivision of `K₄`
@@ -41,14 +40,14 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-private theorem mem_of_mem_trackInterior {W : Type*} {q : List W} {w : W}
-    (h : w ∈ trackInterior q) : w ∈ q :=
-  mem_track_of_mem_trackInterior h
+private theorem mem_of_mem_interior {W : Type*} {q : List W} {w : W}
+    (h : w ∈ interior q) : w ∈ q :=
+  interior_subset h
 
 private theorem member_eq_end_or_internal {W : Type*} {D : SimpleGraph W}
     {q : List W} {a b w : W} (hq : IsTrackFrom D q a b) (hw : w ∈ q) :
-    w = a ∨ w = b ∨ w ∈ trackInterior q := by
-  by_cases hint : w ∈ trackInterior q
+    w = a ∨ w = b ∨ w ∈ interior q := by
+  by_cases hint : w ∈ interior q
   · exact Or.inr (Or.inr hint)
   · rcases mem_ends_of_mem
       hq.2.1 hq.2.2 hw hint with h | h
@@ -57,68 +56,65 @@ private theorem member_eq_end_or_internal {W : Type*} {D : SimpleGraph W}
 
 private theorem slice_interior_subset_interior {W : Type*} {q : List W}
     {a b : ℕ} (hb : b < q.length) (hab : a ≤ b)
-    {w : W} (hw : w ∈ trackInterior (trackSlice q a b)) :
-    w ∈ trackInterior q := by
+    {w : W} (hw : w ∈ interior ((q.drop a).take (b - a + 1))) :
+    w ∈ interior q := by
   obtain ⟨k, hk, hak, hkb, rfl⟩ :=
-    (mem_trackInterior_trackSlice_iff hb hab).mp hw
-  rw [mem_trackInterior_iff]
+    (mem_interior_slice_iff _ hab hb).mp hw
+  rw [mem_interior_iff_exists_getElem_succ]
   refine ⟨k - 1, by omega, ?_⟩
   exact getElem_eq_of_index_eq q (by omega) _
       _
 
 private theorem slice_interiors_disjoint {W : Type*} {q : List W} {k : ℕ}
     (hnd : q.Nodup) (hk : k < q.length) (hkLast : k < q.length - 1) {w : W}
-    (hpre : w ∈ trackInterior (trackSlice q 0 k))
-    (hsuf : w ∈ trackInterior
-      (trackSlice q k (q.length - 1))) : False := by
+    (hpre : w ∈ interior ((q.drop 0).take (k - 0 + 1)))
+    (hsuf : w ∈ interior
+      ((q.drop k).take (q.length - 1 - k + 1))) : False := by
   obtain ⟨i, hi, -, hik, hiw⟩ :=
-    (mem_trackInterior_trackSlice_iff hk (by omega)).mp hpre
+    (mem_interior_slice_iff _ (by omega) hk).mp hpre
   obtain ⟨j, hj, hkj, -, hjw⟩ :=
-    (mem_trackInterior_trackSlice_iff (by omega)
-        (by omega)).mp hsuf
+    (mem_interior_slice_iff _ (by omega) (by omega)).mp hsuf
   have := hnd.getElem_inj_iff.mp (hiw.trans hjw.symm)
   omega
 
 private theorem trackEdges_slice_subset {W : Type*} (q : List W) {a b : ℕ}
     (hb : b < q.length) (hab : a ≤ b) :
-    trackEdges (trackSlice q a b) ⊆ trackEdges q := by
+    trackEdges ((q.drop a).take (b - a + 1)) ⊆ trackEdges q := by
   rintro e ⟨i, hi, rfl⟩
-  have hlen := length_trackSlice q hb hab
+  have hlen := length_slice q hab hb
   have hia : a + i + 1 < q.length := by omega
   refine ⟨a + i, hia, ?_⟩
-  rw [getElem_trackSlice q (by omega) (by omega),
-    getElem_trackSlice q hi hia]
+  rw [getElem_slice q (by omega),
+    getElem_slice q hi]
   congr 2
 
 private theorem trackEdges_split {W : Type*} (q : List W) {k : ℕ}
     (hk : k < q.length) (hkLast : k < q.length - 1) :
     trackEdges q =
-      trackEdges (trackSlice q 0 k) ∪
-      trackEdges (trackSlice q k (q.length - 1)) := by
+      trackEdges ((q.drop 0).take (k - 0 + 1)) ∪
+      trackEdges ((q.drop k).take (q.length - 1 - k + 1)) := by
   ext e
   constructor
   · rintro ⟨i, hi, rfl⟩
     by_cases hik : i < k
     · left
-      have hlen := length_trackSlice q
-        (i := 0) (j := k) hk (by omega)
-      have hip : i + 1 < (trackSlice q 0 k).length := by
+      have hlen := length_slice (i := 0) (j := k) q (by omega) hk
+      have hip : i + 1 < ((q.drop 0).take (k - 0 + 1)).length := by
         rw [hlen]
         omega
       refine ⟨i, hip, ?_⟩
-      rw [getElem_trackSlice q (by omega) (by omega),
-        getElem_trackSlice q hip (by omega)]
+      rw [getElem_slice q (by omega),
+        getElem_slice q hip]
       congr 2 <;> omega
     · right
-      have hlen := length_trackSlice q
-        (i := k) (j := q.length - 1) (by omega) (by omega)
+      have hlen := length_slice (i := k) (j := q.length - 1) q (by omega) (by omega)
       have his : i - k + 1 <
-          (trackSlice q k (q.length - 1)).length := by
+          ((q.drop k).take (q.length - 1 - k + 1)).length := by
         rw [hlen]
         omega
       refine ⟨i - k, his, ?_⟩
-      rw [getElem_trackSlice q (by omega) (by omega),
-        getElem_trackSlice q his (by omega)]
+      rw [getElem_slice q (by omega),
+        getElem_slice q his]
       congr 2 <;> omega
   · rintro (h | h)
     · exact trackEdges_slice_subset q hk (by omega) h
@@ -126,9 +122,9 @@ private theorem trackEdges_split {W : Type*} (q : List W) {k : ℕ}
 
 private theorem map_interior_disjoint {X Y : Type*} {f : X → Y}
     (hf : Function.Injective f) {q r : List X}
-    (hqr : ∀ w ∈ trackInterior q, w ∉ trackInterior r) {w : Y}
-    (hwq : w ∈ trackInterior (q.map f)) (hwr : w ∈ trackInterior (r.map f)) : False := by
-  rw [trackInterior_map] at hwq hwr
+    (hqr : ∀ w ∈ interior q, w ∉ interior r) {w : Y}
+    (hwq : w ∈ interior (q.map f)) (hwr : w ∈ interior (r.map f)) : False := by
+  rw [interior_map] at hwq hwr
   obtain ⟨u, hu, rfl⟩ := List.mem_map.mp hwq
   obtain ⟨v, hv, huv⟩ := List.mem_map.mp hwr
   exact hqr u hu (hf huv ▸ hv)
@@ -136,36 +132,36 @@ private theorem map_interior_disjoint {X Y : Type*} {f : X → Y}
 private theorem ne_getElem_of_mem_slice_interior {W : Type*} {q : List W}
     (hnd : q.Nodup) {a b t : ℕ} (hb : b < q.length) (hab : a ≤ b)
     (ht : t < q.length) (htout : ¬ (a < t ∧ t < b)) {w : W}
-    (hw : w ∈ trackInterior (trackSlice q a b)) :
+    (hw : w ∈ interior ((q.drop a).take (b - a + 1))) :
     w ≠ q[t]'ht := by
   obtain ⟨j, hj, haj, hjb, hjw⟩ :=
-    (mem_trackInterior_trackSlice_iff hb hab).mp hw
+    (mem_interior_slice_iff _ hab hb).mp hw
   intro hwt
   have hjt : j = t := hnd.getElem_inj_iff.mp (hjw.trans hwt)
   exact htout ⟨hjt ▸ haj, hjt ▸ hjb⟩
 
 private theorem map_interior_disjoint_of_cross {X Y : Type*} {f : X → Y}
     (hf : Function.Injective f) {q r a b : List X}
-    (hcross : ∀ w ∈ trackInterior q, w ∉ r)
-    (ha : ∀ w ∈ trackInterior a, w ∈ trackInterior q)
-    (hb : ∀ w ∈ trackInterior b, w ∈ r) {w : Y}
-    (hwa : w ∈ trackInterior (a.map f)) (hwb : w ∈ trackInterior (b.map f)) : False := by
-  rw [trackInterior_map] at hwa hwb
+    (hcross : ∀ w ∈ interior q, w ∉ r)
+    (ha : ∀ w ∈ interior a, w ∈ interior q)
+    (hb : ∀ w ∈ interior b, w ∈ r) {w : Y}
+    (hwa : w ∈ interior (a.map f)) (hwb : w ∈ interior (b.map f)) : False := by
+  rw [interior_map] at hwa hwb
   obtain ⟨u, hu, rfl⟩ := List.mem_map.mp hwa
   obtain ⟨v, hv, huv⟩ := List.mem_map.mp hwb
   exact hcross u (ha u hu) (hf huv ▸ hb v hv)
 
 private theorem map_interior_disjoint_from_new {X Y : Type*} {f : X → Y}
-    {q p : List Y} (hnew : ∀ w ∈ trackInterior p, w ∉ Set.range f)
-    {w : Y} (hwq : w ∈ trackInterior q) (hwp : w ∈ trackInterior p)
-    (hqrange : ∀ v ∈ trackInterior q, v ∈ Set.range f) : False :=
+    {q p : List Y} (hnew : ∀ w ∈ interior p, w ∉ Set.range f)
+    {w : Y} (hwq : w ∈ interior q) (hwp : w ∈ interior p)
+    (hqrange : ∀ v ∈ interior q, v ∈ Set.range f) : False :=
   hnew w hwp (hqrange w hwq)
 
 private theorem map_interior_not_range_comp {X Y I : Type*} {f : X → Y} {g : I → X}
     (hf : Function.Injective f) {q : List X}
-    (hnew : ∀ w ∈ trackInterior q, w ∉ Set.range g) {w : Y}
-    (hw : w ∈ trackInterior (q.map f)) : w ∉ Set.range (f ∘ g) := by
-  rw [trackInterior_map] at hw
+    (hnew : ∀ w ∈ interior q, w ∉ Set.range g) {w : Y}
+    (hw : w ∈ interior (q.map f)) : w ∉ Set.range (f ∘ g) := by
+  rw [interior_map] at hw
   obtain ⟨v, hv, rfl⟩ := List.mem_map.mp hw
   rintro ⟨i, hi⟩
   exact hnew v hv ⟨i, hf hi⟩
@@ -294,9 +290,9 @@ private theorem k4Track_len {W : Type*} {C A0 B0 A1 B1 p : List W}
     (hC : 2 ≤ C.length) (hA0 : 2 ≤ A0.length) (hB0 : 2 ≤ B0.length)
     (hA1 : 2 ≤ A1.length) (hB1 : 2 ≤ B1.length) (hp : 2 ≤ p.length)
     (u v : Fin 4) (huv : u ≠ v) :
-    1 ≤ trackLength (k4Track C A0 B0 A1 B1 p u v) := by
-  have hbase : ∀ (q : List W), 2 ≤ q.length → 1 ≤ trackLength q ∧ 1 ≤ trackLength q.reverse :=
-    fun q hq => by simp only [trackLength, List.length_reverse]; omega
+    1 ≤ pathLength (k4Track C A0 B0 A1 B1 p u v) := by
+  have hbase : ∀ (q : List W), 2 ≤ q.length → 1 ≤ pathLength q ∧ 1 ≤ pathLength q.reverse :=
+    fun q hq => by simp only [pathLength, List.length_reverse]; omega
   rcases fin4_cases u with rfl | rfl | rfl | rfl <;>
     rcases fin4_cases v with rfl | rfl | rfl | rfl
   all_goals first
@@ -311,14 +307,14 @@ private theorem k4Track_len {W : Type*} {C A0 B0 A1 B1 p : List W}
 /-- Interior membership in `k4Track u v` matches interior membership in `k4EdgeTrack`. -/
 private theorem k4Track_mem_interior {W : Type*} {C A0 B0 A1 B1 p : List W}
     {u v : Fin 4} (huv : u ≠ v) {w : W}
-    (hw : w ∈ trackInterior (k4Track C A0 B0 A1 B1 p u v)) :
-    w ∈ trackInterior (k4EdgeTrack C A0 B0 A1 B1 p (k4EdgeIdx u v)) := by
+    (hw : w ∈ interior (k4Track C A0 B0 A1 B1 p u v)) :
+    w ∈ interior (k4EdgeTrack C A0 B0 A1 B1 p (k4EdgeIdx u v)) := by
   rcases fin4_cases u with rfl | rfl | rfl | rfl <;>
     rcases fin4_cases v with rfl | rfl | rfl | rfl
   all_goals first
     | exact (huv rfl).elim
     | exact hw
-    | exact mem_trackInterior_reverse.mp hw
+    | exact mem_interior_reverse.mp hw
 
 /-- The union of `trackEdges` over all directed `K₄`-edges equals the union of the six edge sets. -/
 private theorem k4Track_iUnion_edges {W : Type*} (C A0 B0 A1 B1 p : List W) :
@@ -356,24 +352,24 @@ private theorem k4Track_iUnion_edges {W : Type*} (C A0 B0 A1 B1 p : List W) :
 
 /-- Pairwise disjointness of the six canonical track interiors yields disjointness for all edges. -/
 private theorem k4EdgeTrack_disjoint {W : Type*} {C A0 B0 A1 B1 p : List W}
-    (dCA0 : ∀ w, w ∈ trackInterior C → w ∈ trackInterior A0 → False)
-    (dCB0 : ∀ w, w ∈ trackInterior C → w ∈ trackInterior B0 → False)
-    (dCA1 : ∀ w, w ∈ trackInterior C → w ∈ trackInterior A1 → False)
-    (dCB1 : ∀ w, w ∈ trackInterior C → w ∈ trackInterior B1 → False)
-    (dA0B0 : ∀ w, w ∈ trackInterior A0 → w ∈ trackInterior B0 → False)
-    (dA1B1 : ∀ w, w ∈ trackInterior A1 → w ∈ trackInterior B1 → False)
-    (dA0A1 : ∀ w, w ∈ trackInterior A0 → w ∈ trackInterior A1 → False)
-    (dA0B1 : ∀ w, w ∈ trackInterior A0 → w ∈ trackInterior B1 → False)
-    (dB0A1 : ∀ w, w ∈ trackInterior B0 → w ∈ trackInterior A1 → False)
-    (dB0B1 : ∀ w, w ∈ trackInterior B0 → w ∈ trackInterior B1 → False)
-    (dCp : ∀ w, w ∈ trackInterior C → w ∈ trackInterior p → False)
-    (dA0p : ∀ w, w ∈ trackInterior A0 → w ∈ trackInterior p → False)
-    (dB0p : ∀ w, w ∈ trackInterior B0 → w ∈ trackInterior p → False)
-    (dA1p : ∀ w, w ∈ trackInterior A1 → w ∈ trackInterior p → False)
-    (dB1p : ∀ w, w ∈ trackInterior B1 → w ∈ trackInterior p → False)
+    (dCA0 : ∀ w, w ∈ interior C → w ∈ interior A0 → False)
+    (dCB0 : ∀ w, w ∈ interior C → w ∈ interior B0 → False)
+    (dCA1 : ∀ w, w ∈ interior C → w ∈ interior A1 → False)
+    (dCB1 : ∀ w, w ∈ interior C → w ∈ interior B1 → False)
+    (dA0B0 : ∀ w, w ∈ interior A0 → w ∈ interior B0 → False)
+    (dA1B1 : ∀ w, w ∈ interior A1 → w ∈ interior B1 → False)
+    (dA0A1 : ∀ w, w ∈ interior A0 → w ∈ interior A1 → False)
+    (dA0B1 : ∀ w, w ∈ interior A0 → w ∈ interior B1 → False)
+    (dB0A1 : ∀ w, w ∈ interior B0 → w ∈ interior A1 → False)
+    (dB0B1 : ∀ w, w ∈ interior B0 → w ∈ interior B1 → False)
+    (dCp : ∀ w, w ∈ interior C → w ∈ interior p → False)
+    (dA0p : ∀ w, w ∈ interior A0 → w ∈ interior p → False)
+    (dB0p : ∀ w, w ∈ interior B0 → w ∈ interior p → False)
+    (dA1p : ∀ w, w ∈ interior A1 → w ∈ interior p → False)
+    (dB1p : ∀ w, w ∈ interior B1 → w ∈ interior p → False)
     {e₁ e₂ : Fin 6} (hne : e₁ ≠ e₂) {w : W}
-    (h1 : w ∈ trackInterior (k4EdgeTrack C A0 B0 A1 B1 p e₁))
-    (h2 : w ∈ trackInterior (k4EdgeTrack C A0 B0 A1 B1 p e₂)) : False := by
+    (h1 : w ∈ interior (k4EdgeTrack C A0 B0 A1 B1 p e₁))
+    (h2 : w ∈ interior (k4EdgeTrack C A0 B0 A1 B1 p e₂)) : False := by
   have fin6_cases : ∀ e : Fin 6, e = 0 ∨ e = 1 ∨ e = 2 ∨ e = 3 ∨ e = 4 ∨ e = 5 := by
     intro e
     rcases e with ⟨_ | _ | _ | _ | _ | _ | k, hk⟩
@@ -406,10 +402,10 @@ private theorem k4EdgeTrack_disjoint {W : Type*} {C A0 B0 A1 B1 p : List W}
 
 /-- Avoid-set property for the six canonical tracks lifts to all directed `k4Track` interiors. -/
 private theorem k4Track_new {W : Type*} {C A0 B0 A1 B1 p : List W} {S : Set W}
-    (hC : ∀ w ∈ trackInterior C, w ∉ S) (hA0 : ∀ w ∈ trackInterior A0, w ∉ S)
-    (hB0 : ∀ w ∈ trackInterior B0, w ∉ S) (hA1 : ∀ w ∈ trackInterior A1, w ∉ S)
-    (hB1 : ∀ w ∈ trackInterior B1, w ∉ S) (hp : ∀ w ∈ trackInterior p, w ∉ S)
-    (u v : Fin 4) (huv : u ≠ v) (w : W) (hw : w ∈ trackInterior (k4Track C A0 B0 A1 B1 p u v)) :
+    (hC : ∀ w ∈ interior C, w ∉ S) (hA0 : ∀ w ∈ interior A0, w ∉ S)
+    (hB0 : ∀ w ∈ interior B0, w ∉ S) (hA1 : ∀ w ∈ interior A1, w ∉ S)
+    (hB1 : ∀ w ∈ interior B1, w ∉ S) (hp : ∀ w ∈ interior p, w ∉ S)
+    (u v : Fin 4) (huv : u ≠ v) (w : W) (hw : w ∈ interior (k4Track C A0 B0 A1 B1 p u v)) :
     w ∉ S := by
   have hw' := k4Track_mem_interior huv hw
   rcases fin4_cases u with rfl | rfl | rfl | rfl <;>
@@ -438,32 +434,33 @@ private theorem range_k4Vert {W : Type*} (a b c d : W) :
 
 /-- An interior vertex of a list lies in the prefix interior, at the split index `k`, or in the
 suffix interior. -/
-private theorem trackInterior_split_cases {W : Type*} {q : List W} {k : ℕ}
-    (hk : k < q.length) (hkLast : k < q.length - 1) {c : W} (hc : c ∈ trackInterior q) :
-    c ∈ trackInterior (trackSlice q 0 k) ∨ c = q[k]'hk ∨
-      c ∈ trackInterior (trackSlice q k (q.length - 1)) := by
-  obtain ⟨j, hj, hjc⟩ := (mem_trackInterior_iff q c).mp hc
+private theorem interior_split_cases {W : Type*} {q : List W} {k : ℕ}
+    (hk : k < q.length) (hkLast : k < q.length - 1) {c : W} (hc : c ∈ interior q) :
+    c ∈ interior ((q.drop 0).take (k - 0 + 1)) ∨ c = q[k]'hk ∨
+      c ∈ interior ((q.drop k).take (q.length - 1 - k + 1)) := by
+  obtain ⟨j, hj, hjc⟩ := (mem_interior_iff_exists_getElem_succ q c).mp hc
   by_cases hjk : j + 1 < k
-  · exact Or.inl ((mem_trackInterior_trackSlice_iff hk (by omega)).mpr
+  · exact Or.inl ((mem_interior_slice_iff _ (by omega) hk).mpr
       ⟨j + 1, by omega, by omega, hjk, hjc⟩)
   · by_cases heq : j + 1 = k
     · exact Or.inr (Or.inl (hjc.symm.trans (getElem_eq_of_index_eq q heq (by omega) hk)))
-    · exact Or.inr (Or.inr ((mem_trackInterior_trackSlice_iff (by omega) (by omega)).mpr
+    · exact Or.inr (Or.inr ((mem_interior_slice_iff _ (by omega) (by omega)).mpr
         ⟨j + 1, by omega, by omega, by omega, hjc⟩))
 
 /-- The interiors of the six `K₄` subdivision tracks avoid the four branch vertices. -/
 private theorem k4_tracks_avoid_branchVertices {m m' : ℕ}
     {Θ : SimpleGraph (Fin m)} {x y : Fin m} {Q : Fin 3 → List (Fin m)}
     (hΘ : IsThetaDatum Θ x y Q) {z z' : Fin m}
-    (hz : z ∈ trackInterior (Q 0)) (hz' : z' ∈ trackInterior (Q 1))
+    (hz : z ∈ interior (Q 0)) (hz' : z' ∈ interior (Q 1))
     {k0 k1 : ℕ} (hk0 : k0 < (Q 0).length) (hk1 : k1 < (Q 1).length)
     (hzpos : (Q 0)[k0]'hk0 = z) (hz'pos : (Q 1)[k1]'hk1 = z')
     {H : SimpleGraph (Fin m')} {ρ : Fin m → Fin m'} {p : List (Fin m')}
     (hext : IsBranchExtension Θ z z' H ρ p) :
     ∀ u v : Fin 4, u ≠ v →
-      ∀ w ∈ trackInterior (k4Track ((Q 2).map ρ) ((trackSlice (Q 0) 0 k0).map ρ)
-          ((trackSlice (Q 0) k0 ((Q 0).length - 1)).map ρ) ((trackSlice (Q 1) 0 k1).map ρ)
-          ((trackSlice (Q 1) k1 ((Q 1).length - 1)).map ρ) p u v),
+      ∀ w ∈ interior (k4Track ((Q 2).map ρ) ((((Q 0).drop 0).take (k0 - 0 + 1)).map ρ)
+          ((((Q 0).drop k0).take (((Q 0).length - 1) - k0 + 1)).map ρ) ((((Q 1).drop 0).take (k1 -
+              0 + 1)).map ρ)
+          ((((Q 1).drop k1).take (((Q 1).length - 1) - k1 + 1)).map ρ) p u v),
         w ∉ Set.range (k4Vert (ρ x) (ρ y) (ρ z) (ρ z')) := by
   obtain ⟨-, hQtrack, -, hQdisj, hQends, -, -⟩ := hΘ
   obtain ⟨hρ, -, -, -, hpNew, -, -⟩ := hext
@@ -480,23 +477,23 @@ private theorem k4_tracks_avoid_branchVertices {m m' : ℕ}
   have ⟨⟨_, hQ0nd, _⟩, _, _⟩ := hQtrack 0
   have ⟨⟨_, hQ1nd, _⟩, _, _⟩ := hQtrack 1
   have hslice0 : ∀ {a b : ℕ} (hb : b < (Q 0).length) (hab : a ≤ b) (_ : ¬ (a < k0 ∧ k0 < b))
-      {c : Fin m}, c ∈ trackInterior (trackSlice (Q 0) a b) → c ∉ Set.range κ := by
+      {c : Fin m}, c ∈ interior (((Q 0).drop a).take (b - a + 1)) → c ∉ Set.range κ := by
     intro a b hb hab hout c hc
     have hcw := slice_interior_subset_interior hb hab hc
     refine notκ (hQends 0 c hcw).1 (hQends 0 c hcw).2 (fun hcz => ?_) (fun hcz' => ?_)
     · exact ne_getElem_of_mem_slice_interior hQ0nd hb hab hk0 hout hc (hcz.trans hzpos.symm)
-    · exact hQdisj 1 0 (by decide) z' hz' (hcz'.symm ▸ mem_of_mem_trackInterior hcw)
+    · exact hQdisj 1 0 (by decide) z' hz' (hcz'.symm ▸ mem_of_mem_interior hcw)
   have hslice1 : ∀ {a b : ℕ} (hb : b < (Q 1).length) (hab : a ≤ b) (_ : ¬ (a < k1 ∧ k1 < b))
-      {c : Fin m}, c ∈ trackInterior (trackSlice (Q 1) a b) → c ∉ Set.range κ := by
+      {c : Fin m}, c ∈ interior (((Q 1).drop a).take (b - a + 1)) → c ∉ Set.range κ := by
     intro a b hb hab hout c hc
     have hcw := slice_interior_subset_interior hb hab hc
     refine notκ (hQends 1 c hcw).1 (hQends 1 c hcw).2 (fun hcz => ?_) (fun hcz' => ?_)
-    · exact hQdisj 0 1 (by decide) z hz (hcz.symm ▸ mem_of_mem_trackInterior hcw)
+    · exact hQdisj 0 1 (by decide) z hz (hcz.symm ▸ mem_of_mem_interior hcw)
     · exact ne_getElem_of_mem_slice_interior hQ1nd hb hab hk1 hout hc (hcz'.trans hz'pos.symm)
-  have hCsrc : ∀ c ∈ trackInterior (Q 2), c ∉ Set.range κ := fun c hc =>
+  have hCsrc : ∀ c ∈ interior (Q 2), c ∉ Set.range κ := fun c hc =>
     notκ (hQends 2 c hc).1 (hQends 2 c hc).2
-      (fun hcz => hQdisj 0 2 (by decide) z hz (hcz.symm ▸ mem_of_mem_trackInterior hc))
-      (fun hcz' => hQdisj 1 2 (by decide) z' hz' (hcz'.symm ▸ mem_of_mem_trackInterior hc))
+      (fun hcz => hQdisj 0 2 (by decide) z hz (hcz.symm ▸ mem_of_mem_interior hc))
+      (fun hcz' => hQdisj 1 2 (by decide) z' hz' (hcz'.symm ▸ mem_of_mem_interior hc))
   rw [hι_eq]
   exact k4Track_new
     (fun _ hw => map_interior_not_range_comp hρ hCsrc hw)
@@ -521,24 +518,25 @@ private theorem k4_tracks_cover {m m' : ℕ}
     ∀ w : Fin m',
       (∃ u : Fin 4, w = k4Vert (ρ x) (ρ y) (ρ z) (ρ z') u) ∨
       ∃ u v : Fin 4, (⊤ : SimpleGraph (Fin 4)).Adj u v ∧
-        w ∈ trackInterior (k4Track ((Q 2).map ρ) ((trackSlice (Q 0) 0 k0).map ρ)
-          ((trackSlice (Q 0) k0 ((Q 0).length - 1)).map ρ) ((trackSlice (Q 1) 0 k1).map ρ)
-          ((trackSlice (Q 1) k1 ((Q 1).length - 1)).map ρ) p u v) := by
+        w ∈ interior (k4Track ((Q 2).map ρ) ((((Q 0).drop 0).take (k0 - 0 + 1)).map ρ)
+          ((((Q 0).drop k0).take (((Q 0).length - 1) - k0 + 1)).map ρ) ((((Q 1).drop 0).take (k1 -
+              0 + 1)).map ρ)
+          ((((Q 1).drop k1).take (((Q 1).length - 1) - k1 + 1)).map ρ) p u v) := by
   obtain ⟨-, -, -, -, -, hQcover, -⟩ := hΘ
   obtain ⟨-, -, -, -, -, hHcover, -⟩ := hext
   intro w
   rcases hHcover w with ⟨c, rfl⟩ | hwp
-  · have hmem : ∀ {q : List (Fin m)}, c ∈ trackInterior q → ρ c ∈ trackInterior (q.map ρ) :=
-      fun h => by rw [trackInterior_map]; exact List.mem_map.mpr ⟨c, h, rfl⟩
+  · have hmem : ∀ {q : List (Fin m)}, c ∈ interior q → ρ c ∈ interior (q.map ρ) :=
+      fun h => by rw [interior_map]; exact List.mem_map.mpr ⟨c, h, rfl⟩
     rcases hQcover c with rfl | rfl | ⟨i, hi⟩
     · exact Or.inl ⟨0, rfl⟩
     · exact Or.inl ⟨1, rfl⟩
     · rcases fin3_cases i with rfl | rfl | rfl
-      · rcases trackInterior_split_cases hk0 hk0Last hi with hpre | heq | hsuf
+      · rcases interior_split_cases hk0 hk0Last hi with hpre | heq | hsuf
         · exact Or.inr ⟨0, 2, by decide, hmem hpre⟩
         · exact Or.inl ⟨2, congrArg ρ (heq.trans hzpos)⟩
         · exact Or.inr ⟨2, 1, by decide, hmem hsuf⟩
-      · rcases trackInterior_split_cases hk1 hk1Last hi with hpre | heq | hsuf
+      · rcases interior_split_cases hk1 hk1Last hi with hpre | heq | hsuf
         · exact Or.inr ⟨0, 3, by decide, hmem hpre⟩
         · exact Or.inl ⟨3, congrArg ρ (heq.trans hz'pos)⟩
         · exact Or.inr ⟨3, 1, by decide, hmem hsuf⟩
@@ -554,10 +552,11 @@ private theorem k4_tracks_edgeSet {m m' : ℕ}
     {H : SimpleGraph (Fin m')} {ρ : Fin m → Fin m'} {p : List (Fin m')}
     (hext : IsBranchExtension Θ z z' H ρ p) :
     H.edgeSet =
-      trackEdges ((Q 2).map ρ) ∪ (trackEdges ((trackSlice (Q 0) 0 k0).map ρ) ∪
-        (trackEdges ((trackSlice (Q 0) k0 ((Q 0).length - 1)).map ρ) ∪
-          (trackEdges ((trackSlice (Q 1) 0 k1).map ρ) ∪
-            (trackEdges ((trackSlice (Q 1) k1 ((Q 1).length - 1)).map ρ) ∪ trackEdges p)))) := by
+      trackEdges ((Q 2).map ρ) ∪ (trackEdges ((((Q 0).drop 0).take (k0 - 0 + 1)).map ρ) ∪
+        (trackEdges ((((Q 0).drop k0).take (((Q 0).length - 1) - k0 + 1)).map ρ) ∪
+          (trackEdges ((((Q 1).drop 0).take (k1 - 0 + 1)).map ρ) ∪
+            (trackEdges ((((Q 1).drop k1).take (((Q 1).length - 1) - k1 + 1)).map ρ) ∪ trackEdges
+                p)))) := by
   obtain ⟨-, -, -, -, -, -, hΘedges⟩ := hΘ
   obtain ⟨-, -, -, -, -, -, hHedges⟩ := hext
   rw [hHedges, hΘedges, trackEdges_map, trackEdges_map, trackEdges_map, trackEdges_map,
@@ -595,53 +594,55 @@ private theorem k4_tracks_disjoint {m m' : ℕ}
     (hext : IsBranchExtension Θ z z' H ρ p)
     {u v u' v' : Fin 4} (huv : u ≠ v) (huv' : u' ≠ v') (hs : s(u, v) ≠ s(u', v'))
     {w : Fin m'}
-    (hw : w ∈ trackInterior (k4Track ((Q 2).map ρ) ((trackSlice (Q 0) 0 k0).map ρ)
-        ((trackSlice (Q 0) k0 ((Q 0).length - 1)).map ρ) ((trackSlice (Q 1) 0 k1).map ρ)
-        ((trackSlice (Q 1) k1 ((Q 1).length - 1)).map ρ) p u v))
-    (hint : w ∈ trackInterior (k4Track ((Q 2).map ρ) ((trackSlice (Q 0) 0 k0).map ρ)
-        ((trackSlice (Q 0) k0 ((Q 0).length - 1)).map ρ) ((trackSlice (Q 1) 0 k1).map ρ)
-        ((trackSlice (Q 1) k1 ((Q 1).length - 1)).map ρ) p u' v')) : False := by
+    (hw : w ∈ interior (k4Track ((Q 2).map ρ) ((((Q 0).drop 0).take (k0 - 0 + 1)).map ρ)
+        ((((Q 0).drop k0).take (((Q 0).length - 1) - k0 + 1)).map ρ) ((((Q 1).drop 0).take (k1 - 0
+            + 1)).map ρ)
+        ((((Q 1).drop k1).take (((Q 1).length - 1) - k1 + 1)).map ρ) p u v))
+    (hint : w ∈ interior (k4Track ((Q 2).map ρ) ((((Q 0).drop 0).take (k0 - 0 + 1)).map ρ)
+        ((((Q 0).drop k0).take (((Q 0).length - 1) - k0 + 1)).map ρ) ((((Q 1).drop 0).take (k1 - 0
+            + 1)).map ρ)
+        ((((Q 1).drop k1).take (((Q 1).length - 1) - k1 + 1)).map ρ) p u' v')) : False := by
   obtain ⟨-, hQtrack, -, hQdisj, -, -, -⟩ := hΘ
   obtain ⟨hρ, -, -, -, hpNew, -, -⟩ := hext
   have ⟨⟨_, hQ0nd, _⟩, _, _⟩ := hQtrack 0
   have ⟨⟨_, hQ1nd, _⟩, _, _⟩ := hQtrack 1
-  have sA0 : ∀ c ∈ trackInterior (trackSlice (Q 0) 0 k0), c ∈ trackInterior (Q 0) :=
+  have sA0 : ∀ c ∈ interior (((Q 0).drop 0).take (k0 - 0 + 1)), c ∈ interior (Q 0) :=
     fun _ hc => slice_interior_subset_interior hk0 (by omega) hc
-  have sB0 : ∀ c ∈ trackInterior (trackSlice (Q 0) k0 ((Q 0).length - 1)),
-      c ∈ trackInterior (Q 0) :=
+  have sB0 : ∀ c ∈ interior (((Q 0).drop k0).take (((Q 0).length - 1) - k0 + 1)),
+      c ∈ interior (Q 0) :=
     fun _ hc => slice_interior_subset_interior (by omega) (by omega) hc
-  have sA1 : ∀ c ∈ trackInterior (trackSlice (Q 1) 0 k1), c ∈ trackInterior (Q 1) :=
+  have sA1 : ∀ c ∈ interior (((Q 1).drop 0).take (k1 - 0 + 1)), c ∈ interior (Q 1) :=
     fun _ hc => slice_interior_subset_interior hk1 (by omega) hc
-  have sB1 : ∀ c ∈ trackInterior (trackSlice (Q 1) k1 ((Q 1).length - 1)),
-      c ∈ trackInterior (Q 1) :=
+  have sB1 : ∀ c ∈ interior (((Q 1).drop k1).take (((Q 1).length - 1) - k1 + 1)),
+      c ∈ interior (Q 1) :=
     fun _ hc => slice_interior_subset_interior (by omega) (by omega) hc
   have hmapRange : ∀ (q : List (Fin m)) (w : Fin m'),
-      w ∈ trackInterior (q.map ρ) → w ∈ Set.range ρ := by
+      w ∈ interior (q.map ρ) → w ∈ Set.range ρ := by
     intro q w hw'
-    rw [trackInterior_map] at hw'
+    rw [interior_map] at hw'
     obtain ⟨c, -, rfl⟩ := List.mem_map.mp hw'
     exact ⟨c, rfl⟩
   exact k4EdgeTrack_disjoint
     (fun _ h1 h2 => map_interior_disjoint_of_cross hρ (hQdisj 2 0 (by decide)) (fun _ hc => hc)
-      (fun _ hc => mem_of_mem_trackInterior (sA0 _ hc)) h1 h2)
+      (fun _ hc => mem_of_mem_interior (sA0 _ hc)) h1 h2)
     (fun _ h1 h2 => map_interior_disjoint_of_cross hρ (hQdisj 2 0 (by decide)) (fun _ hc => hc)
-      (fun _ hc => mem_of_mem_trackInterior (sB0 _ hc)) h1 h2)
+      (fun _ hc => mem_of_mem_interior (sB0 _ hc)) h1 h2)
     (fun _ h1 h2 => map_interior_disjoint_of_cross hρ (hQdisj 2 1 (by decide)) (fun _ hc => hc)
-      (fun _ hc => mem_of_mem_trackInterior (sA1 _ hc)) h1 h2)
+      (fun _ hc => mem_of_mem_interior (sA1 _ hc)) h1 h2)
     (fun _ h1 h2 => map_interior_disjoint_of_cross hρ (hQdisj 2 1 (by decide)) (fun _ hc => hc)
-      (fun _ hc => mem_of_mem_trackInterior (sB1 _ hc)) h1 h2)
+      (fun _ hc => mem_of_mem_interior (sB1 _ hc)) h1 h2)
     (fun _ h1 h2 => map_interior_disjoint hρ
       (fun _ hc hc' => slice_interiors_disjoint hQ0nd hk0 hk0Last hc hc') h1 h2)
     (fun _ h1 h2 => map_interior_disjoint hρ
       (fun _ hc hc' => slice_interiors_disjoint hQ1nd hk1 hk1Last hc hc') h1 h2)
     (fun _ h1 h2 => map_interior_disjoint_of_cross hρ (hQdisj 0 1 (by decide))
-      sA0 (fun _ hc => mem_of_mem_trackInterior (sA1 _ hc)) h1 h2)
+      sA0 (fun _ hc => mem_of_mem_interior (sA1 _ hc)) h1 h2)
     (fun _ h1 h2 => map_interior_disjoint_of_cross hρ (hQdisj 0 1 (by decide))
-      sA0 (fun _ hc => mem_of_mem_trackInterior (sB1 _ hc)) h1 h2)
+      sA0 (fun _ hc => mem_of_mem_interior (sB1 _ hc)) h1 h2)
     (fun _ h1 h2 => map_interior_disjoint_of_cross hρ (hQdisj 0 1 (by decide))
-      sB0 (fun _ hc => mem_of_mem_trackInterior (sA1 _ hc)) h1 h2)
+      sB0 (fun _ hc => mem_of_mem_interior (sA1 _ hc)) h1 h2)
     (fun _ h1 h2 => map_interior_disjoint_of_cross hρ (hQdisj 0 1 (by decide))
-      sB0 (fun _ hc => mem_of_mem_trackInterior (sB1 _ hc)) h1 h2)
+      sB0 (fun _ hc => mem_of_mem_interior (sB1 _ hc)) h1 h2)
     (fun _ h1 h2 => map_interior_disjoint_from_new hpNew h1 h2 (hmapRange _))
     (fun _ h1 h2 => map_interior_disjoint_from_new hpNew h1 h2 (hmapRange _))
     (fun _ h1 h2 => map_interior_disjoint_from_new hpNew h1 h2 (hmapRange _))
@@ -655,7 +656,7 @@ subdivision of `K₄`. -/
 theorem isSubdivision_k4_of_thetaBranchExtension {m m' : ℕ}
     (Θ : SimpleGraph (Fin m)) (x y : Fin m) (Q : Fin 3 → List (Fin m))
     (hΘ : IsThetaDatum Θ x y Q)
-    (z z' : Fin m) (hz : z ∈ trackInterior (Q 0)) (hz' : z' ∈ trackInterior (Q 1))
+    (z z' : Fin m) (hz : z ∈ interior (Q 0)) (hz' : z' ∈ interior (Q 1))
     (H : SimpleGraph (Fin m')) (ρ : Fin m → Fin m') (p : List (Fin m'))
     (hext : IsBranchExtension Θ z z' H ρ p) :
     branchVertices H = ({ρ x, ρ y, ρ z, ρ z'} : Set (Fin m')) ∧
@@ -663,8 +664,8 @@ theorem isSubdivision_k4_of_thetaBranchExtension {m m' : ℕ}
   classical
   have ⟨hxy, hQtrack, hQlen, hQdisj, hQends, _, _⟩ := hΘ
   have ⟨hρ, hhom, hpTrack, hp2, _, _, _⟩ := hext
-  obtain ⟨j0, hj0, hzpos⟩ := (mem_trackInterior_iff (Q 0) z).mp hz
-  obtain ⟨j1, hj1, hz'pos⟩ := (mem_trackInterior_iff (Q 1) z').mp hz'
+  obtain ⟨j0, hj0, hzpos⟩ := (mem_interior_iff_exists_getElem_succ (Q 0) z).mp hz
+  obtain ⟨j1, hj1, hz'pos⟩ := (mem_interior_iff_exists_getElem_succ (Q 1) z').mp hz'
   let k0 : ℕ := j0 + 1
   let k1 : ℕ := j1 + 1
   have hk0 : k0 < (Q 0).length := by dsimp only [k0]; omega
@@ -680,11 +681,11 @@ theorem isSubdivision_k4_of_thetaBranchExtension {m m' : ℕ}
   have hlast1 : (Q 1)[(Q 1).length - 1]'(by omega) = y :=
     getElem_last_of_getLast? (hQtrack 1).2.2 hQ1pos
   have hz_ne_z' : z ≠ z' := fun hzz' =>
-    hQdisj 0 1 (by decide) z hz (hzz' ▸ mem_of_mem_trackInterior hz')
-  let A0 : List (Fin m') := (trackSlice (Q 0) 0 k0).map ρ
-  let B0 : List (Fin m') := (trackSlice (Q 0) k0 ((Q 0).length - 1)).map ρ
-  let A1 : List (Fin m') := (trackSlice (Q 1) 0 k1).map ρ
-  let B1 : List (Fin m') := (trackSlice (Q 1) k1 ((Q 1).length - 1)).map ρ
+    hQdisj 0 1 (by decide) z hz (hzz' ▸ mem_of_mem_interior hz')
+  let A0 : List (Fin m') := (((Q 0).drop 0).take (k0 - 0 + 1)).map ρ
+  let B0 : List (Fin m') := (((Q 0).drop k0).take (((Q 0).length - 1) - k0 + 1)).map ρ
+  let A1 : List (Fin m') := (((Q 1).drop 0).take (k1 - 0 + 1)).map ρ
+  let B1 : List (Fin m') := (((Q 1).drop k1).take (((Q 1).length - 1) - k1 + 1)).map ρ
   let C : List (Fin m') := (Q 2).map ρ
   let ι : Fin 4 → Fin m' := k4Vert (ρ x) (ρ y) (ρ z) (ρ z')
   let T : Fin 4 → Fin 4 → List (Fin m') := k4Track C A0 B0 A1 B1 p
@@ -695,34 +696,34 @@ theorem isSubdivision_k4_of_thetaBranchExtension {m m' : ℕ}
   have hz'pos' : (Q 1)[k1]'hk1 = z' := hz'pos
   have hA0 : IsTrackFrom H A0 (ρ x) (ρ z) := by
     simpa only [A0, hhead0, hzpos'] using
-      mapTrack (isTrackFrom_trackSlice (hQtrack 0).1 (i := 0) (j := k0) hk0 (by omega))
+      mapTrack (isTrackFrom_slice (hQtrack 0).1 (i := 0) (j := k0) hk0 (by omega))
   have hB0 : IsTrackFrom H B0 (ρ z) (ρ y) := by
     simpa only [B0, hzpos', hlast0] using
-      mapTrack (isTrackFrom_trackSlice (hQtrack 0).1 (i := k0) (j := (Q 0).length - 1)
+      mapTrack (isTrackFrom_slice (hQtrack 0).1 (i := k0) (j := (Q 0).length - 1)
         (by omega) (by omega))
   have hA1 : IsTrackFrom H A1 (ρ x) (ρ z') := by
     simpa only [A1, hhead1, hz'pos'] using
-      mapTrack (isTrackFrom_trackSlice (hQtrack 1).1 (i := 0) (j := k1) hk1 (by omega))
+      mapTrack (isTrackFrom_slice (hQtrack 1).1 (i := 0) (j := k1) hk1 (by omega))
   have hB1 : IsTrackFrom H B1 (ρ z') (ρ y) := by
     simpa only [B1, hz'pos', hlast1] using
-      mapTrack (isTrackFrom_trackSlice (hQtrack 1).1 (i := k1) (j := (Q 1).length - 1)
+      mapTrack (isTrackFrom_slice (hQtrack 1).1 (i := k1) (j := (Q 1).length - 1)
         (by omega) (by omega))
   have hι : Function.Injective ι := k4Vert_injective (hρ.ne hxy)
     (hρ.ne (hQends 0 z hz).1.symm) (hρ.ne (hQends 1 z' hz').1.symm)
     (hρ.ne (hQends 0 z hz).2.symm) (hρ.ne (hQends 1 z' hz').2.symm) (hρ.ne hz_ne_z')
   have htrack : ∀ u v : Fin 4, u ≠ v → IsTrackFrom H (T u v) (ι u) (ι v) :=
     k4Track_isTrackFrom (mapTrack (hQtrack 2)) hA0 hB0 hA1 hB1 hpTrack
-  have hlen : ∀ u v : Fin 4, u ≠ v → 1 ≤ trackLength (T u v) :=
+  have hlen : ∀ u v : Fin 4, u ≠ v → 1 ≤ pathLength (T u v) :=
     k4Track_len (by simpa only [C, List.length_map] using hQlen 2)
-      (by rw [List.length_map, length_trackSlice (Q 0) hk0 (by omega)]; dsimp only [k0]; omega)
-      (by rw [List.length_map, length_trackSlice (Q 0) (by omega) (by omega)]; omega)
-      (by rw [List.length_map, length_trackSlice (Q 1) hk1 (by omega)]; dsimp only [k1]; omega)
-      (by rw [List.length_map, length_trackSlice (Q 1) (by omega) (by omega)]; omega) hp2
+      (by rw [List.length_map, length_slice (Q 0) (by omega) hk0]; dsimp only [k0]; omega)
+      (by rw [List.length_map, length_slice (Q 0) (by omega) (by omega)]; omega)
+      (by rw [List.length_map, length_slice (Q 1) (by omega) hk1]; dsimp only [k1]; omega)
+      (by rw [List.length_map, length_slice (Q 1) (by omega) (by omega)]; omega) hp2
   have hrev : ∀ u v : Fin 4, u ≠ v → T v u = (T u v).reverse := k4Track_rev C A0 B0 A1 B1 p
-  have hnew : ∀ u v : Fin 4, u ≠ v → ∀ w ∈ trackInterior (T u v), w ∉ Set.range ι :=
+  have hnew : ∀ u v : Fin 4, u ≠ v → ∀ w ∈ interior (T u v), w ∉ Set.range ι :=
     k4_tracks_avoid_branchVertices hΘ hz hz' hk0 hk1 hzpos hz'pos hext
   have hdisj : ∀ u v u' v' : Fin 4, u ≠ v → u' ≠ v' →
-      s(u, v) ≠ s(u', v') → ∀ w ∈ trackInterior (T u v), w ∉ T u' v' := by
+      s(u, v) ≠ s(u', v') → ∀ w ∈ interior (T u v), w ∉ T u' v' := by
     intro u v u' v' huv huv' hs w hw hmem
     rcases member_eq_end_or_internal (htrack u' v' huv') hmem with he | he | hint
     · exact hnew u v huv w hw ⟨u', he.symm⟩

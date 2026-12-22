@@ -19,7 +19,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.ConnectedSet.TwoVertices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.Construction
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A smallest bad set has a complete vertex
@@ -131,8 +130,8 @@ private theorem straddle_absurd_of_minimal {G : SimpleGraph V} {X Y : Set V} {P 
   obtain ⟨hrv, hvr⟩ := hidx v hv (hqatt _ hatv)
   have hqj : r + q.length - 1 - r + 1 = q.length := by omega
   have hmemint : (P[w]'hw) ∈ interior ((P.drop r).take q.length) := by
-    have h := mem_interior_slice_iff (p := P) hP
-      (i := r) (j := r + q.length - 1) (by omega) (by omega) (x := P[w]'hw)
+    have h := mem_interior_slice_iff (i := r) (j := r + q.length - 1) P (by omega) (by omega)
+        (x := P[w]'hw)
     rw [hqj] at h
     exact h.mpr ⟨w, hw, by omega, by omega, rfl⟩
   refine hqint (P[w]'hw) ?_ hwY
@@ -163,7 +162,7 @@ private theorem exists_attachment_path_of_minimal [Finite V] {G : SimpleGraph V}
   have hAex : ∃ k, ∃ h : k < P.length, (P[k]'h) ∈ attachments G F {z : V | z ∈ P} := by
     by_contra hno
     refine hFnoCov ⟨[p₁], isPathList_singleton G p₁,
-      singleton_infix (mem_of_head?_eq_some hhead), ?_, ?_, hthird _⟩
+      singleton_infix (List.mem_of_mem_head? hhead), ?_, ?_, hthird _⟩
     · intro w hw
       obtain ⟨hwP, hwf⟩ := hw
       obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem (show w ∈ P from hwP)
@@ -206,7 +205,7 @@ private theorem exists_attachment_path_of_minimal [Finite V] {G : SimpleGraph V}
       have hkc : k ≤ c := hcmax k hk ⟨hk, ⟨hwP, hwf⟩⟩
       exact (mem_slice_iff P (le_of_lt hac) hclen).mpr ⟨k, hk, hka, hkc, rfl⟩
     · intro w hw hwY
-      obtain ⟨k, hk, h1, h2, rfl⟩ := (mem_interior_slice_iff hP hac hclen).mp hw
+      obtain ⟨k, hk, h1, h2, rfl⟩ := (mem_interior_slice_iff _ (le_of_lt hac) hclen).mp hw
       exact hno ⟨k, hk, h1, h2, hwY⟩
   have hane : (P[a]'halen) ≠ (P[c]'hclen) := path_ne_of_ne_index hP halen hclen (by omega)
   have hanadj : ¬ G.Adj (P[a]'halen) (P[c]'hclen) :=
@@ -429,8 +428,8 @@ private theorem yComplete_eq_zero_of_outside_slice [Finite V] {G : SimpleGraph V
     · exact hXuniq _ (List.getElem_mem hk)
     · refine ⟨fun hvX => absurd hvX (hnoX _ (hQint _ hint)), ?_⟩
       rintro (rfl | rfl)
-      · exact absurd (hQint _ hint) (fun h => hFP _ h (mem_of_head?_eq_some hhead))
-      · exact absurd (hQint _ hint) (fun h => hFP _ h (mem_of_getLast?_eq_some hlast))
+      · exact absurd (hQint _ hint) (fun h => hFP _ h (List.mem_of_mem_head? hhead))
+      · exact absurd (hQint _ hint) (fun h => hFP _ h (List.mem_of_mem_getLast? hlast))
   have hjmem : P[j]'hj ∈ P' := (hmemP' _).mpr (Or.inl ⟨j, hj, hjor, rfl⟩)
   have hpw : IsPseudowheel G X Y P' := isPseudowheel_mk hXY hXne hYne hXanti hYanti hcompl
     hP'from (tail_head?_getElem hP'1lt) hout5 hP'5 hXcompl hp₁Y
@@ -577,7 +576,7 @@ private theorem connectedSet_interior_sdiff_ends {G : SimpleGraph V} {Q : List V
         = F \ {Q[Q.length - 2]'hQklt} := by
       ext z
       simp only [Set.mem_ofPred_eq, Set.mem_sdiff, Set.mem_singleton_iff]
-      rw [mem_interior_slice_iff hQl (by omega : 0 < Q.length - 2) hQklt]
+      rw [mem_interior_slice_iff _ (le_of_lt (by omega : 0 < Q.length - 2)) hQklt]
       refine ⟨fun ⟨m, hm, h1, h2, h3⟩ => h3 ▸ ⟨(hFmem _).mpr ⟨m, hm, by omega, by omega, rfl⟩,
           path_ne_of_ne_index hQl hm hQklt (by omega)⟩, fun ⟨hzF, hzne⟩ => ?_⟩
       obtain ⟨m, hm, h1, h2, rfl⟩ := (hFmem z).mp hzF
@@ -591,8 +590,8 @@ private theorem connectedSet_interior_sdiff_ends {G : SimpleGraph V} {Q : List V
         = F \ {Q[1]'hQ1lt} := by
       ext z
       simp only [Set.mem_ofPred_eq, Set.mem_sdiff, Set.mem_singleton_iff]
-      rw [mem_interior_slice_iff hQl (by omega : 1 < Q.length - 1)
-        (by omega : Q.length - 1 < Q.length)]
+      rw [mem_interior_slice_iff _ (le_of_lt (by omega : 1 < Q.length - 1)) (by
+          omega : Q.length - 1 < Q.length)]
       refine ⟨fun ⟨m, hm, h1, h2, h3⟩ => h3 ▸ ⟨(hFmem _).mpr ⟨m, hm, by omega, by omega, rfl⟩,
           path_ne_of_ne_index hQl hm hQ1lt (by omega)⟩, fun ⟨hzF, hzne⟩ => ?_⟩
       obtain ⟨m, hm, h1, h2, rfl⟩ := (hFmem z).mp hzF

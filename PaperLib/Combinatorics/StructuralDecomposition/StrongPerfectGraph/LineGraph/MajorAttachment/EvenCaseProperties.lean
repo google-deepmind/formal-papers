@@ -47,7 +47,7 @@ of `P` adjacent in `P` to an end of `P`. -/
     n)) (K : Set V)
     (φ : H.lineGraph ≃g G.induce K) (Y : Set V) (y₁ y₂ : V) : Prop :=
   ∀ Y' : Set V, (Y' = Y ∨ Y' = Y \ {y₁} ∨ Y' = Y \ {y₂}) →
-    ∀ P : List (Fin n), IsTrackList H P → ∀ _hlen : 5 ≤ P.length, Even (trackLength P) →
+    ∀ P : List (Fin n), IsTrackList H P → ∀ _hlen : 5 ≤ P.length, Even (pathLength P) →
       s(P[0]'(by omega), P[1]'(by omega)) ∈ completeEdges G H K φ Y' →
       s(P[P.length - 2]'(by omega), P[P.length - 1]'(by omega))
         ∈ completeEdges G H K φ Y' →

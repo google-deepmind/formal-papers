@@ -11,6 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.MajorVertex.OptimalChoice
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.SingleVertexAttachments
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Neighbourhood
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.MajorVertex.ComponentSeparation
@@ -87,8 +88,8 @@ private lemma prism_diff_cutset_split [Finite V] (G : SimpleGraph V) (a b : Fin 
     · exact hX₀disj x hxX₀ (hTsubK hxT)
     · have hxR₀ : x ∈ R 0 := by
         rcases hxX₁ with h | h
-        · exact h ▸ mem_of_head?_eq_some (hpath 0).2.1
-        · exact h ▸ mem_of_getLast?_eq_some (hpath 0).2.2
+        · exact h ▸ List.mem_of_mem_head? (hpath 0).2.1
+        · exact h ▸ List.mem_of_mem_getLast? (hpath 0).2.2
       rcases hxT with hxR₁ | hxR₂
       · exact formPrism_disjoint hform (i := 1) (j := 0) (by decide) x hxR₁ hxR₀
       · exact formPrism_disjoint hform (i := 2) (j := 0) (by decide) x hxR₂ hxR₀
@@ -132,7 +133,7 @@ private lemma interior_nonempty_of_isEvenPrism (G : SimpleGraph V) (a b : Fin 3 
     (R : Fin 3 → List V) (hprism : IsEvenPrism G a b (R 0) (R 1) (R 2)) :
     ({x : V | x ∈ interior (R 0)} : Set V).Nonempty := by
   have hform := hprism.1
-  have hlist := formPrism_two_le_length hform 0
+  have hlist := FormPrism.two_le_length hform 0
   have hpos : 1 ≤ pathLength (R 0) := by simp only [pathLength]; omega
   obtain ⟨m, hm⟩ := hprism.2.1
   have hlen₀ : 2 ≤ pathLength (R 0) := by omega
@@ -179,9 +180,9 @@ private lemma exists_mem_other_rungs_of_saturates [Finite V] (G : SimpleGraph V)
   by_contra hnone
   push Not at hnone
   have ha₁not : a 1 ∉ X := fun h ↦
-    hnone (a 1) h (Or.inl (mem_of_head?_eq_some (formPrism_path hform 1).2.1))
+    hnone (a 1) h (Or.inl (List.mem_of_mem_head? (formPrism_path hform 1).2.1))
   have ha₂not : a 2 ∉ X := fun h ↦
-    hnone (a 2) h (Or.inr (mem_of_head?_eq_some (formPrism_path hform 2).2.1))
+    hnone (a 2) h (Or.inr (List.mem_of_mem_head? (formPrism_path hform 2).2.1))
   have hsub : ({a 0, a 1, a 2} : Set V) ∩ X ⊆ {a 0} := by
     rintro x ⟨hx, hxX⟩
     rcases hx with h | h | h
@@ -235,7 +236,7 @@ theorem balancedSkewPartition_of_optimal_choice [Finite V] (G : SimpleGraph V) (
     exists_anticomplete_split_of_components G K Z S T hKZ hSZ hTZ hSTdisj hSTanti hno
   have hLne : L.Nonempty := (interior_nonempty_of_isEvenPrism G a b R hprism).mono hSL
   have hMne : M.Nonempty :=
-    ⟨a 1, hTM (Or.inl (mem_of_head?_eq_some (formPrism_path hprism.1 1).2.1))⟩
+    ⟨a 1, hTM (Or.inl (List.mem_of_mem_head? (formPrism_path hprism.1 1).2.1))⟩
   have hPcomplete : ∀ x ∈ X₀ ∪ X₁, VertexComplete G x Y := by
     rintro x (hx₀ | hx₁)
     · exact hx₀.1

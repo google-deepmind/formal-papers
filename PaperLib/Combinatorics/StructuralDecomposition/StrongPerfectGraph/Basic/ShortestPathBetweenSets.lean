@@ -63,8 +63,8 @@ theorem shortest_path_meets_ends_only
   have h0 : P[0]'hpos = a := getElem_zero_of_head? hP.2.1 hpos
   have hlast : P[P.length - 1]'(by omega) = b :=
     getElem_last_of_getLast? hP.2.2 hpos
-  have hmemA : a ∈ P := mem_of_head?_eq_some hP.2.1
-  have hmemB : b ∈ P := mem_of_getLast?_eq_some hP.2.2
+  have hmemA : a ∈ P := List.mem_of_mem_head? hP.2.1
+  have hmemB : b ∈ P := List.mem_of_mem_getLast? hP.2.2
   have hlen2 : 2 ≤ P.length := by
     by_contra hcon
     have hL : P.length = 1 := by omega

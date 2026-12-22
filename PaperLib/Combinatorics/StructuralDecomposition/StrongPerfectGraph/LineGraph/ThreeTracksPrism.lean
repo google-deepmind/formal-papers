@@ -11,8 +11,8 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.TrackRung
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import Mathlib.Data.Fin.VecNotation
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -84,12 +84,6 @@ private theorem head_getElem {α : Type*} {q : List α} {a : α}
   rw [List.head?_eq_getElem?, List.getElem?_eq_getElem hpos] at h
   exact Option.some_injective _ h
 
-private theorem last_getElem {α : Type*} {q : List α} {b : α}
-    (h : q.getLast? = some b) (hpos : 0 < q.length) :
-    q[q.length - 1]'(by omega) = b := by
-  rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)] at h
-  exact Option.some_injective _ h
-
 /-- The first edge of a track is one of its edges. -/
 theorem firstTrackEdge_mem_trackEdges {q : List W} (h : 2 ≤ q.length) :
     firstTrackEdge q h ∈ trackEdges q := by
@@ -114,7 +108,7 @@ theorem firstTrackEdge_contains {H : SimpleGraph W} {q : List W} {a b : W}
 /-- The last edge of a track to `b` contains `b`. -/
 theorem lastTrackEdge_contains {H : SimpleGraph W} {q : List W} {a b : W}
     (hq : IsTrackFrom H q a b) (h : 2 ≤ q.length) : b ∈ lastTrackEdge q h := by
-  have hl : q[q.length - 1]'(by omega) = b := last_getElem hq.getLast?_eq (by omega)
+  have hl : q[q.length - 1]'(by omega) = b := getElem_last_of_getLast? hq.getLast?_eq (by omega)
   rw [lastTrackEdge, hl]
   exact Sym2.mem_mk_right _ _
 
@@ -145,7 +139,7 @@ theorem edge_eq_lastTrackEdge {H : SimpleGraph W} {q : List W} {a b : W}
     (hq : IsTrackFrom H q a b) (h : 2 ≤ q.length) {e : Sym2 W}
     (he : e ∈ trackEdges q) (hb : b ∈ e) : e = lastTrackEdge q h := by
   obtain ⟨i, hi, rfl⟩ := he
-  have hl : q[q.length - 1]'(by omega) = b := last_getElem hq.getLast?_eq (by omega)
+  have hl : q[q.length - 1]'(by omega) = b := getElem_last_of_getLast? hq.getLast?_eq (by omega)
   have hm : b = q[i]'(by omega) ∨ b = q[i + 1]'hi := by simpa using hb
   have hil : i = q.length - 2 := by
     rcases hm with hm | hm
@@ -171,8 +165,8 @@ theorem mem_trackRung_iff {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V}
     obtain ⟨e, he, rfl⟩ := List.mem_map.mp hx
     simp only [trackEdgeVerts, List.mem_ofFn] at he
     obtain ⟨j, hj⟩ := he
-    refine ⟨e, e.2, ⟨j.1, ?_, ?_⟩, rfl⟩
-    · have := j.2
+    refine ⟨e, e.property, ⟨j.val, ?_, ?_⟩, rfl⟩
+    · have := j.isLt
       omega
     · exact congrArg Subtype.val hj.symm
   · rintro ⟨e, he, ⟨i, hi, hie⟩, rfl⟩
@@ -210,29 +204,29 @@ theorem trackRung_isPathFrom_ends {G : SimpleGraph V} {H : SimpleGraph W} {K : S
     IsPathFrom G (trackRung φ q hq.isTrackList)
       (firstRungVertex φ q hq.isTrackList h) (lastRungVertex φ q hq.isTrackList h) := by
   have hpath : IsPathList G (trackRung φ q hq.isTrackList) :=
-    trackRung_isPathList φ q hq.isTrackList (by simp only [trackLength]; omega)
+    trackRung_isPathList φ q hq.isTrackList (by simp only [pathLength]; omega)
   refine ⟨hpath, ?_, ?_⟩
   · rw [List.head?_eq_getElem?, List.getElem?_eq_getElem (by
-      rw [trackRung_length]; simp only [trackLength]; omega)]
+      rw [trackRung_length]; simp only [pathLength]; omega)]
     congr 1
     exact trackRung_getElem φ q hq.isTrackList 0 (by
-      rw [trackRung_length]; simp only [trackLength]; omega) (by omega)
+      rw [trackRung_length]; simp only [pathLength]; omega) (by omega)
       (firstTrackEdge_mem hq.isTrackList h)
   · rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by
-      rw [trackRung_length]; simp only [trackLength]; omega)]
+      rw [trackRung_length]; simp only [pathLength]; omega)]
     congr 1
     have hidx : (trackRung φ q hq.isTrackList).length - 1 = q.length - 2 := by
       rw [trackRung_length]
-      simp only [trackLength]
+      simp only [pathLength]
       omega
     rw [getElem_eq_of_index_eq _ hidx (by
-      rw [trackRung_length]; simp only [trackLength]; omega) (by
-      rw [trackRung_length]; simp only [trackLength]; omega)]
+      rw [trackRung_length]; simp only [pathLength]; omega) (by
+      rw [trackRung_length]; simp only [pathLength]; omega)]
     have hi : q.length - 2 + 1 = q.length - 1 := by omega
     have heRaw : s(q[q.length - 2]'(by omega), q[q.length - 2 + 1]'(by omega)) ∈
         H.edgeSet := hq.adj (q.length - 2) (by omega)
     rw [trackRung_getElem φ q hq.isTrackList (q.length - 2) (by
-      rw [trackRung_length]; simp only [trackLength]; omega) (by omega) heRaw]
+      rw [trackRung_length]; simp only [pathLength]; omega) (by omega) heRaw]
     apply congrArg (fun e : H.edgeSet => (φ e : V))
     apply Subtype.ext
     simp only [lastTrackEdge]
@@ -240,18 +234,18 @@ theorem trackRung_isPathFrom_ends {G : SimpleGraph V} {H : SimpleGraph W} {K : S
     exact getElem_eq_of_index_eq q hi (by omega) (by omega)
 
 /-- An odd track between nonadjacent ends has at least three edges. -/
-theorem three_le_trackLength_of_odd_of_nonadj {H : SimpleGraph W} {q : List W} {a b : W}
-    (hq : IsTrackFrom H q a b) (hodd : Odd (trackLength q))
-    (hnadj : ¬ H.Adj a b) : 3 ≤ trackLength q := by
-  have hne1 : trackLength q ≠ 1 := by
+theorem three_le_pathLength_of_odd_of_nonadj {H : SimpleGraph W} {q : List W} {a b : W}
+    (hq : IsTrackFrom H q a b) (hodd : Odd (pathLength q))
+    (hnadj : ¬ H.Adj a b) : 3 ≤ pathLength q := by
+  have hne1 : pathLength q ≠ 1 := by
     intro hlen
     have hqLen : q.length = 2 := by
-      simp only [trackLength] at hlen
+      simp only [pathLength] at hlen
       have hpos : 0 < q.length := List.length_pos_of_ne_nil hq.ne_nil
       omega
     have h0 : q[0]'(by omega) = a := head_getElem hq.head?_eq (by omega)
     have h1 : q[1]'(by omega) = b := by
-      have hl := last_getElem hq.getLast?_eq (by omega)
+      have hl := getElem_last_of_getLast? hq.getLast?_eq (by omega)
       have hi : q.length - 1 = 1 := by omega
       exact (getElem_eq_of_index_eq q hi (by omega) (by omega)).symm.trans hl
     exact hnadj (by
@@ -317,7 +311,7 @@ private theorem last_edges_ne {H : SimpleGraph W} {p q : List W} {a b : W}
     change s(a, b) ∈ H.edgeSet
     rw [← heab]
     exact hpE
-  · have hl : p[p.length - 1]'(by omega) = b := last_getElem hp.getLast?_eq (by omega)
+  · have hl : p[p.length - 1]'(by omega) = b := getElem_last_of_getLast? hp.getLast?_eq (by omega)
     have helem : p[p.length - 1]'(by omega) = p[p.length - 2]'(by omega) :=
       hl.trans hxb.symm
     have := hp.nodup.getElem_inj_iff.mp helem

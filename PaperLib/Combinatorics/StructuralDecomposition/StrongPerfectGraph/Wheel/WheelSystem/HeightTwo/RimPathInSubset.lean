@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.RimPath
 import Mathlib.Tactic.TypeStar
 
@@ -63,6 +64,6 @@ theorem exists_rim_path_of_inductive_wheel [Finite V] (G : SimpleGraph V) (hG : 
     omega
   exact exists_path_of_wheel_through_vertex hG hC hzC hx0C hx1C hne
     (hws.adj 0 (by omega)) (hws.adj 1 (by omega))
-    hz hx0 hx1 hsub (fun v hv => wheelSystemA_no_z v (hA.1 hv))
+    hz hx0 hx1 hsub (fun v hv => wheelSystemA_no_nbr (hA.1 hv))
 
 end PaperLib.PerfectGraph

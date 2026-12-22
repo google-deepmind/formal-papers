@@ -146,7 +146,7 @@ theorem mixed_link_of_sectors (h : StarBranchContext G m J n H K φ N F P p₁ p
     · exact absurd rfl hij
   · intro i
     fin_cases i
-    · exact ⟨p₁, mem_of_head?_eq_some (StarBranchContext.isPathFrom_ends h).2.1, hM.p₁_adj_a.symm⟩
+    · exact ⟨p₁, List.mem_of_mem_head? (StarBranchContext.isPathFrom_ends h).2.1, hM.p₁_adj_a.symm⟩
     · exact hM.nbr₁
     · exact hM.nbr₂
 
@@ -203,7 +203,7 @@ theorem exists_mixedSectors (h : StarBranchContext G m J n H K φ N F P p₁ p�
     have : i = j := hinj i j hi hj (by rw [hix, hjx])
     omega
   have hsT₂ : s ∈ T₂ := by
-    have := mem_of_getLast?_eq_some hT₂.2.2
+    have := List.mem_of_mem_getLast? hT₂.2.2
     rwa [hsk] at this
   refine ⟨a, {x : V | x ∈ T₁}, {x : V | x ∈ T₂}, T₁, T₂, ?_⟩
   refine
@@ -232,7 +232,7 @@ theorem exists_mixedSectors (h : StarBranchContext G m J n H K φ N F P p₁ p�
   · intro x hx hadj
     rcases (hneighbors x (hLK x (hmem₂ x hx))).mp hadj with hxr | hxs
     · have hrT₁ : r ∈ T₁ := by
-        have := mem_of_getLast?_eq_some hT₁.2.2
+        have := List.mem_of_mem_getLast? hT₁.2.2
         rwa [hrk] at this
       exact absurd (hxr ▸ hx) (hdisj r hrT₁)
     · exact hxs
@@ -252,11 +252,11 @@ theorem exists_mixedSectors (h : StarBranchContext G m J n H K φ N F P p₁ p�
       · have hjn' : j + 1 = L.length := by omega
         rw [hjn', Nat.mod_self] at hc
         omega
-  · refine ⟨L[1]'(by omega), mem_of_head?_eq_some hT₁.2.1, ?_⟩
+  · refine ⟨L[1]'(by omega), List.mem_of_mem_head? hT₁.2.1, ?_⟩
     have := (hL.2.2 0 1 (by omega) (by omega)).mpr
       (Or.inl (by rw [Nat.mod_eq_of_lt (show 0 + 1 < L.length by omega)]))
     rwa [ha0] at this
-  · refine ⟨L[L.length - 1]'(by omega), mem_of_head?_eq_some hT₂.2.1, ?_⟩
+  · refine ⟨L[L.length - 1]'(by omega), List.mem_of_mem_head? hT₂.2.1, ?_⟩
     have := (hL.2.2 0 (L.length - 1) (by omega) (by omega)).mpr
       (Or.inr (by rw [show L.length - 1 + 1 = L.length by omega, Nat.mod_self]))
     rwa [ha0] at this

@@ -9,7 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -75,10 +75,10 @@ theorem mem_trackEdges_ofFn {f : Fin (k + 1) → α} {e : Sym2 α} :
     rfl
 
 /-- The interior of `List.ofFn f` consists of the values `f i` with `0 < i < k`. -/
-theorem mem_trackInterior_ofFn {f : Fin (k + 1) → α} {w : α} :
-    w ∈ trackInterior (List.ofFn f) ↔
+theorem mem_interior_ofFn {f : Fin (k + 1) → α} {w : α} :
+    w ∈ interior (List.ofFn f) ↔
       ∃ i : Fin (k + 1), 0 < i.val ∧ i.val < k ∧ w = f i := by
-  rw [mem_trackInterior_iff]
+  rw [mem_interior_iff_exists_getElem_succ]
   constructor
   · rintro ⟨j, hj, rfl⟩
     have hj' : j + 2 < k + 1 := by simpa using hj

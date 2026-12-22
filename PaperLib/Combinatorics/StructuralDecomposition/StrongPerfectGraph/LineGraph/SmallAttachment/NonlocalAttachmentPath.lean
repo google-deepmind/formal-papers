@@ -8,7 +8,6 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.MinimalNonlocalSet
@@ -18,7 +17,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGra
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.SingleVertexCase
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Small attachments to a line graph
@@ -62,7 +60,7 @@ theorem exists_path_of_nonlocal_attachments [Finite V] (G : SimpleGraph V) (hG :
     (N : Fin n → Set V)
     (hN : ∀ c : Fin n, N c =
       {x : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-        e ∈ incidentEdges H c ∧ x = (↑(φ ⟨e, he⟩) : V)})
+        e ∈ H.incidenceSet c ∧ x = (↑(φ ⟨e, he⟩) : V)})
     (F : Set V) (hFK : F ⊆ Kᶜ) (hFconn : ConnectedSet G F)
     (hnotlocal : ¬ LocalForLineGraph H
       {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,

@@ -11,7 +11,6 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A knot gives a striation
@@ -104,8 +103,8 @@ private theorem stripVertices_pathTriple {G : SimpleGraph V} {p : List V} {a b :
   simp only [stripVertices, Set.mem_union, Set.mem_singleton_iff, Set.mem_ofPred_eq]
   constructor
   · rintro ((rfl | rfl) | hz)
-    · exact mem_of_head?_eq_some hp.2.1
-    · exact mem_of_getLast?_eq_some hp.2.2
+    · exact List.mem_of_mem_head? hp.2.1
+    · exact List.mem_of_mem_getLast? hp.2.2
     · exact interior_subset hz
   · intro hz
     by_cases hza : z = a
@@ -132,8 +131,8 @@ private theorem isStrip_of_pathFrom {G : SimpleGraph V} {p : List V} {a b : V} {
     refine ⟨p, isSRung_self hp rfl, ?_⟩
     simp only [Set.mem_union, Set.mem_singleton_iff, Set.mem_ofPred_eq] at hz
     rcases hz with (rfl | rfl) | hz
-    · exact mem_of_head?_eq_some hp.2.1
-    · exact mem_of_getLast?_eq_some hp.2.2
+    · exact List.mem_of_mem_head? hp.2.1
+    · exact List.mem_of_mem_getLast? hp.2.2
     · exact interior_subset hz
 
 /-! ### A path of length one has empty interior -/
@@ -230,9 +229,9 @@ private theorem rung_odd {G : SimpleGraph V} {P p : List V} {a b : V}
   have hsub : ∀ v ∈ p, v ∈ P := by
     intro v hv
     by_cases hva : v = a
-    · subst hva; exact mem_of_head?_eq_some hP.2.1
+    · subst hva; exact List.mem_of_mem_head? hP.2.1
     · by_cases hvb : v = b
-      · subst hvb; exact mem_of_getLast?_eq_some hP.2.2
+      · subst hvb; exact List.mem_of_mem_getLast? hP.2.2
       · exact interior_subset (hint v ((mem_interior_iff_of_pathFrom hpab).mpr ⟨hv, hva, hvb⟩))
   have hP0 : 0 < P.length := path_length_pos hP.1
   have hp0 : 0 < p.length := path_length_pos hpab.1
@@ -256,8 +255,8 @@ private theorem parallel_of_knot_clause {G : SimpleGraph V} {P : List V} {a b x 
       (G.Adj u w ↔ ((u = a ∧ w = x) ∨ (u = b ∧ w = y)))) :
     ParallelStripAntistrip G (({a} : Set V), {v : V | v ∈ interior P}, ({b} : Set V))
       (({x} : Set V), (∅ : Set V), ({y} : Set V)) := by
-  have haP : a ∈ P := mem_of_head?_eq_some hP.2.1
-  have hbP : b ∈ P := mem_of_getLast?_eq_some hP.2.2
+  have haP : a ∈ P := List.mem_of_mem_head? hP.2.1
+  have hbP : b ∈ P := List.mem_of_mem_getLast? hP.2.2
   have hxm : x ∈ ({x, y} : Set V) := by simp
   have hym : y ∈ ({x, y} : Set V) := by simp
   have hax : G.Adj a x := (hcl a haP x hxm).mpr (Or.inl ⟨rfl, rfl⟩)

@@ -17,7 +17,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleD
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import Mathlib.Algebra.Order.Ring.Star
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A hole of length six with two antipaths
@@ -548,7 +547,7 @@ private theorem false_of_short_antipath_cross {G : SimpleGraph V}
       ∀ i : ℕ, ∀ hi : i < q.length, 0 < i → ¬ Gᶜ.Adj c (q[i]'hi))
     (hd : Gᶜ.Adj d (q[q.length - 1]'(by omega)) ∧
       ∀ i : ℕ, ∀ hi : i < q.length, i + 1 < q.length → ¬ Gᶜ.Adj d (q[i]'hi)) : False := by
-  obtain ⟨r, s, hqrs⟩ := length_eq_two hq2
+  obtain ⟨r, s, hqrs⟩ := List.length_eq_two.mp hq2
   have hrX : r ∈ X := hqX r (by simp [hqrs])
   have hsX : s ∈ X := hqX s (by simp [hqrs])
   have hrsC : Gᶜ.Adj r s := by simpa [hqrs] using path_adj_succ hqpath (i := 0) (by simp [hqrs])

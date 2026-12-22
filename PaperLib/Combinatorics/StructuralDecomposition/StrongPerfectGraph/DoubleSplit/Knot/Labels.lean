@@ -80,22 +80,6 @@ theorem knot_labels {G : SimpleGraph V} {P₁ P₂ Q₁ Q₂ : List V}
   obtain ⟨rfl, rfl⟩ := ends_eq hQ2' hQ₂
   exact rest
 
-/-- A path of length `1` is the two-element list of its ends. -/
-theorem eq_pair_of_length_one {G : SimpleGraph V} {p : List V} {u v : V}
-    (h : IsPathFrom G p u v) (hlen : pathLength p = 1) : p = [u, v] := by
-  obtain ⟨hpath, hhead, hlast⟩ := h
-  have hl : p.length = 2 := by
-    have := hpath.ne_nil
-    unfold pathLength at hlen
-    cases p with
-    | nil => simp at this
-    | cons a t => simp only [List.length_cons] at hlen ⊢; omega
-  match p, hl with
-  | [a, b], _ =>
-    simp only [List.head?_cons, Option.some.injEq] at hhead
-    simp only [List.getLast?_cons_cons, List.getLast?_singleton, Option.some.injEq] at hlast
-    subst hhead; subst hlast; rfl
-
 /-- An antipath of length `1` is the two-element list of its ends. -/
 theorem anti_eq_pair_of_length_one {G : SimpleGraph V} {p : List V} {u v : V}
     (h : IsAntipathFrom G p u v) (hlen : pathLength p = 1) : p = [u, v] :=

@@ -11,7 +11,6 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.SingleVertexBlock
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Intersecting strip ends give a balanced skew partition
@@ -55,7 +54,7 @@ private theorem reach_iff {G : SimpleGraph V} {X P : Set V}
   obtain ⟨w⟩ := h
   induction w with
   | nil => exact Iff.rfl
-  | @cons a b c hadj w ih => exact (hsep a.1 a.2 b.1 b.2 hadj).trans ih
+  | @cons a b c hadj w ih => exact (hsep a.val a.property b.val b.property hadj).trans ih
 
 /-- If `X` splits into two parts with no edges of `G` between them and both parts
 are inhabited, then `X` is not connected. -/
@@ -82,7 +81,7 @@ private theorem isComponent_singleton_of_isolated {G : SimpleGraph V} {Y : Set V
   refine ⟨by simpa using haY, ?_, ?_⟩
   · intro u v
     have huv : u = v := Subtype.ext (by
-      rw [show (u : V) = a from u.2, show (v : V) = a from v.2])
+      rw [show (u : V) = a from u.property, show (v : V) = a from v.property])
     rw [huv]
   · intro D haD hDY hDconn
     apply Set.eq_of_subset_of_subset _ haD

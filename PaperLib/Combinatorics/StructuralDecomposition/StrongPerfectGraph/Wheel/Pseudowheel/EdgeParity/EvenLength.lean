@@ -58,8 +58,8 @@ theorem even_pathLength_of_ends_only_XComplete [Finite V]
   have hnotadj : ¬ G.Adj p₁ pₙ := by
     rw [← hp0, ← hpe]; exact path_ends_not_adj hp (by omega)
   have hXP : X ⊆ {v : V | v ∈ p}ᶜ := fun x hx hxp => hpX x hxp hx
-  have hp₁mem : p₁ ∈ p := mem_of_head?_eq_some hhead
-  have hpnmem : pₙ ∈ p := mem_of_getLast?_eq_some hlast
+  have hp₁mem : p₁ ∈ p := List.mem_of_mem_head? hhead
+  have hpnmem : pₙ ∈ p := List.mem_of_mem_getLast? hlast
   have hc1 : VertexComplete G p₁ X := (hXuniq p₁ hp₁mem).mpr (Or.inl rfl)
   have hc2 : VertexComplete G pₙ X := (hXuniq pₙ hpnmem).mpr (Or.inr rfl)
   rcases complete_edge_or_short_of_odd_path G hG5 p p₁ pₙ ⟨hp, hhead, hlast⟩

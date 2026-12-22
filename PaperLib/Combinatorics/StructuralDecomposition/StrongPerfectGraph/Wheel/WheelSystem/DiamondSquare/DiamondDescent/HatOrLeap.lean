@@ -12,7 +12,6 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TriangleCatching
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -29,7 +28,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.W
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.SetFacts
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The hat and leap cases
@@ -89,7 +87,7 @@ theorem connectedSet_unionPathTail {G : SimpleGraph V} {A3 : Set V} (hA3 : Conne
     simpa using this
   have hrnmem : rn ∈ R.tail := by
     have hlast : R.getLast? = some rn := hR.2.2
-    have hmem : rn ∈ R := mem_of_getLast?_eq_some hlast
+    have hmem : rn ∈ R := List.mem_of_mem_getLast? hlast
     match R, hlen with
     | a :: rest, _ =>
       have hhead : a = q := by
@@ -120,11 +118,6 @@ theorem exists_adj_tail {G : SimpleGraph V} {R : List V} {q rn : V}
       simp only [List.getElem_cons_zero, List.getElem_cons_succ] at h2
       exact ha ▸ h2
 
-/-- Equal indices give equal list entries. -/
-theorem getElem_of_index_eq {W : Type*} (q : List W) {i j : ℕ} (h : i = j)
-    (hi : i < q.length) (hj : j < q.length) : q[i]'hi = q[j]'hj := by
-  subst h; rfl
-
 /-- For a `Nodup` list, the rotation with a prescribed head is unique.  This is what turns
 `IsLeapForHole`'s existential rotation into the concrete cut of the cycle. -/
 private theorem rotate_eq_of_head {α : Type*} {L : List α} (hnd : L.Nodup)
@@ -152,7 +145,7 @@ private theorem getLast?_dropLast_getElem {α : Type*} (l : List α) (hl : 2 ≤
     List.getElem?_eq_getElem (by omega : l.dropLast.length - 1 < l.dropLast.length)]
   congr 1
   rw [List.getElem_dropLast]
-  exact getElem_of_index_eq l (by omega) (by omega) (by omega)
+  exact getElem_eq_of_index_eq l (by omega) (by omega) (by omega)
 
 private theorem getLast?_dropLast_dropLast_getElem {α : Type*} (l : List α) (hl : 3 ≤ l.length) :
     l.dropLast.dropLast.getLast? = some (l[l.length - 3]'(by omega)) := by
@@ -160,7 +153,7 @@ private theorem getLast?_dropLast_dropLast_getElem {α : Type*} (l : List α) (h
   rw [getLast?_dropLast_getElem l.dropLast (by omega)]
   congr 1
   rw [List.getElem_dropLast]
-  exact getElem_of_index_eq l (by omega) (by omega) (by omega)
+  exact getElem_eq_of_index_eq l (by omega) (by omega) (by omega)
 
 /-- A subset of a singleton has at most one element. -/
 theorem ncard_le_one_of_subset_singleton [Finite V] {S : Set V} {w : V} (h : S ⊆ {w}) : S.ncard ≤
@@ -509,8 +502,8 @@ private theorem wheel_of_leap_c1_z [Finite V] {G : SimpleGraph V}
         · exact hxY t le_rfl hwY
         · exact hxY (t - 1) (by omega) hwY
         · exact hYF w hwY h''
-  have hC1len : 6 ≤ holeLength (z :: (a :: (c1 :: Prest))) := by
-    simp only [holeLength, List.length_cons]; omega
+  have hC1len : 6 ≤ (z :: (a :: (c1 :: Prest))).length := by
+    simp only [List.length_cons]; omega
   have hax1 : a ≠ x (t - 1) := fun h => by
     have := hinj ja (by omega) (t - 1) (by omega) (haje.symm.trans h); omega
   have hzc1ne : z ≠ c1 := fun h => hzP (by rw [h]; simp)
@@ -622,7 +615,7 @@ private theorem leap_path_from_hole {G : SimpleGraph V} {z : V} {A₀ : Set V}
     rcases (hBP (k + 1) hk1).mp (by simpa [hkv]) with h | h
     · omega
     · exact hvne (by
-        rw [← hkv]; exact (getElem_of_index_eq _ h hk1 (by omega)).trans hPlast)
+        rw [← hkv]; exact (getElem_eq_of_index_eq _ h hk1 (by omega)).trans hPlast)
   have haP' : a ∉ (c1 :: Prest) := fun hm => by
     rcases hPmem a (List.mem_cons_of_mem _ hm) with h | h | h
     · exact hanext h
@@ -740,7 +733,7 @@ private theorem hat_endgame_subpath {G : SimpleGraph V} (hBerge : IsBerge G)
   obtain ⟨hilt, hiadj⟩ := hQi
   set i : ℕ := Nat.findGreatest (fun k => ∃ hk : k < S.length, G.Adj (x t) (S[k]'hk)) (S.length - 1)
   have hinex1 : i ≠ S.length - 1 := fun he => by
-    have heq : S[i]'hilt = x (t - 1) := (getElem_of_index_eq S he hilt (by omega)).trans hSlast
+    have heq : S[i]'hilt = x (t - 1) := (getElem_eq_of_index_eq S he hilt (by omega)).trans hSlast
     exact hxtx1nadj (heq ▸ hiadj)
   have hi2 : i + 2 ≤ S.length := by omega
   have hi1 : 0 < i := by omega
@@ -750,7 +743,7 @@ private theorem hat_endgame_subpath {G : SimpleGraph V} (hBerge : IsBerge G)
     · intro hadj; by_contra hne
       exact Nat.findGreatest_is_greatest (P := fun k => ∃ hk : k < S.length,
         G.Adj (x t) (S[k]'hk)) (k := k) (n := S.length - 1) (by omega) (by omega) ⟨hk, hadj⟩
-    · intro he; rw [getElem_of_index_eq S he hk hilt]; exact hiadj
+    · intro he; rw [getElem_eq_of_index_eq S he hk hilt]; exact hiadj
   have hPP : IsHoleList G (z :: x t :: S.drop i) :=
     isHoleList_cons_cons_drop hS hSint hzFnadj (hzadj (t - 1) (by omega))
       (hzadj t le_rfl) hzS hxtS hi1 hi2 huadj
@@ -769,7 +762,7 @@ private theorem hat_endgame_subpath {G : SimpleGraph V} (hBerge : IsBerge G)
     intro w hw hne hadj
     obtain ⟨k, hk, hik, hkw⟩ := hdropmem w hw
     rw [← hkw] at hadj hne
-    exact hne (getElem_of_index_eq S ((huadj k hk hik).mp hadj) hk hilt)
+    exact hne (getElem_eq_of_index_eq S ((huadj k hk hik).mp hadj) hk hilt)
   have hP'pl : pathLength (x t :: S.drop i) = S.length - i := by
     have hq := pathLength.eq_1 (x t :: S.drop i)
     simp only [List.length_cons, List.length_drop] at hq
@@ -788,8 +781,8 @@ private theorem hat_endgame_subpath {G : SimpleGraph V} (hBerge : IsBerge G)
     · exact hq
   have hP'even : Even (pathLength (x t :: S.drop i)) := by
     have hq := hBerge.even_of_isHoleList hPP
-    have hlen : holeLength (z :: x t :: S.drop i) = S.length - i + 2 := by
-      simp only [holeLength, List.length_cons, List.length_drop]
+    have hlen : (z :: x t :: S.drop i).length = S.length - i + 2 := by
+      simp only [List.length_cons, List.length_drop]
     rw [hlen] at hq
     obtain ⟨k, hk⟩ := hq
     exact ⟨k - 1, by omega⟩
@@ -801,7 +794,7 @@ private theorem hat_endgame_subpath {G : SimpleGraph V} (hBerge : IsBerge G)
       hiadj, ?_⟩
     have hadj : G.Adj (S[i]'hilt) (S[i + 1]'(by omega)) := path_adj_succ hS.1 (by omega)
     have he : S[i + 1]'(by omega) = x (t - 1) :=
-      (getElem_of_index_eq S hidx (by omega) (by omega)).trans hSlast
+      (getElem_eq_of_index_eq S hidx (by omega) (by omega)).trans hSlast
     exact (he ▸ hadj).symm
   have hP'4 : 4 ≤ pathLength (x t :: S.drop i) := by obtain ⟨k, hk⟩ := hP'even; omega
   exact ⟨i, hi1, hi2, hP', hP'int, hP'even, hP'4⟩
@@ -943,7 +936,7 @@ private theorem step2_hat_endgame [Finite V] {G : SimpleGraph V} (hG : InF7 G) {
       (fun v hv => hzFnadj v (hSint v hv))
   obtain ⟨u, huS, v, hvS, hedge⟩ :=
     exists_completeEdge_on_hat_subpath hG hd ht hFsub hS hSmem hi1 hi2 hP' hP'int hP'even hP'4
-  refine ⟨z :: S, isWheel_of_three_yEdges hCS (by simp only [holeLength, List.length_cons]; omega)
+  refine ⟨z :: S, isWheel_of_three_yEdges hCS (by simp only [List.length_cons]; omega)
     hYne hYanti ?_ ?_⟩
   · intro w hw hwY
     rcases List.mem_cons.mp hw with rfl | hq
@@ -1074,7 +1067,7 @@ private theorem hat_path_catches_triangle {G : SimpleGraph V}
     have hadj : G.Adj (P[P.length - 2]'(by omega)) (P[P.length - 2 + 1]'(by omega)) :=
       path_adj_succ hP.1 (by omega)
     have he : P[P.length - 2 + 1]'(by omega) = x (t - 1) :=
-      (getElem_of_index_eq P (by omega) (by omega) (by omega)).trans
+      (getElem_eq_of_index_eq P (by omega) (by omega) (by omega)).trans
         (getElem_last_of_getLast? hP.2.2 (by omega))
     exact (he ▸ hadj).symm
   obtain ⟨S, hS, hSint⟩ := exists_path_interior_in hFconn hhnbr hx1nbr
@@ -1117,7 +1110,7 @@ private theorem hat_path_catches_triangle {G : SimpleGraph V}
 private theorem false_of_hat_triangle_reflection [Finite V] {G : SimpleGraph V} (hF6 : InF6 G)
     {z h : V} {x : ℕ → V} {t : ℕ} {F' : Set V} {P : List V}
     (hP : IsPathFrom G P (x t) (x (t - 1))) (hCh : IsHoleList G (z :: P))
-    (hClen6 : 4 < holeLength (z :: P)) (hznext : z ≠ x t) (hznex1 : z ≠ x (t - 1))
+    (hClen6 : 4 < (z :: P).length) (hznext : z ≠ x t) (hznex1 : z ≠ x (t - 1))
     (hxtnex1 : x t ≠ x (t - 1)) (hzF'only : ∀ v ∈ F', G.Adj z v → v = x (t - 1))
     {a₁ a₂ a₃ b₁ b₂ b₃ : V} (hAeq : ({z, h, x t} : Set V) = {a₁, a₂, a₃})
     (hBF : ({b₁, b₂, b₃} : Set V) ⊆ F') (hRfl : IsReflectionOfTriangle G a₁ a₂ a₃ b₁ b₂ b₃) :
@@ -1144,7 +1137,7 @@ private theorem false_of_hat_triangle_reflection [Finite V] {G : SimpleGraph V} 
     Set.ncard_eq_three.mpr ⟨z, x t, x (t - 1), hznext, hznex1, hxtnex1, rfl⟩
   have hle := Set.ncard_le_ncard hsub (Set.toFinite _)
   have h157 := ncard_hole_inter_antihole_le_two G hF6 (z :: P) [a₁, b₂, a₃, b₁, a₂, b₃]
-    hCh hClen6 hD (by rw [holeLength_reflection]; omega)
+    hCh hClen6 hD (by simp)
   omega
 
 /-- Let `G` be in `F₇`, let `(z, A₀)` be a frame, and let `x₀, …, x_t` be a `Y`-diamond with `t ≥
@@ -1188,7 +1181,7 @@ theorem exists_wheel_of_hat [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V}
     have := hinj t le_rfl (t - 1) (by omega) hq; omega
   have hhx1nadj : ¬ G.Adj h (x (t - 1)) :=
     hhother' (x (t - 1)) (isPathFrom_ends_mem hP).2 hxtnex1.symm
-  have hClen6 : 4 < holeLength (z :: P) := by simp only [holeLength, List.length_cons]; omega
+  have hClen6 : 4 < (z :: P).length := by simp only [List.length_cons]; omega
   rcases reflection_or_two_neighbours_of_catches G hG ({z, h, x t} : Set V) htri
       ({v : V | v ∈ S.tail} ∪ {v : V | v ∈ P.tail}) hcatch with hrefl | ⟨f, hfF', hfcard⟩
   · obtain ⟨a₁, a₂, a₃, b₁, b₂, b₃, hAeq, hBF, hRfl⟩ := hrefl

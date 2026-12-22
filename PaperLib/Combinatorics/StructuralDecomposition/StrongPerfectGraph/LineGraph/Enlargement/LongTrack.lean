@@ -80,7 +80,7 @@ private theorem connected_compl_pair [Finite W] {H : SimpleGraph W}
       (fun _ h => h.1) hclosed hnobranch
     exact hnb ⟨q, hq, hqs (Or.inr (Or.inl rfl)), hqs (Or.inr (Or.inr rfl))⟩
   intro x y
-  obtain ⟨_, _, h⟩ := (reaches x x.2).trans (reaches y y.2).symm
+  obtain ⟨_, _, h⟩ := (reaches x x.property).trans (reaches y y.property).symm
   exact h
 
 /-- Let `H` be cyclically 3-connected, and let `a ≠ b` be nonadjacent and on no common branch. Then
@@ -88,7 +88,7 @@ there is a track from `a` to `b` of length at least three. -/
 theorem exists_long_track [Finite W] {H : SimpleGraph W} (hc : CyclicallyThreeConnected H)
     (a b : W) (hab : a ≠ b) (hnadj : ¬ H.Adj a b)
     (hnb : ¬ ∃ q, IsBranch H q ∧ a ∈ q ∧ b ∈ q) :
-    ∃ q, IsTrackFrom H q a b ∧ 3 ≤ trackLength q := by
+    ∃ q, IsTrackFrom H q a b ∧ 3 ≤ pathLength q := by
   classical
   have hdeg : ∀ w, 2 ≤ (H.neighborSet w).ncard := by
     obtain ⟨n, J, hJ, hs⟩ := hc
@@ -125,7 +125,7 @@ theorem exists_long_track [Finite W] {H : SimpleGraph W} (hc : CyclicallyThreeCo
   have hqab := isTrackFrom_concat (isTrackFrom_reverse hqa) hy.symm
     (by simp [hb, hab.symm])
   refine ⟨_, hqab, ?_⟩
-  simp only [trackLength, List.length_append, List.length_reverse, List.length_cons,
+  simp only [pathLength, List.length_append, List.length_reverse, List.length_cons,
     List.length_nil]
   omega
 

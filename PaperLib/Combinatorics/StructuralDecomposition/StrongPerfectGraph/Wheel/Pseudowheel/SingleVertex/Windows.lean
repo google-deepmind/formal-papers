@@ -15,9 +15,8 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.C
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompletePairEvenPath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.KiteTail
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.CompleteEdgeCount
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.EdgeParity.OnlyEndsComplete
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.EdgeParity.Combined
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Common steps for a single vertex
@@ -92,7 +91,7 @@ theorem subpath_window (G : SimpleGraph V) (X Y : Set V) (P : List V)
     intro w hw
     rcases Nat.lt_or_ge a b with hlt | hge
     · obtain ⟨k, hk, hak, hkb, hEq⟩ :=
-        (mem_interior_slice_iff hP hlt hb).mp hw
+        (mem_interior_slice_iff _ (le_of_lt hlt) hb).mp hw
       rw [← hEq]
       exact hYint k hk hak hkb
     · exfalso
@@ -213,7 +212,7 @@ theorem pseudowheel_basic_facts [Finite V] (G : SimpleGraph V) (hG : InF7 G) (X 
     omega
   have houtU : ∀ w ∈ P, w ∉ X ∪ Y := fun w hw hmem =>
     hmem.elim (hout w hw).1 (hout w hw).2
-  have h183 := completeEdge_parity_of_only_ends_complete G hG X Y hXYd
+  have h183 := even_pathLength_and_completeEdge_parity G hG X Y hXYd
     hXa hYa hcompl P p₁ pₙ hP houtU (by omega) hhead hlast hXuniq
   refine ⟨hP, hlen7, h183.1, houtU, hXuniq, hY1, hYn, ?_, ?_⟩
   · intro h1
@@ -386,7 +385,7 @@ theorem hole_from_two_neighbours (G : SimpleGraph V) (P : List V) (hP : IsPathLi
     obtain ⟨m, hm, -, -, hEq⟩ := (mem_slice_iff P (le_of_lt hlt) hb).mp hmem
     exact hvP (by rw [← hEq]; exact List.getElem_mem hm)
   · intro x hx hadjx
-    obtain ⟨m, hm, ham, hmb, hEq⟩ := (mem_interior_slice_iff hP hlt hb).mp hx
+    obtain ⟨m, hm, ham, hmb, hEq⟩ := (mem_interior_slice_iff _ (le_of_lt hlt) hb).mp hx
     exact hmid m hm ham hmb (by rw [hEq]; exact hadjx)
 
 /-- Let `P` be a path and `v ∉ P` not `Y`-complete. If `v` is adjacent to the vertex at position `t`

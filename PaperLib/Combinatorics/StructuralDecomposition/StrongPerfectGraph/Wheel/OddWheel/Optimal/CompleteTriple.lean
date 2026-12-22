@@ -59,7 +59,7 @@ private theorem walk_stays {G : SimpleGraph V} {D E : Set V}
   revert hx
   induction p with
   | nil => exact fun h => h
-  | @cons a b _ hab _ ih => exact fun ha => ih (hclosed _ ha _ b.2 hab)
+  | @cons a b _ hab _ ih => exact fun ha => ih (hclosed _ ha _ b.property hab)
 
 /-- In a connected set with two distinct vertices, every vertex has a neighbour. -/
 private theorem exists_adj_of_connected {G : SimpleGraph V} {S : Set V} (hS : ConnectedSet G S)
@@ -169,7 +169,7 @@ theorem exists_complete_triple_path [Finite V] {G : SimpleGraph V}
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hG
   have hw : IsWheel G C Y := hodd.1
   have hhole : IsHoleList G C := hw.isHoleList
-  have hn6 : 6 ≤ C.length := hw.six_le_holeLength
+  have hn6 : 6 ≤ C.length := hw.six_le_length
   have heven := even_cycCount_of_wheel hBerge hw
   obtain ⟨π, hπ2, hπ⟩ := exists_parity_function hhole heven
   have hYne : Y.Nonempty := hw.nonempty

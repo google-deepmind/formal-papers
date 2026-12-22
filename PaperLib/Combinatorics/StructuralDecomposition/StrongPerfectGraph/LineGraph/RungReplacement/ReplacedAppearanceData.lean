@@ -11,7 +11,6 @@ module
 public import PaperLib.Combinatorics.SimpleGraph.VertexCritical
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominantVertices
-public import Mathlib.Order.CompletePartialOrder
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominanceViaTriangles
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.EndCliquesNearlyComplete
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.SidesAnticomplete
@@ -74,9 +73,9 @@ open PaperLib.SimpleGraph (IsBerge)
   /-- The branch `B` runs from `c₁` to `c₂`. -/
   isTrackFrom : IsTrackFrom H B c₁ c₂
   /-- The branch `B` has odd length. -/
-  odd_trackLength : Odd (trackLength B)
+  odd_pathLength : Odd (pathLength B)
   /-- The branch `B` has length at least three. -/
-  three_le_trackLength : 3 ≤ trackLength B
+  three_le_pathLength : 3 ≤ pathLength B
 
 namespace BranchAppearance
 
@@ -98,7 +97,7 @@ theorem three_le_cliques [Finite U] [Finite V] (a : BranchAppearance G J)
     (hJ : IsKConnected J 3) : 3 ≤ a.leftClique.ncard ∧ 3 ≤ a.rightClique.ncard := by
   obtain ⟨_, hc₁, hc₂, _⟩ := branchEnds_ne_and_not_adj
     J hJ a.H a.isAppearance.isBipartiteSubdivision.1 a.B a.c₁ a.c₂ a.isBranch a.isTrackFrom
-    (by have := a.three_le_trackLength; omega)
+    (by have := a.three_le_pathLength; omega)
   exact ⟨three_le_nset_ncard G a.H a.K a.φ a.c₁ hc₁,
     three_le_nset_ncard G a.H a.K a.φ a.c₂ hc₂⟩
 
@@ -108,7 +107,7 @@ theorem cliques_disjoint [Finite U] (a : BranchAppearance G J)
     (hJ : IsKConnected J 3) : Disjoint a.leftClique a.rightClique := by
   obtain ⟨hne, _, _, hnadj⟩ := branchEnds_ne_and_not_adj
     J hJ a.H a.isAppearance.isBipartiteSubdivision.1 a.B a.c₁ a.c₂ a.isBranch a.isTrackFrom
-    (by have := a.three_le_trackLength; omega)
+    (by have := a.three_le_pathLength; omega)
   apply Set.disjoint_left.mpr
   rintro x ⟨e, he, hec, hxe⟩ ⟨f, hf, hfc, hxf⟩
   have hef : (⟨e, he⟩ : a.H.edgeSet) = ⟨f, hf⟩ :=
@@ -130,7 +129,7 @@ theorem cliques_diff_complete_subsingleton [Finite V] [Finite U]
       (a.rightClique \ {x | VertexComplete G x Y}).Subsingleton :=
   open scoped Classical in
   endCliques_not_complete_subsingleton G hG J hJ a.H a.K a.φ a.isAppearance
-    a.B a.c₁ a.c₂ a.isBranch a.isTrackFrom a.odd_trackLength a.three_le_trackLength Y hYanti hYdom
+    a.B a.c₁ a.c₂ a.isBranch a.isTrackFrom a.odd_pathLength a.three_le_pathLength Y hYanti hYdom
 
 /-- If each end clique has at most one vertex outside `X`, then the rung side and the rest of the
 new appearance are anticomplete once the vertices of `X` in the end cliques are removed. -/

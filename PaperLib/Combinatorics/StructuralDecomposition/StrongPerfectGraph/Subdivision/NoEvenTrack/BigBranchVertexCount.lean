@@ -9,12 +9,11 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.NoEvenTrackOutcomes
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchEnds
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackParity
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Counting branch-vertices with two edges in `X`
@@ -53,12 +52,12 @@ private theorem sym2_eq_of_mem_of_mem {a b : W} {e : Sym2 W}
   exact (Sym2.mem_and_mem_iff hab).mp ⟨ha, hb⟩
 
 /-- A vertex shared by two distinct edges of a nodup track lies in its interior. -/
-private theorem mem_trackInterior_of_two_edges {q : List W} (hnd : q.Nodup)
+private theorem mem_interior_of_two_edges {q : List W} (hnd : q.Nodup)
     {e f : Sym2 W} (hef : e ≠ f) (he : e ∈ trackEdges q) (hf : f ∈ trackEdges q)
-    {b : W} (hbe : b ∈ e) (hbf : b ∈ f) : b ∈ trackInterior q := by
+    {b : W} (hbe : b ∈ e) (hbf : b ∈ f) : b ∈ interior q := by
   obtain ⟨i, hi, rfl⟩ := he
   obtain ⟨j, hj, rfl⟩ := hf
-  rw [mem_trackInterior_iff]
+  rw [mem_interior_iff_exists_getElem_succ]
   rcases Sym2.mem_iff.mp hbe with h1 | h1 <;> rcases Sym2.mem_iff.mp hbf with h2 | h2
   · exfalso
     have hij : i = j := (hnd.getElem_inj_iff).mp (h1.symm.trans h2)
@@ -82,7 +81,7 @@ private theorem branch_vertex_on_edge_is_end {H : SimpleGraph W} {q : List W}
     b = b₁ ∨ b = b₂ := by
   classical
   have hbq : b ∈ q := mem_of_mem_trackEdges he hbe
-  have hbnot : b ∉ trackInterior q := fun hbin => hq.2.1 b hbin hb
+  have hbnot : b ∉ interior q := fun hbin => hq.2.1 b hbin hb
   exact mem_ends_of_mem
     hfrom.2.1 hfrom.2.2 hbq hbnot
 
@@ -102,19 +101,9 @@ private theorem head_getElem {l : List W} {a : W} (h : l.head? = some a)
   | nil => simp at h0
   | cons x t => simp only [List.head?_cons, Option.some.injEq] at h; simpa using h
 
-/-- The last element of a nonempty list equals its `getLast?` value. -/
-private theorem last_getElem {l : List W} {b : W} (h : l.getLast? = some b)
-    (h0 : 0 < l.length) : l[l.length - 1]'(by omega) = b := by
-  have hne : l ≠ [] := by intro hc; subst hc; simp at h0
-  have h1 := List.getLast?_eq_some_getLast hne
-  rw [h] at h1
-  have h2 : b = l.getLast hne := Option.some_injective _ h1
-  rw [h2]
-  exact (List.getLast_eq_getElem hne).symm
-
 /-- If every edge of `X` is at `b`, only `b` can meet two edges of `X`. -/
 private theorem big_subset_of_incident (H : SimpleGraph W) (X : Set (Sym2 W))
-    {b : W} (hX : X ⊆ incidentEdges H b) : bigBranchVertices H X ⊆ {b} := by
+    {b : W} (hX : X ⊆ H.incidenceSet b) : bigBranchVertices H X ⊆ {b} := by
   classical
   intro c hc
   by_contra hcb
@@ -132,7 +121,7 @@ private theorem big_subset_of_branch (H : SimpleGraph W) (X : Set (Sym2 W))
   obtain ⟨⟨-, hqnd, -⟩, hqint, -⟩ := hq
   intro c hc
   obtain ⟨e, he, f, hf, hef⟩ := hc.2
-  have hcint := mem_trackInterior_of_two_edges hqnd hef
+  have hcint := mem_interior_of_two_edges hqnd hef
     (hX he.2) (hX hf.2) he.1.2 hf.1.2
   exact (hqint c hcint) hc.1
 
@@ -140,9 +129,9 @@ private theorem big_subset_of_branch (H : SimpleGraph W) (X : Set (Sym2 W))
 `b₁`. -/
 private theorem edge_category_one_end (H : SimpleGraph W) (X : Set (Sym2 W))
     {q : List W} {b₁ : W}
-    (hEq : X \ trackEdges q = incidentEdges H b₁ \ trackEdges q)
+    (hEq : X \ trackEdges q = H.incidenceSet b₁ \ trackEdges q)
     {e : Sym2 W} (heX : e ∈ X) :
-    e ∈ trackEdges q ∨ (e ∈ incidentEdges H b₁ ∧ e ∉ trackEdges q) := by
+    e ∈ trackEdges q ∨ (e ∈ H.incidenceSet b₁ ∧ e ∉ trackEdges q) := by
   by_cases heq : e ∈ trackEdges q
   · exact Or.inl heq
   · right
@@ -156,7 +145,7 @@ private theorem big_subset_of_one_end [Finite W] (H : SimpleGraph W)
     (hc3 : CyclicallyThreeConnected H)
     (X : Set (Sym2 W)) (hXE : X ⊆ H.edgeSet)
     {q : List W} {b₁ b₂ : W} (hq : IsBranch H q) (hfrom : IsTrackFrom H q b₁ b₂)
-    (hEq : X \ trackEdges q = incidentEdges H b₁ \ trackEdges q) :
+    (hEq : X \ trackEdges q = H.incidenceSet b₁ \ trackEdges q) :
     bigBranchVertices H X ⊆ {b₁} := by
   classical
   obtain ⟨⟨-, hqnd, -⟩, hqint, -⟩ := id hq
@@ -168,10 +157,10 @@ private theorem big_subset_of_one_end [Finite W] (H : SimpleGraph W)
   have hfcat := edge_category_one_end H X hEq hf.2
   have honoff : ∃ eon eoff : Sym2 W,
       eon ∈ trackEdges q ∧ c ∈ eon ∧ eoff ∈ X ∧
-      c ∈ eoff ∧ eoff ∈ incidentEdges H b₁ ∧ eoff ∉ trackEdges q := by
+      c ∈ eoff ∧ eoff ∈ H.incidenceSet b₁ ∧ eoff ∉ trackEdges q := by
     rcases hecat with heB | heO <;> rcases hfcat with hfB | hfO
     · exact False.elim ((hqint c
-        (mem_trackInterior_of_two_edges hqnd hef heB hfB he.1.2 hf.1.2)) hc.1)
+        (mem_interior_of_two_edges hqnd hef heB hfB he.1.2 hf.1.2)) hc.1)
     · exact ⟨e, f, heB, he.1.2, hf.2, hf.1.2, hfO.1, hfO.2⟩
     · exact ⟨f, e, hfB, hf.1.2, he.2, he.1.2, heO.1, heO.2⟩
     · have heq : e = s(c, b₁) :=
@@ -192,7 +181,7 @@ private theorem big_subset_of_one_end [Finite W] (H : SimpleGraph W)
     apply H.mem_edgeSet.mp
     rw [← heoffEq]
     exact hXE heoffX
-  by_cases hlen : 2 ≤ trackLength q
+  by_cases hlen : 2 ≤ pathLength q
   · obtain ⟨n, J, hJ, hsub⟩ := hc3
     obtain ⟨-, -, -, hnotadj⟩ := branchEnds_ne_and_not_adj J hJ H hsub q b₁ b₂ hq hfrom hlen
     exact hnotadj hadj
@@ -200,12 +189,12 @@ private theorem big_subset_of_one_end [Finite W] (H : SimpleGraph W)
       obtain ⟨i, hi, -⟩ := heon
       omega
     have hq2 : q.length = 2 := by
-      simp only [trackLength] at hlen
+      simp only [pathLength] at hlen
       omega
     have heonEq := trackEdges_of_length_two hq2 heon
     have h0 : q[0]'(by omega) = b₁ := head_getElem hfrom.2.1 (by omega)
     have h1 : q[1]'(by omega) = b₂ := by
-      have hl := last_getElem hfrom.2.2 (by omega)
+      have hl := getElem_last_of_getLast? hfrom.2.2 (by omega)
       exact (getElem_eq_of_index_eq q
         (by omega : 1 = q.length - 1) (by omega) (by omega)).trans hl
     rw [h0, h1, ← heoffEq] at heonEq
@@ -216,10 +205,10 @@ or at `b₁` or `b₂`. -/
 private theorem edge_category_both_ends (H : SimpleGraph W) (X : Set (Sym2 W))
     {q : List W} {b₁ b₂ : W}
     (hEq : X \ trackEdges q =
-      (incidentEdges H b₁ ∪ incidentEdges H b₂) \ trackEdges q)
+      (H.incidenceSet b₁ ∪ H.incidenceSet b₂) \ trackEdges q)
     {e : Sym2 W} (heX : e ∈ X) :
     e ∈ trackEdges q ∨
-      ((e ∈ incidentEdges H b₁ ∨ e ∈ incidentEdges H b₂) ∧ e ∉ trackEdges q) := by
+      ((e ∈ H.incidenceSet b₁ ∨ e ∈ H.incidenceSet b₂) ∧ e ∉ trackEdges q) := by
   by_cases heq : e ∈ trackEdges q
   · exact Or.inl heq
   · right
@@ -232,19 +221,19 @@ ends can meet two edges of `X`. -/
 private theorem big_subset_of_both_ends (H : SimpleGraph W) (hbip : H.IsBipartite)
     (X : Set (Sym2 W)) {q : List W} {b₁ b₂ : W}
     (hq : IsBranch H q) (hfrom : IsTrackFrom H q b₁ b₂)
-    (hodd : Odd (trackLength q))
+    (hodd : Odd (pathLength q))
     (hEq : X \ trackEdges q =
-      (incidentEdges H b₁ ∪ incidentEdges H b₂) \ trackEdges q) :
+      (H.incidenceSet b₁ ∪ H.incidenceSet b₂) \ trackEdges q) :
     bigBranchVertices H X ⊆ {b₁, b₂} := by
   classical
   obtain ⟨col⟩ :=
     exists_boolColoring_of_isBipartite
         hbip
-  have hnotEven : ¬ Even (trackLength q) := Nat.not_even_iff_odd.mpr hodd
+  have hnotEven : ¬ Even (pathLength q) := Nat.not_even_iff_odd.mpr hodd
   have hcolne : col b₁ ≠ col b₂ := by
     intro hsame
     exact hnotEven
-      ((even_trackLength_iff col
+      ((even_pathLength_iff col
           hfrom).mpr hsame)
   intro c hc
   by_contra hcends
@@ -252,13 +241,13 @@ private theorem big_subset_of_both_ends (H : SimpleGraph W) (hbip : H.IsBipartit
   obtain ⟨e, he, f, hf, hef⟩ := hc.2
   have hecat := edge_category_both_ends H X hEq he.2
   have hfcat := edge_category_both_ends H X hEq hf.2
-  have heoff : (e ∈ incidentEdges H b₁ ∨ e ∈ incidentEdges H b₂) := by
+  have heoff : (e ∈ H.incidenceSet b₁ ∨ e ∈ H.incidenceSet b₂) := by
     rcases hecat with heB | heO
     · rcases branch_vertex_on_edge_is_end hq hfrom hc.1 heB he.1.2 with h | h
       · exact False.elim (hcne.1 h)
       · exact False.elim (hcne.2 h)
     · exact heO.1
-  have hfoff : (f ∈ incidentEdges H b₁ ∨ f ∈ incidentEdges H b₂) := by
+  have hfoff : (f ∈ H.incidenceSet b₁ ∨ f ∈ H.incidenceSet b₂) := by
     rcases hfcat with hfB | hfO
     · rcases branch_vertex_on_edge_is_end hq hfrom hc.1 hfB hf.1.2 with h | h
       · exact False.elim (hcne.1 h)
@@ -337,9 +326,9 @@ theorem noEvenTrackFinalOutcome_of_noEvenTrackOutcome [Finite W] (H : SimpleGrap
       obtain ⟨col⟩ :=
         exists_boolColoring_of_isBipartite
             hbip
-      have hnotEven : ¬ Even (trackLength q) := Nat.not_even_iff_odd.mpr hodd
+      have hnotEven : ¬ Even (pathLength q) := Nat.not_even_iff_odd.mpr hodd
       have hcolne : col b₁ ≠ col b₂ := fun hsame => hnotEven
-        ((even_trackLength_iff col
+        ((even_pathLength_iff col
             hfrom).mpr hsame)
       exact fun heq => hcolne (congrArg col heq)
     have hcard := Set.ncard_le_ncard hsub (Set.toFinite _)

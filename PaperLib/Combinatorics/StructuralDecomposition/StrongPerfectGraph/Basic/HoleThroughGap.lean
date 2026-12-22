@@ -80,7 +80,7 @@ theorem exists_hole_through_gap
       G.Adj x (P[a]'(by omega)) ∧ G.Adj x (P[b]'hblen) ∧
       (∀ (k : ℕ) (hk : k < P.length), a < k → k < b → ¬ G.Adj x (P[k]'hk)) ∧
       IsHoleList G (x :: (P.drop a).take (b - a + 1)) ∧
-      holeLength (x :: (P.drop a).take (b - a + 1)) = (b - a) + 2 := by
+      (x :: (P.drop a).take (b - a + 1)).length = (b - a) + 2 := by
   classical
   -- `a` is the last neighbour of `x` on `P` before position `i`
   obtain ⟨a, ha, hxa', hamax⟩ :=
@@ -130,9 +130,9 @@ theorem exists_hole_through_gap
       exact hxP (hkx ▸ List.getElem_mem hk)
     · intro y hy
       obtain ⟨k, hk, h1, h2, rfl⟩ :=
-        (mem_interior_slice_iff hP (by omega) hblen).mp hy
+        (mem_interior_slice_iff _ (by omega) hblen).mp hy
       exact hnone k hk h1 h2
-  · rw [holeLength_cons x hsne, pathLength.eq_1,
+  · rw [length_cons_eq_pathLength_add_two x hsne, pathLength.eq_1,
       length_slice P (show a ≤ a + 1 + Nat.find hex by omega) hblen]
     omega
 

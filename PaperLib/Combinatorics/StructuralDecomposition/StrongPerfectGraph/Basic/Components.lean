@@ -10,7 +10,6 @@ module
 
 public import PaperLib.Combinatorics.SimpleGraph.VertexCritical
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
-public import Mathlib.Order.CompletePartialOrder
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import Mathlib.Tactic.TypeStar
 
@@ -42,7 +41,7 @@ namespace PaperLib.PerfectGraph
 private theorem connectedSet_singleton {V : Type*} (G : SimpleGraph V) (v : V) :
     ConnectedSet G ({v} : Set V) := by
   intro a b
-  exact (Subtype.ext (a.2.trans b.2.symm) ▸ SimpleGraph.Reachable.refl a)
+  exact (Subtype.ext (a.property.trans b.property.symm) ▸ SimpleGraph.Reachable.refl a)
 
 /-- Two components that are *linked* (they meet, or there is an edge between them)
 coincide: their union is a connected subset of `A` containing each of them, so
@@ -124,14 +123,14 @@ theorem exists_two_isComponent {V : Type*} [Finite V] (G : SimpleGraph V) {A : S
   simp only [ConnectedSet, SimpleGraph.Preconnected] at hcon
   push Not at hcon
   obtain ⟨u, v, huv⟩ := hcon
-  obtain ⟨P, hP, huP⟩ := exists_isComponent_mem G A u.2
-  obtain ⟨Q, hQ, hvQ⟩ := exists_isComponent_mem G A v.2
+  obtain ⟨P, hP, huP⟩ := exists_isComponent_mem G A u.property
+  obtain ⟨Q, hQ, hvQ⟩ := exists_isComponent_mem G A v.property
   refine ⟨P, Q, hP, hQ, ?_⟩
   rintro rfl
   -- if the two components coincided, the walk inside them would lift to `A`
   refine huv ?_
   obtain ⟨w⟩ := hP.2.1 ⟨(u : V), huP⟩ ⟨(v : V), hvQ⟩
   exact ⟨SimpleGraph.Walk.map
-    (⟨fun z => ⟨z.1, hP.1 z.2⟩, fun {_ _} hab => hab⟩ : (G.induce P) →g (G.induce A)) w⟩
+    (⟨fun z => ⟨z.val, hP.1 z.property⟩, fun {_ _} hab => hab⟩ : (G.induce P) →g (G.induce A)) w⟩
 
 end PaperLib.PerfectGraph

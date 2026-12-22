@@ -57,13 +57,13 @@ private theorem rung_adj_P (h : StarBranchContext G m J n H K φ N F P p₁ p₂
     y = lastRungVertex φ S₂ hS₂.isTrackList hlen₂ ∧ u = p₁ := by
   classical
   obtain ⟨e, he, heS, rfl⟩ := (mem_trackRung_iff φ hS₂.isTrackList).mp hy
-  have hyK : (φ ⟨e, he⟩ : V) ∈ K := (φ ⟨e, he⟩).2
+  have hyK : (φ ⟨e, he⟩ : V) ∈ K := (φ ⟨e, he⟩).property
   rcases edges_of_disjoint h (star_disjoint_branch h hcq) u hu _ hyK hadj.symm with hh | hh
   · refine ⟨?_, hh.1⟩
     -- the edge lies in the star at `c`, hence contains `c`, hence is the last edge
-    have hstar : (φ ⟨e, he⟩ : V) ∈ edgeImage φ (incidentEdges H c) := by
+    have hstar : (φ ⟨e, he⟩ : V) ∈ edgeImage φ (H.incidenceSet c) := by
       rw [← StarBranchContext.star_eq h c]; exact hh.2
-    have hce : e ∈ incidentEdges H c := (image_mem_iff (φ := φ) he).mp hstar
+    have hce : e ∈ H.incidenceSet c := (image_mem_iff (φ := φ) he).mp hstar
     have := edge_eq_lastTrackEdge hS₂ hlen₂ heS hce.2
     exact congrArg (fun t : H.edgeSet => (φ t : V)) (Subtype.ext this)
   · exfalso
@@ -181,7 +181,7 @@ theorem exists_star_extension_strong
           x ∉ A ∧ u = (φ ⟨s(c, x), hx⟩ : V)) ∧
       (∀ u ∈ Q₀, u ∈ Q) := by
   classical
-  have hp₁Q₀ : p₁ ∈ Q₀ := mem_of_head?_eq_some hQ₀.head?_eq
+  have hp₁Q₀ : p₁ ∈ Q₀ := List.mem_of_mem_head? hQ₀.head?_eq
   have hQ₀K : ∀ u ∈ Q₀, u ∉ K := fun u hu => mem_P_not_mem_K h (hQ₀P u hu)
   have hrungK : ∀ y ∈ trackRung φ S₂ hS₂.isTrackList, y ∈ K := trackRung_subset_K φ S₂
       hS₂.isTrackList
@@ -197,7 +197,7 @@ theorem exists_star_extension_strong
   · -- a genuinely new star vertex is needed
     obtain ⟨x, hx, hax, hxA⟩ := hstar
     set a : V := (φ ⟨s(c, x), hx⟩ : V) with ha
-    have haK : a ∈ K := (φ ⟨s(c, x), hx⟩).2
+    have haK : a ∈ K := (φ ⟨s(c, x), hx⟩).property
     have hxS₂ : x ∉ S₂ := by
       intro hmem
       apply hcase

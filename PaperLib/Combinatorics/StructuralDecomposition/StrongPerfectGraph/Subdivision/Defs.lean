@@ -8,7 +8,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Bipartite
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 import Mathlib.Logic.Equiv.PartialEquiv
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.Tactic.IntervalCases
@@ -19,7 +19,8 @@ import Mathlib.Tactic.TypeStar
 
 This file sets up the language for the graph `H` whose line graph appears inside a Berge graph. A
 track is a path of `H` as a subgraph, not necessarily induced, so `H` may have more edges among the
-vertices of a track. A track is represented by the list of its vertices in order. A branch-vertex
+vertices of a track. A track is represented by the list of its vertices in order. Its length and its
+internal vertices are `pathLength` and `interior` from `Basic/Defs.lean`. A branch-vertex
 has degree at least three, and a branch is a maximal track whose internal vertices are not
 branch-vertices. A subdivision of `J` replaces each edge of `J` by a track between the same ends,
 with the tracks disjoint except at their ends. The file also defines `k`-connectivity, cyclic
@@ -28,13 +29,10 @@ with the tracks disjoint except at their ends. The file also defines `k`-connect
 ## Main definitions
 
 * `IsTrackList`: a list of vertices that forms a track
-* `trackLength`: the number of edges of a track
 * `trackEdges`: the edges of a track
-* `trackInterior`: the internal vertices of a track
 * `IsTrackFrom`: a track with given ends
 * `branchVertices`: vertices of degree at least three
 * `IsBranch`: branches
-* `incidentEdges`: the edges at a vertex
 * `IsSubdivisionWith`: `H` is a subdivision of `J` with given branch map and tracks
 * `IsSubdivision`: subdivisions
 * `IsBranchExtension`: a graph with one new track added between two old vertices
@@ -62,16 +60,10 @@ are adjacent in `H`. Other pairs of entries may also be adjacent, since a track 
 @[expose] def IsTrackList {W : Type*} (H : SimpleGraph W) (q : List W) : Prop :=
   q ≠ [] ∧ q.Nodup ∧ ∀ i : ℕ, (h : i + 1 < q.length) → H.Adj q[i] q[i + 1]
 
-/-- The length of a track, which is its number of edges: one less than its number of vertices. -/
-@[expose] def trackLength {W : Type*} (q : List W) : ℕ := q.length - 1
-
 /-- The edges of the track `q`: the pairs of consecutive entries. An edge of `H` that joins two
 entries that are not consecutive is not an edge of the track. -/
 @[expose] def trackEdges {W : Type*} (q : List W) : Set (Sym2 W) :=
   {e : Sym2 W | ∃ i : ℕ, ∃ _h : i + 1 < q.length, e = s(q[i], q[i + 1])}
-
-/-- The internal vertices of a track: the list with its first and last entries removed. -/
-@[expose] def trackInterior {W : Type*} (q : List W) : List W := q.tail.dropLast
 
 /-- The list `q` is a track of `H` whose first vertex is `u` and whose last vertex is `v`. A track
 with one vertex has both ends equal to it. -/
@@ -146,15 +138,11 @@ with this property. Maximality compares subgraphs, so any such track that contai
 vertices of `q` has the same edges as `q`. -/
 @[expose] def IsBranch {W : Type*} (H : SimpleGraph W) (q : List W) : Prop :=
   IsTrackList H q ∧
-    (∀ v ∈ trackInterior q, v ∉ branchVertices H) ∧
+    (∀ v ∈ interior q, v ∉ branchVertices H) ∧
     (∀ q' : List W, IsTrackList H q' →
-      (∀ v ∈ trackInterior q', v ∉ branchVertices H) →
+      (∀ v ∈ interior q', v ∉ branchVertices H) →
       trackEdges q ⊆ trackEdges q' → (∀ v ∈ q, v ∈ q') →
       trackEdges q' = trackEdges q)
-
-/-- The set of edges of `H` incident with the vertex `v`. -/
-@[expose] def incidentEdges {W : Type*} (H : SimpleGraph W) (v : W) : Set (Sym2 W) :=
-  {e ∈ H.edgeSet | v ∈ e}
 
 /-- The graph `H` is a subdivision of `J` with branch map `ι` and tracks `T`. The map `ι` from
 the vertices of `J` to those of `H` is injective and, for each edge `uv` of `J`, `T u v` is a track
@@ -168,16 +156,16 @@ structure IsSubdivisionWith {U W : Type*} (J : SimpleGraph U) (H : SimpleGraph W
   /-- Each edge `uv` of `J` becomes a track from `ι u` to `ι v`. -/
   track : ∀ u v : U, J.Adj u v → IsTrackFrom H (T u v) (ι u) (ι v)
   /-- Each track has at least one edge. -/
-  len : ∀ u v : U, J.Adj u v → 1 ≤ trackLength (T u v)
+  len : ∀ u v : U, J.Adj u v → 1 ≤ pathLength (T u v)
   /-- The track for `vu` is the reverse of the track for `uv`. -/
   rev : ∀ u v : U, J.Adj u v → T v u = (T u v).reverse
   /-- An internal vertex of one track lies on no track of another edge. -/
   disj : ∀ u v u' v' : U, J.Adj u v → J.Adj u' v' → s(u, v) ≠ s(u', v') →
-    ∀ w ∈ trackInterior (T u v), w ∉ T u' v'
+    ∀ w ∈ interior (T u v), w ∉ T u' v'
   /-- The internal vertices of the tracks are not branch-vertices. -/
-  new : ∀ u v : U, J.Adj u v → ∀ w ∈ trackInterior (T u v), w ∉ Set.range ι
+  new : ∀ u v : U, J.Adj u v → ∀ w ∈ interior (T u v), w ∉ Set.range ι
   /-- Every vertex of `H` is a branch-vertex or an internal vertex of a track. -/
-  cover : ∀ w : W, (∃ u : U, w = ι u) ∨ ∃ u v : U, J.Adj u v ∧ w ∈ trackInterior (T u v)
+  cover : ∀ w : W, (∃ u : U, w = ι u) ∨ ∃ u v : U, J.Adj u v ∧ w ∈ interior (T u v)
   /-- The edges of `H` are exactly the edges of the tracks. -/
   edges : H.edgeSet = ⋃ (u : U) (v : U) (_ : J.Adj u v), trackEdges (T u v)
 
@@ -200,9 +188,9 @@ structure IsBranchExtension {W Z : Type*} (H : SimpleGraph W) (c₁ c₂ : W)
   /-- The new track has at least one edge. -/
   length : 2 ≤ q.length
   /-- The internal vertices of the new track are new. -/
-  notMem_range : ∀ x ∈ trackInterior q, x ∉ Set.range ρ
+  notMem_range : ∀ x ∈ interior q, x ∉ Set.range ρ
   /-- Every vertex of `D` is old or internal to the new track. -/
-  cover : ∀ x, x ∈ Set.range ρ ∨ x ∈ trackInterior q
+  cover : ∀ x, x ∈ Set.range ρ ∨ x ∈ interior q
   /-- The edges of `D` are the old edges and the edges of the new track. -/
   edges : D.edgeSet = Sym2.map ρ '' H.edgeSet ∪ trackEdges q
 
@@ -241,12 +229,12 @@ theorem IsKConnected.connected_induce_compl {W : Type*} [Finite W] {H : SimpleGr
 /-- The vertices `u` and `v` have the same biparity in `H`: every track of `H` from `u` to `v` has
 even length. -/
 @[expose] def SameBiparity {W : Type*} (H : SimpleGraph W) (u v : W) : Prop :=
-  ∀ q : List W, IsTrackFrom H q u v → Even (trackLength q)
+  ∀ q : List W, IsTrackFrom H q u v → Even (pathLength q)
 
 /-- The vertices `u` and `v` have different biparity in `H`: every track of `H` from `u` to `v` has
 odd length. -/
 @[expose] def DifferentBiparity {W : Type*} (H : SimpleGraph W) (u v : W) : Prop :=
-  ∀ q : List W, IsTrackFrom H q u v → Odd (trackLength q)
+  ∀ q : List W, IsTrackFrom H q u v → Odd (pathLength q)
 
 /-- The edges `e` and `f` are disjoint: they have no end in common. -/
 @[expose] def DisjointEdges {W : Type*} (e f : Sym2 W) : Prop :=
@@ -284,9 +272,9 @@ example : DifferentBiparity (⊤ : SimpleGraph (Fin 2)) 0 1 ∧
 /-- Every graph is a subdivision of itself: each edge `uv` is the track `u, v`. -/
 private theorem isSubdivision_self {U : Type*} (J : SimpleGraph U) : IsSubdivision J J := by
   refine ⟨id, fun u v => [u, v], Function.injective_id, fun u v h => ⟨⟨by simp, ?_, ?_⟩, rfl, rfl⟩,
-    fun u v _ => by simp [trackLength], fun u v _ => rfl, fun u v u' v' _ _ _ w hw => by
-      simp [trackInterior] at hw,
-    fun u v _ w hw => by simp [trackInterior] at hw, fun w => Or.inl ⟨w, rfl⟩, ?_⟩
+    fun u v _ => by simp [pathLength], fun u v _ => rfl, fun u v u' v' _ _ _ w hw => by
+      simp [interior] at hw,
+    fun u v _ w hw => by simp [interior] at hw, fun w => Or.inl ⟨w, rfl⟩, ?_⟩
   · simpa using h.ne
   · intro i hi
     simp only [List.length_cons, List.length_nil] at hi
@@ -294,7 +282,7 @@ private theorem isSubdivision_self {U : Type*} (J : SimpleGraph U) : IsSubdivisi
     exact h
   · ext e
     induction e using Sym2.ind with
-    | h a b =>
+    | mk a b =>
       simp only [SimpleGraph.mem_edgeSet, Set.mem_iUnion, trackEdges, Set.mem_ofPred_eq,
         List.length_cons, List.length_nil]
       constructor
@@ -330,7 +318,7 @@ example : IsBipartiteSubdivision (⊤ : SimpleGraph (Fin 2)) (⊤ : SimpleGraph 
 /-- In the complete graph on two vertices, the edge `0, 1` is a branch: it has no interior, and
 every track contains only this edge. -/
 example : IsBranch (⊤ : SimpleGraph (Fin 2)) [0, 1] := by
-  refine ⟨⟨by simp, by decide, fun i h => ?_⟩, by simp [trackInterior], fun q' hq' _ hsub _ => ?_⟩
+  refine ⟨⟨by simp, by decide, fun i h => ?_⟩, by simp [interior], fun q' hq' _ hsub _ => ?_⟩
   · obtain rfl : i = 0 := by simp only [List.length_cons, List.length_nil] at h; omega
     decide +revert
   · refine Set.Subset.antisymm (fun e ⟨i, hi, he⟩ => ⟨0, by simp, ?_⟩) hsub

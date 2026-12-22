@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
 
@@ -38,9 +39,9 @@ namespace PaperLib.PerfectGraph
 theorem bipartite_of_parity {W Z : Type*} {H : SimpleGraph W} {D : SimpleGraph Z}
     {a b : W} {rho : W → Z} {p : List Z}
     (hext : IsBranchExtension H a b D rho p) (col : H.Coloring Bool)
-    (hpar : Even (trackLength p) ↔ col a = col b) : D.IsBipartite := by
+    (hpar : Even (pathLength p) ↔ col a = col b) : D.IsBipartite := by
   classical
-  rw [trackLength] at hpar
+  rw [pathLength] at hpar
   obtain ⟨⟨-, hnd, -⟩, -, hlast⟩ := hext.track
   let color : Z → Bool := fun v =>
     if h : ∃ u, rho u = v then col h.choose
@@ -58,8 +59,8 @@ theorem bipartite_of_parity {W Z : Type*} {H : SimpleGraph W} {D : SimpleGraph Z
     · obtain ⟨u, hu⟩ := hr
       have hiends : i = 0 ∨ i = p.length - 1 := by
         by_contra hn
-        have hint : p[i] ∈ trackInterior p := by
-          apply (mem_trackInterior_iff p _).mpr
+        have hint : p[i] ∈ interior p := by
+          apply (mem_interior_iff_exists_getElem_succ p _).mpr
           exact ⟨i - 1, by omega, getElem_eq_of_index_eq p (by omega) _ _⟩
         exact hext.notMem_range _ hint ⟨u, hu⟩
       rcases hiends with rfl | rfl

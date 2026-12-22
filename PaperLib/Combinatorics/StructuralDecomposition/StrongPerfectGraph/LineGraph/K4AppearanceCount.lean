@@ -38,12 +38,6 @@ namespace PaperLib.PerfectGraph
 
 /-! ### The edge set of a track -/
 
-/-- Every edge of a track of `H` is an edge of `H`. -/
-private theorem trackEdges_subset_edgeSet {W : Type*} {H : SimpleGraph W} {q : List W}
-    (hq : IsTrackList H q) : trackEdges q ⊆ H.edgeSet := by
-  rintro e ⟨i, hi, rfl⟩
-  exact (SimpleGraph.mem_edgeSet _).mpr (hq.adj i hi)
-
 /-- The edges of a track, enumerated by their position along it. -/
 private theorem trackEdges_eq_range {W : Type*} (q : List W) :
     trackEdges q = Set.range (fun i : Fin (q.length - 1) =>
@@ -56,11 +50,11 @@ private theorem trackEdges_eq_range {W : Type*} (q : List W) :
     have hi := i.isLt
     exact ⟨i.val, by omega, rfl⟩
 
-/-- **A track has exactly `trackLength q` edges.**  The enumeration above is injective because
+/-- **A track has exactly `pathLength q` edges.**  The enumeration above is injective because
 the vertices of a track are distinct: `s(q[i], q[i+1]) = s(q[j], q[j+1])` forces either
 `i = j`, or `i = j + 1` and `i + 1 = j`, which is absurd. -/
 theorem trackEdges_ncard {W : Type*} (q : List W) (hnd : q.Nodup) :
-    (trackEdges q).ncard = trackLength q := by
+    (trackEdges q).ncard = pathLength q := by
   classical
   have hinj : Function.Injective (fun i : Fin (q.length - 1) =>
       s(q[i.val]'(by have := i.isLt; omega), q[i.val + 1]'(by have := i.isLt; omega))) := by
@@ -73,7 +67,7 @@ theorem trackEdges_ncard {W : Type*} (q : List W) (hnd : q.Nodup) :
       exact Fin.val_injective (by omega)
   rw [trackEdges_eq_range q, ← Set.image_univ, Set.ncard_image_of_injective _ hinj,
     Set.ncard_univ]
-  simp [trackLength]
+  simp [pathLength]
 
 /-! ### Six pairwise disjoint sets inside one finite set -/
 
@@ -141,11 +135,11 @@ private theorem eight_le_edgeSet_ncard {n : ℕ} {H : SimpleGraph (Fin n)}
   have hlen2 : ∀ u v : Fin 4, u ≠ v → 2 ≤ (T u v).length := by
     intro u v huv
     have := hlen u v (hA u v huv)
-    simp only [trackLength] at this
+    simp only [pathLength] at this
     omega
   -- **Parity.**  The 2-colouring alternates along `T u v`, whose ends are `ι u` and `ι v`.
   have hpar : ∀ u v : Fin 4, u ≠ v →
-      trackLength (T u v) % 2 = ((col (ι u) : ℕ) + (col (ι v) : ℕ)) % 2 := by
+      pathLength (T u v) % 2 = ((col (ι u) : ℕ) + (col (ι v) : ℕ)) % 2 := by
     intro u v huv
     have ht := htrack u v (hA u v huv)
     have h2 := hlen2 u v huv
@@ -153,11 +147,11 @@ private theorem eight_le_edgeSet_ncard {n : ℕ} {H : SimpleGraph (Fin n)}
     rw [track_getLast ht (by omega), track_head ht (by omega)] at hc
     have b1 := (col (ι u)).isLt
     have b2 := (col (ι v)).isLt
-    simp only [trackLength]
+    simp only [pathLength]
     omega
   -- **The arithmetic.**  Four even triangle sums, each `≥ 4`, counting each edge twice.
-  have key : 8 ≤ trackLength (T 0 1) + trackLength (T 0 2) + trackLength (T 0 3)
-      + trackLength (T 1 2) + trackLength (T 1 3) + trackLength (T 2 3) := by
+  have key : 8 ≤ pathLength (T 0 1) + pathLength (T 0 2) + pathLength (T 0 3)
+      + pathLength (T 1 2) + pathLength (T 1 3) + pathLength (T 2 3) := by
     apply six_lengths_at_least_eight
     · exact hlen 0 1 (hA 0 1 (by decide))
     · exact hlen 0 2 (hA 0 2 (by decide))
@@ -171,11 +165,11 @@ private theorem eight_le_edgeSet_ncard {n : ℕ} {H : SimpleGraph (Fin n)}
     · exact hpar 1 2 (by decide)
     · exact hpar 1 3 (by decide)
     · exact hpar 2 3 (by decide)
-  -- Each track's edge set sits inside `E(H)` and has exactly `trackLength` elements.
+  -- Each track's edge set sits inside `E(H)` and has exactly `pathLength` elements.
   have hsubset : ∀ u v : Fin 4, u ≠ v → trackEdges (T u v) ⊆ H.edgeSet := fun u v huv =>
     trackEdges_subset_edgeSet (htrack u v (hA u v huv)).1
   have hcard : ∀ u v : Fin 4, u ≠ v →
-      (trackEdges (T u v)).ncard = trackLength (T u v) := fun u v huv =>
+      (trackEdges (T u v)).ncard = pathLength (T u v) := fun u v huv =>
     trackEdges_ncard (T u v) (htrack u v (hA u v huv)).1.2.1
   -- Distinct edges of `K₄` carry tracks with disjoint edge sets.
   have hdisj : ∀ u v u' v' : Fin 4, u ≠ v → u' ≠ v' → s(u, v) ≠ s(u', v') →

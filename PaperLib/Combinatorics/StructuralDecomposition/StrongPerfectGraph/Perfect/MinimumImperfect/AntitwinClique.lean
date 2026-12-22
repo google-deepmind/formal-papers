@@ -12,9 +12,7 @@ public import PaperLib.Combinatorics.SimpleGraph.Chordal.Defs
 import PaperLib.Combinatorics.HereditaryGraph.ChiBounded
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.CliqueNumber
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.MinimumImperfect.NotColourable
-import Mathlib.Order.CompletePartialOrder
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A maximal clique beside an antitwin pair
@@ -76,7 +74,7 @@ private theorem cliqueNum_compl_eq_of_stable {W : Type*} [Finite W] {K : SimpleG
   have hTcolor : (K.induce T).Colorable 1 := by
     refine ⟨SimpleGraph.Coloring.mk (fun _ => (0 : Fin 1)) ?_⟩
     intro a b hab
-    exact (hTstable a a.2 b b.2 (K.ne_of_adj hab) hab).elim
+    exact (hTstable a a.property b b.property (K.ne_of_adj hab) hab).elim
   have hle : (K.induce Tᶜ).cliqueNum ≤ ω := K.cliqueNum_induce_le Tᶜ
   have hnotlow : ¬ (K.induce Tᶜ).Colorable (ω - 1) := by
     intro hlow
@@ -110,13 +108,13 @@ private theorem cliqueNum_induce_compl_colorClass_le {W : Type*} {K : SimpleGrap
         apply hz
         exact Or.inr (by simp [hzv])
       simpa [Xv] using hzv
-    let liftY : Y → Xv := fun z => ⟨z.1, hYXv z.2⟩
+    let liftY : Y → Xv := fun z => ⟨z.val, hYXv z.property⟩
     let cy : (K.induce Y).Coloring C₀ := SimpleGraph.Coloring.mk
       (fun z => ⟨c (liftY z), by
         intro heq
-        apply z.2
+        apply z.property
         apply Or.inl
-        exact ⟨hYXv z.2, heq⟩⟩)
+        exact ⟨hYXv z.property, heq⟩⟩)
       (by
         intro a b hab heq
         apply c.valid (show (K.induce Xv).Adj (liftY a) (liftY b) from hab)

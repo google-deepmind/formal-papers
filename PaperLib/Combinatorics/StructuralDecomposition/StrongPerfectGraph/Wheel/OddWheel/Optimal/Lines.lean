@@ -18,7 +18,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.C
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.OppositeNeighbours
 import Mathlib.Tactic.Polynomial.Basic
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Lines of the rim
@@ -417,10 +416,10 @@ private theorem segEdge_iff_inSeg {kS LS m : ℕ} (hLS : LS + 1 ≤ C.length) :
   · rintro ⟨s, hs, he⟩
     exact ⟨⟨s, by omega, he⟩, ⟨s + 1, by omega, by
       rw [show kS + (s + 1) = (kS + s) + 1 from by omega]
-      exact add_mod_congr he 1⟩⟩
+      exact Nat.add_mod_eq_add_mod_right 1 he⟩⟩
   · rintro ⟨⟨s, hs, he⟩, ⟨s', hs', he'⟩⟩
     refine ⟨s, ?_, he⟩
-    have h1 : (kS + s + 1) % C.length = (m + 1) % C.length := add_mod_congr he 1
+    have h1 : (kS + s + 1) % C.length = (m + 1) % C.length := Nat.add_mod_eq_add_mod_right 1 he
     have h2 : (kS + s') % C.length = (kS + s + 1) % C.length := he'.trans h1.symm
     have h3 : (kS + s') % C.length = (kS + (s + 1)) % C.length := h2
     have hcancel : s' % C.length = (s + 1) % C.length := Nat.ModEq.add_left_cancel' kS h3
@@ -442,7 +441,7 @@ private theorem not_cycVert_of_inSeg_right {kS LS m : ℕ}
   obtain ⟨s, hs, he⟩ := h1
   have hstep : (kS + (s + 1)) % C.length = (m + 1) % C.length := by
     rw [show kS + (s + 1) = (kS + s) + 1 from by omega]
-    exact add_mod_congr he 1
+    exact Nat.add_mod_eq_add_mod_right 1 he
   have hsLS : s + 1 = LS := by
     by_contra hcon
     exact h2 ⟨s + 1, by omega, hstep⟩
@@ -469,7 +468,7 @@ private theorem not_cycVert_of_inSeg_left (hn : 0 < C.length) {kS LS m : ℕ}
   refine hprevS ((cycVert_congr ?_).mpr hcv)
   have he0 : kS % C.length = (m + 1) % C.length := by simpa using he
   have hstep : (kS + (C.length - 1)) % C.length = (m + 1 + (C.length - 1)) % C.length :=
-    add_mod_congr he0 (C.length - 1)
+    Nat.add_mod_eq_add_mod_right (C.length - 1) he0
   rw [hstep, show m + 1 + (C.length - 1) = m + C.length from by omega, Nat.add_mod_right]
 
 /-- Position `j` of the hole `H = v-p-L-q-v` (whose length is `M + 2`, with `v` last) lies on
@@ -667,7 +666,7 @@ private theorem exists_odd_line
       CycVert G Y C m ∧ CycVert G Y C (m + 1) := by
     rintro m ⟨s, hs, hm⟩
     refine ⟨(cycVert_congr hm).mp (hallS s (by omega)), ?_⟩
-    refine (cycVert_congr (add_mod_congr hm 1)).mp ?_
+    refine (cycVert_congr (Nat.add_mod_eq_add_mod_right 1 hm)).mp ?_
     rw [show kS + s + 1 = kS + (s + 1) from by omega]
     exact hallS (s + 1) (by omega)
   have hM2 : 2 ≤ M := by
@@ -781,12 +780,12 @@ private theorem even_yEdges_on_line [Finite V]
     {c M : ℕ} (hM2 : 2 ≤ M) (hMn : M + 2 ≤ C.length)
     (hNc : Nbr G C v c) (hNcM : Nbr G C v (c + M))
     (hLadjv : ∀ x ∈ (C.rotate c).take (M + 1), G.Adj x v ↔
-      (x = C[(c + M) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_holeLength; omega)) ∨
-        x = C[c % C.length]'(Nat.mod_lt _ (by have := hw.six_le_holeLength; omega)))) :
+      (x = C[(c + M) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_length; omega)) ∨
+        x = C[c % C.length]'(Nat.mod_lt _ (by have := hw.six_le_length; omega)))) :
     Even (∑ t ∈ Finset.Ico c (c + M), (if CycEdge G Y C t then 1 else 0)) := by
   classical
   have hhole : IsHoleList G C := hw.isHoleList
-  have hn6 : 6 ≤ C.length := hw.six_le_holeLength
+  have hn6 : 6 ≤ C.length := hw.six_le_length
   have hn : 0 < C.length := by omega
   have heven : Even (cycCount G Y C C.length) := even_cycCount_of_wheel hBerge hw
   set L : List V := (C.rotate c).take (M + 1)
@@ -846,13 +845,13 @@ private theorem isWheel_line_hole [Finite V]
     (hNc : Nbr G C v c) (hNcM : Nbr G C v (c + M))
     (hoddSE : ¬ Even (∑ t ∈ Finset.Ico c (c + M), segEdgeInd C kS LS t))
     (hLadjv : ∀ x ∈ (C.rotate c).take (M + 1), G.Adj x v ↔
-      (x = C[(c + M) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_holeLength; omega)) ∨
-        x = C[c % C.length]'(Nat.mod_lt _ (by have := hw.six_le_holeLength; omega))))
+      (x = C[(c + M) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_length; omega)) ∨
+        x = C[c % C.length]'(Nat.mod_lt _ (by have := hw.six_le_length; omega))))
     (hHhole : IsHoleList G ((C.rotate c).take (M + 1) ++ [v])) :
     IsWheel G ((C.rotate c).take (M + 1) ++ [v]) Y := by
   classical
   have hhole : IsHoleList G C := hw.isHoleList
-  have hn6 : 6 ≤ C.length := hw.six_le_holeLength
+  have hn6 : 6 ≤ C.length := hw.six_le_length
   have hn : 0 < C.length := by omega
   set L : List V := (C.rotate c).take (M + 1)
   have hLlen : L.length = M + 1 := by simp only [L, List.length_take, List.length_rotate]; omega
@@ -917,7 +916,7 @@ private theorem isWheel_line_hole [Finite V]
     rcases List.mem_append.mp hu with h | h
     · exact hw.notMem u (hLsubC u h)
     · rw [List.mem_singleton.mp h]; exact hvY
-  exact ⟨hHhole, by rw [holeLength, hHlen]; omega, hw.nonempty, hw.anticonnected, hHY,
+  exact ⟨hHhole, by rw [hHlen]; omega, hw.nonempty, hw.anticonnected, hHY,
     C[t₀ % C.length]'(Nat.mod_lt _ hn), C[(t₀ + 1) % C.length]'(Nat.mod_lt _ hn),
     C[t₁ % C.length]'(Nat.mod_lt _ hn), C[(t₁ + 1) % C.length]'(Nat.mod_lt _ hn),
     hmemH t₀ ht₀a (by omega), hmemH (t₀ + 1) (by omega) (by omega),
@@ -1109,12 +1108,12 @@ private theorem yEdgeCount_line_hole_lt [Finite V]
     (hia_lt : ia < C.length) (hib_lt : ib < C.length)
     (hia_eq : (C[ia]'hia_lt) = a) (hib_eq : (C[ib]'hib_lt) = b) (hiab : ia ≠ ib)
     (hLadjv : ∀ x ∈ (C.rotate c).take (M + 1), G.Adj x v ↔
-      (x = C[(c + M) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_holeLength; omega)) ∨
-        x = C[c % C.length]'(Nat.mod_lt _ (by have := hw.six_le_holeLength; omega)))) :
+      (x = C[(c + M) % C.length]'(Nat.mod_lt _ (by have := hw.six_le_length; omega)) ∨
+        x = C[c % C.length]'(Nat.mod_lt _ (by have := hw.six_le_length; omega)))) :
     yEdgeCount G Y ((C.rotate c).take (M + 1) ++ [v]) < yEdgeCount G Y C := by
   classical
   have hhole : IsHoleList G C := hw.isHoleList
-  have hn6 : 6 ≤ C.length := hw.six_le_holeLength
+  have hn6 : 6 ≤ C.length := hw.six_le_length
   have hn : 0 < C.length := by omega
   set L : List V := (C.rotate c).take (M + 1)
   set pp : V := C[c % C.length]'(Nat.mod_lt _ hn)
@@ -1224,7 +1223,7 @@ theorem no_bad_vertex_of_no_odd_ext_segment [Finite V]
     (hnoseg : ¬ ∃ S, IsSegment G C (Y ∪ {v}) S ∧ Odd (pathLength S)) : False := by
   classical
   have hhole : IsHoleList G C := hw.isHoleList
-  have hn6 : 6 ≤ C.length := hw.six_le_holeLength
+  have hn6 : 6 ≤ C.length := hw.six_le_length
   have hn : 0 < C.length := by omega
   have hnd : C.Nodup := hhole.2.1
   have hCeven : Even C.length := hBerge.even_of_isHoleList hhole

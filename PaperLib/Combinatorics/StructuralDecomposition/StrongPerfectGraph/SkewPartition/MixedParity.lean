@@ -9,12 +9,12 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathThroughConnectedSet
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInsideConnectedSet
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Complement
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.Loose
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.NotLoose
@@ -78,21 +78,6 @@ private theorem ends_ne {G : SimpleGraph V} {q : List V} {u v : V}
   exact path_ne_of_ne_index hq.isPathList hpos (by omega) (by omega)
     (h0.trans (h.trans hl.symm))
 
-/-- A path between two distinct nonadjacent vertices has at least three vertices. -/
-theorem three_le_length_of_nonadj_ends {G : SimpleGraph V} {q : List V} {u v : V}
-    (hq : IsPathFrom G q u v) (hne : u ≠ v) (hadj : ¬ G.Adj u v) : 3 ≤ q.length := by
-  have h2 := two_le_length hq hne
-  have hpos : 0 < q.length := by omega
-  have h0 : q[0]'hpos = u := getElem_zero_of_head? hq.head?_eq hpos
-  have hl : q[q.length - 1]'(by omega) = v := getElem_last_of_getLast? hq.getLast?_eq hpos
-  by_contra hc
-  push Not at hc
-  have hadj2 : G.Adj (q[0]'hpos) (q[1]'(by omega)) := path_adj_succ hq.isPathList (by omega)
-  have hone : q[1]'(by omega) = v :=
-    (getElem_eq_of_eq (by omega) (by omega) (by omega)).trans hl
-  rw [h0, hone] at hadj2
-  exact hadj hadj2
-
 /-- The union of two paths with the same ends, whose interiors are disjoint and anticomplete, is a
 hole. Its length is the sum of the lengths of the two paths. -/
 private theorem odd_hole_of_two_paths' {G : SimpleGraph V} {p p' : List V} {u v : V}
@@ -101,7 +86,7 @@ private theorem odd_hole_of_two_paths' {G : SimpleGraph V} {p p' : List V} {u v 
     (hdisj : ∀ x ∈ interior p, x ∉ interior p')
     (hanti : ∀ x ∈ interior p, ∀ y ∈ interior p', ¬ G.Adj x y) :
     IsHoleList G (p ++ (interior p').reverse) ∧
-      holeLength (p ++ (interior p').reverse) = pathLength p + pathLength p' := by
+      (p ++ (interior p').reverse).length = pathLength p + pathLength p' := by
   have hIlen : (interior p').length = p'.length - 2 := length_interior p'
   have hint' : IsPathFrom G (interior p') (p'[1]'(by omega)) (p'[p'.length - 2]'(by omega)) :=
     isPathFrom_interior hp'.isPathList h3'
@@ -157,7 +142,7 @@ private theorem odd_hole_of_two_paths' {G : SimpleGraph V} {p p' : List V} {u v 
   have hlen : 4 ≤ p.length + (interior p').reverse.length := by
     rw [List.length_reverse, hIlen]; omega
   refine ⟨glue_hole hp hR hdisjP hcross hlen, ?_⟩
-  simp only [holeLength, List.length_append, List.length_reverse, hIlen, pathLength]
+  simp only [List.length_append, List.length_reverse, hIlen, pathLength]
   omega
 
 /-- In a Berge graph, let two paths have the same ends, and let the sum of their lengths be odd.
@@ -194,8 +179,8 @@ private theorem exists_anticomplete_end_of_other_component {G : SimpleGraph V} (
     (¬ ∃ x ∈ A₂, G.Adj u x) ∨ (¬ ∃ x ∈ A₂, G.Adj v x) := by
   by_contra hc
   push Not at hc
-  obtain ⟨q, hq, hqint⟩ := exists_path_interior_subset hA₂conn hc.1 hc.2
-  have h3q : 3 ≤ q.length := three_le_length_of_nonadj_ends hq hne hnadj
+  obtain ⟨q, hq, hqint⟩ := exists_path_interior_in hA₂conn hc.1 hc.2
+  have h3q : 3 ≤ q.length := three_le_length_of_not_adj hq hne hnadj
   rcases Nat.even_or_odd (pathLength q) with hqe | hqo
   · have hpar' : ¬ Even (pathLength q + pathLength p) := by
       rintro ⟨r, hr⟩; obtain ⟨s, hs⟩ := hpodd; obtain ⟨t, ht⟩ := hqe; omega
@@ -234,7 +219,7 @@ private theorem case_one [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {A B : 
     getElem_last_of_getLast? hp'.getLast?_eq (by omega)
   have hnadj : ¬ G.Adj u v := by
     have hends := path_ends_not_adj hp'.isPathList h3p'; rwa [hu0', hvn'] at hends
-  have h3p : 3 ≤ p.length := three_le_length_of_nonadj_ends hp hne hnadj
+  have h3p : 3 ≤ p.length := three_le_length_of_not_adj hp hne hnadj
   have hpar : ¬ Even (pathLength p + pathLength p') := by
     rintro ⟨r, hr⟩; obtain ⟨s, hs⟩ := hpodd; obtain ⟨t, ht⟩ := hp'even; omega
   have hconp : ConnectedSet G {z : V | z ∈ interior p} :=

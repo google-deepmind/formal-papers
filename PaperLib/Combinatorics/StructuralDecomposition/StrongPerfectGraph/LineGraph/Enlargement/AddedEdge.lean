@@ -9,11 +9,11 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Subdividing the new skeleton edge
@@ -48,17 +48,17 @@ private theorem branchExtension_tracks_disjoint {m : ℕ} {W Z : Type*} {J : Sim
       J.Adj u v ∨ (u = a ∧ v = b) ∨ (u = b ∧ v = a))
     {u v u' v' : Fin m} (huv : (J ⊔ SimpleGraph.edge a b).Adj u v)
     (huv' : (J ⊔ SimpleGraph.edge a b).Adj u' v') (hne : s(u, v) ≠ s(u', v'))
-    {z : Z} (hz : z ∈ trackInterior (R u v)) : z ∉ R u' v' := by
-  have havoid : ∀ x y, J.Adj x y → ∀ w ∈ trackInterior (T x y), rho w ∉ p := by
+    {z : Z} (hz : z ∈ interior (R u v)) : z ∉ R u' v' := by
+  have havoid : ∀ x y, J.Adj x y → ∀ w ∈ interior (T x y), rho w ∉ p := by
     intro x y hxy w hw hwp
-    by_cases hwi : rho w ∈ trackInterior p
+    by_cases hwi : rho w ∈ interior p
     · exact hext.notMem_range _ hwi ⟨w, rfl⟩
     · rcases mem_ends_of_mem hext.track.head?_eq hext.track.getLast?_eq hwp hwi with ha | hb
       · exact hs.new x y hxy w hw ⟨a, (hext.inj ha).symm⟩
       · exact hs.new x y hxy w hw ⟨b, (hext.inj hb).symm⟩
   intro hz'
   rcases splitAdj u v huv with ho | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · rw [hRo u v ho, trackInterior_map] at hz
+  · rw [hRo u v ho, interior_map] at hz
     obtain ⟨w, hw, he⟩ := List.mem_map.mp hz
     subst z
     rcases splitAdj u' v' huv' with ho' | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -74,7 +74,7 @@ private theorem branchExtension_tracks_disjoint {m : ℕ} {W Z : Type*} {J : Sim
       exact hext.notMem_range z hz ⟨w, hw⟩
     · exact hne rfl
     · exact hne Sym2.eq_swap
-  · rw [hRr, trackInterior_reverse, List.mem_reverse] at hz
+  · rw [hRr, interior_reverse, List.mem_reverse] at hz
     rcases splitAdj u' v' huv' with ho' | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · rw [hRo u' v' ho'] at hz'
       obtain ⟨w, _, hw⟩ := List.mem_map.mp hz'
@@ -157,14 +157,14 @@ theorem isSubdivision_sup_edge_of_branchExtension {m : ℕ} {W Z : Type*} (J : S
     · simp only [List.head?_map, h.head?_eq, Option.map_some]
     · simp only [List.getLast?_map, h.getLast?_eq, Option.map_some]
   have hnew : ∀ u v, (J ⊔ SimpleGraph.edge a b).Adj u v →
-      ∀ z ∈ trackInterior (R u v), z ∉ Set.range (rho ∘ ι) := by
+      ∀ z ∈ interior (R u v), z ∉ Set.range (rho ∘ ι) := by
     intro u v huv z hz ⟨w, hw⟩
     rcases splitAdj u v huv with ho | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · rw [hRo u v ho, trackInterior_map] at hz
+    · rw [hRo u v ho, interior_map] at hz
       obtain ⟨x, hx, he⟩ := List.mem_map.mp hz
       exact hs.new u v ho x hx ⟨w, hext.inj (hw.trans he.symm)⟩
     · rw [hR] at hz; exact hext.notMem_range z hz ⟨ι w, hw⟩
-    · rw [hRr, trackInterior_reverse, List.mem_reverse] at hz
+    · rw [hRr, interior_reverse, List.mem_reverse] at hz
       exact hext.notMem_range z hz ⟨ι w, hw⟩
   refine ⟨rho ∘ ι, R, hext.inj.comp hs.inj, ?_, ?_, ?_,
     fun u v u' v' huv huv' hne z hz =>
@@ -178,9 +178,9 @@ theorem isSubdivision_sup_edge_of_branchExtension {m : ℕ} {W Z : Type*} (J : S
     · rw [hRr]; exact isTrackFrom_reverse hext.track
   · intro u v huv
     rcases splitAdj u v huv with ho | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · simpa only [hRo u v ho, trackLength, List.length_map] using hs.len u v ho
-    · rw [hR]; have := hext.length; dsimp only [trackLength]; omega
-    · rw [hRr]; have := hext.length; simp only [trackLength, List.length_reverse]; omega
+    · simpa only [hRo u v ho, pathLength, List.length_map] using hs.len u v ho
+    · rw [hR]; have := hext.length; dsimp only [pathLength]; omega
+    · rw [hRr]; have := hext.length; simp only [pathLength, List.length_reverse]; omega
   · intro u v huv
     rcases splitAdj u v huv with ho | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · rw [hRo u v ho, hRo v u ho.symm, hs.rev u v ho, List.map_reverse]
@@ -192,7 +192,7 @@ theorem isSubdivision_sup_edge_of_branchExtension {m : ℕ} {W Z : Type*} (J : S
       · exact Or.inl ⟨u, rfl⟩
       · right
         refine ⟨u, v, Or.inl huv, ?_⟩
-        rw [hRo u v huv, trackInterior_map]
+        rw [hRo u v huv, interior_map]
         exact List.mem_map.mpr ⟨w, hw, rfl⟩
     · exact Or.inr ⟨a, b, hnedge, by rwa [hR]⟩
 

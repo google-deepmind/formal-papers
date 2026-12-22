@@ -42,13 +42,6 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-/-- Two equal indices yield equal elements of a list. -/
-private theorem getElem_eq_of_index_eq {α : Type*} {l : List α} {i j : ℕ}
-    (hi : i < l.length) (hj : j < l.length) (hij : i = j) :
-    l[i]'hi = l[j]'hj := by
-  subst j
-  rfl
-
 /-- The cycle `z-y-u₁-⋯-uₖ-q-z` through the least neighbour `uₖ` of `q` on `u.dropLast` is a
 hole. -/
 private theorem least_neighbour_isHoleList {V : Type*} {G : SimpleGraph V}
@@ -186,7 +179,7 @@ theorem exists_least_neighbour_hole
       let H := [z, y] ++ u.take (k + 1) ++
           [x (t + 1)]
       IsHoleList G H ∧
-      6 ≤ holeLength H ∧
+      6 ≤ H.length ∧
       (∀ w ∈ H, w ∉ wheelSystemX x t) ∧
       (∀ w ∈ H, VertexComplete G w (wheelSystemX x t) ↔ w = z ∨ w = y) := by
   classical
@@ -211,7 +204,7 @@ theorem exists_least_neighbour_hole
     have hk0 : k = 0 := by omega
     have hkzero : 0 < u.dropLast.length := by omega
     have hqzero : G.Adj (x (t + 1)) (u.dropLast[0]'hkzero) :=
-      (getElem_eq_of_index_eq hkzero hk hk0.symm) ▸ hqk
+      (getElem_eq_of_index_eq _ hk0.symm hkzero hk) ▸ hqk
     have hhead : u.head? = some (u.dropLast[0]'hkzero) := by
       rw [List.head?_eq_getElem?, List.getElem?_eq_getElem huPos]
       congr 1; rw [List.getElem_dropLast]
@@ -220,10 +213,10 @@ theorem exists_least_neighbour_hole
       (u.dropLast[0]'hkzero) (by simp only [Option.mem_def, hhead]) hqzero
     exact hXt (u.dropLast[0]'hkzero) (List.getElem_mem hkzero) hcomplete
   have htakeLen : (u.take (k + 1)).length = k + 1 := by rw [List.length_take]; omega
-  have hholeLen : holeLength ([z, y] ++ u.take (k + 1) ++ [x (t + 1)]) = k + 4 := by
-    simp only [holeLength, List.length_append, List.length_cons, List.length_nil, htakeLen]; omega
+  have hholeLen : ([z, y] ++ u.take (k + 1) ++ [x (t + 1)]).length = k + 4 := by
+    simp only [List.length_append, List.length_cons, List.length_nil, htakeLen]; omega
   have ⟨⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
-  have hholeSix : 6 ≤ holeLength ([z, y] ++ u.take (k + 1) ++ [x (t + 1)]) := by
+  have hholeSix : 6 ≤ ([z, y] ++ u.take (k + 1) ++ [x (t + 1)]).length := by
     rcases hBerge.even_of_isHoleList hhole with ⟨m, hm⟩
     rw [hholeLen] at hm ⊢; omega
   obtain ⟨-, -, -, -, huNotY⟩ := hu

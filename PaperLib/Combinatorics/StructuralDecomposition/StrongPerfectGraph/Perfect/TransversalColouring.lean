@@ -62,7 +62,7 @@ theorem colorable_cliqueNum_of_transversal
     intro a ha b hb hab
     exact hSstable ha hb (fun h => hab (Subtype.ext h))
   let lift (y : Y) (hy : y ∉ S') : (Sᶜ : Set V) :=
-    ⟨y.1, by simpa [S'] using hy⟩
+    ⟨y.val, by simpa [S'] using hy⟩
   have hcY : (K.induce Y).Colorable ((K.induce Sᶜ).cliqueNum + 1) :=
     colorable_add_one_of_indepSet K Y Sᶜ S' hS' cR lift (by
       intro a b ha hb hab

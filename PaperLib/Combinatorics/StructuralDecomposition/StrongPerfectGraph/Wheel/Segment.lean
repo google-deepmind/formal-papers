@@ -57,11 +57,6 @@ is total in `m`. -/
 @[expose] def OnArc (C : List V) (k L : ℕ) (x : V) : Prop :=
   ∃ t, t < L ∧ C[(k + t) % C.length]? = some x
 
-/-- If `a ≡ b` modulo `n`, then `a + t ≡ b + t` modulo `n`. -/
-theorem add_mod_congr {n a b : ℕ} (h : a % n = b % n) (t : ℕ) :
-    (a + t) % n = (b + t) % n := by
-  rw [← Nat.mod_add_mod, h, Nat.mod_add_mod]
-
 /-- Whether a position is `Y`-complete depends only on the position modulo `|C|`. -/
 theorem cycVert_congr {a b : ℕ} (h : a % C.length = b % C.length) :
     CycVert G Y C a ↔ CycVert G Y C b := by
@@ -202,7 +197,7 @@ theorem isSegment_of_run (hC : IsHoleList G C) {k L : ℕ}
     exact ⟨d, hd, by rw [prefix_pos hn hT'pre hd, hdv]⟩
   have hshift : ∀ t : ℕ, (k + t) % C.length = (k' + d + t) % C.length := by
     intro t
-    exact add_mod_congr (by simpa using pos_unique hC hu₀ hdpos) t
+    exact Nat.add_mod_eq_add_mod_right t (by simpa using pos_unique hC hu₀ hdpos)
   -- `d = 0`
   have hd0 : d = 0 := by
     by_contra hcon

@@ -11,12 +11,13 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.SingleVertexAttachments
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathPrepend
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.AvoidedThirdPath
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.FromEvenPrism
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.Rungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Banister.AdjoinBanister
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Banister.EndAttachment
@@ -24,7 +25,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.S
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.OddBanisterPrism
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.SelectedRungs
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A staircase attachment path with a complete first vertex
@@ -109,7 +109,7 @@ private theorem left_obstruction_nonlocal
       · exact Set.disjoint_left.mp hK.stepConnected.disjoint.1 huA huB
       · exact Set.disjoint_left.mp hK.stepConnected.disjoint.2.2 huB huC
     · exact hban.notMem b₀
-        (mem_of_getLast?_eq_some hban.isPathFrom.2.2)
+        (List.mem_of_mem_getLast? hban.isPathFrom.2.2)
         (Set.mem_singleton_iff.mp hub ▸ huS)
 
 private theorem right_obstruction_nonlocal
@@ -134,7 +134,7 @@ private theorem right_obstruction_nonlocal
     · rcases hu with huB | huC
       · exact Set.disjoint_left.mp hK.stepConnected.disjoint.1 huA huB
       · exact Set.disjoint_left.mp hK.stepConnected.disjoint.2.1 huA huC
-    · exact hban.notMem a₀ (mem_of_head?_eq_some hban.isPathFrom.2.1)
+    · exact hban.notMem a₀ (List.mem_of_mem_head? hban.isPathFrom.2.1)
         (Set.mem_singleton_iff.mp hua ▸ huS)
   · rcases hloc hratt with hrB | hrb
     · exact hban.notMem r hrR (Or.inl (Or.inr hrB))
@@ -192,13 +192,13 @@ private theorem prefix_prism_ends [Finite V]
   let KP : Set V := {x : V | x ∈ R₁} ∪ {x : V | x ∈ R₂} ∪ {x : V | x ∈ R₀}
   have hLp : IsPathFrom G L f₁ (p[i]'hi) := by
     simpa [L] using isPathFrom_take_to_index hp i hi
-  have hf₁L : f₁ ∈ L := mem_of_head?_eq_some hLp.2.1
-  have hpiL : p[i]'hi ∈ L := mem_of_getLast?_eq_some hLp.2.2
+  have hf₁L : f₁ ∈ L := List.mem_of_mem_head? hLp.2.1
+  have hpiL : p[i]'hi ∈ L := List.mem_of_mem_getLast? hLp.2.2
   have hDconn : ConnectedSet G D := connectedSet_setOf_mem_of_isPathList hLp.1
   have hform : FormPrism G ![a₁, a₂, a₀] ![b₁, b₂, b₀] R₁ R₂ R₀ :=
     formPrism_of_banister_and_step hK.isBanister hstep
-  have hR₁S : ∀ x ∈ R₁, x ∈ A ∪ B ∪ C := rung_mem_strip hstep.rung₁
-  have hR₂S : ∀ x ∈ R₂, x ∈ A ∪ B ∪ C := rung_mem_strip hstep.rung₂
+  have hR₁S : ∀ x ∈ R₁, x ∈ A ∪ B ∪ C := IsRungOfStrip.mem_strip hstep.rung₁
+  have hR₂S : ∀ x ∈ R₂, x ∈ A ∪ B ∪ C := IsRungOfStrip.mem_strip hstep.rung₂
   have hDK : D ⊆ KPᶜ := by
     intro x hx
     rw [Set.mem_compl_iff]
@@ -206,12 +206,12 @@ private theorem prefix_prism_ends [Finite V]
     · exact hpOut x (List.take_subset _ _ hx) (Or.inr (hR₁S x hxR₁))
     · exact hpOut x (List.take_subset _ _ hx) (Or.inr (hR₂S x hxR₂))
     · exact hpOut x (List.take_subset _ _ hx) (Or.inl hxR₀)
-  have ha₁R₁ := mem_of_head?_eq_some hstep.rung₁.isPathFrom.2.1
-  have hb₁R₁ := mem_of_getLast?_eq_some hstep.rung₁.isPathFrom.2.2
-  have ha₂R₂ := mem_of_head?_eq_some hstep.rung₂.isPathFrom.2.1
-  have hb₂R₂ := mem_of_getLast?_eq_some hstep.rung₂.isPathFrom.2.2
-  have ha₀R₀ := mem_of_head?_eq_some hK.isBanister.isPathFrom.2.1
-  have hb₀R₀ := mem_of_getLast?_eq_some hK.isBanister.isPathFrom.2.2
+  have ha₁R₁ := List.mem_of_mem_head? hstep.rung₁.isPathFrom.2.1
+  have hb₁R₁ := List.mem_of_mem_getLast? hstep.rung₁.isPathFrom.2.2
+  have ha₂R₂ := List.mem_of_mem_head? hstep.rung₂.isPathFrom.2.1
+  have hb₂R₂ := List.mem_of_mem_getLast? hstep.rung₂.isPathFrom.2.2
+  have ha₀R₀ := List.mem_of_mem_head? hK.isBanister.isPathFrom.2.1
+  have hb₀R₀ := List.mem_of_mem_getLast? hK.isBanister.isPathFrom.2.2
   have att {z x : V} (hz : z ∈ KP) (hx : x ∈ D) (hzx : G.Adj z x) :
       z ∈ attachments G D KP := ⟨hz, x, hx, hzx⟩
   have ha₁att : a₁ ∈ attachments G D KP :=
@@ -296,7 +296,7 @@ private theorem even_length_of_rung_hole {G : SimpleGraph V} (hG : IsBerge G) {A
     (hR₁odd : Odd (pathLength R₁)) (hR₁len : 2 ≤ R₁.length) (hf₁a₁ : G.Adj f₁ a₁)
     (hfkb₁ : G.Adj fk b₁) :
     Even f.length := by
-  have hR₁S := rung_mem_strip hR₁
+  have hR₁S := IsRungOfStrip.mem_strip hR₁
   have hcross : ∀ x ∈ f, ∀ y ∈ R₁.reverse,
       (G.Adj x y ↔ (x = fk ∧ y = b₁) ∨ (x = f₁ ∧ y = a₁)) := by
     intro x hxf y hyrev
@@ -324,7 +324,7 @@ private theorem even_length_of_rung_hole {G : SimpleGraph V} (hG : IsBerge G) {A
         rw [List.length_reverse]
         simpa using (show 4 ≤ f.length + R₁.length by omega))
   have hevenHole := hG.even_of_isHoleList hhole
-  simp only [holeLength, List.length_append, List.length_reverse] at hevenHole
+  simp only [List.length_append, List.length_reverse] at hevenHole
   have hR₁even : Even R₁.length := by
     rw [length_eq_pathLength_add_one hR₁.isPathFrom.1]
     exact hR₁odd.add_odd odd_one
@@ -343,7 +343,7 @@ private theorem odd_length_of_right_star_hole {G : SimpleGraph V} (hG : IsBerge 
     (hfkb₂ : ¬ G.Adj fk b₂) {b₀ : V} (hb₀ : IsRightStar G A C B b₀) (hb₀f : b₀ ∉ f)
     (hfkb₀ : G.Adj fk b₀) (hb₀only : ∀ x ∈ f, G.Adj x b₀ → x = fk) :
     Odd f.length := by
-  have hR₂S := rung_mem_strip hR₂
+  have hR₂S := IsRungOfStrip.mem_strip hR₂
   have hb₀R₂ : ∀ y ∈ R₂.reverse, (G.Adj b₀ y ↔ y = b₂) := by
     intro y hyrev
     have hy := List.mem_reverse.mp hyrev
@@ -393,7 +393,7 @@ private theorem odd_length_of_right_star_hole {G : SimpleGraph V} (hG : IsBerge 
       simp only [List.length_cons, List.length_reverse]
       omega)
   have hevenHole := hG.even_of_isHoleList hhole
-  simp only [holeLength, List.length_append, List.length_cons,
+  simp only [List.length_append, List.length_cons,
     List.length_reverse] at hevenHole
   have hR₂even : Even R₂.length := by
     rw [length_eq_pathLength_add_one hR₂.isPathFrom.1]
@@ -436,14 +436,14 @@ private theorem last_vertex_BComplete
     G A C B a₀ b₀ a₁ b₁ a₂ b₂ R₀ R₁ R₂ hK hstep hG hNoEvenPrism
   have hR₁len : 2 ≤ R₁.length := by
     simpa only [Matrix.cons_val_one, Matrix.head_cons, Matrix.cons_val_zero] using
-      formPrism_two_le_length (a := ![a₀, a₁, a₂]) (b := ![b₀, b₁, b₂]) (R := ![R₀, R₁, R₂])
+      FormPrism.two_le_length (a := ![a₀, a₁, a₂]) (b := ![b₀, b₁, b₂]) (R := ![R₀, R₁, R₂])
         hform 1
   have hR₂len : 2 ≤ R₂.length := by
     simpa only [Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons] using
-      formPrism_two_le_length (a := ![a₀, a₁, a₂]) (b := ![b₀, b₁, b₂]) (R := ![R₀, R₁, R₂])
+      FormPrism.two_le_length (a := ![a₀, a₁, a₂]) (b := ![b₀, b₁, b₂]) (R := ![R₀, R₁, R₂])
         hform 2
   have hb₀f : b₀ ∉ f := fun h =>
-    hfOut b₀ h (Or.inl (mem_of_getLast?_eq_some hban.isPathFrom.2.2))
+    hfOut b₀ h (Or.inl (List.mem_of_mem_getLast? hban.isPathFrom.2.2))
   have heven := even_length_of_rung_hole hG hf hlen hf₁fk hfStripOut hbeforeBC htailAC
     hstep.rung₁ hR₁odd hR₁len (hAComplete a₁ hstep.rung₁.left_mem) hfkb₁
   have hodd := odd_length_of_right_star_hole hG hf hlen hf₁fk hfStripOut hbeforeBC htailAC
@@ -492,7 +492,7 @@ private theorem vertexComplete_B_of_prefix [Finite V]
   have hc₁d₁ : c₁ ≠ d₁ := fun h =>
     Set.disjoint_left.mp hS.disjoint.1 hst.rung₁.left_mem (h ▸ hst.rung₁.right_mem)
   have hends := prefix_prism_ends G hG hK4 hNoEvenPrism A C B a₀ b₀ R₀ hK f f₁ fk hPath hfOut i
-    hi hmin hnoR₀ c₁ d₁ c₂ d₂ Q₁ Q₂ hst d₁ (mem_of_getLast?_eq_some hst.rung₁.isPathFrom.2.2)
+    hi hmin hnoR₀ c₁ d₁ c₂ d₂ Q₁ Q₂ hst d₁ (List.mem_of_mem_getLast? hst.rung₁.isPathFrom.2.2)
     hc₁d₁.symm hfid₁ hAComplete
   exact hfid₂ hends.2.2
 
@@ -524,7 +524,7 @@ private theorem isBanister_take [Finite V]
     rw [← hzero]
     exact path_ne_of_ne_index hPath.1 hi (by omega) (by omega)
   refine ⟨hLpath, fun x hx => hfStripOut x (hLmem x hx),
-    ⟨hfStripOut f₁ (mem_of_head?_eq_some hPath.2.1), hAComplete, ?_⟩,
+    ⟨hfStripOut f₁ (List.mem_of_mem_head? hPath.2.1), hAComplete, ?_⟩,
     ⟨hfStripOut _ (List.getElem_mem hi), hfiB, ?_⟩, ?_⟩
   · intro z hz hf₁z
     exact hmin 0 (by omega) hipos z hz (hzero ▸ hf₁z)
@@ -562,7 +562,7 @@ private theorem index_eq_of_prefix_rung_adj
     exact le_trans (by decide : 1 ≤ 3) hK.three_le_length
   by_contra hine
   let D : Set V := {x : V | x ∈ f.take (i + 1)}
-  have hfkF : fk ∈ F := by rw [hFvertices]; exact mem_of_getLast?_eq_some hPath.2.2
+  have hfkF : fk ∈ F := by rw [hFvertices]; exact List.mem_of_mem_getLast? hPath.2.2
   have hfknotD : fk ∉ D := by
     intro hfkD
     obtain ⟨j, hjtake, hjfk⟩ := List.mem_take_iff_getElem.mp hfkD
@@ -576,10 +576,10 @@ private theorem index_eq_of_prefix_rung_adj
   by_cases hrb : r₀ = b₀
   · obtain ⟨a, haA⟩ := hK.stepConnected.nonempty.1
     exact left_obstruction_nonlocal G A C B a₀ b₀ R₀ D hK
-      ⟨f₁, mem_of_head?_eq_some hLpath.2.1, a, Or.inl haA, hAComplete a haA⟩
+      ⟨f₁, List.mem_of_mem_head? hLpath.2.1, a, Or.inl haA, hAComplete a haA⟩
       ⟨x₀, hx₀, r₀, hr₀, hrb ▸ ha₀b₀.symm, hx₀r₀⟩ hDlocal
   · exact right_obstruction_nonlocal G A C B a₀ b₀ R₀ D hK
-      ⟨f[i]'hi, mem_of_getLast?_eq_some hLpath.2.2, y, hyBC, hfiy⟩
+      ⟨f[i]'hi, List.mem_of_mem_getLast? hLpath.2.2, y, hyBC, hfiy⟩
       ⟨x₀, hx₀, r₀, hr₀, hrb, hx₀r₀⟩ hDlocal
 
 /-- A banister `f₁-f-fk` outside a maximal staircase contradicts maximality when its last vertex
@@ -604,7 +604,7 @@ private theorem false_of_attached_banister
     exact le_trans (by decide : 1 ≤ 3) hK.three_le_length
   have hdisjR₀f : ∀ z ∈ R₀, z ∉ f := fun z hzR hzf => hfOut z hzf (Or.inl hzR)
   have hnot_a₀fk : ¬ G.Adj a₀ fk := fun h =>
-    ha₀b₀ ((hvonly a₀ (mem_of_head?_eq_some hban.isPathFrom.2.1)).1 h)
+    ha₀b₀ ((hvonly a₀ (List.mem_of_mem_head? hban.isPathFrom.2.1)).1 h)
   have hnolink : ¬ (({z : V | z ∈ R₀.tail} ∩ {z : V | z ∈ f.dropLast}).Nonempty ∨
       ∃ p ∈ R₀.tail, ∃ q ∈ f.dropLast, G.Adj p q) := by
     rintro (⟨z, hzR, hzf⟩ | ⟨p, hpR, q, hqf, hpq⟩)
@@ -644,13 +644,13 @@ private theorem false_of_last_vertex_attached
   have ha₀b₀ : a₀ ≠ b₀ := by
     apply isPathFrom_ends_ne hban.isPathFrom
     exact le_trans (by decide : 1 ≤ 3) hK.three_le_length
-  have hf₁mem : f₁ ∈ f := mem_of_head?_eq_some hPath.2.1
-  have hfkmem : fk ∈ f := mem_of_getLast?_eq_some hPath.2.2
+  have hf₁mem : f₁ ∈ f := List.mem_of_mem_head? hPath.2.1
+  have hfkmem : fk ∈ f := List.mem_of_mem_getLast? hPath.2.2
   have hf₁fk : f₁ ≠ fk := by
     apply isPathFrom_ends_ne hPath
     rw [pathLength.eq_1]
     omega
-  have hb₀R₀ : b₀ ∈ R₀ := mem_of_getLast?_eq_some hban.isPathFrom.2.2
+  have hb₀R₀ : b₀ ∈ R₀ := List.mem_of_mem_getLast? hban.isPathFrom.2.2
   have hfStripOut : ∀ x ∈ f, x ∉ A ∪ B ∪ C := fun x hx hxs => hfOut x hx (Or.inr hxs)
   have hmemTail : ∀ z : V, z ∈ f.tail ↔ z ∈ f ∧ z ≠ f₁ := by
     intro z
@@ -758,7 +758,7 @@ theorem major_or_banister_or_star_path_of_complete_first_vertex
   classical
   have hK : IsStaircase G A C B a₀ R₀ b₀ := hMaximal.1
   have hmemF : ∀ x ∈ f, x ∈ F := fun x hx => by rw [hFvertices]; exact hx
-  have hf₁mem : f₁ ∈ f := mem_of_head?_eq_some hPath.2.1
+  have hf₁mem : f₁ ∈ f := List.mem_of_mem_head? hPath.2.1
   have hfOut : ∀ x ∈ f, x ∉ staircaseVertices A C B R₀ := fun x hx => hFoutside (hmemF x hx)
   have hfStripOut : ∀ x ∈ f, x ∉ A ∪ B ∪ C := fun x hx hxs => hfOut x hx (Or.inr hxs)
   have hLeftUnique' : ∀ x ∈ f, (∃ u ∈ A ∪ C, G.Adj x u) → x = f₁ :=

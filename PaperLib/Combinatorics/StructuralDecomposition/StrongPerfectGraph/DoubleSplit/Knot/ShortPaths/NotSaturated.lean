@@ -14,9 +14,7 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleS
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.ShortPaths.EdgeImages
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.ShortPaths.MajorPair
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.MajorAttachmentTheorem
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The case where the common nonneighbours do not saturate
@@ -54,12 +52,12 @@ private theorem image_third_edge {n : ℕ} {G : SimpleGraph V} {H : SimpleGraph 
     (phi : H.lineGraph ≃g Gᶜ.induce K) (N : Fin n → Set V)
     (hN : ∀ c : Fin n, N c =
       {v : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-        e ∈ incidentEdges H c ∧ v = (↑(phi ⟨e, he⟩) : V)})
+        e ∈ H.incidenceSet c ∧ v = (↑(phi ⟨e, he⟩) : V)})
     {c : Fin n} {e₁ e₂ : Sym2 (Fin n)} {v₁ v₂ v₃ : V}
     (hNc : N c = ({v₁, v₂, v₃} : Set V))
     (he₁ : e₁ ∈ H.edgeSet) (hi₁ : (↑(phi ⟨e₁, he₁⟩) : V) = v₁)
     (he₂ : e₂ ∈ H.edgeSet) (hi₂ : (↑(phi ⟨e₂, he₂⟩) : V) = v₂)
-    {e : Sym2 (Fin n)} (he : e ∈ H.edgeSet) (hinc : e ∈ incidentEdges H c)
+    {e : Sym2 (Fin n)} (he : e ∈ H.edgeSet) (hinc : e ∈ H.incidenceSet c)
     (hne₁ : e ≠ e₁) (hne₂ : e ≠ e₂) :
     (↑(phi ⟨e, he⟩) : V) = v₃ := by
   have hm : (↑(phi ⟨e, he⟩) : V) ∈ N c := lineGraphIso_mem_clique phi N hN c he hinc
@@ -211,7 +209,7 @@ private theorem adjacentCopyPair_of_cycle_case {n : ℕ} (G : SimpleGraph V)
     {c₁ c₂ c₃ c₄ : Fin n} (N : Fin n → Set V)
     (hN : ∀ c : Fin n, N c =
       {v : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-        e ∈ incidentEdges H c ∧ v = (↑(phi ⟨e, he⟩) : V)})
+        e ∈ H.incidenceSet c ∧ v = (↑(phi ⟨e, he⟩) : V)})
     (hbv : branchVertices H = {c₁, c₂, c₃, c₄})
     (he12 : s(c₁, c₂) ∈ H.edgeSet) (hi12 : (↑(phi ⟨s(c₁, c₂), he12⟩) : V) = b₁)
     (he23 : s(c₂, c₃) ∈ H.edgeSet) (hi23 : (↑(phi ⟨s(c₂, c₃), he23⟩) : V) = a₂)
@@ -225,10 +223,10 @@ private theorem adjacentCopyPair_of_cycle_case {n : ℕ} (G : SimpleGraph V)
     (hvnd : [v₁, v₂, v₃, v₄].Nodup) (hbv' : branchVertices H = {v₁, v₂, v₃, v₄})
     (ha12 : H.Adj v₁ v₂) (ha23 : H.Adj v₂ v₃) (ha34 : H.Adj v₃ v₄) (ha41 : H.Adj v₄ v₁)
     (hea : ea = s(v₁, v₂)) (heb : eb = s(v₂, v₃)) (hec : ec = s(v₃, v₄)) (hed : ed = s(v₄, v₁))
-    (hpi : edp ∈ incidentEdges H v₂) (hpa : edp ≠ ea) (hpb : edp ≠ eb)
-    (hqi : edq ∈ incidentEdges H v₃) (hqb : edq ≠ eb) (hqc : edq ≠ ec)
-    (hri : edr ∈ incidentEdges H v₄) (hrc : edr ≠ ec) (hrd : edr ≠ ed)
-    (hsi : eds ∈ incidentEdges H v₁) (hsd : eds ≠ ed) (hsa : eds ≠ ea)
+    (hpi : edp ∈ H.incidenceSet v₂) (hpa : edp ≠ ea) (hpb : edp ≠ eb)
+    (hqi : edq ∈ H.incidenceSet v₃) (hqb : edq ≠ eb) (hqc : edq ≠ ec)
+    (hri : edr ∈ H.incidenceSet v₄) (hrc : edr ≠ ec) (hrd : edr ≠ ed)
+    (hsi : eds ∈ H.incidenceSet v₁) (hsd : eds ≠ ed) (hsa : eds ≠ ea)
     (hysup : ({ea, eb, ed, edq, edr} : Set (Sym2 (Fin n))) ⊆
       {e | ∃ he : e ∈ H.edgeSet, Gᶜ.Adj y (↑(phi ⟨e, he⟩) : V)})
     (hysub : {e | ∃ he : e ∈ H.edgeSet, Gᶜ.Adj y (↑(phi ⟨e, he⟩) : V)} ⊆
@@ -375,11 +373,11 @@ theorem adjacentCopyPair_of_not_saturates [Finite V]
     obtain ⟨q₁, hq₁, -, hset₁⟩ := hbr₁
     obtain ⟨q₂, hq₂, -, hset₂⟩ := hbr₂
     have hlen₁ : Q₁.length ≤ 3 :=
-      (length_le_trackLength phi hQ₁.nodup hq₁.1.nodup hset₁).trans
-        (trackLength_le_three hq₁ hnd hbv hsix)
+      (length_le_pathLength phi hQ₁.nodup hq₁.1.nodup hset₁).trans
+        (pathLength_le_three hq₁ hnd hbv hsix)
     have hlen₂ : Q₂.length ≤ 3 :=
-      (length_le_trackLength phi hQ₂.nodup hq₂.1.nodup hset₂).trans
-        (trackLength_le_three hq₂ hnd hbv hsix)
+      (length_le_pathLength phi hQ₂.nodup hq₂.1.nodup hset₂).trans
+        (pathLength_le_three hq₂ hnd hbv hsix)
     obtain ⟨k₁, hk₁⟩ := hoQ₁
     obtain ⟨k₂, hk₂⟩ := hoQ₂
     simp only [pathLength] at hk₁ hk₂

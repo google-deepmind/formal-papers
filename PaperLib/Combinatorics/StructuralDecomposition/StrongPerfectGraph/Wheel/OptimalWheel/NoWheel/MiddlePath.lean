@@ -76,7 +76,7 @@ theorem exists_clean_path_to_middle [Finite V] (G : SimpleGraph V) (hG : InF8 G)
       (∀ c ∈ C, ∀ a ∈ interior Q, G.Adj c a → c = z ∨ c = c₂) := by
   classical
   have hC := hopt.1.isHoleList
-  have hn6 : 6 ≤ C.length := hopt.1.six_le_holeLength
+  have hn6 : 6 ≤ C.length := hopt.1.six_le_length
   have hzC := (hole_triple hC ⟨k, hpre1⟩).2.1
   have hcC := (hole_triple hC ⟨k + d, hpre2⟩).2.1
   have hzc := middle_ne_of_two_triples hC hd2 hdn hpre1 hpre2

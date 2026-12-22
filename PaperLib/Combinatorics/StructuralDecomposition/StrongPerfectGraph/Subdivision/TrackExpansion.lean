@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
 
@@ -60,7 +61,7 @@ private theorem mem_expandTracks_strong (hS : SubdivWitness J H ι T) :
     ∀ (p : List U), List.IsChain J.Adj p → ∀ w : W, w ∈ expandTracks ι T p →
       (∃ x ∈ p, w = ι x) ∨
       (∃ x y : U, s(x, y) ∈ trackEdges p ∧ J.Adj x y ∧
-        w ∈ trackInterior (T x y)) := by
+        w ∈ interior (T x y)) := by
   intro p
   induction p with
   | nil => intro _ w hw; simp at hw
@@ -77,7 +78,7 @@ private theorem mem_expandTracks_strong (hS : SubdivWitness J H ι T) :
       rw [expandTracks_cons_cons] at hw
       rcases List.mem_append.mp hw with hw | hw
       · have hwT : w ∈ T x y := List.dropLast_subset _ hw
-        by_cases hint : w ∈ trackInterior (T x y)
+        by_cases hint : w ∈ interior (T x y)
         · exact Or.inr ⟨x, y, ⟨0, by simp, rfl⟩, hxy, hint⟩
         · rcases mem_ends_of_mem (hS.track_head? hxy) (hS.track_getLast? hxy) hwT hint with h | h
           · exact Or.inl ⟨x, by simp, h⟩
@@ -136,7 +137,7 @@ theorem edge_at_embedded_vertex (hS : SubdivWitness J H ι T)
     obtain ⟨i, hi, hEq⟩ := heT
     rw [hEq] at hxe
     rcases Sym2.mem_iff.mp hxe with h | h <;> rw [h] <;> exact List.getElem_mem _
-  have hxnot : ι x ∉ trackInterior (T p q) := fun hint =>
+  have hxnot : ι x ∉ interior (T p q) := fun hint =>
     hS.new p q hpq (ι x) hint ⟨x, rfl⟩
   rcases mem_ends_of_mem (hS.track_head? hpq) (hS.track_getLast? hpq) hxT hxnot with h | h
   · have hxp : x = p := hS.inj h
@@ -198,6 +199,6 @@ theorem expandTracks_meet_only_ends (hS : SubdivWitness J H ι T)
         · exact False.elim (havoid (habedge ▸ hxyP))
         · exact False.elim (havoid (by rw [← habedge, hedges]; exact hx'y'Q))
       · exact False.elim (hS.disj x y x' y' hxy hx'y' hedges w hwint
-          (mem_track_of_mem_trackInterior hwint'))
+          (interior_subset hwint'))
 
 end PaperLib.PerfectGraph

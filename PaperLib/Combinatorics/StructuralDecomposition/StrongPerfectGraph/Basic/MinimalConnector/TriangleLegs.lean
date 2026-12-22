@@ -14,7 +14,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import Mathlib.Combinatorics.Matroid.Basic
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A double attachment gives a triangle with legs
@@ -106,7 +105,7 @@ private theorem connectedSet_drop' {V : Type*} {G : SimpleGraph V} {p : List V}
   · have hnil : p.drop k = [] := List.drop_eq_nil_of_le h
     rw [hnil]
     intro a b
-    exact absurd a.2 (by simp)
+    exact absurd a.property (by simp)
 
 private theorem connectedSet_union' {V : Type*} {G : SimpleGraph V} {X Y : Set V}
     (hX : ConnectedSet G X) (hY : ConnectedSet G Y)
@@ -428,7 +427,7 @@ theorem exists_triangleLegs_of_double_attachment
     exact (Set.subset_iff_eq_of_ncard_le (hmin S hSF hSconn hSmeet)).mp hSF
   have hcrossQT : ∀ (m : ℕ) (hm : m < Q.length), ∀ w ∈ T,
       (G.Adj (Q[m]'hm) w ↔ ((m = s ∨ m = s + 1) ∧ w = y)) := adj_take_iff hRlen hclean hattach
-  have hyT : y ∈ T := mem_of_getLast?_eq_some hTfrom.2.2
+  have hyT : y ∈ T := List.mem_of_mem_getLast? hTfrom.2.2
   have hys : G.Adj y (Q[s]'(by omega)) := (hattach s (by omega)).mpr (Or.inl rfl)
   have hysucc : G.Adj y (Q[s + 1]'hs) := (hattach (s + 1) hs).mpr (Or.inr rfl)
   have hTQ : ∀ w ∈ {w : V | w ∈ T}, w ∉ Q := fun w hw => (hTmem w hw).2

@@ -8,14 +8,11 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.AuxiliaryEndGraph
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.CleanTrack
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.TrackListFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Ends in `A` lie in one component of the auxiliary graph
@@ -71,9 +68,9 @@ private theorem reach_aux (H : SimpleGraph W) (X : Set (Sym2 W)) (A : Set W)
       have hzu : z ≠ u := hzuv.1
       have hzv : z ≠ v := hzuv.2
       have hPne : 0 < P.length := List.length_pos_of_ne_nil hPt.1.1
-      have hP0 : P[0]'hPne = u := getElem_zero_eq_of_head?_eq_some hPt.2.1 hPne
+      have hP0 : P[0]'hPne = u := getElem_zero_of_head? hPt.2.1 hPne
       have hPl : P[P.length - 1]'(by omega) = v :=
-          getElem_length_sub_one_eq_of_getLast?_eq_some hPt.2.2 hPne
+          getElem_last_of_getLast? hPt.2.2 hPne
       obtain ⟨r, hr, hrz⟩ := List.mem_iff_getElem.mp hzP
       have hr0 : 0 < r := by
         rcases Nat.eq_zero_or_pos r with h | h
@@ -89,24 +86,23 @@ private theorem reach_aux (H : SimpleGraph W) (X : Set (Sym2 W)) (A : Set W)
           rw [← hrz]
           exact (getElem_eq_of_index_eq
             P h hr (by omega)).trans hPl
-      have h1 : IsTrackFrom (H.deleteEdges X) (trackSlice P 0 r) u z := by
-        have h := isTrackFrom_trackSlice (i := 0) (j := r) hPt.1 hr (Nat.zero_le _)
+      have h1 : IsTrackFrom (H.deleteEdges X) ((P.drop 0).take (r - 0 + 1)) u z := by
+        have h := isTrackFrom_slice (i := 0) (j := r) hPt.1 hr (Nat.zero_le _)
         rw [hP0, hrz] at h
         exact h
-      have h2 : IsTrackFrom (H.deleteEdges X) (trackSlice P r (P.length - 1)) z v := by
-        have h := isTrackFrom_trackSlice (i := r) (j := P.length - 1) hPt.1
+      have h2 : IsTrackFrom (H.deleteEdges X) ((P.drop r).take (P.length - 1 - r + 1)) z v := by
+        have h := isTrackFrom_slice (i := r) (j := P.length - 1) hPt.1
           (by omega : P.length - 1 < P.length) (by omega)
         rw [hPl, hrz] at h
         exact h
-      have hlen1 : (trackSlice P 0 r).length ≤ n := by
-        have := length_trackSlice P hr (Nat.zero_le r)
+      have hlen1 : ((P.drop 0).take (r - 0 + 1)).length ≤ n := by
+        have := length_slice P (Nat.zero_le r) hr
         omega
-      have hlen2 : (trackSlice P r (P.length - 1)).length ≤ n := by
-        have := length_trackSlice P (by omega : P.length - 1 < P.length)
-            (by omega : r ≤ P.length - 1)
+      have hlen2 : ((P.drop r).take (P.length - 1 - r + 1)).length ≤ n := by
+        have := length_slice P (by omega : r ≤ P.length - 1) (by omega : P.length - 1 < P.length)
         omega
-      exact (ih _ hlen1 u z h1 (fun w hw => hPA w (mem_of_mem_trackSlice hw)) huT hzT).trans
-        (ih _ hlen2 z v h2 (fun w hw => hPA w (mem_of_mem_trackSlice hw)) hzT hvT)
+      exact (ih _ hlen1 u z h1 (fun w hw => hPA w (mem_of_mem_slice hw)) huT hzT).trans
+        (ih _ hlen2 z v h2 (fun w hw => hPA w (mem_of_mem_slice hw)) hzT hvT)
 
 /-- Any two ends of marked edges lying in `A` are in the same component of `K`. -/
 theorem reach_of_mem_A (H : SimpleGraph W) (X : Set (Sym2 W)) (A : Set W)

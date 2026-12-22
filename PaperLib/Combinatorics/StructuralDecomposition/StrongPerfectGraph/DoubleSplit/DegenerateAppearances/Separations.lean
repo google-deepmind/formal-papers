@@ -15,7 +15,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.C
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.Loose
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.SingleVertexBlock
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Two separations for local vertices
@@ -72,7 +71,7 @@ private theorem singleton_component_of_isolated {H : SimpleGraph V} {X : Set V} 
     IsComponent H X ({z} : Set V) := by
   refine ⟨Set.singleton_subset_iff.mpr hzX, ?_, ?_⟩
   · intro a b
-    have hab : a = b := Subtype.ext (by simpa using a.2.trans b.2.symm)
+    have hab : a = b := Subtype.ext (by simpa using a.property.trans b.property.symm)
     rw [hab]
   · intro D hzD hDX hDcon
     apply Set.Subset.antisymm
@@ -81,7 +80,7 @@ private theorem singleton_component_of_isolated {H : SimpleGraph V} {X : Set V} 
       have heq : (⟨z, hzD rfl⟩ : ↥D) = ⟨y, hyD⟩ :=
         eq_of_reachable_isolated
           (H := H.induce D)
-          (fun q h => hiso q.1 (hDX q.2) h) hr
+          (fun q h => hiso q.val (hDX q.property) h) hr
       simpa using (congrArg Subtype.val heq).symm
     · exact hzD
 

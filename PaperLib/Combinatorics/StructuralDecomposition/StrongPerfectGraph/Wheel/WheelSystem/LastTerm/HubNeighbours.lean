@@ -24,7 +24,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.W
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.SetFacts
 import Mathlib.Tactic.Polynomial.Basic
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The hub sees the attaching path
@@ -141,7 +140,7 @@ private theorem false_of_hat_on_hub_hole [Finite V] {G : SimpleGraph V} {Y : Set
   have hR1ney : (R[1]'h1lt) ≠ y := by
     rw [← hR0]; exact fun he => by have := hRnd.getElem_inj_iff.mp he; omega
   have hxt1mem : x (t + 1) ∈ (z :: R) :=
-    List.mem_cons_of_mem _ (mem_of_getLast?_eq_some hR.2.2)
+    List.mem_cons_of_mem _ (List.mem_of_mem_getLast? hR.2.2)
   have hxt1nez : x (t + 1) ≠ z := (hws.notMem_and_ne (t + 1) le_rfl).2
   have hxt1ney : x (t + 1) ≠ y := fun he => hub_last_notMem hhub (he ▸ hy)
   have hcatch := catches_triangle_of_hat_on_hub_hole h hy hyf hFcon hFAt hA1F hyF hfF hxt1nbr
@@ -456,7 +455,7 @@ private theorem exists_common_neighbour_of_nonadj_hub [Finite V] {G : SimpleGrap
     (fun w hw => wheelSystemA_no_nbr (hFAt (hRint w hw)))
   have hCeven : Even (pathLength R + 2) := by
     have hh := hG.isBerge.even_of_isHoleList hC
-    rwa [holeLength_cons z hR.1.ne_nil] at hh
+    rwa [length_cons_eq_pathLength_add_two z hR.1.ne_nil] at hh
   have hReven : Even (pathLength R) := by obtain ⟨d, hd⟩ := hCeven; exact ⟨d - 1, by omega⟩
   have hRcase : pathLength R = 2 ∨ 4 ≤ pathLength R := by
     have := pathLength.eq_1 R; obtain ⟨d, hd⟩ := hReven; omega
@@ -502,8 +501,8 @@ private theorem exists_common_neighbour_of_nonadj_hub [Finite V] {G : SimpleGrap
             (hFAt (hRint _ ((mem_interior_iff_of_pathFrom hR).mpr ⟨hw, hwy, hwx⟩))))
     have h210 := hat_or_leap_of_complete_edge G hG.isBerge
       (wheelSystemX x t) (anticonnected_wheelSystemX hws t (by omega)) (z :: R) hC hcX
-      (by rw [holeLength_cons z hR.1.ne_nil]; omega) z y List.mem_cons_self
-      (List.mem_cons_of_mem _ (mem_of_head?_eq_some hR.2.1)) hzy
+      (by rw [length_cons_eq_pathLength_add_two z hR.1.ne_nil]; omega) z y List.mem_cons_self
+      (List.mem_cons_of_mem _ (List.mem_of_mem_head? hR.2.1)) hzy
       (fun _ ⟨j, hj, he⟩ => he ▸ hws.adj j (by omega)) hyXt honly
     rcases h210 with ⟨_, ⟨j0, hj0, rfl⟩, hhat⟩ | ⟨a, haX, b, hbX, hleap⟩
     · exact false_of_hat_on_hub_hole h hy hynadjx hyf hFcon hFAt hA1F hyF hfF hFuniq hxt1nbr

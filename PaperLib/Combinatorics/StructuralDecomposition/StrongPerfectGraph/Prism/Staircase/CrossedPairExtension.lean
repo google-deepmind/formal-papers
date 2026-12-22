@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.SelectedRungs
 import Mathlib.Tactic.TypeStar
@@ -186,17 +187,17 @@ private theorem stepConnected_adjoin_cross_pair
   have ha₂A : a₂ ∈ A := hr2.left_mem
   have hb₁B : b₁ ∈ B := hr1.right_mem
   have ha₂b₁ : ¬ G.Adj a₂ b₁ := fun hadj => by
-    rcases (hedge b₁ (mem_of_getLast?_eq_some hr1.isPathFrom.getLast?_eq) a₂
-        (mem_of_head?_eq_some hr2.isPathFrom.head?_eq)).mp hadj.symm with h | h
+    rcases (hedge b₁ (List.mem_of_mem_getLast? hr1.isPathFrom.getLast?_eq) a₂
+        (List.mem_of_mem_head? hr2.isPathFrom.head?_eq)).mp hadj.symm with h | h
     · exact Set.disjoint_left.mp hS.disjoint.1 (h.1 ▸ hr1.left_mem) hb₁B
     · exact Set.disjoint_left.mp hS.disjoint.1 ha₂A (h.2 ▸ hr2.right_mem)
   have rung_up : ∀ {a b : V} {p : List V}, IsRungOfStrip G A C B a p b →
       IsRungOfStrip G (A ∪ {x}) C (B ∪ {y}) a p b := fun hp =>
     ⟨hp.isPathFrom, Or.inl hp.left_mem, Or.inl hp.right_mem,
       fun w hw hwA => hwA.elim (hp.eq_left w hw)
-        (fun hwx => absurd (rung_mem_strip hp w hw) (hwx ▸ hxVS)),
+        (fun hwx => absurd (IsRungOfStrip.mem_strip hp w hw) (hwx ▸ hxVS)),
       fun w hw hwB => hwB.elim (hp.eq_right w hw)
-        (fun hwy => absurd (rung_mem_strip hp w hw) (hwy ▸ hyVS)),
+        (fun hwy => absurd (IsRungOfStrip.mem_strip hp w hw) (hwy ▸ hyVS)),
       hp.interior_mem⟩
   have step_up : ∀ {c₁ d₁ c₂ d₂ : V} {P₁ P₂ : List V}, IsStep G A C B c₁ P₁ d₁ c₂ P₂ d₂ →
       IsStep G (A ∪ {x}) C (B ∪ {y}) c₁ P₁ d₁ c₂ P₂ d₂ := fun hs =>
@@ -279,9 +280,9 @@ theorem staircase_adjoin_cross_pair
       · intro hz
         rcases hz with ((hA | hzx) | (hB | hzy)) | hC
         · exact hban.isLeftStar.notMem (Or.inl (Or.inl hA))
-        · exact hxR (hzx ▸ mem_of_head?_eq_some hban.isPathFrom.head?_eq)
+        · exact hxR (hzx ▸ List.mem_of_mem_head? hban.isPathFrom.head?_eq)
         · exact hban.isLeftStar.notMem (Or.inl (Or.inr hB))
-        · exact hyR (hzy ▸ mem_of_head?_eq_some hban.isPathFrom.head?_eq)
+        · exact hyR (hzy ▸ List.mem_of_mem_head? hban.isPathFrom.head?_eq)
         · exact hban.isLeftStar.notMem (Or.inr hC)
       · intro z hz
         rcases hz with hA | hzx
@@ -298,9 +299,9 @@ theorem staircase_adjoin_cross_pair
       · intro hz
         rcases hz with ((hA | hzx) | (hB | hzy)) | hC
         · exact hban.isRightStar.notMem (Or.inl (Or.inl hA))
-        · exact hxR (hzx ▸ mem_of_getLast?_eq_some hban.isPathFrom.getLast?_eq)
+        · exact hxR (hzx ▸ List.mem_of_mem_getLast? hban.isPathFrom.getLast?_eq)
         · exact hban.isRightStar.notMem (Or.inl (Or.inr hB))
-        · exact hyR (hzy ▸ mem_of_getLast?_eq_some hban.isPathFrom.getLast?_eq)
+        · exact hyR (hzy ▸ List.mem_of_mem_getLast? hban.isPathFrom.getLast?_eq)
         · exact hban.isRightStar.notMem (Or.inr hC)
       · intro z hz
         rcases hz with hB | hzy

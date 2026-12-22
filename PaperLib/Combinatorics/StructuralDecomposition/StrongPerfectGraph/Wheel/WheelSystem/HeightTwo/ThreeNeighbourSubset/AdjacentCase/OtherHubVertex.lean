@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.NonCutVertices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
@@ -25,7 +26,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.W
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.ThreeNeighbourSubset.NonadjacentCase
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Running the argument at another hub vertex
@@ -66,14 +66,14 @@ private theorem x_notMem_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ 
     (hws : IsWheelSystem G z A₀ x t) {j : ℕ} (hj : j ≤ t) :
     x j ∉ wheelSystemA G z A₀ x 1 :=
   open scoped Classical in
-  fun h => wheelSystemA_no_z _ h (adj_z_x hws hj)
+  fun h => wheelSystemA_no_nbr h (adj_z_x hws hj)
 
 private theorem z_notMem_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ}
     (hws : IsWheelSystem G z A₀ x t) : z ∉ wheelSystemA G z A₀ x 1 := by
   classical
   intro h
-  refine not_vertexComplete_of_mem_wheelSystemA _ h ?_
-  rw [wheelSystemX_one_eq_pair]
+  refine wheelSystemA_no_complete h ?_
+  rw [wheelSystemX_one]
   intro w hw
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hw
   rcases hw with rfl | rfl
@@ -86,8 +86,8 @@ private theorem Y_notMem_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ 
     w ∉ wheelSystemA G z A₀ x 1 := by
   classical
   intro h
-  refine not_vertexComplete_of_mem_wheelSystemA _ h ?_
-  rw [wheelSystemX_one_eq_pair]
+  refine wheelSystemA_no_complete h ?_
+  rw [wheelSystemX_one]
   intro v hv
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hv
   rcases hv with rfl | rfl
@@ -120,7 +120,7 @@ private theorem hole_zP {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → 
     (adj_z_x hws (by omega)) (z_notMem_path hws hAsub hP hPint) ?_
   · have := pathLength.eq_1 P; omega
   · intro w hw
-    exact wheelSystemA_no_z _ (hAsub (hPint w hw))
+    exact wheelSystemA_no_nbr (hAsub (hPint w hw))
 
 /-- The hole `z-x₀-p₁-⋯-pₙ-x₁-z` has at least six vertices: `n = 1` would make `p₁`
 an `{x₀,x₁}`-complete vertex of `A₁`, and `n = 2` would make the hole odd. -/
@@ -132,8 +132,8 @@ private theorem P_len_ge_five {G : SimpleGraph V} (hG : InF7 G) {z : V} {A₀ : 
   classical
   have ⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
   have hhole := hole_zP hws hAsub hP hPint hPlen
-  have heven : Even (holeLength (z :: P)) := hBerge.even_of_isHoleList hhole
-  have hlen : holeLength (z :: P) = P.length + 1 := by simp only [holeLength, List.length_cons]
+  have heven : Even ((z :: P).length) := hBerge.even_of_isHoleList hhole
+  have hlen : (z :: P).length = P.length + 1 := by simp only [List.length_cons]
   rw [hlen] at heven
   by_contra hcon
   have hcase : P.length = 3 ∨ P.length = 4 := by omega
@@ -154,8 +154,8 @@ private theorem P_len_ge_five {G : SimpleGraph V} (hG : InF7 G) {z : V} {A₀ : 
         rw [← hl]; congr 1; omega
       rw [he] at this
       exact this.symm
-    refine not_vertexComplete_of_mem_wheelSystemA _ (hAsub (hPint _ hmem)) ?_
-    rw [wheelSystemX_one_eq_pair]
+    refine wheelSystemA_no_complete (hAsub (hPint _ hmem)) ?_
+    rw [wheelSystemX_one]
     intro v hv
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hv
     rcases hv with rfl | rfl
@@ -194,7 +194,7 @@ private theorem isWheel_congr' {G : SimpleGraph V} {W : Set V} {C D : List V}
     hac, had, hbc, hbd⟩ := h
   refine ⟨hD, ?_, hWne, hWanti, ?_, a, b, c, d, (hmem a).mpr ha, (hmem b).mpr hb,
     (hmem c).mpr hc, (hmem d).mpr hd, hab, hcd, hac, had, hbc, hbd⟩
-  · simpa [holeLength, ← hlen] using hC6
+  · simpa [← hlen] using hC6
   · intro v hv
     exact hWdisj v ((hmem v).mp hv)
 
@@ -232,7 +232,7 @@ private theorem interludeChoice [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z 
     intro v hv
     exact absurd hv (Set.notMem_empty v)
   have hY0anti : AnticonnectedSet G (Y \ {y}) := hY0.resolve_left hY0e
-  have hY0ne : (Y \ {y}).Nonempty := Set.nonempty_iff_ne_empty.mpr hY0e
+  have hY0ne : (Y \ {y}).Nonempty := Set.ne_empty_iff_nonempty.mp hY0e
   have hPlen : 3 ≤ P.length := three_le_length_of_not_adj hP hne hnadj
   have htwo : ∃ c ∈ interior P, ∃ d ∈ interior P, c ≠ d ∧
       VertexComplete G c (Y \ {y}) ∧ VertexComplete G d (Y \ {y}) :=
@@ -271,7 +271,7 @@ private theorem interludeChoice [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z 
         fun q hq => hx0Y q hq.1⟩
     · exact ⟨adj_z_x hws (by omega), fun q hq => hzY q hq.1,
         fun q hq => hx1Y q hq.1⟩
-  have hlen6 : 6 ≤ holeLength (z :: P) := by simp only [holeLength, List.length_cons]; omega
+  have hlen6 : 6 ≤ (z :: P).length := by simp only [List.length_cons]; omega
   by_cases hc0 : x 0 = u ∨ x 0 = v
   · -- then `x₁ ∉ {u, v}`
     have h1u : x 1 ≠ u := by
@@ -669,7 +669,7 @@ private theorem endgameAt [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {
       · exact x_ne_z hws (show 1 ≤ 2 by omega) h.symm
     · intro w hw
       rw [hint] at hw
-      exact wheelSystemA_no_z _ (hAsub (hQA w hw))
+      exact wheelSystemA_no_nbr (hAsub (hQA w hw))
   exact (third_term_complete_of_hole_of_not_adj G hG z A₀ hframe x hws Y hHyp ih y hyY hyz hY0
     A hA hAmin hcex P hP hPint hPlen f hfA hfadj hfuniq f₁ hf₁A hf₁adj
     hf₁uniq hff₁ Q hQ hQA hC₁ h2y).1
@@ -699,7 +699,7 @@ private theorem sw_sw (x : ℕ → V) : sw (sw x) = x := by
 
 private theorem sw_X1 (x : ℕ → V) : wheelSystemX (sw x) 1 = wheelSystemX x 1 := by
   classical
-  rw [wheelSystemX_one_eq_pair, wheelSystemX_one_eq_pair, sw_zero, sw_one]
+  rw [wheelSystemX_one, wheelSystemX_one, sw_zero, sw_one]
   exact Set.pair_comm _ _
 
 private theorem sw_A1 (G : SimpleGraph V) (z : V) (A₀ : Set V) (x : ℕ → V) :

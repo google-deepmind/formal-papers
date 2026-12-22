@@ -8,12 +8,12 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominanceUnderCliqueSwap
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.ReplacedAppearanceData
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.WindowEdgeStructure
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.WindowEdgeStructure
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -53,14 +53,14 @@ variable {V U : Type*} {G : SimpleGraph V} {J : SimpleGraph U}
   B := a.B.reverse
   c₁ := a.c₂
   c₂ := a.c₁
-  isBranch := isBranch_list_reverse a.isBranch
+  isBranch := IsBranch.reverse a.isBranch
   isTrackFrom := isTrackFrom_reverse a.isTrackFrom
-  odd_trackLength := by
-    have h : trackLength a.B.reverse = trackLength a.B := by simp [trackLength]
-    rw [h]; exact a.odd_trackLength
-  three_le_trackLength := by
-    have h : trackLength a.B.reverse = trackLength a.B := by simp [trackLength]
-    rw [h]; exact a.three_le_trackLength
+  odd_pathLength := by
+    have h : pathLength a.B.reverse = pathLength a.B := by simp [pathLength]
+    rw [h]; exact a.odd_pathLength
+  three_le_pathLength := by
+    have h : pathLength a.B.reverse = pathLength a.B := by simp [pathLength]
+    rw [h]; exact a.three_le_pathLength
 
 /-- Reversing the distinguished branch keeps the vertex set of the appearance. -/
 @[simp] theorem rev_K (a : BranchAppearance G J) : (BranchAppearance.rev a).K = a.K := rfl

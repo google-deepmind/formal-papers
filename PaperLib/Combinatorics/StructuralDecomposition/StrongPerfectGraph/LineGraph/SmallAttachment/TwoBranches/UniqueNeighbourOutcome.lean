@@ -14,7 +14,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGra
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.RungEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # An end with one neighbour cannot give the outcome
@@ -47,23 +46,23 @@ variable {F : Set V} {P : List V} {p₁ p₂ : V}
 /-- The appearance isomorphism preserves the size of every vertex star. -/
 private theorem star_ncard (hN : ∀ c, N c =
     {x | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-      e ∈ incidentEdges H c ∧ x = (↑(φ ⟨e, he⟩) : V)}) (c : Fin n) :
+      e ∈ H.incidenceSet c ∧ x = (↑(φ ⟨e, he⟩) : V)}) (c : Fin n) :
     (N c).ncard = (H.neighborSet c).ncard := by
-  let f : ↥(incidentEdges H c) → ↥(N c) := fun e =>
-    ⟨(↑(φ ⟨e.1, e.2.1⟩) : V), by rw [hN]; exact ⟨e.1, e.2.1, e.2, rfl⟩⟩
+  let f : ↥(H.incidenceSet c) → ↥(N c) := fun e =>
+    ⟨(↑(φ ⟨e.val, e.property.1⟩) : V), by rw [hN]; exact ⟨e.val, e.property.1, e.property, rfl⟩⟩
   have hinj : Function.Injective f := by
     intro e d hed
-    have hval : (↑(φ ⟨e.1, e.2.1⟩) : V) = (↑(φ ⟨d.1, d.2.1⟩) : V) :=
+    have hval : (↑(φ ⟨e.val, e.property.1⟩) : V) = (↑(φ ⟨d.val, d.property.1⟩) : V) :=
       congrArg (fun y : ↥(N c) => (y : V)) hed
-    exact Subtype.ext (congrArg (fun d : H.edgeSet => d.1) (φ.injective (Subtype.ext hval)))
+    exact Subtype.ext (congrArg (fun d : H.edgeSet => d.val) (φ.injective (Subtype.ext hval)))
   have hsurj : Function.Surjective f := by
     intro y
-    have hy := Eq.mp (congrArg (fun S : Set V => y.1 ∈ S) (hN c)) y.2
+    have hy := Eq.mp (congrArg (fun S : Set V => y.val ∈ S) (hN c)) y.property
     obtain ⟨e, he, hec, hye⟩ := hy
     exact ⟨⟨e, hec⟩, Subtype.ext hye.symm⟩
   have hcard := Nat.card_congr (Equiv.ofBijective f ⟨hinj, hsurj⟩)
   rw [Nat.card_coe_set_eq, Nat.card_coe_set_eq,
-    incidentEdges_ncard] at hcard
+    incidenceSet_ncard] at hcard
   exact hcard.symm
 
 /-- Subdividing a graph of minimum degree three leaves minimum degree at least two. -/
@@ -80,12 +79,12 @@ private theorem two_le_degree (hJ : IsKConnected J 3) (hsub : IsSubdivision J H)
     have hmem : ∀ e ∈ trackEdges (T u v), e ∈ H.edgeSet := by
       rintro g ⟨i, hi, rfl⟩
       exact (ht u v huv).1.2.2 i hi
-    have hsubpair : ({e, f} : Set (Sym2 (Fin n))) ⊆ incidentEdges H c := by
+    have hsubpair : ({e, f} : Set (Sym2 (Fin n))) ⊆ H.incidenceSet c := by
       rintro g (rfl | rfl)
       · exact ⟨hmem _ he, hce⟩
       · exact ⟨hmem _ hf, hcf⟩
     have hle := Set.ncard_le_ncard hsubpair (Set.toFinite _)
-    rwa [Set.ncard_pair hef, incidentEdges_ncard] at hle
+    rwa [Set.ncard_pair hef, incidenceSet_ncard] at hle
 
 /-- An end with just one neighbor cannot meet any alternative with its current name. -/
 theorem not_outcome_of_unique_neighbor
@@ -96,7 +95,7 @@ theorem not_outcome_of_unique_neighbor
     intro c y hy
     rw [h.star_eq c] at hy
     obtain ⟨e, he, _, rfl⟩ := hy
-    exact (φ ⟨e, he⟩).2
+    exact (φ ⟨e, he⟩).property
   have hfull : ∀ c, ¬ (∀ y ∈ N c, G.Adj p₁ y) := by
     intro c hc
     have hsub : N c ⊆ {r} := fun y hy => hunique y (hNK c hy) (hc y hy)

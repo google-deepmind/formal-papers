@@ -223,8 +223,8 @@ private theorem starDisjoint {V : Type*} [Finite V]
       exact hw.anticomplete y (Or.inl hyB) hadjy
   · -- Both ends of the banister are stars, so both equal `w`, which is impossible.
     obtain ⟨hRpath, -, hlsu, hrsv, -⟩ := hban
-    have huR : u ∈ R := mem_of_head?_eq_some hRpath.2.1
-    have hvR : v ∈ R := mem_of_getLast?_eq_some hRpath.2.2
+    have huR : u ∈ R := List.mem_of_mem_head? hRpath.2.1
+    have hvR : v ∈ R := List.mem_of_mem_getLast? hRpath.2.2
     have huw : u = w := by
       rcases hR u huR with h | h
       · exact absurd hlsu (hFls u h)

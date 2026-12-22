@@ -55,9 +55,9 @@ theorem k33_edge_classes_of_triads
       if j = i then extraEdges G H K φ Y y₁
       else if j = i + 1 then extraEdges G H K φ Y y₂
       else completeEdges G H K φ Y := by
-  have incA : ∀ i j, s(a i, c j) ∈ incidentEdges H (a i) :=
+  have incA : ∀ i j, s(a i, c j) ∈ H.incidenceSet (a i) :=
     fun i j => ⟨hcross i j, by simp⟩
-  have incC : ∀ i j, s(a i, c j) ∈ incidentEdges H (c j) :=
+  have incC : ∀ i j, s(a i, c j) ∈ H.incidenceSet (c j) :=
     fun i j => ⟨hcross i j, by simp⟩
   have ne : ∀ i j k l : Fin 3, (i ≠ k ∨ j ≠ l) → s(a i, c j) ≠ s(a k, c l) := by
     intro i j k l h hE
@@ -65,7 +65,7 @@ theorem k33_edge_classes_of_triads
     · exact h.elim (fun h => h (ha hA)) (fun h => h (hc hC))
     · exact (hcross i l).ne hAC
   have notX : ∀ (v : Fin n) (ht : Triad G H K φ Y v) (e f : Sym2 (Fin n)),
-      e ∈ incidentEdges H v → f ∈ incidentEdges H v →
+      e ∈ H.incidenceSet v → f ∈ H.incidenceSet v →
       e ∈ completeEdges G H K φ Y → f ≠ e → f ∉ completeEdges G H K φ Y := by
     intro v ht e f he hf hX hne hfX
     exact hne (ht.2 ⟨hf, hfX⟩ ⟨he, hX⟩)

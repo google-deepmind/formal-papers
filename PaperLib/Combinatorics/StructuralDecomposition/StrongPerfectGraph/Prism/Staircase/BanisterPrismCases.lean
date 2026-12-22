@@ -10,12 +10,12 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.RungSuffix
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.SelectedRungs
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Two outcomes of the step prism are impossible
@@ -85,8 +85,8 @@ private theorem stepConnected_adjoin_crossed_path
     StepConnected G (A ∪ {r}) (C ∪ {z : V | z ∈ interior Q}) (B ∪ {v}) := by
   classical
   let D : Set V := {z : V | z ∈ interior Q}
-  have hrQ := mem_of_head?_eq_some hQ.head?_eq
-  have hvQ := mem_of_getLast?_eq_some hQ.getLast?_eq
+  have hrQ := List.mem_of_mem_head? hQ.head?_eq
+  have hvQ := List.mem_of_mem_getLast? hQ.getLast?_eq
   have hrD : r ∉ D := fun hr => ((mem_interior_iff_of_pathFrom hQ).1 hr).2.1 rfl
   have hvD : v ∉ D := fun hv => ((mem_interior_iff_of_pathFrom hQ).1 hv).2.2 rfl
   have hDmem : ∀ z ∈ D, z ∈ Q := fun z hz => ((mem_interior_iff_of_pathFrom hQ).1 hz).1
@@ -94,9 +94,9 @@ private theorem stepConnected_adjoin_crossed_path
       IsRungOfStrip G (A ∪ {r}) (C ∪ D) (B ∪ {v}) c P d := fun hP =>
     ⟨hP.isPathFrom, Or.inl hP.left_mem, Or.inl hP.right_mem,
       fun z hz hzA => hzA.elim (hP.eq_left z hz)
-        (fun hzr => absurd (rung_mem_strip hP z hz) (hzr ▸ hQout r hrQ)),
+        (fun hzr => absurd (IsRungOfStrip.mem_strip hP z hz) (hzr ▸ hQout r hrQ)),
       fun z hz hzB => hzB.elim (hP.eq_right z hz)
-        (fun hzv => absurd (rung_mem_strip hP z hz) (hzv ▸ hQout v hvQ)),
+        (fun hzv => absurd (IsRungOfStrip.mem_strip hP z hz) (hzv ▸ hQout v hvQ)),
       fun z hz => Or.inl (hP.interior_mem z hz)⟩
   have step_up : ∀ {c₁ d₁ c₂ d₂ : V} {P₁ P₂ : List V}, IsStep G A C B c₁ P₁ d₁ c₂ P₂ d₂ →
       IsStep G (A ∪ {r}) (C ∪ D) (B ∪ {v}) c₁ P₁ d₁ c₂ P₂ d₂ := fun hs =>
@@ -107,7 +107,7 @@ private theorem stepConnected_adjoin_crossed_path
       fun z hz hzB => hzB.elim (fun h => absurd (Or.inl (Or.inr h)) (hQout z hz)) id,
       fun _ hz => Or.inr hz⟩
   have hnewstep : IsStep G (A ∪ {r}) (C ∪ D) (B ∪ {v}) r Q v a R b :=
-    ⟨hnewrung, rung_up hR, fun z hzQ hzR => hQout z hzQ (rung_mem_strip hR z hzR), hcross⟩
+    ⟨hnewrung, rung_up hR, fun z hzQ hzR => hQout z hzQ (IsRungOfStrip.mem_strip hR z hzR), hcross⟩
   refine ⟨⟨Set.disjoint_left.mpr ?_, Set.disjoint_left.mpr ?_, Set.disjoint_left.mpr ?_⟩,
     ⟨⟨r, Or.inr rfl⟩, ⟨v, Or.inr rfl⟩⟩, ?_, ?_, ?_⟩
   · intro z hzA hzB
@@ -191,10 +191,10 @@ private theorem isBanister_adjoin_path
     (hcrossR₀ : ∀ x ∈ q, ∀ k ∈ R₀, G.Adj x k ↔ (x = s ∧ k = a₀) ∨ (x = t ∧ k = b₀)) :
     IsBanister G (A ∪ {s}) (C ∪ {z : V | z ∈ interior q}) (B ∪ {t}) a₀ R₀ b₀ := by
   let D : Set V := {z : V | z ∈ interior q}
-  have hsQ := mem_of_head?_eq_some hq.head?_eq
-  have htQ := mem_of_getLast?_eq_some hq.getLast?_eq
-  have ha₀R₀ := mem_of_head?_eq_some hban.isPathFrom.head?_eq
-  have hb₀R₀ := mem_of_getLast?_eq_some hban.isPathFrom.getLast?_eq
+  have hsQ := List.mem_of_mem_head? hq.head?_eq
+  have htQ := List.mem_of_mem_getLast? hq.getLast?_eq
+  have ha₀R₀ := List.mem_of_mem_head? hban.isPathFrom.head?_eq
+  have hb₀R₀ := List.mem_of_mem_getLast? hban.isPathFrom.getLast?_eq
   have hDmem : ∀ z ∈ D, z ∈ q := fun z hz => ((mem_interior_iff_of_pathFrom hq).1 hz).1
   have hDneS : ∀ z ∈ D, z ≠ s := fun z hz => ((mem_interior_iff_of_pathFrom hq).1 hz).2.1
   have hDneT : ∀ z ∈ D, z ≠ t := fun z hz => ((mem_interior_iff_of_pathFrom hq).1 hz).2.2
@@ -263,14 +263,15 @@ private theorem two_end_path_enlarges_staircase
   classical
   have hK := hMax.1
   have hban := hK.isBanister
-  have hsQ := mem_of_head?_eq_some hq.head?_eq
+  have hsQ := List.mem_of_mem_head? hq.head?_eq
   have hst : s ≠ t := isPathFrom_ends_ne hq (by rw [pathLength.eq_1]; omega)
   have hQoutside : ∀ x ∈ q, x ∉ staircaseVertices A C B R₀ := fun x hx => hFoutside (hqF x hx)
   have hQstrip : ∀ x ∈ q, x ∉ A ∪ B ∪ C := fun x hx h => hQoutside x hx (Or.inr h)
   have ha₀R₁ : a₀ ∉ R₁ := fun h => hban.notMem a₀
-    (mem_of_head?_eq_some hban.isPathFrom.head?_eq) (rung_mem_strip hstep.rung₁ a₀ h)
+    (List.mem_of_mem_head? hban.isPathFrom.head?_eq) (IsRungOfStrip.mem_strip hstep.rung₁ a₀ h)
   have hb₀R₁ : b₀ ∉ R₁ := fun h => hban.notMem b₀
-    (mem_of_getLast?_eq_some hban.isPathFrom.getLast?_eq) (rung_mem_strip hstep.rung₁ b₀ h)
+    (List.mem_of_mem_getLast? hban.isPathFrom.getLast?_eq) (IsRungOfStrip.mem_strip
+        hstep.rung₁ b₀ h)
   have ha₁R₀ : a₁ ∉ R₀ := fun h => hban.notMem a₁ h (Or.inl (Or.inl hstep.rung₁.left_mem))
   have hb₁R₀ : b₁ ∉ R₀ := fun h => hban.notMem b₁ h (Or.inl (Or.inr hstep.rung₁.right_mem))
   have hcrossR₁ : ∀ x ∈ q, ∀ k ∈ R₁, G.Adj x k ↔ (x = s ∧ k = a₁) ∨ (x = t ∧ k = b₁) := by
@@ -329,8 +330,8 @@ theorem false_of_path_between_triangles
           (x = p₂ ∧ (k = b' 0 ∨ k = b' 1)))) : False := by
   classical
   obtain ⟨hlen, hp₁a0, hp₁a1, hp₂b0, hp₂b1, hcross⟩ := hcase
-  have hp₁F : p₁ ∈ F := hqF p₁ (mem_of_head?_eq_some hq.head?_eq)
-  have hp₂F : p₂ ∈ F := hqF p₂ (mem_of_getLast?_eq_some hq.getLast?_eq)
+  have hp₁F : p₁ ∈ F := hqF p₁ (List.mem_of_mem_head? hq.head?_eq)
+  have hp₂F : p₂ ∈ F := hqF p₂ (List.mem_of_mem_getLast? hq.getLast?_eq)
   have pair_of_avoids_one (h0 : σ 0 ≠ 1) (h1 : σ 1 ≠ 1) :
       (σ 0 = 0 ∧ σ 1 = 2) ∨ (σ 0 = 2 ∧ σ 1 = 0) :=
     (by decide : ∀ i j : Fin 3, i ≠ j → i ≠ 1 → j ≠ 1 → (i = 0 ∧ j = 2) ∨ (i = 2 ∧ j = 0))
@@ -484,8 +485,8 @@ theorem false_of_path_from_triangle_to_rung
         (fun h => (by decide : (1 : Fin 3) ≠ 2) (σ.injective (h.trans hj.symm)))
     rcases hab with ⟨ha, _⟩ | ⟨ha, _⟩
     · rcases hpair with ⟨_, h11⟩ | ⟨h01, _⟩
-      · exact hnoa₂ p₁ (hqF p₁ (mem_of_head?_eq_some hq.head?_eq)) (by simpa [ha, h11] using hp₁a1)
-      · exact hnoa₂ p₁ (hqF p₁ (mem_of_head?_eq_some hq.head?_eq)) (by simpa [ha, h01] using hp₁a0)
+      · exact hnoa₂ p₁ (hqF p₁ (List.mem_of_mem_head? hq.head?_eq)) (by simpa [ha, h11] using hp₁a1)
+      · exact hnoa₂ p₁ (hqF p₁ (List.mem_of_mem_head? hq.head?_eq)) (by simpa [ha, h01] using hp₁a0)
     · have hyR₀ : y ∈ R₀ := by simpa [hR', hj] using hyR'
       have hyb₀ : y ≠ b₀ := by simpa [ha, hj] using hya'
       let D : Set V := {x : V | x ∈ q}
@@ -494,18 +495,18 @@ theorem false_of_path_from_triangle_to_rung
         have hloc := hMinimal D (Set.ssubset_iff_subset_ne.2 ⟨fun x hx => hqF x hx, hne⟩)
           (connectedSet_setOf_mem_of_isPathList hq.isPathList)
         have hb₁att : b₁ ∈ attachments G D (staircaseVertices A C B R₀) :=
-          ⟨Or.inr (Or.inl (Or.inr hstep.rung₁.right_mem)), p₁, mem_of_head?_eq_some hq.head?_eq,
+          ⟨Or.inr (Or.inl (Or.inr hstep.rung₁.right_mem)), p₁, List.mem_of_mem_head? hq.head?_eq,
             hpair.elim (fun ⟨h00, _⟩ => by simpa [ha, h00] using hp₁a0.symm)
               (fun ⟨_, h10⟩ => by simpa [ha, h10] using hp₁a1.symm)⟩
         have hyatt : y ∈ attachments G D (staircaseVertices A C B R₀) :=
-          ⟨Or.inl hyR₀, p₂, mem_of_getLast?_eq_some hq.getLast?_eq, hp₂y.symm⟩
+          ⟨Or.inl hyR₀, p₂, List.mem_of_mem_getLast? hq.getLast?_eq, hp₂y.symm⟩
         rcases hloc with hloc | hloc | hloc | hloc
         · exact hMax.1.isBanister.notMem y hyR₀ (hloc hyatt)
         · exact hMax.1.isBanister.notMem b₁ (hloc hb₁att) (Or.inl (Or.inr hstep.rung₁.right_mem))
         · rcases hloc hb₁att with hb₁A | hb₁a₀
           · exact Set.disjoint_left.mp hMax.1.stepConnected.disjoint.1 hb₁A hstep.rung₁.right_mem
           · exact hMax.1.isBanister.notMem a₀
-              (mem_of_head?_eq_some hMax.1.isBanister.isPathFrom.head?_eq)
+              (List.mem_of_mem_head? hMax.1.isBanister.isPathFrom.head?_eq)
               (hb₁a₀.symm ▸ Or.inl (Or.inr hstep.rung₁.right_mem))
         · rcases hloc hyatt with hyB | hyb
           · exact hMax.1.isBanister.notMem y hyR₀ (Or.inl (Or.inr hyB))
@@ -513,8 +514,8 @@ theorem false_of_path_from_triangle_to_rung
       have hf₁q : f₁ ∈ q := hDeq.symm.subset hf₁F
       obtain ⟨z, hzR₁, hzb₁, hf₁z⟩ := hy
       have hzb₀ : z ≠ b₀ := fun hzb => hMax.1.isBanister.notMem b₀
-        (mem_of_getLast?_eq_some hMax.1.isBanister.isPathFrom.getLast?_eq)
-        (hzb.symm ▸ rung_mem_strip hstep.rung₁ z hzR₁)
+        (List.mem_of_mem_getLast? hMax.1.isBanister.isPathFrom.getLast?_eq)
+        (hzb.symm ▸ IsRungOfStrip.mem_strip hstep.rung₁ z hzR₁)
       have hc := honly f₁ hf₁q z (Or.inl (Or.inl hzR₁)) (by simpa [ha, hj] using hzb₀) hf₁z
       have hc' : (f₁ = p₁ ∧ (z = b₁ ∨ z = b₂)) ∨ (f₁ = p₂ ∧ z ∈ R₀) := by
         rcases hpair with ⟨h00, h11⟩ | ⟨h01, h10⟩
@@ -523,8 +524,8 @@ theorem false_of_path_from_triangle_to_rung
       rcases hc' with ⟨_, hzb₁' | hzb₂⟩ | ⟨_, hzR₀⟩
       · exact hzb₁ hzb₁'
       · exact hstep.disjoint z hzR₁
-          (hzb₂ ▸ mem_of_getLast?_eq_some hstep.rung₂.isPathFrom.getLast?_eq)
-      · exact hMax.1.isBanister.notMem z hzR₀ (rung_mem_strip hstep.rung₁ z hzR₁)
+          (hzb₂ ▸ List.mem_of_mem_getLast? hstep.rung₂.isPathFrom.getLast?_eq)
+      · exact hMax.1.isBanister.notMem z hzR₀ (IsRungOfStrip.mem_strip hstep.rung₁ z hzR₁)
   · exact positive_missing_rung_contradicts_maximality G A C B a₀ b₀ R₀ hMax
       F hFoutside a₁ b₁ a₂ b₂ R₁ R₂ hstep q p₁ p₂ hq hqF a' b' R' σ hR' hab hcase hj
 

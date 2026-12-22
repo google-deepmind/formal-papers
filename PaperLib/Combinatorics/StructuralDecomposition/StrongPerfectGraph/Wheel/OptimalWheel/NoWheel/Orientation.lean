@@ -13,7 +13,6 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.NoWheel.InactiveEnd
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.NoWheel.TwoTriples
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Orienting the two triples
@@ -75,7 +74,7 @@ theorem orientation_of_anticomplete_end [Finite V] (G : SimpleGraph V) (hG : InF
         ∃ a ∈ interior T, G.Adj x₀ a) := by
   have hzC := (hole_triple hw.isHoleList ⟨k,hpre1⟩).2.1
   obtain ⟨h01, h02, h12, h13⟩ :=
-    outer_ne_of_two_triples hw.isHoleList hw.six_le_holeLength hd2 hdn hpre1 hpre2
+    outer_ne_of_two_triples hw.isHoleList hw.six_le_length hd2 hdn hpre1 hpre2
   have ⟨h01ne, hx₀C, hx₁C, hzx₀, hzx₁, _⟩ := hnb
   have h0z : x₀ ≠ z := hzx₀.ne'
   have h1z : x₁ ≠ z := hzx₁.ne'
@@ -123,7 +122,7 @@ theorem orientation_of_anticomplete_end [Finite V] (G : SimpleGraph V) (hG : InF
     · exact (h12 he).elim
     · exact (h12 he).elim
     · exact (h13 he).elim
-  have hno := not_both_ends_overlap hw.isHoleList hw.six_le_holeLength hdn hpre1 hpre2
+  have hno := not_both_ends_overlap hw.isHoleList hw.six_le_length hdn hpre1 hpre2
   rcases hF with hF | hF
   · refine Or.inl ⟨hF, hleft hF, ?_⟩
     by_contra hnone

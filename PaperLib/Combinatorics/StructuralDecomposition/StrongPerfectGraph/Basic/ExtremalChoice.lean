@@ -8,7 +8,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import Mathlib.Data.Set.Card
+public import Mathlib.Data.Nat.Notation
 import Mathlib.Order.Lattice.Nat
 import Mathlib.Tactic.TypeStar
 

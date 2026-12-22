@@ -9,7 +9,6 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
 public import Mathlib.Combinatorics.SimpleGraph.LineGraph
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.Tactic.TypeStar
@@ -44,7 +43,7 @@ namespace PaperLib.PerfectGraph
 @[expose] def vertexStar {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W) (K : Set V)
     (φ : H.lineGraph ≃g G.induce K) (c : W) : Set V :=
   {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
-    e ∈ incidentEdges H c ∧ x = (↑(φ ⟨e, he⟩) : V)}
+    e ∈ H.incidenceSet c ∧ x = (↑(φ ⟨e, he⟩) : V)}
 
 /-- The vertex `v` is nonadjacent to at most one vertex of `N₁` and to at most one vertex of `N₂`.
 -/
@@ -67,8 +66,8 @@ theorem exists_maximal_anticonnected [Finite V] {G : SimpleGraph V} (P : V → P
     · -- a singleton is (anti)connected
       intro a b
       have : a = b := Subtype.ext (by
-        have ha : (a : V) = v := a.2
-        have hb : (b : V) = v := b.2
+        have ha : (a : V) = v := a.property
+        have hb : (b : V) = v := b.property
         rw [ha, hb])
       exact this ▸ SimpleGraph.Reachable.refl a
     · intro y hy

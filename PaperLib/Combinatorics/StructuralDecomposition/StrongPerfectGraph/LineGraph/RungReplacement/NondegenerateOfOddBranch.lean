@@ -12,7 +12,6 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackParity
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # An odd branch makes the appearance nondegenerate
@@ -43,7 +42,7 @@ theorem nondegenerate_of_long_odd_branch {V U W : Type*} [Finite U]
     (H : SimpleGraph W) (K : Set V)
     (happ : IsAppearance G J H K)
     (B : List W) (c₁ c₂ : W) (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
-    (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B) :
+    (hodd : Odd (pathLength B)) (hlen : 3 ≤ pathLength B) :
     Nonempty (J ≃g (⊤ : SimpleGraph (Fin 4))) → NondegenerateAppearance J H := by
   classical
   intro hJK₄ hdeg
@@ -83,8 +82,8 @@ theorem nondegenerate_of_long_odd_branch {V U W : Type*} [Finite U]
         | exact False.elim (hends.2.2.2 hcd.symm)
         | exact False.elim (hends.2.2.2 hda)
         | exact False.elim (hends.2.2.2 hda.symm)
-    have heven : Even (trackLength B) :=
-      (even_trackLength_iff col hfrom).2
+    have heven : Even (pathLength B) :=
+      (even_pathLength_iff col hfrom).2
           hcol
     rw [Nat.odd_iff] at hodd
     rw [Nat.even_iff] at heven

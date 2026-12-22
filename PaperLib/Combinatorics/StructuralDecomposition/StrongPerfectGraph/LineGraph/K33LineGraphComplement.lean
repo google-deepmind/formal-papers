@@ -9,7 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.LineGraph
-import PaperLib.Combinatorics.ErdosHajnal.Basic
+import TauCeti.Combinatorics.SimpleGraph.Maps
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -145,14 +145,14 @@ private theorem lineGraph_k33_self_compl :
 
 /-! ### Moving the complement across an appearance of `L(K₃,₃)`
 
-`SimpleGraph.compl_induce` says `(G|K)ᶜ = Ḡ|K`; combined with self-complementarity it turns an
+`SimpleGraph.induce_compl` says `Ḡ|K = (G|K)ᶜ`; combined with self-complementarity it turns an
 appearance of `L(K₃,₃)` in `Ḡ` into one in `G` on the *same* vertex set `K`, and back. -/
 
 variable {V : Type*} {G : SimpleGraph V}
 
 /-- `(Ḡ|K)ᶜ = G|K`. -/
 private theorem induce_compl_compl (K : Set V) : (Gᶜ.induce K)ᶜ = G.induce K := by
-  rw [← SimpleGraph.compl_induce _ K, compl_compl]
+  rw [SimpleGraph.induce_compl _ K, compl_compl]
 
 /-- **The engine.**  An induced copy of `L(K₃,₃)` in `Ḡ` on the vertex set `K` gives one in `G`
 on the *same* vertex set `K`. -/

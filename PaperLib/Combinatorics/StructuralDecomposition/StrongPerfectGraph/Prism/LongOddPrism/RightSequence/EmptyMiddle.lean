@@ -9,11 +9,11 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.RightSequence.OptimalTrajectoryData
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.RightSequence.RightSequenceFacts
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.SelectedRungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.OddRungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.AntipathOnHole
 import Mathlib.Tactic.TypeStar
@@ -52,7 +52,7 @@ private theorem rung_trajectory_hole
   classical
   have hb₀P : b₀ ∉ P := by
     intro hb₀P
-    exact hright.notMem (rung_mem_strip hP b₀ hb₀P)
+    exact hright.notMem (IsRungOfStrip.mem_strip hP b₀ hb₀P)
   have hb₀single : IsPathFrom G [b₀] b₀ b₀ :=
     ⟨isPathList_singleton G b₀, by simp, by simp⟩
   have hPS : IsPathFrom G (P ++ [b₀]) a b₀ := by
@@ -67,7 +67,7 @@ private theorem rung_trajectory_hole
       subst y
       constructor
       · intro hzb₀
-        have hzS := rung_mem_strip hP z hz
+        have hzS := IsRungOfStrip.mem_strip hP z hz
         refine ⟨?_, rfl⟩
         rcases hzS with (hzA | hzB) | hzC
         · exact absurd hzb₀.symm (hright.anticomplete z (Or.inl hzA))
@@ -79,7 +79,7 @@ private theorem rung_trajectory_hole
   have hrPS : r ∉ P ++ [b₀] := by
     intro hr
     rcases List.mem_append.mp hr with hrP | hrb
-    · exact hleft.notMem (rung_mem_strip hP r hrP)
+    · exact hleft.notMem (IsRungOfStrip.mem_strip hP r hrP)
     · exact hrb₀.ne (by simpa using hrb)
   have hr : IsPathFrom G [r] r r :=
     ⟨isPathList_singleton G r, by simp, by simp⟩
@@ -90,7 +90,7 @@ private theorem rung_trajectory_hole
     subst x
     simp only [true_and]
     rcases List.mem_append.mp hy with hyP | hyb₀
-    · have hyS := rung_mem_strip hP y hyP
+    · have hyS := IsRungOfStrip.mem_strip hP y hyP
       constructor
       · intro hry
         left
@@ -212,8 +212,8 @@ private theorem false_of_long_rung [Finite V]
   have hHlast : H.getLast? = some b₀ := by
     simp only [H]
     rw [List.getLast?_cons_of_ne_nil (by simp), List.getLast?_concat]
-  have hH6 : 6 ≤ holeLength H := by
-    simp only [H, holeLength, List.length_cons, List.length_append]
+  have hH6 : 6 ≤ H.length := by
+    simp only [H, List.length_cons, List.length_append]
     rw [pathLength.eq_1] at hP3
     omega
   obtain ⟨hQanti, hQ4, hQeven, ha₀Q⟩ :=
@@ -232,7 +232,7 @@ private theorem false_of_long_rung [Finite V]
     simp only [H, List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at hzH
     rcases hzH with hzrr | hzP | rfl
     · exact absurd hzrr hzr
-    · rcases rung_mem_strip hP z hzP with (hzA | hzB) | hzC
+    · rcases IsRungOfStrip.mem_strip hP z hzP with (hzA | hzB) | hzC
       · exact absurd (hP.eq_left z hzP hzA) hza
       · exact hban₀.isLeftStar.anticomplete z (Or.inl hzB)
       · exact hban₀.isLeftStar.anticomplete z (Or.inr hzC)
@@ -242,7 +242,7 @@ private theorem false_of_long_rung [Finite V]
   have hbDrop : b ∈ H.drop 2 := by
     have hb : b ∈ H := by
       simp only [H, List.mem_cons, List.mem_append, List.not_mem_nil, or_false]
-      exact Or.inr (Or.inl (mem_of_getLast?_eq_some hP.isPathFrom.2.2))
+      exact Or.inr (Or.inl (List.mem_of_mem_getLast? hP.isPathFrom.2.2))
     rw [hHdef] at hb ⊢
     simp only [List.mem_cons, List.drop_succ_cons, List.drop_zero] at hb ⊢
     rcases hb with hbr | hba | hbrest

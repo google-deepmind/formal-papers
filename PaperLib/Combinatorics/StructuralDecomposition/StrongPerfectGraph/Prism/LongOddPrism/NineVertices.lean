@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.SingleVertexAttachments
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.FromEvenPrism
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.RungParity
@@ -17,7 +18,6 @@ import Mathlib.Algebra.Order.Ring.Star
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Data.List.GetD
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Long odd prisms on nine vertices
@@ -318,7 +318,7 @@ private theorem rung_lengths_of_nine_vertex_long_odd_prism
   have hnodup_i (i : Fin 3) : (R i).Nodup := by
     obtain ⟨⟨_, hnd, _⟩, _, _⟩ := hpath i
     exact hnd
-  have htwo (i : Fin 3) : 2 ≤ (R i).length := formPrism_two_le_length hformR i
+  have htwo (i : Fin 3) : 2 ≤ (R i).length := FormPrism.two_le_length hformR i
   have hdisj (i j : Fin 3) (hij : i ≠ j) : ∀ u ∈ R i, u ∉ R j := formPrism_disjoint hformR hij
   have hnodup : (R 0 ++ R 1 ++ R 2).Nodup := by
     rw [List.nodup_append, List.nodup_append]

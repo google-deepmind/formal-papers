@@ -8,8 +8,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.VertexAttachmentTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.Branches
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.TrackRung
@@ -18,7 +18,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivi
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.SixOutcomes
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The case of a single vertex
@@ -78,9 +77,9 @@ private theorem last_edge_unique' {q : List W} (hq : IsTrackList H q) (h2 : 2 �
 
 /-- An internal vertex of a track lies on two distinct edges of it. -/
 theorem two_edges_at_interior {q : List W} (hq : IsTrackList H q) {w : W}
-    (hw : w ∈ trackInterior q) :
+    (hw : w ∈ interior q) :
     ∃ e f : Sym2 W, e ∈ trackEdges q ∧ f ∈ trackEdges q ∧ e ≠ f ∧ w ∈ e ∧ w ∈ f := by
-  obtain ⟨j, hj, rfl⟩ := (mem_trackInterior_iff q w).mp hw
+  obtain ⟨j, hj, rfl⟩ := (mem_interior_iff_exists_getElem_succ q w).mp hw
   refine ⟨s(q[j]'(by omega), q[j + 1]'(by omega)),
     s(q[j + 1]'(by omega), q[j + 1 + 1]'(by omega)),
     ⟨j, by omega, rfl⟩, ⟨j + 1, by omega, rfl⟩, ?_, ?_, ?_⟩
@@ -100,13 +99,13 @@ private theorem ends_mem_branchVertices {m : ℕ} {J : SimpleGraph (Fin m)} {n :
     {H : SimpleGraph (Fin n)} {ι : Fin m → Fin n} {T : Fin m → Fin m → List (Fin n)}
     (hι : Function.Injective ι)
     (htrack : ∀ (u v : Fin m), J.Adj u v → IsTrackFrom H (T u v) (ι u) (ι v))
-    (hlenT : ∀ (u v : Fin m), J.Adj u v → 1 ≤ trackLength (T u v))
+    (hlenT : ∀ (u v : Fin m), J.Adj u v → 1 ≤ pathLength (T u v))
     (hrev : ∀ (u v : Fin m), J.Adj u v → T v u = (T u v).reverse)
     (hdisjint : ∀ (u v u' v' : Fin m), J.Adj u v → J.Adj u' v' → s(u, v) ≠ s(u', v') →
-      ∀ w ∈ trackInterior (T u v), w ∉ T u' v')
-    (hnew : ∀ (u v : Fin m), J.Adj u v → ∀ w ∈ trackInterior (T u v), w ∉ Set.range ι)
+      ∀ w ∈ interior (T u v), w ∉ T u' v')
+    (hnew : ∀ (u v : Fin m), J.Adj u v → ∀ w ∈ interior (T u v), w ∉ Set.range ι)
     (hcover : ∀ (w : Fin n), (∃ (u : Fin m), w = ι u) ∨ ∃ (u : Fin m) (v : Fin m), J.Adj u v ∧
-      w ∈ trackInterior (T u v))
+      w ∈ interior (T u v))
     (hedges : H.edgeSet = ⋃ (u : Fin m), ⋃ (v : Fin m), ⋃ (_ : J.Adj u v), trackEdges (T u v))
     (hdeg : ∀ (u : Fin m), 3 ≤ (J.neighborSet u).ncard) (hbv₁ : Set.range ι ⊆ branchVertices H)
     (h2le : ∀ (q : List (Fin n)), IsBranch H q → 2 ≤ q.length) :
@@ -132,7 +131,7 @@ private theorem ends_mem_branchVertices {m : ℕ} {J : SimpleGraph (Fin m)} {n :
     have hmemT : w ∈ T u v := by
       obtain ⟨d, rfl⟩ := Sym2.mem_iff_exists.mp hwe0
       exact (mem_of_mem_trackEdges (heq ▸ he0)).1
-    have hnotint : w ∉ trackInterior (T u v) := by
+    have hnotint : w ∉ interior (T u v) := by
       intro hc
       obtain ⟨e, f, he, hf, hef, hme, hmf⟩ := two_edges_at_interior (htrack u v huv).1 hc
       rw [← heq] at he hf
@@ -165,16 +164,16 @@ private theorem mem_trackRung_iff_mem_image {V : Type*} {G : SimpleGraph V} {n :
   constructor
   · intro hx
     obtain ⟨k, hklen, hke⟩ := List.mem_iff_getElem.mp hx
-    have hk : k < trackLength q := by
+    have hk : k < pathLength q := by
       rwa [trackRung_length] at hklen
-    have hk1 : k + 1 < q.length := by simp only [trackLength] at hk; omega
+    have hk1 : k + 1 < q.length := by simp only [pathLength] at hk; omega
     have hE : s(q[k]'(by omega), q[k + 1]'hk1) ∈ H.edgeSet :=
       trackEdge_mem_edgeSet hqt k hk1
     refine ⟨_, hE, ⟨k, hk1, rfl⟩, ?_⟩
     rw [← hke, trackRung_getElem φ q hqt k hklen hk1 hE]
   · rintro ⟨e, he, ⟨k, hk1, hke⟩, rfl⟩
     have hklen : k < (trackRung φ q hqt).length := by
-      rw [trackRung_length]; simp only [trackLength]; omega
+      rw [trackRung_length]; simp only [pathLength]; omega
     have hE : s(q[k]'(by omega), q[k + 1]'hk1) ∈ H.edgeSet :=
       trackEdge_mem_edgeSet hqt k hk1
     have hval : (trackRung φ q hqt)[k]'hklen = (↑(φ ⟨e, he⟩) : V) := by
@@ -188,7 +187,7 @@ the first edge of `q`. -/
 private theorem first_end_inter_trackRung {V : Type*} {G : SimpleGraph V} {n : ℕ}
     {H : SimpleGraph (Fin n)} {K : Set V} {φ : H.lineGraph ≃g G.induce K} {N : Fin n → Set V}
     (hN : ∀ c : Fin n, N c = {x : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-      e ∈ incidentEdges H c ∧ x = (↑(φ ⟨e, he⟩) : V)})
+      e ∈ H.incidenceSet c ∧ x = (↑(φ ⟨e, he⟩) : V)})
     {q : List (Fin n)} {b₁ b₂ : Fin n} (hqt : IsTrackList H q) (hq2 : 2 ≤ q.length)
     (hfrom : IsTrackFrom H q b₁ b₂)
     (hE0 : s(q[0]'(by omega), q[0 + 1]'(by omega)) ∈ H.edgeSet) :
@@ -217,7 +216,7 @@ the last edge of `q`. -/
 private theorem last_end_inter_trackRung {V : Type*} {G : SimpleGraph V} {n : ℕ}
     {H : SimpleGraph (Fin n)} {K : Set V} {φ : H.lineGraph ≃g G.induce K} {N : Fin n → Set V}
     (hN : ∀ c : Fin n, N c = {x : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-      e ∈ incidentEdges H c ∧ x = (↑(φ ⟨e, he⟩) : V)})
+      e ∈ H.incidenceSet c ∧ x = (↑(φ ⟨e, he⟩) : V)})
     {q : List (Fin n)} {b₁ b₂ : Fin n} (hqt : IsTrackList H q) (hq2 : 2 ≤ q.length)
     (hfrom : IsTrackFrom H q b₁ b₂)
     (hEl : s(q[q.length - 2]'(by omega), q[q.length - 2 + 1]'(by omega)) ∈ H.edgeSet) :
@@ -256,12 +255,12 @@ private theorem adj_of_mem_ends_diff {V : Type*} {G : SimpleGraph V} {n : ℕ}
     {H : SimpleGraph (Fin n)} {K : Set V} {φ : H.lineGraph ≃g SimpleGraph.induce K G}
     {N : Fin n → Set V}
     (hN : ∀ (c : Fin n), N c = {x : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-      e ∈ incidentEdges H c ∧ x = ↑(φ ⟨e, he⟩)}) {y : V} {X : Set (Sym2 (Fin n))}
+      e ∈ H.incidenceSet c ∧ x = ↑(φ ⟨e, he⟩)}) {y : V} {X : Set (Sym2 (Fin n))}
     (hXdef : X = {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet, (↑(φ ⟨e, he⟩) :
       V) ∈ attachments G {y} K}) (hnotlocal : ¬LocalForLineGraph H X)
     (hattach : ∀ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet), ↑(φ ⟨e, he⟩) ∈ attachments G {y} K ↔
       G.Adj y ↑(φ ⟨e, he⟩)) (hXE : X ⊆ H.edgeSet) {q : List (Fin n)} {b₁ b₂ : Fin n}
-    (hXdiff : X \ trackEdges q = (incidentEdges H b₁ ∪ incidentEdges H b₂) \ trackEdges q)
+    (hXdiff : X \ trackEdges q = (H.incidenceSet b₁ ∪ H.incidenceSet b₂) \ trackEdges q)
     (hq2 : 2 ≤ q.length) (hqt : IsTrackList H q) (hb₁q : q[0] = b₁) (hb₂q : q[q.length - 1] = b₂)
     {hE0 : s(q[0], q[0 + 1]) ∈ H.edgeSet}
     {hEl : s(q[q.length - 2], q[q.length - 2 + 1]) ∈ H.edgeSet} :
@@ -310,7 +309,7 @@ private theorem singleton_outcome_branch_one_end {G : SimpleGraph V} {n : ℕ}
     {H : SimpleGraph (Fin n)} {K : Set V} {φ : H.lineGraph ≃g G.induce K} {N : Fin n → Set V}
     (hN : ∀ c : Fin n, N c =
       {x : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-        e ∈ incidentEdges H c ∧ x = (↑(φ ⟨e, he⟩) : V)})
+        e ∈ H.incidenceSet c ∧ x = (↑(φ ⟨e, he⟩) : V)})
     {y : V} {X : Set (Sym2 (Fin n))}
     (hXdef : X = {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,
       (↑(φ ⟨e, he⟩) : V) ∈ attachments G {y} K})
@@ -321,7 +320,7 @@ private theorem singleton_outcome_branch_one_end {G : SimpleGraph V} {n : ℕ}
     {q : List (Fin n)} {b₁ b₂ : Fin n} (hb₁bv : b₁ ∈ branchVertices H)
     (hb₂bv : b₂ ∈ branchVertices H)
     (hbranch : IsBranch H q) (hfrom : IsTrackFrom H q b₁ b₂) (hq2 : 2 ≤ q.length)
-    (hXdiff : X \ trackEdges q = incidentEdges H b₁ \ trackEdges q) :
+    (hXdiff : X \ trackEdges q = H.incidenceSet b₁ \ trackEdges q) :
     ∃ (b₁' b₂' : Fin n) (q' : List (Fin n)) (R : List V) (r₁ r₂ : V),
       b₁' ∈ branchVertices H ∧ b₂' ∈ branchVertices H ∧
       IsBranch H q' ∧ IsTrackFrom H q' b₁' b₂' ∧
@@ -342,7 +341,7 @@ private theorem singleton_outcome_branch_one_end {G : SimpleGraph V} {n : ℕ}
   have hEl : s(q[q.length - 2]'(by omega), q[q.length - 2 + 1]'(by omega)) ∈ H.edgeSet :=
     trackEdge_mem_edgeSet hqt (q.length - 2) (by omega)
   have hRpath : IsPathList G (trackRung φ q hqt) :=
-    trackRung_isPathList φ q hqt (by simp only [trackLength]; omega)
+    trackRung_isPathList φ q hqt (by simp only [pathLength]; omega)
   have hRset : ∀ x : V, x ∈ trackRung φ q hqt ↔
       ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet), e ∈ trackEdges q ∧ x = (↑(φ ⟨e, he⟩) : V) :=
     mem_trackRung_iff_mem_image hq2
@@ -392,13 +391,14 @@ private theorem singleton_outcome_branch_one_end {G : SimpleGraph V} {n : ℕ}
     have hxy : x = y := by simpa using hx
     rw [hxy] at hadj
     obtain ⟨e, he, rfl⟩ : ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet), z = (↑(φ ⟨e, he⟩) : V) :=
-      ⟨(φ.symm ⟨z, hz⟩).1, (φ.symm ⟨z, hz⟩).2, by
-        have h1 : (⟨(φ.symm ⟨z, hz⟩).1, (φ.symm ⟨z, hz⟩).2⟩ : ↥H.edgeSet) = φ.symm ⟨z, hz⟩ := rfl
+      ⟨(φ.symm ⟨z, hz⟩).val, (φ.symm ⟨z, hz⟩).property, by
+        have h1 : (⟨(φ.symm ⟨z, hz⟩).val, (φ.symm ⟨z, hz⟩).property⟩ : ↥H.edgeSet) = φ.symm ⟨z,
+            hz⟩ := rfl
         rw [h1, φ.apply_symm_apply]⟩
     have heX : e ∈ X := by rw [hXdef]; exact ⟨he, (hattach e he).mpr hadj⟩
     by_cases hetr : e ∈ trackEdges q
     · exact Or.inr ⟨hxy, ⟨(hRset _).mpr ⟨e, he, hetr, rfl⟩, hzr⟩⟩
-    · have hin : e ∈ incidentEdges H b₁ := by
+    · have hin : e ∈ H.incidenceSet b₁ := by
         have : e ∈ X \ trackEdges q := ⟨heX, hetr⟩; rw [hXdiff] at this; exact this.1
       exact Or.inl ⟨hxy, ⟨by rw [hN b₁]; exact ⟨e, he, hin, rfl⟩, hzr⟩⟩
 
@@ -407,7 +407,7 @@ private theorem singleton_outcome_branch_both_ends {G : SimpleGraph V} {n : ℕ}
     {H : SimpleGraph (Fin n)} {K : Set V} {φ : H.lineGraph ≃g G.induce K} {N : Fin n → Set V}
     (hN : ∀ c : Fin n, N c =
       {x : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-        e ∈ incidentEdges H c ∧ x = (↑(φ ⟨e, he⟩) : V)})
+        e ∈ H.incidenceSet c ∧ x = (↑(φ ⟨e, he⟩) : V)})
     {y : V} {X : Set (Sym2 (Fin n))}
     (hXdef : X = {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,
       (↑(φ ⟨e, he⟩) : V) ∈ attachments G {y} K})
@@ -418,8 +418,8 @@ private theorem singleton_outcome_branch_both_ends {G : SimpleGraph V} {n : ℕ}
     {q : List (Fin n)} {b₁ b₂ : Fin n} (hb₁bv : b₁ ∈ branchVertices H)
     (hb₂bv : b₂ ∈ branchVertices H)
     (hbranch : IsBranch H q) (hfrom : IsTrackFrom H q b₁ b₂) (hq2 : 2 ≤ q.length)
-    (hodd : Odd (trackLength q))
-    (hXdiff : X \ trackEdges q = (incidentEdges H b₁ ∪ incidentEdges H b₂) \ trackEdges q) :
+    (hodd : Odd (pathLength q))
+    (hXdiff : X \ trackEdges q = (H.incidenceSet b₁ ∪ H.incidenceSet b₂) \ trackEdges q) :
     ∃ (b₁' b₂' : Fin n) (q' : List (Fin n)) (R : List V) (r₁ r₂ : V),
       b₁' ∈ branchVertices H ∧ b₂' ∈ branchVertices H ∧
       IsBranch H q' ∧ IsTrackFrom H q' b₁' b₂' ∧
@@ -443,7 +443,7 @@ private theorem singleton_outcome_branch_both_ends {G : SimpleGraph V} {n : ℕ}
   have hEl : s(q[q.length - 2]'(by omega), q[q.length - 2 + 1]'(by omega)) ∈ H.edgeSet :=
     trackEdge_mem_edgeSet hqt (q.length - 2) (by omega)
   have hRpath : IsPathList G (trackRung φ q hqt) :=
-    trackRung_isPathList φ q hqt (by simp only [trackLength]; omega)
+    trackRung_isPathList φ q hqt (by simp only [pathLength]; omega)
   have hRset : ∀ x : V, x ∈ trackRung φ q hqt ↔
       ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet), e ∈ trackEdges q ∧ x = (↑(φ ⟨e, he⟩) : V) :=
     mem_trackRung_iff_mem_image hq2
@@ -458,13 +458,14 @@ private theorem singleton_outcome_branch_both_ends {G : SimpleGraph V} {n : ℕ}
   · exact adj_of_mem_ends_diff hN hXdef hnotlocal hattach hXE hXdiff hq2 hqt hb₁q hb₂q
   · intro z hz hadj
     obtain ⟨e, he, rfl⟩ : ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet), z = (↑(φ ⟨e, he⟩) : V) :=
-      ⟨(φ.symm ⟨z, hz⟩).1, (φ.symm ⟨z, hz⟩).2, by
-        have h1 : (⟨(φ.symm ⟨z, hz⟩).1, (φ.symm ⟨z, hz⟩).2⟩ : ↥H.edgeSet) = φ.symm ⟨z, hz⟩ := rfl
+      ⟨(φ.symm ⟨z, hz⟩).val, (φ.symm ⟨z, hz⟩).property, by
+        have h1 : (⟨(φ.symm ⟨z, hz⟩).val, (φ.symm ⟨z, hz⟩).property⟩ : ↥H.edgeSet) = φ.symm ⟨z,
+            hz⟩ := rfl
         rw [h1, φ.apply_symm_apply]⟩
     have heX : e ∈ X := by rw [hXdef]; exact ⟨he, (hattach e he).mpr hadj⟩
     by_cases hetr : e ∈ trackEdges q
     · exact Or.inr ((hRset _).mpr ⟨e, he, hetr, rfl⟩)
-    · have hin : e ∈ incidentEdges H b₁ ∪ incidentEdges H b₂ := by
+    · have hin : e ∈ H.incidenceSet b₁ ∪ H.incidenceSet b₂ := by
         have : e ∈ X \ trackEdges q := ⟨heX, hetr⟩; rw [hXdiff] at this; exact this.1
       rcases hin with h | h
       · exact Or.inl (Or.inl (by rw [hN b₁]; exact ⟨e, he, h, rfl⟩))
@@ -476,14 +477,14 @@ private theorem singleton_outcome_two_stars {G : SimpleGraph V} {n : ℕ}
     {H : SimpleGraph (Fin n)} {K : Set V} {φ : H.lineGraph ≃g G.induce K} {N : Fin n → Set V}
     (hN : ∀ c : Fin n, N c =
       {x : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-        e ∈ incidentEdges H c ∧ x = (↑(φ ⟨e, he⟩) : V)})
+        e ∈ H.incidenceSet c ∧ x = (↑(φ ⟨e, he⟩) : V)})
     {y : V} {X : Set (Sym2 (Fin n))}
     (hXdef : X = {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,
       (↑(φ ⟨e, he⟩) : V) ∈ attachments G {y} K})
     (hattach : ∀ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
       (↑(φ ⟨e, he⟩) : V) ∈ attachments G {y} K ↔ G.Adj y (↑(φ ⟨e, he⟩) : V))
     {c₁ c₂ : Fin n} (hnb : ¬ ∃ q : List (Fin n), IsBranch H q ∧ c₁ ∈ q ∧ c₂ ∈ q)
-    (hXeq : X = incidentEdges H c₁ ∪ incidentEdges H c₂) :
+    (hXeq : X = H.incidenceSet c₁ ∪ H.incidenceSet c₂) :
     ∃ c₁' c₂' : Fin n,
       (¬ ∃ q : List (Fin n), IsBranch H q ∧ c₁' ∈ q ∧ c₂' ∈ q) ∧
       (∀ x ∈ N c₁', G.Adj y x) ∧ (∀ x ∈ N c₂', G.Adj y x) ∧
@@ -507,8 +508,9 @@ private theorem singleton_outcome_two_stars {G : SimpleGraph V} {n : ℕ}
     have hxy : x = y := by simpa using hx
     rw [hxy] at hadj
     obtain ⟨e, he, rfl⟩ : ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet), z = (↑(φ ⟨e, he⟩) : V) :=
-      ⟨(φ.symm ⟨z, hz⟩).1, (φ.symm ⟨z, hz⟩).2, by
-        have h1 : (⟨(φ.symm ⟨z, hz⟩).1, (φ.symm ⟨z, hz⟩).2⟩ : ↥H.edgeSet) = φ.symm ⟨z, hz⟩ := rfl
+      ⟨(φ.symm ⟨z, hz⟩).val, (φ.symm ⟨z, hz⟩).property, by
+        have h1 : (⟨(φ.symm ⟨z, hz⟩).val, (φ.symm ⟨z, hz⟩).property⟩ : ↥H.edgeSet) = φ.symm ⟨z,
+            hz⟩ := rfl
         rw [h1, φ.apply_symm_apply]⟩
     have heX : e ∈ X := by rw [hXdef]; exact ⟨he, (hattach e he).mpr hadj⟩
     rw [hXeq] at heX
@@ -527,7 +529,7 @@ theorem connectedSetAttachmentOutcome_of_singleton (G : SimpleGraph V) (hG : IsB
     (N : Fin n → Set V)
     (hN : ∀ c : Fin n, N c =
       {x : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-        e ∈ incidentEdges H c ∧ x = (↑(φ ⟨e, he⟩) : V)})
+        e ∈ H.incidenceSet c ∧ x = (↑(φ ⟨e, he⟩) : V)})
     (y : V) (hyK : y ∉ K)
     (hnotlocal : ¬ LocalForLineGraph H
       {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,
@@ -593,11 +595,11 @@ theorem connectedSetAttachmentOutcome_of_singleton (G : SimpleGraph V) (hG : IsB
       obtain ⟨v0, hv0⟩ : (J.neighborSet a).Nonempty := Set.nonempty_of_ncard_ne_zero (by omega)
       have ht := htrack a v0 hv0
       have hl := hlenT a v0 hv0
-      have h2 : 2 ≤ (T a v0).length := by simp only [trackLength] at hl; omega
+      have h2 : 2 ≤ (T a v0).length := by simp only [pathLength] at hl; omega
       refine ⟨(T a v0)[1]'(by omega), ?_⟩
       have hadj := ht.adj 0 (by omega)
       rwa [track_head ht (by omega)] at hadj
-    · obtain ⟨j, hj, rfl⟩ := (mem_trackInterior_iff _ _).mp hwint
+    · obtain ⟨j, hj, rfl⟩ := (mem_interior_iff_exists_getElem_succ _ _).mp hwint
       exact ⟨(T a b)[j + 1 + 1]'(by omega), (htrack a b hab).adj (j + 1) (by omega)⟩
   have h2le : ∀ q : List (Fin n), IsBranch H q → 2 ≤ q.length := fun q hq =>
     two_le_length_of_isBranch_of_forall_exists_adj hnbr hq

@@ -18,7 +18,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.Replication.VertexBlowup
 import Mathlib.Basic.Finite.Sum
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Splitting a component by clique number
@@ -67,7 +66,7 @@ private theorem cliqueNum_le_of_kappa {V : Type*} [Finite V]
     · exact Or.inr h
     · exact Or.inl (hPA h)
   obtain ⟨Kf, hKf⟩ := SimpleGraph.exists_isNClique_cliqueNum (G := K')
-  rw [← hKf.2]
+  rw [← hKf.card_eq]
   have hLmem : ∀ u : V, u ∈ Finset.univ.filter (fun u => u ∈ B ∪ P ∧ κ u ∈ Kf) ↔
       (u ∈ B ∪ P ∧ κ u ∈ Kf) := by
     intro u; simp
@@ -80,7 +79,7 @@ private theorem cliqueNum_le_of_kappa {V : Type*} [Finite V]
     have hu' := (hLmem u).mp hu
     have hv' := (hLmem v).mp hv
     exact (hκadj u hu'.1 v hv'.1).mp
-      (hKf.1 (Finset.mem_coe.mpr hu'.2) (Finset.mem_coe.mpr hv'.2)
+      (hKf.isClique (Finset.mem_coe.mpr hu'.2) (Finset.mem_coe.mpr hv'.2)
         (fun h => huv (hκinj u hu'.1 v hv'.1 h)))
   have hsplit : Kf.filter (fun x => x ∉ Z) = L.image κ := by
     ext x
@@ -107,7 +106,7 @@ private theorem cliqueNum_le_of_kappa {V : Type*} [Finite V]
     have hLB₁ : (↑L : Set V) ⊆ B₁ := by
       intro u hu
       have hu' := (hLmem u).mp hu
-      refine (hZκ w hwZ u hu'.1).mp (hKf.1 (Finset.mem_coe.mpr hwK)
+      refine (hZκ w hwZ u hu'.1).mp (hKf.isClique (Finset.mem_coe.mpr hwK)
         (Finset.mem_coe.mpr hu'.2) ?_)
       intro h
       exact (hκnotZ u hu'.1) (h ▸ hwZ)
@@ -342,7 +341,7 @@ theorem exists_subset_cliqueNum_split {V : Type*} [Finite V]
   · intro x
     rcases (hζcover ▸ Set.mem_univ x : x ∈ Set.range ζ ∪ Z) with ⟨a, rfl⟩ | hxZ
     · refine Or.inr ?_
-      obtain ⟨u, hu, hval⟩ : ∃ u : V, u ∈ B ∪ P ∧ (a : ↥W).1 = Sum.inl u := by
+      obtain ⟨u, hu, hval⟩ : ∃ u : V, u ∈ B ∪ P ∧ (a : ↥W).val = Sum.inl u := by
         obtain ⟨⟨y, hyW⟩, hyne⟩ := a
         rcases y with y | uu
         · rcases hyW with ⟨u, hu, heq⟩ | hs

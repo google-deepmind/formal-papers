@@ -14,7 +14,6 @@ import Mathlib.Logic.Equiv.PartialEquiv
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.Tactic.Lemma
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Replicating a vertex and deleting one edge
@@ -181,7 +180,7 @@ private lemma cliqueNum_eq_two_and_v_mem {W : Type*} [Finite W]
   refine ⟨hw2, ?_⟩
   rcases hCsub z hzC with h | h | h
   · exact absurd (Subtype.ext h : z = u'') hzu
-  · exact h ▸ z.2
+  · exact h ▸ z.property
   · exact absurd (Subtype.ext h : z = w'') hzw
 
 /-- When `L|X` has clique number `2` and contains `v` and `v'`, the only neighbour of `v'` in `L|X`
@@ -243,7 +242,7 @@ private lemma colorable_two_of_unique_neighbor {W : Type*}
   set vv : ↥(X \ {(none : Option W)}) := ⟨some v, hvX'⟩
   refine ⟨SimpleGraph.Coloring.mk
     (fun a => if h : (a : Option W) = none then c' vv + 1
-      else c' ⟨(a : Option W), ⟨a.2, h⟩⟩) ?_⟩
+      else c' ⟨(a : Option W), ⟨a.property, h⟩⟩) ?_⟩
   intro p q hpq
   have hpq' : L.Adj (p : Option W) (q : Option W) := hpq
   by_cases hp : (p : Option W) = none
@@ -254,9 +253,9 @@ private lemma colorable_two_of_unique_neighbor {W : Type*}
         rcases hqc : (q : Option W) with _ | y
         · exact absurd hqc hq
         · rw [hqc] at hqadj
-          rw [honly y (hqc ▸ q.2) hqadj]
+          rw [honly y (hqc ▸ q.property) hqadj]
       simp only [dite_eq_left hp, dite_eq_right hq]
-      have : (⟨(q : Option W), ⟨q.2, hq⟩⟩ : ↥(X \ {(none : Option W)})) = vv :=
+      have : (⟨(q : Option W), ⟨q.property, hq⟩⟩ : ↥(X \ {(none : Option W)})) = vv :=
         Subtype.ext hqv
       rw [this]
       exact hfin _
@@ -266,9 +265,9 @@ private lemma colorable_two_of_unique_neighbor {W : Type*}
         rcases hpc : (p : Option W) with _ | y
         · exact absurd hpc hp
         · rw [hpc] at hpadj
-          rw [honly y (hpc ▸ p.2) hpadj]
+          rw [honly y (hpc ▸ p.property) hpadj]
       simp only [dite_eq_left hq, dite_eq_right hp]
-      have : (⟨(p : Option W), ⟨p.2, hp⟩⟩ : ↥(X \ {(none : Option W)})) = vv :=
+      have : (⟨(p : Option W), ⟨p.property, hp⟩⟩ : ↥(X \ {(none : Option W)})) = vv :=
         Subtype.ext hpv
       rw [this]
       exact fun h => hfin _ h.symm
@@ -303,11 +302,11 @@ theorem isPerfect_addTrueTwin_deleteEdges
       refine (hLadj _ _).mpr ⟨h, fun heq => ?_⟩
       rcases Sym2.eq_iff.mp heq with ⟨h1, h2⟩ | ⟨h1, h2⟩
       · rcases hX with hx | hx
-        · exact hx (h1 ▸ a.2)
-        · exact hx (h2 ▸ b.2)
+        · exact hx (h1 ▸ a.property)
+        · exact hx (h2 ▸ b.property)
       · rcases hX with hx | hx
-        · exact hx (h2 ▸ b.2)
-        · exact hx (h1 ▸ a.2)
+        · exact hx (h2 ▸ b.property)
+        · exact hx (h1 ▸ a.property)
   intro X _
   by_cases hu : (some u : Option W) ∈ X
   · by_cases hw : (none : Option W) ∈ X

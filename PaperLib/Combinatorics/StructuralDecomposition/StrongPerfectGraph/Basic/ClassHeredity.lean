@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
+import TauCeti.Combinatorics.SimpleGraph.Maps
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.InducedInjection
 import Mathlib.Tactic.TypeStar
 
@@ -38,7 +39,7 @@ variable {V : Type*} {G : SimpleGraph V} {S : Set V}
 private theorem hf : Function.Injective (Subtype.val : ↥S → V) := Subtype.val_injective
 
 private theorem hadj (G : SimpleGraph V) (S : Set V) :
-    ∀ a b : ↥S, (G.induce S).Adj a b ↔ G.Adj a.1 b.1 := fun _ _ => Iff.rfl
+    ∀ a b : ↥S, (G.induce S).Adj a b ↔ G.Adj a.val b.val := fun _ _ => Iff.rfl
 
 /-! ### The individual conditions -/
 
@@ -59,7 +60,7 @@ private theorem inF2_induce (h : InF2 G) : InF2 (G.induce S) := by
   obtain ⟨hB, hF1, hF1c, hK⟩ := h
   refine ⟨hB.induce S, inF1_induce hF1, ?_, ?_⟩
   · have := @inF1_induce V Gᶜ S hF1c
-    rwa [← SimpleGraph.compl_induce] at this
+    rwa [SimpleGraph.induce_compl] at this
   · rintro hex
     exact hK (exists_induce_iso hex)
 
@@ -68,7 +69,7 @@ private theorem inF3_induce (h : InF3 G) : InF3 (G.induce S) := by
   intro n H hH
   refine ⟨fun hex => (h.2 n H hH).1 (exists_induce_iso hex), fun hex => (h.2 n H hH).2 ?_⟩
   obtain ⟨K, ⟨e⟩⟩ := hex
-  rw [SimpleGraph.compl_induce] at e
+  rw [← SimpleGraph.induce_compl] at e
   exact ⟨(Subtype.val : ↥S → V) '' K, ⟨((inducedImageIso hf (hadj Gᶜ S) K).symm).trans e⟩⟩
 
 private theorem inF4_induce (h : InF4 G) : InF4 (G.induce S) := by
@@ -81,7 +82,7 @@ private theorem inF5_induce (h : InF5 G) : InF5 (G.induce S) := by
   · rintro ⟨a, b, P₁, P₂, P₃, hp⟩
     exact h.2.1 ⟨_, _, _, _, _, isLongPrism_map hf (hadj G S) hp⟩
   · rintro ⟨a, b, P₁, P₂, P₃, hp⟩
-    rw [SimpleGraph.compl_induce] at hp
+    rw [← SimpleGraph.induce_compl] at hp
     exact h.2.2 ⟨_, _, _, _, _, isLongPrism_map hf (hadj Gᶜ S) hp⟩
 
 private theorem inF6_induce (h : InF6 G) : InF6 (G.induce S) := by
@@ -95,7 +96,7 @@ theorem inF7_induce (h : InF7 G) (S : Set V) : InF7 (G.induce S) := by
   · rintro ⟨C, Y, hw⟩
     exact h.2.1 ⟨_, _, isOddWheel_map hf (hadj G S) hw⟩
   · rintro ⟨C, Y, hw⟩
-    rw [SimpleGraph.compl_induce] at hw
+    rw [← SimpleGraph.induce_compl] at hw
     exact h.2.2 ⟨_, _, isOddWheel_map hf (hadj Gᶜ S) hw⟩
 
 end PaperLib.PerfectGraph

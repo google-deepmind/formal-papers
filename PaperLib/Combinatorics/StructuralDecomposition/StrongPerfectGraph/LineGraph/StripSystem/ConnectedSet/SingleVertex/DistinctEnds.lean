@@ -19,7 +19,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGra
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.Traversal.ReplaceOneRung
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.EnlargeStrip
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The minimal set has two distinct path ends
@@ -103,7 +102,7 @@ private theorem mem_rung_of_enlarged_strip {V U : Type*} {G : SimpleGraph V}
       · intro h
         exact Or.inl ((htN z hz).mpr h)
   rintro x (hx | hx)
-  · obtain ⟨L, hL, hxL⟩ := exists_uvRung_of_mem_strip hSN hij hx
+  · obtain ⟨L, hL, hxL⟩ := IsJStripSystem.exists_rung hSN _ _ hij _ hx
     exact ⟨L, hlift L hL, hxL⟩
   · have hxe : x = f₁ := hfmem x hx
     subst hxe
@@ -167,11 +166,11 @@ private theorem attachments_mem_of_enlarged_strip {V U : Type*}
     exact Or.inr ⟨hfF, hC x hxi hwx y hyS hadj'⟩
   by_cases hxi : x = i
   · subst hxi
-    rw [strip_symm hSN hwx] at hyS
+    rw [IsJStripSystem.symm hSN _ _ hwx] at hyS
     exact Or.inl ⟨hfF, hB w hwj hwx.symm y hyS hadj'⟩
   by_cases hxj : x = j
   · subst hxj
-    rw [strip_symm hSN hwx] at hyS
+    rw [IsJStripSystem.symm hSN _ _ hwx] at hyS
     exact Or.inr ⟨hfF, hC w hwi hwx.symm y hyS hadj'⟩
   · exfalso
     have hnd : [w, x, i, j].Nodup := by
@@ -227,7 +226,7 @@ private theorem false_of_enlarged_strip {V U : Type*} {G : SimpleGraph V}
     ext z
     simp only [Set.mem_ofPred_eq, Set.mem_union, true_and]
   · -- `S'_ji = S_ij ∪ F`
-    have hs : S j i = S i j := (strip_symm hSN hij).symm
+    have hs : S j i = S i j := (IsJStripSystem.symm hSN _ _ hij).symm
     ext z
     simp only [Set.mem_ofPred_eq, Set.mem_union, Sym2.eq_swap, true_and, hs]
   · -- every other strip is unchanged
@@ -305,14 +304,14 @@ private theorem false_of_same_traversal_edge {V U : Type*} [Finite U] {G : Simpl
   -- (A) no strip of an edge disjoint from `ij` has a neighbour of `f₁`
   have hA : ∀ (u v : U), J.Adj u v → [u, v, i, j].Nodup → ∀ y ∈ S u v, ¬ G.Adj y f₁ := by
     intro u v huv hnd y hy hadj
-    obtain ⟨L, hL, hyL⟩ := exists_uvRung_of_mem_strip hSN huv hy
+    obtain ⟨L, hL, hyL⟩ := IsJStripSystem.exists_rung hSN _ _ huv _ hy
     obtain ⟨R₂, hR₂uv, htrav₂⟩ := hkey u v huv L hL
     refine htrav₂.2.2.2 u v huv hnd ?_ hf₁F hadj
     rw [hR₂uv]; exact hyL
   -- (B) an attachment on a strip at `i` other than `S_ij` lies in `N_i`
   have hB : ∀ w : U, w ≠ j → J.Adj i w → ∀ y ∈ S i w, G.Adj y f₁ → y ∈ N i := by
     intro w hw hiw y hy hadj
-    obtain ⟨L, hL, hyL⟩ := exists_uvRung_of_mem_strip hSN hiw hy
+    obtain ⟨L, hL, hyL⟩ := IsJStripSystem.exists_rung hSN _ _ hiw _ hy
     obtain ⟨R₂, hR₂uv, htrav₂⟩ := hkey i w hiw L hL
     obtain ⟨r, -, hrN, hu⟩ := htrav₂.2.1 w hw hiw
     have hyR : y ∈ {x : V | x ∈ R₂ i w} := by
@@ -322,7 +321,7 @@ private theorem false_of_same_traversal_edge {V U : Type*} [Finite U] {G : Simpl
   -- (C) the same at `j`
   have hC : ∀ w : U, w ≠ i → J.Adj j w → ∀ y ∈ S j w, G.Adj y f₁ → y ∈ N j := by
     intro w hw hjw y hy hadj
-    obtain ⟨L, hL, hyL⟩ := exists_uvRung_of_mem_strip hSN hjw hy
+    obtain ⟨L, hL, hyL⟩ := IsJStripSystem.exists_rung hSN _ _ hjw _ hy
     obtain ⟨R₂, hR₂uv, htrav₂⟩ := hkey j w hjw L hL
     obtain ⟨r, -, hrN, hu⟩ := htrav₂.2.2.1 w hw hjw
     have hyR : y ∈ {x : V | x ∈ R₂ j w} := by
@@ -332,7 +331,7 @@ private theorem false_of_same_traversal_edge {V U : Type*} [Finite U] {G : Simpl
   -- (D) `f₁` is complete to `N_i \ S_ij`
   have hD : ∀ w : U, w ≠ j → J.Adj i w → ∀ y ∈ N i ∩ S i w, G.Adj f₁ y := by
     intro w hw hiw y hy
-    obtain ⟨L, hL, hyL⟩ := exists_uvRung_of_mem_strip hSN hiw hy.2
+    obtain ⟨L, hL, hyL⟩ := IsJStripSystem.exists_rung hSN _ _ hiw _ hy.2
     obtain ⟨R₂, hR₂uv, htrav₂⟩ := hkey i w hiw L hL
     obtain ⟨r, hrR, hrN, hu⟩ := htrav₂.2.1 w hw hiw
     have hrL : r ∈ L := by rw [← hR₂uv]; exact hrR
@@ -345,7 +344,7 @@ private theorem false_of_same_traversal_edge {V U : Type*} [Finite U] {G : Simpl
   -- (E) the same at `j`
   have hE : ∀ w : U, w ≠ i → J.Adj j w → ∀ y ∈ N j ∩ S j w, G.Adj f₁ y := by
     intro w hw hjw y hy
-    obtain ⟨L, hL, hyL⟩ := exists_uvRung_of_mem_strip hSN hjw hy.2
+    obtain ⟨L, hL, hyL⟩ := IsJStripSystem.exists_rung hSN _ _ hjw _ hy.2
     obtain ⟨R₂, hR₂uv, htrav₂⟩ := hkey j w hjw L hL
     obtain ⟨r, hrR, hrN, hu⟩ := htrav₂.2.2.1 w hw hjw
     have hrL : r ∈ L := by rw [← hR₂uv]; exact hrR

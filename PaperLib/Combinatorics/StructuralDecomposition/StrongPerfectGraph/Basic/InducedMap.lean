@@ -25,7 +25,7 @@ with one adjoined vertex, and by isomorphisms.
 
 * `compl_adj_iff_of_induced_injection`: `f` preserves and reflects adjacency in the complements
 * `isPathList_map`, `isHoleList_map`, `isPathFrom_map`: paths, holes and paths with given ends
-* `pathLength_map`, `holeLength_map`: `List.map` keeps path and hole lengths
+* `pathLength_map`: `List.map` keeps path lengths
 
 ## References
 
@@ -43,11 +43,6 @@ variable {V W : Type*}
 @[simp]
 theorem pathLength_map (f : V → W) (p : List V) : pathLength (p.map f) = pathLength p := by
   simp [pathLength]
-
-/-- Mapping a list does not change its hole length. -/
-@[simp]
-theorem holeLength_map (f : V → W) (c : List V) : holeLength (c.map f) = holeLength c := by
-  simp [holeLength]
 
 section
 variable {G : SimpleGraph V} {G' : SimpleGraph W} {f : W → V}

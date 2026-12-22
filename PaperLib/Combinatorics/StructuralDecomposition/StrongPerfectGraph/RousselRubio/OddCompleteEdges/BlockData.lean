@@ -13,7 +13,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The antipath blocks and the first missed vertex
@@ -303,7 +302,7 @@ theorem FirstMissBlocks.antiPrefix_subset (s : FirstMissBlocks c) : ∀ v ∈
 theorem FirstMissBlocks.isAntipathFrom_antiPrefix_append (s : FirstMissBlocks c) :
     IsAntipathFrom G (FirstMissBlocks.antiPrefix s ++ [c.core.p₁]) s.x₁ c.core.p₁ := by
   classical
-  have hp₁ : c.core.p₁ ∈ c.core.p := mem_of_head?_eq_some c.core.isPathFrom.head?_eq
+  have hp₁ : c.core.p₁ ∈ c.core.p := List.mem_of_mem_head? c.core.isPathFrom.head?_eq
   have hout : c.core.p₁ ∉ FirstMissBlocks.antiPrefix s := by
     intro hp
     rcases FirstMissBlocks.antiPrefix_subset s _ hp with hx | hy

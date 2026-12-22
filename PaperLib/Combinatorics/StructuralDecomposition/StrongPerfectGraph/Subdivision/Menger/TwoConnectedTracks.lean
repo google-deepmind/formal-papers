@@ -78,7 +78,7 @@ theorem exists_two_internally_disjoint_tracks
       apply hru
       exact (congrArg Subtype.val h).symm
     obtain ⟨xV, huxV, p', hp'⟩ := p.exists_eq_cons_of_ne huVrV
-    let x : U := xV.1
+    let x : U := xV.val
     have hux : G.Adj u x := by
       simpa [uV, x] using huxV
     have hxu : x ≠ u := hux.ne.symm
@@ -95,7 +95,7 @@ theorem exists_two_internally_disjoint_tracks
       exact huv.symm⟩
     obtain ⟨q0, hq0⟩ := hdelu.exists_isPath xU vU
     let f : G.induce ({u} : Set U)ᶜ →g G :=
-      { toFun := fun y ↦ y.1
+      { toFun := fun y ↦ y.val
         map_rel' := fun h ↦ h }
     have hf : Function.Injective f := Subtype.val_injective
     let qBase : G.Walk x v := q0.map f

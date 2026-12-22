@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.Traversal.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndsFromVertices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Enlargement.NonlocalPath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.AnyVertexType
@@ -19,9 +20,7 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGra
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.Traversal.DifferentTraversals
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.Traversal.FromBranchOutcome
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.KiteTail
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A broad choice has a traversal, without distinct ends
@@ -380,12 +379,12 @@ private theorem exists_branch_outcome_of_broadChoice [Finite V] [Finite U]
         {x : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
           e ∈ trackEdges q ∧ x = (↑(phi ⟨e, he⟩) : V)} ∧
       {z : V | ∃ (f : Sym2 (Fin n)) (hf : f ∈ H.edgeSet),
-          f ∈ incidentEdges H b1 ∧ z = (↑(phi ⟨f, hf⟩) : V)} ∩ {x : V | x ∈ Rline} = {r1} ∧
+          f ∈ H.incidenceSet b1 ∧ z = (↑(phi ⟨f, hf⟩) : V)} ∩ {x : V | x ∈ Rline} = {r1} ∧
       {z : V | ∃ (f : Sym2 (Fin n)) (hf : f ∈ H.edgeSet),
-          f ∈ incidentEdges H b2 ∧ z = (↑(phi ⟨f, hf⟩) : V)} ∩ {x : V | x ∈ Rline} = {r2} ∧
+          f ∈ H.incidenceSet b2 ∧ z = (↑(phi ⟨f, hf⟩) : V)} ∩ {x : V | x ∈ Rline} = {r2} ∧
       let Nc : Fin n → Set V := fun c =>
         {z : V | ∃ (f : Sym2 (Fin n)) (hf : f ∈ H.edgeSet),
-          f ∈ incidentEdges H c ∧ z = (↑(phi ⟨f, hf⟩) : V)}
+          f ∈ H.incidenceSet c ∧ z = (↑(phi ⟨f, hf⟩) : V)}
       let K : Set V := ⋃ (a : U) (b : U) (_ : J.Adj a b), {z : V | z ∈ R a b}
       (((∀ x ∈ Nc b1 \ {r1}, G.Adj p1 x) ∧
         (∃ x ∈ {y : V | y ∈ Rline} \ {r1}, G.Adj p2 x) ∧
@@ -408,7 +407,7 @@ private theorem exists_branch_outcome_of_broadChoice [Finite V] [Finite U]
   have hRfam := hRchoice.1
   have hRsymm := hRchoice.2
   obtain ⟨n, H, hForms⟩ := exists_formsLineGraph_of_rungs G hG J hJ S N hSN R hRfam hRsymm
-  obtain ⟨phi⟩ := hForms.2.2
+  obtain ⟨phi⟩ := hForms.2.nonempty_iso
   let K : Set V := ⋃ (a : U) (b : U) (_ : J.Adj a b), {z : V | z ∈ R a b}
   have hphiK : H.lineGraph ≃g G.induce K := phi
   have hmemK : ∀ (a b : U), J.Adj a b → ∀ z : V, z ∈ R a b → z ∈ K := fun a b hab z hz => by
@@ -430,10 +429,10 @@ private theorem exists_branch_outcome_of_broadChoice [Finite V] [Finite U]
   have hclaim := hallNotSat n H R K hphiK rfl hForms
   let Nc : Fin n → Set V := fun c =>
     {z : V | ∃ (f : Sym2 (Fin n)) (hf : f ∈ H.edgeSet),
-      f ∈ incidentEdges H c ∧ z = (↑(hphiK ⟨f, hf⟩) : V)}
+      f ∈ H.incidenceSet c ∧ z = (↑(hphiK ⟨f, hf⟩) : V)}
   obtain ⟨Q, p1, p2, hQ, hQF, hout⟩ :=
     exists_path_of_nonlocal_attachments_of_fintype
-      G hG J hJ n H K hForms.2.1 hphiK Nc (fun _ => rfl) F hFK hFconn hnotlocal
+      G hG J hJ n H K hForms.2.isBipartiteSubdivision hphiK Nc (fun _ => rfl) F hFK hFconn hnotlocal
       (fun y hy hmajor => hclaim.1 y hy hmajor.2)
   rcases hout with ⟨c1, c2, hnb, hc1, hc2, hattach⟩ | hbranch
   · exact absurd (exists_enlargement_of_nonlocal_attachment_path G hG J hJ n H K hForms.2 hphiK Nc
@@ -487,7 +486,7 @@ theorem exists_traversal_of_broadChoice [Finite V] [Finite U]
     exists_branch_outcome_of_broadChoice hG hJ hSN hnoenl hFcompl hFconn hallNotSat hBroad
   let Nc : Fin n → Set V := fun c =>
     {z : V | ∃ (f : Sym2 (Fin n)) (hf : f ∈ H.edgeSet),
-      f ∈ incidentEdges H c ∧ z = (↑(hphiK ⟨f, hf⟩) : V)}
+      f ∈ H.incidenceSet c ∧ z = (↑(hphiK ⟨f, hf⟩) : V)}
   obtain ⟨i, j, hij, hNc1, hNc2, hhead1, hhead2, hRlineEq⟩ :=
     exists_edge_of_branch_outcome
       G J hJ S N hSN H R hForms hRsymm hphiK Nc (fun _ => rfl)
@@ -517,7 +516,8 @@ theorem exists_traversal_of_broadChoice [Finite V] [Finite U]
       (∃ f ∈ ({z : V | z ∈ Q} : Set V), G.Adj y2 f) →
       ¬ LocalForStripSystem J S N ({y1, y2} : Set V) → {z : V | z ∈ Q} = F := by
     intro y1 y2 hy1 hy2 ha1 ha2 hnl
-    refine hFmin {z : V | z ∈ Q} (fun z hz => hQF z hz) (connectedSet_of_isPathList hQ.1) ?_
+    refine hFmin {z : V | z ∈ Q} (fun z hz => hQF z hz) (connectedSet_setOf_mem_of_isPathList
+        hQ.1) ?_
     intro hlocal
     have hm1 : y1 ∈ attachments G {z : V | z ∈ Q} (stripSystemVertices J S) := ⟨hy1, ha1⟩
     have hm2 : y2 ∈ attachments G {z : V | z ∈ Q} (stripSystemVertices J S) := ⟨hy2, ha2⟩

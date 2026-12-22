@@ -15,7 +15,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The shape of a minimal connector
@@ -149,7 +148,7 @@ private theorem throughPath_of_attach_end
   · intro w hw
     rw [hTcover]
     exact hw
-  · exact List.mem_append_right _ (mem_of_head?_eq_some hQ'.2.1)
+  · exact List.mem_append_right _ (List.mem_of_mem_head? hQ'.2.1)
 
 /-- Two vertices of a path `Q`, one in `Q.take (s + 1)` and one in `Q.drop s`, neither equal to
 `z = Q[s]`, are distinct and nonadjacent, since their indices differ by at least two. -/
@@ -297,21 +296,21 @@ private theorem spider_of_attach_interior {V : Type*} [Finite V] {G : SimpleGrap
     exact hzQ
   have hv0R : v 0 ∉ R := by
     intro hvR
-    have hvQ := mem_of_head?_eq_some hQ.2.1
+    have hvQ := List.mem_of_mem_head? hQ.2.1
     have hi : v 0 ∈ ({w : V | w ∈ R} ∩ {w : V | w ∈ Q}) := ⟨hvR, hvQ⟩
     rw [hinter] at hi
     have heq : v 0 = z := by simpa using hi
     exact hz0 heq.symm
   have hv1R : v 1 ∉ R := by
     intro hvR
-    have hvQ := mem_of_getLast?_eq_some hQ.2.2
+    have hvQ := List.mem_of_mem_getLast? hQ.2.2
     have hi : v 1 ∈ ({w : V | w ∈ R} ∩ {w : V | w ∈ Q}) := ⟨hvR, hvQ⟩
     rw [hinter] at hi
     have heq : v 1 = z := by simpa using hi
     exact hz1 heq.symm
   have hRconn : ConnectedSet G {w : V | w ∈ R} :=
     connectedSet_setOf_mem_of_isPathList hR.1
-  have hzR : z ∈ R := mem_of_getLast?_eq_some hR.2.2
+  have hzR : z ∈ R := List.mem_of_mem_getLast? hR.2.2
   have hdel0 : ConnectedSet G (F \ {v 0}) := by
     rw [hcover, Set.union_sdiff_distrib,
       Set.sdiff_singleton_eq_self (s := {w : V | w ∈ R}) hv0R]

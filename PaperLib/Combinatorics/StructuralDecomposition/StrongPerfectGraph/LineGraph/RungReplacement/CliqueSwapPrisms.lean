@@ -12,13 +12,12 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.BranchDeletion
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominanceUnderCliqueSwap
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.TrackRung
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.AppearanceCliqueFacts
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.ReplacementPathParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.ReplacementPrismPair
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.SharedEndCliqueSwap
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.WindowEdgeStructure
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -30,7 +29,6 @@ bipartite. Each changed end clique comes with two prisms related by rung replace
 
 ## Main results
 
-* `rung_replacement_parity_of_berge`: the replacing path has the parity of the old rung
 * `distinguished_branch_single_clique_swap`: matched prisms when the distinguished rung is replaced
 * `shared_end_single_clique_swap`: matched prisms when a branch with a shared end is replaced
 
@@ -46,28 +44,6 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-/-- A path that replaces the rung of a branch, attached as in the first replacement pattern, has the
-parity of that rung. A second track between the ends of the branch closes the path into a hole,
-which is even since `G` is Berge. -/
-theorem rung_replacement_parity_of_berge {V U W : Type*} [Finite U] [Finite W]
-    (G : SimpleGraph V) (hG : IsBerge G) (J : SimpleGraph U) (hJ : IsKConnected J 3)
-    (H : SimpleGraph W) (K : Set V) (φ : H.lineGraph ≃g G.induce K)
-    (happ : IsAppearance G J H K)
-    (t : List W) (b₁ b₂ : W) (hb₁ : b₁ ∈ branchVertices H) (hb₂ : b₂ ∈ branchVertices H)
-    (ht : IsBranch H t) (htf : IsTrackFrom H t b₁ b₂) (h2 : 2 ≤ t.length)
-    (r₁ r₂ : V)
-    (hr₁ : vertexStar G H K φ b₁ ∩ {x : V | x ∈ trackRung φ t ht.1} = {r₁})
-    (hr₂ : vertexStar G H K φ b₂ ∩ {x : V | x ∈ trackRung φ t ht.1} = {r₂})
-    (R' : List V) (r₁' r₂' : V) (hR' : IsPathFrom G R' r₁' r₂') (hne : r₁' ≠ r₂')
-    (hdisj : ∀ x ∈ R', x ∈ K → x ∈ trackRung φ t ht.1)
-    (hboundary : ∀ x ∈ R', ∀ y ∈ K, y ∉ trackRung φ t ht.1 →
-      (G.Adj x y ↔ (x = r₁' ∧ y ∈ vertexStar G H K φ b₁ \ {r₁}) ∨
-        (x = r₂' ∧ y ∈ vertexStar G H K φ b₂ \ {r₂}))) :
-    Even (pathLength R') ↔ Even (pathLength (trackRung φ t ht.1)) :=
-  open scoped Classical in
-  parity_from_return_track
-    G hG hJ K φ happ t b₁ b₂ hb₁ hb₂ ht htf h2 r₁ r₂ hr₁ hr₂ R' r₁' r₂' hR' hne hdisj hboundary
-
 /-- When the replaced branch is the distinguished branch, the clique at `c₁` loses the rung end `r₁`
 and gains the end `p₁` of the new path. For each pair of other vertices of the clique there are two
 prisms, one through the old rung and one through the new path, related by rung replacement. -/
@@ -77,7 +53,7 @@ theorem distinguished_branch_single_clique_swap {V U W : Type*} [Finite U]
     (H : SimpleGraph W) (K : Set V) (φ : H.lineGraph ≃g G.induce K)
     (happ : IsAppearance G J H K)
     (B : List W) (c₁ c₂ : W) (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
-    (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B)
+    (hodd : Odd (pathLength B)) (hlen : 3 ≤ pathLength B)
     (r₁ r₂ p₁ : V)
     (hr₁ : vertexStar G H K φ c₁ ∩ {x : V | x ∈ trackRung φ B hbranch.1} = {r₁})
     (hr₂ : vertexStar G H K φ c₂ ∩ {x : V | x ∈ trackRung φ B hbranch.1} = {r₂})
@@ -140,7 +116,7 @@ theorem shared_end_single_clique_swap {V U W : Type*} [Finite U]
     (H : SimpleGraph W) (K : Set V) (φ : H.lineGraph ≃g G.induce K)
     (happ : IsAppearance G J H K)
     (B : List W) (c₁ c₂ : W) (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
-    (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B)
+    (hodd : Odd (pathLength B)) (hlen : 3 ≤ pathLength B)
     (t : List W) (b₁ b₂ : W) (ht : IsBranch H t) (htf : IsTrackFrom H t b₁ b₂)
     (hne : trackEdges t ≠ trackEdges B)
     (Rt : List V) (hRt : IsPathList G Rt) (hRtset : {x : V | x ∈ Rt} = rungSet G H K φ t)
@@ -164,7 +140,7 @@ theorem shared_end_single_clique_swap {V U W : Type*} [Finite U]
       G J hJ H K φ happ B c₁ c₂ hbranch hfrom hodd hlen t b₂ ht htf hne
       Rt hRt hRtset r r₂ hr₁ hr₂ R' p s₂ hR' hpK hdisj hbdry hpar
   · subst hc; subst hrr; subst hpp
-    have ht' : IsBranch H t.reverse := isBranch_list_reverse ht
+    have ht' : IsBranch H t.reverse := IsBranch.reverse ht
     have htf' : IsTrackFrom H t.reverse c₁ b₁ := isTrackFrom_reverse htf
     have hne' : trackEdges t.reverse ≠ trackEdges B := by
       rw [trackEdges_reverse]; exact hne

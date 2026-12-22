@@ -17,7 +17,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleS
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.Model.Transport
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.OddLengths
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The appearance carried by a knot with short antipaths
@@ -62,7 +61,7 @@ private theorem canonical_appearance_gap (m n : ℕ) (hm : 2 ≤ m) (hn : 2 ≤ 
     (.inr (.inl ⟨0, by omega⟩)) (.inr (.inl ⟨n - 1, by omega⟩))
     (knotCross 0) (knotCross 2) (knotCross 1) (knotCross 3)
     (knotC₁ m n) (knotC₂ m n) (knotC₃ m n) (knotC₄ m n)
-    (fun c => {u : KnotVertex m n | knotEdgeOf m n u ∈ incidentEdges (knotHost m n) c})
+    (fun c => {u : KnotVertex m n | knotEdgeOf m n u ∈ (knotHost m n).incidenceSet c})
     ⟨knotHost_isSubdivision hm hn, knotHost_isBipartite hem hen⟩ (knotHost_degenerate hm hn)
     (fun c => (knotLineGraphIso_image_eq hm hn _).symm) (knotCorners_nodup hm hn)
     (by simp [knotC₁, knotC₂]) (by simp [knotC₂, knotC₃, Fin.val_last]) (by
@@ -90,19 +89,19 @@ private theorem canonical_appearance_gap (m n : ℕ) (hm : 2 ≤ m) (hn : 2 ≤ 
       Subtype.ext (Sym2.eq_swap)
     rw [hswap, knotLineGraphIso_knotEdgeOf hm hn (knotCross 1)]
   · ext u
-    simp only [Set.mem_ofPred_eq, knotEdgeOf_mem_incidentEdges_iff, knotC₁_mem_knotEdgeOf
+    simp only [Set.mem_ofPred_eq, knotEdgeOf_mem_incidenceSet_iff, knotC₁_mem_knotEdgeOf
         hm,
       Set.mem_insert_iff, Set.mem_singleton_iff]
   · ext u
-    simp only [Set.mem_ofPred_eq, knotEdgeOf_mem_incidentEdges_iff, knotC₂_mem_knotEdgeOf
+    simp only [Set.mem_ofPred_eq, knotEdgeOf_mem_incidenceSet_iff, knotC₂_mem_knotEdgeOf
         hn,
       Set.mem_insert_iff, Set.mem_singleton_iff]
   · ext u
-    simp only [Set.mem_ofPred_eq, knotEdgeOf_mem_incidentEdges_iff, knotC₃_mem_knotEdgeOf
+    simp only [Set.mem_ofPred_eq, knotEdgeOf_mem_incidenceSet_iff, knotC₃_mem_knotEdgeOf
         hm,
       Set.mem_insert_iff, Set.mem_singleton_iff]
   · ext u
-    simp only [Set.mem_ofPred_eq, knotEdgeOf_mem_incidentEdges_iff, knotC₄_mem_knotEdgeOf
+    simp only [Set.mem_ofPred_eq, knotEdgeOf_mem_incidenceSet_iff, knotC₄_mem_knotEdgeOf
         hn,
       Set.mem_insert_iff, Set.mem_singleton_iff]
   · refine ⟨knotChainA m n, knotChainA_isBranch hm hn, knotChainA_isTrackFrom, ?_⟩

@@ -10,8 +10,8 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.SingleVertexAttachments
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.AttachedPath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.InteriorAttachmentLink
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.InteriorAttachmentUnique
@@ -20,7 +20,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.H
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Symmetry
 import Mathlib.Data.Set.Finite.Lemmas
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # An attachment inside a path of a prism
@@ -197,9 +196,9 @@ private theorem false_of_case_one [Finite V] {G : SimpleGraph V} (hG : IsBerge G
   have hpath : ∀ i : Fin 3, IsPathFrom G (R i) (a i) (b i) := fun i => formPrism_path hprism i
   have hlist : ∀ m : Fin 3, pathLength (R m) = 1 → ∀ t ∈ R m, t = a m ∨ t = b m := by
     intro m hm t ht
-    have h2 := formPrism_two_le_length hprism m
+    have h2 := FormPrism.two_le_length hprism m
     have hlen2 : (R m).length = 2 := by simp only [pathLength] at hm; omega
-    obtain ⟨p, q, hpq⟩ := exists_eq_pair_of_length_eq_two hlen2
+    obtain ⟨p, q, hpq⟩ := List.length_eq_two.mp hlen2
     have hhd : p = a m := by have := (hpath m).2.1; rw [hpq] at this; simpa using this
     have htl : q = b m := by have := (hpath m).2.2; rw [hpq] at this; simpa using this
     rw [hpq, hhd, htl] at ht

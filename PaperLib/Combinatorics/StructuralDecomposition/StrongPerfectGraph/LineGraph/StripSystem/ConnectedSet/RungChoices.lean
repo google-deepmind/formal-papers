@@ -13,7 +13,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGra
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.SymmetricRungChoice
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Choosing rungs through given vertices
@@ -133,7 +132,7 @@ theorem exists_rung_family_meeting [Finite U] (hSN : IsJStripSystem G J S N) (D 
     by_cases hab : J.Adj a b
     · by_cases hD : (D ∩ S a b).Nonempty
       · obtain ⟨z, hzD, hzS⟩ := hD
-        obtain ⟨L, hL, hzL⟩ := exists_uvRung_of_mem_strip hSN hab hzS
+        obtain ⟨L, hL, hzL⟩ := IsJStripSystem.exists_rung hSN _ _ hab _ hzS
         exact ⟨L, fun _ => hL, fun _ _ => ⟨z, hzD, hzL⟩⟩
       · obtain ⟨L, hL⟩ := exists_uvRung hSN hab
         exact ⟨L, fun _ => hL, fun _ h => absurd h hD⟩
@@ -147,7 +146,7 @@ theorem exists_rung_family_meeting [Finite U] (hSN : IsJStripSystem G J S N) (D 
   · rw [h]; exact hC2 a b hab hD
   · rw [h]
     have hD' : (D ∩ S b a).Nonempty := by
-      rwa [strip_symm hSN hab.symm]
+      rwa [IsJStripSystem.symm hSN _ _ hab.symm]
     obtain ⟨z, hzD, hzL⟩ := hC2 b a hab.symm hD'
     exact ⟨z, hzD, by simpa using hzL⟩
 
@@ -227,7 +226,7 @@ theorem subset_iUnion_of_common_end (hSN : IsJStripSystem G J S N)
   have hne : (X ∩ S u v).Nonempty := ⟨x, hx, hxS⟩
   simp only [Set.mem_iUnion]
   rcases hK u v huv hne with rfl | rfl
-  · exact ⟨v, huv.symm, (strip_symm hSN huv) ▸ hxS⟩
+  · exact ⟨v, huv.symm, (IsJStripSystem.symm hSN _ _ huv) ▸ hxS⟩
   · exact ⟨u, huv, hxS⟩
 
 end

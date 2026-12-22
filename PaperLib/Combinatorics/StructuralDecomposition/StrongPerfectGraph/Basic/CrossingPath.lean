@@ -77,7 +77,7 @@ theorem exists_clean_path
     obtain ⟨k, hk, -, -, rfl⟩ := hz
     exact hqD _ (List.getElem_mem hk)
   · intro z hz
-    rw [mem_interior_slice_iff hq.isPathList hij hj] at hz
+    rw [mem_interior_slice_iff _ (le_of_lt hij) hj] at hz
     obtain ⟨k, hk, hik, hkj, rfl⟩ := hz
     exact hclean k hk hik hkj
 

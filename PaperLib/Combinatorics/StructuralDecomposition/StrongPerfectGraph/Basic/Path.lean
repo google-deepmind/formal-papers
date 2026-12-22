@@ -26,6 +26,7 @@ positions, and the interior of a path.
 * `isPathFrom_reverse`: reversing a path
 * `isPathFrom_slice`: the piece between two positions
 * `mem_interior_iff_of_pathFrom`: the interior of a path
+* `mem_slice_iff`, `mem_interior_slice_iff`: the vertices and the interior of a piece of a list
 
 ## References
 
@@ -39,6 +40,15 @@ namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
 variable {G : SimpleGraph V} {p : List V} {u v : V}
+
+/-! ### Equal positions -/
+
+/-- If `a = b`, then the entries of `q` at positions `a` and `b` are equal. Rewriting `a` inside
+`q[a]` fails, because the bound proof mentions `a`. Unlike in `getElem_congr_idx`, both bounds are
+arguments, so they can be used to say which positions are meant. -/
+theorem getElem_eq_of_index_eq (q : List V) {a b : ℕ} (h : a = b) (ha : a < q.length)
+    (hb : b < q.length) : q[a]'ha = q[b]'hb := by
+  subst h; rfl
 
 /-! ### Basic projections and adjacency -/
 
@@ -87,6 +97,29 @@ theorem isPathList_pair {a b : V} (h : G.Adj a b) : IsPathList G [a, b] := by
   intro i j hi hj
   simp only [List.length_cons, List.length_nil] at hi hj
   interval_cases i <;> interval_cases j <;> simp [h, h.symm]
+
+/-- A list of three distinct vertices with the two consecutive edges present and the end pair absent
+is a path. -/
+theorem isPathList_of_two_edges {G : SimpleGraph V} {a b c : V}
+    (hnd : [a, b, c].Nodup) (h1 : G.Adj a b) (h2 : G.Adj b c) (n1 : ¬ G.Adj a c) :
+    IsPathList G [a, b, c] := by
+  have key : ∀ i j : ℕ, i < 3 → j < 3 →
+      ∀ (hi : i < [a, b, c].length) (hj : j < [a, b, c].length),
+        (G.Adj ([a, b, c][i]'hi) ([a, b, c][j]'hj) ↔ (i + 1 = j ∨ j + 1 = i)) := by
+    intro i j hi3 hj3
+    interval_cases i <;> interval_cases j <;> intro hi hj <;>
+    simp only [List.getElem_cons_zero, List.getElem_cons_succ] <;>
+    first
+      | exact iff_of_false G.irrefl (by decide)
+      | exact iff_of_true h1 (by decide)
+      | exact iff_of_true h2 (by decide)
+      | exact iff_of_true h1.symm (by decide)
+      | exact iff_of_true h2.symm (by decide)
+      | exact iff_of_false n1 (by decide)
+      | exact iff_of_false (fun h => n1 h.symm) (by decide)
+  exact ⟨List.cons_ne_nil _ _, hnd, fun i j hi hj =>
+    key i j (by simpa only [List.length_cons, List.length_nil] using hi)
+      (by simpa only [List.length_cons, List.length_nil] using hj) hi hj⟩
 
 /-! ### Length -/
 
@@ -250,6 +283,38 @@ theorem mem_slice_iff (p : List V) {i j : ℕ} (hij : i ≤ j) (hj : j < p.lengt
     exact List.mem_iff_getElem.mpr
       ⟨k - i, by omega, getElem_slice' p (by omega) hk (by omega)⟩
 
+/-- A vertex lies in `p.take k` exactly when it is `p[t]` for some `t < k`. -/
+theorem mem_take_iff_exists_getElem {p : List V} {k : ℕ} {y : V} :
+    y ∈ p.take k ↔ ∃ (t : ℕ) (ht : t < p.length), t < k ∧ p[t]'ht = y := by
+  constructor
+  · intro hy
+    obtain ⟨t, ht, hty⟩ := List.getElem_of_mem hy
+    rw [List.length_take] at ht
+    exact ⟨t, by omega, by omega, by rw [← hty]; exact (List.getElem_take ..).symm⟩
+  · rintro ⟨t, ht, htk, rfl⟩
+    have hlt : t < (p.take k).length := by rw [List.length_take]; omega
+    have he : (p.take k)[t]'hlt = p[t]'ht := List.getElem_take ..
+    rw [← he]
+    exact List.getElem_mem _
+
+/-- A vertex lies in `P.drop k` if and only if it is `P[i]` for some `i ≥ k`. -/
+theorem mem_drop_iff_exists_le_getElem {P : List V} {k : ℕ} {v : V} :
+    v ∈ P.drop k ↔ ∃ i, ∃ hi : i < P.length, k ≤ i ∧ P[i]'hi = v := by
+  constructor
+  · intro hv
+    obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hv
+    refine ⟨k + i, by have hh := hi; simp only [List.length_drop] at hh; omega,
+      by omega, ?_⟩
+    simp
+  · rintro ⟨i, hi, hki, rfl⟩
+    have hj : i - k < (P.drop k).length := by rw [List.length_drop]; omega
+    have he : (P.drop k)[i - k]'hj = P[i]'hi := by simp [Nat.add_sub_of_le hki]
+    exact he ▸ List.getElem_mem hj
+
+/-- Every vertex of a piece of `p` lies on `p`. -/
+theorem mem_of_mem_slice {i j : ℕ} {x : V} (h : x ∈ (p.drop i).take (j - i + 1)) : x ∈ p :=
+  List.mem_of_mem_drop (List.mem_of_mem_take h)
+
 /-- The interior of `p` consists of the `p.length - 2` entries after the first. -/
 theorem interior_eq_drop_take (p : List V) :
     interior p = (p.drop 1).take (p.length - 2) := by
@@ -309,6 +374,18 @@ theorem mem_interior_iff_of_pathFrom (h : IsPathFrom G p u v) {x : V} :
   · rintro ⟨ha, hb, hc⟩; exact ⟨ha, fun e => hb e.symm, fun e => hc e.symm⟩
   · rintro ⟨ha, hb, hc⟩; exact ⟨ha, fun e => hb e.symm, fun e => hc e.symm⟩
 
+/-- A vertex lies in a path to `v` without its last vertex exactly when it lies on the path and
+differs from `v`. -/
+theorem mem_dropLast_iff_of_pathFrom {p : List V} {u v : V} (h : IsPathFrom G p u v) {x : V} :
+    x ∈ p.dropLast ↔ (x ∈ p ∧ x ≠ v) := by
+  have hne : p ≠ [] := h.1.1
+  rw [mem_dropLast_iff h.1.nodup hne]
+  have hv : p.getLast hne = v := by
+    have hg := h.2.2
+    rw [List.getLast?_eq_some_getLast hne] at hg
+    exact Option.some_injective _ hg
+  rw [hv]
+
 /-- Every interior vertex of a list lies on the list. -/
 theorem interior_subset {x : V} (h : x ∈ interior p) : x ∈ p :=
   (List.tail_sublist p).subset ((List.dropLast_sublist p.tail).subset h)
@@ -327,6 +404,57 @@ theorem interior_reverse (p : List V) :
 /-- Consequently membership in the interior is reversal-invariant. -/
 theorem mem_interior_reverse {x : V} : x ∈ interior p.reverse ↔ x ∈ interior p := by
   rw [interior_reverse, List.mem_reverse]
+
+/-- The interior of a mapped list is the mapped interior. -/
+theorem interior_map {W : Type*} (f : V → W) (p : List V) :
+    interior (p.map f) = (interior p).map f := by
+  simp only [interior, List.map_tail, List.map_dropLast]
+
+/-- Entry `t` of the interior of `p` is entry `t + 1` of `p`. -/
+theorem getElem_interior (p : List V) (t : ℕ) (h : t < (interior p).length) :
+    (interior p)[t] = p[t + 1]'(by rw [length_interior] at h; omega) := by
+  simp only [interior] at h ⊢
+  rw [List.getElem_dropLast, List.getElem_tail]
+
+/-- An entry of a list at a position that is neither the first nor the last is in its interior. -/
+theorem getElem_succ_mem_interior (p : List V) (j : ℕ) (h : j + 2 < p.length) :
+    p[j + 1]'(by omega) ∈ interior p := by
+  have hj : j < (interior p).length := by rw [length_interior]; omega
+  rw [← getElem_interior p j hj]
+  exact List.getElem_mem hj
+
+/-- The interior of a list consists of the entries `p[j + 1]` with `j + 2 < p.length`. -/
+theorem mem_interior_iff_exists_getElem_succ (p : List V) (x : V) :
+    x ∈ interior p ↔ ∃ (j : ℕ) (h : j + 2 < p.length), p[j + 1]'(by omega) = x := by
+  constructor
+  · intro hx
+    obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hx
+    exact ⟨j, by rw [length_interior] at hj; omega, (getElem_interior p j hj).symm⟩
+  · rintro ⟨j, hj, rfl⟩
+    exact getElem_succ_mem_interior p j hj
+
+/-- A vertex lies in the interior of `p` exactly when it is `p[i]` for some `i` with `1 ≤ i` and
+`i + 1 < p.length`. -/
+theorem mem_interior_iff_exists_getElem {x : V} :
+    x ∈ interior p ↔ ∃ (i : ℕ) (h : i < p.length), 1 ≤ i ∧ i + 1 < p.length ∧ p[i] = x := by
+  rw [mem_interior_iff_exists_getElem_succ]
+  constructor
+  · rintro ⟨j, hj, rfl⟩
+    exact ⟨j + 1, by omega, by omega, by omega, rfl⟩
+  · rintro ⟨i, hi, h1, h2, rfl⟩
+    exact ⟨i - 1, by omega, getElem_eq_of_index_eq p (by omega) _ _⟩
+
+/-- In a list without repetition, an interior vertex is not the first vertex. -/
+theorem ne_head_of_mem_interior (hnd : p.Nodup) (hh : p.head? = some u) {x : V}
+    (hx : x ∈ interior p) : x ≠ u := by
+  rintro rfl
+  exact ((mem_interior_iff hnd).mp hx).2.1 hh
+
+/-- In a list without repetition, an interior vertex is not the last vertex. -/
+theorem ne_getLast_of_mem_interior (hnd : p.Nodup) (hl : p.getLast? = some v) {x : V}
+    (hx : x ∈ interior p) : x ≠ v := by
+  rintro rfl
+  exact ((mem_interior_iff hnd).mp hx).2.2 hl
 
 /-- The vertex of a path at a position strictly between the two extreme positions
 is an interior vertex.  (Section proofs re-derive this by hand constantly; the
@@ -375,7 +503,40 @@ theorem interior_ne_nil (h : IsPathList G p) (hlen : 3 ≤ p.length) :
   rw [hnil] at this
   exact absurd this (List.not_mem_nil)
 
+/-- A path whose two ends are distinct has at least two vertices. -/
+theorem two_le_length_of_ends_ne {p : List V} {x y : V} (hp : IsPathFrom G p x y)
+    (hxy : x ≠ y) : 2 ≤ p.length := by
+  have hpos : 0 < p.length := path_length_pos hp.1
+  by_cases h2 : 2 ≤ p.length
+  · exact h2
+  · exfalso
+    obtain ⟨c, rfl⟩ := List.length_eq_one_iff.mp (by omega : p.length = 1)
+    have hx : c = x := Option.some.inj hp.2.1
+    have hy : c = y := Option.some.inj hp.2.2
+    exact hxy (hx.symm.trans hy)
+
+/-- A path of length `1` is the two-element list of its ends. -/
+theorem eq_pair_of_length_one {G : SimpleGraph V} {p : List V} {u v : V}
+    (h : IsPathFrom G p u v) (hlen : pathLength p = 1) : p = [u, v] := by
+  obtain ⟨hpath, hhead, hlast⟩ := h
+  have hl : p.length = 2 := by
+    have := hpath.ne_nil
+    unfold pathLength at hlen
+    cases p with
+    | nil => simp at this
+    | cons a t => simp only [List.length_cons] at hlen ⊢; omega
+  match p, hl with
+  | [a, b], _ =>
+    simp only [List.head?_cons, Option.some.injEq] at hhead
+    simp only [List.getLast?_cons_cons, List.getLast?_singleton, Option.some.injEq] at hlast
+    subst hhead; subst hlast; rfl
+
 /-! ### Antipaths -/
+
+/-- Adjacent vertices of the complement are not adjacent in `G`. -/
+theorem not_adj_of_adj_compl {G : SimpleGraph V} {u v : V} (h : Gᶜ.Adj u v) :
+    ¬ G.Adj u v := by
+  rw [SimpleGraph.compl_adj] at h; exact h.2
 
 private theorem isAntipathList_iff : IsAntipathList G p ↔ IsPathList Gᶜ p := Iff.rfl
 
@@ -394,22 +555,13 @@ private theorem isAntipathList_reverse (h : IsAntipathList G p) : IsAntipathList
 theorem isAntipathFrom_reverse (h : IsAntipathFrom G p u v) : IsAntipathFrom G p.reverse v u :=
   isPathFrom_reverse h
 
-/-- An antipath has no repeated vertex. -/
-theorem antipath_nodup (h : IsAntipathList G p) : p.Nodup := h.nodup
-
 private theorem antipath_ne_nil (h : IsAntipathList G p) : p ≠ [] := h.ne_nil
 
 /-! ### Ends -/
 
-/-- If the first entry of `p` is `u`, then `u` lies on `p`. -/
-theorem mem_of_head?_eq_some (h : p.head? = some u) : u ∈ p := List.mem_of_mem_head? h
-
-/-- If the last entry of `p` is `v`, then `v` lies on `p`. -/
-theorem mem_of_getLast?_eq_some (h : p.getLast? = some v) : v ∈ p := List.mem_of_mem_getLast? h
-
 /-- Both ends of a path lie on it. -/
 theorem isPathFrom_ends_mem (h : IsPathFrom G p u v) : u ∈ p ∧ v ∈ p :=
-  ⟨mem_of_head?_eq_some h.2.1, mem_of_getLast?_eq_some h.2.2⟩
+  ⟨List.mem_of_mem_head? h.2.1, List.mem_of_mem_getLast? h.2.2⟩
 
 /-- If `p.head? = some u`, then the entry of `p` at index `0` is `u`. -/
 theorem getElem_zero_of_head? (h : p.head? = some u) (hlen : 0 < p.length) :
@@ -445,29 +597,18 @@ theorem isPathFrom_ends_ne (h : IsPathFrom G p u v) (hl : 1 ≤ pathLength p) : 
   rw [← h0, ← h1]
   exact path_ne_of_ne_index hp hpos (by omega) (by omega)
 
-/-- For positions `i < j` of a path `p`, the interior of the piece from `i` to `j` consists of the
-`p[k]` with `i < k < j`. -/
-theorem mem_interior_slice_iff (h : IsPathList G p) {i j : ℕ} (hij : i < j)
-    (hj : j < p.length) {x : V} :
+/-- For `i ≤ j < p.length`, the interior of the piece of `p` from position `i` to position `j`
+consists of the `p[k]` with `i < k < j`. -/
+theorem mem_interior_slice_iff (p : List V) {i j : ℕ} (hij : i ≤ j) (hj : j < p.length) {x : V} :
     x ∈ interior ((p.drop i).take (j - i + 1)) ↔
       ∃ (k : ℕ) (hk : k < p.length), i < k ∧ k < j ∧ p[k]'hk = x := by
-  rw [mem_interior_iff_of_pathFrom (isPathFrom_slice h hij hj),
-    mem_slice_iff p (le_of_lt hij) hj]
+  have hlen := length_slice p hij hj
+  rw [mem_interior_iff_exists_getElem_succ]
   constructor
-  · rintro ⟨⟨k, hk, h1, h2, rfl⟩, hne1, hne2⟩
-    refine ⟨k, hk, ?_, ?_, rfl⟩
-    · by_contra hcon
-      have hki : k = i := by omega
-      subst hki
-      exact hne1 rfl
-    · by_contra hcon
-      have hkj : k = j := by omega
-      subst hkj
-      exact hne2 rfl
-  · rintro ⟨k, hk, h1, h2, rfl⟩
-    exact ⟨⟨k, hk, le_of_lt h1, le_of_lt h2, rfl⟩,
-      path_ne_of_ne_index h hk (by omega) (by omega),
-      path_ne_of_ne_index h hk hj (by omega)⟩
+  · rintro ⟨m, hm, rfl⟩
+    exact ⟨i + (m + 1), by omega, by omega, by omega, (getElem_slice p (by omega)).symm⟩
+  · rintro ⟨k, hk, hik, hkj, rfl⟩
+    exact ⟨k - i - 1, by omega, getElem_slice' p (by omega) hk (by omega)⟩
 
 /-! ### Interior -/
 

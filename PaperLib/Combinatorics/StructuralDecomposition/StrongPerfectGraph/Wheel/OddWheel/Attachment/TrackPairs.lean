@@ -9,7 +9,6 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.HoleIndices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
@@ -17,7 +16,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.L
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteVertexNeighbour
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.Attachment.NoBanister
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Two tracks joined by a path
@@ -90,13 +88,13 @@ private theorem second_complete_of_pair {G : SimpleGraph V} {Y : Set V}
     have h0j : G.Adj (P[0]'(by omega)) (P[j]'hj) := by rw [h0, hac, hje]; exact hadj
     have hij := (hP.1.adj_iff (by omega) hj).mp h0j
     have hj1 : j = 1 := by rcases hij with h | h <;> omega
-    have he : P[1]'(by omega) = d := (getElem_congr_idx P (by omega) hj hj1.symm).trans hje
+    have he : P[1]'(by omega) = d := (getElem_eq_of_index_eq P hj1.symm (by omega) hj).trans hje
     rw [he]; exact hd.2
   · obtain ⟨j, hj, hje⟩ := List.getElem_of_mem hc.1
     have h0j : G.Adj (P[0]'(by omega)) (P[j]'hj) := by rw [h0, had, hje]; exact hadj.symm
     have hij := (hP.1.adj_iff (by omega) hj).mp h0j
     have hj1 : j = 1 := by rcases hij with h | h <;> omega
-    have he : P[1]'(by omega) = c := (getElem_congr_idx P (by omega) hj hj1.symm).trans hje
+    have he : P[1]'(by omega) = c := (getElem_eq_of_index_eq P hj1.symm (by omega) hj).trans hje
     rw [he]; exact hc.2
 
 /-- If the last vertex of a path is one end of its unique complete edge, the penultimate vertex is
@@ -251,7 +249,7 @@ private theorem bridge_forces_other_same_side {G : SimpleGraph V} (hBerge : IsBe
   have hH : IsHoleList G (A ++ R) := glue_hole hA hR hARdisj hAR
     (by simp only [A, List.length_append, List.length_singleton, List.length_reverse]; omega)
   have heven := hBerge.even_of_isHoleList hH
-  simp only [holeLength, A, List.length_append, List.length_singleton,
+  simp only [A, List.length_append, List.length_singleton,
     List.length_reverse] at heven
   rw [Nat.even_iff] at hQeven hReven heven
   omega
@@ -401,7 +399,7 @@ private theorem even_length_of_cross_bridge {G : SimpleGraph V} (hBerge : IsBerg
   have hHQ : IsHoleList G (AQ ++ Q.reverse) := glue_hole hAQ (isPathFrom_reverse hQ) hAQdisj
     hAQcross (by simp only [AQ, List.length_cons, List.length_nil, List.length_reverse]; omega)
   have hQpar := hBerge.even_of_isHoleList hHQ
-  simp only [holeLength, AQ, List.length_append, List.length_cons, List.length_nil,
+  simp only [AQ, List.length_append, List.length_cons, List.length_nil,
     List.length_reverse] at hQpar
   rw [Nat.even_iff] at hQpar ⊢
   omega
@@ -653,13 +651,13 @@ private theorem opposite_tracks_oriented_false [Finite V] {G : SimpleGraph V} (h
   have hq2c : VertexComplete G q₂ Y := by
     have hq'c := second_complete_of_pair hQ hQ2 hQc hcdadj hq₁c
     have he : Q[1]'(by omega) = q₂ :=
-      (getElem_congr_idx Q (by omega) (by omega) (by omega)).trans
+      (getElem_eq_of_index_eq Q (by omega) (by omega) (by omega)).trans
         (getElem_last_of_getLast? hQ.2.2 (by omega))
     rwa [← he]
   have hr1c : VertexComplete G r₁ Y := by
     have hr'c := penultimate_complete_of_pair hR hR2 hRc hegadj hr₂c
     have he : R[R.length - 2]'(by omega) = r₁ :=
-      (getElem_congr_idx R (by omega) (by omega) (by omega)).trans
+      (getElem_eq_of_index_eq R (by omega) (by omega) (by omega)).trans
         (getElem_zero_of_head? hR.2.1 (by omega))
     rwa [← he]
   exact hfinal hSlen (yComplete_adj_ends_of_short_opposite hBerge hYanti hS hSlen hQ hQlen hR hRlen

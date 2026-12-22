@@ -10,6 +10,8 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.MajorAttachmentOutcome
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.TriadBranchChoice
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchExternalEdge
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.K4AppearanceCount
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.BranchFourCycleLeaps
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.CompleteEdgeExtraPair
@@ -23,10 +25,8 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGra
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackParity
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The long third branch case
@@ -53,7 +53,7 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 /-- The branch `B₂` has exactly one edge. -/
-private theorem trackLength_B₂_eq_one {V : Type*} {G : SimpleGraph V} (hG : IsBerge G)
+private theorem pathLength_B₂_eq_one {V : Type*} {G : SimpleGraph V} (hG : IsBerge G)
     {m : ℕ} {J : SimpleGraph (Fin m)} (hJ : IsKConnected J 3) {n : ℕ} {H : SimpleGraph (Fin n)}
     {K : Set V} (hsub : IsBipartiteSubdivision J H) {φ : H.lineGraph ≃g SimpleGraph.induce K G}
     {Y : Set V} (hYmajor : ∀ y ∈ Y, MajorForLineGraph G H K φ y)
@@ -61,20 +61,20 @@ private theorem trackLength_B₂_eq_one {V : Type*} {G : SimpleGraph V} (hG : Is
     {y₁ y₂ : V} {Q : List V} (hQ : IsAntipathFrom G Q y₁ y₂) (hQY : ∀ (v : V), v ∈ Q ↔ v ∈ Y)
     (hy : y₁ ≠ y₂) (hQodd : Odd (pathLength Q)) {b : Fin n} {e₁ e₂ : Sym2 (Fin n)}
     {B₁ B₂ B₃ : List (Fin n)} {b₁ b₂ b₃ : Fin n} {f₂ f₃ : Sym2 (Fin n)}
-    (he₁inc : e₁ ∈ incidentEdges H b) (he₁X₁ : e₁ ∈ extraEdges G H K φ Y y₁)
-    (he₂inc : e₂ ∈ incidentEdges H b) (he₂X₂ : e₂ ∈ extraEdges G H K φ Y y₂) (hB₁ : IsBranch H B₁)
+    (he₁inc : e₁ ∈ H.incidenceSet b) (he₁X₁ : e₁ ∈ extraEdges G H K φ Y y₁)
+    (he₂inc : e₂ ∈ H.incidenceSet b) (he₂X₂ : e₂ ∈ extraEdges G H K φ Y y₂) (hB₁ : IsBranch H B₁)
     (he₁B₁ : e₁ ∈ trackEdges B₁) (hfrom₁ : IsTrackFrom H B₁ b b₁) (hB₂ : IsBranch H B₂)
     (he₂B₂ : e₂ ∈ trackEdges B₂) (hfrom₂ : IsTrackFrom H B₂ b b₂) (hfrom₃ : IsTrackFrom H B₃ b b₃)
-    (hf₂X : f₂ ∈ completeEdges G H K φ Y) (hf₂inc : f₂ ∈ incidentEdges H b₂)
-    (hf₃X : f₃ ∈ completeEdges G H K φ Y) (hB₁pos : 1 ≤ trackLength B₁)
-    (hB₂pos : 1 ≤ trackLength B₂) (hb₂V : b₂ ∈ branchVertices H) (hb₃V : b₃ ∈ branchVertices H)
+    (hf₂X : f₂ ∈ completeEdges G H K φ Y) (hf₂inc : f₂ ∈ H.incidenceSet b₂)
+    (hf₃X : f₃ ∈ completeEdges G H K φ Y) (hB₁pos : 1 ≤ pathLength B₁)
+    (hB₂pos : 1 ≤ pathLength B₂) (hb₂V : b₂ ∈ branchVertices H) (hb₃V : b₃ ∈ branchVertices H)
     (hbb₁ : b ≠ b₁) (hbb₂ : b ≠ b₂) (hbb₃ : b ≠ b₃) (hb₁b₂ : b₁ ≠ b₂) (hb₁b₃ : b₁ ≠ b₃)
     (hb₂b₃ : b₂ ≠ b₃) (he₂X : e₂ ∉ completeEdges G H K φ Y) (he₁e₂meet : MeetEdges e₁ e₂)
-    (hb₃tri : Triad G H K φ Y b₃) (hB₃two : trackLength B₃ = 2) (hf₃eq : f₃ = s(b₃, b₁))
+    (hb₃tri : Triad G H K φ Y b₃) (hB₃two : pathLength B₃ = 2) (hf₃eq : f₃ = s(b₃, b₁))
     (hf₃adj : H.Adj b₁ b₃) :
-    trackLength B₂ = 1 := by
+    pathLength B₂ = 1 := by
   by_contra hne
-  have hB₂long : 1 < trackLength B₂ := by omega
+  have hB₂long : 1 < pathLength B₂ := by omega
   have hm₂ := complete_edge_meets_extra_pair_of_odd_antipath
     G hG H K φ Y hYmajor y₁ y₂ Q hQ hQY hy hQodd
       e₁ e₂ f₂ he₁X₁ he₂X₂ he₁e₂meet hf₂X
@@ -110,11 +110,11 @@ private theorem trackLength_B₂_eq_one {V : Type*} {G : SimpleGraph V} (hG : Is
       exists_boolColoring_of_isBipartite
           hsub.2
     have hcol₂ : col b = col b₂ :=
-      (even_trackLength_iff
+      (even_pathLength_iff
         (H := H) (q := B₂) (a := b) (b := b₂) col hfrom₂).mp
         (by rw [hB₂two]; simp)
     have hcol₃ : col b = col b₃ :=
-      (even_trackLength_iff
+      (even_pathLength_iff
         (H := H) (q := B₃) (a := b) (b := b₃) col hfrom₃).mp
         (by rw [hB₃two]; simp)
     have hb₂b₃nadj : ¬ H.Adj b₂ b₃ := by
@@ -128,10 +128,10 @@ private theorem trackLength_B₂_eq_one {V : Type*} {G : SimpleGraph V} (hG : Is
       exact branch_edge_avoids_other_branchVertex hB₂ hfrom₂ haB hb₃V
         hbb₃.symm hb₂b₃.symm hainc.2
     obtain ⟨w, hwf, hwa⟩ := exists_common_end hmeet
-    rcases external_edge_meets_branch_at_end
+    rcases external_edge_meets_branch_only_at_ends
         hB₂ hfrom₂ hf₂B₂ hainc.1 haout hwa hwf with hwb | hwb₂
     · have hlist₂ : 2 ≤ B₂.length := by
-        simp only [trackLength] at hB₂pos
+        simp only [pathLength] at hB₂pos
         omega
       have hfhead := trackEdge_at_head hfrom₂ hlist₂ hf₂B₂ (hwb ▸ hwf)
       have hehead := trackEdge_at_head hfrom₂ hlist₂ he₂B₂ he₂inc.2
@@ -150,27 +150,27 @@ private theorem ncard_neighborSet_b_eq_three {V : Type*} {G : SimpleGraph V}
     {y₁ y₂ : V} {Q : List V} (hQ : IsAntipathFrom G Q y₁ y₂) (hQY : ∀ (v : V), v ∈ Q ↔ v ∈ Y)
     (hy : y₁ ≠ y₂) (hQodd : Odd (pathLength Q)) {b : Fin n} {e₁ e₂ e₃ : Sym2 (Fin n)}
     {B₃ : List (Fin n)} {b₂ b₃ : Fin n} (hbV : b ∈ branchVertices H)
-    (he₁inc : e₁ ∈ incidentEdges H b) (he₁X₁ : e₁ ∈ extraEdges G H K φ Y y₁)
-    (he₂inc : e₂ ∈ incidentEdges H b) (he₂X₂ : e₂ ∈ extraEdges G H K φ Y y₂) (hB₃ : IsBranch H B₃)
+    (he₁inc : e₁ ∈ H.incidenceSet b) (he₁X₁ : e₁ ∈ extraEdges G H K φ Y y₁)
+    (he₂inc : e₂ ∈ H.incidenceSet b) (he₂X₂ : e₂ ∈ extraEdges G H K φ Y y₂) (hB₃ : IsBranch H B₃)
     (hfrom₃ : IsTrackFrom H B₃ b b₃) (hb₃V : b₃ ∈ branchVertices H) (hbb₂ : b ≠ b₂) (hbb₃ : b ≠ b₃)
     (hXX₁ : Disjoint (completeEdges G H K φ Y) (extraEdges G H K φ Y y₁))
     (hXX₂ : Disjoint (completeEdges G H K φ Y) (extraEdges G H K φ Y y₂))
     (hX₁X₂ : Disjoint (extraEdges G H K φ Y y₁) (extraEdges G H K φ Y y₂))
     (hsat₁ : SaturatesLineGraph H (completeEdges G H K φ Y ∪ extraEdges G H K φ Y y₁))
     (hsat₂ : SaturatesLineGraph H (completeEdges G H K φ Y ∪ extraEdges G H K φ Y y₂))
-    (hB₃two : trackLength B₃ = 2) (he₂eq : e₂ = s(b, b₂)) {a : Sym2 (Fin n)}
-    (hainc : a ∈ incidentEdges H b₃) (haX : a ∉ completeEdges G H K φ Y) (haeq : a = s(b₂, b₃))
+    (hB₃two : pathLength B₃ = 2) (he₂eq : e₂ = s(b, b₂)) {a : Sym2 (Fin n)}
+    (hainc : a ∈ H.incidenceSet b₃) (haX : a ∉ completeEdges G H K φ Y) (haeq : a = s(b₂, b₃))
     (hB₃len : B₃.length = 3) {d₃ : Sym2 (Fin n)} (hd₃B : d₃ ∈ trackEdges B₃)
-    (hd₃inc : d₃ ∈ incidentEdges H b₃) (he₃first : e₃ = s(B₃[0], B₃[1])) (hd₃ne₃ : d₃ ≠ e₃)
+    (hd₃inc : d₃ ∈ H.incidenceSet b₃) (he₃first : e₃ = s(B₃[0], B₃[1])) (hd₃ne₃ : d₃ ≠ e₃)
     (hd₃X : d₃ ∉ completeEdges G H K φ Y) (had₃ : a ≠ d₃) :
     (H.neighborSet b).ncard = 3 := by
   by_contra hne
-  have hinc4 : 4 ≤ (incidentEdges H b).ncard := by
-    rw [incidentEdges_ncard]
+  have hinc4 : 4 ≤ (H.incidenceSet b).ncard := by
+    rw [incidenceSet_ncard]
     have hgt : 3 < (H.neighborSet b).ncard :=
       lt_of_le_of_ne (mem_branchVertices_iff.mp hbV) (Ne.symm hne)
     omega
-  have hnsub : ¬ incidentEdges H b ⊆ ({e₁, e₂, e₃} : Set (Sym2 (Fin n))) := by
+  have hnsub : ¬ H.incidenceSet b ⊆ ({e₁, e₂, e₃} : Set (Sym2 (Fin n))) := by
     intro hs
     have hle := Set.ncard_le_ncard hs (Set.toFinite _)
     have hcard : ({e₁, e₂, e₃} : Set (Sym2 (Fin n))).ncard ≤ 3 := by
@@ -206,7 +206,7 @@ private theorem ncard_neighborSet_b_eq_three {V : Type*} {G : SimpleGraph V}
   · have hgout : g ∉ trackEdges B₃ := fun hgB =>
       hgne₃ ((trackEdge_at_head hfrom₃ (by omega) hgB hginc.2).trans he₃first.symm)
     obtain ⟨w, hwg, hwd⟩ := exists_common_end hgd
-    rcases external_edge_meets_branch_at_end
+    rcases external_edge_meets_branch_only_at_ends
         hB₃ hfrom₃ hd₃B hginc.1 hgout hwg hwd with hwb | hwb₃'
     · exact hd₃ne₃ ((trackEdge_at_head hfrom₃ (by omega) hd₃B (hwb ▸ hwd)).trans he₃first.symm)
     · have hgeq : g = s(b, b₃) := eq_sym2_of_mem_mem hbb₃ hginc.2 (hwb₃' ▸ hwg)
@@ -222,9 +222,9 @@ private theorem isBranch_of_four_branchVertices_avoid {n : ℕ} {H : SimpleGraph
     (huV : u ∈ branchVertices H) (hvV : v ∈ branchVertices H)
     (havoid : ∀ w ∈ P, w ≠ x ∧ w ≠ y) : IsBranch H P := by
   refine isBranch_of_ends_branch hPfrom huv (fun w hw hwbranch => ?_) huV hvV
-  have hwu := ne_head_of_mem_trackInterior hPfrom.nodup hPfrom.head?_eq hw
-  have hwv := ne_getLast_of_mem_trackInterior hPfrom.nodup hPfrom.getLast?_eq hw
-  have hav := havoid w (mem_track_of_mem_trackInterior hw)
+  have hwu := ne_head_of_mem_interior hPfrom.nodup hPfrom.head?_eq hw
+  have hwv := ne_getLast_of_mem_interior hPfrom.nodup hPfrom.getLast?_eq hw
+  have hav := havoid w (interior_subset hw)
   rw [hbveq] at hwbranch
   rcases hwbranch with h | h | h | h
   · exact hwu h
@@ -247,19 +247,19 @@ private theorem exists_len_two_diagonal_branch {V : Type*} {G : SimpleGraph V}
     (hbveq : branchVertices H = ({b, b₁, b₃, b₂} : Set (Fin n)))
     (hbb₁ : b ≠ b₁) (hbb₂ : b ≠ b₂)
     (hb₁b₂ : b₁ ≠ b₂) (hb₁b₃ : b₁ ≠ b₃) (hb₂b₃ : b₂ ≠ b₃)
-    (he₁inc : e₁ ∈ incidentEdges H b) (he₁X : e₁ ∉ completeEdges G H K φ Y)
+    (he₁inc : e₁ ∈ H.incidenceSet b) (he₁X : e₁ ∉ completeEdges G H K φ Y)
     (he₁eq : e₁ = s(b, b₁)) (hB₁adj : H.Adj b b₁)
     (he₂X : e₂ ∉ completeEdges G H K φ Y) (he₂eq : e₂ = s(b, b₂)) (hB₂adj : H.Adj b b₂)
     (hB₃ : IsBranch H B₃) (hfrom₃ : IsTrackFrom H B₃ b b₃)
-    (hf₂X : f₂ ∈ completeEdges G H K φ Y) (hf₂inc : f₂ ∈ incidentEdges H b₂)
-    (hainc : a ∈ incidentEdges H b₃) (haX : a ∉ completeEdges G H K φ Y)
+    (hf₂X : f₂ ∈ completeEdges G H K φ Y) (hf₂inc : f₂ ∈ H.incidenceSet b₂)
+    (hainc : a ∈ H.incidenceSet b₃) (haX : a ∉ completeEdges G H K φ Y)
     (haeq : a = s(b₂, b₃)) (haadj : H.Adj b₂ b₃)
-    (hd₃B : d₃ ∈ trackEdges B₃) (hb₃d₃ : b₃ ∈ d₃) (hd₃inc : d₃ ∈ incidentEdges H b₃)
+    (hd₃B : d₃ ∈ trackEdges B₃) (hb₃d₃ : b₃ ∈ d₃) (hd₃inc : d₃ ∈ H.incidenceSet b₃)
     (hd₃X : d₃ ∉ completeEdges G H K φ Y) (had₃ : a ≠ d₃) :
-    ∃ D : List (Fin n), IsBranch H D ∧ IsTrackFrom H D b₂ b₁ ∧ trackLength D = 2 := by
+    ∃ D : List (Fin n), IsBranch H D ∧ IsTrackFrom H D b₂ b₁ ∧ pathLength D = 2 := by
   obtain ⟨D, c, hD, hf₂D, hDfrom⟩ :=
     exists_branch_through_incident_edge J hJ H hsub.1 b₂ hb₂V f₂ hf₂inc
-  have hDpos : 1 ≤ trackLength D := one_le_trackLength_of_mem hf₂D
+  have hDpos : 1 ≤ pathLength D := one_le_pathLength_of_mem hf₂D
   have hcV := (branchEnds_mem_branchVertices J hJ H hsub.1 D b₂ c hD hDfrom hDpos).2
   have hb₂c : b₂ ≠ c := track_ends_ne hDfrom hDpos
   have hc : c = b₁ := by
@@ -277,13 +277,14 @@ private theorem exists_len_two_diagonal_branch {V : Type*} {G : SimpleGraph V}
       exact False.elim (haX (by rw [haeq, ← hcb₃, ← Set.mem_singleton_iff.mp hf₂D]; exact hf₂X))
     · exact False.elim (hb₂c (Set.mem_singleton_iff.mp hcb₂).symm)
   subst c
-  have hDlist : 2 ≤ D.length := by simp only [trackLength] at hDpos; omega
+  have hDlist : 2 ≤ D.length := by simp only [pathLength] at hDpos; omega
   let d : Sym2 (Fin n) := s(D[D.length - 2]'(by omega), D[D.length - 1]'(by omega))
-  have hdD : d ∈ trackEdges D := ⟨D.length - 2, by omega, by dsimp [d]; congr 1; apply geq; omega⟩
+  have hdD : d ∈ trackEdges D := ⟨D.length - 2, by
+      omega, by dsimp [d]; congr 1; apply getElem_eq_of_index_eq; omega⟩
   have hdE : d ∈ H.edgeSet := by obtain ⟨i, hi, heq⟩ := hdD; rw [heq]; exact hDfrom.adj i hi
   have hb₁d : b₁ ∈ d := by
-    dsimp [d]; rw [← last_getElem hDfrom.getLast?_eq (by omega)]; simp
-  have hdinc : d ∈ incidentEdges H b₁ := ⟨hdE, hb₁d⟩
+    dsimp [d]; rw [← getElem_last_of_getLast? hDfrom.getLast?_eq (by omega)]; simp
+  have hdinc : d ∈ H.incidenceSet b₁ := ⟨hdE, hb₁d⟩
   have haoutD : a ∉ trackEdges D := fun haD =>
     branch_edge_avoids_other_branchVertex hD hDfrom haD hb₃V hb₂b₃.symm hb₁b₃.symm
       (by rw [haeq]; simp)
@@ -293,7 +294,7 @@ private theorem exists_len_two_diagonal_branch {V : Type*} {G : SimpleGraph V}
     rcases complete_meets_one_of_two_noncomplete G hG H K φ Y hYmajor hmin y₁ y₂ Q hQ hQY hy hQodd
         b₃ hb₃V a d₃ hainc hd₃inc had₃ haX hd₃X d hdX' with hda | hdd₃
     · obtain ⟨w, hwd, hwa'⟩ := exists_common_end hda
-      rcases external_edge_meets_branch_at_end hD hDfrom hdD hainc.1 haoutD hwa' hwd
+      rcases external_edge_meets_branch_only_at_ends hD hDfrom hdD hainc.1 haoutD hwa' hwd
         with hwb₂ | hwb₁
       · exact no_triangle_of_bipartite hsub.2 hB₂adj.symm hB₁adj
           (H.mem_edgeSet.mp (eq_sym2_of_mem_mem hb₁b₂.symm (hwb₂ ▸ hwd) hb₁d ▸ hdE))
@@ -302,7 +303,7 @@ private theorem exists_len_two_diagonal_branch {V : Type*} {G : SimpleGraph V}
         · exact hb₁b₂ (hwb₁.symm.trans h)
         · exact hb₁b₃ (hwb₁.symm.trans h)
     · obtain ⟨w, hwd, hwd₃⟩ := exists_common_end hdd₃
-      rcases external_edge_meets_branch_at_end hD hDfrom hdD hd₃inc.1 hd₃outD hwd₃ hwd
+      rcases external_edge_meets_branch_only_at_ends hD hDfrom hdD hd₃inc.1 hd₃outD hwd₃ hwd
         with hwb₂ | hwb₁
       · exact branch_edge_avoids_other_branchVertex hB₃ hfrom₃ hd₃B hb₂V hbb₂.symm hb₂b₃
           (hwb₂ ▸ hwd₃)
@@ -322,8 +323,8 @@ private theorem exists_len_two_diagonal_branch {V : Type*} {G : SimpleGraph V}
       · exact False.elim (no_triangle_of_bipartite hsub.2 hB₂adj.symm hB₁adj
           (H.mem_edgeSet.mp (eq_sym2_of_mem_mem hb₁b₂.symm hf₂inc.2 (hwb₁ ▸ hwf) ▸ hf₂X.1)))
     · exact h
-  have hDle := trackLength_le_two_of_end_edges_meet hDfrom hDpos hf₂D hf₂inc.2 hdD hb₁d hf₂d
-  have hDne : trackLength D ≠ 1 := fun hone => by
+  have hDle := pathLength_le_two_of_end_edges_meet hDfrom hDpos hf₂D hf₂inc.2 hdD hb₁d hf₂d
+  have hDne : pathLength D ≠ 1 := fun hone => by
     rw [trackEdges_eq_singleton_of_length_one hDfrom hone] at hf₂D
     exact no_triangle_of_bipartite hsub.2 hB₂adj.symm hB₁adj
       (H.mem_edgeSet.mp (Set.mem_singleton_iff.mp hf₂D ▸ hf₂X.1))
@@ -340,20 +341,20 @@ private theorem outcome_of_four_branchVertices {V : Type*} {G : SimpleGraph V}
     {y₁ y₂ : V} {Q : List V} (hQ : IsAntipathFrom G Q y₁ y₂) (hQY : ∀ (v : V), v ∈ Q ↔ v ∈ Y)
     (hy : y₁ ≠ y₂) (hQodd : Odd (pathLength Q)) {b : Fin n} {e₁ e₂ : Sym2 (Fin n)}
     {B₁ B₂ B₃ : List (Fin n)} {b₁ b₂ b₃ : Fin n} {f₂ : Sym2 (Fin n)} (hbV : b ∈ branchVertices H)
-    (he₁inc : e₁ ∈ incidentEdges H b) (hB₁ : IsBranch H B₁) (hfrom₁ : IsTrackFrom H B₁ b b₁)
+    (he₁inc : e₁ ∈ H.incidenceSet b) (hB₁ : IsBranch H B₁) (hfrom₁ : IsTrackFrom H B₁ b b₁)
     (hB₂ : IsBranch H B₂) (hfrom₂ : IsTrackFrom H B₂ b b₂) (hB₃ : IsBranch H B₃)
     (hfrom₃ : IsTrackFrom H B₃ b b₃) (hf₂X : f₂ ∈ completeEdges G H K φ Y)
-    (hf₂inc : f₂ ∈ incidentEdges H b₂) (hB₁pos : 1 ≤ trackLength B₁) (hB₂pos : 1 ≤ trackLength B₂)
-    (hB₃pos : 1 ≤ trackLength B₃) (hb₁V : b₁ ∈ branchVertices H) (hb₂V : b₂ ∈ branchVertices H)
+    (hf₂inc : f₂ ∈ H.incidenceSet b₂) (hB₁pos : 1 ≤ pathLength B₁) (hB₂pos : 1 ≤ pathLength B₂)
+    (hB₃pos : 1 ≤ pathLength B₃) (hb₁V : b₁ ∈ branchVertices H) (hb₂V : b₂ ∈ branchVertices H)
     (hb₃V : b₃ ∈ branchVertices H) (hbb₁ : b ≠ b₁) (hbb₂ : b ≠ b₂) (hbb₃ : b ≠ b₃) (hb₁b₂ : b₁ ≠ b₂)
     (hb₁b₃ : b₁ ≠ b₃) (hb₂b₃ : b₂ ≠ b₃) (he₁X : e₁ ∉ completeEdges G H K φ Y)
     (he₂X : e₂ ∉ completeEdges G H K φ Y) (hb₃tri : Triad G H K φ Y b₃)
-    (hB₃two : trackLength B₃ = 2) (he₁eq : e₁ = s(b, b₁)) (hB₁adj : H.Adj b b₁)
+    (hB₃two : pathLength B₃ = 2) (he₁eq : e₁ = s(b, b₁)) (hB₁adj : H.Adj b b₁)
     (hf₃adj : H.Adj b₁ b₃) (he₂eq : e₂ = s(b, b₂)) (hB₂adj : H.Adj b b₂) {a : Sym2 (Fin n)}
-    (hainc : a ∈ incidentEdges H b₃) (haX : a ∉ completeEdges G H K φ Y) (haeq : a = s(b₂, b₃))
+    (hainc : a ∈ H.incidenceSet b₃) (haX : a ∉ completeEdges G H K φ Y) (haeq : a = s(b₂, b₃))
     (haadj : H.Adj b₂ b₃) (hcycle : [b, b₁, b₃, b₂].Nodup)
     {d₃ : Sym2 (Fin n)} (hd₃B : d₃ ∈ trackEdges B₃) (hb₃d₃ : b₃ ∈ d₃)
-    (hd₃inc : d₃ ∈ incidentEdges H b₃) (hd₃X : d₃ ∉ completeEdges G H K φ Y) (had₃ : a ≠ d₃)
+    (hd₃inc : d₃ ∈ H.incidenceSet b₃) (hd₃X : d₃ ∉ completeEdges G H K φ Y) (had₃ : a ≠ d₃)
     (hbdeg : (H.neighborSet b).ncard = 3) :
     MajorAttachmentOutcome G m J n H K φ Y := by
   obtain ⟨hb₃deg, -, -, -⟩ := triad_facts G n H K φ Y hmin y₁ y₂ Q hQ hQY hy b₃ hb₃tri
@@ -373,18 +374,18 @@ private theorem outcome_of_four_branchVertices {V : Type*} {G : SimpleGraph V}
   obtain ⟨ι₄, T₄, hι₄, htrack₄, hlen₄, hrev₄, hdisj₄, hnew₄, hcover₄, hedges₄⟩ := hsub4
   have hdeg₄ := three_le_degree_of_three_connected (⊤ : SimpleGraph (Fin 4)) k4_three_connected
   have hBqEdges := trackEdges_eq_of_same_ends hι₄ htrack₄ hlen₄ hrev₄ hdisj₄ hnew₄ hcover₄ hedges₄
-    hdeg₄ hBqbranch (by simp only [trackLength] at hBqpos; omega) hBqfrom
-    hB₃ (by simp only [trackLength] at hB₃pos; omega) hfrom₃ hb₃V hbV (Or.inr ⟨rfl, rfl⟩)
-  have hBqtwo : trackLength Bq = 2 := by
+    hdeg₄ hBqbranch (by simp only [pathLength] at hBqpos; omega) hBqfrom
+    hB₃ (by simp only [pathLength] at hB₃pos; omega) hfrom₃ hb₃V hbV (Or.inr ⟨rfl, rfl⟩)
+  have hBqtwo : pathLength Bq = 2 := by
     rw [← trackEdges_ncard Bq hBqfrom.nodup, hBqEdges, trackEdges_ncard B₃ hfrom₃.nodup, hB₃two]
   obtain ⟨D, hD, hDfrom, hDtwo⟩ := exists_len_two_diagonal_branch hG hJ hsub hYmajor hmin
     hQ hQY hy hQodd hbV hb₁V hb₂V hb₃V hbveq hbb₁ hbb₂ hb₁b₂ hb₁b₃ hb₂b₃
     he₁inc he₁X he₁eq hB₁adj he₂X he₂eq hB₂adj hB₃ hfrom₃ hf₂X hf₂inc
     hainc haX haeq haadj hd₃B hb₃d₃ hd₃inc hd₃X had₃
   have hBpEdges := trackEdges_eq_of_same_ends hι₄ htrack₄ hlen₄ hrev₄ hdisj₄ hnew₄ hcover₄ hedges₄
-    hdeg₄ hBpbranch (by simp only [trackLength] at hBppos; omega) hBpfrom
-    hD (by simp only [trackLength] at hDtwo; omega) hDfrom hb₁V hb₂V (Or.inr ⟨rfl, rfl⟩)
-  have hBptwo : trackLength Bp = 2 := by
+    hdeg₄ hBpbranch (by simp only [pathLength] at hBppos; omega) hBpfrom
+    hD (by simp only [pathLength] at hDtwo; omega) hDfrom hb₁V hb₂V (Or.inr ⟨rfl, rfl⟩)
+  have hBptwo : pathLength Bp = 2 := by
     rw [← trackEdges_ncard Bp hBpfrom.nodup, hBpEdges, trackEdges_ncard D hDfrom.nodup, hDtwo]
   have hcard := card_six_of_short_diagonals
     ⟨ι₄, T₄, hι₄, htrack₄, hlen₄, hrev₄, hdisj₄, hnew₄, hcover₄, hedges₄⟩
@@ -401,11 +402,11 @@ private theorem exists_noncomplete_edge_b₂_b₃ {V : Type*} {G : SimpleGraph V
     {y₁ y₂ : V} {Q : List V} (hQ : IsAntipathFrom G Q y₁ y₂) (hQY : ∀ v : V, v ∈ Q ↔ v ∈ Y)
     (hy : y₁ ≠ y₂) (hQodd : Odd (pathLength Q)) {b b₁ b₂ b₃ : Fin n} {B₃ : List (Fin n)}
     {f₂ f₃ : Sym2 (Fin n)} (hb₁b₂ : b₁ ≠ b₂) (hb₂b₃ : b₂ ≠ b₃)
-    (hfrom₃ : IsTrackFrom H B₃ b b₃) (hB₃two : trackLength B₃ = 2) (hB₂adj : H.Adj b b₂)
+    (hfrom₃ : IsTrackFrom H B₃ b b₃) (hB₃two : pathLength B₃ = 2) (hB₂adj : H.Adj b b₂)
     (hb₃tri : Triad G H K φ Y b₃) (hf₂X : f₂ ∈ completeEdges G H K φ Y)
-    (hf₂inc : f₂ ∈ incidentEdges H b₂) (hf₃X : f₃ ∈ completeEdges G H K φ Y)
-    (hf₃inc : f₃ ∈ incidentEdges H b₃) (hf₃eq : f₃ = s(b₃, b₁)) :
-    ∃ a : Sym2 (Fin n), a ∈ incidentEdges H b₃ ∧ a ∉ completeEdges G H K φ Y ∧
+    (hf₂inc : f₂ ∈ H.incidenceSet b₂) (hf₃X : f₃ ∈ completeEdges G H K φ Y)
+    (hf₃inc : f₃ ∈ H.incidenceSet b₃) (hf₃eq : f₃ = s(b₃, b₁)) :
+    ∃ a : Sym2 (Fin n), a ∈ H.incidenceSet b₃ ∧ a ∉ completeEdges G H K φ Y ∧
       a = s(b₂, b₃) ∧ H.Adj b₂ b₃ := by
   obtain ⟨a, hainc, haX, hmeet⟩ := complete_meets_noncomplete_at_triad G hG H K φ Y hYmajor hmin
     y₁ y₂ Q hQ hQY hy hQodd b₃ hb₃tri f₂ hf₂X
@@ -424,7 +425,7 @@ private theorem exists_noncomplete_edge_b₂_b₃ {V : Type*} {G : SimpleGraph V
     have hwb₃adj : H.Adj w b₃ := H.mem_edgeSet.mp (eq_sym2_of_mem_mem hwb₃ hwa hainc.2 ▸ hainc.1)
     obtain ⟨col⟩ := exists_boolColoring_of_isBipartite hbip
     have hcol₃ : col b = col b₃ :=
-      (even_trackLength_iff (H := H) (q := B₃) (a := b) (b := b₃) col hfrom₃).mp
+      (even_pathLength_iff (H := H) (q := B₃) (a := b) (b := b₃) col hfrom₃).mp
         (by rw [hB₃two]; simp)
     exact col.valid hB₂adj (hcol₃.trans (bool_eq_of_ne_ne (col w) (col b₂) (col b₃)
       (col.valid hb₂w.symm) (col.valid hwb₃adj)).symm)
@@ -440,17 +441,17 @@ private theorem exists_second_edge_of_len_two_branch {V : Type*} {G : SimpleGrap
     (he₃B₃ : e₃ ∈ trackEdges B₃) (he₃b : b ∈ e₃)
     (hb₂V : b₂ ∈ branchVertices H) (hbb₂ : b ≠ b₂) (hb₂b₃ : b₂ ≠ b₃)
     (hb₃tri : Triad G H K φ Y b₃) (hf₃X : f₃ ∈ completeEdges G H K φ Y)
-    (hf₃inc : f₃ ∈ incidentEdges H b₃) (hf₃out : f₃ ∉ trackEdges B₃) (haeq : a = s(b₂, b₃)) :
-    ∃ d₃ : Sym2 (Fin n), d₃ ∈ trackEdges B₃ ∧ b₃ ∈ d₃ ∧ d₃ ∈ incidentEdges H b₃ ∧
+    (hf₃inc : f₃ ∈ H.incidenceSet b₃) (hf₃out : f₃ ∉ trackEdges B₃) (haeq : a = s(b₂, b₃)) :
+    ∃ d₃ : Sym2 (Fin n), d₃ ∈ trackEdges B₃ ∧ b₃ ∈ d₃ ∧ d₃ ∈ H.incidenceSet b₃ ∧
       e₃ = s(B₃[0]'(by omega), B₃[1]'(by omega)) ∧ d₃ ≠ e₃ ∧
       d₃ ∉ completeEdges G H K φ Y ∧ a ≠ d₃ := by
   let d₃ : Sym2 (Fin n) := s(B₃[1]'(by omega), B₃[2]'(by omega))
   have hd₃B : d₃ ∈ trackEdges B₃ := ⟨1, by omega, rfl⟩
   have hlast₃ : B₃[2]'(by omega) = b₃ := by
-    have h := last_getElem hfrom₃.getLast?_eq (by omega)
-    convert h using 1; apply geq; omega
+    have h := getElem_last_of_getLast? hfrom₃.getLast?_eq (by omega)
+    convert h using 1; apply getElem_eq_of_index_eq; omega
   have hb₃d₃ : b₃ ∈ d₃ := by dsimp [d₃]; rw [← hlast₃]; simp
-  have hd₃inc : d₃ ∈ incidentEdges H b₃ := ⟨hfrom₃.adj 1 (by omega), hb₃d₃⟩
+  have hd₃inc : d₃ ∈ H.incidenceSet b₃ := ⟨hfrom₃.adj 1 (by omega), hb₃d₃⟩
   have he₃first := trackEdge_at_head hfrom₃ (by omega) he₃B₃ he₃b
   have hd₃ne₃ : d₃ ≠ e₃ := fun hde => by
     rw [he₃first] at hde
@@ -484,7 +485,7 @@ theorem majorAttachmentOutcome_of_long_third_branch_oriented
     (hbc : BranchChoice G H K φ Y y₁ y₂ b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃)
     (f₁ f₂ f₃ : Sym2 (Fin n))
     (hf : BranchEndEdgeChoice G H K φ Y B₁ B₂ B₃ b₁ b₂ b₃ f₁ f₂ f₃)
-    (hB₃long : 1 < trackLength B₃) (hf₃e₁ : MeetEdges f₃ e₁) :
+    (hB₃long : 1 < pathLength B₃) (hf₃e₁ : MeetEdges f₃ e₁) :
     MajorAttachmentOutcome G m J n H K φ Y := by
   classical
   obtain ⟨hB₁pos, hB₂pos, hB₃pos, -, hb₁V, hb₂V, hb₃V, hbb₁, hbb₂, hbb₃,
@@ -513,8 +514,8 @@ theorem majorAttachmentOutcome_of_long_third_branch_oriented
     hB₁pos hB₃pos hb₃V hbb₃.symm hb₁b₃.symm he₁B₁ he₁inc.2 he₃B₃ hf₃X.1 hf₃inc.2 hf₃e₃ hf₃e₁
   have hB₁adj : H.Adj b b₁ := H.mem_edgeSet.mp (he₁eq ▸ he₁inc.1)
   have hf₃adj : H.Adj b₁ b₃ := H.mem_edgeSet.mp (by simpa [hf₃eq, Sym2.eq_swap] using hf₃X.1)
-  have hB₂one : trackLength B₂ = 1 :=
-    trackLength_B₂_eq_one hG hJ hsub hYmajor hmin hQ hQY hy hQodd he₁inc he₁X₁ he₂inc he₂X₂ hB₁
+  have hB₂one : pathLength B₂ = 1 :=
+    pathLength_B₂_eq_one hG hJ hsub hYmajor hmin hQ hQY hy hQodd he₁inc he₁X₁ he₂inc he₂X₂ hB₁
       he₁B₁ hfrom₁ hB₂ he₂B₂ hfrom₂ hfrom₃ hf₂X hf₂inc hf₃X hB₁pos hB₂pos hb₂V hb₃V hbb₁ hbb₂ hbb₃
       hb₁b₂ hb₁b₃ hb₂b₃ he₂X he₁e₂meet hb₃tri hB₃two hf₃eq hf₃adj
   have he₂eq : e₂ = s(b, b₂) := by
@@ -524,7 +525,7 @@ theorem majorAttachmentOutcome_of_long_third_branch_oriented
   obtain ⟨a, hainc, haX, haeq, haadj⟩ := exists_noncomplete_edge_b₂_b₃ hG hsub.2 hYmajor hmin
     hQ hQY hy hQodd hb₁b₂ hb₂b₃ hfrom₃ hB₃two hB₂adj hb₃tri hf₂X hf₂inc hf₃X hf₃inc hf₃eq
   have hcycle : [b, b₁, b₃, b₂].Nodup := by simp [hbb₁, hbb₂, hbb₃, hb₁b₂, hb₁b₃, hb₂b₃.symm]
-  have hB₃len : B₃.length = 3 := by simp only [trackLength] at hB₃two; omega
+  have hB₃len : B₃.length = 3 := by simp only [pathLength] at hB₃two; omega
   obtain ⟨d₃, hd₃B, hb₃d₃, hd₃inc, he₃first, hd₃ne₃, hd₃X, had₃⟩ :=
     exists_second_edge_of_len_two_branch hB₃ hfrom₃ hB₃len he₃B₃ he₃inc.2 hb₂V hbb₂ hb₂b₃
       hb₃tri hf₃X hf₃inc hf₃out haeq

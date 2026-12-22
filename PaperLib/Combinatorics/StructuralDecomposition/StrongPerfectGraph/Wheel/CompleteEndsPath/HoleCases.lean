@@ -13,7 +13,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.H
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.HoleArc
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.OddPathCompleteEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteVertexNeighbour
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.CompleteEndsPath.SixVertexHole
@@ -31,8 +30,8 @@ is excluded by the result on holes of length six in this folder.
 
 ## Main results
 
-* `even_of_holeLength_four`: holes of length four
-* `even_of_holeLength_ge_six`: holes of length at least six
+* `even_of_length_four`: holes of length four
+* `even_of_length_ge_six`: holes of length at least six
 
 ## References
 
@@ -48,8 +47,8 @@ variable {V : Type*}
 
 /-- A path of length more than one along a hole of length four has length two, so its length is
 even. -/
-theorem even_of_holeLength_four (G : SimpleGraph V)
-    (C : List V) (hC : IsHoleList G C) (h4 : holeLength C = 4)
+theorem even_of_length_four (G : SimpleGraph V)
+    (C : List V) (hC : IsHoleList G C) (h4 : C.length = 4)
     (P : List V) (hP : IsPathList G P)
     (hPC : ∃ k : ℕ, P <+: C.rotate k ∨ P.reverse <+: C.rotate k)
     (hPlen : 1 < pathLength P) :
@@ -231,7 +230,7 @@ private theorem false_of_six_hole_from_list {G : SimpleGraph V} (hG : InF6 G)
 /-- The main argument after choosing the orientation of the hole for which `P`
 is an initial segment. -/
 private theorem even_of_prefix_ge_six [Finite V] (G : SimpleGraph V) (hG : InF6 G)
-    (D : List V) (hD : IsHoleList G D) (h6 : 6 ≤ holeLength D)
+    (D : List V) (hD : IsHoleList G D) (h6 : 6 ≤ D.length)
     (X : Set V) (hXD : ∀ x ∈ X, x ∉ D) (hXanti : AnticonnectedSet G X)
     (P : List V) (u v : V) (hP : IsPathFrom G P u v) (hpre : P <+: D)
     (hPlen : 1 < pathLength P)
@@ -252,7 +251,7 @@ private theorem even_of_prefix_ge_six [Finite V] (G : SimpleGraph V) (hG : InF6 
   have hP4 : P.length = 4 := by
     rw [pathLength.eq_1] at hP3
     omega
-  obtain ⟨p₀, p₁, p₂, p₃, hPeq⟩ := exists_eq_four_of_length_eq_four hP4
+  obtain ⟨p₀, p₁, p₂, p₃, hPeq⟩ := length_eq_four hP4
   have hPint : interior P = [p₁, p₂] := by rw [hPeq]; rfl
   have hcd' : p₁ = c ∧ p₂ = d := by
     have : ([p₁, p₂] : List V) = [c, d] := by rw [← hPint, hcd]
@@ -271,9 +270,9 @@ private theorem even_of_prefix_ge_six [Finite V] (G : SimpleGraph V) (hG : InF6 
   obtain ⟨T, hPT⟩ := hpre
   have hDshape : D = [p₀, p₁, p₂, p₃] ++ T := by rw [← hPT, hPeq]
   have hDlen : D.length = T.length + 4 := by simp [hDshape]
-  have h6len : 6 ≤ D.length := by simpa [holeLength] using h6
+  have h6len : 6 ≤ D.length := by simpa using h6
   have hT2 : 2 ≤ T.length := by omega
-  have hDeven : Even D.length := by simpa [holeLength] using hBerge.even_of_isHoleList hD
+  have hDeven : Even D.length := by simpa using hBerge.even_of_isHoleList hD
   set R := p₃ :: (T ++ [p₀])
   obtain ⟨hR, hRint, hRodd, hRsub⟩ := complementary_arc_isPathFrom hD hDshape hT2 hDeven
   have hRX : X ⊆ {w : V | w ∈ R}ᶜ := fun x hxX hxR => hXD x hxX (hRsub x hxR)
@@ -304,7 +303,7 @@ private theorem even_of_prefix_ge_six [Finite V] (G : SimpleGraph V) (hG : InF6 
     rw [pathLength.eq_1] at hR3
     simp only [R, List.length_cons, List.length_append, List.length_nil] at hR3
     omega
-  obtain ⟨p₄, p₅, hTeq⟩ := length_eq_two hTlen
+  obtain ⟨p₄, p₅, hTeq⟩ := List.length_eq_two.mp hTlen
   have hcd' : p₄ = c ∧ p₅ = d := by
     have hh : ([p₄, p₅] : List V) = [c, d] := by rw [← hTeq, ← hRint, hcd]
     simpa using hh
@@ -315,8 +314,8 @@ private theorem even_of_prefix_ge_six [Finite V] (G : SimpleGraph V) (hG : InF6 
 /-- Let `G` be in `F₆`, let `C` be a hole of length at least six, and let `X` be anticonnected and
 disjoint from `C`. If a path `P` from `u` to `v` along `C` has length more than one, `u` and `v` are
 `X`-complete, and no internal vertex of `P` is `X`-complete, then `P` has even length. -/
-theorem even_of_holeLength_ge_six [Finite V] (G : SimpleGraph V) (hG : InF6 G)
-    (C : List V) (hC : IsHoleList G C) (h6 : 6 ≤ holeLength C)
+theorem even_of_length_ge_six [Finite V] (G : SimpleGraph V) (hG : InF6 G)
+    (C : List V) (hC : IsHoleList G C) (h6 : 6 ≤ C.length)
     (X : Set V) (hXC : ∀ x ∈ X, x ∉ C) (hXanti : AnticonnectedSet G X)
     (P : List V) (u v : V) (hP : IsPathFrom G P u v)
     (hPC : ∃ k : ℕ, P <+: C.rotate k ∨ P.reverse <+: C.rotate k)
@@ -328,14 +327,14 @@ theorem even_of_holeLength_ge_six [Finite V] (G : SimpleGraph V) (hG : InF6 G)
   obtain ⟨k, hpre | hpre⟩ := hPC
   · exact even_of_prefix_ge_six G hG (C.rotate k)
       (isHoleList_rotate hC k)
-      (by simpa [holeLength] using h6)
+      (by simpa using h6)
       X (by
         intro x hxX hxC
         exact hXC x hxX (List.mem_rotate.mp hxC))
       hXanti P u v hP hpre hPlen hu hv hint
   · have hrev := even_of_prefix_ge_six G hG (C.rotate k)
       (isHoleList_rotate hC k)
-      (by simpa [holeLength] using h6)
+      (by simpa using h6)
       X (by
         intro x hxX hxC
         exact hXC x hxX (List.mem_rotate.mp hxC))

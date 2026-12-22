@@ -76,7 +76,7 @@ theorem adj_second_of_first_neighbour {G : SimpleGraph V} (hG : IsBerge G)
   have hLI : ∀ v ∈ interior ((P.drop 0).take (j - 0 + 1)), ¬ G.Adj y v := by
     intro v hv
     obtain ⟨i, hi, hi0, hij, rfl⟩ :=
-      (mem_interior_slice_iff hP.1 (by omega : 0 < j) hj).mp hv
+      (mem_interior_slice_iff _ (le_of_lt (by omega : 0 < j)) hj).mp hv
     exact hmin i hi (by omega) hij
   have hLC : IsHoleList G (y :: ((P.drop 0).take (j - 0 + 1))) :=
     isHoleList_of_path_add_vertex hL
@@ -115,7 +115,7 @@ theorem adj_second_of_first_neighbour {G : SimpleGraph V} (hG : IsBerge G)
     apply isHoleList_of_path_add_two_vertices hRy
       (by simp only [pathLength, List.length_append, List.length_cons, List.length_nil,
         length_slice P (by omega : 1 ≤ j) hj]; omega)
-      hu1 hzy hzu.symm huR hzR huy (hzI _ (hRmem _ (mem_of_head?_eq_some hR.2.1)))
+      hu1 hzy hzu.symm huR hzR huy (hzI _ (hRmem _ (List.mem_of_mem_head? hR.2.1)))
     · intro v hv huv
       have hvRy := interior_subset hv
       have hvy := ((mem_interior_iff_of_pathFrom hRy).mp hv).2.2
@@ -135,9 +135,9 @@ theorem adj_second_of_first_neighbour {G : SimpleGraph V} (hG : IsBerge G)
   have heL := hG.even_of_isHoleList hLC
   have heR := hG.even_of_isHoleList hRC
   rw [Nat.even_iff] at heL heR
-  simp only [holeLength, List.length_cons,
+  simp only [List.length_cons,
     length_slice P (by omega : 0 ≤ j) hj] at heL
-  simp only [holeLength, List.length_cons, List.length_append, List.length_nil,
+  simp only [List.length_cons, List.length_append, List.length_nil,
     length_slice P (by omega : 1 ≤ j) hj] at heR
   omega
 

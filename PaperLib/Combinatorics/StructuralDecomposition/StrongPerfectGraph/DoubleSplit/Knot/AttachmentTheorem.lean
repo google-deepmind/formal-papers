@@ -9,20 +9,20 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.AttachmentOutcome
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Overshadowed
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.AttachmentCases
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.AttachmentSteps
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.Model.Appearance
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.ShortAntipaths.Outcome
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.ShortPaths.AllMajor
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.ShortPaths.NonmajorVertex
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.Complement
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.Dictionary.SetCorrespondence
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.OddLengths
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.ShortAntipaths.AttachmentPath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.NonlocalAttachmentPath
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The attachment theorem for knots
@@ -84,7 +84,7 @@ private theorem case_one_lane [Finite V]
   obtain ⟨⟨hoddP₁, hoddP₂, -, -⟩, -⟩ :=
     odd_and_short_of_isKnot G hG P₁ P₂ Q₁ Q₂ hknot
   obtain ⟨n, H, phi, happ, hdeg, c₁, c₂, c₃, c₄, N, hdict⟩ :=
-    knotAppearanceData_of_knot G hG P₁ P₂ Q₁ Q₂
+    knotAppearanceData_of_short_antipaths G hG P₁ P₂ Q₁ Q₂
       a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ hknot hP₁ hP₂ hQ₁ hQ₂ K hK hQ₁len hQ₂len
   have hdict' := hdict
   rcases hdict' with
@@ -94,7 +94,7 @@ private theorem case_one_lane [Finite V]
     exists_attachment_path_of_short_antipaths G hG P₁ P₂ Q₁ Q₂
       a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ hknot hQ₁len hQ₂len K hK n H phi happ N hN
       c₁ c₂ c₃ c₄ hbv hNc₁ hNc₂ hNc₃ hNc₄ F hFsub hFconn hFattach hnomajor
-  exact knotAttachmentOutcome_of_nonlocalPathOutcome G hG P₁ P₂ Q₁ Q₂
+  exact knotAttachmentOutcome_of_short_antipaths G hG P₁ P₂ Q₁ Q₂
     a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ hknot hP₁ hP₂ hQ₁ hQ₂ hQ₁len hQ₂len
     hoddP₁ hoddP₂ K hK hnoenl hnoover F H phi happ c₁ c₂ c₃ c₄ N hdict h58
 
@@ -123,7 +123,7 @@ private theorem attachments_compl_singleton (G : SimpleGraph V) (K : Set V) (f :
 private theorem connectedSet_singleton (G : SimpleGraph V) (f : V) :
     ConnectedSet G ({f} : Set V) := by
   intro a b
-  exact Subtype.ext (a.2.trans b.2.symm) ▸ SimpleGraph.Reachable.refl a
+  exact Subtype.ext (a.property.trans b.property.symm) ▸ SimpleGraph.Reachable.refl a
 
 /-- The attachment theorem for knots in the case where both paths have length one and the
 antipaths do not both have length one. -/
@@ -170,7 +170,7 @@ private theorem case_two_lane [Finite V]
   have hKc : KnotInduces Q₁ Q₂ P₁.reverse P₂.reverse K :=
     knotInduces_compl hK
   obtain ⟨n, H, phi, happ, hdeg, c₁, c₂, c₃, c₄, N, hdict⟩ :=
-    knotAppearanceData_of_knot Gᶜ hGc Q₁ Q₂ P₁.reverse P₂.reverse
+    knotAppearanceData_of_short_antipaths Gᶜ hGc Q₁ Q₂ P₁.reverse P₂.reverse
       x₁ y₁ x₂ y₂ b₁ a₁ b₂ a₂ hknotc hP₁c hP₂c hQ₁c hQ₂c K hKc hQ₁clen hQ₂clen
   have hdict' := hdict
   rcases hdict' with
@@ -211,14 +211,14 @@ private theorem case_two_lane [Finite V]
           have hzf : z = f := by simpa using hz
           subst z
           exact hfnotmajor hmajor
-      exact knotAttachmentOutcome_of_nonmajor_vertex G hG P₁ P₂ Q₁ Q₂
+      exact knotAttachmentOutcome_of_nonmajor_compl G hG P₁ P₂ Q₁ Q₂
         a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ hknot hP₁ hP₂ hQ₁ hQ₂ hP₁len hP₂len K hK hnoenl
         F f hfF hfK H phi happ c₁ c₂ c₃ c₄ N hdict h58
   · have hallmajor : ∀ f ∈ F, MajorForLineGraph Gᶜ H K phi f := by
       intro f hfF
       by_contra hnot
       exact hnonmajor ⟨f, hfF, hnot⟩
-    exact knotAttachmentOutcome_of_major_vertices G hG P₁ P₂ Q₁ Q₂
+    exact knotAttachmentOutcome_of_all_major G hG P₁ P₂ Q₁ Q₂
       a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ hknot hP₁ hP₂ hQ₁ hQ₂ hP₁len hP₂len hQlong
       K hK hnoover hnoovercompl F hFsub hFconn hFattach H phi happ c₁ c₂ c₃ c₄ N hdict
           hallmajor

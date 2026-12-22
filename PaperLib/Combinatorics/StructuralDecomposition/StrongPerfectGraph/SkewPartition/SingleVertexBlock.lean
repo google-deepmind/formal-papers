@@ -13,7 +13,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Complement
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A part with one vertex
@@ -47,7 +46,7 @@ variable {V : Type*}
 are nonadjacent neighbours of `w` and whose interior avoids the neighbourhood of `w`
 closes up through `w` into an odd hole. -/
 private theorem no_odd_path_star {H : SimpleGraph V}
-    (hHberge : ∀ c : List V, IsHoleList H c → Even (holeLength c))
+    (hHberge : ∀ c : List V, IsHoleList H c → Even c.length)
     (w : V) (Nw : Set V) (hNw : ∀ x : V, x ∈ Nw ↔ H.Adj w x)
     (u v : V) (p : List V) (hu : u ∈ Nw) (hv : v ∈ Nw) (hnadj : ¬ H.Adj u v)
     (hp : IsPathFrom H p u v)
@@ -141,7 +140,7 @@ private theorem not_connectedSet_of_isolated {G : SimpleGraph V} {X : Set V} {x 
     ¬ ConnectedSet G X := by
   intro h
   have h' : (⟨x, hx⟩ : ↥X) = ⟨y, hy⟩ :=
-    eq_of_reachable_isolated (fun z hz => hiso z.1 z.2 hz) (h ⟨x, hx⟩ ⟨y, hy⟩)
+    eq_of_reachable_isolated (fun z hz => hiso z.val z.property hz) (h ⟨x, hx⟩ ⟨y, hy⟩)
   exact hxy (congrArg Subtype.val h')
 
 /-- Two adjacent vertices form a connected set. -/
@@ -156,18 +155,18 @@ private theorem connectedSet_pair {G : SimpleGraph V} {a b : V} (hab : G.Adj a b
       subst hzb
       exact SimpleGraph.Adj.reachable (SimpleGraph.induce_adj.mpr hab.symm)
   intro u v
-  exact (hkey u.1 u.2).trans (hkey v.1 v.2).symm
+  exact (hkey u.val u.property).trans (hkey v.val v.property).symm
 
 /-- Inclusion graph homomorphism between induced subgraphs. -/
 private def inclHom (G : SimpleGraph V) {X Y : Set V} (hXY : X ⊆ Y) :
     G.induce X →g G.induce Y where
-  toFun u := ⟨u.1, hXY u.2⟩
+  toFun u := ⟨u.val, hXY u.property⟩
   map_rel' := fun hab => hab
 
 /-- Reachability in an induced subgraph transfers to any larger induced subgraph. -/
 private theorem reachable_of_subset (G : SimpleGraph V) {X Y : Set V} (hXY : X ⊆ Y)
     {a b : ↥X} (hab : (G.induce X).Reachable a b) :
-    (G.induce Y).Reachable ⟨a.1, hXY a.2⟩ ⟨b.1, hXY b.2⟩ :=
+    (G.induce Y).Reachable ⟨a.val, hXY a.property⟩ ⟨b.val, hXY b.property⟩ :=
   hab.map (inclHom G hXY)
 
 /-- A set `B` containing a nonempty anticonnected subset `N` is anticonnected if every vertex in
@@ -185,7 +184,7 @@ private theorem anticonnected_of_attached {G : SimpleGraph V} {N B : Set V}
       exact h1.reachable.trans
         (reachable_of_subset Gᶜ hNB (a := ⟨n, hn⟩) (b := ⟨n₀, hn₀⟩) (hN _ _))
   intro u v
-  exact (hreach u.1 u.2).trans (hreach v.1 v.2).symm
+  exact (hreach u.val u.property).trans (hreach v.val v.property).symm
 
 /-! #### The two balanced pairs that are checked directly -/
 
@@ -385,7 +384,7 @@ private theorem balancedSkewPartition_of_anticomplete_component {G : SimpleGraph
     push Not at hcon
     refine hAnc ?_
     intro u v
-    have : u = v := Subtype.ext ((hcon u.1 u.2).trans (hcon v.1 v.2).symm)
+    have : u = v := Subtype.ext ((hcon u.val u.property).trans (hcon v.val v.property).symm)
     rw [this]
   by_cases hNempty : ∀ z : V, ¬ G.Adj a₁ z
   · rw [AnticonnectedSet, ConnectedSet, SimpleGraph.Preconnected] at hBnac
@@ -397,7 +396,8 @@ private theorem balancedSkewPartition_of_anticomplete_component {G : SimpleGraph
       by_contra hcon
       exact huv (SimpleGraph.Adj.reachable
         (SimpleGraph.induce_adj.mpr ((SimpleGraph.compl_adj G _ _).mpr ⟨hne, hcon⟩)))
-    exact finish_edge A B hdisj a₁ a' ha₁A ha'A ha'ne hNempty (u₀ : V) (v₀ : V) u₀.2 v₀.2 hadj
+    exact finish_edge A B hdisj a₁ a' ha₁A ha'A ha'ne hNempty (u₀ : V) (v₀ : V) u₀.property
+        v₀.property hadj
   · push Not at hNempty
     obtain ⟨n₀, hn₀⟩ := hNempty
     have hn₀N : n₀ ∈ {z : V | G.Adj a₁ z} := hn₀

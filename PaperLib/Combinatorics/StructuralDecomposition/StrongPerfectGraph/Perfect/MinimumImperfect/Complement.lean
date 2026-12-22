@@ -9,7 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.SimpleGraph.Chordal.Defs
-import PaperLib.Combinatorics.ErdosHajnal.Basic
+import TauCeti.Combinatorics.SimpleGraph.Maps
 import PaperLib.Combinatorics.SimpleGraph.WeakPerfect.WeakPerfect
 import Mathlib.Tactic.TypeStar
 
@@ -49,7 +49,7 @@ theorem not_isPerfect_compl_and_induce_isPerfect
   · intro hKcperfect
     exact hKnonperfect (SimpleGraph.isPerfect_compl_iff_of_weakPerfect.mp hKcperfect)
   · intro X hX
-    rw [← SimpleGraph.compl_induce]
+    rw [SimpleGraph.induce_compl]
     exact (hKproper X hX).compl_of_weakPerfect
 
 end PaperLib.PerfectGraph

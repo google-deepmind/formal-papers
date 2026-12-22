@@ -20,7 +20,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.S
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.ThreeCompleteEdges
 import Mathlib.Data.List.GetD
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # No odd segment for the enlarged hub
@@ -64,7 +63,7 @@ private theorem cycVert_getElem (hn : 0 < C.length) {m : ℕ}
 
 private theorem cycEdge_congr {a b : ℕ} (h : a % C.length = b % C.length) :
     CycEdge G Y C a ↔ CycEdge G Y C b := by
-  simp only [CycEdge, h, add_mod_congr h 1]
+  simp only [CycEdge, h, Nat.add_mod_eq_add_mod_right 1 h]
 
 private theorem cycVert_of_cycEdge_left {m : ℕ}
     (h : CycEdge G Y C m) : CycVert G Y C m := by
@@ -195,7 +194,7 @@ private theorem leap_nbrs_pair {u₁ u₂ a' b' : V}
 `W`-complete edges. -/
 private theorem not_even_cycCount_of_odd_segment
     {W : Set V} {S : List V}
-    (hhole : IsHoleList G C) (hlen6 : 6 ≤ holeLength C)
+    (hhole : IsHoleList G C) (hlen6 : 6 ≤ C.length)
     (hWne : W.Nonempty) (hWanti : AnticonnectedSet G W) (hCW : ∀ u ∈ C, u ∉ W)
     (hnotW : ¬ IsWheel G C W)
     (hS : IsSegment G C W S) (hSodd : Odd (pathLength S)) :
@@ -254,11 +253,12 @@ private theorem not_even_cycCount_of_odd_segment
   have hcase1 : m ≠ (k + 1) % C.length := by
     intro hcon
     refine hnext ((cycVert_congr ?_).mpr hcvm1)
-    rw [hcon, add_mod_congr (show (k + 1) % C.length % C.length = (k + 1) % C.length by simp) 1]
+    rw [hcon, Nat.add_mod_eq_add_mod_right 1 (show (k + 1) % C.length % C.length = (k + 1) %
+        C.length by simp)]
   have hcase2 : (m + 1) % C.length ≠ k % C.length := by
     intro hcon
     refine hprev ((cycVert_congr ?_).mpr hcvm)
-    have e := add_mod_congr hcon (C.length - 1)
+    have e := Nat.add_mod_eq_add_mod_right (C.length - 1) hcon
     rw [show m + 1 + (C.length - 1) = m + C.length by omega, Nat.add_mod_right] at e
     rw [← e]
   have hd1 : k % C.length ≠ m := fun h => hmne h.symm
@@ -373,7 +373,7 @@ theorem no_odd_ext_segment [Finite V] {G : SimpleGraph V}
     ⟨Set.subset_union_left, fun hsub => hvY (hsub (Or.inr rfl))⟩
   have hnotW : ¬ IsWheel G C (Y ∪ {v} : Set V) := fun hWwheel =>
     hYmax ⟨C, Y ∪ {v}, ⟨hWwheel, S, hS, hSodd⟩, hYW⟩
-  have hnoteven := not_even_cycCount_of_odd_segment hw.isHoleList hw.six_le_holeLength
+  have hnoteven := not_even_cycCount_of_odd_segment hw.isHoleList hw.six_le_length
     hWne hWanti hCW hnotW hS hSodd
   exact false_of_odd_ext_cycCount hBerge hw haC hbC hab hva hvb hnadj hWanti hCW hnoteven
 

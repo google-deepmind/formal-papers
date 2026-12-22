@@ -50,7 +50,7 @@ variable {V : Type*}
 theorem nonempty_of_not_anticonnected {G : SimpleGraph V} {B : Set V}
     (h : ¬ AnticonnectedSet G B) : B.Nonempty := by
   rcases Set.eq_empty_or_nonempty B with rfl | hne
-  · exact absurd (fun p _ => absurd p.2 (Set.notMem_empty _)) h
+  · exact absurd (fun p _ => absurd p.property (Set.notMem_empty _)) h
   · exact hne
 
 /-- Two vertices of `B` that are nonadjacent in `G` lie in the same anticomponent of `B`. -/

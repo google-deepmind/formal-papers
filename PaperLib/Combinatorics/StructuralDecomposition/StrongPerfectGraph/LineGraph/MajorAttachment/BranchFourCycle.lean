@@ -15,7 +15,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGra
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.SubdivisionBranchFacts
 import Mathlib.Logic.Equiv.PartialEquiv
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Branch-vertices on a four-cycle
@@ -146,7 +145,7 @@ theorem majorAttachmentOutcome_of_branch_four_cycle
   obtain ⟨hnd3, hv3, hs3⟩ := rotate_four_cycle hnd2
   obtain ⟨hnd4, hv4, hs4⟩ := rotate_four_cycle hnd3
   have hAt : ∀ w ∈ branchVertices H,
-      ∃ e : Sym2 (Fin n), e ∈ incidentEdges H w ∧ e ∈ X := fun w hw =>
+      ∃ e : Sym2 (Fin n), e ∈ H.incidenceSet w ∧ e ∈ X := fun w hw =>
     exists_complete_incident G n H K φ Y hmin y₁ y₂ Q hQ hQY hy w hw
   have hw1 : a ∈ X ∨ d ∈ X := by
     obtain ⟨e, heI, heX⟩ := hAt w₁ (by rw [hbv]; exact Set.mem_insert _ _)

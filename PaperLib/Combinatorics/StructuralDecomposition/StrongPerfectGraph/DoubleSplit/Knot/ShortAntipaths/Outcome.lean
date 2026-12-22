@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.AttachmentOutcome
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Overshadowed
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.ShortAntipaths.Enlargement
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.AntipathNonneighbour
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.ShortAntipaths.BranchCases
@@ -75,7 +76,7 @@ theorem knotAttachmentOutcome_of_short_antipaths [Finite V]
     ⟨c₁, c₂, c₃, c₄, hnd, h12, h23, h34, h41, by rw [hbv]⟩
   obtain ⟨T, p₁, p₂, hT, hTF, hnonlocal | hbranch⟩ := h58
   · obtain ⟨d₁, d₂, hnb, h₁, h₂, hno⟩ := hnonlocal
-    obtain ⟨m, J', henl, happ'⟩ := exists_enlargement_of_path_off_branches G hG H K phi happ
+    obtain ⟨m, J', henl, happ'⟩ := exists_enlargement_of_clique_attachment_path G hG H K phi happ
         N hN
       T p₁ p₂ hT d₁ d₂ hnb h₁ h₂ hno
     exact (hnoenl ⟨m, J', henl, Or.inl happ'⟩).elim

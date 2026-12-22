@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
@@ -16,9 +17,7 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGra
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Neighbourhood
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.KiteTail
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The separation around a selected strip
@@ -79,12 +78,12 @@ private theorem reachIn_of_connected {C : Set V} (hCB : C ⊆ B) (hC : Connected
   refine ⟨hCB hx, hCB hy, ?_⟩
   obtain ⟨w⟩ := hC ⟨x, hx⟩ ⟨y, hy⟩
   exact ⟨SimpleGraph.Walk.map
-    (⟨fun z => ⟨z.1, hCB z.2⟩, fun {_ _} hab => hab⟩ : (G.induce C) →g (G.induce B)) w⟩
+    (⟨fun z => ⟨z.val, hCB z.property⟩, fun {_ _} hab => hab⟩ : (G.induce C) →g (G.induce B)) w⟩
 
 private theorem connectedSet_of_reachIn (h : ∀ x ∈ B, ∀ y ∈ B, ReachIn G B x y) :
     ConnectedSet G B := by
   intro a b
-  obtain ⟨ha, hb, r⟩ := h a.1 a.2 b.1 b.2
+  obtain ⟨ha, hb, r⟩ := h a.val a.property b.val b.property
   exact r
 
 end Reach
@@ -269,8 +268,8 @@ private theorem reachable_deleteEdges {V U : Type*} [Finite U] {G : SimpleGraph 
     have hab' : J.Adj (a : U) (b : U) := hab
     refine (hJdadj _ _).mpr ⟨hab', fun hcon => ?_⟩
     rcases Sym2.eq_iff.mp hcon with ⟨h1, -⟩ | ⟨-, h2⟩
-    · exact a.2 (by simp [h1])
-    · exact b.2 (by simp [h2])
+    · exact a.property (by simp [h1])
+    · exact b.property (by simp [h2])
   have esc : ∀ u : U, ∃ x : U, x ≠ b₁ ∧ (J.deleteEdges {s(b₁, b₂)}).Reachable u x := by
     intro u
     by_cases hu : u = b₁
@@ -388,7 +387,7 @@ private theorem exists_two_end_vertices_outside_strip {V U : Type*} [Finite U]
       rcases Sym2.eq_iff.mp hcc with ⟨-, h2⟩ | ⟨h1, -⟩
       · exact hed h2
       · exact hcd.ne h1
-    exact (Set.disjoint_left.mp (strip_disjoint hS he hcd hne) hy.2)
+    exact (Set.disjoint_left.mp (IsJStripSystem.disjoint hS _ _ _ _ he hcd hne) hy.2)
       (by rw [hSeq]; exact hcon)
   refine ⟨x, x', hx.1, hnotin w hadjw hwd x hx, hx'.1, hnotin w' hadjw' hw'd x' hx', ?_⟩
   rintro rfl
@@ -459,14 +458,14 @@ private theorem adj_iff_of_mem_of_mem {V U : Type*} [Finite V] {G : SimpleGraph 
             intro hc; exact hne (by rw [hu1, hc])
           · by_cases hv1 : v = b₁
             · have hbS : b ∈ S b₁ u := by
-                rw [← hv1, ← strip_symm hS huv]; exact hbuv
+                rw [← hv1, ← IsJStripSystem.symm hS _ _ huv]; exact hbuv
               refine Or.inl (hJ1 u (hv1 ▸ huv.symm) ?_ hbS)
               intro hc; exact hne (by rw [hc, hv1]; exact Sym2.eq_swap)
             · by_cases hu2 : u = b₂
               · exact Or.inr (hJ2 v (hu2 ▸ huv) hv1 (hu2 ▸ hbuv))
               · by_cases hv2 : v = b₂
                 · have hbS : b ∈ S b₂ u := by
-                    rw [← hv2, ← strip_symm hS huv]; exact hbuv
+                    rw [← hv2, ← IsJStripSystem.symm hS _ _ huv]; exact hbuv
                   exact Or.inr (hJ2 u (hv2 ▸ huv.symm) hu1 hbS)
                 · exfalso
                   have hnd : [b₁, b₂, u, v].Nodup := by
@@ -477,7 +476,7 @@ private theorem adj_iff_of_mem_of_mem {V U : Type*} [Finite V] {G : SimpleGraph 
                     have e5 : b₂ ≠ v := Ne.symm hv2
                     have e6 : u ≠ v := huv.ne
                     simp [e1, e2, e3, e4, e5, e6]
-                  exact strip_anticomplete hS hb₁b₂ huv hnd haS hbuv hadj
+                  exact IsJStripSystem.anticomplete hS _ _ _ _ hb₁b₂ huv hnd haS hbuv hadj
         rcases key with ⟨haN, hbN⟩ | ⟨haN, hbN⟩
         · exact Or.inl ⟨by rw [hA₁]; exact ⟨haN, haS⟩, (hmemB₁ b).mpr ⟨hbN, hbnS⟩⟩
         · exact Or.inr ⟨by rw [hA₂]; exact ⟨haN, haS⟩, (hmemB₂ b).mpr ⟨hbN, hbnS⟩⟩
@@ -548,7 +547,7 @@ private theorem component_meets_both_sides {V U : Type*} {G : SimpleGraph V}
         rw [← hCz]; exact Set.mem_union_right _ rfl
       exact ⟨z, hzC, hzS⟩
   obtain ⟨z, hzC, hzS⟩ := hmeet
-  obtain ⟨R, hR, hzR⟩ := exists_uvRung_of_mem_strip hS hb₁b₂ hzS
+  obtain ⟨R, hR, hzR⟩ := IsJStripSystem.exists_rung hS _ _ hb₁b₂ _ hzS
   obtain ⟨s, hsR, hsS, hsN, -⟩ := exists_rung_head hR
   obtain ⟨t, htR, htS, htN, -⟩ := exists_rung_last hR
   have hRA : {x : V | x ∈ R} ⊆ A := fun y hy =>
@@ -585,8 +584,8 @@ private theorem exists_edge_avoiding_ends {U : Type*} [Finite U] {J : SimpleGrap
   refine ⟨a, (c : U), hcadj, ?_, ?_, ?_, ?_⟩
   · intro h; exact ha (by simp [h])
   · intro h; exact ha (by simp [h])
-  · intro h; exact c.2 (by simp [h])
-  · intro h; exact c.2 (by simp [h])
+  · intro h; exact c.property (by simp [h])
+  · intro h; exact c.property (by simp [h])
 
 /-- Some vertex of `B` lies in neither `B₁` nor `B₂`. -/
 private theorem exists_mem_diff_sides {V U : Type*} {G : SimpleGraph V} {J : SimpleGraph U}
@@ -777,7 +776,7 @@ private theorem reachIn_B_off_selected_edge {V U : Type*} [Finite U]
       ∀ v' : U, J.Adj u v' → s(u, v') ≠ s(b₁, b₂) →
       ∀ y ∈ stripSystemNuv S N u v', ReachIn G B x y := by
     intro u v huv hne x hx v' huv' hne' y hy
-    obtain ⟨R, hR, hxR⟩ := exists_uvRung_of_mem_strip hS huv hx
+    obtain ⟨R, hR, hxR⟩ := IsJStripSystem.exists_rung hS _ _ huv _ hx
     obtain ⟨s, hsR, hsS, hsN, -⟩ := exists_rung_head hR
     have hRB : {z : V | z ∈ R} ⊆ B := fun z hz => hstripB u v huv hne (rung_subset_strip hR z hz)
     exact reachIn_trans (reachIn_of_connected hRB (hrungconn u v R hR) hxR hsR)
@@ -794,7 +793,7 @@ private theorem reachIn_B_off_selected_edge {V U : Type*} [Finite U]
     have hRB : {z : V | z ∈ R} ⊆ B := fun z hz => hstripB u v huv hne (rung_subset_strip hR z hz)
     have hh1 := hends u (m u) v (hm u) huv (hmne u) hne (g u) (hg u) s ⟨hsN, hsS⟩
     have hh2 := reachIn_of_connected hRB (hrungconn u v R hR) hsR htR
-    have htS' : t ∈ S v u := by rw [← strip_symm hS huv]; exact htS
+    have htS' : t ∈ S v u := by rw [← IsJStripSystem.symm hS _ _ huv]; exact htS
     have hh3 := hends v u (m v) huv.symm (hm v) hne' (hmne v) t ⟨htN, htS'⟩ (g v) (hg v)
     exact reachIn_trans hh1 (reachIn_trans hh2 hh3)
   have hJdadj : ∀ u v : U, (J.deleteEdges {s(b₁, b₂)}).Adj u v ↔
@@ -921,7 +920,7 @@ private theorem core {V U : Type*} [Finite V] [Finite U]
       ¬ ∃ p : List V, IsPathFrom G p a₁ a₂ ∧ {v : V | v ∈ p} = A) := by
   classical
   have hb₂b₁ : J.Adj b₂ b₁ := hb₁b₂.symm
-  have hSsymm : S b₂ b₁ = S b₁ b₂ := (strip_symm hS hb₁b₂).symm
+  have hSsymm : S b₂ b₁ = S b₁ b₂ := (IsJStripSystem.symm hS _ _ hb₁b₂).symm
   have hmemA : ∀ x : V, x ∈ A ↔ (x ∈ S b₁ b₂ ∨ ∃ F : Set V,
       (IsComponent G Z F ∧
         (attachments G F (stripSystemVertices J S) ∩ S b₁ b₂).Nonempty) ∧ x ∈ F) := fun x => by
@@ -932,7 +931,8 @@ private theorem core {V U : Type*} [Finite V] [Finite U]
   have hstripB : ∀ u v : U, J.Adj u v → s(u, v) ≠ s(b₁, b₂) → S u v ⊆ B := by
     intro u v huv hne x hx
     rw [hmemB, hmemA]; push Not
-    exact ⟨fun hc => (Set.disjoint_left.mp (strip_disjoint hS huv hb₁b₂ hne) hx) hc,
+    exact ⟨fun hc =>
+        (Set.disjoint_left.mp (IsJStripSystem.disjoint hS _ _ _ _ huv hb₁b₂ hne) hx) hc,
       fun F hF hxF => hZW x (strip_subset_vertices huv hx) (hF.1.1 hxF)⟩
   have hthird :=
     exists_second_edge_at_end hJ hb₁b₂ hselected hA hA₁ hA₂ hB₁ hB₂ hb₂b₁ hSsymm hmemA hstripB
@@ -940,7 +940,7 @@ private theorem core {V U : Type*} [Finite V] [Finite U]
     exists_edge_ne_at_vertex hJ hb₁b₂ hselected hA hA₁ hA₂ hB₁ hB₂ hb₂b₁ hSsymm hmemA hstripB hthird
   have hrungconn : ∀ (u v : U) (R : List V), IsUVRung G J S N u v R →
       ConnectedSet G {x : V | x ∈ R} := fun u v R hR => by
-    obtain ⟨s, t, hp, -, -⟩ := rung_isPath hR; exact connectedSet_of_isPathList hp.1
+    obtain ⟨s, t, hp, -, -⟩ := rung_isPath hR; exact connectedSet_setOf_mem_of_isPathList hp.1
   obtain ⟨m, g, hm, hmne, hg, hends, hstripReach, hstep, hJdadj, hJdreach, hallg⟩ :=
     reachIn_B_off_selected_edge hJ hS hb₁b₂ hselected hA hA₁ hA₂ hB₁ hSsymm hmemA hstripB
       hthird hedge hrungconn

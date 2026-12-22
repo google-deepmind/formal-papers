@@ -10,14 +10,13 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.ShortPaths.AdjacentPair
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddCompleteEdges.CleanPaths
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.Labels
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddPathLeap
 import Mathlib.Algebra.Order.Ring.Star
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # From a leap to a pair of adjacent vertices
@@ -235,7 +234,7 @@ private theorem second_pair_neighbors [Finite V] {G : SimpleGraph V} (hG : IsBer
     omega
   have hnoedge : ¬ ∃ u ∈ b :: (Q ++ [a]), ∃ v ∈ b :: (Q ++ [a]),
       EdgeComplete G ({f, g} : Set V) u v := by
-    apply no_complete_edge hp (by omega)
+    apply no_completeEdge_of_clean hp (by omega)
     intro w hw hc
     have hwQ : w ∈ Q := by simpa [interior] using hw
     exact hcommon w hwQ ⟨(hc f (by simp)).symm, (hc g (by simp)).symm⟩

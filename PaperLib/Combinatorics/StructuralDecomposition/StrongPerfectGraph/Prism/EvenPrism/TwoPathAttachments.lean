@@ -17,7 +17,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.E
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Symmetry
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.VertexOntoTriangle
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Attachments on two paths
@@ -132,7 +131,7 @@ private theorem drop_append_reverse_path_and_nbr {G : SimpleGraph V} {a b : Fin 
     rw [hnil, List.nil_append]
     refine ⟨(isPathFrom_reverse (hp 2)).1, (isPathFrom_reverse (hp 2)).2.2, ⟨b 2, ?_, ?_⟩⟩
     · rw [List.mem_reverse]
-      exact mem_of_getLast?_eq_some (hp 2).2.2
+      exact List.mem_of_mem_getLast? (hp 2).2.2
     · rw [hb0]
       exact hBtri 0 2 (by decide)
 
@@ -273,12 +272,12 @@ private theorem link_nonadjacent_path {G : SimpleGraph V} (hG : IsBerge G)
     (Or.inl (isPathFrom_take_succ (hp 0) hk0).2.1) (Or.inr hP2.2.2) (Or.inr hP3.2.2)
     (hAtri 0 1 (by decide)) (hAtri 0 2 (by decide)) (hAtri 1 2 (by decide))
     c12 c13 c23
-    ⟨(R 0)[k0]'hk0, mem_of_getLast?_eq_some (isPathFrom_take_succ (hp 0) hk0).2.2, hc1⟩
-    ⟨f[1]'h1f, (hmemP2 _).mpr (Or.inl (mem_of_head?_eq_some htail.2.1)), hadj01⟩
+    ⟨(R 0)[k0]'hk0, List.mem_of_mem_getLast? (isPathFrom_take_succ (hp 0) hk0).2.2, hc1⟩
+    ⟨f[1]'h1f, (hmemP2 _).mpr (Or.inl (List.mem_of_mem_head? htail.2.1)), hadj01⟩
     ⟨(R 0)[k0']'hk0', (hmemP3 _).mpr
-      (Or.inl (mem_of_head?_eq_some (isPathFrom_drop (hp 0) hk0').2.1)), hd1⟩
+      (Or.inl (List.mem_of_mem_head? (isPathFrom_drop (hp 0) hk0').2.1)), hd1⟩
   have hnotA : ∀ i : Fin 3, i ≠ 0 → ¬ G.Adj f₁ (a i) := fun i hi hadj =>
-    hi (hN1 i (a i) (mem_of_head?_eq_some (hp i).2.1) hadj)
+    hi (hN1 i (a i) (List.mem_of_mem_head? (hp i).2.1) hadj)
   rcases adj_two_of_linked_onto_triangle G hG f₁ (a 0) (a 1) (a 2) hlink with h | h | h
   exacts [hnotA 1 (by decide) h.2, hnotA 2 (by decide) h.2, hnotA 1 (by decide) h.1]
 
@@ -418,13 +417,13 @@ private theorem link_equal_path {G : SimpleGraph V} (hG : IsBerge G)
     (Or.inl (isPathFrom_take_succ (hp 0) hj0).2.1) (Or.inr hP2.2.2) (Or.inr hP3e)
     (hAtri 0 1 (by decide)) (hAtri 0 2 (by decide)) (hAtri 1 2 (by decide))
     c12 c13 c23
-    ⟨(R 0)[j0]'hj0, mem_of_getLast?_eq_some (isPathFrom_take_succ (hp 0) hj0).2.2,
+    ⟨(R 0)[j0]'hj0, List.mem_of_mem_getLast? (isPathFrom_take_succ (hp 0) hj0).2.2,
       (path_adj_succ (hp 0).1 hk0).symm⟩
-    ⟨f₁, (hmemP2 _).mpr (Or.inl (mem_of_head?_eq_some hf.2.1)), hc1.symm⟩
+    ⟨f₁, (hmemP2 _).mpr (Or.inl (List.mem_of_mem_head? hf.2.1)), hc1.symm⟩
     hP3n
   have hnotA : ∀ i : Fin 3, i ≠ 0 → ¬ G.Adj ((R 0)[j0 + 1]'hk0) (a i) := by
     intro i hi hadj
-    have hai : a i ∈ R i := mem_of_head?_eq_some (hp i).2.1
+    have hai : a i ∈ R i := List.mem_of_mem_head? (hp i).2.1
     rcases (hedge 0 i (Ne.symm hi) _ (List.getElem_mem hk0) (a i) hai).mp hadj with hh | hh
     · have h0 : (R 0)[j0 + 1]'hk0 = (R 0)[0]'(by omega) := by rw [hh.1, hfirst0]
       have := hnd0.getElem_inj_iff.mp h0
@@ -704,13 +703,13 @@ private theorem two_paths_attachment_data {G : SimpleGraph V} {a b : Fin 3 → V
     (∃ x ∈ R 0, G.Adj f₁ x) ∧ (∃ x ∈ R 1, G.Adj fn x) := by
   classical
   have hf₁ne : f₁ ≠ fn := isPathFrom_ends_ne hf (by unfold pathLength; omega)
-  have hf₁F : f₁ ∈ F := by rw [hfF]; exact mem_of_head?_eq_some hf.2.1
-  have hfnF : fn ∈ F := by rw [hfF]; exact mem_of_getLast?_eq_some hf.2.2
+  have hf₁F : f₁ ∈ F := by rw [hfF]; exact List.mem_of_mem_head? hf.2.1
+  have hfnF : fn ∈ F := by rw [hfF]; exact List.mem_of_mem_getLast? hf.2.2
   have hRK : ∀ i : Fin 3, ∀ x : V, x ∈ R i → x ∈ K := by
     intro i x hx
     rw [hK]
     simp only [Set.mem_union, Set.mem_ofPred_eq]
-    rcases fin_three_cases i with rfl | rfl | rfl
+    rcases fin3_cases i with rfl | rfl | rfl
     exacts [Or.inl (Or.inl hx), Or.inl (Or.inr hx), Or.inr hx]
   have hKR : ∀ x : V, x ∈ K → ∃ i : Fin 3, x ∈ R i := by
     intro x hx

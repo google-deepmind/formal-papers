@@ -92,7 +92,7 @@ theorem not_adj_far_end_of_even_arc (hBerge : IsBerge G) (Q : List V) (c₃ x₀
     simp only [List.length_append, List.length_cons, List.length_nil]
     omega
   have hev := hBerge.even_of_isHoleList hhole
-  rw [holeLength, hlen2] at hev
+  rw [hlen2] at hev
   obtain ⟨r, hr⟩ := hQeven
   obtain ⟨s, hs⟩ := hev
   omega
@@ -150,8 +150,8 @@ private theorem hole_and_tail_of_middle_arc (Q : List V) (c₃ x₀ z y c₂ : V
   obtain ⟨s, hsQ, hx0s, hx0Q₂, hslice, hx0Q₂adj⟩ := dropLast_penultimate_facts Q c₃ x₀ hQ hQ2
   set Q₂ : List V := Q.dropLast
   have hQ₂sub : ∀ v ∈ Q₂, v ∈ Q := fun v hv => List.dropLast_subset _ hv
-  have hx0y : x₀ ≠ y := fun h => hyQ (h ▸ (mem_of_getLast?_eq_some hQ.2.2))
-  have hx0c2 : x₀ ≠ c₂ := fun h => hc2Q (h ▸ (mem_of_getLast?_eq_some hQ.2.2))
+  have hx0y : x₀ ≠ y := fun h => hyQ (h ▸ (List.mem_of_mem_getLast? hQ.2.2))
+  have hx0c2 : x₀ ≠ c₂ := fun h => hc2Q (h ▸ (List.mem_of_mem_getLast? hQ.2.2))
   have hnd : ([x₀, z, y, c₂] : List V).Nodup := by
     simp [hx0z.ne, hzy.ne, hyc2.ne, hx0y, hx0c2, hzc2ne]
   have hP : IsPathFrom G [x₀, z, y, c₂] x₀ c₂ :=
@@ -195,7 +195,7 @@ private theorem hole_and_tail_of_middle_arc (Q : List V) (c₃ x₀ z y c₂ : V
       · exact ⟨fun h => absurd h (hyadj w hwQ), fun h => absurd h.1 hyc2.ne⟩
       · rw [hc2adj w hwQ]
         exact ⟨fun h => ⟨rfl, h⟩, fun h => h.2⟩
-  exact ⟨s, hsQ, hx0s, hx0Q₂, mem_of_head?_eq_some hslice.2.1, hhole, hSpath⟩
+  exact ⟨s, hsQ, hx0s, hx0Q₂, List.mem_of_mem_head? hslice.2.1, hhole, hSpath⟩
 
 /-- Let `G` be in `F₈` and `Y` nonempty and anticonnected. Let `Q` be a path of length at least two
 from `c₃` to `x₀`, and suppose the hole through `Q`, `c₂`, `y` and `z` has exactly the stated
@@ -230,24 +230,24 @@ theorem false_of_odd_wheel_through_middle (hG : InF8 G) (Y : Set V)
     hole_and_tail_of_middle_arc Q c₃ x₀ z y c₂ hQ hQ2 hzQ hyQ hc2Q
       hx0z hzy hyc2 hnx0y hnx0c2 hnzc2 hzc2ne hzadj hc2adj hyadj
   have hQ₂sub : ∀ v ∈ Q.dropLast, v ∈ Q := fun v hv => List.dropLast_subset _ hv
-  have hx0c2 : x₀ ≠ c₂ := fun h => hc2Q (h ▸ (mem_of_getLast?_eq_some hQ.2.2))
+  have hx0c2 : x₀ ≠ c₂ := fun h => hc2Q (h ▸ (List.mem_of_mem_getLast? hQ.2.2))
   have hD6 : 6 ≤ (x₀ :: z :: ([y, c₂] ++ Q.dropLast)).length := by
     simp only [List.length_cons, List.length_append, List.length_nil, List.length_dropLast]
     omega
   have hseg : IsSegment G (x₀ :: z :: ([y, c₂] ++ Q.dropLast)) Y [x₀, z] :=
     isSegment_of_isolated_complete_edge hhole hD6 hSpath hx0C hzC hyNC (hnbrNC s hsQ hx0s)
-  have hc2c3 : G.Adj c₂ c₃ := (hc2adj c₃ (mem_of_head?_eq_some hQ.2.1)).mpr rfl
+  have hc2c3 : G.Adj c₂ c₃ := (hc2adj c₃ (List.mem_of_mem_head? hQ.2.1)).mpr rfl
   have hnotY : ∀ v ∈ x₀ :: z :: ([y, c₂] ++ Q.dropLast), v ∉ Y := by
     intro v hv
     simp only [List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at hv
     rcases hv with rfl | rfl | (rfl | rfl) | hv
-    · exact hQY v (mem_of_getLast?_eq_some hQ.2.2)
+    · exact hQY v (List.mem_of_mem_getLast? hQ.2.2)
     · exact hzYm
     · exact hyY
     · exact hc2Ym
     · exact hQY v (hQ₂sub v hv)
   have hwheel : IsWheel G (x₀ :: z :: ([y, c₂] ++ Q.dropLast)) Y := by
-    refine ⟨hhole, by rw [holeLength]; exact hD6, hYne, hYanti, hnotY,
+    refine ⟨hhole, by exact hD6, hYne, hYanti, hnotY,
       x₀, z, c₂, c₃, by simp, by simp, by simp, by simp [hc3Q₂],
       ⟨hx0z, hx0C, hzC⟩, ⟨hc2c3, hc2C, hc3C⟩, hx0c2, ?_, hzc2ne, ?_⟩
     · exact fun h => hx0Q₂ (h ▸ hc3Q₂)

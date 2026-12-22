@@ -11,9 +11,9 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominantVertices
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.ThreeTracksPrism
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.AppearanceTransport
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.AppearanceCliqueFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.RungBranch
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
@@ -77,12 +77,12 @@ private theorem mem_expandTracks_of_mem (hS : SubdivWitness J H ι T) :
 private theorem branch_eq_oriented_track [Finite U] [Finite W]
     (hJ : IsKConnected J 3) (hι : Function.Injective ι)
     (htrackT : ∀ u v : U, J.Adj u v → IsTrackFrom H (T u v) (ι u) (ι v))
-    (hlenT : ∀ u v : U, J.Adj u v → 1 ≤ trackLength (T u v))
+    (hlenT : ∀ u v : U, J.Adj u v → 1 ≤ pathLength (T u v))
     (hrev : ∀ u v : U, J.Adj u v → T v u = (T u v).reverse)
     (hdisjT : ∀ u v u' v' : U, J.Adj u v → J.Adj u' v' → s(u, v) ≠ s(u', v') →
-      ∀ w ∈ trackInterior (T u v), w ∉ T u' v')
-    (hnew : ∀ u v : U, J.Adj u v → ∀ w ∈ trackInterior (T u v), w ∉ Set.range ι)
-    (hcover : ∀ w : W, (∃ u : U, w = ι u) ∨ ∃ u v : U, J.Adj u v ∧ w ∈ trackInterior (T u v))
+      ∀ w ∈ interior (T u v), w ∉ T u' v')
+    (hnew : ∀ u v : U, J.Adj u v → ∀ w ∈ interior (T u v), w ∉ Set.range ι)
+    (hcover : ∀ w : W, (∃ u : U, w = ι u) ∨ ∃ u v : U, J.Adj u v ∧ w ∈ interior (T u v))
     (hedges : H.edgeSet = ⋃ (u : U) (v : U) (_ : J.Adj u v), trackEdges (T u v))
     {t : List W} {b₁ b₂ : W} (hb₁ : b₁ ∈ branchVertices H) (hb₂ : b₂ ∈ branchVertices H)
     (ht : IsBranch H t) (htf : IsTrackFrom H t b₁ b₂) (h2 : 2 ≤ t.length) :
@@ -119,14 +119,14 @@ private theorem three_le_expandTracks_length (hS : SubdivWitness J H ι T)
   have hne₂ : ι w₁ ≠ b₂ := by rw [← hvb]; exact fun hc => hw₁v (hS.inj hc)
   have hpos : 0 < (expandTracks ι T Q₁).length :=
     List.length_pos_iff.mpr (expandTracks_ne_nil hS hQ₁chain hQ₁.ne_nil)
-  have hint : ι w₁ ∈ trackInterior (expandTracks ι T Q₁) := by
+  have hint : ι w₁ ∈ interior (expandTracks ι T Q₁) := by
     by_contra hcon
     rcases mem_ends_of_notMem_interior hmem hcon hpos with hc | hc
     · exact hne₁ (by rw [hc, track_head hLTfrom hpos])
     · exact hne₂ (by rw [hc, track_getLast hLTfrom hpos])
-  have hlenint : 0 < (trackInterior (expandTracks ι T Q₁)).length :=
+  have hlenint : 0 < (interior (expandTracks ι T Q₁)).length :=
     List.length_pos_iff.mpr (fun hc => by rw [hc] at hint; simp at hint)
-  have : (trackInterior (expandTracks ι T Q₁)).length = (expandTracks ι T Q₁).length - 2 :=
+  have : (interior (expandTracks ι T Q₁)).length = (expandTracks ι T Q₁).length - 2 :=
     length_interior _
   omega
 
@@ -231,7 +231,7 @@ private theorem mem_nset_left_iff_firstRungVertex {V : Type*} {G : SimpleGraph V
   obtain ⟨e, he, heLT, hwe⟩ := (mem_trackRung_iff φ hLTfrom.isTrackList).mp hw
   constructor
   · rintro ⟨g, hg, hgb, hwg⟩
-    have hef : e = g := appearance_image_injective φ he hg (hwe ▸ hwg)
+    have hef : e = g := phi_inj φ he hg (hwe ▸ hwg)
     have hfe := edge_eq_firstTrackEdge hLTfrom hLT2 heLT (hef ▸ hgb.2)
     rw [hwe]
     simp only [firstRungVertex]
@@ -250,7 +250,7 @@ private theorem mem_nset_right_iff_lastRungVertex {V : Type*} {G : SimpleGraph V
   obtain ⟨e, he, heLT, hwe⟩ := (mem_trackRung_iff φ hLTfrom.isTrackList).mp hw
   constructor
   · rintro ⟨g, hg, hgb, hwg⟩
-    have hef : e = g := appearance_image_injective φ he hg (hwe ▸ hwg)
+    have hef : e = g := phi_inj φ he hg (hwe ▸ hwg)
     have hle := edge_eq_lastTrackEdge hLTfrom hLT2 heLT (hef ▸ hgb.2)
     rw [hwe]
     simp only [lastRungVertex]
@@ -293,8 +293,8 @@ theorem parity_from_return_track {V : Type*} [Finite U] [Finite W]
   obtain ⟨LT, hLTfrom, hLT3, hLTdisj⟩ :=
     exists_return_track' hJ happ.isBipartiteSubdivision.1 t b₁ b₂ hb₁ hb₂ ht htf h2
   have hLT2 : 2 ≤ LT.length := by omega
-  have hLTlen : 2 ≤ trackLength LT := by simp only [trackLength]; omega
-  have hclen : 1 ≤ trackLength t := by simp only [trackLength]; omega
+  have hLTlen : 2 ≤ pathLength LT := by simp only [pathLength]; omega
+  have hclen : 1 ≤ pathLength t := by simp only [pathLength]; omega
   have hfirst : firstRungVertex φ t ht.1 h2 = r₁ := by
     have hmem : firstRungVertex φ t ht.1 h2 ∈
         vertexStar G H K φ b₁ ∩ {v : V | v ∈ trackRung φ t ht.1} :=
@@ -311,7 +311,7 @@ theorem parity_from_return_track {V : Type*} [Finite U] [Finite W]
     intro w hw hwQ
     obtain ⟨e, he, heLT, hwe⟩ := (mem_trackRung_iff φ hLTfrom.isTrackList).mp hw
     obtain ⟨f, hf, hft, hwf⟩ := (mem_trackRung_iff φ ht.1).mp hwQ
-    exact hLTdisj e heLT ((appearance_image_injective φ he hf (hwe ▸ hwf)) ▸ hft)
+    exact hLTdisj e heLT ((phi_inj φ he hf (hwe ▸ hwf)) ▸ hft)
   have hLQK := trackRung_subset_K φ LT hLTfrom.isTrackList
   have hℓ₁ := fun (w : V) (hw : w ∈ trackRung φ LT hLTfrom.isTrackList) =>
     mem_nset_left_iff_firstRungVertex φ hLTfrom hLT2 hw
@@ -322,16 +322,16 @@ theorem parity_from_return_track {V : Type*} [Finite U] [Finite W]
     rw [← hfirst]
     intro hc
     exact hLTdisj (firstTrackEdge LT hLT2) (firstTrackEdge_mem_trackEdges hLT2)
-      ((appearance_image_injective φ (firstTrackEdge_mem hLTfrom.isTrackList hLT2)
+      ((phi_inj φ (firstTrackEdge_mem hLTfrom.isTrackList hLT2)
         (firstTrackEdge_mem ht.1 h2) hc) ▸ firstTrackEdge_mem_trackEdges h2)
   have hℓ₂r : lastRungVertex φ LT hLTfrom.isTrackList hLT2 ≠ r₂ := by
     rw [← hlast]
     intro hc
     exact hLTdisj (lastTrackEdge LT hLT2) (lastTrackEdge_mem_trackEdges hLT2)
-      ((appearance_image_injective φ (lastTrackEdge_mem hLTfrom.isTrackList hLT2)
+      ((phi_inj φ (lastTrackEdge_mem hLTfrom.isTrackList hLT2)
         (lastTrackEdge_mem ht.1 h2) hc) ▸ lastTrackEdge_mem_trackEdges h2)
   have hR'2 : 2 ≤ R'.length := two_le_length_of_ne_ends hR' hne
-  have hLQlen : (trackRung φ LT hLTfrom.isTrackList).length = trackLength LT :=
+  have hLQlen : (trackRung φ LT hLTfrom.isTrackList).length = pathLength LT :=
     trackRung_length φ LT hLTfrom.isTrackList
   have hhole : IsHoleList G (R' ++ (trackRung φ LT hLTfrom.isTrackList).reverse) := by
     refine glue_hole hR' (isPathFrom_reverse hLQfrom) ?_ ?_
@@ -350,18 +350,19 @@ theorem parity_from_return_track {V : Type*} [Finite U] [Finite W]
         · exact Or.inr ⟨h1, (hℓ₂ y hyLQ).mpr h2', by rw [h2']; exact hℓ₂r⟩
         · exact Or.inl ⟨h1, (hℓ₁ y hyLQ).mpr h2', by rw [h2']; exact hℓ₁r⟩
   have heven := hG.even_of_isHoleList hhole
-  simp only [holeLength, List.length_append, List.length_reverse, hLQlen] at heven
+  simp only [List.length_append, List.length_reverse, hLQlen] at heven
   obtain ⟨col⟩ := exists_boolColoring_of_isBipartite happ.isBipartiteSubdivision.2
-  have hpar : Even (trackLength LT) ↔ Even (trackLength t) :=
-    (even_trackLength_iff col hLTfrom).trans (even_trackLength_iff col htf).symm
+  have hpar : Even (pathLength LT) ↔ Even (pathLength t) :=
+    (even_pathLength_iff col hLTfrom).trans (even_pathLength_iff col htf).symm
   rw [trackRung_pathLength φ t ht.1]
-  have hA : (R'.length + trackLength LT) % 2 = 0 := by rwa [Nat.even_iff] at heven
-  have hB : trackLength LT % 2 = trackLength t % 2 := by
-    rcases Nat.even_or_odd (trackLength LT) with hpe | hpo
+  have hA : (R'.length + pathLength LT) % 2 = 0 := by rwa [Nat.even_iff] at heven
+  have hB : pathLength LT % 2 = pathLength t % 2 := by
+    rcases Nat.even_or_odd (pathLength LT) with hpe | hpo
     · have hpe' := hpar.mp hpe; rw [Nat.even_iff] at hpe hpe'; omega
-    · have hpo' : ¬ Even (trackLength t) := fun hc => (Nat.not_even_iff_odd.mpr hpo) (hpar.mpr hc)
+    · have hpo' : ¬ Even (pathLength t) := fun hc => (Nat.not_even_iff_odd.mpr hpo) (hpar.mpr hc)
       rw [Nat.odd_iff] at hpo; rw [Nat.not_even_iff_odd, Nat.odd_iff] at hpo'; omega
-  simp only [Nat.even_iff, pathLength]
+  have hR'len : pathLength R' = R'.length - 1 := rfl
+  rw [Nat.even_iff, Nat.even_iff, hR'len]
   omega
 
 end PaperLib.PerfectGraph

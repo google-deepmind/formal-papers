@@ -9,7 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Enlargement.TrackCutting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.AnyVertexType
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchFreeSide
@@ -75,7 +75,7 @@ private theorem adjacent_of_common_branch {X : Type*} [Finite X]
     {q : List X} (hq : IsBranch B q) (ha : a ∈ q) (hb : b ∈ q) : B.Adj a b := by
   have hlen : q.length ≤ 2 := by
     by_contra hh
-    have hm := mem_trackInterior_getElem q 0 (by omega)
+    have hm := getElem_succ_mem_interior q 0 (by omega)
     exact hq.2.1 _ hm (mem_branchVertices_iff.mpr (three_le_degree_of_three_connected B hB _))
   have hlen2 : q.length = 2 := by
     by_contra hn
@@ -84,7 +84,7 @@ private theorem adjacent_of_common_branch {X : Type*} [Finite X]
     have ha' : a = x := by simpa using ha
     have hb' : b = x := by simpa using hb
     exact hab (ha'.trans hb'.symm)
-  obtain ⟨x, y, rfl⟩ := length_eq_two hlen2
+  obtain ⟨x, y, rfl⟩ := List.length_eq_two.mp hlen2
   have hxy : B.Adj x y := hq.1.2.2 0 (by simp)
   simp only [List.mem_cons, List.not_mem_nil, or_false] at ha hb
   rcases ha with rfl | rfl <;> rcases hb with rfl | rfl

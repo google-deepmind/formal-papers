@@ -16,7 +16,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGra
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.RungChoices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # From the first subcase to the shape of the attachments
@@ -55,7 +54,7 @@ private theorem not_local_pair_of_different_strips {V U : Type*}
     (huv : J.Adj u v) (hva : J.Adj v a) (hau : a ≠ u)
     (hxS : x ∈ S u v) (hxNv : x ∉ N v) (hzS : z ∈ S v a) :
     ¬ LocalForStripSystem J S N ({x, z} : Set V) := by
-  have hxS' : x ∈ S v u := by rw [← strip_symm hSN huv]; exact hxS
+  have hxS' : x ∈ S v u := by rw [← IsJStripSystem.symm hSN _ _ huv]; exact hxS
   rintro (⟨w, hw⟩ | ⟨c, d, hcd, hsub⟩)
   · have hxw : x ∈ N w := hw (by simp)
     have hzw : z ∈ N w := hw (by simp)
@@ -129,7 +128,7 @@ private theorem mem_attachments_iff_mem_N_of_other_strip
   have hsbX : sb ∈ attachments G F (stripSystemVertices J S) :=
     (hu0prop b hvb hbu sb hsbR).mpr hsbN
   obtain ⟨R', hR', hR'symm, hmeet⟩ := exists_rung_family_meeting hSN ({x, sb, z} : Set V)
-  have hxS' : x ∈ S v u0 := by rw [← strip_symm hSN huv]; exact hxS
+  have hxS' : x ∈ S v u0 := by rw [← IsJStripSystem.symm hSN _ _ huv]; exact hxS
   have hgetin : ∀ (c : U) (y : V), J.Adj v c → y ∈ ({x, sb, z} : Set V) → y ∈ S v c →
       (∀ y' ∈ ({x, sb, z} : Set V), y' ∈ S v c → y' = y) → y ∈ R' v c := by
     intro c y hvc hyD hyS huniq
@@ -188,7 +187,7 @@ theorem attachments_diff_strip_eq_of_first_subcase
     (Nc : W → Set V)
     (hNc : ∀ c : W, Nc c =
       {z : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
-        e ∈ incidentEdges H c ∧ z = (↑(phi ⟨e, he⟩) : V)})
+        e ∈ H.incidenceSet c ∧ z = (↑(phi ⟨e, he⟩) : V)})
     (P : List V) (p1 p2 : V) (hP : IsPathFrom G P p1 p2) (hPF : ∀ z ∈ P, z ∈ F)
     (b1 b2 : W) (q : List W) (Rline : List V) (r1 r2 : V)
     (hb1 : b1 ∈ branchVertices H) (hb2 : b2 ∈ branchVertices H)
@@ -243,19 +242,19 @@ theorem attachments_diff_strip_eq_of_first_subcase
     have hzu := hXv hzX
     simp only [Set.mem_iUnion] at hzu
     obtain ⟨a, hav, hzSa⟩ := hzu
-    have hzSa' : z ∈ S v a := by rw [← strip_symm hSN hav]; exact hzSa
+    have hzSa' : z ∈ S v a := by rw [← IsJStripSystem.symm hSN _ _ hav]; exact hzSa
     have hau : a ≠ u0 := by
       rintro rfl
-      exact hzS (by rw [strip_symm hSN huv]; exact hzSa')
+      exact hzS (by rw [IsJStripSystem.symm hSN _ _ huv]; exact hzSa')
     exact (hkey a z hav.symm hau hzSa').mp hzX
   · rintro ⟨hzN, hzS⟩
     refine ⟨?_, hzS⟩
-    have hzu := N_subset_iUnion hSN v hzN
+    have hzu := IsJStripSystem.subset_iUnion hSN v hzN
     simp only [Set.mem_iUnion] at hzu
     obtain ⟨a, hva, hzSa⟩ := hzu
     have hau : a ≠ u0 := by
       rintro rfl
-      exact hzS (by rw [strip_symm hSN huv]; exact hzSa)
+      exact hzS (by rw [IsJStripSystem.symm hSN _ _ huv]; exact hzSa)
     exact (hkey a z hva hau hzSa).mpr hzN
 
 /-- Let `(S, N)` be a maximal `J`-strip system, where `J` is 3-connected, and let `F` be a nonempty

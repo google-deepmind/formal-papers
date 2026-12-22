@@ -24,7 +24,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.S
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import Mathlib.Combinatorics.Matroid.Basic
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Only the first antipath end sees its banister end
@@ -130,15 +129,15 @@ private theorem vertexComplete_left_of_not_rightStar [Finite V]
       (Or.inr (Or.inl (Or.inl ha₂A₂.1)))
   have hoddHole : IsHoleList Gᶜ (a₂ :: u :: q) := by
     apply isHoleList_of_path_add_two_vertices hq (by rw [pathLength.eq_1]; omega)
-    · exact (G.compl_adj u q₁).2 ⟨fun he => huout (he ▸ mem_of_head?_eq_some hq.head?_eq), huq₁⟩
+    · exact (G.compl_adj u q₁).2 ⟨fun he => huout (he ▸ List.mem_of_mem_head? hq.head?_eq), huq₁⟩
     · exact (G.compl_adj a₂ qk).2
-        ⟨fun he => ha₂out (he ▸ mem_of_getLast?_eq_some hq.getLast?_eq), fun h => ha₂A₂.2 h.symm⟩
+        ⟨fun he => ha₂out (he ▸ List.mem_of_mem_getLast? hq.getLast?_eq), fun h => ha₂A₂.2 h.symm⟩
     · exact (G.compl_adj u a₂).2
         ⟨fun he => hban.notMem u (interior_subset huit) (he ▸ Or.inl (Or.inl ha₂A₂.1)),
           hban.interior_anticomplete huit (Or.inl (Or.inl ha₂A₂.1))⟩
     · exact huout
     · exact ha₂out
-    · exact fun hc => hc.2 (huQ qk ⟨mem_of_getLast?_eq_some hq.getLast?_eq, hne.symm⟩)
+    · exact fun hc => hc.2 (huQ qk ⟨List.mem_of_mem_getLast? hq.getLast?_eq, hne.symm⟩)
     · exact fun hc => hc.2 (hq₁.1.2 a₂ (Or.inl ha₂A₂.1)).symm
     · intro z hz hc
       exact hc.2 (huQ z ⟨interior_subset hz, ((mem_interior_iff_of_pathFrom hq).1 hz).2.1⟩)
@@ -146,7 +145,7 @@ private theorem vertexComplete_left_of_not_rightStar [Finite V]
       exact hc.2 ((leftDiagonal_of_mem_ne_last hq hqint hq₁.1 (interior_subset hz)
         ((mem_interior_iff_of_pathFrom hq).1 hz).2.2).2 a₂ (Or.inl ha₂A₂.1)).symm
   have heven := hG.compl.even_of_isHoleList hoddHole
-  simp only [holeLength, List.length_cons] at heven
+  simp only [List.length_cons] at heven
   obtain ⟨k, hk⟩ := heven
   obtain ⟨m, hm⟩ := hqodd
   omega
@@ -174,14 +173,14 @@ private theorem exists_larger_compl_staircase {G : SimpleGraph V}
   let T : List V := q ++ [b₀]
   have hb₀outq : b₀ ∉ q := fun hbq =>
     not_mem_staircase_of_mem_diagonal_antipath hq hqint hq₁.1 hqk.1 hbq
-      (Or.inl (mem_of_getLast?_eq_some hban.isPathFrom.getLast?_eq))
+      (Or.inl (List.mem_of_mem_getLast? hban.isPathFrom.getLast?_eq))
   have hTb : IsPathFrom Gᶜ T q₁ b₀ := isPathFrom_concat hq
     ((G.compl_adj b₀ qk).2
-      ⟨fun he => hb₀outq (he ▸ mem_of_getLast?_eq_some hq.getLast?_eq), fun h => hqkb₀ h.symm⟩)
+      ⟨fun he => hb₀outq (he ▸ List.mem_of_mem_getLast? hq.getLast?_eq), fun h => hqkb₀ h.symm⟩)
     hb₀outq fun z hz hzk hc =>
       hc.2 ((leftDiagonal_of_mem_ne_last hq hqint hq₁.1 hz hzk).2 b₀ (Or.inr rfl)).symm
   have hTlen : 3 ≤ pathLength T := by
-    have hq2 : 2 ≤ q.length := two_le_length_of_ne hq (endpoint_ne hq₁ hqk)
+    have hq2 : 2 ≤ q.length := two_le_length_of_ends_ne hq (endpoint_ne hq₁ hqk)
     rw [pathLength.eq_1]
     simp only [T, List.length_append, List.length_singleton]
     obtain ⟨k, hk⟩ := hqodd
@@ -216,8 +215,8 @@ private theorem exists_larger_compl_staircase {G : SimpleGraph V}
     (fun htb => ((mem_interior_iff_of_pathFrom hban.isPathFrom).1 htint).2.2
       (List.mem_singleton.mp htb))
   have hQ : IsPathFrom Gᶜ (u :: (T ++ [t])) u t := isPathFrom_cons_concat hTb
-    ((G.compl_adj u q₁).2 ⟨fun he => huT (he ▸ mem_of_head?_eq_some hTb.head?_eq), huq₁⟩)
-    ((G.compl_adj t b₀).2 ⟨fun he => htT (he ▸ mem_of_getLast?_eq_some hTb.getLast?_eq), htb₀⟩)
+    ((G.compl_adj u q₁).2 ⟨fun he => huT (he ▸ List.mem_of_mem_head? hTb.head?_eq), huq₁⟩)
+    ((G.compl_adj t b₀).2 ⟨fun he => htT (he ▸ List.mem_of_mem_getLast? hTb.getLast?_eq), htb₀⟩)
     (fun hc => hc.2 htu.symm) htu.ne' huT htT
     (fun z hz hzq₁ hc => (List.mem_append.1 hz).elim
       (fun hzq => hc.2 (huQ z ⟨hzq, hzq₁⟩))

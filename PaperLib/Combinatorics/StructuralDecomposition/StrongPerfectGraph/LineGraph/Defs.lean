@@ -102,12 +102,12 @@ isomorphic to a subdivision of `J`. -/
 /-- The set `X` of edges of `H` saturates the line graph of `H`: at every branch-vertex of `H`, at
 most one incident edge lies outside `X`. -/
 @[expose] def SaturatesLineGraph {W : Type*} (H : SimpleGraph W) (X : Set (Sym2 W)) : Prop :=
-  ∀ v ∈ branchVertices H, (incidentEdges H v \ X).Subsingleton
+  ∀ v ∈ branchVertices H, (H.incidenceSet v \ X).Subsingleton
 
 /-- The set `X` of edges of `H` is local: it lies inside the set of edges at some branch-vertex, or
 inside the edge set of some branch of `H`. -/
 @[expose] def LocalForLineGraph {W : Type*} (H : SimpleGraph W) (X : Set (Sym2 W)) : Prop :=
-  (∃ v ∈ branchVertices H, X ⊆ incidentEdges H v) ∨
+  (∃ v ∈ branchVertices H, X ⊆ H.incidenceSet v) ∨
   (∃ q : List W, IsBranch H q ∧ X ⊆ trackEdges q)
 
 /-- The vertex `v` is major for the appearance given by `φ`: it lies outside `K`, and the edges of

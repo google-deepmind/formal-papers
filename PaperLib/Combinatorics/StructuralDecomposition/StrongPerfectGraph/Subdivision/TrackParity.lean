@@ -25,8 +25,8 @@ the cycle. This is the parity condition in the definition of a strip system.
 
 ## Main results
 
-* `even_trackLength_iff`: a track is even exactly when its ends have the same colour
-* `sum_trackLength_pred_modEq`: the parity condition around a cycle
+* `even_pathLength_iff`: a track is even exactly when its ends have the same colour
+* `sum_pathLength_pred_modEq`: the parity condition around a cycle
 
 ## References
 
@@ -74,11 +74,11 @@ private theorem exists_walk_of_chain (H : SimpleGraph W) :
       exact ⟨SimpleGraph.Walk.cons h0 w', by simp [hw']⟩
 
 /-- A track of `H` from `a` to `b`, as a walk of `H` from `a` to `b` of length
-`trackLength q`. -/
+`pathLength q`. -/
 private theorem exists_walk_of_isTrackFrom {H : SimpleGraph W} {q : List W} {a b : W}
-    (h : IsTrackFrom H q a b) : ∃ w : H.Walk a b, w.length = trackLength q := by
+    (h : IsTrackFrom H q a b) : ∃ w : H.Walk a b, w.length = pathLength q := by
   obtain ⟨⟨-, -, hadj⟩, hh, hl⟩ := h
-  simpa [trackLength] using exists_walk_of_chain H q a b hh hl hadj
+  simpa [pathLength] using exists_walk_of_chain H q a b hh hl hadj
 
 /-! ### Bipartite graphs have no odd closed walk (Mathlib) -/
 
@@ -88,8 +88,8 @@ theorem exists_boolColoring_of_isBipartite {H : SimpleGraph W} (hbip : H.IsBipar
   ⟨H.recolorOfEquiv finTwoEquiv hbip.some⟩
 
 /-- **A track is even exactly when its two ends get the same colour.** -/
-theorem even_trackLength_iff {H : SimpleGraph W} (col : H.Coloring Bool) {q : List W} {a b : W}
-    (h : IsTrackFrom H q a b) : Even (trackLength q) ↔ col a = col b := by
+theorem even_pathLength_iff {H : SimpleGraph W} (col : H.Coloring Bool) {q : List W} {a b : W}
+    (h : IsTrackFrom H q a b) : Even (pathLength q) ↔ col a = col b := by
   obtain ⟨w, hw⟩ := exists_walk_of_isTrackFrom h
   have h1 : Even w.length ↔ (col a = true ↔ col b = true) :=
     SimpleGraph.Coloring.even_length_iff_congr col w
@@ -99,11 +99,11 @@ theorem even_trackLength_iff {H : SimpleGraph W} (col : H.Coloring Bool) {q : Li
 /-! ### Summing round a cycle -/
 
 /-- The length of a track, in `ZMod 2`, is the sum of the colours of its two ends. -/
-private theorem cast_trackLength_eq {H : SimpleGraph W} (col : H.Coloring Bool)
+private theorem cast_pathLength_eq {H : SimpleGraph W} (col : H.Coloring Bool)
     {q : List W} {a b : W} (h : IsTrackFrom H q a b) :
-    ((trackLength q : ℕ) : ZMod 2)
+    ((pathLength q : ℕ) : ZMod 2)
       = (if col a = true then 1 else 0) + (if col b = true then 1 else 0) := by
-  have hpar := even_trackLength_iff col h
+  have hpar := even_pathLength_iff col h
   have hz : ∀ x y : ZMod 2, (x = 0 ↔ y = 0) → x = y := by decide
   refine hz _ _ ?_
   rw [ZMod.natCast_eq_zero_iff_even, hpar]
@@ -126,21 +126,21 @@ private theorem sum_map_add {α M : Type*} [AddCommMonoid M] (L : List α) (f g 
 /-- (Concatenating the tracks round the cycle is a closed walk of `H`; `H` is bipartite; done.  The
 proof below runs the same parity bookkeeping in `ZMod 2`, which is why neither `c.Nodup` nor
 `3 ≤ c.length` has to be assumed.) -/
-private theorem even_sum_trackLength_cycle {J : SimpleGraph U} {H : SimpleGraph W}
+private theorem even_sum_pathLength_cycle {J : SimpleGraph U} {H : SimpleGraph W}
     (hbip : H.IsBipartite) {ι : U → W} {T : U → U → List W}
     (htrack : ∀ u v : U, J.Adj u v → IsTrackFrom H (T u v) (ι u) (ι v))
     (c : List U) (hadj : ∀ p ∈ c.zip (c.rotate 1), J.Adj p.1 p.2) :
-    Even (((c.zip (c.rotate 1)).map fun p => trackLength (T p.1 p.2)).sum) := by
+    Even (((c.zip (c.rotate 1)).map fun p => pathLength (T p.1 p.2)).sum) := by
   classical
   obtain ⟨col⟩ := exists_boolColoring_of_isBipartite hbip
   set γ : U → ZMod 2 := fun u => if col (ι u) = true then 1 else 0 with hγ
   set L : List (U × U) := c.zip (c.rotate 1) with hL
   -- each track length is `γ u + γ v` in `ZMod 2`
-  have hstep : ∀ p ∈ L, ((trackLength (T p.1 p.2) : ℕ) : ZMod 2) = γ p.1 + γ p.2 := by
+  have hstep : ∀ p ∈ L, ((pathLength (T p.1 p.2) : ℕ) : ZMod 2) = γ p.1 + γ p.2 := by
     intro p hp
-    exact cast_trackLength_eq col (htrack p.1 p.2 (hadj p hp))
+    exact cast_pathLength_eq col (htrack p.1 p.2 (hadj p hp))
   -- so the whole sum is `Σ γ ∘ fst + Σ γ ∘ snd`
-  have hcast : (((L.map fun p => trackLength (T p.1 p.2)).sum : ℕ) : ZMod 2)
+  have hcast : (((L.map fun p => pathLength (T p.1 p.2)).sum : ℕ) : ZMod 2)
       = (L.map fun p => γ p.1 + γ p.2).sum := by
     rw [cast_sum_map]
     exact congrArg List.sum (List.map_congr_left hstep)
@@ -158,7 +158,7 @@ private theorem even_sum_trackLength_cycle {J : SimpleGraph U} {H : SimpleGraph 
       _ = (c.rotate 1).map γ := by rw [h1]
   have hperm : ((c.rotate 1).map γ).sum = (c.map γ).sum :=
     List.Perm.sum_eq (List.Perm.map γ (c.rotate_perm 1))
-  have hzero : (((L.map fun p => trackLength (T p.1 p.2)).sum : ℕ) : ZMod 2) = 0 := by
+  have hzero : (((L.map fun p => pathLength (T p.1 p.2)).sum : ℕ) : ZMod 2) = 0 := by
     rw [hcast, sum_map_add, hfst, hsnd, hperm]
     have hself : ∀ x : ZMod 2, x + x = 0 := by decide
     exact hself _
@@ -178,19 +178,19 @@ private theorem sum_map_pred (L : List ℕ) (h : ∀ x ∈ L, 1 ≤ x) :
     omega
 
 /-- Let `H` be bipartite, and for each edge `uv` of `J` let `T u v` be a track of `H` from `ι u` to
-`ι v` with at least one edge. For a cycle `c` of `J`, the sum of `trackLength (T u v) - 1` over the
+`ι v` with at least one edge. For a cycle `c` of `J`, the sum of `pathLength (T u v) - 1` over the
 edges of `c` is congruent to the length of `c` modulo `2`. These numbers are the lengths of the
 rungs given by the tracks. -/
-theorem sum_trackLength_pred_modEq {J : SimpleGraph U} {H : SimpleGraph W}
+theorem sum_pathLength_pred_modEq {J : SimpleGraph U} {H : SimpleGraph W}
     (hbip : H.IsBipartite) {ι : U → W} {T : U → U → List W}
     (htrack : ∀ u v : U, J.Adj u v → IsTrackFrom H (T u v) (ι u) (ι v))
-    (hlen : ∀ u v : U, J.Adj u v → 1 ≤ trackLength (T u v))
+    (hlen : ∀ u v : U, J.Adj u v → 1 ≤ pathLength (T u v))
     (c : List U) (hadj : ∀ p ∈ c.zip (c.rotate 1), J.Adj p.1 p.2) :
-    (((c.zip (c.rotate 1)).map fun p => trackLength (T p.1 p.2) - 1)).sum
+    (((c.zip (c.rotate 1)).map fun p => pathLength (T p.1 p.2) - 1)).sum
       ≡ c.length [MOD 2] := by
   classical
   set L : List (U × U) := c.zip (c.rotate 1) with hL
-  set M : List ℕ := L.map fun p => trackLength (T p.1 p.2) with hM
+  set M : List ℕ := L.map fun p => pathLength (T p.1 p.2) with hM
   have hMpos : ∀ x ∈ M, 1 ≤ x := by
     intro x hx
     rw [hM] at hx
@@ -199,9 +199,9 @@ theorem sum_trackLength_pred_modEq {J : SimpleGraph U} {H : SimpleGraph W}
   have hMlen : M.length = c.length := by
     simp [hM, hL]
   have hsum : (M.map fun x => x - 1).sum + M.length = M.sum := sum_map_pred M hMpos
-  have hmap : (M.map fun x => x - 1) = L.map fun p => trackLength (T p.1 p.2) - 1 := by
+  have hmap : (M.map fun x => x - 1) = L.map fun p => pathLength (T p.1 p.2) - 1 := by
     simp [hM, List.map_map, Function.comp]
-  have heven : Even M.sum := even_sum_trackLength_cycle hbip htrack c hadj
+  have heven : Even M.sum := even_sum_pathLength_cycle hbip htrack c hadj
   rw [Nat.even_iff] at heven
   rw [hmap, hMlen] at hsum
   unfold Nat.ModEq

@@ -78,7 +78,7 @@ private theorem enlarge_strip_anticomplete {V U : Type*} {G : SimpleGraph V}
     rw [hS'eq x y hxyuv, hS'other w z hwz hwzuv]
     intro a ha b hb hab
     rcases ha with ha | ha
-    · exact strip_anticomplete hSN huv hwz hnduv ha hb hab
+    · exact IsJStripSystem.anticomplete hSN _ _ _ _ huv hwz hnduv ha hb hab
     · exact hFanti_of w z hwz hwzuv huw huz hvw hvz ha hb hab
   · by_cases hwzuv : s(w, z) = s(u, v)
     · have hndxyuv : [x, y, u, v].Nodup := by
@@ -94,10 +94,10 @@ private theorem enlarge_strip_anticomplete {V U : Type*} {G : SimpleGraph V}
       rw [hS'other x y hxy hxyuv, hS'eq w z hwzuv]
       intro a ha b hb hab
       rcases hb with hb | hb
-      · exact strip_anticomplete hSN hxy huv hndxyuv ha hb hab
+      · exact IsJStripSystem.anticomplete hSN _ _ _ _ hxy huv hndxyuv ha hb hab
       · exact hFanti_of x y hxy hxyuv hxu.symm hyu.symm hxv.symm hyv.symm hb ha hab.symm
     · rw [hS'other x y hxy hxyuv, hS'other w z hwz hwzuv]
-      exact strip_anticomplete hSN hxy hwz hnd
+      exact IsJStripSystem.anticomplete hSN _ _ _ _ hxy hwz hnd
 
 /-- Completeness and endpoint conditions hold between the enlarged strip `S' u₁ v₁` and another
 strip `S' u₁ w` sharing the end `u₁`. -/
@@ -157,7 +157,7 @@ private theorem enlarge_strip_shared_end {V U : Type*} {G : SimpleGraph V}
     rcases Sym2.eq_iff.mp h with ⟨-, h2⟩ | ⟨h1, h2⟩
     · exact hyw h2
     · exact hyw (h2.trans h1)
-  have hS'vu' : S' v u = S v u ∪ F := by rw [strip_symm hSN huv.symm]; exact hS'vu
+  have hS'vu' : S' v u = S v u ∪ F := by rw [IsJStripSystem.symm hSN _ _ huv.symm]; exact hS'vu
   have hside : ∀ {x y w : U} (hxy : J.Adj x y) (hxw : J.Adj x w) (hyw : y ≠ w),
       s(x, y) = s(u, v) → s(x, w) ≠ s(u, v) →
       G.IsCompleteBetween (N' x ∩ S' x y) (N' x ∩ S' x w) ∧
@@ -217,17 +217,18 @@ private theorem isJStripSystem_of_enlarge_strip {V U : Type*} {G : SimpleGraph V
     · have h2 : s(w, z) ≠ s(u, v) := fun hc => hne (h1.trans hc.symm)
       rw [hS'eq x y h1, hS'other w z hwz h2]
       exact Set.disjoint_union_left.mpr
-        ⟨strip_disjoint hSN huv hwz (fun hc => hne (h1.trans hc)), hFstrip w z hwz⟩
+        ⟨IsJStripSystem.disjoint hSN _ _ _ _ huv hwz (fun hc => hne (h1.trans hc)), hFstrip w z hwz⟩
     · by_cases h2 : s(w, z) = s(u, v)
       · rw [hS'other x y hxy h1, hS'eq w z h2]
         exact Set.disjoint_union_right.mpr
-          ⟨strip_disjoint hSN hxy huv (fun hc => hne (hc.trans h2.symm)), (hFstrip x y hxy).symm⟩
+          ⟨IsJStripSystem.disjoint hSN _ _ _ _ hxy huv (fun hc => hne (hc.trans h2.symm)), (hFstrip
+              x y hxy).symm⟩
       · rw [hS'other x y hxy h1, hS'other w z hwz h2]
-        exact strip_disjoint hSN hxy hwz hne
+        exact IsJStripSystem.disjoint hSN _ _ _ _ hxy hwz hne
   · intro a z hz
     have hold : ∀ w : U, z ∈ N w → z ∈ ⋃ (b : U) (_ : J.Adj w b), S' w b := by
       intro w hw
-      have := N_subset_iUnion hSN w hw
+      have := IsJStripSystem.subset_iUnion hSN w hw
       simp only [Set.mem_iUnion] at this ⊢
       obtain ⟨b, hb, hzb⟩ := this
       exact ⟨b, hb, hmono w b hb hzb⟩
@@ -250,14 +251,14 @@ private theorem isJStripSystem_of_enlarge_strip {V U : Type*} {G : SimpleGraph V
       · exact ⟨R, hR, hzR⟩
       · exact ⟨R.reverse, hrevrung y x R huv hR, by rw [List.mem_reverse]; exact hzR⟩
     · rw [hS'other x y hxy h] at hz
-      obtain ⟨R, hR, hzR⟩ := exists_uvRung_of_mem_strip hSN hxy hz
+      obtain ⟨R, hR, hzR⟩ := IsJStripSystem.exists_rung hSN _ _ hxy _ hz
       exact ⟨R, holdrung x y R hR, hzR⟩
   · intro x y w z hxy hwz hnd
     exact enlarge_strip_anticomplete hSN huv hS'other hattach hS'eq hxy hwz hnd
   · intro x y w hxy hxw hyw
     exact enlarge_strip_shared_end hSN huv hS'uv hS'vu hS'other hN'u hN'v hattach hAucomplete
       hAvcomplete hFN hN'sub hN'inter hxy hxw hyw
-  · obtain ⟨R₀, hR₀rung, hR₀par⟩ := exists_special_rungs hSN
+  · obtain ⟨R₀, hR₀rung, hR₀par⟩ := IsJStripSystem.exists_special_rungs hSN
     exact ⟨R₀, fun x y hxy => holdrung x y (R₀ x y) (hR₀rung x y hxy), hR₀par⟩
 
 /-- Basic monotonicity, symmetry, `N'`-agreement, and rung-preservation facts for an enlarged strip
@@ -292,7 +293,7 @@ private theorem enlarge_strip_bookkeeping {V U : Type*} {G : SimpleGraph V} {J :
   have hSeq : ∀ x y : U, s(x, y) = s(u, v) → S x y = S u v := fun x y h => by
     rcases Sym2.eq_iff.mp h with ⟨h1, h2⟩ | ⟨h1, h2⟩
     · rw [h1, h2]
-    · rw [h1, h2]; exact (strip_symm hSN huv).symm
+    · rw [h1, h2]; exact (IsJStripSystem.symm hSN _ _ huv).symm
   have hS'eq : ∀ x y : U, s(x, y) = s(u, v) → S' x y = S u v ∪ F := fun x y h => by
     rcases Sym2.eq_iff.mp h with ⟨h1, h2⟩ | ⟨h1, h2⟩
     · rw [h1, h2]; exact hS'uv
@@ -307,7 +308,7 @@ private theorem enlarge_strip_bookkeeping {V U : Type*} {G : SimpleGraph V} {J :
     by_cases h : s(x, y) = s(u, v)
     · rw [hS'eq x y h, hS'eq y x (by rwa [Sym2.eq_swap])]
     · rw [hS'other x y hxy h, hS'other y x hxy.symm (by rwa [Sym2.eq_swap])]
-      exact strip_symm hSN hxy
+      exact IsJStripSystem.symm hSN _ _ hxy
   have hN'mem : ∀ (w : U) (z : V), z ∉ F → (z ∈ N' w ↔ z ∈ N w) := by
     intro w z hz
     by_cases hu : w = u

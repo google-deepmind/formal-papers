@@ -56,7 +56,7 @@ theorem three_le_length_of_antipath {G : SimpleGraph V} {Q : List V} {u v : V}
     have hu : a = u := by simpa using hQ.2.1
     have hv : a = v := by simpa using hQ.2.2
     exact hadj.ne (hu.symm.trans hv)
-  · obtain ⟨a, b, rfl⟩ := length_eq_two h
+  · obtain ⟨a, b, rfl⟩ := List.length_eq_two.mp h
     have hu : a = u := by simpa using hQ.2.1
     have hv : b = v := by simpa using hQ.2.2
     have hadj' : Gᶜ.Adj a b := by
@@ -104,7 +104,7 @@ theorem even_pathLength_of_witness {G : SimpleGraph V} (hBerge : IsBerge G) {X :
   have hhole : IsHoleList Gᶜ (Q ++ [z]) :=
     glue_hole hQ hRpath hdisj hcross (by simp only [List.length_singleton]; omega)
   have heven := hBerge.even_of_isHoleList_compl hhole
-  simp only [holeLength, List.length_append, List.length_singleton] at heven
+  simp only [List.length_append, List.length_singleton] at heven
   have hple := pathLength.eq_1 Q
   rw [Nat.even_iff] at heven ⊢
   omega
@@ -195,7 +195,7 @@ theorem even_add_pathLength_of_two_antipaths {G : SimpleGraph V} (hBerge : IsBer
   have hhole : IsHoleList Gᶜ (Q ++ (interior R).reverse) :=
     glue_hole hQ hIrev hdisj hcross hlen
   have heven := hBerge.even_of_isHoleList_compl hhole
-  simp only [holeLength, List.length_append, List.length_reverse,
+  simp only [List.length_append, List.length_reverse,
     length_interior] at heven
   have hpq := pathLength.eq_1 Q
   have hpr := pathLength.eq_1 R

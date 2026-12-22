@@ -8,7 +8,6 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.MajorAttachmentOutcome
 public import Mathlib.Order.CompletePartialOrder
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.LongSideBranch
@@ -65,12 +64,12 @@ theorem majorAttachmentOutcome_of_odd_antipath
   obtain ⟨f₁, f₂, f₃, hf⟩ :=
     exists_branchEndEdgeChoice G m J hJ n H K hsub φ Y hmin
       y₁ y₂ Q hQ hQY hy b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃ hbc
-  by_cases hcase5 : 1 < trackLength B₃ ∨ ¬ Triad G H K φ Y b
+  by_cases hcase5 : 1 < pathLength B₃ ∨ ¬ Triad G H K φ Y b
   · exact majorAttachmentOutcome_of_long_third_branch G hG m J hJ n H K hsub φ Y hYmajor
       hmin
       y₁ y₂ Q hQ hQY hy hQodd b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃ hbc
       f₁ f₂ f₃ hf hcase5
-  by_cases hcase6 : 1 < trackLength B₁ ∨ 1 < trackLength B₂
+  by_cases hcase6 : 1 < pathLength B₁ ∨ 1 < pathLength B₂
   · exact majorAttachmentOutcome_of_long_side_branch G hG m J hJ n H K hsub φ Y hYanti hYmajor
       hmin
       y₁ y₂ Q hQ hQY hy hQodd b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃ hbc
@@ -78,22 +77,22 @@ theorem majorAttachmentOutcome_of_odd_antipath
   have hbc' := hbc
   rcases hbc' with ⟨-, -, -, -, -, -, -, -, -, -, he₁B₁, -, -, he₂B₂, -, -, he₃B₃, -⟩
   have edge_forces_one_le : ∀ {B : List (Fin n)} {e : Sym2 (Fin n)},
-      e ∈ trackEdges B → 1 ≤ trackLength B := by
+      e ∈ trackEdges B → 1 ≤ pathLength B := by
     intro B e he
     obtain ⟨i, hi, -⟩ := he
-    simp only [trackLength]
+    simp only [pathLength]
     omega
-  have hB₁ : trackLength B₁ = 1 := by
+  have hB₁ : pathLength B₁ = 1 := by
     have hlo := edge_forces_one_le he₁B₁
-    have hhi : ¬ 1 < trackLength B₁ := fun h => hcase6 (Or.inl h)
+    have hhi : ¬ 1 < pathLength B₁ := fun h => hcase6 (Or.inl h)
     omega
-  have hB₂ : trackLength B₂ = 1 := by
+  have hB₂ : pathLength B₂ = 1 := by
     have hlo := edge_forces_one_le he₂B₂
-    have hhi : ¬ 1 < trackLength B₂ := fun h => hcase6 (Or.inr h)
+    have hhi : ¬ 1 < pathLength B₂ := fun h => hcase6 (Or.inr h)
     omega
-  have hB₃ : trackLength B₃ = 1 := by
+  have hB₃ : pathLength B₃ = 1 := by
     have hlo := edge_forces_one_le he₃B₃
-    have hhi : ¬ 1 < trackLength B₃ := fun h => hcase5 (Or.inl h)
+    have hhi : ¬ 1 < pathLength B₃ := fun h => hcase5 (Or.inl h)
     omega
   have htriad : Triad G H K φ Y b := by
     by_contra h

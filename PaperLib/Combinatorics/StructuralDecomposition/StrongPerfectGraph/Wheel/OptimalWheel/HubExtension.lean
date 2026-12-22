@@ -11,6 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ExtremalChoice
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
@@ -74,7 +75,7 @@ private theorem third_vertex_mem_wheelSystemA {G : SimpleGraph V} {z a : V}
       List.getElem_mem hlt
   have hBconn : ConnectedSet G (wheelSystemA G z A₀ f t ∪ {w : V | w ∈ P.drop 2}) :=
     connectedSet_union (connectedSet_wheelSystemA hframe.nonempty)
-      (connectedSet_of_isPathList (isPathList_drop hPfrom.1 (by omega)))
+      (connectedSet_setOf_mem_of_isPathList (isPathList_drop hPfrom.1 (by omega)))
       (Or.inl ⟨a, haA, hamemdrop⟩)
   have hBz : ∀ w ∈ (wheelSystemA G z A₀ f t ∪ {w : V | w ∈ P.drop 2}), ¬ G.Adj z w := by
     rintro w (hw | hw)

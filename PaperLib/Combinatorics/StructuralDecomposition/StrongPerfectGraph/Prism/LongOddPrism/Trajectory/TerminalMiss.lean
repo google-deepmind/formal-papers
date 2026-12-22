@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
@@ -19,7 +20,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.L
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Banister.OptimalSeparation
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.RightSequence.RightSequenceFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Trajectory.ComplementStars
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Trajectory.EarlyMiss
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Trajectory.EmptyMiddleClass
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Trajectory.StaircaseEnlargement
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Trajectory.TrajectoryAntipath
@@ -177,7 +177,7 @@ private theorem compl_leap_endpoint_data {G : SimpleGraph V} {A B : Set V}
   have hlastw : last ∈ w := by
     have h := hanti.2.2
     rw [List.getLast?_cons_of_ne_nil hwne] at h
-    exact mem_of_getLast?_eq_some h
+    exact List.mem_of_mem_getLast? h
   have hdropIff : ∀ z : V, z ∈ Q.dropLast ↔ (z ∈ Q ∧ z ≠ last) := fun z =>
     mem_dropLast_iff_of_pathFrom hQlast.isPathFrom
   have hTlen : T.length = w.length + 1 := rfl
@@ -260,10 +260,10 @@ private theorem false_of_compl_leap_on_auxiliary_banister
   have hlastw : last ∈ w := by
     have h := hanti.2.2
     rw [List.getLast?_cons_of_ne_nil hwne] at h
-    exact mem_of_getLast?_eq_some h
+    exact List.mem_of_mem_getLast? h
   have hQlen : Q.length = pathLength Q + 1 := length_eq_pathLength_add_one hQlast.isPathFrom.1
   have hQ2 : 2 ≤ Q.length := by obtain ⟨m, hm⟩ := hQodd; omega
-  have hrQ : r ∈ Q := mem_of_head?_eq_some hQlast.isPathFrom.2.1
+  have hrQ : r ∈ Q := List.mem_of_mem_head? hQlast.isPathFrom.2.1
   have hrlastne : r ≠ last := isPathFrom_ends_ne hQlast.isPathFrom (by omega)
   have hdropIff : ∀ z : V, z ∈ Q.dropLast ↔ (z ∈ Q ∧ z ≠ last) := fun z =>
     mem_dropLast_iff_of_pathFrom hQlast.isPathFrom
@@ -273,7 +273,7 @@ private theorem false_of_compl_leap_on_auxiliary_banister
   obtain ⟨huvG, huQ, hupen, hpT, hqT, hunotT, hvnotT⟩ :=
     compl_leap_endpoint_data hlast ha₂A hQlast hQ2 hanti hwlen3 hUD huD hvD hleapuv
   by_cases hQone : pathLength Q = 1
-  · have hQeq : Q = [r, last] := path_eq_pair_of_length_one hQlast.isPathFrom hQone
+  · have hQeq : Q = [r, last] := eq_pair_of_length_one hQlast.isPathFrom hQone
     have hur : u = r := by
       obtain ⟨huQ', hunel⟩ := (hdropIff u).1 huQ
       rw [hQeq, List.mem_cons, List.mem_singleton] at huQ'
@@ -342,7 +342,7 @@ private theorem false_of_terminal_miss_with_auxiliary_banister [Finite V]
   have hS : StepConnected G A (∅ : Set V) B := hKstair.stepConnected
   have hQlen : Q.length = pathLength Q + 1 := length_eq_pathLength_add_one hQlast.isPathFrom.1
   have hQ2 : 2 ≤ Q.length := by obtain ⟨m, hm⟩ := hQodd; omega
-  have hrQ : r ∈ Q := mem_of_head?_eq_some hQlast.isPathFrom.2.1
+  have hrQ : r ∈ Q := List.mem_of_mem_head? hQlast.isPathFrom.2.1
   have hrlastne : r ≠ last := isPathFrom_ends_ne hQlast.isPathFrom (by omega)
   have hdropIff : ∀ z : V, z ∈ Q.dropLast ↔ (z ∈ Q ∧ z ≠ last) := fun z =>
     mem_dropLast_iff_of_pathFrom hQlast.isPathFrom
@@ -357,7 +357,7 @@ private theorem false_of_terminal_miss_with_auxiliary_banister [Finite V]
     · exact hQlast.interior_anticomplete
         ((mem_interior_iff_of_pathFrom hQlast.isPathFrom).2 ⟨hzQ, hzr, hzl⟩) (Or.inl (Or.inr hu))
   obtain ⟨a₂, ha₂A⟩ := hS.nonempty.1
-  obtain ⟨b₁, hb₁B, ha₂b₁⟩ := exists_right_nonneighbor hS ha₂A
+  obtain ⟨b₁, hb₁B, ha₂b₁⟩ := exists_nonneighbour_in_B hS ha₂A
   set T : List V := a :: w
   set U : List V := b₁ :: (T ++ [b])
   have hU : IsPathFrom Gᶜ U b₁ b :=
@@ -371,7 +371,7 @@ private theorem false_of_terminal_miss_with_auxiliary_banister [Finite V]
   set D : Set V := {z : V | z ∈ Q.dropLast} ∪ {a₂}
   have hDanti : AnticonnectedSet Gᶜ D := by
     have hDsing : ConnectedSet G ({a₂} : Set V) := fun u v =>
-      (Subtype.ext (u.2.trans v.2.symm) : u = v) ▸ SimpleGraph.Reachable.refl u
+      (Subtype.ext (u.property.trans v.property.symm) : u = v) ▸ SimpleGraph.Reachable.refl u
     have hDconn : ConnectedSet G D := connectedSet_union
       (connectedSet_setOf_mem_of_isPathList (isPathList_dropLast hQlast.isPathFrom.1 hQ2))
       hDsing (Or.inr ⟨r, hrdrop, a₂, rfl, hQlast.isLeftStar.complete a₂ ha₂A⟩)
@@ -451,12 +451,12 @@ theorem false_of_right_end_misses_only_last [Finite V]
   have hR : IsBanister G A (∅ : Set V) B a R b := hopt.1
   have ⟨⟨hxnodup, _⟩, _, hxanti⟩ := hx
   have hab : G.Adj a b := isPathFrom_ends_adj_of_length_one hR.isPathFrom hRone
-  have hReq : R = [a, b] := path_eq_pair_of_length_one hR.isPathFrom hRone
+  have hReq : R = [a, b] := eq_pair_of_length_one hR.isPathFrom hRone
   have hwne : w ≠ [] := List.ne_nil_of_length_pos (by omega)
   have hlastw : last ∈ w := by
     have h := hanti.2.2
     rw [List.getLast?_cons_of_ne_nil hwne] at h
-    exact mem_of_getLast?_eq_some h
+    exact List.mem_of_mem_getLast? h
   obtain ⟨i, hi, j, hj, habirth, hantiData, hidx⟩ :=
     IsTrajectoryOfVertex.exists_isBirth_isAntipathFrom hS hx hR.isLeftStar htraj
   have hxjlast : x[j] = last := Option.some.inj (hantiData.2.2.symm.trans hanti.2.2)

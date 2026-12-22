@@ -21,7 +21,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.S
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.OddRungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # No anticonnected set between the stars
@@ -259,7 +258,7 @@ theorem no_anticonnected_set_between_stars [Finite V] (G : SimpleGraph V) (hG : 
   have hodd := odd_rungs_and_odd_banister G hG hprism A C B hS a₀ b₀ R₀ hban
   obtain ⟨qs, q₁, qn, hqs, hqsQ, hb₀q₁, hBqn, hb₀tail, hBdrop⟩ :=
     exists_minimal_antipath Q B b₀ hQanti hb₀bad hBbad
-  have hqnQ : qn ∈ Q := hqsQ qn (mem_of_getLast?_eq_some hqs.2.2)
+  have hqnQ : qn ∈ Q := hqsQ qn (List.mem_of_mem_getLast? hqs.2.2)
   have hqnS : qn ∉ A ∪ B ∪ C := fun hmem => hQout hqnQ (Or.inl hmem)
   have hqnF : qn ∉ F := fun hmem => hQout hqnQ (Or.inr hmem)
   obtain ⟨a₁, b₁, a₂, b₂, R₁, R₂, hstep, hb₁B, hb₂B, hqnb₁, hqnb₂⟩ :=

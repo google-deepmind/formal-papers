@@ -9,7 +9,6 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
@@ -56,10 +55,10 @@ of its end-stars. Two such edges would make a triangle in the bipartite graph. -
 theorem outside_stars_subsingleton {W : Type*} {H : SimpleGraph W}
     (hbip : H.IsBipartite) {s t v : W} (hst : H.Adj s t)
     (hvs : v ≠ s) (hvt : v ≠ t) {X : Set (Sym2 W)}
-    (hX : X \ {s(s, t)} = (incidentEdges H s ∪ incidentEdges H t) \ {s(s, t)}) :
-    (incidentEdges H v ∩ X).Subsingleton := by
+    (hX : X \ {s(s, t)} = (H.incidenceSet s ∪ H.incidenceSet t) \ {s(s, t)}) :
+    (H.incidenceSet v ∩ X).Subsingleton := by
   intro e he f hf
-  have classify : ∀ e ∈ incidentEdges H v ∩ X, e = s(v, s) ∨ e = s(v, t) := by
+  have classify : ∀ e ∈ H.incidenceSet v ∩ X, e = s(v, s) ∨ e = s(v, t) := by
     intro e he
     have hne : e ≠ s(s, t) := by
       intro h
@@ -107,14 +106,14 @@ theorem no_neighbor_of_triangle_link
     (connectedSet_setOf_mem_of_isPathList hP) ⟨x, hx, htx⟩
   obtain ⟨L, hL, hsub⟩ := exists_isPathFrom_of_connected hconn
     (show t ∈ {x | x ∈ P} ∪ {t} from Or.inr rfl)
-    (show a ∈ {x | x ∈ P} ∪ {t} from Or.inl (mem_of_getLast?_eq_some ha))
-  have haP := mem_of_getLast?_eq_some ha
-  have hbQ := mem_of_head?_eq_some hb
-  have hcC := mem_of_head?_eq_some hc
+    (show a ∈ {x | x ∈ P} ∪ {t} from Or.inl (List.mem_of_mem_getLast? ha))
+  have haP := List.mem_of_mem_getLast? ha
+  have hbQ := List.mem_of_mem_head? hb
+  have hcC := List.mem_of_mem_head? hc
   have hlink : VertexCanBeLinkedOntoTriangle G y a b c := by
     refine ⟨L, Q, C, ⟨hL.1, hQ, hC⟩, ?_,
       ⟨Or.inr hL.2.2, Or.inl hb, Or.inl hc⟩, ?_,
-      ⟨⟨t, mem_of_head?_eq_some hL.2.1, hyt⟩, hyQ, hyC⟩⟩
+      ⟨⟨t, List.mem_of_mem_head? hL.2.1, hyt⟩, hyQ, hyC⟩⟩
     · refine ⟨?_, ?_, hdQC⟩
       · intro z hz
         rcases hsub z hz with hzP | rfl
@@ -169,8 +168,8 @@ theorem short_case_hole_absurd
     (hzout : z ∉ P ∧ z ∉ Q)
     (hyt : G.Adj y t) (htz : G.Adj t z) (hyz : ¬ G.Adj y z)
     (hpar : Even (pathLength P + pathLength Q)) : False := by
-  have hp₀ := mem_of_head?_eq_some hP.head?_eq
-  have hp₁ := mem_of_getLast?_eq_some hP.getLast?_eq
+  have hp₀ := List.mem_of_mem_head? hP.head?_eq
+  have hp₁ := List.mem_of_mem_getLast? hP.getLast?_eq
   have hzp : G.Adj z p₀ := (hzP p₀ hp₀).mpr rfl
   have hzpath : IsPathFrom G (z :: P) z p₁ :=
     isPathFrom_cons hP hzp hzout.1
@@ -236,7 +235,7 @@ theorem short_case_hole_absurd
   have hev := hG.even_of_isHoleList hole
   have hplen := path_length_pos hP.isPathList
   have hqlen := path_length_pos hQ.isPathList
-  simp only [holeLength, List.length_append, List.length_cons, Nat.even_iff] at hev
+  simp only [List.length_append, List.length_cons, Nat.even_iff] at hev
   simp only [pathLength, Nat.even_iff] at hpar
   omega
 

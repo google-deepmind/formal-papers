@@ -173,7 +173,7 @@ theorem swap_prism_pair {U W : Type*} [Finite U] [Finite W]
     (H : SimpleGraph W) (K : Set V) (φ : H.lineGraph ≃g G.induce K)
     (happ : IsAppearance G J H K)
     (B : List W) (c₁ c₂ : W) (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
-    (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B)
+    (hodd : Odd (pathLength B)) (hlen : 3 ≤ pathLength B)
     (r₁ r₂ p₁ : V)
     (hr₁ : vertexStar G H K φ c₁ ∩ {x : V | x ∈ trackRung φ B hbranch.1} = {r₁})
     (hr₂ : vertexStar G H K φ c₂ ∩ {x : V | x ∈ trackRung φ B hbranch.1} = {r₂})
@@ -193,7 +193,7 @@ theorem swap_prism_pair {U W : Type*} [Finite U] [Finite W]
       IsPathFrom G Rg r₁ r₂ ∧
       FormPrism G ![p₁, x, z] bb R' P₁ P₂ := by
   classical
-  have hBtwo : 2 ≤ B.length := by simp only [trackLength] at hlen; omega
+  have hBtwo : 2 ≤ B.length := by simp only [pathLength] at hlen; omega
   have hfirst : firstRungVertex φ B hbranch.1 hBtwo = r₁ := by
     have hmem : firstRungVertex φ B hbranch.1 hBtwo ∈
         vertexStar G H K φ c₁ ∩ {v : V | v ∈ trackRung φ B hbranch.1} :=

@@ -10,21 +10,20 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.BranchDeletion
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.TrackRung
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Tactic.TypeStar
 
 /-!
 # A rung has as many vertices as its track has edges
 
 Under an appearance, the edges of a track of `H` become the vertices of a path of `G`, the rung. The
-ordered rung `trackRung φ q` is a path with `trackLength q` vertices. This file shows that the
-unordered rung `rungSet` is its vertex set, so any path with that vertex set also has `trackLength
+ordered rung `trackRung φ q` is a path with `pathLength q` vertices. This file shows that the
+unordered rung `rungSet` is its vertex set, so any path with that vertex set also has `pathLength
 q` vertices. It follows that an odd track has an even rung.
 
 ## Main results
 
-* `rung_length_eq_trackLength`: the length of a rung
-* `even_pathLength_of_odd_trackLength`: the parity of a rung
+* `rung_length_eq_pathLength`: the length of a rung
+* `even_pathLength_of_odd_pathLength`: the parity of a rung
 
 ## References
 
@@ -40,18 +39,6 @@ namespace PaperLib.PerfectGraph
 private theorem gidx {W : Type*} (q : List W) {a b : ℕ} (h : a = b)
     (ha : a < q.length) (hb : b < q.length) : q[a]'ha = q[b]'hb := by
   subst h; rfl
-
-/-- A path with two distinct ends has at least two vertices. This repeats
-`two_le_length_of_ends_ne`. -/
-theorem two_le_length_of_isPathFrom_of_ne {V : Type*} {G : SimpleGraph V} {p : List V} {u v : V}
-    (hp : IsPathFrom G p u v) (huv : u ≠ v) : 2 ≤ p.length := by
-  have hpos : 0 < p.length := path_length_pos hp.isPathList
-  by_contra hcon
-  have h1 : p.length = 1 := by omega
-  have h0 := getElem_zero_of_head? hp.head?_eq hpos
-  have hl := getElem_last_of_getLast? hp.getLast?_eq hpos
-  exact huv (((gidx p (show (0 : ℕ) = p.length - 1 by omega) hpos (by omega)).symm.trans
-    h0).symm.trans hl)
 
 /-- The vertex set of a list without repeats has as many elements as the list. -/
 private theorem ncard_setOf_mem {α : Type*} (l : List α) (h : l.Nodup) :
@@ -83,12 +70,12 @@ theorem rungSet_eq_trackRung {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph 
     exact trackRung_getElem φ q hq i hidx hi he
 
 /-- **The length dictionary.**  A path of `G` whose vertex set is the rung of a track `q` has
-exactly `trackLength q` vertices. -/
-theorem rung_length_eq_trackLength {V W : Type*}
+exactly `pathLength q` vertices. -/
+theorem rung_length_eq_pathLength {V W : Type*}
     {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V} (φ : H.lineGraph ≃g G.induce K)
-    (q : List W) (hq : IsTrackList H q) (hlen : 1 ≤ trackLength q)
+    (q : List W) (hq : IsTrackList H q) (hlen : 1 ≤ pathLength q)
     (R : List V) (hR : IsPathList G R) (hRset : {x : V | x ∈ R} = rungSet G H K φ q) :
-    R.length = trackLength q := by
+    R.length = pathLength q := by
   have h1 : {x : V | x ∈ R} = {x : V | x ∈ trackRung φ q hq} :=
     hRset.trans (rungSet_eq_trackRung φ q hq)
   have hnd : (trackRung φ q hq).Nodup :=
@@ -99,17 +86,17 @@ theorem rung_length_eq_trackLength {V W : Type*}
   exact hcard
 
 /-- The same statement as a parity dictionary: an odd branch has an even rung. -/
-theorem even_pathLength_of_odd_trackLength {V W : Type*}
+theorem even_pathLength_of_odd_pathLength {V W : Type*}
     {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V} (φ : H.lineGraph ≃g G.induce K)
-    (q : List W) (hq : IsTrackList H q) (hodd : Odd (trackLength q))
+    (q : List W) (hq : IsTrackList H q) (hodd : Odd (pathLength q))
     (R : List V) (hR : IsPathList G R) (hRset : {x : V | x ∈ R} = rungSet G H K φ q) :
     Even (pathLength R) := by
-  have h1 : 1 ≤ trackLength q := by
+  have h1 : 1 ≤ pathLength q := by
     rcases hodd with ⟨k, hk⟩; omega
-  have hL := rung_length_eq_trackLength φ q hq h1 R hR hRset
+  have hL := rung_length_eq_pathLength φ q hq h1 R hR hRset
   obtain ⟨k, hk⟩ := hodd
   refine ⟨k, ?_⟩
-  simp only [pathLength, hL, hk]
+  rw [pathLength, hL, hk]
   omega
 
 end PaperLib.PerfectGraph

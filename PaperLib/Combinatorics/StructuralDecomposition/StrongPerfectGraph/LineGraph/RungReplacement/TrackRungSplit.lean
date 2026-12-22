@@ -10,8 +10,8 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominantVertices
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.ThreeTracksPrism
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.AppearanceCliqueFacts
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.AppearanceTransport
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -68,10 +68,10 @@ theorem trackRung_append {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V}
   set n := t.length with hn
   have hlenL : (t ++ M').length = n + M'.length := by simp [hn]
   have hlenLHS : (trackRung φ (t ++ M') hL).length = n + M'.length - 1 := by
-    rw [trackRung_length]; simp [trackLength, hlenL]
+    rw [trackRung_length]; simp [pathLength, hlenL]
   have hlenRHS : (trackRung φ t ht ++ trackRung φ (c :: M') hM).length
       = (n - 1) + M'.length := by
-    simp [trackLength, hn]
+    simp [pathLength, hn]
   refine List.ext_getElem (by rw [hlenLHS, hlenRHS]; omega) ?_
   intro i hi hi'
   rw [hlenLHS] at hi
@@ -87,7 +87,7 @@ theorem trackRung_append {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V}
       List.getElem_append_left (by omega)
     have hidx : i < (trackRung φ t ht).length := by
       rw [trackRung_length]
-      simp only [trackLength]
+      simp only [pathLength]
       omega
     have he' : s(t[i]'(by omega), t[i + 1]'(by omega)) ∈ H.edgeSet :=
       trackEdge_mem_edgeSet ht i (by omega)
@@ -101,13 +101,13 @@ theorem trackRung_append {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V}
     obtain ⟨j, hij⟩ : ∃ j : ℕ, i = (n - 1) + j := ⟨i - (n - 1), by omega⟩
     have hlent : (trackRung φ t ht).length = n - 1 := by
       rw [trackRung_length]
-      simp only [trackLength]
+      simp only [pathLength]
       omega
     have hjlt : j < M'.length := by omega
     have hidx : (trackRung φ t ht).length ≤ i := by rw [hlent]; omega
     have hMidx : j < (trackRung φ (c :: M') hM).length := by
       rw [trackRung_length]
-      simp only [trackLength, List.length_cons]
+      simp only [pathLength, List.length_cons]
       omega
     have hjM : j + 1 < (c :: M').length := by simp only [List.length_cons]; omega
     have he' : s((c :: M')[j]'(by omega), (c :: M')[j + 1]'hjM)
@@ -168,7 +168,7 @@ theorem mem_nset_trackRung_iff {G : SimpleGraph V} {H : SimpleGraph W} {K : Set 
   obtain ⟨e, he, heq, hwe⟩ := (mem_trackRung_iff φ hq.isTrackList).mp hw
   constructor
   · rintro ⟨g, hg, hga, hwg⟩
-    have hef : e = g := appearance_image_injective φ he hg (hwe ▸ hwg)
+    have hef : e = g := phi_inj φ he hg (hwe ▸ hwg)
     have hae : a ∈ e := hef ▸ hga.2
     have hfst := edge_eq_firstTrackEdge hq h2 heq hae
     rw [hwe]
@@ -188,7 +188,7 @@ private theorem mem_nset_trackRung_iff_last {G : SimpleGraph V} {H : SimpleGraph
   obtain ⟨e, he, heq, hwe⟩ := (mem_trackRung_iff φ hq.isTrackList).mp hw
   constructor
   · rintro ⟨g, hg, hgb, hwg⟩
-    have hef : e = g := appearance_image_injective φ he hg (hwe ▸ hwg)
+    have hef : e = g := phi_inj φ he hg (hwe ▸ hwg)
     have hbe : b ∈ e := hef ▸ hgb.2
     have hlst := edge_eq_lastTrackEdge hq h2 heq hbe
     rw [hwe]
@@ -205,7 +205,7 @@ theorem notMem_nset_of_notMem_track {G : SimpleGraph V} {H : SimpleGraph W} {K :
   intro w hw hwN
   obtain ⟨e, he, heq, hwe⟩ := (mem_trackRung_iff φ hq).mp hw
   obtain ⟨g, hg, hga, hwg⟩ := hwN
-  have hef : e = g := appearance_image_injective φ he hg (hwe ▸ hwg)
+  have hef : e = g := phi_inj φ he hg (hwe ▸ hwg)
   have hae : a ∈ e := hef ▸ hga.2
   obtain ⟨i, hi, rfl⟩ := heq
   rcases Sym2.mem_iff.mp hae with h | h <;> rw [h] at ha <;> exact ha (List.getElem_mem _)
@@ -219,7 +219,7 @@ theorem trackRung_disjoint {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V}
   intro w hw hw'
   obtain ⟨e, he, heq, hwe⟩ := (mem_trackRung_iff φ hq).mp hw
   obtain ⟨f, hf, hfq, hwf⟩ := (mem_trackRung_iff φ hq').mp hw'
-  have hef : e = f := appearance_image_injective φ he hf (hwe ▸ hwf)
+  have hef : e = f := phi_inj φ he hf (hwe ▸ hwf)
   exact hdisj e heq (hef ▸ hfq)
 
 end PaperLib.PerfectGraph

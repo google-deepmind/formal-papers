@@ -10,13 +10,13 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.Dictionary.FlatComponents
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.RungEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.RungBranch
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.TwoOddTracks
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Local and saturating sets of a subdivision of `K₄`
@@ -69,16 +69,16 @@ variable {H : SimpleGraph W} {ι : Fin 4 → W} {T : Fin 4 → Fin 4 → List W}
   (htrack : ∀ u v : Fin 4, (⊤ : SimpleGraph (Fin 4)).Adj u v →
     IsTrackFrom H (T u v) (ι u) (ι v))
   (hlen : ∀ u v : Fin 4, (⊤ : SimpleGraph (Fin 4)).Adj u v →
-    1 ≤ trackLength (T u v))
+    1 ≤ pathLength (T u v))
   (hrev : ∀ u v : Fin 4, (⊤ : SimpleGraph (Fin 4)).Adj u v →
     T v u = (T u v).reverse)
   (hdisj : ∀ u v u' v' : Fin 4,
     (⊤ : SimpleGraph (Fin 4)).Adj u v → (⊤ : SimpleGraph (Fin 4)).Adj u' v' →
-    s(u, v) ≠ s(u', v') → ∀ w ∈ trackInterior (T u v), w ∉ T u' v')
+    s(u, v) ≠ s(u', v') → ∀ w ∈ interior (T u v), w ∉ T u' v')
   (hnew : ∀ u v : Fin 4, (⊤ : SimpleGraph (Fin 4)).Adj u v →
-    ∀ w ∈ trackInterior (T u v), w ∉ Set.range ι)
+    ∀ w ∈ interior (T u v), w ∉ Set.range ι)
   (hcover : ∀ w : W, (∃ u : Fin 4, w = ι u) ∨
-    ∃ u v : Fin 4, (⊤ : SimpleGraph (Fin 4)).Adj u v ∧ w ∈ trackInterior (T u v))
+    ∃ u v : Fin 4, (⊤ : SimpleGraph (Fin 4)).Adj u v ∧ w ∈ interior (T u v))
   (hedges : H.edgeSet = ⋃ (u : Fin 4) (v : Fin 4)
     (_ : (⊤ : SimpleGraph (Fin 4)).Adj u v), trackEdges (T u v))
 
@@ -108,12 +108,12 @@ private theorem branch_degree_eq_three [Finite W] (u : Fin 4) :
 
 include hι htrack hlen hrev hdisj hnew hcover hedges in
 /-- Each branch-vertex of a subdivision of `K₄` has three incident edges. -/
-private theorem incidentEdges_ncard_eq_three [Finite W] {w : W} (hw : w ∈ branchVertices H) :
-    (incidentEdges H w).ncard = 3 := by
+private theorem incidenceSet_ncard_eq_three [Finite W] {w : W} (hw : w ∈ branchVertices H) :
+    (H.incidenceSet w).ncard = 3 := by
   classical
   rw [branchVertices_eq_range hι htrack hlen hrev hdisj hnew hcover hedges] at hw
   obtain ⟨u, rfl⟩ := hw
-  rw [incidentEdges_ncard,
+  rw [incidenceSet_ncard,
     branch_degree_eq_three hι htrack hlen hrev hdisj hnew hcover hedges]
 
 include hι htrack hlen hrev hdisj hnew hcover hedges in
@@ -144,8 +144,8 @@ private theorem lineTriangle_common [Finite W] (hbip : H.IsBipartite) {e₁ e₂
     (h12 : H.lineGraph.Adj e₁ e₂) (h23 : H.lineGraph.Adj e₂ e₃)
     (h31 : H.lineGraph.Adj e₃ e₁) :
     ∃ w ∈ branchVertices H,
-      (e₁ : Sym2 W) ∈ incidentEdges H w ∧ (e₂ : Sym2 W) ∈ incidentEdges H w ∧
-        (e₃ : Sym2 W) ∈ incidentEdges H w := by
+      (e₁ : Sym2 W) ∈ H.incidenceSet w ∧ (e₂ : Sym2 W) ∈ H.incidenceSet w ∧
+        (e₃ : Sym2 W) ∈ H.incidenceSet w := by
   obtain ⟨hne12, a, ha1, ha2⟩ := SimpleGraph.lineGraph_adj_iff_exists.mp h12
   obtain ⟨hne23, b, hb2, hb3⟩ := SimpleGraph.lineGraph_adj_iff_exists.mp h23
   obtain ⟨hne31, c, hc3, hc1⟩ := SimpleGraph.lineGraph_adj_iff_exists.mp h31
@@ -153,23 +153,23 @@ private theorem lineTriangle_common [Finite W] (hbip : H.IsBipartite) {e₁ e₂
   have ne23 : (e₂ : Sym2 W) ≠ (e₃ : Sym2 W) := fun h => hne23 (Subtype.ext h)
   have ne13 : (e₁ : Sym2 W) ≠ (e₃ : Sym2 W) := fun h => hne31 (Subtype.ext h.symm)
   obtain ⟨w, hw1, hw2, hw3⟩ := exists_common_of_three hbip
-    e₁.2 e₂.2 e₃.2 ne12 ne13 ⟨a, ha1, ha2⟩ ⟨c, hc1, hc3⟩ ⟨b, hb2, hb3⟩
+    e₁.property e₂.property e₃.property ne12 ne13 ⟨a, ha1, ha2⟩ ⟨c, hc1, hc3⟩ ⟨b, hb2, hb3⟩
   have hthree : ({(e₁ : Sym2 W), (e₂ : Sym2 W), (e₃ : Sym2 W)} : Set (Sym2 W)) ⊆
-      incidentEdges H w := by
+      H.incidenceSet w := by
     rintro e (rfl | rfl | rfl)
-    · exact ⟨e₁.2, hw1⟩
-    · exact ⟨e₂.2, hw2⟩
-    · exact ⟨e₃.2, hw3⟩
-  have hcard : 3 ≤ (incidentEdges H w).ncard := by
+    · exact ⟨e₁.property, hw1⟩
+    · exact ⟨e₂.property, hw2⟩
+    · exact ⟨e₃.property, hw3⟩
+  have hcard : 3 ≤ (H.incidenceSet w).ncard := by
     have hsetcard : ({(e₁ : Sym2 W), (e₂ : Sym2 W), (e₃ : Sym2 W)} : Set (Sym2 W)).ncard = 3 :=
       Set.ncard_eq_three.mpr ⟨_, _, _, ne12, ne13, ne23, rfl⟩
     rw [← hsetcard]
     exact Set.ncard_le_ncard hthree (Set.toFinite _)
   have hwb : w ∈ branchVertices H := by
     rw [mem_branchVertices_iff]
-    rw [← incidentEdges_ncard]
+    rw [← incidenceSet_ncard]
     exact hcard
-  exact ⟨w, hwb, ⟨e₁.2, hw1⟩, ⟨e₂.2, hw2⟩, ⟨e₃.2, hw3⟩⟩
+  exact ⟨w, hwb, ⟨e₁.property, hw1⟩, ⟨e₂.property, hw2⟩, ⟨e₃.property, hw3⟩⟩
 
 /-- Two line-graph vertices meeting at a non-branch vertex form a flat edge. -/
 private theorem flatAdj_of_common_nonbranch [Finite W] (hbip : H.IsBipartite) {e f : H.edgeSet}
@@ -184,17 +184,17 @@ private theorem flatAdj_of_common_nonbranch [Finite W] (hbip : H.IsBipartite) {e
   have neeg : (e : Sym2 W) ≠ (g : Sym2 W) := fun h => hneeg (Subtype.ext h)
   have nefg : (f : Sym2 W) ≠ (g : Sym2 W) := fun h => hnefg (Subtype.ext h)
   obtain ⟨z, hze, hzf, hzg⟩ := exists_common_of_three hbip
-    e.2 f.2 g.2 neef neeg ⟨w, hwe, hwf⟩ ⟨a, hae, hag⟩ ⟨b, hbf, hbg⟩
+    e.property f.property g.property neef neeg ⟨w, hwe, hwf⟩ ⟨a, hae, hag⟩ ⟨b, hbf, hbg⟩
   have hzw : z = w := subsingleton_inter_of_ne neef hze hzf hwe hwf
   apply hwb
   rw [mem_branchVertices_iff]
-  rw [← incidentEdges_ncard]
+  rw [← incidenceSet_ncard]
   have hsub : ({(e : Sym2 W), (f : Sym2 W), (g : Sym2 W)} : Set (Sym2 W)) ⊆
-      incidentEdges H w := by
+      H.incidenceSet w := by
     rintro x (rfl | rfl | rfl)
-    · exact ⟨e.2, hwe⟩
-    · exact ⟨f.2, hwf⟩
-    · exact ⟨g.2, hzw ▸ hzg⟩
+    · exact ⟨e.property, hwe⟩
+    · exact ⟨f.property, hwf⟩
+    · exact ⟨g.property, hzw ▸ hzg⟩
   have hc : ({(e : Sym2 W), (f : Sym2 W), (g : Sym2 W)} : Set (Sym2 W)).ncard = 3 :=
     Set.ncard_eq_three.mpr ⟨_, _, _, neef, neeg, nefg, rfl⟩
   rw [← hc]
@@ -210,17 +210,17 @@ private theorem flatAdj_closed_track [Finite W] {u v : Fin 4}
   obtain ⟨hne, w, hwe, hwf⟩ := SimpleGraph.lineGraph_adj_iff_exists.mp hef.1
   have hwb : w ∉ branchVertices H := by
     intro hbranch
-    have hcard : 3 ≤ (incidentEdges H w).ncard := by
-      rw [incidentEdges_ncard]
+    have hcard : 3 ≤ (H.incidenceSet w).ncard := by
+      rw [incidenceSet_ncard]
       exact mem_branchVertices_iff.mp hbranch
-    have heI : (e : Sym2 W) ∈ incidentEdges H w := ⟨e.2, hwe⟩
-    have hfI : (f : Sym2 W) ∈ incidentEdges H w := ⟨f.2, hwf⟩
-    have hdiffcard : (incidentEdges H w \ {(e : Sym2 W)}).ncard =
-        (incidentEdges H w).ncard - 1 := Set.ncard_sdiff_singleton_of_mem heI
-    have hdiffgt : 1 < (incidentEdges H w \ {(e : Sym2 W)}).ncard := by omega
+    have heI : (e : Sym2 W) ∈ H.incidenceSet w := ⟨e.property, hwe⟩
+    have hfI : (f : Sym2 W) ∈ H.incidenceSet w := ⟨f.property, hwf⟩
+    have hdiffcard : (H.incidenceSet w \ {(e : Sym2 W)}).ncard =
+        (H.incidenceSet w).ncard - 1 := Set.ncard_sdiff_singleton_of_mem heI
+    have hdiffgt : 1 < (H.incidenceSet w \ {(e : Sym2 W)}).ncard := by omega
     obtain ⟨g, hg, hgf⟩ :=
       Set.exists_ne_of_one_lt_ncard hdiffgt (f : Sym2 W)
-    have hgI : g ∈ incidentEdges H w := hg.1
+    have hgI : g ∈ H.incidenceSet w := hg.1
     have hge : g ≠ (e : Sym2 W) := by
       intro h
       exact hg.2 (by simpa using h)
@@ -237,13 +237,13 @@ private theorem flatAdj_closed_track [Finite W] {u v : Fin 4}
     rcases hwe with h | h
     · exact h ▸ List.getElem_mem _
     · exact h ▸ List.getElem_mem _
-  have hwTint : w ∈ trackInterior (T u v) := by
+  have hwTint : w ∈ interior (T u v) := by
     have hnotrange : w ∉ Set.range ι := by
       rw [← branchVertices_eq_range hι htrack hlen hrev hdisj hnew hcover hedges]
       exact hwb
     have hpos : 0 < (T u v).length := by
       have := hlen u v huv
-      simp only [trackLength] at this
+      simp only [pathLength] at this
       omega
     by_contra hnotint
     rcases mem_ends_of_notMem_interior hwT hnotint hpos with h | h
@@ -251,7 +251,7 @@ private theorem flatAdj_closed_track [Finite W] {u v : Fin 4}
       exact absurd ⟨u, rfl⟩ hnotrange
     · rw [h, track_getLast (htrack u v huv) hpos] at hnotrange
       exact absurd ⟨v, rfl⟩ hnotrange
-  obtain ⟨p, q, hpq, hfT⟩ := edge_mem_some_track hedges f.2
+  obtain ⟨p, q, hpq, hfT⟩ := edge_mem_some_track hedges f.property
   have hwT' : w ∈ T p q := by
     obtain ⟨i, hi, hfi⟩ := hfT
     rw [hfi, Sym2.mem_iff] at hwf
@@ -279,7 +279,7 @@ private theorem trackEdges_flat_reachable [Finite W] (hbip : H.IsBipartite) {u v
   have hq2 : 2 ≤ q.length := by
     have := hlen u v huv
     dsimp only [q]
-    unfold trackLength at this
+    unfold pathLength at this
     omega
   let edgeAt : ∀ k : ℕ, k + 1 < q.length → H.edgeSet := fun k hk =>
     ⟨s(q[k]'(by omega), q[k + 1]'hk), hadjq k hk⟩
@@ -295,8 +295,8 @@ private theorem trackEdges_flat_reachable [Finite W] (hbip : H.IsBipartite) {u v
         omega
       · have := hnd.getElem_inj_iff.mp hp.1
         omega
-    have hmid : q[k + 1]'(by omega) ∈ trackInterior q :=
-      mem_trackInterior_getElem q k hk
+    have hmid : q[k + 1]'(by omega) ∈ interior q :=
+      getElem_succ_mem_interior q k hk
     have hnotbranch : q[k + 1]'(by omega) ∉ branchVertices H := by
       intro hb
       have hrange : q[k + 1]'(by omega) ∈ Set.range ι := by
@@ -330,13 +330,13 @@ set of edges is the star of that vertex. -/
 private theorem exists_triangle_of_branchVertex [Finite W] {w : W} (hwb : w ∈ branchVertices H) :
     ∃ E₁ E₂ E₃ : H.edgeSet,
       H.lineGraph.Adj E₁ E₂ ∧ H.lineGraph.Adj E₂ E₃ ∧ H.lineGraph.Adj E₃ E₁ ∧
-      incidentEdges H w = {(E₁ : Sym2 W), (E₂ : Sym2 W), (E₃ : Sym2 W)} := by
+      H.incidenceSet w = {(E₁ : Sym2 W), (E₂ : Sym2 W), (E₃ : Sym2 W)} := by
   classical
-  have hc := incidentEdges_ncard_eq_three hι htrack hlen hrev hdisj hnew hcover hedges hwb
+  have hc := incidenceSet_ncard_eq_three hι htrack hlen hrev hdisj hnew hcover hedges hwb
   obtain ⟨e₁, e₂, e₃, h12, h13, h23, hstar⟩ := Set.ncard_eq_three.mp hc
-  have hm₁ : e₁ ∈ incidentEdges H w := by rw [hstar]; simp
-  have hm₂ : e₂ ∈ incidentEdges H w := by rw [hstar]; simp
-  have hm₃ : e₃ ∈ incidentEdges H w := by rw [hstar]; simp
+  have hm₁ : e₁ ∈ H.incidenceSet w := by rw [hstar]; simp
+  have hm₂ : e₂ ∈ H.incidenceSet w := by rw [hstar]; simp
+  have hm₃ : e₃ ∈ H.incidenceSet w := by rw [hstar]; simp
   refine ⟨⟨e₁, hm₁.1⟩, ⟨e₂, hm₂.1⟩, ⟨e₃, hm₃.1⟩, ?_, ?_, ?_, hstar⟩
   · exact SimpleGraph.lineGraph_adj_iff_exists.mpr
       ⟨fun h => h12 (congrArg Subtype.val h), w, hm₁.2, hm₂.2⟩
@@ -388,7 +388,7 @@ theorem localForLineGraph_iff_intrinsic [Finite W] {H : SimpleGraph W}
         by_cases hempty : edgeSubtypeSet H X = ∅
         · exact Or.inl hempty
         · right
-          obtain ⟨e, he⟩ := Set.nonempty_iff_ne_empty.mpr hempty
+          obtain ⟨e, he⟩ := Set.ne_empty_iff_nonempty.mp hempty
           refine ⟨e, he, ?_⟩
           intro f hf
           apply trackEdges_flat_reachable hι htrack hlen hrev hdisj hnew hcover hedges hbip huv
@@ -418,7 +418,7 @@ theorem localForLineGraph_iff_intrinsic [Finite W] {H : SimpleGraph W}
         exact Or.inr ⟨T 0 1,
           subdividingTrack_isBranch hι htrack hlen hrev hdisj hnew hcover hedges huv,
           by rw [hXempty]; exact Set.empty_subset _⟩
-      · obtain ⟨u, v, huv, heT⟩ := edge_mem_some_track hedges e.2
+      · obtain ⟨u, v, huv, heT⟩ := edge_mem_some_track hedges e.property
         refine Or.inr ⟨T u v,
           subdividingTrack_isBranch hι htrack hlen hrev hdisj hnew hcover hedges huv, ?_⟩
         intro x hx
@@ -463,7 +463,7 @@ theorem saturatesLineGraph_iff_intrinsic [Finite W] {H : SimpleGraph W}
     intro e he f hf
     have heEdge : e ∈ H.edgeSet := he.1.1
     have hfEdge : f ∈ H.edgeSet := hf.1.1
-    have hmem : ∀ {g : Sym2 W} (hg : g ∈ incidentEdges H w \ X),
+    have hmem : ∀ {g : Sym2 W} (hg : g ∈ H.incidenceSet w \ X),
         (⟨g, hg.1.1⟩ : H.edgeSet) ∈ ({E₁, E₂, E₃} : Set H.edgeSet) \ edgeSubtypeSet H X := by
       intro g hg
       refine ⟨?_, hg.2⟩

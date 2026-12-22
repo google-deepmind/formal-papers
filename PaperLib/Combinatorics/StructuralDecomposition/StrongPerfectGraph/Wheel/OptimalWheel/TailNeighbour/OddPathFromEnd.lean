@@ -90,13 +90,13 @@ theorem odd_pathLength_from_segment_end [Finite V] {G : SimpleGraph V} (hG : InF
   obtain ⟨-, hframe, hA₀sub, -, hAconn, hzA, hAnoX, -, -, hXanti, -, -, -, -, -, hzXq,
       hzYy, hXY, -, -, hpath, hzu, -, -⟩ := hcons
   obtain ⟨-, -, huLast, -, huNotY⟩ := hu
-  have hunmem : un ∈ u := mem_of_getLast?_eq_some hun
+  have hunmem : un ∈ u := List.mem_of_mem_getLast? hun
   have hunX : VertexComplete G un X := (huLast un (by simp [hun])).2
   have hunY : ¬ VertexComplete G un Y := huNotY un hunmem
   have hzneun : z ≠ un := fun h =>
     (List.nodup_cons.mp hpath.nodup).1 (List.mem_cons_of_mem y (h ▸ hunmem))
   have ⟨⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
-  have hYanti : AnticonnectedSet G Y := wheel_hub_anticonnected (optimalWheel_isWheel hopt)
+  have hYanti : AnticonnectedSet G Y := IsWheel.anticonnected (optimalWheel_isWheel hopt)
   have hzX : VertexComplete G z X := fun w hw => hzXq w (Or.inl hw)
   have hzY : VertexComplete G z Y := fun w hw => hzYy w (Or.inl hw)
   have hXYdisj : Disjoint X Y := Set.disjoint_left.mpr fun v hvX hvY => G.irrefl (hXY hvX hvY)

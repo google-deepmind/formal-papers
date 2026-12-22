@@ -10,20 +10,18 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.CommonNeighbourData
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.ThreeTracksPrism
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchComplementConnected
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.HangingTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.BranchBetweenStars
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.CompletionsFromTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.HoleCompletion
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.OffBranchTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.TwoTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.CleanTrack
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.WindowEdgeStructure
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A path from the clique at the common neighbour to the rung
@@ -97,11 +95,11 @@ private theorem head_branch_edge :
 /-- The common neighbour `w` is off the branch. -/
 private theorem w_not_mem_branch : w ∉ q := by
   intro hmem
-  have hint : w ∉ trackInterior q := by
+  have hint : w ∉ interior q := by
     intro hw
-    obtain ⟨j, hj, hjw⟩ := (mem_trackInterior_iff q w).mp hw
-    have hsub : incidentEdges H (q[j + 1]'(by omega)) ⊆ trackEdges q :=
-      incidentEdges_internal_subset hc.branch (by omega) (by omega)
+    obtain ⟨j, hj, hjw⟩ := (mem_interior_iff_exists_getElem_succ q w).mp hw
+    have hsub : H.incidenceSet (q[j + 1]'(by omega)) ⊆ trackEdges q :=
+      incidenceSet_internal_subset hc.branch (by omega) (by omega)
     rw [hjw] at hsub
     exact hc.off₁ (hsub ⟨hc.adjw₁, Sym2.mem_mk_right _ _⟩)
   rcases mem_ends_of_mem hc.from'.2.1 hc.from'.2.2 hmem hint with h | h
@@ -131,11 +129,11 @@ private theorem exists_third_neighbour {z : Fin n} (hzedge : s(c₁, z) ∈ trac
   obtain ⟨a, ha, haz, haw⟩ := hex
   refine ⟨a, ha, haz, haw, ?_⟩
   intro haq
-  have hnotint : a ∉ trackInterior q := by
+  have hnotint : a ∉ interior q := by
     intro hai
-    obtain ⟨j, hj, hja⟩ := (mem_trackInterior_iff q a).mp hai
-    have hsub : incidentEdges H (q[j + 1]'(by omega)) ⊆ trackEdges q :=
-      incidentEdges_internal_subset hc.branch (by omega) (by omega)
+    obtain ⟨j, hj, hja⟩ := (mem_interior_iff_exists_getElem_succ q a).mp hai
+    have hsub : H.incidenceSet (q[j + 1]'(by omega)) ⊆ trackEdges q :=
+      incidenceSet_internal_subset hc.branch (by omega) (by omega)
     rw [hja] at hsub
     have hmem : s(c₁, a) ∈ trackEdges q := hsub ⟨ha, Sym2.mem_mk_right _ _⟩
     obtain ⟨z', hz', -, -, -, hall, -⟩ := head_branch_edge hc
@@ -173,7 +171,7 @@ private theorem exists_track_to_w :
   have hc3 : CyclicallyThreeConnected H :=
     ⟨m, J, hc.ctx.ready.isKConnected, hc.ctx.ready.isSubdivision⟩
   have hS : ConnectedSet H ({x : Fin n | x ∈ q}ᶜ) :=
-    connectedSet_compl_of_isBranch hc3 hc.branch h2q
+    branch_complement_connected hc3 hc.branch h2q
   have hwq : w ∉ q := w_not_mem_branch hc
   obtain ⟨a', ha', w', hw', Pt, hPt, hPtS, -, -⟩ :=
     exists_track_meeting_sets_only_at_ends H ({x : Fin n | x ∈ q}ᶜ) {a} {w} hS ⟨a, rfl⟩ ⟨w, rfl⟩
@@ -279,8 +277,8 @@ theorem CommonNeighbourCase.exists_path_from_star_w :
   refine ⟨([r₁] ++ trackRung φ W hW.1).reverse, lastRungVertex φ W hW.1 h2,
     isPathFrom_reverse hT0, ?_, ?_, lastRungVertex_mem_star (StarStarContext.star_eq hc.ctx) hW h2,
     ?_, ?_, ?_, ?_⟩
-  · have hlen : (trackRung φ W hW.1).length = trackLength W := trackRung_length φ W hW.1
-    simp only [List.length_reverse, List.length_append, List.length_singleton, hlen, trackLength]
+  · have hlen : (trackRung φ W hW.1).length = pathLength W := trackRung_length φ W hW.1
+    simp only [List.length_reverse, List.length_append, List.length_singleton, hlen, pathLength]
     omega
   · intro x hx
     rw [List.mem_reverse, List.mem_append, List.mem_singleton] at hx

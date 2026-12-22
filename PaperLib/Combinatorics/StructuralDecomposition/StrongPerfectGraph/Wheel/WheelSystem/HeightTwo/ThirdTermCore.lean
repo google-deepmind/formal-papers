@@ -9,15 +9,14 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.ReflectionAntihole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TriangleReflection
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.HoleAntiholeMeet
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.ThirdTermLeap
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Two steps for the third term
@@ -29,7 +28,6 @@ combines a wheel and a leap to reach a contradiction.
 ## Main results
 
 * `adj_first_term_of_reflection`: `x₀` is adjacent to `f`
-* `false_of_third_term_adj_first`: the contradiction
 
 ## References
 
@@ -103,22 +101,22 @@ private theorem false_of_reflection_meets_rim [Finite V] {G : SimpleGraph V} (hF
     rw [hlast2] at h12
     have hmA := hPint (P[1]'(by omega))
       (getElem_mem_interior hP.1 (by omega) (by omega) (by omega))
-    refine not_vertexComplete_of_mem_wheelSystemA (P[1]'(by omega)) (hAA1 hmA) ?_
-    rw [wheelSystemX_one_eq_pair]
+    refine wheelSystemA_no_complete (hAA1 hmA) ?_
+    rw [wheelSystemX_one]
     rintro w (rfl | rfl)
     · exact h01.symm
     · exact h12
-  have hClong : 4 < holeLength (z :: P) := by
-    simp only [holeLength, List.length_cons]; omega
-  have hDlong : 4 < holeLength D := by simp [D, holeLength]
+  have hClong : 4 < (z :: P).length := by
+    simp only [List.length_cons]; omega
+  have hDlong : 4 < D.length := by simp [D]
   have hncard := ncard_hole_inter_antihole_le_two G hF6 (z :: P) D hC hClong hD hDlong
   have hsub : ({z, x 0, x 1} : Set V) ⊆ {w : V | w ∈ z :: P} ∩ {w : V | w ∈ D} := by
     intro w hw
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hw
     rcases hw with rfl | rfl | rfl
     · exact ⟨List.mem_cons_self, firstMemD _ hzFirst⟩
-    · exact ⟨List.mem_cons_of_mem z (mem_of_head?_eq_some hP.2.1), firstMemD (x 0) hx0First⟩
-    · exact ⟨List.mem_cons_of_mem z (mem_of_getLast?_eq_some hP.2.2), hx1D⟩
+    · exact ⟨List.mem_cons_of_mem z (List.mem_of_mem_head? hP.2.1), firstMemD (x 0) hx0First⟩
+    · exact ⟨List.mem_cons_of_mem z (List.mem_of_mem_getLast? hP.2.2), hx1D⟩
   have hthree : ({z, x 0, x 1} : Set V).ncard = 3 :=
     Set.ncard_eq_three.mpr ⟨z, x 0, x 1, (hxne 0 (by omega)).symm, (hxne 1 (by omega)).symm,
       hxij 0 (by omega) 1 (by omega) (by omega), rfl⟩
@@ -193,11 +191,11 @@ theorem adj_first_term_of_reflection [Finite V] (G : SimpleGraph V) (hG : InF7 G
   have ⟨hF6, _⟩ := hG
   have ⟨hAA1, _, _, _, _, _, _⟩ := id hA
   have hzx : ∀ i ≤ 2, G.Adj z (x i) := hws.adj
-  have hzA : ∀ a ∈ A, ¬ G.Adj z a := fun a ha => wheelSystemA_no_z a (hAA1 ha)
+  have hzA : ∀ a ∈ A, ¬ G.Adj z a := fun a ha => wheelSystemA_no_nbr (hAA1 ha)
   have hznotA : z ∉ A := by
     intro hzAmem
-    refine not_vertexComplete_of_mem_wheelSystemA z (hAA1 hzAmem) ?_
-    rw [wheelSystemX_one_eq_pair]
+    refine wheelSystemA_no_complete (hAA1 hzAmem) ?_
+    rw [wheelSystemX_one]
     rintro w (rfl | rfl)
     · exact hzx 0 (by omega)
     · exact hzx 1 (by omega)
@@ -205,7 +203,7 @@ theorem adj_first_term_of_reflection [Finite V] (G : SimpleGraph V) (hG : InF7 G
   have hx21 : ¬ G.Adj (x 2) (x 1) := by
     intro hx21
     refine hws.not_vertexComplete 2 (by omega) (by omega) ?_
-    rw [show 2 - 1 = 1 by omega, wheelSystemX_one_eq_pair]
+    rw [show 2 - 1 = 1 by omega, wheelSystemX_one]
     rintro w (rfl | rfl)
     · exact hx20
     · exact hx21
@@ -248,43 +246,5 @@ theorem adj_first_term_of_reflection [Finite V] (G : SimpleGraph V) (hG : InF7 G
   · obtain ⟨a₀, a₁, a₂, b₀, b₁, b₂, hTeq, hBsub, hreff⟩ := href
     exact false_of_reflection_meets_rim hF6 hws hAA1 hP hPint hPlen hzA hznotA hTeq hBsub hreff
   · exact hnoTwo htwo
-
-/-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system for the frame `(z, A₀)`, and let `Y`
-satisfy the hypotheses of the height-two theorem. Assume the theorem holds for every smaller hub,
-also inside induced subgraphs. Let `y ∈ Y` be adjacent to `z` with `Y₀ = Y \ {y}` empty or
-anticonnected, and let `A ⊆ A₁` be a good set of minimum size. Suppose the conclusion of the theorem
-fails for `Y`. Let `P` be a path from `x₀` to `x₁` with interior in `A` and at least three vertices,
-such that `x₂` is `Y₀`-complete or `z-P` is the rim of a wheel with hub `Y₀` with two `Y₀`-complete
-interior vertices. Let `f ∉ P` be the only neighbour of `x₂` in `A`, with `A \ {f}` connected.
-Suppose `x₂` is adjacent to `x₀` and `y` but not to `x₁`, `x₀` is adjacent to `f` but `x₁` is not,
-and `x₂` is not `Y₀`-complete. Then we get a contradiction. -/
-theorem false_of_third_term_adj_first [Finite V] (G : SimpleGraph V) (hG : InF7 G) (z : V) (A₀ :
-    Set V)
-    (hframe : IsFrame G z A₀) (x : ℕ → V) (hws : IsWheelSystem G z A₀ x 2)
-    (Y : Set V) (hHyp : HeightTwoHypothesis G z A₀ x Y)
-    (ih : (∀ Y' : Set V, Y'.ncard < Y.ncard → HeightTwoHypothesis G z A₀ x Y' → HeightTwoConclusion
-        G z A₀ x Y') ∧
-      HeightTwoInduction G Y.ncard)
-    (y : V) (hyY : y ∈ Y) (hyz : G.Adj y z)
-    (hY0 : Y \ {y} = ∅ ∨ AnticonnectedSet G (Y \ {y}))
-    (A : Set V) (hA : IsGoodSet G z A₀ x Y y A)
-    (hAmin : ∀ B : Set V, IsGoodSet G z A₀ x Y y B → A.ncard ≤ B.ncard)
-    (hcex : ¬ HeightTwoConclusion G z A₀ x Y)
-    (P : List V) (hP : IsPathFrom G P (x 0) (x 1))
-    (hPint : ∀ w ∈ interior P, w ∈ A) (hPlen : 3 ≤ P.length)
-    (hchoice : VertexComplete G (x 2) (Y \ {y}) ∨
-      (IsWheel G (z :: P) (Y \ {y}) ∧
-        ∃ c ∈ interior P, ∃ d ∈ interior P, c ≠ d ∧
-          VertexComplete G c (Y \ {y}) ∧ VertexComplete G d (Y \ {y})))
-    (f : V) (hfA : f ∈ A) (hfC : f ∉ P)
-    (hfadj : G.Adj (x 2) f) (hfuniq : ∀ a ∈ A, G.Adj (x 2) a → a = f)
-    (hx21 : ¬ G.Adj (x 2) (x 1))
-    (h0f : G.Adj (x 0) f)
-    (h2y : G.Adj (x 2) y) (h2Y0 : ¬ VertexComplete G (x 2) (Y \ {y})) :
-    False :=
-  open scoped Classical in
-  false_of_third_term_adj_first_and_y G hG z A₀ hframe x hws Y hHyp ih y hyY hyz hY0 A hA
-    hAmin hcex P hP hPint hPlen hchoice f hfA hfC hfadj hfuniq hx21
-    h0f h2y h2Y0
 
 end PaperLib.PerfectGraph

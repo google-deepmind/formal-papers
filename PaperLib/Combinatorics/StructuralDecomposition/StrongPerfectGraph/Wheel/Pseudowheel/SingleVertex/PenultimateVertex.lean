@@ -12,7 +12,7 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.PenultimateVertex.NotAdjacent
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.PenultimateVertex.AntipathNeighbour
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.Attachment.SingleVertex
 import Mathlib.Tactic.TypeStar
 
@@ -75,7 +75,7 @@ theorem exists_antipath_to_Y_with_interior_in_X
     exists_isAntipathFrom_of_anticonnected hSanti huS hy₀S
   let HitsY : ℕ → Prop := fun i => ∃ hi : i < r.length, r[i]'hi ∈ Y
   have hHit : ∃ i, HitsY i := by
-    have hy₀r : y₀ ∈ r := mem_of_getLast?_eq_some hr.2.2
+    have hy₀r : y₀ ∈ r := List.mem_of_mem_getLast? hr.2.2
     obtain ⟨i, hi, hieq⟩ := List.getElem_of_mem hy₀r
     exact ⟨i, hi, hieq ▸ hy₀Y⟩
   let k : ℕ := Nat.find hHit
@@ -101,7 +101,7 @@ theorem exists_antipath_to_Y_with_interior_in_X
   have hqint : ∀ w ∈ interior q, w ∈ X := by
     intro w hw
     obtain ⟨i, hi, hi0, hik, hiw⟩ :=
-      (mem_interior_slice_iff hr.1 hkpos hk).mp (by simpa [q] using hw)
+      (mem_interior_slice_iff _ (le_of_lt hkpos) hk).mp (by simpa [q] using hw)
     have hnotY : r[i]'hi ∉ Y := by
       intro hiY
       exact (Nat.find_min hHit hik) ⟨hi, hiY⟩
@@ -176,7 +176,7 @@ theorem penultimate_not_complete [Finite V] (G : SimpleGraph V) (hG : InF7 G)
     ¬ VertexComplete G pn1 X := by
   obtain ⟨q, hq, hqint⟩ :=
     exists_antipath_interior_in hXa (hXP pₙ
-      (mem_of_getLast?_eq_some hlast)) hyX hpₙmiss hymiss
+      (List.mem_of_mem_getLast? hlast)) hyX hpₙmiss hymiss
   have hends : pₙ ≠ y := hpₙy.ne
   have hqpos : 0 < pathLength q :=
     positive_pathLength_of_distinct_ends hq hends
@@ -193,7 +193,7 @@ theorem penultimate_not_complete [Finite V] (G : SimpleGraph V) (hG : InF7 G)
   have hx₁ : (interior q).head? = some x₁ :=
     List.head?_eq_some_head hintne
   have hx₁int : x₁ ∈ interior q := List.head_mem hintne
-  have hnotadj := not_adj_penultimate_of_antipath G hG p p₁ pn1 pₙ hp
+  have hnotadj := not_adj_penultimate_first_interior G hG p p₁ pn1 pₙ hp
     hlen hhead hlast hlast1 X Y hXP hYP hYa hp₁X hYuniq
     z hz hzP hzXY hznb y x₁ hy q hq hqint hx₁
   intro hpn1X
@@ -237,7 +237,7 @@ theorem penultimate_not_adj_of_two_edge_antipath [Finite V]
   have hqint : ∀ w ∈ interior [pₙ, v, y], w ∈ X := fun w hw => by
     have hwv : w = v := by simpa [interior] using hw
     exact hwv ▸ hvX
-  exact not_adj_penultimate_of_antipath G hG p p₁ pn1 pₙ hp
+  exact not_adj_penultimate_first_interior G hG p p₁ pn1 pₙ hp
     hlen hhead hlast hlast1 X Y hXP hYP hYa hp₁X hYuniq
     z hz hzP hzXY hznb y v hy [pₙ, v, y] hq hqint rfl
 

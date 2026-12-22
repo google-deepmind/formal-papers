@@ -9,8 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.HoleIndices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -23,7 +23,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.W
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.ThirdTermNonadjacent
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.ThreeNeighbourSubset.BothCases
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The last contradiction
@@ -54,8 +53,8 @@ variable {V : Type*}
 private theorem z_notMem_of_subset_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2) {A : Set V}
     (hAsub : A ⊆ wheelSystemA G z A₀ x 1) :
-    z ∉ A := fun h => not_vertexComplete_of_mem_wheelSystemA _ (hAsub h) <| by
-  rw [wheelSystemX_one_eq_pair]
+    z ∉ A := fun h => wheelSystemA_no_complete (hAsub h) <| by
+  rw [wheelSystemX_one]
   rintro w (rfl | rfl)
   · exact hws.adj 0 (by omega)
   · exact hws.adj 1 (by omega)
@@ -64,8 +63,8 @@ private theorem z_notMem_of_subset_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V}
 private theorem hub_notMem_of_subset_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y) {A : Set V}
     (hAsub : A ⊆ wheelSystemA G z A₀ x 1) {w : V} (hw : w ∈ Y) :
-    w ∉ A := fun h => not_vertexComplete_of_mem_wheelSystemA _ (hAsub h) <| by
-  rw [wheelSystemX_one_eq_pair]
+    w ∉ A := fun h => wheelSystemA_no_complete (hAsub h) <| by
+  rw [wheelSystemX_one]
   rintro v (rfl | rfl)
   · exact (hHyp.complete_x0 w hw).symm
   · exact (hHyp.complete_x1 w hw).symm
@@ -96,7 +95,7 @@ private theorem catches_y_z_x1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : �
     rcases hwF with hwA | hw2 <;> rcases hwT with h | h | h
     · exact hub_notMem_of_subset_A1 hHyp hAsub hyY (h ▸ hwA)
     · exact z_notMem_of_subset_A1 hws hAsub (h ▸ hwA)
-    · exact wheelSystemA_no_z _ (hAsub (h ▸ hwA)) (hzx 1 (by omega))
+    · exact wheelSystemA_no_nbr (hAsub (h ▸ hwA)) (hzx 1 (by omega))
     · exact hyx2 (h.symm.trans (Set.mem_singleton_iff.mp hw2))
     · exact (hzx 2 (by omega)).ne (h.symm.trans (Set.mem_singleton_iff.mp hw2))
     · have := hws.inj 2 (by omega) 1 (by omega) ((Set.mem_singleton_iff.mp hw2).symm.trans h)
@@ -119,8 +118,8 @@ private theorem adj_y_f1_of_triangle_catch [Finite V] {G : SimpleGraph V} (hG : 
     (hf₁uniq : ∀ a ∈ A, G.Adj (x 1) a → a = f₁) (hff₁ : f ≠ f₁)
     (hx2x1 : ¬ G.Adj (x 2) (x 1)) (hx2ny : ¬ G.Adj (x 2) y) : G.Adj y f₁ := by
   classical
-  have hzAdjA : ∀ w ∈ A, ¬ G.Adj z w := fun w hw => wheelSystemA_no_z _ (hA.1 hw)
-  have hx2A : x 2 ∉ A := fun h => wheelSystemA_no_z _ (hA.1 h) (hws.adj 2 (by omega))
+  have hzAdjA : ∀ w ∈ A, ¬ G.Adj z w := fun w hw => wheelSystemA_no_nbr (hA.1 hw)
+  have hx2A : x 2 ∉ A := fun h => wheelSystemA_no_nbr (hA.1 h) (hws.adj 2 (by omega))
   by_contra hyf₁
   let T : Set V := {y, z, x 1}
   obtain ⟨htri, hcatch⟩ := catches_y_z_x1 hws hHyp hyY hyz hA hfA hfadj hf₁A hf₁adj
@@ -201,8 +200,8 @@ private theorem completeEdges_eq_singleton_of_interior_in_Q {G : SimpleGraph V} 
     · exact (h12 i hilast hadj).elim
     · rw [← hQlast]; congr 1; omega
   have hx0nf₁ : ¬ G.Adj (x 0) f₁ := fun h =>
-      not_vertexComplete_of_mem_wheelSystemA _ (hAsub hf₁A) <| by
-    rw [wheelSystemX_one_eq_pair]
+      wheelSystemA_no_complete (hAsub hf₁A) <| by
+    rw [wheelSystemX_one]
     rintro w (rfl | rfl)
     · exact h.symm
     · exact hf₁adj.symm
@@ -229,12 +228,12 @@ private theorem completeEdges_eq_singleton_of_interior_in_Q {G : SimpleGraph V} 
         have hadj := path_adj_succ hP.1 (show P.length - 2 + 1 < P.length by omega)
         have hlast : P[P.length - 1]'(by omega) = x 1 :=
           getElem_last_of_getLast? hP.2.2 (by omega)
-        rw [getElem_congr_idx P (a := P.length - 2 + 1) (b := P.length - 1)
-          (by omega) (by omega) (by omega), hlast] at hadj
+        rw [getElem_eq_of_index_eq (a := P.length - 2 + 1)
+            (b := P.length - 1) P (by omega) (by omega) (by omega), hlast] at hadj
         exact hadj.symm
       rw [← hf₁uniq p (hPint p hpI) hpAdj]
       exact interior_subset hpI
-    exact ⟨x 1, mem_of_getLast?_eq_some hP.2.2, f₁, hf₁P, rfl, hf₁adj,
+    exact ⟨x 1, List.mem_of_mem_getLast? hP.2.2, f₁, hf₁P, rfl, hf₁adj,
       fun w hw => by rw [Set.mem_singleton_iff.mp hw]; exact hHyp.complete_x1 y hyY,
       fun w hw => by rw [Set.mem_singleton_iff.mp hw]; exact hyf₁.symm⟩
 
@@ -268,8 +267,8 @@ private theorem not_adj_x0_hole_path [Finite V] {G : SimpleGraph V} (hG : InF7 G
     eq_of_connected_subset_with_three_neighbours G hG z A₀ hframe x hws Y hHyp ih y hyY
       hyz hY0 A hA hAmin hcex {w : V | w ∈ Q} (fun w hw => hQA w hw)
       (connectedSet_setOf_mem_of_isPathList hQ.1)
-      ⟨q, hqQ, hx0q⟩ ⟨f₁, mem_of_getLast?_eq_some hQ.2.2, hf₁adj⟩
-      ⟨f, mem_of_head?_eq_some hQ.2.1, hfadj⟩
+      ⟨q, hqQ, hx0q⟩ ⟨f₁, List.mem_of_mem_getLast? hQ.2.2, hf₁adj⟩
+      ⟨f, List.mem_of_mem_head? hQ.2.1, hfadj⟩
   have hIntQ : ∀ w ∈ interior P, w ∈ Q := fun w hw => by
     have : w ∈ {w : V | w ∈ Q} := by rw [hFQeq]; exact hPint w hw
     exact this
@@ -284,7 +283,7 @@ private theorem not_adj_x0_hole_path [Finite V] {G : SimpleGraph V} (hG : InF7 G
       (hPint z ((mem_interior_iff_of_pathFrom hP).mpr ⟨hzP, hz0, hz1⟩))
   have hC : IsHoleList G (z :: P) := isHoleList_of_path_add_vertex hP
     (by have := pathLength.eq_1 P; omega) (hws.adj 0 (by omega)) (hws.adj 1 (by omega)) hzP
-    (fun w hw => wheelSystemA_no_z _ (hA.1 (hPint w hw)))
+    (fun w hw => wheelSystemA_no_nbr (hA.1 (hPint w hw)))
   have hCY : ∀ w ∈ z :: P, w ∉ ({y} : Set V) := fun w hw hwy => by
     rw [Set.mem_singleton_iff.mp hwy] at hw
     rcases List.mem_cons.mp hw with h | h
@@ -292,14 +291,14 @@ private theorem not_adj_x0_hole_path [Finite V] {G : SimpleGraph V} (hG : InF7 G
     · exact hub_notMem_of_subset_A1 hHyp hA.1 hyY
         (hPint y ((mem_interior_iff_of_pathFrom hP).mpr ⟨h, hyx0, hyx1⟩))
   have hsingleAnti : AnticonnectedSet G ({y} : Set V) := fun a b =>
-    Subtype.ext (a.2.trans b.2.symm) ▸ SimpleGraph.Reachable.refl a
+    Subtype.ext (a.property.trans b.property.symm) ▸ SimpleGraph.Reachable.refl a
   have hpre : P <+: (z :: P).rotate 1 := by
     rw [show (z :: P).rotate 1 = P ++ [z] by simp only [List.rotate_cons_succ, List.rotate_zero]]
     exact ⟨[z], rfl⟩
   have hevenP : Even (pathLength P) := by
     obtain ⟨m, hm⟩ := hBerge.even_of_isHoleList hC
     refine ⟨m - 1, ?_⟩
-    rw [pathLength.eq_1]; simp only [holeLength, List.length_cons] at hm; omega
+    rw [pathLength.eq_1]; simp only [List.length_cons] at hm; omega
   rcases (completeEdge_parity G hBerge ({y} : Set V) hsingleAnti (z :: P) hCY).1 P (x 0) (x 1)
       (Or.inr ⟨hC, 1, hpre⟩) hP
       (fun w hw => by rw [Set.mem_singleton_iff.mp hw]; exact hYx0 y hyY)
@@ -322,7 +321,7 @@ private theorem anticonnected_Y0_insert_z_and_nonadj {G : SimpleGraph V} {z : V}
     rw [Set.not_nonempty_iff_eq_empty] at h
     exact hznotY0 fun w hw => absurd (h ▸ hw) (Set.notMem_empty w)
   have hY0anti : AnticonnectedSet G (Y \ {y}) :=
-    hY0.resolve_left (Set.nonempty_iff_ne_empty.mp hY0ne)
+    hY0.resolve_left (Set.ne_empty_iff_nonempty.mpr hY0ne)
   have hzNon : ∃ w ∈ Y \ {y}, ¬ G.Adj z w := by
     by_contra h; exact hznotY0 fun w hw => by by_contra hadj; exact h ⟨w, hw, hadj⟩
   refine ⟨?_, ?_⟩
@@ -341,7 +340,7 @@ private theorem anticonnected_Y0_insert_z_and_nonadj {G : SimpleGraph V} {z : V}
           intro ha _
           have he : Gᶜ.Adj y (c : V) := by rw [← ha]; exact hac
           simp only [SimpleGraph.compl_adj] at he
-          exact ⟨c, ⟨c.2, fun h => he.1 h.symm⟩, he.2⟩
+          exact ⟨c, ⟨c.property, fun h => he.1 h.symm⟩, he.2⟩
     exact first _ _ walk rfl hw.2
 
 /-- Extending `Q` by `x 2` in front and `y, x 0` at the back yields an induced odd path of length
@@ -369,9 +368,9 @@ private theorem isPathFrom_x2_Q_y_x0 {G : SimpleGraph V} (hBerge : IsBerge G)
       refine hff₁ ?_
       have hQ0 : Q[0]'hQpos = f := getElem_zero_of_head? hQ.2.1 hQpos
       rw [← hQ0, ← hQlast]
-      exact getElem_congr_idx Q hQpos (by omega) (by omega)
+      exact getElem_eq_of_index_eq Q (by omega) hQpos (by omega)
     obtain ⟨m, hm⟩ := heven
-    simp only [holeLength, List.length_cons, List.length_append, List.length_nil] at hm
+    simp only [List.length_cons, List.length_append, List.length_nil] at hm
     omega
   have hyQother : ∀ w ∈ Q, w ≠ f₁ → ¬ G.Adj y w := fun w hwQ hwne hadj => by
     obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hwQ
@@ -381,7 +380,7 @@ private theorem isPathFrom_x2_Q_y_x0 {G : SimpleGraph V} (hBerge : IsBerge G)
   have hQy : IsPathFrom G (Q ++ [y]) f y :=
     isPathFrom_concat hQ hyf₁ (fun h => hub_notMem_of_subset_A1 hHyp hAsub hyY (hQA y h)) hyQother
   have hx2Qy : x 2 ∉ Q ++ [y] := fun h => (List.mem_append.mp h).elim
-    (fun h1 => wheelSystemA_no_z _ (hAsub (hQA _ h1)) (hws.adj 2 (by omega)))
+    (fun h1 => wheelSystemA_no_nbr (hAsub (hQA _ h1)) (hws.adj 2 (by omega)))
     (fun h2 => hyx2 (List.mem_singleton.mp h2).symm)
   have hx2other : ∀ w ∈ Q ++ [y], w ≠ f → ¬ G.Adj (x 2) w := fun w hw hwf hadj =>
     (List.mem_append.mp hw).elim (fun h1 => hwf (hfuniq w (hQA w h1) hadj))
@@ -392,7 +391,7 @@ private theorem isPathFrom_x2_Q_y_x0 {G : SimpleGraph V} (hBerge : IsBerge G)
     rcases List.mem_cons.mp h with h | h
     · have := hws.inj 2 (by omega) 0 (by omega) h.symm; omega
     rcases List.mem_append.mp h with h | h
-    · exact wheelSystemA_no_z _ (hAsub (hQA _ h)) (hws.adj 0 (by omega))
+    · exact wheelSystemA_no_nbr (hAsub (hQA _ h)) (hws.adj 0 (by omega))
     · exact hyx0 (List.mem_singleton.mp h).symm
   have hx0other : ∀ w ∈ x 2 :: (Q ++ [y]), w ≠ y → ¬ G.Adj (x 0) w := fun w hw hwy hadj => by
     rcases List.mem_cons.mp hw with hw | hw
@@ -403,7 +402,7 @@ private theorem isPathFrom_x2_Q_y_x0 {G : SimpleGraph V} (hBerge : IsBerge G)
   have hT := isPathFrom_concat hT0 (hHyp.complete_x0 y hyY) hx0T0 hx0other
   refine ⟨hT, hQlen, ?_⟩
   obtain ⟨m, hm⟩ := heven
-  simp only [holeLength, pathLength, List.length_cons, List.length_append, List.length_nil] at hm ⊢
+  simp only [pathLength, List.length_cons, List.length_append, List.length_nil] at hm ⊢
   exact ⟨m - 1, by omega⟩
 
 /-- The odd path `(x 2 :: (Q ++ [y])) ++ [x 0]` of length at least `5` with ends complete to
@@ -458,7 +457,7 @@ private theorem false_of_odd_path_to_x0 [Finite V] {G : SimpleGraph V} (hInF5 : 
     intro w hw hwc
     rcases hTmem w hw with h | h | h | h
     · exact Or.inl h
-    · exact (wheelSystemA_no_z _ (hAsub (hQA w h)) (hwc z (Or.inr rfl)).symm).elim
+    · exact (wheelSystemA_no_nbr (hAsub (hQA w h)) (hwc z (Or.inr rfl)).symm).elim
     · obtain ⟨v, hvY0, hyv⟩ := hyNon; exact absurd (h ▸ hwc v (Or.inl hvY0)) hyv
     · exact Or.inr h
   rcases complete_edge_or_short_of_odd_path G hInF5 ((x 2 :: (Q ++ [y])) ++ [x 0]) (x 2) (x 0)

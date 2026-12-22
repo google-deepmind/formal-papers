@@ -9,11 +9,12 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.RightSequence.OptimalTrajectoryData
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathPrepend
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.RightSequence.RightSequenceFacts
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.SelectedRungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.OddRungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteVertexNeighbour
 import Mathlib.Tactic.TypeStar
@@ -56,10 +57,10 @@ private theorem extended_rung_path {G : SimpleGraph V} {A C B : Set V}
   classical
   have ha₀p : a₀ ∉ p := by
     intro ha₀mem
-    exact hLS.notMem (rung_mem_strip hr a₀ ha₀mem)
+    exact hLS.notMem (IsRungOfStrip.mem_strip hr a₀ ha₀mem)
   have hleftEdges : ∀ y ∈ p, (G.Adj a₀ y ↔ y = a) := by
     intro y hy
-    have hyS := rung_mem_strip hr y hy
+    have hyS := IsRungOfStrip.mem_strip hr y hy
     constructor
     · intro hadj
       rcases hyS with (hyA | hyB) | hyC
@@ -70,10 +71,10 @@ private theorem extended_rung_path {G : SimpleGraph V} {A C B : Set V}
       subst y
       exact hLS.complete a hr.left_mem
   have hfirst : IsPathFrom G (a₀ :: p) a₀ b :=
-    isPathFrom_cons_of_adj_iff_head hr.isPathFrom ha₀p hleftEdges
+    isPathFrom_cons_of_unique_adj hr.isPathFrom ha₀p hleftEdges
   have hb₀p : b₀ ∉ p := by
     intro hb₀mem
-    exact hRS.notMem (rung_mem_strip hr b₀ hb₀mem)
+    exact hRS.notMem (IsRungOfStrip.mem_strip hr b₀ hb₀mem)
   have hdisj : ∀ y ∈ a₀ :: p, y ∉ [b₀] := by
     intro y hy
     simp only [List.mem_singleton]
@@ -91,7 +92,7 @@ private theorem extended_rung_path {G : SimpleGraph V} {A C B : Set V}
       rcases List.mem_cons.mp hy with hya₀ | hyp
       · subst y
         exact absurd hadj ha₀b₀_non
-      · have hyS := rung_mem_strip hr y hyp
+      · have hyS := IsRungOfStrip.mem_strip hr y hyp
         refine ⟨?_, rfl⟩
         rcases hyS with (hyA | hyB) | hyC
         · exact absurd hadj.symm (hRS.anticomplete y (Or.inl hyA))
@@ -134,13 +135,13 @@ private theorem extended_rung_misses_and_no_complete_edge
     simp only [List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at hzP
     rcases hzP with rfl | hzP | rfl
     · exact G.irrefl (ha₀T z hzT)
-    · exact hTout z hzT (rung_mem_strip hP z hzP)
+    · exact hTout z hzT (IsRungOfStrip.mem_strip hP z hzP)
     · exact G.irrefl (hb₀T z hzT)
   have hRungNotComplete : ∀ z ∈ P, ¬ VertexComplete G z T := by
     intro z hzP hzC
     have hzr : G.Adj z d.r := hzC d.r (by simp [T])
     have hzl : G.Adj z d.last := hzC d.last (List.mem_cons_of_mem d.r hlastMem)
-    rcases rung_mem_strip hP z hzP with (hzA | hzB) | hzCmem
+    rcases IsRungOfStrip.mem_strip hP z hzP with (hzA | hzB) | hzCmem
     · exact hlast.anticomplete z (Or.inl hzA) hzl.symm
     · exact hrLeft.anticomplete z (Or.inl hzB) hzr.symm
     · exact hrLeft.anticomplete z (Or.inr hzCmem) hzr.symm
@@ -190,7 +191,7 @@ theorem no_trajectory_complete_interior [Finite V]
   have hlastMem : d.last ∈ d.w := by
     have hc' : d.w.getLast? = some d.last := by
       simpa [List.getLast?_cons_of_ne_nil hwne] using d.trajectory_antipath.2.2
-    exact mem_of_getLast?_eq_some hc'
+    exact List.mem_of_mem_getLast? hc'
   let T : Set V := {z : V | z ∈ d.r :: d.w}
   have hTanti : AnticonnectedSet G T :=
     anticonnectedSet_setOf_mem_of_isAntipathList d.trajectory_antipath.1
@@ -240,6 +241,6 @@ theorem no_trajectory_complete_interior [Finite V]
     · exact absurd h hza
     · exact hzP
     · exact absurd h hzb
-  exact hban₀.interior_anticomplete hvint (rung_mem_strip hP z hzP) hvz
+  exact hban₀.interior_anticomplete hvint (IsRungOfStrip.mem_strip hP z hzP) hvz
 
 end PaperLib.PerfectGraph

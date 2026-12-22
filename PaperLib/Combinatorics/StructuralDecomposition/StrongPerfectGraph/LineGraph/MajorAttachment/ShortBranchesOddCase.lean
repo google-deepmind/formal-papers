@@ -71,13 +71,13 @@ private theorem adj_and_noncomplete_to_third_end {V : Type*} {G : SimpleGraph V}
     (hXX₂ : Disjoint (completeEdges G H K φ Y) (extraEdges G H K φ Y y₂))
     (hbb₃A : H.Adj b b₃) (hbbi : H.Adj b bi) (hbibr : bi ≠ b₃) (hxibr : xi ≠ b₃)
     (hfeq : f = s(bi, xi)) (hfX : f ∈ completeEdges G H K φ Y)
-    (hg₁ : g₁ ∈ incidentEdges H b₃ ∧ g₁ ∈ extraEdges G H K φ Y y₁)
-    (hg₂ : g₂ ∈ incidentEdges H b₃ ∧ g₂ ∈ extraEdges G H K φ Y y₂) :
+    (hg₁ : g₁ ∈ H.incidenceSet b₃ ∧ g₁ ∈ extraEdges G H K φ Y y₁)
+    (hg₂ : g₂ ∈ H.incidenceSet b₃ ∧ g₂ ∈ extraEdges G H K φ Y y₂) :
     H.Adj xi b₃ ∧ s(xi, b₃) ∉ completeEdges G H K φ Y := by
   have hg₁g₂ : MeetEdges g₁ g₂ := fun hdisj => hdisj b₃ ⟨hg₁.1.2, hg₂.1.2⟩
   have hm := complete_edge_meets_extra_pair_of_odd_antipath G hG H K φ Y hYmajor y₁ y₂ Q hQ hQY
     hy hQodd g₁ g₂ f hg₁.2 hg₂.2 hg₁g₂ hfX
-  have finish : ∀ (g : Sym2 (Fin n)), g ∈ incidentEdges H b₃ →
+  have finish : ∀ (g : Sym2 (Fin n)), g ∈ H.incidenceSet b₃ →
       g ∉ completeEdges G H K φ Y → MeetEdges f g →
       H.Adj xi b₃ ∧ s(xi, b₃) ∉ completeEdges G H K φ Y := fun g hginc hgnotX hmeet => by
     obtain ⟨w, hwf, hwg⟩ := exists_common_end hmeet
@@ -113,8 +113,8 @@ theorem shortBranchConfiguration_of_odd
     (f₁ f₂ f₃ : Sym2 (Fin n))
     (hf : BranchEndEdgeChoice G H K φ Y B₁ B₂ B₃ b₁ b₂ b₃ f₁ f₂ f₃)
     (htriad₃ : Triad G H K φ Y b₃)
-    (hB₁ : trackLength B₁ = 1) (hB₂ : trackLength B₂ = 1)
-    (hB₃ : trackLength B₃ = 1) :
+    (hB₁ : pathLength B₁ = 1) (hB₂ : pathLength B₂ = 1)
+    (hB₃ : pathLength B₃ = 1) :
     ∃ x₁ x₂ : Fin n, ShortBranchConfiguration G H K φ Y b₁ b₂ b₃ x₁ x₂ f₁ f₂ := by
   classical
   obtain ⟨-, -, -, -, -, -, -, hbb₁, hbb₂, -, hb₁b₂, hb₁b₃, hb₂b₃⟩ :=
@@ -184,8 +184,8 @@ theorem majorAttachmentOutcome_of_short_branches
     (hf : BranchEndEdgeChoice G H K φ Y B₁ B₂ B₃ b₁ b₂ b₃ f₁ f₂ f₃)
     (htriad : Triad G H K φ Y b)
     (htriad₃ : Triad G H K φ Y b₃)
-    (hB₁ : trackLength B₁ = 1) (hB₂ : trackLength B₂ = 1)
-    (hB₃ : trackLength B₃ = 1)
+    (hB₁ : pathLength B₁ = 1) (hB₂ : pathLength B₂ = 1)
+    (hB₃ : pathLength B₃ = 1)
     (hskeleton : ∃ x₁ x₂ : Fin n,
       ShortBranchConfiguration G H K φ Y b₁ b₂ b₃ x₁ x₂ f₁ f₂) :
     Nonempty (J ≃g completeBipartiteGraph (Fin 3) (Fin 3)) ∧

@@ -115,7 +115,7 @@ theorem no_odd_path_closer {G : SimpleGraph V} (hG : IsBerge G)
   obtain ⟨ko, hko⟩ := hodd
   obtain ⟨ke, hke⟩ := heven
   rw [pathLength.eq_1] at hko
-  simp only [holeLength, List.length_append, List.length_singleton] at hke
+  simp only [List.length_append, List.length_singleton] at hke
   omega
 
 /-- Let the staircase `(A, C, B)` with banister `a₀-R₀-b₀` be strongly maximal, let `x` be a

@@ -11,7 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddCompleteEdges.BlockData
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddCompleteEdges.Symmetry
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.PenultimateVertex.NotAdjacent
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.PenultimateVertex.AntipathNeighbour
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -88,9 +88,9 @@ theorem second_not_adj_missed [Finite V] (hG : InF7 G) (s : FirstMissBlocks c)
   have hpnNotY : ¬ VertexComplete G c.core.p₁ c.Y := by
     intro hc
     have he := (c.core.vertexComplete_Y_iff c.core.p₁
-      (mem_of_head?_eq_some c.core.isPathFrom.head?_eq)).mp hc
+      (List.mem_of_mem_head? c.core.isPathFrom.head?_eq)).mp hc
     exact (isPathFrom_ends_ne c.core.isPathFrom (Nat.le_of_lt c.core.one_lt_pathLength)) he
-  exact not_adj_penultimate_of_antipath G hG
+  exact not_adj_penultimate_first_interior G hG
     cs.core.p cs.core.p₁ (c.core.p[1]'h1) cs.core.pₙ cs.core.isPathFrom.isPathList
     cs.core.one_lt_pathLength cs.core.isPathFrom.head?_eq cs.core.isPathFrom.getLast?_eq hlast1
     cs.X cs.Y cs.core.notMem_X cs.core.notMem_Y cs.anticonnectedSet_Y cs.core.vertexComplete_p₁

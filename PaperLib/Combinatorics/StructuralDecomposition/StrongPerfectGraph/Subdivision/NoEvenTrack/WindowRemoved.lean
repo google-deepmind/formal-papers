@@ -8,13 +8,13 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
 public import Mathlib.Order.CompletePartialOrder
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.WindowEdgeStructure
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Removing the interior of a window
@@ -48,7 +48,7 @@ namespace PaperLib.PerfectGraph
 variable {W : Type*}
 
 /-- The vertices that remain when the interior of `C` is removed. -/
-@[expose] def trackExterior (C : List W) : Set W := {v | v ∉ trackInterior C}
+@[expose] def trackExterior (C : List W) : Set W := {v | v ∉ interior C}
 
 /-- The graph obtained from `H` by deleting the edges and internal vertices of `C`, on the vertex
 type `trackExterior C`. -/
@@ -66,26 +66,26 @@ theorem ends_outside {H : SimpleGraph W} {C : List W} {c₁ c₂ : W}
     exact Option.some_injective _ hClast
   constructor
   · intro h
-    obtain ⟨k, hk, hkc⟩ := (mem_trackInterior_iff C c₁).mp h
+    obtain ⟨k, hk, hkc⟩ := (mem_interior_iff_exists_getElem_succ C c₁).mp h
     have hi := hCnd.getElem_inj_iff.mp (hkc.trans hh.symm)
     omega
   · intro h
-    obtain ⟨k, hk, hkc⟩ := (mem_trackInterior_iff C c₂).mp h
+    obtain ⟨k, hk, hkc⟩ := (mem_interior_iff_exists_getElem_succ C c₂).mp h
     have hi := hCnd.getElem_inj_iff.mp (hkc.trans hl.symm)
     omega
 
 /-- Every edge at an internal vertex of the window is an edge of the window. -/
 theorem internal_incident_subset [Finite W] {H : SimpleGraph W} {B : List W} (hB : IsBranch H B)
     {i j : ℕ} (hij : i < j) (hj : j < B.length) {w : W}
-    (hw : w ∈ trackInterior (trackSlice B i j)) :
-    incidentEdges H w ⊆ trackEdges (trackSlice B i j) := by
+    (hw : w ∈ interior ((B.drop i).take (j - i + 1))) :
+    H.incidenceSet w ⊆ trackEdges ((B.drop i).take (j - i + 1)) := by
   classical
   obtain ⟨⟨_, hnd, _⟩, _, _⟩ := id hB
-  obtain ⟨k, hk, hik, hkj, hkw⟩ := (mem_trackInterior_trackSlice_iff hj (by omega)).mp hw
+  obtain ⟨k, hk, hik, hkj, hkw⟩ := (mem_interior_slice_iff _ (by omega) hj).mp hw
   intro e he
   have hk0 : 0 < k := by omega
   have hkL : k + 1 < B.length := by omega
-  have heB := incidentEdges_internal_subset hB hk0 hkL (a := e) (by rwa [hkw])
+  have heB := incidenceSet_internal_subset hB hk0 hkL (a := e) (by rwa [hkw])
   obtain ⟨l, hl, hel⟩ := heB
   have hmem : B[k]'hk ∈ s(B[l]'(by omega), B[l + 1]'hl) := by
     rw [hkw, ← hel]
@@ -94,19 +94,19 @@ theorem internal_incident_subset [Finite W] {H : SimpleGraph W} {B : List W} (hB
     rcases Sym2.mem_iff.mp hmem with h | h
     · exact Or.inl (hnd.getElem_inj_iff.mp h)
     · exact Or.inr (hnd.getElem_inj_iff.mp h)
-  have hlen := length_trackSlice B hj (le_of_lt hij)
+  have hlen := length_slice B (le_of_lt hij) hj
   have hidx1 : i + (l - i) = l := by omega
   have hidx2 : i + (l - i + 1) = l + 1 := by omega
   refine ⟨l - i, by omega, ?_⟩
-  rw [getElem_trackSlice B (by omega) (by omega), getElem_trackSlice B (by omega) (by omega),
-    getElem_eq_of_index_eq B hidx1, getElem_eq_of_index_eq B hidx2]
+  rw [getElem_slice B (by omega), getElem_slice B (by omega),
+    getElem_eq_of_index_eq B hidx1 _ _, getElem_eq_of_index_eq B hidx2 _ _]
   exact hel
 
 /-- Edges outside the window have both ends among the remaining vertices. -/
 theorem outside_edge_ends [Finite W] {H : SimpleGraph W} {B : List W} (hB : IsBranch H B)
     {i j : ℕ} (hij : i < j) (hj : j < B.length) {e : Sym2 W}
-    (he : e ∈ H.edgeSet) (heC : e ∉ trackEdges (trackSlice B i j)) :
-    ∀ w ∈ e, w ∈ trackExterior (trackSlice B i j) := by
+    (he : e ∈ H.edgeSet) (heC : e ∉ trackEdges ((B.drop i).take (j - i + 1))) :
+    ∀ w ∈ e, w ∈ trackExterior ((B.drop i).take (j - i + 1)) := by
   classical
   intro w hw hint
   exact heC (internal_incident_subset hB hij hj hint ⟨he, hw⟩)
@@ -114,7 +114,7 @@ theorem outside_edge_ends [Finite W] {H : SimpleGraph W} {B : List W} (hB : IsBr
 /-- An edge joining the two ends of the window must itself belong to the window. -/
 theorem end_edge_in_window [Finite W] {H : SimpleGraph W} (hc3 : CyclicallyThreeConnected H)
     {B : List W} (hB : IsBranch H B) {i j : ℕ} (hij : i < j) (hj : j < B.length)
-    (hadj : H.Adj B[i] B[j]) : s(B[i], B[j]) ∈ trackEdges (trackSlice B i j) := by
+    (hadj : H.Adj B[i] B[j]) : s(B[i], B[j]) ∈ trackEdges ((B.drop i).take (j - i + 1)) := by
   classical
   have hed : s(B[i], B[j]) ∈ trackEdges B := by
     by_cases hi : i = 0
@@ -122,15 +122,15 @@ theorem end_edge_in_window [Finite W] {H : SimpleGraph W} (hc3 : CyclicallyThree
       · by_cases hlen : B.length = 2
         · have hij' : j = i + 1 := by omega
           refine ⟨i, by omega, ?_⟩
-          rw [getElem_eq_of_index_eq B hij']
+          rw [getElem_eq_of_index_eq B hij' _ _]
         · obtain ⟨n, J, hJ, hsub⟩ := hc3
           obtain ⟨_, _, _, hnadj⟩ := branchEnds_ne_and_not_adj
             J hJ H hsub B B[0] B[B.length - 1] hB
-            (branch_from_ends hB (by omega)) (by unfold trackLength; omega)
+            (branch_from_ends hB (by omega)) (by unfold pathLength; omega)
           exact (hnadj (by simpa [hi, hjend] using hadj)).elim
-      · exact incidentEdges_internal_subset hB (by omega) (by omega)
+      · exact incidenceSet_internal_subset hB (by omega) (by omega)
           ⟨hadj, Sym2.mem_mk_right _ _⟩
-    · exact incidentEdges_internal_subset hB (by omega) (by omega)
+    · exact incidenceSet_internal_subset hB (by omega) (by omega)
         ⟨hadj, Sym2.mem_mk_left _ _⟩
   obtain ⟨k, hk, heq⟩ := hed
   obtain ⟨⟨_, hnd, _⟩, _, _⟩ := hB
@@ -142,21 +142,21 @@ theorem end_edge_in_window [Finite W] {H : SimpleGraph W} (hc3 : CyclicallyThree
     · have := hnd.getElem_inj_iff.mp h1
       have := hnd.getElem_inj_iff.mp h2
       omega
-  have hlen := length_trackSlice B hj (le_of_lt hij)
+  have hlen := length_slice B (le_of_lt hij) hj
   have hidx1 : i + 0 = i := by omega
   have hidx2 : i + (0 + 1) = j := by omega
   refine ⟨0, by omega, ?_⟩
-  rw [getElem_trackSlice B (by omega) (by omega), getElem_trackSlice B (by omega) (by omega),
-    getElem_eq_of_index_eq B hidx1, getElem_eq_of_index_eq B hidx2]
+  rw [getElem_slice B (by omega), getElem_slice B (by omega),
+    getElem_eq_of_index_eq B hidx1 _ _, getElem_eq_of_index_eq B hidx2 _ _]
 
 /-- The incident edges of `H'`, read as edges of `H`. -/
 theorem incident_lift_iff {H : SimpleGraph W} {C : List W} (c : trackExterior C)
     (e : Sym2 (trackExterior C)) :
-    e ∈ incidentEdges (outsideGraph H C) c ↔
-      Sym2.map Subtype.val e ∈ incidentEdges H c.val \ trackEdges C := by
+    e ∈ (outsideGraph H C).incidenceSet c ↔
+      Sym2.map Subtype.val e ∈ H.incidenceSet c.val \ trackEdges C := by
   induction e using Sym2.ind with
   | _ u v =>
-    simp only [incidentEdges, Set.mem_ofPred_eq, Set.mem_sdiff, SimpleGraph.mem_edgeSet,
+    simp only [SimpleGraph.incidenceSet, Set.mem_ofPred_eq, Set.mem_sdiff, SimpleGraph.mem_edgeSet,
       outsideGraph, SimpleGraph.induce_adj, SimpleGraph.deleteEdges_adj, Sym2.map_mk,
       Sym2.mem_iff, Subtype.ext_iff]
     tauto
@@ -192,7 +192,7 @@ of edges at `u` and at `v`. Then no vertex meets every edge of `A₁ ∪ A₂`. 
 theorem no_common_end {U : Type*} {G : SimpleGraph U} (col : G.Coloring Bool)
     {u v : U} (hnadj : ¬ G.Adj u v) (hcol : col u ≠ col v)
     {A₁ A₂ : Set (Sym2 U)} (hA₁ : A₁.Nonempty) (hA₂ : A₂.Nonempty)
-    (hsub₁ : A₁ ⊆ incidentEdges G u) (hsub₂ : A₂ ⊆ incidentEdges G v) :
+    (hsub₁ : A₁ ⊆ G.incidenceSet u) (hsub₂ : A₂ ⊆ G.incidenceSet v) :
     ¬ ∃ w, ∀ e ∈ A₁ ∪ A₂, w ∈ e := by
   rintro ⟨w, hw⟩
   obtain ⟨e₁, he₁⟩ := hA₁

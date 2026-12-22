@@ -8,9 +8,11 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.ThreeTracksPrism
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.BranchDeletion
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominanceUnderCliqueSwap
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.AppearanceTransport
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.AppearanceCliqueFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.SharedEndPrismPair
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchInterior
@@ -53,7 +55,7 @@ private theorem nset_inter_trackRung {V W : Type*} {G : SimpleGraph V} {H : Simp
   constructor
   · rintro ⟨⟨g, hg, hga, hwg⟩, hwQ⟩
     obtain ⟨e, he, heq, hwe⟩ := (mem_trackRung_iff φ hq.isTrackList).mp hwQ
-    have hef : e = g := appearance_image_injective φ he hg (hwe ▸ hwg)
+    have hef : e = g := phi_inj φ he hg (hwe ▸ hwg)
     have hae : a ∈ e := hef ▸ hga.2
     have hfst := edge_eq_firstTrackEdge hq h2 heq hae
     rw [hwe]
@@ -73,7 +75,7 @@ private theorem shared_end_prism_pair {V U W : Type*} [Finite U]
     (H : SimpleGraph W) (K : Set V) (φ : H.lineGraph ≃g G.induce K)
     (happ : IsAppearance G J H K)
     (B : List W) (c₁ c₂ : W) (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
-    (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B)
+    (hodd : Odd (pathLength B)) (hlen : 3 ≤ pathLength B)
     (t : List W) (b₂ : W) (ht : IsBranch H t) (htf : IsTrackFrom H t c₁ b₂)
     (hne : trackEdges t ≠ trackEdges B)
     (Rt : List V) (hRt : IsPathList G Rt) (hRtset : {x : V | x ∈ Rt} = rungSet G H K φ t)
@@ -133,7 +135,7 @@ theorem shared_end_swap_normalized {V U W : Type*} [Finite U]
     (H : SimpleGraph W) (K : Set V) (φ : H.lineGraph ≃g G.induce K)
     (happ : IsAppearance G J H K)
     (B : List W) (c₁ c₂ : W) (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
-    (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B)
+    (hodd : Odd (pathLength B)) (hlen : 3 ≤ pathLength B)
     (t : List W) (b₂ : W) (ht : IsBranch H t) (htf : IsTrackFrom H t c₁ b₂)
     (hne : trackEdges t ≠ trackEdges B)
     (Rt : List V) (hRt : IsPathList G Rt) (hRtset : {x : V | x ∈ Rt} = rungSet G H K φ t)
@@ -149,7 +151,7 @@ theorem shared_end_swap_normalized {V U W : Type*} [Finite U]
     SingleCliqueSwap G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂)
       ((vertexStar G H K φ c₁ \ {r}) ∪ {p}) := by
   classical
-  have hB2 : 2 ≤ B.length := by simp only [trackLength] at hlen; omega
+  have hB2 : 2 ≤ B.length := by simp only [pathLength] at hlen; omega
   set ρ₁ : V := firstRungVertex φ B hfrom.isTrackList hB2 with hρ₁def
   have hρ₁ : vertexStar G H K φ c₁ ∩ {y : V | y ∈ trackRung φ B hfrom.isTrackList} = {ρ₁} :=
     nset_inter_trackRung φ hfrom hB2
@@ -173,7 +175,7 @@ theorem shared_end_swap_normalized {V U W : Type*} [Finite U]
         rw [hρ₁]; rfl
       exact this.2
     obtain ⟨f, hf, hfB, hρf⟩ := (mem_trackRung_iff φ hfrom.isTrackList).mp hρmem
-    have hef : e = f := appearance_image_injective φ he hf
+    have hef : e = f := phi_inj φ he hf
         (by rw [← hre, hc, hρf])
     exact trackEdges_disjoint_of_ne
       hJ happ.isBipartiteSubdivision.1 hbranch hB2 ht ht2 hne e het (hef ▸ hfB)

@@ -23,7 +23,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Roussel
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.HoleCompleteEdgeCount
 import Mathlib.Tactic.Lemma
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Three complete sets and a through-path
@@ -176,8 +175,8 @@ private theorem antipath_pair (G : SimpleGraph V) (hG : InF11 G)
     · exact htZ (h ▸ hEZ x hxE)
     · exact (Set.disjoint_left.mp hYZ h) (hEZ x hxE)
   have hcross := antipath_pair_cross_adj hYZc hst hsY htY hAdec hBrev hBr3 hEZ
-  have h4 := antihole_length_of_inF11 hG _ (glue_hole hA' hE hdisj hcross (by omega))
-  simp only [holeLength, List.length_append, hElen] at h4
+  have h4 := InF11.length_eq_four hG (glue_hole hA' hE hdisj hcross (by omega))
+  simp only [List.length_append, hElen] at h4
   have hA3' : A.length = 3 := by omega
   have hy : (A[1]'(by omega)) ∈ Y :=
     hAint _ (getElem_mem_interior hA'.isPathList (by omega) le_rfl (by omega))
@@ -225,7 +224,7 @@ vertices can use: no vertex of `Y` may be adjacent to three consecutive vertices
 length `≥ 6`, so a hole cannot carry three consecutive `Y`-complete vertices. -/
 private theorem three_consecutive_absurd {G : SimpleGraph V}
     (hG : InF11 G) {Y : Set V} (hYne : Y.Nonempty) {C : List V} (hC : IsHoleList G C)
-    (hC6 : 6 ≤ holeLength C) {c₀ c₁ c₂ : V} (hpre : [c₀, c₁, c₂] <+: C)
+    (hC6 : 6 ≤ C.length) {c₀ c₁ c₂ : V} (hpre : [c₀, c₁, c₂] <+: C)
     (h0 : VertexComplete G c₀ Y) (h1 : VertexComplete G c₁ Y) (h2 : VertexComplete G c₂ Y) :
     False := by
   classical
@@ -346,9 +345,9 @@ private theorem reroute_hole_data {G : SimpleGraph V} (hBerge : IsBerge G)
     (hR0 : R[0]'hRpos = P[κ + 2]'(by omega))
     (hRlst : R[R.length - 1]'(by omega) = P[κ - 1]'(by omega)) (hx₁P : x₁ ∉ P) (hx₂P : x₂ ∉ P) :
     IsHoleList G ((P[κ]'hκlt) :: (P[κ + 1]'hκ1lt) :: R) ∧
-      6 ≤ holeLength ((P[κ]'hκlt) :: (P[κ + 1]'hκ1lt) :: R) ∧
+      6 ≤ ((P[κ]'hκlt) :: (P[κ + 1]'hκ1lt) :: R).length ∧
       IsHoleList G ((P[κ + 1]'hκ1lt) :: (P[κ]'hκlt) :: R.reverse) ∧
-      6 ≤ holeLength ((P[κ + 1]'hκ1lt) :: (P[κ]'hκlt) :: R.reverse) ∧
+      6 ≤ ((P[κ + 1]'hκ1lt) :: (P[κ]'hκlt) :: R.reverse).length ∧
       (∀ z ∈ R, G.Adj (P[κ]'hκlt) z → z = P[κ - 1]'(by omega)) ∧
       (∀ z ∈ R, G.Adj (P[κ + 1]'hκ1lt) z → z = P[κ + 2]'(by omega)) := by
   have hκR : (P[κ]'hκlt) ∉ R := fun h => by
@@ -403,9 +402,9 @@ private theorem reroute_hole_data {G : SimpleGraph V} (hBerge : IsBerge G)
         ((mem_interior_iff_of_pathFrom hR).mp hz).2.1 (hκ1nbr z (interior_subset hz) h))
       (fun z hz h =>
         ((mem_interior_iff_of_pathFrom hR).mp hz).2.2 (hκnbr z (interior_subset hz) h))
-  have hC6 : 6 ≤ holeLength ((P[κ]'hκlt) :: (P[κ + 1]'hκ1lt) :: R) := by
+  have hC6 : 6 ≤ ((P[κ]'hκlt) :: (P[κ + 1]'hκ1lt) :: R).length := by
     have hCeven := hBerge.even_of_isHoleList hC
-    rw [Nat.even_iff] at hCeven; simp only [holeLength, List.length_cons] at hCeven ⊢; omega
+    rw [Nat.even_iff] at hCeven; simp only [List.length_cons] at hCeven ⊢; omega
   have hCrev : IsHoleList G ((P[κ + 1]'hκ1lt) :: (P[κ]'hκlt) :: R.reverse) :=
     isHoleList_of_path_add_two_vertices (isPathFrom_reverse hR)
       (by rw [pathLength_reverse, pathLength.eq_1]; omega)
@@ -418,8 +417,8 @@ private theorem reroute_hole_data {G : SimpleGraph V} (hBerge : IsBerge G)
       (fun z hz h => by
         have hze := hκ1nbr z (List.mem_reverse.mp (interior_subset hz)) h
         rw [mem_interior_reverse, mem_interior_iff_of_pathFrom hR] at hz; exact hz.2.1 hze)
-  have hCrev6 : 6 ≤ holeLength ((P[κ + 1]'hκ1lt) :: (P[κ]'hκlt) :: R.reverse) := by
-    simp only [holeLength, List.length_cons, List.length_reverse] at hC6 ⊢; omega
+  have hCrev6 : 6 ≤ ((P[κ + 1]'hκ1lt) :: (P[κ]'hκlt) :: R.reverse).length := by
+    simp only [List.length_cons, List.length_reverse] at hC6 ⊢; omega
   exact ⟨hC, hC6, hCrev, hCrev6, hκnbr, hκ1nbr⟩
 
 /-- The end of `false_of_throughPath`. The path `R` from `P[κ + 2]` to `P[κ - 1]` avoids `P[κ]` and
@@ -598,12 +597,12 @@ theorem false_of_throughPath [Finite V] (G : SimpleGraph V) (hG : InF11 G)
   classical
   obtain ⟨hij, hik, hjk, hP, hPF, haNi, hbNj, hauniq, hbuniq, hwex⟩ := hshape
   simp only [Set.mem_ofPred_eq] at haNi hbNj hauniq hbuniq hwex
-  have hBerge : IsBerge G := berge_of_inF11 hG
+  have hBerge : IsBerge G := InF11.isBerge hG
   have hpos : 0 < P.length := path_length_pos hP.isPathList
   have hP0 : P[0]'hpos = a := getElem_zero_of_head? hP.head?_eq hpos
   have hPl : P[P.length - 1]'(by omega) = b := getElem_last_of_getLast? hP.getLast?_eq hpos
-  have haF : a ∈ F := hPF a (mem_of_head?_eq_some hP.head?_eq)
-  have hbF : b ∈ F := hPF b (mem_of_getLast?_eq_some hP.getLast?_eq)
+  have haF : a ∈ F := hPF a (List.mem_of_mem_head? hP.head?_eq)
+  have hbF : b ∈ F := hPF b (List.mem_of_mem_getLast? hP.getLast?_eq)
   have hab : a ≠ b := fun h => hno a haF i j hij ⟨haNi, by rw [h]; exact hbNj⟩
   have hank : ¬ VertexComplete G a (X k) := fun h => hno a haF i k hik ⟨haNi, h⟩
   have hbnk : ¬ VertexComplete G b (X k) := fun h => hno b hbF j k hjk ⟨hbNj, h⟩

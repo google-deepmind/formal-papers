@@ -13,7 +13,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.Flow.QuiverPathLabels
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Order.Ring.Nat
-import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Order.WellFounded
 import Mathlib.Tactic.TypeStar
 
@@ -104,7 +103,7 @@ theorem exists_route_of_pos_flow
     WellFounded.min (measure Quiver.Path.length).wf Set.univ Set.univ_nonempty
   have hpmin : ∀ q : Quiver.Path s t, p.length ≤ q.length := fun _ =>
     not_lt.mp (WellFounded.not_lt_min (measure Quiver.Path.length).wf Set.univ trivial)
-  let lab : Quiver.Labelling V A := fun {_ _} e => e.1
+  let lab : Quiver.Labelling V A := fun {_ _} e => e.val
   have htailLab : ∀ {u v : V} (e : u ⟶ v), tail (lab e) = u := fun e => by
     simpa [lab] using e.property.1
   have hheadLab : ∀ {u v : V} (e : u ⟶ v), head (lab e) = v := fun e => by

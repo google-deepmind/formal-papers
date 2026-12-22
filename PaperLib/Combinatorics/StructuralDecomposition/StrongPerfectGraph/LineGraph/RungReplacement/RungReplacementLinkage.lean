@@ -42,14 +42,6 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
 
-/-- A vertex lies on a path with its last vertex dropped exactly when it lies on the path and is not
-the last vertex. -/
-theorem mem_dropLast {G : SimpleGraph V} {P : List V} {a b x : V}
-    (hP : IsPathFrom G P a b) : x ∈ P.dropLast ↔ x ∈ P ∧ x ≠ b := by
-  have he : P.getLast hP.ne_nil = b := Option.some.inj
-    ((List.getLast?_eq_some_getLast hP.ne_nil).symm.trans hP.getLast?_eq)
-  rw [mem_dropLast_iff hP.nodup hP.ne_nil, he]
-
 /-- The two ends of an induced path with at least three vertices are not adjacent. -/
 theorem ends_nonadj {G : SimpleGraph V} {P : List V} {a b : V}
     (hP : IsPathFrom G P a b) (hlen : 3 ≤ P.length) : ¬ G.Adj a b := by
@@ -65,12 +57,12 @@ private theorem link_extended {G : SimpleGraph V} {a b : Fin 3 → V} {R : Fin 3
     VertexCanBeLinkedOntoTriangle G y (a 0) (a 1) (a 2) := by
   classical
   obtain ⟨hA, hB, hAB, hp, hc⟩ := formPrism_family.mp h
-  have ha (i : Fin 3) : a i ∈ R i := mem_of_head?_eq_some (hp i).2.1
-  have hb (i : Fin 3) : b i ∈ R i := mem_of_getLast?_eq_some (hp i).2.2
+  have ha (i : Fin 3) : a i ∈ R i := List.mem_of_mem_head? (hp i).2.1
+  have hb (i : Fin 3) : b i ∈ R i := List.mem_of_mem_getLast? (hp i).2.2
   have hd (i j : Fin 3) (hij : i ≠ j) {x : V} (hi : x ∈ R i) (hj : x ∈ R j) :
       False := FormPrism.paths_disjoint h hij hi hj
   have htrim (x : V) (hx : x ∈ (R 0).dropLast) : x ∈ R 0 ∧ x ≠ b 0 :=
-    (mem_dropLast (hp 0)).mp hx
+    (mem_dropLast_iff_of_pathFrom (hp 0)).mp hx
   have hlen0 := FormPrism.two_le_length h 0
   have hpath0 : IsPathList G (R 0).dropLast := by
     rw [List.dropLast_eq_take]

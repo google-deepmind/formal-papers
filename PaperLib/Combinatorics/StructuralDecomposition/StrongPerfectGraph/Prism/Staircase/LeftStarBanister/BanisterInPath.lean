@@ -9,6 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.LeftStarBanister.MinimalPathFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.SingleVertexAttachments
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -16,16 +18,13 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathPrepend
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.AvoidedThirdPath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.NoMajorVertex
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.FromEvenPrism
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.BanisterPrism
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.NonlocalAttachments
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.OddBanisterPrism
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.SelectedRungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.OddRungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Symmetry
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.VertexOntoTriangle
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A banister inside a minimal path
@@ -173,13 +172,13 @@ private theorem false_of_adj_b₀_last_of_not_adj_a₁ {G : SimpleGraph V} (hG :
     simp only [List.length_reverse]
     have hRlen : 2 ≤ R₁.length := by
       simpa using
-        (formPrism_two_le_length
+        (FormPrism.two_le_length
           (R := ![R₁, R₂, R₀]) hform 0)
     omega
   have hev := hG.even_of_isHoleList hhole₁
   rw [Nat.even_iff] at hev
   rw [Nat.odd_iff] at hfodd hoddR₁
-  simp only [holeLength, List.length_append, List.length_reverse, pathLength] at hev hoddR₁
+  simp only [List.length_append, List.length_reverse, pathLength] at hev hoddR₁
   omega
 
 /-- In the setting of `false_of_adj_b₀_last`, the only neighbour of `f_k` on `R₁` is `b₁`. The
@@ -341,7 +340,7 @@ private theorem odd_length_of_adj_b₀_last {G : SimpleGraph V} (hG : IsBerge G)
   have heven₂ := hG.even_of_isHoleList hhole₂
   rw [Nat.even_iff] at heven₂
   rw [Nat.odd_iff] at hoddR₂ ⊢
-  simp only [holeLength, List.length_append, List.length_cons, List.length_reverse,
+  simp only [List.length_append, List.length_cons, List.length_reverse,
     pathLength] at heven₂ hoddR₂
   omega
 
@@ -499,11 +498,11 @@ private theorem exists_path_to_b₁ {G : SimpleGraph V} {A C B : Set V} {F : Set
   let T : List V := f.drop 1
   let U : List V := R₁.drop j
   let P₁ : List V := T ++ U
-  have hT : IsPathFrom G T (f[1]'(by omega)) fk := isPathFrom_drop_to_last hfpath 1 (by omega)
-  have hU : IsPathFrom G U (R₁[j]'hj) b₁ := isPathFrom_drop_to_last hr₁.isPathFrom j hj
+  have hT : IsPathFrom G T (f[1]'(by omega)) fk := isPathFrom_drop hfpath (by omega)
+  have hU : IsPathFrom G U (R₁[j]'hj) b₁ := isPathFrom_drop hr₁.isPathFrom hj
   have hTmem : ∀ x ∈ T, x ∈ f ∧ x ≠ f₁ := by
     intro x hx
-    obtain ⟨r, hr, hr1, hrx⟩ := (mem_drop_with_index f 1).mp hx
+    obtain ⟨r, hr, hr1, hrx⟩ := (mem_drop_iff_exists_le_getElem).mp hx
     refine ⟨by rw [← hrx]; exact List.getElem_mem hr, ?_⟩
     intro e
     have h0 : f[0]'(by omega) = f₁ :=
@@ -512,7 +511,7 @@ private theorem exists_path_to_b₁ {G : SimpleGraph V} {A C B : Set V} {F : Set
     omega
   have hUneA : ∀ y ∈ U, y ≠ a₁ := by
     intro y hy e
-    obtain ⟨r, hr, hjr, hry⟩ := (mem_drop_with_index R₁ j).mp hy
+    obtain ⟨r, hr, hjr, hry⟩ := (mem_drop_iff_exists_le_getElem).mp hy
     have h0 : R₁[0]'(by omega) = a₁ :=
       getElem_zero_of_head? hr₁.isPathFrom.2.1 (by omega)
     have : r = 0 := hr₁.isPathFrom.nodup.getElem_inj_iff.mp (by rw [hry, e, h0])
@@ -530,11 +529,11 @@ private theorem exists_path_to_b₁ {G : SimpleGraph V} {A C B : Set V} {F : Set
     · intro hxy
       have hyBC := mem_far_side_of_mem_rung hr₁ hyR (hUneA y hy)
       have hxfk := hattuniq x hxdata.1 ⟨y, hyBC, hxy⟩
-      obtain ⟨r, hr, hjr, hry⟩ := (mem_drop_with_index R₁ j).mp hy
+      obtain ⟨r, hr, hjr, hry⟩ := (mem_drop_iff_exists_le_getElem).mp hy
       have hrj : r = j := by
         by_contra hc
         exact hjmax r hr (by omega) (hry ▸ (hxfk ▸ hxy))
-      exact ⟨hxfk, by rw [← hry]; exact getElem_eq_getElem_of_eq R₁ hr hj hrj⟩
+      exact ⟨hxfk, by rw [← hry]; exact getElem_eq_of_index_eq R₁ hrj hr hj⟩
     · rintro ⟨rfl, rfl⟩
       exact hjadj
   refine ⟨P₁, glue_path hT hU hTUdisj hTUcross, fun x hx => ?_⟩
@@ -566,7 +565,7 @@ private theorem false_of_not_adj_b₀_last_of_pos {G : SimpleGraph V} (hG : IsBe
   obtain ⟨P₁, hP₁, hP₁mem⟩ := exists_path_to_b₁ hFout hFeq hfpath hflen hattuniq hr₁ hR₁S hx₁R₁
     hx₁ne hfkx₁
   let P₀ : List V := R₀.drop i
-  have hP₀ : IsPathFrom G P₀ (R₀[i]'hi) b₀ := isPathFrom_drop_to_last hban.isPathFrom i hi
+  have hP₀ : IsPathFrom G P₀ (R₀[i]'hi) b₀ := isPathFrom_drop hban.isPathFrom hi
   -- The three paths link `f₁` onto the right triangle.
   have hlink : VertexCanBeLinkedOntoTriangle
       G f₁ b₀ b₁ b₂ := by
@@ -575,7 +574,7 @@ private theorem false_of_not_adj_b₀_last_of_pos {G : SimpleGraph V} (hG : IsBe
       exact List.mem_of_mem_drop hx
     have hP₀neA : ∀ x ∈ P₀, x ≠ a₀ := by
       intro x hx e
-      obtain ⟨r, hr, hir, hrx⟩ := (mem_drop_with_index R₀ i).mp hx
+      obtain ⟨r, hr, hir, hrx⟩ := (mem_drop_iff_exists_le_getElem).mp hx
       have h0 : R₀[0]'(by omega) = a₀ :=
         getElem_zero_of_head? hban.isPathFrom.2.1 (by omega)
       have hre : r = 0 := hban.isPathFrom.nodup.getElem_inj_iff.mp (by rw [hrx, e, h0])
@@ -747,7 +746,7 @@ private theorem false_of_not_adj_b₀_last [Finite V] {G : SimpleGraph V} (hG : 
     by_contra hc
     have hie : i = R₀.length - 1 := by omega
     have hib : R₀[i]'hi = b₀ := by
-      rw [getElem_eq_getElem_of_eq R₀ hi (show R₀.length - 1 < R₀.length by omega) hie]
+      rw [getElem_eq_of_index_eq R₀ hie hi (show R₀.length - 1 < R₀.length by omega)]
       exact getElem_last_of_getLast? hban.isPathFrom.2.2
           (by omega)
     exact hb₀none f₁ hf₁mem (hib ▸ hiadj).symm
@@ -794,8 +793,8 @@ theorem exists_adj_b₀_of_minimalLeftStarPath [Finite V]
     rintro rfl
     obtain ⟨y, hy, hadj⟩ := hfkatt
     exact hf₁left.anticomplete y hy hadj
-  have hR₁S := rung_mem_strip hr₁
-  have hR₂S := rung_mem_strip hr₂
+  have hR₁S := IsRungOfStrip.mem_strip hr₁
+  have hR₂S := IsRungOfStrip.mem_strip hr₂
   have ha₁R₁ : a₁ ∈ R₁ := List.mem_of_mem_head? hr₁.isPathFrom.2.1
   have hb₁R₁ : b₁ ∈ R₁ := List.mem_of_mem_getLast? hr₁.isPathFrom.2.2
   have ha₂R₂ : a₂ ∈ R₂ := List.mem_of_mem_head? hr₂.isPathFrom.2.1
@@ -916,13 +915,13 @@ private theorem vertexCanBeLinkedOntoTriangle_of_jump_path {G : SimpleGraph V} {
     VertexCanBeLinkedOntoTriangle G a₁ b₀ b₁ fk := by
   let P₁ : List V := R₁.drop 1
   have hP₁path : IsPathFrom G P₁ (R₁[1]'(by omega)) b₁ :=
-    isPathFrom_drop_to_last hr₁.isPathFrom 1 (by omega)
+    isPathFrom_drop hr₁.isPathFrom (by omega)
   have hP₁mem : ∀ x ∈ P₁, x ∈ R₁ := by
     intro x hx
     exact List.mem_of_mem_drop hx
   have hP₁neA : ∀ x ∈ P₁, x ≠ a₁ := by
     intro x hx e
-    obtain ⟨j, hj, hj1, hjx⟩ := (mem_drop_with_index R₁ 1).mp hx
+    obtain ⟨j, hj, hj1, hjx⟩ := (mem_drop_iff_exists_le_getElem).mp hx
     have hzero : R₁[0]'(by omega) = a₁ :=
       getElem_zero_of_head? hr₁.isPathFrom.2.1 (by omega)
     have : j = 0 := hr₁.isPathFrom.nodup.getElem_inj_iff.mp (by rw [hjx, e, hzero])
@@ -1040,7 +1039,7 @@ private theorem exists_jump_path_of_prefix_banister [Finite V] {G : SimpleGraph 
   have hiNext : i + 1 < f.length := by omega
   have hFTindex : ∀ x ∈ FT, ∃ (j : ℕ) (hj : j < f.length), i + 1 ≤ j ∧ f[j]'hj = x := by
     intro x hx
-    exact (mem_drop_with_index f (i + 1)).mp hx
+    exact (mem_drop_iff_exists_le_getElem).mp hx
   have hFTmem : ∀ x ∈ FT, x ∈ f := by
     intro x hx
     exact List.mem_of_mem_drop hx
@@ -1078,7 +1077,7 @@ private theorem exists_jump_path_of_prefix_banister [Finite V] {G : SimpleGraph 
   have hfiR₀' : f[i]'hi ∈ R₀' := by
     exact List.mem_append_left _ hfiL
   have hnextFT : f[i + 1]'hiNext ∈ FT := by
-    exact (mem_drop_with_index f (i + 1)).mpr ⟨i + 1, hiNext, le_rfl, rfl⟩
+    exact (mem_drop_iff_exists_le_getElem).mpr ⟨i + 1, hiNext, le_rfl, rfl⟩
   have hadjNext : G.Adj (f[i]'hi) (f[i + 1]'hiNext) :=
     path_adj_succ hfpath.1 hiNext
   have hfiAtt : f[i]'hi ∈ attachments G FT KP := by
@@ -1086,7 +1085,7 @@ private theorem exists_jump_path_of_prefix_banister [Finite V] {G : SimpleGraph 
     exact Or.inl (Or.inl hfiR₀')
   obtain ⟨x₁, hx₁R₁, hx₁ne, hfkx₁⟩ := hfk₁
   have hfkFT : fk ∈ FT := by
-    apply (mem_drop_with_index f (i + 1)).mpr
+    apply (mem_drop_iff_exists_le_getElem).mpr
     exact ⟨f.length - 1, by omega, by omega, hlast⟩
   have hx₁Att : x₁ ∈ attachments G FT KP :=
     ⟨Or.inl (Or.inr hx₁R₁), fk, hfkFT, hfkx₁.symm⟩
@@ -1162,7 +1161,7 @@ private theorem false_of_prefix_banister [Finite V] {G : SimpleGraph V} (hG : Is
       · exact hban.isRightStar.notMem (by rw [← e]; exact Or.inl (Or.inl hr₁.left_mem))
       · exact (Set.disjoint_left.mp hAB hr₁.left_mem) (e ▸ hr₁.right_mem)
   have hR₁len : 2 ≤ R₁.length := by
-    simpa using (formPrism_two_le_length (R := ![f.take (i + 1) ++ [b₀], R₁, R₂]) hform' 1)
+    simpa using (FormPrism.two_le_length (R := ![f.take (i + 1) ++ [b₀], R₁, R₂]) hform' 1)
   have hlink := vertexCanBeLinkedOntoTriangle_of_jump_path hdisj hanti hFout hFeq hf₁left hban hr₁
     hf₁mem ha₀R₀ hb₀R₀ hb₁R₁ hR₁S hR₁len hQpath hQf hsa₁ hfkb₀ hfkb₁ hQcross
   rcases adj_two_of_linked_onto_triangle G hG a₁ b₀ b₁ fk hlink with
@@ -1191,7 +1190,7 @@ private theorem isBanister_prefix [Finite V] {G : SimpleGraph V} (hG : IsBerge G
     (hilast : i < f.length - 1) (hbi : G.Adj b₀ f[i])
     (himin : ∀ (j : ℕ) (hj : j < f.length), j < i → ¬ G.Adj b₀ (f[j]'hj)) :
     IsBanister G A C B f₁ (f.take (i + 1) ++ [b₀]) b₀ := by
-  have hLpath : IsPathFrom G (f.take (i + 1)) f₁ (f[i]'hi) := isPathFrom_take_to_index hfpath i hi
+  have hLpath : IsPathFrom G (f.take (i + 1)) f₁ (f[i]'hi) := isPathFrom_take_succ hfpath hi
   have hLmem : ∀ x ∈ f.take (i + 1), x ∈ f := fun x hx => List.mem_of_mem_take hx
   have hLnefk : ∀ x ∈ f.take (i + 1), x ≠ fk := by
     intro x hx e
@@ -1205,7 +1204,7 @@ private theorem isBanister_prefix [Finite V] {G : SimpleGraph V} (hG : IsBerge G
     have hj : j < f.length := by omega
     have hji : j ≠ i := by
       intro e
-      exact hxlast (by rw [← hjx]; exact getElem_eq_getElem_of_eq f hj hi e)
+      exact hxlast (by rw [← hjx]; exact getElem_eq_of_index_eq f e hj hi)
     exact himin j hj (by omega) (hjx ▸ hbx)
   have hpath : IsPathFrom G (f.take (i + 1) ++ [b₀]) f₁ b₀ :=
     isPathFrom_concat hLpath hbi hb₀notL hb₀onlyLastL
@@ -1216,7 +1215,7 @@ private theorem isBanister_prefix [Finite V] {G : SimpleGraph V} (hG : IsBerge G
       have hzero : f[0]'(by omega) = f₁ := getElem_zero_of_head? hfpath.2.1 (by omega)
       exact (hxf₁ (by
         rw [← hjx]
-        exact (getElem_eq_getElem_of_eq f (by omega) (by omega) (by omega)).trans hzero)).elim
+        exact (getElem_eq_of_index_eq f (by omega) (by omega) (by omega)).trans hzero)).elim
     · have hfi_ne_f₁ : f[i]'hi ≠ f₁ := by
         intro he
         have hzero : f[0]'(by omega) = f₁ := getElem_zero_of_head? hfpath.2.1 (by omega)
@@ -1303,8 +1302,8 @@ private theorem endgame [Finite V]
   have hb₁R₁ : b₁ ∈ R₁ := List.mem_of_mem_getLast? hr₁.isPathFrom.2.2
   have ha₂R₂ : a₂ ∈ R₂ := List.mem_of_mem_head? hr₂.isPathFrom.2.1
   have hb₂R₂ : b₂ ∈ R₂ := List.mem_of_mem_getLast? hr₂.isPathFrom.2.2
-  have hR₁S := rung_mem_strip hr₁
-  have hR₂S := rung_mem_strip hr₂
+  have hR₁S := IsRungOfStrip.mem_strip hr₁
+  have hR₂S := IsRungOfStrip.mem_strip hr₂
   obtain ⟨w₀, hw₀f, hw₀ne, hb₀w₀⟩ := hb₀_other
   obtain ⟨k₀, hk₀, hk₀w⟩ := List.mem_iff_getElem.mp hw₀f
   have hlast : f[f.length - 1]'(by omega) = fk :=
@@ -1313,7 +1312,7 @@ private theorem endgame [Finite V]
     by_contra hc
     have he : k₀ = f.length - 1 := by omega
     apply hw₀ne
-    rw [← hk₀w, getElem_eq_getElem_of_eq f hk₀ (by omega) he, hlast]
+    rw [← hk₀w, getElem_eq_of_index_eq f he hk₀ (by omega), hlast]
   have hk₀adj : G.Adj b₀ (f[k₀]'hk₀) := hk₀w ▸ hb₀w₀
   obtain ⟨i, hi, hbi, himin⟩ := exists_min_adj_on_list b₀ f k₀ hk₀ hk₀adj
   have hilast : i < f.length - 1 := by

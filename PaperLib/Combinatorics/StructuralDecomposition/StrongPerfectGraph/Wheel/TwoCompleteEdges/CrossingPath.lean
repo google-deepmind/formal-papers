@@ -798,7 +798,7 @@ private theorem even_crossing_hole_length (G : SimpleGraph V) (hBerge : IsBerge 
   have hhole : IsHoleList G (F ++ arc C x₀ j (n - j + h - 1)) :=
     glue_hole hF' hW hdisjFW hcross (by rw [arc_length]; omega)
   have hHeven : Even (F.length + (n - j + h - 1)) := by
-    simpa only [holeLength, List.length_append, arc_length] using hBerge.even_of_isHoleList hhole
+    simpa only [List.length_append, arc_length] using hBerge.even_of_isHoleList hhole
   exact ⟨hWexc, hcross, hdisjFW, hHeven⟩
 
 /-- Both arcs `p₁-⋯-p_i` and `p_{i+1}-⋯-p_n` between the `Y`-complete edges have even length. -/

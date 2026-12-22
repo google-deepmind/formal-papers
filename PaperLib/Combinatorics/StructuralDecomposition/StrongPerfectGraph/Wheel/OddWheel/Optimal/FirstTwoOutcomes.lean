@@ -14,7 +14,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.C
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.ParityFunction
 import Mathlib.Logic.Equiv.PartialEquiv
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The first step rules out two outcomes
@@ -95,7 +94,7 @@ theorem not_isWheel_union [Finite V] {G : SimpleGraph V}
   classical
   intro hW
   have hhole : IsHoleList G C := hw.isHoleList
-  have hn6 : 6 ≤ C.length := hw.six_le_holeLength
+  have hn6 : 6 ≤ C.length := hw.six_le_length
   have heven := even_cycCount_of_wheel hBerge hw
   obtain ⟨π, hπ2, hπ⟩ := exists_parity_function hhole heven
   obtain ⟨-, -, -, -, -, a, b, c, d, haC, hbC, hcC, hdC, hab, hcd, hac, had, hbc, hbd⟩ := hW
@@ -184,7 +183,7 @@ theorem false_of_complete_triple_neighbour [Finite V] {G : SimpleGraph V}
     False := by
   classical
   have hhole : IsHoleList G C := hw.isHoleList
-  have hn6 : 6 ≤ C.length := hw.six_le_holeLength
+  have hn6 : 6 ≤ C.length := hw.six_le_length
   have heven := even_cycCount_of_wheel hBerge hw
   obtain ⟨π, hπ2, hπ⟩ := exists_parity_function hhole heven
   -- the three vertices lie on `C`

@@ -9,8 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.MajorVertex.OptimalChoice
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.SingleVertexAttachments
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.RungReplacementTheorem
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
@@ -66,11 +66,11 @@ private lemma replacement_rung_cross_edges (G : SimpleGraph V) (a b : Fin 3 → 
     rw [hK]
     fin_cases i
     exacts [Or.inl (Or.inl hx), Or.inl (Or.inr hx), Or.inr hx]
-  have hf₁mem : f₁ ∈ f := mem_of_head?_eq_some hf.2.1
+  have hf₁mem : f₁ ∈ f := List.mem_of_mem_head? hf.2.1
   intro u hu v hv
   have hvK : v ∈ K := hRmemK j v hv
   have hva₀ : v ≠ a 0 := fun hva ↦
-    formPrism_disjoint hform hj0.symm v (hva ▸ mem_of_head?_eq_some (hpath 0).2.1) hv
+    formPrism_disjoint hform hj0.symm v (hva ▸ List.mem_of_mem_head? (hpath 0).2.1) hv
   rcases hR'sub u hu with huF | huTail
   · constructor
     · intro huv
@@ -81,11 +81,11 @@ private lemma replacement_rung_cross_edges (G : SimpleGraph V) (a b : Fin 3 → 
             · exact False.elim (hj0 rfl)
             · exact hva₁
             · exact False.elim (formPrism_disjoint hform (i := 1) (j := 2) (by decide)
-                v (hva₁ ▸ mem_of_head?_eq_some (hpath 1).2.1) hv)
+                v (hva₁ ▸ List.mem_of_mem_head? (hpath 1).2.1) hv)
           · fin_cases j
             · exact False.elim (hj0 rfl)
             · exact False.elim (formPrism_disjoint hform (i := 2) (j := 1) (by decide)
-                v (hva₂ ▸ mem_of_head?_eq_some (hpath 2).2.1) hv)
+                v (hva₂ ▸ List.mem_of_mem_head? (hpath 2).2.1) hv)
             · exact hva₂
         exact Or.inl ⟨huf, hvaj⟩
       · exact False.elim (formPrism_disjoint hform hj0.symm v hvR₀ hv)
@@ -123,21 +123,21 @@ private lemma exists_replacement_rung_formPrism (G : SimpleGraph V) (a b : Fin 3
     rw [hK]
     fin_cases i
     exacts [Or.inl (Or.inl hx), Or.inl (Or.inr hx), Or.inr hx]
-  have hf₁mem : f₁ ∈ f := mem_of_head?_eq_some hf.2.1
-  have hfₙmem : fₙ ∈ f := mem_of_getLast?_eq_some hf.2.2
+  have hf₁mem : f₁ ∈ f := List.mem_of_mem_head? hf.2.1
+  have hfₙmem : fₙ ∈ f := List.mem_of_mem_getLast? hf.2.2
   obtain ⟨y, hyR, hya₀, hfₙy⟩ := hy
   have hyTail : y ∈ (R 0).tail := (mem_tail_iff_of_pathFrom hP0).2 ⟨hyR, hya₀⟩
   have hb₀Tail : b 0 ∈ (R 0).tail :=
-    (mem_tail_iff_of_pathFrom hP0).2 ⟨mem_of_getLast?_eq_some hP0.2.2, (hab_ne 0 0).symm⟩
+    (mem_tail_iff_of_pathFrom hP0).2 ⟨List.mem_of_mem_getLast? hP0.2.2, (hab_ne 0 0).symm⟩
   have hunionconn : ConnectedSet G ({x : V | x ∈ f} ∪ {x : V | x ∈ (R 0).tail}) :=
     connectedSet_union (connectedSet_setOf_mem_of_isPathList hf.1)
       (connectedSet_setOf_mem_of_isPathList
-        (isPathList_tail hP0.1 (formPrism_two_le_length hform0 0)))
+        (isPathList_tail hP0.1 (FormPrism.two_le_length hform0 0)))
       (Or.inr ⟨fₙ, hfₙmem, y, hyTail, hfₙy⟩)
   obtain ⟨R', hR', hR'sub⟩ :=
     exists_isPathFrom_of_connected hunionconn (Or.inl hf₁mem) (Or.inr hb₀Tail)
   have hf₁neB : ∀ j : Fin 3, f₁ ≠ b j := fun j h ↦
-    hfK f₁ hf₁mem (h ▸ hRmemK j (b j) (mem_of_getLast?_eq_some (hpath j).2.2))
+    hfK f₁ hf₁mem (h ▸ hRmemK j (b j) (List.mem_of_mem_getLast? (hpath j).2.2))
   have hbVec : ![b 0, b 1, b 2] = b := by
     funext i
     fin_cases i <;> rfl
@@ -184,7 +184,7 @@ theorem replacement_contradiction_left [Finite V] (G : SimpleGraph V) (hG : IsBe
     ⟨hnewForm, hnewEven₀, heven1, heven2⟩
   have hlen : ∀ i : Fin 3, 2 ≤ pathLength (R i) := by
     intro i
-    have hlist := formPrism_two_le_length hform i
+    have hlist := FormPrism.two_le_length hform i
     have hpos : 1 ≤ pathLength (R i) := by simp only [pathLength]; omega
     have hev : Even (pathLength (R i)) := by
       fin_cases i

@@ -14,12 +14,11 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.C
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TriangleReflection
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TwoSidedStrip.AnticompleteOrPair
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TwoSidedStrip.OnlyEndNeighbours
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.VertexOntoTriangle
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.FromSeparator
 import Mathlib.Algebra.Order.Ring.Star
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The one-sided strip lemma
@@ -91,14 +90,15 @@ private theorem connectedSet_union_singleton_of_components_attach [Finite V] {G 
   let bb : ↑D := ⟨b, Or.inr rfl⟩
   have key : ∀ u : ↑D, (G.induce D).Reachable u bb := by
     intro u
-    rcases u.2 with huS | hub
+    rcases u.property with huS | hub
     · obtain ⟨Q, hQ, huQ⟩ := exists_isComponent_mem G S huS
       have hQD : Q ⊆ D := fun q hq => Or.inl (hQ.1 hq)
       obtain ⟨q, hqQ, hbq⟩ := hattach Q hQ ⟨u, huQ⟩
       have huq : (G.induce D).Reachable u ⟨q, hQD hqQ⟩ := by
         obtain ⟨w⟩ := hQ.2.1 ⟨u, huQ⟩ ⟨q, hqQ⟩
         exact ⟨SimpleGraph.Walk.map
-          (⟨fun z => ⟨z.1, hQD z.2⟩, fun {_ _} hadj => hadj⟩ : (G.induce Q) →g (G.induce D)) w⟩
+          (⟨fun z => ⟨z.val, hQD z.property⟩, fun {_ _} hadj => hadj⟩ : (G.induce Q) →g (G.induce
+              D)) w⟩
       exact huq.trans (SimpleGraph.Adj.reachable (SimpleGraph.induce_adj.mpr hbq.symm))
     · have : u = bb := Subtype.ext hub
       rw [this]
@@ -601,7 +601,7 @@ private theorem disconnectedCase [Finite V]
     unique_neighbor_restrict G F F₁ a₀ a hs.left_subset hs.a_mem ha₀F
   have hb₀F₁ : {f ∈ F₁ | G.Adj b₀ f} = {b} :=
     unique_neighbor_restrict G F F₁ b₀ b hs.left_subset hs.b_mem_left hb₀F
-  have h172 := anticomplete_or_opposite_pair_of_strip G hG F₁ Y
+  have h172 := exists_anticomplete_or_opposite_pair G hG F₁ Y
     hF₁Y hs.left_connected hY a₀ b₀ a b ha₀out hb₀out hs.a_mem
     hs.b_mem_left hpath ha₀Y hb₀Y haY hbY ha₀F₁ hb₀F₁
     hs.left_without_a_connected hs.left_without_b_connected
@@ -641,7 +641,7 @@ theorem exists_vertex_anticomplete_deleted [Finite V]
     ∃ y ∈ Y, VertexAnticomplete G y (F \ {a}) := by
   classical
   by_cases hFb : ConnectedSet G (F \ {b})
-  · have h172 := anticomplete_or_opposite_pair_of_strip G hG F Y hFY hF hY
+  · have h172 := exists_anticomplete_or_opposite_pair G hG F Y hFY hF hY
       a₀ b₀ a b ha₀ hb₀ ha hb hpath ha₀Y hb₀Y haY hbY ha₀F hb₀F hFa hFb
     rcases h172 with ⟨y, hyY, hyF⟩ | ⟨y₁, hy₁Y, y₂, hy₂Y, hy₁y₂, hy₁F, hy₂F⟩
     · exact ⟨y, hyY, fun f hf => hyF f hf.1⟩

@@ -43,7 +43,7 @@ theorem exists_iso_cycleGraph_of_isHoleList
   let f : Fin c.length ≃ {x : V // x ∈ (c.toFinset : Set V)} :=
     { toFun := fun i => ⟨c.get i, by simp⟩
       invFun := fun x =>
-        ⟨c.idxOf x.1, List.idxOf_lt_length_iff.mpr (by simpa using x.2)⟩
+        ⟨c.idxOf x.val, List.idxOf_lt_length_iff.mpr (by simpa using x.property)⟩
       left_inv := fun i => by
         apply Fin.ext
         simp [hnodup]

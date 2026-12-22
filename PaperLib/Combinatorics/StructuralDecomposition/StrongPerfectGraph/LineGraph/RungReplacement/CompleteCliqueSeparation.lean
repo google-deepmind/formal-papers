@@ -12,6 +12,7 @@ public import PaperLib.Combinatorics.SimpleGraph.VertexCritical
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominantVertices
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.AppearanceTransport
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AnticompleteUnionAnticonnected
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
@@ -26,7 +27,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivi
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.Polynomial.Basic
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A balanced skew partition when the end cliques are complete
@@ -104,7 +104,7 @@ private theorem not_vertexComplete_of_mem_L_union_M {V W : Type*}
       intro hcon
       exact (hmemA v).mp hv (Or.inr (by rw [hcon]; exact hy₀Y))
     have hanti' : AnticonnectedSet G (Y ∪ {v}) :=
-      anticonnectedSet_union_singleton_of_not_adj G Y hYanti hy₀Y hy₀ hvy
+      anticonnected_union_singleton G Y hYanti hy₀Y hy₀ hvy
     have hall : ∀ z ∈ Y ∪ ({v} : Set V),
         IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) z := by
       rintro z (hz | hz)
@@ -120,7 +120,7 @@ interior in `L ∪ M`. -/
 private theorem exists_even_path_through_L_union_M {V U W : Type*} [Finite U] [Finite W]
     {G : SimpleGraph V} {J : SimpleGraph U} (hJ : IsKConnected J 3) {H : SimpleGraph W} {K : Set V}
     {φ : H.lineGraph ≃g SimpleGraph.induce K G} (happ : IsAppearance G J H K) {B : List W}
-    {c₁ c₂ : W} (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂) (hlen : 3 ≤ trackLength B)
+    {c₁ c₂ : W} (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂) (hlen : 3 ≤ pathLength B)
     {Y X X₀ X₁ Rset : Set V}
     (hRset : Rset = {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet), e ∈ trackEdges B ∧
       x = ↑(φ ⟨e, he⟩)}) (hX₀ : X₀ = X \ K) (hX₁ : X₁ = X ∩ (vertexStar G H K φ c₁ ∪ vertexStar G H
@@ -152,7 +152,7 @@ private theorem exists_even_path_through_L_union_M {V U W : Type*} [Finite U] [F
   refine ⟨p, hp, ?_, hpe⟩
   intro x hx
   obtain ⟨hxN₁, hxN₂⟩ := hpint x hx
-  have hxK : x ∈ K := hpK x (mem_of_mem_interior hx)
+  have hxK : x ∈ K := hpK x (interior_subset hx)
   rw [hmemA]
   rintro ((h | h) | h)
   · rw [hX₀] at h; exact h.2 hxK
@@ -183,9 +183,9 @@ private theorem false_of_odd_antipath_len_four {V W : Type*} [Finite V] {G : Sim
     have h := getElem_last_of_getLast? hp.getLast?_eq (by omega : 0 < p.length)
     rwa [getElem_eq_of_index_eq p (by omega : p.length - 1 = 3) (by omega) (by omega)] at h
   have hw1 : p[1]'(by omega) ∈ (vertexStar G H K φ c₁ \ {r₁}) ∪ (vertexStar G H K φ c₂ \ {r₂}) :=
-    hint _ (mem_trackInterior_getElem p 0 (by omega))
+    hint _ (getElem_succ_mem_interior p 0 (by omega))
   have hw2 : p[2]'(by omega) ∈ (vertexStar G H K φ c₁ \ {r₁}) ∪ (vertexStar G H K φ c₂ \ {r₂}) :=
-    hint _ (mem_trackInterior_getElem p 1 (by omega))
+    hint _ (getElem_succ_mem_interior p 1 (by omega))
   have a01 : Gᶜ.Adj (p[0]'(by omega)) (p[1]'(by omega)) :=
     (hp.adj_iff (i := 0) (j := 1) (by omega) (by omega)).mpr (Or.inl rfl)
   have a12 : Gᶜ.Adj (p[1]'(by omega)) (p[2]'(by omega)) :=
@@ -237,10 +237,10 @@ private theorem false_of_antipath_length_ge_six {V : Type*} {G : SimpleGraph V}
     (hcross : ∀ x ∈ P₁, ∀ y ∈ P₂, Gᶜ.Adj x y) {p : List V} {u v : V}
     (hp : IsPathFrom Gᶜ p u v) (h6 : 6 ≤ p.length) (hint : ∀ x ∈ interior p, x ∈ P₁ ∪ P₂) :
     False := by
-  have hm1 := hint _ (mem_trackInterior_getElem p 0 (by omega))
-  have hm2 := hint _ (mem_trackInterior_getElem p 1 (by omega))
-  have hm3 := hint _ (mem_trackInterior_getElem p 2 (by omega))
-  have hm4 := hint _ (mem_trackInterior_getElem p 3 (by omega))
+  have hm1 := hint _ (getElem_succ_mem_interior p 0 (by omega))
+  have hm2 := hint _ (getElem_succ_mem_interior p 1 (by omega))
+  have hm3 := hint _ (getElem_succ_mem_interior p 2 (by omega))
+  have hm4 := hint _ (getElem_succ_mem_interior p 3 (by omega))
   have a12 : Gᶜ.Adj (p[1]'(by omega)) (p[2]'(by omega)) :=
     (hp.adj_iff (i := 1) (j := 2) (by omega) (by omega)).mpr (Or.inl rfl)
   have a23 : Gᶜ.Adj (p[2]'(by omega)) (p[3]'(by omega)) :=
@@ -317,7 +317,7 @@ private theorem skewPartition_and_anticomponent_of_separation {V U W : Type*} [F
     [Finite W] {G : SimpleGraph V} (hG : IsBerge G) {J : SimpleGraph U} (hJ : IsKConnected J 3)
     {H : SimpleGraph W} {K : Set V} {φ : H.lineGraph ≃g G.induce K} (happ : IsAppearance G J H K)
     {B : List W} {c₁ c₂ : W} (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
-    (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B) (hc₁₂ : c₁ ≠ c₂)
+    (hodd : Odd (pathLength B)) (hlen : 3 ≤ pathLength B) (hc₁₂ : c₁ ≠ c₂)
     (hc₁b : c₁ ∈ branchVertices H) (hc₂b : c₂ ∈ branchVertices H)
     {Y : Set V} (hYne : Y.Nonempty) (hYanti : AnticonnectedSet G Y)
     (hYdom : ∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y)
@@ -336,7 +336,7 @@ private theorem skewPartition_and_anticomponent_of_separation {V U W : Type*} [F
     · rw [hX₀] at h; exact h.1
     · rw [hX₁] at h; exact h.1
   obtain ⟨e₀, he₀B, he₀c₁, he₀c₂⟩ := exists_rung_middle hfrom hlen
-  have he₀E : e₀ ∈ H.edgeSet := isTrackList_trackEdges_subset hfrom.isTrackList he₀B
+  have he₀E : e₀ ∈ H.edgeSet := trackEdges_subset_edgeSet hfrom.isTrackList he₀B
   have hs₀X₁ : (↑(φ ⟨e₀, he₀E⟩) : V) ∉ X₁ := by
     rw [hX₁]
     rintro ⟨-, h | h⟩
@@ -355,7 +355,7 @@ private theorem skewPartition_and_anticomponent_of_separation {V U W : Type*} [F
   have ht₀R : (↑(φ ⟨g₀, hg₀E⟩) : V) ∉ Rset := by
     rw [hRset]
     rintro ⟨f, hf, hfB, hxf⟩
-    exact hg₀B (appearance_image_injective φ hg₀E hf hxf ▸ hfB)
+    exact hg₀B (phi_inj φ hg₀E hf hxf ▸ hfB)
   have ht₀T : (↑(φ ⟨g₀, hg₀E⟩) : V) ∈ T := by rw [hT]; exact ⟨⟨Subtype.coe_prop _, ht₀R⟩, ht₀X₁⟩
   have hMne : M.Nonempty := ⟨_, hTM ht₀T⟩
   obtain ⟨hcl1, -⟩ :=
@@ -433,7 +433,7 @@ theorem balancedSkewPartition_of_separation_of_cliques_complete {V U W : Type*} 
     (happ : IsAppearance G J H K)
     (B : List W) (c₁ c₂ : W)
     (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
-    (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B)
+    (hodd : Odd (pathLength B)) (hlen : 3 ≤ pathLength B)
     (Y : Set V) (hYne : Y.Nonempty) (hYanti : AnticonnectedSet G Y)
     (hYdom : ∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y)
     (hYmax : ∀ Y' : Set V, Y ⊆ Y' → AnticonnectedSet G Y' →
@@ -460,7 +460,7 @@ theorem balancedSkewPartition_of_separation_of_cliques_complete {V U W : Type*} 
   obtain ⟨hc₁₂, hc₁b, hc₂b, hnadj⟩ :=
     branchEnds_ne_and_not_adj J hJ H happ.isBipartiteSubdivision.1 B c₁ c₂ hbranch hfrom (by omega)
   have hcol : col c₁ ≠ col c₂ := colour_ne_of_odd col hfrom hodd
-  have hBlen2 : 1 < B.length := by simp only [trackLength] at hlen; omega
+  have hBlen2 : 1 < B.length := by simp only [pathLength] at hlen; omega
   obtain ⟨r₁, r₂, hr₁, hr₂⟩ := rung_meets_end_cliques_once G K φ hfrom hBlen2 Rset hRset
   have hYK : ∀ y ∈ Y, y ∉ K := fun y hy =>
     dominant_not_mem_appearance G J hJ H K φ happ B c₁ c₂ hbranch hfrom hlen y (hYdom y hy)

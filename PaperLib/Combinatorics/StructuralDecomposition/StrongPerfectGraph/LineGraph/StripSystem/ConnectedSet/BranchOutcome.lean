@@ -9,12 +9,12 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.Branches
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.KiteTail
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Reading the branch outcome in the strip system
@@ -71,12 +71,12 @@ theorem active_of_rung_end_ne
     (iota : U → W) (E : U → U → Sym2 W)
     (hEedge : ∀ u v : U, J.Adj u v → E u v ∈ H.edgeSet)
     (hincident : ∀ u : U,
-      incidentEdges H (iota u) = {e : Sym2 W | ∃ v : U, J.Adj u v ∧ e = E u v})
+      H.incidenceSet (iota u) = {e : Sym2 W | ∃ v : U, J.Adj u v ∧ e = E u v})
     (hEphi : ∀ u v : U, J.Adj u v → ∀ he : E u v ∈ H.edgeSet, ∀ s t : V,
       IsPathFrom G (Rchoice u v) s t → (↑(phi ⟨E u v, he⟩) : V) = s)
     (F : Set V) (p : V) (hpF : p ∈ F) (a : U) (r : V)
     (hcomplete : ∀ x ∈ {z : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
-        e ∈ incidentEdges H (iota a) ∧ z = (↑(phi ⟨e, he⟩) : V)} \ {r}, G.Adj p x)
+        e ∈ H.incidenceSet (iota a) ∧ z = (↑(phi ⟨e, he⟩) : V)} \ {r}, G.Adj p x)
     (w : U) (haw : J.Adj a w)
     (hne : (↑(phi ⟨E a w, hEedge a w haw⟩) : V) ≠ r) :
     (attachments G F (stripSystemVertices J S) ∩ S a w).Nonempty := by
@@ -85,7 +85,7 @@ theorem active_of_rung_end_ne
   have hsS : s ∈ S a w := hRsub s hsR
   have himg : (↑(phi ⟨E a w, hEedge a w haw⟩) : V) = s :=
     hEphi a w haw (hEedge a w haw) s t hpath
-  have hinc : E a w ∈ incidentEdges H (iota a) := by
+  have hinc : E a w ∈ H.incidenceSet (iota a) := by
     rw [hincident a]; exact ⟨w, haw, rfl⟩
   have hadj : G.Adj p s := by
     rw [← himg]
@@ -102,7 +102,8 @@ theorem branch_ends_ne [Finite U]
     (hForms : FormsLineGraph G J S N Rchoice H)
     (b1 b2 : W) (q : List W) (hq : IsBranch H q) (hqfrom : IsTrackFrom H q b1 b2) :
     b1 ≠ b2 := by
-  obtain ⟨iota0, T, hiota0, htrack, hlen, hrev, hdisj, hnew, hcover, hedges⟩ := hForms.2.1.1
+  obtain ⟨iota0, T, hiota0, htrack, hlen, hrev, hdisj, hnew, hcover, hedges⟩ :=
+      hForms.2.isBipartiteSubdivision.1
   have hdeg : ∀ a : U, 3 ≤ (J.neighborSet a).ncard := fun a =>
     three_le_degree_of_three_connected J hJ a
   have hnbr : ∀ w : W, ∃ z : W, H.Adj w z := by
@@ -114,13 +115,13 @@ theorem branch_ends_ne [Finite U]
         omega
       have hlen2 : 2 ≤ (T a z).length := by
         have := hlen a z hz
-        simp only [trackLength] at this
+        simp only [pathLength] at this
         omega
       refine ⟨(T a z)[1]'(by omega), ?_⟩
       have hadj := (htrack a z hz).1.2.2 0 (by omega)
       rw [track_head (htrack a z hz) (by omega)] at hadj
       exact hadj
-    · rw [mem_trackInterior_iff] at hw
+    · rw [mem_interior_iff_exists_getElem_succ] at hw
       obtain ⟨j, hj, rfl⟩ := hw
       exact ⟨(T a b)[j + 2]'(by omega), (htrack a b hab).1.2.2 (j + 1) (by omega)⟩
   have hq2 :=
@@ -146,13 +147,13 @@ theorem exists_strip_of_mem_branch_clique
       G.induce (⋃ (a : U) (b : U) (_ : J.Adj a b), {x : V | x ∈ Rchoice a b}))
     (iota : U → W) (E : U → U → Sym2 W)
     (hincident : ∀ u : U,
-      incidentEdges H (iota u) = {e : Sym2 W | ∃ v : U, J.Adj u v ∧ e = E u v})
+      H.incidenceSet (iota u) = {e : Sym2 W | ∃ v : U, J.Adj u v ∧ e = E u v})
     (hEphi : ∀ u v : U, J.Adj u v → ∀ he : E u v ∈ H.edgeSet, ∀ s t : V,
       IsPathFrom G (Rchoice u v) s t → (↑(phi ⟨E u v, he⟩) : V) = s)
     (Nc : W → Set V)
     (hNc : ∀ c : W, Nc c =
       {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
-        e ∈ incidentEdges H c ∧ x = (↑(phi ⟨e, he⟩) : V)})
+        e ∈ H.incidenceSet c ∧ x = (↑(phi ⟨e, he⟩) : V)})
     (aa : U) (r : V) (hr : r ∈ Nc (iota aa)) :
     ∃ w : U, J.Adj aa w ∧ r ∈ N aa ∧ r ∈ S aa w := by
   rw [hNc (iota aa), hincident aa] at hr
@@ -178,11 +179,11 @@ theorem branch_ends_dictionary [Finite U] [Finite W]
     (Nc : W → Set V)
     (hNc : ∀ c : W, Nc c =
       {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
-        e ∈ incidentEdges H c ∧ x = (↑(phi ⟨e, he⟩) : V)})
+        e ∈ H.incidenceSet c ∧ x = (↑(phi ⟨e, he⟩) : V)})
     (iota : U → W) (E : U → U → Sym2 W)
     (hrange : Set.range iota = branchVertices H)
     (hincident : ∀ u : U,
-      incidentEdges H (iota u) = {e : Sym2 W | ∃ v : U, J.Adj u v ∧ e = E u v})
+      H.incidenceSet (iota u) = {e : Sym2 W | ∃ v : U, J.Adj u v ∧ e = E u v})
     (hEphi : ∀ u v : U, J.Adj u v → ∀ he : E u v ∈ H.edgeSet, ∀ s t : V,
       IsPathFrom G (Rchoice u v) s t → (↑(phi ⟨E u v, he⟩) : V) = s)
     (b1 b2 : W) (q : List W) (Rline : List V) (r1 r2 : V)
@@ -250,7 +251,7 @@ theorem branch_ends_dictionary [Finite U] [Finite W]
     · rw [← h1, ← h2]; exact hzab
     · have heq : S a b = S a1 w0 := by
         rw [h1, h2]
-        exact strip_symm hSN haw0.symm
+        exact IsJStripSystem.symm hSN _ _ haw0.symm
       rw [← heq]; exact hzab
   · intro z hz hzN
     have hzR : z ∈ Rchoice a b := by
@@ -389,6 +390,6 @@ theorem path_eq_F_of_two_attachments
       · exact hwa2 h4
       · exact ha1ne2 h3
   exact hFmin {z : V | z ∈ P} (fun z hz => hPF z hz)
-    (connectedSet_of_isPathList hP) hnotlocal
+    (connectedSet_setOf_mem_of_isPathList hP) hnotlocal
 
 end PaperLib.PerfectGraph

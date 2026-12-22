@@ -11,14 +11,12 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.AttachedPath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.BanisterPrism
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.BanisterPrismAttachments
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.BanisterPrismCases
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.SelectedRungs
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A nonlocal path not complete to `A`
@@ -92,8 +90,8 @@ theorem outcome_of_nonlocal_path_not_left_complete
   have hK : IsStaircase G A C B a₀ R₀ b₀ := hMaximalStaircase.1
   obtain ⟨a₁, b₁, a₂, b₂, R₁, R₂, hstep, hy, hfa₂⟩ :=
     exists_selected_step G A C B f₁ hK.stepConnected hf₁LeftAttachment hf₁NotComplete
-  have hf₁F : f₁ ∈ F := hFvertices ▸ mem_of_head?_eq_some hPath.head?_eq
-  have hfkF : fk ∈ F := hFvertices ▸ mem_of_getLast?_eq_some hPath.getLast?_eq
+  have hf₁F : f₁ ∈ F := hFvertices ▸ List.mem_of_mem_head? hPath.head?_eq
+  have hfkF : fk ∈ F := hFvertices ▸ List.mem_of_mem_getLast? hPath.getLast?_eq
   let Kp : Set V := {z : V | z ∈ R₁} ∪ {z : V | z ∈ R₂} ∪ {z : V | z ∈ R₀}
   have hform : FormPrism G ![a₁, a₂, a₀] ![b₁, b₂, b₀] R₁ R₂ R₀ :=
     formPrism_of_banister_and_step hK.isBanister hstep
@@ -110,8 +108,8 @@ theorem outcome_of_nonlocal_path_not_left_complete
     obtain ⟨q, p₁, p₂, hq, hqF, -, a', b', R', σ, hR', hab, hcase⟩ :=
       exists_prismPathOutcome_of_nonlocal G hBerge ![a₁, a₂, a₀] ![b₁, b₂, b₀] ![R₁, R₂, R₀]
         Kp F hform (by simp [Kp]) hFKp hFconnected hnonlocalPrism hmajor
-    have hp₁F : p₁ ∈ F := hqF p₁ (mem_of_head?_eq_some hq.head?_eq)
-    have hp₂F : p₂ ∈ F := hqF p₂ (mem_of_getLast?_eq_some hq.getLast?_eq)
+    have hp₁F : p₁ ∈ F := hqF p₁ (List.mem_of_mem_head? hq.head?_eq)
+    have hp₂F : p₂ ∈ F := hqF p₂ (List.mem_of_mem_getLast? hq.getLast?_eq)
     rcases hcase with hcase1 | ⟨-, hp₁a', hp₂b', -⟩ | hcase3 | hcase4
     · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, happ⟩ := hcase1
       exact (hNoK4 happ).elim

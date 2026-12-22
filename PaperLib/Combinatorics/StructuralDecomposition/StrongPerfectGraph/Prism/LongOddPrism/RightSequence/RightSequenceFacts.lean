@@ -11,8 +11,8 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathPrepend
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.VertexClassification.ExactlyOneCase
 import Mathlib.Tactic.Monotonicity.Lemmas
 import Mathlib.Tactic.TypeStar
@@ -42,21 +42,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-/-- If `S` is an induced path from `w₀` to `w₁` and `z` is off `S` and adjacent on `S` exactly to
-`w₀`, then `z :: S` is an induced path from `z` to `w₁`. -/
-theorem isPathFrom_cons_of_adj_iff_head {G : SimpleGraph V} {S : List V} {w₀ w₁ z : V}
-    (hS : IsPathFrom G S w₀ w₁) (hz : z ∉ S)
-    (hadj : ∀ y ∈ S, (G.Adj z y ↔ y = w₀)) :
-    IsPathFrom G (z :: S) z w₁ := by
-  have h := glue_path (R := [z]) (S := S) (u₀ := z) (u₁ := z)
-    ⟨isPathList_singleton G z, rfl, rfl⟩ hS
-    (fun x hx => (List.mem_singleton.mp hx) ▸ hz)
-    (by
-      intro x hx y hy
-      rw [List.mem_singleton.mp hx]
-      exact (hadj y hy).trans (and_iff_right rfl).symm)
-  exact h
 
 /-- In an induced path on at least two vertices, the only neighbour of the
 last end among the other path vertices is the penultimate vertex. -/
@@ -114,8 +99,8 @@ theorem bComplete_not_mem_strip {G : SimpleGraph V} {A C B : Set V}
   intro hmem
   obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hstp, hvin⟩ := hstep v hmem
   obtain ⟨hr1, hr2, -, hcross⟩ := hstp
-  have hb₁ : b₁ ∈ R₁ := mem_of_getLast?_eq_some hr1.isPathFrom.2.2
-  have hb₂ : b₂ ∈ R₂ := mem_of_getLast?_eq_some hr2.isPathFrom.2.2
+  have hb₁ : b₁ ∈ R₁ := List.mem_of_mem_getLast? hr1.isPathFrom.2.2
+  have hb₂ : b₂ ∈ R₂ := List.mem_of_mem_getLast? hr2.isPathFrom.2.2
   rcases hvin with hv1 | hv2
   · have hadj : G.Adj v b₂ := hv b₂ hr2.right_mem
     rcases (hcross v hv1 b₂ hb₂).mp hadj with ⟨-, hba⟩ | ⟨hvb, -⟩
@@ -299,7 +284,7 @@ private theorem cons_antipath_of_earliest_nonadj {G : SimpleGraph V} {x L' : Lis
           have : i = h := (List.Nodup.getElem_inj_iff hnd).mp hc
           omega,
          fun hc => hnon hc.symm⟩
-  exact isPathFrom_cons_of_adj_iff_head hL' hxinot hcons
+  exact isPathFrom_cons_of_unique_adj hL' hxinot hcons
 
 /-- Starting at `x[i]`, follow predecessors until the first term that fails a predicate `LD`
 implying `A`-completeness. The chain is an antipath, because each predecessor is the earliest
@@ -458,7 +443,7 @@ theorem exists_isTrajectoryOfVertex_of_isLeftStar
       exact (SimpleGraph.compl_adj G _ _).mpr
         ⟨fun heq => hax (heq ▸ List.getElem_mem hi), hani⟩
   have hapath : IsAntipathFrom G (a :: w) a (x[j]'hj) :=
-    isPathFrom_cons_of_adj_iff_head hwpath hanotw hcons
+    isPathFrom_cons_of_unique_adj hwpath hanotw hcons
   have hbirth : IsBirth G A C B x a x[i] := by
     refine ⟨ha, hanc, i, hi, rfl, hani, ?_⟩
     intro k hk

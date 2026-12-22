@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import Mathlib.Data.Fin.VecNotation
@@ -62,26 +63,25 @@ theorem exists_three_tracks {D Sm : List W} {v₁ v₂ c w : W} {k : ℕ}
       List.getElem?_eq_getElem (by omega : D.length - 1 < D.length)] at hDlast
     exact Option.some_injective _ hDlast
   -- the two arcs
-  have harc0 : IsTrackFrom H (trackSlice D 0 k).reverse w v₁ := by
-    have := isTrackFrom_trackSlice hDt (by omega : k < D.length) (by omega : 0 ≤ k)
+  have harc0 : IsTrackFrom H ((D.drop 0).take (k - 0 + 1)).reverse w v₁ := by
+    have := isTrackFrom_slice hDt (by omega : k < D.length) (by omega : 0 ≤ k)
     rw [hD0, hDk] at this
     exact isTrackFrom_reverse this
-  have harc1 : IsTrackFrom H (trackSlice D k (D.length - 1)) w v₂ := by
-    have := isTrackFrom_trackSlice hDt (by omega : D.length - 1 < D.length)
+  have harc1 : IsTrackFrom H ((D.drop k).take (D.length - 1 - k + 1)) w v₂ := by
+    have := isTrackFrom_slice hDt (by omega : D.length - 1 < D.length)
       (by omega : k ≤ D.length - 1)
     rw [hDk, hDl] at this
     exact this
-  have hlen0 : 2 ≤ (trackSlice D 0 k).reverse.length := by
+  have hlen0 : 2 ≤ ((D.drop 0).take (k - 0 + 1)).reverse.length := by
     rw [List.length_reverse,
-      length_trackSlice D (by omega : k < D.length) (by omega : 0 ≤ k)]
+      length_slice D (by omega : 0 ≤ k) (by omega : k < D.length)]
     omega
-  have hlen1 : 2 ≤ (trackSlice D k (D.length - 1)).length := by
-    rw [length_trackSlice D (by omega : D.length - 1 < D.length)
-      (by omega : k ≤ D.length - 1)]
+  have hlen1 : 2 ≤ ((D.drop k).take (D.length - 1 - k + 1)).length := by
+    rw [length_slice D (by omega : k ≤ D.length - 1) (by omega : D.length - 1 < D.length)]
     omega
   have hlen2 : 2 ≤ Sm.reverse.length := by rwa [List.length_reverse]
-  refine ⟨![v₁, v₂, c], ![(trackSlice D 0 k).reverse,
-    trackSlice D k (D.length - 1), Sm.reverse], rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_, rfl⟩
+  refine ⟨![v₁, v₂, c], ![((D.drop 0).take (k - 0 + 1)).reverse,
+    (D.drop k).take (D.length - 1 - k + 1), Sm.reverse], rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_, rfl⟩
   · intro i
     fin_cases i
     · exact harc0
@@ -93,30 +93,29 @@ theorem exists_three_tracks {D Sm : List W} {v₁ v₂ c w : W} {k : ℕ}
     · exact hlen1
     · exact hlen2
   · -- the three tracks meet only at `w`
-    have hslice0 : ∀ z ∈ (trackSlice D 0 k).reverse,
+    have hslice0 : ∀ z ∈ ((D.drop 0).take (k - 0 + 1)).reverse,
         ∃ (i : ℕ) (h : i < D.length), i ≤ k ∧ D[i]'h = z := by
       intro z hz
       obtain ⟨i, hi, -, hik, hiz⟩ :=
-        (mem_trackSlice_iff (by omega : k < D.length) (by omega : 0 ≤ k)).mp
+        (mem_slice_iff _ (by omega : 0 ≤ k) (by omega : k < D.length)).mp
           (List.mem_reverse.mp hz)
       exact ⟨i, hi, hik, hiz⟩
-    have hslice1 : ∀ z ∈ trackSlice D k (D.length - 1),
+    have hslice1 : ∀ z ∈ (D.drop k).take (D.length - 1 - k + 1),
         ∃ (i : ℕ) (h : i < D.length), k ≤ i ∧ D[i]'h = z := by
       intro z hz
       obtain ⟨i, hi, hki, -, hiz⟩ :=
-        (mem_trackSlice_iff (by omega : D.length - 1 < D.length)
-          (by omega : k ≤ D.length - 1)).mp hz
+        (mem_slice_iff _ (by omega : k ≤ D.length - 1) (by omega : D.length - 1 < D.length)).mp hz
       exact ⟨i, hi, hki, hiz⟩
-    have hsub0 : ∀ z ∈ (trackSlice D 0 k).reverse, z ∈ D := by
+    have hsub0 : ∀ z ∈ ((D.drop 0).take (k - 0 + 1)).reverse, z ∈ D := by
       intro z hz
       obtain ⟨i, hi, -, rfl⟩ := hslice0 z hz
       exact List.getElem_mem _
-    have hsub1 : ∀ z ∈ trackSlice D k (D.length - 1), z ∈ D := by
+    have hsub1 : ∀ z ∈ (D.drop k).take (D.length - 1 - k + 1), z ∈ D := by
       intro z hz
       obtain ⟨i, hi, -, rfl⟩ := hslice1 z hz
       exact List.getElem_mem _
-    have hcross : ∀ z ∈ (trackSlice D 0 k).reverse,
-        z ∈ trackSlice D k (D.length - 1) → z = w := by
+    have hcross : ∀ z ∈ ((D.drop 0).take (k - 0 + 1)).reverse,
+        z ∈ (D.drop k).take (D.length - 1 - k + 1) → z = w := by
       intro z hz hz'
       obtain ⟨i, hi, hik, hiz⟩ := hslice0 z hz
       obtain ⟨j, hj, hkj, hjz⟩ := hslice1 z hz'
@@ -135,13 +134,12 @@ theorem exists_three_tracks {D Sm : List W} {v₁ v₂ c w : W} {k : ℕ}
     · exact absurd rfl hij
   · intro z hz
     obtain ⟨i, hi, -, -, rfl⟩ :=
-      (mem_trackSlice_iff (by omega : k < D.length) (by omega : 0 ≤ k)).mp
+      (mem_slice_iff _ (by omega : 0 ≤ k) (by omega : k < D.length)).mp
         (List.mem_reverse.mp hz)
     exact List.getElem_mem _
   · intro z hz
     obtain ⟨i, hi, -, -, rfl⟩ :=
-      (mem_trackSlice_iff (by omega : D.length - 1 < D.length)
-        (by omega : k ≤ D.length - 1)).mp hz
+      (mem_slice_iff _ (by omega : k ≤ D.length - 1) (by omega : D.length - 1 < D.length)).mp hz
     exact List.getElem_mem _
 
 end PaperLib.PerfectGraph

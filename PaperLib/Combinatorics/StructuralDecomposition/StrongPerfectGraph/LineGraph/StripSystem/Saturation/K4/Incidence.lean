@@ -62,7 +62,7 @@ theorem incidence_dictionary [Finite U] [Finite W] (hJ : IsKConnected J 3)
   intro u e
   constructor
   · intro hue
-    have hem : (e : Sym2 W) ∈ incidentEdges H (ι u) := ⟨e.2, hue⟩
+    have hem : (e : Sym2 W) ∈ H.incidenceSet (ι u) := ⟨e.property, hue⟩
     rw [hinc u] at hem
     obtain ⟨v, huv, heq⟩ := hem
     have he : e = ⟨E u v, hEedge u v huv⟩ := Subtype.ext heq
@@ -74,11 +74,11 @@ theorem incidence_dictionary [Finite U] [Finite W] (hJ : IsKConnected J 3)
       have hxhead := (h.first u v huv _ hx).mp hxN
       have heq : e = ⟨E u v, hEedge u v huv⟩ :=
         phi.injective (Subtype.ext (hxhead.trans (hmap' u v huv).symm))
-      have heinc : E u v ∈ incidentEdges H (ι u) := by
+      have heinc : E u v ∈ H.incidenceSet (ι u) := by
         rw [hinc u]; exact ⟨v, huv, rfl⟩
       rw [heq]
       exact heinc.2
-    have hxK := (phi e).2
+    have hxK := (phi e).property
     simp only [Set.mem_iUnion, Set.mem_ofPred_eq] at hxK
     obtain ⟨v, w, hvw, hx⟩ := hxK
     by_cases huv : u = v
@@ -101,7 +101,7 @@ theorem fork_incident_nontrivial (hSN : IsJStripSystem G J S N)
     (ι : U → W)
     (hinc : ∀ u (e : H.edgeSet), ι u ∈ (e : Sym2 W) ↔ (phi e : V) ∈ N u)
     {X : Set V} {u : U} (hf : ForkAt J R X u) :
-    (incidentEdges H (ι u) ∩
+    (H.incidenceSet (ι u) ∩
       {e : Sym2 W | ∃ he : e ∈ H.edgeSet, (phi ⟨e, he⟩ : V) ∈ X}).Nontrivial := by
   obtain ⟨v, w, huv, huw, hvw, ⟨s, hs, hsX⟩, ⟨t, ht, htX⟩⟩ := hf
   have hsEq : s = r u v := Option.some_injective _ (hs.symm.trans (h.path u v huv).2.1)
@@ -116,8 +116,8 @@ theorem fork_incident_nontrivial (hSN : IsJStripSystem G J S N)
   let f := phi.symm ⟨t, htK⟩
   have he : (phi e : V) = s := by simp [e]
   have hf' : (phi f : V) = t := by simp [f]
-  refine ⟨e, ⟨⟨e.2, (hinc u e).mpr ?_⟩, e.2, ?_⟩,
-    f, ⟨⟨f.2, (hinc u f).mpr ?_⟩, f.2, ?_⟩, ?_⟩
+  refine ⟨e, ⟨⟨e.property, (hinc u e).mpr ?_⟩, e.property, ?_⟩,
+    f, ⟨⟨f.property, (hinc u f).mpr ?_⟩, f.property, ?_⟩, ?_⟩
   · rw [he, hsEq]; exact h.head_N huv
   · rwa [he]
   · rw [hf', htEq]; exact h.head_N huw

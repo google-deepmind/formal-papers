@@ -140,7 +140,7 @@ private theorem meets_traversal [Finite V] [Finite U]
       and_true, not_or]
     tauto
   obtain ⟨x, hxX, hxS⟩ := hK
-  obtain ⟨L, hL, hxL⟩ := exists_uvRung_of_mem_strip hSN huv hxS
+  obtain ⟨L, hL, hxL⟩ := IsJStripSystem.exists_rung hSN _ _ huv _ hxS
   obtain ⟨R₂, hR₂, hR₂uv, hR₂eq⟩ :=
     exists_rung_choice_replacing hSN R hR huv hL
   obtain ⟨i₂, j₂, htrav₂⟩ := hbroadUnique R₂ (hallBroad R₂ hR₂)

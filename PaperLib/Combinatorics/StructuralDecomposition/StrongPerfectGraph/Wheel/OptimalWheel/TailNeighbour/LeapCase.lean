@@ -11,14 +11,11 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.TailNeighbour.MinimalSegment
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.OddPathCompleteEnds
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.KiteTail
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.TailNeighbour.BasicFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.TailNeighbour.NextTermNotComplete
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # No leap on the least hole
@@ -209,7 +206,7 @@ theorem no_leap_on_least_hole
     (hH :
       let H := [z, y] ++ u.take (k + 1) ++ [x (t + 1)]
       IsHoleList G H ∧
-      6 ≤ holeLength H ∧
+      6 ≤ H.length ∧
       (∀ w ∈ H, w ∉ wheelSystemX x t) ∧
       (∀ w ∈ H, VertexComplete G w (wheelSystemX x t) ↔ w = z ∨ w = y)) :
     let H := [z, y] ++ u.take (k + 1) ++
@@ -226,12 +223,12 @@ theorem no_leap_on_least_hole
   have hdl : u.dropLast.length = u.length - 1 := List.length_dropLast
   have hMlen : M.length = k + 2 := by
     rw [hMdef]; simp only [List.length_append, List.length_take, List.length_singleton]; omega
-  have hk2 : 2 ≤ k := by simp only [holeLength, List.length_cons, hMlen] at hlen6; omega
+  have hk2 : 2 ≤ k := by simp only [List.length_cons, hMlen] at hlen6; omega
   have ⟨⟨⟨hF5, _⟩, _⟩, _⟩ := hG
   have ⟨⟨⟨hBerge, _⟩, _⟩, _⟩ := hF5
   have hkeven : Even k := by
     obtain ⟨m, hm⟩ := hBerge.even_of_isHoleList hhole
-    simp only [holeLength, List.length_cons, hMlen] at hm
+    simp only [List.length_cons, hMlen] at hm
     exact ⟨m - 2, by omega⟩
   have hnd : (z :: y :: M).Nodup := hhole.nodup
   have hyM : y ∉ M := (List.nodup_cons.mp ((List.nodup_cons.mp hnd).2)).1
@@ -256,7 +253,7 @@ theorem no_leap_on_least_hole
   have hbH : b ∉ (z :: y :: M) := fun h => hnotX b h hbX
   rcases hleap with hleap | hleap
   · exact false_of_forward_leap_on_least_hole hF5 hnd hMpath hMlen hk2 hkeven hMnotY hMnotYC
-      (wheel_hub_anticonnected (tail_isWheel hT)) (hXY haX) (hXY hbX)
+      (IsWheel.anticonnected (IsTail.isWheel hT)) (hXY haX) (hXY hbX)
       (by rintro rfl; exact haH (by simp)) (by rintro rfl; exact haH (by simp))
       (by rintro rfl; exact hbH (by simp)) (by rintro rfl; exact hbH (by simp))
       (fun h => haH (by simp [h])) (fun h => hbH (by simp [h])) hleap

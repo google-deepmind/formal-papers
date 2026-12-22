@@ -23,7 +23,6 @@ diamonds and for catching triangles.
 ## Main results
 
 * `hole_take_isPathList`: a proper initial part of a hole is a path
-* `antihole_length_of_inF11`: antiholes in `F₁₁` have length four
 
 ## References
 
@@ -92,19 +91,11 @@ theorem inF5_of_inF11 (hG : InF11 G) : InF5 G :=
 private theorem inF3_of_inF11 (hG : InF11 G) : InF3 G :=
   (inF5_of_inF11 hG).inF4.inF3
 
-/-- `F₁₁ ≤ F₁₀ ≤ ⋯ ≤ F₃`, and `F₃`'s first conjunct is `IsBerge`. -/
-theorem berge_of_inF11 (hG : InF11 G) : IsBerge G := hG.isBerge
-
 /-- In a graph in `F₁₁`, no vertex has three consecutive neighbours on a hole of length at least
 six. -/
 theorem noThreeConsecutive_of_inF11 (hG : InF11 G) :
-    ∀ C : List V, IsHoleList G C → 6 ≤ holeLength C →
+    ∀ C : List V, IsHoleList G C → 6 ≤ C.length →
       ¬ ∃ v x y z : V, (∃ k : ℕ, [x, y, z] <+: C.rotate k) ∧
           G.Adj v x ∧ G.Adj v y ∧ G.Adj v z := hG.inF10.2.1
-
-/-- In a graph in `F₁₁`, every antihole has length four. -/
-theorem antihole_length_of_inF11 (hG : InF11 G) :
-    ∀ c : List V, IsAntiholeList G c → holeLength c = 4 :=
-  fun _ hc => hG.holeLength_eq_four hc
 
 end PaperLib.PerfectGraph

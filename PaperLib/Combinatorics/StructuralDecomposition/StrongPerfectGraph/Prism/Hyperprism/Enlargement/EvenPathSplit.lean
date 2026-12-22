@@ -65,7 +65,7 @@ private theorem cross_edges_of_even_path_split
   have ⟨_, hAB, hAC, hBC, _, _, _, _, _, _⟩ := hH
   have ⟨_, hb''B, hRpath, _⟩ := hR
   have ha'A : a' ∈ A i := hs.P_subset_A i ha'
-  have hfnmem : fn ∈ f := mem_of_getLast?_eq_some hf.2.2
+  have hfnmem : fn ∈ f := List.mem_of_mem_getLast? hf.2.2
   have ha'nf : a' ∉ f := fun h =>
     hfout a' h (mem_hyperVerts_iff.mpr ⟨i, Or.inl (Or.inl ha'A)⟩)
   have haanf : aa ∉ f := fun h =>
@@ -189,7 +189,7 @@ theorem complete_P_of_even_path
   have hev := hG.even_of_isHoleList hhole
   have hRlen : R.length = pathLength R + 1 := length_eq_pathLength_add_one hRpath.1
   have hReven := rung_even hG hH hR
-  rw [holeLength, List.length_append, List.length_reverse] at hev
+  rw [List.length_append, List.length_reverse] at hev
   simp only [List.length_cons] at hev
   rw [Nat.even_iff] at hev heven hReven
   omega

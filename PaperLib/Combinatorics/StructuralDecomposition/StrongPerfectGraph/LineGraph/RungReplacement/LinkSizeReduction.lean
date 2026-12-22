@@ -11,6 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominantVertices
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.MinimalConnector.MinimalBridge
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.AppearanceTransport
@@ -18,15 +19,12 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGra
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.BranchAppearanceReverse
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DistinguishedRungReplacement
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominanceUnderCliqueSwap
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DoubleCliqueSwap
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.OtherBranchRungReplacement
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.ReplacedAppearanceData
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.SecondCliqueComplete
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.SmallerLink
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.WindowEdgeStructure
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -75,8 +73,8 @@ private structure SmallerLinkInstance {V U : Type*} [Fintype V] [DecidableEq V] 
   c₂ : Fin m
   hbranch : IsBranch H B
   hfrom : IsTrackFrom H B c₁ c₂
-  hodd : Odd (trackLength B)
-  hlen : 3 ≤ trackLength B
+  hodd : Odd (pathLength B)
+  hlen : 3 ≤ pathLength B
   hYdom : ∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y
   hYmax : ∀ Y' : Set V, Y ⊆ Y' → AnticonnectedSet G Y' →
     (∀ y ∈ Y', IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y) → Y' = Y
@@ -131,8 +129,8 @@ private structure LinkReplacementContext {V U : Type*} [Fintype V] [DecidableEq 
   c₂ : Fin m
   hbranch : IsBranch H B
   hfrom : IsTrackFrom H B c₁ c₂
-  hodd : Odd (trackLength B)
-  hlen : 3 ≤ trackLength B
+  hodd : Odd (pathLength B)
+  hlen : 3 ≤ pathLength B
   hYne : Y.Nonempty
   hYanti : AnticonnectedSet G Y
   hYdom : ∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y
@@ -242,8 +240,8 @@ private def oldAppearance (ctx : LinkReplacementContext G hG J hJ n Y) : BranchA
   c₂ := ctx.c₂
   isBranch := ctx.hbranch
   isTrackFrom := ctx.hfrom
-  odd_trackLength := ctx.hodd
-  three_le_trackLength := ctx.hlen
+  odd_pathLength := ctx.hodd
+  three_le_pathLength := ctx.hlen
 
 private theorem not_mem_X (ctx : LinkReplacementContext G hG J hJ n Y)
     {x : V} (hx : x ∈ ctx.F) : x ∉ ctx.X := by
@@ -357,7 +355,7 @@ private theorem trackEdges_and_rset_of_same_branch (ctx : LinkReplacementContext
   have hdeg : ∀ u : U, 3 ≤ (J.neighborSet u).ncard :=
     three_le_degree_of_three_connected J hJ
   have hBlen2 : 2 ≤ ctx.B.length := by
-    have := ctx.hlen; simp only [trackLength] at this; omega
+    have := ctx.hlen; simp only [pathLength] at this; omega
   have hqB : trackEdges ctx.q = trackEdges ctx.B :=
     trackEdges_eq_of_same_ends
       hιJ htrackJ hlenJ hrevJ hdisjintJ hnewJ hcoverJ hedgesJ hdeg
@@ -498,7 +496,7 @@ private theorem gap_same_branch_case_two {V U : Type*} [Fintype V] [DecidableEq 
   have hr₂R : ctx.r₂ ∈ ctx.R := (ctx.hr₂.symm ▸ Set.mem_singleton ctx.r₂).2
   obtain ⟨-, hRsetEq⟩ := ctx.trackEdges_and_rset_of_same_branch hb₁ hb₂
   have hReven : Even (pathLength ctx.R) :=
-    even_pathLength_of_odd_trackLength
+    even_pathLength_of_odd_pathLength
       ctx.φ ctx.B ctx.hbranch.1 ctx.hodd ctx.R ctx.hR (hRsetEq.symm.trans ctx.hRset)
   have hPeven : Even (pathLength ctx.P) := hcasePar.mpr hReven
   have hp₁F : ctx.p₁ ∈ ctx.F := ctx.hPF ctx.p₁ (isPathFrom_ends_mem ctx.hP).1
@@ -508,7 +506,7 @@ private theorem gap_same_branch_case_two {V U : Type*} [Fintype V] [DecidableEq 
       (fun x hx => hcase₂ x ⟨hN₂ ▸ hx.1, hx.2⟩)
   -- `P` is even and has distinct ends, so it has at least two edges.
   have hPlen : 2 ≤ pathLength ctx.P := by
-    have h2 := two_le_length_of_isPathFrom_of_ne ctx.hP hp₁p₂
+    have h2 := two_le_length_of_ends_ne ctx.hP hp₁p₂
     have hpos : 1 ≤ pathLength ctx.P := by simp only [pathLength]; omega
     rcases hPeven with ⟨k, hk⟩
     omega
@@ -536,8 +534,8 @@ private theorem gap_same_branch_case_two {V U : Type*} [Fintype V] [DecidableEq 
   have hno_T := ctx.no_adj_T_of_ends_ne hp₁F hp₂F hp₁p₂
   refine ⟨⟨m', H', K', φ', res.isAppearance, q', ι ctx.b₁, ι ctx.b₂,
       res.isBranch, res.isTrackFrom, ?_, ?_⟩, ?_, ?_⟩
-  · rw [res.trackLength_eq]; exact hPeven.add_one
-  · rw [res.trackLength_eq]; omega
+  · rw [res.pathLength_eq]; exact hPeven.add_one
+  · rw [res.pathLength_eq]; omega
   · rintro x ⟨hxK, hxR⟩
     rw [hRsetEq] at hxR
     -- unfold the goal: the steps below need this form
@@ -698,13 +696,13 @@ private def revContext {V U : Type*} [Fintype V] [DecidableEq V] [Fintype U]
   B := ctx.B.reverse
   c₁ := ctx.c₂
   c₂ := ctx.c₁
-  hbranch := isBranch_list_reverse ctx.hbranch
+  hbranch := IsBranch.reverse ctx.hbranch
   hfrom := isTrackFrom_reverse ctx.hfrom
   hodd := by
-    rw [show trackLength ctx.B.reverse = trackLength ctx.B by simp [trackLength]]
+    rw [show pathLength ctx.B.reverse = pathLength ctx.B by simp [pathLength]]
     exact ctx.hodd
   hlen := by
-    rw [show trackLength ctx.B.reverse = trackLength ctx.B by simp [trackLength]]
+    rw [show pathLength ctx.B.reverse = pathLength ctx.B by simp [pathLength]]
     exact ctx.hlen
   hYne := ctx.hYne
   hYanti := ctx.hYanti
@@ -840,10 +838,10 @@ private theorem gap_second_clique_complete {V U : Type*} [Fintype V] [DecidableE
         d.N₂_inter_Rset d.p₁_adj d.p₂_adj d.adj_K_cases hleft⟩
   · -- the case where the branch runs between `b₁ = c₁` and `b₂ = c₂`
     have hbr : IsBranch ctx.H ctx.B.reverse :=
-      isBranch_list_reverse ctx.hbranch
+      IsBranch.reverse ctx.hbranch
     have hfr : IsTrackFrom ctx.H ctx.B.reverse ctx.c₂ ctx.c₁ :=
       isTrackFrom_reverse ctx.hfrom
-    have htl : trackLength ctx.B.reverse = trackLength ctx.B := by simp [trackLength]
+    have htl : pathLength ctx.B.reverse = pathLength ctx.B := by simp [pathLength]
     have hRsetR : ctx.Rset = {x : V | ∃ (e : Sym2 (Fin ctx.m)) (he : e ∈ ctx.H.edgeSet),
         e ∈ trackEdges ctx.B.reverse ∧ x = (↑(ctx.φ ⟨e, he⟩) : V)} := by
       rw [ctx.hRset, trackEdges_reverse]
@@ -968,8 +966,8 @@ private theorem nonempty_smallerLinkInstance {V U : Type*} [Fintype V] [Decidabl
     c₂ := a.c₂
     hbranch := a.isBranch
     hfrom := a.isTrackFrom
-    hodd := a.odd_trackLength
-    hlen := a.three_le_trackLength
+    hodd := a.odd_pathLength
+    hlen := a.three_le_pathLength
     hYdom := hdom
     hYmax := hmax
     X := ctx.X
@@ -1006,7 +1004,7 @@ theorem enlargement_or_balancedSkewPartition_of_exact_size_link {V U : Type*} [F
     (ih : ∀ (m : ℕ) (H : SimpleGraph (Fin m)) (K : Set V) (φ : H.lineGraph ≃g G.induce K),
       IsAppearance G J H K →
       ∀ (B : List (Fin m)) (c₁ c₂ : Fin m), IsBranch H B → IsTrackFrom H B c₁ c₂ →
-        Odd (trackLength B) → 3 ≤ trackLength B →
+        Odd (pathLength B) → 3 ≤ pathLength B →
       ∀ (Y : Set V), Y.Nonempty → AnticonnectedSet G Y →
         (∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y) →
         (∀ Y' : Set V, Y ⊆ Y' → AnticonnectedSet G Y' →
@@ -1029,7 +1027,7 @@ theorem enlargement_or_balancedSkewPartition_of_exact_size_link {V U : Type*} [F
     (happ : IsAppearance G J H K)
     (B : List (Fin m)) (c₁ c₂ : Fin m)
     (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
-    (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B)
+    (hodd : Odd (pathLength B)) (hlen : 3 ≤ pathLength B)
     (Y : Set V) (hYne : Y.Nonempty) (hYanti : AnticonnectedSet G Y)
     (hYdom : ∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y)
     (hYmax : ∀ Y' : Set V, Y ⊆ Y' → AnticonnectedSet G Y' →

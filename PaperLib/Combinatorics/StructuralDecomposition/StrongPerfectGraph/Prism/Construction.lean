@@ -49,29 +49,11 @@ Proofs often name the vertices of a short path in order. Turning
 the list into a literal is what makes `interior [x0, x1, x2, x3] = [x1, x2]`
 a plain `rfl`. -/
 
-/-- A list of length two is a two-element list. This repeats `length_eq_two`. -/
-theorem exists_eq_pair_of_length_eq_two {α : Type*} {l : List α} (h : l.length = 2) :
-    ∃ a b, l = [a, b] := by
-  match l, h with
-  | [a, b], _ => exact ⟨a, b, rfl⟩
-
 /-- A list of length three is a three-element list. -/
 theorem length_eq_three {α : Type*} {l : List α} (h : l.length = 3) :
     ∃ a b c, l = [a, b, c] := by
   match l, h with
   | [a, b, c], _ => exact ⟨a, b, c, rfl⟩
-
-/-- A list of length four is a four-element list. This repeats `length_eq_four`. -/
-theorem exists_eq_four_of_length_eq_four {α : Type*} {l : List α} (h : l.length = 4) :
-    ∃ a b c d, l = [a, b, c, d] := by
-  match l, h with
-  | [a, b, c, d], _ => exact ⟨a, b, c, d, rfl⟩
-
-/-- A list of length five is a five-element list. This repeats `length_eq_five`. -/
-theorem exists_eq_five_of_length_eq_five {α : Type*} {l : List α} (h : l.length = 5) :
-    ∃ a b c d e, l = [a, b, c, d, e] := by
-  match l, h with
-  | [a, b, c, d, e], _ => exact ⟨a, b, c, d, e, rfl⟩
 
 private theorem length_eq_six {α : Type*} {l : List α} (h : l.length = 6) :
     ∃ a b c d e f, l = [a, b, c, d, e, f] := by
@@ -169,10 +151,10 @@ theorem isHoleList_of_path_add_vertex {G : SimpleGraph V} {p : List V} {u v w : 
     omega
 
 /-- Closing a path of length `ℓ` through one new vertex gives a hole of length `ℓ + 2`. -/
-theorem holeLength_cons (w : V) {p : List V} (hp : p ≠ []) :
-    holeLength (w :: p) = pathLength p + 2 := by
+theorem length_cons_eq_pathLength_add_two (w : V) {p : List V} (hp : p ≠ []) :
+    (w :: p).length = pathLength p + 2 := by
   have : 0 < p.length := List.length_pos_of_ne_nil hp
-  simp only [holeLength, pathLength, List.length_cons]
+  simp only [pathLength, List.length_cons]
   omega
 
 /-- The witness-carrying form of `isHoleList_of_path_add_vertex`, for callers that
@@ -182,10 +164,10 @@ private theorem isHoleList_closeWith {G : SimpleGraph V} {p : List V} {u v w : V
     (hp : IsPathFrom G p u v) (hlen : 2 ≤ pathLength p)
     (hwu : G.Adj w u) (hwv : G.Adj w v) (hw : w ∉ p)
     (hwint : ∀ x ∈ interior p, ¬ G.Adj w x) :
-    ∃ c : List V, IsHoleList G c ∧ holeLength c = pathLength p + 2 ∧
+    ∃ c : List V, IsHoleList G c ∧ c.length = pathLength p + 2 ∧
       ∀ y : V, y ∈ c ↔ (y = w ∨ y ∈ p) :=
   ⟨w :: p, isHoleList_of_path_add_vertex hp hlen hwu hwv hw hwint,
-    holeLength_cons w hp.1.ne_nil, fun _ => List.mem_cons⟩
+    length_cons_eq_pathLength_add_two w hp.1.ne_nil, fun _ => List.mem_cons⟩
 
 /-- In a Berge graph, if a path `q` with at least four vertices has both ends, and no interior
 vertex, adjacent to a vertex `x` outside `q`, then `q.length + 1` is even. -/
@@ -197,7 +179,7 @@ theorem even_of_path_closed_by_vertex {G : SimpleGraph V} {q : List V} {u w x : 
   have hhole : IsHoleList G (x :: q) :=
     isHoleList_of_path_add_vertex hq
       (by have := pathLength.eq_1 q; omega) hxu hxw hx hxint
-  simpa [holeLength] using hG.even_of_isHoleList hhole
+  simpa using hG.even_of_isHoleList hhole
 
 /-! ### The antipath / antihole mirror
 
@@ -324,10 +306,10 @@ theorem isHoleList_of_path_add_two_vertices {G : SimpleGraph V} {p : List V} {u 
 
 /-- Length bookkeeping for `isHoleList_of_path_add_two_vertices`: closing a path
 of length `ℓ` through two extra vertices produces a hole of length `ℓ + 3`. -/
-theorem holeLength_cons_cons (s t : V) {p : List V} (hp : p ≠ []) :
-    holeLength (t :: s :: p) = pathLength p + 3 := by
+theorem length_cons_cons_eq_pathLength_add_three (s t : V) {p : List V} (hp : p ≠ []) :
+    (t :: s :: p).length = pathLength p + 3 := by
   have : 0 < p.length := List.length_pos_of_ne_nil hp
-  simp only [holeLength, pathLength, List.length_cons]
+  simp only [pathLength, List.length_cons]
   omega
 
 /-! ### Assembling a prism from three paths

@@ -11,8 +11,8 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.SingleVertexAttachments
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.MajorVertex.BalancedSkewFromChoice
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.FromEvenPrism
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.MajorAnticonnectedSaturates
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Symmetry
 import Mathlib.Tactic.TypeStar
@@ -69,7 +69,7 @@ theorem balancedSkewPartition_of_major_evenPrism [Finite V] (G : SimpleGraph V) 
     exacts [Or.inl (Or.inl hxR), Or.inl (Or.inr hxR), Or.inr hxR]
   have hlength : ∀ i : Fin 3, 1 < pathLength (R i) := by
     intro i
-    have hlist := formPrism_two_le_length hform i
+    have hlist := FormPrism.two_le_length hform i
     have hpos : 1 ≤ pathLength (R i) := by simp only [pathLength]; omega
     obtain ⟨k, hk⟩ := heven i
     omega

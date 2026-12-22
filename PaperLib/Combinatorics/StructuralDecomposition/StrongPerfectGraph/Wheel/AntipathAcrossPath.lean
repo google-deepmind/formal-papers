@@ -67,8 +67,8 @@ private theorem block_connected {G : SimpleGraph V} {P : List V}
         refine (ih i hi hid' h1 (by omega)).trans (SimpleGraph.Adj.reachable ?_)
         exact path_adj_succ hP hid
   intro x y
-  obtain ⟨i, hi, hai, hib, hxi⟩ := (hSmem _).mp x.2
-  obtain ⟨j, hj, haj, hjb, hyj⟩ := (hSmem _).mp y.2
+  obtain ⟨i, hi, hai, hib, hxi⟩ := (hSmem _).mp x.property
+  obtain ⟨j, hj, haj, hjb, hyj⟩ := (hSmem _).mp y.property
   have hx : x = ⟨P[i]'hi, hmem i hi hai hib⟩ := Subtype.ext hxi
   have hy : y = ⟨P[j]'hj, hmem j hj haj hjb⟩ := Subtype.ext hyj
   rw [hx, hy]
@@ -135,7 +135,7 @@ private theorem eq_four_of_antipath_across_path_even {G : SimpleGraph V}
       glue_hole hQ hsingle hdisj hcross
         (by simp only [hQlen, List.length_cons, List.length_nil]; omega)
     have hev := hBerge.even_of_isHoleList_compl hhole
-    simp only [holeLength, List.length_append, List.length_cons, List.length_nil,
+    simp only [List.length_append, List.length_cons, List.length_nil,
       hQlen, Nat.even_add_one, Nat.even_iff] at hev
     rw [Nat.even_iff] at hnE
     omega

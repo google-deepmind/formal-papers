@@ -109,7 +109,7 @@ theorem subsingleton_clique_diff_nonAttachments {n : ℕ} {G : SimpleGraph V} {H
     n)} {K F : Set V}
     (phi : H.lineGraph ≃g Gᶜ.induce K) (N : Fin n → Set V)
     (hN : ∀ c, N c = {v : V | ∃ e, ∃ he : e ∈ H.edgeSet,
-      e ∈ incidentEdges H c ∧ v = (↑(phi ⟨e, he⟩) : V)})
+      e ∈ H.incidenceSet c ∧ v = (↑(phi ⟨e, he⟩) : V)})
     (hsat : SaturatesLineGraph H {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,
       VertexComplete Gᶜ (↑(phi ⟨e, he⟩) : V) F})
     {c : Fin n} (hc : c ∈ branchVertices H) :
@@ -129,23 +129,6 @@ theorem subsingleton_clique_diff_nonAttachments {n : ℕ} {G : SimpleGraph V} {H
   have heq := hsat c hc ⟨hec, heX⟩ ⟨hec', heX'⟩
   subst e'
   rfl
-
-/-- An edge of a path of length at least two has an internal end. Thus it cannot be
-complete to `F` when every internal vertex fails to be complete to `F`. -/
-theorem no_complete_edge {G : SimpleGraph V} {p : List V} {a b : V} {F : Set V}
-    (hp : IsPathFrom G p a b) (hlen : 2 ≤ pathLength p)
-    (hinterior : ∀ w ∈ interior p, ¬ VertexComplete G w F) :
-    ¬ ∃ u ∈ p, ∃ v ∈ p, EdgeComplete G F u v := by
-  rintro ⟨u, hu, v, hv, hadj, huc, hvc⟩
-  obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hu
-  obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hv
-  have hc := (hp.1.adj_iff hi hj).mp hadj
-  have hl := length_eq_pathLength_add_one hp.1
-  have hmid : (1 ≤ i ∧ i + 2 ≤ p.length) ∨ (1 ≤ j ∧ j + 2 ≤ p.length) := by omega
-  rcases hmid with h | h
-  · exact hinterior _ (getElem_mem_interior hp.1 hi h.1 h.2) huc
-  · exact hinterior _ (getElem_mem_interior hp.1 hj h.1 h.2) hvc
-
 
 /-- Let a knot have paths of length one, and let `F` lie outside its vertex set `K`, with
 attachments that are not local for the knot. Let `L(H)` be an appearance of `K₄` in the complement

@@ -14,7 +14,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.StarBranch.RungCliqueFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.HoleCompletion
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackWithFirstEdge
 import Mathlib.Tactic.TypeStar
@@ -56,7 +55,7 @@ private theorem image_disjoint {A B : Set (Sym2 (Fin n))} (hAB : ∀ g ∈ A, g 
 /-- The only vertex of the rung of a track that lies in the star of its first end is the first
 vertex of the rung. -/
 private theorem rung_meet_star_first {N : Fin n → Set V}
-    (hstar : ∀ d : Fin n, N d = edgeImage φ (incidentEdges H d))
+    (hstar : ∀ d : Fin n, N d = edgeImage φ (H.incidenceSet d))
     {tk : List (Fin n)} {a b : Fin n} (htk : IsTrackFrom H tk a b) (htk2 : 2 ≤ tk.length)
     {x : V} (hx : x ∈ edgeImage φ (trackEdges tk)) (hxa : x ∈ N a) :
     x = firstRungVertex φ tk htk.isTrackList htk2 := by
@@ -71,7 +70,7 @@ private theorem rung_meet_star_first {N : Fin n → Set V}
 /-- The only vertex of the rung of a track that lies in the star of its last end is the last
 vertex of the rung. -/
 private theorem rung_meet_star_last {N : Fin n → Set V}
-    (hstar : ∀ d : Fin n, N d = edgeImage φ (incidentEdges H d))
+    (hstar : ∀ d : Fin n, N d = edgeImage φ (H.incidenceSet d))
     {tk : List (Fin n)} {a b : Fin n} (htk : IsTrackFrom H tk a b) (htk2 : 2 ≤ tk.length)
     {x : V} (hx : x ∈ edgeImage φ (trackEdges tk)) (hxb : x ∈ N b) :
     x = lastRungVertex φ tk htk.isTrackList htk2 := by
@@ -132,7 +131,7 @@ private theorem three_le_length_branch {V : Type*} {G : SimpleGraph V} {n : ℕ}
 private theorem mem_rung_of_adj_of_not_mem {V : Type*} {G : SimpleGraph V} {n : ℕ}
     {H : SimpleGraph (Fin n)} {K : Set V} {φ : H.lineGraph ≃g SimpleGraph.induce K G}
     {N : Fin n → Set V} {c : Fin n} {q : List (Fin n)} {r t : V}
-    (hstar : ∀ (d : Fin n), N d = edgeImage φ (incidentEdges H d)) {b : Fin n} {Q : List (Fin n)}
+    (hstar : ∀ (d : Fin n), N d = edgeImage φ (H.incidenceSet d)) {b : Fin n} {Q : List (Fin n)}
     (hQb : IsBranch H Q) (hQfrom : IsTrackFrom H Q c b) (hQeq : trackEdges Q = trackEdges q)
     {R' : List V} (hR'q : {x : V | x ∈ R'} = edgeImage φ (trackEdges q))
     (hNcR : N c ∩ {x : V | x ∈ R'} = {r}) (hNbt : N b ∩ {x : V | x ∈ R'} = {t}) :
@@ -490,7 +489,7 @@ private theorem completion_data_of_tracks {V : Type*}
     {φ : H.lineGraph ≃g SimpleGraph.induce K G} {N : Fin n → Set V} {F : Set V} {P : List V}
     {p₁ p₂ : V} {c : Fin n} {q : List (Fin n)} (h : StarBranchContext G m J n H K φ N F P p₁ p₂ c q)
     {r t s₁ s₂ : V} (hs₁ : s₁ ∈ N c \ {r}) (hs₂ : s₂ ∈ N c \ {r}) (ha : G.Adj p₁ s₁)
-    (hna : ¬G.Adj p₁ s₂) (hstar : ∀ (d : Fin n), N d = edgeImage φ (incidentEdges H d))
+    (hna : ¬G.Adj p₁ s₂) (hstar : ∀ (d : Fin n), N d = edgeImage φ (H.incidenceSet d))
     (hPnotK : ∀ x ∈ P, x ∉ K) {b : Fin n} {R' : List V} (hR'pos : 0 < R'.length)
     (hR'q : {x : V | x ∈ R'} = edgeImage φ (trackEdges q)) (hNcR : N c ∩ {x : V | x ∈ R'} = {r})
     (hrNc : r ∈ N c) (hR'0 : R'[0] = r) (hrt : r ≠ t) (hR'path : IsPathFrom G R' r t)
@@ -557,26 +556,26 @@ private theorem completion_data_of_tracks {V : Type*}
       rcases List.mem_append.mp hx with hxA | hxtt
       · exact hs₁s₂ (hxs.symm.trans (hA₂star x hxA (hxs ▸ hs₁.1)))
       · exact hts₁ ((List.eq_of_mem_singleton hxtt).symm.trans hxs)
-  · have h1 : (trackRung φ tk₁ htk₁.1 ++ [t]).length = trackLength tk₁ + 1 := by
+  · have h1 : (trackRung φ tk₁ htk₁.1 ++ [t]).length = pathLength tk₁ + 1 := by
       simp [trackRung_length]
     have h2 : Ct.tail.length = Ct.length - 1 := by simp
-    simp only [trackLength] at h1
+    simp only [pathLength] at h1
     omega
-  · have h1 : (trackRung φ tk₂ htk₂.1 ++ [t]).length = trackLength tk₂ + 1 := by
+  · have h1 : (trackRung φ tk₂ htk₂.1 ++ [t]).length = pathLength tk₂ + 1 := by
       simp [trackRung_length]
     have h2 : (Ct.tail ++ [s₁]).length = Ct.length - 1 + 1 := by simp
-    simp only [trackLength] at h1
+    simp only [pathLength] at h1
     omega
   · obtain ⟨-, -, ⟨-, hbip⟩, -⟩ := h.ready
     obtain ⟨col⟩ := exists_boolColoring_of_isBipartite hbip
-    have hpar : Even (trackLength tk₁) ↔ Even (trackLength tk₂) :=
-      (even_trackLength_iff col htk₁).trans (even_trackLength_iff col htk₂).symm
-    have h1 : (trackRung φ tk₁ htk₁.1 ++ [t]).length = trackLength tk₁ + 1 := by
+    have hpar : Even (pathLength tk₁) ↔ Even (pathLength tk₂) :=
+      (even_pathLength_iff col htk₁).trans (even_pathLength_iff col htk₂).symm
+    have h1 : (trackRung φ tk₁ htk₁.1 ++ [t]).length = pathLength tk₁ + 1 := by
       simp [trackRung_length]
-    have h2 : (trackRung φ tk₂ htk₂.1 ++ [t]).length = trackLength tk₂ + 1 := by
+    have h2 : (trackRung φ tk₂ htk₂.1 ++ [t]).length = pathLength tk₂ + 1 := by
       simp [trackRung_length]
     rw [Nat.even_iff, Nat.even_iff] at hpar
-    simp only [trackLength] at hpar h1 h2
+    simp only [pathLength] at hpar h1 h2
     omega
 
 /-- Align the rung `R'` of the oriented branch `Q` with the given path `R` so both run from `r`
@@ -641,7 +640,7 @@ vertex `s` to `t`, disjoint from the branch rung and meeting `N c` only at `s`. 
 private theorem side_track_rung_to_far_end {V : Type*} {G : SimpleGraph V} {n : ℕ}
     {H : SimpleGraph (Fin n)} {K : Set V} {φ : H.lineGraph ≃g SimpleGraph.induce K G}
     {N : Fin n → Set V} {c b : Fin n} {q Q tk : List (Fin n)} {r t s : V}
-    (hstar : ∀ d : Fin n, N d = edgeImage φ (incidentEdges H d))
+    (hstar : ∀ d : Fin n, N d = edgeImage φ (H.incidenceSet d))
     (hQeq : trackEdges Q = trackEdges q) (hrt : r ≠ t)
     (htk : IsTrackFrom H tk c b) (htk2 : 2 ≤ tk.length)
     {e : Sym2 (Fin n)} (he : e ∈ H.edgeSet) (hseq : s = ↑(φ ⟨e, he⟩))
@@ -716,8 +715,8 @@ theorem exists_completion_data (h : StarBranchContext G m J n H K φ N F P p₁ 
     rw [← hQeq] at he; obtain ⟨i, hi, -⟩ := he; omega
   obtain ⟨R', hR'pos, hR'path, hR'q, hNcR, hNbt, hrNc, hR'0, hR'l, hrt⟩ :=
     rung_ends_match_branch h hR hRset hinter hQfrom hQ2 hQeq
-  obtain ⟨e₁, he₁, hce₁, hs₁eq⟩ : s₁ ∈ edgeImage φ (incidentEdges H c) := hstar c ▸ hs₁.1
-  obtain ⟨e₂, he₂, hce₂, hs₂eq⟩ : s₂ ∈ edgeImage φ (incidentEdges H c) := hstar c ▸ hs₂.1
+  obtain ⟨e₁, he₁, hce₁, hs₁eq⟩ : s₁ ∈ edgeImage φ (H.incidenceSet c) := hstar c ▸ hs₁.1
+  obtain ⟨e₂, he₂, hce₂, hs₂eq⟩ : s₂ ∈ edgeImage φ (H.incidenceSet c) := hstar c ▸ hs₂.1
   have hs₁s₂ : s₁ ≠ s₂ := by rintro rfl; exact hna ha
   have he₁₂ : e₁ ≠ e₂ := by rintro rfl; exact hs₁s₂ (hs₁eq.trans hs₂eq.symm)
   have hoverlap : N c ∩ edgeImage φ (trackEdges q) ⊆ {r} := by rw [← hR'q, hNcR]

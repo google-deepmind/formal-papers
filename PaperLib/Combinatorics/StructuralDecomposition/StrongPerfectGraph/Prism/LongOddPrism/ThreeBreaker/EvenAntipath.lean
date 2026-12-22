@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.ThreeBreaker.BreakerContext
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathThroughConnectedSet
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AnticompleteUnionAnticonnected
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -17,7 +18,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.C
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.ThreeBreaker.EvenPath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.MixedParity
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Even antipaths through one side
@@ -51,8 +51,8 @@ private theorem exists_nonadj_B_of_mem_AC {G : SimpleGraph V} {A C B : Set V}
       (fun hzC => (Set.disjoint_left.mp hBC hzB) hzC)
   have hzStrip : z ∈ A ∪ B ∪ C := hz.elim (fun h => Or.inl (Or.inl h)) Or.inr
   obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hs, hzR⟩ := c.strip_stepConnected.exists_step z hzStrip
-  have hb₁R : b₁ ∈ R₁ := mem_of_getLast?_eq_some hs.rung₁.isPathFrom.2.2
-  have hb₂R : b₂ ∈ R₂ := mem_of_getLast?_eq_some hs.rung₂.isPathFrom.2.2
+  have hb₁R : b₁ ∈ R₁ := List.mem_of_mem_getLast? hs.rung₁.isPathFrom.2.2
+  have hb₂R : b₂ ∈ R₂ := List.mem_of_mem_getLast? hs.rung₂.isPathFrom.2.2
   have hb₁B : b₁ ∈ B := hs.rung₁.right_mem
   have hb₂B : b₂ ∈ B := hs.rung₂.right_mem
   rcases hzR with hzR₁ | hzR₂
@@ -225,7 +225,7 @@ theorem ThreeBreakerContext.exists_even_antipath [Finite V] {G : SimpleGraph V} 
     ⟨bu, Or.inl hbuB, hbu⟩ ⟨bv, Or.inl hbvB, hbv⟩
   have hqintW : ∀ z ∈ interior q, z ∈ breakerSide G A C B x := fun z hz => hB₀subW (hqint₀ z hz)
   refine ⟨q, hq, hqintW, ?_⟩
-  have hQlen3 : 3 ≤ q.length := three_le_length_of_nonadj_ends hq huv.ne (fun hc => hc.2 huv)
+  have hQlen3 : 3 ≤ q.length := three_le_length_of_not_adj hq huv.ne (fun hc => hc.2 huv)
   have hQlenEq : q.length = pathLength q + 1 := length_eq_pathLength_add_one hq.1
   by_cases ha₀int : a₀ ∈ interior q
   · exact even_pathLength_of_a₀_mem_interior c hskew hno hu hv huv hq hqint₀ hQlen3 ha₀int

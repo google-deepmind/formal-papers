@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.SingleVertexAttachments
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -21,7 +22,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.S
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.VertexOntoTriangle
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A vertex seeing two triangle vertices and another path
@@ -72,14 +72,14 @@ private theorem exists_sector_path_of_oriented {G : SimpleGraph V}
       ∃ z ∈ q.tail, G.Adj v z := by
   obtain ⟨-, -, hab, -, -, -, -, -, -⟩ := id hprism
   have hp0 : IsPathFrom G (R 0) (a 0) (b 0) := formPrism_path hprism 0
-  have hlen0 : 2 ≤ (R 0).length := formPrism_two_le_length hprism 0
+  have hlen0 : 2 ≤ (R 0).length := FormPrism.two_le_length hprism 0
   have htail0 : ∀ {z : V}, z ∈ (R 0).tail ↔ z ∈ R 0 ∧ z ≠ a 0 :=
     fun {_} => mem_tail_iff_of_pathFrom hp0
   have hx₁tail : x₁ ∈ (R 0).tail := by
     have h := (mem_interior_iff_of_pathFrom hp0).mp hx₁R
     exact htail0.2 ⟨h.1, h.2.1⟩
   have hb0tail : b 0 ∈ (R 0).tail :=
-    htail0.2 ⟨mem_of_getLast?_eq_some hp0.2.2, (hab 0 0).symm⟩
+    htail0.2 ⟨List.mem_of_mem_getLast? hp0.2.2, (hab 0 0).symm⟩
   have htail0conn : ConnectedSet G {z : V | z ∈ (R 0).tail} :=
     connectedSet_setOf_mem_of_isPathList (isPathList_tail hp0.1 hlen0)
   have hSconn : ConnectedSet G (F ∪ {z : V | z ∈ (R 0).tail}) := by
@@ -88,7 +88,7 @@ private theorem exists_sector_path_of_oriented {G : SimpleGraph V}
     obtain ⟨f, hf, hxf⟩ := hx₁.2
     exact ⟨f, hf, x₁, hx₁tail, hxf.symm⟩
   have hvneB0 : v ≠ b 0 := fun heq =>
-    hFK hv (heq ▸ (by rw [hK]; exact Or.inl (Or.inl (mem_of_getLast?_eq_some hp0.2.2))))
+    hFK hv (heq ▸ (by rw [hK]; exact Or.inl (Or.inl (List.mem_of_mem_getLast? hp0.2.2))))
   obtain ⟨q, hq, hqS⟩ :=
     exists_isPathFrom_of_connected hSconn (Or.inl hv) (Or.inr hb0tail)
   have hqlen : 2 ≤ q.length := two_le_length_of_ends_ne hq hvneB0
@@ -216,7 +216,7 @@ private theorem linked_onto_b_triangle_of_oriented {G : SimpleGraph V}
     VertexCanBeLinkedOntoTriangle G v (b 0) (b 1) (b 2) := by
   obtain ⟨-, htB, -, -, -, -, -, -, -⟩ := id hprism
   let hp : ∀ t : Fin 3, IsPathFrom G (R t) (a t) (b t) := fun t => formPrism_path hprism t
-  have hlen : ∀ t : Fin 3, 2 ≤ (R t).length := fun t => formPrism_two_le_length hprism t
+  have hlen : ∀ t : Fin 3, 2 ≤ (R t).length := fun t => FormPrism.two_le_length hprism t
   have htailMem : ∀ t : Fin 3, ∀ {z : V}, z ∈ (R t).tail ↔ z ∈ R t ∧ z ≠ a t :=
     fun t {_} => mem_tail_iff_of_pathFrom (hp t)
   obtain ⟨q, hqtailPath, hqtailLast, hqtailSub, hqNeighbor⟩ :=
@@ -252,7 +252,7 @@ private theorem linked_onto_b_triangle_of_oriented {G : SimpleGraph V}
     fin_cases t
     · exact hqNeighbor
     · exact ⟨y, (htailMem 1).2 ⟨hy, hyne⟩, hvy⟩
-    · exact ⟨a 2, mem_of_head?_eq_some (hp 2).2.1, hva2⟩
+    · exact ⟨a 2, List.mem_of_mem_head? (hp 2).2.1, hva2⟩
 
 /-- The oriented case with `c = a`, `d = b`, and exceptional path `R 1` is impossible. -/
 private theorem oriented_one (G : SimpleGraph V) (hG : IsBerge G)
@@ -273,7 +273,7 @@ private theorem oriented_one (G : SimpleGraph V) (hG : IsBerge G)
     linked_onto_b_triangle_of_oriented hprism hK hFK hFconn hx₁ hx₁R hFmin hv hva2 hy hyne hvy
   have hnb : ∀ t : Fin 3, t ≠ 1 → ¬ G.Adj v (b t) := by
     intro t ht hvb
-    have hbt : b t ∈ R t := mem_of_getLast?_eq_some (formPrism_path hprism t).2.2
+    have hbt : b t ∈ R t := List.mem_of_mem_getLast? (formPrism_path hprism t).2.2
     have hbtK : b t ∈ K := by
       rw [hK]
       fin_cases t

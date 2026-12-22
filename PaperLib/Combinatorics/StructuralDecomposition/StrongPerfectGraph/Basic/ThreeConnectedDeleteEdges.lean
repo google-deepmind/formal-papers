@@ -12,7 +12,6 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Algebra.Order.Ring.Star
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Deleting edges from a 3-connected graph
@@ -84,8 +83,8 @@ private theorem reachable_delete_edge [Finite U] {J : SimpleGraph U} (hJ : IsKCo
         intro heq
         have ha : a ∈ s((x : U), (y : U)) := by rw [heq]; simp
         rcases Sym2.mem_iff.mp ha with ha | ha
-        · exact x.2 (by simp [ha])
-        · exact y.2 (by simp [ha]) }
+        · exact x.property (by simp [ha])
+        · exact y.property (by simp [ha]) }
   have hfirst : (J.deleteEdges {s(a, b)}).Adj a z := by
     rw [SimpleGraph.deleteEdges_adj]
     refine ⟨hza, ?_⟩
@@ -135,12 +134,12 @@ theorem connected_induce_compl_singleton_delete_edge [Finite U] {J : SimpleGraph
   let z' : ↑X := ⟨z, by simp [X, hza', hzr]⟩
   let b' : ↑X := ⟨(b : U), by
     simp only [X, Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
-    exact ⟨habJ.ne', fun hbr => b.2 (by simp [hbr])⟩⟩
+    exact ⟨habJ.ne', fun hbr => b.property (by simp [hbr])⟩⟩
   obtain ⟨p⟩ := hconn'.preconnected z' b'
   let K := (J.induce ({r} : Set U)ᶜ).deleteEdges {s(a, b)}
   let f : J.induce X →g K :=
     { toFun := fun x => ⟨(x : U), by
-        simpa using fun h => x.2 (Or.inr h)⟩
+        simpa using fun h => x.property (Or.inr h)⟩
       map_rel' := by
         intro x y hxy
         rw [SimpleGraph.deleteEdges_adj]
@@ -152,8 +151,8 @@ theorem connected_induce_compl_singleton_delete_edge [Finite U] {J : SimpleGraph
           rw [heq']
           simp
         rcases Sym2.mem_iff.mp ha with ha | ha
-        · exact x.2 (by simp [X, ha])
-        · exact y.2 (by simp [X, ha]) }
+        · exact x.property (by simp [X, ha])
+        · exact y.property (by simp [X, ha]) }
   let az : ↑(({r} : Set U)ᶜ) := ⟨z, by simp [hzr]⟩
   have hfirst : K.Adj a az := by
     rw [SimpleGraph.deleteEdges_adj]
@@ -217,13 +216,13 @@ private theorem reachable_delete_two_edges [Finite U] {J : SimpleGraph U} (hJ : 
         · intro heq
           have ht : t ∈ s((x : U), (y : U)) := by rw [heq]; exact hte
           rcases Sym2.mem_iff.mp ht with ht | ht
-          · exact x.2 (by simp [X, ht])
-          · exact y.2 (by simp [X, ht])
+          · exact x.property (by simp [X, ht])
+          · exact y.property (by simp [X, ht])
         · intro heq
           have hc : c ∈ s((x : U), (y : U)) := by rw [heq]; simp
           rcases Sym2.mem_iff.mp hc with hc | hc
-          · exact x.2 (by simp [X, hc])
-          · exact y.2 (by simp [X, hc]) }
+          · exact x.property (by simp [X, hc])
+          · exact y.property (by simp [X, hc]) }
   have hfirst : K.Adj c z := by
     rw [SimpleGraph.deleteEdges_adj, SimpleGraph.deleteEdges_adj]
     refine ⟨⟨hzc, ?_⟩, ?_⟩

@@ -223,7 +223,7 @@ theorem adj_two_of_linked_onto_triangle (G : SimpleGraph V) (hG : IsBerge G) (v 
   obtain ⟨p₁, p₂, p₃, ⟨hp₁, hp₂, hp₃⟩, ⟨hd12, hd13, hd23⟩, ⟨he₁, he₂, he₃⟩,
     ⟨hc12, hc13, hc23⟩, ⟨hn₁, hn₂, hn₃⟩⟩ := hlink
   have hmem : ∀ (p : List V) (a : V), (p.head? = some a ∨ p.getLast? = some a) → a ∈ p :=
-    fun _ _ h => h.elim mem_of_head?_eq_some mem_of_getLast?_eq_some
+    fun _ _ h => h.elim List.mem_of_mem_head? List.mem_of_mem_getLast?
   have ha₁ : a₁ ∈ p₁ := hmem p₁ a₁ he₁
   have ha₂ : a₂ ∈ p₂ := hmem p₂ a₂ he₂
   by_cases hv₁ : v ∈ p₁

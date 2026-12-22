@@ -146,8 +146,8 @@ private theorem exists_longPrism_of_leap {W : Type*} {G : SimpleGraph W}
   have hinj (i j : ℕ) (hi : i < p.length) (hj : j < p.length) :
       p[i]'hi = p[j]'hj ↔ i = j :=
     ⟨fun h => by_contra fun hne => path_ne_of_ne_index hpl hi hj hne h, fun h => by subst h; rfl⟩
-  have hne_p₁_b : p₁ ≠ b := fun h => hbp (h ▸ mem_of_head?_eq_some hp.2.1)
-  have hne_pn_a : pn ≠ a := fun h => hap (h ▸ mem_of_getLast?_eq_some hp.2.2)
+  have hne_p₁_b : p₁ ≠ b := fun h => hbp (h ▸ List.mem_of_mem_head? hp.2.1)
+  have hne_pn_a : pn ≠ a := fun h => hap (h ▸ List.mem_of_mem_getLast? hp.2.2)
   have hne_x1_b : p[1]'h1lt ≠ b := fun h => hbp (h ▸ List.getElem_mem h1lt)
   have hne_xm_a : p[p.length - 2]'hmlt ≠ a := fun h => hap (h ▸ List.getElem_mem hmlt)
   have hne_p₁_pn : p₁ ≠ pn := by

@@ -11,12 +11,10 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.CompleteExtraEdges
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.RungEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.RungBranch
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.TrackRungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Triads and the choice of three branches
@@ -53,7 +51,7 @@ namespace PaperLib.PerfectGraph
 in `G`. -/
 @[expose] def Triad {V : Type*} (G : SimpleGraph V) {n : ℕ} (H : SimpleGraph (Fin n)) (K : Set V)
     (φ : H.lineGraph ≃g G.induce K) (Y : Set V) (v : Fin n) : Prop :=
-  v ∈ branchVertices H ∧ (incidentEdges H v ∩ completeEdges G H K φ Y).Subsingleton
+  v ∈ branchVertices H ∧ (H.incidenceSet v ∩ completeEdges G H K φ Y).Subsingleton
 
 /-- The configuration at a branch-vertex `b`: three distinct edges `e₁, e₂, e₃` at `b`, where `e₁`
 is complete to `Y \ {y₁}` but not to `y₁` and `e₂` is complete to `Y \ {y₂}` but not to `y₂`,
@@ -64,13 +62,13 @@ def BranchChoice {V : Type*} (G : SimpleGraph V) {n : ℕ} (H : SimpleGraph (Fin
     (b : Fin n) (e₁ e₂ e₃ : Sym2 (Fin n)) (B₁ B₂ B₃ : List (Fin n)) (b₁ b₂ b₃ : Fin n) : Prop :=
   -- `b` is a branch-vertex of `H` with at least two edges not in `X`.
   b ∈ branchVertices H ∧
-  (∃ g₁ ∈ incidentEdges H b, ∃ g₂ ∈ incidentEdges H b, g₁ ≠ g₂ ∧
+  (∃ g₁ ∈ H.incidenceSet b, ∃ g₂ ∈ H.incidenceSet b, g₁ ≠ g₂ ∧
     g₁ ∉ completeEdges G H K φ Y ∧ g₂ ∉ completeEdges G H K φ Y) ∧
   -- For `i = 1, 2`, the edge `eᵢ ∈ Xᵢ` is at `b`.
-  e₁ ∈ incidentEdges H b ∧ e₁ ∈ extraEdges G H K φ Y y₁ ∧
-  e₂ ∈ incidentEdges H b ∧ e₂ ∈ extraEdges G H K φ Y y₂ ∧
+  e₁ ∈ H.incidenceSet b ∧ e₁ ∈ extraEdges G H K φ Y y₁ ∧
+  e₂ ∈ H.incidenceSet b ∧ e₂ ∈ extraEdges G H K φ Y y₂ ∧
   -- `e₃` is a third edge at `b`.
-  e₃ ∈ incidentEdges H b ∧ e₃ ≠ e₁ ∧ e₃ ≠ e₂ ∧
+  e₃ ∈ H.incidenceSet b ∧ e₃ ≠ e₁ ∧ e₃ ≠ e₂ ∧
   -- `Bᵢ` is the branch of `H` containing `eᵢ`, and `bᵢ` is its other end.
   IsBranch H B₁ ∧ e₁ ∈ trackEdges B₁ ∧ IsTrackFrom H B₁ b b₁ ∧
   IsBranch H B₂ ∧ e₂ ∈ trackEdges B₂ ∧ IsTrackFrom H B₂ b b₂ ∧
@@ -82,8 +80,8 @@ whenever some `Y`-complete edge at `v` does. -/
 def ChosenOutside {V : Type*} (G : SimpleGraph V) {n : ℕ} (H : SimpleGraph (Fin n)) (K : Set V)
     (φ : H.lineGraph ≃g G.induce K) (Y : Set V)
     (B : List (Fin n)) (v : Fin n) (f : Sym2 (Fin n)) : Prop :=
-  f ∈ completeEdges G H K φ Y ∧ f ∈ incidentEdges H v ∧
-    ((∃ g ∈ completeEdges G H K φ Y, g ∈ incidentEdges H v ∧ g ∉ trackEdges B) →
+  f ∈ completeEdges G H K φ Y ∧ f ∈ H.incidenceSet v ∧
+    ((∃ g ∈ completeEdges G H K φ Y, g ∈ H.incidenceSet v ∧ g ∉ trackEdges B) →
       f ∉ trackEdges B)
 
 /-- For each of the three branches `Bᵢ`, a `Y`-complete edge `fᵢ` at its far end `bᵢ`, chosen
@@ -101,14 +99,14 @@ def BranchEndEdgeChoice {V : Type*} (G : SimpleGraph V) {n : ℕ} (H : SimpleGra
 branch of `H` starting at `b`. -/
 private theorem exists_branch_of_incident_edge {m n : ℕ} {J : SimpleGraph (Fin m)}
     (hJ : IsKConnected J 3) {H : SimpleGraph (Fin n)} (hsub : IsSubdivision J H)
-    {b : Fin n} (hb : b ∈ branchVertices H) {e : Sym2 (Fin n)} (he : e ∈ incidentEdges H b) :
+    {b : Fin n} (hb : b ∈ branchVertices H) {e : Sym2 (Fin n)} (he : e ∈ H.incidenceSet b) :
     ∃ (B : List (Fin n)) (b' : Fin n),
       IsBranch H B ∧ e ∈ trackEdges B ∧ IsTrackFrom H B b b' := by
   obtain ⟨ι, T, hι, htrack, hlen, hrev, hdisj, hnew, hcover, hedges⟩ := hsub
   have hdegJ := three_le_degree_of_three_connected J hJ
   have hbv₁ := range_subset_branchVertices hι htrack hlen hdisj hnew hdegJ
   have hbv₂ := branchVertices_subset_range htrack hrev hdisj hcover hedges
-  have hTint : ∀ u v : Fin m, J.Adj u v → ∀ w ∈ trackInterior (T u v),
+  have hTint : ∀ u v : Fin m, J.Adj u v → ∀ w ∈ interior (T u v),
       w ∉ branchVertices H := fun u v huv w hw hbw => hnew u v huv w hw (hbv₂ hbw)
   have hTbranch : ∀ u v : Fin m, J.Adj u v → IsBranch H (T u v) := fun u v huv =>
     isBranch_of_ends_branch (htrack u v huv) (fun h => huv.ne (hι h)) (hTint u v huv)
@@ -117,8 +115,8 @@ private theorem exists_branch_of_incident_edge {m n : ℕ} {J : SimpleGraph (Fin
   rw [hedges] at heE
   simp only [Set.mem_iUnion] at heE
   obtain ⟨u, v, huv, heT⟩ := heE
-  have hbT : b ∈ T u v := endpoints_mem_of_mem_trackEdges heT he.2
-  have hbnotint : b ∉ trackInterior (T u v) := fun hbint => hTint u v huv b hbint hb
+  have hbT : b ∈ T u v := ends_mem_of_mem_trackEdges heT he.2
+  have hbnotint : b ∉ interior (T u v) := fun hbint => hTint u v huv b hbint hb
   rcases mem_ends_of_mem (htrack u v huv).head?_eq (htrack u v huv).getLast?_eq hbT hbnotint
     with hbU | hbV
   · exact ⟨T u v, ι v, hTbranch u v huv, heT, hbU ▸ htrack u v huv⟩
@@ -148,7 +146,7 @@ theorem exists_branchChoice
   set X₂ := extraEdges G H K φ Y y₂
   obtain ⟨-, -, -, -, -, hX₁X₂, hsat₁, hsat₂⟩ :=
     completeEdges_extraEdges_disjoint_saturate G H K φ Y hmin y₁ y₂ Q hQ hQY hy
-  have hex : ∃ b ∈ branchVertices H, (incidentEdges H b \ X).Nontrivial := by
+  have hex : ∃ b ∈ branchVertices H, (H.incidenceSet b \ X).Nontrivial := by
     by_contra hc
     apply hnotsat
     intro b hb
@@ -156,16 +154,16 @@ theorem exists_branchChoice
     exact fun hnt => hc ⟨b, hb, hnt⟩
   obtain ⟨b, hb, g₁, ⟨hg₁inc, hg₁X⟩, g₂, ⟨hg₂inc, hg₂X⟩, hg₁g₂⟩ := hex
   have hextra : ∀ (S : Set (Sym2 (Fin n))),
-      SaturatesLineGraph H (X ∪ S) → ∃ e ∈ incidentEdges H b, e ∈ S := fun S hsat => by
+      SaturatesLineGraph H (X ∪ S) → ∃ e ∈ H.incidenceSet b, e ∈ S := fun S hsat => by
     by_cases hg₁S : g₁ ∈ S
     · exact ⟨g₁, hg₁inc, hg₁S⟩
     · refine ⟨g₂, hg₂inc, by_contra fun hg₂S => hg₁g₂ (hsat b hb
         ⟨hg₁inc, fun h => h.elim hg₁X hg₁S⟩ ⟨hg₂inc, fun h => h.elim hg₂X hg₂S⟩)⟩
   obtain ⟨e₁, he₁inc, he₁X₁⟩ := hextra X₁ hsat₁
   obtain ⟨e₂, he₂inc, he₂X₂⟩ := hextra X₂ hsat₂
-  have hinc3 : 3 ≤ (incidentEdges H b).ncard := by
-    rw [incidentEdges_ncard]; exact mem_branchVertices_iff.mp hb
-  have hnsub : ¬ incidentEdges H b ⊆ ({e₁, e₂} : Set (Sym2 (Fin n))) := fun hsub₁₂ => by
+  have hinc3 : 3 ≤ (H.incidenceSet b).ncard := by
+    rw [incidenceSet_ncard]; exact mem_branchVertices_iff.mp hb
+  have hnsub : ¬ H.incidenceSet b ⊆ ({e₁, e₂} : Set (Sym2 (Fin n))) := fun hsub₁₂ => by
     have hle := Set.ncard_le_ncard hsub₁₂ (Set.toFinite _)
     have hpairs : ({e₁, e₂} : Set (Sym2 (Fin n))).ncard ≤ 2 := by
       simpa using Set.ncard_insert_le e₁ ({e₂} : Set (Sym2 (Fin n)))
@@ -232,13 +230,13 @@ private theorem exists_three_kinds_at_triad
     {n : ℕ} {H : SimpleGraph (Fin n)} {K : Set V}
     {φ : H.lineGraph ≃g G.induce K} {Y : Set V}
     {y₁ y₂ : V} {v : Fin n} (hvbranch : v ∈ branchVertices H)
-    (htriad : (incidentEdges H v ∩ completeEdges G H K φ Y).Subsingleton)
+    (htriad : (H.incidenceSet v ∩ completeEdges G H K φ Y).Subsingleton)
     (hdAB : Disjoint (extraEdges G H K φ Y y₁) (extraEdges G H K φ Y y₂))
     (hsatA : SaturatesLineGraph H (completeEdges G H K φ Y ∪ extraEdges G H K φ Y y₁))
     (hsatB : SaturatesLineGraph H (completeEdges G H K φ Y ∪ extraEdges G H K φ Y y₂)) :
-    (∃ e ∈ incidentEdges H v, e ∈ completeEdges G H K φ Y) ∧
-    (∃ e ∈ incidentEdges H v, e ∈ extraEdges G H K φ Y y₁) ∧
-    (∃ e ∈ incidentEdges H v, e ∈ extraEdges G H K φ Y y₂) := by
+    (∃ e ∈ H.incidenceSet v, e ∈ completeEdges G H K φ Y) ∧
+    (∃ e ∈ H.incidenceSet v, e ∈ extraEdges G H K φ Y y₁) ∧
+    (∃ e ∈ H.incidenceSet v, e ∈ extraEdges G H K φ Y y₂) := by
   classical
   have hdegree : 3 ≤ (H.neighborSet v).ncard := mem_branchVertices_iff.mp hvbranch
   obtain ⟨a, ha⟩ := Set.nonempty_of_ncard_ne_zero (by omega : (H.neighborSet v).ncard ≠ 0)
@@ -247,9 +245,9 @@ private theorem exists_three_kinds_at_triad
   have hac : a ≠ c := fun h => hc.2 (by simp [h])
   replace hb : b ∈ H.neighborSet v := hb.1
   replace hc : c ∈ H.neighborSet v := hc.1
-  have hea : s(v, a) ∈ incidentEdges H v := ⟨H.mem_edgeSet.mpr ha, by simp⟩
-  have heb : s(v, b) ∈ incidentEdges H v := ⟨H.mem_edgeSet.mpr hb, by simp⟩
-  have hec : s(v, c) ∈ incidentEdges H v := ⟨H.mem_edgeSet.mpr hc, by simp⟩
+  have hea : s(v, a) ∈ H.incidenceSet v := ⟨H.mem_edgeSet.mpr ha, by simp⟩
+  have heb : s(v, b) ∈ H.incidenceSet v := ⟨H.mem_edgeSet.mpr hb, by simp⟩
+  have hec : s(v, c) ∈ H.incidenceSet v := ⟨H.mem_edgeSet.mpr hc, by simp⟩
   have sym2_ne : ∀ {x y : Fin n}, v ≠ x → x ≠ y → s(v, x) ≠ s(v, y) := fun hvx hxy h => by
     rcases Sym2.eq_iff.mp h with ⟨-, h2⟩ | ⟨-, h2⟩
     · exact hxy h2
@@ -258,7 +256,7 @@ private theorem exists_three_kinds_at_triad
   have heac : s(v, a) ≠ s(v, c) := sym2_ne ha.ne hac
   have hebc : s(v, b) ≠ s(v, c) := sym2_ne hb.ne hbc
   have hsat_pair : ∀ {S : Set (Sym2 (Fin n))}, SaturatesLineGraph H (completeEdges G H K φ Y ∪ S) →
-      ∀ {e f : Sym2 (Fin n)}, e ∈ incidentEdges H v → f ∈ incidentEdges H v → e ≠ f →
+      ∀ {e f : Sym2 (Fin n)}, e ∈ H.incidenceSet v → f ∈ H.incidenceSet v → e ≠ f →
         (e ∈ completeEdges G H K φ Y ∨ e ∈ S) ∨ (f ∈ completeEdges G H K φ Y ∨ f ∈ S) := by
     intro S hsat e f he hf hef
     by_contra h
@@ -313,9 +311,9 @@ theorem triad_facts
     (hQY : ∀ v : V, v ∈ Q ↔ v ∈ Y) (hy : y₁ ≠ y₂)
     (v : Fin n) (hv : Triad G H K φ Y v) :
     (H.neighborSet v).ncard = 3 ∧
-    (∃! e : Sym2 (Fin n), e ∈ incidentEdges H v ∧ e ∈ completeEdges G H K φ Y) ∧
-    (∃! e : Sym2 (Fin n), e ∈ incidentEdges H v ∧ e ∈ extraEdges G H K φ Y y₁) ∧
-    (∃! e : Sym2 (Fin n), e ∈ incidentEdges H v ∧ e ∈ extraEdges G H K φ Y y₂) := by
+    (∃! e : Sym2 (Fin n), e ∈ H.incidenceSet v ∧ e ∈ completeEdges G H K φ Y) ∧
+    (∃! e : Sym2 (Fin n), e ∈ H.incidenceSet v ∧ e ∈ extraEdges G H K φ Y y₁) ∧
+    (∃! e : Sym2 (Fin n), e ∈ H.incidenceSet v ∧ e ∈ extraEdges G H K φ Y y₂) := by
   classical
   obtain ⟨hvbranch, htriad⟩ := hv
   obtain ⟨-, -, -, hdXA, hdXB, hdAB, hsatA, hsatB⟩ :=
@@ -331,7 +329,7 @@ theorem triad_facts
   have heAnotUB : eA ∉ completeEdges G H K φ Y ∪ extraEdges G H K φ Y y₂ := by
     simp only [Set.mem_union, not_or]
     exact ⟨Set.disjoint_right.mp hdXA heA, Set.disjoint_left.mp hdAB heA⟩
-  have hcover : ∀ e ∈ incidentEdges H v, e = eX ∨ e = eA ∨ e = eB := by
+  have hcover : ∀ e ∈ H.incidenceSet v, e = eX ∨ e = eA ∨ e = eB := by
     intro e he
     by_cases heAeq : e = eA
     · exact Or.inr (Or.inl heAeq)
@@ -346,7 +344,7 @@ theorem triad_facts
     · rcases heUB with heXcur | heBcur
       · exact Or.inl (htriad ⟨he, heXcur⟩ ⟨heXD, heX⟩)
       · exact False.elim (Set.disjoint_left.mp hdAB heAcur heBcur)
-  have hincident : incidentEdges H v = {eX, eA, eB} := by
+  have hincident : H.incidenceSet v = {eX, eA, eB} := by
     ext e
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
     refine ⟨hcover e, fun h => ?_⟩
@@ -354,10 +352,10 @@ theorem triad_facts
     · exact heXD
     · exact heAD
     · exact heBD
-  have hincard : (incidentEdges H v).ncard = 3 :=
+  have hincard : (H.incidenceSet v).ncard = 3 :=
     Set.ncard_eq_three.mpr ⟨eX, eA, eB, heXA, heXB, heAB, hincident⟩
   have hcard : (H.neighborSet v).ncard = 3 := by
-    have hequiv : (incidentEdges H v).ncard = (H.neighborSet v).ncard :=
+    have hequiv : (H.incidenceSet v).ncard = (H.neighborSet v).ncard :=
       Nat.card_congr (H.incidenceSetEquivNeighborSet v)
     omega
   refine ⟨hcard, ⟨eX, ⟨heXD, heX⟩, fun e he => htriad ⟨he.1, he.2⟩ ⟨heXD, heX⟩⟩,
@@ -395,14 +393,14 @@ theorem exists_branchEndEdgeChoice
   rcases hbc with ⟨hb, hnon, he₁inc, he₁X₁, he₂inc, he₂X₂, he₃inc, he₃e₁, he₃e₂,
     hB₁, he₁B₁, hfrom₁, hB₂, he₂B₂, hfrom₂, hB₃, he₃B₃, hfrom₃⟩
   have edge_forces_length : ∀ {B : List (Fin n)} {e : Sym2 (Fin n)},
-      e ∈ trackEdges B → 1 ≤ trackLength B := by
+      e ∈ trackEdges B → 1 ≤ pathLength B := by
     intro B e he
     obtain ⟨i, hi, rfl⟩ := he
-    simp only [trackLength]
+    simp only [pathLength]
     omega
-  have hlen₁ : 1 ≤ trackLength B₁ := edge_forces_length he₁B₁
-  have hlen₂ : 1 ≤ trackLength B₂ := edge_forces_length he₂B₂
-  have hlen₃ : 1 ≤ trackLength B₃ := edge_forces_length he₃B₃
+  have hlen₁ : 1 ≤ pathLength B₁ := edge_forces_length he₁B₁
+  have hlen₂ : 1 ≤ pathLength B₂ := edge_forces_length he₂B₂
+  have hlen₃ : 1 ≤ pathLength B₃ := edge_forces_length he₃B₃
   have hb₁v : b₁ ∈ branchVertices H :=
     (branchEnds_mem_branchVertices
       J hJ H hsub.1 B₁ b b₁ hB₁ hfrom₁ hlen₁).2
@@ -413,14 +411,14 @@ theorem exists_branchEndEdgeChoice
     (branchEnds_mem_branchVertices
       J hJ H hsub.1 B₃ b b₃ hB₃ hfrom₃ hlen₃).2
   have complete_incident : ∀ v : Fin n, v ∈ branchVertices H →
-      ∃ e : Sym2 (Fin n), e ∈ incidentEdges H v ∧ e ∈ completeEdges G H K φ Y := by
+      ∃ e : Sym2 (Fin n), e ∈ H.incidenceSet v ∧ e ∈ completeEdges G H K φ Y := by
     intro v hv
-    by_cases htri : (incidentEdges H v ∩ completeEdges G H K φ Y).Subsingleton
+    by_cases htri : (H.incidenceSet v ∩ completeEdges G H K φ Y).Subsingleton
     · obtain ⟨-, hX, -, -⟩ :=
         triad_facts G n H K φ Y hmin y₁ y₂ Q hQ hQY hy v ⟨hv, htri⟩
       obtain ⟨e, he, -⟩ := hX
       exact ⟨e, he.1, he.2⟩
-    · have hne : (incidentEdges H v ∩ completeEdges G H K φ Y).Nonempty := by
+    · have hne : (H.incidenceSet v ∩ completeEdges G H K φ Y).Nonempty := by
         by_contra hempty
         apply htri
         intro e he f hf
@@ -432,7 +430,7 @@ theorem exists_branchEndEdgeChoice
     intro B v hv
     obtain ⟨f, hfinc, hfX⟩ := complete_incident v hv
     by_cases hout : ∃ g ∈ completeEdges G H K φ Y,
-        g ∈ incidentEdges H v ∧ g ∉ trackEdges B
+        g ∈ H.incidenceSet v ∧ g ∉ trackEdges B
     · obtain ⟨g, hgX, hginc, hgout⟩ := hout
       exact ⟨g, hgX, hginc, fun _ => hgout⟩
     · exact ⟨f, hfX, hfinc, fun hex => False.elim (hout hex)⟩

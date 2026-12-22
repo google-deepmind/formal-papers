@@ -16,7 +16,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.T
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Theta.AddBranchBipartite
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Theta.AddBranchK4
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Theta.AddBranchNondegenerate
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -62,7 +61,7 @@ private theorem thetaAttachmentPoint_of_succ
         R[k]? = some (↑(phi ⟨_, he⟩) : V))
     {p q : ℕ} (hp : p < R.length) (hq : q < R.length)
     {v v' : V} (hpv : R[p]'hp = v) (hqv : R[q]'hq = v') (hpq : p + 1 = q) :
-    ∃ z : Fin m, z ∈ trackInterior (Q i) ∧
+    ∃ z : Fin m, z ∈ interior (Q i) ∧
       ∀ e : Theta.edgeSet,
         z ∈ (e : Sym2 (Fin m)) ↔ ((↑(phi e) : V) = v ∨ (↑(phi e) : V) = v') := by
   obtain ⟨_, htrack, _, hdisj, _, _, hedges⟩ := hTheta
@@ -70,7 +69,7 @@ private theorem thetaAttachmentPoint_of_succ
   have hpQ : p + 1 < (Q i).length := by rw [hQR]; omega
   have hp2Q : p + 2 < (Q i).length := by rw [hQR]; omega
   let z : Fin m := (Q i)[p + 1]'hpQ
-  have hz : z ∈ trackInterior (Q i) := mem_trackInterior_getElem (Q i) p hp2Q
+  have hz : z ∈ interior (Q i) := getElem_succ_mem_interior (Q i) p hp2Q
   obtain ⟨hep, hmapp⟩ := hcorr p hpQ
   obtain ⟨heq, hmapq⟩ := hcorr (p + 1) hp2Q
   let ep : Theta.edgeSet := ⟨s((Q i)[p]'(by omega), (Q i)[p + 1]'hpQ), hep⟩
@@ -122,7 +121,7 @@ private theorem thetaAttachmentPoint
         R[k]? = some (↑(phi ⟨_, he⟩) : V))
     (hR : IsPathList G R) {u u' : V}
     (hu : u ∈ R) (hu' : u' ∈ R) (huu' : G.Adj u u') :
-    ∃ z : Fin m, z ∈ trackInterior (Q i) ∧
+    ∃ z : Fin m, z ∈ interior (Q i) ∧
       ∀ e : Theta.edgeSet,
         z ∈ (e : Sym2 (Fin m)) ↔ ((↑(phi e) : V) = u ∨ (↑(phi e) : V) = u') := by
   obtain ⟨j, hj, hju⟩ := List.mem_iff_getElem.mp hu

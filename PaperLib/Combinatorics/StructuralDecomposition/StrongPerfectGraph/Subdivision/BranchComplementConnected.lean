@@ -8,12 +8,11 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.TwoOddTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.WindowConnectivity
 import Mathlib.Tactic.TypeStar
 
@@ -41,10 +40,10 @@ namespace PaperLib.PerfectGraph
 
 variable {W : Type*}
 
-/-- An element at an interior index of a list belongs to `trackInterior`. -/
+/-- An element at an interior index of a list belongs to `interior`. -/
 private theorem mem_interior_of_index {l : List W} {j : ℕ} (hj : j + 1 < l.length)
-    (h0 : 0 < j) : l[j]'(by omega) ∈ trackInterior l := by
-  refine (mem_trackInterior_iff l _).mpr ⟨j - 1, by omega, ?_⟩
+    (h0 : 0 < j) : l[j]'(by omega) ∈ interior l := by
+  refine (mem_interior_iff_exists_getElem_succ l _).mpr ⟨j - 1, by omega, ?_⟩
   exact getElem_eq_of_index_eq l (by omega) (by omega) (by omega)
 
 /-- Every vertex surviving outside the branch `T a b` reaches the image of a surviving vertex of
@@ -62,14 +61,14 @@ private theorem reachableIn_image_of_mem_compl {M : ℕ} {J : SimpleGraph (Fin M
   · have hca : c ≠ a := by rintro rfl; exact (hXiff _).mp hz hTa
     have hcb : c ≠ b := by rintro rfl; exact (hXiff _).mp hz hTb
     exact ⟨c, hca, hcb, ReachableIn.refl hz⟩
-  · have hzT : z ∈ T c d := mem_track_of_mem_trackInterior hint
+  · have hzT : z ∈ T c d := interior_subset hint
     have hne : s(c, d) ≠ s(a, b) := by
       intro hc
       refine (hXiff z).mp hz ?_
       rcases Sym2.eq_iff.mp hc with ⟨h1, h2⟩ | ⟨h1, h2⟩
       · rw [h1, h2] at hzT; exact hzT
       · rw [h1, h2, hS.rev a b hab] at hzT; exact List.mem_reverse.mp hzT
-    obtain ⟨k, hk2, hkz⟩ := (mem_trackInterior_iff (T c d) z).mp hint
+    obtain ⟨k, hk2, hkz⟩ := (mem_interior_iff_exists_getElem_succ (T c d) z).mp hint
     obtain ⟨⟨-, -, hadj⟩, -, -⟩ := id (hS.track c d hcd)
     have hchain : List.IsChain H.Adj (T c d) := List.isChain_iff_getElem.mpr hadj
     by_cases hcok : c ≠ a ∧ c ≠ b
@@ -148,7 +147,7 @@ theorem branch_complement_connected [Finite W] {H : SimpleGraph W}
   set X : Set W := {x : W | x ∈ q}ᶜ with hXdef
   have hTlen : 2 ≤ (T a b).length := by
     have := hS.len a b hab
-    simp only [trackLength] at this
+    simp only [pathLength] at this
     omega
   have hmemq : ∀ z : W, z ∈ q ↔ z ∈ T a b := by
     intro z
@@ -165,7 +164,7 @@ theorem branch_complement_connected [Finite W] {H : SimpleGraph W}
     intro c hca hcb
     rw [hXiff]
     intro hc
-    by_cases hint : ι c ∈ trackInterior (T a b)
+    by_cases hint : ι c ∈ interior (T a b)
     · exact hS.new a b hab _ hint ⟨c, rfl⟩
     · rcases mem_ends_of_mem (hS.track a b hab).2.1
         (hS.track a b hab).2.2 hc hint with h | h
@@ -219,9 +218,10 @@ theorem branch_complement_connected [Finite W] {H : SimpleGraph W}
     obtain ⟨wk⟩ := hc.preconnected ⟨p, hpm⟩ ⟨r, hrm⟩
     exact reachableIn_of_walk (H := H) (X := X)
       (fun c : ↥((({a, b} : Set (Fin M)))ᶜ) => ι (c : Fin M))
-      (fun c => hbase _ (fun h => c.2 (Or.inl h)) (fun h => c.2 (Or.inr h)))
-      (fun c d hcd => hedge c.1 d.1 hcd (fun h => c.2 (Or.inl h)) (fun h => c.2 (Or.inr h))
-        (fun h => d.2 (Or.inl h)) (fun h => d.2 (Or.inr h))) wk
+      (fun c => hbase _ (fun h => c.property (Or.inl h)) (fun h => c.property (Or.inr h)))
+      (fun c d hcd =>
+          hedge c.val d.val hcd (fun h => c.property (Or.inl h)) (fun h => c.property (Or.inr h))
+        (fun h => d.property (Or.inl h)) (fun h => d.property (Or.inr h))) wk
   rintro ⟨u, hu⟩ ⟨v, hv⟩
   obtain ⟨c, hca, hcb, hrc⟩ :=
     reachableIn_image_of_mem_compl hS hab hXiff hTa hTb hbase hinner hu

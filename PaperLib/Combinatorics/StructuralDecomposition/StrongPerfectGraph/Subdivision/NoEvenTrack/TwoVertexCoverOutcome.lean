@@ -9,7 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.NoEvenTrackOutcomes
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.CoverVerticesParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.DeletePairConnected
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.ExtendTwoVertexCover
@@ -19,7 +19,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivi
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackThroughEdgeParts
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Two vertices cover `X`
@@ -58,7 +57,7 @@ private theorem twoCentresCover_gap [Finite W] (H : SimpleGraph W) (hbip : H.IsB
       (∃ v ∈ A, v ∈ x₁) ∧ (∃ v ∈ A, v ∈ x₂) ∧ (∃ v ∈ A, v ∈ x₃)) :
     ∃ c₁ c₂ : W,
       (¬ ∃ q : List W, IsBranch H q ∧ c₁ ∈ q ∧ c₂ ∈ q) ∧
-      X ⊆ incidentEdges H c₁ ∪ incidentEdges H c₂ := by
+      X ⊆ H.incidenceSet c₁ ∪ H.incidenceSet c₂ := by
   classical
   obtain ⟨A, hconn, hlarge, hnoA, hboundary⟩ :=
     exists_component H hc3 X hnotsat
@@ -99,7 +98,7 @@ private theorem coverCentresDifferentBiparity_gap (H : SimpleGraph W)
     (hbip : H.IsBipartite)
     (X : Set (Sym2 W)) (hnotrack : NoEvenTrackBetweenEdges H X)
     (c₁ c₂ : W) (hconn : ConnectedSet H (({c₁, c₂} : Set W)ᶜ))
-    (hcover : X ⊆ incidentEdges H c₁ ∪ incidentEdges H c₂)
+    (hcover : X ⊆ H.incidenceSet c₁ ∪ H.incidenceSet c₂)
     (hdisj : TwoDisjointEdges X) :
     DifferentBiparity H c₁ c₂ := by
   classical
@@ -123,9 +122,9 @@ private theorem last_getElem' {l : List W} {b : W} (h : l.getLast? = some b)
 
 /-- Two disjoint edges covered by `c₁` and `c₂` assign one edge to each centre. -/
 private theorem allocate_disjoint_edges (H : SimpleGraph W) (X : Set (Sym2 W))
-    (c₁ c₂ : W) (hcover : X ⊆ incidentEdges H c₁ ∪ incidentEdges H c₂)
+    (c₁ c₂ : W) (hcover : X ⊆ H.incidenceSet c₁ ∪ H.incidenceSet c₂)
     (hdisj : TwoDisjointEdges X) :
-    ∃ e₁ ∈ incidentEdges H c₁ ∩ X, ∃ e₂ ∈ incidentEdges H c₂ ∩ X,
+    ∃ e₁ ∈ H.incidenceSet c₁ ∩ X, ∃ e₂ ∈ H.incidenceSet c₂ ∩ X,
       DisjointEdges e₁ e₂ := by
   obtain ⟨e, heX, f, hfX, hef⟩ := hdisj
   rcases hcover heX with he1 | he2
@@ -143,20 +142,20 @@ private theorem differentBiparity_symm {H : SimpleGraph W} {a b : W}
     (h : DifferentBiparity H a b) : DifferentBiparity H b a := by
   intro q hq
   have hr := h q.reverse (isTrackFrom_reverse hq)
-  simpa only [trackLength, List.length_reverse] using hr
+  simpa only [pathLength, List.length_reverse] using hr
 
 /-- Rules out a track starting with an `X`-edge and non-`X`-edge at `c₁` and ending with an
 `X`-edge at `c₂`. -/
 private theorem no_five_six_track (H : SimpleGraph W) (X : Set (Sym2 W))
     (hnotrack : NoEvenTrackBetweenEdges H X) (c₁ c₂ : W)
-    (hcover : X ⊆ incidentEdges H c₁ ∪ incidentEdges H c₂)
+    (hcover : X ⊆ H.incidenceSet c₁ ∪ H.incidenceSet c₂)
     (hdiff : DifferentBiparity H c₁ c₂)
     (q : List W) (hlen : 3 ≤ q.length) (hq : IsTrackList H q)
-    (hfirst : s(q[0], q[1]) ∈ incidentEdges H c₁ ∩ X)
+    (hfirst : s(q[0], q[1]) ∈ H.incidenceSet c₁ ∩ X)
     (hsecond : s(q[1], q[2]) ∈
-      incidentEdges H c₁ \ (incidentEdges H c₁ ∩ X))
+      H.incidenceSet c₁ \ (H.incidenceSet c₁ ∩ X))
     (hlastv : q.getLast? = some c₂)
-    (hlast : s(q[q.length - 2], q[q.length - 1]) ∈ incidentEdges H c₂ ∩ X) :
+    (hlast : s(q[q.length - 2], q[q.length - 1]) ∈ H.incidenceSet c₂ ∩ X) :
     False := by
   have hq1c : q[1]'(by omega) = c₁ := by
     by_contra hne
@@ -181,11 +180,11 @@ private theorem no_five_six_track (H : SimpleGraph W) (X : Set (Sym2 W))
       exact congrArg some (by simpa only [List.getElem_tail] using hq1c)
     · rw [List.getLast?_tail, ite_eq_right (by omega)]
       exact hlastv
-  have hoddTail : Odd (trackLength q.tail) := hdiff q.tail htail
-  have heven : Even (trackLength q) := by
+  have hoddTail : Odd (pathLength q.tail) := hdiff q.tail htail
+  have heven : Even (pathLength q) := by
     obtain ⟨k, hk⟩ := hoddTail
     refine ⟨k + 1, ?_⟩
-    simp only [trackLength, List.length_tail] at hk ⊢
+    simp only [pathLength, List.length_tail] at hk ⊢
     omega
   have hnot3 : q.length ≠ 3 := by
     intro h3
@@ -201,7 +200,7 @@ private theorem no_five_six_track (H : SimpleGraph W) (X : Set (Sym2 W))
     exact ⟨hsecond.1, hedge ▸ hlast.2⟩
   have h5 : 5 ≤ q.length := by
     obtain ⟨k, hk⟩ := heven
-    simp only [trackLength] at hk
+    simp only [pathLength] at hk
     omega
   apply hnotrack
   refine ⟨q, h5, hq, heven, hfirst.2, hlast.2, ?_⟩
@@ -239,25 +238,25 @@ private theorem endgame_from_two_centres [Finite W] (H : SimpleGraph W) (hbip : 
     (hnotrack : NoEvenTrackBetweenEdges H X) (hdisj : TwoDisjointEdges X)
     (c₁ c₂ : W)
     (hnoBranch : ¬ ∃ q : List W, IsBranch H q ∧ c₁ ∈ q ∧ c₂ ∈ q)
-    (hcover : X ⊆ incidentEdges H c₁ ∪ incidentEdges H c₂) :
+    (hcover : X ⊆ H.incidenceSet c₁ ∪ H.incidenceSet c₂) :
     EdgesAtTwoVertices H X := by
   classical
   obtain ⟨hnadj, hconn, hEdgeConn⟩ := connectivityFacts_gap H hc3 c₁ c₂ hnoBranch
   have hdiff : DifferentBiparity H c₁ c₂ :=
     coverCentresDifferentBiparity_gap H hbip X hnotrack c₁ c₂ hconn hcover hdisj
-  let A₁ : Set (Sym2 W) := incidentEdges H c₁ ∩ X
-  let B₁ : Set (Sym2 W) := incidentEdges H c₁ \ A₁
-  let A₂ : Set (Sym2 W) := incidentEdges H c₂ ∩ X
-  let B₂ : Set (Sym2 W) := incidentEdges H c₂ \ A₂
+  let A₁ : Set (Sym2 W) := H.incidenceSet c₁ ∩ X
+  let B₁ : Set (Sym2 W) := H.incidenceSet c₁ \ A₁
+  let A₂ : Set (Sym2 W) := H.incidenceSet c₂ ∩ X
+  let B₂ : Set (Sym2 W) := H.incidenceSet c₂ \ A₂
   obtain ⟨e₁, he₁, e₂, he₂, hedisj⟩ :=
     allocate_disjoint_edges H X c₁ c₂ hcover hdisj
   have he₁A : e₁ ∈ A₁ := he₁
   have he₂A : e₂ ∈ A₂ := he₂
-  have hpart₁ : A₁ ∪ B₁ = incidentEdges H c₁ := by
+  have hpart₁ : A₁ ∪ B₁ = H.incidenceSet c₁ := by
     ext e
     simp only [A₁, B₁, Set.mem_union, Set.mem_inter_iff, Set.mem_sdiff]
     tauto
-  have hpart₂ : A₂ ∪ B₂ = incidentEdges H c₂ := by
+  have hpart₂ : A₂ ∪ B₂ = H.incidenceSet c₂ := by
     ext e
     simp only [A₂, B₂, Set.mem_union, Set.mem_inter_iff, Set.mem_sdiff]
     tauto
@@ -290,7 +289,7 @@ private theorem endgame_from_two_centres [Finite W] (H : SimpleGraph W) (hbip : 
           ⟨q, hlen, hq, hfirst, hsecond, hlastv, hlast⟩
       · exact no_five_six_track H X hnotrack c₁ c₂ hcover hdiff q hlen hq
           hfirst hsecond hlastv hlast
-      · have hcover' : X ⊆ incidentEdges H c₂ ∪ incidentEdges H c₁ := by
+      · have hcover' : X ⊆ H.incidenceSet c₂ ∪ H.incidenceSet c₁ := by
           intro e he
           rcases hcover he with he | he
           · exact Or.inr he
@@ -304,7 +303,7 @@ private theorem endgame_from_two_centres [Finite W] (H : SimpleGraph W) (hbip : 
     · apply Set.not_nonempty_iff_eq_empty.mp
       intro h
       exact hnone (Or.inr h)
-  have hstars : incidentEdges H c₁ ∪ incidentEdges H c₂ ⊆ X := by
+  have hstars : H.incidenceSet c₁ ∪ H.incidenceSet c₂ ⊆ X := by
     intro e he
     rcases he with he | he
     · have : e ∈ A₁ ∪ B₁ := hpart₁.symm ▸ he

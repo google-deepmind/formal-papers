@@ -8,7 +8,6 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.K33LineGraphComplement
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Overshadowed
@@ -83,7 +82,7 @@ private theorem isBranch_and_isAppearance_rookTheta_extension {V : Type*} {G : S
     {n : ℕ} {H : SimpleGraph (Fin n)} {K' : Set V}
     {ρ : Fin 6 → Fin n} {p : List (Fin n)}
     (hext : IsBranchExtension rookTheta 3 1 H ρ p)
-    (hpOdd : Odd (trackLength p)) (hp3 : 3 ≤ p.length)
+    (hpOdd : Odd (pathLength p)) (hp3 : 3 ≤ p.length)
     (ψ : H.lineGraph ≃g Gᶜ.induce K') :
     IsBranch H p ∧ IsAppearance Gᶜ (completeBipartiteGraph (Fin 3) (Fin 3)) H K' := by
   have hb3 : ρ 3 ∈ branchVertices H :=
@@ -120,7 +119,7 @@ private theorem mem_trackEdges_of_not_adj_rookTheta {V : Type*} {G : SimpleGraph
     (hstar : ∀ e : rookTheta.edgeSet, c ∈ (e : Sym2 (Fin 6)) → e = rookEdge k ∨ e = rookEdge l)
     (hak : Gᶜ.Adj a (w8 k)) (hal : Gᶜ.Adj a (w8 l))
     {e : Sym2 (Fin n)}
-    (he : e ∈ incidentEdges H (ρ c) \
+    (he : e ∈ H.incidenceSet (ρ c) \
         {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet, Gᶜ.Adj a (↑(ψ ⟨e, he⟩) : V)}) :
     e ∈ trackEdges p := by
   rcases he with ⟨⟨heE, heInc⟩, heNot⟩
@@ -216,9 +215,9 @@ theorem rook_path_replacement
       Q y₁ y₂ (w8 0) (w8 4) (w8 1) (w8 3) hQ hQK hy₁0 hy₁4 hy₂1 hy₂3 hother hzinc hz'inc
       (6 + (Q.length - 1)) H ρ p hext hplen
   obtain ⟨hQlen3, hQmod⟩ := three_le_length_and_mod_of_even_antipath hQ hy hQeven
-  have hpLength : trackLength p = Q.length := by simp only [trackLength]; omega
-  have hpOdd : Odd (trackLength p) := by rw [Nat.odd_iff, hpLength]; exact hQmod
-  have hpLong : 3 ≤ trackLength p := by rw [hpLength]; exact hQlen3
+  have hpLength : pathLength p = Q.length := by simp only [pathLength]; omega
+  have hpOdd : Odd (pathLength p) := by rw [Nat.odd_iff, hpLength]; exact hQmod
+  have hpLong : 3 ≤ pathLength p := by rw [hpLength]; exact hQlen3
   obtain ⟨hpBranch, happ⟩ := isBranch_and_isAppearance_rookTheta_extension hext hpOdd (by omega) ψ
   set a : V := w (2, 2)
   have ha : ∀ k : Fin 8, k = 0 ∨ k = 1 ∨ k = 3 ∨ k = 4 → Gᶜ.Adj a (w8 k) := by

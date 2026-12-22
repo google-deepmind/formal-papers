@@ -10,8 +10,9 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.EvenCaseProperties
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.FourCycleDiagonals
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.HangingTracks
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.SecondSubdivisionTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import Mathlib.Logic.Equiv.PartialEquiv
 import Mathlib.Tactic.TypeStar
@@ -51,18 +52,18 @@ private theorem prefix_with_edge
   have hi' : i + 2 < B.length := by
     by_contra hn
     have hilast : i + 1 = B.length - 1 := by omega
-    have hlast : B[i + 1]'hi = b := (geq B hilast hi (by omega)).trans
-      (last_getElem hB.getLast?_eq (by omega))
+    have hlast : B[i + 1]'hi = b := (getElem_eq_of_index_eq B hilast hi (by omega)).trans
+      (getElem_last_of_getLast? hB.getLast?_eq (by omega))
     exact hb (by rw [heq, hlast]; simp)
-  let P := trackSlice B 0 (i + 1)
+  let P := (B.drop 0).take (i + 1 - 0 + 1)
   have hlen : P.length = i + 2 := by
-    simpa [P] using length_trackSlice B hi (show 0 ≤ i + 1 by omega)
+    simpa [P] using length_slice B (show 0 ≤ i + 1 by omega) hi
   have hget : ∀ k (hk : k < P.length), P[k]'hk = B[k]'(by omega) := by
     intro k hk
-    simpa [P] using getElem_trackSlice B hk (by omega)
+    simp [P]
   have hP : IsTrackFrom H P a (B[i + 1]'hi) := by
-    have h := isTrackFrom_trackSlice hB.isTrackList hi (show 0 ≤ i + 1 by omega)
-    rw [head_getElem hB.head?_eq (by omega)] at h
+    have h := isTrackFrom_slice hB.isTrackList hi (show 0 ≤ i + 1 by omega)
+    rw [getElem_zero_of_head? hB.head?_eq (by omega)] at h
     exact h
   refine ⟨P, B[i + 1]'hi, hP, by omega, ?_, ?_, ?_⟩
   · refine ⟨i, by omega, ?_⟩
@@ -74,7 +75,7 @@ private theorem prefix_with_edge
     refine ⟨hBw ▸ List.getElem_mem (by omega), ?_⟩
     intro hwb
     have hEq : B[k]'(by omega) = B[B.length - 1]'(by omega) :=
-      hBw.trans (hwb.trans (last_getElem hB.getLast?_eq (by omega)).symm)
+      hBw.trans (hwb.trans (getElem_last_of_getLast? hB.getLast?_eq (by omega)).symm)
     have := hB.nodup.getElem_inj_iff.mp hEq
     omega
   · intro hP2
@@ -157,7 +158,7 @@ theorem complete_fourth_terminal
   classical
   intro e he heX
   by_contra hb₃
-  have hC₄2 : 2 ≤ C₄.length := by have h := hD.pos₄; simp only [trackLength] at h; omega
+  have hC₄2 : 2 ≤ C₄.length := by have h := hD.pos₄; simp only [pathLength] at h; omega
   obtain ⟨S, v, hS, hS2, heS, hSmem, -⟩ := prefix_with_edge hD.track₄ hC₄2 he hb₃
   have hbS : b ∉ S := fun h => (hD.avoids₄ b (hSmem b h).1).1 rfl
   have hP : IsTrackFrom H (b :: S) b v := isTrackFrom_cons hS h02 hbS
@@ -187,7 +188,7 @@ theorem complete_fourth_terminal
     ⟨e, heP, heX⟩ ⟨s(b, b₃), ⟨0, by simp, rfl⟩, hX03⟩
   have hPfirst : s((b :: S)[0]'(by omega), (b :: S)[1]'(by omega)) = s(b, b₂) := by
     simp only [List.getElem_cons_zero, List.getElem_cons_succ]
-    rw [head_getElem hS.2.1 (by omega)]
+    rw [getElem_zero_of_head? hS.2.1 (by omega)]
   rcases h with h | h | h
   · exact hfirst h.1
   · exact hfirst h.1

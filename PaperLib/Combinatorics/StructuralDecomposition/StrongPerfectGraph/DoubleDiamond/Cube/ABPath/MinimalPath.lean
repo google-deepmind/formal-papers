@@ -146,7 +146,7 @@ theorem exists_minimal_ab_path {V : Type*} [Finite V]
   have hfget : ∀ (i : ℕ) (hi : i < f.length), f[i]'hi = p[i + 1]'(by omega) := by
     intro i hi
     dsimp [f]
-    exact interior_getElem p i hi
+    exact getElem_interior p i hi
   have hadjA : ∀ (i : ℕ) (hi : i < f.length), G.Adj a (f[i]'hi) ↔ i = 0 := by
     intro i hi
     rw [hfget i hi, ← hp0, hp.1.adj_iff (by omega) (by omega)]
@@ -320,7 +320,7 @@ theorem even_length_of_end_attachments {V : Type*} {G : SimpleGraph V}
       (fun hadj => aAD ha'A hdD hadj.symm) hcint hdint
   have heven := hG.even_of_isHoleList hhole
   have heven' : Even (f.length + 4) := by
-    simpa [holeLength, q, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using heven
+    simpa [q, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using heven
   exact (Nat.even_add.mp heven').mpr ⟨2, rfl⟩
 
 /-- Swapping `A` with `B` and `C` with `D`, and reversing `f`, turns the configuration for `a` and

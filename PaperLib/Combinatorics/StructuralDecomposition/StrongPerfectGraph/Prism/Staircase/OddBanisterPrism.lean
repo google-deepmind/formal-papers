@@ -10,10 +10,10 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.RungParity
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.SelectedRungs
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -50,7 +50,7 @@ private theorem banister_rung_edges_2
   intro u hu w hw
   constructor
   · intro hadj
-    have hwS : w ∈ A ∪ B ∪ C := rung_mem_strip hr w hw
+    have hwS : w ∈ A ∪ B ∪ C := IsRungOfStrip.mem_strip hr w hw
     by_cases hua : u = a₀
     · subst u
       refine Or.inl ⟨rfl, ?_⟩

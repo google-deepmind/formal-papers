@@ -45,9 +45,9 @@ private theorem degenerate_of_len_one_k33_branch {m n : ℕ} {J : SimpleGraph (F
     (hι : Function.Injective ι)
     (htrack : ∀ u v : Fin m, J.Adj u v → IsTrackFrom H (T u v) (ι u) (ι v))
     (hrev : ∀ u v : Fin m, J.Adj u v → T v u = (T u v).reverse)
-    (hnew : ∀ u v : Fin m, J.Adj u v → ∀ w ∈ trackInterior (T u v), w ∉ Set.range ι)
+    (hnew : ∀ u v : Fin m, J.Adj u v → ∀ w ∈ interior (T u v), w ∉ Set.range ι)
     (hcover : ∀ w : Fin n, (∃ u : Fin m, w = ι u) ∨
-      ∃ u v : Fin m, J.Adj u v ∧ w ∈ trackInterior (T u v))
+      ∃ u v : Fin m, J.Adj u v ∧ w ∈ interior (T u v))
     (hedges : H.edgeSet = ⋃ (u : Fin m) (v : Fin m) (_ : J.Adj u v), trackEdges (T u v))
     {b b₁ b₂ b₃ u v : Fin n} {j₀ j₁ jv j₂ j₃ ju : Fin m}
     (hj₀ : ι j₀ = b) (hj₁ : ι j₁ = b₁) (hjv : ι jv = v) (hj₂ : ι j₂ = b₂)
@@ -83,7 +83,7 @@ private theorem degenerate_of_len_one_k33_branch {m n : ℕ} {J : SimpleGraph (F
     · exact ⟨j, hj.symm⟩
     · have htwo := subdivision_track_length_two_of_adj hι htrack hrev hnew hedges (forward p q hpq)
       obtain ⟨a, c, heq⟩ := List.length_eq_two.mp htwo
-      simp [heq, trackInterior] at hx
+      simp [heq, interior] at hx
   let ψ : J ≃g H :=
     { toEquiv := Equiv.ofBijective ι ⟨hι, surj⟩
       map_rel_iff' := fun {p q} =>
@@ -111,7 +111,7 @@ theorem k33_and_odd_branch_of_junction
     Nonempty (J ≃g completeBipartiteGraph (Fin 3) (Fin 3)) ∧
       u ∈ branchVertices H ∧
       ∃ B : List (Fin n), IsBranch H B ∧ IsTrackFrom H B b₃ u ∧
-        Odd (trackLength B) ∧ (trackLength B = 1 → DegenerateAppearance J H) := by
+        Odd (pathLength B) ∧ (pathLength B = 1 → DegenerateAppearance J H) := by
   classical
   have hn := hnd
   simp only [List.nodup_cons, List.mem_cons, List.mem_nil_iff, not_or,
@@ -173,19 +173,19 @@ theorem k33_and_odd_branch_of_junction
   have ht : IsTrackFrom H (T j₃ ju) b₃ u := by simpa [hj₃, hju] using htrack j₃ ju hJ3u
   have htB : IsBranch H (T j₃ ju) :=
     subdivision_track_isBranch hι htrack hlen hrev hdisj hnew hcover hedges hJdeg hJ3u
-  have hodd : Odd (trackLength (T j₃ ju)) := by
+  have hodd : Odd (pathLength (T j₃ ju)) := by
     obtain ⟨col⟩ :=
         exists_boolColoring_of_isBipartite
         hsub.2
     apply Nat.not_even_iff_odd.mp
     intro heven
-    have hcol := (even_trackLength_iff col
+    have hcol := (even_pathLength_iff col
         ht).mp heven
     have hbu := bool_eq_of_ne_ne (col b₁) (col b) (col u) (col.valid h01.symm) (col.valid h1u)
     exact col.valid h03 (hbu.trans hcol.symm)
   refine ⟨hiso, huV, T j₃ ju, htB, ht, hodd, fun hone => ?_⟩
   have h3u : H.Adj b₃ u := by
-    have htwo : (T j₃ ju).length = 2 := by simp only [trackLength] at hone; omega
+    have htwo : (T j₃ ju).length = 2 := by simp only [pathLength] at hone; omega
     have he := ht.adj 0 (by omega)
     rw [track_head ht (by omega), track_last ht htwo] at he
     exact he

@@ -57,7 +57,7 @@ theorem triad_of_short_third_branch
     (hbc : BranchChoice G H K φ Y y₁ y₂ b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃)
     (f₁ f₂ f₃ : Sym2 (Fin n))
     (hf : BranchEndEdgeChoice G H K φ Y B₁ B₂ B₃ b₁ b₂ b₃ f₁ f₂ f₃)
-    (hB₃one : trackLength B₃ = 1) : Triad G H K φ Y b := by
+    (hB₃one : pathLength B₃ = 1) : Triad G H K φ Y b := by
   classical
   rcases hbc with ⟨hbV, hnon, he₁inc, he₁X₁, he₂inc, he₂X₂, he₃inc,
     he₃e₁, he₃e₂, hB₁, he₁B₁, hfrom₁, hB₂, he₂B₂, hfrom₂,
@@ -83,7 +83,7 @@ theorem triad_of_short_third_branch
   have he₃eq : e₃ = s(b, b₃) := by
     rw [hB₃E] at he₃B₃
     exact Set.mem_singleton_iff.mp he₃B₃
-  have he₃inc₃ : e₃ ∈ incidentEdges H b₃ := by
+  have he₃inc₃ : e₃ ∈ H.incidenceSet b₃ := by
     refine ⟨he₃inc.1, ?_⟩
     rw [he₃eq]
     simp
@@ -105,7 +105,7 @@ theorem triad_of_short_third_branch
   have he₃a₂ : e₃ ≠ a₂ := by
     intro h
     exact ha₂X (h ▸ he₃X)
-  have hrevB₃ : IsBranch H B₃.reverse := isBranch_reverse hB₃
+  have hrevB₃ : IsBranch H B₃.reverse := IsBranch.reverse hB₃
   have he₃rev : e₃ ∈ trackEdges B₃.reverse := by
     simpa [trackEdges_reverse] using he₃B₃
   have hfromrev : IsTrackFrom H B₃.reverse b₃ b :=

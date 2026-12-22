@@ -123,7 +123,7 @@ private theorem exists_odd_antipath (hBerge : IsBerge G) (Y : Set V) (hYanti : A
     glue_hole hQ hpair hdisj hcross
       (by simp only [List.length_cons, List.length_nil]; omega)
   have heven := hBerge.even_of_isHoleList_compl hhole
-  simp only [holeLength, List.length_append, List.length_cons, List.length_nil] at heven
+  simp only [List.length_append, List.length_cons, List.length_nil] at heven
   have hple := pathLength.eq_1 Q
   rw [Nat.even_iff] at heven
   rw [Nat.even_iff]

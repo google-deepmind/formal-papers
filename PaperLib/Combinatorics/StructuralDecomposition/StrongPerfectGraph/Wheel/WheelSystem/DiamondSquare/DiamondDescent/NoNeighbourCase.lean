@@ -60,7 +60,7 @@ private theorem isHoleList_of_odd_path_q_to_m {G : SimpleGraph V}
     (hcompl2 : Gᶜ.Adj m q) {P : List V} (hP : IsPathFrom G P q m)
     (hPodd : Odd (pathLength P)) (hPint : ∀ y ∈ interior P, y ∈ SR) :
     IsHoleList G (z :: x (t - 1) :: P) ∧
-      6 ≤ holeLength (z :: x (t - 1) :: P) ∧ (∀ y ∈ z :: x (t - 1) :: P, y ∉ Y) := by
+      6 ≤ (z :: x (t - 1) :: P).length ∧ (∀ y ∈ z :: x (t - 1) :: P, y ∉ Y) := by
   classical
   obtain ⟨hws, _, _, ⟨hzY, hxY⟩, hVC, _, _, _, _⟩ := id hd
   have ⟨_, _, _, _, _, _, hzadj⟩ := hws
@@ -98,9 +98,9 @@ private theorem isHoleList_of_odd_path_q_to_m {G : SimpleGraph V}
     isHoleList_of_path_add_two_vertices hP (by omega) hqt1.symm hzm
       (hzadj (t - 1) (by omega)).symm hx1P hzP hcompl1.2 hzq
       (fun y hy => hx1SR y (hPint y hy)) (fun y hy => hzNadjSR y (hPint y hy))
-  have hClen6 : 6 ≤ holeLength (z :: x (t - 1) :: P) := by
+  have hClen6 : 6 ≤ (z :: x (t - 1) :: P).length := by
     have hPnlen : P.length = pathLength P + 1 := length_eq_pathLength_add_one hP.1
-    simp only [holeLength, List.length_cons]; omega
+    simp only [List.length_cons]; omega
   refine ⟨hC, hClen6, fun y hy => ?_⟩
   rcases List.mem_cons.mp hy with rfl | hy1
   · exact hzY
@@ -126,7 +126,7 @@ private theorem exists_hole_of_even_antipath_no_adj [Finite V] {G : SimpleGraph 
     ∃ (m : V) (P : List V),
       m ∈ wheelSystemX x (t - 2) ∧ Gᶜ.Adj (x (t - 1)) m ∧ Gᶜ.Adj m q ∧
       IsPathFrom G P q m ∧ IsHoleList G (z :: x (t - 1) :: P) ∧
-      6 ≤ holeLength (z :: x (t - 1) :: P) ∧ (∀ y ∈ z :: x (t - 1) :: P, y ∉ Y) := by
+      6 ≤ (z :: x (t - 1) :: P).length ∧ (∀ y ∈ z :: x (t - 1) :: P, y ∉ Y) := by
   classical
   obtain ⟨hws, _, _, _, _, _, _, _, _⟩ := id hd
   have ⟨_, _, _, _, _, _, hzadj⟩ := hws
@@ -224,7 +224,7 @@ private theorem vertexComplete_q_of_no_antihole {G : SimpleGraph V} (hBerge : Is
     {q m : V} (hqA2 : q ∈ wheelSystemA G z A₀ x (t - 2))
     (hqt : G.Adj q (x t)) (hqt1 : G.Adj q (x (t - 1)))
     (hmX2 : m ∈ wheelSystemX x (t - 2)) (hcompl1 : Gᶜ.Adj (x (t - 1)) m) (hcompl2 : Gᶜ.Adj m q)
-    (hno_antihole : ∀ D : List V, IsAntiholeList G D → 4 < holeLength D →
+    (hno_antihole : ∀ D : List V, IsAntiholeList G D → 4 < D.length →
       q ∈ D → m ∈ D → x (t - 1) ∈ D → False) :
     VertexComplete G q Y := by
   classical
@@ -281,10 +281,10 @@ private theorem vertexComplete_q_of_no_antihole {G : SimpleGraph V} (hBerge : Is
     · intro y hy; rw [SimpleGraph.compl_adj]; rintro ⟨-, hn⟩; exact hn (hmYC y (hDint y hy))
     · intro y hy; rw [SimpleGraph.compl_adj]; rintro ⟨-, hn⟩
       exact hn (hVC (t - 1) (by omega) y (hDint y hy))
-  have hAHlen : holeLength (x (t - 1) :: m :: D) = D.length + 2 := by simp [holeLength]
+  have hAHlen : (x (t - 1) :: m :: D).length = D.length + 2 := by simp
   have hDnlen : D.length = pathLength D + 1 := length_eq_pathLength_add_one hDp.1
-  have hAHeven : Even (holeLength (x (t - 1) :: m :: D)) := hBerge.even_of_isHoleList_compl hAH
-  have hAHlen6 : 4 < holeLength (x (t - 1) :: m :: D) := by obtain ⟨k, hk⟩ := hAHeven; omega
+  have hAHeven : Even ((x (t - 1) :: m :: D).length) := hBerge.even_of_isHoleList_compl hAH
+  have hAHlen6 : 4 < (x (t - 1) :: m :: D).length := by obtain ⟨k, hk⟩ := hAHeven; omega
   exact hno_antihole (x (t - 1) :: m :: D) hAH hAHlen6
     (by simp [(isPathFrom_ends_mem hDp).1]) (by simp) (by simp)
 
@@ -299,7 +299,7 @@ private theorem isAntiholeList_of_z_xt_antipath {G : SimpleGraph V}
     {D : List V} (hDp : IsPathFrom Gᶜ D z (x t))
     (hDmem : ∀ y ∈ D, y = z ∨ y = x t ∨ y ∈ Y) (hDlen : 2 ≤ pathLength D) :
     IsAntiholeList G (q :: ((D ++ [x (t - 1)]) ++ [m])) ∧
-      4 < holeLength (q :: ((D ++ [x (t - 1)]) ++ [m])) := by
+      4 < (q :: ((D ++ [x (t - 1)]) ++ [m])).length := by
   classical
   have hnonadj : ¬ G.Adj (x t) (x (t - 1)) := ydiamond_top_nonadj hd
   obtain ⟨hws, _, _, ⟨_, hxY⟩, hVC, _, _, hXc, _⟩ := id hd
@@ -376,7 +376,7 @@ private theorem isAntiholeList_of_z_xt_antipath {G : SimpleGraph V}
       · exact hn (h ▸ hqt1)
       · exact hym h
   refine ⟨hAH, ?_⟩
-  simp only [holeLength, List.length_cons, List.length_append]; omega
+  simp only [List.length_cons, List.length_append]; omega
 
 /-- If `z` were not `Y`-complete, an antipath from `z` to `x_t` through `Y` would close with
 `x_{t−1}`, `m`, and `q` to an antihole of length at least six containing `{q, m, x_{t−1}}`. -/
@@ -386,7 +386,7 @@ private theorem vertexComplete_z_of_no_antihole {G : SimpleGraph V}
     {q m : V} (hqA2 : q ∈ wheelSystemA G z A₀ x (t - 2))
     (hqt : G.Adj q (x t)) (hqt1 : G.Adj q (x (t - 1))) (hqYC : VertexComplete G q Y)
     (hmX2 : m ∈ wheelSystemX x (t - 2)) (hcompl1 : Gᶜ.Adj (x (t - 1)) m) (hcompl2 : Gᶜ.Adj m q)
-    (hno_antihole : ∀ D : List V, IsAntiholeList G D → 4 < holeLength D →
+    (hno_antihole : ∀ D : List V, IsAntiholeList G D → 4 < D.length →
       q ∈ D → m ∈ D → x (t - 1) ∈ D → False) :
     VertexComplete G z Y := by
   classical
@@ -458,7 +458,7 @@ theorem exists_wheel_of_no_adj_set [Finite V] {G : SimpleGraph V} (hG : InF7 G) 
   have hqC : q ∈ z :: x (t - 1) :: P := by simp [(isPathFrom_ends_mem hP).1]
   have hmC : m ∈ z :: x (t - 1) :: P := by simp [(isPathFrom_ends_mem hP).2]
   have hx1C : x (t - 1) ∈ z :: x (t - 1) :: P := by simp
-  have hno_antihole : ∀ D : List V, IsAntiholeList G D → 4 < holeLength D →
+  have hno_antihole : ∀ D : List V, IsAntiholeList G D → 4 < D.length →
       q ∈ D → m ∈ D → x (t - 1) ∈ D → False := by
     intro D hD hDlen hqD hmD hx1D
     have h157 := ncard_hole_inter_antihole_le_two G hF6 (z :: x (t - 1) :: P) D hC (by omega)

@@ -37,20 +37,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
-/-- A vertex lies in `P.drop k` if and only if it is `P[i]` for some `i ≥ k`. -/
-theorem mem_drop_iff {P : List V} {k : ℕ} {v : V} :
-    v ∈ P.drop k ↔ ∃ i, ∃ hi : i < P.length, k ≤ i ∧ P[i]'hi = v := by
-  constructor
-  · intro hv
-    obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hv
-    refine ⟨k + i, by have hh := hi; simp only [List.length_drop] at hh; omega,
-      by omega, ?_⟩
-    simp
-  · rintro ⟨i, hi, hki, rfl⟩
-    have hj : i - k < (P.drop k).length := by rw [List.length_drop]; omega
-    have he : (P.drop k)[i - k]'hj = P[i]'hi := by simp [Nat.add_sub_of_le hki]
-    exact he ▸ List.getElem_mem hj
-
 /-- Appending `z` to `S` yields an even-length antipath `S ++ [z]` against `P.drop 1`, so `S`
 itself has odd length. -/
 private theorem odd_pathLength_of_antipath_concat_z [Finite V]
@@ -66,7 +52,7 @@ private theorem odd_pathLength_of_antipath_concat_z [Finite V]
     (hint : ∀ v ∈ interior S, G.Adj v (P[j]'hj) ∨ G.Adj v pₙ) :
     Odd (pathLength S) := by
   classical
-  have hp₁P := mem_of_head?_eq_some hP.head?_eq
+  have hp₁P := List.mem_of_mem_head? hP.head?_eq
   have hp0 : P[0]'(by omega) = p₁ := getElem_zero_of_head? hP.head?_eq (by omega)
   have hQ : IsAntipathFrom G (S ++ [z]) x z := by
     apply isPathFrom_concat hS
@@ -74,7 +60,7 @@ private theorem odd_pathLength_of_antipath_concat_z [Finite V]
     · exact hzS
     · intro v hv hne hadj
       exact ((SimpleGraph.compl_adj G z v).mp hadj).2 (hzcomp v hv hne)
-  have hzx : G.Adj z x := hzcomp x (mem_of_head?_eq_some hS.head?_eq) (fun he => hxP (he ▸ hp₁P))
+  have hzx : G.Adj z x := hzcomp x (List.mem_of_mem_head? hS.head?_eq) (fun he => hxP (he ▸ hp₁P))
   have hQout : ∀ v ∈ S ++ [z], v ∉ P.drop 1 := by
     intro v hv
     rcases List.mem_append.mp hv with hv | hv
@@ -90,10 +76,10 @@ private theorem odd_pathLength_of_antipath_concat_z [Finite V]
       · exact (hparts.2.2 (List.mem_singleton.mp hz)).elim
     by_cases hvp : v = p₁
     · subst v
-      refine ⟨P[1]'(by omega), mem_drop_iff.mpr ⟨1, by omega, le_rfl, rfl⟩, ?_⟩
+      refine ⟨P[1]'(by omega), mem_drop_iff_exists_le_getElem.mpr ⟨1, by omega, le_rfl, rfl⟩, ?_⟩
       simpa only [hp0] using path_adj_succ hP.isPathList (i := 0) (by omega)
     · rcases hint v ((mem_interior_iff_of_pathFrom hS).mpr ⟨hvS, hparts.2.1, hvp⟩) with ha | ha
-      · exact ⟨P[j]'hj, mem_drop_iff.mpr ⟨j, hj, by omega, rfl⟩, ha⟩
+      · exact ⟨P[j]'hj, mem_drop_iff_exists_le_getElem.mpr ⟨j, hj, by omega, rfl⟩, ha⟩
       · exact ⟨pₙ, hpnDrop1, ha⟩
   have hSeven : Even (pathLength (S ++ [z])) := by
     apply Nat.not_odd_iff_even.mp
@@ -127,12 +113,12 @@ theorem complete_index_eq_one [Finite V]
     (hint : ∀ v ∈ interior S, G.Adj v (P[j]'hj) ∨ G.Adj v pₙ) :
     j = 1 := by
   classical
-  have hp₁P := mem_of_head?_eq_some hP.head?_eq
+  have hp₁P := List.mem_of_mem_head? hP.head?_eq
   have hp0 : P[0]'(by omega) = p₁ := getElem_zero_of_head? hP.head?_eq (by omega)
   have hpn : P[P.length - 1]'(by omega) = pₙ := getElem_last_of_getLast? hP.getLast?_eq (by omega)
   have hp₁not (k : ℕ) (hk : 0 < k) : p₁ ∉ P.drop k := by
     intro hm
-    obtain ⟨i, hi, hki, hi0⟩ := mem_drop_iff.mp hm
+    obtain ⟨i, hi, hki, hi0⟩ := mem_drop_iff_exists_le_getElem.mp hm
     have := hP.nodup.getElem_inj_iff.mp (hi0.trans hp0.symm)
     omega
   have hSout (k : ℕ) (hk : 0 < k) : ∀ v ∈ S, v ∉ P.drop k :=
@@ -140,7 +126,7 @@ theorem complete_index_eq_one [Finite V]
   have hxanti (k : ℕ) (hk : 0 < k) : ∀ v ∈ P.drop k, ¬ G.Adj x v :=
     fun v hv hadj => hp₁not k hk (hxonly v (List.drop_subset _ _ hv) hadj ▸ hv)
   have hpnDrop (k : ℕ) (hk : k < P.length) : pₙ ∈ P.drop k :=
-    mem_drop_iff.mpr ⟨P.length - 1, by omega, by omega, hpn⟩
+    mem_drop_iff_exists_le_getElem.mpr ⟨P.length - 1, by omega, by omega, hpn⟩
   have hxp₁ : G.Adj x p₁ := by
     have hn := path_ends_not_adj hS.isAntipathList (by omega)
     rw [getElem_zero_of_head? hS.head?_eq (by omega),
@@ -153,14 +139,14 @@ theorem complete_index_eq_one [Finite V]
   have hjtwo : 2 ≤ j := by omega
   have hp₁anti : ∀ v ∈ P.drop 2, ¬ G.Adj p₁ v := by
     intro v hv ha
-    obtain ⟨i, hi, h2i, rfl⟩ := mem_drop_iff.mp hv
+    obtain ⟨i, hi, h2i, rfl⟩ := mem_drop_iff_exists_le_getElem.mp hv
     rw [← hp0] at ha
     have := (hP.isPathList.adj_iff (by omega) hi).mp ha
     omega
   have hint2 : ∀ v ∈ interior S, ∃ a ∈ P.drop 2, G.Adj v a := by
     intro v hv
     rcases hint v hv with ha | ha
-    · exact ⟨P[j]'hj, mem_drop_iff.mpr ⟨j, hj, hjtwo, rfl⟩, ha⟩
+    · exact ⟨P[j]'hj, mem_drop_iff_exists_le_getElem.mpr ⟨j, hj, hjtwo, rfl⟩, ha⟩
     · exact ⟨pₙ, hpnDrop 2 (by omega), ha⟩
   have hzI : ∀ v ∈ interior S, G.Adj z v := fun v hv =>
     let hparts := (mem_interior_iff_of_pathFrom hS).mp hv

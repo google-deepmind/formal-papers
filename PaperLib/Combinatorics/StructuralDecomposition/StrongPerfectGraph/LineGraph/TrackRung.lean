@@ -8,7 +8,6 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
 public import Mathlib.Combinatorics.SimpleGraph.LineGraph
 import Mathlib.Tactic.TypeStar
@@ -57,13 +56,13 @@ graph of `H`. -/
 @[expose] def trackEdgeVerts (H : SimpleGraph W) (q : List W) (hq : IsTrackList H q) :
     List ↥H.edgeSet :=
   List.ofFn (n := q.length - 1) fun i =>
-    ⟨s(q[i.1]'(by have := i.2; omega), q[i.1 + 1]'(by have := i.2; omega)),
-      trackEdge_mem_edgeSet hq i.1 (by have := i.2; omega)⟩
+    ⟨s(q[i.val]'(by have := i.isLt; omega), q[i.val + 1]'(by have := i.isLt; omega)),
+      trackEdge_mem_edgeSet hq i.val (by have := i.isLt; omega)⟩
 
-/-- A track has `trackLength q` edges. -/
+/-- A track has `pathLength q` edges. -/
 @[simp] theorem trackEdgeVerts_length {H : SimpleGraph W} {q : List W} (hq : IsTrackList H q) :
-    (trackEdgeVerts H q hq).length = trackLength q := by
-  simp [trackEdgeVerts, trackLength]
+    (trackEdgeVerts H q hq).length = pathLength q := by
+  simp [trackEdgeVerts, pathLength]
 
 private theorem trackEdgeVerts_getElem {H : SimpleGraph W} {q : List W} (hq : IsTrackList H q)
     (i : ℕ) (hi : i < (trackEdgeVerts H q hq).length) (hi' : i + 1 < q.length)
@@ -133,14 +132,14 @@ private theorem lineGraph_adj_trackEdge {H : SimpleGraph W} {q : List W} (hq : I
 /-- The rung of a track has as many vertices as the track has edges. -/
 @[simp] theorem trackRung_length {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V}
     (φ : H.lineGraph ≃g G.induce K) (q : List W) (hq : IsTrackList H q) :
-    (trackRung φ q hq).length = trackLength q := by
+    (trackRung φ q hq).length = pathLength q := by
   simp [trackRung]
 
 /-- **The length identity** the parity axiom of a `J`-strip system needs:
-`pathLength (R u v) = trackLength (T u v) - 1`. -/
+`pathLength (R u v) = pathLength (T u v) - 1`. -/
 theorem trackRung_pathLength {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V}
     (φ : H.lineGraph ≃g G.induce K) (q : List W) (hq : IsTrackList H q) :
-    pathLength (trackRung φ q hq) = trackLength q - 1 := by
+    pathLength (trackRung φ q hq) = pathLength q - 1 := by
   simp [pathLength, trackRung_length]
 
 /-- Every vertex of the rung lies in `K = V(L(H))`. -/
@@ -168,12 +167,12 @@ theorem trackRung_getElem {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V}
 exactly when they are consecutive. -/
 theorem trackRung_isPathList {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V}
     (φ : H.lineGraph ≃g G.induce K) (q : List W) (hq : IsTrackList H q)
-    (hlen : 1 ≤ trackLength q) :
+    (hlen : 1 ≤ pathLength q) :
     IsPathList G (trackRung φ q hq) := by
   have hq2 : 2 ≤ q.length := by
-    simp only [trackLength] at hlen; omega
+    simp only [pathLength] at hlen; omega
   have hL : (trackRung φ q hq).length = q.length - 1 := by
-    simp [trackLength]
+    simp [pathLength]
   -- the value of the `i`-th entry
   have hval : ∀ (i : ℕ) (hi : i < (trackRung φ q hq).length),
       (trackRung φ q hq)[i]'hi
@@ -228,7 +227,7 @@ theorem trackRung_isPathList {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V}
 /-- The rung of a track with at least one edge is a path between two named ends. -/
 theorem trackRung_exists_isPathFrom {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V}
     (φ : H.lineGraph ≃g G.induce K) (q : List W) (hq : IsTrackList H q)
-    (hlen : 1 ≤ trackLength q) :
+    (hlen : 1 ≤ pathLength q) :
     ∃ s t : V, IsPathFrom G (trackRung φ q hq) s t := by
   have hpath := trackRung_isPathList φ q hq hlen
   have hne : trackRung φ q hq ≠ [] := hpath.1

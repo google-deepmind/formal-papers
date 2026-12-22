@@ -9,7 +9,6 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Symmetry
 import Mathlib.Tactic.Lemma
 import Mathlib.Tactic.TypeStar
@@ -42,8 +41,8 @@ private lemma prism_rungs_pairwise_disjoint (G : SimpleGraph V) (a b : Fin 3 →
     ∀ i j : Fin 3, i ≠ j → ∀ x : V, x ∈ R i → x ∈ R j → False := by
   obtain ⟨hA, hB, hAB, hp, hedge⟩ := formPrism_family.mp hprism
   have hthird : ∀ i k : Fin 3, i ≠ k → ∃ m : Fin 3, m ≠ i ∧ m ≠ k := by decide
-  have hmemA : ∀ i : Fin 3, a i ∈ R i := fun i ↦ mem_of_head?_eq_some (hp i).2.1
-  have hmemB : ∀ i : Fin 3, b i ∈ R i := fun i ↦ mem_of_getLast?_eq_some (hp i).2.2
+  have hmemA : ∀ i : Fin 3, a i ∈ R i := fun i ↦ List.mem_of_mem_head? (hp i).2.1
+  have hmemB : ∀ i : Fin 3, b i ∈ R i := fun i ↦ List.mem_of_mem_getLast? (hp i).2.2
   have haR : ∀ i k : Fin 3, a k ∈ R i → k = i := by
     intro i k hk
     by_contra hne
@@ -97,10 +96,10 @@ private lemma nonlocal_nonadjacent_pair_of_diff_rungs (G : SimpleGraph V) (a b :
   have hdisj := prism_rungs_pairwise_disjoint G a b R hprism
   have haR : ∀ k m : Fin 3, a m ∈ R k → m = k := fun k m hm ↦ by
     by_contra hne
-    exact hdisj m k hne (a m) (mem_of_head?_eq_some (hp m).2.1) hm
+    exact hdisj m k hne (a m) (List.mem_of_mem_head? (hp m).2.1) hm
   have hbR : ∀ k m : Fin 3, b m ∈ R k → m = k := fun k m hm ↦ by
     by_contra hne
-    exact hdisj m k hne (b m) (mem_of_getLast?_eq_some (hp m).2.2) hm
+    exact hdisj m k hne (b m) (List.mem_of_mem_getLast? (hp m).2.2) hm
   have keyA : ∀ (z : V) (k : Fin 3), z ∈ R k → z ∈ ({a 0, a 1, a 2} : Set V) → z = a k := by
     intro z k hz hz3
     rcases hz3 with rfl | rfl | rfl

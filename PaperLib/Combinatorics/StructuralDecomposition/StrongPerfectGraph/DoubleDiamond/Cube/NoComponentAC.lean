@@ -10,11 +10,11 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.MinorAttachments.PathConfiguration
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Complement
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.Complement
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.NoAnticomponentAD
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # No component with attachments in `A ∪ C` or `B ∪ D`
@@ -76,14 +76,6 @@ theorem majorForCube_swap {G : SimpleGraph V} {A B C D : Set V} {v : V}
     · exact Or.inr (Or.inr (Or.inl (fun x hx => h hx)))
   · rw [hKeq]
     exact hanti.symm
-
-/-- If `(A, B, C, D)` is a maximal cube, so is `(B, A, D, C)`. -/
-theorem maximalCube_swap {G : SimpleGraph V} {A B C D : Set V} (h : MaximalCube G A B C D) :
-    MaximalCube G B A D C := by
-  refine ⟨isCube_swap h.1, ?_⟩
-  intro A' B' C' D' hcube' hB hA hD hC
-  obtain ⟨e1, e2, e3, e4⟩ := h.2 B' A' D' C' (isCube_swap hcube') hA hB hC hD
-  exact ⟨e2, e1, e4, e3⟩
 
 /-! ### A major vertex of `G` is a minor vertex of `Gᶜ` -/
 
@@ -237,7 +229,7 @@ theorem false_of_component_attachments_ac_or_bd [Finite V] {G : SimpleGraph V} {
       · exact Set.disjoint_left.mp dAB h' hh
       · exact Set.disjoint_left.mp dBC.symm h' hh
   · -- attachments ⊆ `B ∪ D`; use the swapped complementary cube `(C, D, B, A)`
-    have hcubec' : MaximalCube Gᶜ C D B A := maximalCube_swap hcubec
+    have hcubec' : MaximalCube Gᶜ C D B A := maximalCube_swap_pairs hcubec
     have hYdef' : F = {v : V | MajorForCube Gᶜ C D B A v} := by
       rw [hYdef]
       ext v

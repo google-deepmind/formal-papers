@@ -9,13 +9,13 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.TwoTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.TwoOddTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackExpansion
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A cycle through a branch
@@ -120,7 +120,7 @@ vertex of the subdividing track of an edge of the track. -/
 theorem mem_expandTracks_edge (hS : SubdivWitness J H ι T) :
     ∀ p : List U, List.IsChain J.Adj p → ∀ w : W, w ∈ expandTracks ι T p →
       (∃ x ∈ p, w = ι x) ∨
-      (∃ x y : U, s(x, y) ∈ trackEdges p ∧ J.Adj x y ∧ w ∈ trackInterior (T x y)) := by
+      (∃ x y : U, s(x, y) ∈ trackEdges p ∧ J.Adj x y ∧ w ∈ interior (T x y)) := by
   intro p
   induction p with
   | nil => intro _ w hw; simp at hw
@@ -137,7 +137,7 @@ theorem mem_expandTracks_edge (hS : SubdivWitness J H ι T) :
       rw [expandTracks_cons_cons] at hw
       rcases List.mem_append.mp hw with hw | hw
       · have hwT : w ∈ T x y := List.dropLast_subset _ hw
-        by_cases hint : w ∈ trackInterior (T x y)
+        by_cases hint : w ∈ interior (T x y)
         · exact Or.inr ⟨x, y, ⟨0, by simp, rfl⟩, hxy, hint⟩
         · rcases mem_ends_of_mem (hS.track_head? hxy) (hS.track_getLast? hxy) hwT hint with
             h | h
@@ -186,15 +186,15 @@ theorem exists_cross_track [Finite U] [Finite W] {J : SimpleGraph U} {H : Simple
   have hQfrom' : IsTrackFrom H (expandTracks ι T p) c₁ c₂ := by rw [hc1, hc2]; exact hQfrom
   refine ⟨expandTracks ι T p, hQ4, hQfrom', ?_⟩
   -- no vertex of the expansion is internal to the branch
-  have key : ∀ z ∈ expandTracks ι T p, z ∉ trackInterior (T u v) := by
+  have key : ∀ z ∈ expandTracks ι T p, z ∉ interior (T u v) := by
     intro z hz hint
     rcases mem_expandTracks_edge hS p hpch z hz with ⟨x, hx, rfl⟩ | ⟨x, y, hxy, hadj, hzint⟩
     · exact hnew u v huv (ι x) hint ⟨x, rfl⟩
     · have hne : s(x, y) ≠ s(u, v) := fun hc => hpedge (hc ▸ hxy)
-      exact hdisj x y u v hadj huv hne z hzint (mem_track_of_mem_trackInterior hint)
+      exact hdisj x y u v hadj huv hne z hzint (interior_subset hint)
   have hTlen : 0 < (T u v).length := by
     have := hlen u v huv
-    simp only [trackLength] at this
+    simp only [pathLength] at this
     omega
   have hhead : (T u v)[0]'hTlen = ι u :=
     track_head (htrack u v huv) hTlen

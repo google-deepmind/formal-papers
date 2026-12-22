@@ -9,7 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.AuxiliaryEndGraph
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.TrackListFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import Mathlib.Tactic.TypeStar
@@ -54,25 +54,25 @@ private theorem exists_last_intersection {P Q : List W} (hPne : 0 < P.length)
 private theorem last_edge_mem_concat_of_track {G : SimpleGraph W} {R : List W} {a b : W}
     (hR : IsTrackFrom G R a b) (w : W) : s(b, w) ∈ trackEdges (R ++ [w]) := by
   have hpos : 0 < R.length := List.length_pos_of_ne_nil hR.1.1
-  have hlast := getElem_length_sub_one_eq_of_getLast?_eq_some hR.2.2 hpos
+  have hlast := getElem_last_of_getLast? hR.2.2 hpos
   have h := last_edge_mem_concat hpos w
   rwa [hlast] at h
 
 /-- Appending a vertex to a nontrivial suffix slice of a track in `H \ X` starts outside `X`. -/
 private theorem first_edge_slice_concat_notMem_X {H : SimpleGraph W} {X : Set (Sym2 W)}
     {R : List W} (hR : IsTrackList (H.deleteEdges X) R) {p : ℕ} (hp : p + 1 < R.length) (w : W)
-    (hlen : 2 ≤ (trackSlice R p (R.length - 1) ++ [w]).length) :
-    s((trackSlice R p (R.length - 1) ++ [w])[0]'(by omega),
-      (trackSlice R p (R.length - 1) ++ [w])[1]'(by omega)) ∉ X := by
-  have hL : (trackSlice R p (R.length - 1)).length = R.length - 1 - p + 1 :=
-    length_trackSlice R (by omega : R.length - 1 < R.length) (by omega)
-  have h2 : 2 ≤ (trackSlice R p (R.length - 1)).length := by omega
+    (hlen : 2 ≤ ((R.drop p).take (R.length - 1 - p + 1) ++ [w]).length) :
+    s(((R.drop p).take (R.length - 1 - p + 1) ++ [w])[0]'(by omega),
+      ((R.drop p).take (R.length - 1 - p + 1) ++ [w])[1]'(by omega)) ∉ X := by
+  have hL : ((R.drop p).take (R.length - 1 - p + 1)).length = R.length - 1 - p + 1 :=
+    length_slice R (by omega) (by omega : R.length - 1 < R.length)
+  have h2 : 2 ≤ ((R.drop p).take (R.length - 1 - p + 1)).length := by omega
   rw [first_edge_concat h2]
-  have e0 : (trackSlice R p (R.length - 1))[0]'(by omega) = R[p]'(by omega) := by
-    rw [getElem_trackSlice R (by omega) (by omega : p + 0 < R.length)]
+  have e0 : ((R.drop p).take (R.length - 1 - p + 1))[0]'(by omega) = R[p]'(by omega) := by
+    rw [getElem_slice R (by omega)]
     exact getElem_eq_of_index_eq R (by omega) _ _
-  have e1 : (trackSlice R p (R.length - 1))[1]'(by omega) = R[p + 1]'hp := by
-    rw [getElem_trackSlice R (by omega) hp]
+  have e1 : ((R.drop p).take (R.length - 1 - p + 1))[1]'(by omega) = R[p + 1]'hp := by
+    rw [getElem_slice R (by omega)]
   rw [e0, e1]
   exact edge_not_mem_of_delete hR hp
 
@@ -80,21 +80,21 @@ private theorem first_edge_slice_concat_notMem_X {H : SimpleGraph W} {X : Set (S
 private theorem first_edge_rev_slice_concat_notMem_X {H : SimpleGraph W} {X : Set (Sym2 W)}
     {Q : List W} (hQ : IsTrackList (H.deleteEdges X) Q) {mq : ℕ}
     (hmq0 : 0 < mq) (hmqlt : mq < Q.length) (w : W)
-    (hlen : 2 ≤ ((trackSlice Q 0 mq).reverse ++ [w]).length) :
-    s(((trackSlice Q 0 mq).reverse ++ [w])[0]'(by omega),
-      ((trackSlice Q 0 mq).reverse ++ [w])[1]'(by omega)) ∉ X := by
-  have hL : (trackSlice Q 0 mq).length = mq + 1 := by
-    simpa using length_trackSlice Q hmqlt (Nat.zero_le mq)
-  have h2 : 2 ≤ ((trackSlice Q 0 mq).reverse).length := by
+    (hlen : 2 ≤ (((Q.drop 0).take (mq - 0 + 1)).reverse ++ [w]).length) :
+    s((((Q.drop 0).take (mq - 0 + 1)).reverse ++ [w])[0]'(by omega),
+      (((Q.drop 0).take (mq - 0 + 1)).reverse ++ [w])[1]'(by omega)) ∉ X := by
+  have hL : ((Q.drop 0).take (mq - 0 + 1)).length = mq + 1 := by
+    simpa using length_slice Q (Nat.zero_le mq) hmqlt
+  have h2 : 2 ≤ (((Q.drop 0).take (mq - 0 + 1)).reverse).length := by
     simp only [List.length_reverse, hL]; omega
   rw [first_edge_concat h2]
-  have e0 : ((trackSlice Q 0 mq).reverse)[0]'(by omega) = Q[mq]'hmqlt := by
+  have e0 : (((Q.drop 0).take (mq - 0 + 1)).reverse)[0]'(by omega) = Q[mq]'hmqlt := by
     rw [List.getElem_reverse,
-      getElem_trackSlice Q (by rw [hL]; omega) (by rw [hL]; omega)]
+      getElem_slice Q (by rw [hL]; omega)]
     exact getElem_eq_of_index_eq Q (by rw [hL]; omega) _ _
-  have e1 : ((trackSlice Q 0 mq).reverse)[1]'(by omega) = Q[mq - 1]'(by omega) := by
+  have e1 : (((Q.drop 0).take (mq - 0 + 1)).reverse)[1]'(by omega) = Q[mq - 1]'(by omega) := by
     rw [List.getElem_reverse,
-      getElem_trackSlice Q (by rw [hL]; omega) (by rw [hL]; omega)]
+      getElem_slice Q (by rw [hL]; omega)]
     exact getElem_eq_of_index_eq Q (by rw [hL]; omega) _ _
   rw [e0, e1, Sym2.eq_swap]
   have hnot := edge_not_mem_of_delete hQ (n := mq - 1) (by omega : mq - 1 + 1 < Q.length)
@@ -107,7 +107,8 @@ private theorem concat_inter_eq_of_pieces {A B : List W} {a b t : W}
     (hAB : ∀ z ∈ A, z ∈ B → z = t) (hbA : b ∉ A) (haB : a ∉ B) (hab : a ≠ b) :
     ∀ z : W, z ∈ A ++ [a] → z ∈ B ++ [b] → z = t := by
   intro z hz1 hz2
-  rcases mem_concat_iff.mp hz1 with h1 | h1 <;> rcases mem_concat_iff.mp hz2 with h2 | h2
+  rw [List.mem_append, List.mem_singleton] at hz1 hz2
+  rcases hz1 with h1 | h1 <;> rcases hz2 with h2 | h2
   · exact hAB z h1 h2
   · exact absurd (h2 ▸ h1) hbA
   · exact absurd (h1 ▸ h2) haB
@@ -140,58 +141,59 @@ private theorem exists_three_marked_tracks_of_two_tracks
   obtain ⟨⟨hQne_nil, hQnd, -⟩, hQhead, hQlast⟩ := id hQ
   have hPne : 0 < P.length := List.length_pos_of_ne_nil hP.1.1
   have hQne : 0 < Q.length := List.length_pos_of_ne_nil hQne_nil
-  have hP0 : P[0]'hPne = u := getElem_zero_eq_of_head?_eq_some hP.2.1 hPne
+  have hP0 : P[0]'hPne = u := getElem_zero_of_head? hP.2.1 hPne
   have hPl : P[P.length - 1]'(by omega) = v :=
-    getElem_length_sub_one_eq_of_getLast?_eq_some hP.2.2 hPne
-  have hQ0 : Q[0]'hQne = u := getElem_zero_eq_of_head?_eq_some hQhead hQne
+    getElem_last_of_getLast? hP.2.2 hPne
+  have hQ0 : Q[0]'hQne = u := getElem_zero_of_head? hQhead hQne
   have hQl : Q[Q.length - 1]'(by omega) = w :=
-    getElem_length_sub_one_eq_of_getLast?_eq_some hQlast hQne
+    getElem_last_of_getLast? hQlast hQne
   obtain ⟨p, hplt, htQ, hgreat⟩ :=
     exists_last_intersection hPne (by rw [hP0, ← hQ0]; exact List.getElem_mem hQne)
   obtain ⟨mq, hmqlt, hQmq⟩ := List.mem_iff_getElem.mp htQ
   set t : W := P[p]'hplt with htdef
-  have hR₁ : IsTrackFrom (H.deleteEdges X) (trackSlice P p (P.length - 1)) t v := by
+  have hR₁ : IsTrackFrom (H.deleteEdges X) ((P.drop p).take (P.length - 1 - p + 1)) t v := by
     rw [htdef]
-    have h := isTrackFrom_trackSlice (i := p) (j := P.length - 1) hP.1
+    have h := isTrackFrom_slice (i := p) (j := P.length - 1) hP.1
       (by omega : P.length - 1 < P.length) (by omega)
     rwa [hPl] at h
-  have hR₂ : IsTrackFrom (H.deleteEdges X) (trackSlice Q mq (Q.length - 1)) t w := by
+  have hR₂ : IsTrackFrom (H.deleteEdges X) ((Q.drop mq).take (Q.length - 1 - mq + 1)) t w := by
     rw [← hQmq]
-    have h := isTrackFrom_trackSlice (i := mq) (j := Q.length - 1) hQ.1
+    have h := isTrackFrom_slice (i := mq) (j := Q.length - 1) hQ.1
       (by omega : Q.length - 1 < Q.length) (by omega)
     rwa [hQl] at h
-  have hR₃ : IsTrackFrom (H.deleteEdges X) (trackSlice Q 0 mq).reverse t u := by
+  have hR₃ : IsTrackFrom (H.deleteEdges X) ((Q.drop 0).take (mq - 0 + 1)).reverse t u := by
     rw [← hQmq]
-    have h := isTrackFrom_trackSlice (i := 0) (j := mq) hQ.1 hmqlt (Nat.zero_le _)
+    have h := isTrackFrom_slice (i := 0) (j := mq) hQ.1 hmqlt (Nat.zero_le _)
     rw [hQ0] at h
     exact isTrackFrom_reverse h
-  have hL₁ : (trackSlice P p (P.length - 1)).length = P.length - 1 - p + 1 :=
-    length_trackSlice P (by omega : P.length - 1 < P.length) (by omega)
-  have hL₂ : (trackSlice Q mq (Q.length - 1)).length = Q.length - 1 - mq + 1 :=
-    length_trackSlice Q (by omega : Q.length - 1 < Q.length) (by omega)
-  have hL₃ : (trackSlice Q 0 mq).length = mq + 1 := by
-    simpa using length_trackSlice Q hmqlt (Nat.zero_le mq)
-  have hR₁Q : ∀ z ∈ trackSlice P p (P.length - 1), z ∈ Q → z = t := by
+  have hL₁ : ((P.drop p).take (P.length - 1 - p + 1)).length = P.length - 1 - p + 1 :=
+    length_slice P (by omega) (by omega : P.length - 1 < P.length)
+  have hL₂ : ((Q.drop mq).take (Q.length - 1 - mq + 1)).length = Q.length - 1 - mq + 1 :=
+    length_slice Q (by omega) (by omega : Q.length - 1 < Q.length)
+  have hL₃ : ((Q.drop 0).take (mq - 0 + 1)).length = mq + 1 := by
+    simpa using length_slice Q (Nat.zero_le mq) hmqlt
+  have hR₁Q : ∀ z ∈ (P.drop p).take (P.length - 1 - p + 1), z ∈ Q → z = t := by
     intro z hz hzQ
     obtain ⟨r, hr, hpr, -, hrz⟩ :=
-      (mem_trackSlice_iff (by omega : P.length - 1 < P.length) (by omega)).mp hz
+      (mem_slice_iff _ (by omega) (by omega : P.length - 1 < P.length)).mp hz
     rcases eq_or_lt_of_le hpr with rfl | h
     · exact hrz.symm
     · exact absurd (hrz ▸ hzQ) (hgreat r hr h)
-  have hR₂₃ : ∀ z ∈ trackSlice Q mq (Q.length - 1), z ∈ (trackSlice Q 0 mq).reverse → z = t := by
+  have hR₂₃ : ∀ z ∈ (Q.drop mq).take (Q.length - 1 - mq + 1), z ∈ ((Q.drop 0).take (mq - 0 +
+      1)).reverse → z = t := by
     intro z h2 h3
     obtain ⟨r₁, hr₁, hle₁, -, he₁⟩ :=
-      (mem_trackSlice_iff (by omega : Q.length - 1 < Q.length) (by omega)).mp h2
+      (mem_slice_iff _ (by omega) (by omega : Q.length - 1 < Q.length)).mp h2
     obtain ⟨r₂, hr₂, -, hle₂', he₂⟩ :=
-      (mem_trackSlice_iff hmqlt (Nat.zero_le mq)).mp (List.mem_reverse.mp h3)
+      (mem_slice_iff _ (Nat.zero_le mq) hmqlt).mp (List.mem_reverse.mp h3)
     have hrr : r₁ = r₂ := hQnd.getElem_inj_iff.mp (he₁.trans he₂.symm)
     rw [← hQmq, ← he₁]
     exact getElem_eq_of_index_eq Q (by omega) hr₁ hmqlt
-  have hlen₁ : 2 ≤ (trackSlice P p (P.length - 1) ++ [v']).length := by
+  have hlen₁ : 2 ≤ ((P.drop p).take (P.length - 1 - p + 1) ++ [v']).length := by
     simp only [List.length_append, List.length_cons, List.length_nil, hL₁]; omega
-  have hlen₂ : 2 ≤ (trackSlice Q mq (Q.length - 1) ++ [w']).length := by
+  have hlen₂ : 2 ≤ ((Q.drop mq).take (Q.length - 1 - mq + 1) ++ [w']).length := by
     simp only [List.length_append, List.length_cons, List.length_nil, hL₂]; omega
-  have hlen₃ : 2 ≤ ((trackSlice Q 0 mq).reverse ++ [u']).length := by
+  have hlen₃ : 2 ≤ (((Q.drop 0).take (mq - 0 + 1)).reverse ++ [u']).length := by
     simp only [List.length_append, List.length_cons, List.length_nil, List.length_reverse, hL₃]
     omega
   have hmqne : mq ≠ Q.length - 1 := fun h =>
@@ -199,21 +201,21 @@ private theorem exists_three_marked_tracks_of_two_tracks
       List.getElem_mem hplt)
   have h2first := first_edge_slice_concat_notMem_X hQ.1 (by omega : mq + 1 < Q.length) w' hlen₂
   refine ⟨t, v', w', u',
-    trackSlice P p (P.length - 1) ++ [v'],
-    trackSlice Q mq (Q.length - 1) ++ [w'],
-    (trackSlice Q 0 mq).reverse ++ [u'], hlen₁, hlen₂, hlen₃,
-    isTrackFrom_concat (isTrackFrom_of_delete hR₁) hadji (fun h => hv'P (mem_of_mem_trackSlice h)),
-    isTrackFrom_concat (isTrackFrom_of_delete hR₂) hadjj (fun h => hw'Q (mem_of_mem_trackSlice h)),
+    (P.drop p).take (P.length - 1 - p + 1) ++ [v'],
+    (Q.drop mq).take (Q.length - 1 - mq + 1) ++ [w'],
+    ((Q.drop 0).take (mq - 0 + 1)).reverse ++ [u'], hlen₁, hlen₂, hlen₃,
+    isTrackFrom_concat (isTrackFrom_of_delete hR₁) hadji (fun h => hv'P (mem_of_mem_slice h)),
+    isTrackFrom_concat (isTrackFrom_of_delete hR₂) hadjj (fun h => hw'Q (mem_of_mem_slice h)),
     isTrackFrom_concat (isTrackFrom_of_delete hR₃) hadjk
-      (fun h => hu'Q (mem_of_mem_trackSlice (List.mem_reverse.mp h))),
-    concat_inter_eq_of_pieces (fun z h1 h2 => hR₁Q z h1 (mem_of_mem_trackSlice h2))
-      (fun h => hw'P (mem_of_mem_trackSlice h)) (fun h => hv'Q (mem_of_mem_trackSlice h)) hv'w',
+      (fun h => hu'Q (mem_of_mem_slice (List.mem_reverse.mp h))),
+    concat_inter_eq_of_pieces (fun z h1 h2 => hR₁Q z h1 (mem_of_mem_slice h2))
+      (fun h => hw'P (mem_of_mem_slice h)) (fun h => hv'Q (mem_of_mem_slice h)) hv'w',
     concat_inter_eq_of_pieces
-      (fun z h1 h3 => hR₁Q z h1 (mem_of_mem_trackSlice (List.mem_reverse.mp h3)))
-      (fun h => hu'P (mem_of_mem_trackSlice h))
-      (fun h => hv'Q (mem_of_mem_trackSlice (List.mem_reverse.mp h))) hv'u',
-    concat_inter_eq_of_pieces hR₂₃ (fun h => hu'Q (mem_of_mem_trackSlice h))
-      (fun h => hw'Q (mem_of_mem_trackSlice (List.mem_reverse.mp h))) hw'u',
+      (fun z h1 h3 => hR₁Q z h1 (mem_of_mem_slice (List.mem_reverse.mp h3)))
+      (fun h => hu'P (mem_of_mem_slice h))
+      (fun h => hv'Q (mem_of_mem_slice (List.mem_reverse.mp h))) hv'u',
+    concat_inter_eq_of_pieces hR₂₃ (fun h => hu'Q (mem_of_mem_slice h))
+      (fun h => hw'Q (mem_of_mem_slice (List.mem_reverse.mp h))) hw'u',
     ⟨_, last_edge_mem_concat_of_track hR₁ v', hXi⟩,
     ⟨_, last_edge_mem_concat_of_track hR₂ w', hXj⟩,
     ⟨_, last_edge_mem_concat_of_track hR₃ u', hXk⟩, ?_⟩

@@ -56,12 +56,12 @@ private theorem mem_other_end_of_local_singleton_branch {W : Type*} [Finite W] {
     {m : ℕ} {J : SimpleGraph (Fin m)} {ι : Fin m → W} {T : Fin m → Fin m → List W}
     (hι : Function.Injective ι)
     (htrack : ∀ (u v : Fin m), J.Adj u v → IsTrackFrom H (T u v) (ι u) (ι v))
-    (hlen : ∀ (u v : Fin m), J.Adj u v → 1 ≤ trackLength (T u v))
+    (hlen : ∀ (u v : Fin m), J.Adj u v → 1 ≤ pathLength (T u v))
     (hrev : ∀ (u v : Fin m), J.Adj u v → T v u = (T u v).reverse)
     (hdisjint : ∀ (u v u' v' : Fin m), J.Adj u v → J.Adj u' v' → s(u, v) ≠ s(u', v') →
-      ∀ w ∈ trackInterior (T u v), w ∉ T u' v')
-    (hnew : ∀ (u v : Fin m), J.Adj u v → ∀ w ∈ trackInterior (T u v), w ∉ Set.range ι)
-    (hcover : ∀ (w : W), (∃ u, w = ι u) ∨ ∃ u v, J.Adj u v ∧ w ∈ trackInterior (T u v))
+      ∀ w ∈ interior (T u v), w ∉ T u' v')
+    (hnew : ∀ (u v : Fin m), J.Adj u v → ∀ w ∈ interior (T u v), w ∉ Set.range ι)
+    (hcover : ∀ (w : W), (∃ u, w = ι u) ∨ ∃ u v, J.Adj u v ∧ w ∈ interior (T u v))
     (hedges : H.edgeSet = ⋃ u, ⋃ v, ⋃ (_ : J.Adj u v), trackEdges (T u v))
     (hdeg : ∀ (u : Fin m), 3 ≤ (J.neighborSet u).ncard)
     (htrackUniq : ∀ (u v u' v' : Fin m), J.Adj u v → J.Adj u' v' → ∀ e ∈ trackEdges (T u v),
@@ -96,12 +96,12 @@ private theorem exists_nonlocal_pair_of_both_branch_ends {W : Type*} [Finite W] 
     {J : SimpleGraph (Fin m)} {ι : Fin m → W} {T : Fin m → Fin m → List W}
     (hι : Function.Injective ι)
     (htrack : ∀ (u v : Fin m), J.Adj u v → IsTrackFrom H (T u v) (ι u) (ι v))
-    (hlen : ∀ (u v : Fin m), J.Adj u v → 1 ≤ trackLength (T u v))
+    (hlen : ∀ (u v : Fin m), J.Adj u v → 1 ≤ pathLength (T u v))
     (hrev : ∀ (u v : Fin m), J.Adj u v → T v u = (T u v).reverse)
     (hdisjint : ∀ (u v u' v' : Fin m), J.Adj u v → J.Adj u' v' → s(u, v) ≠ s(u', v') →
-      ∀ w ∈ trackInterior (T u v), w ∉ T u' v')
-    (hnew : ∀ (u v : Fin m), J.Adj u v → ∀ w ∈ trackInterior (T u v), w ∉ Set.range ι)
-    (hcover : ∀ (w : W), (∃ u, w = ι u) ∨ ∃ u v, J.Adj u v ∧ w ∈ trackInterior (T u v))
+      ∀ w ∈ interior (T u v), w ∉ T u' v')
+    (hnew : ∀ (u v : Fin m), J.Adj u v → ∀ w ∈ interior (T u v), w ∉ Set.range ι)
+    (hcover : ∀ (w : W), (∃ u, w = ι u) ∨ ∃ u v, J.Adj u v ∧ w ∈ interior (T u v))
     (hedges : H.edgeSet = ⋃ u, ⋃ v, ⋃ (_ : J.Adj u v), trackEdges (T u v))
     (hdeg : ∀ (u : Fin m), 3 ≤ (J.neighborSet u).ncard) (hbv₂ : branchVertices H ⊆ Set.range ι)
     (htrackEq : ∀ (u v u' v' : Fin m), J.Adj u v → J.Adj u' v' → s(u, v) = s(u', v') →
@@ -189,12 +189,12 @@ private theorem exists_nonlocal_pair_of_branchVertex_ends {W : Type*} [Finite W]
     {J : SimpleGraph (Fin m)} {ι : Fin m → W} {T : Fin m → Fin m → List W}
     (hι : Function.Injective ι)
     (htrack : ∀ (u v : Fin m), J.Adj u v → IsTrackFrom H (T u v) (ι u) (ι v))
-    (hlen : ∀ (u v : Fin m), J.Adj u v → 1 ≤ trackLength (T u v))
+    (hlen : ∀ (u v : Fin m), J.Adj u v → 1 ≤ pathLength (T u v))
     (hrev : ∀ (u v : Fin m), J.Adj u v → T v u = (T u v).reverse)
     (hdisjint : ∀ (u v u' v' : Fin m), J.Adj u v → J.Adj u' v' → s(u, v) ≠ s(u', v') →
-      ∀ w ∈ trackInterior (T u v), w ∉ T u' v')
-    (hnew : ∀ (u v : Fin m), J.Adj u v → ∀ w ∈ trackInterior (T u v), w ∉ Set.range ι)
-    (hcover : ∀ (w : W), (∃ u, w = ι u) ∨ ∃ u v, J.Adj u v ∧ w ∈ trackInterior (T u v))
+      ∀ w ∈ interior (T u v), w ∉ T u' v')
+    (hnew : ∀ (u v : Fin m), J.Adj u v → ∀ w ∈ interior (T u v), w ∉ Set.range ι)
+    (hcover : ∀ (w : W), (∃ u, w = ι u) ∨ ∃ u v, J.Adj u v ∧ w ∈ interior (T u v))
     (hedges : H.edgeSet = ⋃ u, ⋃ v, ⋃ (_ : J.Adj u v), trackEdges (T u v))
     (hdeg : ∀ (u : Fin m), 3 ≤ (J.neighborSet u).ncard) (hbv₂ : branchVertices H ⊆ Set.range ι)
     (hedgeTrack : ∀ e ∈ H.edgeSet, ∃ u v, J.Adj u v ∧ e ∈ trackEdges (T u v))
@@ -308,12 +308,12 @@ private theorem not_local_pair_of_disjoint_ends_and_tracks {W : Type*} [Finite W
     {H : SimpleGraph W} {m : ℕ} {J : SimpleGraph (Fin m)} {ι : Fin m → W}
     {T : Fin m → Fin m → List W} (hι : Function.Injective ι)
     (htrack : ∀ (u v : Fin m), J.Adj u v → IsTrackFrom H (T u v) (ι u) (ι v))
-    (hlen : ∀ (u v : Fin m), J.Adj u v → 1 ≤ trackLength (T u v))
+    (hlen : ∀ (u v : Fin m), J.Adj u v → 1 ≤ pathLength (T u v))
     (hrev : ∀ (u v : Fin m), J.Adj u v → T v u = (T u v).reverse)
     (hdisjint : ∀ (u v u' v' : Fin m), J.Adj u v → J.Adj u' v' → s(u, v) ≠ s(u', v') →
-      ∀ w ∈ trackInterior (T u v), w ∉ T u' v')
-    (hnew : ∀ (u v : Fin m), J.Adj u v → ∀ w ∈ trackInterior (T u v), w ∉ Set.range ι)
-    (hcover : ∀ (w : W), (∃ u, w = ι u) ∨ ∃ u v, J.Adj u v ∧ w ∈ trackInterior (T u v))
+      ∀ w ∈ interior (T u v), w ∉ T u' v')
+    (hnew : ∀ (u v : Fin m), J.Adj u v → ∀ w ∈ interior (T u v), w ∉ Set.range ι)
+    (hcover : ∀ (w : W), (∃ u, w = ι u) ∨ ∃ u v, J.Adj u v ∧ w ∈ interior (T u v))
     (hedges : H.edgeSet = ⋃ u, ⋃ v, ⋃ (_ : J.Adj u v), trackEdges (T u v))
     (hdeg : ∀ (u : Fin m), 3 ≤ (J.neighborSet u).ncard)
     {x y : Sym2 W} (h1 : ∀ c ∈ branchVertices H, ¬ (c ∈ x ∧ c ∈ y))
@@ -348,7 +348,7 @@ theorem exists_pair_not_local_of_not_local {W : Type*} [Finite W]
   have hbv₂ : branchVertices H ⊆ Set.range ι :=
     branchVertices_subset_range htrack hrev hdisjint hcover hedges
   -- every subdividing track is a branch
-  have hTint : ∀ u v : Fin m, J.Adj u v → ∀ w ∈ trackInterior (T u v),
+  have hTint : ∀ u v : Fin m, J.Adj u v → ∀ w ∈ interior (T u v),
       w ∉ branchVertices H := fun u v huv w hw hb => hnew u v huv w hw (hbv₂ hb)
   have hTbranch : ∀ u v : Fin m, J.Adj u v → IsBranch H (T u v) := by
     intro u v huv

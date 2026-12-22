@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -42,18 +43,18 @@ private theorem k4Datum_tracks_edge_ne_witness {J : SimpleGraph U} {kappa : Fin 
     {R : Fin 4 → Fin 4 → List U} (hkappa : Function.Injective kappa)
     (hRtrack : ∀ a b : Fin 4, a ≠ b → IsTrackFrom J (R a b) (kappa a) (kappa b))
     (hRdisj : ∀ a b a' b' : Fin 4, a ≠ b → a' ≠ b' → s(a, b) ≠ s(a', b') →
-      ∀ w ∈ trackInterior (R a b), w ∉ R a' b')
+      ∀ w ∈ interior (R a b), w ∉ R a' b')
     {a b a' b' : Fin 4} (hab : a ≠ b) (ha'b' : a' ≠ b') (hs : s(a, b) ≠ s(a', b'))
     {x y x' y' : U} (hxy : J.Adj x y)
     (hx : x ∈ R a b) (hy : y ∈ R a b) (hx' : x' ∈ R a' b') (hy' : y' ∈ R a' b') :
     s(x, y) ≠ s(x', y') := by
   have key : ∀ u v : U, u ≠ v → u ∈ R a b → v ∈ R a b → u ∈ R a' b' → v ∈ R a' b' → False := by
     intro u v huv hu hv hu' hv'
-    have hui : u ∉ trackInterior (R a b) := fun hc ↦ hRdisj a b a' b' hab ha'b' hs u hc hu'
-    have hvi : v ∉ trackInterior (R a b) := fun hc ↦ hRdisj a b a' b' hab ha'b' hs v hc hv'
-    have hui' : u ∉ trackInterior (R a' b') := fun hc ↦
+    have hui : u ∉ interior (R a b) := fun hc ↦ hRdisj a b a' b' hab ha'b' hs u hc hu'
+    have hvi : v ∉ interior (R a b) := fun hc ↦ hRdisj a b a' b' hab ha'b' hs v hc hv'
+    have hui' : u ∉ interior (R a' b') := fun hc ↦
       hRdisj a' b' a b ha'b' hab (Ne.symm hs) u hc hu
-    have hvi' : v ∉ trackInterior (R a' b') := fun hc ↦
+    have hvi' : v ∉ interior (R a' b') := fun hc ↦
       hRdisj a' b' a b ha'b' hab (Ne.symm hs) v hc hv
     have hu1 := mem_ends_of_mem (hRtrack a b hab).head?_eq (hRtrack a b hab).getLast?_eq hu hui
     have hv1 := mem_ends_of_mem (hRtrack a b hab).head?_eq (hRtrack a b hab).getLast?_eq hv hvi
@@ -90,9 +91,9 @@ private theorem expandTracks_k4Datum_disj_witness {J : SimpleGraph U} {H : Simpl
     {kappa : Fin 4 → U} {R : Fin 4 → Fin 4 → List U} (hkappa : Function.Injective kappa)
     (hRtrack : ∀ a b : Fin 4, a ≠ b → IsTrackFrom J (R a b) (kappa a) (kappa b))
     (hRdisj : ∀ a b a' b' : Fin 4, a ≠ b → a' ≠ b' → s(a, b) ≠ s(a', b') →
-      ∀ w ∈ trackInterior (R a b), w ∉ R a' b')
+      ∀ w ∈ interior (R a b), w ∉ R a' b')
     {a b a' b' : Fin 4} (hab : a ≠ b) (ha'b' : a' ≠ b') (hs : s(a, b) ≠ s(a', b'))
-    {w : W} (hw : w ∈ trackInterior (expandTracks iota T (R a b))) :
+    {w : W} (hw : w ∈ interior (expandTracks iota T (R a b))) :
     w ∉ expandTracks iota T (R a' b') := by
   have hRch : ∀ u v : Fin 4, u ≠ v → List.IsChain J.Adj (R u v) := fun u v huv ↦
     List.isChain_iff_getElem.mpr (hRtrack u v huv).adj
@@ -103,15 +104,15 @@ private theorem expandTracks_k4Datum_disj_witness {J : SimpleGraph U} {H : Simpl
   have hEnd : (expandTracks iota T (R a b)).Nodup :=
     expandTracks_nodup hS (R a b) (hRch a b hab) (hRtrack a b hab).nodup
   intro hmem
-  have hwmem : w ∈ expandTracks iota T (R a b) := mem_track_of_mem_trackInterior hw
-  have hwa : w ≠ iota (kappa a) := ne_head_of_mem_trackInterior hEnd hEhead hw
-  have hwb : w ≠ iota (kappa b) := ne_getLast_of_mem_trackInterior hEnd hElast hw
+  have hwmem : w ∈ expandTracks iota T (R a b) := interior_subset hw
+  have hwa : w ≠ iota (kappa a) := ne_head_of_mem_interior hEnd hEhead hw
+  have hwb : w ≠ iota (kappa b) := ne_getLast_of_mem_interior hEnd hElast hw
   rcases mem_expandTracks hS (R a b) (hRch a b hab) w hwmem with
     ⟨x, hxR, hxeq⟩ | ⟨x, y, hxR, hyR, hxy, hint⟩
   · rcases mem_expandTracks hS (R a' b') (hRch a' b' ha'b') w hmem with
       ⟨x', hx'R, hx'eq⟩ | ⟨x', y', -, -, hx'y', hint'⟩
     · have hxx' : x = x' := hS.inj (hxeq.symm.trans hx'eq)
-      have hxi : x ∉ trackInterior (R a b) := fun hc ↦
+      have hxi : x ∉ interior (R a b) := fun hc ↦
         hRdisj a b a' b' hab ha'b' hs x hc (hxx' ▸ hx'R)
       rcases mem_ends_of_mem (hRtrack a b hab).head?_eq (hRtrack a b hab).getLast?_eq hxR hxi with
         h | h
@@ -123,7 +124,7 @@ private theorem expandTracks_k4Datum_disj_witness {J : SimpleGraph U} {H : Simpl
     · exact hS.new x y hxy w hint ⟨x', hx'eq.symm⟩
     · exact hS.disj x y x' y' hxy hx'y'
         (k4Datum_tracks_edge_ne_witness hkappa hRtrack hRdisj hab ha'b' hs hxy hxR hyR hx'R hy'R)
-        w hint (mem_track_of_mem_trackInterior hint')
+        w hint (interior_subset hint')
 
 /-- A `K₄` datum composes with the six local clauses of a subdivision witness. -/
 theorem hasK4Datum_of_subdivWitness {J : SimpleGraph U} {H : SimpleGraph W}
@@ -147,23 +148,23 @@ theorem hasK4Datum_of_subdivWitness {J : SimpleGraph U} {H : SimpleGraph W}
       List.isChain_iff_getElem.mp (expandTracks_isChain hS (R a b) (hRchain a b hab))⟩,
       hEhead a b hab, hElast a b hab⟩
   · intro a b hab
-    have h1 := hRlen a b hab; simp only [trackLength] at h1
+    have h1 := hRlen a b hab; simp only [pathLength] at h1
     have h := two_le_expandTracks_length hS (hRchain a b hab) (by omega)
-    simp only [trackLength]; omega
+    simp only [pathLength]; omega
   · intro a b hab
     dsimp only; rw [hRrev a b hab]
     exact expandTracks_reverse hS (R a b) (hRchain a b hab)
   · intro a b a' b' hab ha'b' hs w hw
     exact expandTracks_k4Datum_disj_witness hS hkappa hRtrack hRdisj hab ha'b' hs hw
   · intro a b hab w hw ⟨c, hc⟩
-    have hwmem : w ∈ expandTracks iota T (R a b) := mem_track_of_mem_trackInterior hw
-    have hwa : w ≠ iota (kappa a) := ne_head_of_mem_trackInterior (hEnd a b hab) (hEhead a b hab) hw
+    have hwmem : w ∈ expandTracks iota T (R a b) := interior_subset hw
+    have hwa : w ≠ iota (kappa a) := ne_head_of_mem_interior (hEnd a b hab) (hEhead a b hab) hw
     have hwb : w ≠ iota (kappa b) :=
-      ne_getLast_of_mem_trackInterior (hEnd a b hab) (hElast a b hab) hw
+      ne_getLast_of_mem_interior (hEnd a b hab) (hElast a b hab) hw
     rcases mem_expandTracks hS (R a b) (hRchain a b hab) w hwmem with
       ⟨x, hxR, hxeq⟩ | ⟨x, y, -, -, hxy, hint⟩
     · have hxc : x = kappa c := hS.inj (hxeq.symm.trans hc.symm)
-      by_cases hxi : x ∈ trackInterior (R a b)
+      by_cases hxi : x ∈ interior (R a b)
       · exact hRnew a b hab x hxi ⟨c, hxc.symm⟩
       · rcases mem_ends_of_mem (hRtrack a b hab).head?_eq (hRtrack a b hab).getLast?_eq hxR hxi with
           h | h

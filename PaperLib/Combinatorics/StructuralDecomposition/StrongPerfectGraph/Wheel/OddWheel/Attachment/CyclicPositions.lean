@@ -9,11 +9,10 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.HoleIndices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.ParityCount
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Cyclic positions on the rim
@@ -88,12 +87,12 @@ theorem exists_reorient {G : SimpleGraph V} {C : List V} (hC : IsHoleList G C)
     refine ⟨C.rotate i, isHoleList_rotate hC i, hlen, fun w => List.mem_rotate,
       by omega, by omega, ?_, ?_⟩
     · rw [getElem_rotate_eq (C := C) hnpos (by omega),
-        getElem_congr_idx C (Nat.mod_lt _ hnpos) hi
-          (by rw [Nat.zero_add]; exact Nat.mod_eq_of_lt hi)]
+        getElem_eq_of_index_eq C (by rw [Nat.zero_add]; exact Nat.mod_eq_of_lt hi) (Nat.mod_lt _
+            hnpos) hi]
       exact hiu
     · rw [getElem_rotate_eq (C := C) hnpos (by omega),
-        getElem_congr_idx C (Nat.mod_lt _ hnpos) hj
-          (by rw [show 1 + i = i + 1 by omega, ← hfwd, Nat.mod_eq_of_lt hj])]
+        getElem_eq_of_index_eq C (by rw [show 1 + i = i + 1 by omega, ← hfwd, Nat.mod_eq_of_lt hj])
+            (Nat.mod_lt _ hnpos) hj]
       exact hjv
   · -- `u` follows `v`: reverse `C` and rotate.
     have hrlen : C.reverse.length = C.length := List.length_reverse
@@ -124,14 +123,14 @@ theorem exists_reorient {G : SimpleGraph V} {C : List V} (hC : IsHoleList G C)
     refine ⟨C.reverse.rotate (C.length - 1 - i), isHoleList_rotate hRhole _, hlen,
       fun w => by rw [List.mem_rotate, List.mem_reverse], by omega, by omega, ?_, ?_⟩
     · rw [getElem_rotate_eq (C := C.reverse) (by omega) (by omega),
-        getElem_congr_idx C.reverse (Nat.mod_lt _ (by omega))
-          (show C.length - 1 - i < C.reverse.length by omega) hidx0,
+        getElem_eq_of_index_eq C.reverse hidx0 (Nat.mod_lt _ (by omega)) (show C.length - 1 - i <
+            C.reverse.length by omega),
         List.getElem_reverse,
-        getElem_congr_idx C (by omega) hi (by omega)]
+        getElem_eq_of_index_eq C (by omega) (by omega) hi]
       exact hiu
     · rw [getElem_rotate_eq (C := C.reverse) (by omega) (by omega),
         List.getElem_reverse,
-        getElem_congr_idx C (by omega) hj (by rw [hrlen] at hidx1 ⊢; omega)]
+        getElem_eq_of_index_eq C (by rw [hrlen] at hidx1 ⊢; omega) (by omega) hj]
       exact hjv
 
 /-! ### The rim as an index function -/
@@ -144,7 +143,7 @@ theorem exists_reorient {G : SimpleGraph V} {C : List V} (hC : IsHoleList G C)
 theorem cyc_eq {D : List V} (hpos : 0 < D.length) {t : ℕ} (ht : t < D.length) :
     cyc D hpos t = D[t]'ht := by
   simp only [cyc]
-  exact getElem_congr_idx D _ ht (Nat.mod_eq_of_lt ht)
+  exact getElem_eq_of_index_eq D (Nat.mod_eq_of_lt ht) _ ht
 
 /-- Every vertex at a cyclic position lies on `D`. -/
 theorem cyc_mem {D : List V} (hpos : 0 < D.length) (t : ℕ) : cyc D hpos t ∈ D :=
@@ -154,7 +153,7 @@ theorem cyc_mem {D : List V} (hpos : 0 < D.length) (t : ℕ) : cyc D hpos t ∈ 
 theorem cyc_congr {D : List V} (hpos : 0 < D.length) {s t : ℕ} (h : s % D.length = t % D.length) :
     cyc D hpos s = cyc D hpos t := by
   simp only [cyc]
-  exact getElem_congr_idx D _ _ h
+  exact getElem_eq_of_index_eq D h _ _
 
 /-- On a hole, equal vertices come from positions that agree modulo `|D|`. -/
 theorem cyc_inj {G : SimpleGraph V} {D : List V} (hD : IsHoleList G D) (hpos : 0 < D.length)

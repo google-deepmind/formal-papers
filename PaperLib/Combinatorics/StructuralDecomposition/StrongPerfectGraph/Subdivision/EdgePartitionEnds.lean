@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.HangingTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import Mathlib.Tactic.TypeStar
@@ -56,14 +57,14 @@ with last edge in `C`. -/
 
 /-- A part of a partition of the edges at `c` consists of edges at `c`. -/
 theorem part_subset_incident {H : SimpleGraph W} {c : W} {A B : Set (Sym2 W)}
-    (hpart : A ∪ B = incidentEdges H c) : A ⊆ incidentEdges H c := by
+    (hpart : A ∪ B = H.incidenceSet c) : A ⊆ H.incidenceSet c := by
   intro e he
   rw [← hpart]
   exact Or.inl he
 
 /-- A nonempty part has a nonempty set of far ends. -/
 theorem endpoints_nonempty {H : SimpleGraph W} {c : W} {A B : Set (Sym2 W)}
-    (hpart : A ∪ B = incidentEdges H c) (hA : A.Nonempty) : (endsAt c A).Nonempty := by
+    (hpart : A ∪ B = H.incidenceSet c) (hA : A.Nonempty) : (endsAt c A).Nonempty := by
   classical
   obtain ⟨e, heA⟩ := hA
   have heI := part_subset_incident hpart heA
@@ -72,20 +73,20 @@ theorem endpoints_nonempty {H : SimpleGraph W} {c : W} {A B : Set (Sym2 W)}
 
 /-- A far end of a part is adjacent to `c`. -/
 theorem adj_of_mem_endpoints {H : SimpleGraph W} {c : W} {A B : Set (Sym2 W)}
-    (hpart : A ∪ B = incidentEdges H c) {x : W} (hx : x ∈ endsAt c A) : H.Adj c x := by
+    (hpart : A ∪ B = H.incidenceSet c) {x : W} (hx : x ∈ endsAt c A) : H.Adj c x := by
   classical
   rw [← SimpleGraph.mem_edgeSet]
   exact (part_subset_incident hpart hx).1
 
 /-- A far end of a part is different from `c`. -/
 theorem ne_center_of_mem_endpoints {H : SimpleGraph W} {c : W} {A B : Set (Sym2 W)}
-    (hpart : A ∪ B = incidentEdges H c) {x : W} (hx : x ∈ endsAt c A) : x ≠ c := by
+    (hpart : A ∪ B = H.incidenceSet c) {x : W} (hx : x ∈ endsAt c A) : x ≠ c := by
   classical
   exact (adj_of_mem_endpoints hpart hx).ne'
 
 /-- Every edge of a part is the center joined to a member of its endpoint set. -/
 theorem exists_endpoint_of_mem {H : SimpleGraph W} {c : W} {A B : Set (Sym2 W)}
-    (hpart : A ∪ B = incidentEdges H c) {e : Sym2 W} (he : e ∈ A) :
+    (hpart : A ∪ B = H.incidenceSet c) {e : Sym2 W} (he : e ∈ A) :
     ∃ x ∈ endsAt c A, e = s(c, x) := by
   classical
   have heI := part_subset_incident hpart he
@@ -129,9 +130,9 @@ theorem partitionedEndTrack_of_middle_track {H : SimpleGraph W} {c d x p y : W}
   have hqlen : q.length = P.length + 3 := by simp [q]
   have hq3 : 3 ≤ q.length := by omega
   have hp0 : P[0]'hPpos = p :=
-    head_getElem hP.2.1 hPpos
+    getElem_zero_of_head? hP.2.1 hPpos
   have hyLast : P[P.length - 1]'(by omega) = y :=
-    last_getElem hP.2.2 hPpos
+    getElem_last_of_getLast? hP.2.2 hPpos
   refine ⟨q, hq3, hq.1, ?_, ?_, hq.2.2, ?_⟩
   · simpa [q] using hxA
   · have hsecond : q[2]'(by omega) = p := by
@@ -142,11 +143,12 @@ theorem partitionedEndTrack_of_middle_track {H : SimpleGraph W} {c d x p y : W}
     convert hpB using 1
     exact congrArg (fun z => s(c, z)) hsecond
   · have hpen : q[q.length - 2]'(by omega) = y := by
-      rw [geq q (by omega : q.length - 2 = (P.length - 1) + 2) (by omega) (by omega)]
+      rw [getElem_eq_of_index_eq q (by omega : q.length - 2 = (P.length - 1) + 2) (by omega) (by
+          omega)]
       simp only [q, List.getElem_cons_succ]
       rw [List.getElem_append_left (by omega : P.length - 1 < P.length), hyLast]
     have hlast : q[q.length - 1]'(by omega) = d := by
-      rw [geq q (by omega : q.length - 1 = P.length + 2) (by omega) (by omega)]
+      rw [getElem_eq_of_index_eq q (by omega : q.length - 1 = P.length + 2) (by omega) (by omega)]
       simp only [q, List.getElem_cons_succ]
       rw [List.getElem_append_right (by omega : P.length ≤ P.length)]
       simp

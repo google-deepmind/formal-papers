@@ -21,7 +21,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.O
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.TwoHubsLineGraph
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.KiteTail
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # No far neighbour gives a contradiction
@@ -95,7 +94,7 @@ private theorem hat_of_hole [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
     · exact absurd hcz hvZ
   rcases hat_or_leap_of_complete_edge G hBerge Y' hY'anti (rimArcHole C k L v) hH
       hHY'
-      (by rw [holeLength, hHlen]; omega) (D s) (D (s + 1)) hsmem hs1mem hadjss
+      (by rw [hHlen]; omega) (D s) (D (s + 1)) hsmem hs1mem hadjss
       ((hcomp s (by omega)).mpr (Or.inl rfl)) ((hcomp (s + 1) (by omega)).mpr (Or.inr rfl))
       honlyH with ⟨y, hyY', hhat⟩ | ⟨a, ha, b, hb, hleap⟩
   · -- the hat
@@ -139,7 +138,7 @@ private theorem hat_of_hole [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
 private theorem anticonnected_singleton {G : SimpleGraph V} (c : V) :
     AnticonnectedSet G ({c} : Set V) := by
   intro u v
-  have huv : u = v := Subtype.ext (u.2.trans v.2.symm)
+  have huv : u = v := Subtype.ext (u.property.trans v.property.symm)
   subst huv
   exact SimpleGraph.Reachable.refl u
 

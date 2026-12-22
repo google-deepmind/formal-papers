@@ -8,12 +8,10 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.Connectivity.BranchCycle
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.Connectivity.TwoDisjointTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -130,7 +128,7 @@ private theorem lift_reach
   classical
   have hne : ∀ z : ↥(({w} : Set W)ᶜ), (z : W) ≠ w := by
     intro z hh
-    exact z.2 (Set.mem_singleton_iff.mpr hh)
+    exact z.property (Set.mem_singleton_iff.mpr hh)
   have hpm : p ∈ ({w} : Set W)ᶜ := fun hh => hp (Set.mem_singleton_iff.mp hh)
   have hrm : r ∈ ({w} : Set W)ᶜ := fun hh => hr (Set.mem_singleton_iff.mp hh)
   obtain ⟨wk⟩ := hcut w ⟨p, hpm⟩ ⟨r, hrm⟩
@@ -448,7 +446,7 @@ private theorem splitTrack_second_vertex
 
 /-- Collapsing the interior of a source-to-sink track that avoids at least one half of `u` gives a
 track of `H` from `u` to the penultimate vertex. -/
-private theorem collapse_trackInterior_isTrackFrom
+private theorem collapse_interior_isTrackFrom
     {Pp : List (SV W)} (hP : IsTrackFrom (splitGraph H u A v₁ v₂) Pp
       (Sum.inr SplitVertexExtra.src) (Sum.inr SplitVertexExtra.snk))
     (hlen4 : 4 ≤ Pp.length)
@@ -457,16 +455,16 @@ private theorem collapse_trackInterior_isTrackFrom
     (hnotboth : ¬ ((Sum.inl u : SV W) ∈ Pp ∧ (Sum.inr SplitVertexExtra.uB : SV W) ∈ Pp))
     (hP1 : Pp[1]'(by omega) = Sum.inl u ∨ Pp[1]'(by omega) = Sum.inr SplitVertexExtra.uB)
     {vend : W} (hvend : Pp[Pp.length - 2]'(by omega) = Sum.inl vend) :
-    IsTrackFrom H ((trackInterior Pp).map (collapse u)) u vend := by
-  set t : List W := (trackInterior Pp).map (collapse u) with ht
+    IsTrackFrom H ((interior Pp).map (collapse u)) u vend := by
+  set t : List W := (interior Pp).map (collapse u) with ht
   have hnd : Pp.Nodup := hP.nodup
-  have htlen : t.length = Pp.length - 2 := by rw [ht, List.length_map, trackInterior_length]
+  have htlen : t.length = Pp.length - 2 := by rw [ht, List.length_map, length_interior]
   have htget : ∀ (i : ℕ) (hi : i < t.length), t[i]'hi = collapse u (Pp[i + 1]'(by omega)) := by
     intro i hi
-    have h1 : i < (trackInterior Pp).length := by rw [trackInterior_length]; omega
-    have h2 : ((trackInterior Pp).map (collapse u))[i]'(by simpa using h1) =
-        collapse u ((trackInterior Pp)[i]'h1) := List.getElem_map _
-    rwa [trackInterior_getElem] at h2
+    have h1 : i < (interior Pp).length := by rw [length_interior]; omega
+    have h2 : ((interior Pp).map (collapse u))[i]'(by simpa using h1) =
+        collapse u ((interior Pp)[i]'h1) := List.getElem_map _
+    rwa [getElem_interior] at h2
   have htget' : ∀ (i j : ℕ) (hi : i < t.length) (hj : j < Pp.length), i + 1 = j →
       t[i]'hi = collapse u (Pp[j]'hj) := fun i j hi hj hij => by
     rw [htget i hi, succ_get Pp hij (by omega) hj]
@@ -474,12 +472,12 @@ private theorem collapse_trackInterior_isTrackFrom
       (∃ p : W, Pp[i + 1]'(by omega) = Sum.inl p) ∨
         Pp[i + 1]'(by omega) = Sum.inr SplitVertexExtra.uB :=
     fun i hi => hmid (i + 1) (by omega) (by omega) (by omega)
-  have hform : ∀ c ∈ trackInterior Pp,
+  have hform : ∀ c ∈ interior Pp,
       (∃ p : W, c = Sum.inl p) ∨ c = Sum.inr SplitVertexExtra.uB := by
     intro c hc
-    obtain ⟨j, hj, rfl⟩ := (mem_trackInterior_iff Pp c).mp hc
+    obtain ⟨j, hj, rfl⟩ := (mem_interior_iff_exists_getElem_succ Pp c).mp hc
     exact hmid (j + 1) (by omega) (by omega) (by omega)
-  have hintnd : (trackInterior Pp).Nodup :=
+  have hintnd : (interior Pp).Nodup :=
     List.Nodup.sublist ((List.dropLast_sublist _).trans (List.tail_sublist _)) hnd
   have htnd : t.Nodup := by
     rw [ht]
@@ -488,11 +486,11 @@ private theorem collapse_trackInterior_isTrackFrom
     rcases hform a ha with ⟨p, rfl⟩ | rfl <;> rcases hform b hb with ⟨r, rfl⟩ | rfl
     · exact congrArg Sum.inl hab
     · have hpu : p = u := hab
-      exact absurd ⟨hpu ▸ mem_track_of_mem_trackInterior ha,
-        mem_track_of_mem_trackInterior hb⟩ hnotboth
+      exact absurd ⟨hpu ▸ interior_subset ha,
+        interior_subset hb⟩ hnotboth
     · have hru : r = u := hab.symm
-      exact absurd ⟨hru ▸ mem_track_of_mem_trackInterior hb,
-        mem_track_of_mem_trackInterior ha⟩ hnotboth
+      exact absurd ⟨hru ▸ interior_subset hb,
+        interior_subset ha⟩ hnotboth
     · rfl
   have htadj : ∀ (i : ℕ) (hi : i + 1 < t.length), H.Adj (t[i]'(by omega)) (t[i + 1]'hi) := by
     intro i hi
@@ -578,16 +576,16 @@ private theorem decode
       rw [hx] at hh
       rcases hh with ⟨-, h⟩ | ⟨-, h⟩ <;> exact absurd h (by decide)
   obtain ⟨vend, hvend, hvend'⟩ := hPend
-  set t : List W := (trackInterior Pp).map (collapse u) with ht
-  have htlen : t.length = Pp.length - 2 := by rw [ht, List.length_map, trackInterior_length]
+  set t : List W := (interior Pp).map (collapse u) with ht
+  have htlen : t.length = Pp.length - 2 := by rw [ht, List.length_map, length_interior]
   have htget : ∀ (i : ℕ) (hi : i < t.length), t[i]'hi = collapse u (Pp[i + 1]'(by omega)) := by
     intro i hi
-    have h1 : i < (trackInterior Pp).length := by rw [trackInterior_length]; omega
-    have h2 : ((trackInterior Pp).map (collapse u))[i]'(by simpa using h1) =
-        collapse u ((trackInterior Pp)[i]'h1) := List.getElem_map _
-    rwa [trackInterior_getElem] at h2
+    have h1 : i < (interior Pp).length := by rw [length_interior]; omega
+    have h2 : ((interior Pp).map (collapse u))[i]'(by simpa using h1) =
+        collapse u ((interior Pp)[i]'h1) := List.getElem_map _
+    rwa [getElem_interior] at h2
   have htrack : IsTrackFrom H t u vend :=
-    collapse_trackInterior_isTrackFrom hP hlen4 hmid hnotboth hP1 hvend
+    collapse_interior_isTrackFrom hP hlen4 hmid hnotboth hP1 hvend
   have hPtwo : ∃ x : W, Pp[2]'(by omega) = Sum.inl x := by
     rcases hmid 2 (by omega) (by omega) (by omega) with ⟨p, hp⟩ | hp
     · exact ⟨p, hp⟩

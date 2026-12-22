@@ -186,7 +186,7 @@ private theorem not_adj_p₂_a₁ : ¬ G.Adj p₂ hc.a₁ := fun hadj =>
 
 /-! ## Parity of the branch and of the rung -/
 
-private theorem even_trackLength : Even (trackLength q) := by
+private theorem even_pathLength : Even (pathLength q) := by
   obtain ⟨col⟩ :=
     exists_boolColoring_of_isBipartite hc.ctx.ready.isBipartite
   have htwo : IsTrackFrom H [c₁, w, c₂] c₁ c₂ := by
@@ -198,25 +198,25 @@ private theorem even_trackLength : Even (trackLength q) := by
       rcases hi2 with rfl | rfl
       · simpa using hc.adjw₁
       · simpa using hc.adjw₂.symm
-  have hlen2 : trackLength [c₁, w, c₂] = 2 := by simp [trackLength]
-  have h2 : Even (trackLength [c₁, w, c₂]) := by rw [hlen2]; exact ⟨1, rfl⟩
-  have hcol := (even_trackLength_iff col htwo).mp h2
-  exact (even_trackLength_iff col hc.from').mpr hcol
+  have hlen2 : pathLength [c₁, w, c₂] = 2 := by simp [pathLength]
+  have h2 : Even (pathLength [c₁, w, c₂]) := by rw [hlen2]; exact ⟨1, rfl⟩
+  have hcol := (even_pathLength_iff col htwo).mp h2
+  exact (even_pathLength_iff col hc.from').mpr hcol
 
 /-- The branch `q` has at least three vertices. -/
 theorem CommonNeighbourCase.three_le_branch_length : 3 ≤ q.length := by
-  have h := even_trackLength hc
+  have h := even_pathLength hc
   have h2 := hc.len2
-  simp only [trackLength] at h
+  simp only [pathLength] at h
   rcases h with ⟨k, hk⟩
   omega
 
 /-- The rung has one vertex per edge of the branch. -/
-private theorem R_length : R.length = trackLength q := by
+private theorem R_length : R.length = pathLength q := by
   classical
   have hq2 : 2 ≤ q.length := hc.len2
   have hpath : IsPathList G (trackRung φ q hc.branch.1) :=
-    trackRung_isPathList φ q hc.branch.1 (by simp only [trackLength]; omega)
+    trackRung_isPathList φ q hc.branch.1 (by simp only [pathLength]; omega)
   have hset : R.toFinset = (trackRung φ q hc.branch.1).toFinset := by
     ext x
     simp only [List.mem_toFinset]
@@ -238,13 +238,13 @@ private theorem R_length : R.length = trackLength q := by
 
 /-- The rung has an even number of vertices, so as a path it has odd length. -/
 theorem CommonNeighbourCase.even_rung_length : Even R.length := by
-  rw [R_length hc]; exact even_trackLength hc
+  rw [R_length hc]; exact even_pathLength hc
 
 /-- The rung has at least two vertices. -/
 theorem CommonNeighbourCase.two_le_rung_length : 2 ≤ R.length := by
   have := CommonNeighbourCase.three_le_branch_length hc
   rw [R_length hc]
-  simp only [trackLength]
+  simp only [pathLength]
   omega
 
 /-- The two ends of the rung differ. -/
@@ -323,7 +323,7 @@ theorem CommonNeighbourCase.even_path_length : Even P.length := by
   have hhole : IsHoleList G ([hc.a₁, hc.a₂] ++ P.reverse) :=
     isHoleList_of_pathCompletion hc.ctx (completion_a hc)
   have heven := (StarStarContext.berge hc.ctx).even_of_isHoleList hhole
-  simp only [holeLength, List.length_append, List.length_reverse, List.length_cons,
+  simp only [List.length_append, List.length_reverse, List.length_cons,
     List.length_nil] at heven
   rcases heven with ⟨k, hk⟩
   exact ⟨k - 1, by omega⟩

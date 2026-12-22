@@ -43,29 +43,6 @@ variable {V U : Type*} {G : SimpleGraph V} {J : SimpleGraph U}
 
 /-! ## Named accessors for the seven axioms -/
 
-/-- Axiom 1: `S_{uv} = S_{vu}` for every edge `uv` of `J`. -/
-theorem strip_symm (h : IsJStripSystem G J S N) {u v : U} (huv : J.Adj u v) :
-    S u v = S v u := h.symm u v huv
-
-/-- Axiom 2: the strips are pairwise disjoint. -/
-theorem strip_disjoint (h : IsJStripSystem G J S N) {u v w x : U}
-    (huv : J.Adj u v) (hwx : J.Adj w x) (hne : s(u, v) ≠ s(w, x)) :
-    Disjoint (S u v) (S w x) := h.disjoint u v w x huv hwx hne
-
-/-- Axiom 3: `N_u` is covered by the strips at `u`. -/
-theorem N_subset_iUnion (h : IsJStripSystem G J S N) (u : U) :
-    N u ⊆ ⋃ (v : U) (_ : J.Adj u v), S u v := h.subset_iUnion u
-
-/-- Every vertex of a strip `S_{uv}` lies on some `uv`-rung. -/
-theorem exists_uvRung_of_mem_strip (h : IsJStripSystem G J S N) {u v : U} (huv : J.Adj u v) {x : V}
-    (hx : x ∈ S u v) : ∃ R : List V, IsUVRung G J S N u v R ∧ x ∈ R :=
-  h.exists_rung u v huv x hx
-
-/-- Axiom 5: strips on disjoint edges of `J` are anticomplete. -/
-theorem strip_anticomplete (h : IsJStripSystem G J S N) {u v w x : U}
-    (huv : J.Adj u v) (hwx : J.Adj w x) (hnd : [u, v, w, x].Nodup) :
-    G.IsAntiCompleteBetween (S u v) (S w x) := h.anticomplete u v w x huv hwx hnd
-
 /-- For distinct neighbours `v` and `w` of `u`, the set `N_u ∩ S_{uv}` is complete to `N_u ∩
 S_{uw}`. -/
 theorem stripSystemNuv_complete (h : IsJStripSystem G J S N) {u v w : U}
@@ -77,15 +54,6 @@ theorem mem_N_of_adj (h : IsJStripSystem G J S N) {u v w : U}
     (huv : J.Adj u v) (huw : J.Adj u w) (hvw : v ≠ w) {a b : V}
     (ha : a ∈ S u v) (hb : b ∈ S u w) (hab : G.Adj a b) : a ∈ N u ∧ b ∈ N u :=
   (h.common_end u v w huv huw hvw).2 a ha b hb hab
-
-/-- Axiom 7: the family of special rungs. -/
-theorem exists_special_rungs (h : IsJStripSystem G J S N) :
-    ∃ R : U → U → List V,
-      (∀ u v : U, J.Adj u v → IsUVRung G J S N u v (R u v)) ∧
-      ∀ c : List U, 3 ≤ c.length → c.Nodup →
-        (∀ p ∈ c.zip (c.rotate 1), J.Adj p.1 p.2) →
-        ((c.zip (c.rotate 1)).map (fun p => pathLength (R p.1 p.2))).sum
-          ≡ c.length [MOD 2] := h.exists_special_rungs
 
 /-! ## `V(S,N)` -/
 
@@ -103,7 +71,7 @@ theorem strip_subset_vertices {u v : U} (huv : J.Adj u v) :
 theorem N_subset_vertices (h : IsJStripSystem G J S N) (u : U) :
     N u ⊆ stripSystemVertices J S := by
   intro x hx
-  have := N_subset_iUnion h u hx
+  have := IsJStripSystem.subset_iUnion h u hx
   simp only [Set.mem_iUnion] at this
   obtain ⟨v, huv, hxv⟩ := this
   exact strip_subset_vertices huv hxv
@@ -121,7 +89,7 @@ theorem edge_eq_of_mem_strips (h : IsJStripSystem G J S N) {u v w x : U} {z : V}
     (huv : J.Adj u v) (hwx : J.Adj w x) (hzuv : z ∈ S u v) (hzwx : z ∈ S w x) :
     s(u, v) = s(w, x) := by
   by_contra hne
-  exact (Set.disjoint_left.mp (strip_disjoint h huv hwx hne) hzuv) hzwx
+  exact (Set.disjoint_left.mp (IsJStripSystem.disjoint h _ _ _ _ huv hwx hne) hzuv) hzwx
 
 /-- The version of `edge_eq_of_mem_strips` that is convenient at the call sites: two strips
 sharing a vertex are the *same set*. -/
@@ -131,11 +99,11 @@ theorem strip_eq_of_mem_strips (h : IsJStripSystem G J S N) {u v w x : U} {z : V
   have := edge_eq_of_mem_strips h huv hwx hzuv hzwx
   rcases Sym2.eq_iff.mp this with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   · rfl
-  · exact strip_symm h huv
+  · exact IsJStripSystem.symm h _ _ huv
 
 private theorem existsUnique_Nuv (h : IsJStripSystem G J S N) {u : U} {x : V} (hx : x ∈ N u) :
     ∃! v : U, J.Adj u v ∧ x ∈ stripSystemNuv S N u v := by
-  have hcov := N_subset_iUnion h u hx
+  have hcov := IsJStripSystem.subset_iUnion h u hx
   simp only [Set.mem_iUnion] at hcov
   obtain ⟨v, huv, hxv⟩ := hcov
   refine ⟨v, ⟨huv, hx, hxv⟩, ?_⟩
@@ -151,8 +119,8 @@ private theorem existsUnique_Nuv (h : IsJStripSystem G J S N) {u : U} {x : V} (h
 theorem N_inter_N_subset_strip (h : IsJStripSystem G J S N) {u v : U} (hne : u ≠ v)
     (huv : J.Adj u v) : N u ∩ N v ⊆ S u v := by
   rintro z ⟨hzu, hzv⟩
-  have h1 := N_subset_iUnion h u hzu
-  have h2 := N_subset_iUnion h v hzv
+  have h1 := IsJStripSystem.subset_iUnion h u hzu
+  have h2 := IsJStripSystem.subset_iUnion h v hzv
   simp only [Set.mem_iUnion] at h1 h2
   obtain ⟨a, hua, hza⟩ := h1
   obtain ⟨b, hvb, hzb⟩ := h2
@@ -165,8 +133,8 @@ private theorem N_inter_N_eq_empty (h : IsJStripSystem G J S N) {u v : U} (hne :
     (huv : ¬ J.Adj u v) : N u ∩ N v = ∅ := by
   rw [Set.eq_empty_iff_forall_notMem]
   rintro z ⟨hzu, hzv⟩
-  have h1 := N_subset_iUnion h u hzu
-  have h2 := N_subset_iUnion h v hzv
+  have h1 := IsJStripSystem.subset_iUnion h u hzu
+  have h2 := IsJStripSystem.subset_iUnion h v hzv
   simp only [Set.mem_iUnion] at h1 h2
   obtain ⟨a, hua, hza⟩ := h1
   obtain ⟨b, hvb, hzb⟩ := h2
@@ -180,7 +148,7 @@ theorem strip_inter_N_eq_empty (h : IsJStripSystem G J S N) {u v w : U} (huv : J
     (hwu : w ≠ u) (hwv : w ≠ v) : S u v ∩ N w = ∅ := by
   rw [Set.eq_empty_iff_forall_notMem]
   rintro z ⟨hzs, hzw⟩
-  have h1 := N_subset_iUnion h w hzw
+  have h1 := IsJStripSystem.subset_iUnion h w hzw
   simp only [Set.mem_iUnion] at h1
   obtain ⟨a, hwa, hza⟩ := h1
   have := edge_eq_of_mem_strips h huv hwa hzs hza
@@ -219,7 +187,7 @@ private theorem rung_head_mem_N (hR : IsUVRung G J S N u v R) :
 theorem not_adj_of_disjoint_edges (h : IsJStripSystem G J S N) {u v w x : U} {a b : V}
     (huv : J.Adj u v) (hwx : J.Adj w x) (hnd : [u, v, w, x].Nodup)
     (ha : a ∈ S u v) (hb : b ∈ S w x) : ¬ G.Adj a b :=
-  strip_anticomplete h huv hwx hnd ha hb
+  IsJStripSystem.anticomplete h _ _ _ _ huv hwx hnd ha hb
 
 /-! ## Every strip is nonempty
 
@@ -245,7 +213,7 @@ theorem exists_rung_last (hR : IsUVRung G J S N u v R) :
 /-- The *special* `uv`-rung supplied by the last axiom, for a single edge. -/
 theorem exists_uvRung (h : IsJStripSystem G J S N) {u v : U} (huv : J.Adj u v) :
     ∃ R : List V, IsUVRung G J S N u v R := by
-  obtain ⟨R, hR, -⟩ := exists_special_rungs h
+  obtain ⟨R, hR, -⟩ := IsJStripSystem.exists_special_rungs h
   exact ⟨R u v, hR u v huv⟩
 
 /-- Every strip of a `J`-strip system is nonempty. -/

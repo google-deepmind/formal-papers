@@ -88,7 +88,8 @@ theorem singleton_forces_end_copy [Finite V] {G : SimpleGraph V}
   have hFconn : ConnectedSet G ({f} : Set V) := by
     intro z w
     have hzw : z = w :=
-      Subtype.ext ((Set.mem_singleton_iff.mp z.2).trans (Set.mem_singleton_iff.mp w.2).symm)
+      Subtype.ext ((Set.mem_singleton_iff.mp z.property).trans (Set.mem_singleton_iff.mp
+          w.property).symm)
     subst w
     exact SimpleGraph.Reachable.refl z
   have hFattach : ¬ LocalForKnot G P₁ P₂ Q₁ Q₂ (attachments G ({f} : Set V) K) := by
@@ -119,7 +120,7 @@ theorem singleton_forces_end_copy [Finite V] {G : SimpleGraph V}
       exact (hnq (hsub hq).1).elim
   · obtain ⟨a, P, P', hcase, R, r₁, r₂, hR, hRF, hsame, -, hnear, -⟩ := h2
     have hr₁ : r₁ = f := by
-      exact Set.mem_singleton_iff.mp (hRF r₁ (mem_of_head?_eq_some
+      exact Set.mem_singleton_iff.mp (hRF r₁ (List.mem_of_mem_head?
           hR.2.1))
     have hr₂ : r₂ = f := by
       exact Set.mem_singleton_iff.mp

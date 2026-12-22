@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.CyclicHole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
@@ -19,7 +20,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleD
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.VertexOntoTriangle
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A smallest counterexample is a path
@@ -217,17 +217,6 @@ theorem squareConnected_adjoin_both {G : SimpleGraph V} {S T : Set V} {x y : V}
 
 /-! ## Elementary complement bookkeeping -/
 
-/-- Two distinct vertices that are not adjacent in `Gᶜ` are adjacent in `G`. -/
-theorem adj_of_not_adj_compl {G : SimpleGraph V} {u v : V} (hne : u ≠ v)
-    (h : ¬ Gᶜ.Adj u v) : G.Adj u v := by
-  simp only [SimpleGraph.compl_adj, not_and, not_not] at h
-  exact h hne
-
-/-- Two vertices adjacent in `Gᶜ` are not adjacent in `G`. -/
-theorem not_adj_of_compl_adj {G : SimpleGraph V} {u v : V} (h : Gᶜ.Adj u v) : ¬ G.Adj u v := by
-  simp only [SimpleGraph.compl_adj] at h
-  exact h.2
-
 /-! ## The `(A,B,C,D) ↦ (B,A,D,C)` symmetry of a cube -/
 
 /-- The union `B ∪ A ∪ D ∪ C` equals `A ∪ B ∪ C ∪ D`. -/
@@ -397,17 +386,6 @@ private theorem mem_drop_iff {l : List V} {m : ℕ} {x : V} :
     obtain ⟨j, rfl⟩ : ∃ j, i = m + j := ⟨i - m, by omega⟩
     exact ⟨j, by simp only [List.length_drop]; omega, by simp⟩
 
-/-- A vertex lies in `l.take m` exactly when it is `l[i]` for some `i < m`. -/
-theorem mem_take_iff {l : List V} {m : ℕ} {x : V} :
-    x ∈ l.take m ↔ ∃ (i : ℕ) (h : i < l.length), i < m ∧ l[i]'h = x := by
-  rw [List.mem_iff_getElem]
-  constructor
-  · rintro ⟨i, hi, rfl⟩
-    simp only [List.length_take] at hi
-    exact ⟨i, by omega, by omega, by simp⟩
-  · rintro ⟨i, hi, him, rfl⟩
-    exact ⟨i, by simp only [List.length_take]; omega, by simp⟩
-
 /-- If `i + 1 < l.length`, then `l[i]` lies in `l.dropLast`. -/
 theorem getElem_mem_dropLast {l : List V} {i : ℕ} (h : i < l.length) (h2 : i + 1 < l.length) :
     l[i]'h ∈ l.dropLast := mem_dropLast_iff_exists_getElem.mpr ⟨i, h, h2, rfl⟩
@@ -415,14 +393,6 @@ theorem getElem_mem_dropLast {l : List V} {i : ℕ} (h : i < l.length) (h2 : i +
 /-- If `1 ≤ i`, then `l[i]` lies in `l.tail`. -/
 theorem getElem_mem_tail {l : List V} {i : ℕ} (h : i < l.length) (h1 : 1 ≤ i) :
     l[i]'h ∈ l.tail := mem_tail_iff_exists_getElem.mpr ⟨i, h, h1, rfl⟩
-
-/-- Entry `k` of the interior of `p` is entry `k + 1` of `p`. -/
-theorem interior_getElem (p : List V) (k : ℕ) (hk : k < (interior p).length) :
-    (interior p)[k]'hk = p[k + 1]'(by
-      have := length_interior p; omega) := by
-  have h := List.getElem_of_eq (interior_eq_drop_take p) hk
-  rw [h]
-  simp
 
 /-! ## A minimal path from `A` to `D` outside the cube -/
 
@@ -698,7 +668,7 @@ theorem exists_pathConfig {G : SimpleGraph V} {A B C D : Set V}
   have hfnd : f.Nodup := hfpath.nodup
   have hfget : ∀ (i : ℕ) (hi : i < f.length), f[i]'hi = p[i + 1]'(by omega) := by
     intro i hi
-    exact interior_getElem p i hi
+    exact getElem_interior p i hi
   have h0 : p[0]'(by omega) = a := getElem_zero_of_head? hp.2.1 (by omega)
   have hlastp : p[p.length - 1]'(by omega) = d :=
     getElem_last_of_getLast? hp.2.2 (by omega)
@@ -755,29 +725,6 @@ theorem exists_pathConfig {G : SimpleGraph V} {A B C D : Set V}
 
 /-! ## Holes and prisms built from the path configuration -/
 
-/-- If `a, b, c` are distinct, `a` is adjacent to `b`, `b` to `c`, and `a` is not adjacent to `c`,
-then `[a, b, c]` is a path. -/
-theorem isPathList_triple {G : SimpleGraph V} {a b c : V}
-    (hnd : ([a, b, c] : List V).Nodup)
-    (h1 : G.Adj a b) (h2 : G.Adj b c) (n1 : ¬ G.Adj a c) :
-    IsPathList G [a, b, c] := by
-  have key : ∀ i j : ℕ, i < 3 → j < 3 →
-      ∀ (hi : i < ([a, b, c] : List V).length) (hj : j < ([a, b, c] : List V).length),
-        (G.Adj (([a, b, c] : List V)[i]'hi) (([a, b, c] : List V)[j]'hj) ↔
-          (i + 1 = j ∨ j + 1 = i)) := by
-    intro i j hi4 hj4
-    interval_cases i <;> interval_cases j <;> intro hi hj <;>
-    simp only [List.getElem_cons_zero, List.getElem_cons_succ] <;>
-    first
-      | exact iff_of_false G.irrefl (by first | omega | simp)
-      | exact iff_of_true h1 (by first | omega | simp)
-      | exact iff_of_true h2 (by first | omega | simp)
-      | exact iff_of_true h1.symm (by first | omega | simp)
-      | exact iff_of_true h2.symm (by first | omega | simp)
-      | exact iff_of_false n1 (by omega)
-      | exact iff_of_false (fun h => n1 h.symm) (by omega)
-  exact ⟨by simp, hnd, fun i j hi hj => key i j (by simpa using hi) (by simpa using hj) hi hj⟩
-
 /-- Three disjoint paths `P₀`, `P₁` and `P₂`, with exactly one edge from the end of each to the
 start of the next and no other edges between them, form a hole when they have at least four vertices
 in total. -/
@@ -823,39 +770,7 @@ theorem isHoleList_three_blocks {G : SimpleGraph V} {P₀ P₁ P₂ : List V}
     simp only [List.length_cons, List.length_nil] at hi hj
     interval_cases i <;> interval_cases j <;> simp_all
 
-/-- Two triangles `{a₁, a₂, a₃}` and `{b₁, b₂, b₃}` with distinct vertices, and paths `Pᵢ` from `aᵢ`
-to `bᵢ` whose only edges between them are the triangle edges, form a prism. -/
-theorem formPrism_of_triangles_and_paths {G : SimpleGraph V}
-    {a₁ a₂ a₃ b₁ b₂ b₃ : V} {P₁ P₂ P₃ : List V}
-    (ha12 : G.Adj a₁ a₂) (ha13 : G.Adj a₁ a₃) (ha23 : G.Adj a₂ a₃)
-    (hb12 : G.Adj b₁ b₂) (hb13 : G.Adj b₁ b₃) (hb23 : G.Adj b₂ b₃)
-    (n11 : a₁ ≠ b₁) (n12 : a₁ ≠ b₂) (n13 : a₁ ≠ b₃)
-    (n21 : a₂ ≠ b₁) (n22 : a₂ ≠ b₂) (n23 : a₂ ≠ b₃)
-    (n31 : a₃ ≠ b₁) (n32 : a₃ ≠ b₂) (n33 : a₃ ≠ b₃)
-    (hP₁ : IsPathFrom G P₁ a₁ b₁) (hP₂ : IsPathFrom G P₂ a₂ b₂) (hP₃ : IsPathFrom G P₃ a₃ b₃)
-    (h12 : ∀ u ∈ P₁, ∀ v ∈ P₂, (G.Adj u v ↔ (u = a₁ ∧ v = a₂) ∨ (u = b₁ ∧ v = b₂)))
-    (h13 : ∀ u ∈ P₁, ∀ v ∈ P₃, (G.Adj u v ↔ (u = a₁ ∧ v = a₃) ∨ (u = b₁ ∧ v = b₃)))
-    (h23 : ∀ u ∈ P₂, ∀ v ∈ P₃, (G.Adj u v ↔ (u = a₂ ∧ v = a₃) ∨ (u = b₂ ∧ v = b₃))) :
-    FormPrism G ![a₁, a₂, a₃] ![b₁, b₂, b₃] P₁ P₂ P₃ := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro i j hij
-    fin_cases i <;> fin_cases j <;> simp_all [ha12.symm, ha13.symm, ha23.symm]
-  · intro i j hij
-    fin_cases i <;> fin_cases j <;> simp_all [hb12.symm, hb13.symm, hb23.symm]
-  · intro i j
-    fin_cases i <;> fin_cases j <;> simp_all
-  · simpa using hP₁
-  · simpa using hP₂
-  · simpa using hP₃
-  · simpa using h12
-  · simpa using h13
-  · simpa using h23
-
 /-! ## Small conveniences -/
-
-/-- Every hole of a Berge graph has even length. -/
-theorem no_odd_hole {G : SimpleGraph V} (hG : IsBerge G) {c : List V} (h : IsHoleList G c) :
-    Even c.length := hG.even_of_isHoleList h
 
 /-- A path is a path from its first vertex to its last vertex. -/
 theorem isPathFrom_self {G : SimpleGraph V} {l : List V} (h : IsPathList G l)
@@ -870,12 +785,6 @@ theorem isPathFrom_take {G : SimpleGraph V} {l : List V} (h : IsPathList G l) {m
     (hm : 0 < m) (hml : m < l.length) :
     IsPathFrom G (l.take (m + 1)) (l[0]'(by omega)) (l[m]'hml) := by
   simpa using isPathFrom_slice h hm hml
-
-/-- In a list with no repeated entries, two entries are equal exactly when their positions are
-equal. -/
-theorem getElem_eq_iff {l : List V} (hnd : l.Nodup) {i j : ℕ}
-    (hi : i < l.length) (hj : j < l.length) : l[i]'hi = l[j]'hj ↔ i = j :=
-  List.Nodup.getElem_inj_iff hnd
 
 /-- The only edges between the sides `[a₁, b₁]` and `[a₂, b₂]` of a square `a₁ b₁ b₂ a₂` are `a₁a₂`
 and `b₁b₂`. -/
@@ -909,7 +818,7 @@ theorem PathConfig.isPathFrom_append {G : SimpleGraph V} {A B C D : Set V} {f : 
   · intro x hx y hy
     obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hx
     rw [List.mem_singleton] at hy
-    rw [hy, getElem_eq_iff hcfg.path.nodup hi (by omega), ← hcfg.adj_d_iff i hi, G.adj_comm]
+    rw [hy, List.Nodup.getElem_inj_iff hcfg.path.nodup, ← hcfg.adj_d_iff i hi, G.adj_comm]
     simp
 
 /-- If `C` and `D` are disjoint and `(C, D)` is antisquare-connected, then every vertex of `D` has a
@@ -918,13 +827,13 @@ theorem exists_adj_of_mem_right {G : SimpleGraph V} {C D : Set V} (hdisj : Disjo
     (h : SquareConnected Gᶜ C D) {d : V} (hd : d ∈ D) : ∃ c ∈ C, G.Adj c d := by
   obtain ⟨c, hcC, hnadj⟩ := exists_not_adj_left h hd
   have hne : d ≠ c := fun he => Set.disjoint_left.mp hdisj hcC (he ▸ hd)
-  exact ⟨c, hcC, (adj_of_not_adj_compl hne hnadj).symm⟩
+  exact ⟨c, hcC, (adj_of_not_compl_adj hne hnadj).symm⟩
 
 /-- If `(C, D)` is antisquare-connected, then every vertex of `D` has a nonneighbour in `C`. -/
 theorem exists_not_adj_of_mem_right {G : SimpleGraph V} {C D : Set V}
     (h : SquareConnected Gᶜ C D) {d : V} (hd : d ∈ D) : ∃ c ∈ C, ¬ G.Adj c d := by
   obtain ⟨c, hcC, hadj⟩ := exists_adj_left h hd
-  exact ⟨c, hcC, fun hh => not_adj_of_compl_adj hadj hh.symm⟩
+  exact ⟨c, hcC, fun hh => not_adj_of_adj_compl hadj hh.symm⟩
 
 /-- If `C` and `D` are disjoint and `(C, D)` is antisquare-connected, then every vertex of `C` has a
 neighbour in `D`. -/
@@ -932,13 +841,13 @@ theorem exists_adj_of_mem_left {G : SimpleGraph V} {C D : Set V} (hdisj : Disjoi
     (h : SquareConnected Gᶜ C D) {c : V} (hc : c ∈ C) : ∃ d ∈ D, G.Adj c d := by
   obtain ⟨d, hdD, hnadj⟩ := exists_not_adj_right h hc
   have hne : c ≠ d := fun he => Set.disjoint_left.mp hdisj hc (he ▸ hdD)
-  exact ⟨d, hdD, adj_of_not_adj_compl hne hnadj⟩
+  exact ⟨d, hdD, adj_of_not_compl_adj hne hnadj⟩
 
 /-- If `(C, D)` is antisquare-connected, then every vertex of `C` has a nonneighbour in `D`. -/
 theorem exists_not_adj_of_mem_left {G : SimpleGraph V} {C D : Set V}
     (h : SquareConnected Gᶜ C D) {c : V} (hc : c ∈ C) : ∃ d ∈ D, ¬ G.Adj c d := by
   obtain ⟨d, hdD, hadj⟩ := exists_adj_right h hc
-  exact ⟨d, hdD, not_adj_of_compl_adj hadj⟩
+  exact ⟨d, hdD, not_adj_of_adj_compl hadj⟩
 
 /-- A graph in `F₃` has no nondegenerate appearance of `K₄`. -/
 theorem noK4_of_inF3 {G : SimpleGraph V} (hG : InF3 G) :
@@ -1007,7 +916,7 @@ theorem false_of_pathConfig_even {G : SimpleGraph V} {A B C D : Set V}
       · rintro rfl
         exact ⟨rfl, rfl⟩
       · rintro ⟨-, h⟩
-        exact (getElem_eq_iff hfnd hi hfpos).mp h
+        exact (List.Nodup.getElem_inj_iff hfnd).mp h
     · intro x hx y hy
       obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hx
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hy
@@ -1015,9 +924,9 @@ theorem false_of_pathConfig_even {G : SimpleGraph V} {A B C D : Set V}
       · constructor
         · intro hadj
           have hii : i = f.length - 1 := (hadjD i hi).mp hadj.symm
-          exact ⟨(getElem_eq_iff hfnd hi (by omega)).mpr hii, rfl⟩
+          exact ⟨(List.Nodup.getElem_inj_iff hfnd).mpr hii, rfl⟩
         · rintro ⟨h, -⟩
-          have hii : i = f.length - 1 := (getElem_eq_iff hfnd hi (by omega)).mp h
+          have hii : i = f.length - 1 := (List.Nodup.getElem_inj_iff hfnd).mp h
           exact ((hadjD i hi).mpr hii).symm
       · constructor
         · intro hadj
@@ -1040,7 +949,7 @@ theorem false_of_pathConfig_even {G : SimpleGraph V} {A B C D : Set V}
   have hlen : ([a] ++ f ++ [d, c]).length = f.length + 3 := by
     simp only [List.length_append, List.length_cons, List.length_nil]
     omega
-  have hev := no_odd_hole hG.isBerge hhole
+  have hev := PaperLib.SimpleGraph.IsBerge.even_of_isHoleList hG.isBerge hhole
   rw [hlen] at hev
   obtain ⟨m, hm⟩ := hkeven
   obtain ⟨n, hn⟩ := hev
@@ -1064,7 +973,7 @@ private theorem adj_iff_of_pair_append {G : SimpleGraph V} {A B C D : Set V}
   rcases List.mem_append.mp hv with hvf | hvd
   · obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hvf
     rcases hu with rfl | rfl
-    · rw [getElem_eq_iff hcfg.path.nodup hi hfpos]
+    · rw [List.Nodup.getElem_inj_iff hcfg.path.nodup]
       constructor
       · intro hadj
         exact Or.inl ⟨rfl, hcfg.eq_zero_of_adj_A i hi ⟨_, hx, hadj⟩⟩
@@ -1104,7 +1013,7 @@ theorem false_of_pathConfig_square_front {G : SimpleGraph V} {A B C D : Set V}
   obtain ⟨e01, e12, e23, e30, -, -, ne01, ne02, -, -, ne13, ne23⟩ := square_adj hsq
   have hprism : FormPrism G ![a₁, a₂, f[0]'hfpos] ![b₁, b₂, d]
       [a₁, b₁] [a₂, b₂] (f ++ [d]) :=
-    formPrism_of_triangles_and_paths e30.symm ha₁f.symm ha₂f.symm
+    formPrism_of_data e30.symm ha₁f.symm ha₂f.symm
       e12 (hcube.complete_B_D hb₁B hdD) (hcube.complete_B_D hb₂B hdD)
       ne01 ne02 (fun h => Set.disjoint_left.mp hcube.disjoint_A_D ha₁A (h ▸ hdD))
       ne13.symm ne23.symm (fun h => Set.disjoint_left.mp hcube.disjoint_A_D ha₂A (h ▸ hdD))
@@ -1158,7 +1067,7 @@ private theorem vertexLinkedOntoTriangle_of_take {G : SimpleGraph V} {A B C D : 
   -- decoding membership in the initial stretch `f₁-⋯-f_i`
   have hmemtake : ∀ x ∈ f.take (i₀ + 1), ∃ (j : ℕ) (hj : j < f.length), j ≤ i₀ ∧ f[j]'hj = x := by
     intro x hx
-    obtain ⟨j, hj, hji, hjx⟩ := mem_take_iff.mp hx
+    obtain ⟨j, hj, hji, hjx⟩ := mem_take_iff_exists_getElem.mp hx
     exact ⟨j, hj, by omega, hjx⟩
   refine ⟨⟨isPathList_take hfpath (by omega),
       isPathList_singleton G a₁, isPathList_pair e23⟩,
@@ -1191,7 +1100,7 @@ private theorem vertexLinkedOntoTriangle_of_take {G : SimpleGraph V} {A B C D : 
     subst hy
     constructor
     · intro hadj
-      exact ⟨(getElem_eq_iff hfnd hj hfpos).mpr (huniqA j hj ⟨y, ha₁A, hadj.symm⟩), rfl⟩
+      exact ⟨(List.Nodup.getElem_inj_iff hfnd).mpr (huniqA j hj ⟨y, ha₁A, hadj.symm⟩), rfl⟩
     · rintro ⟨h, -⟩
       rw [h]
       exact hAcomp y ha₁A hfpos
@@ -1204,7 +1113,7 @@ private theorem vertexLinkedOntoTriangle_of_take {G : SimpleGraph V} {A B C D : 
       · rintro ⟨-, h⟩; exact absurd h ne23
     · constructor
       · intro hadj
-        exact ⟨(getElem_eq_iff hfnd hj hfpos).mpr (huniqA j hj ⟨y, ha₂A, hadj.symm⟩), rfl⟩
+        exact ⟨(List.Nodup.getElem_inj_iff hfnd).mpr (huniqA j hj ⟨y, ha₂A, hadj.symm⟩), rfl⟩
       · rintro ⟨h, -⟩
         rw [h]
         exact hAcomp y ha₂A hfpos
@@ -1218,7 +1127,7 @@ private theorem vertexLinkedOntoTriangle_of_take {G : SimpleGraph V} {A B C D : 
       · rintro ⟨-, h⟩; exact absurd h ne23
     · exact ⟨fun _ => ⟨rfl, rfl⟩, fun _ => e30.symm⟩
   · exact ⟨f[i₀]'hi₀,
-      mem_take_iff.mpr ⟨i₀, hi₀, by omega, rfl⟩, hb₁P.symm⟩
+      mem_take_iff_exists_getElem.mpr ⟨i₀, hi₀, by omega, rfl⟩, hb₁P.symm⟩
   · exact ⟨a₁, by simp, e01.symm⟩
   · exact ⟨b₂, by simp, e12⟩
 

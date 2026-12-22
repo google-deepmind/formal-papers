@@ -12,6 +12,7 @@ public import PaperLib.Combinatorics.SimpleGraph.VertexCritical
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominantVertices
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.AppearanceTransport
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.AppearanceCliqueFacts
@@ -26,7 +27,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivi
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A balanced skew partition from the separation
@@ -317,7 +317,7 @@ private theorem even_rung_path_between_non_rung_ends {V U W : Type*} [Finite U]
     [Finite W] (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
     (H : SimpleGraph W) (K : Set V) (φ : H.lineGraph ≃g G.induce K) (hsub : IsSubdivision J H)
     (col : H.Coloring (Fin 2)) (D : List W) (d₁ d₂ : W)
-    (hbranch : IsBranch H D) (hfrom : IsTrackFrom H D d₁ d₂) (hlen : 3 ≤ trackLength D)
+    (hbranch : IsBranch H D) (hfrom : IsTrackFrom H D d₁ d₂) (hlen : 3 ≤ pathLength D)
     (hcol : col d₁ ≠ col d₂) (hd₁b : d₁ ∈ branchVertices H) (hd₂b : d₂ ∈ branchVertices H)
     (hdne : d₁ ≠ d₂) (Rset : Set V) (r₁ r₂ n₁ n₂' : V)
     (hRset : Rset = {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
@@ -351,11 +351,11 @@ private theorem even_rung_path_between_non_rung_ends {V U W : Type*} [Finite U]
   have hf₁D : f₁ ∈ trackEdges D := by
     rw [hRset] at hr₁I
     obtain ⟨g, hg, hgD, hr₁g⟩ := hr₁I.2
-    exact appearance_image_injective φ hf₁ hg (hr₁eq.symm.trans hr₁g) ▸ hgD
+    exact phi_inj φ hf₁ hg (hr₁eq.symm.trans hr₁g) ▸ hgD
   have hf₂D : f₂ ∈ trackEdges D := by
     rw [hRset] at hr₂I
     obtain ⟨g, hg, hgD, hr₂g⟩ := hr₂I.2
-    exact appearance_image_injective φ hf₂ hg (hr₂eq.symm.trans hr₂g) ▸ hgD
+    exact phi_inj φ hf₂ hg (hr₂eq.symm.trans hr₂g) ▸ hgD
   have hf₁e₁ : f₁ ≠ e₁ := by rintro rfl; exact hn₁r₁ (hn₁eq.trans hr₁eq.symm)
   have hf₂e₂ : f₂ ≠ e₂ := by rintro rfl; exact hn₂'r₂ (hn₂'eq.trans hr₂eq.symm)
   exact ⟨p, by simpa [hn₁eq, hn₂'eq] using hp, hpe, hplen, hpK, hpint,
@@ -371,7 +371,7 @@ private theorem nset_diff_subset_of_separation_left {V U W : Type*} [Finite V]
     (happ : IsAppearance G J H K)
     (D : List W) (d₁ d₂ : W)
     (hbranch : IsBranch H D) (hfrom : IsTrackFrom H D d₁ d₂)
-    (hodd : Odd (trackLength D)) (hlen : 3 ≤ trackLength D)
+    (hodd : Odd (pathLength D)) (hlen : 3 ≤ pathLength D)
     (Y : Set V) (hYanti : AnticonnectedSet G Y)
     (hYdom : ∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ d₁) (vertexStar G H K φ d₂) y)
     (X X₁ Rset : Set V) (r₁ r₂ : V)
@@ -443,7 +443,7 @@ private theorem isBranch_reverse {W : Type*} {H : SimpleGraph W} {q : List W}
     (hq : IsBranch H q) : IsBranch H q.reverse := by
   refine ⟨isTrackList_reverse hq.1, ?_, ?_⟩
   · intro v hv
-    exact hq.2.1 v (mem_trackInterior_reverse.mp hv)
+    exact hq.2.1 v (mem_interior_reverse.mp hv)
   · intro q' hq' hq'int hsub hverts
     have hsub' : trackEdges q ⊆ trackEdges q' := by
       simpa [trackEdges_reverse] using hsub
@@ -462,7 +462,7 @@ private theorem nset_diff_subset_of_separation {V U W : Type*} [Finite V]
     (happ : IsAppearance G J H K)
     (B : List W) (c₁ c₂ : W)
     (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
-    (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B)
+    (hodd : Odd (pathLength B)) (hlen : 3 ≤ pathLength B)
     (Y : Set V) (hYanti : AnticonnectedSet G Y)
     (hYdom : ∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y)
     (X X₁ Rset : Set V) (r₁ r₂ : V)
@@ -481,10 +481,10 @@ private theorem nset_diff_subset_of_separation {V U W : Type*} [Finite V]
   have hbranchRev : IsBranch H B.reverse := isBranch_reverse hbranch
   have hfromRev : IsTrackFrom H B.reverse c₂ c₁ :=
     isTrackFrom_reverse hfrom
-  have hoddRev : Odd (trackLength B.reverse) := by
-    simpa [trackLength] using hodd
-  have hlenRev : 3 ≤ trackLength B.reverse := by
-    simpa [trackLength] using hlen
+  have hoddRev : Odd (pathLength B.reverse) := by
+    simpa [pathLength] using hodd
+  have hlenRev : 3 ≤ pathLength B.reverse := by
+    simpa [pathLength] using hlen
   have hdomRev : ∀ y ∈ Y,
       IsDominantFor G (vertexStar G H K φ c₂) (vertexStar G H K φ c₁) y := by
     intro y hy
@@ -509,7 +509,7 @@ theorem balancedSkewPartition_of_rung_separation {V U W : Type*} [Finite V] [Fin
     (happ : IsAppearance G J H K)
     (B : List W) (c₁ c₂ : W)
     (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
-    (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B)
+    (hodd : Odd (pathLength B)) (hlen : 3 ≤ pathLength B)
     (Y : Set V) (hYne : Y.Nonempty) (hYanti : AnticonnectedSet G Y)
     (hYdom : ∀ y ∈ Y, IsDominantFor G (vertexStar G H K φ c₁) (vertexStar G H K φ c₂) y)
     (hYmax : ∀ Y' : Set V, Y ⊆ Y' → AnticonnectedSet G Y' →

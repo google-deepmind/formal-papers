@@ -56,8 +56,8 @@ private theorem not_vertexComplete_left_of_mem {V : Type*} {H : SimpleGraph V} {
   · exact H.irrefl (hcomp v hvA)
   obtain ⟨⟨hAB, -, -⟩, -, -, hstep, -⟩ := hsc
   obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, ⟨hr1, hr2, -, hadj⟩, hmem⟩ := hstep v hv
-  have ha₁mem : a₁ ∈ R₁ := mem_of_head?_eq_some hr1.isPathFrom.2.1
-  have ha₂mem : a₂ ∈ R₂ := mem_of_head?_eq_some hr2.isPathFrom.2.1
+  have ha₁mem : a₁ ∈ R₁ := List.mem_of_mem_head? hr1.isPathFrom.2.1
+  have ha₂mem : a₂ ∈ R₂ := List.mem_of_mem_head? hr2.isPathFrom.2.1
   rcases hmem with h | h
   · rcases (hadj v h a₂ ha₂mem).mp (hcomp a₂ hr2.left_mem) with ⟨he, -⟩ | ⟨-, he⟩
     · exact hvA (by rw [he]; exact hr1.left_mem)
@@ -205,7 +205,8 @@ theorem vertex_classes_of_stronglyMaximalStaircase
   have hmajorComplete : ∀ v : V, v ∉ VS → MajorForStaircase H A C B R₀ v →
       VertexComplete H v A ∨ VertexComplete H v B := by
     intro v _ hmaj
-    rcases staircase_vertex_cases H hBerge hK4 heven h1breaker A C B a₀ b₀ R₀ hstairs.1 v hmaj.1
+    rcases staircase_vertex_cases H hBerge hK4 heven h1breaker A C B a₀ b₀ R₀ hstairs.1 v
+        hmaj.notMem
       with ⟨hmin, -⟩ | ⟨-, hd⟩ | (⟨hstar, -⟩ | ⟨hstar, -⟩)
     · exact absurd hmin (not_minor_of_major hban hAB hmaj)
     · rcases hd with hL | hR | hCn
@@ -221,8 +222,8 @@ theorem vertex_classes_of_stronglyMaximalStaircase
       hLeftStarNotB v hvA₀ (fun x hx => hvN x (Or.inr hx))
   · exact Set.disjoint_left.mpr fun v hvB₀ hvN =>
       hRightStarNotA v hvB₀ (fun x hx => hvN x (Or.inl hx))
-  · exact Set.disjoint_left.mpr fun v hv => hv.1
-  · exact Set.disjoint_left.mpr fun v hv => hv.1
+  · exact Set.disjoint_left.mpr fun v hv => hv.notMem
+  · exact Set.disjoint_left.mpr fun v hv => hv.notMem
   · refine Set.disjoint_left.mpr ?_
     intro v hvN hvVS
     exact hVSnotA v hvVS (fun x hx => hvN x (Or.inl hx))

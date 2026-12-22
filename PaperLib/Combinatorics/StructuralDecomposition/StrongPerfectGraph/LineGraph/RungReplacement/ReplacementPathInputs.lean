@@ -212,13 +212,13 @@ private theorem rung_splice_of_last_neighbour {V : Type*} {G : SimpleGraph V} {K
     rcases List.mem_append.mp hx with h | h
     · exact absurd hxK (hPK x h)
     · exact hBsub x h
-  · exact List.mem_append.mpr (Or.inl (mem_of_head?_eq_some hP.head?_eq))
+  · exact List.mem_append.mpr (Or.inl (List.mem_of_mem_head? hP.head?_eq))
   · refine List.mem_append.mpr (Or.inr ?_)
     have := hBmem (Q.length - 1) (by omega) (by omega)
     rwa [hQlast] at this
   · intro x hx y hyK hyQ
-    have hyner₁ : y ≠ r₁ := fun hc => hyQ (hc ▸ mem_of_head?_eq_some hQ.head?_eq)
-    have hyner₂ : y ≠ r₂ := fun hc => hyQ (hc ▸ mem_of_getLast?_eq_some hQ.getLast?_eq)
+    have hyner₁ : y ≠ r₁ := fun hc => hyQ (hc ▸ List.mem_of_mem_head? hQ.head?_eq)
+    have hyner₂ : y ≠ r₂ := fun hc => hyQ (hc ▸ List.mem_of_mem_getLast? hQ.getLast?_eq)
     rcases List.mem_append.mp hx with h | h
     · have hxK : x ∉ K := hPK x h
       constructor
@@ -228,7 +228,7 @@ private theorem rung_splice_of_last_neighbour {V : Type*} {G : SimpleGraph V} {K
         · exact absurd hcase.2.1 hyQ
       · rintro (⟨hc, hy⟩ | ⟨hc, -⟩)
         · rw [hc]; exact hc1 y hy
-        · exact absurd (hQK r₂ (mem_of_getLast?_eq_some hQ.getLast?_eq)) (hc ▸ hxK)
+        · exact absurd (hQK r₂ (List.mem_of_mem_getLast? hQ.getLast?_eq)) (hc ▸ hxK)
     · have hxQ : x ∈ Q := hBsub x h
       have hxner₁ : x ≠ r₁ := fun hc => hnotr₁ (hc ▸ h)
       have hxK : x ∈ K := hQK x hxQ
@@ -238,7 +238,7 @@ private theorem rung_splice_of_last_neighbour {V : Type*} {G : SimpleGraph V} {K
         · exact absurd hc hxner₁
         · exact Or.inr ⟨hc, hy, hyner₂⟩
       · rintro (⟨hc, -⟩ | ⟨hc, hy⟩)
-        · exact absurd (hc ▸ hxK) (hPK p₁ (mem_of_head?_eq_some hP.head?_eq))
+        · exact absurd (hc ▸ hxK) (hPK p₁ (List.mem_of_mem_head? hP.head?_eq))
         · exact Or.inr ⟨hc, hy.1⟩
 
 /-- In the first pattern, the path `P` sees the clique remainder at one end and the old rung `Q` at
@@ -306,8 +306,8 @@ theorem replacement_path_of_end_attachments (K N₁ N₂ : Set V) (Q : List V) (
     (∀ x ∈ P, x ∈ K → x ∈ Q) ∧
       (∀ x ∈ P, ∀ y ∈ K, y ∉ Q →
         (G.Adj x y ↔ (x = p₁ ∧ y ∈ N₁ \ {r₁}) ∨ (x = p₂ ∧ y ∈ N₂ \ {r₂}))) := by
-  have hr₁Q : r₁ ∈ Q := mem_of_head?_eq_some hQ.head?_eq
-  have hr₂Q : r₂ ∈ Q := mem_of_getLast?_eq_some hQ.getLast?_eq
+  have hr₁Q : r₁ ∈ Q := List.mem_of_mem_head? hQ.head?_eq
+  have hr₂Q : r₂ ∈ Q := List.mem_of_mem_getLast? hQ.getLast?_eq
   refine ⟨fun x hx hxK => absurd hxK (hPK x hx), ?_⟩
   intro x hx y hyK hyQ
   constructor
@@ -331,8 +331,8 @@ theorem replacement_path_of_single_vertex (K N₁ N₂ : Set V) (Q : List V) (r�
     P = [p₁] ∧ (∀ x ∈ P, x ∈ K → x ∈ Q) ∧
       (∀ x ∈ P, ∀ y ∈ K, y ∉ Q →
         (G.Adj x y ↔ (x = p₁ ∧ y ∈ N₁ \ {r₁}) ∨ (x = p₁ ∧ y ∈ N₂ \ {r₂}))) := by
-  have hr₁Q : r₁ ∈ Q := mem_of_head?_eq_some hQ.head?_eq
-  have hr₂Q : r₂ ∈ Q := mem_of_getLast?_eq_some hQ.getLast?_eq
+  have hr₁Q : r₁ ∈ Q := List.mem_of_mem_head? hQ.head?_eq
+  have hr₂Q : r₂ ∈ Q := List.mem_of_mem_getLast? hQ.getLast?_eq
   have hlen : pathLength P = 0 := by
     by_contra hcon
     exact isPathFrom_ends_ne hP (by omega) rfl
@@ -372,7 +372,7 @@ theorem replacement_path_of_single_vertex_rung (K N₁ N₂ : Set V) (Q : List V
     Even (pathLength Q) ∧ (∀ x ∈ P, x ∈ K → x ∈ Q) ∧
       (∀ x ∈ P, ∀ y ∈ K, y ∉ Q →
         (G.Adj x y ↔ (x = p₁ ∧ y ∈ N₁ \ {r₁}) ∨ (x = p₂ ∧ y ∈ N₂ \ {r₂}))) := by
-  have hr₁Q : r₁ ∈ Q := mem_of_head?_eq_some hQ.head?_eq
+  have hr₁Q : r₁ ∈ Q := List.mem_of_mem_head? hQ.head?_eq
   have hQlen : pathLength Q = 0 := by
     by_contra hcon
     exact isPathFrom_ends_ne hQ (by omega) hr

@@ -65,8 +65,8 @@ theorem anticonnectedSet_union_of_anticomplete {V : Type*} (G : SimpleGraph V) (
           exact hPQ hp₀ ha hadj.symm)
     exact h1.trans (hPreach ⟨p₀, hp₀mem⟩ hp₀)
   intro a b
-  have ha := a.2
-  have hb := b.2
+  have ha := a.property
+  have hb := b.property
   have hareach : (Gᶜ.induce (P ∪ Q)).Reachable a ⟨q₀, hq₀mem⟩ := by
     rcases ha with h | h
     · exact hPreach a h

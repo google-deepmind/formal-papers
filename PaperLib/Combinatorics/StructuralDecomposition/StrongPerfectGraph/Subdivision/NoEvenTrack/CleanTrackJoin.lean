@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.NoEvenTrackOutcomes
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
@@ -82,8 +83,8 @@ private theorem concat_edges {q : List W} {b : W} (hq : q ≠ [])
     rw [List.getElem_append_left (by omega), List.getElem_append_left hkq]
   · right
     rw [Set.mem_singleton_iff]
-    rw [getElem_eq_of_index_eq (q ++ [z]) (by omega : k = (q ++ [z]).length - 2),
-      getElem_eq_of_index_eq (q ++ [z]) (by omega : k + 1 = (q ++ [z]).length - 1)]
+    rw [getElem_eq_of_index_eq (q ++ [z]) (by omega : k = (q ++ [z]).length - 2) _ _,
+      getElem_eq_of_index_eq (q ++ [z]) (by omega : k + 1 = (q ++ [z]).length - 1) _ _]
     exact concat_last_edge hq hb z
 
 /-- Gluing at a common end uses only edges of the two tracks. -/
@@ -102,15 +103,15 @@ private theorem glue_edges {H : SimpleGraph W} {P R : List W} {a r b : W}
     by_cases hkP' : k < P.length
     · refine ⟨0, by omega, ?_⟩
       rw [List.getElem_append_left hkP', List.getElem_append_right (by omega),
-        List.getElem_tail, getElem_eq_of_index_eq P (by omega : k = P.length - 1),
+        List.getElem_tail, getElem_eq_of_index_eq P (by omega : k = P.length - 1) _ _,
         last_vertex hP, track_head hR,
-        getElem_eq_of_index_eq R (by omega : k + 1 - P.length + 1 = 0 + 1)]
+        getElem_eq_of_index_eq R (by omega : k + 1 - P.length + 1 = 0 + 1) _ _]
       omega
     · refine ⟨k - P.length + 1, by omega, ?_⟩
       rw [List.getElem_append_right (by omega), List.getElem_append_right (by omega),
         List.getElem_tail, List.getElem_tail,
         getElem_eq_of_index_eq R
-          (by omega : k + 1 - P.length + 1 = k - P.length + 1 + 1)]
+          (by omega : k + 1 - P.length + 1 = k - P.length + 1 + 1) _ _]
 
 /-- Let `P` be a track from `a` to `r` whose only edge in `X` is its first edge, let `R` be a track
 from `r` to `b` with no edge in `X`, and let `bz` be an edge in `X` with `z` off both tracks. If `P`
@@ -125,7 +126,7 @@ theorem clean_join_odd {H : SimpleGraph W} {X : Set (Sym2 W)}
     (hfirst : s(P[0], P[1]) ∈ X) (hlast : s(b, z) ∈ X)
     (hPclean : ∀ e ∈ trackEdges P, e ∈ X → e = s(P[0], P[1]))
     (hRclean : ∀ e ∈ trackEdges R, e ∉ X) :
-    Odd (trackLength P + trackLength R + 1) := by
+    Odd (pathLength P + pathLength R + 1) := by
   classical
   obtain ⟨hglue, hmem⟩ := isTrackFrom_append_tail
     H P R a r b hP hR hcommon
@@ -138,8 +139,8 @@ theorem clean_join_odd {H : SimpleGraph W} {X : Set (Sym2 W)}
   have hlen : (P ++ R.tail ++ [z]).length = P.length + R.length := by
     simp only [List.length_append, List.length_tail, List.length_singleton]
     omega
-  have hlength : trackLength (P ++ R.tail ++ [z]) = trackLength P + trackLength R + 1 := by
-    unfold trackLength
+  have hlength : pathLength (P ++ R.tail ++ [z]) = pathLength P + pathLength R + 1 := by
+    unfold pathLength
     rw [hlen]
     omega
   have hfirsteq :
@@ -152,7 +153,7 @@ theorem clean_join_odd {H : SimpleGraph W} {X : Set (Sym2 W)}
   apply Nat.not_even_iff_odd.mp
   intro heven
   have hlong : 5 ≤ (P ++ R.tail ++ [z]).length := by
-    rw [Nat.even_iff, ← hlength, trackLength, hlen] at heven
+    rw [Nat.even_iff, ← hlength, pathLength, hlen] at heven
     rw [hlen]
     omega
   apply hnotrack

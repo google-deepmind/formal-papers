@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
 public import Aesop.BuiltinRules
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -34,7 +35,7 @@ proves the facts needed to check the subdivision.
 ## Main results
 
 * `twoChordTrack_isTrackFrom`: each track is a track of the chorded cycle
-* `inTwoChordArc_of_mem_trackInterior`: where interior vertices lie
+* `inTwoChordArc_of_mem_interior`: where interior vertices lie
 
 ## References
 
@@ -162,21 +163,21 @@ private theorem arc_last (n : ℕ) [NeZero n] (s len : ℕ) :
 
 /-- A vertex lies in the interior of the arc exactly when it is `w_{s+t}` for some `t` with `1 ≤ t <
 len`. -/
-theorem mem_trackInterior_twoChordArc_iff (n : ℕ) [NeZero n] (s len : ℕ) (x : Fin n) :
-    x ∈ trackInterior (twoChordArc n s len) ↔ ∃ t, 1 ≤ t ∧ t < len ∧ x = twoChordVertex n (s +
+theorem mem_interior_twoChordArc_iff (n : ℕ) [NeZero n] (s len : ℕ) (x : Fin n) :
+    x ∈ interior (twoChordArc n s len) ↔ ∃ t, 1 ≤ t ∧ t < len ∧ x = twoChordVertex n (s +
         t) := by
-  have hlen : (trackInterior (twoChordArc n s len)).length = len - 1 := by
-    simp [trackInterior]
+  have hlen : (interior (twoChordArc n s len)).length = len - 1 := by
+    simp [interior]
   constructor
   · intro hx
     obtain ⟨i, hi, hix⟩ := List.mem_iff_getElem.mp hx
     have hi2 : i < len - 1 := hlen ▸ hi
     refine ⟨i + 1, by omega, by omega, ?_⟩
     rw [← hix]
-    simp only [trackInterior, List.getElem_dropLast, List.getElem_tail, twoChordArc_getElem]
+    simp only [interior, List.getElem_dropLast, List.getElem_tail, twoChordArc_getElem]
   · rintro ⟨t, ht1, ht2, rfl⟩
     refine List.mem_iff_getElem.mpr ⟨t - 1, by rw [hlen]; omega, ?_⟩
-    simp only [trackInterior, List.getElem_dropLast, List.getElem_tail, twoChordArc_getElem]
+    simp only [interior, List.getElem_dropLast, List.getElem_tail, twoChordArc_getElem]
     congr 1
     omega
 
@@ -188,12 +189,6 @@ private theorem arc_chain {n P R Q : ℕ} [NeZero n] (hn : 2 ≤ n) (s len : ℕ
   exact twoChordCycle_adj_succ hn (s + i)
 
 /-! ## Reversal of tracks -/
-
-/-- Reversing a list reverses its interior. This repeats `trackInterior_reverse`. -/
-theorem trackInterior_reverse_eq_reverse_trackInterior {W : Type*} (q : List W) :
-    trackInterior q.reverse = (trackInterior q).reverse := by
-  simp only [trackInterior]
-  rw [List.tail_reverse, List.dropLast_reverse, List.tail_dropLast]
 
 /-- The reverse of a track is a track. This repeats `isTrackList_reverse`. -/
 private theorem isTrackList_reverse_of_isTrackList {W : Type*} {D : SimpleGraph W} {q : List W}
@@ -443,31 +438,6 @@ private theorem arc_val_mem (s len e : ℕ) (hs : s < n) (hsl : s + len ≤ n) (
 
 /-! ### Small facts about interiors of `Nodup` lists -/
 
-/-- An interior vertex of a list lies on the list. -/
-theorem mem_of_mem_trackInterior {W : Type*} {l : List W} {w : W} (h : w ∈ trackInterior l) :
-    w ∈ l := List.tail_subset _ (List.dropLast_subset _ h)
-
-private theorem ne_head_of_mem_trackInterior {W : Type*} {l : List W} {u w : W} (hnd : l.Nodup)
-    (hh : l.head? = some u) (hw : w ∈ trackInterior l) : w ≠ u := by
-  intro hwu
-  have hcons : u :: l.tail = l := List.cons_head?_tail hh
-  have hnd' : (u :: l.tail).Nodup := by rw [hcons]; exact hnd
-  refine (List.nodup_cons.mp hnd').1 ?_
-  rw [← hwu]
-  exact List.dropLast_subset _ hw
-
-private theorem ne_getLast_of_mem_trackInterior {W : Type*} {l : List W} {v w : W} (hnd : l.Nodup)
-    (hl : l.getLast? = some v) (hw : w ∈ trackInterior l) : w ≠ v := by
-  intro hwv
-  have hcons : l.dropLast ++ [v] = l := List.dropLast_append_getLast? v hl
-  have hnd' : (l.dropLast ++ [v]).Nodup := by rw [hcons]; exact hnd
-  refine (List.nodup_append.mp hnd').2.2 v ?_ v (List.mem_singleton_self v) rfl
-  rw [← hwv]
-  have hw' : w ∈ l.dropLast.tail := by
-    rw [List.tail_dropLast]
-    exact hw
-  exact List.tail_subset _ hw'
-
 /-! ### The twelve tracks -/
 
 variable (h0R : 0 < R) (hRP : R < P) (hPQ : P < Q) (hQn : Q < n)
@@ -632,12 +602,12 @@ theorem twoChordBranch_val (u : Fin 4) : (twoChordBranch n P R Q u).val = twoCho
   exact Nat.mod_eq_of_lt (bp_lt h0R hRP hPQ hQn u)
 
 /-- Every interior vertex of the track for `uv` lies strictly inside the arc for `uv`. -/
-theorem inTwoChordArc_of_mem_trackInterior (u v : Fin 4) (huv : u ≠ v) (w : Fin n)
-    (hw : w ∈ trackInterior (twoChordTrack n P R Q u v)) : InTwoChordArc n P R Q u v w.val := by
+theorem inTwoChordArc_of_mem_interior (u v : Fin 4) (huv : u ≠ v) (w : Fin n)
+    (hw : w ∈ interior (twoChordTrack n P R Q u v)) : InTwoChordArc n P R Q u v w.val := by
   obtain ⟨⟨-, hnd, -⟩, hh, hl⟩ := twoChordTrack_isTrackFrom h0R hRP hPQ hQn u v huv
-  have hwu : w ≠ twoChordBranch n P R Q u := ne_head_of_mem_trackInterior hnd hh hw
-  have hwv : w ≠ twoChordBranch n P R Q v := ne_getLast_of_mem_trackInterior hnd hl hw
-  rcases mem_twoChordTrack_cases hRP hPQ hQn u v huv w (mem_of_mem_trackInterior hw) with h | h | h
+  have hwu : w ≠ twoChordBranch n P R Q u := ne_head_of_mem_interior hnd hh hw
+  have hwv : w ≠ twoChordBranch n P R Q v := ne_getLast_of_mem_interior hnd hl hw
+  rcases mem_twoChordTrack_cases hRP hPQ hQn u v huv w (interior_subset hw) with h | h | h
   · exact absurd (Fin.val_injective (h.trans (twoChordBranch_val h0R hRP hPQ hQn u).symm)) hwu
   · exact absurd (Fin.val_injective (h.trans (twoChordBranch_val h0R hRP hPQ hQn v).symm)) hwv
   · exact h

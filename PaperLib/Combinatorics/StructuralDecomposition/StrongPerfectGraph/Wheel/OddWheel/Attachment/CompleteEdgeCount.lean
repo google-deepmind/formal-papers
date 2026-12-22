@@ -19,7 +19,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Roussel
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.CompleteEdgeParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.ParityFunction
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Counting complete edges on the new holes
@@ -228,7 +227,7 @@ theorem hole_unique_completeEdge [Finite V] {G : SimpleGraph V} {C : List V}
   obtain ⟨h1, h2⟩ := exactly_one_yEdge_of_odd hBerge hYanti hH hHY hodd
   refine ⟨?_, h1, h2⟩
   have heven := hBerge.even_of_isHoleList hH
-  simp only [holeLength, hlen] at heven
+  simp only [hlen] at heven
   obtain ⟨m, hm⟩ := heven
   exact ⟨m, by omega⟩
 

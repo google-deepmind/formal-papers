@@ -13,7 +13,6 @@ public import Mathlib.Order.CompletePartialOrder
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.VertexOntoTriangle
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A vertex with two neighbours in a triangle
@@ -305,12 +304,12 @@ private theorem triangle_link_disjoint_and_cross {V : Type*} {G : SimpleGraph V}
         (fun f hf => (hadj f hf).1) (fun f hf => (hadj f hf).2.1) hb₁Q hb₂L hLQno,
       cross_adj_cons_iff (hA.2 a₁ ha₁A a₃ ha₃A haDistinct.2.1) ha₁F ha₃F hLF hTF
         (fun f hf => (hadj f hf).1) (fun f hf => (hadj f hf).2.2)
-        (fun hb => hTnotP b₁ hb (mem_of_head?_eq_some hP.head?_eq))
+        (fun hb => hTnotP b₁ hb (List.mem_of_mem_head? hP.head?_eq))
         (fun hb => hb₃P (hLP b₃ hb))
         (fun x hxL z hzT => hPTno x (hLP x hxL) (fun h => hyL (h ▸ hxL)) z hzT),
       cross_adj_cons_iff (hA.2 a₂ ha₂A a₃ ha₃A haDistinct.2.2) ha₂F ha₃F hQF hTF
         (fun f hf => (hadj f hf).2.1) (fun f hf => (hadj f hf).2.2)
-        (fun hb => hTnotP b₂ hb (mem_of_getLast?_eq_some hP.getLast?_eq))
+        (fun hb => hTnotP b₂ hb (List.mem_of_mem_getLast? hP.getLast?_eq))
         (fun hb => hb₃P (hQP b₃ hb))
         (fun x hxQ z hzT => hPTno x (hQP x hxQ) (fun h => hyQ (h ▸ hxQ)) z hzT)⟩⟩
 

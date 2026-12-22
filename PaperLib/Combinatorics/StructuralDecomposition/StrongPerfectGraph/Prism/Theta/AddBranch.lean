@@ -8,10 +8,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
 public import Mathlib.Combinatorics.SimpleGraph.LineGraph
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.Tactic.TypeStar
@@ -76,14 +75,14 @@ private theorem thetaBranchPath_nodup (m ℓ : ℕ) (z z' : Fin m) (hzz' : z ≠
 
 /-- The interior of the branch path consists of all newly added vertices. -/
 private theorem thetaBranchPath_interior (m ℓ : ℕ) (z z' : Fin m) :
-    trackInterior (thetaBranchPath m ℓ z z') =
+    interior (thetaBranchPath m ℓ z z') =
       List.ofFn (fun i : Fin (ℓ - 1) => Sum.inr i) := by
-  simp only [thetaBranchPath, trackInterior, List.tail_cons, List.dropLast_concat]
+  simp only [thetaBranchPath, interior, List.tail_cons, List.dropLast_concat]
 
 /-- Every vertex of `Fin m ⊕ Fin (ℓ - 1)` is either an old vertex or in the branch interior. -/
 private theorem thetaBranchPath_cover (m ℓ : ℕ) (z z' : Fin m) (v : Fin m ⊕ Fin (ℓ - 1)) :
     v ∈ Set.range (@Sum.inl (Fin m) (Fin (ℓ - 1))) ∨
-      v ∈ trackInterior (thetaBranchPath m ℓ z z') := by
+      v ∈ interior (thetaBranchPath m ℓ z z') := by
   cases v with
   | inl c => exact Or.inl ⟨c, rfl⟩
   | inr i =>
@@ -292,8 +291,8 @@ private theorem exists_thetaBranchHost {m ℓ : ℕ} (Θ : SimpleGraph (Fin m))
   let H : SimpleGraph (Fin (m + (ℓ - 1))) := D.map finEquiv.toEmbedding
   let rho : Fin m → Fin (m + (ℓ - 1)) := fun c => finEquiv (Sum.inl c)
   let p : List (Fin (m + (ℓ - 1))) := p₀.map finEquiv
-  have hinter : trackInterior p = (trackInterior p₀).map finEquiv := by
-    simp only [p, trackInterior, List.map_tail, List.map_dropLast]
+  have hinter : interior p = (interior p₀).map finEquiv := by
+    simp only [p, interior, List.map_tail, List.map_dropLast]
   refine ⟨H, rho, p, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
   · exact finEquiv.injective.comp Sum.inl_injective
   · intro c d hcd
@@ -378,7 +377,8 @@ private theorem thetaExtension_old_mem_edgeAt_iff {m m' ℓ : ℕ}
       have hkl : k + 1 = p.length := by
         by_contra hne
         refine hnew (p[k]'hk) ?_ ⟨c, heq⟩
-        refine (mem_trackInterior_iff p _).2 ⟨k - 1, by omega, hnd.getElem_inj_iff.mpr (by omega)⟩
+        refine (mem_interior_iff_exists_getElem_succ p _).2 ⟨k - 1, by
+            omega, hnd.getElem_inj_iff.mpr (by omega)⟩
       refine ⟨hkl, hρ ?_⟩
       exact heq.trans ((hnd.getElem_inj_iff.mpr (by omega)).trans hplast)
   constructor

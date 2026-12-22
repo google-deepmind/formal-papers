@@ -20,7 +20,6 @@ import Mathlib.Tactic.TypeStar
 import Aesop.BuiltinRules
 import Aesop.Frontend.Tactic
 import Aesop.Main
-import Cslib.Tactic.Membership
 
 /-!
 # Building appearances from edge indexings
@@ -82,17 +81,17 @@ private theorem shortThetaDatum : IsThetaDatum shortTheta 0 1 shortThetaTrack :=
     fin_cases i <;> decide
   · intro i j hij v hv
     fin_cases i <;> fin_cases j <;>
-      simp_all [shortThetaTrack, trackInterior] <;> aesop
+      simp_all [shortThetaTrack, interior] <;> aesop
   · intro i v hv
-    fin_cases i <;> simp_all [shortThetaTrack, trackInterior] <;> aesop
+    fin_cases i <;> simp_all [shortThetaTrack, interior] <;> aesop
   · intro v
     fin_cases v
     · exact Or.inl rfl
     · exact Or.inr (Or.inl rfl)
-    · exact Or.inr (Or.inr ⟨0, by simp [shortThetaTrack, trackInterior]⟩)
-    · exact Or.inr (Or.inr ⟨0, by simp [shortThetaTrack, trackInterior]⟩)
-    · exact Or.inr (Or.inr ⟨1, by simp [shortThetaTrack, trackInterior]⟩)
-    · exact Or.inr (Or.inr ⟨1, by simp [shortThetaTrack, trackInterior]⟩)
+    · exact Or.inr (Or.inr ⟨0, by simp [shortThetaTrack, interior]⟩)
+    · exact Or.inr (Or.inr ⟨0, by simp [shortThetaTrack, interior]⟩)
+    · exact Or.inr (Or.inr ⟨1, by simp [shortThetaTrack, interior]⟩)
+    · exact Or.inr (Or.inr ⟨1, by simp [shortThetaTrack, interior]⟩)
   · rw [shortTheta, SimpleGraph.edgeSet_fromEdgeSet]
     apply sdiff_eq_left.mpr
     rw [Set.disjoint_left]
@@ -509,7 +508,7 @@ private theorem mem_trackEdges_of_not_adj_incident_shortTheta {V : Type*}
       e = shortThetaEdge i₁ ∨ e = shortThetaEdge i₂)
     (a : V) (ha₁ : G.Adj a (w i₁)) (ha₂ : G.Adj a (w i₂))
     {e : Sym2 (Fin n)}
-    (he : e ∈ incidentEdges H (ρ v) \
+    (he : e ∈ H.incidenceSet (ρ v) \
         {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet, G.Adj a (↑(ψ ⟨e, he⟩) : V)}) :
     e ∈ trackEdges p := by
   rcases he with ⟨⟨heE, heInc⟩, heNot⟩
@@ -611,21 +610,21 @@ private theorem shortK4OvershadowedAppearance {V : Type*}
   have hbranchK4 :=
     isSubdivision_k4_of_thetaBranchExtension
       shortTheta 0 1 shortThetaTrack shortThetaDatum
-      2 5 (by simp [shortThetaTrack, trackInterior])
-      (by simp [shortThetaTrack, trackInterior]) H ρ p hext
+      2 5 (by simp [shortThetaTrack, interior])
+      (by simp [shortThetaTrack, interior]) H ρ p hext
   have hQlen3 : 3 ≤ Q.length := three_le_length_of_even_pathFrom hQ hy hQeven
-  have hpLength : trackLength p = Q.length := by simp only [trackLength]; omega
-  have hpOdd : Odd (trackLength p) := by
+  have hpLength : pathLength p = Q.length := by simp only [pathLength]; omega
+  have hpOdd : Odd (pathLength p) := by
     rw [Nat.odd_iff, hpLength]
     rw [Nat.even_iff] at hQeven
     simp only [pathLength] at hQeven
     omega
-  have hpLong : 3 ≤ trackLength p := by rw [hpLength]; exact hQlen3
+  have hpLong : 3 ≤ pathLength p := by rw [hpLength]; exact hQlen3
   have hpBranch : IsBranch H p := isBranch_of_shortThetaBranchExtension hext hbranchK4.1
   have hpar : ∀ i : Fin 3,
-      trackLength (shortThetaTrack i) % 2 = trackLength (shortThetaTrack 0) % 2 := by
+      pathLength (shortThetaTrack i) % 2 = pathLength (shortThetaTrack 0) % 2 := by
     intro i; fin_cases i <;> decide
-  have hpmod : (1 + trackLength p) % 2 = 2 % 2 := by
+  have hpmod : (1 + pathLength p) % 2 = 2 % 2 := by
     rw [hpLength]
     rw [Nat.even_iff] at hQeven
     simp only [pathLength] at hQeven

@@ -9,12 +9,11 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.TwoOddTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Splitting tracks of a subdivision at marked vertices
@@ -78,22 +77,10 @@ private theorem mem_drop_iff {l : List W} {m : ℕ} {w : W} :
     rw [List.getElem_drop]
     exact getElem_eq_of_index_eq l (by omega) _ _
 
-/-- A vertex lies in the interior of `l` exactly when it is `l[i]` for some `i` with `1 ≤ i` and `i
-+ 1 < l.length`. -/
-theorem mem_trackInterior_iff_exists_getElem {l : List W} {w : W} :
-    w ∈ trackInterior l ↔ ∃ (i : ℕ) (h : i < l.length), 1 ≤ i ∧ i + 1 < l.length ∧ l[i] = w := by
-  rw [mem_trackInterior_iff]
-  constructor
-  · rintro ⟨j, hj, rfl⟩
-    exact ⟨j + 1, by omega, by omega, by omega, rfl⟩
-  · rintro ⟨i, hi, h1, h2, rfl⟩
-    refine ⟨i - 1, by omega, ?_⟩
-    exact getElem_eq_of_index_eq l (by omega) _ _
-
 private theorem mem_interior_take_iff {l : List W} {m : ℕ} (hm : m ≤ l.length) {w : W} :
-    w ∈ trackInterior (l.take m) ↔
+    w ∈ interior (l.take m) ↔
       ∃ (i : ℕ) (h : i < l.length), 1 ≤ i ∧ i + 1 < m ∧ l[i] = w := by
-  rw [mem_trackInterior_iff_exists_getElem]
+  rw [mem_interior_iff_exists_getElem]
   simp only [List.length_take, min_eq_left hm]
   constructor
   · rintro ⟨i, hi, h1, h2, rfl⟩
@@ -102,9 +89,9 @@ private theorem mem_interior_take_iff {l : List W} {m : ℕ} (hm : m ≤ l.lengt
     exact ⟨i, by omega, h1, h2, List.getElem_take⟩
 
 private theorem mem_interior_drop_iff {l : List W} {m : ℕ} (hm : m ≤ l.length) {w : W} :
-    w ∈ trackInterior (l.drop m) ↔
+    w ∈ interior (l.drop m) ↔
       ∃ (i : ℕ) (h : i < l.length), m < i ∧ i + 1 < l.length ∧ l[i] = w := by
-  rw [mem_trackInterior_iff_exists_getElem]
+  rw [mem_interior_iff_exists_getElem]
   simp only [List.length_drop]
   constructor
   · rintro ⟨i, hi, h1, h2, rfl⟩
@@ -339,7 +326,7 @@ private theorem isTrackList_drop {H : SimpleGraph W} {l : List W} (hl : IsTrackL
 structure FullWitness (J : SimpleGraph U) (H : SimpleGraph W) (ι : U → W)
     (T : U → U → List W) : Prop extends SubdivWitness J H ι T where
   /-- every vertex of the host is an old vertex or an internal vertex of a track -/
-  cover : ∀ w : W, (∃ u : U, w = ι u) ∨ ∃ u v : U, J.Adj u v ∧ w ∈ trackInterior (T u v)
+  cover : ∀ w : W, (∃ u : U, w = ι u) ∨ ∃ u v : U, J.Adj u v ∧ w ∈ interior (T u v)
   /-- every edge of the host is an edge of a track -/
   edges : H.edgeSet = ⋃ (u : U) (v : U) (_ : J.Adj u v), trackEdges (T u v)
 
@@ -357,12 +344,6 @@ theorem isSubdivision_of_fullWitness {J : SimpleGraph U} {H : SimpleGraph W} {ι
 private theorem mem_trackEdges_iff {l : List W} {e : Sym2 W} :
     e ∈ trackEdges l ↔ ∃ (i : ℕ) (h : i + 1 < l.length), e = s(l[i]'(by omega), l[i + 1]'h) :=
   Iff.rfl
-
-/-- Every edge of a track of `H` is an edge of `H`. -/
-theorem trackEdges_subset_edgeSet {H : SimpleGraph W} {q : List W} (hq : IsTrackList H q) :
-    trackEdges q ⊆ H.edgeSet := by
-  rintro e ⟨i, hi, rfl⟩
-  exact hq.adj i hi
 
 /-! ### The two halves of a cut track -/
 
@@ -398,11 +379,11 @@ private theorem mem_post_iff (t : Fin k) {w : W} : w ∈ D.post t ↔
     ∃ (i : ℕ) (_ : i < (D.line t).length), D.pos t ≤ i ∧ (D.line t)[i] = w :=
   mem_drop_iff
 
-private theorem mem_line_interior_iff (t : Fin k) {w : W} : w ∈ trackInterior (D.line t) ↔
+private theorem mem_line_interior_iff (t : Fin k) {w : W} : w ∈ interior (D.line t) ↔
     ∃ (i : ℕ) (_ : i < (D.line t).length), 1 ≤ i ∧ i + 1 < (D.line t).length ∧
-      (D.line t)[i] = w := mem_trackInterior_iff_exists_getElem
+      (D.line t)[i] = w := mem_interior_iff_exists_getElem
 
-private theorem mem_pre_interior_iff (t : Fin k) {w : W} : w ∈ trackInterior (D.pre t) ↔
+private theorem mem_pre_interior_iff (t : Fin k) {w : W} : w ∈ interior (D.pre t) ↔
     ∃ (i : ℕ) (_ : i < (D.line t).length), 1 ≤ i ∧ i < D.pos t ∧ (D.line t)[i] = w := by
   have hp := D.pos_lt_line t
   simp only [SplitData.pre, mem_interior_take_iff (by omega : D.pos t + 1 ≤ (D.line t).length)]
@@ -410,13 +391,13 @@ private theorem mem_pre_interior_iff (t : Fin k) {w : W} : w ∈ trackInterior (
   · rintro ⟨i, hi, h1, h2, h3⟩; exact ⟨i, hi, h1, by omega, h3⟩
   · rintro ⟨i, hi, h1, h2, h3⟩; exact ⟨i, hi, h1, by omega, h3⟩
 
-private theorem mem_post_interior_iff (t : Fin k) {w : W} : w ∈ trackInterior (D.post t) ↔
+private theorem mem_post_interior_iff (t : Fin k) {w : W} : w ∈ interior (D.post t) ↔
     ∃ (i : ℕ) (_ : i < (D.line t).length), D.pos t < i ∧ i + 1 < (D.line t).length ∧
       (D.line t)[i] = w := by
   have hp := D.pos_lt_line t
   exact mem_interior_drop_iff (by omega : D.pos t ≤ (D.line t).length)
 
-private theorem mark_mem_line_interior (t : Fin k) : D.mark t ∈ trackInterior (D.line t) := by
+private theorem mark_mem_line_interior (t : Fin k) : D.mark t ∈ interior (D.line t) := by
   have hp := D.pos_lt_line t
   exact (mem_line_interior_iff D t).mpr ⟨D.pos t, by omega, D.pos_pos t, hp, rfl⟩
 
@@ -429,13 +410,13 @@ private theorem post_subset_line (t : Fin k) {w : W} (h : w ∈ D.post t) : w �
   exact List.getElem_mem hi
 
 private theorem pre_interior_subset_line_interior (t : Fin k) {w : W}
-    (h : w ∈ trackInterior (D.pre t)) : w ∈ trackInterior (D.line t) := by
+    (h : w ∈ interior (D.pre t)) : w ∈ interior (D.line t) := by
   obtain ⟨i, hi, h1, h2, rfl⟩ := (mem_pre_interior_iff D t).mp h
   have hp := D.pos_lt_line t
   exact (mem_line_interior_iff D t).mpr ⟨i, hi, h1, by omega, rfl⟩
 
 private theorem post_interior_subset_line_interior (t : Fin k) {w : W}
-    (h : w ∈ trackInterior (D.post t)) : w ∈ trackInterior (D.line t) := by
+    (h : w ∈ interior (D.post t)) : w ∈ interior (D.line t) := by
   obtain ⟨i, hi, h1, h2, rfl⟩ := (mem_post_interior_iff D t).mp h
   have hp := D.pos_pos t
   exact (mem_line_interior_iff D t).mpr ⟨i, hi, by omega, h2, rfl⟩
@@ -479,7 +460,7 @@ private theorem line_getLast (t : Fin k) :
     (by have := D.pos_lt_line t; omega)
 
 private theorem pre_interior_notMem_post (t : Fin k) {w : W}
-    (h : w ∈ trackInterior (D.pre t)) : w ∉ D.post t := by
+    (h : w ∈ interior (D.pre t)) : w ∉ D.post t := by
   intro hpost
   obtain ⟨i, hi, h1, h2, hw⟩ := (mem_pre_interior_iff D t).mp h
   obtain ⟨j, hj, h3, hw2⟩ := (mem_post_iff D t).mp hpost
@@ -487,21 +468,21 @@ private theorem pre_interior_notMem_post (t : Fin k) {w : W}
   omega
 
 private theorem post_interior_notMem_pre (t : Fin k) {w : W}
-    (h : w ∈ trackInterior (D.post t)) : w ∉ D.pre t := by
+    (h : w ∈ interior (D.post t)) : w ∉ D.pre t := by
   intro hpre
   obtain ⟨i, hi, h1, h2, hw⟩ := (mem_post_interior_iff D t).mp h
   obtain ⟨j, hj, h3, hw2⟩ := (mem_pre_iff D t).mp hpre
   have := line_index_inj hS D hi hj (hw.trans hw2.symm)
   omega
 
-private theorem mark_notMem_pre_interior (t : Fin k) : D.mark t ∉ trackInterior (D.pre t) := by
+private theorem mark_notMem_pre_interior (t : Fin k) : D.mark t ∉ interior (D.pre t) := by
   intro h
   obtain ⟨i, hi, h1, h2, hw⟩ := (mem_pre_interior_iff D t).mp h
   have hp := D.pos_lt_line t
   have := line_index_inj hS D hi (show D.pos t < (D.line t).length by omega) hw
   omega
 
-private theorem mark_notMem_post_interior (t : Fin k) : D.mark t ∉ trackInterior (D.post t) := by
+private theorem mark_notMem_post_interior (t : Fin k) : D.mark t ∉ interior (D.post t) := by
   intro h
   obtain ⟨i, hi, h1, h2, hw⟩ := (mem_post_interior_iff D t).mp h
   have hp := D.pos_lt_line t
@@ -538,18 +519,6 @@ end Split
 
 /-! ### Two- and three-vertex tracks -/
 
-/-- The only edge of the track `[a, b]` is `ab`. -/
-theorem trackEdges_pair {A : Type*} (a b : A) : trackEdges [a, b] = {s(a, b)} := by
-  ext e
-  rw [mem_trackEdges_iff]
-  constructor
-  · rintro ⟨i, hi, rfl⟩
-    simp only [List.length_cons, List.length_nil] at hi
-    obtain rfl : i = 0 := by omega
-    simp
-  · rintro rfl
-    exact ⟨0, by simp, by simp⟩
-
 private theorem trackEdges_triple {A : Type*} (a b c : A) :
     trackEdges [a, b, c] = {s(a, b), s(b, c)} := by
   ext e
@@ -564,19 +533,11 @@ private theorem trackEdges_triple {A : Type*} (a b c : A) :
     · exact ⟨0, by simp, by simp⟩
     · exact ⟨1, by simp, by simp⟩
 
-private theorem trackInterior_pair {A : Type*} (a b : A) : trackInterior [a, b] = [] := by
-  simp [trackInterior]
+private theorem interior_pair {A : Type*} (a b : A) : interior [a, b] = [] := by
+  simp [interior]
 
-private theorem trackInterior_triple {A : Type*} (a b c : A) : trackInterior [a, b, c] = [b] := by
-  simp [trackInterior]
-
-private theorem isTrackFrom_pair {A : Type*} {G : SimpleGraph A} {a b : A} (h : G.Adj a b) :
-    IsTrackFrom G [a, b] a b := by
-  refine ⟨⟨by simp, by simp [h.ne], ?_⟩, by simp, by simp⟩
-  intro i hi
-  simp only [List.length_cons, List.length_nil] at hi
-  obtain rfl : i = 0 := by omega
-  simpa using h
+private theorem interior_triple {A : Type*} (a b c : A) : interior [a, b, c] = [b] := by
+  simp [interior]
 
 private theorem isTrackFrom_triple {A : Type*} {G : SimpleGraph A} {a b c : A} (h1 : G.Adj a b)
     (h2 : G.Adj b c) (hac : a ≠ c) : IsTrackFrom G [a, b, c] a c := by
@@ -620,14 +581,14 @@ private theorem skelTracks_isTrackFrom {i j : U} (hij : J.Adj i j) :
       · exact Or.inl rfl
 
 private theorem mem_skelTracks_interior {i j : U} {y : U ⊕ Fin k}
-    (hy : y ∈ trackInterior (D.skelTracks i j)) :
+    (hy : y ∈ interior (D.skelTracks i j)) :
     ∃ t, y = Sum.inr t ∧ D.splitIdx s(i, j) = some t := by
   cases hc : D.splitIdx s(i, j) with
   | none =>
-    rw [D.skelTracks_of_none hc, trackInterior_pair] at hy
+    rw [D.skelTracks_of_none hc, interior_pair] at hy
     exact absurd hy (by simp)
   | some t =>
-    rw [D.skelTracks_of_some hc, trackInterior_triple] at hy
+    rw [D.skelTracks_of_some hc, interior_triple] at hy
     exact ⟨t, by simpa using hy, rfl⟩
 
 /-- The refined skeleton is a subdivision of `J`, with the old vertices as branch-vertices. -/
@@ -636,8 +597,8 @@ theorem fullWitness_skelTracks : FullWitness J D.graph Sum.inl D.skelTracks := b
     ?_, ?_⟩
   · intro i j hij
     cases hc : D.splitIdx s(i, j) with
-    | none => rw [D.skelTracks_of_none hc]; simp [trackLength]
-    | some t => rw [D.skelTracks_of_some hc]; simp [trackLength]
+    | none => rw [D.skelTracks_of_none hc]; simp [pathLength]
+    | some t => rw [D.skelTracks_of_some hc]; simp [pathLength]
   · intro i j hij
     have hsw : s(j, i) = s(i, j) := Sym2.eq_swap
     cases hc : D.splitIdx s(i, j) with
@@ -664,7 +625,7 @@ theorem fullWitness_skelTracks : FullWitness J D.graph Sum.inl D.skelTracks := b
   · rintro (i | t)
     · exact Or.inl ⟨i, rfl⟩
     · refine Or.inr ⟨D.fst t, D.snd t, D.adj t, ?_⟩
-      rw [D.skelTracks_of_some (splitIdx_self D t), trackInterior_triple]
+      rw [D.skelTracks_of_some (splitIdx_self D t), interior_triple]
       simp
   · ext e
     induction e using Sym2.ind with
@@ -712,10 +673,10 @@ private theorem mem_of_eq_or_reverse {L M : List W} (h : M = L ∨ M = L.reverse
   · exact List.mem_reverse
 
 private theorem interior_mem_of_eq_or_reverse {L M : List W} (h : M = L ∨ M = L.reverse) {w : W} :
-    w ∈ trackInterior M ↔ w ∈ trackInterior L := by
+    w ∈ interior M ↔ w ∈ interior L := by
   rcases h with rfl | rfl
   · exact Iff.rfl
-  · exact mem_trackInterior_reverse
+  · exact mem_interior_reverse
 
 private theorem half_subset_line {t : Fin k} {w : W} (h : w ∈ D.pre t ∨ w ∈ D.post t) :
     w ∈ D.line t := by
@@ -724,8 +685,8 @@ private theorem half_subset_line {t : Fin k} {w : W} (h : w ∈ D.pre t ∨ w �
   · exact post_subset_line D t h
 
 private theorem half_interior_subset_line_interior {t : Fin k} {w : W}
-    (h : w ∈ trackInterior (D.pre t) ∨ w ∈ trackInterior (D.post t)) :
-    w ∈ trackInterior (D.line t) := by
+    (h : w ∈ interior (D.pre t) ∨ w ∈ interior (D.post t)) :
+    w ∈ interior (D.line t) := by
   rcases h with h | h
   · exact pre_interior_subset_line_interior D t h
   · exact post_interior_subset_line_interior D t h
@@ -756,16 +717,16 @@ private theorem mark_notMem_range (t : Fin k) : D.mark t ∉ Set.range ι :=
 
 private theorem line_interior_notMem_unsplit {i j : U} (hij : J.Adj i j)
     (hns : ∀ t, s(i, j) ≠ s(D.fst t, D.snd t)) (t : Fin k) {w : W}
-    (hw : w ∈ trackInterior (D.line t)) : w ∉ T i j :=
+    (hw : w ∈ interior (D.line t)) : w ∉ T i j :=
   hS.disj _ _ i j (D.adj t) hij (fun h => hns t h.symm) w hw
 
 private theorem unsplit_interior_notMem_line {i j : U} (hij : J.Adj i j)
     (hns : ∀ t, s(i, j) ≠ s(D.fst t, D.snd t)) (t : Fin k) {w : W}
-    (hw : w ∈ trackInterior (T i j)) : w ∉ D.line t :=
+    (hw : w ∈ interior (T i j)) : w ∉ D.line t :=
   hS.disj i j _ _ hij (D.adj t) (hns t) w hw
 
 private theorem line_interior_notMem_line {a b : Fin k} (hab : a ≠ b) {w : W}
-    (hw : w ∈ trackInterior (D.line a)) : w ∉ D.line b :=
+    (hw : w ∈ interior (D.line a)) : w ∉ D.line b :=
   hS.disj _ _ _ _ (D.adj a) (D.adj b) (fun h => hab (D.edge_inj a b h)) w hw
 
 private theorem mark_injective : Function.Injective D.mark := by
@@ -773,7 +734,7 @@ private theorem mark_injective : Function.Injective D.mark := by
   by_contra hne
   refine line_interior_notMem_line hS D hne (mark_mem_line_interior D a) ?_
   rw [hab]
-  exact mem_track_of_mem_trackInterior
+  exact interior_subset
     (mark_mem_line_interior D b)
 
 private theorem emb_injective : Function.Injective (D.emb ι) := by
@@ -809,25 +770,25 @@ private theorem sym2_inl_eq {i j i' j' : U} (h : s(i, j) = s(i', j')) :
   · exact Sym2.eq_swap
 
 private theorem tracks_len (y z : U ⊕ Fin k) (h : D.graph.Adj y z) :
-    1 ≤ trackLength (D.tracks y z) := by
+    1 ≤ pathLength (D.tracks y z) := by
   have hpp := D.pos_pos
   match y, z, h with
   | Sum.inl i, Sum.inl j, h => exact hS.len i j h.1
   | Sum.inl i, Sum.inr t, h =>
     rcases h with rfl | rfl
     · rw [D.tracks_fst_mark t]
-      simp only [trackLength, pre_length D t]
+      simp only [pathLength, pre_length D t]
       have := hpp t; omega
     · rw [D.tracks_snd_mark t (D.adj t).ne']
-      simp only [trackLength, List.length_reverse, post_length D t]
+      simp only [pathLength, List.length_reverse, post_length D t]
       have := D.pos_lt_line t; omega
   | Sum.inr t, Sum.inl i, h =>
     rcases h with rfl | rfl
     · rw [D.tracks_mark_fst t]
-      simp only [trackLength, List.length_reverse, pre_length D t]
+      simp only [pathLength, List.length_reverse, pre_length D t]
       have := hpp t; omega
     · rw [D.tracks_mark_snd t (D.adj t).ne']
-      simp only [trackLength, post_length D t]
+      simp only [pathLength, post_length D t]
       have := D.pos_lt_line t; omega
   | Sum.inr t, Sum.inr t', h => exact absurd h (D.graph_not_adj_inr_inr)
 
@@ -847,7 +808,7 @@ private theorem tracks_rev (y z : U ⊕ Fin k) (h : D.graph.Adj y z) :
   | Sum.inr t, Sum.inr t', h => exact absurd h (D.graph_not_adj_inr_inr)
 
 private theorem tracks_disj (y z y' z' : U ⊕ Fin k) (h : D.graph.Adj y z) (h' : D.graph.Adj y' z')
-    (hne : s(y, z) ≠ s(y', z')) (w : W) (hw : w ∈ trackInterior (D.tracks y z)) :
+    (hne : s(y, z) ≠ s(y', z')) (w : W) (hw : w ∈ interior (D.tracks y z)) :
     w ∉ D.tracks y' z' := by
   intro hmem
   rcases tracks_classify D h with ⟨i, j, hij, hns, hs, ht⟩ | ⟨t, hs, ht⟩ | ⟨t, hs, ht⟩ <;>
@@ -908,10 +869,10 @@ private theorem tracks_disj (y z y' z' : U ⊕ Fin k) (h : D.graph.Adj y z) (h' 
         (half_subset_line D (Or.inr ((mem_of_eq_or_reverse ht').mp hmem)))
 
 private theorem tracks_new (y z : U ⊕ Fin k) (h : D.graph.Adj y z) (w : W)
-    (hw : w ∈ trackInterior (D.tracks y z)) : w ∉ Set.range (D.emb ι) := by
+    (hw : w ∈ interior (D.tracks y z)) : w ∉ Set.range (D.emb ι) := by
   rintro ⟨x, hx⟩
   have hmarkmem : ∀ a : Fin k, D.mark a ∈ D.line a := fun a =>
-    mem_track_of_mem_trackInterior
+    interior_subset
       (mark_mem_line_interior D a)
   rcases tracks_classify D h with ⟨i, j, hij, hns, hs, ht⟩ | ⟨t, hs, ht⟩ | ⟨t, hs, ht⟩
   · rw [ht] at hw
@@ -919,7 +880,7 @@ private theorem tracks_new (y z : U ⊕ Fin k) (h : D.graph.Adj y z) (w : W)
     | Sum.inl i', hx => exact hS.new i j hij w hw ⟨i', hx⟩
     | Sum.inr a, hx =>
       exact unsplit_interior_notMem_line hS D hij hns a hw (hx ▸ hmarkmem a)
-  · have hw' : w ∈ trackInterior (D.line t) :=
+  · have hw' : w ∈ interior (D.line t) :=
       half_interior_subset_line_interior D (Or.inl ((interior_mem_of_eq_or_reverse ht).mp hw))
     match x, hx with
     | Sum.inl i', hx => exact hS.new _ _ (D.adj t) w hw' ⟨i', hx⟩
@@ -931,7 +892,7 @@ private theorem tracks_new (y z : U ⊕ Fin k) (h : D.graph.Adj y z) (w : W)
         rw [hx']
         exact (interior_mem_of_eq_or_reverse ht).mp hw
       · exact line_interior_notMem_line hS D (fun hq => hat hq.symm) hw' (hx ▸ hmarkmem a)
-  · have hw' : w ∈ trackInterior (D.line t) :=
+  · have hw' : w ∈ interior (D.line t) :=
       half_interior_subset_line_interior D (Or.inr ((interior_mem_of_eq_or_reverse ht).mp hw))
     match x, hx with
     | Sum.inl i', hx => exact hS.new _ _ (D.adj t) w hw' ⟨i', hx⟩
@@ -945,11 +906,11 @@ private theorem tracks_new (y z : U ⊕ Fin k) (h : D.graph.Adj y z) (w : W)
       · exact line_interior_notMem_line hS D (fun hq => hat hq.symm) hw' (hx ▸ hmarkmem a)
 
 private theorem split_edge_interior {i j : U} {t : Fin k} (h : s(i, j) = s(D.fst t, D.snd t))
-    {w : W} (hw : w ∈ trackInterior (T i j)) : w ∈ trackInterior (D.line t) := by
+    {w : W} (hw : w ∈ interior (T i j)) : w ∈ interior (D.line t) := by
   rcases Sym2.eq_iff.mp h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   · exact hw
   · rw [hS.rev _ _ (D.adj t)] at hw
-    exact mem_trackInterior_reverse.mp hw
+    exact mem_interior_reverse.mp hw
 
 private theorem split_edge_edges {i j : U} {t : Fin k} (h : s(i, j) = s(D.fst t, D.snd t)) :
     trackEdges (T i j) ⊆ trackEdges (D.line t) := by
@@ -959,14 +920,14 @@ private theorem split_edge_edges {i j : U} {t : Fin k} (h : s(i, j) = s(D.fst t,
     exact subset_rfl
 
 private theorem tracks_cover (w : W) : (∃ y, w = D.emb ι y) ∨
-    ∃ y z, D.graph.Adj y z ∧ w ∈ trackInterior (D.tracks y z) := by
+    ∃ y z, D.graph.Adj y z ∧ w ∈ interior (D.tracks y z) := by
   rcases hS.cover w with ⟨i, rfl⟩ | ⟨i, j, hij, hw⟩
   · exact Or.inl ⟨Sum.inl i, rfl⟩
   · by_cases hns : ∀ t, s(i, j) ≠ s(D.fst t, D.snd t)
     · exact Or.inr ⟨Sum.inl i, Sum.inl j, ⟨hij, hns⟩, hw⟩
     · push Not at hns
       obtain ⟨t, ht⟩ := hns
-      have hw' : w ∈ trackInterior (D.line t) := split_edge_interior hS D ht hw
+      have hw' : w ∈ interior (D.line t) := split_edge_interior hS D ht hw
       obtain ⟨m, hm, h1, h2, hmw⟩ := (mem_line_interior_iff D t).mp hw'
       rcases lt_trichotomy m (D.pos t) with hlt | heq | hgt
       · refine Or.inr ⟨Sum.inl (D.fst t), Sum.inr t, Or.inl rfl, ?_⟩

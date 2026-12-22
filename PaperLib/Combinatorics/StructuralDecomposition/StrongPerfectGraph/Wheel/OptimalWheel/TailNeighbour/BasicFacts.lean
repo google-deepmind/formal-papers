@@ -14,7 +14,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.O
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import Mathlib.Algebra.Order.Ring.Star
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Basic facts in the tail setting
@@ -66,7 +65,7 @@ private theorem anticonnected_wheelSystemX_prefix
       intro _
       rw [wheelSystemX_zero]
       intro a b
-      exact (Subtype.ext (a.2.trans b.2.symm) ▸ SimpleGraph.Reachable.refl a)
+      exact (Subtype.ext (a.property.trans b.property.symm) ▸ SimpleGraph.Reachable.refl a)
   | succ k ih =>
       intro hk
       have hanti : AnticonnectedSet G (wheelSystemX x k) := ih (by omega)
@@ -137,10 +136,10 @@ private theorem wheel_system_set_facts {V : Type*} {G : SimpleGraph V}
     VertexComplete G z (X ∪ {q}) ∧ VertexComplete G z (Y ∪ {y}) ∧
     G.IsCompleteBetween X Y ∧ VertexComplete G y X ∧ Disjoint A Y := by
   classical
-  have hw : IsWheel G C Y := tail_isWheel hT
-  have hC : IsHoleList G C := wheel_isHoleList hw
-  have hlen5 : 5 ≤ C.length := by have := wheel_six_le_length hw; omega
-  have hzC : z ∈ C := tail_mem_rim hT
+  have hw : IsWheel G C Y := IsTail.isWheel hT
+  have hC : IsHoleList G C := IsWheel.isHoleList hw
+  have hlen5 : 5 ≤ C.length := by have := IsWheel.six_le_length hw; omega
+  have hzC : z ∈ C := IsTail.mem hT
   have hnb := tail_rimNeighbours hT
   obtain ⟨-, -, hc1⟩ := tail_complete_triple hT
   obtain ⟨y', R', hTeq0, -, -, -, hy1', -, -, -, -, -, -, -⟩ := tail_snd_spec hT

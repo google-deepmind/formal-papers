@@ -9,9 +9,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.RightSequence.RightSequenceFacts
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Trajectory.TrajectoryAntipath
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -199,7 +199,7 @@ private theorem stepConnected_adjoin_complete_pair (hS : StepConnected G A C B)
     StepConnected G (A ∪ {u}) C (B ∪ {v}) := by
   obtain ⟨hdAB, hdAC, hdBC⟩ := hS.disjoint
   obtain ⟨a₀, ha₀A⟩ := hS.nonempty.1
-  obtain ⟨b₀, hb₀B, ha₀b₀⟩ := exists_right_nonneighbor hS ha₀A
+  obtain ⟨b₀, hb₀B, ha₀b₀⟩ := exists_nonneighbour_in_B hS ha₀A
   have hdefStep := mkStep hS hu hv huAB hvAB huvne huvadj ha₀A hb₀B ha₀b₀
   refine ⟨⟨?_, ?_, ?_⟩, ⟨⟨u, Or.inr rfl⟩, ⟨v, Or.inr rfl⟩⟩, ?_, ?_, ?_⟩
   · refine Set.disjoint_left.mpr ?_
@@ -247,14 +247,14 @@ private theorem stepConnected_adjoin_complete_pair (hS : StepConnected G A C B)
         have hzAu : z ∈ A ∪ {u} := hXY ▸ Or.inr hzY
         have hzA : z ∈ A := hzAu.resolve_right fun h =>
           Set.disjoint_left.mp hXYdis huX ((Set.mem_singleton_iff.mp h) ▸ hzY)
-        obtain ⟨c, hcB, hzc⟩ := exists_right_nonneighbor hS hzA
+        obtain ⟨c, hcB, hzc⟩ := exists_nonneighbour_in_B hS hzA
         exact ⟨u, [u, c], c, z, [z, v], v,
           mkStep hS hu hv huAB hvAB huvne huvadj hzA hcB hzc, Or.inl huX, Or.inl hzY⟩
       · obtain ⟨z, hzX⟩ := hX
         have hzAu : z ∈ A ∪ {u} := hXY ▸ Or.inl hzX
         have hzA : z ∈ A := hzAu.resolve_right fun h =>
           Set.disjoint_right.mp hXYdis huY ((Set.mem_singleton_iff.mp h) ▸ hzX)
-        obtain ⟨c, hcB, hzc⟩ := exists_right_nonneighbor hS hzA
+        obtain ⟨c, hcB, hzc⟩ := exists_nonneighbour_in_B hS hzA
         exact ⟨z, [z, v], v, u, [u, c], c,
           step_symm (mkStep hS hu hv huAB hvAB huvne huvadj hzA hcB hzc),
           Or.inl hzX, Or.inl huY⟩
@@ -588,7 +588,7 @@ theorem staircase_compl_adjoin_pair {a last : V} {w : List V}
   set T : List V := a :: w
   have hT : IsPathFrom Gᶜ T a last := hanti
   have haT : a ∈ T := List.mem_cons_self ..
-  have hlastT : last ∈ T := mem_of_getLast?_eq_some hT.2.2
+  have hlastT : last ∈ T := List.mem_of_mem_getLast? hT.2.2
   have halast : a ≠ last := isPathFrom_ends_ne hT (by omega)
   have hToutOld : ∀ z ∈ T, z ∉ A ∪ B := by
     intro z hz hzAB

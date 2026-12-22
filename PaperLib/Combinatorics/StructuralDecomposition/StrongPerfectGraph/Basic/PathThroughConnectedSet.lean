@@ -100,7 +100,7 @@ theorem connectedSet_interior {p : List V} {u v : V} (hp : IsPathFrom G p u v) :
       (isPathFrom_interior hp.1 h3).1
   · intro a b
     exfalso
-    have hmem : (a : V) ∈ interior p := a.2
+    have hmem : (a : V) ∈ interior p := a.property
     have h1 : 0 < (interior p).length := List.length_pos_of_mem hmem
     have h2 : (interior p).length = p.length - 2 := length_interior p
     omega

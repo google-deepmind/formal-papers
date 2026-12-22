@@ -12,7 +12,6 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.BalancedFromSkew
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The vertices outside a complete pair
@@ -47,7 +46,7 @@ private theorem walk_stays {V : Type*} {H : SimpleGraph V} {D E : Set V}
   revert hx
   induction p with
   | nil => exact fun h => h
-  | @cons a b _ hab _ ih => exact fun ha => ih (hclosed _ ha _ b.2 hab)
+  | @cons a b _ hab _ ih => exact fun ha => ih (hclosed _ ha _ b.property hab)
 
 /-- A subset of `S ∪ T` meeting both sides of a complete pair `(S, T)` is not anticonnected. -/
 private theorem not_anticonnected_of_meets {V : Type*} {G : SimpleGraph V} {S T D : Set V}
@@ -90,8 +89,8 @@ private theorem anticonn_pair {V : Type*} {G : SimpleGraph V} {x y : V}
       ⟨by rw [ha, hb]; exact hxy, by rw [ha, hb]; exact hnadj⟩
     exact SimpleGraph.Adj.reachable hadj
   intro u v
-  have hu : (u : V) = x ∨ (u : V) = y := u.2
-  have hv : (v : V) = x ∨ (v : V) = y := v.2
+  have hu : (u : V) = x ∨ (u : V) = y := u.property
+  have hv : (v : V) = x ∨ (v : V) = y := v.property
   rcases hu with hu | hu <;> rcases hv with hv | hv
   · have huv : u = v := Subtype.ext (hu.trans hv.symm)
     rw [huv]

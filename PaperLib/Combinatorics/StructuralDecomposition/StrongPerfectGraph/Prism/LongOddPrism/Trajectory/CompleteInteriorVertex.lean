@@ -253,7 +253,7 @@ private theorem first_complete_index_eq_two [Finite V]
   have hlastw : last ∈ w := by
     have h := hanti.2.2
     rw [List.getLast?_cons_of_ne_nil hwne] at h
-    exact mem_of_getLast?_eq_some h
+    exact List.mem_of_mem_getLast? h
   have hRpos : 0 < R.length := path_length_pos hR.isPathFrom.1
   have hR0 : R[0]'hRpos = a := getElem_zero_of_head? hR.isPathFrom.2.1 hRpos
   have hRnodup : R.Nodup := hR.isPathFrom.1.nodup
@@ -412,7 +412,7 @@ theorem false_of_complete_vertex_off_right_end [Finite V]
   have hlastw : last ∈ w := by
     have h := hanti.2.2
     rw [List.getLast?_cons_of_ne_nil hwne] at h
-    exact mem_of_getLast?_eq_some h
+    exact List.mem_of_mem_getLast? h
   have hw3 : 3 ≤ w.length := by obtain ⟨k, hk⟩ := hodd; omega
   have hRpos : 0 < R.length := path_length_pos hR.isPathFrom.1
   have hR0 : R[0]'hRpos = a := getElem_zero_of_head? hR.isPathFrom.2.1 hRpos

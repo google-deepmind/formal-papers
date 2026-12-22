@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 
@@ -46,25 +47,25 @@ theorem reverse_extension (hext : IsBranchExtension Θ z z' H ρ p) :
   refine ⟨hρ, hhom, isTrackFrom_reverse hp, by
     simpa using hp2, ?_, ?_, ?_⟩
   · intro v hv
-    rw [trackInterior_reverse, List.mem_reverse] at hv
+    rw [interior_reverse, List.mem_reverse] at hv
     exact hint v hv
   · intro v
     rcases hcover v with h | h
     · exact Or.inl h
     · exact Or.inr (by
-        rw [trackInterior_reverse, List.mem_reverse]
+        rw [interior_reverse, List.mem_reverse]
         exact h)
   · rw [hedges, trackEdges_reverse]
 
 /-- An internal vertex of the new track has exactly the two track neighbours, so it is not a
 branch-vertex of `H`. -/
 theorem interior_not_branchVertex (hext : IsBranchExtension Θ z z' H ρ p) :
-    ∀ v ∈ trackInterior p, v ∉ branchVertices H := by
+    ∀ v ∈ interior p, v ∉ branchVertices H := by
   classical
   obtain ⟨hρ, hhom, hp, hp2, hint, hcover, hedges⟩ := hext
   intro v hv hbv
   have hvr : v ∉ Set.range ρ := hint v hv
-  obtain ⟨j, hj, hjv⟩ := (mem_trackInterior_iff p v).mp hv
+  obtain ⟨j, hj, hjv⟩ := (mem_interior_iff_exists_getElem_succ p v).mp hv
   have hnd : p.Nodup := hp.1.2.1
   have hsub : H.neighborSet v ⊆
       ({p[j]'(by omega), p[j + 2]'(by omega)} : Set (Fin m')) := by
@@ -104,8 +105,8 @@ theorem end_mem_branchVertices (hext : IsBranchExtension Θ z z' H ρ p)
   have hadj1 : H.Adj (ρ z) (p[1]'(by omega)) := by
     have h := hp.1.2.2 0 (by omega)
     rwa [h0] at h
-  have hint1 : p[1]'(by omega) ∈ trackInterior p := by
-    have := mem_trackInterior_getElem p 0 (by omega)
+  have hint1 : p[1]'(by omega) ∈ interior p := by
+    have := getElem_succ_mem_interior p 0 (by omega)
     simpa using this
   have hnr : p[1]'(by omega) ∉ Set.range ρ := hint _ hint1
   have hne1 : ρ c ≠ p[1]'(by omega) := fun h => hnr ⟨c, h⟩
@@ -128,7 +129,7 @@ theorem end_mem_branchVertices (hext : IsBranchExtension Θ z z' H ρ p)
 bipartite. This is the odd counterpart of `bipartite_of_even_extension`. -/
 theorem bipartite_of_odd_extension (col : Θ.Coloring (Fin 2))
     (hz : col z = 0) (hz' : col z' = 1)
-    (hext : IsBranchExtension Θ z z' H ρ p) (hodd : Odd (trackLength p)) :
+    (hext : IsBranchExtension Θ z z' H ρ p) (hodd : Odd (pathLength p)) :
     H.IsBipartite := by
   classical
   obtain ⟨hρ, hhom, hp, hplen, hint, hcover, hedges⟩ := hext
@@ -153,8 +154,8 @@ theorem bipartite_of_odd_extension (col : Θ.Coloring (Fin 2))
         by_contra h
         have hi0 : 0 < i := by omega
         have hiL : i + 1 < p.length := by omega
-        have hiI : p[i] ∈ trackInterior p := by
-          apply (mem_trackInterior_iff p _).mpr
+        have hiI : p[i] ∈ interior p := by
+          apply (mem_interior_iff_exists_getElem_succ p _).mpr
           refine ⟨i - 1, by omega, ?_⟩
           exact getElem_eq_of_index_eq p (by omega) _ _
         exact hint _ hiI ⟨u, hu⟩
@@ -165,7 +166,7 @@ theorem bipartite_of_odd_extension (col : Θ.Coloring (Fin 2))
         apply Fin.ext
         have hmod : (p.length - 1) % 2 = 1 := by
           have := Nat.odd_iff.mp hodd
-          simpa only [trackLength] using this
+          simpa only [pathLength] using this
         exact hmod.symm
     · dsimp only [color]
       rw [dite_eq_right hr, hp.1.2.1.idxOf_getElem i hi]

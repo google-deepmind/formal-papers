@@ -10,14 +10,12 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import Mathlib.Data.Fin.VecNotation
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.RungReplacementHoles
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.RungReplacementLinkage
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.SingleVertexAttachments
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.RungParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Symmetry
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Major vertices after rung replacement
@@ -96,7 +94,7 @@ private theorem oriented_contradiction {G : SimpleGraph V} (hG : IsBerge G)
     apply no_neighbor_before_end hG hnew hlen1' hy' hy1 hy2
     rcases hbottom with hb1 | hb2
     · exact Or.inr hb1
-    · exact Or.inl ⟨b 2, mem_of_getLast?_eq_some h'.isPathFrom₃.getLast?_eq, hb2⟩
+    · exact Or.inl ⟨b 2, List.mem_of_mem_getLast? h'.isPathFrom₃.getLast?_eq, hb2⟩
   -- Otherwise y-a₂-a₁′-P₁′-b₁-y is an odd hole.
   have hnotb0 : ¬ G.Adj y (b 0) := by
     intro hyb0

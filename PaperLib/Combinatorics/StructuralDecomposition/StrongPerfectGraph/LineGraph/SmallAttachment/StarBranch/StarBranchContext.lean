@@ -64,12 +64,12 @@ theorem image_mem_iff {S : Set (Sym2 (Fin n))} {e : Sym2 (Fin n)}
 /-- The image of a set of edges lies in the appearance. -/
 theorem image_subset {S : Set (Sym2 (Fin n))} : edgeImage φ S ⊆ K := by
   rintro x ⟨e, he, _, rfl⟩
-  exact (φ ⟨e, he⟩).2
+  exact (φ ⟨e, he⟩).property
 
 /-- Every vertex of the appearance is the image of an edge of `H`. -/
 theorem exists_edge {x : V} (hx : x ∈ K) :
     ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet), x = (φ ⟨e, he⟩ : V) := by
-  refine ⟨(φ.symm ⟨x, hx⟩).1, (φ.symm ⟨x, hx⟩).2, ?_⟩
+  refine ⟨(φ.symm ⟨x, hx⟩).val, (φ.symm ⟨x, hx⟩).property, ?_⟩
   exact (congrArg Subtype.val (φ.apply_symm_apply ⟨x, hx⟩)).symm
 
 /-- If the attachments of `A`, read as edges, lie in `S`, then the attachments of `A` lie in the
@@ -127,14 +127,14 @@ theorem StarBranchContext.ends_ne : p₁ ≠ p₂ :=
 
 private theorem first_mem : p₁ ∈ F := by
   rw [← StarBranchContext.vertexSet_eq h]
-  exact mem_of_head?_eq_some (StarBranchContext.isPathFrom_ends h).2.1
+  exact List.mem_of_mem_head? (StarBranchContext.isPathFrom_ends h).2.1
 
 private theorem last_mem : p₂ ∈ F := by
   rw [← StarBranchContext.vertexSet_eq h]
-  exact mem_of_getLast?_eq_some (StarBranchContext.isPathFrom_ends h).2.2
+  exact List.mem_of_mem_getLast? (StarBranchContext.isPathFrom_ends h).2.2
 
 /-- The set `N d` is the image of the edges of `H` at `d`. -/
-theorem StarBranchContext.star_eq (d : Fin n) : N d = edgeImage φ (incidentEdges H d) :=
+theorem StarBranchContext.star_eq (d : Fin n) : N d = edgeImage φ (H.incidenceSet d) :=
   h.ready.star_eq d
 
 /-- The set `N d` lies in the appearance. -/

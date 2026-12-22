@@ -12,7 +12,6 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.NonadjacentEnds.NoReflection
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # No hat in the closing step
@@ -78,7 +77,7 @@ theorem false_of_hat_catching_triangle [Finite V] {G : SimpleGraph V} (hG : InF7
       · exact he ▸ ⟨s, hsB, hps⟩
       · exact he ▸ hYattach h hhY
   have hnoR := not_exists_reflection_of_hole hG.1 hC
-    (by rw [holeLength]; omega) hzC hpC hsC hzp.ne
+    (by omega) hzC hpC hsC hzp.ne
     (hBdisj s hsB).1.symm hps.ne hpunique (y := h)
   have hcontact := adj_unique_neighbour_of_catches hG hcatch
     hzuniq hpunique hys hnoR

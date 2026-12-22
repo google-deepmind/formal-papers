@@ -12,7 +12,6 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.ThreeTracksPrism
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.RungBranch
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -39,10 +38,10 @@ namespace PaperLib.PerfectGraph
 variable {V W : Type*}
 
 /-- An internal vertex of a repetition-free list sits at a position strictly between the two
-extreme positions.  This is `PathBasics.exists_getElem_of_mem_interior` for tracks, where only
+extreme positions.  This is `exists_getElem_of_mem_interior` for tracks, where only
 `Nodup` is available. -/
-private theorem exists_getElem_of_mem_trackInterior {t : List W} (hnd : t.Nodup) {x : W}
-    (hx : x ∈ trackInterior t) :
+private theorem exists_getElem_of_mem_interior_of_nodup {t : List W} (hnd : t.Nodup) {x : W}
+    (hx : x ∈ interior t) :
     ∃ (k : ℕ) (hk : k < t.length), 1 ≤ k ∧ k + 2 ≤ t.length ∧ t[k]'hk = x := by
   have hx' : x ∈ interior t := hx
   rw [mem_interior_iff hnd] at hx'
@@ -62,11 +61,11 @@ private theorem exists_getElem_of_mem_trackInterior {t : List W} (hnd : t.Nodup)
     exact congrArg some hkx
 
 /-- **Every edge of `H` at an internal vertex of a branch is an edge of that branch.** -/
-private theorem incident_mem_trackEdges_of_mem_trackInterior [Finite W] {H : SimpleGraph W}
-    {t : List W} (ht : IsBranch H t) {v : W} (hv : v ∈ trackInterior t)
+private theorem incident_mem_trackEdges_of_mem_interior [Finite W] {H : SimpleGraph W}
+    {t : List W} (ht : IsBranch H t) {v : W} (hv : v ∈ interior t)
     {e : Sym2 W} (he : e ∈ H.edgeSet) (hve : v ∈ e) : e ∈ trackEdges t := by
   classical
-  obtain ⟨k, hk, hk1, hk2, hkv⟩ := exists_getElem_of_mem_trackInterior ht.1.2.1 hv
+  obtain ⟨k, hk, hk1, hk2, hkv⟩ := exists_getElem_of_mem_interior_of_nodup ht.1.2.1 hv
   have hk1' : k - 1 + 1 < t.length := by omega
   have hk2' : k + 1 < t.length := by omega
   have hidx : k - 1 + 1 = k := by omega
@@ -115,8 +114,8 @@ private theorem incident_mem_trackEdges_of_mem_trackInterior [Finite W] {H : Sim
 private theorem exists_edge_of_mem_K {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V}
     (φ : H.lineGraph ≃g G.induce K) {y : V} (hy : y ∈ K) :
     ∃ (f : Sym2 W) (hf : f ∈ H.edgeSet), y = (↑(φ ⟨f, hf⟩) : V) := by
-  refine ⟨(φ.symm ⟨y, hy⟩ : H.edgeSet).1, (φ.symm ⟨y, hy⟩ : H.edgeSet).2, ?_⟩
-  have : (⟨(φ.symm ⟨y, hy⟩ : H.edgeSet).1, (φ.symm ⟨y, hy⟩ : H.edgeSet).2⟩ : H.edgeSet)
+  refine ⟨(φ.symm ⟨y, hy⟩ : H.edgeSet).val, (φ.symm ⟨y, hy⟩ : H.edgeSet).property, ?_⟩
+  have : (⟨(φ.symm ⟨y, hy⟩ : H.edgeSet).val, (φ.symm ⟨y, hy⟩ : H.edgeSet).property⟩ : H.edgeSet)
       = φ.symm ⟨y, hy⟩ := rfl
   rw [this]
   simp
@@ -156,8 +155,8 @@ theorem rung_boundary [Finite W] {G : SimpleGraph V} {H : SimpleGraph W} {K : Se
       rcases Sym2.mem_iff.mp this with rfl | rfl
       · exact List.getElem_mem _
       · exact List.getElem_mem _
-    have hznotint : z ∉ trackInterior t := fun hcon =>
-      hfnot (incident_mem_trackEdges_of_mem_trackInterior ht hcon hf hzf)
+    have hznotint : z ∉ interior t := fun hcon =>
+      hfnot (incident_mem_trackEdges_of_mem_interior ht hcon hf hzf)
     have hzend : z = b₁ ∨ z = b₂ := by
       by_contra hcon
       push Not at hcon

@@ -21,7 +21,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGra
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.Loose
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.NotLoose
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # No major vertices for a maximal strip system
@@ -95,7 +94,7 @@ private theorem exists_mem_strip_not_mem_X {V U : Type*} {G : SimpleGraph V} {J 
     · exact hz₁.2 (by simpa [heq₁] using ⟨hz₁.1, hzS⟩)
     · have hzN₂ : z ∈ N b₂ := hz₂.1.1
       have hzSrev : z ∈ S b₂ b₁ := by
-        rw [← strip_symm hstrip hb₁b₂]
+        rw [← IsJStripSystem.symm hstrip _ _ hb₁b₂]
         exact hzS
       exact hz₂.1.2 (by simpa [heq₂] using ⟨hzN₂, hzSrev⟩)
   · obtain ⟨z, hzS, hzX⟩ := Set.not_subset.mp hcentralX
@@ -268,7 +267,7 @@ private theorem not_local_of_mem_strip_of_not_mem_strip {V U : Type*} {G : Simpl
         exact ha12 (Or.inr ⟨haFirst, fun h => ha12 (Or.inl h)⟩)
       have haC : a ∈ stripSystemNuv S N b₂ b₁ := by
         refine ⟨haN₂, ?_⟩
-        rw [← strip_symm hstrip hb₁b₂]
+        rw [← IsJStripSystem.symm hstrip _ _ hb₁b₂]
         exact haS
       have heq : e₂ = b₁ :=
         eq_of_mem_stripSystemNuv
@@ -281,7 +280,7 @@ private theorem not_local_of_mem_strip_of_not_mem_strip {V U : Type*} {G : Simpl
         exact hb12 (Or.inr ⟨hbFirst, fun h => hb12 (Or.inl h)⟩)
       exact hbS (by
         have hmem : b ∈ S b₂ b₁ := by simpa [heq] using hbE.2
-        rw [strip_symm hstrip hb₁b₂]
+        rw [IsJStripSystem.symm hstrip _ _ hb₁b₂]
         exact hmem)
   · have haCD : a ∈ S c d := hcdsub (by simp)
     have hbCD : b ∈ S c d := hcdsub (by simp)
@@ -345,7 +344,7 @@ private theorem not_adj_path_ends {V U : Type*} {G : SimpleGraph V} {J : SimpleG
     have hset : S b₁ b₂ = S c' d' := by
       rcases Sym2.eq_iff.mp heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       · rfl
-      · exact strip_symm hstrip hb₁b₂
+      · exact IsJStripSystem.symm hstrip _ _ hb₁b₂
     apply hbS.2
     rw [hset]
     exact hbStrip
@@ -545,7 +544,7 @@ theorem majorForStripSystem_eq_empty
   classical
   let Y : Set V := {y : V | MajorForStripSystem G J S N y}
   by_contra hYempty
-  obtain ⟨y₀, hy₀Y⟩ := Set.nonempty_iff_ne_empty.mpr hYempty
+  obtain ⟨y₀, hy₀Y⟩ := Set.ne_empty_iff_nonempty.mp hYempty
   obtain ⟨Y', hY'comp, hy₀Y'⟩ := exists_isComponent_mem Gᶜ Y hy₀Y
   have hsat := hsaturates (⟨y₀, hy₀Y⟩ : Y.Nonempty) Y' hY'comp
   let X : Set V := {x : V | VertexComplete G x Y'}
@@ -594,9 +593,9 @@ theorem majorForStripSystem_eq_empty
     exists_clean_path (A := S b₁ b₂) (B := VSN \ S b₁ b₂)
       hDconn huD huS hvD ⟨hvVSN, hvCentral⟩
       (Set.disjoint_sdiff_right : Disjoint (S b₁ b₂) (VSN \ S b₁ b₂))
-  have ha12 : a ∉ X₁ ∪ X₂ := fun h => hPD a (mem_of_head?_eq_some hP.head?_eq)
+  have ha12 : a ∉ X₁ ∪ X₂ := fun h => hPD a (List.mem_of_mem_head? hP.head?_eq)
     (h.elim (fun h1 => Or.inl (Or.inr h1)) Or.inr)
-  have hb12 : b ∉ X₁ ∪ X₂ := fun h => hPD b (mem_of_getLast?_eq_some hP.getLast?_eq)
+  have hb12 : b ∉ X₁ ∪ X₂ := fun h => hPD b (List.mem_of_mem_getLast? hP.getLast?_eq)
     (h.elim (fun h1 => Or.inl (Or.inr h1)) Or.inr)
   have hpairNotLocal := hnotLocalPair a haS b hbS.1 hbS.2 ha12 hb12
   have hab : a ≠ b := fun h => hbS.2 (h ▸ haS)

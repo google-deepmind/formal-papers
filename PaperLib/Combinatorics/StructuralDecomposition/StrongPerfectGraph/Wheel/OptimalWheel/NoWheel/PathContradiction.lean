@@ -18,7 +18,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.O
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.NoWheel.SecondVertexMissesRim
 import Mathlib.Algebra.Order.Ring.Star
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The path from `z` gives a contradiction
@@ -124,7 +123,7 @@ theorem false_of_tail_path [Finite V] (G : SimpleGraph V) (hG : InF8 G)
   classical
   have hwheel : IsWheel G C Y := hopt.1
   have hCl : IsHoleList G C := hwheel.isHoleList
-  have hn6 : 6 ≤ C.length := hwheel.six_le_holeLength
+  have hn6 : 6 ≤ C.length := hwheel.six_le_length
   obtain ⟨-, hzC, -, -⟩ := hole_triple hCl ⟨k, hpre1⟩
   have hedge := exists_complete_edge_off_triple hCl hn6 hd2 hdn hpre1 hpre2 hc1Y hc2Y hc3Y hnbc
   set A₀ : Set V := {v : V | v ∈ C} \ ({z, x₀, x₁} : Set V) with hA₀def

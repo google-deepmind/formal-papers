@@ -10,7 +10,6 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A long cycle through an edge
@@ -82,7 +81,7 @@ private theorem exists_adj_outside {U : Type*} [Finite U] {J : SimpleGraph U}
     exact hba (congrArg Subtype.val h).symm
   have hnil : ¬ p.Nil := SimpleGraph.Walk.not_nil_of_ne hne
   refine ⟨(p.snd : U), p.adj_snd hnil, ?_⟩
-  exact (p.snd).2
+  exact (p.snd).property
 
 /-- Let `J` be 3-connected and let `u` and `v` be adjacent. Then there is a list `w` with at least
 two entries such that `u :: v :: w` has no repeated vertex and each pair of cyclically consecutive
@@ -130,8 +129,8 @@ theorem exists_cycle_through_edge {U : Type*} [Finite U]
   have hreach : (J.induce ({u, v} : Set U)ᶜ).Reachable ⟨x, hxT⟩ ⟨w₀, hwT⟩ :=
     hconnT.preconnected _ _
   obtain ⟨p0⟩ := hreach
-  set Q := p0.toPath.1 with hQ
-  have hQpath : Q.IsPath := p0.toPath.2
+  set Q := p0.toPath.val with hQ
+  have hQpath : Q.IsPath := p0.toPath.property
   have hQne : (⟨x, hxT⟩ : ↥((({u, v} : Set U))ᶜ)) ≠ ⟨w₀, hwT⟩ := by
     intro h
     exact hw₀x (congrArg Subtype.val h).symm
@@ -147,7 +146,7 @@ theorem exists_cycle_through_edge {U : Type*} [Finite U]
     intro z hz
     rw [hL, List.mem_map] at hz
     obtain ⟨a, -, rfl⟩ := hz
-    have ha2 : (a : U) ∈ (({u, v} : Set U))ᶜ := a.2
+    have ha2 : (a : U) ∈ (({u, v} : Set U))ᶜ := a.property
     simp only [Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff] at ha2
     push Not at ha2
     exact ha2

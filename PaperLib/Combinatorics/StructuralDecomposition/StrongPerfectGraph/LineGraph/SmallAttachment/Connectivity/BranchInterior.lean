@@ -9,7 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -44,8 +44,8 @@ theorem nbr_of_branch_interior [Finite W]
     y = q[j]'(by omega) ∨ y = q[j + 2]'hj := by
   classical
   have hnd : q.Nodup := hq.1.2.1
-  have hint : q[j + 1]'(by omega) ∈ trackInterior q :=
-    (mem_trackInterior_iff q _).mpr ⟨j, by omega, rfl⟩
+  have hint : q[j + 1]'(by omega) ∈ interior q :=
+    (mem_interior_iff_exists_getElem_succ q _).mpr ⟨j, by omega, rfl⟩
   have h1 : q[j]'(by omega) ∈ H.neighborSet (q[j + 1]'(by omega)) :=
     (hq.1.2.2 j (by omega)).symm
   have h2 : q[j + 2]'hj ∈ H.neighborSet (q[j + 1]'(by omega)) := hq.1.2.2 (j + 1) (by omega)
@@ -75,14 +75,14 @@ vertex of `q`, then `D` misses every internal vertex of `q`. -/
 theorem interior_disjoint_of_last_not_mem [Finite W]
     {q : List W} (hq : IsBranch H q) (hq2 : 2 ≤ q.length)
     {D : List W} (hD : IsTrackList H D)
-    (hends : ∀ x ∈ D, (D.head? = some x ∨ D.getLast? = some x) → x ∉ trackInterior q)
+    (hends : ∀ x ∈ D, (D.head? = some x ∨ D.getLast? = some x) → x ∉ interior q)
     (hlast : q[q.length - 1]'(by omega) ∉ D) :
-    ∀ x ∈ trackInterior q, x ∉ D := by
+    ∀ x ∈ interior q, x ∉ D := by
   classical
   by_contra hcon
   push Not at hcon
   obtain ⟨x, hxq, hxD⟩ := hcon
-  obtain ⟨j₀, hj₀, rfl⟩ := (mem_trackInterior_iff q x).mp hxq
+  obtain ⟨j₀, hj₀, rfl⟩ := (mem_interior_iff_exists_getElem_succ q x).mp hxq
   set Q : ℕ → Prop := fun j => ∃ h : j + 2 < q.length, (q[j + 1]'(by omega)) ∈ D with hQ
   have hQj₀ : Q j₀ := ⟨hj₀, hxD⟩
   set M : ℕ := Nat.findGreatest Q q.length with hM
@@ -92,8 +92,8 @@ theorem interior_disjoint_of_last_not_mem [Finite W]
     Nat.findGreatest_is_greatest h1 h2
   -- the vertex `q[M+1]` sits inside `D`, and is not an end of `D`
   obtain ⟨k, hk, hkeq⟩ := List.mem_iff_getElem.mp hMD
-  have hint : q[M + 1]'(by omega) ∈ trackInterior q :=
-    (mem_trackInterior_iff q _).mpr ⟨M, by omega, rfl⟩
+  have hint : q[M + 1]'(by omega) ∈ interior q :=
+    (mem_interior_iff_exists_getElem_succ q _).mpr ⟨M, by omega, rfl⟩
   have hk0 : 0 < k := by
     rcases Nat.eq_zero_or_pos k with rfl | h
     · exact absurd (hends _ hMD (Or.inl (by
@@ -138,7 +138,7 @@ theorem interior_disjoint_of_last_not_mem [Finite W]
 private theorem trackEdges_disjoint_of_last_not_mem [Finite W]
     {q : List W} (hq : IsBranch H q) (hq2 : 2 ≤ q.length)
     {D : List W} (hD : IsTrackList H D)
-    (hends : ∀ x ∈ D, (D.head? = some x ∨ D.getLast? = some x) → x ∉ trackInterior q)
+    (hends : ∀ x ∈ D, (D.head? = some x ∨ D.getLast? = some x) → x ∉ interior q)
     (hlast : q[q.length - 1]'(by omega) ∉ D) :
     ∀ e ∈ trackEdges q, e ∉ trackEdges D := by
   classical
@@ -153,7 +153,7 @@ private theorem trackEdges_disjoint_of_last_not_mem [Finite W]
     · exact hh ▸ List.getElem_mem _
   rcases Nat.lt_or_ge (i + 2) q.length with hcase | hcase
   · exact interior_disjoint_of_last_not_mem hq hq2 hD hends hlast _
-      ((mem_trackInterior_iff q _).mpr ⟨i, hcase, rfl⟩) hmem
+      ((mem_interior_iff_exists_getElem_succ q _).mpr ⟨i, hcase, rfl⟩) hmem
   · exact hlast (by
       rw [getElem_eq_of_index_eq q (show q.length - 1 = i + 1 by omega) (by omega) hi]
       exact hmem)

@@ -16,7 +16,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.S
 import Mathlib.Algebra.Order.Ring.Star
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A track with five vertices
@@ -316,7 +315,7 @@ private theorem false_of_six_cycle_oddWheel {G : SimpleGraph V} (hG : InF7 G) {X
       simpa using he
     have := hndP.getElem_inj_iff.mp he'; omega
   have hwheel : IsWheel G C Y := by
-    refine ⟨hholeC, by simp [C, holeLength], hYne, hYa, hCnotY,
+    refine ⟨hholeC, by simp [C], hYne, hYa, hCnotY,
       p₁, c₃, p₃, p₄, ?_, ?_, ?_, ?_,
       ⟨hp1c3, hY1, hcompl hc3X⟩, ⟨hp34, hY3, hY4⟩,
       hp13, hp14, fun he => hc3notP (by simp [he]), fun he => hc3notP (by simp [he])⟩

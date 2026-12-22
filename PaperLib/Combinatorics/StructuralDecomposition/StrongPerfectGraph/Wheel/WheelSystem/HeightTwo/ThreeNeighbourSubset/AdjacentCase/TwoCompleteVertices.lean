@@ -9,13 +9,13 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ClassHeredity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.InducedInjection
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.CommonFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.RimPath
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Two complete vertices in the good set
@@ -48,7 +48,7 @@ private theorem eq_of_connected_isolated {H : SimpleGraph V} {B : Set V} (hB : C
   obtain ⟨p⟩ := hB ⟨w, hw⟩ ⟨u, hu⟩
   cases p with
   | nil => rfl
-  | @cons _ v _ hadj q => exact absurd hadj (hiso v.1 v.2)
+  | @cons _ v _ hadj q => exact absurd hadj (hiso v.val v.property)
 
 /-- The vertex `z` belongs to no `Aᵢ`. A connected set that contains `A₀` and no neighbour of `z`
 cannot contain `z`, since `A₀` is nonempty and misses `z`. -/
@@ -82,11 +82,11 @@ private theorem induced_frame_ws_hyp_subset {G : SimpleGraph V}
   set Y' : Set ↥S := Subtype.val ⁻¹' Y₀
   have hzA : z ∉ A := fun h => z_not_mem_wheelSystemA_of_isFrame hframe (hAA1 h)
   have hadjz : ∀ j ≤ 2, G.Adj z (x j) := hws.adj
-  have hxA : ∀ j, j ≤ 2 → x j ∉ A := fun j hj hm => wheelSystemA_no_z _ (hAA1 hm) (hadjz j hj)
-  have hnbzA : ∀ v ∈ A, ¬ G.Adj z v := fun v hv => wheelSystemA_no_z v (hAA1 hv)
+  have hxA : ∀ j, j ≤ 2 → x j ∉ A := fun j hj hm => wheelSystemA_no_nbr (hAA1 hm) (hadjz j hj)
+  have hnbzA : ∀ v ∈ A, ¬ G.Adj z v := fun v hv => wheelSystemA_no_nbr (hAA1 hv)
   have hAnc : ∀ v ∈ A, ¬ VertexComplete G v ({x 0, x 1} : Set V) := fun v hv hc =>
-    not_vertexComplete_of_mem_wheelSystemA v (hAA1 hv) (by rw [wheelSystemX_one_eq_pair]; exact hc)
-  have hadjS : ∀ a b : ↥S, (G.induce S).Adj a b ↔ G.Adj a.1 b.1 := fun _ _ => Iff.rfl
+    wheelSystemA_no_complete (hAA1 hv) (by rw [wheelSystemX_one]; exact hc)
+  have hadjS : ∀ a b : ↥S, (G.induce S).Adj a b ↔ G.Adj a.val b.val := fun _ _ => Iff.rfl
   have hvinj : Function.Injective (Subtype.val : ↥S → V) := Subtype.val_injective
   have himgA : (Subtype.val : ↥S → V) '' A' = A :=
     Set.image_preimage_eq_of_subset (by rw [Subtype.range_coe]; exact hAS)
@@ -95,11 +95,11 @@ private theorem induced_frame_ws_hyp_subset {G : SimpleGraph V}
   have ⟨a₀, ha₀, _⟩ := hAx0
   have hframe' : IsFrame (G.induce S) z' A' :=
     ⟨⟨⟨a₀, hAS ha₀⟩, ha₀⟩, by rw [connectedSet_map hvinj hadjS, himgA]; exact hAconn,
-      fun h => hzA h, fun v hv => hnbzA v.1 hv⟩
-  have hX1 : wheelSystemX x' 1 = ({x' 0, x' 1} : Set ↥S) := wheelSystemX_one_eq_pair x'
+      fun h => hzA h, fun v hv => hnbzA v.val hv⟩
+  have hX1 : wheelSystemX x' 1 = ({x' 0, x' 1} : Set ↥S) := wheelSystemX_one x'
   have hncA' : ∀ v : ↥S, v ∈ A' → ¬ VertexComplete (G.induce S) v ({x' 0, x' 1} : Set ↥S) := by
     intro v hv hc
-    refine hAnc v.1 hv ?_
+    refine hAnc v.val hv ?_
     rintro u (rfl | rfl)
     · have := hc (x' 0) (by simp); rwa [hadjS, hx' 0 (by omega)] at this
     · have := hc (x' 1) (by simp); rwa [hadjS, hx' 1 (by omega)] at this
@@ -120,7 +120,7 @@ private theorem induced_frame_ws_hyp_subset {G : SimpleGraph V}
       obtain ⟨a, haA, hadj⟩ := hAx2
       refine ⟨A', Set.Subset.rfl, by rw [connectedSet_map hvinj hadjS, himgA]; exact hAconn,
         ⟨⟨a, hAS haA⟩, haA, by rw [hadjS, hx' 2 (by omega)]; exact hadj⟩,
-        fun v hv => hnbzA v.1 hv, fun v hv => by simpa only [Nat.sub_self, hX1] using hncA' v hv⟩
+        fun v hv => hnbzA v.val hv, fun v hv => by simpa only [Nat.sub_self, hX1] using hncA' v hv⟩
     · intro i h1i hi2
       interval_cases i
       · intro hc
@@ -129,7 +129,7 @@ private theorem induced_frame_ws_hyp_subset {G : SimpleGraph V}
         exact x0_not_adj_x1 hws this.symm
       · intro hc
         refine hws.not_vertexComplete 2 (by omega) (by omega) ?_
-        rw [wheelSystemX_one_eq_pair]
+        rw [wheelSystemX_one]
         rintro u (rfl | rfl)
         · have := hc (x' 0) (by rw [hX1]; simp)
           rwa [hadjS, hx' 0 (by omega), hx' 2 (by omega)] at this
@@ -139,23 +139,23 @@ private theorem induced_frame_ws_hyp_subset {G : SimpleGraph V}
   have hHyp' : HeightTwoHypothesis (G.induce S) z' A' x' Y' := by
     refine ⟨?_, by rw [anticonnectedSet_map hvinj hadjS, himgY]; exact hY0, ?_, ?_, ?_, ?_⟩
     · intro w hw
-      obtain ⟨h1, h2, h3, h4⟩ := hYsub w.1 (hY₀Y hw)
+      obtain ⟨h1, h2, h3, h4⟩ := hYsub w.val (hY₀Y hw)
       exact ⟨fun he => h1 (congrArg Subtype.val he),
         fun he => h2 (by rw [← hx' 0 (by omega)]; exact congrArg Subtype.val he),
         fun he => h3 (by rw [← hx' 1 (by omega)]; exact congrArg Subtype.val he),
         fun he => h4 (by rw [← hx' 2 (by omega)]; exact congrArg Subtype.val he)⟩
-    · intro w hw; rw [hadjS, hx' 0 (by omega)]; exact hYx0 w.1 (hY₀Y hw)
-    · intro w hw; rw [hadjS, hx' 1 (by omega)]; exact hYx1 w.1 (hY₀Y hw)
+    · intro w hw; rw [hadjS, hx' 0 (by omega)]; exact hYx0 w.val (hY₀Y hw)
+    · intro w hw; rw [hadjS, hx' 1 (by omega)]; exact hYx1 w.val (hY₀Y hw)
     · intro hc
       refine hx2 fun w hw => ?_
       have := hc ⟨w, hY₀S hw⟩ hw
       rwa [hadjS, hx' 2 (by omega)] at this
     · intro w hw hnadj
-      have hnadj' : ¬ G.Adj w.1 (x 2) := fun hadj =>
+      have hnadj' : ¬ G.Adj w.val (x 2) := fun hadj =>
         hnadj (by rw [hadjS, hx' 2 (by omega)]; exact hadj)
-      obtain ⟨a, haA, hadj⟩ := hAYnb w.1 (hY₀Y hw) hnadj'
+      obtain ⟨a, haA, hadj⟩ := hAYnb w.val (hY₀Y hw) hnadj'
       exact ⟨⟨⟨a, hAS haA⟩, subset_wheelSystemA_one hframe' hws' haA, hadj⟩,
-        (hYnb w.1 (hY₀Y hw) hnadj').2⟩
+        (hYnb w.val (hY₀Y hw) hnadj').2⟩
   exact ⟨hframe', hws', hHyp'⟩
 
 /-- In the subgraph induced on `S = A ∪ ({x 0, x 1, x 2, z} ∪ Y₀)`, the wheel-system set `A₁` is
@@ -171,11 +171,11 @@ private theorem wheelSystemA_induce_subset_good {G : SimpleGraph V}
   obtain ⟨_, _, hYx0, hYx1, _, _⟩ := hHyp
   have hzA : z ∉ A := fun h => z_not_mem_wheelSystemA_of_isFrame hframe (hA.1 h)
   obtain ⟨a₀, ha₀⟩ := nonempty_of_isGoodSet hA
-  have hX1 : wheelSystemX x' 1 = ({x' 0, x' 1} : Set ↥S) := wheelSystemX_one_eq_pair x'
-  have hadjS : ∀ a b : ↥S, (G.induce S).Adj a b ↔ G.Adj a.1 b.1 := fun _ _ => Iff.rfl
+  have hX1 : wheelSystemX x' 1 = ({x' 0, x' 1} : Set ↥S) := wheelSystemX_one x'
+  have hadjS : ∀ a b : ↥S, (G.induce S).Adj a b ↔ G.Adj a.val b.val := fun _ _ => Iff.rfl
   intro v hv
   obtain ⟨B, ⟨hA'B, hBc, hBz, hBX⟩, hvB⟩ := mem_wheelSystemA hv
-  have hvS : v.1 ∈ A ∪ ({x 0, x 1, x 2, z} ∪ Y₀) := hS ▸ v.2
+  have hvS : v.val ∈ A ∪ ({x 0, x 1, x 2, z} ∪ Y₀) := hS ▸ v.property
   rcases hvS with hvA | hv3 | hvY
   · exact hvA
   · exfalso
@@ -192,8 +192,8 @@ private theorem wheelSystemA_induce_subset_good {G : SimpleGraph V}
     refine hBX v hvB ?_
     rw [hX1]
     rintro u (rfl | rfl)
-    · rw [hadjS, hx' 0 (by omega)]; exact (hYx0 v.1 (hY₀Y hvY)).symm
-    · rw [hadjS, hx' 1 (by omega)]; exact (hYx1 v.1 (hY₀Y hvY)).symm
+    · rw [hadjS, hx' 0 (by omega)]; exact (hYx0 v.val (hY₀Y hvY)).symm
+    · rw [hadjS, hx' 1 (by omega)]; exact (hYx1 v.val (hY₀Y hvY)).symm
 
 /-- The smaller-hub induction applied inside `A ∪ {x₀, x₁, x₂, z} ∪ Y₀` yields a wheel with hub
 `Y₀` whose rim contains `x₀`, `x₁`, `z` and lies in `{x₀, x₁, z} ∪ A`. -/
@@ -216,7 +216,7 @@ private theorem inductive_wheel_with_rim_in_A (G : SimpleGraph V) (hG : InF7 G)
   have hxS : ∀ j, j ≤ 2 → x j ∈ S := by
     intro j hj; interval_cases j <;> exact Or.inr (Or.inl (by simp))
   have hY₀S : Y₀ ⊆ S := fun _ hw => Or.inr (Or.inr hw)
-  have hadjS : ∀ a b : ↥S, (G.induce S).Adj a b ↔ G.Adj a.1 b.1 := fun _ _ => Iff.rfl
+  have hadjS : ∀ a b : ↥S, (G.induce S).Adj a b ↔ G.Adj a.val b.val := fun _ _ => Iff.rfl
   have hvinj : Function.Injective (Subtype.val : ↥S → V) := Subtype.val_injective
   have himgY : (Subtype.val : ↥S → V) '' (Subtype.val ⁻¹' Y₀) = Y₀ :=
     Set.image_preimage_eq_of_subset (by rw [Subtype.range_coe]; exact hY₀S)
@@ -286,7 +286,7 @@ theorem exists_two_complete_mem_goodSet [Finite V] (G : SimpleGraph V) (hG : InF
   obtain ⟨P, hP, hPint, hedges⟩ :=
     exists_path_of_wheel_through_vertex hBerge hC hzC h0C h1C hne
       (hws.adj 0 (by omega)) (hws.adj 1 (by omega)) hcon0.1 hx0Y0 hx1Y0
-      hsub (fun v hv => wheelSystemA_no_z v (hA.1 hv))
+      hsub (fun v hv => wheelSystemA_no_nbr (hA.1 hv))
   obtain ⟨c, hcI, d, hdI, hcd, hcY, hdY⟩ :=
     exists_two_complete_interior hws hA.1 hP hPint hedges
   exact ⟨c, hPint c hcI, d, hPint d hdI, hcd, hcY, hdY⟩

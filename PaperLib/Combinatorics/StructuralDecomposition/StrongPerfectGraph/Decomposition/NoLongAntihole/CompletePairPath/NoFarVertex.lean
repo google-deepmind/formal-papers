@@ -112,8 +112,8 @@ theorem not_exists_complete_vertex_missing_path_ends [Finite V] (G : SimpleGraph
         ¬ G.Adj z p₁ ∧ ¬ G.Adj z pₙ := by
   classical
   rintro ⟨z, hzX, hzY, hzp, hzcomp, hzp₁, hzpₙ⟩
-  have hp₁mem : p₁ ∈ p := mem_of_head?_eq_some hhead
-  have hpₙmem : pₙ ∈ p := mem_of_getLast?_eq_some hlast
+  have hp₁mem : p₁ ∈ p := List.mem_of_mem_head? hhead
+  have hpₙmem : pₙ ∈ p := List.mem_of_mem_getLast? hlast
   have hpos : 0 < p.length := by omega
   have hp₁pₙ : p₁ ≠ pₙ := fun heq =>
     path_ne_of_ne_index hp hpos (show p.length - 1 < p.length by omega) (by omega)

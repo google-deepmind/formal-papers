@@ -22,7 +22,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Roussel
 import Mathlib.Combinatorics.Matroid.Basic
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Three complete sets and a triangle with legs
@@ -83,7 +82,7 @@ private theorem path_self_singleton {G : SimpleGraph V} {p : List V} {x : V}
 /-- The empty set is connected. -/
 private theorem connectedSet_empty {G : SimpleGraph V} : ConnectedSet G (∅ : Set V) := by
   intro a
-  exact a.2.elim
+  exact a.property.elim
 
 /-- A path minus its last vertex is a connected set. -/
 private theorem connectedSet_leg {G : SimpleGraph V} {p : List V} {x y : V}
@@ -188,7 +187,7 @@ private theorem antihole_witness {G : SimpleGraph V} {Xs : Set V} {p q z : V}
     (hadjpq : G.Adj p q) (hzX : VertexComplete G z Xs)
     (hzp : ¬ G.Adj z p) (hzq : ¬ G.Adj z q) (hznep : z ≠ p) (hzneq : z ≠ q)
     {Q : List V} (hQ : IsAntipathFrom G Q p q) (hQint : ∀ w ∈ interior Q, w ∈ Xs) :
-    ∃ c : List V, IsAntiholeList G c ∧ holeLength c = pathLength Q + 2 := by
+    ∃ c : List V, IsAntiholeList G c ∧ c.length = pathLength Q + 2 := by
   have hQ3 : 3 ≤ Q.length := three_le_length_of_antipath hQ hadjpq
   have hznotX : z ∉ Xs := fun hh => G.irrefl (hzX z hh)
   have hznotQ : z ∉ Q := by
@@ -216,7 +215,7 @@ private theorem antihole_witness {G : SimpleGraph V} {Xs : Set V} {p q z : V}
       · exact ⟨fun hh => hznep hh.symm, fun hh => hzp hh.symm⟩
   refine ⟨Q ++ [z], glue_hole hQ hRpath hdisj hcross
     (by simp only [List.length_singleton]; omega), ?_⟩
-  simp only [holeLength, List.length_append, List.length_singleton]
+  simp only [List.length_append, List.length_singleton]
   have := pathLength.eq_1 Q
   omega
 
@@ -228,7 +227,7 @@ private theorem antihole_two_antipaths {G : SimpleGraph V} {Xs Ys : Set V}
     (hpX : p ∉ Xs) (hqX : q ∉ Xs) {Q R : List V}
     (hQ : IsAntipathFrom G Q p q) (hQint : ∀ w ∈ interior Q, w ∈ Ys)
     (hR : IsAntipathFrom G R p q) (hRint : ∀ w ∈ interior R, w ∈ Xs) :
-    ∃ c : List V, IsAntiholeList G c ∧ holeLength c = pathLength Q + pathLength R := by
+    ∃ c : List V, IsAntiholeList G c ∧ c.length = pathLength Q + pathLength R := by
   have hQ3 : 3 ≤ Q.length := three_le_length_of_antipath hQ hadjpq
   have hR3 : 3 ≤ R.length := three_le_length_of_antipath hR hadjpq
   have hRpos : 0 < R.length := by omega
@@ -296,7 +295,7 @@ private theorem antihole_two_antipaths {G : SimpleGraph V} {Xs Ys : Set V}
     rw [List.length_reverse, length_interior]
     omega
   refine ⟨Q ++ (interior R).reverse, glue_hole hQ hIrev hdisj hcross hlen, ?_⟩
-  simp only [holeLength, List.length_append, List.length_reverse, length_interior]
+  simp only [List.length_append, List.length_reverse, length_interior]
   have h1 := pathLength.eq_1 Q
   have h2 := pathLength.eq_1 R
   omega
@@ -673,7 +672,7 @@ private theorem core_case [Finite V] (G : SimpleGraph V) (hG : InF11 G) (X : Fin
       ({u a, u b, u c} : Set V) hAtri Fp ⟨hAtri, hFpconn, hdisjFA, hcatchAdj⟩ with
     ⟨a₁, a₂, a₃, b₁, b₂, b₃, -, -, href⟩ | ⟨f, hf, hf2⟩
   · have h6 := hG.2 _ (isAntiholeList_of_reflection href)
-    simp only [holeLength, List.length_cons, List.length_nil] at h6
+    simp only [List.length_cons, List.length_nil] at h6
     omega
   · have := hncard f hf; omega
 

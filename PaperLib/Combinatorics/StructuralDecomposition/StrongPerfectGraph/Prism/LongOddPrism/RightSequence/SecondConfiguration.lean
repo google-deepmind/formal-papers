@@ -10,7 +10,6 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.RightSequence.OptimalTrajectoryData
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.Rungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Banister.BaseSeparation
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Banister.OptimalLength
@@ -90,7 +89,7 @@ theorem exists_second_configuration
     rw [pathLength] at hR'one
     have hpos := path_length_pos hopt'Ban.isPathFrom.1
     omega
-  obtain ⟨u, v, hR'shape⟩ := length_eq_two hR'len
+  obtain ⟨u, v, hR'shape⟩ := List.length_eq_two.mp hR'len
   have hu : u = r' := by
     have hhead := hopt'Ban.isPathFrom.2.1
     rw [hR'shape] at hhead

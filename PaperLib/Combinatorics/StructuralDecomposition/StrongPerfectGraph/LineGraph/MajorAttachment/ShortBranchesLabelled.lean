@@ -59,8 +59,8 @@ theorem k33_labelling_of_short_branches
     (hf : BranchEndEdgeChoice G H K φ Y B₁ B₂ B₃ b₁ b₂ b₃ f₁ f₂ f₃)
     (htriad : Triad G H K φ Y b)
     (htriad₃ : Triad G H K φ Y b₃)
-    (hB₁ : trackLength B₁ = 1) (hB₂ : trackLength B₂ = 1)
-    (hB₃ : trackLength B₃ = 1)
+    (hB₁ : pathLength B₁ = 1) (hB₂ : pathLength B₂ = 1)
+    (hB₃ : pathLength B₃ = 1)
     (x₁ x₂ : Fin n) (hf₁eq : f₁ = s(b₁, x₁)) (hf₂eq : f₂ = s(b₂, x₂))
     (hx₁x₂ : x₁ ≠ x₂) (hb₁x₁ : H.Adj b₁ x₁) (hb₂x₂ : H.Adj b₂ x₂)
     (hx₁b₃ : H.Adj x₁ b₃) (hx₂b₃ : H.Adj x₂ b₃) :
@@ -79,7 +79,7 @@ theorem k33_labelling_of_short_branches
     branchChoice_basic G m J hJ n H K hsub φ Y hmin y₁ y₂ Q hQ hQY hy
       b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃ hbc
   have short_adj : ∀ {B : List (Fin n)} {u v : Fin n},
-      IsTrackFrom H B u v → trackLength B = 1 → H.Adj u v := by
+      IsTrackFrom H B u v → pathLength B = 1 → H.Adj u v := by
     intro B u v hfrom hlen
     have he : s(u, v) ∈ trackEdges B := by
       rw [trackEdges_eq_singleton_of_length_one hfrom hlen]

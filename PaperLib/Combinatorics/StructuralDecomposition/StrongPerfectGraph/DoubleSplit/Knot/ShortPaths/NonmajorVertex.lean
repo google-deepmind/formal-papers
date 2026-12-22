@@ -19,7 +19,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleS
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.Lemma
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A vertex that is not major in the complement
@@ -330,7 +329,7 @@ private theorem nonlocal_enlargement_gap [Finite V]
     (N : Fin n → Set V)
     (hN : ∀ c : Fin n, N c =
       {v : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-        e ∈ incidentEdges H c ∧ v = (↑(phi ⟨e, he⟩) : V)})
+        e ∈ H.incidenceSet c ∧ v = (↑(phi ⟨e, he⟩) : V)})
     (P : List V) (p₁ p₂ : V) (hP : IsPathFrom D P p₁ p₂)
     (u₁ u₂ : Fin n)
     (hnobranch : ¬ ∃ q : List (Fin n), IsBranch H q ∧ u₁ ∈ q ∧ u₂ ∈ q)

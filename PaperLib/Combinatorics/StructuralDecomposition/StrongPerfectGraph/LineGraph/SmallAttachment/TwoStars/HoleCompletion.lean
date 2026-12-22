@@ -67,7 +67,7 @@ theorem hole_of_two_paths {S Q : List V} {a₁ a₂ q₁ q₂ : V}
 
 /-- A star of `H` is a clique of `G`: two distinct edges of `H` at a common vertex are adjacent
 vertices of the line graph. -/
-theorem star_adj (hstar : ∀ d : Fin n, N d = edgeImage φ (incidentEdges H d)) (d : Fin n)
+theorem star_adj (hstar : ∀ d : Fin n, N d = edgeImage φ (H.incidenceSet d)) (d : Fin n)
     {x y : V} (hx : x ∈ N d) (hy : y ∈ N d) (hxy : x ≠ y) : G.Adj x y := by
   rw [hstar d] at hx hy
   obtain ⟨e, he, hed, rfl⟩ := hx
@@ -80,7 +80,7 @@ theorem star_adj (hstar : ∀ d : Fin n, N d = edgeImage φ (incidentEdges H d))
 /-- A vertex of the appearance off the rung of a branch from `c₁` to `c₂` that is adjacent to a
 vertex of the rung shares with it the clique at `c₁` or the clique at `c₂`. -/
 theorem mem_end_star_of_adj_rung (hstar : ∀ d : Fin n, N d = edgeImage φ
-    (incidentEdges H d))
+    (H.incidenceSet d))
     {q : List (Fin n)} (hq : IsBranch H q) (hfrom : IsTrackFrom H q c₁ c₂)
     {x y : V} (hxK : x ∈ K) (hxR : x ∉ edgeImage φ (trackEdges q))
     (hy : y ∈ edgeImage φ (trackEdges q)) (hadj : G.Adj x y) :

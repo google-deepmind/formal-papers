@@ -26,7 +26,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.W
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.SetFacts
 import Mathlib.Combinatorics.Matroid.Basic
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The attaching path
@@ -149,13 +148,13 @@ private theorem exists_cand_of_lastTermHypothesis {G : SimpleGraph V} {Y : Set V
     ∃ r : List V, Cand G z A₀ x t r := by
   classical
   obtain ⟨-, -, hframe, ht, hhub, -, -, -⟩ := h
-  have hws : IsWheelSystem G z A₀ x (t + 1) := hhub.1
+  have hws : IsWheelSystem G z A₀ x (t + 1) := hhub.isWheelSystem
   have hcond2 := hws.exists_connectedSet
   have hcond4 := hws.adj
   obtain ⟨B, hB0, hBcon, -, hBz, hBX⟩ := hcond2 t ht (by omega)
   have hA₀A1 : A₀ ⊆ wheelSystemA G z A₀ x (t - 1) := fun v hv =>
     mem_wheelSystemA_of_witness hB0 hBcon hBz hBX (hB0 hv)
-  obtain ⟨c, hcA₀⟩ := hframe.1
+  obtain ⟨c, hcA₀⟩ := hframe.nonempty
   have hcA1 : c ∈ wheelSystemA G z A₀ x (t - 1) := hA₀A1 hcA₀
   have hcAt : c ∈ wheelSystemA G z A₀ x t := wheelSystemA_mono (by omega) hcA1
   obtain ⟨B', hB'0, hB'con, ⟨b, hbB', hxb⟩, hB'z, hB'X⟩ := hcond2 (t + 1) (by omega) le_rfl
@@ -165,7 +164,7 @@ private theorem exists_cand_of_lastTermHypothesis {G : SimpleGraph V} {Y : Set V
   have hxnotAt : x (t + 1) ∉ wheelSystemA G z A₀ x t := fun hm =>
     wheelSystemA_no_nbr hm (hcond4 (t + 1) le_rfl)
   have hAtcon : ConnectedSet G (wheelSystemA G z A₀ x t) :=
-    connectedSet_wheelSystemA hframe.1
+    connectedSet_wheelSystemA hframe.nonempty
   have hScon : ConnectedSet G (wheelSystemA G z A₀ x t ∪ {x (t + 1)}) :=
     connectedSet_union_singleton hAtcon ⟨b, hbAt, hxb⟩
   obtain ⟨q, hq, hqS⟩ := exists_isPathFrom_of_connected hScon
@@ -277,9 +276,9 @@ private theorem exists_bridge_of_odd_leap {G : SimpleGraph V} {Y : Set V} {z : V
   classical
   have ⟨hG, _, hframe, ht, hhub, hxt₁A, _, _⟩ := h
   have ⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
-  have hws : IsWheelSystem G z A₀ x (t + 1) := hhub.1
+  have hws : IsWheelSystem G z A₀ x (t + 1) := hhub.isWheelSystem
   let A := wheelSystemA G z A₀ x (t - 1)
-  have hAcon : ConnectedSet G A := connectedSet_wheelSystemA hframe.1
+  have hAcon : ConnectedSet G A := connectedSet_wheelSystemA hframe.nonempty
   have hxiA : ∃ a ∈ A, G.Adj (x i) a :=
     exists_nbr_wheelSystemA hframe hws (by omega) (by omega) (by omega)
   have hxjA : ∃ a ∈ A, G.Adj (x j) a :=
@@ -360,7 +359,7 @@ private theorem index_eq_t_of_odd_leap {G : SimpleGraph V} {Y : Set V} {z : V}
       (∀ (h0 : 0 < P.length), P[0]'h0 ≠ x j ∧ ¬ G.Adj (P[0]'h0) (x j)) := by
   classical
   have ⟨_, _, hframe, ht, hhub, hxt₁A, _, _⟩ := h
-  have hws : IsWheelSystem G z A₀ x (t + 1) := hhub.1
+  have hws : IsWheelSystem G z A₀ x (t + 1) := hhub.isWheelSystem
   let A := wheelSystemA G z A₀ x (t - 1)
   have hPlen : 4 ≤ P.length := by
     rw [pathLength.eq_1] at hL5; simp only [List.length_cons] at hL5; omega
@@ -437,7 +436,7 @@ private theorem catches_triangle_of_odd_leap {G : SimpleGraph V} {Y : Set V}
     IsTriangle G T ∧ Catches G ({v : V | v ∈ P} ∪ wheelSystemA G z A₀ x (t - 1)) T := by
   classical
   have ⟨_, _, hframe, ht, hhub, _, _, _⟩ := h
-  have hws : IsWheelSystem G z A₀ x (t + 1) := hhub.1
+  have hws : IsWheelSystem G z A₀ x (t + 1) := hhub.isWheelSystem
   let A := wheelSystemA G z A₀ x (t - 1)
   have hPne : P ≠ [] := List.ne_nil_of_length_pos (by omega)
   have hPlast : P.getLast? = some (x j) := by
@@ -479,7 +478,7 @@ private theorem catches_triangle_of_odd_leap {G : SimpleGraph V} {Y : Set V}
   intro v hv
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hv
   rcases hv with rfl | rfl | rfl
-  · exact ⟨x j, Or.inl (mem_of_getLast?_eq_some hPlast), hws.adj j (by omega)⟩
+  · exact ⟨x j, Or.inl (List.mem_of_mem_getLast? hPlast), hws.adj j (by omega)⟩
   · have hadj := path_adj_succ hL.1 (i := 1) (by simp only [List.length_cons]; omega)
     exact ⟨P[0]'(by omega), Or.inl (List.getElem_mem _), by simpa using hadj⟩
   · obtain ⟨a, ha, hxa⟩ :=
@@ -498,7 +497,7 @@ private theorem false_of_triangle_catch_odd_leap [Finite V] {G : SimpleGraph V} 
     (hp₁NeXj : P[0]'(by omega) ≠ x j) (hp₁NonadjXj : ¬ G.Adj (P[0]'(by omega)) (x j)) : False := by
   classical
   have ⟨hG, _, _, _, hhub, hxt₁A, _, _⟩ := h
-  have hws : IsWheelSystem G z A₀ x (t + 1) := hhub.1
+  have hws : IsWheelSystem G z A₀ x (t + 1) := hhub.isWheelSystem
   let A := wheelSystemA G z A₀ x (t - 1)
   let T : Set V := {z, x (t + 1), x t}
   let F : Set V := {v : V | v ∈ P} ∪ A
@@ -603,7 +602,7 @@ private theorem attaching_tail_union_facts {G : SimpleGraph V} {Y : Set V}
   classical
   have ⟨_, _, hframe, ht, hhub, hxt₁A, _, _⟩ := h
   have ⟨hppath, _, hpAt, hpattach⟩ := hp
-  have hws : IsWheelSystem G z A₀ x (t + 1) := hhub.1
+  have hws : IsWheelSystem G z A₀ x (t + 1) := hhub.isWheelSystem
   let A := wheelSystemA G z A₀ x (t - 1)
   let T : Set V := A ∪ {w : V | w ∈ p.tail}
   have hMemTail : ∀ {w : V}, w ∈ p.tail → ∃ j : ℕ, ∃ hj : j < p.length, 1 ≤ j ∧ p[j]'hj = w := by
@@ -622,7 +621,7 @@ private theorem attaching_tail_union_facts {G : SimpleGraph V} {Y : Set V}
         cases j with
         | zero => omega
         | succ k => exact List.getElem_mem _
-  have hAcon : ConnectedSet G A := connectedSet_wheelSystemA hframe.1
+  have hAcon : ConnectedSet G A := connectedSet_wheelSystemA hframe.nonempty
   have hTcon : ConnectedSet G T := by
     by_cases htail : p.tail = []
     · simpa [T, htail] using hAcon
@@ -685,7 +684,7 @@ private theorem hasCommonNonneighbour_of_even_antipath [Finite V] {G : SimpleGra
   have ⟨hG, _, _, ht, hhub, _, _, _⟩ := h
   have ⟨⟨hInF5, _⟩, _⟩ := hG
   have ⟨_, _, hpAt, _⟩ := hp
-  have hws : IsWheelSystem G z A₀ x (t + 1) := hhub.1
+  have hws : IsWheelSystem G z A₀ x (t + 1) := hhub.isWheelSystem
   let A := wheelSystemA G z A₀ x (t - 1)
   let p₁ : V := p[0]'hplen
   have hp₁head : p.head? = some p₁ := by
@@ -795,7 +794,7 @@ private theorem hasWheelWithHub_or_common_of_odd_antipath [Finite V] {G : Simple
   have hp₁At : p₁ ∈ wheelSystemA G z A₀ x t := (hpAt p₁ (List.getElem_mem hplen)).1
   have hp₁NotA : p₁ ∉ A := (hpAt p₁ (List.getElem_mem hplen)).2
   have hp₁Nbr : ∃ a ∈ A, G.Adj p₁ a := by
-    rcases exists_adj_end_of_odd_antipath hBerge (connectedSet_wheelSystemA hframe.1)
+    rcases exists_adj_end_of_odd_antipath hBerge (connectedSet_wheelSystemA hframe.nonempty)
         (z_notMem_wheelSystemA_of_le hws (by omega)) (fun a ha => wheelSystemA_no_nbr ha)
         hQ hQodd hxt₁p₁ hQNotA hQintA hQintz with ⟨a, ha, hadj⟩ | hright
     · exact (hxt₁A a ha hadj).elim
@@ -840,7 +839,7 @@ theorem hasWheelWithHub_or_hasCommonNonneighbour [Finite V] {G : SimpleGraph V} 
   classical
   have ⟨_, _, hframe, ht, hhub, _, _, _⟩ := h
   have ⟨hppath, hpne, hpAt, _⟩ := hp
-  have hws : IsWheelSystem G z A₀ x (t + 1) := hhub.1
+  have hws : IsWheelSystem G z A₀ x (t + 1) := hhub.isWheelSystem
   let A := wheelSystemA G z A₀ x (t - 1)
   let X := wheelSystemX x t
   have hplen : 0 < p.length := List.length_pos_of_ne_nil hpne
@@ -898,7 +897,8 @@ theorem connectedSet_union_drop_of_isAttachingPath {G : SimpleGraph V} {Y : Set 
     ConnectedSet G (wheelSystemA G z A₀ x (t - 1) ∪ {v | v ∈ p.drop k}) := by
   classical
   have ⟨_, _, hframe, _, _, _, _, _⟩ := h
-  have hA : ConnectedSet G (wheelSystemA G z A₀ x (t - 1)) := connectedSet_wheelSystemA hframe.1
+  have hA : ConnectedSet G (wheelSystemA G z A₀ x (t - 1)) :=
+      connectedSet_wheelSystemA hframe.nonempty
   by_cases hk : k < p.length
   · have hpath : IsPathList G (p.drop k) := by
       have hh := isPathList_drop hp.1 (k := k + 1) (by simp only [List.length_cons]; omega)
@@ -909,7 +909,7 @@ theorem connectedSet_union_drop_of_isAttachingPath {G : SimpleGraph V} {Y : Set 
     obtain ⟨_, _, _, hpatt⟩ := hp
     obtain ⟨a, ha, hadj⟩ := (hpatt (p.length - 1) (by omega)).mpr (by omega)
     exact connectedSet_union hA (connectedSet_setOf_mem_of_isPathList hpath)
-      (Or.inr ⟨a, ha, _, mem_of_getLast?_eq_some hlast, hadj.symm⟩)
+      (Or.inr ⟨a, ha, _, List.mem_of_mem_getLast? hlast, hadj.symm⟩)
   · simpa [List.drop_eq_nil_of_le (by omega : p.length ≤ k)] using hA
 
 /-- Assume the hypotheses of the last-term theorem: `G` is in `F₇` with no pseudowheel with hub `Y`,

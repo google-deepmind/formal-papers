@@ -12,7 +12,6 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.Flow.Augmentation
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.Flow.CutBalance
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Tactic.TypeStar
 
 /-!

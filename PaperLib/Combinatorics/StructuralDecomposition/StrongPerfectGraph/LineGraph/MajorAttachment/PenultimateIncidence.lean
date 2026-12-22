@@ -18,7 +18,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivi
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Edges at penultimate vertices of even tracks
@@ -71,13 +70,13 @@ private theorem two_two_track
       MeetEdges g s(T[i]'(by omega), T[i + 1]'(by omega)) := by
   classical
   set p : List V := trackRung φ T hT with hpdef
-  have hlen : p.length = T.length - 1 := by simp [hpdef, trackRung_length, trackLength]
+  have hlen : p.length = T.length - 1 := by simp [hpdef, trackRung_length, pathLength]
   have hplen : 4 ≤ p.length := by omega
   have hval : ∀ (i : ℕ) (hi : i < p.length) (hi' : i + 1 < T.length)
       (he : s(T[i]'(by omega), T[i + 1]'hi') ∈ H.edgeSet),
       p[i]'hi = (φ ⟨s(T[i]'(by omega), T[i + 1]'hi'), he⟩ : V) :=
     fun i hi hi' he => trackRung_getElem φ T hT i hi hi' he
-  have hpath : IsPathList G p := trackRung_isPathList φ T hT (by simp only [trackLength]; omega)
+  have hpath : IsPathList G p := trackRung_isPathList φ T hT (by simp only [pathLength]; omega)
   have hpfrom : IsPathFrom G p (p[0]'(by omega)) (p[p.length - 1]'(by omega)) :=
     ⟨hpath, by rw [List.head?_eq_getElem?, List.getElem?_eq_getElem (show 0 < p.length by omega)],
       by rw [List.getLast?_eq_getElem?,
@@ -190,42 +189,43 @@ private theorem prefix_jump_contra [Finite V] (hG : IsBerge G)
     (hfz : s(P[a]'(by omega), z) ∈ completeEdges G H K φ Y2) : False := by
   classical
   have hnd : P.Nodup := hP.nodup
-  have hslen : (trackSlice P 0 a).length = a + 1 := by
-    have := length_trackSlice P (show a < P.length by omega) (Nat.zero_le a)
+  have hslen : ((P.drop 0).take (a - 0 + 1)).length = a + 1 := by
+    have := length_slice P (Nat.zero_le a) (show a < P.length by omega)
     omega
-  have hsget : ∀ (k : ℕ) (hk : k < (trackSlice P 0 a).length) (hk' : k < P.length),
-      (trackSlice P 0 a)[k]'hk = P[k]'hk' := by
+  have hsget : ∀ (k : ℕ) (hk : k < ((P.drop 0).take (a - 0 + 1)).length) (hk' : k < P.length),
+      ((P.drop 0).take (a - 0 + 1))[k]'hk = P[k]'hk' := by
     intro k hk hk'
-    rw [getElem_trackSlice P hk (show 0 + k < P.length by omega)]
+    rw [getElem_slice P hk]
     exact geq P (by omega) _ _
-  have hsfrom : IsTrackFrom H (trackSlice P 0 a) (P[0]'(by omega)) (P[a]'(by omega)) :=
-    isTrackFrom_trackSlice hP (show a < P.length by omega) (Nat.zero_le a)
-  have hznot : z ∉ trackSlice P 0 a := by
+  have hsfrom : IsTrackFrom H ((P.drop 0).take (a - 0 + 1)) (P[0]'(by omega)) (P[a]'(by omega)) :=
+    isTrackFrom_slice hP (show a < P.length by omega) (Nat.zero_le a)
+  have hznot : z ∉ (P.drop 0).take (a - 0 + 1) := by
     intro hzs
     obtain ⟨k, hk, hkz⟩ := List.mem_iff_getElem.mp hzs
     exact hz k (by omega) (by omega) ((hsget k hk (by omega)).symm.trans hkz)
-  have hTfrom : IsTrackFrom H (trackSlice P 0 a ++ [z]) (P[0]'(by omega)) z :=
+  have hTfrom : IsTrackFrom H ((P.drop 0).take (a - 0 + 1) ++ [z]) (P[0]'(by omega)) z :=
     isTrackFrom_concat hsfrom hadj hznot
-  have hTlen : (trackSlice P 0 a ++ [z]).length = a + 2 := by
+  have hTlen : ((P.drop 0).take (a - 0 + 1) ++ [z]).length = a + 2 := by
     simp only [List.length_append, List.length_cons, List.length_nil, hslen]
-  have hTget : ∀ (k : ℕ) (hk : k < (trackSlice P 0 a ++ [z]).length)
-      (hk' : k < P.length), k ≤ a → (trackSlice P 0 a ++ [z])[k]'hk = P[k]'hk' := by
+  have hTget : ∀ (k : ℕ) (hk : k < ((P.drop 0).take (a - 0 + 1) ++ [z]).length)
+      (hk' : k < P.length), k ≤ a → ((P.drop 0).take (a - 0 + 1) ++ [z])[k]'hk = P[k]'hk' := by
     intro k hk hk' hka
-    rw [List.getElem_append_left (show k < (trackSlice P 0 a).length by omega)]
+    rw [List.getElem_append_left (show k < ((P.drop 0).take (a - 0 + 1)).length by omega)]
     exact hsget k (by omega) hk'
-  have hTlast : (trackSlice P 0 a ++ [z])[a + 1]'(by omega) = z := by
-    rw [List.getElem_append_right (show (trackSlice P 0 a).length ≤ a + 1 by omega)]
+  have hTlast : ((P.drop 0).take (a - 0 + 1) ++ [z])[a + 1]'(by omega) = z := by
+    rw [List.getElem_append_right (show ((P.drop 0).take (a - 0 + 1)).length ≤ a + 1 by omega)]
     simp only [hslen]
     norm_num
-  refine far_edge_contra hG Y2 hanti hYK (trackSlice P 0 a ++ [z]) hTfrom.isTrackList
+  refine far_edge_contra hG Y2 hanti hYK ((P.drop 0).take (a - 0 + 1) ++ [z]) hTfrom.isTrackList
     (by omega) (by omega) ?_ ?_ ?_
     (s(P[P.length - 2]'(by omega), P[P.length - 1]'(by omega))) hel ?_
   · rw [hTget 0 (by omega) (by omega) (by omega), hTget 1 (by omega) (by omega) (by omega)]
     exact he0
-  · rw [geq (trackSlice P 0 a ++ [z])
-        (show (trackSlice P 0 a ++ [z]).length - 2 = a by omega) (by omega) (by omega),
-      geq (trackSlice P 0 a ++ [z])
-        (show (trackSlice P 0 a ++ [z]).length - 1 = a + 1 by omega) (by omega) (by omega),
+  · rw [geq ((P.drop 0).take (a - 0 + 1) ++ [z])
+        (show ((P.drop 0).take (a - 0 + 1) ++ [z]).length - 2 = a by omega) (by omega) (by omega),
+      geq ((P.drop 0).take (a - 0 + 1) ++ [z])
+        (show ((P.drop 0).take (a - 0 + 1) ++ [z]).length - 1 = a + 1 by omega) (by omega) (by
+            omega),
       hTget a (by omega) (by omega) (by omega), hTlast]
     exact hfz
   · intro m hm1 hm2
@@ -343,23 +343,24 @@ private theorem prefix_sub_contra [Finite V] (hG : IsBerge G)
     (hfar : ∀ m : ℕ, 1 ≤ m → ∀ _hm : m + 2 ≤ a,
       ¬ MeetEdges g (s(P[m]'(by omega), P[m + 1]'(by omega)))) : False := by
   classical
-  have hslen : (trackSlice P 0 a).length = a + 1 := by
-    have := length_trackSlice P (show a < P.length by omega) (Nat.zero_le a)
+  have hslen : ((P.drop 0).take (a - 0 + 1)).length = a + 1 := by
+    have := length_slice P (Nat.zero_le a) (show a < P.length by omega)
     omega
-  have hsget : ∀ (k : ℕ) (hk : k < (trackSlice P 0 a).length) (hk' : k < P.length),
-      (trackSlice P 0 a)[k]'hk = P[k]'hk' := by
+  have hsget : ∀ (k : ℕ) (hk : k < ((P.drop 0).take (a - 0 + 1)).length) (hk' : k < P.length),
+      ((P.drop 0).take (a - 0 + 1))[k]'hk = P[k]'hk' := by
     intro k hk hk'
-    rw [getElem_trackSlice P hk (show 0 + k < P.length by omega)]
+    rw [getElem_slice P hk]
     exact geq P (by omega) _ _
-  have hsfrom : IsTrackFrom H (trackSlice P 0 a) (P[0]'(by omega)) (P[a]'(by omega)) :=
-    isTrackFrom_trackSlice hP (show a < P.length by omega) (Nat.zero_le a)
-  refine far_edge_contra hG Y2 hanti hYK (trackSlice P 0 a) hsfrom.isTrackList
+  have hsfrom : IsTrackFrom H ((P.drop 0).take (a - 0 + 1)) (P[0]'(by omega)) (P[a]'(by omega)) :=
+    isTrackFrom_slice hP (show a < P.length by omega) (Nat.zero_le a)
+  refine far_edge_contra hG Y2 hanti hYK ((P.drop 0).take (a - 0 + 1)) hsfrom.isTrackList
     (by omega) (by omega) ?_ ?_ ?_ g hg ?_
   · rw [hsget 0 (by omega) (by omega), hsget 1 (by omega) (by omega)]
     exact he0
-  · rw [geq (trackSlice P 0 a) (show (trackSlice P 0 a).length - 2 = a - 1 by omega)
+  · rw [geq ((P.drop 0).take (a - 0 + 1)) (show ((P.drop 0).take (a - 0 + 1)).length - 2 = a - 1 by
+      omega)
       (by omega) (by omega),
-      geq (trackSlice P 0 a) (show (trackSlice P 0 a).length - 1 = a by omega)
+      geq ((P.drop 0).take (a - 0 + 1)) (show ((P.drop 0).take (a - 0 + 1)).length - 1 = a by omega)
       (by omega) (by omega),
       hsget (a - 1) (by omega) (by omega), hsget a (by omega) (by omega)]
     exact hea
@@ -601,10 +602,10 @@ private theorem false_of_len_five_extra_edges (hG : IsBerge G)
   set z1 : V := (↑(φ ⟨s(P[1]'(by omega), P[2]'(by omega)), he1e⟩) : V)
   set z2 : V := (↑(φ ⟨s(P[2]'(by omega), P[3]'(by omega)), he2e⟩) : V)
   set z3 : V := (↑(φ ⟨s(P[3]'(by omega), P[4]'(by omega)), he3e⟩) : V)
-  have hz0K : z0 ∈ K := (φ ⟨_, he0e⟩).2
-  have hz1K : z1 ∈ K := (φ ⟨_, he1e⟩).2
-  have hz2K : z2 ∈ K := (φ ⟨_, he2e⟩).2
-  have hz3K : z3 ∈ K := (φ ⟨_, he3e⟩).2
+  have hz0K : z0 ∈ K := (φ ⟨_, he0e⟩).property
+  have hz1K : z1 ∈ K := (φ ⟨_, he1e⟩).property
+  have hz2K : z2 ∈ K := (φ ⟨_, he2e⟩).property
+  have hz3K : z3 ∈ K := (φ ⟨_, he3e⟩).property
   obtain ⟨hRpath, hD20, hD23, hD21, hD03, hD01, hD31⟩ :=
     four_vertex_antipath_of_len_five (φ := φ) hnd hlen5 (he0e := he0e) (he1e := he1e)
       (he2e := he2e) (he3e := he3e)
@@ -644,7 +645,7 @@ private theorem false_of_len_five_extra_edges (hG : IsBerge G)
       · exact iff_of_false (fun hc => hc.2 (hcp1 x ⟨hxY, by simpa using hxy⟩).symm)
           (fun h => h.elim (fun h => hD21 h.2.symm) (fun h => hxy h.1))
   have heven := hG.even_of_isHoleList_compl (glue_hole hQ hRpath hdisjQ hcross (by simp))
-  simp only [holeLength, List.length_append, List.length_cons, List.length_nil] at heven
+  simp only [List.length_append, List.length_cons, List.length_nil] at heven
   rw [Nat.even_iff] at heven
   have hQpos : 1 ≤ Q.length := List.length_pos_of_ne_nil hQ.ne_nil
   have hple : Even (pathLength Q) := hQeven
@@ -801,9 +802,9 @@ private theorem false_of_pending_edge_on_track [Finite V] (hG : IsBerge G)
       (fun h => by have := idx_eq hnd (show c - 1 < P.length by omega)
                      (show c + 1 < P.length by omega) h; omega)
       (fun h => hzne (c - 1) (by omega) h) (fun h => hzne (c + 1) (by omega) h)
-  have hIm : s(P[c - 1]'(by omega), P[c]'hclt) ∈ incidentEdges H (P[c]'hclt) :=
+  have hIm : s(P[c - 1]'(by omega), P[c]'hclt) ∈ H.incidenceSet (P[c]'hclt) :=
     ⟨(SimpleGraph.mem_edgeSet H).mpr hadjm, by simp⟩
-  have hIp : s(P[c]'hclt, P[c + 1]'(by omega)) ∈ incidentEdges H (P[c]'hclt) :=
+  have hIp : s(P[c]'hclt, P[c + 1]'(by omega)) ∈ H.incidenceSet (P[c]'hclt) :=
     ⟨(SimpleGraph.mem_edgeSet H).mpr hadjp, by simp⟩
   have hEne : s(P[c - 1]'(by omega), P[c]'hclt) ≠ s(P[c]'hclt, P[c + 1]'(by omega)) := fun h => by
     rcases Sym2.eq_iff.mp h with ⟨h1, -⟩ | ⟨h1, -⟩
@@ -861,7 +862,7 @@ theorem penultimateIncidence_of_extraEdgesMeet
   intro Y' hY'cases P hP hlen heven he0 hel hint f hf
   by_contra hcon
   obtain ⟨hb1, hbl⟩ := not_or.mp hcon
-  have hpar : P.length % 2 = 1 := by rw [trackLength, Nat.even_iff] at heven; omega
+  have hpar : P.length % 2 = 1 := by rw [pathLength, Nat.even_iff] at heven; omega
   have hYK : ∀ y ∈ Y, y ∉ K := fun y hy' => (hYmajor y hy').1
   obtain ⟨_, _, hanti₁, hanti₂⟩ := anticonnected_diff_ends hQ hQY hy
   have hY'sub : Y' ⊆ Y := by

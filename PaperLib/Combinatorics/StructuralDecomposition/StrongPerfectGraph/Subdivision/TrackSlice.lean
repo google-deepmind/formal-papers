@@ -9,24 +9,21 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
 
 /-!
 # Pieces of tracks
 
-Arguments about subdivisions often cut a track between two positions. This file defines the piece of
-a track from position `i` to position `j`, shows that it is a track, and describes its vertices and
-interior by position. It also shows how to choose a shortest piece from a set `A` to a set `B`,
-whose interior avoids both sets, and collects facts about reversing and extending tracks.
-
-## Main definitions
-
-* `trackSlice`: the piece between two positions
+Arguments about subdivisions often cut a track between two positions. This file shows that the piece
+of a track from position `i` to position `j`, written `(R.drop i).take (j - i + 1)` as in
+`Basic/Path.lean`, is a track. It also shows how to choose a shortest piece from a set `A` to a set
+`B`, whose interior avoids both sets, and collects facts about reversing and extending tracks.
 
 ## Main results
 
-* `isTrackFrom_trackSlice`: pieces are tracks
+* `isTrackFrom_slice`: pieces are tracks
 * `exists_clean_subtrack`: a shortest piece from `A` to `B`
 
 ## References
@@ -41,32 +38,15 @@ namespace PaperLib.PerfectGraph
 
 variable {W : Type*}
 
-/-- The piece of `R` from position `i` to position `j`, both included. -/
-@[expose] def trackSlice (R : List W) (i j : ℕ) : List W := (R.drop i).take (j - i + 1)
-
-/-- For `i ≤ j < |R|`, the piece from `i` to `j` has `j - i + 1` vertices. -/
-theorem length_trackSlice (R : List W) {i j : ℕ} (hj : j < R.length) (hij : i ≤ j) :
-    (trackSlice R i j).length = j - i + 1 := by
-  simp only [trackSlice, List.length_take, List.length_drop]
-  omega
-
-/-- The `k`-th vertex of the piece starting at position `i` is `R[i + k]`. -/
-theorem getElem_trackSlice (R : List W) {i j k : ℕ} (hk : k < (trackSlice R i j).length)
-    (hk' : i + k < R.length) : (trackSlice R i j)[k]'hk = R[i + k]'hk' := by
-  simp only [trackSlice, List.getElem_take, List.getElem_drop]
-
 /-- A slice of a list is a sublist of it. -/
-private theorem slice_sublist (R : List W) (i j : ℕ) : List.Sublist (trackSlice R i j) R :=
+private theorem slice_sublist (R : List W) (i j : ℕ) :
+    List.Sublist ((R.drop i).take (j - i + 1)) R :=
   (List.take_sublist _ _).trans (List.drop_sublist _ _)
 
-/-- Every vertex of a piece of `R` lies on `R`. -/
-theorem mem_of_mem_trackSlice {R : List W} {i j : ℕ} {x : W} (h : x ∈ trackSlice R i j) : x ∈ R :=
-  (slice_sublist R i j).subset h
-
 /-- A piece of a track is a track. -/
-theorem isTrackList_trackSlice {H : SimpleGraph W} {R : List W} (hR : IsTrackList H R)
-    {i j : ℕ} (hj : j < R.length) (hij : i ≤ j) : IsTrackList H (trackSlice R i j) := by
-  have hlen := length_trackSlice R hj hij
+theorem isTrackList_slice {H : SimpleGraph W} {R : List W} (hR : IsTrackList H R)
+    {i j : ℕ} (hj : j < R.length) (hij : i ≤ j) : IsTrackList H ((R.drop i).take (j - i + 1)) := by
+  have hlen := length_slice R hij hj
   refine ⟨?_, List.Nodup.sublist (slice_sublist R i j) hR.2.1, ?_⟩
   · intro hc
     rw [hc] at hlen
@@ -75,51 +55,21 @@ theorem isTrackList_trackSlice {H : SimpleGraph W} {R : List W} (hR : IsTrackLis
     have hkb : k + 1 < j - i + 1 := by rw [hlen] at hk; exact hk
     have h1 : i + k < R.length := by omega
     have h2 : i + (k + 1) < R.length := by omega
-    rw [getElem_trackSlice R (by omega) h1, getElem_trackSlice R hk h2]
+    rw [getElem_slice R (by omega), getElem_slice R hk]
     exact hR.2.2 (i + k) (by omega)
 
 /-- For `i ≤ j < |R|`, the piece of the track `R` from `i` to `j` is a track from `R[i]` to `R[j]`.
 -/
-theorem isTrackFrom_trackSlice {H : SimpleGraph W} {R : List W} (hR : IsTrackList H R)
+theorem isTrackFrom_slice {H : SimpleGraph W} {R : List W} (hR : IsTrackList H R)
     {i j : ℕ} (hj : j < R.length) (hij : i ≤ j) :
-    IsTrackFrom H (trackSlice R i j) (R[i]'(by omega)) (R[j]'hj) := by
-  have hlen := length_trackSlice R hj hij
-  refine ⟨isTrackList_trackSlice hR hj hij, ?_, ?_⟩
+    IsTrackFrom H ((R.drop i).take (j - i + 1)) (R[i]'(by omega)) (R[j]'hj) := by
+  have hlen := length_slice R hij hj
+  refine ⟨isTrackList_slice hR hj hij, ?_, ?_⟩
   · rw [List.head?_eq_getElem?, List.getElem?_eq_getElem (by omega)]
-    exact congrArg some (getElem_trackSlice R (by omega) (by omega))
+    exact congrArg some (getElem_slice R (by omega))
   · rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)]
     refine congrArg some ?_
-    rw [getElem_trackSlice R (by omega) (by omega)]
-    exact getElem_eq_of_index_eq R (by omega) _ _
-
-/-- For `i ≤ j < |R|`, the vertices of the piece from `i` to `j` are the `R[k]` with `i ≤ k ≤ j`. -/
-theorem mem_trackSlice_iff {R : List W} {i j : ℕ} (hj : j < R.length) (hij : i ≤ j) {x : W} :
-    x ∈ trackSlice R i j ↔ ∃ (k : ℕ) (h : k < R.length), i ≤ k ∧ k ≤ j ∧ R[k]'h = x := by
-  have hlen := length_trackSlice R hj hij
-  constructor
-  · intro hx
-    obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.mp hx
-    exact ⟨i + k, by omega, by omega, by omega, (getElem_trackSlice R hk (by omega)).symm⟩
-  · rintro ⟨k, hk, hik, hkj, rfl⟩
-    refine List.mem_iff_getElem.mpr ⟨k - i, by omega, ?_⟩
-    rw [getElem_trackSlice R (by omega) (by omega)]
-    exact getElem_eq_of_index_eq R (by omega) _ _
-
-/-- For `i ≤ j < |R|`, the interior vertices of the piece from `i` to `j` are the `R[k]` with `i < k
-< j`. -/
-theorem mem_trackInterior_trackSlice_iff {R : List W} {i j : ℕ} (hj : j < R.length) (hij : i ≤ j)
-    {x : W} :
-    x ∈ trackInterior (trackSlice R i j) ↔ ∃ (k : ℕ) (h : k < R.length), i < k ∧ k < j ∧ R[k]'h =
-        x := by
-  have hlen := length_trackSlice R hj hij
-  rw [mem_trackInterior_iff]
-  constructor
-  · rintro ⟨m, hm, rfl⟩
-    exact ⟨i + (m + 1), by omega, by omega, by omega,
-      (getElem_trackSlice R (by omega) (by omega)).symm⟩
-  · rintro ⟨k, hk, hik, hkj, rfl⟩
-    refine ⟨k - i - 1, by omega, ?_⟩
-    rw [getElem_trackSlice R (by omega) (by omega)]
+    rw [getElem_slice R (by omega)]
     exact getElem_eq_of_index_eq R (by omega) _ _
 
 /-- If `R[i₀] ∈ A` and `R[j₀] ∈ B` with `i₀ < j₀`, then there are positions `i₀ ≤ i < j ≤ j₀` with
@@ -159,22 +109,23 @@ theorem exists_clean_subtrack {H : SimpleGraph W} {R : List W} (hR : IsTrackList
     (hA : R[i₀]'(by omega) ∈ A) (hB : R[j₀]'hj₀ ∈ B) :
     ∃ (R' : List W) (a b : W), IsTrackFrom H R' a b ∧ a ∈ A ∧ b ∈ B ∧
       2 ≤ R'.length ∧
-      (∀ w ∈ trackInterior R', w ∉ A ∧ w ∉ B) ∧
+      (∀ w ∈ interior R', w ∉ A ∧ w ∉ B) ∧
       (∀ w ∈ R', w ∈ R) := by
   obtain ⟨i, j, h1, h2, h3, hi, hj, hiA, hjB, hclean⟩ :=
     exists_clean_indices (R := R) (A := A) (B := B) (j₀ - i₀) i₀ j₀ le_rfl hj₀ hlt hA hB
-  refine ⟨trackSlice R i j, R[i]'hi, R[j]'hj, isTrackFrom_trackSlice hR hj (by omega), hiA, hjB,
+  refine ⟨(R.drop i).take (j - i + 1), R[i]'hi, R[j]'hj, isTrackFrom_slice hR hj (by omega),
+      hiA, hjB,
       ?_, ?_,
-    fun w hw => mem_of_mem_trackSlice hw⟩
-  · rw [length_trackSlice R hj (by omega)]
+    fun w hw => mem_of_mem_slice hw⟩
+  · rw [length_slice R (by omega) hj]
     omega
   · intro w hw
-    obtain ⟨k, hk, hik, hkj, rfl⟩ := (mem_trackInterior_trackSlice_iff hj (by omega)).mp hw
+    obtain ⟨k, hk, hik, hkj, rfl⟩ := (mem_interior_slice_iff _ (by omega) hj).mp hw
     exact hclean k hk hik hkj
 
 /-! ### Reversing a track, and hanging one more vertex on the end
 
-Tracks built from `trackSlice` also use reversal and appending a single adjacent vertex at the far
+Tracks built from pieces also use reversal and appending a single adjacent vertex at the far
 end. The lemmas below give the corresponding track constructors and interior descriptions. -/
 
 /-- The reverse of a track is a track. -/
@@ -198,15 +149,16 @@ theorem isTrackFrom_reverse {H : SimpleGraph W} {q : List W} {a b : W}
   · rw [List.head?_reverse]; exact hq.2.2
   · rw [List.getLast?_reverse]; exact hq.2.1
 
-/-- The interior of the reverse of a list is the reverse of its interior. -/
-theorem trackInterior_reverse (q : List W) :
-    trackInterior q.reverse = (trackInterior q).reverse := by
-  simp only [trackInterior, List.tail_reverse, List.dropLast_reverse, List.tail_dropLast]
-
-/-- A vertex is interior to the reverse of `q` exactly when it is interior to `q`. -/
-theorem mem_trackInterior_reverse {q : List W} {w : W} :
-    w ∈ trackInterior q.reverse ↔ w ∈ trackInterior q := by
-  rw [trackInterior_reverse, List.mem_reverse]
+/-- A branch read backwards is a branch. -/
+theorem IsBranch.reverse {H : SimpleGraph W} {q : List W} (hq : IsBranch H q) :
+    IsBranch H q.reverse := by
+  refine ⟨isTrackList_reverse hq.1, ?_, ?_⟩
+  · intro v hv
+    exact hq.2.1 v (mem_interior_reverse.mp hv)
+  · intro q' hq' hq'' hsub hmem
+    rw [trackEdges_reverse]
+    refine hq.2.2 q' hq' hq'' ?_ fun v hv => hmem v (List.mem_reverse.mpr hv)
+    rwa [trackEdges_reverse] at hsub
 
 /-- Hanging one further vertex on the far end of a track. -/
 private theorem isTrackList_concat {H : SimpleGraph W} {q : List W} {b x : W}
@@ -253,11 +205,11 @@ theorem isTrackFrom_concat {H : SimpleGraph W} {q : List W} {a b x : W}
 
 /-- The interior of `q ++ [x]` is `q` minus its head: the vertex `x` is new, and the old last
 vertex of `q` has become internal. -/
-private theorem trackInterior_concat {q : List W} (hq : q ≠ []) (x : W) :
-    trackInterior (q ++ [x]) = q.tail := by
+private theorem interior_concat {q : List W} (hq : q ≠ []) (x : W) :
+    interior (q ++ [x]) = q.tail := by
   cases q with
   | nil => exact absurd rfl hq
-  | cons a t => simp [trackInterior]
+  | cons a t => simp [interior]
 
 /-! ### `tail` and `dropLast` of a slice are slices
 
@@ -266,102 +218,107 @@ slice, or a reversed slice with one vertex appended is again a slice or its reve
 
 /-- Dropping the first vertex of a nontrivial slice advances the start index by one. -/
 private theorem tail_slice (R : List W) {i j : ℕ} (hj : j < R.length) (hij : i < j) :
-    (trackSlice R i j).tail = trackSlice R (i + 1) j := by
-  have h1 := length_trackSlice R hj (le_of_lt hij)
-  have h2 := length_trackSlice R hj (Nat.succ_le_of_lt hij)
+    ((R.drop i).take (j - i + 1)).tail = (R.drop (i + 1)).take (j - (i + 1) + 1) := by
+  have h1 := length_slice R (le_of_lt hij) hj
+  have h2 := length_slice R (Nat.succ_le_of_lt hij) hj
   refine List.ext_getElem ?_ ?_
   · rw [List.length_tail, h1, h2]
     omega
   · intro k hk1 hk2
-    have hb1 : k + 1 < (trackSlice R i j).length := by
+    have hb1 : k + 1 < ((R.drop i).take (j - i + 1)).length := by
       rw [List.length_tail, h1] at hk1; rw [h1]; omega
-    have e1 : (trackSlice R i j).tail[k]'hk1 = R[i + (k + 1)]'(by rw [h1] at hb1; omega) := by
+    have e1 : ((R.drop i).take (j - i + 1)).tail[k]'hk1 = R[i + (k + 1)]'(by
+        rw [h1] at hb1; omega) := by
       rw [List.getElem_tail]
-      exact getElem_trackSlice R hb1 _
-    have e2 : (trackSlice R (i + 1) j)[k]'hk2 = R[i + 1 + k]'(by rw [h2] at hk2; omega) :=
-      getElem_trackSlice R hk2 _
+      exact getElem_slice R hb1
+    have e2 : ((R.drop (i + 1)).take (j - (i + 1) + 1))[k]'hk2 = R[i + 1 + k]'(by
+        rw [h2] at hk2; omega) :=
+      getElem_slice R hk2
     rw [e1, e2]
     exact getElem_eq_of_index_eq R (by omega) _ _
 
 /-- Dropping the last vertex of a nontrivial slice decreases the end index by one. -/
 private theorem dropLast_slice (R : List W) {i j : ℕ} (hj : j < R.length) (hij : i < j) :
-    (trackSlice R i j).dropLast = trackSlice R i (j - 1) := by
-  have h1 := length_trackSlice R hj (le_of_lt hij)
-  have h2 := length_trackSlice R (by omega) (Nat.le_sub_one_of_lt hij)
+    ((R.drop i).take (j - i + 1)).dropLast = (R.drop i).take (j - 1 - i + 1) := by
+  have h1 := length_slice R (le_of_lt hij) hj
+  have h2 := length_slice R (Nat.le_sub_one_of_lt hij) (by omega)
   refine List.ext_getElem ?_ ?_
   · rw [List.length_dropLast, h1, h2]
     omega
   · intro k hk1 hk2
-    have hb1 : k < (trackSlice R i j).length := by
+    have hb1 : k < ((R.drop i).take (j - i + 1)).length := by
       rw [List.length_dropLast, h1] at hk1; rw [h1]; omega
-    have e1 : (trackSlice R i j).dropLast[k]'hk1 = R[i + k]'(by rw [h1] at hb1; omega) := by
+    have e1 : ((R.drop i).take (j - i + 1)).dropLast[k]'hk1 = R[i + k]'(by
+        rw [h1] at hb1; omega) := by
       rw [List.getElem_dropLast]
-      exact getElem_trackSlice R hb1 _
-    have e2 : (trackSlice R i (j - 1))[k]'hk2 = R[i + k]'(by rw [h2] at hk2; omega) :=
-      getElem_trackSlice R hk2 _
+      exact getElem_slice R hb1
+    have e2 : ((R.drop i).take (j - 1 - i + 1))[k]'hk2 = R[i + k]'(by rw [h2] at hk2; omega) :=
+      getElem_slice R hk2
     rw [e1, e2]
 
 /-- The interior of a slice is a slice. -/
-private theorem trackInterior_slice (R : List W) {i j : ℕ} (hj : j < R.length) (hij : i + 1 < j) :
-    trackInterior (trackSlice R i j) = trackSlice R (i + 1) (j - 1) := by
-  rw [trackInterior, tail_slice R hj (by omega), dropLast_slice R hj (by omega)]
+private theorem interior_slice (R : List W) {i j : ℕ} (hj : j < R.length) (hij : i + 1 < j) :
+    interior ((R.drop i).take (j - i + 1)) = (R.drop (i + 1)).take (j - 1 - (i + 1) + 1) := by
+  rw [interior, tail_slice R hj (by omega), dropLast_slice R hj (by omega)]
 
 /-- The interior of a reversed slice followed by one vertex is the reverse of a shorter slice. -/
-private theorem trackInterior_reverse_slice_concat (R : List W) {i j : ℕ} (hj : j < R.length)
+private theorem interior_reverse_slice_concat (R : List W) {i j : ℕ} (hj : j < R.length)
     (hij : i < j) (y : W) :
-    trackInterior ((trackSlice R i j).reverse ++ [y]) = (trackSlice R i (j - 1)).reverse := by
-  have hlen := length_trackSlice R hj (le_of_lt hij)
-  have hne : (trackSlice R i j).reverse ≠ [] := by
+    interior (((R.drop i).take (j - i + 1)).reverse ++ [y]) = ((R.drop i).take (j - 1 - i +
+        1)).reverse := by
+  have hlen := length_slice R (le_of_lt hij) hj
+  have hne : ((R.drop i).take (j - i + 1)).reverse ≠ [] := by
     intro hc
     rw [← List.length_eq_zero_iff, List.length_reverse, hlen] at hc
     omega
-  rw [trackInterior_concat hne, List.tail_reverse, dropLast_slice R hj hij]
+  rw [interior_concat hne, List.tail_reverse, dropLast_slice R hj hij]
 
 /-! ### Unconditional membership decoders
 
 The equality lemmas above require strict index inequalities (`i + 1 < j` or `i < j`). The
 membership characterizations below hold for all `i ≤ j`, covering single-vertex slices as well. -/
 
-/-- The vertices of `(trackSlice R i j).dropLast` are the `R[k]` with `i ≤ k < j`. -/
+/-- The vertices of `((R.drop i).take (j - i + 1)).dropLast` are the `R[k]` with `i ≤ k < j`. -/
 private theorem mem_dropLast_slice_iff (R : List W) {i j : ℕ} (hj : j < R.length) (hij : i ≤ j)
     {x : W} :
-    x ∈ (trackSlice R i j).dropLast ↔ ∃ (k : ℕ) (h : k < R.length), i ≤ k ∧ k < j ∧ R[k]'h = x := by
-  have hlen := length_trackSlice R hj hij
+    x ∈ ((R.drop i).take (j - i + 1)).dropLast ↔ ∃ (k : ℕ) (h : k < R.length), i ≤ k ∧ k < j ∧
+        R[k]'h = x := by
+  have hlen := length_slice R hij hj
   constructor
   · intro hx
     obtain ⟨k, hk, hkx⟩ := List.mem_iff_getElem.mp hx
-    have hk' : k < (trackSlice R i j).length := by
+    have hk' : k < ((R.drop i).take (j - i + 1)).length := by
       rw [List.length_dropLast, hlen] at hk; rw [hlen]; omega
     have hkb : k < j - i := by rw [List.length_dropLast, hlen] at hk; omega
     refine ⟨i + k, by omega, by omega, by omega, ?_⟩
     rw [← hkx, List.getElem_dropLast]
-    exact (getElem_trackSlice R hk' (by omega)).symm
+    exact (getElem_slice R hk').symm
   · rintro ⟨k, hk, hik, hkj, rfl⟩
-    have hk' : k - i < (trackSlice R i j).length := by rw [hlen]; omega
+    have hk' : k - i < ((R.drop i).take (j - i + 1)).length := by rw [hlen]; omega
     refine List.mem_iff_getElem.mpr ⟨k - i, by rw [List.length_dropLast, hlen]; omega, ?_⟩
-    rw [List.getElem_dropLast, getElem_trackSlice R hk' (by omega)]
+    rw [List.getElem_dropLast, getElem_slice R hk']
     exact getElem_eq_of_index_eq R (by omega) _ _
 
 /-- For `i ≤ j < |R|`, the interior vertices of the reversed piece from `i` to `j` followed by `y`
 are the `R[k]` with `i ≤ k < j`. -/
-theorem mem_trackInterior_reverse_concat_iff (R : List W) {i j : ℕ} (hj : j < R.length)
+theorem mem_interior_reverse_concat_iff (R : List W) {i j : ℕ} (hj : j < R.length)
     (hij : i ≤ j) (y : W) {x : W} :
-    x ∈ trackInterior ((trackSlice R i j).reverse ++ [y]) ↔
+    x ∈ interior (((R.drop i).take (j - i + 1)).reverse ++ [y]) ↔
       ∃ (k : ℕ) (h : k < R.length), i ≤ k ∧ k < j ∧ R[k]'h = x := by
-  have hlen := length_trackSlice R hj hij
-  have hne : (trackSlice R i j).reverse ≠ [] := by
+  have hlen := length_slice R hij hj
+  have hne : ((R.drop i).take (j - i + 1)).reverse ≠ [] := by
     intro hc
     rw [← List.length_eq_zero_iff, List.length_reverse, hlen] at hc
     omega
-  rw [trackInterior_concat hne, List.tail_reverse, List.mem_reverse,
+  rw [interior_concat hne, List.tail_reverse, List.mem_reverse,
     mem_dropLast_slice_iff R hj hij]
 
 /-- A vertex lies on the reverse of the piece from `i` to `j` followed by `y` exactly when it is
 some `R[k]` with `i ≤ k ≤ j` or it is `y`. -/
-theorem mem_reverse_trackSlice_concat_iff (R : List W) {i j : ℕ} (hj : j < R.length)
+theorem mem_reverse_slice_concat_iff (R : List W) {i j : ℕ} (hj : j < R.length)
     (hij : i ≤ j) (y : W) {x : W} :
-    x ∈ (trackSlice R i j).reverse ++ [y] ↔
+    x ∈ ((R.drop i).take (j - i + 1)).reverse ++ [y] ↔
       (∃ (k : ℕ) (h : k < R.length), i ≤ k ∧ k ≤ j ∧ R[k]'h = x) ∨ x = y := by
-  rw [List.mem_append, List.mem_reverse, mem_trackSlice_iff hj hij, List.mem_singleton]
+  rw [List.mem_append, List.mem_reverse, mem_slice_iff _ hij hj, List.mem_singleton]
 
 end PaperLib.PerfectGraph

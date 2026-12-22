@@ -9,6 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.ConnectedSet.MinimalCounterexample
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.StripParts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.ConnectedSet.EndPatterns
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.AttachmentTheorem
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.FromTwist
@@ -69,10 +71,10 @@ private lemma false_of_knot_both_ends_copy_local {Gx : SimpleGraph V} {m n : ℕ
   have hcover : ∀ z ∈ Q₁, Gx.Adj z a ∨ Gx.Adj z b := by
     rcases hcase with h | h | h | h <;> simp only [Prod.mk.injEq] at h <;>
       obtain ⟨rfl, rfl, rfl, rfl⟩ := h
-    · exact adj_or_adj_of_knotNonadj hab₁ hxy₁ N11
-    · exact fun z hz => (adj_or_adj_of_knotNonadj hab₁ hxy₁ N11 z hz).symm
-    · exact adj_or_adj_of_knotNonadj hab₂ hxy₁ N21
-    · exact fun z hz => (adj_or_adj_of_knotNonadj hab₂ hxy₁ N21 z hz).symm
+    · exact adj_or_adj_end_of_knotNonadj hab₁ hxy₁ N11
+    · exact fun z hz => (adj_or_adj_end_of_knotNonadj hab₁ hxy₁ N11 z hz).symm
+    · exact adj_or_adj_end_of_knotNonadj hab₂ hxy₁ N21
+    · exact fun z hz => (adj_or_adj_end_of_knotNonadj hab₂ hxy₁ N21 z hz).symm
   obtain ⟨z, hzQ, hznot⟩ := hanti j Q₀ hQ₀
   have hz := (mQ₁ z).mpr hzQ
   rcases hcover z hz with hza | hzb
@@ -108,16 +110,16 @@ private lemma false_of_knot_copy_antipath_end_local {Gx : SimpleGraph V} {P₁ P
     key f hfF v hv z hz ((hcopy v (Or.inl (Or.inl hv))).mpr hxv)
       ((hcopy z (Or.inl (Or.inr hz))).mpr hxz)
   rcases hcase with h | h | h | h <;> simp only [Prod.mk.injEq] at h
-  · exact step a₁ ha₁P a₂ ha₂P (h.1 ▸ adj_of_knotNonadj hab₁ hxy₁ hx₁Q N11)
-      (h.1 ▸ adj_of_knotNonadj hab₂ hxy₁ hx₁Q N21)
+  · exact step a₁ ha₁P a₂ ha₂P (h.1 ▸ adj_end_of_knotNonadj hab₁ hxy₁ hx₁Q N11)
+      (h.1 ▸ adj_end_of_knotNonadj hab₂ hxy₁ hx₁Q N21)
   · exact step b₁ hb₁P b₂ hb₂P
-      (h.1 ▸ adj_of_knotNonadj hab₁.symm hxy₁.symm hy₁Q (knotNonadj_swap N11))
-      (h.1 ▸ adj_of_knotNonadj hab₂.symm hxy₁.symm hy₁Q (knotNonadj_swap N21))
-  · exact step a₁ ha₁P b₂ hb₂P (h.1 ▸ adj_of_knotNonadj hab₁ hxy₂ hx₂Q N12)
-      (h.1 ▸ adj_of_knotNonadj hab₂.symm hxy₂ hx₂Q (knotNonadj_swap N22))
+      (h.1 ▸ adj_end_of_knotNonadj hab₁.symm hxy₁.symm hy₁Q (knotNonadj_swap_ends N11))
+      (h.1 ▸ adj_end_of_knotNonadj hab₂.symm hxy₁.symm hy₁Q (knotNonadj_swap_ends N21))
+  · exact step a₁ ha₁P b₂ hb₂P (h.1 ▸ adj_end_of_knotNonadj hab₁ hxy₂ hx₂Q N12)
+      (h.1 ▸ adj_end_of_knotNonadj hab₂.symm hxy₂ hx₂Q (knotNonadj_swap_ends N22))
   · exact step b₁ hb₁P a₂ ha₂P
-      (h.1 ▸ adj_of_knotNonadj hab₁.symm hxy₂.symm hy₂Q (knotNonadj_swap N12))
-      (h.1 ▸ adj_of_knotNonadj hab₂ hxy₂.symm hy₂Q N22)
+      (h.1 ▸ adj_end_of_knotNonadj hab₁.symm hxy₂.symm hy₂Q (knotNonadj_swap_ends N12))
+      (h.1 ▸ adj_end_of_knotNonadj hab₂ hxy₂.symm hy₂Q N22)
 
 /-- Let `F` satisfy `ConnectedLocalSet` and `SmallerSubsetsLocal` under
 `MaximalStriationHypotheses`, with attachments that are not local. Suppose the attachments of `F`
@@ -144,15 +146,15 @@ private theorem attachments_on_strips_complete_to_antistrips [Finite V] {Gx : Si
   have hL : IsStriation Gx S T := hmax.1
   obtain ⟨i, huS⟩ := Set.mem_iUnion.mp hu.2
   obtain ⟨j, hwT⟩ := Set.mem_iUnion.mp hw.2
-  obtain ⟨P₀, hP₀, huP⟩ := exists_sRung_mem_of_isStrip (hL.1 i) huS
-  obtain ⟨Q₀, hQ₀, hwQ⟩ := exists_sRung_mem_of_isStrip (hL.2.1 j) hwT
+  obtain ⟨P₀, hP₀, huP⟩ := IsStrip.exists_sRung_mem (hL.1 i) huS
+  obtain ⟨Q₀, hQ₀, hwQ⟩ := IsStrip.exists_sRung_mem (hL.2.1 j) hwT
   obtain ⟨i', j', hii', hjj', htwist⟩ := exists_twist_through hL i j
-  obtain ⟨P₀', hP₀'⟩ := exists_sRung_of_isStrip (hL.1 i')
-  obtain ⟨Q₀', hQ₀'⟩ := exists_sRung_of_isStrip (hL.2.1 j')
+  obtain ⟨P₀', hP₀'⟩ := IsStrip.exists_sRung (hL.1 i')
+  obtain ⟨Q₀', hQ₀'⟩ := IsStrip.exists_sRung (hL.2.1 j')
   obtain ⟨P₁, P₂, Q₁, Q₂, eP₁, eP₂, eQ₁, eQ₂, hknot⟩ :=
     exists_knot_of_twist hL hii' hjj' htwist hP₀ hP₀' hQ₀ hQ₀'
-  have mP₁ := mem_iff_of_eq_or_reverse eP₁; have mP₂ := mem_iff_of_eq_or_reverse eP₂
-  have mQ₁ := mem_iff_of_eq_or_reverse eQ₁; have mQ₂ := mem_iff_of_eq_or_reverse eQ₂
+  have mP₁ := mem_iff_mem_of_eq_or_reverse eP₁; have mP₂ := mem_iff_mem_of_eq_or_reverse eP₂
+  have mQ₁ := mem_iff_mem_of_eq_or_reverse eQ₁; have mQ₂ := mem_iff_mem_of_eq_or_reverse eQ₂
   have huP₁ : u ∈ P₁ := (mP₁ u).mpr huP
   have hwQ₁ : w ∈ Q₁ := (mQ₁ w).mpr hwQ
   have hVP₁ : ∀ v ∈ P₁, v ∈ striationVertices S T := fun v hv =>

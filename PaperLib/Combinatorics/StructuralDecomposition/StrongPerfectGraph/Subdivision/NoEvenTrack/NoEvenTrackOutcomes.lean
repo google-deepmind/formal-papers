@@ -48,14 +48,14 @@ variable {W : Type*} [Fintype W] [DecidableEq W]
 -/
 @[expose] def NoEvenTrackBetweenEdges (H : SimpleGraph W) (X : Set (Sym2 W)) : Prop :=
   ¬ ∃ (q : List W) (_hq : 5 ≤ q.length),
-    IsTrackList H q ∧ Even (trackLength q) ∧
+    IsTrackList H q ∧ Even (pathLength q) ∧
     s(q[0], q[1]) ∈ X ∧ s(q[q.length - 2], q[q.length - 1]) ∈ X ∧
     ∀ e ∈ trackEdges q, e ≠ s(q[0], q[1]) →
       e ≠ s(q[q.length - 2], q[q.length - 1]) → e ∉ X
 
 /-- Some branch-vertex `b` of `H` meets every edge of `X`, so `X` is a set of edges at `b`. -/
 @[expose] def EdgesAtBranchVertex (H : SimpleGraph W) (X : Set (Sym2 W)) : Prop :=
-  ∃ b ∈ branchVertices H, X ⊆ incidentEdges H b
+  ∃ b ∈ branchVertices H, X ⊆ H.incidenceSet b
 
 /-- Some branch of `H` contains every edge of `X`. -/
 @[expose] def EdgesInBranch (H : SimpleGraph W) (X : Set (Sym2 W)) :
@@ -67,15 +67,15 @@ the edges at `b₁` outside `B`. -/
 @[expose] def EdgesAtBranchEnd (H : SimpleGraph W) (X : Set (Sym2 W)) :
     Prop :=
   ∃ (q : List W) (b₁ b₂ : W), IsBranch H q ∧ IsTrackFrom H q b₁ b₂ ∧
-    X \ trackEdges q = incidentEdges H b₁ \ trackEdges q
+    X \ trackEdges q = H.incidenceSet b₁ \ trackEdges q
 
 /-- Some branch `B` of `H` of odd length from `b₁` to `b₂` is such that the edges of `X` outside `B`
 are exactly the edges at `b₁` or `b₂` outside `B`. -/
 @[expose] def EdgesAtOddBranchEnds (H : SimpleGraph W) (X : Set (Sym2
     W)) : Prop :=
   ∃ (q : List W) (b₁ b₂ : W), IsBranch H q ∧ IsTrackFrom H q b₁ b₂ ∧
-    Odd (trackLength q) ∧
-    X \ trackEdges q = (incidentEdges H b₁ ∪ incidentEdges H b₂) \ trackEdges q
+    Odd (pathLength q) ∧
+    X \ trackEdges q = (H.incidenceSet b₁ ∪ H.incidenceSet b₂) \ trackEdges q
 
 /-- There are two vertices `c₁, c₂` on different sides of the bipartition, not in a common branch,
 such that `X` is the set of edges at `c₁` or `c₂`. -/
@@ -83,7 +83,7 @@ such that `X` is the set of edges at `c₁` or `c₂`. -/
     : Prop :=
   ∃ c₁ c₂ : W, DifferentBiparity H c₁ c₂ ∧
     (¬ ∃ q : List W, IsBranch H q ∧ c₁ ∈ q ∧ c₂ ∈ q) ∧
-    X = incidentEdges H c₁ ∪ incidentEdges H c₂
+    X = H.incidenceSet c₁ ∪ H.incidenceSet c₂
 
 /-- The six outcomes for an edge set with no even track: `X` saturates `H`, or one of
 `EdgesAtBranchVertex`, `EdgesInBranch`, `EdgesAtBranchEnd`, `EdgesAtOddBranchEnds` and
@@ -94,7 +94,7 @@ such that `X` is the set of edges at `c₁` or `c₂`. -/
 
 /-- The branch-vertices of `H` incident with more than one edge in `X`. -/
 @[expose] def bigBranchVertices (H : SimpleGraph W) (X : Set (Sym2 W)) : Set W :=
-  {b ∈ branchVertices H | (incidentEdges H b ∩ X).Nontrivial}
+  {b ∈ branchVertices H | (H.incidenceSet b ∩ X).Nontrivial}
 
 /-- Either `X` saturates `H` or `EdgesAtTwoVertices` holds, or at most two branch-vertices meet more
 than one edge of `X`, with exactly two only if `EdgesAtOddBranchEnds` holds. -/

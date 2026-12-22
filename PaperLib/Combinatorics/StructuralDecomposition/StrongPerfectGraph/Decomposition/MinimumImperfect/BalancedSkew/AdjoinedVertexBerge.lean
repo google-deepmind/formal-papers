@@ -54,12 +54,11 @@ theorem berge_adjoinVertex {V : Type*}
     intro c hc
     by_cases hz : (Sum.inr () : V ⊕ Unit) ∈ c
     · -- an odd hole through `z`
-      exact even_holeLength_adjoinVertex hAB hbal hB₁ hc hz
+      exact even_length_adjoinVertex hAB hbal hB₁ hc hz
     · -- the hole avoids `z`, so it *is* a hole of `G`, and `G` is Berge
       obtain ⟨ℓ, hℓ, hℓlen⟩ := exists_eq_map_inl (fun x hx heq => hz (heq ▸ hx))
       have hGℓ : IsHoleList G ℓ := (isHoleList_map_inl G B₁ ℓ).mpr (hℓ ▸ hc)
-      have e : holeLength c = holeLength ℓ := by
-        simp only [holeLength]
+      have e : c.length = ℓ.length := by
         omega
       rw [e]
       exact hG.even_of_isHoleList hGℓ
@@ -67,11 +66,10 @@ theorem berge_adjoinVertex {V : Type*}
     intro c hc
     by_cases hz : (Sum.inr () : V ⊕ Unit) ∈ c
     · -- an odd antihole through `z`
-      exact even_holeLength_compl_adjoinVertex hAB hbal hB₁ hc hz
+      exact even_length_compl_adjoinVertex hAB hbal hB₁ hc hz
     · obtain ⟨ℓ, hℓ, hℓlen⟩ := exists_eq_map_inl (fun x hx heq => hz (heq ▸ hx))
       have hGℓ : IsHoleList Gᶜ ℓ := (isHoleList_compl_map_inl G B₁ ℓ).mpr (hℓ ▸ hc)
-      have e : holeLength c = holeLength ℓ := by
-        simp only [holeLength]
+      have e : c.length = ℓ.length := by
         omega
       rw [e]
       exact hG.even_of_isHoleList_compl hGℓ

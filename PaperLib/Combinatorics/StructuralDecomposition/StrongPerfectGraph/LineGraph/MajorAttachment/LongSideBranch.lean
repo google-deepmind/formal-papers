@@ -60,7 +60,7 @@ theorem majorAttachmentOutcome_of_long_side_branch
     (f₁ f₂ f₃ : Sym2 (Fin n))
     (hf : BranchEndEdgeChoice G H K φ Y B₁ B₂ B₃ b₁ b₂ b₃ f₁ f₂ f₃)
     -- One of `B₁` and `B₂` has length greater than one.
-    (hcase : 1 < trackLength B₁ ∨ 1 < trackLength B₂) :
+    (hcase : 1 < pathLength B₁ ∨ 1 < pathLength B₂) :
     MajorAttachmentOutcome G m J n H K φ Y := by
   classical
   rcases hbc with ⟨hbV, hnon, he₁inc, he₁X₁, he₂inc, he₂X₂, he₃inc,
@@ -76,24 +76,24 @@ theorem majorAttachmentOutcome_of_long_side_branch
       G m J hJ n H K hsub φ Y hmin y₁ y₂ Q hQ hQY hy
         b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃ hbc' with
     ⟨hB₁pos, hB₂pos, hB₃pos, -, -, -, -, -, -, -, -, -, -⟩
-  by_cases hlongOrNotTriad : 1 < trackLength B₃ ∨ ¬ Triad G H K φ Y b
+  by_cases hlongOrNotTriad : 1 < pathLength B₃ ∨ ¬ Triad G H K φ Y b
   · exact majorAttachmentOutcome_of_long_third_branch
       G hG m J hJ n H K hsub φ Y hYmajor hmin
         y₁ y₂ Q hQ hQY hy hQodd b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃
         hbc' f₁ f₂ f₃ hf' hlongOrNotTriad
-  · have hB₃one : trackLength B₃ = 1 := by
-      have hnlong : ¬ 1 < trackLength B₃ := fun h => hlongOrNotTriad (Or.inl h)
+  · have hB₃one : pathLength B₃ = 1 := by
+      have hnlong : ¬ 1 < pathLength B₃ := fun h => hlongOrNotTriad (Or.inl h)
       omega
     have hbtri : Triad G H K φ Y b := by
       by_contra hn
       exact hlongOrNotTriad (Or.inr hn)
-    by_cases hB₁long : 1 < trackLength B₁
-    · by_cases hB₂long : 1 < trackLength B₂
+    by_cases hB₁long : 1 < pathLength B₁
+    · by_cases hB₂long : 1 < pathLength B₂
       · exact False.elim (side_branches_not_both_long
           G hG m J hJ n H K hsub φ Y hYmajor hmin y₁ y₂ Q hQ hQY hy hQodd
             b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃ hbc' f₁ f₂ f₃ hf'
             hB₁long hB₂long)
-      · have hB₂one : trackLength B₂ = 1 := by omega
+      · have hB₂one : pathLength B₂ = 1 := by omega
         have hQrev : IsAntipathFrom G Q.reverse y₂ y₁ :=
           isAntipathFrom_reverse hQ
         have hQYrev : ∀ v : V, v ∈ Q.reverse ↔ v ∈ Y := by
@@ -115,8 +115,8 @@ theorem majorAttachmentOutcome_of_long_side_branch
             y₂ y₁ Q.reverse hQrev hQYrev hy.symm hoddrev
             b e₂ e₁ e₃ B₂ B₁ B₃ b₂ b₁ b₃ hbcSwap f₂ f₁ f₃ hfSwap
             hB₂one hB₁long hB₃one hbtri
-    · have hB₁one : trackLength B₁ = 1 := by omega
-      have hB₂long : 1 < trackLength B₂ := hcase.resolve_left hB₁long
+    · have hB₁one : pathLength B₁ = 1 := by omega
+      have hB₂long : 1 < pathLength B₂ := hcase.resolve_left hB₁long
       exact majorAttachmentOutcome_of_long_second_branch
         G hG m J hJ n H K hsub φ Y hYanti hYmajor hmin
           y₁ y₂ Q hQ hQY hy hQodd b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃

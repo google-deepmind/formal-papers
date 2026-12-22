@@ -62,7 +62,7 @@ theorem exists_formsLineGraph_of_rungs [Finite V] {U : Type*} [Finite U]
   classical
   let K : Set V := ⋃ (u : U) (v : U) (_ : J.Adj u v), {x : V | x ∈ R u v}
   obtain ⟨R₀, hR₀, hcycle₀⟩ :=
-    exists_special_rungs hSN
+    IsJStripSystem.exists_special_rungs hSN
   have hlength_modEq (u v : U) (huv : J.Adj u v) :
       pathLength (R u v) ≡ pathLength (R₀ u v) [MOD 2] := by
     have hp := even_pathLength_iff_of_isUVRung
@@ -94,13 +94,13 @@ theorem exists_formsLineGraph_of_rungs [Finite V] {U : Type*} [Finite U]
     have hsub : IsSubdivision J Hs :=
       ⟨Sum.inl, T, hι, htrack, hlen, hrev, hdisj, hnew, hcover, hedges⟩
     have hTlen : ∀ u v : U, J.Adj u v →
-        trackLength (T u v) = pathLength (R u v) + 1 := by
+        pathLength (T u v) = pathLength (R u v) + 1 := by
       intro u v huv
       obtain ⟨s, t, hp, -, -⟩ :=
         rung_isPath (hR u v huv)
       have hRpos : 0 < (R u v).length := List.length_pos_of_ne_nil hp.1.1
       have hlen' := hlength u v huv
-      unfold trackLength pathLength
+      unfold pathLength
       omega
     have hbip : Hs.IsBipartite :=
       glued_isBipartite

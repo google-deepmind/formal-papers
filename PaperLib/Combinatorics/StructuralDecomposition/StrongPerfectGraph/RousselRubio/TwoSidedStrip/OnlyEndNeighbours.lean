@@ -15,7 +15,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.C
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TwoSidedStrip.OppositePair
 import Mathlib.Algebra.Order.Ring.Star
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The two vertices see only the ends
@@ -163,7 +162,7 @@ private theorem firstNoExtra [Finite V]
     · exact fun hadj => hb₀x₀ hadj.symm
   have hfive : IsHoleList G (x₀ :: [a, a₀, b₀, b]) :=
     isHoleList_of_path_add_vertex hfour (by simp [pathLength]) hx₀aAdj hx₀bAdj hx₀P hx₀int
-  have hev : Even (holeLength (x₀ :: [a, a₀, b₀, b])) := hG.isBerge.even_of_isHoleList hfive
+  have hev : Even ((x₀ :: [a, a₀, b₀, b]).length) := hG.isBerge.even_of_isHoleList hfive
   exact Nat.not_even_iff_odd.mpr ⟨2, rfl⟩ hev
 
 /-- Let `G` be in `F₇`. Let `F` and `Y` be disjoint, with `F` connected and `Y` anticonnected. Let

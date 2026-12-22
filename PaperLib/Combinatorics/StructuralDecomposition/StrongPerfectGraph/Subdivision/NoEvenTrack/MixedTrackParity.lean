@@ -10,6 +10,8 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.MinimalWindow
 public import Mathlib.Order.CompletePartialOrder
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
 
@@ -52,7 +54,7 @@ private theorem second_vertex_of_incident_edges {H : SimpleGraph W} {q : List W}
 /-- This is the edge bookkeeping for a track outside `C` between its two ends. -/
 private theorem clean_outside_track {H : SimpleGraph W} {X : Set (Sym2 W)} {C q : List W}
     {c₁ c₂ : W} (hq : IsTrackFrom H q c₁ c₂) (hlen : 2 ≤ q.length)
-    (houtside : X \ trackEdges C ⊆ incidentEdges H c₁ ∪ incidentEdges H c₂)
+    (houtside : X \ trackEdges C ⊆ H.incidenceSet c₁ ∪ H.incidenceSet c₂)
     (havoid : Disjoint (trackEdges q) (trackEdges C)) :
     ∀ e ∈ trackEdges q, e ≠ s(q[0], q[1]) →
       e ≠ s(q[q.length - 2], q[q.length - 1]) → e ∉ X := by
@@ -67,7 +69,7 @@ private theorem clean_outside_track {H : SimpleGraph W} {X : Set (Sym2 W)} {C q 
       rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)] at hlast
       exact Option.some_injective _ hlast
     have heq := last_edge_unique hq.1 hlen he (by rw [hc₂]; exact h.2)
-    rw [getElem_eq_of_index_eq q (by omega : q.length - 2 + 1 = q.length - 1)] at heq
+    rw [getElem_eq_of_index_eq q (by omega : q.length - 2 + 1 = q.length - 1) _ _] at heq
     exact heq
 
 /-- A track outside `C` between same-side ends with both end edges in `X` has length two. -/
@@ -77,14 +79,14 @@ private theorem same_biparity_track_short {H : SimpleGraph W} {X : Set (Sym2 W)}
     (hlen : 2 ≤ q.length)
     (hfirst : s(q[0], q[1]) ∈ X)
     (hlast : s(q[q.length - 2], q[q.length - 1]) ∈ X)
-    (houtside : X \ trackEdges C ⊆ incidentEdges H c₁ ∪ incidentEdges H c₂)
+    (houtside : X \ trackEdges C ⊆ H.incidenceSet c₁ ∪ H.incidenceSet c₂)
     (havoid : Disjoint (trackEdges q) (trackEdges C)) : q.length = 3 := by
   have heven := hsame q hq
   have hclean := clean_outside_track hq hlen houtside havoid
   have hsmall : q.length < 5 := by
     by_contra h
     exact hnotrack ⟨q, by omega, hq.1, heven, hfirst, hlast, hclean⟩
-  rw [trackLength, Nat.even_iff] at heven
+  rw [pathLength, Nat.even_iff] at heven
   omega
 
 /-- Let `c₁, c₂` lie on different sides of the bipartition, and suppose every edge of `X` outside
@@ -94,7 +96,7 @@ an even track between edges of `X`. -/
 theorem no_first_second_last_track {H : SimpleGraph W} {X : Set (Sym2 W)}
     {C : List W} {c₁ c₂ : W} (hnotrack : NoEvenTrackBetweenEdges H X)
     (hdiff : DifferentBiparity H c₁ c₂)
-    (houtside : X \ trackEdges C ⊆ incidentEdges H c₁ ∪ incidentEdges H c₂)
+    (houtside : X \ trackEdges C ⊆ H.incidenceSet c₁ ∪ H.incidenceSet c₂)
     {q : List W} (hlen : 3 ≤ q.length) (hq : IsTrackList H q)
     (havoid : Disjoint (trackEdges q) (trackEdges C))
     (hfirst : s(q[0], q[1]) ∈ markedEdgesOffTrack H X C c₁)
@@ -110,22 +112,22 @@ theorem no_first_second_last_track {H : SimpleGraph W} {X : Set (Sym2 W)}
   have hc₂ : q[q.length - 1]'(by omega) = c₂ := by
     rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)] at hlast
     exact Option.some_injective _ hlast
-  have htail : IsTrackFrom H (trackSlice q 1 (q.length - 1)) c₁ c₂ := by
-    have h := isTrackFrom_trackSlice hq (by omega : q.length - 1 < q.length)
+  have htail : IsTrackFrom H ((q.drop 1).take (q.length - 1 - 1 + 1)) c₁ c₂ := by
+    have h := isTrackFrom_slice hq (by omega : q.length - 1 < q.length)
       (by omega : 1 ≤ q.length - 1)
     rwa [hc₁, hc₂] at h
   have hodd := hdiff _ htail
-  rw [trackLength, length_trackSlice q (by omega : q.length - 1 < q.length)
-    (by omega : 1 ≤ q.length - 1), Nat.odd_iff] at hodd
-  have heven : Even (trackLength q) := by
-    rw [trackLength, Nat.even_iff]
+  rw [pathLength, length_slice q (by omega : 1 ≤ q.length - 1) (by
+      omega : q.length - 1 < q.length), Nat.odd_iff] at hodd
+  have heven : Even (pathLength q) := by
+    rw [pathLength, Nat.even_iff]
     omega
   have hne3 : q.length ≠ 3 := by
     intro h3
     have hlastedge : s(q[q.length - 2]'(by omega), q[q.length - 1]'(by omega)) =
         s(q[1]'(by omega), q[2]'(by omega)) := by
-      rw [getElem_eq_of_index_eq q (by omega : q.length - 2 = 1),
-        getElem_eq_of_index_eq q (by omega : q.length - 1 = 2)]
+      rw [getElem_eq_of_index_eq q (by omega : q.length - 2 = 1) _ _,
+        getElem_eq_of_index_eq q (by omega : q.length - 1 = 2) _ _]
     exact hsecond_nX (hlastedge ▸ hend_X)
   have hlong : 5 ≤ q.length := by omega
   apply hnotrack
@@ -148,7 +150,7 @@ theorem no_first_second_last_track {H : SimpleGraph W} {X : Set (Sym2 W)}
       exact hnefirst rfl
   · apply hnelast
     have heq := last_edge_unique hq (by omega) he (by rw [hc₂]; exact h.2)
-    rw [getElem_eq_of_index_eq q (by omega : q.length - 2 + 1 = q.length - 1)] at heq
+    rw [getElem_eq_of_index_eq q (by omega : q.length - 2 + 1 = q.length - 1) _ _] at heq
     exact heq
 
 end PaperLib.PerfectGraph

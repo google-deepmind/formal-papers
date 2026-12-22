@@ -21,7 +21,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.S
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.HatOrLeap
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddPathLeap
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Vertices complete to `Q`
@@ -122,8 +121,8 @@ private theorem exists_Q_anticomplete_second_rung [Finite V] {G : SimpleGraph V}
     simp [List.mem_append, List.mem_reverse]
   have hcQ : ∀ w ∈ R₀ ++ R₂.reverse, w ∉ Q := fun w hw =>
     ((hmemc w).mp hw).elim (h.not_mem_Q_of_mem_banister w) (hR₂Q w)
-  have hclen : 4 < holeLength (R₀ ++ R₂.reverse) := by
-    have : holeLength (R₀ ++ R₂.reverse) = R₀.length + R₂.length := by simp [holeLength]
+  have hclen : 4 < (R₀ ++ R₂.reverse).length := by
+    have : (R₀ ++ R₂.reverse).length = R₀.length + R₂.length := by simp
     omega
   have hiTeq : iT = iS + 1 := by
     have := (h.isPathList_banister.adj_iff hiS hiT).mp hst; omega

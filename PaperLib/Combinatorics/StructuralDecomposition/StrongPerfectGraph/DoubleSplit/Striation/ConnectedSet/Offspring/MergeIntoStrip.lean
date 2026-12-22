@@ -112,9 +112,9 @@ theorem exists_striation_on_union_of_copied_ends {m n : ℕ} {S : Fin m → Set 
   have hsupport : stripVertices U ⊆ stripVertices (S i) ∪ F := by
     rw [hSi]
     rintro v (((hv | hv) | (hv | hv)) | (hv | hv))
-    · exact Or.inr (hv ▸ hRF r (mem_of_head?_eq_some hR.2.1))
+    · exact Or.inr (hv ▸ hRF r (List.mem_of_mem_head? hR.2.1))
     · exact Or.inl (Or.inl (Or.inl hv))
-    · exact Or.inr (hv ▸ hRF s (mem_of_getLast?_eq_some hR.2.2))
+    · exact Or.inr (hv ▸ hRF s (List.mem_of_mem_getLast? hR.2.2))
     · exact Or.inl (Or.inl (Or.inr hv))
     · exact Or.inl (Or.inr hv)
     · exact Or.inr (hRF v (interior_subset hv))

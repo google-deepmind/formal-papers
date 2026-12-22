@@ -132,7 +132,7 @@ private theorem branch_berge [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {X 
   have hP2 : IsPathFrom (bG2 G c X u v) (c.rotate l) v u := ⟨hP2l, hhead, hlast⟩
   have hPX : ∀ w ∈ c.rotate l, w ∉ X := fun w hw => hcX w ((hPmem w).mp hw)
   have hceven : c.length % 2 = 0 := by
-    have := hG.even_of_isHoleList hc; rw [Nat.even_iff] at this; simpa only [holeLength] using this
+    have := hG.even_of_isHoleList hc; rw [Nat.even_iff] at this; exact this
   have hodd : Odd (pathLength (c.rotate l)) := by
     rw [Nat.odd_iff]; simp only [pathLength, hPlen]; omega
   have hcomp2 : ∀ z ∈ c, VertexComplete G z X → VertexComplete (bG2 G c X u v) z X := by
@@ -147,10 +147,10 @@ private theorem branch_berge [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {X 
       ext a b; constructor
       · rintro ⟨hne, hnadj⟩
         refine ⟨hne, fun hg => hnadj ((bG2_adj _ _).mpr
-          ⟨⟨hg, Or.inr a.2, Or.inr b.2⟩, fun hs => ?_⟩)⟩
+          ⟨⟨hg, Or.inr a.property, Or.inr b.property⟩, fun hs => ?_⟩)⟩
         rcases Sym2.eq_iff.mp hs with ⟨h1, -⟩ | ⟨h1, -⟩
-        · exact hcX u hu (h1 ▸ a.2)
-        · exact hcX v hv (h1 ▸ a.2)
+        · exact hcX u hu (h1 ▸ a.property)
+        · exact hcX v hv (h1 ▸ a.property)
       · rintro ⟨hne, hnadj⟩; exact ⟨hne, fun hg => hnadj ((bG2_adj _ _).mp hg).1.1⟩
     unfold AnticonnectedSet ConnectedSet
     rw [hEq]
@@ -274,11 +274,10 @@ private theorem no_odd_antihole {G : SimpleGraph V} (hG : IsBerge G) {X : Set V}
     {c : List V} (hc : IsHoleList G c) (hcX : ∀ w ∈ c, w ∉ X) (hn6 : 6 ≤ c.length)
     {u v : V} (hu : u ∈ c) (hv : v ∈ c) (huv : G.Adj u v)
     (hcu : VertexComplete G u X) (hcv : VertexComplete G v X)
-    (D : List V) (hD : IsHoleList ((bG2 G c X u v)ᶜ) D) : Even (holeLength D) := by
+    (D : List V) (hD : IsHoleList ((bG2 G c X u v)ᶜ) D) : Even D.length := by
   classical
   by_contra hnev
   rw [Nat.not_even_iff_odd, Nat.odd_iff] at hnev
-  simp only [holeLength] at hnev
   have h4 : 4 ≤ D.length := hD.four_le_length
   have h5 : 5 ≤ D.length := by omega
   have hDW : ∀ z ∈ D, z ∈ c ∨ z ∈ X := fun z hz =>
@@ -293,7 +292,7 @@ private theorem no_odd_antihole {G : SimpleGraph V} (hG : IsBerge G) {X : Set V}
       exact ⟨fun ⟨h1, h2⟩ => ⟨h1, fun hg => h2 ((bG1_adj _ _).mpr ((bG2_adj _ _).mp hg).1)⟩,
         fun ⟨h1, h2⟩ => ⟨h1, fun hg => h2 ((bG2_adj _ _).mpr ⟨(bG1_adj _ _).mp hg, hs⟩)⟩⟩
     have h2 := hG.even_of_isHoleList_compl (isHoleList_compl_of_restrict h1)
-    rw [Nat.even_iff] at h2; simp only [holeLength] at h2; omega
+    rw [Nat.even_iff] at h2; omega
   have huD : u ∈ D := by_contra fun huD => hmiss fun x hx y hy hs =>
     (Sym2.eq_iff.mp hs).elim (fun ⟨he, _⟩ => huD (he ▸ hx)) (fun ⟨_, he⟩ => huD (he ▸ hy))
   have hvD : v ∈ D := by_contra fun hvD => hmiss fun x hx y hy hs =>
@@ -366,7 +365,7 @@ private theorem exists_unique_X_in_odd_hole_bG2 {G : SimpleGraph V} (hG : IsBerg
       rw [← hadj i j hi hj, bG2_adj, bG1_adj]
       exact ⟨fun h => ⟨h, hs⟩, fun h => h.1⟩
     have h2 := hG.even_of_isHoleList (isHoleList_of_restrict h1)
-    rw [Nat.even_iff] at h2; simp only [holeLength] at h2; omega
+    rw [Nat.even_iff] at h2; omega
   have huD : u ∈ D := by_contra fun huD => hmiss fun x hx y hy hs =>
     (Sym2.eq_iff.mp hs).elim (fun ⟨he, _⟩ => huD (he ▸ hx)) (fun ⟨_, he⟩ => huD (he ▸ hy))
   have hvD : v ∈ D := by_contra fun hvD => hmiss fun x hx y hy hs =>
@@ -495,9 +494,9 @@ private theorem hole_gives_hat {G : SimpleGraph V} (hG : IsBerge G) {X : Set V}
     {u v : V} (hu : u ∈ c) (hv : v ∈ c) (huv : G.Adj u v)
     (hcu : VertexComplete G u X) (hcv : VertexComplete G v X)
     {l : ℕ} (hhead : (c.rotate l).head? = some v) (hlast : (c.rotate l).getLast? = some u)
-    (D : List V) (hD : IsHoleList (bG2 G c X u v) D) (hDodd : ¬ Even (holeLength D)) :
+    (D : List V) (hD : IsHoleList (bG2 G c X u v) D) (hDodd : ¬ Even D.length) :
     ∃ h ∈ X, IsHatForHole G c u v h := by
-  rw [Nat.not_even_iff_odd, Nat.odd_iff] at hDodd; simp only [holeLength] at hDodd
+  rw [Nat.not_even_iff_odd, Nat.odd_iff] at hDodd
   have h4 : 4 ≤ D.length := hD.four_le_length
   have h5 : 5 ≤ D.length := by omega
   have hDW := mem_bW_of_mem_hole hD
@@ -557,9 +556,9 @@ private theorem core [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {X : Set V}
   · obtain ⟨a, ha, b, hb, hlp⟩ :=
       branch_berge hG hX hc hcX hn6 hu hv hcu hcv honly hhead hlast hB
     exact Or.inr ⟨a, ha, b, hb, hc, l, hhead, hlast, hlp⟩
-  · have hanti : ∀ dd, IsHoleList ((bG2 G c X u v)ᶜ) dd → Even (holeLength dd) :=
+  · have hanti : ∀ dd, IsHoleList ((bG2 G c X u v)ᶜ) dd → Even dd.length :=
       fun dd hdd => no_odd_antihole hG hc hcX hn6 hu hv huv hcu hcv dd hdd
-    have hA : ¬ (∀ dd, IsHoleList (bG2 G c X u v) dd → Even (holeLength dd)) :=
+    have hA : ¬ (∀ dd, IsHoleList (bG2 G c X u v) dd → Even dd.length) :=
       fun h => hB (.of_forall_isHoleList h hanti)
     push Not at hA
     obtain ⟨D, hD, hDodd⟩ := hA
@@ -572,7 +571,7 @@ Then `X` contains a hat for `C` at `uv`, or `X` contains a leap for `C` at `uv`.
 2.10 of Chudnovsky, Robertson, Seymour and Thomas (2006). -/
 theorem hat_or_leap_of_complete_edge [Finite V] (G : SimpleGraph V) (hG : IsBerge G) (X : Set V)
     (hX : AnticonnectedSet G X) (c : List V) (hc : IsHoleList G c)
-    (hcX : ∀ w ∈ c, w ∉ X) (hlen : 4 < holeLength c)
+    (hcX : ∀ w ∈ c, w ∉ X) (hlen : 4 < c.length)
     (u v : V) (hu : u ∈ c) (hv : v ∈ c) (huv : G.Adj u v)
     (hcu : VertexComplete G u X) (hcv : VertexComplete G v X)
     (honly : ∀ w ∈ c, VertexComplete G w X → w = u ∨ w = v) :
@@ -582,9 +581,8 @@ theorem hat_or_leap_of_complete_edge [Finite V] (G : SimpleGraph V) (hG : IsBerg
   have hceven : c.length % 2 = 0 := by
     have := hG.even_of_isHoleList hc
     rw [Nat.even_iff] at this
-    simpa only [holeLength] using this
+    exact this
   have hn6 : 6 ≤ c.length := by
-    simp only [holeLength] at hlen
     omega
   obtain ⟨a, ha, haeq⟩ := List.getElem_of_mem hu
   obtain ⟨b, hb, hbeq⟩ := List.getElem_of_mem hv

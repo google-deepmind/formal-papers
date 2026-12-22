@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.SingleVertex.CompleteWindow
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.InducedPathEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AntipathParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
@@ -19,7 +20,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.L
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.OddPathCompleteEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.BalancedOfVertex
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompletePair.PathsOrAntipaths
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddCompleteEdges.ComplementAntipath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.FiveVertexTrack
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.OddEdgeCount.OddOrShortAntipath
@@ -27,7 +27,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.SingleVertex.Windows
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Paths into the window
@@ -75,7 +74,7 @@ private theorem path_replacing_window_isPathFrom {G : SimpleGraph V} {P : List V
   have hLfrom : IsPathFrom G (P.take (h + 1)) p₁ (P[h]'hh) := by
     have hs := isPathFrom_slice hP hhpos hh; rw [hp0] at hs; simpa using hs
   have hRfrom : IsPathFrom G (P.drop k) (P[k]'hk) pₙ := by
-    have hs := isPathFrom_slice_le hP (show k ≤ P.length - 1 by omega) hnlt
+    have hs := isPathFrom_slice' hP (show k ≤ P.length - 1 by omega) hnlt
     rw [hpn, show P.length - 1 - k + 1 = P.length - k by omega] at hs
     have htake : (P.drop k).take (P.length - k) = P.drop k := by
       rw [← List.length_drop]; exact List.take_length
@@ -95,12 +94,12 @@ private theorem path_replacing_window_isPathFrom {G : SimpleGraph V} {P : List V
   · intro x hxLV hxR
     rcases List.mem_append.mp hxLV with hxL | hxv
     · obtain ⟨s, hs, hsh, hseq⟩ := (mem_take_succ_iff hh x).mp hxL
-      obtain ⟨t, ht, hkt, hteq⟩ := mem_drop_iff.mp hxR
+      obtain ⟨t, ht, hkt, hteq⟩ := mem_drop_iff_exists_le_getElem.mp hxR
       have : s = t := hnd.getElem_inj_iff.mp (hseq.trans hteq.symm); omega
-    · obtain ⟨t, ht, -, heq⟩ := mem_drop_iff.mp hxR
+    · obtain ⟨t, ht, -, heq⟩ := mem_drop_iff_exists_le_getElem.mp hxR
       exact hvP (List.mem_singleton.mp hxv ▸ heq ▸ List.getElem_mem ht)
   · intro x hx y hy
-    obtain ⟨t, ht, hkt, rfl⟩ := mem_drop_iff.mp hy
+    obtain ⟨t, ht, hkt, rfl⟩ := mem_drop_iff_exists_le_getElem.mp hy
     constructor
     · intro hadj
       rcases List.mem_append.mp hx with hxL | hxv
@@ -108,7 +107,7 @@ private theorem path_replacing_window_isPathFrom {G : SimpleGraph V} {P : List V
         have hidx := (hP.adj_iff hs ht).mp hadj; omega
       · rw [List.mem_singleton.mp hxv] at hadj ⊢
         have htk := (hext t ht hadj).2
-        exact ⟨rfl, getElem_of_eq_index P (by omega) ht hk⟩
+        exact ⟨rfl, getElem_eq_of_index_eq P (by omega) ht hk⟩
     · rintro ⟨rfl, heq⟩
       have hteq : t = k := hnd.getElem_inj_iff.mp heq
       subst t; exact hvk
@@ -151,7 +150,7 @@ private theorem window_shortcut_pseudowheel [Finite V] {G : SimpleGraph V} (hG :
       exact ⟨fun h => houtU _ (List.getElem_mem ht) (Or.inl h),
         fun h => houtU _ (List.getElem_mem ht) (Or.inr h)⟩
     · exact ⟨fun h => hvXY (Or.inl h), fun h => hvXY (Or.inr h)⟩
-    · obtain ⟨t, ht, -, rfl⟩ := mem_drop_iff.mp hxR
+    · obtain ⟨t, ht, -, rfl⟩ := mem_drop_iff_exists_le_getElem.mp hxR
       exact ⟨fun h => houtU _ (List.getElem_mem ht) (Or.inl h),
         fun h => houtU _ (List.getElem_mem ht) (Or.inr h)⟩
   have hP'X : ∀ x ∈ P', VertexComplete G x X ↔ (x = p₁ ∨ x = pₙ) := fun x hx => by
@@ -166,9 +165,9 @@ private theorem window_shortcut_pseudowheel [Finite V] {G : SimpleGraph V} (hG :
         · rw [← hpn] at hn; have := hnd.getElem_inj_iff.mp hn; omega
     · refine ⟨fun hc => absurd hc hvX, ?_⟩
       rintro (hp | hn)
-      · exact absurd (hp ▸ mem_of_head?_eq_some hhead) hvP
-      · exact absurd (hn ▸ mem_of_getLast?_eq_some hlast) hvP
-    · obtain ⟨t, ht, hkt, rfl⟩ := mem_drop_iff.mp hxR
+      · exact absurd (hp ▸ List.mem_of_mem_head? hhead) hvP
+      · exact absurd (hn ▸ List.mem_of_mem_getLast? hlast) hvP
+    · obtain ⟨t, ht, hkt, rfl⟩ := mem_drop_iff_exists_le_getElem.mp hxR
       refine ⟨fun hc => ?_, ?_⟩
       · rcases (hXuniq _ (List.getElem_mem ht)).mp hc with hp | hn
         · rw [← hp0] at hp; have := hnd.getElem_inj_iff.mp hp; omega
@@ -189,7 +188,8 @@ private theorem window_shortcut_pseudowheel [Finite V] {G : SimpleGraph V} (hG :
   have htMem : P[tY]'htY ∈ P' := by
     rcases htRange with ⟨-, hth⟩ | hkt
     · exact (hP'mem _).mpr (Or.inl ((mem_take_succ_iff hh _).mpr ⟨tY, htY, hth, rfl⟩))
-    · exact (hP'mem _).mpr (Or.inr (Or.inr (mem_drop_iff.mpr ⟨tY, htY, hkt, rfl⟩)))
+    · exact (hP'mem _).mpr (Or.inr (Or.inr (mem_drop_iff_exists_le_getElem.mpr ⟨tY, htY, hkt,
+        rfl⟩)))
   have htNe : P[tY]'htY ≠ p₁ := by
     rw [← hp0]
     exact path_ne_of_ne_index hP htY h0lt (by rcases htRange with ⟨ht1, -⟩ | hkt <;> omega)
@@ -225,7 +225,7 @@ private theorem no_outer_yComplete_of_bad_vertex [Finite V] {G : SimpleGraph V} 
     rcases (hP'mem x).mp hx with hxL | rfl | hxR
     · obtain ⟨t, ht, -, rfl⟩ := (mem_take_succ_iff hh x).mp hxL; exact List.getElem_mem ht
     · exact absurd hxY hvY
-    · obtain ⟨t, ht, -, rfl⟩ := mem_drop_iff.mp hxR; exact List.getElem_mem ht
+    · obtain ⟨t, ht, -, rfl⟩ := mem_drop_iff_exists_le_getElem.mp hxR; exact List.getElem_mem ht
   have hnoGapY : ∀ (s : ℕ) (hs : s < P.length), h < s → s < k →
       ¬ VertexComplete G (P[s]'hs) Y := fun s hs hhs hsk hsY => by
     have hsNot : P[s]'hs ∉ {x : V | x ∈ P' ∧ VertexComplete G x Y} := by
@@ -234,7 +234,7 @@ private theorem no_outer_yComplete_of_bad_vertex [Finite V] {G : SimpleGraph V} 
       · obtain ⟨r, hr, hrh, heq⟩ := (mem_take_succ_iff hh _).mp hsL
         have := hnd.getElem_inj_iff.mp heq; omega
       · exact hvP (hsv ▸ List.getElem_mem hs)
-      · obtain ⟨r, hr, hkr, heq⟩ := mem_drop_iff.mp hsR
+      · obtain ⟨r, hr, hkr, heq⟩ := mem_drop_iff_exists_le_getElem.mp hsR
         have := hnd.getElem_inj_iff.mp heq; omega
     exact hopt.2.1 ⟨X, Y, P', hP'pw, Set.ncard_lt_ncard
       ((Set.ssubset_iff_of_subset hsubset).mpr ⟨P[s]'hs, ⟨List.getElem_mem hs, hsY⟩, hsNot⟩)
@@ -255,7 +255,7 @@ private theorem glued_suffix_isPathFrom {G : SimpleGraph V} {P Q : List V} {pₙ
   have hnlt : P.length - 1 < P.length := by omega
   have hpn : P[P.length - 1]'hnlt = pₙ := getElem_last_of_getLast? hlast h0lt
   have hRfrom : IsPathFrom G (P.drop k) (P[k]'hk) pₙ := by
-    have hs := isPathFrom_slice_le hP (by omega : k ≤ P.length - 1) hnlt
+    have hs := isPathFrom_slice' hP (by omega : k ≤ P.length - 1) hnlt
     rw [hpn, show P.length - 1 - k + 1 = P.length - k by omega] at hs
     have htake : (P.drop k).take (P.length - k) = P.drop k := by
       rw [← List.length_drop]; exact List.take_length
@@ -263,17 +263,18 @@ private theorem glued_suffix_isPathFrom {G : SimpleGraph V} {P Q : List V} {pₙ
   refine glue_path (isPathFrom_reverse hQ) hRfrom ?_ ?_
   · intro x hxQ hxR
     rcases eq_or_ne x v with rfl | hxv
-    · obtain ⟨t, ht, -, heq⟩ := mem_drop_iff.mp hxR; exact hvP (heq ▸ List.getElem_mem ht)
+    · obtain ⟨t, ht, -, heq⟩ := mem_drop_iff_exists_le_getElem.mp hxR;
+        exact hvP (heq ▸ List.getElem_mem ht)
     · obtain ⟨s, hs, -, hsj, heqs⟩ := hQsub x (List.mem_reverse.mp hxQ) hxv
-      obtain ⟨t, ht, hkt, heqt⟩ := mem_drop_iff.mp hxR
+      obtain ⟨t, ht, hkt, heqt⟩ := mem_drop_iff_exists_le_getElem.mp hxR
       have : s = t := hnd.getElem_inj_iff.mp (heqs.trans heqt.symm); omega
   · intro x hxQ y hyR
-    obtain ⟨t, ht, hkt, rfl⟩ := mem_drop_iff.mp hyR
+    obtain ⟨t, ht, hkt, rfl⟩ := mem_drop_iff_exists_le_getElem.mp hyR
     constructor
     · intro hadj
       rcases eq_or_ne x v with rfl | hxv
       · have htk := (hext t ht hadj).2
-        exact ⟨rfl, getElem_of_eq_index P (by omega) ht hk⟩
+        exact ⟨rfl, getElem_eq_of_index_eq P (by omega) ht hk⟩
       · obtain ⟨s, hs, -, hsj, rfl⟩ := hQsub x (List.mem_reverse.mp hxQ) hxv
         have hidx := (hP.adj_iff hs ht).mp hadj; omega
     · rintro ⟨rfl, heq⟩
@@ -317,16 +318,16 @@ private theorem odd_glued_suffix_of_window_path [Finite V] {G : SimpleGraph V} (
       · obtain ⟨t, ht, -, -, rfl⟩ := hQsub x hxQ hxv
         exact hxy.elim (fun h => houtU _ (List.getElem_mem ht) (Or.inr h))
           (fun h => houtU _ (List.getElem_mem ht) (Or.inl h))
-    · obtain ⟨t, ht, -, rfl⟩ := mem_drop_iff.mp hxR
+    · obtain ⟨t, ht, -, rfl⟩ := mem_drop_iff_exists_le_getElem.mp hxR
       exact hxy.elim (fun h => houtU _ (List.getElem_mem ht) (Or.inr h))
         (fun h => houtU _ (List.getElem_mem ht) (Or.inl h))
   have hRQY : ∀ x ∈ RQ, VertexComplete G x Y ↔ x = q := fun x hx => by
     rcases (hRQmem x).mp hx with hxQ | hxR
     · exact hQY x hxQ
-    · obtain ⟨t, ht, hkt, rfl⟩ := mem_drop_iff.mp hxR
+    · obtain ⟨t, ht, hkt, rfl⟩ := mem_drop_iff_exists_le_getElem.mp hxR
       refine ⟨fun htY => by have := (hminmax t ht (by omega) htY).2; omega, fun heq => ?_⟩
-      obtain ⟨s, hs, -, hsj, heqs⟩ := hQsub q (mem_of_getLast?_eq_some hQ.2.2) hvq.symm
-      obtain ⟨r, hr, hkr, heqr⟩ := mem_drop_iff.mp (heq ▸ hxR)
+      obtain ⟨s, hs, -, hsj, heqs⟩ := hQsub q (List.mem_of_mem_getLast? hQ.2.2) hvq.symm
+      obtain ⟨r, hr, hkr, heqr⟩ := mem_drop_iff_exists_le_getElem.mp (heq ▸ hxR)
       have := hnd.getElem_inj_iff.mp (heqs.trans heqr.symm); omega
   have hRQX : ∀ x ∈ RQ, VertexComplete G x X ↔ x = pₙ := fun x hx => by
     rcases (hRQmem x).mp hx with hxQ | hxR
@@ -340,10 +341,10 @@ private theorem odd_glued_suffix_of_window_path [Finite V] {G : SimpleGraph V} (
           · exact hn
       · intro heq
         rcases eq_or_ne x v with rfl | hxv
-        · exact absurd (heq ▸ mem_of_getLast?_eq_some hlast) hvP
+        · exact absurd (heq ▸ List.mem_of_mem_getLast? hlast) hvP
         · obtain ⟨t, ht, -, htj, heqt⟩ := hQsub x hxQ hxv
           rw [heq, ← hpn] at heqt; have := hnd.getElem_inj_iff.mp heqt; omega
-    · obtain ⟨t, ht, hkt, rfl⟩ := mem_drop_iff.mp hxR
+    · obtain ⟨t, ht, hkt, rfl⟩ := mem_drop_iff_exists_le_getElem.mp hxR
       refine ⟨fun hxX => ?_, fun hn => (hXuniq _ (List.getElem_mem ht)).mpr (Or.inr hn)⟩
       rcases (hXuniq _ (List.getElem_mem ht)).mp hxX with hp | hn
       · rw [← hp0] at hp; have := hnd.getElem_inj_iff.mp hp; omega
@@ -351,10 +352,10 @@ private theorem odd_glued_suffix_of_window_path [Finite V] {G : SimpleGraph V} (
   have hp1NotRQ : p₁ ∉ RQ := fun hpRQ => by
     rcases (hRQmem p₁).mp hpRQ with hpQ | hpR
     · rcases eq_or_ne p₁ v with heq | hne
-      · exact hvP (heq ▸ mem_of_head?_eq_some hhead)
+      · exact hvP (heq ▸ List.mem_of_mem_head? hhead)
       · obtain ⟨t, ht, hit, -, heqt⟩ := hQsub p₁ hpQ hne
         rw [← hp0] at heqt; have := hnd.getElem_inj_iff.mp heqt; omega
-    · obtain ⟨t, ht, hkt, heqt⟩ := mem_drop_iff.mp hpR
+    · obtain ⟨t, ht, hkt, heqt⟩ := mem_drop_iff_exists_le_getElem.mp hpR
       rw [← hp0] at heqt; have := hnd.getElem_inj_iff.mp heqt; omega
   have hp1AntiRQ : ∀ x ∈ RQ, ¬ G.Adj p₁ x := fun x hx => by
     rcases (hRQmem x).mp hx with hxQ | hxR
@@ -362,10 +363,10 @@ private theorem odd_glued_suffix_of_window_path [Finite V] {G : SimpleGraph V} (
       · exact fun h => hv0 h.symm
       · obtain ⟨t, ht, hit, -, rfl⟩ := hQsub x hxQ hxv
         rw [← hp0]; exact path_not_adj_of_gap hP h0lt ht (by omega) (by omega)
-    · obtain ⟨t, ht, hkt, rfl⟩ := mem_drop_iff.mp hxR
+    · obtain ⟨t, ht, hkt, rfl⟩ := mem_drop_iff_exists_le_getElem.mp hxR
       rw [← hp0]; exact path_not_adj_of_gap hP h0lt ht (by omega) (by omega)
-  have hp1X : VertexComplete G p₁ X := (hXuniq p₁ (mem_of_head?_eq_some hhead)).mpr (Or.inl rfl)
-  have hp1Out := houtU p₁ (mem_of_head?_eq_some hhead)
+  have hp1X : VertexComplete G p₁ X := (hXuniq p₁ (List.mem_of_mem_head? hhead)).mpr (Or.inl rfl)
+  have hp1Out := houtU p₁ (List.mem_of_mem_head? hhead)
   have hbalY : Balanced G ({x : V | x ∈ RQ} \ {q}) Y :=
     balanced_of_complete_anticomplete_vertex G hBerge _ Y p₁
       (fun hp => hp.elim (fun h => hp1NotRQ h.1) (fun h => hp1Out (Or.inr h)))
@@ -407,7 +408,7 @@ private theorem glued_prefix_isPathFrom {G : SimpleGraph V} {P Q : List V} {p₁
     · intro hadj
       rcases eq_or_ne y v with rfl | hyv
       · have hhs := (hext s hs hadj.symm).1
-        exact ⟨getElem_of_eq_index P (by omega) hs hh, rfl⟩
+        exact ⟨getElem_eq_of_index_eq P (by omega) hs hh, rfl⟩
       · obtain ⟨t, ht, hit, -, rfl⟩ := hQsub y hyQ hyv
         have hidx := (hP.adj_iff hs ht).mp hadj; omega
     · rintro ⟨heq, rfl⟩
@@ -501,7 +502,7 @@ private theorem exists_odd_antipath_from_window_paths [Finite V] {G : SimpleGrap
   have hp1nePn : P[1]'(by omega) ≠ pₙ := by
     rw [← hpn]; exact path_ne_of_ne_index hP (by omega) hnlt (by omega)
   have hp1neQ : P[1]'(by omega) ≠ q := fun he => by
-    obtain ⟨t, ht, hit, -, heqt⟩ := hQsub q (mem_of_getLast?_eq_some hQ.2.2) hvq.symm
+    obtain ⟨t, ht, hit, -, heqt⟩ := hQsub q (List.mem_of_mem_getLast? hQ.2.2) hvq.symm
     have : t = 1 := hnd.getElem_inj_iff.mp (heqt.trans he.symm); omega
   have hp1v : P[1]'(by omega) ≠ v := fun he => hvP (he ▸ List.getElem_mem (by omega))
   have hp1L : P[1]'(by omega) ∈ P.take (h + 1) :=
@@ -518,7 +519,7 @@ private theorem exists_odd_antipath_from_window_paths [Finite V] {G : SimpleGrap
       rcases List.mem_append.mp (hAdef ▸ hx) with hxL | hxQ
       · obtain ⟨t, ht, hth, rfl⟩ := (mem_take_succ_iff hh x).mp hxL
         by_cases ht0 : t = 0
-        · exact Or.inl ((getElem_of_eq_index P ht0 ht h0lt).trans hp0)
+        · exact Or.inl ((getElem_eq_of_index_eq P ht0 ht h0lt).trans hp0)
         · have := (hminmax t ht (by omega) hxY).1; omega
       · exact Or.inr ((hQY x hxQ).mp hxY)
     obtain ⟨hlen3, hS⟩ := short_antipath_of_odd_path_only_ends hF5 hAfrom hAo (by rw [hAlen]; omega)
@@ -526,8 +527,8 @@ private theorem exists_odd_antipath_from_window_paths [Finite V] {G : SimpleGrap
       ((mem_interior_iff_of_pathFrom hAfrom).mpr
         ⟨hAdef ▸ List.mem_append_left _ hp1L, hp1ne, hp1neQ⟩)
       ((mem_interior_iff_of_pathFrom hAfrom).mpr
-        ⟨hAdef ▸ List.mem_append_right _ (mem_of_head?_eq_some hQ.2.1),
-          fun he => hvP (he ▸ mem_of_head?_eq_some hhead), hvq⟩)
+        ⟨hAdef ▸ List.mem_append_right _ (List.mem_of_mem_head? hQ.2.1),
+          fun he => hvP (he ▸ List.mem_of_mem_head? hhead), hvq⟩)
     exact ⟨by rw [hAlen] at hlen3; omega, Or.inl hS⟩
   · have hBoutX : ∀ x ∈ X, x ∉ P' := fun x hx hmem => by
       rcases List.mem_append.mp (hP'def ▸ hmem) with hxLV | hxR
@@ -543,14 +544,14 @@ private theorem exists_odd_antipath_from_window_paths [Finite V] {G : SimpleGrap
       · exact (hXuniq _ (List.mem_of_mem_drop hxR)).mp hxX
     obtain ⟨hlen3, hS⟩ := short_antipath_of_odd_path_only_ends hF5 hP'from hBo
       (by rw [hBlen]; omega)
-      hBoutX hXanti ((hXuniq p₁ (mem_of_head?_eq_some hhead)).mpr (Or.inl rfl))
-      ((hXuniq pₙ (mem_of_getLast?_eq_some hlast)).mpr (Or.inr rfl)) hBX hp1v
+      hBoutX hXanti ((hXuniq p₁ (List.mem_of_mem_head? hhead)).mpr (Or.inl rfl))
+      ((hXuniq pₙ (List.mem_of_mem_getLast? hlast)).mpr (Or.inr rfl)) hBX hp1v
       ((mem_interior_iff_of_pathFrom hP'from).mpr
         ⟨hP'def ▸ List.mem_append_left _ (List.mem_append_left _ hp1L), hp1ne, hp1nePn⟩)
       ((mem_interior_iff_of_pathFrom hP'from).mpr
         ⟨hP'def ▸ List.mem_append_left _ (List.mem_append_right _ (List.mem_singleton_self v)),
-          fun he => hvP (he ▸ mem_of_head?_eq_some hhead),
-          fun he => hvP (he ▸ mem_of_getLast?_eq_some hlast)⟩)
+          fun he => hvP (he ▸ List.mem_of_mem_head? hhead),
+          fun he => hvP (he ▸ List.mem_of_mem_getLast? hlast)⟩)
     exact ⟨by rw [hBlen] at hlen3; omega, Or.inr hS⟩
 
 /-- An odd antipath between `v` and `P[1]` with interior in `X` or `Y` upgrades to both, forcing
@@ -622,12 +623,12 @@ private theorem false_of_odd_antipath_to_second {G : SimpleGraph V} (hBerge : Is
     intro z hzY; by_contra hnone; push Not at hnone
     exact (Nat.not_even_iff_odd.mpr hSYodd) (even_pathLength_of_witness hBerge hvp1 hzY
       hnone.1 hnone.2 (fun he => hvY (he ▸ hzY)) (fun he => hp1NotCompleteY (he ▸ hzY)) hSY hSYint)
-  have hpₙX : VertexComplete G pₙ X := (hXuniq pₙ (mem_of_getLast?_eq_some hlast)).mpr (Or.inr rfl)
+  have hpₙX : VertexComplete G pₙ X := (hXuniq pₙ (List.mem_of_mem_getLast? hlast)).mpr (Or.inr rfl)
   have hvpn : G.Adj v pₙ := (hcoverX pₙ hpₙX).elim (fun h => h.symm)
     (fun h => absurd h (hpn ▸ path_not_adj_of_gap hP hnlt (by omega) (by omega) (by omega)))
   have hkLast : k = P.length - 1 := by
     have := hext (P.length - 1) hnlt (hpn.symm ▸ hvpn); omega
-  obtain ⟨tq, htq, hitq, -, heqq⟩ := hQsub q (mem_of_getLast?_eq_some hQ.2.2) hvq.symm
+  obtain ⟨tq, htq, hitq, -, heqq⟩ := hQsub q (List.mem_of_mem_getLast? hQ.2.2) hvq.symm
   have hqvAdj : G.Adj q v := (hcoverY q hqY).elim id
     (fun h => absurd h (heqq ▸ path_not_adj_of_gap hP htq (by omega) (by omega) (by omega)))
   have hQone : pathLength Q = 1 := pathLength_one_of_ends_adj hQ hqvAdj.symm
@@ -662,7 +663,7 @@ theorem false_of_path_into_window [Finite V] (G : SimpleGraph V) (hG : InF7 G) (
   have h0lt : 0 < P.length := by omega
   have hp0 : P[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
   have hQpos : 0 < Q.length := path_length_pos hQ.1
-  have hqY : VertexComplete G q Y := (hQY q (mem_of_getLast?_eq_some hQ.2.2)).mpr rfl
+  have hqY : VertexComplete G q Y := (hQY q (List.mem_of_mem_getLast? hQ.2.2)).mpr rfl
   have hvq : v ≠ q := fun he => hvY (he ▸ hqY)
   have hQlen1 : 1 ≤ pathLength Q := by
     rw [pathLength.eq_1]; by_contra hc
@@ -725,7 +726,7 @@ private theorem balanced_prefix_pairs_of_late_complete {G : SimpleGraph V} (hBer
       (fun h => h.elim (fun ha => by
           simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at ha
           rcases ha with he | he <;> (rw [← hpn] at he; have := hnd.getElem_inj_iff.mp he; omega))
-        (fun hx => houtU pₙ (mem_of_getLast?_eq_some hlast) (Or.inl hx)))
+        (fun hx => houtU pₙ (List.mem_of_mem_getLast? hlast) (Or.inl hx)))
       hpₙX (fun z hz => by
         simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hz
         rcases hz with rfl | rfl <;>
@@ -805,7 +806,7 @@ theorem not_adj_first_complete_of_xComplete [Finite V] (G : SimpleGraph V) (hG :
       have hit := (hminmax t ht (by
         by_contra hc; have ht0 : t = 0 := by omega
         subst t; exact hv0 (hp0 ▸ (htYv v (Or.inr rfl)).symm)) (fun y hy => htYv y (Or.inl hy))).1
-      exact getElem_of_eq_index P (by omega) ht hi
+      exact getElem_eq_of_index_eq P (by omega) ht hi
     · intro heq
       have htiEq : t = i := hnd.getElem_inj_iff.mp heq; subst t
       exact fun z hz => hz.elim (fun hzY => hYi z hzY)
@@ -818,12 +819,12 @@ theorem not_adj_first_complete_of_xComplete [Finite V] (G : SimpleGraph V) (hG :
     have hB1 : B[1]? = some (P[1]'(by omega)) := by simp [B, hi2]
     have hshape1 := congrArg (fun l : List V => l[1]?) hBshape
     simpa [hB1] using hshape1.symm
-  have hpₙX : VertexComplete G pₙ X := (hXuniq pₙ (mem_of_getLast?_eq_some hlast)).mpr (Or.inr rfl)
+  have hpₙX : VertexComplete G pₙ X := (hXuniq pₙ (List.mem_of_mem_getLast? hlast)).mpr (Or.inr rfl)
   have hjYv : VertexComplete G (P[j]'hj) Yv := fun z hz => hz.elim (fun hzY => hYj z hzY)
     (fun hzv => (Set.mem_singleton_iff.mp hzv ▸ hYadj j hj hYj (by omega) (by omega)).symm)
   obtain ⟨hbalPX, hbalYv⟩ := balanced_prefix_pairs_of_late_complete hBerge hP hlen7 hhead hlast
     houtU hvP hpₙX hj (by omega) hjYv
-  rw [hc, getElem_of_eq_index P hi2 hi (by omega)] at hQXanti
+  rw [hc, getElem_eq_of_index_eq P hi2 hi (by omega)] at hQXanti
   rw [hc] at hRYanti
   rcases hxor with ⟨hQodd, -⟩ | ⟨hRodd, -⟩
   · exact hbalPX.2 _ _ QX (by simp) (by simp) (path_adj_succ hP (show 2 < P.length by omega))
@@ -862,7 +863,7 @@ private theorem third_vertex_yComplete_of_xComplete_adj_second [Finite V] {G : S
   have hSother : ∀ x ∈ S, x ≠ P[r]'hr → ¬ G.Adj v x := fun x hx hxne hadj => by
     obtain ⟨t, ht, h2t, htr, rfl⟩ := (mem_slice_iff P (show 2 ≤ r by omega) hr).mp hx
     have htr' : t < r := by
-      by_contra hc; exact hxne (getElem_of_eq_index P (by omega) ht hr)
+      by_contra hc; exact hxne (getElem_eq_of_index_eq P (by omega) ht hr)
     exact hmid1r t ht (by omega) htr' hadj
   set C : List V := S ++ [v] with hCdef
   have hCfrom : IsPathFrom G C (P[2]'(by omega)) v := isPathFrom_concat hSfrom hvr hvS hSother
@@ -891,7 +892,7 @@ private theorem third_vertex_yComplete_of_xComplete_adj_second [Finite V] {G : S
       rw [List.getElem_append_left (by rw [hSlen]; omega)]
       exact getElem_slice' P (by rw [hSlen]; omega) (by omega) (by omega)
     rw [hidx]
-  have hp1X : VertexComplete G p₁ X := (hXuniq p₁ (mem_of_head?_eq_some hhead)).mpr (Or.inl rfl)
+  have hp1X : VertexComplete G p₁ X := (hXuniq p₁ (List.mem_of_mem_head? hhead)).mpr (Or.inl rfl)
   have hp1r : ¬ G.Adj p₁ (P[r]'hr) := hp0 ▸ path_not_adj_of_gap hP h0lt hr (by omega) (by omega)
   have hp1rm1 : ¬ G.Adj p₁ (P[r - 1]'(by omega)) :=
     hp0 ▸ path_not_adj_of_gap hP h0lt (by omega) (by omega) (by omega)
@@ -899,9 +900,9 @@ private theorem third_vertex_yComplete_of_xComplete_adj_second [Finite V] {G : S
     intro x hx hxY
     rcases (hCmem x).mp hx with ⟨t, ht, h2t, htr, rfl⟩ | hxv
     · by_cases ht2 : t = 2
-      · exact Or.inl (getElem_of_eq_index P ht2 ht (by omega))
+      · exact Or.inl (getElem_eq_of_index_eq P ht2 ht (by omega))
       · by_cases htrEq : t = r
-        · exact Or.inr (getElem_of_eq_index P htrEq ht hr)
+        · exact Or.inr (getElem_eq_of_index_eq P htrEq ht hr)
         · exact absurd (hYadj t ht hxY (by omega) ht2) (hmid1r t ht (by omega) (by omega))
     · exact absurd (hxv ▸ hxY) hvY
   rcases odd_completeEdges_or_short_antipath G hG Y X hXY.symm hYanti hXanti
@@ -921,8 +922,8 @@ private theorem third_vertex_yComplete_of_xComplete_adj_second [Finite V] {G : S
     exact ⟨by omega, h2rY.2⟩
   · exfalso
     have hp1neR : p₁ ≠ P[r]'hr := by rw [← hp0]; exact path_ne_of_ne_index hP h0lt hr (by omega)
-    have hp1neV : p₁ ≠ v := fun he => hvP (he ▸ mem_of_head?_eq_some hhead)
-    have hp1notY : p₁ ∉ Y := fun hy => houtU p₁ (mem_of_head?_eq_some hhead) (Or.inr hy)
+    have hp1neV : p₁ ≠ v := fun he => hvP (he ▸ List.mem_of_mem_head? hhead)
+    have hp1notY : p₁ ∉ Y := fun hy => houtU p₁ (List.mem_of_mem_head? hhead) (Or.inr hy)
     have hbalPair : Balanced G ({P[r]'hr, v} : Set V) Y :=
       balanced_of_complete_anticomplete_vertex G hBerge _ _ p₁
         (by simp [hp1neR, hp1neV, hp1notY]) hp₁Y
@@ -976,7 +977,7 @@ private theorem five_track_absurd_of_third_complete [Finite V] {G : SimpleGraph 
     intro w hw
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with hw | hw | hw | hw | hw
-    · subst w; exact houtU p₁ (mem_of_head?_eq_some hhead)
+    · subst w; exact houtU p₁ (List.mem_of_mem_head? hhead)
     · subst w; exact houtU _ (List.getElem_mem (show 1 < P.length by omega))
     · subst w; exact houtU _ (List.getElem_mem (show 2 < P.length by omega))
     · subst w; exact houtU _ (List.getElem_mem (show 3 < P.length by omega))
@@ -986,7 +987,7 @@ private theorem five_track_absurd_of_third_complete [Finite V] {G : SimpleGraph 
     rcases (hXuniq _ (List.getElem_mem ha)).mp hX with hp | hn
     · rw [← hp0] at hp; have := hnd.getElem_inj_iff.mp hp; omega
     · rw [← hpn] at hn; have := hnd.getElem_inj_iff.mp hn; omega
-  have hp1X : VertexComplete G p₁ X := (hXuniq p₁ (mem_of_head?_eq_some hhead)).mpr (Or.inl rfl)
+  have hp1X : VertexComplete G p₁ X := (hXuniq p₁ (List.mem_of_mem_head? hhead)).mpr (Or.inl rfl)
   rcases vertexComplete_second_or_last_of_five_track G hG X Y hXY hYne hXanti hYanti hcompl
       p₁ (P[1]'(by omega)) (P[2]'(by omega)) (P[3]'(by omega)) v htrack hTout
       ⟨by rw [← hp0]; exact path_not_adj_of_gap hP h0lt (by omega) (by omega) (by omega),
@@ -1041,7 +1042,7 @@ theorem false_of_xComplete_adj_second [Finite V] (G : SimpleGraph V) (hG : InF7 
     have hHeven := hBerge.even_of_isHoleList hH
     have hslen : ((P.drop 1).take (r - 1 + 1)).length = r := by
       rw [length_slice P (show 1 ≤ r by omega) hr]; omega
-    simp only [holeLength, List.length_cons, hslen] at hHeven
+    simp only [List.length_cons, hslen] at hHeven
     rw [Nat.even_iff] at hHeven; exact Nat.odd_iff.mpr (by omega)
   have hP2Y : VertexComplete G (P[2]'(by omega)) Y := by simpa [hi2] using hYi
   obtain ⟨hr3, hPrY⟩ := third_vertex_yComplete_of_xComplete_adj_second hG hXY hXanti hYanti hcompl

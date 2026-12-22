@@ -106,8 +106,8 @@ private theorem false_of_length_three_line
   have hcd : c ≠ d := by rw [hIeq] at hInd; simpa using hInd
   have hcmem : c ∈ interior ((p.drop i).take (j - i + 1)) := by rw [hIeq]; simp
   have hdmem : d ∈ interior ((p.drop i).take (j - i + 1)) := by rw [hIeq]; simp
-  obtain ⟨k, hk, hk1, hk2, rfl⟩ := (mem_interior_slice_iff hp hij' hj).mp hcmem
-  obtain ⟨k', hk', hk'1, hk'2, rfl⟩ := (mem_interior_slice_iff hp hij' hj).mp hdmem
+  obtain ⟨k, hk, hk1, hk2, rfl⟩ := (mem_interior_slice_iff _ (le_of_lt hij') hj).mp hcmem
+  obtain ⟨k', hk', hk'1, hk'2, rfl⟩ := (mem_interior_slice_iff _ (le_of_lt hij') hj).mp hdmem
   have hkne : k ≠ k' := by rintro rfl; exact hcd rfl
   have hadjcd : G.Adj (p[k]'hk) (p[k']'hk') := (hp.adj_iff hk hk').mpr (by omega)
   have hcnX : ¬ VertexComplete G (p[k]'hk) X := hnotend k hk (by omega) (by omega)

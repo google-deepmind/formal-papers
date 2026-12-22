@@ -17,7 +17,6 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Logic.Equiv.PartialEquiv
 import Mathlib.Tactic.Lemma
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # No proper homogeneous pair in a minimum imperfect graph
@@ -44,11 +43,11 @@ namespace PaperLib.PerfectGraph
 
 private def innerRel {V : Type*} (G : SimpleGraph V) (A B : Set V) :
     (↥(A ∪ B) ⊕ Fin 2) → (↥(A ∪ B) ⊕ Fin 2) → Prop
-  | Sum.inl a, Sum.inl b => G.Adj a.1 b.1
+  | Sum.inl a, Sum.inl b => G.Adj a.val b.val
   | Sum.inl a, Sum.inr i =>
-      (i = 0 ∧ a.1 ∈ A) ∨ (i = 1 ∧ a.1 ∈ B)
+      (i = 0 ∧ a.val ∈ A) ∨ (i = 1 ∧ a.val ∈ B)
   | Sum.inr i, Sum.inl a =>
-      (i = 0 ∧ a.1 ∈ A) ∨ (i = 1 ∧ a.1 ∈ B)
+      (i = 0 ∧ a.val ∈ A) ∨ (i = 1 ∧ a.val ∈ B)
   | Sum.inr i, Sum.inr j =>
       (i = 0 ∧ j = 1) ∨ (i = 1 ∧ j = 0)
 
@@ -79,13 +78,13 @@ private def innerGraph {V : Type*} (G : SimpleGraph V) (A B : Set V) :
 
 private def outerRel {V : Type*} (G : SimpleGraph V) (A B : Set V) :
     (↥((A ∪ B)ᶜ) ⊕ Fin 4) → (↥((A ∪ B)ᶜ) ⊕ Fin 4) → Prop
-  | Sum.inl c, Sum.inl d => G.Adj c.1 d.1
+  | Sum.inl c, Sum.inl d => G.Adj c.val d.val
   | Sum.inl c, Sum.inr i =>
-      (((i = 0 ∨ i = 1) ∧ VertexComplete G c.1 A) ∨
-        ((i = 2 ∨ i = 3) ∧ VertexComplete G c.1 B))
+      (((i = 0 ∨ i = 1) ∧ VertexComplete G c.val A) ∨
+        ((i = 2 ∨ i = 3) ∧ VertexComplete G c.val B))
   | Sum.inr i, Sum.inl c =>
-      (((i = 0 ∨ i = 1) ∧ VertexComplete G c.1 A) ∨
-        ((i = 2 ∨ i = 3) ∧ VertexComplete G c.1 B))
+      (((i = 0 ∨ i = 1) ∧ VertexComplete G c.val A) ∨
+        ((i = 2 ∨ i = 3) ∧ VertexComplete G c.val B))
   | Sum.inr i, Sum.inr j =>
       (i = 0 ∧ j = 3) ∨ (i = 3 ∧ j = 0) ∨
       (i = 3 ∧ j = 1) ∨ (i = 1 ∧ j = 3) ∨
@@ -123,15 +122,15 @@ private def outerGraph {V : Type*} (G : SimpleGraph V) (A B : Set V) :
 private lemma subtypeFinset_card_le_induce_cliqueNum
     {V : Type*} [Finite V]
     (G : SimpleGraph V) (Y X : Set V) (R : Finset ↥Y)
-    (hX : ∀ z ∈ R, z.1 ∈ X)
-    (hclique : ∀ z ∈ R, ∀ t ∈ R, z ≠ t → G.Adj z.1 t.1) :
+    (hX : ∀ z ∈ R, z.val ∈ X)
+    (hclique : ∀ z ∈ R, ∀ t ∈ R, z ≠ t → G.Adj z.val t.val) :
     R.card ≤ (G.induce X).cliqueNum := by
   classical
-  let f : ↥R → ↥X := fun z => ⟨z.1.1, hX z.1 z.2⟩
+  let f : ↥R → ↥X := fun z => ⟨z.val.val, hX z.val z.property⟩
   let T : Finset ↥X := Finset.univ.image f
   have hf : Function.Injective f := by
     intro z t h
-    exact Subtype.ext (Subtype.ext (congrArg Subtype.val h : (f z).1 = (f t).1))
+    exact Subtype.ext (Subtype.ext (congrArg Subtype.val h : (f z).val = (f t).val))
   have hcard : T.card = R.card := by
     rw [Finset.card_image_of_injective _ hf]
     simp
@@ -140,7 +139,7 @@ private lemma subtypeFinset_card_le_induce_cliqueNum
     simp only [T, Finset.mem_coe, Finset.mem_image, Finset.mem_univ, true_and] at hz ht
     rcases hz with ⟨z', rfl⟩
     rcases ht with ⟨t', rfl⟩
-    exact hclique z'.1 z'.2 t'.1 t'.2
+    exact hclique z'.val z'.property t'.val t'.property
       (fun h => hzt (congrArg f (Subtype.ext h)))
   rw [← hcard]
   exact hT.card_le_cliqueNum
@@ -164,7 +163,7 @@ private theorem inner_clique_weight_le
   classical
   intro wF
   let R : Finset ↥(A ∪ B) := Finset.univ.filter fun a => Sum.inl a ∈ Q
-  have hRclique : ∀ z ∈ R, ∀ t ∈ R, z ≠ t → G.Adj z.1 t.1 := by
+  have hRclique : ∀ z ∈ R, ∀ t ∈ R, z ≠ t → G.Adj z.val t.val := by
     intro z hz t ht hzt
     have hzQ : Sum.inl z ∈ Q := by simpa [R] using hz
     have htQ : Sum.inl t ∈ Q := by simpa [R] using ht
@@ -179,12 +178,12 @@ private theorem inner_clique_weight_le
         rw [Fintype.sum_sum_type]
         simp [R, wF, Fin.sum_univ_two, add_assoc, add_comm, add_left_comm]
   by_cases h0 : Sum.inr (0 : Fin 2) ∈ Q
-  · have hRA : ∀ z ∈ R, z.1 ∈ A := by
+  · have hRA : ∀ z ∈ R, z.val ∈ A := by
       intro z hz
       have hadj := hQ (by simpa [R] using hz) h0 (by simp)
       simpa [innerGraph, innerRel] using hadj
     by_cases h1 : Sum.inr (1 : Fin 2) ∈ Q
-    · have hRB : ∀ z ∈ R, z.1 ∈ B := by
+    · have hRB : ∀ z ∈ R, z.val ∈ B := by
         intro z hz
         have hadj := hQ (by simpa [R] using hz) h1 (by simp)
         simpa [innerGraph, innerRel] using hadj
@@ -199,7 +198,7 @@ private theorem inner_clique_weight_le
       rw [hsum, ite_eq_left h0, ite_eq_right h1]
       omega
   · by_cases h1 : Sum.inr (1 : Fin 2) ∈ Q
-    · have hRB : ∀ z ∈ R, z.1 ∈ B := by
+    · have hRB : ∀ z ∈ R, z.val ∈ B := by
         intro z hz
         have hadj := hQ (by simpa [R] using hz) h1 (by simp)
         simpa [innerGraph, innerRel] using hadj
@@ -207,7 +206,7 @@ private theorem inner_clique_weight_le
       rw [hsum, ite_eq_right h0, ite_eq_left h1]
       omega
     · have hRr := subtypeFinset_card_le_induce_cliqueNum G (A ∪ B) (A ∪ B) R
-        (fun z _ => z.2) hRclique
+        (fun z _ => z.property) hRclique
       rw [hsum, ite_eq_right h0, ite_eq_right h1]
       omega
 
@@ -334,9 +333,9 @@ private theorem exists_inner_color_matching
   let e3 : ↥T3 ↪ ↥U3 := (Fintype.equivFin T3).toEmbedding.trans
     ((Fin.castLEEmb he3card).trans (Fintype.equivFin U3).symm.toEmbedding)
   let φ : Fin omegaF → Fin k := fun s =>
-    if h1 : s ∈ T1 then (e1 ⟨s, h1⟩).1
-    else if h2 : s ∈ T2 then (e2 ⟨s, h2⟩).1
-    else (e3 ⟨s, by simp [T3, h1, h2]⟩).1
+    if h1 : s ∈ T1 then (e1 ⟨s, h1⟩).val
+    else if h2 : s ∈ T2 then (e2 ⟨s, h2⟩).val
+    else (e3 ⟨s, by simp [T3, h1, h2]⟩).val
   have hmem (s : Fin omegaF) :
       (φ s ∈ I1 ∧ s ∈ T1) ∨ (φ s ∈ I2 ∧ s ∈ T2) ∨ (φ s ∈ I3 ∧ s ∈ T3) := by
     by_cases h1 : s ∈ T1
@@ -352,7 +351,7 @@ private theorem exists_inner_color_matching
     Set.disjoint_left.mpr fun i hi2 hi3 => ((hI2 i).mp hi2).1 ((hI3 i).mp hi3).1
   refine ⟨φ, fun a b hcol => ?_, fun s => ?_⟩
   · rcases hmem a with ha | ha | ha <;> rcases hmem b with hb | hb | hb
-    · have hcol' : (e1 ⟨a, ha.2⟩).1 = (e1 ⟨b, hb.2⟩).1 := by
+    · have hcol' : (e1 ⟨a, ha.2⟩).val = (e1 ⟨b, hb.2⟩).val := by
         simpa [φ, ha.2, hb.2] using hcol
       exact congrArg Subtype.val (e1.injective (Subtype.ext hcol'))
     · exact (Set.disjoint_left.mp hI12 ha.1 (hcol ▸ hb.1)).elim
@@ -360,7 +359,7 @@ private theorem exists_inner_color_matching
     · exact (Set.disjoint_left.mp hI12 (hcol ▸ hb.1) ha.1).elim
     · have hna : a ∉ T1 := fun h => Set.disjoint_left.mp hT12 h ha.2
       have hnb : b ∉ T1 := fun h => Set.disjoint_left.mp hT12 h hb.2
-      have hcol' : (e2 ⟨a, ha.2⟩).1 = (e2 ⟨b, hb.2⟩).1 := by
+      have hcol' : (e2 ⟨a, ha.2⟩).val = (e2 ⟨b, hb.2⟩).val := by
         simpa [φ, hna, hnb, ha.2, hb.2] using hcol
       exact congrArg Subtype.val (e2.injective (Subtype.ext hcol'))
     · exact (Set.disjoint_left.mp hI23 ha.1 (hcol ▸ hb.1)).elim
@@ -368,7 +367,7 @@ private theorem exists_inner_color_matching
     · exact (Set.disjoint_left.mp hI23 (hcol ▸ hb.1) ha.1).elim
     · have hna : a ∉ T1 ∧ a ∉ T2 := by simpa [T3] using ha.2
       have hnb : b ∉ T1 ∧ b ∉ T2 := by simpa [T3] using hb.2
-      have hcol' : (e3 ⟨a, ha.2⟩).1 = (e3 ⟨b, hb.2⟩).1 := by
+      have hcol' : (e3 ⟨a, ha.2⟩).val = (e3 ⟨b, hb.2⟩).val := by
         simpa [φ, hna.1, hna.2, hnb.1, hnb.2] using hcol
       exact congrArg Subtype.val (e3.injective (Subtype.ext hcol'))
   · rcases hmem s with hs | hs | hs

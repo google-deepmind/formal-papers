@@ -13,7 +13,6 @@ public import Mathlib.Combinatorics.SimpleGraph.LineGraph
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.K4AppearanceCount
 import Mathlib.Logic.Equiv.PartialEquiv
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Reading edges of `H` through the knot dictionary
@@ -27,7 +26,7 @@ length of the path of `K` carried by a track, and the length of a branch when `H
 ## Main results
 
 * `cycle_labels`: the labellings of the four-cycle
-* `trackLength_le_three`: short branches when `H` has six vertices
+* `pathLength_le_three`: short branches when `H` has six vertices
 
 ## References
 
@@ -52,42 +51,42 @@ theorem edge_eq_of_lineGraphIso_eq (phi : H.lineGraph ≃g D.induce K) {e e' : S
 /-- Every vertex of `K` is the image of an edge of `H`. -/
 private theorem exists_preimage (phi : H.lineGraph ≃g D.induce K) {w : V} (hw : w ∈ K) :
     ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet), w = (↑(phi ⟨e, he⟩) : V) := by
-  refine ⟨(phi.symm ⟨w, hw⟩).1, (phi.symm ⟨w, hw⟩).2, ?_⟩
+  refine ⟨(phi.symm ⟨w, hw⟩).val, (phi.symm ⟨w, hw⟩).property, ?_⟩
   have : phi (phi.symm ⟨w, hw⟩) = ⟨w, hw⟩ := phi.apply_symm_apply _
   rw [Subtype.coe_eta, this]
 
 /-- Images of edges lie in `K`. -/
 private theorem img_mem (phi : H.lineGraph ≃g D.induce K) {e : Sym2 (Fin n)} (he : e ∈ H.edgeSet) :
-    (↑(phi ⟨e, he⟩) : V) ∈ K := (phi ⟨e, he⟩).2
+    (↑(phi ⟨e, he⟩) : V) ∈ K := (phi ⟨e, he⟩).property
 
 /-- Let `N c` be the set of images under `φ` of the edges at `c`. An edge of `H` at `c` is sent into
 `N c`. -/
 theorem lineGraphIso_mem_clique (phi : H.lineGraph ≃g D.induce K) (N : Fin n → Set V)
     (hN : ∀ c : Fin n, N c =
       {v : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-        e ∈ incidentEdges H c ∧ v = (↑(phi ⟨e, he⟩) : V)})
-    (c : Fin n) {e : Sym2 (Fin n)} (he : e ∈ H.edgeSet) (hinc : e ∈ incidentEdges H c) :
+        e ∈ H.incidenceSet c ∧ v = (↑(phi ⟨e, he⟩) : V)})
+    (c : Fin n) {e : Sym2 (Fin n)} (he : e ∈ H.edgeSet) (hinc : e ∈ H.incidenceSet c) :
     (↑(phi ⟨e, he⟩) : V) ∈ N c := by
   rw [hN c]; exact ⟨e, he, hinc, rfl⟩
 
 /-- The edge joining two adjacent vertices is incident with both. -/
-private theorem mem_incidentEdges_left {u v : Fin n} (h : H.Adj u v) :
-    s(u, v) ∈ incidentEdges H u := ⟨h, by simp⟩
+private theorem mem_incidenceSet_left {u v : Fin n} (h : H.Adj u v) :
+    s(u, v) ∈ H.incidenceSet u := ⟨h, by simp⟩
 
 /-- The edge joining two adjacent vertices is incident with both. -/
-private theorem mem_incidentEdges_right {u v : Fin n} (h : H.Adj u v) :
-    s(u, v) ∈ incidentEdges H v := ⟨h, by simp⟩
+private theorem mem_incidenceSet_right {u v : Fin n} (h : H.Adj u v) :
+    s(u, v) ∈ H.incidenceSet v := ⟨h, by simp⟩
 
 /-- Two branch-vertices whose triangles are disjoint are nonadjacent. -/
 theorem not_adj_of_N_disjoint (phi : H.lineGraph ≃g D.induce K) (N : Fin n → Set V)
     (hN : ∀ c : Fin n, N c =
       {v : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-        e ∈ incidentEdges H c ∧ v = (↑(phi ⟨e, he⟩) : V)})
+        e ∈ H.incidenceSet c ∧ v = (↑(phi ⟨e, he⟩) : V)})
     {c c' : Fin n} (hdisj : ∀ v : V, v ∈ N c → v ∈ N c' → False) : ¬ H.Adj c c' := by
   intro h
   have he : s(c, c') ∈ H.edgeSet := h
-  exact hdisj _ (lineGraphIso_mem_clique phi N hN c he (mem_incidentEdges_left h))
-    (lineGraphIso_mem_clique phi N hN c' he (mem_incidentEdges_right h))
+  exact hdisj _ (lineGraphIso_mem_clique phi N hN c he (mem_incidenceSet_left h))
+    (lineGraphIso_mem_clique phi N hN c' he (mem_incidenceSet_right h))
 
 /-- **The eight labellings of the four-cycle.**  A four-cycle on the four branch-vertices,
 whose two diagonals are not edges, is the given four-cycle up to rotation and reflection. -/
@@ -116,11 +115,11 @@ theorem cycle_labels {c₁ c₂ c₃ c₄ v₁ v₂ v₃ v₄ : Fin n}
     simp_all
 
 /-- The path of `K` carried by a track has at most as many vertices as the track has edges. -/
-theorem length_le_trackLength (phi : H.lineGraph ≃g D.induce K) {q : List (Fin n)} {Q : List V}
+theorem length_le_pathLength (phi : H.lineGraph ≃g D.induce K) {q : List (Fin n)} {Q : List V}
     (hQnd : Q.Nodup) (hqnd : q.Nodup)
     (hset : {v : V | v ∈ Q} = {v : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
       e ∈ trackEdges q ∧ v = (↑(phi ⟨e, he⟩) : V)}) :
-    Q.length ≤ trackLength q := by
+    Q.length ≤ pathLength q := by
   classical
   set S : Set ↥H.edgeSet := {E : ↥H.edgeSet | (↑E : Sym2 (Fin n)) ∈ trackEdges q} with hS
   have h1 : {v : V | v ∈ Q} = (fun E : ↥H.edgeSet => (↑(phi E) : V)) '' S := by
@@ -137,24 +136,24 @@ theorem length_le_trackLength (phi : H.lineGraph ≃g D.induce K) {q : List (Fin
   have h4 : S.ncard ≤ (trackEdges q).ncard :=
     Set.ncard_le_ncard_of_injOn (fun E => (↑E : Sym2 (Fin n))) (fun E hE => hE)
       (fun a _ b _ h => Subtype.ext h) (Set.toFinite _)
-  have h5 : (trackEdges q).ncard = trackLength q :=
+  have h5 : (trackEdges q).ncard = pathLength q :=
     trackEdges_ncard q hqnd
   rw [h1] at h2
   omega
 
 /-- With only six vertices, a branch joining two of the four branch-vertices has length at
 most three. -/
-theorem trackLength_le_three {q : List (Fin n)} {c₁ c₂ c₃ c₄ : Fin n}
+theorem pathLength_le_three {q : List (Fin n)} {c₁ c₂ c₃ c₄ : Fin n}
     (hq : IsBranch H q) (hnd : [c₁, c₂, c₃, c₄].Nodup)
     (hbv : branchVertices H = ({c₁, c₂, c₃, c₄} : Set (Fin n)))
-    (hcard : Fintype.card (Fin n) = 6) : trackLength q ≤ 3 := by
+    (hcard : Fintype.card (Fin n) = 6) : pathLength q ≤ 3 := by
   classical
   obtain ⟨⟨-, hqnd, -⟩, hqint, -⟩ := hq
-  have hInd : (trackInterior q).Nodup :=
+  have hInd : (interior q).Nodup :=
     ((q.tail.dropLast_sublist).trans q.tail_sublist).nodup hqnd
-  have hsub : (trackInterior q).toFinset ⊆ Finset.univ \ ({c₁, c₂, c₃, c₄} : Finset (Fin n)) := by
+  have hsub : (interior q).toFinset ⊆ Finset.univ \ ({c₁, c₂, c₃, c₄} : Finset (Fin n)) := by
     intro v hv
-    have hv' : v ∈ trackInterior q := List.mem_toFinset.mp hv
+    have hv' : v ∈ interior q := List.mem_toFinset.mp hv
     have := hqint v hv'
     rw [hbv] at this
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at this
@@ -169,16 +168,16 @@ theorem trackLength_le_three {q : List (Fin n)} {c₁ c₂ c₃ c₄ : Fin n}
       Finset.card_insert_of_notMem (by simp [n23, n24]),
       Finset.card_insert_of_notMem (by simp [n34])]
     simp
-  have hle : (trackInterior q).length ≤ 2 := by
+  have hle : (interior q).length ≤ 2 := by
     have := Finset.card_le_card hsub
     rw [List.toFinset_card_of_nodup hInd,
       Finset.card_sdiff_of_subset (Finset.subset_univ _),
       Finset.card_univ, hcard, hcards] at this
     exact this
-  have hlen : (trackInterior q).length = q.length - 2 := by
-    simp only [trackInterior, List.length_dropLast, List.length_tail]
+  have hlen : (interior q).length = q.length - 2 := by
+    simp only [interior, List.length_dropLast, List.length_tail]
     omega
-  simp only [trackLength]
+  simp only [pathLength]
   omega
 
 /-- An edge in the prescribed lower bound of a vertex's neighbour set really is a neighbour. -/

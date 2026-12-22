@@ -50,9 +50,9 @@ theorem not_exists_kite_of_optimalWheel [Finite V] (G : SimpleGraph V) (hG : InF
   classical
   rintro ⟨y, hkite⟩
   have hwheel : IsWheel G C Y := optimalWheel_isWheel hopt
-  have hC : IsHoleList G C := wheel_isHoleList hwheel
+  have hC : IsHoleList G C := IsWheel.isHoleList hwheel
   have hlen5 : 5 ≤ C.length := by
-    have := wheel_six_le_length hwheel; omega
+    have := IsWheel.six_le_length hwheel; omega
   obtain ⟨x₀, z, x₁, hz, hnb, h0Y, hzY, h1Y, hy0, hyz, hy1⟩ :=
     kite_spec hkite
   obtain ⟨x, hx0, hx1⟩ : ∃ x : ℕ → V, x 0 = x₀ ∧ x 1 = x₁ :=
@@ -63,18 +63,18 @@ theorem not_exists_kite_of_optimalWheel [Finite V] (G : SimpleGraph V) (hG : InF
     isFrame_rim_minus hC hz hnb'
   have hws : IsWheelSystem G z ({v : V | v ∈ C} \ ({z, x 0, x 1} : Set V)) x 1 :=
     isWheelSystem_rim_pair hC hlen5 hz x hnb'
-  have hyY : y ∉ Y := kite_notMem_hub hkite
+  have hyY : y ∉ Y := IsKite.notMem_hub hkite
   have hYne : (Y ∪ ({y} : Set V)).Nonempty := ⟨y, Or.inr rfl⟩
   have hYanti : AnticonnectedSet G (Y ∪ ({y} : Set V)) :=
     anticonnectedSet_union_singleton
-      (wheel_hub_anticonnected hwheel)
-      (kite_not_vertexComplete hkite)
+      (IsWheel.anticonnected hwheel)
+      (IsKite.not_vertexComplete hkite)
   have hnotC : ∀ w : V, w ∈ Y ∪ ({y} : Set V) → w ∉ C := by
     rintro w (hwY | hwy)
-    · exact fun hwC => wheel_rim_notMem_hub hwheel w hwC hwY
+    · exact fun hwC => IsWheel.notMem hwheel w hwC hwY
     · rw [Set.mem_singleton_iff] at hwy
       subst hwy
-      exact kite_notMem_rim hkite
+      exact IsKite.notMem_rim hkite
   have hYdisj : ∀ w ∈ Y ∪ ({y} : Set V),
       w ∉ ({v : V | v ∈ C} \ ({z, x 0, x 1} : Set V)) ∧ w ≠ z ∧ ∀ i ≤ 1, w ≠ x i := by
     intro w hw

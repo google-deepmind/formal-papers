@@ -82,14 +82,14 @@ private theorem swapped_path_even_and_two_le {V W : Type*}
     (hP₁even : Even (pathLength (trackRung φ LT hLT.isTrackList)))
     (hsplit : trackRung φ LT hLT.isTrackList = trackRung φ t ht.1 ++ S) (hSne : S ≠ []) :
     Even (pathLength (R' ++ S)) ∧ 2 ≤ pathLength (R' ++ S) := by
-  have hRtlen : Rt.length = trackLength t :=
-    rung_length_eq_trackLength φ t ht.1 (by simp only [trackLength]; omega) Rt hRt hRtset
-  have htrlen : (trackRung φ t ht.1).length = trackLength t := trackRung_length φ t ht.1
-  have hP₁len' : (trackRung φ LT hLT.isTrackList).length = trackLength t + S.length := by
+  have hRtlen : Rt.length = pathLength t :=
+    rung_length_eq_pathLength φ t ht.1 (by simp only [pathLength]; omega) Rt hRt hRtset
+  have htrlen : (trackRung φ t ht.1).length = pathLength t := trackRung_length φ t ht.1
+  have hP₁len' : (trackRung φ LT hLT.isTrackList).length = pathLength t + S.length := by
     rw [hsplit, List.length_append, htrlen]
   have hSlenpos : 1 ≤ S.length := List.length_pos_iff.mpr hSne
   have hR'pos : 1 ≤ R'.length := path_length_pos hR'
-  have htlpos : 1 ≤ trackLength t := by simp only [trackLength]; omega
+  have htlpos : 1 ≤ pathLength t := by simp only [pathLength]; omega
   have hRtpos : 1 ≤ Rt.length := by omega
   have hE1 : (trackRung φ LT hLT.isTrackList).length % 2 = 1 := by
     have h1 := hP₁even
@@ -294,8 +294,8 @@ private theorem prism_pair_of_tracks {V W : Type*} {G : SimpleGraph V}
 private theorem trackRung_even_and_two_le_of_bipartite {V U W : Type*}
     {G : SimpleGraph V} {J : SimpleGraph U} {H : SimpleGraph W} {K : Set V}
     {φ : H.lineGraph ≃g SimpleGraph.induce K G} (happ : IsAppearance G J H K)
-    {B LT OT : List W} {c₁ c₂ : W} (hfrom : IsTrackFrom H B c₁ c₂) (hodd : Odd (trackLength B))
-    (hlen : 3 ≤ trackLength B) (hcnadj : ¬H.Adj c₁ c₂)
+    {B LT OT : List W} {c₁ c₂ : W} (hfrom : IsTrackFrom H B c₁ c₂) (hodd : Odd (pathLength B))
+    (hlen : 3 ≤ pathLength B) (hcnadj : ¬H.Adj c₁ c₂)
     (hLT : IsTrackFrom H LT c₁ c₂) (hOT : IsTrackFrom H OT c₁ c₂) :
     Even (pathLength (trackRung φ LT hLT.isTrackList)) ∧
     Even (pathLength (trackRung φ OT hOT.isTrackList)) ∧
@@ -305,14 +305,14 @@ private theorem trackRung_even_and_two_le_of_bipartite {V U W : Type*}
     2 ≤ pathLength (trackRung φ B hfrom.isTrackList) := by
   obtain ⟨col⟩ := exists_boolColoring_of_isBipartite happ.isBipartiteSubdivision.2
   have hcolne : col c₁ ≠ col c₂ := fun heq =>
-    (Nat.not_even_iff_odd.mpr hodd) ((even_trackLength_iff col hfrom).2 heq)
-  have hoddOf : ∀ (q : List W), IsTrackFrom H q c₁ c₂ → Odd (trackLength q) := fun q hq =>
-    Nat.not_even_iff_odd.mp (fun heven => hcolne ((even_trackLength_iff col hq).1 heven))
-  have hLTodd : Odd (trackLength LT) := hoddOf LT hLT
-  have hOTodd : Odd (trackLength OT) := hoddOf OT hOT
-  have hLT3 := three_le_trackLength_of_odd_of_nonadj hLT hLTodd hcnadj
-  have hOT3 := three_le_trackLength_of_odd_of_nonadj hOT hOTodd hcnadj
-  have hevenOf : ∀ (q : List W) (hq : IsTrackList H q), Odd (trackLength q) →
+    (Nat.not_even_iff_odd.mpr hodd) ((even_pathLength_iff col hfrom).2 heq)
+  have hoddOf : ∀ (q : List W), IsTrackFrom H q c₁ c₂ → Odd (pathLength q) := fun q hq =>
+    Nat.not_even_iff_odd.mp (fun heven => hcolne ((even_pathLength_iff col hq).1 heven))
+  have hLTodd : Odd (pathLength LT) := hoddOf LT hLT
+  have hOTodd : Odd (pathLength OT) := hoddOf OT hOT
+  have hLT3 := three_le_pathLength_of_odd_of_nonadj hLT hLTodd hcnadj
+  have hOT3 := three_le_pathLength_of_odd_of_nonadj hOT hOTodd hcnadj
+  have hevenOf : ∀ (q : List W) (hq : IsTrackList H q), Odd (pathLength q) →
       Even (pathLength (trackRung φ q hq)) := by
     intro q hq ⟨k, hk⟩
     exact ⟨k, by rw [trackRung_pathLength]; omega⟩
@@ -412,7 +412,7 @@ private theorem other_tracks_avoid_replaced_branch {V U W : Type*} [Finite U] [F
     (htf : IsTrackFrom H t c₁ b₂) (hne : trackEdges t ≠ trackEdges B) {Rt : List V}
     {ι : U → W} {T : U → U → List W}
     (htrack : ∀ (u v : U), J.Adj u v → IsTrackFrom H (T u v) (ι u) (ι v))
-    (hnew : ∀ (u v : U), J.Adj u v → ∀ w ∈ trackInterior (T u v), w ∉ Set.range ι)
+    (hnew : ∀ (u v : U), J.Adj u v → ∀ w ∈ interior (T u v), w ∉ Set.range ι)
     (hcne : c₁ ≠ c₂) (hRtTr : {y : V | y ∈ Rt} = {y : V | y ∈ trackRung φ t ht.left})
     {u v w : U} (huv : J.Adj u v) (huc₁ : ι u = c₁) (hvc₂ : ι v = c₂) (hBT : B = T u v)
     (huw : J.Adj u w) (hwb₂ : ι w = b₂) (htT : t = T u w) (hb₂c₂ : b₂ ≠ c₂) (hc₁b₂ : c₁ ≠ b₂)
@@ -429,7 +429,7 @@ private theorem other_tracks_avoid_replaced_branch {V U W : Type*} [Finite U] [F
   have hc₂t : c₂ ∉ t := by
     intro hcon
     rw [htT] at hcon
-    have hnotint : c₂ ∉ trackInterior (T u w) := fun hi => hnew u w huw c₂ hi ⟨v, hvc₂⟩
+    have hnotint : c₂ ∉ interior (T u w) := fun hi => hnew u w huw c₂ hi ⟨v, hvc₂⟩
     rcases mem_ends_of_mem
         (htrack u w huw).head?_eq (htrack u w huw).getLast?_eq hcon hnotint with h | h
     · exact hcne (by rw [← huc₁, ← h])
@@ -437,7 +437,7 @@ private theorem other_tracks_avoid_replaced_branch {V U W : Type*} [Finite U] [F
   have hb₂B : b₂ ∉ B := by
     intro hcon
     rw [hBT] at hcon
-    have hnotint : b₂ ∉ trackInterior (T u v) := fun hi => hnew u v huv b₂ hi ⟨w, hwb₂⟩
+    have hnotint : b₂ ∉ interior (T u v) := fun hi => hnew u v huv b₂ hi ⟨w, hwb₂⟩
     rcases mem_ends_of_mem
         (htrack u v huv).head?_eq (htrack u v huv).getLast?_eq hcon hnotint with h | h
     · exact hc₁b₂ (by rw [← huc₁, ← h])
@@ -476,7 +476,7 @@ private theorem prism_pair_of_three_tracks {V U W : Type*} [Finite U] [Finite W]
     {G : SimpleGraph V} {J : SimpleGraph U} (hJ : IsKConnected J 3) {H : SimpleGraph W} {K : Set V}
     {φ : H.lineGraph ≃g SimpleGraph.induce K G} (happ : IsAppearance G J H K) {B : List W}
     {hB2 : 2 ≤ B.length} {c₁ c₂ : W} (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
-    (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B) {t : List W} (ht2 : 2 ≤ t.length)
+    (hodd : Odd (pathLength B)) (hlen : 3 ≤ pathLength B) {t : List W} (ht2 : 2 ≤ t.length)
     {b₂ : W} (ht : IsBranch H t) (htf : IsTrackFrom H t c₁ b₂) (hne : trackEdges t ≠ trackEdges B)
     {Rt : List V} (hRt : IsPathList G Rt) (hRtset : {x : V | x ∈ Rt} = rungSet G H K φ t) {r r₂ : V}
     (hr : vertexStar G H K φ c₁ ∩ {x : V | x ∈ Rt} = {r})
@@ -490,7 +490,7 @@ private theorem prism_pair_of_three_tracks {V U W : Type*} [Finite U] [Finite W]
     (hz : firstRungVertex φ B (IsTrackFrom.isTrackList hfrom) hB2 ∈ vertexStar G H K φ c₁ \ {r})
     {ι : U → W} {T : U → U → List W}
     (htrack : ∀ (u v : U), J.Adj u v → IsTrackFrom H (T u v) (ι u) (ι v))
-    (hnew : ∀ (u v : U), J.Adj u v → ∀ w ∈ trackInterior (T u v), w ∉ Set.range ι)
+    (hnew : ∀ (u v : U), J.Adj u v → ∀ w ∈ interior (T u v), w ∉ Set.range ι)
     (hS : SubdivWitness J H ι T) (hcne : c₁ ≠ c₂) (hcnadj : ¬H.Adj c₁ c₂)
     (hrmem : r ∈ vertexStar G H K φ c₁ ∩ {y : V | y ∈ Rt})
     (hRtTr : {y : V | y ∈ Rt} = {y : V | y ∈ trackRung φ t ht.left}) {u v : U} (huv : J.Adj u v)
@@ -535,12 +535,12 @@ unique oriented edge `a b` of `J`. -/
 private theorem exists_subdiv_edge_of_branch {U W : Type*} [Finite W] {J : SimpleGraph U}
     {H : SimpleGraph W} {ι : U → W} {T : U → U → List W} (hι : Function.Injective ι)
     (htrack : ∀ (u v : U), J.Adj u v → IsTrackFrom H (T u v) (ι u) (ι v))
-    (hlenT : ∀ (u v : U), J.Adj u v → 1 ≤ trackLength (T u v))
+    (hlenT : ∀ (u v : U), J.Adj u v → 1 ≤ pathLength (T u v))
     (hrev : ∀ (u v : U), J.Adj u v → T v u = (T u v).reverse)
     (hdisjT : ∀ (u₁ v₁ u₂ v₂ : U), J.Adj u₁ v₁ → J.Adj u₂ v₂ → s(u₁, v₁) ≠ s(u₂, v₂) →
-      ∀ w ∈ trackInterior (T u₁ v₁), w ∉ T u₂ v₂)
-    (hnew : ∀ (u v : U), J.Adj u v → ∀ w ∈ trackInterior (T u v), w ∉ Set.range ι)
-    (hcover : ∀ w : W, (∃ u, w = ι u) ∨ ∃ u v : U, J.Adj u v ∧ w ∈ trackInterior (T u v))
+      ∀ w ∈ interior (T u₁ v₁), w ∉ T u₂ v₂)
+    (hnew : ∀ (u v : U), J.Adj u v → ∀ w ∈ interior (T u v), w ∉ Set.range ι)
+    (hcover : ∀ w : W, (∃ u, w = ι u) ∨ ∃ u v : U, J.Adj u v ∧ w ∈ interior (T u v))
     (hedges : H.edgeSet = ⋃ (u : U) (v : U) (_ : J.Adj u v), trackEdges (T u v))
     (hdeg : ∀ a : U, 3 ≤ (J.neighborSet a).ncard) {P : List W} {x y : W}
     (hP : IsBranch H P) (hP2 : 2 ≤ P.length) (hPf : IsTrackFrom H P x y)
@@ -672,7 +672,7 @@ theorem shared_end_prism_pair_core {V U W : Type*} [Finite U]
     (H : SimpleGraph W) (K : Set V) (φ : H.lineGraph ≃g G.induce K)
     (happ : IsAppearance G J H K)
     (B : List W) (c₁ c₂ : W) (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
-    (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B)
+    (hodd : Odd (pathLength B)) (hlen : 3 ≤ pathLength B)
     (t : List W) (b₂ : W) (ht : IsBranch H t) (htf : IsTrackFrom H t c₁ b₂)
     (hne : trackEdges t ≠ trackEdges B)
     (Rt : List V) (hRt : IsPathList G Rt) (hRtset : {x : V | x ∈ Rt} = rungSet G H K φ t)
@@ -715,7 +715,7 @@ theorem shared_end_prism_pair_core {V U W : Type*} [Finite U]
     omega
   obtain ⟨-, hb₂branch⟩ :=
     branchEnds_mem_branchVertices J hJ H happ.isBipartiteSubdivision.1
-      t c₁ b₂ ht htf (by simp only [trackLength]; omega)
+      t c₁ b₂ ht htf (by simp only [pathLength]; omega)
   have hRtTr : {y : V | y ∈ Rt} = {y : V | y ∈ trackRung φ t ht.1} :=
     hRtset.trans (rungSet_eq_trackRung φ t ht.1)
   have hrfirst : firstRungVertex φ t ht.1 ht2 = r := by

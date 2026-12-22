@@ -61,7 +61,7 @@ private theorem getElem_mem_drop_take {alpha : Type*} (l : List alpha)
   have hm := List.getElem_mem hk
   rw [List.getElem_take, List.getElem_drop] at hm
   have he : l[d + (r - d)]'(by omega) = l[r]'hr :=
-    getElem_eq_index l _ _ (Nat.add_sub_of_le hdr)
+    getElem_eq_of_index_eq l (Nat.add_sub_of_le hdr) _ _
   rwa [he] at hm
 
 /-- If an interior vertex of a banister is complete to `Q` and `b₀` is not, there is a last
@@ -109,7 +109,7 @@ private theorem exists_last_complete_index
     have hzero : R₀[0]'(by omega) = a₀ :=
       getElem_zero_of_head? hban.isPathFrom.head?_eq (by omega)
     have ht'a₀ : t' = a₀ :=
-      hitt.symm.trans ((getElem_eq_index R₀ hit (by omega) hi0).trans hzero)
+      hitt.symm.trans ((getElem_eq_of_index_eq R₀ hi0 hit (by omega)).trans hzero)
     exact ((mem_interior_iff_of_pathFrom hban.isPathFrom).1 ht'int).2.1 ht'a₀
   have hitLe : it ≤ i := by
     by_contra hc
@@ -142,7 +142,7 @@ private theorem isPathFrom_suffix_append_rung_reverse
   have hTRdisj : ∀ x ∈ R₀.drop i, x ∉ R₁.reverse := by
     intro x hxT hxR
     exact hban.notMem x (List.mem_of_mem_drop hxT)
-      (forall_mem_rung_mem_strip hstep.rung₁ x (List.mem_reverse.1 hxR))
+      (IsRungOfStrip.mem_strip hstep.rung₁ x (List.mem_reverse.1 hxR))
   have hTRcross : ∀ x ∈ R₀.drop i, ∀ y ∈ R₁.reverse,
       (G.Adj x y ↔ x = b₀ ∧ y = b₁) := by
     intro x hxT y hyR
@@ -173,8 +173,8 @@ private theorem isAntipathFrom_diagonal_bridge
   have hqr : IsAntipathFrom G q.reverse qk q₁ := isPathFrom_reverse hq
   have hb₀qkc : Gᶜ.Adj b₀ qk := (G.compl_adj b₀ qk).2
     ⟨fun he => not_mem_staircase_of_mem_diagonal_antipath hq hqint hq₁.1 hqk.1
-      (mem_of_getLast?_eq_some hq.getLast?_eq)
-      (Or.inl (he ▸ mem_of_getLast?_eq_some hban.isPathFrom.getLast?_eq)),
+      (List.mem_of_mem_getLast? hq.getLast?_eq)
+      (Or.inl (he ▸ List.mem_of_mem_getLast? hban.isPathFrom.getLast?_eq)),
       fun h => hqkb₀ h.symm⟩
   have hb₁q₁c : Gᶜ.Adj b₁ q₁ := (G.compl_adj b₁ q₁).2
     ⟨fun he => hleft.notMem (Or.inl (Or.inr (he.symm ▸ hstep.rung₁.right_mem))),
@@ -182,7 +182,7 @@ private theorem isAntipathFrom_diagonal_bridge
   have hb₀b₁ : G.Adj b₀ b₁ := hban.isRightStar.complete b₁ hstep.rung₁.right_mem
   have hb₀qr : b₀ ∉ q.reverse := fun h =>
     not_mem_staircase_of_mem_diagonal_antipath hq hqint hq₁.1 hqk.1 (List.mem_reverse.1 h)
-      (Or.inl (mem_of_getLast?_eq_some hban.isPathFrom.getLast?_eq))
+      (Or.inl (List.mem_of_mem_getLast? hban.isPathFrom.getLast?_eq))
   have hb₁qr : b₁ ∉ q.reverse := fun h =>
     not_mem_staircase_of_mem_diagonal_antipath hq hqint hq₁.1 hqk.1 (List.mem_reverse.1 h)
       (Or.inr (Or.inl (Or.inr hstep.rung₁.right_mem)))
@@ -265,7 +265,7 @@ private theorem length_R1_eq_two_of_left_window
     have hxint : p[s + 1]'hs1lt ∈ interior R₁ :=
       (mem_interior_iff_of_pathFrom hstep.rung₁.isPathFrom).2 ⟨hx₄R₁, hne₄, hx₄b₁⟩
     exact hleft.anticomplete _ (Or.inr (hstep.rung₁.interior_mem _ hxint))
-      (hx₄Q q₁ (mem_of_head?_eq_some hq.head?_eq)).symm
+      (hx₄Q q₁ (List.mem_of_mem_head? hq.head?_eq)).symm
   have hplast : p[p.length - 1]'(by omega) = a₁ :=
     getElem_last_of_getLast? hp.getLast?_eq (by omega)
   have hlastIdx : s + 1 = p.length - 1 := hp.nodup.getElem_inj_iff.mp (hx₄a₁.trans hplast.symm)
@@ -322,9 +322,9 @@ private theorem exists_interior_edge_of_left_window
   have huwin : u ∈ (p.drop (s - 3)).take 5 := getElem_mem_drop_take p (by omega) (by omega) hsm2lt
   have hqr : IsAntipathFrom G q.reverse qk q₁ := isPathFrom_reverse hq
   have hqrLast : q.reverse[q.length - 1]'(by simp only [List.length_reverse]; omega) = q₁ :=
-    (getElem_eq_index q.reverse _ _ (by simp only [List.length_reverse])).trans
+    (getElem_eq_of_index_eq q.reverse (by simp only [List.length_reverse]) _ _).trans
       (getElem_last_of_getLast? hqr.getLast?_eq (by simp only [List.length_reverse]; omega))
-  have hq₁qr : q₁ ∈ q.reverse := List.mem_reverse.2 (mem_of_head?_eq_some hq.head?_eq)
+  have hq₁qr : q₁ ∈ q.reverse := List.mem_reverse.2 (List.mem_of_mem_head? hq.head?_eq)
   have huq₁ : ¬ G.Adj u q₁ := (hrel u huwin q₁ hq₁qr).2 (Or.inl ⟨rfl, hqrLast.symm⟩)
   have huQ : VertexComplete G u {z : V | z ∈ q ∧ z ≠ q₁} := by
     intro z hz; by_contra hn
@@ -334,7 +334,7 @@ private theorem exists_interior_edge_of_left_window
     · have := hp.nodup.getElem_inj_iff.mp h.1; omega
   have huT : u = T[1]'(by dsimp [s] at hsEq; omega) := by
     dsimp [u, p, s]; rw [List.getElem_append_left (by omega)]
-    exact getElem_eq_index T _ _ (by omega)
+    exact getElem_eq_of_index_eq T (by omega) _ _
   have hTlen : T.length = R₀.length - i := List.length_drop
   have hi1 : i + 1 < R₀.length := by dsimp [s] at hsEq; omega
   have huR₀ : u = R₀[i + 1]'hi1 := huT.trans List.getElem_drop
@@ -346,7 +346,7 @@ private theorem exists_interior_edge_of_left_window
   have hTlast : T[T.length - 1]'(by dsimp [s] at hsEq; omega) = b₀ :=
     getElem_last_of_getLast? hT.getLast?_eq (by dsimp [s] at hsEq; omega)
   have hT2 : T[2]'(by dsimp [s] at hsEq; omega) = b₀ :=
-    (getElem_eq_index T _ _ (by dsimp [s] at hsEq; omega)).trans hTlast
+    (getElem_eq_of_index_eq T (by dsimp [s] at hsEq; omega) _ _).trans hTlast
   have htu : G.Adj t u := by
     have ha := path_adj_succ hT.isPathList (i := 0) (by dsimp [s] at hsEq; omega)
     rwa [hT0, ← huT] at ha
@@ -414,7 +414,7 @@ private theorem false_of_right_window
     getElem_zero_of_head? hqr.head?_eq (by simp only [List.length_reverse]; omega)
   have hxq₁ : G.Adj x q₁ := by
     by_contra hn
-    rcases (hrel x hxwin q₁ (List.mem_reverse.2 (mem_of_head?_eq_some hq.head?_eq))).1 hn with
+    rcases (hrel x hxwin q₁ (List.mem_reverse.2 (List.mem_of_mem_head? hq.head?_eq))).1 hn with
       h | h | h
     · have := hp.nodup.getElem_inj_iff.mp h.1; omega
     · have := hp.nodup.getElem_inj_iff.mp h.1; omega
@@ -456,9 +456,9 @@ theorem exists_interior_edge_of_diagonal_antipath [Finite V]
   have hS := hK.1.1.stepConnected
   have hban := hK.1.1.isBanister
   have hne : q₁ ≠ qk := endpoint_ne hq₁ hqk
-  have hq2 : 2 ≤ q.length := two_le_length_of_ne hq hne
+  have hq2 : 2 ≤ q.length := two_le_length_of_ends_ne hq hne
   have hb₀notQ : ¬ VertexComplete G b₀ Q := fun hbQ =>
-    hqkb₀ (hbQ qk (mem_of_getLast?_eq_some hq.getLast?_eq)).symm
+    hqkb₀ (hbQ qk (List.mem_of_mem_getLast? hq.getLast?_eq)).symm
   obtain ⟨i, hi, hiPos, hiLast, htint, htQ, hTuniq⟩ :=
     exists_last_complete_index hban hcomplete hb₀notQ
   let t : V := R₀[i]'hi
@@ -475,7 +475,7 @@ theorem exists_interior_edge_of_diagonal_antipath [Finite V]
   have hp : IsPathFrom G p t a₁ := isPathFrom_suffix_append_rung_reverse hban hstep hi ha₀T
   let s : ℕ := T.length
   have hR₁len2 : 2 ≤ R₁.length :=
-    two_le_length_of_ne hstep.rung₁.isPathFrom fun he =>
+    two_le_length_of_ends_ne hstep.rung₁.isPathFrom fun he =>
       Set.disjoint_left.mp hS.disjoint.1 hstep.rung₁.left_mem (he ▸ hstep.rung₁.right_mem)
   have hs1 : 2 ≤ s := by simp only [s, T, List.length_drop]; omega
   have hs2 : s ≤ p.length - 2 := by
@@ -500,12 +500,12 @@ theorem exists_interior_edge_of_diagonal_antipath [Finite V]
     · exact hzk ▸ hqka₁.symm
     · exact ((leftDiagonal_of_mem_ne_last hq hqint hq₁.1 hz hzk).2 a₁
         (Or.inl hstep.rung₁.left_mem)).symm
-  have htTake : t ∈ p.take (s - 1) := mem_of_head?_eq_some <| by
+  have htTake : t ∈ p.take (s - 1) := List.mem_of_mem_head? <| by
     rw [List.head?_take, ite_eq_right (by omega)]
     exact hp.head?_eq
   have ha₁Drop : a₁ ∈ p.drop (s + 1) := by
     have hR₁rev : IsPathFrom G R₁.reverse b₁ a₁ := isPathFrom_reverse hstep.rung₁.isPathFrom
-    have haMem : a₁ ∈ R₁.reverse := mem_of_getLast?_eq_some hR₁rev.getLast?_eq
+    have haMem : a₁ ∈ R₁.reverse := List.mem_of_mem_getLast? hR₁rev.getLast?_eq
     have hcons : b₁ :: R₁.reverse.tail = R₁.reverse :=
       List.cons_head?_tail (by rw [hR₁rev.head?_eq]; exact Option.mem_def.mpr rfl)
     have haRev : a₁ ∈ R₁.reverse.tail := by

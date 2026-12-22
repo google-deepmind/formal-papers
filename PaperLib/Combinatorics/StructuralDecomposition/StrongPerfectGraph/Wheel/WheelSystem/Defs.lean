@@ -292,9 +292,10 @@ private theorem isWheel_kiteWitness : IsWheel kiteWitness [0, 1, 2, 3, 4, 5] {6}
     refine ⟨by decide, by decide, fun i j hi hj => ?_⟩
     simp only [List.length_cons, List.length_nil] at hi hj
     interval_cases i <;> interval_cases j <;> decide +revert
-  six_le_holeLength := by decide
+  six_le_length := by decide
   nonempty := Set.singleton_nonempty 6
-  anticonnected := fun p q => Subtype.ext (p.2.trans q.2.symm) ▸ SimpleGraph.Reachable.refl p
+  anticonnected := fun p q =>
+      Subtype.ext (p.property.trans q.property.symm) ▸ SimpleGraph.Reachable.refl p
   notMem v hv h := by
     rw [Set.mem_singleton_iff] at h
     subst h

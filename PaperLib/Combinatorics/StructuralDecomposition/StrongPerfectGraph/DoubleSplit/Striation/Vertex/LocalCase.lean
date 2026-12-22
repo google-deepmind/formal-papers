@@ -21,7 +21,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleS
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.StriationComplement
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A vertex that misses every antirung
@@ -172,7 +171,7 @@ private theorem eq_pair_of_pathLength_one {G : SimpleGraph V'} {p : List V'} {u 
   have hpos : 0 < p.length := path_length_pos h.1
   have h2 : p.length = 2 := by
     simp only [pathLength] at hl; omega
-  obtain ⟨s, t, rfl⟩ := exists_eq_pair_of_length_eq_two h2
+  obtain ⟨s, t, rfl⟩ := List.length_eq_two.mp h2
   have hs : s = u := by simpa using h.2.1
   have ht : t = v := by simpa using h.2.2
   rw [hs, ht]
@@ -226,7 +225,7 @@ private theorem odd_hole_contradiction {G : SimpleGraph V'} (hG : IsBerge G)
   have hhole : IsHoleList G (g :: (x :: (P ++ [y]))) :=
     isHoleList_of_path_add_vertex hq hglen hgx hgy hgnq hint
   have hev := hG.even_of_isHoleList hhole
-  rw [holeLength_cons g (by simp),
+  rw [length_cons_eq_pathLength_add_two g (by simp),
     pathLength_cons_append_singleton] at hev
   obtain ⟨t, ht⟩ := hev
   obtain ⟨k, hk⟩ := hPodd
@@ -379,7 +378,8 @@ private theorem false_of_vertex_meets_both_knot_paths [Finite V] {Gx : SimpleGra
   have hFconn : ConnectedSet Gx ({f} : Set V) := by
     intro z w
     have hzw : z = w :=
-      Subtype.ext ((Set.mem_singleton_iff.mp z.2).trans (Set.mem_singleton_iff.mp w.2).symm)
+      Subtype.ext ((Set.mem_singleton_iff.mp z.property).trans (Set.mem_singleton_iff.mp
+          w.property).symm)
     subst hzw; exact SimpleGraph.Reachable.refl z
   have huatt : u ∈ attachments Gx ({f} : Set V)
       ({v : V | v ∈ P₁'} ∪ {v : V | v ∈ P₂'} ∪ {v : V | v ∈ Q₁'} ∪ {v : V | v ∈ Q₂'}) :=
@@ -411,7 +411,7 @@ private theorem false_of_vertex_meets_both_knot_paths [Finite V] {Gx : SimpleGra
     · exact hv₁n (hsub hv₁Q').1
     · exact hv₂n (hsub hv₂Q').1
   · obtain ⟨a, P, P', hcase, R, r₁, r₂, hR, hRF, hsame, -, -, -⟩ := h2
-    have hr₁ : r₁ = f := Set.mem_singleton_iff.mp (hRF r₁ (mem_of_head?_eq_some hR.2.1))
+    have hr₁ : r₁ = f := Set.mem_singleton_iff.mp (hRF r₁ (List.mem_of_mem_head? hR.2.1))
     subst hr₁
     rcases hcase with hc | hc | hc | hc <;>
       simp only [Prod.mk.injEq] at hc <;> obtain ⟨rfl, rfl, rfl⟩ := hc

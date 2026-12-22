@@ -8,7 +8,6 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Degree
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Enlargement.AddTrack
@@ -57,7 +56,7 @@ private theorem path_disjoint {V : Type*} (G : SimpleGraph V) {n : ℕ}
     (H : SimpleGraph (Fin n)) (K : Set V) (phi : H.lineGraph ≃g G.induce K)
     (happ : IsAppearance G (⊤ : SimpleGraph (Fin 4)) H K) (N : Fin n → Set V)
     (hN : ∀ c, N c = {v : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-      e ∈ incidentEdges H c ∧ v = (↑(phi ⟨e, he⟩) : V)})
+      e ∈ H.incidenceSet c ∧ v = (↑(phi ⟨e, he⟩) : V)})
     (P : List V) (p₁ p₂ : V) (d₁ d₂ : Fin n)
     (h₁ : ∀ x ∈ N d₁, G.Adj p₁ x) (h₂ : ∀ x ∈ N d₂, G.Adj p₂ x)
     (hno : ∀ x ∈ P, ∀ y ∈ K, G.Adj x y →
@@ -96,7 +95,7 @@ private theorem path_disjoint {V : Type*} (G : SimpleGraph V) {n : ℕ}
       exact ⟨e, he, ⟨he, hce⟩, rfl⟩
     by_cases hc : c ∈ ((phi.symm ⟨v, hv⟩ : H.edgeSet) : Sym2 (Fin n))
     · have hvN : v ∈ N c := by
-        have := hmemN _ (phi.symm ⟨v, hv⟩).2 hc
+        have := hmemN _ (phi.symm ⟨v, hv⟩).property hc
         rwa [Subtype.coe_eta, hphi] at this
       exact G.irrefl (hall v hvN)
     · have key : ∀ w : Fin n, H.Adj c w →
@@ -117,7 +116,7 @@ private theorem path_disjoint {V : Type*} (G : SimpleGraph V) {n : ℕ}
       have hm : ((phi.symm ⟨v, hv⟩ : H.edgeSet) : Sym2 (Fin n)) = s(u₁, u₂) :=
         (Sym2.mem_and_mem_iff hne).mp ⟨key u₁ hu₁, key u₂ hu₂⟩
       have hadj12 : H.Adj u₁ u₂ := by
-        have := (phi.symm ⟨v, hv⟩ : H.edgeSet).2
+        have := (phi.symm ⟨v, hv⟩ : H.edgeSet).property
         rwa [hm] at this
       have c1 : col c ≠ col u₁ := col.valid hu₁
       have c2 : col c ≠ col u₂ := col.valid hu₂
@@ -129,7 +128,7 @@ private theorem path_disjoint {V : Type*} (G : SimpleGraph V) {n : ℕ}
     intro v hv
     obtain ⟨a, b, hab⟩ := sym2_pair ((phi.symm ⟨v, hv⟩ : H.edgeSet) : Sym2 (Fin n))
     have habE : s(a, b) ∈ H.edgeSet := by
-      have := (phi.symm ⟨v, hv⟩ : H.edgeSet).2
+      have := (phi.symm ⟨v, hv⟩ : H.edgeSet).property
       rwa [hab] at this
     obtain ⟨u₁, u₂, hu₁, hu₂, hne⟩ := htwo a
     have hex : ∃ u : Fin n, H.Adj a u ∧ u ≠ b := by
@@ -147,7 +146,7 @@ private theorem path_disjoint {V : Type*} (G : SimpleGraph V) {n : ℕ}
     have hG := (hadjK _ _).mpr hadj
     have hphi : (↑(phi (phi.symm ⟨v, hv⟩)) : V) = v := by simp
     rw [hphi] at hG
-    exact ⟨_, (phi ⟨s(a, u), huE⟩).2, hG⟩
+    exact ⟨_, (phi ⟨s(a, u), huE⟩).property, hG⟩
   intro x hx hxK
   obtain ⟨y, hyK, hadj⟩ := hnbr x hxK
   rcases hno x hx y hyK hadj with ⟨rfl, -⟩ | ⟨rfl, -⟩
@@ -164,7 +163,7 @@ theorem exists_enlargement_of_clique_attachment_path {V : Type*} [Finite V]
     (H : SimpleGraph (Fin n)) (K : Set V) (phi : H.lineGraph ≃g G.induce K)
     (happ : IsAppearance G (⊤ : SimpleGraph (Fin 4)) H K) (N : Fin n → Set V)
     (hN : ∀ c, N c = {v : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-      e ∈ incidentEdges H c ∧ v = (↑(phi ⟨e, he⟩) : V)})
+      e ∈ H.incidenceSet c ∧ v = (↑(phi ⟨e, he⟩) : V)})
     (P : List V) (p₁ p₂ : V) (hP : IsPathFrom G P p₁ p₂)
     (d₁ d₂ : Fin n)
     (hnb : ¬ ∃ q, IsBranch H q ∧ d₁ ∈ q ∧ d₂ ∈ q)

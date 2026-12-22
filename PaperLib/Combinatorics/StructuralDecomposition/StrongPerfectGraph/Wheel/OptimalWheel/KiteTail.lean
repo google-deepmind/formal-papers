@@ -17,7 +17,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.W
 import Mathlib.Algebra.Order.Ring.Star
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Kites and tails
@@ -97,14 +96,14 @@ theorem connectedSet_of_consecutive_adj : ∀ (l : List V),
     have he : {v : V | v ∈ ([] : List V)} = (∅ : Set V) := by ext v; simp
     rw [he]
     intro a _
-    exact absurd a.2 (Set.notMem_empty _)
+    exact absurd a.property (Set.notMem_empty _)
   | cons a l ih =>
     intro h
     rcases l with _ | ⟨b, l'⟩
     · have he : {v : V | v ∈ [a]} = ({a} : Set V) := by ext v; simp
       rw [he]
       intro u v
-      exact (Subtype.ext (u.2.trans v.2.symm) ▸ SimpleGraph.Reachable.refl u)
+      exact (Subtype.ext (u.property.trans v.property.symm) ▸ SimpleGraph.Reachable.refl u)
     · have hrest : ConnectedSet G {v : V | v ∈ b :: l'} := by
         refine ih (fun i hi => ?_)
         have hi' : i + 1 + 1 < (a :: b :: l').length := by
@@ -118,12 +117,6 @@ theorem connectedSet_of_consecutive_adj : ∀ (l : List V),
       refine connectedSet_union_singleton hrest ⟨b, by simp, ?_⟩
       have h0 : (0 : ℕ) + 1 < (a :: b :: l').length := by simp
       simpa using h 0 h0
-
-/-- The vertex set of a path is connected. -/
-theorem connectedSet_of_isPathList {p : List V} (hp : IsPathList G p) :
-    ConnectedSet G {v : V | v ∈ p} :=
-  open scoped Classical in
-  connectedSet_of_consecutive_adj p (fun _i hi => path_adj_succ hp hi)
 
 /-! ## 1. Hole geometry: triangles and four-cycles -/
 
@@ -527,21 +520,6 @@ theorem no_wheel_hub_union_singleton (h : OptimalWheel G C Y) (hy : y ∉ Y) :
 
 /-! ## 8. Basic projections for `IsWheel` -/
 
-/-- The rim of a wheel is a hole. -/
-theorem wheel_isHoleList (hw : IsWheel G C Y) : IsHoleList G C := hw.isHoleList
-
-/-- The rim of a wheel has at least six vertices. -/
-theorem wheel_six_le_length (hw : IsWheel G C Y) : 6 ≤ C.length := hw.six_le_holeLength
-
-/-- The hub of a wheel is nonempty. -/
-theorem wheel_hub_nonempty (hw : IsWheel G C Y) : Y.Nonempty := hw.nonempty
-
-/-- The hub of a wheel is anticonnected. -/
-theorem wheel_hub_anticonnected (hw : IsWheel G C Y) : AnticonnectedSet G Y := hw.anticonnected
-
-/-- No rim vertex of a wheel lies in its hub. -/
-theorem wheel_rim_notMem_hub (hw : IsWheel G C Y) : ∀ v ∈ C, v ∉ Y := hw.notMem
-
 /-- Every vertex of the hub of a wheel has a neighbour on the rim different from any three given
 vertices. Two disjoint `Y`-complete edges of the rim give four candidates. -/
 theorem exists_hub_nbr_outside [Finite V] (hw : IsWheel G C Y) {w : V} (hwY : w ∈ Y)
@@ -595,7 +573,7 @@ theorem isKite_of_triple_and_fourth [Finite V] (hw : IsWheel G C Y) (hyY : y ∉
     (hdC : d ∈ C) (hyd : G.Adj y d) (hda : d ≠ a) (hdb : d ≠ b) (hdc : d ≠ c) :
     IsKite G C Y y := by
   classical
-  obtain ⟨haC, hbC, hcC, hac, -, -, hba, hbc, -⟩ := hole_triple (wheel_isHoleList hw) hcons
+  obtain ⟨haC, hbC, hcC, hac, -, -, hba, hbc, -⟩ := hole_triple (IsWheel.isHoleList hw) hcons
   have hab : a ≠ b := hba.ne'
   have hbcne : b ≠ c := hbc.ne
   refine isKite_mk hw hyY hyC hync ?_ hcons hya hyb hyc haY hbY hcY
@@ -617,16 +595,6 @@ theorem isKite_of_triple_and_fourth [Finite V] (hw : IsWheel G C Y) (hyY : y ∉
 /-- The wheel underlying a kite. -/
 private theorem kite_isWheel (h : IsKite G C Y y) : IsWheel G C Y := h.isWheel
 
-/-- A kite is not in the hub. -/
-theorem kite_notMem_hub (h : IsKite G C Y y) : y ∉ Y := h.notMem_hub
-
-/-- A kite is not on the rim. -/
-theorem kite_notMem_rim (h : IsKite G C Y y) : y ∉ C := h.notMem_rim
-
-/-- A kite is not complete to the hub. -/
-theorem kite_not_vertexComplete (h : IsKite G C Y y) : ¬ VertexComplete G y Y :=
-  h.not_vertexComplete
-
 /-- A kite has at least four neighbours on the rim. -/
 private theorem kite_four_le_ncard (h : IsKite G C Y y) :
     4 ≤ {v : V | v ∈ C ∧ G.Adj y v}.ncard := h.four_le_ncard
@@ -645,7 +613,7 @@ theorem kite_spec (h : IsKite G C Y y) :
       G.Adj y x₀ ∧ G.Adj y w ∧ G.Adj y x₁ := by
   classical
   obtain ⟨a, b, c, hcons, hya, hyb, hyc, haY, hbY, hcY⟩ := kite_exists_triple h
-  obtain ⟨haC, hbC, hcC, hnb⟩ := hole_triple (wheel_isHoleList (kite_isWheel h)) hcons
+  obtain ⟨haC, hbC, hcC, hnb⟩ := hole_triple (IsWheel.isHoleList (kite_isWheel h)) hcons
   exact ⟨a, b, c, hbC, hnb, haY, hbY, hcY, hya, hyb, hyc⟩
 
 /-- A kite has a neighbour on the rim different from any three given vertices, since it has at least
@@ -683,22 +651,9 @@ theorem isTail_mk (hw : IsWheel G C Y) (hz : z ∈ C)
     IsTail G C Y z x₀ x₁ T :=
   ⟨hw, hz, hnb, havoid, hend, ⟨⟨hc0, hcz, hc1⟩, hedge⟩, hshape, hint⟩
 
-/-- A tail is taken with respect to a wheel. -/
-theorem tail_isWheel (h : IsTail G C Y z x₀ x₁ T) : IsWheel G C Y := h.isWheel
-
-/-- The start `z` of a tail lies on the rim. -/
-theorem tail_mem_rim (h : IsTail G C Y z x₀ x₁ T) : z ∈ C := h.mem
-
 /-- The vertices `x₀` and `x₁` are the two rim neighbours of `z`. -/
 theorem tail_rimNeighbours (h : IsTail G C Y z x₀ x₁ T) : IsRimNeighbours G C z x₀ x₁ :=
   h.rim_neighbours
-
-/-- A tail avoids both rim neighbours `x₀` and `x₁` of `z`. -/
-theorem tail_avoids (h : IsTail G C Y z x₀ x₁ T) : ∀ v ∈ T, v ≠ x₀ ∧ v ≠ x₁ := h.ne_of_mem
-
-/-- A tail is a path from `z` to another rim vertex outside `{z, x₀, x₁}`. -/
-theorem tail_exists_end (h : IsTail G C Y z x₀ x₁ T) :
-    ∃ w : V, IsPathFrom G T z w ∧ w ∈ C ∧ w ≠ z ∧ w ≠ x₀ ∧ w ≠ x₁ := h.exists_end
 
 /-- The start `z` and its two rim neighbours `x₀, x₁` are all `Y`-complete. -/
 theorem tail_complete_triple (h : IsTail G C Y z x₀ x₁ T) :
@@ -714,14 +669,10 @@ theorem tail_exists_yEdge (h : IsTail G C Y z x₀ x₁ T) :
 private theorem tail_shape (h : IsTail G C Y z x₀ x₁ T) :
     ∃ (u : V) (R : List V), T = z :: u :: R ∧ G.Adj u x₀ ∧ G.Adj u x₁ := h.exists_second
 
-/-- No internal vertex of a tail lies in `Y` or is `Y`-complete. -/
-theorem tail_interior (h : IsTail G C Y z x₀ x₁ T) :
-    ∀ v ∈ interior T, v ∉ Y ∧ ¬ VertexComplete G v Y := h.interior_notMem
-
 /-- A tail is a path. -/
 theorem tail_isPathList (h : IsTail G C Y z x₀ x₁ T) : IsPathList G T :=
   open scoped Classical in
-  (tail_exists_end h).choose_spec.1.1
+  (IsTail.exists_end h).choose_spec.1.1
 
 /-- The second vertex `u` of a tail at `z` is an interior vertex of the tail, is off the rim, lies
 outside `Y`, is not `Y`-complete, and is adjacent to `z`, `x₀` and `x₁`. -/
@@ -732,10 +683,10 @@ theorem tail_snd_spec (h : IsTail G C Y z x₀ x₁ T) :
       u ∈ interior T ∧ u ∉ Y ∧ ¬ VertexComplete G u Y := by
   classical
   obtain ⟨u, R, hTeq, hux₀, hux₁⟩ := tail_shape h
-  obtain ⟨w, hpath, hwC, hwz, hwx₀, hwx₁⟩ := tail_exists_end h
+  obtain ⟨w, hpath, hwC, hwz, hwx₀, hwx₁⟩ := IsTail.exists_end h
   obtain ⟨-, -, -, -, -, hzonly⟩ := tail_rimNeighbours h
-  have havoid := tail_avoids h
-  have hint := tail_interior h
+  have havoid := IsTail.ne_of_mem h
+  have hint := IsTail.interior_notMem h
   subst hTeq
   have hmemu : u ∈ (z :: u :: R) := by simp
   obtain ⟨hu0, hu1⟩ := havoid u hmemu
@@ -769,7 +720,7 @@ theorem tail_notYComplete_of_mem (h : IsTail G C Y z x₀ x₁ T) {w : V}
     (hend : IsPathFrom G T z w) {v : V} (hv : v ∈ T) (hvz : v ≠ z) (hvw : v ≠ w) :
     v ∉ Y ∧ ¬ VertexComplete G v Y :=
   open scoped Classical in
-  tail_interior h v ((mem_interior_iff_of_pathFrom hend).mpr ⟨hv, hvz, hvw⟩)
+  IsTail.interior_notMem h v ((mem_interior_iff_of_pathFrom hend).mpr ⟨hv, hvz, hvw⟩)
 
 /-! ## 11. Turning a tail into a wheel system -/
 
@@ -807,10 +758,10 @@ theorem exists_wheelSystem_of_tail [Finite V] (h : IsTail G C Y z x₀ x₁ T) (
         w ∉ ({v : V | v ∈ C} \ ({z, x 0, x 1} : Set V)) ∧ w ≠ z ∧ ∀ i ≤ 1, w ≠ x i) ∧
       (∀ w ∈ Y, ∃ a ∈ ({v : V | v ∈ C} \ ({z, x 0, x 1} : Set V)), G.Adj w a) := by
   classical
-  have hw := tail_isWheel h
-  have hC := wheel_isHoleList hw
-  have hlen5 : 5 ≤ C.length := by have := wheel_six_le_length hw; omega
-  have hz := tail_mem_rim h
+  have hw := IsTail.isWheel h
+  have hC := IsWheel.isHoleList hw
+  have hlen5 : 5 ≤ C.length := by have := IsWheel.six_le_length hw; omega
+  have hz := IsTail.mem h
   have hnb := tail_rimNeighbours h
   have ⟨_, hx0C, hx1C, _⟩ := hnb
   have hnb' : IsRimNeighbours G C z (x 0) (x 1) := by rw [hx0, hx1]; exact hnb
@@ -819,14 +770,14 @@ theorem exists_wheelSystem_of_tail [Finite V] (h : IsTail G C Y z x₀ x₁ T) (
     tail_snd_spec h
   have hnotC : ∀ w : V, w ∈ Y ∪ ({u} : Set V) → w ∉ C := by
     rintro w (hwY | hwy)
-    · exact fun hwC => wheel_rim_notMem_hub hw w hwC hwY
+    · exact fun hwC => IsWheel.notMem hw w hwC hwY
     · rw [Set.mem_singleton_iff] at hwy
       subst hwy
       exact huC
   refine ⟨u, ⟨R, hTeq⟩, huC, huY, hunc,
     isFrame_rim_minus hC hz hnb', isWheelSystem_rim_pair hC hlen5 hz x hnb',
     ⟨u, Or.inr rfl⟩,
-    anticonnectedSet_union_singleton (wheel_hub_anticonnected hw) hunc,
+    anticonnectedSet_union_singleton (IsWheel.anticonnected hw) hunc,
     vertexComplete_union_singleton hcz hzu, ?_, ?_, ?_⟩
   · intro i hi
     interval_cases i

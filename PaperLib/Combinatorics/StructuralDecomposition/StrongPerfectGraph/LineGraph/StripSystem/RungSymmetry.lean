@@ -44,21 +44,21 @@ variable {V : Type*}
 is itself incident to `u₀`. -/
 private theorem mem_edge_of_lineGraph_adj_two_incident {W : Type*} {H : SimpleGraph W}
     (hbip : H.IsBipartite) {u₀ : W} {e₁ e₂ ez : H.edgeSet}
-    (hne : e₁.1 ≠ e₂.1) (hu₁ : u₀ ∈ e₁.1) (hu₂ : u₀ ∈ e₂.1)
+    (hne : e₁.val ≠ e₂.val) (hu₁ : u₀ ∈ e₁.val) (hu₂ : u₀ ∈ e₂.val)
     (hadj₁ : H.lineGraph.Adj ez e₁) (hadj₂ : H.lineGraph.Adj ez e₂) :
-    u₀ ∈ ez.1 := by
+    u₀ ∈ ez.val := by
   obtain ⟨-, α₁, hα₁1, hα₁2⟩ := SimpleGraph.lineGraph_adj_iff_exists.mp hadj₁
   obtain ⟨-, α₂, hα₂1, hα₂2⟩ := SimpleGraph.lineGraph_adj_iff_exists.mp hadj₂
   by_contra hnot
   have hα₁ne : α₁ ≠ u₀ := by rintro rfl; exact hnot hα₁1
   have hα₂ne : α₂ ≠ u₀ := by rintro rfl; exact hnot hα₂1
-  have heq₁ : e₁.1 = s(u₀, α₁) := eq_sym2_of_mem_mem (Ne.symm hα₁ne) hu₁ hα₁2
-  have heq₂ : e₂.1 = s(u₀, α₂) := eq_sym2_of_mem_mem (Ne.symm hα₂ne) hu₂ hα₂2
+  have heq₁ : e₁.val = s(u₀, α₁) := eq_sym2_of_mem_mem (Ne.symm hα₁ne) hu₁ hα₁2
+  have heq₂ : e₂.val = s(u₀, α₂) := eq_sym2_of_mem_mem (Ne.symm hα₂ne) hu₂ hα₂2
   have hαne : α₁ ≠ α₂ := by rintro rfl; exact hne (heq₁.trans heq₂.symm)
-  have hezeq : ez.1 = s(α₁, α₂) := eq_sym2_of_mem_mem hαne hα₁1 hα₂1
-  have hA₁ : H.Adj u₀ α₁ := (SimpleGraph.mem_edgeSet _).mp (heq₁ ▸ e₁.2)
-  have hA₂ : H.Adj u₀ α₂ := (SimpleGraph.mem_edgeSet _).mp (heq₂ ▸ e₂.2)
-  have hA₁₂ : H.Adj α₁ α₂ := (SimpleGraph.mem_edgeSet _).mp (hezeq ▸ ez.2)
+  have hezeq : ez.val = s(α₁, α₂) := eq_sym2_of_mem_mem hαne hα₁1 hα₂1
+  have hA₁ : H.Adj u₀ α₁ := (SimpleGraph.mem_edgeSet _).mp (heq₁ ▸ e₁.property)
+  have hA₂ : H.Adj u₀ α₂ := (SimpleGraph.mem_edgeSet _).mp (heq₂ ▸ e₂.property)
+  have hA₁₂ : H.Adj α₁ α₂ := (SimpleGraph.mem_edgeSet _).mp (hezeq ▸ ez.property)
   exact no_triangle_of_bipartite hbip hA₁ hA₁₂ hA₂
 
 /-- **The only vertex of `L(H)` lying in `N_u ∩ S_{uv}` is the `u`-end of the rung `R u v`.**
@@ -77,7 +77,7 @@ private theorem rung_end_unique {U W : Type*} [Finite U] [Finite W]
   intro send tend hpend
   obtain ⟨φ, ι, E, hιInj, hRange, hEedge, hIncident, hEInj, hEnd⟩ :=
     exists_iso_rung_end_dictionary G J hJ S N hSN H R hForms
-  have hsubBip := hForms.2.1
+  have hsubBip := hForms.2.isBipartiteSubdivision
   obtain ⟨-, hbip⟩ := hsubBip
   -- two `J`-neighbours `w ≠ x` of `u`, both different from `v`
   have hdeg : 3 ≤ (J.neighborSet u).ncard :=
@@ -121,14 +121,14 @@ private theorem rung_end_unique {U W : Type*} [Finite U] [Finite W]
     rw [SimpleGraph.induce_adj, hφez, hsc]
     exact hadj
   have hEwx : E u w ≠ E u x := fun h => hwx (hEInj u w x huw hux h)
-  have hιw : ι u ∈ E u w := ((hIncident u).symm ▸ ⟨w, huw, rfl⟩ : E u w ∈ incidentEdges H (ι u)).2
-  have hιx : ι u ∈ E u x := ((hIncident u).symm ▸ ⟨x, hux, rfl⟩ : E u x ∈ incidentEdges H (ι u)).2
+  have hιw : ι u ∈ E u w := ((hIncident u).symm ▸ ⟨w, huw, rfl⟩ : E u w ∈ H.incidenceSet (ι u)).2
+  have hιx : ι u ∈ E u x := ((hIncident u).symm ▸ ⟨x, hux, rfl⟩ : E u x ∈ H.incidenceSet (ι u)).2
   -- therefore `ι u ∈ ez`: otherwise `ez` joins the far ends of `E u w` and `E u x`, a triangle
   have hιez : ι u ∈ (ez : Sym2 W) :=
     mem_edge_of_lineGraph_adj_two_incident hbip hEwx hιw hιx
       (hAdjL w huw sw hEw hzw) (hAdjL x hux sx hEx hzx)
   -- so `ez` is one of the edges indexed by the `J`-neighbours of `u`
-  have hezδ : (ez : Sym2 W) ∈ incidentEdges H (ι u) := ⟨ez.2, hιez⟩
+  have hezδ : (ez : Sym2 W) ∈ H.incidenceSet (ι u) := ⟨ez.property, hιez⟩
   rw [hIncident u] at hezδ
   obtain ⟨v', hv', hezv'⟩ := hezδ
   -- `z` is the `u`-end of `R u v'`, hence lies in `S_{u v'}`, hence `v' = v`
@@ -168,8 +168,8 @@ private theorem rung_ends_swap {U W : Type*} [Finite U] [Finite W]
   -- name the ends coherently
   have ht₀ : t₀ = t := Option.some_injective _ (hp.2.2.symm.trans hst.2.2)
   have ht₁ : t₁ = t' := Option.some_injective _ (hq.2.2.symm.trans hst'.2.2)
-  have htMem : t ∈ R u v := mem_of_getLast?_eq_some hst.2.2
-  have ht'Mem : t' ∈ R v u := mem_of_getLast?_eq_some hst'.2.2
+  have htMem : t ∈ R u v := List.mem_of_mem_getLast? hst.2.2
+  have ht'Mem : t' ∈ R v u := List.mem_of_mem_getLast? hst'.2.2
   have hSvu : S v u = S u v := hSN.symm v u huv.symm
   constructor
   · -- `t'`, the `u`-end of `R v u`, lies in `K ∩ N_u ∩ S_{uv}`
@@ -266,9 +266,9 @@ theorem rung_reverse_of_formsLineGraph {U W : Type*} [Finite U] [Finite W]
     (hForms : FormsLineGraph G J S N R H) :
     ∀ u v : U, J.Adj u v → R v u = (R u v).reverse := by
   classical
-  have hsubBip := hForms.2.1
+  have hsubBip := hForms.2.isBipartiteSubdivision
   obtain ⟨hsubdiv, -⟩ := hsubBip
-  obtain ⟨φ⟩ := hForms.2.2
+  obtain ⟨φ⟩ := hForms.2.nonempty_iso
   obtain ⟨ι, B, hι, hrange, hB, hBverts, -⟩ :=
     exists_branch_dictionary_of_iso
       G J hJ S N hSN H R hForms φ

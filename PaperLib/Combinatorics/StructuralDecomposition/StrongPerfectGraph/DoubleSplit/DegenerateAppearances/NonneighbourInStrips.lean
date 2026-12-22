@@ -223,14 +223,14 @@ theorem component_confined_to_strip [Finite V]
       · have hyM := memM_of_offL hyW hyL
         have hyF := component_add_adjacent hF hxF hyM hxy
         exact Or.inr ⟨F, hF, hyF, a, haatt, haS, hanX⟩
-  have preserve : ∀ {x y : ↥U}, (G.induce U).Reachable x y → Good x.1 → Good y.1 := by
+  have preserve : ∀ {x y : ↥U}, (G.induce U).Reachable x y → Good x.val → Good y.val := by
     intro x y hr hx
     obtain ⟨w⟩ := hr
     induction w with
     | nil => exact hx
     | @cons x y z hadj w ih =>
         apply ih
-        exact step (hU.1 x.2) (hU.1 y.2) hadj hx
+        exact step (hU.1 x.property) (hU.1 y.property) hadj hx
   have hUGood : ∀ v ∈ U, Good v := by
     intro v hvU
     exact preserve (hU.2.1 ⟨u, huU⟩ ⟨v, hvU⟩) (Or.inl huS)
@@ -258,7 +258,7 @@ private theorem connected_crossing_edge {G : SimpleGraph V} {P A : Set V}
     ∃ x ∈ P, x ∈ A ∧ ∃ y ∈ P, y ∉ A ∧ G.Adj x y := by
   by_contra hno
   push Not at hno
-  have preserve : ∀ {x y : ↥P}, (G.induce P).Reachable x y → x.1 ∈ A → y.1 ∈ A := by
+  have preserve : ∀ {x y : ↥P}, (G.induce P).Reachable x y → x.val ∈ A → y.val ∈ A := by
     intro x y hr hxA
     obtain ⟨w⟩ := hr
     induction w with
@@ -266,7 +266,7 @@ private theorem connected_crossing_edge {G : SimpleGraph V} {P A : Set V}
     | @cons x y z hadj w ih =>
         apply ih
         by_contra hyA
-        exact hno x.1 x.2 hxA y.1 y.2 hyA hadj
+        exact hno x.val x.property hxA y.val y.property hyA hadj
   exact hvA (preserve (hP ⟨u, huP⟩ ⟨v, hvP⟩) huA)
 
 /-- A vertex `q` in another strip resolved by `X` lies outside `U ∪ N₁ ∪ X'` and belongs to `X`. -/
@@ -283,7 +283,7 @@ private theorem exists_witness_in_other_strip {G : SimpleGraph V} {m n : ℕ}
     by_cases hi : i = ⟨0, by omega⟩
     · exact ⟨⟨1, by omega⟩, by rw [hi]; simp [Fin.ext_iff]⟩
     · exact ⟨⟨0, by omega⟩, Ne.symm hi⟩
-  obtain ⟨P, hP⟩ := exists_rung_of_isStrip (hSstrip k)
+  obtain ⟨P, hP⟩ := IsStrip.exists_sRung (hSstrip k)
   obtain ⟨q, hqP, hqX⟩ := hres.2.1 k P hP
   have hqSk : q ∈ stripVertices (S k) := (rung_connected_subset hP).2 hqP
   have hqL : q ∈ striationVertices S T := Or.inl (Set.mem_iUnion.mpr ⟨k, hqSk⟩)
@@ -326,7 +326,7 @@ theorem admitsLooseSkewPartition_of_confined_component [Finite V]
     · exact Or.inl hxN₁
     · exact Or.inr (vertexComplete_of_notMem_anticomponent hN₁ hxN hxN₁)
   have hX'ne : X'.Nonempty := by
-    obtain ⟨P, hP, huP⟩ := exists_rung_mem_of_isStrip (hL.1 i) huS
+    obtain ⟨P, hP, huP⟩ := IsStrip.exists_sRung_mem (hL.1 i) huS
     obtain ⟨x, hxP, hxX⟩ := hres.2.1 i P hP
     have hPdata := rung_connected_subset hP
     obtain ⟨a, haP, haU, b, hbP, hbNotU, hab⟩ :=

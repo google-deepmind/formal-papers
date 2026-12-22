@@ -9,9 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Choosing a step for a nonlocal path
@@ -50,19 +48,6 @@ theorem isStep_symm {G : SimpleGraph V} {A C B : Set V}
   · intro u hu v hv
     rw [G.adj_comm, h.adj_iff v hv u hu]
     tauto
-
-/-- Every vertex of a rung lies in the strip. -/
-theorem rung_mem_strip {G : SimpleGraph V} {A C B : Set V}
-    {a b : V} {R : List V} (hR : IsRungOfStrip G A C B a R b) :
-    ∀ z ∈ R, z ∈ A ∪ B ∪ C := by
-  intro z hz
-  by_cases hza : z = a
-  · exact Or.inl (Or.inl (hza ▸ hR.left_mem))
-  by_cases hzb : z = b
-  · exact Or.inl (Or.inr (hzb ▸ hR.right_mem))
-  · exact Or.inr (hR.interior_mem z
-      ((mem_interior_iff_of_pathFrom hR.isPathFrom).2
-        ⟨hz, hza, hzb⟩))
 
 /-- Let the strip `(A, C, B)` be step-connected, and let `f₁` have a neighbour in `A ∪ C` without
 being complete to `A`. Then there is a step `a₁-R₁-b₁, a₂-R₂-b₂` such that `f₁` has a neighbour in
@@ -121,7 +106,7 @@ theorem exists_selected_step
       · exact hp₂Y
       · exact (Set.disjoint_left.mp hS.disjoint.1 hq₂Y.1 hs.rung₂.right_mem).elim
     have hp₁P₁ : p₁ ∈ P₁ :=
-      mem_of_head?_eq_some hs.rung₁.isPathFrom.2.1
+      List.mem_of_mem_head? hs.rung₁.isPathFrom.2.1
     have hp₁q₁ : p₁ ≠ q₁ := by
       intro e
       exact Set.disjoint_left.mp hS.disjoint.1 hp₁X.1 (e ▸ hs.rung₁.right_mem)

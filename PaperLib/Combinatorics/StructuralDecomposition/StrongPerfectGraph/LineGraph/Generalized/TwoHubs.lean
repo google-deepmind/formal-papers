@@ -12,7 +12,6 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Generalized.AttachmentsInEndSet
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A 3-connected graph with two hubs is `K₄`
@@ -106,10 +105,10 @@ theorem k4_of_two_hubs
   have hleaf : ∀ x : T, ((J.induce T).neighborSet x).Subsingleton := by
     intro x y hy z hz
     apply Subtype.ext
-    apply hout x.1
-      (fun h => x.2 (Or.inl h)) (fun h => x.2 (Or.inr h))
-    · exact ⟨hy, fun h => y.2 (Or.inl h), fun h => y.2 (Or.inr h)⟩
-    · exact ⟨hz, fun h => z.2 (Or.inl h), fun h => z.2 (Or.inr h)⟩
+    apply hout x.val
+      (fun h => x.property (Or.inl h)) (fun h => x.property (Or.inr h))
+    · exact ⟨hy, fun h => y.property (Or.inl h), fun h => y.property (Or.inr h)⟩
+    · exact ⟨hz, fun h => z.property (Or.inl h), fun h => z.property (Or.inr h)⟩
   have hTpair : ∀ w : U, w ∈ T → w = c ∨ w = d := by
     intro w hwT
     rcases eq_or_eq_of_connected_subsingleton_neighborSet hTconn hleaf

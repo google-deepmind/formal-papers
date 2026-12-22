@@ -18,7 +18,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Roussel
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.BalancedTransfer
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.FourSets
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A component attached only to the `A`-sets
@@ -58,7 +57,7 @@ private theorem reach_mono {S X : Set V} (hSX : S ⊆ X) {x y : V}
     (G.induce X).Reachable ⟨x, hSX hx⟩ ⟨y, hSX hy⟩ := by
   obtain ⟨p⟩ := hr
   exact ⟨SimpleGraph.Walk.map
-    (⟨fun z => ⟨z.1, hSX z.2⟩, fun {_ _} hab => hab⟩ : (G.induce S) →g (G.induce X)) p⟩
+    (⟨fun z => ⟨z.val, hSX z.property⟩, fun {_ _} hab => hab⟩ : (G.induce S) →g (G.induce X)) p⟩
 
 /-- A set is connected as soon as every one of its vertices lies in a connected subset that
 also contains one fixed *hub* vertex. -/
@@ -75,7 +74,7 @@ private theorem connectedSet_of_hub {X : Set V} {b : V} (hbX : b ∈ X)
 private theorem connectedSet_singleton (G : SimpleGraph V) (v : V) :
     ConnectedSet G ({v} : Set V) := by
   intro a b
-  exact (Subtype.ext (a.2.trans b.2.symm) ▸ SimpleGraph.Reachable.refl a)
+  exact (Subtype.ext (a.property.trans b.property.symm) ▸ SimpleGraph.Reachable.refl a)
 
 /-! ### Connectivity of one side with an opposite hub -/
 

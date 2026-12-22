@@ -48,7 +48,7 @@ theorem top_adj_rung {G : SimpleGraph V} {a b : Fin 3 → V} {R : Fin 3 → List
     a i ∉ R j ∧ ∀ x ∈ R j, (G.Adj (a i) x ↔ x = a j) := by
   classical
   obtain ⟨hA, hB, hAB, hp, hc⟩ := formPrism_family.mp h
-  have hai : a i ∈ R i := mem_of_head?_eq_some (hp i).2.1
+  have hai : a i ∈ R i := List.mem_of_mem_head? (hp i).2.1
   refine ⟨fun hx => FormPrism.paths_disjoint h hij hai hx, ?_⟩
   intro x hx
   rw [hc i j hij _ hai x hx]
@@ -72,8 +72,8 @@ theorem even_rung_hole_absurd {G : SimpleGraph V} (hG : IsBerge G)
     have hn := getElem_last_of_getLast? hP.getLast?_eq hpos
     have hind := hP.nodup.getElem_inj_iff.mp (h0.trans (he.trans hn.symm))
     omega
-  have ha : a ∈ P := mem_of_head?_eq_some hP.head?_eq
-  have hb : b ∈ P := mem_of_getLast?_eq_some hP.getLast?_eq
+  have ha : a ∈ P := List.mem_of_mem_head? hP.head?_eq
+  have hb : b ∈ P := List.mem_of_mem_getLast? hP.getLast?_eq
   have hy : y ∉ P := by
     intro hyp
     have he : y = a := (hxadj y hyp).mp hyx.symm
@@ -82,15 +82,15 @@ theorem even_rung_hole_absurd {G : SimpleGraph V} (hG : IsBerge G)
     refine isHoleList_of_path_add_two_vertices hP (by omega)
       ((hxadj a ha).mpr rfl) hyb hyx.symm hx hy ?_ ?_ ?_ ?_
     · exact fun hxb => hab ((hxadj b hb).mp hxb).symm
-    · exact hytrim a ((mem_dropLast hP).mpr ⟨ha, hab⟩)
+    · exact hytrim a ((mem_dropLast_iff_of_pathFrom hP).mpr ⟨ha, hab⟩)
     · intro z hz hxz
       have hz' := (mem_interior_iff_of_pathFrom hP).mp hz
       exact hz'.2.1 ((hxadj z hz'.1).mp hxz)
     · intro z hz
       have hz' := (mem_interior_iff_of_pathFrom hP).mp hz
-      exact hytrim z ((mem_dropLast hP).mpr ⟨hz'.1, hz'.2.2⟩)
+      exact hytrim z ((mem_dropLast_iff_of_pathFrom hP).mpr ⟨hz'.1, hz'.2.2⟩)
   have he := hG.even_of_isHoleList hhole
-  simp only [holeLength, List.length_cons, Nat.even_iff] at he
+  simp only [List.length_cons, Nat.even_iff] at he
   simp only [pathLength, Nat.even_iff] at heven
   omega
 

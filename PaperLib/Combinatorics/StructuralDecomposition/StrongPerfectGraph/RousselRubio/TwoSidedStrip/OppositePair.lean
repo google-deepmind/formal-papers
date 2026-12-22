@@ -23,7 +23,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.S
 import Mathlib.Algebra.Order.Ring.Star
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Two vertices with opposite end attachments
@@ -63,17 +62,6 @@ private theorem gidx {W : Type*} (L : List W) {i j : ℕ} (h : i = j)
     (hi : i < L.length) (hj : j < L.length) : L[i]'hi = L[j]'hj := by
   subst j
   rfl
-
-/-- A path with distinct endpoints has length at least two. -/
-private theorem two_le_length_of_ends_ne {G : SimpleGraph V} {P : List V} {x y : V}
-    (hP : IsPathFrom G P x y) (hxy : x ≠ y) : 2 ≤ P.length := by
-  have hpos : 0 < P.length := path_length_pos hP.isPathList
-  by_contra hlt
-  have h1 : P.length = 1 := by omega
-  obtain ⟨c, rfl⟩ := List.length_eq_one_iff.mp h1
-  have hx : c = x := by simpa using hP.head?_eq
-  have hy : c = y := by simpa using hP.getLast?_eq
-  exact hxy (hx.symm.trans hy)
 
 /-- In a duplicate-free list, a rotation whose head matches `H[j]` equals `H.rotate j`. -/
 private theorem rotate_index_eq {H : List V} (hnd : H.Nodup)
@@ -234,7 +222,7 @@ private theorem no_complete_on_bridge_path [Finite V]
     refine ⟨hC, ?_, ?_, hY, hCY, a₀, b₀, u, v, by simp, by simp, huC, hvC,
       ⟨ha₀b₀, ha₀Y, hb₀Y⟩, huvE, hu_ne_a₀.symm, hv_ne_a₀.symm, hu_ne_b₀.symm, hv_ne_b₀.symm⟩
     · obtain ⟨k, hk⟩ := hBerge.even_of_isHoleList hC
-      simp only [holeLength, List.length_cons] at hk ⊢; omega
+      simp only [List.length_cons] at hk ⊢; omega
     · by_contra hnull
       have : Y = ∅ := Set.not_nonempty_iff_eq_empty.mp hnull
       subst Y; exact haY (by simp [VertexComplete])
@@ -486,15 +474,15 @@ theorem exists_opposite_end_pair [Finite V]
     · rcases List.mem_cons.mp hw with h | hwP
       · exact Or.inr h
       · exact (hnone w hwP hwY).elim
-  have hlen : 4 < holeLength (b₀ :: a₀ :: P) := by simp only [holeLength, List.length_cons]; omega
+  have hlen : 4 < (b₀ :: a₀ :: P).length := by simp only [List.length_cons]; omega
   rcases hat_or_leap_of_complete_edge G hG.isBerge Y hY (b₀ :: a₀ :: P) hC hCY hlen b₀ a₀
       (by simp) (by simp) ha₀b₀.symm hb₀Y ha₀Y honly with
       ⟨y, hyY, hhat⟩ | ⟨y₁, hy₁Y, y₂, hy₂Y, hleap⟩
   · exact False.elim (no_hat_on_bridge G hG F Y hFY hF b₀ a₀ b a
       (fun h => hb₀ (Or.inl h)) (fun h => ha₀ (Or.inl h)) hb ha hab.symm
       (fun h => hnab h.symm) ha₀b₀.symm hb₀F ha₀F (b₀ :: a₀ :: P)
-      (by simp [mem_of_getLast?_eq_some hP.getLast?_eq])
-      (by simp [mem_of_head?_eq_some hP.head?_eq]) hEvery y hyY hhat)
+      (by simp [List.mem_of_mem_getLast? hP.getLast?_eq])
+      (by simp [List.mem_of_mem_head? hP.head?_eq]) hEvery y hyY hhat)
   · obtain ⟨hy₁y₂, hy₁a, hy₁b, hy₂b, hy₂a, -, -⟩ :=
       leap_on_bridge_ends G P a b a₀ b₀ y₁ y₂ hP hP3 hC
         (fun he => ha₀ (Or.inr (he ▸ hy₁Y))) (fun he => hb₀ (Or.inr (he ▸ hy₁Y)))
@@ -509,7 +497,7 @@ private theorem anticonnectedSet_pair_of_not_adj {G : SimpleGraph V} {y₁ y₂ 
   · subst v; exact SimpleGraph.Reachable.refl u
   · refine SimpleGraph.Adj.reachable (SimpleGraph.induce_adj.mpr
       ((SimpleGraph.compl_adj G u v).2 ⟨fun he => huv (Subtype.ext he), ?_⟩))
-    have huM := u.2; have hvM := v.2
+    have huM := u.property; have hvM := v.property
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at huM hvM
     rcases huM with hu | hu <;> rcases hvM with hv | hv
     · exact absurd (Subtype.ext (hu.trans hv.symm)) huv
@@ -561,14 +549,14 @@ private theorem no_pair_neighbor_in_path_interior [Finite V]
     · rcases List.mem_cons.mp hw with h | hwP
       · exact Or.inr h
       · exact (hPnone w hwP hwZ).elim
-  have hlen : 4 < holeLength (b₀ :: a₀ :: P) := by simp only [holeLength, List.length_cons]; omega
+  have hlen : 4 < (b₀ :: a₀ :: P).length := by simp only [List.length_cons]; omega
   have ha₀b₀ : G.Adj a₀ b₀ := ((hC.adj_iff (i := 0) (j := 1) (by simp) (by simp)).2 (by simp)).symm
   rcases hat_or_leap_of_complete_edge G hG.isBerge Z hZanti (b₀ :: a₀ :: P) hC hCZ hlen b₀ a₀
       (by simp) (by simp) ha₀b₀.symm hb₀Z ha₀Z honly with
       ⟨z, hzZ, hhat⟩ | ⟨x, hxZ, y, hyZ, hleap⟩
   · obtain ⟨_, _, _, _, _, _, hzother⟩ := hhat
-    have haP : a ∈ P := mem_of_head?_eq_some hP.head?_eq
-    have hbP : b ∈ P := mem_of_getLast?_eq_some hP.getLast?_eq
+    have haP : a ∈ P := List.mem_of_mem_head? hP.head?_eq
+    have hbP : b ∈ P := List.mem_of_mem_getLast? hP.getLast?_eq
     have ha₀Pout : a₀ ∉ P := (List.nodup_cons.mp (List.nodup_cons.mp hC.nodup).2).1
     have hb₀Pout : b₀ ∉ P := fun h => (List.nodup_cons.mp hC.nodup).1 (by simp [h])
     simp only [Z, Set.mem_insert_iff, Set.mem_singleton_iff] at hzZ
@@ -638,13 +626,13 @@ theorem exists_connector_through
     simpa [List.getLast?_eq_some_getLast hQ.ne_nil] using hQ.getLast?_eq
   have hxQD : x ∈ Q.dropLast :=
     (mem_dropLast_iff hQ.nodup hQ.ne_nil).2
-      ⟨mem_of_head?_eq_some hQ.head?_eq, by simpa [hQlast] using hxb⟩
+      ⟨List.mem_of_mem_head? hQ.head?_eq, by simpa [hQlast] using hxb⟩
   have hxRT : x ∈ R.tail := by
     rcases R with _ | ⟨r, T⟩
     · simp at hR2
     · simp only [List.tail_cons]
       have hra : r = a := by simpa using hR.head?_eq
-      rcases List.mem_cons.mp (mem_of_getLast?_eq_some hR.getLast?_eq) with he | hm
+      rcases List.mem_cons.mp (List.mem_of_mem_getLast? hR.getLast?_eq) with he | hm
       · exact False.elim (hax (hra.symm.trans he.symm))
       · exact hm
   let S : Set V := {w : V | w ∈ Q.dropLast} ∪ {w : V | w ∈ R.tail}
@@ -717,7 +705,7 @@ private theorem delete_head_connected_of_path_union {G : SimpleGraph V} {F₀ K 
   have hRTpath : IsPathList G R.tail := by
     rw [← List.drop_one]; exact isPathList_drop hR.isPathList (by omega)
   have hkRT : k ∈ R.tail := by
-    have hkR : k ∈ R := mem_of_getLast?_eq_some hR.getLast?_eq
+    have hkR : k ∈ R := List.mem_of_mem_getLast? hR.getLast?_eq
     rw [hRcons] at hkR
     rcases List.mem_cons.mp hkR with he | hm
     · exact False.elim (hxK (he ▸ hkK))
@@ -786,9 +774,9 @@ theorem minimal_connector_delete [Finite V]
   let U : Set V := {w : V | w ∈ R} ∪ K
   have hUconn : ConnectedSet G U :=
     connectedSet_union (connectedSet_setOf_mem_of_isPathList hR.isPathList) hKconn
-      (Or.inl ⟨k, mem_of_getLast?_eq_some hR.getLast?_eq, hkK⟩)
+      (Or.inl ⟨k, List.mem_of_mem_getLast? hR.getLast?_eq, hkK⟩)
   have hUsubF₀ : U ⊆ F₀ := fun w hw => hw.elim (hRF₀ w) (hPint w)
-  have hxT : x ∈ ({w : V | w ∈ R} : Set V) := mem_of_head?_eq_some hR.head?_eq
+  have hxT : x ∈ ({w : V | w ∈ R} : Set V) := List.mem_of_mem_head? hR.head?_eq
   have hUGood : GoodConnector G F a b y₁ y₂ U :=
     ⟨fun _ hw => hF₀sub (hUsubF₀ hw), hUconn, ⟨k, Or.inr hkK, hak⟩, ⟨l, Or.inr hlK, hbl⟩,
       hxy.imp (fun h => ⟨x, Or.inl hxT, h⟩) (fun h => ⟨x, Or.inl hxT, h⟩)⟩
@@ -846,7 +834,7 @@ private theorem adj_s_x_of_odd_connector_path {G : SimpleGraph V} (hBerge : IsBe
       (by simp only [pathLength, List.length_cons] at hQlen1 ⊢; omega) hdr hse hds
       hdRQ hsRQ hde (fun hadj => hrs hadj.symm) hdInt hsInt
   have hev := hBerge.even_of_isHoleList hC₂
-  rw [holeLength_cons_cons d s hRQ.ne_nil, pathLength_cons,
+  rw [length_cons_cons_eq_pathLength_add_three d s hRQ.ne_nil, pathLength_cons,
     length_eq_pathLength_add_one hQ.isPathList] at hev
   obtain ⟨k, hk⟩ := hQodd; obtain ⟨l, hl⟩ := hev; omega
 
@@ -886,7 +874,7 @@ theorem force_end_edge
       (fun w hw => hrD w (hQint w hw)) (fun w hw => hcD w (hQint w hw))
   have hQodd : Odd (pathLength Q) := by
     have hev := hBerge.even_of_isHoleList hC₁
-    rw [holeLength_cons_cons r c hQ.ne_nil] at hev
+    rw [length_cons_cons_eq_pathLength_add_three r c hQ.ne_nil] at hev
     obtain ⟨k, hk⟩ := hev; exact ⟨k - 2, by omega⟩
   have hsx : G.Adj s x :=
     adj_s_x_of_odd_connector_path hBerge hQ hQint hQodd hrQ hsQ hdQ hrx hre hse hrs hrD hsD
@@ -896,7 +884,7 @@ theorem force_end_edge
     have hshort : ¬ 2 ≤ pathLength Q := fun hlong => by
       have hev := hBerge.even_of_isHoleList
         (isHoleList_of_path_add_vertex hQ hlong hsx hse hsQ (fun w hw => hsD w (hQint w hw)))
-      rw [holeLength_cons s hQ.ne_nil] at hev
+      rw [length_cons_eq_pathLength_add_two s hQ.ne_nil] at hev
       obtain ⟨k, hk⟩ := hQodd; obtain ⟨l, hl⟩ := hev; omega
     have hQlen : Q.length = 2 := by rw [length_eq_pathLength_add_one hQ.isPathList]; omega
     have hadj := path_adj_succ hQ.isPathList (i := 0) (by omega)

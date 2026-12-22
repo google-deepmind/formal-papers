@@ -48,8 +48,8 @@ have odd length, at least three, and meet only at their ends. So their rungs for
 prism. -/
 private theorem prism_of_three_odd_tracks {V W : Type*} {G : SimpleGraph V}
     {H : SimpleGraph W} {K : Set V} {φ : H.lineGraph ≃g SimpleGraph.induce K G} {B : List W}
-    {hBtwo : 2 ≤ B.length} {c₁ c₂ : W} (hfrom : IsTrackFrom H B c₁ c₂) (hodd : Odd (trackLength B))
-    (hlen : 3 ≤ trackLength B) (hcne : c₁ ≠ c₂) (hcnadj : ¬H.Adj c₁ c₂) {col : H.Coloring Bool}
+    {hBtwo : 2 ≤ B.length} {c₁ c₂ : W} (hfrom : IsTrackFrom H B c₁ c₂) (hodd : Odd (pathLength B))
+    (hlen : 3 ≤ pathLength B) (hcne : c₁ ≠ c₂) (hcnadj : ¬H.Adj c₁ c₂) {col : H.Coloring Bool}
     (hcolne : col c₁ ≠ col c₂) (r₁ : V) (hdef_r₁ : r₁ = firstRungVertex φ B hfrom.isTrackList hBtwo)
     (r₂ : V) (hdef_r₂ : r₂ = lastRungVertex φ B hfrom.isTrackList hBtwo)
     (hr₁ : r₁ ∈ vertexStar G H K φ c₁) (hr₂ : r₂ ∈ vertexStar G H K φ c₂) {a₁ a₂ : V} (ha₁r :
@@ -69,16 +69,16 @@ private theorem prism_of_three_odd_tracks {V W : Type*} {G : SimpleGraph V}
   set r₁ : V := firstRungVertex φ B hfrom.isTrackList hBtwo with hdef_r₁
   subst hdef_r₂
   set r₂ : V := lastRungVertex φ B hfrom.isTrackList hBtwo with hdef_r₂
-  have hP₁odd : Odd (trackLength P₁) := Nat.not_even_iff_odd.mp (by
+  have hP₁odd : Odd (pathLength P₁) := Nat.not_even_iff_odd.mp (by
     intro heven
-    exact hcolne ((even_trackLength_iff
+    exact hcolne ((even_pathLength_iff
         col hP₁).1 heven))
-  have hP₂odd : Odd (trackLength P₂) := Nat.not_even_iff_odd.mp (by
+  have hP₂odd : Odd (pathLength P₂) := Nat.not_even_iff_odd.mp (by
     intro heven
-    exact hcolne ((even_trackLength_iff
+    exact hcolne ((even_pathLength_iff
         col hP₂).1 heven))
-  have hP₁three := three_le_trackLength_of_odd_of_nonadj hP₁ hP₁odd hcnadj
-  have hP₂three := three_le_trackLength_of_odd_of_nonadj hP₂ hP₂odd hcnadj
+  have hP₁three := three_le_pathLength_of_odd_of_nonadj hP₁ hP₁odd hcnadj
+  have hP₂three := three_le_pathLength_of_odd_of_nonadj hP₂ hP₂odd hcnadj
   let b₁ : V := lastRungVertex φ P₁ hP₁.isTrackList hP₁two
   let b₂ : V := lastRungVertex φ P₂ hP₂.isTrackList hP₂two
   have hb₁ : b₁ ∈ vertexStar G H K φ c₂ := by
@@ -124,7 +124,7 @@ tracks `P₁` and `P₂` of `H` from `c₁` to `c₂`. These and `B` meet only a
 private theorem prism_of_three_tracks_in_J {V U W : Type*}
     {G : SimpleGraph V} {J : SimpleGraph U} {H : SimpleGraph W} {K : Set V}
     {φ : H.lineGraph ≃g SimpleGraph.induce K G} {B : List W} {hBtwo : 2 ≤ B.length} {c₁ c₂ : W}
-    (hfrom : IsTrackFrom H B c₁ c₂) (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B)
+    (hfrom : IsTrackFrom H B c₁ c₂) (hodd : Odd (pathLength B)) (hlen : 3 ≤ pathLength B)
     {ι : U → W} {T : U → U → List W} (hS : SubdivWitness J H ι T) (hcne : c₁ ≠ c₂)
     (hcnadj : ¬H.Adj c₁ c₂) {u v : U} (huc₁ : ι u = c₁) (hvc₂ : ι v = c₂)
     (hbase : IsTrackFrom J [u, v] u v) (hExpandBase : expandTracks ι T [u, v] = B)
@@ -133,9 +133,9 @@ private theorem prism_of_three_tracks_in_J {V U W : Type*}
     (hr₂def : r₂ = lastRungVertex φ B (IsTrackFrom.isTrackList hfrom) hBtwo)
     (hr₁ : r₁ ∈ vertexStar G H K φ c₁) (hr₂ : r₂ ∈ vertexStar G H K φ c₂) {a₁ a₂ : V} (ha₁r :
         a₁ ≠ r₁)
-    (ha₂r : a₂ ≠ r₁) {e₁ : Sym2 W} {he₁E : e₁ ∈ H.edgeSet} (he₁inc : e₁ ∈ incidentEdges H c₁)
+    (ha₂r : a₂ ≠ r₁) {e₁ : Sym2 W} {he₁E : e₁ ∈ H.edgeSet} (he₁inc : e₁ ∈ H.incidenceSet c₁)
     (ha₁eq : a₁ = ↑(φ ⟨e₁, he₁E⟩)) {e₂ : Sym2 W} {he₂E : e₂ ∈ H.edgeSet}
-    (he₂inc : e₂ ∈ incidentEdges H c₁) (ha₂eq : a₂ = ↑(φ ⟨e₂, he₂E⟩)) {x₁ : U} (hux₁ : J.Adj u x₁)
+    (he₂inc : e₂ ∈ H.incidenceSet c₁) (ha₂eq : a₂ = ↑(φ ⟨e₂, he₂E⟩)) {x₁ : U} (hux₁ : J.Adj u x₁)
     (he₁T : e₁ ∈ trackEdges (T u x₁)) {x₂ : U} (hux₂ : J.Adj u x₂) (he₂T : e₂ ∈ trackEdges (T u x₂))
     {Q₁ : List U} (hQ₁two : 2 ≤ Q₁.length) {Q₂ : List U} (hQ₂two : 2 ≤ Q₂.length)
     (hQ₁ : IsTrackFrom J Q₁ u v) (hQ₂ : IsTrackFrom J Q₂ u v)
@@ -220,7 +220,7 @@ at their ends and start with the edges `u v`, `u x₁` and `u x₂`. Then the mi
 private theorem prism_of_two_star_edges {V U W : Type*} [Finite U]
     {G : SimpleGraph V} {J : SimpleGraph U} (hJ : IsKConnected J 3) {H : SimpleGraph W} {K : Set V}
     {φ : H.lineGraph ≃g SimpleGraph.induce K G} {B : List W} {hBtwo : 2 ≤ B.length} {c₁ c₂ : W}
-    (hfrom : IsTrackFrom H B c₁ c₂) (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B)
+    (hfrom : IsTrackFrom H B c₁ c₂) (hodd : Odd (pathLength B)) (hlen : 3 ≤ pathLength B)
     {ι : U → W} {T : U → U → List W}
     (htrack : ∀ (u v : U), J.Adj u v → IsTrackFrom H (T u v) (ι u) (ι v))
     (hedges : H.edgeSet = ⋃ (u : U), ⋃ (v : U), ⋃ (_ : J.Adj u v), trackEdges (T u v))
@@ -326,7 +326,7 @@ theorem exists_prism_through_branch {V U W : Type*} [Finite U]
     (happ : IsAppearance G J H K)
     (B : List W) (c₁ c₂ : W)
     (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
-    (hodd : Odd (trackLength B)) (hlen : 3 ≤ trackLength B) :
+    (hodd : Odd (pathLength B)) (hlen : 3 ≤ pathLength B) :
     ∃ r₁ r₂ : V, r₁ ∈ vertexStar G H K φ c₁ ∧ r₂ ∈ vertexStar G H K φ c₂ ∧
       r₁ ∈ trackRung φ B hfrom.isTrackList ∧ r₂ ∈ trackRung φ B hfrom.isTrackList ∧
       ∀ a₁ a₂ : V, a₁ ∈ vertexStar G H K φ c₁ → a₂ ∈ vertexStar G H K φ c₁ →
@@ -345,9 +345,9 @@ theorem exists_prism_through_branch {V U W : Type*} [Finite U]
   have hdeg : ∀ u : U, 3 ≤ (J.neighborSet u).ncard :=
     three_le_degree_of_three_connected J hJ
   have hBtwo : 2 ≤ B.length := by
-    simp only [trackLength] at hlen
+    simp only [pathLength] at hlen
     omega
-  have hBtwoEdges : 2 ≤ trackLength B := by omega
+  have hBtwoEdges : 2 ≤ pathLength B := by omega
   obtain ⟨hcne, hc₁branch, hc₂branch, hcnadj⟩ :=
     branchEnds_ne_and_not_adj J hJ H happ.isBipartiteSubdivision.1 B c₁ c₂
       hbranch hfrom hBtwoEdges
@@ -393,8 +393,8 @@ theorem exists_prism_through_branch {V U W : Type*} [Finite U]
         hbip
   have hcolne : col c₁ ≠ col c₂ := by
     intro heq
-    have heven : Even (trackLength B) :=
-      (even_trackLength_iff col hfrom).2
+    have heven : Even (pathLength B) :=
+      (even_pathLength_iff col hfrom).2
           heq
     exact (Nat.not_even_iff_odd.mpr hodd) heven
   obtain ⟨r₁, hr₁def⟩ : ∃ r, r = firstRungVertex φ B hfrom.isTrackList hBtwo := ⟨_, rfl⟩

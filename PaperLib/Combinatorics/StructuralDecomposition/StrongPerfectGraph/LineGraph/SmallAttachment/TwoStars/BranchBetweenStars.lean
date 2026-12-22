@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.TwoStarsContext
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.ThreeTracksPrism
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
@@ -45,7 +46,7 @@ variable {G : SimpleGraph V} {m n : ℕ} {J : SimpleGraph (Fin m)}
 /-- The rung of a track from `a` to `b` is an induced path, and it meets the clique at `a` only in
 its first vertex and the clique at `b` only in its last vertex. -/
 theorem exists_rung_meeting_stars_once
-    (hstar : ∀ d : Fin n, N d = edgeImage φ (incidentEdges H d))
+    (hstar : ∀ d : Fin n, N d = edgeImage φ (H.incidenceSet d))
     {Q : List (Fin n)} {a b : Fin n}
     (hfrom : IsTrackFrom H Q a b) (h2 : 2 ≤ Q.length) :
     ∃ (R : List V) (r s : V), IsPathFrom G R r s ∧
@@ -97,17 +98,17 @@ theorem orient_branch {q : List (Fin n)} (hq : IsBranch H q) (h₁ : c₁ ∈ q)
     simp only [List.mem_singleton] at h₁ h₂
     exact hne (h₁.trans h₂.symm)
   have hfrom := branch_from_ends hq hq2
-  have hint₁ : c₁ ∉ trackInterior q := fun hi => hq.2.1 c₁ hi h.star₁
-  have hint₂ : c₂ ∉ trackInterior q := fun hi => hq.2.1 c₂ hi h.star₂
+  have hint₁ : c₁ ∉ interior q := fun hi => hq.2.1 c₁ hi h.star₁
+  have hint₂ : c₂ ∉ interior q := fun hi => hq.2.1 c₂ hi h.star₂
   rcases mem_ends_of_mem hfrom.2.1 hfrom.2.2 h₁ hint₁ with he₁ | he₁
   · refine ⟨q, hq, ?_, rfl⟩
     rcases mem_ends_of_mem hfrom.2.1 hfrom.2.2 h₂ hint₂ with he₂ | he₂
     · exact absurd (he₁.trans he₂.symm) hne
     · rw [he₁, he₂]; exact hfrom
-  · refine ⟨q.reverse, isBranch_list_reverse hq, ?_,
+  · refine ⟨q.reverse, IsBranch.reverse hq, ?_,
       trackEdges_reverse q⟩
     rcases mem_ends_of_mem hfrom.2.1 hfrom.2.2 h₂ hint₂ with he₂ | he₂
-    · refine ⟨(isBranch_list_reverse hq).1, ?_, ?_⟩
+    · refine ⟨(IsBranch.reverse hq).1, ?_, ?_⟩
       · rw [List.head?_reverse, he₁]; exact hfrom.2.2
       · rw [List.getLast?_reverse, he₂]; exact hfrom.2.1
     · exact absurd (he₁.trans he₂.symm) hne

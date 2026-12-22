@@ -45,9 +45,9 @@ edge of `Θ`. -/
   x ≠ y ∧
   (∀ i : Fin 3, IsTrackFrom Θ (Q i) x y) ∧
   (∀ i : Fin 3, 2 ≤ (Q i).length) ∧
-  (∀ i j : Fin 3, i ≠ j → ∀ v ∈ trackInterior (Q i), v ∉ Q j) ∧
-  (∀ i : Fin 3, ∀ v ∈ trackInterior (Q i), v ≠ x ∧ v ≠ y) ∧
-  (∀ v : Fin m, v = x ∨ v = y ∨ ∃ i : Fin 3, v ∈ trackInterior (Q i)) ∧
+  (∀ i j : Fin 3, i ≠ j → ∀ v ∈ interior (Q i), v ∉ Q j) ∧
+  (∀ i : Fin 3, ∀ v ∈ interior (Q i), v ≠ x ∧ v ≠ y) ∧
+  (∀ v : Fin m, v = x ∨ v = y ∨ ∃ i : Fin 3, v ∈ interior (Q i)) ∧
   Θ.edgeSet = ⋃ i : Fin 3, trackEdges (Q i)
 
 /-- The theta graph `Θ` presents the prism with paths `R` as its line graph through `φ`. The track
@@ -109,7 +109,7 @@ theorem exists_isPrismTheta {V : Type*}
         s((rawThetaFinTrack (rungSize R) i)[k]'(Nat.lt_of_succ_lt hk),
           (rawThetaFinTrack (rungSize R) i)[k + 1]'hk) ∈ (rawThetaFin (rungSize R)).edgeSet := by
       rw [← heval]
-      exact efin.2
+      exact efin.property
     refine ⟨he, ?_⟩
     have hefin :
         (⟨s((rawThetaFinTrack (rungSize R) i)[k]'(Nat.lt_of_succ_lt hk),

@@ -105,8 +105,8 @@ private theorem isPathFrom_step_ends_banister
   have hb₂B : b₂ ∈ B := hstep.rung₂.right_mem
   have ha₁b₂ : ¬ H.Adj a₁ b₂ := by
     intro hadj
-    rcases (hstep.adj_iff a₁ (mem_of_head?_eq_some hstep.rung₁.isPathFrom.head?_eq) b₂
-        (mem_of_getLast?_eq_some hstep.rung₂.isPathFrom.getLast?_eq)).mp hadj with h | h
+    rcases (hstep.adj_iff a₁ (List.mem_of_mem_head? hstep.rung₁.isPathFrom.head?_eq) b₂
+        (List.mem_of_mem_getLast? hstep.rung₂.isPathFrom.getLast?_eq)).mp hadj with h | h
     · exact Set.disjoint_left.mp hAB ha₂A (h.2.symm ▸ hb₂B)
     · exact Set.disjoint_left.mp hAB ha₁A (h.1 ▸ hb₁B)
   have ha₁b₂ne : a₁ ≠ b₂ := fun h => Set.disjoint_left.mp hAB ha₁A (h ▸ hb₂B)
@@ -259,7 +259,7 @@ private theorem isSkewPartition_middle_outer {V : Type*} [Finite V]
     · exact Set.disjoint_left.mp hDM hzD hzM
   have hQne : ((A₀ ∪ B₀) ∪ M).Nonempty := let ⟨r, hr⟩ := hintne; ⟨r, Or.inr (hintM hr)⟩
   have hXnotcon := not_connectedSet_of_anticomplete_split (G := H) (A := (C ∪ D) ∪ ((A₀ ∪ B₀) ∪ M))
-    (S := C ∪ D) (T := (A₀ ∪ B₀) ∪ M) rfl (Set.nonempty_iff_ne_empty.mpr hCD) hQne hPQdisj
+    (S := C ∪ D) (T := (A₀ ∪ B₀) ∪ M) rfl (Set.ne_empty_iff_nonempty.mp hCD) hQne hPQdisj
     (isAntiCompleteBetween_middle_outer H A C B hDatt)
   have hYnotanti : ¬ AnticonnectedSet H (N ∪ (A ∪ B)) :=
     not_connectedSet_of_anticomplete_split (G := Hᶜ) (A := N ∪ (A ∪ B)) (S := N) (T := A ∪ B) rfl

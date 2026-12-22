@@ -12,7 +12,6 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Complete edges meet every meeting extra pair
@@ -179,8 +178,8 @@ theorem complete_edge_meets_extra_pair_of_odd_antipath
   have hnadj₂ : ¬ G.Adj z₂ y₂ := not_adj_of_mem_extraEdges hh₂
   have hy₁Y : y₁ ∈ Y := (hQY y₁).mp (List.mem_of_mem_head? hQ.head?_eq)
   have hy₂Y : y₂ ∈ Y := (hQY y₂).mp (List.mem_of_mem_getLast? hQ.getLast?_eq)
-  have hz₁ny₁ : z₁ ≠ y₁ := fun h => (hYmajor y₁ hy₁Y).1 (h ▸ (φ ⟨h₁, he₁⟩).2)
-  have hz₂ny₂ : z₂ ≠ y₂ := fun h => (hYmajor y₂ hy₂Y).1 (h ▸ (φ ⟨h₂, he₂⟩).2)
+  have hz₁ny₁ : z₁ ≠ y₁ := fun h => (hYmajor y₁ hy₁Y).1 (h ▸ (φ ⟨h₁, he₁⟩).property)
+  have hz₂ny₂ : z₂ ≠ y₂ := fun h => (hYmajor y₂ hy₂Y).1 (h ▸ (φ ⟨h₂, he₂⟩).property)
   have hadj₂₁ : G.Adj z₂ y₁ := hc₂ y₁ ⟨hy₁Y, by simpa using hy⟩
   have hz₁Y : z₁ ∉ Y := fun h => G.irrefl (hc₁ z₁ ⟨h, by simpa using hz₁ny₁⟩)
   have hz₂Y : z₂ ∉ Y := fun h => G.irrefl (hc₂ z₂ ⟨h, by simpa using hz₂ny₂⟩)
@@ -210,7 +209,7 @@ theorem complete_edge_meets_extra_pair_of_odd_antipath
   have hhole : IsHoleList Gᶜ (Q ++ [z₂, zf, z₁]) :=
     glue_hole hQ hRpath hdisjQ hcross (by simp only [List.length_cons, List.length_nil]; omega)
   have heven := hG.even_of_isHoleList_compl hhole
-  simp only [holeLength, List.length_append, List.length_cons, List.length_nil] at heven
+  simp only [List.length_append, List.length_cons, List.length_nil] at heven
   rw [Nat.even_iff] at heven
   rw [pathLength, Nat.odd_iff] at hQodd
   omega

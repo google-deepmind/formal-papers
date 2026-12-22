@@ -9,7 +9,6 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.SymmetricRungChoice
 import Mathlib.Tactic.TypeStar
 
@@ -54,7 +53,7 @@ theorem exists_symmetric_rungs_through_two
   have := Fintype.ofFinite V
   have := Fintype.ofFinite U
   classical
-  obtain ⟨Rs, hRs, -⟩ := exists_special_rungs
+  obtain ⟨Rs, hRs, -⟩ := IsJStripSystem.exists_special_rungs
       hSN
   obtain ⟨f, hfinj⟩ : ∃ f : U → ℕ, Function.Injective f :=
     ⟨fun a => ((Fintype.equivFin U a : Fin (Fintype.card U)) : ℕ),

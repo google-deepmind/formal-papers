@@ -118,7 +118,7 @@ through the appearance isomorphism. -/
 @[expose] def cycleRung {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V}
     (φ : H.lineGraph ≃g G.induce K) {cy : List W} (hc : IsCycleList H cy) : List V :=
   List.ofFn (fun i : Fin cy.length =>
-    (↑(φ ⟨cycleEdge cy i.1 i.2, cycleEdge_mem hc i.1 i.2⟩) : V))
+    (↑(φ ⟨cycleEdge cy i.val i.isLt, cycleEdge_mem hc i.val i.isLt⟩) : V))
 
 /-- The hole given by a cycle has as many vertices as the cycle. -/
 theorem cycleRung_length {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V}
@@ -142,7 +142,7 @@ theorem cycleRung_subset_K {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V}
   obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hx
   have hi' : i < cy.length := by rw [cycleRung_length] at hi; exact hi
   rw [cycleRung_getElem φ hc i hi hi']
-  exact (φ _).2
+  exact (φ _).property
 
 /-- **The edges of a cycle of `H` form a hole of `G`.** -/
 theorem isHoleList_cycleRung {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V}
@@ -152,9 +152,9 @@ theorem isHoleList_cycleRung {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V}
   refine ⟨by omega, ?_, ?_⟩
   · rw [cycleRung, List.nodup_ofFn]
     intro a b hab
-    have hedge : cycleEdge cy a.1 a.2 = cycleEdge cy b.1 b.2 :=
-      congrArg (fun e : H.edgeSet => e.1) (φ.injective (Subtype.ext hab))
-    exact Fin.ext (cycleEdge_inj hc a.2 b.2 hedge)
+    have hedge : cycleEdge cy a.val a.isLt = cycleEdge cy b.val b.isLt :=
+      congrArg (fun e : H.edgeSet => e.val) (φ.injective (Subtype.ext hab))
+    exact Fin.ext (cycleEdge_inj hc a.isLt b.isLt hedge)
   · intro i j hi hj
     have hi' : i < cy.length := by omega
     have hj' : j < cy.length := by omega
@@ -176,7 +176,7 @@ theorem isHoleList_cycleRung {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V}
         exact (cycleEdge_meet_iff hc hi' hj' hij).mp ⟨v, hv1, hv2⟩
       · intro hh
         refine ⟨fun hcon => hij (cycleEdge_inj hc hi' hj'
-          (congrArg (fun e : H.edgeSet => e.1) hcon)), ?_⟩
+          (congrArg (fun e : H.edgeSet => e.val) hcon)), ?_⟩
         exact (cycleEdge_meet_iff hc hi' hj' hij).mpr hh
 
 end PaperLib.PerfectGraph

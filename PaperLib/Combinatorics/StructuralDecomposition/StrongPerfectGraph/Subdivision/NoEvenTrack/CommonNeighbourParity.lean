@@ -9,9 +9,10 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.NoEvenTrackOutcomes
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.CleanTrackJoin
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.CommonOuterNeighbour
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.FirstMarkedEdge
 import Mathlib.Tactic.TypeStar
 
@@ -68,7 +69,7 @@ private theorem last_edge_not_X {H : SimpleGraph W} {X : Set (Sym2 W)}
     rw [getElem_eq_of_index_eq C (by omega : C.length - 2 + 1 = C.length - 1)
       (by omega) (by omega), last_vertex hC] at h
     exact h
-  have hP := pair_track hdcadj
+  have hP := isTrackFrom_pair hdcadj
   have hcommon : ∀ w ∈ [d, c₂], w ∈ R.reverse → w = c₂ := by
     intro w hw hwR
     rcases List.mem_cons.mp hw with h | h
@@ -89,7 +90,7 @@ private theorem last_edge_not_X {H : SimpleGraph W} {X : Set (Sym2 W)}
       rfl)
     (by simpa only [trackEdges_reverse] using hclean)
   have heven := hsame R hR
-  simp only [trackLength, List.length_cons, List.length_nil, List.length_reverse,
+  simp only [pathLength, List.length_cons, List.length_nil, List.length_reverse,
     Nat.even_iff, Nat.odd_iff] at hodd heven
   omega
 
@@ -130,7 +131,7 @@ theorem two_routes_contradiction {H : SimpleGraph W} {X : Set (Sym2 W)}
     hadj₂.symm hPfirst (by simpa only [Sym2.eq_swap] using hX₂) hPclean hSclean
   have hevenR := hsame R hR
   have hevenS := hsame _ (isTrackFrom_concat hS hadj₂.symm hc₂S)
-  simp only [trackLength, List.length_append, List.length_singleton, Nat.even_iff,
+  simp only [pathLength, List.length_append, List.length_singleton, Nat.even_iff,
     Nat.odd_iff] at hevenR hevenS hoddR hoddS
   omega
 

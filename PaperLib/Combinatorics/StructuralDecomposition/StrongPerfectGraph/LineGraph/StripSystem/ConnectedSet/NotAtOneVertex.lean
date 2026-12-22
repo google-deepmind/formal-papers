@@ -11,7 +11,6 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Enlargement.NonlocalPath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.AnyVertexType
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ChoiceFormsLineGraph
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.NonlocalPairTransfer
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.OneVertexCase.AttachmentIdentity
@@ -88,8 +87,8 @@ theorem not_attachments_subset_strips_at_vertex {V U : Type*} [Finite V] [Finite
       hpair⟩ :=
     exists_nonlocal_pair_at_vertex hSN
       (attachments G F (stripSystemVertices J S)) hXnotlocal v hXv
-  obtain ⟨Puv, hPuv, hxPuv⟩ := exists_uvRung_of_mem_strip hSN huv hxS
-  obtain ⟨Pu'v, hPu'v, hx'Pu'v⟩ := exists_uvRung_of_mem_strip hSN hu'v hx'S
+  obtain ⟨Puv, hPuv, hxPuv⟩ := IsJStripSystem.exists_rung hSN _ _ huv _ hxS
+  obtain ⟨Pu'v, hPu'v, hx'Pu'v⟩ := IsJStripSystem.exists_rung hSN _ _ hu'v _ hx'S
   have hPvu : IsUVRung G J S N v u Puv.reverse :=
     isUVRung_reverse hSN hPuv
   have hPvu' : IsUVRung G J S N v u' Pu'v.reverse :=
@@ -106,7 +105,7 @@ theorem not_attachments_subset_strips_at_vertex {V U : Type*} [Finite V] [Finite
   obtain ⟨n, H, hForms⟩ :=
     exists_formsLineGraph_of_rungs
       G hG J hJ S N hSN R hR hRsymm
-  obtain ⟨phi⟩ := hForms.2.2
+  obtain ⟨phi⟩ := hForms.2.nonempty_iso
   let K : Set V := ⋃ (a : U) (b : U) (_ : J.Adj a b), {z : V | z ∈ R a b}
   have hxK : x ∈ K := by
     simp only [K, Set.mem_iUnion, Set.mem_ofPred_eq]
@@ -140,10 +139,11 @@ theorem not_attachments_subset_strips_at_vertex {V U : Type*} [Finite V] [Finite
     exact hclaim.1 y hy hmajor.2
   let Nc : Fin n → Set V := fun c =>
     {z : V | ∃ (f : Sym2 (Fin n)) (hf : f ∈ H.edgeSet),
-      f ∈ incidentEdges H c ∧ z = (↑(hphiK ⟨f, hf⟩) : V)}
+      f ∈ H.incidenceSet c ∧ z = (↑(hphiK ⟨f, hf⟩) : V)}
   obtain ⟨Q, p1, p2, hQ, hQF, hout⟩ :=
     exists_path_of_nonlocal_attachments_of_fintype
-      G hG J hJ n H K hFormsK.2.1 hphiK Nc (fun _ => rfl) F hFK hFconn hnotlocal hnomajor
+      G hG J hJ n H K hFormsK.2.isBipartiteSubdivision hphiK Nc (fun _ => rfl) F hFK hFconn
+          hnotlocal hnomajor
   rcases hout with hfirst | hbranch
   · obtain ⟨c1, c2, hnb, hc1, hc2, hattach⟩ := hfirst
     apply hnoenl

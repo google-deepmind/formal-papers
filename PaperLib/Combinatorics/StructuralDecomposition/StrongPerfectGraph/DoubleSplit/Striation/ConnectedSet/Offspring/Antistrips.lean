@@ -53,8 +53,8 @@ private theorem srung_to_offspring {T : Set V × Set V × Set V} {W : Set V} {Q 
   have hmem : ∀ v ∈ Q, v ∈ offspringVertices G T W := fun v hv => ⟨Q, hQ, hv, x, hx, hxW⟩
   obtain ⟨X, Z, Y⟩ := T
   obtain ⟨a, b, hpath, ha, hb, htail, hlast, hint⟩ := hQ
-  refine ⟨a, b, hpath, ⟨hmem a (mem_of_head?_eq_some hpath.2.1), ha⟩,
-    ⟨hmem b (mem_of_getLast?_eq_some hpath.2.2), hb⟩, ?_, ?_,
+  refine ⟨a, b, hpath, ⟨hmem a (List.mem_of_mem_head? hpath.2.1), ha⟩,
+    ⟨hmem b (List.mem_of_mem_getLast? hpath.2.2), hb⟩, ?_, ?_,
     fun v hv => ⟨hmem v (interior_subset hv), hint v hv⟩⟩
   · exact fun v hv hvX => htail v hv hvX.2
   · exact fun v hv hvY => hlast v hv hvY.2

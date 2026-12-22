@@ -15,7 +15,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.E
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.SingleVertexAttachments
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Symmetry
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A single attached vertex
@@ -48,7 +47,7 @@ private theorem maj_split [Finite V] {G : SimpleGraph V} {a b : Fin 3 → V} {v 
     (∀ i j : Fin 3, i ≠ j → ¬ (G.Adj v (a i) ∧ G.Adj v (a j))) ∨
     (∀ i j : Fin 3, i ≠ j → ¬ (G.Adj v (b i) ∧ G.Adj v (b j))) := by
   have hmem : ∀ (c : Fin 3 → V) (i : Fin 3), c i ∈ ({c 0, c 1, c 2} : Set V) := fun c i => by
-    rcases fin_three_cases i with rfl | rfl | rfl <;>
+    rcases fin3_cases i with rfl | rfl | rfl <;>
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff, true_or, or_true]
   rcases not_and_or.mp hmaj with h | h
   · refine Or.inl (fun i j hij hcon => h ?_)
@@ -122,7 +121,7 @@ private theorem prismPathOutcome_of_adjacent_pairs {G : SimpleGraph V} (hG : IsB
     have hxv : x = v := List.mem_singleton.mp hx
     subst hxv
     obtain ⟨i, hki⟩ := hKR kk hkkK
-    rcases fin_three_cases i with rfl | rfl | rfl
+    rcases fin3_cases i with rfl | rfl | rfl
     · obtain ⟨t, ht, rfl⟩ := List.getElem_of_mem hki
       have h1 := hk0min t ht hadj
       have h2 := hk0max t ht hadj
@@ -227,7 +226,7 @@ private theorem fin3_all_or_perm_two (P : Fin 3 → Prop)
   by_cases h0 : P 0
   · by_cases h1 : P 1
     · by_cases h2 : P 2
-      · exact Or.inl fun i => by rcases fin_three_cases i with rfl | rfl | rfl <;> assumption
+      · exact Or.inl fun i => by rcases fin3_cases i with rfl | rfl | rfl <;> assumption
       · exact Or.inr ⟨Equiv.refl (Fin 3), h0, h1, h2⟩
     · by_cases h2 : P 2
       · refine Or.inr ⟨Equiv.swap (1 : Fin 3) 2, ?_, ?_, ?_⟩
@@ -236,7 +235,7 @@ private theorem fin3_all_or_perm_two (P : Fin 3 → Prop)
         · exact h1
       · exfalso
         exact htwo 0 fun j hj => by
-          rcases fin_three_cases j with rfl | rfl | rfl
+          rcases fin3_cases j with rfl | rfl | rfl
           exacts [absurd rfl hj, h1, h2]
   · by_cases h1 : P 1
     · by_cases h2 : P 2
@@ -246,11 +245,11 @@ private theorem fin3_all_or_perm_two (P : Fin 3 → Prop)
         · exact h0
       · exfalso
         exact htwo 1 fun j hj => by
-          rcases fin_three_cases j with rfl | rfl | rfl
+          rcases fin3_cases j with rfl | rfl | rfl
           exacts [h0, absurd rfl hj, h2]
     · exfalso
       exact htwo 2 fun j hj => by
-        rcases fin_three_cases j with rfl | rfl | rfl
+        rcases fin3_cases j with rfl | rfl | rfl
         exacts [h0, h1, absurd rfl hj]
 
 /-- If the connected set `F` is a single vertex `v` that is not major and whose attachments to the
@@ -275,7 +274,7 @@ theorem prismPathOutcome_of_single_vertex [Finite V] (G : SimpleGraph V) (hG : I
     intro i x hx
     rw [hK]
     simp only [Set.mem_union, Set.mem_ofPred_eq]
-    rcases fin_three_cases i with rfl | rfl | rfl
+    rcases fin3_cases i with rfl | rfl | rfl
     exacts [Or.inl (Or.inl hx), Or.inl (Or.inr hx), Or.inr hx]
   have hKR : ∀ x : V, x ∈ K → ∃ i : Fin 3, x ∈ R i := by
     intro x hx
@@ -303,7 +302,7 @@ theorem prismPathOutcome_of_single_vertex [Finite V] (G : SimpleGraph V) (hG : I
       rcases eq_or_ne q i with rfl | hne
       · exact hq
       · exact absurd ⟨x, hq, hadj.symm⟩ (hj q hne)
-    rcases fin_three_cases i with rfl | rfl | rfl
+    rcases fin3_cases i with rfl | rfl | rfl
     exacts [Or.inl hsub, Or.inr (Or.inl hsub), Or.inr (Or.inr (Or.inl hsub))]
   rcases fin3_all_or_perm_two (fun i => ∃ x ∈ R i, G.Adj v x) hone with hm | ⟨σ, hm0, hm1, hn2⟩
   · rcases maj_split hAtri hBtri hmajv with hA1 | hB1

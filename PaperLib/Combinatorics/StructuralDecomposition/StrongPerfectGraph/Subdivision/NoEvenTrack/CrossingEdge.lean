@@ -8,9 +8,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.TrackListFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -64,7 +63,7 @@ theorem mem_of_track {G : SimpleGraph W} {S B : Set W}
     (hRB : ∀ z ∈ R, z ∈ B) (hp : p ∈ S) : ∀ z ∈ R, z ∈ S := by
   obtain ⟨⟨hRne, -, hRadj⟩, hRhead, -⟩ := hR
   have hne : 0 < R.length := List.length_pos_of_ne_nil hRne
-  have h0 : R[0]'hne = p := getElem_zero_eq_of_head?_eq_some hRhead hne
+  have h0 : R[0]'hne = p := getElem_zero_of_head? hRhead hne
   have key : ∀ n, ∀ hn : n < R.length, R[n]'hn ∈ S := by
     intro n
     induction n with

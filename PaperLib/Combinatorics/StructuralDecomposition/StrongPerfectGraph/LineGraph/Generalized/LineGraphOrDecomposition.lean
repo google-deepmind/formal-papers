@@ -91,7 +91,7 @@ private theorem unique_strip_of_local_outside {V U : Type*} [Finite V] [Finite U
   rcases hLocal F hF with ⟨v, hNv⟩ | ⟨u, v, huv, hstrip⟩
   · exact False.elim (hnotN v hNv)
   · have hattne : (attachments G F (stripSystemVertices J S)).Nonempty := by
-      rw [Set.nonempty_iff_ne_empty]
+      rw [← Set.ne_empty_iff_nonempty]
       intro heq
       exact hnotN u (by rw [heq]; exact Set.empty_subset _)
     refine ⟨S u v, ⟨⟨u, v, huv, rfl⟩, hattne, hstrip, hnotN⟩, ?_⟩

@@ -9,14 +9,13 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.SingleVertexAttachments
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.AdjoinLeftEnd
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.SelectedRungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Symmetry
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Joining an outside path to a rung
@@ -54,8 +53,8 @@ private theorem isStep_adjoin_rung_suffix
     (hSufSub : ∀ z ∈ R₁.drop k, z ∈ R₁) (hSufNe : ∀ z ∈ R₁.drop k, z ≠ a₁)
     (hT : IsPathFrom G (q ++ R₁.drop k) p₁ b₁) :
     IsStep G (A ∪ {p₁}) (C ∪ {x | x ∈ q ∧ x ≠ p₁}) B p₁ (q ++ R₁.drop k) b₁ a₂ R₂ b₂ := by
-  have hb₁R := mem_of_getLast?_eq_some hstep.rung₁.isPathFrom.getLast?_eq
-  have hb₂R := mem_of_getLast?_eq_some hstep.rung₂.isPathFrom.getLast?_eq
+  have hb₁R := List.mem_of_mem_getLast? hstep.rung₁.isPathFrom.getLast?_eq
+  have hb₂R := List.mem_of_mem_getLast? hstep.rung₂.isPathFrom.getLast?_eq
   have hnewrung : IsRungOfStrip G (A ∪ {p₁}) (C ∪ {x | x ∈ q ∧ x ≠ p₁}) B
       p₁ (q ++ R₁.drop k) b₁ := by
     refine ⟨hT, Or.inr rfl, hstep.rung₁.right_mem, ?_, ?_, ?_⟩
@@ -78,7 +77,7 @@ private theorem isStep_adjoin_rung_suffix
   refine ⟨hnewrung, isRungOfStrip_adjoin_left hpout hstep.rung₂, ?_, ?_⟩
   · intro z hz hz₂
     rcases List.mem_append.mp hz with hzq | hzS
-    · exact hqstrip z hzq (rung_mem_strip hstep.rung₂ z hz₂)
+    · exact hqstrip z hzq (IsRungOfStrip.mem_strip hstep.rung₂ z hz₂)
     · exact hstep.disjoint z (hSufSub z hzS) hz₂
   · intro x hx z hz
     constructor
@@ -111,25 +110,27 @@ theorem false_of_path_from_left_ends
         (x = p₁ ∧ (z = a₀ ∨ z = a₂)) ∨ (x = p₂ ∧ z ∈ R₁)) : False := by
   classical
   have hban := hMax.1.isBanister
-  have hpq := mem_of_head?_eq_some hq.head?_eq
+  have hpq := List.mem_of_mem_head? hq.head?_eq
   have hpout : p₁ ∉ A ∪ B ∪ C := fun hp => hqout p₁ hpq (Or.inr hp)
   have hqstrip : ∀ x ∈ q, x ∉ A ∪ B ∪ C := fun x hx h => hqout x hx (Or.inr h)
-  have ha₀R := mem_of_head?_eq_some hban.isPathFrom.head?_eq
-  have ha₁R := mem_of_head?_eq_some hstep.rung₁.isPathFrom.head?_eq
-  have ha₂R := mem_of_head?_eq_some hstep.rung₂.isPathFrom.head?_eq
-  have ha₀not₁ : a₀ ∉ R₁ := fun hm => hban.notMem a₀ ha₀R (rung_mem_strip hstep.rung₁ a₀ hm)
-  have ha₀not₂ : a₀ ∉ R₂ := fun hm => hban.notMem a₀ ha₀R (rung_mem_strip hstep.rung₂ a₀ hm)
+  have ha₀R := List.mem_of_mem_head? hban.isPathFrom.head?_eq
+  have ha₁R := List.mem_of_mem_head? hstep.rung₁.isPathFrom.head?_eq
+  have ha₂R := List.mem_of_mem_head? hstep.rung₂.isPathFrom.head?_eq
+  have ha₀not₁ : a₀ ∉ R₁ := fun hm =>
+      hban.notMem a₀ ha₀R (IsRungOfStrip.mem_strip hstep.rung₁ a₀ hm)
+  have ha₀not₂ : a₀ ∉ R₂ := fun hm =>
+      hban.notMem a₀ ha₀R (IsRungOfStrip.mem_strip hstep.rung₂ a₀ hm)
   have ha₂not₁ : a₂ ∉ R₁ := fun hm => hstep.disjoint a₂ hm ha₂R
   have ha₁not₂ : a₁ ∉ R₂ := hstep.disjoint a₁ ha₁R
   have hcross₀ : ∀ x ∈ q, ∀ z ∈ R₀, G.Adj x z ↔ x = p₁ ∧ z = a₀ := by
     intro x hx z hz
     have hzne : z ≠ a₁ := fun he =>
-      hban.notMem z hz (he ▸ rung_mem_strip hstep.rung₁ z (he ▸ ha₁R))
+      hban.notMem z hz (he ▸ IsRungOfStrip.mem_strip hstep.rung₁ z (he ▸ ha₁R))
     refine ⟨fun hadj => ?_, fun ⟨rfl, rfl⟩ => hpa₀⟩
     rcases honly x hx z (Or.inr hz) hzne hadj with ⟨he, hz₀ | hz₂⟩ | ⟨_, hz₁⟩
     · exact ⟨he, hz₀⟩
-    · exact (hban.notMem z hz (hz₂ ▸ rung_mem_strip hstep.rung₂ z (hz₂ ▸ ha₂R))).elim
-    · exact (hban.notMem z hz (rung_mem_strip hstep.rung₁ z hz₁)).elim
+    · exact (hban.notMem z hz (hz₂ ▸ IsRungOfStrip.mem_strip hstep.rung₂ z (hz₂ ▸ ha₂R))).elim
+    · exact (hban.notMem z hz (IsRungOfStrip.mem_strip hstep.rung₁ z hz₁)).elim
   have hcross₂ : ∀ x ∈ q, ∀ z ∈ R₂, G.Adj x z ↔ x = p₁ ∧ z = a₂ := by
     intro x hx z hz
     refine ⟨fun hadj => ?_, fun ⟨rfl, rfl⟩ => hpa₂⟩
@@ -163,7 +164,7 @@ theorem false_of_path_from_left_ends
     · exact (ha₂not₁ (he ▸ hzR)).elim
     · exact ⟨hxp, hlast z hz (hxp ▸ hadj)⟩
   have hT : IsPathFrom G (q ++ R₁.drop k) p₁ b₁ := glue_path hq hSuf
-    (fun x hx hm => hqstrip x hx (rung_mem_strip hstep.rung₁ x (hSufSub x hm))) hqSuf
+    (fun x hx hm => hqstrip x hx (IsRungOfStrip.mem_strip hstep.rung₁ x (hSufSub x hm))) hqSuf
   have hnewstep := isStep_adjoin_rung_suffix hstep hpout hqstrip hpa₂ hcross₂ hSufSub hSufNe hT
   have hSnew := stepConnected_adjoin_left hMax.1.stepConnected p₁ {x | x ∈ q ∧ x ≠ p₁}
     hpout (fun z hz => hqstrip z hz.1) (fun h => h.2 rfl)

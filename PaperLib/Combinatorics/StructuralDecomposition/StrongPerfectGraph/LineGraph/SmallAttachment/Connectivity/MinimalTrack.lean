@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import Mathlib.Tactic.TypeStar
@@ -64,17 +65,17 @@ theorem exists_first_hit {R : List W} {c z : W} (hR : IsTrackFrom H R c z)
     rcases Nat.eq_zero_or_pos k with rfl | h
     · exact absurd (by rw [hR0] at hkA; exact hkA) hc
     · omega
-  refine ⟨trackSlice R 0 k, R[k]'hk, ?_, hkA, ?_, ?_, ?_⟩
-  · have := isTrackFrom_trackSlice hR.isTrackList hk (by omega : 0 ≤ k)
+  refine ⟨(R.drop 0).take (k - 0 + 1), R[k]'hk, ?_, hkA, ?_, ?_, ?_⟩
+  · have := isTrackFrom_slice hR.isTrackList hk (by omega : 0 ≤ k)
     rwa [hR0] at this
   · intro x hx hxA
-    obtain ⟨j, hj, -, hjk, rfl⟩ := (mem_trackSlice_iff hk (by omega)).mp hx
+    obtain ⟨j, hj, -, hjk, rfl⟩ := (mem_slice_iff _ (by omega) hk).mp hx
     rcases Nat.lt_or_ge j k with hlt | hge
     · exact absurd hxA (hmin j hlt hj)
     · exact getElem_eq_of_index_eq R (show j = k by omega) hj hk
   · intro x hx
-    exact mem_of_mem_trackSlice hx
-  · rw [length_trackSlice R hk (by omega)]
+    exact mem_of_mem_slice hx
+  · rw [length_slice R (by omega) hk]
     omega
 
 /-- Every track with at least two vertices can be replaced by a track with the same ends, using only
@@ -100,40 +101,39 @@ theorem exists_no_chord_at_head {S : List W} {c w : W} (hS : IsTrackFrom H S c w
   obtain ⟨hjlt, hjadj⟩ : Q j := Nat.findGreatest_spec (m := 1) (by omega) hQ1
   have hgreat : ∀ k, j < k → k ≤ S.length - 1 → ¬ Q k := fun k h1 h2 =>
     Nat.findGreatest_is_greatest h1 h2
-  have hcnot : c ∉ trackSlice S j (S.length - 1) := by
+  have hcnot : c ∉ (S.drop j).take (S.length - 1 - j + 1) := by
     intro hmem
-    obtain ⟨k, hk, hjk, -, hkc⟩ := (mem_trackSlice_iff (by omega) (by omega)).mp hmem
+    obtain ⟨k, hk, hjk, -, hkc⟩ := (mem_slice_iff _ (by omega) (by omega)).mp hmem
     have : k = 0 := hS.nodup.getElem_inj_iff (hi := hk) (hj := (by omega : 0 < S.length))
       |>.mp (by rw [hkc, hS0])
     omega
-  have hslice : IsTrackFrom H (trackSlice S j (S.length - 1))
+  have hslice : IsTrackFrom H ((S.drop j).take (S.length - 1 - j + 1))
       (S[j]'hjlt) (S[S.length - 1]'(by omega)) :=
-    isTrackFrom_trackSlice hS.isTrackList (by omega) (by omega)
-  have htrack : IsTrackFrom H (c :: trackSlice S j (S.length - 1)) c w := by
+    isTrackFrom_slice hS.isTrackList (by omega) (by omega)
+  have htrack : IsTrackFrom H (c :: (S.drop j).take (S.length - 1 - j + 1)) c w := by
     have h1 := isTrackFrom_concat (isTrackFrom_reverse hslice)
       hjadj.symm (by simpa using hcnot)
     have h2 := isTrackFrom_reverse h1
     rw [hSl] at h2
     simpa using h2
-  refine ⟨c :: trackSlice S j (S.length - 1), htrack, ?_, ?_, ?_⟩
-  · have := length_trackSlice S (by omega : S.length - 1 < S.length)
-        (by omega : j ≤ S.length - 1)
+  refine ⟨c :: (S.drop j).take (S.length - 1 - j + 1), htrack, ?_, ?_, ?_⟩
+  · have := length_slice S (by omega : j ≤ S.length - 1) (by omega : S.length - 1 < S.length)
     simp only [List.length_cons]
     omega
   · intro x hx
     rcases List.mem_cons.mp hx with rfl | hx'
     · exact hS0 ▸ List.getElem_mem _
-    · exact mem_of_mem_trackSlice hx'
+    · exact mem_of_mem_slice hx'
   · intro y hy hadj
     rcases List.mem_cons.mp hy with rfl | hy'
     · exact (H.irrefl hadj).elim
-    · obtain ⟨k, hk, hjk, hkl, hky⟩ := (mem_trackSlice_iff (by omega) (by omega)).mp hy'
+    · obtain ⟨k, hk, hjk, hkl, hky⟩ := (mem_slice_iff _ (by omega) (by omega)).mp hy'
       have hkj : k ≤ j := by
         by_contra hh
         exact hgreat k (by omega) (by omega) ⟨hk, by rw [hky]; exact hadj⟩
       have hkeq : k = j := by omega
       rw [List.getElem?_cons_succ]
-      have h0 : (trackSlice S j (S.length - 1))[0]?
+      have h0 : ((S.drop j).take (S.length - 1 - j + 1))[0]?
           = some (S[j]'hjlt) := by
         rw [← List.head?_eq_getElem?]
         exact hslice.head?_eq
@@ -141,10 +141,10 @@ theorem exists_no_chord_at_head {S : List W} {c w : W} (hS : IsTrackFrom H S c w
 
 /-- An internal vertex of a branch has both its neighbours on the branch. -/
 theorem neighbors_of_branch_interior [Finite W]
-    {q : List W} (hq : IsBranch H q) {x : W} (hx : x ∈ trackInterior q) :
+    {q : List W} (hq : IsBranch H q) {x : W} (hx : x ∈ interior q) :
     ∀ y, H.Adj x y → y ∈ q := by
   classical
-  obtain ⟨j, hj, rfl⟩ := (mem_trackInterior_iff q x).mp hx
+  obtain ⟨j, hj, rfl⟩ := (mem_interior_iff_exists_getElem_succ q x).mp hx
   have hnd : q.Nodup := hq.1.2.1
   have h1 : q[j]'(by omega) ∈ H.neighborSet (q[j + 1]'(by omega)) :=
     (hq.1.2.2 j (by omega)).symm
@@ -208,7 +208,7 @@ theorem track_avoids_branch [Finite W]
     · exact absurd (by rw [hS0] at hkq; exact hkq) hcq
     · omega
   -- the first vertex of `S` on the branch is internal to the branch
-  have hint : S[k]'hk ∈ trackInterior q := by
+  have hint : S[k]'hk ∈ interior q := by
     obtain ⟨j, hj, hje⟩ := List.mem_iff_getElem.mp hkq
     have hj0 : j ≠ 0 := by
       intro hh
@@ -224,7 +224,7 @@ theorem track_avoids_branch [Finite W]
         rw [getElem_eq_of_index_eq q hh hj (by omega), hql]
       rw [← hv, hje]
       exact List.getElem_mem _
-    refine (mem_trackInterior_iff q _).mpr ⟨j - 1, by omega, ?_⟩
+    refine (mem_interior_iff_exists_getElem_succ q _).mpr ⟨j - 1, by omega, ?_⟩
     rw [getElem_eq_of_index_eq q (show j - 1 + 1 = j by omega) (by omega) hj]
     exact hje
   have hprev : H.Adj (S[k]'hk) (S[k - 1]'(by omega)) := by

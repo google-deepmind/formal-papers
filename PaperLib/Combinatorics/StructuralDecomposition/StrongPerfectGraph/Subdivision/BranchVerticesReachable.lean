@@ -13,7 +13,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.T
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.NoCrossTrack
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Branch-vertices stay connected after deleting two vertices
@@ -57,7 +56,7 @@ private theorem track_avoids_two_internal {H : SimpleGraph W} {n : ℕ}
     {J : SimpleGraph (Fin n)} {ι : Fin n → W} {T : Fin n → Fin n → List W}
     (hD : IsSubdivisionWith J H ι T)
     {a b c d z w : Fin n} (hab : J.Adj a b) (hcd : J.Adj c d) (hzw : J.Adj z w)
-    {x y : W} (hx : x ∈ trackInterior (T a b)) (hy : y ∈ trackInterior (T c d))
+    {x y : W} (hx : x ∈ interior (T a b)) (hy : y ∈ interior (T c d))
     (hza : s(z, w) ≠ s(a, b)) (hzc : s(z, w) ≠ s(c, d)) :
     ∀ t ∈ T z w, t ∉ ({x, y} : Set W) := by
   intro t ht htxy
@@ -70,13 +69,13 @@ private theorem track_avoids_branch_internal {H : SimpleGraph W} {n : ℕ}
     {J : SimpleGraph (Fin n)} {ι : Fin n → W} {T : Fin n → Fin n → List W}
     (hD : IsSubdivisionWith J H ι T)
     {r a b z w : Fin n} (hab : J.Adj a b) (hzw : J.Adj z w)
-    {y : W} (hy : y ∈ trackInterior (T a b))
+    {y : W} (hy : y ∈ interior (T a b))
     (hzr : z ≠ r) (hwr : w ≠ r) (hze : s(z, w) ≠ s(a, b)) :
     ∀ t ∈ T z w, t ∉ ({ι r, y} : Set W) := by
   classical
   intro t ht htxy
   rcases htxy with htr | hty
-  · by_cases htint : t ∈ trackInterior (T z w)
+  · by_cases htint : t ∈ interior (T z w)
     · exact hD.new z w hzw t htint ⟨r, htr.symm⟩
     · rcases mem_ends_of_mem
           (hD.track z w hzw).2.1 (hD.track z w hzw).2.2 ht htint with h | h
@@ -97,7 +96,7 @@ private theorem subtype_edge_ne {U : Type*} {S : Set U} {z w a b : ↑S}
 private theorem branch_reachableIn_compl_branch_internal {H : SimpleGraph W} {n : ℕ}
     {J : SimpleGraph (Fin n)} (hJ : IsKConnected J 3) {ι : Fin n → W}
     {T : Fin n → Fin n → List W} (hD : IsSubdivisionWith J H ι T)
-    {r a b p q : Fin n} (hab : J.Adj a b) {y : W} (hy : y ∈ trackInterior (T a b))
+    {r a b p q : Fin n} (hab : J.Adj a b) {y : W} (hy : y ∈ interior (T a b))
     (hp : ι p ∈ ({ι r, y} : Set W)ᶜ) (hq : ι q ∈ ({ι r, y} : Set W)ᶜ) :
     ReachableIn H ({ι r, y} : Set W)ᶜ (ι p) (ι q) := by
   have hpr : p ≠ r := fun h => hp (Or.inl (congrArg ι h))
@@ -111,7 +110,7 @@ private theorem branch_reachableIn_compl_branch_internal {H : SimpleGraph W} {n 
       (fun z : ↑(({r} : Set (Fin n))ᶜ) => ι (z : Fin n)) ?_ ?_ walk
     · intro z hzbad
       rcases hzbad with hz | hz
-      · exact z.2 (hD.inj hz)
+      · exact z.property (hD.inj hz)
       · exact hD.new a b hab y hy ⟨z, hz⟩
     · intro z w hzw
       have hne : s((z : Fin n), (w : Fin n)) ≠ s(a, b) := by
@@ -120,10 +119,10 @@ private theorem branch_reachableIn_compl_branch_internal {H : SimpleGraph W} {n 
           rw [he]
           rcases hrab with h | h <;> simp [h]
         rcases Sym2.mem_iff.mp hrmem with h | h
-        · exact z.2 (by simpa using h.symm)
-        · exact w.2 (by simpa using h.symm)
+        · exact z.property (by simpa using h.symm)
+        · exact w.property (by simpa using h.symm)
       exact track_reachableIn_of_avoids hD hzw
-        (track_avoids_branch_internal hD hab hzw hy z.2 w.2 hne)
+        (track_avoids_branch_internal hD hab hzw hy z.property w.property hne)
   · have har : a ≠ r := fun h => hrab (Or.inl h.symm)
     have hbr' : b ≠ r := fun h => hrab (Or.inr h.symm)
     let a' : ↑(({r} : Set (Fin n))ᶜ) := ⟨a, by simpa⟩
@@ -134,14 +133,14 @@ private theorem branch_reachableIn_compl_branch_internal {H : SimpleGraph W} {n 
       (fun z : ↑(({r} : Set (Fin n))ᶜ) => ι (z : Fin n)) ?_ ?_ walk
     · intro z hzbad
       rcases hzbad with hz | hz
-      · exact z.2 (hD.inj hz)
+      · exact z.property (hD.inj hz)
       · exact hD.new a b hab y hy ⟨z, hz⟩
     · intro z w hzw
       rw [SimpleGraph.deleteEdges_adj] at hzw
       have hne : s((z : Fin n), (w : Fin n)) ≠ s(a, b) := by
         simpa [a', b'] using subtype_edge_ne hzw.2
       exact track_reachableIn_of_avoids hD hzw.1
-        (track_avoids_branch_internal hD hab hzw.1 hy z.2 w.2 hne)
+        (track_avoids_branch_internal hD hab hzw.1 hy z.property w.property hne)
 
 /-- Any two surviving branch vertices of a cyclically 3-connected graph remain joined after
 deleting two specified vertices. -/

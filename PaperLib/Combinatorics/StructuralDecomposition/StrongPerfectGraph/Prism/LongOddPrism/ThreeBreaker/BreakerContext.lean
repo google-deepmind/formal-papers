@@ -11,12 +11,11 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathPrepend
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Regions.StripConnectivity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.RightSequence.LeftEndAdjacent
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Symmetry
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.VertexClassification.ExactlyOneCase
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -56,21 +55,6 @@ variable {V : Type*}
 
 /-! ### Small facts about a step-connected strip -/
 
-/-- If `S` is an induced path from `w₀` to `w₁` and `z` is off `S` and adjacent on `S` exactly to
-`w₀`, then `z :: S` is an induced path from `z` to `w₁`. -/
-theorem isPathFrom_cons_of_adj_head_only {G : SimpleGraph V} {S : List V} {w₀ w₁ z : V}
-    (hS : IsPathFrom G S w₀ w₁) (hz : z ∉ S)
-    (hadj : ∀ y ∈ S, (G.Adj z y ↔ y = w₀)) :
-    IsPathFrom G (z :: S) z w₁ := by
-  have h := glue_path (R := [z]) (S := S) (u₀ := z) (u₁ := z)
-    ⟨isPathList_singleton G z, rfl, rfl⟩ hS
-    (fun x hx => (List.mem_singleton.mp hx) ▸ hz)
-    (by
-      intro x hx y hy
-      rw [List.mem_singleton.mp hx]
-      exact (hadj y hy).trans ⟨fun h => ⟨rfl, h⟩, And.right⟩)
-  exact h
-
 /-- Every `B`-complete vertex lies outside the strip. -/
 private theorem bComplete_not_mem_strip' {G : SimpleGraph V} {A C B : Set V}
     (hS : StepConnected G A C B) {v : V} (hv : VertexComplete G v B) :
@@ -79,8 +63,8 @@ private theorem bComplete_not_mem_strip' {G : SimpleGraph V} {A C B : Set V}
   intro hmem
   obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hstp, hvin⟩ := hstep v hmem
   obtain ⟨hr1, hr2, -, hcross⟩ := hstp
-  have hb₁ : b₁ ∈ R₁ := mem_of_getLast?_eq_some hr1.isPathFrom.2.2
-  have hb₂ : b₂ ∈ R₂ := mem_of_getLast?_eq_some hr2.isPathFrom.2.2
+  have hb₁ : b₁ ∈ R₁ := List.mem_of_mem_getLast? hr1.isPathFrom.2.2
+  have hb₂ : b₂ ∈ R₂ := List.mem_of_mem_getLast? hr2.isPathFrom.2.2
   rcases hvin with hv1 | hv2
   · have hadj : G.Adj v b₂ := hv b₂ hr2.right_mem
     rcases (hcross v hv1 b₂ hb₂).mp hadj with ⟨-, hba⟩ | ⟨hvb, -⟩
@@ -271,7 +255,7 @@ private theorem exists_predecessor_chain' {G : SimpleGraph V} {A C B : Set V} {x
           have : i = h := (List.Nodup.getElem_inj_iff hnd).mp hcon
           omega
       have hpath : IsPathFrom Gᶜ ((x[i]'hi) :: L') (x[i]'hi) (x[j]'hj) :=
-        isPathFrom_cons_of_adj_head_only (G := Gᶜ) hL' hxinotL' hcons
+        isPathFrom_cons_of_unique_adj (G := Gᶜ) hL' hxinotL' hcons
       refine ⟨(x[i]'hi) :: L', j, hj, hpath, ?_, ?_, hnLD'⟩
       · intro w hw
         rcases List.mem_cons.mp hw with rfl | hw
@@ -340,7 +324,7 @@ theorem exists_chain_from_vertex {G : SimpleGraph V} {A C B : Set V} {x : List V
       subst hyh
       exact (SimpleGraph.compl_adj G _ _).mpr
         ⟨fun hcon => hvx (hcon ▸ List.getElem_mem hi₀x), hi₀adj⟩
-  have hpath : IsPathFrom Gᶜ (v :: L) v (x[j]'hj) := isPathFrom_cons_of_adj_head_only
+  have hpath : IsPathFrom Gᶜ (v :: L) v (x[j]'hj) := isPathFrom_cons_of_unique_adj
       (G := Gᶜ) hL hvnotL hcons
   refine ⟨v :: L, x[j]'hj, hpath, List.getElem_mem hj, ?_, hnLD⟩
   intro w hw
@@ -404,32 +388,6 @@ private theorem not_minor_of_major {G : SimpleGraph V} {A C B : Set V} {a₀ b�
   · rcases h hmemp with hpB | hpb
     · exact (Set.disjoint_left.mp hSC.disjoint.1 hp) hpB
     · exact hban.isRightStar.notMem (Or.inl (Or.inl ((hpb : p = b₀) ▸ hp)))
-
-/-- Suppose `G` is Berge with no appearance of `K₄`, no even prism, no 1-breaker and no 2-breaker. A
-major vertex outside a maximal staircase is left-diagonal, right-diagonal or central. -/
-theorem diagonal_or_central_of_major [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
-    (hK4 : ¬ Appears G (⊤ : SimpleGraph (Fin 4)))
-    (hprism : ¬ ∃ (a b : Fin 3 → V) (R₁ R₂ R₃ : List V), IsEvenPrism G a b R₁ R₂ R₃)
-    (h1br : ¬ ∃ A' C' B' F' Q' : Set V, IsOneBreaker G A' C' B' F' Q')
-    {A C B : Set V} {a₀ b₀ : V} {R₀ : List V} (hK : MaximalStaircase G A C B a₀ R₀ b₀)
-    {v : V} (hv : v ∉ staircaseVertices A C B R₀)
-    (hmaj : MajorForStaircase G A C B R₀ v) :
-    LeftDiagonal G A C B R₀ b₀ v ∨ RightDiagonal G A C B a₀ R₀ v ∨
-      CentralForStaircase G A C B a₀ R₀ b₀ v := by
-  classical
-  obtain ⟨i, hi, -⟩ :=
-    existsUnique_staircase_vertex_case G hG hK4 hprism h1br A C B a₀ b₀ R₀ hK
-        v hv
-  fin_cases i
-  · simp only at hi
-    exact absurd hi.1 (not_minor_of_major hK.1 hmaj)
-  · simpa only [Matrix.cons_val_one, Matrix.head_cons] using hi.2
-  · simp only at hi
-    exfalso
-    obtain ⟨-, ⟨p, hp, hvp⟩, ⟨q, hq, hvq⟩, -⟩ := hmaj
-    rcases hi with ⟨hls, -⟩ | ⟨hrs, -⟩
-    · exact hls.anticomplete q (Or.inl hq) hvq
-    · exact hrs.anticomplete p (Or.inl hp) hvp
 
 /-! ## Context for a 3-breaker -/
 
@@ -545,7 +503,7 @@ theorem b₀_not_mem_W [Finite V] (c : ThreeBreakerContext G A C B a₀ b₀ R�
   obtain ⟨a, ha⟩ := c.A_nonempty
   rintro ((hb | hb) | hb)
   · exact c.x_not_mem_staircase b₀ hb
-      (Or.inl (mem_of_getLast?_eq_some c.R₀_isBanister.isPathFrom.2.2))
+      (Or.inl (List.mem_of_mem_getLast? c.R₀_isBanister.isPathFrom.2.2))
   · exact c.rightStar_b₀.anticomplete a (Or.inl ha) (hb.2 a (Or.inl ha))
   · exact c.rightStar_b₀.notMem (Or.inl (Or.inr hb))
 

@@ -10,7 +10,6 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.LastTerm.AttachingPath
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.LastTerm.RunParity
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.HoleIndices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteEdgeParity
@@ -83,7 +82,7 @@ private theorem odd_completeEdgeCount_return_path [Finite V] {G : SimpleGraph V}
   have hDother : ∀ w ∈ D, w ≠ p[J] → ¬ G.Adj (x t) w := by
     intro w hw hne
     obtain ⟨l, hl, h1, h2, rfl⟩ := hDmem _ hw
-    have hlJ : l ≠ J := fun he => hne (getElem_congr_idx p hl hJp he)
+    have hlJ : l ≠ J := fun he => hne (getElem_eq_of_index_eq p he hl hJp)
     exact hJmax l hl (by omega) (by omega)
   set Q : List V := x t :: D with hQdef
   have hQpath : IsPathFrom G Q (x t) p[k - 1] := isPathFrom_cons hDpath hJadj hxtnotD hDother
@@ -230,7 +229,7 @@ private theorem parity_oddRun_gap [Finite V] {G : SimpleGraph V} {Y : Set V} {z 
     rw [hgdef, isCompleteAt_iff_getElem hiQ, hfget _ hiP]
     have e1 : Q[m + 1]'hiQ = p[J + m]'(by omega) := hQget m hiQ
     have e2 : P[m + 1 + (J + 1)]'hiP = p[J + m]'(by omega) := by
-      rw [getElem_congr_idx P hiP (by rw [hPlen]; omega : J + m + 2 < P.length) (by omega)]
+      rw [getElem_eq_of_index_eq P (by omega) hiP (by rw [hPlen]; omega : J + m + 2 < P.length)]
       exact hPget (J + m) (by omega) (by omega)
     rw [e1, e2]
   have hgn1 : ¬ g 1 := by
@@ -401,7 +400,7 @@ private theorem exists_last_adj_before_end {G : SimpleGraph V} {z : V} {A₀ : S
     have hJk1 : J = k - 1 := by omega
     have hpair : IsPathFrom G [x t, p[k - 1]] (x t) p[k - 1] := by
       refine ⟨isPathList_pair ?_, rfl, rfl⟩
-      rw [← getElem_congr_idx p hJp hk1p hJk1]; exact hJadj
+      rw [← getElem_eq_of_index_eq p hJk1 hJp hk1p]; exact hJadj
     have hu : ∀ v ∈ [x t, p[k - 1]],
         VertexComplete G v (wheelSystemX x (t - 1)) ↔ v = p[k - 1] := by
       intro v hv
@@ -466,7 +465,7 @@ private theorem endgame_segment_parity_gap [Finite V] {G : SimpleGraph V} {Y : S
         exact z_notMem_wheelSystemA_of_le hws (i := t) (by omega) hz
       · exact hnd.getElem_inj_iff.mp he
     · intro he
-      exact Or.inr (getElem_congr_idx p hl hk1p he)
+      exact Or.inr (getElem_eq_of_index_eq p he hl hk1p)
   obtain ⟨J, hJp, hJne, hJadj, hJmax⟩ :=
     exists_last_adj_before_end hk3 hkm hxtnotX hxtnotp hunique hnbr hc5
   set S : List V := (p.drop J).take (k - 1 - J + 1) with hS
@@ -482,7 +481,7 @@ private theorem endgame_segment_parity_gap [Finite V] {G : SimpleGraph V} {Y : S
     refine isPathFrom_cons hSpath hJadj hxtnotS ?_
     intro w hw hne
     obtain ⟨l, hl, hlJ, hlk, hlw⟩ := hSmem w hw
-    have hlne : l ≠ J := fun hcon => hne (by rw [← hlw]; exact getElem_congr_idx p hl hJp hcon)
+    have hlne : l ≠ J := fun hcon => hne (by rw [← hlw]; exact getElem_eq_of_index_eq p hcon hl hJp)
     rw [← hlw]
     exact hJmax l hl (by omega) (by omega)
   have hRlen : pathLength (x t :: S) = k - J := by
@@ -495,7 +494,7 @@ private theorem endgame_segment_parity_gap [Finite V] {G : SimpleGraph V} {Y : S
     · obtain ⟨l, hl, hlJ, hlk, hlw⟩ := hSmem v hv
       subst hlw
       rw [hunique l hl (by omega)]
-      exact ⟨fun he => getElem_congr_idx p hl hk1p he, fun he => hnd.getElem_inj_iff.mp he⟩
+      exact ⟨fun he => getElem_eq_of_index_eq p he hl hk1p, fun he => hnd.getElem_inj_iff.mp he⟩
   have hinR : ∀ v ∈ x t :: S, v ≠ x t → v ∈ wheelSystemA G z A₀ x (t - 1) ∨ v ∈ p := by
     intro v hv hne
     rcases List.mem_cons.mp hv with rfl | hv

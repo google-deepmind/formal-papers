@@ -18,7 +18,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGra
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.StarBranch.ExtendedTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.StarBranch.HostCycleData
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.TriangleLinkFromTracks
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackParity
 import Mathlib.Logic.Equiv.Fin.Rotate
 import Mathlib.Tactic.TypeStar
@@ -99,7 +98,7 @@ theorem vertexCanBeLinkedOntoTriangle_apex {v : V} {w : Fin n} {b : Fin 3 → Fi
 /-- The apex vertices are edges of `H` at `w`, so they lie in the appearance. -/
 private theorem apex_mem_star {v : V} {w : Fin n} {b : Fin 3 → Fin n} {S : Fin 3 → List (Fin n)}
     {Rg E : Fin 3 → Set V} {T : Fin 3 → List V} (hL : StarTrackLink G φ v w b S Rg E T)
-    (i : Fin 3) : apex hL i ∈ edgeImage φ (incidentEdges H w) := by
+    (i : Fin 3) : apex hL i ∈ edgeImage φ (H.incidenceSet w) := by
   refine ⟨firstTrackEdge (S i) (hL.len i),
     firstTrackEdge_mem (hL.track i).1 (hL.len i), ⟨?_, ?_⟩, rfl⟩
   · exact firstTrackEdge_mem (hL.track i).1 (hL.len i)
@@ -187,7 +186,7 @@ private theorem link_of_tracks (t : Fin 3) {v : V} {w : Fin n} {b : Fin 3 → Fi
         exact hQcross u' hu' u hu
     · rw [hTn j hjt]
       exact trackRung_isPathList φ (S j) (hS j).1 (by
-        have := hlen j; simp only [trackLength]; omega)
+        have := hlen j; simp only [pathLength]; omega)
   · -- `head`
     intro j
     by_cases hjt : j = t
@@ -350,7 +349,7 @@ private theorem singleton_link_of_extension {V : Type*} {G : SimpleGraph V} {m n
     · exact hnbrmain 1 (by decide) (by rw [hb1, herq]; exact Sym2.mem_mk_right _ _)
     · exact absurd rfl hj
   have hnbrt : ∃ u ∈ Q, G.Adj (φ ⟨er, her⟩ : V) u := ⟨p₂,
-      hQ₀sub p₂ (mem_of_getLast?_eq_some (StarBranchContext.isPathFrom_ends h).2.2), hpr.symm⟩
+      hQ₀sub p₂ (List.mem_of_mem_getLast? (StarBranchContext.isPathFrom_ends h).2.2), hpr.symm⟩
   obtain ⟨Rg, E, T, hL⟩ :=
     link_of_tracks (φ := φ) 2 hS hlen hmeet hQ hQdisj hQcross hQout hnbr hnbrt
   -- the apex of the third sector is never adjacent to `r`
@@ -472,13 +471,13 @@ private theorem singleton_link_of_three_tracks {V : Type*} {G : SimpleGraph V} {
       ∀ yy ∈ trackRung φ (S j) (hS j).1, u ≠ yy ∧ ¬ G.Adj u yy := by
     intro u hu j hj yy hyy
     obtain ⟨e, he, heS, rfl⟩ := (mem_trackRung_iff φ (hS j).1).mp hyy
-    have hyK : (φ ⟨e, he⟩ : V) ∈ K := (φ ⟨e, he⟩).2
+    have hyK : (φ ⟨e, he⟩ : V) ∈ K := (φ ⟨e, he⟩).property
     rcases hQmem u hu with hP | ⟨x', hx', hx'A, rfl⟩
     · refine ⟨fun hh => mem_P_not_mem_K h hP (hh ▸ hyK), fun hadj => ?_⟩
       rcases edges_of_disjoint h (star_disjoint_branch h hcq) u hP _ hyK hadj with hh | hh
-      · have hstar : (φ ⟨e, he⟩ : V) ∈ edgeImage φ (incidentEdges H c) := by
+      · have hstar : (φ ⟨e, he⟩ : V) ∈ edgeImage φ (H.incidenceSet c) := by
           rw [← StarBranchContext.star_eq h c]; exact hh.2
-        have hce : e ∈ incidentEdges H c := (image_mem_iff (φ := φ) he).mp hstar
+        have hce : e ∈ H.incidenceSet c := (image_mem_iff (φ := φ) he).mp hstar
         exact hcSj j hj (hends j e heS c hce.2)
       · have hun := hunique _ hh.2 (hh.1 ▸ hadj)
         have heer : e = er := congrArg Subtype.val (φ.injective (Subtype.ext hun))
@@ -546,9 +545,9 @@ private theorem singleton_link_core
       (show i < i + 1 by omega) hi
   -- where the vertices of the first two tracks live
   have hsub0' : ∀ z ∈ S 0, z ∈ D ∨ z ∈ q := fun z hz =>
-    (hsub0 z hz).imp id (fun hh => mem_of_mem_trackSlice hh)
+    (hsub0 z hz).imp id (fun hh => mem_of_mem_slice hh)
   have hsub1' : ∀ z ∈ S 1, z ∈ D ∨ z ∈ q := fun z hz =>
-    (hsub1 z hz).imp id (fun hh => mem_of_mem_trackSlice hh)
+    (hsub1 z hz).imp id (fun hh => mem_of_mem_slice hh)
   have hDq' : ∀ (j : Fin 3), j ≠ 2 → ∀ z ∈ S j, z ∈ D ∨ z ∈ q := by
     intro j hj
     fin_cases j
@@ -569,7 +568,7 @@ private theorem singleton_link_core
         omega
       · exact hv2S0 (by rw [← e]; exact hc)
     · obtain ⟨t, ht, -, hti, htv⟩ :=
-        (mem_trackSlice_iff (show i < q.length by omega) (show 0 ≤ i by omega)).mp hh
+        (mem_slice_iff _ (show 0 ≤ i by omega) (show i < q.length by omega)).mp hh
       have : t = i + 1 := hqe.nodup.getElem_inj_iff.mp (by rw [htv])
       omega
   have hqiS1 : (q[i]'(by omega)) ∉ S 1 := by
@@ -580,8 +579,8 @@ private theorem singleton_link_core
       · have : i = q.length - 1 := hqe.nodup.getElem_inj_iff.mp (by rw [e, hql])
         omega
     · obtain ⟨t, ht, hti, -, htv⟩ :=
-        (mem_trackSlice_iff (show q.length - 1 < q.length by omega)
-          (show i + 1 ≤ q.length - 1 by omega)).mp hh
+        (mem_slice_iff _ (show i + 1 ≤ q.length - 1 by omega) (show q.length - 1 < q.length by
+            omega)).mp hh
       have : t = i := hqe.nodup.getElem_inj_iff.mp (by rw [htv])
       omega
   have hends : ∀ (j : Fin 3) (e : Sym2 (Fin n)), e ∈ trackEdges (S j) → ∀ z ∈ e, z ∈ S j := by
@@ -672,14 +671,14 @@ private theorem separated_link_of_extension {V : Type*} {G : SimpleGraph V} {m n
       ∀ yy ∈ trackRung φ (S jj) (hS jj).1, u ≠ yy ∧ ¬ G.Adj u yy := by
     intro u hu jj hjj yy hyy
     obtain ⟨e, he, heS, rfl⟩ := (mem_trackRung_iff φ (hS jj).1).mp hyy
-    have hyK : (φ ⟨e, he⟩ : V) ∈ K := (φ ⟨e, he⟩).2
+    have hyK : (φ ⟨e, he⟩ : V) ∈ K := (φ ⟨e, he⟩).property
     rcases hQmem u hu with hP | ⟨x', hx', hx'A, rfl⟩
     · refine ⟨fun hh => mem_P_not_mem_K h (hQ₀P u hP) (hh ▸ hyK), fun hadj => ?_⟩
       rcases edges_of_disjoint h (star_disjoint_branch h hcq) u (hQ₀P u hP) _ hyK hadj
         with hh | hh
-      · have hstar : (φ ⟨e, he⟩ : V) ∈ edgeImage φ (incidentEdges H c) := by
+      · have hstar : (φ ⟨e, he⟩ : V) ∈ edgeImage φ (H.incidenceSet c) := by
           rw [← StarBranchContext.star_eq h c]; exact hh.2
-        have hce : e ∈ incidentEdges H c := (image_mem_iff (φ := φ) he).mp hstar
+        have hce : e ∈ H.incidenceSet c := (image_mem_iff (φ := φ) he).mp hstar
         exact hcSj jj hjj (hends jj e heS c hce.2)
       · exact hp₂out (hh.1 ▸ hP)
     · constructor
@@ -723,7 +722,7 @@ private theorem separated_link_of_extension {V : Type*} {G : SimpleGraph V} {m n
     · exact hnbr1
     · exact absurd rfl hjj
   have hnbrt : ∃ u ∈ Q, G.Adj p₂ u :=
-    ⟨_, hQ₀sub _ (mem_of_getLast?_eq_some hQ₀.2.2), hendadj.symm⟩
+    ⟨_, hQ₀sub _ (List.mem_of_mem_getLast? hQ₀.2.2), hendadj.symm⟩
   obtain ⟨Rg, E, T, hL⟩ :=
     link_of_tracks (φ := φ) 2 hS hlen hmeet hQ hQdisj hQcross hQout hnbr hnbrt
   exact ⟨_, bb, S, Rg, E, T, hL, hwq⟩
@@ -786,9 +785,9 @@ private theorem separated_link_core
     exists_extended_tracks hD hqe hk0 hklt hkw hDq hSm hSm2 hSmD hSmq
       (show i + 1 < j from hij) (show j < q.length by omega)
   have hsub0' : ∀ z ∈ S 0, z ∈ D ∨ z ∈ q := fun z hz =>
-    (hsub0 z hz).imp id (fun hh => mem_of_mem_trackSlice hh)
+    (hsub0 z hz).imp id (fun hh => mem_of_mem_slice hh)
   have hsub1' : ∀ z ∈ S 1, z ∈ D ∨ z ∈ q := fun z hz =>
-    (hsub1 z hz).imp id (fun hh => mem_of_mem_trackSlice hh)
+    (hsub1 z hz).imp id (fun hh => mem_of_mem_slice hh)
   have hDq' : ∀ (jj : Fin 3), jj ≠ 2 → ∀ z ∈ S jj, z ∈ D ∨ z ∈ q := by
     intro jj hjj
     fin_cases jj
@@ -1176,7 +1175,7 @@ theorem last_not_adj_apex (h : StarBranchContext G m J n H K φ N F P p₁ p₂ 
     (hw : w ∉ q) (i : Fin 3) : ¬ G.Adj p₂ (apex hL i) := by
   intro hadj
   obtain ⟨e, he, hew, hxe⟩ := apex_mem_star hL i
-  have hK : apex hL i ∈ K := by rw [hxe]; exact (φ ⟨e, he⟩).2
+  have hK : apex hL i ∈ K := by rw [hxe]; exact (φ ⟨e, he⟩).property
   have hmem : apex hL i ∈ edgeImage φ (trackEdges q) := StarBranchContext.last_adj_mem h hK hadj
   rw [hxe] at hmem
   have heq : e ∈ trackEdges q := (image_mem_iff (φ := φ) he).mp hmem

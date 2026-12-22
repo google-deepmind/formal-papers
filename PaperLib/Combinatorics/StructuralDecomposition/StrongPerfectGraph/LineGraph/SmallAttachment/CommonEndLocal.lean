@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.RungBranch
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.WindowEdgeStructure
@@ -23,7 +24,7 @@ lies on that branch, and the set is local for the second reason.
 
 ## Main results
 
-* `localForLineGraph_of_subset_incidentEdges`: a set of edges at one vertex is local
+* `localForLineGraph_of_subset_incidenceSet`: a set of edges at one vertex is local
 
 ## References
 
@@ -38,10 +39,10 @@ namespace PaperLib.PerfectGraph
 variable {W : Type*}
 
 /-- In a subdivision of a 3-connected graph, a set of edges that all meet one vertex is local. -/
-theorem localForLineGraph_of_subset_incidentEdges [Finite W] {m : ℕ} {J : SimpleGraph (Fin m)} {H :
+theorem localForLineGraph_of_subset_incidenceSet [Finite W] {m : ℕ} {J : SimpleGraph (Fin m)} {H :
     SimpleGraph W}
     (hJ : IsKConnected J 3) (hsub : IsSubdivision J H)
-    {X : Set (Sym2 W)} {w : W} (hX : X ⊆ incidentEdges H w) :
+    {X : Set (Sym2 W)} {w : W} (hX : X ⊆ H.incidenceSet w) :
     LocalForLineGraph H X := by
   classical
   obtain ⟨ι, T, hι, htrack, hlen, hrev, hdisj, hnew, hcover, hedges⟩ := hsub
@@ -59,10 +60,10 @@ theorem localForLineGraph_of_subset_incidentEdges [Finite W] {m : ℕ} {J : Simp
         exact hnew u v huv z hz (hbrange hzb)
       · exact hrange ⟨u, rfl⟩
       · exact hrange ⟨v, rfl⟩
-    obtain ⟨j, hj, hjw⟩ := (mem_trackInterior_iff (T u v) w).mp hwint
+    obtain ⟨j, hj, hjw⟩ := (mem_interior_iff_exists_getElem_succ (T u v) w).mp hwint
     refine Or.inr ⟨T u v, hbranch, ?_⟩
-    have hsub' : incidentEdges H ((T u v)[j + 1]'(by omega)) ⊆ trackEdges (T u v) :=
-      incidentEdges_internal_subset hbranch (by omega) (by omega)
+    have hsub' : H.incidenceSet ((T u v)[j + 1]'(by omega)) ⊆ trackEdges (T u v) :=
+      incidenceSet_internal_subset hbranch (by omega) (by omega)
     rw [hjw] at hsub'
     exact hX.trans hsub'
 

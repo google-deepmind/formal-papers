@@ -148,8 +148,8 @@ theorem adjacent_complete_contradiction [Finite V] (hG : InF7 G) (s : FirstMissB
   have he₁ := hG.isBerge.even_of_isHoleList_compl hD₁
   have he₂ := hG.isBerge.even_of_isHoleList_compl hD₂
   rw [Nat.even_iff] at he₁ he₂
-  simp only [holeLength, List.length_cons, List.length_append, List.length_nil] at he₁
-  simp only [holeLength, FirstMissBlocks.antiPrefix, List.length_cons, List.length_append,
+  simp only [List.length_cons, List.length_append, List.length_nil] at he₁
+  simp only [FirstMissBlocks.antiPrefix, List.length_cons, List.length_append,
     List.length_take, ht0] at he₂
   have := s.one_lt_length_qY
   omega

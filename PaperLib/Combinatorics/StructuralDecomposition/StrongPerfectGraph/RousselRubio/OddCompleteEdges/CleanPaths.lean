@@ -23,7 +23,6 @@ is three.
 
 ## Main results
 
-* `no_completeEdge_of_clean`: no complete edge
 * `even_of_clean_path`: the path is even
 * `pathLength_eq_three_of_odd_clean`: an odd one has length three
 
@@ -42,34 +41,21 @@ open PaperLib.SimpleGraph (IsBerge)
 variable {V : Type*}
 variable {G : SimpleGraph V} {A : Set V} {P : List V} {u v : V}
 
-/-- A path of length at least two with no `A`-complete internal vertex has no `A`-complete edge. -/
-theorem no_completeEdge_of_clean (hP : IsPathFrom G P u v) (hlen : 2 ≤ pathLength P)
-    (hclean : ∀ w ∈ interior P, ¬ VertexComplete G w A) :
-    ¬ ∃ x ∈ P, ∃ y ∈ P, EdgeComplete G A x y := by
-  classical
-  have hn : ¬ G.Adj u v := by
-    have hh := path_ends_not_adj hP.isPathList (by dsimp only [pathLength] at hlen; omega)
-    rw [getElem_zero_of_head? hP.head?_eq (by dsimp only [pathLength] at hlen; omega),
-      getElem_last_of_getLast? hP.getLast?_eq (by dsimp only [pathLength] at hlen; omega)] at hh
-    exact hh
-  have honly : ∀ w ∈ P, VertexComplete G w A → w = u ∨ w = v := by
-    intro w hw hc
-    by_cases hwu : w = u
-    · exact Or.inl hwu
-    by_cases hwv : w = v
-    · exact Or.inr hwv
-    exact (hclean w ((mem_interior_iff_of_pathFrom hP).mpr
-      ⟨hw, hwu, hwv⟩) hc).elim
-  rintro ⟨x, hx, y, hy, ha, hxA, hyA⟩
-  rcases honly x hx hxA with hx | hx <;> rcases honly y hy hyA with hy | hy
-  · rw [hx, hy] at ha
-    exact G.irrefl ha
-  · rw [hx, hy] at ha
-    exact hn ha
-  · rw [hx, hy] at ha
-    exact hn ha.symm
-  · rw [hx, hy] at ha
-    exact G.irrefl ha
+/-- An edge of a path of length at least two has an internal end. Thus it cannot be
+complete to `F` when every internal vertex fails to be complete to `F`. -/
+theorem no_completeEdge_of_clean {G : SimpleGraph V} {p : List V} {a b : V} {F : Set V}
+    (hp : IsPathFrom G p a b) (hlen : 2 ≤ pathLength p)
+    (hinterior : ∀ w ∈ interior p, ¬ VertexComplete G w F) :
+    ¬ ∃ u ∈ p, ∃ v ∈ p, EdgeComplete G F u v := by
+  rintro ⟨u, hu, v, hv, hadj, huc, hvc⟩
+  obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hu
+  obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hv
+  have hc := (hp.1.adj_iff hi hj).mp hadj
+  have hl := length_eq_pathLength_add_one hp.1
+  have hmid : (1 ≤ i ∧ i + 2 ≤ p.length) ∨ (1 ≤ j ∧ j + 2 ≤ p.length) := by omega
+  rcases hmid with h | h
+  · exact hinterior _ (getElem_mem_interior hp.1 hi h.1 h.2) huc
+  · exact hinterior _ (getElem_mem_interior hp.1 hj h.1 h.2) hvc
 
 /-- Let `G` be Berge and `A` anticonnected. Let `P` be a path off `A` of length at least two, with
 `A`-complete ends and no `A`-complete internal vertex. If some `A`-complete vertex has no neighbour

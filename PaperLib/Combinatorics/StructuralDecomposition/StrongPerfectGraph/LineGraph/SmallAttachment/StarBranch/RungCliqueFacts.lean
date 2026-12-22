@@ -9,6 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.StarBranch.StarBranchContext
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.RungEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.ThreeTracksPrism
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchEnds
@@ -57,20 +59,20 @@ theorem orient_incident (hcq : c ∈ q) :
       trackEdges Q = trackEdges q ∧ b ∈ branchVertices H := by
   have h2 := branch_two_le_length h
   have hfrom := branch_from_ends h.branch h2
-  have hcint : c ∉ trackInterior q := fun hi => h.branch.2.1 c hi h.star
+  have hcint : c ∉ interior q := fun hi => h.branch.2.1 c hi h.star
   rcases mem_ends_of_mem hfrom.2.1 hfrom.2.2 hcq hcint with hc | hc
   · have hfc : IsTrackFrom H q c q[q.length - 1] := by rw [hc]; exact hfrom
     have hb := branchEnds_mem_branchVertices J h.ready.isKConnected H
-      h.ready.isSubdivision q c _ h.branch hfc (by simp only [trackLength]; omega)
+      h.ready.isSubdivision q c _ h.branch hfc (by simp only [pathLength]; omega)
     exact ⟨_, q, h.branch, hfc, rfl, hb.2⟩
   · have hfc : IsTrackFrom H q.reverse c q[0] := by
-      refine ⟨isBranch_list_reverse h.branch |>.1, ?_, ?_⟩
+      refine ⟨IsBranch.reverse h.branch |>.1, ?_, ?_⟩
       · rw [List.head?_reverse, hc]; exact hfrom.2.2
       · rw [List.getLast?_reverse]; exact hfrom.2.1
     have hb := branchEnds_mem_branchVertices J h.ready.isKConnected H
-      h.ready.isSubdivision q.reverse c _ (isBranch_list_reverse h.branch)
-      hfc (by simp only [trackLength, List.length_reverse]; omega)
-    exact ⟨_, q.reverse, isBranch_list_reverse h.branch, hfc,
+      h.ready.isSubdivision q.reverse c _ (IsBranch.reverse h.branch)
+      hfc (by simp only [pathLength, List.length_reverse]; omega)
+    exact ⟨_, q.reverse, IsBranch.reverse h.branch, hfc,
       trackEdges_reverse q, hb.2⟩
 
 /-- The first and last edges of a track give the two singleton star intersections. -/
@@ -113,10 +115,10 @@ omit h in
 private theorem internal_of_two_edges {Q : List (Fin n)} (hnd : Q.Nodup)
     {e f : Sym2 (Fin n)} (he : e ∈ trackEdges Q) (hf : f ∈ trackEdges Q)
     (hef : e ≠ f) {d : Fin n} (hde : d ∈ e) (hdf : d ∈ f) :
-    d ∈ trackInterior Q := by
+    d ∈ interior Q := by
   obtain ⟨i, hi, rfl⟩ := he
   obtain ⟨j, hj, rfl⟩ := hf
-  rw [mem_trackInterior_iff]
+  rw [mem_interior_iff_exists_getElem_succ]
   rcases Sym2.mem_iff.mp hde with h1 | h1 <;> rcases Sym2.mem_iff.mp hdf with h2 | h2
   · have hij : i = j := hnd.getElem_inj_iff.mp (h1.symm.trans h2)
     subst j
@@ -134,7 +136,7 @@ private theorem internal_of_two_edges {Q : List (Fin n)} (hnd : Q.Nodup)
 of `q`. -/
 theorem adjacent_pair_star {a b : V}
     (ha : a ∈ edgeImage φ (trackEdges q)) (hb : b ∈ edgeImage φ (trackEdges q))
-    (hab : G.Adj a b) : ∃ d ∈ trackInterior q, N d = {a, b} := by
+    (hab : G.Adj a b) : ∃ d ∈ interior q, N d = {a, b} := by
   obtain ⟨e, he, heq, rfl⟩ := ha
   obtain ⟨f, hf, hfq, rfl⟩ := hb
   have hL : H.lineGraph.Adj ⟨e, he⟩ ⟨f, hf⟩ := φ.map_rel_iff.mp hab
@@ -142,14 +144,14 @@ theorem adjacent_pair_star {a b : V}
   have hef : e ≠ f := fun hh => hne (Subtype.ext hh)
   have hdint := internal_of_two_edges h.branch.1.2.1 heq hfq hef hde hdf
   refine ⟨d, hdint, ?_⟩
-  have hinc : incidentEdges H d = {e, f} := by
+  have hinc : H.incidenceSet d = {e, f} := by
     apply Set.Subset.antisymm
     · intro g hg
       by_contra hg'
       have hge : g ≠ e := fun hh => hg' (Or.inl hh)
       have hgf : g ≠ f := fun hh => hg' (Or.inr hh)
       apply h.branch.2.1 d hdint
-      have hsub : ({e, f, g} : Set (Sym2 (Fin n))) ⊆ incidentEdges H d := by
+      have hsub : ({e, f, g} : Set (Sym2 (Fin n))) ⊆ H.incidenceSet d := by
         rintro t (rfl | rfl | rfl)
         · exact ⟨he, hde⟩
         · exact ⟨hf, hdf⟩
@@ -157,7 +159,7 @@ theorem adjacent_pair_star {a b : V}
       have hcard : ({e, f, g} : Set (Sym2 (Fin n))).ncard = 3 :=
         Set.ncard_eq_three.mpr ⟨e, f, g, hef, hge.symm, hgf.symm, rfl⟩
       have hle := Set.ncard_le_ncard hsub
-      rw [hcard, incidentEdges_ncard] at hle
+      rw [hcard, incidenceSet_ncard] at hle
       exact mem_branchVertices_iff.mpr hle
     · rintro g (rfl | rfl)
       · exact ⟨he, hde⟩
@@ -173,7 +175,7 @@ theorem adjacent_pair_star {a b : V}
     · exact ⟨f, hf, Or.inr rfl, rfl⟩
 
 /-- An internal vertex of this branch cannot share another branch with a vertex outside it. -/
-theorem no_common_branch (hcq : c ∉ q) {d : Fin n} (hd : d ∈ trackInterior q) :
+theorem no_common_branch (hcq : c ∉ q) {d : Fin n} (hd : d ∈ interior q) :
     ¬ ∃ Q : List (Fin n), IsBranch H Q ∧ c ∈ Q ∧ d ∈ Q := by
   obtain ⟨ι, T, hι, htrack, hlen, hrev, hdisj, hnew, hcover, hedges⟩ := h.ready.isSubdivision
   have hdeg := three_le_degree_of_three_connected J h.ready.isKConnected
@@ -194,7 +196,7 @@ theorem no_common_branch (hcq : c ∉ q) {d : Fin n} (hd : d ∈ trackInterior q
     · exact hh ▸ hmem.2
   have hdT : d ∈ T u v := hvertices q (T u v) h2 hqT.subset d
     (by exact List.mem_of_mem_tail (List.mem_of_mem_dropLast hd))
-  have hdTint : d ∈ trackInterior (T u v) := by
+  have hdTint : d ∈ interior (T u v) := by
     by_contra hni
     rcases mem_ends_of_mem (htrack u v huv).2.1
       (htrack u v huv).2.2 hdT hni with hh | hh
@@ -247,7 +249,7 @@ theorem no_outside_triangle {a r s : V} (haK : a ∈ K)
     h.ready.isBipartite he hf hg hef heg hefm hegm hfgm
   have hdint := internal_of_two_edges h.branch.1.2.1 hfq hgq hfg hdf hdg
   apply h.branch.2.1 d hdint
-  have hsub : ({e, f, g} : Set (Sym2 (Fin n))) ⊆ incidentEdges H d := by
+  have hsub : ({e, f, g} : Set (Sym2 (Fin n))) ⊆ H.incidenceSet d := by
     rintro t (rfl | rfl | rfl)
     · exact ⟨he, hde⟩
     · exact ⟨hf, hdf⟩
@@ -255,7 +257,7 @@ theorem no_outside_triangle {a r s : V} (haK : a ∈ K)
   have hcard : ({e, f, g} : Set (Sym2 (Fin n))).ncard = 3 :=
     Set.ncard_eq_three.mpr ⟨e, f, g, hef, heg, hfg, rfl⟩
   have hle := Set.ncard_le_ncard hsub
-  rw [hcard, incidentEdges_ncard] at hle
+  rw [hcard, incidenceSet_ncard] at hle
   exact mem_branchVertices_iff.mpr hle
 
 end PaperLib.PerfectGraph

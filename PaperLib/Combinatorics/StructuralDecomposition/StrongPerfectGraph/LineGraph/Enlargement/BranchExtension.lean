@@ -8,8 +8,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Berge
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Enlargement.AddedEdge
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Enlargement.Colouring
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Enlargement.Connectivity
@@ -21,12 +21,9 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGra
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.RungBranch
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.SixVertices
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.TwoOddTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.MinDegreeThree
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackParity
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -110,8 +107,8 @@ theorem ne_and_not_adj_of_no_common_branch [Finite U] [Finite W]
         exact List.mem_of_mem_head? (htrack u v huv).2.1
     · apply hnb
       refine ⟨T u v, hbranch u v huv, ?_, ?_⟩
-      · exact mem_track_of_mem_trackInterior hc
-      · exact mem_track_of_mem_trackInterior hc
+      · exact interior_subset hc
+      · exact interior_subset hc
   refine ⟨hc₁ne, ?_⟩
   intro hc₁c₂
   have hedge : s(c₁, c₂) ∈ H.edgeSet :=
@@ -205,7 +202,7 @@ theorem isBipartite_of_branchExtension [Finite V] [Finite U]
         hsub.2
   exact bipartite_of_parity hext
       col
-    (even_trackLength_iff_of_branchExtension
+    (even_pathLength_iff_of_branchExtension
       hG hext hc.2 hr hrlen psi col)
 
 /-- A proper enlargement of a 3-connected graph cannot itself be `K₄`. -/
@@ -271,15 +268,15 @@ private theorem six_le_card_of_bipartite_k4_subdivision [Fintype W]
   by_contra hcard
   have hcardLe : Fintype.card W ≤ 5 := by omega
   have noTwoInteriors : ∀ (u v a b : Fin 4), u ≠ v → a ≠ b →
-      s(u, v) ≠ s(a, b) → trackInterior (T u v) ≠ [] →
-        trackInterior (T a b) ≠ [] → False := by
+      s(u, v) ≠ s(a, b) → interior (T u v) ≠ [] →
+        interior (T a b) ≠ [] → False := by
     intro u v a b huv hab hpairs huvi habi
     obtain ⟨w, hw⟩ := exists_mem_of_ne_nil huvi
     obtain ⟨z, hz⟩ := exists_mem_of_ne_nil habi
     have hwnew : w ∉ Set.range ι := hnew u v (htop u v huv) w hw
     have hznew : z ∉ Set.range ι := hnew a b (htop a b hab) z hz
     have hzT : z ∈ T a b :=
-      mem_track_of_mem_trackInterior hz
+      interior_subset hz
     have hwz : w ≠ z := by
       intro hwzeq
       exact hdisj u v a b (htop u v huv) (htop a b hab) hpairs w hw (hwzeq ▸ hzT)
@@ -294,23 +291,23 @@ private theorem six_le_card_of_bipartite_k4_subdivision [Fintype W]
     rw [hsetCard, Set.ncard_univ, Nat.card_eq_fintype_card] at hle
     omega
   have emptyOther : ∀ (u v a b : Fin 4), u ≠ v → a ≠ b →
-      s(u, v) ≠ s(a, b) → trackInterior (T u v) ≠ [] →
-        trackInterior (T a b) = [] := by
+      s(u, v) ≠ s(a, b) → interior (T u v) ≠ [] →
+        interior (T a b) = [] := by
     intro u v a b huv hab hpairs hint
     apply list_eq_nil_of_not_ne_nil
     intro hint'
     exact noTwoInteriors u v a b huv hab hpairs hint hint'
-  have directAdj : ∀ (u v : Fin 4), u ≠ v → trackInterior (T u v) = [] →
+  have directAdj : ∀ (u v : Fin 4), u ≠ v → interior (T u v) = [] →
       H.Adj (ι u) (ι v) := by
     intro u v huv hinter
     have ht := htrack u v (htop u v huv)
     have htwo : 2 ≤ (T u v).length := by
       have := hlen u v (htop u v huv)
-      simp only [trackLength] at this
+      simp only [pathLength] at this
       omega
-    have hinterLen : (trackInterior (T u v)).length = 0 := by simp [hinter]
+    have hinterLen : (interior (T u v)).length = 0 := by simp [hinter]
     have hlenTwo : (T u v).length = 2 := by
-      simp only [trackInterior, List.length_dropLast, List.length_tail] at hinterLen
+      simp only [interior, List.length_dropLast, List.length_tail] at hinterLen
       omega
     have hadj := ht.1.2.2 0 (by omega)
     have hfirst : (T u v)[0]'(by omega) = ι u :=
@@ -325,7 +322,7 @@ private theorem six_le_card_of_bipartite_k4_subdivision [Fintype W]
     intro a b c hab hbc hca
     exact finTwo_not_three_pairwise (color (ι a)) (color (ι b)) (color (ι c))
       ⟨hcolor hab, hcolor hbc, hcolor hca⟩
-  by_cases h01 : trackInterior (T 0 1) ≠ []
+  by_cases h01 : interior (T 0 1) ≠ []
   · have h02 := emptyOther 0 1 0 2 (by decide) (by decide) (by decide) h01
     have h23 := emptyOther 0 1 2 3 (by decide) (by decide) (by decide) h01
     have h30 := emptyOther 0 1 3 0 (by decide) (by decide) (by decide) h01
@@ -334,7 +331,7 @@ private theorem six_le_card_of_bipartite_k4_subdivision [Fintype W]
       (directAdj 2 3 (by decide) h23)
       (directAdj 3 0 (by decide) h30)
   · have he01 := list_eq_nil_of_not_ne_nil _ h01
-    by_cases h02 : trackInterior (T 0 2) ≠ []
+    by_cases h02 : interior (T 0 2) ≠ []
     · have h13 := emptyOther 0 2 1 3 (by decide) (by decide) (by decide) h02
       have h30 := emptyOther 0 2 3 0 (by decide) (by decide) (by decide) h02
       exact noTriangle 0 1 3
@@ -342,7 +339,7 @@ private theorem six_le_card_of_bipartite_k4_subdivision [Fintype W]
         (directAdj 1 3 (by decide) h13)
         (directAdj 3 0 (by decide) h30)
     · have he02 := list_eq_nil_of_not_ne_nil _ h02
-      by_cases h12 : trackInterior (T 1 2) ≠ []
+      by_cases h12 : interior (T 1 2) ≠ []
       · have h13 := emptyOther 1 2 1 3 (by decide) (by decide) (by decide) h12
         have h30 := emptyOther 1 2 3 0 (by decide) (by decide) (by decide) h12
         exact noTriangle 0 1 3
@@ -355,7 +352,7 @@ private theorem six_le_card_of_bipartite_k4_subdivision [Fintype W]
           (directAdj 1 2 (by decide) he12)
           (directAdj 2 0 (by decide) (by
             rw [hrev 0 2 (htop 0 2 (by decide))]
-            simpa [trackInterior_reverse]
+            simpa [interior_reverse]
               using he02))
 
 /-- **Deleting the added branch from a `K₃,₃` extension leaves a degenerate `K₄`

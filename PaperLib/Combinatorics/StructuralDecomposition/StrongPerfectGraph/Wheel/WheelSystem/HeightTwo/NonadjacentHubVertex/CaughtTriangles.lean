@@ -13,7 +13,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.C
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.FiveHole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TriangleReflection
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Two caught triangles
@@ -277,8 +276,8 @@ theorem exists_common_neighbour_second_hub_vertex [Finite V] (G : SimpleGraph V)
     (x := f) (y := x₂) (z := x₀) (w := y) (t := x₁) ?_
     hf2.symm hx20 hy0.symm hy1 hf1
     (fun h => hf0 h.symm) (fun h => hfy h.symm) h2y hx21 hx01
-  simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil,
-    List.nodup_nil, and_true, not_or, not_false_eq_true, List.not_mem_nil, or_false]
+  simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, List.nodup_nil, and_true, not_or,
+      not_false_eq_true, or_false]
   exact ⟨⟨hfne2, hfne0, hfney, hfne1⟩, ⟨hx20.ne, hx2yne, hx12ne.symm⟩,
     ⟨hy0.ne', hx01ne⟩, hy1.ne⟩
 

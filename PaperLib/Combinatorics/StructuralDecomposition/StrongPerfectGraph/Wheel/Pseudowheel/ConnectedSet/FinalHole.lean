@@ -16,7 +16,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Roussel
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.CompleteEdgeCount
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.ConnectedSet.HoleThroughSet
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The final hole
@@ -112,7 +111,7 @@ private theorem exists_first_and_least_after_complete {G : SimpleGraph V} {X Y F
         · exact absurd ⟨hwP, hwf⟩ (hnoatt_lt k hk hkpos hlt)
         · exact (mem_slice_iff P (le_of_lt hbn2) hnlt).mpr ⟨k, hk, hge, by omega, rfl⟩
     · intro w hw hwY
-      obtain ⟨k, hk, h1, h2, rfl⟩ := (mem_interior_slice_iff hP hbn2 hnlt).mp hw
+      obtain ⟨k, hk, h1, h2, rfl⟩ := (mem_interior_slice_iff _ (le_of_lt hbn2) hnlt).mp hw
       exact absurd (hbmax k hk hwY) (by omega)
     · intro _
       exact Or.inr ((mem_slice_iff P (le_of_lt hbn2) hnlt).mpr
@@ -122,7 +121,7 @@ private theorem exists_first_and_least_after_complete {G : SimpleGraph V} {X Y F
     by_contra hcon
     push Not at hcon
     refine hFuncov ⟨[p₁], isPathList_singleton G p₁, ?_, ?_, ?_, ?_⟩
-    · obtain ⟨s, t, hst⟩ := List.append_of_mem (mem_of_head?_eq_some hhead)
+    · obtain ⟨s, t, hst⟩ := List.append_of_mem (List.mem_of_mem_head? hhead)
       exact ⟨s, t, by rw [hst]; simp⟩
     · intro w hw
       obtain ⟨hwP, hwf⟩ := hw

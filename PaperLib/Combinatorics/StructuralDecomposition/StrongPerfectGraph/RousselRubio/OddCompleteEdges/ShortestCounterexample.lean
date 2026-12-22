@@ -10,7 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.PenultimateVertex.NotAdjacent
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.PenultimateVertex.AntipathNeighbour
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.OddEdgeCount.LastCompleteIndex
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.OddEdgeCount.PenultimateIndex
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.SingleVertex.OddEdgeParity
@@ -88,8 +88,8 @@ private theorem not_complete_last_and_penultimate [Finite V]
     (c : EvenEdgePathConfig G X Y z) (hlen3 : 3 ≤ c.p.length) :
     ¬ VertexComplete G c.pₙ X ∧ ¬ VertexComplete G (c.p[c.p.length - 2]'(by omega)) X := by
   classical
-  have hp₁mem : c.p₁ ∈ c.p := mem_of_head?_eq_some c.isPathFrom.head?_eq
-  have hpₙmem : c.pₙ ∈ c.p := mem_of_getLast?_eq_some c.isPathFrom.getLast?_eq
+  have hp₁mem : c.p₁ ∈ c.p := List.mem_of_mem_head? c.isPathFrom.head?_eq
+  have hpₙmem : c.pₙ ∈ c.p := List.mem_of_mem_getLast? c.isPathFrom.getLast?_eq
   have hp₁nepₙ : c.p₁ ≠ c.pₙ := isPathFrom_ends_ne c.isPathFrom (Nat.le_of_lt c.one_lt_pathLength)
   have hzX : VertexComplete G z X := fun x hx => hzXYcomp x (Or.inl hx)
   have hpₙX : ¬ VertexComplete G c.pₙ X := fun hcomplete =>
@@ -108,7 +108,7 @@ private theorem not_complete_last_and_penultimate [Finite V]
     exists_antipath_to_Y_with_interior_in_X G X Y hXYa hYne c.pₙ hpₙXY hpₙY hpₙX
   let x₁ : V := (interior q).head hqintne
   refine ⟨hpₙX, fun hcomplete => ?_⟩
-  have h174 := not_adj_penultimate_of_antipath G hG c.p c.p₁ (c.p[c.p.length - 2]'(by omega))
+  have h174 := not_adj_penultimate_first_interior G hG c.p c.p₁ (c.p[c.p.length - 2]'(by omega))
     c.pₙ c.isPathFrom.isPathList c.one_lt_pathLength c.isPathFrom.head?_eq
     c.isPathFrom.getLast?_eq hlast1 X Y c.notMem_X c.notMem_Y hYa c.vertexComplete_p₁
     c.vertexComplete_Y_iff z hzXY c.z_notMem hzXYcomp c.vertexAnticomplete_z y x₁ hyY

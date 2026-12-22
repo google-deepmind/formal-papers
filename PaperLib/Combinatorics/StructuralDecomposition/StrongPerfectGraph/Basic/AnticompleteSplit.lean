@@ -10,10 +10,8 @@ module
 
 public import PaperLib.Combinatorics.SimpleGraph.VertexCritical
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
-public import Mathlib.Order.CompletePartialOrder
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Splitting a set that is not connected
@@ -51,7 +49,7 @@ theorem exists_anticomplete_split_of_not_connectedSet
     subst A
     apply hA
     intro x y
-    exact (Set.notMem_empty x.1 x.2).elim
+    exact (Set.notMem_empty x.val x.property).elim
   obtain ⟨P, Q, hP, hQ, hPQ⟩ :=
     exists_two_isComponent K hA
   have hPne : P.Nonempty :=

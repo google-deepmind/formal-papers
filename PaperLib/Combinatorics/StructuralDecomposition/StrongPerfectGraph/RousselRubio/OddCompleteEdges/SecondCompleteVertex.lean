@@ -104,7 +104,7 @@ theorem last_complete_is_second [Finite V] (hG : InF7 G) (s : FirstMissBlocks c)
     · apply c.core.z_notMem
       have he : z = c.core.p₁ := by simpa using hz
       exact (congrArg (fun v => v ∈ c.core.p) he).mpr
-        (mem_of_head?_eq_some c.core.isPathFrom.head?_eq)
+        (List.mem_of_mem_head? c.core.isPathFrom.head?_eq)
   have hzcomp : ∀ v ∈ S, v ≠ c.core.p₁ → G.Adj z v := by
     intro v hv hne
     rcases List.mem_append.mp hv with hv | hv
@@ -121,7 +121,7 @@ theorem last_complete_is_second [Finite V] (hG : InF7 G) (s : FirstMissBlocks c)
     rcases FirstMissBlocks.antiPrefix_subset s v hvR with hx | hy
     · exact Or.inl (hjC v (Or.inl ⟨hx, hparts.2.1⟩)).symm
     · exact Or.inr (((c.core.vertexComplete_Y_iff c.core.pₙ
-        (mem_of_getLast?_eq_some c.core.isPathFrom.getLast?_eq)).mpr rfl) v hy).symm
+        (List.mem_of_mem_getLast? c.core.isPathFrom.getLast?_eq)).mpr rfl) v hy).symm
   have hj1 := complete_index_eq_one G hG.1.1 c.core.p
     c.core.p₁ c.core.pₙ s.x₁ z c.core.isPathFrom hlen (FirstMissBlocks.x₁_notMem_path s)
     c.core.z_notMem hxonly c.core.vertexAnticomplete_z S hS hSl hSP hzS hzcomp j hj hjpos hint

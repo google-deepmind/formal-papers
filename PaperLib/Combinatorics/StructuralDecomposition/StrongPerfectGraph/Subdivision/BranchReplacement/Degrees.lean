@@ -9,8 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.BranchDeletion
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.CliquesAfterAddition
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchInterior
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.Tactic.NormNum.Ineq
@@ -40,7 +40,7 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {W Z : Type*} {H : SimpleGraph W} {D : SimpleGraph Z} {q : List W} {b₁ b₂ : W}
-  {hb₁ : b₁ ∉ trackInterior q} {hb₂ : b₂ ∉ trackInterior q}
+  {hb₁ : b₁ ∉ interior q} {hb₂ : b₂ ∉ interior q}
   {rho : resVerts q → Z} {q' : List Z}
 
 /-! ### The new internal vertices have degree two -/
@@ -59,7 +59,7 @@ private theorem neighborSet_new_interior
   · exfalso
     have hmem : q'[j + 1]'(by omega) ∈ Sym2.map rho e₀ := by rw [heq]; simp
     obtain ⟨w, -, hw⟩ := Sym2.mem_map.mp hmem
-    exact hext.notMem_range _ (mem_trackInterior_getElem q' j (by omega)) ⟨w, hw⟩
+    exact hext.notMem_range _ (getElem_succ_mem_interior q' j (by omega)) ⟨w, hw⟩
   · have hmem : q'[j + 1]'(by omega) ∈ s(q'[i]'(by omega), q'[i + 1]'hi) := by
       rw [← heq]; simp
     rcases Sym2.mem_iff.mp hmem with h | h
@@ -86,8 +86,8 @@ private theorem neighborSet_new_interior
 two. -/
 theorem not_branchVertex_new_interior
     (hext : IsBranchExtension (resGraph H q) ⟨b₁, hb₁⟩ ⟨b₂, hb₂⟩ D rho q')
-    {x : Z} (hx : x ∈ trackInterior q') : x ∉ branchVertices D := by
-  obtain ⟨j, hj, rfl⟩ := (mem_trackInterior_iff q' x).mp hx
+    {x : Z} (hx : x ∈ interior q') : x ∉ branchVertices D := by
+  obtain ⟨j, hj, rfl⟩ := (mem_interior_iff_exists_getElem_succ q' x).mp hx
   intro hcon
   have hle : (D.neighborSet (q'[j + 1]'(by omega))).encard ≤ 2 := by
     refine le_trans (Set.encard_le_encard (neighborSet_new_interior hext j hj)) ?_
@@ -124,8 +124,8 @@ private theorem neighborSet_of_notMem_track
 
 /-- A vertex of `H` that is not on the deleted branch keeps all of its neighbours. -/
 private theorem neighborSet_resGraph_of_notMem
-    (hclosed : ∀ e ∈ H.edgeSet, e ∉ trackEdges q → ∀ w ∈ e, w ∉ trackInterior q)
-    {w : W} (hw : w ∉ q) (hw' : w ∉ trackInterior q) :
+    (hclosed : ∀ e ∈ H.edgeSet, e ∉ trackEdges q → ∀ w ∈ e, w ∉ interior q)
+    {w : W} (hw : w ∉ q) (hw' : w ∉ interior q) :
     Subtype.val '' ((resGraph H q).neighborSet ⟨w, hw'⟩) = H.neighborSet w := by
   ext y
   constructor
@@ -134,10 +134,10 @@ private theorem neighborSet_resGraph_of_notMem
   · intro hy
     have hyE : s(w, y) ∈ H.edgeSet := hy
     have hnot : s(w, y) ∉ trackEdges q := fun hcon =>
-      hw (mem_list_of_mem_trackEdges
+      hw (ends_mem_of_mem_trackEdges
           hcon
         (by simp))
-    have hy' : y ∉ trackInterior q := hclosed _ hyE hnot y (by simp)
+    have hy' : y ∉ interior q := hclosed _ hyE hnot y (by simp)
     exact ⟨⟨y, hy'⟩, ⟨hy, hnot⟩, rfl⟩
 
 /-- A retained vertex other than the two ends of the deleted branch does not lie on the new
@@ -156,8 +156,8 @@ theorem rho_notMem_track
 /-- **A branch-vertex away from the deleted branch stays a branch-vertex.** -/
 theorem ncard_neighborSet_of_notMem
     (hext : IsBranchExtension (resGraph H q) ⟨b₁, hb₁⟩ ⟨b₂, hb₂⟩ D rho q')
-    (hclosed : ∀ e ∈ H.edgeSet, e ∉ trackEdges q → ∀ w ∈ e, w ∉ trackInterior q)
-    {w : W} (hw : w ∉ q) (hw' : w ∉ trackInterior q) (hnq' : rho ⟨w, hw'⟩ ∉ q') :
+    (hclosed : ∀ e ∈ H.edgeSet, e ∉ trackEdges q → ∀ w ∈ e, w ∉ interior q)
+    {w : W} (hw : w ∉ q) (hw' : w ∉ interior q) (hnq' : rho ⟨w, hw'⟩ ∉ q') :
     (D.neighborSet (rho ⟨w, hw'⟩)).ncard = (H.neighborSet w).ncard := by
   rw [neighborSet_of_notMem_track hext hnq',
     Set.ncard_image_of_injective _ hext.inj,
@@ -168,8 +168,8 @@ theorem ncard_neighborSet_of_notMem
 the old branch and gains one on the new one. -/
 theorem branchVertex_end
     (hext : IsBranchExtension (resGraph H q) ⟨b₁, hb₁⟩ ⟨b₂, hb₂⟩ D rho q')
-    (hclosed : ∀ e ∈ H.edgeSet, e ∉ trackEdges q → ∀ w ∈ e, w ∉ trackInterior q)
-    {c : W} (hc : c ∉ trackInterior q) {d : W} {z : Z}
+    (hclosed : ∀ e ∈ H.edgeSet, e ∉ trackEdges q → ∀ w ∈ e, w ∉ interior q)
+    {c : W} (hc : c ∉ interior q) {d : W} {z : Z}
     (huniq : ∀ y : W, H.Adj c y → s(c, y) ∈ trackEdges q → y = d)
     (hzadj : D.Adj (rho ⟨c, hc⟩) z)
     (hznot : ∀ y₀ : resVerts q, (resGraph H q).Adj ⟨c, hc⟩ y₀ → rho y₀ ≠ z)
@@ -180,7 +180,7 @@ theorem branchVertex_end
       (resGraph H q).Adj ⟨c, hc⟩ (resEmb q c hc y) := by
     intro y hy hyd
     have hnot : s(c, y) ∉ trackEdges q := fun hcon => hyd (huniq y hy hcon)
-    have hy' : y ∉ trackInterior q := hclosed _ hy hnot y (by simp)
+    have hy' : y ∉ interior q := hclosed _ hy hnot y (by simp)
     rw [resEmb_of_notMem q c hc hy']
     exact ⟨hy, hnot⟩
   set f : W → Z := fun y => if y = d then z else rho (resEmb q c hc y) with hf

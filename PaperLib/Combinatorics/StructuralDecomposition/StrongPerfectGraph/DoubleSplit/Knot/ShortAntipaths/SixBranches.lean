@@ -10,14 +10,13 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.AttachmentOutcome
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.ShortAntipaths.ShortBranch
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.ShortAntipaths.Neighbourhoods
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.TwoOddTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.EdgeBranch
 import Mathlib.Tactic.Lemma
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The six branches of a knot appearance
@@ -44,7 +43,8 @@ public section
 namespace PaperLib.PerfectGraph
 
 /-- A track with two distinct ends has at least two vertices. -/
-private theorem two_le_length_of_ends_ne {W : Type*} {H : SimpleGraph W} {q : List W} {u v : W}
+private theorem two_le_length_of_isTrackFrom_ne {W : Type*} {H : SimpleGraph W} {q : List W} {u
+    v : W}
     (h : IsTrackFrom H q u v) (huv : u ≠ v) : 2 ≤ q.length := by
   by_contra hc
   have h0 : 0 < q.length := by
@@ -269,11 +269,11 @@ private lemma branch_support_eq_singleton {V : Type*} {n : ℕ}
     rcases hmatch with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩; exacts [Or.inl ⟨rfl, rfl⟩, Or.inr ⟨rfl, rfl⟩]
   have heq := trackEdges_eq_of_same_ends hι htrack hlenT hrev hdisjint hnew hcover hedges
     (three_le_degree_of_three_connected (⊤ : SimpleGraph (Fin 4)) k4_three_connected)
-    hq (two_le_length_of_ends_ne hqt hdne) hqt (isBranch_pair huv hu hv)
-    (two_le_length_of_ends_ne (isTrackFrom_pair_of_adj huv) huv.ne)
-    (isTrackFrom_pair_of_adj huv) hd₁ hd₂ hmatch'
+    hq (two_le_length_of_isTrackFrom_ne hqt hdne) hqt (isBranch_pair huv hu hv)
+    (two_le_length_of_isTrackFrom_ne (isTrackFrom_pair huv) huv.ne)
+    (isTrackFrom_pair huv) hd₁ hd₂ hmatch'
   obtain ⟨he, hval⟩ := hw
-  rw [hRset, heq, trackEdges_two_vertex_list]
+  rw [hRset, heq, trackEdges_pair]
   ext v'
   constructor
   · rintro ⟨e, he', hmem, rfl⟩
@@ -300,7 +300,8 @@ private lemma branch_support_eq_of_same_ends {V : Type*} {n : ℕ}
   have hune : u ≠ v := by rcases hmatch with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩; exacts [hdne, hdne.symm]
   have heq := trackEdges_eq_of_same_ends hι htrack hlenT hrev hdisjint hnew hcover hedges
     (three_le_degree_of_three_connected (⊤ : SimpleGraph (Fin 4)) k4_three_connected)
-    hq (two_le_length_of_ends_ne hqt hdne) hqt hba (two_le_length_of_ends_ne hta hune) hta
+    hq (two_le_length_of_isTrackFrom_ne hqt hdne) hqt hba (two_le_length_of_isTrackFrom_ne hta
+        hune) hta
     hd₁ hd₂ hmatch'
   rw [hRset, heq, hPl]
 

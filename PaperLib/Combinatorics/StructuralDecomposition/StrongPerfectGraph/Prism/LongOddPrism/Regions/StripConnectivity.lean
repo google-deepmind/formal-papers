@@ -9,10 +9,10 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Connectivity facts for strips
@@ -41,33 +41,7 @@ variable {V : Type*} {G : SimpleGraph V}
 theorem connectedSet_singleton (G : SimpleGraph V) (v : V) :
     ConnectedSet G ({v} : Set V) := by
   intro a b
-  exact (Subtype.ext (a.2.trans b.2.symm) ▸ SimpleGraph.Reachable.refl a)
-
-/-- The vertex set of a path is connected. -/
-theorem connectedSet_vertices_of_isPathList :
-    ∀ p : List V, IsPathList G p → ConnectedSet G {v : V | v ∈ p} := by
-  intro p
-  induction p with
-  | nil => intro h; exact absurd rfl h.1
-  | cons a q ih =>
-    intro h
-    rcases eq_or_ne q [] with rfl | hq
-    · have he : {v : V | v ∈ [a]} = ({a} : Set V) := by ext x; simp
-      rw [he]
-      exact connectedSet_singleton G a
-    · have hqlen : 0 < q.length := List.length_pos_of_ne_nil hq
-      have hq' : IsPathList G q := by
-        have hd := isPathList_drop h (k := 1) (by simp only [List.length_cons]; omega)
-        simpa only [List.drop_succ_cons, List.drop_zero] using hd
-      have hadj : G.Adj a (q[0]'hqlen) := by
-        have := path_adj_succ h (i := 0) (by simp only [List.length_cons]; omega)
-        simpa only [List.getElem_cons_zero, List.getElem_cons_succ] using this
-      have he : {v : V | v ∈ a :: q} = {v : V | v ∈ q} ∪ ({a} : Set V) := by
-        ext x; simp only [Set.mem_ofPred_eq, List.mem_cons, Set.mem_union,
-          Set.mem_singleton_iff]; tauto
-      rw [he]
-      exact connectedSet_union_singleton (ih hq')
-        ⟨q[0]'hqlen, List.getElem_mem hqlen, hadj⟩
+  exact (Subtype.ext (a.property.trans b.property.symm) ▸ SimpleGraph.Reachable.refl a)
 
 /-- A walk of `G|X` lifts to `G|Y` whenever `X ⊆ Y`. -/
 private theorem reachable_mono {X Y : Set V} (hXY : X ⊆ Y) {x y : V} (hx : x ∈ X) (hy : y ∈ X)
@@ -75,7 +49,7 @@ private theorem reachable_mono {X Y : Set V} (hXY : X ⊆ Y) {x y : V} (hx : x �
     (G.induce Y).Reachable ⟨x, hXY hx⟩ ⟨y, hXY hy⟩ := by
   obtain ⟨w⟩ := hr
   exact ⟨SimpleGraph.Walk.map
-    (⟨fun z => ⟨z.1, hXY z.2⟩, fun {_ _} hab => hab⟩ : (G.induce X) →g (G.induce Y)) w⟩
+    (⟨fun z => ⟨z.val, hXY z.property⟩, fun {_ _} hab => hab⟩ : (G.induce X) →g (G.induce Y)) w⟩
 
 /-- The head of a repetition-free list does not occur in its tail. -/
 private theorem head_not_mem_tail {p : List V} (hnd : p.Nodup) (hne : p ≠ [])
@@ -111,7 +85,7 @@ private theorem rung_tail {A C B : Set V} {a b : V} {P : List V}
     · exact absurd h hwa
     · exact h
   have hbtail : b ∈ P.tail := by
-    refine hsplit b (mem_of_getLast?_eq_some hlast) ?_
+    refine hsplit b (List.mem_of_mem_getLast? hlast) ?_
     intro hba
     exact (Set.disjoint_left.mp hAB haA) (hba ▸ hbB)
   have hsub : ∀ w ∈ P.tail, w ∈ B ∪ C := by
@@ -129,7 +103,7 @@ private theorem rung_tail {A C B : Set V} {a b : V} {P : List V}
       omega
     have hd := isPathList_drop hP.1 (k := 1) hlen
     simpa only [List.drop_one] using hd
-  exact connectedSet_vertices_of_isPathList P.tail htail
+  exact connectedSet_setOf_mem_of_isPathList htail
 
 /-- In a step-connected strip, every vertex of `A` has a neighbour in `B ∪ C`. The rung through it
 reaches `B` with interior in `C`. -/
@@ -189,8 +163,8 @@ theorem connectedSet_far_side {A C B : Set V} (h : StepConnected G A C B) :
       rcases h2 with hh | hh
       · exact absurd hh.1 (Set.disjoint_left.mp hAB ha₂A)
       · exact hh
-    have hb₁mem : b₁ ∈ R₁ := mem_of_getLast?_eq_some hr1.isPathFrom.2.2
-    have hb₂mem : b₂ ∈ R₂ := mem_of_getLast?_eq_some hr2.isPathFrom.2.2
+    have hb₁mem : b₁ ∈ R₁ := List.mem_of_mem_getLast? hr1.isPathFrom.2.2
+    have hb₂mem : b₂ ∈ R₂ := List.mem_of_mem_getLast? hr2.isPathFrom.2.2
     have hedge : G.Adj b₁ b₂ := (hadjst b₁ hb₁mem b₂ hb₂mem).mpr (Or.inr ⟨rfl, rfl⟩)
     refine hb₂Y.2 ⟨hb₂B, fun hx => ?_⟩
     have hstep' : (G.induce (B ∪ C)).Adj ⟨b₂, hx⟩ ⟨b₁, Or.inl hb₁B⟩ := hedge.symm

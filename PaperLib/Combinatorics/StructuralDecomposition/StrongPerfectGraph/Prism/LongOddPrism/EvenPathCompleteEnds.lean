@@ -55,7 +55,7 @@ private theorem extended_path_props
       (Y ∪ {p₁}) ⊆ {v : W | v ∈ x₁ :: (p.tail ++ [x₂])}ᶜ ∧
       VertexComplete G x₁ (Y ∪ {p₁}) ∧ VertexComplete G x₂ (Y ∪ {p₁}) := by
   have hplen : pathLength p = p.length - 1 := pathLength.eq_1 p
-  have hp₁mem : p₁ ∈ p := mem_of_head?_eq_some hhead
+  have hp₁mem : p₁ ∈ p := List.mem_of_mem_head? hhead
   have hp₁X : VertexComplete G p₁ X := (hXuniq p₁ hp₁mem).mpr rfl
   have hpcons : p = p₁ :: p.tail := by
     cases hpl : p with
@@ -117,7 +117,7 @@ private theorem alt_absurd {W : Type*} [Finite W]
   have hnlt : p.length - 1 < p.length := by omega
   have hp0 : p[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
   have hpe : p[p.length - 1]'hnlt = pn := getElem_last_of_getLast? hlast h0lt
-  have hp₁mem : p₁ ∈ p := mem_of_head?_eq_some hhead
+  have hp₁mem : p₁ ∈ p := List.mem_of_mem_head? hhead
   have hnotadj : ¬ G.Adj p₁ pn := by
     rw [← hp0, ← hpe]; exact path_ends_not_adj hp (by omega)
   have hp₁ne : p₁ ≠ pn := by
@@ -187,8 +187,8 @@ theorem length_two_and_antipaths_of_even_path [Finite V] (G : SimpleGraph V) (hG
   have hnlt : p.length - 1 < p.length := by omega
   have hp0 : p[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
   have hpe : p[p.length - 1]'hnlt = pn := getElem_last_of_getLast? hlast h0lt
-  have hp₁mem : p₁ ∈ p := mem_of_head?_eq_some hhead
-  have hpnmem : pn ∈ p := mem_of_getLast?_eq_some hlast
+  have hp₁mem : p₁ ∈ p := List.mem_of_mem_head? hhead
+  have hpnmem : pn ∈ p := List.mem_of_mem_getLast? hlast
   have hnotadj : ¬ G.Adj p₁ pn := by
     rw [← hp0, ← hpe]; exact path_ends_not_adj hp hlen
   have hp₁X : VertexComplete G p₁ X := (hXuniq p₁ hp₁mem).mpr rfl

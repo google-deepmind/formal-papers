@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.TwoOddTracks
 import Mathlib.Tactic.TypeStar
@@ -63,13 +64,13 @@ theorem exists_trackEdges_eq_of_isBranch [Finite W] {J : SimpleGraph U} {H : Sim
     {ι : U → W} {T : U → U → List W}
     (hι : Function.Injective ι)
     (htrack : ∀ u v : U, J.Adj u v → IsTrackFrom H (T u v) (ι u) (ι v))
-    (hlen : ∀ u v : U, J.Adj u v → 1 ≤ trackLength (T u v))
+    (hlen : ∀ u v : U, J.Adj u v → 1 ≤ pathLength (T u v))
     (hrev : ∀ u v : U, J.Adj u v → T v u = (T u v).reverse)
     (hdisjint : ∀ u v u' v' : U, J.Adj u v → J.Adj u' v' → s(u, v) ≠ s(u', v') →
-      ∀ w ∈ trackInterior (T u v), w ∉ T u' v')
-    (hnew : ∀ u v : U, J.Adj u v → ∀ w ∈ trackInterior (T u v), w ∉ Set.range ι)
+      ∀ w ∈ interior (T u v), w ∉ T u' v')
+    (hnew : ∀ u v : U, J.Adj u v → ∀ w ∈ interior (T u v), w ∉ Set.range ι)
     (hcover : ∀ w : W, (∃ u : U, w = ι u) ∨
-      ∃ u v : U, J.Adj u v ∧ w ∈ trackInterior (T u v))
+      ∃ u v : U, J.Adj u v ∧ w ∈ interior (T u v))
     (hedges : H.edgeSet = ⋃ (u : U) (v : U) (_ : J.Adj u v), trackEdges (T u v))
     (hdeg : ∀ u : U, 3 ≤ (J.neighborSet u).ncard)
     {q : List W} (hq : IsBranch H q) (hq2 : 2 ≤ q.length) :
@@ -81,7 +82,7 @@ theorem exists_trackEdges_eq_of_isBranch [Finite W] {J : SimpleGraph U} {H : Sim
   have hbv₂ : branchVertices H ⊆ Set.range ι :=
     branchVertices_subset_range htrack hrev hdisjint hcover hedges
   -- interior vertices of a subdividing track are not branch-vertices
-  have hTint : ∀ u v : U, J.Adj u v → ∀ w ∈ trackInterior (T u v), w ∉ branchVertices H :=
+  have hTint : ∀ u v : U, J.Adj u v → ∀ w ∈ interior (T u v), w ∉ branchVertices H :=
     fun u v huv w hw hb => hnew u v huv w hw (hbv₂ hb)
   -- every edge of `q` lies on some subdividing track
   have hedge : ∀ (i : ℕ) (hi : i + 1 < q.length),
@@ -117,11 +118,11 @@ theorem exists_trackEdges_eq_of_isBranch [Finite W] {J : SimpleGraph U} {H : Sim
         have hmem₁ : q[k + 1]'hk ∈ T u v := by
           have := (mem_of_mem_trackEdges hcur).1
           simpa using this
-        have hnotint : q[k + 1]'hk ∉ trackInterior (T u₀ v₀) := fun hc =>
+        have hnotint : q[k + 1]'hk ∉ interior (T u₀ v₀) := fun hc =>
           hdisjint u₀ v₀ u v hu₀v₀ huv (Ne.symm hsame) _ hc hmem₁
         have hlen0 : 0 < (T u₀ v₀).length := by
           have := hlen u₀ v₀ hu₀v₀
-          simp only [trackLength] at this
+          simp only [pathLength] at this
           omega
         have hends := mem_ends_of_notMem_interior hmem₀ hnotint hlen0
         have hrange : q[k + 1]'hk ∈ Set.range ι := by
@@ -130,7 +131,7 @@ theorem exists_trackEdges_eq_of_isBranch [Finite W] {J : SimpleGraph U} {H : Sim
             exact ⟨u₀, rfl⟩
           · rw [he, track_getLast (htrack u₀ v₀ hu₀v₀) hlen0]
             exact ⟨v₀, rfl⟩
-        exact hqint _ (mem_trackInterior_getElem q k (by omega))
+        exact hqint _ (getElem_succ_mem_interior q k (by omega))
           (hbv₁ hrange)
   -- hence `E(q) ⊆ E(T u₀ v₀)`
   have hsubE : trackEdges q ⊆ trackEdges (T u₀ v₀) := by
@@ -154,13 +155,13 @@ theorem exists_trackEdges_eq_and_ends [Finite W] {J : SimpleGraph U} {H : Simple
     {ι : U → W} {T : U → U → List W}
     (hι : Function.Injective ι)
     (htrack : ∀ u v : U, J.Adj u v → IsTrackFrom H (T u v) (ι u) (ι v))
-    (hlen : ∀ u v : U, J.Adj u v → 1 ≤ trackLength (T u v))
+    (hlen : ∀ u v : U, J.Adj u v → 1 ≤ pathLength (T u v))
     (hrev : ∀ u v : U, J.Adj u v → T v u = (T u v).reverse)
     (hdisjint : ∀ u v u' v' : U, J.Adj u v → J.Adj u' v' → s(u, v) ≠ s(u', v') →
-      ∀ w ∈ trackInterior (T u v), w ∉ T u' v')
-    (hnew : ∀ u v : U, J.Adj u v → ∀ w ∈ trackInterior (T u v), w ∉ Set.range ι)
+      ∀ w ∈ interior (T u v), w ∉ T u' v')
+    (hnew : ∀ u v : U, J.Adj u v → ∀ w ∈ interior (T u v), w ∉ Set.range ι)
     (hcover : ∀ w : W, (∃ u : U, w = ι u) ∨
-      ∃ u v : U, J.Adj u v ∧ w ∈ trackInterior (T u v))
+      ∃ u v : U, J.Adj u v ∧ w ∈ interior (T u v))
     (hedges : H.edgeSet = ⋃ (u : U) (v : U) (_ : J.Adj u v), trackEdges (T u v))
     (hdeg : ∀ u : U, 3 ≤ (J.neighborSet u).ncard)
     {q : List W} (hq : IsBranch H q) (hq2 : 2 ≤ q.length) {d₁ d₂ : W}
@@ -174,7 +175,7 @@ theorem exists_trackEdges_eq_and_ends [Finite W] {J : SimpleGraph U} {H : Simple
     exists_trackEdges_eq_of_isBranch hι htrack hlen hrev hdisjint hnew hcover hedges hdeg hq hq2
   have hlen0 : 0 < (T u v).length := by
     have := hlen u v huv
-    simp only [trackLength] at this
+    simp only [pathLength] at this
     omega
   have hhead : (T u v)[0]'hlen0 = ι u := track_head (htrack u v huv) hlen0
   have hlast : (T u v)[(T u v).length - 1]'(by omega) = ι v :=
@@ -190,7 +191,7 @@ theorem exists_trackEdges_eq_and_ends [Finite W] {J : SimpleGraph U} {H : Simple
       rcases hcase with rfl | rfl
       · exact this.1
       · exact this.2
-    have hnotint : d ∉ trackInterior (T u v) := fun hc =>
+    have hnotint : d ∉ interior (T u v) := fun hc =>
       hnew u v huv d hc (hbv₂ hdb)
     rcases mem_ends_of_notMem_interior hdT hnotint hlen0 with he | he
     · exact Or.inl (by rw [he, hhead])
@@ -220,13 +221,13 @@ theorem trackEdges_eq_of_same_ends [Finite W] {J : SimpleGraph U} {H : SimpleGra
     {ι : U → W} {T : U → U → List W}
     (hι : Function.Injective ι)
     (htrack : ∀ u v : U, J.Adj u v → IsTrackFrom H (T u v) (ι u) (ι v))
-    (hlen : ∀ u v : U, J.Adj u v → 1 ≤ trackLength (T u v))
+    (hlen : ∀ u v : U, J.Adj u v → 1 ≤ pathLength (T u v))
     (hrev : ∀ u v : U, J.Adj u v → T v u = (T u v).reverse)
     (hdisjint : ∀ u v u' v' : U, J.Adj u v → J.Adj u' v' → s(u, v) ≠ s(u', v') →
-      ∀ w ∈ trackInterior (T u v), w ∉ T u' v')
-    (hnew : ∀ u v : U, J.Adj u v → ∀ w ∈ trackInterior (T u v), w ∉ Set.range ι)
+      ∀ w ∈ interior (T u v), w ∉ T u' v')
+    (hnew : ∀ u v : U, J.Adj u v → ∀ w ∈ interior (T u v), w ∉ Set.range ι)
     (hcover : ∀ w : W, (∃ u : U, w = ι u) ∨
-      ∃ u v : U, J.Adj u v ∧ w ∈ trackInterior (T u v))
+      ∃ u v : U, J.Adj u v ∧ w ∈ interior (T u v))
     (hedges : H.edgeSet = ⋃ (u : U) (v : U) (_ : J.Adj u v), trackEdges (T u v))
     (hdeg : ∀ u : U, 3 ≤ (J.neighborSet u).ncard)
     {q q' : List W} {d₁ d₂ d₁' d₂' : W}

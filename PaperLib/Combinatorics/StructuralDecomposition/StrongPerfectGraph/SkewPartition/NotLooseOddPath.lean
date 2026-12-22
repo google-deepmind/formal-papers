@@ -37,7 +37,7 @@ The file also shows how to close a path into a hole through two adjacent vertice
 ## Main results
 
 * `hole_of_path_add_edge`: closing a path into a hole
-* `holeLength_add_edge`: the length of that hole
+* `length_append_pair_eq_pathLength_add_three`: the length of that hole
 * `no_odd_path_of_not_loose`: the main result
 
 ## References
@@ -115,9 +115,9 @@ theorem hole_of_path_add_edge {G : SimpleGraph V} {Q : List V} {u v s t : V}
     omega
 
 /-- Length bookkeeping for `hole_of_path_add_edge`. -/
-theorem holeLength_add_edge {Q : List V} (s t : V) (h : 0 < Q.length) :
-    holeLength (Q ++ [s, t]) = pathLength Q + 3 := by
-  simp only [holeLength, pathLength, List.length_append, List.length_cons, List.length_nil]
+theorem length_append_pair_eq_pathLength_add_three {Q : List V} (s t : V) (h : 0 < Q.length) :
+    (Q ++ [s, t]).length = pathLength Q + 3 := by
+  simp only [pathLength, List.length_append, List.length_cons, List.length_nil]
   omega
 
 /-! ## The body of the proof -/
@@ -168,7 +168,7 @@ private theorem antipath_len3_in_far_anticomponent [Finite V] {G : SimpleGraph V
         exact ⟨fun h => h.2 (hb₁c x hxB₂).symm, fun h => h.2 (hb₁'c x hxB₂).symm⟩)
   have hQodd : Odd (pathLength Q) := by
     have hev := hG.isBerge.even_of_isHoleList_compl hholeQ
-    rw [holeLength_add_edge b₁ b₁' (by omega), Nat.even_iff] at hev
+    rw [length_append_pair_eq_pathLength_add_three b₁ b₁' (by omega), Nat.even_iff] at hev
     rw [Nat.odd_iff]; omega
   have hQlt5 := no_long_odd_antipath hG hAB hnl ha₁A ha₁'A ha₁a₁' hQ
     (fun x hx => hB₂.1 (hQint x hx)) hQodd
@@ -237,7 +237,7 @@ private theorem path_len3_in_other_component [Finite V] {G : SimpleGraph V} (hG 
         exact ⟨fun h => hanti12 ha₁'A₁ hxA₂ h.symm, fun h => hanti12 ha₁A₁ hxA₂ h.symm⟩)
   have hRodd : Odd (pathLength R) := by
     have hev := hG.isBerge.even_of_isHoleList hholeR
-    rw [holeLength_add_edge a₁' a₁ (by omega), Nat.even_iff] at hev
+    rw [length_append_pair_eq_pathLength_add_three a₁' a₁ (by omega), Nat.even_iff] at hev
     rw [Nat.odd_iff]; omega
   have hRlt5 := no_long_odd_path hG hAB hnl hb₁ hb₁' hnadj hR (fun x hx => hA₂.1 (hRint x hx)) hRodd
   have hR3 : pathLength R = 3 := by
@@ -292,7 +292,7 @@ private theorem pairing_constraints_of_eight_vertex [Finite V] {G : SimpleGraph 
           · exact fun h => hc.1 h.symm
           · exact fun h => hc.2 h.symm)
     have hev := hberge.even_of_isHoleList hhole
-    simp only [holeLength, List.length_cons, List.length_nil] at hev
+    simp only [List.length_cons, List.length_nil] at hev
     rw [Nat.even_iff] at hev; omega
   · obtain ⟨_, _, _, _, _, _, _, d8, _, d10, _, d12, _, _, d15, _, d17, _,
       _, _, _, _, _, d24, _, _, _, _⟩ := eightVertexConfig_ne hcfg
@@ -315,7 +315,7 @@ private theorem pairing_constraints_of_eight_vertex [Finite V] {G : SimpleGraph 
         · exact fun h => hanti12 ha₁A₁ hv h.symm
         · exact fun h => hanti12 ha₁'A₁ hv h.symm)
     have hev := hberge.even_of_isHoleList hhole
-    simp only [holeLength, List.length_cons, List.length_nil] at hev
+    simp only [List.length_cons, List.length_nil] at hev
     rw [Nat.even_iff] at hev; omega
 
 /-- Let `G` be in `F₆`, and let `(A, B)` be a skew partition of `G` that is not loose. Then no odd

@@ -9,10 +9,10 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Gluing the chosen rungs into a subdivision
@@ -287,7 +287,7 @@ private theorem interiorRung_mem_ok (hSN : IsJStripSystem G J S N)
   have h2 : x ∈ S u' v' := rung_subset_strip (hR u' v' hu'v') x hxR'
   have hedge : s(u, v) = s(u', v') := by
     by_contra hne
-    exact Set.disjoint_left.mp (strip_disjoint hSN huv hu'v' hne) h1 h2
+    exact Set.disjoint_left.mp (IsJStripSystem.disjoint hSN _ _ _ _ huv hu'v' hne) h1 h2
   rcases Sym2.eq_iff.mp hedge with ⟨hu, hv⟩ | ⟨hu, hv⟩
   · subst hu; subst hv
     rw [interiorRung_pos hor'] at hx
@@ -355,7 +355,7 @@ private theorem gluedTrack_getLast (J : SimpleGraph U) (R : U → U → List V) 
 
 omit [Fintype V] [DecidableEq V] in
 private theorem gluedTrack_interior (J : SimpleGraph U) (R : U → U → List V) (u₀ u v : U) :
-    trackInterior (gluedTrack J R u₀ u v) = (interiorRung R u v).map (gluedEmb J R u₀) := by
+    interior (gluedTrack J R u₀ u v) = (interiorRung R u v).map (gluedEmb J R u₀) := by
   -- unfold the goal: the steps below need this form
   change ((Sum.inl u :: ((interiorRung R u v).map (gluedEmb J R u₀) ++ [Sum.inl
       v])).tail).dropLast = _
@@ -477,8 +477,8 @@ private theorem gluedTrack_isTrackFrom (hSN : IsJStripSystem G J S N)
 /-! ### Tracks on distinct edges of `J` meet only at their ends -/
 
 omit [DecidableEq V] [Fintype V] in
-private theorem trackInterior_mem_elim {u v : U} {w : GluedVertex J R}
-    (hw : w ∈ trackInterior (gluedTrack J R u₀ u v)) :
+private theorem interior_mem_elim {u v : U} {w : GluedVertex J R}
+    (hw : w ∈ interior (gluedTrack J R u₀ u v)) :
     ∃ x ∈ interiorRung R u v, gluedEmb J R u₀ x = w := by
   classical
   rw [gluedTrack_interior] at hw
@@ -500,10 +500,10 @@ private theorem gluedTrack_disjoint (hSN : IsJStripSystem G J S N)
     (hR : ∀ u v : U, J.Adj u v → IsUVRung G J S N u v (R u v))
     (hRsymm : ∀ u v : U, J.Adj u v → R v u = (R u v).reverse)
     (u v u' v' : U) (huv : J.Adj u v) (hu'v' : J.Adj u' v') (hne : s(u, v) ≠ s(u', v'))
-    (w : GluedVertex J R) (hw : w ∈ trackInterior (gluedTrack J R u₀ u v)) :
+    (w : GluedVertex J R) (hw : w ∈ interior (gluedTrack J R u₀ u v)) :
     w ∉ gluedTrack J R u₀ u' v' := by
   classical
-  obtain ⟨x, hx, hxe⟩ := trackInterior_mem_elim hw
+  obtain ⟨x, hx, hxe⟩ := interior_mem_elim hw
   intro hmem
   rcases gluedTrack_mem_elim hmem with h | h | ⟨y, hy, hye⟩
   · rw [← hxe, emb_mem_interior hSN hR hRsymm huv hx] at h
@@ -520,7 +520,7 @@ private theorem gluedTrack_disjoint (hSN : IsJStripSystem G J S N)
       (interiorRung_subset hx)
     have h2 : y ∈ S u' v' := rung_subset_strip (hR u' v' hu'v') y
       (interiorRung_subset hy)
-    exact Set.disjoint_left.mp (strip_disjoint hSN huv hu'v' hne) h1 h2
+    exact Set.disjoint_left.mp (IsJStripSystem.disjoint hSN _ _ _ _ huv hu'v' hne) h1 h2
 
 /-! ### The edge dictionary -/
 
@@ -660,18 +660,18 @@ private theorem gluedVertex_cases {V : Type*} {U : Type*} [Fintype U] {G : Simpl
     (hR : ∀ (u v : U), J.Adj u v → IsUVRung G J S N u v (R u v))
     (hRsymm : ∀ (u v : U), J.Adj u v → R v u = (R u v).reverse) {u₀ : U} :
     ∀ (w : GluedVertex J R), (∃ (u : U), w = Sum.inl u) ∨ ∃ (u : U) (v : U), J.Adj u v ∧
-      w ∈ trackInterior (gluedTrack J R u₀ u v) := by
+      w ∈ interior (gluedTrack J R u₀ u v) := by
   intro w
   cases w with
   | inl a => exact Or.inl ⟨a, rfl⟩
   | inr y =>
-    obtain ⟨u, v, huv, hmem⟩ := rungUnion_elim y.2.1
+    obtain ⟨u, v, huv, hmem⟩ := rungUnion_elim y.property.1
     refine Or.inr ⟨u, v, huv, ?_⟩
     have hyI : (y : V) ∈ interiorRung R u v :=
-      mem_interiorRung_of_not_chosenHead hR hRsymm huv hmem y.2.2
+      mem_interiorRung_of_not_chosenHead hR hRsymm huv hmem y.property.2
     rw [gluedTrack_interior]
     refine List.mem_map.mpr ⟨(y : V), hyI, ?_⟩
-    rw [emb_eq_inr y.2]
+    rw [emb_eq_inr y.property]
 
 omit [DecidableEq V] [Fintype V] in
 /-- Let `(S, N)` be a `J`-strip system in a Berge graph `G`, where `J` is 3-connected, and let `R`
@@ -692,18 +692,18 @@ theorem exists_glued_subdivision {U : Type*} [Fintype U]
       -- Condition 2: each `T u v` is a track of `Hs` from `inl u` to `inl v`
       (∀ u v : U, J.Adj u v → IsTrackFrom Hs (T u v) (Sum.inl u) (Sum.inl v)) ∧
       -- Condition 3: each track has at least one edge
-      (∀ u v : U, J.Adj u v → 1 ≤ trackLength (T u v)) ∧
+      (∀ u v : U, J.Adj u v → 1 ≤ pathLength (T u v)) ∧
       -- Condition 4: the family is edge-indexed
       (∀ u v : U, J.Adj u v → T v u = (T u v).reverse) ∧
       -- Condition 5: distinct edges of `J` carry vertex-disjoint tracks, except at their ends
       (∀ u v u' v' : U, J.Adj u v → J.Adj u' v' → s(u, v) ≠ s(u', v') →
-        ∀ w ∈ trackInterior (T u v), w ∉ T u' v') ∧
+        ∀ w ∈ interior (T u v), w ∉ T u' v') ∧
       -- Condition 6: interior vertices of a track are new
-      (∀ u v : U, J.Adj u v → ∀ w ∈ trackInterior (T u v),
+      (∀ u v : U, J.Adj u v → ∀ w ∈ interior (T u v),
         w ∉ Set.range (Sum.inl : U → GluedVertex J R)) ∧
       -- Condition 7: `Hs` has no other vertices
       (∀ w : GluedVertex J R, (∃ u : U, w = Sum.inl u) ∨
-        ∃ u v : U, J.Adj u v ∧ w ∈ trackInterior (T u v)) ∧
+        ∃ u v : U, J.Adj u v ∧ w ∈ interior (T u v)) ∧
       -- Condition 8: `Hs` has no other edges
       (Hs.edgeSet = ⋃ (u : U) (v : U) (_ : J.Adj u v), trackEdges (T u v)) ∧
       -- the track along `uv` has one vertex more than the rung `R u v`
@@ -730,11 +730,11 @@ theorem exists_glued_subdivision {U : Type*} [Fintype U]
       (gluedTrack J R u₀ u v).length = (R u v).length + 1 :=
     fun u v huv => gluedTrack_length hR huv
   -- Condition 3.
-  have h3 : ∀ u v : U, J.Adj u v → 1 ≤ trackLength (gluedTrack J R u₀ u v) := by
+  have h3 : ∀ u v : U, J.Adj u v → 1 ≤ pathLength (gluedTrack J R u₀ u v) := by
     intro u v huv
     have ha := h9 u v huv
     have hb := rung_length_pos hR huv
-    simp only [trackLength]
+    simp only [pathLength]
     omega
   -- Condition 4.
   have h4 : ∀ u v : U, J.Adj u v →
@@ -742,21 +742,21 @@ theorem exists_glued_subdivision {U : Type*} [Fintype U]
     fun u v huv => gluedTrack_reverse hRsymm huv
   -- Condition 5.
   have h5 : ∀ u v u' v' : U, J.Adj u v → J.Adj u' v' → s(u, v) ≠ s(u', v') →
-      ∀ w ∈ trackInterior (gluedTrack J R u₀ u v), w ∉ gluedTrack J R u₀ u' v' :=
+      ∀ w ∈ interior (gluedTrack J R u₀ u v), w ∉ gluedTrack J R u₀ u' v' :=
     fun u v u' v' huv hu'v' hne w hw =>
       gluedTrack_disjoint hSN hR hRsymm u v u' v' huv hu'v' hne w hw
   -- Condition 6.
-  have h6 : ∀ u v : U, J.Adj u v → ∀ w ∈ trackInterior (gluedTrack J R u₀ u v),
+  have h6 : ∀ u v : U, J.Adj u v → ∀ w ∈ interior (gluedTrack J R u₀ u v),
       w ∉ Set.range (Sum.inl : U → GluedVertex J R) := by
     intro u v huv w hw
-    obtain ⟨x, hx, hxe⟩ := trackInterior_mem_elim hw
+    obtain ⟨x, hx, hxe⟩ := interior_mem_elim hw
     rw [emb_mem_interior hSN hR hRsymm huv hx] at hxe
     rintro ⟨a, ha⟩
     rw [← hxe] at ha
     exact absurd ha (by simp)
   -- Condition 7.
   have h7 : ∀ w : GluedVertex J R, (∃ u : U, w = Sum.inl u) ∨
-      ∃ u v : U, J.Adj u v ∧ w ∈ trackInterior (gluedTrack J R u₀ u v) :=
+      ∃ u v : U, J.Adj u v ∧ w ∈ interior (gluedTrack J R u₀ u v) :=
     gluedVertex_cases hR hRsymm
   -- Condition 8.
   have h8 : (gluedGraph J R u₀).edgeSet

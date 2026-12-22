@@ -99,7 +99,7 @@ private theorem no_odd_hole {G : SimpleGraph V} {C : List V} {D : ℕ → V} {v 
   have hlen2 : (rimArc C k 0 b ++ [v]).length = b + 2 := by
     rw [List.length_append, hlenarc]; rfl
   have := hBerge.even_of_isHoleList hhole
-  rw [holeLength, hlen2] at this
+  rw [hlen2] at this
   exact this
 
 /-- Gluing two rim arcs through `v` gives a path off `Y'` with no `Y'`-complete edge when its only

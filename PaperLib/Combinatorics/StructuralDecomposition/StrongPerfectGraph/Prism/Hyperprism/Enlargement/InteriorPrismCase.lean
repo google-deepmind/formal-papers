@@ -17,7 +17,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.E
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.Rungs
 import Mathlib.Data.List.GetD
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # An interior attachment seen through one prism
@@ -91,13 +90,13 @@ private theorem other_index {k : Fin 3} (hk : k ≠ 0) : ∃ n : Fin 3, n ≠ 0 
 private theorem rung_mem_A_end {i : Fin 3} {p : List V} {x y : V}
     (h : IsRungFrom G A B C i p x y) : x ∈ p := by
   obtain ⟨-, -, ⟨-, hhead, -⟩, -⟩ := h
-  exact mem_of_head?_eq_some hhead
+  exact List.mem_of_mem_head? hhead
 
 /-- The `B`-end of a rung is one of its vertices. -/
 private theorem rung_mem_B_end {i : Fin 3} {p : List V} {x y : V}
     (h : IsRungFrom G A B C i p x y) : y ∈ p := by
   obtain ⟨-, -, ⟨-, -, hlast⟩, -⟩ := h
-  exact mem_of_getLast?_eq_some hlast
+  exact List.mem_of_mem_getLast? hlast
 
 /-- Greatest index below `n` satisfying `Q`. -/
 private theorem exists_greatest {Q : ℕ → Prop} : ∀ (n : ℕ), (∃ k, k < n ∧ Q k) →
@@ -215,8 +214,8 @@ private theorem adj_and_only_of_vary_rung_A_form [Finite V] {F : Set V}
     G.Adj f₁ α ∧ ∀ z ∈ f, ∀ w ∈ Q, G.Adj z w → z = f₁ ∧ w = α := by
   have ⟨_, _, _, _, hAA, _, _, _, _, _⟩ := hH
   obtain ⟨-, -, -, honly⟩ := hA
-  have hg₁mem : g₁ ∈ g := mem_of_head?_eq_some hg.2.1
-  have hgmmem : gm ∈ g := mem_of_getLast?_eq_some hg.2.2
+  have hg₁mem : g₁ ∈ g := List.mem_of_mem_head? hg.2.1
+  have hgmmem : gm ∈ g := List.mem_of_mem_getLast? hg.2.2
   have hanQ : a n ∈ R n := rung_mem_A_end (hR n)
   have hx₂notR0 : a n ∉ R 0 := rung_disj hH hn0 (hR n) (hR 0) (a n) hanQ
   have hg₁an : G.Adj g₁ (a n) := by rcases hana' with h | h <;> rw [h] <;> assumption
@@ -274,7 +273,7 @@ private theorem vary_rung [Finite V] {F : Set V}
     G.Adj f₁ α ∧ ∀ z ∈ f, ∀ w ∈ Q, G.Adj z w → z = f₁ ∧ w = α := by
   have ⟨⟨hFconn, hFdisj, _⟩, _⟩ := hF
   obtain ⟨hAa1, hAa2, _, _⟩ := id hA
-  have hf₁mem : f₁ ∈ f := mem_of_head?_eq_some hf.2.1
+  have hf₁mem : f₁ ∈ f := List.mem_of_mem_head? hf.2.1
   have hcase := fin3_pair hm0 hn0 hmn
   let R' : Fin 3 → List V := fun i => if i = m then Q else R i
   let a' : Fin 3 → V := fun i => if i = m then α else a i
@@ -333,7 +332,7 @@ private theorem vary_rung [Finite V] {F : Set V}
     exists_path_of_interior_attachment G hG hK4 a' b' R' (prismVerts R') F
       (rungs_formPrism hH hR'rung) rfl hFout hFconn hmaj x₁ (a n) hx₁K
       (by rw [hR'0]; exact hx₁int) hx₂K (by rw [hR'0]; exact hx₂notR0)
-  have hg₁f : g₁ ∈ f := by have := hgF g₁ (mem_of_head?_eq_some hg.2.1); rwa [hFf] at this
+  have hg₁f : g₁ ∈ f := by have := hgF g₁ (List.mem_of_mem_head? hg.2.1); rwa [hFf] at this
   rcases hcaseAB with ⟨hAg1, hAg2, hAgy, honly'⟩ | ⟨hBg1, hBg2, _, _⟩
   · exact adj_and_only_of_vary_rung_A_form hH hF hR hR'rung hg hfF hgF hA hg₁f hm0 hn0 hmn hQ
       hR'0 ha'0 ha'1 ha'2 hαa' hana' hPV hAg1 hAg2 hAgy honly'
@@ -460,8 +459,8 @@ theorem exists_path_extension_of_attachmentAForm [Finite V] {F : Set V}
   have ⟨⟨_, hFdisj, _⟩, _⟩ := hF
   have ⟨hflist, hfhead, hflast⟩ := hf
   obtain ⟨hAa1, hAa2, ⟨y0, hy0R, hy0ne, hfny0⟩, -⟩ := id hA
-  have hf₁mem : f₁ ∈ f := mem_of_head?_eq_some hfhead
-  have hfnmem : fn ∈ f := mem_of_getLast?_eq_some hflast
+  have hf₁mem : f₁ ∈ f := List.mem_of_mem_head? hfhead
+  have hfnmem : fn ∈ f := List.mem_of_mem_getLast? hflast
   have hout : ∀ z ∈ f, z ∉ hyperVerts A B C := fun z hz => hFdisj (hfF z hz)
   have hFf : F = {v : V | v ∈ f} :=
     eq_setOf_mem_of_attachment hH hF hflist hfF (m := 1) (n := 2) (by decide)

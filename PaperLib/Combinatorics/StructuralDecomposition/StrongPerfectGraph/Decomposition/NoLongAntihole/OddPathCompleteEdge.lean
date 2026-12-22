@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.OddPathCompleteEnds
@@ -87,7 +88,7 @@ private theorem false_of_four_path_and_odd_antipath {G : SimpleGraph V} (hG : In
       hp4Q hp1Q (fun h => h.2 e23.symm) (fun h => h.2 e01)
       (fun x hx h => h.2 (hp4c x (hQint x hx))) (fun x hx h => h.2 (hp1c x (hQint x hx)))
   have h4 := hG.2 (p1 :: p4 :: Q) hhole
-  rw [holeLength_cons_cons p4 p1 hQ'.isPathList.ne_nil] at h4
+  rw [length_cons_cons_eq_pathLength_add_three p4 p1 hQ'.isPathList.ne_nil] at h4
   omega
 
 /-- Let `G` be in `F₁₁`, let `X` be anticonnected, and let `P` be a path of odd length whose ends
@@ -116,7 +117,7 @@ theorem exists_edgeComplete_of_odd_path [Finite V] (G : SimpleGraph V) (hG : InF
       X hXP hX huX hvX with h1 | ⟨hlen3, c, d, hcd, Q, hQ, hQodd, hQint⟩
   · exact hcon h1
   have hP4 : P.length = 4 := by have := pathLength.eq_1 P; omega
-  obtain ⟨p1, p2, p3, p4, hPeq⟩ := exists_eq_four_of_length_eq_four hP4
+  obtain ⟨p1, p2, p3, p4, hPeq⟩ := length_eq_four hP4
   subst hPeq
   have hcp2 : p2 = c ∧ p3 = d := by simpa [interior] using hcd
   obtain ⟨rfl, rfl⟩ := hcp2

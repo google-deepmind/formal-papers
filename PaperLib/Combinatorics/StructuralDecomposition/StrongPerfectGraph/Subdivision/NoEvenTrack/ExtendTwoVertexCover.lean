@@ -11,7 +11,6 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.NoEvenTrackOutcomes
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.SmallSeparation
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The two covering vertices cover all of `X`
@@ -47,7 +46,7 @@ theorem extend_cover [Finite W] (H : SimpleGraph W) (hc3 : CyclicallyThreeConnec
     (c₁ c₂ : W)
     (hlocal : ∀ e ∈ X, (∃ v ∈ A, v ∈ e) → c₁ ∈ e ∨ c₂ ∈ e) :
     (¬ ∃ q : List W, IsBranch H q ∧ c₁ ∈ q ∧ c₂ ∈ q) ∧
-      X ⊆ incidentEdges H c₁ ∪ incidentEdges H c₂ := by
+      X ⊆ H.incidenceSet c₁ ∪ H.incidenceSet c₂ := by
   classical
   let P : Set W := {c₁, c₂}
   let CV : Set W := A ∪ P

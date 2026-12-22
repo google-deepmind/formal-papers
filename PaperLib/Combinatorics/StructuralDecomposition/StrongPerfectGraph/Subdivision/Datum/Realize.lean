@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.K4Datum
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.TwoOddTracks
 import Mathlib.Tactic.Lemma
@@ -119,7 +120,7 @@ private lemma dtracks_mem_specs {H : SimpleGraph W} {ι : Fin 4 → W} {T : Fin 
     (hd : IsK4Datum H ι T) {u v : Fin 4} (huv : u ≠ v) :
     (∀ z : ↥(dsubgraph H ι T hd).verts, z ∈ dtracks H ι T hd u v ↔ (z : W) ∈ T u v) ∧
     (∀ z : ↥(dsubgraph H ι T hd).verts,
-      z ∈ trackInterior (dtracks H ι T hd u v) ↔ (z : W) ∈ trackInterior (T u v)) ∧
+      z ∈ interior (dtracks H ι T hd u v) ↔ (z : W) ∈ interior (T u v)) ∧
     (∀ a b : ↥(dsubgraph H ι T hd).verts,
       s(a, b) ∈ trackEdges (dtracks H ι T hd u v) ↔ s((a : W), (b : W)) ∈ trackEdges (T u v)) := by
   have hmap := dtracks_map_val hd huv
@@ -128,8 +129,8 @@ private lemma dtracks_mem_specs {H : SimpleGraph W} {ι : Fin 4 → W} {T : Fin 
       rw [← hmap] at hz; obtain ⟨y, hy, hyz⟩ := List.mem_map.mp hz
       exact (Subtype.ext hyz : y = z) ▸ hy⟩,
     fun z => ?_, fun a b => ?_⟩
-  · have hkey : trackInterior (T u v) = (trackInterior (dtracks H ι T hd u v)).map Subtype.val := by
-      rw [← hmap, trackInterior_map]
+  · have hkey : interior (T u v) = (interior (dtracks H ι T hd u v)).map Subtype.val := by
+      rw [← hmap, interior_map]
     refine ⟨fun hz => hkey ▸ List.mem_map_of_mem hz, fun hz => by
       rw [hkey] at hz; obtain ⟨y, hy, hyz⟩ := List.mem_map.mp hz
       exact (Subtype.ext hyz : y = z) ▸ hy⟩
@@ -158,7 +159,7 @@ private lemma dtracks_isTrackFrom {H : SimpleGraph W} {ι : Fin 4 → W} {T : Fi
   have hmap := dtracks_map_val hd huv
   have hlenP : (dtracks H ι T hd u v).length = (T u v).length := by rw [← hmap, List.length_map]
   have hL : 2 ≤ (dtracks H ι T hd u v).length := by
-    have := hlen u v huv; simp only [trackLength] at this; omega
+    have := hlen u v huv; simp only [pathLength] at this; omega
   refine ⟨⟨fun hc => by rw [hc] at hL; simp at hL,
     List.Nodup.of_map _ (hmap.symm ▸ (htrack u v huv).nodup), ?_⟩, ?_, ?_⟩
   · intro i hi
@@ -190,7 +191,7 @@ theorem isSubdivision_dsubgraph {H : SimpleGraph W} {ι : Fin 4 → W}
   classical
   obtain ⟨hι, htrack, hlen, hrev, hdisjint, hnew⟩ := id hd
   have hlen2 : ∀ u v : Fin 4, u ≠ v → 2 ≤ (T u v).length := fun u v huv => by
-    have := hlen u v huv; simp only [trackLength] at this; omega
+    have := hlen u v huv; simp only [pathLength] at this; omega
   set S := dsubgraph H ι T hd
   set P := dtracks H ι T hd
   have hιmem : ∀ u : Fin 4, ι u ∈ S.verts := fun u => by
@@ -205,7 +206,7 @@ theorem isSubdivision_dsubgraph {H : SimpleGraph W} {ι : Fin 4 → W}
     ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro u v huv
     have := hlen u v huv
-    simp only [trackLength] at this ⊢
+    simp only [pathLength] at this ⊢
     rw [← dtracks_map_val hd huv, List.length_map] at this; omega
   · intro u v huv
     apply List.map_injective_iff.mpr (Subtype.val_injective : Function.Injective
@@ -218,8 +219,8 @@ theorem isSubdivision_dsubgraph {H : SimpleGraph W} {ι : Fin 4 → W}
     exact hnew u v huv (w : W) ((dtracks_mem_specs hd huv).2.1 w |>.mp hw)
       ⟨k, congrArg Subtype.val hk⟩
   · intro w
-    obtain ⟨u, v, huv, hw⟩ := w.2
-    by_cases hint : (w : W) ∈ trackInterior (T u v)
+    obtain ⟨u, v, huv, hw⟩ := w.property
+    by_cases hint : (w : W) ∈ interior (T u v)
     · exact Or.inr ⟨u, v, huv, (dtracks_mem_specs hd huv).2.1 w |>.mpr hint⟩
     · rcases mem_ends_of_notMem_interior hw hint (by have := hlen2 u v huv; omega) with hend | hend
       · exact Or.inl ⟨u, Subtype.ext (by

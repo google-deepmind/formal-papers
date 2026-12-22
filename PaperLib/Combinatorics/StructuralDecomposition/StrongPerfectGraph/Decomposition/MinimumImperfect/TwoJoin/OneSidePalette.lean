@@ -14,7 +14,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.CliqueNumber
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.Replication.VertexBlowup
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Colouring a side with control on one boundary
@@ -60,8 +59,8 @@ private theorem cliqueNum_blowup_le {W W' : Type*} [Finite W] [Finite W']
   classical
   set c : ℕ := (K.induce (C ∩ T)).cliqueNum with hcdef
   obtain ⟨Q, hQ⟩ := SimpleGraph.exists_isNClique_cliqueNum (G := K')
-  have hQclique : K'.IsClique (↑Q : Set W') := hQ.1
-  have hQcard : Q.card = K'.cliqueNum := hQ.2
+  have hQclique : K'.IsClique (↑Q : Set W') := hQ.isClique
+  have hQcard : Q.card = K'.cliqueNum := hQ.card_eq
   set QZ : Finset W' := Q.filter (fun w => w ∈ Z) with hQZ
   set QT : Finset W' := Q.filter (fun w => w ∉ Z) with hQT
   have hsplit : QZ.card + QT.card = Q.card :=
@@ -93,7 +92,7 @@ private theorem cliqueNum_blowup_le {W W' : Type*} [Finite W] [Finite W']
   have hQWT : (↑QW : Set W) ⊆ T := by
     intro x hx
     obtain ⟨t, -, rfl⟩ := (hQWiff x).mp (Finset.mem_coe.mp hx)
-    exact t.2
+    exact t.property
   have hQWclique : K.IsClique (↑QW : Set W) := by
     rintro x hx y hy hxy
     obtain ⟨s, hs, rfl⟩ := (hQWiff x).mp (Finset.mem_coe.mp hx)
@@ -149,23 +148,23 @@ private theorem exists_colouring_one_boundary_lt {W : Type*} [Finite W]
     exists_blowup (K.induce (T ∪ {z})) (⟨z, hzz⟩ : ↥(T ∪ {z})) (n - c)
   let : Fintype W' := hFin
   let : DecidableEq W' := hDec
-  have hne : ∀ t : ↥T, (⟨(t : W), Or.inl t.2⟩ : ↥(T ∪ {z})) ≠ ⟨z, hzz⟩ := fun t h => by
+  have hne : ∀ t : ↥T, (⟨(t : W), Or.inl t.property⟩ : ↥(T ∪ {z})) ≠ ⟨z, hzz⟩ := fun t h => by
     have h2 : (t : W) = z := congrArg Subtype.val h
-    exact hzT (h2 ▸ t.2)
-  set η : ↥T → W' := fun t => ζ ⟨⟨(t : W), Or.inl t.2⟩, hne t⟩
+    exact hzT (h2 ▸ t.property)
+  set η : ↥T → W' := fun t => ζ ⟨⟨(t : W), Or.inl t.property⟩, hne t⟩
   have hηadj : ∀ s t : ↥T, K'.Adj (η s) (η t) ↔ K.Adj (s : W) (t : W) := fun _ _ => hζadj _ _
   have hηinj : Function.Injective η := fun s t h =>
     Subtype.ext (congrArg (fun u : ↥(T ∪ {z}) => (u : W)) (congrArg Subtype.val (hinj h)))
   have hηnotZ : ∀ t : ↥T, η t ∉ Z := fun _ => Set.disjoint_left.mp hdisj ⟨_, rfl⟩
   have hηsurj : ∀ w : W', w ∉ Z → ∃ t : ↥T, η t = w := fun w hw => by
     rcases (hcover ▸ Set.mem_univ w : w ∈ Set.range ζ ∪ Z) with ⟨a, rfl⟩ | h
-    · have hne' : (a : ↥(T ∪ {z})).1 ≠ z := fun h => a.2 (Subtype.ext h)
+    · have hne' : (a : ↥(T ∪ {z})).val ≠ z := fun h => a.property (Subtype.ext h)
       have hinT : ((a : ↥(T ∪ {z})) : W) ∈ T :=
-        (a : ↥(T ∪ {z})).2.resolve_right fun h => hne' h
+        (a : ↥(T ∪ {z})).property.resolve_right fun h => hne' h
       exact ⟨⟨_, hinT⟩, congrArg ζ (Subtype.ext (Subtype.ext rfl))⟩
     · exact absurd h hw
   have hZη : ∀ w ∈ Z, ∀ t : ↥T, (K'.Adj w (η t) ↔ (t : W) ∈ C) := fun w hw t => by
-    rw [hZadj w hw _]; exact hzC (t : W) t.2
+    rw [hZadj w hw _]; exact hzC (t : W) t.property
   have hK'ω : K'.cliqueNum ≤ n :=
     cliqueNum_blowup_le K K' T C Z n η hηadj hηinj hηnotZ hηsurj hZη hTn hclt.le hncard
   obtain ⟨col'⟩ : K'.Colorable n :=

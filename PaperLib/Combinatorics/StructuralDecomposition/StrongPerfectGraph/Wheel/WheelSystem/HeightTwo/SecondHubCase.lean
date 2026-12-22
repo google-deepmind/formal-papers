@@ -12,7 +12,6 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.LocalWheel
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.RimPathInSubset
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The third term or a rim path
@@ -83,7 +82,7 @@ theorem third_term_complete_or_rim_path [Finite V] (G : SimpleGraph V) (hG : InF
       exact absurd hw (Set.notMem_empty w)
     have hY0anti : AnticonnectedSet G (Y \ {y}) := by
       rcases hY0 with he | ha
-      · exact (Set.nonempty_iff_ne_empty.mp hY0ne he).elim
+      · exact (Set.ne_empty_iff_nonempty.mpr hY0ne he).elim
       · exact ha
     have hcard : (Y \ {y}).ncard < Y.ncard := by
       rw [Set.ncard_sdiff_singleton_of_mem hyY]

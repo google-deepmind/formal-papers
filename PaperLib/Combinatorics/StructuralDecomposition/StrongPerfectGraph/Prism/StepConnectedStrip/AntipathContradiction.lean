@@ -10,7 +10,6 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.HoleIndices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -57,7 +56,7 @@ private theorem isPathFrom_extended_rung {G : SimpleGraph V} {A C B : Set V}
     IsPathFrom G (a₀ :: (R₂ ++ [b₁])) a₀ b₁ ∧
       (∀ x ∈ R₂, x ≠ b₂ → ¬ G.Adj b₁ x) := by
   obtain ⟨hR₁, hR₂, hRdisj, hRcross⟩ := hstep
-  have hR₂S : ∀ x ∈ R₂, x ∈ A ∪ B ∪ C := fun x hx => forall_mem_rung_mem_strip hR₂ x hx
+  have hR₂S : ∀ x ∈ R₂, x ∈ A ∪ B ∪ C := fun x hx => IsRungOfStrip.mem_strip hR₂ x hx
   have hb₂R₂ : b₂ ∈ R₂ := (isPathFrom_ends_mem hR₂.isPathFrom).2
   have hb₁R₁ : b₁ ∈ R₁ := (isPathFrom_ends_mem hR₁.isPathFrom).2
   have ha₂A : a₂ ∈ A := hR₂.left_mem
@@ -102,9 +101,9 @@ private theorem exists_complete_edge_on_extended_rung [Finite V] {G : SimpleGrap
   classical
   let X : Set V := {x : V | x ∈ qs}
   have hXanti : AnticonnectedSet G X := anticonnectedSet_setOf_mem_of_isAntipathList hqs.1
-  have hqnX : qn ∈ X := mem_of_getLast?_eq_some hqs.2.2
+  have hqnX : qn ∈ X := List.mem_of_mem_getLast? hqs.2.2
   have hR₂ := hstep.rung₂
-  have hR₂S : ∀ x ∈ R₂, x ∈ A ∪ B ∪ C := fun x hx => forall_mem_rung_mem_strip hR₂ x hx
+  have hR₂S : ∀ x ∈ R₂, x ∈ A ∪ B ∪ C := fun x hx => IsRungOfStrip.mem_strip hR₂ x hx
   have hb₁B : b₁ ∈ B := hstep.rung₁.right_mem
   have ha₀b₁ : ¬ G.Adj a₀ b₁ := hban.isLeftStar.anticomplete b₁ (Or.inl hb₁B)
   let P : List V := a₀ :: (R₂ ++ [b₁])
@@ -210,7 +209,7 @@ private theorem isHoleList_banister_rung {G : SimpleGraph V} {A C B : Set V}
     intro x hx y hy
     rw [SimpleGraph.adj_comm, hcross₂₀' y hy x hx]
     exact or_congr and_comm and_comm
-  have hR₂S : ∀ x ∈ R₂, x ∈ A ∪ B ∪ C := fun x hx => forall_mem_rung_mem_strip hstep.rung₂ x hx
+  have hR₂S : ∀ x ∈ R₂, x ∈ A ∪ B ∪ C := fun x hx => IsRungOfStrip.mem_strip hstep.rung₂ x hx
   have hdisjRev : ∀ x ∈ R₀, x ∉ R₂.reverse := fun x hx hm =>
     hban.notMem x hx (hR₂S x (List.mem_reverse.1 hm))
   have hcrossRev : ∀ x ∈ R₀, ∀ y ∈ R₂.reverse,
@@ -239,8 +238,8 @@ private theorem isAntipathFrom_b₀_qs_b₂ {G : SimpleGraph V} {A C B : Set V}
     IsPathFrom Gᶜ (b₀ :: (qs ++ [b₂])) b₀ b₂ := by
   obtain ⟨hqsPath, hqsHead, hqsLast⟩ := id hqs
   obtain ⟨hqsne, hqsNd, -⟩ := id hqsPath
-  have hq₁X : q₁ ∈ qs := mem_of_head?_eq_some hqsHead
-  have hqnX : qn ∈ qs := mem_of_getLast?_eq_some hqsLast
+  have hq₁X : q₁ ∈ qs := List.mem_of_mem_head? hqsHead
+  have hqnX : qn ∈ qs := List.mem_of_mem_getLast? hqsLast
   have hmemTail : ∀ x : V, x ∈ qs.tail ↔ x ∈ qs ∧ x ≠ q₁ := by
     intro x
     constructor
@@ -285,23 +284,23 @@ private theorem short_hole_edges_and_a₂_complete {G : SimpleGraph V} {A C B : 
     {qs : List V} {u v : V} (huv : G.Adj u v)
     (huX : VertexComplete G u {x : V | x ∈ qs}) (hvX : VertexComplete G v {x : V | x ∈ qs})
     (huCand : u = a₀ ∨ (u ∈ R₂ ∧ u ≠ b₂)) (hvCand : v = a₀ ∨ (v ∈ R₂ ∧ v ≠ b₂))
-    (hH4 : holeLength (R₀ ++ R₂.reverse) = 4) :
+    (hH4 : (R₀ ++ R₂.reverse).length = 4) :
     G.Adj a₀ b₀ ∧ G.Adj a₂ b₂ ∧ VertexComplete G a₂ {x : V | x ∈ qs} := by
   have hR₂ := hstep.rung₂
   have hsum : R₀.length + R₂.length = 4 := by
-    simpa only [holeLength, List.length_append, List.length_reverse] using hH4
+    simpa only [List.length_append, List.length_reverse] using hH4
   obtain ⟨k₀, hk₀⟩ := hR₀odd
   obtain ⟨k₂, hk₂⟩ := hR₂odd
   have hR₀pos := path_length_pos hban.isPathFrom.1
   have hR₂pos := path_length_pos hR₂.isPathFrom.1
   simp only [pathLength] at hk₀ hk₂
-  obtain ⟨r₀, r₁, hR₀shape'⟩ := length_eq_two (by omega : R₀.length = 2)
+  obtain ⟨r₀, r₁, hR₀shape'⟩ := List.length_eq_two.mp (by omega : R₀.length = 2)
   have hR₀shape : R₀ = [a₀, b₀] := by
     have h1 := hban.isPathFrom.2.1; have h2 := hban.isPathFrom.2.2
     rw [hR₀shape'] at h1 h2
     simp only [List.getLast?_cons_cons, List.getLast?_singleton] at h2
     rw [hR₀shape', Option.some_injective _ h1, Option.some_injective _ h2]
-  obtain ⟨s₀, s₁, hR₂shape'⟩ := length_eq_two (by omega : R₂.length = 2)
+  obtain ⟨s₀, s₁, hR₂shape'⟩ := List.length_eq_two.mp (by omega : R₂.length = 2)
   have hR₂shape : R₂ = [a₂, b₂] := by
     have h1 := hR₂.isPathFrom.2.1; have h2 := hR₂.isPathFrom.2.2
     rw [hR₂shape'] at h1 h2
@@ -411,7 +410,7 @@ private theorem false_of_short_banister_rung_hole {G : SimpleGraph V} (hG : IsBe
     (huX : VertexComplete G u {x : V | x ∈ qs}) (hvX : VertexComplete G v {x : V | x ∈ qs})
     (huCand : u = a₀ ∨ (u ∈ R₂ ∧ u ≠ b₂)) (hvCand : v = a₀ ∨ (v ∈ R₂ ∧ v ≠ b₂))
     (hQ₀ : IsPathFrom Gᶜ (b₀ :: (qs ++ [b₂])) b₀ b₂)
-    (hH4 : holeLength (R₀ ++ R₂.reverse) = 4) : False := by
+    (hH4 : (R₀ ++ R₂.reverse).length = 4) : False := by
   let X : Set V := {x : V | x ∈ qs}
   let Q₀ : List V := b₀ :: (qs ++ [b₂])
   have ha₂A : a₂ ∈ A := hstep.rung₂.left_mem
@@ -457,7 +456,7 @@ private theorem false_of_short_banister_rung_hole {G : SimpleGraph V} (hG : IsBe
       ha₀P₁ ha₀int
   have hqsOdd : Odd qs.length := by
     obtain ⟨k, hk⟩ := hG.even_of_isHoleList_compl hAntiShort
-    simp only [holeLength, List.length_cons, P₁, Pₛ, hQ₀len] at hk
+    simp only [List.length_cons, P₁, Pₛ, hQ₀len] at hk
     exact ⟨k - 3, by omega⟩
   have hPₛodd : Odd (pathLength Pₛ) := by
     obtain ⟨k, hk⟩ := hqsOdd
@@ -483,7 +482,7 @@ private theorem exists_nonadj_ends_of_long_hole {G : SimpleGraph V} {A C B : Set
     (hcross₀₂ : ∀ x ∈ R₀, ∀ y ∈ R₂, G.Adj x y ↔ (x = a₀ ∧ y = a₂) ∨ (x = b₀ ∧ y = b₂))
     {u v : V} (huv : G.Adj u v)
     (huCand : u = a₀ ∨ (u ∈ R₂ ∧ u ≠ b₂)) (hvCand : v = a₀ ∨ (v ∈ R₂ ∧ v ≠ b₂))
-    (hH6 : 6 ≤ holeLength (R₀ ++ R₂.reverse)) :
+    (hH6 : 6 ≤ (R₀ ++ R₂.reverse).length) :
     ∃ w : V, (w = u ∨ w = v) ∧ ¬ G.Adj w b₀ ∧ ¬ G.Adj w b₂ := by
   classical
   obtain ⟨hR₁, hR₂, -, -⟩ := hstep
@@ -547,8 +546,8 @@ private theorem exists_nonadj_ends_of_long_hole {G : SimpleGraph V} {A C B : Set
   · exact ⟨v, Or.inr rfl, hgv⟩
   have hgu' : G.Adj u b₀ ∨ G.Adj u b₂ := by tauto
   have hgv' : G.Adj v b₀ ∨ G.Adj v b₂ := by tauto
-  have hHlen : holeLength (R₀ ++ R₂.reverse) = R₀.length + R₂.length := by
-    simp only [holeLength, List.length_append, List.length_reverse]
+  have hHlen : (R₀ ++ R₂.reverse).length = R₀.length + R₂.length := by
+    simp only [List.length_append, List.length_reverse]
   rcases bad_class u huCand hgu' with ⟨hu0, ha₀b₀⟩ | ⟨huR, hub₂, hub₂Adj⟩
   · rcases bad_class v hvCand hgv' with ⟨hv0, -⟩ | ⟨hvR, -, hvb₂Adj⟩
     · exact absurd (hu0.trans hv0.symm) huv.ne
@@ -598,14 +597,14 @@ private theorem odd_qs_length_of_complete_nonadj_ends {G : SimpleGraph V} (hG : 
     isHoleList_of_path_add_vertex hQ₀ (by rw [pathLength, hQ₀len]; omega)
       ((G.compl_adj w b₀).2 ⟨hwb₀ne, hwb₀⟩) ((G.compl_adj w b₂).2 ⟨hwb₂ne, hwb₂⟩) hwQ₀ hwQ₀int
   obtain ⟨k, hk⟩ := hG.even_of_isHoleList_compl hAnti
-  simp only [holeLength, List.length_cons, hQ₀len] at hk
+  simp only [List.length_cons, hQ₀len] at hk
   exact ⟨k - 2, by omega⟩
 
 /-- Rotating `R₀ ++ R₂.reverse` by `R₀.length - 1` produces a hole starting with `b₀ :: b₂`. -/
 private theorem rotated_banister_rung_hole_shape {G : SimpleGraph V} {A C B : Set V}
     {a₀ b₀ : V} {R₀ : List V} (hban : IsBanister G A C B a₀ R₀ b₀)
     {a₁ b₁ a₂ b₂ : V} {R₁ R₂ : List V} (hstep : IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂)
-    (hH : IsHoleList G (R₀ ++ R₂.reverse)) (hH6 : 6 ≤ holeLength (R₀ ++ R₂.reverse)) :
+    (hH : IsHoleList G (R₀ ++ R₂.reverse)) (hH6 : 6 ≤ (R₀ ++ R₂.reverse).length) :
     let D : List V := (R₀ ++ R₂.reverse).rotate (R₀.length - 1)
     IsHoleList G D ∧ 6 ≤ D.length ∧ ∃ d₂ rest, D = b₀ :: b₂ :: d₂ :: rest := by
   let H : List V := R₀ ++ R₂.reverse
@@ -624,7 +623,7 @@ private theorem rotated_banister_rung_hole_shape {G : SimpleGraph V} {A C B : Se
     rw [getElem_rotate_eq (C := H) (by omega)]
     have hm : (0 + r) % H.length = r := by rw [Nat.zero_add, Nat.mod_eq_of_lt hrH]
     have hrR : r < R₀.length := by dsimp only [r]; omega
-    calc H[(0 + r) % H.length]'_ = H[r]'hrH := getElem_congr_idx H _ hrH hm
+    calc H[(0 + r) % H.length]'_ = H[r]'hrH := getElem_eq_of_index_eq H hm _ hrH
       _ = R₀[r]'hrR := List.getElem_append_left hrR
       _ = b₀ := getElem_last_of_getLast? hban.isPathFrom.2.2 hR₀pos
   have hD1 : D[1]'(by omega) = b₂ := by
@@ -635,7 +634,7 @@ private theorem rotated_banister_rung_hole_shape {G : SimpleGraph V} {A C B : Se
       dsimp only [r]; omega
     have hglobal : R₀.length < H.length := by omega
     have hrev0 : 0 < R₂.reverse.length := by rw [List.length_reverse]; omega
-    calc H[(1 + r) % H.length]'_ = H[R₀.length]'hglobal := getElem_congr_idx H _ hglobal hm
+    calc H[(1 + r) % H.length]'_ = H[R₀.length]'hglobal := getElem_eq_of_index_eq H hm _ hglobal
       _ = R₂.reverse[0]'hrev0 := by
         simp only [H, List.getElem_append_right (le_refl R₀.length), Nat.sub_self]
       _ = R₂[R₂.length - 1]'(by omega) := by simp only [List.getElem_reverse]; congr 1
@@ -714,7 +713,7 @@ private theorem false_of_long_banister_rung_hole [Finite V] {G : SimpleGraph V} 
     {A C B : Set V} {a₀ b₀ : V} {R₀ : List V} (hban : IsBanister G A C B a₀ R₀ b₀)
     {a₁ b₁ a₂ b₂ : V} {R₁ R₂ : List V} (hstep : IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂)
     (hcross₁₀ : ∀ y ∈ R₁, ∀ x ∈ R₀, G.Adj y x ↔ (y = a₁ ∧ x = a₀) ∨ (y = b₁ ∧ x = b₀))
-    (hH : IsHoleList G (R₀ ++ R₂.reverse)) (hH6 : 6 ≤ holeLength (R₀ ++ R₂.reverse))
+    (hH : IsHoleList G (R₀ ++ R₂.reverse)) (hH6 : 6 ≤ (R₀ ++ R₂.reverse).length)
     {qs : List V} (hlen2 : 2 ≤ qs.length) (hb₁qs : ∀ x ∈ qs, G.Adj b₁ x)
     (hQ₀ : IsPathFrom Gᶜ (b₀ :: (qs ++ [b₂])) b₀ b₂)
     {w : V} (hwX : VertexComplete G w {x : V | x ∈ qs})
@@ -726,7 +725,7 @@ private theorem false_of_long_banister_rung_hole [Finite V] {G : SimpleGraph V} 
   let D : List V := H.rotate (R₀.length - 1)
   have hb₁B : b₁ ∈ B := hstep.rung₁.right_mem
   have hb₂B : b₂ ∈ B := hstep.rung₂.right_mem
-  have hR₂S : ∀ x ∈ R₂, x ∈ A ∪ B ∪ C := fun x hx => forall_mem_rung_mem_strip hstep.rung₂ x hx
+  have hR₂S : ∀ x ∈ R₂, x ∈ A ∪ B ∪ C := fun x hx => IsRungOfStrip.mem_strip hstep.rung₂ x hx
   have hR₀memA : a₀ ∈ R₀ := (isPathFrom_ends_mem hban.isPathFrom).1
   have hb₀ne : b₀ ≠ a₀ := fun he =>
     hban.isLeftStar.anticomplete b₁ (Or.inl hb₁B) (he ▸ hban.isRightStar.complete b₁ hb₁B)
@@ -818,13 +817,12 @@ theorem false_of_minimal_antipath_balanced [Finite V] {G : SimpleGraph V} (hG : 
   obtain ⟨hH, hcross₀₂, hcross₁₀⟩ := isHoleList_banister_rung hban hR₀odd hstep hR₂odd
   have hQ₀ := isAntipathFrom_b₀_qs_b₂ hban hstep.rung₂.right_mem hqs hqsS hqsR₀
     hb₀q₁ hb₀tail hb₂qn hb₂drop
-  by_cases hH4 : holeLength (R₀ ++ R₂.reverse) = 4
+  by_cases hH4 : (R₀ ++ R₂.reverse).length = 4
   · exact false_of_short_banister_rung_hole hG hban hR₀odd hstep hR₂odd hlen2 hqsS hqsR₀
       ha₀qs hb₁qs hbal huv huX hvX huCand hvCand hQ₀ hH4
-  · have hH6 : 6 ≤ holeLength (R₀ ++ R₂.reverse) := by
+  · have hH6 : 6 ≤ (R₀ ++ R₂.reverse).length := by
       obtain ⟨k, hk⟩ := hG.even_of_isHoleList hH
       have h4 := hH.1
-      simp only [holeLength] at hH4 hk ⊢
       omega
     obtain ⟨w, hwuv, hwb₀, hwb₂⟩ :=
       exists_nonadj_ends_of_long_hole hban hstep hcross₀₂ huv huCand hvCand hH6

@@ -8,9 +8,11 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
 public import PaperLib.Combinatorics.SimpleGraph.VertexCritical
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominantVertices
-public import Mathlib.Order.CompletePartialOrder
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.AppearanceTransport
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.ThreeTracksPrism
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.CleanTrack
@@ -19,7 +21,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivi
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackGlue
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Facts about end cliques and rungs
@@ -67,7 +68,7 @@ theorem sep_split {V : Type*} (Γ : SimpleGraph V) (P Q D : Set V)
       | @cons x y z hxy w ih =>
         intro hx
         refine ih ?_
-        rcases hD y.2 with hyP | hyQ
+        rcases hD y.property with hyP | hyQ
         · exact absurd hxy.symm (hsep (y : V) hyP (x : V) hx)
         · exact hyQ
     intro x hxD
@@ -77,13 +78,6 @@ theorem sep_split {V : Type*} (Γ : SimpleGraph V) (P Q D : Set V)
 /-! ### Elementary facts about `vertexStar` -/
 
 variable {V W : Type*}
-
-/-- Two edges of `H` with the same image under the appearance are equal. -/
-theorem appearance_image_injective {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V}
-    (φ : H.lineGraph ≃g G.induce K) {e f : Sym2 W} (he : e ∈ H.edgeSet) (hf : f ∈ H.edgeSet)
-    (h : (↑(φ ⟨e, he⟩) : V) = (↑(φ ⟨f, hf⟩) : V)) : e = f := by
-  have h1 : (⟨e, he⟩ : H.edgeSet) = ⟨f, hf⟩ := φ.injective (Subtype.ext h)
-  exact congrArg Subtype.val h1
 
 /-- The clique `vertexStar` at a vertex lies in the appearance. -/
 theorem nset_subset_K (G : SimpleGraph V) (H : SimpleGraph W) (K : Set V)
@@ -123,7 +117,7 @@ theorem nset_two [Finite W] (G : SimpleGraph V) (H : SimpleGraph W) (K : Set V)
   have he₂ : s(c, w₂) ∈ H.edgeSet := hw₂.1
   refine ⟨_, _, mem_nset G H K φ c he₁ (by simp), mem_nset G H K φ c he₂ (by simp), ?_⟩
   intro hcon
-  have := appearance_image_injective φ he₁ he₂ hcon
+  have := phi_inj φ he₁ he₂ hcon
   exact hne (Sym2.congr_right.mp this)
 
 /-! ### Bipartite parity along a track -/
@@ -168,17 +162,17 @@ private theorem last_getElem' {α : Type*} {l : List α} {b : α} (h : l.getLast
 
 private theorem colour_ends {H : SimpleGraph W} (col : H.Coloring (Fin 2)) {q : List W} {a b : W}
     (hfrom : IsTrackFrom H q a b) :
-    ((col b : ℕ) + trackLength q) % 2 = ((col a : ℕ)) % 2 := by
+    ((col b : ℕ) + pathLength q) % 2 = ((col a : ℕ)) % 2 := by
   have h0 : 0 < q.length := List.length_pos_iff.mpr hfrom.ne_nil
   have ha : q[0]'h0 = a := head_getElem' hfrom.head?_eq h0
   have hb : q[q.length - 1]'(by omega) = b := last_getElem' hfrom.getLast?_eq h0
   have hcol := track_colour col hfrom.isTrackList (q.length - 1) (by omega) h0
   rw [ha, hb] at hcol
-  simpa [trackLength] using hcol
+  simpa [pathLength] using hcol
 
 /-- The two ends of an odd track have different colours. -/
 theorem colour_ne_of_odd {H : SimpleGraph W} (col : H.Coloring (Fin 2)) {q : List W} {a b : W}
-    (hfrom : IsTrackFrom H q a b) (hodd : Odd (trackLength q)) : col a ≠ col b := by
+    (hfrom : IsTrackFrom H q a b) (hodd : Odd (pathLength q)) : col a ≠ col b := by
   have h := colour_ends col hfrom
   obtain ⟨k, hk⟩ := hodd
   rw [hk] at h
@@ -187,10 +181,10 @@ theorem colour_ne_of_odd {H : SimpleGraph W} (col : H.Coloring (Fin 2)) {q : Lis
   omega
 
 private theorem track_odd_of_colour_ne {H : SimpleGraph W} (col : H.Coloring (Fin 2)) {q : List W}
-    {a b : W} (hfrom : IsTrackFrom H q a b) (hne : col a ≠ col b) : Odd (trackLength q) := by
+    {a b : W} (hfrom : IsTrackFrom H q a b) (hne : col a ≠ col b) : Odd (pathLength q) := by
   have h := colour_ends col hfrom
   have hne' : ((col a : Fin 2) : ℕ) ≠ ((col b : Fin 2) : ℕ) := fun hh => hne (Fin.ext hh)
-  rcases Nat.even_or_odd (trackLength q) with hev | ho
+  rcases Nat.even_or_odd (pathLength q) with hev | ho
   · exfalso
     obtain ⟨k, hk⟩ := hev
     rw [hk] at h
@@ -289,12 +283,6 @@ private theorem trackEdges_eq_last {H : SimpleGraph W} {q : List W} {a b : W}
   exact getElem_eq_of_index_eq q hidx
     (by omega) (by omega)
 
-/-- The edges of a track are edges of the host graph. -/
-theorem isTrackList_trackEdges_subset {H : SimpleGraph W} {q : List W} (hq : IsTrackList H q) :
-    trackEdges q ⊆ H.edgeSet := by
-  rintro e ⟨i, hi, rfl⟩
-  exact hq.adj i hi
-
 private theorem exists_first_edge {H : SimpleGraph W} {q : List W} {a b : W}
     (hfrom : IsTrackFrom H q a b)
     (h1 : 1 < q.length) : ∃ e, e ∈ trackEdges q ∧ a ∈ e := by
@@ -334,8 +322,8 @@ theorem rung_meets_end_cliques_once (G : SimpleGraph V) {H : SimpleGraph W} (K :
   classical
   obtain ⟨e₁, he₁mem, he₁c⟩ := exists_first_edge hfrom h1
   obtain ⟨e₂, he₂mem, he₂c⟩ := exists_last_edge hfrom h1
-  have he₁E : e₁ ∈ H.edgeSet := isTrackList_trackEdges_subset hfrom.isTrackList he₁mem
-  have he₂E : e₂ ∈ H.edgeSet := isTrackList_trackEdges_subset hfrom.isTrackList he₂mem
+  have he₁E : e₁ ∈ H.edgeSet := trackEdges_subset_edgeSet hfrom.isTrackList he₁mem
+  have he₂E : e₂ ∈ H.edgeSet := trackEdges_subset_edgeSet hfrom.isTrackList he₂mem
   refine ⟨(↑(φ ⟨e₁, he₁E⟩) : V), (↑(φ ⟨e₂, he₂E⟩) : V), ?_, ?_⟩
   · apply Set.eq_singleton_iff_unique_mem.mpr
     constructor
@@ -343,7 +331,7 @@ theorem rung_meets_end_cliques_once (G : SimpleGraph V) {H : SimpleGraph W} (K :
     · rintro x ⟨⟨f, hf, hfc, rfl⟩, hxR⟩
       rw [hRset] at hxR
       obtain ⟨g, hg, hgmem, hxg⟩ := hxR
-      have hfg : f = g := appearance_image_injective φ hf hg hxg
+      have hfg : f = g := phi_inj φ hf hg hxg
       subst hfg
       have : f = e₁ := trackEdges_first_unique hfrom h1 hgmem he₁mem hfc.2 he₁c
       subst this
@@ -354,7 +342,7 @@ theorem rung_meets_end_cliques_once (G : SimpleGraph V) {H : SimpleGraph W} (K :
     · rintro x ⟨⟨f, hf, hfc, rfl⟩, hxR⟩
       rw [hRset] at hxR
       obtain ⟨g, hg, hgmem, hxg⟩ := hxR
-      have hfg : f = g := appearance_image_injective φ hf hg hxg
+      have hfg : f = g := phi_inj φ hf hg hxg
       subst hfg
       have : f = e₂ := trackEdges_last_unique hfrom h1 hgmem he₂mem hfc.2 he₂c
       subst this
@@ -367,7 +355,7 @@ theorem not_mem_nset_of_not_mem (G : SimpleGraph V) {H : SimpleGraph W} (K : Set
     (φ : H.lineGraph ≃g G.induce K) (c : W) {e : Sym2 W} (he : e ∈ H.edgeSet) (hce : c ∉ e) :
     (↑(φ ⟨e, he⟩) : V) ∉ vertexStar G H K φ c := by
   rintro ⟨f, hf, hfc, hxf⟩
-  exact hce ((appearance_image_injective φ he hf hxf) ▸ hfc.2)
+  exact hce ((phi_inj φ he hf hxf) ▸ hfc.2)
 
 private theorem middle_edge_not_first {H : SimpleGraph W} {q : List W} {a b : W}
     (hfrom : IsTrackFrom H q a b) {i : ℕ} (hi : i + 1 < q.length) (hi0 : i ≠ 0) :
@@ -402,9 +390,9 @@ private theorem middle_edge_not_last {H : SimpleGraph W} {q : List W} {a b : W}
 /-- A track of length at least three has an edge that avoids both ends. So the rung has a vertex
 outside the two end cliques. -/
 theorem exists_rung_middle {H : SimpleGraph W} {B : List W} {c₁ c₂ : W}
-    (hfrom : IsTrackFrom H B c₁ c₂) (hlen : 3 ≤ trackLength B) :
+    (hfrom : IsTrackFrom H B c₁ c₂) (hlen : 3 ≤ pathLength B) :
     ∃ e, e ∈ trackEdges B ∧ c₁ ∉ e ∧ c₂ ∉ e := by
-  have hB : 4 ≤ B.length := by simp only [trackLength] at hlen; omega
+  have hB : 4 ≤ B.length := by simp only [pathLength] at hlen; omega
   refine ⟨s(B[1]'(by omega), B[1 + 1]'(by omega)), ⟨1, by omega, rfl⟩, ?_, ?_⟩
   · exact middle_edge_not_first hfrom (by omega) (by omega)
   · exact middle_edge_not_last hfrom (by omega) (by omega)
@@ -456,12 +444,12 @@ theorem exists_far_edge {U : Type*} [Finite U] [Finite W] {J : SimpleGraph U}
   have huv : J.Adj d (cc : U) := hcadj
   have hdna : d ≠ a := fun h => hd (by rw [h]; exact Or.inl rfl)
   have hdnb : d ≠ b := fun h => hd (by rw [h]; exact Or.inr rfl)
-  have hcna : (cc : U) ≠ a := fun h => cc.2 (by rw [h]; exact Or.inl rfl)
-  have hcnb : (cc : U) ≠ b := fun h => cc.2 (by rw [h]; exact Or.inr rfl)
+  have hcna : (cc : U) ≠ a := fun h => cc.property (by rw [h]; exact Or.inl rfl)
+  have hcnb : (cc : U) ≠ b := fun h => cc.property (by rw [h]; exact Or.inr rfl)
   -- the first edge of the track of `H` attached to the edge `d (cc)` of `J`
   have hqfrom : IsTrackFrom H (T d (cc : U)) (ι d) (ι (cc : U)) := htrack _ _ huv
   have hq2 : 2 ≤ (T d (cc : U)).length := by
-    have := hlenT _ _ huv; simp only [trackLength] at this; omega
+    have := hlenT _ _ huv; simp only [pathLength] at this; omega
   have hadj01 : H.Adj ((T d (cc : U))[0]'(by omega)) ((T d (cc : U))[1]'(by omega)) :=
     hqfrom.adj 0 (by omega)
   have h0 : (T d (cc : U))[0]'(by omega) = ι d := head_getElem' hqfrom.head?_eq (by omega)
@@ -469,7 +457,7 @@ theorem exists_far_edge {U : Type*} [Finite U] [Finite W] {J : SimpleGraph U}
   have hg : s(ι d, x) ∈ H.edgeSet := by rw [← h0]; exact hadj01
   -- `x` is not an image of `ι` unless it is `ι (cc)`
   have hxcase : x ∉ Set.range ι ∨ x = ι (cc : U) := by
-    by_cases hint : x ∈ trackInterior (T d (cc : U))
+    by_cases hint : x ∈ interior (T d (cc : U))
     · exact Or.inl (hnew d (cc : U) huv x hint)
     · rcases mem_ends_of_mem hqfrom.head?_eq
           hqfrom.getLast?_eq
@@ -494,7 +482,7 @@ theorem exists_far_edge {U : Type*} [Finite U] [Finite W] {J : SimpleGraph U}
     have hmem : ι d ∈ s((B)[i]'(by omega), (B)[i + 1]'hi) := by rw [← heq]; simp
     have hdB : ι d ∈ B := by
       rcases Sym2.mem_iff.mp hmem with h | h <;> rw [h] <;> exact List.getElem_mem _
-    have hdint : ι d ∉ trackInterior B := fun hc => hbranch.2.1 _ hc (hrange ⟨d, rfl⟩)
+    have hdint : ι d ∉ interior B := fun hc => hbranch.2.1 _ hc (hrange ⟨d, rfl⟩)
     rcases mem_ends_of_mem hfrom.head?_eq hfrom.getLast?_eq
         hdB
       hdint with h | h
@@ -513,17 +501,11 @@ theorem exists_far_edge {U : Type*} [Finite U] [Finite W] {J : SimpleGraph U}
 
 /-! ### A branch of a subdivision is one of the subdivision's tracks -/
 
-/-- An end of an edge of a track is a vertex of the track. -/
-theorem vertex_mem_track_of_edge_mem {q : List W} {e : Sym2 W} (he : e ∈ trackEdges q) {w : W}
-    (hw : w ∈ e) : w ∈ q := by
-  obtain ⟨i, hi, rfl⟩ := he
-  rcases Sym2.mem_iff.mp hw with h | h <;> rw [h] <;> exact List.getElem_mem _
-
-private theorem mem_trackInterior_of_not_range {U : Type*} {J : SimpleGraph U} {H : SimpleGraph W}
+private theorem mem_interior_of_not_range {U : Type*} {J : SimpleGraph U} {H : SimpleGraph W}
     {ι : U → W} {T : U → U → List W}
     (htrack : ∀ u v : U, J.Adj u v → IsTrackFrom H (T u v) (ι u) (ι v))
     {u v : U} (huv : J.Adj u v) {w : W} (hw : w ∈ T u v) (hnr : w ∉ Set.range ι) :
-    w ∈ trackInterior (T u v) := by
+    w ∈ interior (T u v) := by
   by_contra hcon
   rcases mem_ends_of_mem (htrack u v huv).head?_eq
     (htrack u v huv).getLast?_eq hw hcon with h | h
@@ -543,16 +525,16 @@ private theorem branch_eq_track {U : Type*} {J : SimpleGraph U} {H : SimpleGraph
     (htrack : ∀ u v : U, J.Adj u v → IsTrackFrom H (T u v) (ι u) (ι v))
     (hrev : ∀ u v : U, J.Adj u v → T v u = (T u v).reverse)
     (hdisj : ∀ u v u' v' : U, J.Adj u v → J.Adj u' v' → s(u, v) ≠ s(u', v') →
-      ∀ w ∈ trackInterior (T u v), w ∉ T u' v')
-    (hnew : ∀ u v : U, J.Adj u v → ∀ w ∈ trackInterior (T u v), w ∉ Set.range ι)
+      ∀ w ∈ interior (T u v), w ∉ T u' v')
+    (hnew : ∀ u v : U, J.Adj u v → ∀ w ∈ interior (T u v), w ∉ Set.range ι)
     (hedges : H.edgeSet = ⋃ (u : U) (v : U) (_ : J.Adj u v), trackEdges (T u v))
     (hrange : Set.range ι ⊆ branchVertices H) (hbrsub : branchVertices H ⊆ Set.range ι)
     {B : List W} {c₁ c₂ : W} (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
     (hc₁ : c₁ ∈ branchVertices H) (hc₂ : c₂ ∈ branchVertices H) (hne : c₁ ≠ c₂)
-    (hlen : 2 ≤ trackLength B) :
+    (hlen : 2 ≤ pathLength B) :
     ∃ u v : U, J.Adj u v ∧ ι u = c₁ ∧ ι v = c₂ ∧ trackEdges (T u v) = trackEdges B := by
   classical
-  have hL : 3 ≤ B.length := by simp only [trackLength] at hlen; omega
+  have hL : 3 ≤ B.length := by simp only [pathLength] at hlen; omega
   -- every edge of `B` lies on some track of the subdivision
   have hlab : ∀ (i : ℕ) (hi : i + 1 < B.length),
       ∃ u v : U, J.Adj u v ∧ s(B[i]'(by omega), B[i + 1]'hi) ∈ trackEdges (T u v) := by
@@ -573,15 +555,15 @@ private theorem branch_eq_track {U : Type*} {J : SimpleGraph U} {H : SimpleGraph
       have hprev := ih hn
       obtain ⟨u, v, huv, he⟩ := hlab (n + 1) hi
       -- the shared vertex `B[n+1]` is internal to `B`, hence not a branch-vertex
-      have hwint : B[n + 1]'hn ∈ trackInterior B :=
-        mem_trackInterior_getElem B n
+      have hwint : B[n + 1]'hn ∈ interior B :=
+        getElem_succ_mem_interior B n
             (by omega)
       have hwnb : B[n + 1]'hn ∉ branchVertices H := hbranch.2.1 _ hwint
       have hwnr : B[n + 1]'hn ∉ Set.range ι := fun hc => hwnb (hrange hc)
-      have hw₀ : B[n + 1]'hn ∈ T u₀ v₀ := vertex_mem_track_of_edge_mem hprev (by simp)
-      have hw₁ : B[n + 1]'hn ∈ T u v := vertex_mem_track_of_edge_mem he (by simp)
-      have hi₀ : B[n + 1]'hn ∈ trackInterior (T u₀ v₀) :=
-        mem_trackInterior_of_not_range htrack huv₀ hw₀ hwnr
+      have hw₀ : B[n + 1]'hn ∈ T u₀ v₀ := ends_mem_of_mem_trackEdges hprev (by simp)
+      have hw₁ : B[n + 1]'hn ∈ T u v := ends_mem_of_mem_trackEdges he (by simp)
+      have hi₀ : B[n + 1]'hn ∈ interior (T u₀ v₀) :=
+        mem_interior_of_not_range htrack huv₀ hw₀ hwnr
       have hsame : s(u₀, v₀) = s(u, v) := by
         by_contra hcon
         exact hdisj u₀ v₀ u v huv₀ huv hcon _ hi₀ hw₁
@@ -595,16 +577,16 @@ private theorem branch_eq_track {U : Type*} {J : SimpleGraph U} {H : SimpleGraph
     intro w hw
     obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hw
     by_cases hlast : i + 1 < B.length
-    · exact vertex_mem_track_of_edge_mem (hall i hlast) (by simp)
+    · exact ends_mem_of_mem_trackEdges (hall i hlast) (by simp)
     · have hi' : i = B.length - 1 := by omega
       subst hi'
-      refine vertex_mem_track_of_edge_mem (hall (B.length - 2) (by omega)) ?_
+      refine ends_mem_of_mem_trackEdges (hall (B.length - 2) (by omega)) ?_
       have hidx : B.length - 2 + 1 = B.length - 1 := by omega
       rw [getElem_eq_of_index_eq B hidx
         (by omega) (by omega)]
       simp
   -- maximality of the branch
-  have hTint : ∀ w ∈ trackInterior (T u₀ v₀), w ∉ branchVertices H := fun w hw hcon =>
+  have hTint : ∀ w ∈ interior (T u₀ v₀), w ∉ branchVertices H := fun w hw hcon =>
     hnew u₀ v₀ huv₀ w hw (hbrsub hcon)
   have hmax : trackEdges (T u₀ v₀) = trackEdges B :=
     hbranch.2.2 (T u₀ v₀) (htrack u₀ v₀ huv₀).isTrackList hTint hsubE hsubV
@@ -612,7 +594,7 @@ private theorem branch_eq_track {U : Type*} {J : SimpleGraph U} {H : SimpleGraph
   have hends : ∀ c : W, c ∈ B → c ∈ branchVertices H → c = ι u₀ ∨ c = ι v₀ := by
     intro c hcB hcb
     have hcT : c ∈ T u₀ v₀ := hsubV c hcB
-    have hcint : c ∉ trackInterior (T u₀ v₀) := fun hcon =>
+    have hcint : c ∉ interior (T u₀ v₀) := fun hcon =>
       hnew u₀ v₀ huv₀ c hcon (hbrsub hcb)
     exact mem_ends_of_mem
         (htrack u₀ v₀ huv₀).head?_eq
@@ -854,15 +836,15 @@ variable {U : Type*} {J : SimpleGraph U} {H : SimpleGraph W} {ι : U → W} {T :
 private theorem edge_at_branch_vertex (hι : Function.Injective ι)
     (htrack : ∀ u v : U, J.Adj u v → IsTrackFrom H (T u v) (ι u) (ι v))
     (hrev : ∀ u v : U, J.Adj u v → T v u = (T u v).reverse)
-    (hnew : ∀ u v : U, J.Adj u v → ∀ w ∈ trackInterior (T u v), w ∉ Set.range ι)
+    (hnew : ∀ u v : U, J.Adj u v → ∀ w ∈ interior (T u v), w ∉ Set.range ι)
     (hedges : H.edgeSet = ⋃ (u : U) (v : U) (_ : J.Adj u v), trackEdges (T u v))
     {x : U} {e : Sym2 W} (he : e ∈ H.edgeSet) (hce : ι x ∈ e) :
     ∃ y : U, J.Adj x y ∧ e ∈ trackEdges (T x y) := by
   rw [hedges] at he
   simp only [Set.mem_iUnion] at he
   obtain ⟨p, q, hpq, hmem⟩ := he
-  have hcT : ι x ∈ T p q := vertex_mem_track_of_edge_mem hmem hce
-  have hcint : ι x ∉ trackInterior (T p q) := fun hcon =>
+  have hcT : ι x ∈ T p q := ends_mem_of_mem_trackEdges hmem hce
+  have hcint : ι x ∉ interior (T p q) := fun hcon =>
     hnew p q hpq _ hcon ⟨x, rfl⟩
   rcases mem_ends_of_mem (htrack p q hpq).head?_eq (htrack p q hpq).getLast?_eq hcT hcint
     with h | h
@@ -893,11 +875,12 @@ private theorem trackRung_interior_avoids_nset (G : SimpleGraph V) {H : SimpleGr
     (hτfrom : IsTrackFrom H τ c₁ c₂) (x : V)
     (hx : x ∈ interior (trackRung φ τ hτfrom.isTrackList)) :
     x ∉ vertexStar G H K φ c₁ ∧ x ∉ vertexStar G H K φ c₂ := by
-  have hlenp : (trackRung φ τ hτfrom.isTrackList).length = trackLength τ :=
+  have hlenp : (trackRung φ τ hτfrom.isTrackList).length = pathLength τ :=
     trackRung_length φ τ hτfrom.isTrackList
-  obtain ⟨j, hj, hjx⟩ := (mem_trackInterior_iff (trackRung φ τ hτfrom.isTrackList) x).mp hx
-  have hjp : j + 2 < trackLength τ := by rw [hlenp] at hj; exact hj
-  have hjτ : j + 1 + 1 < τ.length := by simp only [trackLength] at hjp; omega
+  obtain ⟨j, hj, hjx⟩ := (mem_interior_iff_exists_getElem_succ (trackRung φ τ hτfrom.isTrackList)
+      x).mp hx
+  have hjp : j + 2 < pathLength τ := by rw [hlenp] at hj; exact hj
+  have hjτ : j + 1 + 1 < τ.length := by simp only [pathLength] at hjp; omega
   have heτ : s(τ[j + 1]'(by omega), τ[j + 1 + 1]'hjτ) ∈ H.edgeSet :=
     trackEdge_mem_edgeSet hτfrom.isTrackList (j + 1) hjτ
   have hbound : j + 1 < (trackRung φ τ hτfrom.isTrackList).length := by rw [hlenp]; omega
@@ -908,7 +891,7 @@ private theorem trackRung_interior_avoids_nset (G : SimpleGraph V) {H : SimpleGr
     middle_edge_not_first hτfrom hjτ (by omega)
   have hnc₂ : c₂ ∉ s(τ[j + 1]'(by omega), τ[j + 1 + 1]'hjτ) := by
     refine middle_edge_not_last hτfrom hjτ ?_
-    simp only [trackLength] at hjp
+    simp only [pathLength] at hjp
     omega
   rw [hxeq]
   exact ⟨not_mem_nset_of_not_mem G K φ c₁ heτ hnc₁, not_mem_nset_of_not_mem G K φ c₂ heτ hnc₂⟩
@@ -929,7 +912,7 @@ private theorem branch_edge_meets_trackRung_only_at_end (G : SimpleGraph V) {H :
   have hnotmem : (↑(φ ⟨f, hf⟩) : V) ∉ trackRung φ τ hτlist := by
     intro hmem
     obtain ⟨g, hg, hgτ, hfg⟩ := (mem_trackRung_iff φ hτlist).mp hmem
-    have heq : f = g := appearance_image_injective φ hf hg hfg
+    have heq : f = g := phi_inj φ hf hg hfg
     exact hfe₀ (heq.trans (heq_end g hgτ (heq ▸ hcf)))
   have hadj : G.Adj (↑(φ ⟨f, hf⟩) : V) (↑(φ ⟨e₀, he₀⟩) : V) := by
     apply φ.map_rel_iff.mpr
@@ -940,8 +923,8 @@ private theorem branch_edge_meets_trackRung_only_at_end (G : SimpleGraph V) {H :
   obtain ⟨g, hg, hgτ, hxg⟩ := (mem_trackRung_iff φ hτlist).mp hx
   have hline : H.lineGraph.Adj ⟨f, hf⟩ ⟨g, hg⟩ := φ.map_rel_iff.mp (by simpa [hxg] using hfx)
   obtain ⟨-, z, hzf, hzg⟩ := SimpleGraph.lineGraph_adj_iff_exists.mp hline
-  have hzB : z ∈ B := vertex_mem_track_of_edge_mem hfB hzf
-  have hzτ : z ∈ τ := vertex_mem_track_of_edge_mem hgτ hzg
+  have hzB : z ∈ B := ends_mem_of_mem_trackEdges hfB hzf
+  have hzτ : z ∈ τ := ends_mem_of_mem_trackEdges hgτ hzg
   rcases hBτ z hzB hzτ with hzc | hzc'
   · subst hzc
     apply hxend
@@ -963,7 +946,7 @@ theorem exists_even_rung_path [Finite U] (G : SimpleGraph V) {J : SimpleGraph U}
     {B : List W} {c₁ c₂ : W} (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
     (hcol : col c₁ ≠ col c₂)
     (hc₁b : c₁ ∈ branchVertices H) (hc₂b : c₂ ∈ branchVertices H) (hc₁₂ : c₁ ≠ c₂)
-    (hBlen : 2 ≤ trackLength B)
+    (hBlen : 2 ≤ pathLength B)
     {e₁ e₂ : Sym2 W} (he₁ : e₁ ∈ H.edgeSet) (he₂ : e₂ ∈ H.edgeSet)
     (hc₁e : c₁ ∈ e₁) (hc₂e : c₂ ∈ e₂)
     (hn₁ : e₁ ∉ trackEdges B) (hn₂ : e₂ ∉ trackEdges B) :
@@ -1012,11 +995,11 @@ theorem exists_even_rung_path [Finite U] (G : SimpleGraph V) {J : SimpleGraph U}
     getElem_eq_of_index_eq τ (by omega) (by omega) (by omega)
   have hle' : e₂ = s(τ[τ.length - 2]'(by omega), τ[τ.length - 2 + 1]'(by omega)) := by
     rw [hleq]; exact hle
-  have hlenp : (trackRung φ τ hτlist).length = trackLength τ := trackRung_length φ τ hτlist
-  have hτL : 1 ≤ trackLength τ := by simp only [trackLength]; omega
-  have hlp : 0 < (trackRung φ τ hτlist).length := by rw [hlenp]; simp only [trackLength]; omega
+  have hlenp : (trackRung φ τ hτlist).length = pathLength τ := trackRung_length φ τ hτlist
+  have hτL : 1 ≤ pathLength τ := by simp only [pathLength]; omega
+  have hlp : 0 < (trackRung φ τ hτlist).length := by rw [hlenp]; simp only [pathLength]; omega
   have hlp2 : τ.length - 2 < (trackRung φ τ hτlist).length := by
-    rw [hlenp]; simp only [trackLength]; omega
+    rw [hlenp]; simp only [pathLength]; omega
   have hτthree : 3 ≤ τ.length := by
     by_contra hlt
     have hτtwo : τ.length = 2 := by omega
@@ -1037,14 +1020,14 @@ theorem exists_even_rung_path [Finite U] (G : SimpleGraph V) {J : SimpleGraph U}
   · rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)]
     congr 1
     have hidx3 : (trackRung φ τ hτlist).length - 1 = τ.length - 2 := by
-      rw [hlenp]; simp only [trackLength]; omega
+      rw [hlenp]; simp only [pathLength]; omega
     rw [getElem_eq_of_index_eq _ hidx3 (by omega) hlp2,
       trackRung_getElem φ τ hτlist (τ.length - 2) hlp2 (by omega) (hle' ▸ he₂)]
     exact congrArg (fun z : H.edgeSet => (↑(φ z) : V)) (Subtype.ext hle'.symm)
   · obtain ⟨k, hk⟩ := track_odd_of_colour_ne col hτfrom' hcol
-    exact ⟨k, by simp only [pathLength, hlenp, hk]; omega⟩
+    exact ⟨k, by rw [pathLength, hlenp, hk]; omega⟩
   · obtain ⟨k, hk⟩ := track_odd_of_colour_ne col hτfrom' hcol
-    have hTLtwo : 2 ≤ trackLength τ := by simp only [trackLength]; omega
+    have hTLtwo : 2 ≤ pathLength τ := by simp only [pathLength]; omega
     simp only [pathLength]
     rw [hlenp, hk]
     omega
@@ -1071,7 +1054,7 @@ private theorem reachable_of_subset (Γ : SimpleGraph V) {S S' : Set V} (hSS' : 
     (ha' : a ∈ S') (hb' : b ∈ S') :
     (Γ.induce S').Reachable ⟨a, ha'⟩ ⟨b, hb'⟩ := by
   exact (hS ⟨a, ha⟩ ⟨b, hb⟩).map
-    ({ toFun := fun z => ⟨(z : V), hSS' z.2⟩, map_rel' := fun h => h } :
+    ({ toFun := fun z => ⟨(z : V), hSS' z.property⟩, map_rel' := fun h => h } :
       Γ.induce S →g Γ.induce S')
 
 /-- A set split into two nonempty mutually anticomplete pieces is not connected. -/
@@ -1084,26 +1067,6 @@ theorem not_connectedSet_of_split (Γ : SimpleGraph V) (P Q : Set V)
     exact Set.disjoint_left.mp hPQ (h q (Or.inr hq)) hq
   · obtain ⟨p, hp⟩ := hP
     exact Set.disjoint_left.mp hPQ hp (h p (Or.inl hp))
-
-/-- Adding to an anticonnected set a vertex with a nonneighbour in the set keeps it anticonnected.
--/
-theorem anticonnectedSet_union_singleton_of_not_adj (Γ : SimpleGraph V) (Y : Set V)
-    (hY : AnticonnectedSet Γ Y) {v y₀ : V} (hy₀ : y₀ ∈ Y) (hnadj : ¬ Γ.Adj v y₀)
-    (hvy : v ≠ y₀) : AnticonnectedSet Γ (Y ∪ {v}) := by
-  have hsub : Y ⊆ Y ∪ {v} := Set.subset_union_left
-  have hy₀' : y₀ ∈ Y ∪ {v} := Or.inl hy₀
-  have hv' : v ∈ Y ∪ {v} := Or.inr rfl
-  have key : ∀ a : ↥(Y ∪ {v} : Set V), (Γᶜ.induce (Y ∪ {v})).Reachable a ⟨y₀, hy₀'⟩ := by
-    rintro ⟨a, ha⟩
-    have haM : a ∈ Y ∪ ({v} : Set V) := ha
-    rcases ha with haY | hav
-    · exact reachable_of_subset Γᶜ hsub hY haY hy₀ _ hy₀'
-    · have hav' : a = v := hav
-      exact SimpleGraph.Adj.reachable
-        ((SimpleGraph.induce_adj ..).mpr ((SimpleGraph.compl_adj Γ a y₀).mpr
-          ⟨hav' ▸ hvy, hav' ▸ hnadj⟩))
-  intro a b
-  exact (key a).trans (key b).symm
 
 end SetHelpers
 
@@ -1119,7 +1082,7 @@ theorem nset_disjoint (G : SimpleGraph V) {H : SimpleGraph W} (K : Set V)
     (φ : H.lineGraph ≃g G.induce K) {c₁ c₂ : W} (hne : c₁ ≠ c₂) (hnadj : ¬ H.Adj c₁ c₂) :
     ∀ x, x ∈ vertexStar G H K φ c₁ → x ∉ vertexStar G H K φ c₂ := by
   rintro x ⟨e, he, hec, rfl⟩ ⟨f, hf, hfc, hxf⟩
-  have hef : e = f := appearance_image_injective φ he hf hxf
+  have hef : e = f := phi_inj φ he hf hxf
   subst hef
   have hE : e = s(c₁, c₂) := (Sym2.mem_and_mem_iff hne).mp ⟨hec.2, hfc.2⟩
   rw [hE] at he
@@ -1145,7 +1108,7 @@ theorem nset_ne [Finite W] (G : SimpleGraph V) (H : SimpleGraph W) (K : Set V)
   have hx₂ : (↑(φ ⟨s(c, w₂), he₂⟩) : V) ∈ vertexStar G H K φ c := mem_nset G H K φ c he₂ (by simp)
   have hxne : (↑(φ ⟨s(c, w₁), he₁⟩) : V) ≠ (↑(φ ⟨s(c, w₂), he₂⟩) : V) := by
     intro hcon
-    exact hne12 (Sym2.congr_right.mp (appearance_image_injective φ he₁ he₂ hcon))
+    exact hne12 (Sym2.congr_right.mp (phi_inj φ he₁ he₂ hcon))
   by_cases h : (↑(φ ⟨s(c, w₁), he₁⟩) : V) = r
   · exact ⟨_, hx₂, fun hcon => hxne (h.trans hcon.symm)⟩
   · exact ⟨_, hx₁, h⟩
@@ -1157,10 +1120,6 @@ end NSetMore
 section ListUtil
 
 variable {V : Type*}
-
-/-- An interior vertex of a path is a vertex of the path. -/
-theorem mem_of_mem_interior {p : List V} {x : V} (h : x ∈ interior p) : x ∈ p :=
-  List.tail_subset _ (List.dropLast_subset _ h)
 
 /-- Four distinct vertices with exactly the three consecutive adjacencies form an induced path. -/
 theorem isPathList_of_four_vertices (G : SimpleGraph V) (a b c d : V)

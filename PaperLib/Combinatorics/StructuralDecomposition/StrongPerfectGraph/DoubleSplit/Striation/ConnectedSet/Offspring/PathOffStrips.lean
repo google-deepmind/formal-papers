@@ -9,7 +9,6 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.ConnectedSet.Offspring.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.ConnectedSet.EndPatterns
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.ConnectedSet.Offspring.AntirungEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.ConnectedSet.Offspring.Antistrips
@@ -88,8 +87,8 @@ theorem antirung_ends_adj_different_path_ends {Gx : SimpleGraph V} {m n : ℕ}
     rintro ⟨X, Z, Y⟩ z hz; exact Or.inl (Or.inl hz)
   have hYsub : ∀ Tx : Set V × Set V × Set V, Tx.2.2 ⊆ stripVertices Tx := by
     rintro ⟨X, Z, Y⟩ z hz; exact Or.inl (Or.inr hz)
-  have hrF : r ∈ F := hRset ▸ (mem_of_head?_eq_some hR.2.1)
-  have hsF : s ∈ F := hRset ▸ (mem_of_getLast?_eq_some hR.2.2)
+  have hrF : r ∈ F := hRset ▸ (List.mem_of_mem_head? hR.2.1)
+  have hsF : s ∈ F := hRset ▸ (List.mem_of_mem_getLast? hR.2.2)
   have hnx := hXY j x (Or.inl haX)
   have hny := hXY j y (Or.inr hbY)
   rcases hcover j x (hXsub (T j) haX) with hx | hx <;>

@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import Mathlib.Order.CompletePartialOrder
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.MinimumImperfect.TwoJoin.ChainBlowup
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.CliqueNumber
@@ -17,7 +18,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Lemma
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Colouring a side with an odd marker path
@@ -63,7 +63,7 @@ private theorem cliqueNum_map {V₁ V₂ : Type*}
     { hbij.equiv φ with
       map_rel_iff' := by
         intro α β
-        exact hadj α.1 α.2 β.1 β.2 }
+        exact hadj α.val α.property β.val β.property }
   exact SimpleGraph.cliqueNum_congr e
 
 /-- Two disjoint sets of colours in `Fin n` have at most `n` colours in total. -/
@@ -303,13 +303,13 @@ private theorem transport_coloring_some {U : Type*} {L : SimpleGraph U}
       ∀ C : Set U, colT '' {v : T | (v : U) ∈ C} =
         col '' {z : some '' T | (z : Option U) ∈ some '' C} := by
   let colT : (L.induce T).Coloring (Fin n) :=
-    SimpleGraph.Coloring.mk (fun t => col ⟨some t, (t : U), t.2, rfl⟩)
+    SimpleGraph.Coloring.mk (fun t => col ⟨some t, (t : U), t.property, rfl⟩)
       (fun hst => col.valid ((hinl _ _).mpr hst))
   refine ⟨colT, fun C => ?_⟩
   ext c
   constructor
   · rintro ⟨t, ht, rfl⟩
-    exact ⟨⟨some t, (t : U), t.2, rfl⟩, ⟨t, ht, rfl⟩, rfl⟩
+    exact ⟨⟨some t, (t : U), t.property, rfl⟩, ⟨t, ht, rfl⟩, rfl⟩
   · rintro ⟨⟨_, w, hwT, rfl⟩, ⟨w', hw'C, hw'⟩, rfl⟩
     have hww : w' = w := Option.some_injective _ hw'
     subst hww
@@ -582,7 +582,7 @@ theorem exists_markerChain {W : Type*} (K : SimpleGraph W) (X A B : Set W)
     exact h
   have hYcases : ∀ v : ↥Y, (v : W) ∈ T ∨ (v : W) ∈ P := by
     intro v
-    have h : (v : W) ∈ T ∪ {w : W | w ∈ P} := by rw [← hY]; exact v.2
+    have h : (v : W) ∈ T ∪ {w : W | w ∈ P} := by rw [← hY]; exact v.property
     exact h
   set M : ℕ := P.length with hMdef
   have hplen : 0 < M := path_length_pos hP.1
@@ -668,13 +668,14 @@ theorem exists_coloring_induce_of_subset {W α : Type*} (K : SimpleGraph W) {T Y
     (hTY : T ⊆ Y) (col : ((K.induce Y).induce {v : Y | (v : W) ∈ T}).Coloring α) :
     ∃ colT : (K.induce T).Coloring α, ∀ C : Set W,
       colT '' {v : T | (v : W) ∈ C} = col '' {v | ((v : Y) : W) ∈ C ∩ T} := by
-  refine ⟨SimpleGraph.Coloring.mk (fun t => col ⟨⟨t, hTY t.2⟩, t.2⟩) (fun hst => col.valid hst),
+  refine ⟨SimpleGraph.Coloring.mk (fun t => col ⟨⟨t, hTY t.property⟩, t.property⟩) (fun hst =>
+      col.valid hst),
     ?_⟩
   intro C
   ext c
   constructor
   · rintro ⟨t, ht, rfl⟩
-    exact ⟨⟨⟨t, hTY t.2⟩, t.2⟩, ⟨ht, t.2⟩, rfl⟩
+    exact ⟨⟨⟨t, hTY t.property⟩, t.property⟩, ⟨ht, t.property⟩, rfl⟩
   · rintro ⟨⟨⟨w, hwY⟩, hwT⟩, ⟨hwC, -⟩, rfl⟩
     exact ⟨⟨w, hwT⟩, hwC, rfl⟩
 
@@ -708,7 +709,7 @@ theorem exists_colouring_odd_marker
   have : DecidableEq ↥Y := Classical.decEq _
   have hYcases : ∀ v : ↥Y, (v : W) ∈ T ∨ (v : W) ∈ P := by
     intro v
-    have h : (v : W) ∈ T ∪ {w : W | w ∈ P} := by rw [← hY]; exact v.2
+    have h : (v : W) ∈ T ∪ {w : W | w ∈ P} := by rw [← hY]; exact v.property
     exact h
   have hYsub : Y ⊆ X ∪ {v : W | v ∈ P} := by
     intro w hw

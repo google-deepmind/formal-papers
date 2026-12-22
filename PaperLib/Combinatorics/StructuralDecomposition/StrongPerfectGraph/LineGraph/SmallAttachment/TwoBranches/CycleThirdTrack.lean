@@ -21,7 +21,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivi
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.NoCrossTrack
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.TwoChordSubdivision
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -51,36 +50,17 @@ variable {H : SimpleGraph (Fin n)} {K : Set V}
 variable {φ : H.lineGraph ≃g G.induce K} {N : Fin n → Set V}
 variable {F : Set V} {P : List V} {p₁ p₂ : V}
 
-/-- A branch read backwards is a branch. -/
-theorem isBranch_reverse_of_isBranch {W : Type*} {H : SimpleGraph W} {q : List W}
-    (hq : IsBranch H q) : IsBranch H q.reverse := by
-  classical
-  refine ⟨isTrackList_reverse hq.1, ?_, ?_⟩
-  · intro v hv
-    rw [trackInterior_reverse_eq_reverse_trackInterior, List.mem_reverse] at hv
-    exact hq.2.1 v hv
-  · intro q' hq' hq'int hsubE hsubV
-    rw [trackEdges_reverse]
-    refine hq.2.2 q' hq' hq'int ?_ (fun v hv => hsubV v (List.mem_reverse.mpr hv))
-    rwa [trackEdges_reverse] at hsubE
-
 /-- A vertex of a track is its first vertex, its last vertex, or an internal vertex. -/
-theorem eq_head_or_eq_last_or_mem_trackInterior {W : Type*} {q : List W} {z : W} (hz : z ∈ q) (hq :
+theorem eq_head_or_eq_last_or_mem_interior {W : Type*} {q : List W} {z : W} (hz : z ∈ q) (hq :
     0 < q.length) :
-    z = q[0]'hq ∨ z = q[q.length - 1]'(by omega) ∨ z ∈ trackInterior q := by
+    z = q[0]'hq ∨ z = q[q.length - 1]'(by omega) ∨ z ∈ interior q := by
   obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hz
   by_cases h0 : i = 0
   · exact Or.inl (by subst h0; rfl)
   by_cases hl : i = q.length - 1
   · exact Or.inr (Or.inl (by subst hl; rfl))
-  refine Or.inr (Or.inr ((mem_trackInterior_iff q _).mpr ⟨i - 1, by omega, ?_⟩))
+  refine Or.inr (Or.inr ((mem_interior_iff_exists_getElem_succ q _).mpr ⟨i - 1, by omega, ?_⟩))
   exact getElem_eq_of_index_eq q (by omega) _ _
-
-/-- An internal vertex of a track is a vertex of the track. -/
-theorem mem_list_of_mem_trackInterior {W : Type*} {q : List W} {x : W}
-    (h : x ∈ trackInterior q) : x ∈ q := by
-  obtain ⟨t, ht, hxt⟩ := (mem_trackInterior_iff q x).mp h
-  exact hxt ▸ List.getElem_mem _
 
 /-- The case of `exists_cycle_and_track_aux` where the cycle misses the second branch. A track from
 the cycle to the first vertex of `q₂` contains a clean piece `S` from a vertex `a` of the cycle to a
@@ -114,8 +94,8 @@ private theorem cycle_and_track_of_disjoint {V : Type*} {G : SimpleGraph V} {n :
     ((cycleFrom q₁ D s)[0]'hcypos) (q₂[0]'(by omega))
   obtain ⟨R, hR, -, -⟩ := exists_track_of_walk walk
   have hRpos : 0 < R.length := List.length_pos_of_ne_nil hR.1.1
-  have hR0 := getElem_zero_of_isTrackFrom hR hRpos
-  have hRl := getElem_last_of_isTrackFrom hR hRpos
+  have hR0 := track_head hR hRpos
+  have hRl := track_getLast hR hRpos
   have hR2 : 2 ≤ R.length := by
     by_contra hcc
     apply hcy0q₂
@@ -127,18 +107,18 @@ private theorem cycle_and_track_of_disjoint {V : Type*} {G : SimpleGraph V} {n :
       (by rw [hR0]; exact List.getElem_mem _) (by rw [hRl]; exact List.getElem_mem _)
   have hacy : a ∈ cycleFrom q₁ D s := haA
   have hbq : b ∈ q₂ := hbB
-  have hS0 : S[0]'(by omega) = a := getElem_zero_of_isTrackFrom hSfrom (by omega)
+  have hS0 : S[0]'(by omega) = a := track_head hSfrom (by omega)
   have hSl : S[S.length - 1]'(by omega) = b :=
-    getElem_last_of_isTrackFrom hSfrom (by omega)
+    track_getLast hSfrom (by omega)
   have hSc : ∀ z ∈ S, z ∈ cycleFrom q₁ D s → z = a := by
     intro z hz hzcy
-    rcases eq_head_or_eq_last_or_mem_trackInterior hz (by omega) with hh | hh | hh
+    rcases eq_head_or_eq_last_or_mem_interior hz (by omega) with hh | hh | hh
     · rw [hh, hS0]
     · exact absurd (by rw [hh, hSl]; exact hbq) (hmeet z hzcy)
     · exact absurd hzcy ((hSint z hh).1)
   have hSq : ∀ z ∈ S, z ∈ q₂ → z = b := by
     intro z hz hzq
-    rcases eq_head_or_eq_last_or_mem_trackInterior hz (by omega) with hh | hh | hh
+    rcases eq_head_or_eq_last_or_mem_interior hz (by omega) with hh | hh | hh
     · exact absurd hzq (hmeet z (by rw [hh, hS0]; exact hacy))
     · rw [hh, hSl]
     · exact absurd hzq ((hSint z hh).2)
@@ -151,9 +131,9 @@ private theorem cycle_and_track_of_disjoint {V : Type*} {G : SimpleGraph V} {n :
     have h1 := hSc _ (List.getElem_mem _) hh
     have := (List.Nodup.getElem_inj_iff hSfrom.nodup).mp (h1.trans hS0.symm)
     omega
-  have hwnotint : a ∉ trackInterior q₁ := by
+  have hwnotint : a ∉ interior q₁ := by
     intro hh
-    obtain ⟨j, hj, hja⟩ := (mem_trackInterior_iff q₁ a).mp hh
+    obtain ⟨j, hj, hja⟩ := (mem_interior_iff_exists_getElem_succ q₁ a).mp hh
     have hadjS : H.Adj (q₁[j + 1]'(by omega)) (S[1]'(by omega)) := by
       rw [hja, ← hS0]; exact hSfrom.adj 0 (by omega)
     rcases nbr_of_branch_interior hq₁ hj hadjS with hcc | hcc
@@ -168,7 +148,7 @@ private theorem cycle_and_track_of_disjoint {V : Type*} {G : SimpleGraph V} {n :
       cycleFrom_getElem_branch q₁ D s pw (by omega) hpwlt
     apply hwnotint
     rw [← hpweq, hget]
-    refine (mem_trackInterior_iff q₁ _).mpr ⟨s + pw - 1, by omega, ?_⟩
+    refine (mem_interior_iff_exists_getElem_succ q₁ _).mpr ⟨s + pw - 1, by omega, ?_⟩
     exact getElem_eq_of_index_eq q₁ (by omega) _ _
 
 /-- The case of `exists_cycle_and_track_aux` where the cycle meets the second branch. They meet only
@@ -210,7 +190,7 @@ private theorem cycle_and_track_of_meet {V : Type*} {G : SimpleGraph V} {m n : �
   have hcut : ∀ z' ∈ q₂, z' ∈ cycleFrom q₁ D s → z' ∈ [q₂[0]'(by omega)] := by
     intro z' hz'q hz'cy; simp [hcy₂ z' hz'cy hz'q]
   have hyq : q₂[0]'(by omega) ∈ q₂ := List.getElem_mem _
-  have hwnotint : q₂[0]'(by omega) ∉ trackInterior q₁ := by
+  have hwnotint : q₂[0]'(by omega) ∉ interior q₁ := by
     intro hh
     exact branches_ne h hq₁ hX₁ hX₂ (branch_edges_eq_of_internal hJ hsub hq₁ hq₂ hh hyq)
   obtain ⟨T, hT, hT2, hThead, hTcy, hTattach⟩ :=
@@ -224,7 +204,7 @@ private theorem cycle_and_track_of_meet {V : Type*} {G : SimpleGraph V} {m n : �
       cycleFrom_getElem_branch q₁ D s pw (by omega) hpwlt
     apply hwnotint
     rw [← hpweq, hget]
-    refine (mem_trackInterior_iff q₁ _).mpr ⟨s + pw - 1, by omega, ?_⟩
+    refine (mem_interior_iff_exists_getElem_succ q₁ _).mpr ⟨s + pw - 1, by omega, ?_⟩
     exact getElem_eq_of_index_eq q₁ (by omega) _ _
 
 /-- The step of `exists_cycle_and_track_aux` once the cycle is built. The cycle meets the second
@@ -253,11 +233,11 @@ private theorem cycle_and_track_of_cycle {V : Type*} {G : SimpleGraph V} {m n : 
       ∀ z ∈ trackRung φ T hT, G.Adj p₂ z ↔ z = zl) ∧ (cycleFrom q₁ D s)[pw]? = some w ∧
       q₁.length - 1 - s ≤ pw := by
   -- the cycle misses the interior of the second branch
-  have hint₂q₁ : ∀ x ∈ trackInterior q₂, x ∉ q₁ := by
+  have hint₂q₁ : ∀ x ∈ interior q₂, x ∉ q₁ := by
     intro x hx hxq
     exact branches_ne h hq₁ hX₁ hX₂
       (branch_edges_eq_of_internal hJ hsub hq₂ hq₁ hx hxq).symm
-  have hint₂D : ∀ x ∈ trackInterior q₂, x ∉ D := by
+  have hint₂D : ∀ x ∈ interior q₂, x ∉ D := by
     refine interior_disjoint_of_last_not_mem hq₂ hq₂2
       hDfrom.1 ?_ hcD
     intro x _ hxend hxint
@@ -269,19 +249,19 @@ private theorem cycle_and_track_of_cycle {V : Type*} {G : SimpleGraph V} {m n : 
           Option.some_injective _ (hh.symm.trans hDfrom.2.2)
         exact this ▸ hbv₂
     exact hq₂.2.1 x hxint hxb
-  have hint₂cy : ∀ x ∈ trackInterior q₂, x ∉ cycleFrom q₁ D s := by
+  have hint₂cy : ∀ x ∈ interior q₂, x ∉ cycleFrom q₁ D s := by
     intro x hx hxcy
     rcases mem_cycleFrom.mp hxcy with hh | hh
     · exact hint₂q₁ x hx hh
-    · exact hint₂D x hx (mem_list_of_mem_trackInterior hh)
+    · exact hint₂D x hx (interior_subset hh)
   have hcnotcy : q₂[q₂.length - 1]'(by omega) ∉ cycleFrom q₁ D s := by
     intro hh
     rcases mem_cycleFrom.mp hh with h1 | h1
     · exact hclast h1
-    · exact hcD (mem_list_of_mem_trackInterior h1)
+    · exact hcD (interior_subset h1)
   have hcy₂ : ∀ z ∈ cycleFrom q₁ D s, z ∈ q₂ → z = q₂[0]'(by omega) := by
     intro z hzcy hzq
-    rcases eq_head_or_eq_last_or_mem_trackInterior hzq (by omega) with hh | hh | hh
+    rcases eq_head_or_eq_last_or_mem_interior hzq (by omega) with hh | hh | hh
     · exact hh
     · exact absurd (hh ▸ hzcy) hcnotcy
     · exact absurd hzcy (hint₂cy z hh)
@@ -308,14 +288,14 @@ private theorem cycle_and_track_of_cycle {V : Type*} {G : SimpleGraph V} {m n : 
   obtain ⟨y₂, hy₂K, hy₂adj⟩ := first_end_has_neighbor (IsNonlocalAttachmentPath.reverse h) hq₁ hX₁
   have hPF : {x : V | x ∈ P} = F := h.vertexSet_eq
   have hPfrom : IsPathFrom G P p₁ p₂ := h.isPathFrom
-  have hp₂F : p₂ ∈ F := by rw [← hPF]; exact mem_of_getLast?_eq_some hPfrom.getLast?_eq
+  have hp₂F : p₂ ∈ F := by rw [← hPF]; exact List.mem_of_mem_getLast? hPfrom.getLast?_eq
   have hne := IsNonlocalAttachmentPath.ends_ne h
   have hval : (↑(φ (φ.symm ⟨y₂, hy₂K⟩)) : V) = y₂ :=
     congrArg Subtype.val (φ.apply_symm_apply ⟨y₂, hy₂K⟩)
   have hvalK : (↑(φ (φ.symm ⟨y₂, hy₂K⟩)) : V) ∈ K := by rw [hval]; exact hy₂K
   have hvaladj : G.Adj (↑(φ (φ.symm ⟨y₂, hy₂K⟩)) : V) p₂ := by rw [hval]; exact hy₂adj.symm
-  have he₂ : (φ.symm ⟨y₂, hy₂K⟩).1 ∈ edgeAttachments φ (F \ {p₁}) :=
-    ⟨(φ.symm ⟨y₂, hy₂K⟩).2, hvalK, p₂, ⟨hp₂F, hne.symm⟩, hvaladj⟩
+  have he₂ : (φ.symm ⟨y₂, hy₂K⟩).val ∈ edgeAttachments φ (F \ {p₁}) :=
+    ⟨(φ.symm ⟨y₂, hy₂K⟩).property, hvalK, p₂, ⟨hp₂F, hne.symm⟩, hvaladj⟩
   obtain ⟨l₀, hl₀, hle₀⟩ := hX₂ he₂
   have hex : ∃ (l : ℕ) (hl : l + 1 < q₂.length),
       G.Adj p₂ (↑(φ ⟨s(q₂[l]'(by omega), q₂[l + 1]'hl),
@@ -368,15 +348,15 @@ private theorem exists_cycle_and_track_aux
     · rw [List.head?_eq_some_head hq₂ne, List.head_eq_getElem]
     · rw [List.getLast?_eq_some_getLast hq₂ne, List.getLast_eq_getElem]
   obtain ⟨hbv₁, hbv₂⟩ := branchEnds_mem_branchVertices J hJ H hsub q₁ _ _
-    hq₁ hq₁from (by simp only [trackLength]; omega)
+    hq₁ hq₁from (by simp only [pathLength]; omega)
   obtain ⟨hbc₀, hbc₁⟩ := branchEnds_mem_branchVertices J hJ H hsub q₂ _ _
-    hq₂ hq₂from (by simp only [trackLength]; omega)
+    hq₂ hq₂from (by simp only [pathLength]; omega)
   -- the return track
   obtain ⟨D, hDfrom, hcD, hDq₁, hDedges, z₀, hz₀D, hz₀b, hz₀1, hz₀2⟩ :=
     exists_return_track hJ hsub hq₁ hq₁2 hq₁from hbv₁ hbv₂ hbc₁ hclast
   have hDpos : 0 < D.length := List.length_pos_of_ne_nil hDfrom.1.1
-  have hD0 := getElem_zero_of_isTrackFrom hDfrom hDpos
-  have hDl := getElem_last_of_isTrackFrom hDfrom hDpos
+  have hD0 := track_head hDfrom hDpos
+  have hDl := track_getLast hDfrom hDpos
   have hDnd : D.Nodup := hDfrom.1.2.1
   have hD3 : 3 ≤ D.length := by
     by_contra hcon
@@ -387,9 +367,9 @@ private theorem exists_cycle_and_track_aux
     · refine hz₀2 (hiz.symm.trans ?_)
       rw [getElem_eq_of_index_eq D (by omega : 1 = D.length - 1) hi
         (by omega), hDl]
-  have hdisjDq₁ : ∀ x ∈ trackInterior D, x ∉ q₁ := by
+  have hdisjDq₁ : ∀ x ∈ interior D, x ∉ q₁ := by
     intro x hx hxq
-    obtain ⟨t, ht, hxt⟩ := (mem_trackInterior_iff D x).mp hx
+    obtain ⟨t, ht, hxt⟩ := (mem_interior_iff_exists_getElem_succ D x).mp hx
     have hxD : x ∈ D := hxt ▸ List.getElem_mem _
     rcases hDq₁ x hxD hxq with hh | hh
     · have he : D[t + 1]'(by omega) = D[0]'(by omega) := by rw [hxt, hh, ← hD0]
@@ -435,14 +415,14 @@ theorem exists_cycle_and_track
   obtain ⟨y₂, hy₂K, hy₂adj⟩ := first_end_has_neighbor (IsNonlocalAttachmentPath.reverse h) hq₁ hX₁
   have hPF : {x : V | x ∈ P} = F := h.vertexSet_eq
   have hPfrom : IsPathFrom G P p₁ p₂ := h.isPathFrom
-  have hp₂F : p₂ ∈ F := by rw [← hPF]; exact mem_of_getLast?_eq_some hPfrom.getLast?_eq
+  have hp₂F : p₂ ∈ F := by rw [← hPF]; exact List.mem_of_mem_getLast? hPfrom.getLast?_eq
   have hne := IsNonlocalAttachmentPath.ends_ne h
   have hval : (↑(φ (φ.symm ⟨y₂, hy₂K⟩)) : V) = y₂ :=
     congrArg Subtype.val (φ.apply_symm_apply ⟨y₂, hy₂K⟩)
   have hvalK : (↑(φ (φ.symm ⟨y₂, hy₂K⟩)) : V) ∈ K := by rw [hval]; exact hy₂K
   have hvaladj : G.Adj (↑(φ (φ.symm ⟨y₂, hy₂K⟩)) : V) p₂ := by rw [hval]; exact hy₂adj.symm
-  have he₂ : (φ.symm ⟨y₂, hy₂K⟩).1 ∈ edgeAttachments φ (F \ {p₁}) :=
-    ⟨(φ.symm ⟨y₂, hy₂K⟩).2, hvalK, p₂, ⟨hp₂F, hne.symm⟩, hvaladj⟩
+  have he₂ : (φ.symm ⟨y₂, hy₂K⟩).val ∈ edgeAttachments φ (F \ {p₁}) :=
+    ⟨(φ.symm ⟨y₂, hy₂K⟩).property, hvalK, p₂, ⟨hp₂F, hne.symm⟩, hvaladj⟩
   obtain ⟨l₀, hl₀, -⟩ := hX₂ he₂
   have hq₂2 : 2 ≤ q₂.length := by omega
   by_cases hclast : q₂[q₂.length - 1]'(by omega) ∈ q₁
@@ -458,13 +438,13 @@ theorem exists_cycle_and_track
       · rw [List.head?_eq_some_head hq₂ne, List.head_eq_getElem]
       · rw [List.getLast?_eq_some_getLast hq₂ne, List.getLast_eq_getElem]
     obtain ⟨hbv₁, hbv₂⟩ := branchEnds_mem_branchVertices J hJ H hsub q₁ _ _
-      hq₁ hq₁from (by simp only [trackLength]; omega)
+      hq₁ hq₁from (by simp only [pathLength]; omega)
     obtain ⟨hbc₀, hbc₁⟩ := branchEnds_mem_branchVertices J hJ H hsub q₂ _ _
-      hq₂ hq₂from (by simp only [trackLength]; omega)
+      hq₂ hq₂from (by simp only [pathLength]; omega)
     have hends : ∀ z, z ∈ q₁ → z ∈ branchVertices H →
         z = q₁[0]'(by omega) ∨ z = q₁[q₁.length - 1]'(by omega) := by
       intro z hz hzb
-      rcases eq_head_or_eq_last_or_mem_trackInterior hz (by omega) with hh | hh | hh
+      rcases eq_head_or_eq_last_or_mem_interior hz (by omega) with hh | hh | hh
       · exact Or.inl hh
       · exact Or.inr hh
       · exact absurd hzb (hq₁.2.1 z hh)
@@ -493,7 +473,7 @@ theorem exists_cycle_and_track
       rw [List.getElem_reverse]
       exact getElem_eq_of_index_eq q₂ (by omega) _ _
     obtain ⟨D, hcyc, hD3, hq₁cy, hcyq₂, rest⟩ :=
-      exists_cycle_and_track_aux h hq₁ (isBranch_reverse_of_isBranch hq₂) hX₁
+      exists_cycle_and_track_aux h hq₁ (IsBranch.reverse hq₂) hX₁
         (by rwa [trackEdges_reverse]) (by omega)
         (by rw [hrevlast]; exact hq₂0) hs1 hs2
     refine ⟨D, hcyc, hD3, hq₁cy, ?_, rest⟩

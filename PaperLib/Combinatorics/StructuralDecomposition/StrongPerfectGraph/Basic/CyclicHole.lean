@@ -22,7 +22,6 @@ length of that hole. It is used to find the holes through a strip system that co
 ## Main results
 
 * `isHoleList_flatMap_of_cyclic`: the paths form a hole
-* `holeLength_flatMap`: the length of the hole
 
 ## References
 
@@ -291,10 +290,5 @@ theorem isHoleList_flatMap_of_cyclic {V : Type*} (G : SimpleGraph V)
   have hhole := glue_hole hP₀ hchain hdisjPQ hcross hlen4
   rw [List.flatMap_cons]
   simpa using hhole
-
-/-- The length of the concatenated hole is the sum of the numbers of vertices of the paths. -/
-theorem holeLength_flatMap {V : Type*} (P : List (List V)) :
-    holeLength (P.flatMap id) = (P.map List.length).sum := by
-  simp [holeLength]
 
 end PaperLib.PerfectGraph

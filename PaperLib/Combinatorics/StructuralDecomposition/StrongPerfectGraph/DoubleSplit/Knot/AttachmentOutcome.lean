@@ -132,7 +132,7 @@ abbrev KnotAppearanceDictionary {n : ℕ} (G : SimpleGraph V) (H : SimpleGraph (
     (c₁ c₂ c₃ c₄ : Fin n) (N : Fin n → Set V) : Prop :=
     (∀ c : Fin n, N c =
       {v : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-        e ∈ incidentEdges H c ∧ v = (↑(phi ⟨e, he⟩) : V)}) ∧
+        e ∈ H.incidenceSet c ∧ v = (↑(phi ⟨e, he⟩) : V)}) ∧
     [c₁, c₂, c₃, c₄].Nodup ∧
     H.Adj c₁ c₂ ∧ H.Adj c₂ c₃ ∧ H.Adj c₃ c₄ ∧ H.Adj c₄ c₁ ∧
     branchVertices H = ({c₁, c₂, c₃, c₄} : Set (Fin n)) ∧

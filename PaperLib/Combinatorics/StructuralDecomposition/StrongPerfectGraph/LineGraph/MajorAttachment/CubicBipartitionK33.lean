@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.SubdivisionBranchFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.RungEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
@@ -89,10 +90,10 @@ private theorem iso_of_all_branch_vertices
   intro huv
   have hlen : (T u v).length = 2 := by
     have hp := hl u v huv
-    simp only [trackLength] at hp
+    simp only [pathLength] at hp
     by_contra h
-    have hi : (T u v)[1]'(by omega) ∈ trackInterior (T u v) :=
-      mem_trackInterior_getElem _ 0 (by omega)
+    have hi : (T u v)[1]'(by omega) ∈ interior (T u v) :=
+      getElem_succ_mem_interior _ 0 (by omega)
     exact hn u v huv _ hi (hs _)
   have hadj := (ht u v huv).1.2.2 0 (by omega)
   rw [track_head (ht u v huv) (by omega), track_last (ht u v huv) hlen] at hadj

@@ -81,14 +81,14 @@ theorem optimal_halves_not_linked
     connectedSet_union hPconn hQconn hlink
   have hrQ : r ∈ Q.dropLast :=
     (mem_dropLast_iff_of_pathFrom hQ.isPathFrom).2
-      ⟨mem_of_head?_eq_some hQ.isPathFrom.2.1, by
+      ⟨List.mem_of_mem_head? hQ.isPathFrom.2.1, by
         intro hrv
         obtain ⟨a₁, ha₁⟩ := hA
         exact hQ.isRightStar.anticomplete a₁ (Or.inl ha₁)
           (hrv ▸ hQ.isLeftStar.complete a₁ ha₁)⟩
   have hbP : b ∈ P.tail :=
     (mem_tail_iff_of_pathFrom hP.isPathFrom).2
-      ⟨mem_of_getLast?_eq_some hP.isPathFrom.2.2, by
+      ⟨List.mem_of_mem_getLast? hP.isPathFrom.2.2, by
         intro hba
         obtain ⟨a₁, ha₁⟩ := hA
         exact hP.isRightStar.anticomplete a₁ (Or.inl ha₁)

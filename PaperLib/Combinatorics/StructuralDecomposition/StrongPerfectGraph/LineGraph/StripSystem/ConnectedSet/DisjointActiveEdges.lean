@@ -89,7 +89,7 @@ theorem exists_disjoint_edges_meeting_attachments {V U : Type*} [Finite V] [Fini
   obtain ⟨n, H, hForms⟩ :=
     exists_formsLineGraph_of_rungs
       G hG J hJ S N hSN R hR hRsymm
-  obtain ⟨phi⟩ := hForms.2.2
+  obtain ⟨phi⟩ := hForms.2.nonempty_iso
   let K : Set V := ⋃ (a : U) (b : U) (_ : J.Adj a b), {z : V | z ∈ R a b}
   have hFormsK : FormsLineGraph G J S N R H := hForms
   have hphiK : H.lineGraph ≃g G.induce K := phi
@@ -103,7 +103,7 @@ theorem exists_disjoint_edges_meeting_attachments {V U : Type*} [Finite V] [Fini
     exact hclaim.1 y hy hmajor.2
   let Nc : Fin n → Set V := fun c =>
     {z : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-      e ∈ incidentEdges H c ∧ z = (↑(hphiK ⟨e, he⟩) : V)}
+      e ∈ H.incidenceSet c ∧ z = (↑(hphiK ⟨e, he⟩) : V)}
   by_cases hlocal : LocalForLineGraph H
       {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,
         (↑(hphiK ⟨e, he⟩) : V) ∈ attachments G F K}
@@ -118,7 +118,8 @@ theorem exists_disjoint_edges_meeting_attachments {V U : Type*} [Finite V] [Fini
     · simpa [X] using hd
   · obtain ⟨P, p1, p2, hP, hPF, hout⟩ :=
       exists_path_of_nonlocal_attachments_of_fintype
-        G hG J hJ n H K hFormsK.2.1 hphiK Nc (fun _ => rfl) F hFK hFconn hlocal hnomajor
+        G hG J hJ n H K hFormsK.2.isBipartiteSubdivision hphiK Nc (fun _ => rfl) F hFK hFconn
+            hlocal hnomajor
     rcases hout with hfirst | hbranch
     · obtain ⟨c1, c2, hnb, hc1, hc2, hattach⟩ := hfirst
       apply hnoenl

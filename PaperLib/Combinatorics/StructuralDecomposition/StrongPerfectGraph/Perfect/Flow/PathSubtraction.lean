@@ -10,7 +10,6 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.Flow.MaxFlowMinCut
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Tactic.TypeStar
 
 /-!

@@ -14,10 +14,9 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Complement
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TwoSidedStrip.AnticompleteOrPair
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TwoSidedStrip.OnlyEndNeighbours
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.OddEdgeCount.PenultimateIndex
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The penultimate vertex misses the antipath
@@ -96,7 +95,7 @@ private theorem strip_F_connected_facts {G : SimpleGraph V} {p : List V} {pn1 p�
       (∀ w ∈ r, w ∈ X ∨ w ∈ Y) ∧ x₁ ∈ X ∧ x₁ ∉ Y ∧ pn1 ∉ Y := by
   classical
   let r : List V := x₁ :: t ++ [y]
-  have hpₙmem : pₙ ∈ p := mem_of_getLast?_eq_some hlast
+  have hpₙmem : pₙ ∈ p := List.mem_of_mem_getLast? hlast
   have hrpath : IsPathList Gᶜ r := by
     have hd := isPathList_drop hq.isAntipathList.isPathList (k := 1) (by simp)
     simpa [r] using hd
@@ -190,7 +189,7 @@ private theorem strip_A_facts {G : SimpleGraph V} {p : List V} {p₁ pn1 pₙ : 
   have hpₙidx : p[p.length - 1]'(by omega) = pₙ := getElem_last_of_getLast? hlast (by omega)
   have hp₁idx : p[0]'(by omega) = p₁ := getElem_zero_of_head? hhead (by omega)
   have hpn1mem : pn1 ∈ p := by rw [← hpn1idx]; exact List.getElem_mem _
-  have hpₙmem : pₙ ∈ p := mem_of_getLast?_eq_some hlast
+  have hpₙmem : pₙ ∈ p := List.mem_of_mem_getLast? hlast
   have hAconnG : ConnectedSet G A :=
     connectedSet_setOf_mem_of_isPathList (isPathList_take hp (by omega))
   have hAantiH : AnticonnectedSet Gᶜ A := by
@@ -275,7 +274,7 @@ private theorem strip_four_path_and_unique_nbrs {G : SimpleGraph V} {p : List V}
       {f ∈ F | Gᶜ.Adj z f} = {pn1} ∧ {f ∈ F | Gᶜ.Adj pₙ f} = {x₁} := by
   let r : List V := x₁ :: t ++ [y]
   let F : Set V := ({w : V | w ∈ r} ∪ Y) ∪ {pn1}
-  have hpₙmem : pₙ ∈ p := mem_of_getLast?_eq_some hlast
+  have hpₙmem : pₙ ∈ p := List.mem_of_mem_getLast? hlast
   have hHpn1z : Gᶜ.Adj pn1 z :=
     (SimpleGraph.compl_adj G pn1 z).mpr
       ⟨fun he => hzP (he.symm ▸ hpn1mem), fun hadj => hznb pn1 hpn1mem hadj.symm⟩
@@ -372,7 +371,7 @@ theorem not_adj_penultimate_first_interior [Finite V] (G : SimpleGraph V) (hG : 
   have hpn1F : pn1 ∈ F := Or.inr rfl
   have hx₁F : x₁ ∈ F := Or.inl (Or.inl (by simp [r]))
   have hRR : ∃ w ∈ A, VertexAnticomplete Gᶜ w (F \ {pn1}) := by
-    rcases anticomplete_or_opposite_pair_of_strip Gᶜ ((inF7_compl (G := G)).mpr hG) F A
+    rcases exists_anticomplete_or_opposite_pair Gᶜ ((inF7_compl (G := G)).mpr hG) F A
         hFA hFconn hAantiH z pₙ pn1 x₁ ha₀out hb₀out hpn1F hx₁F hpathH hzHA hpₙHA
         hpn1notCompA hx₁notCompA hzFunique hpₙFunique hFa hFb with
       ⟨w, hwA, hwanti⟩ | ⟨w, hwA, _, _, _, hwF, _⟩

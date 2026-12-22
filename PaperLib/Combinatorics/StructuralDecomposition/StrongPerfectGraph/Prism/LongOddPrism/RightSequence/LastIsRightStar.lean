@@ -105,7 +105,7 @@ private theorem last_isRightStar_of_complete_tail [Finite V]
   have hlastMem : d.last ∈ d.w := by
     have hc' : d.w.getLast? = some d.last := by
       simpa [List.getLast?_cons_of_ne_nil hwne] using d.trajectory_antipath.2.2
-    exact mem_of_getLast?_eq_some hc'
+    exact List.mem_of_mem_getLast? hc'
   have hlastOut : d.last ∉ staircaseVertices A C B R₀ :=
     bComplete_adj_left_not_mem_staircase hStair
       (d.w_B_complete d.last hlastMem) (d.a₀_complete_w d.last hlastMem).symm
@@ -224,7 +224,7 @@ private theorem left_end_adj_of_last_rightStar
     glue_hole d.trajectory_antipath hsmall hdisj hcross (by simp)
   obtain ⟨kw, hkw⟩ := d.w_odd
   obtain ⟨ke, hke⟩ := hG.compl.even_of_isHoleList hh
-  simp only [holeLength, List.length_append, List.length_cons, List.length_nil] at hke
+  simp only [List.length_append, List.length_cons, List.length_nil] at hke
   omega
 
 /-- Let the staircase `(A, C, B)` with banister `a₀-R₀-b₀` be strongly maximal, let `x` be a

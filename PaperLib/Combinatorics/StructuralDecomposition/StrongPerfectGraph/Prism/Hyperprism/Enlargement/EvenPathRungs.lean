@@ -138,7 +138,7 @@ private theorem adj_first_or_adj_last_zero_one_two
   have hRevLen : R.reverse.length = pathLength R + 1 := by
     rw [List.length_reverse]
     exact length_eq_pathLength_add_one hRpath.1
-  rw [holeLength, List.length_append, hRevLen, Nat.even_iff] at hevenHole
+  rw [List.length_append, hRevLen, Nat.even_iff] at hevenHole
   rw [Nat.even_iff] at hEven
   have hReven := rung_even hG hH hR
   rw [Nat.even_iff] at hReven
@@ -190,7 +190,7 @@ private theorem not_adj_first_and_adj_last_zero_one_two
     omega)
   have hevenHole := hG.even_of_isHoleList hhole
   have hRlen : R.length = pathLength R + 1 := length_eq_pathLength_add_one hRpath.1
-  rw [holeLength, List.length_append, List.length_reverse, hRlen, Nat.even_iff] at hevenHole
+  rw [List.length_append, List.length_reverse, hRlen, Nat.even_iff] at hevenHole
   rw [Nat.even_iff] at hEven
   have hReven := rung_even hG hH hR
   rw [Nat.even_iff] at hReven

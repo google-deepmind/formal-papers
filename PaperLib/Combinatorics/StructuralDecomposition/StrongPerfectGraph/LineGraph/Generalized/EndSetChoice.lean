@@ -12,7 +12,6 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Choosing an edge and end sets of a strip system
@@ -131,8 +130,8 @@ theorem exists_edge_avoiding_edge [Finite U]
   · intro h
     exact ha (by simp [h])
   · intro h
-    exact z.2 (by simp [h])
+    exact z.property (by simp [h])
   · intro h
-    exact z.2 (by simp [h])
+    exact z.property (by simp [h])
 
 end PaperLib.PerfectGraph

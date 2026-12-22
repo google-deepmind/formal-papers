@@ -65,7 +65,7 @@ private theorem symm_val {y : V} (hy : y ∈ K) : (↑(φ (φ.symm ⟨y, hy⟩))
 
 /-- Distinct vertices of the appearance read off distinct edges. -/
 private theorem symm_edge_ne {x y : V} (hx : x ∈ K) (hy : y ∈ K) (hxy : x ≠ y) :
-    (φ.symm ⟨x, hx⟩).1 ≠ (φ.symm ⟨y, hy⟩).1 := by
+    (φ.symm ⟨x, hx⟩).val ≠ (φ.symm ⟨y, hy⟩).val := by
   classical
   intro hh
   exact hxy (((symm_val (φ := φ) hx).symm.trans
@@ -74,12 +74,13 @@ private theorem symm_edge_ne {x y : V} (hx : x ∈ K) (hy : y ∈ K) (hxy : x �
 /-- Every neighbour of the first end lies on the first branch. -/
 private theorem edge_mem_trackEdges_of_adj (h : IsNonlocalAttachmentPath G m J n H K φ N F P p₁ p₂)
     {q₁ : List (Fin n)} (hX₁ : edgeAttachments φ (F \ {p₂}) ⊆ trackEdges q₁)
-    {y : V} (hy : y ∈ K) (hpy : G.Adj p₁ y) : (φ.symm ⟨y, hy⟩).1 ∈ trackEdges q₁ := by
+    {y : V} (hy : y ∈ K) (hpy : G.Adj p₁ y) : (φ.symm ⟨y, hy⟩).val ∈ trackEdges q₁ := by
   have hpF : p₁ ∈ F := by
     rw [← h.vertexSet_eq]
-    exact mem_of_head?_eq_some h.isPathFrom.head?_eq
+    exact List.mem_of_mem_head? h.isPathFrom.head?_eq
   have hval := symm_val (φ := φ) hy
-  exact hX₁ ⟨(φ.symm ⟨y, hy⟩).2, hval.symm ▸ hy, p₁, ⟨hpF, IsNonlocalAttachmentPath.ends_ne h⟩,
+  exact hX₁ ⟨(φ.symm ⟨y, hy⟩).property, hval.symm ▸ hy, p₁, ⟨hpF,
+      IsNonlocalAttachmentPath.ends_ne h⟩,
       hval.symm ▸ hpy.symm⟩
 
 /-- The star of `c` is contained in the appearance. -/
@@ -88,12 +89,12 @@ private theorem star_subset_K (h : IsNonlocalAttachmentPath G m J n H K φ N F P
   intro y hy
   rw [h.star_eq c] at hy
   obtain ⟨e, he, _, rfl⟩ := hy
-  exact (φ ⟨e, he⟩).2
+  exact (φ ⟨e, he⟩).property
 
 /-- A vertex of the star of `c` reads off an edge incident with `c`. -/
 private theorem star_edge (h : IsNonlocalAttachmentPath G m J n H K φ N F P p₁ p₂) {c : Fin n}
     {x : V}
-    (hx : x ∈ N c) (hxK : x ∈ K) : c ∈ (φ.symm ⟨x, hxK⟩).1 := by
+    (hx : x ∈ N c) (hxK : x ∈ K) : c ∈ (φ.symm ⟨x, hxK⟩).val := by
   rw [h.star_eq c] at hx
   obtain ⟨e, he, ⟨-, hce⟩, hxe⟩ := hx
   have h1 : (⟨x, hxK⟩ : ↥K) = φ ⟨e, he⟩ := Subtype.ext hxe
@@ -103,14 +104,14 @@ private theorem star_edge (h : IsNonlocalAttachmentPath G m J n H K φ N F P p�
 /-- If the edge of `H` read off from `r` does not contain `u`, then `r` has at most one neighbour in
 the star of `u`. -/
 private theorem not_adj_two_of_star (h : IsNonlocalAttachmentPath G m J n H K φ N F P p₁ p₂)
-    {r : V} (hrK : r ∈ K) {u : Fin n} (hune : u ∉ (φ.symm ⟨r, hrK⟩).1) {x y : V} (hx : x ∈ N u)
+    {r : V} (hrK : r ∈ K) {u : Fin n} (hune : u ∉ (φ.symm ⟨r, hrK⟩).val) {x y : V} (hx : x ∈ N u)
     (hy : y ∈ N u) (hxy : x ≠ y) : ¬ (G.Adj r x ∧ G.Adj r y) := by
   have hval := symm_val (φ := φ) hrK
   rintro ⟨h1, h2⟩
   refine no_two_star_neighbors h.isBipartite h.star_eq hx hy hxy
-    (φ.symm ⟨r, hrK⟩).2 hune ?_ ?_
-  · rwa [show (↑(φ ⟨(φ.symm ⟨r, hrK⟩).1, (φ.symm ⟨r, hrK⟩).2⟩) : V) = r from hval]
-  · rwa [show (↑(φ ⟨(φ.symm ⟨r, hrK⟩).1, (φ.symm ⟨r, hrK⟩).2⟩) : V) = r from hval]
+    (φ.symm ⟨r, hrK⟩).property hune ?_ ?_
+  · rwa [show (↑(φ ⟨(φ.symm ⟨r, hrK⟩).val, (φ.symm ⟨r, hrK⟩).property⟩) : V) = r from hval]
+  · rwa [show (↑(φ ⟨(φ.symm ⟨r, hrK⟩).val, (φ.symm ⟨r, hrK⟩).property⟩) : V) = r from hval]
 
 /-- If the attachments of `F \ {p₂}` lie in the branch `q₁` and those of `F \ {p₁}` lie in the
 branch `q₂`, then `p₁` does not have a unique neighbour `r` in the appearance whose edge of `H` has
@@ -123,9 +124,9 @@ theorem interior_singleton_absurd
     (hX₂ : edgeAttachments φ (F \ {p₁}) ⊆ trackEdges q₂)
     {r : V} (hrK : r ∈ K) (hpr : G.Adj p₁ r)
     (hunique : ∀ y ∈ K, G.Adj p₁ y → y = r)
-    (hinternal : ∀ c ∈ branchVertices H, c ∉ (φ.symm ⟨r, hrK⟩).1) : False := by
+    (hinternal : ∀ c ∈ branchVertices H, c ∉ (φ.symm ⟨r, hrK⟩).val) : False := by
   classical
-  have hrq : (φ.symm ⟨r, hrK⟩).1 ∈ trackEdges q₁ := edge_mem_trackEdges_of_adj h hX₁ hrK hpr
+  have hrq : (φ.symm ⟨r, hrK⟩).val ∈ trackEdges q₁ := edge_mem_trackEdges_of_adj h hX₁ hrK hpr
   obtain ⟨Z, R, j, α, β, t, u, cfg, hZ0⟩ :=
     cycle_config_at_interior_edge h hq₁ hq₂ hX₁ hX₂ hrK hrq hinternal
   obtain ⟨h4, hnd, hZadj⟩ := cfg.hole
@@ -136,14 +137,14 @@ theorem interior_singleton_absurd
     exact hnd.getElem_inj_iff.mp (hxa.trans hxb.symm)
   have hp₁F : p₁ ∈ F := by
     rw [← h.vertexSet_eq]
-    exact mem_of_head?_eq_some h.isPathFrom.head?_eq
+    exact List.mem_of_mem_head? h.isPathFrom.head?_eq
   have hp₁K : p₁ ∉ K := h.subset_compl hp₁F
   have hp₁Z : p₁ ∉ Z := fun hh => hp₁K (cfg.subset_K p₁ hh)
   have htK : t ∈ K := star_subset_K h u cfg.t_mem_N
   have hp₁t : p₁ ≠ t := fun hh => hp₁K (hh ▸ htK)
   -- the third path, extended by `p₁`
   obtain ⟨z, hzlast, hzadj⟩ := cfg.plast
-  have hzR : z ∈ R := mem_of_getLast?_eq_some hzlast
+  have hzR : z ∈ R := List.mem_of_mem_getLast? hzlast
   have hRfrom : IsPathFrom G R t z := ⟨cfg.rpath, cfg.rhead, hzlast⟩
   have hsingle : IsPathFrom G [p₁] p₁ p₁ := ⟨isPathList_singleton G p₁, rfl, rfl⟩
   have hR' : IsPathFrom G (R ++ [p₁]) t p₁ := by
@@ -211,14 +212,14 @@ theorem interior_singleton_absurd
   have hβZ : β ∈ Z := by
     obtain ⟨hlt, hh⟩ := List.getElem?_eq_some_iff.mp cfg.Z_getElem?_j_add_one
     exact hh ▸ List.getElem_mem hlt
-  have htZ : t ∉ Z := cfg.rdisj t (mem_of_head?_eq_some cfg.rhead)
+  have htZ : t ∉ Z := cfg.rdisj t (List.mem_of_mem_head? cfg.rhead)
   have hαβ : α ≠ β := by
     intro hh
     have := hinj j (j + 1) α cfg.Z_getElem?_j (hh ▸ cfg.Z_getElem?_j_add_one)
     omega
   have hαt : α ≠ t := fun hh => htZ (hh ▸ hαZ)
   have hβt : β ≠ t := fun hh => htZ (hh ▸ hβZ)
-  have hune : u ∉ (φ.symm ⟨r, hrK⟩).1 := hinternal u cfg.ubranch
+  have hune : u ∉ (φ.symm ⟨r, hrK⟩).val := hinternal u cfg.ubranch
   exact absurd_of_link h.isBerge hlink (not_adj_two_of_star h hrK hune cfg.α_mem_N cfg.β_mem_N hαβ)
     (not_adj_two_of_star h hrK hune cfg.α_mem_N cfg.t_mem_N hαt)
     (not_adj_two_of_star h hrK hune cfg.β_mem_N cfg.t_mem_N hβt)
@@ -245,7 +246,7 @@ theorem nonadjacent_neighbors_absurd
     obtain ⟨hd, hxd⟩ := List.getElem?_eq_some_iff.mp hy
     exact hnd.getElem_inj_iff.mp (hxc.trans hxd.symm)
   obtain ⟨z, hzlast, hzadj⟩ := cfg.plast
-  have hzR : z ∈ R := mem_of_getLast?_eq_some hzlast
+  have hzR : z ∈ R := List.mem_of_mem_getLast? hzlast
   have hlink : VertexCanBeLinkedOntoTriangle G p₁ α β t := by
     refine link_of_hole_cut ⟨h4, hnd, hZadj⟩ cfg.jpos cfg.jlt
       cfg.Z_getElem?_j cfg.Z_getElem?_j_add_one cfg.rpath cfg.rhead cfg.rdisj ?_ ?_ ?_
@@ -264,7 +265,7 @@ theorem nonadjacent_neighbors_absurd
   have hβZ : β ∈ Z := by
     obtain ⟨hlt, hh⟩ := List.getElem?_eq_some_iff.mp cfg.Z_getElem?_j_add_one
     exact hh ▸ List.getElem_mem hlt
-  have htZ : t ∉ Z := cfg.rdisj t (mem_of_head?_eq_some cfg.rhead)
+  have htZ : t ∉ Z := cfg.rdisj t (List.mem_of_mem_head? cfg.rhead)
   have hαβ : α ≠ β := by
     intro hh
     have := hinj j (j + 1) α cfg.Z_getElem?_j (hh ▸ cfg.Z_getElem?_j_add_one)

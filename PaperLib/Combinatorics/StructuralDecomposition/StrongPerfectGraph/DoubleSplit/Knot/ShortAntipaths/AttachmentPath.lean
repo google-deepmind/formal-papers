@@ -12,9 +12,7 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.Dictionary.SetCorrespondence
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.NonlocalAttachmentPath
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A path with nonlocal attachments to a knot appearance
@@ -55,9 +53,9 @@ private theorem subsingleton_triangle_of_subsingleton_incident
     (φ : H.lineGraph ≃g G.induce K) (N : Fin n → Set V)
     (hN : ∀ c : Fin n, N c =
       {v : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-        e ∈ incidentEdges H c ∧ v = (↑(φ ⟨e, he⟩) : V)})
+        e ∈ H.incidenceSet c ∧ v = (↑(φ ⟨e, he⟩) : V)})
     (x : V) (c : Fin n)
-    (h : (incidentEdges H c \
+    (h : (H.incidenceSet c \
       {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet, G.Adj x (↑(φ ⟨e, he⟩) : V)}).Subsingleton) :
     (N c \ G.neighborSet x).Subsingleton := by
   intro u hu v hv
@@ -66,12 +64,12 @@ private theorem subsingleton_triangle_of_subsingleton_incident
   rw [hN c] at hu₁ hv₁
   obtain ⟨e, he, hec, rfl⟩ := hu₁
   obtain ⟨e', he', hec', rfl⟩ := hv₁
-  have hmem : e ∈ incidentEdges H c \
+  have hmem : e ∈ H.incidenceSet c \
       {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet, G.Adj x (↑(φ ⟨e, he⟩) : V)} := by
     refine ⟨hec, ?_⟩
     rintro ⟨he₂, hadj⟩
     exact hu₂ hadj
-  have hmem' : e' ∈ incidentEdges H c \
+  have hmem' : e' ∈ H.incidenceSet c \
       {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet, G.Adj x (↑(φ ⟨e, he⟩) : V)} := by
     refine ⟨hec', ?_⟩
     rintro ⟨he₂, hadj⟩
@@ -97,7 +95,7 @@ theorem exists_attachment_path_of_short_antipaths [Finite V]
     (N : Fin n → Set V)
     (hN : ∀ c : Fin n, N c =
       {v : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-        e ∈ incidentEdges H c ∧ v = (↑(φ ⟨e, he⟩) : V)})
+        e ∈ H.incidenceSet c ∧ v = (↑(φ ⟨e, he⟩) : V)})
     (c₁ c₂ c₃ c₄ : Fin n)
     (hbv : branchVertices H = ({c₁, c₂, c₃, c₄} : Set (Fin n)))
     (hNc₁ : N c₁ = ({x₁, x₂, a₁} : Set V)) (hNc₂ : N c₂ = ({x₁, y₂, a₂} : Set V))

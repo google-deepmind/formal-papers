@@ -13,7 +13,6 @@ public import Mathlib.Order.CompletePartialOrder
 import PaperLib.Combinatorics.SimpleGraph.WeakPerfect.Replication
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.CliqueNumber
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Covering a perfect graph with stable sets by weight
@@ -72,7 +71,7 @@ theorem exists_weighted_stable_cover
     obtain ⟨a, ha, rfl⟩ := hx
     obtain ⟨b, hb, rfl⟩ := hy
     have hab : a ≠ b := fun e ↦ hxy (congrArg Sigma.fst e)
-    exact (SimpleGraph.cliqueReplication_adj.mp (hR.1 ha hb hab)).resolve_left
+    exact (SimpleGraph.cliqueReplication_adj.mp (hR.isClique ha hb hab)).resolve_left
       (fun h ↦ hxy h.1)
   -- `R` has at most `w z` copies of each such vertex `z`
   have hRcard : R.card ≤ ∑ z ∈ Q, w z := by
@@ -84,7 +83,7 @@ theorem exists_weighted_stable_cover
     refine Finset.mem_image.mpr ⟨Q, ?_, rfl⟩
     simpa [cliqueWeights] using hQclique
   have hcliqueNum_le : Lw.cliqueNum ≤ omega_w := by
-    rw [← hR.2]
+    rw [← hR.card_eq]
     exact hRcard.trans (Finset.le_max' cliqueWeights (∑ z ∈ Q, w z) hQweight_mem)
   obtain ⟨color⟩ :=
     (colorable_cliqueNum_of_isPerfect Lw (hL.cliqueReplication w)).mono hcliqueNum_le

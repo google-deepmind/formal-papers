@@ -9,9 +9,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
+import Mathlib.Logic.Equiv.PartialEquiv
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -114,7 +114,7 @@ theorem no_nonedge_with_common_neighbour {G : SimpleGraph V} (hG : IsBerge G)
   have hhole : IsHoleList G (R ++ [q, d, p]) :=
     glue_hole hR hpathq hdisj hcross hlen
   have heven := hG.even_of_isHoleList hhole
-  rw [holeLength, List.length_append] at heven
+  rw [List.length_append] at heven
   simp only [List.length_cons, List.length_nil] at heven
   have hRlen : R.length = pathLength R + 1 := length_eq_pathLength_add_one hR.1
   rw [Nat.even_iff] at heven

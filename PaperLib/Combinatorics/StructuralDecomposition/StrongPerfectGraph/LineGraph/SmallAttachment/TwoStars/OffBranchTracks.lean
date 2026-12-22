@@ -9,11 +9,11 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.StarBranch.StarBranchContext
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.BranchDeletedGraph
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.OffBranchConnectivity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchComplementConnected
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchTracks
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.WindowEdgeStructure
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackThroughEdgeParts
@@ -50,15 +50,6 @@ namespace PaperLib.PerfectGraph
 
 variable {W : Type*}
 
-/-- In a cyclically 3-connected graph, the vertices off a branch with at least two vertices form a
-connected set. This restates `branch_complement_connected`. -/
-theorem connectedSet_compl_of_isBranch [Finite W] {H : SimpleGraph W}
-    (hc3 : CyclicallyThreeConnected H)
-    {q : List W} (hq : IsBranch H q) (hq2 : 2 ≤ q.length) :
-    ConnectedSet H ({x : W | x ∈ q}ᶜ) :=
-  open scoped Classical in
-  branch_complement_connected hc3 hq hq2
-
 /-- The far end of an edge at an end of the branch that is not an edge of the branch lies off
 the branch. -/
 theorem far_end_off_branch [Finite W] {H : SimpleGraph W} {q : List W} {c₁ c₂ : W}
@@ -71,10 +62,10 @@ theorem far_end_off_branch [Finite W] {H : SimpleGraph W} {q : List W} {c₁ c�
   have hadj : H.Adj c a := he
   refine ⟨a, rfl, hadj, ?_⟩
   intro haq
-  by_cases hint : a ∈ trackInterior q
-  · obtain ⟨j, hj, hja⟩ := mem_trackInterior_iff q a |>.mp hint
-    have hsub : incidentEdges H (q[j + 1]'(by omega)) ⊆ trackEdges q :=
-      incidentEdges_internal_subset hq (by omega) (by omega)
+  by_cases hint : a ∈ interior q
+  · obtain ⟨j, hj, hja⟩ := mem_interior_iff_exists_getElem_succ q a |>.mp hint
+    have hsub : H.incidenceSet (q[j + 1]'(by omega)) ⊆ trackEdges q :=
+      incidenceSet_internal_subset hq (by omega) (by omega)
     rw [hja] at hsub
     exact hE (hsub ⟨he, Sym2.mem_mk_right _ _⟩)
   · have hends := mem_ends_of_mem hfrom.head?_eq hfrom.getLast?_eq haq hint
@@ -96,14 +87,14 @@ leaves the complement of any off-branch edge incident with an end of `q` connect
 private theorem connectedSet_compl_edge_deleteEdgesInduce [Finite W] {H : SimpleGraph W}
     (hc3 : CyclicallyThreeConnected H) {c₁ c₂ : W} {q : List W}
     (hq : IsBranch H q) (hfrom : IsTrackFrom H q c₁ c₂) (hne12 : c₁ ≠ c₂)
-    {c a : W} {u v : ↥({x : W | x ∉ trackInterior q})}
+    {c a : W} {u v : ↥({x : W | x ∉ interior q})}
     (hc : c = c₁ ∨ c = c₂) (haq : a ∉ q) (hadj : H.Adj c a)
     (huv : ((u : W) = c ∧ (v : W) = a) ∨ ((u : W) = a ∧ (v : W) = c)) :
-    ConnectedSet (deleteEdgesInduce H (trackEdges q) {x : W | x ∉ trackInterior q})
-      (({u, v} : Set ↥({x : W | x ∉ trackInterior q}))ᶜ) := by
+    ConnectedSet (deleteEdgesInduce H (trackEdges q) {x : W | x ∉ interior q})
+      (({u, v} : Set ↥({x : W | x ∉ interior q}))ᶜ) := by
   classical
-  have hedgeY : ∀ x ∈ (({c, a} : Set W)ᶜ) \ {x : W | x ∈ trackInterior q},
-      ∀ y ∈ (({c, a} : Set W)ᶜ) \ {x : W | x ∈ trackInterior q}, s(x, y) ∉ trackEdges q := by
+  have hedgeY : ∀ x ∈ (({c, a} : Set W)ᶜ) \ {x : W | x ∈ interior q},
+      ∀ y ∈ (({c, a} : Set W)ᶜ) \ {x : W | x ∈ interior q}, s(x, y) ∉ trackEdges q := by
     intro x hx y hy hmem
     rcases trackEdge_endpoint hfrom hmem with ⟨z, hz, hze⟩ | heq
     · rcases Sym2.mem_iff.mp hze with h | h
@@ -118,7 +109,7 @@ private theorem connectedSet_compl_edge_deleteEdgesInduce [Finite W] {H : Simple
       · exact hy.1 (Or.inl h.symm)
   have hmemuv : ∀ x : W, (x = (u : W) ∨ x = (v : W)) ↔ (x = c ∨ x = a) := by
     rcases huv with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rw [h1, h2] <;> tauto
-  have hY : ConnectedSet H ((({c, a} : Set W)ᶜ) \ {x : W | x ∈ trackInterior q}) := by
+  have hY : ConnectedSet H ((({c, a} : Set W)ᶜ) \ {x : W | x ∈ interior q}) := by
     rcases hc with rfl | rfl
     · exact interior_edge_complement_connected hc3 hq hfrom (Or.inl rfl) (Or.inr rfl)
         hne12 haq hadj
@@ -144,17 +135,17 @@ endpoints connected. -/
 private theorem connectedSet_compl_ends_deleteEdgesInduce [Finite W] {H : SimpleGraph W}
     (hc3 : CyclicallyThreeConnected H) {c₁ c₂ : W} {q : List W}
     (hq : IsBranch H q) (hfrom : IsTrackFrom H q c₁ c₂) (hq2 : 2 ≤ q.length)
-    (hc₁S : c₁ ∈ {x : W | x ∉ trackInterior q}) (hc₂S : c₂ ∈ {x : W | x ∉ trackInterior q}) :
-    ConnectedSet (deleteEdgesInduce H (trackEdges q) {x : W | x ∉ trackInterior q})
-      (({⟨c₁, hc₁S⟩, ⟨c₂, hc₂S⟩} : Set ↥({x : W | x ∉ trackInterior q}))ᶜ) := by
+    (hc₁S : c₁ ∈ {x : W | x ∉ interior q}) (hc₂S : c₂ ∈ {x : W | x ∉ interior q}) :
+    ConnectedSet (deleteEdgesInduce H (trackEdges q) {x : W | x ∉ interior q})
+      (({⟨c₁, hc₁S⟩, ⟨c₂, hc₂S⟩} : Set ↥({x : W | x ∉ interior q}))ᶜ) := by
   have hc₁q : c₁ ∈ q := List.mem_of_head? hfrom.head?_eq
   have hc₂q : c₂ ∈ q := List.mem_of_getLast? hfrom.getLast?_eq
-  refine connectedSet_deleteEdgesInduce ?_ ?_ (connectedSet_compl_of_isBranch hc3 hq hq2)
+  refine connectedSet_deleteEdgesInduce ?_ ?_ (branch_complement_connected hc3 hq hq2)
   · intro x
     constructor
     · intro hx
-      have hxS : x ∈ {x : W | x ∉ trackInterior q} := fun hcon =>
-        hx (mem_track_of_mem_trackInterior hcon)
+      have hxS : x ∈ {x : W | x ∉ interior q} := fun hcon =>
+        hx (interior_subset hcon)
       refine ⟨hxS, ?_⟩
       rintro (h | h)
       · exact hx (by rw [show x = c₁ from congrArg Subtype.val h]; exact hc₁q)
@@ -191,9 +182,9 @@ private theorem map_val_partitioned_track {H : SimpleGraph W} {q : List W} {S : 
 /-- If no single vertex of `H` covers `A₁ ∪ A₂`, then no vertex of `S` covers their preimages. -/
 private theorem not_exists_cover_preimage {H : SimpleGraph W} {q : List W} {S : Set W}
     {c₁ c₂ : W} {A₁ B₁ A₂ B₂ : Set (Sym2 W)}
-    (hpart₁ : A₁ ∪ B₁ = incidentEdges H c₁ \ trackEdges q)
-    (hpart₂ : A₂ ∪ B₂ = incidentEdges H c₂ \ trackEdges q)
-    (hlift : ∀ c : W, (c = c₁ ∨ c = c₂) → ∀ e ∈ incidentEdges H c \ trackEdges q,
+    (hpart₁ : A₁ ∪ B₁ = H.incidenceSet c₁ \ trackEdges q)
+    (hpart₂ : A₂ ∪ B₂ = H.incidenceSet c₂ \ trackEdges q)
+    (hlift : ∀ c : W, (c = c₁ ∨ c = c₂) → ∀ e ∈ H.incidenceSet c \ trackEdges q,
       ∃ e' : Sym2 ↥S, Sym2.map Subtype.val e' = e)
     (hnocover : ¬ ∃ w : W, ∀ e ∈ A₁ ∪ A₂, w ∈ e) :
     ¬ ∃ w : ↥S, ∀ e ∈ (Sym2.map Subtype.val ⁻¹' A₁ ∪
@@ -201,7 +192,7 @@ private theorem not_exists_cover_preimage {H : SimpleGraph W} {q : List W} {S : 
   rintro ⟨w, hw⟩
   refine hnocover ⟨(w : W), fun e he => ?_⟩
   have key : ∀ (c : W) (C D : Set (Sym2 W)), (c = c₁ ∨ c = c₂) →
-      C ∪ D = incidentEdges H c \ trackEdges q → e ∈ C →
+      C ∪ D = H.incidenceSet c \ trackEdges q → e ∈ C →
       (∀ e' : Sym2 ↥S, e' ∈ (Sym2.map Subtype.val ⁻¹' C : Set (Sym2 ↥S)) → w ∈ e') →
       (w : W) ∈ e := by
     intro c C D hc hpart heC hcov
@@ -223,8 +214,8 @@ theorem exists_partitioned_track_off_branch [Finite W] {H : SimpleGraph W} (hc3 
     (hq2 : 2 ≤ q.length)
     (hchord : ∀ f ∈ H.edgeSet, c₁ ∈ f → c₂ ∈ f → f ∈ trackEdges q)
     (A₁ B₁ A₂ B₂ : Set (Sym2 W))
-    (hpart₁ : A₁ ∪ B₁ = incidentEdges H c₁ \ trackEdges q) (hdisj₁ : Disjoint A₁ B₁)
-    (hpart₂ : A₂ ∪ B₂ = incidentEdges H c₂ \ trackEdges q) (hdisj₂ : Disjoint A₂ B₂)
+    (hpart₁ : A₁ ∪ B₁ = H.incidenceSet c₁ \ trackEdges q) (hdisj₁ : Disjoint A₁ B₁)
+    (hpart₂ : A₂ ∪ B₂ = H.incidenceSet c₂ \ trackEdges q) (hdisj₂ : Disjoint A₂ B₂)
     (hA₁ : A₁.Nonempty) (hA₂ : A₂.Nonempty) (hB : B₁.Nonempty ∨ B₂.Nonempty)
     (hnocover : ¬ ∃ w : W, ∀ e ∈ A₁ ∪ A₂, w ∈ e) :
     (∃ (t : List W) (_ht : 3 ≤ t.length), IsTrackList H t ∧
@@ -236,21 +227,23 @@ theorem exists_partitioned_track_off_branch [Finite W] {H : SimpleGraph W} (hc3 
         s(t[0], t[1]) ∈ A₂ ∧ s(t[1], t[2]) ∈ B₂ ∧
         t.getLast? = some c₁ ∧ s(t[t.length - 2], t[t.length - 1]) ∈ A₁) := by
   classical
-  set S : Set W := {x : W | x ∉ trackInterior q} with hSdef
+  set S : Set W := {x : W | x ∉ interior q} with hSdef
   have : DecidableEq ↥S := fun a b => Classical.dec _
   have hnd : q.Nodup := hq.1.nodup
-  have hc₁S : c₁ ∈ S := head_notMem_trackInterior hnd hfrom.head?_eq
-  have hc₂S : c₂ ∈ S := getLast_notMem_trackInterior hnd hfrom.getLast?_eq
+  have hc₁S : c₁ ∈ S :=
+    fun h => ne_head_of_mem_interior hnd hfrom.head?_eq h rfl
+  have hc₂S : c₂ ∈ S :=
+    fun h => ne_getLast_of_mem_interior hnd hfrom.getLast?_eq h rfl
   have hne12 : c₁ ≠ c₂ := ends_ne_of_isTrackFrom hnd hq2 hfrom
-  have hfar : ∀ c : W, (c = c₁ ∨ c = c₂) → ∀ e ∈ incidentEdges H c \ trackEdges q,
+  have hfar : ∀ c : W, (c = c₁ ∨ c = c₂) → ∀ e ∈ H.incidenceSet c \ trackEdges q,
       ∃ a, e = s(c, a) ∧ H.Adj c a ∧ a ∉ q := fun c hc e he =>
     far_end_off_branch hq hfrom hchord hc he.1.1 he.1.2 he.2
-  have hlift : ∀ c : W, (c = c₁ ∨ c = c₂) → ∀ e ∈ incidentEdges H c \ trackEdges q,
+  have hlift : ∀ c : W, (c = c₁ ∨ c = c₂) → ∀ e ∈ H.incidenceSet c \ trackEdges q,
       ∃ e' : Sym2 ↥S, Sym2.map Subtype.val e' = e := by
     intro c hc e he
     obtain ⟨a, rfl, _, haq⟩ := hfar c hc e he
     have hcS : c ∈ S := by rcases hc with rfl | rfl <;> assumption
-    have haS : a ∈ S := fun hcon => haq (mem_track_of_mem_trackInterior hcon)
+    have haS : a ∈ S := fun hcon => haq (interior_subset hcon)
     exact ⟨s(⟨c, hcS⟩, ⟨a, haS⟩), by simp⟩
   have hnadj' : ¬ (deleteEdgesInduce H (trackEdges q) S).Adj ⟨c₁, hc₁S⟩ ⟨c₂, hc₂S⟩ := by
     intro hadj
@@ -258,11 +251,11 @@ theorem exists_partitioned_track_off_branch [Finite W] {H : SimpleGraph W} (hc3 
     exact hadj.2 (hchord _ hadj.1 (Sym2.mem_mk_left _ _) (Sym2.mem_mk_right _ _))
   have hconn' := connectedSet_compl_ends_deleteEdgesInduce hc3 hq hfrom hq2 hc₁S hc₂S
   have hpartS₁ : Sym2.map Subtype.val ⁻¹' A₁ ∪ Sym2.map Subtype.val ⁻¹' B₁
-      = incidentEdges (deleteEdgesInduce H (trackEdges q) S) ⟨c₁, hc₁S⟩ := by
-    rw [incidentEdges_deleteEdgesInduce hc₁S, ← hpart₁, Set.preimage_union]
+      = (deleteEdgesInduce H (trackEdges q) S).incidenceSet ⟨c₁, hc₁S⟩ := by
+    rw [incidenceSet_deleteEdgesInduce hc₁S, ← hpart₁, Set.preimage_union]
   have hpartS₂ : Sym2.map Subtype.val ⁻¹' A₂ ∪ Sym2.map Subtype.val ⁻¹' B₂
-      = incidentEdges (deleteEdgesInduce H (trackEdges q) S) ⟨c₂, hc₂S⟩ := by
-    rw [incidentEdges_deleteEdgesInduce hc₂S, ← hpart₂, Set.preimage_union]
+      = (deleteEdgesInduce H (trackEdges q) S).incidenceSet ⟨c₂, hc₂S⟩ := by
+    rw [incidenceSet_deleteEdgesInduce hc₂S, ← hpart₂, Set.preimage_union]
   have hdisjS₁ : Disjoint (Sym2.map Subtype.val ⁻¹' A₁ : Set (Sym2 ↥S))
       (Sym2.map Subtype.val ⁻¹' B₁) :=
     Set.disjoint_left.mpr fun _ he he' => Set.disjoint_left.mp hdisj₁ he he'
@@ -270,7 +263,7 @@ theorem exists_partitioned_track_off_branch [Finite W] {H : SimpleGraph W} (hc3 
       (Sym2.map Subtype.val ⁻¹' B₂) :=
     Set.disjoint_left.mpr fun _ he he' => Set.disjoint_left.mp hdisj₂ he he'
   have hne : ∀ (c : W) (C D : Set (Sym2 W)), (c = c₁ ∨ c = c₂) →
-      C ∪ D = incidentEdges H c \ trackEdges q → C.Nonempty →
+      C ∪ D = H.incidenceSet c \ trackEdges q → C.Nonempty →
       (Sym2.map Subtype.val ⁻¹' C : Set (Sym2 ↥S)).Nonempty := by
     intro c C D hc hpart ⟨e, he⟩
     obtain ⟨e', he'⟩ := hlift c hc e (hpart ▸ Set.mem_union_left D he)
@@ -325,7 +318,7 @@ variable {G : SimpleGraph V} {n : ℕ} {H : SimpleGraph (Fin n)} {K : Set V}
 
 /-- The two parts together are the edges at `c` not in `E`. -/
 theorem adjPartOff_union_nonAdjPartOff (p : V) (c : Fin n) (E : Set (Sym2 (Fin n))) :
-    adjPartOff G φ p c E ∪ nonAdjPartOff G φ p c E = incidentEdges H c \ E := by
+    adjPartOff G φ p c E ∪ nonAdjPartOff G φ p c E = H.incidenceSet c \ E := by
   classical
   ext e
   constructor
@@ -353,7 +346,7 @@ theorem mem_incident_of_nonAdjPartOff {p : V} {c : Fin n} {E : Set (Sym2 (Fin n)
 /-- A vertex of the star of `c` off the rung, adjacent to `p`, comes from an edge of
 `adjPartOff`. -/
 theorem exists_adjPartOff_edge {N : Fin n → Set V} {q : List (Fin n)} {R : List V} {r : V}
-    (hstar : ∀ d : Fin n, N d = edgeImage φ (incidentEdges H d))
+    (hstar : ∀ d : Fin n, N d = edgeImage φ (H.incidenceSet d))
     (hRset : {x : V | x ∈ R} = edgeImage φ (trackEdges q))
     {c : Fin n} (hi : N c ∩ {x : V | x ∈ R} = {r})
     {p x : V} (hx : x ∈ N c \ {r}) (hadj : G.Adj p x) :
@@ -374,7 +367,7 @@ theorem exists_adjPartOff_edge {N : Fin n → Set V} {q : List (Fin n)} {R : Lis
 /-- A vertex of the star of `c` off the rung, not adjacent to `p`, comes from an edge of
 `nonAdjPartOff`. -/
 theorem exists_nonAdjPartOff_edge {N : Fin n → Set V} {q : List (Fin n)} {R : List V} {r : V}
-    (hstar : ∀ d : Fin n, N d = edgeImage φ (incidentEdges H d))
+    (hstar : ∀ d : Fin n, N d = edgeImage φ (H.incidenceSet d))
     (hRset : {x : V | x ∈ R} = edgeImage φ (trackEdges q))
     {c : Fin n} (hi : N c ∩ {x : V | x ∈ R} = {r})
     {p x : V} (hx : x ∈ N c \ {r}) (hadj : ¬ G.Adj p x) :

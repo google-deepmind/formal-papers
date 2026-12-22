@@ -15,9 +15,7 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.C
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.StriationComplement
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A proper 2-join from one strip
@@ -145,7 +143,7 @@ private theorem path_subset_of_connected {G : SimpleGraph V} {p : List V} {a b :
     | nil => exact huP
     | @cons x y _ hadj _ ih =>
         apply ih
-        rcases hsub y.2 with hyP | hyQ
+        rcases hsub y.property with hyP | hyQ
         · exact hyP
         · exact absurd hadj (hPQ huP hyQ)
   have haP : a ∈ P := ⟨0, hlen, hi0, hzero.symm⟩
@@ -161,7 +159,7 @@ private theorem eq_pair_of_pathLength_one {G : SimpleGraph V} {p : List V} {a b 
   have hlen2 : p.length = 2 := by
     rw [pathLength.eq_1] at hlen
     omega
-  obtain ⟨x, y, hxy⟩ := exists_eq_pair_of_length_eq_two hlen2
+  obtain ⟨x, y, hxy⟩ := List.length_eq_two.mp hlen2
   rw [hxy] at hp ⊢
   have hx : x = a := by simpa using hp.2.1
   have hy : y = b := by simpa using hp.2.2
@@ -334,7 +332,7 @@ private theorem component_meets_far_ends [Finite V] {G : SimpleGraph V} {m n : �
   have fromS : ∀ {k : Fin m} {w : V}, k ≠ i → w ∈ D → w ∈ stripVertices (S k) →
       ∃ j : Fin n, ∃ t ∈ D, t ∈ stripVertices (T j) := by
     intro k w hki hwD hwS
-    obtain ⟨p, hp, hwp⟩ := exists_rung_mem_of_isStrip (hS k) hwS
+    obtain ⟨p, hp, hwp⟩ := IsStrip.exists_sRung_mem (hS k) hwS
     obtain ⟨a, b, hpab, ha, -, -⟩ := id hp
     have hpdata := rung_connected_subset hp
     have hpD : {z : V | z ∈ p} ⊆ D :=
@@ -393,7 +391,7 @@ private theorem odd_length_of_singleton_stripSide {G : SimpleGraph V} {m n : ℕ
   obtain ⟨hS, -, -, -, -, hoddS, -⟩ := hL
   have hSX : stripVertices (S i) ⊆ stripSide G S T M i := fun _ hv => Or.inl hv
   intro a b haeq hbeq p hp hpX
-  obtain ⟨R, hR⟩ := exists_rung_of_isStrip (hS i)
+  obtain ⟨R, hR⟩ := IsStrip.exists_sRung (hS i)
   obtain ⟨a', b', hRab, ha', hb', hRtail, hRdrop, hRint⟩ := id hR
   have haa : a' = a := by
     have h : a' ∈ leftPart (S i) := ha'
@@ -510,7 +508,7 @@ private theorem component_meets_strip_ends {G : SimpleGraph V} {m n : ℕ}
       exact ⟨w, component_swallow hD (connectedSet_union_singleton hF.2.1 ⟨f, hfF, hwf⟩)
         hZsub ⟨v, hvD, Or.inl hvF⟩ (Or.inr rfl), hwS⟩
   obtain ⟨w, hwD, hwS⟩ := hmeetS
-  obtain ⟨p, hp, hwp⟩ := exists_rung_mem_of_isStrip (hS i) hwS
+  obtain ⟨p, hp, hwp⟩ := IsStrip.exists_sRung_mem (hS i) hwS
   obtain ⟨a, b, hpab, ha, hb, -⟩ := id hp
   have hpdata := rung_connected_subset hp
   have hpD : {z : V | z ∈ p} ⊆ D :=

@@ -170,7 +170,7 @@ private theorem exists_nodup_residual_list
     WellFounded.min (measure Quiver.Path.length).wf Set.univ Set.univ_nonempty
   have hpmin : ∀ q : Quiver.Path s t, p.length ≤ q.length := fun _ =>
     not_lt.mp (WellFounded.not_lt_min (measure Quiver.Path.length).wf Set.univ trivial)
-  let lab : Quiver.Labelling V (Bool × A) := fun {_ _} e => e.1
+  let lab : Quiver.Labelling V (Bool × A) := fun {_ _} e => e.val
   have htailLab : ∀ {u v : V} (e : u ⟶ v), residualTail tail head (lab e) = u := by
     rintro u v ⟨⟨b, a⟩, he⟩
     cases b <;> simpa [lab, residualTail] using he.1

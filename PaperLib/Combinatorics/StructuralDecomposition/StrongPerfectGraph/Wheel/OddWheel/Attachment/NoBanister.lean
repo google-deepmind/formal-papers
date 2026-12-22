@@ -9,12 +9,10 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.HoleIndices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.TwoCompleteEdges.CrossingPath
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # No clean path between two tracks
@@ -346,7 +344,7 @@ private theorem cycle_index_positions (Q R : List V) (f₁ fk : V) :
     have h1 : 1 + u < A.length := by omega
     have hDA' : D[1 + u]'(by omega) = A[1 + u]'h1 := by
       simp only [D]; exact List.getElem_append_left h1
-    have heA := getElem_congr_idx A h1 (by omega) (show 1 + u = u + 1 by omega)
+    have heA := getElem_eq_of_index_eq A (show 1 + u = u + 1 by omega) h1 (by omega)
     have heQ : A[u + 1]'(by omega) = Q[u]'hu := by
       simpa only [A, List.singleton_append] using
         List.getElem_cons_succ f₁ Q u (Nat.succ_lt_succ hu)
@@ -356,9 +354,9 @@ private theorem cycle_index_positions (Q R : List V) (f₁ fk : V) :
     have hgeA : A.length ≤ D.length - 1 - u := by omega
     have hDB' : D[D.length - 1 - u]'(by omega) = B[D.length - 1 - u - A.length]'(by omega) := by
       simp only [D]; exact List.getElem_append_right hgeA
-    have heB := getElem_congr_idx B (by omega) (by rw [hBlen]; omega) hidx
-    have heB' := getElem_congr_idx B (by rw [hBlen]; omega) (by rw [hBlen]; omega)
-      (show 1 + (R.length - 1 - u) = (R.length - 1 - u) + 1 by omega)
+    have heB := getElem_eq_of_index_eq B hidx (by omega) (by rw [hBlen]; omega)
+    have heB' := getElem_eq_of_index_eq B (show 1 + (R.length - 1 - u) = (R.length - 1 - u) + 1 by
+        omega) (by rw [hBlen]; omega) (by rw [hBlen]; omega)
     have hrevlen : R.length - 1 - u < R.reverse.length := by rw [List.length_reverse]; omega
     have hecons : B[(R.length - 1 - u) + 1]'(by rw [hBlen]; omega) =
         R.reverse[R.length - 1 - u]'hrevlen := by
@@ -367,7 +365,7 @@ private theorem cycle_index_positions (Q R : List V) (f₁ fk : V) :
     have herev : R.reverse[R.length - 1 - u]'hrevlen =
         R[R.length - 1 - (R.length - 1 - u)]'(by omega) := List.getElem_reverse hrevlen
     have heidx : R[R.length - 1 - (R.length - 1 - u)]'(by omega) = R[u]'hu :=
-      getElem_congr_idx R (by omega) hu (by omega)
+      getElem_eq_of_index_eq R (by omega) (by omega) hu
     exact hDB'.trans (heB.trans (heB'.trans (hecons.trans (herev.trans heidx))))
 
 /-- Locate the unique `Y`-complete edges on `Q` and `R` and characterize all `Y`-complete
@@ -479,7 +477,7 @@ private theorem rotated_cycle_positions (Q R : List V) (f₁ fk : V)
       (z + base) % D.length = old → E[z]'hz = D[old]'hold := fun z old hz hold he =>
     (by simpa only [E] using List.getElem_rotate D base z hz :
       E[z]'hz = D[(z + base) % D.length]'(Nat.mod_lt _ (by omega))).trans
-      (getElem_congr_idx D (by omega) hold he)
+      (getElem_eq_of_index_eq D he (by omega) hold)
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · have hm : (D.length - 1 + base) % D.length = D.length - 1 - (v + 1) := by
       have heq : D.length - 1 + base = (D.length - 1 - (v + 1)) + D.length := by
@@ -565,17 +563,21 @@ private theorem BanisterCtx.rotated_cycle_edges
       · exact Or.inr (unrotate_succ hbD haD hold)
     · right; left
       exact ⟨(List.Nodup.getElem_inj_iff hEnd).mp
-          (((hEget a ha).trans ((getElem_congr_idx D (by omega) (by omega) ha0).trans hD0)).trans
+          (((hEget a ha).trans ((getElem_eq_of_index_eq D ha0 (by omega) (by omega)).trans
+              hD0)).trans
             hEf₁.symm),
         (List.Nodup.getElem_inj_iff hEnd).mp
-          (((hEget b hb).trans ((getElem_congr_idx D (by omega) (by omega) hbA).trans hDA)).trans
+          (((hEget b hb).trans ((getElem_eq_of_index_eq D hbA (by omega) (by omega)).trans
+              hDA)).trans
             hEfk.symm)⟩
     · right; right
       exact ⟨(List.Nodup.getElem_inj_iff hEnd).mp
-          (((hEget a ha).trans ((getElem_congr_idx D (by omega) (by omega) haA).trans hDA)).trans
+          (((hEget a ha).trans ((getElem_eq_of_index_eq D haA (by omega) (by omega)).trans
+              hDA)).trans
             hEfk.symm),
         (List.Nodup.getElem_inj_iff hEnd).mp
-          (((hEget b hb).trans ((getElem_congr_idx D (by omega) (by omega) hb0).trans hD0)).trans
+          (((hEget b hb).trans ((getElem_eq_of_index_eq D hb0 (by omega) (by omega)).trans
+              hD0)).trans
             hEf₁.symm)⟩
 
 /-- Rotating `D = ([f₁] ++ Q) ++ ([fk] ++ R.reverse)` so the complete edge of `R` wraps across the

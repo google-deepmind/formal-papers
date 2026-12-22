@@ -45,8 +45,8 @@ theorem not_subsingleton_X [Finite V] (G : SimpleGraph V) (hG : InF7 G) (z : V)
     (hfirst : ∀ w ∈ c.core.p, (VertexComplete G w c.X ↔ w = c.core.p₁)) :
     ¬ c.X.Subsingleton := by
   classical
-  have hp₁ := mem_of_head?_eq_some c.core.isPathFrom.head?_eq
-  have hpₙ := mem_of_getLast?_eq_some c.core.isPathFrom.getLast?_eq
+  have hp₁ := List.mem_of_mem_head? c.core.isPathFrom.head?_eq
+  have hpₙ := List.mem_of_mem_getLast? c.core.isPathFrom.getLast?_eq
   have hends : c.core.p₁ ≠ c.core.pₙ :=
     isPathFrom_ends_ne c.core.isPathFrom (Nat.le_of_lt c.core.one_lt_pathLength)
   have hpₙY : VertexComplete G c.core.pₙ c.Y := (c.core.vertexComplete_Y_iff _ hpₙ).mpr rfl

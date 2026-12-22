@@ -8,8 +8,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
 public import Mathlib.Order.CompletePartialOrder
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ThreeConnectedDeleteEdges
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchTracks
@@ -20,7 +21,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivi
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.WindowEdgeStructure
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.WindowRemoved
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Two routes around a window
@@ -31,7 +31,7 @@ the window and the two edges at `a`. They are lifted from walks in the graph tha
 
 ## Main results
 
-* `common_neighbor_routes_core`: two tracks around a window through a common neighbour
+* `common_neighbor_routes`: two tracks around a window through a common neighbour
 
 ## References
 
@@ -97,7 +97,7 @@ variable {B : List W} (hB : IsBranch H B) (hL : 2 ≤ B.length)
 include hS hB hL hcd hc hd hE
 
 /-- The interior of the branch is the interior of the track carrying it. -/
-private theorem interior_subset_track : ∀ w ∈ trackInterior B, w ∈ trackInterior
+private theorem interior_subset_track : ∀ w ∈ interior B, w ∈ interior
     (T c d) := by
   classical
   intro w hw
@@ -116,7 +116,7 @@ private theorem interior_subset_track : ∀ w ∈ trackInterior B, w ∈ trackIn
 /-- Vertices of a different subdividing track stay outside the branch's interior. -/
 private theorem mem_track_not_interior {x y : Fin n} (hxy : J.Adj x y)
     (hne : s(x, y) ≠ s(c, d))
-    {w : W} (hw : w ∈ T x y) : w ∉ trackInterior B := by
+    {w : W} (hw : w ∈ T x y) : w ∉ interior B := by
   classical
   intro hint
   exact hS.disj c d x y hcd hxy (Ne.symm hne) w
@@ -149,10 +149,10 @@ private theorem exists_route_cd [Finite W] (hJ : IsKConnected J 3) (hS : IsSubdi
     (hc : ι c = B[0]'(by omega)) (hd : ι d = B[B.length - 1]'(by omega))
     (hE : trackEdges (T c d) = trackEdges B) (hzc : z ≠ c) (hzd : z ≠ d) :
     ∃ R : List W, IsTrackFrom H R (ι c) (ι d) ∧
-      (∀ w ∈ R, w ∉ trackInterior B) ∧ ι z ∉ R := by
+      (∀ w ∈ R, w ∉ interior B) ∧ ι z ∉ R := by
   classical
   have hbr : branchVertices H = Set.range ι := branch_eq_range hJ hS
-  set X : Set W := {w : W | w ∉ trackInterior B ∧ w ≠ ι z} with hXdef
+  set X : Set W := {w : W | w ∉ interior B ∧ w ≠ ι z} with hXdef
   have hmemX : ∀ x : Fin n, x ≠ z → ι x ∈ X := by
     intro x hx
     refine ⟨fun hint => hB.2.1 _ hint (by rw [hbr]; exact ⟨x, rfl⟩), ?_⟩
@@ -181,10 +181,10 @@ private theorem exists_route_cd [Finite W] (hJ : IsKConnected J 3) (hS : IsSubdi
   have hrch : ReachableIn H X (ι c) (ι d) := by
     refine reachableIn_of_walk (fun x : ↥(({z} : Set (Fin n))ᶜ) => ι (x : Fin n)) ?_ ?_ p
     · intro x
-      exact hmemX x x.2
+      exact hmemX x x.property
     · intro x y hxy
       rw [SimpleGraph.deleteEdges_adj] at hxy
-      refine hedgeX _ _ x.2 y.2 hxy.1 ?_
+      refine hedgeX _ _ x.property y.property hxy.1 ?_
       intro heq
       refine hxy.2 ?_
       simp only [Set.mem_singleton_iff]
@@ -202,11 +202,11 @@ private theorem exists_route_cz [Finite W] (hJ : IsKConnected J 3) (hS : IsSubdi
     (hc : ι c = B[0]'(by omega)) (hd : ι d = B[B.length - 1]'(by omega))
     (hE : trackEdges (T c d) = trackEdges B) (hzd : z ≠ d) :
     ∃ S : List W, IsTrackFrom H S (ι c) (ι z) ∧
-      (∀ w ∈ S, w ∉ trackInterior B) ∧ ι d ∉ S ∧ s(ι c, ι z) ∉ trackEdges S := by
+      (∀ w ∈ S, w ∉ interior B) ∧ ι d ∉ S ∧ s(ι c, ι z) ∉ trackEdges S := by
   classical
   have hbr : branchVertices H = Set.range ι := branch_eq_range hJ hS
   set H₀ : SimpleGraph W := H.deleteEdges {s(ι c, ι z)} with hH₀
-  set X : Set W := {w : W | w ∉ trackInterior B ∧ w ≠ ι d} with hXdef
+  set X : Set W := {w : W | w ∉ interior B ∧ w ≠ ι d} with hXdef
   have hmemX : ∀ x : Fin n, x ≠ d → ι x ∈ X := by
     intro x hx
     refine ⟨fun hint => hB.2.1 _ hint (by rw [hbr]; exact ⟨x, rfl⟩), ?_⟩
@@ -246,10 +246,10 @@ private theorem exists_route_cz [Finite W] (hJ : IsKConnected J 3) (hS : IsSubdi
   have hrch : ReachableIn H₀ X (ι c) (ι z) := by
     refine reachableIn_of_walk (fun x : ↥(({d} : Set (Fin n))ᶜ) => ι (x : Fin n)) ?_ ?_ p
     · intro x
-      exact hmemX x x.2
+      exact hmemX x x.property
     · intro x y hxy
       rw [SimpleGraph.deleteEdges_adj] at hxy
-      refine hedgeX _ _ x.2 y.2 hxy.1 ?_
+      refine hedgeX _ _ x.property y.property hxy.1 ?_
       intro heq
       refine hxy.2 ?_
       simp only [Set.mem_singleton_iff]
@@ -281,7 +281,7 @@ private theorem neighbor_of_internal [Finite W] (hB : IsBranch H B) {k : ℕ} (h
   classical
   obtain ⟨⟨-, hBnd, -⟩, -, -⟩ := id hB
   obtain ⟨l, hl, hel⟩ :=
-    incidentEdges_internal_subset hB hk0 hk
+    incidenceSet_internal_subset hB hk0 hk
       ⟨hadj, Sym2.mem_mk_left _ _⟩
   rcases Sym2.eq_iff.mp hel with ⟨h1, h2⟩ | ⟨h1, h2⟩
   · have hkl : k = l := hBnd.getElem_inj_iff.mp h1
@@ -296,17 +296,17 @@ private theorem ends_not_adj [Finite W] (hc3 : CyclicallyThreeConnected H) (hB :
   classical
   obtain ⟨n, J, hJ, hsubdiv⟩ := hc3
   obtain ⟨-, -, -, hnotadj⟩ := branchEnds_ne_and_not_adj J hJ H hsubdiv B _ _ hB
-    (branch_from_ends hB (by omega)) (by unfold trackLength; omega)
+    (branch_from_ends hB (by omega)) (by unfold pathLength; omega)
   exact hnotadj
 
 /-- An edge of the branch inside the window is an edge of the window. -/
 private theorem slice_edge (B : List W) {i j k : ℕ} (hj : j < B.length) (hik : i ≤ k)
     (hkj : k < j) :
-    s(B[k]'(by omega), B[k + 1]'(by omega)) ∈ trackEdges (trackSlice B i j) := by
-  have hlen := length_trackSlice B hj (by omega : i ≤ j)
+    s(B[k]'(by omega), B[k + 1]'(by omega)) ∈ trackEdges ((B.drop i).take (j - i + 1)) := by
+  have hlen := length_slice B (by omega : i ≤ j) hj
   refine ⟨k - i, by omega, ?_⟩
-  rw [getElem_trackSlice B (by omega) (by omega : i + (k - i) < B.length),
-    getElem_trackSlice B (by omega) (by omega : i + (k - i + 1) < B.length),
+  rw [getElem_slice B (by omega),
+    getElem_slice B (by omega),
     getElem_eq_of_index_eq B (by omega : i + (k - i) = k) _ _,
     getElem_eq_of_index_eq B (by omega : i + (k - i + 1) = k + 1) _ _]
 
@@ -316,7 +316,7 @@ private theorem window_start_eq_zero [Finite W] (hc3 : CyclicallyThreeConnected 
     (hB : IsBranch H B)
     {i j : ℕ} (hji : i + 2 ≤ j) (hj : j < B.length) {a : W}
     (hadj₁ : H.Adj (B[i]'(by omega)) a) (hadj₂ : H.Adj (B[j]'hj) a)
-    (hout₁ : s(B[i]'(by omega), a) ∉ trackEdges (trackSlice B i j)) :
+    (hout₁ : s(B[i]'(by omega), a) ∉ trackEdges ((B.drop i).take (j - i + 1))) :
     i = 0 := by
   classical
   obtain ⟨⟨-, hnd, -⟩, -, -⟩ := id hB
@@ -351,13 +351,13 @@ and that neighbour lies off the branch. -/
 private theorem window_is_whole_branch [Finite W] (hc3 : CyclicallyThreeConnected H)
     (hB : IsBranch H B)
     {i j : ℕ} (hij : i < j) (hj : j < B.length)
-    (hlen : 3 ≤ (trackSlice B i j).length) {a : W}
+    (hlen : 3 ≤ ((B.drop i).take (j - i + 1)).length) {a : W}
     (hadj₁ : H.Adj (B[i]'(by omega)) a) (hadj₂ : H.Adj (B[j]'hj) a)
-    (hout₁ : s(B[i]'(by omega), a) ∉ trackEdges (trackSlice B i j))
-    (hout₂ : s(B[j]'hj, a) ∉ trackEdges (trackSlice B i j)) :
+    (hout₁ : s(B[i]'(by omega), a) ∉ trackEdges ((B.drop i).take (j - i + 1)))
+    (hout₂ : s(B[j]'hj, a) ∉ trackEdges ((B.drop i).take (j - i + 1))) :
     i = 0 ∧ j = B.length - 1 ∧ a ∉ B := by
   classical
-  have hlen' := length_trackSlice B hj (by omega : i ≤ j)
+  have hlen' := length_slice B (by omega : i ≤ j) hj
   have hji : i + 2 ≤ j := by omega
   obtain ⟨⟨-, hnd, -⟩, -, -⟩ := id hB
   have hi0 : i = 0 := window_start_eq_zero hc3 hB hji hj hadj₁ hadj₂ hout₁
@@ -367,7 +367,8 @@ private theorem window_is_whole_branch [Finite W] (hc3 : CyclicallyThreeConnecte
     have hjlt : j + 1 < B.length := by omega
     rcases neighbor_of_internal hB (by omega : 0 < j) hjlt hadj₂ with haj | haj
     · refine hout₂ ?_
-      have hk : s(B[j - 1]'(by omega), B[j - 1 + 1]'(by omega)) ∈ trackEdges (trackSlice B 0 j) :=
+      have hk : s(B[j - 1]'(by omega), B[j - 1 + 1]'(by omega)) ∈ trackEdges ((B.drop 0).take (j -
+          0 + 1)) :=
         slice_edge B hj (Nat.zero_le _) (by omega)
       rw [getElem_eq_of_index_eq B (by omega : j - 1 + 1 = j) (by omega) hj] at hk
       rw [haj, Sym2.eq_swap]
@@ -444,24 +445,18 @@ private theorem three_le_length {q : List W} {x y : W} (hq : IsTrackFrom H q x y
       exact hlast
     rw [hhead, e1]
 
-/-- Both ends of an edge of a track are vertices of it. -/
-private theorem ends_mem_of_mem_trackEdges {q : List W} {e : Sym2 W} (he : e ∈ trackEdges q)
-    {w : W} (hw : w ∈ e) : w ∈ q := by
-  obtain ⟨k, hk, rfl⟩ := he
-  rcases Sym2.mem_iff.mp hw with h | h <;> rw [h] <;> exact List.getElem_mem _
-
 /-- An edge of a track avoiding the interior of the branch `B` is not an edge of `B`. -/
 private theorem not_mem_trackEdges_branch {q B : List W} (hL : 3 ≤ B.length)
-    (hqB : ∀ w ∈ q, w ∉ trackInterior B) {e : Sym2 W} (he : e ∈ trackEdges q) :
+    (hqB : ∀ w ∈ q, w ∉ interior B) {e : Sym2 W} (he : e ∈ trackEdges q) :
     e ∉ trackEdges B := by
   classical
   intro heB
   obtain ⟨m, hm, hme⟩ := heB
   rcases Nat.eq_zero_or_pos m with rfl | hm0
   · exact hqB _ (ends_mem_of_mem_trackEdges he (by rw [hme]; exact Sym2.mem_mk_right _ _))
-      (mem_trackInterior_getElem B 0 (by omega))
+      (getElem_succ_mem_interior B 0 (by omega))
   · refine hqB _ (ends_mem_of_mem_trackEdges he (by rw [hme]; exact Sym2.mem_mk_left _ _)) ?_
-    have := mem_trackInterior_getElem B (m - 1) (by omega)
+    have := getElem_succ_mem_interior B (m - 1) (by omega)
     rwa [getElem_eq_of_index_eq B (by omega : m - 1 + 1 = m) (by omega) (by omega)] at this
 
 end Assembly
@@ -506,13 +501,13 @@ private theorem mem_range_of_adj_branch_ends {n : ℕ} {J : SimpleGraph (Fin n)}
     a ∈ Set.range ι := by
   classical
   by_contra hcon
-  obtain ⟨e, f, hef, haint⟩ : ∃ e f : Fin n, J.Adj e f ∧ a ∈ trackInterior (T e f) := by
+  obtain ⟨e, f, hef, haint⟩ : ∃ e f : Fin n, J.Adj e f ∧ a ∈ interior (T e f) := by
     rcases hS.cover a with ⟨u', hu'⟩ | h
     · exact absurd ⟨u', hu'.symm⟩ hcon
     · exact h
   have hTL : 2 ≤ (T e f).length := by
     have := hS.len e f hef
-    unfold trackLength at this
+    unfold pathLength at this
     omega
   have hkey : ∀ {x : W}, H.Adj x a → x ∈ T e f := by
     intro x hx
@@ -543,30 +538,33 @@ private theorem mem_range_of_adj_branch_ends {n : ℕ} {J : SimpleGraph (Fin n)}
   refine haB (mem_of_trackEdges_eq hTL hEef ?_)
   exact ((List.dropLast_sublist _).trans (List.tail_sublist _)).subset haint
 
-/-- The two tracks of `common_neighbor_routes`, stated with explicit bounds on the positions in `B`.
--/
-theorem common_neighbor_routes_core [Finite W] (H : SimpleGraph W)
+/-- Let `C` be a stretch of a branch with at least two edges, and let `a` be a common neighbour of
+its ends `c₁, c₂` joined to them by edges outside `C`. Then there are tracks `R` from `c₁` to `c₂`
+avoiding `a` and `S` from `c₁` to `a` avoiding `c₂`, each with at least two edges. `R` meets `C`
+only at `c₁` and `c₂`, `S` meets `C` only at `c₁`, and neither uses an edge of `C` or the edges
+`c₁a` and `c₂a`. -/
+theorem common_neighbor_routes [Finite W] (H : SimpleGraph W)
     (hc3 : CyclicallyThreeConnected H)
     {B : List W} (hB : IsBranch H B) {i j : ℕ} (hij : i < j) (hj : j < B.length)
-    (hlen : 3 ≤ (trackSlice B i j).length) {a : W}
+    (hlen : 3 ≤ ((B.drop i).take (j - i + 1)).length) {a : W}
     (hadj₁ : H.Adj (B[i]'(by omega)) a) (hadj₂ : H.Adj (B[j]'hj) a)
-    (hout₁ : s(B[i]'(by omega), a) ∉ trackEdges (trackSlice B i j))
-    (hout₂ : s(B[j]'hj, a) ∉ trackEdges (trackSlice B i j)) :
+    (hout₁ : s(B[i]'(by omega), a) ∉ trackEdges ((B.drop i).take (j - i + 1)))
+    (hout₂ : s(B[j]'hj, a) ∉ trackEdges ((B.drop i).take (j - i + 1))) :
     ∃ R S : List W,
       IsTrackFrom H R (B[i]'(by omega)) (B[j]'hj) ∧ IsTrackFrom H S (B[i]'(by omega)) a ∧
       3 ≤ R.length ∧ 3 ≤ S.length ∧ a ∉ R ∧ (B[j]'hj) ∉ S ∧
-      (∀ w ∈ R, w ∈ trackSlice B i j → w = B[i]'(by omega) ∨ w = B[j]'hj) ∧
-      (∀ w ∈ S, w ∈ trackSlice B i j → w = B[i]'(by omega)) ∧
+      (∀ w ∈ R, w ∈ (B.drop i).take (j - i + 1) → w = B[i]'(by omega) ∨ w = B[j]'hj) ∧
+      (∀ w ∈ S, w ∈ (B.drop i).take (j - i + 1) → w = B[i]'(by omega)) ∧
       Disjoint (trackEdges R ∪ trackEdges S)
-        (trackEdges (trackSlice B i j) ∪ {s(B[i]'(by omega), a), s(B[j]'hj, a)}) := by
+        (trackEdges ((B.drop i).take (j - i + 1)) ∪ {s(B[i]'(by omega), a), s(B[j]'hj, a)}) := by
   classical
   obtain ⟨hi0, hjL, haB⟩ := window_is_whole_branch hc3 hB hij hj hlen hadj₁ hadj₂ hout₁ hout₂
   subst hi0
   subst hjL
-  have hlen' := length_trackSlice B hj (by omega : 0 ≤ B.length - 1)
+  have hlen' := length_slice B (by omega : 0 ≤ B.length - 1) hj
   have hL3 : 3 ≤ B.length := by omega
-  have hCB : trackSlice B 0 (B.length - 1) = B := by
-    simp only [trackSlice, List.drop_zero, Nat.sub_zero]
+  have hCB : (B.drop 0).take (B.length - 1 - 0 + 1) = B := by
+    simp only [List.drop_zero, Nat.sub_zero]
     rw [(by omega : B.length - 1 + 1 = B.length), List.take_length]
   rw [hCB] at hout₁ hout₂ ⊢
   have hnadj := ends_not_adj hc3 hB hL3
@@ -576,7 +574,7 @@ theorem common_neighbor_routes_core [Finite W] (H : SimpleGraph W)
   have ⟨ι, T, hS⟩ := hsubdiv
   have hdeg := three_le_degree_of_three_connected J hJ
   have hbv := branchEnds_mem_branchVertices
-    J hJ H hsubdiv B _ _ hB hfromB (by unfold trackLength; omega)
+    J hJ H hsubdiv B _ _ hB hfromB (by unfold pathLength; omega)
   obtain ⟨u, v, huv, hEuv, hendsuv⟩ :=
     exists_trackEdges_eq_and_ends
       hS.inj hS.track hS.len hS.rev hS.disj hS.new hS.cover hS.edges hdeg hB (by omega)
@@ -598,7 +596,7 @@ theorem common_neighbor_routes_core [Finite W] (H : SimpleGraph W)
     exists_route_cz hJ hS hB (by omega) hcd hcz hc hd hE hzd
   simp only [hc, hd, hz] at hRt hRz hSt hSd hSedge
   obtain ⟨⟨-, hBnd, -⟩, -, -⟩ := id hB
-  have hends : ∀ {q : List W}, (∀ w ∈ q, w ∉ trackInterior B) → ∀ w ∈ q, w ∈ B →
+  have hends : ∀ {q : List W}, (∀ w ∈ q, w ∉ interior B) → ∀ w ∈ q, w ∈ B →
       w = B[0]'(by omega) ∨ w = B[B.length - 1]'(by omega) := fun hq w hw hwB =>
     mem_ends_of_mem hfromB.2.1 hfromB.2.2 hwB (hq w hw)
   have hne0 : B[0]'(by omega) ≠ B[B.length - 1]'(by omega) := fun h =>

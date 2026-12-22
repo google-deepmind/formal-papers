@@ -10,16 +10,15 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.AvoidedThirdPath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.SingleVertexAttachments
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.BanisterPrism
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.SelectedRungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Symmetry
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.VertexOntoTriangle
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Neighbours of a vertex on a step
@@ -155,7 +154,7 @@ private theorem prefix_before_banister_data {G : SimpleGraph V}
   obtain ⟨hR₀path, -, -, hright, hR₀int⟩ := id hban
   obtain ⟨hr₁, hr₂, -, -⟩ := id hstep
   have hb₀R₀ : b₀ ∈ R₀ := (isPathFrom_ends_mem hR₀path).2
-  have hvP : v ∈ P := mem_of_head?_eq_some hP.2.1
+  have hvP : v ∈ P := List.mem_of_mem_head? hP.2.1
   have hva₀ : v ≠ a₀ := fun he => hPavoid v hvP (Or.inr (Set.mem_singleton_iff.mpr he))
   have hvb₀ : v ≠ b₀ := by
     obtain ⟨b, hbB⟩ := hS.nonempty.2
@@ -165,7 +164,7 @@ private theorem prefix_before_banister_data {G : SimpleGraph V}
     intro hvR
     obtain ⟨x, hxR, hvx⟩ := hn₁
     exact hR₀int ((mem_interior_iff_of_pathFrom hR₀path).mpr ⟨hvR, hva₀, hvb₀⟩)
-      (rung_mem_strip hr₁ x hxR) hvx
+      (IsRungOfStrip.mem_strip hr₁ x hxR) hvx
   have hPlen : 0 < P.length := path_length_pos hP.1
   have hPzero : P[0]'hPlen = v := getElem_zero_of_head? hP.2.1 hPlen
   have hPlast : P[P.length - 1]'(by omega) = b₀ := getElem_last_of_getLast? hP.2.2 hPlen
@@ -200,9 +199,9 @@ private theorem prefix_before_banister_data {G : SimpleGraph V}
     intro x hx
     simp only [K, Set.mem_compl_iff, Set.mem_union, Set.mem_ofPred_eq]
     rintro ((hx₁ | hx₀) | hx₂)
-    · exact hFnotS x hx (rung_mem_strip hr₁ x hx₁)
+    · exact hFnotS x hx (IsRungOfStrip.mem_strip hr₁ x hx₁)
     · exact hFnotR₀ x hx hx₀
-    · exact hFnotS x hx (rung_mem_strip hr₂ x hx₂)
+    · exact hFnotS x hx (IsRungOfStrip.mem_strip hr₂ x hx₂)
   have hFconn : ConnectedSet G F :=
     connectedSet_setOf_mem_of_isPathList (isPathList_take hP.1 (by omega))
   have hzatt : P[j + 1]'hk' ∈ attachments G F K :=
@@ -246,12 +245,12 @@ private theorem prefix_before_banister_nonlocal_nonmajor {G : SimpleGraph V}
   have hxb₁ : x ≠ b₁ := fun he => hvB b₁ hb₁B (he ▸ hvx)
   have hxatt : x ∈ attachments G F K := ⟨Or.inl (Or.inl hxR₁), v, hvF, hvx.symm⟩
   have hznotS : z ∉ A ∪ B ∪ C := hR₀avoid z hzR₀
-  have hxS : x ∈ A ∪ B ∪ C := rung_mem_strip hr₁ x hxR₁
+  have hxS : x ∈ A ∪ B ∪ C := IsRungOfStrip.mem_strip hr₁ x hxR₁
   have hFloc : ¬ LocalForPrism ![a₁, a₀, a₂] ![b₁, b₀, b₂] R₁ R₀ R₂ (attachments G F K) := by
     rintro (h | h | h | h | h)
-    · exact hznotS (rung_mem_strip hr₁ _ (h hzatt))
+    · exact hznotS (IsRungOfStrip.mem_strip hr₁ _ (h hzatt))
     · exact hR₀avoid x (h hxatt) hxS
-    · exact hznotS (rung_mem_strip hr₂ _ (h hzatt))
+    · exact hznotS (IsRungOfStrip.mem_strip hr₂ _ (h hzatt))
     · have hz := h hzatt
       simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
         Matrix.cons_val_two, Matrix.tail_cons, Set.mem_insert_iff, Set.mem_singleton_iff] at hz
@@ -312,7 +311,7 @@ private theorem other_rung_neighbor [Finite V] (G : SimpleGraph V) (hG : IsBerge
     by_cases hfv : f = v
     · subst f
       exact hnone y hyR₂ hyf.symm
-    · exact hFanti f hf hfv y (rung_mem_strip hstep.rung₂ y hyR₂) hyf.symm
+    · exact hFanti f hf hfv y (IsRungOfStrip.mem_strip hstep.rung₂ y hyR₂) hyf.symm
   have hKeq : K = {x : V | x ∈ (![R₁, R₀, R₂] : Fin 3 → List V) 0} ∪
       {x : V | x ∈ (![R₁, R₀, R₂] : Fin 3 → List V) 1} ∪
       {x : V | x ∈ (![R₁, R₀, R₂] : Fin 3 → List V) 2} := rfl
@@ -337,7 +336,7 @@ private theorem edge_drop_one_rung_iff {G : SimpleGraph V} {A C B : Set V}
     ∀ x ∈ P.drop 1, ∀ y ∈ Q, (G.Adj x y ↔ (x = b₀ ∧ y = b)) := by
   intro x hx y hy
   have hyR : y ∈ R := hsub y hy
-  have hyS : y ∈ A ∪ B ∪ C := rung_mem_strip hr y hyR
+  have hyS : y ∈ A ∪ B ∪ C := IsRungOfStrip.mem_strip hr y hyR
   constructor
   · intro hxy
     by_cases hxb : x = b₀
@@ -422,9 +421,11 @@ private theorem extra_neighbor_contradiction (G : SimpleGraph V) (hG : IsBerge G
        edge_drop_one_rung_iff hright hP hPint hPtailNeV hr₂ hsub₂, ?_⟩,
       ⟨?_, ?_, ?_⟩⟩
     · intro x hx hxR
-      exact hPavoid x (List.mem_of_mem_drop hx) (Or.inl (rung_mem_strip hr₁ x (hsub₁ x hxR)))
+      exact hPavoid x (List.mem_of_mem_drop hx) (Or.inl (IsRungOfStrip.mem_strip hr₁ x (hsub₁ x
+          hxR)))
     · intro x hx hxR
-      exact hPavoid x (List.mem_of_mem_drop hx) (Or.inl (rung_mem_strip hr₂ x (hsub₂ x hxR)))
+      exact hPavoid x (List.mem_of_mem_drop hx) (Or.inl (IsRungOfStrip.mem_strip hr₂ x (hsub₂ x
+          hxR)))
     · exact fun x hx hx' => hdisj x (hsub₁ x hx) (hsub₂ x hx')
     · intro x hx y hy
       rw [hcross x (hsub₁ x hx) y (hsub₂ y hy)]

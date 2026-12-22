@@ -9,7 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -73,11 +73,11 @@ six tracks of `D` that meet only at their ends. -/
     (T : Fin 4 → Fin 4 → List X) : Prop :=
   Function.Injective ι ∧
   (∀ u v : Fin 4, u ≠ v → IsTrackFrom D (T u v) (ι u) (ι v)) ∧
-  (∀ u v : Fin 4, u ≠ v → 1 ≤ trackLength (T u v)) ∧
+  (∀ u v : Fin 4, u ≠ v → 1 ≤ pathLength (T u v)) ∧
   (∀ u v : Fin 4, u ≠ v → T v u = (T u v).reverse) ∧
   (∀ u v u' v' : Fin 4, u ≠ v → u' ≠ v' → s(u, v) ≠ s(u', v') →
-    ∀ w ∈ trackInterior (T u v), w ∉ T u' v') ∧
-  (∀ u v : Fin 4, u ≠ v → ∀ w ∈ trackInterior (T u v), w ∉ Set.range ι)
+    ∀ w ∈ interior (T u v), w ∉ T u' v') ∧
+  (∀ u v : Fin 4, u ≠ v → ∀ w ∈ interior (T u v), w ∉ Set.range ι)
 
 /-- `D` carries a `K₄`-subdivision datum. -/
 @[expose] def HasK4Datum {X : Type*} (D : SimpleGraph X) : Prop :=
@@ -110,18 +110,18 @@ theorem hasK4Datum_of_injHom {X W : Type*} {D : SimpleGraph X} {H : SimpleGraph 
     exact isTrackFrom_of_injHom f hinj hf (htrack u v huv)
   · intro u v huv
     have := hlen u v huv
-    simp only [trackLength, List.length_map] at *
+    simp only [pathLength, List.length_map] at *
     omega
   · intro u v huv
     dsimp only
     rw [hrev u v huv, List.map_reverse]
   · intro u v u' v' huv huv' hs w hw hmem
-    rw [trackInterior_map] at hw
+    rw [interior_map] at hw
     obtain ⟨w₀, hw₀, rfl⟩ := List.mem_map.mp hw
     obtain ⟨z, hz, hzw⟩ := List.mem_map.mp hmem
     exact hdisjint u v u' v' huv huv' hs w₀ hw₀ (by rw [← hinj hzw]; exact hz)
   · intro u v huv w hw hrng
-    rw [trackInterior_map] at hw
+    rw [interior_map] at hw
     obtain ⟨w₀, hw₀, rfl⟩ := List.mem_map.mp hw
     obtain ⟨k, hk⟩ := hrng
     exact hnew u v huv w₀ hw₀ ⟨k, hinj hk⟩

@@ -9,11 +9,11 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Logic.Equiv.PartialEquiv
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A degenerate subdivision of `K₄` is two tracks and four edges
@@ -42,17 +42,9 @@ variable {X : Type*}
 
 /-! ### Small facts about tracks -/
 
-/-- The last vertex of a track from `a` to `b` is `b`. -/
-theorem track_getLast {D : SimpleGraph X} {q : List X} {a b : X}
-    (h : IsTrackFrom D q a b) (hlen : 0 < q.length) :
-    q[q.length - 1]'(by omega) = b := by
-  have h' := h.2.2
-  rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)] at h'
-  exact Option.some_injective _ h'
-
 /-- A vertex of a track which is not an internal vertex is one of the two ends. -/
 theorem mem_ends_of_notMem_interior {q : List X} {x : X} (hx : x ∈ q)
-    (hnot : x ∉ trackInterior q) (h0 : 0 < q.length) :
+    (hnot : x ∉ interior q) (h0 : 0 < q.length) :
     x = q[0]'h0 ∨ x = q[q.length - 1]'(by omega) := by
   obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.mp hx
   by_contra hc
@@ -61,7 +53,7 @@ theorem mem_ends_of_notMem_interior {q : List X} {x : X} (hx : x ∈ q)
   have hkl : k ≠ q.length - 1 := fun h =>
     hc.2 (getElem_eq_of_index_eq q h hk (by omega))
   obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-  exact hnot (mem_trackInterior_getElem q j (by omega))
+  exact hnot (getElem_succ_mem_interior q j (by omega))
 
 /-- **Colours alternate along a track.**  In a proper 2-colouring, the colour of the `i`-th
 vertex of a track differs from the colour of its first vertex exactly by the parity of `i`. -/
@@ -141,9 +133,9 @@ theorem exists_two_tracks_of_degenerate [Finite X] {D : SimpleGraph X}
   have eβδ : (⊤ : SimpleGraph (Fin 4)).Adj β δ := by rw [SimpleGraph.top_adj]; exact iβδ
   -- The two diagonal tracks.
   have hPlen : 2 ≤ (T α γ).length := by
-    have := hlen α γ eαγ; simp only [trackLength] at this; omega
+    have := hlen α γ eαγ; simp only [pathLength] at this; omega
   have hQlen : 2 ≤ (T β δ).length := by
-    have := hlen β δ eβδ; simp only [trackLength] at this; omega
+    have := hlen β δ eβδ; simp only [pathLength] at this; omega
   have hPfirst : (T α γ)[0]'(by omega) = a := by
     rw [track_head (htrack α γ eαγ) (by omega)]; exact hα
   have hPlast : (T α γ)[(T α γ).length - 1]'(by omega) = c := by
@@ -174,13 +166,13 @@ theorem exists_two_tracks_of_degenerate [Finite X] {D : SimpleGraph X}
     · exact iαδ h1
   have hdisjPQ : ∀ x ∈ T α γ, x ∉ T β δ := by
     intro x hxP hxQ
-    have hnotP : x ∉ trackInterior (T α γ) := fun hc =>
+    have hnotP : x ∉ interior (T α γ) := fun hc =>
       hdisjint α γ β δ eαγ eβδ hsne _ hc hxQ
     have hrng : x ∈ Set.range ι := by
       rcases mem_ends_of_notMem_interior hxP hnotP (by omega) with h | h
       · exact ⟨α, by rw [hα]; rw [h, hPfirst]⟩
       · exact ⟨γ, by rw [hγ]; rw [h, hPlast]⟩
-    have hnotQ : x ∉ trackInterior (T β δ) := fun hc => hnew β δ eβδ _ hc hrng
+    have hnotQ : x ∉ interior (T β δ) := fun hc => hnew β δ eβδ _ hc hrng
     rcases mem_ends_of_notMem_interior hxQ hnotQ (by omega) with h | h
     · rw [hQfirst] at h
       rcases mem_ends_of_notMem_interior hxP hnotP (by omega) with h' | h'
@@ -227,7 +219,7 @@ theorem exists_two_tracks_of_degenerate_subgraph {W : Type*} [Finite W] {H : Sim
       H.Adj P[P.length - 1] Q[0] ∧
       H.Adj P[P.length - 1] Q[Q.length - 1] := by
   have hbip' : S.coe.IsBipartite :=
-    SimpleGraph.Colorable.of_hom (subgraphCopy S).toHom hbip
+    SimpleGraph.Colorable.of_hom S.hom hbip
   obtain ⟨P, Q, hP, hQ, htP, htQ, hdisj, hoP, hoQ, e1, e2, e3, e4⟩ :=
     exists_two_tracks_of_degenerate hbip' hsub hdegen
   refine ⟨P.map Subtype.val, Q.map Subtype.val, by simpa using hP, by simpa using hQ,

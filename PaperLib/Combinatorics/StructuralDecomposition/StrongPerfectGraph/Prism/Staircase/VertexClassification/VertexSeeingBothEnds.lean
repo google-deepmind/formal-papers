@@ -57,7 +57,7 @@ private theorem gidx (q : List V) {a b : ℕ} (h : a = b)
 private theorem connectedSet_singleton (G : SimpleGraph V) (v : V) :
     ConnectedSet G ({v} : Set V) := by
   intro a b
-  exact (Subtype.ext (a.2.trans b.2.symm) ▸ SimpleGraph.Reachable.refl a)
+  exact (Subtype.ext (a.property.trans b.property.symm) ▸ SimpleGraph.Reachable.refl a)
 
 end Helpers
 

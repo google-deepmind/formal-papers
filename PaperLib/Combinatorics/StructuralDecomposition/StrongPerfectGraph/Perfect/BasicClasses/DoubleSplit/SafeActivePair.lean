@@ -45,19 +45,19 @@ private theorem colorable_card_of_mem {W : Type*} {K : SimpleGraph W} {X : Set W
   classical
   obtain ⟨j0, hj0⟩ := hJne
   obtain ⟨mk, hmk_val⟩ :
-      ∃ mk : Fin n → {j : Fin n // j ∈ J}, ∀ j, j ∈ J → (mk j).1 = j := by
+      ∃ mk : Fin n → {j : Fin n // j ∈ J}, ∀ j, j ∈ J → (mk j).val = j := by
     refine ⟨fun j => if h : j ∈ J then ⟨j, h⟩ else ⟨j0, hj0⟩, ?_⟩
     intro j hj
     dsimp only
     rw [dite_eq_left hj]
   have hC : (K.induce X).Coloring {j : Fin n // j ∈ J} :=
-    SimpleGraph.Coloring.mk (fun x => mk (col x.1)) (by
+    SimpleGraph.Coloring.mk (fun x => mk (col x.val)) (by
       intro x y hxy hEq
-      have hadj : K.Adj x.1 y.1 := SimpleGraph.induce_adj.mp hxy
-      have h1 : (mk (col x.1)).1 = col x.1 := hmk_val _ (hcol_mem _ x.2)
-      have h2 : (mk (col y.1)).1 = col y.1 := hmk_val _ (hcol_mem _ y.2)
-      have hEq' : (mk (col x.1)).1 = (mk (col y.1)).1 := congrArg Subtype.val hEq
-      exact hproper x.1 y.1 x.2 y.2 hadj (by rw [← h1, ← h2]; exact hEq'))
+      have hadj : K.Adj x.val y.val := SimpleGraph.induce_adj.mp hxy
+      have h1 : (mk (col x.val)).val = col x.val := hmk_val _ (hcol_mem _ x.property)
+      have h2 : (mk (col y.val)).val = col y.val := hmk_val _ (hcol_mem _ y.property)
+      have hEq' : (mk (col x.val)).val = (mk (col y.val)).val := congrArg Subtype.val hEq
+      exact hproper x.val y.val x.property y.property hadj (by rw [← h1, ← h2]; exact hEq'))
   have hcc := hC.colorable
   rw [Fintype.card_coe] at hcc
   exact hcc
@@ -102,23 +102,23 @@ private theorem exists_clique_card_of_doubleSplit {W : Type*} {K : SimpleGraph W
     · exact hcol_c j
     · exact hcol_d j
   have hrr_inj : Function.Injective
-      (fun j : {x : Fin n // x ∈ J} => (⟨rr j.1, hrr_mem j.1 j.2⟩ : X)) := by
+      (fun j : {x : Fin n // x ∈ J} => (⟨rr j.val, hrr_mem j.val j.property⟩ : X)) := by
     intro j j' h
-    have hv : rr j.1 = rr j'.1 := congrArg Subtype.val h
+    have hv : rr j.val = rr j'.val := congrArg Subtype.val h
     have := congrArg col hv
     rw [hrr_col, hrr_col] at this
     exact Subtype.ext (Option.some_injective _ this)
-  refine ⟨J.attach.image (fun j => (⟨rr j.1, hrr_mem j.1 j.2⟩ : X)), ?_, ?_⟩
+  refine ⟨J.attach.image (fun j => (⟨rr j.val, hrr_mem j.val j.property⟩ : X)), ?_, ?_⟩
   · intro u hu v hv huv
     obtain ⟨j, -, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hu)
     obtain ⟨j', -, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hv)
-    have hne : j.1 ≠ j'.1 := by
+    have hne : j.val ≠ j'.val := by
       intro h
-      exact huv (Subtype.ext (show rr j.1 = rr j'.1 by rw [h]))
+      exact huv (Subtype.ext (show rr j.val = rr j'.val by rw [h]))
     rw [SimpleGraph.induce_adj]
     dsimp only
     obtain ⟨hcc, hcd', hdc, hdd⟩ := hright _ _ hne
-    rcases hrr_cd j.1 with h | h <;> rcases hrr_cd j'.1 with h' | h' <;> rw [h, h']
+    rcases hrr_cd j.val with h | h <;> rcases hrr_cd j'.val with h' | h' <;> rw [h, h']
     · exact hcc
     · exact hcd'
     · exact hdc

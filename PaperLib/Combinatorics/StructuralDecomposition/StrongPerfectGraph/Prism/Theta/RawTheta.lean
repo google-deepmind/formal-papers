@@ -8,9 +8,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.FromEvenPrism
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
-public import Mathlib.Combinatorics.SimpleGraph.LineGraph
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.SingleVertexAttachments
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.FromEvenPrism
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Algebra.BigOperators.Fin
@@ -93,9 +92,9 @@ theorem rawThetaTrack_length (n : Fin 3 → ℕ) (i : Fin 3) : (rawThetaTrack n 
     List.length_map, List.length_finRange]
   omega
 
-private theorem q_interior (n : Fin 3 → ℕ) (i : Fin 3) : trackInterior (rawThetaTrack n i) =
+private theorem q_interior (n : Fin 3 → ℕ) (i : Fin 3) : interior (rawThetaTrack n i) =
     (List.finRange (n i)).map (RawThetaVertex.mid n i) := by
-  simp only [rawThetaTrack, trackInterior, List.cons_append, List.nil_append, List.tail_cons,
+  simp only [rawThetaTrack, interior, List.cons_append, List.nil_append, List.tail_cons,
     List.dropLast_concat]
 
 private theorem q_nodup (n : Fin 3 → ℕ) (i : Fin 3) : (rawThetaTrack n i).Nodup := by
@@ -169,7 +168,7 @@ private theorem q_track (n : Fin 3 → ℕ) (i : Fin 3) :
       omega
 
 private theorem q_interior_disjoint (n : Fin 3 → ℕ) {i j : Fin 3} (hij : i ≠ j) :
-    ∀ v ∈ trackInterior (rawThetaTrack n i), v ∉ rawThetaTrack n j := by
+    ∀ v ∈ interior (rawThetaTrack n i), v ∉ rawThetaTrack n j := by
   intro v hv hvj
   rw [q_interior] at hv
   obtain ⟨k, -, rfl⟩ := List.mem_map.mp hv
@@ -181,7 +180,7 @@ private theorem q_interior_disjoint (n : Fin 3 → ℕ) {i j : Fin 3} (hij : i �
   · exact Sum.inr_ne_inl h
 
 private theorem q_interior_ne_ends (n : Fin 3 → ℕ) (i : Fin 3) :
-    ∀ v ∈ trackInterior (rawThetaTrack n i), v ≠ RawThetaVertex.left n ∧ v ≠ RawThetaVertex.right
+    ∀ v ∈ interior (rawThetaTrack n i), v ≠ RawThetaVertex.left n ∧ v ≠ RawThetaVertex.right
         n := by
   intro v hv
   rw [q_interior] at hv
@@ -189,7 +188,7 @@ private theorem q_interior_ne_ends (n : Fin 3 → ℕ) (i : Fin 3) :
   exact ⟨Sum.inr_ne_inl, Sum.inr_ne_inl⟩
 
 private theorem q_cover (n : Fin 3 → ℕ) (v : RawThetaVertex n) :
-    v = RawThetaVertex.left n ∨ v = RawThetaVertex.right n ∨ ∃ i : Fin 3, v ∈ trackInterior
+    v = RawThetaVertex.left n ∨ v = RawThetaVertex.right n ∨ ∃ i : Fin 3, v ∈ interior
         (rawThetaTrack n i) := by
   rcases v with v | v
   · fin_cases v
@@ -323,18 +322,18 @@ private theorem q_get_eq_y_iff (n : Fin 3 → ℕ) (i : Fin 3) (k : ℕ)
 
 private theorem edgeAt_has_interior_endpoint (n : Fin 3 → ℕ) (i : Fin 3)
     (hn : 1 ≤ n i) (k : Fin (n i + 1)) :
-    ∃ v, v ∈ rawThetaEdgeAt n ⟨i, k⟩ ∧ v ∈ trackInterior (rawThetaTrack n i) := by
+    ∃ v, v ∈ rawThetaEdgeAt n ⟨i, k⟩ ∧ v ∈ interior (rawThetaTrack n i) := by
   by_cases hk : k.val < n i
   · refine ⟨(rawThetaTrack n i)[k.val + 1]'(by rw [rawThetaTrack_length]; omega), ?_, ?_⟩
     · rw [rawThetaEdgeAt, Sym2.mem_iff]
       exact Or.inr rfl
-    · exact mem_trackInterior_getElem
+    · exact getElem_succ_mem_interior
         (rawThetaTrack n i) k.val (by rw [rawThetaTrack_length]; omega)
   · have hkeq : k.val = n i := by omega
     refine ⟨(rawThetaTrack n i)[k.val]'(by rw [rawThetaTrack_length]; omega), ?_, ?_⟩
     · rw [rawThetaEdgeAt, Sym2.mem_iff]
       exact Or.inl rfl
-    · have hm := mem_trackInterior_getElem
+    · have hm := getElem_succ_mem_interior
         (rawThetaTrack n i) (k.val - 1) (by rw [rawThetaTrack_length]; omega)
       have hkk : k.val - 1 + 1 = k.val := by omega
       have he := getElem_eq_of_index_eq (rawThetaTrack n i) hkk
@@ -430,7 +429,7 @@ private theorem rawThetaIndexedEdge_bijective (n : Fin 3 → ℕ) (hn : ∀ i, 1
   · intro e
     have he : (e : Sym2 (RawThetaVertex n)) ∈ rawThetaEdges n := by
       rw [← rawTheta_edgeSet]
-      exact e.2
+      exact e.property
     obtain ⟨p, hp⟩ := exists_edgeIndex_of_mem_edges n he
     exact ⟨p, Subtype.ext hp⟩
 
@@ -451,7 +450,7 @@ private theorem rawThetaEdgeEquiv_apply (n : Fin 3 → ℕ) (hn : ∀ i, 1 ≤ n
 theorem rungSize_add_one {V : Type*} {G : SimpleGraph V} {a b : Fin 3 → V}
     {R : Fin 3 → List V} (hprism : FormPrism G a b (R 0) (R 1) (R 2))
     (i : Fin 3) : rungSize R i + 1 = (R i).length := by
-  have h2 := formPrism_two_le_length hprism i
+  have h2 := FormPrism.two_le_length hprism i
   rw [rungSize, pathLength.eq_1]
   omega
 
@@ -460,7 +459,7 @@ private theorem one_le_rungSize {V : Type*} {G : SimpleGraph V} {a b : Fin 3 →
     {R : Fin 3 → List V} (hprism : FormPrism G a b (R 0) (R 1) (R 2)) :
     ∀ i, 1 ≤ rungSize R i := by
   intro i
-  have h2 := formPrism_two_le_length hprism i
+  have h2 := FormPrism.two_le_length hprism i
   rw [rungSize, pathLength.eq_1]
   omega
 
@@ -483,29 +482,29 @@ private theorem rungVertex_mem {V : Type*} (R : Fin 3 → List V)
 private theorem rungVertex_eq_a_iff {V : Type*} {G : SimpleGraph V} {a b : Fin 3 → V}
     {R : Fin 3 → List V} (hprism : FormPrism G a b (R 0) (R 1) (R 2))
     (i : Fin 3) (k : Fin (rungSize R i + 1)) :
-    rungVertex R (formPrism_two_le_length hprism) ⟨i, k⟩ = a i ↔ k.val = 0 := by
+    rungVertex R (FormPrism.two_le_length hprism) ⟨i, k⟩ = a i ↔ k.val = 0 := by
   have ⟨⟨_, hnd, _⟩, hhead?, _⟩ := formPrism_path hprism i
-  have h0 : (R i)[0]'(by have := formPrism_two_le_length hprism i; omega) = a i :=
-    getElem_zero_of_head? hhead? (by have := formPrism_two_le_length hprism i; omega)
+  have h0 : (R i)[0]'(by have := FormPrism.two_le_length hprism i; omega) = a i :=
+    getElem_zero_of_head? hhead? (by have := FormPrism.two_le_length hprism i; omega)
   constructor
   · intro h
     exact hnd.getElem_inj_iff.mp (h.trans h0.symm)
   · intro hk
     have he := getElem_eq_of_index_eq
       (R i) hk (by rw [← rungSize_add_one hprism i]; exact k.isLt)
-      (by have := formPrism_two_le_length hprism i; omega)
+      (by have := FormPrism.two_le_length hprism i; omega)
     exact he.trans h0
 
 /-- The vertex of path `i` at position `k` is `b i` exactly when `k` is the last position. -/
 private theorem rungVertex_eq_b_iff {V : Type*} {G : SimpleGraph V} {a b : Fin 3 → V}
     {R : Fin 3 → List V} (hprism : FormPrism G a b (R 0) (R 1) (R 2))
     (i : Fin 3) (k : Fin (rungSize R i + 1)) :
-    rungVertex R (formPrism_two_le_length hprism) ⟨i, k⟩ = b i ↔
+    rungVertex R (FormPrism.two_le_length hprism) ⟨i, k⟩ = b i ↔
       k.val = rungSize R i := by
   have ⟨⟨_, hnd, _⟩, _, hlast?⟩ := formPrism_path hprism i
   have hlast :
       (R i)[rungSize R i]'(by rw [← rungSize_add_one hprism i]; omega) = b i := by
-    have h := getElem_last_of_getLast? hlast? (by have := formPrism_two_le_length hprism i; omega)
+    have h := getElem_last_of_getLast? hlast? (by have := FormPrism.two_le_length hprism i; omega)
     have heq : (R i).length - 1 = rungSize R i := by
       rw [rungSize, pathLength.eq_1]
     exact (getElem_eq_of_index_eq (R i) heq.symm _ _).trans h
@@ -524,7 +523,7 @@ private theorem rungVertex_eq_b_iff {V : Type*} {G : SimpleGraph V} {a b : Fin 3
     (hprism : FormPrism G a b (R 0) (R 1) (R 2))
     (hK : K = {v : V | v ∈ R 0} ∪ {v : V | v ∈ R 1} ∪ {v : V | v ∈ R 2})
     (p : ThetaEdgeIndex (rungSize R)) : K :=
-  ⟨rungVertex R (formPrism_two_le_length hprism) p, by
+  ⟨rungVertex R (FormPrism.two_le_length hprism) p, by
     rw [hK]
     rcases p with ⟨i, k⟩
     fin_cases i
@@ -541,8 +540,8 @@ private theorem rungInK_bijective {V : Type*} {G : SimpleGraph V} (a b : Fin 3 �
   constructor
   · rintro ⟨i, k⟩ ⟨j, l⟩ h
     have he :
-        rungVertex R (formPrism_two_le_length hprism) ⟨i, k⟩ =
-          rungVertex R (formPrism_two_le_length hprism) ⟨j, l⟩ := Subtype.mk.inj h
+        rungVertex R (FormPrism.two_le_length hprism) ⟨i, k⟩ =
+          rungVertex R (FormPrism.two_le_length hprism) ⟨j, l⟩ := Subtype.mk.inj h
     by_cases hij : i = j
     · subst j
       have ⟨⟨_, hnd, _⟩, _, _⟩ := formPrism_path hprism i
@@ -550,15 +549,15 @@ private theorem rungInK_bijective {V : Type*} {G : SimpleGraph V} (a b : Fin 3 �
       have hkl : k = l := Fin.ext hidx
       subst l
       rfl
-    · have hmi := rungVertex_mem R (formPrism_two_le_length hprism) ⟨i, k⟩
-      have hmj := rungVertex_mem R (formPrism_two_le_length hprism) ⟨j, l⟩
+    · have hmi := rungVertex_mem R (FormPrism.two_le_length hprism) ⟨i, k⟩
+      have hmj := rungVertex_mem R (FormPrism.two_le_length hprism) ⟨j, l⟩
       rw [he] at hmi
       exact False.elim (formPrism_disjoint hprism hij _ hmi hmj)
   · intro v
     have hv : (v : V) ∈
         ({v : V | v ∈ R 0} ∪ {v : V | v ∈ R 1} ∪ {v : V | v ∈ R 2}) := by
       rw [← hK]
-      exact v.2
+      exact v.property
     rcases hv with (hv | hv) | hv
     · obtain ⟨k, hk, hkv⟩ := List.getElem_of_mem hv
       have hk' : k < rungSize R 0 + 1 := by rw [rungSize_add_one hprism]; exact hk
@@ -619,8 +618,8 @@ noncomputable def rawPrismIso {V : Type*} (G : SimpleGraph V)
       (by rw [← rungSize_add_one hprism i]; exact l.isLt)
   · rw [rawThetaEdgeAt_cross_meet_iff (hij := hij) (hni := hn i)]
     rw [formPrism_cross hprism hij
-      _ (rungVertex_mem R (formPrism_two_le_length hprism) ⟨i, k⟩)
-      _ (rungVertex_mem R (formPrism_two_le_length hprism) ⟨j, l⟩),
+      _ (rungVertex_mem R (FormPrism.two_le_length hprism) ⟨i, k⟩)
+      _ (rungVertex_mem R (FormPrism.two_le_length hprism) ⟨j, l⟩),
       rungVertex_eq_a_iff hprism, rungVertex_eq_a_iff hprism,
       rungVertex_eq_b_iff hprism, rungVertex_eq_b_iff hprism]
 
@@ -665,9 +664,9 @@ noncomputable def rawPrismIso {V : Type*} (G : SimpleGraph V)
   xx ≠ yy ∧
   (∀ i : Fin 3, IsTrackFrom Theta (Q i) xx yy) ∧
   (∀ i : Fin 3, 2 ≤ (Q i).length) ∧
-  (∀ i j : Fin 3, i ≠ j → ∀ v ∈ trackInterior (Q i), v ∉ Q j) ∧
-  (∀ i : Fin 3, ∀ v ∈ trackInterior (Q i), v ≠ xx ∧ v ≠ yy) ∧
-  (∀ v : W, v = xx ∨ v = yy ∨ ∃ i : Fin 3, v ∈ trackInterior (Q i)) ∧
+  (∀ i j : Fin 3, i ≠ j → ∀ v ∈ interior (Q i), v ∉ Q j) ∧
+  (∀ i : Fin 3, ∀ v ∈ interior (Q i), v ≠ xx ∧ v ≠ yy) ∧
+  (∀ v : W, v = xx ∨ v = yy ∨ ∃ i : Fin 3, v ∈ interior (Q i)) ∧
   Theta.edgeSet = ⋃ i : Fin 3, trackEdges (Q i)
 
 /-- The theta graph on `Fin` satisfies the vertex and edge conditions of a theta graph. -/
@@ -686,14 +685,14 @@ theorem isRawThetaDatum_rawThetaFin (n : Fin 3 → ℕ) :
     simp only [rawThetaFinTrack, List.length_map, rawThetaTrack_length]
     omega
   · intro i j hij v hv hvj
-    rw [rawThetaFinTrack, trackInterior_map] at hv
+    rw [rawThetaFinTrack, interior_map] at hv
     rw [rawThetaFinTrack] at hvj
     obtain ⟨v0, hv0, rfl⟩ := List.mem_map.mp hv
     obtain ⟨w0, hw0, heq⟩ := List.mem_map.mp hvj
     exact q_interior_disjoint n hij v0 hv0
       ((rawThetaFinEquiv n).injective heq ▸ hw0)
   · intro i v hv
-    rw [rawThetaFinTrack, trackInterior_map] at hv
+    rw [rawThetaFinTrack, interior_map] at hv
     obtain ⟨v0, hv0, rfl⟩ := List.mem_map.mp hv
     obtain ⟨hx0, hy0⟩ := q_interior_ne_ends n i v0 hv0
     exact ⟨fun h => hx0 ((rawThetaFinEquiv n).injective h),
@@ -707,7 +706,7 @@ theorem isRawThetaDatum_rawThetaFin (n : Fin 3 → ℕ) :
         simpa only [rawThetaFinRight, Equiv.apply_symm_apply] using
           congrArg (rawThetaFinEquiv n) hy0))
     · refine Or.inr (Or.inr ⟨i, ?_⟩)
-      rw [rawThetaFinTrack, trackInterior_map]
+      rw [rawThetaFinTrack, interior_map]
       exact List.mem_map.mpr ⟨(rawThetaFinEquiv n).symm v, hi, Equiv.apply_symm_apply _ v⟩
   · rw [← edgeSet_image_of_iso psi,
       rawTheta_edgeSet]

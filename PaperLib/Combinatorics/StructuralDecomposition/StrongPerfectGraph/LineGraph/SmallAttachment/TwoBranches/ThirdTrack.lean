@@ -9,8 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.TrackRung
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.Connectivity.TrackConcat
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import Mathlib.Tactic.TypeStar
 
@@ -53,20 +53,20 @@ private theorem truncate_track_at_first_adj (φ : H.lineGraph ≃g G.induce K) {
   obtain ⟨hi₀, hi₀adj⟩ : Q (Nat.find hex) := Nat.find_spec hex
   set i₀ : ℕ := Nat.find hex
   have hmin : ∀ i, i < i₀ → ¬ Q i := fun i hi => Nat.find_min hex hi
-  set T : List W := trackSlice Tf 0 (i₀ + 1) with hTdef
-  have hTlist : IsTrackList H T := isTrackList_trackSlice hTf hi₀ (by omega)
-  have hTlen : T.length = i₀ + 2 := by rw [hTdef, length_trackSlice _ hi₀ (by omega)]; omega
+  set T : List W := (Tf.drop 0).take (i₀ + 1 - 0 + 1) with hTdef
+  have hTlist : IsTrackList H T := isTrackList_slice hTf hi₀ (by omega)
+  have hTlen : T.length = i₀ + 2 := by rw [hTdef, length_slice _ (by omega) hi₀]; omega
   have hTget : ∀ (k : ℕ) (hk : k < T.length), T[k]'hk = Tf[k]'(by rw [hTlen] at hk; omega) := by
     intro k hk
     have h1 : T[k]'hk = Tf[0 + k]'(by rw [hTlen] at hk; omega) :=
-      getElem_trackSlice Tf hk (by rw [hTlen] at hk; omega)
+      getElem_slice Tf hk
     rw [h1]
     exact getElem_eq_of_index_eq _ (by omega) _ _
   have hTf0' : Tf[0]'(by omega) = w := by
     rw [List.head?_eq_getElem?, List.getElem?_eq_getElem (by omega : 0 < Tf.length)] at hTf0
     exact Option.some_injective _ hTf0
   have hRlen : (trackRung φ T hTlist).length = i₀ + 1 := by
-    rw [trackRung_length]; simp only [trackLength]; omega
+    rw [trackRung_length]; simp only [pathLength]; omega
   have hRget : ∀ (k : ℕ) (hk : k + 1 < Tf.length) (_ : k ≤ i₀),
       (trackRung φ T hTlist)[k]'(by rw [hRlen]; omega) =
         (↑(φ ⟨s(Tf[k]'(by omega), Tf[k + 1]'hk), trackEdge_mem_edgeSet hTf k hk⟩) : V) := by
@@ -77,7 +77,7 @@ private theorem truncate_track_at_first_adj (φ : H.lineGraph ≃g G.induce K) {
         s(Tf[k]'(by omega), Tf[k + 1]'hk) := by
       rw [hTget k (by rw [hTlen]; omega), hTget (k + 1) (by rw [hTlen]; omega)]
     exact congrArg (fun d : H.edgeSet => (↑(φ d) : V)) (Subtype.ext hedge)
-  refine ⟨T, hTlist, by omega, ?_, fun z hz => mem_of_mem_trackSlice hz,
+  refine ⟨T, hTlist, by omega, ?_, fun z hz => mem_of_mem_slice hz,
     (↑(φ ⟨s(Tf[i₀]'(by omega), Tf[i₀ + 1]'hi₀), trackEdge_mem_edgeSet hTf i₀ hi₀⟩) : V), ?_, ?_⟩
   · rw [List.head?_eq_getElem?, List.getElem?_eq_getElem (by omega : 0 < T.length),
       hTget 0 (by omega), hTf0']
@@ -122,16 +122,16 @@ private theorem exists_third_track (φ : H.lineGraph ≃g G.induce K) {p₂ : V}
   classical
   obtain ⟨l, hl, hrl, hladj⟩ := hex
   have hSpos : 0 < S.length := List.length_pos_of_ne_nil hS.ne_nil
-  set T₂ : List W := trackSlice q r (q.length - 1) with hT₂def
+  set T₂ : List W := (q.drop r).take (q.length - 1 - r + 1) with hT₂def
   have hT₂len : T₂.length = q.length - r := by
-    rw [hT₂def, length_trackSlice q (by omega) (by omega)]; omega
+    rw [hT₂def, length_slice q (by omega) (by omega)]; omega
   have hT₂get : ∀ (k : ℕ) (hk : k < T₂.length), T₂[k]'hk = q[r + k]'(by rw [hT₂len] at hk; omega) :=
-    fun k hk => getElem_trackSlice q hk (by rw [hT₂len] at hk; omega)
+    fun k hk => getElem_slice q hk
   have hT₂from : IsTrackFrom H T₂ y (q[q.length - 1]'(by omega)) := by
-    have := isTrackFrom_trackSlice (i := r) (j := q.length - 1) hq
+    have := isTrackFrom_slice (i := r) (j := q.length - 1) hq
       (by omega : q.length - 1 < q.length) (by omega)
     rwa [hry] at this
-  have hT₂q : ∀ z ∈ T₂, z ∈ q := fun z hz => mem_of_mem_trackSlice hz
+  have hT₂q : ∀ z ∈ T₂, z ∈ q := fun z hz => mem_of_mem_slice hz
   have hT₂0 : T₂[0]'(by rw [hT₂len]; omega) = y := by
     rw [hT₂get 0 (by rw [hT₂len]; omega), getElem_eq_of_index_eq q (by omega) (by omega) hr, hry]
   have hynotail : y ∉ T₂.tail := by

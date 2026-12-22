@@ -133,8 +133,8 @@ theorem trackEdges_eq_of_two_common [Finite W] {H : SimpleGraph W}
     have hends : ∀ {z : W}, z ∈ T u v → z ∈ T c d →
         (z = ι u ∨ z = ι v) ∧ (z = ι c ∨ z = ι d) := by
       intro z hz hz'
-      have hnint : z ∉ trackInterior (T u v) := fun hc => hS.disj u v c d huv hcd hne z hc hz'
-      have hnint' : z ∉ trackInterior (T c d) := fun hc =>
+      have hnint : z ∉ interior (T u v) := fun hc => hS.disj u v c d huv hcd hne z hc hz'
+      have hnint' : z ∉ interior (T c d) := fun hc =>
         hS.disj c d u v hcd huv (Ne.symm hne) z hc hz
       exact ⟨mem_ends_of_mem
           (hS.track u v huv).2.1 (hS.track u v huv).2.2 hz hnint,

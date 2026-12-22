@@ -75,7 +75,7 @@ theorem odd_of_two_attachments {G : SimpleGraph V} (hG : IsBerge G)
   have hhole := isHoleList_of_path_add_two_vertices hp hlen hsu htv hst hs ht
     hsv htu hsint htint
   have heven := hG.even_of_isHoleList hhole
-  rw [holeLength_cons_cons s t hp.1.ne_nil] at heven
+  rw [length_cons_cons_eq_pathLength_add_three s t hp.1.ne_nil] at heven
   obtain ⟨k, hk⟩ := heven
   exact ⟨k - 2, by omega⟩
 

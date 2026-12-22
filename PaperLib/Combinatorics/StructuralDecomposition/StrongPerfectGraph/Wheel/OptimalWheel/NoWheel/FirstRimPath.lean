@@ -9,10 +9,10 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.KiteTail
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathToFirstTarget
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Cutting the path at the rim
@@ -50,8 +50,8 @@ theorem exists_first_rim_path {G : SimpleGraph V} {C T : List V} {z w x₀ x₁ 
       (∀ v ∈ interior P, v ∈ interior T) ∧
       (∀ v ∈ interior P, v ∉ C) := by
   classical
-  have hzT := mem_of_head?_eq_some hT.2.1
-  have hwT := mem_of_getLast?_eq_some hT.2.2
+  have hzT := List.mem_of_mem_head? hT.2.1
+  have hwT := List.mem_of_mem_getLast? hT.2.2
   have hpos := path_length_pos hT.1
   have htwo : 2 ≤ T.length := by
     by_contra hn
@@ -66,7 +66,7 @@ theorem exists_first_rim_path {G : SimpleGraph V} {C T : List V} {z w x₀ x₁ 
   obtain ⟨b, hb, P, hP, hPlen, hPT, hPB⟩ :=
     exists_path_to_first_target G
       {v : V | v ∈ T} ({v : V | v ∈ C} \ {z}) z
-      (connectedSet_of_isPathList hT.1) hza ⟨w, hwT, hwC, hwz⟩ (by simp)
+      (connectedSet_setOf_mem_of_isPathList hT.1) hza ⟨w, hwT, hwC, hwz⟩ (by simp)
   have hbC : b ∈ C := hb.2.1
   have hbz : b ≠ z := hb.2.2
   obtain ⟨-, -, -, -, -, hzonly⟩ := hnb

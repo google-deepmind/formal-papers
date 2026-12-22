@@ -99,7 +99,7 @@ private theorem no_k33_enlargement_of_no_k4_appearance
         Nonempty (Ssub.coe ≃g H'') := ⟨_, ⟨Ssub.coe.overFinIso rfl⟩⟩
     refine hno ⟨_, H'', ⟨isSubdivision_of_iso ψ hsubK4, ?_⟩, ?_, K'', ⟨ψ.lineGraph.symm.trans θ⟩⟩
     · exact SimpleGraph.Colorable.of_hom ψ.symm.toHom
-        (SimpleGraph.Colorable.of_hom (subgraphCopy Ssub).toHom hbip')
+        (SimpleGraph.Colorable.of_hom Ssub.hom hbip')
     · intro hd
       rcases hd with ⟨-, hdk⟩ | ⟨hnk, -, -⟩
       · exact hnondeg (Or.inl ⟨⟨SimpleGraph.Iso.refl⟩,

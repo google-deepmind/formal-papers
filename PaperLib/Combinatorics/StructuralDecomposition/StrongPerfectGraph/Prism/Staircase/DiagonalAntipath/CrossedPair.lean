@@ -71,10 +71,10 @@ private theorem adj_q₁_b₁_of_crossed {G : SimpleGraph V} (hG : IsBerge G) {A
     dsimp [L]
     apply isPathFrom_cons_concat hq
     · exact (G.compl_adj b₁ q₁).2 ⟨fun he => hb₁out
-        (he ▸ mem_of_head?_eq_some hq.2.1), fun h =>
+        (he ▸ List.mem_of_mem_head? hq.2.1), fun h =>
             hq₁b₁ h.symm⟩
     · exact (G.compl_adj b₀ qk).2 ⟨fun he => hb₀out
-        (he ▸ mem_of_getLast?_eq_some hq.2.2), fun h =>
+        (he ▸ List.mem_of_mem_getLast? hq.2.2), fun h =>
             hqkb₀ h.symm⟩
     · intro hc
       exact hc.2 (hban.isRightStar.complete b₁ hb₁B).symm
@@ -127,10 +127,10 @@ private theorem adj_q₁_b₁_of_crossed {G : SimpleGraph V} (hG : IsBerge G) {A
       · exact hc.2 ((leftDiagonal_of_mem_ne_last hq hqint hq₁.1 hzq hzk).2
           a₁ (Or.inl ha₁A)).symm
   have he := hG.compl.even_of_isHoleList hh
-  have hoddL : Odd (holeLength (a₁ :: L)) := by
+  have hoddL : Odd ((a₁ :: L).length) := by
     obtain ⟨k, hk⟩ := hqeven
     refine ⟨k + 1, ?_⟩
-    simp [holeLength, L]
+    simp [L]
     omega
   exact (Nat.not_even_iff_odd.mpr hoddL) he
 
@@ -150,7 +150,7 @@ private theorem eq_pair_of_compl_adj {G : SimpleGraph V} {q : List V} {q₁ qk :
     rcases (hq.1.adj_iff
         (i := 0) (j := q.length - 1) (by omega) (by omega)).mp hadj with h | h <;>
       omega
-  obtain ⟨r, s, hqrs⟩ := exists_eq_pair_of_length_eq_two hqlen
+  obtain ⟨r, s, hqrs⟩ := List.length_eq_two.mp hqlen
   have hr : r = q₁ := by simpa [hqrs] using hq.2.1
   have hs : s = qk := by simpa [hqrs] using hq.2.2
   simpa [hr, hs] using hqrs
@@ -214,7 +214,7 @@ private theorem crossed_pair_of_leap {G : SimpleGraph V} {A C B : Set V} {a₀ b
   have hPpenult : P[P.length - 2]'(by omega) = b₀ := by
     calc
       P[P.length - 2]'(by omega) = P[(R₀.length - 1) + 1]'(by omega) :=
-        getElem_eq_index P _ _ (by omega)
+        getElem_eq_of_index_eq P (by omega) _ _
       _ = R₀[R₀.length - 1]'(by omega) := hPget _ (by omega) (by omega)
       _ = b₀ := hRlast
   have hxb₀ : ¬ G.Adj x b₀ := by
@@ -293,20 +293,20 @@ private theorem even_length_of_diagonal_antipath {G : SimpleGraph V} (hG : IsBer
     apply isHoleList_of_path_add_two_vertices hq
       (by rw [pathLength.eq_1]; omega)
     · exact (G.compl_adj a₀ q₁).2 ⟨fun he => ha₀out
-        (he ▸ mem_of_head?_eq_some hq.2.1), fun h => hqa₀ h.symm⟩
+        (he ▸ List.mem_of_mem_head? hq.2.1), fun h => hqa₀ h.symm⟩
     · exact (G.compl_adj b₀ qk).2 ⟨fun he => hb₀out
-        (he ▸ mem_of_getLast?_eq_some hq.2.2), fun h =>
+        (he ▸ List.mem_of_mem_getLast? hq.2.2), fun h =>
             hqkb₀ h.symm⟩
     · exact (G.compl_adj a₀ b₀).2 ⟨ha₀b₀ne, ha₀b₀⟩
     · exact ha₀out
     · exact hb₀out
     · intro hc
       exact hc.2 ((rightDiagonal_of_mem_ne_first hq hqint hqk
-        (mem_of_getLast?_eq_some hq.2.2) hne.symm).2 a₀
+        (List.mem_of_mem_getLast? hq.2.2) hne.symm).2 a₀
           (Or.inr rfl)).symm
     · intro hc
       exact hc.2 ((leftDiagonal_of_mem_ne_last hq hqint hq₁
-        (mem_of_head?_eq_some hq.2.1) hne).2 b₀
+        (List.mem_of_mem_head? hq.2.1) hne).2 b₀
           (Or.inr rfl)).symm
     · intro z hz hc
       have hzq := interior_subset hz
@@ -321,7 +321,7 @@ private theorem even_length_of_diagonal_antipath {G : SimpleGraph V} (hG : IsBer
       exact hc.2 ((leftDiagonal_of_mem_ne_last hq hqint hq₁ hzq hzk).2
         b₀ (Or.inr rfl)).symm
   have he := hG.compl.even_of_isHoleList hh
-  simp only [holeLength, List.length_cons] at he
+  simp only [List.length_cons] at he
   obtain ⟨k, hk⟩ := he
   exact ⟨k - 1, by omega⟩
 
@@ -445,11 +445,11 @@ theorem exists_crossed_pair_of_adj_A [Finite V]
   have ha₀out : a₀ ∉ q := by
     intro h
     exact not_mem_staircase_of_mem_diagonal_antipath hq hqint hq₁.1 hqk.1 h
-      (Or.inl (mem_of_head?_eq_some hban.isPathFrom.2.1))
+      (Or.inl (List.mem_of_mem_head? hban.isPathFrom.2.1))
   have hb₀out : b₀ ∉ q := by
     intro h
     exact not_mem_staircase_of_mem_diagonal_antipath hq hqint hq₁.1 hqk.1 h
-      (Or.inl (mem_of_getLast?_eq_some hban.isPathFrom.2.2))
+      (Or.inl (List.mem_of_mem_getLast? hban.isPathFrom.2.2))
   have hqeven : Even q.length :=
     even_length_of_diagonal_antipath hG hq hqint hq₁.1 hqk.1 hne hq2 hqa₀ hqkb₀ ha₀b₀ ha₀b₀ne
       ha₀out hb₀out
@@ -477,9 +477,9 @@ theorem exists_crossed_pair_of_adj_A [Finite V]
   have hQout : ∀ z ∈ Q, z ∉ staircaseVertices A C B R₀ :=
     fun z hz => not_mem_staircase_of_mem_diagonal_antipath hq hqint hq₁.1 hqk.1 hz
   have ha₀notQ : ¬ VertexComplete G a₀ Q := fun hc =>
-    hqa₀ (hc q₁ (mem_of_head?_eq_some hq.2.1)).symm
+    hqa₀ (hc q₁ (List.mem_of_mem_head? hq.2.1)).symm
   have hb₀notQ : ¬ VertexComplete G b₀ Q := fun hc =>
-    hqkb₀ (hc qk (mem_of_getLast?_eq_some hq.2.2)).symm
+    hqkb₀ (hc qk (List.mem_of_mem_getLast? hq.2.2)).symm
   have hnoIntQ : ∀ z ∈ interior R₀, ¬ VertexComplete G z Q := by
     intro z hz hzc
     apply h2breaker

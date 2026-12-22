@@ -97,7 +97,7 @@ private theorem exists_X_nonadj_second_third {G : SimpleGraph V} (hG : InF11 G)
     · rw [← hPn]; intro h; rw [hadj (p.length - 1) 2 (by omega) (by omega)] at h; omega
   have hQ2eq : pathLength Q = 2 := by
     have h4 := hG.2 (pₙ :: Q) hanti
-    rw [holeLength_cons pₙ hQ'.isPathList.ne_nil] at h4; omega
+    rw [length_cons_eq_pathLength_add_two pₙ hQ'.isPathList.ne_nil] at h4; omega
   have hQ3 : Q.length = 3 := by
     have := pathLength.eq_1 Q; have := path_length_pos hQ'.isPathList; omega
   obtain ⟨a, x, b, hQeq⟩ := length_eq_three hQ3
@@ -118,7 +118,7 @@ private theorem exists_long_hole_with_prefix {G : SimpleGraph V} (hG : InF11 G)
     (hPn : (p[p.length - 1]'(by omega)) = pₙ)
     (hxX : x ∈ X) (hp₁X : VertexComplete G p₁ X) (hpₙX : VertexComplete G pₙ X)
     (hxa2 : ¬ G.Adj (p[1]'(by omega)) x) (hxb3 : ¬ G.Adj (p[2]'(by omega)) x) :
-    ∃ h : List V, IsHoleList G h ∧ 6 ≤ holeLength h ∧
+    ∃ h : List V, IsHoleList G h ∧ 6 ≤ h.length ∧
       ∃ r : ℕ, ∃ hr : 3 ≤ (h.rotate r).length,
         (h.rotate r)[0]'(by omega) = x ∧ (h.rotate r)[1]'(by omega) = p₁ ∧
         (h.rotate r)[2]'(by omega) = p₂ := by
@@ -161,9 +161,9 @@ private theorem exists_long_hole_with_prefix {G : SimpleGraph V} (hG : InF11 G)
       hwk (by rw [← htw, List.getElem_take]; exact hgc t k (by omega) hk h)
     have := hkmin t (by omega) ht1 (by rw [htv]; exact hadjxw)
     omega
-  have hlenhole : holeLength (x :: p.take (k + 1)) = k + 2 := by
-    rw [holeLength, List.length_cons, htakelen]
-  have hhole6 : 6 ≤ holeLength (x :: p.take (k + 1)) := by
+  have hlenhole : (x :: p.take (k + 1)).length = k + 2 := by
+    rw [List.length_cons, htakelen]
+  have hhole6 : 6 ≤ (x :: p.take (k + 1)).length := by
     obtain ⟨m, hm⟩ := hG.isBerge.even_of_isHoleList hhole; omega
   refine ⟨x :: p.take (k + 1), hhole, hhole6, 0,
     by rw [List.rotate_zero, List.length_cons, htakelen]; omega, ?_, ?_, ?_⟩

@@ -11,7 +11,6 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.RungSplit
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Regrouping the halves of the strips
@@ -513,10 +512,10 @@ private theorem cover_regroup
       rcases hxi with (hxi | hxi) | hxi
       · obtain ⟨p, b, hp, hb⟩ := exists_rung_dprime_of_notMem_P hH hs hxi.1 hxi.2
         have ⟨_, hbB, hppath, _⟩ := hp
-        exact ⟨p, x, b, hp, hxi, ⟨hbB, hb⟩, mem_of_head?_eq_some hppath.2.1⟩
+        exact ⟨p, x, b, hp, hxi, ⟨hbB, hb⟩, List.mem_of_mem_head? hppath.2.1⟩
       · obtain ⟨p, a, hp, ha⟩ := exists_rung_dprime_of_notMem_Q hH hs hxi.1 hxi.2
         have ⟨haA, _, hppath, _⟩ := hp
-        exact ⟨p, a, x, hp, ⟨haA, ha⟩, hxi, mem_of_getLast?_eq_some hppath.2.2⟩
+        exact ⟨p, a, x, hp, ⟨haA, ha⟩, hxi, List.mem_of_mem_getLast? hppath.2.2⟩
       · obtain ⟨p, a, b, hp, ha, hb, hxp⟩ := hxi
         have ⟨haA, hbB, _, _⟩ := hp
         exact ⟨p, a, b, hp, ⟨haA, ha⟩, ⟨hbB, hb⟩, interior_subset hxp⟩
@@ -531,10 +530,10 @@ private theorem cover_regroup
       rcases hxi with (hxi | hxi) | hxi
       · obtain ⟨p, b, hp, hb⟩ := exists_rung_prime_of_mem_P hH hs hxi
         have ⟨_, _, hppath, _⟩ := hp
-        exact ⟨p, x, b, hp, hxi, hb, mem_of_head?_eq_some hppath.2.1⟩
+        exact ⟨p, x, b, hp, hxi, hb, List.mem_of_mem_head? hppath.2.1⟩
       · obtain ⟨p, a, hp, ha⟩ := exists_rung_prime_of_mem_Q hH hs hxi
         have ⟨_, _, hppath, _⟩ := hp
-        exact ⟨p, a, x, hp, ha, hxi, mem_of_getLast?_eq_some hppath.2.2⟩
+        exact ⟨p, a, x, hp, ha, hxi, List.mem_of_mem_getLast? hppath.2.2⟩
       · obtain ⟨p, a, b, hp, ha, hb, hxp⟩ := hxi
         exact ⟨p, a, b, hp, ha, hb, interior_subset hxp⟩
     obtain ⟨p, a, b, hp, ha, hb, hxp⟩ := hcov

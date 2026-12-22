@@ -11,7 +11,6 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.KiteTail
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.NoWheel.AntipathThroughHub
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.NoWheel.MiddleNeighbourHoles
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.NoWheel.RimNeighboursOfPair
@@ -79,8 +78,8 @@ theorem false_of_complete_neighbour_one_side [Finite V] (hG : InF8 G) (hbsp :
   have hCY : ∀ w ∈ C, w ∉ Y := hopt.1.notMem
   have hYanti : AnticonnectedSet G Y := hopt.1.anticonnected
   have ⟨⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
-  have hfQ : f ∈ Q := mem_of_head?_eq_some hQ.2.1
-  have haQ : a ∈ Q := mem_of_getLast?_eq_some hQ.2.2
+  have hfQ : f ∈ Q := List.mem_of_mem_head? hQ.2.1
+  have haQ : a ∈ Q := List.mem_of_mem_getLast? hQ.2.2
   obtain ⟨-, haC, -, -, -, hnbOnly⟩ := hnb
   obtain ⟨hfe, hfC, -, hc2f, -, -⟩ := id hnbc
   have hQ2 : 2 ≤ pathLength Q := by

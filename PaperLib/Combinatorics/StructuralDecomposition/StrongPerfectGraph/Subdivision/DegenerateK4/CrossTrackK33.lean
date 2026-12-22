@@ -9,13 +9,14 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.RungEnds
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.CrossTrackArithmetic
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.DatumDegeneracy
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.NormalizedCrossTrack
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.SecondSubdivision
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
-import Mathlib.Logic.Equiv.PartialEquiv
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -53,7 +54,7 @@ private structure Config (H : SimpleGraph W) (P Q R : List W) (i j : ℕ) : Prop
   hjQ : j < Q.length
   hPQ : ∀ x ∈ P, x ∉ Q
   hRlen : 2 ≤ R.length
-  hRint : ∀ w ∈ trackInterior R, w ∉ P ∧ w ∉ Q
+  hRint : ∀ w ∈ interior R, w ∉ P ∧ w ∉ Q
   hR : IsTrackFrom H R (P[i]'hiP) (Q[j]'hjQ)
   e11 : H.Adj (P[0]'(by omega)) (Q[0]'(by omega))
   e1n : H.Adj (P[0]'(by omega)) (Q[Q.length - 1]'(by omega))
@@ -205,7 +206,7 @@ private theorem core [Finite W] {H : SimpleGraph W} (hbip : H.IsBipartite)
         track_head htr13 (by omega), track_last htr13 c13] at h
       exact h
     have a23 : H.Adj (ι 2) (ι 3) := by rw [hι2, hι3]; exact c.emn
-    exact bipartite_no_triangle hbip a23 a12.symm a13.symm
+    exact no_triangle_of_bipartite hbip a23 a13.symm a12.symm
 
 /-- A normalized cross-track configuration in a bipartite graph with only degenerate `K₄`
 subdivisions yields a `K₃,₃` subgraph. -/

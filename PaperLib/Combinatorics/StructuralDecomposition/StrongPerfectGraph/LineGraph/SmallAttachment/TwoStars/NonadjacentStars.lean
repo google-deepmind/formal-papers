@@ -15,7 +15,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGra
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.DeletePairConnected
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackThroughEdgeParts
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The case where no branch joins the two cliques
@@ -81,7 +80,7 @@ private theorem not_cover_adjParts
   rintro ⟨w, hw⟩
   refine h.ready.not_local ?_
   have hloc : LocalForLineGraph H (adjPart G φ p₁ c₁ ∪ adjPart G φ p₂ c₂) :=
-    localForLineGraph_of_subset_incidentEdges h.ready.isKConnected h.ready.isSubdivision
+    localForLineGraph_of_subset_incidenceSet h.ready.isKConnected h.ready.isSubdivision
       (fun e he => ⟨hAedge e he, hw e he⟩)
   rcases hloc with ⟨v, hv, hsub⟩ | ⟨q, hq, hsub⟩
   · exact Or.inl ⟨v, hv, hXsub.trans hsub⟩

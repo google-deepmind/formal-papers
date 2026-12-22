@@ -16,7 +16,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.FromEvenPrism
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A hyperprism made of three paths
@@ -73,13 +72,13 @@ private theorem connectedSet_prism_drop_four
     {i j k : Fin 3} (hij : i ≠ j) (hjk : j ≠ k)
     (h5 : 5 ≤ (P i).length) (hbiD : b i ∈ (P i).drop 4) :
     ConnectedSet G ({v : V | v ∈ (P i).drop 4} ∪ {v : V | v ∈ P j} ∪ {v : V | v ∈ P k}) := by
-  have hajP : a j ∈ P j := mem_of_head?_eq_some (hP j).2.1
-  have hakP : a k ∈ P k := mem_of_head?_eq_some (hP k).2.1
-  have hbjP : b j ∈ P j := mem_of_getLast?_eq_some (hP j).2.2
+  have hajP : a j ∈ P j := List.mem_of_mem_head? (hP j).2.1
+  have hakP : a k ∈ P k := List.mem_of_mem_head? (hP k).2.1
+  have hbjP : b j ∈ P j := List.mem_of_mem_getLast? (hP j).2.2
   have hajak : G.Adj (a j) (a k) :=
     (hpc j k hjk (a j) hajP (a k) hakP).mpr (Or.inl ⟨rfl, rfl⟩)
   have hbibj : G.Adj (b i) (b j) :=
-    (hpc i j hij (b i) (mem_of_getLast?_eq_some (hP i).2.2) (b j) hbjP).mpr
+    (hpc i j hij (b i) (List.mem_of_mem_getLast? (hP i).2.2) (b j) hbjP).mpr
       (Or.inr ⟨rfl, rfl⟩)
   exact connectedSet_union
     (connectedSet_union
@@ -108,8 +107,8 @@ private theorem adj_take_four_rest_iff
        (u ∈ ({p3} : Set V) ∧ v ∈ ({p4} : Set V))) := by
   have hnd : (P i).Nodup := (hP i).1.nodup
   have huP : u ∈ P i := List.mem_of_mem_take hu
-  have hajP : a j ∈ P j := mem_of_head?_eq_some (hP j).2.1
-  have hakP : a k ∈ P k := mem_of_head?_eq_some (hP k).2.1
+  have hajP : a j ∈ P j := List.mem_of_mem_head? (hP j).2.1
+  have hakP : a k ∈ P k := List.mem_of_mem_head? (hP k).2.1
   obtain ⟨s, hs, hs3, hsu⟩ := (mem_take_four_iff h5).mp hu
   constructor
   · intro hadj
@@ -175,9 +174,9 @@ private theorem proper2Join_of_long
     ((hmemsplit p4).mp (List.getElem_mem (by omega))).resolve_left (hnotT 4 (by omega) le_rfl)
   have hbinT : b i ∉ (P i).take 4 := by rw [← hlastget]; exact hnotT _ (by omega) (by omega)
   have hbiD : b i ∈ (P i).drop 4 :=
-    ((hmemsplit (b i)).mp (mem_of_getLast?_eq_some (hP i).2.2)).resolve_left hbinT
-  have hajP : a j ∈ P j := mem_of_head?_eq_some (hP j).2.1
-  have hakP : a k ∈ P k := mem_of_head?_eq_some (hP k).2.1
+    ((hmemsplit (b i)).mp (List.mem_of_mem_getLast? (hP i).2.2)).resolve_left hbinT
+  have hajP : a j ∈ P j := List.mem_of_mem_head? (hP j).2.1
+  have hakP : a k ∈ P k := List.mem_of_mem_head? (hP k).2.1
   have hajak : G.Adj (a j) (a k) := (hpc j k hjk (a j) hajP (a k) hakP).mpr (Or.inl ⟨rfl, rfl⟩)
   have hX1X2 : Disjoint ({v : V | v ∈ (P i).take 4})
       ({v : V | v ∈ (P i).drop 4} ∪ {v : V | v ∈ P j} ∪ {v : V | v ∈ P k}) := by

@@ -46,7 +46,7 @@ theorem isUVRung_reverse (hSN : IsJStripSystem G J S N) {a b : U} {R : List V}
   refine ⟨hab.symm, t, s, isPathFrom_reverse hpath, ?_, ?_, ?_⟩
   · intro x hx
     rw [List.mem_reverse] at hx
-    rw [← strip_symm hSN hab]
+    rw [← IsJStripSystem.symm hSN _ _ hab]
     exact hsub x hx
   · intro x hx
     rw [List.mem_reverse] at hx
@@ -67,7 +67,7 @@ theorem exists_symmetric_rung_family [Finite U]
       R u v = R₀ := by
   have := Fintype.ofFinite U
   classical
-  obtain ⟨Rs, hRs, -⟩ := exists_special_rungs hSN
+  obtain ⟨Rs, hRs, -⟩ := IsJStripSystem.exists_special_rungs hSN
   have huvne : u ≠ v := huv.ne
   obtain ⟨f, hfinj⟩ : ∃ f : U → ℕ, Function.Injective f :=
     ⟨fun a => ((Fintype.equivFin U a : Fin (Fintype.card U)) : ℕ),

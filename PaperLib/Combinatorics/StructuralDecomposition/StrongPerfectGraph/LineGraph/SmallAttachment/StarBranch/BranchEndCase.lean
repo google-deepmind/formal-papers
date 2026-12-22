@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.StarBranch.StarBranchContext
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Degree
@@ -50,27 +51,26 @@ variable {G : SimpleGraph V} {m n : ℕ} {J : SimpleGraph (Fin m)}
 
 /-- Every edge of a slice of a track is an edge of the track, at an index inside the slice. -/
 private theorem mem_trackEdges_slice {W : Type*} {R : List W} {i j : ℕ} (hj : j < R.length)
-    (hij : i ≤ j) {e : Sym2 W} (he : e ∈ trackEdges (trackSlice R i j)) :
+    (hij : i ≤ j) {e : Sym2 W} (he : e ∈ trackEdges ((R.drop i).take (j - i + 1))) :
     ∃ (u : ℕ) (hu : u + 1 < R.length), i ≤ u ∧ u < j ∧
       e = s(R[u]'(by omega), R[u + 1]'hu) := by
   obtain ⟨k, hk, rfl⟩ := he
-  have hlen := length_trackSlice R hj hij
+  have hlen := length_slice R hij hj
   rw [hlen] at hk
   refine ⟨i + k, by omega, by omega, by omega, ?_⟩
-  rw [getElem_trackSlice R (by rw [hlen]; omega) (show i + k < R.length by omega),
-    getElem_trackSlice R (by rw [hlen]; omega) (show i + (k + 1) < R.length by omega)]
+  rw [getElem_slice R (by rw [hlen]; omega),
+    getElem_slice R (by rw [hlen]; omega)]
   congr 2
 
 /-- The first edge of a slice is the edge of the track at the slice's first index. -/
 private theorem mem_trackEdges_slice_of {W : Type*} {R : List W} {i j u : ℕ} (hj : j < R.length)
     (hu : u + 1 < R.length) (hiu : i ≤ u) (huj : u < j) :
-    s(R[u]'(by omega), R[u + 1]'hu) ∈ trackEdges (trackSlice R i j) := by
+    s(R[u]'(by omega), R[u + 1]'hu) ∈ trackEdges ((R.drop i).take (j - i + 1)) := by
   have hij : i ≤ j := by omega
-  have hlen := length_trackSlice R hj hij
+  have hlen := length_slice R hij hj
   refine ⟨u - i, by rw [hlen]; omega, ?_⟩
-  rw [getElem_trackSlice R (by rw [hlen]; omega) (show i + (u - i) < R.length by omega),
-    getElem_trackSlice R (by rw [hlen]; omega)
-      (show i + (u - i + 1) < R.length by omega)]
+  rw [getElem_slice R (by rw [hlen]; omega),
+    getElem_slice R (by rw [hlen]; omega)]
   rw [getElem_eq_of_index_eq R (show i + (u - i) = u by omega)
       (show i + (u - i) < R.length by omega) (by omega),
     getElem_eq_of_index_eq R (show i + (u - i + 1) = u + 1 by omega)
@@ -108,7 +108,7 @@ private theorem hole_of_track (h : StarBranchContext G m J n H K φ N F P p₁ p
     congrArg (fun e : H.edgeSet => (φ e : V)) (Subtype.ext hlast)
   have hSK : ∀ x ∈ trackRung φ WW hW.isTrackList, x ∈ K := fun x hx => by
     obtain ⟨e, he, -, rfl⟩ := (mem_trackRung_iff φ hW.isTrackList).mp hx
-    exact (φ ⟨e, he⟩).2
+    exact (φ ⟨e, he⟩).property
   have hFK : F ⊆ Kᶜ := h.ready.subset_compl
   have hdisj : ∀ x ∈ trackRung φ WW hW.isTrackList, x ∉ P.reverse := by
     intro x hx hmem
@@ -122,11 +122,11 @@ private theorem hole_of_track (h : StarBranchContext G m J n H K φ N F P p₁ p
     obtain ⟨e, he, heW, rfl⟩ := (mem_trackRung_iff φ hW.isTrackList).mp hx
     constructor
     · intro hadj
-      rcases edges_of_disjoint h (star_disjoint_branch h hcq) y hyP _ (φ ⟨e, he⟩).2 hadj.symm
+      rcases edges_of_disjoint h (star_disjoint_branch h hcq) y hyP _ (φ ⟨e, he⟩).property hadj.symm
         with ⟨rfl, hxN⟩ | ⟨rfl, hxR⟩
       · refine Or.inr ⟨?_, rfl⟩
         rw [StarBranchContext.star_eq h c] at hxN
-        have hec : e ∈ incidentEdges H c := (image_mem_iff (φ := φ) he).mp hxN
+        have hec : e ∈ H.incidenceSet c := (image_mem_iff (φ := φ) he).mp hxN
         obtain ⟨x', hx'⟩ := Sym2.mem_iff_exists.mp hec.2
         have hex : e = s(c, x') := hx'
         have hxq : x' ∈ q := by
@@ -146,11 +146,11 @@ private theorem hole_of_track (h : StarBranchContext G m J n H K φ N F P p₁ p
       · rw [hx1, hlv]; exact hp2r.symm
       · rw [hx1, hfv]; exact hp1a.symm
   refine glue_hole hSpath (isPathFrom_reverse (StarBranchContext.isPathFrom_ends h)) hdisj hcross ?_
-  have h1 : (trackRung φ WW hW.isTrackList).length = trackLength WW := trackRung_length φ WW
+  have h1 : (trackRung φ WW hW.isTrackList).length = pathLength WW := trackRung_length φ WW
       hW.isTrackList
   have h2 := StarBranchContext.two_le_length h
   simp only [List.length_reverse]
-  simp only [trackLength] at h1
+  simp only [pathLength] at h1
   omega
 
 /-- The hole of `hole_of_track` is even, since `G` is Berge. -/
@@ -169,18 +169,12 @@ private theorem even_of_track (h : StarBranchContext G m J n H K φ N F P p₁ p
     (honly1 : ∀ e ∈ trackEdges WW, ∀ x : Fin n, e = s(c, x) → x ∈ q → e = s(c, v₁))
     (honly2 : ∀ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet), e ∈ trackEdges WW →
         G.Adj p₂ (φ ⟨e, he⟩ : V) → e = s(q[t]'(by omega), q[t + 1]'htq)) :
-    Even (trackLength WW + P.length) := by
+    Even (pathLength WW + P.length) := by
   have hh := h.ready.1.even_of_isHoleList (hole_of_track h hcq htq hcv hqt hp1a hp2r hbranchend
     hW hW3 hfirst hlast honly1 honly2)
-  simpa [holeLength, trackRung_length] using hh
+  simpa [trackRung_length] using hh
 
 /-! ### Reading the edges of the two composite tracks -/
-
-/-- Both ends of an edge of a track are vertices of the track. -/
-theorem ends_mem_of_mem_trackEdges {W : Type*} {R : List W} {e : Sym2 W} (he : e ∈ trackEdges R)
-    {z : W} (hz : z ∈ e) : z ∈ R := by
-  obtain ⟨i, hi, rfl⟩ := he
-  rcases Sym2.mem_iff.mp hz with hh | hh <;> rw [hh] <;> exact List.getElem_mem _
 
 section Pieces
 
@@ -190,7 +184,7 @@ variable {v₁ : Fin n} {D Sm : List (Fin n)} {t : ℕ} {WW : List (Fin n)}
 branch. -/
 private theorem honly1_of_pieces (hcq : c ∉ q) (hcD : c ∉ D) (hSmq : ∀ x ∈ Sm, x ∉ q)
     (hE : ∀ e ∈ trackEdges WW, e = s(c, v₁) ∨ e ∈ trackEdges D ∨ e ∈ trackEdges Sm ∨
-      e ∈ trackEdges (trackSlice q t (q.length - 1))) :
+      e ∈ trackEdges ((q.drop t).take (q.length - 1 - t + 1))) :
     ∀ e ∈ trackEdges WW, ∀ x : Fin n, e = s(c, x) → x ∈ q → e = s(c, v₁) := by
   intro e he x hex hxq
   have hce : c ∈ e := by rw [hex]; exact Sym2.mem_mk_left _ _
@@ -199,7 +193,7 @@ private theorem honly1_of_pieces (hcq : c ∉ q) (hcD : c ∉ D) (hSmq : ∀ x �
   · exact hh
   · exact absurd (ends_mem_of_mem_trackEdges hh hce) hcD
   · exact absurd hxq (hSmq x (ends_mem_of_mem_trackEdges hh hxe))
-  · exact absurd (mem_of_mem_trackSlice (ends_mem_of_mem_trackEdges hh hce)) hcq
+  · exact absurd (mem_of_mem_slice (ends_mem_of_mem_trackEdges hh hce)) hcq
 
 /-- The branch edge at `q[t]` is the only edge of the composite track that `pₙ` sees. -/
 private theorem honly2_of_pieces (h : StarBranchContext G m J n H K φ N F P p₁ p₂ c q) (hcq : c ∉ q)
@@ -210,12 +204,12 @@ private theorem honly2_of_pieces (h : StarBranchContext G m J n H K φ N F P p�
       ∀ he : s(q[u]'(by omega), q[u + 1]'hu) ∈ H.edgeSet,
         ¬ G.Adj p₂ (φ ⟨s(q[u]'(by omega), q[u + 1]'hu), he⟩ : V))
     (hE : ∀ e ∈ trackEdges WW, e = s(c, v₁) ∨ e ∈ trackEdges D ∨ e ∈ trackEdges Sm ∨
-      e ∈ trackEdges (trackSlice q t (q.length - 1))) :
+      e ∈ trackEdges ((q.drop t).take (q.length - 1 - t + 1))) :
     ∀ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet), e ∈ trackEdges WW →
       G.Adj p₂ (φ ⟨e, he⟩ : V) → e = s(q[t]'(by omega), q[t + 1]'htq) := by
   intro e he heW hadj
   have heq : e ∈ trackEdges q :=
-    (image_mem_iff (φ := φ) he).mp (StarBranchContext.last_adj_mem h (φ ⟨e, he⟩).2 hadj)
+    (image_mem_iff (φ := φ) he).mp (StarBranchContext.last_adj_mem h (φ ⟨e, he⟩).property hadj)
   rcases hE e heW with hh | hh | hh | hh
   · exact absurd (ends_mem_of_mem_trackEdges heq
       (by rw [hh]; exact Sym2.mem_mk_left _ _)) hcq
@@ -238,7 +232,7 @@ private theorem hlast_of_pieces (hcq : c ∉ q) (hSmq : ∀ x ∈ Sm, x ∉ q) (
     (hq0 : q[0]'(by omega) = v₁) (hqL : q[q.length - 1]'(by omega) = v₂)
     (hDq : ∀ z ∈ D, z ∈ q → z = v₁ ∨ z = v₂)
     (hE : ∀ e ∈ trackEdges WW, e = s(c, v₁) ∨ e ∈ trackEdges D ∨ e ∈ trackEdges Sm ∨
-      e ∈ trackEdges (trackSlice q t (q.length - 1))) :
+      e ∈ trackEdges ((q.drop t).take (q.length - 1 - t + 1))) :
     ∀ e ∈ trackEdges WW, (q[t]'(by omega)) ∈ e →
       e = s(q[t]'(by omega), q[t + 1]'htq) := by
   intro e he hmem
@@ -301,8 +295,8 @@ private theorem eq_end_of_adj_star (h : StarBranchContext G m J n H K φ N F P p
   have hjL : j ≠ q.length - 1 := by
     intro hc
     exact hcon.2 (by rw [← hqL]; exact getElem_eq_of_index_eq q hc hj _)
-  have hint : (q[j]'hj) ∈ trackInterior q := by
-    refine (mem_trackInterior_iff q _).mpr ⟨j - 1, by omega, ?_⟩
+  have hint : (q[j]'hj) ∈ interior q := by
+    refine (mem_interior_iff_exists_getElem_succ q _).mpr ⟨j - 1, by omega, ?_⟩
     exact getElem_eq_of_index_eq q (by omega) (by omega) hj
   have hdeg2 :=
     two_le_degree_of_isSubdivision h.ready.isKConnected h.ready.isSubdivision
@@ -369,47 +363,47 @@ private theorem false_of_composite_track_parity {V : Type*} {G : SimpleGraph V} 
       q[u + 1]) ∈ H.edgeSet), ¬G.Adj p₂ ↑(φ ⟨s(q[u], q[u + 1]), he⟩)) (hqnd : q.Nodup)
     (hq0 : q[0] = v₁) (hqL : q[q.length - 1] = v₂) (hcvadj : H.Adj c v₁)
     (hW₁ : IsTrackFrom H ([c,
-      v₁] ++ (D ++ (trackSlice q t (q.length - 1)).reverse.tail).tail) c q[t])
+      v₁] ++ (D ++ ((q.drop t).take (q.length - 1 - t + 1)).reverse.tail).tail) c q[t])
     (hW₂ : IsTrackFrom H ([v₁,
-      c] ++ (Sm ++ (trackSlice D k (D.length - 1) ++ (trackSlice q t (q.length -
-      1)).reverse.tail).tail).tail) v₁ q[t])
+      c] ++ (Sm ++ ((D.drop k).take (D.length - 1 - k + 1) ++ ((q.drop t).take (q.length -
+      1 - t + 1)).reverse.tail).tail).tail) v₁ q[t])
     (hEW₁ : ∀ e ∈ trackEdges ([c,
-      v₁] ++ (D ++ (trackSlice q t (q.length - 1)).reverse.tail).tail), e = s(c, v₁) ∨
-      e ∈ trackEdges D ∨ e ∈ trackEdges Sm ∨ e ∈ trackEdges (trackSlice q t (q.length - 1)))
+      v₁] ++ (D ++ ((q.drop t).take (q.length - 1 - t + 1)).reverse.tail).tail), e = s(c, v₁) ∨
+      e ∈ trackEdges D ∨ e ∈ trackEdges Sm ∨ e ∈ trackEdges ((q.drop t).take (q.length - 1 - t
+          + 1)))
     (hEW₂ : ∀ e ∈ trackEdges ([v₁,
-      c] ++ (Sm ++ (trackSlice D k (D.length - 1) ++ (trackSlice q t (q.length -
-      1)).reverse.tail).tail).tail), e = s(c, v₁) ∨ e ∈ trackEdges D ∨ e ∈ trackEdges Sm ∨
-      e ∈ trackEdges (trackSlice q t (q.length - 1))) :
+      c] ++ (Sm ++ ((D.drop k).take (D.length - 1 - k + 1) ++ ((q.drop t).take (q.length -
+      1 - t + 1)).reverse.tail).tail).tail), e = s(c, v₁) ∨ e ∈ trackEdges D ∨ e ∈ trackEdges Sm ∨
+      e ∈ trackEdges ((q.drop t).take (q.length - 1 - t + 1))) :
     False := by
   -- lengths
   have lenA := length_append_tail D
-    (trackSlice q t (q.length - 1)).reverse
+    ((q.drop t).take (q.length - 1 - t + 1)).reverse
   have lenW1 := length_append_tail ([c, v₁] : List (Fin n))
-    (D ++ (trackSlice q t (q.length - 1)).reverse.tail)
-  have lenDarc : (trackSlice D k (D.length - 1)).length = D.length - 1 - k + 1 :=
-    length_trackSlice D (show D.length - 1 < D.length by omega)
-      (show k ≤ D.length - 1 by omega)
-  have lenB0 := length_append_tail (trackSlice D k (D.length - 1))
-    (trackSlice q t (q.length - 1)).reverse
+    (D ++ ((q.drop t).take (q.length - 1 - t + 1)).reverse.tail)
+  have lenDarc : ((D.drop k).take (D.length - 1 - k + 1)).length = D.length - 1 - k + 1 :=
+    length_slice D (show k ≤ D.length - 1 by omega) (show D.length - 1 < D.length by omega)
+  have lenB0 := length_append_tail ((D.drop k).take (D.length - 1 - k + 1))
+    ((q.drop t).take (q.length - 1 - t + 1)).reverse
   have lenB := length_append_tail Sm
-    (trackSlice D k (D.length - 1) ++
-      (trackSlice q t (q.length - 1)).reverse.tail)
+    ((D.drop k).take (D.length - 1 - k + 1) ++
+      ((q.drop t).take (q.length - 1 - t + 1)).reverse.tail)
   have lenW2 := length_append_tail ([v₁, c] : List (Fin n))
-    (Sm ++ (trackSlice D k (D.length - 1) ++
-      (trackSlice q t (q.length - 1)).reverse.tail).tail)
+    (Sm ++ ((D.drop k).take (D.length - 1 - k + 1) ++
+      ((q.drop t).take (q.length - 1 - t + 1)).reverse.tail).tail)
   simp only [List.length_cons, List.length_nil] at lenW1 lenW2
   have hW₁3 : 3 ≤ ([c, v₁] ++ (D ++
-      (trackSlice q t (q.length - 1)).reverse.tail).tail).length := by omega
-  have hW₂3 : 3 ≤ ([v₁, c] ++ (Sm ++ (trackSlice D k (D.length - 1) ++
-      (trackSlice q t (q.length - 1)).reverse.tail).tail).tail).length := by omega
+      ((q.drop t).take (q.length - 1 - t + 1)).reverse.tail).tail).length := by omega
+  have hW₂3 : 3 ≤ ([v₁, c] ++ (Sm ++ ((D.drop k).take (D.length - 1 - k + 1) ++
+      ((q.drop t).take (q.length - 1 - t + 1)).reverse.tail).tail).tail).length := by omega
   -- first and last edges
   have hfirst₁ : firstTrackEdge ([c, v₁] ++ (D ++
-      (trackSlice q t (q.length - 1)).reverse.tail).tail) (by omega) = s(c, v₁) := by
+      ((q.drop t).take (q.length - 1 - t + 1)).reverse.tail).tail) (by omega) = s(c, v₁) := by
     rw [firstTrackEdge_append_tail
       (show 2 ≤ ([c, v₁] : List (Fin n)).length by simp)]
     rfl
-  have hfirst₂ : firstTrackEdge ([v₁, c] ++ (Sm ++ (trackSlice D k (D.length - 1) ++
-      (trackSlice q t (q.length - 1)).reverse.tail).tail).tail) (by omega)
+  have hfirst₂ : firstTrackEdge ([v₁, c] ++ (Sm ++ ((D.drop k).take (D.length - 1 - k + 1) ++
+      ((q.drop t).take (q.length - 1 - t + 1)).reverse.tail).tail).tail) (by omega)
       = s(c, v₁) := by
     rw [firstTrackEdge_append_tail
       (show 2 ≤ ([v₁, c] : List (Fin n)).length by simp)]
@@ -429,8 +423,8 @@ private theorem false_of_composite_track_parity {V : Type*} {G : SimpleGraph V} 
     (honly2_of_pieces h hcq hSmq hDe htq hmax hEW₂)
   -- but their lengths have different parity, since `c` and `v₁` are adjacent
   obtain ⟨col⟩ := exists_boolColoring_of_isBipartite h.ready.isBipartite
-  have e1 := even_trackLength_iff col hW₁
-  have e2 := even_trackLength_iff col hW₂
+  have e1 := even_pathLength_iff col hW₁
+  have e2 := even_pathLength_iff col hW₂
   have hpar : (col c = col (q[t]'(show t < q.length by omega))) ↔
       (col v₁ = col (q[t]'(show t < q.length by omega))) := by
     rw [← e1, ← e2]
@@ -457,20 +451,22 @@ private theorem false_of_composite_tracks {V : Type*} {G : SimpleGraph V} {m n :
     (hmax : ∀ (u : ℕ) (hu : u + 1 < q.length), t < u → ∀ (he : s(q[u],
       q[u + 1]) ∈ H.edgeSet), ¬G.Adj p₂ ↑(φ ⟨s(q[u], q[u + 1]), he⟩)) (hqnd : q.Nodup)
     (hq0 : q[0] = v₁) (hqL : q[q.length - 1] = v₂)
-    (hTl : IsTrackFrom H (trackSlice q t (q.length - 1)).reverse v₂ q[t]) (hcvadj : H.Adj c v₁)
-    (hA : IsTrackFrom H (D ++ (trackSlice q t (q.length - 1)).reverse.tail) v₁ q[t])
+    (hTl : IsTrackFrom H ((q.drop t).take (q.length - 1 - t + 1)).reverse v₂ q[t]) (hcvadj :
+        H.Adj c v₁)
+    (hA : IsTrackFrom H (D ++ ((q.drop t).take (q.length - 1 - t + 1)).reverse.tail) v₁ q[t])
     (hW₁ : IsTrackFrom H ([c,
-      v₁] ++ (D ++ (trackSlice q t (q.length - 1)).reverse.tail).tail) c q[t])
-    (hDarc : IsTrackFrom H (trackSlice D k (D.length - 1)) w v₂)
+      v₁] ++ (D ++ ((q.drop t).take (q.length - 1 - t + 1)).reverse.tail).tail) c q[t])
+    (hDarc : IsTrackFrom H ((D.drop k).take (D.length - 1 - k + 1)) w v₂)
     (hB0 :
-      IsTrackFrom H (trackSlice D k (D.length - 1) ++ (trackSlice q t (q.length - 1)).reverse.tail)
+      IsTrackFrom H ((D.drop k).take (D.length - 1 - k + 1) ++ ((q.drop t).take (q.length - 1 - t +
+          1)).reverse.tail)
       w q[t])
     (hB :
-      IsTrackFrom H (Sm ++ (trackSlice D k (D.length - 1) ++ (trackSlice q t (q.length -
-      1)).reverse.tail).tail) c q[t])
+      IsTrackFrom H (Sm ++ ((D.drop k).take (D.length - 1 - k + 1) ++ ((q.drop t).take (q.length -
+      1 - t + 1)).reverse.tail).tail) c q[t])
     (hW₂ : IsTrackFrom H ([v₁,
-      c] ++ (Sm ++ (trackSlice D k (D.length - 1) ++ (trackSlice q t (q.length -
-      1)).reverse.tail).tail).tail) v₁ q[t]) :
+      c] ++ (Sm ++ ((D.drop k).take (D.length - 1 - k + 1) ++ ((q.drop t).take (q.length -
+      1 - t + 1)).reverse.tail).tail).tail) v₁ q[t]) :
     False := by
   -- the edges of the two composite tracks
   have hEcv : ∀ e ∈ trackEdges ([c, v₁] : List (Fin n)), e = s(c, v₁) := by
@@ -485,18 +481,18 @@ private theorem false_of_composite_tracks {V : Type*} {G : SimpleGraph V} {m n :
     have : i = 0 := by omega
     subst this
     exact Sym2.eq_swap
-  have hErev : trackEdges (trackSlice q t (q.length - 1)).reverse
-      = trackEdges (trackSlice q t (q.length - 1)) :=
+  have hErev : trackEdges ((q.drop t).take (q.length - 1 - t + 1)).reverse
+      = trackEdges ((q.drop t).take (q.length - 1 - t + 1)) :=
     trackEdges_reverse _
-  have hEDarc : ∀ e ∈ trackEdges (trackSlice D k (D.length - 1)),
+  have hEDarc : ∀ e ∈ trackEdges ((D.drop k).take (D.length - 1 - k + 1)),
       e ∈ trackEdges D := by
     intro e he
     obtain ⟨u, hu, -, -, rfl⟩ :=
       mem_trackEdges_slice (show D.length - 1 < D.length by omega)
         (show k ≤ D.length - 1 by omega) he
     exact ⟨u, hu, rfl⟩
-  have hEA : ∀ e ∈ trackEdges (D ++ (trackSlice q t (q.length - 1)).reverse.tail),
-      e ∈ trackEdges D ∨ e ∈ trackEdges (trackSlice q t (q.length - 1)) := by
+  have hEA : ∀ e ∈ trackEdges (D ++ ((q.drop t).take (q.length - 1 - t + 1)).reverse.tail),
+      e ∈ trackEdges D ∨ e ∈ trackEdges ((q.drop t).take (q.length - 1 - t + 1)) := by
     intro e he
     have hh := trackEdges_append_tail_subset hD.ne_nil
       (hD.getLast?_eq.trans hTl.head?_eq.symm) he
@@ -504,9 +500,9 @@ private theorem false_of_composite_tracks {V : Type*} {G : SimpleGraph V} {m n :
     · exact Or.inl hh
     · exact Or.inr (hErev ▸ hh)
   have hEW₁ : ∀ e ∈ trackEdges ([c, v₁] ++ (D ++
-      (trackSlice q t (q.length - 1)).reverse.tail).tail),
+      ((q.drop t).take (q.length - 1 - t + 1)).reverse.tail).tail),
       e = s(c, v₁) ∨ e ∈ trackEdges D ∨ e ∈ trackEdges Sm ∨
-        e ∈ trackEdges (trackSlice q t (q.length - 1)) := by
+        e ∈ trackEdges ((q.drop t).take (q.length - 1 - t + 1)) := by
     intro e he
     rcases trackEdges_append_tail_subset (by simp)
       (by rw [hA.head?_eq]; rfl) he with hh | hh
@@ -514,27 +510,27 @@ private theorem false_of_composite_tracks {V : Type*} {G : SimpleGraph V} {m n :
     · rcases hEA e hh with hh' | hh'
       · exact Or.inr (Or.inl hh')
       · exact Or.inr (Or.inr (Or.inr hh'))
-  have hEB0 : ∀ e ∈ trackEdges (trackSlice D k (D.length - 1) ++
-      (trackSlice q t (q.length - 1)).reverse.tail),
-      e ∈ trackEdges D ∨ e ∈ trackEdges (trackSlice q t (q.length - 1)) := by
+  have hEB0 : ∀ e ∈ trackEdges ((D.drop k).take (D.length - 1 - k + 1) ++
+      ((q.drop t).take (q.length - 1 - t + 1)).reverse.tail),
+      e ∈ trackEdges D ∨ e ∈ trackEdges ((q.drop t).take (q.length - 1 - t + 1)) := by
     intro e he
     rcases trackEdges_append_tail_subset hDarc.ne_nil
       (hDarc.getLast?_eq.trans hTl.head?_eq.symm) he with hh | hh
     · exact Or.inl (hEDarc e hh)
     · exact Or.inr (hErev ▸ hh)
-  have hEB : ∀ e ∈ trackEdges (Sm ++ (trackSlice D k (D.length - 1) ++
-      (trackSlice q t (q.length - 1)).reverse.tail).tail),
+  have hEB : ∀ e ∈ trackEdges (Sm ++ ((D.drop k).take (D.length - 1 - k + 1) ++
+      ((q.drop t).take (q.length - 1 - t + 1)).reverse.tail).tail),
       e ∈ trackEdges Sm ∨ e ∈ trackEdges D ∨
-        e ∈ trackEdges (trackSlice q t (q.length - 1)) := by
+        e ∈ trackEdges ((q.drop t).take (q.length - 1 - t + 1)) := by
     intro e he
     rcases trackEdges_append_tail_subset hSm.ne_nil
       (hSm.getLast?_eq.trans hB0.head?_eq.symm) he with hh | hh
     · exact Or.inl hh
     · exact Or.inr (hEB0 e hh)
-  have hEW₂ : ∀ e ∈ trackEdges ([v₁, c] ++ (Sm ++ (trackSlice D k (D.length - 1) ++
-      (trackSlice q t (q.length - 1)).reverse.tail).tail).tail),
+  have hEW₂ : ∀ e ∈ trackEdges ([v₁, c] ++ (Sm ++ ((D.drop k).take (D.length - 1 - k + 1) ++
+      ((q.drop t).take (q.length - 1 - t + 1)).reverse.tail).tail).tail),
       e = s(c, v₁) ∨ e ∈ trackEdges D ∨ e ∈ trackEdges Sm ∨
-        e ∈ trackEdges (trackSlice q t (q.length - 1)) := by
+        e ∈ trackEdges ((q.drop t).take (q.length - 1 - t + 1)) := by
     intro e he
     rcases trackEdges_append_tail_subset (by simp)
       (by rw [hB.head?_eq]; rfl) he with hh | hh
@@ -566,24 +562,24 @@ private theorem false_of_branch_tail {V : Type*} {G : SimpleGraph V} {m n : ℕ}
       q[u + 1]) ∈ H.edgeSet), ¬G.Adj p₂ ↑(φ ⟨s(q[u], q[u + 1]), he⟩)) (hqnd : q.Nodup)
     (hq0 : q[0] = v₁) (hqL : q[q.length - 1] = v₂) (hDnd : D.Nodup) (hD0 : D[0] = v₁)
     (hDL : D[D.length - 1] = v₂) (hDk : D[k] = w)
-    (hsliceT : IsTrackFrom H (trackSlice q t (q.length - 1)) q[t] q[q.length - 1])
-    (hTl : IsTrackFrom H (trackSlice q t (q.length - 1)).reverse v₂ q[t])
-    (hTlq : ∀ z ∈ (trackSlice q t (q.length - 1)).reverse, z ∈ q)
-    (hv₁Tl : v₁ ∉ (trackSlice q t (q.length - 1)).reverse)
-    (hcTl : c ∉ (trackSlice q t (q.length - 1)).reverse) :
+    (hsliceT : IsTrackFrom H ((q.drop t).take (q.length - 1 - t + 1)) q[t] q[q.length - 1])
+    (hTl : IsTrackFrom H ((q.drop t).take (q.length - 1 - t + 1)).reverse v₂ q[t])
+    (hTlq : ∀ z ∈ ((q.drop t).take (q.length - 1 - t + 1)).reverse, z ∈ q)
+    (hv₁Tl : v₁ ∉ ((q.drop t).take (q.length - 1 - t + 1)).reverse)
+    (hcTl : c ∉ ((q.drop t).take (q.length - 1 - t + 1)).reverse) :
     False := by
   -- the two composite tracks
   have hcvadj : H.Adj c v₁ := (SimpleGraph.mem_edgeSet H).mp hcv
   have hcv1ne : c ≠ v₁ := H.ne_of_adj hcvadj
-  have hA : IsTrackFrom H (D ++ (trackSlice q t (q.length - 1)).reverse.tail) v₁
+  have hA : IsTrackFrom H (D ++ ((q.drop t).take (q.length - 1 - t + 1)).reverse.tail) v₁
       (q[t]'(by omega)) := by
     refine isTrackFrom_append hD hTl ?_
     intro z hz1 hz2
     rcases hDq z hz1 (hTlq z hz2) with rfl | rfl
     · exact absurd hz2 hv₁Tl
     · rfl
-  have hAmem : ∀ z ∈ D ++ (trackSlice q t (q.length - 1)).reverse.tail,
-      z ∈ D ∨ z ∈ (trackSlice q t (q.length - 1)).reverse := by
+  have hAmem : ∀ z ∈ D ++ ((q.drop t).take (q.length - 1 - t + 1)).reverse.tail,
+      z ∈ D ∨ z ∈ ((q.drop t).take (q.length - 1 - t + 1)).reverse := by
     intro z hz
     rcases List.mem_append.mp hz with hh | hh
     · exact Or.inl hh
@@ -596,7 +592,7 @@ private theorem false_of_branch_tail {V : Type*} {G : SimpleGraph V} {m n : ℕ}
     subst this
     simpa using hcvadj
   have hW₁ : IsTrackFrom H ([c, v₁] ++ (D ++
-      (trackSlice q t (q.length - 1)).reverse.tail).tail) c (q[t]'(by omega)) := by
+      ((q.drop t).take (q.length - 1 - t + 1)).reverse.tail).tail) c (q[t]'(by omega)) := by
     refine isTrackFrom_append hcv1trk hA ?_
     intro z hz1 hz2
     have hz : z = c ∨ z = v₁ := by simpa using hz1
@@ -605,45 +601,45 @@ private theorem false_of_branch_tail {V : Type*} {G : SimpleGraph V} {m n : ℕ}
       · exact absurd hh hcD
       · exact absurd hh hcTl
     · rfl
-  have hDarc : IsTrackFrom H (trackSlice D k (D.length - 1)) w v₂ := by
-    have hh := isTrackFrom_trackSlice hD.isTrackList (show D.length - 1 < D.length by omega)
+  have hDarc : IsTrackFrom H ((D.drop k).take (D.length - 1 - k + 1)) w v₂ := by
+    have hh := isTrackFrom_slice hD.isTrackList (show D.length - 1 < D.length by omega)
       (show k ≤ D.length - 1 by omega)
     rwa [hDk, hDL] at hh
-  have hDarcD : ∀ z ∈ trackSlice D k (D.length - 1), z ∈ D := fun z hz =>
-    mem_of_mem_trackSlice hz
-  have hv₁Darc : v₁ ∉ trackSlice D k (D.length - 1) := by
+  have hDarcD : ∀ z ∈ (D.drop k).take (D.length - 1 - k + 1), z ∈ D := fun z hz =>
+    mem_of_mem_slice hz
+  have hv₁Darc : v₁ ∉ (D.drop k).take (D.length - 1 - k + 1) := by
     intro hc
     obtain ⟨u, hu, hku, -, hz⟩ :=
-      (mem_trackSlice_iff (show D.length - 1 < D.length by omega)
-        (show k ≤ D.length - 1 by omega)).mp hc
+      (mem_slice_iff _ (show k ≤ D.length - 1 by omega) (show D.length - 1 < D.length by
+          omega)).mp hc
     have : u = 0 := hDnd.getElem_inj_iff.mp (by rw [hz, hD0])
     omega
-  have hB0 : IsTrackFrom H (trackSlice D k (D.length - 1) ++
-      (trackSlice q t (q.length - 1)).reverse.tail) w (q[t]'(by omega)) := by
+  have hB0 : IsTrackFrom H ((D.drop k).take (D.length - 1 - k + 1) ++
+      ((q.drop t).take (q.length - 1 - t + 1)).reverse.tail) w (q[t]'(by omega)) := by
     refine isTrackFrom_append hDarc hTl ?_
     intro z hz1 hz2
     rcases hDq z (hDarcD z hz1) (hTlq z hz2) with rfl | rfl
     · exact absurd hz2 hv₁Tl
     · rfl
-  have hB0mem : ∀ z ∈ trackSlice D k (D.length - 1) ++
-      (trackSlice q t (q.length - 1)).reverse.tail,
-      z ∈ trackSlice D k (D.length - 1) ∨
-        z ∈ (trackSlice q t (q.length - 1)).reverse := by
+  have hB0mem : ∀ z ∈ (D.drop k).take (D.length - 1 - k + 1) ++
+      ((q.drop t).take (q.length - 1 - t + 1)).reverse.tail,
+      z ∈ (D.drop k).take (D.length - 1 - k + 1) ∨
+        z ∈ ((q.drop t).take (q.length - 1 - t + 1)).reverse := by
     intro z hz
     rcases List.mem_append.mp hz with hh | hh
     · exact Or.inl hh
     · exact Or.inr (List.mem_of_mem_tail hh)
-  have hB : IsTrackFrom H (Sm ++ (trackSlice D k (D.length - 1) ++
-      (trackSlice q t (q.length - 1)).reverse.tail).tail) c (q[t]'(by omega)) := by
+  have hB : IsTrackFrom H (Sm ++ ((D.drop k).take (D.length - 1 - k + 1) ++
+      ((q.drop t).take (q.length - 1 - t + 1)).reverse.tail).tail) c (q[t]'(by omega)) := by
     refine isTrackFrom_append hSm hB0 ?_
     intro z hz1 hz2
     rcases hB0mem z hz2 with hh | hh
     · exact hSmD z hz1 (hDarcD z hh)
     · exact absurd (hTlq z hh) (hSmq z hz1)
-  have hBmem : ∀ z ∈ Sm ++ (trackSlice D k (D.length - 1) ++
-      (trackSlice q t (q.length - 1)).reverse.tail).tail,
-      z ∈ Sm ∨ z ∈ trackSlice D k (D.length - 1) ∨
-        z ∈ (trackSlice q t (q.length - 1)).reverse := by
+  have hBmem : ∀ z ∈ Sm ++ ((D.drop k).take (D.length - 1 - k + 1) ++
+      ((q.drop t).take (q.length - 1 - t + 1)).reverse.tail).tail,
+      z ∈ Sm ∨ z ∈ (D.drop k).take (D.length - 1 - k + 1) ∨
+        z ∈ ((q.drop t).take (q.length - 1 - t + 1)).reverse := by
     intro z hz
     rcases List.mem_append.mp hz with hh | hh
     · exact Or.inl hh
@@ -655,8 +651,8 @@ private theorem false_of_branch_tail {V : Type*} {G : SimpleGraph V} {m n : ℕ}
     have : i = 0 := by omega
     subst this
     simpa using hcvadj.symm
-  have hW₂ : IsTrackFrom H ([v₁, c] ++ (Sm ++ (trackSlice D k (D.length - 1) ++
-      (trackSlice q t (q.length - 1)).reverse.tail).tail).tail) v₁
+  have hW₂ : IsTrackFrom H ([v₁, c] ++ (Sm ++ ((D.drop k).take (D.length - 1 - k + 1) ++
+      ((q.drop t).take (q.length - 1 - t + 1)).reverse.tail).tail).tail) v₁
       (q[t]'(by omega)) := by
     refine isTrackFrom_append hv1ctrk hB ?_
     intro z hz1 hz2
@@ -712,50 +708,36 @@ private theorem branch_end_false
     rw [List.getElem?_eq_getElem (by omega : k < D.length)] at hkw
     exact Option.some_injective _ hkw
   -- the tail of the branch, from `v₂` back to `q[t]`
-  have hsliceT : IsTrackFrom H (trackSlice q t (q.length - 1))
+  have hsliceT : IsTrackFrom H ((q.drop t).take (q.length - 1 - t + 1))
       (q[t]'(by omega)) (q[q.length - 1]'(by omega)) :=
-    isTrackFrom_trackSlice hqe.isTrackList (by omega) (by omega)
-  have hTl : IsTrackFrom H (trackSlice q t (q.length - 1)).reverse v₂
+    isTrackFrom_slice hqe.isTrackList (by omega) (by omega)
+  have hTl : IsTrackFrom H ((q.drop t).take (q.length - 1 - t + 1)).reverse v₂
       (q[t]'(by omega)) := by
     have hh := isTrackFrom_reverse hsliceT
     rwa [hqL] at hh
-  have hTlq : ∀ z ∈ (trackSlice q t (q.length - 1)).reverse, z ∈ q := fun z hz =>
-    mem_of_mem_trackSlice (List.mem_reverse.mp hz)
-  have hTlidx : ∀ z ∈ (trackSlice q t (q.length - 1)).reverse,
+  have hTlq : ∀ z ∈ ((q.drop t).take (q.length - 1 - t + 1)).reverse, z ∈ q := fun z hz =>
+    mem_of_mem_slice (List.mem_reverse.mp hz)
+  have hTlidx : ∀ z ∈ ((q.drop t).take (q.length - 1 - t + 1)).reverse,
       ∃ (u : ℕ) (hu : u < q.length), t ≤ u ∧ q[u]'hu = z := by
     intro z hz
     obtain ⟨u, hu, htu, -, hz'⟩ :=
-      (mem_trackSlice_iff (show q.length - 1 < q.length by omega)
-        (show t ≤ q.length - 1 by omega)).mp (List.mem_reverse.mp hz)
+      (mem_slice_iff _ (show t ≤ q.length - 1 by omega) (show q.length - 1 < q.length by omega)).mp
+          (List.mem_reverse.mp hz)
     exact ⟨u, hu, htu, hz'⟩
-  have hv₁Tl : v₁ ∉ (trackSlice q t (q.length - 1)).reverse := by
+  have hv₁Tl : v₁ ∉ ((q.drop t).take (q.length - 1 - t + 1)).reverse := by
     intro hc
     obtain ⟨u, hu, htu, hz⟩ := hTlidx v₁ hc
     have : u = 0 := hqnd.getElem_inj_iff.mp (by rw [hz, hq0])
     omega
-  have hcTl : c ∉ (trackSlice q t (q.length - 1)).reverse := fun hc => hcq (hTlq c hc)
-  have hTllen : 2 ≤ (trackSlice q t (q.length - 1)).reverse.length := by
+  have hcTl : c ∉ ((q.drop t).take (q.length - 1 - t + 1)).reverse := fun hc => hcq (hTlq c hc)
+  have hTllen : 2 ≤ ((q.drop t).take (q.length - 1 - t + 1)).reverse.length := by
     rw [List.length_reverse,
-      length_trackSlice q (show q.length - 1 < q.length by omega)
-        (show t ≤ q.length - 1 by omega)]
+      length_slice q (show t ≤ q.length - 1 by omega) (show q.length - 1 < q.length by omega)]
     omega
   exact false_of_branch_tail h hcq hSm2 hqe hD hcD hDq hDe hk0 hklt hSm hSmD hSmq hp1a hbranchend
     ht1 hp2r hmax hqnd hq0 hqL hDnd hD0 hDL hDk hsliceT hTl hTlq hv₁Tl hcTl
 
 /-! ### The same statement read from the other end of the branch -/
-
-/-- A branch read backwards is a branch. -/
-theorem IsBranch.reverse {W : Type*} {Hg : SimpleGraph W} {qq : List W}
-    (hq : IsBranch Hg qq) : IsBranch Hg qq.reverse := by
-  refine ⟨isTrackList_reverse hq.1, ?_, ?_⟩
-  · intro v hv
-    exact hq.2.1 v (mem_trackInterior_reverse.mp hv)
-  · intro q' hq' hq'' hsub hmem
-    rw [trackEdges_reverse]
-    refine hq.2.2 q' hq' hq'' ?_ ?_
-    · rwa [trackEdges_reverse] at hsub
-    · intro v hv
-      exact hmem v (List.mem_reverse.mpr hv)
 
 /-- The star--branch context does not care in which direction the branch is read. -/
 private theorem context_reverse (h : StarBranchContext G m J n H K φ N F P p₁ p₂ c q) :
@@ -887,7 +869,7 @@ private theorem false_of_attachments_at_v₂ {V : Type*} {G : SimpleGraph V} {m 
   rcases edges_of_disjoint h (star_disjoint_branch h hcq) z hzP _ hK hadj.symm with
     ⟨rfl, hxN⟩ | ⟨rfl, hxR⟩
   · rw [StarBranchContext.star_eq h c] at hxN
-    have hec : e ∈ incidentEdges H c := (image_mem_iff (φ := φ) he).mp hxN
+    have hec : e ∈ H.incidenceSet c := (image_mem_iff (φ := φ) he).mp hxN
     obtain ⟨x', hx'⟩ := Sym2.mem_iff_exists.mp hec.2
     subst hx'
     have hxq : x' ∈ q := hbranchend x' he hadj.symm
@@ -937,7 +919,7 @@ private theorem false_of_attachments_at_v₁ {V : Type*} {G : SimpleGraph V} {m 
   rcases edges_of_disjoint h (star_disjoint_branch h hcq) z hzP _ hK hadj.symm with
     ⟨rfl, hxN⟩ | ⟨rfl, hxR⟩
   · rw [StarBranchContext.star_eq h c] at hxN
-    have hec : e ∈ incidentEdges H c := (image_mem_iff (φ := φ) he).mp hxN
+    have hec : e ∈ H.incidenceSet c := (image_mem_iff (φ := φ) he).mp hxN
     obtain ⟨x', hx'⟩ := Sym2.mem_iff_exists.mp hec.2
     subst hx'
     have hxq : x' ∈ q := hbranchend x' he hadj.symm

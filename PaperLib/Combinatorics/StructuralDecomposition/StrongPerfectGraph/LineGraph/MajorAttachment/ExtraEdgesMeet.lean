@@ -12,7 +12,6 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Extra edges meet in the even case
@@ -116,7 +115,7 @@ private theorem false_of_antihole_through_edges {V : Type*} {G : SimpleGraph V} 
   have hhole : IsHoleList Gᶜ (Q ++ [z₂, z₁]) :=
     glue_hole hQ hRpath hdisjQ hcross (by simp only [List.length_cons, List.length_nil]; omega)
   have heven := hG.even_of_isHoleList_compl hhole
-  simp only [holeLength, List.length_append, List.length_cons, List.length_nil] at heven
+  simp only [List.length_append, List.length_cons, List.length_nil] at heven
   rw [Nat.even_iff] at heven
   have hple : Even (pathLength Q) := hQeven
   rw [pathLength, Nat.even_iff] at hple
@@ -142,8 +141,8 @@ theorem extraEdges_meet_of_even_antipath
   have hy₁Y : y₁ ∈ Y := (hQY y₁).mp (List.mem_of_mem_head? hQ.head?_eq)
   have hy₂Y : y₂ ∈ Y := (hQY y₂).mp (List.mem_of_mem_getLast? hQ.getLast?_eq)
   -- Both `y₁, y₂` are major, hence outside `K = V(L(H))`, while `z₁, z₂ ∈ K`.
-  have hz₁K : z₁ ∈ K := (φ ⟨h₁, he₁⟩).2
-  have hz₂K : z₂ ∈ K := (φ ⟨h₂, he₂⟩).2
+  have hz₁K : z₁ ∈ K := (φ ⟨h₁, he₁⟩).property
+  have hz₂K : z₂ ∈ K := (φ ⟨h₂, he₂⟩).property
   have hy₁K : y₁ ∉ K := (hYmajor y₁ hy₁Y).1
   have hy₂K : y₂ ∉ K := (hYmajor y₂ hy₂Y).1
   have hz₁ny₁ : z₁ ≠ y₁ := fun h => hy₁K (h ▸ hz₁K)

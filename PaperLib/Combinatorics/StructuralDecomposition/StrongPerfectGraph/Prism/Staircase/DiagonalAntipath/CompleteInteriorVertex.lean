@@ -103,10 +103,10 @@ private theorem odd_length_of_diagonal_antipath
       (Or.inr (Or.inl (Or.inr hbB)))
   have ha₀out : a₀ ∉ q := fun ha =>
     not_mem_staircase_of_mem_diagonal_antipath hq hqint hq₁.1 hqk.1 ha
-      (Or.inl (mem_of_head?_eq_some hban.isPathFrom.head?_eq))
+      (Or.inl (List.mem_of_mem_head? hban.isPathFrom.head?_eq))
   have hb₀out : b₀ ∉ q := fun hbq =>
     not_mem_staircase_of_mem_diagonal_antipath hq hqint hq₁.1 hqk.1 hbq
-      (Or.inl (mem_of_getLast?_eq_some hban.isPathFrom.getLast?_eq))
+      (Or.inl (List.mem_of_mem_getLast? hban.isPathFrom.getLast?_eq))
   have hb₀b : G.Adj b₀ b := hban.isRightStar.complete b hbB
   have hRb : IsPathFrom Gᶜ [b₀, a₀, b] b₀ b := by
     have e1 : Gᶜ.Adj b₀ a₀ := (G.compl_adj b₀ a₀).2 ⟨ha₀b₀ne.symm, fun h => ha₀b₀ h.symm⟩
@@ -156,7 +156,7 @@ private theorem odd_length_of_diagonal_antipath
         · subst z; exact hbout hz)
       hcross (by simp only [List.length_cons, List.length_nil]; omega)
   have hev := hG.compl.even_of_isHoleList hhole
-  simp only [holeLength, List.length_append, List.length_cons, List.length_nil] at hev
+  simp only [List.length_append, List.length_cons, List.length_nil] at hev
   obtain ⟨k, hk⟩ := hev
   exact ⟨k - 2, by omega⟩
 
@@ -245,21 +245,21 @@ private theorem adj_last_of_interior_complete_dropLast
       (Or.inl (interior_subset htint))
   have htb : ¬ G.Adj t b := hban.interior_anticomplete htint (Or.inl (Or.inr hbB))
   have hanti := isHoleList_of_path_add_two_vertices (G := Gᶜ) hq (by rw [pathLength.eq_1]; omega)
-    ((G.compl_adj b q₁).2 ⟨fun he => hbout (he ▸ mem_of_head?_eq_some hq.head?_eq),
+    ((G.compl_adj b q₁).2 ⟨fun he => hbout (he ▸ List.mem_of_mem_head? hq.head?_eq),
       fun h => hq₁b h.symm⟩)
-    ((G.compl_adj t qk).2 ⟨fun he => htout (he ▸ mem_of_getLast?_eq_some hq.getLast?_eq), htqk⟩)
+    ((G.compl_adj t qk).2 ⟨fun he => htout (he ▸ List.mem_of_mem_getLast? hq.getLast?_eq), htqk⟩)
     ((G.compl_adj b t).2 ⟨fun he => hban.notMem t (interior_subset htint)
       (he.symm ▸ Or.inl (Or.inr hbB)), fun h => htb h.symm⟩)
     hbout htout
     (fun hc => ((G.compl_adj b qk).1 hc).2 (hqk.1.2 b (Or.inl hbB)).symm)
-    (fun hc => ((G.compl_adj t q₁).1 hc).2 (htX q₁ ⟨mem_of_head?_eq_some hq.head?_eq, hne⟩))
+    (fun hc => ((G.compl_adj t q₁).1 hc).2 (htX q₁ ⟨List.mem_of_mem_head? hq.head?_eq, hne⟩))
     (fun z hzint hc => ((G.compl_adj b z).1 hc).2
       ((rightDiagonal_of_mem_ne_first hq hqint hqk.1 (interior_subset hzint)
         ((mem_interior_iff_of_pathFrom hq).1 hzint).2.1).2 b (Or.inl hbB)).symm)
     (fun z hzint hc => ((G.compl_adj t z).1 hc).2
       (htX z ⟨interior_subset hzint, ((mem_interior_iff_of_pathFrom hq).1 hzint).2.2⟩))
   have hev := hG.compl.even_of_isHoleList hanti
-  rw [holeLength_cons_cons b t hq.ne_nil] at hev
+  rw [length_cons_cons_eq_pathLength_add_three b t hq.ne_nil] at hev
   obtain ⟨ke, hke⟩ := hev
   obtain ⟨ko, hko⟩ := hqodd
   rw [pathLength.eq_1] at hke

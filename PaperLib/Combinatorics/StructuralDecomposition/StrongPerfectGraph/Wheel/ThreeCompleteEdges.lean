@@ -12,7 +12,6 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.ParityCount
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Three complete rim edges give a wheel
@@ -112,7 +111,7 @@ private theorem edgeComplete_of_cycEdge {G : SimpleGraph V} {Y : Set V} {C : Lis
 and at least three edges of `C` are `Y`-complete, then two of those edges are disjoint and `(C, Y)`
 is a wheel. -/
 theorem isWheel_of_three_yEdges {G : SimpleGraph V} {C : List V} {Y : Set V}
-    (hC : IsHoleList G C) (hlen : 6 ≤ holeLength C)
+    (hC : IsHoleList G C) (hlen : 6 ≤ C.length)
     (hY : Y.Nonempty) (hYanti : AnticonnectedSet G Y) (hCY : ∀ v ∈ C, v ∉ Y)
     (h3 : 3 ≤ yEdgeCount G Y C) :
     IsWheel G C Y := by
@@ -162,7 +161,7 @@ theorem isWheel_of_three_yEdges {G : SimpleGraph V} {C : List V} {Y : Set V}
 /-- If `C` is a hole of length at least six, `Y` is nonempty, anticonnected and disjoint from `C`,
 and `(C, Y)` is not a wheel, then `C` has at most two `Y`-complete edges. -/
 theorem yEdgeCount_le_two_of_not_isWheel {G : SimpleGraph V} {C : List V} {Y : Set V}
-    (hC : IsHoleList G C) (hlen : 6 ≤ holeLength C)
+    (hC : IsHoleList G C) (hlen : 6 ≤ C.length)
     (hY : Y.Nonempty) (hYanti : AnticonnectedSet G Y) (hCY : ∀ v ∈ C, v ∉ Y)
     (hnw : ¬ IsWheel G C Y) :
     yEdgeCount G Y C ≤ 2 := by

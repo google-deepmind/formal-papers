@@ -11,12 +11,12 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Regions.StripConnectivity
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # No complete vertices give a proper 2-join
@@ -52,7 +52,7 @@ private theorem mem_of_walk {V : Type*} {G : SimpleGraph V} {P Q C : Set V}
       intro hx
       refine ih ?_
       have hadj' : G.Adj (x : V) (y : V) := hadj
-      rcases hsub y.2 with hy | hy
+      rcases hsub y.property with hy | hy
       · exact hy
       · exact absurd hadj' (hPQ hx hy)
 
@@ -233,7 +233,7 @@ private theorem exists_link_in_left_side {V : Type*} {H : SimpleGraph V}
     intro x hx
     obtain ⟨a, p, b, hr, hxp⟩ := hstep.exists_rung x hx
     refine ⟨{z : V | z ∈ p}, fun z hz => ?_,
-      connectedSet_vertices_of_isPathList p hr.isPathFrom.isPathList, hxp,
+      connectedSet_setOf_mem_of_isPathList hr.isPathFrom.isPathList, hxp,
       ⟨a, (isPathFrom_ends_mem hr.isPathFrom).1, hr.left_mem⟩,
       ⟨b, (isPathFrom_ends_mem hr.isPathFrom).2, hr.right_mem⟩⟩
     by_cases hza : z = a
@@ -305,7 +305,7 @@ private theorem odd_length_of_right_side_path {V : Type*} {H : SimpleGraph V}
   have hp' : IsPathFrom H p a₀ b₀ := haa.symm ▸ hbb.symm ▸ hp
   have hRp : {v : V | v ∈ R₀} ⊆ {v : V | v ∈ p} := hpX.symm ▸ hRsubX₂
   have hpR : {v : V | v ∈ p} ⊆ {v : V | v ∈ R₀} :=
-    path_subset_of_connected hp' hRp (connectedSet_vertices_of_isPathList R₀ hpath.isPathList)
+    path_subset_of_connected hp' hRp (connectedSet_setOf_mem_of_isPathList hpath.isPathList)
       (isPathFrom_ends_mem hpath).1 (isPathFrom_ends_mem hpath).2
   have hfin : R₀.toFinset = p.toFinset := by
     ext z; simp only [List.mem_toFinset]; exact ⟨fun hz => hRp hz, fun hz => hpR hz⟩
@@ -369,7 +369,7 @@ theorem admitsProper2Join_of_no_complete_vertex
     · exact Or.inl (Or.inr (hvb ▸ hbB₀))
     · exact Or.inr (hintM ((mem_interior_iff_of_pathFrom hpath).2 ⟨hv, hva, hvb⟩))
   have hRcon : ConnectedSet H {v : V | v ∈ R₀} :=
-    connectedSet_vertices_of_isPathList R₀ hpath.isPathList
+    connectedSet_setOf_mem_of_isPathList hpath.isPathList
   obtain ⟨X₂, hX₂, haX₂⟩ := exists_isComponent_mem H Q (Or.inl (Or.inl haA₀))
   have hRsubX₂ : {v : V | v ∈ R₀} ⊆ X₂ := by
     have hc := connectedSet_union hX₂.2.1 hRcon (Or.inl ⟨a₀, haX₂, (isPathFrom_ends_mem hpath).1⟩)

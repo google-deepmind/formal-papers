@@ -11,7 +11,6 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.ParityCount
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ExtremalChoice
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.HoleIndices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
@@ -100,7 +99,7 @@ theorem rim_mem (hn : 0 < C.length) (hD : ∀ t : ℕ, C[(k + t) % C.length]? = 
 theorem rim_congr (hD : ∀ t : ℕ, C[(k + t) % C.length]? = some (D t))
     {a b : ℕ} (h : a % C.length = b % C.length) : D a = D b := by
   have h1 : (k + a) % C.length = (k + b) % C.length := by
-    have := add_mod_congr (n := C.length) h k
+    have := Nat.add_mod_eq_add_mod_right (d := C.length) k h
     rw [Nat.add_comm a k, Nat.add_comm b k] at this
     exact this
   have hx := hD a
@@ -181,7 +180,7 @@ theorem rimArc_getElem_eq (hn : 0 < C.length)
     rimArc_getElem hn k a b t ht
   have h2 : C[(k + (a + t)) % C.length]'(Nat.mod_lt _ hn) = D (a + t) :=
     rim_eq_getElem hn hD (a + t)
-  exact h1.trans ((getElem_congr_idx C _ _ (by congr 1; omega)).trans h2)
+  exact h1.trans ((getElem_eq_of_index_eq C (by congr 1; omega) _ _).trans h2)
 
 /-- A vertex lies on the arc from `a` to `b` exactly when it is `D t` for some `t` with `a ≤ t ≤ b`.
 -/
@@ -415,7 +414,7 @@ theorem even_of_rimArcHole (hBerge : IsBerge G) (hC : IsHoleList G C) (hn : 0 < 
     Even L := by
   have hH := rimArcHole_isHoleList hC hn hD hnn hL1 hL2 hvC hvD
   have := hBerge.even_of_isHoleList hH
-  rw [holeLength, rimArcHole_length (v := v) (show L + 1 ≤ C.length by omega)] at this
+  rw [rimArcHole_length (v := v) (show L + 1 ≤ C.length by omega)] at this
   obtain ⟨r, hr⟩ := this
   exact ⟨r - 1, by omega⟩
 
@@ -532,7 +531,7 @@ theorem odd_arcCount [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
   have hxe : C[k % C.length]'hi = x := getElem_eq_of_getElem? hi hx
   have hye : C[(k + L) % C.length]'hj = y := getElem_eq_of_getElem? hj hy
   have hij : k % C.length ≠ (k + L) % C.length := fun h =>
-    hopp.ne (hxe.symm.trans ((getElem_congr_idx C hi hj h).trans hye))
+    hopp.ne (hxe.symm.trans ((getElem_eq_of_index_eq C h hi hj).trans hye))
   have hsw := sameWheelParity_iff (Y := Y) hC heven hi hj hij
   rw [hxe, hye] at hsw
   have hne : ¬ (cycCount G Y C (k % C.length) % 2
@@ -696,7 +695,7 @@ theorem exists_far_complete_vertex {G : SimpleGraph V} (hBerge : IsBerge G)
   classical
   have hneven : Even n := by
     have := hBerge.even_of_isHoleList hC
-    rw [holeLength, hnn] at this
+    rw [hnn] at this
     exact this
   have hsL' : s + 1 < L := by
     rcases hLeven with ⟨r, hr⟩; rcases hseven with ⟨r', hr'⟩; omega

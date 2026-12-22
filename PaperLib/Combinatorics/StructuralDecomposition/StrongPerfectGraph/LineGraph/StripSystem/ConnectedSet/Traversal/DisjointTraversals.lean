@@ -117,7 +117,7 @@ theorem cover_of_hub_neighbourhoods [Finite U] {J : SimpleGraph U} (hJ : IsKConn
   have hclosed : ∀ x ∈ D, ∀ y : ↥T, (J.induce T).Adj x y → y ∈ D := by
     intro x hx y hxy
     have hadj : J.Adj (x : U) (y : U) := hxy
-    have hyT : (y : U) ∉ ({a, b} : Set U) := y.2
+    have hyT : (y : U) ∉ ({a, b} : Set U) := y.property
     rcases hx with hx | hx
     · rw [hx] at hadj
       rcases hNi _ hadj with h | h | h

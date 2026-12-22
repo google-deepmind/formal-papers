@@ -19,7 +19,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.S
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.VertexOntoTriangle
 import Mathlib.Data.Fintype.Perm
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Attachments of a single vertex to a prism
@@ -61,7 +60,7 @@ theorem FormPrism.index_eq_of_a_mem {G : SimpleGraph V} {a b : Fin 3 → V} {R :
   have hthird : ∀ i k : Fin 3, i ≠ k → ∃ m : Fin 3, m ≠ i ∧ m ≠ k := by decide
   by_contra hne
   obtain ⟨m, hmi, hmk⟩ := hthird i k (fun hc => hne hc.symm)
-  have hmemA : ∀ j : Fin 3, a j ∈ R j := fun j => mem_of_head?_eq_some (hp j).2.1
+  have hmemA : ∀ j : Fin 3, a j ∈ R j := fun j => List.mem_of_mem_head? (hp j).2.1
   have h1 := (hedge i m (Ne.symm hmi) (a k) hk (a m) (hmemA m)).mp (hA k m (Ne.symm hmk))
   rcases h1 with ⟨h1, -⟩ | ⟨h1, -⟩
   · have h2 := hA k i hne
@@ -76,7 +75,7 @@ theorem FormPrism.index_eq_of_b_mem {G : SimpleGraph V} {a b : Fin 3 → V} {R :
   have hthird : ∀ i k : Fin 3, i ≠ k → ∃ m : Fin 3, m ≠ i ∧ m ≠ k := by decide
   by_contra hne
   obtain ⟨m, hmi, hmk⟩ := hthird i k (fun hc => hne hc.symm)
-  have hmemB : ∀ j : Fin 3, b j ∈ R j := fun j => mem_of_getLast?_eq_some (hp j).2.2
+  have hmemB : ∀ j : Fin 3, b j ∈ R j := fun j => List.mem_of_mem_getLast? (hp j).2.2
   have h1 := (hedge i m (Ne.symm hmi) (b k) hk (b m) (hmemB m)).mp (hB k m (Ne.symm hmk))
   rcases h1 with ⟨h1, -⟩ | ⟨h1, -⟩
   · exact hAB i k h1.symm
@@ -160,20 +159,6 @@ theorem mem_take_succ_iff_exists_getElem {p : List V} {k : ℕ} {y : V} :
   · rintro ⟨t, ht, htk, rfl⟩
     have hlt : t < (p.take (k + 1)).length := by rw [List.length_take]; omega
     have he : (p.take (k + 1))[t]'hlt = p[t]'ht := List.getElem_take ..
-    rw [← he]
-    exact List.getElem_mem _
-
-/-- A vertex lies in `p.take k` exactly when it is `p[t]` for some `t < k`. -/
-theorem mem_take_iff_exists_getElem {p : List V} {k : ℕ} {y : V} :
-    y ∈ p.take k ↔ ∃ (t : ℕ) (ht : t < p.length), t < k ∧ p[t]'ht = y := by
-  constructor
-  · intro hy
-    obtain ⟨t, ht, hty⟩ := List.getElem_of_mem hy
-    rw [List.length_take] at ht
-    exact ⟨t, by omega, by omega, by rw [← hty]; exact (List.getElem_take ..).symm⟩
-  · rintro ⟨t, ht, htk, rfl⟩
-    have hlt : t < (p.take k).length := by rw [List.length_take]; omega
-    have he : (p.take k)[t]'hlt = p[t]'ht := List.getElem_take ..
     rw [← he]
     exact List.getElem_mem _
 
@@ -355,9 +340,6 @@ theorem vertexCanBeLinkedOntoTriangle_of_paths {G : SimpleGraph V} {v a₁ a₂ 
 
 /-! ### Small combinatorial facts about `Fin 3` -/
 
-/-- Every element of `Fin 3` is `0`, `1` or `2`. -/
-theorem fin_three_cases : ∀ k : Fin 3, k = 0 ∨ k = 1 ∨ k = 2 := by decide
-
 private theorem fin3_third : ∀ i j : Fin 3, i ≠ j → ∃ m : Fin 3, m ≠ i ∧ m ≠ j := by decide
 
 private theorem fin3_cover : ∀ i j m p : Fin 3, i ≠ j → m ≠ i → m ≠ j →
@@ -453,7 +435,7 @@ private theorem drop_append_reverse_path_and_nbr {G : SimpleGraph V} {a b : Fin 
     rw [hnil, List.nil_append]
     refine ⟨(isPathFrom_reverse (hp 2)).1, (isPathFrom_reverse (hp 2)).2.2, ⟨b 2, ?_, ?_⟩⟩
     · rw [List.mem_reverse]
-      exact mem_of_getLast?_eq_some (hp 2).2.2
+      exact List.mem_of_mem_getLast? (hp 2).2.2
     · rw [hb0]
       exact hBtri 0 2 (by decide)
 
@@ -465,7 +447,7 @@ private theorem not_adj_a_of_pos_on_path0 {G : SimpleGraph V} {a b : Fin 3 → V
   obtain ⟨⟨-, hnd0, -⟩, hhead0?, -⟩ := hp 0
   have hfirst0 : (R 0)[0]'(by omega) = a 0 := getElem_zero_of_head? hhead0? (by omega)
   intro i hi hadj
-  have hai : a i ∈ R i := mem_of_head?_eq_some (hp i).2.1
+  have hai : a i ∈ R i := List.mem_of_mem_head? (hp i).2.1
   rcases (hedge 0 i (Ne.symm hi) _ (List.getElem_mem hk0) (a i) hai).mp hadj with hh | hh
   · have h0 : (R 0)[j0 + 1]'hk0 = (R 0)[0]'(by omega) := by rw [hh.1, hfirst0]
     have := hnd0.getElem_inj_iff.mp h0
@@ -539,10 +521,10 @@ private theorem link_nonadjacent {G : SimpleGraph V} (hG : IsBerge G)
     (Or.inr hP3.2.2)
     (hAtri 0 1 (by decide)) (hAtri 0 2 (by decide)) (hAtri 1 2 (by decide))
     c12 c13 c23
-    ⟨(R 0)[k0]'hk0, mem_of_getLast?_eq_some (isPathFrom_take_succ (hp 0) hk0).2.2, hc0⟩
-    ⟨(R 1)[k1]'hk1, mem_of_getLast?_eq_some (isPathFrom_take_succ (hp 1) hk1).2.2, hc1⟩
+    ⟨(R 0)[k0]'hk0, List.mem_of_mem_getLast? (isPathFrom_take_succ (hp 0) hk0).2.2, hc0⟩
+    ⟨(R 1)[k1]'hk1, List.mem_of_mem_getLast? (isPathFrom_take_succ (hp 1) hk1).2.2, hc1⟩
     ⟨(R 0)[k0']'hk0', (hmemP3 _).mpr
-      (Or.inl (mem_of_head?_eq_some (isPathFrom_drop (hp 0) hk0').2.1)), hd0⟩
+      (Or.inl (List.mem_of_mem_head? (isPathFrom_drop (hp 0) hk0').2.1)), hd0⟩
   rcases adj_two_of_linked_onto_triangle G hG v (a 0) (a 1) (a 2) hlink with h | h | h
   exacts [hA1 0 1 (by decide) h, hA1 0 2 (by decide) h, hA1 1 2 (by decide) h]
 
@@ -689,7 +671,7 @@ private theorem link_equal {G : SimpleGraph V} (hG : IsBerge G)
     (Or.inl (isPathFrom_take_succ (hp 0) hj0).2.1) (Or.inr hP2.2.2) (Or.inr hP3e)
     (hAtri 0 1 (by decide)) (hAtri 0 2 (by decide)) (hAtri 1 2 (by decide))
     c12 c13 c23
-    ⟨(R 0)[j0]'hj0, mem_of_getLast?_eq_some (isPathFrom_take_succ (hp 0) hj0).2.2,
+    ⟨(R 0)[j0]'hj0, List.mem_of_mem_getLast? (isPathFrom_take_succ (hp 0) hj0).2.2,
       (path_adj_succ (hp 0).1 hk0).symm⟩
     ⟨v, (hmemP2 v).mpr (Or.inl rfl), hc0.symm⟩
     hP3n
@@ -785,7 +767,7 @@ theorem prismPathOutcome_of_neighbours_on_all_paths {G : SimpleGraph V} (hG : Is
     have hlink := link_onto_A hprism v (fun i => (R i).take (k i + 1))
       (fun i => isPathList_take (hp i).1 (by omega)) (fun i y hy => hCsub i y hy)
       (fun i => Or.inl (hCpath i).2.1) hb
-      (fun i => ⟨(R i)[k i]'(hk i), mem_of_getLast?_eq_some (hCpath i).2.2, hCadj i⟩)
+      (fun i => ⟨(R i)[k i]'(hk i), List.mem_of_mem_getLast? (hCpath i).2.2, hCadj i⟩)
     rcases adj_two_of_linked_onto_triangle G hG v (a 0) (a 1) (a 2) hlink with h | h | h
     exacts [hA1 0 1 (by decide) h, hA1 0 2 (by decide) h, hA1 1 2 (by decide) h]
   obtain ⟨i, j, hij, hbi, hbj⟩ := htwo
@@ -809,7 +791,7 @@ theorem prismPathOutcome_of_neighbours_on_all_paths {G : SimpleGraph V} (hG : Is
       · by_contra hne
         exact hcon ⟨x, hxt, hxadj.symm, hne⟩
     rw [hxb]
-    rcases fin_three_cases t with rfl | rfl | rfl <;>
+    rcases fin3_cases t with rfl | rfl | rfl <;>
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff, true_or, or_true]
   obtain ⟨σ, hσ0, hσ1, hσ2⟩ := perm_of_three i j m hij (Ne.symm hmi) (Ne.symm hmj)
   refine ⟨fun t => b (σ t), fun t => a (σ t), fun t => R (σ t), σ, rfl,

@@ -129,7 +129,7 @@ private theorem minimal_config_first_unique [Finite V]
     (hmin : ∀ d : EvenEdgePathData G X Y z, d.p.length < c.p.length → False) :
     ∀ w ∈ c.p, (VertexComplete G w X ↔ w = c.p₁) := by
   have ⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
-  have hpₙmem : c.pₙ ∈ c.p := mem_of_getLast?_eq_some c.hp.2.2
+  have hpₙmem : c.pₙ ∈ c.p := List.mem_of_mem_getLast? c.hp.2.2
   have hzX : VertexComplete G z X := fun x hx => hzXYcomp x (Or.inl hx)
   have hpₙX : ¬ VertexComplete G c.pₙ X := fun hcomplete =>
     Nat.not_odd_iff_even.mpr c.heven
@@ -217,7 +217,7 @@ private theorem singleton_first_side_absurd [Finite V]
     · exact d.houtY y hyp hy
   have hzY : VertexComplete G z Y := fun y hy => hzXYcomp y (Or.inr hy)
   have hpₙY : VertexComplete G d.pₙ Y :=
-    (d.hYuniq d.pₙ (mem_of_getLast?_eq_some d.hp.2.2)).mpr rfl
+    (d.hYuniq d.pₙ (List.mem_of_mem_getLast? d.hp.2.2)).mpr rfl
   rcases complete_edge_or_short_of_odd_path G hG.1.1 (z :: a :: d.p) z d.pₙ hbig hbigodd
       Y hbigY hYa hzY hpₙY with ⟨u, hu, w, hw, hE⟩ | hshort
   · have complete_vertex : ∀ q ∈ z :: a :: d.p, VertexComplete G q Y → q = z ∨ q = d.pₙ := by
@@ -230,8 +230,8 @@ private theorem singleton_first_side_absurd [Finite V]
     rcases complete_vertex u hu hE.2.1 with rfl | rfl <;>
       rcases complete_vertex w hw hE.2.2 with rfl | rfl
     · exact G.irrefl hE.1
-    · exact d.hzanti d.pₙ (mem_of_getLast?_eq_some d.hp.2.2) hE.1
-    · exact d.hzanti d.pₙ (mem_of_getLast?_eq_some d.hp.2.2) hE.1.symm
+    · exact d.hzanti d.pₙ (List.mem_of_mem_getLast? d.hp.2.2) hE.1
+    · exact d.hzanti d.pₙ (List.mem_of_mem_getLast? d.hp.2.2) hE.1.symm
     · exact G.irrefl hE.1
   · omega
 

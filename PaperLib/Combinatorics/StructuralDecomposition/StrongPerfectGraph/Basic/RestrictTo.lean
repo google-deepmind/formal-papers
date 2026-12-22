@@ -211,7 +211,7 @@ theorem anticonnectedSet_restrictTo (hXW : X ⊆ W) :
     AnticonnectedSet (restrictTo G W) X ↔ AnticonnectedSet G X := by
   have hEq : ((restrictTo G W)ᶜ).induce X = (Gᶜ).induce X := by
     ext a b
-    exact compl_adj_of_mem (G := G) (W := W) (hXW a.2) (hXW b.2)
+    exact compl_adj_of_mem (G := G) (W := W) (hXW a.property) (hXW b.property)
   simp only [AnticonnectedSet, ConnectedSet, hEq]
 
 /-- `X`-completeness transfers for vertices of `W`. -/

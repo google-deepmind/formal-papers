@@ -9,11 +9,10 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.RungEnds
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # An edge outside a branch meets it only at an end
@@ -53,14 +52,14 @@ theorem external_edge_meets_branch_only_at_ends
   by_contra hends
   simp only [not_or] at hends
   obtain ⟨⟨-, hnd, hadj⟩, hhd, hlt⟩ := hfrom
-  have hwint : w ∈ trackInterior B := by
+  have hwint : w ∈ interior B := by
     by_contra hnint
     rcases mem_ends_of_mem hhd hlt hwB hnint with h | h
     · exact hends.1 h
     · exact hends.2 h
   apply hbranch.2.1 w hwint
   obtain ⟨j, hj, hjw⟩ :=
-    (mem_trackInterior_iff B w).mp hwint
+    (mem_interior_iff_exists_getElem_succ B w).mp hwint
   let d₁ : Sym2 W := s(B[j]'(by omega), B[j + 1]'(by omega))
   let d₂ : Sym2 W := s(B[j + 1]'(by omega), B[j + 2]'(by omega))
   have hd₁B : d₁ ∈ trackEdges B := ⟨j, by omega, rfl⟩
@@ -86,7 +85,7 @@ theorem external_edge_meets_branch_only_at_ends
       omega
   have hd₁f : d₁ ≠ f := fun h => hfout (h ▸ hd₁B)
   have hd₂f : d₂ ≠ f := fun h => hfout (h ▸ hd₂B)
-  have hsub : ({d₁, d₂, f} : Set (Sym2 W)) ⊆ incidentEdges H w := by
+  have hsub : ({d₁, d₂, f} : Set (Sym2 W)) ⊆ H.incidenceSet w := by
     intro d hd
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hd
     rcases hd with rfl | rfl | rfl
@@ -96,7 +95,7 @@ theorem external_edge_meets_branch_only_at_ends
   have hcard : ({d₁, d₂, f} : Set (Sym2 W)).ncard = 3 :=
     Set.ncard_eq_three.mpr ⟨d₁, d₂, f, hd₁d₂, hd₁f, hd₂f, rfl⟩
   have hle := Set.ncard_le_ncard hsub (Set.toFinite _)
-  rw [hcard, incidentEdges_ncard] at hle
+  rw [hcard, incidenceSet_ncard] at hle
   exact mem_branchVertices_iff.mpr hle
 
 end PaperLib.PerfectGraph

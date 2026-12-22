@@ -9,13 +9,13 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.MinimumImperfect.NoDominatedPair
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.MinimumImperfect.SmallerPerfect
 import Mathlib.Basic.Finite.Sum
 import Mathlib.Logic.Equiv.PartialEquiv
 import Mathlib.Tactic.Lemma
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The outer gadget is perfect
@@ -102,7 +102,7 @@ private theorem not_both_inr_of_domination {V : Type*} [Finite V]
   have hzq' : (H.induce X).Adj q z := by simpa only [SimpleGraph.mem_neighborSet] using hzq
   refine ⟨?_, ?_⟩
   · simp only [SimpleGraph.mem_neighborSet, SimpleGraph.induce_adj]
-    exact hdom z.1 hzq'
+    exact hdom z.val hzq'
   · simp only [Set.mem_singleton_iff]
     rintro rfl
     exact (H.induce X).irrefl hzq'
@@ -112,8 +112,8 @@ private noncomputable def outerEmbed {V : Type*} {A B : Set V}
     (H : SimpleGraph (↥((A ∪ B)ᶜ) ⊕ Fin 4)) (X : Set (↥((A ∪ B)ᶜ) ⊕ Fin 4))
     (a₀ bplus bminus : V) (x : X) : V :=
   open Classical in
-  match x.1 with
-  | Sum.inl c => c.1
+  match x.val with
+  | Sum.inl c => c.val
   | Sum.inr i =>
       if i = 0 ∨ i = 1 then a₀
       else if (Sum.inr (0 : Fin 4) ∈ X ∧ H.Adj (Sum.inr (0 : Fin 4)) (Sum.inr i)) ∨
@@ -137,16 +137,16 @@ private lemma outerEmbed_injective {V : Type*} {A B : Set V}
   · exact Subtype.ext (congrArg Sum.inl (Subtype.ext hfd))
   · simp only [outerEmbed] at hfd
     split at hfd
-    · exact False.elim (c.2 (Or.inl (by simpa [hfd] using ha₀A)))
+    · exact False.elim (c.property (Or.inl (by simpa [hfd] using ha₀A)))
     · split at hfd
-      · exact False.elim (c.2 (Or.inr (by simpa [hfd] using hbplusB)))
-      · exact False.elim (c.2 (Or.inr (by simpa [hfd] using hbminusB)))
+      · exact False.elim (c.property (Or.inr (by simpa [hfd] using hbplusB)))
+      · exact False.elim (c.property (Or.inr (by simpa [hfd] using hbminusB)))
   · simp only [outerEmbed] at hfd
     split at hfd
-    · exact False.elim (d.2 (Or.inl (by simpa [hfd.symm] using ha₀A)))
+    · exact False.elim (d.property (Or.inl (by simpa [hfd.symm] using ha₀A)))
     · split at hfd
-      · exact False.elim (d.2 (Or.inr (by simpa [hfd.symm] using hbplusB)))
-      · exact False.elim (d.2 (Or.inr (by simpa [hfd.symm] using hbminusB)))
+      · exact False.elim (d.property (Or.inr (by simpa [hfd.symm] using hbplusB)))
+      · exact False.elim (d.property (Or.inr (by simpa [hfd.symm] using hbminusB)))
   · have hij : i = j := by
       rcases htag i with hi | hi <;> rcases htag j with hj | hj
       · rcases hi with rfl | rfl <;> rcases hj with rfl | rfl
@@ -221,21 +221,21 @@ private lemma outerEmbed_adj_iff {V : Type*} {G : SimpleGraph V} {A B : Set V}
     {H : SimpleGraph (↥((A ∪ B)ᶜ) ⊕ Fin 4)}
     (hH : ∀ x y, H.Adj x y ↔
       match x, y with
-      | Sum.inl c, Sum.inl d => G.Adj c.1 d.1
+      | Sum.inl c, Sum.inl d => G.Adj c.val d.val
       | Sum.inl c, Sum.inr i =>
-          (((i = 0 ∨ i = 1) ∧ VertexComplete G c.1 A) ∨
-            ((i = 2 ∨ i = 3) ∧ VertexComplete G c.1 B))
+          (((i = 0 ∨ i = 1) ∧ VertexComplete G c.val A) ∨
+            ((i = 2 ∨ i = 3) ∧ VertexComplete G c.val B))
       | Sum.inr i, Sum.inl c =>
-          (((i = 0 ∨ i = 1) ∧ VertexComplete G c.1 A) ∨
-            ((i = 2 ∨ i = 3) ∧ VertexComplete G c.1 B))
+          (((i = 0 ∨ i = 1) ∧ VertexComplete G c.val A) ∨
+            ((i = 2 ∨ i = 3) ∧ VertexComplete G c.val B))
       | Sum.inr i, Sum.inr j =>
           (i = 0 ∧ j = 3) ∨ (i = 3 ∧ j = 0) ∨
           (i = 3 ∧ j = 1) ∨ (i = 1 ∧ j = 3) ∨
           (i = 1 ∧ j = 2) ∨ (i = 2 ∧ j = 1))
     {a₀ bplus bminus : V} (ha₀A : a₀ ∈ A) (hbplusB : bplus ∈ B) (hbminusB : bminus ∈ B)
     (ha₀bplus : G.Adj a₀ bplus) (ha₀bminus : ¬ G.Adj a₀ bminus)
-    (hadjA : ∀ (c : ↥((A ∪ B)ᶜ)) (a : V), a ∈ A → (G.Adj c.1 a ↔ VertexComplete G c.1 A))
-    (hadjB : ∀ (c : ↥((A ∪ B)ᶜ)) (b : V), b ∈ B → (G.Adj c.1 b ↔ VertexComplete G c.1 B))
+    (hadjA : ∀ (c : ↥((A ∪ B)ᶜ)) (a : V), a ∈ A → (G.Adj c.val a ↔ VertexComplete G c.val A))
+    (hadjB : ∀ (c : ↥((A ∪ B)ᶜ)) (b : V), b ∈ B → (G.Adj c.val b ↔ VertexComplete G c.val B))
     {X : Set (↥((A ∪ B)ᶜ) ⊕ Fin 4)}
     (hnot01 : ¬ (Sum.inr (0 : Fin 4) ∈ X ∧ Sum.inr (1 : Fin 4) ∈ X))
     (hnot23 : ¬ (Sum.inr (2 : Fin 4) ∈ X ∧ Sum.inr (3 : Fin 4) ∈ X)) :
@@ -245,7 +245,7 @@ private lemma outerEmbed_adj_iff {V : Type*} {G : SimpleGraph V} {A B : Set V}
   have htag (i : Fin 4) : (i = 0 ∨ i = 1) ∨ (i = 2 ∨ i = 3) := by fin_cases i <;> simp
   have h_inl_inr (c : ↥((A ∪ B)ᶜ)) (j : Fin 4) (hjX : Sum.inr j ∈ X) :
       H.Adj (Sum.inl c) (Sum.inr j) ↔
-        G.Adj c.1 (outerEmbed H X a₀ bplus bminus ⟨Sum.inr j, hjX⟩) := by
+        G.Adj c.val (outerEmbed H X a₀ bplus bminus ⟨Sum.inr j, hjX⟩) := by
     rw [hH]
     fin_cases j
     · simpa [outerEmbed] using (hadjA c a₀ ha₀A).symm
@@ -288,13 +288,13 @@ private theorem exists_proper_iso_outer_of_not_both {V : Type*}
     {H : SimpleGraph (↥((A ∪ B)ᶜ) ⊕ Fin 4)}
     (hH : ∀ x y, H.Adj x y ↔
       match x, y with
-      | Sum.inl c, Sum.inl d => G.Adj c.1 d.1
+      | Sum.inl c, Sum.inl d => G.Adj c.val d.val
       | Sum.inl c, Sum.inr i =>
-          (((i = 0 ∨ i = 1) ∧ VertexComplete G c.1 A) ∨
-            ((i = 2 ∨ i = 3) ∧ VertexComplete G c.1 B))
+          (((i = 0 ∨ i = 1) ∧ VertexComplete G c.val A) ∨
+            ((i = 2 ∨ i = 3) ∧ VertexComplete G c.val B))
       | Sum.inr i, Sum.inl c =>
-          (((i = 0 ∨ i = 1) ∧ VertexComplete G c.1 A) ∨
-            ((i = 2 ∨ i = 3) ∧ VertexComplete G c.1 B))
+          (((i = 0 ∨ i = 1) ∧ VertexComplete G c.val A) ∨
+            ((i = 2 ∨ i = 3) ∧ VertexComplete G c.val B))
       | Sum.inr i, Sum.inr j =>
           (i = 0 ∧ j = 3) ∨ (i = 3 ∧ j = 0) ∨
           (i = 3 ∧ j = 1) ∨ (i = 1 ∧ j = 3) ∨
@@ -303,8 +303,8 @@ private theorem exists_proper_iso_outer_of_not_both {V : Type*}
     (ha₀A : a₀ ∈ A) (ha₁A : a₁ ∈ A) (hbplusB : bplus ∈ B) (hbminusB : bminus ∈ B)
     (ha₀bplus : G.Adj a₀ bplus) (ha₀bminus : ¬ G.Adj a₀ bminus)
     (ha₀a₁ : a₀ ≠ a₁) (ha₀_ne_bplus : a₀ ≠ bplus) (ha₀_ne_bminus : a₀ ≠ bminus)
-    (hadjA : ∀ (c : ↥((A ∪ B)ᶜ)) (a : V), a ∈ A → (G.Adj c.1 a ↔ VertexComplete G c.1 A))
-    (hadjB : ∀ (c : ↥((A ∪ B)ᶜ)) (b : V), b ∈ B → (G.Adj c.1 b ↔ VertexComplete G c.1 B))
+    (hadjA : ∀ (c : ↥((A ∪ B)ᶜ)) (a : V), a ∈ A → (G.Adj c.val a ↔ VertexComplete G c.val A))
+    (hadjB : ∀ (c : ↥((A ∪ B)ᶜ)) (b : V), b ∈ B → (G.Adj c.val b ↔ VertexComplete G c.val B))
     {X : Set (↥((A ∪ B)ᶜ) ⊕ Fin 4)}
     (hnot01 : ¬ (Sum.inr (0 : Fin 4) ∈ X ∧ Sum.inr (1 : Fin 4) ∈ X))
     (hnot23 : ¬ (Sum.inr (2 : Fin 4) ∈ X ∧ Sum.inr (3 : Fin 4) ∈ X)) :
@@ -321,8 +321,8 @@ private theorem exists_proper_iso_outer_of_not_both {V : Type*}
     { Equiv.ofBijective F hFbij with map_rel_iff' := fun {x y} => (hf_adj x y).symm }
   have ha₁range : a₁ ∉ Set.range f := by
     rintro ⟨⟨(c | i), _⟩, hi⟩
-    · have hc : c.1 = a₁ := by simpa only [f, outerEmbed] using hi
-      exact c.2 (Or.inl (hc ▸ ha₁A))
+    · have hc : c.val = a₁ := by simpa only [f, outerEmbed] using hi
+      exact c.property (Or.inl (hc ▸ ha₁A))
     · simp only [f, outerEmbed] at hi
       split at hi
       · exact ha₀a₁ hi
@@ -341,13 +341,13 @@ theorem isPerfect_outerGadget
     (H : SimpleGraph (↥((A ∪ B)ᶜ) ⊕ Fin 4))
     (hH : ∀ x y, H.Adj x y ↔
       match x, y with
-      | Sum.inl c, Sum.inl d => G.Adj c.1 d.1
+      | Sum.inl c, Sum.inl d => G.Adj c.val d.val
       | Sum.inl c, Sum.inr i =>
-          (((i = 0 ∨ i = 1) ∧ VertexComplete G c.1 A) ∨
-            ((i = 2 ∨ i = 3) ∧ VertexComplete G c.1 B))
+          (((i = 0 ∨ i = 1) ∧ VertexComplete G c.val A) ∨
+            ((i = 2 ∨ i = 3) ∧ VertexComplete G c.val B))
       | Sum.inr i, Sum.inl c =>
-          (((i = 0 ∨ i = 1) ∧ VertexComplete G c.1 A) ∨
-            ((i = 2 ∨ i = 3) ∧ VertexComplete G c.1 B))
+          (((i = 0 ∨ i = 1) ∧ VertexComplete G c.val A) ∨
+            ((i = 2 ∨ i = 3) ∧ VertexComplete G c.val B))
       | Sum.inr i, Sum.inr j =>
           (i = 0 ∧ j = 3) ∨ (i = 3 ∧ j = 0) ∨
           (i = 3 ∧ j = 1) ∨ (i = 1 ∧ j = 3) ∨
@@ -359,21 +359,21 @@ theorem isPerfect_outerGadget
     exists_homogeneousPair_witnesses hAB
   obtain ⟨hABdisj, -, -, hAcover, hBcover, -⟩ := hAB
   have hadjA (c : ↥((A ∪ B)ᶜ)) (a : V) (ha : a ∈ A) :
-      G.Adj c.1 a ↔ VertexComplete G c.1 A := by
+      G.Adj c.val a ↔ VertexComplete G c.val A := by
     constructor
     · intro hca
-      have hm : c.1 ∈ {v : V | VertexComplete G v A} ∪
-          {v : V | v ∉ A ∧ VertexAnticomplete G v A} := by rw [hAcover]; exact c.2
+      have hm : c.val ∈ {v : V | VertexComplete G v A} ∪
+          {v : V | v ∉ A ∧ VertexAnticomplete G v A} := by rw [hAcover]; exact c.property
       rcases hm with hc | ⟨-, hc⟩
       · exact hc
       · exact False.elim (hc a ha hca)
     · exact fun hc => hc a ha
   have hadjB (c : ↥((A ∪ B)ᶜ)) (b : V) (hb : b ∈ B) :
-      G.Adj c.1 b ↔ VertexComplete G c.1 B := by
+      G.Adj c.val b ↔ VertexComplete G c.val B := by
     constructor
     · intro hcb
-      have hm : c.1 ∈ {v : V | VertexComplete G v B} ∪
-          {v : V | v ∉ B ∧ VertexAnticomplete G v B} := by rw [hBcover]; exact c.2
+      have hm : c.val ∈ {v : V | VertexComplete G v B} ∪
+          {v : V | v ∉ B ∧ VertexAnticomplete G v B} := by rw [hBcover]; exact c.property
       rcases hm with hc | ⟨-, hc⟩
       · exact hc
       · exact False.elim (hc b hb hcb)
@@ -388,12 +388,12 @@ theorem isPerfect_outerGadget
       have hXproper : ∀ Y : Set X, Y ≠ Set.univ → ((H.induce X).induce Y).IsPerfect := by
         intro Y hY
         let Z : Set (↥((A ∪ B)ᶜ) ⊕ Fin 4) := Subtype.val '' Y
-        have hZX : Z ⊆ X := by rintro z ⟨y, -, rfl⟩; exact y.2
+        have hZX : Z ⊆ X := by rintro z ⟨y, -, rfl⟩; exact y.property
         have hZXstrict : Z ⊂ X := by
           refine ⟨hZX, fun hXZ => hY ?_⟩
           ext y
           simp only [Set.mem_univ, iff_true]
-          rcases hXZ y.2 with ⟨z, hzY, hz⟩
+          rcases hXZ y.property with ⟨z, hzY, hz⟩
           simpa [Subtype.ext hz] using hzY
         have hZcard : Nat.card Z < n := by
           rw [← hXcard]

@@ -49,7 +49,7 @@ variable {V W : Type*}
 
 /-- The vertices of `H` that survive the deletion of the branch `q`: everything except the
 internal vertices of `q`. -/
-@[expose, reducible] def resVerts (q : List W) : Type _ := {w : W // w ∉ trackInterior q}
+@[expose, reducible] def resVerts (q : List W) : Type _ := {w : W // w ∉ interior q}
 
 /-- `H` with the branch `q` removed: the internal vertices of `q` are gone, and so are the
 edges of `q`. -/
@@ -70,13 +70,13 @@ open Classical in
 /-- A map from all vertices of `H` to the kept vertices. It is the identity off the interior of `q`
 and sends the interior vertices of `q` to the fixed kept vertex `b`, so that it is a total function.
 -/
-noncomputable def resEmb (q : List W) (b : W) (hb : b ∉ trackInterior q) (w : W) :
+noncomputable def resEmb (q : List W) (b : W) (hb : b ∉ interior q) (w : W) :
     resVerts q :=
-  if h : w ∉ trackInterior q then ⟨w, h⟩ else ⟨b, hb⟩
+  if h : w ∉ interior q then ⟨w, h⟩ else ⟨b, hb⟩
 
 /-- On a vertex outside the interior of `q`, the map `resEmb` is the identity. -/
-theorem resEmb_of_notMem (q : List W) (b : W) (hb : b ∉ trackInterior q) {w : W}
-    (hw : w ∉ trackInterior q) : resEmb q b hb w = ⟨w, hw⟩ := by
+theorem resEmb_of_notMem (q : List W) (b : W) (hb : b ∉ interior q) {w : W}
+    (hw : w ∉ interior q) : resEmb q b hb w = ⟨w, hw⟩ := by
   classical
   exact dite_eq_left hw
 
@@ -95,7 +95,7 @@ private theorem sym2_val_injective (q : List W) :
 /-- An edge of `H` all of whose ends survive the deletion comes from an edge of the residual
 vertex type. -/
 theorem exists_sym2_lift {q : List W} (e : Sym2 W)
-    (h : ∀ w ∈ e, w ∉ trackInterior q) :
+    (h : ∀ w ∈ e, w ∉ interior q) :
     ∃ f : Sym2 (resVerts q), Sym2.map Subtype.val f = e := by
   induction e using Sym2.ind with
   | _ x y =>
@@ -118,7 +118,7 @@ variable (G : SimpleGraph V) (H : SimpleGraph W) (K : Set V)
 theorem resLabel_mem {f : Sym2 (resVerts q)} (hf : f ∈ (resGraph H q).edgeSet) :
     (↑(φ ⟨Sym2.map Subtype.val f, ((mem_resGraph_edgeSet f).mp hf).1⟩) : V)
       ∈ K \ rungSet G H K φ q := by
-  refine ⟨(φ ⟨Sym2.map Subtype.val f, ((mem_resGraph_edgeSet f).mp hf).1⟩).2, ?_⟩
+  refine ⟨(φ ⟨Sym2.map Subtype.val f, ((mem_resGraph_edgeSet f).mp hf).1⟩).property, ?_⟩
   rintro ⟨e, he, heq, hval⟩
   have : (⟨e, he⟩ : H.edgeSet) =
       ⟨Sym2.map Subtype.val f, ((mem_resGraph_edgeSet f).mp hf).1⟩ := by
@@ -130,7 +130,7 @@ theorem resLabel_mem {f : Sym2 (resVerts q)} (hf : f ∈ (resGraph H q).edgeSet)
 /-- **Deleting the branch keeps an appearance.**  The old isomorphism restricts to the
 residual graph, and every retained edge keeps its label. -/
 theorem exists_resIso
-    (hclosed : ∀ e ∈ H.edgeSet, e ∉ trackEdges q → ∀ w ∈ e, w ∉ trackInterior q) :
+    (hclosed : ∀ e ∈ H.edgeSet, e ∉ trackEdges q → ∀ w ∈ e, w ∉ interior q) :
     ∃ φ₀ : (resGraph H q).lineGraph ≃g G.induce (K \ rungSet G H K φ q),
       ∀ (f : Sym2 (resVerts q)) (hf : f ∈ (resGraph H q).edgeSet),
         (↑(φ₀ ⟨f, hf⟩) : V)
@@ -139,15 +139,18 @@ theorem exists_resIso
   set K₀ : Set V := K \ rungSet G H K φ q with hK₀
   -- the labelling map
   let F : (resGraph H q).edgeSet → ↥K₀ := fun f =>
-    ⟨(↑(φ ⟨Sym2.map Subtype.val f.1, ((mem_resGraph_edgeSet f.1).mp f.2).1⟩) : V),
-      resLabel_mem G H K φ q f.2⟩
+    ⟨(↑(φ ⟨Sym2.map Subtype.val f.val, ((mem_resGraph_edgeSet f.val).mp f.property).1⟩) : V),
+      resLabel_mem G H K φ q f.property⟩
   have hFinj : Function.Injective F := by
     intro a b hab
     have hab0 : ((F a : ↥K₀) : V) = ((F b : ↥K₀) : V) := congrArg Subtype.val hab
-    have hab' : (↑(φ ⟨Sym2.map Subtype.val a.1, ((mem_resGraph_edgeSet a.1).mp a.2).1⟩) : V)
-        = (↑(φ ⟨Sym2.map Subtype.val b.1, ((mem_resGraph_edgeSet b.1).mp b.2).1⟩) : V) := hab0
-    have h1 : (⟨Sym2.map Subtype.val a.1, ((mem_resGraph_edgeSet a.1).mp a.2).1⟩ : H.edgeSet)
-        = ⟨Sym2.map Subtype.val b.1, ((mem_resGraph_edgeSet b.1).mp b.2).1⟩ :=
+    have hab' : (↑(φ ⟨Sym2.map Subtype.val a.val, ((mem_resGraph_edgeSet a.val).mp
+        a.property).1⟩) : V)
+        = (↑(φ ⟨Sym2.map Subtype.val b.val, ((mem_resGraph_edgeSet b.val).mp b.property).1⟩) :
+            V) := hab0
+    have h1 : (⟨Sym2.map Subtype.val a.val, ((mem_resGraph_edgeSet a.val).mp a.property).1⟩ :
+        H.edgeSet)
+        = ⟨Sym2.map Subtype.val b.val, ((mem_resGraph_edgeSet b.val).mp b.property).1⟩ :=
       (EquivLike.injective φ) (Subtype.ext hab')
     exact Subtype.ext (sym2_val_injective q (Subtype.ext_iff.mp h1))
   have hFsurj : Function.Surjective F := by
@@ -157,11 +160,11 @@ theorem exists_resIso
     have hφe : (↑(φ e) : V) = x := by rw [he, RelIso.apply_symm_apply]
     have henot : (e : Sym2 W) ∉ trackEdges q := by
       intro hcon
-      exact hxr ⟨(e : Sym2 W), e.2, hcon, hφe.symm⟩
-    obtain ⟨f, hfval⟩ := exists_sym2_lift (q := q) (e : Sym2 W) (hclosed _ e.2 henot)
+      exact hxr ⟨(e : Sym2 W), e.property, hcon, hφe.symm⟩
+    obtain ⟨f, hfval⟩ := exists_sym2_lift (q := q) (e : Sym2 W) (hclosed _ e.property henot)
     have hfe : f ∈ (resGraph H q).edgeSet := by
       rw [mem_resGraph_edgeSet, hfval]
-      exact ⟨e.2, henot⟩
+      exact ⟨e.property, henot⟩
     refine ⟨⟨f, hfe⟩, ?_⟩
     apply Subtype.ext
     -- unfold the goal: the steps below need this form
@@ -175,8 +178,8 @@ theorem exists_resIso
   -- unfold the goal: the steps below need this form
   change (G.induce K₀).Adj (F a) (F b) ↔ (resGraph H q).lineGraph.Adj a b
   have hstep : (G.induce K₀).Adj (F a) (F b) ↔
-      H.lineGraph.Adj ⟨Sym2.map Subtype.val a.1, ((mem_resGraph_edgeSet a.1).mp a.2).1⟩
-        ⟨Sym2.map Subtype.val b.1, ((mem_resGraph_edgeSet b.1).mp b.2).1⟩ := by
+      H.lineGraph.Adj ⟨Sym2.map Subtype.val a.val, ((mem_resGraph_edgeSet a.val).mp a.property).1⟩
+        ⟨Sym2.map Subtype.val b.val, ((mem_resGraph_edgeSet b.val).mp b.property).1⟩ := by
     rw [← φ.map_rel_iff]
     simp only [SimpleGraph.comap_adj, Function.Embedding.coe_subtype]
     rfl

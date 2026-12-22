@@ -23,7 +23,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.SixOutcomes
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # The case `J = K₄` through the theorem on edge sets with no even track
@@ -157,7 +156,7 @@ private theorem outcome_of_five_seven_six [Finite V] {U : Type*} [Finite U]
     (h576 : ∃ c₁ c₂ : Fin n', DifferentBiparity H' c₁ c₂ ∧
       (¬ ∃ q : List (Fin n'), IsBranch H' q ∧ c₁ ∈ q ∧ c₂ ∈ q) ∧
       {e : Sym2 (Fin n') | ∃ he : e ∈ H'.edgeSet,
-        (↑(phi' ⟨e, he⟩) : V) ∈ X} = incidentEdges H' c₁ ∪ incidentEdges H' c₂) :
+        (↑(phi' ⟨e, he⟩) : V) ∈ X} = H'.incidenceSet c₁ ∪ H'.incidenceSet c₂) :
     SaturationOutcome G J := by
   classical
   let K' : Set V :=
@@ -168,7 +167,7 @@ private theorem outcome_of_five_seven_six [Finite V] {U : Type*} [Finite U]
     refine exists_enlargement_of_nonlocal_attachment_path
       G hG J hJ n' H' K' hForms'.2 phi'
       (fun c => {x : V | ∃ (e : Sym2 (Fin n')) (he : e ∈ H'.edgeSet),
-        e ∈ incidentEdges H' c ∧ x = (↑(phi' ⟨e, he⟩) : V)})
+        e ∈ H'.incidenceSet c ∧ x = (↑(phi' ⟨e, he⟩) : V)})
       (fun _ => rfl) [y] y y ?_ ?_ c₁ c₂ hnb ?_ ?_ ?_ (fun _ => hnondeg)
     · refine ⟨⟨by simp, by simp, ?_⟩, rfl, rfl⟩
       intro i j hi hj
@@ -212,13 +211,13 @@ private theorem outcome_of_five_seven_six [Finite V] {U : Type*} [Finite U]
       have heX : ((phi'.symm ⟨w, hw⟩ : H'.edgeSet) : Sym2 (Fin n')) ∈
           {e : Sym2 (Fin n') | ∃ he : e ∈ H'.edgeSet,
             (↑(phi' ⟨e, he⟩) : V) ∈ X} :=
-        ⟨(phi'.symm ⟨w, hw⟩).2, hwX⟩
+        ⟨(phi'.symm ⟨w, hw⟩).property, hwX⟩
       rw [hXeq] at heX
       have hval : (↑(phi' (phi'.symm ⟨w, hw⟩)) : V) = w := by
         rw [phi'.apply_symm_apply]
       rcases heX with heX | heX
-      · exact Or.inl ⟨rfl, ⟨_, (phi'.symm ⟨w, hw⟩).2, heX, hval.symm⟩⟩
-      · exact Or.inr ⟨rfl, ⟨_, (phi'.symm ⟨w, hw⟩).2, heX, hval.symm⟩⟩
+      · exact Or.inl ⟨rfl, ⟨_, (phi'.symm ⟨w, hw⟩).property, heX, hval.symm⟩⟩
+      · exact Or.inr ⟨rfl, ⟨_, (phi'.symm ⟨w, hw⟩).property, heX, hval.symm⟩⟩
   · right
     refine ⟨hK4, ?_⟩
     by_contra hno
@@ -230,7 +229,7 @@ private theorem outcome_of_five_seven_six [Finite V] {U : Type*} [Finite U]
 track edges incident with that end form a subsingleton set. -/
 private theorem incident_trackEdges_subsingleton_at_head {W : Type*} {H : SimpleGraph W}
     {q : List W} {b₁ b₂ : W} (hq : IsTrackFrom H q b₁ b₂) (hqlen : 2 ≤ q.length) :
-    (incidentEdges H b₁ ∩ trackEdges q).Subsingleton := by
+    (H.incidenceSet b₁ ∩ trackEdges q).Subsingleton := by
   intro e he f hf
   have eeq := edge_eq_firstTrackEdge hq hqlen he.2 he.1.2
   have feq := edge_eq_firstTrackEdge hq hqlen hf.2 hf.1.2
@@ -239,7 +238,7 @@ private theorem incident_trackEdges_subsingleton_at_head {W : Type*} {H : Simple
 /-- The analogous fact at the last end of a track. -/
 private theorem incident_trackEdges_subsingleton_at_last {W : Type*} {H : SimpleGraph W}
     {q : List W} {b₁ b₂ : W} (hq : IsTrackFrom H q b₁ b₂) (hqlen : 2 ≤ q.length) :
-    (incidentEdges H b₂ ∩ trackEdges q).Subsingleton := by
+    (H.incidenceSet b₂ ∩ trackEdges q).Subsingleton := by
   intro e he f hf
   have eeq := edge_eq_lastTrackEdge hq hqlen he.2 he.1.2
   have feq := edge_eq_lastTrackEdge hq hqlen hf.2 hf.1.2
@@ -256,22 +255,22 @@ private theorem outcome_of_long_five_seven_five {U : Type*}
     (hForms' : FormsLineGraph G J S N R' H')
     (q : List (Fin n')) (b₁ b₂ : Fin n')
     (hq : IsBranch H' q) (hqends : IsTrackFrom H' q b₁ b₂)
-    (hqodd : Odd (trackLength q)) (hqlong : 3 ≤ trackLength q)
+    (hqodd : Odd (pathLength q)) (hqlong : 3 ≤ pathLength q)
     (hEq : {e : Sym2 (Fin n') | ∃ he : e ∈ H'.edgeSet,
         (↑(phi' ⟨e, he⟩) : V) ∈ X} \ trackEdges q =
-      (incidentEdges H' b₁ ∪ incidentEdges H' b₂) \ trackEdges q) :
+      (H'.incidenceSet b₁ ∪ H'.incidenceSet b₂) \ trackEdges q) :
     SaturationOutcome G J := by
   classical
   right
   refine ⟨hK4, n', H', _, phi', hForms'.2, q, b₁, b₂, hq, hqends, hqodd, hqlong,
     y, ?_, ?_⟩
   · refine Set.Subsingleton.anti (incident_trackEdges_subsingleton_at_head hqends ?_) ?_
-    · simp only [trackLength] at hqlong
+    · simp only [pathLength] at hqlong
       omega
     · rintro e ⟨heinc, heno⟩
       refine ⟨heinc, ?_⟩
       by_contra hnotrack
-      have hrhs : e ∈ (incidentEdges H' b₁ ∪ incidentEdges H' b₂) \ trackEdges q :=
+      have hrhs : e ∈ (H'.incidenceSet b₁ ∪ H'.incidenceSet b₂) \ trackEdges q :=
         ⟨Or.inl heinc, hnotrack⟩
       have hlhs : e ∈ {e : Sym2 (Fin n') | ∃ he : e ∈ H'.edgeSet,
           (↑(phi' ⟨e, he⟩) : V) ∈ X} \ trackEdges q := by
@@ -283,12 +282,12 @@ private theorem outcome_of_long_five_seven_five {U : Type*}
       rw [hX] at heX
       exact heX
   · refine Set.Subsingleton.anti (incident_trackEdges_subsingleton_at_last hqends ?_) ?_
-    · simp only [trackLength] at hqlong
+    · simp only [pathLength] at hqlong
       omega
     · rintro e ⟨heinc, heno⟩
       refine ⟨heinc, ?_⟩
       by_contra hnotrack
-      have hrhs : e ∈ (incidentEdges H' b₁ ∪ incidentEdges H' b₂) \ trackEdges q :=
+      have hrhs : e ∈ (H'.incidenceSet b₁ ∪ H'.incidenceSet b₂) \ trackEdges q :=
         ⟨Or.inr heinc, hnotrack⟩
       have hlhs : e ∈ {e : Sym2 (Fin n') | ∃ he : e ∈ H'.edgeSet,
           (↑(phi' ⟨e, he⟩) : V) ∈ X} \ trackEdges q := by
@@ -322,10 +321,10 @@ private theorem short_branch_forces_mixed_or_degenerate [Finite V] {U : Type*} [
     (hdiff : ∀ u v : U, J.Adj u v → s(u, v) ≠ s(a, b) → R u v = R' u v)
     (q : List (Fin n')) (b₁ b₂ : Fin n')
     (hqends : IsTrackFrom H' q b₁ b₂)
-    (hqlen : trackLength q = 1)
+    (hqlen : pathLength q = 1)
     (hEq : {e : Sym2 (Fin n') | ∃ he : e ∈ H'.edgeSet,
         (↑(phi' ⟨e, he⟩) : V) ∈ X} \ trackEdges q =
-      (incidentEdges H' b₁ ∪ incidentEdges H' b₂) \ trackEdges q) :
+      (H'.incidenceSet b₁ ∪ H'.incidenceSet b₂) \ trackEdges q) :
     (∃ u v : U, J.Adj u v ∧ pathLength (R' u v) = 0 ∧ 1 ≤ pathLength (R u v)) ∨
       DegenerateAppearance J H := by
   have := Fintype.ofFinite U
@@ -410,10 +409,10 @@ private theorem fiveSevenFive_short_endgame [Finite V] {U : Type*} [Finite U]
     (hdiff : ∀ u v : U, J.Adj u v → s(u, v) ≠ s(a, b) → R u v = R' u v)
     (q : List (Fin n')) (b₁ b₂ : Fin n')
     (hqends : IsTrackFrom H' q b₁ b₂)
-    (hqlen : trackLength q = 1)
+    (hqlen : pathLength q = 1)
     (hEq : {e : Sym2 (Fin n') | ∃ he : e ∈ H'.edgeSet,
         (↑(phi' ⟨e, he⟩) : V) ∈ X} \ trackEdges q =
-      (incidentEdges H' b₁ ∪ incidentEdges H' b₂) \ trackEdges q) :
+      (H'.incidenceSet b₁ ∪ H'.incidenceSet b₂) \ trackEdges q) :
     SaturationOutcome G J := by
   classical
   obtain hmixed | hdeg := short_branch_forces_mixed_or_degenerate G hG J hJ S N hSN
@@ -455,17 +454,17 @@ private theorem fiveSevenFive_endgame [Finite V] {U : Type*} [Finite U]
       {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet, (↑(phi ⟨e, he⟩) : V) ∈ X})
     (hdiff : ∀ u v : U, J.Adj u v → s(u, v) ≠ s(a, b) → R u v = R' u v)
     (h575 : ∃ (q : List (Fin n')) (b₁ b₂ : Fin n'), IsBranch H' q ∧
-      IsTrackFrom H' q b₁ b₂ ∧ Odd (trackLength q) ∧
+      IsTrackFrom H' q b₁ b₂ ∧ Odd (pathLength q) ∧
       {e : Sym2 (Fin n') | ∃ he : e ∈ H'.edgeSet,
         (↑(phi' ⟨e, he⟩) : V) ∈ X} \ trackEdges q =
-        (incidentEdges H' b₁ ∪ incidentEdges H' b₂) \ trackEdges q) :
+        (H'.incidenceSet b₁ ∪ H'.incidenceSet b₂) \ trackEdges q) :
     SaturationOutcome G J := by
   classical
   obtain ⟨q, b₁, b₂, hq, hqends, hqodd, hEq⟩ := h575
-  by_cases hqlong : 3 ≤ trackLength q
+  by_cases hqlong : 3 ≤ pathLength q
   · exact outcome_of_long_five_seven_five G J X hX hK4 n' H' R' phi' hForms'
       q b₁ b₂ hq hqends hqodd hqlong hEq
-  · have hqlen : trackLength q = 1 := by
+  · have hqlen : pathLength q = 1 := by
       obtain ⟨k, hk⟩ := hqodd
       omega
     exact fiveSevenFive_short_endgame G hG J hJ S N hSN hnd y hy X hX hK4 a b hab
@@ -523,7 +522,7 @@ theorem saturationOutcome_of_k4_adjacent_choices [Finite V] {U : Type*} [Finite 
     simp only [X', Set.mem_ofPred_eq]
     constructor
     · rintro ⟨he, heX⟩
-      refine ⟨he, ⟨(phi' ⟨e, he⟩).2, y, rfl, ?_⟩⟩
+      refine ⟨he, ⟨(phi' ⟨e, he⟩).property, y, rfl, ?_⟩⟩
       rw [hX] at heX
       exact heX.symm
     · rintro ⟨he, -, z, hz, hadj⟩
@@ -531,7 +530,7 @@ theorem saturationOutcome_of_k4_adjacent_choices [Finite V] {U : Type*} [Finite 
       subst z
       exact ⟨he, by rw [hX]; exact hadj.symm⟩
   have hnotrack : ¬ ∃ (q : List (Fin n')) (_hq : 5 ≤ q.length),
-      IsTrackList H' q ∧ Even (trackLength q) ∧
+      IsTrackList H' q ∧ Even (pathLength q) ∧
       s(q[0], q[1]) ∈ X' ∧ s(q[q.length - 2], q[q.length - 1]) ∈ X' ∧
       ∀ e ∈ trackEdges q, e ≠ s(q[0], q[1]) →
         e ≠ s(q[q.length - 2], q[q.length - 1]) → e ∉ X' := by
@@ -541,12 +540,12 @@ theorem saturationOutcome_of_k4_adjacent_choices [Finite V] {U : Type*} [Finite 
   obtain ⟨J₀, ⟨eJ⟩⟩ := exists_iso_fin J
   have hc3 : CyclicallyThreeConnected H' :=
     ⟨Nat.card U, J₀, isKConnected_of_iso eJ hJ,
-      isSubdivision_of_iso_base eJ hForms'.2.1.1⟩
+      isSubdivision_of_iso_base eJ hForms'.2.isBipartiteSubdivision.1⟩
   have hXE : X' ⊆ H'.edgeSet := by
     rintro e ⟨he, -⟩
     exact he
   have h57 := noEvenTrack_outcomes_and_count
-    H' hForms'.2.1.2 hc3 X' hXE hnotrack
+    H' hForms'.2.isBipartiteSubdivision.2 hc3 X' hXE hnotrack
   have hcard : Fintype.card U = 4 := by
     obtain ⟨e⟩ := hK4
     calc
@@ -569,7 +568,7 @@ theorem saturationOutcome_of_k4_adjacent_choices [Finite V] {U : Type*} [Finite 
     rw [ncard_compl_pair_eq_two hcard hab.ne] at hle
     exact hle
   have hbigTwo : 2 ≤
-      {z ∈ branchVertices H' | (incidentEdges H' z ∩ X').Nontrivial}.ncard := by
+      {z ∈ branchVertices H' | (H'.incidenceSet z ∩ X').Nontrivial}.ncard := by
     rw [ncard_forking_branchVertices_eq
       G J hJ S N hSN H' R' hForms' phi' X]
     exact hforkTwo
@@ -578,7 +577,7 @@ theorem saturationOutcome_of_k4_adjacent_choices [Finite V] {U : Type*} [Finite 
   · exact outcome_of_five_seven_six G hG J hJ S N hSN (hnd hK4) hK4
       y hy X hX n' H' R' phi' hForms' h576
   · have hbigEq :
-        {z ∈ branchVertices H' | (incidentEdges H' z ∩ X').Nontrivial}.ncard = 2 := by
+        {z ∈ branchVertices H' | (H'.incidenceSet z ∩ X').Nontrivial}.ncard = 2 := by
       omega
     have h575 := hEq hbigEq
     exact fiveSevenFive_endgame G hG J hJ S N hSN hnd y hy X hX hK4 a b hab

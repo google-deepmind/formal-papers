@@ -43,7 +43,7 @@ private theorem reachable_induce_mono {H : SimpleGraph V} {A B : Set V}
     (H.induce B).Reachable ⟨x, hAB hx⟩ ⟨y, hAB hy⟩ := by
   obtain ⟨p⟩ := hr
   exact ⟨SimpleGraph.Walk.map
-    (⟨fun z => ⟨z.1, hAB z.2⟩, fun {_ _} hab => hab⟩ : (H.induce A) →g (H.induce B)) p⟩
+    (⟨fun z => ⟨z.val, hAB z.property⟩, fun {_ _} hab => hab⟩ : (H.induce A) →g (H.induce B)) p⟩
 
 /-- If `P` and `Q` are connected and either meet or have an edge between them, then `P ∪ Q` is
 connected. -/
@@ -80,6 +80,6 @@ theorem connectedSet_union_singleton {P : Set V} {v : V}
   refine connectedSet_union hP ?_ (Or.inr ⟨p, hp, v, rfl, hadj.symm⟩)
   -- a singleton is connected
   intro a b
-  exact (Subtype.ext (a.2.trans b.2.symm) ▸ SimpleGraph.Reachable.refl a)
+  exact (Subtype.ext (a.property.trans b.property.symm) ▸ SimpleGraph.Reachable.refl a)
 
 end PaperLib.PerfectGraph

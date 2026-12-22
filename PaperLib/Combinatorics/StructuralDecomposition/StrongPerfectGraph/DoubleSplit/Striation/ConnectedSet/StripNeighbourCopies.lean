@@ -11,6 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Overshadowed
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.StripParts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.FromTwist
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.ConnectedSet.EndPatterns
@@ -105,9 +106,9 @@ private theorem propagate_copy_rung_ends [Finite V] {Gx : SimpleGraph V} {m n : 
   obtain ⟨R₂, r₂, s₂, hR₂, -, hRset₂, hcr₂, hcs₂, hint₂⟩ :=
     oddPath_copying_rung_ends_on_two_antirungs hG hnoenl hnoover hnoovercompl hL hFsub hFconn
       hminEq hone hbk hP₀ hP₀ab huP huXF hQb hQk hQball
-  have hr₂r : r₂ = r := uniqr r₂ (hRset₂.subset (mem_of_head?_eq_some hR₂.head?_eq))
+  have hr₂r : r₂ = r := uniqr r₂ (hRset₂.subset (List.mem_of_mem_head? hR₂.head?_eq))
     ((hcr₂ z (Or.inl hzQ)).mpr haz)
-  have hs₂s : s₂ = s := uniqs s₂ (hRset₂.subset (mem_of_getLast?_eq_some hR₂.getLast?_eq))
+  have hs₂s : s₂ = s := uniqs s₂ (hRset₂.subset (List.mem_of_mem_getLast? hR₂.getLast?_eq))
     ((hcs₂ z' (Or.inl hz'Q)).mpr hbz')
   have hIeq : ∀ v : V, v ∈ interior R → v ∈ interior R₂ := fun v hv => by
     have hvne := (mem_interior_iff_of_pathFrom hR).mp hv
@@ -169,8 +170,8 @@ theorem oddPath_copying_rung_ends_of_strip_attachment [Finite V] {Gx : SimpleGra
   obtain ⟨R, r, s, hR, hodd, hRset, hcr, hcs, hint⟩ :=
     oddPath_copying_rung_ends_on_two_antirungs hG hnoenl hnoover hnoovercompl hL hFsub hFconn
       hminEq hone hjj' hP₀ hP₀ab huP huXF hQ hQb' hQall'
-  have hrF : r ∈ F := hRset ▸ mem_of_head?_eq_some hR.head?_eq
-  have hsF : s ∈ F := hRset ▸ mem_of_getLast?_eq_some hR.getLast?_eq
+  have hrF : r ∈ F := hRset ▸ List.mem_of_mem_head? hR.head?_eq
+  have hsF : s ∈ F := hRset ▸ List.mem_of_mem_getLast? hR.getLast?_eq
   have hQb'all : ∀ v ∈ Qb', ∃ f ∈ F, Gx.Adj v f := fun v hv =>
     (adj_or_adj_of_parallel_or_coParallel (hparall i j') hab.1 hab.2 v
       (mem_stripVertices_of_isSRung hQb' hv)).elim

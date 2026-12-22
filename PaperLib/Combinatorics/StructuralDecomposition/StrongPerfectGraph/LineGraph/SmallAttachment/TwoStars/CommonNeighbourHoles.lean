@@ -15,7 +15,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGra
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.HoleCompletion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.TwoTracks
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Two holes from a path to the rung
@@ -238,7 +237,7 @@ private theorem hole_through_path {T : List V} {a₃ : V}
       · intro hadj; exact Or.inr ⟨ha₂T' x hx hadj.symm, rfl⟩
       · rintro (⟨rfl, -⟩ | ⟨rfl, -⟩)
         · exact absurd (hdisjTP _ hx) (by
-            simpa using mem_of_getLast?_eq_some
+            simpa using List.mem_of_mem_getLast?
               (StarStarContext.isPathFrom_ends hc.ctx).getLast?_eq)
         · exact ha₂a₃.symm
     · constructor

@@ -13,7 +13,6 @@ public import Mathlib.Order.CompletePartialOrder
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.CliqueNumber
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.WeightedStableCover
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Colouring a side of a 2-join together with a blown-up path
@@ -275,7 +274,7 @@ theorem exists_colouring_chain_blowup {V : Type*} [Finite V] (L : SimpleGraph V)
     (sum_le_of_isClique hABd h0SB hxT hxinj hchain hcross hcover hTn hfle hfpair hfA hfB1 hfB2
       hmultT hmultx)
   -- each vertex of `T` gets a single colour
-  choose c hc using fun t : ↥T => Set.ncard_eq_one.mp ((hPcard t).trans (hmultT t t.2))
+  choose c hc using fun t : ↥T => Set.ncard_eq_one.mp ((hPcard t).trans (hmultT t t.property))
   have hcP : ∀ t : ↥T, c t ∈ P t := fun t => by
     rw [hc t]
     exact Set.mem_singleton _
@@ -285,12 +284,12 @@ theorem exists_colouring_chain_blowup {V : Type*} [Finite V] (L : SimpleGraph V)
     fun i hi => hPdisj _ _ ((hchain i (by omega) (i + 1) hi).mpr (Or.inl rfl)), ?_, ?_⟩
   · rw [Set.disjoint_left]
     rintro _ ⟨t, ht, rfl⟩
-    have hadj : L.Adj (x 0) t := (hcross 0 (by omega) t t.2).mpr (Or.inl ⟨rfl, ht⟩)
+    have hadj : L.Adj (x 0) t := (hcross 0 (by omega) t t.property).mpr (Or.inl ⟨rfl, ht⟩)
     exact Set.disjoint_right.mp (hPdisj _ _ hadj) (hcP t)
   · intro i hiSB
     rw [Set.disjoint_left]
     rintro _ ⟨t, ht, rfl⟩
-    have hadj : L.Adj (x i) t := (hcross i (hSBlt i hiSB) t t.2).mpr (Or.inr ⟨hiSB, ht⟩)
+    have hadj : L.Adj (x i) t := (hcross i (hSBlt i hiSB) t t.property).mpr (Or.inr ⟨hiSB, ht⟩)
     exact Set.disjoint_right.mp (hPdisj _ _ hadj) (hcP t)
 
 end PaperLib.PerfectGraph

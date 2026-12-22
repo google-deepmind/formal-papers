@@ -10,11 +10,11 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import Mathlib.Data.Fin.VecNotation
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.SingleVertexAttachments
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.FromEvenPrism
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Symmetry
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # An optimal even prism and set of major vertices
@@ -206,8 +206,8 @@ theorem exists_optimal_evenPrismMajorChoice [Finite V] (G : SimpleGraph V) (a₀
       EvenPrismMajorChoice G a b R Y ∧ n = triangleCompleteCount G a b Y
   have hsingleAnti : AnticonnectedSet G ({v₀} : Set V) := by
     intro x y
-    have hxy : x = y := Subtype.ext ((Set.mem_singleton_iff.mp x.2).trans
-      (Set.mem_singleton_iff.mp y.2).symm)
+    have hxy : x = y := Subtype.ext ((Set.mem_singleton_iff.mp x.property).trans
+      (Set.mem_singleton_iff.mp y.property).symm)
     exact hxy ▸ SimpleGraph.Reachable.refl x
   have hex : ∃ n, P n :=
     ⟨triangleCompleteCount G a₀ b₀ {v₀}, a₀, b₀, R₀, {v₀},
@@ -248,7 +248,7 @@ theorem major_not_mem_evenPrism [Finite V] (G : SimpleGraph V) (a b : Fin 3 → 
     rcases hform with ⟨_, _, h, _⟩
     exact h
   have hpath := formPrism_path hform i
-  have hlenList := formPrism_two_le_length hform i
+  have hlenList := FormPrism.two_le_length hform i
   have heven : Even (pathLength (R i)) := by
     fin_cases i
     exacts [heven0, heven1, heven2]
@@ -258,9 +258,9 @@ theorem major_not_mem_evenPrism [Finite V] (G : SimpleGraph V) (a b : Fin 3 → 
     omega
   have hlen3 : 3 ≤ (R i).length := by simp only [pathLength] at hlenPath; omega
   have haMem : ∀ j : Fin 3, a j ∈ R j := fun j ↦
-    mem_of_head?_eq_some (formPrism_path hform j).2.1
+    List.mem_of_mem_head? (formPrism_path hform j).2.1
   have hbMem : ∀ j : Fin 3, b j ∈ R j := fun j ↦
-    mem_of_getLast?_eq_some (formPrism_path hform j).2.2
+    List.mem_of_mem_getLast? (formPrism_path hform j).2.2
   by_cases hyai : y = a i
   · have hBempty :
         ({b 0, b 1, b 2} : Set V) ∩ G.neighborSet y = ∅ := by

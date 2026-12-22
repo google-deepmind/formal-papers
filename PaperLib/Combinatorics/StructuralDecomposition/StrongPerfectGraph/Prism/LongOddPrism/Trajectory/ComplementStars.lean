@@ -155,10 +155,10 @@ private theorem exists_compl_spoke_step {G : SimpleGraph V} {A B : Set V} {r b z
   have hb₁B := hs.rung₁.right_mem
   have ha₂A := hs.rung₂.left_mem
   have hb₂B := hs.rung₂.right_mem
-  have ha₁R := mem_of_head?_eq_some hs.rung₁.isPathFrom.2.1
-  have hb₁R := mem_of_getLast?_eq_some hs.rung₁.isPathFrom.2.2
-  have ha₂R := mem_of_head?_eq_some hs.rung₂.isPathFrom.2.1
-  have hb₂R := mem_of_getLast?_eq_some hs.rung₂.isPathFrom.2.2
+  have ha₁R := List.mem_of_mem_head? hs.rung₁.isPathFrom.2.1
+  have hb₁R := List.mem_of_mem_getLast? hs.rung₁.isPathFrom.2.2
+  have ha₂R := List.mem_of_mem_head? hs.rung₂.isPathFrom.2.1
+  have hb₂R := List.mem_of_mem_getLast? hs.rung₂.isPathFrom.2.2
   have hn12 : ¬ G.Adj a₁ b₂ := by
     intro hadj
     rcases (hs.adj_iff a₁ ha₁R b₂ hb₂R).mp hadj with h | h

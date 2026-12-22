@@ -72,7 +72,7 @@ private theorem exists_even_run [Finite V] (hBerge : IsBerge G) (hodd : IsOddWhe
   classical
   have hw : IsWheel G C Y := hodd.1
   have hC : IsHoleList G C := hw.isHoleList
-  have hn6 : 6 ≤ C.length := hw.six_le_holeLength
+  have hn6 : 6 ≤ C.length := hw.six_le_length
   have hn : 0 < C.length := by omega
   have heven := even_cycCount_of_wheel hBerge hw
   obtain ⟨-, S, hS, hSodd⟩ := hodd
@@ -333,10 +333,11 @@ private theorem exists_even_run_rebuilt {E : List V} {r k L : ℕ}
     obtain ⟨t, ht, hteq⟩ := exists_offset_mod_eq hn r k
     exact ⟨t, ht, by rw [show t + r = r + t from by omega]; exact hteq⟩
   have hshiftall : ∀ t : ℕ, (CycVert G Y C (s + t + r) ↔ CycVert G Y C (k + t)) := fun t =>
-    cycVert_congr (by rw [show s + t + r = s + r + t from by omega]; exact add_mod_congr hseq t)
+    cycVert_congr (by
+        rw [show s + t + r = s + r + t from by omega]; exact Nat.add_mod_eq_add_mod_right t hseq)
   have hprevS : 1 ≤ s → ¬ CycVert G Y C (s - 1 + r) := fun hσ hc => by
     refine hprevC ((cycVert_congr (a := s - 1 + r) (b := k + (C.length - 1)) ?_).mp hc)
-    have e := add_mod_congr hseq (C.length - 1)
+    have e := Nat.add_mod_eq_add_mod_right (C.length - 1) hseq
     rw [← e, show s + r + (C.length - 1) = (s - 1 + r) + C.length from by omega, Nat.add_mod_right]
   rcases Nat.lt_or_ge (C.length - 1) (s + L) with hcase | hcase
   · have hs2 : s ≤ C.length - 2 := by
@@ -494,7 +495,7 @@ private theorem isWheel_of_even_run_and_even_count {E : List V} {σ Λ : ℕ}
       (E[(σ + a) % E.length]'(Nat.mod_lt _ hEpos)) ≠
         (E[(σ + b) % E.length]'(Nat.mod_lt _ hEpos)) := fun a b ha hb hab =>
     hole_ne_of_ne_index hEhole _ _ (fun h => hab (hcancel a b ha hb h))
-  exact ⟨hEhole, by rw [holeLength]; omega, hYne, hYanti, hEmemY,
+  exact ⟨hEhole, by omega, hYne, hYanti, hEmemY,
     E[(σ + 0) % E.length]'(Nat.mod_lt _ hEpos), E[(σ + 1) % E.length]'(Nat.mod_lt _ hEpos),
     E[(σ + (Λ + t)) % E.length]'(Nat.mod_lt _ hEpos),
     E[(σ + (Λ + t + 1)) % E.length]'(Nat.mod_lt _ hEpos),
@@ -520,7 +521,7 @@ private theorem core [Finite V] (hBerge : IsBerge G) (hodd : IsOddWheel G C Y)
   classical
   have hw : IsWheel G C Y := hodd.1
   have hC : IsHoleList G C := hw.isHoleList
-  have hn6 : 6 ≤ C.length := hw.six_le_holeLength
+  have hn6 : 6 ≤ C.length := hw.six_le_length
   have hn : 0 < C.length := by omega
   have heven : Even (cycCount G Y C C.length) := even_cycCount_of_wheel hBerge hw
   obtain ⟨hApath, hAmem, hpos1, hpos2, hpos3, hp13, hnadj13⟩ :=

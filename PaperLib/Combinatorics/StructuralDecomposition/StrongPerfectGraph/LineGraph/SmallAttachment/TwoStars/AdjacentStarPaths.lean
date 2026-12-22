@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.TwoStarsContext
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.ThreeTracksPrism
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchComplementConnected
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.BranchBetweenStars
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.CommonNeighbourCase
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.CompletionsFromTracks
@@ -18,7 +19,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGra
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.TwoTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchTracks
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # Paths for two adjacent branch-vertices
@@ -280,7 +280,7 @@ private theorem exists_tracks
     (mem_incident_of_adjPartOff he₂A) (notMem_of_adjPartOff he₂A)
   have hc₁q : c₁ ∈ q := List.mem_of_head? hfrom.head?_eq
   have hc₂q : c₂ ∈ q := List.mem_of_getLast? hfrom.getLast?_eq
-  have hconn := connectedSet_compl_of_isBranch hc3 hq hq2
+  have hconn := branch_complement_connected hc3 hq hq2
   -- a track from `c₁` to `c₂` off the branch with the two prescribed end-edges
   have hbuild : ∀ (d₁ d₂ z₁ z₂ : Fin n), d₁ ≠ d₂ → H.Adj d₁ z₁ → H.Adj z₂ d₂ →
       z₁ ∉ q → z₂ ∉ q → d₁ ∈ q → d₂ ∈ q →

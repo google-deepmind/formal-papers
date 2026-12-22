@@ -12,7 +12,6 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.Branches
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.RungEnds
 import Mathlib.Tactic.TypeStar
-import Cslib.Tactic.Membership
 
 /-!
 # A nonlocal pair in the strip system stays nonlocal in the line graph
@@ -71,7 +70,7 @@ private theorem local_stripSystem_of_local_lineGraph [Finite U] [Finite W]
       exists_rung_end_dictionary_of_iso G J hJ S N hSN H R hForms phi
     obtain ⟨a, ha⟩ : w ∈ Set.range iota := by rw [hrange]; exact hwbranch
     have hmemN : ∀ (f : Sym2 W) (hf : f ∈ H.edgeSet) (y : V),
-        (↑(phi ⟨f, hf⟩) : V) = y → f ∈ incidentEdges H w → y ∈ N a := by
+        (↑(phi ⟨f, hf⟩) : V) = y → f ∈ H.incidenceSet w → y ∈ N a := by
       intro f hf y hfy hfw
       rw [← ha, hincident a] at hfw
       obtain ⟨b, hab, hfb⟩ := hfw
@@ -131,11 +130,11 @@ theorem exists_nonlocal_preimage_pair [Finite U] [Finite W]
     exact ⟨u', v', hu'v', hx'R⟩
   let ee : H.edgeSet := phi.symm ⟨x, hxK⟩
   let ee' : H.edgeSet := phi.symm ⟨x', hx'K⟩
-  have hphi : (↑(phi ⟨ee.1, ee.2⟩) : V) = x :=
+  have hphi : (↑(phi ⟨ee.val, ee.property⟩) : V) = x :=
     congrArg (fun z : ↑K => (z : V)) (phi.apply_symm_apply ⟨x, hxK⟩)
-  have hphi' : (↑(phi ⟨ee'.1, ee'.2⟩) : V) = x' :=
+  have hphi' : (↑(phi ⟨ee'.val, ee'.property⟩) : V) = x' :=
     congrArg (fun z : ↑K => (z : V)) (phi.apply_symm_apply ⟨x', hx'K⟩)
-  exact ⟨ee.1, ee'.1, ee.2, ee'.2, hphi, hphi', fun hlocal =>
+  exact ⟨ee.val, ee'.val, ee.property, ee'.property, hphi, hphi', fun hlocal =>
     hpair (local_stripSystem_of_local_lineGraph hJ hSN hForms phi hphi hphi' hlocal)⟩
 
 /-- A non-local pair contained in the attachment-edge set makes that whole set non-local. -/

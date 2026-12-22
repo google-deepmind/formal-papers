@@ -66,7 +66,7 @@ private theorem balanced_mono {G : SimpleGraph V} {A B A' B' : Set V}
 theorem nonempty_of_not_connected {G : SimpleGraph V} {A : Set V}
     (h : ¬ ConnectedSet G A) : A.Nonempty := by
   rcases Set.eq_empty_or_nonempty A with rfl | hne
-  · exact absurd (fun p _ => absurd p.2 (Set.notMem_empty _)) h
+  · exact absurd (fun p _ => absurd p.property (Set.notMem_empty _)) h
   · exact hne
 
 /-- A component `C` of `A` is anticomplete to the rest of `A`. -/

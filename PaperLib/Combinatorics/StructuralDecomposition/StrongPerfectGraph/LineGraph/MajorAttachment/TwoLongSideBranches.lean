@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.TriadBranchChoice
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchExternalEdge
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.CompleteEdgesAtTriad
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.HangingTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.SubdivisionBranchFacts
@@ -58,7 +59,7 @@ theorem side_branches_not_both_long
     (hbc : BranchChoice G H K φ Y y₁ y₂ b e₁ e₂ e₃ B₁ B₂ B₃ b₁ b₂ b₃)
     (f₁ f₂ f₃ : Sym2 (Fin n))
     (hf : BranchEndEdgeChoice G H K φ Y B₁ B₂ B₃ b₁ b₂ b₃ f₁ f₂ f₃)
-    (hB₁long : 1 < trackLength B₁) (hB₂long : 1 < trackLength B₂) : False := by
+    (hB₁long : 1 < pathLength B₁) (hB₂long : 1 < pathLength B₂) : False := by
   classical
   rcases hbc with ⟨hbV, hnon, he₁inc, he₁X₁, he₂inc, he₂X₂, he₃inc,
     he₃e₁, he₃e₂, hB₁, he₁B₁, hfrom₁, hB₂, he₂B₂, hfrom₂,
@@ -77,7 +78,7 @@ theorem side_branches_not_both_long
   have he₁e₂ : e₁ ≠ e₂ := by
     intro h
     exact (Set.disjoint_left.mp hX₁X₂ he₁X₁) (h ▸ he₂X₂)
-  have hshape₁ : trackLength B₁ = 2 ∧ f₁ ∈ trackEdges B₁ := by
+  have hshape₁ : pathLength B₁ = 2 ∧ f₁ ∈ trackEdges B₁ := by
     have hm := complete_meets_one_of_two_noncomplete
       G hG H K φ Y hYmajor hmin y₁ y₂ Q hQ hQY hy hQodd
         b hbV e₁ e₂ he₁inc he₂inc he₁e₂ he₁X he₂X f₁ hf₁.1
@@ -91,7 +92,7 @@ theorem side_branches_not_both_long
           hb₁V hbb₁.symm hb₁b₂ he₂B₂ he₂inc.2 he₁B₁
           hf₁.1.1 hf₁.2.1.2 hf₁ne₁ hm
       omega
-  have hshape₂ : trackLength B₂ = 2 ∧ f₂ ∈ trackEdges B₂ := by
+  have hshape₂ : pathLength B₂ = 2 ∧ f₂ ∈ trackEdges B₂ := by
     have hm := complete_meets_one_of_two_noncomplete
       G hG H K φ Y hYmajor hmin y₁ y₂ Q hQ hQY hy hQodd
         b hbV e₁ e₂ he₁inc he₂inc he₁e₂ he₁X he₂X f₂ hf₂.1
@@ -118,9 +119,9 @@ theorem side_branches_not_both_long
     exact branch_edge_avoids_other_branchVertex hB₁ hfrom₁ haB hb₂V
       hbb₂.symm hb₁b₂.symm hainc.2
   obtain ⟨w, hwf, hwa⟩ := exists_common_end hmeet
-  rcases external_edge_meets_branch_at_end
+  rcases external_edge_meets_branch_only_at_ends
       hB₁ hfrom₁ hf₁B hainc.1 haout hwa hwf with hwb | hwb₁
-  · have hlist : 2 ≤ B₁.length := by simp only [trackLength] at hB₁pos; omega
+  · have hlist : 2 ≤ B₁.length := by simp only [pathLength] at hB₁pos; omega
     have hfhead := trackEdge_at_head hfrom₁ hlist hf₁B (hwb ▸ hwf)
     have hehead := trackEdge_at_head hfrom₁ hlist he₁B₁ he₁inc.2
     exact he₁X ((hfhead.trans hehead.symm) ▸ hf₁.1)
@@ -131,10 +132,10 @@ theorem side_branches_not_both_long
       exists_boolColoring_of_isBipartite
           hsub.2
     have hc₁ : col b = col b₁ :=
-      (even_trackLength_iff col hfrom₁).mp
+      (even_pathLength_iff col hfrom₁).mp
         (by rw [hB₁two]; simp)
     have hc₂ : col b = col b₂ :=
-      (even_trackLength_iff col hfrom₂).mp
+      (even_pathLength_iff col hfrom₂).mp
         (by rw [hB₂two]; simp)
     exact col.valid hadj (hc₁.symm.trans hc₂)
 
